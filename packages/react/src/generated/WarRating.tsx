@@ -41,10 +41,10 @@ type NativeElement = HTMLElement & {
     ratingScore?: string;
     ratingRequired?: string;
   };
-  respectReducedMotion?: boolean | undefined;
   ariaLabel?: string | null;
   ariaLabelledby?: string | null;
   announceChange?: boolean;
+  respectReducedMotion?: boolean | undefined;
   animated?: boolean;
 };
 
@@ -72,10 +72,10 @@ export interface WarRatingProps extends Omit<
   | 'getItemLabel'
   | 'locale'
   | 'i18n'
-  | 'respectReducedMotion'
   | 'ariaLabel'
   | 'ariaLabelledby'
   | 'announceChange'
+  | 'respectReducedMotion'
   | 'animated'
   | 'onChange'
   | 'onHoverChange'
@@ -110,10 +110,10 @@ export interface WarRatingProps extends Omit<
     ratingScore?: string;
     ratingRequired?: string;
   };
-  respectReducedMotion?: boolean | undefined;
   ariaLabel?: string | null;
   ariaLabelledby?: string | null;
   announceChange?: boolean;
+  respectReducedMotion?: boolean | undefined;
   animated?: boolean;
   onChange?: (event: CustomEvent<unknown>) => void;
   onHoverChange?: (event: CustomEvent<unknown>) => void;
@@ -145,10 +145,10 @@ export const WarRating = forwardRef<HTMLElement, WarRatingProps>(
       getItemLabel,
       locale,
       i18n,
-      respectReducedMotion,
       ariaLabel,
       ariaLabelledby,
       announceChange,
+      respectReducedMotion,
       animated,
       onChange,
       onHoverChange,
@@ -186,11 +186,11 @@ export const WarRating = forwardRef<HTMLElement, WarRatingProps>(
       if (getItemLabel !== undefined) node.getItemLabel = getItemLabel;
       if (locale !== undefined) node.locale = locale;
       if (i18n !== undefined) node.i18n = i18n;
-      if (respectReducedMotion !== undefined)
-        node.respectReducedMotion = respectReducedMotion;
       if (ariaLabel !== undefined) node.ariaLabel = ariaLabel;
       if (ariaLabelledby !== undefined) node.ariaLabelledby = ariaLabelledby;
       if (announceChange !== undefined) node.announceChange = announceChange;
+      if (respectReducedMotion !== undefined)
+        node.respectReducedMotion = respectReducedMotion;
       if (animated !== undefined) node.animated = animated;
       const handleonChange = (event: Event) => {
         onChange?.(event as CustomEvent<unknown>);

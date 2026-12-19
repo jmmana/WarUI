@@ -1,5 +1,5 @@
 import "./warui-lit.mjs";
-import { nm as e, tm as t } from "./warui-dist.mjs";
+import { Qm as e, Zm as t } from "./warui-dist.mjs";
 import { a as n, t as r } from "./warui-lit-html.mjs";
 // packages/components/dist/components/progress-bar/features/meta.js
 function i(i) {

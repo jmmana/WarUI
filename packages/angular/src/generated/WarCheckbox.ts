@@ -19,6 +19,10 @@ import type {
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
+  dirty?: boolean;
+  touched?: boolean;
+  checked?: boolean;
+  indeterminate?: boolean;
   defaultChecked?: boolean;
   controlled?: boolean;
   value?: string;
@@ -42,8 +46,6 @@ type NativeElement = HTMLElement & {
   validateOn?: WarCheckboxValidateOn;
   validator?: WarCheckboxValidator | undefined;
   validationSummary?: HTMLElement | undefined;
-  dirty?: boolean;
-  touched?: boolean;
   size?: 'sm' | 'md' | 'lg';
   shape?: 'square' | 'rounded' | 'circle';
   color?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
@@ -81,8 +83,6 @@ type NativeElement = HTMLElement & {
   storageKey?: string;
   triState?: boolean;
   cycleOrder?: string;
-  checked?: boolean;
-  indeterminate?: boolean;
 };
 
 @Component({
@@ -109,6 +109,10 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarCheckbox implements ControlValueAccessor {
+  readonly dirty = input<boolean>();
+  readonly touched = input<boolean>();
+  readonly checked = input<boolean>();
+  readonly indeterminate = input<boolean>();
   readonly defaultChecked = input<boolean>();
   readonly controlled = input<boolean>();
   readonly value = input<string>();
@@ -132,8 +136,6 @@ export class WarCheckbox implements ControlValueAccessor {
   readonly validateOn = input<WarCheckboxValidateOn>();
   readonly validator = input<WarCheckboxValidator | undefined>();
   readonly validationSummary = input<HTMLElement | undefined>();
-  readonly dirty = input<boolean>();
-  readonly touched = input<boolean>();
   readonly size = input<'sm' | 'md' | 'lg'>();
   readonly shape = input<'square' | 'rounded' | 'circle'>();
   readonly color = input<
@@ -173,8 +175,6 @@ export class WarCheckbox implements ControlValueAccessor {
   readonly storageKey = input<string>();
   readonly triState = input<boolean>();
   readonly cycleOrder = input<string>();
-  readonly checked = input<boolean>();
-  readonly indeterminate = input<boolean>();
   readonly input = output<CustomEvent<WarCheckboxChangeDetail>>();
   readonly change = output<CustomEvent<WarCheckboxChangeDetail>>();
   readonly checkboxMetrics = output<CustomEvent<WarCheckboxMetricsDetail>>();
@@ -185,6 +185,14 @@ export class WarCheckbox implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const dirty = this.dirty();
+      if (dirty !== undefined) control.dirty = dirty;
+      const touched = this.touched();
+      if (touched !== undefined) control.touched = touched;
+      const checked = this.checked();
+      if (checked !== undefined) control.checked = checked;
+      const indeterminate = this.indeterminate();
+      if (indeterminate !== undefined) control.indeterminate = indeterminate;
       const defaultChecked = this.defaultChecked();
       if (defaultChecked !== undefined) control.defaultChecked = defaultChecked;
       const controlled = this.controlled();
@@ -233,10 +241,6 @@ export class WarCheckbox implements ControlValueAccessor {
       const validationSummary = this.validationSummary();
       if (validationSummary !== undefined)
         control.validationSummary = validationSummary;
-      const dirty = this.dirty();
-      if (dirty !== undefined) control.dirty = dirty;
-      const touched = this.touched();
-      if (touched !== undefined) control.touched = touched;
       const size = this.size();
       if (size !== undefined) control.size = size;
       const shape = this.shape();
@@ -319,10 +323,6 @@ export class WarCheckbox implements ControlValueAccessor {
       if (triState !== undefined) control.triState = triState;
       const cycleOrder = this.cycleOrder();
       if (cycleOrder !== undefined) control.cycleOrder = cycleOrder;
-      const checked = this.checked();
-      if (checked !== undefined) control.checked = checked;
-      const indeterminate = this.indeterminate();
-      if (indeterminate !== undefined) control.indeterminate = indeterminate;
     });
   }
 

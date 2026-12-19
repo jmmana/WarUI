@@ -18,82 +18,6 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  open?: boolean;
-  controlled?: boolean;
-  heading?: string;
-  subtitle?: string;
-  label?: string;
-  kind?: 'dialog' | 'alertdialog';
-  size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
-  footerLayout?: 'end' | 'start' | 'between' | 'stacked';
-  noEscape?: boolean;
-  noBackdropClose?: boolean;
-  hideClose?: boolean;
-  closeLabel?: string;
-  initialFocus?: string;
-  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
-  nonModal?: boolean;
-  busy?: boolean;
-  backdropVariant?: 'dim' | 'blur' | 'solid' | 'none';
-  backdropOpacity?: number;
-  noScrollLock?: boolean;
-  maxDepth?: number;
-  transition?: 'fade' | 'zoom' | 'slide' | 'none';
-  duration?: number;
-  originElement?: HTMLElement | null;
-  container?: string;
-  returnTo?: string;
-  autoClose?: number;
-  noPauseOnHover?: boolean;
-  route?: string;
-  closeOnBack?: boolean;
-  placement?: 'center' | 'top' | 'bottom' | 'start' | 'end';
-  offset?: string;
-  width?: string;
-  maxHeight?: string;
-  fullscreen?: boolean;
-  fullscreenBelow?: number;
-  variant?: 'dialog' | 'drawer' | 'sheet';
-  edge?: 'start' | 'end' | 'top' | 'bottom';
-  noResponsive?: boolean;
-  resizable?: boolean;
-  minWidth?: number;
-  minHeight?: number;
-  movable?: boolean;
-  maximizable?: boolean;
-  minimizable?: boolean;
-  view?: 'normal' | 'minimized' | 'maximized';
-  padding?: string;
-  flush?: boolean;
-  noSafeAreas?: boolean;
-  noKeyboardAware?: boolean;
-  persistKey?: string;
-  noTrap?: boolean;
-  noRestoreFocus?: boolean;
-  shortcuts?: Record<string, string>;
-  announcements?: 'off' | 'polite' | 'assertive';
-  noFocusOnError?: boolean;
-  showKeys?: boolean;
-  severity?: '' | 'info' | 'success' | 'warning' | 'danger';
-  icon?: string;
-  buttons?: WarModalButton[];
-  defaultAction?: string;
-  loading?: boolean;
-  loadingText?: string;
-  heroHeight?: string;
-  elevation?: number;
-  dividers?: boolean;
-  spotlight?: string;
-  spotlightPadding?: number;
-  headerBadge?: string;
-  noSticky?: boolean;
-  attentionEffect?: 'shake' | 'pulse' | 'outline';
-  description?: string;
-  textAlternative?: string;
-  motion?: 'auto' | 'reduce' | 'full';
-  mode?: 'dialog' | 'toast' | 'banner';
-  layout?: 'default' | 'consent';
-  dangerLevel?: 'none' | 'type';
   confirmText?: string;
   dirty?: boolean;
   guard?: ((reason: WarModalReason) => boolean | Promise<boolean>) | null;
@@ -133,48 +57,122 @@ type NativeElement = HTMLElement & {
   compactBelow?: number;
   testId?: string;
   clock?: (() => number) | null;
+  resizable?: boolean;
+  minWidth?: number;
+  minHeight?: number;
+  movable?: boolean;
+  maximizable?: boolean;
+  minimizable?: boolean;
+  view?: 'normal' | 'minimized' | 'maximized';
+  padding?: string;
+  flush?: boolean;
+  noSafeAreas?: boolean;
+  noKeyboardAware?: boolean;
+  persistKey?: string;
+  noTrap?: boolean;
+  noRestoreFocus?: boolean;
+  shortcuts?: Record<string, string>;
+  announcements?: 'off' | 'polite' | 'assertive';
+  noFocusOnError?: boolean;
+  showKeys?: boolean;
+  severity?: '' | 'info' | 'success' | 'warning' | 'danger';
+  icon?: string;
+  buttons?: WarModalButton[];
+  defaultAction?: string;
+  loading?: boolean;
+  loadingText?: string;
+  heroHeight?: string;
+  elevation?: number;
+  dividers?: boolean;
+  spotlight?: string;
+  spotlightPadding?: number;
+  headerBadge?: string;
+  noSticky?: boolean;
+  attentionEffect?: 'shake' | 'pulse' | 'outline';
+  description?: string;
+  textAlternative?: string;
+  motion?: 'auto' | 'reduce' | 'full';
+  mode?: 'dialog' | 'toast' | 'banner';
+  layout?: 'default' | 'consent';
+  dangerLevel?: 'none' | 'type';
+  open?: boolean;
+  controlled?: boolean;
+  heading?: string;
+  subtitle?: string;
+  label?: string;
+  kind?: 'dialog' | 'alertdialog';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
+  footerLayout?: 'end' | 'start' | 'between' | 'stacked';
+  noEscape?: boolean;
+  noBackdropClose?: boolean;
+  hideClose?: boolean;
+  closeLabel?: string;
+  initialFocus?: string;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  nonModal?: boolean;
+  busy?: boolean;
+  backdropVariant?: 'dim' | 'blur' | 'solid' | 'none';
+  backdropOpacity?: number;
+  noScrollLock?: boolean;
+  maxDepth?: number;
+  transition?: 'fade' | 'zoom' | 'slide' | 'none';
+  duration?: number;
+  originElement?: HTMLElement | null;
+  container?: string;
+  returnTo?: string;
+  autoClose?: number;
+  noPauseOnHover?: boolean;
+  route?: string;
+  closeOnBack?: boolean;
+  placement?: 'center' | 'top' | 'bottom' | 'start' | 'end';
+  offset?: string;
+  width?: string;
+  maxHeight?: string;
+  fullscreen?: boolean;
+  fullscreenBelow?: number;
+  variant?: 'dialog' | 'drawer' | 'sheet';
+  edge?: 'start' | 'end' | 'top' | 'bottom';
+  noResponsive?: boolean;
 };
 
 export interface WarModalProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'open'
-  | 'controlled'
-  | 'heading'
-  | 'subtitle'
-  | 'label'
-  | 'kind'
-  | 'size'
-  | 'footerLayout'
-  | 'noEscape'
-  | 'noBackdropClose'
-  | 'hideClose'
-  | 'closeLabel'
-  | 'initialFocus'
-  | 'theme'
-  | 'nonModal'
-  | 'busy'
-  | 'backdropVariant'
-  | 'backdropOpacity'
-  | 'noScrollLock'
-  | 'maxDepth'
-  | 'transition'
-  | 'duration'
-  | 'originElement'
-  | 'container'
-  | 'returnTo'
-  | 'autoClose'
-  | 'noPauseOnHover'
-  | 'route'
-  | 'closeOnBack'
-  | 'placement'
-  | 'offset'
-  | 'width'
-  | 'maxHeight'
-  | 'fullscreen'
-  | 'fullscreenBelow'
-  | 'variant'
-  | 'edge'
-  | 'noResponsive'
+  | 'confirmText'
+  | 'dirty'
+  | 'guard'
+  | 'steps'
+  | 'step'
+  | 'media'
+  | 'mediaIndex'
+  | 'template'
+  | 'data'
+  | 'loader'
+  | 'keepAlive'
+  | 'onConfirm'
+  | 'resetOnClose'
+  | 'frameSrc'
+  | 'frameSandbox'
+  | 'frameOrigin'
+  | 'printLayout'
+  | 'dontShowAgain'
+  | 'dismissDays'
+  | 'storage'
+  | 'density'
+  | 'brand'
+  | 'palette'
+  | 'fontScale'
+  | 'writingMode'
+  | 'locale'
+  | 'messages'
+  | 'pseudoLocale'
+  | 'numberingSystem'
+  | 'lazyParts'
+  | 'empty'
+  | 'emptyContent'
+  | 'invalid'
+  | 'compactBelow'
+  | 'testId'
+  | 'clock'
   | 'resizable'
   | 'minWidth'
   | 'minHeight'
@@ -213,42 +211,44 @@ export interface WarModalProps extends Omit<
   | 'mode'
   | 'layout'
   | 'dangerLevel'
-  | 'confirmText'
-  | 'dirty'
-  | 'guard'
-  | 'steps'
-  | 'step'
-  | 'media'
-  | 'mediaIndex'
-  | 'template'
-  | 'data'
-  | 'loader'
-  | 'keepAlive'
-  | 'onConfirm'
-  | 'resetOnClose'
-  | 'frameSrc'
-  | 'frameSandbox'
-  | 'frameOrigin'
-  | 'printLayout'
-  | 'dontShowAgain'
-  | 'dismissDays'
-  | 'storage'
-  | 'density'
-  | 'brand'
-  | 'palette'
-  | 'fontScale'
-  | 'writingMode'
-  | 'locale'
-  | 'messages'
-  | 'pseudoLocale'
-  | 'numberingSystem'
-  | 'lazyParts'
-  | 'empty'
-  | 'emptyContent'
-  | 'invalid'
-  | 'compactBelow'
-  | 'testId'
-  | 'clock'
+  | 'open'
+  | 'controlled'
+  | 'heading'
+  | 'subtitle'
+  | 'label'
+  | 'kind'
+  | 'size'
+  | 'footerLayout'
+  | 'noEscape'
+  | 'noBackdropClose'
+  | 'hideClose'
+  | 'closeLabel'
+  | 'initialFocus'
+  | 'theme'
+  | 'nonModal'
+  | 'busy'
+  | 'backdropVariant'
+  | 'backdropOpacity'
+  | 'noScrollLock'
+  | 'maxDepth'
+  | 'transition'
+  | 'duration'
+  | 'originElement'
+  | 'container'
+  | 'returnTo'
+  | 'autoClose'
+  | 'noPauseOnHover'
+  | 'route'
+  | 'closeOnBack'
+  | 'placement'
+  | 'offset'
+  | 'width'
+  | 'maxHeight'
+  | 'fullscreen'
+  | 'fullscreenBelow'
+  | 'variant'
+  | 'edge'
+  | 'noResponsive'
   | 'onOpenChange'
   | 'onLocaleChange'
   | 'onBeforeOpen'
@@ -265,82 +265,6 @@ export interface WarModalProps extends Omit<
   | 'loadingContent'
   | 'footerContent'
 > {
-  open?: boolean;
-  controlled?: boolean;
-  heading?: string;
-  subtitle?: string;
-  label?: string;
-  kind?: 'dialog' | 'alertdialog';
-  size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
-  footerLayout?: 'end' | 'start' | 'between' | 'stacked';
-  noEscape?: boolean;
-  noBackdropClose?: boolean;
-  hideClose?: boolean;
-  closeLabel?: string;
-  initialFocus?: string;
-  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
-  nonModal?: boolean;
-  busy?: boolean;
-  backdropVariant?: 'dim' | 'blur' | 'solid' | 'none';
-  backdropOpacity?: number;
-  noScrollLock?: boolean;
-  maxDepth?: number;
-  transition?: 'fade' | 'zoom' | 'slide' | 'none';
-  duration?: number;
-  originElement?: HTMLElement | null;
-  container?: string;
-  returnTo?: string;
-  autoClose?: number;
-  noPauseOnHover?: boolean;
-  route?: string;
-  closeOnBack?: boolean;
-  placement?: 'center' | 'top' | 'bottom' | 'start' | 'end';
-  offset?: string;
-  width?: string;
-  maxHeight?: string;
-  fullscreen?: boolean;
-  fullscreenBelow?: number;
-  variant?: 'dialog' | 'drawer' | 'sheet';
-  edge?: 'start' | 'end' | 'top' | 'bottom';
-  noResponsive?: boolean;
-  resizable?: boolean;
-  minWidth?: number;
-  minHeight?: number;
-  movable?: boolean;
-  maximizable?: boolean;
-  minimizable?: boolean;
-  view?: 'normal' | 'minimized' | 'maximized';
-  padding?: string;
-  flush?: boolean;
-  noSafeAreas?: boolean;
-  noKeyboardAware?: boolean;
-  persistKey?: string;
-  noTrap?: boolean;
-  noRestoreFocus?: boolean;
-  shortcuts?: Record<string, string>;
-  announcements?: 'off' | 'polite' | 'assertive';
-  noFocusOnError?: boolean;
-  showKeys?: boolean;
-  severity?: '' | 'info' | 'success' | 'warning' | 'danger';
-  icon?: string;
-  buttons?: WarModalButton[];
-  defaultAction?: string;
-  loading?: boolean;
-  loadingText?: string;
-  heroHeight?: string;
-  elevation?: number;
-  dividers?: boolean;
-  spotlight?: string;
-  spotlightPadding?: number;
-  headerBadge?: string;
-  noSticky?: boolean;
-  attentionEffect?: 'shake' | 'pulse' | 'outline';
-  description?: string;
-  textAlternative?: string;
-  motion?: 'auto' | 'reduce' | 'full';
-  mode?: 'dialog' | 'toast' | 'banner';
-  layout?: 'default' | 'consent';
-  dangerLevel?: 'none' | 'type';
   confirmText?: string;
   dirty?: boolean;
   guard?: ((reason: WarModalReason) => boolean | Promise<boolean>) | null;
@@ -380,6 +304,82 @@ export interface WarModalProps extends Omit<
   compactBelow?: number;
   testId?: string;
   clock?: (() => number) | null;
+  resizable?: boolean;
+  minWidth?: number;
+  minHeight?: number;
+  movable?: boolean;
+  maximizable?: boolean;
+  minimizable?: boolean;
+  view?: 'normal' | 'minimized' | 'maximized';
+  padding?: string;
+  flush?: boolean;
+  noSafeAreas?: boolean;
+  noKeyboardAware?: boolean;
+  persistKey?: string;
+  noTrap?: boolean;
+  noRestoreFocus?: boolean;
+  shortcuts?: Record<string, string>;
+  announcements?: 'off' | 'polite' | 'assertive';
+  noFocusOnError?: boolean;
+  showKeys?: boolean;
+  severity?: '' | 'info' | 'success' | 'warning' | 'danger';
+  icon?: string;
+  buttons?: WarModalButton[];
+  defaultAction?: string;
+  loading?: boolean;
+  loadingText?: string;
+  heroHeight?: string;
+  elevation?: number;
+  dividers?: boolean;
+  spotlight?: string;
+  spotlightPadding?: number;
+  headerBadge?: string;
+  noSticky?: boolean;
+  attentionEffect?: 'shake' | 'pulse' | 'outline';
+  description?: string;
+  textAlternative?: string;
+  motion?: 'auto' | 'reduce' | 'full';
+  mode?: 'dialog' | 'toast' | 'banner';
+  layout?: 'default' | 'consent';
+  dangerLevel?: 'none' | 'type';
+  open?: boolean;
+  controlled?: boolean;
+  heading?: string;
+  subtitle?: string;
+  label?: string;
+  kind?: 'dialog' | 'alertdialog';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
+  footerLayout?: 'end' | 'start' | 'between' | 'stacked';
+  noEscape?: boolean;
+  noBackdropClose?: boolean;
+  hideClose?: boolean;
+  closeLabel?: string;
+  initialFocus?: string;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  nonModal?: boolean;
+  busy?: boolean;
+  backdropVariant?: 'dim' | 'blur' | 'solid' | 'none';
+  backdropOpacity?: number;
+  noScrollLock?: boolean;
+  maxDepth?: number;
+  transition?: 'fade' | 'zoom' | 'slide' | 'none';
+  duration?: number;
+  originElement?: HTMLElement | null;
+  container?: string;
+  returnTo?: string;
+  autoClose?: number;
+  noPauseOnHover?: boolean;
+  route?: string;
+  closeOnBack?: boolean;
+  placement?: 'center' | 'top' | 'bottom' | 'start' | 'end';
+  offset?: string;
+  width?: string;
+  maxHeight?: string;
+  fullscreen?: boolean;
+  fullscreenBelow?: number;
+  variant?: 'dialog' | 'drawer' | 'sheet';
+  edge?: 'start' | 'end' | 'top' | 'bottom';
+  noResponsive?: boolean;
   onOpenChange?: (event: CustomEvent<WarModalOpenChangeDetail>) => void;
   onLocaleChange?: (event: CustomEvent<{ locale: string }>) => void;
   onBeforeOpen?: (event: CustomEvent<object>) => void;
@@ -400,44 +400,42 @@ export interface WarModalProps extends Omit<
 export const WarModal = forwardRef<HTMLElement, WarModalProps>(
   function WarModal(
     {
-      open,
-      controlled,
-      heading,
-      subtitle,
-      label,
-      kind,
-      size,
-      footerLayout,
-      noEscape,
-      noBackdropClose,
-      hideClose,
-      closeLabel,
-      initialFocus,
-      theme,
-      nonModal,
-      busy,
-      backdropVariant,
-      backdropOpacity,
-      noScrollLock,
-      maxDepth,
-      transition,
-      duration,
-      originElement,
-      container,
-      returnTo,
-      autoClose,
-      noPauseOnHover,
-      route,
-      closeOnBack,
-      placement,
-      offset,
-      width,
-      maxHeight,
-      fullscreen,
-      fullscreenBelow,
-      variant,
-      edge,
-      noResponsive,
+      confirmText,
+      dirty,
+      guard,
+      steps,
+      step,
+      media,
+      mediaIndex,
+      template,
+      data,
+      loader,
+      keepAlive,
+      onConfirm,
+      resetOnClose,
+      frameSrc,
+      frameSandbox,
+      frameOrigin,
+      printLayout,
+      dontShowAgain,
+      dismissDays,
+      storage,
+      density,
+      brand,
+      palette,
+      fontScale,
+      writingMode,
+      locale,
+      messages,
+      pseudoLocale,
+      numberingSystem,
+      lazyParts,
+      empty,
+      emptyContent,
+      invalid,
+      compactBelow,
+      testId,
+      clock,
       resizable,
       minWidth,
       minHeight,
@@ -476,42 +474,44 @@ export const WarModal = forwardRef<HTMLElement, WarModalProps>(
       mode,
       layout,
       dangerLevel,
-      confirmText,
-      dirty,
-      guard,
-      steps,
-      step,
-      media,
-      mediaIndex,
-      template,
-      data,
-      loader,
-      keepAlive,
-      onConfirm,
-      resetOnClose,
-      frameSrc,
-      frameSandbox,
-      frameOrigin,
-      printLayout,
-      dontShowAgain,
-      dismissDays,
-      storage,
-      density,
-      brand,
-      palette,
-      fontScale,
-      writingMode,
-      locale,
-      messages,
-      pseudoLocale,
-      numberingSystem,
-      lazyParts,
-      empty,
-      emptyContent,
-      invalid,
-      compactBelow,
-      testId,
-      clock,
+      open,
+      controlled,
+      heading,
+      subtitle,
+      label,
+      kind,
+      size,
+      footerLayout,
+      noEscape,
+      noBackdropClose,
+      hideClose,
+      closeLabel,
+      initialFocus,
+      theme,
+      nonModal,
+      busy,
+      backdropVariant,
+      backdropOpacity,
+      noScrollLock,
+      maxDepth,
+      transition,
+      duration,
+      originElement,
+      container,
+      returnTo,
+      autoClose,
+      noPauseOnHover,
+      route,
+      closeOnBack,
+      placement,
+      offset,
+      width,
+      maxHeight,
+      fullscreen,
+      fullscreenBelow,
+      variant,
+      edge,
+      noResponsive,
       onOpenChange,
       onLocaleChange,
       onBeforeOpen,
@@ -538,44 +538,42 @@ export const WarModal = forwardRef<HTMLElement, WarModalProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (open !== undefined) node.open = open;
-      if (controlled !== undefined) node.controlled = controlled;
-      if (heading !== undefined) node.heading = heading;
-      if (subtitle !== undefined) node.subtitle = subtitle;
-      if (label !== undefined) node.label = label;
-      if (kind !== undefined) node.kind = kind;
-      if (size !== undefined) node.size = size;
-      if (footerLayout !== undefined) node.footerLayout = footerLayout;
-      if (noEscape !== undefined) node.noEscape = noEscape;
-      if (noBackdropClose !== undefined) node.noBackdropClose = noBackdropClose;
-      if (hideClose !== undefined) node.hideClose = hideClose;
-      if (closeLabel !== undefined) node.closeLabel = closeLabel;
-      if (initialFocus !== undefined) node.initialFocus = initialFocus;
-      if (theme !== undefined) node.theme = theme;
-      if (nonModal !== undefined) node.nonModal = nonModal;
-      if (busy !== undefined) node.busy = busy;
-      if (backdropVariant !== undefined) node.backdropVariant = backdropVariant;
-      if (backdropOpacity !== undefined) node.backdropOpacity = backdropOpacity;
-      if (noScrollLock !== undefined) node.noScrollLock = noScrollLock;
-      if (maxDepth !== undefined) node.maxDepth = maxDepth;
-      if (transition !== undefined) node.transition = transition;
-      if (duration !== undefined) node.duration = duration;
-      if (originElement !== undefined) node.originElement = originElement;
-      if (container !== undefined) node.container = container;
-      if (returnTo !== undefined) node.returnTo = returnTo;
-      if (autoClose !== undefined) node.autoClose = autoClose;
-      if (noPauseOnHover !== undefined) node.noPauseOnHover = noPauseOnHover;
-      if (route !== undefined) node.route = route;
-      if (closeOnBack !== undefined) node.closeOnBack = closeOnBack;
-      if (placement !== undefined) node.placement = placement;
-      if (offset !== undefined) node.offset = offset;
-      if (width !== undefined) node.width = width;
-      if (maxHeight !== undefined) node.maxHeight = maxHeight;
-      if (fullscreen !== undefined) node.fullscreen = fullscreen;
-      if (fullscreenBelow !== undefined) node.fullscreenBelow = fullscreenBelow;
-      if (variant !== undefined) node.variant = variant;
-      if (edge !== undefined) node.edge = edge;
-      if (noResponsive !== undefined) node.noResponsive = noResponsive;
+      if (confirmText !== undefined) node.confirmText = confirmText;
+      if (dirty !== undefined) node.dirty = dirty;
+      if (guard !== undefined) node.guard = guard;
+      if (steps !== undefined) node.steps = steps;
+      if (step !== undefined) node.step = step;
+      if (media !== undefined) node.media = media;
+      if (mediaIndex !== undefined) node.mediaIndex = mediaIndex;
+      if (template !== undefined) node.template = template;
+      if (data !== undefined) node.data = data;
+      if (loader !== undefined) node.loader = loader;
+      if (keepAlive !== undefined) node.keepAlive = keepAlive;
+      if (onConfirm !== undefined) node.onConfirm = onConfirm;
+      if (resetOnClose !== undefined) node.resetOnClose = resetOnClose;
+      if (frameSrc !== undefined) node.frameSrc = frameSrc;
+      if (frameSandbox !== undefined) node.frameSandbox = frameSandbox;
+      if (frameOrigin !== undefined) node.frameOrigin = frameOrigin;
+      if (printLayout !== undefined) node.printLayout = printLayout;
+      if (dontShowAgain !== undefined) node.dontShowAgain = dontShowAgain;
+      if (dismissDays !== undefined) node.dismissDays = dismissDays;
+      if (storage !== undefined) node.storage = storage;
+      if (density !== undefined) node.density = density;
+      if (brand !== undefined) node.brand = brand;
+      if (palette !== undefined) node.palette = palette;
+      if (fontScale !== undefined) node.fontScale = fontScale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (locale !== undefined) node.locale = locale;
+      if (messages !== undefined) node.messages = messages;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (lazyParts !== undefined) node.lazyParts = lazyParts;
+      if (empty !== undefined) node.empty = empty;
+      if (emptyContent !== undefined) node.emptyContent = emptyContent;
+      if (invalid !== undefined) node.invalid = invalid;
+      if (compactBelow !== undefined) node.compactBelow = compactBelow;
+      if (testId !== undefined) node.testId = testId;
+      if (clock !== undefined) node.clock = clock;
       if (resizable !== undefined) node.resizable = resizable;
       if (minWidth !== undefined) node.minWidth = minWidth;
       if (minHeight !== undefined) node.minHeight = minHeight;
@@ -615,42 +613,44 @@ export const WarModal = forwardRef<HTMLElement, WarModalProps>(
       if (mode !== undefined) node.mode = mode;
       if (layout !== undefined) node.layout = layout;
       if (dangerLevel !== undefined) node.dangerLevel = dangerLevel;
-      if (confirmText !== undefined) node.confirmText = confirmText;
-      if (dirty !== undefined) node.dirty = dirty;
-      if (guard !== undefined) node.guard = guard;
-      if (steps !== undefined) node.steps = steps;
-      if (step !== undefined) node.step = step;
-      if (media !== undefined) node.media = media;
-      if (mediaIndex !== undefined) node.mediaIndex = mediaIndex;
-      if (template !== undefined) node.template = template;
-      if (data !== undefined) node.data = data;
-      if (loader !== undefined) node.loader = loader;
-      if (keepAlive !== undefined) node.keepAlive = keepAlive;
-      if (onConfirm !== undefined) node.onConfirm = onConfirm;
-      if (resetOnClose !== undefined) node.resetOnClose = resetOnClose;
-      if (frameSrc !== undefined) node.frameSrc = frameSrc;
-      if (frameSandbox !== undefined) node.frameSandbox = frameSandbox;
-      if (frameOrigin !== undefined) node.frameOrigin = frameOrigin;
-      if (printLayout !== undefined) node.printLayout = printLayout;
-      if (dontShowAgain !== undefined) node.dontShowAgain = dontShowAgain;
-      if (dismissDays !== undefined) node.dismissDays = dismissDays;
-      if (storage !== undefined) node.storage = storage;
-      if (density !== undefined) node.density = density;
-      if (brand !== undefined) node.brand = brand;
-      if (palette !== undefined) node.palette = palette;
-      if (fontScale !== undefined) node.fontScale = fontScale;
-      if (writingMode !== undefined) node.writingMode = writingMode;
-      if (locale !== undefined) node.locale = locale;
-      if (messages !== undefined) node.messages = messages;
-      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
-      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
-      if (lazyParts !== undefined) node.lazyParts = lazyParts;
-      if (empty !== undefined) node.empty = empty;
-      if (emptyContent !== undefined) node.emptyContent = emptyContent;
-      if (invalid !== undefined) node.invalid = invalid;
-      if (compactBelow !== undefined) node.compactBelow = compactBelow;
-      if (testId !== undefined) node.testId = testId;
-      if (clock !== undefined) node.clock = clock;
+      if (open !== undefined) node.open = open;
+      if (controlled !== undefined) node.controlled = controlled;
+      if (heading !== undefined) node.heading = heading;
+      if (subtitle !== undefined) node.subtitle = subtitle;
+      if (label !== undefined) node.label = label;
+      if (kind !== undefined) node.kind = kind;
+      if (size !== undefined) node.size = size;
+      if (footerLayout !== undefined) node.footerLayout = footerLayout;
+      if (noEscape !== undefined) node.noEscape = noEscape;
+      if (noBackdropClose !== undefined) node.noBackdropClose = noBackdropClose;
+      if (hideClose !== undefined) node.hideClose = hideClose;
+      if (closeLabel !== undefined) node.closeLabel = closeLabel;
+      if (initialFocus !== undefined) node.initialFocus = initialFocus;
+      if (theme !== undefined) node.theme = theme;
+      if (nonModal !== undefined) node.nonModal = nonModal;
+      if (busy !== undefined) node.busy = busy;
+      if (backdropVariant !== undefined) node.backdropVariant = backdropVariant;
+      if (backdropOpacity !== undefined) node.backdropOpacity = backdropOpacity;
+      if (noScrollLock !== undefined) node.noScrollLock = noScrollLock;
+      if (maxDepth !== undefined) node.maxDepth = maxDepth;
+      if (transition !== undefined) node.transition = transition;
+      if (duration !== undefined) node.duration = duration;
+      if (originElement !== undefined) node.originElement = originElement;
+      if (container !== undefined) node.container = container;
+      if (returnTo !== undefined) node.returnTo = returnTo;
+      if (autoClose !== undefined) node.autoClose = autoClose;
+      if (noPauseOnHover !== undefined) node.noPauseOnHover = noPauseOnHover;
+      if (route !== undefined) node.route = route;
+      if (closeOnBack !== undefined) node.closeOnBack = closeOnBack;
+      if (placement !== undefined) node.placement = placement;
+      if (offset !== undefined) node.offset = offset;
+      if (width !== undefined) node.width = width;
+      if (maxHeight !== undefined) node.maxHeight = maxHeight;
+      if (fullscreen !== undefined) node.fullscreen = fullscreen;
+      if (fullscreenBelow !== undefined) node.fullscreenBelow = fullscreenBelow;
+      if (variant !== undefined) node.variant = variant;
+      if (edge !== undefined) node.edge = edge;
+      if (noResponsive !== undefined) node.noResponsive = noResponsive;
       const handleonOpenChange = (event: Event) => {
         onOpenChange?.(event as CustomEvent<WarModalOpenChangeDetail>);
       };

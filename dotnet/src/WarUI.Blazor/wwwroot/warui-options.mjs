@@ -1,5 +1,5 @@
 import { t as e } from "./warui-dev.mjs";
-// ../gemini-lote3/packages/core/dist/listbox/options.js
+// packages/core/dist/listbox/options.js
 function t(e) {
 	let t = [], n = "";
 	for (let r = 0; r < e.length; r++) {

@@ -18,85 +18,44 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  src?: string;
-  srcObject?: MediaStream | null;
-  file?: File | Blob | null;
-  sources?: WarAudioPlayerSource[];
-  playing?: boolean;
-  currentTime?: number;
-  duration?: number;
-  buffering?: boolean;
-  showBuffer?: boolean;
-  scrubMode?: 'release' | 'live';
-  showHoverTime?: boolean;
-  skipBackwardSeconds?: number;
-  skipForwardSeconds?: number;
-  showSkipButtons?: boolean;
-  playbackRate?: number;
-  playbackRates?: number[];
-  preservesPitch?: boolean;
-  volume?: number;
-  muted?: boolean;
-  volumeCurve?: 'logarithmic' | 'linear';
-  showVolumeSlider?: boolean;
-  showVolume?: boolean;
-  showSpeed?: boolean;
-  showTime?: boolean;
-  showArtwork?: boolean;
-  showDownloadButton?: boolean;
-  timeDisplayMode?: 'elapsed-total' | 'elapsed-remaining' | 'remaining-only';
-  loop?: 'none' | 'one' | 'all';
-  loopStart?: number;
-  loopEnd?: number;
-  autoplay?: boolean;
-  autoplayPolicy?: 'strict' | 'muted-fallback';
   preload?: 'none' | 'metadata' | 'auto';
-  lazyLoad?: boolean;
-  exclusivePlayback?: boolean;
-  playbackGroup?: string;
-  storageKey?: string;
-  persistPosition?: boolean;
-  persistSettings?: boolean;
-  visualizer?:
-    'bar' | 'waveform' | 'mirror-waveform' | 'spectrum' | 'oscilloscope';
-  peaks?: number[] | { left: number[]; right: number[] };
-  barWidth?: number;
-  barGap?: number;
-  barRadius?: number;
-  barAlign?: 'center' | 'bottom' | 'top';
-  autoGeneratePeaks?: boolean;
-  peakSamples?: number;
-  fftSize?: number;
-  smoothingTimeConstant?: number;
-  strokeWidth?: number;
-  liveMode?: boolean;
-  stereoChannels?: boolean;
-  showLevelMeter?: boolean;
-  clipThresholdDb?: number;
-  annotations?: WarAudioPlayerAnnotation[];
-  zoomLevel?: number;
-  autoScrollZoom?: boolean;
-  respectReducedMotion?: boolean;
-  chapters?: WarAudioPlayerChapter[];
-  showChapterTicks?: boolean;
-  showChapterList?: boolean;
-  transcriptSrc?: string;
-  cues?: WarAudioPlayerCue[];
-  showTranscript?: boolean;
-  autoScrollTranscript?: boolean;
-  searchableTranscript?: boolean;
-  showCaptions?: boolean;
-  wordHighlight?: boolean;
-  tracks?: WarAudioPlayerTextTrack[];
-  activeTrackLang?: string;
-  showSpeakers?: boolean;
-  speakerFilter?: string;
-  syncUrlParam?: string;
-  bookmarks?: WarAudioPlayerBookmark[];
-  showTranscriptExport?: boolean;
-  audioDescriptionSrc?: string;
-  audioDescriptionActive?: boolean;
-  enableMediaSession?: boolean;
+  enableHotkeys?: boolean;
+  keyboardSeekStep?: number;
+  milestones?: number[];
+  onAudioGraphReady?: ((graph: WarAudioPlayerGraph) => void) | null;
+  crossOrigin?: string;
+  authHeaders?: Record<string, string> | null;
+  fetchAudio?:
+    ((src: string, headers: Record<string, string>) => Promise<Blob>) | null;
+  sinkId?: string;
+  showOutputDeviceSelector?: boolean;
+  extractMetadata?: boolean;
+  allowFileDrop?: boolean;
+  cuePoints?: number[];
+  skipSilence?: boolean;
+  silenceThresholdDb?: number;
+  fadeDuration?: number;
+  cachePeaks?: boolean;
+  surface?: 'elevated' | 'outlined' | 'glass' | 'flat' | 'transparent';
+  playButtonStyle?: 'solid-circle' | 'solid-rounded' | 'soft' | 'ghost';
+  thumbShape?: 'circle' | 'pill' | 'bar' | 'none';
+  showThumbOnHover?: boolean;
+  printMode?: 'summary-card' | 'hide' | 'as-is';
+  mirrorTimeline?: boolean;
+  isolateBidi?: boolean;
+  publishedAt?: string;
+  accentInsensitiveSearch?: boolean;
+  announceChanges?: boolean;
+  pauseVisualizerOffscreen?: boolean;
+  warnOnUnloadWhileLive?: boolean;
+  crossTabSync?: boolean;
+  syncChannel?: string;
+  devInspector?: boolean;
+  audioContextFactory?: (() => AudioContext) | null;
+  audioDecoder?: ((data: ArrayBuffer) => Promise<Float32Array>) | null;
+  streamLoader?:
+    ((src: string, media: HTMLAudioElement) => (() => void) | void) | null;
+  ariaLabelledby?: string;
   trackTitle?: string;
   artist?: string;
   album?: string;
@@ -137,43 +96,84 @@ type NativeElement = HTMLElement & {
   unplayed?: boolean;
   ambientBackdrop?: boolean;
   showShortcutsHelp?: boolean;
-  enableHotkeys?: boolean;
-  keyboardSeekStep?: number;
-  milestones?: number[];
-  onAudioGraphReady?: ((graph: WarAudioPlayerGraph) => void) | null;
-  crossOrigin?: string;
-  authHeaders?: Record<string, string> | null;
-  fetchAudio?:
-    ((src: string, headers: Record<string, string>) => Promise<Blob>) | null;
-  sinkId?: string;
-  showOutputDeviceSelector?: boolean;
-  extractMetadata?: boolean;
-  allowFileDrop?: boolean;
-  cuePoints?: number[];
-  skipSilence?: boolean;
-  silenceThresholdDb?: number;
-  fadeDuration?: number;
-  cachePeaks?: boolean;
-  surface?: 'elevated' | 'outlined' | 'glass' | 'flat' | 'transparent';
-  playButtonStyle?: 'solid-circle' | 'solid-rounded' | 'soft' | 'ghost';
-  thumbShape?: 'circle' | 'pill' | 'bar' | 'none';
-  showThumbOnHover?: boolean;
-  printMode?: 'summary-card' | 'hide' | 'as-is';
-  mirrorTimeline?: boolean;
-  isolateBidi?: boolean;
-  publishedAt?: string;
-  accentInsensitiveSearch?: boolean;
-  announceChanges?: boolean;
-  pauseVisualizerOffscreen?: boolean;
-  warnOnUnloadWhileLive?: boolean;
-  crossTabSync?: boolean;
-  syncChannel?: string;
-  devInspector?: boolean;
-  audioContextFactory?: (() => AudioContext) | null;
-  audioDecoder?: ((data: ArrayBuffer) => Promise<Float32Array>) | null;
-  streamLoader?:
-    ((src: string, media: HTMLAudioElement) => (() => void) | void) | null;
-  ariaLabelledby?: string;
+  visualizer?:
+    'bar' | 'waveform' | 'mirror-waveform' | 'spectrum' | 'oscilloscope';
+  peaks?: number[] | { left: number[]; right: number[] };
+  barWidth?: number;
+  barGap?: number;
+  barRadius?: number;
+  barAlign?: 'center' | 'bottom' | 'top';
+  autoGeneratePeaks?: boolean;
+  peakSamples?: number;
+  fftSize?: number;
+  smoothingTimeConstant?: number;
+  strokeWidth?: number;
+  liveMode?: boolean;
+  stereoChannels?: boolean;
+  showLevelMeter?: boolean;
+  clipThresholdDb?: number;
+  annotations?: WarAudioPlayerAnnotation[];
+  zoomLevel?: number;
+  autoScrollZoom?: boolean;
+  respectReducedMotion?: boolean;
+  chapters?: WarAudioPlayerChapter[];
+  showChapterTicks?: boolean;
+  showChapterList?: boolean;
+  transcriptSrc?: string;
+  cues?: WarAudioPlayerCue[];
+  showTranscript?: boolean;
+  autoScrollTranscript?: boolean;
+  searchableTranscript?: boolean;
+  showCaptions?: boolean;
+  wordHighlight?: boolean;
+  tracks?: WarAudioPlayerTextTrack[];
+  activeTrackLang?: string;
+  showSpeakers?: boolean;
+  speakerFilter?: string;
+  syncUrlParam?: string;
+  bookmarks?: WarAudioPlayerBookmark[];
+  showTranscriptExport?: boolean;
+  audioDescriptionSrc?: string;
+  audioDescriptionActive?: boolean;
+  enableMediaSession?: boolean;
+  src?: string;
+  srcObject?: MediaStream | null;
+  file?: File | Blob | null;
+  sources?: WarAudioPlayerSource[];
+  playing?: boolean;
+  currentTime?: number;
+  duration?: number;
+  buffering?: boolean;
+  showBuffer?: boolean;
+  scrubMode?: 'release' | 'live';
+  showHoverTime?: boolean;
+  skipBackwardSeconds?: number;
+  skipForwardSeconds?: number;
+  showSkipButtons?: boolean;
+  playbackRate?: number;
+  playbackRates?: number[];
+  preservesPitch?: boolean;
+  volume?: number;
+  muted?: boolean;
+  volumeCurve?: 'logarithmic' | 'linear';
+  showVolumeSlider?: boolean;
+  showVolume?: boolean;
+  showSpeed?: boolean;
+  showTime?: boolean;
+  showArtwork?: boolean;
+  showDownloadButton?: boolean;
+  timeDisplayMode?: 'elapsed-total' | 'elapsed-remaining' | 'remaining-only';
+  loop?: 'none' | 'one' | 'all';
+  loopStart?: number;
+  loopEnd?: number;
+  autoplay?: boolean;
+  autoplayPolicy?: 'strict' | 'muted-fallback';
+  lazyLoad?: boolean;
+  exclusivePlayback?: boolean;
+  playbackGroup?: string;
+  storageKey?: string;
+  persistPosition?: boolean;
+  persistSettings?: boolean;
   searchHits?: number[];
   searchQuery?: string;
   retries?: number;
@@ -236,156 +236,9 @@ export const WarAudioPlayer = defineComponent({
   name: 'WarAudioPlayer',
   inheritAttrs: false,
   props: {
-    src: String,
-    srcObject: { type: null as unknown as PropType<MediaStream | null> },
-    file: { type: null as unknown as PropType<File | Blob | null> },
-    sources: { type: null as unknown as PropType<WarAudioPlayerSource[]> },
-    playing: { type: Boolean, default: undefined },
-    currentTime: Number,
-    duration: Number,
-    buffering: { type: Boolean, default: undefined },
-    showBuffer: { type: Boolean, default: undefined },
-    scrubMode: { type: null as unknown as PropType<'release' | 'live'> },
-    showHoverTime: { type: Boolean, default: undefined },
-    skipBackwardSeconds: Number,
-    skipForwardSeconds: Number,
-    showSkipButtons: { type: Boolean, default: undefined },
-    playbackRate: Number,
-    playbackRates: { type: null as unknown as PropType<number[]> },
-    preservesPitch: { type: Boolean, default: undefined },
-    volume: Number,
-    muted: { type: Boolean, default: undefined },
-    volumeCurve: {
-      type: null as unknown as PropType<'logarithmic' | 'linear'>,
-    },
-    showVolumeSlider: { type: Boolean, default: undefined },
-    showVolume: { type: Boolean, default: undefined },
-    showSpeed: { type: Boolean, default: undefined },
-    showTime: { type: Boolean, default: undefined },
-    showArtwork: { type: Boolean, default: undefined },
-    showDownloadButton: { type: Boolean, default: undefined },
-    timeDisplayMode: {
-      type: null as unknown as PropType<
-        'elapsed-total' | 'elapsed-remaining' | 'remaining-only'
-      >,
-    },
-    loop: { type: null as unknown as PropType<'none' | 'one' | 'all'> },
-    loopStart: Number,
-    loopEnd: Number,
-    autoplay: { type: Boolean, default: undefined },
-    autoplayPolicy: {
-      type: null as unknown as PropType<'strict' | 'muted-fallback'>,
-    },
     preload: {
       type: null as unknown as PropType<'none' | 'metadata' | 'auto'>,
     },
-    lazyLoad: { type: Boolean, default: undefined },
-    exclusivePlayback: { type: Boolean, default: undefined },
-    playbackGroup: String,
-    storageKey: String,
-    persistPosition: { type: Boolean, default: undefined },
-    persistSettings: { type: Boolean, default: undefined },
-    visualizer: {
-      type: null as unknown as PropType<
-        'bar' | 'waveform' | 'mirror-waveform' | 'spectrum' | 'oscilloscope'
-      >,
-    },
-    peaks: {
-      type: null as unknown as PropType<
-        number[] | { left: number[]; right: number[] }
-      >,
-    },
-    barWidth: Number,
-    barGap: Number,
-    barRadius: Number,
-    barAlign: {
-      type: null as unknown as PropType<'center' | 'bottom' | 'top'>,
-    },
-    autoGeneratePeaks: { type: Boolean, default: undefined },
-    peakSamples: Number,
-    fftSize: Number,
-    smoothingTimeConstant: Number,
-    strokeWidth: Number,
-    liveMode: { type: Boolean, default: undefined },
-    stereoChannels: { type: Boolean, default: undefined },
-    showLevelMeter: { type: Boolean, default: undefined },
-    clipThresholdDb: Number,
-    annotations: {
-      type: null as unknown as PropType<WarAudioPlayerAnnotation[]>,
-    },
-    zoomLevel: Number,
-    autoScrollZoom: { type: Boolean, default: undefined },
-    respectReducedMotion: { type: Boolean, default: undefined },
-    chapters: { type: null as unknown as PropType<WarAudioPlayerChapter[]> },
-    showChapterTicks: { type: Boolean, default: undefined },
-    showChapterList: { type: Boolean, default: undefined },
-    transcriptSrc: String,
-    cues: { type: null as unknown as PropType<WarAudioPlayerCue[]> },
-    showTranscript: { type: Boolean, default: undefined },
-    autoScrollTranscript: { type: Boolean, default: undefined },
-    searchableTranscript: { type: Boolean, default: undefined },
-    showCaptions: { type: Boolean, default: undefined },
-    wordHighlight: { type: Boolean, default: undefined },
-    tracks: { type: null as unknown as PropType<WarAudioPlayerTextTrack[]> },
-    activeTrackLang: String,
-    showSpeakers: { type: Boolean, default: undefined },
-    speakerFilter: String,
-    syncUrlParam: String,
-    bookmarks: { type: null as unknown as PropType<WarAudioPlayerBookmark[]> },
-    showTranscriptExport: { type: Boolean, default: undefined },
-    audioDescriptionSrc: String,
-    audioDescriptionActive: { type: Boolean, default: undefined },
-    enableMediaSession: { type: Boolean, default: undefined },
-    trackTitle: String,
-    artist: String,
-    album: String,
-    artwork: String,
-    artworkAlt: String,
-    artworkShape: {
-      type: null as unknown as PropType<'square' | 'rounded' | 'circle'>,
-    },
-    spinArtwork: { type: Boolean, default: undefined },
-    badge: String,
-    marqueeTitle: { type: Boolean, default: undefined },
-    playlist: { type: null as unknown as PropType<WarAudioPlayerTrack[]> },
-    activeTrackIndex: Number,
-    shuffle: { type: Boolean, default: undefined },
-    reorderableQueue: { type: Boolean, default: undefined },
-    gapless: { type: Boolean, default: undefined },
-    crossfadeDuration: Number,
-    isLive: { type: Boolean, default: undefined },
-    liveEdgeTolerance: Number,
-    activeCodec: String,
-    downloadFilename: String,
-    showSleepTimer: { type: Boolean, default: undefined },
-    sleepTimerMinutes: Number,
-    eqPreset: String,
-    eqBands: { type: null as unknown as PropType<number[]> },
-    showEq: { type: Boolean, default: undefined },
-    onRefreshSource: {
-      type: null as unknown as PropType<
-        ((src: string) => string | Promise<string>) | null
-      >,
-    },
-    autoRetryCount: Number,
-    clipMode: { type: Boolean, default: undefined },
-    clipStart: Number,
-    clipEnd: Number,
-    minClipDuration: Number,
-    maxClipDuration: Number,
-    searchablePlaylist: { type: Boolean, default: undefined },
-    showTrackFavorites: { type: Boolean, default: undefined },
-    variant: {
-      type: null as unknown as PropType<
-        'standard' | 'compact' | 'card' | 'minimal' | 'floating'
-      >,
-    },
-    expanded: { type: Boolean, default: undefined },
-    dismissible: { type: Boolean, default: undefined },
-    voiceNote: { type: Boolean, default: undefined },
-    unplayed: { type: Boolean, default: undefined },
-    ambientBackdrop: { type: Boolean, default: undefined },
-    showShortcutsHelp: { type: Boolean, default: undefined },
     enableHotkeys: { type: Boolean, default: undefined },
     keyboardSeekStep: Number,
     milestones: { type: null as unknown as PropType<number[]> },
@@ -453,6 +306,153 @@ export const WarAudioPlayer = defineComponent({
       >,
     },
     ariaLabelledby: String,
+    trackTitle: String,
+    artist: String,
+    album: String,
+    artwork: String,
+    artworkAlt: String,
+    artworkShape: {
+      type: null as unknown as PropType<'square' | 'rounded' | 'circle'>,
+    },
+    spinArtwork: { type: Boolean, default: undefined },
+    badge: String,
+    marqueeTitle: { type: Boolean, default: undefined },
+    playlist: { type: null as unknown as PropType<WarAudioPlayerTrack[]> },
+    activeTrackIndex: Number,
+    shuffle: { type: Boolean, default: undefined },
+    reorderableQueue: { type: Boolean, default: undefined },
+    gapless: { type: Boolean, default: undefined },
+    crossfadeDuration: Number,
+    isLive: { type: Boolean, default: undefined },
+    liveEdgeTolerance: Number,
+    activeCodec: String,
+    downloadFilename: String,
+    showSleepTimer: { type: Boolean, default: undefined },
+    sleepTimerMinutes: Number,
+    eqPreset: String,
+    eqBands: { type: null as unknown as PropType<number[]> },
+    showEq: { type: Boolean, default: undefined },
+    onRefreshSource: {
+      type: null as unknown as PropType<
+        ((src: string) => string | Promise<string>) | null
+      >,
+    },
+    autoRetryCount: Number,
+    clipMode: { type: Boolean, default: undefined },
+    clipStart: Number,
+    clipEnd: Number,
+    minClipDuration: Number,
+    maxClipDuration: Number,
+    searchablePlaylist: { type: Boolean, default: undefined },
+    showTrackFavorites: { type: Boolean, default: undefined },
+    variant: {
+      type: null as unknown as PropType<
+        'standard' | 'compact' | 'card' | 'minimal' | 'floating'
+      >,
+    },
+    expanded: { type: Boolean, default: undefined },
+    dismissible: { type: Boolean, default: undefined },
+    voiceNote: { type: Boolean, default: undefined },
+    unplayed: { type: Boolean, default: undefined },
+    ambientBackdrop: { type: Boolean, default: undefined },
+    showShortcutsHelp: { type: Boolean, default: undefined },
+    visualizer: {
+      type: null as unknown as PropType<
+        'bar' | 'waveform' | 'mirror-waveform' | 'spectrum' | 'oscilloscope'
+      >,
+    },
+    peaks: {
+      type: null as unknown as PropType<
+        number[] | { left: number[]; right: number[] }
+      >,
+    },
+    barWidth: Number,
+    barGap: Number,
+    barRadius: Number,
+    barAlign: {
+      type: null as unknown as PropType<'center' | 'bottom' | 'top'>,
+    },
+    autoGeneratePeaks: { type: Boolean, default: undefined },
+    peakSamples: Number,
+    fftSize: Number,
+    smoothingTimeConstant: Number,
+    strokeWidth: Number,
+    liveMode: { type: Boolean, default: undefined },
+    stereoChannels: { type: Boolean, default: undefined },
+    showLevelMeter: { type: Boolean, default: undefined },
+    clipThresholdDb: Number,
+    annotations: {
+      type: null as unknown as PropType<WarAudioPlayerAnnotation[]>,
+    },
+    zoomLevel: Number,
+    autoScrollZoom: { type: Boolean, default: undefined },
+    respectReducedMotion: { type: Boolean, default: undefined },
+    chapters: { type: null as unknown as PropType<WarAudioPlayerChapter[]> },
+    showChapterTicks: { type: Boolean, default: undefined },
+    showChapterList: { type: Boolean, default: undefined },
+    transcriptSrc: String,
+    cues: { type: null as unknown as PropType<WarAudioPlayerCue[]> },
+    showTranscript: { type: Boolean, default: undefined },
+    autoScrollTranscript: { type: Boolean, default: undefined },
+    searchableTranscript: { type: Boolean, default: undefined },
+    showCaptions: { type: Boolean, default: undefined },
+    wordHighlight: { type: Boolean, default: undefined },
+    tracks: { type: null as unknown as PropType<WarAudioPlayerTextTrack[]> },
+    activeTrackLang: String,
+    showSpeakers: { type: Boolean, default: undefined },
+    speakerFilter: String,
+    syncUrlParam: String,
+    bookmarks: { type: null as unknown as PropType<WarAudioPlayerBookmark[]> },
+    showTranscriptExport: { type: Boolean, default: undefined },
+    audioDescriptionSrc: String,
+    audioDescriptionActive: { type: Boolean, default: undefined },
+    enableMediaSession: { type: Boolean, default: undefined },
+    src: String,
+    srcObject: { type: null as unknown as PropType<MediaStream | null> },
+    file: { type: null as unknown as PropType<File | Blob | null> },
+    sources: { type: null as unknown as PropType<WarAudioPlayerSource[]> },
+    playing: { type: Boolean, default: undefined },
+    currentTime: Number,
+    duration: Number,
+    buffering: { type: Boolean, default: undefined },
+    showBuffer: { type: Boolean, default: undefined },
+    scrubMode: { type: null as unknown as PropType<'release' | 'live'> },
+    showHoverTime: { type: Boolean, default: undefined },
+    skipBackwardSeconds: Number,
+    skipForwardSeconds: Number,
+    showSkipButtons: { type: Boolean, default: undefined },
+    playbackRate: Number,
+    playbackRates: { type: null as unknown as PropType<number[]> },
+    preservesPitch: { type: Boolean, default: undefined },
+    volume: Number,
+    muted: { type: Boolean, default: undefined },
+    volumeCurve: {
+      type: null as unknown as PropType<'logarithmic' | 'linear'>,
+    },
+    showVolumeSlider: { type: Boolean, default: undefined },
+    showVolume: { type: Boolean, default: undefined },
+    showSpeed: { type: Boolean, default: undefined },
+    showTime: { type: Boolean, default: undefined },
+    showArtwork: { type: Boolean, default: undefined },
+    showDownloadButton: { type: Boolean, default: undefined },
+    timeDisplayMode: {
+      type: null as unknown as PropType<
+        'elapsed-total' | 'elapsed-remaining' | 'remaining-only'
+      >,
+    },
+    loop: { type: null as unknown as PropType<'none' | 'one' | 'all'> },
+    loopStart: Number,
+    loopEnd: Number,
+    autoplay: { type: Boolean, default: undefined },
+    autoplayPolicy: {
+      type: null as unknown as PropType<'strict' | 'muted-fallback'>,
+    },
+    lazyLoad: { type: Boolean, default: undefined },
+    exclusivePlayback: { type: Boolean, default: undefined },
+    playbackGroup: String,
+    storageKey: String,
+    persistPosition: { type: Boolean, default: undefined },
+    persistSettings: { type: Boolean, default: undefined },
     searchHits: { type: null as unknown as PropType<number[]> },
     searchQuery: String,
     retries: Number,
@@ -560,63 +560,129 @@ export const WarAudioPlayer = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.src !== undefined) node.src = props.src;
-        if (props.srcObject !== undefined) node.srcObject = props.srcObject;
-        if (props.file !== undefined) node.file = props.file;
-        if (props.sources !== undefined) node.sources = props.sources;
-        if (props.playing !== undefined) node.playing = props.playing;
-        if (props.currentTime !== undefined)
-          node.currentTime = props.currentTime;
-        if (props.duration !== undefined) node.duration = props.duration;
-        if (props.buffering !== undefined) node.buffering = props.buffering;
-        if (props.showBuffer !== undefined) node.showBuffer = props.showBuffer;
-        if (props.scrubMode !== undefined) node.scrubMode = props.scrubMode;
-        if (props.showHoverTime !== undefined)
-          node.showHoverTime = props.showHoverTime;
-        if (props.skipBackwardSeconds !== undefined)
-          node.skipBackwardSeconds = props.skipBackwardSeconds;
-        if (props.skipForwardSeconds !== undefined)
-          node.skipForwardSeconds = props.skipForwardSeconds;
-        if (props.showSkipButtons !== undefined)
-          node.showSkipButtons = props.showSkipButtons;
-        if (props.playbackRate !== undefined)
-          node.playbackRate = props.playbackRate;
-        if (props.playbackRates !== undefined)
-          node.playbackRates = props.playbackRates;
-        if (props.preservesPitch !== undefined)
-          node.preservesPitch = props.preservesPitch;
-        if (props.volume !== undefined) node.volume = props.volume;
-        if (props.muted !== undefined) node.muted = props.muted;
-        if (props.volumeCurve !== undefined)
-          node.volumeCurve = props.volumeCurve;
-        if (props.showVolumeSlider !== undefined)
-          node.showVolumeSlider = props.showVolumeSlider;
-        if (props.showVolume !== undefined) node.showVolume = props.showVolume;
-        if (props.showSpeed !== undefined) node.showSpeed = props.showSpeed;
-        if (props.showTime !== undefined) node.showTime = props.showTime;
-        if (props.showArtwork !== undefined)
-          node.showArtwork = props.showArtwork;
-        if (props.showDownloadButton !== undefined)
-          node.showDownloadButton = props.showDownloadButton;
-        if (props.timeDisplayMode !== undefined)
-          node.timeDisplayMode = props.timeDisplayMode;
-        if (props.loop !== undefined) node.loop = props.loop;
-        if (props.loopStart !== undefined) node.loopStart = props.loopStart;
-        if (props.loopEnd !== undefined) node.loopEnd = props.loopEnd;
-        if (props.autoplay !== undefined) node.autoplay = props.autoplay;
-        if (props.autoplayPolicy !== undefined)
-          node.autoplayPolicy = props.autoplayPolicy;
         if (props.preload !== undefined) node.preload = props.preload;
-        if (props.lazyLoad !== undefined) node.lazyLoad = props.lazyLoad;
-        if (props.exclusivePlayback !== undefined)
-          node.exclusivePlayback = props.exclusivePlayback;
-        if (props.playbackGroup !== undefined)
-          node.playbackGroup = props.playbackGroup;
-        if (props.storageKey !== undefined) node.storageKey = props.storageKey;
-        if (props.persistPosition !== undefined)
-          node.persistPosition = props.persistPosition;
-        if (props.persistSettings !== undefined)
-          node.persistSettings = props.persistSettings;
+        if (props.enableHotkeys !== undefined)
+          node.enableHotkeys = props.enableHotkeys;
+        if (props.keyboardSeekStep !== undefined)
+          node.keyboardSeekStep = props.keyboardSeekStep;
+        if (props.milestones !== undefined) node.milestones = props.milestones;
+        if (props.onAudioGraphReady !== undefined)
+          node.onAudioGraphReady = props.onAudioGraphReady;
+        if (props.crossOrigin !== undefined)
+          node.crossOrigin = props.crossOrigin;
+        if (props.authHeaders !== undefined)
+          node.authHeaders = props.authHeaders;
+        if (props.fetchAudio !== undefined) node.fetchAudio = props.fetchAudio;
+        if (props.sinkId !== undefined) node.sinkId = props.sinkId;
+        if (props.showOutputDeviceSelector !== undefined)
+          node.showOutputDeviceSelector = props.showOutputDeviceSelector;
+        if (props.extractMetadata !== undefined)
+          node.extractMetadata = props.extractMetadata;
+        if (props.allowFileDrop !== undefined)
+          node.allowFileDrop = props.allowFileDrop;
+        if (props.cuePoints !== undefined) node.cuePoints = props.cuePoints;
+        if (props.skipSilence !== undefined)
+          node.skipSilence = props.skipSilence;
+        if (props.silenceThresholdDb !== undefined)
+          node.silenceThresholdDb = props.silenceThresholdDb;
+        if (props.fadeDuration !== undefined)
+          node.fadeDuration = props.fadeDuration;
+        if (props.cachePeaks !== undefined) node.cachePeaks = props.cachePeaks;
+        if (props.surface !== undefined) node.surface = props.surface;
+        if (props.playButtonStyle !== undefined)
+          node.playButtonStyle = props.playButtonStyle;
+        if (props.thumbShape !== undefined) node.thumbShape = props.thumbShape;
+        if (props.showThumbOnHover !== undefined)
+          node.showThumbOnHover = props.showThumbOnHover;
+        if (props.printMode !== undefined) node.printMode = props.printMode;
+        if (props.mirrorTimeline !== undefined)
+          node.mirrorTimeline = props.mirrorTimeline;
+        if (props.isolateBidi !== undefined)
+          node.isolateBidi = props.isolateBidi;
+        if (props.publishedAt !== undefined)
+          node.publishedAt = props.publishedAt;
+        if (props.accentInsensitiveSearch !== undefined)
+          node.accentInsensitiveSearch = props.accentInsensitiveSearch;
+        if (props.announceChanges !== undefined)
+          node.announceChanges = props.announceChanges;
+        if (props.pauseVisualizerOffscreen !== undefined)
+          node.pauseVisualizerOffscreen = props.pauseVisualizerOffscreen;
+        if (props.warnOnUnloadWhileLive !== undefined)
+          node.warnOnUnloadWhileLive = props.warnOnUnloadWhileLive;
+        if (props.crossTabSync !== undefined)
+          node.crossTabSync = props.crossTabSync;
+        if (props.syncChannel !== undefined)
+          node.syncChannel = props.syncChannel;
+        if (props.devInspector !== undefined)
+          node.devInspector = props.devInspector;
+        if (props.audioContextFactory !== undefined)
+          node.audioContextFactory = props.audioContextFactory;
+        if (props.audioDecoder !== undefined)
+          node.audioDecoder = props.audioDecoder;
+        if (props.streamLoader !== undefined)
+          node.streamLoader = props.streamLoader;
+        if (props.ariaLabelledby !== undefined)
+          node.ariaLabelledby = props.ariaLabelledby;
+        if (props.trackTitle !== undefined) node.trackTitle = props.trackTitle;
+        if (props.artist !== undefined) node.artist = props.artist;
+        if (props.album !== undefined) node.album = props.album;
+        if (props.artwork !== undefined) node.artwork = props.artwork;
+        if (props.artworkAlt !== undefined) node.artworkAlt = props.artworkAlt;
+        if (props.artworkShape !== undefined)
+          node.artworkShape = props.artworkShape;
+        if (props.spinArtwork !== undefined)
+          node.spinArtwork = props.spinArtwork;
+        if (props.badge !== undefined) node.badge = props.badge;
+        if (props.marqueeTitle !== undefined)
+          node.marqueeTitle = props.marqueeTitle;
+        if (props.playlist !== undefined) node.playlist = props.playlist;
+        if (props.activeTrackIndex !== undefined)
+          node.activeTrackIndex = props.activeTrackIndex;
+        if (props.shuffle !== undefined) node.shuffle = props.shuffle;
+        if (props.reorderableQueue !== undefined)
+          node.reorderableQueue = props.reorderableQueue;
+        if (props.gapless !== undefined) node.gapless = props.gapless;
+        if (props.crossfadeDuration !== undefined)
+          node.crossfadeDuration = props.crossfadeDuration;
+        if (props.isLive !== undefined) node.isLive = props.isLive;
+        if (props.liveEdgeTolerance !== undefined)
+          node.liveEdgeTolerance = props.liveEdgeTolerance;
+        if (props.activeCodec !== undefined)
+          node.activeCodec = props.activeCodec;
+        if (props.downloadFilename !== undefined)
+          node.downloadFilename = props.downloadFilename;
+        if (props.showSleepTimer !== undefined)
+          node.showSleepTimer = props.showSleepTimer;
+        if (props.sleepTimerMinutes !== undefined)
+          node.sleepTimerMinutes = props.sleepTimerMinutes;
+        if (props.eqPreset !== undefined) node.eqPreset = props.eqPreset;
+        if (props.eqBands !== undefined) node.eqBands = props.eqBands;
+        if (props.showEq !== undefined) node.showEq = props.showEq;
+        if (props.onRefreshSource !== undefined)
+          node.onRefreshSource = props.onRefreshSource;
+        if (props.autoRetryCount !== undefined)
+          node.autoRetryCount = props.autoRetryCount;
+        if (props.clipMode !== undefined) node.clipMode = props.clipMode;
+        if (props.clipStart !== undefined) node.clipStart = props.clipStart;
+        if (props.clipEnd !== undefined) node.clipEnd = props.clipEnd;
+        if (props.minClipDuration !== undefined)
+          node.minClipDuration = props.minClipDuration;
+        if (props.maxClipDuration !== undefined)
+          node.maxClipDuration = props.maxClipDuration;
+        if (props.searchablePlaylist !== undefined)
+          node.searchablePlaylist = props.searchablePlaylist;
+        if (props.showTrackFavorites !== undefined)
+          node.showTrackFavorites = props.showTrackFavorites;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.expanded !== undefined) node.expanded = props.expanded;
+        if (props.dismissible !== undefined)
+          node.dismissible = props.dismissible;
+        if (props.voiceNote !== undefined) node.voiceNote = props.voiceNote;
+        if (props.unplayed !== undefined) node.unplayed = props.unplayed;
+        if (props.ambientBackdrop !== undefined)
+          node.ambientBackdrop = props.ambientBackdrop;
+        if (props.showShortcutsHelp !== undefined)
+          node.showShortcutsHelp = props.showShortcutsHelp;
         if (props.visualizer !== undefined) node.visualizer = props.visualizer;
         if (props.peaks !== undefined) node.peaks = props.peaks;
         if (props.barWidth !== undefined) node.barWidth = props.barWidth;
@@ -682,128 +748,62 @@ export const WarAudioPlayer = defineComponent({
           node.audioDescriptionActive = props.audioDescriptionActive;
         if (props.enableMediaSession !== undefined)
           node.enableMediaSession = props.enableMediaSession;
-        if (props.trackTitle !== undefined) node.trackTitle = props.trackTitle;
-        if (props.artist !== undefined) node.artist = props.artist;
-        if (props.album !== undefined) node.album = props.album;
-        if (props.artwork !== undefined) node.artwork = props.artwork;
-        if (props.artworkAlt !== undefined) node.artworkAlt = props.artworkAlt;
-        if (props.artworkShape !== undefined)
-          node.artworkShape = props.artworkShape;
-        if (props.spinArtwork !== undefined)
-          node.spinArtwork = props.spinArtwork;
-        if (props.badge !== undefined) node.badge = props.badge;
-        if (props.marqueeTitle !== undefined)
-          node.marqueeTitle = props.marqueeTitle;
-        if (props.playlist !== undefined) node.playlist = props.playlist;
-        if (props.activeTrackIndex !== undefined)
-          node.activeTrackIndex = props.activeTrackIndex;
-        if (props.shuffle !== undefined) node.shuffle = props.shuffle;
-        if (props.reorderableQueue !== undefined)
-          node.reorderableQueue = props.reorderableQueue;
-        if (props.gapless !== undefined) node.gapless = props.gapless;
-        if (props.crossfadeDuration !== undefined)
-          node.crossfadeDuration = props.crossfadeDuration;
-        if (props.isLive !== undefined) node.isLive = props.isLive;
-        if (props.liveEdgeTolerance !== undefined)
-          node.liveEdgeTolerance = props.liveEdgeTolerance;
-        if (props.activeCodec !== undefined)
-          node.activeCodec = props.activeCodec;
-        if (props.downloadFilename !== undefined)
-          node.downloadFilename = props.downloadFilename;
-        if (props.showSleepTimer !== undefined)
-          node.showSleepTimer = props.showSleepTimer;
-        if (props.sleepTimerMinutes !== undefined)
-          node.sleepTimerMinutes = props.sleepTimerMinutes;
-        if (props.eqPreset !== undefined) node.eqPreset = props.eqPreset;
-        if (props.eqBands !== undefined) node.eqBands = props.eqBands;
-        if (props.showEq !== undefined) node.showEq = props.showEq;
-        if (props.onRefreshSource !== undefined)
-          node.onRefreshSource = props.onRefreshSource;
-        if (props.autoRetryCount !== undefined)
-          node.autoRetryCount = props.autoRetryCount;
-        if (props.clipMode !== undefined) node.clipMode = props.clipMode;
-        if (props.clipStart !== undefined) node.clipStart = props.clipStart;
-        if (props.clipEnd !== undefined) node.clipEnd = props.clipEnd;
-        if (props.minClipDuration !== undefined)
-          node.minClipDuration = props.minClipDuration;
-        if (props.maxClipDuration !== undefined)
-          node.maxClipDuration = props.maxClipDuration;
-        if (props.searchablePlaylist !== undefined)
-          node.searchablePlaylist = props.searchablePlaylist;
-        if (props.showTrackFavorites !== undefined)
-          node.showTrackFavorites = props.showTrackFavorites;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.expanded !== undefined) node.expanded = props.expanded;
-        if (props.dismissible !== undefined)
-          node.dismissible = props.dismissible;
-        if (props.voiceNote !== undefined) node.voiceNote = props.voiceNote;
-        if (props.unplayed !== undefined) node.unplayed = props.unplayed;
-        if (props.ambientBackdrop !== undefined)
-          node.ambientBackdrop = props.ambientBackdrop;
-        if (props.showShortcutsHelp !== undefined)
-          node.showShortcutsHelp = props.showShortcutsHelp;
-        if (props.enableHotkeys !== undefined)
-          node.enableHotkeys = props.enableHotkeys;
-        if (props.keyboardSeekStep !== undefined)
-          node.keyboardSeekStep = props.keyboardSeekStep;
-        if (props.milestones !== undefined) node.milestones = props.milestones;
-        if (props.onAudioGraphReady !== undefined)
-          node.onAudioGraphReady = props.onAudioGraphReady;
-        if (props.crossOrigin !== undefined)
-          node.crossOrigin = props.crossOrigin;
-        if (props.authHeaders !== undefined)
-          node.authHeaders = props.authHeaders;
-        if (props.fetchAudio !== undefined) node.fetchAudio = props.fetchAudio;
-        if (props.sinkId !== undefined) node.sinkId = props.sinkId;
-        if (props.showOutputDeviceSelector !== undefined)
-          node.showOutputDeviceSelector = props.showOutputDeviceSelector;
-        if (props.extractMetadata !== undefined)
-          node.extractMetadata = props.extractMetadata;
-        if (props.allowFileDrop !== undefined)
-          node.allowFileDrop = props.allowFileDrop;
-        if (props.cuePoints !== undefined) node.cuePoints = props.cuePoints;
-        if (props.skipSilence !== undefined)
-          node.skipSilence = props.skipSilence;
-        if (props.silenceThresholdDb !== undefined)
-          node.silenceThresholdDb = props.silenceThresholdDb;
-        if (props.fadeDuration !== undefined)
-          node.fadeDuration = props.fadeDuration;
-        if (props.cachePeaks !== undefined) node.cachePeaks = props.cachePeaks;
-        if (props.surface !== undefined) node.surface = props.surface;
-        if (props.playButtonStyle !== undefined)
-          node.playButtonStyle = props.playButtonStyle;
-        if (props.thumbShape !== undefined) node.thumbShape = props.thumbShape;
-        if (props.showThumbOnHover !== undefined)
-          node.showThumbOnHover = props.showThumbOnHover;
-        if (props.printMode !== undefined) node.printMode = props.printMode;
-        if (props.mirrorTimeline !== undefined)
-          node.mirrorTimeline = props.mirrorTimeline;
-        if (props.isolateBidi !== undefined)
-          node.isolateBidi = props.isolateBidi;
-        if (props.publishedAt !== undefined)
-          node.publishedAt = props.publishedAt;
-        if (props.accentInsensitiveSearch !== undefined)
-          node.accentInsensitiveSearch = props.accentInsensitiveSearch;
-        if (props.announceChanges !== undefined)
-          node.announceChanges = props.announceChanges;
-        if (props.pauseVisualizerOffscreen !== undefined)
-          node.pauseVisualizerOffscreen = props.pauseVisualizerOffscreen;
-        if (props.warnOnUnloadWhileLive !== undefined)
-          node.warnOnUnloadWhileLive = props.warnOnUnloadWhileLive;
-        if (props.crossTabSync !== undefined)
-          node.crossTabSync = props.crossTabSync;
-        if (props.syncChannel !== undefined)
-          node.syncChannel = props.syncChannel;
-        if (props.devInspector !== undefined)
-          node.devInspector = props.devInspector;
-        if (props.audioContextFactory !== undefined)
-          node.audioContextFactory = props.audioContextFactory;
-        if (props.audioDecoder !== undefined)
-          node.audioDecoder = props.audioDecoder;
-        if (props.streamLoader !== undefined)
-          node.streamLoader = props.streamLoader;
-        if (props.ariaLabelledby !== undefined)
-          node.ariaLabelledby = props.ariaLabelledby;
+        if (props.src !== undefined) node.src = props.src;
+        if (props.srcObject !== undefined) node.srcObject = props.srcObject;
+        if (props.file !== undefined) node.file = props.file;
+        if (props.sources !== undefined) node.sources = props.sources;
+        if (props.playing !== undefined) node.playing = props.playing;
+        if (props.currentTime !== undefined)
+          node.currentTime = props.currentTime;
+        if (props.duration !== undefined) node.duration = props.duration;
+        if (props.buffering !== undefined) node.buffering = props.buffering;
+        if (props.showBuffer !== undefined) node.showBuffer = props.showBuffer;
+        if (props.scrubMode !== undefined) node.scrubMode = props.scrubMode;
+        if (props.showHoverTime !== undefined)
+          node.showHoverTime = props.showHoverTime;
+        if (props.skipBackwardSeconds !== undefined)
+          node.skipBackwardSeconds = props.skipBackwardSeconds;
+        if (props.skipForwardSeconds !== undefined)
+          node.skipForwardSeconds = props.skipForwardSeconds;
+        if (props.showSkipButtons !== undefined)
+          node.showSkipButtons = props.showSkipButtons;
+        if (props.playbackRate !== undefined)
+          node.playbackRate = props.playbackRate;
+        if (props.playbackRates !== undefined)
+          node.playbackRates = props.playbackRates;
+        if (props.preservesPitch !== undefined)
+          node.preservesPitch = props.preservesPitch;
+        if (props.volume !== undefined) node.volume = props.volume;
+        if (props.muted !== undefined) node.muted = props.muted;
+        if (props.volumeCurve !== undefined)
+          node.volumeCurve = props.volumeCurve;
+        if (props.showVolumeSlider !== undefined)
+          node.showVolumeSlider = props.showVolumeSlider;
+        if (props.showVolume !== undefined) node.showVolume = props.showVolume;
+        if (props.showSpeed !== undefined) node.showSpeed = props.showSpeed;
+        if (props.showTime !== undefined) node.showTime = props.showTime;
+        if (props.showArtwork !== undefined)
+          node.showArtwork = props.showArtwork;
+        if (props.showDownloadButton !== undefined)
+          node.showDownloadButton = props.showDownloadButton;
+        if (props.timeDisplayMode !== undefined)
+          node.timeDisplayMode = props.timeDisplayMode;
+        if (props.loop !== undefined) node.loop = props.loop;
+        if (props.loopStart !== undefined) node.loopStart = props.loopStart;
+        if (props.loopEnd !== undefined) node.loopEnd = props.loopEnd;
+        if (props.autoplay !== undefined) node.autoplay = props.autoplay;
+        if (props.autoplayPolicy !== undefined)
+          node.autoplayPolicy = props.autoplayPolicy;
+        if (props.lazyLoad !== undefined) node.lazyLoad = props.lazyLoad;
+        if (props.exclusivePlayback !== undefined)
+          node.exclusivePlayback = props.exclusivePlayback;
+        if (props.playbackGroup !== undefined)
+          node.playbackGroup = props.playbackGroup;
+        if (props.storageKey !== undefined) node.storageKey = props.storageKey;
+        if (props.persistPosition !== undefined)
+          node.persistPosition = props.persistPosition;
+        if (props.persistSettings !== undefined)
+          node.persistSettings = props.persistSettings;
         if (props.searchHits !== undefined) node.searchHits = props.searchHits;
         if (props.searchQuery !== undefined)
           node.searchQuery = props.searchQuery;

@@ -1,4 +1,4 @@
-// ../gemini-lote3/packages/core/dist/diagram/er.js
+// packages/core/dist/diagram/er.js
 var e = [
 	"one",
 	"many",

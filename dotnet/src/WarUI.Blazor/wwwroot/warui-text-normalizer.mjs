@@ -1,5 +1,5 @@
 import { t as e } from "./warui-dev.mjs";
-// ../gemini-lote3/packages/core/dist/listbox/result-cache.js
+// packages/core/dist/listbox/result-cache.js
 var t = class {
 	entries = /* @__PURE__ */ new Map();
 	maxEntries;

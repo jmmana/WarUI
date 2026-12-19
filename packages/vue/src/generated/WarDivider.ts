@@ -8,10 +8,73 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  sampling?: string;
+  windowStart?: number;
+  animateUpdates?: boolean;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  };
+  itemsProvider?:
+    | (() =>
+        | readonly (
+            string | { label?: string; tone?: string; hidden?: boolean }
+          )[]
+        | Promise<
+            readonly (
+              string | { label?: string; tone?: string; hidden?: boolean }
+            )[]
+          >)
+    | undefined;
+  labelFormatter?: ((label: string, index: number) => string) | undefined;
+  paused?: boolean;
+  pixelRatio?: number;
+  for?: string | undefined;
+  hideBelow?: string | undefined;
+  responsive?: string | undefined;
+  resizable?: boolean;
+  value?: number | undefined;
+  min?: number | undefined;
+  max?: number | undefined;
+  step?: number | undefined;
+  variant?: string;
+  selfAlign?: string | undefined;
+  size?: string | undefined;
+  labelBackground?: boolean;
+  labelOrientation?: string;
+  heading?: string | undefined;
+  action?: string | undefined;
+  count?: string | undefined;
+  date?: string | undefined;
+  collapsible?: boolean;
+  expanded?: boolean;
+  maxLines?: string | undefined;
+  hasSlotted?: boolean;
+  tooltip?: string;
+  drawn?: boolean;
+  announceLevel?: string;
+  textAlternative?: string;
+  motion?: string;
+  showOnFocus?: boolean;
+  touchTargets?: boolean;
+  changeSummary?: string;
+  tooltipOpen?: boolean;
+  renderBudget?: number;
+  testHooks?: boolean;
+  fixedLocale?: string;
+  resizeMode?: string;
+  minSize?: number;
+  invalid?: boolean;
+  emptyContent?: string;
+  lazyParts?: boolean;
+  lazy?: boolean;
+  diagnose?: boolean;
+  maxPoints?: number;
   orientation?: string;
   locale?: string | undefined;
   numberingSystem?: string | undefined;
-  numberFormat?: Intl.NumberFormatOptions;
   calendar?: string | undefined;
   timeZone?: string | undefined;
   currency?: string | undefined;
@@ -46,82 +109,91 @@ type NativeElement = HTMLElement & {
     | undefined;
   theme?: string | undefined;
   density?: string | undefined;
-  size?: string | undefined;
-  labelBackground?: boolean;
-  labelOrientation?: string;
-  heading?: string | undefined;
-  action?: string | undefined;
-  count?: string | undefined;
-  date?: string | undefined;
-  collapsible?: boolean;
-  expanded?: boolean;
-  maxLines?: string | undefined;
-  hasSlotted?: boolean;
-  tooltip?: string;
-  drawn?: boolean;
-  announceLevel?: string;
-  textAlternative?: string;
-  motion?: string;
-  showOnFocus?: boolean;
-  touchTargets?: boolean;
-  changeSummary?: string;
-  tooltipOpen?: boolean;
-  renderBudget?: number;
-  testHooks?: boolean;
-  fixedLocale?: string;
-  resizeMode?: string;
-  minSize?: number;
-  invalid?: boolean;
-  emptyContent?: string;
-  lazyParts?: boolean;
-  lazy?: boolean;
-  diagnose?: boolean;
-  maxPoints?: number;
-  sampling?: string;
-  windowStart?: number;
-  animateUpdates?: boolean;
-  clock?: {
-    now(): number;
-    setTimeout(callback: () => void, delay?: number): number;
-    clearTimeout(handle: number | undefined): void;
-  };
-  itemsProvider?:
-    | (() =>
-        | readonly (
-            string | { label?: string; tone?: string; hidden?: boolean }
-          )[]
-        | Promise<
-            readonly (
-              string | { label?: string; tone?: string; hidden?: boolean }
-            )[]
-          >)
-    | undefined;
-  labelFormatter?: ((label: string, index: number) => string) | undefined;
-  paused?: boolean;
   featureState?: 'idle' | 'loading' | 'ready' | 'failed';
-  pixelRatio?: number;
-  for?: string | undefined;
-  hideBelow?: string | undefined;
-  responsive?: string | undefined;
-  resizable?: boolean;
-  value?: number | undefined;
-  min?: number | undefined;
-  max?: number | undefined;
-  step?: number | undefined;
-  variant?: string;
-  selfAlign?: string | undefined;
 };
 
 export const WarDivider = defineComponent({
   name: 'WarDivider',
   inheritAttrs: false,
   props: {
+    numberFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
+    },
+    sampling: String,
+    windowStart: Number,
+    animateUpdates: { type: Boolean, default: undefined },
+    clock: {
+      type: null as unknown as PropType<{
+        now(): number;
+        setTimeout(callback: () => void, delay?: number): number;
+        clearTimeout(handle: number | undefined): void;
+      }>,
+    },
+    itemsProvider: {
+      type: null as unknown as PropType<
+        | (() =>
+            | readonly (
+                string | { label?: string; tone?: string; hidden?: boolean }
+              )[]
+            | Promise<
+                readonly (
+                  string | { label?: string; tone?: string; hidden?: boolean }
+                )[]
+              >)
+        | undefined
+      >,
+    },
+    labelFormatter: {
+      type: null as unknown as PropType<
+        ((label: string, index: number) => string) | undefined
+      >,
+    },
+    paused: { type: Boolean, default: undefined },
+    pixelRatio: Number,
+    for: { type: null as unknown as PropType<string | undefined> },
+    hideBelow: { type: null as unknown as PropType<string | undefined> },
+    responsive: { type: null as unknown as PropType<string | undefined> },
+    resizable: { type: Boolean, default: undefined },
+    value: { type: null as unknown as PropType<number | undefined> },
+    min: { type: null as unknown as PropType<number | undefined> },
+    max: { type: null as unknown as PropType<number | undefined> },
+    step: { type: null as unknown as PropType<number | undefined> },
+    variant: String,
+    selfAlign: { type: null as unknown as PropType<string | undefined> },
+    size: { type: null as unknown as PropType<string | undefined> },
+    labelBackground: { type: Boolean, default: undefined },
+    labelOrientation: String,
+    heading: { type: null as unknown as PropType<string | undefined> },
+    action: { type: null as unknown as PropType<string | undefined> },
+    count: { type: null as unknown as PropType<string | undefined> },
+    date: { type: null as unknown as PropType<string | undefined> },
+    collapsible: { type: Boolean, default: undefined },
+    expanded: { type: Boolean, default: undefined },
+    maxLines: { type: null as unknown as PropType<string | undefined> },
+    hasSlotted: { type: Boolean, default: undefined },
+    tooltip: String,
+    drawn: { type: Boolean, default: undefined },
+    announceLevel: String,
+    textAlternative: String,
+    motion: String,
+    showOnFocus: { type: Boolean, default: undefined },
+    touchTargets: { type: Boolean, default: undefined },
+    changeSummary: String,
+    tooltipOpen: { type: Boolean, default: undefined },
+    renderBudget: Number,
+    testHooks: { type: Boolean, default: undefined },
+    fixedLocale: String,
+    resizeMode: String,
+    minSize: Number,
+    invalid: { type: Boolean, default: undefined },
+    emptyContent: String,
+    lazyParts: { type: Boolean, default: undefined },
+    lazy: { type: Boolean, default: undefined },
+    diagnose: { type: Boolean, default: undefined },
+    maxPoints: Number,
     orientation: String,
     locale: { type: null as unknown as PropType<string | undefined> },
     numberingSystem: { type: null as unknown as PropType<string | undefined> },
-    numberFormat: {
-      type: null as unknown as PropType<Intl.NumberFormatOptions>,
-    },
     calendar: { type: null as unknown as PropType<string | undefined> },
     timeZone: { type: null as unknown as PropType<string | undefined> },
     currency: { type: null as unknown as PropType<string | undefined> },
@@ -171,83 +243,11 @@ export const WarDivider = defineComponent({
     },
     theme: { type: null as unknown as PropType<string | undefined> },
     density: { type: null as unknown as PropType<string | undefined> },
-    size: { type: null as unknown as PropType<string | undefined> },
-    labelBackground: { type: Boolean, default: undefined },
-    labelOrientation: String,
-    heading: { type: null as unknown as PropType<string | undefined> },
-    action: { type: null as unknown as PropType<string | undefined> },
-    count: { type: null as unknown as PropType<string | undefined> },
-    date: { type: null as unknown as PropType<string | undefined> },
-    collapsible: { type: Boolean, default: undefined },
-    expanded: { type: Boolean, default: undefined },
-    maxLines: { type: null as unknown as PropType<string | undefined> },
-    hasSlotted: { type: Boolean, default: undefined },
-    tooltip: String,
-    drawn: { type: Boolean, default: undefined },
-    announceLevel: String,
-    textAlternative: String,
-    motion: String,
-    showOnFocus: { type: Boolean, default: undefined },
-    touchTargets: { type: Boolean, default: undefined },
-    changeSummary: String,
-    tooltipOpen: { type: Boolean, default: undefined },
-    renderBudget: Number,
-    testHooks: { type: Boolean, default: undefined },
-    fixedLocale: String,
-    resizeMode: String,
-    minSize: Number,
-    invalid: { type: Boolean, default: undefined },
-    emptyContent: String,
-    lazyParts: { type: Boolean, default: undefined },
-    lazy: { type: Boolean, default: undefined },
-    diagnose: { type: Boolean, default: undefined },
-    maxPoints: Number,
-    sampling: String,
-    windowStart: Number,
-    animateUpdates: { type: Boolean, default: undefined },
-    clock: {
-      type: null as unknown as PropType<{
-        now(): number;
-        setTimeout(callback: () => void, delay?: number): number;
-        clearTimeout(handle: number | undefined): void;
-      }>,
-    },
-    itemsProvider: {
-      type: null as unknown as PropType<
-        | (() =>
-            | readonly (
-                string | { label?: string; tone?: string; hidden?: boolean }
-              )[]
-            | Promise<
-                readonly (
-                  string | { label?: string; tone?: string; hidden?: boolean }
-                )[]
-              >)
-        | undefined
-      >,
-    },
-    labelFormatter: {
-      type: null as unknown as PropType<
-        ((label: string, index: number) => string) | undefined
-      >,
-    },
-    paused: { type: Boolean, default: undefined },
     featureState: {
       type: null as unknown as PropType<
         'idle' | 'loading' | 'ready' | 'failed'
       >,
     },
-    pixelRatio: Number,
-    for: { type: null as unknown as PropType<string | undefined> },
-    hideBelow: { type: null as unknown as PropType<string | undefined> },
-    responsive: { type: null as unknown as PropType<string | undefined> },
-    resizable: { type: Boolean, default: undefined },
-    value: { type: null as unknown as PropType<number | undefined> },
-    min: { type: null as unknown as PropType<number | undefined> },
-    max: { type: null as unknown as PropType<number | undefined> },
-    step: { type: null as unknown as PropType<number | undefined> },
-    variant: String,
-    selfAlign: { type: null as unknown as PropType<string | undefined> },
   },
   emits: {
     localechange: (event: CustomEvent<{ locale: string; direction: string }>) =>
@@ -282,50 +282,30 @@ export const WarDivider = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.orientation !== undefined)
-          node.orientation = props.orientation;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.numberingSystem !== undefined)
-          node.numberingSystem = props.numberingSystem;
         if (props.numberFormat !== undefined)
           node.numberFormat = props.numberFormat;
-        if (props.calendar !== undefined) node.calendar = props.calendar;
-        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
-        if (props.currency !== undefined) node.currency = props.currency;
-        if (props.unit !== undefined) node.unit = props.unit;
-        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.pseudoLocale !== undefined)
-          node.pseudoLocale = props.pseudoLocale;
-        if (props.bidi !== undefined) node.bidi = props.bidi;
-        if (props.lineStyle !== undefined) node.lineStyle = props.lineStyle;
-        if (props.thickness !== undefined) node.thickness = props.thickness;
-        if (props.length !== undefined) node.length = props.length;
-        if (props.align !== undefined) node.align = props.align;
-        if (props.tone !== undefined) node.tone = props.tone;
-        if (props.opacity !== undefined) node.opacity = props.opacity;
-        if (props.gradient !== undefined) node.gradient = props.gradient;
-        if (props.inset !== undefined) node.inset = props.inset;
-        if (props.spacing !== undefined) node.spacing = props.spacing;
-        if (props.cap !== undefined) node.cap = props.cap;
-        if (props.pattern !== undefined) node.pattern = props.pattern;
-        if (props.hairline !== undefined) node.hairline = props.hairline;
-        if (props.drawIn !== undefined) node.drawIn = props.drawIn;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.labelPosition !== undefined)
-          node.labelPosition = props.labelPosition;
-        if (props.labelOffset !== undefined)
-          node.labelOffset = props.labelOffset;
-        if (props.decorative !== undefined) node.decorative = props.decorative;
-        if (props.printMode !== undefined) node.printMode = props.printMode;
-        if (props.surface !== undefined) node.surface = props.surface;
-        if (props.hideWhenEmpty !== undefined)
-          node.hideWhenEmpty = props.hideWhenEmpty;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.items !== undefined) node.items = props.items;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.density !== undefined) node.density = props.density;
+        if (props.sampling !== undefined) node.sampling = props.sampling;
+        if (props.windowStart !== undefined)
+          node.windowStart = props.windowStart;
+        if (props.animateUpdates !== undefined)
+          node.animateUpdates = props.animateUpdates;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.itemsProvider !== undefined)
+          node.itemsProvider = props.itemsProvider;
+        if (props.labelFormatter !== undefined)
+          node.labelFormatter = props.labelFormatter;
+        if (props.paused !== undefined) node.paused = props.paused;
+        if (props.pixelRatio !== undefined) node.pixelRatio = props.pixelRatio;
+        if (props.for !== undefined) node.for = props.for;
+        if (props.hideBelow !== undefined) node.hideBelow = props.hideBelow;
+        if (props.responsive !== undefined) node.responsive = props.responsive;
+        if (props.resizable !== undefined) node.resizable = props.resizable;
+        if (props.value !== undefined) node.value = props.value;
+        if (props.min !== undefined) node.min = props.min;
+        if (props.max !== undefined) node.max = props.max;
+        if (props.step !== undefined) node.step = props.step;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.selfAlign !== undefined) node.selfAlign = props.selfAlign;
         if (props.size !== undefined) node.size = props.size;
         if (props.labelBackground !== undefined)
           node.labelBackground = props.labelBackground;
@@ -369,30 +349,50 @@ export const WarDivider = defineComponent({
         if (props.lazy !== undefined) node.lazy = props.lazy;
         if (props.diagnose !== undefined) node.diagnose = props.diagnose;
         if (props.maxPoints !== undefined) node.maxPoints = props.maxPoints;
-        if (props.sampling !== undefined) node.sampling = props.sampling;
-        if (props.windowStart !== undefined)
-          node.windowStart = props.windowStart;
-        if (props.animateUpdates !== undefined)
-          node.animateUpdates = props.animateUpdates;
-        if (props.clock !== undefined) node.clock = props.clock;
-        if (props.itemsProvider !== undefined)
-          node.itemsProvider = props.itemsProvider;
-        if (props.labelFormatter !== undefined)
-          node.labelFormatter = props.labelFormatter;
-        if (props.paused !== undefined) node.paused = props.paused;
+        if (props.orientation !== undefined)
+          node.orientation = props.orientation;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.bidi !== undefined) node.bidi = props.bidi;
+        if (props.lineStyle !== undefined) node.lineStyle = props.lineStyle;
+        if (props.thickness !== undefined) node.thickness = props.thickness;
+        if (props.length !== undefined) node.length = props.length;
+        if (props.align !== undefined) node.align = props.align;
+        if (props.tone !== undefined) node.tone = props.tone;
+        if (props.opacity !== undefined) node.opacity = props.opacity;
+        if (props.gradient !== undefined) node.gradient = props.gradient;
+        if (props.inset !== undefined) node.inset = props.inset;
+        if (props.spacing !== undefined) node.spacing = props.spacing;
+        if (props.cap !== undefined) node.cap = props.cap;
+        if (props.pattern !== undefined) node.pattern = props.pattern;
+        if (props.hairline !== undefined) node.hairline = props.hairline;
+        if (props.drawIn !== undefined) node.drawIn = props.drawIn;
+        if (props.label !== undefined) node.label = props.label;
+        if (props.labelPosition !== undefined)
+          node.labelPosition = props.labelPosition;
+        if (props.labelOffset !== undefined)
+          node.labelOffset = props.labelOffset;
+        if (props.decorative !== undefined) node.decorative = props.decorative;
+        if (props.printMode !== undefined) node.printMode = props.printMode;
+        if (props.surface !== undefined) node.surface = props.surface;
+        if (props.hideWhenEmpty !== undefined)
+          node.hideWhenEmpty = props.hideWhenEmpty;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.items !== undefined) node.items = props.items;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
         if (props.featureState !== undefined)
           node.featureState = props.featureState;
-        if (props.pixelRatio !== undefined) node.pixelRatio = props.pixelRatio;
-        if (props.for !== undefined) node.for = props.for;
-        if (props.hideBelow !== undefined) node.hideBelow = props.hideBelow;
-        if (props.responsive !== undefined) node.responsive = props.responsive;
-        if (props.resizable !== undefined) node.resizable = props.resizable;
-        if (props.value !== undefined) node.value = props.value;
-        if (props.min !== undefined) node.min = props.min;
-        if (props.max !== undefined) node.max = props.max;
-        if (props.step !== undefined) node.step = props.step;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.selfAlign !== undefined) node.selfAlign = props.selfAlign;
       },
       { flush: 'post' },
     );

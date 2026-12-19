@@ -42,24 +42,25 @@ function n(t, n, r) {
   </ul>`;
 }
 var r = [..."abcdefghijklmnopqrstuvwxyz0123456789!?@#$%&*-_"];
-function i(t, n, i) {
-	let a = (e) => {
-		let t = [...e.currentTarget.querySelectorAll("button")], n = t.indexOf(e.target), r = {
-			ArrowRight: 1,
-			ArrowLeft: -1
-		}[e.key];
-		if (!r || n < 0) return;
-		e.preventDefault();
-		let i = t[(n + r + t.length) % t.length];
-		t.forEach((e) => e.tabIndex = e === i ? 0 : -1), i.focus();
-	}, o = (e) => e.preventDefault();
+function i(e) {
+	let t = [...e.currentTarget.querySelectorAll("button")], n = t.indexOf(e.target), r = {
+		ArrowRight: 1,
+		ArrowLeft: -1
+	}[e.key];
+	if (!r || n < 0) return;
+	e.preventDefault();
+	let i = t[(n + r + t.length) % t.length];
+	t.forEach((e) => e.tabIndex = e === i ? 0 : -1), i.focus();
+}
+function a(t, n, a) {
+	let o = (e) => e.preventDefault();
 	return e`<div
     class="keyboard"
     part="keyboard"
     dir="ltr"
     role="group"
     aria-label=${t.text("passwordKeyboard")}
-    @keydown=${a}
+    @keydown=${i}
   >
     <button
       type="button"
@@ -67,7 +68,7 @@ function i(t, n, i) {
       data-key="shift"
       aria-pressed=${n}
       @pointerdown=${o}
-      @click=${() => i("shift")}
+      @click=${() => a("shift")}
     >
       ${t.text("passwordShift")}
     </button>
@@ -78,7 +79,7 @@ function i(t, n, i) {
         tabindex="-1"
         data-key=${t}
         @pointerdown=${o}
-        @click=${() => i(r)}
+        @click=${() => a(r)}
       >
         ${r}
       </button>`;
@@ -88,10 +89,10 @@ function i(t, n, i) {
       tabindex="-1"
       data-key="backspace"
       @pointerdown=${o}
-      @click=${() => i("backspace")}
+      @click=${() => a("backspace")}
     >
       ${t.text("passwordBackspace")}
     </button>
   </div>`;
 }
-export { t as n, n as r, i as t };
+export { t as n, n as r, a as t };

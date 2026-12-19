@@ -1,4 +1,4 @@
-// ../gemini-lote3/packages/core/dist/grid/zip-store.js
+// packages/core/dist/grid/zip-store.js
 var e = new TextEncoder(), t = Uint32Array.from({ length: 256 }, (e, t) => {
 	let n = t;
 	for (let e = 0; e < 8; e++) n = n & 1 ? 0xedb88320 ^ n >>> 1 : n >>> 1;

@@ -10,6 +10,54 @@ import {
 } from '@angular/core';
 
 type NativeElement = HTMLElement & {
+  minimal?: boolean;
+  remainingItems?: number | null;
+  size?: 'sm' | 'md' | 'lg';
+  shape?: 'linear' | 'circle' | 'semicircle' | 'blocks' | 'top';
+  blocks?: number;
+  color?: string;
+  striped?: boolean;
+  animated?: boolean;
+  gradient?: boolean;
+  shimmer?: boolean;
+  pattern?: boolean;
+  indeterminateStyle?: 'slide' | 'pulse' | 'stripes';
+  orientation?: 'horizontal' | 'vertical';
+  density?: 'compact' | 'regular' | 'comfortable';
+  contrast?: 'normal' | 'high';
+  showDelay?: number;
+  minVisible?: number;
+  autoHide?: number;
+  celebrate?: boolean;
+  pauseWhenHidden?: boolean;
+  loop?: boolean;
+  pulse?: boolean;
+  frameSync?: boolean;
+  countUp?: number;
+  interactive?: boolean;
+  step?: number;
+  disabled?: boolean;
+  controls?: boolean;
+  textAlternative?: boolean;
+  describeChanges?: boolean;
+  announceEvery?: number;
+  messages?: Record<
+    string,
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: { other: string } & Record<string, string>;
+      }
+  > | null;
+  persistKey?: string;
+  storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
+  clock?: () => number;
+  onUsage?: ((name: string, detail: Record<string, unknown>) => void) | null;
+  showStateIcon?: boolean;
+  announcement?: unknown;
+  shownValue?: unknown;
+  counted?: unknown;
   value?: number;
   min?: number;
   max?: number;
@@ -58,55 +106,7 @@ type NativeElement = HTMLElement & {
   statusText?: string;
   showEta?: boolean;
   showElapsed?: boolean;
-  showStateIcon?: boolean;
   textPosition?: 'outside' | 'inside';
-  minimal?: boolean;
-  remainingItems?: number | null;
-  size?: 'sm' | 'md' | 'lg';
-  shape?: 'linear' | 'circle' | 'semicircle' | 'blocks' | 'top';
-  blocks?: number;
-  color?: string;
-  striped?: boolean;
-  animated?: boolean;
-  gradient?: boolean;
-  shimmer?: boolean;
-  pattern?: boolean;
-  indeterminateStyle?: 'slide' | 'pulse' | 'stripes';
-  orientation?: 'horizontal' | 'vertical';
-  density?: 'compact' | 'regular' | 'comfortable';
-  contrast?: 'normal' | 'high';
-  showDelay?: number;
-  minVisible?: number;
-  autoHide?: number;
-  celebrate?: boolean;
-  pauseWhenHidden?: boolean;
-  loop?: boolean;
-  pulse?: boolean;
-  frameSync?: boolean;
-  countUp?: number;
-  interactive?: boolean;
-  step?: number;
-  disabled?: boolean;
-  controls?: boolean;
-  textAlternative?: boolean;
-  describeChanges?: boolean;
-  announceEvery?: number;
-  messages?: Record<
-    string,
-    | string
-    | {
-        type: 'plural' | 'select';
-        argument: string;
-        variants: { other: string } & Record<string, string>;
-      }
-  > | null;
-  persistKey?: string;
-  storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
-  clock?: () => number;
-  onUsage?: ((name: string, detail: Record<string, unknown>) => void) | null;
-  announcement?: unknown;
-  shownValue?: unknown;
-  counted?: unknown;
 };
 
 @Component({
@@ -132,6 +132,61 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarProgressBar {
+  readonly minimal = input<boolean>();
+  readonly remainingItems = input<number | null>();
+  readonly size = input<'sm' | 'md' | 'lg'>();
+  readonly shape = input<
+    'linear' | 'circle' | 'semicircle' | 'blocks' | 'top'
+  >();
+  readonly blocks = input<number>();
+  readonly color = input<string>();
+  readonly striped = input<boolean>();
+  readonly animated = input<boolean>();
+  readonly gradient = input<boolean>();
+  readonly shimmer = input<boolean>();
+  readonly pattern = input<boolean>();
+  readonly indeterminateStyle = input<'slide' | 'pulse' | 'stripes'>();
+  readonly orientation = input<'horizontal' | 'vertical'>();
+  readonly density = input<'compact' | 'regular' | 'comfortable'>();
+  readonly contrast = input<'normal' | 'high'>();
+  readonly showDelay = input<number>();
+  readonly minVisible = input<number>();
+  readonly autoHide = input<number>();
+  readonly celebrate = input<boolean>();
+  readonly pauseWhenHidden = input<boolean>();
+  readonly loop = input<boolean>();
+  readonly pulse = input<boolean>();
+  readonly frameSync = input<boolean>();
+  readonly countUp = input<number>();
+  readonly interactive = input<boolean>();
+  readonly step = input<number>();
+  readonly disabled = input<boolean>();
+  readonly controls = input<boolean>();
+  readonly textAlternative = input<boolean>();
+  readonly describeChanges = input<boolean>();
+  readonly announceEvery = input<number>();
+  readonly messages = input<Record<
+    string,
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: { other: string } & Record<string, string>;
+      }
+  > | null>();
+  readonly persistKey = input<string>();
+  readonly storage = input<Pick<
+    Storage,
+    'getItem' | 'setItem' | 'removeItem'
+  > | null>();
+  readonly clock = input<() => number>();
+  readonly onUsage = input<
+    ((name: string, detail: Record<string, unknown>) => void) | null
+  >();
+  readonly showStateIcon = input<boolean>();
+  readonly announcement = input<unknown>();
+  readonly shownValue = input<unknown>();
+  readonly counted = input<unknown>();
   readonly value = input<number>();
   readonly min = input<number>();
   readonly max = input<number>();
@@ -188,62 +243,7 @@ export class WarProgressBar {
   readonly statusText = input<string>();
   readonly showEta = input<boolean>();
   readonly showElapsed = input<boolean>();
-  readonly showStateIcon = input<boolean>();
   readonly textPosition = input<'outside' | 'inside'>();
-  readonly minimal = input<boolean>();
-  readonly remainingItems = input<number | null>();
-  readonly size = input<'sm' | 'md' | 'lg'>();
-  readonly shape = input<
-    'linear' | 'circle' | 'semicircle' | 'blocks' | 'top'
-  >();
-  readonly blocks = input<number>();
-  readonly color = input<string>();
-  readonly striped = input<boolean>();
-  readonly animated = input<boolean>();
-  readonly gradient = input<boolean>();
-  readonly shimmer = input<boolean>();
-  readonly pattern = input<boolean>();
-  readonly indeterminateStyle = input<'slide' | 'pulse' | 'stripes'>();
-  readonly orientation = input<'horizontal' | 'vertical'>();
-  readonly density = input<'compact' | 'regular' | 'comfortable'>();
-  readonly contrast = input<'normal' | 'high'>();
-  readonly showDelay = input<number>();
-  readonly minVisible = input<number>();
-  readonly autoHide = input<number>();
-  readonly celebrate = input<boolean>();
-  readonly pauseWhenHidden = input<boolean>();
-  readonly loop = input<boolean>();
-  readonly pulse = input<boolean>();
-  readonly frameSync = input<boolean>();
-  readonly countUp = input<number>();
-  readonly interactive = input<boolean>();
-  readonly step = input<number>();
-  readonly disabled = input<boolean>();
-  readonly controls = input<boolean>();
-  readonly textAlternative = input<boolean>();
-  readonly describeChanges = input<boolean>();
-  readonly announceEvery = input<number>();
-  readonly messages = input<Record<
-    string,
-    | string
-    | {
-        type: 'plural' | 'select';
-        argument: string;
-        variants: { other: string } & Record<string, string>;
-      }
-  > | null>();
-  readonly persistKey = input<string>();
-  readonly storage = input<Pick<
-    Storage,
-    'getItem' | 'setItem' | 'removeItem'
-  > | null>();
-  readonly clock = input<() => number>();
-  readonly onUsage = input<
-    ((name: string, detail: Record<string, unknown>) => void) | null
-  >();
-  readonly announcement = input<unknown>();
-  readonly shownValue = input<unknown>();
-  readonly counted = input<unknown>();
   readonly change = output<CustomEvent<unknown>>();
   readonly complete = output<CustomEvent<unknown>>();
   readonly stateChange = output<CustomEvent<unknown>>();
@@ -258,6 +258,90 @@ export class WarProgressBar {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const minimal = this.minimal();
+      if (minimal !== undefined) control.minimal = minimal;
+      const remainingItems = this.remainingItems();
+      if (remainingItems !== undefined) control.remainingItems = remainingItems;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const shape = this.shape();
+      if (shape !== undefined) control.shape = shape;
+      const blocks = this.blocks();
+      if (blocks !== undefined) control.blocks = blocks;
+      const color = this.color();
+      if (color !== undefined) control.color = color;
+      const striped = this.striped();
+      if (striped !== undefined) control.striped = striped;
+      const animated = this.animated();
+      if (animated !== undefined) control.animated = animated;
+      const gradient = this.gradient();
+      if (gradient !== undefined) control.gradient = gradient;
+      const shimmer = this.shimmer();
+      if (shimmer !== undefined) control.shimmer = shimmer;
+      const pattern = this.pattern();
+      if (pattern !== undefined) control.pattern = pattern;
+      const indeterminateStyle = this.indeterminateStyle();
+      if (indeterminateStyle !== undefined)
+        control.indeterminateStyle = indeterminateStyle;
+      const orientation = this.orientation();
+      if (orientation !== undefined) control.orientation = orientation;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const contrast = this.contrast();
+      if (contrast !== undefined) control.contrast = contrast;
+      const showDelay = this.showDelay();
+      if (showDelay !== undefined) control.showDelay = showDelay;
+      const minVisible = this.minVisible();
+      if (minVisible !== undefined) control.minVisible = minVisible;
+      const autoHide = this.autoHide();
+      if (autoHide !== undefined) control.autoHide = autoHide;
+      const celebrate = this.celebrate();
+      if (celebrate !== undefined) control.celebrate = celebrate;
+      const pauseWhenHidden = this.pauseWhenHidden();
+      if (pauseWhenHidden !== undefined)
+        control.pauseWhenHidden = pauseWhenHidden;
+      const loop = this.loop();
+      if (loop !== undefined) control.loop = loop;
+      const pulse = this.pulse();
+      if (pulse !== undefined) control.pulse = pulse;
+      const frameSync = this.frameSync();
+      if (frameSync !== undefined) control.frameSync = frameSync;
+      const countUp = this.countUp();
+      if (countUp !== undefined) control.countUp = countUp;
+      const interactive = this.interactive();
+      if (interactive !== undefined) control.interactive = interactive;
+      const step = this.step();
+      if (step !== undefined) control.step = step;
+      const disabled = this.disabled();
+      if (disabled !== undefined) control.disabled = disabled;
+      const controls = this.controls();
+      if (controls !== undefined) control.controls = controls;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const describeChanges = this.describeChanges();
+      if (describeChanges !== undefined)
+        control.describeChanges = describeChanges;
+      const announceEvery = this.announceEvery();
+      if (announceEvery !== undefined) control.announceEvery = announceEvery;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const storage = this.storage();
+      if (storage !== undefined) control.storage = storage;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const onUsage = this.onUsage();
+      if (onUsage !== undefined) control.onUsage = onUsage;
+      const showStateIcon = this.showStateIcon();
+      if (showStateIcon !== undefined) control.showStateIcon = showStateIcon;
+      const announcement = this.announcement();
+      if (announcement !== undefined) control.announcement = announcement;
+      const shownValue = this.shownValue();
+      if (shownValue !== undefined) control.shownValue = shownValue;
+      const counted = this.counted();
+      if (counted !== undefined) control.counted = counted;
       const value = this.value();
       if (value !== undefined) control.value = value;
       const min = this.min();
@@ -335,92 +419,8 @@ export class WarProgressBar {
       if (showEta !== undefined) control.showEta = showEta;
       const showElapsed = this.showElapsed();
       if (showElapsed !== undefined) control.showElapsed = showElapsed;
-      const showStateIcon = this.showStateIcon();
-      if (showStateIcon !== undefined) control.showStateIcon = showStateIcon;
       const textPosition = this.textPosition();
       if (textPosition !== undefined) control.textPosition = textPosition;
-      const minimal = this.minimal();
-      if (minimal !== undefined) control.minimal = minimal;
-      const remainingItems = this.remainingItems();
-      if (remainingItems !== undefined) control.remainingItems = remainingItems;
-      const size = this.size();
-      if (size !== undefined) control.size = size;
-      const shape = this.shape();
-      if (shape !== undefined) control.shape = shape;
-      const blocks = this.blocks();
-      if (blocks !== undefined) control.blocks = blocks;
-      const color = this.color();
-      if (color !== undefined) control.color = color;
-      const striped = this.striped();
-      if (striped !== undefined) control.striped = striped;
-      const animated = this.animated();
-      if (animated !== undefined) control.animated = animated;
-      const gradient = this.gradient();
-      if (gradient !== undefined) control.gradient = gradient;
-      const shimmer = this.shimmer();
-      if (shimmer !== undefined) control.shimmer = shimmer;
-      const pattern = this.pattern();
-      if (pattern !== undefined) control.pattern = pattern;
-      const indeterminateStyle = this.indeterminateStyle();
-      if (indeterminateStyle !== undefined)
-        control.indeterminateStyle = indeterminateStyle;
-      const orientation = this.orientation();
-      if (orientation !== undefined) control.orientation = orientation;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const contrast = this.contrast();
-      if (contrast !== undefined) control.contrast = contrast;
-      const showDelay = this.showDelay();
-      if (showDelay !== undefined) control.showDelay = showDelay;
-      const minVisible = this.minVisible();
-      if (minVisible !== undefined) control.minVisible = minVisible;
-      const autoHide = this.autoHide();
-      if (autoHide !== undefined) control.autoHide = autoHide;
-      const celebrate = this.celebrate();
-      if (celebrate !== undefined) control.celebrate = celebrate;
-      const pauseWhenHidden = this.pauseWhenHidden();
-      if (pauseWhenHidden !== undefined)
-        control.pauseWhenHidden = pauseWhenHidden;
-      const loop = this.loop();
-      if (loop !== undefined) control.loop = loop;
-      const pulse = this.pulse();
-      if (pulse !== undefined) control.pulse = pulse;
-      const frameSync = this.frameSync();
-      if (frameSync !== undefined) control.frameSync = frameSync;
-      const countUp = this.countUp();
-      if (countUp !== undefined) control.countUp = countUp;
-      const interactive = this.interactive();
-      if (interactive !== undefined) control.interactive = interactive;
-      const step = this.step();
-      if (step !== undefined) control.step = step;
-      const disabled = this.disabled();
-      if (disabled !== undefined) control.disabled = disabled;
-      const controls = this.controls();
-      if (controls !== undefined) control.controls = controls;
-      const textAlternative = this.textAlternative();
-      if (textAlternative !== undefined)
-        control.textAlternative = textAlternative;
-      const describeChanges = this.describeChanges();
-      if (describeChanges !== undefined)
-        control.describeChanges = describeChanges;
-      const announceEvery = this.announceEvery();
-      if (announceEvery !== undefined) control.announceEvery = announceEvery;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const persistKey = this.persistKey();
-      if (persistKey !== undefined) control.persistKey = persistKey;
-      const storage = this.storage();
-      if (storage !== undefined) control.storage = storage;
-      const clock = this.clock();
-      if (clock !== undefined) control.clock = clock;
-      const onUsage = this.onUsage();
-      if (onUsage !== undefined) control.onUsage = onUsage;
-      const announcement = this.announcement();
-      if (announcement !== undefined) control.announcement = announcement;
-      const shownValue = this.shownValue();
-      if (shownValue !== undefined) control.shownValue = shownValue;
-      const counted = this.counted();
-      if (counted !== undefined) control.counted = counted;
     });
   }
 

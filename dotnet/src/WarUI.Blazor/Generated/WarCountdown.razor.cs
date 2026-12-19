@@ -33,6 +33,8 @@ public partial class WarCountdown : IAsyncDisposable
     [Parameter] public JsonElement? Now { get; set; }
     [Parameter] public bool? Autostart { get; set; }
     [Parameter] public string? Label { get; set; }
+    [Parameter] public JsonElement? WorkCalendar { get; set; }
+    [Parameter] public JsonElement? Targets { get; set; }
     [Parameter] public string? Format { get; set; }
     [Parameter] public string? Units { get; set; }
     [Parameter] public bool? HideEmpty { get; set; }
@@ -75,8 +77,6 @@ public partial class WarCountdown : IAsyncDisposable
     [Parameter] public string? CalendarTitle { get; set; }
     [Parameter] public string? CalendarDetails { get; set; }
     [Parameter] public JsonElement? CalendarDuration { get; set; }
-    [Parameter] public JsonElement? WorkCalendar { get; set; }
-    [Parameter] public JsonElement? Targets { get; set; }
     [Parameter] public EventCallback<WarCountdownTickDetail> OnTick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFinish { get; set; }
     [Parameter] public EventCallback<WarCountdownStateChangeDetail> OnStateChange { get; set; }
@@ -155,6 +155,8 @@ public partial class WarCountdown : IAsyncDisposable
             ["now"] = Now,
             ["autostart"] = Autostart,
             ["label"] = Label,
+            ["workCalendar"] = WorkCalendar,
+            ["targets"] = Targets,
             ["format"] = Format,
             ["units"] = Units,
             ["hideEmpty"] = HideEmpty,
@@ -197,8 +199,6 @@ public partial class WarCountdown : IAsyncDisposable
             ["calendarTitle"] = CalendarTitle,
             ["calendarDetails"] = CalendarDetails,
             ["calendarDuration"] = CalendarDuration,
-            ["workCalendar"] = WorkCalendar,
-            ["targets"] = Targets,
         });
     }
 

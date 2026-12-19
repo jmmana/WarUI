@@ -32,33 +32,7 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  series?: WarScatterSeries[] | undefined;
-  xField?: string;
-  yField?: string;
-  sizeField?: string;
-  seriesField?: string;
-  keyField?: string;
-  errorXField?: string;
-  errorYField?: string;
-  imageField?: string;
-  xType?: WarScatterScale;
-  yType?: WarScatterScale;
-  xDomain?: [number, number] | undefined;
-  yDomain?: [number, number] | undefined;
-  view?: WarScatterView | undefined;
-  invertX?: boolean;
-  invertY?: boolean;
-  axisBreaks?: WarScatterBreak[];
-  nonce?: string;
-  writingMode?: WarChartWritingMode;
-  textLineHeight?: string;
-  detailStep?: number;
-  breakLabel?: string;
-  xTitle?: string;
-  yTitle?: string;
-  y2Title?: string;
-  xFormat?: Intl.NumberFormatOptions | Intl.DateTimeFormatOptions | undefined;
-  noGrid?: boolean;
+  height?: number;
   bands?: boolean;
   references?: WarScatterReference[] | undefined;
   quadrants?:
@@ -90,7 +64,51 @@ type NativeElement = HTMLElement & {
   brush?: 'box' | 'lasso' | '';
   crosshair?: boolean;
   editablePoints?: boolean;
-  height?: number;
+  series?: WarScatterSeries[] | undefined;
+  xField?: string;
+  yField?: string;
+  sizeField?: string;
+  seriesField?: string;
+  keyField?: string;
+  errorXField?: string;
+  errorYField?: string;
+  imageField?: string;
+  xType?: WarScatterScale;
+  yType?: WarScatterScale;
+  xDomain?: [number, number] | undefined;
+  yDomain?: [number, number] | undefined;
+  view?: WarScatterView | undefined;
+  invertX?: boolean;
+  invertY?: boolean;
+  axisBreaks?: WarScatterBreak[];
+  nonce?: string;
+  writingMode?: WarChartWritingMode;
+  textLineHeight?: string;
+  breakLabel?: string;
+  xTitle?: string;
+  yTitle?: string;
+  y2Title?: string;
+  xFormat?: Intl.NumberFormatOptions | Intl.DateTimeFormatOptions | undefined;
+  noGrid?: boolean;
+  detailStep?: number;
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   data?: unknown[];
   labelField?: string;
   valueField?: string;
@@ -123,55 +141,11 @@ type NativeElement = HTMLElement & {
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  lineHeight?: number | undefined;
-  lazy?: boolean;
 };
 
 export interface WarScatterChartProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'series'
-  | 'xField'
-  | 'yField'
-  | 'sizeField'
-  | 'seriesField'
-  | 'keyField'
-  | 'errorXField'
-  | 'errorYField'
-  | 'imageField'
-  | 'xType'
-  | 'yType'
-  | 'xDomain'
-  | 'yDomain'
-  | 'view'
-  | 'invertX'
-  | 'invertY'
-  | 'axisBreaks'
-  | 'nonce'
-  | 'writingMode'
-  | 'textLineHeight'
-  | 'detailStep'
-  | 'breakLabel'
-  | 'xTitle'
-  | 'yTitle'
-  | 'y2Title'
-  | 'xFormat'
-  | 'noGrid'
+  | 'height'
   | 'bands'
   | 'references'
   | 'quadrants'
@@ -195,7 +169,51 @@ export interface WarScatterChartProps extends Omit<
   | 'brush'
   | 'crosshair'
   | 'editablePoints'
-  | 'height'
+  | 'series'
+  | 'xField'
+  | 'yField'
+  | 'sizeField'
+  | 'seriesField'
+  | 'keyField'
+  | 'errorXField'
+  | 'errorYField'
+  | 'imageField'
+  | 'xType'
+  | 'yType'
+  | 'xDomain'
+  | 'yDomain'
+  | 'view'
+  | 'invertX'
+  | 'invertY'
+  | 'axisBreaks'
+  | 'nonce'
+  | 'writingMode'
+  | 'textLineHeight'
+  | 'breakLabel'
+  | 'xTitle'
+  | 'yTitle'
+  | 'y2Title'
+  | 'xFormat'
+  | 'noGrid'
+  | 'detailStep'
+  | 'frame'
+  | 'frameDuration'
+  | 'compareData'
+  | 'unit'
+  | 'valueFormat'
+  | 'formatter'
+  | 'locale'
+  | 'messages'
+  | 'theme'
+  | 'density'
+  | 'noAnimation'
+  | 'duration'
+  | 'stagger'
+  | 'patterns'
+  | 'gradient'
+  | 'exportName'
+  | 'lineHeight'
+  | 'lazy'
   | 'data'
   | 'labelField'
   | 'valueField'
@@ -228,24 +246,6 @@ export interface WarScatterChartProps extends Omit<
   | 'emptyText'
   | 'source'
   | 'frames'
-  | 'frame'
-  | 'frameDuration'
-  | 'compareData'
-  | 'unit'
-  | 'valueFormat'
-  | 'formatter'
-  | 'locale'
-  | 'messages'
-  | 'theme'
-  | 'density'
-  | 'noAnimation'
-  | 'duration'
-  | 'stagger'
-  | 'patterns'
-  | 'gradient'
-  | 'exportName'
-  | 'lineHeight'
-  | 'lazy'
   | 'onItemClick'
   | 'onItemHover'
   | 'onItemMenu'
@@ -261,33 +261,7 @@ export interface WarScatterChartProps extends Omit<
   | 'headerContent'
   | 'footerContent'
 > {
-  series?: WarScatterSeries[] | undefined;
-  xField?: string;
-  yField?: string;
-  sizeField?: string;
-  seriesField?: string;
-  keyField?: string;
-  errorXField?: string;
-  errorYField?: string;
-  imageField?: string;
-  xType?: WarScatterScale;
-  yType?: WarScatterScale;
-  xDomain?: [number, number] | undefined;
-  yDomain?: [number, number] | undefined;
-  view?: WarScatterView | undefined;
-  invertX?: boolean;
-  invertY?: boolean;
-  axisBreaks?: WarScatterBreak[];
-  nonce?: string;
-  writingMode?: WarChartWritingMode;
-  textLineHeight?: string;
-  detailStep?: number;
-  breakLabel?: string;
-  xTitle?: string;
-  yTitle?: string;
-  y2Title?: string;
-  xFormat?: Intl.NumberFormatOptions | Intl.DateTimeFormatOptions | undefined;
-  noGrid?: boolean;
+  height?: number;
   bands?: boolean;
   references?: WarScatterReference[] | undefined;
   quadrants?:
@@ -319,7 +293,51 @@ export interface WarScatterChartProps extends Omit<
   brush?: 'box' | 'lasso' | '';
   crosshair?: boolean;
   editablePoints?: boolean;
-  height?: number;
+  series?: WarScatterSeries[] | undefined;
+  xField?: string;
+  yField?: string;
+  sizeField?: string;
+  seriesField?: string;
+  keyField?: string;
+  errorXField?: string;
+  errorYField?: string;
+  imageField?: string;
+  xType?: WarScatterScale;
+  yType?: WarScatterScale;
+  xDomain?: [number, number] | undefined;
+  yDomain?: [number, number] | undefined;
+  view?: WarScatterView | undefined;
+  invertX?: boolean;
+  invertY?: boolean;
+  axisBreaks?: WarScatterBreak[];
+  nonce?: string;
+  writingMode?: WarChartWritingMode;
+  textLineHeight?: string;
+  breakLabel?: string;
+  xTitle?: string;
+  yTitle?: string;
+  y2Title?: string;
+  xFormat?: Intl.NumberFormatOptions | Intl.DateTimeFormatOptions | undefined;
+  noGrid?: boolean;
+  detailStep?: number;
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   data?: unknown[];
   labelField?: string;
   valueField?: string;
@@ -352,24 +370,6 @@ export interface WarScatterChartProps extends Omit<
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  lineHeight?: number | undefined;
-  lazy?: boolean;
   onItemClick?: (event: CustomEvent) => void;
   onItemHover?: (event: CustomEvent) => void;
   onItemMenu?: (event: CustomEvent) => void;
@@ -389,33 +389,7 @@ export interface WarScatterChartProps extends Omit<
 export const WarScatterChart = forwardRef<HTMLElement, WarScatterChartProps>(
   function WarScatterChart(
     {
-      series,
-      xField,
-      yField,
-      sizeField,
-      seriesField,
-      keyField,
-      errorXField,
-      errorYField,
-      imageField,
-      xType,
-      yType,
-      xDomain,
-      yDomain,
-      view,
-      invertX,
-      invertY,
-      axisBreaks,
-      nonce,
-      writingMode,
-      textLineHeight,
-      detailStep,
-      breakLabel,
-      xTitle,
-      yTitle,
-      y2Title,
-      xFormat,
-      noGrid,
+      height,
       bands,
       references,
       quadrants,
@@ -439,7 +413,51 @@ export const WarScatterChart = forwardRef<HTMLElement, WarScatterChartProps>(
       brush,
       crosshair,
       editablePoints,
-      height,
+      series,
+      xField,
+      yField,
+      sizeField,
+      seriesField,
+      keyField,
+      errorXField,
+      errorYField,
+      imageField,
+      xType,
+      yType,
+      xDomain,
+      yDomain,
+      view,
+      invertX,
+      invertY,
+      axisBreaks,
+      nonce,
+      writingMode,
+      textLineHeight,
+      breakLabel,
+      xTitle,
+      yTitle,
+      y2Title,
+      xFormat,
+      noGrid,
+      detailStep,
+      frame,
+      frameDuration,
+      compareData,
+      unit,
+      valueFormat,
+      formatter,
+      locale,
+      messages,
+      theme,
+      density,
+      noAnimation,
+      duration,
+      stagger,
+      patterns,
+      gradient,
+      exportName,
+      lineHeight,
+      lazy,
       data,
       labelField,
       valueField,
@@ -472,24 +490,6 @@ export const WarScatterChart = forwardRef<HTMLElement, WarScatterChartProps>(
       emptyText,
       source,
       frames,
-      frame,
-      frameDuration,
-      compareData,
-      unit,
-      valueFormat,
-      formatter,
-      locale,
-      messages,
-      theme,
-      density,
-      noAnimation,
-      duration,
-      stagger,
-      patterns,
-      gradient,
-      exportName,
-      lineHeight,
-      lazy,
       onItemClick,
       onItemHover,
       onItemMenu,
@@ -515,33 +515,7 @@ export const WarScatterChart = forwardRef<HTMLElement, WarScatterChartProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (series !== undefined) node.series = series;
-      if (xField !== undefined) node.xField = xField;
-      if (yField !== undefined) node.yField = yField;
-      if (sizeField !== undefined) node.sizeField = sizeField;
-      if (seriesField !== undefined) node.seriesField = seriesField;
-      if (keyField !== undefined) node.keyField = keyField;
-      if (errorXField !== undefined) node.errorXField = errorXField;
-      if (errorYField !== undefined) node.errorYField = errorYField;
-      if (imageField !== undefined) node.imageField = imageField;
-      if (xType !== undefined) node.xType = xType;
-      if (yType !== undefined) node.yType = yType;
-      if (xDomain !== undefined) node.xDomain = xDomain;
-      if (yDomain !== undefined) node.yDomain = yDomain;
-      if (view !== undefined) node.view = view;
-      if (invertX !== undefined) node.invertX = invertX;
-      if (invertY !== undefined) node.invertY = invertY;
-      if (axisBreaks !== undefined) node.axisBreaks = axisBreaks;
-      if (nonce !== undefined) node.nonce = nonce;
-      if (writingMode !== undefined) node.writingMode = writingMode;
-      if (textLineHeight !== undefined) node.textLineHeight = textLineHeight;
-      if (detailStep !== undefined) node.detailStep = detailStep;
-      if (breakLabel !== undefined) node.breakLabel = breakLabel;
-      if (xTitle !== undefined) node.xTitle = xTitle;
-      if (yTitle !== undefined) node.yTitle = yTitle;
-      if (y2Title !== undefined) node.y2Title = y2Title;
-      if (xFormat !== undefined) node.xFormat = xFormat;
-      if (noGrid !== undefined) node.noGrid = noGrid;
+      if (height !== undefined) node.height = height;
       if (bands !== undefined) node.bands = bands;
       if (references !== undefined) node.references = references;
       if (quadrants !== undefined) node.quadrants = quadrants;
@@ -565,7 +539,51 @@ export const WarScatterChart = forwardRef<HTMLElement, WarScatterChartProps>(
       if (brush !== undefined) node.brush = brush;
       if (crosshair !== undefined) node.crosshair = crosshair;
       if (editablePoints !== undefined) node.editablePoints = editablePoints;
-      if (height !== undefined) node.height = height;
+      if (series !== undefined) node.series = series;
+      if (xField !== undefined) node.xField = xField;
+      if (yField !== undefined) node.yField = yField;
+      if (sizeField !== undefined) node.sizeField = sizeField;
+      if (seriesField !== undefined) node.seriesField = seriesField;
+      if (keyField !== undefined) node.keyField = keyField;
+      if (errorXField !== undefined) node.errorXField = errorXField;
+      if (errorYField !== undefined) node.errorYField = errorYField;
+      if (imageField !== undefined) node.imageField = imageField;
+      if (xType !== undefined) node.xType = xType;
+      if (yType !== undefined) node.yType = yType;
+      if (xDomain !== undefined) node.xDomain = xDomain;
+      if (yDomain !== undefined) node.yDomain = yDomain;
+      if (view !== undefined) node.view = view;
+      if (invertX !== undefined) node.invertX = invertX;
+      if (invertY !== undefined) node.invertY = invertY;
+      if (axisBreaks !== undefined) node.axisBreaks = axisBreaks;
+      if (nonce !== undefined) node.nonce = nonce;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (textLineHeight !== undefined) node.textLineHeight = textLineHeight;
+      if (breakLabel !== undefined) node.breakLabel = breakLabel;
+      if (xTitle !== undefined) node.xTitle = xTitle;
+      if (yTitle !== undefined) node.yTitle = yTitle;
+      if (y2Title !== undefined) node.y2Title = y2Title;
+      if (xFormat !== undefined) node.xFormat = xFormat;
+      if (noGrid !== undefined) node.noGrid = noGrid;
+      if (detailStep !== undefined) node.detailStep = detailStep;
+      if (frame !== undefined) node.frame = frame;
+      if (frameDuration !== undefined) node.frameDuration = frameDuration;
+      if (compareData !== undefined) node.compareData = compareData;
+      if (unit !== undefined) node.unit = unit;
+      if (valueFormat !== undefined) node.valueFormat = valueFormat;
+      if (formatter !== undefined) node.formatter = formatter;
+      if (locale !== undefined) node.locale = locale;
+      if (messages !== undefined) node.messages = messages;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (noAnimation !== undefined) node.noAnimation = noAnimation;
+      if (duration !== undefined) node.duration = duration;
+      if (stagger !== undefined) node.stagger = stagger;
+      if (patterns !== undefined) node.patterns = patterns;
+      if (gradient !== undefined) node.gradient = gradient;
+      if (exportName !== undefined) node.exportName = exportName;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (lazy !== undefined) node.lazy = lazy;
       if (data !== undefined) node.data = data;
       if (labelField !== undefined) node.labelField = labelField;
       if (valueField !== undefined) node.valueField = valueField;
@@ -598,24 +616,6 @@ export const WarScatterChart = forwardRef<HTMLElement, WarScatterChartProps>(
       if (emptyText !== undefined) node.emptyText = emptyText;
       if (source !== undefined) node.source = source;
       if (frames !== undefined) node.frames = frames;
-      if (frame !== undefined) node.frame = frame;
-      if (frameDuration !== undefined) node.frameDuration = frameDuration;
-      if (compareData !== undefined) node.compareData = compareData;
-      if (unit !== undefined) node.unit = unit;
-      if (valueFormat !== undefined) node.valueFormat = valueFormat;
-      if (formatter !== undefined) node.formatter = formatter;
-      if (locale !== undefined) node.locale = locale;
-      if (messages !== undefined) node.messages = messages;
-      if (theme !== undefined) node.theme = theme;
-      if (density !== undefined) node.density = density;
-      if (noAnimation !== undefined) node.noAnimation = noAnimation;
-      if (duration !== undefined) node.duration = duration;
-      if (stagger !== undefined) node.stagger = stagger;
-      if (patterns !== undefined) node.patterns = patterns;
-      if (gradient !== undefined) node.gradient = gradient;
-      if (exportName !== undefined) node.exportName = exportName;
-      if (lineHeight !== undefined) node.lineHeight = lineHeight;
-      if (lazy !== undefined) node.lazy = lazy;
       const handleonItemClick = (event: Event) => {
         onItemClick?.(event as CustomEvent);
       };

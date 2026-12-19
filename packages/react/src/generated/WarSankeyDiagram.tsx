@@ -30,6 +30,8 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  legend?: WarChartLegendPosition;
+  height?: number;
   nodes?: WarSankeyDiagramNode[] | undefined;
   sourceField?: string;
   targetField?: string;
@@ -66,8 +68,25 @@ type NativeElement = HTMLElement & {
   zoom?: number;
   pan?: [number, number];
   selectedLinks?: string[];
-  legend?: WarChartLegendPosition;
-  height?: number;
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   data?: unknown[];
   labelField?: string;
   valueField?: string;
@@ -99,29 +118,12 @@ type NativeElement = HTMLElement & {
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  writingMode?: WarChartWritingMode;
-  lineHeight?: number | undefined;
-  lazy?: boolean;
 };
 
 export interface WarSankeyDiagramProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'legend'
+  | 'height'
   | 'nodes'
   | 'sourceField'
   | 'targetField'
@@ -158,8 +160,25 @@ export interface WarSankeyDiagramProps extends Omit<
   | 'zoom'
   | 'pan'
   | 'selectedLinks'
-  | 'legend'
-  | 'height'
+  | 'frame'
+  | 'frameDuration'
+  | 'compareData'
+  | 'unit'
+  | 'valueFormat'
+  | 'formatter'
+  | 'locale'
+  | 'messages'
+  | 'theme'
+  | 'density'
+  | 'noAnimation'
+  | 'duration'
+  | 'stagger'
+  | 'patterns'
+  | 'gradient'
+  | 'exportName'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'lazy'
   | 'data'
   | 'labelField'
   | 'valueField'
@@ -191,25 +210,6 @@ export interface WarSankeyDiagramProps extends Omit<
   | 'emptyText'
   | 'source'
   | 'frames'
-  | 'frame'
-  | 'frameDuration'
-  | 'compareData'
-  | 'unit'
-  | 'valueFormat'
-  | 'formatter'
-  | 'locale'
-  | 'messages'
-  | 'theme'
-  | 'density'
-  | 'noAnimation'
-  | 'duration'
-  | 'stagger'
-  | 'patterns'
-  | 'gradient'
-  | 'exportName'
-  | 'writingMode'
-  | 'lineHeight'
-  | 'lazy'
   | 'onItemClick'
   | 'onItemHover'
   | 'onItemMenu'
@@ -225,6 +225,8 @@ export interface WarSankeyDiagramProps extends Omit<
   | 'headerContent'
   | 'footerContent'
 > {
+  legend?: WarChartLegendPosition;
+  height?: number;
   nodes?: WarSankeyDiagramNode[] | undefined;
   sourceField?: string;
   targetField?: string;
@@ -261,8 +263,25 @@ export interface WarSankeyDiagramProps extends Omit<
   zoom?: number;
   pan?: [number, number];
   selectedLinks?: string[];
-  legend?: WarChartLegendPosition;
-  height?: number;
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   data?: unknown[];
   labelField?: string;
   valueField?: string;
@@ -294,25 +313,6 @@ export interface WarSankeyDiagramProps extends Omit<
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  writingMode?: WarChartWritingMode;
-  lineHeight?: number | undefined;
-  lazy?: boolean;
   onItemClick?: (event: CustomEvent) => void;
   onItemHover?: (event: CustomEvent) => void;
   onItemMenu?: (event: CustomEvent) => void;
@@ -332,6 +332,8 @@ export interface WarSankeyDiagramProps extends Omit<
 export const WarSankeyDiagram = forwardRef<HTMLElement, WarSankeyDiagramProps>(
   function WarSankeyDiagram(
     {
+      legend,
+      height,
       nodes,
       sourceField,
       targetField,
@@ -368,8 +370,25 @@ export const WarSankeyDiagram = forwardRef<HTMLElement, WarSankeyDiagramProps>(
       zoom,
       pan,
       selectedLinks,
-      legend,
-      height,
+      frame,
+      frameDuration,
+      compareData,
+      unit,
+      valueFormat,
+      formatter,
+      locale,
+      messages,
+      theme,
+      density,
+      noAnimation,
+      duration,
+      stagger,
+      patterns,
+      gradient,
+      exportName,
+      writingMode,
+      lineHeight,
+      lazy,
       data,
       labelField,
       valueField,
@@ -401,25 +420,6 @@ export const WarSankeyDiagram = forwardRef<HTMLElement, WarSankeyDiagramProps>(
       emptyText,
       source,
       frames,
-      frame,
-      frameDuration,
-      compareData,
-      unit,
-      valueFormat,
-      formatter,
-      locale,
-      messages,
-      theme,
-      density,
-      noAnimation,
-      duration,
-      stagger,
-      patterns,
-      gradient,
-      exportName,
-      writingMode,
-      lineHeight,
-      lazy,
       onItemClick,
       onItemHover,
       onItemMenu,
@@ -445,6 +445,8 @@ export const WarSankeyDiagram = forwardRef<HTMLElement, WarSankeyDiagramProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (legend !== undefined) node.legend = legend;
+      if (height !== undefined) node.height = height;
       if (nodes !== undefined) node.nodes = nodes;
       if (sourceField !== undefined) node.sourceField = sourceField;
       if (targetField !== undefined) node.targetField = targetField;
@@ -481,8 +483,25 @@ export const WarSankeyDiagram = forwardRef<HTMLElement, WarSankeyDiagramProps>(
       if (zoom !== undefined) node.zoom = zoom;
       if (pan !== undefined) node.pan = pan;
       if (selectedLinks !== undefined) node.selectedLinks = selectedLinks;
-      if (legend !== undefined) node.legend = legend;
-      if (height !== undefined) node.height = height;
+      if (frame !== undefined) node.frame = frame;
+      if (frameDuration !== undefined) node.frameDuration = frameDuration;
+      if (compareData !== undefined) node.compareData = compareData;
+      if (unit !== undefined) node.unit = unit;
+      if (valueFormat !== undefined) node.valueFormat = valueFormat;
+      if (formatter !== undefined) node.formatter = formatter;
+      if (locale !== undefined) node.locale = locale;
+      if (messages !== undefined) node.messages = messages;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (noAnimation !== undefined) node.noAnimation = noAnimation;
+      if (duration !== undefined) node.duration = duration;
+      if (stagger !== undefined) node.stagger = stagger;
+      if (patterns !== undefined) node.patterns = patterns;
+      if (gradient !== undefined) node.gradient = gradient;
+      if (exportName !== undefined) node.exportName = exportName;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (lazy !== undefined) node.lazy = lazy;
       if (data !== undefined) node.data = data;
       if (labelField !== undefined) node.labelField = labelField;
       if (valueField !== undefined) node.valueField = valueField;
@@ -514,25 +533,6 @@ export const WarSankeyDiagram = forwardRef<HTMLElement, WarSankeyDiagramProps>(
       if (emptyText !== undefined) node.emptyText = emptyText;
       if (source !== undefined) node.source = source;
       if (frames !== undefined) node.frames = frames;
-      if (frame !== undefined) node.frame = frame;
-      if (frameDuration !== undefined) node.frameDuration = frameDuration;
-      if (compareData !== undefined) node.compareData = compareData;
-      if (unit !== undefined) node.unit = unit;
-      if (valueFormat !== undefined) node.valueFormat = valueFormat;
-      if (formatter !== undefined) node.formatter = formatter;
-      if (locale !== undefined) node.locale = locale;
-      if (messages !== undefined) node.messages = messages;
-      if (theme !== undefined) node.theme = theme;
-      if (density !== undefined) node.density = density;
-      if (noAnimation !== undefined) node.noAnimation = noAnimation;
-      if (duration !== undefined) node.duration = duration;
-      if (stagger !== undefined) node.stagger = stagger;
-      if (patterns !== undefined) node.patterns = patterns;
-      if (gradient !== undefined) node.gradient = gradient;
-      if (exportName !== undefined) node.exportName = exportName;
-      if (writingMode !== undefined) node.writingMode = writingMode;
-      if (lineHeight !== undefined) node.lineHeight = lineHeight;
-      if (lazy !== undefined) node.lazy = lazy;
       const handleonItemClick = (event: Event) => {
         onItemClick?.(event as CustomEvent);
       };

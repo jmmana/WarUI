@@ -18,6 +18,7 @@ public partial class WarSkeleton : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? I18n { get; set; }
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public double? MinDuration { get; set; }
     [Parameter] public double? Delay { get; set; }
@@ -55,7 +56,6 @@ public partial class WarSkeleton : IAsyncDisposable
     [Parameter] public string? CompleteLabel { get; set; }
     [Parameter] public string? LoadingLabel { get; set; }
     [Parameter] public string? Locale { get; set; }
-    [Parameter] public JsonElement? I18n { get; set; }
     [Parameter] public JsonElement? LabelCount { get; set; }
     [Parameter] public EventCallback<WarSkeletonLoadingChangeDetail> OnLoadingChange { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -110,6 +110,7 @@ public partial class WarSkeleton : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["i18n"] = I18n,
             ["loading"] = Loading,
             ["minDuration"] = MinDuration,
             ["delay"] = Delay,
@@ -147,7 +148,6 @@ public partial class WarSkeleton : IAsyncDisposable
             ["completeLabel"] = CompleteLabel,
             ["loadingLabel"] = LoadingLabel,
             ["locale"] = Locale,
-            ["i18n"] = I18n,
             ["labelCount"] = LabelCount,
         });
     }

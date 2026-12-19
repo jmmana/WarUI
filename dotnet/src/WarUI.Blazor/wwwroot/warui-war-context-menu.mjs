@@ -2,14 +2,14 @@ import { r as e } from "./warui-lit.mjs";
 import { a as t, t as n } from "./warui-lit-html.mjs";
 import { i as r, t as i } from "./warui-features.mjs";
 import { t as a } from "./warui-registration.mjs";
-import { t as o } from "./warui-cssom-style.mjs";
-import { t as s } from "./warui-war-element.mjs";
-import { t as c } from "./warui-localize-controller.mjs";
-import { t as l } from "./warui-scroll-lock.mjs";
-import { t as u } from "./warui-war-ui-config.mjs";
-import { Sn as d, q as f } from "./warui-window.mjs";
+import { t as o } from "./warui-war-element.mjs";
+import { t as s } from "./warui-war-ui-config.mjs";
+import { Sn as c, q as l } from "./warui-window.mjs";
+import { t as u } from "./warui-cssom-style.mjs";
+import { t as d } from "./warui-scroll-lock.mjs";
+import { t as f } from "./warui-localize-controller.mjs";
 import { a as p, i as m, n as h, r as g, t as _ } from "./warui-dropdown-model.mjs";
-// ../button-shell/node_modules/.pnpm/@floating-ui+utils@0.2.12/node_modules/@floating-ui/utils/dist/floating-ui.utils.mjs
+// node_modules/.pnpm/@floating-ui+utils@0.2.12/node_modules/@floating-ui/utils/dist/floating-ui.utils.mjs
 var v = [
 	"top",
 	"right",
@@ -112,7 +112,7 @@ function de(e) {
 		y: n
 	};
 }
-// ../button-shell/node_modules/.pnpm/@floating-ui+core@1.8.0/node_modules/@floating-ui/core/dist/floating-ui.core.mjs
+// node_modules/.pnpm/@floating-ui+core@1.8.0/node_modules/@floating-ui/core/dist/floating-ui.core.mjs
 function fe(e, t, n) {
 	let { reference: r, floating: i } = e, a = A(t), o = te(t), s = ee(o), c = D(t), l = a === "y", u = r.x + r.width / 2 - i.width / 2, d = r.y + r.height / 2 - i.height / 2, f = r[s] / 2 - i[s] / 2, p;
 	switch (c) {
@@ -446,7 +446,7 @@ var Ce = function(e) {
 		}
 	};
 };
-// ../button-shell/node_modules/.pnpm/@floating-ui+utils@0.2.12/node_modules/@floating-ui/utils/dist/floating-ui.utils.dom.mjs
+// node_modules/.pnpm/@floating-ui+utils@0.2.12/node_modules/@floating-ui/utils/dist/floating-ui.utils.dom.mjs
 function De() {
 	return typeof window < "u";
 }
@@ -472,14 +472,14 @@ function R(e) {
 function ke(e) {
 	return !De() || typeof ShadowRoot > "u" ? !1 : e instanceof ShadowRoot || e instanceof F(e).ShadowRoot;
 }
-function z(e) {
-	let { overflow: t, overflowX: n, overflowY: r, display: i } = H(e);
+function Ae(e) {
+	let { overflow: t, overflowX: n, overflowY: r, display: i } = V(e);
 	return /auto|scroll|overlay|hidden|clip/.test(t + r + n) && i !== "inline" && i !== "contents";
 }
-function Ae(e) {
+function je(e) {
 	return /^(table|td|th)$/.test(P(e));
 }
-function je(e) {
+function Me(e) {
 	try {
 		if (e.matches(":popover-open")) return !0;
 	} catch {}
@@ -489,30 +489,30 @@ function je(e) {
 		return !1;
 	}
 }
-var Me = /transform|translate|scale|rotate|perspective|filter/, Ne = /paint|layout|strict|content/, B = (e) => !!e && e !== "none", Pe;
-function Fe(e) {
-	let t = L(e) ? H(e) : e;
-	return B(t.transform) || B(t.translate) || B(t.scale) || B(t.rotate) || B(t.perspective) || !Le() && (B(t.backdropFilter) || B(t.filter)) || Me.test(t.willChange || "") || Ne.test(t.contain || "");
-}
+var Ne = /transform|translate|scale|rotate|perspective|filter/, Pe = /paint|layout|strict|content/, z = (e) => !!e && e !== "none", Fe;
 function Ie(e) {
-	let t = U(e);
-	for (; R(t) && !V(t);) {
-		if (Fe(t)) return t;
-		if (je(t)) return null;
-		t = U(t);
+	let t = L(e) ? V(e) : e;
+	return z(t.transform) || z(t.translate) || z(t.scale) || z(t.rotate) || z(t.perspective) || !Re() && (z(t.backdropFilter) || z(t.filter)) || Ne.test(t.willChange || "") || Pe.test(t.contain || "");
+}
+function Le(e) {
+	let t = H(e);
+	for (; R(t) && !B(t);) {
+		if (Ie(t)) return t;
+		if (Me(t)) return null;
+		t = H(t);
 	}
 	return null;
 }
-function Le() {
-	return Pe ??= typeof CSS < "u" && CSS.supports && CSS.supports("-webkit-backdrop-filter", "none"), Pe;
+function Re() {
+	return Fe ??= typeof CSS < "u" && CSS.supports && CSS.supports("-webkit-backdrop-filter", "none"), Fe;
 }
-function V(e) {
+function B(e) {
 	return /^(html|body|#document)$/.test(P(e));
 }
-function H(e) {
+function V(e) {
 	return F(e).getComputedStyle(e);
 }
-function Re(e) {
+function ze(e) {
 	return L(e) ? {
 		scrollLeft: e.scrollLeft,
 		scrollTop: e.scrollTop
@@ -521,69 +521,69 @@ function Re(e) {
 		scrollTop: e.scrollY
 	};
 }
-function U(e) {
+function H(e) {
 	if (P(e) === "html") return e;
 	let t = e.assignedSlot || e.parentNode || ke(e) && e.host || I(e);
 	return ke(t) ? t.host : t;
 }
-function ze(e) {
-	let t = U(e);
-	return V(t) ? (e.ownerDocument || e).body : R(t) && z(t) ? t : ze(t);
-}
-function W(e, t, n) {
-	t === void 0 && (t = []), n === void 0 && (n = !0);
-	let r = ze(e), i = r === e.ownerDocument?.body, a = F(r);
-	if (i) {
-		let e = Be(a);
-		return t.concat(a, a.visualViewport || [], z(r) ? r : [], e && n ? W(e) : []);
-	}
-	return t.concat(r, W(r, [], n));
-}
 function Be(e) {
+	let t = H(e);
+	return B(t) ? (e.ownerDocument || e).body : R(t) && Ae(t) ? t : Be(t);
+}
+function Ve(e, t, n) {
+	t === void 0 && (t = []), n === void 0 && (n = !0);
+	let r = Be(e), i = r === e.ownerDocument?.body, a = F(r);
+	if (i) {
+		let e = He(a);
+		return t.concat(a, a.visualViewport || [], Ae(r) ? r : [], e && n ? Ve(e) : []);
+	}
+	return t.concat(r, Ve(r, [], n));
+}
+function He(e) {
 	return e.parent && Object.getPrototypeOf(e.parent) ? e.frameElement : null;
 }
-// ../button-shell/node_modules/.pnpm/@floating-ui+dom@1.8.0/node_modules/@floating-ui/dom/dist/floating-ui.dom.mjs
-function Ve(e) {
-	let t = H(e), n = parseFloat(t.width) || 0, r = parseFloat(t.height) || 0, i = R(e), a = i ? e.offsetWidth : n, o = i ? e.offsetHeight : r, s = x(n) !== a || x(r) !== o;
+// node_modules/.pnpm/@floating-ui+dom@1.8.0/node_modules/@floating-ui/dom/dist/floating-ui.dom.mjs
+function Ue(e) {
+	let t = V(e), n = parseFloat(t.width) || 0, r = parseFloat(t.height) || 0, i = R(e), a = i ? e.offsetWidth : n, o = i ? e.offsetHeight : r, s = x(n) !== a || x(r) !== o;
 	return s && (n = a, r = o), {
 		width: n,
 		height: r,
 		$: s
 	};
 }
-function He(e) {
+function We(e) {
 	return L(e) ? e : e.contextElement;
 }
-function G(e) {
-	let t = He(e);
+function U(e) {
+	let t = We(e);
 	if (!R(t)) return C(1);
-	let n = t.getBoundingClientRect(), { width: r, height: i, $: a } = Ve(t), o = (a ? x(n.width) : n.width) / r, s = (a ? x(n.height) : n.height) / i;
+	let n = t.getBoundingClientRect(), { width: r, height: i, $: a } = Ue(t), o = (a ? x(n.width) : n.width) / r, s = (a ? x(n.height) : n.height) / i;
 	return o && Number.isFinite(o) || (o = 1), s && Number.isFinite(s) || (s = 1), {
 		x: o,
 		y: s
 	};
 }
-var Ue = /*#__PURE__*/ C(0);
-function We(e) {
+var Ge = /*#__PURE__*/ C(0);
+function Ke(e) {
 	let t = F(e);
-	return !Le() || !t.visualViewport ? Ue : {
+	return !Re() || !t.visualViewport ? Ge : {
 		x: t.visualViewport.offsetLeft,
 		y: t.visualViewport.offsetTop
 	};
 }
-function Ge(e, t, n) {
+function qe(e, t, n) {
 	return t === void 0 && (t = !1), !!n && t && n === F(e);
 }
-function K(e, t, n, r) {
+function W(e, t, n, r) {
 	t === void 0 && (t = !1), n === void 0 && (n = !1);
-	let i = e.getBoundingClientRect(), a = He(e), o = C(1);
-	t && (r ? L(r) && (o = G(r)) : o = G(e));
-	let s = Ge(a, n, r) ? We(a) : C(0), c = (i.left + s.x) / o.x, l = (i.top + s.y) / o.y, u = i.width / o.x, d = i.height / o.y;
+	let i = e.getBoundingClientRect(), a = We(e), o = C(1);
+	t && (r ? L(r) && (o = U(r)) : o = U(e));
+	let s = qe(a, n, r) ? Ke(a) : C(0), c = (i.left + s.x) / o.x, l = (i.top + s.y) / o.y, u = i.width / o.x, d = i.height / o.y;
 	if (a && r) {
-		let e = F(a), t = L(r) ? F(r) : r, n = e, i = Be(n);
+		let e = F(a), t = L(r) ? F(r) : r, n = e, i = He(n);
 		for (; i && t !== n;) {
-			let e = G(i), t = i.getBoundingClientRect(), r = H(i), a = t.left + (i.clientLeft + parseFloat(r.paddingLeft)) * e.x, o = t.top + (i.clientTop + parseFloat(r.paddingTop)) * e.y;
-			c *= e.x, l *= e.y, u *= e.x, d *= e.y, c += a, l += o, n = F(i), i = Be(n);
+			let e = U(i), t = i.getBoundingClientRect(), r = V(i), a = t.left + (i.clientLeft + parseFloat(r.paddingLeft)) * e.x, o = t.top + (i.clientTop + parseFloat(r.paddingTop)) * e.y;
+			c *= e.x, l *= e.y, u *= e.x, d *= e.y, c += a, l += o, n = F(i), i = He(n);
 		}
 	}
 	return de({
@@ -593,29 +593,29 @@ function K(e, t, n, r) {
 		y: l
 	});
 }
-function Ke(e, t) {
-	let n = Re(e).scrollLeft;
-	return t ? t.left + n : K(I(e)).left + n;
+function Je(e, t) {
+	let n = ze(e).scrollLeft;
+	return t ? t.left + n : W(I(e)).left + n;
 }
-function qe(e, t) {
+function Ye(e, t) {
 	let n = e.getBoundingClientRect();
 	return {
-		x: n.left + t.scrollLeft - Ke(e, n),
+		x: n.left + t.scrollLeft - Je(e, n),
 		y: n.top + t.scrollTop
 	};
 }
-function Je(e) {
-	let { elements: t, rect: n, offsetParent: r, strategy: i } = e, a = i === "fixed", o = I(r), s = t ? je(t.floating) : !1;
+function Xe(e) {
+	let { elements: t, rect: n, offsetParent: r, strategy: i } = e, a = i === "fixed", o = I(r), s = t ? Me(t.floating) : !1;
 	if (r === o || s && a) return n;
 	let c = {
 		scrollLeft: 0,
 		scrollTop: 0
 	}, l = C(1), u = C(0), d = R(r);
-	if ((d || !a) && ((P(r) !== "body" || z(o)) && (c = Re(r)), d)) {
-		let e = K(r);
-		l = G(r), u.x = e.x + r.clientLeft, u.y = e.y + r.clientTop;
+	if ((d || !a) && ((P(r) !== "body" || Ae(o)) && (c = ze(r)), d)) {
+		let e = W(r);
+		l = U(r), u.x = e.x + r.clientLeft, u.y = e.y + r.clientTop;
 	}
-	let f = o && !d && !a ? qe(o, c) : C(0);
+	let f = o && !d && !a ? Ye(o, c) : C(0);
 	return {
 		width: n.width * l.x,
 		height: n.height * l.y,
@@ -623,29 +623,29 @@ function Je(e) {
 		y: n.y * l.y - c.scrollTop * l.y + u.y + f.y
 	};
 }
-function Ye(e) {
+function Ze(e) {
 	return e.getClientRects ? Array.from(e.getClientRects()) : [];
 }
-function Xe(e) {
-	let t = Re(e), n = e.ownerDocument.body, r = b(e.scrollWidth, e.clientWidth, n.scrollWidth, n.clientWidth), i = b(e.scrollHeight, e.clientHeight, n.scrollHeight, n.clientHeight), a = -t.scrollLeft + Ke(e), o = -t.scrollTop;
-	return H(n).direction === "rtl" && (a += b(e.clientWidth, n.clientWidth) - r), {
+function Qe(e) {
+	let t = ze(e), n = e.ownerDocument.body, r = b(e.scrollWidth, e.clientWidth, n.scrollWidth, n.clientWidth), i = b(e.scrollHeight, e.clientHeight, n.scrollHeight, n.clientHeight), a = -t.scrollLeft + Je(e), o = -t.scrollTop;
+	return V(n).direction === "rtl" && (a += b(e.clientWidth, n.clientWidth) - r), {
 		width: r,
 		height: i,
 		x: a,
 		y: o
 	};
 }
-var Ze = 25;
-function Qe(e, t, n) {
+var $e = 25;
+function et(e, t, n) {
 	n === void 0 && (n = "viewport");
 	let r = n === "layoutViewport", i = F(e), a = I(e), o = i.visualViewport, s = a.clientWidth, c = a.clientHeight, l = 0, u = 0;
 	if (o) {
-		let e = !Le() || t === "fixed";
+		let e = !Re() || t === "fixed";
 		r ? e || (l = -o.offsetLeft, u = -o.offsetTop) : (s = o.width, c = o.height, e && (l = o.offsetLeft, u = o.offsetTop));
 	}
-	if (Ke(a) <= 0) {
+	if (Je(a) <= 0) {
 		let e = a.ownerDocument, t = e.body, n = getComputedStyle(t), r = e.compatMode === "CSS1Compat" && parseFloat(n.marginLeft) + parseFloat(n.marginRight) || 0, i = Math.abs(a.clientWidth - t.clientWidth - r), o = getComputedStyle(a).scrollbarGutter === "stable both-edges" ? i / 2 : i;
-		o <= Ze && (s -= o);
+		o <= $e && (s -= o);
 	}
 	return {
 		width: s,
@@ -654,8 +654,8 @@ function Qe(e, t, n) {
 		y: u
 	};
 }
-function $e(e, t) {
-	let n = K(e, !0, t === "fixed"), r = n.top + e.clientTop, i = n.left + e.clientLeft, a = G(e);
+function tt(e, t) {
+	let n = W(e, !0, t === "fixed"), r = n.top + e.clientTop, i = n.left + e.clientLeft, a = U(e);
 	return {
 		width: e.clientWidth * a.x,
 		height: e.clientHeight * a.y,
@@ -663,13 +663,13 @@ function $e(e, t) {
 		y: r * a.y
 	};
 }
-function et(e, t, n) {
+function nt(e, t, n) {
 	let r;
-	if (t === "viewport" || t === "layoutViewport") r = Qe(e, n, t);
-	else if (t === "document") r = Xe(I(e));
-	else if (L(t)) r = $e(t, n);
+	if (t === "viewport" || t === "layoutViewport") r = et(e, n, t);
+	else if (t === "document") r = Qe(I(e));
+	else if (L(t)) r = tt(t, n);
 	else {
-		let n = We(e);
+		let n = Ke(e);
 		r = {
 			x: t.x - n.x,
 			y: t.y - n.y,
@@ -679,20 +679,20 @@ function et(e, t, n) {
 	}
 	return de(r);
 }
-function tt(e, t) {
+function rt(e, t) {
 	let n = t.get(e);
 	if (n) return n;
-	let r = W(e, [], !1).filter((e) => L(e) && P(e) !== "body"), i = null, a = H(e).position === "fixed", o = a ? U(e) : e;
-	for (; L(o) && !V(o);) {
-		let e = H(o), t = Fe(o), n = i ? i.position : a ? "fixed" : "";
-		!t && (n === "fixed" || n === "absolute" && e.position === "static") ? r = r.filter((e) => e !== o) : i = e, o = U(o);
+	let r = Ve(e, [], !1).filter((e) => L(e) && P(e) !== "body"), i = null, a = V(e).position === "fixed", o = a ? H(e) : e;
+	for (; L(o) && !B(o);) {
+		let e = V(o), t = Ie(o), n = i ? i.position : a ? "fixed" : "";
+		!t && (n === "fixed" || n === "absolute" && e.position === "static") ? r = r.filter((e) => e !== o) : i = e, o = H(o);
 	}
 	return t.set(e, r), r;
 }
-function nt(e) {
-	let { element: t, boundary: n, rootBoundary: r, strategy: i } = e, a = [...n === "clippingAncestors" ? je(t) ? [] : tt(t, this._c) : [].concat(n), r], o = et(t, a[0], i), s = o.top, c = o.right, l = o.bottom, u = o.left;
+function it(e) {
+	let { element: t, boundary: n, rootBoundary: r, strategy: i } = e, a = [...n === "clippingAncestors" ? Me(t) ? [] : rt(t, this._c) : [].concat(n), r], o = nt(t, a[0], i), s = o.top, c = o.right, l = o.bottom, u = o.left;
 	for (let e = 1; e < a.length; e++) {
-		let n = et(t, a[e], i);
+		let n = nt(t, a[e], i);
 		s = b(n.top, s), c = y(n.right, c), l = y(n.bottom, l), u = b(n.left, u);
 	}
 	return {
@@ -702,24 +702,24 @@ function nt(e) {
 		y: s
 	};
 }
-function rt(e) {
-	let { width: t, height: n } = Ve(e);
+function at(e) {
+	let { width: t, height: n } = Ue(e);
 	return {
 		width: t,
 		height: n
 	};
 }
-function it(e, t, n) {
-	let r = R(t), i = I(t), a = n === "fixed", o = K(e, !0, a, t), s = {
+function ot(e, t, n) {
+	let r = R(t), i = I(t), a = n === "fixed", o = W(e, !0, a, t), s = {
 		scrollLeft: 0,
 		scrollTop: 0
 	}, c = C(0);
-	if ((r || !a) && ((P(t) !== "body" || z(i)) && (s = Re(t)), r)) {
-		let e = K(t, !0, a, t);
+	if ((r || !a) && ((P(t) !== "body" || Ae(i)) && (s = ze(t)), r)) {
+		let e = W(t, !0, a, t);
 		c.x = e.x + t.clientLeft, c.y = e.y + t.clientTop;
 	}
-	!r && i && (c.x = Ke(i));
-	let l = i && !r && !a ? qe(i, s) : C(0);
+	!r && i && (c.x = Je(i));
+	let l = i && !r && !a ? Ye(i, s) : C(0);
 	return {
 		x: o.left + s.scrollLeft - c.x - l.x,
 		y: o.top + s.scrollTop - c.y - l.y,
@@ -727,34 +727,34 @@ function it(e, t, n) {
 		height: o.height
 	};
 }
-function at(e) {
-	return H(e).position === "static";
+function st(e) {
+	return V(e).position === "static";
 }
-function ot(e, t) {
-	if (!R(e) || H(e).position === "fixed") return null;
+function ct(e, t) {
+	if (!R(e) || V(e).position === "fixed") return null;
 	if (t) return t(e);
 	let n = e.offsetParent;
 	return I(e) === n && (n = n.ownerDocument.body), n;
 }
-function st(e, t) {
+function lt(e, t) {
 	let n = F(e);
-	if (je(e)) return n;
+	if (Me(e)) return n;
 	if (!R(e)) {
-		let t = U(e);
-		for (; t && !V(t);) {
-			if (L(t) && !at(t)) return t;
-			t = U(t);
+		let t = H(e);
+		for (; t && !B(t);) {
+			if (L(t) && !st(t)) return t;
+			t = H(t);
 		}
 		return n;
 	}
-	let r = ot(e, t);
-	for (; r && Ae(r) && at(r);) r = ot(r, t);
-	return r && V(r) && at(r) && !Fe(r) ? n : r || Ie(e) || n;
+	let r = ct(e, t);
+	for (; r && je(r) && st(r);) r = ct(r, t);
+	return r && B(r) && st(r) && !Ie(r) ? n : r || Le(e) || n;
 }
-var ct = async function(e) {
-	let t = this.getOffsetParent || st, n = await (0, this.getDimensions)(e.floating);
+var ut = async function(e) {
+	let t = this.getOffsetParent || lt, n = await (0, this.getDimensions)(e.floating);
 	return {
-		reference: it(e.reference, await t(e.floating), e.strategy),
+		reference: ot(e.reference, await t(e.floating), e.strategy),
 		floating: {
 			x: 0,
 			y: 0,
@@ -763,25 +763,25 @@ var ct = async function(e) {
 		}
 	};
 };
-function lt(e) {
-	return H(e).direction === "rtl";
+function dt(e) {
+	return V(e).direction === "rtl";
 }
-var ut = {
-	convertOffsetParentRelativeRectToViewportRelativeRect: Je,
+var ft = {
+	convertOffsetParentRelativeRectToViewportRelativeRect: Xe,
 	getDocumentElement: I,
-	getClippingRect: nt,
-	getOffsetParent: st,
-	getElementRects: ct,
-	getClientRects: Ye,
-	getDimensions: rt,
-	getScale: G,
+	getClippingRect: it,
+	getOffsetParent: lt,
+	getElementRects: ut,
+	getClientRects: Ze,
+	getDimensions: at,
+	getScale: U,
 	isElement: L,
-	isRTL: lt
+	isRTL: dt
 };
-function dt(e, t) {
+function pt(e, t) {
 	return e.x === t.x && e.y === t.y && e.width === t.width && e.height === t.height;
 }
-function ft(e, t, n) {
+function mt(e, t, n) {
 	let r = null, i, a = I(e);
 	function o() {
 		var e;
@@ -797,7 +797,7 @@ function ft(e, t, n) {
 		}, x = !0;
 		function C(t) {
 			let n = t[0].intersectionRatio;
-			if (!dt(l, e.getBoundingClientRect())) return s();
+			if (!pt(l, e.getBoundingClientRect())) return s();
 			if (n !== c) {
 				if (!x) return s();
 				n ? s(!1, n) : i = setTimeout(() => {
@@ -821,13 +821,13 @@ function ft(e, t, n) {
 		c.removeEventListener("resize", l), o();
 	};
 }
-function pt(e, t, n, r) {
+function ht(e, t, n, r) {
 	r === void 0 && (r = {});
-	let { ancestorScroll: i = !0, ancestorResize: a = !0, elementResize: o = typeof ResizeObserver == "function", layoutShift: s = typeof IntersectionObserver == "function", animationFrame: c = !1 } = r, l = He(e), u = i || a ? [...l ? W(l) : [], ...t ? W(t) : []] : [];
+	let { ancestorScroll: i = !0, ancestorResize: a = !0, elementResize: o = typeof ResizeObserver == "function", layoutShift: s = typeof IntersectionObserver == "function", animationFrame: c = !1 } = r, l = We(e), u = i || a ? [...l ? Ve(l) : [], ...t ? Ve(t) : []] : [];
 	u.forEach((e) => {
 		i && e.addEventListener("scroll", n), a && e.addEventListener("resize", n);
 	});
-	let d = l && s ? ft(l, n, a) : null, f = -1, p = null;
+	let d = l && s ? mt(l, n, a) : null, f = -1, p = null;
 	o && (p = new ResizeObserver((e) => {
 		let [r] = e;
 		r && r.target === l && p && t && (p.unobserve(t), cancelAnimationFrame(f), f = requestAnimationFrame(() => {
@@ -835,11 +835,11 @@ function pt(e, t, n, r) {
 			(e = p) == null || e.observe(t);
 		})), n();
 	}), l && !c && p.observe(l), t && p.observe(t));
-	let m, h = c ? K(e) : null;
+	let m, h = c ? W(e) : null;
 	c && g();
 	function g() {
-		let t = K(e);
-		h && !dt(h, t) && n(), h = t, m = requestAnimationFrame(g);
+		let t = W(e);
+		h && !pt(h, t) && n(), h = t, m = requestAnimationFrame(g);
 	}
 	return n(), () => {
 		var e;
@@ -848,9 +848,9 @@ function pt(e, t, n, r) {
 		}), d?.(), (e = p) == null || e.disconnect(), p = null, c && cancelAnimationFrame(m);
 	};
 }
-var mt = pe, ht = Ce, gt = we, _t = _e, vt = Ee, yt = be, bt = ge, xt = Te, St = (e, t, n) => {
+var gt = pe, _t = Ce, vt = we, yt = _e, bt = Ee, xt = be, St = ge, Ct = Te, wt = (e, t, n) => {
 	let r = /* @__PURE__ */ new Map(), i = n ?? {}, a = {
-		...ut,
+		...ft,
 		...i.platform,
 		_c: r
 	};
@@ -858,7 +858,7 @@ var mt = pe, ht = Ce, gt = we, _t = _e, vt = Ee, yt = be, bt = ge, xt = Te, St =
 		...i,
 		platform: a
 	});
-}, Ct = class {
+}, Tt = class {
 	layers = [];
 	get top() {
 		return this.layers.at(-1);
@@ -872,63 +872,94 @@ var mt = pe, ht = Ce, gt = we, _t = _e, vt = Ee, yt = be, bt = ge, xt = Te, St =
 		let n = e === this.top;
 		e.suspendTrap(), this.layers.splice(t, 1), n && this.top?.resumeTrap();
 	}
-}, wt = /* @__PURE__ */ new WeakMap();
-function q(e) {
-	let t = wt.get(e);
-	return t || (t = new Ct(), wt.set(e, t)), t;
+}, Et = /* @__PURE__ */ new WeakMap();
+function G(e) {
+	let t = Et.get(e);
+	return t || (t = new Tt(), Et.set(e, t)), t;
 }
-// packages/components/dist/components/popover/popover-format.js
-function Tt(e, t = {}) {
-	let n = new Intl.Locale(e || "en");
-	n = new Intl.Locale(n.toString(), {
-		...t.numberingSystem ? { numberingSystem: t.numberingSystem } : {},
-		...t.calendar ? { calendar: t.calendar } : {}
-	});
-	let r = n.toString(), i = (e, t) => new Intl.NumberFormat(r, t).format(e);
+var K = {
+	fromAttribute: (e) => e !== "false",
+	toAttribute: (e) => e ? null : "false"
+}, q = /* @__PURE__ */ new Map(), Dt = /* @__PURE__ */ new Map(), Ot = /* @__PURE__ */ new Map(), kt = {
+	instances: 0,
+	counter: 0
+};
+// packages/components/dist/components/popover/popover-adapters.js
+function At(e, t) {
 	return {
-		locale: r,
-		number: i,
-		currency: (e, t) => i(e, {
-			style: "currency",
-			currency: t
-		}),
-		unit: (e, t) => i(e, {
-			style: "unit",
-			unit: t
-		}),
-		date: (e, n) => new Intl.DateTimeFormat(r, {
-			dateStyle: "long",
-			...t.timeZone ? { timeZone: t.timeZone } : {},
-			...n
-		}).format(e),
-		plural: (e, t) => (t[new Intl.PluralRules(r).select(e)] ?? t.other ?? "#").split("#").join(i(e)),
-		sort: (e) => [...e].sort(new Intl.Collator(r).compare),
-		list: (e) => new Intl.ListFormat(r).format(e)
+		toModel: e,
+		fromModel: t
 	};
 }
-var Et = {
-	a: "á",
-	e: "é",
-	i: "í",
-	o: "ó",
-	u: "ú",
-	c: "ç",
-	n: "ñ",
-	y: "ý"
+var J = (e) => typeof e == "string" ? e : typeof e == "number" || typeof e == "boolean" ? String(e) : "", jt = {
+	model: {
+		toModel: (e) => ({
+			heading: J(e?.heading),
+			content: J(e?.content),
+			items: [...e?.items ?? []]
+		}),
+		fromModel: (e) => ({
+			...e,
+			items: [...e.items]
+		})
+	},
+	flat: {
+		toModel: (e) => ({
+			heading: J(e?.[0]?.name),
+			content: J(e?.[0]?.note),
+			items: (e ?? []).slice(1).map((e) => ({
+				id: J(e.id),
+				label: J(e.name)
+			}))
+		}),
+		fromModel: (e) => [{
+			id: "head",
+			name: e.heading,
+			note: e.content
+		}, ...e.items.map((e) => ({
+			id: e.id,
+			name: e.label
+		}))]
+	},
+	api: {
+		toModel: (e) => ({
+			heading: J(e?.data?.title),
+			content: J(e?.data?.body),
+			items: (e?.data?.links ?? []).map((e) => ({
+				id: e.key,
+				label: e.text
+			}))
+		}),
+		fromModel: (e) => ({ data: {
+			title: e.heading,
+			body: e.content,
+			links: e.items.map((e) => ({
+				key: e.id,
+				text: e.label
+			}))
+		} })
+	},
+	nested: {
+		toModel: (e) => ({
+			heading: J(e?.title),
+			content: "",
+			items: Object.entries(e?.sections ?? {}).map(([e, t]) => ({
+				id: e,
+				label: J(t)
+			}))
+		}),
+		fromModel: (e) => ({
+			title: e.heading,
+			sections: Object.fromEntries(e.items.map((e) => [e.id, e.label]))
+		})
+	}
 };
-function Dt(e) {
-	return `⟦${e.replace(/[aeioucny]/g, (e) => Et[e] ?? e)}${"~".repeat(Math.ceil(e.length / 3))}⟧`;
+// packages/components/dist/components/popover/popover-adapter-resolve.js
+function Mt(e) {
+	return typeof e.dataAdapter == "string" ? jt[e.dataAdapter] : e.dataAdapter || void 0;
 }
-function Ot(e, t) {
-	let n = t.createElement("template");
-	n.innerHTML = e;
-	let r = n.content;
-	r.querySelectorAll("script,style,iframe,object,embed,link,meta,base,form").forEach((e) => e.remove());
-	for (let e of r.querySelectorAll("*")) for (let { name: t, value: n } of [...e.attributes]) (t.startsWith("on") || t === "srcdoc" || /^(javascript|vbscript|data:text)/i.test(n.replace(/[\u0000- ]/g, ""))) && e.removeAttribute(t);
-	return r;
-}
-// packages/components/dist/components/popover/popover-styles.js
-var kt = e`
+// packages/components/dist/components/popover/popover-panel-styles.js
+var Nt = e`
   :host {
     display: inline-block;
   }
@@ -1046,6 +1077,7 @@ var kt = e`
   [part~='empty-region'] {
     display: none;
   }
+`, Pt = e`
   button {
     font: inherit;
     color: inherit;
@@ -1154,6 +1186,7 @@ var kt = e`
     background: var(--war-color-primary);
   }
 
+`, Ft = e`
   [data-elevation='flat'] {
     box-shadow: none;
   }
@@ -1297,100 +1330,336 @@ var kt = e`
     position: static;
     opacity: 1;
   }
-`;
-// packages/components/dist/components/popover/popover-adapters.js
-function At(e, t) {
+`, It = e`${Nt}${Pt}${Ft}`;
+// packages/components/dist/components/popover/popover-format.js
+function Lt(e, t = {}) {
+	let n = new Intl.Locale(e || "en");
+	n = new Intl.Locale(n.toString(), {
+		...t.numberingSystem ? { numberingSystem: t.numberingSystem } : {},
+		...t.calendar ? { calendar: t.calendar } : {}
+	});
+	let r = n.toString(), i = (e, t) => new Intl.NumberFormat(r, t).format(e);
 	return {
-		toModel: e,
-		fromModel: t
+		locale: r,
+		number: i,
+		currency: (e, t) => i(e, {
+			style: "currency",
+			currency: t
+		}),
+		unit: (e, t) => i(e, {
+			style: "unit",
+			unit: t
+		}),
+		date: (e, n) => new Intl.DateTimeFormat(r, {
+			dateStyle: "long",
+			...t.timeZone ? { timeZone: t.timeZone } : {},
+			...n
+		}).format(e),
+		plural: (e, t) => (t[new Intl.PluralRules(r).select(e)] ?? t.other ?? "#").split("#").join(i(e)),
+		sort: (e) => [...e].sort(new Intl.Collator(r).compare),
+		list: (e) => new Intl.ListFormat(r).format(e)
 	};
 }
-var J = (e) => typeof e == "string" ? e : typeof e == "number" || typeof e == "boolean" ? String(e) : "", jt = {
-	model: {
-		toModel: (e) => ({
-			heading: J(e?.heading),
-			content: J(e?.content),
-			items: [...e?.items ?? []]
-		}),
-		fromModel: (e) => ({
-			...e,
-			items: [...e.items]
-		})
-	},
-	flat: {
-		toModel: (e) => ({
-			heading: J(e?.[0]?.name),
-			content: J(e?.[0]?.note),
-			items: (e ?? []).slice(1).map((e) => ({
-				id: J(e.id),
-				label: J(e.name)
-			}))
-		}),
-		fromModel: (e) => [{
-			id: "head",
-			name: e.heading,
-			note: e.content
-		}, ...e.items.map((e) => ({
-			id: e.id,
-			name: e.label
-		}))]
-	},
-	api: {
-		toModel: (e) => ({
-			heading: J(e?.data?.title),
-			content: J(e?.data?.body),
-			items: (e?.data?.links ?? []).map((e) => ({
-				id: e.key,
-				label: e.text
-			}))
-		}),
-		fromModel: (e) => ({ data: {
-			title: e.heading,
-			body: e.content,
-			links: e.items.map((e) => ({
-				key: e.id,
-				text: e.label
-			}))
-		} })
-	},
-	nested: {
-		toModel: (e) => ({
-			heading: J(e?.title),
-			content: "",
-			items: Object.entries(e?.sections ?? {}).map(([e, t]) => ({
-				id: e,
-				label: J(t)
-			}))
-		}),
-		fromModel: (e) => ({
-			title: e.heading,
-			sections: Object.fromEntries(e.items.map((e) => [e.id, e.label]))
-		})
-	}
+var Rt = {
+	a: "á",
+	e: "é",
+	i: "í",
+	o: "ó",
+	u: "ú",
+	c: "ç",
+	n: "ñ",
+	y: "ý"
 };
-// packages/components/dist/components/popover/war-popover.js
-d("popover", "en", f);
-var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex=\"-1\"])", Y = {
-	fromAttribute: (e) => e !== "false",
-	toAttribute: (e) => e ? null : "false"
-}, X = /* @__PURE__ */ new Map(), Nt = /* @__PURE__ */ new Map(), Pt = /* @__PURE__ */ new Map(), Ft = 0, It = 0, Z = class extends s {
-	static features = i({
-		items: {
-			props: { items: void 0 },
-			load: () => import("./warui-items.mjs")
+function zt(e) {
+	return `⟦${e.replace(/[aeioucny]/g, (e) => Rt[e] ?? e)}${"~".repeat(Math.ceil(e.length / 3))}⟧`;
+}
+function Bt(e, t) {
+	let n = t.createElement("template");
+	n.innerHTML = e;
+	let r = n.content;
+	r.querySelectorAll("script,style,iframe,object,embed,link,meta,base,form").forEach((e) => e.remove());
+	for (let e of r.querySelectorAll("*")) for (let { name: t, value: n } of [...e.attributes]) (t.startsWith("on") || t === "srcdoc" || /^(javascript|vbscript|data:text)/i.test(n.replace(/[\u0000- ]/g, ""))) && e.removeAttribute(t);
+	return r;
+}
+// packages/components/dist/components/popover/popover-host.js
+function Y(e) {
+	return e;
+}
+// packages/components/dist/components/popover/popover-base-locale-properties.js
+var Vt = class extends o {
+	static properties = {
+		numberingSystem: { attribute: "numbering-system" },
+		calendar: {},
+		timeZone: { attribute: "time-zone" },
+		messages: { attribute: !1 },
+		pseudoLocale: {
+			type: Boolean,
+			attribute: "pseudo-locale"
 		},
-		picker: {
-			props: { picker: "none" },
-			load: () => import("./warui-picker.mjs")
+		writingMode: { attribute: "writing-mode" },
+		testId: { attribute: "test-id" },
+		brand: {},
+		accentPalette: { attribute: "accent-palette" },
+		dataAdapter: { attribute: "data-adapter" },
+		rawData: { attribute: !1 },
+		maxItems: {
+			type: Number,
+			attribute: "max-items"
 		},
-		theme: {
-			props: {
-				brand: "",
-				accentPalette: ""
-			},
-			load: () => import("./warui-theme2.mjs")
-		}
-	});
+		lazyParts: {
+			converter: { fromAttribute: (e) => e !== "false" },
+			attribute: "lazy-parts"
+		},
+		boundary: {},
+		safeArea: {
+			type: Boolean,
+			attribute: "safe-area"
+		},
+		safeAreaPadding: {
+			type: Number,
+			attribute: "safe-area-padding"
+		},
+		clock: { attribute: !1 },
+		busyContent: { state: !0 },
+		present: { state: !0 },
+		phase: { state: !0 }
+	};
+	constructor() {
+		super(), Object.assign(this, {
+			numberingSystem: "",
+			calendar: "",
+			timeZone: "",
+			pseudoLocale: !1,
+			writingMode: "horizontal",
+			testId: "",
+			brand: "",
+			accentPalette: "",
+			dataAdapter: "",
+			maxItems: 0,
+			lazyParts: !0,
+			boundary: null,
+			safeArea: !1,
+			safeAreaPadding: 0,
+			present: !1,
+			phase: "closed"
+		});
+	}
+}, Ht = class extends Vt {
+	static properties = {
+		variant: { reflect: !0 },
+		autoClose: {
+			type: Number,
+			attribute: "auto-close"
+		},
+		steps: { attribute: !1 },
+		stepIndex: {
+			type: Number,
+			attribute: "step-index"
+		},
+		picker: {},
+		value: {},
+		validationMessages: { attribute: !1 },
+		name: { reflect: !0 },
+		elevation: {},
+		severity: {},
+		icon: {},
+		avatar: {},
+		badge: {},
+		tone: {},
+		fadeEdges: {
+			type: Boolean,
+			attribute: "fade-edges"
+		},
+		shape: {},
+		motion: { reflect: !0 },
+		theme: { reflect: !0 },
+		printMode: {
+			reflect: !0,
+			attribute: "print-mode"
+		},
+		inline: {
+			type: Boolean,
+			reflect: !0
+		},
+		label: {},
+		description: {}
+	};
+	constructor() {
+		super(), Object.assign(this, {
+			variant: "default",
+			autoClose: 0,
+			stepIndex: 0,
+			picker: "none",
+			value: "",
+			name: "",
+			elevation: "default",
+			severity: "none",
+			icon: "",
+			avatar: "",
+			badge: "",
+			tone: "default",
+			fadeEdges: !1,
+			shape: "rounded",
+			motion: "auto",
+			theme: "auto",
+			printMode: "default",
+			inline: !1,
+			label: "",
+			description: ""
+		});
+	}
+}, Ut = class extends Ht {
+	static properties = {
+		pattern: {},
+		items: { attribute: !1 },
+		actions: { attribute: !1 },
+		media: {},
+		mediaAlt: { attribute: "media-alt" },
+		size: { reflect: !0 },
+		density: { reflect: !0 },
+		closable: { type: Boolean },
+		closeOnOutside: {
+			converter: K,
+			attribute: "close-on-outside"
+		},
+		closeOnEscape: {
+			converter: K,
+			attribute: "close-on-escape"
+		},
+		autoFocus: {
+			type: Boolean,
+			attribute: "auto-focus"
+		},
+		returnFocus: {
+			converter: K,
+			attribute: "return-focus"
+		},
+		modal: {
+			type: Boolean,
+			reflect: !0
+		},
+		trapFocus: {
+			type: Boolean,
+			attribute: "trap-focus"
+		},
+		tabInto: {
+			type: Boolean,
+			attribute: "tab-into"
+		},
+		keymap: { attribute: !1 },
+		hoverBridge: {
+			converter: K,
+			attribute: "hover-bridge"
+		},
+		guard: { attribute: !1 },
+		swipeToClose: {
+			type: Boolean,
+			attribute: "swipe-to-close"
+		},
+		lockScroll: {
+			type: Boolean,
+			attribute: "lock-scroll"
+		},
+		backdrop: { type: Boolean },
+		spotlight: { type: Boolean },
+		announce: {}
+	};
+	constructor() {
+		super(), Object.assign(this, {
+			pattern: "none",
+			media: "",
+			mediaAlt: "",
+			size: "md",
+			closable: !1,
+			closeOnOutside: !0,
+			closeOnEscape: !0,
+			autoFocus: !1,
+			returnFocus: !0,
+			modal: !1,
+			trapFocus: !1,
+			tabInto: !1,
+			hoverBridge: !0,
+			swipeToClose: !1,
+			lockScroll: !1,
+			backdrop: !1,
+			spotlight: !1,
+			announce: "off"
+		});
+	}
+}, Wt = class extends Ut {
+	static properties = {
+		matchWidth: {
+			type: Boolean,
+			attribute: "match-width"
+		},
+		maxHeight: {
+			type: Number,
+			attribute: "max-height"
+		},
+		maxWidth: {
+			type: Number,
+			attribute: "max-width"
+		},
+		closeOnScroll: {
+			type: Boolean,
+			attribute: "close-on-scroll"
+		},
+		followScroll: {
+			converter: K,
+			attribute: "follow-scroll"
+		},
+		hideWhenDetached: {
+			type: Boolean,
+			attribute: "hide-when-detached"
+		},
+		zIndex: {
+			type: Number,
+			attribute: "z-index"
+		},
+		group: {},
+		skipDelay: {
+			type: Number,
+			attribute: "skip-delay"
+		},
+		movable: { type: Boolean },
+		dock: {},
+		sheetBelow: {
+			type: Number,
+			attribute: "sheet-below"
+		},
+		heading: {},
+		content: {},
+		contentHtml: { attribute: !1 },
+		template: { attribute: !1 },
+		data: { attribute: !1 },
+		loadContent: { attribute: !1 },
+		cache: { converter: K },
+		loading: { type: Boolean },
+		error: {}
+	};
+	constructor() {
+		super(), Object.assign(this, {
+			matchWidth: !1,
+			maxHeight: 0,
+			maxWidth: 0,
+			closeOnScroll: !1,
+			followScroll: !0,
+			hideWhenDetached: !1,
+			zIndex: 0,
+			group: "",
+			skipDelay: 300,
+			movable: !1,
+			dock: "none",
+			sheetBelow: 0,
+			heading: "",
+			content: "",
+			contentHtml: "",
+			cache: !0,
+			loading: !1,
+			error: ""
+		});
+	}
+}, Gt = class extends Wt {
 	static properties = {
 		open: {
 			type: Boolean,
@@ -1439,8 +1708,8 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
 			type: Number,
 			attribute: "align-offset"
 		},
-		flip: { converter: Y },
-		shift: { converter: Y },
+		flip: { converter: K },
+		shift: { converter: K },
 		collisionPadding: {
 			type: Number,
 			attribute: "collision-padding"
@@ -1450,185 +1719,38 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
 			type: Number,
 			attribute: "arrow-size"
 		},
-		arrowStyle: { attribute: "arrow-style" },
-		matchWidth: {
-			type: Boolean,
-			attribute: "match-width"
-		},
-		maxHeight: {
-			type: Number,
-			attribute: "max-height"
-		},
-		maxWidth: {
-			type: Number,
-			attribute: "max-width"
-		},
-		closeOnScroll: {
-			type: Boolean,
-			attribute: "close-on-scroll"
-		},
-		followScroll: {
-			converter: Y,
-			attribute: "follow-scroll"
-		},
-		hideWhenDetached: {
-			type: Boolean,
-			attribute: "hide-when-detached"
-		},
-		zIndex: {
-			type: Number,
-			attribute: "z-index"
-		},
-		group: {},
-		skipDelay: {
-			type: Number,
-			attribute: "skip-delay"
-		},
-		movable: { type: Boolean },
-		dock: {},
-		sheetBelow: {
-			type: Number,
-			attribute: "sheet-below"
-		},
-		heading: {},
-		content: {},
-		contentHtml: { attribute: !1 },
-		template: { attribute: !1 },
-		data: { attribute: !1 },
-		loadContent: { attribute: !1 },
-		cache: { converter: Y },
-		loading: { type: Boolean },
-		error: {},
-		pattern: {},
-		items: { attribute: !1 },
-		actions: { attribute: !1 },
-		media: {},
-		mediaAlt: { attribute: "media-alt" },
-		size: { reflect: !0 },
-		density: { reflect: !0 },
-		closable: { type: Boolean },
-		closeOnOutside: {
-			converter: Y,
-			attribute: "close-on-outside"
-		},
-		closeOnEscape: {
-			converter: Y,
-			attribute: "close-on-escape"
-		},
-		autoFocus: {
-			type: Boolean,
-			attribute: "auto-focus"
-		},
-		returnFocus: {
-			converter: Y,
-			attribute: "return-focus"
-		},
-		modal: {
-			type: Boolean,
-			reflect: !0
-		},
-		trapFocus: {
-			type: Boolean,
-			attribute: "trap-focus"
-		},
-		tabInto: {
-			type: Boolean,
-			attribute: "tab-into"
-		},
-		keymap: { attribute: !1 },
-		hoverBridge: {
-			converter: Y,
-			attribute: "hover-bridge"
-		},
-		guard: { attribute: !1 },
-		swipeToClose: {
-			type: Boolean,
-			attribute: "swipe-to-close"
-		},
-		lockScroll: {
-			type: Boolean,
-			attribute: "lock-scroll"
-		},
-		backdrop: { type: Boolean },
-		spotlight: { type: Boolean },
-		announce: {},
-		variant: { reflect: !0 },
-		autoClose: {
-			type: Number,
-			attribute: "auto-close"
-		},
-		steps: { attribute: !1 },
-		stepIndex: {
-			type: Number,
-			attribute: "step-index"
-		},
-		picker: {},
-		value: {},
-		validationMessages: { attribute: !1 },
-		name: { reflect: !0 },
-		elevation: {},
-		severity: {},
-		icon: {},
-		avatar: {},
-		badge: {},
-		tone: {},
-		fadeEdges: {
-			type: Boolean,
-			attribute: "fade-edges"
-		},
-		shape: {},
-		motion: { reflect: !0 },
-		theme: { reflect: !0 },
-		printMode: {
-			reflect: !0,
-			attribute: "print-mode"
-		},
-		inline: {
-			type: Boolean,
-			reflect: !0
-		},
-		label: {},
-		description: {},
-		numberingSystem: { attribute: "numbering-system" },
-		calendar: {},
-		timeZone: { attribute: "time-zone" },
-		messages: { attribute: !1 },
-		pseudoLocale: {
-			type: Boolean,
-			attribute: "pseudo-locale"
-		},
-		writingMode: { attribute: "writing-mode" },
-		testId: { attribute: "test-id" },
-		brand: {},
-		accentPalette: { attribute: "accent-palette" },
-		dataAdapter: { attribute: "data-adapter" },
-		rawData: { attribute: !1 },
-		maxItems: {
-			type: Number,
-			attribute: "max-items"
-		},
-		lazyParts: {
-			converter: { fromAttribute: (e) => e !== "false" },
-			attribute: "lazy-parts"
-		},
-		boundary: {},
-		safeArea: {
-			type: Boolean,
-			attribute: "safe-area"
-		},
-		safeAreaPadding: {
-			type: Number,
-			attribute: "safe-area-padding"
-		},
-		clock: { attribute: !1 },
-		busyContent: { state: !0 },
-		present: { state: !0 },
-		phase: { state: !0 }
+		arrowStyle: { attribute: "arrow-style" }
 	};
-	static styles = [s.styles, kt];
+	constructor() {
+		super(), Object.assign(this, {
+			open: !1,
+			defaultOpen: !1,
+			controlled: !1,
+			disabled: !1,
+			trigger: "click",
+			openDelay: 200,
+			closeDelay: 200,
+			pressDelay: 500,
+			openOnLoad: !1,
+			persistKey: "",
+			persistDays: 0,
+			transition: "fade",
+			duration: 150,
+			placement: "bottom",
+			offset: 8,
+			alignOffset: 0,
+			flip: !0,
+			shift: !0,
+			collisionPadding: 8,
+			arrow: !1,
+			arrowSize: 10,
+			arrowStyle: "point"
+		});
+	}
+}, Kt = class extends Gt {
 	eventLog = [];
-	localize = new c(this);
-	uid = `war-popover-${++It}`;
+	localize = new f(this);
+	uid = `war-popover-${++kt.counter}`;
 	anchorElement = null;
 	anchorCleanup = [];
 	openCleanup = [];
@@ -1662,119 +1784,15 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
 		suspendTrap: () => {},
 		resumeTrap: () => {}
 	};
-	constructor() {
-		super(), Object.assign(this, {
-			open: !1,
-			defaultOpen: !1,
-			controlled: !1,
-			disabled: !1,
-			trigger: "click",
-			openDelay: 200,
-			closeDelay: 200,
-			pressDelay: 500,
-			openOnLoad: !1,
-			persistKey: "",
-			persistDays: 0,
-			transition: "fade",
-			duration: 150,
-			placement: "bottom",
-			offset: 8,
-			alignOffset: 0,
-			flip: !0,
-			shift: !0,
-			collisionPadding: 8,
-			arrow: !1,
-			arrowSize: 10,
-			arrowStyle: "point",
-			matchWidth: !1,
-			maxHeight: 0,
-			maxWidth: 0,
-			closeOnScroll: !1,
-			followScroll: !0,
-			hideWhenDetached: !1,
-			zIndex: 0,
-			group: "",
-			skipDelay: 300,
-			movable: !1,
-			dock: "none",
-			sheetBelow: 0,
-			heading: "",
-			content: "",
-			contentHtml: "",
-			cache: !0,
-			loading: !1,
-			error: "",
-			pattern: "none",
-			media: "",
-			mediaAlt: "",
-			size: "md",
-			closable: !1,
-			closeOnOutside: !0,
-			closeOnEscape: !0,
-			autoFocus: !1,
-			returnFocus: !0,
-			modal: !1,
-			trapFocus: !1,
-			tabInto: !1,
-			hoverBridge: !0,
-			swipeToClose: !1,
-			lockScroll: !1,
-			backdrop: !1,
-			spotlight: !1,
-			announce: "off",
-			variant: "default",
-			autoClose: 0,
-			stepIndex: 0,
-			picker: "none",
-			value: "",
-			name: "",
-			elevation: "default",
-			severity: "none",
-			icon: "",
-			avatar: "",
-			badge: "",
-			tone: "default",
-			fadeEdges: !1,
-			shape: "rounded",
-			motion: "auto",
-			theme: "auto",
-			printMode: "default",
-			inline: !1,
-			label: "",
-			description: "",
-			numberingSystem: "",
-			calendar: "",
-			timeZone: "",
-			pseudoLocale: !1,
-			writingMode: "horizontal",
-			testId: "",
-			brand: "",
-			accentPalette: "",
-			dataAdapter: "",
-			maxItems: 0,
-			lazyParts: !0,
-			boundary: null,
-			safeArea: !1,
-			safeAreaPadding: 0,
-			present: !1,
-			phase: "closed"
-		});
-	}
-	static registerPopover(e, t) {
-		Nt.set(e, t);
-	}
-	static openByName(e, t) {
-		let n = X.get(e), r = Nt.get(e);
-		if (!n && r && (n = document.createElement("war-popover"), Object.assign(n, { trigger: "manual" }, r, { name: e }), document.body.append(n), X.set(e, n)), n) return t && (n.anchor = t), n.show(), n;
-	}
+}, qt = class extends Kt {
 	text(e, t) {
-		let n = this.messages?.[e] ?? u.get().i18n?.[e];
-		n === void 0 && (n = this.localize.message(e, t));
-		for (let [e, r] of Object.entries(t ?? {})) n = n.split(`{${e}}`).join(String(r));
-		return this.pseudoLocale ? Dt(n) : n;
+		let n = Y(this), r = this.messages?.[e] ?? s.get().i18n?.[e];
+		r === void 0 && (r = n.localize.message(e, t));
+		for (let [e, n] of Object.entries(t ?? {})) r = r.split(`{${e}}`).join(String(n));
+		return this.pseudoLocale ? zt(r) : r;
 	}
 	get format() {
-		return Tt(this.localize.locale, {
+		return Lt(Y(this).localize.locale, {
 			numberingSystem: this.numberingSystem,
 			calendar: this.calendar,
 			timeZone: this.timeZone
@@ -1793,27 +1811,22 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
 	fire(e, t, n = !1) {
 		return this.record(`war-${e}`, t), this.emit(e, t, { cancelable: n });
 	}
-	connectedCallback() {
-		super.connectedCallback(), this.unsubscribeConfig = u.subscribe(() => this.requestUpdate()), Ft++, this.name && X.set(this.name, this), this.updateComplete.then(() => {
-			this.isConnected && (this.bindAnchor(), this.bound = !0, this.defaultOpen ? this.request(!0, "load") : this.openOnLoad && !this.dismissedBefore() && (this.openTimer = setTimeout(() => void this.show("load"), this.openDelay)), this.open && !this.present && this.mount());
-		});
-	}
-	disconnectedCallback() {
-		this.unsubscribeConfig?.(), this.unsubscribeConfig = void 0, Ft--, X.get(this.name) === this && X.delete(this.name), this.clearTimers(), this.bound = !1, this.unbindAnchor(), this.unmount(!0), this.abort?.abort(), super.disconnectedCallback();
-	}
+}, Jt = class extends qt {
 	destroy() {
 		this.remove();
 	}
 	clearTimers() {
-		clearTimeout(this.openTimer), clearTimeout(this.closeTimer), clearTimeout(this.phaseTimer), clearTimeout(this.autoTimer);
+		let e = Y(this);
+		clearTimeout(e.openTimer), clearTimeout(e.closeTimer), clearTimeout(e.phaseTimer), clearTimeout(e.autoTimer);
 	}
 	async show(e = "api") {
-		if (clearTimeout(this.closeTimer), this.open) return !0;
-		if (this.disabled || this.anchorDisabled()) return this.fire("blocked", { reason: "disabled" }), !1;
-		if (!this.fire("before-open", {
+		let t = Y(this);
+		if (clearTimeout(t.closeTimer), this.open) return !0;
+		if (this.disabled || t.anchorDisabled()) return t.fire("blocked", { reason: "disabled" }), !1;
+		if (!t.fire("before-open", {
 			open: !0,
 			reason: e
-		}, !0)) return this.fire("blocked", { reason: "cancelled" }), !1;
+		}, !0)) return t.fire("blocked", { reason: "cancelled" }), !1;
 		if (this.canOpen) {
 			let e = !1;
 			try {
@@ -1821,12 +1834,13 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
 			} catch {
 				e = !1;
 			}
-			if (!e) return this.fire("blocked", { reason: "rule" }), !1;
+			if (!e) return t.fire("blocked", { reason: "rule" }), !1;
 		}
 		return this.request(!0, e), await this.settled(), this.open;
 	}
 	async hide(e = "api") {
-		return clearTimeout(this.openTimer), this.open ? !this.fire("before-close", {
+		let t = Y(this);
+		return clearTimeout(t.openTimer), this.open ? !t.fire("before-close", {
 			open: !1,
 			reason: e
 		}, !0) || this.guard && !await this.guard(e) ? !1 : (this.request(!1, e), await this.settled(), !this.open) : !0;
@@ -1835,7 +1849,8 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
 		return this.open ? this.hide(e) : this.show(e);
 	}
 	request(e, t) {
-		this.reason = t, this.controlled || (this.open = e), this.fire("open-change", {
+		let n = Y(this);
+		n.reason = t, this.controlled || (this.open = e), n.fire("open-change", {
 			open: e,
 			reason: t
 		});
@@ -1847,10 +1862,11 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
 		return this.transition === "none" || this.motion === "reduce" || this.ownerDocument.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)").matches && this.motion !== "full" ? 0 : Math.max(0, this.duration);
 	}
 	dismissedBefore() {
+		let e = Y(this);
 		if (!this.persistKey) return !1;
 		try {
-			let e = Number(localStorage.getItem(`war-popover:${this.persistKey}`) ?? NaN);
-			return Number.isNaN(e) ? !1 : !this.persistDays || this.now() - e < this.persistDays * 864e5;
+			let t = Number(localStorage.getItem(`war-popover:${this.persistKey}`) ?? NaN);
+			return Number.isNaN(t) ? !1 : !this.persistDays || e.now() - t < this.persistDays * 864e5;
 		} catch {
 			return !1;
 		}
@@ -1860,6 +1876,7 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
 			localStorage.removeItem(`war-popover:${this.persistKey}`);
 		} catch {}
 	}
+}, Yt = class extends Jt {
 	get panel() {
 		return this.renderRoot.querySelector("[part=\"panel\"]");
 	}
@@ -1868,11 +1885,12 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
 		return e instanceof Element ? e : e && e !== "selection" ? this.getRootNode().querySelector(e) ?? this.ownerDocument.querySelector(e) : this.querySelector(":scope > [slot=\"trigger\"]");
 	}
 	anchorDisabled() {
-		return !!this.anchorElement?.matches(":disabled, [aria-disabled=\"true\"]");
+		return !!Y(this).anchorElement?.matches(":disabled, [aria-disabled=\"true\"]");
 	}
 	unbindAnchor() {
-		for (let e of this.anchorCleanup.splice(0)) e();
-		this.anchorElement = null;
+		let e = Y(this);
+		for (let t of e.anchorCleanup.splice(0)) t();
+		e.anchorElement = null;
 	}
 	listen(e, t, n, r, i = !1) {
 		t.addEventListener(n, r, i), e.push(() => t.removeEventListener(n, r, i));
@@ -1881,88 +1899,116 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
 		return this.trigger.split(/[\s|]+/).includes(e);
 	}
 	later(e, t) {
-		if (clearTimeout(this.openTimer), clearTimeout(this.closeTimer), e) {
-			let e = this.group && Date.now() - (Pt.get(this.group) ?? 0) < this.skipDelay ? 0 : this.openDelay;
-			e <= 0 ? this.show(t) : this.openTimer = setTimeout(() => void this.show(t), e);
-		} else this.pinned || (this.closeTimer = setTimeout(() => void this.hide(t), this.closeDelay));
+		let n = Y(this);
+		if (clearTimeout(n.openTimer), clearTimeout(n.closeTimer), e) {
+			let e = this.group && Date.now() - (Ot.get(this.group) ?? 0) < this.skipDelay ? 0 : this.openDelay;
+			e <= 0 ? this.show(t) : n.openTimer = setTimeout(() => void this.show(t), e);
+		} else n.pinned || (n.closeTimer = setTimeout(() => void this.hide(t), this.closeDelay));
 	}
+}, Xt = class extends Yt {
 	bindAnchor() {
-		this.unbindAnchor();
-		let e = this.anchorCleanup;
+		let e = Y(this);
+		e.unbindAnchor();
+		let t = e.anchorCleanup;
 		if (this.anchor === "selection") {
-			this.bindSelection(e);
+			this.bindSelection(t);
 			return;
 		}
-		let t = this.resolveAnchor();
-		if (this.anchorElement = t, !t) return;
-		this.variant !== "tooltip" && !this.has("manual") && t.setAttribute("aria-haspopup", this.pattern === "none" ? "dialog" : this.pattern);
-		let n = !1, r = !1, i, a = !1, o = {
+		let n = e.resolveAnchor();
+		if (e.anchorElement = n, !n) return;
+		this.variant !== "tooltip" && !e.has("manual") && n.setAttribute("aria-haspopup", this.pattern === "none" ? "dialog" : this.pattern);
+		let r = {
+			touch: !1,
+			pointer: !1,
+			pressed: !1
+		};
+		this.bindPressTrigger(t, n, r), this.bindClickTrigger(t, n, r), this.bindKeyTrigger(t, n), this.bindHoverTrigger(t, n), this.bindFocusTrigger(t, n, r);
+	}
+	bindPressTrigger(e, t, n) {
+		let r = Y(this), i, a = {
 			x: 0,
 			y: 0
 		};
-		this.listen(e, t, "pointerdown", (e) => {
-			n = e.pointerType === "touch", r = !0, a = !1, o = {
+		r.listen(e, t, "pointerdown", (e) => {
+			n.touch = e.pointerType === "touch", n.pointer = !0, n.pressed = !1, a = {
 				x: e.clientX,
 				y: e.clientY
-			}, this.has("longpress") && (i = setTimeout(() => {
-				a = !0, navigator.vibrate?.(10), this.show("longpress");
+			}, r.has("longpress") && (i = setTimeout(() => {
+				n.pressed = !0, navigator.vibrate?.(10), this.show("longpress");
 			}, this.pressDelay));
 		});
-		let s = () => clearTimeout(i);
-		this.listen(e, t, "pointermove", (e) => {
-			Math.hypot(e.clientX - o.x, e.clientY - o.y) > 10 && s();
-		}), this.listen(e, t, "pointerup", () => {
-			s(), setTimeout(() => r = !1);
-		}), this.listen(e, t, "pointercancel", s), e.push(s), this.listen(e, t, "click", (e) => {
-			if (r = !1, a) {
-				a = !1;
+		let o = () => clearTimeout(i);
+		r.listen(e, t, "pointermove", (e) => {
+			Math.hypot(e.clientX - a.x, e.clientY - a.y) > 10 && o();
+		}), r.listen(e, t, "pointerup", () => {
+			o(), setTimeout(() => n.pointer = !1);
+		}), r.listen(e, t, "pointercancel", o), e.push(o);
+	}
+	bindClickTrigger(e, t, n) {
+		let r = Y(this);
+		r.listen(e, t, "click", (e) => {
+			if (n.pointer = !1, n.pressed) {
+				n.pressed = !1;
 				return;
 			}
-			let t = this.has("hover") && n;
-			(this.has("click") || t) && (e.preventDefault(), clearTimeout(this.openTimer), this.open && this.has("hover") && this.has("click") && !this.pinned ? this.pinned = !0 : this.open ? this.hide("click") : (this.pinned = this.has("click"), this.show("click")));
-		}), this.listen(e, t, "keydown", (e) => {
-			if (!t.matches("button, a[href], input, select, summary") && this.has("click") && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), this.toggle("keyboard")), (this.has("contextmenu") || this.has("longpress")) && (e.key === "ContextMenu" || e.shiftKey && e.key === "F10") && (e.preventDefault(), this.show("keyboard")), e.key === "Tab" && !e.shiftKey && this.tabInto && this.open) {
-				let t = this.focusables()[0];
+			let t = r.has("hover") && n.touch;
+			(r.has("click") || t) && (e.preventDefault(), clearTimeout(r.openTimer), this.open && r.has("hover") && r.has("click") && !r.pinned ? r.pinned = !0 : this.open ? this.hide("click") : (r.pinned = r.has("click"), this.show("click")));
+		});
+	}
+	bindKeyTrigger(e, t) {
+		let n = Y(this);
+		n.listen(e, t, "keydown", (e) => {
+			if (!t.matches("button, a[href], input, select, summary") && n.has("click") && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), this.toggle("keyboard")), (n.has("contextmenu") || n.has("longpress")) && (e.key === "ContextMenu" || e.shiftKey && e.key === "F10") && (e.preventDefault(), this.show("keyboard")), e.key === "Tab" && !e.shiftKey && this.tabInto && this.open) {
+				let t = n.focusables()[0];
 				t && (e.preventDefault(), t.focus());
 			}
-		}), this.listen(e, t, "contextmenu", (e) => {
-			this.has("contextmenu") && (e.preventDefault(), this.show("contextmenu"));
-		}), this.listen(e, t, "pointerenter", (e) => {
-			this.has("hover") && e.pointerType !== "touch" && this.later(!0, "hover");
-		}), this.listen(e, t, "pointerleave", (e) => {
-			this.has("hover") && e.pointerType !== "touch" && this.later(!1, "hover");
-		}), this.listen(e, t, "focusin", () => {
-			this.has("focus") && !this.restoring && (r && this.has("click") || this.show("focus"));
-		}), this.listen(e, t, "focusout", (e) => {
-			this.has("focus") && !this.pinned && (this.containsNode(e.relatedTarget) || this.hide("blur"));
+		}), n.listen(e, t, "contextmenu", (e) => {
+			n.has("contextmenu") && (e.preventDefault(), this.show("contextmenu"));
+		});
+	}
+	bindHoverTrigger(e, t) {
+		let n = Y(this);
+		n.listen(e, t, "pointerenter", (e) => {
+			n.has("hover") && e.pointerType !== "touch" && n.later(!0, "hover");
+		}), n.listen(e, t, "pointerleave", (e) => {
+			n.has("hover") && e.pointerType !== "touch" && n.later(!1, "hover");
+		});
+	}
+	bindFocusTrigger(e, t, n) {
+		let r = Y(this);
+		r.listen(e, t, "focusin", () => {
+			r.has("focus") && !r.restoring && (n.pointer && r.has("click") || this.show("focus"));
+		}), r.listen(e, t, "focusout", (e) => {
+			r.has("focus") && !r.pinned && (this.containsNode(e.relatedTarget) || this.hide("blur"));
 		});
 	}
 	bindSelection(e) {
-		let t = this.ownerDocument, n;
-		this.listen(e, t, "selectionchange", () => {
-			clearTimeout(n), n = setTimeout(() => {
-				let e = t.getSelection(), n = this.parentElement;
-				e && !e.isCollapsed && n?.contains(e.anchorNode) ? (this.selectionRect = e.getRangeAt(0).getBoundingClientRect(), this.open ? this.reposition() : this.show("selection")) : this.open && !this.containsNode(t.activeElement) && this.hide("blur");
+		let t = Y(this), n = this.ownerDocument, r;
+		t.listen(e, n, "selectionchange", () => {
+			clearTimeout(r), r = setTimeout(() => {
+				let e = n.getSelection(), r = this.parentElement;
+				e && !e.isCollapsed && r?.contains(e.anchorNode) ? (t.selectionRect = e.getRangeAt(0).getBoundingClientRect(), this.open ? t.reposition() : this.show("selection")) : this.open && !this.containsNode(n.activeElement) && this.hide("blur");
 			}, 100);
-		}), e.push(() => clearTimeout(n));
+		}), e.push(() => clearTimeout(r));
 	}
 	containsNode(e) {
 		return e ? this.contains(e) || !!this.shadowRoot?.contains(e) : !1;
 	}
 	reference() {
-		let e = this.anchor === "selection" ? this.selectionRect : this.anchorRect ?? (this.anchorPoint && {
+		let e = Y(this), t = this.anchor === "selection" ? e.selectionRect : this.anchorRect ?? (this.anchorPoint && {
 			...this.anchorPoint,
 			width: 0,
 			height: 0
 		});
-		if (e) {
-			let { x: t, y: n, width: r, height: i } = e;
-			return { getBoundingClientRect: () => new DOMRect(t, n, r, i) };
+		if (t) {
+			let { x: e, y: n, width: r, height: i } = t;
+			return { getBoundingClientRect: () => new DOMRect(e, n, r, i) };
 		}
-		return this.anchorElement ?? this.resolveAnchor() ?? this;
+		return e.anchorElement ?? e.resolveAnchor() ?? this;
 	}
+}, Zt = class extends Xt {
 	effectiveDensity() {
-		let e = this.density ?? u.get().density;
+		let e = this.density ?? s.get().density;
 		return e === "compact" || e === "spacious" ? e : "comfortable";
 	}
 	boundaryElement() {
@@ -1988,44 +2034,51 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
 		return e.remove(), r;
 	}
 	async reposition() {
-		let e = this.panel, t = this.reference();
-		if (!e || !t || !this.present || this.inline) return;
-		let n = this.sheetBelow > 0 && (this.ownerDocument.defaultView?.innerWidth ?? 1e400) < this.sheetBelow;
-		if (e.dataset.presentation = n ? "sheet" : "floating", n) return;
+		let e = Y(this), t = e.panel, n = e.reference();
+		if (!t || !n || !e.present || this.inline) return;
+		let r = this.sheetBelow > 0 && (this.ownerDocument.defaultView?.innerWidth ?? 1e400) < this.sheetBelow;
+		if (t.dataset.presentation = r ? "sheet" : "floating", r) return;
 		if (this.dock !== "none") {
-			let [t, n] = this.dock.split("-");
-			e.style.inset = "auto", e.style.setProperty(t === "top" ? "top" : "bottom", "0.5rem"), e.style.setProperty(n === "start" ? "inset-inline-start" : "inset-inline-end", "0.5rem");
+			this.applyDock(t);
 			return;
 		}
-		this.matchWidth && t instanceof Element && (e.style.inlineSize = `${t.getBoundingClientRect().width}px`);
-		let r = this.renderRoot.querySelector("[part=\"arrow\"]"), i = this.collisionPadding, a = {
-			padding: (this.safeArea ? this.safeInsets() : void 0) ?? i,
+		this.matchWidth && n instanceof Element && (t.style.inlineSize = `${n.getBoundingClientRect().width}px`);
+		let i = this.renderRoot.querySelector("[part=\"arrow\"]"), a = performance.now(), o = await this.computePanelPosition(n, t, i);
+		e.positionMs = performance.now() - a, e.present && this.applyPosition(n, t, i, o);
+	}
+	applyDock(e) {
+		let [t, n] = this.dock.split("-");
+		e.style.inset = "auto", e.style.setProperty(t === "top" ? "top" : "bottom", "0.5rem"), e.style.setProperty(n === "start" ? "inset-inline-start" : "inset-inline-end", "0.5rem");
+	}
+	async computePanelPosition(e, t, n) {
+		let r = this.collisionPadding, i = {
+			padding: (this.safeArea ? this.safeInsets() : void 0) ?? r,
 			...this.boundaryElement() ? { boundary: this.boundaryElement() } : {}
-		}, o = performance.now(), s;
+		};
 		try {
-			s = await St(t, e, {
+			return await wt(e, t, {
 				strategy: "fixed",
 				placement: this.placement,
 				middleware: [
-					ht({
-						mainAxis: this.offset + (r ? this.arrowSize / 2 : 0),
+					_t({
+						mainAxis: this.offset + (n ? this.arrowSize / 2 : 0),
 						alignmentAxis: this.alignOffset || null,
 						crossAxis: this.alignOffset
 					}),
-					...this.flip ? [_t(a)] : [],
-					...this.shift ? [gt(a)] : [],
-					vt({
-						...a,
-						apply: ({ availableHeight: t }) => {
-							let n = this.maxHeight || Math.max(80, t);
-							e.style.maxBlockSize = `${n}px`;
+					...this.flip ? [yt(i)] : [],
+					...this.shift ? [vt(i)] : [],
+					bt({
+						...i,
+						apply: ({ availableHeight: e }) => {
+							let n = this.maxHeight || Math.max(80, e);
+							t.style.maxBlockSize = `${n}px`;
 						}
 					}),
-					...r ? [bt({
-						element: r,
+					...n ? [St({
+						element: n,
 						padding: 6
 					})] : [],
-					...this.hideWhenDetached ? [yt()] : []
+					...this.hideWhenDetached ? [xt()] : []
 				]
 			});
 		} catch {
@@ -2033,7 +2086,7 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
 				x: 0,
 				y: 0
 			};
-			s = {
+			return {
 				x: e.x,
 				y: e.y,
 				placement: this.placement,
@@ -2041,108 +2094,137 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
 				middlewareData: {}
 			};
 		}
-		if (this.positionMs = performance.now() - o, !this.present) return;
-		if (e.style.left = `${Math.max(0, Number.isFinite(s.x) ? s.x : 0)}px`, e.style.top = `${Math.max(0, Number.isFinite(s.y) ? s.y : 0)}px`, e.style.visibility = s.middlewareData.hide?.referenceHidden ? "hidden" : "", e.dataset.placement = s.placement, this.placedAt = s.placement, r) {
-			let { x: e, y: t } = s.middlewareData.arrow ?? {};
-			r.style.left = e === void 0 ? "" : `${e}px`, r.style.top = t === void 0 ? "" : `${t}px`;
+	}
+	applyPosition(e, t, n, r) {
+		let i = Y(this);
+		if (t.style.left = `${Math.max(0, Number.isFinite(r.x) ? r.x : 0)}px`, t.style.top = `${Math.max(0, Number.isFinite(r.y) ? r.y : 0)}px`, t.style.visibility = r.middlewareData.hide?.referenceHidden ? "hidden" : "", t.dataset.placement = r.placement, i.placedAt = r.placement, n) {
+			let { x: e, y: t } = r.middlewareData.arrow ?? {};
+			n.style.left = e === void 0 ? "" : `${e}px`, n.style.top = t === void 0 ? "" : `${t}px`;
 		}
-		let c = this.renderRoot.querySelector("[part=\"spotlight\"]");
-		if (c) {
-			let e = t.getBoundingClientRect();
-			Object.assign(c.style, {
-				left: `${e.x - 4}px`,
-				top: `${e.y - 4}px`,
-				width: `${e.width + 8}px`,
-				height: `${e.height + 8}px`
+		let a = this.renderRoot.querySelector("[part=\"spotlight\"]");
+		if (a) {
+			let t = e.getBoundingClientRect();
+			Object.assign(a.style, {
+				left: `${t.x - 4}px`,
+				top: `${t.y - 4}px`,
+				width: `${t.width + 8}px`,
+				height: `${t.height + 8}px`
 			});
 		}
 	}
 	focusables() {
-		let e = this.panel;
+		let e = Y(this).panel;
 		if (!e) return [];
 		let t = [], n = (e) => {
 			if (e instanceof HTMLSlotElement) for (let t of e.assignedElements()) n(t);
 			else {
-				e.matches(Mt) && t.push(e);
+				e.matches("button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex=\"-1\"])") && t.push(e);
 				for (let t of e.children) n(t);
 			}
 		};
 		return n(e), t;
 	}
 	focusPanel() {
-		(this.focusables()[0] ?? this.panel)?.focus();
+		let e = Y(this);
+		(this.focusables()[0] ?? e.panel)?.focus();
 	}
+}, Qt = class extends Zt {
 	mount() {
-		clearTimeout(this.phaseTimer), this.present && this.phase !== "closing" || (this.teardownOpen(), this.present = !0, this.phase = this.effectiveDuration() ? "opening" : "open", this.openedAt = this.now(), this.stats.opens++, this.stats.reasons[this.reason] = (this.stats.reasons[this.reason] ?? 0) + 1, this.updateComplete.then(() => this.activate()));
+		let e = Y(this);
+		clearTimeout(e.phaseTimer), e.present && e.phase !== "closing" || (this.teardownOpen(), e.present = !0, e.phase = e.effectiveDuration() ? "opening" : "open", e.openedAt = e.now(), e.stats.opens++, e.stats.reasons[e.reason] = (e.stats.reasons[e.reason] ?? 0) + 1, this.updateComplete.then(() => this.activate()));
 	}
 	activate() {
-		let e = this.panel;
-		if (!e || !this.present || !this.open) return;
-		let t = this.openCleanup, n = this.ownerDocument, r = n.defaultView;
+		let e = Y(this), t = e.panel;
+		if (!t || !e.present || !this.open) return;
+		let n = e.openCleanup, r = this.ownerDocument, i = r.defaultView;
+		this.showTopLayer(t), e.anchorElement?.setAttribute("aria-expanded", "true"), e.describeAnchor(), this.closeGroupPeers(), G(r).push(e.layer), n.push(() => G(r).remove(e.layer)), this.bindDismissListeners(n, r, i, t), this.bindOpenPosition(n, i, t), (this.lockScroll || this.modal) && n.push(d(r)), this.settleOpenPhase(i), (this.autoFocus || this.modal || this.pattern !== "none") && queueMicrotask(() => this.focusPanel()), this.startAutoClose(), !this.loadContent || e.loaded && this.cache || e.refresh(), e.say(this.variant === "validation" ? (this.validationMessages ?? []).join(". ") : e.text("popoverOpened", { name: e.accessibleName() }));
+	}
+	showTopLayer(e) {
 		if (!this.inline) try {
 			e.matches(":popover-open") || e.showPopover?.();
 		} catch {}
-		if (this.anchorElement?.setAttribute("aria-expanded", "true"), this.describeAnchor(), this.group) for (let e of this.ownerDocument.querySelectorAll(this.localName)) e !== this && e.group === this.group && e.open && !e.contains(this) && e.hide("group");
-		q(n).push(this.layer), t.push(() => q(n).remove(this.layer)), this.listen(t, n, "keydown", this.onKey), this.listen(t, n, "pointerdown", this.onOutside, !0), this.listen(t, n, "focusin", this.onFocusIn, !0), this.closeOnScroll && this.listen(t, r, "scroll", (t) => {
-			t.composedPath().includes(e) || this.hide("scroll");
+	}
+	closeGroupPeers() {
+		if (this.group) for (let e of this.ownerDocument.querySelectorAll(this.localName)) e !== this && e.group === this.group && e.open && !e.contains(this) && e.hide("group");
+	}
+	bindDismissListeners(e, t, n, r) {
+		let i = Y(this);
+		i.listen(e, t, "keydown", i.onKey), i.listen(e, t, "pointerdown", i.onOutside, !0), i.listen(e, t, "focusin", i.onFocusIn, !0), this.closeOnScroll && i.listen(e, n, "scroll", (e) => {
+			e.composedPath().includes(r) || this.hide("scroll");
 		}, !0);
-		let i = this.reference();
-		i && (this.followScroll && !this.inline ? t.push(pt(i, e, () => this.queueReposition(), { animationFrame: !1 })) : this.reposition(), this.listen(t, r, "resize", () => this.queueReposition())), (this.lockScroll || this.modal) && t.push(l(n)), this.phase === "opening" && r.requestAnimationFrame(() => {
-			this.phase === "opening" && (this.phase = "open");
-		}), this.phaseTimer = setTimeout(() => {
-			this.open && (this.phase = "open", this.fire("after-open", {
+	}
+	bindOpenPosition(e, t, n) {
+		let r = Y(this), i = r.reference();
+		i && (this.followScroll && !this.inline ? e.push(ht(i, n, () => this.queueReposition(), { animationFrame: !1 })) : this.reposition(), r.listen(e, t, "resize", () => this.queueReposition()));
+	}
+	settleOpenPhase(e) {
+		let t = Y(this);
+		t.phase === "opening" && e.requestAnimationFrame(() => {
+			t.phase === "opening" && (t.phase = "open");
+		}), t.phaseTimer = setTimeout(() => {
+			this.open && (t.phase = "open", t.fire("after-open", {
 				open: !0,
-				reason: this.reason
+				reason: t.reason
 			}));
-		}, this.effectiveDuration()), (this.autoFocus || this.modal || this.pattern !== "none") && queueMicrotask(() => this.focusPanel()), this.startAutoClose(), !this.loadContent || this.loaded && this.cache || this.refresh(), this.say(this.variant === "validation" ? (this.validationMessages ?? []).join(". ") : this.text("popoverOpened", { name: this.accessibleName() }));
+		}, t.effectiveDuration());
 	}
 	startAutoClose() {
-		clearTimeout(this.autoTimer), this.autoClose > 0 && this.open && (this.autoTimer = setTimeout(() => void this.hide("timeout"), this.autoClose));
+		let e = Y(this);
+		clearTimeout(e.autoTimer), this.autoClose > 0 && this.open && (e.autoTimer = setTimeout(() => void this.hide("timeout"), this.autoClose));
 	}
 	queueReposition() {
-		if (this.frame) return;
-		let e = this.ownerDocument.defaultView;
-		e?.requestAnimationFrame ? this.frame = e.requestAnimationFrame(() => {
-			this.frame = 0, this.frames++, this.reposition();
+		let e = Y(this);
+		if (e.frame) return;
+		let t = this.ownerDocument.defaultView;
+		t?.requestAnimationFrame ? e.frame = t.requestAnimationFrame(() => {
+			e.frame = 0, e.frames++, this.reposition();
 		}) : this.reposition();
 	}
 	teardownOpen() {
-		this.frame &&= (this.ownerDocument.defaultView?.cancelAnimationFrame(this.frame), 0);
-		for (let e of this.openCleanup.splice(0)) e();
-		clearTimeout(this.autoTimer);
+		let e = Y(this);
+		e.frame &&= (this.ownerDocument.defaultView?.cancelAnimationFrame(e.frame), 0);
+		for (let t of e.openCleanup.splice(0)) t();
+		clearTimeout(e.autoTimer);
 	}
 	unmount(e = !1) {
-		if (!this.present) return;
-		let t = this.containsNode(this.deepActive());
-		this.teardownOpen(), this.abort?.abort(), this.pinned = !1, this.stats.closes++, this.stats.openMs += this.now() - this.openedAt, this.group && Pt.set(this.group, Date.now()), this.anchorElement?.setAttribute("aria-expanded", "false");
-		let n = this.reason;
+		let t = Y(this);
+		if (!t.present) return;
+		let n = t.containsNode(this.deepActive());
+		this.teardownOpen(), t.abort?.abort(), t.pinned = !1, t.stats.closes++, t.stats.openMs += t.now() - t.openedAt, this.group && Ot.set(this.group, Date.now()), t.anchorElement?.setAttribute("aria-expanded", "false");
+		let r = t.reason;
+		this.rememberDismissal(r), this.restoreAnchorFocus(r, n), clearTimeout(t.phaseTimer);
+		let i = e ? 0 : t.effectiveDuration();
+		i ? (t.phase = "closing", t.phaseTimer = setTimeout(() => this.finishClose(r), i)) : this.finishClose(r), e || t.say(t.text("popoverClosed", { name: t.accessibleName() }));
+	}
+	rememberDismissal(e) {
+		let t = Y(this);
 		if (this.persistKey && [
 			"close-button",
 			"escape",
 			"action",
 			"confirm",
 			"cancel"
-		].includes(n)) try {
-			localStorage.setItem(`war-popover:${this.persistKey}`, String(this.now()));
+		].includes(e)) try {
+			localStorage.setItem(`war-popover:${this.persistKey}`, String(t.now()));
 		} catch {}
+	}
+	restoreAnchorFocus(e, t) {
+		let n = Y(this);
 		this.returnFocus && t && ![
 			"outside",
 			"blur",
 			"group"
-		].includes(n) && (this.restoring = !0, this.anchorElement?.focus(), this.restoring = !1);
-		let r = () => {
-			let e = this.panel;
-			try {
-				e?.matches(":popover-open") && e.hidePopover();
-			} catch {}
-			this.present = !1, this.phase = "closed", this.fire("after-close", {
-				open: !1,
-				reason: n
-			});
-		};
-		clearTimeout(this.phaseTimer);
-		let i = e ? 0 : this.effectiveDuration();
-		i ? (this.phase = "closing", this.phaseTimer = setTimeout(r, i)) : r(), e || this.say(this.text("popoverClosed", { name: this.accessibleName() }));
+		].includes(e) && (n.restoring = !0, n.anchorElement?.focus(), n.restoring = !1);
+	}
+	finishClose(e) {
+		let t = Y(this), n = t.panel;
+		try {
+			n?.matches(":popover-open") && n.hidePopover();
+		} catch {}
+		t.present = !1, t.phase = "closed", t.fire("after-close", {
+			open: !1,
+			reason: e
+		});
 	}
 	deepActive() {
 		let e = this.ownerDocument.activeElement;
@@ -2150,59 +2232,68 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
 		return e;
 	}
 	isTop() {
-		return q(this.ownerDocument).top === this.layer;
+		let e = Y(this);
+		return G(this.ownerDocument).top === e.layer;
 	}
+}, $t = class extends Qt {
 	onKey = (e) => {
+		let t = Y(this);
 		if (e.defaultPrevented) return;
 		if (e.key === "Escape") {
-			if (!this.closeOnEscape || !this.isTop()) return;
+			if (!this.closeOnEscape || !t.isTop()) return;
 			e.preventDefault(), this.hide("escape");
 			return;
 		}
-		let t = this.keymap?.[e.key];
-		if (t && this.isTop()) {
-			e.preventDefault(), t();
+		let n = this.keymap?.[e.key];
+		if (n && t.isTop()) {
+			e.preventDefault(), n();
 			return;
 		}
-		let n = e.composedPath().includes(this.panel);
-		if (e.key === "Tab" && n && this.isTop()) {
-			let t = this.focusables(), n = t.indexOf(this.deepActive());
-			if (!(e.shiftKey ? n <= 0 : n === t.length - 1)) return;
-			this.modal || this.trapFocus ? (e.preventDefault(), t[e.shiftKey ? t.length - 1 : 0]?.focus()) : this.tabInto && this.anchorElement && (this.anchorElement.focus(), e.shiftKey && e.preventDefault(), this.hide("blur"));
+		let r = e.composedPath().includes(t.panel);
+		if (e.key === "Tab" && r && t.isTop()) {
+			let n = t.focusables(), r = n.indexOf(t.deepActive());
+			if (!(e.shiftKey ? r <= 0 : r === n.length - 1)) return;
+			this.modal || this.trapFocus ? (e.preventDefault(), n[e.shiftKey ? n.length - 1 : 0]?.focus()) : this.tabInto && t.anchorElement && (t.anchorElement.focus(), e.shiftKey && e.preventDefault(), this.hide("blur"));
 		}
 	};
 	onOutside = (e) => {
+		let t = Y(this);
 		if (!this.closeOnOutside || this.modal) return;
-		let t = e.composedPath();
-		if (!t.includes(this.panel) && !(this.anchorElement && t.includes(this.anchorElement))) {
-			if (t.includes(this) && !t.includes(this.anchorElement)) {
+		let n = e.composedPath();
+		if (!n.includes(t.panel) && !(t.anchorElement && n.includes(t.anchorElement))) {
+			if (n.includes(this) && !n.includes(t.anchorElement)) {
 				let e = this.renderRoot.querySelector("[part=\"backdrop\"]");
-				if (!e || !t.includes(e)) return;
+				if (!e || !n.includes(e)) return;
 			}
 			this.hide("outside");
 		}
 	};
 	onFocusIn = (e) => {
-		if (!(this.modal || this.trapFocus) || !this.isTop()) return;
-		let t = e.composedPath();
-		!t.includes(this.panel) && !t.includes(this) && this.focusPanel();
+		let t = Y(this);
+		if (!(this.modal || this.trapFocus) || !t.isTop()) return;
+		let n = e.composedPath();
+		!n.includes(t.panel) && !n.includes(this) && this.focusPanel();
 	};
 	say(e) {
+		let t = Y(this);
 		if ((this.variant === "validation" ? "assertive" : this.announce) === "off" || !e) return;
-		let t = this.renderRoot.querySelector("[part=\"live\"]");
-		t && (t.textContent = e), this.fire("announce", { message: e });
+		let n = this.renderRoot.querySelector("[part=\"live\"]");
+		n && (n.textContent = e), t.fire("announce", { message: e });
 	}
 	accessibleName() {
-		return this.label || this.steps?.[this.stepIndex]?.heading || this.heading || this.text("popoverLabel");
+		let e = Y(this);
+		return this.label || this.steps?.[this.stepIndex]?.heading || this.heading || e.text("popoverLabel");
 	}
 	describeAnchor() {
-		this.variant === "tooltip" && this.anchorElement?.setAttribute("aria-description", this.describe());
+		let e = Y(this);
+		this.variant === "tooltip" && e.anchorElement?.setAttribute("aria-description", e.describe());
 	}
+}, en = class extends $t {
 	describe() {
 		return [
 			this.heading,
 			this.content,
-			this.contentHtml && Ot(this.contentHtml, this.ownerDocument).textContent,
+			this.contentHtml && Bt(this.contentHtml, this.ownerDocument).textContent,
 			this.textContent?.replace(this.querySelector("[slot=\"trigger\"]")?.textContent ?? "", ""),
 			...(this.items ?? []).map((e) => e.label),
 			...this.validationMessages ?? [],
@@ -2210,34 +2301,37 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
 		].map((e) => (e || "").trim()).filter(Boolean).join(". ").replace(/\s+/g, " ");
 	}
 	describeChanges() {
-		let e = this.describe(), t = this.lastSummary;
-		if (this.lastSummary = e, t === e) return "No change";
-		let n = t ? `Was: ${t}. Now: ${e}` : `Now: ${e}`;
-		return this.say(n), n;
+		let e = Y(this), t = this.describe(), n = e.lastSummary;
+		if (e.lastSummary = t, n === t) return "No change";
+		let r = n ? `Was: ${n}. Now: ${t}` : `Now: ${t}`;
+		return e.say(r), r;
 	}
 	getState() {
+		let e = Y(this);
 		return {
 			open: this.open,
-			placement: this.placedAt || this.placement,
+			placement: e.placedAt || this.placement,
 			loading: this.loading,
 			error: this.error,
 			step: this.stepIndex,
-			pinned: this.pinned
+			pinned: e.pinned
 		};
 	}
 	getStats() {
+		let e = Y(this);
 		return {
-			...this.stats,
-			reasons: { ...this.stats.reasons }
+			...e.stats,
+			reasons: { ...e.stats.reasons }
 		};
 	}
 	diagnostics() {
+		let e = Y(this);
 		return {
-			renders: this.renders,
-			positionMs: this.positionMs,
-			frames: this.frames,
-			instances: Ft,
-			listeners: this.anchorCleanup.length + this.openCleanup.length
+			renders: e.renders,
+			positionMs: e.positionMs,
+			frames: e.frames,
+			instances: kt.instances,
+			listeners: e.anchorCleanup.length + e.openCleanup.length
 		};
 	}
 	exportTokens() {
@@ -2260,35 +2354,37 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
 		].map((t) => [`--war-popover-${t}`, e.getPropertyValue(`--war-popover-${t}`).trim()]));
 	}
 	async copy(e = this.describe()) {
+		let t = Y(this);
 		try {
-			return await navigator.clipboard.writeText(e), this.say(this.text("popoverCopied")), this.fire("action", { id: "copy" }), !0;
+			return await navigator.clipboard.writeText(e), t.say(t.text("popoverCopied")), t.fire("action", { id: "copy" }), !0;
 		} catch (e) {
-			return this.fire("error", { error: String(e) }), !1;
+			return t.fire("error", { error: String(e) }), !1;
 		}
 	}
 	async share() {
-		let e = this.describe();
+		let e = Y(this), t = this.describe();
 		if (navigator.share) try {
-			return await navigator.share({ text: e }), this.fire("action", { id: "share" }), "shared";
+			return await navigator.share({ text: t }), e.fire("action", { id: "share" }), "shared";
 		} catch {
 			return "failed";
 		}
-		return await this.copy(e) ? "copied" : "failed";
+		return await this.copy(t) ? "copied" : "failed";
 	}
 	async refresh() {
+		let e = Y(this);
 		if (!this.loadContent) return;
-		this.abort?.abort();
-		let e = this.abort = new AbortController();
-		this.loading = !0, this.error = "", this.loaded = !1;
+		e.abort?.abort();
+		let t = e.abort = new AbortController();
+		this.loading = !0, this.error = "", e.loaded = !1;
 		try {
-			let t = await this.loadContent(e.signal, this.format);
-			if (e.signal.aborted) return;
-			this.busyContent = t, this.loaded = !0;
-		} catch (t) {
-			if (e.signal.aborted) return;
-			this.error = this.text("popoverError"), this.fire("error", { error: String(t) });
+			let n = await this.loadContent(t.signal, this.format);
+			if (t.signal.aborted) return;
+			e.busyContent = n, e.loaded = !0;
+		} catch (n) {
+			if (t.signal.aborted) return;
+			this.error = e.text("popoverError"), e.fire("error", { error: String(n) });
 		} finally {
-			this.abort === e && (this.loading = !1);
+			e.abort === t && (this.loading = !1);
 		}
 		await this.updateComplete, this.reposition();
 	}
@@ -2296,8 +2392,8 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
 		return this.error = "", this.refresh();
 	}
 	goTo(e) {
-		let t = this.steps?.length ?? 0;
-		e < 0 || e >= t || (this.stepIndex = e, this.fire("step", { step: e }));
+		let t = Y(this), n = this.steps?.length ?? 0;
+		e < 0 || e >= n || (this.stepIndex = e, t.fire("step", { step: e }));
 	}
 	async getBrandReport() {
 		return (await r(this, "theme"))?.brandReport(this);
@@ -2309,58 +2405,24 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
 		return (await r(this, "theme"))?.brandTokensCss(this) ?? "";
 	}
 	toSource() {
-		return this.#e()?.fromModel({
+		return Mt(this)?.fromModel({
 			heading: this.heading,
 			content: this.content,
 			items: [...this.items ?? []]
 		});
 	}
-	#e() {
-		return typeof this.dataAdapter == "string" ? jt[this.dataAdapter] : this.dataAdapter || void 0;
-	}
-	willUpdate(e) {
-		if (this.renders++, this.feature("theme")?.applyTheme(this), e.has("rawData") || e.has("dataAdapter")) {
-			let e = this.#e();
-			if (e && this.rawData !== void 0) {
-				let t = e.toModel(this.rawData);
-				this.heading = t.heading, this.content = t.content, this.items = t.items;
-			}
-		}
-		e.has("loadContent") && (this.loaded = !1);
-	}
-	updated(e) {
-		e.has("name") && this.name && X.set(this.name, this), this.bound && [
-			"anchor",
-			"trigger",
-			"variant",
-			"pattern",
-			"stepIndex"
-		].some((t) => e.has(t)) && this.bindAnchor(), e.has("open") ? this.open ? (this.anchorElement || this.bindAnchor(), this.mount()) : this.unmount() : this.present && this.open && ([
-			"stepIndex",
-			"anchorPoint",
-			"anchorRect",
-			"anchor"
-		].some((t) => e.has(t)) ? (this.teardownOpen(), this.updateComplete.then(() => this.activate())) : [
-			"placement",
-			"offset",
-			"alignOffset",
-			"arrow",
-			"matchWidth",
-			"maxHeight",
-			"dock",
-			"content",
-			"items"
-		].some((t) => e.has(t)) && this.reposition());
-	}
+}, tn = class extends en {
 	runAction(e) {
-		this.fire("action", { id: e.id }), Promise.resolve().then(() => e.run?.()).then(() => {
+		let t = Y(this);
+		t.fire("action", { id: e.id }), Promise.resolve().then(() => e.run?.()).then(() => {
 			e.keepOpen || this.hide("action");
 		}).catch((e) => {
-			this.error = String(e), this.fire("error", { error: String(e) });
+			this.error = String(e), t.fire("error", { error: String(e) });
 		});
 	}
 	choose(e) {
-		e.disabled || (this.value = e.id, this.fire("select", { id: e.id }), this.hide("select"));
+		let t = Y(this);
+		e.disabled || (this.value = e.id, t.fire("select", { id: e.id }), this.hide("select"));
 	}
 	onItemKey = (e) => {
 		let t = [...this.renderRoot.querySelectorAll("[part=\"item\"]:not(:disabled)")], n = t.indexOf(e.target), r = n;
@@ -2376,59 +2438,62 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
 		e.preventDefault(), t[r]?.focus();
 	};
 	drag = (e) => {
-		let t = e.currentTarget;
+		let t = Y(this), n = e.currentTarget;
 		if (e.target.closest("button") || !this.movable && !this.swipeToClose) return;
-		let n = this.panel.getBoundingClientRect(), r = {
+		let r = t.panel.getBoundingClientRect(), i = {
 			x: e.clientX,
 			y: e.clientY
 		};
-		t.setPointerCapture?.(e.pointerId);
-		let i = (e) => {
+		n.setPointerCapture?.(e.pointerId);
+		let a = (e) => {
 			if (this.movable) {
-				for (let e of this.openCleanup.splice(0)) e();
-				this.moveTo(n.x + e.clientX - r.x, n.y + e.clientY - r.y);
+				for (let e of t.openCleanup.splice(0)) e();
+				this.moveTo(r.x + e.clientX - i.x, r.y + e.clientY - i.y);
 			}
-		}, a = (e) => {
-			t.removeEventListener("pointermove", i), t.removeEventListener("pointerup", a), this.swipeToClose && e.clientY - r.y > 40 ? this.hide("swipe") : this.movable && (this.listen(this.openCleanup, this.ownerDocument, "keydown", this.onKey), this.listen(this.openCleanup, this.ownerDocument, "pointerdown", this.onOutside, !0), q(this.ownerDocument).push(this.layer), this.openCleanup.push(() => q(this.ownerDocument).remove(this.layer)));
+		}, o = (e) => {
+			n.removeEventListener("pointermove", a), n.removeEventListener("pointerup", o), this.swipeToClose && e.clientY - i.y > 40 ? this.hide("swipe") : this.movable && (t.listen(t.openCleanup, this.ownerDocument, "keydown", t.onKey), t.listen(t.openCleanup, this.ownerDocument, "pointerdown", t.onOutside, !0), G(this.ownerDocument).push(t.layer), t.openCleanup.push(() => G(this.ownerDocument).remove(t.layer)));
 		};
-		t.addEventListener("pointermove", i), t.addEventListener("pointerup", a);
+		n.addEventListener("pointermove", a), n.addEventListener("pointerup", o);
 	};
 	moveTo(e, t) {
-		let n = this.panel;
+		let n = Y(this).panel;
 		n.style.left = `${e}px`, n.style.top = `${t}px`;
 	}
 	moveByKey = (e) => {
+		let t = Y(this);
 		if (!this.movable) return;
-		let t = {
+		let n = {
 			ArrowLeft: [-10, 0],
 			ArrowRight: [10, 0],
 			ArrowUp: [0, -10],
 			ArrowDown: [0, 10]
 		}[e.key];
-		if (!t) return;
+		if (!n) return;
 		e.preventDefault();
-		let n = this.panel.getBoundingClientRect();
-		this.moveTo(n.x + t[0], n.y + t[1]);
+		let r = t.panel.getBoundingClientRect();
+		this.moveTo(r.x + n[0], r.y + n[1]);
 	};
+}, nn = class extends tn {
 	renderBody() {
+		let e = Y(this);
 		if (this.error) return t`<div part="error" role="alert">
         ${this.error}
         ${this.loadContent ? t`<button type="button" @click=${() => void this.retry()}>
-                ${this.text("popoverRetry")}
+                ${e.text("popoverRetry")}
               </button>` : n}
       </div>`;
 		if (this.loading) return t`<div part="loading" role="status">
-        ${this.text("popoverLoading")}
+        ${e.text("popoverLoading")}
       </div>`;
-		let e = this.steps?.[this.stepIndex], r = this.template || this.busyContent ? this.format : void 0;
+		let r = this.steps?.[this.stepIndex], i = this.template || e.busyContent ? this.format : void 0;
 		return t`${this.media ? t`<img part="media" src=${this.media} alt=${this.mediaAlt} />` : n}
-      ${e ? t`<div>${e.content}</div>` : n}
+      ${r ? t`<div>${r.content}</div>` : n}
       ${this.content ? t`<div part="content">
-              ${this.pseudoLocale ? Dt(this.content) : this.content}
+              ${this.pseudoLocale ? zt(this.content) : this.content}
             </div>` : n}
-      ${this.contentHtml ? Ot(this.contentHtml, this.ownerDocument) : n}
-      ${this.template ? this.template(this.data, r) : n}
-      ${this.busyContent ?? n}
+      ${this.contentHtml ? Bt(this.contentHtml, this.ownerDocument) : n}
+      ${this.template ? this.template(this.data, i) : n}
+      ${e.busyContent ?? n}
       ${this.validationMessages ? t`<ul part="messages">
               ${this.validationMessages.map((e) => t`<li>${e}</li>`)}
             </ul>` : n}
@@ -2442,61 +2507,66 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
 		return this.renderFeature("picker");
 	}
 	renderFooter() {
-		let e = (this.actions ?? []).map((e) => t`<button
+		let e = Y(this), r = (this.actions ?? []).map((r) => t`<button
           type="button"
-          data-severity-action=${e.severity ?? n}
-          @click=${() => this.runAction(e)}
+          data-severity-action=${r.severity ?? n}
+          @click=${() => e.runAction(r)}
         >
-          ${e.label}
+          ${r.label}
         </button>`);
-		if (this.variant === "confirm" && e.push(t`<button
-            type="button"
-            data-cancel
-            @click=${() => {
-			this.fire("cancel", void 0), this.hide("cancel");
-		}}
-          >
-            ${this.text("popoverCancel")}
-          </button>
-          <button
-            type="button"
-            data-confirm
-            data-severity-action=${this.severity === "danger" ? "danger" : "primary"}
-            @click=${() => {
-			this.fire("confirm", void 0), this.hide("confirm");
-		}}
-          >
-            ${this.text("popoverConfirm")}
-          </button>`), this.steps) {
-			let n = this.stepIndex >= this.steps.length - 1;
-			e.push(t`<span part="step">
-            ${this.text("popoverStep", {
-				current: this.format.number(this.stepIndex + 1),
-				total: this.format.number(this.steps.length)
-			})}
-          </span>
-          <button
-            type="button"
-            data-back
-            ?disabled=${this.stepIndex === 0}
-            @click=${() => this.goTo(this.stepIndex - 1)}
-          >
-            ${this.text("popoverBack")}
-          </button>
-          <button
-            type="button"
-            data-next
-            @click=${() => n ? void this.hide("action") : this.goTo(this.stepIndex + 1)}
-          >
-            ${this.text(n ? "popoverDone" : "popoverNext")}
-          </button>`);
-		}
-		let r = !!this.querySelector(":scope > [slot=\"footer\"]");
+		this.variant === "confirm" && r.push(this.renderConfirmButtons()), this.steps && r.push(this.renderStepControls());
+		let i = !!this.querySelector(":scope > [slot=\"footer\"]");
 		return t`<div
-      part=${e.length || r ? "footer" : "footer empty-region"}
+      part=${r.length || i ? "footer" : "footer empty-region"}
     >
-      <slot name="footer"></slot>${e}
+      <slot name="footer"></slot>${r}
     </div>`;
+	}
+	renderConfirmButtons() {
+		let e = Y(this);
+		return t`<button
+        type="button"
+        data-cancel
+        @click=${() => {
+			e.fire("cancel", void 0), this.hide("cancel");
+		}}
+      >
+        ${e.text("popoverCancel")}
+      </button>
+      <button
+        type="button"
+        data-confirm
+        data-severity-action=${this.severity === "danger" ? "danger" : "primary"}
+        @click=${() => {
+			e.fire("confirm", void 0), this.hide("confirm");
+		}}
+      >
+        ${e.text("popoverConfirm")}
+      </button>`;
+	}
+	renderStepControls() {
+		let e = Y(this), n = this.steps, r = this.stepIndex >= n.length - 1;
+		return t`<span part="step">
+        ${e.text("popoverStep", {
+			current: this.format.number(this.stepIndex + 1),
+			total: this.format.number(n.length)
+		})}
+      </span>
+      <button
+        type="button"
+        data-back
+        ?disabled=${this.stepIndex === 0}
+        @click=${() => this.goTo(this.stepIndex - 1)}
+      >
+        ${e.text("popoverBack")}
+      </button>
+      <button
+        type="button"
+        data-next
+        @click=${() => r ? void this.hide("action") : this.goTo(this.stepIndex + 1)}
+      >
+        ${e.text(r ? "popoverDone" : "popoverNext")}
+      </button>`;
 	}
 	renderTrigger() {
 		return t`<slot
@@ -2505,98 +2575,197 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
     ></slot>`;
 	}
 	rebind() {
-		this.bindAnchor();
+		Y(this).bindAnchor();
 	}
-	render() {
-		let e = this.steps?.[this.stepIndex]?.heading ?? this.heading, r = !!this.querySelector(":scope > [slot=\"header\"]"), i = !!e || r || this.closable || !!this.icon || !!this.avatar || !!this.badge, a = this.variant === "tooltip" ? "tooltip" : this.variant === "confirm" ? "alertdialog" : "dialog", s = this.present || this.inline;
-		return t`${this.renderTrigger()}
-      ${s && (this.backdrop || this.modal) && !this.spotlight ? t`<div part="backdrop"></div>` : n}
-      ${s && this.spotlight ? t`<div part="spotlight"></div>` : n}
-      <div
-        part="panel"
-        id=${this.uid}
-        popover=${this.inline ? n : "manual"}
-        role=${a}
-        tabindex="-1"
-        ?hidden=${!s}
-        ?inert=${this.phase === "closing"}
-        aria-modal=${this.modal ? "true" : n}
-        aria-label=${this.accessibleName()}
-        aria-description=${this.description || n}
-        dir=${this.dir || n}
-        data-testid=${this.testId || n}
-        data-state=${this.inline ? "open" : this.phase}
-        data-transition=${this.transition}
-        data-variant=${this.variant}
-        data-size=${this.size}
-        data-density=${this.effectiveDensity()}
-        data-elevation=${this.elevation}
-        data-severity=${this.severity === "none" ? n : this.severity}
-        data-tone=${this.tone}
-        data-shape=${this.shape}
-        data-arrow-style=${this.arrowStyle}
-        data-writing=${this.writingMode}
-        ?data-fade=${this.fadeEdges}
-        style=${o({
-			"--_duration": `${this.effectiveDuration()}ms`,
+}, rn = class extends nn {
+	renderPanel(e, r) {
+		let i = Y(this), a = this.variant === "tooltip" ? "tooltip" : this.variant === "confirm" ? "alertdialog" : "dialog";
+		return t`<div
+      part="panel"
+      id=${i.uid}
+      popover=${this.inline ? n : "manual"}
+      role=${a}
+      tabindex="-1"
+      ?hidden=${!e}
+      ?inert=${i.phase === "closing"}
+      aria-modal=${this.modal ? "true" : n}
+      aria-label=${i.accessibleName()}
+      aria-description=${this.description || n}
+      dir=${this.dir || n}
+      data-testid=${this.testId || n}
+      data-state=${this.inline ? "open" : i.phase}
+      data-transition=${this.transition}
+      data-variant=${this.variant}
+      data-size=${this.size}
+      data-density=${i.effectiveDensity()}
+      data-elevation=${this.elevation}
+      data-severity=${this.severity === "none" ? n : this.severity}
+      data-tone=${this.tone}
+      data-shape=${this.shape}
+      data-arrow-style=${this.arrowStyle}
+      data-writing=${this.writingMode}
+      ?data-fade=${this.fadeEdges}
+      style=${this.getPanelStyle()}
+      @pointerenter=${() => this.handlePanelEnter()}
+      @pointerleave=${(e) => this.handlePanelLeave(e)}
+      @focusin=${() => clearTimeout(i.autoTimer)}
+      @focusout=${(e) => this.handlePanelFocusOut(e)}
+    >
+      ${this.arrow ? t`<span part="arrow"></span>` : n}
+      ${this.renderHeader(r)}
+      <div part="body">
+        ${this.lazyParts && !e ? n : i.renderBody()}
+      </div>
+      ${i.renderFooter()}
+    </div>`;
+	}
+	getPanelStyle() {
+		let e = Y(this);
+		return u({
+			"--_duration": `${e.effectiveDuration()}ms`,
 			"--_arrow": `${this.arrowSize}px`,
 			...this.zIndex ? { "--war-popover-z-index": `${this.zIndex}` } : {},
 			...this.maxWidth ? { "--war-popover-max-width": `${this.maxWidth}px` } : {},
 			...this.maxHeight ? { "--war-popover-max-height": `${this.maxHeight}px` } : {}
-		})}
-        @pointerenter=${() => {
-			this.hoverBridge && clearTimeout(this.closeTimer), clearTimeout(this.autoTimer);
-		}}
-        @pointerleave=${(e) => {
-			this.has("hover") && e.pointerType !== "touch" && this.later(!1, "hover"), this.startAutoClose();
-		}}
-        @focusin=${() => clearTimeout(this.autoTimer)}
-        @focusout=${(e) => {
-			let t = e.relatedTarget;
-			this.has("focus") && t && !this.containsNode(t) && t !== this.anchorElement && this.hide("blur");
-		}}
-      >
-        ${this.arrow ? t`<span part="arrow"></span>` : n}
-        <div
-          part=${i ? "header" : "header empty-region"}
-          ?data-movable=${this.movable || this.swipeToClose}
-          tabindex=${this.movable ? "0" : n}
-          @pointerdown=${this.drag}
-          @keydown=${this.moveByKey}
-        >
-          ${this.icon ? t`<span part="icon" aria-hidden="true">${this.icon}</span>` : n}
-          ${this.avatar ? t`<span part="avatar">
-                  ${/^(https?:|data:image|\/)/.test(this.avatar) ? t`<img src=${this.avatar} alt="" />` : this.avatar}
-                </span>` : n}
-          <span part="heading">
-            <slot name="header">
-              ${this.pseudoLocale && e ? Dt(e) : e}
-            </slot>
-          </span>
-          ${this.badge ? t`<span part="badge">${this.badge}</span>` : n}
-          ${this.closable ? t`<button
-                  type="button"
-                  part="close"
-                  aria-label=${this.text("popoverClose")}
-                  @click=${() => void this.hide("close-button")}
-                >
-                  ×
-                </button>` : n}
-        </div>
-        <div part="body">
-          ${this.lazyParts && !s ? n : this.renderBody()}
-        </div>
-        ${this.renderFooter()}
-      </div>
+		});
+	}
+	handlePanelEnter() {
+		let e = Y(this);
+		this.hoverBridge && clearTimeout(e.closeTimer), clearTimeout(e.autoTimer);
+	}
+	handlePanelLeave(e) {
+		let t = Y(this);
+		t.has("hover") && e.pointerType !== "touch" && t.later(!1, "hover"), t.startAutoClose();
+	}
+	handlePanelFocusOut(e) {
+		let t = Y(this), n = e.relatedTarget;
+		t.has("focus") && n && !t.containsNode(n) && n !== t.anchorElement && this.hide("blur");
+	}
+	renderAvatar() {
+		return this.avatar ? t`<span part="avatar">
+      ${/^(https?:|data:image|\/)/.test(this.avatar) ? t`<img src=${this.avatar} alt="" />` : this.avatar}
+    </span>` : n;
+	}
+	renderHeader(e) {
+		let r = Y(this), i = !!this.querySelector(":scope > [slot=\"header\"]"), a = !!e || i || this.closable || !!this.icon || !!this.avatar || !!this.badge;
+		return t`<div
+      part=${a ? "header" : "header empty-region"}
+      ?data-movable=${this.movable || this.swipeToClose}
+      tabindex=${this.movable ? "0" : n}
+      @pointerdown=${r.drag}
+      @keydown=${r.moveByKey}
+    >
+      ${this.icon ? t`<span part="icon" aria-hidden="true">${this.icon}</span>` : n}
+      ${this.renderAvatar()}
+      <span part="heading">
+        <slot name="header">
+          ${this.pseudoLocale && e ? zt(e) : e}
+        </slot>
+      </span>
+      ${this.badge ? t`<span part="badge">${this.badge}</span>` : n}
+      ${this.closable ? t`<button
+              type="button"
+              part="close"
+              aria-label=${r.text("popoverClose")}
+              @click=${() => void this.hide("close-button")}
+            >
+              ×
+            </button>` : n}
+    </div>`;
+	}
+};
+// packages/components/dist/components/popover/war-popover.js
+c("popover", "en", l);
+var X = class extends rn {
+	static features = i({
+		items: {
+			props: { items: void 0 },
+			load: () => import("./warui-items.mjs")
+		},
+		picker: {
+			props: { picker: "none" },
+			load: () => import("./warui-picker.mjs")
+		},
+		theme: {
+			props: {
+				brand: "",
+				accentPalette: ""
+			},
+			load: () => import("./warui-theme2.mjs")
+		}
+	});
+	static styles = [o.styles, It];
+	constructor() {
+		super(), Object.assign(this, {});
+	}
+	static registerPopover(e, t) {
+		Dt.set(e, t);
+	}
+	static openByName(e, t) {
+		let n = q.get(e), r = Dt.get(e);
+		if (!n && r && (n = document.createElement("war-popover"), Object.assign(n, { trigger: "manual" }, r, { name: e }), document.body.append(n), q.set(e, n)), n) return t && (n.anchor = t), n.show(), n;
+	}
+	connectedCallback() {
+		let e = Y(this);
+		super.connectedCallback(), e.unsubscribeConfig = s.subscribe(() => this.requestUpdate()), kt.instances++, this.name && q.set(this.name, this), this.updateComplete.then(() => {
+			this.isConnected && (e.bindAnchor(), e.bound = !0, this.defaultOpen ? e.request(!0, "load") : this.openOnLoad && !e.dismissedBefore() && (e.openTimer = setTimeout(() => void this.show("load"), this.openDelay)), this.open && !e.present && e.mount());
+		});
+	}
+	disconnectedCallback() {
+		let e = Y(this);
+		e.unsubscribeConfig?.(), e.unsubscribeConfig = void 0, kt.instances--, q.get(this.name) === this && q.delete(this.name), e.clearTimers(), e.bound = !1, e.unbindAnchor(), e.unmount(!0), e.abort?.abort(), super.disconnectedCallback();
+	}
+	willUpdate(e) {
+		let t = Y(this);
+		if (t.renders++, this.feature("theme")?.applyTheme(this), e.has("rawData") || e.has("dataAdapter")) {
+			let e = Mt(this);
+			if (e && this.rawData !== void 0) {
+				let t = e.toModel(this.rawData);
+				this.heading = t.heading, this.content = t.content, this.items = t.items;
+			}
+		}
+		e.has("loadContent") && (t.loaded = !1);
+	}
+	updated(e) {
+		let t = Y(this);
+		e.has("name") && this.name && q.set(this.name, this), t.bound && [
+			"anchor",
+			"trigger",
+			"variant",
+			"pattern",
+			"stepIndex"
+		].some((t) => e.has(t)) && t.bindAnchor(), e.has("open") ? this.open ? (t.anchorElement || t.bindAnchor(), t.mount()) : t.unmount() : t.present && this.open && ([
+			"stepIndex",
+			"anchorPoint",
+			"anchorRect",
+			"anchor"
+		].some((t) => e.has(t)) ? (t.teardownOpen(), this.updateComplete.then(() => t.activate())) : [
+			"placement",
+			"offset",
+			"alignOffset",
+			"arrow",
+			"matchWidth",
+			"maxHeight",
+			"dock",
+			"content",
+			"items"
+		].some((t) => e.has(t)) && this.reposition());
+	}
+	render() {
+		let e = Y(this), r = this.steps?.[this.stepIndex]?.heading ?? this.heading, i = e.present || this.inline;
+		return t`${e.renderTrigger()}
+      ${i && (this.backdrop || this.modal) && !this.spotlight ? t`<div part="backdrop"></div>` : n}
+      ${i && this.spotlight ? t`<div part="spotlight"></div>` : n}
+      ${e.renderPanel(i, r)}
       <span
         part="live"
         aria-live=${this.variant === "validation" || this.announce === "assertive" ? "assertive" : "polite"}
       ></span>`;
 	}
 };
-a("popover", Z);
+a("popover", X);
 // packages/components/dist/components/dropdown/dropdown-styles.js
-var Lt = e`
+var an = e`
   :host {
     --war-popover-padding: var(--war-space-2xs, 0.25rem);
     --war-popover-background: var(
@@ -2833,9 +3002,9 @@ var Lt = e`
       outline: 2px solid Highlight;
     }
   }
-`, Rt = /* @__PURE__ */ new WeakMap(), zt = 0;
-function Bt(e, t) {
-	let n = Rt.get(e);
+`, on = /* @__PURE__ */ new WeakMap(), sn = 0;
+function cn(e, t) {
+	let n = on.get(e);
 	if (!n) {
 		let t = /* @__PURE__ */ new Set(), r = (e) => {
 			for (let n of t) n(e);
@@ -2843,121 +3012,692 @@ function Bt(e, t) {
 		e.addEventListener("keydown", r), n = {
 			handlers: t,
 			listener: r
-		}, Rt.set(e, n), zt++;
+		}, on.set(e, n), sn++;
 	}
 	return n.handlers.add(t), () => {
-		let n = Rt.get(e);
-		n && (n.handlers.delete(t), n.handlers.size === 0 && (e.removeEventListener("keydown", n.listener), Rt.delete(e), zt--));
+		let n = on.get(e);
+		n && (n.handlers.delete(t), n.handlers.size === 0 && (e.removeEventListener("keydown", n.listener), on.delete(e), sn--));
 	};
 }
-var Vt = () => zt;
+var ln = () => sn;
 // packages/components/dist/components/dropdown/dropdown-bar.js
-function Ht(e) {
+function un(e) {
 	return [...e.getRootNode().querySelectorAll("war-dropdown")].filter((t) => t.menuBar === e.menuBar && !t.disabled);
 }
-async function Ut(e) {
+async function dn(e) {
 	if (!e.menuBar || !e.hoverSwitch || e.open || e.disabled) return;
-	let t = Ht(e).filter((t) => t !== e).find((e) => e.open);
+	let t = un(e).filter((t) => t !== e).find((e) => e.open);
 	t && (await t.hide("pointer"), await e.show("pointer"));
 }
-async function Wt(e, t, n) {
+async function fn(e, t, n) {
 	if (!e.menuBar || t !== "ArrowLeft" && t !== "ArrowRight") return !1;
-	let r = Ht(e), i = r.indexOf(e);
+	let r = un(e), i = r.indexOf(e);
 	if (i < 0 || r.length < 2) return !1;
 	let a = r[(i + (t === "ArrowRight" === n ? -1 : 1) + r.length) % r.length], o = e.open;
 	return o && await e.hide("keyboard"), a.triggerElement()?.focus(), o && await a.show("keyboard"), !0;
 }
-// packages/components/dist/components/dropdown/war-dropdown.js
-var Q = {
+// packages/components/dist/components/dropdown/dropdown-host.js
+function Z(e) {
+	return e;
+}
+// packages/components/dist/components/dropdown/dropdown-converters.js
+var pn = {
 	fromAttribute: (e) => e !== "false",
 	toAttribute: (e) => e ? null : "false"
-}, $ = class extends Z {
-	static formAssociated = !0;
-	static features = i({
-		...Z.features,
-		search: {
-			props: {
-				searchable: !1,
-				allowCreate: !1
-			},
-			load: () => import("./warui-search2.mjs")
-		},
-		remote: {
-			props: {
-				loadItems: void 0,
-				loadMore: void 0
-			},
-			load: () => import("./warui-remote2.mjs")
-		},
-		reorder: {
-			props: { reorderable: !1 },
-			load: () => import("./warui-reorder2.mjs")
-		},
-		theming: {
-			props: { brand: "" },
-			load: () => import("./warui-theming.mjs")
-		},
-		virtual: {
-			props: { virtual: !1 },
-			load: () => import("./warui-virtual.mjs")
-		},
-		storage: {
-			props: {
-				storageKey: "",
-				recent: !1
-			},
-			load: () => import("./warui-storage.mjs")
+}, mn = class extends X {
+	internals = this.attachInternals?.();
+	recentIds = [];
+	lastAction = "";
+	typed = "";
+	typeTimer;
+	subTimer;
+	get mac() {
+		return /Mac|iPhone|iPad/.test(navigator.platform);
+	}
+	get source() {
+		let e = Z(this);
+		return (e.loaded_ ?? e.items ?? []).filter((e) => !!e?.id);
+	}
+	visibleItems(e = this.levelItems()) {
+		let t = Z(this), n = this.format.locale, r = t.query, i = [...e];
+		if (r && !t.loadItems) i = i.map((e) => ({
+			item: e,
+			rank: t.filterFn ? t.filterFn(e, r) : g(e, r, n, t.ignoreAccents)
+		})).filter(({ rank: e }) => e >= 0).sort((e, t) => e.rank - t.rank).map(({ item: e }) => e);
+		else if (t.comparer) i.sort(t.comparer);
+		else if (t.sortItems) {
+			let e = new Intl.Collator(n);
+			i.sort((t, n) => e.compare(t.label, n.label));
 		}
-	});
+		if (!r) {
+			let e = (e, t) => {
+				let n = e.map((e) => i.find((t) => t.id === e)).filter((e) => !!e);
+				i = [...n.map((e) => ({
+					...e,
+					group: t
+				})), ...i.filter((e) => !n.some((t) => t.id === e.id))];
+			};
+			t.recent && this.recentIds.length && e(this.recentIds, "Recent"), t.favorites?.length && e(t.favorites, "Favorites"), i.sort((e, t) => Number(!!t.pinned) - Number(!!e.pinned));
+		}
+		return i;
+	}
+	levelItems() {
+		let e = Z(this);
+		return e.layout !== "drilldown" || !e.path.length ? this.source : _(this.source, e.path.at(-1))?.children ?? [];
+	}
+	getState() {
+		let e = Z(this);
+		return {
+			...super.getState(),
+			active: e.active,
+			values: e.multiple ? [...e.values] : this.value ? [this.value] : [],
+			query: e.query,
+			visible: this.visibleItems().length
+		};
+	}
+	isChecked(e) {
+		let t = Z(this);
+		return e.type === "checkbox" || e.type === "switch" || e.type === "radio" ? !!e.checked : t.multiple ? t.values.includes(p(e)) : t.selectable && this.value === p(e);
+	}
+	parentsOf(e, t = this.source, n = []) {
+		for (let r of t) {
+			if (r.id === e) return n;
+			if (r.children) {
+				let t = this.parentsOf(e, r.children, [...n, r.id]);
+				if (t.length) return t;
+			}
+		}
+		return [];
+	}
+	label_() {
+		let e = Z(this);
+		return this.label || this.heading || e.placeholder || "Menu";
+	}
+	get selectedLabel() {
+		let e = Z(this), t = (e.multiple ? e.values : this.value ? [this.value] : []).map((t) => {
+			let n = this.source.find((e) => p(e) === t)?.label ?? t;
+			return e.formatValue ? e.formatValue(t) : n;
+		});
+		return t.length > 2 ? `${t.slice(0, 2).join(", ")} +${this.format.number(t.length - 2)}` : t.join(", ");
+	}
+}, hn = class extends mn {
+	save() {
+		if (!Z(this).storageKey) return;
+		let e = this.feature("storage");
+		e ? e.save(this) : this.updateComplete.then(() => this.feature("storage")?.save(this));
+	}
+	get dirty() {
+		let e = Z(this);
+		return e.multiple ? e.values.length > 0 : this.value !== e.defaultValue;
+	}
+	reset() {
+		let e = Z(this);
+		this.value = e.defaultValue, e.values = [], this.save(), this.fire("change", {
+			value: this.value,
+			values: e.values
+		});
+	}
+	formResetCallback() {
+		this.reset();
+	}
+	checkValidity() {
+		let e = Z(this);
+		return !e.required || (e.multiple ? e.values.length > 0 : !!this.value);
+	}
+	async commit(e, t) {
+		let n = Z(this), r = {
+			value: e,
+			values: t
+		};
+		if (!this.fire("before-change", r, !0)) return !1;
+		if (n.beforeChange) {
+			let r = n.multiple ? t : [e];
+			if (!await n.beforeChange(r)) return !1;
+		}
+		return this.value = e, n.values = t, this.save(), this.fire("change", r), !0;
+	}
+	async toggleAll() {
+		let e = Z(this), t = e.source.filter((e) => !e.disabled && e.type !== "separator").map(p), n = t.every((t) => e.values.includes(t)) ? [] : t;
+		await this.commit("", e.maxSelected ? n.slice(0, e.maxSelected) : n);
+	}
+}, gn = class extends hn {
+	warn(e) {
+		let t = Z(this);
+		t.note = e, this.fire("announce", { message: e });
+	}
+	async activateItem(e) {
+		let t = Z(this), n = typeof e == "string" ? _(t.source, e) : e;
+		if (!n || n.disabled) {
+			n?.disabledReason && this.warn(n.disabledReason);
+			return;
+		}
+		if (n.children) {
+			t.openSubmenu(n.id, !0);
+			return;
+		}
+		let r = p(n);
+		if (t.note = "", !this.applyItemState(n)) {
+			if (t.multiple) {
+				if (!await this.toggleMultiple(r)) return;
+			} else if (t.selectable && !await t.commit(r, [])) return;
+		}
+		this.updateRecentItems(n), this.emitSelect(n, r), this.requestUpdate(), this.canStayOpen(n) || this.hide("select");
+	}
+	applyItemState(e) {
+		if (e.type === "checkbox" || e.type === "switch") e.checked = !e.checked;
+		else if (e.type === "radio") this.applyRadioChoice(e);
+		else return !1;
+		return !0;
+	}
+	applyRadioChoice(e) {
+		let t = Z(this), n = (t) => {
+			for (let r of t) r.radioGroup === e.radioGroup && r.type === "radio" && (r.checked = r.id === e.id), r.children && n(r.children);
+		};
+		n(t.source), e.checked = !0;
+	}
+	async toggleMultiple(e) {
+		let t = Z(this), n = t.values.includes(e);
+		if (!n && t.maxSelected && t.values.length >= t.maxSelected) return this.warn(t.limitMessage || `Choose at most ${t.maxSelected}`), !1;
+		if (n && t.values.length <= t.minSelected) return this.warn(t.limitMessage || `Keep at least ${t.minSelected}`), !1;
+		let r = n ? t.values.filter((t) => t !== e) : [...t.values, e];
+		return await t.commit("", r);
+	}
+	updateRecentItems(e) {
+		let t = Z(this);
+		t.rememberLast && (t.lastAction = e.id), t.recent && (t.recentIds = [e.id, ...t.recentIds.filter((t) => t !== e.id)].slice(0, t.maxRecent), t.save());
+	}
+	emitSelect(e, t) {
+		let n = Z(this);
+		this.fire("select", {
+			id: e.id,
+			value: t,
+			item: e,
+			path: [...n.path, e.id],
+			...e.type === "checkbox" || e.type === "switch" || e.type === "radio" ? { checked: !!e.checked } : {}
+		});
+	}
+	canStayOpen(e) {
+		let t = Z(this);
+		return e.keepOpen ?? (t.multiple || e.type === "checkbox" || e.type === "switch" || !t.closeOnSelect);
+	}
+	async refresh() {
+		if (!Z(this).loadItems) return super.refresh();
+		await this.updateComplete, await this.feature("remote")?.refresh(this);
+	}
+	retry() {
+		return this.error = "", this.refresh();
+	}
+}, _n = class extends gn {
+	onScroll = async (e) => {
+		let t = Z(this), n = e.target;
+		t.scrolled = n.scrollTop, await this.feature("remote")?.more(this, n);
+	};
+	openSubmenu(e, t) {
+		let n = Z(this);
+		clearTimeout(n.subTimer);
+		let r = n.parentsOf(e);
+		n.layout === "tree" ? n.path = n.path.includes(e) ? n.path.filter((t) => t !== e) : [...n.path, e] : r.length < n.maxDepth && (n.path = [...r, e]), t && this.updateComplete.then(() => {
+			let t = _(n.source, e)?.children?.find((e) => !e.disabled && e.type !== "separator");
+			t && this.activate_(t.id);
+		});
+	}
+	elements() {
+		return [...this.renderRoot.querySelectorAll("[part~=\"item\"]")];
+	}
+	activate_(e, t = !0) {
+		let n = Z(this);
+		n.active !== e && (n.active = e, this.fire("highlight", { id: e })), t && this.updateComplete.then(() => {
+			let t = this.elements().find((t) => t.dataset.id === e);
+			t?.scrollIntoView?.({ block: "nearest" }), n.focusMode === "roving" && t?.focus();
+		});
+	}
+	focusPanel() {
+		let e = Z(this);
+		this.updateComplete.then(() => {
+			let t = this.renderRoot.querySelector("[part=\"search\"]"), n = this.visibleItems().filter((e) => this.reachable(e)), r = e.initialFocus === "last" ? n.at(-1) : e.initialFocus === "selected" ? n.find((t) => e.isChecked(t)) ?? n[0] : n[0];
+			e.initialFocus !== "none" && r && this.activate_(r.id, !t), t ? t.focus() : e.focusMode !== "activedescendant" && r || this.renderRoot.querySelector("[role=\"menu\"],[role=\"listbox\"]")?.focus();
+		});
+	}
+	reachable(e) {
+		let t = Z(this);
+		return e.type !== "separator" && e.type !== "label" && (!e.disabled || t.focusableDisabled);
+	}
+	move(e, t, n) {
+		let r = Z(this), i = r.parentsOf(t), a = (r.layout !== "drilldown" && i.length ? _(r.source, i.at(-1))?.children ?? [] : this.visibleItems()).filter((e) => this.reachable(e));
+		if (!a.length) return;
+		let o = a.findIndex((e) => e.id === t) + e;
+		o = n ? n === "first" ? 0 : a.length - 1 : r.loop ? (o + a.length) % a.length : Math.min(a.length - 1, Math.max(0, o)), r.virtual && this.feature("virtual")?.scrollTo(this, a[o].id), this.activate_(a[o].id);
+	}
+	onListKey = (e) => {
+		let t = Z(this), n = e.composedPath()[0].matches?.("[part=\"search\"]"), r = t.active, i = _(t.source, r), a = this.direction === "rtl", o = a ? "ArrowLeft" : "ArrowRight", s = a ? "ArrowRight" : "ArrowLeft", c = t.columns > 1 ? t.columns : 1;
+		if (e.key === "ArrowDown") this.move(c, r);
+		else if (e.key === "ArrowUp") this.move(-c, r);
+		else if (e.key === "Home" && !n) this.move(0, r, "first");
+		else if (e.key === "End" && !n) this.move(0, r, "last");
+		else if (e.key === o && i?.children) this.openSubmenu(r, !0);
+		else if (e.key === o && c > 1) this.move(1, r);
+		else if (e.key === s && c > 1 && !t.path.length) this.move(-1, r);
+		else if (e.key === s && t.path.length) this.closeLevel();
+		else if ((e.key === "Enter" || e.key === " " && !n) && i) this.activateItem(i);
+		else if (e.key === "Escape" && t.path.length) this.closeLevel();
+		else if (e.key === "Tab") {
+			t.tabBehaviour === "close" ? this.hide("blur") : t.tabBehaviour === "trap" && (e.preventDefault(), this.move(e.shiftKey ? -1 : 1, r));
+			return;
+		} else if (!n && e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+			clearTimeout(t.typeTimer), t.typed += e.key.toLowerCase(), t.typeTimer = setTimeout(() => t.typed = "", 600);
+			let n = this.visibleItems().find((e) => this.reachable(e) && e.label.toLowerCase().startsWith(t.typed));
+			n && this.activate_(n.id);
+		} else return;
+		e.preventDefault(), e.stopPropagation();
+	};
+	goBack() {
+		return Z(this).path.length ? (this.closeLevel(), !0) : !1;
+	}
+	closeLevel() {
+		let e = Z(this), t = e.path.at(-1);
+		e.path = e.path.slice(0, -1), this.activate_(t);
+	}
+	highlighted(e) {
+		let n = Z(this).query.trim().toLowerCase(), r = n ? e.label.toLowerCase().indexOf(n) : -1;
+		if (r < 0) return e.label;
+		let i = r + n.length;
+		return t`${e.label.slice(0, r)}<mark>${e.label.slice(r, i)}</mark>${e.label.slice(i)}`;
+	}
+}, vn = class extends _n {
+	content_(e) {
+		let r = Z(this);
+		if (r.itemTemplate) try {
+			return r.itemTemplate(e);
+		} catch (n) {
+			return queueMicrotask(() => this.fire("error", { error: String(n) })), t`<span part="label">${e.label}</span>`;
+		}
+		return t`${this.renderMark(e)}
+      ${e.icon ? t`<span part="icon-cell" aria-hidden="true">${e.icon}</span>` : n}
+      <span part="label"
+        ><bdi>${r.highlighted(e)}</bdi>${e.description ? t`<span part="description">${e.description}</span>` : n}</span
+      >
+      ${e.meta ? t`<span part="meta">${e.meta}</span>` : n}
+      ${e.badge ? t`<span part="badge">${e.badge}</span>` : n}
+      ${e.shortcut ? t`<kbd part="shortcut"
+              >${m(e.shortcut, r.mac, r.keyNames)}</kbd
+            >` : n}
+      ${this.renderSubmenuArrow(e)}`;
+	}
+	renderMark(e) {
+		let r = Z(this), i = r.selectable || r.multiple || e.type === "checkbox" || e.type === "switch" || e.type === "radio";
+		return e.type === "switch" ? t`<span
+        part="switch"
+        aria-hidden="true"
+        ?data-on=${r.isChecked(e)}
+      ></span>` : i ? t`<span part="check" aria-hidden="true"
+      >${r.isChecked(e) ? r.indicator === "dot" || e.type === "radio" ? "●" : "✓" : ""}</span
+    >` : n;
+	}
+	renderSubmenuArrow(e) {
+		let r = Z(this);
+		return e.children ? t`<span aria-hidden="true"
+      >${r.layout === "tree" ? r.path.includes(e.id) ? "▾" : "▸" : this.direction === "rtl" ? "‹" : "›"}</span
+    >` : n;
+	}
+	confirming = "";
+}, yn = class extends vn {
+	entry(e, n, r) {
+		let i = Z(this);
+		if (e.type === "separator") return t`<li role="separator"></li>`;
+		if (e.type === "label") return t`<li part="group-label" role="presentation">
+        ${e.label}
+      </li>`;
+		let a = i.path.includes(e.id), o = {
+			index: n,
+			total: r,
+			isOpen: a,
+			role: this.getRole(e),
+			isActive: i.active === e.id,
+			click: this.createClickHandler(e),
+			enter: this.createEnterHandler(e)
+		}, s = e.href ? this.renderLink(e, o) : this.renderButton(e, o);
+		return t`<li role="none" ?data-has-actions=${!!e.actions?.length}>
+      ${s}${i.renderActions(e)}${this.renderSubmenu(e, a)}
+    </li>`;
+	}
+	getRole(e) {
+		let t = Z(this);
+		return this.pattern === "listbox" ? "option" : e.type === "radio" ? "menuitemradio" : e.type === "checkbox" || e.type === "switch" || t.multiple ? "menuitemcheckbox" : t.selectable ? "menuitemradio" : "menuitem";
+	}
+	getCheckedState(e) {
+		let t = Z(this), r = e.type === "checkbox" || e.type === "switch" || e.type === "radio";
+		return this.pattern !== "listbox" && (r || t.selectable || t.multiple) ? String(t.isChecked(e)) : n;
+	}
+	createEnterHandler(e) {
+		let t = Z(this);
+		return () => {
+			t.activate_(e.id, !1), clearTimeout(t.subTimer), t.layout !== "drilldown" && t.layout !== "tree" && (t.subTimer = setTimeout(() => {
+				e.children ? t.openSubmenu(e.id, !1) : t.path = t.parentsOf(e.id);
+			}, t.safeDelay));
+		};
+	}
+	createClickHandler(e) {
+		return (t) => {
+			t.stopPropagation(), e.href && !e.disabled && (this.fire("navigate", { href: e.href }, !0) || t.preventDefault()), this.activateItem(e);
+		};
+	}
+	handleActionKey(e, t, n) {
+		e.key === "ArrowRight" && t.actions?.length && !t.children ? (e.preventDefault(), e.stopPropagation(), e.currentTarget.closest("li")?.querySelector("[part=\"action\"]")?.focus()) : n?.key(this, e, t);
+	}
+	renderLink(e, r) {
+		let i = Z(this);
+		return t`<a
+          part="item"
+          role=${r.role}
+          id=${`item-${e.id}`}
+          data-id=${e.id}
+          ?data-active=${r.isActive}
+          tabindex=${r.isActive ? "0" : "-1"}
+          href=${e.href}
+          target=${e.target ?? n}
+          rel=${e.target === "_blank" ? "noopener" : n}
+          title=${e.tooltip ?? n}
+          @click=${r.click}
+          @pointerenter=${r.enter}
+          >${i.content_(e)}</a
+        >`;
+	}
+	renderButton(e, r) {
+		let i = Z(this), a = this.getCheckedState(e), o = this.feature("reorder");
+		return t`<button
+          type="button"
+          part="item"
+          role=${r.role}
+          id=${`item-${e.id}`}
+          data-id=${e.id}
+          data-item-tone=${e.tone ?? (e.destructive ? "danger" : n)}
+          ?data-selected=${!!e.selected}
+          aria-current=${e.selected ? "true" : n}
+          ?data-active=${r.isActive}
+          tabindex=${r.isActive && i.focusMode === "roving" ? "0" : "-1"}
+          aria-checked=${a}
+          aria-roledescription=${e.type === "switch" ? "switch" : n}
+          aria-selected=${this.pattern === "listbox" ? String(i.isChecked(e)) : n}
+          aria-disabled=${e.disabled ? "true" : n}
+          aria-haspopup=${e.children ? "menu" : n}
+          aria-expanded=${e.children ? String(r.isOpen) : n}
+          aria-posinset=${r.index + 1}
+          aria-setsize=${r.total}
+          title=${e.disabled ? e.disabledReason ?? n : e.tooltip ?? n}
+          draggable=${i.reorderable ? "true" : n}
+          @dragstart=${o && ((t) => o.dragStart(t, e))}
+          @dragover=${o && ((e) => i.reorderable && e.preventDefault())}
+          @drop=${o && ((t) => o.drop(this, t, e))}
+          @keydown=${(t) => this.handleActionKey(t, e, o)}
+          @click=${r.click}
+          @pointerenter=${r.enter}
+        >
+          ${i.content_(e)}
+        </button>`;
+	}
+	renderSubmenu(e, r) {
+		let i = Z(this);
+		return !e.children || !r ? n : i.layout === "list" ? t`<div part="submenu">${i.list(e.children, "menu")}</div>` : i.layout === "tree" ? t`<div part="tree-children">
+          ${i.list(e.children, "group")}
+        </div>` : n;
+	}
+}, bn = class extends yn {
+	renderActions(e) {
+		return e.actions?.length ? t`<span part="actions" role="group" aria-label=${e.label}>
+      ${e.actions.map((t) => this.renderAction(e, t))}
+    </span>` : n;
+	}
+	renderAction(e, r) {
+		let i = Z(this).confirming === `${e.id}:${r.id}`;
+		return t`<button
+      type="button"
+      part="action"
+      tabindex="-1"
+      data-action=${r.id}
+      data-item=${e.id}
+      data-item-tone=${r.tone ?? n}
+      aria-label=${i ? r.confirmMessage ?? r.label : `${r.label}: ${e.label}`}
+      @click=${(t) => this.handleActionClick(t, e, r, i)}
+      @keydown=${(e) => this.handleActionNavigation(e)}
+    >
+      ${i ? r.confirmMessage ?? r.label : r.icon ?? r.label}
+    </button>`;
+	}
+	handleActionClick(e, t, n, r) {
+		let i = Z(this);
+		e.stopPropagation(), n.confirmMessage && !r ? (i.confirming = `${t.id}:${n.id}`, this.requestUpdate()) : (i.confirming = "", this.fire("item-action", {
+			id: t.id,
+			action: n.id
+		}), this.requestUpdate());
+	}
+	handleActionNavigation(e) {
+		let t = Z(this), n = [...e.currentTarget.parentElement.querySelectorAll("[part=\"action\"]")], r = n.indexOf(e.currentTarget), i = e.key === "ArrowRight" ? n[r + 1] : e.key === "ArrowLeft" ? n[r - 1] : void 0;
+		e.key === "ArrowRight" || e.key === "ArrowLeft" ? (e.preventDefault(), e.stopPropagation(), i ? i.focus() : e.key === "ArrowLeft" && this.focusMainItem(e)) : e.key === "Escape" ? (e.preventDefault(), e.stopPropagation(), t.confirming = "", this.requestUpdate(), this.focusMainItem(e)) : e.stopPropagation();
+	}
+	focusMainItem(e) {
+		e.currentTarget.closest("li")?.querySelector("[part~=\"item\"]")?.focus();
+	}
+}, xn = class extends bn {
+	list(e, r, i = 0, a = e.filter((e) => Z(this).reachable(e)).length) {
+		let o = Z(this), s = /* @__PURE__ */ new Map();
+		for (let t of e) {
+			let e = t.group ?? "";
+			s.set(e, [...s.get(e) ?? [], t]);
+		}
+		let c = i, l = (e) => o.entry(e, o.reachable(e) ? c++ : c, a);
+		return t`<ul
+      role=${r}
+      tabindex="-1"
+      aria-label=${o.label_()}
+      aria-multiselectable=${r === "listbox" && o.multiple ? "true" : n}
+      aria-activedescendant=${o.focusMode === "activedescendant" && o.active ? `item-${o.active}` : n}
+    >
+      ${[...s].map(([e, t]) => e ? this.renderGroup(e, t, l) : t.map(l))}
+    </ul>`;
+	}
+	renderGroup(e, n, r) {
+		let i = Z(this), a = i.collapsed.includes(e);
+		return t`<li role="none">
+      ${i.collapsible ? t`<button
+              type="button"
+              part="group-label"
+              aria-expanded=${String(!a)}
+              @click=${(t) => {
+			t.stopPropagation(), i.collapsed = a ? i.collapsed.filter((t) => t !== e) : [...i.collapsed, e];
+		}}
+            >
+              ${a ? "▸" : "▾"} ${e}
+            </button>` : t`<div part="group-label" id=${`group-${e}`}>
+              ${e}
+            </div>`}
+      <ul role="group" aria-label=${e} ?hidden=${a}>
+        ${n.map(r)}
+      </ul>
+    </li>`;
+	}
+}, Sn = class extends xn {
+	renderBody() {
+		let e = Z(this);
+		if (e.lazyPanel && !this.present && !this.inline) return n;
+		let r = this.visibleItems(), i = this.pattern === "listbox" ? "listbox" : "menu", a = r.filter((t) => e.reachable(t)).length, o = this.renderPanelContent(r, i, a), s = _(e.source, e.active);
+		return t`<div
+      @keydown=${e.onListKey}
+      ?data-sticky=${e.stickyHeadings}
+      ?data-columns=${e.columns > 1}
+      style=${u({ "--_columns": `${e.columns}` })}
+    >
+      ${this.feature("search")?.input(this)}
+      ${this.renderBackButton()}
+      ${this.renderSelectAll()}
+      ${o}
+      ${this.feature("search")?.createRow(this, r)}
+      ${s?.tooltip ? t`<div part="preview" role="note">${s.tooltip}</div>` : n}
+      ${e.note ? t`<div part="note" role="status">${e.note}</div>` : n}
+      <slot></slot>
+    </div>`;
+	}
+	renderPanelContent(e, n, r) {
+		let i = Z(this);
+		return this.error ? t`<div part="error" role="alert">
+        ${this.error}
+        <button type="button" @click=${() => void this.retry()}>
+          ${this.text("popoverRetry")}
+        </button>
+      </div>` : this.loading ? t`<div part="loading" role="status">
+        ${this.text("popoverLoading")}
+      </div>` : e.length ? i.virtual ? this.renderFeature("virtual", e, n) : i.layout === "cascade" ? this.renderCascade(e, n) : i.loadMore ? this.renderFeature("remote", e, n, r) : i.list(e, n, 0, r) : t`<div part="empty">
+        <slot name="empty"
+          >${i.emptyMessage || this.text("popoverEmpty")}</slot
+        >
+      </div>`;
+	}
+	renderCascade(e, n) {
+		let r = Z(this), i = [e, ...r.path.map((e) => _(r.source, e)?.children ?? [])];
+		return t`<div part="cascade">
+      ${i.map((e) => r.list(e, n))}
+    </div>`;
+	}
+	renderBackButton() {
+		let e = Z(this);
+		return e.layout !== "drilldown" || !e.path.length ? n : t`<button
+      type="button"
+      part="item back"
+      data-id="__back"
+      @click=${(t) => {
+			t.stopPropagation(), e.closeLevel();
+		}}
+    >
+      ‹ ${this.text("popoverBack")}
+    </button>`;
+	}
+	renderSelectAll() {
+		let e = Z(this);
+		return !e.selectAll || !e.multiple ? n : t`<button
+      type="button"
+      part="select-all"
+      @click=${() => void this.toggleAll()}
+    >
+      ✓ ${this.format.number(e.values.length)} /
+      ${this.format.number(e.source.length)}
+    </button>`;
+	}
+}, Cn = class extends Sn {
+	resolveAnchor() {
+		return super.resolveAnchor() ?? this.renderRoot.querySelector("[part~=\"trigger\"]");
+	}
+	triggerElement() {
+		return this.resolveAnchor();
+	}
+	renderTriggerSlot() {
+		return super.renderTrigger();
+	}
+	renderTrigger() {
+		let e = Z(this);
+		if (this.querySelector(":scope > [slot=\"trigger\"]") || this.anchor) return super.renderTrigger();
+		let n = this.getTriggerLabel(), r = this.renderToggle(n);
+		if (!e.splitButton) return r;
+		let i = _(e.source, e.lastAction || e.defaultAction);
+		return t`<span part="split">
+      <button
+        type="button"
+        part="main-action"
+        ?disabled=${this.disabled}
+        @click=${() => i && void this.activateItem(i)}
+      >
+        ${i?.label ?? n}
+      </button>
+      ${r}
+    </span>`;
+	}
+	getTriggerLabel() {
+		let e = Z(this), t = e.source.filter((t) => e.isChecked(t));
+		return e.triggerRender ? e.triggerRender(t) : this.selectedLabel || e.placeholder || this.heading || "Menu";
+	}
+	renderToggle(e) {
+		let r = Z(this);
+		return t`<button
+      type="button"
+      part="trigger"
+      aria-haspopup=${this.pattern === "listbox" ? "listbox" : "menu"}
+      aria-expanded=${String(this.open)}
+      aria-label=${r.splitButton ? "More options" : n}
+      ?disabled=${this.disabled || r.busy}
+      aria-busy=${r.busy ? "true" : n}
+      title=${this.disabled && r.disabledReason ? r.disabledReason : n}
+      @keydown=${(e) => {
+			(e.key === "ArrowDown" || e.key === "ArrowUp") && (e.preventDefault(), r.initialFocus = e.key === "ArrowUp" ? "last" : r.initialFocus === "last" ? "first" : r.initialFocus, this.show("keyboard"));
+		}}
+    >
+      ${r.splitButton ? n : e}
+      ${r.triggerBadge ? t`<span part="badge">${r.triggerBadge}</span>` : n}
+      <span aria-hidden="true">${r.busy ? "…" : "▾"}</span>
+    </button>`;
+	}
+	async getBrandReport() {
+		return (await r(this, "theming"))?.brandReport(this);
+	}
+	async getBrandTokensCss() {
+		return (await r(this, "theming"))?.brandTokensCss(this) ?? "";
+	}
+}, wn = class extends Cn {
 	static properties = {
-		...Z.properties,
-		items: { attribute: !1 },
-		placeholder: {},
-		selectable: { type: Boolean },
-		multiple: { type: Boolean },
-		values: { attribute: !1 },
-		defaultValue: { attribute: "default-value" },
-		closeOnSelect: {
-			converter: Q,
-			attribute: "close-on-select"
-		},
-		brand: {},
-		lazyPanel: {
-			converter: Q,
-			attribute: "lazy-panel"
-		},
-		menuBar: { attribute: "menu-bar" },
-		hoverSwitch: {
-			converter: Q,
-			attribute: "hover-switch"
-		},
-		minSelected: {
+		...X.properties,
+		reorderable: { type: Boolean },
+		virtual: { type: Boolean },
+		itemHeight: {
 			type: Number,
-			attribute: "min-selected"
+			attribute: "item-height"
 		},
-		maxSelected: {
-			type: Number,
-			attribute: "max-selected"
-		},
-		limitMessage: { attribute: "limit-message" },
-		selectAll: {
+		itemTemplate: { attribute: !1 },
+		formatValue: { attribute: !1 },
+		keyNames: { attribute: !1 },
+		registerShortcuts: {
 			type: Boolean,
-			attribute: "select-all"
+			attribute: "register-shortcuts"
 		},
-		beforeChange: { attribute: !1 },
-		triggerRender: { attribute: !1 },
-		splitButton: {
+		loop: { converter: pn },
+		initialFocus: { attribute: "initial-focus" },
+		focusMode: { attribute: "focus-mode" },
+		tabBehaviour: { attribute: "tab-behaviour" },
+		focusableDisabled: {
 			type: Boolean,
-			attribute: "split-button"
+			attribute: "focusable-disabled"
 		},
-		defaultAction: { attribute: "default-action" },
-		rememberLast: {
-			type: Boolean,
-			attribute: "remember-last"
-		},
-		triggerBadge: { attribute: "trigger-badge" },
-		disabledReason: { attribute: "disabled-reason" },
-		busy: { type: Boolean },
+		indicator: {},
+		surface: {},
+		required: { type: Boolean },
+		active: { state: !0 },
+		query: { state: !0 },
+		path: { state: !0 },
+		loaded_: { state: !0 },
+		scrolled: { state: !0 },
+		collapsed: { state: !0 },
+		note: { state: !0 }
+	};
+	constructor() {
+		super(), Object.assign(this, {
+			reorderable: !1,
+			virtual: !1,
+			itemHeight: 32,
+			registerShortcuts: !1,
+			loop: !0,
+			initialFocus: "first",
+			focusMode: "roving",
+			tabBehaviour: "close",
+			focusableDisabled: !1,
+			indicator: "check",
+			surface: "raised",
+			required: !1,
+			active: "",
+			query: "",
+			path: [],
+			scrolled: 0,
+			collapsed: []
+		});
+	}
+}, Tn = class extends wn {
+	static properties = {
+		...wn.properties,
 		storageKey: { attribute: "storage-key" },
 		recent: { type: Boolean },
 		maxRecent: {
@@ -2968,7 +3708,7 @@ var Q = {
 		searchable: { type: Boolean },
 		filterFn: { attribute: !1 },
 		ignoreAccents: {
-			converter: Q,
+			converter: pn,
 			attribute: "ignore-accents"
 		},
 		loadItems: { attribute: !1 },
@@ -3005,54 +3745,84 @@ var Q = {
 		safeDelay: {
 			type: Number,
 			attribute: "safe-delay"
-		},
-		reorderable: { type: Boolean },
-		virtual: { type: Boolean },
-		itemHeight: {
-			type: Number,
-			attribute: "item-height"
-		},
-		itemTemplate: { attribute: !1 },
-		formatValue: { attribute: !1 },
-		keyNames: { attribute: !1 },
-		registerShortcuts: {
-			type: Boolean,
-			attribute: "register-shortcuts"
-		},
-		loop: { converter: Q },
-		initialFocus: { attribute: "initial-focus" },
-		focusMode: { attribute: "focus-mode" },
-		tabBehaviour: { attribute: "tab-behaviour" },
-		focusableDisabled: {
-			type: Boolean,
-			attribute: "focusable-disabled"
-		},
-		indicator: {},
-		surface: {},
-		required: { type: Boolean },
-		active: { state: !0 },
-		query: { state: !0 },
-		path: { state: !0 },
-		loaded_: { state: !0 },
-		scrolled: { state: !0 },
-		collapsed: { state: !0 },
-		note: { state: !0 }
+		}
 	};
-	static styles = [Z.styles, Lt];
-	internals = this.attachInternals?.();
-	recentIds = [];
-	lastAction = "";
-	typed = "";
-	typeTimer;
-	subTimer;
 	constructor() {
 		super(), Object.assign(this, {
-			placement: "bottom-start",
-			variant: "menu",
-			pattern: "menu",
-			offset: 4,
-			transition: "fade",
-			duration: 100,
+			storageKey: "",
+			recent: !1,
+			maxRecent: 3,
+			searchable: !1,
+			ignoreAccents: !0,
+			debounce: 0,
+			minChars: 0,
+			allowCreate: !1,
+			createLabel: "",
+			emptyMessage: "",
+			searchPlaceholder: "",
+			submenuIcon: "",
+			sortItems: !1,
+			stickyHeadings: !1,
+			collapsible: !1,
+			layout: "list",
+			columns: 1,
+			maxDepth: 5,
+			safeDelay: 250
+		});
+	}
+}, En = class extends Tn {
+	static properties = {
+		...Tn.properties,
+		items: { attribute: !1 },
+		placeholder: {},
+		selectable: { type: Boolean },
+		multiple: { type: Boolean },
+		values: { attribute: !1 },
+		defaultValue: { attribute: "default-value" },
+		closeOnSelect: {
+			converter: pn,
+			attribute: "close-on-select"
+		},
+		brand: {},
+		lazyPanel: {
+			converter: pn,
+			attribute: "lazy-panel"
+		},
+		menuBar: { attribute: "menu-bar" },
+		hoverSwitch: {
+			converter: pn,
+			attribute: "hover-switch"
+		},
+		minSelected: {
+			type: Number,
+			attribute: "min-selected"
+		},
+		maxSelected: {
+			type: Number,
+			attribute: "max-selected"
+		},
+		limitMessage: { attribute: "limit-message" },
+		selectAll: {
+			type: Boolean,
+			attribute: "select-all"
+		},
+		beforeChange: { attribute: !1 },
+		triggerRender: { attribute: !1 },
+		splitButton: {
+			type: Boolean,
+			attribute: "split-button"
+		},
+		defaultAction: { attribute: "default-action" },
+		rememberLast: {
+			type: Boolean,
+			attribute: "remember-last"
+		},
+		triggerBadge: { attribute: "trigger-badge" },
+		disabledReason: { attribute: "disabled-reason" },
+		busy: { type: Boolean }
+	};
+	constructor() {
+		super(), Object.assign(this, {
 			placeholder: "",
 			selectable: !1,
 			multiple: !1,
@@ -3072,550 +3842,83 @@ var Q = {
 			rememberLast: !1,
 			triggerBadge: "",
 			disabledReason: "",
-			busy: !1,
-			storageKey: "",
-			recent: !1,
-			maxRecent: 3,
-			searchable: !1,
-			ignoreAccents: !0,
-			debounce: 0,
-			minChars: 0,
-			allowCreate: !1,
-			createLabel: "",
-			emptyMessage: "",
-			searchPlaceholder: "",
-			submenuIcon: "",
-			sortItems: !1,
-			stickyHeadings: !1,
-			collapsible: !1,
-			layout: "list",
-			columns: 1,
-			maxDepth: 5,
-			safeDelay: 250,
-			reorderable: !1,
-			virtual: !1,
-			itemHeight: 32,
-			registerShortcuts: !1,
-			loop: !0,
-			initialFocus: "first",
-			focusMode: "roving",
-			tabBehaviour: "close",
-			focusableDisabled: !1,
-			indicator: "check",
-			surface: "raised",
-			required: !1,
-			active: "",
-			query: "",
-			path: [],
-			scrolled: 0,
-			collapsed: [],
-			note: ""
+			busy: !1
 		});
 	}
-	get mac() {
-		return /Mac|iPhone|iPad/.test(navigator.platform);
-	}
-	get source() {
-		return (this.loaded_ ?? this.items ?? []).filter((e) => !!e?.id);
+}, Q = class extends En {
+	static formAssociated = !0;
+	static features = i({
+		...X.features,
+		search: {
+			props: {
+				searchable: !1,
+				allowCreate: !1
+			},
+			load: () => import("./warui-search2.mjs")
+		},
+		remote: {
+			props: {
+				loadItems: void 0,
+				loadMore: void 0
+			},
+			load: () => import("./warui-remote2.mjs")
+		},
+		reorder: {
+			props: { reorderable: !1 },
+			load: () => import("./warui-reorder2.mjs")
+		},
+		theming: {
+			props: { brand: "" },
+			load: () => import("./warui-theming.mjs")
+		},
+		virtual: {
+			props: { virtual: !1 },
+			load: () => import("./warui-virtual.mjs")
+		},
+		storage: {
+			props: {
+				storageKey: "",
+				recent: !1
+			},
+			load: () => import("./warui-storage.mjs")
+		}
+	});
+	static styles = [X.styles, an];
+	constructor() {
+		super(), Object.assign(this, {
+			placement: "bottom-start",
+			variant: "menu",
+			pattern: "menu",
+			offset: 4,
+			transition: "fade",
+			duration: 100
+		});
 	}
 	connectedCallback() {
+		let e = Z(this);
 		super.connectedCallback(), this.defaultValue && !this.value && (this.value = this.defaultValue), this.feature("storage")?.restore(this, !0);
-		let e = (e) => {
+		let t = (t) => {
 			if (!this.registerShortcuts || this.disabled) return;
-			let t = (n) => n.some((n) => n.children ? t(n.children) : !n.shortcut || n.disabled || !h(e, n.shortcut, this.mac) ? !1 : (e.preventDefault(), this.activateItem(n), !0));
-			t(this.source);
-		}, t = this, n = () => void Ut(t), r = (e) => {
-			let n = this.triggerElement();
-			n && e.composedPath().includes(n) && (Wt(t, e.key, getComputedStyle(this).direction === "rtl").then((t) => t && e.preventDefault()), this.menuBar && (e.key === "ArrowLeft" || e.key === "ArrowRight") && e.preventDefault());
+			let n = (r) => r.some((r) => r.children ? n(r.children) : !r.shortcut || r.disabled || !h(t, r.shortcut, e.mac) ? !1 : (t.preventDefault(), this.activateItem(r), !0));
+			n(e.source);
+		}, n = this, r = () => void dn(n), i = (e) => {
+			let t = this.triggerElement();
+			t && e.composedPath().includes(t) && (fn(n, e.key, getComputedStyle(this).direction === "rtl").then((t) => t && e.preventDefault()), this.menuBar && (e.key === "ArrowLeft" || e.key === "ArrowRight") && e.preventDefault());
 		};
-		this.addEventListener("pointerenter", n), this.addEventListener("keydown", r), this.disposables.add(() => {
-			this.removeEventListener("pointerenter", n), this.removeEventListener("keydown", r);
-		}), this.disposables.add(Bt(this.ownerDocument, e));
+		this.addEventListener("pointerenter", r), this.addEventListener("keydown", i), this.disposables.add(() => {
+			this.removeEventListener("pointerenter", r), this.removeEventListener("keydown", i);
+		}), this.disposables.add(cn(this.ownerDocument, t));
 	}
 	disconnectedCallback() {
-		clearTimeout(this.typeTimer), clearTimeout(this.subTimer), this.feature("remote")?.release(this), super.disconnectedCallback();
-	}
-	save() {
-		if (!this.storageKey) return;
-		let e = this.feature("storage");
-		e ? e.save(this) : this.updateComplete.then(() => this.feature("storage")?.save(this));
-	}
-	get dirty() {
-		return this.multiple ? this.values.length > 0 : this.value !== this.defaultValue;
-	}
-	reset() {
-		this.value = this.defaultValue, this.values = [], this.save(), this.fire("change", {
-			value: this.value,
-			values: this.values
-		});
-	}
-	formResetCallback() {
-		this.reset();
-	}
-	checkValidity() {
-		return !this.required || (this.multiple ? this.values.length > 0 : !!this.value);
-	}
-	visibleItems(e = this.levelItems()) {
-		let t = this.format.locale, n = this.query, r = [...e];
-		if (n && !this.loadItems) r = r.map((e) => ({
-			item: e,
-			rank: this.filterFn ? this.filterFn(e, n) : g(e, n, t, this.ignoreAccents)
-		})).filter(({ rank: e }) => e >= 0).sort((e, t) => e.rank - t.rank).map(({ item: e }) => e);
-		else if (this.comparer) r.sort(this.comparer);
-		else if (this.sortItems) {
-			let e = new Intl.Collator(t);
-			r.sort((t, n) => e.compare(t.label, n.label));
-		}
-		if (!n) {
-			let e = (e, t) => {
-				let n = e.map((e) => r.find((t) => t.id === e)).filter((e) => !!e);
-				r = [...n.map((e) => ({
-					...e,
-					group: t
-				})), ...r.filter((e) => !n.some((t) => t.id === e.id))];
-			};
-			this.recent && this.recentIds.length && e(this.recentIds, "Recent"), this.favorites?.length && e(this.favorites, "Favorites"), r.sort((e, t) => Number(!!t.pinned) - Number(!!e.pinned));
-		}
-		return r;
-	}
-	levelItems() {
-		return this.layout !== "drilldown" || !this.path.length ? this.source : _(this.source, this.path.at(-1))?.children ?? [];
-	}
-	getState() {
-		return {
-			...super.getState(),
-			active: this.active,
-			values: this.multiple ? [...this.values] : this.value ? [this.value] : [],
-			query: this.query,
-			visible: this.visibleItems().length
-		};
-	}
-	isChecked(e) {
-		return e.type === "checkbox" || e.type === "switch" || e.type === "radio" ? !!e.checked : this.multiple ? this.values.includes(p(e)) : this.selectable && this.value === p(e);
-	}
-	async commit(e, t) {
-		let n = {
-			value: e,
-			values: t
-		};
-		if (!this.fire("before-change", n, !0)) return !1;
-		if (this.beforeChange) {
-			let n = this.multiple ? t : [e];
-			if (!await this.beforeChange(n)) return !1;
-		}
-		return this.value = e, this.values = t, this.save(), this.fire("change", n), !0;
-	}
-	warn(e) {
-		this.note = e, this.fire("announce", { message: e });
-	}
-	async toggleAll() {
-		let e = this.source.filter((e) => !e.disabled && e.type !== "separator").map(p), t = e.every((e) => this.values.includes(e)) ? [] : e;
-		await this.commit("", this.maxSelected ? t.slice(0, this.maxSelected) : t);
-	}
-	async activateItem(e) {
-		let t = typeof e == "string" ? _(this.source, e) : e;
-		if (!t || t.disabled) {
-			t?.disabledReason && this.warn(t.disabledReason);
-			return;
-		}
-		if (t.children) {
-			this.openSubmenu(t.id, !0);
-			return;
-		}
-		let n = p(t);
-		if (this.note = "", t.type === "checkbox" || t.type === "switch") t.checked = !t.checked;
-		else if (t.type === "radio") {
-			let e = (n) => {
-				for (let r of n) r.radioGroup === t.radioGroup && r.type === "radio" && (r.checked = r.id === t.id), r.children && e(r.children);
-			};
-			e(this.source), t.checked = !0;
-		} else if (this.multiple) {
-			let e = this.values.includes(n);
-			if (!e && this.maxSelected && this.values.length >= this.maxSelected) {
-				this.warn(this.limitMessage || `Choose at most ${this.maxSelected}`);
-				return;
-			}
-			if (e && this.values.length <= this.minSelected) {
-				this.warn(this.limitMessage || `Keep at least ${this.minSelected}`);
-				return;
-			}
-			let t = e ? this.values.filter((e) => e !== n) : [...this.values, n];
-			if (!await this.commit("", t)) return;
-		} else if (this.selectable && !await this.commit(n, [])) return;
-		this.rememberLast && (this.lastAction = t.id), this.recent && (this.recentIds = [t.id, ...this.recentIds.filter((e) => e !== t.id)].slice(0, this.maxRecent), this.save()), this.fire("select", {
-			id: t.id,
-			value: n,
-			item: t,
-			path: [...this.path, t.id],
-			...t.type === "checkbox" || t.type === "switch" || t.type === "radio" ? { checked: !!t.checked } : {}
-		}), this.requestUpdate(), (t.keepOpen ?? (this.multiple || t.type === "checkbox" || t.type === "switch" || !this.closeOnSelect)) || this.hide("select");
-	}
-	async refresh() {
-		if (!this.loadItems) return super.refresh();
-		await this.updateComplete, await this.feature("remote")?.refresh(this);
-	}
-	retry() {
-		return this.error = "", this.refresh();
-	}
-	onScroll = async (e) => {
-		let t = e.target;
-		this.scrolled = t.scrollTop, await this.feature("remote")?.more(this, t);
-	};
-	openSubmenu(e, t) {
-		clearTimeout(this.subTimer);
-		let n = this.parentsOf(e);
-		this.layout === "tree" ? this.path = this.path.includes(e) ? this.path.filter((t) => t !== e) : [...this.path, e] : n.length < this.maxDepth && (this.path = [...n, e]), t && this.updateComplete.then(() => {
-			let t = _(this.source, e)?.children?.find((e) => !e.disabled && e.type !== "separator");
-			t && this.activate_(t.id);
-		});
-	}
-	parentsOf(e, t = this.source, n = []) {
-		for (let r of t) {
-			if (r.id === e) return n;
-			if (r.children) {
-				let t = this.parentsOf(e, r.children, [...n, r.id]);
-				if (t.length) return t;
-			}
-		}
-		return [];
-	}
-	elements() {
-		return [...this.renderRoot.querySelectorAll("[part~=\"item\"]")];
-	}
-	activate_(e, t = !0) {
-		this.active !== e && (this.active = e, this.fire("highlight", { id: e })), t && this.updateComplete.then(() => {
-			let t = this.elements().find((t) => t.dataset.id === e);
-			t?.scrollIntoView?.({ block: "nearest" }), this.focusMode === "roving" && t?.focus();
-		});
-	}
-	focusPanel() {
-		this.updateComplete.then(() => {
-			let e = this.renderRoot.querySelector("[part=\"search\"]"), t = this.visibleItems().filter((e) => this.reachable(e)), n = this.initialFocus === "last" ? t.at(-1) : this.initialFocus === "selected" ? t.find((e) => this.isChecked(e)) ?? t[0] : t[0];
-			this.initialFocus !== "none" && n && this.activate_(n.id, !e), e ? e.focus() : this.focusMode !== "activedescendant" && n || this.renderRoot.querySelector("[role=\"menu\"],[role=\"listbox\"]")?.focus();
-		});
-	}
-	reachable(e) {
-		return e.type !== "separator" && e.type !== "label" && (!e.disabled || this.focusableDisabled);
-	}
-	move(e, t, n) {
-		let r = this.parentsOf(t), i = (this.layout !== "drilldown" && r.length ? _(this.source, r.at(-1))?.children ?? [] : this.visibleItems()).filter((e) => this.reachable(e));
-		if (!i.length) return;
-		let a = i.findIndex((e) => e.id === t) + e;
-		a = n ? n === "first" ? 0 : i.length - 1 : this.loop ? (a + i.length) % i.length : Math.min(i.length - 1, Math.max(0, a)), this.virtual && this.feature("virtual")?.scrollTo(this, i[a].id), this.activate_(i[a].id);
-	}
-	onListKey = (e) => {
-		let t = e.composedPath()[0].matches?.("[part=\"search\"]"), n = this.active, r = _(this.source, n), i = this.direction === "rtl", a = i ? "ArrowLeft" : "ArrowRight", o = i ? "ArrowRight" : "ArrowLeft", s = this.columns > 1 ? this.columns : 1;
-		if (e.key === "ArrowDown") this.move(s, n);
-		else if (e.key === "ArrowUp") this.move(-s, n);
-		else if (e.key === "Home" && !t) this.move(0, n, "first");
-		else if (e.key === "End" && !t) this.move(0, n, "last");
-		else if (e.key === a && r?.children) this.openSubmenu(n, !0);
-		else if (e.key === a && s > 1) this.move(1, n);
-		else if (e.key === o && s > 1 && !this.path.length) this.move(-1, n);
-		else if (e.key === o && this.path.length) this.closeLevel();
-		else if ((e.key === "Enter" || e.key === " " && !t) && r) this.activateItem(r);
-		else if (e.key === "Escape" && this.path.length) this.closeLevel();
-		else if (e.key === "Tab") {
-			this.tabBehaviour === "close" ? this.hide("blur") : this.tabBehaviour === "trap" && (e.preventDefault(), this.move(e.shiftKey ? -1 : 1, n));
-			return;
-		} else if (!t && e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
-			clearTimeout(this.typeTimer), this.typed += e.key.toLowerCase(), this.typeTimer = setTimeout(() => this.typed = "", 600);
-			let t = this.visibleItems().find((e) => this.reachable(e) && e.label.toLowerCase().startsWith(this.typed));
-			t && this.activate_(t.id);
-		} else return;
-		e.preventDefault(), e.stopPropagation();
-	};
-	goBack() {
-		return this.path.length ? (this.closeLevel(), !0) : !1;
-	}
-	closeLevel() {
-		let e = this.path.at(-1);
-		this.path = this.path.slice(0, -1), this.activate_(e);
-	}
-	highlighted(e) {
-		let n = this.query.trim().toLowerCase(), r = n ? e.label.toLowerCase().indexOf(n) : -1;
-		if (r < 0) return e.label;
-		let i = r + n.length;
-		return t`${e.label.slice(0, r)}<mark>${e.label.slice(r, i)}</mark>${e.label.slice(i)}`;
-	}
-	content_(e) {
-		if (this.itemTemplate) try {
-			return this.itemTemplate(e);
-		} catch (n) {
-			return queueMicrotask(() => this.fire("error", { error: String(n) })), t`<span part="label">${e.label}</span>`;
-		}
-		let r = this.selectable || this.multiple || e.type === "checkbox" || e.type === "switch" || e.type === "radio";
-		return t`${e.type === "switch" ? t`<span
-              part="switch"
-              aria-hidden="true"
-              ?data-on=${this.isChecked(e)}
-            ></span>` : r ? t`<span part="check" aria-hidden="true"
-                >${this.isChecked(e) ? this.indicator === "dot" || e.type === "radio" ? "●" : "✓" : ""}</span
-              >` : n}
-      ${e.icon ? t`<span part="icon-cell" aria-hidden="true">${e.icon}</span>` : n}
-      <span part="label"
-        ><bdi>${this.highlighted(e)}</bdi>${e.description ? t`<span part="description">${e.description}</span>` : n}</span
-      >
-      ${e.meta ? t`<span part="meta">${e.meta}</span>` : n}
-      ${e.badge ? t`<span part="badge">${e.badge}</span>` : n}
-      ${e.shortcut ? t`<kbd part="shortcut"
-              >${m(e.shortcut, this.mac, this.keyNames)}</kbd
-            >` : n}
-      ${e.children ? t`<span aria-hidden="true"
-              >${this.layout === "tree" ? this.path.includes(e.id) ? "▾" : "▸" : this.direction === "rtl" ? "‹" : "›"}</span
-            >` : n}`;
-	}
-	entry(e, r, i) {
-		if (e.type === "separator") return t`<li role="separator"></li>`;
-		if (e.type === "label") return t`<li part="group-label" role="presentation">
-        ${e.label}
-      </li>`;
-		let a = this.pattern === "listbox", o = e.type === "checkbox" || e.type === "switch" || e.type === "radio", s = a ? "option" : e.type === "radio" ? "menuitemradio" : e.type === "checkbox" || e.type === "switch" || this.multiple ? "menuitemcheckbox" : this.selectable ? "menuitemradio" : "menuitem", c = this.path.includes(e.id), l = {
-			active: this.active === e.id,
-			checked: !a && (o || this.selectable || this.multiple) ? String(this.isChecked(e)) : n
-		}, u = this.feature("reorder"), d = () => {
-			this.activate_(e.id, !1), clearTimeout(this.subTimer), this.layout !== "drilldown" && this.layout !== "tree" && (this.subTimer = setTimeout(() => {
-				e.children ? this.openSubmenu(e.id, !1) : this.path = this.parentsOf(e.id);
-			}, this.safeDelay));
-		}, f = (t) => {
-			t.stopPropagation(), e.href && !e.disabled && (this.fire("navigate", { href: e.href }, !0) || t.preventDefault()), this.activateItem(e);
-		}, p = e.href ? t`<a
-          part="item"
-          role=${s}
-          id=${`item-${e.id}`}
-          data-id=${e.id}
-          ?data-active=${l.active}
-          tabindex=${l.active ? "0" : "-1"}
-          href=${e.href}
-          target=${e.target ?? n}
-          rel=${e.target === "_blank" ? "noopener" : n}
-          title=${e.tooltip ?? n}
-          @click=${f}
-          @pointerenter=${d}
-          >${this.content_(e)}</a
-        >` : t`<button
-          type="button"
-          part="item"
-          role=${s}
-          id=${`item-${e.id}`}
-          data-id=${e.id}
-          data-item-tone=${e.tone ?? (e.destructive ? "danger" : n)}
-          ?data-selected=${!!e.selected}
-          aria-current=${e.selected ? "true" : n}
-          ?data-active=${l.active}
-          tabindex=${l.active && this.focusMode === "roving" ? "0" : "-1"}
-          aria-checked=${l.checked}
-          aria-roledescription=${e.type === "switch" ? "switch" : n}
-          aria-selected=${a ? String(this.isChecked(e)) : n}
-          aria-disabled=${e.disabled ? "true" : n}
-          aria-haspopup=${e.children ? "menu" : n}
-          aria-expanded=${e.children ? String(c) : n}
-          aria-posinset=${r + 1}
-          aria-setsize=${i}
-          title=${e.disabled ? e.disabledReason ?? n : e.tooltip ?? n}
-          draggable=${this.reorderable ? "true" : n}
-          @dragstart=${u && ((t) => u.dragStart(t, e))}
-          @dragover=${u && ((e) => this.reorderable && e.preventDefault())}
-          @drop=${u && ((t) => u.drop(this, t, e))}
-          @keydown=${(t) => {
-			t.key === "ArrowRight" && e.actions?.length && !e.children ? (t.preventDefault(), t.stopPropagation(), t.currentTarget.closest("li")?.querySelector("[part=\"action\"]")?.focus()) : u?.key(this, t, e);
-		}}
-          @click=${f}
-          @pointerenter=${d}
-        >
-          ${this.content_(e)}
-        </button>`, m = e.children && c && this.layout === "list" ? t`<div part="submenu">${this.list(e.children, "menu")}</div>` : e.children && c && this.layout === "tree" ? t`<div part="tree-children">
-              ${this.list(e.children, "group")}
-            </div>` : n;
-		return t`<li role="none" ?data-has-actions=${!!e.actions?.length}>
-      ${p}${this.renderActions(e)}${m}
-    </li>`;
-	}
-	confirming = "";
-	renderActions(e) {
-		if (!e.actions?.length) return n;
-		let r = (e) => e.currentTarget.closest("li")?.querySelector("[part~=\"item\"]")?.focus();
-		return t`<span part="actions" role="group" aria-label=${e.label}>
-      ${e.actions.map((i) => {
-			let a = this.confirming === `${e.id}:${i.id}`;
-			return t`<button
-          type="button"
-          part="action"
-          tabindex="-1"
-          data-action=${i.id}
-          data-item=${e.id}
-          data-item-tone=${i.tone ?? n}
-          aria-label=${a ? i.confirmMessage ?? i.label : `${i.label}: ${e.label}`}
-          @click=${(t) => {
-				t.stopPropagation(), i.confirmMessage && !a ? (this.confirming = `${e.id}:${i.id}`, this.requestUpdate()) : (this.confirming = "", this.fire("item-action", {
-					id: e.id,
-					action: i.id
-				}), this.requestUpdate());
-			}}
-          @keydown=${(e) => {
-				let t = [...e.currentTarget.parentElement.querySelectorAll("[part=\"action\"]")], n = t.indexOf(e.currentTarget), i = e.key === "ArrowRight" ? t[n + 1] : e.key === "ArrowLeft" ? t[n - 1] : void 0;
-				e.key === "ArrowRight" || e.key === "ArrowLeft" ? (e.preventDefault(), e.stopPropagation(), i ? i.focus() : e.key === "ArrowLeft" && r(e)) : e.key === "Escape" ? (e.preventDefault(), e.stopPropagation(), this.confirming = "", this.requestUpdate(), r(e)) : e.stopPropagation();
-			}}
-        >
-          ${a ? i.confirmMessage ?? i.label : i.icon ?? i.label}
-        </button>`;
-		})}
-    </span>`;
-	}
-	list(e, r, i = 0, a = e.filter((e) => this.reachable(e)).length) {
-		let o = /* @__PURE__ */ new Map();
-		for (let t of e) {
-			let e = t.group ?? "";
-			o.set(e, [...o.get(e) ?? [], t]);
-		}
-		let s = i, c = (e) => this.entry(e, this.reachable(e) ? s++ : s, a);
-		return t`<ul
-      role=${r}
-      tabindex="-1"
-      aria-label=${this.label_()}
-      aria-multiselectable=${r === "listbox" && this.multiple ? "true" : n}
-      aria-activedescendant=${this.focusMode === "activedescendant" && this.active ? `item-${this.active}` : n}
-    >
-      ${[...o].map(([e, n]) => {
-			if (!e) return n.map(c);
-			let r = this.collapsed.includes(e);
-			return t`<li role="none">
-          ${this.collapsible ? t`<button
-                  type="button"
-                  part="group-label"
-                  aria-expanded=${String(!r)}
-                  @click=${(t) => {
-				t.stopPropagation(), this.collapsed = r ? this.collapsed.filter((t) => t !== e) : [...this.collapsed, e];
-			}}
-                >
-                  ${r ? "▸" : "▾"} ${e}
-                </button>` : t`<div part="group-label" id=${`group-${e}`}>
-                  ${e}
-                </div>`}
-          <ul role="group" aria-label=${e} ?hidden=${r}>
-            ${n.map(c)}
-          </ul>
-        </li>`;
-		})}
-    </ul>`;
-	}
-	label_() {
-		return this.label || this.heading || this.placeholder || "Menu";
-	}
-	renderBody() {
-		if (this.lazyPanel && !this.present && !this.inline) return n;
-		let e = this.visibleItems(), r = this.pattern === "listbox" ? "listbox" : "menu", i = e.filter((e) => this.reachable(e)).length, a;
-		if (this.error) a = t`<div part="error" role="alert">
-        ${this.error}
-        <button type="button" @click=${() => void this.retry()}>
-          ${this.text("popoverRetry")}
-        </button>
-      </div>`;
-		else if (this.loading) a = t`<div part="loading" role="status">
-        ${this.text("popoverLoading")}
-      </div>`;
-		else if (!e.length) a = t`<div part="empty">
-        <slot name="empty"
-          >${this.emptyMessage || this.text("popoverEmpty")}</slot
-        >
-      </div>`;
-		else if (this.virtual) a = this.renderFeature("virtual", e, r);
-		else if (this.layout === "cascade") {
-			let n = [e, ...this.path.map((e) => _(this.source, e)?.children ?? [])];
-			a = t`<div part="cascade">
-        ${n.map((e) => this.list(e, r))}
-      </div>`;
-		} else a = this.loadMore ? this.renderFeature("remote", e, r, i) : this.list(e, r, 0, i);
-		let s = _(this.source, this.active);
-		return t`<div
-      @keydown=${this.onListKey}
-      ?data-sticky=${this.stickyHeadings}
-      ?data-columns=${this.columns > 1}
-      style=${o({ "--_columns": `${this.columns}` })}
-    >
-      ${this.feature("search")?.input(this)}
-      ${this.layout === "drilldown" && this.path.length ? t`<button
-              type="button"
-              part="item back"
-              data-id="__back"
-              @click=${(e) => {
-			e.stopPropagation(), this.closeLevel();
-		}}
-            >
-              ‹ ${this.text("popoverBack")}
-            </button>` : n}
-      ${this.selectAll && this.multiple ? t`<button
-              type="button"
-              part="select-all"
-              @click=${() => void this.toggleAll()}
-            >
-              ✓ ${this.format.number(this.values.length)} /
-              ${this.format.number(this.source.length)}
-            </button>` : n}
-      ${a}
-      ${this.feature("search")?.createRow(this, e)}
-      ${s?.tooltip ? t`<div part="preview" role="note">${s.tooltip}</div>` : n}
-      ${this.note ? t`<div part="note" role="status">${this.note}</div>` : n}
-      <slot></slot>
-    </div>`;
-	}
-	get selectedLabel() {
-		let e = (this.multiple ? this.values : this.value ? [this.value] : []).map((e) => {
-			let t = this.source.find((t) => p(t) === e)?.label ?? e;
-			return this.formatValue ? this.formatValue(e) : t;
-		});
-		return e.length > 2 ? `${e.slice(0, 2).join(", ")} +${this.format.number(e.length - 2)}` : e.join(", ");
-	}
-	resolveAnchor() {
-		return super.resolveAnchor() ?? this.renderRoot.querySelector("[part~=\"trigger\"]");
-	}
-	triggerElement() {
-		return this.resolveAnchor();
-	}
-	renderTriggerSlot() {
-		return super.renderTrigger();
-	}
-	renderTrigger() {
-		if (this.querySelector(":scope > [slot=\"trigger\"]") || this.anchor) return super.renderTrigger();
-		let e = this.source.filter((e) => this.isChecked(e)), r = this.triggerRender ? this.triggerRender(e) : this.selectedLabel || this.placeholder || this.heading || "Menu", i = _(this.source, this.lastAction || this.defaultAction), a = t`<button
-      type="button"
-      part="trigger"
-      aria-haspopup=${this.pattern === "listbox" ? "listbox" : "menu"}
-      aria-expanded=${String(this.open)}
-      aria-label=${this.splitButton ? "More options" : n}
-      ?disabled=${this.disabled || this.busy}
-      aria-busy=${this.busy ? "true" : n}
-      title=${this.disabled && this.disabledReason ? this.disabledReason : n}
-      @keydown=${(e) => {
-			(e.key === "ArrowDown" || e.key === "ArrowUp") && (e.preventDefault(), this.initialFocus = e.key === "ArrowUp" ? "last" : this.initialFocus === "last" ? "first" : this.initialFocus, this.show("keyboard"));
-		}}
-    >
-      ${this.splitButton ? n : r}
-      ${this.triggerBadge ? t`<span part="badge">${this.triggerBadge}</span>` : n}
-      <span aria-hidden="true">${this.busy ? "…" : "▾"}</span>
-    </button>`;
-		return this.splitButton ? t`<span part="split">
-      <button
-        type="button"
-        part="main-action"
-        ?disabled=${this.disabled}
-        @click=${() => i && void this.activateItem(i)}
-      >
-        ${i?.label ?? r}
-      </button>
-      ${a}
-    </span>` : a;
+		let e = Z(this);
+		clearTimeout(e.typeTimer), clearTimeout(e.subTimer), this.feature("remote")?.release(this), super.disconnectedCallback();
 	}
 	willUpdate(e) {
-		super.willUpdate(e), e.has("items") && (this.loaded_ = void 0, this.feature("remote")?.clear(this)), e.has("open") && !this.open && (this.path = [], this.query = "", this.note = ""), e.has("open") && this.open && this.feature("remote")?.reopen(this);
-	}
-	async getBrandReport() {
-		return (await r(this, "theming"))?.brandReport(this);
-	}
-	async getBrandTokensCss() {
-		return (await r(this, "theming"))?.brandTokensCss(this) ?? "";
+		let t = Z(this);
+		super.willUpdate(e), e.has("items") && (t.loaded_ = void 0, this.feature("remote")?.clear(this)), e.has("open") && !this.open && (t.path = [], t.query = "", t.note = ""), e.has("open") && this.open && this.feature("remote")?.reopen(this);
 	}
 	updated(e) {
+		let t = Z(this);
 		if (super.updated(e), e.has("brand") && this.feature("theming")?.applyBrand(this), (e.has("anchor") || !this.hasUpdated) && this.rebind(), this.feature("remote")?.sync(this), this.feature("storage")?.restore(this), [
 			"value",
 			"values",
@@ -3624,23 +3927,195 @@ var Q = {
 			if (this.multiple) {
 				let e = new FormData();
 				for (let t of this.values) e.append(this.name, t);
-				this.internals?.setFormValue?.(e);
-			} else this.internals?.setFormValue?.(this.value);
+				t.internals?.setFormValue?.(e);
+			} else t.internals?.setFormValue?.(this.value);
 		}
 	}
 };
-a("dropdown", $);
-// packages/components/dist/components/context-menu/war-context-menu.js
-var Gt = class extends $ {
+a("dropdown", Q);
+// packages/components/dist/components/context-menu/context-menu-styles.js
+var Dn = [Q.styles, e`
+    :host {
+      --war-dropdown-background: var(
+        --war-context-bg,
+        var(--war-color-surface)
+      );
+      --war-dropdown-border-color: var(
+        --war-context-border,
+        var(--war-color-border)
+      );
+      --war-popover-shadow: var(
+        --war-context-shadow,
+        0 0.25rem 1rem color-mix(in srgb, CanvasText 18%, transparent)
+      );
+      --war-dropdown-min-width: var(--war-context-min-width, 12rem);
+      --war-popover-max-width: var(--war-context-max-width, 22rem);
+      --war-popover-z-index: var(--war-context-z-index, 1000);
+      --war-dropdown-item-height: var(--war-context-item-min-height, 2rem);
+      --war-dropdown-highlight: var(
+        --war-context-accent,
+        var(--war-color-surface-subtle)
+      );
+      --_duration: var(--war-context-transition-duration, 100ms);
+    }
+    [part~='item'][data-active] {
+      color: var(--war-context-accent-foreground, inherit);
+    }
+    [part~='item']:focus-visible {
+      outline-color: var(
+        --war-context-focus-ring-color,
+        var(--war-color-focus-ring)
+      );
+      outline-offset: var(--war-context-focus-ring-offset, -2px);
+    }
+    [data-item-tone='danger'] {
+      color: var(--war-context-destructive-color, var(--war-color-danger));
+    }
+    [aria-checked='true'] {
+      background: var(--war-context-selected-bg, transparent);
+    }
+    [role='separator'] {
+      border-block-start-color: var(
+        --war-context-divider-color,
+        var(--war-color-border)
+      );
+    }
+    [part='group-label'] {
+      color: var(
+        --war-context-group-label-color,
+        var(--war-color-on-surface-muted)
+      );
+    }
+    :host([stagger]) li {
+      animation: war-context-in 150ms both;
+    }
+    @keyframes war-context-in {
+      from {
+        opacity: 0;
+        transform: translateY(0.25rem);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      :host([stagger]) li {
+        animation: none;
+      }
+    }
+    @media print {
+      :host(:not([print-mode='default'])) [part='panel'] {
+        display: none !important;
+      }
+    }
+  `];
+// packages/components/dist/components/context-menu/context-menu-host.js
+function $(e) {
+	return e;
+}
+// packages/components/dist/components/context-menu/context-menu-base-state.js
+var On = class extends Q {
+	lastCommand = "";
+	contrastWarned = !1;
+	pending = "";
+	undoStack;
+	loadingChildren = /* @__PURE__ */ new Set();
+}, kn = class extends On {
+	pointAt(e) {
+		let t = e, n = t.composedPath()[0];
+		(this.has_("contextmenu") || this.has_("longpress")) && (this.capture(n), this.anchorPoint = t.clientX || t.clientY ? {
+			x: t.clientX,
+			y: t.clientY
+		} : void 0);
+	}
+	bindOwnTriggers() {
+		let e = (e) => {
+			e.composedPath().some((e) => e instanceof Element && e.matches("[part=\"panel\"]")) || (this.has_("contextmenu") || this.has_("longpress")) && (this.pointAt(e), this.open && e.type === "pointerdown" && e.button === 0 && this.hide("outside"));
+		}, t = (e) => {
+			let { key: t, shiftKey: n } = e;
+			(t === "ContextMenu" || n && t === "F10") && (this.anchorPoint = void 0);
+		};
+		this.addEventListener("contextmenu", e, !0), this.addEventListener("pointerdown", e, !0), this.addEventListener("keydown", t, !0), this.disposables.add(() => {
+			this.removeEventListener("contextmenu", e, !0), this.removeEventListener("pointerdown", e, !0), this.removeEventListener("keydown", t, !0);
+		});
+	}
+	bindDelegatedTrigger() {
+		let e = $(this), t = this.ownerDocument, n = (t) => {
+			if (!e.targets || this.disabled) return;
+			let n = t.composedPath()[0].closest?.(e.targets);
+			n && (t.preventDefault(), this.pointAt(t), this.hide("group").then(async () => {
+				this.anchor = n, await this.show("contextmenu");
+			}));
+		};
+		t.addEventListener("contextmenu", n), this.disposables.add(() => t.removeEventListener("contextmenu", n));
+	}
+	bindContrastWarning() {
+		let e = $(this), t = () => {
+			globalThis.process?.env?.NODE_ENV === "production" || e.contrastWarned || e.contrastReport().then((t) => {
+				let n = t.filter((e) => !e.pass);
+				n.length && !e.contrastWarned && (e.contrastWarned = !0, console.warn(`war-context-menu: contrast below WCAG AA: ${n.map((e) => `${e.name} ${e.ratio}:1 (needs ${e.required}:1)`).join("; ")}`));
+			});
+		};
+		this.addEventListener("war-after-open", t), this.disposables.add(() => this.removeEventListener("war-after-open", t));
+	}
+	has_(e) {
+		return this.trigger.split(/[\s|]+/).includes(e);
+	}
+	capture(e, t) {
+		let n = $(this);
+		n.contextData = t ?? { ...e.closest("[data-context]")?.dataset }, n.contextItems && (n.items = n.contextItems(n.contextData));
+	}
+}, An = class extends kn {
+	async contrastReport() {
+		return (await r(this, "diagnostics"))?.contrastReport(this) ?? [];
+	}
+	async openAt(e, t, n) {
+		let r = $(this);
+		if (!Number.isFinite(e) || !Number.isFinite(t)) return console.warn(`war-context-menu: invalid coordinates ${e}, ${t}`), !1;
+		n !== void 0 && (r.contextData = n, r.contextItems && (r.items = r.contextItems(n))), this.anchorPoint = {
+			x: e,
+			y: t
+		};
+		let i = await this.show("api");
+		return await this.reposition(), i;
+	}
+	openForElement(e) {
+		return $(this).capture(e), this.anchorPoint = void 0, this.anchor = e, this.show("api");
+	}
+	async validate() {
+		return (await r(this, "diagnostics"))?.validate(this) ?? [];
+	}
+	async run(e, t, n) {
+		try {
+			return await t?.(n), !0;
+		} catch (t) {
+			return this.fire("action-error", {
+				id: e.id,
+				error: String(t)
+			}), !1;
+		}
+	}
+}, jn = class extends An {
+	constructor() {
+		super(), Object.assign(this, {
+			trigger: "contextmenu longpress",
+			placement: "right-start",
+			offset: 2,
+			targets: "",
+			confirmDestructive: !1,
+			confirmLabel: "",
+			undoLabel: "",
+			selectionCount: 0,
+			stagger: 0,
+			returnFocus: !0
+		});
+	}
 	static features = i({
-		...$.features,
+		...Q.features,
 		diagnostics: {
 			props: [],
 			load: () => import("./warui-diagnostics2.mjs")
 		}
 	});
 	static properties = {
-		...$.properties,
+		...Q.properties,
 		targets: {},
 		contextItems: { attribute: !1 },
 		contextData: { attribute: !1 },
@@ -3656,221 +4131,73 @@ var Gt = class extends $ {
 		},
 		stagger: { type: Number }
 	};
-	static styles = [$.styles, e`
-      :host {
-        --war-dropdown-background: var(
-          --war-context-bg,
-          var(--war-color-surface)
-        );
-        --war-dropdown-border-color: var(
-          --war-context-border,
-          var(--war-color-border)
-        );
-        --war-popover-shadow: var(
-          --war-context-shadow,
-          0 0.25rem 1rem color-mix(in srgb, CanvasText 18%, transparent)
-        );
-        --war-dropdown-min-width: var(--war-context-min-width, 12rem);
-        --war-popover-max-width: var(--war-context-max-width, 22rem);
-        --war-popover-z-index: var(--war-context-z-index, 1000);
-        --war-dropdown-item-height: var(--war-context-item-min-height, 2rem);
-        --war-dropdown-highlight: var(
-          --war-context-accent,
-          var(--war-color-surface-subtle)
-        );
-        --_duration: var(--war-context-transition-duration, 100ms);
-      }
-      [part~='item'][data-active] {
-        color: var(--war-context-accent-foreground, inherit);
-      }
-      [part~='item']:focus-visible {
-        outline-color: var(
-          --war-context-focus-ring-color,
-          var(--war-color-focus-ring)
-        );
-        outline-offset: var(--war-context-focus-ring-offset, -2px);
-      }
-      [data-item-tone='danger'] {
-        color: var(--war-context-destructive-color, var(--war-color-danger));
-      }
-      [aria-checked='true'] {
-        background: var(--war-context-selected-bg, transparent);
-      }
-      [role='separator'] {
-        border-block-start-color: var(
-          --war-context-divider-color,
-          var(--war-color-border)
-        );
-      }
-      [part='group-label'] {
-        color: var(
-          --war-context-group-label-color,
-          var(--war-color-on-surface-muted)
-        );
-      }
-      :host([stagger]) li {
-        animation: war-context-in 150ms both;
-      }
-      @keyframes war-context-in {
-        from {
-          opacity: 0;
-          transform: translateY(0.25rem);
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        :host([stagger]) li {
-          animation: none;
-        }
-      }
-      @media print {
-        :host(:not([print-mode='default'])) [part='panel'] {
-          display: none !important;
-        }
-      }
-    `];
-	lastCommand = "";
-	contrastWarned = !1;
-	pending = "";
-	undoStack;
-	loadingChildren = /* @__PURE__ */ new Set();
-	constructor() {
-		super(), Object.assign(this, {
-			trigger: "contextmenu longpress",
-			placement: "right-start",
-			offset: 2,
-			targets: "",
-			confirmDestructive: !1,
-			confirmLabel: "",
-			undoLabel: "",
-			selectionCount: 0,
-			stagger: 0,
-			returnFocus: !0
-		});
-	}
+	static styles = Dn;
 	connectedCallback() {
-		super.connectedCallback();
-		let e = this.ownerDocument, t = (e) => {
-			let t = e, n = t.composedPath()[0];
-			(this.has_("contextmenu") || this.has_("longpress")) && (this.capture(n), this.anchorPoint = t.clientX || t.clientY ? {
-				x: t.clientX,
-				y: t.clientY
-			} : void 0);
-		}, n = (e) => {
-			e.composedPath().some((e) => e instanceof Element && e.matches("[part=\"panel\"]")) || (this.has_("contextmenu") || this.has_("longpress")) && (t(e), this.open && e.type === "pointerdown" && e.button === 0 && this.hide("outside"));
-		}, r = (e) => {
-			let { key: t, shiftKey: n } = e;
-			(t === "ContextMenu" || n && t === "F10") && (this.anchorPoint = void 0);
-		}, i = (e) => {
-			if (!this.targets || this.disabled) return;
-			let n = e.composedPath()[0].closest?.(this.targets);
-			n && (e.preventDefault(), t(e), this.hide("group").then(async () => {
-				this.anchor = n, await this.show("contextmenu");
-			}));
-		}, a = () => {
-			globalThis.process?.env?.NODE_ENV === "production" || this.contrastWarned || this.contrastReport().then((e) => {
-				let t = e.filter((e) => !e.pass);
-				t.length && !this.contrastWarned && (this.contrastWarned = !0, console.warn(`war-context-menu: contrast below WCAG AA: ${t.map((e) => `${e.name} ${e.ratio}:1 (needs ${e.required}:1)`).join("; ")}`));
-			});
-		};
-		this.addEventListener("war-after-open", a), this.disposables.add(() => this.removeEventListener("war-after-open", a)), this.addEventListener("contextmenu", n, !0), this.addEventListener("pointerdown", n, !0), this.addEventListener("keydown", r, !0), e.addEventListener("contextmenu", i), this.disposables.add(() => {
-			this.removeEventListener("contextmenu", n, !0), this.removeEventListener("pointerdown", n, !0), this.removeEventListener("keydown", r, !0), e.removeEventListener("contextmenu", i);
-		});
-	}
-	has_(e) {
-		return this.trigger.split(/[\s|]+/).includes(e);
-	}
-	capture(e, t) {
-		this.contextData = t ?? { ...e.closest("[data-context]")?.dataset }, this.contextItems && (this.items = this.contextItems(this.contextData));
-	}
-	async contrastReport() {
-		return (await r(this, "diagnostics"))?.contrastReport(this) ?? [];
-	}
-	async openAt(e, t, n) {
-		if (!Number.isFinite(e) || !Number.isFinite(t)) return console.warn(`war-context-menu: invalid coordinates ${e}, ${t}`), !1;
-		n !== void 0 && (this.contextData = n, this.contextItems && (this.items = this.contextItems(n))), this.anchorPoint = {
-			x: e,
-			y: t
-		};
-		let r = await this.show("api");
-		return await this.reposition(), r;
-	}
-	openForElement(e) {
-		return this.capture(e), this.anchorPoint = void 0, this.anchor = e, this.show("api");
-	}
-	async validate() {
-		return (await r(this, "diagnostics"))?.validate(this) ?? [];
+		let e = $(this);
+		super.connectedCallback(), e.bindOwnTriggers(), e.bindDelegatedTrigger(), e.bindContrastWarning();
 	}
 	visibleItems(e) {
-		let t = /* @__PURE__ */ new Set(), n = super.visibleItems(e).filter((e) => {
-			let n = !!e && !!e.id && !t.has(e.id) && !e.hidden;
-			return n && t.add(e.id), n && e.load && (e.children ??= []), n;
-		}), r = [];
-		return this.selectionCount > 1 && r.push({
+		let t = $(this), n = /* @__PURE__ */ new Set(), r = super.visibleItems(e).filter((e) => {
+			let t = !!e && !!e.id && !n.has(e.id) && !e.hidden;
+			return t && n.add(e.id), t && e.load && (e.children ??= []), t;
+		}), i = [];
+		return this.selectionCount > 1 && i.push({
 			id: "__count",
 			type: "label",
 			label: `${this.format.number(this.selectionCount)} ✓`
-		}), this.undoStack && !e && n.push({
+		}), t.undoStack && !e && r.push({
 			id: "__undo",
-			label: this.undoLabel || `↶ ${this.undoStack.item.label}`
-		}), [...r, ...n];
+			label: this.undoLabel || `↶ ${t.undoStack.item.label}`
+		}), [...i, ...r];
 	}
 	async activateItem(e) {
-		let t = typeof e == "string" ? e : e.id;
-		if (t === "__undo" && this.undoStack) {
-			let { item: e, context: t } = this.undoStack;
-			this.undoStack = void 0, await this.run(e, e.undo, t), this.hide("select");
+		let t = $(this), n = typeof e == "string" ? e : e.id;
+		if (n === "__undo" && t.undoStack) {
+			let { item: e, context: n } = t.undoStack;
+			t.undoStack = void 0, await t.run(e, e.undo, n), this.hide("select");
 			return;
 		}
-		let n = typeof e == "string" ? this.visibleItems().find((e) => e.id === t) : e;
-		if (n) {
-			if (!n.disabled && !n.children && !n.load) {
-				if (!this.fire("before-select", { id: t }, !0)) return;
-				if (this.confirmDestructive && n.tone === "danger" && this.pending !== t) {
-					this.pending = t, this.warn(this.confirmLabel || `${n.label}? ↵`);
+		let r = typeof e == "string" ? this.visibleItems().find((e) => e.id === n) : e;
+		if (r) {
+			if (!r.disabled && !r.children && !r.load) {
+				if (!this.fire("before-select", { id: n }, !0)) return;
+				if (this.confirmDestructive && r.tone === "danger" && t.pending !== n) {
+					t.pending = n, this.warn(this.confirmLabel || `${r.label}? ↵`);
 					return;
 				}
 			}
-			this.pending = "", n.load ? this.openSubmenu(n.id, !0) : (await super.activateItem(n), n.disabled || n.children || n.action && (this.lastCommand = n.id, await this.run(n, n.action, this.contextData) && n.undo && (this.undoStack = {
-				item: n,
+			t.pending = "", r.load ? this.openSubmenu(r.id, !0) : (await super.activateItem(r), r.disabled || r.children || r.action && (this.lastCommand = r.id, await t.run(r, r.action, this.contextData) && r.undo && (t.undoStack = {
+				item: r,
 				context: this.contextData
 			})));
 		}
 	}
-	async run(e, t, n) {
-		try {
-			return await t?.(n), !0;
-		} catch (t) {
-			return this.fire("action-error", {
-				id: e.id,
-				error: String(t)
-			}), !1;
-		}
-	}
 	openSubmenu(e, t) {
-		let n = (t) => {
-			for (let r of t) {
-				if (r.id === e) return r;
-				let t = r.children && n(r.children);
+		let n = $(this), r = (t) => {
+			for (let n of t) {
+				if (n.id === e) return n;
+				let t = n.children && r(n.children);
 				if (t) return t;
 			}
-		}, r = n(this.source);
-		if (r?.load && !r.children?.length) {
-			if (this.loadingChildren.has(e)) return;
-			this.loadingChildren.add(e), r.children = [{
+		}, i = r(this.source);
+		if (i?.load && !i.children?.length) {
+			if (n.loadingChildren.has(e)) return;
+			n.loadingChildren.add(e), i.children = [{
 				id: `${e}-loading`,
 				label: "…",
 				disabled: !0
-			}], r.load().catch((t) => (this.fire("action-error", {
+			}], i.load().catch((t) => (this.fire("action-error", {
 				id: e,
 				error: String(t)
-			}), [])).then((n) => {
-				r.children = n, this.loadingChildren.delete(e), this.requestUpdate(), t && super.openSubmenu(e, !0);
+			}), [])).then((r) => {
+				i.children = r, n.loadingChildren.delete(e), this.requestUpdate(), t && super.openSubmenu(e, !0);
 			});
 		}
 		super.openSubmenu(e, t);
 	}
 	willUpdate(e) {
-		super.willUpdate(e), e.has("open") && !this.open && (this.pending = "");
+		let t = $(this);
+		super.willUpdate(e), e.has("open") && !this.open && (t.pending = "");
 	}
 	updated(e) {
 		super.updated(e), this.stagger && this.renderRoot.querySelectorAll("li").forEach((e, t) => {
@@ -3881,5 +4208,5 @@ var Gt = class extends $ {
 		return super.renderTriggerSlot();
 	}
 };
-a("context-menu", Gt);
-export { ut as _, At as a, Dt as c, pt as d, St as f, ht as g, xt as h, Z as i, q as l, _t as m, $ as n, jt as o, mt as p, Vt as r, Tt as s, Gt as t, bt as u, gt as v, vt as y };
+a("context-menu", jn);
+export { ft as _, Lt as a, jt as c, ht as d, wt as f, _t as g, Ct as h, X as i, G as l, yt as m, Q as n, zt as o, gt as p, ln as r, At as s, jn as t, St as u, vt as v, bt as y };

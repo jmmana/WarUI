@@ -1,5 +1,5 @@
 import { n as e, r as t } from "./warui-color.mjs";
-// ../gemini-lote3/packages/themes/dist/tokens/palettes.js
+// packages/themes/dist/tokens/palettes.js
 var n = {
 	blues: {
 		kind: "sequential",

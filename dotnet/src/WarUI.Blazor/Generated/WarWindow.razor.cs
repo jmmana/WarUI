@@ -17,6 +17,63 @@ public partial class WarWindow : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? Dock { get; set; }
+    [Parameter] public string? Src { get; set; }
+    [Parameter] public string? Sandbox { get; set; }
+    [Parameter] public string? AllowedOrigins { get; set; }
+    [Parameter] public string? SyncUrl { get; set; }
+    [Parameter] public double? SheetBelow { get; set; }
+    [Parameter] public JsonElement? Shortcuts { get; set; }
+    [Parameter] public bool? History { get; set; }
+    [Parameter] public double? HistoryLimit { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? Size { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public JsonElement? Unit { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public bool? TestHooks { get; set; }
+    [Parameter] public bool? DiagnosticsPanel { get; set; }
+    [Parameter] public JsonElement? ScheduleFrame { get; set; }
+    [Parameter] public bool? Smooth { get; set; }
+    [Parameter] public JsonElement? SizePresets { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public JsonElement? Layer { get; set; }
+    [Parameter] public bool? AlwaysOnTop { get; set; }
+    [Parameter] public string? ParentId { get; set; }
+    [Parameter] public string? Singleton { get; set; }
+    [Parameter] public string? Group { get; set; }
+    [Parameter] public bool? Pinned { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public bool? Unload { get; set; }
+    [Parameter] public bool? DropTarget { get; set; }
+    [Parameter] public string? Buttons { get; set; }
+    [Parameter] public bool? CloseOnEscape { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public bool? Frameless { get; set; }
+    [Parameter] public double? Opacity { get; set; }
+    [Parameter] public double? BackgroundBlur { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public bool? Grips { get; set; }
+    [Parameter] public string? Animation { get; set; }
+    [Parameter] public bool? Busy { get; set; }
+    [Parameter] public string? BusyMessage { get; set; }
+    [Parameter] public string? Badge { get; set; }
+    [Parameter] public bool? Dirty { get; set; }
+    [Parameter] public string? DirtyMessage { get; set; }
+    [Parameter] public double? Timeout { get; set; }
+    [Parameter] public bool? Collapsed { get; set; }
     [Parameter] public bool? Open { get; set; }
     [Parameter] public string? Heading { get; set; }
     [Parameter] public string? Subtitle { get; set; }
@@ -50,63 +107,6 @@ public partial class WarWindow : IAsyncDisposable
     [Parameter] public double? SnapDistance { get; set; }
     [Parameter] public bool? Inertia { get; set; }
     [Parameter] public double? Friction { get; set; }
-    [Parameter] public JsonElement? ScheduleFrame { get; set; }
-    [Parameter] public bool? Smooth { get; set; }
-    [Parameter] public JsonElement? SizePresets { get; set; }
-    [Parameter] public string? PersistKey { get; set; }
-    [Parameter] public JsonElement? Layer { get; set; }
-    [Parameter] public bool? AlwaysOnTop { get; set; }
-    [Parameter] public string? ParentId { get; set; }
-    [Parameter] public string? Singleton { get; set; }
-    [Parameter] public string? Group { get; set; }
-    [Parameter] public bool? Pinned { get; set; }
-    [Parameter] public bool? Lazy { get; set; }
-    [Parameter] public bool? Unload { get; set; }
-    [Parameter] public bool? DropTarget { get; set; }
-    [Parameter] public string? Buttons { get; set; }
-    [Parameter] public bool? CloseOnEscape { get; set; }
-    [Parameter] public string? Label { get; set; }
-    [Parameter] public bool? Frameless { get; set; }
-    [Parameter] public double? Opacity { get; set; }
-    [Parameter] public double? BackgroundBlur { get; set; }
-    [Parameter] public string? Density { get; set; }
-    [Parameter] public bool? Grips { get; set; }
-    [Parameter] public string? Animation { get; set; }
-    [Parameter] public bool? Busy { get; set; }
-    [Parameter] public string? BusyMessage { get; set; }
-    [Parameter] public string? Badge { get; set; }
-    [Parameter] public bool? Dirty { get; set; }
-    [Parameter] public string? DirtyMessage { get; set; }
-    [Parameter] public double? Timeout { get; set; }
-    [Parameter] public bool? Collapsed { get; set; }
-    [Parameter] public JsonElement? Dock { get; set; }
-    [Parameter] public string? Src { get; set; }
-    [Parameter] public string? Sandbox { get; set; }
-    [Parameter] public string? AllowedOrigins { get; set; }
-    [Parameter] public string? SyncUrl { get; set; }
-    [Parameter] public double? SheetBelow { get; set; }
-    [Parameter] public JsonElement? Shortcuts { get; set; }
-    [Parameter] public bool? History { get; set; }
-    [Parameter] public double? HistoryLimit { get; set; }
-    [Parameter] public string? Description { get; set; }
-    [Parameter] public string? AnnounceLevel { get; set; }
-    [Parameter] public string? TextAlternative { get; set; }
-    [Parameter] public string? Motion { get; set; }
-    [Parameter] public JsonElement? Theme { get; set; }
-    [Parameter] public JsonElement? Size { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public JsonElement? NumberFormat { get; set; }
-    [Parameter] public JsonElement? DateFormat { get; set; }
-    [Parameter] public string? Calendar { get; set; }
-    [Parameter] public string? TimeZone { get; set; }
-    [Parameter] public string? NumberingSystem { get; set; }
-    [Parameter] public JsonElement? Unit { get; set; }
-    [Parameter] public bool? PseudoLocale { get; set; }
-    [Parameter] public JsonElement? WritingMode { get; set; }
-    [Parameter] public JsonElement? Clock { get; set; }
-    [Parameter] public double? RenderBudget { get; set; }
-    [Parameter] public bool? TestHooks { get; set; }
-    [Parameter] public bool? DiagnosticsPanel { get; set; }
     [Parameter] public JsonElement? OpenedAt { get; set; }
     [Parameter] public JsonElement? BeforeClose { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCreate { get; set; }
@@ -142,6 +142,50 @@ public partial class WarWindow : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["src"] = Src,
+        ["sandbox"] = Sandbox,
+        ["allowed-origins"] = AllowedOrigins,
+        ["sync-url"] = SyncUrl,
+        ["sheet-below"] = SheetBelow,
+        ["history"] = History,
+        ["history-limit"] = HistoryLimit,
+        ["description"] = Description,
+        ["announce-level"] = AnnounceLevel,
+        ["text-alternative"] = TextAlternative,
+        ["motion"] = Motion,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["numbering-system"] = NumberingSystem,
+        ["pseudo-locale"] = PseudoLocale,
+        ["render-budget"] = RenderBudget,
+        ["test-hooks"] = TestHooks,
+        ["diagnostics-panel"] = DiagnosticsPanel,
+        ["smooth"] = Smooth,
+        ["persist-key"] = PersistKey,
+        ["always-on-top"] = AlwaysOnTop,
+        ["parent"] = ParentId,
+        ["singleton"] = Singleton,
+        ["group"] = Group,
+        ["pinned"] = Pinned,
+        ["lazy"] = Lazy,
+        ["unload"] = Unload,
+        ["drop-target"] = DropTarget,
+        ["buttons"] = Buttons,
+        ["close-on-escape"] = CloseOnEscape,
+        ["label"] = Label,
+        ["frameless"] = Frameless,
+        ["opacity"] = Opacity,
+        ["background-blur"] = BackgroundBlur,
+        ["density"] = Density,
+        ["grips"] = Grips,
+        ["animation"] = Animation,
+        ["busy"] = Busy,
+        ["busy-message"] = BusyMessage,
+        ["badge"] = Badge,
+        ["dirty"] = Dirty,
+        ["dirty-message"] = DirtyMessage,
+        ["timeout"] = Timeout,
+        ["collapsed"] = Collapsed,
         ["open"] = Open,
         ["heading"] = Heading,
         ["subtitle"] = Subtitle,
@@ -173,50 +217,6 @@ public partial class WarWindow : IAsyncDisposable
         ["snap-distance"] = SnapDistance,
         ["inertia"] = Inertia,
         ["friction"] = Friction,
-        ["smooth"] = Smooth,
-        ["persist-key"] = PersistKey,
-        ["always-on-top"] = AlwaysOnTop,
-        ["parent"] = ParentId,
-        ["singleton"] = Singleton,
-        ["group"] = Group,
-        ["pinned"] = Pinned,
-        ["lazy"] = Lazy,
-        ["unload"] = Unload,
-        ["drop-target"] = DropTarget,
-        ["buttons"] = Buttons,
-        ["close-on-escape"] = CloseOnEscape,
-        ["label"] = Label,
-        ["frameless"] = Frameless,
-        ["opacity"] = Opacity,
-        ["background-blur"] = BackgroundBlur,
-        ["density"] = Density,
-        ["grips"] = Grips,
-        ["animation"] = Animation,
-        ["busy"] = Busy,
-        ["busy-message"] = BusyMessage,
-        ["badge"] = Badge,
-        ["dirty"] = Dirty,
-        ["dirty-message"] = DirtyMessage,
-        ["timeout"] = Timeout,
-        ["collapsed"] = Collapsed,
-        ["src"] = Src,
-        ["sandbox"] = Sandbox,
-        ["allowed-origins"] = AllowedOrigins,
-        ["sync-url"] = SyncUrl,
-        ["sheet-below"] = SheetBelow,
-        ["history"] = History,
-        ["history-limit"] = HistoryLimit,
-        ["description"] = Description,
-        ["announce-level"] = AnnounceLevel,
-        ["text-alternative"] = TextAlternative,
-        ["motion"] = Motion,
-        ["calendar"] = Calendar,
-        ["time-zone"] = TimeZone,
-        ["numbering-system"] = NumberingSystem,
-        ["pseudo-locale"] = PseudoLocale,
-        ["render-budget"] = RenderBudget,
-        ["test-hooks"] = TestHooks,
-        ["diagnostics-panel"] = DiagnosticsPanel,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -256,6 +256,63 @@ public partial class WarWindow : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["dock"] = Dock,
+            ["src"] = Src,
+            ["sandbox"] = Sandbox,
+            ["allowedOrigins"] = AllowedOrigins,
+            ["syncUrl"] = SyncUrl,
+            ["sheetBelow"] = SheetBelow,
+            ["shortcuts"] = Shortcuts,
+            ["history"] = History,
+            ["historyLimit"] = HistoryLimit,
+            ["description"] = Description,
+            ["announceLevel"] = AnnounceLevel,
+            ["textAlternative"] = TextAlternative,
+            ["motion"] = Motion,
+            ["theme"] = Theme,
+            ["size"] = Size,
+            ["messages"] = Messages,
+            ["numberFormat"] = NumberFormat,
+            ["dateFormat"] = DateFormat,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["numberingSystem"] = NumberingSystem,
+            ["unit"] = Unit,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["clock"] = Clock,
+            ["renderBudget"] = RenderBudget,
+            ["testHooks"] = TestHooks,
+            ["diagnosticsPanel"] = DiagnosticsPanel,
+            ["scheduleFrame"] = ScheduleFrame,
+            ["smooth"] = Smooth,
+            ["sizePresets"] = SizePresets,
+            ["persistKey"] = PersistKey,
+            ["layer"] = Layer,
+            ["alwaysOnTop"] = AlwaysOnTop,
+            ["parentId"] = ParentId,
+            ["singleton"] = Singleton,
+            ["group"] = Group,
+            ["pinned"] = Pinned,
+            ["lazy"] = Lazy,
+            ["unload"] = Unload,
+            ["dropTarget"] = DropTarget,
+            ["buttons"] = Buttons,
+            ["closeOnEscape"] = CloseOnEscape,
+            ["label"] = Label,
+            ["frameless"] = Frameless,
+            ["opacity"] = Opacity,
+            ["backgroundBlur"] = BackgroundBlur,
+            ["density"] = Density,
+            ["grips"] = Grips,
+            ["animation"] = Animation,
+            ["busy"] = Busy,
+            ["busyMessage"] = BusyMessage,
+            ["badge"] = Badge,
+            ["dirty"] = Dirty,
+            ["dirtyMessage"] = DirtyMessage,
+            ["timeout"] = Timeout,
+            ["collapsed"] = Collapsed,
             ["open"] = Open,
             ["heading"] = Heading,
             ["subtitle"] = Subtitle,
@@ -289,63 +346,6 @@ public partial class WarWindow : IAsyncDisposable
             ["snapDistance"] = SnapDistance,
             ["inertia"] = Inertia,
             ["friction"] = Friction,
-            ["scheduleFrame"] = ScheduleFrame,
-            ["smooth"] = Smooth,
-            ["sizePresets"] = SizePresets,
-            ["persistKey"] = PersistKey,
-            ["layer"] = Layer,
-            ["alwaysOnTop"] = AlwaysOnTop,
-            ["parentId"] = ParentId,
-            ["singleton"] = Singleton,
-            ["group"] = Group,
-            ["pinned"] = Pinned,
-            ["lazy"] = Lazy,
-            ["unload"] = Unload,
-            ["dropTarget"] = DropTarget,
-            ["buttons"] = Buttons,
-            ["closeOnEscape"] = CloseOnEscape,
-            ["label"] = Label,
-            ["frameless"] = Frameless,
-            ["opacity"] = Opacity,
-            ["backgroundBlur"] = BackgroundBlur,
-            ["density"] = Density,
-            ["grips"] = Grips,
-            ["animation"] = Animation,
-            ["busy"] = Busy,
-            ["busyMessage"] = BusyMessage,
-            ["badge"] = Badge,
-            ["dirty"] = Dirty,
-            ["dirtyMessage"] = DirtyMessage,
-            ["timeout"] = Timeout,
-            ["collapsed"] = Collapsed,
-            ["dock"] = Dock,
-            ["src"] = Src,
-            ["sandbox"] = Sandbox,
-            ["allowedOrigins"] = AllowedOrigins,
-            ["syncUrl"] = SyncUrl,
-            ["sheetBelow"] = SheetBelow,
-            ["shortcuts"] = Shortcuts,
-            ["history"] = History,
-            ["historyLimit"] = HistoryLimit,
-            ["description"] = Description,
-            ["announceLevel"] = AnnounceLevel,
-            ["textAlternative"] = TextAlternative,
-            ["motion"] = Motion,
-            ["theme"] = Theme,
-            ["size"] = Size,
-            ["messages"] = Messages,
-            ["numberFormat"] = NumberFormat,
-            ["dateFormat"] = DateFormat,
-            ["calendar"] = Calendar,
-            ["timeZone"] = TimeZone,
-            ["numberingSystem"] = NumberingSystem,
-            ["unit"] = Unit,
-            ["pseudoLocale"] = PseudoLocale,
-            ["writingMode"] = WritingMode,
-            ["clock"] = Clock,
-            ["renderBudget"] = RenderBudget,
-            ["testHooks"] = TestHooks,
-            ["diagnosticsPanel"] = DiagnosticsPanel,
             ["openedAt"] = OpenedAt,
             ["beforeClose"] = BeforeClose,
         });

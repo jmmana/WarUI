@@ -17,34 +17,40 @@ public partial class WarEmptyState : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public string? Title { get; set; }
-    [Parameter] public string? Description { get; set; }
-    [Parameter] public JsonElement? Type { get; set; }
-    [Parameter] public JsonElement? Illustration { get; set; }
-    [Parameter] public JsonElement? Icon { get; set; }
-    [Parameter] public string? Tone { get; set; }
-    [Parameter] public string? Appearance { get; set; }
-    [Parameter] public string? Size { get; set; }
-    [Parameter] public string? Shape { get; set; }
-    [Parameter] public string? Query { get; set; }
-    [Parameter] public string? Details { get; set; }
-    [Parameter] public string? HelpUrl { get; set; }
-    [Parameter] public string? Date { get; set; }
-    [Parameter] public JsonElement? Online { get; set; }
-    [Parameter] public bool? Loading { get; set; }
-    [Parameter] public string? Variant { get; set; }
-    [Parameter] public string? For { get; set; }
-    [Parameter] public string? Layout { get; set; }
-    [Parameter] public string? Align { get; set; }
-    [Parameter] public JsonElement? MaxWidth { get; set; }
-    [Parameter] public bool? Sticky { get; set; }
-    [Parameter] public JsonElement? StickyOffset { get; set; }
-    [Parameter] public bool? Responsive { get; set; }
-    [Parameter] public double? Delay { get; set; }
-    [Parameter] public bool? Transition { get; set; }
-    [Parameter] public bool? Filled { get; set; }
-    [Parameter] public JsonElement? CanCreate { get; set; }
-    [Parameter] public string? CreateReason { get; set; }
+    [Parameter] public JsonElement? Metric { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? UnitSystem { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public JsonElement? LineHeight { get; set; }
+    [Parameter] public JsonElement? RenderBudget { get; set; }
+    [Parameter] public JsonElement? MaxPoints { get; set; }
+    [Parameter] public JsonElement? Sampling { get; set; }
+    [Parameter] public bool? AnimateContent { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public JsonElement? MinSize { get; set; }
+    [Parameter] public bool? ErrorState { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public JsonElement? EmptyBodies { get; set; }
+    [Parameter] public bool? TestHooks { get; set; }
+    [Parameter] public string? FixedLocale { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public bool? RelativeDate { get; set; }
+    [Parameter] public bool? Bidi { get; set; }
+    [Parameter] public JsonElement? Abbreviate { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public JsonElement? Collator { get; set; }
+    [Parameter] public string? Dir { get; set; }
+    [Parameter] public string? Lang { get; set; }
     [Parameter] public string? CreateDenied { get; set; }
     [Parameter] public bool? ImportEnabled { get; set; }
     [Parameter] public double? FilterCount { get; set; }
@@ -76,41 +82,35 @@ public partial class WarEmptyState : IAsyncDisposable
     [Parameter] public bool? ShowOnFocus { get; set; }
     [Parameter] public string? Motion { get; set; }
     [Parameter] public bool? TouchTargets { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public JsonElement? NumberFormat { get; set; }
-    [Parameter] public JsonElement? DateFormat { get; set; }
-    [Parameter] public string? Calendar { get; set; }
-    [Parameter] public string? TimeZone { get; set; }
-    [Parameter] public bool? RelativeDate { get; set; }
-    [Parameter] public bool? Bidi { get; set; }
-    [Parameter] public JsonElement? Abbreviate { get; set; }
-    [Parameter] public string? NumberingSystem { get; set; }
-    [Parameter] public JsonElement? Collator { get; set; }
-    [Parameter] public JsonElement? Metric { get; set; }
-    [Parameter] public string? Currency { get; set; }
-    [Parameter] public string? Unit { get; set; }
-    [Parameter] public string? UnitSystem { get; set; }
-    [Parameter] public bool? PseudoLocale { get; set; }
-    [Parameter] public string? WritingMode { get; set; }
-    [Parameter] public JsonElement? LineHeight { get; set; }
-    [Parameter] public JsonElement? RenderBudget { get; set; }
-    [Parameter] public JsonElement? MaxPoints { get; set; }
-    [Parameter] public JsonElement? Sampling { get; set; }
-    [Parameter] public bool? AnimateContent { get; set; }
-    [Parameter] public bool? LazyParts { get; set; }
-    [Parameter] public string? ResizeMode { get; set; }
-    [Parameter] public JsonElement? MinSize { get; set; }
-    [Parameter] public bool? ErrorState { get; set; }
-    [Parameter] public bool? Invalid { get; set; }
-    [Parameter] public JsonElement? EmptyBodies { get; set; }
-    [Parameter] public bool? TestHooks { get; set; }
-    [Parameter] public string? FixedLocale { get; set; }
-    [Parameter] public JsonElement? Clock { get; set; }
-    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public JsonElement? Type { get; set; }
+    [Parameter] public JsonElement? Illustration { get; set; }
+    [Parameter] public JsonElement? Icon { get; set; }
+    [Parameter] public string? Tone { get; set; }
+    [Parameter] public string? Appearance { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Shape { get; set; }
+    [Parameter] public string? Query { get; set; }
+    [Parameter] public string? Details { get; set; }
+    [Parameter] public string? HelpUrl { get; set; }
+    [Parameter] public string? Date { get; set; }
+    [Parameter] public JsonElement? Online { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? For { get; set; }
+    [Parameter] public string? Layout { get; set; }
+    [Parameter] public string? Align { get; set; }
+    [Parameter] public JsonElement? MaxWidth { get; set; }
+    [Parameter] public bool? Sticky { get; set; }
+    [Parameter] public JsonElement? StickyOffset { get; set; }
+    [Parameter] public bool? Responsive { get; set; }
+    [Parameter] public double? Delay { get; set; }
+    [Parameter] public bool? Transition { get; set; }
+    [Parameter] public bool? Filled { get; set; }
+    [Parameter] public JsonElement? CanCreate { get; set; }
+    [Parameter] public string? CreateReason { get; set; }
     [Parameter] public JsonElement? RestoreFocusTo { get; set; }
-    [Parameter] public string? Dir { get; set; }
-    [Parameter] public string? Lang { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAnnounce { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLocalechange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAction { get; set; }
@@ -128,27 +128,27 @@ public partial class WarEmptyState : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["title"] = Title,
-        ["description"] = Description,
-        ["tone"] = Tone,
-        ["appearance"] = Appearance,
-        ["size"] = Size,
-        ["shape"] = Shape,
-        ["query"] = Query,
-        ["details"] = Details,
-        ["help-url"] = HelpUrl,
-        ["date"] = Date,
-        ["loading"] = Loading,
-        ["variant"] = Variant,
-        ["for"] = For,
-        ["layout"] = Layout,
-        ["align"] = Align,
-        ["sticky"] = Sticky,
-        ["responsive"] = Responsive,
-        ["delay"] = Delay,
-        ["transition"] = Transition,
-        ["filled"] = Filled,
-        ["create-reason"] = CreateReason,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["unit-system"] = UnitSystem,
+        ["pseudo-locale"] = PseudoLocale,
+        ["writing-mode"] = WritingMode,
+        ["animate-content"] = AnimateContent,
+        ["lazy-parts"] = LazyParts,
+        ["resize-mode"] = ResizeMode,
+        ["errorState"] = ErrorState,
+        ["invalid"] = Invalid,
+        ["test-hooks"] = TestHooks,
+        ["fixed-locale"] = FixedLocale,
+        ["lazy"] = Lazy,
+        ["locale"] = Locale,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["relative-date"] = RelativeDate,
+        ["bidi"] = Bidi,
+        ["numbering-system"] = NumberingSystem,
+        ["dir"] = Dir,
+        ["lang"] = Lang,
         ["create-denied"] = CreateDenied,
         ["import-enabled"] = ImportEnabled,
         ["filter-count"] = FilterCount,
@@ -171,27 +171,27 @@ public partial class WarEmptyState : IAsyncDisposable
         ["show-on-focus"] = ShowOnFocus,
         ["motion"] = Motion,
         ["touch-targets"] = TouchTargets,
-        ["locale"] = Locale,
-        ["calendar"] = Calendar,
-        ["time-zone"] = TimeZone,
-        ["relative-date"] = RelativeDate,
-        ["bidi"] = Bidi,
-        ["numbering-system"] = NumberingSystem,
-        ["currency"] = Currency,
-        ["unit"] = Unit,
-        ["unit-system"] = UnitSystem,
-        ["pseudo-locale"] = PseudoLocale,
-        ["writing-mode"] = WritingMode,
-        ["animate-content"] = AnimateContent,
-        ["lazy-parts"] = LazyParts,
-        ["resize-mode"] = ResizeMode,
-        ["errorState"] = ErrorState,
-        ["invalid"] = Invalid,
-        ["test-hooks"] = TestHooks,
-        ["fixed-locale"] = FixedLocale,
-        ["lazy"] = Lazy,
-        ["dir"] = Dir,
-        ["lang"] = Lang,
+        ["title"] = Title,
+        ["description"] = Description,
+        ["tone"] = Tone,
+        ["appearance"] = Appearance,
+        ["size"] = Size,
+        ["shape"] = Shape,
+        ["query"] = Query,
+        ["details"] = Details,
+        ["help-url"] = HelpUrl,
+        ["date"] = Date,
+        ["loading"] = Loading,
+        ["variant"] = Variant,
+        ["for"] = For,
+        ["layout"] = Layout,
+        ["align"] = Align,
+        ["sticky"] = Sticky,
+        ["responsive"] = Responsive,
+        ["delay"] = Delay,
+        ["transition"] = Transition,
+        ["filled"] = Filled,
+        ["create-reason"] = CreateReason,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -215,34 +215,40 @@ public partial class WarEmptyState : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["title"] = Title,
-            ["description"] = Description,
-            ["type"] = Type,
-            ["illustration"] = Illustration,
-            ["icon"] = Icon,
-            ["tone"] = Tone,
-            ["appearance"] = Appearance,
-            ["size"] = Size,
-            ["shape"] = Shape,
-            ["query"] = Query,
-            ["details"] = Details,
-            ["helpUrl"] = HelpUrl,
-            ["date"] = Date,
-            ["online"] = Online,
-            ["loading"] = Loading,
-            ["variant"] = Variant,
-            ["for"] = For,
-            ["layout"] = Layout,
-            ["align"] = Align,
-            ["maxWidth"] = MaxWidth,
-            ["sticky"] = Sticky,
-            ["stickyOffset"] = StickyOffset,
-            ["responsive"] = Responsive,
-            ["delay"] = Delay,
-            ["transition"] = Transition,
-            ["filled"] = Filled,
-            ["canCreate"] = CanCreate,
-            ["createReason"] = CreateReason,
+            ["metric"] = Metric,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["unitSystem"] = UnitSystem,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["renderBudget"] = RenderBudget,
+            ["maxPoints"] = MaxPoints,
+            ["sampling"] = Sampling,
+            ["animateContent"] = AnimateContent,
+            ["lazyParts"] = LazyParts,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["errorState"] = ErrorState,
+            ["invalid"] = Invalid,
+            ["emptyBodies"] = EmptyBodies,
+            ["testHooks"] = TestHooks,
+            ["fixedLocale"] = FixedLocale,
+            ["clock"] = Clock,
+            ["lazy"] = Lazy,
+            ["locale"] = Locale,
+            ["messages"] = Messages,
+            ["numberFormat"] = NumberFormat,
+            ["dateFormat"] = DateFormat,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["relativeDate"] = RelativeDate,
+            ["bidi"] = Bidi,
+            ["abbreviate"] = Abbreviate,
+            ["numberingSystem"] = NumberingSystem,
+            ["collator"] = Collator,
+            ["dir"] = Dir,
+            ["lang"] = Lang,
             ["createDenied"] = CreateDenied,
             ["importEnabled"] = ImportEnabled,
             ["filterCount"] = FilterCount,
@@ -274,41 +280,35 @@ public partial class WarEmptyState : IAsyncDisposable
             ["showOnFocus"] = ShowOnFocus,
             ["motion"] = Motion,
             ["touchTargets"] = TouchTargets,
-            ["locale"] = Locale,
-            ["messages"] = Messages,
-            ["numberFormat"] = NumberFormat,
-            ["dateFormat"] = DateFormat,
-            ["calendar"] = Calendar,
-            ["timeZone"] = TimeZone,
-            ["relativeDate"] = RelativeDate,
-            ["bidi"] = Bidi,
-            ["abbreviate"] = Abbreviate,
-            ["numberingSystem"] = NumberingSystem,
-            ["collator"] = Collator,
-            ["metric"] = Metric,
-            ["currency"] = Currency,
-            ["unit"] = Unit,
-            ["unitSystem"] = UnitSystem,
-            ["pseudoLocale"] = PseudoLocale,
-            ["writingMode"] = WritingMode,
-            ["lineHeight"] = LineHeight,
-            ["renderBudget"] = RenderBudget,
-            ["maxPoints"] = MaxPoints,
-            ["sampling"] = Sampling,
-            ["animateContent"] = AnimateContent,
-            ["lazyParts"] = LazyParts,
-            ["resizeMode"] = ResizeMode,
-            ["minSize"] = MinSize,
-            ["errorState"] = ErrorState,
-            ["invalid"] = Invalid,
-            ["emptyBodies"] = EmptyBodies,
-            ["testHooks"] = TestHooks,
-            ["fixedLocale"] = FixedLocale,
-            ["clock"] = Clock,
-            ["lazy"] = Lazy,
+            ["title"] = Title,
+            ["description"] = Description,
+            ["type"] = Type,
+            ["illustration"] = Illustration,
+            ["icon"] = Icon,
+            ["tone"] = Tone,
+            ["appearance"] = Appearance,
+            ["size"] = Size,
+            ["shape"] = Shape,
+            ["query"] = Query,
+            ["details"] = Details,
+            ["helpUrl"] = HelpUrl,
+            ["date"] = Date,
+            ["online"] = Online,
+            ["loading"] = Loading,
+            ["variant"] = Variant,
+            ["for"] = For,
+            ["layout"] = Layout,
+            ["align"] = Align,
+            ["maxWidth"] = MaxWidth,
+            ["sticky"] = Sticky,
+            ["stickyOffset"] = StickyOffset,
+            ["responsive"] = Responsive,
+            ["delay"] = Delay,
+            ["transition"] = Transition,
+            ["filled"] = Filled,
+            ["canCreate"] = CanCreate,
+            ["createReason"] = CreateReason,
             ["restoreFocusTo"] = RestoreFocusTo,
-            ["dir"] = Dir,
-            ["lang"] = Lang,
         });
     }
 

@@ -262,6 +262,7 @@ type NativeElement = HTMLElement & {
   loading?: boolean;
   cacheResults?: boolean;
   paged?: boolean;
+  requestCache?: WarSelectRequestCache | undefined;
   restoreScroll?: boolean;
   instrument?: boolean;
   unstyled?: boolean;
@@ -282,7 +283,6 @@ type NativeElement = HTMLElement & {
   normalizeSearch?: ((text: string) => string) | undefined;
   indexSearch?: boolean;
   loadMoreThreshold?: number;
-  requestCache?: WarSelectRequestCache | undefined;
   staleAfter?: number;
   preload?: 'none' | 'hover' | 'focus' | 'intent';
   preloadDelay?: number;
@@ -833,6 +833,9 @@ export const WarSelect = defineComponent({
     loading: { type: Boolean, default: undefined },
     cacheResults: { type: Boolean, default: undefined },
     paged: { type: Boolean, default: undefined },
+    requestCache: {
+      type: null as unknown as PropType<WarSelectRequestCache | undefined>,
+    },
     restoreScroll: { type: Boolean, default: undefined },
     instrument: { type: Boolean, default: undefined },
     unstyled: { type: Boolean, default: undefined },
@@ -861,9 +864,6 @@ export const WarSelect = defineComponent({
     },
     indexSearch: { type: Boolean, default: undefined },
     loadMoreThreshold: Number,
-    requestCache: {
-      type: null as unknown as PropType<WarSelectRequestCache | undefined>,
-    },
     staleAfter: Number,
     preload: {
       type: null as unknown as PropType<'none' | 'hover' | 'focus' | 'intent'>,
@@ -1567,6 +1567,8 @@ export const WarSelect = defineComponent({
         if (props.cacheResults !== undefined)
           node.cacheResults = props.cacheResults;
         if (props.paged !== undefined) node.paged = props.paged;
+        if (props.requestCache !== undefined)
+          node.requestCache = props.requestCache;
         if (props.restoreScroll !== undefined)
           node.restoreScroll = props.restoreScroll;
         if (props.instrument !== undefined) node.instrument = props.instrument;
@@ -1603,8 +1605,6 @@ export const WarSelect = defineComponent({
           node.indexSearch = props.indexSearch;
         if (props.loadMoreThreshold !== undefined)
           node.loadMoreThreshold = props.loadMoreThreshold;
-        if (props.requestCache !== undefined)
-          node.requestCache = props.requestCache;
         if (props.staleAfter !== undefined) node.staleAfter = props.staleAfter;
         if (props.preload !== undefined) node.preload = props.preload;
         if (props.preloadDelay !== undefined)

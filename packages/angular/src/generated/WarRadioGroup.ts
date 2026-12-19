@@ -19,6 +19,49 @@ import type {
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
+  exclusive?: string;
+  persistKey?: string;
+  sensitive?: boolean;
+  saveChoice?: ((value: string) => Promise<void>) | undefined;
+  busy?: boolean;
+  submitValue?: ((value: string) => string) | undefined;
+  loadItems?:
+    | ((signal: AbortSignal) => Promise<readonly WarRadioGroupOption[]>)
+    | undefined;
+  cacheKey?: string;
+  loading?: boolean;
+  errorState?: string;
+  searchable?: boolean;
+  filter?: string;
+  sortBy?: 'none' | 'label' | 'value' | 'price';
+  comparer?:
+    ((a: WarRadioGroupOption, b: WarRadioGroupOption) => number) | undefined;
+  virtual?: boolean;
+  itemHeight?: number;
+  maxItems?: number;
+  presets?: Readonly<Record<string, string>> | undefined;
+  summary?: boolean;
+  summaryTemplate?:
+    ((option: WarRadioGroupOption | undefined) => unknown) | undefined;
+  historyLimit?: number;
+  announce?: 'off' | 'polite' | 'verbose';
+  textAlternative?: 'none' | 'hidden' | 'visible';
+  motion?: 'auto' | 'reduce' | 'full';
+  theme?: '' | 'high-contrast';
+  palette?: '' | 'semantic' | 'safe';
+  fontScale?: number;
+  messages?: WarRadioGroupMessages | undefined;
+  locale?: string;
+  currency?: string;
+  unit?: string;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  numberingSystem?: string;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  testId?: string;
+  clock?: () => number;
+  debug?: boolean;
   options?: readonly WarRadioGroupOption[] | undefined;
   label?: string;
   hint?: string;
@@ -80,49 +123,6 @@ type NativeElement = HTMLElement & {
   asyncValidator?: ((value: string) => Promise<string>) | undefined;
   warn?: WarRadioGroupValidator | undefined;
   parent?: string;
-  exclusive?: string;
-  persistKey?: string;
-  sensitive?: boolean;
-  saveChoice?: ((value: string) => Promise<void>) | undefined;
-  busy?: boolean;
-  submitValue?: ((value: string) => string) | undefined;
-  loadItems?:
-    | ((signal: AbortSignal) => Promise<readonly WarRadioGroupOption[]>)
-    | undefined;
-  cacheKey?: string;
-  loading?: boolean;
-  errorState?: string;
-  searchable?: boolean;
-  filter?: string;
-  sortBy?: 'none' | 'label' | 'value' | 'price';
-  comparer?:
-    ((a: WarRadioGroupOption, b: WarRadioGroupOption) => number) | undefined;
-  virtual?: boolean;
-  itemHeight?: number;
-  maxItems?: number;
-  presets?: Readonly<Record<string, string>> | undefined;
-  summary?: boolean;
-  summaryTemplate?:
-    ((option: WarRadioGroupOption | undefined) => unknown) | undefined;
-  historyLimit?: number;
-  announce?: 'off' | 'polite' | 'verbose';
-  textAlternative?: 'none' | 'hidden' | 'visible';
-  motion?: 'auto' | 'reduce' | 'full';
-  theme?: '' | 'high-contrast';
-  palette?: '' | 'semantic' | 'safe';
-  fontScale?: number;
-  messages?: WarRadioGroupMessages | undefined;
-  locale?: string;
-  currency?: string;
-  unit?: string;
-  numberFormat?: Intl.NumberFormatOptions | undefined;
-  dateFormat?: Intl.DateTimeFormatOptions | undefined;
-  numberingSystem?: string;
-  pseudoLocale?: boolean;
-  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
-  testId?: string;
-  clock?: () => number;
-  debug?: boolean;
   defaultValue?: string;
   name?: string;
   disabled?: boolean;
@@ -160,6 +160,54 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarRadioGroup implements ControlValueAccessor {
+  readonly exclusive = input<string>();
+  readonly persistKey = input<string>();
+  readonly sensitive = input<boolean>();
+  readonly saveChoice = input<((value: string) => Promise<void>) | undefined>();
+  readonly busy = input<boolean>();
+  readonly submitValue = input<((value: string) => string) | undefined>();
+  readonly loadItems = input<
+    | ((signal: AbortSignal) => Promise<readonly WarRadioGroupOption[]>)
+    | undefined
+  >();
+  readonly cacheKey = input<string>();
+  readonly loading = input<boolean>();
+  readonly errorState = input<string>();
+  readonly searchable = input<boolean>();
+  readonly filter = input<string>();
+  readonly sortBy = input<'none' | 'label' | 'value' | 'price'>();
+  readonly comparer = input<
+    ((a: WarRadioGroupOption, b: WarRadioGroupOption) => number) | undefined
+  >();
+  readonly virtual = input<boolean>();
+  readonly itemHeight = input<number>();
+  readonly maxItems = input<number>();
+  readonly presets = input<Readonly<Record<string, string>> | undefined>();
+  readonly summary = input<boolean>();
+  readonly summaryTemplate = input<
+    ((option: WarRadioGroupOption | undefined) => unknown) | undefined
+  >();
+  readonly historyLimit = input<number>();
+  readonly announce = input<'off' | 'polite' | 'verbose'>();
+  readonly textAlternative = input<'none' | 'hidden' | 'visible'>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly theme = input<'' | 'high-contrast'>();
+  readonly palette = input<'' | 'semantic' | 'safe'>();
+  readonly fontScale = input<number>();
+  readonly messages = input<WarRadioGroupMessages | undefined>();
+  readonly locale = input<string>();
+  readonly currency = input<string>();
+  readonly unit = input<string>();
+  readonly numberFormat = input<Intl.NumberFormatOptions | undefined>();
+  readonly dateFormat = input<Intl.DateTimeFormatOptions | undefined>();
+  readonly numberingSystem = input<string>();
+  readonly pseudoLocale = input<boolean>();
+  readonly writingMode = input<
+    'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+  >();
+  readonly testId = input<string>();
+  readonly clock = input<() => number>();
+  readonly debug = input<boolean>();
   readonly options = input<readonly WarRadioGroupOption[] | undefined>();
   readonly label = input<string>();
   readonly hint = input<string>();
@@ -229,54 +277,6 @@ export class WarRadioGroup implements ControlValueAccessor {
   >();
   readonly warn = input<WarRadioGroupValidator | undefined>();
   readonly parent = input<string>();
-  readonly exclusive = input<string>();
-  readonly persistKey = input<string>();
-  readonly sensitive = input<boolean>();
-  readonly saveChoice = input<((value: string) => Promise<void>) | undefined>();
-  readonly busy = input<boolean>();
-  readonly submitValue = input<((value: string) => string) | undefined>();
-  readonly loadItems = input<
-    | ((signal: AbortSignal) => Promise<readonly WarRadioGroupOption[]>)
-    | undefined
-  >();
-  readonly cacheKey = input<string>();
-  readonly loading = input<boolean>();
-  readonly errorState = input<string>();
-  readonly searchable = input<boolean>();
-  readonly filter = input<string>();
-  readonly sortBy = input<'none' | 'label' | 'value' | 'price'>();
-  readonly comparer = input<
-    ((a: WarRadioGroupOption, b: WarRadioGroupOption) => number) | undefined
-  >();
-  readonly virtual = input<boolean>();
-  readonly itemHeight = input<number>();
-  readonly maxItems = input<number>();
-  readonly presets = input<Readonly<Record<string, string>> | undefined>();
-  readonly summary = input<boolean>();
-  readonly summaryTemplate = input<
-    ((option: WarRadioGroupOption | undefined) => unknown) | undefined
-  >();
-  readonly historyLimit = input<number>();
-  readonly announce = input<'off' | 'polite' | 'verbose'>();
-  readonly textAlternative = input<'none' | 'hidden' | 'visible'>();
-  readonly motion = input<'auto' | 'reduce' | 'full'>();
-  readonly theme = input<'' | 'high-contrast'>();
-  readonly palette = input<'' | 'semantic' | 'safe'>();
-  readonly fontScale = input<number>();
-  readonly messages = input<WarRadioGroupMessages | undefined>();
-  readonly locale = input<string>();
-  readonly currency = input<string>();
-  readonly unit = input<string>();
-  readonly numberFormat = input<Intl.NumberFormatOptions | undefined>();
-  readonly dateFormat = input<Intl.DateTimeFormatOptions | undefined>();
-  readonly numberingSystem = input<string>();
-  readonly pseudoLocale = input<boolean>();
-  readonly writingMode = input<
-    'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
-  >();
-  readonly testId = input<string>();
-  readonly clock = input<() => number>();
-  readonly debug = input<boolean>();
   readonly defaultValue = input<string>();
   readonly name = input<string>();
   readonly disabled = input<boolean>();
@@ -295,6 +295,87 @@ export class WarRadioGroup implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const exclusive = this.exclusive();
+      if (exclusive !== undefined) control.exclusive = exclusive;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const sensitive = this.sensitive();
+      if (sensitive !== undefined) control.sensitive = sensitive;
+      const saveChoice = this.saveChoice();
+      if (saveChoice !== undefined) control.saveChoice = saveChoice;
+      const busy = this.busy();
+      if (busy !== undefined) control.busy = busy;
+      const submitValue = this.submitValue();
+      if (submitValue !== undefined) control.submitValue = submitValue;
+      const loadItems = this.loadItems();
+      if (loadItems !== undefined) control.loadItems = loadItems;
+      const cacheKey = this.cacheKey();
+      if (cacheKey !== undefined) control.cacheKey = cacheKey;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const errorState = this.errorState();
+      if (errorState !== undefined) control.errorState = errorState;
+      const searchable = this.searchable();
+      if (searchable !== undefined) control.searchable = searchable;
+      const filter = this.filter();
+      if (filter !== undefined) control.filter = filter;
+      const sortBy = this.sortBy();
+      if (sortBy !== undefined) control.sortBy = sortBy;
+      const comparer = this.comparer();
+      if (comparer !== undefined) control.comparer = comparer;
+      const virtual = this.virtual();
+      if (virtual !== undefined) control.virtual = virtual;
+      const itemHeight = this.itemHeight();
+      if (itemHeight !== undefined) control.itemHeight = itemHeight;
+      const maxItems = this.maxItems();
+      if (maxItems !== undefined) control.maxItems = maxItems;
+      const presets = this.presets();
+      if (presets !== undefined) control.presets = presets;
+      const summary = this.summary();
+      if (summary !== undefined) control.summary = summary;
+      const summaryTemplate = this.summaryTemplate();
+      if (summaryTemplate !== undefined)
+        control.summaryTemplate = summaryTemplate;
+      const historyLimit = this.historyLimit();
+      if (historyLimit !== undefined) control.historyLimit = historyLimit;
+      const announce = this.announce();
+      if (announce !== undefined) control.announce = announce;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const fontScale = this.fontScale();
+      if (fontScale !== undefined) control.fontScale = fontScale;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const debug = this.debug();
+      if (debug !== undefined) control.debug = debug;
       const options = this.options();
       if (options !== undefined) control.options = options;
       const label = this.label();
@@ -394,87 +475,6 @@ export class WarRadioGroup implements ControlValueAccessor {
       if (warn !== undefined) control.warn = warn;
       const parent = this.parent();
       if (parent !== undefined) control.parent = parent;
-      const exclusive = this.exclusive();
-      if (exclusive !== undefined) control.exclusive = exclusive;
-      const persistKey = this.persistKey();
-      if (persistKey !== undefined) control.persistKey = persistKey;
-      const sensitive = this.sensitive();
-      if (sensitive !== undefined) control.sensitive = sensitive;
-      const saveChoice = this.saveChoice();
-      if (saveChoice !== undefined) control.saveChoice = saveChoice;
-      const busy = this.busy();
-      if (busy !== undefined) control.busy = busy;
-      const submitValue = this.submitValue();
-      if (submitValue !== undefined) control.submitValue = submitValue;
-      const loadItems = this.loadItems();
-      if (loadItems !== undefined) control.loadItems = loadItems;
-      const cacheKey = this.cacheKey();
-      if (cacheKey !== undefined) control.cacheKey = cacheKey;
-      const loading = this.loading();
-      if (loading !== undefined) control.loading = loading;
-      const errorState = this.errorState();
-      if (errorState !== undefined) control.errorState = errorState;
-      const searchable = this.searchable();
-      if (searchable !== undefined) control.searchable = searchable;
-      const filter = this.filter();
-      if (filter !== undefined) control.filter = filter;
-      const sortBy = this.sortBy();
-      if (sortBy !== undefined) control.sortBy = sortBy;
-      const comparer = this.comparer();
-      if (comparer !== undefined) control.comparer = comparer;
-      const virtual = this.virtual();
-      if (virtual !== undefined) control.virtual = virtual;
-      const itemHeight = this.itemHeight();
-      if (itemHeight !== undefined) control.itemHeight = itemHeight;
-      const maxItems = this.maxItems();
-      if (maxItems !== undefined) control.maxItems = maxItems;
-      const presets = this.presets();
-      if (presets !== undefined) control.presets = presets;
-      const summary = this.summary();
-      if (summary !== undefined) control.summary = summary;
-      const summaryTemplate = this.summaryTemplate();
-      if (summaryTemplate !== undefined)
-        control.summaryTemplate = summaryTemplate;
-      const historyLimit = this.historyLimit();
-      if (historyLimit !== undefined) control.historyLimit = historyLimit;
-      const announce = this.announce();
-      if (announce !== undefined) control.announce = announce;
-      const textAlternative = this.textAlternative();
-      if (textAlternative !== undefined)
-        control.textAlternative = textAlternative;
-      const motion = this.motion();
-      if (motion !== undefined) control.motion = motion;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const palette = this.palette();
-      if (palette !== undefined) control.palette = palette;
-      const fontScale = this.fontScale();
-      if (fontScale !== undefined) control.fontScale = fontScale;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const currency = this.currency();
-      if (currency !== undefined) control.currency = currency;
-      const unit = this.unit();
-      if (unit !== undefined) control.unit = unit;
-      const numberFormat = this.numberFormat();
-      if (numberFormat !== undefined) control.numberFormat = numberFormat;
-      const dateFormat = this.dateFormat();
-      if (dateFormat !== undefined) control.dateFormat = dateFormat;
-      const numberingSystem = this.numberingSystem();
-      if (numberingSystem !== undefined)
-        control.numberingSystem = numberingSystem;
-      const pseudoLocale = this.pseudoLocale();
-      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
-      const writingMode = this.writingMode();
-      if (writingMode !== undefined) control.writingMode = writingMode;
-      const testId = this.testId();
-      if (testId !== undefined) control.testId = testId;
-      const clock = this.clock();
-      if (clock !== undefined) control.clock = clock;
-      const debug = this.debug();
-      if (debug !== undefined) control.debug = debug;
       const defaultValue = this.defaultValue();
       if (defaultValue !== undefined) control.defaultValue = defaultValue;
       const name = this.name();

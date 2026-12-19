@@ -30,6 +30,63 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  dock?: '' | 'start' | 'end';
+  src?: string;
+  sandbox?: string;
+  allowedOrigins?: string;
+  syncUrl?: string;
+  sheetBelow?: number;
+  shortcuts?: Record<string, WarWindowCommand>;
+  history?: boolean;
+  historyLimit?: number;
+  description?: string;
+  announceLevel?: 'off' | 'state' | 'all';
+  textAlternative?: 'hidden' | 'visible' | 'none';
+  motion?: 'auto' | 'reduce' | 'full';
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  size?: '' | 'small' | 'medium' | 'large';
+  messages?: Record<string, string>;
+  numberFormat?: Intl.NumberFormatOptions;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string;
+  timeZone?: string;
+  numberingSystem?: string;
+  unit?: '' | 'inch' | 'centimeter';
+  pseudoLocale?: boolean;
+  writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  clock?: () => Date;
+  renderBudget?: number;
+  testHooks?: boolean;
+  diagnosticsPanel?: boolean;
+  scheduleFrame?: (frame: () => void) => void;
+  smooth?: boolean;
+  sizePresets?: Record<string, WarWindowSize>;
+  persistKey?: string;
+  layer?: WarWindowLayer;
+  alwaysOnTop?: boolean;
+  parentId?: string;
+  singleton?: string;
+  group?: string;
+  pinned?: boolean;
+  lazy?: boolean;
+  unload?: boolean;
+  dropTarget?: boolean;
+  buttons?: string;
+  closeOnEscape?: boolean;
+  label?: string;
+  frameless?: boolean;
+  opacity?: number;
+  backgroundBlur?: number;
+  density?: 'compact' | 'normal' | 'spacious';
+  grips?: boolean;
+  animation?: 'none' | 'fade' | 'scale';
+  busy?: boolean;
+  busyMessage?: string;
+  badge?: string;
+  dirty?: boolean;
+  dirtyMessage?: string;
+  timeout?: number;
+  collapsed?: boolean;
   open?: boolean;
   heading?: string;
   subtitle?: string;
@@ -63,69 +120,69 @@ type NativeElement = HTMLElement & {
   snapDistance?: number;
   inertia?: boolean;
   friction?: number;
-  scheduleFrame?: (frame: () => void) => void;
-  smooth?: boolean;
-  sizePresets?: Record<string, WarWindowSize>;
-  persistKey?: string;
-  layer?: WarWindowLayer;
-  alwaysOnTop?: boolean;
-  parentId?: string;
-  singleton?: string;
-  group?: string;
-  pinned?: boolean;
-  lazy?: boolean;
-  unload?: boolean;
-  dropTarget?: boolean;
-  buttons?: string;
-  closeOnEscape?: boolean;
-  label?: string;
-  frameless?: boolean;
-  opacity?: number;
-  backgroundBlur?: number;
-  density?: 'compact' | 'normal' | 'spacious';
-  grips?: boolean;
-  animation?: 'none' | 'fade' | 'scale';
-  busy?: boolean;
-  busyMessage?: string;
-  badge?: string;
-  dirty?: boolean;
-  dirtyMessage?: string;
-  timeout?: number;
-  collapsed?: boolean;
-  dock?: '' | 'start' | 'end';
-  src?: string;
-  sandbox?: string;
-  allowedOrigins?: string;
-  syncUrl?: string;
-  sheetBelow?: number;
-  shortcuts?: Record<string, WarWindowCommand>;
-  history?: boolean;
-  historyLimit?: number;
-  description?: string;
-  announceLevel?: 'off' | 'state' | 'all';
-  textAlternative?: 'hidden' | 'visible' | 'none';
-  motion?: 'auto' | 'reduce' | 'full';
-  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
-  size?: '' | 'small' | 'medium' | 'large';
-  messages?: Record<string, string>;
-  numberFormat?: Intl.NumberFormatOptions;
-  dateFormat?: Intl.DateTimeFormatOptions;
-  calendar?: string;
-  timeZone?: string;
-  numberingSystem?: string;
-  unit?: '' | 'inch' | 'centimeter';
-  pseudoLocale?: boolean;
-  writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
-  clock?: () => Date;
-  renderBudget?: number;
-  testHooks?: boolean;
-  diagnosticsPanel?: boolean;
   openedAt?: Date | null;
   beforeClose?: (() => boolean | Promise<boolean>) | null;
 };
 
 export interface WarWindowProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'dock'
+  | 'src'
+  | 'sandbox'
+  | 'allowedOrigins'
+  | 'syncUrl'
+  | 'sheetBelow'
+  | 'shortcuts'
+  | 'history'
+  | 'historyLimit'
+  | 'description'
+  | 'announceLevel'
+  | 'textAlternative'
+  | 'motion'
+  | 'theme'
+  | 'size'
+  | 'messages'
+  | 'numberFormat'
+  | 'dateFormat'
+  | 'calendar'
+  | 'timeZone'
+  | 'numberingSystem'
+  | 'unit'
+  | 'pseudoLocale'
+  | 'writingMode'
+  | 'clock'
+  | 'renderBudget'
+  | 'testHooks'
+  | 'diagnosticsPanel'
+  | 'scheduleFrame'
+  | 'smooth'
+  | 'sizePresets'
+  | 'persistKey'
+  | 'layer'
+  | 'alwaysOnTop'
+  | 'parentId'
+  | 'singleton'
+  | 'group'
+  | 'pinned'
+  | 'lazy'
+  | 'unload'
+  | 'dropTarget'
+  | 'buttons'
+  | 'closeOnEscape'
+  | 'label'
+  | 'frameless'
+  | 'opacity'
+  | 'backgroundBlur'
+  | 'density'
+  | 'grips'
+  | 'animation'
+  | 'busy'
+  | 'busyMessage'
+  | 'badge'
+  | 'dirty'
+  | 'dirtyMessage'
+  | 'timeout'
+  | 'collapsed'
   | 'open'
   | 'heading'
   | 'subtitle'
@@ -159,63 +216,6 @@ export interface WarWindowProps extends Omit<
   | 'snapDistance'
   | 'inertia'
   | 'friction'
-  | 'scheduleFrame'
-  | 'smooth'
-  | 'sizePresets'
-  | 'persistKey'
-  | 'layer'
-  | 'alwaysOnTop'
-  | 'parentId'
-  | 'singleton'
-  | 'group'
-  | 'pinned'
-  | 'lazy'
-  | 'unload'
-  | 'dropTarget'
-  | 'buttons'
-  | 'closeOnEscape'
-  | 'label'
-  | 'frameless'
-  | 'opacity'
-  | 'backgroundBlur'
-  | 'density'
-  | 'grips'
-  | 'animation'
-  | 'busy'
-  | 'busyMessage'
-  | 'badge'
-  | 'dirty'
-  | 'dirtyMessage'
-  | 'timeout'
-  | 'collapsed'
-  | 'dock'
-  | 'src'
-  | 'sandbox'
-  | 'allowedOrigins'
-  | 'syncUrl'
-  | 'sheetBelow'
-  | 'shortcuts'
-  | 'history'
-  | 'historyLimit'
-  | 'description'
-  | 'announceLevel'
-  | 'textAlternative'
-  | 'motion'
-  | 'theme'
-  | 'size'
-  | 'messages'
-  | 'numberFormat'
-  | 'dateFormat'
-  | 'calendar'
-  | 'timeZone'
-  | 'numberingSystem'
-  | 'unit'
-  | 'pseudoLocale'
-  | 'writingMode'
-  | 'clock'
-  | 'renderBudget'
-  | 'testHooks'
-  | 'diagnosticsPanel'
   | 'openedAt'
   | 'beforeClose'
   | 'onCreate'
@@ -247,6 +247,63 @@ export interface WarWindowProps extends Omit<
   | 'footerContent'
   | 'emptyContent'
 > {
+  dock?: '' | 'start' | 'end';
+  src?: string;
+  sandbox?: string;
+  allowedOrigins?: string;
+  syncUrl?: string;
+  sheetBelow?: number;
+  shortcuts?: Record<string, WarWindowCommand>;
+  history?: boolean;
+  historyLimit?: number;
+  description?: string;
+  announceLevel?: 'off' | 'state' | 'all';
+  textAlternative?: 'hidden' | 'visible' | 'none';
+  motion?: 'auto' | 'reduce' | 'full';
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  size?: '' | 'small' | 'medium' | 'large';
+  messages?: Record<string, string>;
+  numberFormat?: Intl.NumberFormatOptions;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string;
+  timeZone?: string;
+  numberingSystem?: string;
+  unit?: '' | 'inch' | 'centimeter';
+  pseudoLocale?: boolean;
+  writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  clock?: () => Date;
+  renderBudget?: number;
+  testHooks?: boolean;
+  diagnosticsPanel?: boolean;
+  scheduleFrame?: (frame: () => void) => void;
+  smooth?: boolean;
+  sizePresets?: Record<string, WarWindowSize>;
+  persistKey?: string;
+  layer?: WarWindowLayer;
+  alwaysOnTop?: boolean;
+  parentId?: string;
+  singleton?: string;
+  group?: string;
+  pinned?: boolean;
+  lazy?: boolean;
+  unload?: boolean;
+  dropTarget?: boolean;
+  buttons?: string;
+  closeOnEscape?: boolean;
+  label?: string;
+  frameless?: boolean;
+  opacity?: number;
+  backgroundBlur?: number;
+  density?: 'compact' | 'normal' | 'spacious';
+  grips?: boolean;
+  animation?: 'none' | 'fade' | 'scale';
+  busy?: boolean;
+  busyMessage?: string;
+  badge?: string;
+  dirty?: boolean;
+  dirtyMessage?: string;
+  timeout?: number;
+  collapsed?: boolean;
   open?: boolean;
   heading?: string;
   subtitle?: string;
@@ -280,63 +337,6 @@ export interface WarWindowProps extends Omit<
   snapDistance?: number;
   inertia?: boolean;
   friction?: number;
-  scheduleFrame?: (frame: () => void) => void;
-  smooth?: boolean;
-  sizePresets?: Record<string, WarWindowSize>;
-  persistKey?: string;
-  layer?: WarWindowLayer;
-  alwaysOnTop?: boolean;
-  parentId?: string;
-  singleton?: string;
-  group?: string;
-  pinned?: boolean;
-  lazy?: boolean;
-  unload?: boolean;
-  dropTarget?: boolean;
-  buttons?: string;
-  closeOnEscape?: boolean;
-  label?: string;
-  frameless?: boolean;
-  opacity?: number;
-  backgroundBlur?: number;
-  density?: 'compact' | 'normal' | 'spacious';
-  grips?: boolean;
-  animation?: 'none' | 'fade' | 'scale';
-  busy?: boolean;
-  busyMessage?: string;
-  badge?: string;
-  dirty?: boolean;
-  dirtyMessage?: string;
-  timeout?: number;
-  collapsed?: boolean;
-  dock?: '' | 'start' | 'end';
-  src?: string;
-  sandbox?: string;
-  allowedOrigins?: string;
-  syncUrl?: string;
-  sheetBelow?: number;
-  shortcuts?: Record<string, WarWindowCommand>;
-  history?: boolean;
-  historyLimit?: number;
-  description?: string;
-  announceLevel?: 'off' | 'state' | 'all';
-  textAlternative?: 'hidden' | 'visible' | 'none';
-  motion?: 'auto' | 'reduce' | 'full';
-  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
-  size?: '' | 'small' | 'medium' | 'large';
-  messages?: Record<string, string>;
-  numberFormat?: Intl.NumberFormatOptions;
-  dateFormat?: Intl.DateTimeFormatOptions;
-  calendar?: string;
-  timeZone?: string;
-  numberingSystem?: string;
-  unit?: '' | 'inch' | 'centimeter';
-  pseudoLocale?: boolean;
-  writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
-  clock?: () => Date;
-  renderBudget?: number;
-  testHooks?: boolean;
-  diagnosticsPanel?: boolean;
   openedAt?: Date | null;
   beforeClose?: (() => boolean | Promise<boolean>) | null;
   onCreate?: (event: CustomEvent<WarWindowLifecycleDetail>) => void;
@@ -372,6 +372,63 @@ export interface WarWindowProps extends Omit<
 export const WarWindow = forwardRef<HTMLElement, WarWindowProps>(
   function WarWindow(
     {
+      dock,
+      src,
+      sandbox,
+      allowedOrigins,
+      syncUrl,
+      sheetBelow,
+      shortcuts,
+      history,
+      historyLimit,
+      description,
+      announceLevel,
+      textAlternative,
+      motion,
+      theme,
+      size,
+      messages,
+      numberFormat,
+      dateFormat,
+      calendar,
+      timeZone,
+      numberingSystem,
+      unit,
+      pseudoLocale,
+      writingMode,
+      clock,
+      renderBudget,
+      testHooks,
+      diagnosticsPanel,
+      scheduleFrame,
+      smooth,
+      sizePresets,
+      persistKey,
+      layer,
+      alwaysOnTop,
+      parentId,
+      singleton,
+      group,
+      pinned,
+      lazy,
+      unload,
+      dropTarget,
+      buttons,
+      closeOnEscape,
+      label,
+      frameless,
+      opacity,
+      backgroundBlur,
+      density,
+      grips,
+      animation,
+      busy,
+      busyMessage,
+      badge,
+      dirty,
+      dirtyMessage,
+      timeout,
+      collapsed,
       open,
       heading,
       subtitle,
@@ -405,63 +462,6 @@ export const WarWindow = forwardRef<HTMLElement, WarWindowProps>(
       snapDistance,
       inertia,
       friction,
-      scheduleFrame,
-      smooth,
-      sizePresets,
-      persistKey,
-      layer,
-      alwaysOnTop,
-      parentId,
-      singleton,
-      group,
-      pinned,
-      lazy,
-      unload,
-      dropTarget,
-      buttons,
-      closeOnEscape,
-      label,
-      frameless,
-      opacity,
-      backgroundBlur,
-      density,
-      grips,
-      animation,
-      busy,
-      busyMessage,
-      badge,
-      dirty,
-      dirtyMessage,
-      timeout,
-      collapsed,
-      dock,
-      src,
-      sandbox,
-      allowedOrigins,
-      syncUrl,
-      sheetBelow,
-      shortcuts,
-      history,
-      historyLimit,
-      description,
-      announceLevel,
-      textAlternative,
-      motion,
-      theme,
-      size,
-      messages,
-      numberFormat,
-      dateFormat,
-      calendar,
-      timeZone,
-      numberingSystem,
-      unit,
-      pseudoLocale,
-      writingMode,
-      clock,
-      renderBudget,
-      testHooks,
-      diagnosticsPanel,
       openedAt,
       beforeClose,
       onCreate,
@@ -503,6 +503,64 @@ export const WarWindow = forwardRef<HTMLElement, WarWindowProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (dock !== undefined) node.dock = dock;
+      if (src !== undefined) node.src = src;
+      if (sandbox !== undefined) node.sandbox = sandbox;
+      if (allowedOrigins !== undefined) node.allowedOrigins = allowedOrigins;
+      if (syncUrl !== undefined) node.syncUrl = syncUrl;
+      if (sheetBelow !== undefined) node.sheetBelow = sheetBelow;
+      if (shortcuts !== undefined) node.shortcuts = shortcuts;
+      if (history !== undefined) node.history = history;
+      if (historyLimit !== undefined) node.historyLimit = historyLimit;
+      if (description !== undefined) node.description = description;
+      if (announceLevel !== undefined) node.announceLevel = announceLevel;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (motion !== undefined) node.motion = motion;
+      if (theme !== undefined) node.theme = theme;
+      if (size !== undefined) node.size = size;
+      if (messages !== undefined) node.messages = messages;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (unit !== undefined) node.unit = unit;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (clock !== undefined) node.clock = clock;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (testHooks !== undefined) node.testHooks = testHooks;
+      if (diagnosticsPanel !== undefined)
+        node.diagnosticsPanel = diagnosticsPanel;
+      if (scheduleFrame !== undefined) node.scheduleFrame = scheduleFrame;
+      if (smooth !== undefined) node.smooth = smooth;
+      if (sizePresets !== undefined) node.sizePresets = sizePresets;
+      if (persistKey !== undefined) node.persistKey = persistKey;
+      if (layer !== undefined) node.layer = layer;
+      if (alwaysOnTop !== undefined) node.alwaysOnTop = alwaysOnTop;
+      if (parentId !== undefined) node.parentId = parentId;
+      if (singleton !== undefined) node.singleton = singleton;
+      if (group !== undefined) node.group = group;
+      if (pinned !== undefined) node.pinned = pinned;
+      if (lazy !== undefined) node.lazy = lazy;
+      if (unload !== undefined) node.unload = unload;
+      if (dropTarget !== undefined) node.dropTarget = dropTarget;
+      if (buttons !== undefined) node.buttons = buttons;
+      if (closeOnEscape !== undefined) node.closeOnEscape = closeOnEscape;
+      if (label !== undefined) node.label = label;
+      if (frameless !== undefined) node.frameless = frameless;
+      if (opacity !== undefined) node.opacity = opacity;
+      if (backgroundBlur !== undefined) node.backgroundBlur = backgroundBlur;
+      if (density !== undefined) node.density = density;
+      if (grips !== undefined) node.grips = grips;
+      if (animation !== undefined) node.animation = animation;
+      if (busy !== undefined) node.busy = busy;
+      if (busyMessage !== undefined) node.busyMessage = busyMessage;
+      if (badge !== undefined) node.badge = badge;
+      if (dirty !== undefined) node.dirty = dirty;
+      if (dirtyMessage !== undefined) node.dirtyMessage = dirtyMessage;
+      if (timeout !== undefined) node.timeout = timeout;
+      if (collapsed !== undefined) node.collapsed = collapsed;
       if (open !== undefined) node.open = open;
       if (heading !== undefined) node.heading = heading;
       if (subtitle !== undefined) node.subtitle = subtitle;
@@ -536,64 +594,6 @@ export const WarWindow = forwardRef<HTMLElement, WarWindowProps>(
       if (snapDistance !== undefined) node.snapDistance = snapDistance;
       if (inertia !== undefined) node.inertia = inertia;
       if (friction !== undefined) node.friction = friction;
-      if (scheduleFrame !== undefined) node.scheduleFrame = scheduleFrame;
-      if (smooth !== undefined) node.smooth = smooth;
-      if (sizePresets !== undefined) node.sizePresets = sizePresets;
-      if (persistKey !== undefined) node.persistKey = persistKey;
-      if (layer !== undefined) node.layer = layer;
-      if (alwaysOnTop !== undefined) node.alwaysOnTop = alwaysOnTop;
-      if (parentId !== undefined) node.parentId = parentId;
-      if (singleton !== undefined) node.singleton = singleton;
-      if (group !== undefined) node.group = group;
-      if (pinned !== undefined) node.pinned = pinned;
-      if (lazy !== undefined) node.lazy = lazy;
-      if (unload !== undefined) node.unload = unload;
-      if (dropTarget !== undefined) node.dropTarget = dropTarget;
-      if (buttons !== undefined) node.buttons = buttons;
-      if (closeOnEscape !== undefined) node.closeOnEscape = closeOnEscape;
-      if (label !== undefined) node.label = label;
-      if (frameless !== undefined) node.frameless = frameless;
-      if (opacity !== undefined) node.opacity = opacity;
-      if (backgroundBlur !== undefined) node.backgroundBlur = backgroundBlur;
-      if (density !== undefined) node.density = density;
-      if (grips !== undefined) node.grips = grips;
-      if (animation !== undefined) node.animation = animation;
-      if (busy !== undefined) node.busy = busy;
-      if (busyMessage !== undefined) node.busyMessage = busyMessage;
-      if (badge !== undefined) node.badge = badge;
-      if (dirty !== undefined) node.dirty = dirty;
-      if (dirtyMessage !== undefined) node.dirtyMessage = dirtyMessage;
-      if (timeout !== undefined) node.timeout = timeout;
-      if (collapsed !== undefined) node.collapsed = collapsed;
-      if (dock !== undefined) node.dock = dock;
-      if (src !== undefined) node.src = src;
-      if (sandbox !== undefined) node.sandbox = sandbox;
-      if (allowedOrigins !== undefined) node.allowedOrigins = allowedOrigins;
-      if (syncUrl !== undefined) node.syncUrl = syncUrl;
-      if (sheetBelow !== undefined) node.sheetBelow = sheetBelow;
-      if (shortcuts !== undefined) node.shortcuts = shortcuts;
-      if (history !== undefined) node.history = history;
-      if (historyLimit !== undefined) node.historyLimit = historyLimit;
-      if (description !== undefined) node.description = description;
-      if (announceLevel !== undefined) node.announceLevel = announceLevel;
-      if (textAlternative !== undefined) node.textAlternative = textAlternative;
-      if (motion !== undefined) node.motion = motion;
-      if (theme !== undefined) node.theme = theme;
-      if (size !== undefined) node.size = size;
-      if (messages !== undefined) node.messages = messages;
-      if (numberFormat !== undefined) node.numberFormat = numberFormat;
-      if (dateFormat !== undefined) node.dateFormat = dateFormat;
-      if (calendar !== undefined) node.calendar = calendar;
-      if (timeZone !== undefined) node.timeZone = timeZone;
-      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
-      if (unit !== undefined) node.unit = unit;
-      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
-      if (writingMode !== undefined) node.writingMode = writingMode;
-      if (clock !== undefined) node.clock = clock;
-      if (renderBudget !== undefined) node.renderBudget = renderBudget;
-      if (testHooks !== undefined) node.testHooks = testHooks;
-      if (diagnosticsPanel !== undefined)
-        node.diagnosticsPanel = diagnosticsPanel;
       if (openedAt !== undefined) node.openedAt = openedAt;
       if (beforeClose !== undefined) node.beforeClose = beforeClose;
       const handleonCreate = (event: Event) => {

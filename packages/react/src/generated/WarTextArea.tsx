@@ -13,6 +13,14 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  clock?: () => number;
+  featureLoader?: (feature: string) => Promise<unknown>;
+  numberFormat?: Intl.NumberFormatOptions;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  messages?: Record<string, unknown>;
+  messageFormat?: unknown;
+  pluralRules?: Intl.PluralRulesOptions;
+  collator?: Intl.CollatorOptions;
   value?: string;
   defaultValue?: string;
   name?: string;
@@ -567,7 +575,6 @@ type NativeElement = HTMLElement & {
   forcedColors?: boolean;
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
-  changeSummary?: string;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
   tokens?: Record<string, string> | undefined;
   brand?:
@@ -592,21 +599,15 @@ type NativeElement = HTMLElement & {
   fontScale?: number;
   nonce?: string;
   strictCsp?: boolean;
-  numberFormat?: Intl.NumberFormatOptions;
   date?: string;
-  dateFormat?: Intl.DateTimeFormatOptions;
   calendar?: string;
   timeZone?: string;
   bidi?: 'isolate' | 'plaintext' | 'none';
   isolate?: boolean;
   numberingSystem?: string;
-  messages?: Record<string, unknown>;
-  messageFormat?: unknown;
-  pluralRules?: Intl.PluralRulesOptions;
   currency?: string;
   unit?: string;
   unitSystem?: 'metric' | 'imperial' | undefined;
-  collator?: Intl.CollatorOptions;
   abbreviate?: number | undefined;
   pseudoLocale?: boolean;
   writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
@@ -631,14 +632,21 @@ type NativeElement = HTMLElement & {
   resizeMode?: 'auto' | 'observer' | 'compact' | 'none';
   minSize?: string;
   testHooks?: boolean;
-  clock?: () => number;
   fixedLocale?: string;
   diagnosticsPanel?: boolean;
-  featureLoader?: (feature: string) => Promise<unknown>;
+  changeSummary?: string;
 };
 
 export interface WarTextAreaProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'clock'
+  | 'featureLoader'
+  | 'numberFormat'
+  | 'dateFormat'
+  | 'messages'
+  | 'messageFormat'
+  | 'pluralRules'
+  | 'collator'
   | 'value'
   | 'defaultValue'
   | 'name'
@@ -802,7 +810,6 @@ export interface WarTextAreaProps extends Omit<
   | 'forcedColors'
   | 'motion'
   | 'touchTargets'
-  | 'changeSummary'
   | 'theme'
   | 'tokens'
   | 'brand'
@@ -811,21 +818,15 @@ export interface WarTextAreaProps extends Omit<
   | 'fontScale'
   | 'nonce'
   | 'strictCsp'
-  | 'numberFormat'
   | 'date'
-  | 'dateFormat'
   | 'calendar'
   | 'timeZone'
   | 'bidi'
   | 'isolate'
   | 'numberingSystem'
-  | 'messages'
-  | 'messageFormat'
-  | 'pluralRules'
   | 'currency'
   | 'unit'
   | 'unitSystem'
-  | 'collator'
   | 'abbreviate'
   | 'pseudoLocale'
   | 'writingMode'
@@ -850,10 +851,9 @@ export interface WarTextAreaProps extends Omit<
   | 'resizeMode'
   | 'minSize'
   | 'testHooks'
-  | 'clock'
   | 'fixedLocale'
   | 'diagnosticsPanel'
-  | 'featureLoader'
+  | 'changeSummary'
   | 'onChange'
   | 'onTextAreaClear'
   | 'onTextAreaCopy'
@@ -928,6 +928,14 @@ export interface WarTextAreaProps extends Omit<
   | 'footerContent'
   | 'actionsContent'
 > {
+  clock?: () => number;
+  featureLoader?: (feature: string) => Promise<unknown>;
+  numberFormat?: Intl.NumberFormatOptions;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  messages?: Record<string, unknown>;
+  messageFormat?: unknown;
+  pluralRules?: Intl.PluralRulesOptions;
+  collator?: Intl.CollatorOptions;
   value?: string;
   defaultValue?: string;
   name?: string;
@@ -1482,7 +1490,6 @@ export interface WarTextAreaProps extends Omit<
   forcedColors?: boolean;
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
-  changeSummary?: string;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
   tokens?: Record<string, string> | undefined;
   brand?:
@@ -1507,21 +1514,15 @@ export interface WarTextAreaProps extends Omit<
   fontScale?: number;
   nonce?: string;
   strictCsp?: boolean;
-  numberFormat?: Intl.NumberFormatOptions;
   date?: string;
-  dateFormat?: Intl.DateTimeFormatOptions;
   calendar?: string;
   timeZone?: string;
   bidi?: 'isolate' | 'plaintext' | 'none';
   isolate?: boolean;
   numberingSystem?: string;
-  messages?: Record<string, unknown>;
-  messageFormat?: unknown;
-  pluralRules?: Intl.PluralRulesOptions;
   currency?: string;
   unit?: string;
   unitSystem?: 'metric' | 'imperial' | undefined;
-  collator?: Intl.CollatorOptions;
   abbreviate?: number | undefined;
   pseudoLocale?: boolean;
   writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
@@ -1546,10 +1547,9 @@ export interface WarTextAreaProps extends Omit<
   resizeMode?: 'auto' | 'observer' | 'compact' | 'none';
   minSize?: string;
   testHooks?: boolean;
-  clock?: () => number;
   fixedLocale?: string;
   diagnosticsPanel?: boolean;
-  featureLoader?: (feature: string) => Promise<unknown>;
+  changeSummary?: string;
   onChange?: (
     event: CustomEvent<{
       value: string;
@@ -1636,6 +1636,14 @@ export interface WarTextAreaProps extends Omit<
 export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
   function WarTextArea(
     {
+      clock,
+      featureLoader,
+      numberFormat,
+      dateFormat,
+      messages,
+      messageFormat,
+      pluralRules,
+      collator,
       value,
       defaultValue,
       name,
@@ -1799,7 +1807,6 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       forcedColors,
       motion,
       touchTargets,
-      changeSummary,
       theme,
       tokens,
       brand,
@@ -1808,21 +1815,15 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       fontScale,
       nonce,
       strictCsp,
-      numberFormat,
       date,
-      dateFormat,
       calendar,
       timeZone,
       bidi,
       isolate,
       numberingSystem,
-      messages,
-      messageFormat,
-      pluralRules,
       currency,
       unit,
       unitSystem,
-      collator,
       abbreviate,
       pseudoLocale,
       writingMode,
@@ -1847,10 +1848,9 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       resizeMode,
       minSize,
       testHooks,
-      clock,
       fixedLocale,
       diagnosticsPanel,
-      featureLoader,
+      changeSummary,
       onChange,
       onTextAreaClear,
       onTextAreaCopy,
@@ -1935,6 +1935,14 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (clock !== undefined) node.clock = clock;
+      if (featureLoader !== undefined) node.featureLoader = featureLoader;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (messages !== undefined) node.messages = messages;
+      if (messageFormat !== undefined) node.messageFormat = messageFormat;
+      if (pluralRules !== undefined) node.pluralRules = pluralRules;
+      if (collator !== undefined) node.collator = collator;
       if (value !== undefined) node.value = value;
       if (defaultValue !== undefined) node.defaultValue = defaultValue;
       if (name !== undefined) node.name = name;
@@ -2106,7 +2114,6 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       if (forcedColors !== undefined) node.forcedColors = forcedColors;
       if (motion !== undefined) node.motion = motion;
       if (touchTargets !== undefined) node.touchTargets = touchTargets;
-      if (changeSummary !== undefined) node.changeSummary = changeSummary;
       if (theme !== undefined) node.theme = theme;
       if (tokens !== undefined) node.tokens = tokens;
       if (brand !== undefined) node.brand = brand;
@@ -2115,21 +2122,15 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       if (fontScale !== undefined) node.fontScale = fontScale;
       if (nonce !== undefined) node.nonce = nonce;
       if (strictCsp !== undefined) node.strictCsp = strictCsp;
-      if (numberFormat !== undefined) node.numberFormat = numberFormat;
       if (date !== undefined) node.date = date;
-      if (dateFormat !== undefined) node.dateFormat = dateFormat;
       if (calendar !== undefined) node.calendar = calendar;
       if (timeZone !== undefined) node.timeZone = timeZone;
       if (bidi !== undefined) node.bidi = bidi;
       if (isolate !== undefined) node.isolate = isolate;
       if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
-      if (messages !== undefined) node.messages = messages;
-      if (messageFormat !== undefined) node.messageFormat = messageFormat;
-      if (pluralRules !== undefined) node.pluralRules = pluralRules;
       if (currency !== undefined) node.currency = currency;
       if (unit !== undefined) node.unit = unit;
       if (unitSystem !== undefined) node.unitSystem = unitSystem;
-      if (collator !== undefined) node.collator = collator;
       if (abbreviate !== undefined) node.abbreviate = abbreviate;
       if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
       if (writingMode !== undefined) node.writingMode = writingMode;
@@ -2155,11 +2156,10 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       if (resizeMode !== undefined) node.resizeMode = resizeMode;
       if (minSize !== undefined) node.minSize = minSize;
       if (testHooks !== undefined) node.testHooks = testHooks;
-      if (clock !== undefined) node.clock = clock;
       if (fixedLocale !== undefined) node.fixedLocale = fixedLocale;
       if (diagnosticsPanel !== undefined)
         node.diagnosticsPanel = diagnosticsPanel;
-      if (featureLoader !== undefined) node.featureLoader = featureLoader;
+      if (changeSummary !== undefined) node.changeSummary = changeSummary;
       const handleonChange = (event: Event) => {
         onChange?.(
           event as CustomEvent<{

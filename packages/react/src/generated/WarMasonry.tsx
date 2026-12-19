@@ -52,7 +52,6 @@ type NativeElement = HTMLElement & {
   visibilityThreshold?: number;
   observeResize?: boolean;
   breakpointSource?: 'container' | 'viewport';
-  announceChanges?: boolean;
   removalStrategy?: 'instant' | 'fade' | 'collapse';
   virtual?: boolean;
   overscan?: number;
@@ -102,6 +101,7 @@ type NativeElement = HTMLElement & {
   scheduler?: 'frame' | 'idle' | 'microtask';
   useWorker?: boolean;
   packerWorker?: WarMasonryWorkerLike | null;
+  announceChanges?: boolean;
   layoutCount?: number;
   label?: string;
   locale?: string;
@@ -182,7 +182,6 @@ export interface WarMasonryProps extends Omit<
   | 'visibilityThreshold'
   | 'observeResize'
   | 'breakpointSource'
-  | 'announceChanges'
   | 'removalStrategy'
   | 'virtual'
   | 'overscan'
@@ -232,6 +231,7 @@ export interface WarMasonryProps extends Omit<
   | 'scheduler'
   | 'useWorker'
   | 'packerWorker'
+  | 'announceChanges'
   | 'layoutCount'
   | 'label'
   | 'locale'
@@ -318,7 +318,6 @@ export interface WarMasonryProps extends Omit<
   visibilityThreshold?: number;
   observeResize?: boolean;
   breakpointSource?: 'container' | 'viewport';
-  announceChanges?: boolean;
   removalStrategy?: 'instant' | 'fade' | 'collapse';
   virtual?: boolean;
   overscan?: number;
@@ -368,6 +367,7 @@ export interface WarMasonryProps extends Omit<
   scheduler?: 'frame' | 'idle' | 'microtask';
   useWorker?: boolean;
   packerWorker?: WarMasonryWorkerLike | null;
+  announceChanges?: boolean;
   layoutCount?: number;
   label?: string;
   locale?: string;
@@ -458,7 +458,6 @@ export const WarMasonry = forwardRef<HTMLElement, WarMasonryProps>(
       visibilityThreshold,
       observeResize,
       breakpointSource,
-      announceChanges,
       removalStrategy,
       virtual,
       overscan,
@@ -508,6 +507,7 @@ export const WarMasonry = forwardRef<HTMLElement, WarMasonryProps>(
       scheduler,
       useWorker,
       packerWorker,
+      announceChanges,
       layoutCount,
       label,
       locale,
@@ -608,7 +608,6 @@ export const WarMasonry = forwardRef<HTMLElement, WarMasonryProps>(
       if (observeResize !== undefined) node.observeResize = observeResize;
       if (breakpointSource !== undefined)
         node.breakpointSource = breakpointSource;
-      if (announceChanges !== undefined) node.announceChanges = announceChanges;
       if (removalStrategy !== undefined) node.removalStrategy = removalStrategy;
       if (virtual !== undefined) node.virtual = virtual;
       if (overscan !== undefined) node.overscan = overscan;
@@ -666,6 +665,7 @@ export const WarMasonry = forwardRef<HTMLElement, WarMasonryProps>(
       if (scheduler !== undefined) node.scheduler = scheduler;
       if (useWorker !== undefined) node.useWorker = useWorker;
       if (packerWorker !== undefined) node.packerWorker = packerWorker;
+      if (announceChanges !== undefined) node.announceChanges = announceChanges;
       if (layoutCount !== undefined) node.layoutCount = layoutCount;
       if (label !== undefined) node.label = label;
       if (locale !== undefined) node.locale = locale;

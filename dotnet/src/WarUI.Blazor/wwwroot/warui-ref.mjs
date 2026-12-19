@@ -1,7 +1,7 @@
 import { t as e } from "./warui-lit-html.mjs";
 import { t } from "./warui-async-directive.mjs";
 import { t as n } from "./warui-directive.mjs";
-// ../button-shell/node_modules/.pnpm/lit-html@3.3.3/node_modules/lit-html/directives/ref.js
+// node_modules/.pnpm/lit-html@3.3.3/node_modules/lit-html/directives/ref.js
 var r = /* @__PURE__ */ new WeakMap(), i = n(class extends t {
 	render(t) {
 		return e;

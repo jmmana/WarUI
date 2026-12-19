@@ -1,4 +1,4 @@
-// packages/components/dist/components/alert/rules.js
+// packages/components/dist/components/alert/alert-rules-storage.js
 var e = {
 	error: 4,
 	warning: 3,
@@ -30,15 +30,15 @@ var r = (e) => {
 	groupName = "";
 	windowTimer;
 	escalateTimer;
-	escalationDone = !1;
-	deferred = !0;
+	isEscalationDone = !1;
+	isDeferred = !0;
 	deferStarted = "";
 	cancelDefer;
 	channel;
 	channelName = "";
 	flag;
 	flagRequest = "";
-	counted = !1;
+	isCounted = !1;
 	selection = {};
 	constructor(e) {
 		this.host = e, e.addController(this);
@@ -56,7 +56,7 @@ var r = (e) => {
 		return Number(r(this.countKey)) || 0;
 	}
 	resetShowCount() {
-		i(this.countKey, null), this.counted = !1, this.host.requestUpdate();
+		i(this.countKey, null), this.isCounted = !1, this.host.requestUpdate();
 	}
 	isSuppressed() {
 		return r(this.suppressKey) !== null;
@@ -65,24 +65,24 @@ var r = (e) => {
 		i(this.suppressKey, e ? "1" : null), this.host.requestUpdate();
 	}
 	showNow() {
-		this.cancelDefer?.(), this.cancelDefer = void 0, this.deferred = !1, this.host.requestUpdate();
+		this.cancelDefer?.(), this.cancelDefer = void 0, this.isDeferred = !1, this.host.requestUpdate();
 	}
 	cancelEscalation() {
-		clearTimeout(this.escalateTimer), this.escalateTimer = void 0, this.escalationDone = !0;
+		clearTimeout(this.escalateTimer), this.escalateTimer = void 0, this.isEscalationDone = !0;
 	}
-	inWindow() {
+	isInWindow() {
 		let e = Date.parse(this.host.visibleFrom), t = Date.parse(this.host.visibleUntil), n = this.time;
 		return !(n < e) && !(n > t);
 	}
-	ownAllowed() {
+	isOwnAllowed() {
 		let e = this.host;
-		return !(e.when === !1 || e.visible === !1 || this.selection.visible === !1 || e.suppressible && this.isSuppressed() || !this.inWindow() || e.maxShows > 0 && !this.counted && this.showCount >= e.maxShows || e.frequency > 0 && !this.counted && this.time - Number(r(`${this.countKey}:last`)) < e.frequency || e.deferUntil !== "none" && this.deferred || (e.featureFlag || e.experimentVariant) && !(this.flag ?? !1));
+		return !(e.when === !1 || e.visible === !1 || this.selection.visible === !1 || e.suppressible && this.isSuppressed() || !this.isInWindow() || e.maxShows > 0 && !this.isCounted && this.showCount >= e.maxShows || e.frequency > 0 && !this.isCounted && this.time - Number(r(`${this.countKey}:last`)) < e.frequency || e.deferUntil !== "none" && this.isDeferred || (e.featureFlag || e.experimentVariant) && !(this.flag ?? !1));
 	}
 	get blocked() {
-		if (!this.ownAllowed()) return !0;
+		if (!this.isOwnAllowed()) return !0;
 		let { group: n, groupPolicy: r } = this.host;
 		if (!n || r === "all") return !1;
-		let i = [...t.get(n) ?? []].filter((e) => e.host.open && e.ownAllowed());
+		let i = [...t.get(n) ?? []].filter((e) => e.host.open && e.isOwnAllowed());
 		return r === "highest-severity" && i.sort((t, n) => (e[n.host.severity ?? "info"] ?? 1) - (e[t.host.severity ?? "info"] ?? 1)), i.length > 0 && i[0] !== this;
 	}
 	hostUpdate() {
@@ -90,10 +90,10 @@ var r = (e) => {
 	}
 	hostUpdated() {
 		let e = this.host, t = e.open && !this.blocked;
-		t && !this.counted && (e.maxShows > 0 || e.frequency > 0) && (this.counted = !0, i(this.countKey, String(this.showCount + 1)), i(`${this.countKey}:last`, String(this.time))), e.open || (this.counted = !1), this.syncWindow(), this.syncEscalation(t), this.syncChannel();
+		t && !this.isCounted && (e.maxShows > 0 || e.frequency > 0) && (this.isCounted = !0, i(this.countKey, String(this.showCount + 1)), i(`${this.countKey}:last`, String(this.time))), e.open || (this.isCounted = !1), this.syncWindow(), this.syncEscalation(t), this.syncChannel();
 	}
 	hostDisconnected() {
-		clearTimeout(this.windowTimer), clearTimeout(this.escalateTimer), this.escalateTimer = void 0, this.storeOff?.(), this.storeOff = this.subscribed = void 0, this.cancelDefer?.(), this.cancelDefer = void 0, this.deferStarted = "", this.channel?.close(), this.channel = void 0, this.channelName = "", t.get(this.groupName)?.delete(this), this.notifyGroup(), this.groupName = "";
+		clearTimeout(this.windowTimer), clearTimeout(this.escalateTimer), this.escalateTimer = void 0, this.storeOff?.(), this.storeOff = this.subscribed = void 0, this.cancelDefer?.(), this.cancelDefer = void 0, this.deferStarted = "", this.channel?.close(), this.channel = void 0, this.channelName = "", t.get(this.groupName)?.delete(this), this.emitGroup(), this.groupName = "";
 	}
 	broadcast(e) {
 		this.channel?.postMessage({ type: e });
@@ -115,7 +115,7 @@ var r = (e) => {
 	syncDefer() {
 		let { deferUntil: e, deferCondition: t } = this.host;
 		if (e === this.deferStarted) return;
-		this.cancelDefer?.(), this.cancelDefer = void 0, this.deferStarted = e, this.deferred = e !== "none";
+		this.cancelDefer?.(), this.cancelDefer = void 0, this.deferStarted = e, this.isDeferred = e !== "none";
 		let n = () => this.showNow(), r = this.host.ownerDocument.defaultView;
 		if (e === "idle") {
 			let e = setTimeout(n, 200);
@@ -152,20 +152,20 @@ var r = (e) => {
 			o();
 		}
 	}
-	notifyGroup() {
+	emitGroup() {
 		for (let e of t.get(this.groupName) ?? []) e !== this && e.host.requestUpdate();
 	}
 	syncGroup() {
 		if (this.host.group !== this.groupName) {
-			if (t.get(this.groupName)?.delete(this), this.notifyGroup(), this.groupName = this.host.group, this.groupName) {
+			if (t.get(this.groupName)?.delete(this), this.emitGroup(), this.groupName = this.host.group, this.groupName) {
 				let e = t.get(this.groupName) ?? /* @__PURE__ */ new Set();
-				t.set(this.groupName, e.add(this)), this.notifyGroup();
+				t.set(this.groupName, e.add(this)), this.emitGroup();
 			}
 			this.lastGroupState = "";
 		}
 		if (!this.groupName) return;
-		let e = `${this.host.open}|${this.host.severity}|${this.ownAllowed()}`;
-		e !== this.lastGroupState && (this.lastGroupState = e, this.notifyGroup());
+		let e = `${this.host.open}|${this.host.severity}|${this.isOwnAllowed()}`;
+		e !== this.lastGroupState && (this.lastGroupState = e, this.emitGroup());
 	}
 	lastGroupState = "";
 	syncWindow() {
@@ -175,8 +175,8 @@ var r = (e) => {
 	}
 	syncEscalation(e) {
 		let { escalateAfter: t, escalatedSeverity: n } = this.host;
-		!e || !(t > 0) || !n ? (clearTimeout(this.escalateTimer), this.escalateTimer = void 0) : this.escalateTimer || this.escalationDone || (this.escalateTimer = setTimeout(() => {
-			this.escalationDone = !0, this.host.severity = n, this.host.emitRule("escalate", { severity: n });
+		!e || !(t > 0) || !n ? (clearTimeout(this.escalateTimer), this.escalateTimer = void 0) : this.escalateTimer || this.isEscalationDone || (this.escalateTimer = setTimeout(() => {
+			this.isEscalationDone = !0, this.host.severity = n, this.host.emitRule("escalate", { severity: n });
 		}, t));
 	}
 	syncChannel() {

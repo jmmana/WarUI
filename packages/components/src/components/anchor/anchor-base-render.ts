@@ -119,7 +119,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
     const title = host.getHeadingText(host.pluralMessages ? total : groups.length);
     const nav = this.renderNav(title, this.renderBody(entries));
     return html`${
-        host.narrow
+        host.isNarrow
           ? html`<details part="disclosure">
               <summary>${host.getText('contents')}</summary>
               ${nav}

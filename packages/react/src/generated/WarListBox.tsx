@@ -30,74 +30,35 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  items?: readonly WarListBoxInput[];
-  valueField?: string;
-  textField?: string;
-  value?: string[];
-  multiple?: boolean;
-  allowDeselect?: boolean;
-  maxSelected?: number | null;
-  minSelected?: number;
-  selectionRule?: WarListBoxRule | null;
-  checkboxes?: boolean;
-  selectAllControl?: boolean;
-  rangeSelect?: boolean;
-  keymap?: Record<string, string> | null;
-  wrap?: boolean;
-  typeahead?: boolean;
-  typeaheadDelay?: number;
-  activateOn?: 'click' | 'dblclick';
-  hoverActivates?: boolean;
-  showSummary?: boolean;
-  summaryTemplate?: ((items: readonly WarListBoxItem[]) => string) | null;
-  groupField?: string;
-  groupTemplate?: ((name: string, count: number) => string) | null;
-  itemTemplate?: WarListBoxItemTemplate | null;
-  highlight?: string;
-  matchStyle?: 'mark' | 'bold' | 'underline';
-  readOnly?: boolean;
-  disabled?: boolean;
-  disabledReason?: string;
-  loading?: boolean;
-  error?: string;
-  emptyContent?: string;
-  density?: 'compact' | 'comfortable' | 'spacious';
-  size?: 'sm' | 'md' | 'lg';
-  indicator?: 'check' | 'checkbox' | 'highlight';
-  previewTemplate?: WarListBoxItemTemplate | null;
-  searchable?: boolean;
-  placeholder?: string;
-  query?: string;
-  filterMode?: WarListBoxFilterMode;
-  searchFields?: readonly string[] | null;
-  filter?: WarListBoxFilter | null;
-  rank?: WarListBoxRank | null;
-  loadItems?: WarListBoxLoader | null;
-  debounce?: number;
-  sortBy?: string;
-  sortDirection?: 'asc' | 'desc';
-  comparer?: WarListBoxComparer | null;
-  showCount?: boolean;
-  noResults?: string;
-  facets?: readonly WarListBoxFacet[] | null;
-  pinned?: readonly string[] | null;
-  recent?: boolean;
-  recentLimit?: number;
-  searchGroups?: boolean;
-  ignoreAccents?: boolean;
-  caseSensitive?: boolean;
-  searchHistory?: boolean;
-  historyLimit?: number;
-  findMode?: boolean;
-  reorderable?: boolean;
-  dragHandle?: boolean;
-  dragGroup?: string;
-  dropRule?: ((item: WarListBoxItem) => boolean) | null;
-  copyOnDrop?: boolean;
-  transferTo?: string;
-  editable?: boolean;
-  editOnDoubleClick?: boolean;
-  expandedKeys?: readonly string[] | null;
+  unitSystem?: 'metric' | 'imperial';
+  abbreviate?: boolean;
+  pseudoLocale?: boolean;
+  bidi?: 'auto' | 'isolate' | 'off';
+  writingMode?: 'horizontal-tb' | 'vertical-rl';
+  lineHeight?: number | null;
+  announce?: boolean;
+  announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
+  textAlternative?: 'sr-only' | 'visible' | 'hidden';
+  changeSummary?: boolean;
+  showKeymap?: boolean;
+  keyboardAlternatives?: boolean;
+  showOnFocus?: boolean;
+  forcedColors?: 'auto' | 'active';
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: 'auto' | 'comfortable' | 'large';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  brand?: string;
+  palette?: WarListBoxPalette;
+  fontScale?: number | null;
+  nonce?: string;
+  adapter?: WarListBoxAdapter<never> | null;
+  renderBudget?: number;
+  lazyParts?: boolean;
+  loadFeature?: (() => Promise<WarListBoxItemTemplate>) | null;
+  resizeMode?: 'auto' | 'none';
+  minSize?: number;
+  testid?: string | null;
+  clock?: (() => number) | null;
   cascade?: boolean;
   pageSize?: number;
   totalCount?: number | null;
@@ -133,109 +94,109 @@ type NativeElement = HTMLElement & {
   numberingSystem?: string;
   currency?: string;
   unit?: string;
-  unitSystem?: 'metric' | 'imperial';
-  abbreviate?: boolean;
-  pseudoLocale?: boolean;
-  bidi?: 'auto' | 'isolate' | 'off';
-  writingMode?: 'horizontal-tb' | 'vertical-rl';
-  lineHeight?: number | null;
-  announce?: boolean;
-  announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
-  textAlternative?: 'sr-only' | 'visible' | 'hidden';
-  changeSummary?: boolean;
-  showKeymap?: boolean;
-  keyboardAlternatives?: boolean;
-  showOnFocus?: boolean;
-  forcedColors?: 'auto' | 'active';
-  motion?: 'auto' | 'reduce' | 'full';
-  touchTargets?: 'auto' | 'comfortable' | 'large';
-  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
-  brand?: string;
-  palette?: WarListBoxPalette;
-  fontScale?: number | null;
-  nonce?: string;
-  adapter?: WarListBoxAdapter<never> | null;
-  renderBudget?: number;
-  lazyParts?: boolean;
-  loadFeature?: (() => Promise<WarListBoxItemTemplate>) | null;
-  resizeMode?: 'auto' | 'none';
-  minSize?: number;
-  testid?: string | null;
-  clock?: (() => number) | null;
+  previewTemplate?: WarListBoxItemTemplate | null;
+  searchable?: boolean;
+  placeholder?: string;
+  query?: string;
+  filterMode?: WarListBoxFilterMode;
+  searchFields?: readonly string[] | null;
+  filter?: WarListBoxFilter | null;
+  rank?: WarListBoxRank | null;
+  loadItems?: WarListBoxLoader | null;
+  debounce?: number;
+  sortBy?: string;
+  sortDirection?: 'asc' | 'desc';
+  comparer?: WarListBoxComparer | null;
+  showCount?: boolean;
+  noResults?: string;
+  facets?: readonly WarListBoxFacet[] | null;
+  pinned?: readonly string[] | null;
+  recent?: boolean;
+  recentLimit?: number;
+  searchGroups?: boolean;
+  ignoreAccents?: boolean;
+  caseSensitive?: boolean;
+  searchHistory?: boolean;
+  historyLimit?: number;
+  findMode?: boolean;
+  reorderable?: boolean;
+  dragHandle?: boolean;
+  dragGroup?: string;
+  dropRule?: ((item: WarListBoxItem) => boolean) | null;
+  copyOnDrop?: boolean;
+  transferTo?: string;
+  editable?: boolean;
+  editOnDoubleClick?: boolean;
+  expandedKeys?: readonly string[] | null;
+  items?: readonly WarListBoxInput[];
+  valueField?: string;
+  textField?: string;
+  value?: string[];
+  multiple?: boolean;
+  allowDeselect?: boolean;
+  maxSelected?: number | null;
+  minSelected?: number;
+  selectionRule?: WarListBoxRule | null;
+  checkboxes?: boolean;
+  selectAllControl?: boolean;
+  rangeSelect?: boolean;
+  keymap?: Record<string, string> | null;
+  wrap?: boolean;
+  typeahead?: boolean;
+  typeaheadDelay?: number;
+  activateOn?: 'click' | 'dblclick';
+  hoverActivates?: boolean;
+  showSummary?: boolean;
+  summaryTemplate?: ((items: readonly WarListBoxItem[]) => string) | null;
+  groupField?: string;
+  groupTemplate?: ((name: string, count: number) => string) | null;
+  itemTemplate?: WarListBoxItemTemplate | null;
+  highlight?: string;
+  matchStyle?: 'mark' | 'bold' | 'underline';
+  readOnly?: boolean;
+  disabled?: boolean;
+  disabledReason?: string;
+  loading?: boolean;
+  error?: string;
+  emptyContent?: string;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  size?: 'sm' | 'md' | 'lg';
+  indicator?: 'check' | 'checkbox' | 'highlight';
   activeIndex?: number;
   model?: unknown;
 };
 
 export interface WarListBoxProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'items'
-  | 'valueField'
-  | 'textField'
-  | 'value'
-  | 'multiple'
-  | 'allowDeselect'
-  | 'maxSelected'
-  | 'minSelected'
-  | 'selectionRule'
-  | 'checkboxes'
-  | 'selectAllControl'
-  | 'rangeSelect'
-  | 'keymap'
-  | 'wrap'
-  | 'typeahead'
-  | 'typeaheadDelay'
-  | 'activateOn'
-  | 'hoverActivates'
-  | 'showSummary'
-  | 'summaryTemplate'
-  | 'groupField'
-  | 'groupTemplate'
-  | 'itemTemplate'
-  | 'highlight'
-  | 'matchStyle'
-  | 'readOnly'
-  | 'disabled'
-  | 'disabledReason'
-  | 'loading'
-  | 'error'
-  | 'emptyContent'
-  | 'density'
-  | 'size'
-  | 'indicator'
-  | 'previewTemplate'
-  | 'searchable'
-  | 'placeholder'
-  | 'query'
-  | 'filterMode'
-  | 'searchFields'
-  | 'filter'
-  | 'rank'
-  | 'loadItems'
-  | 'debounce'
-  | 'sortBy'
-  | 'sortDirection'
-  | 'comparer'
-  | 'showCount'
-  | 'noResults'
-  | 'facets'
-  | 'pinned'
-  | 'recent'
-  | 'recentLimit'
-  | 'searchGroups'
-  | 'ignoreAccents'
-  | 'caseSensitive'
-  | 'searchHistory'
-  | 'historyLimit'
-  | 'findMode'
-  | 'reorderable'
-  | 'dragHandle'
-  | 'dragGroup'
-  | 'dropRule'
-  | 'copyOnDrop'
-  | 'transferTo'
-  | 'editable'
-  | 'editOnDoubleClick'
-  | 'expandedKeys'
+  | 'unitSystem'
+  | 'abbreviate'
+  | 'pseudoLocale'
+  | 'bidi'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'announce'
+  | 'announceLevel'
+  | 'textAlternative'
+  | 'changeSummary'
+  | 'showKeymap'
+  | 'keyboardAlternatives'
+  | 'showOnFocus'
+  | 'forcedColors'
+  | 'motion'
+  | 'touchTargets'
+  | 'theme'
+  | 'brand'
+  | 'palette'
+  | 'fontScale'
+  | 'nonce'
+  | 'adapter'
+  | 'renderBudget'
+  | 'lazyParts'
+  | 'loadFeature'
+  | 'resizeMode'
+  | 'minSize'
+  | 'testid'
+  | 'clock'
   | 'cascade'
   | 'pageSize'
   | 'totalCount'
@@ -271,35 +232,74 @@ export interface WarListBoxProps extends Omit<
   | 'numberingSystem'
   | 'currency'
   | 'unit'
-  | 'unitSystem'
-  | 'abbreviate'
-  | 'pseudoLocale'
-  | 'bidi'
-  | 'writingMode'
-  | 'lineHeight'
-  | 'announce'
-  | 'announceLevel'
-  | 'textAlternative'
-  | 'changeSummary'
-  | 'showKeymap'
-  | 'keyboardAlternatives'
-  | 'showOnFocus'
-  | 'forcedColors'
-  | 'motion'
-  | 'touchTargets'
-  | 'theme'
-  | 'brand'
-  | 'palette'
-  | 'fontScale'
-  | 'nonce'
-  | 'adapter'
-  | 'renderBudget'
-  | 'lazyParts'
-  | 'loadFeature'
-  | 'resizeMode'
-  | 'minSize'
-  | 'testid'
-  | 'clock'
+  | 'previewTemplate'
+  | 'searchable'
+  | 'placeholder'
+  | 'query'
+  | 'filterMode'
+  | 'searchFields'
+  | 'filter'
+  | 'rank'
+  | 'loadItems'
+  | 'debounce'
+  | 'sortBy'
+  | 'sortDirection'
+  | 'comparer'
+  | 'showCount'
+  | 'noResults'
+  | 'facets'
+  | 'pinned'
+  | 'recent'
+  | 'recentLimit'
+  | 'searchGroups'
+  | 'ignoreAccents'
+  | 'caseSensitive'
+  | 'searchHistory'
+  | 'historyLimit'
+  | 'findMode'
+  | 'reorderable'
+  | 'dragHandle'
+  | 'dragGroup'
+  | 'dropRule'
+  | 'copyOnDrop'
+  | 'transferTo'
+  | 'editable'
+  | 'editOnDoubleClick'
+  | 'expandedKeys'
+  | 'items'
+  | 'valueField'
+  | 'textField'
+  | 'value'
+  | 'multiple'
+  | 'allowDeselect'
+  | 'maxSelected'
+  | 'minSelected'
+  | 'selectionRule'
+  | 'checkboxes'
+  | 'selectAllControl'
+  | 'rangeSelect'
+  | 'keymap'
+  | 'wrap'
+  | 'typeahead'
+  | 'typeaheadDelay'
+  | 'activateOn'
+  | 'hoverActivates'
+  | 'showSummary'
+  | 'summaryTemplate'
+  | 'groupField'
+  | 'groupTemplate'
+  | 'itemTemplate'
+  | 'highlight'
+  | 'matchStyle'
+  | 'readOnly'
+  | 'disabled'
+  | 'disabledReason'
+  | 'loading'
+  | 'error'
+  | 'emptyContent'
+  | 'density'
+  | 'size'
+  | 'indicator'
   | 'activeIndex'
   | 'model'
   | 'onChange'
@@ -320,74 +320,35 @@ export interface WarListBoxProps extends Omit<
   | 'onError'
   | 'tooltipContent'
 > {
-  items?: readonly WarListBoxInput[];
-  valueField?: string;
-  textField?: string;
-  value?: string[];
-  multiple?: boolean;
-  allowDeselect?: boolean;
-  maxSelected?: number | null;
-  minSelected?: number;
-  selectionRule?: WarListBoxRule | null;
-  checkboxes?: boolean;
-  selectAllControl?: boolean;
-  rangeSelect?: boolean;
-  keymap?: Record<string, string> | null;
-  wrap?: boolean;
-  typeahead?: boolean;
-  typeaheadDelay?: number;
-  activateOn?: 'click' | 'dblclick';
-  hoverActivates?: boolean;
-  showSummary?: boolean;
-  summaryTemplate?: ((items: readonly WarListBoxItem[]) => string) | null;
-  groupField?: string;
-  groupTemplate?: ((name: string, count: number) => string) | null;
-  itemTemplate?: WarListBoxItemTemplate | null;
-  highlight?: string;
-  matchStyle?: 'mark' | 'bold' | 'underline';
-  readOnly?: boolean;
-  disabled?: boolean;
-  disabledReason?: string;
-  loading?: boolean;
-  error?: string;
-  emptyContent?: string;
-  density?: 'compact' | 'comfortable' | 'spacious';
-  size?: 'sm' | 'md' | 'lg';
-  indicator?: 'check' | 'checkbox' | 'highlight';
-  previewTemplate?: WarListBoxItemTemplate | null;
-  searchable?: boolean;
-  placeholder?: string;
-  query?: string;
-  filterMode?: WarListBoxFilterMode;
-  searchFields?: readonly string[] | null;
-  filter?: WarListBoxFilter | null;
-  rank?: WarListBoxRank | null;
-  loadItems?: WarListBoxLoader | null;
-  debounce?: number;
-  sortBy?: string;
-  sortDirection?: 'asc' | 'desc';
-  comparer?: WarListBoxComparer | null;
-  showCount?: boolean;
-  noResults?: string;
-  facets?: readonly WarListBoxFacet[] | null;
-  pinned?: readonly string[] | null;
-  recent?: boolean;
-  recentLimit?: number;
-  searchGroups?: boolean;
-  ignoreAccents?: boolean;
-  caseSensitive?: boolean;
-  searchHistory?: boolean;
-  historyLimit?: number;
-  findMode?: boolean;
-  reorderable?: boolean;
-  dragHandle?: boolean;
-  dragGroup?: string;
-  dropRule?: ((item: WarListBoxItem) => boolean) | null;
-  copyOnDrop?: boolean;
-  transferTo?: string;
-  editable?: boolean;
-  editOnDoubleClick?: boolean;
-  expandedKeys?: readonly string[] | null;
+  unitSystem?: 'metric' | 'imperial';
+  abbreviate?: boolean;
+  pseudoLocale?: boolean;
+  bidi?: 'auto' | 'isolate' | 'off';
+  writingMode?: 'horizontal-tb' | 'vertical-rl';
+  lineHeight?: number | null;
+  announce?: boolean;
+  announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
+  textAlternative?: 'sr-only' | 'visible' | 'hidden';
+  changeSummary?: boolean;
+  showKeymap?: boolean;
+  keyboardAlternatives?: boolean;
+  showOnFocus?: boolean;
+  forcedColors?: 'auto' | 'active';
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: 'auto' | 'comfortable' | 'large';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  brand?: string;
+  palette?: WarListBoxPalette;
+  fontScale?: number | null;
+  nonce?: string;
+  adapter?: WarListBoxAdapter<never> | null;
+  renderBudget?: number;
+  lazyParts?: boolean;
+  loadFeature?: (() => Promise<WarListBoxItemTemplate>) | null;
+  resizeMode?: 'auto' | 'none';
+  minSize?: number;
+  testid?: string | null;
+  clock?: (() => number) | null;
   cascade?: boolean;
   pageSize?: number;
   totalCount?: number | null;
@@ -423,35 +384,74 @@ export interface WarListBoxProps extends Omit<
   numberingSystem?: string;
   currency?: string;
   unit?: string;
-  unitSystem?: 'metric' | 'imperial';
-  abbreviate?: boolean;
-  pseudoLocale?: boolean;
-  bidi?: 'auto' | 'isolate' | 'off';
-  writingMode?: 'horizontal-tb' | 'vertical-rl';
-  lineHeight?: number | null;
-  announce?: boolean;
-  announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
-  textAlternative?: 'sr-only' | 'visible' | 'hidden';
-  changeSummary?: boolean;
-  showKeymap?: boolean;
-  keyboardAlternatives?: boolean;
-  showOnFocus?: boolean;
-  forcedColors?: 'auto' | 'active';
-  motion?: 'auto' | 'reduce' | 'full';
-  touchTargets?: 'auto' | 'comfortable' | 'large';
-  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
-  brand?: string;
-  palette?: WarListBoxPalette;
-  fontScale?: number | null;
-  nonce?: string;
-  adapter?: WarListBoxAdapter<never> | null;
-  renderBudget?: number;
-  lazyParts?: boolean;
-  loadFeature?: (() => Promise<WarListBoxItemTemplate>) | null;
-  resizeMode?: 'auto' | 'none';
-  minSize?: number;
-  testid?: string | null;
-  clock?: (() => number) | null;
+  previewTemplate?: WarListBoxItemTemplate | null;
+  searchable?: boolean;
+  placeholder?: string;
+  query?: string;
+  filterMode?: WarListBoxFilterMode;
+  searchFields?: readonly string[] | null;
+  filter?: WarListBoxFilter | null;
+  rank?: WarListBoxRank | null;
+  loadItems?: WarListBoxLoader | null;
+  debounce?: number;
+  sortBy?: string;
+  sortDirection?: 'asc' | 'desc';
+  comparer?: WarListBoxComparer | null;
+  showCount?: boolean;
+  noResults?: string;
+  facets?: readonly WarListBoxFacet[] | null;
+  pinned?: readonly string[] | null;
+  recent?: boolean;
+  recentLimit?: number;
+  searchGroups?: boolean;
+  ignoreAccents?: boolean;
+  caseSensitive?: boolean;
+  searchHistory?: boolean;
+  historyLimit?: number;
+  findMode?: boolean;
+  reorderable?: boolean;
+  dragHandle?: boolean;
+  dragGroup?: string;
+  dropRule?: ((item: WarListBoxItem) => boolean) | null;
+  copyOnDrop?: boolean;
+  transferTo?: string;
+  editable?: boolean;
+  editOnDoubleClick?: boolean;
+  expandedKeys?: readonly string[] | null;
+  items?: readonly WarListBoxInput[];
+  valueField?: string;
+  textField?: string;
+  value?: string[];
+  multiple?: boolean;
+  allowDeselect?: boolean;
+  maxSelected?: number | null;
+  minSelected?: number;
+  selectionRule?: WarListBoxRule | null;
+  checkboxes?: boolean;
+  selectAllControl?: boolean;
+  rangeSelect?: boolean;
+  keymap?: Record<string, string> | null;
+  wrap?: boolean;
+  typeahead?: boolean;
+  typeaheadDelay?: number;
+  activateOn?: 'click' | 'dblclick';
+  hoverActivates?: boolean;
+  showSummary?: boolean;
+  summaryTemplate?: ((items: readonly WarListBoxItem[]) => string) | null;
+  groupField?: string;
+  groupTemplate?: ((name: string, count: number) => string) | null;
+  itemTemplate?: WarListBoxItemTemplate | null;
+  highlight?: string;
+  matchStyle?: 'mark' | 'bold' | 'underline';
+  readOnly?: boolean;
+  disabled?: boolean;
+  disabledReason?: string;
+  loading?: boolean;
+  error?: string;
+  emptyContent?: string;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  size?: 'sm' | 'md' | 'lg';
+  indicator?: 'check' | 'checkbox' | 'highlight';
   activeIndex?: number;
   model?: unknown;
   onChange?: (event: CustomEvent<unknown>) => void;
@@ -476,74 +476,35 @@ export interface WarListBoxProps extends Omit<
 export const WarListBox = forwardRef<HTMLElement, WarListBoxProps>(
   function WarListBox(
     {
-      items,
-      valueField,
-      textField,
-      value,
-      multiple,
-      allowDeselect,
-      maxSelected,
-      minSelected,
-      selectionRule,
-      checkboxes,
-      selectAllControl,
-      rangeSelect,
-      keymap,
-      wrap,
-      typeahead,
-      typeaheadDelay,
-      activateOn,
-      hoverActivates,
-      showSummary,
-      summaryTemplate,
-      groupField,
-      groupTemplate,
-      itemTemplate,
-      highlight,
-      matchStyle,
-      readOnly,
-      disabled,
-      disabledReason,
-      loading,
-      error,
-      emptyContent,
-      density,
-      size,
-      indicator,
-      previewTemplate,
-      searchable,
-      placeholder,
-      query,
-      filterMode,
-      searchFields,
-      filter,
-      rank,
-      loadItems,
-      debounce,
-      sortBy,
-      sortDirection,
-      comparer,
-      showCount,
-      noResults,
-      facets,
-      pinned,
-      recent,
-      recentLimit,
-      searchGroups,
-      ignoreAccents,
-      caseSensitive,
-      searchHistory,
-      historyLimit,
-      findMode,
-      reorderable,
-      dragHandle,
-      dragGroup,
-      dropRule,
-      copyOnDrop,
-      transferTo,
-      editable,
-      editOnDoubleClick,
-      expandedKeys,
+      unitSystem,
+      abbreviate,
+      pseudoLocale,
+      bidi,
+      writingMode,
+      lineHeight,
+      announce,
+      announceLevel,
+      textAlternative,
+      changeSummary,
+      showKeymap,
+      keyboardAlternatives,
+      showOnFocus,
+      forcedColors,
+      motion,
+      touchTargets,
+      theme,
+      brand,
+      palette,
+      fontScale,
+      nonce,
+      adapter,
+      renderBudget,
+      lazyParts,
+      loadFeature,
+      resizeMode,
+      minSize,
+      testid,
+      clock,
       cascade,
       pageSize,
       totalCount,
@@ -579,35 +540,74 @@ export const WarListBox = forwardRef<HTMLElement, WarListBoxProps>(
       numberingSystem,
       currency,
       unit,
-      unitSystem,
-      abbreviate,
-      pseudoLocale,
-      bidi,
-      writingMode,
-      lineHeight,
-      announce,
-      announceLevel,
-      textAlternative,
-      changeSummary,
-      showKeymap,
-      keyboardAlternatives,
-      showOnFocus,
-      forcedColors,
-      motion,
-      touchTargets,
-      theme,
-      brand,
-      palette,
-      fontScale,
-      nonce,
-      adapter,
-      renderBudget,
-      lazyParts,
-      loadFeature,
-      resizeMode,
-      minSize,
-      testid,
-      clock,
+      previewTemplate,
+      searchable,
+      placeholder,
+      query,
+      filterMode,
+      searchFields,
+      filter,
+      rank,
+      loadItems,
+      debounce,
+      sortBy,
+      sortDirection,
+      comparer,
+      showCount,
+      noResults,
+      facets,
+      pinned,
+      recent,
+      recentLimit,
+      searchGroups,
+      ignoreAccents,
+      caseSensitive,
+      searchHistory,
+      historyLimit,
+      findMode,
+      reorderable,
+      dragHandle,
+      dragGroup,
+      dropRule,
+      copyOnDrop,
+      transferTo,
+      editable,
+      editOnDoubleClick,
+      expandedKeys,
+      items,
+      valueField,
+      textField,
+      value,
+      multiple,
+      allowDeselect,
+      maxSelected,
+      minSelected,
+      selectionRule,
+      checkboxes,
+      selectAllControl,
+      rangeSelect,
+      keymap,
+      wrap,
+      typeahead,
+      typeaheadDelay,
+      activateOn,
+      hoverActivates,
+      showSummary,
+      summaryTemplate,
+      groupField,
+      groupTemplate,
+      itemTemplate,
+      highlight,
+      matchStyle,
+      readOnly,
+      disabled,
+      disabledReason,
+      loading,
+      error,
+      emptyContent,
+      density,
+      size,
+      indicator,
       activeIndex,
       model,
       onChange,
@@ -638,76 +638,36 @@ export const WarListBox = forwardRef<HTMLElement, WarListBoxProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (items !== undefined) node.items = items;
-      if (valueField !== undefined) node.valueField = valueField;
-      if (textField !== undefined) node.textField = textField;
-      if (value !== undefined) node.value = value;
-      if (multiple !== undefined) node.multiple = multiple;
-      if (allowDeselect !== undefined) node.allowDeselect = allowDeselect;
-      if (maxSelected !== undefined) node.maxSelected = maxSelected;
-      if (minSelected !== undefined) node.minSelected = minSelected;
-      if (selectionRule !== undefined) node.selectionRule = selectionRule;
-      if (checkboxes !== undefined) node.checkboxes = checkboxes;
-      if (selectAllControl !== undefined)
-        node.selectAllControl = selectAllControl;
-      if (rangeSelect !== undefined) node.rangeSelect = rangeSelect;
-      if (keymap !== undefined) node.keymap = keymap;
-      if (wrap !== undefined) node.wrap = wrap;
-      if (typeahead !== undefined) node.typeahead = typeahead;
-      if (typeaheadDelay !== undefined) node.typeaheadDelay = typeaheadDelay;
-      if (activateOn !== undefined) node.activateOn = activateOn;
-      if (hoverActivates !== undefined) node.hoverActivates = hoverActivates;
-      if (showSummary !== undefined) node.showSummary = showSummary;
-      if (summaryTemplate !== undefined) node.summaryTemplate = summaryTemplate;
-      if (groupField !== undefined) node.groupField = groupField;
-      if (groupTemplate !== undefined) node.groupTemplate = groupTemplate;
-      if (itemTemplate !== undefined) node.itemTemplate = itemTemplate;
-      if (highlight !== undefined) node.highlight = highlight;
-      if (matchStyle !== undefined) node.matchStyle = matchStyle;
-      if (readOnly !== undefined) node.readOnly = readOnly;
-      if (disabled !== undefined) node.disabled = disabled;
-      if (disabledReason !== undefined) node.disabledReason = disabledReason;
-      if (loading !== undefined) node.loading = loading;
-      if (error !== undefined) node.error = error;
-      if (emptyContent !== undefined) node.emptyContent = emptyContent;
-      if (density !== undefined) node.density = density;
-      if (size !== undefined) node.size = size;
-      if (indicator !== undefined) node.indicator = indicator;
-      if (previewTemplate !== undefined) node.previewTemplate = previewTemplate;
-      if (searchable !== undefined) node.searchable = searchable;
-      if (placeholder !== undefined) node.placeholder = placeholder;
-      if (query !== undefined) node.query = query;
-      if (filterMode !== undefined) node.filterMode = filterMode;
-      if (searchFields !== undefined) node.searchFields = searchFields;
-      if (filter !== undefined) node.filter = filter;
-      if (rank !== undefined) node.rank = rank;
-      if (loadItems !== undefined) node.loadItems = loadItems;
-      if (debounce !== undefined) node.debounce = debounce;
-      if (sortBy !== undefined) node.sortBy = sortBy;
-      if (sortDirection !== undefined) node.sortDirection = sortDirection;
-      if (comparer !== undefined) node.comparer = comparer;
-      if (showCount !== undefined) node.showCount = showCount;
-      if (noResults !== undefined) node.noResults = noResults;
-      if (facets !== undefined) node.facets = facets;
-      if (pinned !== undefined) node.pinned = pinned;
-      if (recent !== undefined) node.recent = recent;
-      if (recentLimit !== undefined) node.recentLimit = recentLimit;
-      if (searchGroups !== undefined) node.searchGroups = searchGroups;
-      if (ignoreAccents !== undefined) node.ignoreAccents = ignoreAccents;
-      if (caseSensitive !== undefined) node.caseSensitive = caseSensitive;
-      if (searchHistory !== undefined) node.searchHistory = searchHistory;
-      if (historyLimit !== undefined) node.historyLimit = historyLimit;
-      if (findMode !== undefined) node.findMode = findMode;
-      if (reorderable !== undefined) node.reorderable = reorderable;
-      if (dragHandle !== undefined) node.dragHandle = dragHandle;
-      if (dragGroup !== undefined) node.dragGroup = dragGroup;
-      if (dropRule !== undefined) node.dropRule = dropRule;
-      if (copyOnDrop !== undefined) node.copyOnDrop = copyOnDrop;
-      if (transferTo !== undefined) node.transferTo = transferTo;
-      if (editable !== undefined) node.editable = editable;
-      if (editOnDoubleClick !== undefined)
-        node.editOnDoubleClick = editOnDoubleClick;
-      if (expandedKeys !== undefined) node.expandedKeys = expandedKeys;
+      if (unitSystem !== undefined) node.unitSystem = unitSystem;
+      if (abbreviate !== undefined) node.abbreviate = abbreviate;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (bidi !== undefined) node.bidi = bidi;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (announce !== undefined) node.announce = announce;
+      if (announceLevel !== undefined) node.announceLevel = announceLevel;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (changeSummary !== undefined) node.changeSummary = changeSummary;
+      if (showKeymap !== undefined) node.showKeymap = showKeymap;
+      if (keyboardAlternatives !== undefined)
+        node.keyboardAlternatives = keyboardAlternatives;
+      if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
+      if (forcedColors !== undefined) node.forcedColors = forcedColors;
+      if (motion !== undefined) node.motion = motion;
+      if (touchTargets !== undefined) node.touchTargets = touchTargets;
+      if (theme !== undefined) node.theme = theme;
+      if (brand !== undefined) node.brand = brand;
+      if (palette !== undefined) node.palette = palette;
+      if (fontScale !== undefined) node.fontScale = fontScale;
+      if (nonce !== undefined) node.nonce = nonce;
+      if (adapter !== undefined) node.adapter = adapter;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (lazyParts !== undefined) node.lazyParts = lazyParts;
+      if (loadFeature !== undefined) node.loadFeature = loadFeature;
+      if (resizeMode !== undefined) node.resizeMode = resizeMode;
+      if (minSize !== undefined) node.minSize = minSize;
+      if (testid !== undefined) node.testid = testid;
+      if (clock !== undefined) node.clock = clock;
       if (cascade !== undefined) node.cascade = cascade;
       if (pageSize !== undefined) node.pageSize = pageSize;
       if (totalCount !== undefined) node.totalCount = totalCount;
@@ -744,36 +704,76 @@ export const WarListBox = forwardRef<HTMLElement, WarListBoxProps>(
       if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
       if (currency !== undefined) node.currency = currency;
       if (unit !== undefined) node.unit = unit;
-      if (unitSystem !== undefined) node.unitSystem = unitSystem;
-      if (abbreviate !== undefined) node.abbreviate = abbreviate;
-      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
-      if (bidi !== undefined) node.bidi = bidi;
-      if (writingMode !== undefined) node.writingMode = writingMode;
-      if (lineHeight !== undefined) node.lineHeight = lineHeight;
-      if (announce !== undefined) node.announce = announce;
-      if (announceLevel !== undefined) node.announceLevel = announceLevel;
-      if (textAlternative !== undefined) node.textAlternative = textAlternative;
-      if (changeSummary !== undefined) node.changeSummary = changeSummary;
-      if (showKeymap !== undefined) node.showKeymap = showKeymap;
-      if (keyboardAlternatives !== undefined)
-        node.keyboardAlternatives = keyboardAlternatives;
-      if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
-      if (forcedColors !== undefined) node.forcedColors = forcedColors;
-      if (motion !== undefined) node.motion = motion;
-      if (touchTargets !== undefined) node.touchTargets = touchTargets;
-      if (theme !== undefined) node.theme = theme;
-      if (brand !== undefined) node.brand = brand;
-      if (palette !== undefined) node.palette = palette;
-      if (fontScale !== undefined) node.fontScale = fontScale;
-      if (nonce !== undefined) node.nonce = nonce;
-      if (adapter !== undefined) node.adapter = adapter;
-      if (renderBudget !== undefined) node.renderBudget = renderBudget;
-      if (lazyParts !== undefined) node.lazyParts = lazyParts;
-      if (loadFeature !== undefined) node.loadFeature = loadFeature;
-      if (resizeMode !== undefined) node.resizeMode = resizeMode;
-      if (minSize !== undefined) node.minSize = minSize;
-      if (testid !== undefined) node.testid = testid;
-      if (clock !== undefined) node.clock = clock;
+      if (previewTemplate !== undefined) node.previewTemplate = previewTemplate;
+      if (searchable !== undefined) node.searchable = searchable;
+      if (placeholder !== undefined) node.placeholder = placeholder;
+      if (query !== undefined) node.query = query;
+      if (filterMode !== undefined) node.filterMode = filterMode;
+      if (searchFields !== undefined) node.searchFields = searchFields;
+      if (filter !== undefined) node.filter = filter;
+      if (rank !== undefined) node.rank = rank;
+      if (loadItems !== undefined) node.loadItems = loadItems;
+      if (debounce !== undefined) node.debounce = debounce;
+      if (sortBy !== undefined) node.sortBy = sortBy;
+      if (sortDirection !== undefined) node.sortDirection = sortDirection;
+      if (comparer !== undefined) node.comparer = comparer;
+      if (showCount !== undefined) node.showCount = showCount;
+      if (noResults !== undefined) node.noResults = noResults;
+      if (facets !== undefined) node.facets = facets;
+      if (pinned !== undefined) node.pinned = pinned;
+      if (recent !== undefined) node.recent = recent;
+      if (recentLimit !== undefined) node.recentLimit = recentLimit;
+      if (searchGroups !== undefined) node.searchGroups = searchGroups;
+      if (ignoreAccents !== undefined) node.ignoreAccents = ignoreAccents;
+      if (caseSensitive !== undefined) node.caseSensitive = caseSensitive;
+      if (searchHistory !== undefined) node.searchHistory = searchHistory;
+      if (historyLimit !== undefined) node.historyLimit = historyLimit;
+      if (findMode !== undefined) node.findMode = findMode;
+      if (reorderable !== undefined) node.reorderable = reorderable;
+      if (dragHandle !== undefined) node.dragHandle = dragHandle;
+      if (dragGroup !== undefined) node.dragGroup = dragGroup;
+      if (dropRule !== undefined) node.dropRule = dropRule;
+      if (copyOnDrop !== undefined) node.copyOnDrop = copyOnDrop;
+      if (transferTo !== undefined) node.transferTo = transferTo;
+      if (editable !== undefined) node.editable = editable;
+      if (editOnDoubleClick !== undefined)
+        node.editOnDoubleClick = editOnDoubleClick;
+      if (expandedKeys !== undefined) node.expandedKeys = expandedKeys;
+      if (items !== undefined) node.items = items;
+      if (valueField !== undefined) node.valueField = valueField;
+      if (textField !== undefined) node.textField = textField;
+      if (value !== undefined) node.value = value;
+      if (multiple !== undefined) node.multiple = multiple;
+      if (allowDeselect !== undefined) node.allowDeselect = allowDeselect;
+      if (maxSelected !== undefined) node.maxSelected = maxSelected;
+      if (minSelected !== undefined) node.minSelected = minSelected;
+      if (selectionRule !== undefined) node.selectionRule = selectionRule;
+      if (checkboxes !== undefined) node.checkboxes = checkboxes;
+      if (selectAllControl !== undefined)
+        node.selectAllControl = selectAllControl;
+      if (rangeSelect !== undefined) node.rangeSelect = rangeSelect;
+      if (keymap !== undefined) node.keymap = keymap;
+      if (wrap !== undefined) node.wrap = wrap;
+      if (typeahead !== undefined) node.typeahead = typeahead;
+      if (typeaheadDelay !== undefined) node.typeaheadDelay = typeaheadDelay;
+      if (activateOn !== undefined) node.activateOn = activateOn;
+      if (hoverActivates !== undefined) node.hoverActivates = hoverActivates;
+      if (showSummary !== undefined) node.showSummary = showSummary;
+      if (summaryTemplate !== undefined) node.summaryTemplate = summaryTemplate;
+      if (groupField !== undefined) node.groupField = groupField;
+      if (groupTemplate !== undefined) node.groupTemplate = groupTemplate;
+      if (itemTemplate !== undefined) node.itemTemplate = itemTemplate;
+      if (highlight !== undefined) node.highlight = highlight;
+      if (matchStyle !== undefined) node.matchStyle = matchStyle;
+      if (readOnly !== undefined) node.readOnly = readOnly;
+      if (disabled !== undefined) node.disabled = disabled;
+      if (disabledReason !== undefined) node.disabledReason = disabledReason;
+      if (loading !== undefined) node.loading = loading;
+      if (error !== undefined) node.error = error;
+      if (emptyContent !== undefined) node.emptyContent = emptyContent;
+      if (density !== undefined) node.density = density;
+      if (size !== undefined) node.size = size;
+      if (indicator !== undefined) node.indicator = indicator;
       if (activeIndex !== undefined) node.activeIndex = activeIndex;
       if (model !== undefined) node.model = model;
       const handleonChange = (event: Event) => {

@@ -81,8 +81,8 @@ function updateTick(host: WarAlertDialog): void {
 export function applyCooldown(host: WarAlertDialog): void {
   const self = internal(host);
   if (!host.cooldownMs) return;
-  self.cooling = true;
-  self.applyLater('cooldown', () => (self.cooling = false), host.cooldownMs);
+  self.isCooling = true;
+  self.applyLater('cooldown', () => (self.isCooling = false), host.cooldownMs);
 }
 
 /** Applies undo. */
@@ -92,12 +92,12 @@ export function applyUndo(
 ): void {
   const self = internal(host);
   if (!host.undoMs) return;
-  self.undoPending = true;
+  self.isUndoPending = true;
   self.requestUpdate();
   self.applyLater(
     'undo',
     () => {
-      self.undoPending = false;
+      self.isUndoPending = false;
       self.requestUpdate();
       self.emit('commit', result);
     },
@@ -105,10 +105,11 @@ export function applyUndo(
   );
 }
 
-export function undo(host: WarAlertDialog): void {
+/** Reverts the last choice during the undo grace period. */
+export function handleUndo(host: WarAlertDialog): void {
   const self = internal(host);
   clearTimeout(self.timers.get('undo'));
-  self.undoPending = false;
+  self.isUndoPending = false;
   self.requestUpdate();
   self.emit('undo', {});
 }
@@ -116,24 +117,25 @@ export function undo(host: WarAlertDialog): void {
 /** Updates hold. */
 export function updateHold(host: WarAlertDialog): void {
   const self = internal(host);
-  if (!host.holdMs || self.holding || self.blocked) return;
-  self.holding = true;
+  if (!host.holdMs || self.isHolding || self.blocked) return;
+  self.isHolding = true;
   self.requestUpdate();
   self.applyLater(
     'hold',
     () => {
-      endHold(host);
+      handleHoldEnd(host);
       void self.confirm();
     },
     host.holdMs,
   );
 }
 
-export function endHold(host: WarAlertDialog): void {
+/** Ends a press-and-hold without confirming. */
+export function handleHoldEnd(host: WarAlertDialog): void {
   const self = internal(host);
   clearTimeout(self.timers.get('hold'));
-  if (!self.holding) return;
-  self.holding = false;
+  if (!self.isHolding) return;
+  self.isHolding = false;
   self.requestUpdate();
 }
 
@@ -155,11 +157,11 @@ export function render(
       )}
     </p>`;
   }
-  if (!self.undoPending) return nothing;
+  if (!self.isUndoPending) return nothing;
   const labels = self.getText();
   return html`<div class="undo" part="undo" role="status">
     <span>${labels.done}</span>
-    <button type="button" @click=${() => undo(host)}>${labels.undo}</button>
+    <button type="button" @click=${() => handleUndo(host)}>${labels.undo}</button>
   </div>`;
 }
 

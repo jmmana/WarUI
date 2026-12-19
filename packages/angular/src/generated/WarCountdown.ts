@@ -22,6 +22,14 @@ type NativeElement = HTMLElement & {
   now?: number | Date | (() => number) | undefined;
   autostart?: boolean;
   label?: string | undefined;
+  workCalendar?:
+    | {
+        days?: readonly number[];
+        shifts?: readonly string[];
+        holidays?: readonly string[];
+      }
+    | undefined;
+  targets?: readonly (string | number | Date)[] | undefined;
   format?: 'clock' | 'units' | 'text';
   units?: string | undefined;
   hideEmpty?: boolean;
@@ -64,14 +72,6 @@ type NativeElement = HTMLElement & {
   calendarTitle?: string | undefined;
   calendarDetails?: string | undefined;
   calendarDuration?: number | string;
-  workCalendar?:
-    | {
-        days?: readonly number[];
-        shifts?: readonly string[];
-        holidays?: readonly string[];
-      }
-    | undefined;
-  targets?: readonly (string | number | Date)[] | undefined;
 };
 
 @Component({
@@ -106,6 +106,15 @@ export class WarCountdown {
   readonly now = input<number | Date | (() => number) | undefined>();
   readonly autostart = input<boolean>();
   readonly label = input<string | undefined>();
+  readonly workCalendar = input<
+    | {
+        days?: readonly number[];
+        shifts?: readonly string[];
+        holidays?: readonly string[];
+      }
+    | undefined
+  >();
+  readonly targets = input<readonly (string | number | Date)[] | undefined>();
   readonly format = input<'clock' | 'units' | 'text'>();
   readonly units = input<string | undefined>();
   readonly hideEmpty = input<boolean>();
@@ -148,15 +157,6 @@ export class WarCountdown {
   readonly calendarTitle = input<string | undefined>();
   readonly calendarDetails = input<string | undefined>();
   readonly calendarDuration = input<number | string>();
-  readonly workCalendar = input<
-    | {
-        days?: readonly number[];
-        shifts?: readonly string[];
-        holidays?: readonly string[];
-      }
-    | undefined
-  >();
-  readonly targets = input<readonly (string | number | Date)[] | undefined>();
   readonly tick =
     output<
       CustomEvent<{ remaining: number; elapsed: number; state: string }>
@@ -198,6 +198,10 @@ export class WarCountdown {
       if (autostart !== undefined) control.autostart = autostart;
       const label = this.label();
       if (label !== undefined) control.label = label;
+      const workCalendar = this.workCalendar();
+      if (workCalendar !== undefined) control.workCalendar = workCalendar;
+      const targets = this.targets();
+      if (targets !== undefined) control.targets = targets;
       const format = this.format();
       if (format !== undefined) control.format = format;
       const units = this.units();
@@ -287,10 +291,6 @@ export class WarCountdown {
       const calendarDuration = this.calendarDuration();
       if (calendarDuration !== undefined)
         control.calendarDuration = calendarDuration;
-      const workCalendar = this.workCalendar();
-      if (workCalendar !== undefined) control.workCalendar = workCalendar;
-      const targets = this.targets();
-      if (targets !== undefined) control.targets = targets;
     });
   }
 

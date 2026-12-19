@@ -19,7 +19,7 @@ export abstract class AnchorBaseDiagnostics extends AnchorBaseReadState {
       count: this.entries().length,
       progress: host.ratio,
       read: [...host.read],
-      collapsed: host.narrow,
+      collapsed: host.isNarrow,
     };
   }
 

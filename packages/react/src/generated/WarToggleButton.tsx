@@ -17,22 +17,12 @@ type NativeElement = HTMLElement & {
   unpressedValue?: string | undefined;
   name?: string;
   submitWhenUnpressed?: boolean;
-  pressedLabel?: string | undefined;
-  unpressedLabel?: string | undefined;
-  icon?: string | undefined;
-  pressedIcon?: string | undefined;
-  unpressedIcon?: string | undefined;
-  badge?: string | undefined;
-  badgeVariant?: string | undefined;
-  loading?: boolean;
-  shortcut?: string | undefined;
-  tooltip?: string | undefined;
-  indicator?: string | undefined;
-  wrapLabel?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   trackHistory?: boolean;
   label?: string;
+  pressed?: boolean;
+  value?: string;
   tone?:
     | 'primary'
     | 'neutral'
@@ -44,23 +34,33 @@ type NativeElement = HTMLElement & {
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   shape?: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
-  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
-  variant?: 'outlined' | 'filled' | 'ghost' | 'soft' | undefined;
-  color?: 'default' | 'primary' | 'success' | 'warning' | 'danger' | undefined;
-  align?: 'center' | 'start' | 'space-between' | undefined;
-  fullWidth?: boolean;
   animated?: boolean;
   transitionDuration?: number;
   ignoreModifiers?: boolean;
   density?: 'compact' | 'spacious' | undefined;
   labelledBy?: string | undefined;
   describedBy?: string | undefined;
+  announceChanges?: boolean;
+  pressedLabel?: string | undefined;
+  unpressedLabel?: string | undefined;
+  icon?: string | undefined;
+  pressedIcon?: string | undefined;
+  unpressedIcon?: string | undefined;
+  badge?: string | undefined;
+  badgeVariant?: string | undefined;
+  loading?: boolean;
+  shortcut?: string | undefined;
+  respectReducedMotion?: boolean;
+  tooltip?: string | undefined;
+  indicator?: string | undefined;
+  wrapLabel?: boolean;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  variant?: 'outlined' | 'filled' | 'ghost' | 'soft' | undefined;
+  color?: 'default' | 'primary' | 'success' | 'warning' | 'danger' | undefined;
+  align?: 'center' | 'start' | 'space-between' | undefined;
+  fullWidth?: boolean;
   locale?: string | undefined;
   i18n?: { pressed?: string; notPressed?: string } | undefined;
-  announceChanges?: boolean;
-  respectReducedMotion?: boolean;
-  pressed?: boolean;
-  value?: string;
 };
 
 export interface WarToggleButtonProps extends Omit<
@@ -70,6 +70,23 @@ export interface WarToggleButtonProps extends Omit<
   | 'unpressedValue'
   | 'name'
   | 'submitWhenUnpressed'
+  | 'disabled'
+  | 'readOnly'
+  | 'trackHistory'
+  | 'label'
+  | 'pressed'
+  | 'value'
+  | 'tone'
+  | 'appearance'
+  | 'size'
+  | 'shape'
+  | 'animated'
+  | 'transitionDuration'
+  | 'ignoreModifiers'
+  | 'density'
+  | 'labelledBy'
+  | 'describedBy'
+  | 'announceChanges'
   | 'pressedLabel'
   | 'unpressedLabel'
   | 'icon'
@@ -79,34 +96,17 @@ export interface WarToggleButtonProps extends Omit<
   | 'badgeVariant'
   | 'loading'
   | 'shortcut'
+  | 'respectReducedMotion'
   | 'tooltip'
   | 'indicator'
   | 'wrapLabel'
-  | 'disabled'
-  | 'readOnly'
-  | 'trackHistory'
-  | 'label'
-  | 'tone'
-  | 'appearance'
-  | 'size'
-  | 'shape'
   | 'theme'
   | 'variant'
   | 'color'
   | 'align'
   | 'fullWidth'
-  | 'animated'
-  | 'transitionDuration'
-  | 'ignoreModifiers'
-  | 'density'
-  | 'labelledBy'
-  | 'describedBy'
   | 'locale'
   | 'i18n'
-  | 'announceChanges'
-  | 'respectReducedMotion'
-  | 'pressed'
-  | 'value'
   | 'onInput'
   | 'onChange'
   | 'startContent'
@@ -121,22 +121,12 @@ export interface WarToggleButtonProps extends Omit<
   unpressedValue?: string | undefined;
   name?: string;
   submitWhenUnpressed?: boolean;
-  pressedLabel?: string | undefined;
-  unpressedLabel?: string | undefined;
-  icon?: string | undefined;
-  pressedIcon?: string | undefined;
-  unpressedIcon?: string | undefined;
-  badge?: string | undefined;
-  badgeVariant?: string | undefined;
-  loading?: boolean;
-  shortcut?: string | undefined;
-  tooltip?: string | undefined;
-  indicator?: string | undefined;
-  wrapLabel?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   trackHistory?: boolean;
   label?: string;
+  pressed?: boolean;
+  value?: string;
   tone?:
     | 'primary'
     | 'neutral'
@@ -148,23 +138,33 @@ export interface WarToggleButtonProps extends Omit<
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   shape?: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
-  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
-  variant?: 'outlined' | 'filled' | 'ghost' | 'soft' | undefined;
-  color?: 'default' | 'primary' | 'success' | 'warning' | 'danger' | undefined;
-  align?: 'center' | 'start' | 'space-between' | undefined;
-  fullWidth?: boolean;
   animated?: boolean;
   transitionDuration?: number;
   ignoreModifiers?: boolean;
   density?: 'compact' | 'spacious' | undefined;
   labelledBy?: string | undefined;
   describedBy?: string | undefined;
+  announceChanges?: boolean;
+  pressedLabel?: string | undefined;
+  unpressedLabel?: string | undefined;
+  icon?: string | undefined;
+  pressedIcon?: string | undefined;
+  unpressedIcon?: string | undefined;
+  badge?: string | undefined;
+  badgeVariant?: string | undefined;
+  loading?: boolean;
+  shortcut?: string | undefined;
+  respectReducedMotion?: boolean;
+  tooltip?: string | undefined;
+  indicator?: string | undefined;
+  wrapLabel?: boolean;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  variant?: 'outlined' | 'filled' | 'ghost' | 'soft' | undefined;
+  color?: 'default' | 'primary' | 'success' | 'warning' | 'danger' | undefined;
+  align?: 'center' | 'start' | 'space-between' | undefined;
+  fullWidth?: boolean;
   locale?: string | undefined;
   i18n?: { pressed?: string; notPressed?: string } | undefined;
-  announceChanges?: boolean;
-  respectReducedMotion?: boolean;
-  pressed?: boolean;
-  value?: string;
   onInput?: (
     event: CustomEvent<{
       pressed: boolean;
@@ -197,6 +197,23 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
       unpressedValue,
       name,
       submitWhenUnpressed,
+      disabled,
+      readOnly,
+      trackHistory,
+      label,
+      pressed,
+      value,
+      tone,
+      appearance,
+      size,
+      shape,
+      animated,
+      transitionDuration,
+      ignoreModifiers,
+      density,
+      labelledBy,
+      describedBy,
+      announceChanges,
       pressedLabel,
       unpressedLabel,
       icon,
@@ -206,34 +223,17 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
       badgeVariant,
       loading,
       shortcut,
+      respectReducedMotion,
       tooltip,
       indicator,
       wrapLabel,
-      disabled,
-      readOnly,
-      trackHistory,
-      label,
-      tone,
-      appearance,
-      size,
-      shape,
       theme,
       variant,
       color,
       align,
       fullWidth,
-      animated,
-      transitionDuration,
-      ignoreModifiers,
-      density,
-      labelledBy,
-      describedBy,
       locale,
       i18n,
-      announceChanges,
-      respectReducedMotion,
-      pressed,
-      value,
       onInput,
       onChange,
       startContent,
@@ -259,6 +259,24 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
       if (name !== undefined) node.name = name;
       if (submitWhenUnpressed !== undefined)
         node.submitWhenUnpressed = submitWhenUnpressed;
+      if (disabled !== undefined) node.disabled = disabled;
+      if (readOnly !== undefined) node.readOnly = readOnly;
+      if (trackHistory !== undefined) node.trackHistory = trackHistory;
+      if (label !== undefined) node.label = label;
+      if (pressed !== undefined) node.pressed = pressed;
+      if (value !== undefined) node.value = value;
+      if (tone !== undefined) node.tone = tone;
+      if (appearance !== undefined) node.appearance = appearance;
+      if (size !== undefined) node.size = size;
+      if (shape !== undefined) node.shape = shape;
+      if (animated !== undefined) node.animated = animated;
+      if (transitionDuration !== undefined)
+        node.transitionDuration = transitionDuration;
+      if (ignoreModifiers !== undefined) node.ignoreModifiers = ignoreModifiers;
+      if (density !== undefined) node.density = density;
+      if (labelledBy !== undefined) node.labelledBy = labelledBy;
+      if (describedBy !== undefined) node.describedBy = describedBy;
+      if (announceChanges !== undefined) node.announceChanges = announceChanges;
       if (pressedLabel !== undefined) node.pressedLabel = pressedLabel;
       if (unpressedLabel !== undefined) node.unpressedLabel = unpressedLabel;
       if (icon !== undefined) node.icon = icon;
@@ -268,36 +286,18 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
       if (badgeVariant !== undefined) node.badgeVariant = badgeVariant;
       if (loading !== undefined) node.loading = loading;
       if (shortcut !== undefined) node.shortcut = shortcut;
+      if (respectReducedMotion !== undefined)
+        node.respectReducedMotion = respectReducedMotion;
       if (tooltip !== undefined) node.tooltip = tooltip;
       if (indicator !== undefined) node.indicator = indicator;
       if (wrapLabel !== undefined) node.wrapLabel = wrapLabel;
-      if (disabled !== undefined) node.disabled = disabled;
-      if (readOnly !== undefined) node.readOnly = readOnly;
-      if (trackHistory !== undefined) node.trackHistory = trackHistory;
-      if (label !== undefined) node.label = label;
-      if (tone !== undefined) node.tone = tone;
-      if (appearance !== undefined) node.appearance = appearance;
-      if (size !== undefined) node.size = size;
-      if (shape !== undefined) node.shape = shape;
       if (theme !== undefined) node.theme = theme;
       if (variant !== undefined) node.variant = variant;
       if (color !== undefined) node.color = color;
       if (align !== undefined) node.align = align;
       if (fullWidth !== undefined) node.fullWidth = fullWidth;
-      if (animated !== undefined) node.animated = animated;
-      if (transitionDuration !== undefined)
-        node.transitionDuration = transitionDuration;
-      if (ignoreModifiers !== undefined) node.ignoreModifiers = ignoreModifiers;
-      if (density !== undefined) node.density = density;
-      if (labelledBy !== undefined) node.labelledBy = labelledBy;
-      if (describedBy !== undefined) node.describedBy = describedBy;
       if (locale !== undefined) node.locale = locale;
       if (i18n !== undefined) node.i18n = i18n;
-      if (announceChanges !== undefined) node.announceChanges = announceChanges;
-      if (respectReducedMotion !== undefined)
-        node.respectReducedMotion = respectReducedMotion;
-      if (pressed !== undefined) node.pressed = pressed;
-      if (value !== undefined) node.value = value;
       const handleonInput = (event: Event) => {
         onInput?.(
           event as CustomEvent<{

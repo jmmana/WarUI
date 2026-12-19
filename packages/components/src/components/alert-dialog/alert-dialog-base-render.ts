@@ -68,7 +68,7 @@ export abstract class AlertDialogBaseRender extends AlertDialogBaseHandlers {
         : host.shortcut === 'mod-enter'
           ? 'Control+Enter Meta+Enter'
           : nothing}
-      ?data-holding=${host.holding}
+      ?data-holding=${host.isHolding}
       @click=${() => {
         if (!host.holdMs) void this.confirm();
       }}
@@ -110,8 +110,8 @@ export abstract class AlertDialogBaseRender extends AlertDialogBaseHandlers {
       exportparts="dialog, header, title, body, footer, close"
       kind="alertdialog"
       controlled
-      .open=${host.open || host.leaving}
-      ?data-leaving=${host.leaving}
+      .open=${host.open || host.isLeaving}
+      ?data-leaving=${host.isLeaving}
       .busy=${host.loading}
       .heading=${richTitle ? '' : heading}
       .label=${heading}

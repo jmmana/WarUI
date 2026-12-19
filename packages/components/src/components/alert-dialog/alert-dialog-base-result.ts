@@ -12,7 +12,7 @@ export abstract class AlertDialogBaseResult extends AlertDialogBaseState {
       reason,
       value: host.value,
       selected: host.checklist.filter((entry) => !host.excluded.has(entry)),
-      remember: host.remember,
+      remember: host.isRemember,
     };
   }
 

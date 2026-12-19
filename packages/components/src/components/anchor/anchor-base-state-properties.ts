@@ -14,7 +14,7 @@ export abstract class AnchorBaseStateProperties extends AnchorBaseRender {
 
     note: { state: true },
 
-    narrow: { state: true },
+    isNarrow: { state: true },
 
     listScroll: { state: true },
   };
@@ -41,7 +41,7 @@ export abstract class AnchorBaseStateProperties extends AnchorBaseRender {
       sectionRatio: 0,
       folded: [],
       note: '',
-      narrow: false,
+      isNarrow: false,
       listScroll: 0,
     });
   }

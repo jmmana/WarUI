@@ -92,14 +92,14 @@ const APP_BAR_DEFAULTS = {
       printMode: 'clean-static',
       numberingSystem: '',
       testId: '',
-      scrolled: false,
-      away: false,
+      isScrolled: false,
+      isAway: false,
       progress: 0,
-      narrow: false,
-      drawer: false,
-      searching: false,
+      isNarrow: false,
+      isDrawer: false,
+      isSearching: false,
       cursor: -1,
-      dismissed: false,
+      isDismissed: false,
       active: '',
     } satisfies Partial<Record<string, unknown>>;
 
@@ -156,7 +156,7 @@ export class WarAppBar extends AppBarBaseActionsProperties {
   constructor() {
     super();
     Object.assign(this, APP_BAR_DEFAULTS);
-    getAppBarHost(this).constructed = true;
+    getAppBarHost(this).isConstructed = true;
   }
 }
 

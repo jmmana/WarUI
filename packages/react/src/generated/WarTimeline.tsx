@@ -29,54 +29,18 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  events?: WarTimelineEvent[] | undefined;
-  dateField?: string;
-  titleField?: string;
-  types?: string[] | undefined;
-  typeStyles?: Record<string, WarTimelineType> | undefined;
-  showTypes?: boolean;
-  groups?: WarTimelineGroup[] | undefined;
-  groupBy?: string;
-  dateFormat?: 'iso' | 'dmy' | Intl.DateTimeFormatOptions;
-  timeZone?: string;
-  loading?: boolean;
-  error?: string;
-  sortBy?: 'date' | 'title' | 'type';
-  orientation?: WarTimelineOrientation;
-  reverse?: boolean;
-  align?: 'start' | 'end' | 'alternate';
-  spacing?: 'even' | 'proportional';
-  axis?: boolean;
-  tickFormat?: ((time: number) => string) | undefined;
-  marker?: 'dot' | 'square' | 'diamond' | 'ring';
-  connector?: 'solid' | 'dashed' | 'none';
-  variant?: 'cards' | 'compact' | 'minimal';
-  responsive?: boolean;
-  breakpoint?: number;
-  groupHeadings?: 'month' | 'year' | '';
-  showNow?: boolean;
-  relative?: boolean;
-  now?: string | number | undefined;
-  clock?: (() => Date) | undefined;
-  collapsible?: boolean;
-  renderOpposite?: ((event: WarTimelineEvent) => unknown) | undefined;
-  template?:
-    ((event: WarTimelineEvent, item: WarTimelineItem) => unknown) | undefined;
-  height?: string | number | undefined;
-  pan?: boolean;
-  zoom?: number;
-  minZoom?: number;
-  maxZoom?: number;
-  dayWidth?: number;
-  minEventSize?: number;
-  overview?: boolean;
-  presets?: WarTimelinePreset[] | undefined;
-  toolbar?: boolean;
-  rangeSelect?: boolean;
-  range?: { start: string; end: string } | undefined;
-  keymap?: Record<string, WarTimelineCommand> | undefined;
-  loadWindow?:
-    ((window: { after: string }) => Promise<WarTimelineEvent[]>) | undefined;
+  numberingSystem?: string;
+  calendar?: string;
+  currency?: string;
+  unit?: string;
+  messages?: Partial<WarTimelineMessages> | undefined;
+  isolate?: boolean;
+  pseudoLocale?: boolean;
+  maxItems?: number;
+  sampling?: 'head' | 'even';
+  windowing?: boolean;
+  itemSize?: number;
+  renderBudget?: number;
   animation?: boolean;
   motion?: 'auto' | 'reduce' | 'full';
   value?: string;
@@ -128,68 +92,70 @@ type NativeElement = HTMLElement & {
   palette?: string[] | undefined;
   colorScale?: ((event: WarTimelineEvent) => string | undefined) | undefined;
   locale?: string;
-  numberingSystem?: string;
-  calendar?: string;
-  currency?: string;
-  unit?: string;
-  messages?: Partial<WarTimelineMessages> | undefined;
-  isolate?: boolean;
-  pseudoLocale?: boolean;
-  maxItems?: number;
-  sampling?: 'head' | 'even';
-  windowing?: boolean;
-  itemSize?: number;
-  renderBudget?: number;
+  events?: WarTimelineEvent[] | undefined;
+  dateField?: string;
+  titleField?: string;
+  types?: string[] | undefined;
+  typeStyles?: Record<string, WarTimelineType> | undefined;
+  showTypes?: boolean;
+  groups?: WarTimelineGroup[] | undefined;
+  groupBy?: string;
+  dateFormat?: 'iso' | 'dmy' | Intl.DateTimeFormatOptions;
+  timeZone?: string;
+  loading?: boolean;
+  error?: string;
+  sortBy?: 'date' | 'title' | 'type';
+  orientation?: WarTimelineOrientation;
+  reverse?: boolean;
+  align?: 'start' | 'end' | 'alternate';
+  spacing?: 'even' | 'proportional';
+  axis?: boolean;
+  tickFormat?: ((time: number) => string) | undefined;
+  marker?: 'dot' | 'square' | 'diamond' | 'ring';
+  connector?: 'solid' | 'dashed' | 'none';
+  variant?: 'cards' | 'compact' | 'minimal';
+  responsive?: boolean;
+  breakpoint?: number;
+  groupHeadings?: 'month' | 'year' | '';
+  showNow?: boolean;
+  relative?: boolean;
+  now?: string | number | undefined;
+  clock?: (() => Date) | undefined;
+  collapsible?: boolean;
+  renderOpposite?: ((event: WarTimelineEvent) => unknown) | undefined;
+  template?:
+    ((event: WarTimelineEvent, item: WarTimelineItem) => unknown) | undefined;
+  height?: string | number | undefined;
+  pan?: boolean;
+  zoom?: number;
+  minZoom?: number;
+  maxZoom?: number;
+  dayWidth?: number;
+  minEventSize?: number;
+  overview?: boolean;
+  presets?: WarTimelinePreset[] | undefined;
+  toolbar?: boolean;
+  rangeSelect?: boolean;
+  range?: { start: string; end: string } | undefined;
+  keymap?: Record<string, WarTimelineCommand> | undefined;
+  loadWindow?:
+    ((window: { after: string }) => Promise<WarTimelineEvent[]>) | undefined;
 };
 
 export interface WarTimelineProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'events'
-  | 'dateField'
-  | 'titleField'
-  | 'types'
-  | 'typeStyles'
-  | 'showTypes'
-  | 'groups'
-  | 'groupBy'
-  | 'dateFormat'
-  | 'timeZone'
-  | 'loading'
-  | 'error'
-  | 'sortBy'
-  | 'orientation'
-  | 'reverse'
-  | 'align'
-  | 'spacing'
-  | 'axis'
-  | 'tickFormat'
-  | 'marker'
-  | 'connector'
-  | 'variant'
-  | 'responsive'
-  | 'breakpoint'
-  | 'groupHeadings'
-  | 'showNow'
-  | 'relative'
-  | 'now'
-  | 'clock'
-  | 'collapsible'
-  | 'renderOpposite'
-  | 'template'
-  | 'height'
-  | 'pan'
-  | 'zoom'
-  | 'minZoom'
-  | 'maxZoom'
-  | 'dayWidth'
-  | 'minEventSize'
-  | 'overview'
-  | 'presets'
-  | 'toolbar'
-  | 'rangeSelect'
-  | 'range'
-  | 'keymap'
-  | 'loadWindow'
+  | 'numberingSystem'
+  | 'calendar'
+  | 'currency'
+  | 'unit'
+  | 'messages'
+  | 'isolate'
+  | 'pseudoLocale'
+  | 'maxItems'
+  | 'sampling'
+  | 'windowing'
+  | 'itemSize'
+  | 'renderBudget'
   | 'animation'
   | 'motion'
   | 'value'
@@ -241,18 +207,52 @@ export interface WarTimelineProps extends Omit<
   | 'palette'
   | 'colorScale'
   | 'locale'
-  | 'numberingSystem'
-  | 'calendar'
-  | 'currency'
-  | 'unit'
-  | 'messages'
-  | 'isolate'
-  | 'pseudoLocale'
-  | 'maxItems'
-  | 'sampling'
-  | 'windowing'
-  | 'itemSize'
-  | 'renderBudget'
+  | 'events'
+  | 'dateField'
+  | 'titleField'
+  | 'types'
+  | 'typeStyles'
+  | 'showTypes'
+  | 'groups'
+  | 'groupBy'
+  | 'dateFormat'
+  | 'timeZone'
+  | 'loading'
+  | 'error'
+  | 'sortBy'
+  | 'orientation'
+  | 'reverse'
+  | 'align'
+  | 'spacing'
+  | 'axis'
+  | 'tickFormat'
+  | 'marker'
+  | 'connector'
+  | 'variant'
+  | 'responsive'
+  | 'breakpoint'
+  | 'groupHeadings'
+  | 'showNow'
+  | 'relative'
+  | 'now'
+  | 'clock'
+  | 'collapsible'
+  | 'renderOpposite'
+  | 'template'
+  | 'height'
+  | 'pan'
+  | 'zoom'
+  | 'minZoom'
+  | 'maxZoom'
+  | 'dayWidth'
+  | 'minEventSize'
+  | 'overview'
+  | 'presets'
+  | 'toolbar'
+  | 'rangeSelect'
+  | 'range'
+  | 'keymap'
+  | 'loadWindow'
   | 'onSelect'
   | 'onValueChange'
   | 'onChange'
@@ -272,54 +272,18 @@ export interface WarTimelineProps extends Omit<
   | 'loadingContent'
   | 'tooltipContent'
 > {
-  events?: WarTimelineEvent[] | undefined;
-  dateField?: string;
-  titleField?: string;
-  types?: string[] | undefined;
-  typeStyles?: Record<string, WarTimelineType> | undefined;
-  showTypes?: boolean;
-  groups?: WarTimelineGroup[] | undefined;
-  groupBy?: string;
-  dateFormat?: 'iso' | 'dmy' | Intl.DateTimeFormatOptions;
-  timeZone?: string;
-  loading?: boolean;
-  error?: string;
-  sortBy?: 'date' | 'title' | 'type';
-  orientation?: WarTimelineOrientation;
-  reverse?: boolean;
-  align?: 'start' | 'end' | 'alternate';
-  spacing?: 'even' | 'proportional';
-  axis?: boolean;
-  tickFormat?: ((time: number) => string) | undefined;
-  marker?: 'dot' | 'square' | 'diamond' | 'ring';
-  connector?: 'solid' | 'dashed' | 'none';
-  variant?: 'cards' | 'compact' | 'minimal';
-  responsive?: boolean;
-  breakpoint?: number;
-  groupHeadings?: 'month' | 'year' | '';
-  showNow?: boolean;
-  relative?: boolean;
-  now?: string | number | undefined;
-  clock?: (() => Date) | undefined;
-  collapsible?: boolean;
-  renderOpposite?: ((event: WarTimelineEvent) => unknown) | undefined;
-  template?:
-    ((event: WarTimelineEvent, item: WarTimelineItem) => unknown) | undefined;
-  height?: string | number | undefined;
-  pan?: boolean;
-  zoom?: number;
-  minZoom?: number;
-  maxZoom?: number;
-  dayWidth?: number;
-  minEventSize?: number;
-  overview?: boolean;
-  presets?: WarTimelinePreset[] | undefined;
-  toolbar?: boolean;
-  rangeSelect?: boolean;
-  range?: { start: string; end: string } | undefined;
-  keymap?: Record<string, WarTimelineCommand> | undefined;
-  loadWindow?:
-    ((window: { after: string }) => Promise<WarTimelineEvent[]>) | undefined;
+  numberingSystem?: string;
+  calendar?: string;
+  currency?: string;
+  unit?: string;
+  messages?: Partial<WarTimelineMessages> | undefined;
+  isolate?: boolean;
+  pseudoLocale?: boolean;
+  maxItems?: number;
+  sampling?: 'head' | 'even';
+  windowing?: boolean;
+  itemSize?: number;
+  renderBudget?: number;
   animation?: boolean;
   motion?: 'auto' | 'reduce' | 'full';
   value?: string;
@@ -371,18 +335,54 @@ export interface WarTimelineProps extends Omit<
   palette?: string[] | undefined;
   colorScale?: ((event: WarTimelineEvent) => string | undefined) | undefined;
   locale?: string;
-  numberingSystem?: string;
-  calendar?: string;
-  currency?: string;
-  unit?: string;
-  messages?: Partial<WarTimelineMessages> | undefined;
-  isolate?: boolean;
-  pseudoLocale?: boolean;
-  maxItems?: number;
-  sampling?: 'head' | 'even';
-  windowing?: boolean;
-  itemSize?: number;
-  renderBudget?: number;
+  events?: WarTimelineEvent[] | undefined;
+  dateField?: string;
+  titleField?: string;
+  types?: string[] | undefined;
+  typeStyles?: Record<string, WarTimelineType> | undefined;
+  showTypes?: boolean;
+  groups?: WarTimelineGroup[] | undefined;
+  groupBy?: string;
+  dateFormat?: 'iso' | 'dmy' | Intl.DateTimeFormatOptions;
+  timeZone?: string;
+  loading?: boolean;
+  error?: string;
+  sortBy?: 'date' | 'title' | 'type';
+  orientation?: WarTimelineOrientation;
+  reverse?: boolean;
+  align?: 'start' | 'end' | 'alternate';
+  spacing?: 'even' | 'proportional';
+  axis?: boolean;
+  tickFormat?: ((time: number) => string) | undefined;
+  marker?: 'dot' | 'square' | 'diamond' | 'ring';
+  connector?: 'solid' | 'dashed' | 'none';
+  variant?: 'cards' | 'compact' | 'minimal';
+  responsive?: boolean;
+  breakpoint?: number;
+  groupHeadings?: 'month' | 'year' | '';
+  showNow?: boolean;
+  relative?: boolean;
+  now?: string | number | undefined;
+  clock?: (() => Date) | undefined;
+  collapsible?: boolean;
+  renderOpposite?: ((event: WarTimelineEvent) => unknown) | undefined;
+  template?:
+    ((event: WarTimelineEvent, item: WarTimelineItem) => unknown) | undefined;
+  height?: string | number | undefined;
+  pan?: boolean;
+  zoom?: number;
+  minZoom?: number;
+  maxZoom?: number;
+  dayWidth?: number;
+  minEventSize?: number;
+  overview?: boolean;
+  presets?: WarTimelinePreset[] | undefined;
+  toolbar?: boolean;
+  rangeSelect?: boolean;
+  range?: { start: string; end: string } | undefined;
+  keymap?: Record<string, WarTimelineCommand> | undefined;
+  loadWindow?:
+    ((window: { after: string }) => Promise<WarTimelineEvent[]>) | undefined;
   onSelect?: (event: CustomEvent<WarTimelineSelectDetail>) => void;
   onValueChange?: (event: CustomEvent<string>) => void;
   onChange?: (event: CustomEvent<WarTimelineChangeDetail>) => void;
@@ -406,52 +406,18 @@ export interface WarTimelineProps extends Omit<
 export const WarTimeline = forwardRef<HTMLElement, WarTimelineProps>(
   function WarTimeline(
     {
-      events,
-      dateField,
-      titleField,
-      types,
-      typeStyles,
-      showTypes,
-      groups,
-      groupBy,
-      dateFormat,
-      timeZone,
-      loading,
-      error,
-      sortBy,
-      orientation,
-      reverse,
-      align,
-      spacing,
-      axis,
-      tickFormat,
-      marker,
-      connector,
-      variant,
-      responsive,
-      breakpoint,
-      groupHeadings,
-      showNow,
-      relative,
-      now,
-      clock,
-      collapsible,
-      renderOpposite,
-      template,
-      height,
-      pan,
-      zoom,
-      minZoom,
-      maxZoom,
-      dayWidth,
-      minEventSize,
-      overview,
-      presets,
-      toolbar,
-      rangeSelect,
-      range,
-      keymap,
-      loadWindow,
+      numberingSystem,
+      calendar,
+      currency,
+      unit,
+      messages,
+      isolate,
+      pseudoLocale,
+      maxItems,
+      sampling,
+      windowing,
+      itemSize,
+      renderBudget,
       animation,
       motion,
       value,
@@ -503,18 +469,52 @@ export const WarTimeline = forwardRef<HTMLElement, WarTimelineProps>(
       palette,
       colorScale,
       locale,
-      numberingSystem,
-      calendar,
-      currency,
-      unit,
-      messages,
-      isolate,
-      pseudoLocale,
-      maxItems,
-      sampling,
-      windowing,
-      itemSize,
-      renderBudget,
+      events,
+      dateField,
+      titleField,
+      types,
+      typeStyles,
+      showTypes,
+      groups,
+      groupBy,
+      dateFormat,
+      timeZone,
+      loading,
+      error,
+      sortBy,
+      orientation,
+      reverse,
+      align,
+      spacing,
+      axis,
+      tickFormat,
+      marker,
+      connector,
+      variant,
+      responsive,
+      breakpoint,
+      groupHeadings,
+      showNow,
+      relative,
+      now,
+      clock,
+      collapsible,
+      renderOpposite,
+      template,
+      height,
+      pan,
+      zoom,
+      minZoom,
+      maxZoom,
+      dayWidth,
+      minEventSize,
+      overview,
+      presets,
+      toolbar,
+      rangeSelect,
+      range,
+      keymap,
+      loadWindow,
       onSelect,
       onValueChange,
       onChange,
@@ -544,52 +544,18 @@ export const WarTimeline = forwardRef<HTMLElement, WarTimelineProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (events !== undefined) node.events = events;
-      if (dateField !== undefined) node.dateField = dateField;
-      if (titleField !== undefined) node.titleField = titleField;
-      if (types !== undefined) node.types = types;
-      if (typeStyles !== undefined) node.typeStyles = typeStyles;
-      if (showTypes !== undefined) node.showTypes = showTypes;
-      if (groups !== undefined) node.groups = groups;
-      if (groupBy !== undefined) node.groupBy = groupBy;
-      if (dateFormat !== undefined) node.dateFormat = dateFormat;
-      if (timeZone !== undefined) node.timeZone = timeZone;
-      if (loading !== undefined) node.loading = loading;
-      if (error !== undefined) node.error = error;
-      if (sortBy !== undefined) node.sortBy = sortBy;
-      if (orientation !== undefined) node.orientation = orientation;
-      if (reverse !== undefined) node.reverse = reverse;
-      if (align !== undefined) node.align = align;
-      if (spacing !== undefined) node.spacing = spacing;
-      if (axis !== undefined) node.axis = axis;
-      if (tickFormat !== undefined) node.tickFormat = tickFormat;
-      if (marker !== undefined) node.marker = marker;
-      if (connector !== undefined) node.connector = connector;
-      if (variant !== undefined) node.variant = variant;
-      if (responsive !== undefined) node.responsive = responsive;
-      if (breakpoint !== undefined) node.breakpoint = breakpoint;
-      if (groupHeadings !== undefined) node.groupHeadings = groupHeadings;
-      if (showNow !== undefined) node.showNow = showNow;
-      if (relative !== undefined) node.relative = relative;
-      if (now !== undefined) node.now = now;
-      if (clock !== undefined) node.clock = clock;
-      if (collapsible !== undefined) node.collapsible = collapsible;
-      if (renderOpposite !== undefined) node.renderOpposite = renderOpposite;
-      if (template !== undefined) node.template = template;
-      if (height !== undefined) node.height = height;
-      if (pan !== undefined) node.pan = pan;
-      if (zoom !== undefined) node.zoom = zoom;
-      if (minZoom !== undefined) node.minZoom = minZoom;
-      if (maxZoom !== undefined) node.maxZoom = maxZoom;
-      if (dayWidth !== undefined) node.dayWidth = dayWidth;
-      if (minEventSize !== undefined) node.minEventSize = minEventSize;
-      if (overview !== undefined) node.overview = overview;
-      if (presets !== undefined) node.presets = presets;
-      if (toolbar !== undefined) node.toolbar = toolbar;
-      if (rangeSelect !== undefined) node.rangeSelect = rangeSelect;
-      if (range !== undefined) node.range = range;
-      if (keymap !== undefined) node.keymap = keymap;
-      if (loadWindow !== undefined) node.loadWindow = loadWindow;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (messages !== undefined) node.messages = messages;
+      if (isolate !== undefined) node.isolate = isolate;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (maxItems !== undefined) node.maxItems = maxItems;
+      if (sampling !== undefined) node.sampling = sampling;
+      if (windowing !== undefined) node.windowing = windowing;
+      if (itemSize !== undefined) node.itemSize = itemSize;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
       if (animation !== undefined) node.animation = animation;
       if (motion !== undefined) node.motion = motion;
       if (value !== undefined) node.value = value;
@@ -641,18 +607,52 @@ export const WarTimeline = forwardRef<HTMLElement, WarTimelineProps>(
       if (palette !== undefined) node.palette = palette;
       if (colorScale !== undefined) node.colorScale = colorScale;
       if (locale !== undefined) node.locale = locale;
-      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
-      if (calendar !== undefined) node.calendar = calendar;
-      if (currency !== undefined) node.currency = currency;
-      if (unit !== undefined) node.unit = unit;
-      if (messages !== undefined) node.messages = messages;
-      if (isolate !== undefined) node.isolate = isolate;
-      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
-      if (maxItems !== undefined) node.maxItems = maxItems;
-      if (sampling !== undefined) node.sampling = sampling;
-      if (windowing !== undefined) node.windowing = windowing;
-      if (itemSize !== undefined) node.itemSize = itemSize;
-      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (events !== undefined) node.events = events;
+      if (dateField !== undefined) node.dateField = dateField;
+      if (titleField !== undefined) node.titleField = titleField;
+      if (types !== undefined) node.types = types;
+      if (typeStyles !== undefined) node.typeStyles = typeStyles;
+      if (showTypes !== undefined) node.showTypes = showTypes;
+      if (groups !== undefined) node.groups = groups;
+      if (groupBy !== undefined) node.groupBy = groupBy;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (loading !== undefined) node.loading = loading;
+      if (error !== undefined) node.error = error;
+      if (sortBy !== undefined) node.sortBy = sortBy;
+      if (orientation !== undefined) node.orientation = orientation;
+      if (reverse !== undefined) node.reverse = reverse;
+      if (align !== undefined) node.align = align;
+      if (spacing !== undefined) node.spacing = spacing;
+      if (axis !== undefined) node.axis = axis;
+      if (tickFormat !== undefined) node.tickFormat = tickFormat;
+      if (marker !== undefined) node.marker = marker;
+      if (connector !== undefined) node.connector = connector;
+      if (variant !== undefined) node.variant = variant;
+      if (responsive !== undefined) node.responsive = responsive;
+      if (breakpoint !== undefined) node.breakpoint = breakpoint;
+      if (groupHeadings !== undefined) node.groupHeadings = groupHeadings;
+      if (showNow !== undefined) node.showNow = showNow;
+      if (relative !== undefined) node.relative = relative;
+      if (now !== undefined) node.now = now;
+      if (clock !== undefined) node.clock = clock;
+      if (collapsible !== undefined) node.collapsible = collapsible;
+      if (renderOpposite !== undefined) node.renderOpposite = renderOpposite;
+      if (template !== undefined) node.template = template;
+      if (height !== undefined) node.height = height;
+      if (pan !== undefined) node.pan = pan;
+      if (zoom !== undefined) node.zoom = zoom;
+      if (minZoom !== undefined) node.minZoom = minZoom;
+      if (maxZoom !== undefined) node.maxZoom = maxZoom;
+      if (dayWidth !== undefined) node.dayWidth = dayWidth;
+      if (minEventSize !== undefined) node.minEventSize = minEventSize;
+      if (overview !== undefined) node.overview = overview;
+      if (presets !== undefined) node.presets = presets;
+      if (toolbar !== undefined) node.toolbar = toolbar;
+      if (rangeSelect !== undefined) node.rangeSelect = rangeSelect;
+      if (range !== undefined) node.range = range;
+      if (keymap !== undefined) node.keymap = keymap;
+      if (loadWindow !== undefined) node.loadWindow = loadWindow;
       const handleonSelect = (event: Event) => {
         onSelect?.(event as CustomEvent<WarTimelineSelectDetail>);
       };

@@ -14,6 +14,10 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  dirty?: boolean;
+  touched?: boolean;
+  checked?: boolean;
+  indeterminate?: boolean;
   defaultChecked?: boolean;
   controlled?: boolean;
   value?: string;
@@ -37,8 +41,6 @@ type NativeElement = HTMLElement & {
   validateOn?: WarCheckboxValidateOn;
   validator?: WarCheckboxValidator | undefined;
   validationSummary?: HTMLElement | undefined;
-  dirty?: boolean;
-  touched?: boolean;
   size?: 'sm' | 'md' | 'lg';
   shape?: 'square' | 'rounded' | 'circle';
   color?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
@@ -76,14 +78,16 @@ type NativeElement = HTMLElement & {
   storageKey?: string;
   triState?: boolean;
   cycleOrder?: string;
-  checked?: boolean;
-  indeterminate?: boolean;
 };
 
 export const WarCheckbox = defineComponent({
   name: 'WarCheckbox',
   inheritAttrs: false,
   props: {
+    dirty: { type: Boolean, default: undefined },
+    touched: { type: Boolean, default: undefined },
+    checked: { type: Boolean, default: undefined },
+    indeterminate: { type: Boolean, default: undefined },
     defaultChecked: { type: Boolean, default: undefined },
     controlled: { type: Boolean, default: undefined },
     modelValue: String,
@@ -111,8 +115,6 @@ export const WarCheckbox = defineComponent({
     validationSummary: {
       type: null as unknown as PropType<HTMLElement | undefined>,
     },
-    dirty: { type: Boolean, default: undefined },
-    touched: { type: Boolean, default: undefined },
     size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
     shape: {
       type: null as unknown as PropType<'square' | 'rounded' | 'circle'>,
@@ -164,8 +166,6 @@ export const WarCheckbox = defineComponent({
     storageKey: String,
     triState: { type: Boolean, default: undefined },
     cycleOrder: String,
-    checked: { type: Boolean, default: undefined },
-    indeterminate: { type: Boolean, default: undefined },
   },
   emits: {
     input: (event: CustomEvent<WarCheckboxChangeDetail>) =>
@@ -182,6 +182,11 @@ export const WarCheckbox = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.dirty !== undefined) node.dirty = props.dirty;
+        if (props.touched !== undefined) node.touched = props.touched;
+        if (props.checked !== undefined) node.checked = props.checked;
+        if (props.indeterminate !== undefined)
+          node.indeterminate = props.indeterminate;
         if (props.defaultChecked !== undefined)
           node.defaultChecked = props.defaultChecked;
         if (props.controlled !== undefined) node.controlled = props.controlled;
@@ -213,8 +218,6 @@ export const WarCheckbox = defineComponent({
         if (props.validator !== undefined) node.validator = props.validator;
         if (props.validationSummary !== undefined)
           node.validationSummary = props.validationSummary;
-        if (props.dirty !== undefined) node.dirty = props.dirty;
-        if (props.touched !== undefined) node.touched = props.touched;
         if (props.size !== undefined) node.size = props.size;
         if (props.shape !== undefined) node.shape = props.shape;
         if (props.color !== undefined) node.color = props.color;
@@ -265,9 +268,6 @@ export const WarCheckbox = defineComponent({
         if (props.storageKey !== undefined) node.storageKey = props.storageKey;
         if (props.triState !== undefined) node.triState = props.triState;
         if (props.cycleOrder !== undefined) node.cycleOrder = props.cycleOrder;
-        if (props.checked !== undefined) node.checked = props.checked;
-        if (props.indeterminate !== undefined)
-          node.indeterminate = props.indeterminate;
       },
       { flush: 'post' },
     );

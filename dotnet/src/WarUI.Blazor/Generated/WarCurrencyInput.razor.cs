@@ -43,10 +43,114 @@ public partial class WarCurrencyInput : IAsyncDisposable
     [Parameter] public JsonElement? HistoricalCurrencies { get; set; }
     [Parameter] public bool? Calculator { get; set; }
     [Parameter] public bool? CalculatorHistory { get; set; }
-    [Parameter] public JsonElement? MinorUnits { get; set; }
-    [Parameter] public JsonElement? Money { get; set; }
     [Parameter] public JsonElement? Format { get; set; }
     [Parameter] public string? Currency { get; set; }
+    [Parameter] public JsonElement? MinorUnits { get; set; }
+    [Parameter] public JsonElement? Money { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public JsonElement? PosInSet { get; set; }
+    [Parameter] public JsonElement? SetSize { get; set; }
+    [Parameter] public bool? KeyboardAlternatives { get; set; }
+    [Parameter] public string? Tooltip { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public bool? ForcedColors { get; set; }
+    [Parameter] public string? TouchTargets { get; set; }
+    [Parameter] public bool? Touch { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public JsonElement? Tokens { get; set; }
+    [Parameter] public string? Brand { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? ColorScale { get; set; }
+    [Parameter] public string? Palette { get; set; }
+    [Parameter] public double? FontScale { get; set; }
+    [Parameter] public string? DateFormat { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public JsonElement? Bidi { get; set; }
+    [Parameter] public bool? Isolate { get; set; }
+    [Parameter] public string? MessageFormat { get; set; }
+    [Parameter] public bool? Abbreviate { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
+    [Parameter] public double? LineHeight { get; set; }
+    [Parameter] public bool? FixedLocale { get; set; }
+    [Parameter] public JsonElement? Adapter { get; set; }
+    [Parameter] public bool? Perf { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public string? ErrorState { get; set; }
+    [Parameter] public string? EmptyContent { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public bool? Compact { get; set; }
+    [Parameter] public bool? Dirty { get; set; }
+    [Parameter] public bool? Touched { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public bool? Warning { get; set; }
+    [Parameter] public string? SubmitFormat { get; set; }
+    [Parameter] public bool? Controlled { get; set; }
+    [Parameter] public bool? Cell { get; set; }
+    [Parameter] public string? Formula { get; set; }
+    [Parameter] public string? LinkedFields { get; set; }
+    [Parameter] public string? PairWith { get; set; }
+    [Parameter] public string? ConvertTo { get; set; }
+    [Parameter] public JsonElement? Rates { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public bool? Interaction { get; set; }
+    [Parameter] public bool? Testing { get; set; }
+    [Parameter] public string? LabelPosition { get; set; }
+    [Parameter] public string? StartAdornment { get; set; }
+    [Parameter] public string? EndAdornment { get; set; }
+    [Parameter] public string? SpinnerStyle { get; set; }
+    [Parameter] public string? Width { get; set; }
+    [Parameter] public double? Digits { get; set; }
+    [Parameter] public bool? Inline { get; set; }
+    [Parameter] public bool? SignColors { get; set; }
+    [Parameter] public JsonElement? Sign { get; set; }
+    [Parameter] public string? Thresholds { get; set; }
+    [Parameter] public double? Band { get; set; }
+    [Parameter] public bool? AnimateChanges { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Caption { get; set; }
+    [Parameter] public bool? ShowRange { get; set; }
+    [Parameter] public bool? Announce { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public JsonElement? AllowedValues { get; set; }
+    [Parameter] public JsonElement? DefaultValue { get; set; }
+    [Parameter] public bool? Wheel { get; set; }
+    [Parameter] public bool? ShowSpinners { get; set; }
+    [Parameter] public bool? Clearable { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? CurrencyDisplay { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? UnitDisplay { get; set; }
+    [Parameter] public JsonElement? Notation { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? Prefix { get; set; }
+    [Parameter] public string? Suffix { get; set; }
+    [Parameter] public JsonElement? Parser { get; set; }
+    [Parameter] public JsonElement? Formatter { get; set; }
+    [Parameter] public bool? FilterKeys { get; set; }
+    [Parameter] public bool? LiveUpdate { get; set; }
+    [Parameter] public double? Debounce { get; set; }
+    [Parameter] public bool? SelectOnFocus { get; set; }
+    [Parameter] public bool? Shortcuts { get; set; }
+    [Parameter] public string? InputMode { get; set; }
+    [Parameter] public string? EnterKeyHint { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public bool? Required { get; set; }
+    [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public JsonElement? WarnAbove { get; set; }
+    [Parameter] public JsonElement? WarnBelow { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Align { get; set; }
+    [Parameter] public bool? TabularNums { get; set; }
+    [Parameter] public bool? Focused { get; set; }
     [Parameter] public string? Name { get; set; }
     [Parameter] public JsonElement? Value { get; set; }
     [Parameter] public JsonElement? Min { get; set; }
@@ -82,114 +186,10 @@ public partial class WarCurrencyInput : IAsyncDisposable
     [Parameter] public bool? AllowNegative { get; set; }
     [Parameter] public JsonElement? Decimals { get; set; }
     [Parameter] public string? RoundingMode { get; set; }
-    [Parameter] public JsonElement? AllowedValues { get; set; }
-    [Parameter] public JsonElement? DefaultValue { get; set; }
-    [Parameter] public bool? Wheel { get; set; }
-    [Parameter] public bool? ShowSpinners { get; set; }
-    [Parameter] public bool? Clearable { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public string? CurrencyDisplay { get; set; }
-    [Parameter] public string? Unit { get; set; }
-    [Parameter] public string? UnitDisplay { get; set; }
-    [Parameter] public JsonElement? Notation { get; set; }
-    [Parameter] public string? NumberingSystem { get; set; }
-    [Parameter] public string? Prefix { get; set; }
-    [Parameter] public string? Suffix { get; set; }
-    [Parameter] public JsonElement? Parser { get; set; }
-    [Parameter] public JsonElement? Formatter { get; set; }
-    [Parameter] public bool? FilterKeys { get; set; }
-    [Parameter] public bool? LiveUpdate { get; set; }
-    [Parameter] public double? Debounce { get; set; }
-    [Parameter] public bool? SelectOnFocus { get; set; }
-    [Parameter] public bool? Shortcuts { get; set; }
-    [Parameter] public string? InputMode { get; set; }
-    [Parameter] public string? EnterKeyHint { get; set; }
-    [Parameter] public string? Placeholder { get; set; }
-    [Parameter] public bool? Required { get; set; }
-    [Parameter] public JsonElement? Validators { get; set; }
-    [Parameter] public JsonElement? WarnAbove { get; set; }
-    [Parameter] public JsonElement? WarnBelow { get; set; }
-    [Parameter] public string? Hint { get; set; }
-    [Parameter] public string? Error { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public string? Size { get; set; }
-    [Parameter] public string? Align { get; set; }
-    [Parameter] public bool? TabularNums { get; set; }
-    [Parameter] public bool? Dirty { get; set; }
-    [Parameter] public bool? Touched { get; set; }
-    [Parameter] public bool? Invalid { get; set; }
-    [Parameter] public bool? Warning { get; set; }
-    [Parameter] public string? SubmitFormat { get; set; }
-    [Parameter] public bool? Controlled { get; set; }
-    [Parameter] public bool? Cell { get; set; }
-    [Parameter] public string? Formula { get; set; }
-    [Parameter] public string? LinkedFields { get; set; }
-    [Parameter] public string? PairWith { get; set; }
-    [Parameter] public string? ConvertTo { get; set; }
-    [Parameter] public JsonElement? Rates { get; set; }
-    [Parameter] public string? PersistKey { get; set; }
-    [Parameter] public bool? Interaction { get; set; }
-    [Parameter] public bool? Testing { get; set; }
-    [Parameter] public string? LabelPosition { get; set; }
-    [Parameter] public string? StartAdornment { get; set; }
-    [Parameter] public string? EndAdornment { get; set; }
-    [Parameter] public string? SpinnerStyle { get; set; }
-    [Parameter] public string? Width { get; set; }
-    [Parameter] public double? Digits { get; set; }
-    [Parameter] public bool? Inline { get; set; }
-    [Parameter] public bool? SignColors { get; set; }
-    [Parameter] public JsonElement? Sign { get; set; }
-    [Parameter] public string? Thresholds { get; set; }
-    [Parameter] public double? Band { get; set; }
-    [Parameter] public bool? AnimateChanges { get; set; }
-    [Parameter] public double? Duration { get; set; }
-    [Parameter] public string? Motion { get; set; }
-    [Parameter] public string? Density { get; set; }
-    [Parameter] public string? Caption { get; set; }
-    [Parameter] public bool? ShowRange { get; set; }
-    [Parameter] public bool? Announce { get; set; }
-    [Parameter] public string? AnnounceLevel { get; set; }
-    [Parameter] public string? TextAlternative { get; set; }
-    [Parameter] public JsonElement? PosInSet { get; set; }
-    [Parameter] public JsonElement? SetSize { get; set; }
-    [Parameter] public bool? KeyboardAlternatives { get; set; }
-    [Parameter] public string? Tooltip { get; set; }
-    [Parameter] public bool? ShowOnFocus { get; set; }
-    [Parameter] public bool? ForcedColors { get; set; }
-    [Parameter] public string? TouchTargets { get; set; }
-    [Parameter] public bool? Touch { get; set; }
-    [Parameter] public JsonElement? Clock { get; set; }
-    [Parameter] public JsonElement? Tokens { get; set; }
-    [Parameter] public string? Brand { get; set; }
-    [Parameter] public JsonElement? Theme { get; set; }
-    [Parameter] public JsonElement? ColorScale { get; set; }
-    [Parameter] public string? Palette { get; set; }
-    [Parameter] public double? FontScale { get; set; }
-    [Parameter] public string? DateFormat { get; set; }
-    [Parameter] public string? Calendar { get; set; }
-    [Parameter] public string? TimeZone { get; set; }
-    [Parameter] public JsonElement? Bidi { get; set; }
-    [Parameter] public bool? Isolate { get; set; }
-    [Parameter] public string? MessageFormat { get; set; }
-    [Parameter] public bool? Abbreviate { get; set; }
-    [Parameter] public bool? PseudoLocale { get; set; }
-    [Parameter] public JsonElement? WritingMode { get; set; }
-    [Parameter] public double? LineHeight { get; set; }
-    [Parameter] public bool? FixedLocale { get; set; }
-    [Parameter] public bool? Perf { get; set; }
-    [Parameter] public double? RenderBudget { get; set; }
-    [Parameter] public string? ErrorState { get; set; }
-    [Parameter] public string? EmptyContent { get; set; }
-    [Parameter] public bool? Loading { get; set; }
-    [Parameter] public string? ResizeMode { get; set; }
-    [Parameter] public double? MinSize { get; set; }
-    [Parameter] public bool? Compact { get; set; }
-    [Parameter] public JsonElement? Adapter { get; set; }
-    [Parameter] public bool? Focused { get; set; }
     [Parameter] public JsonElement? Model { get; set; }
     [Parameter] public double? ValueAsNumber { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnCalculatorResult { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCurrencyChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCalculatorResult { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public RenderFragment? StartContent { get; set; }
     [Parameter] public RenderFragment? EndContent { get; set; }
@@ -221,58 +221,32 @@ public partial class WarCurrencyInput : IAsyncDisposable
         ["calculator"] = Calculator,
         ["calculator-history"] = CalculatorHistory,
         ["currency"] = Currency,
-        ["name"] = Name,
-        ["step"] = Step,
-        ["integer"] = Integer,
-        ["value-type"] = ValueType,
-        ["repeat"] = Repeat,
-        ["acceleration"] = Acceleration,
-        ["paste"] = Paste,
-        ["paste-mode"] = PasteMode,
-        ["allow-intermediate"] = AllowIntermediate,
-        ["suggestions"] = Suggestions,
-        ["history"] = History,
-        ["max-points"] = MaxPoints,
-        ["allow-expressions"] = AllowExpressions,
-        ["range-bar"] = RangeBar,
-        ["range-bar-editable"] = RangeBarEditable,
-        ["link"] = Link,
-        ["show-valid"] = ShowValid,
-        ["valid"] = Valid,
-        ["pending"] = Pending,
-        ["label"] = Label,
-        ["description"] = Description,
-        ["aria-label"] = AccessibleName,
-        ["disabled"] = Disabled,
-        ["readonly"] = Readonly,
-        ["plaintext"] = Plaintext,
-        ["clamp"] = Clamp,
-        ["allow-negative"] = AllowNegative,
-        ["rounding-mode"] = RoundingMode,
-        ["wheel"] = Wheel,
-        ["show-spinners"] = ShowSpinners,
-        ["clearable"] = Clearable,
-        ["locale"] = Locale,
-        ["currency-display"] = CurrencyDisplay,
-        ["unit"] = Unit,
-        ["unit-display"] = UnitDisplay,
-        ["numbering-system"] = NumberingSystem,
-        ["prefix"] = Prefix,
-        ["suffix"] = Suffix,
-        ["filter-keys"] = FilterKeys,
-        ["live-update"] = LiveUpdate,
-        ["debounce"] = Debounce,
-        ["select-on-focus"] = SelectOnFocus,
-        ["shortcuts"] = Shortcuts,
-        ["inputmode"] = InputMode,
-        ["enterkeyhint"] = EnterKeyHint,
-        ["placeholder"] = Placeholder,
-        ["required"] = Required,
-        ["hint"] = Hint,
-        ["error"] = Error,
-        ["size"] = Size,
-        ["align"] = Align,
-        ["tabular-nums"] = TabularNums,
+        ["text-alternative"] = TextAlternative,
+        ["keyboard-alternatives"] = KeyboardAlternatives,
+        ["tooltip"] = Tooltip,
+        ["show-on-focus"] = ShowOnFocus,
+        ["forced-colors"] = ForcedColors,
+        ["touch-targets"] = TouchTargets,
+        ["touch"] = Touch,
+        ["brand"] = Brand,
+        ["palette"] = Palette,
+        ["font-scale"] = FontScale,
+        ["date-format"] = DateFormat,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["isolate"] = Isolate,
+        ["message-format"] = MessageFormat,
+        ["abbreviate"] = Abbreviate,
+        ["pseudo-locale"] = PseudoLocale,
+        ["line-height"] = LineHeight,
+        ["fixed-locale"] = FixedLocale,
+        ["perf"] = Perf,
+        ["render-budget"] = RenderBudget,
+        ["empty-content"] = EmptyContent,
+        ["loading"] = Loading,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["compact"] = Compact,
         ["dirty"] = Dirty,
         ["touched"] = Touched,
         ["invalid"] = Invalid,
@@ -305,33 +279,59 @@ public partial class WarCurrencyInput : IAsyncDisposable
         ["show-range"] = ShowRange,
         ["announce"] = Announce,
         ["announce-level"] = AnnounceLevel,
-        ["text-alternative"] = TextAlternative,
-        ["keyboard-alternatives"] = KeyboardAlternatives,
-        ["tooltip"] = Tooltip,
-        ["show-on-focus"] = ShowOnFocus,
-        ["forced-colors"] = ForcedColors,
-        ["touch-targets"] = TouchTargets,
-        ["touch"] = Touch,
-        ["brand"] = Brand,
-        ["palette"] = Palette,
-        ["font-scale"] = FontScale,
-        ["date-format"] = DateFormat,
-        ["calendar"] = Calendar,
-        ["time-zone"] = TimeZone,
-        ["isolate"] = Isolate,
-        ["message-format"] = MessageFormat,
-        ["abbreviate"] = Abbreviate,
-        ["pseudo-locale"] = PseudoLocale,
-        ["line-height"] = LineHeight,
-        ["fixed-locale"] = FixedLocale,
-        ["perf"] = Perf,
-        ["render-budget"] = RenderBudget,
-        ["empty-content"] = EmptyContent,
-        ["loading"] = Loading,
-        ["resize-mode"] = ResizeMode,
-        ["min-size"] = MinSize,
-        ["compact"] = Compact,
+        ["wheel"] = Wheel,
+        ["show-spinners"] = ShowSpinners,
+        ["clearable"] = Clearable,
+        ["locale"] = Locale,
+        ["currency-display"] = CurrencyDisplay,
+        ["unit"] = Unit,
+        ["unit-display"] = UnitDisplay,
+        ["numbering-system"] = NumberingSystem,
+        ["prefix"] = Prefix,
+        ["suffix"] = Suffix,
+        ["filter-keys"] = FilterKeys,
+        ["live-update"] = LiveUpdate,
+        ["debounce"] = Debounce,
+        ["select-on-focus"] = SelectOnFocus,
+        ["shortcuts"] = Shortcuts,
+        ["inputmode"] = InputMode,
+        ["enterkeyhint"] = EnterKeyHint,
+        ["placeholder"] = Placeholder,
+        ["required"] = Required,
+        ["hint"] = Hint,
+        ["error"] = Error,
+        ["size"] = Size,
+        ["align"] = Align,
+        ["tabular-nums"] = TabularNums,
         ["focused"] = Focused,
+        ["name"] = Name,
+        ["step"] = Step,
+        ["integer"] = Integer,
+        ["value-type"] = ValueType,
+        ["repeat"] = Repeat,
+        ["acceleration"] = Acceleration,
+        ["paste"] = Paste,
+        ["paste-mode"] = PasteMode,
+        ["allow-intermediate"] = AllowIntermediate,
+        ["suggestions"] = Suggestions,
+        ["history"] = History,
+        ["max-points"] = MaxPoints,
+        ["allow-expressions"] = AllowExpressions,
+        ["range-bar"] = RangeBar,
+        ["range-bar-editable"] = RangeBarEditable,
+        ["link"] = Link,
+        ["show-valid"] = ShowValid,
+        ["valid"] = Valid,
+        ["pending"] = Pending,
+        ["label"] = Label,
+        ["description"] = Description,
+        ["aria-label"] = AccessibleName,
+        ["disabled"] = Disabled,
+        ["readonly"] = Readonly,
+        ["plaintext"] = Plaintext,
+        ["clamp"] = Clamp,
+        ["allow-negative"] = AllowNegative,
+        ["rounding-mode"] = RoundingMode,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -342,8 +342,8 @@ public partial class WarCurrencyInput : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
-                ["war-calculator-result"] = nameof(ReceiveOnCalculatorResult),
                 ["war-currency-change"] = nameof(ReceiveOnCurrencyChange),
+                ["war-calculator-result"] = nameof(ReceiveOnCalculatorResult),
                 ["war-change"] = nameof(ReceiveOnChange),
             });
         }
@@ -377,10 +377,114 @@ public partial class WarCurrencyInput : IAsyncDisposable
             ["historicalCurrencies"] = HistoricalCurrencies,
             ["calculator"] = Calculator,
             ["calculatorHistory"] = CalculatorHistory,
-            ["minorUnits"] = MinorUnits,
-            ["money"] = Money,
             ["format"] = Format,
             ["currency"] = Currency,
+            ["minorUnits"] = MinorUnits,
+            ["money"] = Money,
+            ["textAlternative"] = TextAlternative,
+            ["posInSet"] = PosInSet,
+            ["setSize"] = SetSize,
+            ["keyboardAlternatives"] = KeyboardAlternatives,
+            ["tooltip"] = Tooltip,
+            ["showOnFocus"] = ShowOnFocus,
+            ["forcedColors"] = ForcedColors,
+            ["touchTargets"] = TouchTargets,
+            ["touch"] = Touch,
+            ["clock"] = Clock,
+            ["tokens"] = Tokens,
+            ["brand"] = Brand,
+            ["theme"] = Theme,
+            ["colorScale"] = ColorScale,
+            ["palette"] = Palette,
+            ["fontScale"] = FontScale,
+            ["dateFormat"] = DateFormat,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["bidi"] = Bidi,
+            ["isolate"] = Isolate,
+            ["messageFormat"] = MessageFormat,
+            ["abbreviate"] = Abbreviate,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["fixedLocale"] = FixedLocale,
+            ["adapter"] = Adapter,
+            ["perf"] = Perf,
+            ["renderBudget"] = RenderBudget,
+            ["errorState"] = ErrorState,
+            ["emptyContent"] = EmptyContent,
+            ["loading"] = Loading,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["compact"] = Compact,
+            ["dirty"] = Dirty,
+            ["touched"] = Touched,
+            ["invalid"] = Invalid,
+            ["warning"] = Warning,
+            ["submitFormat"] = SubmitFormat,
+            ["controlled"] = Controlled,
+            ["cell"] = Cell,
+            ["formula"] = Formula,
+            ["linkedFields"] = LinkedFields,
+            ["pairWith"] = PairWith,
+            ["convertTo"] = ConvertTo,
+            ["rates"] = Rates,
+            ["persistKey"] = PersistKey,
+            ["interaction"] = Interaction,
+            ["testing"] = Testing,
+            ["labelPosition"] = LabelPosition,
+            ["startAdornment"] = StartAdornment,
+            ["endAdornment"] = EndAdornment,
+            ["spinnerStyle"] = SpinnerStyle,
+            ["width"] = Width,
+            ["digits"] = Digits,
+            ["inline"] = Inline,
+            ["signColors"] = SignColors,
+            ["sign"] = Sign,
+            ["thresholds"] = Thresholds,
+            ["band"] = Band,
+            ["animateChanges"] = AnimateChanges,
+            ["duration"] = Duration,
+            ["motion"] = Motion,
+            ["density"] = Density,
+            ["caption"] = Caption,
+            ["showRange"] = ShowRange,
+            ["announce"] = Announce,
+            ["announceLevel"] = AnnounceLevel,
+            ["allowedValues"] = AllowedValues,
+            ["defaultValue"] = DefaultValue,
+            ["wheel"] = Wheel,
+            ["showSpinners"] = ShowSpinners,
+            ["clearable"] = Clearable,
+            ["locale"] = Locale,
+            ["currencyDisplay"] = CurrencyDisplay,
+            ["unit"] = Unit,
+            ["unitDisplay"] = UnitDisplay,
+            ["notation"] = Notation,
+            ["numberingSystem"] = NumberingSystem,
+            ["prefix"] = Prefix,
+            ["suffix"] = Suffix,
+            ["parser"] = Parser,
+            ["formatter"] = Formatter,
+            ["filterKeys"] = FilterKeys,
+            ["liveUpdate"] = LiveUpdate,
+            ["debounce"] = Debounce,
+            ["selectOnFocus"] = SelectOnFocus,
+            ["shortcuts"] = Shortcuts,
+            ["inputMode"] = InputMode,
+            ["enterKeyHint"] = EnterKeyHint,
+            ["placeholder"] = Placeholder,
+            ["required"] = Required,
+            ["validators"] = Validators,
+            ["warnAbove"] = WarnAbove,
+            ["warnBelow"] = WarnBelow,
+            ["hint"] = Hint,
+            ["error"] = Error,
+            ["messages"] = Messages,
+            ["size"] = Size,
+            ["align"] = Align,
+            ["tabularNums"] = TabularNums,
+            ["focused"] = Focused,
             ["name"] = Name,
             ["value"] = Amount.HasValue ? JsonSerializer.SerializeToElement(Amount.Value) : Value,
             ["min"] = Min,
@@ -416,125 +520,21 @@ public partial class WarCurrencyInput : IAsyncDisposable
             ["allowNegative"] = AllowNegative,
             ["decimals"] = Decimals,
             ["roundingMode"] = RoundingMode,
-            ["allowedValues"] = AllowedValues,
-            ["defaultValue"] = DefaultValue,
-            ["wheel"] = Wheel,
-            ["showSpinners"] = ShowSpinners,
-            ["clearable"] = Clearable,
-            ["locale"] = Locale,
-            ["currencyDisplay"] = CurrencyDisplay,
-            ["unit"] = Unit,
-            ["unitDisplay"] = UnitDisplay,
-            ["notation"] = Notation,
-            ["numberingSystem"] = NumberingSystem,
-            ["prefix"] = Prefix,
-            ["suffix"] = Suffix,
-            ["parser"] = Parser,
-            ["formatter"] = Formatter,
-            ["filterKeys"] = FilterKeys,
-            ["liveUpdate"] = LiveUpdate,
-            ["debounce"] = Debounce,
-            ["selectOnFocus"] = SelectOnFocus,
-            ["shortcuts"] = Shortcuts,
-            ["inputMode"] = InputMode,
-            ["enterKeyHint"] = EnterKeyHint,
-            ["placeholder"] = Placeholder,
-            ["required"] = Required,
-            ["validators"] = Validators,
-            ["warnAbove"] = WarnAbove,
-            ["warnBelow"] = WarnBelow,
-            ["hint"] = Hint,
-            ["error"] = Error,
-            ["messages"] = Messages,
-            ["size"] = Size,
-            ["align"] = Align,
-            ["tabularNums"] = TabularNums,
-            ["dirty"] = Dirty,
-            ["touched"] = Touched,
-            ["invalid"] = Invalid,
-            ["warning"] = Warning,
-            ["submitFormat"] = SubmitFormat,
-            ["controlled"] = Controlled,
-            ["cell"] = Cell,
-            ["formula"] = Formula,
-            ["linkedFields"] = LinkedFields,
-            ["pairWith"] = PairWith,
-            ["convertTo"] = ConvertTo,
-            ["rates"] = Rates,
-            ["persistKey"] = PersistKey,
-            ["interaction"] = Interaction,
-            ["testing"] = Testing,
-            ["labelPosition"] = LabelPosition,
-            ["startAdornment"] = StartAdornment,
-            ["endAdornment"] = EndAdornment,
-            ["spinnerStyle"] = SpinnerStyle,
-            ["width"] = Width,
-            ["digits"] = Digits,
-            ["inline"] = Inline,
-            ["signColors"] = SignColors,
-            ["sign"] = Sign,
-            ["thresholds"] = Thresholds,
-            ["band"] = Band,
-            ["animateChanges"] = AnimateChanges,
-            ["duration"] = Duration,
-            ["motion"] = Motion,
-            ["density"] = Density,
-            ["caption"] = Caption,
-            ["showRange"] = ShowRange,
-            ["announce"] = Announce,
-            ["announceLevel"] = AnnounceLevel,
-            ["textAlternative"] = TextAlternative,
-            ["posInSet"] = PosInSet,
-            ["setSize"] = SetSize,
-            ["keyboardAlternatives"] = KeyboardAlternatives,
-            ["tooltip"] = Tooltip,
-            ["showOnFocus"] = ShowOnFocus,
-            ["forcedColors"] = ForcedColors,
-            ["touchTargets"] = TouchTargets,
-            ["touch"] = Touch,
-            ["clock"] = Clock,
-            ["tokens"] = Tokens,
-            ["brand"] = Brand,
-            ["theme"] = Theme,
-            ["colorScale"] = ColorScale,
-            ["palette"] = Palette,
-            ["fontScale"] = FontScale,
-            ["dateFormat"] = DateFormat,
-            ["calendar"] = Calendar,
-            ["timeZone"] = TimeZone,
-            ["bidi"] = Bidi,
-            ["isolate"] = Isolate,
-            ["messageFormat"] = MessageFormat,
-            ["abbreviate"] = Abbreviate,
-            ["pseudoLocale"] = PseudoLocale,
-            ["writingMode"] = WritingMode,
-            ["lineHeight"] = LineHeight,
-            ["fixedLocale"] = FixedLocale,
-            ["perf"] = Perf,
-            ["renderBudget"] = RenderBudget,
-            ["errorState"] = ErrorState,
-            ["emptyContent"] = EmptyContent,
-            ["loading"] = Loading,
-            ["resizeMode"] = ResizeMode,
-            ["minSize"] = MinSize,
-            ["compact"] = Compact,
-            ["adapter"] = Adapter,
-            ["focused"] = Focused,
             ["model"] = Model,
             ["valueAsNumber"] = ValueAsNumber,
         });
     }
 
     [JSInvokable]
-    public async Task ReceiveOnCalculatorResult(JsonElement detail)
-    {
-        await OnCalculatorResult.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
     public async Task ReceiveOnCurrencyChange(JsonElement detail)
     {
         await OnCurrencyChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCalculatorResult(JsonElement detail)
+    {
+        await OnCalculatorResult.InvokeAsync(detail);
     }
 
     [JSInvokable]

@@ -53,7 +53,6 @@ public partial class WarMasonry : IAsyncDisposable
     [Parameter] public double? VisibilityThreshold { get; set; }
     [Parameter] public bool? ObserveResize { get; set; }
     [Parameter] public string? BreakpointSource { get; set; }
-    [Parameter] public bool? AnnounceChanges { get; set; }
     [Parameter] public string? RemovalStrategy { get; set; }
     [Parameter] public bool? Virtual { get; set; }
     [Parameter] public double? Overscan { get; set; }
@@ -103,6 +102,7 @@ public partial class WarMasonry : IAsyncDisposable
     [Parameter] public string? Scheduler { get; set; }
     [Parameter] public bool? UseWorker { get; set; }
     [Parameter] public JsonElement? PackerWorker { get; set; }
+    [Parameter] public bool? AnnounceChanges { get; set; }
     [Parameter] public double? LayoutCount { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
@@ -189,7 +189,6 @@ public partial class WarMasonry : IAsyncDisposable
         ["visibility-threshold"] = VisibilityThreshold,
         ["observe-resize"] = ObserveResize,
         ["breakpoint-source"] = BreakpointSource,
-        ["announce-changes"] = AnnounceChanges,
         ["removal-strategy"] = RemovalStrategy,
         ["virtual"] = Virtual,
         ["overscan"] = Overscan,
@@ -235,6 +234,7 @@ public partial class WarMasonry : IAsyncDisposable
         ["pack-preference"] = PackPreference,
         ["scheduler"] = Scheduler,
         ["use-worker"] = UseWorker,
+        ["announce-changes"] = AnnounceChanges,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -325,7 +325,6 @@ public partial class WarMasonry : IAsyncDisposable
             ["visibilityThreshold"] = VisibilityThreshold,
             ["observeResize"] = ObserveResize,
             ["breakpointSource"] = BreakpointSource,
-            ["announceChanges"] = AnnounceChanges,
             ["removalStrategy"] = RemovalStrategy,
             ["virtual"] = Virtual,
             ["overscan"] = Overscan,
@@ -375,6 +374,7 @@ public partial class WarMasonry : IAsyncDisposable
             ["scheduler"] = Scheduler,
             ["useWorker"] = UseWorker,
             ["packerWorker"] = PackerWorker,
+            ["announceChanges"] = AnnounceChanges,
             ["layoutCount"] = LayoutCount,
             ["label"] = Label,
             ["locale"] = Locale,

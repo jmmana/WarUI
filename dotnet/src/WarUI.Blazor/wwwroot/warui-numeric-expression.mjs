@@ -8,61 +8,64 @@ var e = {
 	ceil: Math.ceil,
 	sqrt: Math.sqrt
 };
-function t(t, n = {}) {
-	let r = t.match(/\d+\.?\d*|\.\d+|[A-Za-z_][\w]*|[-+*/%^(),]|\S/g) ?? [], i = 0, a = () => r[i], o = () => {
+function t(t) {
+	let i = () => {
 		throw SyntaxError("Invalid expression");
-	}, s = (e) => {
-		r[i++] !== e && o();
+	}, a = (e) => {
+		t.tokens[t.at++] !== e && i();
+	}, o = t.tokens[t.at++];
+	if (o === void 0) return i();
+	if (/^[\d.]/.test(o)) return Number(o);
+	if (o === "(") {
+		let e = r(t);
+		return a(")"), e;
+	}
+	if (o === "-") return -n(t);
+	if (o === "+") return n(t);
+	if (/^[A-Za-z_]/.test(o)) {
+		if (t.tokens[t.at] === "(") {
+			let n = e[o];
+			if (!n) return i();
+			t.at++;
+			let s = [];
+			if (t.tokens[t.at] !== ")") for (s.push(r(t)); t.tokens[t.at] === ",";) t.at++, s.push(r(t));
+			return a(")"), n(...s);
+		}
+		let n = t.variables[o];
+		return n === void 0 ? i() : n;
+	}
+	return i();
+}
+function n(e) {
+	let r = t(e);
+	return e.tokens[e.at] === "^" ? (e.at++, r ** n(e)) : r;
+}
+function r(e) {
+	let t = () => {
+		let t = n(e);
+		for (; e.tokens[e.at] === "*" || e.tokens[e.at] === "/" || e.tokens[e.at] === "%";) {
+			let r = e.tokens[e.at++], i = n(e);
+			t = r === "*" ? t * i : r === "/" ? t / i : t % i;
+		}
+		return t;
+	}, r = t();
+	for (; e.tokens[e.at] === "+" || e.tokens[e.at] === "-";) {
+		let n = e.tokens[e.at++], i = t();
+		r = n === "+" ? r + i : r - i;
+	}
+	return r;
+}
+function i(e, t = {}) {
+	let n = e.match(/\d+\.?\d*|\.\d+|[A-Za-z_][\w]*|[-+*/%^(),]|\S/g) ?? [], i = {
+		tokens: n,
+		at: 0,
+		variables: t
 	};
-	function c() {
-		let t = r[i++];
-		if (t === void 0) return o();
-		if (/^[\d.]/.test(t)) return Number(t);
-		if (t === "(") {
-			let e = d();
-			return s(")"), e;
-		}
-		if (t === "-") return -l();
-		if (t === "+") return l();
-		if (/^[A-Za-z_]/.test(t)) {
-			if (a() === "(") {
-				let n = e[t];
-				if (!n) return o();
-				i++;
-				let r = [];
-				if (a() !== ")") for (r.push(d()); a() === ",";) i++, r.push(d());
-				return s(")"), n(...r);
-			}
-			let r = n[t];
-			return r === void 0 ? o() : r;
-		}
-		return o();
-	}
-	function l() {
-		let e = c();
-		return a() === "^" ? (i++, e ** l()) : e;
-	}
-	function u() {
-		let e = l();
-		for (; a() === "*" || a() === "/" || a() === "%";) {
-			let t = r[i++], n = l();
-			e = t === "*" ? e * n : t === "/" ? e / n : e % n;
-		}
-		return e;
-	}
-	function d() {
-		let e = u();
-		for (; a() === "+" || a() === "-";) {
-			let t = r[i++], n = u();
-			e = t === "+" ? e + n : e - n;
-		}
-		return e;
-	}
 	try {
-		let e = d();
-		return i < r.length || !Number.isFinite(e) ? null : Number(e.toPrecision(15));
+		let e = r(i);
+		return i.at < n.length || !Number.isFinite(e) ? null : Number(e.toPrecision(15));
 	} catch {
 		return null;
 	}
 }
-export { t as evaluateExpression };
+export { i as evaluateExpression };

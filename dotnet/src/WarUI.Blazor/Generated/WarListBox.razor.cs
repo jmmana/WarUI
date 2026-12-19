@@ -17,74 +17,35 @@ public partial class WarListBox : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public JsonElement? Items { get; set; }
-    [Parameter] public string? ValueField { get; set; }
-    [Parameter] public string? TextField { get; set; }
-    [Parameter] public JsonElement? Value { get; set; }
-    [Parameter] public bool? Multiple { get; set; }
-    [Parameter] public bool? AllowDeselect { get; set; }
-    [Parameter] public JsonElement? MaxSelected { get; set; }
-    [Parameter] public double? MinSelected { get; set; }
-    [Parameter] public JsonElement? SelectionRule { get; set; }
-    [Parameter] public bool? Checkboxes { get; set; }
-    [Parameter] public bool? SelectAllControl { get; set; }
-    [Parameter] public bool? RangeSelect { get; set; }
-    [Parameter] public JsonElement? Keymap { get; set; }
-    [Parameter] public bool? Wrap { get; set; }
-    [Parameter] public bool? Typeahead { get; set; }
-    [Parameter] public double? TypeaheadDelay { get; set; }
-    [Parameter] public string? ActivateOn { get; set; }
-    [Parameter] public bool? HoverActivates { get; set; }
-    [Parameter] public bool? ShowSummary { get; set; }
-    [Parameter] public JsonElement? SummaryTemplate { get; set; }
-    [Parameter] public string? GroupField { get; set; }
-    [Parameter] public JsonElement? GroupTemplate { get; set; }
-    [Parameter] public JsonElement? ItemTemplate { get; set; }
-    [Parameter] public string? Highlight { get; set; }
-    [Parameter] public string? MatchStyle { get; set; }
-    [Parameter] public bool? ReadOnly { get; set; }
-    [Parameter] public bool? Disabled { get; set; }
-    [Parameter] public string? DisabledReason { get; set; }
-    [Parameter] public bool? Loading { get; set; }
-    [Parameter] public string? Error { get; set; }
-    [Parameter] public string? EmptyContent { get; set; }
-    [Parameter] public string? Density { get; set; }
-    [Parameter] public string? Size { get; set; }
-    [Parameter] public string? Indicator { get; set; }
-    [Parameter] public JsonElement? PreviewTemplate { get; set; }
-    [Parameter] public bool? Searchable { get; set; }
-    [Parameter] public string? Placeholder { get; set; }
-    [Parameter] public string? Query { get; set; }
-    [Parameter] public JsonElement? FilterMode { get; set; }
-    [Parameter] public JsonElement? SearchFields { get; set; }
-    [Parameter] public JsonElement? Filter { get; set; }
-    [Parameter] public JsonElement? Rank { get; set; }
-    [Parameter] public JsonElement? LoadItems { get; set; }
-    [Parameter] public double? Debounce { get; set; }
-    [Parameter] public string? SortBy { get; set; }
-    [Parameter] public string? SortDirection { get; set; }
-    [Parameter] public JsonElement? Comparer { get; set; }
-    [Parameter] public bool? ShowCount { get; set; }
-    [Parameter] public string? NoResults { get; set; }
-    [Parameter] public JsonElement? Facets { get; set; }
-    [Parameter] public JsonElement? Pinned { get; set; }
-    [Parameter] public bool? Recent { get; set; }
-    [Parameter] public double? RecentLimit { get; set; }
-    [Parameter] public bool? SearchGroups { get; set; }
-    [Parameter] public bool? IgnoreAccents { get; set; }
-    [Parameter] public bool? CaseSensitive { get; set; }
-    [Parameter] public bool? SearchHistory { get; set; }
-    [Parameter] public double? HistoryLimit { get; set; }
-    [Parameter] public bool? FindMode { get; set; }
-    [Parameter] public bool? Reorderable { get; set; }
-    [Parameter] public bool? DragHandle { get; set; }
-    [Parameter] public string? DragGroup { get; set; }
-    [Parameter] public JsonElement? DropRule { get; set; }
-    [Parameter] public bool? CopyOnDrop { get; set; }
-    [Parameter] public string? TransferTo { get; set; }
-    [Parameter] public bool? Editable { get; set; }
-    [Parameter] public bool? EditOnDoubleClick { get; set; }
-    [Parameter] public JsonElement? ExpandedKeys { get; set; }
+    [Parameter] public string? UnitSystem { get; set; }
+    [Parameter] public bool? Abbreviate { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? Bidi { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public JsonElement? LineHeight { get; set; }
+    [Parameter] public bool? Announce { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public bool? ChangeSummary { get; set; }
+    [Parameter] public bool? ShowKeymap { get; set; }
+    [Parameter] public bool? KeyboardAlternatives { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public string? ForcedColors { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public string? TouchTargets { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Brand { get; set; }
+    [Parameter] public JsonElement? Palette { get; set; }
+    [Parameter] public JsonElement? FontScale { get; set; }
+    [Parameter] public string? Nonce { get; set; }
+    [Parameter] public JsonElement? Adapter { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public JsonElement? LoadFeature { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public JsonElement? Testid { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public bool? Cascade { get; set; }
     [Parameter] public double? PageSize { get; set; }
     [Parameter] public JsonElement? TotalCount { get; set; }
@@ -120,35 +81,74 @@ public partial class WarListBox : IAsyncDisposable
     [Parameter] public string? NumberingSystem { get; set; }
     [Parameter] public string? Currency { get; set; }
     [Parameter] public string? Unit { get; set; }
-    [Parameter] public string? UnitSystem { get; set; }
-    [Parameter] public bool? Abbreviate { get; set; }
-    [Parameter] public bool? PseudoLocale { get; set; }
-    [Parameter] public string? Bidi { get; set; }
-    [Parameter] public string? WritingMode { get; set; }
-    [Parameter] public JsonElement? LineHeight { get; set; }
-    [Parameter] public bool? Announce { get; set; }
-    [Parameter] public string? AnnounceLevel { get; set; }
-    [Parameter] public string? TextAlternative { get; set; }
-    [Parameter] public bool? ChangeSummary { get; set; }
-    [Parameter] public bool? ShowKeymap { get; set; }
-    [Parameter] public bool? KeyboardAlternatives { get; set; }
-    [Parameter] public bool? ShowOnFocus { get; set; }
-    [Parameter] public string? ForcedColors { get; set; }
-    [Parameter] public string? Motion { get; set; }
-    [Parameter] public string? TouchTargets { get; set; }
-    [Parameter] public string? Theme { get; set; }
-    [Parameter] public string? Brand { get; set; }
-    [Parameter] public JsonElement? Palette { get; set; }
-    [Parameter] public JsonElement? FontScale { get; set; }
-    [Parameter] public string? Nonce { get; set; }
-    [Parameter] public JsonElement? Adapter { get; set; }
-    [Parameter] public double? RenderBudget { get; set; }
-    [Parameter] public bool? LazyParts { get; set; }
-    [Parameter] public JsonElement? LoadFeature { get; set; }
-    [Parameter] public string? ResizeMode { get; set; }
-    [Parameter] public double? MinSize { get; set; }
-    [Parameter] public JsonElement? Testid { get; set; }
-    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public JsonElement? PreviewTemplate { get; set; }
+    [Parameter] public bool? Searchable { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public string? Query { get; set; }
+    [Parameter] public JsonElement? FilterMode { get; set; }
+    [Parameter] public JsonElement? SearchFields { get; set; }
+    [Parameter] public JsonElement? Filter { get; set; }
+    [Parameter] public JsonElement? Rank { get; set; }
+    [Parameter] public JsonElement? LoadItems { get; set; }
+    [Parameter] public double? Debounce { get; set; }
+    [Parameter] public string? SortBy { get; set; }
+    [Parameter] public string? SortDirection { get; set; }
+    [Parameter] public JsonElement? Comparer { get; set; }
+    [Parameter] public bool? ShowCount { get; set; }
+    [Parameter] public string? NoResults { get; set; }
+    [Parameter] public JsonElement? Facets { get; set; }
+    [Parameter] public JsonElement? Pinned { get; set; }
+    [Parameter] public bool? Recent { get; set; }
+    [Parameter] public double? RecentLimit { get; set; }
+    [Parameter] public bool? SearchGroups { get; set; }
+    [Parameter] public bool? IgnoreAccents { get; set; }
+    [Parameter] public bool? CaseSensitive { get; set; }
+    [Parameter] public bool? SearchHistory { get; set; }
+    [Parameter] public double? HistoryLimit { get; set; }
+    [Parameter] public bool? FindMode { get; set; }
+    [Parameter] public bool? Reorderable { get; set; }
+    [Parameter] public bool? DragHandle { get; set; }
+    [Parameter] public string? DragGroup { get; set; }
+    [Parameter] public JsonElement? DropRule { get; set; }
+    [Parameter] public bool? CopyOnDrop { get; set; }
+    [Parameter] public string? TransferTo { get; set; }
+    [Parameter] public bool? Editable { get; set; }
+    [Parameter] public bool? EditOnDoubleClick { get; set; }
+    [Parameter] public JsonElement? ExpandedKeys { get; set; }
+    [Parameter] public JsonElement? Items { get; set; }
+    [Parameter] public string? ValueField { get; set; }
+    [Parameter] public string? TextField { get; set; }
+    [Parameter] public JsonElement? Value { get; set; }
+    [Parameter] public bool? Multiple { get; set; }
+    [Parameter] public bool? AllowDeselect { get; set; }
+    [Parameter] public JsonElement? MaxSelected { get; set; }
+    [Parameter] public double? MinSelected { get; set; }
+    [Parameter] public JsonElement? SelectionRule { get; set; }
+    [Parameter] public bool? Checkboxes { get; set; }
+    [Parameter] public bool? SelectAllControl { get; set; }
+    [Parameter] public bool? RangeSelect { get; set; }
+    [Parameter] public JsonElement? Keymap { get; set; }
+    [Parameter] public bool? Wrap { get; set; }
+    [Parameter] public bool? Typeahead { get; set; }
+    [Parameter] public double? TypeaheadDelay { get; set; }
+    [Parameter] public string? ActivateOn { get; set; }
+    [Parameter] public bool? HoverActivates { get; set; }
+    [Parameter] public bool? ShowSummary { get; set; }
+    [Parameter] public JsonElement? SummaryTemplate { get; set; }
+    [Parameter] public string? GroupField { get; set; }
+    [Parameter] public JsonElement? GroupTemplate { get; set; }
+    [Parameter] public JsonElement? ItemTemplate { get; set; }
+    [Parameter] public string? Highlight { get; set; }
+    [Parameter] public string? MatchStyle { get; set; }
+    [Parameter] public bool? ReadOnly { get; set; }
+    [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public string? DisabledReason { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? EmptyContent { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Indicator { get; set; }
     [Parameter] public double? ActiveIndex { get; set; }
     [Parameter] public JsonElement? Model { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
@@ -175,55 +175,28 @@ public partial class WarListBox : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["value-field"] = ValueField,
-        ["text-field"] = TextField,
-        ["multiple"] = Multiple,
-        ["allow-deselect"] = AllowDeselect,
-        ["min-selected"] = MinSelected,
-        ["checkboxes"] = Checkboxes,
-        ["select-all"] = SelectAllControl,
-        ["range-select"] = RangeSelect,
-        ["wrap"] = Wrap,
-        ["typeahead"] = Typeahead,
-        ["typeahead-delay"] = TypeaheadDelay,
-        ["activate-on"] = ActivateOn,
-        ["hover-activates"] = HoverActivates,
-        ["summary"] = ShowSummary,
-        ["group-field"] = GroupField,
-        ["highlight"] = Highlight,
-        ["match-style"] = MatchStyle,
-        ["readonly"] = ReadOnly,
-        ["disabled"] = Disabled,
-        ["disabled-reason"] = DisabledReason,
-        ["loading"] = Loading,
-        ["error"] = Error,
-        ["empty-content"] = EmptyContent,
-        ["density"] = Density,
-        ["size"] = Size,
-        ["indicator"] = Indicator,
-        ["searchable"] = Searchable,
-        ["placeholder"] = Placeholder,
-        ["query"] = Query,
-        ["debounce"] = Debounce,
-        ["sort-by"] = SortBy,
-        ["sort-direction"] = SortDirection,
-        ["show-count"] = ShowCount,
-        ["no-results"] = NoResults,
-        ["recent"] = Recent,
-        ["recent-limit"] = RecentLimit,
-        ["search-groups"] = SearchGroups,
-        ["ignore-accents"] = IgnoreAccents,
-        ["case-sensitive"] = CaseSensitive,
-        ["search-history"] = SearchHistory,
-        ["history-limit"] = HistoryLimit,
-        ["find-mode"] = FindMode,
-        ["reorderable"] = Reorderable,
-        ["drag-handle"] = DragHandle,
-        ["drag-group"] = DragGroup,
-        ["copy-on-drop"] = CopyOnDrop,
-        ["transfer-to"] = TransferTo,
-        ["editable"] = Editable,
-        ["edit-on-double-click"] = EditOnDoubleClick,
+        ["unit-system"] = UnitSystem,
+        ["abbreviate"] = Abbreviate,
+        ["pseudo-locale"] = PseudoLocale,
+        ["bidi"] = Bidi,
+        ["writing-mode"] = WritingMode,
+        ["announce"] = Announce,
+        ["announce-level"] = AnnounceLevel,
+        ["text-alternative"] = TextAlternative,
+        ["change-summary"] = ChangeSummary,
+        ["show-keymap"] = ShowKeymap,
+        ["keyboard-alternatives"] = KeyboardAlternatives,
+        ["show-on-focus"] = ShowOnFocus,
+        ["forced-colors"] = ForcedColors,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
+        ["theme"] = Theme,
+        ["brand"] = Brand,
+        ["nonce"] = Nonce,
+        ["render-budget"] = RenderBudget,
+        ["lazy-parts"] = LazyParts,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
         ["cascade"] = Cascade,
         ["page-size"] = PageSize,
         ["clipboard"] = Clipboard,
@@ -250,28 +223,55 @@ public partial class WarListBox : IAsyncDisposable
         ["numbering-system"] = NumberingSystem,
         ["currency"] = Currency,
         ["unit"] = Unit,
-        ["unit-system"] = UnitSystem,
-        ["abbreviate"] = Abbreviate,
-        ["pseudo-locale"] = PseudoLocale,
-        ["bidi"] = Bidi,
-        ["writing-mode"] = WritingMode,
-        ["announce"] = Announce,
-        ["announce-level"] = AnnounceLevel,
-        ["text-alternative"] = TextAlternative,
-        ["change-summary"] = ChangeSummary,
-        ["show-keymap"] = ShowKeymap,
-        ["keyboard-alternatives"] = KeyboardAlternatives,
-        ["show-on-focus"] = ShowOnFocus,
-        ["forced-colors"] = ForcedColors,
-        ["motion"] = Motion,
-        ["touch-targets"] = TouchTargets,
-        ["theme"] = Theme,
-        ["brand"] = Brand,
-        ["nonce"] = Nonce,
-        ["render-budget"] = RenderBudget,
-        ["lazy-parts"] = LazyParts,
-        ["resize-mode"] = ResizeMode,
-        ["min-size"] = MinSize,
+        ["searchable"] = Searchable,
+        ["placeholder"] = Placeholder,
+        ["query"] = Query,
+        ["debounce"] = Debounce,
+        ["sort-by"] = SortBy,
+        ["sort-direction"] = SortDirection,
+        ["show-count"] = ShowCount,
+        ["no-results"] = NoResults,
+        ["recent"] = Recent,
+        ["recent-limit"] = RecentLimit,
+        ["search-groups"] = SearchGroups,
+        ["ignore-accents"] = IgnoreAccents,
+        ["case-sensitive"] = CaseSensitive,
+        ["search-history"] = SearchHistory,
+        ["history-limit"] = HistoryLimit,
+        ["find-mode"] = FindMode,
+        ["reorderable"] = Reorderable,
+        ["drag-handle"] = DragHandle,
+        ["drag-group"] = DragGroup,
+        ["copy-on-drop"] = CopyOnDrop,
+        ["transfer-to"] = TransferTo,
+        ["editable"] = Editable,
+        ["edit-on-double-click"] = EditOnDoubleClick,
+        ["value-field"] = ValueField,
+        ["text-field"] = TextField,
+        ["multiple"] = Multiple,
+        ["allow-deselect"] = AllowDeselect,
+        ["min-selected"] = MinSelected,
+        ["checkboxes"] = Checkboxes,
+        ["select-all"] = SelectAllControl,
+        ["range-select"] = RangeSelect,
+        ["wrap"] = Wrap,
+        ["typeahead"] = Typeahead,
+        ["typeahead-delay"] = TypeaheadDelay,
+        ["activate-on"] = ActivateOn,
+        ["hover-activates"] = HoverActivates,
+        ["summary"] = ShowSummary,
+        ["group-field"] = GroupField,
+        ["highlight"] = Highlight,
+        ["match-style"] = MatchStyle,
+        ["readonly"] = ReadOnly,
+        ["disabled"] = Disabled,
+        ["disabled-reason"] = DisabledReason,
+        ["loading"] = Loading,
+        ["error"] = Error,
+        ["empty-content"] = EmptyContent,
+        ["density"] = Density,
+        ["size"] = Size,
+        ["indicator"] = Indicator,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -304,74 +304,35 @@ public partial class WarListBox : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["items"] = Items,
-            ["valueField"] = ValueField,
-            ["textField"] = TextField,
-            ["value"] = Value,
-            ["multiple"] = Multiple,
-            ["allowDeselect"] = AllowDeselect,
-            ["maxSelected"] = MaxSelected,
-            ["minSelected"] = MinSelected,
-            ["selectionRule"] = SelectionRule,
-            ["checkboxes"] = Checkboxes,
-            ["selectAllControl"] = SelectAllControl,
-            ["rangeSelect"] = RangeSelect,
-            ["keymap"] = Keymap,
-            ["wrap"] = Wrap,
-            ["typeahead"] = Typeahead,
-            ["typeaheadDelay"] = TypeaheadDelay,
-            ["activateOn"] = ActivateOn,
-            ["hoverActivates"] = HoverActivates,
-            ["showSummary"] = ShowSummary,
-            ["summaryTemplate"] = SummaryTemplate,
-            ["groupField"] = GroupField,
-            ["groupTemplate"] = GroupTemplate,
-            ["itemTemplate"] = ItemTemplate,
-            ["highlight"] = Highlight,
-            ["matchStyle"] = MatchStyle,
-            ["readOnly"] = ReadOnly,
-            ["disabled"] = Disabled,
-            ["disabledReason"] = DisabledReason,
-            ["loading"] = Loading,
-            ["error"] = Error,
-            ["emptyContent"] = EmptyContent,
-            ["density"] = Density,
-            ["size"] = Size,
-            ["indicator"] = Indicator,
-            ["previewTemplate"] = PreviewTemplate,
-            ["searchable"] = Searchable,
-            ["placeholder"] = Placeholder,
-            ["query"] = Query,
-            ["filterMode"] = FilterMode,
-            ["searchFields"] = SearchFields,
-            ["filter"] = Filter,
-            ["rank"] = Rank,
-            ["loadItems"] = LoadItems,
-            ["debounce"] = Debounce,
-            ["sortBy"] = SortBy,
-            ["sortDirection"] = SortDirection,
-            ["comparer"] = Comparer,
-            ["showCount"] = ShowCount,
-            ["noResults"] = NoResults,
-            ["facets"] = Facets,
-            ["pinned"] = Pinned,
-            ["recent"] = Recent,
-            ["recentLimit"] = RecentLimit,
-            ["searchGroups"] = SearchGroups,
-            ["ignoreAccents"] = IgnoreAccents,
-            ["caseSensitive"] = CaseSensitive,
-            ["searchHistory"] = SearchHistory,
-            ["historyLimit"] = HistoryLimit,
-            ["findMode"] = FindMode,
-            ["reorderable"] = Reorderable,
-            ["dragHandle"] = DragHandle,
-            ["dragGroup"] = DragGroup,
-            ["dropRule"] = DropRule,
-            ["copyOnDrop"] = CopyOnDrop,
-            ["transferTo"] = TransferTo,
-            ["editable"] = Editable,
-            ["editOnDoubleClick"] = EditOnDoubleClick,
-            ["expandedKeys"] = ExpandedKeys,
+            ["unitSystem"] = UnitSystem,
+            ["abbreviate"] = Abbreviate,
+            ["pseudoLocale"] = PseudoLocale,
+            ["bidi"] = Bidi,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["announce"] = Announce,
+            ["announceLevel"] = AnnounceLevel,
+            ["textAlternative"] = TextAlternative,
+            ["changeSummary"] = ChangeSummary,
+            ["showKeymap"] = ShowKeymap,
+            ["keyboardAlternatives"] = KeyboardAlternatives,
+            ["showOnFocus"] = ShowOnFocus,
+            ["forcedColors"] = ForcedColors,
+            ["motion"] = Motion,
+            ["touchTargets"] = TouchTargets,
+            ["theme"] = Theme,
+            ["brand"] = Brand,
+            ["palette"] = Palette,
+            ["fontScale"] = FontScale,
+            ["nonce"] = Nonce,
+            ["adapter"] = Adapter,
+            ["renderBudget"] = RenderBudget,
+            ["lazyParts"] = LazyParts,
+            ["loadFeature"] = LoadFeature,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["testid"] = Testid,
+            ["clock"] = Clock,
             ["cascade"] = Cascade,
             ["pageSize"] = PageSize,
             ["totalCount"] = TotalCount,
@@ -407,35 +368,74 @@ public partial class WarListBox : IAsyncDisposable
             ["numberingSystem"] = NumberingSystem,
             ["currency"] = Currency,
             ["unit"] = Unit,
-            ["unitSystem"] = UnitSystem,
-            ["abbreviate"] = Abbreviate,
-            ["pseudoLocale"] = PseudoLocale,
-            ["bidi"] = Bidi,
-            ["writingMode"] = WritingMode,
-            ["lineHeight"] = LineHeight,
-            ["announce"] = Announce,
-            ["announceLevel"] = AnnounceLevel,
-            ["textAlternative"] = TextAlternative,
-            ["changeSummary"] = ChangeSummary,
-            ["showKeymap"] = ShowKeymap,
-            ["keyboardAlternatives"] = KeyboardAlternatives,
-            ["showOnFocus"] = ShowOnFocus,
-            ["forcedColors"] = ForcedColors,
-            ["motion"] = Motion,
-            ["touchTargets"] = TouchTargets,
-            ["theme"] = Theme,
-            ["brand"] = Brand,
-            ["palette"] = Palette,
-            ["fontScale"] = FontScale,
-            ["nonce"] = Nonce,
-            ["adapter"] = Adapter,
-            ["renderBudget"] = RenderBudget,
-            ["lazyParts"] = LazyParts,
-            ["loadFeature"] = LoadFeature,
-            ["resizeMode"] = ResizeMode,
-            ["minSize"] = MinSize,
-            ["testid"] = Testid,
-            ["clock"] = Clock,
+            ["previewTemplate"] = PreviewTemplate,
+            ["searchable"] = Searchable,
+            ["placeholder"] = Placeholder,
+            ["query"] = Query,
+            ["filterMode"] = FilterMode,
+            ["searchFields"] = SearchFields,
+            ["filter"] = Filter,
+            ["rank"] = Rank,
+            ["loadItems"] = LoadItems,
+            ["debounce"] = Debounce,
+            ["sortBy"] = SortBy,
+            ["sortDirection"] = SortDirection,
+            ["comparer"] = Comparer,
+            ["showCount"] = ShowCount,
+            ["noResults"] = NoResults,
+            ["facets"] = Facets,
+            ["pinned"] = Pinned,
+            ["recent"] = Recent,
+            ["recentLimit"] = RecentLimit,
+            ["searchGroups"] = SearchGroups,
+            ["ignoreAccents"] = IgnoreAccents,
+            ["caseSensitive"] = CaseSensitive,
+            ["searchHistory"] = SearchHistory,
+            ["historyLimit"] = HistoryLimit,
+            ["findMode"] = FindMode,
+            ["reorderable"] = Reorderable,
+            ["dragHandle"] = DragHandle,
+            ["dragGroup"] = DragGroup,
+            ["dropRule"] = DropRule,
+            ["copyOnDrop"] = CopyOnDrop,
+            ["transferTo"] = TransferTo,
+            ["editable"] = Editable,
+            ["editOnDoubleClick"] = EditOnDoubleClick,
+            ["expandedKeys"] = ExpandedKeys,
+            ["items"] = Items,
+            ["valueField"] = ValueField,
+            ["textField"] = TextField,
+            ["value"] = Value,
+            ["multiple"] = Multiple,
+            ["allowDeselect"] = AllowDeselect,
+            ["maxSelected"] = MaxSelected,
+            ["minSelected"] = MinSelected,
+            ["selectionRule"] = SelectionRule,
+            ["checkboxes"] = Checkboxes,
+            ["selectAllControl"] = SelectAllControl,
+            ["rangeSelect"] = RangeSelect,
+            ["keymap"] = Keymap,
+            ["wrap"] = Wrap,
+            ["typeahead"] = Typeahead,
+            ["typeaheadDelay"] = TypeaheadDelay,
+            ["activateOn"] = ActivateOn,
+            ["hoverActivates"] = HoverActivates,
+            ["showSummary"] = ShowSummary,
+            ["summaryTemplate"] = SummaryTemplate,
+            ["groupField"] = GroupField,
+            ["groupTemplate"] = GroupTemplate,
+            ["itemTemplate"] = ItemTemplate,
+            ["highlight"] = Highlight,
+            ["matchStyle"] = MatchStyle,
+            ["readOnly"] = ReadOnly,
+            ["disabled"] = Disabled,
+            ["disabledReason"] = DisabledReason,
+            ["loading"] = Loading,
+            ["error"] = Error,
+            ["emptyContent"] = EmptyContent,
+            ["density"] = Density,
+            ["size"] = Size,
+            ["indicator"] = Indicator,
             ["activeIndex"] = ActiveIndex,
             ["model"] = Model,
         });

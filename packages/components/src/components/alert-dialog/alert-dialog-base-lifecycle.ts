@@ -47,13 +47,13 @@ export abstract class AlertDialogBaseLifecycle extends AlertDialogBaseMotion {
       for (const resolve of waiting) resolve(result);
       if (host.unmountOnClose) this.requestUpdate();
     };
-    if (!host.leaving) {
+    if (!host.isLeaving) {
       void host.modal?.updateComplete.then(closed);
       return;
     }
     void host.applyAnimateDialog(false).then(async () => {
       if (!host.open) {
-        host.leaving = false;
+        host.isLeaving = false;
         this.requestUpdate();
         await this.updateComplete;
         await host.modal?.updateComplete;

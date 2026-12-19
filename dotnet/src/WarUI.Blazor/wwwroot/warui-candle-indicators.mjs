@@ -156,7 +156,130 @@ var m = (e, t, n) => Math.max(...e.slice(Math.max(0, t - n + 1), t + 1)), h = (e
 function g(e) {
 	return e.map((t, n) => n ? Math.max(t.h - t.l, Math.abs(t.h - e[n - 1].c), Math.abs(t.l - e[n - 1].c)) : t.h - t.l);
 }
-function _(e, t) {
+function _(e, t, n, r) {
+	let i = r ?? 20, a = f(n, i), o = n.map((e, t) => {
+		if (t < i - 1) return null;
+		let r = a[t];
+		return Math.sqrt(n.slice(t - i + 1, t + 1).reduce((e, t) => e + (t - r) ** 2, 0) / i);
+	}), s = e.deviations ?? 2, c = (e) => a.map((t, n) => t === null ? null : t + e * s * o[n]);
+	return {
+		pane: "price",
+		lines: [
+			{
+				name: "Upper",
+				values: c(1)
+			},
+			{
+				name: "Middle",
+				values: a
+			},
+			{
+				name: "Lower",
+				values: c(-1)
+			}
+		],
+		cloud: {
+			a: c(1),
+			b: c(-1)
+		}
+	};
+}
+function v(e, t) {
+	let n = 0, r = 0;
+	return {
+		pane: "price",
+		lines: [{
+			name: "VWAP",
+			values: t.map((e) => (n += (e.h + e.l + e.c) / 3 * e.v, r += e.v, r ? n / r : null))
+		}]
+	};
+}
+function y(e, t, n, r) {
+	let i = r ?? 14, a = d(t.length), o = 0, s = 0;
+	return n.forEach((e, t) => {
+		if (!t) return;
+		let r = e - n[t - 1];
+		t <= i ? (o += Math.max(r, 0) / i, s += Math.max(-r, 0) / i) : (o = (o * (i - 1) + Math.max(r, 0)) / i, s = (s * (i - 1) + Math.max(-r, 0)) / i), t >= i && (a[t] = s ? 100 - 100 / (1 + o / s) : 100);
+	}), {
+		pane: "own",
+		range: [0, 100],
+		guides: [30, 70],
+		lines: [{
+			name: `RSI ${i}`,
+			values: a
+		}]
+	};
+}
+function b(e, t, n) {
+	let r = p(n, 12), i = p(n, 26), a = r.map((e, t) => e === null || i[t] === null ? null : e - i[t]), o = a.findIndex((e) => e !== null), s = d(t.length);
+	return p(a.slice(Math.max(o, 0)).map((e) => e ?? 0), 9).forEach((e, t) => s[t + Math.max(o, 0)] = e), {
+		pane: "own",
+		guides: [0],
+		lines: [
+			{
+				name: "Histogram",
+				style: "bars",
+				values: a.map((e, t) => e === null || s[t] === null ? null : e - s[t])
+			},
+			{
+				name: "MACD",
+				values: a
+			},
+			{
+				name: "Signal",
+				values: s,
+				color: 3
+			}
+		]
+	};
+}
+function x(e, t, n, r) {
+	let i = r ?? 14, a = t.map((e) => e.h), o = t.map((e) => e.l), s = n.map((e, t) => t < i - 1 ? null : (e - h(o, t, i)) / (m(a, t, i) - h(o, t, i) || 1) * 100);
+	return {
+		pane: "own",
+		range: [0, 100],
+		guides: [20, 80],
+		lines: [{
+			name: "%K",
+			values: s
+		}, {
+			name: "%D",
+			values: f(s.map((e) => e ?? 0), 3).map((e, t) => s[t] === null ? null : e),
+			color: 3
+		}]
+	};
+}
+function S(e, t) {
+	let n = t.map((e) => e.h), r = t.map((e) => e.l), i = (e) => t.map((t, i) => i < e - 1 ? null : (m(n, i, e) + h(r, i, e)) / 2), a = i(9), o = i(26), s = a.map((e, t) => e === null || o[t] === null ? null : (e + o[t]) / 2), c = i(52);
+	return {
+		pane: "price",
+		lines: [{
+			name: "Tenkan",
+			values: a
+		}, {
+			name: "Kijun",
+			values: o,
+			color: 3
+		}],
+		cloud: {
+			a: s,
+			b: c
+		}
+	};
+}
+function C(e, t, n, r) {
+	let i = Math.min(...t.map((e) => e.l)), a = Math.max(...t.map((e) => e.h)), o = r ?? 16, s = (a - i) / o || 1, c = Array(o).fill(0);
+	for (let e of t) c[Math.min(o - 1, Math.floor(((e.h + e.l) / 2 - i) / s))] += e.v;
+	return {
+		pane: "price",
+		lines: [],
+		profile: c.map((e, t) => ({
+			price: i + (t + .5) * s,
+			volume: e
+		}))
+	};
+}
+function w(e, t) {
 	let n = t.map((e) => e.c), r = e.period;
 	if (e.type === "sma") return {
 		pane: "price",
@@ -172,99 +295,11 @@ function _(e, t) {
 			values: p(n, r ?? 20)
 		}]
 	};
-	if (e.type === "bollinger") {
-		let t = r ?? 20, i = f(n, t), a = n.map((e, r) => {
-			if (r < t - 1) return null;
-			let a = i[r];
-			return Math.sqrt(n.slice(r - t + 1, r + 1).reduce((e, t) => e + (t - a) ** 2, 0) / t);
-		}), o = e.deviations ?? 2, s = (e) => i.map((t, n) => t === null ? null : t + e * o * a[n]);
-		return {
-			pane: "price",
-			lines: [
-				{
-					name: "Upper",
-					values: s(1)
-				},
-				{
-					name: "Middle",
-					values: i
-				},
-				{
-					name: "Lower",
-					values: s(-1)
-				}
-			],
-			cloud: {
-				a: s(1),
-				b: s(-1)
-			}
-		};
-	}
-	if (e.type === "vwap") {
-		let e = 0, n = 0;
-		return {
-			pane: "price",
-			lines: [{
-				name: "VWAP",
-				values: t.map((t) => (e += (t.h + t.l + t.c) / 3 * t.v, n += t.v, n ? e / n : null))
-			}]
-		};
-	}
-	if (e.type === "rsi") {
-		let e = r ?? 14, i = d(t.length), a = 0, o = 0;
-		return n.forEach((t, r) => {
-			if (!r) return;
-			let s = t - n[r - 1];
-			r <= e ? (a += Math.max(s, 0) / e, o += Math.max(-s, 0) / e) : (a = (a * (e - 1) + Math.max(s, 0)) / e, o = (o * (e - 1) + Math.max(-s, 0)) / e), r >= e && (i[r] = o ? 100 - 100 / (1 + a / o) : 100);
-		}), {
-			pane: "own",
-			range: [0, 100],
-			guides: [30, 70],
-			lines: [{
-				name: `RSI ${e}`,
-				values: i
-			}]
-		};
-	}
-	if (e.type === "macd") {
-		let e = p(n, 12), r = p(n, 26), i = e.map((e, t) => e === null || r[t] === null ? null : e - r[t]), a = i.findIndex((e) => e !== null), o = d(t.length);
-		return p(i.slice(Math.max(a, 0)).map((e) => e ?? 0), 9).forEach((e, t) => o[t + Math.max(a, 0)] = e), {
-			pane: "own",
-			guides: [0],
-			lines: [
-				{
-					name: "Histogram",
-					style: "bars",
-					values: i.map((e, t) => e === null || o[t] === null ? null : e - o[t])
-				},
-				{
-					name: "MACD",
-					values: i
-				},
-				{
-					name: "Signal",
-					values: o,
-					color: 3
-				}
-			]
-		};
-	}
-	if (e.type === "stochastic") {
-		let e = r ?? 14, i = t.map((e) => e.h), a = t.map((e) => e.l), o = n.map((t, n) => n < e - 1 ? null : (t - h(a, n, e)) / (m(i, n, e) - h(a, n, e) || 1) * 100);
-		return {
-			pane: "own",
-			range: [0, 100],
-			guides: [20, 80],
-			lines: [{
-				name: "%K",
-				values: o
-			}, {
-				name: "%D",
-				values: f(o.map((e) => e ?? 0), 3).map((e, t) => o[t] === null ? null : e),
-				color: 3
-			}]
-		};
-	}
+	if (e.type === "bollinger") return _(e, t, n, r);
+	if (e.type === "vwap") return v(e, t);
+	if (e.type === "rsi") return y(e, t, n, r);
+	if (e.type === "macd") return b(e, t, n);
+	if (e.type === "stochastic") return x(e, t, n, r);
 	if (e.type === "atr") {
 		let e = r ?? 14;
 		return {
@@ -275,37 +310,7 @@ function _(e, t) {
 			}]
 		};
 	}
-	if (e.type === "ichimoku") {
-		let e = t.map((e) => e.h), n = t.map((e) => e.l), r = (r) => t.map((t, i) => i < r - 1 ? null : (m(e, i, r) + h(n, i, r)) / 2), i = r(9), a = r(26), o = i.map((e, t) => e === null || a[t] === null ? null : (e + a[t]) / 2), s = r(52);
-		return {
-			pane: "price",
-			lines: [{
-				name: "Tenkan",
-				values: i
-			}, {
-				name: "Kijun",
-				values: a,
-				color: 3
-			}],
-			cloud: {
-				a: o,
-				b: s
-			}
-		};
-	}
-	if (e.type === "profile") {
-		let e = Math.min(...t.map((e) => e.l)), n = Math.max(...t.map((e) => e.h)), i = r ?? 16, a = (n - e) / i || 1, o = Array(i).fill(0);
-		for (let n of t) o[Math.min(i - 1, Math.floor(((n.h + n.l) / 2 - e) / a))] += n.v;
-		return {
-			pane: "price",
-			lines: [],
-			profile: o.map((t, n) => ({
-				price: e + (n + .5) * a,
-				volume: t
-			}))
-		};
-	}
-	return {
+	return e.type === "ichimoku" ? S(e, t) : e.type === "profile" ? C(e, t, n, r) : {
 		pane: "own",
 		lines: [{
 			name: e.label ?? "Custom",
@@ -313,4 +318,4 @@ function _(e, t) {
 		}]
 	};
 }
-export { n as a, r as c, l as i, s as l, p as n, u as o, f as r, c as s, _ as t, i as u };
+export { n as a, r as c, l as i, s as l, p as n, u as o, f as r, c as s, w as t, i as u };

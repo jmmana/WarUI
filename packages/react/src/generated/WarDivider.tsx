@@ -12,10 +12,73 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  sampling?: string;
+  windowStart?: number;
+  animateUpdates?: boolean;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  };
+  itemsProvider?:
+    | (() =>
+        | readonly (
+            string | { label?: string; tone?: string; hidden?: boolean }
+          )[]
+        | Promise<
+            readonly (
+              string | { label?: string; tone?: string; hidden?: boolean }
+            )[]
+          >)
+    | undefined;
+  labelFormatter?: ((label: string, index: number) => string) | undefined;
+  paused?: boolean;
+  pixelRatio?: number;
+  for?: string | undefined;
+  hideBelow?: string | undefined;
+  responsive?: string | undefined;
+  resizable?: boolean;
+  value?: number | undefined;
+  min?: number | undefined;
+  max?: number | undefined;
+  step?: number | undefined;
+  variant?: string;
+  selfAlign?: string | undefined;
+  size?: string | undefined;
+  labelBackground?: boolean;
+  labelOrientation?: string;
+  heading?: string | undefined;
+  action?: string | undefined;
+  count?: string | undefined;
+  date?: string | undefined;
+  collapsible?: boolean;
+  expanded?: boolean;
+  maxLines?: string | undefined;
+  hasSlotted?: boolean;
+  tooltip?: string;
+  drawn?: boolean;
+  announceLevel?: string;
+  textAlternative?: string;
+  motion?: string;
+  showOnFocus?: boolean;
+  touchTargets?: boolean;
+  changeSummary?: string;
+  tooltipOpen?: boolean;
+  renderBudget?: number;
+  testHooks?: boolean;
+  fixedLocale?: string;
+  resizeMode?: string;
+  minSize?: number;
+  invalid?: boolean;
+  emptyContent?: string;
+  lazyParts?: boolean;
+  lazy?: boolean;
+  diagnose?: boolean;
+  maxPoints?: number;
   orientation?: string;
   locale?: string | undefined;
   numberingSystem?: string | undefined;
-  numberFormat?: Intl.NumberFormatOptions;
   calendar?: string | undefined;
   timeZone?: string | undefined;
   currency?: string | undefined;
@@ -50,78 +113,64 @@ type NativeElement = HTMLElement & {
     | undefined;
   theme?: string | undefined;
   density?: string | undefined;
-  size?: string | undefined;
-  labelBackground?: boolean;
-  labelOrientation?: string;
-  heading?: string | undefined;
-  action?: string | undefined;
-  count?: string | undefined;
-  date?: string | undefined;
-  collapsible?: boolean;
-  expanded?: boolean;
-  maxLines?: string | undefined;
-  hasSlotted?: boolean;
-  tooltip?: string;
-  drawn?: boolean;
-  announceLevel?: string;
-  textAlternative?: string;
-  motion?: string;
-  showOnFocus?: boolean;
-  touchTargets?: boolean;
-  changeSummary?: string;
-  tooltipOpen?: boolean;
-  renderBudget?: number;
-  testHooks?: boolean;
-  fixedLocale?: string;
-  resizeMode?: string;
-  minSize?: number;
-  invalid?: boolean;
-  emptyContent?: string;
-  lazyParts?: boolean;
-  lazy?: boolean;
-  diagnose?: boolean;
-  maxPoints?: number;
-  sampling?: string;
-  windowStart?: number;
-  animateUpdates?: boolean;
-  clock?: {
-    now(): number;
-    setTimeout(callback: () => void, delay?: number): number;
-    clearTimeout(handle: number | undefined): void;
-  };
-  itemsProvider?:
-    | (() =>
-        | readonly (
-            string | { label?: string; tone?: string; hidden?: boolean }
-          )[]
-        | Promise<
-            readonly (
-              string | { label?: string; tone?: string; hidden?: boolean }
-            )[]
-          >)
-    | undefined;
-  labelFormatter?: ((label: string, index: number) => string) | undefined;
-  paused?: boolean;
   featureState?: 'idle' | 'loading' | 'ready' | 'failed';
-  pixelRatio?: number;
-  for?: string | undefined;
-  hideBelow?: string | undefined;
-  responsive?: string | undefined;
-  resizable?: boolean;
-  value?: number | undefined;
-  min?: number | undefined;
-  max?: number | undefined;
-  step?: number | undefined;
-  variant?: string;
-  selfAlign?: string | undefined;
 };
 
 export interface WarDividerProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'numberFormat'
+  | 'sampling'
+  | 'windowStart'
+  | 'animateUpdates'
+  | 'clock'
+  | 'itemsProvider'
+  | 'labelFormatter'
+  | 'paused'
+  | 'pixelRatio'
+  | 'for'
+  | 'hideBelow'
+  | 'responsive'
+  | 'resizable'
+  | 'value'
+  | 'min'
+  | 'max'
+  | 'step'
+  | 'variant'
+  | 'selfAlign'
+  | 'size'
+  | 'labelBackground'
+  | 'labelOrientation'
+  | 'heading'
+  | 'action'
+  | 'count'
+  | 'date'
+  | 'collapsible'
+  | 'expanded'
+  | 'maxLines'
+  | 'hasSlotted'
+  | 'tooltip'
+  | 'drawn'
+  | 'announceLevel'
+  | 'textAlternative'
+  | 'motion'
+  | 'showOnFocus'
+  | 'touchTargets'
+  | 'changeSummary'
+  | 'tooltipOpen'
+  | 'renderBudget'
+  | 'testHooks'
+  | 'fixedLocale'
+  | 'resizeMode'
+  | 'minSize'
+  | 'invalid'
+  | 'emptyContent'
+  | 'lazyParts'
+  | 'lazy'
+  | 'diagnose'
+  | 'maxPoints'
   | 'orientation'
   | 'locale'
   | 'numberingSystem'
-  | 'numberFormat'
   | 'calendar'
   | 'timeZone'
   | 'currency'
@@ -154,56 +203,7 @@ export interface WarDividerProps extends Omit<
   | 'items'
   | 'theme'
   | 'density'
-  | 'size'
-  | 'labelBackground'
-  | 'labelOrientation'
-  | 'heading'
-  | 'action'
-  | 'count'
-  | 'date'
-  | 'collapsible'
-  | 'expanded'
-  | 'maxLines'
-  | 'hasSlotted'
-  | 'tooltip'
-  | 'drawn'
-  | 'announceLevel'
-  | 'textAlternative'
-  | 'motion'
-  | 'showOnFocus'
-  | 'touchTargets'
-  | 'changeSummary'
-  | 'tooltipOpen'
-  | 'renderBudget'
-  | 'testHooks'
-  | 'fixedLocale'
-  | 'resizeMode'
-  | 'minSize'
-  | 'invalid'
-  | 'emptyContent'
-  | 'lazyParts'
-  | 'lazy'
-  | 'diagnose'
-  | 'maxPoints'
-  | 'sampling'
-  | 'windowStart'
-  | 'animateUpdates'
-  | 'clock'
-  | 'itemsProvider'
-  | 'labelFormatter'
-  | 'paused'
   | 'featureState'
-  | 'pixelRatio'
-  | 'for'
-  | 'hideBelow'
-  | 'responsive'
-  | 'resizable'
-  | 'value'
-  | 'min'
-  | 'max'
-  | 'step'
-  | 'variant'
-  | 'selfAlign'
   | 'onLocalechange'
   | 'onResizeStart'
   | 'onResize'
@@ -219,10 +219,73 @@ export interface WarDividerProps extends Omit<
   | 'iconContent'
   | 'actionContent'
 > {
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  sampling?: string;
+  windowStart?: number;
+  animateUpdates?: boolean;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  };
+  itemsProvider?:
+    | (() =>
+        | readonly (
+            string | { label?: string; tone?: string; hidden?: boolean }
+          )[]
+        | Promise<
+            readonly (
+              string | { label?: string; tone?: string; hidden?: boolean }
+            )[]
+          >)
+    | undefined;
+  labelFormatter?: ((label: string, index: number) => string) | undefined;
+  paused?: boolean;
+  pixelRatio?: number;
+  for?: string | undefined;
+  hideBelow?: string | undefined;
+  responsive?: string | undefined;
+  resizable?: boolean;
+  value?: number | undefined;
+  min?: number | undefined;
+  max?: number | undefined;
+  step?: number | undefined;
+  variant?: string;
+  selfAlign?: string | undefined;
+  size?: string | undefined;
+  labelBackground?: boolean;
+  labelOrientation?: string;
+  heading?: string | undefined;
+  action?: string | undefined;
+  count?: string | undefined;
+  date?: string | undefined;
+  collapsible?: boolean;
+  expanded?: boolean;
+  maxLines?: string | undefined;
+  hasSlotted?: boolean;
+  tooltip?: string;
+  drawn?: boolean;
+  announceLevel?: string;
+  textAlternative?: string;
+  motion?: string;
+  showOnFocus?: boolean;
+  touchTargets?: boolean;
+  changeSummary?: string;
+  tooltipOpen?: boolean;
+  renderBudget?: number;
+  testHooks?: boolean;
+  fixedLocale?: string;
+  resizeMode?: string;
+  minSize?: number;
+  invalid?: boolean;
+  emptyContent?: string;
+  lazyParts?: boolean;
+  lazy?: boolean;
+  diagnose?: boolean;
+  maxPoints?: number;
   orientation?: string;
   locale?: string | undefined;
   numberingSystem?: string | undefined;
-  numberFormat?: Intl.NumberFormatOptions;
   calendar?: string | undefined;
   timeZone?: string | undefined;
   currency?: string | undefined;
@@ -257,70 +320,7 @@ export interface WarDividerProps extends Omit<
     | undefined;
   theme?: string | undefined;
   density?: string | undefined;
-  size?: string | undefined;
-  labelBackground?: boolean;
-  labelOrientation?: string;
-  heading?: string | undefined;
-  action?: string | undefined;
-  count?: string | undefined;
-  date?: string | undefined;
-  collapsible?: boolean;
-  expanded?: boolean;
-  maxLines?: string | undefined;
-  hasSlotted?: boolean;
-  tooltip?: string;
-  drawn?: boolean;
-  announceLevel?: string;
-  textAlternative?: string;
-  motion?: string;
-  showOnFocus?: boolean;
-  touchTargets?: boolean;
-  changeSummary?: string;
-  tooltipOpen?: boolean;
-  renderBudget?: number;
-  testHooks?: boolean;
-  fixedLocale?: string;
-  resizeMode?: string;
-  minSize?: number;
-  invalid?: boolean;
-  emptyContent?: string;
-  lazyParts?: boolean;
-  lazy?: boolean;
-  diagnose?: boolean;
-  maxPoints?: number;
-  sampling?: string;
-  windowStart?: number;
-  animateUpdates?: boolean;
-  clock?: {
-    now(): number;
-    setTimeout(callback: () => void, delay?: number): number;
-    clearTimeout(handle: number | undefined): void;
-  };
-  itemsProvider?:
-    | (() =>
-        | readonly (
-            string | { label?: string; tone?: string; hidden?: boolean }
-          )[]
-        | Promise<
-            readonly (
-              string | { label?: string; tone?: string; hidden?: boolean }
-            )[]
-          >)
-    | undefined;
-  labelFormatter?: ((label: string, index: number) => string) | undefined;
-  paused?: boolean;
   featureState?: 'idle' | 'loading' | 'ready' | 'failed';
-  pixelRatio?: number;
-  for?: string | undefined;
-  hideBelow?: string | undefined;
-  responsive?: string | undefined;
-  resizable?: boolean;
-  value?: number | undefined;
-  min?: number | undefined;
-  max?: number | undefined;
-  step?: number | undefined;
-  variant?: string;
-  selfAlign?: string | undefined;
   onLocalechange?: (
     event: CustomEvent<{ locale: string; direction: string }>,
   ) => void;
@@ -348,10 +348,59 @@ export interface WarDividerProps extends Omit<
 export const WarDivider = forwardRef<HTMLElement, WarDividerProps>(
   function WarDivider(
     {
+      numberFormat,
+      sampling,
+      windowStart,
+      animateUpdates,
+      clock,
+      itemsProvider,
+      labelFormatter,
+      paused,
+      pixelRatio,
+      for: forTarget,
+      hideBelow,
+      responsive,
+      resizable,
+      value,
+      min,
+      max,
+      step,
+      variant,
+      selfAlign,
+      size,
+      labelBackground,
+      labelOrientation,
+      heading,
+      action,
+      count,
+      date,
+      collapsible,
+      expanded,
+      maxLines,
+      hasSlotted,
+      tooltip,
+      drawn,
+      announceLevel,
+      textAlternative,
+      motion,
+      showOnFocus,
+      touchTargets,
+      changeSummary,
+      tooltipOpen,
+      renderBudget,
+      testHooks,
+      fixedLocale,
+      resizeMode,
+      minSize,
+      invalid,
+      emptyContent,
+      lazyParts,
+      lazy,
+      diagnose,
+      maxPoints,
       orientation,
       locale,
       numberingSystem,
-      numberFormat,
       calendar,
       timeZone,
       currency,
@@ -384,56 +433,7 @@ export const WarDivider = forwardRef<HTMLElement, WarDividerProps>(
       items,
       theme,
       density,
-      size,
-      labelBackground,
-      labelOrientation,
-      heading,
-      action,
-      count,
-      date,
-      collapsible,
-      expanded,
-      maxLines,
-      hasSlotted,
-      tooltip,
-      drawn,
-      announceLevel,
-      textAlternative,
-      motion,
-      showOnFocus,
-      touchTargets,
-      changeSummary,
-      tooltipOpen,
-      renderBudget,
-      testHooks,
-      fixedLocale,
-      resizeMode,
-      minSize,
-      invalid,
-      emptyContent,
-      lazyParts,
-      lazy,
-      diagnose,
-      maxPoints,
-      sampling,
-      windowStart,
-      animateUpdates,
-      clock,
-      itemsProvider,
-      labelFormatter,
-      paused,
       featureState,
-      pixelRatio,
-      for: forTarget,
-      hideBelow,
-      responsive,
-      resizable,
-      value,
-      min,
-      max,
-      step,
-      variant,
-      selfAlign,
       onLocalechange,
       onResizeStart,
       onResize,
@@ -459,42 +459,25 @@ export const WarDivider = forwardRef<HTMLElement, WarDividerProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (orientation !== undefined) node.orientation = orientation;
-      if (locale !== undefined) node.locale = locale;
-      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
       if (numberFormat !== undefined) node.numberFormat = numberFormat;
-      if (calendar !== undefined) node.calendar = calendar;
-      if (timeZone !== undefined) node.timeZone = timeZone;
-      if (currency !== undefined) node.currency = currency;
-      if (unit !== undefined) node.unit = unit;
-      if (unitSystem !== undefined) node.unitSystem = unitSystem;
-      if (writingMode !== undefined) node.writingMode = writingMode;
-      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
-      if (bidi !== undefined) node.bidi = bidi;
-      if (lineStyle !== undefined) node.lineStyle = lineStyle;
-      if (thickness !== undefined) node.thickness = thickness;
-      if (length !== undefined) node.length = length;
-      if (align !== undefined) node.align = align;
-      if (tone !== undefined) node.tone = tone;
-      if (opacity !== undefined) node.opacity = opacity;
-      if (gradient !== undefined) node.gradient = gradient;
-      if (inset !== undefined) node.inset = inset;
-      if (spacing !== undefined) node.spacing = spacing;
-      if (cap !== undefined) node.cap = cap;
-      if (pattern !== undefined) node.pattern = pattern;
-      if (hairline !== undefined) node.hairline = hairline;
-      if (drawIn !== undefined) node.drawIn = drawIn;
-      if (label !== undefined) node.label = label;
-      if (labelPosition !== undefined) node.labelPosition = labelPosition;
-      if (labelOffset !== undefined) node.labelOffset = labelOffset;
-      if (decorative !== undefined) node.decorative = decorative;
-      if (printMode !== undefined) node.printMode = printMode;
-      if (surface !== undefined) node.surface = surface;
-      if (hideWhenEmpty !== undefined) node.hideWhenEmpty = hideWhenEmpty;
-      if (loading !== undefined) node.loading = loading;
-      if (items !== undefined) node.items = items;
-      if (theme !== undefined) node.theme = theme;
-      if (density !== undefined) node.density = density;
+      if (sampling !== undefined) node.sampling = sampling;
+      if (windowStart !== undefined) node.windowStart = windowStart;
+      if (animateUpdates !== undefined) node.animateUpdates = animateUpdates;
+      if (clock !== undefined) node.clock = clock;
+      if (itemsProvider !== undefined) node.itemsProvider = itemsProvider;
+      if (labelFormatter !== undefined) node.labelFormatter = labelFormatter;
+      if (paused !== undefined) node.paused = paused;
+      if (pixelRatio !== undefined) node.pixelRatio = pixelRatio;
+      if (forTarget !== undefined) node.for = forTarget;
+      if (hideBelow !== undefined) node.hideBelow = hideBelow;
+      if (responsive !== undefined) node.responsive = responsive;
+      if (resizable !== undefined) node.resizable = resizable;
+      if (value !== undefined) node.value = value;
+      if (min !== undefined) node.min = min;
+      if (max !== undefined) node.max = max;
+      if (step !== undefined) node.step = step;
+      if (variant !== undefined) node.variant = variant;
+      if (selfAlign !== undefined) node.selfAlign = selfAlign;
       if (size !== undefined) node.size = size;
       if (labelBackground !== undefined) node.labelBackground = labelBackground;
       if (labelOrientation !== undefined)
@@ -527,25 +510,42 @@ export const WarDivider = forwardRef<HTMLElement, WarDividerProps>(
       if (lazy !== undefined) node.lazy = lazy;
       if (diagnose !== undefined) node.diagnose = diagnose;
       if (maxPoints !== undefined) node.maxPoints = maxPoints;
-      if (sampling !== undefined) node.sampling = sampling;
-      if (windowStart !== undefined) node.windowStart = windowStart;
-      if (animateUpdates !== undefined) node.animateUpdates = animateUpdates;
-      if (clock !== undefined) node.clock = clock;
-      if (itemsProvider !== undefined) node.itemsProvider = itemsProvider;
-      if (labelFormatter !== undefined) node.labelFormatter = labelFormatter;
-      if (paused !== undefined) node.paused = paused;
+      if (orientation !== undefined) node.orientation = orientation;
+      if (locale !== undefined) node.locale = locale;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (unitSystem !== undefined) node.unitSystem = unitSystem;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (bidi !== undefined) node.bidi = bidi;
+      if (lineStyle !== undefined) node.lineStyle = lineStyle;
+      if (thickness !== undefined) node.thickness = thickness;
+      if (length !== undefined) node.length = length;
+      if (align !== undefined) node.align = align;
+      if (tone !== undefined) node.tone = tone;
+      if (opacity !== undefined) node.opacity = opacity;
+      if (gradient !== undefined) node.gradient = gradient;
+      if (inset !== undefined) node.inset = inset;
+      if (spacing !== undefined) node.spacing = spacing;
+      if (cap !== undefined) node.cap = cap;
+      if (pattern !== undefined) node.pattern = pattern;
+      if (hairline !== undefined) node.hairline = hairline;
+      if (drawIn !== undefined) node.drawIn = drawIn;
+      if (label !== undefined) node.label = label;
+      if (labelPosition !== undefined) node.labelPosition = labelPosition;
+      if (labelOffset !== undefined) node.labelOffset = labelOffset;
+      if (decorative !== undefined) node.decorative = decorative;
+      if (printMode !== undefined) node.printMode = printMode;
+      if (surface !== undefined) node.surface = surface;
+      if (hideWhenEmpty !== undefined) node.hideWhenEmpty = hideWhenEmpty;
+      if (loading !== undefined) node.loading = loading;
+      if (items !== undefined) node.items = items;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
       if (featureState !== undefined) node.featureState = featureState;
-      if (pixelRatio !== undefined) node.pixelRatio = pixelRatio;
-      if (forTarget !== undefined) node.for = forTarget;
-      if (hideBelow !== undefined) node.hideBelow = hideBelow;
-      if (responsive !== undefined) node.responsive = responsive;
-      if (resizable !== undefined) node.resizable = resizable;
-      if (value !== undefined) node.value = value;
-      if (min !== undefined) node.min = min;
-      if (max !== undefined) node.max = max;
-      if (step !== undefined) node.step = step;
-      if (variant !== undefined) node.variant = variant;
-      if (selfAlign !== undefined) node.selfAlign = selfAlign;
       const handleonLocalechange = (event: Event) => {
         onLocalechange?.(
           event as CustomEvent<{ locale: string; direction: string }>,

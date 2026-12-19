@@ -51,7 +51,6 @@ type NativeElement = HTMLElement & {
   visibilityThreshold?: number;
   observeResize?: boolean;
   breakpointSource?: 'container' | 'viewport';
-  announceChanges?: boolean;
   removalStrategy?: 'instant' | 'fade' | 'collapse';
   virtual?: boolean;
   overscan?: number;
@@ -101,6 +100,7 @@ type NativeElement = HTMLElement & {
   scheduler?: 'frame' | 'idle' | 'microtask';
   useWorker?: boolean;
   packerWorker?: WarMasonryWorkerLike | null;
+  announceChanges?: boolean;
   layoutCount?: number;
   label?: string;
   locale?: string;
@@ -205,7 +205,6 @@ export class WarMasonry {
   readonly visibilityThreshold = input<number>();
   readonly observeResize = input<boolean>();
   readonly breakpointSource = input<'container' | 'viewport'>();
-  readonly announceChanges = input<boolean>();
   readonly removalStrategy = input<'instant' | 'fade' | 'collapse'>();
   readonly virtual = input<boolean>();
   readonly overscan = input<number>();
@@ -255,6 +254,7 @@ export class WarMasonry {
   readonly scheduler = input<'frame' | 'idle' | 'microtask'>();
   readonly useWorker = input<boolean>();
   readonly packerWorker = input<WarMasonryWorkerLike | null>();
+  readonly announceChanges = input<boolean>();
   readonly layoutCount = input<number>();
   readonly label = input<string>();
   readonly locale = input<string>();
@@ -392,9 +392,6 @@ export class WarMasonry {
       const breakpointSource = this.breakpointSource();
       if (breakpointSource !== undefined)
         control.breakpointSource = breakpointSource;
-      const announceChanges = this.announceChanges();
-      if (announceChanges !== undefined)
-        control.announceChanges = announceChanges;
       const removalStrategy = this.removalStrategy();
       if (removalStrategy !== undefined)
         control.removalStrategy = removalStrategy;
@@ -506,6 +503,9 @@ export class WarMasonry {
       if (useWorker !== undefined) control.useWorker = useWorker;
       const packerWorker = this.packerWorker();
       if (packerWorker !== undefined) control.packerWorker = packerWorker;
+      const announceChanges = this.announceChanges();
+      if (announceChanges !== undefined)
+        control.announceChanges = announceChanges;
       const layoutCount = this.layoutCount();
       if (layoutCount !== undefined) control.layoutCount = layoutCount;
       const label = this.label();

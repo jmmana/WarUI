@@ -34,6 +34,9 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  labelField?: string;
+  legend?: WarChartLegendPosition;
+  height?: number;
   words?: WarWordCloudWord[] | undefined;
   corpus?: string;
   categoryField?: string;
@@ -81,9 +84,24 @@ type NativeElement = HTMLElement & {
   variant?: WarWordCloudVariant;
   readOnly?: boolean;
   linked?: boolean;
-  labelField?: string;
-  legend?: WarChartLegendPosition;
-  height?: number;
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lazy?: boolean;
   data?: unknown[];
   valueField?: string;
   colorField?: string;
@@ -114,28 +132,13 @@ type NativeElement = HTMLElement & {
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  writingMode?: WarChartWritingMode;
-  lazy?: boolean;
 };
 
 export interface WarWordCloudProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'labelField'
+  | 'legend'
+  | 'height'
   | 'words'
   | 'corpus'
   | 'categoryField'
@@ -183,9 +186,24 @@ export interface WarWordCloudProps extends Omit<
   | 'variant'
   | 'readOnly'
   | 'linked'
-  | 'labelField'
-  | 'legend'
-  | 'height'
+  | 'frame'
+  | 'frameDuration'
+  | 'compareData'
+  | 'unit'
+  | 'valueFormat'
+  | 'formatter'
+  | 'locale'
+  | 'messages'
+  | 'theme'
+  | 'density'
+  | 'noAnimation'
+  | 'duration'
+  | 'stagger'
+  | 'patterns'
+  | 'gradient'
+  | 'exportName'
+  | 'writingMode'
+  | 'lazy'
   | 'data'
   | 'valueField'
   | 'colorField'
@@ -216,24 +234,6 @@ export interface WarWordCloudProps extends Omit<
   | 'emptyText'
   | 'source'
   | 'frames'
-  | 'frame'
-  | 'frameDuration'
-  | 'compareData'
-  | 'unit'
-  | 'valueFormat'
-  | 'formatter'
-  | 'locale'
-  | 'messages'
-  | 'theme'
-  | 'density'
-  | 'noAnimation'
-  | 'duration'
-  | 'stagger'
-  | 'patterns'
-  | 'gradient'
-  | 'exportName'
-  | 'writingMode'
-  | 'lazy'
   | 'onItemClick'
   | 'onItemHover'
   | 'onItemMenu'
@@ -249,6 +249,9 @@ export interface WarWordCloudProps extends Omit<
   | 'toolbarContent'
   | 'footerContent'
 > {
+  labelField?: string;
+  legend?: WarChartLegendPosition;
+  height?: number;
   words?: WarWordCloudWord[] | undefined;
   corpus?: string;
   categoryField?: string;
@@ -296,9 +299,24 @@ export interface WarWordCloudProps extends Omit<
   variant?: WarWordCloudVariant;
   readOnly?: boolean;
   linked?: boolean;
-  labelField?: string;
-  legend?: WarChartLegendPosition;
-  height?: number;
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lazy?: boolean;
   data?: unknown[];
   valueField?: string;
   colorField?: string;
@@ -329,24 +347,6 @@ export interface WarWordCloudProps extends Omit<
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  writingMode?: WarChartWritingMode;
-  lazy?: boolean;
   onItemClick?: (event: CustomEvent) => void;
   onItemHover?: (event: CustomEvent) => void;
   onItemMenu?: (event: CustomEvent) => void;
@@ -366,6 +366,9 @@ export interface WarWordCloudProps extends Omit<
 export const WarWordCloud = forwardRef<HTMLElement, WarWordCloudProps>(
   function WarWordCloud(
     {
+      labelField,
+      legend,
+      height,
       words,
       corpus,
       categoryField,
@@ -413,9 +416,24 @@ export const WarWordCloud = forwardRef<HTMLElement, WarWordCloudProps>(
       variant,
       readOnly,
       linked,
-      labelField,
-      legend,
-      height,
+      frame,
+      frameDuration,
+      compareData,
+      unit,
+      valueFormat,
+      formatter,
+      locale,
+      messages,
+      theme,
+      density,
+      noAnimation,
+      duration,
+      stagger,
+      patterns,
+      gradient,
+      exportName,
+      writingMode,
+      lazy,
       data,
       valueField,
       colorField,
@@ -446,24 +464,6 @@ export const WarWordCloud = forwardRef<HTMLElement, WarWordCloudProps>(
       emptyText,
       source,
       frames,
-      frame,
-      frameDuration,
-      compareData,
-      unit,
-      valueFormat,
-      formatter,
-      locale,
-      messages,
-      theme,
-      density,
-      noAnimation,
-      duration,
-      stagger,
-      patterns,
-      gradient,
-      exportName,
-      writingMode,
-      lazy,
       onItemClick,
       onItemHover,
       onItemMenu,
@@ -489,6 +489,9 @@ export const WarWordCloud = forwardRef<HTMLElement, WarWordCloudProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (labelField !== undefined) node.labelField = labelField;
+      if (legend !== undefined) node.legend = legend;
+      if (height !== undefined) node.height = height;
       if (words !== undefined) node.words = words;
       if (corpus !== undefined) node.corpus = corpus;
       if (categoryField !== undefined) node.categoryField = categoryField;
@@ -540,9 +543,24 @@ export const WarWordCloud = forwardRef<HTMLElement, WarWordCloudProps>(
       if (variant !== undefined) node.variant = variant;
       if (readOnly !== undefined) node.readOnly = readOnly;
       if (linked !== undefined) node.linked = linked;
-      if (labelField !== undefined) node.labelField = labelField;
-      if (legend !== undefined) node.legend = legend;
-      if (height !== undefined) node.height = height;
+      if (frame !== undefined) node.frame = frame;
+      if (frameDuration !== undefined) node.frameDuration = frameDuration;
+      if (compareData !== undefined) node.compareData = compareData;
+      if (unit !== undefined) node.unit = unit;
+      if (valueFormat !== undefined) node.valueFormat = valueFormat;
+      if (formatter !== undefined) node.formatter = formatter;
+      if (locale !== undefined) node.locale = locale;
+      if (messages !== undefined) node.messages = messages;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (noAnimation !== undefined) node.noAnimation = noAnimation;
+      if (duration !== undefined) node.duration = duration;
+      if (stagger !== undefined) node.stagger = stagger;
+      if (patterns !== undefined) node.patterns = patterns;
+      if (gradient !== undefined) node.gradient = gradient;
+      if (exportName !== undefined) node.exportName = exportName;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lazy !== undefined) node.lazy = lazy;
       if (data !== undefined) node.data = data;
       if (valueField !== undefined) node.valueField = valueField;
       if (colorField !== undefined) node.colorField = colorField;
@@ -573,24 +591,6 @@ export const WarWordCloud = forwardRef<HTMLElement, WarWordCloudProps>(
       if (emptyText !== undefined) node.emptyText = emptyText;
       if (source !== undefined) node.source = source;
       if (frames !== undefined) node.frames = frames;
-      if (frame !== undefined) node.frame = frame;
-      if (frameDuration !== undefined) node.frameDuration = frameDuration;
-      if (compareData !== undefined) node.compareData = compareData;
-      if (unit !== undefined) node.unit = unit;
-      if (valueFormat !== undefined) node.valueFormat = valueFormat;
-      if (formatter !== undefined) node.formatter = formatter;
-      if (locale !== undefined) node.locale = locale;
-      if (messages !== undefined) node.messages = messages;
-      if (theme !== undefined) node.theme = theme;
-      if (density !== undefined) node.density = density;
-      if (noAnimation !== undefined) node.noAnimation = noAnimation;
-      if (duration !== undefined) node.duration = duration;
-      if (stagger !== undefined) node.stagger = stagger;
-      if (patterns !== undefined) node.patterns = patterns;
-      if (gradient !== undefined) node.gradient = gradient;
-      if (exportName !== undefined) node.exportName = exportName;
-      if (writingMode !== undefined) node.writingMode = writingMode;
-      if (lazy !== undefined) node.lazy = lazy;
       const handleonItemClick = (event: Event) => {
         onItemClick?.(event as CustomEvent);
       };

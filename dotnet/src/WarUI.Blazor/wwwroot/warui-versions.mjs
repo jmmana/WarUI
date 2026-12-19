@@ -34,13 +34,7 @@ function i(e) {
     <div class="panel-header">
       <span>${e.t("textAreaVersionsLabel")}</span>
       <span class="draft-bar-actions">
-        ${!e.disabled && !e.readOnly ? t`<button
-              type="button"
-              class="tool-btn"
-              @click=${() => e.saveVersion()}
-            >
-              ${e.t("textAreaVersionsSave")}
-            </button>` : n}
+        ${a(e)}
         <button
           type="button"
           class="tool-btn"
@@ -51,7 +45,21 @@ function i(e) {
         </button>
       </span>
     </div>
-    ${e.versions.length === 0 ? t`<p class="option-meta">${e.t("textAreaVersionsEmpty")}</p>` : t`<div part="versions-list" class="versions-list" role="list">
+    ${o(e)}
+    ${s(e, i)}
+  </div>`;
+}
+function a(e) {
+	return !e.disabled && !e.readOnly ? t`<button
+              type="button"
+              class="tool-btn"
+              @click=${() => e.saveVersion()}
+            >
+              ${e.t("textAreaVersionsSave")}
+            </button>` : n;
+}
+function o(e) {
+	return e.versions.length === 0 ? t`<p class="option-meta">${e.t("textAreaVersionsEmpty")}</p>` : t`<div part="versions-list" class="versions-list" role="list">
           ${e.versions.map((r) => {
 		let i = e.formatDateValue(r.timestamp, e.dateFormat ?? {
 			hour: "numeric",
@@ -80,17 +88,19 @@ function i(e) {
               </span>
             </div>`;
 	})}
-        </div>`}
-    ${i ? t`<div
+        </div>`;
+}
+function s(e, r) {
+	return r ? t`<div
           part="diff-view"
           class="diff-view"
-          aria-label=${i.summary}
+          aria-label=${r.summary}
         >
           <div part="diff-summary" class="option-meta">
-            ${i.summary}
+            ${r.summary}
           </div>
           <div>
-            ${i.chunks.map((n) => n.kind === "insert" ? t`<ins
+            ${r.chunks.map((n) => n.kind === "insert" ? t`<ins
                     aria-label=${e.t("textAreaDiffAddedLabel", { text: n.text })}
                     >${n.text}</ins
                   >` : n.kind === "delete" ? t`<del
@@ -98,7 +108,6 @@ function i(e) {
                       >${n.text}</del
                     >` : t`<span>${n.text}</span>`)}
           </div>
-        </div>` : n}
-  </div>`;
+        </div>` : n;
 }
 export { i as renderVersionsPanel, r as styles };

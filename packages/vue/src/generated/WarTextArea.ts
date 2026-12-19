@@ -9,6 +9,14 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  clock?: () => number;
+  featureLoader?: (feature: string) => Promise<unknown>;
+  numberFormat?: Intl.NumberFormatOptions;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  messages?: Record<string, unknown>;
+  messageFormat?: unknown;
+  pluralRules?: Intl.PluralRulesOptions;
+  collator?: Intl.CollatorOptions;
   value?: string;
   defaultValue?: string;
   name?: string;
@@ -563,7 +571,6 @@ type NativeElement = HTMLElement & {
   forcedColors?: boolean;
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
-  changeSummary?: string;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
   tokens?: Record<string, string> | undefined;
   brand?:
@@ -588,21 +595,15 @@ type NativeElement = HTMLElement & {
   fontScale?: number;
   nonce?: string;
   strictCsp?: boolean;
-  numberFormat?: Intl.NumberFormatOptions;
   date?: string;
-  dateFormat?: Intl.DateTimeFormatOptions;
   calendar?: string;
   timeZone?: string;
   bidi?: 'isolate' | 'plaintext' | 'none';
   isolate?: boolean;
   numberingSystem?: string;
-  messages?: Record<string, unknown>;
-  messageFormat?: unknown;
-  pluralRules?: Intl.PluralRulesOptions;
   currency?: string;
   unit?: string;
   unitSystem?: 'metric' | 'imperial' | undefined;
-  collator?: Intl.CollatorOptions;
   abbreviate?: number | undefined;
   pseudoLocale?: boolean;
   writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
@@ -627,16 +628,29 @@ type NativeElement = HTMLElement & {
   resizeMode?: 'auto' | 'observer' | 'compact' | 'none';
   minSize?: string;
   testHooks?: boolean;
-  clock?: () => number;
   fixedLocale?: string;
   diagnosticsPanel?: boolean;
-  featureLoader?: (feature: string) => Promise<unknown>;
+  changeSummary?: string;
 };
 
 export const WarTextArea = defineComponent({
   name: 'WarTextArea',
   inheritAttrs: false,
   props: {
+    clock: { type: null as unknown as PropType<() => number> },
+    featureLoader: {
+      type: null as unknown as PropType<(feature: string) => Promise<unknown>>,
+    },
+    numberFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions>,
+    },
+    dateFormat: {
+      type: null as unknown as PropType<Intl.DateTimeFormatOptions>,
+    },
+    messages: { type: null as unknown as PropType<Record<string, unknown>> },
+    messageFormat: { type: null as unknown as PropType<unknown> },
+    pluralRules: { type: null as unknown as PropType<Intl.PluralRulesOptions> },
+    collator: { type: null as unknown as PropType<Intl.CollatorOptions> },
     modelValue: String,
     defaultValue: String,
     name: String,
@@ -1335,7 +1349,6 @@ export const WarTextArea = defineComponent({
     forcedColors: { type: Boolean, default: undefined },
     motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
     touchTargets: { type: Boolean, default: undefined },
-    changeSummary: String,
     theme: {
       type: null as unknown as PropType<
         'light' | 'dark' | 'auto' | 'high-contrast'
@@ -1375,13 +1388,7 @@ export const WarTextArea = defineComponent({
     fontScale: Number,
     nonce: String,
     strictCsp: { type: Boolean, default: undefined },
-    numberFormat: {
-      type: null as unknown as PropType<Intl.NumberFormatOptions>,
-    },
     date: String,
-    dateFormat: {
-      type: null as unknown as PropType<Intl.DateTimeFormatOptions>,
-    },
     calendar: String,
     timeZone: String,
     bidi: {
@@ -1389,15 +1396,11 @@ export const WarTextArea = defineComponent({
     },
     isolate: { type: Boolean, default: undefined },
     numberingSystem: String,
-    messages: { type: null as unknown as PropType<Record<string, unknown>> },
-    messageFormat: { type: null as unknown as PropType<unknown> },
-    pluralRules: { type: null as unknown as PropType<Intl.PluralRulesOptions> },
     currency: String,
     unit: String,
     unitSystem: {
       type: null as unknown as PropType<'metric' | 'imperial' | undefined>,
     },
-    collator: { type: null as unknown as PropType<Intl.CollatorOptions> },
     abbreviate: { type: null as unknown as PropType<number | undefined> },
     pseudoLocale: { type: Boolean, default: undefined },
     writingMode: {
@@ -1436,12 +1439,9 @@ export const WarTextArea = defineComponent({
     },
     minSize: String,
     testHooks: { type: Boolean, default: undefined },
-    clock: { type: null as unknown as PropType<() => number> },
     fixedLocale: String,
     diagnosticsPanel: { type: Boolean, default: undefined },
-    featureLoader: {
-      type: null as unknown as PropType<(feature: string) => Promise<unknown>>,
-    },
+    changeSummary: String,
   },
   emits: {
     change: (
@@ -1586,6 +1586,18 @@ export const WarTextArea = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.featureLoader !== undefined)
+          node.featureLoader = props.featureLoader;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.messageFormat !== undefined)
+          node.messageFormat = props.messageFormat;
+        if (props.pluralRules !== undefined)
+          node.pluralRules = props.pluralRules;
+        if (props.collator !== undefined) node.collator = props.collator;
         if (props.modelValue !== undefined) node.value = props.modelValue;
         if (props.defaultValue !== undefined)
           node.defaultValue = props.defaultValue;
@@ -1819,8 +1831,6 @@ export const WarTextArea = defineComponent({
         if (props.motion !== undefined) node.motion = props.motion;
         if (props.touchTargets !== undefined)
           node.touchTargets = props.touchTargets;
-        if (props.changeSummary !== undefined)
-          node.changeSummary = props.changeSummary;
         if (props.theme !== undefined) node.theme = props.theme;
         if (props.tokens !== undefined) node.tokens = props.tokens;
         if (props.brand !== undefined) node.brand = props.brand;
@@ -1829,25 +1839,16 @@ export const WarTextArea = defineComponent({
         if (props.fontScale !== undefined) node.fontScale = props.fontScale;
         if (props.nonce !== undefined) node.nonce = props.nonce;
         if (props.strictCsp !== undefined) node.strictCsp = props.strictCsp;
-        if (props.numberFormat !== undefined)
-          node.numberFormat = props.numberFormat;
         if (props.date !== undefined) node.date = props.date;
-        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
         if (props.calendar !== undefined) node.calendar = props.calendar;
         if (props.timeZone !== undefined) node.timeZone = props.timeZone;
         if (props.bidi !== undefined) node.bidi = props.bidi;
         if (props.isolate !== undefined) node.isolate = props.isolate;
         if (props.numberingSystem !== undefined)
           node.numberingSystem = props.numberingSystem;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.messageFormat !== undefined)
-          node.messageFormat = props.messageFormat;
-        if (props.pluralRules !== undefined)
-          node.pluralRules = props.pluralRules;
         if (props.currency !== undefined) node.currency = props.currency;
         if (props.unit !== undefined) node.unit = props.unit;
         if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
-        if (props.collator !== undefined) node.collator = props.collator;
         if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
         if (props.pseudoLocale !== undefined)
           node.pseudoLocale = props.pseudoLocale;
@@ -1880,13 +1881,12 @@ export const WarTextArea = defineComponent({
         if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
         if (props.minSize !== undefined) node.minSize = props.minSize;
         if (props.testHooks !== undefined) node.testHooks = props.testHooks;
-        if (props.clock !== undefined) node.clock = props.clock;
         if (props.fixedLocale !== undefined)
           node.fixedLocale = props.fixedLocale;
         if (props.diagnosticsPanel !== undefined)
           node.diagnosticsPanel = props.diagnosticsPanel;
-        if (props.featureLoader !== undefined)
-          node.featureLoader = props.featureLoader;
+        if (props.changeSummary !== undefined)
+          node.changeSummary = props.changeSummary;
       },
       { flush: 'post' },
     );

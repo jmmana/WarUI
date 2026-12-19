@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 
 type NativeElement = HTMLElement & {
+  i18n?: { locale?: string; loadingLabel?: string; completeLabel?: string };
   loading?: boolean;
   minDuration?: number;
   delay?: number;
@@ -50,7 +51,6 @@ type NativeElement = HTMLElement & {
   completeLabel?: string | undefined;
   loadingLabel?: string | undefined;
   locale?: string | undefined;
-  i18n?: { locale?: string; loadingLabel?: string; completeLabel?: string };
   labelCount?: number | undefined;
 };
 
@@ -67,6 +67,11 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarSkeleton {
+  readonly i18n = input<{
+    locale?: string;
+    loadingLabel?: string;
+    completeLabel?: string;
+  }>();
   readonly loading = input<boolean>();
   readonly minDuration = input<number>();
   readonly delay = input<number>();
@@ -112,11 +117,6 @@ export class WarSkeleton {
   readonly completeLabel = input<string | undefined>();
   readonly loadingLabel = input<string | undefined>();
   readonly locale = input<string | undefined>();
-  readonly i18n = input<{
-    locale?: string;
-    loadingLabel?: string;
-    completeLabel?: string;
-  }>();
   readonly labelCount = input<number | undefined>();
   readonly loadingChange =
     output<CustomEvent<{ loading: boolean; previousLoading: boolean }>>();
@@ -127,6 +127,8 @@ export class WarSkeleton {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const i18n = this.i18n();
+      if (i18n !== undefined) control.i18n = i18n;
       const loading = this.loading();
       if (loading !== undefined) control.loading = loading;
       const minDuration = this.minDuration();
@@ -204,8 +206,6 @@ export class WarSkeleton {
       if (loadingLabel !== undefined) control.loadingLabel = loadingLabel;
       const locale = this.locale();
       if (locale !== undefined) control.locale = locale;
-      const i18n = this.i18n();
-      if (i18n !== undefined) control.i18n = i18n;
       const labelCount = this.labelCount();
       if (labelCount !== undefined) control.labelCount = labelCount;
     });

@@ -22,7 +22,15 @@ var r = e`
     overflow-y: auto;
   }
 `;
-function i(e) {
+function i(e, t, n) {
+	let r = t.indexOf(e.diagnosticsTab);
+	if (r === -1) return;
+	let i = -1;
+	n.key === "ArrowRight" ? i = (r + 1) % t.length : n.key === "ArrowLeft" ? i = (r - 1 + t.length) % t.length : n.key === "Home" ? i = 0 : n.key === "End" && (i = t.length - 1), i >= 0 && (n.preventDefault(), e.diagnosticsTab = t[i], e.updateComplete.then(() => {
+		e.shadowRoot?.querySelector(`[data-diag-tab="${e.diagnosticsTab}"]`)?.focus();
+	}));
+}
+function a(e) {
 	if (!e.testing || !e.testHooks) return n;
 	let r = e.getState();
 	return t`<div
@@ -42,9 +50,9 @@ function i(e) {
     </div>
   </div>`;
 }
-function a(e) {
+function o(e) {
 	if (!e.diagnosticsPanel || !e.testHooks) return n;
-	let r = e.diagnostics(), i = [
+	let r = e.diagnostics(), a = [
 		"timings",
 		"warnings",
 		"events"
@@ -61,28 +69,9 @@ function a(e) {
         class="diagnostics-tabs"
         role="tablist"
         aria-label=${e.t("textAreaDiagnosticsLabel")}
-        @keydown=${(t) => {
-		let n = i.indexOf(e.diagnosticsTab);
-		if (n === -1) return;
-		let r = -1;
-		t.key === "ArrowRight" ? r = (n + 1) % i.length : t.key === "ArrowLeft" ? r = (n - 1 + i.length) % i.length : t.key === "Home" ? r = 0 : t.key === "End" && (r = i.length - 1), r >= 0 && (t.preventDefault(), e.diagnosticsTab = i[r], e.updateComplete.then(() => {
-			e.shadowRoot?.querySelector(`[data-diag-tab="${e.diagnosticsTab}"]`)?.focus();
-		}));
-	}}
+        @keydown=${(t) => i(e, a, t)}
       >
-        ${i.map((n) => t`<button
-            type="button"
-            role="tab"
-            class="pattern-tab"
-            data-diag-tab=${n}
-            aria-selected=${e.diagnosticsTab === n ? "true" : "false"}
-            tabindex=${e.diagnosticsTab === n ? "0" : "-1"}
-            @click=${() => {
-		e.diagnosticsTab = n;
-	}}
-          >
-            ${n}
-          </button>`)}
+        ${s(e, a)}
       </div>
       <span class="draft-bar-actions">
         <button
@@ -104,12 +93,30 @@ function a(e) {
       </span>
     </div>
     <div class="diagnostics-body" role="tabpanel">
-      ${e.diagnosticsTab === "timings" ? t`<span>
-              render:${r.perf.lastRenderMs}ms / budget:${r.perf.renderBudgetMs}ms
-              (avg:${r.perf.avgRenderMs}ms, reads:${r.perf.layoutReadCount},
-              batched:${r.perf.batchedUpdates}, instances:${r.resources.activeInstances})
-            </span>` : e.diagnosticsTab === "warnings" ? r.warnings.length > 0 ? r.warnings.map((e) => t`<span>• ${e}</span>`) : t`<span>No warnings</span>` : r.eventLog.length > 0 ? r.eventLog.slice(-8).map((e) => t`<span>#${e.seq} ${e.name} @${e.timestamp}</span>`) : t`<span>No events recorded</span>`}
+      ${c(e, r)}
     </div>
   </div>`;
 }
-export { i as renderDebugPanel, a as renderDiagnosticsPanel, r as styles };
+function s(e, n) {
+	return n.map((n) => t`<button
+            type="button"
+            role="tab"
+            class="pattern-tab"
+            data-diag-tab=${n}
+            aria-selected=${e.diagnosticsTab === n ? "true" : "false"}
+            tabindex=${e.diagnosticsTab === n ? "0" : "-1"}
+            @click=${() => {
+		e.diagnosticsTab = n;
+	}}
+          >
+            ${n}
+          </button>`);
+}
+function c(e, n) {
+	return e.diagnosticsTab === "timings" ? t`<span>
+              render:${n.perf.lastRenderMs}ms / budget:${n.perf.renderBudgetMs}ms
+              (avg:${n.perf.avgRenderMs}ms, reads:${n.perf.layoutReadCount},
+              batched:${n.perf.batchedUpdates}, instances:${n.resources.activeInstances})
+            </span>` : e.diagnosticsTab === "warnings" ? n.warnings.length > 0 ? n.warnings.map((e) => t`<span>• ${e}</span>`) : t`<span>No warnings</span>` : n.eventLog.length > 0 ? n.eventLog.slice(-8).map((e) => t`<span>#${e.seq} ${e.name} @${e.timestamp}</span>`) : t`<span>No events recorded</span>`;
+}
+export { a as renderDebugPanel, o as renderDiagnosticsPanel, r as styles };

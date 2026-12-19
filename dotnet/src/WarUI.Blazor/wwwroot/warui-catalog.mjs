@@ -1,6 +1,6 @@
 import { i as e, o as t } from "./warui-formatters.mjs";
 import { Cn as n, On as r, wn as i, xn as a } from "./warui-window.mjs";
-// ../gemini-lote3/packages/core/dist/i18n/catalog.js
+// packages/core/dist/i18n/catalog.js
 function o(e, t) {
 	return Object.hasOwn(e, t) ? e[t] : void 0;
 }
