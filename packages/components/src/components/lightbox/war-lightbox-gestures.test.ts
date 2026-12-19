@@ -190,7 +190,7 @@ describe('war-lightbox features', () => {
       e.showKeymap = true;
       e.compare = true;
       e.comparePair = [0, 1];
-      e.toolbarItems = ['zoom', 'close'];
+      e.toolbarItems = ['zoom', 'rotate', 'fullscreen', 'play', 'download', 'share', 'copy', 'print', 'info', 'overview', 'select'];
       e.actions = [{ id: 'mine', label: 'Mine' }] as never;
       e.contextMenuItems = ['download'] as never;
     });
