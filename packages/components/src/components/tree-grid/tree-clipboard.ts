@@ -1,237 +1,11 @@
-import type { WarTreeGrid } from './war-tree-grid.js';
-import { nodeState, treeRead, treeStr, type TreeNode } from './tree-model.js';
+import type { TreeClipNode, TreePasteReport } from './tree-clipboard-types.js';
+import { type TreeNode, nodeState, type TreeRow, treeRead, treeStr } from './tree-model.js';
 import type { TreeEditing } from './tree-editing.js';
-import type { TreeEditingUi } from './tree-editing-ui.js';
+import { TreeClipboardParse } from './tree-clipboard-parse.js';
 
-export interface TreeClipNode {
-  data: Record<string, unknown>;
-  children: TreeClipNode[];
-}
-export interface TreeCopyPayload {
-  text: string;
-  tsv: string;
-  json: string;
-  count: number;
-}
-export interface TreePasteReport {
-  created: string[];
-  skipped: { reason: string; id?: string; field?: string; data?: unknown }[];
-  applied: { id: string; field: string; value: unknown }[];
-  invalid: { id: string; field: string; message: string }[];
-  aborted: boolean;
-}
-const FORMAT = 'war-tree-grid/v1';
 
 /** Hierarchy-aware copy and paste. */
-export class TreeClipboard {
-  lastReport: TreePasteReport | undefined;
-  lastPayload: TreeCopyPayload | undefined;
-
-  constructor(
-    private readonly grid: WarTreeGrid,
-    private readonly ed: TreeEditing,
-    private readonly ui: TreeEditingUi,
-  ) {}
-
-  private get opt() {
-    return this.ed.g.clipboard ?? {};
-  }
-  private leaves() {
-    return this.grid.colsUi.cols.leaves();
-  }
-  private shown(id: string, col: string): string {
-    const leaf = this.ed.leaf(col)!;
-    const node = this.ed.node(id)!;
-    const row = this.ed.viewRow(id, node.row);
-    return this.ed.displayLocale(leaf.def)
-      ? this.ed.format(leaf.def, this.ed.valueAt(id, col))
-      : this.grid.colsUi.cols.text(leaf.def, row);
-  }
-  private plain(node: TreeNode): Record<string, unknown> {
-    const out = { ...(node.row as Record<string, unknown>) };
-    delete out[this.grid.childrenField ?? 'children'];
-    return out;
-  }
-
-  copySelection(
-    options: { range?: boolean } = {},
-  ): TreeCopyPayload | undefined {
-    const ranges = this.grid.selection.getSelectedRanges();
-    const useRange =
-      options.range ??
-      (ranges.length > 0 && this.grid.getSelectedKeys().length === 0);
-    const payload = useRange ? this.copyRange() : this.copyRows();
-    if (!payload) return undefined;
-    const detail = { payload };
-    if (!this.ed.fire('before-copy', detail, true)) return undefined;
-    this.lastPayload = detail.payload;
-    this.ed.fire('copy', {
-      count: detail.payload.count,
-      text: detail.payload.text,
-      kind: useRange ? 'range' : 'rows',
-    });
-    const formats = this.opt.formats ?? ['text'];
-    const best =
-      formats.includes('json') && !formats.includes('text')
-        ? detail.payload.json
-        : detail.payload.text;
-    try {
-      void navigator.clipboard?.writeText(best).catch(() => undefined);
-    } catch {
-      /* clipboard unavailable */
-    }
-    return detail.payload;
-  }
-  private copyRange(): TreeCopyPayload | undefined {
-    const range = this.grid.selection.getSelectedRanges()[0];
-    if (!range) return undefined;
-    const rows = this.grid.getRows().filter((r) => r.kind === 'node');
-    const cols = this.leaves().map((l) => l.id);
-    const r1 = rows.findIndex((r) => r.key === range.start.rowKey);
-    const r2 = rows.findIndex((r) => r.key === range.end.rowKey);
-    const c1 = cols.indexOf(range.start.columnId);
-    const c2 = cols.indexOf(range.end.columnId);
-    if (r1 < 0 || r2 < 0 || c1 < 0 || c2 < 0) return undefined;
-    const lines: string[] = [];
-    if (this.opt.includeHeaders)
-      lines.push(
-        cols
-          .slice(Math.min(c1, c2), Math.max(c1, c2) + 1)
-          .map((c) => this.ed.leaf(c)?.def.header ?? c)
-          .join('\t'),
-      );
-    for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++)
-      lines.push(
-        cols
-          .slice(Math.min(c1, c2), Math.max(c1, c2) + 1)
-          .map((c) => this.shown(rows[r]!.key, c))
-          .join('\t'),
-      );
-    const tsv = lines.join('\n');
-    return {
-      text: tsv,
-      tsv,
-      json: JSON.stringify({ format: FORMAT, nodes: [] }),
-      count: lines.length,
-    };
-  }
-  private copyRows(): TreeCopyPayload | undefined {
-    const picked = new Set(this.grid.getSelectedKeys());
-    if (picked.size === 0) return undefined;
-    const withKids = this.opt.includeDescendants === true;
-    const unit = this.opt.indentFormat === 'tabs' ? '\t' : '  ';
-    const tree = this.grid.treeField;
-    const cols = this.leaves().map((l) => l.id);
-    const lines: string[] = [];
-    const tsvLines: string[] = [];
-    let count = 0;
-    const build = (
-      node: TreeNode,
-      depth: number,
-      inherited: boolean,
-    ): TreeClipNode[] => {
-      const take = picked.has(node.id) || (withKids && inherited);
-      if (!take)
-        return nodeState(node).children.flatMap((c) => build(c, depth, false));
-      count++;
-      lines.push(unit.repeat(depth) + this.shown(node.id, tree));
-      tsvLines.push(
-        cols
-          .map((c, i) =>
-            c === tree
-              ? unit.repeat(depth) + this.shown(node.id, c)
-              : this.shown(node.id, c) || (i ? '' : ''),
-          )
-          .join('\t'),
-      );
-      const kids = nodeState(node).children.flatMap((c) =>
-        build(c, depth + 1, withKids),
-      );
-      return [{ data: this.plain(node), children: kids }];
-    };
-    const nodes = this.grid.getRootNodes().flatMap((r) => build(r, 0, false));
-    if (this.opt.includeHeaders)
-      tsvLines.unshift(
-        cols.map((c) => this.ed.leaf(c)?.def.header ?? c).join('\t'),
-      );
-    return {
-      text: lines.join('\n'),
-      tsv: tsvLines.join('\n'),
-      json: JSON.stringify({ format: FORMAT, nodes }),
-      count,
-    };
-  }
-
-  // ------------------------------------------------------------- paste
-
-  parseText(text: string): TreeClipNode[] {
-    const trimmed = text.trim();
-    if (trimmed.startsWith('{')) {
-      try {
-        const parsed = JSON.parse(trimmed) as {
-          format?: string;
-          nodes?: TreeClipNode[];
-        };
-        if (parsed.format === FORMAT && Array.isArray(parsed.nodes))
-          return this.fresh(parsed.nodes);
-      } catch {
-        /* plain text */
-      }
-    }
-    const lines = text.split(/\r?\n/).filter((l) => l.trim() !== '');
-    const indents = lines.map((l) => /^[\t ]*/.exec(l)![0]);
-    const hierarchy = this.opt.parseHierarchy !== false;
-    let unit = 2;
-    if (this.opt.indentDetection !== false) {
-      const spaces = indents
-        .filter((i) => i && !i.includes('\t'))
-        .map((i) => i.length);
-      const diffs = [...new Set(spaces)].sort((a, b) => a - b);
-      unit = diffs.length
-        ? Math.min(...diffs.map((d, i) => (i ? d - diffs[i - 1]! : d))) || 2
-        : 2;
-    }
-    const fields = this.leaves().map((l) => this.ed.fieldOf(l.id));
-    const nameField = this.ed.fieldOf(this.grid.treeField);
-    const roots: TreeClipNode[] = [];
-    const stack: { level: number; node: TreeClipNode }[] = [];
-    lines.forEach((line, i) => {
-      const ind = indents[i]!;
-      const raw = hierarchy
-        ? ind.includes('\t')
-          ? ind.replace(/[^\t]/g, '').length
-          : Math.floor(ind.length / unit)
-        : 0;
-      const parts = line.slice(ind.length).split('\t');
-      const data: Record<string, unknown> = {};
-      if (parts.length > 1)
-        parts.forEach((p, k) => {
-          if (fields[k]) data[fields[k]] = p;
-        });
-      else data[nameField] = parts[0];
-      const level = Math.min(
-        raw,
-        stack.length ? stack[stack.length - 1]!.level + 1 : 0,
-      );
-      while (stack.length && stack[stack.length - 1]!.level >= level)
-        stack.pop();
-      const node: TreeClipNode = { data, children: [] };
-      if (stack.length) stack[stack.length - 1]!.node.children.push(node);
-      else roots.push(node);
-      stack.push({ level, node });
-    });
-    return roots;
-  }
-  private fresh(nodes: TreeClipNode[]): TreeClipNode[] {
-    const idField = this.grid.idField ?? 'id';
-    const pf = this.grid.parentIdField ?? 'parentId';
-    return nodes.map((n) => {
-      const data = { ...n.data };
-      delete data[idField];
-      delete data[pf];
-      return { data, children: this.fresh(n.children ?? []) };
-    });
-  }
+export class TreeClipboard extends TreeClipboardParse {
 
   pasteNodes(
     payload: string | TreeClipNode[],
@@ -252,12 +26,20 @@ export class TreeClipboard {
       invalid: [],
       aborted: false,
     };
+    this.applyNodePaste(targetId, report, mode, detail);
+    this.ed.fire('paste', { ...report, mode });
+    return report;
+  }
+
+
+  /** Inserts the pasted nodes under the target and builds the report. */
+  private applyNodePaste(targetId: string | null, report: TreePasteReport, mode: string, detail: { nodes: TreeClipNode[]; targetId: string | null; mode: "children" | "siblings"; }) {
     const target = targetId ? this.ed.node(targetId) : undefined;
     const ed = this.ed;
     const make = (
       list: TreeClipNode[],
       parent: TreeNode | undefined,
-      index: number | undefined,
+      index: number | undefined
     ): void => {
       list.forEach((n, i) => {
         const allowed = parent
@@ -289,14 +71,13 @@ export class TreeClipboard {
         make(
           detail.nodes,
           target.parent,
-          [...list].findIndex((x) => x.id === target.id) + 1,
+          [...list].findIndex((x) => x.id === target.id) + 1
         );
       } else make(detail.nodes, target, undefined);
     });
     this.lastReport = report;
-    this.ed.fire('paste', { ...report, mode });
-    return report;
   }
+
 
   pasteCells(
     text: string,
@@ -324,7 +105,14 @@ export class TreeClipboard {
       aborted: false,
     };
     if (r0 < 0 || c0 < 0) return undefined;
-    const todo: { id: string; col: string; value: unknown }[] = [];
+    this.applyCellPaste(detail, rows, r0, cols, c0, ed, report, policy);
+    return report;
+  }
+
+
+  /** Applies the pasted cell values and fires the paste event. */
+  private applyCellPaste(detail: { values: string[][]; startId: string; startColumn: string; }, rows: TreeRow[], r0: number, cols: string[], c0: number, ed: TreeEditing, report: TreePasteReport, policy: string) {
+    const todo: { id: string; col: string; value: unknown; }[] = [];
     detail.values.forEach((line, dr) => {
       const row = rows[r0 + dr];
       if (!row) return;
@@ -354,6 +142,7 @@ export class TreeClipboard {
       });
     });
     if (policy === 'abort' && report.invalid.length) report.aborted = true;
+
     else
       ed.batch(() => {
         for (const t of todo)
@@ -366,8 +155,8 @@ export class TreeClipboard {
       });
     this.lastReport = report;
     ed.fire('paste', { ...report, mode: 'overwrite' });
-    return report;
   }
+
 
   // ---------------------------------------------------------- keyboard
 
@@ -407,5 +196,11 @@ export class TreeClipboard {
   }
 }
 
+
+
 void treeRead;
+
+
 void treeStr;
+
+export type { TreeClipNode, TreeCopyPayload, TreePasteReport } from './tree-clipboard-types.js';
