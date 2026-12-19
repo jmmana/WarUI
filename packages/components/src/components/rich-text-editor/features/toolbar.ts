@@ -1,3 +1,4 @@
+import { renderCustomValueInput, renderSizeControls } from '../rte-toolbar-controls.js';
 /**
  * Toolbar: the formatting toolbar, its highlight, font size and value
  * (color, font family) controls. Loaded when `toolbar` is set.
@@ -117,52 +118,7 @@ function renderSize(c: ToolbarContext, editable: boolean): WarRichTextEditorTemp
     >
       A-
     </button>
-    <select
-      part="toolbar-select"
-      data-command="fontSize"
-      aria-label="Font size"
-      data-current=${st.current || nothing}
-      ?disabled=${!editable}
-      @change=${(e: Event) => {
-        const v = (e.target as HTMLSelectElement).value;
-        if (v !== '__mixed') c.applySize(v);
-        c.focus();
-      }}
-    >
-      <option value="" ?selected=${!st.has && !st.mixed}>Default</option>
-      ${
-        st.mixed
-          ? html`<option value="__mixed" selected disabled>Mixed</option>`
-          : nothing
-      }
-      ${[...sc.presets]
-        .sort((a, b) => a - b)
-        .map((p) => {
-          const v = `${p}${sc.unit}`;
-          return html`<option
-            value=${v}
-            ?selected=${!st.mixed && st.current === v}
-          >
-            ${p}
-          </option>`;
-        })}
-    </select>
-    ${
-      allowCustom
-        ? html`<input
-            type="text"
-            inputmode="decimal"
-            part="toolbar-input"
-            data-command="fontSize-custom"
-            aria-label="Custom font size"
-            ?disabled=${!editable}
-            @change=${(e: Event) => {
-              const input = e.target as HTMLInputElement;
-              if (c.applySize(input.value)) input.value = '';
-            }}
-          />`
-        : nothing
-    }
+    ${renderSizeControls(c, sc, st, allowCustom, editable)}
     <button
       type="button"
       part="toolbar-button"
@@ -178,11 +134,7 @@ function renderSize(c: ToolbarContext, editable: boolean): WarRichTextEditorTemp
   </span>`;
 }
 
-function renderValue(
-  c: ToolbarContext,
-  mark: string,
-  editable: boolean,
-): WarRichTextEditorTemplateResult {
+function renderValue(c: ToolbarContext, mark: string, editable: boolean): WarRichTextEditorTemplateResult {
   const label = richTextToolbarLabels[mark] ?? mark;
   const entries = c.valueEntries(mark);
   const st = c.valueState(mark);
@@ -226,21 +178,7 @@ function renderValue(
           </option>`,
       )}
     </select>
-    ${
-      custom
-        ? html`<input
-            type="text"
-            part="toolbar-input"
-            data-command=${`${mark}-custom`}
-            aria-label=${`Custom ${label.toLowerCase()}`}
-            ?disabled=${!editable}
-            @change=${(e: Event) => {
-              const input = e.target as HTMLInputElement;
-              if (c.applyValue(mark, input.value)) input.value = '';
-            }}
-          />`
-        : nothing
-    }
+    ${renderCustomValueInput(c, mark, label, custom, editable)}
     <span class="message" role="alert">${c.valueMessage()}</span>
   </span>`;
 }

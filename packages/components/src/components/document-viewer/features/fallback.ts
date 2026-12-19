@@ -9,6 +9,43 @@ import type { DocumentViewerInternals } from './internals.js';
 const internal = (host: WarDocumentViewer) =>
   host as unknown as DocumentViewerInternals;
 
+/** Renders a host-supplied fallback template with document metadata and download trigger. */
+function renderCustomFallback(host: WarDocumentViewer, custom: NonNullable<NonNullable<WarDocumentViewer['fallback']>['template']>, facts: DocumentViewerInternals['lastFacts'], size: number, reason: string, code: string): TemplateResult {
+  return html`<div
+      class="overlay error fallback"
+      part="fallback"
+      role="alert"
+    >
+      ${custom({
+        fileName: facts.fileName || 'Untitled',
+        fileSize: size,
+        format: facts.format ?? 'unknown',
+        mimeType: facts.mimeType,
+        reason,
+        download: () => host.download(),
+      })}
+      <p class="error-code" data-code=${code} hidden>${code}</p>
+    </div>`;
+}
+
+/** Renders the fallback metadata definition list (file name, size, type, reason). */
+function renderFallbackFacts(isFallback: boolean, facts: DocumentViewerInternals['lastFacts'], size: number, reason: string) {
+  return (
+      isFallback
+        ? html`<dl class="fallback-facts">
+            <dt>File</dt>
+            <dd class="fact-name">${facts.fileName || 'Untitled'}</dd>
+            <dt>Size</dt>
+            <dd class="fact-size">${size} bytes</dd>
+            <dt>Type</dt>
+            <dd class="fact-type">${facts.format ?? 'unknown'}</dd>
+            <dt>Reason</dt>
+            <dd class="fact-reason">${reason}</dd>
+          </dl>`
+        : nothing
+    );
+}
+
 export function render(host: WarDocumentViewer): TemplateResult {
   const error = host.lastError;
   if (!error) return html``;
@@ -26,42 +63,14 @@ export function render(host: WarDocumentViewer): TemplateResult {
     ? `policy ${error.subtype.slice(7)}`
     : self.message(error);
   const custom = host.fallback?.template;
-  if (isFallback && custom)
-    return html`<div
-      class="overlay error fallback"
-      part="fallback"
-      role="alert"
-    >
-      ${custom({
-        fileName: facts.fileName || 'Untitled',
-        fileSize: size,
-        format: facts.format ?? 'unknown',
-        mimeType: facts.mimeType,
-        reason,
-        download: () => host.download(),
-      })}
-      <p class="error-code" data-code=${error.code} hidden>${error.code}</p>
-    </div>`;
+  if (isFallback && custom) return renderCustomFallback(host, custom, facts, size, reason, error.code);
   return html`<div
     class="overlay error ${isFallback ? 'fallback' : ''}"
     part="error"
     role="alert"
   >
     <p>${self.message(error)}</p>
-    ${
-      isFallback
-        ? html`<dl class="fallback-facts">
-            <dt>File</dt>
-            <dd class="fact-name">${facts.fileName || 'Untitled'}</dd>
-            <dt>Size</dt>
-            <dd class="fact-size">${size} bytes</dd>
-            <dt>Type</dt>
-            <dd class="fact-type">${facts.format ?? 'unknown'}</dd>
-            <dt>Reason</dt>
-            <dd class="fact-reason">${reason}</dd>
-          </dl>`
-        : nothing
-    }
+    ${renderFallbackFacts(isFallback, facts, size, reason)}
     <p class="error-code" data-code=${error.code}>
       ${error.code}${error.status ? ` ${error.status}` : ''}${
         error.subtype ? ` / ${error.subtype}` : ''
