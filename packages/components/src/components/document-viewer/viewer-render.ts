@@ -31,7 +31,7 @@ export class WarDocumentViewerRenderer {
   refresh(what: { canvas?: boolean; layout?: boolean }): Promise<void> { return refresh(this, what); }
   tilingActive(): boolean { return tilingActive(this); }
   updateTiles(frame: PageFrame, signal: AbortSignal, ratio = this.pixelRatio(), page = frame.page): Promise<void> { return updateTiles(this, frame, signal, ratio, page); }
-  getVisibleTiles(page: number): { col: number; row: number; order: number }[] { return getVisibleTiles(this, page); }
+  getVisibleTiles(page: number): { col: number; row: number; x: number; y: number; width: number; height: number; order: number }[] { return getVisibleTiles(this, page); }
   syncLayers(): void { return syncLayers(this); }
   rebuild(frame: PageFrame, only: readonly string[]): Promise<void> { return rebuild(this, frame, only); }
 }
