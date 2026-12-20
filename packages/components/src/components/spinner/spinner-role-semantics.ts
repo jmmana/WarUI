@@ -3,6 +3,11 @@ import { formatValueText } from './spinner-a11y.js';
 import { spinnerProviderValues } from './spinner-config.js';
 import type { SpinnerHost } from './spinner-host.js';
 import { hasOverride } from './spinner-i18n.js';
+import { resolveButton } from './spinner-button-anchor.js';
+import { getProgressName, reducedMotion } from './spinner-messages-render-state.js';
+import { segmentCount, range } from './spinner-progress-state.js';
+import { resolveLabelledBy } from './spinner-updated-layout.js';
+import { getLayerMode } from './spinner-visibility-requests.js';
 
 /** Executes syncRoleDescription for WarSpinner. */
 export function syncRoleDescription(host: SpinnerHost): void {
@@ -30,36 +35,36 @@ export function syncRoleDescription(host: SpinnerHost): void {
 }
 
 /** Executes writeSemantics for WarSpinner. */
-export function writeSemantics(host: SpinnerHost): void {
+export function setSemantics(host: SpinnerHost): void {
   const kind = host.resolvedKind;
-  host.bridgedLabelText = host.resolveLabelledBy();
+  host.bridgedLabelText = resolveLabelledBy(host);
   const explicitName =
     host.bridgedLabelText || host.userAriaLabel?.trim() || undefined;
-  writeBaseRole(host, explicitName);
-  writeStageRole(host, explicitName);
-  host.applyRoleMode();
+  setBaseRole(host, explicitName);
+  setStageRole(host, explicitName);
+  applyRoleMode(host);
   host.setAttribute(
     'aria-busy',
     String(host.presented && host.resolvedOutcome === undefined),
   );
   host.setAttribute('data-kind', kind);
   host.toggleAttribute('data-keep-motion', !host.respectReducedMotion);
-  host.toggleAttribute('data-reduced-motion', host.reducedMotion);
-  writeHiddenRoles(host);
-  host.syncRoleDescription();
+  host.toggleAttribute('data-reduced-motion', reducedMotion(host));
+  setHiddenRoles(host);
+  syncRoleDescription(host);
 }
 
 /** Writes the progressbar or status role with its value attributes and name. */
-function writeBaseRole(host: SpinnerHost, explicitName: string | undefined): void {
+function setBaseRole(host: SpinnerHost, explicitName: string | undefined): void {
   if (host.isProgress) {
-    const segmented = host.segmentCount > 0;
+    const segmented = segmentCount(host) > 0;
     host.setAttribute('role', 'progressbar');
-    host.setAttribute('aria-label', explicitName ?? host.progressName);
+    host.setAttribute('aria-label', explicitName ?? getProgressName(host));
     host.autoAriaLabelSet = !host.userAriaLabel?.trim();
-    host.setAttribute('aria-valuemin', String(segmented ? 0 : host.range.min));
+    host.setAttribute('aria-valuemin', String(segmented ? 0 : range(host).min));
     host.setAttribute(
       'aria-valuemax',
-      String(segmented ? host.segmentCount : host.range.max),
+      String(segmented ? segmentCount(host) : range(host).max),
     );
     host.setAttribute('aria-valuenow', String(host.resolvedValue));
     host.setAttribute('aria-valuetext', host.ariaValueText);
@@ -86,14 +91,14 @@ function writeBaseRole(host: SpinnerHost, explicitName: string | undefined): voi
 }
 
 /** Writes the stage role, name and value text when the spinner has stages. */
-function writeStageRole(host: SpinnerHost, explicitName: string | undefined): void {
+function setStageRole(host: SpinnerHost, explicitName: string | undefined): void {
   const stage = host.stageInfo;
   if (stage) {
     const text = host.isProgress
       ? `${stage.text}: ${host.ariaValueText}`
       : stage.text;
     host.setAttribute('role', 'progressbar');
-    host.setAttribute('aria-label', explicitName ?? host.progressName);
+    host.setAttribute('aria-label', explicitName ?? getProgressName(host));
     host.autoAriaLabelSet = !host.userAriaLabel?.trim();
     if (!host.isProgress) {
       host.setAttribute('aria-valuemin', '1');
@@ -105,7 +110,7 @@ function writeStageRole(host: SpinnerHost, explicitName: string | undefined): vo
 }
 
 /** Removes the role attributes when the spinner is decorative or wraps another element. */
-function writeHiddenRoles(host: SpinnerHost): void {
+function setHiddenRoles(host: SpinnerHost): void {
   if (host.decorative) {
     for (const name of [
       'role',
@@ -122,7 +127,7 @@ function writeHiddenRoles(host: SpinnerHost): void {
   } else if (host.getAttribute('aria-hidden') === 'true') {
     host.removeAttribute('aria-hidden');
   }
-  if (host.layerMode === 'wrap' || (host.buttonMode && host.resolveButton())) {
+  if (getLayerMode(host) === 'wrap' || (host.buttonMode && resolveButton(host))) {
     for (const name of [
       'role',
       'aria-label',
@@ -130,7 +135,7 @@ function writeHiddenRoles(host: SpinnerHost): void {
       'aria-valuemax',
       'aria-valuenow',
       'aria-valuetext',
-      ...(host.buttonMode && host.resolveButton() ? ['aria-busy'] : []),
+      ...(host.buttonMode && resolveButton(host) ? ['aria-busy'] : []),
     ])
       host.removeAttribute(name);
     host.autoAriaLabelSet = false;
@@ -169,10 +174,10 @@ export function applyRoleMode(host: SpinnerHost): void {
     host.bridgedLabelText || host.userAriaLabel?.trim() || undefined;
   if (mode === 'progressbar' && !host.isProgress && !host.stageInfo) {
     host.setAttribute('role', 'progressbar');
-    host.setAttribute('aria-label', explicitName ?? host.progressName);
+    host.setAttribute('aria-label', explicitName ?? getProgressName(host));
     host.autoAriaLabelSet = true;
-    host.setAttribute('aria-valuemin', String(host.range.min));
-    host.setAttribute('aria-valuemax', String(host.range.max));
+    host.setAttribute('aria-valuemin', String(range(host).min));
+    host.setAttribute('aria-valuemax', String(range(host).max));
     strip(['aria-valuenow', 'aria-valuetext']);
   } else if (mode === 'status' && !host.stageInfo) {
     host.setAttribute('role', 'status');
@@ -185,10 +190,10 @@ export function applyRoleMode(host: SpinnerHost): void {
   }
   const template = (host.valueTextTemplate ?? '').trim();
   if (template === '' || host.stageInfo) return;
-  const segmented = host.segmentCount > 0;
+  const segmented = segmentCount(host) > 0;
   const { min, max } = segmented
-    ? { min: 0, max: host.segmentCount }
-    : host.range;
+    ? { min: 0, max: segmentCount(host) }
+    : range(host);
   if (host.getAttribute('role') !== 'status' || !host.isProgress)
     host.setAttribute(
       'aria-valuetext',

@@ -12,6 +12,7 @@ import { sanitizeSpinnerValue } from './spinner-reliability.js';
 import type { ValueFormatter } from './spinner-shared.js';
 import { boundedInt,formatValue,fractionOf } from './spinner-shared.js';
 import type { WarSpinnerType } from './spinner-types.js';
+import { reducedMotion } from './spinner-messages-render-state.js';
 
 /** Computes artwork for WarSpinner. */
 export function artwork(host: SpinnerHost): Element | null {
@@ -22,10 +23,10 @@ export function artwork(host: SpinnerHost): Element | null {
 }
 
 /** Computes resolvedKind for WarSpinner. */
-export function resolvedKind(host: SpinnerHost): WarSpinnerType | 'artwork' | 'image' {
+export function getResolvedKind(host: SpinnerHost): WarSpinnerType | 'artwork' | 'image' {
   if (host.artwork) return 'artwork';
   if (host.src && !host.imageFailed) return 'image';
-  if (host.progressive || host.segmentCount > 0) return 'ring';
+  if (progressive(host) || segmentCount(host) > 0) return 'ring';
   return enumOr(host.type, TYPES, 'ring');
 }
 
@@ -75,9 +76,9 @@ export function formatter(host: SpinnerHost): ValueFormatter {
 }
 
 /** Computes stepActive for WarSpinner. */
-export function stepActive(host: SpinnerHost): boolean {
+export function getStepActive(host: SpinnerHost): boolean {
   return (
-    host.segmentCount === 0 &&
+    segmentCount(host) === 0 &&
     typeof host.totalSteps === 'number' &&
     Number.isFinite(host.totalSteps)
   );
@@ -120,8 +121,8 @@ export function segmentCount(host: SpinnerHost): number {
 /** Computes isProgress for WarSpinner. */
 export function isProgress(host: SpinnerHost): boolean {
   return (
-    host.progressive ||
-    host.segmentCount > 0 ||
+    progressive(host) ||
+    segmentCount(host) > 0 ||
     (host.revealProgress && host.resolvedKind === 'image')
   );
 }
@@ -134,33 +135,33 @@ export function range(host: SpinnerHost): { min: number; max: number } {
 }
 
 /** Computes resolvedValue for WarSpinner. */
-export function resolvedValue(host: SpinnerHost): number {
-  const { min, max } = host.range;
-  const steps = host.stepPercent;
+export function getResolvedValue(host: SpinnerHost): number {
+  const { min, max } = range(host);
+  const steps = stepPercent(host);
   if (steps !== undefined) return min + ((max - min) * steps) / 100;
-  return host.segmentCount > 0
-    ? boundedInt(host.activeSegments, 0, host.segmentCount, 0)
+  return segmentCount(host) > 0
+    ? boundedInt(host.activeSegments, 0, segmentCount(host), 0)
     : sanitizeSpinnerValue(host.value, min, max);
 }
 
 /** Computes fraction for WarSpinner. */
-export function fraction(host: SpinnerHost): number {
-  const { min, max } = host.range;
-  const steps = host.stepPercent;
+export function getFraction(host: SpinnerHost): number {
+  const { min, max } = range(host);
+  const steps = stepPercent(host);
   if (steps !== undefined) return steps / 100;
-  return host.segmentCount > 0
-    ? host.resolvedValue / host.segmentCount
+  return segmentCount(host) > 0
+    ? host.resolvedValue / segmentCount(host)
     : fractionOf(host.resolvedValue, min, max);
 }
 
 /** Computes valueText for WarSpinner. */
-export function valueText(host: SpinnerHost): string {
-  const segmented = host.segmentCount > 0;
+export function getValueText(host: SpinnerHost): string {
+  const segmented = segmentCount(host) > 0;
   const format = host.valueFormat?.trim();
   if (!format && host.stepActive) return host.stepText;
   const { min, max } = segmented
-    ? { min: 0, max: host.segmentCount }
-    : host.range;
+    ? { min: 0, max: segmentCount(host) }
+    : range(host);
   return formatValue(
     format || (segmented ? '{value}/{max}' : 'percent'),
     host.resolvedValue,
@@ -171,14 +172,14 @@ export function valueText(host: SpinnerHost): string {
 }
 
 /** Computes ariaValueText for WarSpinner. */
-export function ariaValueText(host: SpinnerHost): string {
+export function getAriaValueText(host: SpinnerHost): string {
   if (host.valueFormat?.trim()) return host.valueText;
   const strings = host.strings;
-  if (host.segmentCount > 0) {
+  if (segmentCount(host) > 0) {
     const formatter = host.formatter;
     return interpolate(strings.countOfTotal, {
       current: formatter.number(host.resolvedValue),
-      total: formatter.number(host.segmentCount),
+      total: formatter.number(segmentCount(host)),
     });
   }
   if (host.stepActive) return host.stepText;
@@ -186,10 +187,10 @@ export function ariaValueText(host: SpinnerHost): string {
 }
 
 /** Computes resolvedTransition for WarSpinner. */
-export function resolvedTransition(host: SpinnerHost): number {
+export function getResolvedTransition(host: SpinnerHost): number {
   if (
     host.smoothProgress === false ||
-    host.reducedMotion ||
+    reducedMotion(host) ||
     WarUITestMode.instantTransitions
   ) {
     return 0;

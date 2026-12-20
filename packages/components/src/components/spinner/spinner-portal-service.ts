@@ -3,17 +3,20 @@ import type { SpinnerHost } from './spinner-host.js';
 import { computeAnchorPosition,isAnchorVisible } from './spinner-overlay.js';
 import { warSpinnerService } from './spinner-service.js';
 import type { WarSpinner } from './war-spinner.js';
+import { resolveAnchor } from './spinner-button-anchor.js';
+import { setHostVar } from './spinner-updated-layout.js';
+import { resolvedPlacement } from './spinner-visibility-requests.js';
 
 /** Executes syncAnchorTracking for WarSpinner. */
 export function syncAnchorTracking(host: SpinnerHost): void {
   if (!host.hasAnchor || !host.isConnected) {
-    host.releaseAnchor();
+    releaseAnchor(host);
     return;
   }
   const view = host.ownerDocument.defaultView;
-  const anchorEl = host.resolveAnchor();
+  const anchorEl = resolveAnchor(host);
   const visible = isAnchorVisible(anchorEl, view);
-  observeAnchorVisibility(host);
+  syncAnchorVisibility(host);
   host.anchorCleanup?.();
   host.anchorCleanup = undefined;
   if (!visible || !anchorEl || !host.presented) {
@@ -22,20 +25,20 @@ export function syncAnchorTracking(host: SpinnerHost): void {
   }
   host.setAnchorAssociation(anchorEl);
   if (!view) return;
-  trackAnchorPosition(host, anchorEl, view);
+  syncAnchorPosition(host, anchorEl, view);
 }
 
 /** Watches the document so the host updates when the anchor appears or disappears. */
-function observeAnchorVisibility(host: SpinnerHost): void {
+function syncAnchorVisibility(host: SpinnerHost): void {
   if (!host.anchorObserver && typeof MutationObserver === 'function') {
     const root = host.ownerDocument.body ?? host.ownerDocument.documentElement;
     if (root) {
       host.anchorObserver = new MutationObserver(() => {
         const next = isAnchorVisible(
-          host.resolveAnchor(),
+          resolveAnchor(host),
           host.ownerDocument.defaultView,
         );
-        if (next !== host.anchorAvailable || (next && host.resolveAnchor() !== host.anchorTarget))
+        if (next !== host.anchorAvailable || (next && resolveAnchor(host) !== host.anchorTarget))
           host.requestUpdate();
       });
       host.anchorObserver.observe(root, {
@@ -49,7 +52,7 @@ function observeAnchorVisibility(host: SpinnerHost): void {
 }
 
 /** Keeps the anchor position vars in sync with scroll, resize and anchor size. */
-function trackAnchorPosition(host: SpinnerHost, anchorEl: Element, view: Window): void {
+function syncAnchorPosition(host: SpinnerHost, anchorEl: Element, view: Window): void {
   const updatePosition = (): void => {
     if (!isAnchorVisible(anchorEl, view)) {
       if (host.anchorAvailable) host.requestUpdate();
@@ -59,13 +62,13 @@ function trackAnchorPosition(host: SpinnerHost, anchorEl: Element, view: Window)
       host.ownerDocument.documentElement.clientWidth || view.innerWidth;
     const pos = computeAnchorPosition(
       anchorEl.getBoundingClientRect(),
-      host.resolvedPlacement,
+      resolvedPlacement(host),
       host.resolvedDirection === 'rtl',
       width,
     );
-    host.setHostVar('--war-spinner-anchor-top', `${pos.top}px`);
-    host.setHostVar('--war-spinner-anchor-start', `${pos.start}px`);
-    host.setHostVar('--war-spinner-anchor-transform', pos.transform);
+    setHostVar(host, '--war-spinner-anchor-top', `${pos.top}px`);
+    setHostVar(host, '--war-spinner-anchor-start', `${pos.start}px`);
+    setHostVar(host, '--war-spinner-anchor-transform', pos.transform);
   };
   updatePosition();
   view.addEventListener('scroll', updatePosition, { capture: true, passive: true });
@@ -84,7 +87,7 @@ function trackAnchorPosition(host: SpinnerHost, anchorEl: Element, view: Window)
       '--war-spinner-anchor-start',
       '--war-spinner-anchor-transform',
     ])
-      host.setHostVar(name, undefined);
+      setHostVar(host, name, undefined);
   };
 }
 
@@ -107,7 +110,7 @@ export function viewRoot(host: SpinnerHost): ShadowRoot {
 /** Executes syncPortal for WarSpinner. */
 export function syncPortal(self: SpinnerHost): void {
   if (!self.portal || !self.isConnected) {
-    self.teardownPortal();
+    teardownPortal(self);
     return;
   }
   const body = self.ownerDocument.body;
@@ -123,7 +126,7 @@ export function syncPortal(self: SpinnerHost): void {
   } else if (self.portalHost.parentElement !== body) {
     body.append(self.portalHost);
   }
-  self.syncPortalAttributes();
+  syncPortalAttributes(self);
   if (self.portalRoot)
     render(self.portalTemplate, self.portalRoot, { host: self });
 }

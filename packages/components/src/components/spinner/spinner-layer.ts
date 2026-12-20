@@ -7,6 +7,7 @@ import { DEFAULT_BACKDROP_OPACITY,DEFAULT_ENTER_MS,DEFAULT_LEAVE_MS,SCRIMS,TRANS
 import type { SpinnerHost } from './spinner-host.js';
 import { ms } from './spinner-shared.js';
 import type { LayerMode } from './spinner-types.js';
+import { hasRect } from './spinner-cover-diagnostics.js';
 
 /** Executes renderLayer for WarSpinner. */
 export function renderLayer(host: SpinnerHost, mode: LayerMode, unit: TemplateResult) {
@@ -34,7 +35,7 @@ export function renderLayer(host: SpinnerHost, mode: LayerMode, unit: TemplateRe
   const classes = [
     'layer',
     mode === 'fullscreen' ? 'fullscreen' : '',
-    host.usesRect ? 'rect' : '',
+    hasRect(host) ? 'rect' : '',
   ]
     .filter(Boolean)
     .join(' ');
