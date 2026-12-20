@@ -45,5 +45,8 @@ it('pauses the timer when the pointer is already over the alert as timing loads'
   await alert.updateComplete;
   await new Promise((done) => setTimeout(done, 20));
   await alert.updateComplete;
-  expect(alert.paused).toBe(true);
+  const before = alert.remainingTime;
+  await new Promise((done) => setTimeout(done, 60));
+  expect(before).toBeGreaterThan(0);
+  expect(alert.remainingTime).toBe(before);
 });
