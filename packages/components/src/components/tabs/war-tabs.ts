@@ -53,6 +53,10 @@ export class WarTabs extends TabsProperties5 {
 
   /** Loaded when its properties are set; `full` loads all. */
   static override features = defineFeatures({
+    persistence: {
+      props: ['persistKey', 'syncUrl', 'hashTarget'],
+      load: () => import('./features/persistence.js'),
+    },
     menu: {
       props: { menu: null },
       load: () => import('./features/menu.js'),

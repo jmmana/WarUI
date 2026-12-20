@@ -1,4 +1,5 @@
-import { store, readJson, writeJson, readStored, writeStored, forget, saveLayout, restoreLayout, readAddress, writeAddress, openTarget } from './tabs-persistence.js';
+import type * as Persistence from './features/persistence.js';
+import { openTarget } from './tabs-target.js';
 import { getTabsHost } from './tabs-host.js';
 import { type WarTabsItem, type WarTabsState } from './types.js';
 import { raw, indexIn } from './tabs-model.js';
@@ -13,26 +14,29 @@ import { TabsBaseBehavior1 } from './tabs-base-behavior-1.js';
 
 /** Behavior group 2 of the tabs. */
 export class TabsBaseBehavior2 extends TabsBaseBehavior1 {
-  protected store(): Storage | undefined { return store(getTabsHost(this)); }
+  /** The persistence feature once loaded. */
+  protected persistence(): typeof Persistence | undefined { return this.feature<typeof Persistence>('persistence'); }
 
-  protected readJson<T>(key: string): T | undefined { return readJson<T>(getTabsHost(this), key); }
+  protected store(): Storage | undefined { return this.persistence()?.store(getTabsHost(this)); }
 
-  protected writeJson(key: string, value: unknown): void { writeJson(getTabsHost(this), key, value); }
+  protected readJson<T>(key: string): T | undefined { return this.persistence()?.readJson<T>(getTabsHost(this), key); }
 
-  protected readStored(): string | undefined { return readStored(getTabsHost(this)); }
+  protected writeJson(key: string, value: unknown): void { this.persistence()?.writeJson(getTabsHost(this), key, value); }
 
-  protected writeStored(value: string): void { writeStored(getTabsHost(this), value); }
+  protected readStored(): string | undefined { return this.persistence()?.readStored(getTabsHost(this)); }
+
+  protected writeStored(value: string): void { this.persistence()?.writeStored(getTabsHost(this), value); }
 
   /** Removes the stored tab, layout and form values. */
-  forget(): void { forget(getTabsHost(this)); }
+  forget(): void { this.persistence()?.forget(getTabsHost(this)); }
 
-  protected saveLayout(): void { saveLayout(getTabsHost(this)); }
+  protected saveLayout(): void { this.persistence()?.saveLayout(getTabsHost(this)); }
 
-  protected restoreLayout(): void { restoreLayout(getTabsHost(this)); }
+  protected restoreLayout(): void { this.persistence()?.restoreLayout(getTabsHost(this)); }
 
-  protected readAddress(): void { readAddress(getTabsHost(this)); }
+  protected readAddress(): void { this.persistence()?.readAddress(getTabsHost(this)); }
 
-  protected writeAddress(value: string): void { writeAddress(getTabsHost(this), value); }
+  protected writeAddress(value: string): void { this.persistence()?.writeAddress(getTabsHost(this), value); }
 
   /** Opens the tab holding the element with this id and focuses it. */
   openTarget(id: string): boolean { return openTarget(getTabsHost(this), id); }

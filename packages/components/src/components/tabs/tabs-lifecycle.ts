@@ -1,5 +1,6 @@
 import { createTheme } from '@warlockcode/warui-themes';
 import type { WarTabsState } from './types.js';
+import type * as Persistence from './features/persistence.js';
 import type { TabsHost } from './tabs-host.js';
 
 /** Computes lastRenderMs for WarTabs. */
@@ -9,11 +10,9 @@ export function lastRenderMs(host: TabsHost): number {
 
 /** Executes firstUpdated for WarTabs. */
 export function firstUpdated(host: TabsHost): void {
-  host.restoreLayout();
-  const stored = host.readStored();
-  if (!host.value && stored) host.apply(stored, 'storage');
-  host.readAddress();
-  if (!host.value && host.defaultValue) host.value = host.defaultValue;
+  const persistence = host.feature<typeof Persistence>('persistence');
+  if (persistence) persistence.restoreInitial(host);
+  else if (!host.value && host.defaultValue) host.value = host.defaultValue;
 }
 
 /** Executes report for WarTabs. */
