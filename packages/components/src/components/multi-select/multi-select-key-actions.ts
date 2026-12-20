@@ -1,0 +1,186 @@
+import { type MultiSelectKeyAction } from './ms-keys-chords.js';
+import { multiSelectEdge, multiSelectEscapeStage, multiSelectPageStep, multiSelectPageTarget, multiSelectTagMove } from './ms-keys.js';
+import type { MultiSelectHost } from './multi-select-host.js';
+
+/** Closes the open list on the close key. */
+export function closeListOnKey(host: MultiSelectHost, event: KeyboardEvent) {
+  if (host.open) {
+    event.preventDefault();
+    host.setOpen(false);
+  }
+}
+
+/** Moves the active option with the next or previous key. */
+export function moveActiveOnKey(host: MultiSelectHost, event: KeyboardEvent, action: MultiSelectKeyAction | undefined) {
+  event.preventDefault();
+  if (!host.open) host.setOpen(true);
+  host.rangeAnchor = -1;
+  host.move(action === 'next' ? 1 : -1);
+}
+
+/** Moves the active option to the first or last result. */
+export function jumpActiveOnKey(host: MultiSelectHost, event: KeyboardEvent, action: 'first' | 'last') {
+  if (host.open && (host.tracker.index >= 0 || host.query === '')) {
+    event.preventDefault();
+    const to = multiSelectEdge(
+      host.results.length,
+      action,
+      host.disabledAt,
+    );
+    if (to >= 0) host.activate(to);
+  }
+}
+
+/** Moves the active option one page up or down. */
+export function pageActiveOnKey(host: MultiSelectHost, event: KeyboardEvent, action: MultiSelectKeyAction | undefined) {
+  if (!host.open) return;
+  event.preventDefault();
+  const step = multiSelectPageStep(
+    host.pageSize,
+    Math.floor(host.listHeight / Math.max(1, host.itemHeight)),
+  );
+  const to = multiSelectPageTarget(
+    host.tracker.index,
+    host.results.length,
+    step,
+    action === 'pageDown' ? 1 : -1,
+    host.disabledAt,
+  );
+  if (to >= 0) host.activate(to);
+}
+
+/** Toggles the active option or opens the list. */
+export function toggleActiveOnKey(host: MultiSelectHost, event: KeyboardEvent) {
+  if (
+    event.key === 'Enter' &&
+    host.allowCreate &&
+    host.query.trim() !== '' &&
+    !host.tracker.active
+  ) {
+    event.preventDefault();
+    host.create(host.query);
+    return;
+  }
+  if (
+    host.open &&
+    host.activeGroup !== undefined &&
+    (event.key !== ' ' || host.query === '')
+  ) {
+    event.preventDefault();
+    if (host.toggleGroupSelection(host.activeGroup))
+      host.keySay('range', { n: host.model.size });
+    return;
+  }
+  const active = host.tracker.active;
+  if (host.open && active && (event.key !== ' ' || host.query === '')) {
+    event.preventDefault();
+    const had = host.model.has(host.optionModel.committedOf(active));
+    host.toggle(active);
+    const has = host.model.has(host.optionModel.committedOf(active));
+    if (had === has && !had && host.maxSelected !== undefined)
+      host.keySay('limit', { n: host.maxSelected });
+    else
+      host.keySay(has ? 'selected' : 'deselected', {
+        label: active.label,
+      });
+  }
+}
+
+/** Walks the escape key stages: clear, close, release. */
+export function handleEscapeKey(host: MultiSelectHost, event: KeyboardEvent) {
+  const stage = multiSelectEscapeStage({
+    open: host.open,
+    query: host.query,
+    selected: host.model.size,
+    clearsSelection: host.escapeClearsSelection,
+  });
+  if (host.helpOpen) {
+    event.preventDefault();
+    host.helpOpen = false;
+    return;
+  }
+  if (stage === 'none') return;
+  event.preventDefault();
+  if (stage === 'close') host.setOpen(false);
+  else if (stage === 'clear-filter') host.setFilter('');
+  else {
+    host.clear();
+    host.keySay('allCleared');
+  }
+}
+
+/** Selects or clears every visible option from the keyboard. */
+export function selectAllOnKey(host: MultiSelectHost, event: KeyboardEvent) {
+  if (host.query === '' && (host.open || host.selectAll)) {
+    event.preventDefault();
+    const everyOn = host.results
+      .filter((o) => !o.disabled)
+      .every((o) => host.model.has(host.optionModel.committedOf(o)));
+    if (everyOn && host.results.length > 0) {
+      host.bulk().clearAll('visible');
+      host.keySay('allCleared');
+    } else {
+      host.bulk().selectAll('visible');
+      host.keySay('allSelected', { n: host.model.size });
+    }
+    host.requestUpdate();
+  }
+}
+
+/** Undoes or redoes the last selection change. */
+export function stepHistoryOnKey(host: MultiSelectHost, event: KeyboardEvent, action: MultiSelectKeyAction | undefined) {
+  if (host.query === '') {
+    event.preventDefault();
+    if (action === 'redo') host.redo();
+    else host.undo();
+  }
+}
+
+/** Selects the range between the anchor and the active option. */
+export function selectRangeOnKey(host: MultiSelectHost, event: KeyboardEvent) {
+  if (host.open && host.query === '' && host.tracker.index >= 0) {
+    event.preventDefault();
+    if (host.rangeAnchor < 0) host.rangeAnchor = host.tracker.index;
+    host.applyRange(host.rangeAnchor, host.tracker.index, true);
+    host.keySay('range', { n: host.model.size });
+  }
+}
+
+/** Extends the range to the first or last option. */
+export function extendRangeToEdgeOnKey(host: MultiSelectHost, event: KeyboardEvent, action: MultiSelectKeyAction | undefined) {
+  if (host.open && host.query === '') {
+    event.preventDefault();
+    if (host.rangeAnchor < 0)
+      host.rangeAnchor = Math.max(0, host.tracker.index);
+    const to = multiSelectEdge(
+      host.results.length,
+      action === 'rangeToFirst' ? 'first' : 'last',
+      host.disabledAt,
+    );
+    if (to < 0) return;
+    host.applyRange(host.rangeAnchor, to, true);
+    host.activate(to);
+    host.keySay('range', { n: host.model.size });
+  }
+}
+
+/** Moves focus into the chips. */
+export function focusTagsOnKey(host: MultiSelectHost, event: KeyboardEvent, input: HTMLInputElement) {
+  if (
+    (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
+    input.selectionStart === 0 &&
+    input.selectionEnd === 0 &&
+    host.model.size > 0
+  ) {
+    const move = multiSelectTagMove(
+      event.key,
+      -1,
+      host.model.size,
+      host.isRtl(),
+    );
+    if (move.to !== 'stay') {
+      event.preventDefault();
+      host.focusTag(move);
+    }
+  }
+}
