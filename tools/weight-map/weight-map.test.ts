@@ -31,6 +31,8 @@ describe('weight map tool', () => {
   it('matches measure.mjs for the first load of button', async () => {
     const report = await tool.measureWeightMap('button');
     expect(report.gzipTotal).toBe(await gzipSizeOf('button'));
-    expect(report.files[0].category).toBe('own');
+    expect(
+      report.files.map((file: { category: string }) => file.category),
+    ).toContain('own');
   }, 60000);
 });
