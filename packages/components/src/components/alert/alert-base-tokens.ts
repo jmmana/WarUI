@@ -1,10 +1,10 @@
 import { getAccessibilitySnapshot, getFocusables, handleKeyDown, handleCompositionStart, handleCompositionEnd, focusOnOpen, focusOnClose } from './alert-accessibility.js';
 import { getAlertHost } from './alert-host.js';
 import { applyBrandTokens, getInspectTokens, formatNumber, formatDate, getLocale, syncTokens, getPartTestId } from './alert-theming.js';
-import { handleValidity, syncValidation, syncSizeObserver, applyReleaseResources, applyReport } from './alert-observers.js';
+import { applyReleaseResources } from './alert-observers.js';
 import { renderBody } from './alert-render.js';
 import { getState, close, closeHide, renderValue, toggle, setLifecycle } from './alert-visibility.js';
-import { getRemainingTime, getEffectiveDuration, applyArmTimer, handleTimer, syncPause, handleEnter, handleLeave, handleFocusIn, handleFocusOut } from './alert-timer.js';
+import { getRemainingTime, getEffectiveDuration } from './alert-timer.js';
 import { dismissedHistory } from './alert-shared-state.js';
 import { AlertStateBase } from './alert-base-state.js';
 import type { WarAlert } from './war-alert.js';
@@ -42,15 +42,7 @@ export class AlertTokensBase extends AlertStateBase {
 
   protected focusOnClose(): void { focusOnClose(getAlertHost(this)); }
 
-  protected readonly onValidity = (event: Event): void => handleValidity(getAlertHost(this), event);
-
-  protected syncValidation(): void { syncValidation(getAlertHost(this)); }
-
-  protected syncSizeObserver(): void { syncSizeObserver(getAlertHost(this)); }
-
   protected releaseResources(): void { applyReleaseResources(getAlertHost(this)); }
-
-  protected report(name: string, since: number): void { applyReport(getAlertHost(this), name, since); }
 
   protected renderBody() { return renderBody(getAlertHost(this)); }
 
@@ -82,20 +74,6 @@ export class AlertTokensBase extends AlertStateBase {
   }
 
   protected effectiveDuration(): number { return getEffectiveDuration(getAlertHost(this)); }
-
-  protected armTimer(): void { applyArmTimer(getAlertHost(this)); }
-
-  protected runTimer(): void { handleTimer(getAlertHost(this)); }
-
-  protected syncPause(): void { syncPause(getAlertHost(this)); }
-
-  protected readonly onEnter = (): void => handleEnter(getAlertHost(this));
-
-  protected readonly onLeave = (): void => handleLeave(getAlertHost(this));
-
-  protected readonly onFocusIn = (): void => handleFocusIn(getAlertHost(this));
-
-  protected readonly onFocusOut = (): void => handleFocusOut(getAlertHost(this));
 
   protected setLifecycle(next: 'closed' | 'entering' | 'open' | 'exiting'): void { setLifecycle(getAlertHost(this), next); }
 }

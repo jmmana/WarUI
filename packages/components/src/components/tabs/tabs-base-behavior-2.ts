@@ -1,4 +1,5 @@
-import { store, readJson, writeJson, readStored, writeStored, forget, saveLayout, restoreLayout, readAddress, writeAddress, openTarget } from './tabs-persistence.js';
+import type * as Persistence from './features/persistence.js';
+import { openTarget } from './tabs-target.js';
 import { getTabsHost } from './tabs-host.js';
 import { type WarTabsItem, type WarTabsState } from './types.js';
 import { raw, indexIn } from './tabs-model.js';
@@ -11,28 +12,45 @@ import { materialise, unload, retire, prepare, onPanelState, applyShared } from 
 import { resize, reveal, scrollList } from './tabs-overflow.js';
 import { TabsBaseBehavior1 } from './tabs-base-behavior-1.js';
 
+/** The persistence feature once loaded. */
+function getPersistence(host: TabsBaseBehavior1): typeof Persistence | undefined {
+  return getTabsHost(host).feature<typeof Persistence>('persistence');
+}
+
 /** Behavior group 2 of the tabs. */
 export class TabsBaseBehavior2 extends TabsBaseBehavior1 {
-  protected store(): Storage | undefined { return store(getTabsHost(this)); }
+  protected store(): Storage | undefined { return getPersistence(this)?.store(getTabsHost(this)); }
 
-  protected readJson<T>(key: string): T | undefined { return readJson<T>(getTabsHost(this), key); }
+  protected readJson<T>(key: string): T | undefined { return getPersistence(this)?.readJson<T>(getTabsHost(this), key); }
 
-  protected writeJson(key: string, value: unknown): void { writeJson(getTabsHost(this), key, value); }
+  protected writeJson(key: string, value: unknown): void { getPersistence(this)?.writeJson(getTabsHost(this), key, value); }
 
-  protected readStored(): string | undefined { return readStored(getTabsHost(this)); }
+  protected readStored(): string | undefined { return getPersistence(this)?.readStored(getTabsHost(this)); }
 
-  protected writeStored(value: string): void { writeStored(getTabsHost(this), value); }
+  protected writeStored(value: string): void { getPersistence(this)?.writeStored(getTabsHost(this), value); }
 
-  /** Removes the stored tab, layout and form values. */
-  forget(): void { forget(getTabsHost(this)); }
+  /**
+   * Removes the stored tab, layout and form values.
+   * @exception Core exception: forget()/reset() must delete synchronously, even before the persistence chunk has loaded.
+   */
+  forget(): void {
+    const host = getTabsHost(this);
+    if (!host.persistKey) return;
+    try {
+      const storage = host.storage ?? host.ownerDocument.defaultView?.localStorage;
+      for (const suffix of ['', ':layout', ':fields']) storage?.removeItem(host.persistKey + suffix);
+    } catch {
+      // Storage may be blocked: nothing to forget.
+    }
+  }
 
-  protected saveLayout(): void { saveLayout(getTabsHost(this)); }
+  protected saveLayout(): void { getPersistence(this)?.saveLayout(getTabsHost(this)); }
 
-  protected restoreLayout(): void { restoreLayout(getTabsHost(this)); }
+  protected restoreLayout(): void { getPersistence(this)?.restoreLayout(getTabsHost(this)); }
 
-  protected readAddress(): void { readAddress(getTabsHost(this)); }
+  protected readAddress(): void { getPersistence(this)?.readAddress(getTabsHost(this)); }
 
-  protected writeAddress(value: string): void { writeAddress(getTabsHost(this), value); }
+  protected writeAddress(value: string): void { getPersistence(this)?.writeAddress(getTabsHost(this), value); }
 
   /** Opens the tab holding the element with this id and focuses it. */
   openTarget(id: string): boolean { return openTarget(getTabsHost(this), id); }

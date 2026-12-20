@@ -63,6 +63,7 @@ const colorDataFiles = new Set([
   'components/color-picker/named-colors.ts',
   'components/color-picker/static-preview.ts',
   'components/color-picker/war-color-picker-a11y.ts',
+  'components/color-picker/war-color-picker-a11y-naming.ts',
   'components/color-picker/war-color-picker-batch11.test.ts',
   'components/color-picker/war-color-picker-batch12.test.ts',
   'components/color-picker/war-color-picker-batch13.test.ts',
@@ -75,9 +76,15 @@ const colorDataFiles = new Set([
   'components/color-picker/war-color-picker-batch3.test.ts',
   'components/color-picker/war-color-picker-batch4.test.ts',
   'components/color-picker/war-color-picker-fields.ts',
+  'components/color-picker/war-color-picker-fields-models.ts',
   'components/color-picker/war-color-picker-i18n.ts',
+  'components/color-picker/war-color-picker-i18n-catalogs.ts',
   'components/color-picker/war-color-picker-render.ts',
+  'components/color-picker/war-color-picker-render-strategy.ts',
   'components/color-picker/war-color-picker-theme.ts',
+  'components/color-picker/war-color-picker-theme-scheme.ts',
+  'components/color-picker/war-color-picker-theme-structure.ts',
+  'components/color-picker/war-color-picker-theme-tokens.ts',
 ]);
 
 function sourceFiles(directory: string): string[] {
