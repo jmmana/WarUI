@@ -4,9 +4,9 @@ import type {
   BrandOptions,
   CardTokenInfo,
 } from './card-theme.js';
-import { syncTheme, getEffectiveDensity, syncOwnTokens, applyBrandTokens, getControlMode, getHydrated, getExpand, getCollapse, toggleExpanded, setExpanded, applyExpanded, syncQueued } from './card-theme-expansion.js';
+import { syncTheme, getEffectiveDensity, syncOwnTokens, applyBrandTokens, getControlMode, getHydrated, applyExpand, applyCollapse, toggleExpanded, setExpanded, applyExpanded, syncQueued } from './card-theme-expansion.js';
 import { getCardHost } from './card-host.js';
-import { getValidationMessages, getValidationMessage, getRefreshValidation, getClearBrandTokens, getTokenReport, getInspectTokens } from './card-theme-expansion.js';
+import { getValidationMessages, getValidationMessage, updateValidation, applyBrandTokensClear, getTokenReport, getInspectTokens } from './card-theme-expansion.js';
 import { CardReliabilityStateBase } from './card-base-reliability-state.js';
 
 /** Holds the theme, density, brand token, expansion and validation message handling of the card. */
@@ -71,12 +71,12 @@ export class CardThemeTokensBase extends CardReliabilityStateBase {
 
   /** Opens the body of a collapsible card, in either control mode. Fires `war-expand-change` when the state changes. */
   expand(options: { immediate?: boolean } = {}): void {
-    getExpand(getCardHost(this), options);
+    applyExpand(getCardHost(this), options);
   }
 
   /** Closes the body of a collapsible card, in either control mode. Fires `war-expand-change` when the state changes. */
   collapse(): void {
-    getCollapse(getCardHost(this));
+    applyCollapse(getCardHost(this));
   }
 
   /** Flips the body of a collapsible card and returns the new state. */
@@ -113,12 +113,12 @@ export class CardThemeTokensBase extends CardReliabilityStateBase {
 
   /** Reads the linked controls again and shows their messages, for example after a library validated them. */
   refreshValidation(): void {
-    getRefreshValidation(getCardHost(this));
+    updateValidation(getCardHost(this));
   }
 
   /** Removes the brand package; every token falls back to its default. */
   clearBrandTokens(): void {
-    getClearBrandTokens(getCardHost(this));
+    applyBrandTokensClear(getCardHost(this));
   }
 
   /** Outcome of the last `applyBrandTokens()` and of the current `tokenMap`. */

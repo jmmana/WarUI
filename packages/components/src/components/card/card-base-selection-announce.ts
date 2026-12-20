@@ -1,7 +1,7 @@
-import { getUserSelect, toggleFavourite, getBind, getFlash, handlePending, setHostAttr, syncHost, hasOwnLabel, focusInside, focusBody, getRescueFocus, syncFocusAfterExpand, getAnnounce } from './card-selection-announce.js';
+import { applyUserSelect, toggleFavourite, getBind, applyFlash, handlePending, setHostAttr, syncHost, hasOwnLabel, focusInside, focusBody, applyFocusRescue, syncFocusAfterExpand, emitAnnouncement } from './card-selection-announce.js';
 import { getCardHost } from './card-host.js';
-import { getDrain, getWriteAnnouncement } from './card-selection-announce.js';
-import { getAnnounceChange, getTagActions } from './card-announce-format-menu.js';
+import { emitAnnouncementQueue, applyAnnouncementWrite } from './card-selection-announce.js';
+import { emitChangeAnnouncement, applyActionTags } from './card-announce-format-menu.js';
 import { focusablesIn, nameOf } from './card-a11y.js';
 import type { CardAccessibilitySnapshot } from './war-card.js';
 import { CardRovingTabsBase } from './card-base-roving-tabs.js';
@@ -9,7 +9,7 @@ import { CardRovingTabsBase } from './card-base-roving-tabs.js';
 /** Holds the selection, favourite, focus rescue, announcement and accessibility snapshot handling of the card. */
 export class CardSelectionAnnounceBase extends CardRovingTabsBase {
   protected userSelect(next: boolean): void {
-    getUserSelect(getCardHost(this), next);
+    applyUserSelect(getCardHost(this), next);
   }
 
   protected toggleFavourite(): void {
@@ -25,7 +25,7 @@ export class CardSelectionAnnounceBase extends CardRovingTabsBase {
   }
 
   protected flash(replay: boolean): void {
-    getFlash(getCardHost(this), replay);
+    applyFlash(getCardHost(this), replay);
   }
 
   /** Keeps the card pending while `task` runs, whether it resolves or rejects. */
@@ -58,7 +58,7 @@ export class CardSelectionAnnounceBase extends CardRovingTabsBase {
 
   /** After a collapse: focus that sat in the hidden body goes to the expand control, else to the card. */
   protected rescueFocus(): void {
-    getRescueFocus(getCardHost(this));
+    applyFocusRescue(getCardHost(this));
   }
 
   protected syncFocusAfterExpand(): void {
@@ -67,24 +67,24 @@ export class CardSelectionAnnounceBase extends CardRovingTabsBase {
 
   /** Announces `text` in the live region; the first change is immediate, a burst keeps only its last message. */
   protected announce(text: string): void {
-    getAnnounce(getCardHost(this), text);
+    emitAnnouncement(getCardHost(this), text);
   }
 
   protected drain(): void {
-    getDrain(getCardHost(this));
+    emitAnnouncementQueue(getCardHost(this));
   }
 
   protected writeAnnouncement(text: string): void {
-    getWriteAnnouncement(getCardHost(this), text);
+    applyAnnouncementWrite(getCardHost(this), text);
   }
 
   protected announceChange(changed: Map<PropertyKey, unknown>): void {
-    getAnnounceChange(getCardHost(this), changed);
+    emitChangeAnnouncement(getCardHost(this), changed);
   }
 
   /** Test ids: `<id>-<part>` on the internal parts and `<id>-<action>` on the actions; none on those when `WarCard.stripTestIds` is on (the host's own id stays). */
   protected tagActions(): void {
-    getTagActions(getCardHost(this));
+    applyActionTags(getCardHost(this));
   }
 
   /** A serialisable description of what assistive technology sees: role, name, state and focusable children. */

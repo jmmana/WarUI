@@ -197,8 +197,8 @@ export function computeSupportStatus(
     ...(reason ? { reason } : {}),
   };
 }
-/** Executes hydratePersisted for WarCopyButton. */
-export function getHydratePersisted(host: CopyButtonHost): void {
+/** Applies the persisted settings to the button. */
+export function applyPersistedHydration(host: CopyButtonHost): void {
   if (host.persistedHydrated || !host.persistKey.trim()) return;
   host.persistedHydrated = true;
   const saved = loadPersistedSettings(
@@ -217,8 +217,8 @@ export function getHydratePersisted(host: CopyButtonHost): void {
     host.hydratingPersist = false;
   }
 }
-/** Executes persistSettings for WarCopyButton. */
-export function getPersistSettings(host: CopyButtonHost): void {
+/** Saves the settings in storage. */
+export function applySettingsPersist(host: CopyButtonHost): void {
   if (!host.persistKey.trim()) return;
   savePersistedSettings(
     host.persistKey,
@@ -232,8 +232,8 @@ export function getPersistSettings(host: CopyButtonHost): void {
     host.storage,
   );
 }
-/** Executes clearPersisted for WarCopyButton. */
-export function getClearPersisted(host: CopyButtonHost): void {
+/** Removes the persisted settings. */
+export function applyPersistedClear(host: CopyButtonHost): void {
   clearPersistedSettings(
     host.persistKey,
     host.ownerDocument?.defaultView,

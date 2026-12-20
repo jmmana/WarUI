@@ -1,5 +1,5 @@
 import { CardStaticApiBase } from './card-base-static-api.js';
-import { getActionable, getLinkTarget, getGuard, handleKey, handleClick, handleAuxClick, handleFocus, handlePointerDown, handlePointerMove, getCancelPress, handleContextMenu } from './card-input-events.js';
+import { getActionable, getLinkTarget, handleGuard, handleKey, handleClick, handleAuxClick, handleFocus, handlePointerDown, handlePointerMove, handlePressCancel, handleContextMenu } from './card-input-events.js';
 import { getCardHost, getCardElement } from './card-host.js';
 import { handleDragLeave, handleDragEnd } from './card-input-events.js';
 import { dropIndex } from './card-interaction.js';
@@ -18,7 +18,7 @@ export class CardActionsPointerBase extends CardPointerStateBase {
   }
 
   protected readonly guard = (event: Event): void =>
-    getGuard(getCardHost(this), event);
+    handleGuard(getCardHost(this), event);
 
   protected readonly onKey = (event: KeyboardEvent): void =>
     handleKey(getCardHost(this), event);
@@ -37,7 +37,7 @@ export class CardActionsPointerBase extends CardPointerStateBase {
   protected readonly onPointerMove = (event: PointerEvent): void =>
     handlePointerMove(getCardHost(this), event);
 
-  protected readonly cancelPress = (): void => getCancelPress(getCardHost(this));
+  protected readonly cancelPress = (): void => handlePressCancel(getCardHost(this));
 
   protected readonly onContextMenu = (event: MouseEvent): void =>
     handleContextMenu(getCardHost(this), event);

@@ -1,12 +1,12 @@
 import {
-  getReset,
-  getExpireFeedback,
-  getClearFeedback,
+  applyReset,
+  handleFeedbackExpire,
+  applyFeedbackClear,
   getState,
   syncThemeAndDensity,
   syncCustomSheet,
   syncStates,
-  getPut,
+  setFeedbackState,
   setState,
   setItemState,
   resolveItemOverride,
@@ -31,16 +31,16 @@ export class CopyFeedbackBase extends CopyInteractionBase {
    * persisted storage; `{ cancelClear: false }` preserves an active clear timer.
    */
   reset(options: WarCopyResetOptions = {}): void {
-    getReset(getCopyButtonHost(this), options);
+    applyReset(getCopyButtonHost(this), options);
   }
 
   /** Internal feedback expiry: does NOT cancel active auto-clear timer or emit reset interaction. */
   protected expireFeedback(): void {
-    getExpireFeedback(getCopyButtonHost(this));
+    handleFeedbackExpire(getCopyButtonHost(this));
   }
 
   protected clearFeedback(): void {
-    getClearFeedback(getCopyButtonHost(this));
+    applyFeedbackClear(getCopyButtonHost(this));
   }
 
   protected current: WarCopyState = 'idle';
@@ -90,7 +90,7 @@ export class CopyFeedbackBase extends CopyInteractionBase {
   }
 
   protected put(state: WarCopyState): void {
-    getPut(getCopyButtonHost(this), state);
+    setFeedbackState(getCopyButtonHost(this), state);
   }
 
   protected setState(state: WarCopyState, lifetime: boolean): void {

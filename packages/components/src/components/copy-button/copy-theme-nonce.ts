@@ -1,7 +1,7 @@
 import { type BrandInput, type PaletteName, type ColorPalette, themes } from '@warlockcode/warui-themes';
 import type { ResolvedCopyTheme, WarCopyDensity } from './copy-theme-tokens.js';
 import { getNearestAncestor, parseResolvedTheme, createCopyButtonTheme, getPaletteThemeTokens, TOKEN_NAME_RE } from './copy-theme-css.js';
-import { getInheritPortalTheme } from './copy-theme-portal.js';
+import { createPortalThemeInheritance } from './copy-theme-portal.js';
 
 function getNonceFallback(explicit?: string): string | undefined {
   if (explicit && explicit.trim()) return explicit.trim();
@@ -244,7 +244,7 @@ export class ThemeProvider {
 
   /** Propagates this provider's theme and changed tokens to a portalled element. */
   inheritTo(portal: HTMLElement): () => void {
-    return getInheritPortalTheme(this.target, portal, this.options.nonce);
+    return createPortalThemeInheritance(this.target, portal, this.options.nonce);
   }
 
   /** Removes all attributes and tokens written by this provider. */

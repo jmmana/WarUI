@@ -28,8 +28,8 @@ export const TRACK_KINDS = [
   'metadata',
 ];
 
-/** Gets track list. */
-export function getTrackList(
+/** Renders the list of media tracks. */
+export function renderTrackList(
   tracks: Array<Omit<CardMediaTrack, 'src'> & { src?: string | undefined }>,
 ): TemplateResult[] {
   return tracks.map(

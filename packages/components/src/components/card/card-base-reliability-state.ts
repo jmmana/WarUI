@@ -4,7 +4,7 @@ import type {
   CardResourceReport,
   CardTestPart,
 } from './card-reliability.js';
-import { getLoud, getListen, isDeterministic, getTime, getMetricsOn, getPerf } from './card-input-events.js';
+import { getLoud, createListener, isDeterministic, getTime, getMetricsOn, getPerf } from './card-input-events.js';
 import { getResources, getQueued, getSize, getContentState, getLastMetricsReport, getTestPart } from './card-theme-expansion.js';
 import { getCardHost } from './card-host.js';
 import { CardActionsPointerBase } from './card-base-actions-pointer.js';
@@ -87,7 +87,7 @@ export class CardReliabilityStateBase extends CardActionsPointerBase {
     handler: EventListenerOrEventListenerObject,
     options?: boolean | AddEventListenerOptions,
   ): () => void {
-    return getListen(getCardHost(this), target, type, handler, options);
+    return createListener(getCardHost(this), target, type, handler, options);
   }
 
   /** Snapshot mode: this card or the page is in test mode. */

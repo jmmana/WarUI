@@ -32,8 +32,8 @@ export function formatCountDisplay(
     numberFormat: host.numberFormat,
   });
 }
-/** Executes refreshLocalizedFeedback for WarCopyButton. */
-export function getRefreshLocalizedFeedback(host: CopyButtonHost): void {
+/** Updates the visible feedback after a locale change. */
+export function updateLocalizedFeedback(host: CopyButtonHost): void {
   if (host.current === 'success' && !host.successMessage.trim()) {
     host.tip = host.computeSuccessTip();
   } else if (host.current === 'error' && host.error) {

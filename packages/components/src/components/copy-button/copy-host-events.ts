@@ -9,8 +9,8 @@ export function getEmptyContent(host: CopyButtonHost): string {
 export function setEmptyContent(host: CopyButtonHost, value: string): void {
   host.emptyMessage = value;
 }
-/** Executes click for WarCopyButton. */
-export function getClick(host: CopyButtonHost): void {
+/** Handles a click on the copy button. */
+export function handleCopyClick(host: CopyButtonHost): void {
   host.renderRoot?.querySelector<HTMLElement>('[part=base]')?.click();
 }
 /** Executes focus for WarCopyButton. */
@@ -59,8 +59,8 @@ export function getResolvedTheme(host: CopyButtonHost): ResolvedCopyTheme {
       .matches ?? false;
   return resolveCopyTheme(host, host.theme, prefersDark);
 }
-/** Executes restoreFocusIfActive for WarCopyButton. */
-export function getRestoreFocusIfActive(host: CopyButtonHost): void {
+/** Restores focus to the button when it still holds it. */
+export function applyFocusRestore(host: CopyButtonHost): void {
   const doc = host.ownerDocument;
   const active = doc?.activeElement;
   let shadowActive: Element | null = null;

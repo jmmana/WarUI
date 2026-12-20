@@ -1,5 +1,5 @@
 import { CardStaticApiBase } from './card-base-static-api.js';
-import { syncView, syncContent, handleContentLoad, handleContentError, getRetriesFor, getMessageOf, getFail, getRetry, getReportContentError, getFailed, getFallbackRegion } from './card-content-phase-tabs.js';
+import { syncView, syncContent, handleContentLoad, handleContentError, getRetriesFor, getMessageOf, handleFailure, handleRetry, emitContentError, getFailed, getFallbackRegion } from './card-content-phase-tabs.js';
 import { getCardHost } from './card-host.js';
 import { devWarn } from '../../base/dev-warn.js';
 import type { TemplateResult } from 'lit';
@@ -72,17 +72,17 @@ export class CardContentLoadingBase extends CardUpdateLifecycleBase {
 
   /** A fault that replaces content: reported once, repeated faults while it is shown are only counted. */
   protected fail(source: 'render' | 'content', error: unknown): void {
-    getFail(getCardHost(this), source, error);
+    handleFailure(getCardHost(this), source, error);
   }
 
   /** Shows the content again after a fault. Gives up on an error that has failed three retries, even if updates succeeded in between. */
   retry(): void {
-    getRetry(getCardHost(this));
+    handleRetry(getCardHost(this));
   }
 
   /** Lets slotted components report a failure: the body shows the fallback and the handlers are told. */
   reportContentError(error: unknown): void {
-    getReportContentError(getCardHost(this), error);
+    emitContentError(getCardHost(this), error);
   }
 
   /** Whether the card currently shows the error fallback. */

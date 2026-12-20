@@ -12,7 +12,7 @@ let portalCounter = 0;
  * a toast container outside the owner's DOM subtree) via a CSP-safe stylesheet
  * without touching inline `style=""` attributes. Returns a cleanup fn.
  */
-export function getInheritPortalTheme(
+export function createPortalThemeInheritance(
   owner: Element,
   portal: HTMLElement,
   nonce?: string,

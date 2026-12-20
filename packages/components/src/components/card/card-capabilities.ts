@@ -62,8 +62,8 @@ export function getMissingReason(api: CardApi): string | undefined {
 }
 
 
-/** Records a missing API and logs it once (in development mode only). */
-export function getNoteMissing(api: CardApi, reason: string, loud: boolean): void {
+/** Warns once that a browser API is missing. */
+export function emitMissingNote(api: CardApi, reason: string, loud: boolean): void {
   missing.set(api, reason);
   if (!loud || logged.has(api)) return;
   logged.add(api);
@@ -75,8 +75,8 @@ export function getNoteMissing(api: CardApi, reason: string, loud: boolean): voi
 }
 
 
-/** Forgets what was detected, so the next check starts fresh (a feature may have appeared). */
-export function getResetCapabilities(): void {
+/** Forgets the detected browser capabilities. */
+export function applyCapabilitiesReset(): void {
   missing.clear();
   logged.clear();
 }
@@ -86,7 +86,7 @@ export function getResetCapabilities(): void {
  * Creates an observer without ever throwing. Returns `undefined` when the API
  * is absent, lacks the listed methods or throws from its constructor.
  */
-export function getTryObserver<T extends object>(
+export function createObserver<T extends object>(
   api: CardApi,
   available: boolean,
   create: () => T,
@@ -94,7 +94,7 @@ export function getTryObserver<T extends object>(
   loud: boolean,
 ): T | undefined {
   if (!available) {
-    getNoteMissing(api, 'absent', loud);
+    emitMissingNote(api, 'absent', loud);
     return undefined;
   }
   try {
@@ -106,20 +106,20 @@ export function getTryObserver<T extends object>(
           typeof (observer as Record<string, unknown>)[name] !== 'function',
       )
     ) {
-      getNoteMissing(api, 'partial', loud);
+      emitMissingNote(api, 'partial', loud);
       return undefined;
     }
     missing.delete(api);
     return observer;
   } catch {
-    getNoteMissing(api, 'throws', loud);
+    emitMissingNote(api, 'throws', loud);
     return undefined;
   }
 }
 
 
 /** Starts watching without throwing; returns whether the observer accepted the target. */
-export function getTryObserve(
+export function applyObservation(
   api: CardApi,
   observer: { observe(...args: never[]): void; disconnect(): void },
   observe: () => void,
@@ -134,7 +134,7 @@ export function getTryObserve(
     } catch {
       /* already unusable */
     }
-    getNoteMissing(api, 'throws', loud);
+    emitMissingNote(api, 'throws', loud);
     return false;
   }
 }
@@ -157,8 +157,8 @@ export interface QueueEntry {
 }
 
 
-/** Gets default frame. */
-export function getDefaultFrame(callback: () => void): () => void {
+/** Creates the default frame scheduler and returns its cancel function. */
+export function createFrameScheduler(callback: () => void): () => void {
   if (typeof requestAnimationFrame === 'function') {
     const handle = requestAnimationFrame(callback);
     return () => {

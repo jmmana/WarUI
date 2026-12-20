@@ -176,8 +176,8 @@ export function getDescribeChanges(host: CopyButtonHost): string {
   host.announce(summary, 'summary');
   return summary;
 }
-/** Executes announce for WarCopyButton. */
-export function getAnnounce(
+/** Announces a message to assistive technology. */
+export function emitAnnouncement(
   host: CopyButtonHost,
   message: string,
   key = message,

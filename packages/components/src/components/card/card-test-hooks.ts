@@ -16,8 +16,8 @@ export function getNextDeterministicId(): string {
 }
 
 
-/** Gets reset card ids. */
-export function getResetCardIds(): void {
+/** Restarts the deterministic card id counter. */
+export function applyCardIdsReset(): void {
   deterministicCounter = 0;
 }
 

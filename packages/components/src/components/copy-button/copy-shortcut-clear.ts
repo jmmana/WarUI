@@ -102,8 +102,8 @@ export function emitInteraction(
   }
   host.safeEmit('copy-interaction', detail);
 }
-/** Executes cancelClearTimer for WarCopyButton. */
-export function getCancelClearTimer(host: CopyButtonHost): void {
+/** Cancels the pending clipboard clear timer. */
+export function applyClearTimerCancel(host: CopyButtonHost): void {
   clearTimeout(host.clearTimer);
   clearInterval(host.clearIntervalTimer);
   host.clearTimer = undefined;
@@ -115,8 +115,8 @@ export function getCancelClearTimer(host: CopyButtonHost): void {
   host.stopVisibilityWatch?.();
   host.stopVisibilityWatch = undefined;
 }
-/** Executes scheduleClear for WarCopyButton. */
-export function getScheduleClear(host: CopyButtonHost, secretText: string): void {
+/** Schedules the clipboard clear after a secret copy. */
+export function applyClearSchedule(host: CopyButtonHost, secretText: string): void {
   host.cancelClearTimer();
   const duration = host.clearAfter;
   if (!Number.isFinite(duration) || duration <= 0) return;
@@ -169,8 +169,8 @@ export async function handleClearElapsed(host: CopyButtonHost): Promise<void> {
   }
   await host.performClipboardClear();
 }
-/** Executes performClipboardClear for WarCopyButton. */
-export async function getPerformClipboardClear(
+/** Clears the clipboard and reports the result. */
+export async function applyClipboardClear(
   host: CopyButtonHost,
 ): Promise<void> {
   const expected = host.lastCopiedSecret;

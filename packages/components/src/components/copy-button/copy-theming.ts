@@ -3,7 +3,7 @@ export { COPY_THEMES, COPY_DENSITIES, COPY_STATES, COPY_PARTS, copyButtonTokens 
 export { COPY_BUTTON_TOKENS, getNearestAncestor as nearestAncestor, resolveCopyTheme, getInheritedCopyDensity as inheritedCopyDensity, createCopyThemeCss as buildCopyThemeCss, createCopyButtonTheme, parseBrandInput, getPaletteThemeTokens as paletteThemeTokens, getTokensToCss as tokensToCss } from './copy-theme-css.js';
 export type { ThemeProviderOptions } from './copy-theme-nonce.js';
 export { applyNonceSheet, ThemeProvider } from './copy-theme-nonce.js';
-export { getInheritPortalTheme as inheritPortalTheme, getExportTokens as exportTokens } from './copy-theme-portal.js';
+export { createPortalThemeInheritance as inheritPortalTheme, getExportTokens as exportTokens } from './copy-theme-portal.js';
 export {
   colorScale,
   contrastRatio,

@@ -141,8 +141,8 @@ export function getRetriesFor(host: CardHost, error: unknown): number {
 export function getMessageOf(host: CardHost, error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
-/** Executes fail for WarCard. */
-export function getFail(
+/** Records a content failure and shows the fallback. */
+export function handleFailure(
   host: CardHost,
   source: 'render' | 'content',
   error: unknown,
@@ -158,15 +158,15 @@ export function getFail(
     recoverable: host.retriesFor(error) < 3,
   };
 }
-/** Executes retry for WarCard. */
-export function getRetry(host: CardHost): void {
+/** Retries loading the card content. */
+export function handleRetry(host: CardHost): void {
   if (!host.fault?.recoverable) return;
   const key = host.fault.message;
   host.retriesByError.set(key, (host.retriesByError.get(key) ?? 0) + 1);
   host.fault = undefined;
 }
-/** Executes reportContentError for WarCard. */
-export function getReportContentError(host: CardHost, error: unknown): void {
+/** Emits the content error event. */
+export function emitContentError(host: CardHost, error: unknown): void {
   host.fail('content', error);
 }
 /** Computes failed for WarCard. */
@@ -208,8 +208,8 @@ export function applyTab(host: CardHost): void {
     host.setAttribute('tabindex', value);
   host.autoTab = true;
 }
-/** Executes activateCard for WarCard. */
-export function getActivateCard(
+/** Handles activation of the card by click or keyboard. */
+export function handleCardActivate(
   host: CardHost,
   source: 'pointer' | 'keyboard',
   newTab: boolean,
@@ -231,8 +231,8 @@ export function getActivateCard(
   const url = host.linkTarget;
   if (url) host.navigate(url, newTab || host.target === '_blank');
 }
-/** Executes navigate for WarCard. */
-export function getNavigate(host: CardHost, url: string, newTab: boolean): void {
+/** Opens the card link in the same or a new tab. */
+export function handleNavigate(host: CardHost, url: string, newTab: boolean): void {
   const view = host.ownerDocument.defaultView;
   if (!view) return;
   if (newTab) view.open(url, '_blank', 'noopener,noreferrer');

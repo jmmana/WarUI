@@ -1,4 +1,4 @@
-import { getDefaultFrame, type CardAnimationJob, type QueueEntry } from './card-capabilities.js';
+import { createFrameScheduler, type CardAnimationJob, type QueueEntry } from './card-capabilities.js';
 
 /**
  * Batches the animation work of cards into one frame (reads, then writes) and
@@ -10,7 +10,7 @@ export class CardScheduler {
   /** Waiting cards beyond this number expand at once instead of queueing. */
   maxQueue = 1000;
   /** Requests the next frame and returns a canceller; replace it in tests. */
-  frame: (callback: () => void) => () => void = getDefaultFrame;
+  frame: (callback: () => void) => () => void = createFrameScheduler;
   readonly stats = {
     flushes: 0,
     jobs: 0,
@@ -196,7 +196,7 @@ export class CardScheduler {
     this.jobs.clear();
     this.limit = 0;
     this.maxQueue = 1000;
-    this.frame = getDefaultFrame;
+    this.frame = createFrameScheduler;
     for (const key of Object.keys(this.stats) as (keyof typeof this.stats)[])
       this.stats[key] = 0;
   }

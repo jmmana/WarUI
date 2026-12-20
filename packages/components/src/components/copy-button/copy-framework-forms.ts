@@ -1,5 +1,5 @@
 import { WarCopyButton, type WarCopyFormat } from './war-copy-button.js';
-import { type WarCopyButtonBinding, applyCopyButtonBinding, getListenCopyButton, getDefineWarCopyButton, getRegisterCopyButton } from './copy-framework-bindings.js';
+import { type WarCopyButtonBinding, applyCopyButtonBinding, createCopyButtonListener, getDefineWarCopyButton, getRegisterCopyButton } from './copy-framework-bindings.js';
 
 /** Form / external store binding handle for `<war-copy-button>`. */
 export interface WarCopyFormBinding {
@@ -35,7 +35,7 @@ export function getBindCopyButton(
     onChange?.({ dirty: isDirty, copyCount, lastCopied });
   };
 
-  const stopSuccess = getListenCopyButton(element, 'war-copy-success', (ev) => {
+  const stopSuccess = createCopyButtonListener(element, 'war-copy-success', (ev) => {
     isDirty = true;
     copyCount += 1;
     lastCopied = ev.detail.text;

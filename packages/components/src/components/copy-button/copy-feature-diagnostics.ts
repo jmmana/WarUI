@@ -37,8 +37,8 @@ export function getFeatureState(
 ): WarCopyFeatureState {
   return host.lazyManager.getState(feature);
 }
-/** Executes captureError for WarCopyButton. */
-export function getCaptureError(
+/** Records an error in the diagnostics. */
+export function handleCapturedError(
   host: CopyButtonHost,
   source: string,
   error: unknown,

@@ -124,8 +124,8 @@ export const copyButtonEventNames: readonly WarCopyButtonEventName[] =
   ]);
 
 
-/** Subscribes to a typed copy-button event and returns the unsubscribe callback. */
-export function getListenCopyButton<K extends WarCopyButtonEventName>(
+/** Adds an event listener to a copy button and returns the function that removes it. */
+export function createCopyButtonListener<K extends WarCopyButtonEventName>(
   element: EventTarget,
   name: K,
   listener: (event: WarCopyButtonEventMap[K]) => void,

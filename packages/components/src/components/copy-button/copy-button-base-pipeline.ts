@@ -23,9 +23,9 @@ import {
   getInvokeBeforeCopy,
 } from './copy-hooks.js';
 import { getPlan, getCharLimit, getByteLimit, getPlanImage } from './copy-plan.js';
-import { getFail, getErrorMessage, getNotify, getSay } from './copy-outcome.js';
+import { getFail, getErrorMessage, emitNotification, emitSpokenMessage } from './copy-outcome.js';
 import { dispatchAndWrite } from './copy-write-clipboard.js';
-import { getSucceed } from './copy-outcome.js';
+import { handleSuccess } from './copy-outcome.js';
 import { isSensitive } from './copy-start.js';
 import { CopyFeedbackBase } from './copy-button-base-feedback.js';
 
@@ -111,7 +111,7 @@ export class CopyPipelineBase extends CopyFeedbackBase {
     realText: string,
     itemOverride?: { item: WarCopyItem; key: string; index: number },
   ): void {
-    getSucceed(getCopyButtonHost(this), detail, source, realText, itemOverride);
+    handleSuccess(getCopyButtonHost(this), detail, source, realText, itemOverride);
   }
 
   /** Explicit `sensitive`, or a password source (always implied). */
@@ -132,11 +132,11 @@ export class CopyPipelineBase extends CopyFeedbackBase {
   }
 
   protected notify(text: string): void {
-    getNotify(getCopyButtonHost(this), text);
+    emitNotification(getCopyButtonHost(this), text);
   }
 
   protected say(text: string): void {
-    getSay(getCopyButtonHost(this), text);
+    emitSpokenMessage(getCopyButtonHost(this), text);
   }
 
   protected get charLimit(): number {

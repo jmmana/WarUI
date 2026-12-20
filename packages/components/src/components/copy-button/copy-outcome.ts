@@ -151,8 +151,8 @@ export function getErrorMessage(
           : 'copyFailed';
   return host.t(key);
 }
-/** Executes notify for WarCopyButton. */
-export function getNotify(host: CopyButtonHost, text: string): void {
+/** Notifies the user of a result through the live region. */
+export function emitNotification(host: CopyButtonHost, text: string): void {
   host.removeToast?.();
   host.removeToast = host.toast
     ? host
@@ -166,8 +166,8 @@ export function getNotify(host: CopyButtonHost, text: string): void {
         )
     : undefined;
 }
-/** Executes say for WarCopyButton. */
-export function getSay(host: CopyButtonHost, text: string): void {
+/** Speaks a message through the live region. */
+export function emitSpokenMessage(host: CopyButtonHost, text: string): void {
   if (host.announceLevel === 'off' || !text) {
     if (host.announceLevel === 'off') host.announcement = '';
     return;
@@ -182,8 +182,8 @@ export function getSay(host: CopyButtonHost, text: string): void {
     3000,
   );
 }
-/** Executes succeed for WarCopyButton. */
-export function getSucceed(
+/** Records a successful copy and shows the feedback. */
+export function handleSuccess(
   host: CopyButtonHost,
   detail: WarCopySuccessDetail,
   source: WarCopySource,

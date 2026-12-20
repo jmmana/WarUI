@@ -19,8 +19,8 @@ import {
   normalizeCopyItems,
 } from './copy-security.js';
 
-/** Executes reset for WarCopyButton. */
-export function getReset(
+/** Resets the button to its idle state. */
+export function applyReset(
   host: CopyButtonHost,
   options: WarCopyResetOptions = {},
 ): void {
@@ -41,14 +41,14 @@ export function getReset(
     trigger: 'api',
   });
 }
-/** Executes expireFeedback for WarCopyButton. */
-export function getExpireFeedback(host: CopyButtonHost): void {
+/** Ends the feedback when its time is over. */
+export function handleFeedbackExpire(host: CopyButtonHost): void {
   host.clearFeedback();
   if (host.state !== 'idle') host.put('idle');
   if (host.disableWhenEmpty) host.checkEmpty();
 }
-/** Executes clearFeedback for WarCopyButton. */
-export function getClearFeedback(host: CopyButtonHost): void {
+/** Clears the visible copy feedback. */
+export function applyFeedbackClear(host: CopyButtonHost): void {
   host.activeClock.clearTimeout(host.feedbackTimer!);
   host.feedbackTimer = undefined;
   host.removeToast?.();
@@ -149,8 +149,8 @@ export function syncStates(host: CopyButtonHost): void {
   const baseEl = host.renderRoot?.querySelector<HTMLElement>('[part=base]');
   if (baseEl) baseEl.setAttribute('data-state', combined);
 }
-/** Executes put for WarCopyButton. */
-export function getPut(host: CopyButtonHost, state: WarCopyState): void {
+/** Sets the feedback state of the button. */
+export function setFeedbackState(host: CopyButtonHost, state: WarCopyState): void {
   if (state === host.current) return;
   host.current = state;
   host.syncStates();

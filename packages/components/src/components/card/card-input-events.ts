@@ -28,8 +28,8 @@ export function syncValidationMessages(host: CardHost): void {
       messages,
     });
 }
-/** Executes adoptInitialExpanded for WarCard. */
-export function getAdoptInitialExpanded(host: CardHost): void {
+/** Applies the initial expanded state from the attribute once. */
+export function applyInitialExpanded(host: CardHost): void {
   const supplied = host.expanded === true || host.hasAttribute('expanded');
   const served = host.hasAttribute('ssr-expanded') || host.ssrExpanded;
   const initial = host.defaultExpanded;
@@ -82,8 +82,8 @@ export function getActionable(host: CardHost): boolean {
 export function getLinkTarget(host: CardHost): string {
   return host.href === '' ? '' : safeHref(host.href);
 }
-/** Handles guard callback for WarCard. */
-export function getGuard(host: CardHost, event: Event): void {
+/** Stops events that the card must not let through. */
+export function handleGuard(host: CardHost, event: Event): void {
   if (!host.blocked) return;
   if (event instanceof KeyboardEvent && event.key === 'Tab') return;
   if (!host.disabled) {
@@ -186,8 +186,8 @@ export function handlePointerMove(host: CardHost, event: PointerEvent): void {
   )
     host.cancelPress();
 }
-/** Handles cancelPress callback for WarCard. */
-export function getCancelPress(host: CardHost): void {
+/** Cancels the pending press interaction. */
+export function handlePressCancel(host: CardHost): void {
   clearTimeout(host.pressTimer);
   host.pressTimer = undefined;
 }
@@ -212,8 +212,8 @@ export function getLoud(host: CardHost): boolean {
     (host.constructor as unknown as typeof WarCard).development || isDevMode()
   );
 }
-/** Executes listen for WarCard. */
-export function getListen(
+/** Adds an event listener and returns the function that removes it. */
+export function createListener(
   host: CardHost,
   target: EventTarget,
   type: string,

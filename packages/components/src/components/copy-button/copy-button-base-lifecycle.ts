@@ -1,5 +1,5 @@
 import {
-  getClick,
+  handleCopyClick,
   focus,
   handleHostPointerEnter,
   handleHostPointerLeave,
@@ -18,7 +18,7 @@ export class CopyLifecycleBase extends CopyInternalStateBase {
   protected static readonly instances = new Set<WarCopyButton>();
 
   override click(): void {
-    getClick(getCopyButtonHost(this));
+    handleCopyClick(getCopyButtonHost(this));
   }
 
   /**

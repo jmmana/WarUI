@@ -7,7 +7,7 @@ import {
 } from './card-layout.js';
 import { type TemplateResult, html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { getTrackList } from './card-constants.js';
+import { renderTrackList } from './card-constants.js';
 
 /** Executes syncVideos for WarCard. */
 export function syncVideos(host: CardHost): void {
@@ -88,8 +88,8 @@ export function syncDimensions(host: CardHost): void {
     }
   }
 }
-/** Executes scheduleMeasure for WarCard. */
-export function getScheduleMeasure(host: CardHost): void {
+/** Schedules a measurement of the media. */
+export function applyMeasureSchedule(host: CardHost): void {
   if (host.measureQueued) return;
   host.measureQueued = true;
   queueMicrotask(() => {
@@ -119,8 +119,8 @@ export function measure(host: CardHost): void {
     if (next !== host.scrollOverflow) host.scrollOverflow = next;
   }
 }
-/** Executes resetBodyScroll for WarCard. */
-export function getResetBodyScroll(host: CardHost): void {
+/** Resets the scroll of the body to the top. */
+export function applyBodyScrollReset(host: CardHost): void {
   const scroller = host.shadowRoot?.querySelector('[data-scroll]');
   if (scroller) scroller.scrollTop = 0;
 }
@@ -138,8 +138,8 @@ export function getBodyText(host: CardHost): string {
     .replace(/\s+/g, ' ')
     .trim();
 }
-/** Executes mediaSettled for WarCard. */
-export function getMediaSettled(
+/** Marks a media item as loaded or failed. */
+export function handleMediaSettled(
   host: CardHost,
   state: 'loaded' | 'error',
   src: string,
@@ -178,7 +178,7 @@ export function getMediaItem(
       @error=${() => url && host.mediaSettled('error', src)}
       @play=${host.onMediaPlay}
     >
-      ${getTrackList(tracks)}
+      ${renderTrackList(tracks)}
     </video>`;
   }
   return html`<img

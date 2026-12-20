@@ -5,8 +5,8 @@ import type { WarCard } from './war-card.js';
 import { isDevMode, devWarn } from '../../base/dev-warn.js';
 import { containsFocus, focusablesIn, slottedIn } from './card-a11y.js';
 
-/** Executes userSelect for WarCard. */
-export function getUserSelect(host: CardHost, next: boolean): void {
+/** Turns text selection on or off while dragging. */
+export function applyUserSelect(host: CardHost, next: boolean): void {
   if (host.readOnly || host.selected === next) return;
   host.selected = next;
   if (
@@ -53,8 +53,8 @@ export function getBind(
   if (options.replay) host.flash(true);
   return names;
 }
-/** Executes flash for WarCard. */
-export function getFlash(host: CardHost, replay: boolean): void {
+/** Plays the selection flash on the card. */
+export function applyFlash(host: CardHost, replay: boolean): void {
   if (host.isDeterministic) return;
   if (replay) {
     host.removeAttribute('data-updated');
@@ -167,8 +167,8 @@ export function focusBody(host: CardHost): void {
   const target = focusablesIn([body, ...slottedIn(body)])[0] ?? body;
   host.composition.defer(() => target.focus());
 }
-/** Executes rescueFocus for WarCard. */
-export function getRescueFocus(host: CardHost): void {
+/** Moves focus to a safe place when its element disappears. */
+export function applyFocusRescue(host: CardHost): void {
   const toggle =
     host.shadowRoot?.querySelector<HTMLElement>('[part~="toggle"]');
   host.composition.defer(() => {
@@ -192,8 +192,8 @@ export function syncFocusAfterExpand(host: CardHost): void {
     host.rescueFocus();
   }
 }
-/** Executes announce for WarCard. */
-export function getAnnounce(host: CardHost, text: string): void {
+/** Queues a message for the live region. */
+export function emitAnnouncement(host: CardHost, text: string): void {
   if (host.politeness === 'off') return;
   const delay = Math.max(0, Number(host.announceDelay) || 0);
   if (host.announceTimer === undefined || delay === 0) {
@@ -201,8 +201,8 @@ export function getAnnounce(host: CardHost, text: string): void {
     if (delay > 0) host.announceTimer = setTimeout(() => host.drain(), delay);
   } else host.pendingAnnouncement = text;
 }
-/** Executes drain for WarCard. */
-export function getDrain(host: CardHost): void {
+/** Writes the queued announcements to the live region. */
+export function emitAnnouncementQueue(host: CardHost): void {
   const text = host.pendingAnnouncement;
   host.pendingAnnouncement = undefined;
   if (text === undefined) {
@@ -215,8 +215,8 @@ export function getDrain(host: CardHost): void {
     Math.max(0, Number(host.announceDelay) || 0),
   );
 }
-/** Executes writeAnnouncement for WarCard. */
-export function getWriteAnnouncement(host: CardHost, text: string): void {
+/** Writes one announcement into the live region. */
+export function applyAnnouncementWrite(host: CardHost, text: string): void {
   const target = host.liveRegion
     ? (host.getRootNode() as Document).getElementById?.(host.liveRegion)
     : null;

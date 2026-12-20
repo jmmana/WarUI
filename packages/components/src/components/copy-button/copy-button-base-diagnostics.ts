@@ -1,5 +1,5 @@
 import {
-  getDestroy,
+  handleDestroy,
   getActiveClock,
   getPerf,
   getDataSummary,
@@ -7,12 +7,12 @@ import {
   getDataState,
   getActiveResources,
   getEventLog,
-  getClearEventLog,
+  applyEventLogClear,
   applyUpdate,
-  getPause,
-  getResume,
+  applyPause,
+  applyResume,
 } from './copy-diagnostics-control.js';
-import { getRestoreFocusIfActive } from './copy-host-events.js';
+import { applyFocusRestore } from './copy-host-events.js';
 import { getCopyButtonHost } from './copy-button-host.js';
 import type {
   WarCopyClock,
@@ -30,7 +30,7 @@ import type {
 import {
   loadFeature,
   getFeatureState,
-  getCaptureError,
+  handleCapturedError,
   getRetry,
   getState,
   getDiagnostics,
@@ -48,7 +48,7 @@ export class CopyDiagnosticsBase extends CopyLifecycleBase {
    * Safe to call multiple times or before removing the element.
    */
   destroy(): void {
-    getDestroy(getCopyButtonHost(this));
+    handleDestroy(getCopyButtonHost(this));
   }
 
   protected get activeClock(): WarCopyClock {
@@ -56,7 +56,7 @@ export class CopyDiagnosticsBase extends CopyLifecycleBase {
   }
 
   protected restoreFocusIfActive(): void {
-    getRestoreFocusIfActive(getCopyButtonHost(this));
+    applyFocusRestore(getCopyButtonHost(this));
   }
 
   /** Current frame-budget and render performance metrics. */
@@ -90,7 +90,7 @@ export class CopyDiagnosticsBase extends CopyLifecycleBase {
   }
 
   clearEventLog(): void {
-    getClearEventLog(getCopyButtonHost(this));
+    applyEventLogClear(getCopyButtonHost(this));
   }
 
   /**
@@ -103,12 +103,12 @@ export class CopyDiagnosticsBase extends CopyLifecycleBase {
 
   /** Pauses incremental updates and feedback timers. */
   pause(): void {
-    getPause(getCopyButtonHost(this));
+    applyPause(getCopyButtonHost(this));
   }
 
   /** Resumes incremental updates and flushes any queued patch in one batch. */
   resume(): void {
-    getResume(getCopyButtonHost(this));
+    applyResume(getCopyButtonHost(this));
   }
 
   /** Loads an optional rare feature on demand with polite placeholder and fallback. */
@@ -125,7 +125,7 @@ export class CopyDiagnosticsBase extends CopyLifecycleBase {
    * breaking the component, preserving `lastGoodValue` and notifying the host.
    */
   captureError(source: string, error: unknown): void {
-    getCaptureError(getCopyButtonHost(this), source, error);
+    handleCapturedError(getCopyButtonHost(this), source, error);
   }
 
   /** Clears the error boundary and retries the copy operation. */

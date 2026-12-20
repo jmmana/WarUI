@@ -211,8 +211,8 @@ export function getSortCards<T extends HTMLElement>(
 }
 
 
-/** Moves `node` before `ref` without losing focus where the platform allows it. */
-export function getPlaceBefore(parent: Node, node: Node, ref: Node | null): void {
+/** Moves a node before a reference node. */
+export function applyNodePlacement(parent: Node, node: Node, ref: Node | null): void {
   const mover = parent as Node & {
     moveBefore?: (node: Node, ref: Node | null) => void;
   };
@@ -228,8 +228,8 @@ export function getPlaceBefore(parent: Node, node: Node, ref: Node | null): void
 }
 
 
-/** Reorders `cards` (children of one parent) into `target` order, touching only what is needed. */
-export function getReorder(
+/** Reorders the cards of a group. */
+export function applyReorder(
   cards: readonly HTMLElement[],
   target: readonly HTMLElement[],
 ): void {
@@ -247,6 +247,6 @@ export function getReorder(
   for (const card of target) {
     rest.delete(card);
     if (card === cursor) cursor = cursor ? next(cursor) : null;
-    else getPlaceBefore(parent, card, cursor);
+    else applyNodePlacement(parent, card, cursor);
   }
 }

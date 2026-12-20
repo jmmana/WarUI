@@ -11,8 +11,8 @@ import {
   type WarCopyUpdatePatch,
 } from './copy-reliability.js';
 
-/** Executes destroy for WarCopyButton. */
-export function getDestroy(host: CopyButtonHost): void {
+/** Releases the timers and listeners of the button. */
+export function handleDestroy(host: CopyButtonHost): void {
   host.restoreFocusIfActive();
   host.activeClock.clearTimeout(host.announceTimer!);
   host.activeClock.clearTimeout(host.nameTipTimer!);
@@ -84,8 +84,8 @@ export function getEventLog(
 ): readonly WarCopyEventLogEntry[] {
   return host.testHooks ? host.eventHistory.list() : [];
 }
-/** Executes clearEventLog for WarCopyButton. */
-export function getClearEventLog(host: CopyButtonHost): void {
+/** Empties the diagnostics event log. */
+export function applyEventLogClear(host: CopyButtonHost): void {
   host.eventHistory.clear();
 }
 /** Executes applyUpdate for WarCopyButton. */
@@ -107,14 +107,14 @@ export function applyUpdate(
   if (patch.invalid !== undefined) host.invalid = patch.invalid;
   if (patch.partial !== undefined) host.partial = patch.partial;
 }
-/** Executes pause for WarCopyButton. */
-export function getPause(host: CopyButtonHost): void {
+/** Pauses the timers of the button. */
+export function applyPause(host: CopyButtonHost): void {
   host.paused = true;
   host.activeClock.clearTimeout(host.feedbackTimer!);
   host.feedbackTimer = undefined;
 }
-/** Executes resume for WarCopyButton. */
-export function getResume(host: CopyButtonHost): void {
+/** Resumes the timers of the button. */
+export function applyResume(host: CopyButtonHost): void {
   host.paused = false;
   if (host.queuedPatch) {
     const pending = host.queuedPatch;

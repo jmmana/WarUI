@@ -63,8 +63,8 @@ export function handleMenuClick(host: CardHost, event: MouseEvent): void {
     host.emit('context-action', { id });
   host.closeMenu(true);
 }
-/** Executes announceChange for WarCard. */
-export function getAnnounceChange(
+/** Announces a selection or state change to assistive technology. */
+export function emitChangeAnnouncement(
   host: CardHost,
   changed: Map<PropertyKey, unknown>,
 ): void {
@@ -98,8 +98,8 @@ export function getAnnounceChange(
     );
   }
 }
-/** Executes tagActions for WarCard. */
-export function getTagActions(host: CardHost): void {
+/** Tags the action elements for styling and keyboard use. */
+export function applyActionTags(host: CardHost): void {
   const strip = (host.constructor as unknown as typeof WarCard).stripTestIds;
   const id = strip ? null : host.getAttribute('data-testid');
   for (const node of host.shadowRoot?.querySelectorAll<HTMLElement>(

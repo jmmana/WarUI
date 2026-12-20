@@ -2,8 +2,8 @@ import type { CopyButtonHost } from './copy-button-host.js';
 import { CopyFailure } from './copy-button-constants.js';
 import type { WarCopyResult } from './copy-button-types.js';
 
-/** Executes dismissConfirm for WarCopyButton. */
-export function getDismissConfirm(host: CopyButtonHost, returnFocus = true): void {
+/** Closes the confirmation and optionally restores focus. */
+export function handleConfirmDismiss(host: CopyButtonHost, returnFocus = true): void {
   host.stopOutsideConfirm?.();
   host.stopOutsideConfirm = undefined;
   if (!host.confirmOpen && !host.confirmExecution && !host.confirmResolver)
@@ -31,12 +31,12 @@ export function getDismissConfirm(host: CopyButtonHost, returnFocus = true): voi
     );
   }
 }
-/** Handles cancelConfirm callback for WarCopyButton. */
-export function getCancelConfirm(host: CopyButtonHost): void {
+/** Cancels the confirmation without copying. */
+export function handleConfirmCancel(host: CopyButtonHost): void {
   host.dismissConfirm(true);
 }
-/** Handles acceptConfirm callback for WarCopyButton. */
-export function getAcceptConfirm(host: CopyButtonHost): void {
+/** Accepts the confirmation and continues the copy. */
+export function handleConfirmAccept(host: CopyButtonHost): void {
   host.stopOutsideConfirm?.();
   host.stopOutsideConfirm = undefined;
   const exec = host.confirmExecution;

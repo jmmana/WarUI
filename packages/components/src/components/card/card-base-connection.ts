@@ -2,9 +2,9 @@ import { CardStaticApiBase } from './card-base-static-api.js';
 import { nextDeterministicId, cardScheduler } from './card-reliability.js';
 import { watchTheme } from '../spinner/spinner-theme.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
-import { getBindMutations, getRecheckApis, getScan, getResponsive, handleResize, getNoteSize, applySize, getWantsSize } from './card-resize-print-hover.js';
+import { syncMutationObserver, syncApiChecks, syncScan, getResponsive, handleResize, applySizeNote, applySize, getWantsSize } from './card-resize-print-hover.js';
 import { getCardHost, getCardElement } from './card-host.js';
-import { syncSize, getStopSize } from './card-resize-print-hover.js';
+import { syncSize, applySizeStop } from './card-resize-print-hover.js';
 import { CardDragMenuBase } from './card-base-drag-menu.js';
 
 /** Holds the connect, disconnect, scanning, responsive resize and size observing of the card. */
@@ -69,12 +69,12 @@ export class CardConnectionBase extends CardDragMenuBase {
 
   /** Watches children and the authored accessibility attributes; falls back to `slotchange` without MutationObserver. */
   protected bindMutations(): void {
-    getBindMutations(getCardHost(this));
+    syncMutationObserver(getCardHost(this));
   }
 
   /** Looks at the browser APIs again (see `WarCard.refreshCapabilities`). */
   protected recheckApis(): void {
-    getRecheckApis(getCardHost(this));
+    syncApiChecks(getCardHost(this));
   }
 
   override disconnectedCallback(): void {
@@ -136,7 +136,7 @@ export class CardConnectionBase extends CardDragMenuBase {
   }
 
   protected scan(): void {
-    getScan(getCardHost(this));
+    syncScan(getCardHost(this));
   }
 
   /** Width-driven switches of the media region, read from the observed card width. */
@@ -153,7 +153,7 @@ export class CardConnectionBase extends CardDragMenuBase {
    * is collapsed into one trailing pass with the latest size.
    */
   protected noteSize(width: number, height: number): void {
-    getNoteSize(getCardHost(this), width, height);
+    applySizeNote(getCardHost(this), width, height);
   }
 
   protected applySize(): void {
@@ -171,6 +171,6 @@ export class CardConnectionBase extends CardDragMenuBase {
   }
 
   protected stopSize(): void {
-    getStopSize(getCardHost(this));
+    applySizeStop(getCardHost(this));
   }
 }

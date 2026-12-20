@@ -1,6 +1,6 @@
 import {
   formatCountDisplay,
-  getRefreshLocalizedFeedback,
+  updateLocalizedFeedback,
   computeSuccessTip,
   syncLocale,
 } from './copy-locale-formatting.js';
@@ -33,7 +33,7 @@ import {
   getTakeSnapshot,
   updateSummary,
   getDescribeChanges,
-  getAnnounce,
+  emitAnnouncement,
   getBlocked,
   isEmpty,
 } from './copy-accessibility-announce.js';
@@ -47,7 +47,7 @@ export class CopyInteractionBase extends CopyPersistenceBase {
   }
 
   protected refreshLocalizedFeedback(): void {
-    getRefreshLocalizedFeedback(getCopyButtonHost(this));
+    updateLocalizedFeedback(getCopyButtonHost(this));
   }
 
   protected computeSuccessTip(): string {
@@ -198,7 +198,7 @@ export class CopyInteractionBase extends CopyPersistenceBase {
 
   /** Queue a polite live-region announcement; bursts sharing the timer are grouped into one message. */
   announce(message: string, key = message): void {
-    getAnnounce(getCopyButtonHost(this), message, key);
+    emitAnnouncement(getCopyButtonHost(this), message, key);
   }
 
   protected get blocked(): boolean {

@@ -3,9 +3,9 @@ import {
   getSupported,
   isSupport,
   computeSupportStatus,
-  getHydratePersisted,
-  getPersistSettings,
-  getClearPersisted,
+  applyPersistedHydration,
+  applySettingsPersist,
+  applyPersistedClear,
   isMacPlatform,
 } from './copy-support-persistence.js';
 import type { PropertyValues } from 'lit';
@@ -16,10 +16,10 @@ import {
   syncShortcut,
   getSafeEmit,
   emitInteraction,
-  getCancelClearTimer,
-  getScheduleClear,
+  applyClearTimerCancel,
+  applyClearSchedule,
   handleClearElapsed,
-  getPerformClipboardClear,
+  applyClipboardClear,
 } from './copy-shortcut-clear.js';
 import type {
   WarCopyInteractionDetail,
@@ -27,9 +27,9 @@ import type {
   WarCopyResult,
 } from './copy-button-types.js';
 import {
-  getDismissConfirm,
-  getCancelConfirm,
-  getAcceptConfirm,
+  handleConfirmDismiss,
+  handleConfirmCancel,
+  handleConfirmAccept,
   handleConfirmKey,
   openConfirmDialog,
 } from './copy-confirm-dialog.js';
@@ -67,16 +67,16 @@ export class CopyPersistenceBase extends CopyDiagnosticsBase {
   }
 
   protected hydratePersisted(): void {
-    getHydratePersisted(getCopyButtonHost(this));
+    applyPersistedHydration(getCopyButtonHost(this));
   }
 
   protected persistSettings(): void {
-    getPersistSettings(getCopyButtonHost(this));
+    applySettingsPersist(getCopyButtonHost(this));
   }
 
   /** Removes persisted settings for `persistKey` from storage and restores defaults. */
   clearPersisted(): void {
-    getClearPersisted(getCopyButtonHost(this));
+    applyPersistedClear(getCopyButtonHost(this));
   }
 
   protected get isMacPlatform(): boolean {
@@ -109,11 +109,11 @@ export class CopyPersistenceBase extends CopyDiagnosticsBase {
   }
 
   protected cancelClearTimer(): void {
-    getCancelClearTimer(getCopyButtonHost(this));
+    applyClearTimerCancel(getCopyButtonHost(this));
   }
 
   protected scheduleClear(secretText: string): void {
-    getScheduleClear(getCopyButtonHost(this), secretText);
+    applyClearSchedule(getCopyButtonHost(this), secretText);
   }
 
   protected handleClearElapsed(): Promise<void> {
@@ -121,18 +121,18 @@ export class CopyPersistenceBase extends CopyDiagnosticsBase {
   }
 
   protected performClipboardClear(): Promise<void> {
-    return getPerformClipboardClear(getCopyButtonHost(this));
+    return applyClipboardClear(getCopyButtonHost(this));
   }
 
   protected dismissConfirm(returnFocus = true): void {
-    getDismissConfirm(getCopyButtonHost(this), returnFocus);
+    handleConfirmDismiss(getCopyButtonHost(this), returnFocus);
   }
 
   protected readonly cancelConfirm = (): void =>
-    getCancelConfirm(getCopyButtonHost(this));
+    handleConfirmCancel(getCopyButtonHost(this));
 
   protected readonly acceptConfirm = (): void =>
-    getAcceptConfirm(getCopyButtonHost(this));
+    handleConfirmAccept(getCopyButtonHost(this));
 
   protected readonly handleConfirmKey = (event: KeyboardEvent): void =>
     handleConfirmKey(getCopyButtonHost(this), event);

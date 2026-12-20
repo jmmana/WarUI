@@ -2,7 +2,7 @@
 import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { CARD_PROPERTIES } from './card-properties.js';
-import { getReplaceSingleListener } from './card-static-listener.js';
+import { updateSingleListener } from './card-static-listener.js';
 import { CardPrintMediaBase } from './card-base-print-media.js';
 
 export type * from './card-public-types.js';
@@ -291,7 +291,7 @@ export class WarCard extends CardPrintMediaBase {
     | undefined {
     return WarCard.singleListener;
   }
-  static set onError(listener: ((error: unknown, info: { source: string; count: number }) => void) | undefined) { WarCard.singleListener = getReplaceSingleListener(WarCard.errorListeners, WarCard.singleListener, listener); }
+  static set onError(listener: ((error: unknown, info: { source: string; count: number }) => void) | undefined) { WarCard.singleListener = updateSingleListener(WarCard.errorListeners, WarCard.singleListener, listener); }
   /** Cards that may expand at the same time; the rest wait in `expandQueue`. 0 turns the limit off (default). */
   static get maxConcurrentExpand(): number { return WarCard.scheduling.limit; }
   static set maxConcurrentExpand(value: number) { WarCard.scheduling.limit = Number.isFinite(value) && value > 0 ? Math.floor(value) : 0; }

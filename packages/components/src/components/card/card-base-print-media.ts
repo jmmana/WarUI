@@ -1,8 +1,8 @@
 import { CardStaticApiBase } from './card-base-static-api.js';
-import { handleBeforePrint, handleAfterPrint, getVideos, getManagedPlayback, getPlayVideos, getPauseVideos, handleHoverStart, handleHoverEnd, handleFocusStart, handleFocusEnd } from './card-resize-print-hover.js';
-import { syncVideos, syncLazy, syncDimensions, getScheduleMeasure } from './card-media-render.js';
+import { handleBeforePrint, handleAfterPrint, getVideos, getManagedPlayback, applyVideosPlay, applyVideosPause, handleHoverStart, handleHoverEnd, handleFocusStart, handleFocusEnd } from './card-resize-print-hover.js';
+import { syncVideos, syncLazy, syncDimensions, applyMeasureSchedule } from './card-media-render.js';
 import { getCardHost, getCardElement } from './card-host.js';
-import { measure, getResetBodyScroll, getBodyText, getMediaSettled, getMediaItem, renderValidation, toggle, getRegion, render } from './card-media-render.js';
+import { measure, applyBodyScrollReset, getBodyText, handleMediaSettled, getMediaItem, renderValidation, toggle, getRegion, render } from './card-media-render.js';
 import { type TemplateResult, nothing } from 'lit';
 import { renderCard } from './card-render-card.js';
 import { CardConnectionBase } from './card-base-connection.js';
@@ -24,11 +24,11 @@ export class CardPrintMediaBase extends CardConnectionBase {
   }
 
   protected playVideos(): void {
-    getPlayVideos(getCardHost(this));
+    applyVideosPlay(getCardHost(this));
   }
 
   protected pauseVideos(): void {
-    getPauseVideos(getCardHost(this));
+    applyVideosPause(getCardHost(this));
   }
 
   protected readonly onHoverStart = (): void => handleHoverStart(getCardHost(this));
@@ -66,7 +66,7 @@ export class CardPrintMediaBase extends CardConnectionBase {
   }
 
   protected scheduleMeasure(): void {
-    getScheduleMeasure(getCardHost(this));
+    applyMeasureSchedule(getCardHost(this));
   }
 
   /** Unmeasurable layouts (no layout engine, hidden cards) count as overflowing. */
@@ -76,7 +76,7 @@ export class CardPrintMediaBase extends CardConnectionBase {
 
   /** Scrolls the body region back to the top. */
   resetBodyScroll(): void {
-    getResetBodyScroll(getCardHost(this));
+    applyBodyScrollReset(getCardHost(this));
   }
 
   /** Full text of the body, from the `body` property or the slotted nodes. */
@@ -85,7 +85,7 @@ export class CardPrintMediaBase extends CardConnectionBase {
   }
 
   protected mediaSettled(state: 'loaded' | 'error', src: string): void {
-    getMediaSettled(getCardHost(this), state, src);
+    handleMediaSettled(getCardHost(this), state, src);
   }
 
   protected mediaItem(

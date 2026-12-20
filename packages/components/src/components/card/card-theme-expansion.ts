@@ -118,15 +118,15 @@ export function getControlMode(host: CardHost): 'controlled' | 'uncontrolled' {
 export function getHydrated(host: CardHost): boolean {
   return host.hasAttribute('data-hydrated');
 }
-/** Executes expand for WarCard. */
-export function getExpand(
+/** Expands the card body. */
+export function applyExpand(
   host: CardHost,
   options: { immediate?: boolean } = {},
 ): void {
   host.setExpanded(true, options.immediate === true);
 }
-/** Executes collapse for WarCard. */
-export function getCollapse(host: CardHost): void {
+/** Collapses the card body. */
+export function applyCollapse(host: CardHost): void {
   host.setExpanded(false);
 }
 /** Executes toggleExpanded for WarCard. */
@@ -188,12 +188,12 @@ export function getValidationMessages(host: CardHost): string[] {
 export function getValidationMessage(host: CardHost): string {
   return host.validationMessages.join(' ');
 }
-/** Executes refreshValidation for WarCard. */
-export function getRefreshValidation(host: CardHost): void {
+/** Updates the validity of the card from its state. */
+export function updateValidation(host: CardHost): void {
   host.validation.show();
 }
-/** Executes clearBrandTokens for WarCard. */
-export function getClearBrandTokens(host: CardHost): void {
+/** Removes the brand tokens set on the card. */
+export function applyBrandTokensClear(host: CardHost): void {
   host.brand = new Map();
   host.brandResult = undefined;
   host.syncOwnTokens();
@@ -240,8 +240,8 @@ export function updated(
     cardScheduler.settle(host);
   }
 }
-/** Executes prepare for WarCard. */
-export function getPrepare(
+/** Prepares the card theme and tokens before render. */
+export function applyPreparation(
   host: CardHost,
   changed: Map<PropertyKey, unknown>,
 ): void {
