@@ -52,13 +52,6 @@ export interface AlertHostExtras {
   releaseResources(): void;
   renderBody(): import("lit").TemplateResult<1> | typeof nothing;
   effectiveDuration(): number;
-  armTimer(): void;
-  runTimer(): void;
-  syncPause(): void;
-  onEnter: () => void;
-  onLeave: () => void;
-  onFocusIn: () => void;
-  onFocusOut: () => void;
   setLifecycle(next: 'closed' | 'entering' | 'open' | 'exiting'): void;
   readonly requestedSeverity: string | undefined;
   onSlottedError: (event: Event) => void;

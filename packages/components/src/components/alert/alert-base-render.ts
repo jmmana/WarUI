@@ -4,6 +4,7 @@ import { getAlertHost } from './alert-host.js';
 import { getAlertInternals } from './alert-internals.js';
 import type * as Monitoring from './features/monitoring.js';
 import type * as Actions from './features/actions.js';
+import type * as Timing from './features/timing.js';
 import type * as Queueing from './features/queueing.js';
 import { alertHistory, dismissedHistory } from './alert-shared-state.js';
 import { closeValue, handleDismiss, getTarget } from './alert-visibility.js';
@@ -48,7 +49,7 @@ export class AlertRenderBase extends AlertQueueBase {
       this.feature<typeof Queueing>('queueing')?.syncQueue(this as unknown as WarAlert);
     if (changed.has('open')) this.emit('open-change', { open: getAlertHost(this).open });
     if (changed.has('open') && internals.ready) this.applyOpenChange(internals);
-    this.syncAutoClose(changed, visibleNow, internals);
+    this.feature<typeof Timing>('timing')?.syncAutoClose(this as unknown as WarAlert, changed, visibleNow);
     if (!internals.ready) {
       internals.ready = true;
       getAlertHost(this).lifecycle = getAlertHost(this).open ? 'open' : 'closed';
@@ -83,24 +84,6 @@ export class AlertRenderBase extends AlertQueueBase {
           /* storage may be unavailable */
         }
       }
-    }
-  }
-
-  /** Arms or clears the auto-close timer to match whether the alert is running. */
-  private syncAutoClose(changed: PropertyValues<WarAlert>, visibleNow: boolean, internals: ReturnType<typeof getAlertInternals>): void {
-    const running = getAlertHost(this).open && !getAlertHost(this).waiting && visibleNow;
-    if (
-      running &&
-      (!internals.armed ||
-        changed.has('duration') ||
-        changed.has('autoClose') ||
-        changed.has('durationBySeverity'))
-    )
-      getAlertHost(this).armTimer();
-    else if (!running && internals.armed) {
-      clearTimeout(internals.timer);
-      internals.timer = undefined;
-      internals.armed = false;
     }
   }
 

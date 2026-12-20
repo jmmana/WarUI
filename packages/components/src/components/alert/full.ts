@@ -8,8 +8,9 @@ import * as actions from './features/actions.js';
 import * as monitoring from './features/monitoring.js';
 import * as placement from './features/placement.js';
 import * as queueing from './features/queueing.js';
+import * as timing from './features/timing.js';
 import * as rules from './features/rules.js';
 
-provideFeatures(WarAlert, { actions, monitoring, placement, queueing, rules });
+provideFeatures(WarAlert, { actions, monitoring, placement, queueing, rules, timing });
 
 export * from './war-alert.js';

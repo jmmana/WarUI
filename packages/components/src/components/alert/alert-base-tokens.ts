@@ -4,7 +4,7 @@ import { applyBrandTokens, getInspectTokens, formatNumber, formatDate, getLocale
 import { applyReleaseResources } from './alert-observers.js';
 import { renderBody } from './alert-render.js';
 import { getState, close, closeHide, renderValue, toggle, setLifecycle } from './alert-visibility.js';
-import { getRemainingTime, getEffectiveDuration, applyArmTimer, handleTimer, syncPause, handleEnter, handleLeave, handleFocusIn, handleFocusOut } from './alert-timer.js';
+import { getRemainingTime, getEffectiveDuration } from './alert-timer.js';
 import { dismissedHistory } from './alert-shared-state.js';
 import { AlertStateBase } from './alert-base-state.js';
 import type { WarAlert } from './war-alert.js';
@@ -74,20 +74,6 @@ export class AlertTokensBase extends AlertStateBase {
   }
 
   protected effectiveDuration(): number { return getEffectiveDuration(getAlertHost(this)); }
-
-  protected armTimer(): void { applyArmTimer(getAlertHost(this)); }
-
-  protected runTimer(): void { handleTimer(getAlertHost(this)); }
-
-  protected syncPause(): void { syncPause(getAlertHost(this)); }
-
-  protected readonly onEnter = (): void => handleEnter(getAlertHost(this));
-
-  protected readonly onLeave = (): void => handleLeave(getAlertHost(this));
-
-  protected readonly onFocusIn = (): void => handleFocusIn(getAlertHost(this));
-
-  protected readonly onFocusOut = (): void => handleFocusOut(getAlertHost(this));
 
   protected setLifecycle(next: 'closed' | 'entering' | 'open' | 'exiting'): void { setLifecycle(getAlertHost(this), next); }
 }
