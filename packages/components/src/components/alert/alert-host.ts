@@ -53,7 +53,6 @@ export interface AlertHostExtras {
   effectiveDuration(): number;
   setLifecycle(next: 'closed' | 'entering' | 'open' | 'exiting'): void;
   readonly requestedSeverity: string | undefined;
-  onSlottedError: (event: Event) => void;
   onDismiss: () => void;
   onSeverityRegistered: (event: Event) => void;
   onIconError: (event: Event) => void;

@@ -1,12 +1,11 @@
+import type * as Display from './features/display.js';
 import { type PropertyValues } from 'lit';
 import { willUpdate } from './alert-observers.js';
 import { getAlertHost } from './alert-host.js';
 import { getAlertInternals } from './alert-internals.js';
 import type * as Monitoring from './features/monitoring.js';
 import type * as Actions from './features/actions.js';
-import type * as Indicator from './features/indicator.js';
 import type * as Timing from './features/timing.js';
-import type * as Queueing from './features/queueing.js';
 import { alertHistory, dismissedHistory } from './alert-shared-state.js';
 import { closeValue, handleDismiss, getTarget } from './alert-visibility.js';
 import { handleSeverityRegistered, handleIconError, handleIconLoad, applyIconListeners, syncIconListeners, handleIconSlot, renderIcon } from './alert-icons.js';
@@ -32,14 +31,14 @@ export class AlertRenderBase extends AlertQueueBase {
       if (visibleNow) getAlertHost(this).focusOnOpen();
     }
     // A slot is held only while the enter sequence runs.
-    this.feature<typeof Queueing>('queueing')?.holdSlot(this as unknown as WarAlert, changed, visibleNow);
+    this.feature<typeof Timing>('timing')?.holdSlot(this as unknown as WarAlert, changed, visibleNow);
     if (
       changed.has('politeness') &&
       changed.get('politeness') !== undefined &&
       getAlertHost(this).politeness === 'assertive'
     )
       getAlertHost(this).reannounce();
-    this.feature<typeof Indicator>('indicator')?.sync(this as unknown as WarAlert);
+    this.feature<typeof Display>('display')?.sync(this as unknown as WarAlert);
     this.syncIconListeners();
     alertHistory.limit = Math.max(0, getAlertHost(this).historySize);
     if (
@@ -47,7 +46,7 @@ export class AlertRenderBase extends AlertQueueBase {
       changed.has('queuePriority') ||
       changed.has('open')
     )
-      this.feature<typeof Queueing>('queueing')?.syncQueue(this as unknown as WarAlert);
+      this.feature<typeof Timing>('timing')?.syncQueue(this as unknown as WarAlert);
     if (changed.has('open')) this.emit('open-change', { open: getAlertHost(this).open });
     if (changed.has('open') && internals.ready) this.applyOpenChange(internals);
     this.feature<typeof Timing>('timing')?.syncAutoClose(this as unknown as WarAlert, changed, visibleNow);

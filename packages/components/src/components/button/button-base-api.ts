@@ -126,7 +126,7 @@ export class ButtonBaseApi extends WarElement {
   /** Activates through every guard; resolves whether the action ran at once. */
   async activate(): Promise<boolean> {
     return (
-      (await loadFeature<typeof Click>(this as unknown as WarButton, 'click'))?.handleActivateRequest(
+      (await loadFeature<typeof Click>(this, 'click'))?.handleActivateRequest(
         (this as unknown as WarButton),
       ) ?? false
     );
@@ -135,7 +135,7 @@ export class ButtonBaseApi extends WarElement {
   /** Reproduces the full press lifecycle, then activates. */
   async press(): Promise<boolean> {
     return (
-      (await loadFeature<typeof Click>(this as unknown as WarButton, 'click'))?.handlePressRequest(
+      (await loadFeature<typeof Click>(this, 'click'))?.handlePressRequest(
         (this as unknown as WarButton),
       ) ?? false
     );

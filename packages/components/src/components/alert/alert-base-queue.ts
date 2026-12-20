@@ -1,10 +1,10 @@
+import type * as Display from './features/display.js';
+import type * as Timing from './features/timing.js';
 import { getAlertInternals } from './alert-internals.js';
-import type * as Indicator from './features/indicator.js';
-import type * as Queueing from './features/queueing.js';
 import { getEffectiveSeverity, getRequestedSeverity } from './alert-theming.js';
 import { getAlertHost } from './alert-host.js';
 import { severityChanges } from './severity.js';
-import { applyReportContentError, handleSlottedError } from './alert-observers.js';
+import { applyReportContentError } from './alert-observers.js';
 import { AlertTokensBase } from './alert-base-tokens.js';
 import type { WarAlert } from './war-alert.js';
 
@@ -22,7 +22,6 @@ export class AlertQueueBase extends AlertTokensBase {
     this.addEventListener('keydown', getAlertHost(this).onKeyDown);
     this.addEventListener('compositionstart', getAlertHost(this).onCompositionStart);
     this.addEventListener('compositionend', getAlertHost(this).onCompositionEnd);
-    this.addEventListener('error', this.onSlottedError, true);
     if (!this.hasUpdated && getAlertHost(this).defaultOpen === false) getAlertHost(this).open = false;
     if (getAlertHost(this).persistent && this.id) {
       try {
@@ -38,8 +37,6 @@ export class AlertQueueBase extends AlertTokensBase {
   /** Reports a failure of slotted content and shows the fallback. */
   reportContentError(error: unknown): void { applyReportContentError(getAlertHost(this), error); }
 
-  protected readonly onSlottedError = (event: Event): void => handleSlottedError(getAlertHost(this), event);
-
   override disconnectedCallback(): void {
     const internals = getAlertInternals(this);
     if (getAlertHost(this).placer?.isMoving) {
@@ -50,16 +47,15 @@ export class AlertQueueBase extends AlertTokensBase {
     this.removeEventListener('keydown', getAlertHost(this).onKeyDown);
     this.removeEventListener('compositionstart', getAlertHost(this).onCompositionStart);
     this.removeEventListener('compositionend', getAlertHost(this).onCompositionEnd);
-    this.removeEventListener('error', this.onSlottedError, true);
     severityChanges.removeEventListener('change', getAlertHost(this).onSeverityRegistered);
     getAlertHost(this).severityContext.stop();
     clearTimeout(internals.timer);
     clearTimeout(internals.exitTimer);
     internals.timer = undefined;
     internals.armed = false;
-    this.feature<typeof Queueing>('queueing')?.leave(this as unknown as WarAlert);
+    this.feature<typeof Timing>('timing')?.leave(this as unknown as WarAlert);
     getAlertHost(this).clearIconListeners();
-    this.feature<typeof Indicator>('indicator')?.release(this as unknown as WarAlert);
+    this.feature<typeof Display>('display')?.release(this as unknown as WarAlert);
     super.disconnectedCallback();
   }
 }

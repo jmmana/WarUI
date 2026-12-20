@@ -1,5 +1,5 @@
+import type * as Display from './features/display.js';
 import { html, nothing } from 'lit';
-import type * as Virtual from './features/virtual.js';
 import type { WarAlert } from './war-alert.js';
 import type { AlertHost } from './alert-host.js';
 import './alert-theming.js';
@@ -10,7 +10,7 @@ export function renderBody(host: AlertHost) {
   if (!host.virtualizeMessages || list.length <= 20)
     return host.renderMessages();
   return (
-    host.feature<typeof Virtual>('virtual')?.renderWindow(host as unknown as WarAlert, list as string[]) ??
+    host.feature<typeof Display>('display')?.renderWindow(host as unknown as WarAlert, list as string[]) ??
     host.renderMessages()
   );
 }

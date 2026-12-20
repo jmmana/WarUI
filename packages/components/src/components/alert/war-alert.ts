@@ -106,24 +106,29 @@ export class WarAlert extends AlertRuntimePropertiesBase {
       load: () => import('./features/actions.js'),
     },
     monitoring: {
-      props: { observeSize: false, validationFor: '', onMetrics: undefined },
+      props: { observeSize: false, validationFor: '', onMetrics: undefined, fallback: '' },
       load: () => import('./features/monitoring.js'),
     },
-    indicator: {
-      props: { statusIndicator: false, indicatorTarget: undefined, indicatorLabel: undefined },
-      load: () => import('./features/indicator.js'),
-    },
-    virtual: {
-      props: { virtualizeMessages: false },
-      load: () => import('./features/virtual.js'),
+    display: {
+      props: {
+        statusIndicator: false,
+        indicatorTarget: undefined,
+        indicatorLabel: undefined,
+        virtualizeMessages: false,
+      },
+      load: () => import('./features/display.js'),
     },
     timing: {
-      props: { autoClose: false, showProgress: false, pauseOnHover: true, pauseOnFocus: true },
+      props: {
+        autoClose: false,
+        showProgress: false,
+        pauseOnHover: true,
+        pauseOnFocus: true,
+        queue: '',
+        queuePriority: 0,
+        maxConcurrentOpen: 0,
+      },
       load: () => import('./features/timing.js'),
-    },
-    queueing: {
-      props: { queue: '', queuePriority: 0, maxConcurrentOpen: 0 },
-      load: () => import('./features/queueing.js'),
     },
     rules: {
       props: {
