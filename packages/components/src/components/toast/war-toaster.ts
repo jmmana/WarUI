@@ -89,6 +89,10 @@ export class WarToaster extends ToasterBaseAccessibilityProperties {
         ${TOASTER_REGION_STYLES}
         ${TOASTER_CARD_STYLES}
         ${TOASTER_MOTION_STYLES}
+        [data-state='entering'],
+        [data-state='exiting'] {
+          will-change: var(--war-toast-will-change, transform, opacity);
+        }
       }
     `,
   ];

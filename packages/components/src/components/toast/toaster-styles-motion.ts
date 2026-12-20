@@ -72,10 +72,6 @@ export const TOASTER_MOTION_STYLES = css`
             scale: var(--_scale);
           }
         }
-        [data-state='entering'],
-        [data-state='exiting'] {
-          will-change: var(--war-toast-will-change, transform, opacity);
-        }
         :host([show-layers]) [data-state='entering'],
         :host([show-layers]) [data-state='exiting'] {
           outline: 1px dashed var(--war-color-focus);
