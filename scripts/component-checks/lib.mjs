@@ -21,7 +21,7 @@ export function walk(dir, keep = () => true) {
   return out.sort();
 }
 
-export const isTest = (p) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(p) || p.includes('/test-support/');
+export const isTest = (p) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(p) || p.includes('/test-support/') || p.includes('/__fixtures__/');
 export const isGenerated = (p) => /\.generated\.[jt]s$/.test(p) || /\/locales\//.test(p) || p.endsWith('.d.ts');
 /** Production TypeScript sources (no tests, generated files or locale tables). */
 export const isSource = (p) => /\.[cm]?ts$/.test(p) && !isTest(p) && !isGenerated(p);
