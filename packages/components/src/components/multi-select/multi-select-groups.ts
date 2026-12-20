@@ -4,19 +4,21 @@ import type { MultiSelectHost } from './multi-select-host.js';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { multiSelectColumns, multiSelectFlattenTree, multiSelectSetChildren } from './ms-nested.js';
 import { multiSelectFindNode, multiSelectGroupSummary, multiSelectNodeState, multiSelectToggleNode, multiSelectTreeOutput, multiSelectTriState } from './ms-tree.js';
+import { groupKeyOf, kbGroupOptions, kbGroupKeys, getActivate } from './multi-select-keyboard.js';
+import { computeResults } from './multi-select-open-state.js';
 
 /** Executes toggleGroup for WarMultiSelect. */
 export function toggleGroup(host: MultiSelectHost, key: string): void {
   host.groupModel?.toggle(key);
-  host.results = host.computeResults();
+  host.results = computeResults(host);
   host.tracker.update(host.results);
   host.requestUpdate();
 }
 
 /** Executes selectGroup for WarMultiSelect. */
-export function selectGroup(host: MultiSelectHost, key: string): boolean {
-  if (host.isGroupDisabled(key)) return false;
-  return host.groupOptions(key).reduce(
+export function setGroup(host: MultiSelectHost, key: string): boolean {
+  if (isGroupDisabled(host, key)) return false;
+  return groupOptions(host, key).reduce(
     (changed, o) =>
       host.model.select(host.optionModel.committedOf(o), 'api') || changed,
     false,
@@ -24,9 +26,9 @@ export function selectGroup(host: MultiSelectHost, key: string): boolean {
 }
 
 /** Executes deselectGroup for WarMultiSelect. */
-export function deselectGroup(host: MultiSelectHost, key: string): boolean {
-  if (host.isGroupDisabled(key)) return false;
-  return host.groupOptions(key).reduce(
+export function getDeselectGroup(host: MultiSelectHost, key: string): boolean {
+  if (isGroupDisabled(host, key)) return false;
+  return groupOptions(host, key).reduce(
     (changed, o) =>
       host.model.deselect(host.optionModel.committedOf(o), 'api') || changed,
     false,
@@ -43,38 +45,38 @@ export function groupOptions(host: MultiSelectHost, key: string): OptionItem<unk
 }
 
 /** Executes collapseGroups for WarMultiSelect. */
-export function collapseGroups(host: MultiSelectHost): void {
+export function getCollapseGroups(host: MultiSelectHost): void {
   host.groupModel?.collapseAll();
-  host.results = host.computeResults();
+  host.results = computeResults(host);
   host.requestUpdate();
 }
 
 /** Executes expandGroups for WarMultiSelect. */
-export function expandGroups(host: MultiSelectHost): void {
+export function getExpandGroups(host: MultiSelectHost): void {
   host.groupModel?.expandAll();
-  host.results = host.computeResults();
+  host.results = computeResults(host);
   host.requestUpdate();
 }
 
 /** Executes groupOfValue for WarMultiSelect. */
-export function groupOfValue(host: MultiSelectHost, value: unknown): string | null | undefined {
+export function getGroupOfValue(host: MultiSelectHost, value: unknown): string | null | undefined {
   const item = host.optionModel.find(value)?.item;
-  return item === undefined ? undefined : host.groupKeyOf(item);
+  return item === undefined ? undefined : groupKeyOf(host, item);
 }
 
 /** Executes groupState for WarMultiSelect. */
-export function groupState(host: MultiSelectHost, key: string): MultiSelectTriState {
+export function getGroupState(host: MultiSelectHost, key: string): MultiSelectTriState {
   const members = host.optionModel.options
-    .filter((o) => host.groupKeyOf(o.item) === key && !o.disabled)
+    .filter((o) => groupKeyOf(host, o.item) === key && !o.disabled)
     .map((o) => host.optionModel.committedOf(o));
   return multiSelectTriState(members, host.model.values);
 }
 
 /** Executes groupSummary for WarMultiSelect. */
-export function groupSummary(host: MultiSelectHost): { summaries: readonly { group: string; count: number }[]; singles: readonly unknown[]; } {
+export function getGroupSummary(host: MultiSelectHost): { summaries: readonly { group: string; count: number }[]; singles: readonly unknown[]; } {
   const map = new Map<string, unknown[]>();
   for (const o of host.optionModel.options) {
-    const k = host.groupKeyOf(o.item);
+    const k = groupKeyOf(host, o.item);
     if (k == null) continue;
     const list = map.get(k) ?? [];
     list.push(host.optionModel.committedOf(o));
@@ -136,12 +138,12 @@ export function columns(host: MultiSelectHost, path: readonly unknown[] = []): M
 }
 
 /** Executes jumpGroup for WarMultiSelect. */
-export function jumpGroup(host: MultiSelectHost, direction: 1 | -1): boolean {
-  const keys = host.kbGroupKeys();
+export function getJumpGroup(host: MultiSelectHost, direction: 1 | -1): boolean {
+  const keys = kbGroupKeys(host);
   if (!host.groupRows || keys.length === 0) return false;
   const current = host.results[host.tracker.index];
   const here = current
-    ? keys.findIndex((k) => host.kbGroupOptions(k).includes(current))
+    ? keys.findIndex((k) => kbGroupOptions(host, k).includes(current))
     : -1;
   for (
     let i =
@@ -149,9 +151,9 @@ export function jumpGroup(host: MultiSelectHost, direction: 1 | -1): boolean {
     i >= 0 && i < keys.length;
     i += direction
   ) {
-    const first = host.kbGroupOptions(keys[i] ?? '').find((o) => !o.disabled);
+    const first = kbGroupOptions(host, keys[i] ?? '').find((o) => !o.disabled);
     if (first) {
-      host.activate(host.results.indexOf(first));
+      getActivate(host, host.results.indexOf(first));
       return true;
     }
   }
@@ -176,18 +178,18 @@ export function treeValue(host: MultiSelectHost): readonly unknown[] {
 }
 
 /** Executes moveAcrossGroups for WarMultiSelect. */
-export function moveAcrossGroups(host: MultiSelectHost, direction: 1 | -1): boolean {
+export function getMoveAcrossGroups(host: MultiSelectHost, direction: 1 | -1): boolean {
   if (!host.groupKeyboard || !host.groupRows) return false;
-  const keys = host.kbGroupKeys();
+  const keys = kbGroupKeys(host);
   if (host.activeGroup !== undefined) {
-    stepFromGroupHeader(host, keys, direction);
+    getStepFromGroupHeader(host, keys, direction);
     return true;
   }
   const current = host.results[host.tracker.index];
   if (!current) return false;
   return direction === -1
-    ? enterPreviousGroupHeader(host, keys, current)
-    : enterNextGroupHeader(host, keys, current);
+    ? getEnterPreviousGroupHeader(host, keys, current)
+    : getEnterNextGroupHeader(host, keys, current);
 }
 
 /** Index in the results of the first or last enabled option of a group, or -1. */
@@ -198,27 +200,27 @@ function getEnabledGroupIndex(host: MultiSelectHost, opts: OptionItem<unknown>[]
 }
 
 /** Leaves the focused group header into its options or the neighbouring header. */
-function stepFromGroupHeader(host: MultiSelectHost, keys: string[], direction: 1 | -1): void {
+function getStepFromGroupHeader(host: MultiSelectHost, keys: string[], direction: 1 | -1): void {
   const at = keys.indexOf(host.activeGroup ?? '');
   if (direction === 1) {
-    const to = getEnabledGroupIndex(host, host.kbGroupOptions(host.activeGroup ?? ''), 'first');
+    const to = getEnabledGroupIndex(host, kbGroupOptions(host, host.activeGroup ?? ''), 'first');
     host.activeGroup = undefined;
-    if (to >= 0) host.activate(to);
+    if (to >= 0) getActivate(host, to);
     else if (keys[at + 1] !== undefined) host.activeGroup = keys[at + 1];
   } else if (at > 0) {
-    const to = getEnabledGroupIndex(host, host.kbGroupOptions(keys[at - 1] ?? ''), 'last');
+    const to = getEnabledGroupIndex(host, kbGroupOptions(host, keys[at - 1] ?? ''), 'last');
     host.activeGroup = undefined;
-    if (to >= 0) host.activate(to);
+    if (to >= 0) getActivate(host, to);
     else host.activeGroup = keys[at - 1];
   }
   host.requestUpdate();
 }
 
 /** Moves from the first option of a group up onto its header; true when it did. */
-function enterPreviousGroupHeader(host: MultiSelectHost, keys: string[], current: OptionItem<unknown>): boolean {
-  const key = keys.find((k) => host.kbGroupOptions(k).includes(current));
+function getEnterPreviousGroupHeader(host: MultiSelectHost, keys: string[], current: OptionItem<unknown>): boolean {
+  const key = keys.find((k) => kbGroupOptions(host, k).includes(current));
   const firstEnabled =
-    key === undefined ? -1 : getEnabledGroupIndex(host, host.kbGroupOptions(key), 'first');
+    key === undefined ? -1 : getEnabledGroupIndex(host, kbGroupOptions(host, key), 'first');
   if (key === undefined || firstEnabled !== host.tracker.index) return false;
   host.activeGroup = key;
   host.tracker.setActiveIndex(-1);
@@ -227,9 +229,9 @@ function enterPreviousGroupHeader(host: MultiSelectHost, keys: string[], current
 }
 
 /** Moves from the last option of a group down onto the next header; true when it did. */
-function enterNextGroupHeader(host: MultiSelectHost, keys: string[], current: OptionItem<unknown>): boolean {
-  const key = keys.find((k) => host.kbGroupOptions(k).includes(current));
-  const opts = key === undefined ? [] : host.kbGroupOptions(key);
+function getEnterNextGroupHeader(host: MultiSelectHost, keys: string[], current: OptionItem<unknown>): boolean {
+  const key = keys.find((k) => kbGroupOptions(host, k).includes(current));
+  const opts = key === undefined ? [] : kbGroupOptions(host, key);
   const nextKey = key === undefined ? undefined : keys[keys.indexOf(key) + 1];
   if (nextKey === undefined || getEnabledGroupIndex(host, opts, 'last') !== host.tracker.index) return false;
   host.activeGroup = nextKey;
@@ -240,7 +242,7 @@ function enterNextGroupHeader(host: MultiSelectHost, keys: string[], current: Op
 
 /** Executes toggleGroupSelection for WarMultiSelect. */
 export function toggleGroupSelection(host: MultiSelectHost, key: string): boolean {
-  const opts = host.kbGroupOptions(key).filter((o) => !o.disabled);
+  const opts = kbGroupOptions(host, key).filter((o) => !o.disabled);
   if (opts.length === 0) return false;
   const all = opts.every((o) =>
     host.model.has(host.optionModel.committedOf(o)),

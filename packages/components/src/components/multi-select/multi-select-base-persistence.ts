@@ -4,7 +4,6 @@ import { restoreSelection } from './multi-select-persistence.js';
 import { persistNow, restorePersisted, clearPersisted } from './multi-select-persistence.js';
 import { toUrlParam, fromUrlParam } from './multi-select-persistence.js';
 import { permalink, applyPermalink } from './multi-select-persistence.js';
-import { persist } from './multi-select-persistence.js';
 import { MultiSelectBasePerformance } from './multi-select-base-performance.js';
 
 export class MultiSelectBasePersistence extends MultiSelectBasePerformance {
@@ -30,6 +29,4 @@ export class MultiSelectBasePersistence extends MultiSelectBasePerformance {
 
   /** Applies a permalink; unknown or old text changes nothing (A26-F21). */
   applyPermalink(text: string): boolean { return applyPermalink(getMultiSelectHost(this), text); }
-
-  private persist(value: unknown, label: string): void { persist(getMultiSelectHost(this), value, label); }
 }

@@ -5,6 +5,9 @@ import { multiSelectStep } from './ms-keys.js';
 import { MultiSelectKeySet } from './ms-large.js';
 import { multiSelectCanReorder } from './ms-pointer.js';
 import { BulkSelection } from '@warlockcode/warui-core/listbox/bulk-selection';
+import { isGroupDisabled, getMoveAcrossGroups } from './multi-select-groups.js';
+import { groupKeyOf, getActivate } from './multi-select-keyboard.js';
+import { setOpen } from './multi-select-open-state.js';
 
 /** Executes setValueSilently for WarMultiSelect. */
 export function setValueSilently(host: MultiSelectHost, values: readonly unknown[]): void {
@@ -54,13 +57,13 @@ export function selectedValues(host: MultiSelectHost): readonly unknown[] {
 }
 
 /** Executes show for WarMultiSelect. */
-export function show(host: MultiSelectHost): void {
-  host.setOpen(true);
+export function openValue(host: MultiSelectHost): void {
+  setOpen(host, true);
 }
 
 /** Executes hide for WarMultiSelect. */
-export function hide(host: MultiSelectHost): void {
-  host.setOpen(false);
+export function closeValue(host: MultiSelectHost): void {
+  setOpen(host, false);
 }
 
 /** Executes select for WarMultiSelect. */
@@ -136,13 +139,13 @@ export function exportSelection(host: MultiSelectHost, descriptor?: Record<strin
 /** Executes apply for WarMultiSelect. */
 export function apply(host: MultiSelectHost): void {
   host.draftBase = undefined;
-  host.setOpen(false);
+  setOpen(host, false);
   host.emit('apply', { value: [...host.model.values] });
 }
 
 /** Executes cancel for WarMultiSelect. */
-export function cancel(host: MultiSelectHost): void {
-  host.setOpen(false);
+export function closeValue(host: MultiSelectHost): void {
+  setOpen(host, false);
 }
 
 /** Executes moveValue for WarMultiSelect. */
@@ -231,7 +234,7 @@ export function toggle(host: MultiSelectHost, option: OptionItem<unknown>): void
   if (
     option.disabled ||
     host.locked ||
-    host.isGroupDisabled(host.groupKeyOf(option.item))
+    isGroupDisabled(host, groupKeyOf(host, option.item))
   )
     return;
   const committed = host.optionModel.committedOf(option);
@@ -239,14 +242,14 @@ export function toggle(host: MultiSelectHost, option: OptionItem<unknown>): void
   host.model.toggle(committed);
   if (host.filterResetOn.includes('select') && host.query !== '')
     host.setFilter('');
-  if (host.closeOnSelect) host.setOpen(false);
+  if (host.closeOnSelect) setOpen(host, false);
   host.input?.focus();
   host.requestUpdate();
 }
 
 /** Executes move for WarMultiSelect. */
-export function move(host: MultiSelectHost, direction: 1 | -1): void {
-  if (host.moveAcrossGroups(direction)) return;
+export function getMove(host: MultiSelectHost, direction: 1 | -1): void {
+  if (getMoveAcrossGroups(host, direction)) return;
   const next = multiSelectStep(
     host.tracker.index,
     host.results.length,
@@ -255,7 +258,7 @@ export function move(host: MultiSelectHost, direction: 1 | -1): void {
     host.wrapNavigation,
   );
   if (next < 0) return;
-  host.activate(next);
+  getActivate(host, next);
 }
 
 /** Executes isLockedValue for WarMultiSelect. */

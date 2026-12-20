@@ -3,6 +3,8 @@ import type { MultiSelectHost } from './multi-select-host.js';
 import { multiSelectCheckEntry, multiSelectPasteSummary, multiSelectSplitPaste } from './ms-create.js';
 import { multiSelectNormalizeOptions } from './ms-options.js';
 import { MULTI_SELECT_MODERATE_POLICY, MULTI_SELECT_STRICT_POLICY, multiSelectParsePaste, multiSelectSanitizeHtml, multiSelectSanitizeText } from './ms-safety.js';
+import { computeResults } from './multi-select-open-state.js';
+import { persist } from './multi-select-persistence.js';
 
 /** Handles onPaste callback for WarMultiSelect. */
 export function onPaste(host: MultiSelectHost, event: ClipboardEvent): void {
@@ -34,13 +36,13 @@ export function create(host: MultiSelectHost, text: string): boolean {
   host.query = '';
   if (added && !match && host.createScope === 'options')
     host.options = [...multiSelectNormalizeOptions(host.options), value];
-  host.results = host.computeResults();
+  host.results = computeResults(host);
   host.tracker.update(host.results);
   host.tracker.setActiveIndex(-1);
   if (added && !match) {
     host.createdValues = new Set([...host.createdValues, value]);
     host.emit('create', { value: label });
-    if (host.createHandler) host.persist(value, label);
+    if (host.createHandler) persist(host, value, label);
   }
   host.requestUpdate();
   return added;

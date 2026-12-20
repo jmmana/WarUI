@@ -3,7 +3,9 @@ import type { MultiSelectHost } from './multi-select-host.js';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { multiSelectIsTap } from './ms-mobile.js';
 import { multiSelectAutoScrollSpeed, multiSelectExceededSlop, multiSelectIsInsidePress, multiSelectPointerType, multiSelectSupportsHover, multiSelectTouchTarget } from './ms-pointer.js';
-import { pickOptionOnTap, replaceSelectionOnAltClick, selectRangeOnShiftClick, toggleOnModifierClick } from './multi-select-click-modifiers.js';
+import { getOptionOnTap, getReplaceSelectionOnAltClick, setRangeOnShiftClick, toggleOnModifierClick } from './multi-select-click-modifiers.js';
+import { setOpen } from './multi-select-open-state.js';
+import { renderTo } from './multi-select-virtual-scroll.js';
 
 /** Executes onOptionPointerDown for WarMultiSelect. */
 export function onOptionPointerDown(host: MultiSelectHost, event: PointerEvent, option: OptionItem<unknown>,): void {
@@ -42,7 +44,7 @@ export function onOptionPointerDown(host: MultiSelectHost, event: PointerEvent, 
 }
 
 /** Executes onOptionPointerMove for WarMultiSelect. */
-export function onOptionPointerMove(host: MultiSelectHost, event: PointerEvent, option: OptionItem<unknown>,): void {
+export function handleOptionPointerMove(host: MultiSelectHost, event: PointerEvent, option: OptionItem<unknown>,): void {
   const type = multiSelectPointerType(event.pointerType);
   host.lastPointerType = type;
   const index = host.results.indexOf(option);
@@ -59,7 +61,7 @@ export function onOptionPointerMove(host: MultiSelectHost, event: PointerEvent, 
   }
   if (host.drag && (event.buttons & 1) === 1) {
     if (index !== host.drag.start) host.drag.moved = true;
-    if (host.drag.moved) host.paintTo(index);
+    if (host.drag.moved) renderTo(host, index);
     return;
   }
   if (!multiSelectSupportsHover(type) || option.disabled) return;
@@ -74,7 +76,7 @@ export function onOptionPointerMove(host: MultiSelectHost, event: PointerEvent, 
 }
 
 /** Executes onOptionClick for WarMultiSelect. */
-export function onOptionClick(host: MultiSelectHost, event: MouseEvent, option: OptionItem<unknown>): void {
+export function handleOptionClick(host: MultiSelectHost, event: MouseEvent, option: OptionItem<unknown>): void {
   if (host.suppressClick) {
     host.suppressClick = false;
     return;
@@ -93,11 +95,11 @@ export function onOptionClick(host: MultiSelectHost, event: MouseEvent, option: 
   const committed = host.optionModel.committedOf(option);
   const selected = host.model.has(committed);
   if (event.altKey) {
-    replaceSelectionOnAltClick(host, option, index, committed);
+    getReplaceSelectionOnAltClick(host, option, index, committed);
     return;
   }
   if (event.shiftKey && host.rangeAnchor >= 0) {
-    selectRangeOnShiftClick(host, option, index);
+    setRangeOnShiftClick(host, option, index);
     return;
   }
   if (event.ctrlKey || event.metaKey) {
@@ -109,10 +111,10 @@ export function onOptionClick(host: MultiSelectHost, event: MouseEvent, option: 
     host.longPressSelect &&
     !host.selectionMode
   ) {
-    pickOptionOnTap(host, option, committed);
+    getOptionOnTap(host, option, committed);
     return;
   }
-  if (!host.pointerAllowed(option, 'click', !selected)) return;
+  if (!pointerAllowed(host, option, 'click', !selected)) return;
   host.rangeAnchor = index;
   host.toggle(option);
 }
@@ -172,7 +174,7 @@ export function touchEnd(host: MultiSelectHost, commit: boolean): void {
 }
 
 /** Handles onDocPointerDown callback for WarMultiSelect. */
-export function onDocPointerDown(host: MultiSelectHost, event: PointerEvent): void {
+export function handleDocPointerDown(host: MultiSelectHost, event: PointerEvent): void {
   if (!host.open) return;
   const inside = multiSelectIsInsidePress(
     event.composedPath(),
@@ -184,7 +186,7 @@ export function onDocPointerDown(host: MultiSelectHost, event: PointerEvent): vo
     host.keepOpen = !own;
     return;
   }
-  host.setOpen(false);
+  setOpen(host, false);
   if (!host.outsidePassThrough) {
     event.preventDefault();
     event.stopPropagation();
@@ -205,7 +207,7 @@ export function onDocPointerDown(host: MultiSelectHost, event: PointerEvent): vo
 }
 
 /** Handles onDocPointerMove callback for WarMultiSelect. */
-export function onDocPointerMove(host: MultiSelectHost, event: PointerEvent): void {
+export function handleDocPointerMove(host: MultiSelectHost, event: PointerEvent): void {
   if (!host.drag) return;
   const list = host.renderRoot.querySelector<HTMLElement>('[part=listbox]');
   if (!list) return;
@@ -215,15 +217,15 @@ export function onDocPointerMove(host: MultiSelectHost, event: PointerEvent): vo
     box.top,
     box.bottom,
   );
-  if (host.autoSpeed !== 0 && !host.autoFrame) host.autoScrollLoop();
+  if (host.autoSpeed !== 0 && !host.autoFrame) getAutoScrollLoop(host);
 }
 
 /** Executes autoScrollLoop for WarMultiSelect. */
-export function autoScrollLoop(host: MultiSelectHost): void {
+export function getAutoScrollLoop(host: MultiSelectHost): void {
   host.autoFrame = requestAnimationFrame(() => {
     host.autoFrame = 0;
-    host.autoScrollStep();
-    if (host.drag && host.autoSpeed !== 0) host.autoScrollLoop();
+    autoScrollStep(host);
+    if (host.drag && host.autoSpeed !== 0) getAutoScrollLoop(host);
   });
 }
 

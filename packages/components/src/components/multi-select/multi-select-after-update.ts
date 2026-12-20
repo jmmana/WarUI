@@ -1,6 +1,11 @@
 import type { MultiSelectHost } from './multi-select-host.js';
 import type { WarMultiSelect } from './war-multi-select.js';
 import type { PropertyValues } from 'lit';
+import { handleRunAsync } from './multi-select-data-source.js';
+import { syncForm } from './multi-select-form.js';
+import { afterStateChange } from './multi-select-open-state.js';
+import { applySlots } from './multi-select-theming.js';
+import { measureRendered } from './multi-select-virtual-scroll.js';
 
 /** Reports the active option when it changed. */
 export function announceActiveOption(host: MultiSelectHost) {
@@ -47,7 +52,7 @@ export function restorePersistedOnce(host: MultiSelectHost, changed: PropertyVal
 }
 
 /** Mirrors the open, focused and validity state onto host attributes. */
-export function reflectStateAttributes(host: MultiSelectHost) {
+export function getReflectStateAttributes(host: MultiSelectHost) {
   host.toggleAttribute('data-mobile', host.mobileNow);
   host.style.setProperty(
     '--war-ms-panel-duration',
@@ -64,10 +69,10 @@ export function reflectStateAttributes(host: MultiSelectHost) {
   host.toggleAttribute('data-readonly', host.readonly);
   host.toggleAttribute('data-loading', host.source?.state === 'loading');
   host.toggleAttribute('data-invalid', host.errorsVisible);
-  host.applySlots();
+  applySlots(host);
   host.toggleAttribute('data-filled', host.model.values.length > 0);
   host.setAttribute('data-state', host.uiState);
-  host.measureRendered();
+  measureRendered(host);
 }
 
 /** Moves focus back to the roving chip after a render. */
@@ -98,8 +103,8 @@ export function syncFormValidity(host: MultiSelectHost, changed: PropertyValues<
   ) {
     if (changed.has('value') && host.serverIssues.length > 0)
       host.serverIssues = [];
-    host.syncForm();
-    if (changed.has('value')) host.runAsync();
-    host.afterStateChange();
+    syncForm(host);
+    if (changed.has('value')) handleRunAsync(host);
+    afterStateChange(host);
   }
 }

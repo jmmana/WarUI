@@ -6,6 +6,9 @@ import { multiSelectLoadMoreNeeded, multiSelectQueryAllowed } from './ms-large.j
 import { MultiSelectModuleLoader } from './ms-perf.js';
 import { multiSelectWithTimeout } from './ms-safety.js';
 import { AsyncSource } from '@warlockcode/warui-core/listbox/async-source';
+import { syncForm } from './multi-select-form.js';
+import { afterStateChange } from './multi-select-open-state.js';
+import { siblingValues } from './multi-select-selection.js';
 
 /** Executes checkLoadMore for WarMultiSelect. */
 export function checkLoadMore(host: MultiSelectHost, lastVisible: number): boolean {
@@ -63,26 +66,26 @@ export function retryLoadChildren(host: MultiSelectHost, id: unknown): Promise<b
 }
 
 /** Executes runAsync for WarMultiSelect. */
-export function runAsync(host: MultiSelectHost): void {
+export function handleRunAsync(host: MultiSelectHost): void {
   if (host.asyncValidators.length === 0) return;
   const values = [...host.model.values];
   host.toggleAttribute('data-pending', true);
   void host.asyncRunner
     .run(host.asyncValidators, values, {
       options: values,
-      siblings: host.siblingValues(),
+      siblings: siblingValues(host),
     })
     .then((issues) => {
       if (!issues) return;
       host.asyncIssues = issues;
-      host.syncForm();
-      host.afterStateChange();
+      syncForm(host);
+      afterStateChange(host);
     });
 }
 
 /** Executes setupSource for WarMultiSelect. */
-export function setupSource(host: MultiSelectHost): void {
-  host.teardownSource();
+export function getSetupSource(host: MultiSelectHost): void {
+  teardownSource(host);
   if (!host.dataSource) return;
   const user = host.dataSource;
   const note = (phase: MultiSelectRequestPhase, query: string): void => {

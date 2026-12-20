@@ -1,23 +1,21 @@
 import { BulkSelection } from '@warlockcode/warui-core/listbox/bulk-selection';
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { getMultiSelectHost } from './multi-select-host.js';
-import { selectedValues, show, hide, select, deselect, clear, invert, canonicalValue, normalizeAll } from './multi-select-selection.js';
+import { selectedValues, openValue, closeValue, select, deselect, clear, invert } from './multi-select-selection.js';
 import { bulkSelectAll, selectionSummary } from './multi-select-selection.js';
-import { exportSelection, apply, cancel, moveValue, orderedValue, isSelected } from './multi-select-selection.js';
+import { exportSelection, apply, closeValue, moveValue, orderedValue, isSelected } from './multi-select-selection.js';
 import { setValueSilently, batch } from './multi-select-selection.js';
 import { setValue } from './multi-select-selection.js';
-import { siblingValues } from './multi-select-selection.js';
-import { isLockedValue } from './multi-select-selection.js';
-import { bulk, onBulk, toggle, move } from './multi-select-selection.js';
+import { bulk, onBulk, toggle, getMove } from './multi-select-selection.js';
 import { MultiSelectBaseSearch } from './multi-select-base-search.js';
 
 export class MultiSelectBaseSelection extends MultiSelectBaseSearch {
   /** The selected values. */
   get selectedValues(): readonly unknown[] { return selectedValues(getMultiSelectHost(this)); }
 
-  show(): void { show(getMultiSelectHost(this)); }
+  show(): void { openValue(getMultiSelectHost(this)); }
 
-  hide(): void { hide(getMultiSelectHost(this)); }
+  hide(): void { closeValue(getMultiSelectHost(this)); }
 
   /** Adds a value by code. Returns whether the selection changed. */
   select(value: unknown): boolean { return select(getMultiSelectHost(this), value); }
@@ -28,11 +26,6 @@ export class MultiSelectBaseSelection extends MultiSelectBaseSearch {
 
   /** Selects every visible option that is not selected, or the other way round. */
   invert(): boolean { return invert(getMultiSelectHost(this)); }
-
-  /** First earlier value equal to v under isOptionEqual, so equal values share one key. */
-  private canonicalValue(v: unknown): unknown { return canonicalValue(getMultiSelectHost(this), v); }
-
-  private normalizeAll(items: readonly unknown[]): readonly unknown[] { return normalizeAll(getMultiSelectHost(this), items); }
 
   /** Selects every enabled option in one batched change (F25). */
   bulkSelectAll(scope: 'all' | 'visible' = 'all'): boolean { return bulkSelectAll(getMultiSelectHost(this), scope); }
@@ -47,7 +40,7 @@ export class MultiSelectBaseSelection extends MultiSelectBaseSearch {
   apply(): void { apply(getMultiSelectHost(this)); }
 
   /** Discards a deferred draft and closes the panel. */
-  cancel(): void { cancel(getMultiSelectHost(this)); }
+  cancel(): void { closeValue(getMultiSelectHost(this)); }
 
   /** Moves a chip from one position to another. */
   moveValue(from: number, to: number): boolean { return moveValue(getMultiSelectHost(this), from, to); }
@@ -67,15 +60,11 @@ export class MultiSelectBaseSelection extends MultiSelectBaseSearch {
   /** Sets the value, optionally without emitting change (A20-F14). */
   setValue(values: readonly unknown[], options: { silent?: boolean } = {},): void { setValue(getMultiSelectHost(this), values, options); }
 
-  private siblingValues(): Record<string, unknown> { return siblingValues(getMultiSelectHost(this)); }
-
-  private isLockedValue(value: unknown): boolean { return isLockedValue(getMultiSelectHost(this), value); }
-
   private bulk(): BulkSelection<unknown> { return bulk(getMultiSelectHost(this)); }
 
   private readonly onBulk = (): void => onBulk(getMultiSelectHost(this));
 
   private toggle(option: OptionItem<unknown>): void { toggle(getMultiSelectHost(this), option); }
 
-  private move(direction: 1 | -1): void { move(getMultiSelectHost(this), direction); }
+  private move(direction: 1 | -1): void { getMove(getMultiSelectHost(this), direction); }
 }

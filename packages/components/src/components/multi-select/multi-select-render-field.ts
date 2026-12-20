@@ -3,6 +3,12 @@ import { multiSelectPlaceholderFor } from './ms-mobile.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
+import { kbGroupKeys } from './multi-select-keyboard.js';
+import { computeResults, setOpen } from './multi-select-open-state.js';
+import { renderKeyHelp } from './multi-select-render-chips.js';
+import { renderVirtual, renderGroups, renderVirtualGroups } from './multi-select-render-groups.js';
+import { renderOption, bulkPressed } from './multi-select-render-options.js';
+import { renderCreateRow } from './multi-select-render-panel.js';
 
 /** Renders the combobox text input. */
 export function renderSearchInput(host: MultiSelectHost, values: readonly unknown[], listId: string, active: MultiSelectHost['tracker']['active']) {
@@ -16,7 +22,7 @@ export function renderSearchInput(host: MultiSelectHost, values: readonly unknow
         aria-haspopup="listbox"
         aria-expanded=${String(host.open)}
         aria-controls=${listId}
-        aria-activedescendant=${ifDefined(host.open && host.focusStrategy !== 'roving' ? (host.activeGroup !== undefined ? `${host.uid}-group-${host.kbGroupKeys().indexOf(host.activeGroup)}` : active ? `${host.uid}-opt-${active.id}` : undefined) : undefined)}
+        aria-activedescendant=${ifDefined(host.open && host.focusStrategy !== 'roving' ? (host.activeGroup !== undefined ? `${host.uid}-group-${kbGroupKeys(host).indexOf(host.activeGroup)}` : active ? `${host.uid}-opt-${active.id}` : undefined) : undefined)}
         aria-label=${ifDefined(host.label || undefined)}
         aria-required=${ifDefined(host.required ? 'true' : undefined)}
         aria-invalid=${ifDefined(host.errorsVisible ? 'true' : undefined)}
@@ -26,7 +32,7 @@ export function renderSearchInput(host: MultiSelectHost, values: readonly unknow
         @compositionend=${() => {
           if (host.filterDuringComposition) return;
           host.source?.input(host.query);
-          host.results = host.computeResults();
+          host.results = computeResults(host);
           host.tracker.update(host.results);
           host.requestUpdate();
         }}
@@ -37,7 +43,7 @@ export function renderSearchInput(host: MultiSelectHost, values: readonly unknow
         @paste=${host.onPaste}
         @keydown=${host.onKeydown}
         @click=${() => {
-          if (host.openOn.includes('click')) host.setOpen(true);
+          if (host.openOn.includes('click')) setOpen(host, true);
         }}
       />
   `;
@@ -57,7 +63,7 @@ export function renderControlButtons(host: MultiSelectHost) {
               @mousedown=${(e: Event) => e.preventDefault()}
               @click=${() => {
                 host.input?.focus();
-                host.setOpen(!host.open);
+                setOpen(host, !host.open);
               }}
             >
               ▾
@@ -69,7 +75,7 @@ export function renderControlButtons(host: MultiSelectHost) {
           ? html`<button
               part="bulk"
               type="button"
-              aria-pressed=${host.bulkPressed()}
+              aria-pressed=${bulkPressed(host)}
               @click=${host.onBulk}
             >
               ${
@@ -113,9 +119,9 @@ export function renderListbox(host: MultiSelectHost, listId: string) {
         style=${styleMap(getListboxStyle(host))}
         @scroll=${host.onScroll}
       >
-        ${host.renderCreateRow('first')}
+        ${renderCreateRow(host, 'first')}
         ${renderListContent(host)}
-        ${host.renderCreateRow('last')}
+        ${renderCreateRow(host, 'last')}
       </div>
   `;
 }
@@ -148,12 +154,12 @@ function renderListContent(host: MultiSelectHost) {
             : host.panelLayout === 'columns' && host.treeData.length > 0
               ? host.renderFeature('columns')
               : host.virtualActive
-                ? host.renderVirtual()
+                ? renderVirtual(host)
                 : host.virtualGroups
-                  ? host.renderVirtualGroups()
+                  ? renderVirtualGroups(host)
                   : host.groupRows
-                    ? host.renderGroups()
-                    : host.results.map((option) => host.renderOption(option))
+                    ? renderGroups(host)
+                    : host.results.map((option) => renderOption(host, option))
         }
   `;
 }
@@ -184,7 +190,7 @@ export function renderPanelFooter(host: MultiSelectHost) {
             </div>`
           : nothing
       }
-      ${host.helpOpen ? host.renderKeyHelp() : nothing}
+      ${host.helpOpen ? renderKeyHelp(host) : nothing}
       <span part="status" role="status" aria-live=${host.announcePoliteness}
         >${host.announcement}</span
       >

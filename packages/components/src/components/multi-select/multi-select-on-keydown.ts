@@ -1,6 +1,8 @@
 import type { MultiSelectHost } from './multi-select-host.js';
 import { handleTypedKey } from './multi-select-typed-keys.js';
-import { closeListOnKey, extendRangeToEdgeOnKey, focusTagsOnKey, handleEscapeKey, jumpActiveOnKey, moveActiveOnKey, pageActiveOnKey, selectAllOnKey, selectRangeOnKey, stepHistoryOnKey, toggleActiveOnKey } from './multi-select-key-actions.js';
+import { closeListOnKey, getExtendRangeToEdgeOnKey, focusTagsOnKey, handleEscapeKey, getJumpActiveOnKey, getMoveActiveOnKey, getPageActiveOnKey, selectAllOnKey, setRangeOnKey, stepHistoryOnKey, toggleActiveOnKey } from './multi-select-key-actions.js';
+import { setOpen } from './multi-select-open-state.js';
+import { getExtendRange } from './multi-select-selection-range.js';
 
 /** Handles onKeydown callback for WarMultiSelect. */
 export function onKeydown(host: MultiSelectHost, event: KeyboardEvent): void {
@@ -22,12 +24,12 @@ export function onKeydown(host: MultiSelectHost, event: KeyboardEvent): void {
     )
   )
     return;
-  if (dispatchKeyAction(host, event, input, action)) return;
+  if (emitKeyAction(host, event, input, action)) return;
   handleTypedKey(host, event, input);
 }
 
 /** Runs the command bound to the key action; true when one handled the key. */
-function dispatchKeyAction(
+function emitKeyAction(
   host: MultiSelectHost,
   event: KeyboardEvent,
   input: HTMLInputElement,
@@ -36,22 +38,22 @@ function dispatchKeyAction(
   switch (action) {
     case 'open':
       event.preventDefault();
-      host.setOpen(true);
+      setOpen(host, true);
       return true;
     case 'close':
       closeListOnKey(host, event);
       return true;
     case 'next':
     case 'prev':
-      moveActiveOnKey(host, event, action);
+      getMoveActiveOnKey(host, event, action);
       return true;
     case 'first':
     case 'last':
-      jumpActiveOnKey(host, event, action);
+      getJumpActiveOnKey(host, event, action);
       return true;
     case 'pageUp':
     case 'pageDown': {
-      pageActiveOnKey(host, event, action);
+      getPageActiveOnKey(host, event, action);
       return true;
     }
     case 'toggle': {
@@ -63,12 +65,12 @@ function dispatchKeyAction(
       return true;
     }
     default:
-      return dispatchSelectionKeyAction(host, event, input, action);
+      return emitSelectionKeyAction(host, event, input, action);
   }
 }
 
 /** Runs the selection, range, tag and help commands bound to the key action. */
-function dispatchSelectionKeyAction(
+function emitSelectionKeyAction(
   host: MultiSelectHost,
   event: KeyboardEvent,
   input: HTMLInputElement,
@@ -85,15 +87,15 @@ function dispatchSelectionKeyAction(
     case 'rangeNext':
     case 'rangePrev':
       event.preventDefault();
-      if (!host.open) host.setOpen(true);
-      host.extendRange(action === 'rangeNext' ? 1 : -1);
+      if (!host.open) setOpen(host, true);
+      getExtendRange(host, action === 'rangeNext' ? 1 : -1);
       return true;
     case 'rangeSelect':
-      selectRangeOnKey(host, event);
+      setRangeOnKey(host, event);
       return true;
     case 'rangeToFirst':
     case 'rangeToLast':
-      extendRangeToEdgeOnKey(host, event, action);
+      getExtendRangeToEdgeOnKey(host, event, action);
       return true;
     case 'tagsFocus':
       focusTagsOnKey(host, event, input);

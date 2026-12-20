@@ -3,6 +3,8 @@ import { multiSelectPointerType } from './ms-pointer.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { renderControlButtons, renderFieldMessages, renderListbox, renderPanelFooter, renderSearchInput } from './multi-select-render-field.js';
+import { setOpen } from './multi-select-open-state.js';
+import { renderTagMenu, renderChips } from './multi-select-render-chips.js';
 
 /** Executes renderFailed for WarMultiSelect. */
 export function renderFailed(host: MultiSelectHost) {
@@ -58,7 +60,7 @@ export function renderCreateRow(host: MultiSelectHost, position: 'first' | 'last
 
 /** Executes render for WarMultiSelect. */
 export function render(host: MultiSelectHost) {
-  if (host.nativeActive) return host.renderNative();
+  if (host.nativeActive) return renderNative(host);
   const listId = `${host.uid}-list`;
   const active = host.tracker.active;
   const values = host.model.values;
@@ -71,18 +73,18 @@ export function render(host: MultiSelectHost) {
         if (!host.focused)
           host.emit('focus', { relatedTarget: e.relatedTarget });
         host.focused = true;
-        if (host.openOn.includes('focus')) host.setOpen(true);
+        if (host.openOn.includes('focus')) setOpen(host, true);
       }}
       @focusout=${host.onFocusout}
       @click=${(e: Event) => {
         if (e.target !== e.currentTarget || host.locked) return;
         host.input?.focus();
-        if (host.openOn.includes('click')) host.setOpen(true);
+        if (host.openOn.includes('click')) setOpen(host, true);
       }}
     >
       ${host.label && host.labelPlacement !== 'top' ? html`<span part="label" data-placement=${host.labelPlacement}>${host.label}</span>` : nothing}
       ${host.prefixText ? html`<span part="prefix">${host.prefixText}</span>` : nothing}
-      ${host.renderTagMenu()}${host.renderFeature('toolbar')}${host.renderChips(values)}${host.renderFailed()}
+      ${renderTagMenu(host)}${host.renderFeature('toolbar')}${renderChips(host, values)}${renderFailed(host)}
       ${renderSearchInput(host, values, listId, active)}
       ${host.suffixText ? html`<span part="suffix">${host.suffixText}</span>` : nothing}
       ${renderControlButtons(host)}

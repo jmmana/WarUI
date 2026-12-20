@@ -3,6 +3,10 @@ import type { MultiChange } from '@warlockcode/warui-core/listbox/multi-value-mo
 import { multiSelectSortSelected } from './ms-option-view.js';
 import { multiSelectEnforceGroupLimits } from './ms-tree.js';
 import { MultiValueModel } from '@warlockcode/warui-core/listbox/multi-value-model';
+import { labelOf } from './multi-select-accessibility.js';
+import { syncForm } from './multi-select-form.js';
+import { getGroupOfValue } from './multi-select-groups.js';
+import { canonicalValue, isLockedValue } from './multi-select-selection.js';
 
 /** Executes createModel for WarMultiSelect. */
 export function createModel(host: MultiSelectHost): MultiValueModel<unknown> {
@@ -16,19 +20,19 @@ export function createModel(host: MultiSelectHost): MultiValueModel<unknown> {
     serializeMode: host.serializeMode,
     delimiter: host.delimiter,
     reorderable: host.reorderable,
-    locked: (value: unknown) => host.isLockedValue(value),
+    locked: (value: unknown) => isLockedValue(host, value),
     orphans: host.orphans,
     ...(host.beforeChange ||
     Object.keys(host.groupLimits).length > 0 ||
     host.selectedSort !== 'insertion'
       ? {
-          beforeChange: (change: { value: readonly unknown[]; previousValue: readonly unknown[]; reason: string }) => vetChange(host, change),
+          beforeChange: (change: { value: readonly unknown[]; previousValue: readonly unknown[]; reason: string }) => getVetChange(host, change),
         }
       : {}),
     ...((host.isOptionEqual ?? host.valueEquals)
-      ? { valueKey: (v: unknown) => host.canonicalValue(v) }
+      ? { valueKey: (v: unknown) => canonicalValue(host, v) }
       : {}),
-    onChange: (change) => host.handleChange(change),
+    onChange: (change) => handleChange(host, change),
     onLimitReached: ({ kind, limit }) => {
       host.emit('limit', { kind, limit });
     },
@@ -36,14 +40,14 @@ export function createModel(host: MultiSelectHost): MultiValueModel<unknown> {
 }
 
 /** Applies the group limits, the user hook and the sort order to a pending change. */
-function vetChange(
+function getVetChange(
   host: MultiSelectHost,
   change: { value: readonly unknown[]; previousValue: readonly unknown[]; reason: string },
 ) {
     const limited = multiSelectEnforceGroupLimits(
       change.previousValue,
       change.value,
-      (v) => host.groupOfValue(v),
+      (v) => getGroupOfValue(host, v),
       host.groupLimits,
     );
     if (limited !== change.value) return false;
@@ -60,7 +64,7 @@ function vetChange(
         host.optionModel.options.findIndex(
           (o) => host.optionModel.committedOf(o) === v,
         ),
-      (v) => host.labelOf(v),
+      (v) => labelOf(host, v),
     );
     return sorted === change.value ? undefined : sorted;
 }
@@ -77,7 +81,7 @@ export function handleChange(host: MultiSelectHost, change: MultiChange<unknown>
   host.value = change.value;
   host.syncing = false;
   host.tick++;
-  host.syncForm();
+  syncForm(host);
   if (host.silent) return;
   if (host.changeDepth >= host.maxReentrantDepth) {
     host.emit('reentrancy-error', { depth: host.changeDepth });

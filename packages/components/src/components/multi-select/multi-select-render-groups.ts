@@ -4,6 +4,8 @@ import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
+import { getKbGroupChecked } from './multi-select-keyboard.js';
+import { renderOption } from './multi-select-render-options.js';
 
 /** Executes renderGroupHeader for WarMultiSelect. */
 export function renderGroupHeader(host: MultiSelectHost, header: GroupHeaderRow, options: OptionItem<unknown>[], index: number,) {
@@ -14,7 +16,7 @@ export function renderGroupHeader(host: MultiSelectHost, header: GroupHeaderRow,
       role=${host.groupKeyboard ? 'option' : 'presentation'}
       id="${host.uid}-group-${index}"
       aria-checked=${ifDefined(
-        host.groupKeyboard ? host.kbGroupChecked(header.key) : undefined,
+        host.groupKeyboard ? getKbGroupChecked(host, header.key) : undefined,
       )}
       ?data-active=${host.activeGroup === header.key}
     >
@@ -100,7 +102,7 @@ export function groupFlat(host: MultiSelectHost) {
 
 /** Executes renderVirtualGroups for WarMultiSelect. */
 export function renderVirtualGroups(host: MultiSelectHost) {
-  const { rows, total } = host.groupFlat();
+  const { rows, total } = groupFlat(host);
   const from = host.listScroll - host.itemHeight * 4;
   const to = host.listScroll + host.listHeight + host.itemHeight * 4;
   const shown = rows.filter((r) => r.top + r.height >= from && r.top <= to);
@@ -125,10 +127,10 @@ export function renderVirtualGroups(host: MultiSelectHost) {
               role="group"
               aria-labelledby="${host.uid}-group-${r.group}"
             >
-              ${host.renderGroupHeader(r.header, r.options ?? [], r.group)}
+              ${renderGroupHeader(host, r.header, r.options ?? [], r.group)}
             </div>`
           : r.option
-            ? host.renderOption(r.option, {
+            ? renderOption(host, r.option, {
                 index: host.results.indexOf(r.option),
                 total: host.results.length,
                 height: r.height,
@@ -165,7 +167,7 @@ export function renderVirtual(host: MultiSelectHost) {
       })}
     >
       ${host.results.slice(visible.start, visible.end).map((option, i) =>
-        host.renderOption(option, {
+        renderOption(host, option, {
           index: visible.start + i,
           total: host.results.length,
           height,
@@ -190,8 +192,8 @@ export function renderGroups(host: MultiSelectHost) {
         role="group"
         aria-labelledby="${host.uid}-group-${index}"
       >
-        ${host.renderGroupHeader(header, options, index)}
-        ${options.map((option) => host.renderOption(option))}
+        ${renderGroupHeader(host, header, options, index)}
+        ${options.map((option) => renderOption(host, option))}
       </div>`,
   );
 }

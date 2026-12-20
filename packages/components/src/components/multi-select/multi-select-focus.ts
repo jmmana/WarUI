@@ -1,6 +1,8 @@
 import type { MultiSelectTagMove } from './ms-keys.js';
 import type { MultiSelectHost } from './multi-select-host.js';
 import { multiSelectFocusInIframe, multiSelectIsInsidePress } from './ms-pointer.js';
+import { chipElements } from './multi-select-accessibility.js';
+import { setOpen } from './multi-select-open-state.js';
 
 /** Executes focus for WarMultiSelect. */
 export function focus(host: MultiSelectHost, options?: FocusOptions): void {
@@ -8,7 +10,7 @@ export function focus(host: MultiSelectHost, options?: FocusOptions): void {
 }
 
 /** Handles onFocusout callback for WarMultiSelect. */
-export function onFocusout(host: MultiSelectHost, event: FocusEvent): void {
+export function handleFocusout(host: MultiSelectHost, event: FocusEvent): void {
   if (host.renderRoot.contains(event.relatedTarget as Node | null)) return;
   if (host.keepOpen) {
     host.keepOpen = false;
@@ -20,7 +22,7 @@ export function onFocusout(host: MultiSelectHost, event: FocusEvent): void {
   host.markAsTouched();
   if (host.commitOnBlur && host.allowCreate && host.query.trim() !== '')
     host.create(host.query);
-  host.setOpen(false);
+  setOpen(host, false);
 }
 
 /** Executes getActiveOption for WarMultiSelect. */
@@ -62,18 +64,18 @@ export function moveActive(host: MultiSelectHost, step: number): number {
 }
 
 /** Handles onWindowBlur callback for WarMultiSelect. */
-export function onWindowBlur(host: MultiSelectHost): void {
+export function handleWindowBlur(host: MultiSelectHost): void {
   if (!host.open || !multiSelectFocusInIframe(document)) return;
   const frame = document.activeElement;
   if (frame && multiSelectIsInsidePress([frame], host, host.outsideIgnore))
     return;
-  host.setOpen(false);
+  setOpen(host, false);
 }
 
 /** Executes focusTag for WarMultiSelect. */
 export function focusTag(host: MultiSelectHost, move: MultiSelectTagMove): void {
   if (move.to === 'input') host.input?.focus();
-  else if (move.to === 'tag') host.chipElements()[move.index]?.focus();
+  else if (move.to === 'tag') chipElements(host)[move.index]?.focus();
 }
 
 /** Computes nativeActive for WarMultiSelect. */
