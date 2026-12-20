@@ -5,10 +5,14 @@ import {
   getButtonGroupHost,
 } from './button-group-host.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
-import { stopAll } from './button-group-update-hooks.js';
+import { closeAll } from './button-group-update-hooks.js';
 import { warButtonGroupTestHooks } from './button-group-reliability.js';
 import type { WarButtonGroup } from './war-button-group.js';
 import { ButtonGroupLocaleBase } from './button-group-base-locale.js';
+import { getActiveClock } from './button-group-metrics.js';
+import { applyReleaseObservers, syncObservers, applyRestoreFocusIfInside } from './button-group-error-recovery.js';
+import { syncTheme, syncStates } from './button-group-theme-sync.js';
+import { measure, applyRelease } from './button-group-overflow-fit.js';
 
 /** Holds the menu state, connect, disconnect and event emitting of the button group. */
 export class ButtonGroupLifecycleBase extends ButtonGroupLocaleBase {
@@ -46,7 +50,7 @@ export class ButtonGroupLifecycleBase extends ButtonGroupLocaleBase {
       if (docEl) {
         const themeObserver = new MutationObserver((records) => {
           if (records.every((record) => record.target === this)) return;
-          getButtonGroupHost(this).syncTheme();
+          syncTheme(getButtonGroupHost(this));
           this.requestUpdate();
         });
         themeObserver.observe(docEl, {
@@ -73,7 +77,7 @@ export class ButtonGroupLifecycleBase extends ButtonGroupLocaleBase {
       this.cspLightDisposer?.();
       this.cspLightDisposer = undefined;
     });
-    this.disposables.add(() => this.stopAll());
+    this.disposables.add(() => closeAll(getButtonGroupHost(this)));
   }
 
   /** Computes doc el for connectedCallback. */
@@ -127,7 +131,7 @@ export class ButtonGroupLifecycleBase extends ButtonGroupLocaleBase {
     const win = this.ownerDocument.defaultView;
     if (win) {
       const onViewport = (): void => {
-        getButtonGroupHost(this).measure(this.getBoundingClientRect().width);
+        measure(getButtonGroupHost(this), this.getBoundingClientRect().width);
       };
       win.addEventListener('resize', onViewport);
       win.addEventListener('orientationchange', onViewport);
@@ -143,11 +147,11 @@ export class ButtonGroupLifecycleBase extends ButtonGroupLocaleBase {
     );
     const onEnter = (): void => {
       this.stateHovered = true;
-      getButtonGroupHost(this).syncStates();
+      syncStates(getButtonGroupHost(this));
     };
     const onLeave = (): void => {
       this.stateHovered = false;
-      getButtonGroupHost(this).syncStates();
+      syncStates(getButtonGroupHost(this));
     };
     this.addEventListener('pointerenter', onEnter);
     this.addEventListener('pointerleave', onLeave);
@@ -183,10 +187,10 @@ export class ButtonGroupLifecycleBase extends ButtonGroupLocaleBase {
     this.addEventListener('click', getButtonGroupHost(this).onClick);
     this.disposables.add(() => this.removeEventListener('click', getButtonGroupHost(this).onClick)
     );
-    this.disposables.add(() => getButtonGroupHost(this).activeClock.clearTimeout(this.feedbackTimer)
+    this.disposables.add(() => getActiveClock(getButtonGroupHost(this)).clearTimeout(this.feedbackTimer)
     );
-    getButtonGroupHost(this).syncObservers();
-    this.disposables.add(() => getButtonGroupHost(this).releaseObservers());
+    syncObservers(getButtonGroupHost(this));
+    this.disposables.add(() => applyReleaseObservers(getButtonGroupHost(this)));
     this.disposables.add(() => this.closeDisposer?.());
     this.addEventListener('click', getButtonGroupHost(this).onCapture, true);
     this.disposables.add(() => this.removeEventListener(
@@ -211,15 +215,10 @@ export class ButtonGroupLifecycleBase extends ButtonGroupLocaleBase {
     }
   }
 
-  /** Stops timers and pending work; late results of an unmounted group are ignored. */
-  protected stopAll(): void {
-    stopAll(getButtonGroupHost(this));
-  }
-
   override disconnectedCallback(): void {
-    getButtonGroupHost(this).restoreFocusIfInside();
+    applyRestoreFocusIfInside(getButtonGroupHost(this));
     super.disconnectedCallback();
-    for (const button of this.known) getButtonGroupHost(this).release(button);
+    for (const button of this.known) applyRelease(getButtonGroupHost(this), button);
     this.known.clear();
     this.lastObservedSize = undefined;
   }
@@ -233,7 +232,7 @@ export class ButtonGroupLifecycleBase extends ButtonGroupLocaleBase {
       this.eventsRing.push({
         type: `war-${name}`,
         detail,
-        at: getButtonGroupHost(this).activeClock.now(),
+        at: getActiveClock(getButtonGroupHost(this)).now(),
       });
     }
     return super.emit(name, detail, options);

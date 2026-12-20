@@ -1,9 +1,13 @@
 import type { ButtonGroupHost } from './button-group-host.js';
 import { nextRovingIndex, findTypeaheadMatch } from './button-group-toolbar.js';
+import { getAxis, getTextDirection, getVisibleButtons, isShortcutsEnabled } from './button-group-layout-state.js';
+import { buttonValue } from './button-group-value-queries.js';
+import { getRovingElements } from './button-group-options-range.js';
+import { isElementDisabled, focusElement, syncRoving } from './button-group-roving-keyboard.js';
 
 /** Handles is shortcuts enabled for onGroupKeyDown. */
 export function handleIsShortcutsEnabled(host: ButtonGroupHost, event: KeyboardEvent, path: EventTarget[]) {
-  if (host.isShortcutsEnabled &&
+  if (isShortcutsEnabled(host) &&
     !event.ctrlKey &&
     !event.metaKey &&
     !event.altKey &&
@@ -15,15 +19,15 @@ export function handleIsShortcutsEnabled(host: ButtonGroupHost, event: KeyboardE
 
 /** Computes items for on group key down for onGroupKeyDown. */
 export function computeItemsForOnGroupKeyDown(host: ButtonGroupHost, path: EventTarget[], event: KeyboardEvent) {
-  const items = host.rovingElements();
+  const items = getRovingElements(host);
   const currentIdx = items.findIndex((el) => path.includes(el));
   const activeIdx = currentIdx >= 0 ? currentIdx : host.rovingIndex;
   const next = nextRovingIndex(
-    items.map((el) => ({ disabled: host.isElementDisabled(el) })),
+    items.map((el) => ({ disabled: isElementDisabled(host, el) })),
     activeIdx,
     event.key,
-    host.axis,
-    host.textDirection,
+    getAxis(host),
+    getTextDirection(host),
     host.rovingWrap
   );
   return { next, items };
@@ -33,10 +37,10 @@ export function computeItemsForOnGroupKeyDown(host: ButtonGroupHost, path: Event
 export function computeTarget(event: KeyboardEvent, host: ButtonGroupHost, next: number, items: HTMLElement[]) {
   event.preventDefault();
   host.rovingIndex = next;
-  host.syncRoving();
+  syncRoving(host);
   const target = items[next]!;
-  host.focusElement(target);
-  const value = target.localName === 'war-button' ? host.buttonValue(target) : null;
+  focusElement(host, target);
+  const value = target.localName === 'war-button' ? buttonValue(host, target) : null;
   host.emit('button-group-roving-change', {
     index: next,
     value,
@@ -47,7 +51,7 @@ export function computeTarget(event: KeyboardEvent, host: ButtonGroupHost, next:
 
 /** Computes buttons for onGroupKeyDown. */
 export function computeButtons(host: ButtonGroupHost, path: EventTarget[], event: KeyboardEvent) {
-  const buttons = host.visibleButtons();
+  const buttons = getVisibleButtons(host);
   const currentIdx = buttons.findIndex((b) => path.includes(b));
   host.typeaheadQuery += event.key;
   clearTimeout(host.typeaheadTimer);
@@ -57,7 +61,7 @@ export function computeButtons(host: ButtonGroupHost, path: EventTarget[], event
   const matchIdx = findTypeaheadMatch(
     buttons.map((b) => ({
       label: host.text(b),
-      disabled: host.isElementDisabled(b),
+      disabled: isElementDisabled(host, b),
     })),
     host.typeaheadQuery,
     currentIdx >= 0 ? currentIdx : host.rovingIndex
@@ -66,14 +70,14 @@ export function computeButtons(host: ButtonGroupHost, path: EventTarget[], event
     event.preventDefault();
     const btn = buttons[matchIdx]!;
     if (host.isRoving) {
-      const rovingIdx = host.rovingElements().indexOf(btn);
+      const rovingIdx = getRovingElements(host).indexOf(btn);
       if (rovingIdx >= 0) {
         host.rovingIndex = rovingIdx;
-        host.syncRoving();
+        syncRoving(host);
       }
     }
-    host.focusElement(btn);
-    const value = host.buttonValue(btn);
+    focusElement(host, btn);
+    const value = buttonValue(host, btn);
     host.emit('button-group-shortcut', {
       key: event.key,
       combo: host.typeaheadQuery,

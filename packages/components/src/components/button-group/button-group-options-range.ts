@@ -17,17 +17,23 @@ import {
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { serialize, effective, sameValue } from './group-selection.js';
 import type { WarButtonGroup } from './war-button-group.js';
+import { hasUserButtons, patternMessages } from './button-group-undo-repeat.js';
+import { getVisibleButtons, computeSplitItems } from './button-group-layout-state.js';
+import { getTrailing } from './button-group-overflow-fit.js';
+import { limits, buttonValue, getButtonValues } from './button-group-value-queries.js';
+import { setSelection } from './button-group-selection-actions.js';
+import { focusElement } from './button-group-roving-keyboard.js';
 
 /** Executes syncManagedOptions for WarButtonGroup. */
 export function syncManagedOptions(host: ButtonGroupHost): void {
-  const msgs = host.patternMessages();
+  const msgs = patternMessages(host);
   let rawOptions: readonly WarButtonGroupOption[] | undefined = host.options;
   let isPager = false;
 
   if (
     rawOptions === undefined &&
     host.pattern !== 'none' &&
-    !host.hasUserButtons()
+    !hasUserButtons(host)
   ) {
     if (host.pattern === 'format') rawOptions = defaultFormatOptions(msgs);
     else if (host.pattern === 'segmented')
@@ -37,7 +43,7 @@ export function syncManagedOptions(host: ButtonGroupHost): void {
   } else if (
     host.pattern === 'pager' &&
     rawOptions === undefined &&
-    !host.hasUserButtons()
+    !hasUserButtons(host)
   ) {
     isPager = true;
   }
@@ -128,20 +134,20 @@ export function applyRestorePersisted(host: ButtonGroupHost): void {
   if (host.mode !== 'action' && !host.controlled && saved.values.length > 0) {
     const valid = effective(
       saved.values,
-      host.buttonValues(),
-      host.limits().max,
+      getButtonValues(host),
+      limits(host).max,
     );
-    if (valid.length > 0) host.setSelection(valid);
+    if (valid.length > 0) setSelection(host, valid);
   }
   if (host.pattern === 'pager' && typeof saved.page === 'number') {
     host.page = clampPage(saved.page, host.totalPages);
-    host.setSelection([host.page]);
+    setSelection(host, [host.page]);
   }
-  if (saved.splitValue !== undefined && host.splitItems.length > 0) {
-    const match = host.splitItems.find((item) =>
+  if (saved.splitValue !== undefined && computeSplitItems(host).length > 0) {
+    const match = computeSplitItems(host).find((item) =>
       sameValue(item.value, saved.splitValue),
     );
-    if (match) host.applySplitRemember(match, false);
+    if (match) applySplitRemember(host, match, false);
   }
   host.emit('button-group-persist', { action: 'load', key, ok: true });
 }
@@ -167,7 +173,7 @@ export function syncRangeValidity(host: ButtonGroupHost): void {
   const range = host.selectedRange;
   host.rangeInvalid = Boolean(range && range.preset !== null && !range.valid);
   for (const button of host.buttons()) {
-    const custom = sameValue(host.buttonValue(button), 'custom');
+    const custom = sameValue(buttonValue(host, button), 'custom');
     host.mark(button, 'data-war-group-error', custom && host.rangeInvalid);
   }
 }
@@ -179,7 +185,7 @@ export function emitRangeChange(
   const preset = typeof activeValue === 'string' ? activeValue : null;
   const button = host
     .buttons()
-    .find((b) => sameValue(host.buttonValue(b), activeValue));
+    .find((b) => sameValue(buttonValue(host, b), activeValue));
   const resolved = resolveDateRange(
     preset,
     host.rangeStart,
@@ -215,8 +221,8 @@ export function applyGoToPage(
   const next = clampPage(nextRaw, host.totalPages);
   if (next === previousPage) return false;
   host.page = next;
-  host.setSelection([next]);
-  host.savePersisted();
+  setSelection(host, [next]);
+  applySavePersisted(host);
   host.emit('button-group-page-change', {
     page: next,
     previousPage,
@@ -236,7 +242,7 @@ export function applySplitRemember(
   if (primary && host.splitRemember) {
     if (!host.splitPrimaryOriginal) {
       host.splitPrimaryOriginal = {
-        value: host.buttonValue(primary),
+        value: buttonValue(host, primary),
         label: host.text(primary),
       };
     }
@@ -250,7 +256,7 @@ export function applySplitRemember(
     }
     primary.textContent = item.label;
   }
-  if (persist) host.savePersisted();
+  if (persist) applySavePersisted(host);
 }
 /** Executes applyChooseSplitItem for WarButtonGroup. */
 export function applyChooseSplitItem(
@@ -259,19 +265,19 @@ export function applyChooseSplitItem(
 ): void {
   if (item.disabled || host.disabled || host.readOnly) return;
   host.hideMenu();
-  if (host.splitRemember) host.applySplitRemember(item, true);
+  if (host.splitRemember) applySplitRemember(host, item, true);
   host.emit('button-group-split-select', {
     value: item.value,
     label: item.label,
     remembered: host.splitRemember,
   });
   host.emitInteraction('split', item.value, 0, 'pointer');
-  host.focusElement(host.trigger('menu') ?? host.buttons()[0]);
+  focusElement(host, host.trigger('menu') ?? host.buttons()[0]);
 }
 /** Executes getRovingElements for WarButtonGroup. */
 export function getRovingElements(host: ButtonGroupHost): HTMLElement[] {
-  const items: HTMLElement[] = [...host.visibleButtons()];
-  for (const kind of host.trailing) {
+  const items: HTMLElement[] = [...getVisibleButtons(host)];
+  for (const kind of getTrailing(host)) {
     const el =
       kind === 'clear'
         ? host.shadowRoot?.querySelector<HTMLElement>(

@@ -4,6 +4,13 @@ import {
   repeatTiming,
   MAX_REPEATS,
 } from './group-behaviour.js';
+import { isReducedMotionPreferred } from './button-group-accessibility.js';
+import { getDetailOf, focusButton } from './button-group-button-lookup.js';
+import { getActiveClock } from './button-group-metrics.js';
+import { getT } from './button-group-locale-formatting.js';
+import { isLink } from './button-group-value-queries.js';
+import { isBlocked } from './button-group-mixed-selection.js';
+import { emitSay } from './button-group-selection-actions.js';
 
 /** Executes toggleOwn for WarButtonGroup. */
 export function toggleOwn(
@@ -14,7 +21,7 @@ export function toggleOwn(
 ): void {
   if (
     host.mode !== 'action' ||
-    host.isLink(button) ||
+    isLink(host, button) ||
     !button.hasAttribute('pressed') ||
     button.hasAttribute('data-war-group-pressed')
   ) {
@@ -28,7 +35,7 @@ export function toggleOwn(
   }
 }
 /** Executes runHandler for WarButtonGroup. */
-export function runHandler(
+export function handleRunHandler(
   host: ButtonGroupHost,
   button: HTMLElement,
   index: number,
@@ -36,7 +43,7 @@ export function runHandler(
 ): void {
   const handler = host.actionHandler;
   if (typeof handler !== 'function') {
-    host.offerUndo(button);
+    getOfferUndo(host, button);
     return;
   }
   if (host.pending.has(button)) return;
@@ -47,7 +54,7 @@ export function runHandler(
     timer: undefined,
   };
   host.pending.set(button, work);
-  const done = (status: ActionStatus, error?: unknown): void => settleHandler(host, { button, index, value, work, controller }, status, error);
+  const done = (status: ActionStatus, error?: unknown): void => handleSettleHandler(host, { button, index, value, work, controller }, status, error);
   let result: unknown;
   try {
     result = handler({ value, index, button, signal: controller.signal });
@@ -60,9 +67,9 @@ export function runHandler(
     return;
   }
   button.setAttribute('loading', '');
-  host.say(host.t('actionBusy', { label: host.text(button) }));
+  emitSay(host, getT(host, 'actionBusy', { label: host.text(button) }));
   if (host.actionTimeout > 0) {
-    work.timer = host.activeClock.setTimeout(
+    work.timer = getActiveClock(host).setTimeout(
       () => done('timeout', new Error('timeout')),
       host.actionTimeout,
     );
@@ -73,7 +80,7 @@ export function runHandler(
   );
 }
 /** Finishes a running action handler: clears its state and reports the outcome. */
-function settleHandler(
+function handleSettleHandler(
   host: ButtonGroupHost,
   context: { button: HTMLElement; index: number; value: unknown; work: { controller: AbortController; timer: unknown }; controller: AbortController },
   status: ActionStatus,
@@ -82,12 +89,12 @@ function settleHandler(
   const { button, index, value, work, controller } = context;
   if (host.pending.get(button) !== work) return;
   host.pending.delete(button);
-  host.activeClock.clearTimeout(work.timer);
+  getActiveClock(host).clearTimeout(work.timer);
   if (status === 'timeout') controller.abort();
   button.removeAttribute('loading');
   const failed = status === 'error' || status === 'timeout';
   host.mark(button, 'data-war-group-error', failed);
-  if (failed) host.say(host.t('actionFailed', { label: host.text(button) }));
+  if (failed) emitSay(host, getT(host, 'actionFailed', { label: host.text(button) }));
   host.emit('action-settled', {
     value,
     index,
@@ -95,66 +102,66 @@ function settleHandler(
     status,
     ...(failed ? { error } : {}),
   });
-  if (status === 'success') host.offerUndo(button);
+  if (status === 'success') getOfferUndo(host, button);
 }
 /** Executes offerUndo for WarButtonGroup. */
-export function offerUndo(host: ButtonGroupHost, button: HTMLElement): void {
+export function getOfferUndo(host: ButtonGroupHost, button: HTMLElement): void {
   if (!button.hasAttribute('undo')) return;
-  host.expireUndo('replaced');
+  getExpireUndo(host, 'replaced');
   const message =
     button.getAttribute('undo')?.trim() ||
-    host.t('undoDone', { label: host.text(button) });
+    getT(host, 'undoDone', { label: host.text(button) });
   host.undoing = { button, message };
   host.announce(message, { level: 'verbose' });
-  host.startUndo();
+  openUndo(host);
 }
 /** Executes startUndo for WarButtonGroup. */
-export function startUndo(host: ButtonGroupHost): void {
-  host.activeClock.clearTimeout(host.undoTimer);
-  host.undoTimer = host.activeClock.setTimeout(
-    () => host.expireUndo('timeout'),
+export function openUndo(host: ButtonGroupHost): void {
+  getActiveClock(host).clearTimeout(host.undoTimer);
+  host.undoTimer = getActiveClock(host).setTimeout(
+    () => getExpireUndo(host, 'timeout'),
     host.undoDuration,
   );
 }
 /** Executes expireUndo for WarButtonGroup. */
-export function expireUndo(
+export function getExpireUndo(
   host: ButtonGroupHost,
   reason: 'timeout' | 'replaced' | 'dismissed',
 ): void {
-  host.activeClock.clearTimeout(host.undoTimer);
+  getActiveClock(host).clearTimeout(host.undoTimer);
   const offer = host.undoing;
   if (!offer) return;
   host.undoing = null;
-  host.emit('undo-expire', { ...host.detailOf(offer.button), reason });
+  host.emit('undo-expire', { ...getDetailOf(host, offer.button), reason });
 }
 /** Handles onUndo callback for WarButtonGroup. */
-export function onUndo(host: ButtonGroupHost): void {
+export function handleUndo(host: ButtonGroupHost): void {
   const offer = host.undoing;
   if (!offer) return;
-  host.activeClock.clearTimeout(host.undoTimer);
+  getActiveClock(host).clearTimeout(host.undoTimer);
   host.undoing = null;
-  host.emit('undo', host.detailOf(offer.button));
-  host.focusButton(offer.button);
+  host.emit('undo', getDetailOf(host, offer.button));
+  focusButton(host, offer.button);
 }
 /** Handles onUndoKey callback for WarButtonGroup. */
-export function onUndoKey(host: ButtonGroupHost, event: KeyboardEvent): void {
+export function handleUndoKey(host: ButtonGroupHost, event: KeyboardEvent): void {
   if (event.key !== 'Escape' || !host.undoing) return;
   event.preventDefault();
   event.stopPropagation();
   const { button } = host.undoing;
-  host.expireUndo('dismissed');
-  host.focusButton(button);
+  getExpireUndo(host, 'dismissed');
+  focusButton(host, button);
 }
 /** Executes startRepeat for WarButtonGroup. */
-export function startRepeat(host: ButtonGroupHost, button: HTMLElement): void {
+export function openRepeat(host: ButtonGroupHost, button: HTMLElement): void {
   host.repeating?.stop();
   if (
     !button.hasAttribute('repeat') ||
     button.hasAttribute('confirm') ||
-    host.isLink(button) ||
+    isLink(host, button) ||
     host.readOnly ||
     host.disabled ||
-    host.isBlocked(button)
+    isBlocked(host, button)
   ) {
     return;
   }
@@ -163,7 +170,7 @@ export function startRepeat(host: ButtonGroupHost, button: HTMLElement): void {
 /** Computes view for startRepeat. */
 function computeView(host: ButtonGroupHost, button: HTMLElement) {
   const view = host.ownerDocument.defaultView;
-  const reduced = !host.animated || host.prefersReducedMotion(view);
+  const reduced = !host.animated || isReducedMotionPreferred(host, view);
   const timing = repeatTiming(host.repeatDelay, host.repeatInterval, reduced);
   const doc = host.ownerDocument;
   const state: NonNullable<typeof host.repeating> = {
@@ -171,38 +178,38 @@ function computeView(host: ButtonGroupHost, button: HTMLElement) {
     count: 0,
     timer: undefined,
     stop: () => {
-      host.activeClock.clearTimeout(state.timer);
+      getActiveClock(host).clearTimeout(state.timer);
       doc.removeEventListener('pointerup', state.stop, true);
       doc.removeEventListener('pointercancel', state.stop, true);
       if (host.repeating === state) host.repeating = undefined;
       // The click that ends a hold arrives right after; clear the guard after it.
-      host.activeClock.setTimeout(() => {
+      getActiveClock(host).setTimeout(() => {
         if (host.suppress === button) host.suppress = undefined;
       }, 0);
     },
   };
   const tick = (): void => {
     if (!host.isConnected ||
-      host.isBlocked(button) ||
+      isBlocked(host, button) ||
       state.count >= MAX_REPEATS) {
       state.stop();
       return;
     }
     state.count++;
     host.suppress = button;
-    host.emit('repeat', { ...host.detailOf(button), count: state.count });
+    host.emit('repeat', { ...getDetailOf(host, button), count: state.count });
     host.ticking = true;
     try {
       button.click();
     } finally {
       host.ticking = false;
     }
-    state.timer = host.activeClock.setTimeout(tick, timing.interval);
+    state.timer = getActiveClock(host).setTimeout(tick, timing.interval);
   };
   host.repeating = state;
   doc.addEventListener('pointerup', state.stop, true);
   doc.addEventListener('pointercancel', state.stop, true);
-  state.timer = host.activeClock.setTimeout(tick, timing.delay);
+  state.timer = getActiveClock(host).setTimeout(tick, timing.delay);
 }
 
 /** Executes hasUserButtons for WarButtonGroup. */

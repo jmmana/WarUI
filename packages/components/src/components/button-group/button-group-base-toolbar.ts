@@ -3,16 +3,12 @@ import {
   evaluateToolbarGroups,
   type WarButtonGroupInteractionKind,
 } from './button-group-toolbar.js';
-import { getRovingElements } from './button-group-options-range.js';
 import {
   getButtonGroupElement,
   getButtonGroupHost,
 } from './button-group-host.js';
-import { isElementDisabled, focusElement, syncRoving, emitInteraction, handleGroupKeyDown } from './button-group-roving-keyboard.js';
-import { applyTriggerShortcutButton } from './button-group-focus-recovery.js';
-import { onMenuSlot, onContent, text, ownText, renderTrigger } from './button-group-slot-content.js';
-import { handleArrowKey } from './button-group-roving-keyboard.js';
-import type { WarButtonGroupMenu } from './button-group-types.js';
+import { emitInteraction, handleGroupKeyDown } from './button-group-roving-keyboard.js';
+import { onMenuSlot, onContent, getText } from './button-group-slot-content.js';
 import type { WarButtonGroup } from './war-button-group.js';
 import { ButtonGroupActionsBase } from './button-group-base-actions.js';
 
@@ -66,25 +62,6 @@ export class ButtonGroupToolbarBase extends ButtonGroupActionsBase {
     }
   }
 
-  protected rovingElements(): HTMLElement[] {
-    return getRovingElements(getButtonGroupHost(this));
-  }
-
-  protected isElementDisabled(el: HTMLElement): boolean {
-    return isElementDisabled(getButtonGroupHost(this), el);
-  }
-
-  protected focusElement(
-    el: HTMLElement | null | undefined,
-    options?: FocusOptions,
-  ): void {
-    focusElement(getButtonGroupHost(this), el, options);
-  }
-
-  protected syncRoving(): void {
-    syncRoving(getButtonGroupHost(this));
-  }
-
   protected emitInteraction(
     kind: WarButtonGroupInteractionKind,
     value: unknown,
@@ -105,54 +82,13 @@ export class ButtonGroupToolbarBase extends ButtonGroupActionsBase {
   protected readonly onGroupKeyDown = (event: KeyboardEvent): void =>
     handleGroupKeyDown(getButtonGroupHost(this), event);
 
-  protected triggerShortcutButton(
-    button: HTMLElement,
-    index: number,
-    combo: string,
-    key: string,
-    kind: 'shortcut' | 'typeahead',
-  ): void {
-    applyTriggerShortcutButton(
-      getButtonGroupHost(this),
-      button,
-      index,
-      combo,
-      key,
-      kind,
-    );
-  }
-
   protected readonly onMenuSlot = (): void =>
     onMenuSlot(getButtonGroupHost(this));
 
   protected readonly onContent = (): void =>
     onContent(getButtonGroupHost(this));
 
-  protected handleArrowKey(button: HTMLElement, event: KeyboardEvent): void {
-    handleArrowKey(getButtonGroupHost(this), button, event);
-  }
-
   protected text(button: HTMLElement): string {
-    return text(getButtonGroupHost(this), button);
-  }
-
-  /** Text of a button without the badge and hidden hints the group adds. */
-  protected ownText(button: HTMLElement): string {
-    return ownText(getButtonGroupHost(this), button);
-  }
-
-  protected renderTrigger(
-    kind: WarButtonGroupMenu,
-    position: string,
-    separate: boolean,
-    idle: boolean,
-  ) {
-    return renderTrigger(
-      getButtonGroupHost(this),
-      kind,
-      position,
-      separate,
-      idle,
-    );
+    return getText(getButtonGroupHost(this), button);
   }
 }

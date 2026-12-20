@@ -9,23 +9,32 @@ import {
 import { detectShortcutConflicts } from './button-group-toolbar.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import type { WarButtonGroup } from './war-button-group.js';
+import { applyRecoverFocusIfLost, emitMembershipDelta } from './button-group-focus-recovery.js';
+import { applyRestoreButtonText, computeDescribeButton, syncContent } from './button-group-button-content.js';
+import { getWindowedButtons } from './button-group-metrics.js';
+import { applyButtonFormatter } from './button-group-error-recovery.js';
+import { getAxis, isJoined, getVisibleButtons, isShortcutsEnabled } from './button-group-layout-state.js';
+import { focusItem } from './button-group-menu.js';
+import { buttonValue } from './button-group-value-queries.js';
+import { applyClearVisible, applyUnmanage, syncSelection, applyPlaceIndicator } from './button-group-mixed-selection.js';
+import { syncRoving } from './button-group-roving-keyboard.js';
 
 /** Executes sync for WarButtonGroup. */
 export function sync(host: ButtonGroupHost): void {
   const buttons = host.buttons();
-  for (const old of host.known) if (!buttons.includes(old)) host.release(old);
+  for (const old of host.known) if (!buttons.includes(old)) applyRelease(host, old);
   const visible = computeWindowed(host, buttons);
-  host.syncRoving();
-  host.recoverFocusIfLost(buttons, visible);
+  syncRoving(host);
+  applyRecoverFocusIfLost(host, buttons, visible);
   if (host.hasUpdated && host.baselineSnapshot) {
-    host.announceMembershipDelta(buttons);
+    emitMembershipDelta(host, buttons);
   }
   host.lastTrackedButtons = buttons;
 }
 /** Computes windowed for sync. */
 function computeWindowed(host: ButtonGroupHost, buttons: HTMLElement[]) {
   host.known = new Set(buttons);
-  const windowed = host.windowedButtons(buttons);
+  const windowed = getWindowedButtons(host, buttons);
   const visibleSet = windowed.summarised
     ? new Set(windowed.visible)
     : undefined;
@@ -34,9 +43,9 @@ function computeWindowed(host: ButtonGroupHost, buttons: HTMLElement[]) {
   const shortcutPairs: { shortcut: string; value: unknown; }[] = [];
   for (const button of buttons) {
     computeFullText(host, button, shortcutPairs, compact, stretch, visibleSet);
-    host.applyButtonFormatter(button);
+    applyButtonFormatter(host, button);
   }
-  if (host.isShortcutsEnabled && shortcutPairs.length > 1) {
+  if (isShortcutsEnabled(host) && shortcutPairs.length > 1) {
     for (const conflict of detectShortcutConflicts(shortcutPairs)) {
       devWarn(
         'war-button-group',
@@ -46,9 +55,9 @@ function computeWindowed(host: ButtonGroupHost, buttons: HTMLElement[]) {
       );
     }
   }
-  host.syncSelection(buttons);
-  const visible = host.visibleButtons();
-  const positions = positionsFor(visible.length + host.trailing.length);
+  syncSelection(host, buttons);
+  const visible = getVisibleButtons(host);
+  const positions = positionsFor(visible.length + getTrailing(host).length);
   visible.forEach((button, index) => {
     button.setAttribute('data-war-group-position', positions[index] ?? 'only');
     button.setAttribute('aria-posinset', String(index + 1));
@@ -75,8 +84,8 @@ function computeFullText(host: ButtonGroupHost, button: HTMLElement, shortcutPai
   const fullText = host.text(button);
   const label = button.getAttribute('label')?.trim();
   const shortcut = button.getAttribute('shortcut')?.trim();
-  if (host.isShortcutsEnabled && shortcut) {
-    shortcutPairs.push({ shortcut, value: host.buttonValue(button) });
+  if (isShortcutsEnabled(host) && shortcut) {
+    shortcutPairs.push({ shortcut, value: buttonValue(host, button) });
   }
   const preserveLabel = (host.pseudoLocale ||
     (host.abbreviate !== undefined && host.abbreviate > 0)) &&
@@ -89,7 +98,7 @@ function computeFullText(host: ButtonGroupHost, button: HTMLElement, shortcutPai
       tone: host.tone,
       appearance: host.appearance,
       'icon-only': host.iconOnly || compact ? '' : undefined,
-      'full-width': stretch && host.axis === 'y' ? '' : undefined,
+      'full-width': stretch && getAxis(host) === 'y' ? '' : undefined,
       title: ((host.iconOnly || compact) &&
         (host.originalLabelAttr.get(button) ?? label)) ||
         (host.abbreviate && host.abbreviate > 0 && fullText
@@ -99,8 +108,8 @@ function computeFullText(host: ButtonGroupHost, button: HTMLElement, shortcutPai
       dir: host.bidi === 'none' ? undefined : 'auto',
       disabled: host.disabled ? '' : undefined,
       loading: host.loading ? '' : undefined,
-      description: host.describeButton(button),
-      'aria-keyshortcuts': host.isShortcutsEnabled && shortcut ? shortcut : undefined,
+      description: computeDescribeButton(host, button),
+      'aria-keyshortcuts': isShortcutsEnabled(host) && shortcut ? shortcut : undefined,
     },
     host.applied,
     { size: 'md', variant: 'primary' }
@@ -112,7 +121,7 @@ function computeFullText(host: ButtonGroupHost, button: HTMLElement, shortcutPai
     'data-war-group-windowed',
     visibleSet !== undefined && !visibleSet.has(button)
   );
-  host.syncContent(button);
+  syncContent(host, button);
 }
 
 /** Executes applyFit for WarButtonGroup. */
@@ -143,7 +152,7 @@ export function applyFit(host: ButtonGroupHost): void {
       })),
       host.getBoundingClientRect().width,
       more?.getBoundingClientRect().width || 40,
-      host.joined ? 0 : gap,
+      isJoined(host) ? 0 : gap,
       menu?.getBoundingClientRect().width ?? 0,
     );
     hidden.forEach((index) => {
@@ -186,7 +195,7 @@ export function applyToggleCompletion(host: ButtonGroupHost): void {
       panel.setAttribute('data-flip-inline', '');
     }
   }
-  if (focus) host.focusItem(kind, focus);
+  if (focus) focusItem(host, kind, focus);
 }
 /** Computes isOverflowActive for WarButtonGroup. */
 export function isOverflowActive(host: ButtonGroupHost): boolean {
@@ -197,14 +206,14 @@ export function getTrailing(
   host: ButtonGroupHost,
 ): ('overflow' | 'menu' | 'clear')[] {
   const list: ('overflow' | 'menu' | 'clear')[] = [];
-  if (host.overflowActive) list.push('overflow');
+  if (isOverflowActive(host)) list.push('overflow');
   if (host.hasMenuTrigger) list.push('menu');
-  if (host.clearVisible) list.push('clear');
+  if (applyClearVisible(host)) list.push('clear');
   return list;
 }
 /** Executes measure for WarButtonGroup. */
 export function measure(host: ButtonGroupHost, width: number): void {
-  host.placeIndicator();
+  applyPlaceIndicator(host);
   if (host.toolbar) host.evaluateToolbarCollapse(width);
   const next =
     host.responsive !== 'none' && width > 0 && width < host.breakpoint;
@@ -216,9 +225,9 @@ export function measure(host: ButtonGroupHost, width: number): void {
 }
 /** Executes applyRelease for WarButtonGroup. */
 export function applyRelease(host: ButtonGroupHost, button: HTMLElement): void {
-  host.restoreButtonText(button);
+  applyRestoreButtonText(host, button);
   releaseInherited(button, host.applied);
-  host.unmanage(button);
+  applyUnmanage(host, button);
   for (const extra of button.querySelectorAll(
     ':scope > [data-war-group-badge], :scope > [data-war-group-newtab], :scope > [data-war-group-palette-cue], :scope > [data-war-group-formatted], :scope > [data-war-group-display]',
   )) {

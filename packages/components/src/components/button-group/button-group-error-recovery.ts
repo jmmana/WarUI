@@ -3,6 +3,9 @@ import {
   observeButtonGroupSize,
   observeButtonGroupVisibility,
 } from './button-group-reliability.js';
+import { emitWarning } from './button-group-metrics.js';
+import { measure } from './button-group-overflow-fit.js';
+import { closeAll } from './button-group-update-hooks.js';
 
 /** Executes applyReleaseObservers for WarButtonGroup. */
 export function applyReleaseObservers(host: ButtonGroupHost): void {
@@ -13,7 +16,7 @@ export function applyReleaseObservers(host: ButtonGroupHost): void {
 }
 /** Executes syncObservers for WarButtonGroup. */
 export function syncObservers(host: ButtonGroupHost): void {
-  host.releaseObservers();
+  applyReleaseObservers(host);
   if (!host.isConnected) return;
   if (host.resizeMode !== 'none') {
     host.resizeUnsub = observeButtonGroupSize(host, ({ width, height }) => {
@@ -32,7 +35,7 @@ export function syncObservers(host: ButtonGroupHost): void {
       } else if (host.compact) {
         host.compact = false;
       }
-      host.measure(width);
+      measure(host, width);
     });
   }
   if (host.lazyParts && !host.partsReady) {
@@ -78,7 +81,7 @@ export function applyButtonFormatter(
     if (lastGood !== undefined && button.getAttribute('label') !== lastGood) {
       button.setAttribute('label', lastGood);
     }
-    host.captureError('formatter', error, true);
+    applyCaptureError(host, 'formatter', error, true);
   }
 }
 /** Executes emitError for WarButtonGroup. */
@@ -88,7 +91,7 @@ export function emitError(
   error: unknown,
   recoverable = true,
 ): void {
-  host.captureError(source, error, recoverable);
+  applyCaptureError(host, source, error, recoverable);
 }
 /** Executes applyCaptureError for WarButtonGroup. */
 export function applyCaptureError(
@@ -105,7 +108,7 @@ export function applyCaptureError(
         : 'Unknown error';
   const count = (host.errorInfo?.count ?? 0) + 1;
   host.errorInfo = { source, message, count };
-  host.recordWarning(`error (${source}): ${message}`);
+  emitWarning(host, `error (${source}): ${message}`);
   host.emit('button-group-error', {
     source,
     message,
@@ -171,9 +174,9 @@ export async function updateData(
 }
 /** Executes applyDestroy for WarButtonGroup. */
 export function applyDestroy(host: ButtonGroupHost): void {
-  host.restoreFocusIfInside();
-  host.stopAll();
-  host.releaseObservers();
+  applyRestoreFocusIfInside(host);
+  closeAll(host);
+  applyReleaseObservers(host);
   host.eventsRing.clear();
   host.warningsRing.clear();
   host.remove();
@@ -213,7 +216,7 @@ export async function loadFeature(
         entry.state = 'failed';
         entry.pending = undefined;
         if (host.loadingFeature === name) host.loadingFeature = null;
-        host.captureError(`feature:${name}`, error, true);
+        applyCaptureError(host, `feature:${name}`, error, true);
         return false;
       },
     );

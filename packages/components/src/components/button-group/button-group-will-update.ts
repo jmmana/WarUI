@@ -4,13 +4,15 @@ import { syncBehaviorProperties } from './button-group-sync-behavior-properties.
 import { syncLayoutProperties } from './button-group-sync-layout-properties.js';
 import { syncThemeProperties } from './button-group-sync-theme-properties.js';
 import type { WarButtonGroup } from './war-button-group.js';
+import { getActiveClock } from './button-group-metrics.js';
+import { syncTheme } from './button-group-theme-sync.js';
 
 /** Executes willUpdate for WarButtonGroup. */
 export function willUpdate(
   host: ButtonGroupHost,
   changed: PropertyValues<WarButtonGroup>,
 ): void {
-  host.renderStart = host.activeClock.now();
+  host.renderStart = getActiveClock(host).now();
   if (host.pausedKeys.size > 0) {
     const map = changed as Map<PropertyKey, unknown>;
     for (const key of host.pausedKeys) {
@@ -21,5 +23,5 @@ export function willUpdate(
   syncBehaviorProperties(host, changed);
   syncLayoutProperties(host, changed);
   syncThemeProperties(host, changed);
-  host.syncTheme();
+  syncTheme(host);
 }

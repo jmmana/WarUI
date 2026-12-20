@@ -2,6 +2,12 @@ import type { ButtonGroupHost } from './button-group-host.js';
 import { type WarButtonGroupInteractionKind, createInteractionPayload, isImeEvent, parseShortcutCombo, matchesShortcutEvent } from './button-group-toolbar.js';
 import { sameValue } from './group-selection.js';
 import { handleIsShortcutsEnabled, computeItemsForOnGroupKeyDown, computeTarget } from './button-group-roving-shortcuts.js';
+import { focusButton } from './button-group-button-lookup.js';
+import { getAxis, getVisibleButtons, isShortcutsEnabled } from './button-group-layout-state.js';
+import { buttonValue } from './button-group-value-queries.js';
+import { isBlocked } from './button-group-mixed-selection.js';
+import { getRovingElements } from './button-group-options-range.js';
+import { applyTriggerShortcutButton } from './button-group-focus-recovery.js';
 
 /** Executes handleArrowKey for WarButtonGroup. */
 export function handleArrowKey(
@@ -10,8 +16,7 @@ export function handleArrowKey(
   event: KeyboardEvent,
 ): void {
   if (event.altKey || event.ctrlKey || event.metaKey) return;
-  const enabled = host
-    .visibleButtons()
+  const enabled = getVisibleButtons(host)
     .filter(
       (item) => !item.hasAttribute('disabled') && !item.hasAttribute('loading'),
     );
@@ -20,7 +25,7 @@ export function handleArrowKey(
   if (at < 0) return;
   const rtl = host.resolvedDirection === 'rtl';
   const verticalFlow =
-    host.axis === 'y' || host.writingMode !== 'horizontal-tb';
+    getAxis(host) === 'y' || host.writingMode !== 'horizontal-tb';
   let targetIndex: number | undefined;
   if (event.key === 'Home') targetIndex = 0;
   else if (event.key === 'End') targetIndex = enabled.length - 1;
@@ -38,7 +43,7 @@ export function handleArrowKey(
   }
   if (targetIndex === undefined) return;
   event.preventDefault();
-  host.focusButton(enabled[targetIndex]!);
+  focusButton(host, enabled[targetIndex]!);
 }
 /** Executes isElementDisabled for WarButtonGroup. */
 export function isElementDisabled(
@@ -67,7 +72,7 @@ export function focusElement(
 }
 /** Executes syncRoving for WarButtonGroup. */
 export function syncRoving(host: ButtonGroupHost): void {
-  const items = host.rovingElements();
+  const items = getRovingElements(host);
   if (!host.isRoving) {
     for (const el of host.buttons()) {
       el.shadowRoot
@@ -77,7 +82,7 @@ export function syncRoving(host: ButtonGroupHost): void {
     return;
   }
   const enabled = items
-    .map((el, i) => (host.isElementDisabled(el) ? -1 : i))
+    .map((el, i) => (isElementDisabled(host, el) ? -1 : i))
     .filter((i) => i >= 0);
   if (enabled.length === 0) return;
   if (!enabled.includes(host.rovingIndex)) {
@@ -169,7 +174,7 @@ export function handleGroupKeyDown(
   }
 
   // 1. Check shortcuts before roving/typeahead so bound shortcuts don't conflict.
-  if (host.isShortcutsEnabled && emitGroupShortcut(host, event)) return;
+  if (isShortcutsEnabled(host) && emitGroupShortcut(host, event)) return;
 
   // 2. Roving arrow/Home/End navigation.
   if (host.isRoving) {
@@ -186,7 +191,7 @@ export function handleGroupKeyDown(
 
 /** Fires the first shortcut that matches the key event and reports whether one fired. */
 function emitGroupShortcut(host: ButtonGroupHost, event: KeyboardEvent): boolean {
-  const buttons = host.visibleButtons();
+  const buttons = getVisibleButtons(host);
   const mapEntries =
     host.shortcuts && typeof host.shortcuts === 'object'
       ? Object.entries(host.shortcuts)
@@ -196,12 +201,12 @@ function emitGroupShortcut(host: ButtonGroupHost, event: KeyboardEvent): boolean
     if (!parsed || !matchesShortcutEvent(parsed, event)) continue;
     const idx = buttons.findIndex(
       (b) =>
-        !host.isBlocked(b) && sameValue(host.buttonValue(b), targetValue),
+        !isBlocked(host, b) && sameValue(buttonValue(host, b), targetValue),
     );
     const btn = buttons[idx];
     if (btn) {
       event.preventDefault();
-      host.triggerShortcutButton(btn, idx, combo, event.key, 'shortcut');
+      applyTriggerShortcutButton(host, btn, idx, combo, event.key, 'shortcut');
       return true;
     }
   }
@@ -211,13 +216,13 @@ function emitGroupShortcut(host: ButtonGroupHost, event: KeyboardEvent): boolean
     const parsed = parseShortcutCombo(combo);
     if (
       !parsed ||
-      host.isBlocked(btn) ||
+      isBlocked(host, btn) ||
       !matchesShortcutEvent(parsed, event)
     ) {
       continue;
     }
     event.preventDefault();
-    host.triggerShortcutButton(btn, i, combo!, event.key, 'shortcut');
+    applyTriggerShortcutButton(host, btn, i, combo!, event.key, 'shortcut');
     return true;
   }
   return false;

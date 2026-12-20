@@ -1,18 +1,26 @@
 import type { ButtonGroupHost } from './button-group-host.js';
 import { isSafeHref } from './group-behaviour.js';
+import { getDetailOf, focusButton, getButtonAt } from './button-group-button-lookup.js';
+import { openRepeat } from './button-group-undo-repeat.js';
+import { getActiveClock } from './button-group-metrics.js';
+import { syncStates } from './button-group-theme-sync.js';
+import { getT } from './button-group-locale-formatting.js';
+import { buttonValue, isLink } from './button-group-value-queries.js';
+import { isBlocked } from './button-group-mixed-selection.js';
+import { handleArrowKey } from './button-group-roving-keyboard.js';
 
 /** Computes pressedValues for WarButtonGroup. */
-export function pressedValues(host: ButtonGroupHost): readonly unknown[] {
+export function getPressedValues(host: ButtonGroupHost): readonly unknown[] {
   if (host.mode !== 'action') return [];
   return host
     .buttons()
     .filter(
       (button) =>
-        !host.isLink(button) &&
+        !isLink(host, button) &&
         button.hasAttribute('pressed') &&
         button.getAttribute('pressed') !== 'false',
     )
-    .map((button) => host.buttonValue(button));
+    .map((button) => buttonValue(host, button));
 }
 /** Executes setLoading for WarButtonGroup. */
 export function setLoading(
@@ -28,19 +36,19 @@ export function setLoading(
   if (!button) return false;
   if (button.hasAttribute('loading') === loading) return true;
   button.toggleAttribute('loading', loading);
-  host.emit('loading-change', { ...host.detailOf(button), loading });
+  host.emit('loading-change', { ...getDetailOf(host, button), loading });
   return true;
 }
 /** Executes scheduleTip for WarButtonGroup. */
-export function scheduleTip(
+export function syncTip(
   host: ButtonGroupHost,
   button: HTMLElement,
   delay: number,
 ): void {
-  host.activeClock.clearTimeout(host.tipTimer);
+  getActiveClock(host).clearTimeout(host.tipTimer);
   const text = button.getAttribute('tooltip')?.trim().slice(0, 500) ?? '';
   if (!text && !host.hasTooltipContent) {
-    host.hideTip();
+    closeTip(host);
     return;
   }
   host.tipButton = button;
@@ -57,17 +65,17 @@ export function scheduleTip(
     };
   };
   if (delay <= 0) show();
-  else host.tipTimer = host.activeClock.setTimeout(show, delay);
+  else host.tipTimer = getActiveClock(host).setTimeout(show, delay);
 }
 /** Executes hideTip for WarButtonGroup. */
-export function hideTip(host: ButtonGroupHost): void {
-  host.activeClock.clearTimeout(host.tipTimer);
+export function closeTip(host: ButtonGroupHost): void {
+  getActiveClock(host).clearTimeout(host.tipTimer);
   host.tipButton = undefined;
   if (host.tip) host.tip = null;
 }
 /** Handles onInteraction callback for WarButtonGroup. */
-export function onInteraction(host: ButtonGroupHost, event: Event): void {
-  const button = host.buttonAt(event);
+export function handleInteraction(host: ButtonGroupHost, event: Event): void {
+  const button = getButtonAt(host, event);
   switch (event.type) {
     case 'pointerover':
       handlePointerDisabled(host, button, event);
@@ -78,10 +86,10 @@ export function onInteraction(host: ButtonGroupHost, event: Event): void {
     }
     case 'focusin':
       host.stateFocused = true;
-      host.syncStates();
+      syncStates(host);
       if (button) {
         host.lastFocusedButton = button;
-        if (host.showOnFocus) host.scheduleTip(button, 0);
+        if (host.showOnFocus) syncTip(host, button, 0);
       }
       break;
     case 'focusout': {
@@ -89,8 +97,8 @@ export function onInteraction(host: ButtonGroupHost, event: Event): void {
       host.stateFocused =
         next instanceof Node &&
         (host.contains(next) || Boolean(host.shadowRoot?.contains(next)));
-      host.syncStates();
-      host.hideTip();
+      syncStates(host);
+      closeTip(host);
       host.repeating?.stop();
       break;
     }
@@ -99,11 +107,11 @@ export function onInteraction(host: ButtonGroupHost, event: Event): void {
       break;
     case 'keydown': {
       const keyEvent = event as KeyboardEvent;
-      if (keyEvent.key === 'Escape' && host.tip) host.hideTip();
+      if (keyEvent.key === 'Escape' && host.tip) closeTip(host);
       else if (button && keyEvent.key === ' ' && !keyEvent.repeat) {
-        host.startRepeat(button);
+        openRepeat(host, button);
       } else if (button && !host.openMenu && !host.confirming) {
-        host.handleArrowKey(button, keyEvent);
+        handleArrowKey(host, button, keyEvent);
       }
       break;
     }
@@ -120,17 +128,17 @@ function handlePointerDisabled(host: ButtonGroupHost, button: HTMLElement | unde
   if (!host.pointerDisabled &&
     button &&
     (event as PointerEvent).pointerType !== 'touch') {
-    host.scheduleTip(button, host.tooltipDelay);
+    syncTip(host, button, host.tooltipDelay);
   }
 }
 
 /** Applies hide tip for onInteraction. */
 function applyHideTip(host: ButtonGroupHost, button: HTMLElement | undefined, event: Event) {
-  host.hideTip();
+  closeTip(host);
   if (!host.pointerDisabled &&
     button &&
     ((event as PointerEvent).button ?? 0) === 0) {
-    host.startRepeat(button);
+    openRepeat(host, button);
   }
 }
 
@@ -142,19 +150,19 @@ function computeNext(event: Event, host: ButtonGroupHost) {
     next instanceof Node &&
     (host.tipButton?.contains(next) || tipEl?.contains(next))
   )) {
-    host.hideTip();
+    closeTip(host);
   }
 }
 
 /** Handles onCapture callback for WarButtonGroup. */
-export function onCapture(host: ButtonGroupHost, event: MouseEvent): void {
-  const button = host.buttonAt(event);
+export function handleCapture(host: ButtonGroupHost, event: MouseEvent): void {
+  const button = getButtonAt(host, event);
   if (!button) return;
   const stop = (): void => {
     event.preventDefault();
     event.stopImmediatePropagation();
   };
-  if (host.isLink(button) && !isSafeHref(button.getAttribute('href'))) {
+  if (isLink(host, button) && !isSafeHref(button.getAttribute('href'))) {
     stop();
     return;
   }
@@ -169,28 +177,28 @@ export function onCapture(host: ButtonGroupHost, event: MouseEvent): void {
   }
   if (host.readOnly) {
     stop();
-    host.emit('blocked', { ...host.detailOf(button), reason: 'readonly' });
+    host.emit('blocked', { ...getDetailOf(host, button), reason: 'readonly' });
     return;
   }
-  if (host.isBlocked(button)) return;
+  if (isBlocked(host, button)) return;
   if (button.hasAttribute('confirm') && host.confirmed !== button) {
     stop();
     host.ask(button);
   }
 }
 /** Executes ask for WarButtonGroup. */
-export function ask(host: ButtonGroupHost, button: HTMLElement): void {
+export function getAsk(host: ButtonGroupHost, button: HTMLElement): void {
   if (host.confirming?.button === button) return;
   if (
     !host.emit(
       'confirm',
-      { state: 'ask', ...host.detailOf(button) },
+      { state: 'ask', ...getDetailOf(host, button) },
       { cancelable: true },
     )
   )
     return;
   host.hideMenu();
-  host.hideTip();
+  closeTip(host);
   host.confirmDisposer?.();
   const doc = host.ownerDocument;
   const outside = (event: Event): void => {
@@ -202,9 +210,9 @@ export function ask(host: ButtonGroupHost, button: HTMLElement): void {
   host.confirming = {
     button,
     message:
-      button.getAttribute('confirm')?.trim() || host.t('confirmQuestion'),
+      button.getAttribute('confirm')?.trim() || getT(host, 'confirmQuestion'),
     accept:
-      button.getAttribute('confirm-label')?.trim() || host.t('confirmYes'),
+      button.getAttribute('confirm-label')?.trim() || getT(host, 'confirmYes'),
   };
   host.announce(
     host.localize.message('buttonGroupConfirmOpened', {
@@ -223,27 +231,27 @@ export function closeConfirm(host: ButtonGroupHost): HTMLElement | undefined {
   return button;
 }
 /** Executes cancelConfirm for WarButtonGroup. */
-export function cancelConfirm(
+export function closeConfirm(
   host: ButtonGroupHost,
   restoreFocus = true,
 ): void {
-  const button = host.closeConfirm();
+  const button = closeConfirm(host);
   if (!button) return;
-  host.emit('confirm', { state: 'cancel', ...host.detailOf(button) });
-  if (restoreFocus) host.focusButton(button);
+  host.emit('confirm', { state: 'cancel', ...getDetailOf(host, button) });
+  if (restoreFocus) focusButton(host, button);
 }
 /** Handles onAccept callback for WarButtonGroup. */
-export function onAccept(host: ButtonGroupHost): void {
-  const button = host.closeConfirm();
+export function handleAccept(host: ButtonGroupHost): void {
+  const button = closeConfirm(host);
   if (!button) return;
-  host.emit('confirm', { state: 'accept', ...host.detailOf(button) });
+  host.emit('confirm', { state: 'accept', ...getDetailOf(host, button) });
   host.confirmed = button;
   try {
     button.click();
   } finally {
     host.confirmed = undefined;
   }
-  host.focusButton(button);
+  focusButton(host, button);
 }
 /** Handles onConfirmKey callback for WarButtonGroup. */
 export function onConfirmKey(

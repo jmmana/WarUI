@@ -1,11 +1,14 @@
 import type { ButtonGroupHost } from './button-group-host.js';
 import { resolveGroupKey } from './button-group-a11y.js';
+import { getDetailOf, focusButton } from './button-group-button-lookup.js';
+import { syncTip, closeTip } from './button-group-tip-confirm.js';
+import { getAxis, getVisibleButtons } from './button-group-layout-state.js';
+import { buttonValue } from './button-group-value-queries.js';
 
 /** Executes getFocusableTargets for WarButtonGroup. */
 export function getFocusableTargets(host: ButtonGroupHost): HTMLElement[] {
   const groupDisabled = host.disabled || host.disabledByForm;
-  const buttons = host
-    .visibleButtons()
+  const buttons = getVisibleButtons(host)
     .filter((button) => !groupDisabled && !button.hasAttribute('disabled'));
   const triggers = [
     ...(host.shadowRoot?.querySelectorAll<HTMLElement>(
@@ -34,7 +37,7 @@ export function applyRecoverFocusIfLost(
     active === prev || active === host.ownerDocument.body || active === null;
   if (!focusWasInside) return;
   const oldIndex = host.lastTrackedButtons.indexOf(prev);
-  const targets = host.focusableTargets();
+  const targets = getFocusableTargets(host);
   if (targets.length === 0) {
     host.lastFocusedButton = undefined;
     return;
@@ -42,7 +45,7 @@ export function applyRecoverFocusIfLost(
   const candidate =
     targets[Math.min(oldIndex, targets.length - 1)] ?? targets[0]!;
   host.lastFocusedButton = candidate;
-  if (candidate.localName === 'war-button') host.focusButton(candidate);
+  if (candidate.localName === 'war-button') focusButton(host, candidate);
   else candidate.focus();
 }
 /** Executes emitMembershipDelta for WarButtonGroup. */
@@ -92,18 +95,18 @@ export function emitMembershipDelta(
 export function handleTipLeave(host: ButtonGroupHost, event: PointerEvent): void {
   const next = event.relatedTarget;
   if (next instanceof Node && host.tipButton?.contains(next)) return;
-  host.hideTip();
+  closeTip(host);
 }
 /** Handles handleGroupKey callback for WarButtonGroup. */
 export function handleGroupKey(host: ButtonGroupHost, event: KeyboardEvent): void {
   if (host.openMenu) return;
   const command = resolveGroupKey(event, {
-    axis: host.axis,
+    axis: getAxis(host),
     rtl: host.direction === 'rtl' || host.localize.direction === 'rtl',
   });
   if (!command) return;
   const path = event.composedPath();
-  const targets = host.focusableTargets();
+  const targets = getFocusableTargets(host);
   const currentIndex = targets.findIndex((target) => path.includes(target));
   if (currentIndex < 0 && command !== 'dismiss') return;
 
@@ -116,7 +119,7 @@ export function handleGroupKey(host: ButtonGroupHost, event: KeyboardEvent): voi
   if (!nextTarget) return;
   if (nextTarget.localName === 'war-button') {
     host.lastFocusedButton = nextTarget;
-    host.focusButton(nextTarget);
+    focusButton(host, nextTarget);
   } else {
     nextTarget.focus();
   }
@@ -129,7 +132,7 @@ export function handleGroupKey(host: ButtonGroupHost, event: KeyboardEvent): voi
 /** Hides the open tip when the dismiss key is pressed. */
 function closeGroupTip(host: ButtonGroupHost, event: KeyboardEvent): void {
   if (host.tip) {
-    host.hideTip();
+    closeTip(host);
     host.emit('button-group-key', { key: event.key, action: 'dismiss' });
   }
 }
@@ -140,7 +143,7 @@ function openGroupTip(host: ButtonGroupHost, event: KeyboardEvent, current: HTML
     current.hasAttribute('tooltip')
   ) {
     event.preventDefault();
-    host.scheduleTip(current, 0);
+    syncTip(host, current, 0);
     host.emit('button-group-key', {
       key: event.key,
       action: 'tooltip',
@@ -167,11 +170,11 @@ export function applyTriggerShortcutButton(
   key: string,
   kind: 'shortcut' | 'typeahead',
 ): void {
-  const value = host.buttonValue(button);
+  const value = buttonValue(host, button);
   host.emit('button-group-shortcut', { key, combo, value, index, kind });
   host.emitInteraction('shortcut', value, index, 'keyboard');
   if (host.readOnly) {
-    host.emit('blocked', { ...host.detailOf(button), reason: 'readonly' });
+    host.emit('blocked', { ...getDetailOf(host, button), reason: 'readonly' });
     return;
   }
   button.click();

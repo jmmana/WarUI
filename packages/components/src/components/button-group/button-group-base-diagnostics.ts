@@ -1,29 +1,12 @@
-import { getActiveClock, getEffectiveBudget, isMotionReduced, getPerf, getErrorState, getEventLog, isButtonGroupPaused, getFeatureList, getHealth, isSummarised, getWindowedButtons, emitRender } from './button-group-metrics.js';
-import type {
-  WarButtonGroupClock,
-  WarButtonGroupPerf,
-  WarButtonGroupErrorState,
-  WarButtonGroupLogEntry,
-  WarButtonGroupFeature,
-  WarButtonGroupHealth,
-  WarButtonGroupSnapshot,
-  WarButtonGroupDiagnostics,
-} from './button-group-reliability.js';
+import { isMotionReduced, getPerf, getErrorState, getEventLog, isButtonGroupPaused, getFeatureList, getHealth, isSummarised } from './button-group-metrics.js';
+import type { WarButtonGroupPerf, WarButtonGroupErrorState, WarButtonGroupLogEntry, WarButtonGroupFeature, WarButtonGroupHealth, WarButtonGroupSnapshot, WarButtonGroupDiagnostics } from './button-group-reliability.js';
 import { getButtonGroupHost } from './button-group-host.js';
-import { emitWarning } from './button-group-metrics.js';
-import { applyReleaseObservers, syncObservers, applyRestoreFocusIfInside, applyButtonFormatter, emitError, applyCaptureError, applyRetry, applyPause, applyResume, updateData, applyDestroy, applyRegisterFeature, loadFeature, getFeatureResult } from './button-group-error-recovery.js';
-import { getState, getDiagnostics, getStateGuidance } from './button-group-metrics.js';
+import { emitError, applyRetry, applyPause, applyResume, updateData, applyDestroy, applyRegisterFeature, loadFeature, getFeatureResult } from './button-group-error-recovery.js';
+import { getState, getDiagnostics } from './button-group-metrics.js';
 import { ButtonGroupToolbarBase } from './button-group-base-toolbar.js';
 
 /** Holds the clock, budget, perf, event log, error, feature and diagnostics handling of the button group. */
 export class ButtonGroupDiagnosticsBase extends ButtonGroupToolbarBase {
-  protected get activeClock(): WarButtonGroupClock {
-    return getActiveClock(getButtonGroupHost(this));
-  }
-
-  protected get effectiveBudget(): number {
-    return getEffectiveBudget(getButtonGroupHost(this));
-  }
 
   /** True when animation is disabled via `animated="false"` or `prefers-reduced-motion: reduce`. */
   get isMotionReduced(): boolean {
@@ -65,45 +48,9 @@ export class ButtonGroupDiagnosticsBase extends ButtonGroupToolbarBase {
     return isSummarised(getButtonGroupHost(this));
   }
 
-  protected windowedButtons(buttons: readonly HTMLElement[]) {
-    return getWindowedButtons(getButtonGroupHost(this), buttons);
-  }
-
-  protected recordRender(): void {
-    emitRender(getButtonGroupHost(this));
-  }
-
-  protected recordWarning(message: string): void {
-    emitWarning(getButtonGroupHost(this), message);
-  }
-
-  protected releaseObservers(): void {
-    applyReleaseObservers(getButtonGroupHost(this));
-  }
-
-  protected syncObservers(): void {
-    syncObservers(getButtonGroupHost(this));
-  }
-
-  protected restoreFocusIfInside(): void {
-    applyRestoreFocusIfInside(getButtonGroupHost(this));
-  }
-
-  protected applyButtonFormatter(button: HTMLElement): void {
-    applyButtonFormatter(getButtonGroupHost(this), button);
-  }
-
   /** Captures a fault into the local error boundary and emits `war-button-group-error`. */
   reportError(source: string, error: unknown, recoverable = true): void {
     emitError(getButtonGroupHost(this), source, error, recoverable);
-  }
-
-  protected captureError(
-    source: string,
-    error: unknown,
-    recoverable: boolean,
-  ): void {
-    applyCaptureError(getButtonGroupHost(this), source, error, recoverable);
   }
 
   /** Clears the current error boundary state and schedules a recovery render. */
@@ -154,9 +101,5 @@ export class ButtonGroupDiagnosticsBase extends ButtonGroupToolbarBase {
   /** Returns local-only diagnostics; off by default in production and never transmitted. */
   diagnostics(options: { emit?: boolean } = {}): WarButtonGroupDiagnostics {
     return getDiagnostics(getButtonGroupHost(this), options);
-  }
-
-  protected stateGuidance(): string {
-    return getStateGuidance(getButtonGroupHost(this));
   }
 }

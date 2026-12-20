@@ -20,33 +20,33 @@ export function isLink(host: ButtonGroupHost, button: HTMLElement): boolean {
   return button.hasAttribute('href');
 }
 /** Executes selectables for WarButtonGroup. */
-export function selectables(host: ButtonGroupHost): HTMLElement[] {
-  return host.buttons().filter((button) => !host.isLink(button));
+export function getSelectables(host: ButtonGroupHost): HTMLElement[] {
+  return host.buttons().filter((button) => !isLink(host, button));
 }
 /** Executes buttonValues for WarButtonGroup. */
-export function buttonValues(host: ButtonGroupHost): unknown[] {
-  return host.selectables().map((button) => host.buttonValue(button));
+export function getButtonValues(host: ButtonGroupHost): unknown[] {
+  return getSelectables(host).map((button) => buttonValue(host, button));
 }
 /** Executes indexOfValue for WarButtonGroup. */
-export function indexOfValue(host: ButtonGroupHost, value: unknown): number {
+export function getIndexOfValue(host: ButtonGroupHost, value: unknown): number {
   return host
     .buttons()
     .findIndex(
       (button) =>
-        !host.isLink(button) && sameValue(host.buttonValue(button), value),
+        !isLink(host, button) && sameValue(buttonValue(host, button), value),
     );
 }
 /** Executes current for WarButtonGroup. */
-export function current(host: ButtonGroupHost): unknown[] {
+export function getCurrent(host: ButtonGroupHost): unknown[] {
   if (host.mode === 'action') return [];
-  return effective(host.selected, host.buttonValues(), host.limits().max);
+  return effective(host.selected, getButtonValues(host), limits(host).max);
 }
 /** Executes ordered for WarButtonGroup. */
-export function ordered(
+export function getOrdered(
   host: ButtonGroupHost,
   list: readonly unknown[],
 ): unknown[] {
-  return effective(list, host.buttonValues(), 0);
+  return effective(list, getButtonValues(host), 0);
 }
 /** Computes selectedValues for WarButtonGroup. */
 export function selectedValues(host: ButtonGroupHost): readonly unknown[] {

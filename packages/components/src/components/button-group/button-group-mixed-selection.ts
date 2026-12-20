@@ -2,6 +2,8 @@ import type { ButtonGroupHost } from './button-group-host.js';
 import { sameValue, serialize } from './group-selection.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import type { WarButtonGroup } from './war-button-group.js';
+import { getVisibleButtons } from './button-group-layout-state.js';
+import { limits, buttonValue, isLink } from './button-group-value-queries.js';
 
 /** Executes getFromProps for WarButtonGroup. */
 export function getFromProps(host: ButtonGroupHost): unknown[] {
@@ -29,7 +31,7 @@ export function applyClearVisible(host: ButtonGroupHost): boolean {
   return (
     host.clearable &&
     host.mode !== 'action' &&
-    host.limits().min === 0 &&
+    limits(host).min === 0 &&
     host.current().length > 0
   );
 }
@@ -105,14 +107,14 @@ export function syncSelection(
   buttons: HTMLElement[],
 ): void {
   if (host.mode === 'action') {
-    for (const button of buttons) host.unmanage(button);
+    for (const button of buttons) applyUnmanage(host, button);
     return;
   }
   const picked = host.current();
   const seen: unknown[] = [];
   for (const button of buttons) {
-    if (host.isLink(button)) {
-      host.unmanage(button);
+    if (isLink(host, button)) {
+      applyUnmanage(host, button);
       continue;
     }
     if (
@@ -120,7 +122,7 @@ export function syncSelection(
       button.hasAttribute('data-war-group-pager-nav') &&
       button.getAttribute('data-war-group-pager-nav') !== 'page'
     ) {
-      host.unmanage(button);
+      applyUnmanage(host, button);
       continue;
     }
     computeValue(host, button, seen, picked);
@@ -128,7 +130,7 @@ export function syncSelection(
 }
 /** Computes value for syncSelection. */
 function computeValue(host: ButtonGroupHost, button: HTMLElement, seen: unknown[], picked: unknown[]) {
-  const value = host.buttonValue(button);
+  const value = buttonValue(host, button);
   const first = !seen.some((item) => sameValue(item, value));
   seen.push(value);
   if (!first)
@@ -139,7 +141,7 @@ function computeValue(host: ButtonGroupHost, button: HTMLElement, seen: unknown[
       isDevMode()
     );
   const on = first && picked.some((item) => sameValue(item, value));
-  const mixed = first && !on && host.isMixedValue(button, value);
+  const mixed = first && !on && isMixedValue(host, button, value);
   if (mixed) {
     button.removeAttribute('pressed');
     button.removeAttribute('data-war-group-selected');
@@ -148,12 +150,12 @@ function computeValue(host: ButtonGroupHost, button: HTMLElement, seen: unknown[
     }
     button.setAttribute('data-war-group-mixed', '');
     button.setAttribute('aria-pressed', 'mixed');
-    host.applyMixedBase(button, true);
-    host.setCheck(button, false);
+    applyMixedBase(host, button, true);
+    setCheck(host, button, false);
   } else {
     button.removeAttribute('data-war-group-mixed');
     button.removeAttribute('aria-pressed');
-    host.applyMixedBase(button, false);
+    applyMixedBase(host, button, false);
     if (button.getAttribute('pressed') !== String(on)) {
       button.setAttribute('pressed', String(on));
     }
@@ -161,7 +163,7 @@ function computeValue(host: ButtonGroupHost, button: HTMLElement, seen: unknown[
       button.setAttribute('data-war-group-pressed', '');
     }
     host.mark(button, 'data-war-group-selected', on);
-    host.setCheck(button, on && host.indicator === 'check' && !host.iconOnly);
+    setCheck(host, button, on && host.indicator === 'check' && !host.iconOnly);
   }
 }
 
@@ -203,8 +205,7 @@ export function applyPlaceIndicator(host: ButtonGroupHost): void {
   const bar = host.shadowRoot?.querySelector<HTMLElement>('[part="indicator"]');
   const group = host.shadowRoot?.querySelector<HTMLElement>('[part="group"]');
   if (!bar || !group) return;
-  const target = host
-    .visibleButtons()
+  const target = getVisibleButtons(host)
     .find((button) => button.hasAttribute('data-war-group-selected'));
   bar.toggleAttribute('data-empty', !target);
   if (!target) {
