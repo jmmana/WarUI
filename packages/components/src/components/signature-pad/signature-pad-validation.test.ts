@@ -18,7 +18,7 @@ describe('signature-pad validation', () => {
   });
 
   it('asks for more strokes and for consent before accepting', async () => {
-    const pad = await mountSignaturePad({ minStrokes: 2, consent: true });
+    const pad = await mountSignaturePad({ minStrokes: 2, consent: 'I agree' });
     pad.addStroke(sampleStroke);
     expect(pad.validationText).not.toBe('');
     expect(pad.accept()).toBe(false);
