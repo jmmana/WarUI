@@ -105,6 +105,10 @@ export class WarAlert extends AlertRuntimePropertiesBase {
       },
       load: () => import('./features/actions.js'),
     },
+    monitoring: {
+      props: { observeSize: false, validationFor: '', onMetrics: undefined },
+      load: () => import('./features/monitoring.js'),
+    },
     rules: {
       props: {
         when: undefined,

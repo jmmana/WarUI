@@ -5,9 +5,10 @@
 import { provideFeatures } from '../../base/features.js';
 import { WarAlert } from './war-alert.js';
 import * as actions from './features/actions.js';
+import * as monitoring from './features/monitoring.js';
 import * as placement from './features/placement.js';
 import * as rules from './features/rules.js';
 
-provideFeatures(WarAlert, { actions, placement, rules });
+provideFeatures(WarAlert, { actions, monitoring, placement, rules });
 
 export * from './war-alert.js';

@@ -1,7 +1,7 @@
 import { getAccessibilitySnapshot, getFocusables, handleKeyDown, handleCompositionStart, handleCompositionEnd, focusOnOpen, focusOnClose } from './alert-accessibility.js';
 import { getAlertHost } from './alert-host.js';
 import { applyBrandTokens, getInspectTokens, formatNumber, formatDate, getLocale, syncTokens, getPartTestId } from './alert-theming.js';
-import { handleValidity, syncValidation, syncSizeObserver, applyReleaseResources, applyReport } from './alert-observers.js';
+import { applyReleaseResources } from './alert-observers.js';
 import { renderBody } from './alert-render.js';
 import { getState, close, closeHide, renderValue, toggle, setLifecycle } from './alert-visibility.js';
 import { getRemainingTime, getEffectiveDuration, applyArmTimer, handleTimer, syncPause, handleEnter, handleLeave, handleFocusIn, handleFocusOut } from './alert-timer.js';
@@ -42,15 +42,7 @@ export class AlertTokensBase extends AlertStateBase {
 
   protected focusOnClose(): void { focusOnClose(getAlertHost(this)); }
 
-  protected readonly onValidity = (event: Event): void => handleValidity(getAlertHost(this), event);
-
-  protected syncValidation(): void { syncValidation(getAlertHost(this)); }
-
-  protected syncSizeObserver(): void { syncSizeObserver(getAlertHost(this)); }
-
   protected releaseResources(): void { applyReleaseResources(getAlertHost(this)); }
-
-  protected report(name: string, since: number): void { applyReport(getAlertHost(this), name, since); }
 
   protected renderBody() { return renderBody(getAlertHost(this)); }
 

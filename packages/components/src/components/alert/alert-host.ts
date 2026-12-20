@@ -36,9 +36,6 @@ export interface AlertHostExtras {
   readonly placer: PlacementController | undefined;
   appliedTokens: string[];
   returnFocus: HTMLElement | null;
-  sizeObserver: ResizeObserver | undefined;
-  sizeFrame: number;
-  validated: Element | undefined;
   pendingClose: boolean;
   wasVisible: boolean;
   realized: boolean;
@@ -52,11 +49,7 @@ export interface AlertHostExtras {
   onCompositionEnd: () => void;
   focusOnOpen(): void;
   focusOnClose(): void;
-  onValidity: (event: Event) => void;
-  syncValidation(): void;
-  syncSizeObserver(): void;
   releaseResources(): void;
-  report(name: string, since: number): void;
   renderBody(): import("lit").TemplateResult<1> | typeof nothing;
   effectiveDuration(): number;
   armTimer(): void;
@@ -70,7 +63,6 @@ export interface AlertHostExtras {
   syncQueue(): void;
   readonly requestedSeverity: string | undefined;
   onSlottedError: (event: Event) => void;
-  renderStarted: number;
   onDismiss: () => void;
   onSeverityRegistered: (event: Event) => void;
   onIconError: (event: Event) => void;

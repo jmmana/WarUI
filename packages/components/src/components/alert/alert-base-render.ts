@@ -2,6 +2,7 @@ import { type PropertyValues } from 'lit';
 import { willUpdate } from './alert-observers.js';
 import { getAlertHost } from './alert-host.js';
 import { getAlertInternals } from './alert-internals.js';
+import type * as Monitoring from './features/monitoring.js';
 import type * as Actions from './features/actions.js';
 import { releaseOpenSlot } from './scheduler.js';
 import { alertHistory, dismissedHistory } from './alert-shared-state.js';
@@ -16,23 +17,18 @@ import type { WarAlert } from './war-alert.js';
 
 /** Holds the update, dismissal, icon and render members of the alert. */
 export class AlertRenderBase extends AlertQueueBase {
-  protected renderStarted = 0;
-
   protected override willUpdate(changed: PropertyValues<WarAlert>): void { willUpdate(getAlertHost(this), changed); }
 
   protected override updated(changed: PropertyValues<WarAlert>): void {
     const internals = getAlertInternals(this);
     getAlertHost(this).syncTokens();
     this.feature<typeof Actions>('actions')?.syncExpiry(this as unknown as WarAlert);
-    getAlertHost(this).syncValidation();
-    getAlertHost(this).syncSizeObserver();
+    this.feature<typeof Monitoring>('monitoring')?.sync(this as unknown as WarAlert);
     const visibleNow = getAlertHost(this).open && !getAlertHost(this).rules?.blocked && !getAlertHost(this).rateLimited;
     if (visibleNow !== getAlertHost(this).wasVisible) {
       getAlertHost(this).wasVisible = visibleNow;
       if (visibleNow) getAlertHost(this).focusOnOpen();
     }
-    if (getAlertHost(this).onMetrics && this.renderStarted)
-      getAlertHost(this).report('render', this.renderStarted);
     // A slot is held only while the enter sequence runs.
     if (
       getAlertHost(this).maxConcurrentOpen > 0 &&

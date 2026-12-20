@@ -29,12 +29,6 @@ export class AlertStateBase extends WarElement {
 
   protected returnFocus: HTMLElement | null = null;
 
-  protected sizeObserver?: ResizeObserver;
-
-  protected sizeFrame = 0;
-
-  protected validated?: Element;
-
   protected pendingClose = false;
 
   protected wasVisible = false;
