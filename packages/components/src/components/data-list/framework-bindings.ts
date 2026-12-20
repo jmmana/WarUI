@@ -218,7 +218,7 @@ export function createHeadlessList(options: {
     visible,
     actions,
     getListProps(user: { onKeyDown?: (event: { key: string }) => void } = {}) {
-      return buildListProps(mode, actions.move, user);
+      return buildListProps(mode, (delta) => actions.move(delta), user);
     },
     getItemProps(
       index: number,

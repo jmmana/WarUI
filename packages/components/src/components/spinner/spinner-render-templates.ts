@@ -10,7 +10,7 @@ import type { SpinnerHost } from './spinner-host.js';
 
 /** The shared values every spinner render path needs. */
 export interface SpinnerRenderContext {
-  vars: any; easing: string | undefined; direction: string; marked: boolean; kind: any;
+  vars: ReturnType<typeof buildSpinnerStageVars>['vars']; easing: string | undefined; direction: string; marked: boolean; kind: SpinnerHost['resolvedKind'];
   locale: { explicitLocale: string | undefined; autoDirection: string | undefined };
 }
 

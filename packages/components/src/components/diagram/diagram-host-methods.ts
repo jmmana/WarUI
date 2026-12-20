@@ -90,13 +90,13 @@ export interface DiagramHostMethods {
   onImportFile(event: Event): void;
   renderEdgeHandles(nodeById: Map<string, DiagramNode>): "" | TemplateResult<2>;
   renderNodeLabels(node: DiagramNode, relative: boolean): typeof nothing | TemplateResult<2>;
-  renderErTable(node: DiagramNode): import("lit/directive.js").DirectiveResult<{ new (_partInfo: import("lit/directive.js").PartInfo): import("lit/directives/guard.js").GuardDirective<TemplateResult<2>>; prototype: import("lit/directives/guard.js").GuardDirective<any>; }>;
+  renderErTable(node: DiagramNode): import("lit/directive.js").DirectiveResult<{ new (_partInfo: import("lit/directive.js").PartInfo): import("lit/directives/guard.js").GuardDirective<TemplateResult<2>>; prototype: import("lit/directives/guard.js").GuardDirective<unknown>; }>;
   onNodeClick(id: string, event: MouseEvent): void;
   selectNode(id: string, event: MouseEvent | KeyboardEvent): void;
   onNodeKeyDown(id: string, event: KeyboardEvent): void;
   paintNode(node: DiagramNode, path: string, index: number, defs: Map<string, { id: string; template: TemplateResult }>): { shape: Record<string, string>; stroke: Record<string, string>; group: Record<string, string>; alignment: string; patterned: boolean; label: string | undefined; };
   renderNodeMedia(node: DiagramNode): typeof nothing | TemplateResult<2>[];
-  renderNode(node: DiagramNode, index: number, defs: Map<string, { id: string; template: TemplateResult }>): import("lit/directive.js").DirectiveResult<{ new (_partInfo: import("lit/directive.js").PartInfo): import("lit/directives/guard.js").GuardDirective<TemplateResult<2>>; prototype: import("lit/directives/guard.js").GuardDirective<any>; }>;
+  renderNode(node: DiagramNode, index: number, defs: Map<string, { id: string; template: TemplateResult }>): import("lit/directive.js").DirectiveResult<{ new (_partInfo: import("lit/directive.js").PartInfo): import("lit/directives/guard.js").GuardDirective<TemplateResult<2>>; prototype: import("lit/directives/guard.js").GuardDirective<unknown>; }>;
   render(): TemplateResult<1>;
   feature<T>(name: string): T | undefined;
   renderFeature(name: string, ...args: unknown[]): unknown;

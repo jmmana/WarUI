@@ -87,7 +87,7 @@ export abstract class CardActionsRenderActionBase extends CardActionsLifecycleBa
   }
 
   /** Computes url for renderAction. */
-  private computeUrl(action: CardAction, state: string, parts: string, loading: boolean, iconOnly: boolean, label: string, common: { describedBy: string | undefined; }, shortcut: Shortcut | undefined, inner: any) {
+  private computeUrl(action: CardAction, state: string, parts: string, loading: boolean, iconOnly: boolean, label: string, common: { describedBy: string | undefined; }, shortcut: Shortcut | undefined, inner: TemplateResult) {
     const url = safeHref(action.href ?? '');
     const live = !!url && state === '';
     const blank = action.target === '_blank';

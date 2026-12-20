@@ -92,7 +92,7 @@ function applyRenderCardForRenderCard(host: CardHost) {
 }
 
 /** Computes content for renderCard. */
-function computeContent(visibleLabel: any, header: any, host: CardHost, isEmpty: boolean, body: any, emptyState: any, footer: any, actions: any, effectivePosition: string, mediaTemplate: any, overlay: any) {
+function computeContent(visibleLabel: TemplateResult | symbol, header: TemplateResult | symbol, host: CardHost, isEmpty: boolean, body: TemplateResult | symbol, emptyState: TemplateResult | symbol, footer: TemplateResult | symbol, actions: TemplateResult | symbol, effectivePosition: string, mediaTemplate: TemplateResult | symbol, overlay: TemplateResult | symbol) {
   const content = html`<div class="content" part="content">
     ${visibleLabel}${header}${host.renderFormatted()}${isEmpty ? nothing : body}
     <div role="status">${emptyState}</div>
@@ -132,7 +132,7 @@ function applyRenderCard(host: CardHost) {
 }
 
 /** Renders the media, content, overlay and pending spinner inside the card article. */
-function renderCardInner(host: CardHost, parts: { mediaFirst: boolean; mediaTemplate: any; content: any; surfaceOverlay: any }): TemplateResult {
+function renderCardInner(host: CardHost, parts: { mediaFirst: boolean; mediaTemplate: TemplateResult | symbol; content: TemplateResult | symbol; surfaceOverlay: TemplateResult | symbol }): TemplateResult {
   const { mediaFirst, mediaTemplate, content, surfaceOverlay } = parts;
   return html`${mediaFirst ? mediaTemplate : nothing}${content}${
         mediaFirst ? nothing : mediaTemplate

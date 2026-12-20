@@ -2,6 +2,7 @@ import type { CopyButtonHost } from './copy-button-host.js';
 import { nothing, html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { normalizeCopyItems, maskValue } from './copy-security.js';
+import type { NormalizedCopyItem, WarCopyItem } from './copy-security.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { getToText } from './copy-button-constants.js';
 
@@ -176,7 +177,7 @@ export function renderItemList(host: CopyButtonHost) {
     >`;
 }
 /** Applies render item list for renderItemList. */
-function applyRenderItemList(rowState: string, item: any, displayVal: string, host: CopyButtonHost, rowDisabled: boolean, btnAriaLabel: any, entry: any) {
+function applyRenderItemList(rowState: string, item: WarCopyItem, displayVal: string, host: CopyButtonHost, rowDisabled: boolean, btnAriaLabel: string, entry: NormalizedCopyItem) {
   return html`<li part="item" data-state=${rowState}>
             <span part="item-label">${item.label}</span>
             <code part="item-value">${displayVal}</code>

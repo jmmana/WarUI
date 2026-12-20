@@ -90,7 +90,7 @@ function computeLines(host: CardHost, has: (name: CardSlotName) => boolean) {
 }
 
 /** Computes body content for buildCardBodyScope. */
-function computeBodyContent(host: CardHost, hasBodyContent: boolean, loading: boolean, skeleton: any, clampOn: (lines: number) => boolean, bLines: number, has: (name: CardSlotName) => boolean, clampInBody: boolean, clampToggle: (id: string) => TemplateResult | typeof nothing) {
+function computeBodyContent(host: CardHost, hasBodyContent: boolean, loading: boolean, skeleton: TemplateResult | symbol, clampOn: (lines: number) => boolean, bLines: number, has: (name: CardSlotName) => boolean, clampInBody: boolean, clampToggle: (id: string) => TemplateResult | typeof nothing) {
   let bodyContent: TemplateResult;
   const deferred = host.contentPhase === 'deferred' && hasBodyContent;
   if (host.fault?.source === 'content' && hasBodyContent)
@@ -128,7 +128,7 @@ function computeBodyContent(host: CardHost, hasBodyContent: boolean, loading: bo
 }
 
 /** Computes empty state for buildCardBodyScope. */
-function computeEmptyState(isEmpty: boolean, dividers: Set<string>, host: CardHost, loading: boolean, hasFooterContent: boolean, has: (name: CardSlotName) => boolean, metaInFooter: string | boolean, hasActions: boolean, declared: boolean, lines: number, skeleton: any, bodyContent: TemplateResult, deferred: boolean, body: any) {
+function computeEmptyState(isEmpty: boolean, dividers: Set<string>, host: CardHost, loading: boolean, hasFooterContent: boolean, has: (name: CardSlotName) => boolean, metaInFooter: string | boolean, hasActions: boolean, declared: boolean, lines: number, skeleton: TemplateResult | symbol, bodyContent: TemplateResult, deferred: boolean, body: TemplateResult | symbol) {
   const emptyState = isEmpty
     ? html`<div class="region" ?data-divider=${dividers.has('body')}>
         <div part="empty"><slot name="empty">${host.empty}</slot></div>

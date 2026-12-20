@@ -19,7 +19,7 @@ export function createCardHeaderScope(host: CardHost, scope: CardStateScope & Ca
 export type CardHeaderScope = ReturnType<typeof createCardHeaderScope>;
 
 /** Applies region for buildCardHeaderScope. */
-function applyRegion(host: CardHost, dividers: Set<string>, hasLeading: boolean, leading: any, customHeader: boolean, title: string, level: number, clampOn: (lines: number) => boolean, tLines: number, clampStyle: (lines: number) => string | undefined, subtitle: string, sLines: number, metaInHeader: string | boolean, clampInBody: boolean, clampToggle: (id: string) => TemplateResult | typeof nothing, toggleable: boolean, bodyOpen: boolean, toggleName: string) {
+function applyRegion(host: CardHost, dividers: Set<string>, hasLeading: boolean, leading: TemplateResult | symbol, customHeader: boolean, title: string, level: number, clampOn: (lines: number) => boolean, tLines: number, clampStyle: (lines: number) => string | undefined, subtitle: string, sLines: number, metaInHeader: string | boolean, clampInBody: boolean, clampToggle: (id: string) => TemplateResult | typeof nothing, toggleable: boolean, bodyOpen: boolean, toggleName: string) {
   return host.region(
     'header',
     dividers,

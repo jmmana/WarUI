@@ -82,8 +82,8 @@ function renderFacets(host: Host) {
 
 /** Query toolbar: sort selector, search box, facets and active-filter chips. */
 export function render(host: Host) {
-  const sortable = host.sortFields ?? [];
-  const first = host.sortModel?.[0];
+  const sortable = (host.sortFields ?? []) as Row[];
+  const first = host.sortModel?.[0] as Row | undefined;
   const chips = host.showActiveFilters ? host.chips() : [];
   const shown = chips.slice(0, host.maxVisibleChips || chips.length);
   return html`<div class="toolbar" part="toolbar">

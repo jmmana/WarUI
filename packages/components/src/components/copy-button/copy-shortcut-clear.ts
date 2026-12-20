@@ -212,7 +212,7 @@ export async function getPerformClipboardClear(
 }
 
 /** Applies perform clipboard clear for performClipboardClear. */
-async function applyPerformClipboardClear(clipboard: any, host: CopyButtonHost) {
+async function applyPerformClipboardClear(clipboard: Pick<Clipboard, "writeText">, host: CopyButtonHost) {
   try {
     await clipboard.writeText('');
     host.say(host.i18n.message('copyCleared'));
