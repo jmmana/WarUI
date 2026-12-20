@@ -1,5 +1,6 @@
 // Extracts the public API of a WarUI component with the TypeScript compiler API (best effort).
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import ts from 'typescript';
 import {
   getMemberName,
@@ -172,12 +173,61 @@ export function readClassApi(sourceFile) {
   return { properties, methods };
 }
 
+/** Returns the files of the in-repo base classes of the first class, nearest first. */
+export function listBaseClassFiles(sourceFile, filePath) {
+  const files = [];
+  let current = { sourceFile, filePath };
+  for (let depth = 0; depth < 12; depth += 1) {
+    const base = readBaseClassName(current.sourceFile);
+    if (!base) break;
+    let target;
+    for (const statement of current.sourceFile.statements)
+      if (
+        ts.isImportDeclaration(statement) &&
+        statement.importClause?.namedBindings &&
+        ts.isNamedImports(statement.importClause.namedBindings) &&
+        statement.importClause.namedBindings.elements.some(
+          (element) => element.name.text === base,
+        )
+      )
+        target = statement.moduleSpecifier.text;
+    if (!target?.startsWith('.')) break;
+    const basePath = resolve(
+      dirname(current.filePath),
+      target.replace(/\.js$/, '.ts'),
+    );
+    if (!existsSync(basePath)) break;
+    current = {
+      sourceFile: parseSource(readFileSync(basePath, 'utf8'), basePath),
+      filePath: basePath,
+    };
+    files.push(current);
+  }
+  return files;
+}
+
+/** Reads the name of the class that the first exported class extends. */
+export function readBaseClassName(sourceFile) {
+  const declaration = sourceFile.statements.find(ts.isClassDeclaration);
+  const clause = declaration?.heritageClauses?.find(
+    (item) => item.token === ts.SyntaxKind.ExtendsKeyword,
+  );
+  const expression = clause?.types[0]?.expression;
+  return expression && ts.isIdentifier(expression) ? expression.text : undefined;
+}
+
 /** Extracts the whole public API of a WarUI component. */
 export function extractWarApi(component) {
   const file = new URL(`${component}/war-${component}.ts`, root);
   const text = readFileSync(file, 'utf8');
   const sourceFile = parseSource(text, file.pathname);
   const { properties, methods } = readClassApi(sourceFile);
+  for (const base of listBaseClassFiles(sourceFile, file.pathname)) {
+    const inherited = readClassApi(base.sourceFile);
+    for (const [name, attribute] of inherited.properties)
+      if (!properties.has(name)) properties.set(name, attribute);
+    for (const name of inherited.methods) methods.add(name);
+  }
   const features = readFeatures(sourceFile);
   for (const name of features.props)
     if (!name.startsWith('_') && !properties.has(name))
