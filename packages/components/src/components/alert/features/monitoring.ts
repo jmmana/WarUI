@@ -119,6 +119,10 @@ export function createController(host: WarAlert): WarFeatureController {
   return {
     hostConnected() {
       host.addEventListener('error', onError, true);
+      // Images that failed before this chunk loaded raised their error unseen.
+      for (const image of host.querySelectorAll('img'))
+        if (image.getAttribute('src') && image.complete && !image.naturalWidth)
+          onError(Object.assign(new Event('error'), { target: image }));
     },
     hostDisconnected() {
       host.removeEventListener('error', onError, true);

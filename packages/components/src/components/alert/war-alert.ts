@@ -8,7 +8,7 @@ import { alertFeatureStyles, alertStyles } from './alert-styles.js';
 import { defineSeverity, knownSeverities, type WarAlertSeverity } from './severity.js';
 import { en as alertEnglish } from '@warlockcode/warui-core/i18n/messages/alert';
 import { registerMessages } from '../../base/messages.js';
-import { defineFeatures } from '../../base/features.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 
 export type { WarAlertDensity, WarAlertAccentPosition, WarAlertSurface, WarAlertEventMap } from './alert-types.js';
 
@@ -87,6 +87,17 @@ export class WarAlert extends AlertRuntimePropertiesBase {
   static override styles = [WarElement.styles, alertStyles, alertFeatureStyles];
 
   /** Loaded when one of their properties is set; `alert/full` loads all. */
+  /**
+   * Holds the update while an open alert needs timing (queue, cap or progress bar) and it has not loaded.
+   * @exception Core exception: without the hold, queued or capped alerts would all show at once and a progress bar would start before the timer is armed.
+   */
+  protected override scheduleUpdate(): void | Promise<unknown> {
+    const needsTiming =
+      this.open && (this.queue || this.maxConcurrentOpen > 0 || (this.autoClose && this.showProgress));
+    if (!needsTiming || this.feature('timing')) return super.scheduleUpdate();
+    return loadFeature(this, 'timing').then(() => super.scheduleUpdate());
+  }
+
   static override features = defineFeatures({
     actions: {
       props: {

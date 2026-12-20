@@ -70,6 +70,10 @@ export function syncAutoClose(host: WarAlert, changed: PropertyValues<WarAlert>,
 /** Tracks hover and focus on the host while it is connected. */
 export function createController(host: WarAlert): WarFeatureController {
   const internals = getAlertInternals(host);
+  // A pointer or focus already inside when the chunk loads must pause the timer.
+  internals.hover = host.matches(':hover');
+  internals.focus = host.matches(':focus-within');
+  syncPause(host as unknown as TimedAlert);
   const set = (name: 'hover' | 'focus', value: boolean) => () => {
     internals[name] = value;
     syncPause(host as unknown as TimedAlert);
@@ -116,10 +120,13 @@ export function applyLeave(host: WarAlert): void {
   internals.queueName = '';
 }
 
+const slotRequested = new WeakSet<object>();
+
 /** Asks for an entering slot when the alert opens and frees it when it closes. */
 export function applyRequestSlot(host: WarAlert, changed: PropertyValues<WarAlert>): void {
-  const loaded = changed.has('maxConcurrentOpen');
-  if ((changed.has('open') || loaded) && host.open) {
+  const first = !slotRequested.has(host);
+  slotRequested.add(host);
+  if ((changed.has('open') || first) && host.open) {
     const internals = host as unknown as { rateLimited: boolean };
     const slot = requestOpenSlot(host, host.maxConcurrentOpen, () => {
       internals.rateLimited = false;
