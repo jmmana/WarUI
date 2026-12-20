@@ -1,6 +1,7 @@
 import type { WarElement } from '../../base/war-element.js';
 import { copyButtonMessages } from './copy-button-constants.js';
 import { getCopyButtonHost } from './copy-button-host.js';
+import { updateLocalizedFeedback } from './copy-locale-formatting.js';
 
 /** Registers global message overrides for all copy buttons in a locale and refreshes their feedback. */
 export function setCopyButtonLocaleMessages(
@@ -10,7 +11,7 @@ export function setCopyButtonLocaleMessages(
 ): Record<string, string[]> {
   const rejected = copyButtonMessages.register(locale, catalog);
   for (const button of instances) {
-    getCopyButtonHost(button).refreshLocalizedFeedback();
+    updateLocalizedFeedback(getCopyButtonHost(button));
     button.requestUpdate();
   }
   return rejected;

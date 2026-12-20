@@ -8,6 +8,8 @@ import {
 } from './copy-button-constants.js';
 import type { WarCopyItem } from './copy-security.js';
 import type { Plan, WarCopySource, Later } from './copy-button-types.js';
+import { getImageBlob } from './copy-read-page-source.js';
+import { getActiveFormat } from './copy-start.js';
 
 /** Computes charLimit for WarCopyButton. */
 export function getCharLimit(host: CopyButtonHost): number {
@@ -23,8 +25,8 @@ export function getByteLimit(host: CopyButtonHost): number {
 }
 /** Computes the copy plan for the button or an item. */
 export function computePlan(host: CopyButtonHost, item?: WarCopyItem): Plan {
-  const fmt = host.activeFormat(item);
-  if (!item && fmt === 'image') return host.planImage();
+  const fmt = getActiveFormat(host, item);
+  if (!item && fmt === 'image') return computePlanImage(host);
   host.lastDataSummary = undefined;
   host.summaryNotice = '';
   const { raw, source } = item
@@ -59,13 +61,13 @@ export function computePlanImage(host: CopyButtonHost): Plan {
   const check = (blob: Blob): Blob => {
     if (blob.type !== 'image/png') throw new CopyFailure('invalid');
     if (!blob.size) throw new CopyFailure('empty');
-    if (blob.size > host.byteLimit) throw new CopyFailure('too-large');
+    if (blob.size > getByteLimit(host)) throw new CopyFailure('too-large');
     return blob;
   };
   const image: Later<Blob> =
     source instanceof Blob
       ? check(source)
-      : host.imageBlob(host.resolve(source)).then(check);
+      : getImageBlob(host, host.resolve(source)).then(check);
   const settled = Promise.resolve(image).then(() => undefined);
   settled.catch(() => undefined);
   return { source: 'image', text: host.value, image, settled };

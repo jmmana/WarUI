@@ -3,16 +3,18 @@ import { renderCopyBaseButton, renderCopyDescriptions, renderCopyDiagnostics } f
 import { resolveCopyRenderView } from './copy-button-render-view.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import type { CopyButtonHost } from './copy-button-host.js';
+import { getTestId } from './copy-manual-fallback.js';
+import { renderCountdown, renderItemList } from './copy-render-parts.js';
 
 /** Executes render for WarCopyButton. */
 export function render(host: CopyButtonHost) {
   if (host.items !== undefined) {
-    return host.renderItemList();
+    return renderItemList(host);
   }
   const view = resolveCopyRenderView(host);
   const { name, wasShortened, fullLabel, accessibleName, hasTooltipSlot, hasEmptySlot } = view;
   return html`${renderCopyBaseButton(host, view)}
-    ${host.renderCountdown()}
+    ${renderCountdown(host)}
     ${host.renderPop(name ?? (wasShortened ? fullLabel : accessibleName), hasTooltipSlot)}
     ${renderCopyDescriptions(host, view)}
     ${renderCopyDiagnostics(host)}
@@ -24,7 +26,7 @@ export function render(host: CopyButtonHost) {
       part="status announcer"
       role="status"
       aria-live="polite"
-      data-testid=${ifDefined(host.testId('status'))}
+      data-testid=${ifDefined(getTestId(host, 'status'))}
       >${host.announcement}</span
     >`;
 }

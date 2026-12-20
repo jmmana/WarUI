@@ -11,11 +11,13 @@ import type {
   WarCopyInteractionDetail,
   WarCopyFormat,
 } from './copy-button-types.js';
+import { isMacPlatform } from './copy-support-persistence.js';
+import { isSensitiveFor } from './copy-start.js';
 
 /** Computes shortcutAriaLabel for WarCopyButton. */
 export function getShortcutAriaLabel(host: CopyButtonHost): string | undefined {
   return host.parsedShortcut
-    ? formatAriaShortcut(host.parsedShortcut, host.isMacPlatform)
+    ? formatAriaShortcut(host.parsedShortcut, isMacPlatform(host))
     : undefined;
 }
 /** Executes syncShortcut for WarCopyButton. */
@@ -36,11 +38,11 @@ export function syncShortcut(host: CopyButtonHost): void {
       return;
     }
     if (isTypingTarget(event)) return;
-    if (!matchesShortcut(event, host.parsedShortcut, host.isMacPlatform))
+    if (!matchesShortcut(event, host.parsedShortcut, isMacPlatform(host)))
       return;
     if (isNativeCopyConflict(host.parsedShortcut, doc)) return;
     if (host.blocked) {
-      host.emitInteraction({
+      emitInteraction(host, {
         action: 'disabled-attempt',
         result: 'blocked',
         reason: host.isEmpty ? 'empty' : 'disabled',
@@ -77,7 +79,7 @@ export function emitInteraction(
     'format' | 'sensitive' | 'sequence' | 'timestamp'
   > & { format?: WarCopyFormat; sensitive?: boolean },
 ): void {
-  const sensitive = info.sensitive ?? host.isSensitiveFor();
+  const sensitive = info.sensitive ?? isSensitiveFor(host);
   host.interactionSeq += 1;
   const detail: WarCopyInteractionDetail = {
     action: info.action,
@@ -117,7 +119,7 @@ export function applyClearTimerCancel(host: CopyButtonHost): void {
 }
 /** Schedules the clipboard clear after a secret copy. */
 export function applyClearSchedule(host: CopyButtonHost, secretText: string): void {
-  host.cancelClearTimer();
+  applyClearTimerCancel(host);
   const duration = host.clearAfter;
   if (!Number.isFinite(duration) || duration <= 0) return;
   const ms = Math.max(1, Math.floor(duration));
@@ -129,7 +131,7 @@ export function applyClearSchedule(host: CopyButtonHost, secretText: string): vo
     host.clearRemaining = remaining > 0 ? Math.ceil(remaining / 1000) : 0;
   }, 1000);
   host.clearTimer = setTimeout(() => {
-    void host.handleClearElapsed();
+    void handleClearElapsed(host);
   }, ms);
 }
 /** Executes handleClearElapsed for WarCopyButton. */
@@ -139,7 +141,7 @@ export async function handleClearElapsed(host: CopyButtonHost): Promise<void> {
   host.clearTimer = undefined;
   host.clearIntervalTimer = undefined;
   if (host.disconnectedDuringWork) {
-    host.cancelClearTimer();
+    applyClearTimerCancel(host);
     return;
   }
   const doc = host.ownerDocument;
@@ -147,7 +149,7 @@ export async function handleClearElapsed(host: CopyButtonHost): Promise<void> {
     host.clearRemaining = 0;
     host.clearDeferredOnVisible = true;
     host.safeEmit('copy-clear', { cleared: false, reason: 'hidden' });
-    host.emitInteraction({
+    emitInteraction(host, {
       action: 'clear',
       result: 'canceled',
       reason: 'hidden',
@@ -159,7 +161,7 @@ export async function handleClearElapsed(host: CopyButtonHost): Promise<void> {
       host.stopVisibilityWatch?.();
       host.stopVisibilityWatch = undefined;
       if (host.clearDeferredOnVisible) {
-        void host.performClipboardClear();
+        void applyClipboardClear(host);
       }
     };
     doc.addEventListener('visibilitychange', onVisible);
@@ -167,14 +169,14 @@ export async function handleClearElapsed(host: CopyButtonHost): Promise<void> {
       doc.removeEventListener('visibilitychange', onVisible);
     return;
   }
-  await host.performClipboardClear();
+  await applyClipboardClear(host);
 }
 /** Clears the clipboard and reports the result. */
 export async function applyClipboardClear(
   host: CopyButtonHost,
 ): Promise<void> {
   const expected = host.lastCopiedSecret;
-  host.cancelClearTimer();
+  applyClearTimerCancel(host);
   const win = host.ownerDocument?.defaultView;
   const clipboard =
     host.clipboard ??
@@ -185,7 +187,7 @@ export async function applyClipboardClear(
       if (current !== expected) {
         host.say(host.i18n.message('copyClearSkipped'));
         host.safeEmit('copy-clear', { cleared: false, reason: 'changed' });
-        host.emitInteraction({
+        emitInteraction(host, {
           action: 'clear',
           result: 'canceled',
           reason: 'changed',
@@ -200,7 +202,7 @@ export async function applyClipboardClear(
   if (!clipboard?.writeText) {
     host.say(host.i18n.message('copyClearFailed'));
     host.safeEmit('copy-clear', { cleared: false, reason: 'denied' });
-    host.emitInteraction({
+    emitInteraction(host, {
       action: 'clear',
       result: 'error',
       reason: 'denied',
@@ -217,7 +219,7 @@ async function applyPerformClipboardClear(clipboard: Pick<Clipboard, "writeText"
     await clipboard.writeText('');
     host.say(host.i18n.message('copyCleared'));
     host.safeEmit('copy-clear', { cleared: true });
-    host.emitInteraction({
+    emitInteraction(host, {
       action: 'clear',
       result: 'success',
       trigger: 'api',
@@ -229,7 +231,7 @@ async function applyPerformClipboardClear(clipboard: Pick<Clipboard, "writeText"
       reason: 'denied',
       error,
     });
-    host.emitInteraction({
+    emitInteraction(host, {
       action: 'clear',
       result: 'error',
       reason: 'denied',

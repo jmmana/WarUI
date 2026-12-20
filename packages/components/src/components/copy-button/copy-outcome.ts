@@ -17,6 +17,12 @@ import { CopyFailure } from './copy-button-constants.js';
 import type * as Toast from './features/toast.js';
 import { previewText } from './copy-feedback.js';
 import { parseNormalizedNumber, formatCopyQuantity } from './copy-i18n.js';
+import { getActiveClock } from './copy-diagnostics-control.js';
+import { emitRecordedEvent } from './copy-feature-diagnostics.js';
+import { setState, setItemState } from './copy-feedback-state.js';
+import { computeSuccessTip } from './copy-locale-formatting.js';
+import { emitInteraction, applyClearSchedule } from './copy-shortcut-clear.js';
+import { getActiveMask, isSensitiveFor, getActiveFormat } from './copy-start.js';
 
 /** Executes fail for WarCopyButton. */
 export function getFail(
@@ -29,7 +35,7 @@ export function getFail(
     error instanceof CopyFailure ? error : new CopyFailure('source', error);
   const blocked =
     failure.reason === 'denied' || failure.reason === 'unsupported';
-  const isSensitive = host.isSensitiveFor(itemOverride?.item);
+  const isSensitive = isSensitiveFor(host, itemOverride?.item);
   const manual =
     blocked &&
     !host.noManualFallback &&
@@ -37,20 +43,20 @@ export function getFail(
     plan.text !== '' &&
     plan.source !== 'image' &&
     !isSensitive;
-  const fmt = host.activeFormat(itemOverride?.item);
+  const fmt = getActiveFormat(host, itemOverride?.item);
   const detail = createCopyErrorDetail(failure, manual, fmt, itemOverride);
-  const message = host.errorMessage(failure.reason);
+  const message = getErrorMessage(host, failure.reason);
   host.error = failure.reason;
   host.tip = message;
   host.previewShown = '';
   host.manualText = manual ? (plan?.text as string) : '';
   host.manualDetail = manual && plan ? createManualDetail(host, plan, fmt) : undefined;
   host.promptFocus = manual && host.gesture;
-  if (itemOverride) host.setItemState(itemOverride.key, 'error');
-  host.setState('error', !manual);
-  host.recordAndEmit('copy-error', detail);
+  if (itemOverride) setItemState(host, itemOverride.key, 'error');
+  setState(host, 'error', !manual);
+  emitRecordedEvent(host, 'copy-error', detail);
   if (failure.reason === 'transform' || failure.reason === 'source') getReportBoundaryError(host, failure, message);
-  host.emitInteraction({
+  emitInteraction(host, {
     action: host.activeTrigger === 'shortcut' ? 'shortcut' : 'copy',
     result: failure.reason === 'canceled' ? 'canceled' : 'error',
     format: fmt,
@@ -60,7 +66,7 @@ export function getFail(
     sensitive: isSensitive,
     itemId: itemOverride?.item.id ?? itemOverride?.key,
   });
-  host.notify(message);
+  emitNotification(host, message);
   const announcement =
     host.announceLevel === 'verbose' && manual
       ? host.i18n.message('copyButtonPromptOpened')
@@ -116,9 +122,9 @@ function getReportBoundaryError(host: CopyButtonHost, failure: CopyFailure, mess
     error: failure.cause,
     lastGoodValue: host.boundaryError.lastGoodValue || host.value,
     retryCount: host.boundaryError.retryCount,
-    timestamp: host.activeClock.now(),
+    timestamp: getActiveClock(host).now(),
   };
-  host.recordAndEmit('copy-button-error', {
+  emitRecordedEvent(host, 'copy-button-error', {
     source: failure.reason,
     message,
     error: failure.cause,
@@ -176,8 +182,8 @@ export function emitSpokenMessage(host: CopyButtonHost, text: string): void {
   host.flip = !host.flip;
   host.announcement = host.flip ? text : `${text}\u00A0`;
   host.emit('copy-button-announce', { message: text });
-  host.activeClock.clearTimeout(host.announceTimer!);
-  host.announceTimer = host.activeClock.setTimeout(
+  getActiveClock(host).clearTimeout(host.announceTimer!);
+  host.announceTimer = getActiveClock(host).setTimeout(
     () => (host.announcement = ''),
     3000,
   );
@@ -191,20 +197,20 @@ export function handleSuccess(
   itemOverride?: { item: WarCopyItem; key: string; index: number },
 ): void {
   host.count += 1;
-  host.tip = host.computeSuccessTip();
+  host.tip = computeSuccessTip(host);
   const verboseAnnouncement = computeMaskCfg(host, itemOverride, source, realText);
   const announcement = itemOverride
     ? `${itemOverride.item.label}: ${verboseAnnouncement}`
     : verboseAnnouncement;
   host.say(announcement);
   if (host.clearAfter > 0 && source !== 'image') {
-    host.scheduleClear(realText);
+    applyClearSchedule(host, realText);
   }
 }
 
 /** Computes mask cfg for succeed. */
 function computeMaskCfg(host: CopyButtonHost, itemOverride: { item: WarCopyItem; key: string; index: number; } | undefined, source: string, realText: string) {
-  const maskCfg = host.activeMask(itemOverride?.item);
+  const maskCfg = getActiveMask(host, itemOverride?.item);
   if (source === 'image') {
     host.previewShown = '';
   } else if (maskCfg && host.previewLength > 0) {
@@ -213,14 +219,14 @@ function computeMaskCfg(host: CopyButtonHost, itemOverride: { item: WarCopyItem;
     host.previewShown = previewText(
       realText,
       host.previewLength,
-      host.previewMask || host.isSensitiveFor(itemOverride?.item)
+      host.previewMask || isSensitiveFor(host, itemOverride?.item)
     );
   }
   if (itemOverride) {
-    host.setItemState(itemOverride.key, 'success');
+    setItemState(host, itemOverride.key, 'success');
   }
-  host.setState('success', true);
-  host.notify(host.tip);
+  setState(host, 'success', true);
+  emitNotification(host, host.tip);
   let baseAnnouncement = host.successAnnouncement.trim();
   if (!baseAnnouncement) {
     if (host.unit && !host.successMessage.trim()) {
