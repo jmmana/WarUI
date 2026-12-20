@@ -112,9 +112,8 @@ export function _commitTypedInput(host: MonthYearPickerHost): void {
     return;
   }
 
-  let { parsed, context, allowed }: { parsed: WarMonthYearPickerValue | null; context: { mode: WarMonthYearPickerMode; allowedModes: WarMonthYearPickerMode[]; viewYear: number; fiscalYearStartMonth: number; fiscalGranularity: import("./month-year-picker-model-fiscal.js").WarMonthYearPickerFiscalGranularity; fiscalYearNaming: import("./month-year-picker-model-fiscal.js").WarMonthYearPickerFiscalYearNaming; rangeEndInclusive: boolean; twoDigitYearPivot: number; }; allowed: WarMonthYearPickerMode[]; } = computeAllowedOfCommitTypedInputEarly(host);
-  let detectedMode: WarMonthYearPickerMode | undefined;
-  ({ detectedMode, parsed } = computeDetectedMode(host, parsed, raw, context));
+  const { parsed: typedParsed, context, allowed }: { parsed: WarMonthYearPickerValue | null; context: { mode: WarMonthYearPickerMode; allowedModes: WarMonthYearPickerMode[]; viewYear: number; fiscalYearStartMonth: number; fiscalGranularity: import("./month-year-picker-model-fiscal.js").WarMonthYearPickerFiscalGranularity; fiscalYearNaming: import("./month-year-picker-model-fiscal.js").WarMonthYearPickerFiscalYearNaming; rangeEndInclusive: boolean; twoDigitYearPivot: number; }; allowed: WarMonthYearPickerMode[]; } = computeAllowedOfCommitTypedInputEarly(host);
+  const { detectedMode, parsed } = computeDetectedMode(host, typedParsed, raw, context);
 
   if (!parsed) {
     host._markInvalidInput(raw, 'Unrecognized period format');

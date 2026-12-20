@@ -161,7 +161,8 @@ export function navigate(
   canceled?: boolean;
 } {
   const { sign, count, dir } = parseNavigateStep(stepOrDirection);
-  let { fromYear, totalYears, panelCount, targetStart, unitYears, isRtl } = computeIsRtl(host, kind, count, sign);
+  const { fromYear, totalYears, panelCount, targetStart: initialStart, unitYears, isRtl } = computeIsRtl(host, kind, count, sign);
+  let targetStart = initialStart;
   const resolved = resolveNavigateTarget(host, kind, dir, sign, { fromYear, totalYears, panelCount, targetStart, unitYears });
   if (typeof resolved !== 'number') return resolved;
   targetStart = resolved;

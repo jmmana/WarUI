@@ -25,12 +25,7 @@ export function goTo(
     );
   }
   const { minPoint, maxPoint } = host._rangeBoundsPoints();
-  let { year, month } = parsed;
-  let allowed;
-  let fromYear;
-  let navDetail;
-  let clamped;
-  ({ allowed, fromYear, navDetail, clamped, year, month } = computeClamped(minPoint, year, month, maxPoint, host));
+  const { allowed, fromYear, navDetail, clamped, year, month } = computeClamped(minPoint, parsed.year, parsed.month, maxPoint, host);
   if (!allowed) {
     return { year: fromYear, month: 1, clamped: false };
   }

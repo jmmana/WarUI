@@ -45,8 +45,9 @@ export function getPeriodState(
   let isOutOfRange = false;
   let isBlackout = false;
 
-  let idx;
-  ({ idx, disabled, isOutOfRange } = computeIdx(bounds, disabled, isOutOfRange, reasons, year, month, lt, host));
+  const indexed = computeIdx(bounds, disabled, isOutOfRange, reasons, year, month, lt, host);
+  const idx = indexed.idx;
+  ({ disabled, isOutOfRange } = indexed);
 
   let inRoList;
   ({ inRoList, disabled, isOutOfRange } = computeInRoList(bounds, idx, disabled, isOutOfRange, reasons, lt, host));

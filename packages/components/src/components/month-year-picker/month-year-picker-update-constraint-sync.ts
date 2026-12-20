@@ -42,7 +42,7 @@ export function syncConstraintProperties(
 }
 
 /** Handles constraint prop changed for syncConstraintProperties. */
-function handleConstraintPropChanged(constraintPropChanged: any, changed: any, host: MonthYearPickerHost) {
+function handleConstraintPropChanged(constraintPropChanged: boolean, changed: PropertyValues, host: MonthYearPickerHost) {
   if (constraintPropChanged) {
     if (changed.has('min') && host.min && !mypParseYm(host.min)) {
       console.warn(

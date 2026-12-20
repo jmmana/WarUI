@@ -205,7 +205,7 @@ export function _renderHeader(host: MonthYearPickerHost): WarMonthYearPickerTemp
 }
 
 /** Computes values for render center for renderCenter. */
-function computeValuesForRenderCenter(host: MonthYearPickerHost, minPoint: WarMonthYearPickerRangePoint | null, maxPoint: WarMonthYearPickerRangePoint | null): { years: any; empty: any; } {
+function computeValuesForRenderCenter(host: MonthYearPickerHost, minPoint: WarMonthYearPickerRangePoint | null, maxPoint: WarMonthYearPickerRangePoint | null): { years: number[]; empty: boolean } {
   return mypResolveYearSelectOptions(
     host.yearSelectRange,
     host.yearSelectOrder,
