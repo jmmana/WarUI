@@ -1,5 +1,6 @@
-import { createTheme } from '@warlockcode/warui-themes';
+import type * as Brand from './features/brand.js';
 import type { WarTabsState } from './types.js';
+import type * as Persistence from './features/persistence.js';
 import type { TabsHost } from './tabs-host.js';
 
 /** Computes lastRenderMs for WarTabs. */
@@ -9,11 +10,9 @@ export function lastRenderMs(host: TabsHost): number {
 
 /** Executes firstUpdated for WarTabs. */
 export function firstUpdated(host: TabsHost): void {
-  host.restoreLayout();
-  const stored = host.readStored();
-  if (!host.value && stored) host.apply(stored, 'storage');
-  host.readAddress();
-  if (!host.value && host.defaultValue) host.value = host.defaultValue;
+  const persistence = host.feature<typeof Persistence>('persistence');
+  if (persistence) persistence.setInitialState(host);
+  else if (!host.value && host.defaultValue) host.value = host.defaultValue;
 }
 
 /** Executes report for WarTabs. */
@@ -154,8 +153,8 @@ export function updated(host: TabsHost, changed: Map<string, unknown>): void {
     host.fire('budget', { ms: host.lastRenderMs });
 }
 
-/** Executes reflect for WarTabs. */
-export function reflect(host: TabsHost, changed: Map<string, unknown>): void {
+/** Reflects the state of WarTabs. */
+export function setReflection(host: TabsHost, changed: Map<string, unknown>): void {
   if (host.theme === 'light' || host.theme === 'dark')
     host.setAttribute('data-war-theme', host.theme);
   else host.removeAttribute('data-war-theme');
@@ -181,16 +180,8 @@ export function reflect(host: TabsHost, changed: Map<string, unknown>): void {
     '--war-tabs-duration',
     host.duration === 200 ? '' : `${host.duration}ms`,
   );
-  if (changed.has('brand') && host.brand) {
-    try {
-      for (const [name, value] of Object.entries(
-        createTheme(host.brand).tokens,
-      ))
-        host.style.setProperty(name, value);
-    } catch (error) {
-      host.report('brand', error);
-    }
-  }
+  if (changed.has('brand') && host.brand)
+    host.feature<typeof Brand>('brand')?.applyBrand(host);
   if (changed.has('groups') || changed.has('palette')) host.requestUpdate();
   const bar = host.renderRoot.querySelector<HTMLElement>('.bar');
   if (bar && host.sticky) bar.style.setProperty('top', `${host.offsetTop}px`);
