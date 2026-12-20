@@ -11,14 +11,14 @@ function handleChipKeydown(
 ): void {
   if (event.key === 'Delete') {
     event.preventDefault();
-    host.removeColumn(id, index);
+    host.handleColumnRemove(id, index);
   } else if (
     event.ctrlKey &&
     (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
   ) {
     event.preventDefault();
     const forward = host.direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-    host.move(id, index + (event.key === forward ? 1 : -1));
+    host.applyColumnMove(id, index + (event.key === forward ? 1 : -1));
   }
 }
 
@@ -29,20 +29,20 @@ function renderGroupChip(
   index: number,
 ): TemplateResult {
   return html` <li
-    @dragover=${host.allowDrop}
-    @drop=${(event: DragEvent) => host.drop(event, index)}
+    @dragover=${host.handleDragOver}
+    @drop=${(event: DragEvent) => host.handleDrop(event, index)}
   >
     <button
       type="button"
       data-chip=${id}
       draggable="true"
       aria-label=${`Grouped by ${id}, level ${index + 1}`}
-      @dragstart=${(event: DragEvent) => host.startDrag(event, { id }, true)}
-      @dragend=${host.endDrag}
+      @dragstart=${(event: DragEvent) => host.handleDragStart(event, { id }, true)}
+      @dragend=${host.handleDragEnd}
       @pointerdown=${(event: PointerEvent) =>
-        host.startTouch(event, { id }, true)}
-      @pointerup=${host.finishTouch}
-      @pointercancel=${host.cancelTouch}
+        host.handleTouchStart(event, { id }, true)}
+      @pointerup=${host.handleTouchEnd}
+      @pointercancel=${host.handleTouchCancel}
       @keydown=${(event: KeyboardEvent) =>
         handleChipKeydown(host, event, id, index)}
     >
@@ -51,7 +51,7 @@ function renderGroupChip(
     <button
       type="button"
       aria-label=${`Remove ${id} grouping`}
-      @click=${() => host.removeColumn(id, index)}
+      @click=${() => host.handleColumnRemove(id, index)}
     >
       ×
     </button>
@@ -67,8 +67,8 @@ function renderGroupToolbar(
   return html`<div
     role="toolbar"
     aria-label="Group columns"
-    @dragover=${host.allowDrop}
-    @drop=${(event: DragEvent) => host.drop(event)}
+    @dragover=${host.handleDragOver}
+    @drop=${(event: DragEvent) => host.handleDrop(event)}
   >
     ${ids.length === 0
       ? html`<span>${placeholder ?? 'Drag a column here to group'}</span>`
@@ -97,14 +97,14 @@ function renderGroupColumns(
           draggable="true"
           aria-label=${`Group by ${column.id}`}
           aria-disabled=${String(column.groupable === false || ids.includes(column.id))}
-          @click=${() => host.activateColumn(column)}
+          @click=${() => host.handleColumnActivate(column)}
           @pointerdown=${(event: PointerEvent) =>
-            host.startTouch(event, column, false)}
-          @pointerup=${host.finishTouch}
-          @pointercancel=${host.cancelTouch}
+            host.handleTouchStart(event, column, false)}
+          @pointerup=${host.handleTouchEnd}
+          @pointercancel=${host.handleTouchCancel}
           @dragstart=${(event: DragEvent) =>
-            host.startDrag(event, column, false)}
-          @dragend=${host.endDrag}
+            host.handleDragStart(event, column, false)}
+          @dragend=${host.handleDragEnd}
         >
           ${column.id}
         </button>`,
