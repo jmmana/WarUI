@@ -1,12 +1,11 @@
 import { type DiagramConnector,type DiagramNode,type DiagramPoint } from '@warlockcode/warui-core/diagram/model';
-import { type DiagramLazyShapeSet,type DiagramNodeInput,type DiagramShapeAnchor } from '@warlockcode/warui-core/diagram/shapes';
+import { type DiagramShapeAnchor } from '@warlockcode/warui-core/diagram/shapes';
 import { type DiagramNodeState,type DiagramNodeStyle,type DiagramResolvedStyle } from '@warlockcode/warui-core/diagram/style';
 import { DiagramBaseNodeRender } from './diagram-base-node-render.js';
 import { getDiagramHost } from './diagram-host.js';
-import { addConnector,addNodeClass,completeNode,defineStyleClass,getComputedNodeStyle,getConnector,getNodeStates,getShapeAnchors,getShapeDefaults,highContrastActive,intersectShapeOutline,loadShapeSet,removeNodeClass,resolveStyle,setNodeState,setShapeDefaults,statesOf,updateNode } from './diagram-node-styles.js';
+import { addConnector, addNodeClass, defineStyleClass, getComputedNodeStyle, getConnector, getNodeStates, getShapeAnchors, getShapeDefaults, highContrastActive, intersectShapeOutline, removeNodeClass, resolveStyle, setShapeDefaults, updateNode } from './diagram-node-styles.js';
 
 export class DiagramBaseNodeStyles extends DiagramBaseNodeRender {
-  private completeNode(input: DiagramNodeInput): DiagramNode { return completeNode(getDiagramHost(this), input); }
 
   /**
    * Changes a node. Sizes are kept within the node's limits; a new size fires
@@ -43,15 +42,9 @@ export class DiagramBaseNodeStyles extends DiagramBaseNodeRender {
    */
   getComputedNodeStyle(id: string,): (DiagramResolvedStyle & { states: DiagramNodeState[] }) | undefined { return getComputedNodeStyle(getDiagramHost(this), id); }
 
-  private statesOf(node: DiagramNode): DiagramNodeState[] { return statesOf(getDiagramHost(this), node); }
-
   private resolveStyle(node: DiagramNode, states: readonly DiagramNodeState[],): DiagramResolvedStyle { return resolveStyle(getDiagramHost(this), node, states); }
 
   private get highContrastActive(): boolean { return highContrastActive(getDiagramHost(this)); }
-
-  private setNodeState(kind: 'hoveredId' | 'focusedId', id: string | undefined,): void { setNodeState(getDiagramHost(this), kind, id); }
-
-  private loadShapeSet(set: DiagramLazyShapeSet): void { loadShapeSet(getDiagramHost(this), set); }
 
   getConnector(id: string): DiagramConnector | undefined { return getConnector(getDiagramHost(this), id); }
 

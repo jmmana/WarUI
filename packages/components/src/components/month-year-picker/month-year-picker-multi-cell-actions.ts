@@ -7,6 +7,7 @@ import {
   indexToMultiItem,
 } from './month-year-picker-multi.js';
 import { clampMonth } from './month-year-picker-model.js';
+import { getWorkingMultiList, _lockedKeys, _isMultiItemLocked, _isMultiItemDateDisabled } from './month-year-picker-multi-list.js';
 
 /** Executes _togglePeriodShortcut for WarMonthYearPicker. */
 export function _togglePeriodShortcut(
@@ -38,17 +39,17 @@ function computeItems(host: MonthYearPickerHost, shortcut: WarMonthYearPickerMul
     // Handle fiscal wrap across calendar year boundary
     const yr = startMonth > 1 && m < startMonth ? host.viewYear + 1 : host.viewYear;
     const item = { year: yr, month: m };
-    if (!host._isMultiItemDateDisabled(item)) {
+    if (!_isMultiItemDateDisabled(host, item)) {
       items.push(item);
     }
   }
-  const current = host._workingMultiList();
+  const current = getWorkingMultiList(host);
   const curKeys = new Set(
     current.map((i) => multiItemKey(i, host.granularity))
   );
   const allSelected = items.length > 0 &&
     items.every((i) => curKeys.has(multiItemKey(i, host.granularity)));
-  const locked = host._lockedKeys();
+  const locked = _lockedKeys(host);
 
   let next: WarMonthYearPickerMultiValueItem[];
   let truncated = false;
@@ -94,7 +95,7 @@ function handleModifierSelection(
     (event as PointerEvent).pointerType === 'touch';
   const hasMod = Boolean(event?.metaKey || event?.ctrlKey);
   if (host.selectionModel === 'modifier' && !hasMod && !isTouch) {
-    const locked = current.filter((i) => host._isMultiItemLocked(i));
+    const locked = current.filter((i) => _isMultiItemLocked(host, i));
     const next = [...locked];
     if (!next.some((i) => multiItemKey(i, host.granularity) === key)) {
       next.push(item);
@@ -114,7 +115,7 @@ function toggleSelectedItem(
   existingIdx: number,
 ): void {
   if (!host.toggleOnReselect) return;
-  if (host._isMultiItemLocked(item)) return;
+  if (_isMultiItemLocked(host, item)) return;
   if (
     host.minSelections !== null &&
     host.minEnforcement === 'prevent-deselect' &&
@@ -128,9 +129,9 @@ function toggleSelectedItem(
 }
 
 /** Makes room for a new item when the maximum is reached; returns false when blocked. */
-function evictForMaximum(host: MonthYearPickerHost, current: MultiList): boolean {
+function getEvictForMaximum(host: MonthYearPickerHost, current: MultiList): boolean {
   if (host.maxBehavior === 'block') return false;
-  const locked = host._lockedKeys();
+  const locked = _lockedKeys(host);
   const curKeys = new Set(
     current.map((i) => multiItemKey(i, host.granularity)),
   );
@@ -154,9 +155,9 @@ export function _handleMultiCellClick(
   item: WarMonthYearPickerMultiValueItem,
   event?: MouseEvent,
 ): void {
-  if (host._isMultiItemDateDisabled(item)) return;
+  if (_isMultiItemDateDisabled(host, item)) return;
   const key = multiItemKey(item, host.granularity);
-  const current = host._workingMultiList().map((i) => ({ ...i }));
+  const current = getWorkingMultiList(host).map((i) => ({ ...i }));
   const existingIdx = current.findIndex(
     (i) => multiItemKey(i, host.granularity) === key,
   );
@@ -178,7 +179,7 @@ export function _handleMultiCellClick(
 
   // Adding new item
   if (host.maxSelections !== null && current.length >= host.maxSelections) {
-    if (!evictForMaximum(host, current)) return;
+    if (!getEvictForMaximum(host, current)) return;
   }
 
   current.push(item);
@@ -195,7 +196,7 @@ function computeB(item: WarMonthYearPickerMultiValueItem, host: MonthYearPickerH
   );
   for (let idx = lo; idx <= hi; idx++) {
     const pt = indexToMultiItem(idx, host.granularity);
-    if (host._isMultiItemDateDisabled(pt)) continue;
+    if (_isMultiItemDateDisabled(host, pt)) continue;
     const pk = multiItemKey(pt, host.granularity);
     if (curKeys.has(pk)) continue;
     if (host.maxSelections !== null && current.length >= host.maxSelections) {
@@ -212,8 +213,8 @@ export function _handleChipDismiss(
   host: MonthYearPickerHost,
   item: WarMonthYearPickerMultiValueItem,
 ): void {
-  if (!host.chipRemovable || host._isMultiItemLocked(item)) return;
-  const current = host._workingMultiList().map((i) => ({ ...i }));
+  if (!host.chipRemovable || _isMultiItemLocked(host, item)) return;
+  const current = getWorkingMultiList(host).map((i) => ({ ...i }));
   if (
     host.minSelections !== null &&
     host.minEnforcement === 'prevent-deselect' &&

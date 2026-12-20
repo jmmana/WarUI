@@ -4,6 +4,14 @@ import {
   formatPickerDisplayValue,
 } from './month-year-picker-model.js';
 import { html, nothing } from 'lit';
+import { _resolvedDir } from './month-year-picker-nav-announce.js';
+import { _handleInputChange } from './month-year-picker-grid-keyboard.js';
+import { getCommitTypedInput, _handleInputKeyDown } from './month-year-picker-typed-input.js';
+import { _renderMultiControl, _renderMultiPopup } from './month-year-picker-multi-keyboard-render.js';
+import { _renderRangePopup } from './month-year-picker-range-pointer.js';
+import { _renderSwitcher } from './month-year-picker-render-chrome.js';
+import { _renderHeader } from './month-year-picker-render-header.js';
+import { _renderGrid } from './month-year-picker-render-grid.js';
 
 /** Renders the combobox text input. */
 function renderInput(host: MonthYearPickerHost, ariaValLabel: string): WarMonthYearPickerTemplateResult {
@@ -26,11 +34,11 @@ function renderInput(host: MonthYearPickerHost, ariaValLabel: string): WarMonthY
     ?disabled=${host.disabled}
     ?required=${host.required}
     @click=${applyRenderOfRenderEarly(host)}
-    @input=${(e: Event) => host._handleInputChange(e)}
+    @input=${(e: Event) => _handleInputChange(host, e)}
     @blur=${() => {
-      if (host.editable) host._commitTypedInput();
+      if (host.editable) getCommitTypedInput(host);
     }}
-    @keydown=${(e: KeyboardEvent) => host._handleInputKeyDown(e)}
+    @keydown=${(e: KeyboardEvent) => _handleInputKeyDown(host, e)}
   />
   `;
 }
@@ -79,7 +87,7 @@ export function render(
         host.inline
           ? nothing
           : host.selectionMode === 'multiple'
-            ? host._renderMultiControl()
+            ? _renderMultiControl(host)
             : renderControl(host, ariaValLabel, showClear)
       }
       ${
@@ -140,7 +148,7 @@ function computeActiveVal(host: MonthYearPickerHost) {
     )
     : '';
 
-  const resolvedDir = host._resolvedDir();
+  const resolvedDir = _resolvedDir(host);
   return { resolvedDir, ariaValLabel, showClear, showPopup };
 }
 
@@ -155,16 +163,16 @@ function applyRender(showPopup: boolean, host: MonthYearPickerHost) {
                 data-range-invalid=${host._rangeInvalid ? 'true' : 'false'}
               >
                 ${host.selectionMode === 'range'
-        ? host._renderRangePopup()
+        ? _renderRangePopup(host)
         : host.selectionMode === 'multiple'
-          ? host._renderMultiPopup()
+          ? _renderMultiPopup(host)
           : html`
                           ${host.modeSwitcherPosition === 'top'
-              ? host._renderSwitcher()
+              ? _renderSwitcher(host)
               : nothing}
-                          ${host._renderHeader()} ${host._renderGrid()}
+                          ${_renderHeader(host)} ${_renderGrid(host)}
                           ${host.modeSwitcherPosition === 'bottom'
-              ? host._renderSwitcher()
+              ? _renderSwitcher(host)
               : nothing}
                         `}
               </div>

@@ -4,6 +4,9 @@ import {
   createMonthYearValue,
 } from './month-year-picker-model.js';
 import type { GridCellItem } from './month-year-picker-types.js';
+import { _resolveConstraintBounds } from './month-year-picker-constraint-reconcile.js';
+import { _computePageStart } from './month-year-picker-mode-storage.js';
+import { getCommitSelection } from './month-year-picker-view-stepping.js';
 
 /** Executes _setView for WarMonthYearPicker. */
 export function _setView(
@@ -14,7 +17,7 @@ export function _setView(
   if (previousView === nextView) return;
   host._internalView = nextView;
   if (nextView === 'year') {
-    host._pageStartYear = host._computePageStart(
+    host._pageStartYear = _computePageStart(host, 
       host.viewYear,
       host.yearsPerPage,
     );
@@ -29,7 +32,7 @@ export function _isSpanPartial(
   startYear: number,
   endYear: number,
 ): boolean {
-  const { minBounds, maxBounds } = host._resolveConstraintBounds();
+  const { minBounds, maxBounds } = _resolveConstraintBounds(host);
   if (!minBounds && !maxBounds) return false;
   const spanStart = `${String(startYear).padStart(4, '0')}-01-01`;
   const spanEnd = `${String(endYear).padStart(4, '0')}-12-31`;
@@ -138,12 +141,12 @@ export function _handleCellClick(
       host.rangeEndInclusive,
     );
     if (normalized) {
-      host._commitSelection(normalized, true);
+      getCommitSelection(host, normalized, true);
       return;
     }
   }
 
-  host._commitSelection(cell.value, true);
+  getCommitSelection(host, cell.value, true);
 }
 
 /** Handles century, decade and year-view clicks that drill down or commit; true when handled. */
@@ -152,7 +155,7 @@ function handleDrillCell(host: MonthYearPickerHost, cell: GridCellItem): boolean
     const startYr = cell.value.year ?? host.viewYear;
     host._decadeStartYear = startYr;
     if (host.deepestView === 'century') {
-      host._commitSelection(cell.value, true);
+      getCommitSelection(host, cell.value, true);
       return true;
     }
     void host.drillDown(startYr);
@@ -161,9 +164,9 @@ function handleDrillCell(host: MonthYearPickerHost, cell: GridCellItem): boolean
 
   if (host._internalView === 'decade') {
     const startYr = cell.value.year ?? host.viewYear;
-    host._pageStartYear = host._computePageStart(startYr, host.yearsPerPage);
+    host._pageStartYear = _computePageStart(host, startYr, host.yearsPerPage);
     if (host.deepestView === 'decade') {
-      host._commitSelection(cell.value, true);
+      getCommitSelection(host, cell.value, true);
       return true;
     }
     void host.drillDown(startYr);

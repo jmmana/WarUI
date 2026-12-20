@@ -4,6 +4,11 @@ import { mypFormatAvailabilitySummary } from './month-year-picker-constraints.js
 import { html, nothing } from 'lit';
 import type { WarMonthYearPickerViewCellContext } from './month-year-picker-views.js';
 import type { GridCellItem } from './month-year-picker-types.js';
+import { _handleGridWheel, _handleGridTouchStart, _handleGridTouchEnd } from './month-year-picker-paging.js';
+import { _gridColumns, _handleCellClick } from './month-year-picker-cell-focus.js';
+import { _handleGridKeyDown } from './month-year-picker-grid-keyboard.js';
+import { _renderTodayFooter } from './month-year-picker-render-chrome.js';
+import { _renderYearList, _renderMultiPanels } from './month-year-picker-render-panels.js';
 
 /** Executes _renderGrid for WarMonthYearPicker. */
 export function _renderGrid(
@@ -13,11 +18,11 @@ export function _renderGrid(
     (host.yearListMode === 'infinite' || host.yearListMode === 'paged') &&
     host._internalView === 'month'
   ) {
-    return host._renderYearList();
+    return _renderYearList(host);
   }
   const panelCount = Math.max(1, Math.min(4, Math.floor(host.panels || 1)));
   if (panelCount > 1 && host._internalView === 'month') {
-    return host._renderMultiPanels(panelCount);
+    return _renderMultiPanels(host, panelCount);
   }
 
   return computeValuesForRenderGrid(host);
@@ -42,15 +47,15 @@ function computeValuesForRenderGrid(host: MonthYearPickerHost) {
       data-view=${host._internalView}
       data-transition=${host.transition}
       data-slide-dir=${host._lastSlideDir || nothing}
-      @keydown=${(e: KeyboardEvent) => host._handleGridKeyDown(e)}
-      @wheel=${(e: WheelEvent) => host._handleGridWheel(e)}
-      @touchstart=${(e: TouchEvent) => host._handleGridTouchStart(e)}
-      @touchend=${(e: TouchEvent) => host._handleGridTouchEnd(e)}
+      @keydown=${(e: KeyboardEvent) => _handleGridKeyDown(host, e)}
+      @wheel=${(e: WheelEvent) => _handleGridWheel(host, e)}
+      @touchstart=${(e: TouchEvent) => _handleGridTouchStart(host, e)}
+      @touchend=${(e: TouchEvent) => _handleGridTouchEnd(host, e)}
     >
       ${applyRenderGridForRenderGrid(cells, host)}
     </div>
     ${applyRenderGridOfRenderGridLate(host)}
-    ${host._renderTodayFooter()}
+    ${_renderTodayFooter(host)}
     <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">
       ${host._liveAnnouncement}
     </div>
@@ -75,7 +80,7 @@ function applyRenderGridOfRenderGridLate(host: MonthYearPickerHost) {
 /** Computes cells for _renderGrid. */
 function computeCells(host: MonthYearPickerHost) {
   const cells = host._buildCells();
-  const cols = host._gridColumns();
+  const cols = _gridColumns(host);
   const availCount = cells.filter((c) => !c.disabled && !c.readOnly).length;
   const summaryText = host.announceAvailability
     ? mypFormatAvailabilitySummary(
@@ -133,7 +138,7 @@ function applyRenderGridForRenderGrid(cells: GridCellItem[], host: MonthYearPick
             aria-describedby=${reasonId || nothing}
             @focus=${setReason}
             @mouseenter=${setReason}
-            @click=${() => host._handleCellClick(cell, index)}
+            @click=${() => _handleCellClick(host, cell, index)}
           >
             ${applyRenderGrid(host, ctx, cell)}
           </button>

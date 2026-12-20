@@ -5,7 +5,7 @@ import { nodeLabel } from './diagram-constants.js';
 import type { DiagramHost } from './diagram-host.js';
 
 /** Executes stepMatch for WarDiagram. */
-export function stepMatch(host: DiagramHost, direction: 1 | -1): boolean {
+export function getStepMatch(host: DiagramHost, direction: 1 | -1): boolean {
   const next = stepDiagramMatch(
     host.findIndex,
     host.findIds.length,
@@ -14,7 +14,7 @@ export function stepMatch(host: DiagramHost, direction: 1 | -1): boolean {
   );
   if (next === undefined) return false;
   host.findIndex = next;
-  host.activateMatch();
+  activateMatch(host);
   return true;
 }
 
@@ -43,7 +43,7 @@ export function onFindInput(host: DiagramHost, event: Event): void {
 }
 
 /** Executes onFindKeyDown for WarDiagram. */
-export function onFindKeyDown(host: DiagramHost, event: KeyboardEvent): void {
+export function handleFindKeyDown(host: DiagramHost, event: KeyboardEvent): void {
   if (event.key === 'Escape') {
     event.preventDefault();
     event.stopPropagation();
@@ -55,19 +55,19 @@ export function onFindKeyDown(host: DiagramHost, event: KeyboardEvent): void {
     clearTimeout(host.findTimer);
     const input = event.target as HTMLInputElement;
     if (input.value !== host.findQuery) host.find(input.value);
-    else host.stepMatch(event.shiftKey ? -1 : 1);
+    else getStepMatch(host, event.shiftKey ? -1 : 1);
   }
 }
 
 /** Handles onFrameKeyDown callback for WarDiagram. */
-export function onFrameKeyDown(host: DiagramHost, event: KeyboardEvent): void {
+export function handleFrameKeyDown(host: DiagramHost, event: KeyboardEvent): void {
   if (!host.searchEnabled) return;
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
     event.preventDefault();
     host.openFind();
   } else if (event.key === 'F3') {
     event.preventDefault();
-    host.stepMatch(event.shiftKey ? -1 : 1);
+    getStepMatch(host, event.shiftKey ? -1 : 1);
   }
 }
 
@@ -124,7 +124,7 @@ export function navigateForward(host: DiagramHost): boolean {
 }
 
 /** Executes find for WarDiagram. */
-export function find(host: DiagramHost, query: string): string[] {
+export function getSrc(host: DiagramHost, query: string): string[] {
   host.findQuery = query.slice(0, 500);
   host.findIds = findDiagramElements(
     host.model.nodes,
@@ -142,18 +142,18 @@ export function find(host: DiagramHost, query: string): string[] {
     ids: host.findIds,
     total: host.findIds.length,
   });
-  if (host.findIndex >= 0) host.activateMatch();
+  if (host.findIndex >= 0) activateMatch(host);
   return host.findIds;
 }
 
 /** Executes findNext for WarDiagram. */
-export function findNext(host: DiagramHost): boolean {
-  return host.stepMatch(1);
+export function getNext(host: DiagramHost): boolean {
+  return getStepMatch(host, 1);
 }
 
 /** Executes findPrevious for WarDiagram. */
-export function findPrevious(host: DiagramHost): boolean {
-  return host.stepMatch(-1);
+export function getPrevious(host: DiagramHost): boolean {
+  return getStepMatch(host, -1);
 }
 
 /** Executes clearHighlights for WarDiagram. */

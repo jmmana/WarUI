@@ -13,6 +13,7 @@ import {
 import { resolveCellState } from './month-year-picker-cell-state.js';
 import { mypFormatYearMonth } from './month-year-picker-nav.js';
 import { formatLocaleMonth } from './month-year-picker-views.js';
+import { _effectiveMinMaxYm, _getCompiledBlackouts, getEvalYearCallback } from './month-year-picker-linked-bounds.js';
 
 /** Executes getPeriodState for WarMonthYearPicker. */
 export function getPeriodState(
@@ -37,7 +38,7 @@ export function getPeriodState(
   const { year, month } = parsed;
   const key = mypFormatYearMonth(year, month);
   const reasons: WarMonthYearPickerConstraintReason[] = [];
-  const bounds = host._effectiveMinMaxYm();
+  const bounds = _effectiveMinMaxYm(host);
   const lt = host.localeText;
 
   let disabled = false;
@@ -154,7 +155,7 @@ function computeRoReason(host: MonthYearPickerHost, bounds: { minYm: { year: num
 
 /** Computes year cb for getPeriodState. */
 function computeYearCb(host: MonthYearPickerHost, year: number, disabled: boolean, reasons: WarMonthYearPickerConstraintReason[], month: number, lt: WarMonthYearPickerLocaleText | null, isBlackout: boolean, isOutOfRange: boolean, bounds: { minYm: { year: number; month: number; } | null; maxYm: { year: number; month: number; } | null; minSource: "min" | "past" | "linked" | null; maxSource: "max" | "future" | "linked" | null; linkedMinLabel: string | null; linkedMaxLabel: string | null; inverted: boolean; }, key: string) {
-  const yearCb = host._evalYearCallback(year);
+  const yearCb = getEvalYearCallback(host, year);
   if (yearCb.disabled) {
     disabled = true;
     reasons.push({
@@ -168,7 +169,7 @@ function computeYearCb(host: MonthYearPickerHost, year: number, disabled: boolea
   const blackoutLabel = mypMatchBlackout(
     year,
     month,
-    host._getCompiledBlackouts(),
+    _getCompiledBlackouts(host),
     host.blackoutRules,
     lt?.blackout ?? 'Blackout period'
   );

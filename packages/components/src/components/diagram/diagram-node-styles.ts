@@ -11,7 +11,7 @@ import type { WarDiagram } from './war-diagram.js';
 export function getComputedNodeStyle(host: DiagramHost, id: string,): (DiagramResolvedStyle & { states: DiagramNodeState[] }) | undefined {
   const node = host.model.getNode(id);
   if (!node) return undefined;
-  const states = host.statesOf(node);
+  const states = statesOf(host, node);
   return { ...host.resolveStyle(node, states), states };
 }
 
@@ -102,7 +102,7 @@ export function completeNode(host: DiagramHost, input: DiagramNodeInput): Diagra
 export function updateNode(host: DiagramHost, id: string, update: Partial<Omit<DiagramNode, 'id'>>,): DiagramNode | undefined {
   const previous = host.model.getNode(id);
   if (!previous) return undefined;
-  const merged = host.completeNode({ ...previous, ...update, id });
+  const merged = completeNode(host, { ...previous, ...update, id });
   const clamped =
     (update.width !== undefined && update.width !== merged.width) ||
     (update.height !== undefined && update.height !== merged.height);
@@ -188,5 +188,5 @@ export function getShapeDefaults(host: DiagramHost, shape: string): DiagramNodeS
 export function getNodeStates(host: DiagramHost, id: string): DiagramNodeState[] {
   const node = host.model.getNode(id);
   if (!node) return [];
-  return host.statesOf(node);
+  return statesOf(host, node);
 }

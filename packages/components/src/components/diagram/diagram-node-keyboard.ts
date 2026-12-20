@@ -1,5 +1,12 @@
 import { ER_NODE_TYPE } from '@warlockcode/warui-core/diagram/er';
 import type { DiagramHost } from './diagram-host.js';
+import { snap } from './diagram-connect-effects.js';
+import { commitSelection, userMaySelect } from './diagram-connector-selection.js';
+import { onItemArrow } from './diagram-focus-navigation.js';
+import { focusItem } from './diagram-groups-toolbar.js';
+import { keyboardPointerEvents } from './diagram-long-press.js';
+import { setNode } from './diagram-node-render.js';
+import { openEditor } from './diagram-table-editor.js';
 
 type DiagramNode = NonNullable<ReturnType<DiagramHost['model']['getNode']>>;
 
@@ -39,15 +46,15 @@ function focusEdgeOnKey(host: DiagramHost, event: KeyboardEvent): void {
   const target = event.key === 'Home' ? list[0] : list.at(-1);
   if (!target) return;
   consumeKey(event);
-  host.focusItem(target.id);
-  if (event.shiftKey && host.selectionMode === 'multiple') host.commitSelection([...new Set([...host.selectedIds, target.id])], host.selectedConnectorIds, 'keyboard');
+  focusItem(host, target.id);
+  if (event.shiftKey && host.selectionMode === 'multiple') commitSelection(host, [...new Set([...host.selectedIds, target.id])], host.selectedConnectorIds, 'keyboard');
 }
 
 /** Toggles a node in the multi selection on Ctrl plus Space or Enter. */
 function toggleSelectionOnKey(host: DiagramHost, id: string, event: KeyboardEvent): boolean {
-  if (!(event.ctrlKey && (event.key === ' ' || event.key === 'Enter') && host.selectionMode === 'multiple' && host.userMaySelect(id))) return false;
+  if (!(event.ctrlKey && (event.key === ' ' || event.key === 'Enter') && host.selectionMode === 'multiple' && userMaySelect(host, id))) return false;
   consumeKey(event);
-  host.commitSelection(
+  commitSelection(host, 
     host.selectedIds.includes(id) ? host.selectedIds.filter((x) => x !== id) : [...host.selectedIds, id],
     host.selectedConnectorIds,
     'keyboard',
@@ -69,8 +76,8 @@ function handleErNodeKey(host: DiagramHost, id: string, node: DiagramNode, event
     consumeKey(event);
     host.record();
     host.model.updateNode(id, {
-      x: host.snap(node.x + delta[0]),
-      y: host.snap(node.y + delta[1]),
+      x: snap(host, node.x + delta[0]),
+      y: snap(host, node.y + delta[1]),
     });
     host.requestUpdate();
     host.emit('node-move', { id, node: host.model.getNode(id) });
@@ -78,13 +85,13 @@ function handleErNodeKey(host: DiagramHost, id: string, node: DiagramNode, event
   }
   if (event.key !== 'Enter') return false;
   consumeKey(event);
-  host.selectNode(id, event);
-  host.openEditor({ kind: 'table', nodeId: id, x: node.x + 20, y: node.y + 20 });
+  setNode(host, id, event);
+  openEditor(host, { kind: 'table', nodeId: id, x: node.x + 20, y: node.y + 20 });
   return true;
 }
 
 /** Executes onNodeKeyDown for WarDiagram. */
-export function onNodeKeyDown(host: DiagramHost, id: string, event: KeyboardEvent): void {
+export function handleNodeKeyDown(host: DiagramHost, id: string, event: KeyboardEvent): void {
   const node = host.model.getNode(id);
   if (node?.isGroup && toggleGroupOnKey(host, id, event)) return;
   if (nudgeOnKey(host, id, event)) return;
@@ -93,11 +100,11 @@ export function onNodeKeyDown(host: DiagramHost, id: string, event: KeyboardEven
     return;
   }
   if (toggleSelectionOnKey(host, id, event)) return;
-  if (host.onItemArrow(id, event)) return;
-  host.keyboardPointerEvents(event);
+  if (onItemArrow(host, id, event)) return;
+  keyboardPointerEvents(host, event);
   if (host.isLocked(id) && event.key !== 'Enter' && event.key !== ' ') return;
   if (node?.type === ER_NODE_TYPE && handleErNodeKey(host, id, node, event)) return;
   if (event.key !== 'Enter' && event.key !== ' ') return;
   event.preventDefault();
-  host.selectNode(id, event);
+  setNode(host, id, event);
 }

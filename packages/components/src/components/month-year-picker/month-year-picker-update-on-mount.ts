@@ -9,6 +9,11 @@ import {
 import { viewRank, clampViewToBounds } from './month-year-picker-views.js';
 import { mypParseViewDate } from './month-year-picker-nav.js';
 import { normalizeMultiList, multiItemKey } from './month-year-picker-multi.js';
+import { getTodayDate } from './month-year-picker-view-api.js';
+import { _syncInputTextFromValue } from './month-year-picker-linked-bounds.js';
+import { _getAllowedModes, getPersistedMode, _computePageStart, _defaultViewForMode } from './month-year-picker-mode-storage.js';
+import { _checkMultiMinMaxWarning } from './month-year-picker-multi-list.js';
+import { _checkSpanConfigWarning, _syncRangeInputsFromValue } from './month-year-picker-range-state.js';
 
 /** Initializes modes, values, views and warnings on the first update and reports whether it ran. */
 export function initializeOnMount(
@@ -58,7 +63,7 @@ function computeInitialModeForInitializeOnMount(host: MonthYearPickerHost) {
     );
     host.topmostView = host.deepestView;
   }
-  const requestedInitialView = host.view ?? host.startView ?? host._defaultViewForMode(initialMode);
+  const requestedInitialView = host.view ?? host.startView ?? _defaultViewForMode(host, initialMode);
   host._internalView = clampViewToBounds(
     requestedInitialView,
     host.deepestView,
@@ -76,14 +81,14 @@ function computeInitialModeForInitializeOnMount(host: MonthYearPickerHost) {
     );
     if (parsedInit) host.viewYear = parsedInit.year;
   } else if (host.openTo === 'today') {
-    host.viewYear = host._todayDate().getFullYear();
+    host.viewYear = getTodayDate(host).getFullYear();
   }
   return initialMode;
 }
 
 /** Computes init range for initialize on mount for initializeOnMount. */
 function computeInitRangeForInitializeOnMount(host: MonthYearPickerHost) {
-  host._pageStartYear = host._computePageStart(
+  host._pageStartYear = _computePageStart(host, 
     host._activeValue()?.year ?? host.viewYear,
     host.yearsPerPage
   );
@@ -103,7 +108,7 @@ function computeInitRangeForInitializeOnMount(host: MonthYearPickerHost) {
       start: initRange.start ? { ...initRange.start } : null,
       end: initRange.end ? { ...initRange.end } : null,
     };
-    host._syncRangeInputsFromValue();
+    _syncRangeInputsFromValue(host);
   }
   const initMultiRaw = host.multiValue !== undefined
     ? host.multiValue
@@ -116,15 +121,15 @@ function computeInitRangeForInitializeOnMount(host: MonthYearPickerHost) {
   host._multiOrderLog = host._internalMulti.map((i) => multiItemKey(i, host.granularity)
   );
   host._initialMultiSnapshot = host._internalMulti.map((i) => ({ ...i }));
-  host._checkMultiMinMaxWarning();
-  host._checkSpanConfigWarning();
-  host._syncInputTextFromValue();
+  _checkMultiMinMaxWarning(host);
+  _checkSpanConfigWarning(host);
+  _syncInputTextFromValue(host);
 }
 
 /** Computes allowed for initializeOnMount. */
 function computeAllowed(host: MonthYearPickerHost) {
   host._mounted = true;
-  const allowed = host._getAllowedModes();
+  const allowed = _getAllowedModes(host);
 
   if (host.mode !== undefined && host.defaultMode !== undefined) {
     console.warn(
@@ -136,7 +141,7 @@ function computeAllowed(host: MonthYearPickerHost) {
   if (host.mode !== undefined && isPickerMode(host.mode)) {
     initialMode = host.mode;
   } else {
-    const persisted = host._readPersistedMode();
+    const persisted = getPersistedMode(host);
     if (persisted && allowed.includes(persisted)) {
       initialMode = persisted;
     } else if (host.defaultMode !== undefined &&

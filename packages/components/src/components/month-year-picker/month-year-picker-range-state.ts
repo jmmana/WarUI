@@ -9,6 +9,7 @@ import {
   computeInclusiveSpanLength,
   formatRangePointInput,
 } from './month-year-picker-range.js';
+import { _resolveConstraintBounds } from './month-year-picker-constraint-reconcile.js';
 
 /** Executes _checkSpanConfigWarning for WarMonthYearPicker. */
 export function _checkSpanConfigWarning(host: MonthYearPickerHost): void {
@@ -29,20 +30,20 @@ export function _isControlledRange(host: MonthYearPickerHost): boolean {
   return host.rangeValue !== undefined;
 }
 /** Executes _activeRange for WarMonthYearPicker. */
-export function _activeRange(
+export function getActiveRange(
   host: MonthYearPickerHost,
 ): WarMonthYearPickerRangeValue | null {
-  if (host._isControlledRange()) {
+  if (_isControlledRange(host)) {
     return host.rangeValue ?? null;
   }
   return host._internalRange;
 }
 /** Executes _rangeBoundsPoints for WarMonthYearPicker. */
-export function _rangeBoundsPoints(host: MonthYearPickerHost): {
+export function getRangeBoundsPoints(host: MonthYearPickerHost): {
   minPoint: WarMonthYearPickerRangePoint | null;
   maxPoint: WarMonthYearPickerRangePoint | null;
 } {
-  const { minBounds, maxBounds } = host._resolveConstraintBounds();
+  const { minBounds, maxBounds } = _resolveConstraintBounds(host);
   const parseIso = (iso: string): WarMonthYearPickerRangePoint | null => {
     const m = /^(-?\d{4})-(\d{2})-\d{2}$/.exec(iso);
     if (!m || !m[1] || !m[2]) return null;
@@ -54,11 +55,11 @@ export function _rangeBoundsPoints(host: MonthYearPickerHost): {
   };
 }
 /** Executes _validateRangeCandidate for WarMonthYearPicker. */
-export function _validateRangeCandidate(
+export function getValidateRangeCandidate(
   host: MonthYearPickerHost,
   range: WarMonthYearPickerRangeValue,
 ) {
-  const { minPoint, maxPoint } = host._rangeBoundsPoints();
+  const { minPoint, maxPoint } = getRangeBoundsPoints(host);
   return validateRange(range, {
     granularity: host.granularity,
     allowSingleUnitRange: host.allowSingleUnitRange,
@@ -77,7 +78,7 @@ export function _isRangePointDisabled(
   host: MonthYearPickerHost,
   pt: WarMonthYearPickerRangePoint,
 ): boolean {
-  const { minPoint, maxPoint } = host._rangeBoundsPoints();
+  const { minPoint, maxPoint } = getRangeBoundsPoints(host);
   if (minPoint && compareRangePoints(pt, minPoint, host.granularity) < 0) {
     return true;
   }
@@ -122,7 +123,7 @@ export function _announceRange(
 }
 /** Executes _syncRangeInputsFromValue for WarMonthYearPicker. */
 export function _syncRangeInputsFromValue(host: MonthYearPickerHost): void {
-  const active = host._draftRange ?? host._activeRange();
+  const active = host._draftRange ?? getActiveRange(host);
   host._rangeStartInput = formatRangePointInput(
     active?.start ?? null,
     host.granularity,
@@ -138,23 +139,23 @@ export function _syncRangeInputsFromValue(host: MonthYearPickerHost): void {
 export function getRangeValue(
   host: MonthYearPickerHost,
 ): WarMonthYearPickerRangeValue | null {
-  return host._draftRange ?? host._activeRange();
+  return host._draftRange ?? getActiveRange(host);
 }
 /** Executes isRangeValid for WarMonthYearPicker. */
 export function isRangeValid(
   host: MonthYearPickerHost,
   range: WarMonthYearPickerRangeValue,
 ): boolean {
-  return host._validateRangeCandidate(range).ok;
+  return getValidateRangeCandidate(host, range).ok;
 }
 /** Executes clearRange for WarMonthYearPicker. */
-export function clearRange(host: MonthYearPickerHost): void {
+export function closeRange(host: MonthYearPickerHost): void {
   host._draftRange = null;
   host._hoverPoint = null;
   host._rangeInvalid = false;
-  if (!host._isControlledRange()) {
+  if (!_isControlledRange(host)) {
     host._internalRange = null;
   }
-  host._syncRangeInputsFromValue();
+  _syncRangeInputsFromValue(host);
   host._emit('war-range-clear', {});
 }

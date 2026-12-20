@@ -6,10 +6,15 @@ import {
   createMonthYearValue,
 } from './month-year-picker-model.js';
 import { formatLocaleMonth } from './month-year-picker-views.js';
+import { _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
+import { _syncInputTextFromValue, _effectiveMinMaxYm } from './month-year-picker-linked-bounds.js';
+import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
+import { _getAllowedModes } from './month-year-picker-mode-storage.js';
+import { _applyModeTransition, getCommitSelection } from './month-year-picker-view-stepping.js';
 
 /** Clamps a bound violation to the nearest allowed period; returns true when handled. */
-function clampBoundViolation(host: MonthYearPickerHost, raw: string, code: string): boolean {
-  const { minYm, maxYm } = host._effectiveMinMaxYm();
+function getClampBoundViolation(host: MonthYearPickerHost, raw: string, code: string): boolean {
+  const { minYm, maxYm } = _effectiveMinMaxYm(host);
   const bound = code === 'beforeMin' || code === 'past' ? minYm : maxYm;
   if (!bound) return false;
   const boundState = host.getPeriodState(bound);
@@ -33,7 +38,7 @@ function clampBoundViolation(host: MonthYearPickerHost, raw: string, code: strin
     code: host._validationCode,
     reason: host._validationReason,
   });
-  host._markInvalidInput(raw, host._validationReason);
+  _markInvalidInput(host, raw, host._validationReason);
   return true;
 }
 
@@ -53,13 +58,13 @@ function handleBlockedPeriod(host: MonthYearPickerHost, raw: string, year: numbe
     code === 'future';
 
   if (host.outOfRangeBehavior === 'clamp' && isBoundViolation) {
-    if (clampBoundViolation(host, raw, code)) return true;
+    if (getClampBoundViolation(host, raw, code)) return true;
   }
 
   if (host.outOfRangeBehavior === 'reject') {
-    host._syncInputTextFromValue();
+    _syncInputTextFromValue(host);
     host._emit('war-validation-error', { valid: false, code, reason });
-    host._scheduleNavAnnouncement(reason);
+    _scheduleNavAnnouncement(host, reason);
     return true;
   }
 
@@ -67,13 +72,13 @@ function handleBlockedPeriod(host: MonthYearPickerHost, raw: string, year: numbe
   host._validationCode = code;
   host._validationReason = reason;
   host._emit('war-validation-error', { valid: false, code, reason });
-  host._markInvalidInput(raw, reason);
-  host._scheduleNavAnnouncement(reason);
+  _markInvalidInput(host, raw, reason);
+  _scheduleNavAnnouncement(host, reason);
   return true;
 }
 
 /** Switches mode for typed input when allowed; returns false after marking the input invalid. */
-function switchToTypedMode(
+function getSwitchToTypedMode(
   host: MonthYearPickerHost,
   raw: string,
   detectedMode: WarMonthYearPickerMode | undefined,
@@ -81,29 +86,29 @@ function switchToTypedMode(
   parsedMode: WarMonthYearPickerMode,
 ): boolean {
   if (!host.autoSwitchModeOnInput || !detectedMode) {
-    host._markInvalidInput(
+    _markInvalidInput(host, 
       raw,
       `Input matches mode "${parsedMode}", expected "${host._internalMode}"`,
     );
     return false;
   }
   if (!allowed.includes(detectedMode)) {
-    host._markInvalidInput(
+    _markInvalidInput(host, 
       raw,
       `Detected mode "${detectedMode}" is not allowed`,
     );
     return false;
   }
-  const switched = host._applyModeTransition(detectedMode, 'input');
+  const switched = _applyModeTransition(host, detectedMode, 'input');
   if (!switched) {
-    host._markInvalidInput(raw, 'Mode change was vetoed');
+    _markInvalidInput(host, raw, 'Mode change was vetoed');
     return false;
   }
   return true;
 }
 
 /** Executes _commitTypedInput for WarMonthYearPicker. */
-export function _commitTypedInput(host: MonthYearPickerHost): void {
+export function getCommitTypedInput(host: MonthYearPickerHost): void {
   const raw = host._inputText.trim();
   if (!raw) {
     if (host.clearable) {
@@ -116,37 +121,37 @@ export function _commitTypedInput(host: MonthYearPickerHost): void {
   const { detectedMode, parsed } = computeDetectedMode(host, typedParsed, raw, context);
 
   if (!parsed) {
-    host._markInvalidInput(raw, 'Unrecognized period format');
+    _markInvalidInput(host, raw, 'Unrecognized period format');
     return;
   }
 
   if (parsed.mode !== host._internalMode) {
-    if (!switchToTypedMode(host, raw, detectedMode, allowed, parsed.mode)) return;
+    if (!getSwitchToTypedMode(host, raw, detectedMode, allowed, parsed.mode)) return;
   }
 
   if (parsed.year !== undefined && parsed.month !== undefined) {
     if (handleBlockedPeriod(host, raw, parsed.year, parsed.month)) return;
   }
 
-  if (host._isDisabledPeriod(parsed)) {
-    host._markInvalidInput(raw, 'Selected period is disabled');
+  if (_isDisabledPeriod(host, parsed)) {
+    _markInvalidInput(host, raw, 'Selected period is disabled');
     return;
   }
 
   host._validationCode = null;
   host._validationReason = null;
-  host._commitSelection(parsed, false);
+  getCommitSelection(host, parsed, false);
 }
 /** Computes m name for _commitTypedInput. */
 function computeMName(host: MonthYearPickerHost, clampedVal: WarMonthYearPickerValue, bound: { year: number; month: number; }) {
-  host._commitSelection(clampedVal, false);
+  getCommitSelection(host, clampedVal, false);
   const mName = formatLocaleMonth(
     bound.year,
     bound.month,
     host.locale,
     'long'
   );
-  host._scheduleNavAnnouncement(
+  _scheduleNavAnnouncement(host, 
     `Adjusted to ${mName} ${bound.year}`
   );
 }
@@ -168,7 +173,7 @@ function computeDetectedMode(host: MonthYearPickerHost, parsed: WarMonthYearPick
 
 /** Computes allowed of commit typed input early for _commitTypedInput. */
 function computeAllowedOfCommitTypedInputEarly(host: MonthYearPickerHost) {
-  const allowed = host._getAllowedModes();
+  const allowed = _getAllowedModes(host);
   const cfg = host._fiscalConfig();
   const context = {
     mode: host._internalMode,
@@ -203,7 +208,7 @@ export function _handleInputKeyDown(
   if (event.key === 'Enter') {
     if (host.editable) {
       event.preventDefault();
-      host._commitTypedInput();
+      getCommitTypedInput(host);
     } else {
       event.preventDefault();
       if (host.open) host.hide('toggle');

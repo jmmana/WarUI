@@ -3,6 +3,9 @@ import { isDiagramNodeLocked,sortDiagramNodesByLayer } from '@warlockcode/warui-
 import type { DiagramLayoutOptions } from '@warlockcode/warui-core/diagram/layout';
 import type { DiagramConnector } from '@warlockcode/warui-core/diagram/model';
 import type { DiagramHost } from './diagram-host.js';
+import { commitSelection, userMaySelect } from './diagram-connector-selection.js';
+import { applySrc } from './diagram-keyboard-zoom.js';
+import { motionAllowed } from './diagram-table-editor.js';
 
 /** Executes copySelection for WarDiagram. */
 export function copySelection(host: DiagramHost): boolean {
@@ -18,7 +21,7 @@ export function copySelection(host: DiagramHost): boolean {
 }
 
 /** Executes paste for WarDiagram. */
-export function paste(host: DiagramHost, offset = 32): string[] {
+export function getPaste(host: DiagramHost, offset = 32): string[] {
   const clip = host.clipboard;
   if (!clip) return [];
   host.record();
@@ -55,7 +58,7 @@ export function paste(host: DiagramHost, offset = 32): string[] {
     })),
     connectors: clip.connectors,
   };
-  host.commitSelection([...map.values()], [], 'api');
+  commitSelection(host, [...map.values()], [], 'api');
   host.requestUpdate();
   return host.selectedIds;
 }
@@ -66,8 +69,8 @@ export function getLayout(host: DiagramHost): DiagramLayoutOptions {
 }
 
 /** Executes playConnectEffect for WarDiagram. */
-export function playConnectEffect(host: DiagramHost, connector: DiagramConnector): void {
-  if (!host.motionAllowed()) return;
+export function getPlayConnectEffect(host: DiagramHost, connector: DiagramConnector): void {
+  if (!motionAllowed(host)) return;
   const source = host.model.getNode(connector.source.nodeId);
   const target = host.model.getNode(connector.target.nodeId);
   if (!source || !target) return;
@@ -123,37 +126,37 @@ export function setNodeLockFlags(host: DiagramHost, ids: readonly string[], flag
 }
 
 /** Executes normalizeZOrder for WarDiagram. */
-export function normalizeZOrder(host: DiagramHost): boolean {
+export function resolveZOrder(host: DiagramHost): boolean {
   const nodes = host.model.nodes;
   const sorted = sortDiagramNodesByLayer(nodes, host.layerList);
   if (sorted.every((n, i) => n.id === nodes[i]!.id)) return false;
   host.record();
   const layers = host.layerList;
   const connectors = host.model.getSnapshot().connectors;
-  host.restore({ nodes: sorted.map((n) => ({ ...n })), connectors });
+  applySrc(host, { nodes: sorted.map((n) => ({ ...n })), connectors });
   host.layerList = layers;
   return true;
 }
 
 /** Executes invertSelection for WarDiagram. */
-export function invertSelection(host: DiagramHost): void {
+export function getInvertSelection(host: DiagramHost): void {
   const chosen = new Set(host.selectedIds);
-  host.commitSelection(
-    host.model.nodes.filter((n) => !chosen.has(n.id) && host.userMaySelect(n.id)).map((n) => n.id),
+  commitSelection(host, 
+    host.model.nodes.filter((n) => !chosen.has(n.id) && userMaySelect(host, n.id)).map((n) => n.id),
     [],
     'api',
   );
 }
 
 /** Executes nudge for WarDiagram. */
-export function nudge(host: DiagramHost, dx: number, dy: number, ids: readonly string[] = host.selectedIds): number {
+export function getNudge(host: DiagramHost, dx: number, dy: number, ids: readonly string[] = host.selectedIds): number {
   const movable = ids.filter((id) => host.can(id, 'move'));
   if (!movable.length || (!dx && !dy)) return 0;
   if (!host.emit('before-node-move', { ids: movable, dx, dy }, { cancelable: true })) return 0;
   host.record();
   for (const id of movable) {
     const n = host.model.getNode(id)!;
-    host.model.updateNode(id, { x: host.snap(n.x + dx), y: host.snap(n.y + dy) });
+    host.model.updateNode(id, { x: snap(host, n.x + dx), y: snap(host, n.y + dy) });
     host.emit('node-move', { id, node: host.model.getNode(id) });
   }
   host.requestUpdate();
@@ -161,8 +164,8 @@ export function nudge(host: DiagramHost, dx: number, dy: number, ids: readonly s
 }
 
 /** Executes selectAll for WarDiagram. */
-export function selectAll(host: DiagramHost): void {
-  host.commitSelection(
+export function setAll(host: DiagramHost): void {
+  commitSelection(host, 
     host.model.nodes.map((n) => n.id),
     [],
     'api',

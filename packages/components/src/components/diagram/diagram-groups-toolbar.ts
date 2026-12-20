@@ -2,15 +2,17 @@ import type { DiagramPoint } from '@warlockcode/warui-core/diagram/model';
 import type { DiagramThemeName } from '@warlockcode/warui-core/diagram/theme';
 import { diagramModelToScreen,diagramScreenToModel } from '@warlockcode/warui-core/diagram/viewport';
 import type { DiagramHost } from './diagram-host.js';
+import { commitSelection } from './diagram-connector-selection.js';
+import { groupLayout } from './diagram-options-layout.js';
 
 /** Executes collapseGroup for WarDiagram. */
-export function collapseGroup(host: DiagramHost, id: string): void {
+export function getCollapseGroup(host: DiagramHost, id: string): void {
   const node = host.model.getNode(id);
   if (!node?.isGroup || node.collapsed) return;
   host.model.updateNode(id, { collapsed: true });
-  const { hidden } = host.groupLayout();
+  const { hidden } = groupLayout(host);
   if (host.selectedIds.some((s) => hidden.has(s)))
-    host.commitSelection(
+    commitSelection(host, 
       [...host.selectedIds.filter((s) => !hidden.has(s)), id],
       host.selectedConnectorIds,
       'api',
@@ -88,29 +90,29 @@ export function toolbarControls(host: DiagramHost): HTMLElement[] {
 
 /** Executes syncToolbarStops for WarDiagram. */
 export function syncToolbarStops(host: DiagramHost): void {
-  const controls = host.toolbarControls();
+  const controls = toolbarControls(host);
   controls.forEach((c, i) =>
     c.setAttribute('tabindex', i === Math.min(host.toolbarStop, controls.length - 1) ? '0' : '-1'),
   );
 }
 
 /** Handles onToolbarFocusIn callback for WarDiagram. */
-export function onToolbarFocusIn(host: DiagramHost, event: FocusEvent): void {
+export function handleToolbarFocusIn(host: DiagramHost, event: FocusEvent): void {
   if (!host.a11yEnabled) return;
-  const controls = host.toolbarControls();
+  const controls = toolbarControls(host);
   const at = controls.indexOf(event.target as HTMLElement);
   if (at >= 0 && at !== host.toolbarStop) {
     host.toolbarStop = at;
-    host.syncToolbarStops();
+    syncToolbarStops(host);
   }
 }
 
 /** Handles onToolbarKeyDown callback for WarDiagram. */
-export function onToolbarKeyDown(host: DiagramHost, event: KeyboardEvent): void {
+export function handleToolbarKeyDown(host: DiagramHost, event: KeyboardEvent): void {
   if (!host.a11yEnabled) return;
   const target = event.target as HTMLElement;
   if (target.tagName === 'INPUT' || target.tagName === 'SELECT') return;
-  const controls = host.toolbarControls();
+  const controls = toolbarControls(host);
   const at = controls.indexOf(target);
   if (at < 0) return;
   let next = at;

@@ -35,8 +35,8 @@ export function keyboardPointerEvents(host: DiagramHost, event: KeyboardEvent): 
 }
 
 /** Executes startLongPress for WarDiagram. */
-export function startLongPress(host: DiagramHost, event: PointerEvent): void {
-  host.cancelLongPress();
+export function openLongPress(host: DiagramHost, event: PointerEvent): void {
+  cancelLongPress(host);
   if (event.pointerType !== 'touch') return;
   const target = resolveDiagramPointerTarget(event.target as Element);
   host.longPress = setTimeout(() => {

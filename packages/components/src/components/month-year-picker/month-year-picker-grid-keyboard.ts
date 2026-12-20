@@ -1,36 +1,39 @@
 import type { MonthYearPickerHost } from './month-year-picker-host.js';
 import { mypMatchesKeyBinding } from './month-year-picker-nav.js';
+import { _resolvedDir } from './month-year-picker-nav-announce.js';
+import { _gridColumns, _focusCell, _handleCellClick } from './month-year-picker-cell-focus.js';
+import { getStepViewYear, getStepYearPage, _stepDecadePage } from './month-year-picker-view-stepping.js';
 
 type GridCells = ReturnType<MonthYearPickerHost['_buildCells']>;
 
 /** Moves grid focus by a delta, paging the view when it runs past either edge. */
-function moveGridFocus(host: MonthYearPickerHost, event: KeyboardEvent, delta: number, count: number): void {
+function getMoveGridFocus(host: MonthYearPickerHost, event: KeyboardEvent, delta: number, count: number): void {
   event.preventDefault();
   let candidate = host._focusedIndex + delta;
   if (candidate < 0) {
     if (host._internalMode === 'month') {
       candidate = (candidate + count) % count;
     } else if (host._internalView === 'year') {
-      host._stepYearPage(-1);
+      getStepYearPage(host, -1);
       candidate = count + candidate;
     } else if (host._internalView === 'decade') {
-      host._stepDecadePage(-1);
+      _stepDecadePage(host, -1);
       candidate = count + candidate;
     } else {
-      host._stepViewYear(-1);
+      getStepViewYear(host, -1);
       candidate = count + candidate;
     }
   } else if (candidate >= count) {
     if (host._internalMode === 'month') {
       candidate = candidate % count;
     } else if (host._internalView === 'year') {
-      host._stepYearPage(1);
+      getStepYearPage(host, 1);
       candidate = candidate - count;
     } else if (host._internalView === 'decade') {
-      host._stepDecadePage(1);
+      _stepDecadePage(host, 1);
       candidate = candidate - count;
     } else {
-      host._stepViewYear(1);
+      getStepViewYear(host, 1);
       candidate = candidate - count;
     }
   }
@@ -44,18 +47,18 @@ function moveGridFocus(host: MonthYearPickerHost, event: KeyboardEvent, delta: n
       tries++;
     }
   }
-  host._focusCell(candidate);
+  _focusCell(host, candidate);
 }
 
 /** Re-focuses a valid enabled cell after a page navigation. */
-function clampFocusAfterPage(host: MonthYearPickerHost): void {
+function getClampFocusAfterPage(host: MonthYearPickerHost): void {
   const updated = host._buildCells();
   let idx = Math.min(host._focusedIndex, Math.max(0, updated.length - 1));
   if (updated[idx]?.disabled) {
     const enabledIdx = updated.findIndex((c) => !c.disabled);
     if (enabledIdx >= 0) idx = enabledIdx;
   }
-  host._focusCell(idx);
+  _focusCell(host, idx);
 }
 
 /** Handles page-navigation key bindings; returns true when the key was consumed. */
@@ -67,7 +70,7 @@ function handlePageKeys(host: MonthYearPickerHost, event: KeyboardEvent): boolea
   ) {
     event.preventDefault();
     host.navigate('prev', 'fast');
-    clampFocusAfterPage(host);
+    getClampFocusAfterPage(host);
     return true;
   }
   if (
@@ -76,7 +79,7 @@ function handlePageKeys(host: MonthYearPickerHost, event: KeyboardEvent): boolea
   ) {
     event.preventDefault();
     host.navigate('next', 'fast');
-    clampFocusAfterPage(host);
+    getClampFocusAfterPage(host);
     return true;
   }
   if (
@@ -85,7 +88,7 @@ function handlePageKeys(host: MonthYearPickerHost, event: KeyboardEvent): boolea
   ) {
     event.preventDefault();
     host.navigate('prev', 'step');
-    clampFocusAfterPage(host);
+    getClampFocusAfterPage(host);
     return true;
   }
   if (
@@ -94,7 +97,7 @@ function handlePageKeys(host: MonthYearPickerHost, event: KeyboardEvent): boolea
   ) {
     event.preventDefault();
     host.navigate('next', 'step');
-    clampFocusAfterPage(host);
+    getClampFocusAfterPage(host);
     return true;
   }
   return false;
@@ -124,21 +127,21 @@ function handleEdgeKeys(host: MonthYearPickerHost, event: KeyboardEvent, count: 
   event.preventDefault();
   if (event.key === 'Home') {
     if (event.ctrlKey) {
-      host._focusCell(0);
+      _focusCell(host, 0);
     } else {
       const rowStart = Math.floor(host._focusedIndex / cols) * cols;
-      host._focusCell(rowStart);
+      _focusCell(host, rowStart);
     }
     return;
   }
   if (event.ctrlKey) {
-    host._focusCell(count - 1);
+    _focusCell(host, count - 1);
   } else {
     const rowEnd = Math.min(
       count - 1,
       Math.floor(host._focusedIndex / cols) * cols + cols - 1,
     );
-    host._focusCell(rowEnd);
+    _focusCell(host, rowEnd);
   }
 }
 
@@ -157,13 +160,13 @@ function handleEscapeKey(host: MonthYearPickerHost, event: KeyboardEvent): void 
 /** Handles the arrow keys, including Ctrl+Arrow zooming. */
 function handleArrowKeys(host: MonthYearPickerHost, event: KeyboardEvent, cells: GridCells, cols: number): void {
   const count = cells.length;
-  const isRtl = host._resolvedDir() === 'rtl';
+  const isRtl = _resolvedDir(host) === 'rtl';
   switch (event.key) {
     case 'ArrowRight':
-      moveGridFocus(host, event, isRtl ? -1 : 1, count);
+      getMoveGridFocus(host, event, isRtl ? -1 : 1, count);
       break;
     case 'ArrowLeft':
-      moveGridFocus(host, event, isRtl ? 1 : -1, count);
+      getMoveGridFocus(host, event, isRtl ? 1 : -1, count);
       break;
     case 'ArrowDown':
       if (event.ctrlKey) {
@@ -173,7 +176,7 @@ function handleArrowKeys(host: MonthYearPickerHost, event: KeyboardEvent, cells:
           void host.drillDown(focused.value.year);
         }
       } else {
-        moveGridFocus(host, event, cols, count);
+        getMoveGridFocus(host, event, cols, count);
       }
       break;
     case 'ArrowUp':
@@ -181,7 +184,7 @@ function handleArrowKeys(host: MonthYearPickerHost, event: KeyboardEvent, cells:
         event.preventDefault();
         void host.drillUp();
       } else {
-        moveGridFocus(host, event, -cols, count);
+        getMoveGridFocus(host, event, -cols, count);
       }
       break;
     default:
@@ -198,7 +201,7 @@ export function _handleGridKeyDown(
   const count = cells.length;
   if (count === 0) return;
 
-  const cols = host._gridColumns();
+  const cols = _gridColumns(host);
   if (host.keyboardNavigation) {
     if (handlePageKeys(host, event)) return;
     if (handleZoomKeys(host, event, cells)) return;
@@ -220,7 +223,7 @@ export function _handleGridKeyDown(
       event.preventDefault();
       const focusedCell = cells[host._focusedIndex];
       if (focusedCell) {
-        host._handleCellClick(focusedCell, host._focusedIndex);
+        _handleCellClick(host, focusedCell, host._focusedIndex);
       }
       break;
     }

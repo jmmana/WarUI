@@ -12,9 +12,15 @@ import {
 } from './month-year-picker-model.js';
 import { mypParseViewDate } from './month-year-picker-nav.js';
 import { clampViewToBounds } from './month-year-picker-views.js';
+import { getTodayDate } from './month-year-picker-view-api.js';
+import { _syncInputTextFromValue } from './month-year-picker-linked-bounds.js';
+import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
+import { _syncFocusToSelected } from './month-year-picker-cell-focus.js';
+import { _now, _getAllowedModes, _computePageStart, _defaultViewForMode, _isControlledValue } from './month-year-picker-mode-storage.js';
+import { _applyModeTransition, getCommitSelection } from './month-year-picker-view-stepping.js';
 
 /** Executes selectPeriod for WarMonthYearPicker. */
-export function selectPeriod(
+export function setPeriod(
   host: MonthYearPickerHost,
   input: WarMonthYearPickerValueInput,
 ): boolean {
@@ -39,31 +45,31 @@ export function selectPeriod(
   if (res.value.mode !== host._internalMode) {
     return false;
   }
-  if (host._isDisabledPeriod(res.value)) {
+  if (_isDisabledPeriod(host, res.value)) {
     return false;
   }
-  host._commitSelection(res.value, false);
+  getCommitSelection(host, res.value, false);
   return true;
 }
 /** Executes stepPeriod for WarMonthYearPicker. */
-export function stepPeriod(host: MonthYearPickerHost, delta: number): boolean {
+export function getStepPeriod(host: MonthYearPickerHost, delta: number): boolean {
   const current = host._activeValue();
   const next = stepPickerValue(
     current,
     delta,
     host._internalMode,
-    host._now(),
+    _now(host),
     host._fiscalConfig(),
     host.rangeEndInclusive,
   );
-  if (!next || host._isDisabledPeriod(next)) {
+  if (!next || _isDisabledPeriod(host, next)) {
     return false;
   }
-  host._commitSelection(next, false);
+  getCommitSelection(host, next, false);
   return true;
 }
 /** Executes show for WarMonthYearPicker. */
-export function show(host: MonthYearPickerHost): void {
+export function openSrc(host: MonthYearPickerHost): void {
   if (host.disabled || host.open) return;
   if (host.selectionMode === 'single') {
     const val = host._activeValue();
@@ -73,7 +79,7 @@ export function show(host: MonthYearPickerHost): void {
             Date | string | { year: number; month?: number },
         )
       : null;
-    const todayYr = host._todayDate().getFullYear();
+    const todayYr = getTodayDate(host).getFullYear();
     let targetYear =
       val?.year ?? val?.fiscalYear ?? parsedInit?.year ?? todayYr;
     if (host.openTo === 'today') {
@@ -95,7 +101,7 @@ export function show(host: MonthYearPickerHost): void {
     host._valueChangedWhileClosed = false;
   }
   host.open = true;
-  host._syncFocusToSelected();
+  _syncFocusToSelected(host);
   host._emit('war-open', {
     mode: host._internalMode,
     view: host._internalView,
@@ -119,7 +125,7 @@ function handleReopenBehavior(host: MonthYearPickerHost, val: WarMonthYearPicker
   } else {
     const startV = host.view ??
       host.startView ??
-      host._defaultViewForMode(host._internalMode);
+      _defaultViewForMode(host, host._internalMode);
     if (host.view === undefined) {
       host._internalView = clampViewToBounds(
         startV,
@@ -137,7 +143,7 @@ function handleReopenBehavior(host: MonthYearPickerHost, val: WarMonthYearPicker
       }
     }
   }
-  host._pageStartYear = host._computePageStart(
+  host._pageStartYear = _computePageStart(host, 
     host.viewYear,
     host.yearsPerPage
   );
@@ -188,11 +194,11 @@ export function setMode(
   if (!isPickerMode(nextMode)) {
     host._emit('war-mode-rejected', {
       requestedMode: String(nextMode),
-      allowedModes: host._getAllowedModes(),
+      allowedModes: _getAllowedModes(host),
     });
     return false;
   }
-  return host._applyModeTransition(nextMode, 'api');
+  return _applyModeTransition(host, nextMode, 'api');
 }
 /** Executes getValue for WarMonthYearPicker. */
 export function getValue(
@@ -211,13 +217,13 @@ export function getPeriodRange(
   return host._lastEmittedRange;
 }
 /** Executes clear for WarMonthYearPicker. */
-export function clear(host: MonthYearPickerHost): void {
+export function closeSrc(host: MonthYearPickerHost): void {
   host._pendingValue = null;
-  if (!host._isControlledValue()) {
+  if (!_isControlledValue(host)) {
     host._internalValue = null;
   }
   host._lastEmittedRange = null;
-  host._syncInputTextFromValue();
+  _syncInputTextFromValue(host);
   host._emit('war-value-change', {
     value: null,
     range: null,

@@ -23,7 +23,7 @@ export function getConnectorRoute(host: DiagramHost, id: string): DiagramRoute |
   const connector = connectors.find((item) => item.id === id);
   if (!connector) return undefined;
   const nodes = new Map(host.model.nodes.map((node) => [node.id, node]));
-  return host.layoutConnector(
+  return layoutConnector(host, 
     connector,
     nodes,
     groupDiagramParallelConnectors(connectors),
@@ -31,23 +31,23 @@ export function getConnectorRoute(host: DiagramHost, id: string): DiagramRoute |
 }
 
 /** Executes selectConnector for WarDiagram. */
-export function selectConnector(host: DiagramHost, id: string, options: { add?: boolean; source?: SelectionSource } = {},): void {
+export function setConnector(host: DiagramHost, id: string, options: { add?: boolean; source?: SelectionSource } = {},): void {
   if (!host.getConnector(id)) return;
   const source = options.source ?? 'api';
   if (options.add) {
-    host.commitSelection(
+    commitSelection(host, 
       host.selectedIds,
       host.selectedConnectorIds.includes(id)
         ? host.selectedConnectorIds.filter((item) => item !== id)
         : [...host.selectedConnectorIds, id],
       source,
     );
-  } else host.commitSelection([], [id], source);
+  } else commitSelection(host, [], [id], source);
 }
 
 /** Executes clearSelection for WarDiagram. */
-export function clearSelection(host: DiagramHost, source: SelectionSource = 'api'): void {
-  host.commitSelection([], [], source);
+export function closeSelection(host: DiagramHost, source: SelectionSource = 'api'): void {
+  commitSelection(host, [], [], source);
 }
 
 /** Executes getSelection for WarDiagram. */
@@ -56,16 +56,16 @@ export function getSelection(host: DiagramHost): string[] {
 }
 
 /** Executes select for WarDiagram. */
-export function select(host: DiagramHost, ids: readonly string[], source: SelectionSource = 'api'): void {
+export function setSrc(host: DiagramHost, ids: readonly string[], source: SelectionSource = 'api'): void {
   const nodes = ids.filter((id) => host.model.getNode(id));
   const connectors = ids.filter((id) => host.getConnector(id));
-  host.commitSelection(nodes, connectors, source);
+  commitSelection(host, nodes, connectors, source);
 }
 
 /** Executes deselect for WarDiagram. */
-export function deselect(host: DiagramHost, ids: readonly string[], source: SelectionSource = 'api'): void {
+export function getDeselect(host: DiagramHost, ids: readonly string[], source: SelectionSource = 'api'): void {
   const drop = new Set(ids);
-  host.commitSelection(
+  commitSelection(host, 
     host.selectedIds.filter((id) => !drop.has(id)),
     host.selectedConnectorIds.filter((id) => !drop.has(id)),
     source,

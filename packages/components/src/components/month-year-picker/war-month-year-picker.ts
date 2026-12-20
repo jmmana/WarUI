@@ -4,6 +4,8 @@ import { monthYearPickerStyles } from './month-year-picker-styles.js';
 import { MONTH_YEAR_PICKER_PROPERTIES } from './month-year-picker-properties.js';
 import { defineWarElement } from '../../base/registration.js';
 import { MonthYearPickerRenderBase } from './month-year-picker-base-render.js';
+import { getMonthYearPickerHost } from './month-year-picker-host.js';
+import { _now, _computePageStart } from './month-year-picker-mode-storage.js';
 
 /**
  * Selects a month, year, month-year pair, quarter, half-year, or fiscal period.
@@ -86,11 +88,11 @@ export class WarMonthYearPicker extends MonthYearPickerRenderBase {
 
   constructor() {
     super();
-    const nowYear = this._now().getFullYear();
+    const nowYear = _now(getMonthYearPickerHost(this)).getFullYear();
     this.viewYear = nowYear;
     this._infiniteStartYear = nowYear - 2;
     this._infiniteEndYear = nowYear + 2;
-    this._pageStartYear = this._computePageStart(nowYear, 12);
+    this._pageStartYear = _computePageStart(getMonthYearPickerHost(this), nowYear, 12);
     this._decadeStartYear = Math.floor(nowYear / 100) * 100;
     this._rightPanelYear = nowYear + 1;
     this._rightPageStartYear = this._pageStartYear + 12;

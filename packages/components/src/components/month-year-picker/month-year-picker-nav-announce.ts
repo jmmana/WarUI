@@ -2,6 +2,9 @@ import type { MonthYearPickerHost } from './month-year-picker-host.js';
 import { mypIsRtlLocale } from './month-year-picker-views.js';
 import { createMonthYearValue } from './month-year-picker-model.js';
 import { MYP_SKIP_DISABLED_MAX_STEPS } from './month-year-picker-nav.js';
+import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
+import { _canNavigateToYear } from './month-year-picker-view-stepping.js';
+import { getRangeBoundsPoints } from './month-year-picker-range-state.js';
 
 /** Executes _resolvedDir for WarMonthYearPicker. */
 export function _resolvedDir(host: MonthYearPickerHost): 'ltr' | 'rtl' {
@@ -18,23 +21,23 @@ export function _isYearFullyDisabled(
   host: MonthYearPickerHost,
   year: number,
 ): boolean {
-  if (!host._canNavigateToYear(year)) return true;
+  if (!_canNavigateToYear(host, year)) return true;
   for (let m = 1; m <= 12; m++) {
     const val = createMonthYearValue(year, m, host.rangeEndInclusive);
-    if (val && !host._isDisabledPeriod(val)) {
+    if (val && !_isDisabledPeriod(host, val)) {
       return false;
     }
   }
   return true;
 }
 /** Executes _findNextEnabledYear for WarMonthYearPicker. */
-export function _findNextEnabledYear(
+export function getFindNextEnabledYear(
   host: MonthYearPickerHost,
   fromYear: number,
   sign: 1 | -1,
   stepYears: number,
 ): number | null {
-  const { minPoint, maxPoint } = host._rangeBoundsPoints();
+  const { minPoint, maxPoint } = getRangeBoundsPoints(host);
   let candidate = fromYear + sign * stepYears;
   if (candidate < 1) candidate = 1;
   if (candidate > 9999) candidate = 9999;
@@ -44,7 +47,7 @@ export function _findNextEnabledYear(
   if (maxPoint && candidate > maxPoint.year) candidate = maxPoint.year;
 
   if (!host.skipDisabledPages) {
-    if (!host._canNavigateToYear(candidate)) return null;
+    if (!_canNavigateToYear(host, candidate)) return null;
     return candidate;
   }
 
@@ -52,7 +55,7 @@ export function _findNextEnabledYear(
     if (candidate < 1 || candidate > 9999) return null;
     if (minPoint && candidate < minPoint.year) return null;
     if (maxPoint && candidate > maxPoint.year) return null;
-    if (!host._isYearFullyDisabled(candidate)) {
+    if (!_isYearFullyDisabled(host, candidate)) {
       return candidate;
     }
     candidate += sign;

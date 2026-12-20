@@ -9,6 +9,9 @@ import {
   mypFormatNavMessage,
 } from './month-year-picker-nav.js';
 import type { WarMonthYearPickerView } from './month-year-picker-model.js';
+import { _isReducedMotion } from './month-year-picker-view-api.js';
+import { _resolvedDir, getFindNextEnabledYear, _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
+import { getRangeBoundsPoints } from './month-year-picker-range-state.js';
 
 /** Executes getVisibleRange for WarMonthYearPicker. */
 export function getVisibleRange(
@@ -59,10 +62,10 @@ function resolveNavigateTarget(
 ): number | NavigateOutcome {
   const { fromYear, totalYears, panelCount, unitYears } = span;
   let targetStart = span.targetStart;
-  const { minPoint, maxPoint } = host._rangeBoundsPoints();
+  const { minPoint, maxPoint } = getRangeBoundsPoints(host);
 
   if (host._internalView === 'month') {
-    const resolved = host._findNextEnabledYear(fromYear, sign, totalYears);
+    const resolved = getFindNextEnabledYear(host, fromYear, sign, totalYears);
     if (resolved === null || resolved === fromYear) {
       return {
         view: host._internalView,
@@ -122,7 +125,7 @@ function parseNavigateStep(stepOrDirection: number | 'prev' | 'next'): {
 function setSlideDirection(host: MonthYearPickerHost, dir: WarMonthYearPickerNavDirection, isRtl: boolean): void {
   if (
     (host.pagingTransition === 'slide' || host.animation === 'slide') &&
-    !host._isReducedMotion()
+    !_isReducedMotion(host)
   ) {
     host._lastSlideDir =
       dir === 'next' ? (isRtl ? 'right' : 'left') : isRtl ? 'left' : 'right';
@@ -209,7 +212,7 @@ function computeAnnText(host: MonthYearPickerHost, detail: { view: WarMonthYearP
       range: `${periodStart} to ${periodEnd}`,
     }
   );
-  host._scheduleNavAnnouncement(annText);
+  _scheduleNavAnnouncement(host, annText);
 
   void host.updateComplete.then(() => {
     if (!host._destroyed) {
@@ -222,7 +225,7 @@ function computeAnnText(host: MonthYearPickerHost, detail: { view: WarMonthYearP
 
 /** Computes is rtl for navigate. */
 function computeIsRtl(host: MonthYearPickerHost, kind: string, count: number, sign: number) {
-  const isRtl = host._resolvedDir() === 'rtl';
+  const isRtl = _resolvedDir(host) === 'rtl';
 
   const fromYear = host._internalView === 'century'
     ? host._centuryStartYear

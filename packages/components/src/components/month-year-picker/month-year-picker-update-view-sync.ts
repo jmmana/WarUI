@@ -8,6 +8,9 @@ import {
 } from './month-year-picker-model.js';
 import { clampViewToBounds, viewRank } from './month-year-picker-views.js';
 import { mypParseViewDate } from './month-year-picker-nav.js';
+import { _syncInputTextFromValue } from './month-year-picker-linked-bounds.js';
+import { _getAllowedModes, _computePageStart } from './month-year-picker-mode-storage.js';
+import { _applyModeTransition } from './month-year-picker-view-stepping.js';
 
 /** Syncs the modes, value, view and zoom after a property change. */
 export function syncModeValueView(
@@ -16,10 +19,10 @@ export function syncModeValueView(
 ): void {
   // Subsequent updates after mount
   if (changed.has('allowedModes')) {
-    const allowed = host._getAllowedModes();
+    const allowed = _getAllowedModes(host);
     if (!allowed.includes(host._internalMode)) {
       const target = allowed[0] ?? 'month-year';
-      host._applyModeTransition(target, 'config');
+      _applyModeTransition(host, target, 'config');
     }
   }
 
@@ -82,7 +85,7 @@ function handleHasForSyncModeValueView(changed: PropertyValues, host: MonthYearP
     host.mode !== host._internalMode) {
     const previousProp = changed.get('mode') as
       WarMonthYearPickerMode | undefined;
-    const accepted = host._applyModeTransition(host.mode, 'prop');
+    const accepted = _applyModeTransition(host, host.mode, 'prop');
     if (!accepted) {
       host._suppressPropModeChange = true;
       host.mode = previousProp ?? host._internalMode;
@@ -113,7 +116,7 @@ function handleHasForSyncModeValueView(changed: PropertyValues, host: MonthYearP
         );
       }
     }
-    host._syncInputTextFromValue();
+    _syncInputTextFromValue(host);
   }
 }
 
@@ -146,7 +149,7 @@ export function syncNavigationProperties(
 
   if (changed.has('yearsPerPage')) {
     const anchor = host._activeValue()?.year ?? host.viewYear;
-    host._pageStartYear = host._computePageStart(anchor, host.yearsPerPage);
+    host._pageStartYear = _computePageStart(host, anchor, host.yearsPerPage);
   }
 }
 
@@ -167,7 +170,7 @@ function handleHasForSyncNavigationProperties(changed: PropertyValues, host: Mon
     const parsedVd = mypParseViewDate(host.viewDate);
     if (parsedVd) {
       host.viewYear = parsedVd.year;
-      host._pageStartYear = host._computePageStart(
+      host._pageStartYear = _computePageStart(host, 
         parsedVd.year,
         host.yearsPerPage
       );
@@ -178,7 +181,7 @@ function handleHasForSyncNavigationProperties(changed: PropertyValues, host: Mon
 
   if (changed.has('activePeriod') && host.activePeriod) {
     host.viewYear = host.activePeriod.year;
-    host._pageStartYear = host._computePageStart(
+    host._pageStartYear = _computePageStart(host, 
       host.viewYear,
       host.yearsPerPage
     );

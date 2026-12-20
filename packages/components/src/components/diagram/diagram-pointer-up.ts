@@ -1,13 +1,18 @@
 import type { DiagramHost } from './diagram-host.js';
 import type { WarDiagram } from './war-diagram.js';
+import { getActivateConnector, getPageBounds } from './diagram-connector-interaction.js';
+import { userMaySelect } from './diagram-connector-selection.js';
+import { cancelLongPress } from './diagram-long-press.js';
+import { setNode } from './diagram-node-render.js';
+import { portAt } from './diagram-table-editor.js';
 
 /** Completes a connector drag by connecting or reconnecting the ports. */
-function finishConnecting(host: DiagramHost, event: PointerEvent): void {
+function handleFinishConnecting(host: DiagramHost, event: PointerEvent): void {
   const from = host.connecting!;
   host.connecting = undefined;
   host.connectPreview = undefined;
   if (event.type !== 'pointerup') return;
-  const hit = host.portAt(event);
+  const hit = portAt(host, event);
   if (hit && from.reconnect) host.reconnect(from, hit);
   else if (hit) host.connectPorts(from, hit);
 }
@@ -27,7 +32,7 @@ function endPinch(host: DiagramHost): void {
 }
 
 /** Selects or clears the selection after a press without movement. */
-function finishPress(host: DiagramHost, event: PointerEvent): void {
+function handleFinishPress(host: DiagramHost, event: PointerEvent): void {
   const pressed = host.pressed;
   host.pressed = undefined;
   if (
@@ -39,25 +44,25 @@ function finishPress(host: DiagramHost, event: PointerEvent): void {
     // surface it clears the selection.
     host.pointerSelectedAt = event.timeStamp;
     if (pressed.connectorId)
-      host.activateConnector(pressed.connectorId, event.shiftKey);
-    else if (host.clearOnBackgroundClick && host.userMaySelect())
+      getActivateConnector(host, pressed.connectorId, event.shiftKey);
+    else if (host.clearOnBackgroundClick && userMaySelect(host))
       host.clearSelection('user');
   }
 }
 
 /** Selects the dragged node or settles and reports its move. */
-function finishNodeDrag(host: DiagramHost, event: PointerEvent): void {
+function handleFinishNodeDrag(host: DiagramHost, event: PointerEvent): void {
   if (host.draggedNode && !host.draggedNode.moved) {
     // The surface captures the pointer, so browsers send the click to the
     // surface and not to the node: select here instead.
     if (event.type === 'pointerup') {
       host.pointerSelectedAt = event.timeStamp;
-      host.selectNode(host.draggedNode.id, event);
+      setNode(host, host.draggedNode.id, event);
     }
   } else if (host.draggedNode) {
     const node = host.model.getNode(host.draggedNode.id);
     if (node && host.canvasMode === 'bounded' && host.clampNodesToCanvas) {
-      const bounds = host.getPageBounds();
+      const bounds = getPageBounds(host);
       host.model.updateNode(node.id, {
         x: Math.max(
           bounds.x,
@@ -78,9 +83,9 @@ function finishNodeDrag(host: DiagramHost, event: PointerEvent): void {
 }
 
 /** Handles onPointerUp for WarDiagram. */
-export function onPointerUp(host: DiagramHost, event: PointerEvent): void {
+export function handlePointerUp(host: DiagramHost, event: PointerEvent): void {
     if (host.feature<typeof import('./features/transform.js')>('transform')?.pointerUp(host as unknown as WarDiagram, event)) return;
-    host.cancelLongPress();
+    cancelLongPress(host);
     if (host.resizing?.pointerId === event.pointerId) {
       host.emit('node-resize', {
         id: host.resizing.id,
@@ -90,7 +95,7 @@ export function onPointerUp(host: DiagramHost, event: PointerEvent): void {
       return;
     }
     if (host.connecting?.pointerId === event.pointerId) {
-      finishConnecting(host, event);
+      handleFinishConnecting(host, event);
       return;
     }
     if (event.pointerType === 'touch')
@@ -99,12 +104,12 @@ export function onPointerUp(host: DiagramHost, event: PointerEvent): void {
       endPinch(host);
       return;
     }
-    finishPress(host, event);
+    handleFinishPress(host, event);
     if (host.pointer?.id !== event.pointerId) return;
-    finishNodeDrag(host, event);
+    handleFinishNodeDrag(host, event);
     host.draggedNode = undefined;
     host.pointer = undefined;
-    if (event.pointerType === 'touch') host.startTouchInertia();
+    if (event.pointerType === 'touch') startTouchInertia(host);
   }
 
 /** Executes startTouchInertia for WarDiagram. */

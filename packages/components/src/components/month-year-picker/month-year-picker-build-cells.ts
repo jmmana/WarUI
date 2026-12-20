@@ -2,22 +2,24 @@ import { SHORT_MONTH_NAMES, addMonthsToYm, createFiscalValue, createHalfYearValu
 import { formatLocaleMonth, mypFormatLocaleNumber } from './month-year-picker-views.js';
 import type { WarMonthYearPickerCellState } from './month-year-picker-constraints.js';
 import type { GridCellItem } from './month-year-picker-types.js';
-import { buildCenturyViewCells, buildDecadeViewCells, buildYearViewCells, type CellsContext } from './month-year-picker-cells-views.js';
+import { createCenturyViewCells, createDecadeViewCells, createYearViewCells, type CellsContext } from './month-year-picker-cells-views.js';
 import type { MonthYearPickerHost } from './month-year-picker-host.js';
+import { getTodayDate } from './month-year-picker-view-api.js';
+import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
 
 /** Executes _buildCells for WarMonthYearPicker. */
-export function _buildCells(host: MonthYearPickerHost): GridCellItem[] {
+export function createCells(host: MonthYearPickerHost): GridCellItem[] {
   const selectedVal = host._pendingValue ? null : host._activeValue();
   const cfg = host._fiscalConfig();
-  const todayDate = host._todayDate();
+  const todayDate = getTodayDate(host);
   const todayYear = todayDate.getFullYear();
   const todayMonth = todayDate.getMonth() + 1;
   const selYear = selectedVal?.year ?? selectedVal?.fiscalYear;
 
   const context: CellsContext = { selectedVal, cfg, todayDate, todayYear, todayMonth, selYear };
-  if (host._internalView === 'century') return buildCenturyViewCells(host, context);
-  if (host._internalView === 'decade') return buildDecadeViewCells(host, context);
-  if (host._internalView === 'year') return buildYearViewCells(host, context);
+  if (host._internalView === 'century') return createCenturyViewCells(host, context);
+  if (host._internalView === 'decade') return createDecadeViewCells(host, context);
+  if (host._internalView === 'year') return createYearViewCells(host, context);
 
   // Mode-specific primary grid ('month' view)
   switch (host._internalMode) {
@@ -62,7 +64,7 @@ function applyBuildCellsOfBuildCellsLate(host: MonthYearPickerHost, selectedVal:
       value: val,
       selected: selectedVal?.mode === 'month' && selectedVal.month === month,
       isToday: host.showToday && todayMonth === month,
-      disabled: host._isDisabledPeriod(val),
+      disabled: _isDisabledPeriod(host, val),
     };
   });
 }
@@ -82,7 +84,7 @@ function applyBuildCellsOfBuildCellsEarly(host: MonthYearPickerHost, hints: stri
       selected: selectedVal?.mode === 'half-year' &&
         selectedVal.year === host.viewYear &&
         selectedVal.half === h,
-      disabled: host._isDisabledPeriod(val),
+      disabled: _isDisabledPeriod(host, val),
     };
   });
 }
@@ -102,7 +104,7 @@ function applyBuildCellsForBuildCells(host: MonthYearPickerHost, hints: string[]
       selected: selectedVal?.mode === 'quarter' &&
         selectedVal.year === host.viewYear &&
         selectedVal.quarter === q,
-      disabled: host._isDisabledPeriod(val),
+      disabled: _isDisabledPeriod(host, val),
     };
   });
 }
@@ -199,7 +201,7 @@ function computeValues(host: MonthYearPickerHost, cfg: WarMonthYearPickerFiscalC
         selectedVal.fiscalYear === host.viewYear &&
         selectedVal.fiscalPeriod === p &&
         selectedVal.fiscalGranularity === cfg.fiscalGranularity,
-      disabled: host._isDisabledPeriod(val),
+      disabled: _isDisabledPeriod(host, val),
     });
   }
   return items;

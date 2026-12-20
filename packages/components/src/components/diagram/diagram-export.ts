@@ -162,10 +162,10 @@ export function download(host: DiagramHost, name: string, blob: Blob): void {
 }
 
 /** Executes onExport for WarDiagram. */
-export function onExport(host: DiagramHost, kind: 'json' | 'svg' | 'png' | 'sql'): void {
+export function handleExport(host: DiagramHost, kind: 'json' | 'svg' | 'png' | 'sql'): void {
   if (kind === 'png') {
     host.exportPng().then(
-      (b) => host.download('diagram.png', b),
+      (b) => download(host, 'diagram.png', b),
       () => undefined,
     );
     return;
@@ -182,7 +182,7 @@ export function onExport(host: DiagramHost, kind: 'json' | 'svg' | 'png' | 'sql'
       : kind === 'svg'
         ? 'image/svg+xml'
         : 'text/plain';
-  host.download(`diagram.${kind}`, new Blob([text], { type }));
+  download(host, `diagram.${kind}`, new Blob([text], { type }));
 }
 
 /** Executes onImportFile for WarDiagram. */

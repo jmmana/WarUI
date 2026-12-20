@@ -1,5 +1,7 @@
 import { html, nothing } from 'lit';
 import type { DiagramHost } from './diagram-host.js';
+import { handleExport, onImportFile } from './diagram-export.js';
+import { onZoomPreset, onZoomValue } from './diagram-keyboard-zoom.js';
 
 /** Renders the zoom out, value, preset and zoom in controls. */
 function renderZoomControls(host: DiagramHost) {
@@ -18,14 +20,14 @@ function renderZoomControls(host: DiagramHost) {
       min=${host.minZoom * 100}
       max=${host.maxZoom * 100}
       .value=${String(Math.round(host.viewport.zoom * 100))}
-      @change=${(event: Event) => host.onZoomValue(event)}
+      @change=${(event: Event) => onZoomValue(host, event)}
     />
     <span class="zoom-readout" aria-live="polite"
       >${Math.round(host.viewport.zoom * 100)}%</span
     >
     <select
       aria-label=${host.extras.t('toolbar.zoomPreset')}
-      @change=${(event: Event) => host.onZoomPreset(event)}
+      @change=${(event: Event) => onZoomPreset(host, event)}
     >
       ${
         host.zoomPresets.includes(host.viewport.zoom)
@@ -109,7 +111,7 @@ function renderExportImport(host: DiagramHost) {
       @change=${(e: Event) => {
         const el = e.target as HTMLSelectElement;
         if (el.value)
-          host.onExport(el.value as 'json' | 'svg' | 'png' | 'sql');
+          handleExport(host, el.value as 'json' | 'svg' | 'png' | 'sql');
         el.value = '';
       }}
     >
@@ -125,7 +127,7 @@ function renderExportImport(host: DiagramHost) {
         accept="application/json,.json"
         aria-label=${host.extras.t('toolbar.import')}
         ?disabled=${host.readOnly}
-        @change=${(e: Event) => host.onImportFile(e)}
+        @change=${(e: Event) => onImportFile(host, e)}
     /></label>
   `;
 }

@@ -9,25 +9,26 @@ import {
   type WarMonthYearPickerMultiApiResult,
   normalizeMultiItem,
 } from './month-year-picker-multi.js';
+import { getActiveMultiList, getWorkingMultiList, _lockedKeys, _isMultiItemDateDisabled } from './month-year-picker-multi-list.js';
 
 /** Executes getSelection for WarMonthYearPicker. */
 export function getSelection(
   host: MonthYearPickerHost,
 ): (WarMonthYearPickerMultiValueItem | string)[] {
   return formatMultiOutput(
-    host._workingMultiList(),
+    getWorkingMultiList(host),
     host.granularity,
     host.valueFormat,
   );
 }
 /** Executes serializeSelection for WarMonthYearPicker. */
-export function serializeSelection(host: MonthYearPickerHost): string[] {
-  const items = host._activeMultiList();
+export function getSerializeSelection(host: MonthYearPickerHost): string[] {
+  const items = getActiveMultiList(host);
   return items.map((i) => multiItemKey(i, host.granularity));
 }
 /** Executes resetForm for WarMonthYearPicker. */
-export function resetForm(host: MonthYearPickerHost): void {
-  const prev = host._activeMultiList();
+export function updateForm(host: MonthYearPickerHost): void {
+  const prev = getActiveMultiList(host);
   if (multiListEquals(prev, host._initialMultiSnapshot, host.granularity)) {
     return;
   }
@@ -38,17 +39,17 @@ export function resetForm(host: MonthYearPickerHost): void {
   );
 }
 /** Executes selectValues for WarMonthYearPicker. */
-export function selectValues(
+export function setValues(
   host: MonthYearPickerHost,
   inputs: WarMonthYearPickerMultiValueInput[],
   options: WarMonthYearPickerMultiApiOptions = {},
 ): WarMonthYearPickerMultiApiResult {
-  const current = host._workingMultiList().map((i) => ({ ...i }));
+  const current = getWorkingMultiList(host).map((i) => ({ ...i }));
   const keys = new Set(current.map((i) => multiItemKey(i, host.granularity)));
   const rejected: { item: WarMonthYearPickerMultiValueItem; reason: string; }[] = computeRejected(inputs, host, keys, options, current);
 
   host._commitMultiList(current, 'api', options);
-  return { selection: host._workingMultiList(), rejected };
+  return { selection: getWorkingMultiList(host), rejected };
 }
 /** Computes rejected for selectValues. */
 function computeRejected(inputs: WarMonthYearPickerMultiValueInput[], host: MonthYearPickerHost, keys: Set<string>, options: WarMonthYearPickerMultiApiOptions, current: { year: number; month?: number; }[]) {
@@ -59,7 +60,7 @@ function computeRejected(inputs: WarMonthYearPickerMultiValueInput[], host: Mont
     if (!item) continue;
     const key = multiItemKey(item, host.granularity);
     if (keys.has(key)) continue;
-    if (!options.force && host._isMultiItemDateDisabled(item)) {
+    if (!options.force && _isMultiItemDateDisabled(host, item)) {
       rejected.push({ item, reason: 'disabled' });
       continue;
     }
@@ -72,11 +73,11 @@ function computeRejected(inputs: WarMonthYearPickerMultiValueInput[], host: Mont
       }
       const evictKey = host.maxBehavior === 'replace-oldest'
         ? host._multiOrderLog.find(
-          (k) => keys.has(k) && !host._lockedKeys().has(k)
+          (k) => keys.has(k) && !_lockedKeys(host).has(k)
         )
         : [...host._multiOrderLog]
           .reverse()
-          .find((k) => keys.has(k) && !host._lockedKeys().has(k));
+          .find((k) => keys.has(k) && !_lockedKeys(host).has(k));
       if (!evictKey) {
         rejected.push({ item, reason: 'max-selections' });
         continue;
@@ -96,15 +97,15 @@ function computeRejected(inputs: WarMonthYearPickerMultiValueInput[], host: Mont
 }
 
 /** Executes deselectValues for WarMonthYearPicker. */
-export function deselectValues(
+export function getDeselectValues(
   host: MonthYearPickerHost,
   inputs: WarMonthYearPickerMultiValueInput[],
   options: WarMonthYearPickerMultiApiOptions = {},
 ): WarMonthYearPickerMultiApiResult {
-  const current = host._workingMultiList().map((i) => ({ ...i }));
+  const current = getWorkingMultiList(host).map((i) => ({ ...i }));
   const rejected: { item: WarMonthYearPickerMultiValueItem; reason: string }[] =
     [];
-  const locked = host._lockedKeys();
+  const locked = _lockedKeys(host);
 
   for (const raw of inputs) {
     const item = normalizeMultiItem(raw, host.granularity);
@@ -131,7 +132,7 @@ export function deselectValues(
   }
 
   host._commitMultiList(current, 'api', options);
-  return { selection: host._workingMultiList(), rejected };
+  return { selection: getWorkingMultiList(host), rejected };
 }
 /** Executes toggleValues for WarMonthYearPicker. */
 export function toggleValues(
@@ -140,7 +141,7 @@ export function toggleValues(
   options: WarMonthYearPickerMultiApiOptions = {},
 ): WarMonthYearPickerMultiApiResult {
   const existingKeys = new Set(
-    host._workingMultiList().map((i) => multiItemKey(i, host.granularity)),
+    getWorkingMultiList(host).map((i) => multiItemKey(i, host.granularity)),
   );
   const toAdd: WarMonthYearPickerMultiValueInput[] = [];
   const toRemove: WarMonthYearPickerMultiValueInput[] = [];
@@ -155,17 +156,17 @@ export function toggleValues(
   }
   const r1 = toRemove.length
     ? host.deselectValues(toRemove, options)
-    : { selection: host._workingMultiList(), rejected: [] };
+    : { selection: getWorkingMultiList(host), rejected: [] };
   const r2 = toAdd.length
     ? host.selectValues(toAdd, options)
-    : { selection: host._workingMultiList(), rejected: [] };
+    : { selection: getWorkingMultiList(host), rejected: [] };
   return {
-    selection: host._workingMultiList(),
+    selection: getWorkingMultiList(host),
     rejected: [...r1.rejected, ...r2.rejected],
   };
 }
 /** Executes clearSelection for WarMonthYearPicker. */
-export function clearSelection(
+export function closeSelection(
   host: MonthYearPickerHost,
   options: WarMonthYearPickerMultiApiOptions = {},
 ): void {
@@ -177,14 +178,14 @@ export function clearSelection(
   ) {
     return;
   }
-  const current = host._workingMultiList();
-  const locked = host._lockedKeys();
+  const current = getWorkingMultiList(host);
+  const locked = _lockedKeys(host);
   const preserved = options.force
     ? []
     : current.filter(
         (i) =>
           locked.has(multiItemKey(i, host.granularity)) ||
-          host._isMultiItemDateDisabled(i),
+          _isMultiItemDateDisabled(host, i),
       );
   host._commitMultiList(preserved, 'bulk', options);
   host._emit('war-clear', { preserved });

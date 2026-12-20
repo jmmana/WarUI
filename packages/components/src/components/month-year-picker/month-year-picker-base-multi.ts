@@ -1,65 +1,19 @@
-import { _checkMultiMinMaxWarning, _isControlledMulti, _activeMultiList, _workingMultiList, _lockedKeys, _isMultiItemLocked, _isMultiItemDateDisabled, _orderMultiList, _commitMultiList } from './month-year-picker-multi-list.js';
+import { getCommitMultiList } from './month-year-picker-multi-list.js';
 import { getMonthYearPickerHost } from './month-year-picker-host.js';
-import type {
-  WarMonthYearPickerMultiValueItem,
-  WarMonthYearPickerMultiSource,
-  WarMonthYearPickerMultiApiOptions,
-  WarMonthYearPickerMultiValueInput,
-  WarMonthYearPickerMultiApiResult,
-  WarMonthYearPickerMultiPeriodShortcut,
-} from './month-year-picker-multi.js';
-import { getSelection, serializeSelection, resetForm, selectValues, deselectValues, toggleValues, clearSelection, _visibleMultiItems } from './month-year-picker-multi-selection-api.js';
-import { selectAll, applyDraft, cancelDraft, jumpToNextSelectedYear, applyMultiPreset } from './month-year-picker-multi-draft.js';
-import { _togglePeriodShortcut, _handleMultiCellClick, _handleChipDismiss } from './month-year-picker-multi-cell-actions.js';
-import { _handleMultiGridKeyDown, _renderMultiControl, _renderMultiPopup } from './month-year-picker-multi-keyboard-render.js';
+import type { WarMonthYearPickerMultiValueItem, WarMonthYearPickerMultiSource, WarMonthYearPickerMultiApiOptions, WarMonthYearPickerMultiValueInput, WarMonthYearPickerMultiApiResult } from './month-year-picker-multi.js';
+import { getSelection, getSerializeSelection, updateForm, setValues, getDeselectValues, toggleValues, closeSelection } from './month-year-picker-multi-selection-api.js';
+import { setAll, applyDraft, cancelDraft, getJumpToNextSelectedYear, applyMultiPreset } from './month-year-picker-multi-draft.js';
 import { MonthYearPickerApiBase } from './month-year-picker-base-api.js';
 
 /** Holds the multi selection list, draft, shortcut and chip handling of the month-year picker. */
 export abstract class MonthYearPickerMultiBase extends MonthYearPickerApiBase {
-  protected _checkMultiMinMaxWarning(): void {
-    _checkMultiMinMaxWarning(getMonthYearPickerHost(this));
-  }
-
-  protected _isControlledMulti(): boolean {
-    return _isControlledMulti(getMonthYearPickerHost(this));
-  }
-
-  protected _activeMultiList(): WarMonthYearPickerMultiValueItem[] {
-    return _activeMultiList(getMonthYearPickerHost(this));
-  }
-
-  protected _workingMultiList(): WarMonthYearPickerMultiValueItem[] {
-    return _workingMultiList(getMonthYearPickerHost(this));
-  }
-
-  protected _lockedKeys(): Set<string> {
-    return _lockedKeys(getMonthYearPickerHost(this));
-  }
-
-  protected _isMultiItemLocked(
-    item: WarMonthYearPickerMultiValueItem,
-  ): boolean {
-    return _isMultiItemLocked(getMonthYearPickerHost(this), item);
-  }
-
-  protected _isMultiItemDateDisabled(
-    item: WarMonthYearPickerMultiValueItem,
-  ): boolean {
-    return _isMultiItemDateDisabled(getMonthYearPickerHost(this), item);
-  }
-
-  protected _orderMultiList(
-    items: WarMonthYearPickerMultiValueItem[],
-  ): WarMonthYearPickerMultiValueItem[] {
-    return _orderMultiList(getMonthYearPickerHost(this), items);
-  }
 
   protected _commitMultiList(
     nextRaw: WarMonthYearPickerMultiValueItem[],
     source: WarMonthYearPickerMultiSource,
     options: WarMonthYearPickerMultiApiOptions = {},
   ): boolean {
-    return _commitMultiList(
+    return getCommitMultiList(
       getMonthYearPickerHost(this),
       nextRaw,
       source,
@@ -74,12 +28,12 @@ export abstract class MonthYearPickerMultiBase extends MonthYearPickerApiBase {
 
   /** Serializes the multi-selection for form submission matching valueFormat. */
   serializeSelection(): string[] {
-    return serializeSelection(getMonthYearPickerHost(this));
+    return getSerializeSelection(getMonthYearPickerHost(this));
   }
 
   /** Resets the multi-selection to its initial default value (for form reset). */
   resetForm(): void {
-    resetForm(getMonthYearPickerHost(this));
+    updateForm(getMonthYearPickerHost(this));
   }
 
   /** Programmatically selects items in multiple mode. */
@@ -87,7 +41,7 @@ export abstract class MonthYearPickerMultiBase extends MonthYearPickerApiBase {
     inputs: WarMonthYearPickerMultiValueInput[],
     options: WarMonthYearPickerMultiApiOptions = {},
   ): WarMonthYearPickerMultiApiResult {
-    return selectValues(getMonthYearPickerHost(this), inputs, options);
+    return setValues(getMonthYearPickerHost(this), inputs, options);
   }
 
   /** Programmatically deselects items in multiple mode. */
@@ -95,7 +49,7 @@ export abstract class MonthYearPickerMultiBase extends MonthYearPickerApiBase {
     inputs: WarMonthYearPickerMultiValueInput[],
     options: WarMonthYearPickerMultiApiOptions = {},
   ): WarMonthYearPickerMultiApiResult {
-    return deselectValues(getMonthYearPickerHost(this), inputs, options);
+    return getDeselectValues(getMonthYearPickerHost(this), inputs, options);
   }
 
   /** Programmatically toggles items in multiple mode. */
@@ -108,16 +62,12 @@ export abstract class MonthYearPickerMultiBase extends MonthYearPickerApiBase {
 
   /** Clears all removable selections in multiple mode, preserving locked/disabled items unless force:true. */
   clearSelection(options: WarMonthYearPickerMultiApiOptions = {}): void {
-    clearSelection(getMonthYearPickerHost(this), options);
-  }
-
-  protected _visibleMultiItems(): WarMonthYearPickerMultiValueItem[] {
-    return _visibleMultiItems(getMonthYearPickerHost(this));
+    closeSelection(getMonthYearPickerHost(this), options);
   }
 
   /** Selects or deselects all selectable visible items on the current page/year. */
   selectAll(options: WarMonthYearPickerMultiApiOptions = {}): void {
-    selectAll(getMonthYearPickerHost(this), options);
+    setAll(getMonthYearPickerHost(this), options);
   }
 
   /** Applies staged multi-selection draft when commitMode='apply'. */
@@ -132,40 +82,11 @@ export abstract class MonthYearPickerMultiBase extends MonthYearPickerApiBase {
 
   /** Jumps viewYear chronologically to the next year containing a selected month, wrapping around. */
   jumpToNextSelectedYear(): number | null {
-    return jumpToNextSelectedYear(getMonthYearPickerHost(this));
+    return getJumpToNextSelectedYear(getMonthYearPickerHost(this));
   }
 
   /** Applies a multi-selection preset by id (A03-F26). */
   applyMultiPreset(presetId: string): boolean {
     return applyMultiPreset(getMonthYearPickerHost(this), presetId);
-  }
-
-  protected _togglePeriodShortcut(
-    shortcut: WarMonthYearPickerMultiPeriodShortcut,
-  ): void {
-    _togglePeriodShortcut(getMonthYearPickerHost(this), shortcut);
-  }
-
-  protected _handleMultiCellClick(
-    item: WarMonthYearPickerMultiValueItem,
-    event?: MouseEvent,
-  ): void {
-    _handleMultiCellClick(getMonthYearPickerHost(this), item, event);
-  }
-
-  protected _handleChipDismiss(item: WarMonthYearPickerMultiValueItem): void {
-    _handleChipDismiss(getMonthYearPickerHost(this), item);
-  }
-
-  protected _handleMultiGridKeyDown(event: KeyboardEvent): void {
-    _handleMultiGridKeyDown(getMonthYearPickerHost(this), event);
-  }
-
-  protected _renderMultiControl() {
-    return _renderMultiControl(getMonthYearPickerHost(this));
-  }
-
-  protected _renderMultiPopup() {
-    return _renderMultiPopup(getMonthYearPickerHost(this));
   }
 }

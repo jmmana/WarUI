@@ -4,6 +4,7 @@ import { DEFAULT_DIAGRAM_LAYER,addDiagramLayer,arrangeDiagramOrder,diagramNodeLa
 import type { DiagramValidationIssue } from '@warlockcode/warui-core/diagram/serialization';
 import { deserializeDiagram,validateDiagramDocument } from '@warlockcode/warui-core/diagram/serialization';
 import type { DiagramHost } from './diagram-host.js';
+import { applySrc } from './diagram-keyboard-zoom.js';
 
 /** Executes loadFromJSON for WarDiagram. */
 export function loadFromJSON(host: DiagramHost, doc: string | object, options: { mode?: 'replace' | 'merge'; strict?: boolean } = {},): { ok: boolean; errors: DiagramValidationIssue[] } {
@@ -38,7 +39,7 @@ export function loadFromJSON(host: DiagramHost, doc: string | object, options: {
         host.model.addConnector(c);
     host.requestUpdate();
   } else {
-    host.restore(loaded.model);
+    applySrc(host, loaded.model);
     if (loaded.viewport) host.setViewport(loaded.viewport);
   }
   if (!loaded.viewport || options.mode === 'merge') host.fitToContent();
@@ -72,21 +73,21 @@ export function changeLayers(host: DiagramHost, event: string, detail: Record<st
 }
 
 /** Executes addLayer for WarDiagram. */
-export function addLayer(host: DiagramHost, id: string, name?: string): boolean {
+export function createLayer(host: DiagramHost, id: string, name?: string): boolean {
   if (host.layerList.some((l) => l.id === id) || !id.trim()) return false;
-  return host.changeLayers('layer-add', { id }, () => addDiagramLayer(host.layerList, id, name));
+  return changeLayers(host, 'layer-add', { id }, () => addDiagramLayer(host.layerList, id, name));
 }
 
 /** Executes renameLayer for WarDiagram. */
-export function renameLayer(host: DiagramHost, id: string, name: string): boolean {
+export function getRenameLayer(host: DiagramHost, id: string, name: string): boolean {
   if (!host.layerList.some((l) => l.id === id)) return false;
-  return host.changeLayers('layer-change', { id, name }, () => renameDiagramLayer(host.layerList, id, name));
+  return changeLayers(host, 'layer-change', { id, name }, () => renameDiagramLayer(host.layerList, id, name));
 }
 
 /** Executes removeLayer for WarDiagram. */
-export function removeLayer(host: DiagramHost, id: string): boolean {
+export function closeLayer(host: DiagramHost, id: string): boolean {
   if (id === DEFAULT_DIAGRAM_LAYER || !host.layerList.some((l) => l.id === id)) return false;
-  return host.changeLayers('layer-remove', { id }, () => {
+  return changeLayers(host, 'layer-remove', { id }, () => {
     for (const n of host.model.nodes)
       if (n.data?.layer === id) host.model.updateNode(n.id, { data: { ...n.data, layer: DEFAULT_DIAGRAM_LAYER } });
     if (host.activeLayer === id) host.activeLayer = DEFAULT_DIAGRAM_LAYER;
@@ -96,22 +97,22 @@ export function removeLayer(host: DiagramHost, id: string): boolean {
 
 /** Executes setLayerVisible for WarDiagram. */
 export function setLayerVisible(host: DiagramHost, id: string, visible: boolean): boolean {
-  return host.changeLayers('layer-change', { id, visible }, () => updateDiagramLayer(host.layerList, id, { visible }));
+  return changeLayers(host, 'layer-change', { id, visible }, () => updateDiagramLayer(host.layerList, id, { visible }));
 }
 
 /** Executes setLayerLocked for WarDiagram. */
 export function setLayerLocked(host: DiagramHost, id: string, locked: boolean): boolean {
-  return host.changeLayers('layer-change', { id, locked }, () => updateDiagramLayer(host.layerList, id, { locked }));
+  return changeLayers(host, 'layer-change', { id, locked }, () => updateDiagramLayer(host.layerList, id, { locked }));
 }
 
 /** Executes setLayerOpacity for WarDiagram. */
 export function setLayerOpacity(host: DiagramHost, id: string, opacity: number): boolean {
-  return host.changeLayers('layer-change', { id, opacity }, () => updateDiagramLayer(host.layerList, id, { opacity }));
+  return changeLayers(host, 'layer-change', { id, opacity }, () => updateDiagramLayer(host.layerList, id, { opacity }));
 }
 
 /** Executes moveLayer for WarDiagram. */
-export function moveLayer(host: DiagramHost, id: string, index: number): boolean {
-  return host.changeLayers('layer-change', { id, index }, () => reorderDiagramLayer(host.layerList, id, index));
+export function getMoveLayer(host: DiagramHost, id: string, index: number): boolean {
+  return changeLayers(host, 'layer-change', { id, index }, () => reorderDiagramLayer(host.layerList, id, index));
 }
 
 /** Executes moveToLayer for WarDiagram. */
@@ -143,7 +144,7 @@ export function getNodeLayer(host: DiagramHost, id: string): string | undefined 
 }
 
 /** Executes arrange for WarDiagram. */
-export function arrange(host: DiagramHost, action: DiagramArrange, ids: readonly string[] = host.selectedIds): boolean {
+export function getArrange(host: DiagramHost, action: DiagramArrange, ids: readonly string[] = host.selectedIds): boolean {
   const movable = ids.filter((id) => host.model.getNode(id) && !host.isLocked(id));
   if (!movable.length) return false;
   const order = host.model.nodes.map((n) => n.id);
@@ -158,7 +159,7 @@ export function arrange(host: DiagramHost, action: DiagramArrange, ids: readonly
   const layers = host.layerList;
   const snapshot = host.model.getSnapshot();
   const byId = new Map(snapshot.nodes.map((n) => [n.id, n]));
-  host.restore({ nodes: next.map((id) => byId.get(id)!), connectors: snapshot.connectors });
+  applySrc(host, { nodes: next.map((id) => byId.get(id)!), connectors: snapshot.connectors });
   host.layerList = layers;
   host.emit('arrange', { action, ids: movable });
   return true;

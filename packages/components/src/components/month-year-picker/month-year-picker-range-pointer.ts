@@ -4,17 +4,20 @@ import {
   rangePointsEqual,
   rangeValuesEqual,
 } from './month-year-picker-range.js';
+import { getActiveRange, _isRangePointDisabled } from './month-year-picker-range-state.js';
+import { _setHoverPoint } from './month-year-picker-range-commit.js';
+import { _handleRangeCellPick, getStartNewDraftRange } from './month-year-picker-range-draft.js';
 
 /** Executes _handleRangePointerDown for WarMonthYearPicker. */
 export function _handleRangePointerDown(
   host: MonthYearPickerHost,
   pt: WarMonthYearPickerRangePoint,
 ): void {
-  if (!host.dragSelection || host._isRangePointDisabled(pt)) return;
+  if (!host.dragSelection || _isRangePointDisabled(host, pt)) return;
   host._dragging = true;
   host._dragMoved = false;
   host._dragOrigin = pt;
-  host._startNewDraftRange(pt);
+  getStartNewDraftRange(host, pt);
   host._emit('war-range-drag-start', { start: pt });
 }
 /** Executes _handleRangePointerEnter for WarMonthYearPicker. */
@@ -26,9 +29,9 @@ export function _handleRangePointerEnter(
     if (!rangePointsEqual(pt, host._dragOrigin, host.granularity)) {
       host._dragMoved = true;
     }
-    host._setHoverPoint(pt);
+    _setHoverPoint(host, pt);
   } else {
-    host._setHoverPoint(pt);
+    _setHoverPoint(host, pt);
   }
 }
 /** Executes _handleRangePointerUp for WarMonthYearPicker. */
@@ -58,9 +61,9 @@ export function _handleRangePointerUp(
     return;
   }
   // Commit dragged range respecting span limits
-  const beforeRange = host._activeRange();
-  host._handleRangeCellPick(pt);
-  const afterRange = host._activeRange();
+  const beforeRange = getActiveRange(host);
+  _handleRangeCellPick(host, pt);
+  const afterRange = getActiveRange(host);
   const committed = !rangeValuesEqual(
     beforeRange,
     afterRange,

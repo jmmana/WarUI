@@ -9,6 +9,11 @@ import {
   parseRangePointInput,
   type WarMonthYearPickerRangeValue,
 } from './month-year-picker-range.js';
+import { _gridColumns } from './month-year-picker-cell-focus.js';
+import { _canNavigateToYear, _canNavigateToYearRange } from './month-year-picker-view-stepping.js';
+import { getActiveRange, getValidateRangeCandidate, _syncRangeInputsFromValue } from './month-year-picker-range-state.js';
+import { getCommitRange, _setHoverPoint, _computePreviewRange } from './month-year-picker-range-commit.js';
+import { _handleRangeCellPick, getStartNewDraftRange } from './month-year-picker-range-draft.js';
 
 /** Executes _handlePanelNav for WarMonthYearPicker. */
 export function _handlePanelNav(
@@ -20,7 +25,7 @@ export function _handlePanelNav(
     const perPage = Math.max(1, host.yearsPerPage);
     if (host.panelNavigation === 'linked' || host.panels === 1) {
       const nextLeft = host._pageStartYear + delta * perPage;
-      if (!host._canNavigateToYearRange(nextLeft, nextLeft + perPage - 1)) {
+      if (!_canNavigateToYearRange(host, nextLeft, nextLeft + perPage - 1)) {
         return;
       }
       host._pageStartYear = nextLeft;
@@ -47,17 +52,17 @@ export function _handlePanelNav(
   const navDir: WarMonthYearPickerNavDirection = delta >= 0 ? 'next' : 'prev';
   if (host.panelNavigation === 'linked' || host.panels === 1) {
     const nextLeft = host.viewYear + delta;
-    if (!host._canNavigateToYear(nextLeft)) return;
+    if (!_canNavigateToYear(host, nextLeft)) return;
     applyViewYear(host, nextLeft, panelIndex, navDir);
   } else if (panelIndex === 0) {
     const nextLeft = host.viewYear + delta;
     if (nextLeft >= host._rightPanelYear) return;
-    if (!host._canNavigateToYear(nextLeft)) return;
+    if (!_canNavigateToYear(host, nextLeft)) return;
     applyViewYearForHandlePanelNav(host, nextLeft, navDir);
   } else {
     const nextRight = host._rightPanelYear + delta;
     if (nextRight <= host.viewYear) return;
-    if (!host._canNavigateToYear(nextRight)) return;
+    if (!_canNavigateToYear(host, nextRight)) return;
     applyRightPanelYear(host, nextRight, navDir);
   }
 }
@@ -116,7 +121,7 @@ export function _handleRangeGridKeyDown(
       // Restore previous committed value
       host._draftRange = null;
       host._hoverPoint = null;
-      host._syncRangeInputsFromValue();
+      _syncRangeInputsFromValue(host);
       host._emit('war-hover-range-change', { range: null });
     } else {
       host.hide('escape');
@@ -135,7 +140,7 @@ export function _handleRangeGridKeyDown(
     month: 1,
   };
 
-  const cols = host.granularity === 'year' ? 4 : host._gridColumns();
+  const cols = host.granularity === 'year' ? 4 : _gridColumns(host);
   let delta = 0;
   if (event.key === 'ArrowRight') delta = 1;
   else if (event.key === 'ArrowLeft') delta = -1;
@@ -149,7 +154,7 @@ export function _handleRangeGridKeyDown(
 
   if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault();
-    host._handleRangeCellPick(current);
+    _handleRangeCellPick(host, current);
   }
 }
 /** Computes idx for handle range grid key down for _handleRangeGridKeyDown. */
@@ -165,15 +170,15 @@ function computeIdxForHandleRangeGridKeyDown(event: KeyboardEvent, current: WarM
 
   if (event.shiftKey) {
     if (!host._draftRange) {
-      host._startNewDraftRange(current);
+      getStartNewDraftRange(host, current);
     }
-    const preview = host._computePreviewRange(
+    const preview = _computePreviewRange(host, 
       host._draftRange!.start!,
       nextPt
     );
     if (preview && host.isRangeValid(preview)) {
       host._focusedRangePoint = nextPt;
-      host._setHoverPoint(nextPt);
+      _setHoverPoint(host, nextPt);
     } else if (preview) {
       host._emit('war-range-rejected', {
         reason: 'span-limit',
@@ -190,7 +195,7 @@ function computeIdxForHandleRangeGridKeyDown(event: KeyboardEvent, current: WarM
       }
     }
     if (host._draftRange?.start && host._draftRange.end === null) {
-      host._setHoverPoint(nextPt);
+      _setHoverPoint(host, nextPt);
     }
   }
 }
@@ -211,13 +216,13 @@ export function _handleRangeInputCommit(
       host.commitOpenRange('start');
       return;
     }
-    host._setRangeInputError(field, raw, 'Required');
+    _setRangeInputError(host, field, raw, 'Required');
     return;
   }
 
   const parsed = parseRangePointInput(raw, host.granularity, field === 'end');
   if (!parsed) {
-    host._setRangeInputError(field, raw, 'Invalid format');
+    _setRangeInputError(host, field, raw, 'Invalid format');
     return;
   }
 
@@ -227,19 +232,19 @@ export function _handleRangeInputCommit(
       : { start: cur.start, end: parsed };
 
   if (candidate.start && candidate.end) {
-    const check = host._validateRangeCandidate(candidate);
+    const check = getValidateRangeCandidate(host, candidate);
     if (!check.ok) {
-      host._setRangeInputError(field, raw, check.reason ?? 'Invalid range');
+      _setRangeInputError(host, field, raw, check.reason ?? 'Invalid range');
       return;
     }
-    host._commitRange(candidate, check.disabledInSpan);
+    getCommitRange(host, candidate, check.disabledInSpan);
   } else if (candidate.start && !candidate.end && host.allowOpenEnd) {
-    host._commitRange(candidate);
+    getCommitRange(host, candidate);
   } else if (!candidate.start && candidate.end && host.allowOpenStart) {
-    host._commitRange(candidate);
+    getCommitRange(host, candidate);
   } else {
     host._draftRange = candidate;
-    host._syncRangeInputsFromValue();
+    _syncRangeInputsFromValue(host);
   }
 }
 /** Computes raw for _handleRangeInputCommit. */
@@ -248,7 +253,7 @@ function computeRaw(field: string, host: MonthYearPickerHost) {
     ? host._rangeStartInput.trim()
     : host._rangeEndInput.trim();
   const cur = host._draftRange ??
-    host._activeRange() ?? { start: null, end: null };
+    getActiveRange(host) ?? { start: null, end: null };
   return { raw, cur };
 }
 

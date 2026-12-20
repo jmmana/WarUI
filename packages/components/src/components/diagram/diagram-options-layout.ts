@@ -8,6 +8,8 @@ import { getDiagramContentBounds,resizeDiagramViewport } from '@warlockcode/waru
 import { LAYOUT_PRESETS } from './diagram-constants.js';
 import type { DiagramHost } from './diagram-host.js';
 import type { WarDiagram } from './war-diagram.js';
+import { toolbarControls, syncToolbarStops } from './diagram-groups-toolbar.js';
+import { hideTooltip } from './diagram-surface-events.js';
 
 /** Computes selectedEdgeId for WarDiagram. */
 export function selectedEdgeId(host: DiagramHost): string | undefined {
@@ -112,9 +114,9 @@ export function updated(host: DiagramHost, changed: Map<PropertyKey, unknown>): 
     else host.tabIndex = 0;
   }
   if (changed.has('theme')) host.applyTheme();
-  if (host.a11yEnabled) host.syncToolbarStops();
+  if (host.a11yEnabled) syncToolbarStops(host);
   else if (changed.has('a11yEnabled'))
-    host.toolbarControls().forEach((c) => c.removeAttribute('tabindex'));
+    toolbarControls(host).forEach((c) => c.removeAttribute('tabindex'));
   if (
     changed.has('readOnly') &&
     (changed.get('readOnly') !== undefined || host.readOnly)
@@ -127,7 +129,7 @@ export function updated(host: DiagramHost, changed: Map<PropertyKey, unknown>): 
     ((tip.nodeId && !host.model.getNode(tip.nodeId)) ||
       (tip.connectorId && !host.getConnector(tip.connectorId)))
   )
-    host.hideTooltip();
+    hideTooltip(host);
   const hovered = host.hoverTarget;
   if (
     hovered &&
@@ -162,7 +164,7 @@ export function canNavigateForward(host: DiagramHost): boolean {
 
 /** Executes getContentBounds for WarDiagram. */
 export function getContentBounds(host: DiagramHost): DiagramRect | null {
-  const { nodes, hidden } = host.groupLayout();
+  const { nodes, hidden } = groupLayout(host);
   return getDiagramContentBounds(nodes.filter((n) => !hidden.has(n.id)));
 }
 

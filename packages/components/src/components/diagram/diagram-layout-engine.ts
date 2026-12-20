@@ -4,6 +4,9 @@ import { layoutDiagram } from '@warlockcode/warui-core/diagram/layout';
 import { deserializeDiagram,serializeDiagram } from '@warlockcode/warui-core/diagram/serialization';
 import { diagramModelToScreen,fitDiagramViewportToRect } from '@warlockcode/warui-core/diagram/viewport';
 import type { DiagramHost } from './diagram-host.js';
+import { snap } from './diagram-connect-effects.js';
+import { applySrc } from './diagram-keyboard-zoom.js';
+import { strictBlocked } from './diagram-options-layout.js';
 
 /** Resolves the layout animation duration in milliseconds. */
 function layoutDuration(options: DiagramLayoutOptions): number {
@@ -56,7 +59,7 @@ function applyViewportAfter(
 }
 
 /** Executes runLayout for WarDiagram. */
-export function runLayout(host: DiagramHost, overrides: DiagramLayoutOptions = {}): void {
+export function handleRunLayout(host: DiagramHost, overrides: DiagramLayoutOptions = {}): void {
   const options = { ...host.layout, ...overrides };
   const focusId = host.focusedId ?? host.selectedIds[0];
   const before = focusId ? host.model.getNode(focusId) : undefined;
@@ -78,13 +81,13 @@ export function runLayout(host: DiagramHost, overrides: DiagramLayoutOptions = {
   );
   const duration = layoutDuration(options);
   const animated = isLayoutAnimated(host, duration);
-  if (animated) host.tweenNodes(positions, duration);
+  if (animated) getTweenNodes(host, positions, duration);
   else
     for (const [id, at] of positions)
-      host.model.updateNode(id, { x: host.snap(at.x), y: host.snap(at.y) });
+      host.model.updateNode(id, { x: snap(host, at.x), y: snap(host, at.y) });
   if (options.edgeRouting) {
     const routing = options.edgeRouting;
-    host.restore({
+    applySrc(host, {
       nodes: host.model.nodes,
       connectors: host.model.connectors.map((c) => ({ ...c, type: routing, points: undefined })),
     });
@@ -98,7 +101,7 @@ export function runLayout(host: DiagramHost, overrides: DiagramLayoutOptions = {
 }
 
 /** Executes tweenNodes for WarDiagram. */
-export function tweenNodes(host: DiagramHost, target: Map<string, { x: number; y: number }>, duration: number): void {
+export function getTweenNodes(host: DiagramHost, target: Map<string, { x: number; y: number }>, duration: number): void {
   const from = new Map([...target.keys()].map((id) => [id, { x: host.model.getNode(id)!.x, y: host.model.getNode(id)!.y }]));
   const token = ++host.layoutTween;
   const started = performance.now();
@@ -109,8 +112,8 @@ export function tweenNodes(host: DiagramHost, target: Map<string, { x: number; y
     for (const [id, to] of target) {
       const f = from.get(id)!;
       host.model.updateNode(id, {
-        x: t === 1 ? host.snap(to.x) : Math.round(f.x + (to.x - f.x) * e),
-        y: t === 1 ? host.snap(to.y) : Math.round(f.y + (to.y - f.y) * e),
+        x: t === 1 ? snap(host, to.x) : Math.round(f.x + (to.x - f.x) * e),
+        y: t === 1 ? snap(host, to.y) : Math.round(f.y + (to.y - f.y) * e),
       });
     }
     host.requestUpdate();
@@ -146,12 +149,12 @@ export function applyLayoutPositions(host: DiagramHost, positions: Record<string
 }
 
 /** Executes autoLayout for WarDiagram. */
-export function autoLayout(host: DiagramHost): void {
-  if (host.strictBlocked()) return;
+export function getAutoLayout(host: DiagramHost): void {
+  if (strictBlocked(host)) return;
   host.record();
   const positions = layoutErTables(host.model.nodes, host.model.connectors);
   for (const [id, at] of positions)
-    host.model.updateNode(id, { x: host.snap(at.x), y: host.snap(at.y) });
+    host.model.updateNode(id, { x: snap(host, at.x), y: snap(host, at.y) });
   host.requestUpdate();
   host.updateComplete.then(
     () => host.fitToContent(),
@@ -165,10 +168,10 @@ export function exportJson(host: DiagramHost): string {
 }
 
 /** Executes importJson for WarDiagram. */
-export function importJson(host: DiagramHost, text: string): void {
+export function getImportJson(host: DiagramHost, text: string): void {
   const doc = deserializeDiagram(text);
   host.record();
-  host.restore(doc.model);
+  applySrc(host, doc.model);
   host.fitToContent();
 }
 

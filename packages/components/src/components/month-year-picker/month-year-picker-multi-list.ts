@@ -12,6 +12,7 @@ import {
   type WarMonthYearPickerRangePoint,
   compareRangePoints,
 } from './month-year-picker-range.js';
+import { getRangeBoundsPoints } from './month-year-picker-range-state.js';
 
 /** Executes _checkMultiMinMaxWarning for WarMonthYearPicker. */
 export function _checkMultiMinMaxWarning(host: MonthYearPickerHost): void {
@@ -32,10 +33,10 @@ export function _isControlledMulti(host: MonthYearPickerHost): boolean {
   return host.multiValue !== undefined;
 }
 /** Executes _activeMultiList for WarMonthYearPicker. */
-export function _activeMultiList(
+export function getActiveMultiList(
   host: MonthYearPickerHost,
 ): WarMonthYearPickerMultiValueItem[] {
-  if (host._isControlledMulti()) {
+  if (_isControlledMulti(host)) {
     return normalizeMultiList(
       host.multiValue ?? [],
       host.granularity,
@@ -45,13 +46,13 @@ export function _activeMultiList(
   return host._internalMulti;
 }
 /** Executes _workingMultiList for WarMonthYearPicker. */
-export function _workingMultiList(
+export function getWorkingMultiList(
   host: MonthYearPickerHost,
 ): WarMonthYearPickerMultiValueItem[] {
   if (host.commitMode === 'apply' && host._multiDraft !== null) {
     return host._multiDraft;
   }
-  return host._activeMultiList();
+  return getActiveMultiList(host);
 }
 /** Executes _lockedKeys for WarMonthYearPicker. */
 export function _lockedKeys(host: MonthYearPickerHost): Set<string> {
@@ -67,14 +68,14 @@ export function _isMultiItemLocked(
   host: MonthYearPickerHost,
   item: WarMonthYearPickerMultiValueItem,
 ): boolean {
-  return host._lockedKeys().has(multiItemKey(item, host.granularity));
+  return _lockedKeys(host).has(multiItemKey(item, host.granularity));
 }
 /** Executes _isMultiItemDateDisabled for WarMonthYearPicker. */
 export function _isMultiItemDateDisabled(
   host: MonthYearPickerHost,
   item: WarMonthYearPickerMultiValueItem,
 ): boolean {
-  const { minPoint, maxPoint } = host._rangeBoundsPoints();
+  const { minPoint, maxPoint } = getRangeBoundsPoints(host);
   const pt: WarMonthYearPickerRangePoint = {
     year: item.year,
     month: item.month ?? 1,
@@ -110,14 +111,14 @@ export function _orderMultiList(
   return copy;
 }
 /** Executes _commitMultiList for WarMonthYearPicker. */
-export function _commitMultiList(
+export function getCommitMultiList(
   host: MonthYearPickerHost,
   nextRaw: WarMonthYearPickerMultiValueItem[],
   source: WarMonthYearPickerMultiSource,
   options: WarMonthYearPickerMultiApiOptions = {},
 ): boolean {
-  const prev = host._workingMultiList();
-  const next = host._orderMultiList(nextRaw);
+  const prev = getWorkingMultiList(host);
+  const next = _orderMultiList(host, nextRaw);
   const prevKeys = new Set(prev.map((i) => multiItemKey(i, host.granularity)));
   const nextKeys = new Set(next.map((i) => multiItemKey(i, host.granularity)));
   const added = next.filter(
@@ -160,7 +161,7 @@ export function _commitMultiList(
 
 /** Computes formatted for _commitMultiList. */
 function computeFormatted(host: MonthYearPickerHost, next: WarMonthYearPickerMultiValueItem[], options: WarMonthYearPickerMultiApiOptions, added: WarMonthYearPickerMultiValueItem[], removed: WarMonthYearPickerMultiValueItem[], source: string) {
-  if (!host._isControlledMulti()) {
+  if (!_isControlledMulti(host)) {
     host._internalMulti = next;
   }
 
