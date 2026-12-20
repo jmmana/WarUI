@@ -1,11 +1,9 @@
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { AutocompleteBaseDiagnostics } from './autocomplete-base-diagnostics.js';
-import { getAdornmentCtx,applyCancelPending,applyClear,getDescribedBy,isDirty,focus,getForm,formDisabledCallback,formResetCallback,formStateRestoreCallback,hasMore,close,getInput,getInputValue,loadMore,applyMarkAsPristine,applyMarkAsUntouched,getOptionDomId,isPristine,applyRequestPending,getResultsMessage,applyRetry,getSelectedOption,getSelectedValue,setInputValue,applyShow,getTotal,isTouched,createUid } from './autocomplete-form-state.js';
+import { applyCancelPending, applyClear, isDirty, focus, getForm, formDisabledCallback, formResetCallback, formStateRestoreCallback, hasMore, close, getInput, getInputValue, loadMore, applyMarkAsPristine, applyMarkAsUntouched, getOptionDomId, isPristine, applyRequestPending, applyRetry, getSelectedOption, getSelectedValue, setInputValue, applyShow, getTotal, isTouched, createUid } from './autocomplete-form-state.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
-import type { AutoCompleteAdornmentContext } from './autocomplete-types.js';
 
 export class AutocompleteBaseFormState extends AutocompleteBaseDiagnostics {
-  private getAdornmentCtx(): AutoCompleteAdornmentContext { return getAdornmentCtx(getAutocompleteHost(this)); }
 
   /** Base of every generated id: the element's `id`, else `idPrefix`-n, else a serial. */
   protected get uid(): string { return createUid(getAutocompleteHost(this)); }
@@ -55,11 +53,6 @@ export class AutocompleteBaseFormState extends AutocompleteBaseDiagnostics {
   get selectedOption(): unknown { return getSelectedOption(getAutocompleteHost(this)); }
 
   get form(): HTMLFormElement | null { return getForm(getAutocompleteHost(this)); }
-
-  /** "N results available" with locale-aware plural rules and number format. */
-  protected resultsMessage(count: number): string { return getResultsMessage(getAutocompleteHost(this), count); }
-
-  private get describedBy(): string | undefined { return getDescribedBy(getAutocompleteHost(this)); }
 
   /** Opens the list. */
   show(): void { applyShow(getAutocompleteHost(this)); }

@@ -1,11 +1,12 @@
 import { autoCompleteFindCompletion } from './autocomplete-completion.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
+import { getEffectiveAutofill } from './autocomplete-multi-overflow.js';
 
 /** Executes updateCompletion for WarAutocomplete. */
 export function updateCompletion(host: AutocompleteHost, text: string, event: InputEvent): void {
   host.pendingCompletion = undefined;
   if (
-    host.effectiveAutofill === 'none' ||
+    getEffectiveAutofill(host) === 'none' ||
     host.model.isComposing ||
     event.isComposing
   )
@@ -22,7 +23,7 @@ export function updateCompletion(host: AutocompleteHost, text: string, event: In
   );
   if (host.pendingCompletion)
     host.emitAnnounce(
-      `${host.pendingCompletion.label}, press ${host.effectiveAutofill === 'ghost' ? 'Right Arrow' : 'Enter'} to accept`,
+      `${host.pendingCompletion.label}, press ${getEffectiveAutofill(host) === 'ghost' ? 'Right Arrow' : 'Enter'} to accept`,
     );
 }
 
@@ -96,7 +97,7 @@ export function applyUndo(host: AutocompleteHost): boolean {
   const prev = host.undoStack.pop();
   if (prev === undefined) return false;
   host.redoStack.push(host.value);
-  return host.applyReplay(prev);
+  return applyReplay(host, prev);
 }
 
 /** Executes applyRedo for WarAutocomplete. */
@@ -104,7 +105,7 @@ export function applyRedo(host: AutocompleteHost): boolean {
   const next = host.redoStack.pop();
   if (next === undefined) return false;
   host.undoStack.push(host.value);
-  return host.applyReplay(next);
+  return applyReplay(host, next);
 }
 
 /** Executes applyReplay for WarAutocomplete. */

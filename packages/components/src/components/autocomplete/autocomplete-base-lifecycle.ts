@@ -3,6 +3,8 @@ import { autoCompleteFeature } from './autocomplete-features.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
 import { autoCompleteRedactQuery } from './autocomplete-security.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
+import { applyTeardownSource } from './autocomplete-cache-source-scopes.js';
+import { syncPresentation } from './autocomplete-overlay-portal.js';
 
 export class AutocompleteBaseLifecycle extends AutocompleteBaseKeyboardVirtual {
   override connectedCallback(): void {
@@ -23,7 +25,7 @@ export class AutocompleteBaseLifecycle extends AutocompleteBaseKeyboardVirtual {
     window.removeEventListener('resize', host.handleScrollOrResize);
     window.removeEventListener('online', host.handleConnectivity);
     window.removeEventListener('offline', host.handleConnectivity);
-    host.applyTeardownSource();
+    applyTeardownSource(host);
     host.resizeObs?.disconnect();
     if (host.storageSync)
       window.removeEventListener('storage', host.storageSync);
@@ -36,7 +38,7 @@ export class AutocompleteBaseLifecycle extends AutocompleteBaseKeyboardVirtual {
     const host = getAutocompleteHost(this);
     if (!host.open) return;
     if (!host.presentationLockWhileOpen || host.presentation === 'dropdown')
-      host.syncPresentation();
+      syncPresentation(host);
     if (!host.inSheetMode || host.isSheetOpen) return;
     autoCompleteFeature('sheet').applySheetOpened(this as unknown as WarAutocomplete);
   }

@@ -3,6 +3,7 @@ import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
+import { renderCreateRow, renderSelectAll } from './autocomplete-create-groups.js';
 
 /** Renders the loading, error or empty message for a list with no rows. */
 export function renderEmptyState(host: AutocompleteHost) {
@@ -103,10 +104,10 @@ export function renderListbox(
         ${host.headerText ? html`<div part="header" role="presentation">${host.headerText}</div>` : nothing}
         ${host.source?.offlineFallback ? html`<div part="offline" role="presentation">${host.offlineText}</div>` : nothing}
         ${host.renderSections()}
-        ${host.createPosition === 'top' ? host.renderCreateRow() : nothing}
-        ${host.renderSelectAll()} ${host.renderListStart()}
+        ${host.createPosition === 'top' ? renderCreateRow(host) : nothing}
+        ${renderSelectAll(host)} ${host.renderListStart()}
         ${results.length === 0 ? renderEmptyState(host) : renderResultRows(host, results, active, custom)}
-        ${host.createPosition === 'bottom' ? host.renderCreateRow() : nothing}
+        ${host.createPosition === 'bottom' ? renderCreateRow(host) : nothing}
         ${host.renderListEnd()} ${host.renderPaging(results.length)}
         ${host.footerText ? html`<div part="footer-text" role="presentation">${host.footerText}</div>` : nothing}
       </div>

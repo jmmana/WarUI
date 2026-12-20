@@ -1,10 +1,12 @@
 import { autoCompleteCompletionText } from './autocomplete-completion.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
+import { measureTags } from './autocomplete-create-groups.js';
+import { getEffectiveAutofill } from './autocomplete-multi-overflow.js';
 
 /** Measures the tags and observes the width for auto overflow. */
 export function applyObserveTagOverflow(host: AutocompleteHost): void {
   if (host.multiple && host.tagOverflow === 'auto') {
-    host.measureTags();
+    measureTags(host);
     const base = host.shadowRoot?.querySelector<HTMLElement>('[part=base]');
     if (base && !host.resizeObs && typeof ResizeObserver !== 'undefined') {
       host.resizeObs = new ResizeObserver(() => {
@@ -22,7 +24,7 @@ export function applyObserveTagOverflow(host: AutocompleteHost): void {
 /** Writes the inline completion into the input. */
 export function applyInlineCompletion(host: AutocompleteHost): void {
   const done = host.pendingCompletion;
-  if (done && host.effectiveAutofill === 'inline' && host.input) {
+  if (done && getEffectiveAutofill(host) === 'inline' && host.input) {
     const full = autoCompleteCompletionText(done, host.autofillCase);
     host.input.value = full;
     host.input.setSelectionRange(done.typed.length, full.length);

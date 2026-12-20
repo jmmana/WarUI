@@ -5,6 +5,10 @@ import { handleBrowserAutofill, applyScheduleResultsFilter, computeSplitTokenSep
 import { autoCompleteSafeLocale,autoCompleteStrings } from './autocomplete-i18n.js';
 import type { AutoCompleteKeyAction } from './autocomplete-keys.js';
 import { autoCompleteDefaultKeys } from './autocomplete-keys.js';
+import { getAllQuery, getAllSelection } from './autocomplete-machine-plugins.js';
+import { applyMultiChoose } from './autocomplete-multi-overflow.js';
+import { updateCompletion } from './autocomplete-tokens-recent.js';
+import { applyEditCompletion } from './autocomplete-values-validation.js';
 
 /** Executes applyLocaleStrings for WarAutocomplete. */
 export function applyLocaleStrings(host: AutocompleteHost): void {
@@ -28,11 +32,11 @@ export function handleInput(host: AutocompleteHost, event: Event): void {
   host.lastInputType = (event as InputEvent).inputType ?? '';
   host.model.input(text);
   host.autoPages = 0;
-  host.applyEditCompletion();
-  const mapped = autoCompleteRunQuery(host.getAllQuery(), text);
+  applyEditCompletion(host);
+  const mapped = autoCompleteRunQuery(getAllQuery(host), text);
   if (host.composer) host.applyRefreshSections();
   if (mapped !== null) host.source?.input(mapped, host.model.isComposing);  applyScheduleResultsFilter(host, text);
-  host.updateCompletion(text, event as InputEvent);
+  updateCompletion(host, text, event as InputEvent);
   host.tracker.update(host.results);
   host.tracker.setActiveIndex(
     host.autoHighlight && host.results.length > 0 ? 0 : -1,
@@ -59,7 +63,7 @@ export function applyChoose(host: AutocompleteHost, option: OptionItem<unknown>)
     )
   )
     return;
-  const chain = host.getAllSelection();
+  const chain = getAllSelection(host);
   if (chain.length > 0 && !host.multiple) {
     void autoCompleteRunSelection(
       chain,
@@ -76,12 +80,12 @@ export function applyChoose(host: AutocompleteHost, option: OptionItem<unknown>)
   }
   host.recordRecent(option.label, 'select');
   if (host.multiple) {
-    host.applyMultiChoose(option);
+    applyMultiChoose(host, option);
     return;
   }
   host.model.select(host.optionModel.committedOf(option));
   host.setOpen(false);
-  host.restoreFocus();
+  applyRestoreFocus(host);
 }
 
 /** Executes applyRestoreFocus for WarAutocomplete. */
