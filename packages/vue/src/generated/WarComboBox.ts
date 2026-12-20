@@ -224,64 +224,331 @@ type NativeElement = HTMLElement & {
   lastFilter?:
     | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
     | undefined;
-  options?: readonly unknown[];
-  value?: string;
-  placeholder?: string;
-  label?: string;
-  name?: string;
-  disabled?: boolean;
-  readonly?: boolean;
-  required?: boolean;
-  clearable?: boolean;
-  allowCustom?: boolean;
-  textField?: string | undefined;
-  valueField?: string | undefined;
-  descriptionField?: string | undefined;
-  disabledField?: string | undefined;
-  minLength?: number;
-  match?: import('@warlockcode/warui-core').SearchStrategy;
-  ignoreDiacritics?: boolean;
-  autoHighlight?: boolean;
-  noResultsText?: string;
-  itemToString?: ((item: unknown) => string) | undefined;
-  filterSide?: 'client' | 'server' | undefined;
-  trackBy?: ((item: unknown) => unknown) | undefined;
-  loadingTemplate?: (() => unknown) | undefined;
-  errorTemplate?: ((error: unknown, retry: () => void) => unknown) | undefined;
-  cacheAdapter?: AutoCompleteCacheAdapter<Page<unknown>> | undefined;
-  cacheNamespace?: string | undefined;
-  localRefinement?: boolean;
-  dedupeInFlight?: boolean;
-  prefetchOnFocus?: boolean;
-  prefetchOnHover?: boolean;
-  prefetchQuery?: string;
-  announcements?:
-    { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined;
-  isOffline?: (() => boolean) | undefined;
-  offlineText?: string;
-  optionTemplate?: ((ctx: AutoCompleteOptionContext) => unknown) | undefined;
-  optionTemplates?:
-    | Readonly<Record<string, (ctx: AutoCompleteOptionContext) => unknown>>
+  fuzzyMaxDistance?: number | undefined;
+  searchFields?: readonly ('label' | 'description' | 'value')[] | undefined;
+  fieldWeights?: readonly number[] | undefined;
+  sortByScore?: boolean;
+  sortComparer?:
+    | ((
+        a: import('@warlockcode/warui-core').SearchHit<unknown>,
+        b: import('@warlockcode/warui-core').SearchHit<unknown>,
+      ) => number)
     | undefined;
-  templateKeyField?: string | undefined;
-  selectOptionTemplate?: ((item: unknown) => string) | undefined;
-  groupHeaderTemplate?:
-    ((ctx: AutoCompleteGroupContext) => unknown) | undefined;
-  noResultsTemplate?: ((query: string) => unknown) | undefined;
-  stickyGroupHeaders?: boolean;
-  selectedIndicator?: boolean;
-  avatarShape?: 'circle' | 'square';
-  groupOrder?:
-    readonly string[] | ((a: string, b: string) => number) | undefined;
-  groupItemSort?:
-    ((a: OptionItem<unknown>, b: OptionItem<unknown>) => number) | undefined;
-  groupLabel?: ((key: string) => string) | undefined;
-  fallbackGroupLabel?: string;
-  hideFallbackGroup?: boolean;
-  knownGroups?: readonly string[] | undefined;
-  emptyGroupMode?: 'hide' | 'show';
-  collapsedGroups?: readonly string[] | 'all' | undefined;
-  persistGroupState?: boolean;
+  filterFn?: WarAutocompleteFilterFn | undefined;
+  normalizer?:
+    | import('@warlockcode/warui-core').Normalizer
+    | readonly import('@warlockcode/warui-core').Normalizer[]
+    | undefined;
+  normalizerPosition?: 'before' | 'after' | undefined;
+  totalMatches?: number;
+  virtualScroll?: boolean;
+  idPrefix?: string;
+  itemHeight?: number;
+  getOptionHeight?: ((item: unknown, index: number) => number) | undefined;
+  estimatedOptionHeight?: number | undefined;
+  listHeight?: number;
+  overscan?: number;
+  groupBy?:
+    | string
+    | readonly string[]
+    | ((item: unknown) => string | null | undefined)
+    | undefined;
+  loadingText?: string;
+  errorText?: string;
+  loadingDelay?: number;
+  listMaxHeight?: number | undefined;
+  popupGap?: number | undefined;
+  clickToggle?: boolean;
+  selectOnTab?: boolean;
+  metaField?: string | undefined;
+  dividers?: boolean;
+  headerText?: string;
+  footerText?: string;
+  disabledReasonField?: string | undefined;
+  truncate?: boolean;
+  popupPlacement?: 'bottom' | 'top';
+  listWidth?: 'match' | 'auto' | 'min';
+  inputRateMode?: 'debounce' | 'throttle';
+  throttleEdges?: 'both' | 'leading' | 'trailing';
+  retryText?: string;
+  retryAttempts?: number;
+  retryBaseMs?: number;
+  timeoutMs?: number;
+  cancelOnClose?: boolean;
+  adaptiveDebounce?:
+    { minMs: number; maxMs: number; factor?: number } | undefined;
+  pageSize?: number;
+  loadMode?: 'scroll' | 'button';
+  loadThreshold?: number;
+  loadingMoreText?: string;
+  endText?: string;
+  showTotal?: boolean;
+  dedupeKey?: ((item: unknown) => unknown) | undefined;
+  editable?: boolean;
+  typeaheadTimeout?: number;
+  typeaheadMatcher?: 'prefix' | 'word-prefix';
+  touchAutofill?: 'same' | 'ghost' | 'none';
+  ghostTapToAccept?: boolean;
+  editableTokens?: 'off' | 'created' | 'all';
+  undoTokenize?: boolean;
+  pastePreviewThreshold?: number | undefined;
+  resolveValues?:
+    ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined;
+  unknownValue?: 'id' | 'hide' | 'error';
+  tagOverflow?: 'wrap' | 'count' | 'auto';
+  reserveInputWidth?: number;
+  overflowPopup?: boolean;
+  overflowPopupOpen?: boolean;
+  groupSelectAll?: boolean;
+  treeData?: readonly unknown[] | undefined;
+  hasChildrenField?: string | undefined;
+  expandedNodeKeys?: readonly string[];
+  treeFilterMode?: 'ancestors' | 'flat';
+  showNodePath?: boolean;
+  selectableNodeKind?: 'all' | 'leaves' | 'branches';
+  isNodeSelectable?: ((item: unknown) => boolean) | undefined;
+  loadNodeChildren?:
+    ((item: unknown) => Promise<readonly unknown[]>) | undefined;
+  scopes?: readonly AutoCompleteScope[] | undefined;
+  activeScope?: string;
+  scopeField?: string;
+  showScopeCounts?: boolean;
+  scopePrefixes?: Readonly<Record<string, string>> | undefined;
+  stripPrefixFromQuery?: boolean;
+  highlighter?:
+    | ((label: string, query: string) => readonly (readonly [number, number])[])
+    | undefined;
+  isolateBidi?: boolean;
+  matchMode?: 'contains' | 'startsWith';
+  ignoreWidth?: boolean;
+  collapseWhitespace?: boolean;
+  noTrimQuery?: boolean;
+  fuzzyThreshold?: number | undefined;
+  minInputWidth?: number | undefined;
+  debugOverlay?: boolean;
+  debugEvents?: boolean;
+  placeholderWhileScrolling?: boolean;
+  placeholderTemplate?:
+    ((ctx: { index: number; label: string }) => unknown) | undefined;
+  scrollIdleMs?: number;
+  autofillBehavior?: 'acceptAsText' | 'resolveToOption' | 'ignore';
+  optionMatcher?:
+    ((text: string, options: readonly unknown[]) => unknown) | undefined;
+  sheetTitle?: string;
+  sheetCloseLabel?: string;
+  showSheetCloseButton?: boolean;
+  sheetDoneLabel?: string;
+  sheetAutoFocus?: boolean;
+  sheetRestoreFocus?: boolean;
+  sheetAnimation?: 'slide' | 'fade' | 'none';
+  sheetAnimationDuration?: number;
+  swipeToDismiss?: boolean;
+  swipeDismissThreshold?: number;
+  swipeVelocityThreshold?: number;
+  swipeHandle?: 'header' | 'handle' | 'sheet';
+  swipeFromContent?: 'never' | 'whenScrolledToTop';
+  lockBodyScroll?: boolean;
+  closeOnHistoryBack?: boolean;
+  hideKeyboardOnScroll?: boolean;
+  respectSafeArea?: boolean;
+  presentationLockWhileOpen?: boolean;
+  sheetDetents?: readonly number[] | undefined;
+  initialDetent?: number;
+  expandOnInputFocus?: boolean;
+  haptics?: 'off' | 'selection' | 'threshold' | 'all';
+  scrollIntoViewOnFocus?: boolean;
+  positionStrategy?: 'absolute' | 'fixed' | 'auto';
+  portal?: 'inline' | 'body' | 'auto';
+  emptyPanelSummary?:
+    | ((
+        sections: readonly { id: string; label: string; count: number }[],
+      ) => string)
+    | undefined;
+  renderMode?: 'text' | 'html';
+  htmlSanitizer?: ((html: string) => unknown) | undefined;
+  cspNonce?: string | undefined;
+  redactQuery?: AutoCompleteRedactMode;
+  loadLocale?: ((locale: string) => Promise<AutoCompleteStrings>) | undefined;
+  ariaPopup?: 'listbox' | 'grid' | 'dialog';
+  anchorElement?: 'wrapper' | 'input' | HTMLElement;
+  keyboardAware?: boolean;
+  presentationMode?: 'popup' | 'sheet' | 'fullscreen' | 'auto';
+  cache?: boolean | LruCacheOptions | undefined;
+  cacheKey?:
+    | ((
+        query: string,
+        context: import('@warlockcode/warui-core').FetchContext,
+      ) => string)
+    | undefined;
+  streamMode?: 'append' | 'replace' | undefined;
+  staleWhileRevalidate?: boolean;
+  defaultInputValue?: string | undefined;
+  beforeValueChange?:
+    | ((
+        change: import('@warlockcode/warui-core').BeforeValueChange<unknown>,
+      ) => unknown)
+    | undefined;
+  parseInput?: ((text: string) => unknown) | undefined;
+  deserializeValue?: ((serialized: string) => unknown) | undefined;
+  vetoTimeoutMs?: number | undefined;
+  dataSource?:
+    import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
+  debounce?: number;
+  highlight?: boolean;
+  sectionTemplates?:
+    | Readonly<
+        Record<string, (item: { text: string; section: string }) => unknown>
+      >
+    | undefined;
+  sectionHeaderTemplate?:
+    | ((section: { id: string; label: string; count: number }) => unknown)
+    | undefined;
+  groupsResponseMapper?:
+    ((groups: readonly unknown[]) => readonly unknown[]) | undefined;
+  isOptionDisabled?: ((item: unknown) => boolean) | undefined;
+  arrowKeysNavigateGridWhenClosed?: boolean;
+  theme?: 'light' | 'dark' | 'high-contrast' | 'high-contrast-dark' | undefined;
+  reduceMotion?: 'auto' | 'always' | 'never';
+  searchAliasesField?: string | undefined;
+  normalizeDigits?: boolean;
+  pseudoLocale?: boolean;
+  groupTotals?: Readonly<Record<string, number>> | undefined;
+  maxLoadedItems?: number | undefined;
+  schema?: AutoCompleteStandardSchema | undefined;
+  schemaIssueMapper?:
+    | ((issue: {
+        message: string;
+        path?: readonly unknown[];
+      }) => AutoCompleteValidationError | string)
+    | undefined;
+  resolveValue?: ((value: string) => Promise<unknown>) | undefined;
+  unresolvedPolicy?: 'keep' | 'clear';
+  hydrating?: boolean;
+  prefixTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
+  suffixTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
+  clearTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
+  toggleTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
+  prefixInteractive?: boolean;
+  clearButtonLabel?: string;
+  mirrorIcons?: boolean;
+  fullWidth?: boolean;
+  beforeKeyAction?:
+    | ((detail: {
+        action: AutoCompleteKeyAction;
+        key: string;
+      }) => boolean | void)
+    | undefined;
+  autofill?: 'none' | 'inline' | 'ghost';
+  autofillCase?: AutoCompleteCaseMode;
+  autofillOnPaste?: boolean;
+  completionMatcher?: AutoCompleteCompletionMatcher | undefined;
+  ghostAcceptKeys?: readonly string[];
+  preset?: 'search' | 'form-field' | 'command' | undefined;
+  freeSolo?: boolean;
+  normalizeEntry?: ((text: string) => string) | undefined;
+  trimEntries?: boolean;
+  entryCase?: 'none' | 'lower' | 'upper';
+  validateEntry?:
+    | ((text: string) => boolean | string | Promise<boolean | string>)
+    | undefined;
+  duplicatePolicy?: 'reject' | 'allow' | 'highlight';
+  duplicateCompare?: AutoCompleteCompare;
+  matchExistingOnCreate?: boolean;
+  maxCreated?: number | undefined;
+  maxEntryLength?: number | undefined;
+  createOptionLabel?: ((text: string) => string) | undefined;
+  createPosition?: 'top' | 'bottom';
+  onCreate?: ((text: string) => unknown) | undefined;
+  invalidBehavior?: 'reject' | 'keep';
+  tokenSeparatorPattern?: RegExp | undefined;
+  tokenizeOnPaste?: boolean;
+  quoteChar?: string;
+  maxPasteEntries?: number | undefined;
+  commitOn?: readonly ('enter' | 'tab' | 'blur')[] | undefined;
+  selection?: readonly unknown[];
+  hideSelected?: boolean;
+  toggleOnReselect?: boolean;
+  maxVisibleTags?: number | undefined;
+  closeOnPick?: boolean;
+  clearQueryOnSelect?: boolean;
+  tokenSeparators?: readonly string[];
+  pasteSplit?: boolean;
+  backspaceMode?: 'remove' | 'two-step' | 'recall' | 'off';
+  lockedField?: string | undefined;
+  lockedTags?: readonly unknown[];
+  showSelectAll?: boolean;
+  selectAllText?: string;
+  deselectAllText?: string;
+  tagTemplate?:
+    | ((ctx: {
+        value: unknown;
+        label: string;
+        item: unknown;
+        locked: boolean;
+      }) => unknown)
+    | undefined;
+  tagClass?: ((value: unknown) => string) | undefined;
+  beforeTagAdd?: ((value: unknown) => unknown) | undefined;
+  beforeTagRemove?: ((value: unknown) => unknown) | undefined;
+  removeLabel?: string;
+  overflowLabel?: ((hidden: number) => string) | undefined;
+  adapter?: DataAdapter<unknown> | undefined;
+  hooks?: AdapterHooks<unknown> | undefined;
+  extraParams?: Readonly<Record<string, unknown>> | undefined;
+  validators?: readonly AutoCompleteValidator[] | undefined;
+  asyncValidators?: readonly AutoCompleteAsyncValidator[] | undefined;
+  asyncDebounce?: number;
+  pattern?: RegExp | undefined;
+  patternMessage?: string | undefined;
+  mustMatch?: boolean;
+  minItems?: number | undefined;
+  maxItems?: number | undefined;
+  validationMessages?: AutoCompleteMessages | undefined;
+  errorTiming?: 'input' | 'blur' | 'submit' | 'touched';
+  externalErrors?: readonly AutoCompleteValidationError[] | undefined;
+  validationContext?: Readonly<Record<string, unknown>> | undefined;
+  autoLoadPageLimit?: number | undefined;
+  totalCountKind?: 'exact' | 'estimate' | 'lower-bound';
+  preserveScrollOnLoad?: boolean;
+  filterDelayMs?: number;
+  maxRendered?: number | undefined;
+  lazyMount?: boolean;
+  enableMetrics?: boolean;
+  metricsSampleRate?: number;
+  scrollRestoration?: boolean;
+  itemKey?: ((item: unknown) => unknown) | undefined;
+  listPlacement?: AutoCompletePlacement;
+  flip?: boolean;
+  flipMinSpace?: number;
+  shift?: boolean;
+  collisionBoundary?: HTMLElement | undefined;
+  collisionPadding?: number;
+  fitToAvailableSpace?: boolean;
+  minPopupHeight?: number;
+  scrollBehavior?: 'reposition' | 'close' | 'block';
+  hideWhenDetached?: boolean;
+  zIndex?: number | undefined;
+  animation?: 'fade' | 'scale' | 'none';
+  hint?: string;
+  invalidState?: boolean;
+  spokenMessages?:
+    | Partial<{
+        noResults: string;
+        loading: string;
+        error: string;
+        selected: (count: number) => string;
+        results: (count: number, locale: string) => string;
+      }>
+    | undefined;
+  formatResultsMessage?:
+    ((count: number, locale: string) => string) | undefined;
+  ariaLabelText?: string;
+  respectReducedMotion?: boolean;
+  touchTargetMode?: boolean;
+  homeEndTarget?: 'caret' | 'list';
+  pageJump?: number | undefined;
+  loopNavigation?: boolean;
+  tabBehavior?: 'commit' | 'discard' | 'keep' | undefined;
   stateKey?: string;
   expandOnMatch?: boolean;
   groupLimit?: number | undefined;
@@ -348,331 +615,64 @@ type NativeElement = HTMLElement & {
   showSpinner?: boolean;
   spinnerMinMs?: number;
   adornmentOrder?: readonly ('suffix' | 'spinner' | 'clear' | 'toggle')[];
-  validators?: readonly AutoCompleteValidator[] | undefined;
-  asyncValidators?: readonly AutoCompleteAsyncValidator[] | undefined;
-  asyncDebounce?: number;
-  pattern?: RegExp | undefined;
-  patternMessage?: string | undefined;
-  mustMatch?: boolean;
-  minItems?: number | undefined;
-  maxItems?: number | undefined;
-  validationMessages?: AutoCompleteMessages | undefined;
-  errorTiming?: 'input' | 'blur' | 'submit' | 'touched';
-  externalErrors?: readonly AutoCompleteValidationError[] | undefined;
-  validationContext?: Readonly<Record<string, unknown>> | undefined;
-  autoLoadPageLimit?: number | undefined;
-  totalCountKind?: 'exact' | 'estimate' | 'lower-bound';
-  preserveScrollOnLoad?: boolean;
-  filterDelayMs?: number;
-  maxRendered?: number | undefined;
-  lazyMount?: boolean;
-  enableMetrics?: boolean;
-  metricsSampleRate?: number;
-  scrollRestoration?: boolean;
-  itemKey?: ((item: unknown) => unknown) | undefined;
-  listPlacement?: AutoCompletePlacement;
-  flip?: boolean;
-  flipMinSpace?: number;
-  shift?: boolean;
-  collisionBoundary?: HTMLElement | undefined;
-  collisionPadding?: number;
-  fitToAvailableSpace?: boolean;
-  minPopupHeight?: number;
-  scrollBehavior?: 'reposition' | 'close' | 'block';
-  hideWhenDetached?: boolean;
-  zIndex?: number | undefined;
-  animation?: 'fade' | 'scale' | 'none';
-  hint?: string;
-  invalidState?: boolean;
-  spokenMessages?:
-    | Partial<{
-        noResults: string;
-        loading: string;
-        error: string;
-        selected: (count: number) => string;
-        results: (count: number, locale: string) => string;
-      }>
+  options?: readonly unknown[];
+  value?: string;
+  placeholder?: string;
+  label?: string;
+  name?: string;
+  disabled?: boolean;
+  readonly?: boolean;
+  required?: boolean;
+  clearable?: boolean;
+  allowCustom?: boolean;
+  textField?: string | undefined;
+  valueField?: string | undefined;
+  descriptionField?: string | undefined;
+  disabledField?: string | undefined;
+  minLength?: number;
+  match?: import('@warlockcode/warui-core').SearchStrategy;
+  ignoreDiacritics?: boolean;
+  autoHighlight?: boolean;
+  noResultsText?: string;
+  itemToString?: ((item: unknown) => string) | undefined;
+  filterSide?: 'client' | 'server' | undefined;
+  trackBy?: ((item: unknown) => unknown) | undefined;
+  loadingTemplate?: (() => unknown) | undefined;
+  errorTemplate?: ((error: unknown, retry: () => void) => unknown) | undefined;
+  cacheAdapter?: AutoCompleteCacheAdapter<Page<unknown>> | undefined;
+  cacheNamespace?: string | undefined;
+  localRefinement?: boolean;
+  dedupeInFlight?: boolean;
+  prefetchOnFocus?: boolean;
+  prefetchOnHover?: boolean;
+  prefetchQuery?: string;
+  announcements?:
+    { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined;
+  isOffline?: (() => boolean) | undefined;
+  offlineText?: string;
+  optionTemplate?: ((ctx: AutoCompleteOptionContext) => unknown) | undefined;
+  optionTemplates?:
+    | Readonly<Record<string, (ctx: AutoCompleteOptionContext) => unknown>>
     | undefined;
-  formatResultsMessage?:
-    ((count: number, locale: string) => string) | undefined;
-  ariaLabelText?: string;
-  respectReducedMotion?: boolean;
-  touchTargetMode?: boolean;
-  homeEndTarget?: 'caret' | 'list';
-  pageJump?: number | undefined;
-  loopNavigation?: boolean;
-  tabBehavior?: 'commit' | 'discard' | 'keep' | undefined;
-  beforeKeyAction?:
-    | ((detail: {
-        action: AutoCompleteKeyAction;
-        key: string;
-      }) => boolean | void)
-    | undefined;
-  autofill?: 'none' | 'inline' | 'ghost';
-  autofillCase?: AutoCompleteCaseMode;
-  autofillOnPaste?: boolean;
-  completionMatcher?: AutoCompleteCompletionMatcher | undefined;
-  ghostAcceptKeys?: readonly string[];
-  preset?: 'search' | 'form-field' | 'command' | undefined;
-  freeSolo?: boolean;
-  normalizeEntry?: ((text: string) => string) | undefined;
-  trimEntries?: boolean;
-  entryCase?: 'none' | 'lower' | 'upper';
-  validateEntry?:
-    | ((text: string) => boolean | string | Promise<boolean | string>)
-    | undefined;
-  duplicatePolicy?: 'reject' | 'allow' | 'highlight';
-  duplicateCompare?: AutoCompleteCompare;
-  matchExistingOnCreate?: boolean;
-  maxCreated?: number | undefined;
-  maxEntryLength?: number | undefined;
-  createOptionLabel?: ((text: string) => string) | undefined;
-  createPosition?: 'top' | 'bottom';
-  onCreate?: ((text: string) => unknown) | undefined;
-  invalidBehavior?: 'reject' | 'keep';
-  tokenSeparatorPattern?: RegExp | undefined;
-  tokenizeOnPaste?: boolean;
-  quoteChar?: string;
-  maxPasteEntries?: number | undefined;
-  commitOn?: readonly ('enter' | 'tab' | 'blur')[] | undefined;
-  selection?: readonly unknown[];
-  hideSelected?: boolean;
-  toggleOnReselect?: boolean;
-  maxVisibleTags?: number | undefined;
-  closeOnPick?: boolean;
-  clearQueryOnSelect?: boolean;
-  tokenSeparators?: readonly string[];
-  pasteSplit?: boolean;
-  backspaceMode?: 'remove' | 'two-step' | 'recall' | 'off';
-  lockedField?: string | undefined;
-  lockedTags?: readonly unknown[];
-  showSelectAll?: boolean;
-  selectAllText?: string;
-  deselectAllText?: string;
-  tagTemplate?:
-    | ((ctx: {
-        value: unknown;
-        label: string;
-        item: unknown;
-        locked: boolean;
-      }) => unknown)
-    | undefined;
-  tagClass?: ((value: unknown) => string) | undefined;
-  beforeTagAdd?: ((value: unknown) => unknown) | undefined;
-  beforeTagRemove?: ((value: unknown) => unknown) | undefined;
-  removeLabel?: string;
-  overflowLabel?: ((hidden: number) => string) | undefined;
-  adapter?: DataAdapter<unknown> | undefined;
-  hooks?: AdapterHooks<unknown> | undefined;
-  extraParams?: Readonly<Record<string, unknown>> | undefined;
-  cache?: boolean | LruCacheOptions | undefined;
-  cacheKey?:
-    | ((
-        query: string,
-        context: import('@warlockcode/warui-core').FetchContext,
-      ) => string)
-    | undefined;
-  streamMode?: 'append' | 'replace' | undefined;
-  staleWhileRevalidate?: boolean;
-  defaultInputValue?: string | undefined;
-  beforeValueChange?:
-    | ((
-        change: import('@warlockcode/warui-core').BeforeValueChange<unknown>,
-      ) => unknown)
-    | undefined;
-  parseInput?: ((text: string) => unknown) | undefined;
-  deserializeValue?: ((serialized: string) => unknown) | undefined;
-  vetoTimeoutMs?: number | undefined;
-  dataSource?:
-    import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
-  debounce?: number;
-  highlight?: boolean;
-  sectionTemplates?:
-    | Readonly<
-        Record<string, (item: { text: string; section: string }) => unknown>
-      >
-    | undefined;
-  sectionHeaderTemplate?:
-    | ((section: { id: string; label: string; count: number }) => unknown)
-    | undefined;
-  groupsResponseMapper?:
-    ((groups: readonly unknown[]) => readonly unknown[]) | undefined;
-  isOptionDisabled?: ((item: unknown) => boolean) | undefined;
-  arrowKeysNavigateGridWhenClosed?: boolean;
-  theme?: 'light' | 'dark' | 'high-contrast' | 'high-contrast-dark' | undefined;
-  reduceMotion?: 'auto' | 'always' | 'never';
-  searchAliasesField?: string | undefined;
-  normalizeDigits?: boolean;
-  pseudoLocale?: boolean;
-  groupTotals?: Readonly<Record<string, number>> | undefined;
-  maxLoadedItems?: number | undefined;
-  schema?: AutoCompleteStandardSchema | undefined;
-  schemaIssueMapper?:
-    | ((issue: {
-        message: string;
-        path?: readonly unknown[];
-      }) => AutoCompleteValidationError | string)
-    | undefined;
-  resolveValue?: ((value: string) => Promise<unknown>) | undefined;
-  unresolvedPolicy?: 'keep' | 'clear';
-  hydrating?: boolean;
-  prefixTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
-  suffixTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
-  clearTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
-  toggleTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
-  prefixInteractive?: boolean;
-  clearButtonLabel?: string;
-  mirrorIcons?: boolean;
-  fullWidth?: boolean;
-  minInputWidth?: number | undefined;
-  debugOverlay?: boolean;
-  debugEvents?: boolean;
-  placeholderWhileScrolling?: boolean;
-  placeholderTemplate?:
-    ((ctx: { index: number; label: string }) => unknown) | undefined;
-  scrollIdleMs?: number;
-  autofillBehavior?: 'acceptAsText' | 'resolveToOption' | 'ignore';
-  optionMatcher?:
-    ((text: string, options: readonly unknown[]) => unknown) | undefined;
-  sheetTitle?: string;
-  sheetCloseLabel?: string;
-  showSheetCloseButton?: boolean;
-  sheetDoneLabel?: string;
-  sheetAutoFocus?: boolean;
-  sheetRestoreFocus?: boolean;
-  sheetAnimation?: 'slide' | 'fade' | 'none';
-  sheetAnimationDuration?: number;
-  swipeToDismiss?: boolean;
-  swipeDismissThreshold?: number;
-  swipeVelocityThreshold?: number;
-  swipeHandle?: 'header' | 'handle' | 'sheet';
-  swipeFromContent?: 'never' | 'whenScrolledToTop';
-  lockBodyScroll?: boolean;
-  closeOnHistoryBack?: boolean;
-  hideKeyboardOnScroll?: boolean;
-  respectSafeArea?: boolean;
-  presentationLockWhileOpen?: boolean;
-  sheetDetents?: readonly number[] | undefined;
-  initialDetent?: number;
-  expandOnInputFocus?: boolean;
-  haptics?: 'off' | 'selection' | 'threshold' | 'all';
-  scrollIntoViewOnFocus?: boolean;
-  positionStrategy?: 'absolute' | 'fixed' | 'auto';
-  portal?: 'inline' | 'body' | 'auto';
-  emptyPanelSummary?:
-    | ((
-        sections: readonly { id: string; label: string; count: number }[],
-      ) => string)
-    | undefined;
-  renderMode?: 'text' | 'html';
-  htmlSanitizer?: ((html: string) => unknown) | undefined;
-  cspNonce?: string | undefined;
-  redactQuery?: AutoCompleteRedactMode;
-  loadLocale?: ((locale: string) => Promise<AutoCompleteStrings>) | undefined;
-  ariaPopup?: 'listbox' | 'grid' | 'dialog';
-  anchorElement?: 'wrapper' | 'input' | HTMLElement;
-  keyboardAware?: boolean;
-  presentationMode?: 'popup' | 'sheet' | 'fullscreen' | 'auto';
-  editable?: boolean;
-  typeaheadTimeout?: number;
-  typeaheadMatcher?: 'prefix' | 'word-prefix';
-  touchAutofill?: 'same' | 'ghost' | 'none';
-  ghostTapToAccept?: boolean;
-  editableTokens?: 'off' | 'created' | 'all';
-  undoTokenize?: boolean;
-  pastePreviewThreshold?: number | undefined;
-  resolveValues?:
-    ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined;
-  unknownValue?: 'id' | 'hide' | 'error';
-  tagOverflow?: 'wrap' | 'count' | 'auto';
-  reserveInputWidth?: number;
-  overflowPopup?: boolean;
-  overflowPopupOpen?: boolean;
-  groupSelectAll?: boolean;
-  treeData?: readonly unknown[] | undefined;
-  hasChildrenField?: string | undefined;
-  expandedNodeKeys?: readonly string[];
-  treeFilterMode?: 'ancestors' | 'flat';
-  showNodePath?: boolean;
-  selectableNodeKind?: 'all' | 'leaves' | 'branches';
-  isNodeSelectable?: ((item: unknown) => boolean) | undefined;
-  loadNodeChildren?:
-    ((item: unknown) => Promise<readonly unknown[]>) | undefined;
-  scopes?: readonly AutoCompleteScope[] | undefined;
-  activeScope?: string;
-  scopeField?: string;
-  showScopeCounts?: boolean;
-  scopePrefixes?: Readonly<Record<string, string>> | undefined;
-  stripPrefixFromQuery?: boolean;
-  highlighter?:
-    | ((label: string, query: string) => readonly (readonly [number, number])[])
-    | undefined;
-  isolateBidi?: boolean;
-  matchMode?: 'contains' | 'startsWith';
-  ignoreWidth?: boolean;
-  collapseWhitespace?: boolean;
-  noTrimQuery?: boolean;
-  fuzzyThreshold?: number | undefined;
-  fuzzyMaxDistance?: number | undefined;
-  searchFields?: readonly ('label' | 'description' | 'value')[] | undefined;
-  fieldWeights?: readonly number[] | undefined;
-  sortByScore?: boolean;
-  sortComparer?:
-    | ((
-        a: import('@warlockcode/warui-core').SearchHit<unknown>,
-        b: import('@warlockcode/warui-core').SearchHit<unknown>,
-      ) => number)
-    | undefined;
-  filterFn?: WarAutocompleteFilterFn | undefined;
-  normalizer?:
-    | import('@warlockcode/warui-core').Normalizer
-    | readonly import('@warlockcode/warui-core').Normalizer[]
-    | undefined;
-  normalizerPosition?: 'before' | 'after' | undefined;
-  totalMatches?: number;
-  virtualScroll?: boolean;
-  idPrefix?: string;
-  itemHeight?: number;
-  getOptionHeight?: ((item: unknown, index: number) => number) | undefined;
-  estimatedOptionHeight?: number | undefined;
-  listHeight?: number;
-  overscan?: number;
-  groupBy?:
-    | string
-    | readonly string[]
-    | ((item: unknown) => string | null | undefined)
-    | undefined;
-  loadingText?: string;
-  errorText?: string;
-  loadingDelay?: number;
-  listMaxHeight?: number | undefined;
-  popupGap?: number | undefined;
-  clickToggle?: boolean;
-  selectOnTab?: boolean;
-  metaField?: string | undefined;
-  dividers?: boolean;
-  headerText?: string;
-  footerText?: string;
-  disabledReasonField?: string | undefined;
-  truncate?: boolean;
-  popupPlacement?: 'bottom' | 'top';
-  listWidth?: 'match' | 'auto' | 'min';
-  inputRateMode?: 'debounce' | 'throttle';
-  throttleEdges?: 'both' | 'leading' | 'trailing';
-  retryText?: string;
-  retryAttempts?: number;
-  retryBaseMs?: number;
-  timeoutMs?: number;
-  cancelOnClose?: boolean;
-  adaptiveDebounce?:
-    { minMs: number; maxMs: number; factor?: number } | undefined;
-  pageSize?: number;
-  loadMode?: 'scroll' | 'button';
-  loadThreshold?: number;
-  loadingMoreText?: string;
-  endText?: string;
-  showTotal?: boolean;
-  dedupeKey?: ((item: unknown) => unknown) | undefined;
+  templateKeyField?: string | undefined;
+  selectOptionTemplate?: ((item: unknown) => string) | undefined;
+  groupHeaderTemplate?:
+    ((ctx: AutoCompleteGroupContext) => unknown) | undefined;
+  noResultsTemplate?: ((query: string) => unknown) | undefined;
+  stickyGroupHeaders?: boolean;
+  selectedIndicator?: boolean;
+  avatarShape?: 'circle' | 'square';
+  groupOrder?:
+    readonly string[] | ((a: string, b: string) => number) | undefined;
+  groupItemSort?:
+    ((a: OptionItem<unknown>, b: OptionItem<unknown>) => number) | undefined;
+  groupLabel?: ((key: string) => string) | undefined;
+  fallbackGroupLabel?: string;
+  hideFallbackGroup?: boolean;
+  knownGroups?: readonly string[] | undefined;
+  emptyGroupMode?: 'hide' | 'show';
+  collapsedGroups?: readonly string[] | 'all' | undefined;
+  persistGroupState?: boolean;
   inputValue?: string;
 };
 
@@ -1017,467 +1017,275 @@ export const WarComboBox = defineComponent({
         | undefined
       >,
     },
-    options: { type: null as unknown as PropType<readonly unknown[]> },
-    modelValue: String,
-    placeholder: String,
-    label: String,
-    name: String,
-    disabled: { type: Boolean, default: undefined },
-    readonly: { type: Boolean, default: undefined },
-    required: { type: Boolean, default: undefined },
-    clearable: { type: Boolean, default: undefined },
-    allowCustom: { type: Boolean, default: undefined },
-    textField: { type: null as unknown as PropType<string | undefined> },
-    valueField: { type: null as unknown as PropType<string | undefined> },
-    descriptionField: { type: null as unknown as PropType<string | undefined> },
-    disabledField: { type: null as unknown as PropType<string | undefined> },
-    minLength: Number,
-    match: {
+    fuzzyMaxDistance: { type: null as unknown as PropType<number | undefined> },
+    searchFields: {
       type: null as unknown as PropType<
-        import('@warlockcode/warui-core').SearchStrategy
+        readonly ('label' | 'description' | 'value')[] | undefined
       >,
     },
-    ignoreDiacritics: { type: Boolean, default: undefined },
-    autoHighlight: { type: Boolean, default: undefined },
-    noResultsText: String,
-    itemToString: {
+    fieldWeights: {
+      type: null as unknown as PropType<readonly number[] | undefined>,
+    },
+    sortByScore: { type: Boolean, default: undefined },
+    sortComparer: {
       type: null as unknown as PropType<
-        ((item: unknown) => string) | undefined
+        | ((
+            a: import('@warlockcode/warui-core').SearchHit<unknown>,
+            b: import('@warlockcode/warui-core').SearchHit<unknown>,
+          ) => number)
+        | undefined
       >,
     },
-    filterSide: {
-      type: null as unknown as PropType<'client' | 'server' | undefined>,
+    filterFn: {
+      type: null as unknown as PropType<WarAutocompleteFilterFn | undefined>,
     },
-    trackBy: {
+    normalizer: {
+      type: null as unknown as PropType<
+        | import('@warlockcode/warui-core').Normalizer
+        | readonly import('@warlockcode/warui-core').Normalizer[]
+        | undefined
+      >,
+    },
+    normalizerPosition: {
+      type: null as unknown as PropType<'before' | 'after' | undefined>,
+    },
+    totalMatches: Number,
+    virtualScroll: { type: Boolean, default: undefined },
+    idPrefix: String,
+    itemHeight: Number,
+    getOptionHeight: {
+      type: null as unknown as PropType<
+        ((item: unknown, index: number) => number) | undefined
+      >,
+    },
+    estimatedOptionHeight: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    listHeight: Number,
+    overscan: Number,
+    groupBy: {
+      type: null as unknown as PropType<
+        | string
+        | readonly string[]
+        | ((item: unknown) => string | null | undefined)
+        | undefined
+      >,
+    },
+    loadingText: String,
+    errorText: String,
+    loadingDelay: Number,
+    listMaxHeight: { type: null as unknown as PropType<number | undefined> },
+    popupGap: { type: null as unknown as PropType<number | undefined> },
+    clickToggle: { type: Boolean, default: undefined },
+    selectOnTab: { type: Boolean, default: undefined },
+    metaField: { type: null as unknown as PropType<string | undefined> },
+    dividers: { type: Boolean, default: undefined },
+    headerText: String,
+    footerText: String,
+    disabledReasonField: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    truncate: { type: Boolean, default: undefined },
+    popupPlacement: { type: null as unknown as PropType<'bottom' | 'top'> },
+    listWidth: { type: null as unknown as PropType<'match' | 'auto' | 'min'> },
+    inputRateMode: {
+      type: null as unknown as PropType<'debounce' | 'throttle'>,
+    },
+    throttleEdges: {
+      type: null as unknown as PropType<'both' | 'leading' | 'trailing'>,
+    },
+    retryText: String,
+    retryAttempts: Number,
+    retryBaseMs: Number,
+    timeoutMs: Number,
+    cancelOnClose: { type: Boolean, default: undefined },
+    adaptiveDebounce: {
+      type: null as unknown as PropType<
+        { minMs: number; maxMs: number; factor?: number } | undefined
+      >,
+    },
+    pageSize: Number,
+    loadMode: { type: null as unknown as PropType<'scroll' | 'button'> },
+    loadThreshold: Number,
+    loadingMoreText: String,
+    endText: String,
+    showTotal: { type: Boolean, default: undefined },
+    dedupeKey: {
       type: null as unknown as PropType<
         ((item: unknown) => unknown) | undefined
       >,
     },
-    loadingTemplate: {
-      type: null as unknown as PropType<(() => unknown) | undefined>,
+    editable: { type: Boolean, default: undefined },
+    typeaheadTimeout: Number,
+    typeaheadMatcher: {
+      type: null as unknown as PropType<'prefix' | 'word-prefix'>,
     },
-    errorTemplate: {
+    touchAutofill: {
+      type: null as unknown as PropType<'same' | 'ghost' | 'none'>,
+    },
+    ghostTapToAccept: { type: Boolean, default: undefined },
+    editableTokens: {
+      type: null as unknown as PropType<'off' | 'created' | 'all'>,
+    },
+    undoTokenize: { type: Boolean, default: undefined },
+    pastePreviewThreshold: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    resolveValues: {
       type: null as unknown as PropType<
-        ((error: unknown, retry: () => void) => unknown) | undefined
-      >,
-    },
-    cacheAdapter: {
-      type: null as unknown as PropType<
-        AutoCompleteCacheAdapter<Page<unknown>> | undefined
-      >,
-    },
-    cacheNamespace: { type: null as unknown as PropType<string | undefined> },
-    localRefinement: { type: Boolean, default: undefined },
-    dedupeInFlight: { type: Boolean, default: undefined },
-    prefetchOnFocus: { type: Boolean, default: undefined },
-    prefetchOnHover: { type: Boolean, default: undefined },
-    prefetchQuery: String,
-    announcements: {
-      type: null as unknown as PropType<
-        { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined
-      >,
-    },
-    isOffline: {
-      type: null as unknown as PropType<(() => boolean) | undefined>,
-    },
-    offlineText: String,
-    optionTemplate: {
-      type: null as unknown as PropType<
-        ((ctx: AutoCompleteOptionContext) => unknown) | undefined
-      >,
-    },
-    optionTemplates: {
-      type: null as unknown as PropType<
-        | Readonly<Record<string, (ctx: AutoCompleteOptionContext) => unknown>>
+        | ((values: readonly unknown[]) => Promise<readonly unknown[]>)
         | undefined
       >,
     },
-    templateKeyField: { type: null as unknown as PropType<string | undefined> },
-    selectOptionTemplate: {
+    unknownValue: {
+      type: null as unknown as PropType<'id' | 'hide' | 'error'>,
+    },
+    tagOverflow: {
+      type: null as unknown as PropType<'wrap' | 'count' | 'auto'>,
+    },
+    reserveInputWidth: Number,
+    overflowPopup: { type: Boolean, default: undefined },
+    overflowPopupOpen: { type: Boolean, default: undefined },
+    groupSelectAll: { type: Boolean, default: undefined },
+    treeData: {
+      type: null as unknown as PropType<readonly unknown[] | undefined>,
+    },
+    hasChildrenField: { type: null as unknown as PropType<string | undefined> },
+    expandedNodeKeys: { type: null as unknown as PropType<readonly string[]> },
+    treeFilterMode: { type: null as unknown as PropType<'ancestors' | 'flat'> },
+    showNodePath: { type: Boolean, default: undefined },
+    selectableNodeKind: {
+      type: null as unknown as PropType<'all' | 'leaves' | 'branches'>,
+    },
+    isNodeSelectable: {
       type: null as unknown as PropType<
-        ((item: unknown) => string) | undefined
+        ((item: unknown) => boolean) | undefined
       >,
     },
-    groupHeaderTemplate: {
+    loadNodeChildren: {
       type: null as unknown as PropType<
-        ((ctx: AutoCompleteGroupContext) => unknown) | undefined
+        ((item: unknown) => Promise<readonly unknown[]>) | undefined
       >,
     },
-    noResultsTemplate: {
+    scopes: {
       type: null as unknown as PropType<
-        ((query: string) => unknown) | undefined
+        readonly AutoCompleteScope[] | undefined
       >,
     },
-    stickyGroupHeaders: { type: Boolean, default: undefined },
-    selectedIndicator: { type: Boolean, default: undefined },
-    avatarShape: { type: null as unknown as PropType<'circle' | 'square'> },
-    groupOrder: {
+    activeScope: String,
+    scopeField: String,
+    showScopeCounts: { type: Boolean, default: undefined },
+    scopePrefixes: {
       type: null as unknown as PropType<
-        readonly string[] | ((a: string, b: string) => number) | undefined
+        Readonly<Record<string, string>> | undefined
       >,
     },
-    groupItemSort: {
-      type: null as unknown as PropType<
-        ((a: OptionItem<unknown>, b: OptionItem<unknown>) => number) | undefined
-      >,
-    },
-    groupLabel: {
-      type: null as unknown as PropType<((key: string) => string) | undefined>,
-    },
-    fallbackGroupLabel: String,
-    hideFallbackGroup: { type: Boolean, default: undefined },
-    knownGroups: {
-      type: null as unknown as PropType<readonly string[] | undefined>,
-    },
-    emptyGroupMode: { type: null as unknown as PropType<'hide' | 'show'> },
-    collapsedGroups: {
-      type: null as unknown as PropType<readonly string[] | 'all' | undefined>,
-    },
-    persistGroupState: { type: Boolean, default: undefined },
-    stateKey: String,
-    expandOnMatch: { type: Boolean, default: undefined },
-    groupLimit: { type: null as unknown as PropType<number | undefined> },
-    showGroupCount: { type: Boolean, default: undefined },
-    showMoreText: String,
-    sanitizePaste: {
-      type: null as unknown as PropType<AutoCompletePasteOptions | undefined>,
-    },
-    maxQueryLength: { type: null as unknown as PropType<number | undefined> },
-    sensitive: { type: Boolean, default: undefined },
-    piiFilter: { type: Boolean, default: undefined },
-    queryMiddleware: {
-      type: null as unknown as PropType<
-        readonly AutoCompleteQueryMiddleware[] | undefined
-      >,
-    },
-    resultsMiddleware: {
-      type: null as unknown as PropType<
-        | readonly AutoCompleteResultsMiddleware<OptionItem<unknown>>[]
-        | undefined
-      >,
-    },
-    selectionMiddleware: {
-      type: null as unknown as PropType<
-        readonly AutoCompleteSelectionMiddleware<unknown>[] | undefined
-      >,
-    },
-    recentSearches: {
-      type: null as unknown as PropType<
-        | (WarAutocompleteHistoryConfig & {
-            label?: string;
-            limit?: number;
-            showWhileTyping?: boolean;
-            syncTabs?: boolean;
-          })
-        | undefined
-      >,
-    },
-    emptyQuery: {
-      type: null as unknown as PropType<
-        | {
-            pinned?: readonly string[];
-            pinnedLabel?: string;
-            popular?: readonly string[] | (() => readonly string[]);
-            popularLabel?: string;
-            popularLimit?: number;
-            dedupeAcross?: boolean;
-            order?: readonly string[];
-            maxTotal?: number;
-          }
-        | undefined
-      >,
-    },
-    suggestionContext: {
-      type: null as unknown as PropType<string | undefined>,
-    },
-    suggestionProviders: {
-      type: null as unknown as PropType<readonly SectionProvider[] | undefined>,
-    },
-    keyboardMode: { type: null as unknown as PropType<string | undefined> },
-    enterAction: { type: null as unknown as PropType<string | undefined> },
-    nativeAutocomplete: String,
-    autoCapitalize: { type: null as unknown as PropType<string | undefined> },
-    autoCorrect: {
-      type: null as unknown as PropType<'on' | 'off' | undefined>,
-    },
-    spellCheck: { type: Boolean, default: undefined },
-    minTouchTarget: { type: null as unknown as PropType<number | undefined> },
-    tapMoveTolerance: Number,
-    collate: { type: Boolean, default: undefined },
-    collatorOptions: {
-      type: null as unknown as PropType<Intl.CollatorOptions | undefined>,
-    },
-    displayNamesType: {
-      type: null as unknown as PropType<
-        'region' | 'language' | 'currency' | 'script' | undefined
-      >,
-    },
-    fieldDensity: {
-      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
-    },
-    getOptionClass: {
+    stripPrefixFromQuery: { type: Boolean, default: undefined },
+    highlighter: {
       type: null as unknown as PropType<
         | ((
-            option: unknown,
-            state: { active: boolean; selected: boolean; disabled: boolean },
+            label: string,
+            query: string,
+          ) => readonly (readonly [number, number])[])
+        | undefined
+      >,
+    },
+    isolateBidi: { type: Boolean, default: undefined },
+    matchMode: { type: null as unknown as PropType<'contains' | 'startsWith'> },
+    ignoreWidth: { type: Boolean, default: undefined },
+    collapseWhitespace: { type: Boolean, default: undefined },
+    noTrimQuery: { type: Boolean, default: undefined },
+    fuzzyThreshold: { type: null as unknown as PropType<number | undefined> },
+    minInputWidth: { type: null as unknown as PropType<number | undefined> },
+    debugOverlay: { type: Boolean, default: undefined },
+    debugEvents: { type: Boolean, default: undefined },
+    placeholderWhileScrolling: { type: Boolean, default: undefined },
+    placeholderTemplate: {
+      type: null as unknown as PropType<
+        ((ctx: { index: number; label: string }) => unknown) | undefined
+      >,
+    },
+    scrollIdleMs: Number,
+    autofillBehavior: {
+      type: null as unknown as PropType<
+        'acceptAsText' | 'resolveToOption' | 'ignore'
+      >,
+    },
+    optionMatcher: {
+      type: null as unknown as PropType<
+        ((text: string, options: readonly unknown[]) => unknown) | undefined
+      >,
+    },
+    sheetTitle: String,
+    sheetCloseLabel: String,
+    showSheetCloseButton: { type: Boolean, default: undefined },
+    sheetDoneLabel: String,
+    sheetAutoFocus: { type: Boolean, default: undefined },
+    sheetRestoreFocus: { type: Boolean, default: undefined },
+    sheetAnimation: {
+      type: null as unknown as PropType<'slide' | 'fade' | 'none'>,
+    },
+    sheetAnimationDuration: Number,
+    swipeToDismiss: { type: Boolean, default: undefined },
+    swipeDismissThreshold: Number,
+    swipeVelocityThreshold: Number,
+    swipeHandle: {
+      type: null as unknown as PropType<'header' | 'handle' | 'sheet'>,
+    },
+    swipeFromContent: {
+      type: null as unknown as PropType<'never' | 'whenScrolledToTop'>,
+    },
+    lockBodyScroll: { type: Boolean, default: undefined },
+    closeOnHistoryBack: { type: Boolean, default: undefined },
+    hideKeyboardOnScroll: { type: Boolean, default: undefined },
+    respectSafeArea: { type: Boolean, default: undefined },
+    presentationLockWhileOpen: { type: Boolean, default: undefined },
+    sheetDetents: {
+      type: null as unknown as PropType<readonly number[] | undefined>,
+    },
+    initialDetent: Number,
+    expandOnInputFocus: { type: Boolean, default: undefined },
+    haptics: {
+      type: null as unknown as PropType<
+        'off' | 'selection' | 'threshold' | 'all'
+      >,
+    },
+    scrollIntoViewOnFocus: { type: Boolean, default: undefined },
+    positionStrategy: {
+      type: null as unknown as PropType<'absolute' | 'fixed' | 'auto'>,
+    },
+    portal: { type: null as unknown as PropType<'inline' | 'body' | 'auto'> },
+    emptyPanelSummary: {
+      type: null as unknown as PropType<
+        | ((
+            sections: readonly { id: string; label: string; count: number }[],
           ) => string)
         | undefined
       >,
     },
-    fieldVariant: {
+    renderMode: { type: null as unknown as PropType<'text' | 'html'> },
+    htmlSanitizer: {
       type: null as unknown as PropType<
-        'outlined' | 'filled' | 'underlined' | 'search'
+        ((html: string) => unknown) | undefined
       >,
     },
-    fieldSize: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
-    labelPosition: {
-      type: null as unknown as PropType<'top' | 'floating' | 'none'>,
-    },
-    prefixText: String,
-    suffixText: String,
-    showToggle: { type: Boolean, default: undefined },
-    toggleButtonLabel: String,
-    clearVisibility: {
-      type: null as unknown as PropType<'always' | 'hover' | 'focus' | 'never'>,
-    },
-    fieldStatus: {
+    cspNonce: { type: null as unknown as PropType<string | undefined> },
+    redactQuery: { type: null as unknown as PropType<AutoCompleteRedactMode> },
+    loadLocale: {
       type: null as unknown as PropType<
-        'none' | 'error' | 'warning' | 'success'
+        ((locale: string) => Promise<AutoCompleteStrings>) | undefined
       >,
     },
-    showSpinner: { type: Boolean, default: undefined },
-    spinnerMinMs: Number,
-    adornmentOrder: {
+    ariaPopup: {
+      type: null as unknown as PropType<'listbox' | 'grid' | 'dialog'>,
+    },
+    anchorElement: {
+      type: null as unknown as PropType<'wrapper' | 'input' | HTMLElement>,
+    },
+    keyboardAware: { type: Boolean, default: undefined },
+    presentationMode: {
       type: null as unknown as PropType<
-        readonly ('suffix' | 'spinner' | 'clear' | 'toggle')[]
-      >,
-    },
-    validators: {
-      type: null as unknown as PropType<
-        readonly AutoCompleteValidator[] | undefined
-      >,
-    },
-    asyncValidators: {
-      type: null as unknown as PropType<
-        readonly AutoCompleteAsyncValidator[] | undefined
-      >,
-    },
-    asyncDebounce: Number,
-    pattern: { type: null as unknown as PropType<RegExp | undefined> },
-    patternMessage: { type: null as unknown as PropType<string | undefined> },
-    mustMatch: { type: Boolean, default: undefined },
-    minItems: { type: null as unknown as PropType<number | undefined> },
-    maxItems: { type: null as unknown as PropType<number | undefined> },
-    validationMessages: {
-      type: null as unknown as PropType<AutoCompleteMessages | undefined>,
-    },
-    errorTiming: {
-      type: null as unknown as PropType<
-        'input' | 'blur' | 'submit' | 'touched'
-      >,
-    },
-    externalErrors: {
-      type: null as unknown as PropType<
-        readonly AutoCompleteValidationError[] | undefined
-      >,
-    },
-    validationContext: {
-      type: null as unknown as PropType<
-        Readonly<Record<string, unknown>> | undefined
-      >,
-    },
-    autoLoadPageLimit: {
-      type: null as unknown as PropType<number | undefined>,
-    },
-    totalCountKind: {
-      type: null as unknown as PropType<'exact' | 'estimate' | 'lower-bound'>,
-    },
-    preserveScrollOnLoad: { type: Boolean, default: undefined },
-    filterDelayMs: Number,
-    maxRendered: { type: null as unknown as PropType<number | undefined> },
-    lazyMount: { type: Boolean, default: undefined },
-    enableMetrics: { type: Boolean, default: undefined },
-    metricsSampleRate: Number,
-    scrollRestoration: { type: Boolean, default: undefined },
-    itemKey: {
-      type: null as unknown as PropType<
-        ((item: unknown) => unknown) | undefined
-      >,
-    },
-    listPlacement: { type: null as unknown as PropType<AutoCompletePlacement> },
-    flip: { type: Boolean, default: undefined },
-    flipMinSpace: Number,
-    shift: { type: Boolean, default: undefined },
-    collisionBoundary: {
-      type: null as unknown as PropType<HTMLElement | undefined>,
-    },
-    collisionPadding: Number,
-    fitToAvailableSpace: { type: Boolean, default: undefined },
-    minPopupHeight: Number,
-    scrollBehavior: {
-      type: null as unknown as PropType<'reposition' | 'close' | 'block'>,
-    },
-    hideWhenDetached: { type: Boolean, default: undefined },
-    zIndex: { type: null as unknown as PropType<number | undefined> },
-    animation: { type: null as unknown as PropType<'fade' | 'scale' | 'none'> },
-    hint: String,
-    invalidState: { type: Boolean, default: undefined },
-    spokenMessages: {
-      type: null as unknown as PropType<
-        | Partial<{
-            noResults: string;
-            loading: string;
-            error: string;
-            selected: (count: number) => string;
-            results: (count: number, locale: string) => string;
-          }>
-        | undefined
-      >,
-    },
-    formatResultsMessage: {
-      type: null as unknown as PropType<
-        ((count: number, locale: string) => string) | undefined
-      >,
-    },
-    ariaLabelText: String,
-    respectReducedMotion: { type: Boolean, default: undefined },
-    touchTargetMode: { type: Boolean, default: undefined },
-    homeEndTarget: { type: null as unknown as PropType<'caret' | 'list'> },
-    pageJump: { type: null as unknown as PropType<number | undefined> },
-    loopNavigation: { type: Boolean, default: undefined },
-    tabBehavior: {
-      type: null as unknown as PropType<
-        'commit' | 'discard' | 'keep' | undefined
-      >,
-    },
-    beforeKeyAction: {
-      type: null as unknown as PropType<
-        | ((detail: {
-            action: AutoCompleteKeyAction;
-            key: string;
-          }) => boolean | void)
-        | undefined
-      >,
-    },
-    autofill: {
-      type: null as unknown as PropType<'none' | 'inline' | 'ghost'>,
-    },
-    autofillCase: { type: null as unknown as PropType<AutoCompleteCaseMode> },
-    autofillOnPaste: { type: Boolean, default: undefined },
-    completionMatcher: {
-      type: null as unknown as PropType<
-        AutoCompleteCompletionMatcher | undefined
-      >,
-    },
-    ghostAcceptKeys: { type: null as unknown as PropType<readonly string[]> },
-    preset: {
-      type: null as unknown as PropType<
-        'search' | 'form-field' | 'command' | undefined
-      >,
-    },
-    freeSolo: { type: Boolean, default: undefined },
-    normalizeEntry: {
-      type: null as unknown as PropType<((text: string) => string) | undefined>,
-    },
-    trimEntries: { type: Boolean, default: undefined },
-    entryCase: {
-      type: null as unknown as PropType<'none' | 'lower' | 'upper'>,
-    },
-    validateEntry: {
-      type: null as unknown as PropType<
-        | ((text: string) => boolean | string | Promise<boolean | string>)
-        | undefined
-      >,
-    },
-    duplicatePolicy: {
-      type: null as unknown as PropType<'reject' | 'allow' | 'highlight'>,
-    },
-    duplicateCompare: {
-      type: null as unknown as PropType<AutoCompleteCompare>,
-    },
-    matchExistingOnCreate: { type: Boolean, default: undefined },
-    maxCreated: { type: null as unknown as PropType<number | undefined> },
-    maxEntryLength: { type: null as unknown as PropType<number | undefined> },
-    createOptionLabel: {
-      type: null as unknown as PropType<((text: string) => string) | undefined>,
-    },
-    createPosition: { type: null as unknown as PropType<'top' | 'bottom'> },
-    onCreate: {
-      type: null as unknown as PropType<
-        ((text: string) => unknown) | undefined
-      >,
-    },
-    invalidBehavior: { type: null as unknown as PropType<'reject' | 'keep'> },
-    tokenSeparatorPattern: {
-      type: null as unknown as PropType<RegExp | undefined>,
-    },
-    tokenizeOnPaste: { type: Boolean, default: undefined },
-    quoteChar: String,
-    maxPasteEntries: { type: null as unknown as PropType<number | undefined> },
-    commitOn: {
-      type: null as unknown as PropType<
-        readonly ('enter' | 'tab' | 'blur')[] | undefined
-      >,
-    },
-    selection: { type: null as unknown as PropType<readonly unknown[]> },
-    hideSelected: { type: Boolean, default: undefined },
-    toggleOnReselect: { type: Boolean, default: undefined },
-    maxVisibleTags: { type: null as unknown as PropType<number | undefined> },
-    closeOnPick: { type: Boolean, default: undefined },
-    clearQueryOnSelect: { type: Boolean, default: undefined },
-    tokenSeparators: { type: null as unknown as PropType<readonly string[]> },
-    pasteSplit: { type: Boolean, default: undefined },
-    backspaceMode: {
-      type: null as unknown as PropType<
-        'remove' | 'two-step' | 'recall' | 'off'
-      >,
-    },
-    lockedField: { type: null as unknown as PropType<string | undefined> },
-    lockedTags: { type: null as unknown as PropType<readonly unknown[]> },
-    showSelectAll: { type: Boolean, default: undefined },
-    selectAllText: String,
-    deselectAllText: String,
-    tagTemplate: {
-      type: null as unknown as PropType<
-        | ((ctx: {
-            value: unknown;
-            label: string;
-            item: unknown;
-            locked: boolean;
-          }) => unknown)
-        | undefined
-      >,
-    },
-    tagClass: {
-      type: null as unknown as PropType<
-        ((value: unknown) => string) | undefined
-      >,
-    },
-    beforeTagAdd: {
-      type: null as unknown as PropType<
-        ((value: unknown) => unknown) | undefined
-      >,
-    },
-    beforeTagRemove: {
-      type: null as unknown as PropType<
-        ((value: unknown) => unknown) | undefined
-      >,
-    },
-    removeLabel: String,
-    overflowLabel: {
-      type: null as unknown as PropType<
-        ((hidden: number) => string) | undefined
-      >,
-    },
-    adapter: {
-      type: null as unknown as PropType<DataAdapter<unknown> | undefined>,
-    },
-    hooks: {
-      type: null as unknown as PropType<AdapterHooks<unknown> | undefined>,
-    },
-    extraParams: {
-      type: null as unknown as PropType<
-        Readonly<Record<string, unknown>> | undefined
+        'popup' | 'sheet' | 'fullscreen' | 'auto'
       >,
     },
     cache: {
@@ -1612,277 +1420,469 @@ export const WarComboBox = defineComponent({
     clearButtonLabel: String,
     mirrorIcons: { type: Boolean, default: undefined },
     fullWidth: { type: Boolean, default: undefined },
-    minInputWidth: { type: null as unknown as PropType<number | undefined> },
-    debugOverlay: { type: Boolean, default: undefined },
-    debugEvents: { type: Boolean, default: undefined },
-    placeholderWhileScrolling: { type: Boolean, default: undefined },
-    placeholderTemplate: {
+    beforeKeyAction: {
       type: null as unknown as PropType<
-        ((ctx: { index: number; label: string }) => unknown) | undefined
-      >,
-    },
-    scrollIdleMs: Number,
-    autofillBehavior: {
-      type: null as unknown as PropType<
-        'acceptAsText' | 'resolveToOption' | 'ignore'
-      >,
-    },
-    optionMatcher: {
-      type: null as unknown as PropType<
-        ((text: string, options: readonly unknown[]) => unknown) | undefined
-      >,
-    },
-    sheetTitle: String,
-    sheetCloseLabel: String,
-    showSheetCloseButton: { type: Boolean, default: undefined },
-    sheetDoneLabel: String,
-    sheetAutoFocus: { type: Boolean, default: undefined },
-    sheetRestoreFocus: { type: Boolean, default: undefined },
-    sheetAnimation: {
-      type: null as unknown as PropType<'slide' | 'fade' | 'none'>,
-    },
-    sheetAnimationDuration: Number,
-    swipeToDismiss: { type: Boolean, default: undefined },
-    swipeDismissThreshold: Number,
-    swipeVelocityThreshold: Number,
-    swipeHandle: {
-      type: null as unknown as PropType<'header' | 'handle' | 'sheet'>,
-    },
-    swipeFromContent: {
-      type: null as unknown as PropType<'never' | 'whenScrolledToTop'>,
-    },
-    lockBodyScroll: { type: Boolean, default: undefined },
-    closeOnHistoryBack: { type: Boolean, default: undefined },
-    hideKeyboardOnScroll: { type: Boolean, default: undefined },
-    respectSafeArea: { type: Boolean, default: undefined },
-    presentationLockWhileOpen: { type: Boolean, default: undefined },
-    sheetDetents: {
-      type: null as unknown as PropType<readonly number[] | undefined>,
-    },
-    initialDetent: Number,
-    expandOnInputFocus: { type: Boolean, default: undefined },
-    haptics: {
-      type: null as unknown as PropType<
-        'off' | 'selection' | 'threshold' | 'all'
-      >,
-    },
-    scrollIntoViewOnFocus: { type: Boolean, default: undefined },
-    positionStrategy: {
-      type: null as unknown as PropType<'absolute' | 'fixed' | 'auto'>,
-    },
-    portal: { type: null as unknown as PropType<'inline' | 'body' | 'auto'> },
-    emptyPanelSummary: {
-      type: null as unknown as PropType<
-        | ((
-            sections: readonly { id: string; label: string; count: number }[],
-          ) => string)
+        | ((detail: {
+            action: AutoCompleteKeyAction;
+            key: string;
+          }) => boolean | void)
         | undefined
       >,
     },
-    renderMode: { type: null as unknown as PropType<'text' | 'html'> },
-    htmlSanitizer: {
+    autofill: {
+      type: null as unknown as PropType<'none' | 'inline' | 'ghost'>,
+    },
+    autofillCase: { type: null as unknown as PropType<AutoCompleteCaseMode> },
+    autofillOnPaste: { type: Boolean, default: undefined },
+    completionMatcher: {
       type: null as unknown as PropType<
-        ((html: string) => unknown) | undefined
+        AutoCompleteCompletionMatcher | undefined
       >,
     },
-    cspNonce: { type: null as unknown as PropType<string | undefined> },
-    redactQuery: { type: null as unknown as PropType<AutoCompleteRedactMode> },
-    loadLocale: {
+    ghostAcceptKeys: { type: null as unknown as PropType<readonly string[]> },
+    preset: {
       type: null as unknown as PropType<
-        ((locale: string) => Promise<AutoCompleteStrings>) | undefined
+        'search' | 'form-field' | 'command' | undefined
       >,
     },
-    ariaPopup: {
-      type: null as unknown as PropType<'listbox' | 'grid' | 'dialog'>,
+    freeSolo: { type: Boolean, default: undefined },
+    normalizeEntry: {
+      type: null as unknown as PropType<((text: string) => string) | undefined>,
     },
-    anchorElement: {
-      type: null as unknown as PropType<'wrapper' | 'input' | HTMLElement>,
+    trimEntries: { type: Boolean, default: undefined },
+    entryCase: {
+      type: null as unknown as PropType<'none' | 'lower' | 'upper'>,
     },
-    keyboardAware: { type: Boolean, default: undefined },
-    presentationMode: {
+    validateEntry: {
       type: null as unknown as PropType<
-        'popup' | 'sheet' | 'fullscreen' | 'auto'
+        | ((text: string) => boolean | string | Promise<boolean | string>)
+        | undefined
       >,
     },
-    editable: { type: Boolean, default: undefined },
-    typeaheadTimeout: Number,
-    typeaheadMatcher: {
-      type: null as unknown as PropType<'prefix' | 'word-prefix'>,
+    duplicatePolicy: {
+      type: null as unknown as PropType<'reject' | 'allow' | 'highlight'>,
     },
-    touchAutofill: {
-      type: null as unknown as PropType<'same' | 'ghost' | 'none'>,
+    duplicateCompare: {
+      type: null as unknown as PropType<AutoCompleteCompare>,
     },
-    ghostTapToAccept: { type: Boolean, default: undefined },
-    editableTokens: {
-      type: null as unknown as PropType<'off' | 'created' | 'all'>,
+    matchExistingOnCreate: { type: Boolean, default: undefined },
+    maxCreated: { type: null as unknown as PropType<number | undefined> },
+    maxEntryLength: { type: null as unknown as PropType<number | undefined> },
+    createOptionLabel: {
+      type: null as unknown as PropType<((text: string) => string) | undefined>,
     },
-    undoTokenize: { type: Boolean, default: undefined },
-    pastePreviewThreshold: {
+    createPosition: { type: null as unknown as PropType<'top' | 'bottom'> },
+    onCreate: {
+      type: null as unknown as PropType<
+        ((text: string) => unknown) | undefined
+      >,
+    },
+    invalidBehavior: { type: null as unknown as PropType<'reject' | 'keep'> },
+    tokenSeparatorPattern: {
+      type: null as unknown as PropType<RegExp | undefined>,
+    },
+    tokenizeOnPaste: { type: Boolean, default: undefined },
+    quoteChar: String,
+    maxPasteEntries: { type: null as unknown as PropType<number | undefined> },
+    commitOn: {
+      type: null as unknown as PropType<
+        readonly ('enter' | 'tab' | 'blur')[] | undefined
+      >,
+    },
+    selection: { type: null as unknown as PropType<readonly unknown[]> },
+    hideSelected: { type: Boolean, default: undefined },
+    toggleOnReselect: { type: Boolean, default: undefined },
+    maxVisibleTags: { type: null as unknown as PropType<number | undefined> },
+    closeOnPick: { type: Boolean, default: undefined },
+    clearQueryOnSelect: { type: Boolean, default: undefined },
+    tokenSeparators: { type: null as unknown as PropType<readonly string[]> },
+    pasteSplit: { type: Boolean, default: undefined },
+    backspaceMode: {
+      type: null as unknown as PropType<
+        'remove' | 'two-step' | 'recall' | 'off'
+      >,
+    },
+    lockedField: { type: null as unknown as PropType<string | undefined> },
+    lockedTags: { type: null as unknown as PropType<readonly unknown[]> },
+    showSelectAll: { type: Boolean, default: undefined },
+    selectAllText: String,
+    deselectAllText: String,
+    tagTemplate: {
+      type: null as unknown as PropType<
+        | ((ctx: {
+            value: unknown;
+            label: string;
+            item: unknown;
+            locked: boolean;
+          }) => unknown)
+        | undefined
+      >,
+    },
+    tagClass: {
+      type: null as unknown as PropType<
+        ((value: unknown) => string) | undefined
+      >,
+    },
+    beforeTagAdd: {
+      type: null as unknown as PropType<
+        ((value: unknown) => unknown) | undefined
+      >,
+    },
+    beforeTagRemove: {
+      type: null as unknown as PropType<
+        ((value: unknown) => unknown) | undefined
+      >,
+    },
+    removeLabel: String,
+    overflowLabel: {
+      type: null as unknown as PropType<
+        ((hidden: number) => string) | undefined
+      >,
+    },
+    adapter: {
+      type: null as unknown as PropType<DataAdapter<unknown> | undefined>,
+    },
+    hooks: {
+      type: null as unknown as PropType<AdapterHooks<unknown> | undefined>,
+    },
+    extraParams: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, unknown>> | undefined
+      >,
+    },
+    validators: {
+      type: null as unknown as PropType<
+        readonly AutoCompleteValidator[] | undefined
+      >,
+    },
+    asyncValidators: {
+      type: null as unknown as PropType<
+        readonly AutoCompleteAsyncValidator[] | undefined
+      >,
+    },
+    asyncDebounce: Number,
+    pattern: { type: null as unknown as PropType<RegExp | undefined> },
+    patternMessage: { type: null as unknown as PropType<string | undefined> },
+    mustMatch: { type: Boolean, default: undefined },
+    minItems: { type: null as unknown as PropType<number | undefined> },
+    maxItems: { type: null as unknown as PropType<number | undefined> },
+    validationMessages: {
+      type: null as unknown as PropType<AutoCompleteMessages | undefined>,
+    },
+    errorTiming: {
+      type: null as unknown as PropType<
+        'input' | 'blur' | 'submit' | 'touched'
+      >,
+    },
+    externalErrors: {
+      type: null as unknown as PropType<
+        readonly AutoCompleteValidationError[] | undefined
+      >,
+    },
+    validationContext: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, unknown>> | undefined
+      >,
+    },
+    autoLoadPageLimit: {
       type: null as unknown as PropType<number | undefined>,
     },
-    resolveValues: {
-      type: null as unknown as PropType<
-        | ((values: readonly unknown[]) => Promise<readonly unknown[]>)
-        | undefined
-      >,
+    totalCountKind: {
+      type: null as unknown as PropType<'exact' | 'estimate' | 'lower-bound'>,
     },
-    unknownValue: {
-      type: null as unknown as PropType<'id' | 'hide' | 'error'>,
-    },
-    tagOverflow: {
-      type: null as unknown as PropType<'wrap' | 'count' | 'auto'>,
-    },
-    reserveInputWidth: Number,
-    overflowPopup: { type: Boolean, default: undefined },
-    overflowPopupOpen: { type: Boolean, default: undefined },
-    groupSelectAll: { type: Boolean, default: undefined },
-    treeData: {
-      type: null as unknown as PropType<readonly unknown[] | undefined>,
-    },
-    hasChildrenField: { type: null as unknown as PropType<string | undefined> },
-    expandedNodeKeys: { type: null as unknown as PropType<readonly string[]> },
-    treeFilterMode: { type: null as unknown as PropType<'ancestors' | 'flat'> },
-    showNodePath: { type: Boolean, default: undefined },
-    selectableNodeKind: {
-      type: null as unknown as PropType<'all' | 'leaves' | 'branches'>,
-    },
-    isNodeSelectable: {
-      type: null as unknown as PropType<
-        ((item: unknown) => boolean) | undefined
-      >,
-    },
-    loadNodeChildren: {
-      type: null as unknown as PropType<
-        ((item: unknown) => Promise<readonly unknown[]>) | undefined
-      >,
-    },
-    scopes: {
-      type: null as unknown as PropType<
-        readonly AutoCompleteScope[] | undefined
-      >,
-    },
-    activeScope: String,
-    scopeField: String,
-    showScopeCounts: { type: Boolean, default: undefined },
-    scopePrefixes: {
-      type: null as unknown as PropType<
-        Readonly<Record<string, string>> | undefined
-      >,
-    },
-    stripPrefixFromQuery: { type: Boolean, default: undefined },
-    highlighter: {
-      type: null as unknown as PropType<
-        | ((
-            label: string,
-            query: string,
-          ) => readonly (readonly [number, number])[])
-        | undefined
-      >,
-    },
-    isolateBidi: { type: Boolean, default: undefined },
-    matchMode: { type: null as unknown as PropType<'contains' | 'startsWith'> },
-    ignoreWidth: { type: Boolean, default: undefined },
-    collapseWhitespace: { type: Boolean, default: undefined },
-    noTrimQuery: { type: Boolean, default: undefined },
-    fuzzyThreshold: { type: null as unknown as PropType<number | undefined> },
-    fuzzyMaxDistance: { type: null as unknown as PropType<number | undefined> },
-    searchFields: {
-      type: null as unknown as PropType<
-        readonly ('label' | 'description' | 'value')[] | undefined
-      >,
-    },
-    fieldWeights: {
-      type: null as unknown as PropType<readonly number[] | undefined>,
-    },
-    sortByScore: { type: Boolean, default: undefined },
-    sortComparer: {
-      type: null as unknown as PropType<
-        | ((
-            a: import('@warlockcode/warui-core').SearchHit<unknown>,
-            b: import('@warlockcode/warui-core').SearchHit<unknown>,
-          ) => number)
-        | undefined
-      >,
-    },
-    filterFn: {
-      type: null as unknown as PropType<WarAutocompleteFilterFn | undefined>,
-    },
-    normalizer: {
-      type: null as unknown as PropType<
-        | import('@warlockcode/warui-core').Normalizer
-        | readonly import('@warlockcode/warui-core').Normalizer[]
-        | undefined
-      >,
-    },
-    normalizerPosition: {
-      type: null as unknown as PropType<'before' | 'after' | undefined>,
-    },
-    totalMatches: Number,
-    virtualScroll: { type: Boolean, default: undefined },
-    idPrefix: String,
-    itemHeight: Number,
-    getOptionHeight: {
-      type: null as unknown as PropType<
-        ((item: unknown, index: number) => number) | undefined
-      >,
-    },
-    estimatedOptionHeight: {
-      type: null as unknown as PropType<number | undefined>,
-    },
-    listHeight: Number,
-    overscan: Number,
-    groupBy: {
-      type: null as unknown as PropType<
-        | string
-        | readonly string[]
-        | ((item: unknown) => string | null | undefined)
-        | undefined
-      >,
-    },
-    loadingText: String,
-    errorText: String,
-    loadingDelay: Number,
-    listMaxHeight: { type: null as unknown as PropType<number | undefined> },
-    popupGap: { type: null as unknown as PropType<number | undefined> },
-    clickToggle: { type: Boolean, default: undefined },
-    selectOnTab: { type: Boolean, default: undefined },
-    metaField: { type: null as unknown as PropType<string | undefined> },
-    dividers: { type: Boolean, default: undefined },
-    headerText: String,
-    footerText: String,
-    disabledReasonField: {
-      type: null as unknown as PropType<string | undefined>,
-    },
-    truncate: { type: Boolean, default: undefined },
-    popupPlacement: { type: null as unknown as PropType<'bottom' | 'top'> },
-    listWidth: { type: null as unknown as PropType<'match' | 'auto' | 'min'> },
-    inputRateMode: {
-      type: null as unknown as PropType<'debounce' | 'throttle'>,
-    },
-    throttleEdges: {
-      type: null as unknown as PropType<'both' | 'leading' | 'trailing'>,
-    },
-    retryText: String,
-    retryAttempts: Number,
-    retryBaseMs: Number,
-    timeoutMs: Number,
-    cancelOnClose: { type: Boolean, default: undefined },
-    adaptiveDebounce: {
-      type: null as unknown as PropType<
-        { minMs: number; maxMs: number; factor?: number } | undefined
-      >,
-    },
-    pageSize: Number,
-    loadMode: { type: null as unknown as PropType<'scroll' | 'button'> },
-    loadThreshold: Number,
-    loadingMoreText: String,
-    endText: String,
-    showTotal: { type: Boolean, default: undefined },
-    dedupeKey: {
+    preserveScrollOnLoad: { type: Boolean, default: undefined },
+    filterDelayMs: Number,
+    maxRendered: { type: null as unknown as PropType<number | undefined> },
+    lazyMount: { type: Boolean, default: undefined },
+    enableMetrics: { type: Boolean, default: undefined },
+    metricsSampleRate: Number,
+    scrollRestoration: { type: Boolean, default: undefined },
+    itemKey: {
       type: null as unknown as PropType<
         ((item: unknown) => unknown) | undefined
       >,
     },
+    listPlacement: { type: null as unknown as PropType<AutoCompletePlacement> },
+    flip: { type: Boolean, default: undefined },
+    flipMinSpace: Number,
+    shift: { type: Boolean, default: undefined },
+    collisionBoundary: {
+      type: null as unknown as PropType<HTMLElement | undefined>,
+    },
+    collisionPadding: Number,
+    fitToAvailableSpace: { type: Boolean, default: undefined },
+    minPopupHeight: Number,
+    scrollBehavior: {
+      type: null as unknown as PropType<'reposition' | 'close' | 'block'>,
+    },
+    hideWhenDetached: { type: Boolean, default: undefined },
+    zIndex: { type: null as unknown as PropType<number | undefined> },
+    animation: { type: null as unknown as PropType<'fade' | 'scale' | 'none'> },
+    hint: String,
+    invalidState: { type: Boolean, default: undefined },
+    spokenMessages: {
+      type: null as unknown as PropType<
+        | Partial<{
+            noResults: string;
+            loading: string;
+            error: string;
+            selected: (count: number) => string;
+            results: (count: number, locale: string) => string;
+          }>
+        | undefined
+      >,
+    },
+    formatResultsMessage: {
+      type: null as unknown as PropType<
+        ((count: number, locale: string) => string) | undefined
+      >,
+    },
+    ariaLabelText: String,
+    respectReducedMotion: { type: Boolean, default: undefined },
+    touchTargetMode: { type: Boolean, default: undefined },
+    homeEndTarget: { type: null as unknown as PropType<'caret' | 'list'> },
+    pageJump: { type: null as unknown as PropType<number | undefined> },
+    loopNavigation: { type: Boolean, default: undefined },
+    tabBehavior: {
+      type: null as unknown as PropType<
+        'commit' | 'discard' | 'keep' | undefined
+      >,
+    },
+    stateKey: String,
+    expandOnMatch: { type: Boolean, default: undefined },
+    groupLimit: { type: null as unknown as PropType<number | undefined> },
+    showGroupCount: { type: Boolean, default: undefined },
+    showMoreText: String,
+    sanitizePaste: {
+      type: null as unknown as PropType<AutoCompletePasteOptions | undefined>,
+    },
+    maxQueryLength: { type: null as unknown as PropType<number | undefined> },
+    sensitive: { type: Boolean, default: undefined },
+    piiFilter: { type: Boolean, default: undefined },
+    queryMiddleware: {
+      type: null as unknown as PropType<
+        readonly AutoCompleteQueryMiddleware[] | undefined
+      >,
+    },
+    resultsMiddleware: {
+      type: null as unknown as PropType<
+        | readonly AutoCompleteResultsMiddleware<OptionItem<unknown>>[]
+        | undefined
+      >,
+    },
+    selectionMiddleware: {
+      type: null as unknown as PropType<
+        readonly AutoCompleteSelectionMiddleware<unknown>[] | undefined
+      >,
+    },
+    recentSearches: {
+      type: null as unknown as PropType<
+        | (WarAutocompleteHistoryConfig & {
+            label?: string;
+            limit?: number;
+            showWhileTyping?: boolean;
+            syncTabs?: boolean;
+          })
+        | undefined
+      >,
+    },
+    emptyQuery: {
+      type: null as unknown as PropType<
+        | {
+            pinned?: readonly string[];
+            pinnedLabel?: string;
+            popular?: readonly string[] | (() => readonly string[]);
+            popularLabel?: string;
+            popularLimit?: number;
+            dedupeAcross?: boolean;
+            order?: readonly string[];
+            maxTotal?: number;
+          }
+        | undefined
+      >,
+    },
+    suggestionContext: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    suggestionProviders: {
+      type: null as unknown as PropType<readonly SectionProvider[] | undefined>,
+    },
+    keyboardMode: { type: null as unknown as PropType<string | undefined> },
+    enterAction: { type: null as unknown as PropType<string | undefined> },
+    nativeAutocomplete: String,
+    autoCapitalize: { type: null as unknown as PropType<string | undefined> },
+    autoCorrect: {
+      type: null as unknown as PropType<'on' | 'off' | undefined>,
+    },
+    spellCheck: { type: Boolean, default: undefined },
+    minTouchTarget: { type: null as unknown as PropType<number | undefined> },
+    tapMoveTolerance: Number,
+    collate: { type: Boolean, default: undefined },
+    collatorOptions: {
+      type: null as unknown as PropType<Intl.CollatorOptions | undefined>,
+    },
+    displayNamesType: {
+      type: null as unknown as PropType<
+        'region' | 'language' | 'currency' | 'script' | undefined
+      >,
+    },
+    fieldDensity: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
+    getOptionClass: {
+      type: null as unknown as PropType<
+        | ((
+            option: unknown,
+            state: { active: boolean; selected: boolean; disabled: boolean },
+          ) => string)
+        | undefined
+      >,
+    },
+    fieldVariant: {
+      type: null as unknown as PropType<
+        'outlined' | 'filled' | 'underlined' | 'search'
+      >,
+    },
+    fieldSize: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
+    labelPosition: {
+      type: null as unknown as PropType<'top' | 'floating' | 'none'>,
+    },
+    prefixText: String,
+    suffixText: String,
+    showToggle: { type: Boolean, default: undefined },
+    toggleButtonLabel: String,
+    clearVisibility: {
+      type: null as unknown as PropType<'always' | 'hover' | 'focus' | 'never'>,
+    },
+    fieldStatus: {
+      type: null as unknown as PropType<
+        'none' | 'error' | 'warning' | 'success'
+      >,
+    },
+    showSpinner: { type: Boolean, default: undefined },
+    spinnerMinMs: Number,
+    adornmentOrder: {
+      type: null as unknown as PropType<
+        readonly ('suffix' | 'spinner' | 'clear' | 'toggle')[]
+      >,
+    },
+    options: { type: null as unknown as PropType<readonly unknown[]> },
+    modelValue: String,
+    placeholder: String,
+    label: String,
+    name: String,
+    disabled: { type: Boolean, default: undefined },
+    readonly: { type: Boolean, default: undefined },
+    required: { type: Boolean, default: undefined },
+    clearable: { type: Boolean, default: undefined },
+    allowCustom: { type: Boolean, default: undefined },
+    textField: { type: null as unknown as PropType<string | undefined> },
+    valueField: { type: null as unknown as PropType<string | undefined> },
+    descriptionField: { type: null as unknown as PropType<string | undefined> },
+    disabledField: { type: null as unknown as PropType<string | undefined> },
+    minLength: Number,
+    match: {
+      type: null as unknown as PropType<
+        import('@warlockcode/warui-core').SearchStrategy
+      >,
+    },
+    ignoreDiacritics: { type: Boolean, default: undefined },
+    autoHighlight: { type: Boolean, default: undefined },
+    noResultsText: String,
+    itemToString: {
+      type: null as unknown as PropType<
+        ((item: unknown) => string) | undefined
+      >,
+    },
+    filterSide: {
+      type: null as unknown as PropType<'client' | 'server' | undefined>,
+    },
+    trackBy: {
+      type: null as unknown as PropType<
+        ((item: unknown) => unknown) | undefined
+      >,
+    },
+    loadingTemplate: {
+      type: null as unknown as PropType<(() => unknown) | undefined>,
+    },
+    errorTemplate: {
+      type: null as unknown as PropType<
+        ((error: unknown, retry: () => void) => unknown) | undefined
+      >,
+    },
+    cacheAdapter: {
+      type: null as unknown as PropType<
+        AutoCompleteCacheAdapter<Page<unknown>> | undefined
+      >,
+    },
+    cacheNamespace: { type: null as unknown as PropType<string | undefined> },
+    localRefinement: { type: Boolean, default: undefined },
+    dedupeInFlight: { type: Boolean, default: undefined },
+    prefetchOnFocus: { type: Boolean, default: undefined },
+    prefetchOnHover: { type: Boolean, default: undefined },
+    prefetchQuery: String,
+    announcements: {
+      type: null as unknown as PropType<
+        { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined
+      >,
+    },
+    isOffline: {
+      type: null as unknown as PropType<(() => boolean) | undefined>,
+    },
+    offlineText: String,
+    optionTemplate: {
+      type: null as unknown as PropType<
+        ((ctx: AutoCompleteOptionContext) => unknown) | undefined
+      >,
+    },
+    optionTemplates: {
+      type: null as unknown as PropType<
+        | Readonly<Record<string, (ctx: AutoCompleteOptionContext) => unknown>>
+        | undefined
+      >,
+    },
+    templateKeyField: { type: null as unknown as PropType<string | undefined> },
+    selectOptionTemplate: {
+      type: null as unknown as PropType<
+        ((item: unknown) => string) | undefined
+      >,
+    },
+    groupHeaderTemplate: {
+      type: null as unknown as PropType<
+        ((ctx: AutoCompleteGroupContext) => unknown) | undefined
+      >,
+    },
+    noResultsTemplate: {
+      type: null as unknown as PropType<
+        ((query: string) => unknown) | undefined
+      >,
+    },
+    stickyGroupHeaders: { type: Boolean, default: undefined },
+    selectedIndicator: { type: Boolean, default: undefined },
+    avatarShape: { type: null as unknown as PropType<'circle' | 'square'> },
+    groupOrder: {
+      type: null as unknown as PropType<
+        readonly string[] | ((a: string, b: string) => number) | undefined
+      >,
+    },
+    groupItemSort: {
+      type: null as unknown as PropType<
+        ((a: OptionItem<unknown>, b: OptionItem<unknown>) => number) | undefined
+      >,
+    },
+    groupLabel: {
+      type: null as unknown as PropType<((key: string) => string) | undefined>,
+    },
+    fallbackGroupLabel: String,
+    hideFallbackGroup: { type: Boolean, default: undefined },
+    knownGroups: {
+      type: null as unknown as PropType<readonly string[] | undefined>,
+    },
+    emptyGroupMode: { type: null as unknown as PropType<'hide' | 'show'> },
+    collapsedGroups: {
+      type: null as unknown as PropType<readonly string[] | 'all' | undefined>,
+    },
+    persistGroupState: { type: Boolean, default: undefined },
     inputValue: String,
   },
   emits: {
@@ -2258,6 +2258,520 @@ export const WarComboBox = defineComponent({
         if (props.suppressWarnings !== undefined)
           node.suppressWarnings = props.suppressWarnings;
         if (props.lastFilter !== undefined) node.lastFilter = props.lastFilter;
+        if (props.fuzzyMaxDistance !== undefined)
+          node.fuzzyMaxDistance = props.fuzzyMaxDistance;
+        if (props.searchFields !== undefined)
+          node.searchFields = props.searchFields;
+        if (props.fieldWeights !== undefined)
+          node.fieldWeights = props.fieldWeights;
+        if (props.sortByScore !== undefined)
+          node.sortByScore = props.sortByScore;
+        if (props.sortComparer !== undefined)
+          node.sortComparer = props.sortComparer;
+        if (props.filterFn !== undefined) node.filterFn = props.filterFn;
+        if (props.normalizer !== undefined) node.normalizer = props.normalizer;
+        if (props.normalizerPosition !== undefined)
+          node.normalizerPosition = props.normalizerPosition;
+        if (props.totalMatches !== undefined)
+          node.totalMatches = props.totalMatches;
+        if (props.virtualScroll !== undefined)
+          node.virtualScroll = props.virtualScroll;
+        if (props.idPrefix !== undefined) node.idPrefix = props.idPrefix;
+        if (props.itemHeight !== undefined) node.itemHeight = props.itemHeight;
+        if (props.getOptionHeight !== undefined)
+          node.getOptionHeight = props.getOptionHeight;
+        if (props.estimatedOptionHeight !== undefined)
+          node.estimatedOptionHeight = props.estimatedOptionHeight;
+        if (props.listHeight !== undefined) node.listHeight = props.listHeight;
+        if (props.overscan !== undefined) node.overscan = props.overscan;
+        if (props.groupBy !== undefined) node.groupBy = props.groupBy;
+        if (props.loadingText !== undefined)
+          node.loadingText = props.loadingText;
+        if (props.errorText !== undefined) node.errorText = props.errorText;
+        if (props.loadingDelay !== undefined)
+          node.loadingDelay = props.loadingDelay;
+        if (props.listMaxHeight !== undefined)
+          node.listMaxHeight = props.listMaxHeight;
+        if (props.popupGap !== undefined) node.popupGap = props.popupGap;
+        if (props.clickToggle !== undefined)
+          node.clickToggle = props.clickToggle;
+        if (props.selectOnTab !== undefined)
+          node.selectOnTab = props.selectOnTab;
+        if (props.metaField !== undefined) node.metaField = props.metaField;
+        if (props.dividers !== undefined) node.dividers = props.dividers;
+        if (props.headerText !== undefined) node.headerText = props.headerText;
+        if (props.footerText !== undefined) node.footerText = props.footerText;
+        if (props.disabledReasonField !== undefined)
+          node.disabledReasonField = props.disabledReasonField;
+        if (props.truncate !== undefined) node.truncate = props.truncate;
+        if (props.popupPlacement !== undefined)
+          node.popupPlacement = props.popupPlacement;
+        if (props.listWidth !== undefined) node.listWidth = props.listWidth;
+        if (props.inputRateMode !== undefined)
+          node.inputRateMode = props.inputRateMode;
+        if (props.throttleEdges !== undefined)
+          node.throttleEdges = props.throttleEdges;
+        if (props.retryText !== undefined) node.retryText = props.retryText;
+        if (props.retryAttempts !== undefined)
+          node.retryAttempts = props.retryAttempts;
+        if (props.retryBaseMs !== undefined)
+          node.retryBaseMs = props.retryBaseMs;
+        if (props.timeoutMs !== undefined) node.timeoutMs = props.timeoutMs;
+        if (props.cancelOnClose !== undefined)
+          node.cancelOnClose = props.cancelOnClose;
+        if (props.adaptiveDebounce !== undefined)
+          node.adaptiveDebounce = props.adaptiveDebounce;
+        if (props.pageSize !== undefined) node.pageSize = props.pageSize;
+        if (props.loadMode !== undefined) node.loadMode = props.loadMode;
+        if (props.loadThreshold !== undefined)
+          node.loadThreshold = props.loadThreshold;
+        if (props.loadingMoreText !== undefined)
+          node.loadingMoreText = props.loadingMoreText;
+        if (props.endText !== undefined) node.endText = props.endText;
+        if (props.showTotal !== undefined) node.showTotal = props.showTotal;
+        if (props.dedupeKey !== undefined) node.dedupeKey = props.dedupeKey;
+        if (props.editable !== undefined) node.editable = props.editable;
+        if (props.typeaheadTimeout !== undefined)
+          node.typeaheadTimeout = props.typeaheadTimeout;
+        if (props.typeaheadMatcher !== undefined)
+          node.typeaheadMatcher = props.typeaheadMatcher;
+        if (props.touchAutofill !== undefined)
+          node.touchAutofill = props.touchAutofill;
+        if (props.ghostTapToAccept !== undefined)
+          node.ghostTapToAccept = props.ghostTapToAccept;
+        if (props.editableTokens !== undefined)
+          node.editableTokens = props.editableTokens;
+        if (props.undoTokenize !== undefined)
+          node.undoTokenize = props.undoTokenize;
+        if (props.pastePreviewThreshold !== undefined)
+          node.pastePreviewThreshold = props.pastePreviewThreshold;
+        if (props.resolveValues !== undefined)
+          node.resolveValues = props.resolveValues;
+        if (props.unknownValue !== undefined)
+          node.unknownValue = props.unknownValue;
+        if (props.tagOverflow !== undefined)
+          node.tagOverflow = props.tagOverflow;
+        if (props.reserveInputWidth !== undefined)
+          node.reserveInputWidth = props.reserveInputWidth;
+        if (props.overflowPopup !== undefined)
+          node.overflowPopup = props.overflowPopup;
+        if (props.overflowPopupOpen !== undefined)
+          node.overflowPopupOpen = props.overflowPopupOpen;
+        if (props.groupSelectAll !== undefined)
+          node.groupSelectAll = props.groupSelectAll;
+        if (props.treeData !== undefined) node.treeData = props.treeData;
+        if (props.hasChildrenField !== undefined)
+          node.hasChildrenField = props.hasChildrenField;
+        if (props.expandedNodeKeys !== undefined)
+          node.expandedNodeKeys = props.expandedNodeKeys;
+        if (props.treeFilterMode !== undefined)
+          node.treeFilterMode = props.treeFilterMode;
+        if (props.showNodePath !== undefined)
+          node.showNodePath = props.showNodePath;
+        if (props.selectableNodeKind !== undefined)
+          node.selectableNodeKind = props.selectableNodeKind;
+        if (props.isNodeSelectable !== undefined)
+          node.isNodeSelectable = props.isNodeSelectable;
+        if (props.loadNodeChildren !== undefined)
+          node.loadNodeChildren = props.loadNodeChildren;
+        if (props.scopes !== undefined) node.scopes = props.scopes;
+        if (props.activeScope !== undefined)
+          node.activeScope = props.activeScope;
+        if (props.scopeField !== undefined) node.scopeField = props.scopeField;
+        if (props.showScopeCounts !== undefined)
+          node.showScopeCounts = props.showScopeCounts;
+        if (props.scopePrefixes !== undefined)
+          node.scopePrefixes = props.scopePrefixes;
+        if (props.stripPrefixFromQuery !== undefined)
+          node.stripPrefixFromQuery = props.stripPrefixFromQuery;
+        if (props.highlighter !== undefined)
+          node.highlighter = props.highlighter;
+        if (props.isolateBidi !== undefined)
+          node.isolateBidi = props.isolateBidi;
+        if (props.matchMode !== undefined) node.matchMode = props.matchMode;
+        if (props.ignoreWidth !== undefined)
+          node.ignoreWidth = props.ignoreWidth;
+        if (props.collapseWhitespace !== undefined)
+          node.collapseWhitespace = props.collapseWhitespace;
+        if (props.noTrimQuery !== undefined)
+          node.noTrimQuery = props.noTrimQuery;
+        if (props.fuzzyThreshold !== undefined)
+          node.fuzzyThreshold = props.fuzzyThreshold;
+        if (props.minInputWidth !== undefined)
+          node.minInputWidth = props.minInputWidth;
+        if (props.debugOverlay !== undefined)
+          node.debugOverlay = props.debugOverlay;
+        if (props.debugEvents !== undefined)
+          node.debugEvents = props.debugEvents;
+        if (props.placeholderWhileScrolling !== undefined)
+          node.placeholderWhileScrolling = props.placeholderWhileScrolling;
+        if (props.placeholderTemplate !== undefined)
+          node.placeholderTemplate = props.placeholderTemplate;
+        if (props.scrollIdleMs !== undefined)
+          node.scrollIdleMs = props.scrollIdleMs;
+        if (props.autofillBehavior !== undefined)
+          node.autofillBehavior = props.autofillBehavior;
+        if (props.optionMatcher !== undefined)
+          node.optionMatcher = props.optionMatcher;
+        if (props.sheetTitle !== undefined) node.sheetTitle = props.sheetTitle;
+        if (props.sheetCloseLabel !== undefined)
+          node.sheetCloseLabel = props.sheetCloseLabel;
+        if (props.showSheetCloseButton !== undefined)
+          node.showSheetCloseButton = props.showSheetCloseButton;
+        if (props.sheetDoneLabel !== undefined)
+          node.sheetDoneLabel = props.sheetDoneLabel;
+        if (props.sheetAutoFocus !== undefined)
+          node.sheetAutoFocus = props.sheetAutoFocus;
+        if (props.sheetRestoreFocus !== undefined)
+          node.sheetRestoreFocus = props.sheetRestoreFocus;
+        if (props.sheetAnimation !== undefined)
+          node.sheetAnimation = props.sheetAnimation;
+        if (props.sheetAnimationDuration !== undefined)
+          node.sheetAnimationDuration = props.sheetAnimationDuration;
+        if (props.swipeToDismiss !== undefined)
+          node.swipeToDismiss = props.swipeToDismiss;
+        if (props.swipeDismissThreshold !== undefined)
+          node.swipeDismissThreshold = props.swipeDismissThreshold;
+        if (props.swipeVelocityThreshold !== undefined)
+          node.swipeVelocityThreshold = props.swipeVelocityThreshold;
+        if (props.swipeHandle !== undefined)
+          node.swipeHandle = props.swipeHandle;
+        if (props.swipeFromContent !== undefined)
+          node.swipeFromContent = props.swipeFromContent;
+        if (props.lockBodyScroll !== undefined)
+          node.lockBodyScroll = props.lockBodyScroll;
+        if (props.closeOnHistoryBack !== undefined)
+          node.closeOnHistoryBack = props.closeOnHistoryBack;
+        if (props.hideKeyboardOnScroll !== undefined)
+          node.hideKeyboardOnScroll = props.hideKeyboardOnScroll;
+        if (props.respectSafeArea !== undefined)
+          node.respectSafeArea = props.respectSafeArea;
+        if (props.presentationLockWhileOpen !== undefined)
+          node.presentationLockWhileOpen = props.presentationLockWhileOpen;
+        if (props.sheetDetents !== undefined)
+          node.sheetDetents = props.sheetDetents;
+        if (props.initialDetent !== undefined)
+          node.initialDetent = props.initialDetent;
+        if (props.expandOnInputFocus !== undefined)
+          node.expandOnInputFocus = props.expandOnInputFocus;
+        if (props.haptics !== undefined) node.haptics = props.haptics;
+        if (props.scrollIntoViewOnFocus !== undefined)
+          node.scrollIntoViewOnFocus = props.scrollIntoViewOnFocus;
+        if (props.positionStrategy !== undefined)
+          node.positionStrategy = props.positionStrategy;
+        if (props.portal !== undefined) node.portal = props.portal;
+        if (props.emptyPanelSummary !== undefined)
+          node.emptyPanelSummary = props.emptyPanelSummary;
+        if (props.renderMode !== undefined) node.renderMode = props.renderMode;
+        if (props.htmlSanitizer !== undefined)
+          node.htmlSanitizer = props.htmlSanitizer;
+        if (props.cspNonce !== undefined) node.cspNonce = props.cspNonce;
+        if (props.redactQuery !== undefined)
+          node.redactQuery = props.redactQuery;
+        if (props.loadLocale !== undefined) node.loadLocale = props.loadLocale;
+        if (props.ariaPopup !== undefined) node.ariaPopup = props.ariaPopup;
+        if (props.anchorElement !== undefined)
+          node.anchorElement = props.anchorElement;
+        if (props.keyboardAware !== undefined)
+          node.keyboardAware = props.keyboardAware;
+        if (props.presentationMode !== undefined)
+          node.presentationMode = props.presentationMode;
+        if (props.cache !== undefined) node.cache = props.cache;
+        if (props.cacheKey !== undefined) node.cacheKey = props.cacheKey;
+        if (props.streamMode !== undefined) node.streamMode = props.streamMode;
+        if (props.staleWhileRevalidate !== undefined)
+          node.staleWhileRevalidate = props.staleWhileRevalidate;
+        if (props.defaultInputValue !== undefined)
+          node.defaultInputValue = props.defaultInputValue;
+        if (props.beforeValueChange !== undefined)
+          node.beforeValueChange = props.beforeValueChange;
+        if (props.parseInput !== undefined) node.parseInput = props.parseInput;
+        if (props.deserializeValue !== undefined)
+          node.deserializeValue = props.deserializeValue;
+        if (props.vetoTimeoutMs !== undefined)
+          node.vetoTimeoutMs = props.vetoTimeoutMs;
+        if (props.dataSource !== undefined) node.dataSource = props.dataSource;
+        if (props.debounce !== undefined) node.debounce = props.debounce;
+        if (props.highlight !== undefined) node.highlight = props.highlight;
+        if (props.sectionTemplates !== undefined)
+          node.sectionTemplates = props.sectionTemplates;
+        if (props.sectionHeaderTemplate !== undefined)
+          node.sectionHeaderTemplate = props.sectionHeaderTemplate;
+        if (props.groupsResponseMapper !== undefined)
+          node.groupsResponseMapper = props.groupsResponseMapper;
+        if (props.isOptionDisabled !== undefined)
+          node.isOptionDisabled = props.isOptionDisabled;
+        if (props.arrowKeysNavigateGridWhenClosed !== undefined)
+          node.arrowKeysNavigateGridWhenClosed =
+            props.arrowKeysNavigateGridWhenClosed;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.reduceMotion !== undefined)
+          node.reduceMotion = props.reduceMotion;
+        if (props.searchAliasesField !== undefined)
+          node.searchAliasesField = props.searchAliasesField;
+        if (props.normalizeDigits !== undefined)
+          node.normalizeDigits = props.normalizeDigits;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.groupTotals !== undefined)
+          node.groupTotals = props.groupTotals;
+        if (props.maxLoadedItems !== undefined)
+          node.maxLoadedItems = props.maxLoadedItems;
+        if (props.schema !== undefined) node.schema = props.schema;
+        if (props.schemaIssueMapper !== undefined)
+          node.schemaIssueMapper = props.schemaIssueMapper;
+        if (props.resolveValue !== undefined)
+          node.resolveValue = props.resolveValue;
+        if (props.unresolvedPolicy !== undefined)
+          node.unresolvedPolicy = props.unresolvedPolicy;
+        if (props.hydrating !== undefined) node.hydrating = props.hydrating;
+        if (props.prefixTemplate !== undefined)
+          node.prefixTemplate = props.prefixTemplate;
+        if (props.suffixTemplate !== undefined)
+          node.suffixTemplate = props.suffixTemplate;
+        if (props.clearTemplate !== undefined)
+          node.clearTemplate = props.clearTemplate;
+        if (props.toggleTemplate !== undefined)
+          node.toggleTemplate = props.toggleTemplate;
+        if (props.prefixInteractive !== undefined)
+          node.prefixInteractive = props.prefixInteractive;
+        if (props.clearButtonLabel !== undefined)
+          node.clearButtonLabel = props.clearButtonLabel;
+        if (props.mirrorIcons !== undefined)
+          node.mirrorIcons = props.mirrorIcons;
+        if (props.fullWidth !== undefined) node.fullWidth = props.fullWidth;
+        if (props.beforeKeyAction !== undefined)
+          node.beforeKeyAction = props.beforeKeyAction;
+        if (props.autofill !== undefined) node.autofill = props.autofill;
+        if (props.autofillCase !== undefined)
+          node.autofillCase = props.autofillCase;
+        if (props.autofillOnPaste !== undefined)
+          node.autofillOnPaste = props.autofillOnPaste;
+        if (props.completionMatcher !== undefined)
+          node.completionMatcher = props.completionMatcher;
+        if (props.ghostAcceptKeys !== undefined)
+          node.ghostAcceptKeys = props.ghostAcceptKeys;
+        if (props.preset !== undefined) node.preset = props.preset;
+        if (props.freeSolo !== undefined) node.freeSolo = props.freeSolo;
+        if (props.normalizeEntry !== undefined)
+          node.normalizeEntry = props.normalizeEntry;
+        if (props.trimEntries !== undefined)
+          node.trimEntries = props.trimEntries;
+        if (props.entryCase !== undefined) node.entryCase = props.entryCase;
+        if (props.validateEntry !== undefined)
+          node.validateEntry = props.validateEntry;
+        if (props.duplicatePolicy !== undefined)
+          node.duplicatePolicy = props.duplicatePolicy;
+        if (props.duplicateCompare !== undefined)
+          node.duplicateCompare = props.duplicateCompare;
+        if (props.matchExistingOnCreate !== undefined)
+          node.matchExistingOnCreate = props.matchExistingOnCreate;
+        if (props.maxCreated !== undefined) node.maxCreated = props.maxCreated;
+        if (props.maxEntryLength !== undefined)
+          node.maxEntryLength = props.maxEntryLength;
+        if (props.createOptionLabel !== undefined)
+          node.createOptionLabel = props.createOptionLabel;
+        if (props.createPosition !== undefined)
+          node.createPosition = props.createPosition;
+        if (props.onCreate !== undefined) node.onCreate = props.onCreate;
+        if (props.invalidBehavior !== undefined)
+          node.invalidBehavior = props.invalidBehavior;
+        if (props.tokenSeparatorPattern !== undefined)
+          node.tokenSeparatorPattern = props.tokenSeparatorPattern;
+        if (props.tokenizeOnPaste !== undefined)
+          node.tokenizeOnPaste = props.tokenizeOnPaste;
+        if (props.quoteChar !== undefined) node.quoteChar = props.quoteChar;
+        if (props.maxPasteEntries !== undefined)
+          node.maxPasteEntries = props.maxPasteEntries;
+        if (props.commitOn !== undefined) node.commitOn = props.commitOn;
+        if (props.selection !== undefined) node.selection = props.selection;
+        if (props.hideSelected !== undefined)
+          node.hideSelected = props.hideSelected;
+        if (props.toggleOnReselect !== undefined)
+          node.toggleOnReselect = props.toggleOnReselect;
+        if (props.maxVisibleTags !== undefined)
+          node.maxVisibleTags = props.maxVisibleTags;
+        if (props.closeOnPick !== undefined)
+          node.closeOnPick = props.closeOnPick;
+        if (props.clearQueryOnSelect !== undefined)
+          node.clearQueryOnSelect = props.clearQueryOnSelect;
+        if (props.tokenSeparators !== undefined)
+          node.tokenSeparators = props.tokenSeparators;
+        if (props.pasteSplit !== undefined) node.pasteSplit = props.pasteSplit;
+        if (props.backspaceMode !== undefined)
+          node.backspaceMode = props.backspaceMode;
+        if (props.lockedField !== undefined)
+          node.lockedField = props.lockedField;
+        if (props.lockedTags !== undefined) node.lockedTags = props.lockedTags;
+        if (props.showSelectAll !== undefined)
+          node.showSelectAll = props.showSelectAll;
+        if (props.selectAllText !== undefined)
+          node.selectAllText = props.selectAllText;
+        if (props.deselectAllText !== undefined)
+          node.deselectAllText = props.deselectAllText;
+        if (props.tagTemplate !== undefined)
+          node.tagTemplate = props.tagTemplate;
+        if (props.tagClass !== undefined) node.tagClass = props.tagClass;
+        if (props.beforeTagAdd !== undefined)
+          node.beforeTagAdd = props.beforeTagAdd;
+        if (props.beforeTagRemove !== undefined)
+          node.beforeTagRemove = props.beforeTagRemove;
+        if (props.removeLabel !== undefined)
+          node.removeLabel = props.removeLabel;
+        if (props.overflowLabel !== undefined)
+          node.overflowLabel = props.overflowLabel;
+        if (props.adapter !== undefined) node.adapter = props.adapter;
+        if (props.hooks !== undefined) node.hooks = props.hooks;
+        if (props.extraParams !== undefined)
+          node.extraParams = props.extraParams;
+        if (props.validators !== undefined) node.validators = props.validators;
+        if (props.asyncValidators !== undefined)
+          node.asyncValidators = props.asyncValidators;
+        if (props.asyncDebounce !== undefined)
+          node.asyncDebounce = props.asyncDebounce;
+        if (props.pattern !== undefined) node.pattern = props.pattern;
+        if (props.patternMessage !== undefined)
+          node.patternMessage = props.patternMessage;
+        if (props.mustMatch !== undefined) node.mustMatch = props.mustMatch;
+        if (props.minItems !== undefined) node.minItems = props.minItems;
+        if (props.maxItems !== undefined) node.maxItems = props.maxItems;
+        if (props.validationMessages !== undefined)
+          node.validationMessages = props.validationMessages;
+        if (props.errorTiming !== undefined)
+          node.errorTiming = props.errorTiming;
+        if (props.externalErrors !== undefined)
+          node.externalErrors = props.externalErrors;
+        if (props.validationContext !== undefined)
+          node.validationContext = props.validationContext;
+        if (props.autoLoadPageLimit !== undefined)
+          node.autoLoadPageLimit = props.autoLoadPageLimit;
+        if (props.totalCountKind !== undefined)
+          node.totalCountKind = props.totalCountKind;
+        if (props.preserveScrollOnLoad !== undefined)
+          node.preserveScrollOnLoad = props.preserveScrollOnLoad;
+        if (props.filterDelayMs !== undefined)
+          node.filterDelayMs = props.filterDelayMs;
+        if (props.maxRendered !== undefined)
+          node.maxRendered = props.maxRendered;
+        if (props.lazyMount !== undefined) node.lazyMount = props.lazyMount;
+        if (props.enableMetrics !== undefined)
+          node.enableMetrics = props.enableMetrics;
+        if (props.metricsSampleRate !== undefined)
+          node.metricsSampleRate = props.metricsSampleRate;
+        if (props.scrollRestoration !== undefined)
+          node.scrollRestoration = props.scrollRestoration;
+        if (props.itemKey !== undefined) node.itemKey = props.itemKey;
+        if (props.listPlacement !== undefined)
+          node.listPlacement = props.listPlacement;
+        if (props.flip !== undefined) node.flip = props.flip;
+        if (props.flipMinSpace !== undefined)
+          node.flipMinSpace = props.flipMinSpace;
+        if (props.shift !== undefined) node.shift = props.shift;
+        if (props.collisionBoundary !== undefined)
+          node.collisionBoundary = props.collisionBoundary;
+        if (props.collisionPadding !== undefined)
+          node.collisionPadding = props.collisionPadding;
+        if (props.fitToAvailableSpace !== undefined)
+          node.fitToAvailableSpace = props.fitToAvailableSpace;
+        if (props.minPopupHeight !== undefined)
+          node.minPopupHeight = props.minPopupHeight;
+        if (props.scrollBehavior !== undefined)
+          node.scrollBehavior = props.scrollBehavior;
+        if (props.hideWhenDetached !== undefined)
+          node.hideWhenDetached = props.hideWhenDetached;
+        if (props.zIndex !== undefined) node.zIndex = props.zIndex;
+        if (props.animation !== undefined) node.animation = props.animation;
+        if (props.hint !== undefined) node.hint = props.hint;
+        if (props.invalidState !== undefined)
+          node.invalidState = props.invalidState;
+        if (props.spokenMessages !== undefined)
+          node.spokenMessages = props.spokenMessages;
+        if (props.formatResultsMessage !== undefined)
+          node.formatResultsMessage = props.formatResultsMessage;
+        if (props.ariaLabelText !== undefined)
+          node.ariaLabelText = props.ariaLabelText;
+        if (props.respectReducedMotion !== undefined)
+          node.respectReducedMotion = props.respectReducedMotion;
+        if (props.touchTargetMode !== undefined)
+          node.touchTargetMode = props.touchTargetMode;
+        if (props.homeEndTarget !== undefined)
+          node.homeEndTarget = props.homeEndTarget;
+        if (props.pageJump !== undefined) node.pageJump = props.pageJump;
+        if (props.loopNavigation !== undefined)
+          node.loopNavigation = props.loopNavigation;
+        if (props.tabBehavior !== undefined)
+          node.tabBehavior = props.tabBehavior;
+        if (props.stateKey !== undefined) node.stateKey = props.stateKey;
+        if (props.expandOnMatch !== undefined)
+          node.expandOnMatch = props.expandOnMatch;
+        if (props.groupLimit !== undefined) node.groupLimit = props.groupLimit;
+        if (props.showGroupCount !== undefined)
+          node.showGroupCount = props.showGroupCount;
+        if (props.showMoreText !== undefined)
+          node.showMoreText = props.showMoreText;
+        if (props.sanitizePaste !== undefined)
+          node.sanitizePaste = props.sanitizePaste;
+        if (props.maxQueryLength !== undefined)
+          node.maxQueryLength = props.maxQueryLength;
+        if (props.sensitive !== undefined) node.sensitive = props.sensitive;
+        if (props.piiFilter !== undefined) node.piiFilter = props.piiFilter;
+        if (props.queryMiddleware !== undefined)
+          node.queryMiddleware = props.queryMiddleware;
+        if (props.resultsMiddleware !== undefined)
+          node.resultsMiddleware = props.resultsMiddleware;
+        if (props.selectionMiddleware !== undefined)
+          node.selectionMiddleware = props.selectionMiddleware;
+        if (props.recentSearches !== undefined)
+          node.recentSearches = props.recentSearches;
+        if (props.emptyQuery !== undefined) node.emptyQuery = props.emptyQuery;
+        if (props.suggestionContext !== undefined)
+          node.suggestionContext = props.suggestionContext;
+        if (props.suggestionProviders !== undefined)
+          node.suggestionProviders = props.suggestionProviders;
+        if (props.keyboardMode !== undefined)
+          node.keyboardMode = props.keyboardMode;
+        if (props.enterAction !== undefined)
+          node.enterAction = props.enterAction;
+        if (props.nativeAutocomplete !== undefined)
+          node.nativeAutocomplete = props.nativeAutocomplete;
+        if (props.autoCapitalize !== undefined)
+          node.autoCapitalize = props.autoCapitalize;
+        if (props.autoCorrect !== undefined)
+          node.autoCorrect = props.autoCorrect;
+        if (props.spellCheck !== undefined) node.spellCheck = props.spellCheck;
+        if (props.minTouchTarget !== undefined)
+          node.minTouchTarget = props.minTouchTarget;
+        if (props.tapMoveTolerance !== undefined)
+          node.tapMoveTolerance = props.tapMoveTolerance;
+        if (props.collate !== undefined) node.collate = props.collate;
+        if (props.collatorOptions !== undefined)
+          node.collatorOptions = props.collatorOptions;
+        if (props.displayNamesType !== undefined)
+          node.displayNamesType = props.displayNamesType;
+        if (props.fieldDensity !== undefined)
+          node.fieldDensity = props.fieldDensity;
+        if (props.getOptionClass !== undefined)
+          node.getOptionClass = props.getOptionClass;
+        if (props.fieldVariant !== undefined)
+          node.fieldVariant = props.fieldVariant;
+        if (props.fieldSize !== undefined) node.fieldSize = props.fieldSize;
+        if (props.labelPosition !== undefined)
+          node.labelPosition = props.labelPosition;
+        if (props.prefixText !== undefined) node.prefixText = props.prefixText;
+        if (props.suffixText !== undefined) node.suffixText = props.suffixText;
+        if (props.showToggle !== undefined) node.showToggle = props.showToggle;
+        if (props.toggleButtonLabel !== undefined)
+          node.toggleButtonLabel = props.toggleButtonLabel;
+        if (props.clearVisibility !== undefined)
+          node.clearVisibility = props.clearVisibility;
+        if (props.fieldStatus !== undefined)
+          node.fieldStatus = props.fieldStatus;
+        if (props.showSpinner !== undefined)
+          node.showSpinner = props.showSpinner;
+        if (props.spinnerMinMs !== undefined)
+          node.spinnerMinMs = props.spinnerMinMs;
+        if (props.adornmentOrder !== undefined)
+          node.adornmentOrder = props.adornmentOrder;
         if (props.options !== undefined) node.options = props.options;
         if (props.modelValue !== undefined) node.value = props.modelValue;
         if (props.placeholder !== undefined)
@@ -2345,520 +2859,6 @@ export const WarComboBox = defineComponent({
           node.collapsedGroups = props.collapsedGroups;
         if (props.persistGroupState !== undefined)
           node.persistGroupState = props.persistGroupState;
-        if (props.stateKey !== undefined) node.stateKey = props.stateKey;
-        if (props.expandOnMatch !== undefined)
-          node.expandOnMatch = props.expandOnMatch;
-        if (props.groupLimit !== undefined) node.groupLimit = props.groupLimit;
-        if (props.showGroupCount !== undefined)
-          node.showGroupCount = props.showGroupCount;
-        if (props.showMoreText !== undefined)
-          node.showMoreText = props.showMoreText;
-        if (props.sanitizePaste !== undefined)
-          node.sanitizePaste = props.sanitizePaste;
-        if (props.maxQueryLength !== undefined)
-          node.maxQueryLength = props.maxQueryLength;
-        if (props.sensitive !== undefined) node.sensitive = props.sensitive;
-        if (props.piiFilter !== undefined) node.piiFilter = props.piiFilter;
-        if (props.queryMiddleware !== undefined)
-          node.queryMiddleware = props.queryMiddleware;
-        if (props.resultsMiddleware !== undefined)
-          node.resultsMiddleware = props.resultsMiddleware;
-        if (props.selectionMiddleware !== undefined)
-          node.selectionMiddleware = props.selectionMiddleware;
-        if (props.recentSearches !== undefined)
-          node.recentSearches = props.recentSearches;
-        if (props.emptyQuery !== undefined) node.emptyQuery = props.emptyQuery;
-        if (props.suggestionContext !== undefined)
-          node.suggestionContext = props.suggestionContext;
-        if (props.suggestionProviders !== undefined)
-          node.suggestionProviders = props.suggestionProviders;
-        if (props.keyboardMode !== undefined)
-          node.keyboardMode = props.keyboardMode;
-        if (props.enterAction !== undefined)
-          node.enterAction = props.enterAction;
-        if (props.nativeAutocomplete !== undefined)
-          node.nativeAutocomplete = props.nativeAutocomplete;
-        if (props.autoCapitalize !== undefined)
-          node.autoCapitalize = props.autoCapitalize;
-        if (props.autoCorrect !== undefined)
-          node.autoCorrect = props.autoCorrect;
-        if (props.spellCheck !== undefined) node.spellCheck = props.spellCheck;
-        if (props.minTouchTarget !== undefined)
-          node.minTouchTarget = props.minTouchTarget;
-        if (props.tapMoveTolerance !== undefined)
-          node.tapMoveTolerance = props.tapMoveTolerance;
-        if (props.collate !== undefined) node.collate = props.collate;
-        if (props.collatorOptions !== undefined)
-          node.collatorOptions = props.collatorOptions;
-        if (props.displayNamesType !== undefined)
-          node.displayNamesType = props.displayNamesType;
-        if (props.fieldDensity !== undefined)
-          node.fieldDensity = props.fieldDensity;
-        if (props.getOptionClass !== undefined)
-          node.getOptionClass = props.getOptionClass;
-        if (props.fieldVariant !== undefined)
-          node.fieldVariant = props.fieldVariant;
-        if (props.fieldSize !== undefined) node.fieldSize = props.fieldSize;
-        if (props.labelPosition !== undefined)
-          node.labelPosition = props.labelPosition;
-        if (props.prefixText !== undefined) node.prefixText = props.prefixText;
-        if (props.suffixText !== undefined) node.suffixText = props.suffixText;
-        if (props.showToggle !== undefined) node.showToggle = props.showToggle;
-        if (props.toggleButtonLabel !== undefined)
-          node.toggleButtonLabel = props.toggleButtonLabel;
-        if (props.clearVisibility !== undefined)
-          node.clearVisibility = props.clearVisibility;
-        if (props.fieldStatus !== undefined)
-          node.fieldStatus = props.fieldStatus;
-        if (props.showSpinner !== undefined)
-          node.showSpinner = props.showSpinner;
-        if (props.spinnerMinMs !== undefined)
-          node.spinnerMinMs = props.spinnerMinMs;
-        if (props.adornmentOrder !== undefined)
-          node.adornmentOrder = props.adornmentOrder;
-        if (props.validators !== undefined) node.validators = props.validators;
-        if (props.asyncValidators !== undefined)
-          node.asyncValidators = props.asyncValidators;
-        if (props.asyncDebounce !== undefined)
-          node.asyncDebounce = props.asyncDebounce;
-        if (props.pattern !== undefined) node.pattern = props.pattern;
-        if (props.patternMessage !== undefined)
-          node.patternMessage = props.patternMessage;
-        if (props.mustMatch !== undefined) node.mustMatch = props.mustMatch;
-        if (props.minItems !== undefined) node.minItems = props.minItems;
-        if (props.maxItems !== undefined) node.maxItems = props.maxItems;
-        if (props.validationMessages !== undefined)
-          node.validationMessages = props.validationMessages;
-        if (props.errorTiming !== undefined)
-          node.errorTiming = props.errorTiming;
-        if (props.externalErrors !== undefined)
-          node.externalErrors = props.externalErrors;
-        if (props.validationContext !== undefined)
-          node.validationContext = props.validationContext;
-        if (props.autoLoadPageLimit !== undefined)
-          node.autoLoadPageLimit = props.autoLoadPageLimit;
-        if (props.totalCountKind !== undefined)
-          node.totalCountKind = props.totalCountKind;
-        if (props.preserveScrollOnLoad !== undefined)
-          node.preserveScrollOnLoad = props.preserveScrollOnLoad;
-        if (props.filterDelayMs !== undefined)
-          node.filterDelayMs = props.filterDelayMs;
-        if (props.maxRendered !== undefined)
-          node.maxRendered = props.maxRendered;
-        if (props.lazyMount !== undefined) node.lazyMount = props.lazyMount;
-        if (props.enableMetrics !== undefined)
-          node.enableMetrics = props.enableMetrics;
-        if (props.metricsSampleRate !== undefined)
-          node.metricsSampleRate = props.metricsSampleRate;
-        if (props.scrollRestoration !== undefined)
-          node.scrollRestoration = props.scrollRestoration;
-        if (props.itemKey !== undefined) node.itemKey = props.itemKey;
-        if (props.listPlacement !== undefined)
-          node.listPlacement = props.listPlacement;
-        if (props.flip !== undefined) node.flip = props.flip;
-        if (props.flipMinSpace !== undefined)
-          node.flipMinSpace = props.flipMinSpace;
-        if (props.shift !== undefined) node.shift = props.shift;
-        if (props.collisionBoundary !== undefined)
-          node.collisionBoundary = props.collisionBoundary;
-        if (props.collisionPadding !== undefined)
-          node.collisionPadding = props.collisionPadding;
-        if (props.fitToAvailableSpace !== undefined)
-          node.fitToAvailableSpace = props.fitToAvailableSpace;
-        if (props.minPopupHeight !== undefined)
-          node.minPopupHeight = props.minPopupHeight;
-        if (props.scrollBehavior !== undefined)
-          node.scrollBehavior = props.scrollBehavior;
-        if (props.hideWhenDetached !== undefined)
-          node.hideWhenDetached = props.hideWhenDetached;
-        if (props.zIndex !== undefined) node.zIndex = props.zIndex;
-        if (props.animation !== undefined) node.animation = props.animation;
-        if (props.hint !== undefined) node.hint = props.hint;
-        if (props.invalidState !== undefined)
-          node.invalidState = props.invalidState;
-        if (props.spokenMessages !== undefined)
-          node.spokenMessages = props.spokenMessages;
-        if (props.formatResultsMessage !== undefined)
-          node.formatResultsMessage = props.formatResultsMessage;
-        if (props.ariaLabelText !== undefined)
-          node.ariaLabelText = props.ariaLabelText;
-        if (props.respectReducedMotion !== undefined)
-          node.respectReducedMotion = props.respectReducedMotion;
-        if (props.touchTargetMode !== undefined)
-          node.touchTargetMode = props.touchTargetMode;
-        if (props.homeEndTarget !== undefined)
-          node.homeEndTarget = props.homeEndTarget;
-        if (props.pageJump !== undefined) node.pageJump = props.pageJump;
-        if (props.loopNavigation !== undefined)
-          node.loopNavigation = props.loopNavigation;
-        if (props.tabBehavior !== undefined)
-          node.tabBehavior = props.tabBehavior;
-        if (props.beforeKeyAction !== undefined)
-          node.beforeKeyAction = props.beforeKeyAction;
-        if (props.autofill !== undefined) node.autofill = props.autofill;
-        if (props.autofillCase !== undefined)
-          node.autofillCase = props.autofillCase;
-        if (props.autofillOnPaste !== undefined)
-          node.autofillOnPaste = props.autofillOnPaste;
-        if (props.completionMatcher !== undefined)
-          node.completionMatcher = props.completionMatcher;
-        if (props.ghostAcceptKeys !== undefined)
-          node.ghostAcceptKeys = props.ghostAcceptKeys;
-        if (props.preset !== undefined) node.preset = props.preset;
-        if (props.freeSolo !== undefined) node.freeSolo = props.freeSolo;
-        if (props.normalizeEntry !== undefined)
-          node.normalizeEntry = props.normalizeEntry;
-        if (props.trimEntries !== undefined)
-          node.trimEntries = props.trimEntries;
-        if (props.entryCase !== undefined) node.entryCase = props.entryCase;
-        if (props.validateEntry !== undefined)
-          node.validateEntry = props.validateEntry;
-        if (props.duplicatePolicy !== undefined)
-          node.duplicatePolicy = props.duplicatePolicy;
-        if (props.duplicateCompare !== undefined)
-          node.duplicateCompare = props.duplicateCompare;
-        if (props.matchExistingOnCreate !== undefined)
-          node.matchExistingOnCreate = props.matchExistingOnCreate;
-        if (props.maxCreated !== undefined) node.maxCreated = props.maxCreated;
-        if (props.maxEntryLength !== undefined)
-          node.maxEntryLength = props.maxEntryLength;
-        if (props.createOptionLabel !== undefined)
-          node.createOptionLabel = props.createOptionLabel;
-        if (props.createPosition !== undefined)
-          node.createPosition = props.createPosition;
-        if (props.onCreate !== undefined) node.onCreate = props.onCreate;
-        if (props.invalidBehavior !== undefined)
-          node.invalidBehavior = props.invalidBehavior;
-        if (props.tokenSeparatorPattern !== undefined)
-          node.tokenSeparatorPattern = props.tokenSeparatorPattern;
-        if (props.tokenizeOnPaste !== undefined)
-          node.tokenizeOnPaste = props.tokenizeOnPaste;
-        if (props.quoteChar !== undefined) node.quoteChar = props.quoteChar;
-        if (props.maxPasteEntries !== undefined)
-          node.maxPasteEntries = props.maxPasteEntries;
-        if (props.commitOn !== undefined) node.commitOn = props.commitOn;
-        if (props.selection !== undefined) node.selection = props.selection;
-        if (props.hideSelected !== undefined)
-          node.hideSelected = props.hideSelected;
-        if (props.toggleOnReselect !== undefined)
-          node.toggleOnReselect = props.toggleOnReselect;
-        if (props.maxVisibleTags !== undefined)
-          node.maxVisibleTags = props.maxVisibleTags;
-        if (props.closeOnPick !== undefined)
-          node.closeOnPick = props.closeOnPick;
-        if (props.clearQueryOnSelect !== undefined)
-          node.clearQueryOnSelect = props.clearQueryOnSelect;
-        if (props.tokenSeparators !== undefined)
-          node.tokenSeparators = props.tokenSeparators;
-        if (props.pasteSplit !== undefined) node.pasteSplit = props.pasteSplit;
-        if (props.backspaceMode !== undefined)
-          node.backspaceMode = props.backspaceMode;
-        if (props.lockedField !== undefined)
-          node.lockedField = props.lockedField;
-        if (props.lockedTags !== undefined) node.lockedTags = props.lockedTags;
-        if (props.showSelectAll !== undefined)
-          node.showSelectAll = props.showSelectAll;
-        if (props.selectAllText !== undefined)
-          node.selectAllText = props.selectAllText;
-        if (props.deselectAllText !== undefined)
-          node.deselectAllText = props.deselectAllText;
-        if (props.tagTemplate !== undefined)
-          node.tagTemplate = props.tagTemplate;
-        if (props.tagClass !== undefined) node.tagClass = props.tagClass;
-        if (props.beforeTagAdd !== undefined)
-          node.beforeTagAdd = props.beforeTagAdd;
-        if (props.beforeTagRemove !== undefined)
-          node.beforeTagRemove = props.beforeTagRemove;
-        if (props.removeLabel !== undefined)
-          node.removeLabel = props.removeLabel;
-        if (props.overflowLabel !== undefined)
-          node.overflowLabel = props.overflowLabel;
-        if (props.adapter !== undefined) node.adapter = props.adapter;
-        if (props.hooks !== undefined) node.hooks = props.hooks;
-        if (props.extraParams !== undefined)
-          node.extraParams = props.extraParams;
-        if (props.cache !== undefined) node.cache = props.cache;
-        if (props.cacheKey !== undefined) node.cacheKey = props.cacheKey;
-        if (props.streamMode !== undefined) node.streamMode = props.streamMode;
-        if (props.staleWhileRevalidate !== undefined)
-          node.staleWhileRevalidate = props.staleWhileRevalidate;
-        if (props.defaultInputValue !== undefined)
-          node.defaultInputValue = props.defaultInputValue;
-        if (props.beforeValueChange !== undefined)
-          node.beforeValueChange = props.beforeValueChange;
-        if (props.parseInput !== undefined) node.parseInput = props.parseInput;
-        if (props.deserializeValue !== undefined)
-          node.deserializeValue = props.deserializeValue;
-        if (props.vetoTimeoutMs !== undefined)
-          node.vetoTimeoutMs = props.vetoTimeoutMs;
-        if (props.dataSource !== undefined) node.dataSource = props.dataSource;
-        if (props.debounce !== undefined) node.debounce = props.debounce;
-        if (props.highlight !== undefined) node.highlight = props.highlight;
-        if (props.sectionTemplates !== undefined)
-          node.sectionTemplates = props.sectionTemplates;
-        if (props.sectionHeaderTemplate !== undefined)
-          node.sectionHeaderTemplate = props.sectionHeaderTemplate;
-        if (props.groupsResponseMapper !== undefined)
-          node.groupsResponseMapper = props.groupsResponseMapper;
-        if (props.isOptionDisabled !== undefined)
-          node.isOptionDisabled = props.isOptionDisabled;
-        if (props.arrowKeysNavigateGridWhenClosed !== undefined)
-          node.arrowKeysNavigateGridWhenClosed =
-            props.arrowKeysNavigateGridWhenClosed;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.reduceMotion !== undefined)
-          node.reduceMotion = props.reduceMotion;
-        if (props.searchAliasesField !== undefined)
-          node.searchAliasesField = props.searchAliasesField;
-        if (props.normalizeDigits !== undefined)
-          node.normalizeDigits = props.normalizeDigits;
-        if (props.pseudoLocale !== undefined)
-          node.pseudoLocale = props.pseudoLocale;
-        if (props.groupTotals !== undefined)
-          node.groupTotals = props.groupTotals;
-        if (props.maxLoadedItems !== undefined)
-          node.maxLoadedItems = props.maxLoadedItems;
-        if (props.schema !== undefined) node.schema = props.schema;
-        if (props.schemaIssueMapper !== undefined)
-          node.schemaIssueMapper = props.schemaIssueMapper;
-        if (props.resolveValue !== undefined)
-          node.resolveValue = props.resolveValue;
-        if (props.unresolvedPolicy !== undefined)
-          node.unresolvedPolicy = props.unresolvedPolicy;
-        if (props.hydrating !== undefined) node.hydrating = props.hydrating;
-        if (props.prefixTemplate !== undefined)
-          node.prefixTemplate = props.prefixTemplate;
-        if (props.suffixTemplate !== undefined)
-          node.suffixTemplate = props.suffixTemplate;
-        if (props.clearTemplate !== undefined)
-          node.clearTemplate = props.clearTemplate;
-        if (props.toggleTemplate !== undefined)
-          node.toggleTemplate = props.toggleTemplate;
-        if (props.prefixInteractive !== undefined)
-          node.prefixInteractive = props.prefixInteractive;
-        if (props.clearButtonLabel !== undefined)
-          node.clearButtonLabel = props.clearButtonLabel;
-        if (props.mirrorIcons !== undefined)
-          node.mirrorIcons = props.mirrorIcons;
-        if (props.fullWidth !== undefined) node.fullWidth = props.fullWidth;
-        if (props.minInputWidth !== undefined)
-          node.minInputWidth = props.minInputWidth;
-        if (props.debugOverlay !== undefined)
-          node.debugOverlay = props.debugOverlay;
-        if (props.debugEvents !== undefined)
-          node.debugEvents = props.debugEvents;
-        if (props.placeholderWhileScrolling !== undefined)
-          node.placeholderWhileScrolling = props.placeholderWhileScrolling;
-        if (props.placeholderTemplate !== undefined)
-          node.placeholderTemplate = props.placeholderTemplate;
-        if (props.scrollIdleMs !== undefined)
-          node.scrollIdleMs = props.scrollIdleMs;
-        if (props.autofillBehavior !== undefined)
-          node.autofillBehavior = props.autofillBehavior;
-        if (props.optionMatcher !== undefined)
-          node.optionMatcher = props.optionMatcher;
-        if (props.sheetTitle !== undefined) node.sheetTitle = props.sheetTitle;
-        if (props.sheetCloseLabel !== undefined)
-          node.sheetCloseLabel = props.sheetCloseLabel;
-        if (props.showSheetCloseButton !== undefined)
-          node.showSheetCloseButton = props.showSheetCloseButton;
-        if (props.sheetDoneLabel !== undefined)
-          node.sheetDoneLabel = props.sheetDoneLabel;
-        if (props.sheetAutoFocus !== undefined)
-          node.sheetAutoFocus = props.sheetAutoFocus;
-        if (props.sheetRestoreFocus !== undefined)
-          node.sheetRestoreFocus = props.sheetRestoreFocus;
-        if (props.sheetAnimation !== undefined)
-          node.sheetAnimation = props.sheetAnimation;
-        if (props.sheetAnimationDuration !== undefined)
-          node.sheetAnimationDuration = props.sheetAnimationDuration;
-        if (props.swipeToDismiss !== undefined)
-          node.swipeToDismiss = props.swipeToDismiss;
-        if (props.swipeDismissThreshold !== undefined)
-          node.swipeDismissThreshold = props.swipeDismissThreshold;
-        if (props.swipeVelocityThreshold !== undefined)
-          node.swipeVelocityThreshold = props.swipeVelocityThreshold;
-        if (props.swipeHandle !== undefined)
-          node.swipeHandle = props.swipeHandle;
-        if (props.swipeFromContent !== undefined)
-          node.swipeFromContent = props.swipeFromContent;
-        if (props.lockBodyScroll !== undefined)
-          node.lockBodyScroll = props.lockBodyScroll;
-        if (props.closeOnHistoryBack !== undefined)
-          node.closeOnHistoryBack = props.closeOnHistoryBack;
-        if (props.hideKeyboardOnScroll !== undefined)
-          node.hideKeyboardOnScroll = props.hideKeyboardOnScroll;
-        if (props.respectSafeArea !== undefined)
-          node.respectSafeArea = props.respectSafeArea;
-        if (props.presentationLockWhileOpen !== undefined)
-          node.presentationLockWhileOpen = props.presentationLockWhileOpen;
-        if (props.sheetDetents !== undefined)
-          node.sheetDetents = props.sheetDetents;
-        if (props.initialDetent !== undefined)
-          node.initialDetent = props.initialDetent;
-        if (props.expandOnInputFocus !== undefined)
-          node.expandOnInputFocus = props.expandOnInputFocus;
-        if (props.haptics !== undefined) node.haptics = props.haptics;
-        if (props.scrollIntoViewOnFocus !== undefined)
-          node.scrollIntoViewOnFocus = props.scrollIntoViewOnFocus;
-        if (props.positionStrategy !== undefined)
-          node.positionStrategy = props.positionStrategy;
-        if (props.portal !== undefined) node.portal = props.portal;
-        if (props.emptyPanelSummary !== undefined)
-          node.emptyPanelSummary = props.emptyPanelSummary;
-        if (props.renderMode !== undefined) node.renderMode = props.renderMode;
-        if (props.htmlSanitizer !== undefined)
-          node.htmlSanitizer = props.htmlSanitizer;
-        if (props.cspNonce !== undefined) node.cspNonce = props.cspNonce;
-        if (props.redactQuery !== undefined)
-          node.redactQuery = props.redactQuery;
-        if (props.loadLocale !== undefined) node.loadLocale = props.loadLocale;
-        if (props.ariaPopup !== undefined) node.ariaPopup = props.ariaPopup;
-        if (props.anchorElement !== undefined)
-          node.anchorElement = props.anchorElement;
-        if (props.keyboardAware !== undefined)
-          node.keyboardAware = props.keyboardAware;
-        if (props.presentationMode !== undefined)
-          node.presentationMode = props.presentationMode;
-        if (props.editable !== undefined) node.editable = props.editable;
-        if (props.typeaheadTimeout !== undefined)
-          node.typeaheadTimeout = props.typeaheadTimeout;
-        if (props.typeaheadMatcher !== undefined)
-          node.typeaheadMatcher = props.typeaheadMatcher;
-        if (props.touchAutofill !== undefined)
-          node.touchAutofill = props.touchAutofill;
-        if (props.ghostTapToAccept !== undefined)
-          node.ghostTapToAccept = props.ghostTapToAccept;
-        if (props.editableTokens !== undefined)
-          node.editableTokens = props.editableTokens;
-        if (props.undoTokenize !== undefined)
-          node.undoTokenize = props.undoTokenize;
-        if (props.pastePreviewThreshold !== undefined)
-          node.pastePreviewThreshold = props.pastePreviewThreshold;
-        if (props.resolveValues !== undefined)
-          node.resolveValues = props.resolveValues;
-        if (props.unknownValue !== undefined)
-          node.unknownValue = props.unknownValue;
-        if (props.tagOverflow !== undefined)
-          node.tagOverflow = props.tagOverflow;
-        if (props.reserveInputWidth !== undefined)
-          node.reserveInputWidth = props.reserveInputWidth;
-        if (props.overflowPopup !== undefined)
-          node.overflowPopup = props.overflowPopup;
-        if (props.overflowPopupOpen !== undefined)
-          node.overflowPopupOpen = props.overflowPopupOpen;
-        if (props.groupSelectAll !== undefined)
-          node.groupSelectAll = props.groupSelectAll;
-        if (props.treeData !== undefined) node.treeData = props.treeData;
-        if (props.hasChildrenField !== undefined)
-          node.hasChildrenField = props.hasChildrenField;
-        if (props.expandedNodeKeys !== undefined)
-          node.expandedNodeKeys = props.expandedNodeKeys;
-        if (props.treeFilterMode !== undefined)
-          node.treeFilterMode = props.treeFilterMode;
-        if (props.showNodePath !== undefined)
-          node.showNodePath = props.showNodePath;
-        if (props.selectableNodeKind !== undefined)
-          node.selectableNodeKind = props.selectableNodeKind;
-        if (props.isNodeSelectable !== undefined)
-          node.isNodeSelectable = props.isNodeSelectable;
-        if (props.loadNodeChildren !== undefined)
-          node.loadNodeChildren = props.loadNodeChildren;
-        if (props.scopes !== undefined) node.scopes = props.scopes;
-        if (props.activeScope !== undefined)
-          node.activeScope = props.activeScope;
-        if (props.scopeField !== undefined) node.scopeField = props.scopeField;
-        if (props.showScopeCounts !== undefined)
-          node.showScopeCounts = props.showScopeCounts;
-        if (props.scopePrefixes !== undefined)
-          node.scopePrefixes = props.scopePrefixes;
-        if (props.stripPrefixFromQuery !== undefined)
-          node.stripPrefixFromQuery = props.stripPrefixFromQuery;
-        if (props.highlighter !== undefined)
-          node.highlighter = props.highlighter;
-        if (props.isolateBidi !== undefined)
-          node.isolateBidi = props.isolateBidi;
-        if (props.matchMode !== undefined) node.matchMode = props.matchMode;
-        if (props.ignoreWidth !== undefined)
-          node.ignoreWidth = props.ignoreWidth;
-        if (props.collapseWhitespace !== undefined)
-          node.collapseWhitespace = props.collapseWhitespace;
-        if (props.noTrimQuery !== undefined)
-          node.noTrimQuery = props.noTrimQuery;
-        if (props.fuzzyThreshold !== undefined)
-          node.fuzzyThreshold = props.fuzzyThreshold;
-        if (props.fuzzyMaxDistance !== undefined)
-          node.fuzzyMaxDistance = props.fuzzyMaxDistance;
-        if (props.searchFields !== undefined)
-          node.searchFields = props.searchFields;
-        if (props.fieldWeights !== undefined)
-          node.fieldWeights = props.fieldWeights;
-        if (props.sortByScore !== undefined)
-          node.sortByScore = props.sortByScore;
-        if (props.sortComparer !== undefined)
-          node.sortComparer = props.sortComparer;
-        if (props.filterFn !== undefined) node.filterFn = props.filterFn;
-        if (props.normalizer !== undefined) node.normalizer = props.normalizer;
-        if (props.normalizerPosition !== undefined)
-          node.normalizerPosition = props.normalizerPosition;
-        if (props.totalMatches !== undefined)
-          node.totalMatches = props.totalMatches;
-        if (props.virtualScroll !== undefined)
-          node.virtualScroll = props.virtualScroll;
-        if (props.idPrefix !== undefined) node.idPrefix = props.idPrefix;
-        if (props.itemHeight !== undefined) node.itemHeight = props.itemHeight;
-        if (props.getOptionHeight !== undefined)
-          node.getOptionHeight = props.getOptionHeight;
-        if (props.estimatedOptionHeight !== undefined)
-          node.estimatedOptionHeight = props.estimatedOptionHeight;
-        if (props.listHeight !== undefined) node.listHeight = props.listHeight;
-        if (props.overscan !== undefined) node.overscan = props.overscan;
-        if (props.groupBy !== undefined) node.groupBy = props.groupBy;
-        if (props.loadingText !== undefined)
-          node.loadingText = props.loadingText;
-        if (props.errorText !== undefined) node.errorText = props.errorText;
-        if (props.loadingDelay !== undefined)
-          node.loadingDelay = props.loadingDelay;
-        if (props.listMaxHeight !== undefined)
-          node.listMaxHeight = props.listMaxHeight;
-        if (props.popupGap !== undefined) node.popupGap = props.popupGap;
-        if (props.clickToggle !== undefined)
-          node.clickToggle = props.clickToggle;
-        if (props.selectOnTab !== undefined)
-          node.selectOnTab = props.selectOnTab;
-        if (props.metaField !== undefined) node.metaField = props.metaField;
-        if (props.dividers !== undefined) node.dividers = props.dividers;
-        if (props.headerText !== undefined) node.headerText = props.headerText;
-        if (props.footerText !== undefined) node.footerText = props.footerText;
-        if (props.disabledReasonField !== undefined)
-          node.disabledReasonField = props.disabledReasonField;
-        if (props.truncate !== undefined) node.truncate = props.truncate;
-        if (props.popupPlacement !== undefined)
-          node.popupPlacement = props.popupPlacement;
-        if (props.listWidth !== undefined) node.listWidth = props.listWidth;
-        if (props.inputRateMode !== undefined)
-          node.inputRateMode = props.inputRateMode;
-        if (props.throttleEdges !== undefined)
-          node.throttleEdges = props.throttleEdges;
-        if (props.retryText !== undefined) node.retryText = props.retryText;
-        if (props.retryAttempts !== undefined)
-          node.retryAttempts = props.retryAttempts;
-        if (props.retryBaseMs !== undefined)
-          node.retryBaseMs = props.retryBaseMs;
-        if (props.timeoutMs !== undefined) node.timeoutMs = props.timeoutMs;
-        if (props.cancelOnClose !== undefined)
-          node.cancelOnClose = props.cancelOnClose;
-        if (props.adaptiveDebounce !== undefined)
-          node.adaptiveDebounce = props.adaptiveDebounce;
-        if (props.pageSize !== undefined) node.pageSize = props.pageSize;
-        if (props.loadMode !== undefined) node.loadMode = props.loadMode;
-        if (props.loadThreshold !== undefined)
-          node.loadThreshold = props.loadThreshold;
-        if (props.loadingMoreText !== undefined)
-          node.loadingMoreText = props.loadingMoreText;
-        if (props.endText !== undefined) node.endText = props.endText;
-        if (props.showTotal !== undefined) node.showTotal = props.showTotal;
-        if (props.dedupeKey !== undefined) node.dedupeKey = props.dedupeKey;
         if (props.inputValue !== undefined) node.inputValue = props.inputValue;
       },
       { flush: 'post' },

@@ -12,91 +12,65 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  orientation?: 'horizontal' | 'vertical';
-  attached?: boolean;
-  gap?: 'none' | 'xs' | 'sm' | 'md' | 'lg' | undefined;
-  block?: boolean;
-  equalWidth?: boolean;
-  size?: 'sm' | 'md' | 'lg' | undefined;
-  variant?:
-    | 'primary'
-    | 'secondary'
-    | 'tertiary'
-    | 'danger'
-    | 'ghost'
-    | 'link'
-    | undefined;
-  tone?:
-    | 'primary'
-    | 'neutral'
-    | 'success'
-    | 'warning'
-    | 'danger'
-    | 'info'
-    | undefined;
-  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
-  responsive?: 'none' | 'wrap' | 'stack';
-  breakpoint?: number;
-  overflow?: 'none' | 'menu';
-  separator?: 'none' | 'all' | 'sections';
-  iconOnly?: boolean;
-  label?: string;
-  hideLabel?: boolean;
-  sticky?: 'none' | 'top' | 'bottom';
-  stickyOffset?: number;
-  floating?: boolean;
-  mode?: 'action' | 'single' | 'multiple';
-  value?: unknown;
-  values?: unknown[] | undefined;
-  defaultValue?: unknown;
-  defaultValues?: unknown[] | undefined;
-  controlled?: boolean;
-  required?: boolean;
-  min?: number;
-  max?: number;
-  indicator?: 'fill' | 'check' | 'slider' | 'none';
-  clearable?: boolean;
-  name?: string;
-  disabled?: boolean;
-  readOnly?: boolean;
-  disabledReason?: string | undefined;
-  loading?: boolean;
-  tooltipDelay?: number;
-  badgeMax?: number;
-  badgePosition?: 'end' | 'top-end' | 'top-start';
-  labelOverflow?: 'none' | 'ellipsis' | 'wrap';
-  confirmMode?: 'inline' | 'popover';
-  actionTimeout?: number;
-  repeatDelay?: number;
-  repeatInterval?: number;
-  undoDuration?: number;
-  actionHandler?:
-    | ((detail: {
-        value: unknown;
-        index: number;
-        button: HTMLElement;
-        signal: AbortSignal;
-      }) => unknown)
-    | undefined;
-  menuLabel?: string | undefined;
-  overflowLabel?: string | undefined;
-  locale?: string | undefined;
-  numberingSystem?: string | undefined;
-  calendar?: string | undefined;
-  timeZone?: string | undefined;
-  currency?: string | undefined;
-  unit?: string | undefined;
-  unitSystem?: 'metric' | 'imperial' | undefined;
-  bidi?: 'isolate' | 'plaintext' | 'none';
-  isolate?: boolean;
-  abbreviate?: number | undefined;
-  pseudoLocale?: boolean;
-  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
-  lineHeight?: string | undefined;
-  numberFormat?: Intl.NumberFormatOptions | undefined;
-  dateFormat?: Intl.DateTimeFormatOptions | undefined;
-  collator?: Intl.CollatorOptions | undefined;
   messages?: Record<string, unknown>;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'window' | 'sample' | 'cap' | 'compact';
+  windowing?: boolean;
+  windowOffset?: number;
+  animated?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  emptyMessage?: string;
+  partial?: boolean;
+  partialContent?: string;
+  invalid?: boolean;
+  invalidContent?: string;
+  resizeMode?: 'none' | 'observe' | 'adapt';
+  minSize?: number;
+  fixedLocale?: string | undefined;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  focusReturn?: HTMLElement | null;
+  buttonFormatter?: ((button: HTMLElement, text: string) => string) | undefined;
+  announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
+  textAlternative?: 'hidden' | 'sr-only' | 'visible';
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  forcedColors?: boolean;
+  pointerDisabled?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  palette?:
+    | 'blues'
+    | 'orange-blue'
+    | 'okabe-ito'
+    | 'brand'
+    | 'sequential'
+    | 'diverging'
+    | 'categorical'
+    | 'accessible'
+    | undefined;
+  customPalette?: readonly string[] | undefined;
+  fontScale?: number;
+  tokens?: Readonly<Record<string, string>> | undefined;
+  brand?:
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+        borderWidth?: string;
+      }
+    | undefined;
+  nonce?: string;
   pattern?: 'none' | 'format' | 'segmented' | 'pager' | 'range';
   mixedValues?: unknown[] | undefined;
   page?: number;
@@ -172,167 +146,95 @@ type NativeElement = HTMLElement & {
       }[]
     | undefined;
   interaction?: boolean;
-  announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
-  textAlternative?: 'hidden' | 'sr-only' | 'visible';
-  showOnFocus?: boolean;
-  motion?: 'auto' | 'reduce' | 'full';
-  touchTargets?: boolean;
-  forcedColors?: boolean;
-  pointerDisabled?: boolean;
-  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
-  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
-  palette?:
-    | 'blues'
-    | 'orange-blue'
-    | 'okabe-ito'
-    | 'brand'
-    | 'sequential'
-    | 'diverging'
-    | 'categorical'
-    | 'accessible'
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none';
+  isolate?: boolean;
+  abbreviate?: number | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  collator?: Intl.CollatorOptions | undefined;
+  tooltipDelay?: number;
+  badgeMax?: number;
+  badgePosition?: 'end' | 'top-end' | 'top-start';
+  labelOverflow?: 'none' | 'ellipsis' | 'wrap';
+  confirmMode?: 'inline' | 'popover';
+  actionTimeout?: number;
+  repeatDelay?: number;
+  repeatInterval?: number;
+  undoDuration?: number;
+  actionHandler?:
+    | ((detail: {
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+        signal: AbortSignal;
+      }) => unknown)
     | undefined;
-  customPalette?: readonly string[] | undefined;
-  fontScale?: number;
-  tokens?: Readonly<Record<string, string>> | undefined;
-  brand?:
-    | {
-        color: string;
-        radius?: string;
-        font?: string;
-        scheme?: 'light' | 'dark';
-        borderWidth?: string;
-      }
+  menuLabel?: string | undefined;
+  overflowLabel?: string | undefined;
+  floating?: boolean;
+  mode?: 'action' | 'single' | 'multiple';
+  value?: unknown;
+  values?: unknown[] | undefined;
+  defaultValue?: unknown;
+  defaultValues?: unknown[] | undefined;
+  controlled?: boolean;
+  required?: boolean;
+  min?: number;
+  max?: number;
+  indicator?: 'fill' | 'check' | 'slider' | 'none';
+  clearable?: boolean;
+  name?: string;
+  disabled?: boolean;
+  readOnly?: boolean;
+  disabledReason?: string | undefined;
+  loading?: boolean;
+  orientation?: 'horizontal' | 'vertical';
+  attached?: boolean;
+  gap?: 'none' | 'xs' | 'sm' | 'md' | 'lg' | undefined;
+  block?: boolean;
+  equalWidth?: boolean;
+  size?: 'sm' | 'md' | 'lg' | undefined;
+  variant?:
+    | 'primary'
+    | 'secondary'
+    | 'tertiary'
+    | 'danger'
+    | 'ghost'
+    | 'link'
     | undefined;
-  nonce?: string;
-  renderBudget?: number;
-  maxPoints?: number;
-  sampling?: 'window' | 'sample' | 'cap' | 'compact';
-  windowing?: boolean;
-  windowOffset?: number;
-  animated?: boolean;
-  lazyParts?: boolean;
-  sharedObservers?: boolean;
-  lazy?: boolean;
-  emptyMessage?: string;
-  partial?: boolean;
-  partialContent?: string;
-  invalid?: boolean;
-  invalidContent?: string;
-  resizeMode?: 'none' | 'observe' | 'adapt';
-  minSize?: number;
-  fixedLocale?: string | undefined;
-  clock?:
-    | {
-        now(): number;
-        setTimeout(callback: () => void, delay: number): unknown;
-        clearTimeout(handle: unknown): void;
-      }
+  tone?:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
     | undefined;
-  focusReturn?: HTMLElement | null;
-  buttonFormatter?: ((button: HTMLElement, text: string) => string) | undefined;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
+  responsive?: 'none' | 'wrap' | 'stack';
+  breakpoint?: number;
+  overflow?: 'none' | 'menu';
+  separator?: 'none' | 'all' | 'sections';
+  iconOnly?: boolean;
+  label?: string;
+  hideLabel?: boolean;
+  sticky?: 'none' | 'top' | 'bottom';
+  stickyOffset?: number;
 };
 
 export interface WarButtonGroupProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'orientation'
-  | 'attached'
-  | 'gap'
-  | 'block'
-  | 'equalWidth'
-  | 'size'
-  | 'variant'
-  | 'tone'
-  | 'appearance'
-  | 'responsive'
-  | 'breakpoint'
-  | 'overflow'
-  | 'separator'
-  | 'iconOnly'
-  | 'label'
-  | 'hideLabel'
-  | 'sticky'
-  | 'stickyOffset'
-  | 'floating'
-  | 'mode'
-  | 'value'
-  | 'values'
-  | 'defaultValue'
-  | 'defaultValues'
-  | 'controlled'
-  | 'required'
-  | 'min'
-  | 'max'
-  | 'indicator'
-  | 'clearable'
-  | 'name'
-  | 'disabled'
-  | 'readOnly'
-  | 'disabledReason'
-  | 'loading'
-  | 'tooltipDelay'
-  | 'badgeMax'
-  | 'badgePosition'
-  | 'labelOverflow'
-  | 'confirmMode'
-  | 'actionTimeout'
-  | 'repeatDelay'
-  | 'repeatInterval'
-  | 'undoDuration'
-  | 'actionHandler'
-  | 'menuLabel'
-  | 'overflowLabel'
-  | 'locale'
-  | 'numberingSystem'
-  | 'calendar'
-  | 'timeZone'
-  | 'currency'
-  | 'unit'
-  | 'unitSystem'
-  | 'bidi'
-  | 'isolate'
-  | 'abbreviate'
-  | 'pseudoLocale'
-  | 'writingMode'
-  | 'lineHeight'
-  | 'numberFormat'
-  | 'dateFormat'
-  | 'collator'
   | 'messages'
-  | 'pattern'
-  | 'mixedValues'
-  | 'page'
-  | 'totalPages'
-  | 'siblingCount'
-  | 'rangeStart'
-  | 'rangeEnd'
-  | 'splitMenu'
-  | 'splitRemember'
-  | 'roving'
-  | 'rovingWrap'
-  | 'shortcuts'
-  | 'options'
-  | 'optionFields'
-  | 'persistKey'
-  | 'persistStorage'
-  | 'toolbar'
-  | 'toolbarPriority'
-  | 'toolbarRules'
-  | 'interaction'
-  | 'announceLevel'
-  | 'textAlternative'
-  | 'showOnFocus'
-  | 'motion'
-  | 'touchTargets'
-  | 'forcedColors'
-  | 'pointerDisabled'
-  | 'theme'
-  | 'density'
-  | 'palette'
-  | 'customPalette'
-  | 'fontScale'
-  | 'tokens'
-  | 'brand'
-  | 'nonce'
   | 'renderBudget'
   | 'maxPoints'
   | 'sampling'
@@ -353,6 +255,104 @@ export interface WarButtonGroupProps extends Omit<
   | 'clock'
   | 'focusReturn'
   | 'buttonFormatter'
+  | 'announceLevel'
+  | 'textAlternative'
+  | 'showOnFocus'
+  | 'motion'
+  | 'touchTargets'
+  | 'forcedColors'
+  | 'pointerDisabled'
+  | 'theme'
+  | 'density'
+  | 'palette'
+  | 'customPalette'
+  | 'fontScale'
+  | 'tokens'
+  | 'brand'
+  | 'nonce'
+  | 'pattern'
+  | 'mixedValues'
+  | 'page'
+  | 'totalPages'
+  | 'siblingCount'
+  | 'rangeStart'
+  | 'rangeEnd'
+  | 'splitMenu'
+  | 'splitRemember'
+  | 'roving'
+  | 'rovingWrap'
+  | 'shortcuts'
+  | 'options'
+  | 'optionFields'
+  | 'persistKey'
+  | 'persistStorage'
+  | 'toolbar'
+  | 'toolbarPriority'
+  | 'toolbarRules'
+  | 'interaction'
+  | 'locale'
+  | 'numberingSystem'
+  | 'calendar'
+  | 'timeZone'
+  | 'currency'
+  | 'unit'
+  | 'unitSystem'
+  | 'bidi'
+  | 'isolate'
+  | 'abbreviate'
+  | 'pseudoLocale'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'numberFormat'
+  | 'dateFormat'
+  | 'collator'
+  | 'tooltipDelay'
+  | 'badgeMax'
+  | 'badgePosition'
+  | 'labelOverflow'
+  | 'confirmMode'
+  | 'actionTimeout'
+  | 'repeatDelay'
+  | 'repeatInterval'
+  | 'undoDuration'
+  | 'actionHandler'
+  | 'menuLabel'
+  | 'overflowLabel'
+  | 'floating'
+  | 'mode'
+  | 'value'
+  | 'values'
+  | 'defaultValue'
+  | 'defaultValues'
+  | 'controlled'
+  | 'required'
+  | 'min'
+  | 'max'
+  | 'indicator'
+  | 'clearable'
+  | 'name'
+  | 'disabled'
+  | 'readOnly'
+  | 'disabledReason'
+  | 'loading'
+  | 'orientation'
+  | 'attached'
+  | 'gap'
+  | 'block'
+  | 'equalWidth'
+  | 'size'
+  | 'variant'
+  | 'tone'
+  | 'appearance'
+  | 'responsive'
+  | 'breakpoint'
+  | 'overflow'
+  | 'separator'
+  | 'iconOnly'
+  | 'label'
+  | 'hideLabel'
+  | 'sticky'
+  | 'stickyOffset'
   | 'onSelect'
   | 'onBlocked'
   | 'onToggle'
@@ -389,91 +389,65 @@ export interface WarButtonGroupProps extends Omit<
   | 'tooltipContent'
   | 'emptyContent'
 > {
-  orientation?: 'horizontal' | 'vertical';
-  attached?: boolean;
-  gap?: 'none' | 'xs' | 'sm' | 'md' | 'lg' | undefined;
-  block?: boolean;
-  equalWidth?: boolean;
-  size?: 'sm' | 'md' | 'lg' | undefined;
-  variant?:
-    | 'primary'
-    | 'secondary'
-    | 'tertiary'
-    | 'danger'
-    | 'ghost'
-    | 'link'
-    | undefined;
-  tone?:
-    | 'primary'
-    | 'neutral'
-    | 'success'
-    | 'warning'
-    | 'danger'
-    | 'info'
-    | undefined;
-  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
-  responsive?: 'none' | 'wrap' | 'stack';
-  breakpoint?: number;
-  overflow?: 'none' | 'menu';
-  separator?: 'none' | 'all' | 'sections';
-  iconOnly?: boolean;
-  label?: string;
-  hideLabel?: boolean;
-  sticky?: 'none' | 'top' | 'bottom';
-  stickyOffset?: number;
-  floating?: boolean;
-  mode?: 'action' | 'single' | 'multiple';
-  value?: unknown;
-  values?: unknown[] | undefined;
-  defaultValue?: unknown;
-  defaultValues?: unknown[] | undefined;
-  controlled?: boolean;
-  required?: boolean;
-  min?: number;
-  max?: number;
-  indicator?: 'fill' | 'check' | 'slider' | 'none';
-  clearable?: boolean;
-  name?: string;
-  disabled?: boolean;
-  readOnly?: boolean;
-  disabledReason?: string | undefined;
-  loading?: boolean;
-  tooltipDelay?: number;
-  badgeMax?: number;
-  badgePosition?: 'end' | 'top-end' | 'top-start';
-  labelOverflow?: 'none' | 'ellipsis' | 'wrap';
-  confirmMode?: 'inline' | 'popover';
-  actionTimeout?: number;
-  repeatDelay?: number;
-  repeatInterval?: number;
-  undoDuration?: number;
-  actionHandler?:
-    | ((detail: {
-        value: unknown;
-        index: number;
-        button: HTMLElement;
-        signal: AbortSignal;
-      }) => unknown)
-    | undefined;
-  menuLabel?: string | undefined;
-  overflowLabel?: string | undefined;
-  locale?: string | undefined;
-  numberingSystem?: string | undefined;
-  calendar?: string | undefined;
-  timeZone?: string | undefined;
-  currency?: string | undefined;
-  unit?: string | undefined;
-  unitSystem?: 'metric' | 'imperial' | undefined;
-  bidi?: 'isolate' | 'plaintext' | 'none';
-  isolate?: boolean;
-  abbreviate?: number | undefined;
-  pseudoLocale?: boolean;
-  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
-  lineHeight?: string | undefined;
-  numberFormat?: Intl.NumberFormatOptions | undefined;
-  dateFormat?: Intl.DateTimeFormatOptions | undefined;
-  collator?: Intl.CollatorOptions | undefined;
   messages?: Record<string, unknown>;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'window' | 'sample' | 'cap' | 'compact';
+  windowing?: boolean;
+  windowOffset?: number;
+  animated?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  emptyMessage?: string;
+  partial?: boolean;
+  partialContent?: string;
+  invalid?: boolean;
+  invalidContent?: string;
+  resizeMode?: 'none' | 'observe' | 'adapt';
+  minSize?: number;
+  fixedLocale?: string | undefined;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  focusReturn?: HTMLElement | null;
+  buttonFormatter?: ((button: HTMLElement, text: string) => string) | undefined;
+  announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
+  textAlternative?: 'hidden' | 'sr-only' | 'visible';
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  forcedColors?: boolean;
+  pointerDisabled?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  palette?:
+    | 'blues'
+    | 'orange-blue'
+    | 'okabe-ito'
+    | 'brand'
+    | 'sequential'
+    | 'diverging'
+    | 'categorical'
+    | 'accessible'
+    | undefined;
+  customPalette?: readonly string[] | undefined;
+  fontScale?: number;
+  tokens?: Readonly<Record<string, string>> | undefined;
+  brand?:
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+        borderWidth?: string;
+      }
+    | undefined;
+  nonce?: string;
   pattern?: 'none' | 'format' | 'segmented' | 'pager' | 'range';
   mixedValues?: unknown[] | undefined;
   page?: number;
@@ -549,64 +523,90 @@ export interface WarButtonGroupProps extends Omit<
       }[]
     | undefined;
   interaction?: boolean;
-  announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
-  textAlternative?: 'hidden' | 'sr-only' | 'visible';
-  showOnFocus?: boolean;
-  motion?: 'auto' | 'reduce' | 'full';
-  touchTargets?: boolean;
-  forcedColors?: boolean;
-  pointerDisabled?: boolean;
-  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
-  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
-  palette?:
-    | 'blues'
-    | 'orange-blue'
-    | 'okabe-ito'
-    | 'brand'
-    | 'sequential'
-    | 'diverging'
-    | 'categorical'
-    | 'accessible'
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none';
+  isolate?: boolean;
+  abbreviate?: number | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  collator?: Intl.CollatorOptions | undefined;
+  tooltipDelay?: number;
+  badgeMax?: number;
+  badgePosition?: 'end' | 'top-end' | 'top-start';
+  labelOverflow?: 'none' | 'ellipsis' | 'wrap';
+  confirmMode?: 'inline' | 'popover';
+  actionTimeout?: number;
+  repeatDelay?: number;
+  repeatInterval?: number;
+  undoDuration?: number;
+  actionHandler?:
+    | ((detail: {
+        value: unknown;
+        index: number;
+        button: HTMLElement;
+        signal: AbortSignal;
+      }) => unknown)
     | undefined;
-  customPalette?: readonly string[] | undefined;
-  fontScale?: number;
-  tokens?: Readonly<Record<string, string>> | undefined;
-  brand?:
-    | {
-        color: string;
-        radius?: string;
-        font?: string;
-        scheme?: 'light' | 'dark';
-        borderWidth?: string;
-      }
+  menuLabel?: string | undefined;
+  overflowLabel?: string | undefined;
+  floating?: boolean;
+  mode?: 'action' | 'single' | 'multiple';
+  value?: unknown;
+  values?: unknown[] | undefined;
+  defaultValue?: unknown;
+  defaultValues?: unknown[] | undefined;
+  controlled?: boolean;
+  required?: boolean;
+  min?: number;
+  max?: number;
+  indicator?: 'fill' | 'check' | 'slider' | 'none';
+  clearable?: boolean;
+  name?: string;
+  disabled?: boolean;
+  readOnly?: boolean;
+  disabledReason?: string | undefined;
+  loading?: boolean;
+  orientation?: 'horizontal' | 'vertical';
+  attached?: boolean;
+  gap?: 'none' | 'xs' | 'sm' | 'md' | 'lg' | undefined;
+  block?: boolean;
+  equalWidth?: boolean;
+  size?: 'sm' | 'md' | 'lg' | undefined;
+  variant?:
+    | 'primary'
+    | 'secondary'
+    | 'tertiary'
+    | 'danger'
+    | 'ghost'
+    | 'link'
     | undefined;
-  nonce?: string;
-  renderBudget?: number;
-  maxPoints?: number;
-  sampling?: 'window' | 'sample' | 'cap' | 'compact';
-  windowing?: boolean;
-  windowOffset?: number;
-  animated?: boolean;
-  lazyParts?: boolean;
-  sharedObservers?: boolean;
-  lazy?: boolean;
-  emptyMessage?: string;
-  partial?: boolean;
-  partialContent?: string;
-  invalid?: boolean;
-  invalidContent?: string;
-  resizeMode?: 'none' | 'observe' | 'adapt';
-  minSize?: number;
-  fixedLocale?: string | undefined;
-  clock?:
-    | {
-        now(): number;
-        setTimeout(callback: () => void, delay: number): unknown;
-        clearTimeout(handle: unknown): void;
-      }
+  tone?:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
     | undefined;
-  focusReturn?: HTMLElement | null;
-  buttonFormatter?: ((button: HTMLElement, text: string) => string) | undefined;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
+  responsive?: 'none' | 'wrap' | 'stack';
+  breakpoint?: number;
+  overflow?: 'none' | 'menu';
+  separator?: 'none' | 'all' | 'sections';
+  iconOnly?: boolean;
+  label?: string;
+  hideLabel?: boolean;
+  sticky?: 'none' | 'top' | 'bottom';
+  stickyOffset?: number;
   onSelect?: (
     event: CustomEvent<{
       value: unknown;
@@ -794,105 +794,7 @@ export interface WarButtonGroupProps extends Omit<
 export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
   function WarButtonGroup(
     {
-      orientation,
-      attached,
-      gap,
-      block,
-      equalWidth,
-      size,
-      variant,
-      tone,
-      appearance,
-      responsive,
-      breakpoint,
-      overflow,
-      separator,
-      iconOnly,
-      label,
-      hideLabel,
-      sticky,
-      stickyOffset,
-      floating,
-      mode,
-      value,
-      values,
-      defaultValue,
-      defaultValues,
-      controlled,
-      required,
-      min,
-      max,
-      indicator,
-      clearable,
-      name,
-      disabled,
-      readOnly,
-      disabledReason,
-      loading,
-      tooltipDelay,
-      badgeMax,
-      badgePosition,
-      labelOverflow,
-      confirmMode,
-      actionTimeout,
-      repeatDelay,
-      repeatInterval,
-      undoDuration,
-      actionHandler,
-      menuLabel,
-      overflowLabel,
-      locale,
-      numberingSystem,
-      calendar,
-      timeZone,
-      currency,
-      unit,
-      unitSystem,
-      bidi,
-      isolate,
-      abbreviate,
-      pseudoLocale,
-      writingMode,
-      lineHeight,
-      numberFormat,
-      dateFormat,
-      collator,
       messages,
-      pattern,
-      mixedValues,
-      page,
-      totalPages,
-      siblingCount,
-      rangeStart,
-      rangeEnd,
-      splitMenu,
-      splitRemember,
-      roving,
-      rovingWrap,
-      shortcuts,
-      options,
-      optionFields,
-      persistKey,
-      persistStorage,
-      toolbar,
-      toolbarPriority,
-      toolbarRules,
-      interaction,
-      announceLevel,
-      textAlternative,
-      showOnFocus,
-      motion,
-      touchTargets,
-      forcedColors,
-      pointerDisabled,
-      theme,
-      density,
-      palette,
-      customPalette,
-      fontScale,
-      tokens,
-      brand,
-      nonce,
       renderBudget,
       maxPoints,
       sampling,
@@ -913,6 +815,104 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       clock,
       focusReturn,
       buttonFormatter,
+      announceLevel,
+      textAlternative,
+      showOnFocus,
+      motion,
+      touchTargets,
+      forcedColors,
+      pointerDisabled,
+      theme,
+      density,
+      palette,
+      customPalette,
+      fontScale,
+      tokens,
+      brand,
+      nonce,
+      pattern,
+      mixedValues,
+      page,
+      totalPages,
+      siblingCount,
+      rangeStart,
+      rangeEnd,
+      splitMenu,
+      splitRemember,
+      roving,
+      rovingWrap,
+      shortcuts,
+      options,
+      optionFields,
+      persistKey,
+      persistStorage,
+      toolbar,
+      toolbarPriority,
+      toolbarRules,
+      interaction,
+      locale,
+      numberingSystem,
+      calendar,
+      timeZone,
+      currency,
+      unit,
+      unitSystem,
+      bidi,
+      isolate,
+      abbreviate,
+      pseudoLocale,
+      writingMode,
+      lineHeight,
+      numberFormat,
+      dateFormat,
+      collator,
+      tooltipDelay,
+      badgeMax,
+      badgePosition,
+      labelOverflow,
+      confirmMode,
+      actionTimeout,
+      repeatDelay,
+      repeatInterval,
+      undoDuration,
+      actionHandler,
+      menuLabel,
+      overflowLabel,
+      floating,
+      mode,
+      value,
+      values,
+      defaultValue,
+      defaultValues,
+      controlled,
+      required,
+      min,
+      max,
+      indicator,
+      clearable,
+      name,
+      disabled,
+      readOnly,
+      disabledReason,
+      loading,
+      orientation,
+      attached,
+      gap,
+      block,
+      equalWidth,
+      size,
+      variant,
+      tone,
+      appearance,
+      responsive,
+      breakpoint,
+      overflow,
+      separator,
+      iconOnly,
+      label,
+      hideLabel,
+      sticky,
+      stickyOffset,
       onSelect,
       onBlocked,
       onToggle,
@@ -959,105 +959,7 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (orientation !== undefined) node.orientation = orientation;
-      if (attached !== undefined) node.attached = attached;
-      if (gap !== undefined) node.gap = gap;
-      if (block !== undefined) node.block = block;
-      if (equalWidth !== undefined) node.equalWidth = equalWidth;
-      if (size !== undefined) node.size = size;
-      if (variant !== undefined) node.variant = variant;
-      if (tone !== undefined) node.tone = tone;
-      if (appearance !== undefined) node.appearance = appearance;
-      if (responsive !== undefined) node.responsive = responsive;
-      if (breakpoint !== undefined) node.breakpoint = breakpoint;
-      if (overflow !== undefined) node.overflow = overflow;
-      if (separator !== undefined) node.separator = separator;
-      if (iconOnly !== undefined) node.iconOnly = iconOnly;
-      if (label !== undefined) node.label = label;
-      if (hideLabel !== undefined) node.hideLabel = hideLabel;
-      if (sticky !== undefined) node.sticky = sticky;
-      if (stickyOffset !== undefined) node.stickyOffset = stickyOffset;
-      if (floating !== undefined) node.floating = floating;
-      if (mode !== undefined) node.mode = mode;
-      if (value !== undefined) node.value = value;
-      if (values !== undefined) node.values = values;
-      if (defaultValue !== undefined) node.defaultValue = defaultValue;
-      if (defaultValues !== undefined) node.defaultValues = defaultValues;
-      if (controlled !== undefined) node.controlled = controlled;
-      if (required !== undefined) node.required = required;
-      if (min !== undefined) node.min = min;
-      if (max !== undefined) node.max = max;
-      if (indicator !== undefined) node.indicator = indicator;
-      if (clearable !== undefined) node.clearable = clearable;
-      if (name !== undefined) node.name = name;
-      if (disabled !== undefined) node.disabled = disabled;
-      if (readOnly !== undefined) node.readOnly = readOnly;
-      if (disabledReason !== undefined) node.disabledReason = disabledReason;
-      if (loading !== undefined) node.loading = loading;
-      if (tooltipDelay !== undefined) node.tooltipDelay = tooltipDelay;
-      if (badgeMax !== undefined) node.badgeMax = badgeMax;
-      if (badgePosition !== undefined) node.badgePosition = badgePosition;
-      if (labelOverflow !== undefined) node.labelOverflow = labelOverflow;
-      if (confirmMode !== undefined) node.confirmMode = confirmMode;
-      if (actionTimeout !== undefined) node.actionTimeout = actionTimeout;
-      if (repeatDelay !== undefined) node.repeatDelay = repeatDelay;
-      if (repeatInterval !== undefined) node.repeatInterval = repeatInterval;
-      if (undoDuration !== undefined) node.undoDuration = undoDuration;
-      if (actionHandler !== undefined) node.actionHandler = actionHandler;
-      if (menuLabel !== undefined) node.menuLabel = menuLabel;
-      if (overflowLabel !== undefined) node.overflowLabel = overflowLabel;
-      if (locale !== undefined) node.locale = locale;
-      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
-      if (calendar !== undefined) node.calendar = calendar;
-      if (timeZone !== undefined) node.timeZone = timeZone;
-      if (currency !== undefined) node.currency = currency;
-      if (unit !== undefined) node.unit = unit;
-      if (unitSystem !== undefined) node.unitSystem = unitSystem;
-      if (bidi !== undefined) node.bidi = bidi;
-      if (isolate !== undefined) node.isolate = isolate;
-      if (abbreviate !== undefined) node.abbreviate = abbreviate;
-      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
-      if (writingMode !== undefined) node.writingMode = writingMode;
-      if (lineHeight !== undefined) node.lineHeight = lineHeight;
-      if (numberFormat !== undefined) node.numberFormat = numberFormat;
-      if (dateFormat !== undefined) node.dateFormat = dateFormat;
-      if (collator !== undefined) node.collator = collator;
       if (messages !== undefined) node.messages = messages;
-      if (pattern !== undefined) node.pattern = pattern;
-      if (mixedValues !== undefined) node.mixedValues = mixedValues;
-      if (page !== undefined) node.page = page;
-      if (totalPages !== undefined) node.totalPages = totalPages;
-      if (siblingCount !== undefined) node.siblingCount = siblingCount;
-      if (rangeStart !== undefined) node.rangeStart = rangeStart;
-      if (rangeEnd !== undefined) node.rangeEnd = rangeEnd;
-      if (splitMenu !== undefined) node.splitMenu = splitMenu;
-      if (splitRemember !== undefined) node.splitRemember = splitRemember;
-      if (roving !== undefined) node.roving = roving;
-      if (rovingWrap !== undefined) node.rovingWrap = rovingWrap;
-      if (shortcuts !== undefined) node.shortcuts = shortcuts;
-      if (options !== undefined) node.options = options;
-      if (optionFields !== undefined) node.optionFields = optionFields;
-      if (persistKey !== undefined) node.persistKey = persistKey;
-      if (persistStorage !== undefined) node.persistStorage = persistStorage;
-      if (toolbar !== undefined) node.toolbar = toolbar;
-      if (toolbarPriority !== undefined) node.toolbarPriority = toolbarPriority;
-      if (toolbarRules !== undefined) node.toolbarRules = toolbarRules;
-      if (interaction !== undefined) node.interaction = interaction;
-      if (announceLevel !== undefined) node.announceLevel = announceLevel;
-      if (textAlternative !== undefined) node.textAlternative = textAlternative;
-      if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
-      if (motion !== undefined) node.motion = motion;
-      if (touchTargets !== undefined) node.touchTargets = touchTargets;
-      if (forcedColors !== undefined) node.forcedColors = forcedColors;
-      if (pointerDisabled !== undefined) node.pointerDisabled = pointerDisabled;
-      if (theme !== undefined) node.theme = theme;
-      if (density !== undefined) node.density = density;
-      if (palette !== undefined) node.palette = palette;
-      if (customPalette !== undefined) node.customPalette = customPalette;
-      if (fontScale !== undefined) node.fontScale = fontScale;
-      if (tokens !== undefined) node.tokens = tokens;
-      if (brand !== undefined) node.brand = brand;
-      if (nonce !== undefined) node.nonce = nonce;
       if (renderBudget !== undefined) node.renderBudget = renderBudget;
       if (maxPoints !== undefined) node.maxPoints = maxPoints;
       if (sampling !== undefined) node.sampling = sampling;
@@ -1078,6 +980,104 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       if (clock !== undefined) node.clock = clock;
       if (focusReturn !== undefined) node.focusReturn = focusReturn;
       if (buttonFormatter !== undefined) node.buttonFormatter = buttonFormatter;
+      if (announceLevel !== undefined) node.announceLevel = announceLevel;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
+      if (motion !== undefined) node.motion = motion;
+      if (touchTargets !== undefined) node.touchTargets = touchTargets;
+      if (forcedColors !== undefined) node.forcedColors = forcedColors;
+      if (pointerDisabled !== undefined) node.pointerDisabled = pointerDisabled;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (palette !== undefined) node.palette = palette;
+      if (customPalette !== undefined) node.customPalette = customPalette;
+      if (fontScale !== undefined) node.fontScale = fontScale;
+      if (tokens !== undefined) node.tokens = tokens;
+      if (brand !== undefined) node.brand = brand;
+      if (nonce !== undefined) node.nonce = nonce;
+      if (pattern !== undefined) node.pattern = pattern;
+      if (mixedValues !== undefined) node.mixedValues = mixedValues;
+      if (page !== undefined) node.page = page;
+      if (totalPages !== undefined) node.totalPages = totalPages;
+      if (siblingCount !== undefined) node.siblingCount = siblingCount;
+      if (rangeStart !== undefined) node.rangeStart = rangeStart;
+      if (rangeEnd !== undefined) node.rangeEnd = rangeEnd;
+      if (splitMenu !== undefined) node.splitMenu = splitMenu;
+      if (splitRemember !== undefined) node.splitRemember = splitRemember;
+      if (roving !== undefined) node.roving = roving;
+      if (rovingWrap !== undefined) node.rovingWrap = rovingWrap;
+      if (shortcuts !== undefined) node.shortcuts = shortcuts;
+      if (options !== undefined) node.options = options;
+      if (optionFields !== undefined) node.optionFields = optionFields;
+      if (persistKey !== undefined) node.persistKey = persistKey;
+      if (persistStorage !== undefined) node.persistStorage = persistStorage;
+      if (toolbar !== undefined) node.toolbar = toolbar;
+      if (toolbarPriority !== undefined) node.toolbarPriority = toolbarPriority;
+      if (toolbarRules !== undefined) node.toolbarRules = toolbarRules;
+      if (interaction !== undefined) node.interaction = interaction;
+      if (locale !== undefined) node.locale = locale;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (unitSystem !== undefined) node.unitSystem = unitSystem;
+      if (bidi !== undefined) node.bidi = bidi;
+      if (isolate !== undefined) node.isolate = isolate;
+      if (abbreviate !== undefined) node.abbreviate = abbreviate;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (collator !== undefined) node.collator = collator;
+      if (tooltipDelay !== undefined) node.tooltipDelay = tooltipDelay;
+      if (badgeMax !== undefined) node.badgeMax = badgeMax;
+      if (badgePosition !== undefined) node.badgePosition = badgePosition;
+      if (labelOverflow !== undefined) node.labelOverflow = labelOverflow;
+      if (confirmMode !== undefined) node.confirmMode = confirmMode;
+      if (actionTimeout !== undefined) node.actionTimeout = actionTimeout;
+      if (repeatDelay !== undefined) node.repeatDelay = repeatDelay;
+      if (repeatInterval !== undefined) node.repeatInterval = repeatInterval;
+      if (undoDuration !== undefined) node.undoDuration = undoDuration;
+      if (actionHandler !== undefined) node.actionHandler = actionHandler;
+      if (menuLabel !== undefined) node.menuLabel = menuLabel;
+      if (overflowLabel !== undefined) node.overflowLabel = overflowLabel;
+      if (floating !== undefined) node.floating = floating;
+      if (mode !== undefined) node.mode = mode;
+      if (value !== undefined) node.value = value;
+      if (values !== undefined) node.values = values;
+      if (defaultValue !== undefined) node.defaultValue = defaultValue;
+      if (defaultValues !== undefined) node.defaultValues = defaultValues;
+      if (controlled !== undefined) node.controlled = controlled;
+      if (required !== undefined) node.required = required;
+      if (min !== undefined) node.min = min;
+      if (max !== undefined) node.max = max;
+      if (indicator !== undefined) node.indicator = indicator;
+      if (clearable !== undefined) node.clearable = clearable;
+      if (name !== undefined) node.name = name;
+      if (disabled !== undefined) node.disabled = disabled;
+      if (readOnly !== undefined) node.readOnly = readOnly;
+      if (disabledReason !== undefined) node.disabledReason = disabledReason;
+      if (loading !== undefined) node.loading = loading;
+      if (orientation !== undefined) node.orientation = orientation;
+      if (attached !== undefined) node.attached = attached;
+      if (gap !== undefined) node.gap = gap;
+      if (block !== undefined) node.block = block;
+      if (equalWidth !== undefined) node.equalWidth = equalWidth;
+      if (size !== undefined) node.size = size;
+      if (variant !== undefined) node.variant = variant;
+      if (tone !== undefined) node.tone = tone;
+      if (appearance !== undefined) node.appearance = appearance;
+      if (responsive !== undefined) node.responsive = responsive;
+      if (breakpoint !== undefined) node.breakpoint = breakpoint;
+      if (overflow !== undefined) node.overflow = overflow;
+      if (separator !== undefined) node.separator = separator;
+      if (iconOnly !== undefined) node.iconOnly = iconOnly;
+      if (label !== undefined) node.label = label;
+      if (hideLabel !== undefined) node.hideLabel = hideLabel;
+      if (sticky !== undefined) node.sticky = sticky;
+      if (stickyOffset !== undefined) node.stickyOffset = stickyOffset;
       const handleonSelect = (event: Event) => {
         onSelect?.(
           event as CustomEvent<{
