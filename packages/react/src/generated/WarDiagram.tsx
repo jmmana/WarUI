@@ -29,6 +29,83 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  a11yArrowNavigation?: 'spatial' | 'order' | 'off';
+  a11yDirectionalCone?: number;
+  a11yWrap?: boolean;
+  a11yContainerRole?: 'application' | 'graphics-document' | 'group';
+  a11yNodeRoleDescription?: string;
+  a11yEdgeRoleDescription?: string;
+  a11yConnectionCounts?: boolean;
+  a11yGetNodeLabel?: ((node: DiagramNode) => string | undefined) | undefined;
+  a11yGetEdgeLabel?:
+    ((connector: DiagramConnector) => string | undefined) | undefined;
+  a11yGetItemDescription?:
+    | ((item: { kind: 'node' | 'edge'; id: string }) => string | undefined)
+    | undefined;
+  nodeFields?: DiagramNodeFields;
+  edgeFields?: DiagramEdgeFields;
+  reconcile?: DiagramReconcileMode;
+  preserveLayoutOnUpdate?: boolean;
+  showTypes?: boolean;
+  groupPadding?: number;
+  showGroupBorder?: boolean;
+  collapsedSize?: { width: number; height: number };
+  motion?: boolean;
+  animatedEdges?: boolean;
+  relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
+  allowSelfReference?: boolean;
+  searchEnabled?: boolean;
+  searchCaseSensitive?: boolean;
+  searchWholeWord?: boolean;
+  searchIncludeEdges?: boolean;
+  searchDimNonMatches?: boolean;
+  searchDimOpacity?: number;
+  searchWrapAround?: boolean;
+  searchAutoFocusMatch?: boolean;
+  theme?: DiagramThemeName;
+  themeTransition?: boolean;
+  animation?: DiagramAnimationConfig;
+  locale?: string;
+  messages?: DiagramMessages;
+  fallbackLocales?: readonly string[];
+  showMessageKeys?: boolean;
+  textDirection?: DiagramTextDirectionOption;
+  a11yEnabled?: boolean;
+  a11yEntryNode?: string;
+  a11yRememberLastFocus?: boolean;
+  adaptiveGrid?: boolean;
+  zoomStep?: number;
+  zoomPresets?: readonly number[];
+  pageWidth?: number;
+  pageHeight?: number;
+  autoExpandPages?: boolean;
+  clampNodesToCanvas?: boolean;
+  showMinimap?: boolean;
+  autoPanEnabled?: boolean;
+  autoPanEdgeSize?: number;
+  autoPanMaxSpeed?: number;
+  touchOneFingerAction?: 'pan' | 'select' | 'none';
+  touchInertia?: boolean;
+  touchInertiaFriction?: number;
+  motionPolicy?: 'system' | 'always' | 'never';
+  motionDuration?: number;
+  motionEasing?: string;
+  showAnchors?: boolean;
+  styleClasses?: Record<string, DiagramNodeStyle>;
+  shapeDefaults?: Record<string, DiagramNodeStyle>;
+  highlightedIds?: string[];
+  renderShadows?: boolean;
+  highContrast?: 'auto' | 'on' | 'off';
+  connectorDefaults?: Partial<
+    Omit<DiagramConnector, 'id' | 'source' | 'target'>
+  >;
+  selectedConnectorIds?: string[];
+  connectorHitWidth?: number;
+  connectorsSelectable?: boolean;
+  parallelSpacing?: number;
+  decoratorScaleWithStroke?: boolean;
+  dashScaleWithStroke?: boolean;
+  snapToGrid?: number;
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
@@ -81,93 +158,88 @@ type NativeElement = HTMLElement & {
   virtualizationEnabled?: boolean;
   virtualizationBuffer?: number;
   wheelZoomSensitivity?: number;
-  adaptiveGrid?: boolean;
-  zoomStep?: number;
-  zoomPresets?: readonly number[];
-  pageWidth?: number;
-  pageHeight?: number;
-  autoExpandPages?: boolean;
-  clampNodesToCanvas?: boolean;
-  showMinimap?: boolean;
-  autoPanEnabled?: boolean;
-  autoPanEdgeSize?: number;
-  autoPanMaxSpeed?: number;
-  touchOneFingerAction?: 'pan' | 'select' | 'none';
-  touchInertia?: boolean;
-  touchInertiaFriction?: number;
-  motionPolicy?: 'system' | 'always' | 'never';
-  motionDuration?: number;
-  motionEasing?: string;
-  showAnchors?: boolean;
-  styleClasses?: Record<string, DiagramNodeStyle>;
-  shapeDefaults?: Record<string, DiagramNodeStyle>;
-  highlightedIds?: string[];
-  renderShadows?: boolean;
-  highContrast?: 'auto' | 'on' | 'off';
-  connectorDefaults?: Partial<
-    Omit<DiagramConnector, 'id' | 'source' | 'target'>
-  >;
-  selectedConnectorIds?: string[];
-  connectorHitWidth?: number;
-  connectorsSelectable?: boolean;
-  parallelSpacing?: number;
-  decoratorScaleWithStroke?: boolean;
-  dashScaleWithStroke?: boolean;
-  snapToGrid?: number;
-  motion?: boolean;
-  animatedEdges?: boolean;
-  relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
-  allowSelfReference?: boolean;
-  searchEnabled?: boolean;
-  searchCaseSensitive?: boolean;
-  searchWholeWord?: boolean;
-  searchIncludeEdges?: boolean;
-  searchDimNonMatches?: boolean;
-  searchDimOpacity?: number;
-  searchWrapAround?: boolean;
-  searchAutoFocusMatch?: boolean;
-  theme?: DiagramThemeName;
-  themeTransition?: boolean;
-  animation?: DiagramAnimationConfig;
-  locale?: string;
-  messages?: DiagramMessages;
-  fallbackLocales?: readonly string[];
-  showMessageKeys?: boolean;
-  textDirection?: DiagramTextDirectionOption;
-  a11yEnabled?: boolean;
-  a11yEntryNode?: string;
-  a11yRememberLastFocus?: boolean;
-  a11yArrowNavigation?: 'spatial' | 'order' | 'off';
-  a11yDirectionalCone?: number;
-  a11yWrap?: boolean;
-  a11yContainerRole?: 'application' | 'graphics-document' | 'group';
-  a11yNodeRoleDescription?: string;
-  a11yEdgeRoleDescription?: string;
-  a11yConnectionCounts?: boolean;
-  a11yGetNodeLabel?: ((node: DiagramNode) => string | undefined) | undefined;
-  a11yGetEdgeLabel?:
-    ((connector: DiagramConnector) => string | undefined) | undefined;
-  a11yGetItemDescription?:
-    | ((item: { kind: 'node' | 'edge'; id: string }) => string | undefined)
-    | undefined;
-  nodeFields?: DiagramNodeFields;
-  edgeFields?: DiagramEdgeFields;
-  reconcile?: DiagramReconcileMode;
-  preserveLayoutOnUpdate?: boolean;
   layout?: DiagramLayoutOptions;
-  showTypes?: boolean;
-  groupPadding?: number;
-  showGroupBorder?: boolean;
-  collapsedSize?: { width: number; height: number };
-  edges?: DiagramConnector[];
-  options?: Record<string, unknown> | undefined;
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
+  edges?: DiagramConnector[];
+  options?: Record<string, unknown> | undefined;
   layers?: readonly DiagramLayer[];
 };
 
 export interface WarDiagramProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'a11yArrowNavigation'
+  | 'a11yDirectionalCone'
+  | 'a11yWrap'
+  | 'a11yContainerRole'
+  | 'a11yNodeRoleDescription'
+  | 'a11yEdgeRoleDescription'
+  | 'a11yConnectionCounts'
+  | 'a11yGetNodeLabel'
+  | 'a11yGetEdgeLabel'
+  | 'a11yGetItemDescription'
+  | 'nodeFields'
+  | 'edgeFields'
+  | 'reconcile'
+  | 'preserveLayoutOnUpdate'
+  | 'showTypes'
+  | 'groupPadding'
+  | 'showGroupBorder'
+  | 'collapsedSize'
+  | 'motion'
+  | 'animatedEdges'
+  | 'relationshipRouting'
+  | 'allowSelfReference'
+  | 'searchEnabled'
+  | 'searchCaseSensitive'
+  | 'searchWholeWord'
+  | 'searchIncludeEdges'
+  | 'searchDimNonMatches'
+  | 'searchDimOpacity'
+  | 'searchWrapAround'
+  | 'searchAutoFocusMatch'
+  | 'theme'
+  | 'themeTransition'
+  | 'animation'
+  | 'locale'
+  | 'messages'
+  | 'fallbackLocales'
+  | 'showMessageKeys'
+  | 'textDirection'
+  | 'a11yEnabled'
+  | 'a11yEntryNode'
+  | 'a11yRememberLastFocus'
+  | 'adaptiveGrid'
+  | 'zoomStep'
+  | 'zoomPresets'
+  | 'pageWidth'
+  | 'pageHeight'
+  | 'autoExpandPages'
+  | 'clampNodesToCanvas'
+  | 'showMinimap'
+  | 'autoPanEnabled'
+  | 'autoPanEdgeSize'
+  | 'autoPanMaxSpeed'
+  | 'touchOneFingerAction'
+  | 'touchInertia'
+  | 'touchInertiaFriction'
+  | 'motionPolicy'
+  | 'motionDuration'
+  | 'motionEasing'
+  | 'showAnchors'
+  | 'styleClasses'
+  | 'shapeDefaults'
+  | 'highlightedIds'
+  | 'renderShadows'
+  | 'highContrast'
+  | 'connectorDefaults'
+  | 'selectedConnectorIds'
+  | 'connectorHitWidth'
+  | 'connectorsSelectable'
+  | 'parallelSpacing'
+  | 'decoratorScaleWithStroke'
+  | 'dashScaleWithStroke'
+  | 'snapToGrid'
   | 'model'
   | 'viewport'
   | 'selectedIds'
@@ -208,83 +280,11 @@ export interface WarDiagramProps extends Omit<
   | 'virtualizationEnabled'
   | 'virtualizationBuffer'
   | 'wheelZoomSensitivity'
-  | 'adaptiveGrid'
-  | 'zoomStep'
-  | 'zoomPresets'
-  | 'pageWidth'
-  | 'pageHeight'
-  | 'autoExpandPages'
-  | 'clampNodesToCanvas'
-  | 'showMinimap'
-  | 'autoPanEnabled'
-  | 'autoPanEdgeSize'
-  | 'autoPanMaxSpeed'
-  | 'touchOneFingerAction'
-  | 'touchInertia'
-  | 'touchInertiaFriction'
-  | 'motionPolicy'
-  | 'motionDuration'
-  | 'motionEasing'
-  | 'showAnchors'
-  | 'styleClasses'
-  | 'shapeDefaults'
-  | 'highlightedIds'
-  | 'renderShadows'
-  | 'highContrast'
-  | 'connectorDefaults'
-  | 'selectedConnectorIds'
-  | 'connectorHitWidth'
-  | 'connectorsSelectable'
-  | 'parallelSpacing'
-  | 'decoratorScaleWithStroke'
-  | 'dashScaleWithStroke'
-  | 'snapToGrid'
-  | 'motion'
-  | 'animatedEdges'
-  | 'relationshipRouting'
-  | 'allowSelfReference'
-  | 'searchEnabled'
-  | 'searchCaseSensitive'
-  | 'searchWholeWord'
-  | 'searchIncludeEdges'
-  | 'searchDimNonMatches'
-  | 'searchDimOpacity'
-  | 'searchWrapAround'
-  | 'searchAutoFocusMatch'
-  | 'theme'
-  | 'themeTransition'
-  | 'animation'
-  | 'locale'
-  | 'messages'
-  | 'fallbackLocales'
-  | 'showMessageKeys'
-  | 'textDirection'
-  | 'a11yEnabled'
-  | 'a11yEntryNode'
-  | 'a11yRememberLastFocus'
-  | 'a11yArrowNavigation'
-  | 'a11yDirectionalCone'
-  | 'a11yWrap'
-  | 'a11yContainerRole'
-  | 'a11yNodeRoleDescription'
-  | 'a11yEdgeRoleDescription'
-  | 'a11yConnectionCounts'
-  | 'a11yGetNodeLabel'
-  | 'a11yGetEdgeLabel'
-  | 'a11yGetItemDescription'
-  | 'nodeFields'
-  | 'edgeFields'
-  | 'reconcile'
-  | 'preserveLayoutOnUpdate'
   | 'layout'
-  | 'showTypes'
-  | 'groupPadding'
-  | 'showGroupBorder'
-  | 'collapsedSize'
-  | 'edges'
-  | 'options'
   | 'nodes'
   | 'connectors'
+  | 'edges'
+  | 'options'
   | 'layers'
   | 'onViewportChange'
   | 'onLayoutStart'
@@ -319,6 +319,83 @@ export interface WarDiagramProps extends Omit<
   | 'onShapeChange'
   | 'onNodeStateChange'
 > {
+  a11yArrowNavigation?: 'spatial' | 'order' | 'off';
+  a11yDirectionalCone?: number;
+  a11yWrap?: boolean;
+  a11yContainerRole?: 'application' | 'graphics-document' | 'group';
+  a11yNodeRoleDescription?: string;
+  a11yEdgeRoleDescription?: string;
+  a11yConnectionCounts?: boolean;
+  a11yGetNodeLabel?: ((node: DiagramNode) => string | undefined) | undefined;
+  a11yGetEdgeLabel?:
+    ((connector: DiagramConnector) => string | undefined) | undefined;
+  a11yGetItemDescription?:
+    | ((item: { kind: 'node' | 'edge'; id: string }) => string | undefined)
+    | undefined;
+  nodeFields?: DiagramNodeFields;
+  edgeFields?: DiagramEdgeFields;
+  reconcile?: DiagramReconcileMode;
+  preserveLayoutOnUpdate?: boolean;
+  showTypes?: boolean;
+  groupPadding?: number;
+  showGroupBorder?: boolean;
+  collapsedSize?: { width: number; height: number };
+  motion?: boolean;
+  animatedEdges?: boolean;
+  relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
+  allowSelfReference?: boolean;
+  searchEnabled?: boolean;
+  searchCaseSensitive?: boolean;
+  searchWholeWord?: boolean;
+  searchIncludeEdges?: boolean;
+  searchDimNonMatches?: boolean;
+  searchDimOpacity?: number;
+  searchWrapAround?: boolean;
+  searchAutoFocusMatch?: boolean;
+  theme?: DiagramThemeName;
+  themeTransition?: boolean;
+  animation?: DiagramAnimationConfig;
+  locale?: string;
+  messages?: DiagramMessages;
+  fallbackLocales?: readonly string[];
+  showMessageKeys?: boolean;
+  textDirection?: DiagramTextDirectionOption;
+  a11yEnabled?: boolean;
+  a11yEntryNode?: string;
+  a11yRememberLastFocus?: boolean;
+  adaptiveGrid?: boolean;
+  zoomStep?: number;
+  zoomPresets?: readonly number[];
+  pageWidth?: number;
+  pageHeight?: number;
+  autoExpandPages?: boolean;
+  clampNodesToCanvas?: boolean;
+  showMinimap?: boolean;
+  autoPanEnabled?: boolean;
+  autoPanEdgeSize?: number;
+  autoPanMaxSpeed?: number;
+  touchOneFingerAction?: 'pan' | 'select' | 'none';
+  touchInertia?: boolean;
+  touchInertiaFriction?: number;
+  motionPolicy?: 'system' | 'always' | 'never';
+  motionDuration?: number;
+  motionEasing?: string;
+  showAnchors?: boolean;
+  styleClasses?: Record<string, DiagramNodeStyle>;
+  shapeDefaults?: Record<string, DiagramNodeStyle>;
+  highlightedIds?: string[];
+  renderShadows?: boolean;
+  highContrast?: 'auto' | 'on' | 'off';
+  connectorDefaults?: Partial<
+    Omit<DiagramConnector, 'id' | 'source' | 'target'>
+  >;
+  selectedConnectorIds?: string[];
+  connectorHitWidth?: number;
+  connectorsSelectable?: boolean;
+  parallelSpacing?: number;
+  decoratorScaleWithStroke?: boolean;
+  dashScaleWithStroke?: boolean;
+  snapToGrid?: number;
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
@@ -371,88 +448,11 @@ export interface WarDiagramProps extends Omit<
   virtualizationEnabled?: boolean;
   virtualizationBuffer?: number;
   wheelZoomSensitivity?: number;
-  adaptiveGrid?: boolean;
-  zoomStep?: number;
-  zoomPresets?: readonly number[];
-  pageWidth?: number;
-  pageHeight?: number;
-  autoExpandPages?: boolean;
-  clampNodesToCanvas?: boolean;
-  showMinimap?: boolean;
-  autoPanEnabled?: boolean;
-  autoPanEdgeSize?: number;
-  autoPanMaxSpeed?: number;
-  touchOneFingerAction?: 'pan' | 'select' | 'none';
-  touchInertia?: boolean;
-  touchInertiaFriction?: number;
-  motionPolicy?: 'system' | 'always' | 'never';
-  motionDuration?: number;
-  motionEasing?: string;
-  showAnchors?: boolean;
-  styleClasses?: Record<string, DiagramNodeStyle>;
-  shapeDefaults?: Record<string, DiagramNodeStyle>;
-  highlightedIds?: string[];
-  renderShadows?: boolean;
-  highContrast?: 'auto' | 'on' | 'off';
-  connectorDefaults?: Partial<
-    Omit<DiagramConnector, 'id' | 'source' | 'target'>
-  >;
-  selectedConnectorIds?: string[];
-  connectorHitWidth?: number;
-  connectorsSelectable?: boolean;
-  parallelSpacing?: number;
-  decoratorScaleWithStroke?: boolean;
-  dashScaleWithStroke?: boolean;
-  snapToGrid?: number;
-  motion?: boolean;
-  animatedEdges?: boolean;
-  relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
-  allowSelfReference?: boolean;
-  searchEnabled?: boolean;
-  searchCaseSensitive?: boolean;
-  searchWholeWord?: boolean;
-  searchIncludeEdges?: boolean;
-  searchDimNonMatches?: boolean;
-  searchDimOpacity?: number;
-  searchWrapAround?: boolean;
-  searchAutoFocusMatch?: boolean;
-  theme?: DiagramThemeName;
-  themeTransition?: boolean;
-  animation?: DiagramAnimationConfig;
-  locale?: string;
-  messages?: DiagramMessages;
-  fallbackLocales?: readonly string[];
-  showMessageKeys?: boolean;
-  textDirection?: DiagramTextDirectionOption;
-  a11yEnabled?: boolean;
-  a11yEntryNode?: string;
-  a11yRememberLastFocus?: boolean;
-  a11yArrowNavigation?: 'spatial' | 'order' | 'off';
-  a11yDirectionalCone?: number;
-  a11yWrap?: boolean;
-  a11yContainerRole?: 'application' | 'graphics-document' | 'group';
-  a11yNodeRoleDescription?: string;
-  a11yEdgeRoleDescription?: string;
-  a11yConnectionCounts?: boolean;
-  a11yGetNodeLabel?: ((node: DiagramNode) => string | undefined) | undefined;
-  a11yGetEdgeLabel?:
-    ((connector: DiagramConnector) => string | undefined) | undefined;
-  a11yGetItemDescription?:
-    | ((item: { kind: 'node' | 'edge'; id: string }) => string | undefined)
-    | undefined;
-  nodeFields?: DiagramNodeFields;
-  edgeFields?: DiagramEdgeFields;
-  reconcile?: DiagramReconcileMode;
-  preserveLayoutOnUpdate?: boolean;
   layout?: DiagramLayoutOptions;
-  showTypes?: boolean;
-  groupPadding?: number;
-  showGroupBorder?: boolean;
-  collapsedSize?: { width: number; height: number };
-  edges?: DiagramConnector[];
-  options?: Record<string, unknown> | undefined;
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
+  edges?: DiagramConnector[];
+  options?: Record<string, unknown> | undefined;
   layers?: readonly DiagramLayer[];
   onViewportChange?: (
     event: CustomEvent<{
@@ -550,6 +550,78 @@ export interface WarDiagramProps extends Omit<
 export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
   function WarDiagram(
     {
+      a11yArrowNavigation,
+      a11yDirectionalCone,
+      a11yWrap,
+      a11yContainerRole,
+      a11yNodeRoleDescription,
+      a11yEdgeRoleDescription,
+      a11yConnectionCounts,
+      a11yGetNodeLabel,
+      a11yGetEdgeLabel,
+      a11yGetItemDescription,
+      nodeFields,
+      edgeFields,
+      reconcile,
+      preserveLayoutOnUpdate,
+      showTypes,
+      groupPadding,
+      showGroupBorder,
+      collapsedSize,
+      motion,
+      animatedEdges,
+      relationshipRouting,
+      allowSelfReference,
+      searchEnabled,
+      searchCaseSensitive,
+      searchWholeWord,
+      searchIncludeEdges,
+      searchDimNonMatches,
+      searchDimOpacity,
+      searchWrapAround,
+      searchAutoFocusMatch,
+      theme,
+      themeTransition,
+      animation,
+      locale,
+      messages,
+      fallbackLocales,
+      showMessageKeys,
+      textDirection,
+      a11yEnabled,
+      a11yEntryNode,
+      a11yRememberLastFocus,
+      adaptiveGrid,
+      zoomStep,
+      zoomPresets,
+      pageWidth,
+      pageHeight,
+      autoExpandPages,
+      clampNodesToCanvas,
+      showMinimap,
+      autoPanEnabled,
+      autoPanEdgeSize,
+      autoPanMaxSpeed,
+      touchOneFingerAction,
+      touchInertia,
+      touchInertiaFriction,
+      motionPolicy,
+      motionDuration,
+      motionEasing,
+      showAnchors,
+      styleClasses,
+      shapeDefaults,
+      highlightedIds,
+      renderShadows,
+      highContrast,
+      connectorDefaults,
+      selectedConnectorIds,
+      connectorHitWidth,
+      connectorsSelectable,
+      parallelSpacing,
+      decoratorScaleWithStroke,
+      dashScaleWithStroke,
+      snapToGrid,
       model,
       viewport,
       selectedIds,
@@ -590,83 +662,11 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       virtualizationEnabled,
       virtualizationBuffer,
       wheelZoomSensitivity,
-      adaptiveGrid,
-      zoomStep,
-      zoomPresets,
-      pageWidth,
-      pageHeight,
-      autoExpandPages,
-      clampNodesToCanvas,
-      showMinimap,
-      autoPanEnabled,
-      autoPanEdgeSize,
-      autoPanMaxSpeed,
-      touchOneFingerAction,
-      touchInertia,
-      touchInertiaFriction,
-      motionPolicy,
-      motionDuration,
-      motionEasing,
-      showAnchors,
-      styleClasses,
-      shapeDefaults,
-      highlightedIds,
-      renderShadows,
-      highContrast,
-      connectorDefaults,
-      selectedConnectorIds,
-      connectorHitWidth,
-      connectorsSelectable,
-      parallelSpacing,
-      decoratorScaleWithStroke,
-      dashScaleWithStroke,
-      snapToGrid,
-      motion,
-      animatedEdges,
-      relationshipRouting,
-      allowSelfReference,
-      searchEnabled,
-      searchCaseSensitive,
-      searchWholeWord,
-      searchIncludeEdges,
-      searchDimNonMatches,
-      searchDimOpacity,
-      searchWrapAround,
-      searchAutoFocusMatch,
-      theme,
-      themeTransition,
-      animation,
-      locale,
-      messages,
-      fallbackLocales,
-      showMessageKeys,
-      textDirection,
-      a11yEnabled,
-      a11yEntryNode,
-      a11yRememberLastFocus,
-      a11yArrowNavigation,
-      a11yDirectionalCone,
-      a11yWrap,
-      a11yContainerRole,
-      a11yNodeRoleDescription,
-      a11yEdgeRoleDescription,
-      a11yConnectionCounts,
-      a11yGetNodeLabel,
-      a11yGetEdgeLabel,
-      a11yGetItemDescription,
-      nodeFields,
-      edgeFields,
-      reconcile,
-      preserveLayoutOnUpdate,
       layout,
-      showTypes,
-      groupPadding,
-      showGroupBorder,
-      collapsedSize,
-      edges,
-      options,
       nodes,
       connectors,
+      edges,
+      options,
       layers,
       onViewportChange,
       onLayoutStart,
@@ -710,6 +710,106 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (a11yArrowNavigation !== undefined)
+        node.a11yArrowNavigation = a11yArrowNavigation;
+      if (a11yDirectionalCone !== undefined)
+        node.a11yDirectionalCone = a11yDirectionalCone;
+      if (a11yWrap !== undefined) node.a11yWrap = a11yWrap;
+      if (a11yContainerRole !== undefined)
+        node.a11yContainerRole = a11yContainerRole;
+      if (a11yNodeRoleDescription !== undefined)
+        node.a11yNodeRoleDescription = a11yNodeRoleDescription;
+      if (a11yEdgeRoleDescription !== undefined)
+        node.a11yEdgeRoleDescription = a11yEdgeRoleDescription;
+      if (a11yConnectionCounts !== undefined)
+        node.a11yConnectionCounts = a11yConnectionCounts;
+      if (a11yGetNodeLabel !== undefined)
+        node.a11yGetNodeLabel = a11yGetNodeLabel;
+      if (a11yGetEdgeLabel !== undefined)
+        node.a11yGetEdgeLabel = a11yGetEdgeLabel;
+      if (a11yGetItemDescription !== undefined)
+        node.a11yGetItemDescription = a11yGetItemDescription;
+      if (nodeFields !== undefined) node.nodeFields = nodeFields;
+      if (edgeFields !== undefined) node.edgeFields = edgeFields;
+      if (reconcile !== undefined) node.reconcile = reconcile;
+      if (preserveLayoutOnUpdate !== undefined)
+        node.preserveLayoutOnUpdate = preserveLayoutOnUpdate;
+      if (showTypes !== undefined) node.showTypes = showTypes;
+      if (groupPadding !== undefined) node.groupPadding = groupPadding;
+      if (showGroupBorder !== undefined) node.showGroupBorder = showGroupBorder;
+      if (collapsedSize !== undefined) node.collapsedSize = collapsedSize;
+      if (motion !== undefined) node.motion = motion;
+      if (animatedEdges !== undefined) node.animatedEdges = animatedEdges;
+      if (relationshipRouting !== undefined)
+        node.relationshipRouting = relationshipRouting;
+      if (allowSelfReference !== undefined)
+        node.allowSelfReference = allowSelfReference;
+      if (searchEnabled !== undefined) node.searchEnabled = searchEnabled;
+      if (searchCaseSensitive !== undefined)
+        node.searchCaseSensitive = searchCaseSensitive;
+      if (searchWholeWord !== undefined) node.searchWholeWord = searchWholeWord;
+      if (searchIncludeEdges !== undefined)
+        node.searchIncludeEdges = searchIncludeEdges;
+      if (searchDimNonMatches !== undefined)
+        node.searchDimNonMatches = searchDimNonMatches;
+      if (searchDimOpacity !== undefined)
+        node.searchDimOpacity = searchDimOpacity;
+      if (searchWrapAround !== undefined)
+        node.searchWrapAround = searchWrapAround;
+      if (searchAutoFocusMatch !== undefined)
+        node.searchAutoFocusMatch = searchAutoFocusMatch;
+      if (theme !== undefined) node.theme = theme;
+      if (themeTransition !== undefined) node.themeTransition = themeTransition;
+      if (animation !== undefined) node.animation = animation;
+      if (locale !== undefined) node.locale = locale;
+      if (messages !== undefined) node.messages = messages;
+      if (fallbackLocales !== undefined) node.fallbackLocales = fallbackLocales;
+      if (showMessageKeys !== undefined) node.showMessageKeys = showMessageKeys;
+      if (textDirection !== undefined) node.textDirection = textDirection;
+      if (a11yEnabled !== undefined) node.a11yEnabled = a11yEnabled;
+      if (a11yEntryNode !== undefined) node.a11yEntryNode = a11yEntryNode;
+      if (a11yRememberLastFocus !== undefined)
+        node.a11yRememberLastFocus = a11yRememberLastFocus;
+      if (adaptiveGrid !== undefined) node.adaptiveGrid = adaptiveGrid;
+      if (zoomStep !== undefined) node.zoomStep = zoomStep;
+      if (zoomPresets !== undefined) node.zoomPresets = zoomPresets;
+      if (pageWidth !== undefined) node.pageWidth = pageWidth;
+      if (pageHeight !== undefined) node.pageHeight = pageHeight;
+      if (autoExpandPages !== undefined) node.autoExpandPages = autoExpandPages;
+      if (clampNodesToCanvas !== undefined)
+        node.clampNodesToCanvas = clampNodesToCanvas;
+      if (showMinimap !== undefined) node.showMinimap = showMinimap;
+      if (autoPanEnabled !== undefined) node.autoPanEnabled = autoPanEnabled;
+      if (autoPanEdgeSize !== undefined) node.autoPanEdgeSize = autoPanEdgeSize;
+      if (autoPanMaxSpeed !== undefined) node.autoPanMaxSpeed = autoPanMaxSpeed;
+      if (touchOneFingerAction !== undefined)
+        node.touchOneFingerAction = touchOneFingerAction;
+      if (touchInertia !== undefined) node.touchInertia = touchInertia;
+      if (touchInertiaFriction !== undefined)
+        node.touchInertiaFriction = touchInertiaFriction;
+      if (motionPolicy !== undefined) node.motionPolicy = motionPolicy;
+      if (motionDuration !== undefined) node.motionDuration = motionDuration;
+      if (motionEasing !== undefined) node.motionEasing = motionEasing;
+      if (showAnchors !== undefined) node.showAnchors = showAnchors;
+      if (styleClasses !== undefined) node.styleClasses = styleClasses;
+      if (shapeDefaults !== undefined) node.shapeDefaults = shapeDefaults;
+      if (highlightedIds !== undefined) node.highlightedIds = highlightedIds;
+      if (renderShadows !== undefined) node.renderShadows = renderShadows;
+      if (highContrast !== undefined) node.highContrast = highContrast;
+      if (connectorDefaults !== undefined)
+        node.connectorDefaults = connectorDefaults;
+      if (selectedConnectorIds !== undefined)
+        node.selectedConnectorIds = selectedConnectorIds;
+      if (connectorHitWidth !== undefined)
+        node.connectorHitWidth = connectorHitWidth;
+      if (connectorsSelectable !== undefined)
+        node.connectorsSelectable = connectorsSelectable;
+      if (parallelSpacing !== undefined) node.parallelSpacing = parallelSpacing;
+      if (decoratorScaleWithStroke !== undefined)
+        node.decoratorScaleWithStroke = decoratorScaleWithStroke;
+      if (dashScaleWithStroke !== undefined)
+        node.dashScaleWithStroke = dashScaleWithStroke;
+      if (snapToGrid !== undefined) node.snapToGrid = snapToGrid;
       if (model !== undefined) node.model = model;
       if (viewport !== undefined) node.viewport = viewport;
       if (selectedIds !== undefined) node.selectedIds = selectedIds;
@@ -760,111 +860,11 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         node.virtualizationBuffer = virtualizationBuffer;
       if (wheelZoomSensitivity !== undefined)
         node.wheelZoomSensitivity = wheelZoomSensitivity;
-      if (adaptiveGrid !== undefined) node.adaptiveGrid = adaptiveGrid;
-      if (zoomStep !== undefined) node.zoomStep = zoomStep;
-      if (zoomPresets !== undefined) node.zoomPresets = zoomPresets;
-      if (pageWidth !== undefined) node.pageWidth = pageWidth;
-      if (pageHeight !== undefined) node.pageHeight = pageHeight;
-      if (autoExpandPages !== undefined) node.autoExpandPages = autoExpandPages;
-      if (clampNodesToCanvas !== undefined)
-        node.clampNodesToCanvas = clampNodesToCanvas;
-      if (showMinimap !== undefined) node.showMinimap = showMinimap;
-      if (autoPanEnabled !== undefined) node.autoPanEnabled = autoPanEnabled;
-      if (autoPanEdgeSize !== undefined) node.autoPanEdgeSize = autoPanEdgeSize;
-      if (autoPanMaxSpeed !== undefined) node.autoPanMaxSpeed = autoPanMaxSpeed;
-      if (touchOneFingerAction !== undefined)
-        node.touchOneFingerAction = touchOneFingerAction;
-      if (touchInertia !== undefined) node.touchInertia = touchInertia;
-      if (touchInertiaFriction !== undefined)
-        node.touchInertiaFriction = touchInertiaFriction;
-      if (motionPolicy !== undefined) node.motionPolicy = motionPolicy;
-      if (motionDuration !== undefined) node.motionDuration = motionDuration;
-      if (motionEasing !== undefined) node.motionEasing = motionEasing;
-      if (showAnchors !== undefined) node.showAnchors = showAnchors;
-      if (styleClasses !== undefined) node.styleClasses = styleClasses;
-      if (shapeDefaults !== undefined) node.shapeDefaults = shapeDefaults;
-      if (highlightedIds !== undefined) node.highlightedIds = highlightedIds;
-      if (renderShadows !== undefined) node.renderShadows = renderShadows;
-      if (highContrast !== undefined) node.highContrast = highContrast;
-      if (connectorDefaults !== undefined)
-        node.connectorDefaults = connectorDefaults;
-      if (selectedConnectorIds !== undefined)
-        node.selectedConnectorIds = selectedConnectorIds;
-      if (connectorHitWidth !== undefined)
-        node.connectorHitWidth = connectorHitWidth;
-      if (connectorsSelectable !== undefined)
-        node.connectorsSelectable = connectorsSelectable;
-      if (parallelSpacing !== undefined) node.parallelSpacing = parallelSpacing;
-      if (decoratorScaleWithStroke !== undefined)
-        node.decoratorScaleWithStroke = decoratorScaleWithStroke;
-      if (dashScaleWithStroke !== undefined)
-        node.dashScaleWithStroke = dashScaleWithStroke;
-      if (snapToGrid !== undefined) node.snapToGrid = snapToGrid;
-      if (motion !== undefined) node.motion = motion;
-      if (animatedEdges !== undefined) node.animatedEdges = animatedEdges;
-      if (relationshipRouting !== undefined)
-        node.relationshipRouting = relationshipRouting;
-      if (allowSelfReference !== undefined)
-        node.allowSelfReference = allowSelfReference;
-      if (searchEnabled !== undefined) node.searchEnabled = searchEnabled;
-      if (searchCaseSensitive !== undefined)
-        node.searchCaseSensitive = searchCaseSensitive;
-      if (searchWholeWord !== undefined) node.searchWholeWord = searchWholeWord;
-      if (searchIncludeEdges !== undefined)
-        node.searchIncludeEdges = searchIncludeEdges;
-      if (searchDimNonMatches !== undefined)
-        node.searchDimNonMatches = searchDimNonMatches;
-      if (searchDimOpacity !== undefined)
-        node.searchDimOpacity = searchDimOpacity;
-      if (searchWrapAround !== undefined)
-        node.searchWrapAround = searchWrapAround;
-      if (searchAutoFocusMatch !== undefined)
-        node.searchAutoFocusMatch = searchAutoFocusMatch;
-      if (theme !== undefined) node.theme = theme;
-      if (themeTransition !== undefined) node.themeTransition = themeTransition;
-      if (animation !== undefined) node.animation = animation;
-      if (locale !== undefined) node.locale = locale;
-      if (messages !== undefined) node.messages = messages;
-      if (fallbackLocales !== undefined) node.fallbackLocales = fallbackLocales;
-      if (showMessageKeys !== undefined) node.showMessageKeys = showMessageKeys;
-      if (textDirection !== undefined) node.textDirection = textDirection;
-      if (a11yEnabled !== undefined) node.a11yEnabled = a11yEnabled;
-      if (a11yEntryNode !== undefined) node.a11yEntryNode = a11yEntryNode;
-      if (a11yRememberLastFocus !== undefined)
-        node.a11yRememberLastFocus = a11yRememberLastFocus;
-      if (a11yArrowNavigation !== undefined)
-        node.a11yArrowNavigation = a11yArrowNavigation;
-      if (a11yDirectionalCone !== undefined)
-        node.a11yDirectionalCone = a11yDirectionalCone;
-      if (a11yWrap !== undefined) node.a11yWrap = a11yWrap;
-      if (a11yContainerRole !== undefined)
-        node.a11yContainerRole = a11yContainerRole;
-      if (a11yNodeRoleDescription !== undefined)
-        node.a11yNodeRoleDescription = a11yNodeRoleDescription;
-      if (a11yEdgeRoleDescription !== undefined)
-        node.a11yEdgeRoleDescription = a11yEdgeRoleDescription;
-      if (a11yConnectionCounts !== undefined)
-        node.a11yConnectionCounts = a11yConnectionCounts;
-      if (a11yGetNodeLabel !== undefined)
-        node.a11yGetNodeLabel = a11yGetNodeLabel;
-      if (a11yGetEdgeLabel !== undefined)
-        node.a11yGetEdgeLabel = a11yGetEdgeLabel;
-      if (a11yGetItemDescription !== undefined)
-        node.a11yGetItemDescription = a11yGetItemDescription;
-      if (nodeFields !== undefined) node.nodeFields = nodeFields;
-      if (edgeFields !== undefined) node.edgeFields = edgeFields;
-      if (reconcile !== undefined) node.reconcile = reconcile;
-      if (preserveLayoutOnUpdate !== undefined)
-        node.preserveLayoutOnUpdate = preserveLayoutOnUpdate;
       if (layout !== undefined) node.layout = layout;
-      if (showTypes !== undefined) node.showTypes = showTypes;
-      if (groupPadding !== undefined) node.groupPadding = groupPadding;
-      if (showGroupBorder !== undefined) node.showGroupBorder = showGroupBorder;
-      if (collapsedSize !== undefined) node.collapsedSize = collapsedSize;
-      if (edges !== undefined) node.edges = edges;
-      if (options !== undefined) node.options = options;
       if (nodes !== undefined) node.nodes = nodes;
       if (connectors !== undefined) node.connectors = connectors;
+      if (edges !== undefined) node.edges = edges;
+      if (options !== undefined) node.options = options;
       if (layers !== undefined) node.layers = layers;
       const handleonViewportChange = (event: Event) => {
         onViewportChange?.(

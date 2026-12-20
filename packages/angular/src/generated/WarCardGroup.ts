@@ -10,28 +10,6 @@ import {
 } from '@angular/core';
 
 type NativeElement = HTMLElement & {
-  label?: string;
-  gap?: string;
-  selectionMode?: 'none' | 'single' | 'multiple';
-  orientation?: 'both' | 'horizontal' | 'vertical';
-  respectReducedMotion?: boolean;
-  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
-  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
-  unstyled?: boolean;
-  exclusiveExpand?: boolean;
-  expandedId?: string;
-  controlled?: boolean;
-  focusExpanded?: boolean;
-  filter?: string;
-  predicate?: ((card: HTMLElement) => boolean) | undefined;
-  filterMode?: 'hide' | 'dim';
-  announceResults?: boolean;
-  sortBy?: string;
-  comparator?: ((a: HTMLElement, b: HTMLElement) => number) | undefined;
-  sortDirection?: 'asc' | 'desc';
-  animateSort?: boolean;
-  stagger?: 'none' | 'enter' | 'exit' | 'both' | '';
-  staggerDelay?: number;
   columns?: number;
   columnBreakpoints?: Array<{ minWidth: number; columns: number }>;
   virtual?: boolean;
@@ -54,6 +32,28 @@ type NativeElement = HTMLElement & {
     | undefined;
   loading?: boolean;
   emptyLabel?: string;
+  label?: string;
+  gap?: string;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  orientation?: 'both' | 'horizontal' | 'vertical';
+  respectReducedMotion?: boolean;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
+  exclusiveExpand?: boolean;
+  expandedId?: string;
+  controlled?: boolean;
+  focusExpanded?: boolean;
+  filter?: string;
+  predicate?: ((card: HTMLElement) => boolean) | undefined;
+  filterMode?: 'hide' | 'dim';
+  announceResults?: boolean;
+  sortBy?: string;
+  comparator?: ((a: HTMLElement, b: HTMLElement) => number) | undefined;
+  sortDirection?: 'asc' | 'desc';
+  animateSort?: boolean;
+  stagger?: 'none' | 'enter' | 'exit' | 'both' | '';
+  staggerDelay?: number;
 };
 
 @Component({
@@ -79,32 +79,6 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarCardGroup {
-  readonly label = input<string>();
-  readonly gap = input<string>();
-  readonly selectionMode = input<'none' | 'single' | 'multiple'>();
-  readonly orientation = input<'both' | 'horizontal' | 'vertical'>();
-  readonly respectReducedMotion = input<boolean>();
-  readonly theme = input<'auto' | 'light' | 'dark' | 'high-contrast'>();
-  readonly density = input<
-    'compact' | 'comfortable' | 'spacious' | undefined
-  >();
-  readonly unstyled = input<boolean>();
-  readonly exclusiveExpand = input<boolean>();
-  readonly expandedId = input<string>();
-  readonly controlled = input<boolean>();
-  readonly focusExpanded = input<boolean>();
-  readonly filter = input<string>();
-  readonly predicate = input<((card: HTMLElement) => boolean) | undefined>();
-  readonly filterMode = input<'hide' | 'dim'>();
-  readonly announceResults = input<boolean>();
-  readonly sortBy = input<string>();
-  readonly comparator = input<
-    ((a: HTMLElement, b: HTMLElement) => number) | undefined
-  >();
-  readonly sortDirection = input<'asc' | 'desc'>();
-  readonly animateSort = input<boolean>();
-  readonly stagger = input<'none' | 'enter' | 'exit' | 'both' | ''>();
-  readonly staggerDelay = input<number>();
   readonly columns = input<number>();
   readonly columnBreakpoints =
     input<Array<{ minWidth: number; columns: number }>>();
@@ -132,6 +106,32 @@ export class WarCardGroup {
   >();
   readonly loading = input<boolean>();
   readonly emptyLabel = input<string>();
+  readonly label = input<string>();
+  readonly gap = input<string>();
+  readonly selectionMode = input<'none' | 'single' | 'multiple'>();
+  readonly orientation = input<'both' | 'horizontal' | 'vertical'>();
+  readonly respectReducedMotion = input<boolean>();
+  readonly theme = input<'auto' | 'light' | 'dark' | 'high-contrast'>();
+  readonly density = input<
+    'compact' | 'comfortable' | 'spacious' | undefined
+  >();
+  readonly unstyled = input<boolean>();
+  readonly exclusiveExpand = input<boolean>();
+  readonly expandedId = input<string>();
+  readonly controlled = input<boolean>();
+  readonly focusExpanded = input<boolean>();
+  readonly filter = input<string>();
+  readonly predicate = input<((card: HTMLElement) => boolean) | undefined>();
+  readonly filterMode = input<'hide' | 'dim'>();
+  readonly announceResults = input<boolean>();
+  readonly sortBy = input<string>();
+  readonly comparator = input<
+    ((a: HTMLElement, b: HTMLElement) => number) | undefined
+  >();
+  readonly sortDirection = input<'asc' | 'desc'>();
+  readonly animateSort = input<boolean>();
+  readonly stagger = input<'none' | 'enter' | 'exit' | 'both' | ''>();
+  readonly staggerDelay = input<number>();
   readonly groupExpansionChange = output<
     CustomEvent<{
       id: string;
@@ -186,6 +186,37 @@ export class WarCardGroup {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const columns = this.columns();
+      if (columns !== undefined) control.columns = columns;
+      const columnBreakpoints = this.columnBreakpoints();
+      if (columnBreakpoints !== undefined)
+        control.columnBreakpoints = columnBreakpoints;
+      const virtual = this.virtual();
+      if (virtual !== undefined) control.virtual = virtual;
+      const overscan = this.overscan();
+      if (overscan !== undefined) control.overscan = overscan;
+      const estimateSize = this.estimateSize();
+      if (estimateSize !== undefined) control.estimateSize = estimateSize;
+      const virtualHeight = this.virtualHeight();
+      if (virtualHeight !== undefined) control.virtualHeight = virtualHeight;
+      const items = this.items();
+      if (items !== undefined) control.items = items;
+      const renderItem = this.renderItem();
+      if (renderItem !== undefined) control.renderItem = renderItem;
+      const dragGroup = this.dragGroup();
+      if (dragGroup !== undefined) control.dragGroup = dragGroup;
+      const acceptDrop = this.acceptDrop();
+      if (acceptDrop !== undefined) control.acceptDrop = acceptDrop;
+      const persistState = this.persistState();
+      if (persistState !== undefined) control.persistState = persistState;
+      const storageKey = this.storageKey();
+      if (storageKey !== undefined) control.storageKey = storageKey;
+      const storage = this.storage();
+      if (storage !== undefined) control.storage = storage;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const emptyLabel = this.emptyLabel();
+      if (emptyLabel !== undefined) control.emptyLabel = emptyLabel;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const gap = this.gap();
@@ -233,37 +264,6 @@ export class WarCardGroup {
       if (stagger !== undefined) control.stagger = stagger;
       const staggerDelay = this.staggerDelay();
       if (staggerDelay !== undefined) control.staggerDelay = staggerDelay;
-      const columns = this.columns();
-      if (columns !== undefined) control.columns = columns;
-      const columnBreakpoints = this.columnBreakpoints();
-      if (columnBreakpoints !== undefined)
-        control.columnBreakpoints = columnBreakpoints;
-      const virtual = this.virtual();
-      if (virtual !== undefined) control.virtual = virtual;
-      const overscan = this.overscan();
-      if (overscan !== undefined) control.overscan = overscan;
-      const estimateSize = this.estimateSize();
-      if (estimateSize !== undefined) control.estimateSize = estimateSize;
-      const virtualHeight = this.virtualHeight();
-      if (virtualHeight !== undefined) control.virtualHeight = virtualHeight;
-      const items = this.items();
-      if (items !== undefined) control.items = items;
-      const renderItem = this.renderItem();
-      if (renderItem !== undefined) control.renderItem = renderItem;
-      const dragGroup = this.dragGroup();
-      if (dragGroup !== undefined) control.dragGroup = dragGroup;
-      const acceptDrop = this.acceptDrop();
-      if (acceptDrop !== undefined) control.acceptDrop = acceptDrop;
-      const persistState = this.persistState();
-      if (persistState !== undefined) control.persistState = persistState;
-      const storageKey = this.storageKey();
-      if (storageKey !== undefined) control.storageKey = storageKey;
-      const storage = this.storage();
-      if (storage !== undefined) control.storage = storage;
-      const loading = this.loading();
-      if (loading !== undefined) control.loading = loading;
-      const emptyLabel = this.emptyLabel();
-      if (emptyLabel !== undefined) control.emptyLabel = emptyLabel;
     });
   }
 

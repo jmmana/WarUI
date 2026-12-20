@@ -114,100 +114,173 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  keyField?: string;
-  keyFn?: WarDataViewKeyFn | undefined;
-  columns?: WarDataViewColumn[];
-  itemTemplate?: WarDataViewItemTemplate;
-  selectedKeys?: WarDataViewKey[];
-  filter?: WarDataViewFilter | undefined;
-  compare?: WarDataViewCompare | undefined;
-  autoLoad?: boolean;
   emptyTemplate?: (
     context: WarDataViewEmptyContext,
   ) => WarDataViewTemplateResult;
-  noResultsTemplate?: (
-    context: WarDataViewEmptyContext,
-  ) => WarDataViewTemplateResult | undefined;
-  loadingTemplate?: WarDataViewTemplate;
-  skeletonTemplate?: (index: number) => WarDataViewTemplateResult | undefined;
-  layoutSkeletonTemplates?:
-    Record<string, (index: number) => WarDataViewTemplateResult> | undefined;
-  skeletonCount?: 'auto' | number;
-  skeletonAnimation?: 'pulse' | 'wave' | 'none';
-  loadingDelay?: number;
-  errorTemplate?: WarDataViewErrorTemplate | undefined;
-  refreshIndicator?: WarDataViewTemplate;
-  keepDataOnError?: boolean;
-  separatorTemplate?: WarDataViewSeparatorTemplate | undefined;
-  showSeparators?: boolean;
-  groupBy?: WarDataViewGroupBy | undefined;
-  groupHeaderTemplate?: WarDataViewGroupHeaderTemplate | undefined;
-  groupHeaderLabel?: (
-    key: string,
-    group: WarDataViewGroupInfo,
-  ) => string | undefined;
-  groupKeyEquals?: (a: unknown, b: unknown) => boolean | undefined;
-  maxGroupDepth?: number | undefined;
-  groupIndent?: number;
-  groupOptions?: WarDataViewGroupOptions | undefined;
-  virtualization?: WarDataViewVirtualization | undefined;
-  keyboardNavigation?: WarDataViewKeyboardNavigation | undefined;
-  scrollRestoration?: WarDataViewScrollRestoration | undefined;
-  selectionOptions?: WarDataViewSelectionOptions | undefined;
-  editing?: WarDataViewEditing | undefined;
-  reorderable?: boolean | undefined;
-  a11y?: WarDataViewA11y | undefined;
-  a11yRole?: 'auto' | 'list' | 'listbox' | 'grid' | undefined;
-  messages?: Record<string, string> | undefined;
-  formatting?: WarDataViewFormatting | undefined;
-  theme?: WarDataViewTheme | undefined;
-  stateOptions?: WarDataViewStateOptions | undefined;
-  indexBar?: WarDataViewIndexBar | undefined;
-  itemInteractive?: boolean | undefined;
-  reorderOptions?: WarDataViewReorderOptions | undefined;
-  onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
-  paging?: WarDataViewPagingOptions | undefined;
-  virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
-  groupDataSource?: WarDataViewGroupDataSource | undefined;
-  groupPageSize?: number | undefined;
-  groupLoadMode?: WarDataViewGroupLoadMode | undefined;
-  treeData?: WarDataViewTreeData | undefined;
-  detail?: WarDataViewDetailOptions | undefined;
-  expandedItems?: (string | number)[] | undefined;
-  layoutGroupHeaderTemplates?:
-    Record<string, WarDataViewGroupHeaderTemplate> | undefined;
-  stickyGroupHeaders?: WarDataViewStickyGroupHeadersOption;
-  collapsedGroups?: string[];
-  expandedGroups?: string[] | undefined;
-  groupToggle?: (detail: WarDataViewGroupToggleDetail) => void | undefined;
-  errorMode?: WarDataViewErrorMode;
-  loadError?: (detail: {
-    error: WarDataViewError;
-    request: WarDataViewQuery;
+  anchorKey?: WarDataViewKey | undefined;
+  data?: WarDataViewData;
+  pointerAdaptive?: boolean;
+  coarsePointerSafeguard?: boolean;
+  hoverActions?: 'always' | 'hover' | 'never';
+  gap?: string;
+  rowGap?: string | undefined;
+  columnGap?: string | undefined;
+  masonryOrder?: 'balanced' | 'sequential';
+  onLayoutComplete?: (detail: {
+    columns: number;
+    heights: number[];
   }) => void | undefined;
-  preserveScroll?: boolean;
-  updateMode?: WarDataViewUpdateMode;
-  streamMode?: WarDataViewStreamMode;
-  concurrency?: WarDataViewConcurrency;
-  insertPosition?: WarDataViewInsertPosition;
-  retryPolicy?: WarDataViewRetryPolicy;
-  query?: WarDataViewQuery;
-  pollingInterval?: number;
-  pauseWhenHidden?: boolean;
-  cache?: WarDataViewCacheOptions | undefined;
-  dataProvider?: WarDataViewDataProvider | undefined;
-  remoteOperations?: WarDataViewRemoteOperations;
-  total?: number | null;
-  pageSize?: number;
-  pageIndex?: number;
-  sortDescriptors?: WarDataViewSortDescriptor[];
-  sortOptions?: WarDataViewSortOption[];
-  defaultSort?: WarDataViewSortDescriptor | undefined;
-  sortDropdownLabel?: string;
-  showUnsorted?: boolean;
-  multiSort?: boolean;
-  comparators?: Record<string, WarDataViewComparator>;
-  collation?: WarDataViewCollation | undefined;
+  stripAtStart?: boolean;
+  stripAtEnd?: boolean;
+  compactSlots?: string[];
+  denseSlots?: string[];
+  equalHeightRows?: boolean;
+  groupDescriptors?: WarDataViewGroupDescriptor[];
+  expandedGroupKeys?: string[];
+  onDataChange?: WarDataViewDataChangeHandler | undefined;
+  onLoadStateChange?: WarDataViewStateChangeHandler | undefined;
+  onDuplicateKey?: WarDataViewKeyHandler | undefined;
+  onError?: WarDataViewErrorHandler | undefined;
+  onRowsRendered?: WarDataViewRowsRenderedHandler | undefined;
+  onItemsChanged?: WarDataViewItemsChangedHandler | undefined;
+  onStreamComplete?: WarDataViewCallback | undefined;
+  onStreamError?: WarDataViewErrorHandler | undefined;
+  onRequestCancelled?: WarDataViewCallback | undefined;
+  onRetry?: WarDataViewRetryHandler | undefined;
+  onPoll?: WarDataViewPollHandler | undefined;
+  onCacheHit?: WarDataViewCacheHitHandler | undefined;
+  onMutationPending?: WarDataViewMutationHandler | undefined;
+  onMutationCommit?: WarDataViewMutationHandler | undefined;
+  onMutationRollback?: WarDataViewMutationHandler | undefined;
+  onItemClick?: WarDataViewItemClickHandler | undefined;
+  onGroupExpand?: WarDataViewGroupExpandHandler | undefined;
+  onPageChange?: WarDataViewPageChangeHandler | undefined;
+  onQueryChange?: WarDataViewQueryChangeHandler | undefined;
+  showClearAll?: boolean;
+  clearAllScope?: ('search' | 'facets' | 'expression' | 'sort')[];
+  confirmClearAll?: boolean;
+  defaultFilters?: Record<string, WarDataViewFacetValue>;
+  onClearAll?: (detail: { scope: string[] }) => void | undefined;
+  expressionCombineMode?: 'and' | 'replace';
+  operators?: Record<string, WarDataViewOperator>;
+  toolbarPosition?: 'top' | 'bottom';
+  layoutTemplates?: Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>;
+  fieldMap?: WarDataViewFieldMap | undefined;
+  templates?: Record<string, WarDataViewItemTemplate | undefined>;
+  itemClass?: WarDataViewItemClassFn | undefined;
+  itemStyle?: WarDataViewItemStyleFn | undefined;
+  itemRendered?: WarDataViewItemHook | undefined;
+  itemUpdated?: WarDataViewItemHook | undefined;
+  itemRemoved?: WarDataViewItemHook | undefined;
+  viewRendered?: (contexts: WarDataViewHookContext[]) => void | undefined;
+  highlight?: WarDataViewHighlight | boolean | undefined;
+  selectionMode?: WarDataViewSelectionMode;
+  sanitizer?: (markup: string) => string | undefined;
+  allowUnsafeHtml?: boolean;
+  locale?: string | undefined;
+  responsiveTemplates?: Record<string, WarDataViewItemTemplate> | undefined;
+  virtual?: boolean;
+  estimatedItemSize?: number;
+  itemSizeChange?: (detail: {
+    key: WarDataViewKey;
+    size: number;
+  }) => void | undefined;
+  templateSelector?: WarDataViewTemplateSelector | undefined;
+  fallbackTemplateKey?: string | undefined;
+  persistLayout?: boolean;
+  persistKey?: string;
+  persistFields?: ('layout' | 'density' | 'columns')[];
+  storageAdapter?: WarDataViewStorageAdapter | undefined;
+  deviceProfiles?: 'none' | 'recommended';
+  searchDraft?: string;
+  searchFields?: (string | WarDataViewSearchField)[] | undefined;
+  searchScopeSelector?: boolean;
+  searchScope?: string;
+  onSearchInput?: (detail: { query: string }) => void | undefined;
+  onSearchChange?: (detail: WarDataViewSearchChange) => void | undefined;
+  onSearchScopeChange?: (detail: {
+    scope: string;
+    previousScope: string;
+  }) => void | undefined;
+  fuzzy?: WarDataViewFuzzy | undefined;
+  highlightMatches?: boolean;
+  facets?: WarDataViewFacet[];
+  facetState?: Record<string, WarDataViewFacetValue>;
+  now?: () => Date;
+  onFilterChange?: (detail: WarDataViewFilterChange) => void | undefined;
+  mode?: 'client' | 'server';
+  dataSource?: WarDataViewServerSource | undefined;
+  serverCapabilities?: Record<string, boolean>;
+  onQueryError?: (error: unknown) => void | undefined;
+  requestFacetCounts?: boolean;
+  onFacetCountsChange?: (
+    facets: Record<string, WarDataViewServerFacet>,
+  ) => void | undefined;
+  facetCountsLoading?: boolean;
+  presets?: WarDataViewPreset[];
+  presetStorage?: WarDataViewPresetStorage | undefined;
+  presetScope?: WarDataViewPresetScope[];
+  defaultPresetId?: string;
+  onPresetChange?: (detail: WarDataViewPresetChange) => void | undefined;
+  urlSync?: WarDataViewUrlSync | undefined;
+  onQueryStateChange?: (state: WarDataViewQueryState) => void | undefined;
+  showFilterChips?: boolean;
+  chipGrouping?: 'facet' | 'value';
+  chipFormatter?: (filter: WarDataViewActiveFilter) => string | undefined;
+  onChipRemove?: (filter: WarDataViewActiveFilter) => void | undefined;
+  serverFacets?: object;
+  activePresetId?: string;
+  presetError?: string;
+  presetSaving?: boolean;
+  facetTick?: number;
+  layoutSwitcherPosition?: 'toolbar-start' | 'toolbar-end' | 'none';
+  onLayoutChange?: (detail: {
+    previous: WarDataViewLayout;
+    next: WarDataViewLayout;
+    source: 'user' | 'api';
+  }) => void | undefined;
+  transition?: 'none' | 'fade' | 'move';
+  transitionDuration?: number;
+  transitionEasing?: string;
+  transitionMaxItems?: number;
+  onTransitionStart?: () => void | undefined;
+  onTransitionEnd?: () => void | undefined;
+  preserveFocus?: boolean;
+  scrollAnchor?: 'focused' | 'first-visible' | 'top';
+  responsiveMode?: 'none' | 'container' | 'viewport';
+  minItemWidth?: number;
+  maxColumns?: number;
+  onColumnsChange?: (columns: number) => void | undefined;
+  breakpoints?: Record<string, WarDataViewBreakpointOverrides> | undefined;
+  breakpointBasis?: 'container' | 'viewport';
+  onBreakpointChange?: (detail: {
+    previous: string | undefined;
+    next: string | undefined;
+    resolvedOptions: WarDataViewBreakpointOverrides;
+  }) => void | undefined;
+  activeBreakpoint?: string | undefined;
+  tableReflow?: 'none' | 'stack' | 'scroll';
+  reflowBelow?: number;
+  tableWidth?: number;
+  stickyHeader?: boolean;
+  stickyFooter?: boolean;
+  stickyOffset?: number;
+  scrollContainer?: 'internal' | 'page';
+  headerTemplate?: (
+    context: WarDataViewSlotContext,
+  ) => WarDataViewTemplateResult | undefined;
+  footerTemplate?: (
+    context: WarDataViewSlotContext,
+  ) => WarDataViewTemplateResult | undefined;
+  slots?: WarDataViewSlots | undefined;
+  searchText?: string;
+  searchable?: boolean;
+  searchPlaceholder?: string;
+  searchCaseSensitive?: boolean;
+  searchSensitivity?: 'base' | 'accent' | 'case' | 'variant' | undefined;
+  searchDebounceMs?: number;
+  searchMinLength?: number;
+  searchOnEnter?: boolean;
   maxSortLevels?: number;
   showSortDirection?: boolean;
   sortMenuOpen?: boolean;
@@ -258,214 +331,278 @@ type NativeElement = HTMLElement & {
   forceMediaRatio?: boolean;
   layoutSwitcher?: boolean;
   layoutModes?: WarDataViewLayout[];
-  layoutSwitcherPosition?: 'toolbar-start' | 'toolbar-end' | 'none';
-  onLayoutChange?: (detail: {
-    previous: WarDataViewLayout;
-    next: WarDataViewLayout;
-    source: 'user' | 'api';
+  indexBar?: WarDataViewIndexBar | undefined;
+  itemInteractive?: boolean | undefined;
+  reorderOptions?: WarDataViewReorderOptions | undefined;
+  onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
+  paging?: WarDataViewPagingOptions | undefined;
+  virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
+  groupDataSource?: WarDataViewGroupDataSource | undefined;
+  groupPageSize?: number | undefined;
+  groupLoadMode?: WarDataViewGroupLoadMode | undefined;
+  treeData?: WarDataViewTreeData | undefined;
+  detail?: WarDataViewDetailOptions | undefined;
+  expandedItems?: (string | number)[] | undefined;
+  layoutGroupHeaderTemplates?:
+    Record<string, WarDataViewGroupHeaderTemplate> | undefined;
+  stickyGroupHeaders?: WarDataViewStickyGroupHeadersOption;
+  collapsedGroups?: string[];
+  expandedGroups?: string[] | undefined;
+  groupToggle?: (detail: WarDataViewGroupToggleDetail) => void | undefined;
+  errorMode?: WarDataViewErrorMode;
+  loadError?: (detail: {
+    error: WarDataViewError;
+    request: WarDataViewQuery;
   }) => void | undefined;
-  transition?: 'none' | 'fade' | 'move';
-  transitionDuration?: number;
-  transitionEasing?: string;
-  transitionMaxItems?: number;
-  onTransitionStart?: () => void | undefined;
-  onTransitionEnd?: () => void | undefined;
-  preserveFocus?: boolean;
-  scrollAnchor?: 'focused' | 'first-visible' | 'top';
-  responsiveMode?: 'none' | 'container' | 'viewport';
-  minItemWidth?: number;
-  maxColumns?: number;
-  onColumnsChange?: (columns: number) => void | undefined;
-  breakpoints?: Record<string, WarDataViewBreakpointOverrides> | undefined;
-  breakpointBasis?: 'container' | 'viewport';
-  onBreakpointChange?: (detail: {
-    previous: string | undefined;
-    next: string | undefined;
-    resolvedOptions: WarDataViewBreakpointOverrides;
-  }) => void | undefined;
-  activeBreakpoint?: string | undefined;
-  tableReflow?: 'none' | 'stack' | 'scroll';
-  reflowBelow?: number;
-  tableWidth?: number;
-  stickyHeader?: boolean;
-  stickyFooter?: boolean;
-  stickyOffset?: number;
-  scrollContainer?: 'internal' | 'page';
-  headerTemplate?: (
-    context: WarDataViewSlotContext,
+  preserveScroll?: boolean;
+  updateMode?: WarDataViewUpdateMode;
+  streamMode?: WarDataViewStreamMode;
+  concurrency?: WarDataViewConcurrency;
+  insertPosition?: WarDataViewInsertPosition;
+  retryPolicy?: WarDataViewRetryPolicy;
+  query?: WarDataViewQuery;
+  pollingInterval?: number;
+  pauseWhenHidden?: boolean;
+  cache?: WarDataViewCacheOptions | undefined;
+  dataProvider?: WarDataViewDataProvider | undefined;
+  remoteOperations?: WarDataViewRemoteOperations;
+  total?: number | null;
+  pageSize?: number;
+  pageIndex?: number;
+  sortDescriptors?: WarDataViewSortDescriptor[];
+  sortOptions?: WarDataViewSortOption[];
+  defaultSort?: WarDataViewSortDescriptor | undefined;
+  sortDropdownLabel?: string;
+  showUnsorted?: boolean;
+  multiSort?: boolean;
+  comparators?: Record<string, WarDataViewComparator>;
+  collation?: WarDataViewCollation | undefined;
+  keyField?: string;
+  keyFn?: WarDataViewKeyFn | undefined;
+  columns?: WarDataViewColumn[];
+  itemTemplate?: WarDataViewItemTemplate;
+  selectedKeys?: WarDataViewKey[];
+  filter?: WarDataViewFilter | undefined;
+  compare?: WarDataViewCompare | undefined;
+  autoLoad?: boolean;
+  noResultsTemplate?: (
+    context: WarDataViewEmptyContext,
   ) => WarDataViewTemplateResult | undefined;
-  footerTemplate?: (
-    context: WarDataViewSlotContext,
-  ) => WarDataViewTemplateResult | undefined;
-  slots?: WarDataViewSlots | undefined;
-  searchText?: string;
-  searchable?: boolean;
-  searchPlaceholder?: string;
-  searchCaseSensitive?: boolean;
-  searchSensitivity?: 'base' | 'accent' | 'case' | 'variant' | undefined;
-  searchDebounceMs?: number;
-  searchMinLength?: number;
-  searchOnEnter?: boolean;
-  searchFields?: (string | WarDataViewSearchField)[] | undefined;
-  searchScopeSelector?: boolean;
-  searchScope?: string;
-  onSearchInput?: (detail: { query: string }) => void | undefined;
-  onSearchChange?: (detail: WarDataViewSearchChange) => void | undefined;
-  onSearchScopeChange?: (detail: {
-    scope: string;
-    previousScope: string;
-  }) => void | undefined;
-  fuzzy?: WarDataViewFuzzy | undefined;
-  highlightMatches?: boolean;
-  facets?: WarDataViewFacet[];
-  facetState?: Record<string, WarDataViewFacetValue>;
-  now?: () => Date;
-  onFilterChange?: (detail: WarDataViewFilterChange) => void | undefined;
-  mode?: 'client' | 'server';
-  dataSource?: WarDataViewServerSource | undefined;
-  serverCapabilities?: Record<string, boolean>;
-  onQueryError?: (error: unknown) => void | undefined;
-  requestFacetCounts?: boolean;
-  onFacetCountsChange?: (
-    facets: Record<string, WarDataViewServerFacet>,
-  ) => void | undefined;
-  facetCountsLoading?: boolean;
-  presets?: WarDataViewPreset[];
-  presetStorage?: WarDataViewPresetStorage | undefined;
-  presetScope?: WarDataViewPresetScope[];
-  defaultPresetId?: string;
-  onPresetChange?: (detail: WarDataViewPresetChange) => void | undefined;
-  urlSync?: WarDataViewUrlSync | undefined;
-  onQueryStateChange?: (state: WarDataViewQueryState) => void | undefined;
-  showFilterChips?: boolean;
-  chipGrouping?: 'facet' | 'value';
-  chipFormatter?: (filter: WarDataViewActiveFilter) => string | undefined;
-  onChipRemove?: (filter: WarDataViewActiveFilter) => void | undefined;
-  showClearAll?: boolean;
-  clearAllScope?: ('search' | 'facets' | 'expression' | 'sort')[];
-  confirmClearAll?: boolean;
-  defaultFilters?: Record<string, WarDataViewFacetValue>;
-  onClearAll?: (detail: { scope: string[] }) => void | undefined;
-  expressionCombineMode?: 'and' | 'replace';
-  operators?: Record<string, WarDataViewOperator>;
-  toolbarPosition?: 'top' | 'bottom';
-  layoutTemplates?: Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>;
-  fieldMap?: WarDataViewFieldMap | undefined;
-  templates?: Record<string, WarDataViewItemTemplate | undefined>;
-  itemClass?: WarDataViewItemClassFn | undefined;
-  itemStyle?: WarDataViewItemStyleFn | undefined;
-  itemRendered?: WarDataViewItemHook | undefined;
-  itemUpdated?: WarDataViewItemHook | undefined;
-  itemRemoved?: WarDataViewItemHook | undefined;
-  viewRendered?: (contexts: WarDataViewHookContext[]) => void | undefined;
-  highlight?: WarDataViewHighlight | boolean | undefined;
-  selectionMode?: WarDataViewSelectionMode;
-  sanitizer?: (markup: string) => string | undefined;
-  allowUnsafeHtml?: boolean;
-  locale?: string | undefined;
-  responsiveTemplates?: Record<string, WarDataViewItemTemplate> | undefined;
-  virtual?: boolean;
-  estimatedItemSize?: number;
-  itemSizeChange?: (detail: {
-    key: WarDataViewKey;
-    size: number;
-  }) => void | undefined;
-  templateSelector?: WarDataViewTemplateSelector | undefined;
-  fallbackTemplateKey?: string | undefined;
-  persistLayout?: boolean;
-  persistKey?: string;
-  persistFields?: ('layout' | 'density' | 'columns')[];
-  storageAdapter?: WarDataViewStorageAdapter | undefined;
-  deviceProfiles?: 'none' | 'recommended';
-  pointerAdaptive?: boolean;
-  coarsePointerSafeguard?: boolean;
-  hoverActions?: 'always' | 'hover' | 'never';
-  gap?: string;
-  rowGap?: string | undefined;
-  columnGap?: string | undefined;
-  masonryOrder?: 'balanced' | 'sequential';
-  onLayoutComplete?: (detail: {
-    columns: number;
-    heights: number[];
-  }) => void | undefined;
-  stripAtStart?: boolean;
-  stripAtEnd?: boolean;
-  compactSlots?: string[];
-  denseSlots?: string[];
-  equalHeightRows?: boolean;
-  groupDescriptors?: WarDataViewGroupDescriptor[];
-  expandedGroupKeys?: string[];
-  onDataChange?: WarDataViewDataChangeHandler | undefined;
-  onLoadStateChange?: WarDataViewStateChangeHandler | undefined;
-  onDuplicateKey?: WarDataViewKeyHandler | undefined;
-  onError?: WarDataViewErrorHandler | undefined;
-  onRowsRendered?: WarDataViewRowsRenderedHandler | undefined;
-  onItemsChanged?: WarDataViewItemsChangedHandler | undefined;
-  onStreamComplete?: WarDataViewCallback | undefined;
-  onStreamError?: WarDataViewErrorHandler | undefined;
-  onRequestCancelled?: WarDataViewCallback | undefined;
-  onRetry?: WarDataViewRetryHandler | undefined;
-  onPoll?: WarDataViewPollHandler | undefined;
-  onCacheHit?: WarDataViewCacheHitHandler | undefined;
-  onMutationPending?: WarDataViewMutationHandler | undefined;
-  onMutationCommit?: WarDataViewMutationHandler | undefined;
-  onMutationRollback?: WarDataViewMutationHandler | undefined;
-  onItemClick?: WarDataViewItemClickHandler | undefined;
-  onGroupExpand?: WarDataViewGroupExpandHandler | undefined;
-  onPageChange?: WarDataViewPageChangeHandler | undefined;
-  onQueryChange?: WarDataViewQueryChangeHandler | undefined;
-  data?: WarDataViewData;
-  anchorKey?: WarDataViewKey | undefined;
-  searchDraft?: string;
-  serverFacets?: object;
-  activePresetId?: string;
-  presetError?: string;
-  presetSaving?: boolean;
-  facetTick?: number;
+  loadingTemplate?: WarDataViewTemplate;
+  skeletonTemplate?: (index: number) => WarDataViewTemplateResult | undefined;
+  layoutSkeletonTemplates?:
+    Record<string, (index: number) => WarDataViewTemplateResult> | undefined;
+  skeletonCount?: 'auto' | number;
+  skeletonAnimation?: 'pulse' | 'wave' | 'none';
+  loadingDelay?: number;
+  errorTemplate?: WarDataViewErrorTemplate | undefined;
+  refreshIndicator?: WarDataViewTemplate;
+  keepDataOnError?: boolean;
+  separatorTemplate?: WarDataViewSeparatorTemplate | undefined;
+  showSeparators?: boolean;
+  groupBy?: WarDataViewGroupBy | undefined;
+  groupHeaderTemplate?: WarDataViewGroupHeaderTemplate | undefined;
+  groupHeaderLabel?: (
+    key: string,
+    group: WarDataViewGroupInfo,
+  ) => string | undefined;
+  groupKeyEquals?: (a: unknown, b: unknown) => boolean | undefined;
+  maxGroupDepth?: number | undefined;
+  groupIndent?: number;
+  groupOptions?: WarDataViewGroupOptions | undefined;
+  virtualization?: WarDataViewVirtualization | undefined;
+  keyboardNavigation?: WarDataViewKeyboardNavigation | undefined;
+  scrollRestoration?: WarDataViewScrollRestoration | undefined;
+  selectionOptions?: WarDataViewSelectionOptions | undefined;
+  editing?: WarDataViewEditing | undefined;
+  reorderable?: boolean | undefined;
+  a11y?: WarDataViewA11y | undefined;
+  a11yRole?: 'auto' | 'list' | 'listbox' | 'grid' | undefined;
+  messages?: Record<string, string> | undefined;
+  formatting?: WarDataViewFormatting | undefined;
+  theme?: WarDataViewTheme | undefined;
+  stateOptions?: WarDataViewStateOptions | undefined;
 };
 
 export interface WarDataViewProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'keyField'
-  | 'keyFn'
-  | 'columns'
-  | 'itemTemplate'
-  | 'selectedKeys'
-  | 'filter'
-  | 'compare'
-  | 'autoLoad'
   | 'emptyTemplate'
-  | 'noResultsTemplate'
-  | 'loadingTemplate'
-  | 'skeletonTemplate'
-  | 'layoutSkeletonTemplates'
-  | 'skeletonCount'
-  | 'skeletonAnimation'
-  | 'loadingDelay'
-  | 'errorTemplate'
-  | 'refreshIndicator'
-  | 'keepDataOnError'
-  | 'separatorTemplate'
-  | 'showSeparators'
-  | 'groupBy'
-  | 'groupHeaderTemplate'
-  | 'groupHeaderLabel'
-  | 'groupKeyEquals'
-  | 'maxGroupDepth'
-  | 'groupIndent'
-  | 'groupOptions'
-  | 'virtualization'
-  | 'keyboardNavigation'
-  | 'scrollRestoration'
-  | 'selectionOptions'
-  | 'editing'
-  | 'reorderable'
-  | 'a11y'
-  | 'a11yRole'
-  | 'messages'
-  | 'formatting'
-  | 'theme'
-  | 'stateOptions'
+  | 'anchorKey'
+  | 'data'
+  | 'pointerAdaptive'
+  | 'coarsePointerSafeguard'
+  | 'hoverActions'
+  | 'gap'
+  | 'rowGap'
+  | 'columnGap'
+  | 'masonryOrder'
+  | 'onLayoutComplete'
+  | 'stripAtStart'
+  | 'stripAtEnd'
+  | 'compactSlots'
+  | 'denseSlots'
+  | 'equalHeightRows'
+  | 'groupDescriptors'
+  | 'expandedGroupKeys'
+  | 'onDataChange'
+  | 'onLoadStateChange'
+  | 'onDuplicateKey'
+  | 'onError'
+  | 'onRowsRendered'
+  | 'onItemsChanged'
+  | 'onStreamComplete'
+  | 'onStreamError'
+  | 'onRequestCancelled'
+  | 'onRetry'
+  | 'onPoll'
+  | 'onCacheHit'
+  | 'onMutationPending'
+  | 'onMutationCommit'
+  | 'onMutationRollback'
+  | 'onItemClick'
+  | 'onGroupExpand'
+  | 'onPageChange'
+  | 'onQueryChange'
+  | 'showClearAll'
+  | 'clearAllScope'
+  | 'confirmClearAll'
+  | 'defaultFilters'
+  | 'onClearAll'
+  | 'expressionCombineMode'
+  | 'operators'
+  | 'toolbarPosition'
+  | 'layoutTemplates'
+  | 'fieldMap'
+  | 'templates'
+  | 'itemClass'
+  | 'itemStyle'
+  | 'itemRendered'
+  | 'itemUpdated'
+  | 'itemRemoved'
+  | 'viewRendered'
+  | 'highlight'
+  | 'selectionMode'
+  | 'sanitizer'
+  | 'allowUnsafeHtml'
+  | 'locale'
+  | 'responsiveTemplates'
+  | 'virtual'
+  | 'estimatedItemSize'
+  | 'itemSizeChange'
+  | 'templateSelector'
+  | 'fallbackTemplateKey'
+  | 'persistLayout'
+  | 'persistKey'
+  | 'persistFields'
+  | 'storageAdapter'
+  | 'deviceProfiles'
+  | 'searchDraft'
+  | 'searchFields'
+  | 'searchScopeSelector'
+  | 'searchScope'
+  | 'onSearchInput'
+  | 'onSearchChange'
+  | 'onSearchScopeChange'
+  | 'fuzzy'
+  | 'highlightMatches'
+  | 'facets'
+  | 'facetState'
+  | 'now'
+  | 'onFilterChange'
+  | 'mode'
+  | 'dataSource'
+  | 'serverCapabilities'
+  | 'onQueryError'
+  | 'requestFacetCounts'
+  | 'onFacetCountsChange'
+  | 'facetCountsLoading'
+  | 'presets'
+  | 'presetStorage'
+  | 'presetScope'
+  | 'defaultPresetId'
+  | 'onPresetChange'
+  | 'urlSync'
+  | 'onQueryStateChange'
+  | 'showFilterChips'
+  | 'chipGrouping'
+  | 'chipFormatter'
+  | 'onChipRemove'
+  | 'serverFacets'
+  | 'activePresetId'
+  | 'presetError'
+  | 'presetSaving'
+  | 'facetTick'
+  | 'layoutSwitcherPosition'
+  | 'onLayoutChange'
+  | 'transition'
+  | 'transitionDuration'
+  | 'transitionEasing'
+  | 'transitionMaxItems'
+  | 'onTransitionStart'
+  | 'onTransitionEnd'
+  | 'preserveFocus'
+  | 'scrollAnchor'
+  | 'responsiveMode'
+  | 'minItemWidth'
+  | 'maxColumns'
+  | 'onColumnsChange'
+  | 'breakpoints'
+  | 'breakpointBasis'
+  | 'onBreakpointChange'
+  | 'activeBreakpoint'
+  | 'tableReflow'
+  | 'reflowBelow'
+  | 'tableWidth'
+  | 'stickyHeader'
+  | 'stickyFooter'
+  | 'stickyOffset'
+  | 'scrollContainer'
+  | 'headerTemplate'
+  | 'footerTemplate'
+  | 'slots'
+  | 'searchText'
+  | 'searchable'
+  | 'searchPlaceholder'
+  | 'searchCaseSensitive'
+  | 'searchSensitivity'
+  | 'searchDebounceMs'
+  | 'searchMinLength'
+  | 'searchOnEnter'
+  | 'maxSortLevels'
+  | 'showSortDirection'
+  | 'sortMenuOpen'
+  | 'onSortChange'
+  | 'filterExpression'
+  | 'serializeFilter'
+  | 'filterDebounce'
+  | 'optimistic'
+  | 'layout'
+  | 'gridColumns'
+  | 'cardTemplate'
+  | 'rowColumns'
+  | 'showRowHeader'
+  | 'stripItemWidth'
+  | 'snap'
+  | 'showStripControls'
+  | 'onStripScroll'
+  | 'density'
+  | 'densityTokens'
+  | 'mediaField'
+  | 'mediaAltField'
+  | 'mediaAspectRatio'
+  | 'mediaFit'
+  | 'mediaLazy'
+  | 'mediaFallbackSrc'
+  | 'mediaPlaceholderTemplate'
+  | 'mediaFallbackTemplate'
+  | 'imageError'
+  | 'mediaRootMargin'
+  | 'imageLoad'
+  | 'mediaFocalPoint'
+  | 'mediaPlaceholder'
+  | 'forceMediaRatio'
+  | 'layoutSwitcher'
+  | 'layoutModes'
   | 'indexBar'
   | 'itemInteractive'
   | 'reorderOptions'
@@ -508,277 +645,213 @@ export interface WarDataViewProps extends Omit<
   | 'multiSort'
   | 'comparators'
   | 'collation'
-  | 'maxSortLevels'
-  | 'showSortDirection'
-  | 'sortMenuOpen'
-  | 'onSortChange'
-  | 'filterExpression'
-  | 'serializeFilter'
-  | 'filterDebounce'
-  | 'optimistic'
-  | 'layout'
-  | 'gridColumns'
-  | 'cardTemplate'
-  | 'rowColumns'
-  | 'showRowHeader'
-  | 'stripItemWidth'
-  | 'snap'
-  | 'showStripControls'
-  | 'onStripScroll'
-  | 'density'
-  | 'densityTokens'
-  | 'mediaField'
-  | 'mediaAltField'
-  | 'mediaAspectRatio'
-  | 'mediaFit'
-  | 'mediaLazy'
-  | 'mediaFallbackSrc'
-  | 'mediaPlaceholderTemplate'
-  | 'mediaFallbackTemplate'
-  | 'imageError'
-  | 'mediaRootMargin'
-  | 'imageLoad'
-  | 'mediaFocalPoint'
-  | 'mediaPlaceholder'
-  | 'forceMediaRatio'
-  | 'layoutSwitcher'
-  | 'layoutModes'
-  | 'layoutSwitcherPosition'
-  | 'onLayoutChange'
-  | 'transition'
-  | 'transitionDuration'
-  | 'transitionEasing'
-  | 'transitionMaxItems'
-  | 'onTransitionStart'
-  | 'onTransitionEnd'
-  | 'preserveFocus'
-  | 'scrollAnchor'
-  | 'responsiveMode'
-  | 'minItemWidth'
-  | 'maxColumns'
-  | 'onColumnsChange'
-  | 'breakpoints'
-  | 'breakpointBasis'
-  | 'onBreakpointChange'
-  | 'activeBreakpoint'
-  | 'tableReflow'
-  | 'reflowBelow'
-  | 'tableWidth'
-  | 'stickyHeader'
-  | 'stickyFooter'
-  | 'stickyOffset'
-  | 'scrollContainer'
-  | 'headerTemplate'
-  | 'footerTemplate'
-  | 'slots'
-  | 'searchText'
-  | 'searchable'
-  | 'searchPlaceholder'
-  | 'searchCaseSensitive'
-  | 'searchSensitivity'
-  | 'searchDebounceMs'
-  | 'searchMinLength'
-  | 'searchOnEnter'
-  | 'searchFields'
-  | 'searchScopeSelector'
-  | 'searchScope'
-  | 'onSearchInput'
-  | 'onSearchChange'
-  | 'onSearchScopeChange'
-  | 'fuzzy'
-  | 'highlightMatches'
-  | 'facets'
-  | 'facetState'
-  | 'now'
-  | 'onFilterChange'
-  | 'mode'
-  | 'dataSource'
-  | 'serverCapabilities'
-  | 'onQueryError'
-  | 'requestFacetCounts'
-  | 'onFacetCountsChange'
-  | 'facetCountsLoading'
-  | 'presets'
-  | 'presetStorage'
-  | 'presetScope'
-  | 'defaultPresetId'
-  | 'onPresetChange'
-  | 'urlSync'
-  | 'onQueryStateChange'
-  | 'showFilterChips'
-  | 'chipGrouping'
-  | 'chipFormatter'
-  | 'onChipRemove'
-  | 'showClearAll'
-  | 'clearAllScope'
-  | 'confirmClearAll'
-  | 'defaultFilters'
-  | 'onClearAll'
-  | 'expressionCombineMode'
-  | 'operators'
-  | 'toolbarPosition'
-  | 'layoutTemplates'
-  | 'fieldMap'
-  | 'templates'
-  | 'itemClass'
-  | 'itemStyle'
-  | 'itemRendered'
-  | 'itemUpdated'
-  | 'itemRemoved'
-  | 'viewRendered'
-  | 'highlight'
-  | 'selectionMode'
-  | 'sanitizer'
-  | 'allowUnsafeHtml'
-  | 'locale'
-  | 'responsiveTemplates'
-  | 'virtual'
-  | 'estimatedItemSize'
-  | 'itemSizeChange'
-  | 'templateSelector'
-  | 'fallbackTemplateKey'
-  | 'persistLayout'
-  | 'persistKey'
-  | 'persistFields'
-  | 'storageAdapter'
-  | 'deviceProfiles'
-  | 'pointerAdaptive'
-  | 'coarsePointerSafeguard'
-  | 'hoverActions'
-  | 'gap'
-  | 'rowGap'
-  | 'columnGap'
-  | 'masonryOrder'
-  | 'onLayoutComplete'
-  | 'stripAtStart'
-  | 'stripAtEnd'
-  | 'compactSlots'
-  | 'denseSlots'
-  | 'equalHeightRows'
-  | 'groupDescriptors'
-  | 'expandedGroupKeys'
-  | 'onDataChange'
-  | 'onLoadStateChange'
-  | 'onDuplicateKey'
-  | 'onError'
-  | 'onRowsRendered'
-  | 'onItemsChanged'
-  | 'onStreamComplete'
-  | 'onStreamError'
-  | 'onRequestCancelled'
-  | 'onRetry'
-  | 'onPoll'
-  | 'onCacheHit'
-  | 'onMutationPending'
-  | 'onMutationCommit'
-  | 'onMutationRollback'
-  | 'onItemClick'
-  | 'onGroupExpand'
-  | 'onPageChange'
-  | 'onQueryChange'
-  | 'data'
-  | 'anchorKey'
-  | 'searchDraft'
-  | 'serverFacets'
-  | 'activePresetId'
-  | 'presetError'
-  | 'presetSaving'
-  | 'facetTick'
+  | 'keyField'
+  | 'keyFn'
+  | 'columns'
+  | 'itemTemplate'
+  | 'selectedKeys'
+  | 'filter'
+  | 'compare'
+  | 'autoLoad'
+  | 'noResultsTemplate'
+  | 'loadingTemplate'
+  | 'skeletonTemplate'
+  | 'layoutSkeletonTemplates'
+  | 'skeletonCount'
+  | 'skeletonAnimation'
+  | 'loadingDelay'
+  | 'errorTemplate'
+  | 'refreshIndicator'
+  | 'keepDataOnError'
+  | 'separatorTemplate'
+  | 'showSeparators'
+  | 'groupBy'
+  | 'groupHeaderTemplate'
+  | 'groupHeaderLabel'
+  | 'groupKeyEquals'
+  | 'maxGroupDepth'
+  | 'groupIndent'
+  | 'groupOptions'
+  | 'virtualization'
+  | 'keyboardNavigation'
+  | 'scrollRestoration'
+  | 'selectionOptions'
+  | 'editing'
+  | 'reorderable'
+  | 'a11y'
+  | 'a11yRole'
+  | 'messages'
+  | 'formatting'
+  | 'theme'
+  | 'stateOptions'
 > {
-  keyField?: string;
-  keyFn?: WarDataViewKeyFn | undefined;
-  columns?: WarDataViewColumn[];
-  itemTemplate?: WarDataViewItemTemplate;
-  selectedKeys?: WarDataViewKey[];
-  filter?: WarDataViewFilter | undefined;
-  compare?: WarDataViewCompare | undefined;
-  autoLoad?: boolean;
   emptyTemplate?: (
     context: WarDataViewEmptyContext,
   ) => WarDataViewTemplateResult;
-  noResultsTemplate?: (
-    context: WarDataViewEmptyContext,
-  ) => WarDataViewTemplateResult | undefined;
-  loadingTemplate?: WarDataViewTemplate;
-  skeletonTemplate?: (index: number) => WarDataViewTemplateResult | undefined;
-  layoutSkeletonTemplates?:
-    Record<string, (index: number) => WarDataViewTemplateResult> | undefined;
-  skeletonCount?: 'auto' | number;
-  skeletonAnimation?: 'pulse' | 'wave' | 'none';
-  loadingDelay?: number;
-  errorTemplate?: WarDataViewErrorTemplate | undefined;
-  refreshIndicator?: WarDataViewTemplate;
-  keepDataOnError?: boolean;
-  separatorTemplate?: WarDataViewSeparatorTemplate | undefined;
-  showSeparators?: boolean;
-  groupBy?: WarDataViewGroupBy | undefined;
-  groupHeaderTemplate?: WarDataViewGroupHeaderTemplate | undefined;
-  groupHeaderLabel?: (
-    key: string,
-    group: WarDataViewGroupInfo,
-  ) => string | undefined;
-  groupKeyEquals?: (a: unknown, b: unknown) => boolean | undefined;
-  maxGroupDepth?: number | undefined;
-  groupIndent?: number;
-  groupOptions?: WarDataViewGroupOptions | undefined;
-  virtualization?: WarDataViewVirtualization | undefined;
-  keyboardNavigation?: WarDataViewKeyboardNavigation | undefined;
-  scrollRestoration?: WarDataViewScrollRestoration | undefined;
-  selectionOptions?: WarDataViewSelectionOptions | undefined;
-  editing?: WarDataViewEditing | undefined;
-  reorderable?: boolean | undefined;
-  a11y?: WarDataViewA11y | undefined;
-  a11yRole?: 'auto' | 'list' | 'listbox' | 'grid' | undefined;
-  messages?: Record<string, string> | undefined;
-  formatting?: WarDataViewFormatting | undefined;
-  theme?: WarDataViewTheme | undefined;
-  stateOptions?: WarDataViewStateOptions | undefined;
-  indexBar?: WarDataViewIndexBar | undefined;
-  itemInteractive?: boolean | undefined;
-  reorderOptions?: WarDataViewReorderOptions | undefined;
-  onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
-  paging?: WarDataViewPagingOptions | undefined;
-  virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
-  groupDataSource?: WarDataViewGroupDataSource | undefined;
-  groupPageSize?: number | undefined;
-  groupLoadMode?: WarDataViewGroupLoadMode | undefined;
-  treeData?: WarDataViewTreeData | undefined;
-  detail?: WarDataViewDetailOptions | undefined;
-  expandedItems?: (string | number)[] | undefined;
-  layoutGroupHeaderTemplates?:
-    Record<string, WarDataViewGroupHeaderTemplate> | undefined;
-  stickyGroupHeaders?: WarDataViewStickyGroupHeadersOption;
-  collapsedGroups?: string[];
-  expandedGroups?: string[] | undefined;
-  groupToggle?: (detail: WarDataViewGroupToggleDetail) => void | undefined;
-  errorMode?: WarDataViewErrorMode;
-  loadError?: (detail: {
-    error: WarDataViewError;
-    request: WarDataViewQuery;
+  anchorKey?: WarDataViewKey | undefined;
+  data?: WarDataViewData;
+  pointerAdaptive?: boolean;
+  coarsePointerSafeguard?: boolean;
+  hoverActions?: 'always' | 'hover' | 'never';
+  gap?: string;
+  rowGap?: string | undefined;
+  columnGap?: string | undefined;
+  masonryOrder?: 'balanced' | 'sequential';
+  onLayoutComplete?: (detail: {
+    columns: number;
+    heights: number[];
   }) => void | undefined;
-  preserveScroll?: boolean;
-  updateMode?: WarDataViewUpdateMode;
-  streamMode?: WarDataViewStreamMode;
-  concurrency?: WarDataViewConcurrency;
-  insertPosition?: WarDataViewInsertPosition;
-  retryPolicy?: WarDataViewRetryPolicy;
-  query?: WarDataViewQuery;
-  pollingInterval?: number;
-  pauseWhenHidden?: boolean;
-  cache?: WarDataViewCacheOptions | undefined;
-  dataProvider?: WarDataViewDataProvider | undefined;
-  remoteOperations?: WarDataViewRemoteOperations;
-  total?: number | null;
-  pageSize?: number;
-  pageIndex?: number;
-  sortDescriptors?: WarDataViewSortDescriptor[];
-  sortOptions?: WarDataViewSortOption[];
-  defaultSort?: WarDataViewSortDescriptor | undefined;
-  sortDropdownLabel?: string;
-  showUnsorted?: boolean;
-  multiSort?: boolean;
-  comparators?: Record<string, WarDataViewComparator>;
-  collation?: WarDataViewCollation | undefined;
+  stripAtStart?: boolean;
+  stripAtEnd?: boolean;
+  compactSlots?: string[];
+  denseSlots?: string[];
+  equalHeightRows?: boolean;
+  groupDescriptors?: WarDataViewGroupDescriptor[];
+  expandedGroupKeys?: string[];
+  onDataChange?: WarDataViewDataChangeHandler | undefined;
+  onLoadStateChange?: WarDataViewStateChangeHandler | undefined;
+  onDuplicateKey?: WarDataViewKeyHandler | undefined;
+  onError?: WarDataViewErrorHandler | undefined;
+  onRowsRendered?: WarDataViewRowsRenderedHandler | undefined;
+  onItemsChanged?: WarDataViewItemsChangedHandler | undefined;
+  onStreamComplete?: WarDataViewCallback | undefined;
+  onStreamError?: WarDataViewErrorHandler | undefined;
+  onRequestCancelled?: WarDataViewCallback | undefined;
+  onRetry?: WarDataViewRetryHandler | undefined;
+  onPoll?: WarDataViewPollHandler | undefined;
+  onCacheHit?: WarDataViewCacheHitHandler | undefined;
+  onMutationPending?: WarDataViewMutationHandler | undefined;
+  onMutationCommit?: WarDataViewMutationHandler | undefined;
+  onMutationRollback?: WarDataViewMutationHandler | undefined;
+  onItemClick?: WarDataViewItemClickHandler | undefined;
+  onGroupExpand?: WarDataViewGroupExpandHandler | undefined;
+  onPageChange?: WarDataViewPageChangeHandler | undefined;
+  onQueryChange?: WarDataViewQueryChangeHandler | undefined;
+  showClearAll?: boolean;
+  clearAllScope?: ('search' | 'facets' | 'expression' | 'sort')[];
+  confirmClearAll?: boolean;
+  defaultFilters?: Record<string, WarDataViewFacetValue>;
+  onClearAll?: (detail: { scope: string[] }) => void | undefined;
+  expressionCombineMode?: 'and' | 'replace';
+  operators?: Record<string, WarDataViewOperator>;
+  toolbarPosition?: 'top' | 'bottom';
+  layoutTemplates?: Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>;
+  fieldMap?: WarDataViewFieldMap | undefined;
+  templates?: Record<string, WarDataViewItemTemplate | undefined>;
+  itemClass?: WarDataViewItemClassFn | undefined;
+  itemStyle?: WarDataViewItemStyleFn | undefined;
+  itemRendered?: WarDataViewItemHook | undefined;
+  itemUpdated?: WarDataViewItemHook | undefined;
+  itemRemoved?: WarDataViewItemHook | undefined;
+  viewRendered?: (contexts: WarDataViewHookContext[]) => void | undefined;
+  highlight?: WarDataViewHighlight | boolean | undefined;
+  selectionMode?: WarDataViewSelectionMode;
+  sanitizer?: (markup: string) => string | undefined;
+  allowUnsafeHtml?: boolean;
+  locale?: string | undefined;
+  responsiveTemplates?: Record<string, WarDataViewItemTemplate> | undefined;
+  virtual?: boolean;
+  estimatedItemSize?: number;
+  itemSizeChange?: (detail: {
+    key: WarDataViewKey;
+    size: number;
+  }) => void | undefined;
+  templateSelector?: WarDataViewTemplateSelector | undefined;
+  fallbackTemplateKey?: string | undefined;
+  persistLayout?: boolean;
+  persistKey?: string;
+  persistFields?: ('layout' | 'density' | 'columns')[];
+  storageAdapter?: WarDataViewStorageAdapter | undefined;
+  deviceProfiles?: 'none' | 'recommended';
+  searchDraft?: string;
+  searchFields?: (string | WarDataViewSearchField)[] | undefined;
+  searchScopeSelector?: boolean;
+  searchScope?: string;
+  onSearchInput?: (detail: { query: string }) => void | undefined;
+  onSearchChange?: (detail: WarDataViewSearchChange) => void | undefined;
+  onSearchScopeChange?: (detail: {
+    scope: string;
+    previousScope: string;
+  }) => void | undefined;
+  fuzzy?: WarDataViewFuzzy | undefined;
+  highlightMatches?: boolean;
+  facets?: WarDataViewFacet[];
+  facetState?: Record<string, WarDataViewFacetValue>;
+  now?: () => Date;
+  onFilterChange?: (detail: WarDataViewFilterChange) => void | undefined;
+  mode?: 'client' | 'server';
+  dataSource?: WarDataViewServerSource | undefined;
+  serverCapabilities?: Record<string, boolean>;
+  onQueryError?: (error: unknown) => void | undefined;
+  requestFacetCounts?: boolean;
+  onFacetCountsChange?: (
+    facets: Record<string, WarDataViewServerFacet>,
+  ) => void | undefined;
+  facetCountsLoading?: boolean;
+  presets?: WarDataViewPreset[];
+  presetStorage?: WarDataViewPresetStorage | undefined;
+  presetScope?: WarDataViewPresetScope[];
+  defaultPresetId?: string;
+  onPresetChange?: (detail: WarDataViewPresetChange) => void | undefined;
+  urlSync?: WarDataViewUrlSync | undefined;
+  onQueryStateChange?: (state: WarDataViewQueryState) => void | undefined;
+  showFilterChips?: boolean;
+  chipGrouping?: 'facet' | 'value';
+  chipFormatter?: (filter: WarDataViewActiveFilter) => string | undefined;
+  onChipRemove?: (filter: WarDataViewActiveFilter) => void | undefined;
+  serverFacets?: object;
+  activePresetId?: string;
+  presetError?: string;
+  presetSaving?: boolean;
+  facetTick?: number;
+  layoutSwitcherPosition?: 'toolbar-start' | 'toolbar-end' | 'none';
+  onLayoutChange?: (detail: {
+    previous: WarDataViewLayout;
+    next: WarDataViewLayout;
+    source: 'user' | 'api';
+  }) => void | undefined;
+  transition?: 'none' | 'fade' | 'move';
+  transitionDuration?: number;
+  transitionEasing?: string;
+  transitionMaxItems?: number;
+  onTransitionStart?: () => void | undefined;
+  onTransitionEnd?: () => void | undefined;
+  preserveFocus?: boolean;
+  scrollAnchor?: 'focused' | 'first-visible' | 'top';
+  responsiveMode?: 'none' | 'container' | 'viewport';
+  minItemWidth?: number;
+  maxColumns?: number;
+  onColumnsChange?: (columns: number) => void | undefined;
+  breakpoints?: Record<string, WarDataViewBreakpointOverrides> | undefined;
+  breakpointBasis?: 'container' | 'viewport';
+  onBreakpointChange?: (detail: {
+    previous: string | undefined;
+    next: string | undefined;
+    resolvedOptions: WarDataViewBreakpointOverrides;
+  }) => void | undefined;
+  activeBreakpoint?: string | undefined;
+  tableReflow?: 'none' | 'stack' | 'scroll';
+  reflowBelow?: number;
+  tableWidth?: number;
+  stickyHeader?: boolean;
+  stickyFooter?: boolean;
+  stickyOffset?: number;
+  scrollContainer?: 'internal' | 'page';
+  headerTemplate?: (
+    context: WarDataViewSlotContext,
+  ) => WarDataViewTemplateResult | undefined;
+  footerTemplate?: (
+    context: WarDataViewSlotContext,
+  ) => WarDataViewTemplateResult | undefined;
+  slots?: WarDataViewSlots | undefined;
+  searchText?: string;
+  searchable?: boolean;
+  searchPlaceholder?: string;
+  searchCaseSensitive?: boolean;
+  searchSensitivity?: 'base' | 'accent' | 'case' | 'variant' | undefined;
+  searchDebounceMs?: number;
+  searchMinLength?: number;
+  searchOnEnter?: boolean;
   maxSortLevels?: number;
   showSortDirection?: boolean;
   sortMenuOpen?: boolean;
@@ -829,215 +902,279 @@ export interface WarDataViewProps extends Omit<
   forceMediaRatio?: boolean;
   layoutSwitcher?: boolean;
   layoutModes?: WarDataViewLayout[];
-  layoutSwitcherPosition?: 'toolbar-start' | 'toolbar-end' | 'none';
-  onLayoutChange?: (detail: {
-    previous: WarDataViewLayout;
-    next: WarDataViewLayout;
-    source: 'user' | 'api';
+  indexBar?: WarDataViewIndexBar | undefined;
+  itemInteractive?: boolean | undefined;
+  reorderOptions?: WarDataViewReorderOptions | undefined;
+  onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
+  paging?: WarDataViewPagingOptions | undefined;
+  virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
+  groupDataSource?: WarDataViewGroupDataSource | undefined;
+  groupPageSize?: number | undefined;
+  groupLoadMode?: WarDataViewGroupLoadMode | undefined;
+  treeData?: WarDataViewTreeData | undefined;
+  detail?: WarDataViewDetailOptions | undefined;
+  expandedItems?: (string | number)[] | undefined;
+  layoutGroupHeaderTemplates?:
+    Record<string, WarDataViewGroupHeaderTemplate> | undefined;
+  stickyGroupHeaders?: WarDataViewStickyGroupHeadersOption;
+  collapsedGroups?: string[];
+  expandedGroups?: string[] | undefined;
+  groupToggle?: (detail: WarDataViewGroupToggleDetail) => void | undefined;
+  errorMode?: WarDataViewErrorMode;
+  loadError?: (detail: {
+    error: WarDataViewError;
+    request: WarDataViewQuery;
   }) => void | undefined;
-  transition?: 'none' | 'fade' | 'move';
-  transitionDuration?: number;
-  transitionEasing?: string;
-  transitionMaxItems?: number;
-  onTransitionStart?: () => void | undefined;
-  onTransitionEnd?: () => void | undefined;
-  preserveFocus?: boolean;
-  scrollAnchor?: 'focused' | 'first-visible' | 'top';
-  responsiveMode?: 'none' | 'container' | 'viewport';
-  minItemWidth?: number;
-  maxColumns?: number;
-  onColumnsChange?: (columns: number) => void | undefined;
-  breakpoints?: Record<string, WarDataViewBreakpointOverrides> | undefined;
-  breakpointBasis?: 'container' | 'viewport';
-  onBreakpointChange?: (detail: {
-    previous: string | undefined;
-    next: string | undefined;
-    resolvedOptions: WarDataViewBreakpointOverrides;
-  }) => void | undefined;
-  activeBreakpoint?: string | undefined;
-  tableReflow?: 'none' | 'stack' | 'scroll';
-  reflowBelow?: number;
-  tableWidth?: number;
-  stickyHeader?: boolean;
-  stickyFooter?: boolean;
-  stickyOffset?: number;
-  scrollContainer?: 'internal' | 'page';
-  headerTemplate?: (
-    context: WarDataViewSlotContext,
+  preserveScroll?: boolean;
+  updateMode?: WarDataViewUpdateMode;
+  streamMode?: WarDataViewStreamMode;
+  concurrency?: WarDataViewConcurrency;
+  insertPosition?: WarDataViewInsertPosition;
+  retryPolicy?: WarDataViewRetryPolicy;
+  query?: WarDataViewQuery;
+  pollingInterval?: number;
+  pauseWhenHidden?: boolean;
+  cache?: WarDataViewCacheOptions | undefined;
+  dataProvider?: WarDataViewDataProvider | undefined;
+  remoteOperations?: WarDataViewRemoteOperations;
+  total?: number | null;
+  pageSize?: number;
+  pageIndex?: number;
+  sortDescriptors?: WarDataViewSortDescriptor[];
+  sortOptions?: WarDataViewSortOption[];
+  defaultSort?: WarDataViewSortDescriptor | undefined;
+  sortDropdownLabel?: string;
+  showUnsorted?: boolean;
+  multiSort?: boolean;
+  comparators?: Record<string, WarDataViewComparator>;
+  collation?: WarDataViewCollation | undefined;
+  keyField?: string;
+  keyFn?: WarDataViewKeyFn | undefined;
+  columns?: WarDataViewColumn[];
+  itemTemplate?: WarDataViewItemTemplate;
+  selectedKeys?: WarDataViewKey[];
+  filter?: WarDataViewFilter | undefined;
+  compare?: WarDataViewCompare | undefined;
+  autoLoad?: boolean;
+  noResultsTemplate?: (
+    context: WarDataViewEmptyContext,
   ) => WarDataViewTemplateResult | undefined;
-  footerTemplate?: (
-    context: WarDataViewSlotContext,
-  ) => WarDataViewTemplateResult | undefined;
-  slots?: WarDataViewSlots | undefined;
-  searchText?: string;
-  searchable?: boolean;
-  searchPlaceholder?: string;
-  searchCaseSensitive?: boolean;
-  searchSensitivity?: 'base' | 'accent' | 'case' | 'variant' | undefined;
-  searchDebounceMs?: number;
-  searchMinLength?: number;
-  searchOnEnter?: boolean;
-  searchFields?: (string | WarDataViewSearchField)[] | undefined;
-  searchScopeSelector?: boolean;
-  searchScope?: string;
-  onSearchInput?: (detail: { query: string }) => void | undefined;
-  onSearchChange?: (detail: WarDataViewSearchChange) => void | undefined;
-  onSearchScopeChange?: (detail: {
-    scope: string;
-    previousScope: string;
-  }) => void | undefined;
-  fuzzy?: WarDataViewFuzzy | undefined;
-  highlightMatches?: boolean;
-  facets?: WarDataViewFacet[];
-  facetState?: Record<string, WarDataViewFacetValue>;
-  now?: () => Date;
-  onFilterChange?: (detail: WarDataViewFilterChange) => void | undefined;
-  mode?: 'client' | 'server';
-  dataSource?: WarDataViewServerSource | undefined;
-  serverCapabilities?: Record<string, boolean>;
-  onQueryError?: (error: unknown) => void | undefined;
-  requestFacetCounts?: boolean;
-  onFacetCountsChange?: (
-    facets: Record<string, WarDataViewServerFacet>,
-  ) => void | undefined;
-  facetCountsLoading?: boolean;
-  presets?: WarDataViewPreset[];
-  presetStorage?: WarDataViewPresetStorage | undefined;
-  presetScope?: WarDataViewPresetScope[];
-  defaultPresetId?: string;
-  onPresetChange?: (detail: WarDataViewPresetChange) => void | undefined;
-  urlSync?: WarDataViewUrlSync | undefined;
-  onQueryStateChange?: (state: WarDataViewQueryState) => void | undefined;
-  showFilterChips?: boolean;
-  chipGrouping?: 'facet' | 'value';
-  chipFormatter?: (filter: WarDataViewActiveFilter) => string | undefined;
-  onChipRemove?: (filter: WarDataViewActiveFilter) => void | undefined;
-  showClearAll?: boolean;
-  clearAllScope?: ('search' | 'facets' | 'expression' | 'sort')[];
-  confirmClearAll?: boolean;
-  defaultFilters?: Record<string, WarDataViewFacetValue>;
-  onClearAll?: (detail: { scope: string[] }) => void | undefined;
-  expressionCombineMode?: 'and' | 'replace';
-  operators?: Record<string, WarDataViewOperator>;
-  toolbarPosition?: 'top' | 'bottom';
-  layoutTemplates?: Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>;
-  fieldMap?: WarDataViewFieldMap | undefined;
-  templates?: Record<string, WarDataViewItemTemplate | undefined>;
-  itemClass?: WarDataViewItemClassFn | undefined;
-  itemStyle?: WarDataViewItemStyleFn | undefined;
-  itemRendered?: WarDataViewItemHook | undefined;
-  itemUpdated?: WarDataViewItemHook | undefined;
-  itemRemoved?: WarDataViewItemHook | undefined;
-  viewRendered?: (contexts: WarDataViewHookContext[]) => void | undefined;
-  highlight?: WarDataViewHighlight | boolean | undefined;
-  selectionMode?: WarDataViewSelectionMode;
-  sanitizer?: (markup: string) => string | undefined;
-  allowUnsafeHtml?: boolean;
-  locale?: string | undefined;
-  responsiveTemplates?: Record<string, WarDataViewItemTemplate> | undefined;
-  virtual?: boolean;
-  estimatedItemSize?: number;
-  itemSizeChange?: (detail: {
-    key: WarDataViewKey;
-    size: number;
-  }) => void | undefined;
-  templateSelector?: WarDataViewTemplateSelector | undefined;
-  fallbackTemplateKey?: string | undefined;
-  persistLayout?: boolean;
-  persistKey?: string;
-  persistFields?: ('layout' | 'density' | 'columns')[];
-  storageAdapter?: WarDataViewStorageAdapter | undefined;
-  deviceProfiles?: 'none' | 'recommended';
-  pointerAdaptive?: boolean;
-  coarsePointerSafeguard?: boolean;
-  hoverActions?: 'always' | 'hover' | 'never';
-  gap?: string;
-  rowGap?: string | undefined;
-  columnGap?: string | undefined;
-  masonryOrder?: 'balanced' | 'sequential';
-  onLayoutComplete?: (detail: {
-    columns: number;
-    heights: number[];
-  }) => void | undefined;
-  stripAtStart?: boolean;
-  stripAtEnd?: boolean;
-  compactSlots?: string[];
-  denseSlots?: string[];
-  equalHeightRows?: boolean;
-  groupDescriptors?: WarDataViewGroupDescriptor[];
-  expandedGroupKeys?: string[];
-  onDataChange?: WarDataViewDataChangeHandler | undefined;
-  onLoadStateChange?: WarDataViewStateChangeHandler | undefined;
-  onDuplicateKey?: WarDataViewKeyHandler | undefined;
-  onError?: WarDataViewErrorHandler | undefined;
-  onRowsRendered?: WarDataViewRowsRenderedHandler | undefined;
-  onItemsChanged?: WarDataViewItemsChangedHandler | undefined;
-  onStreamComplete?: WarDataViewCallback | undefined;
-  onStreamError?: WarDataViewErrorHandler | undefined;
-  onRequestCancelled?: WarDataViewCallback | undefined;
-  onRetry?: WarDataViewRetryHandler | undefined;
-  onPoll?: WarDataViewPollHandler | undefined;
-  onCacheHit?: WarDataViewCacheHitHandler | undefined;
-  onMutationPending?: WarDataViewMutationHandler | undefined;
-  onMutationCommit?: WarDataViewMutationHandler | undefined;
-  onMutationRollback?: WarDataViewMutationHandler | undefined;
-  onItemClick?: WarDataViewItemClickHandler | undefined;
-  onGroupExpand?: WarDataViewGroupExpandHandler | undefined;
-  onPageChange?: WarDataViewPageChangeHandler | undefined;
-  onQueryChange?: WarDataViewQueryChangeHandler | undefined;
-  data?: WarDataViewData;
-  anchorKey?: WarDataViewKey | undefined;
-  searchDraft?: string;
-  serverFacets?: object;
-  activePresetId?: string;
-  presetError?: string;
-  presetSaving?: boolean;
-  facetTick?: number;
+  loadingTemplate?: WarDataViewTemplate;
+  skeletonTemplate?: (index: number) => WarDataViewTemplateResult | undefined;
+  layoutSkeletonTemplates?:
+    Record<string, (index: number) => WarDataViewTemplateResult> | undefined;
+  skeletonCount?: 'auto' | number;
+  skeletonAnimation?: 'pulse' | 'wave' | 'none';
+  loadingDelay?: number;
+  errorTemplate?: WarDataViewErrorTemplate | undefined;
+  refreshIndicator?: WarDataViewTemplate;
+  keepDataOnError?: boolean;
+  separatorTemplate?: WarDataViewSeparatorTemplate | undefined;
+  showSeparators?: boolean;
+  groupBy?: WarDataViewGroupBy | undefined;
+  groupHeaderTemplate?: WarDataViewGroupHeaderTemplate | undefined;
+  groupHeaderLabel?: (
+    key: string,
+    group: WarDataViewGroupInfo,
+  ) => string | undefined;
+  groupKeyEquals?: (a: unknown, b: unknown) => boolean | undefined;
+  maxGroupDepth?: number | undefined;
+  groupIndent?: number;
+  groupOptions?: WarDataViewGroupOptions | undefined;
+  virtualization?: WarDataViewVirtualization | undefined;
+  keyboardNavigation?: WarDataViewKeyboardNavigation | undefined;
+  scrollRestoration?: WarDataViewScrollRestoration | undefined;
+  selectionOptions?: WarDataViewSelectionOptions | undefined;
+  editing?: WarDataViewEditing | undefined;
+  reorderable?: boolean | undefined;
+  a11y?: WarDataViewA11y | undefined;
+  a11yRole?: 'auto' | 'list' | 'listbox' | 'grid' | undefined;
+  messages?: Record<string, string> | undefined;
+  formatting?: WarDataViewFormatting | undefined;
+  theme?: WarDataViewTheme | undefined;
+  stateOptions?: WarDataViewStateOptions | undefined;
 }
 
 export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
   function WarDataView(
     {
-      keyField,
-      keyFn,
-      columns,
-      itemTemplate,
-      selectedKeys,
-      filter,
-      compare,
-      autoLoad,
       emptyTemplate,
-      noResultsTemplate,
-      loadingTemplate,
-      skeletonTemplate,
-      layoutSkeletonTemplates,
-      skeletonCount,
-      skeletonAnimation,
-      loadingDelay,
-      errorTemplate,
-      refreshIndicator,
-      keepDataOnError,
-      separatorTemplate,
-      showSeparators,
-      groupBy,
-      groupHeaderTemplate,
-      groupHeaderLabel,
-      groupKeyEquals,
-      maxGroupDepth,
-      groupIndent,
-      groupOptions,
-      virtualization,
-      keyboardNavigation,
-      scrollRestoration,
-      selectionOptions,
-      editing,
-      reorderable,
-      a11y,
-      a11yRole,
-      messages,
-      formatting,
-      theme,
-      stateOptions,
+      anchorKey,
+      data,
+      pointerAdaptive,
+      coarsePointerSafeguard,
+      hoverActions,
+      gap,
+      rowGap,
+      columnGap,
+      masonryOrder,
+      onLayoutComplete,
+      stripAtStart,
+      stripAtEnd,
+      compactSlots,
+      denseSlots,
+      equalHeightRows,
+      groupDescriptors,
+      expandedGroupKeys,
+      onDataChange,
+      onLoadStateChange,
+      onDuplicateKey,
+      onError,
+      onRowsRendered,
+      onItemsChanged,
+      onStreamComplete,
+      onStreamError,
+      onRequestCancelled,
+      onRetry,
+      onPoll,
+      onCacheHit,
+      onMutationPending,
+      onMutationCommit,
+      onMutationRollback,
+      onItemClick,
+      onGroupExpand,
+      onPageChange,
+      onQueryChange,
+      showClearAll,
+      clearAllScope,
+      confirmClearAll,
+      defaultFilters,
+      onClearAll,
+      expressionCombineMode,
+      operators,
+      toolbarPosition,
+      layoutTemplates,
+      fieldMap,
+      templates,
+      itemClass,
+      itemStyle,
+      itemRendered,
+      itemUpdated,
+      itemRemoved,
+      viewRendered,
+      highlight,
+      selectionMode,
+      sanitizer,
+      allowUnsafeHtml,
+      locale,
+      responsiveTemplates,
+      virtual,
+      estimatedItemSize,
+      itemSizeChange,
+      templateSelector,
+      fallbackTemplateKey,
+      persistLayout,
+      persistKey,
+      persistFields,
+      storageAdapter,
+      deviceProfiles,
+      searchDraft,
+      searchFields,
+      searchScopeSelector,
+      searchScope,
+      onSearchInput,
+      onSearchChange,
+      onSearchScopeChange,
+      fuzzy,
+      highlightMatches,
+      facets,
+      facetState,
+      now,
+      onFilterChange,
+      mode,
+      dataSource,
+      serverCapabilities,
+      onQueryError,
+      requestFacetCounts,
+      onFacetCountsChange,
+      facetCountsLoading,
+      presets,
+      presetStorage,
+      presetScope,
+      defaultPresetId,
+      onPresetChange,
+      urlSync,
+      onQueryStateChange,
+      showFilterChips,
+      chipGrouping,
+      chipFormatter,
+      onChipRemove,
+      serverFacets,
+      activePresetId,
+      presetError,
+      presetSaving,
+      facetTick,
+      layoutSwitcherPosition,
+      onLayoutChange,
+      transition,
+      transitionDuration,
+      transitionEasing,
+      transitionMaxItems,
+      onTransitionStart,
+      onTransitionEnd,
+      preserveFocus,
+      scrollAnchor,
+      responsiveMode,
+      minItemWidth,
+      maxColumns,
+      onColumnsChange,
+      breakpoints,
+      breakpointBasis,
+      onBreakpointChange,
+      activeBreakpoint,
+      tableReflow,
+      reflowBelow,
+      tableWidth,
+      stickyHeader,
+      stickyFooter,
+      stickyOffset,
+      scrollContainer,
+      headerTemplate,
+      footerTemplate,
+      slots,
+      searchText,
+      searchable,
+      searchPlaceholder,
+      searchCaseSensitive,
+      searchSensitivity,
+      searchDebounceMs,
+      searchMinLength,
+      searchOnEnter,
+      maxSortLevels,
+      showSortDirection,
+      sortMenuOpen,
+      onSortChange,
+      filterExpression,
+      serializeFilter,
+      filterDebounce,
+      optimistic,
+      layout,
+      gridColumns,
+      cardTemplate,
+      rowColumns,
+      showRowHeader,
+      stripItemWidth,
+      snap,
+      showStripControls,
+      onStripScroll,
+      density,
+      densityTokens,
+      mediaField,
+      mediaAltField,
+      mediaAspectRatio,
+      mediaFit,
+      mediaLazy,
+      mediaFallbackSrc,
+      mediaPlaceholderTemplate,
+      mediaFallbackTemplate,
+      imageError,
+      mediaRootMargin,
+      imageLoad,
+      mediaFocalPoint,
+      mediaPlaceholder,
+      forceMediaRatio,
+      layoutSwitcher,
+      layoutModes,
       indexBar,
       itemInteractive,
       reorderOptions,
@@ -1080,182 +1217,45 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       multiSort,
       comparators,
       collation,
-      maxSortLevels,
-      showSortDirection,
-      sortMenuOpen,
-      onSortChange,
-      filterExpression,
-      serializeFilter,
-      filterDebounce,
-      optimistic,
-      layout,
-      gridColumns,
-      cardTemplate,
-      rowColumns,
-      showRowHeader,
-      stripItemWidth,
-      snap,
-      showStripControls,
-      onStripScroll,
-      density,
-      densityTokens,
-      mediaField,
-      mediaAltField,
-      mediaAspectRatio,
-      mediaFit,
-      mediaLazy,
-      mediaFallbackSrc,
-      mediaPlaceholderTemplate,
-      mediaFallbackTemplate,
-      imageError,
-      mediaRootMargin,
-      imageLoad,
-      mediaFocalPoint,
-      mediaPlaceholder,
-      forceMediaRatio,
-      layoutSwitcher,
-      layoutModes,
-      layoutSwitcherPosition,
-      onLayoutChange,
-      transition,
-      transitionDuration,
-      transitionEasing,
-      transitionMaxItems,
-      onTransitionStart,
-      onTransitionEnd,
-      preserveFocus,
-      scrollAnchor,
-      responsiveMode,
-      minItemWidth,
-      maxColumns,
-      onColumnsChange,
-      breakpoints,
-      breakpointBasis,
-      onBreakpointChange,
-      activeBreakpoint,
-      tableReflow,
-      reflowBelow,
-      tableWidth,
-      stickyHeader,
-      stickyFooter,
-      stickyOffset,
-      scrollContainer,
-      headerTemplate,
-      footerTemplate,
-      slots,
-      searchText,
-      searchable,
-      searchPlaceholder,
-      searchCaseSensitive,
-      searchSensitivity,
-      searchDebounceMs,
-      searchMinLength,
-      searchOnEnter,
-      searchFields,
-      searchScopeSelector,
-      searchScope,
-      onSearchInput,
-      onSearchChange,
-      onSearchScopeChange,
-      fuzzy,
-      highlightMatches,
-      facets,
-      facetState,
-      now,
-      onFilterChange,
-      mode,
-      dataSource,
-      serverCapabilities,
-      onQueryError,
-      requestFacetCounts,
-      onFacetCountsChange,
-      facetCountsLoading,
-      presets,
-      presetStorage,
-      presetScope,
-      defaultPresetId,
-      onPresetChange,
-      urlSync,
-      onQueryStateChange,
-      showFilterChips,
-      chipGrouping,
-      chipFormatter,
-      onChipRemove,
-      showClearAll,
-      clearAllScope,
-      confirmClearAll,
-      defaultFilters,
-      onClearAll,
-      expressionCombineMode,
-      operators,
-      toolbarPosition,
-      layoutTemplates,
-      fieldMap,
-      templates,
-      itemClass,
-      itemStyle,
-      itemRendered,
-      itemUpdated,
-      itemRemoved,
-      viewRendered,
-      highlight,
-      selectionMode,
-      sanitizer,
-      allowUnsafeHtml,
-      locale,
-      responsiveTemplates,
-      virtual,
-      estimatedItemSize,
-      itemSizeChange,
-      templateSelector,
-      fallbackTemplateKey,
-      persistLayout,
-      persistKey,
-      persistFields,
-      storageAdapter,
-      deviceProfiles,
-      pointerAdaptive,
-      coarsePointerSafeguard,
-      hoverActions,
-      gap,
-      rowGap,
-      columnGap,
-      masonryOrder,
-      onLayoutComplete,
-      stripAtStart,
-      stripAtEnd,
-      compactSlots,
-      denseSlots,
-      equalHeightRows,
-      groupDescriptors,
-      expandedGroupKeys,
-      onDataChange,
-      onLoadStateChange,
-      onDuplicateKey,
-      onError,
-      onRowsRendered,
-      onItemsChanged,
-      onStreamComplete,
-      onStreamError,
-      onRequestCancelled,
-      onRetry,
-      onPoll,
-      onCacheHit,
-      onMutationPending,
-      onMutationCommit,
-      onMutationRollback,
-      onItemClick,
-      onGroupExpand,
-      onPageChange,
-      onQueryChange,
-      data,
-      anchorKey,
-      searchDraft,
-      serverFacets,
-      activePresetId,
-      presetError,
-      presetSaving,
-      facetTick,
+      keyField,
+      keyFn,
+      columns,
+      itemTemplate,
+      selectedKeys,
+      filter,
+      compare,
+      autoLoad,
+      noResultsTemplate,
+      loadingTemplate,
+      skeletonTemplate,
+      layoutSkeletonTemplates,
+      skeletonCount,
+      skeletonAnimation,
+      loadingDelay,
+      errorTemplate,
+      refreshIndicator,
+      keepDataOnError,
+      separatorTemplate,
+      showSeparators,
+      groupBy,
+      groupHeaderTemplate,
+      groupHeaderLabel,
+      groupKeyEquals,
+      maxGroupDepth,
+      groupIndent,
+      groupOptions,
+      virtualization,
+      keyboardNavigation,
+      scrollRestoration,
+      selectionOptions,
+      editing,
+      reorderable,
+      a11y,
+      a11yRole,
+      messages,
+      formatting,
+      theme,
+      stateOptions,
       ...attributes
     },
     ref,
@@ -1266,147 +1266,135 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (keyField !== undefined) node.keyField = keyField;
-      if (keyFn !== undefined) node.keyFn = keyFn;
-      if (columns !== undefined) node.columns = columns;
-      if (itemTemplate !== undefined) node.itemTemplate = itemTemplate;
-      if (selectedKeys !== undefined) node.selectedKeys = selectedKeys;
-      if (filter !== undefined) node.filter = filter;
-      if (compare !== undefined) node.compare = compare;
-      if (autoLoad !== undefined) node.autoLoad = autoLoad;
       if (emptyTemplate !== undefined) node.emptyTemplate = emptyTemplate;
-      if (noResultsTemplate !== undefined)
-        node.noResultsTemplate = noResultsTemplate;
-      if (loadingTemplate !== undefined) node.loadingTemplate = loadingTemplate;
-      if (skeletonTemplate !== undefined)
-        node.skeletonTemplate = skeletonTemplate;
-      if (layoutSkeletonTemplates !== undefined)
-        node.layoutSkeletonTemplates = layoutSkeletonTemplates;
-      if (skeletonCount !== undefined) node.skeletonCount = skeletonCount;
-      if (skeletonAnimation !== undefined)
-        node.skeletonAnimation = skeletonAnimation;
-      if (loadingDelay !== undefined) node.loadingDelay = loadingDelay;
-      if (errorTemplate !== undefined) node.errorTemplate = errorTemplate;
-      if (refreshIndicator !== undefined)
-        node.refreshIndicator = refreshIndicator;
-      if (keepDataOnError !== undefined) node.keepDataOnError = keepDataOnError;
-      if (separatorTemplate !== undefined)
-        node.separatorTemplate = separatorTemplate;
-      if (showSeparators !== undefined) node.showSeparators = showSeparators;
-      if (groupBy !== undefined) node.groupBy = groupBy;
-      if (groupHeaderTemplate !== undefined)
-        node.groupHeaderTemplate = groupHeaderTemplate;
-      if (groupHeaderLabel !== undefined)
-        node.groupHeaderLabel = groupHeaderLabel;
-      if (groupKeyEquals !== undefined) node.groupKeyEquals = groupKeyEquals;
-      if (maxGroupDepth !== undefined) node.maxGroupDepth = maxGroupDepth;
-      if (groupIndent !== undefined) node.groupIndent = groupIndent;
-      if (groupOptions !== undefined) node.groupOptions = groupOptions;
-      if (virtualization !== undefined) node.virtualization = virtualization;
-      if (keyboardNavigation !== undefined)
-        node.keyboardNavigation = keyboardNavigation;
-      if (scrollRestoration !== undefined)
-        node.scrollRestoration = scrollRestoration;
-      if (selectionOptions !== undefined)
-        node.selectionOptions = selectionOptions;
-      if (editing !== undefined) node.editing = editing;
-      if (reorderable !== undefined) node.reorderable = reorderable;
-      if (a11y !== undefined) node.a11y = a11y;
-      if (a11yRole !== undefined) node.a11yRole = a11yRole;
-      if (messages !== undefined) node.messages = messages;
-      if (formatting !== undefined) node.formatting = formatting;
-      if (theme !== undefined) node.theme = theme;
-      if (stateOptions !== undefined) node.stateOptions = stateOptions;
-      if (indexBar !== undefined) node.indexBar = indexBar;
-      if (itemInteractive !== undefined) node.itemInteractive = itemInteractive;
-      if (reorderOptions !== undefined) node.reorderOptions = reorderOptions;
-      if (onSelectionChange !== undefined)
-        node.onSelectionChange = onSelectionChange;
-      if (paging !== undefined) node.paging = paging;
-      if (virtualize !== undefined) node.virtualize = virtualize;
-      if (groupDataSource !== undefined) node.groupDataSource = groupDataSource;
-      if (groupPageSize !== undefined) node.groupPageSize = groupPageSize;
-      if (groupLoadMode !== undefined) node.groupLoadMode = groupLoadMode;
-      if (treeData !== undefined) node.treeData = treeData;
-      if (detail !== undefined) node.detail = detail;
-      if (expandedItems !== undefined) node.expandedItems = expandedItems;
-      if (layoutGroupHeaderTemplates !== undefined)
-        node.layoutGroupHeaderTemplates = layoutGroupHeaderTemplates;
-      if (stickyGroupHeaders !== undefined)
-        node.stickyGroupHeaders = stickyGroupHeaders;
-      if (collapsedGroups !== undefined) node.collapsedGroups = collapsedGroups;
-      if (expandedGroups !== undefined) node.expandedGroups = expandedGroups;
-      if (groupToggle !== undefined) node.groupToggle = groupToggle;
-      if (errorMode !== undefined) node.errorMode = errorMode;
-      if (loadError !== undefined) node.loadError = loadError;
-      if (preserveScroll !== undefined) node.preserveScroll = preserveScroll;
-      if (updateMode !== undefined) node.updateMode = updateMode;
-      if (streamMode !== undefined) node.streamMode = streamMode;
-      if (concurrency !== undefined) node.concurrency = concurrency;
-      if (insertPosition !== undefined) node.insertPosition = insertPosition;
-      if (retryPolicy !== undefined) node.retryPolicy = retryPolicy;
-      if (query !== undefined) node.query = query;
-      if (pollingInterval !== undefined) node.pollingInterval = pollingInterval;
-      if (pauseWhenHidden !== undefined) node.pauseWhenHidden = pauseWhenHidden;
-      if (cache !== undefined) node.cache = cache;
-      if (dataProvider !== undefined) node.dataProvider = dataProvider;
-      if (remoteOperations !== undefined)
-        node.remoteOperations = remoteOperations;
-      if (total !== undefined) node.total = total;
-      if (pageSize !== undefined) node.pageSize = pageSize;
-      if (pageIndex !== undefined) node.pageIndex = pageIndex;
-      if (sortDescriptors !== undefined) node.sortDescriptors = sortDescriptors;
-      if (sortOptions !== undefined) node.sortOptions = sortOptions;
-      if (defaultSort !== undefined) node.defaultSort = defaultSort;
-      if (sortDropdownLabel !== undefined)
-        node.sortDropdownLabel = sortDropdownLabel;
-      if (showUnsorted !== undefined) node.showUnsorted = showUnsorted;
-      if (multiSort !== undefined) node.multiSort = multiSort;
-      if (comparators !== undefined) node.comparators = comparators;
-      if (collation !== undefined) node.collation = collation;
-      if (maxSortLevels !== undefined) node.maxSortLevels = maxSortLevels;
-      if (showSortDirection !== undefined)
-        node.showSortDirection = showSortDirection;
-      if (sortMenuOpen !== undefined) node.sortMenuOpen = sortMenuOpen;
-      if (onSortChange !== undefined) node.onSortChange = onSortChange;
-      if (filterExpression !== undefined)
-        node.filterExpression = filterExpression;
-      if (serializeFilter !== undefined) node.serializeFilter = serializeFilter;
-      if (filterDebounce !== undefined) node.filterDebounce = filterDebounce;
-      if (optimistic !== undefined) node.optimistic = optimistic;
-      if (layout !== undefined) node.layout = layout;
-      if (gridColumns !== undefined) node.gridColumns = gridColumns;
-      if (cardTemplate !== undefined) node.cardTemplate = cardTemplate;
-      if (rowColumns !== undefined) node.rowColumns = rowColumns;
-      if (showRowHeader !== undefined) node.showRowHeader = showRowHeader;
-      if (stripItemWidth !== undefined) node.stripItemWidth = stripItemWidth;
-      if (snap !== undefined) node.snap = snap;
-      if (showStripControls !== undefined)
-        node.showStripControls = showStripControls;
-      if (onStripScroll !== undefined) node.onStripScroll = onStripScroll;
-      if (density !== undefined) node.density = density;
-      if (densityTokens !== undefined) node.densityTokens = densityTokens;
-      if (mediaField !== undefined) node.mediaField = mediaField;
-      if (mediaAltField !== undefined) node.mediaAltField = mediaAltField;
-      if (mediaAspectRatio !== undefined)
-        node.mediaAspectRatio = mediaAspectRatio;
-      if (mediaFit !== undefined) node.mediaFit = mediaFit;
-      if (mediaLazy !== undefined) node.mediaLazy = mediaLazy;
-      if (mediaFallbackSrc !== undefined)
-        node.mediaFallbackSrc = mediaFallbackSrc;
-      if (mediaPlaceholderTemplate !== undefined)
-        node.mediaPlaceholderTemplate = mediaPlaceholderTemplate;
-      if (mediaFallbackTemplate !== undefined)
-        node.mediaFallbackTemplate = mediaFallbackTemplate;
-      if (imageError !== undefined) node.imageError = imageError;
-      if (mediaRootMargin !== undefined) node.mediaRootMargin = mediaRootMargin;
-      if (imageLoad !== undefined) node.imageLoad = imageLoad;
-      if (mediaFocalPoint !== undefined) node.mediaFocalPoint = mediaFocalPoint;
-      if (mediaPlaceholder !== undefined)
-        node.mediaPlaceholder = mediaPlaceholder;
-      if (forceMediaRatio !== undefined) node.forceMediaRatio = forceMediaRatio;
-      if (layoutSwitcher !== undefined) node.layoutSwitcher = layoutSwitcher;
-      if (layoutModes !== undefined) node.layoutModes = layoutModes;
+      if (anchorKey !== undefined) node.anchorKey = anchorKey;
+      if (data !== undefined) node.data = data;
+      if (pointerAdaptive !== undefined) node.pointerAdaptive = pointerAdaptive;
+      if (coarsePointerSafeguard !== undefined)
+        node.coarsePointerSafeguard = coarsePointerSafeguard;
+      if (hoverActions !== undefined) node.hoverActions = hoverActions;
+      if (gap !== undefined) node.gap = gap;
+      if (rowGap !== undefined) node.rowGap = rowGap;
+      if (columnGap !== undefined) node.columnGap = columnGap;
+      if (masonryOrder !== undefined) node.masonryOrder = masonryOrder;
+      if (onLayoutComplete !== undefined)
+        node.onLayoutComplete = onLayoutComplete;
+      if (stripAtStart !== undefined) node.stripAtStart = stripAtStart;
+      if (stripAtEnd !== undefined) node.stripAtEnd = stripAtEnd;
+      if (compactSlots !== undefined) node.compactSlots = compactSlots;
+      if (denseSlots !== undefined) node.denseSlots = denseSlots;
+      if (equalHeightRows !== undefined) node.equalHeightRows = equalHeightRows;
+      if (groupDescriptors !== undefined)
+        node.groupDescriptors = groupDescriptors;
+      if (expandedGroupKeys !== undefined)
+        node.expandedGroupKeys = expandedGroupKeys;
+      if (onDataChange !== undefined) node.onDataChange = onDataChange;
+      if (onLoadStateChange !== undefined)
+        node.onLoadStateChange = onLoadStateChange;
+      if (onDuplicateKey !== undefined) node.onDuplicateKey = onDuplicateKey;
+      if (onError !== undefined) node.onError = onError;
+      if (onRowsRendered !== undefined) node.onRowsRendered = onRowsRendered;
+      if (onItemsChanged !== undefined) node.onItemsChanged = onItemsChanged;
+      if (onStreamComplete !== undefined)
+        node.onStreamComplete = onStreamComplete;
+      if (onStreamError !== undefined) node.onStreamError = onStreamError;
+      if (onRequestCancelled !== undefined)
+        node.onRequestCancelled = onRequestCancelled;
+      if (onRetry !== undefined) node.onRetry = onRetry;
+      if (onPoll !== undefined) node.onPoll = onPoll;
+      if (onCacheHit !== undefined) node.onCacheHit = onCacheHit;
+      if (onMutationPending !== undefined)
+        node.onMutationPending = onMutationPending;
+      if (onMutationCommit !== undefined)
+        node.onMutationCommit = onMutationCommit;
+      if (onMutationRollback !== undefined)
+        node.onMutationRollback = onMutationRollback;
+      if (onItemClick !== undefined) node.onItemClick = onItemClick;
+      if (onGroupExpand !== undefined) node.onGroupExpand = onGroupExpand;
+      if (onPageChange !== undefined) node.onPageChange = onPageChange;
+      if (onQueryChange !== undefined) node.onQueryChange = onQueryChange;
+      if (showClearAll !== undefined) node.showClearAll = showClearAll;
+      if (clearAllScope !== undefined) node.clearAllScope = clearAllScope;
+      if (confirmClearAll !== undefined) node.confirmClearAll = confirmClearAll;
+      if (defaultFilters !== undefined) node.defaultFilters = defaultFilters;
+      if (onClearAll !== undefined) node.onClearAll = onClearAll;
+      if (expressionCombineMode !== undefined)
+        node.expressionCombineMode = expressionCombineMode;
+      if (operators !== undefined) node.operators = operators;
+      if (toolbarPosition !== undefined) node.toolbarPosition = toolbarPosition;
+      if (layoutTemplates !== undefined) node.layoutTemplates = layoutTemplates;
+      if (fieldMap !== undefined) node.fieldMap = fieldMap;
+      if (templates !== undefined) node.templates = templates;
+      if (itemClass !== undefined) node.itemClass = itemClass;
+      if (itemStyle !== undefined) node.itemStyle = itemStyle;
+      if (itemRendered !== undefined) node.itemRendered = itemRendered;
+      if (itemUpdated !== undefined) node.itemUpdated = itemUpdated;
+      if (itemRemoved !== undefined) node.itemRemoved = itemRemoved;
+      if (viewRendered !== undefined) node.viewRendered = viewRendered;
+      if (highlight !== undefined) node.highlight = highlight;
+      if (selectionMode !== undefined) node.selectionMode = selectionMode;
+      if (sanitizer !== undefined) node.sanitizer = sanitizer;
+      if (allowUnsafeHtml !== undefined) node.allowUnsafeHtml = allowUnsafeHtml;
+      if (locale !== undefined) node.locale = locale;
+      if (responsiveTemplates !== undefined)
+        node.responsiveTemplates = responsiveTemplates;
+      if (virtual !== undefined) node.virtual = virtual;
+      if (estimatedItemSize !== undefined)
+        node.estimatedItemSize = estimatedItemSize;
+      if (itemSizeChange !== undefined) node.itemSizeChange = itemSizeChange;
+      if (templateSelector !== undefined)
+        node.templateSelector = templateSelector;
+      if (fallbackTemplateKey !== undefined)
+        node.fallbackTemplateKey = fallbackTemplateKey;
+      if (persistLayout !== undefined) node.persistLayout = persistLayout;
+      if (persistKey !== undefined) node.persistKey = persistKey;
+      if (persistFields !== undefined) node.persistFields = persistFields;
+      if (storageAdapter !== undefined) node.storageAdapter = storageAdapter;
+      if (deviceProfiles !== undefined) node.deviceProfiles = deviceProfiles;
+      if (searchDraft !== undefined) node.searchDraft = searchDraft;
+      if (searchFields !== undefined) node.searchFields = searchFields;
+      if (searchScopeSelector !== undefined)
+        node.searchScopeSelector = searchScopeSelector;
+      if (searchScope !== undefined) node.searchScope = searchScope;
+      if (onSearchInput !== undefined) node.onSearchInput = onSearchInput;
+      if (onSearchChange !== undefined) node.onSearchChange = onSearchChange;
+      if (onSearchScopeChange !== undefined)
+        node.onSearchScopeChange = onSearchScopeChange;
+      if (fuzzy !== undefined) node.fuzzy = fuzzy;
+      if (highlightMatches !== undefined)
+        node.highlightMatches = highlightMatches;
+      if (facets !== undefined) node.facets = facets;
+      if (facetState !== undefined) node.facetState = facetState;
+      if (now !== undefined) node.now = now;
+      if (onFilterChange !== undefined) node.onFilterChange = onFilterChange;
+      if (mode !== undefined) node.mode = mode;
+      if (dataSource !== undefined) node.dataSource = dataSource;
+      if (serverCapabilities !== undefined)
+        node.serverCapabilities = serverCapabilities;
+      if (onQueryError !== undefined) node.onQueryError = onQueryError;
+      if (requestFacetCounts !== undefined)
+        node.requestFacetCounts = requestFacetCounts;
+      if (onFacetCountsChange !== undefined)
+        node.onFacetCountsChange = onFacetCountsChange;
+      if (facetCountsLoading !== undefined)
+        node.facetCountsLoading = facetCountsLoading;
+      if (presets !== undefined) node.presets = presets;
+      if (presetStorage !== undefined) node.presetStorage = presetStorage;
+      if (presetScope !== undefined) node.presetScope = presetScope;
+      if (defaultPresetId !== undefined) node.defaultPresetId = defaultPresetId;
+      if (onPresetChange !== undefined) node.onPresetChange = onPresetChange;
+      if (urlSync !== undefined) node.urlSync = urlSync;
+      if (onQueryStateChange !== undefined)
+        node.onQueryStateChange = onQueryStateChange;
+      if (showFilterChips !== undefined) node.showFilterChips = showFilterChips;
+      if (chipGrouping !== undefined) node.chipGrouping = chipGrouping;
+      if (chipFormatter !== undefined) node.chipFormatter = chipFormatter;
+      if (onChipRemove !== undefined) node.onChipRemove = onChipRemove;
+      if (serverFacets !== undefined) node.serverFacets = serverFacets;
+      if (activePresetId !== undefined) node.activePresetId = activePresetId;
+      if (presetError !== undefined) node.presetError = presetError;
+      if (presetSaving !== undefined) node.presetSaving = presetSaving;
+      if (facetTick !== undefined) node.facetTick = facetTick;
       if (layoutSwitcherPosition !== undefined)
         node.layoutSwitcherPosition = layoutSwitcherPosition;
       if (onLayoutChange !== undefined) node.onLayoutChange = onLayoutChange;
@@ -1454,134 +1442,146 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
         node.searchDebounceMs = searchDebounceMs;
       if (searchMinLength !== undefined) node.searchMinLength = searchMinLength;
       if (searchOnEnter !== undefined) node.searchOnEnter = searchOnEnter;
-      if (searchFields !== undefined) node.searchFields = searchFields;
-      if (searchScopeSelector !== undefined)
-        node.searchScopeSelector = searchScopeSelector;
-      if (searchScope !== undefined) node.searchScope = searchScope;
-      if (onSearchInput !== undefined) node.onSearchInput = onSearchInput;
-      if (onSearchChange !== undefined) node.onSearchChange = onSearchChange;
-      if (onSearchScopeChange !== undefined)
-        node.onSearchScopeChange = onSearchScopeChange;
-      if (fuzzy !== undefined) node.fuzzy = fuzzy;
-      if (highlightMatches !== undefined)
-        node.highlightMatches = highlightMatches;
-      if (facets !== undefined) node.facets = facets;
-      if (facetState !== undefined) node.facetState = facetState;
-      if (now !== undefined) node.now = now;
-      if (onFilterChange !== undefined) node.onFilterChange = onFilterChange;
-      if (mode !== undefined) node.mode = mode;
-      if (dataSource !== undefined) node.dataSource = dataSource;
-      if (serverCapabilities !== undefined)
-        node.serverCapabilities = serverCapabilities;
-      if (onQueryError !== undefined) node.onQueryError = onQueryError;
-      if (requestFacetCounts !== undefined)
-        node.requestFacetCounts = requestFacetCounts;
-      if (onFacetCountsChange !== undefined)
-        node.onFacetCountsChange = onFacetCountsChange;
-      if (facetCountsLoading !== undefined)
-        node.facetCountsLoading = facetCountsLoading;
-      if (presets !== undefined) node.presets = presets;
-      if (presetStorage !== undefined) node.presetStorage = presetStorage;
-      if (presetScope !== undefined) node.presetScope = presetScope;
-      if (defaultPresetId !== undefined) node.defaultPresetId = defaultPresetId;
-      if (onPresetChange !== undefined) node.onPresetChange = onPresetChange;
-      if (urlSync !== undefined) node.urlSync = urlSync;
-      if (onQueryStateChange !== undefined)
-        node.onQueryStateChange = onQueryStateChange;
-      if (showFilterChips !== undefined) node.showFilterChips = showFilterChips;
-      if (chipGrouping !== undefined) node.chipGrouping = chipGrouping;
-      if (chipFormatter !== undefined) node.chipFormatter = chipFormatter;
-      if (onChipRemove !== undefined) node.onChipRemove = onChipRemove;
-      if (showClearAll !== undefined) node.showClearAll = showClearAll;
-      if (clearAllScope !== undefined) node.clearAllScope = clearAllScope;
-      if (confirmClearAll !== undefined) node.confirmClearAll = confirmClearAll;
-      if (defaultFilters !== undefined) node.defaultFilters = defaultFilters;
-      if (onClearAll !== undefined) node.onClearAll = onClearAll;
-      if (expressionCombineMode !== undefined)
-        node.expressionCombineMode = expressionCombineMode;
-      if (operators !== undefined) node.operators = operators;
-      if (toolbarPosition !== undefined) node.toolbarPosition = toolbarPosition;
-      if (layoutTemplates !== undefined) node.layoutTemplates = layoutTemplates;
-      if (fieldMap !== undefined) node.fieldMap = fieldMap;
-      if (templates !== undefined) node.templates = templates;
-      if (itemClass !== undefined) node.itemClass = itemClass;
-      if (itemStyle !== undefined) node.itemStyle = itemStyle;
-      if (itemRendered !== undefined) node.itemRendered = itemRendered;
-      if (itemUpdated !== undefined) node.itemUpdated = itemUpdated;
-      if (itemRemoved !== undefined) node.itemRemoved = itemRemoved;
-      if (viewRendered !== undefined) node.viewRendered = viewRendered;
-      if (highlight !== undefined) node.highlight = highlight;
-      if (selectionMode !== undefined) node.selectionMode = selectionMode;
-      if (sanitizer !== undefined) node.sanitizer = sanitizer;
-      if (allowUnsafeHtml !== undefined) node.allowUnsafeHtml = allowUnsafeHtml;
-      if (locale !== undefined) node.locale = locale;
-      if (responsiveTemplates !== undefined)
-        node.responsiveTemplates = responsiveTemplates;
-      if (virtual !== undefined) node.virtual = virtual;
-      if (estimatedItemSize !== undefined)
-        node.estimatedItemSize = estimatedItemSize;
-      if (itemSizeChange !== undefined) node.itemSizeChange = itemSizeChange;
-      if (templateSelector !== undefined)
-        node.templateSelector = templateSelector;
-      if (fallbackTemplateKey !== undefined)
-        node.fallbackTemplateKey = fallbackTemplateKey;
-      if (persistLayout !== undefined) node.persistLayout = persistLayout;
-      if (persistKey !== undefined) node.persistKey = persistKey;
-      if (persistFields !== undefined) node.persistFields = persistFields;
-      if (storageAdapter !== undefined) node.storageAdapter = storageAdapter;
-      if (deviceProfiles !== undefined) node.deviceProfiles = deviceProfiles;
-      if (pointerAdaptive !== undefined) node.pointerAdaptive = pointerAdaptive;
-      if (coarsePointerSafeguard !== undefined)
-        node.coarsePointerSafeguard = coarsePointerSafeguard;
-      if (hoverActions !== undefined) node.hoverActions = hoverActions;
-      if (gap !== undefined) node.gap = gap;
-      if (rowGap !== undefined) node.rowGap = rowGap;
-      if (columnGap !== undefined) node.columnGap = columnGap;
-      if (masonryOrder !== undefined) node.masonryOrder = masonryOrder;
-      if (onLayoutComplete !== undefined)
-        node.onLayoutComplete = onLayoutComplete;
-      if (stripAtStart !== undefined) node.stripAtStart = stripAtStart;
-      if (stripAtEnd !== undefined) node.stripAtEnd = stripAtEnd;
-      if (compactSlots !== undefined) node.compactSlots = compactSlots;
-      if (denseSlots !== undefined) node.denseSlots = denseSlots;
-      if (equalHeightRows !== undefined) node.equalHeightRows = equalHeightRows;
-      if (groupDescriptors !== undefined)
-        node.groupDescriptors = groupDescriptors;
-      if (expandedGroupKeys !== undefined)
-        node.expandedGroupKeys = expandedGroupKeys;
-      if (onDataChange !== undefined) node.onDataChange = onDataChange;
-      if (onLoadStateChange !== undefined)
-        node.onLoadStateChange = onLoadStateChange;
-      if (onDuplicateKey !== undefined) node.onDuplicateKey = onDuplicateKey;
-      if (onError !== undefined) node.onError = onError;
-      if (onRowsRendered !== undefined) node.onRowsRendered = onRowsRendered;
-      if (onItemsChanged !== undefined) node.onItemsChanged = onItemsChanged;
-      if (onStreamComplete !== undefined)
-        node.onStreamComplete = onStreamComplete;
-      if (onStreamError !== undefined) node.onStreamError = onStreamError;
-      if (onRequestCancelled !== undefined)
-        node.onRequestCancelled = onRequestCancelled;
-      if (onRetry !== undefined) node.onRetry = onRetry;
-      if (onPoll !== undefined) node.onPoll = onPoll;
-      if (onCacheHit !== undefined) node.onCacheHit = onCacheHit;
-      if (onMutationPending !== undefined)
-        node.onMutationPending = onMutationPending;
-      if (onMutationCommit !== undefined)
-        node.onMutationCommit = onMutationCommit;
-      if (onMutationRollback !== undefined)
-        node.onMutationRollback = onMutationRollback;
-      if (onItemClick !== undefined) node.onItemClick = onItemClick;
-      if (onGroupExpand !== undefined) node.onGroupExpand = onGroupExpand;
-      if (onPageChange !== undefined) node.onPageChange = onPageChange;
-      if (onQueryChange !== undefined) node.onQueryChange = onQueryChange;
-      if (data !== undefined) node.data = data;
-      if (anchorKey !== undefined) node.anchorKey = anchorKey;
-      if (searchDraft !== undefined) node.searchDraft = searchDraft;
-      if (serverFacets !== undefined) node.serverFacets = serverFacets;
-      if (activePresetId !== undefined) node.activePresetId = activePresetId;
-      if (presetError !== undefined) node.presetError = presetError;
-      if (presetSaving !== undefined) node.presetSaving = presetSaving;
-      if (facetTick !== undefined) node.facetTick = facetTick;
+      if (maxSortLevels !== undefined) node.maxSortLevels = maxSortLevels;
+      if (showSortDirection !== undefined)
+        node.showSortDirection = showSortDirection;
+      if (sortMenuOpen !== undefined) node.sortMenuOpen = sortMenuOpen;
+      if (onSortChange !== undefined) node.onSortChange = onSortChange;
+      if (filterExpression !== undefined)
+        node.filterExpression = filterExpression;
+      if (serializeFilter !== undefined) node.serializeFilter = serializeFilter;
+      if (filterDebounce !== undefined) node.filterDebounce = filterDebounce;
+      if (optimistic !== undefined) node.optimistic = optimistic;
+      if (layout !== undefined) node.layout = layout;
+      if (gridColumns !== undefined) node.gridColumns = gridColumns;
+      if (cardTemplate !== undefined) node.cardTemplate = cardTemplate;
+      if (rowColumns !== undefined) node.rowColumns = rowColumns;
+      if (showRowHeader !== undefined) node.showRowHeader = showRowHeader;
+      if (stripItemWidth !== undefined) node.stripItemWidth = stripItemWidth;
+      if (snap !== undefined) node.snap = snap;
+      if (showStripControls !== undefined)
+        node.showStripControls = showStripControls;
+      if (onStripScroll !== undefined) node.onStripScroll = onStripScroll;
+      if (density !== undefined) node.density = density;
+      if (densityTokens !== undefined) node.densityTokens = densityTokens;
+      if (mediaField !== undefined) node.mediaField = mediaField;
+      if (mediaAltField !== undefined) node.mediaAltField = mediaAltField;
+      if (mediaAspectRatio !== undefined)
+        node.mediaAspectRatio = mediaAspectRatio;
+      if (mediaFit !== undefined) node.mediaFit = mediaFit;
+      if (mediaLazy !== undefined) node.mediaLazy = mediaLazy;
+      if (mediaFallbackSrc !== undefined)
+        node.mediaFallbackSrc = mediaFallbackSrc;
+      if (mediaPlaceholderTemplate !== undefined)
+        node.mediaPlaceholderTemplate = mediaPlaceholderTemplate;
+      if (mediaFallbackTemplate !== undefined)
+        node.mediaFallbackTemplate = mediaFallbackTemplate;
+      if (imageError !== undefined) node.imageError = imageError;
+      if (mediaRootMargin !== undefined) node.mediaRootMargin = mediaRootMargin;
+      if (imageLoad !== undefined) node.imageLoad = imageLoad;
+      if (mediaFocalPoint !== undefined) node.mediaFocalPoint = mediaFocalPoint;
+      if (mediaPlaceholder !== undefined)
+        node.mediaPlaceholder = mediaPlaceholder;
+      if (forceMediaRatio !== undefined) node.forceMediaRatio = forceMediaRatio;
+      if (layoutSwitcher !== undefined) node.layoutSwitcher = layoutSwitcher;
+      if (layoutModes !== undefined) node.layoutModes = layoutModes;
+      if (indexBar !== undefined) node.indexBar = indexBar;
+      if (itemInteractive !== undefined) node.itemInteractive = itemInteractive;
+      if (reorderOptions !== undefined) node.reorderOptions = reorderOptions;
+      if (onSelectionChange !== undefined)
+        node.onSelectionChange = onSelectionChange;
+      if (paging !== undefined) node.paging = paging;
+      if (virtualize !== undefined) node.virtualize = virtualize;
+      if (groupDataSource !== undefined) node.groupDataSource = groupDataSource;
+      if (groupPageSize !== undefined) node.groupPageSize = groupPageSize;
+      if (groupLoadMode !== undefined) node.groupLoadMode = groupLoadMode;
+      if (treeData !== undefined) node.treeData = treeData;
+      if (detail !== undefined) node.detail = detail;
+      if (expandedItems !== undefined) node.expandedItems = expandedItems;
+      if (layoutGroupHeaderTemplates !== undefined)
+        node.layoutGroupHeaderTemplates = layoutGroupHeaderTemplates;
+      if (stickyGroupHeaders !== undefined)
+        node.stickyGroupHeaders = stickyGroupHeaders;
+      if (collapsedGroups !== undefined) node.collapsedGroups = collapsedGroups;
+      if (expandedGroups !== undefined) node.expandedGroups = expandedGroups;
+      if (groupToggle !== undefined) node.groupToggle = groupToggle;
+      if (errorMode !== undefined) node.errorMode = errorMode;
+      if (loadError !== undefined) node.loadError = loadError;
+      if (preserveScroll !== undefined) node.preserveScroll = preserveScroll;
+      if (updateMode !== undefined) node.updateMode = updateMode;
+      if (streamMode !== undefined) node.streamMode = streamMode;
+      if (concurrency !== undefined) node.concurrency = concurrency;
+      if (insertPosition !== undefined) node.insertPosition = insertPosition;
+      if (retryPolicy !== undefined) node.retryPolicy = retryPolicy;
+      if (query !== undefined) node.query = query;
+      if (pollingInterval !== undefined) node.pollingInterval = pollingInterval;
+      if (pauseWhenHidden !== undefined) node.pauseWhenHidden = pauseWhenHidden;
+      if (cache !== undefined) node.cache = cache;
+      if (dataProvider !== undefined) node.dataProvider = dataProvider;
+      if (remoteOperations !== undefined)
+        node.remoteOperations = remoteOperations;
+      if (total !== undefined) node.total = total;
+      if (pageSize !== undefined) node.pageSize = pageSize;
+      if (pageIndex !== undefined) node.pageIndex = pageIndex;
+      if (sortDescriptors !== undefined) node.sortDescriptors = sortDescriptors;
+      if (sortOptions !== undefined) node.sortOptions = sortOptions;
+      if (defaultSort !== undefined) node.defaultSort = defaultSort;
+      if (sortDropdownLabel !== undefined)
+        node.sortDropdownLabel = sortDropdownLabel;
+      if (showUnsorted !== undefined) node.showUnsorted = showUnsorted;
+      if (multiSort !== undefined) node.multiSort = multiSort;
+      if (comparators !== undefined) node.comparators = comparators;
+      if (collation !== undefined) node.collation = collation;
+      if (keyField !== undefined) node.keyField = keyField;
+      if (keyFn !== undefined) node.keyFn = keyFn;
+      if (columns !== undefined) node.columns = columns;
+      if (itemTemplate !== undefined) node.itemTemplate = itemTemplate;
+      if (selectedKeys !== undefined) node.selectedKeys = selectedKeys;
+      if (filter !== undefined) node.filter = filter;
+      if (compare !== undefined) node.compare = compare;
+      if (autoLoad !== undefined) node.autoLoad = autoLoad;
+      if (noResultsTemplate !== undefined)
+        node.noResultsTemplate = noResultsTemplate;
+      if (loadingTemplate !== undefined) node.loadingTemplate = loadingTemplate;
+      if (skeletonTemplate !== undefined)
+        node.skeletonTemplate = skeletonTemplate;
+      if (layoutSkeletonTemplates !== undefined)
+        node.layoutSkeletonTemplates = layoutSkeletonTemplates;
+      if (skeletonCount !== undefined) node.skeletonCount = skeletonCount;
+      if (skeletonAnimation !== undefined)
+        node.skeletonAnimation = skeletonAnimation;
+      if (loadingDelay !== undefined) node.loadingDelay = loadingDelay;
+      if (errorTemplate !== undefined) node.errorTemplate = errorTemplate;
+      if (refreshIndicator !== undefined)
+        node.refreshIndicator = refreshIndicator;
+      if (keepDataOnError !== undefined) node.keepDataOnError = keepDataOnError;
+      if (separatorTemplate !== undefined)
+        node.separatorTemplate = separatorTemplate;
+      if (showSeparators !== undefined) node.showSeparators = showSeparators;
+      if (groupBy !== undefined) node.groupBy = groupBy;
+      if (groupHeaderTemplate !== undefined)
+        node.groupHeaderTemplate = groupHeaderTemplate;
+      if (groupHeaderLabel !== undefined)
+        node.groupHeaderLabel = groupHeaderLabel;
+      if (groupKeyEquals !== undefined) node.groupKeyEquals = groupKeyEquals;
+      if (maxGroupDepth !== undefined) node.maxGroupDepth = maxGroupDepth;
+      if (groupIndent !== undefined) node.groupIndent = groupIndent;
+      if (groupOptions !== undefined) node.groupOptions = groupOptions;
+      if (virtualization !== undefined) node.virtualization = virtualization;
+      if (keyboardNavigation !== undefined)
+        node.keyboardNavigation = keyboardNavigation;
+      if (scrollRestoration !== undefined)
+        node.scrollRestoration = scrollRestoration;
+      if (selectionOptions !== undefined)
+        node.selectionOptions = selectionOptions;
+      if (editing !== undefined) node.editing = editing;
+      if (reorderable !== undefined) node.reorderable = reorderable;
+      if (a11y !== undefined) node.a11y = a11y;
+      if (a11yRole !== undefined) node.a11yRole = a11yRole;
+      if (messages !== undefined) node.messages = messages;
+      if (formatting !== undefined) node.formatting = formatting;
+      if (theme !== undefined) node.theme = theme;
+      if (stateOptions !== undefined) node.stateOptions = stateOptions;
     });
 
     return createElement('war-data-view', { ...attributes, ref: element });

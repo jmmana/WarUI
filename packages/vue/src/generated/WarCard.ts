@@ -8,122 +8,52 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  heading?: string;
-  subtitle?: string;
-  meta?: string;
-  metaPosition?: 'header' | 'footer';
-  body?: string;
-  footer?: string;
-  headingLevel?: number;
-  label?: string;
-  labelVisible?: boolean;
-  flush?: boolean;
-  mediaPosition?: 'top' | 'start' | 'end' | 'bottom';
-  mediaRatio?: string;
-  mediaDecorative?: boolean;
-  mediaLabel?: string;
-  mediaSrc?: string;
-  mediaSrcset?: string;
-  mediaSizes?: string;
-  mediaAlt?: string;
-  mediaKind?: 'image' | 'video';
-  objectFit?: 'cover' | 'contain' | 'fill' | 'none' | 'scale-down' | '';
-  objectPosition?: string;
-  lazyMedia?: boolean;
-  poster?: string;
-  autoplay?: boolean;
-  muted?: boolean;
-  mediaLoop?: boolean;
-  mediaControls?: boolean;
-  playOnHover?: boolean;
-  mediaTracks?: Array<{
-    src: string;
-    kind?: 'subtitles' | 'captions' | 'descriptions' | 'chapters' | 'metadata';
-    srclang?: string;
-    label?: string;
-    default?: boolean;
-  }>;
-  titleLines?: number;
-  bodyLines?: number;
-  lineClamp?: number;
-  clampTitle?: boolean;
-  clampExpandable?: boolean;
-  bodyColumns?: number;
-  columnGap?: string;
-  icon?: string;
-  avatar?: string;
-  avatarLabel?: string;
-  mediaHideBelow?: number;
-  mediaReplaceBelow?: number;
-  mediaWidth?: string;
-  stackBelow?: number;
-  align?: 'start' | 'center' | 'end' | '';
-  headerAlign?: 'start' | 'center' | 'end' | '';
-  contentAlign?: 'start' | 'center' | 'end' | '';
-  footerAlign?: 'start' | 'center' | 'end' | '';
-  actionsAlign?: 'start' | 'center' | 'end' | '';
-  verticalAlign?: 'start' | 'center' | 'end' | '';
-  minWidth?: string;
-  maxWidth?: string;
-  minHeight?: string;
-  maxHeight?: string;
-  maxBodyHeight?: string;
-  bodyScroll?: boolean;
-  badge?: string;
-  badgeLabel?: string;
-  overlayPosition?: 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end';
-  overlayDecorative?: boolean;
-  divided?: boolean;
-  showDivider?: boolean;
-  collapsible?: boolean;
-  expanded?: boolean;
-  focusOnExpand?: boolean;
-  restoreFocus?: boolean;
-  announceChanges?: boolean;
-  politeness?: 'polite' | 'assertive' | 'off';
-  liveRegion?: string;
-  announceDelay?: number;
-  forcedColors?: 'auto' | 'on' | 'off';
-  respectReducedMotion?: boolean;
-  minTouchTarget?: number;
-  reorderInstructions?: string;
-  controlled?: boolean;
-  defaultExpanded?: boolean;
-  ssrExpanded?: boolean;
-  validationFor?: string;
-  validationErrors?: string[];
-  hideWhenValid?: boolean;
-  visible?: boolean;
-  liveUpdates?: boolean;
-  loading?: boolean;
-  skeletonLines?: number;
-  empty?: string;
-  emptyAlign?: 'center' | 'stretch';
-  variant?: 'filled' | 'outlined' | 'soft' | 'elevated';
-  appearance?: 'filled' | 'outlined' | 'soft';
-  tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
-  elevation?: string;
-  hoverElevation?: string;
-  focusElevation?: string;
-  interactive?: boolean;
-  radius?: string;
-  shape?: 'circle' | 'rounded' | 'square' | 'pill';
-  accent?: string;
-  accentPosition?: 'start' | 'end' | 'top' | 'bottom';
-  selected?: boolean;
-  selectable?: boolean;
-  checked?: boolean;
-  checkable?: boolean;
-  disabled?: boolean;
-  name?: string;
-  href?: string;
-  target?: '_self' | '_blank';
-  rovingTabindex?: boolean;
-  orientation?: 'both' | 'horizontal' | 'vertical';
-  favouritable?: boolean;
-  favourited?: boolean;
-  pending?: boolean;
-  reorderable?: boolean;
+  readOnly?: boolean;
+  surface?: 'solid' | 'glass';
+  blurRadius?: string;
+  gradient?: boolean;
+  surfaceTone?: string;
+  lightDirection?: 'top' | 'bottom' | 'start' | 'end' | 'top-start' | 'top-end';
+  printVariant?: 'simplified' | 'preserve';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
+  tokenMap?: Record<string, string> | null;
+  lazyContent?: boolean;
+  releaseContent?: boolean;
+  animateExpand?: boolean;
+  observeSize?: boolean;
+  fallbackText?: string;
+  errorHandler?:
+    | ((error: unknown, info: { source: string; count: number }) => void)
+    | undefined;
+  collectMetrics?: boolean;
+  metricsHandler?:
+    | ((metrics: {
+        type: 'expand' | 'collapse';
+        renderMs: number;
+        animationMs: number;
+        queuedMs: number;
+        totalMs: number;
+        contentHeight: number;
+        animated: boolean;
+        reducedMotion: boolean;
+      }) => void)
+    | undefined;
+  deterministic?: boolean;
+  testId?: string | undefined;
+  testIds?:
+    | {
+        toggle?: string;
+        header?: string;
+        body?: string;
+        footer?: string;
+        actions?: string;
+        media?: string;
+        fallback?: string;
+        retry?: string;
+      }
+    | undefined;
   longPressDelay?: number;
   doubleActivateDelay?: number;
   focusRing?: 'auto' | 'always';
@@ -196,52 +126,122 @@ type NativeElement = HTMLElement & {
         locked?: boolean;
       }
     | undefined;
-  readOnly?: boolean;
-  surface?: 'solid' | 'glass';
-  blurRadius?: string;
-  gradient?: boolean;
-  surfaceTone?: string;
-  lightDirection?: 'top' | 'bottom' | 'start' | 'end' | 'top-start' | 'top-end';
-  printVariant?: 'simplified' | 'preserve';
-  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
-  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
-  unstyled?: boolean;
-  tokenMap?: Record<string, string> | null;
-  lazyContent?: boolean;
-  releaseContent?: boolean;
-  animateExpand?: boolean;
-  observeSize?: boolean;
-  fallbackText?: string;
-  errorHandler?:
-    | ((error: unknown, info: { source: string; count: number }) => void)
-    | undefined;
-  collectMetrics?: boolean;
-  metricsHandler?:
-    | ((metrics: {
-        type: 'expand' | 'collapse';
-        renderMs: number;
-        animationMs: number;
-        queuedMs: number;
-        totalMs: number;
-        contentHeight: number;
-        animated: boolean;
-        reducedMotion: boolean;
-      }) => void)
-    | undefined;
-  deterministic?: boolean;
-  testId?: string | undefined;
-  testIds?:
-    | {
-        toggle?: string;
-        header?: string;
-        body?: string;
-        footer?: string;
-        actions?: string;
-        media?: string;
-        fallback?: string;
-        retry?: string;
-      }
-    | undefined;
+  variant?: 'filled' | 'outlined' | 'soft' | 'elevated';
+  appearance?: 'filled' | 'outlined' | 'soft';
+  tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  elevation?: string;
+  hoverElevation?: string;
+  focusElevation?: string;
+  interactive?: boolean;
+  radius?: string;
+  shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  accent?: string;
+  accentPosition?: 'start' | 'end' | 'top' | 'bottom';
+  selected?: boolean;
+  selectable?: boolean;
+  checked?: boolean;
+  checkable?: boolean;
+  disabled?: boolean;
+  name?: string;
+  href?: string;
+  target?: '_self' | '_blank';
+  rovingTabindex?: boolean;
+  orientation?: 'both' | 'horizontal' | 'vertical';
+  favouritable?: boolean;
+  favourited?: boolean;
+  pending?: boolean;
+  reorderable?: boolean;
+  badge?: string;
+  badgeLabel?: string;
+  overlayPosition?: 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end';
+  overlayDecorative?: boolean;
+  divided?: boolean;
+  showDivider?: boolean;
+  collapsible?: boolean;
+  expanded?: boolean;
+  focusOnExpand?: boolean;
+  restoreFocus?: boolean;
+  announceChanges?: boolean;
+  politeness?: 'polite' | 'assertive' | 'off';
+  liveRegion?: string;
+  announceDelay?: number;
+  forcedColors?: 'auto' | 'on' | 'off';
+  respectReducedMotion?: boolean;
+  minTouchTarget?: number;
+  reorderInstructions?: string;
+  controlled?: boolean;
+  defaultExpanded?: boolean;
+  ssrExpanded?: boolean;
+  validationFor?: string;
+  validationErrors?: string[];
+  hideWhenValid?: boolean;
+  visible?: boolean;
+  liveUpdates?: boolean;
+  loading?: boolean;
+  skeletonLines?: number;
+  empty?: string;
+  emptyAlign?: 'center' | 'stretch';
+  titleLines?: number;
+  bodyLines?: number;
+  lineClamp?: number;
+  clampTitle?: boolean;
+  clampExpandable?: boolean;
+  bodyColumns?: number;
+  columnGap?: string;
+  icon?: string;
+  avatar?: string;
+  avatarLabel?: string;
+  mediaHideBelow?: number;
+  mediaReplaceBelow?: number;
+  mediaWidth?: string;
+  stackBelow?: number;
+  align?: 'start' | 'center' | 'end' | '';
+  headerAlign?: 'start' | 'center' | 'end' | '';
+  contentAlign?: 'start' | 'center' | 'end' | '';
+  footerAlign?: 'start' | 'center' | 'end' | '';
+  actionsAlign?: 'start' | 'center' | 'end' | '';
+  verticalAlign?: 'start' | 'center' | 'end' | '';
+  minWidth?: string;
+  maxWidth?: string;
+  minHeight?: string;
+  maxHeight?: string;
+  maxBodyHeight?: string;
+  bodyScroll?: boolean;
+  mediaPosition?: 'top' | 'start' | 'end' | 'bottom';
+  mediaRatio?: string;
+  mediaDecorative?: boolean;
+  mediaLabel?: string;
+  mediaSrc?: string;
+  mediaSrcset?: string;
+  mediaSizes?: string;
+  mediaAlt?: string;
+  mediaKind?: 'image' | 'video';
+  objectFit?: 'cover' | 'contain' | 'fill' | 'none' | 'scale-down' | '';
+  objectPosition?: string;
+  lazyMedia?: boolean;
+  poster?: string;
+  autoplay?: boolean;
+  muted?: boolean;
+  mediaLoop?: boolean;
+  mediaControls?: boolean;
+  playOnHover?: boolean;
+  mediaTracks?: Array<{
+    src: string;
+    kind?: 'subtitles' | 'captions' | 'descriptions' | 'chapters' | 'metadata';
+    srclang?: string;
+    label?: string;
+    default?: boolean;
+  }>;
+  heading?: string;
+  subtitle?: string;
+  meta?: string;
+  metaPosition?: 'header' | 'footer';
+  body?: string;
+  footer?: string;
+  headingLevel?: number;
+  label?: string;
+  labelVisible?: boolean;
+  flush?: boolean;
   value?: string;
 };
 
@@ -249,169 +249,77 @@ export const WarCard = defineComponent({
   name: 'WarCard',
   inheritAttrs: false,
   props: {
-    heading: String,
-    subtitle: String,
-    meta: String,
-    metaPosition: { type: null as unknown as PropType<'header' | 'footer'> },
-    body: String,
-    footer: String,
-    headingLevel: Number,
-    label: String,
-    labelVisible: { type: Boolean, default: undefined },
-    flush: { type: Boolean, default: undefined },
-    mediaPosition: {
-      type: null as unknown as PropType<'top' | 'start' | 'end' | 'bottom'>,
-    },
-    mediaRatio: String,
-    mediaDecorative: { type: Boolean, default: undefined },
-    mediaLabel: String,
-    mediaSrc: String,
-    mediaSrcset: String,
-    mediaSizes: String,
-    mediaAlt: String,
-    mediaKind: { type: null as unknown as PropType<'image' | 'video'> },
-    objectFit: {
+    readOnly: { type: Boolean, default: undefined },
+    surface: { type: null as unknown as PropType<'solid' | 'glass'> },
+    blurRadius: String,
+    gradient: { type: Boolean, default: undefined },
+    surfaceTone: String,
+    lightDirection: {
       type: null as unknown as PropType<
-        'cover' | 'contain' | 'fill' | 'none' | 'scale-down' | ''
+        'top' | 'bottom' | 'start' | 'end' | 'top-start' | 'top-end'
       >,
     },
-    objectPosition: String,
-    lazyMedia: { type: Boolean, default: undefined },
-    poster: String,
-    autoplay: { type: Boolean, default: undefined },
-    muted: { type: Boolean, default: undefined },
-    mediaLoop: { type: Boolean, default: undefined },
-    mediaControls: { type: Boolean, default: undefined },
-    playOnHover: { type: Boolean, default: undefined },
-    mediaTracks: {
+    printVariant: {
+      type: null as unknown as PropType<'simplified' | 'preserve'>,
+    },
+    theme: {
       type: null as unknown as PropType<
-        Array<{
-          src: string;
-          kind?:
-            'subtitles' | 'captions' | 'descriptions' | 'chapters' | 'metadata';
-          srclang?: string;
-          label?: string;
-          default?: boolean;
-        }>
+        'auto' | 'light' | 'dark' | 'high-contrast'
       >,
     },
-    titleLines: Number,
-    bodyLines: Number,
-    lineClamp: Number,
-    clampTitle: { type: Boolean, default: undefined },
-    clampExpandable: { type: Boolean, default: undefined },
-    bodyColumns: Number,
-    columnGap: String,
-    icon: String,
-    avatar: String,
-    avatarLabel: String,
-    mediaHideBelow: Number,
-    mediaReplaceBelow: Number,
-    mediaWidth: String,
-    stackBelow: Number,
-    align: {
-      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
-    },
-    headerAlign: {
-      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
-    },
-    contentAlign: {
-      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
-    },
-    footerAlign: {
-      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
-    },
-    actionsAlign: {
-      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
-    },
-    verticalAlign: {
-      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
-    },
-    minWidth: String,
-    maxWidth: String,
-    minHeight: String,
-    maxHeight: String,
-    maxBodyHeight: String,
-    bodyScroll: { type: Boolean, default: undefined },
-    badge: String,
-    badgeLabel: String,
-    overlayPosition: {
+    density: {
       type: null as unknown as PropType<
-        'top-start' | 'top-end' | 'bottom-start' | 'bottom-end'
+        'compact' | 'comfortable' | 'spacious' | undefined
       >,
     },
-    overlayDecorative: { type: Boolean, default: undefined },
-    divided: { type: Boolean, default: undefined },
-    showDivider: { type: Boolean, default: undefined },
-    collapsible: { type: Boolean, default: undefined },
-    expanded: { type: Boolean, default: undefined },
-    focusOnExpand: { type: Boolean, default: undefined },
-    restoreFocus: { type: Boolean, default: undefined },
-    announceChanges: { type: Boolean, default: undefined },
-    politeness: {
-      type: null as unknown as PropType<'polite' | 'assertive' | 'off'>,
+    unstyled: { type: Boolean, default: undefined },
+    tokenMap: {
+      type: null as unknown as PropType<Record<string, string> | null>,
     },
-    liveRegion: String,
-    announceDelay: Number,
-    forcedColors: { type: null as unknown as PropType<'auto' | 'on' | 'off'> },
-    respectReducedMotion: { type: Boolean, default: undefined },
-    minTouchTarget: Number,
-    reorderInstructions: String,
-    controlled: { type: Boolean, default: undefined },
-    defaultExpanded: { type: Boolean, default: undefined },
-    ssrExpanded: { type: Boolean, default: undefined },
-    validationFor: String,
-    validationErrors: { type: null as unknown as PropType<string[]> },
-    hideWhenValid: { type: Boolean, default: undefined },
-    visible: { type: Boolean, default: undefined },
-    liveUpdates: { type: Boolean, default: undefined },
-    loading: { type: Boolean, default: undefined },
-    skeletonLines: Number,
-    empty: String,
-    emptyAlign: { type: null as unknown as PropType<'center' | 'stretch'> },
-    variant: {
+    lazyContent: { type: Boolean, default: undefined },
+    releaseContent: { type: Boolean, default: undefined },
+    animateExpand: { type: Boolean, default: undefined },
+    observeSize: { type: Boolean, default: undefined },
+    fallbackText: String,
+    errorHandler: {
       type: null as unknown as PropType<
-        'filled' | 'outlined' | 'soft' | 'elevated'
+        | ((error: unknown, info: { source: string; count: number }) => void)
+        | undefined
       >,
     },
-    appearance: {
-      type: null as unknown as PropType<'filled' | 'outlined' | 'soft'>,
-    },
-    tone: {
+    collectMetrics: { type: Boolean, default: undefined },
+    metricsHandler: {
       type: null as unknown as PropType<
-        'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'
+        | ((metrics: {
+            type: 'expand' | 'collapse';
+            renderMs: number;
+            animationMs: number;
+            queuedMs: number;
+            totalMs: number;
+            contentHeight: number;
+            animated: boolean;
+            reducedMotion: boolean;
+          }) => void)
+        | undefined
       >,
     },
-    elevation: String,
-    hoverElevation: String,
-    focusElevation: String,
-    interactive: { type: Boolean, default: undefined },
-    radius: String,
-    shape: {
+    deterministic: { type: Boolean, default: undefined },
+    testId: { type: null as unknown as PropType<string | undefined> },
+    testIds: {
       type: null as unknown as PropType<
-        'circle' | 'rounded' | 'square' | 'pill'
+        | {
+            toggle?: string;
+            header?: string;
+            body?: string;
+            footer?: string;
+            actions?: string;
+            media?: string;
+            fallback?: string;
+            retry?: string;
+          }
+        | undefined
       >,
     },
-    accent: String,
-    accentPosition: {
-      type: null as unknown as PropType<'start' | 'end' | 'top' | 'bottom'>,
-    },
-    selected: { type: Boolean, default: undefined },
-    selectable: { type: Boolean, default: undefined },
-    checked: { type: Boolean, default: undefined },
-    checkable: { type: Boolean, default: undefined },
-    disabled: { type: Boolean, default: undefined },
-    name: String,
-    href: String,
-    target: { type: null as unknown as PropType<'_self' | '_blank'> },
-    rovingTabindex: { type: Boolean, default: undefined },
-    orientation: {
-      type: null as unknown as PropType<'both' | 'horizontal' | 'vertical'>,
-    },
-    favouritable: { type: Boolean, default: undefined },
-    favourited: { type: Boolean, default: undefined },
-    pending: { type: Boolean, default: undefined },
-    reorderable: { type: Boolean, default: undefined },
     longPressDelay: Number,
     doubleActivateDelay: Number,
     focusRing: { type: null as unknown as PropType<'auto' | 'always'> },
@@ -500,77 +408,169 @@ export const WarCard = defineComponent({
         | undefined
       >,
     },
-    readOnly: { type: Boolean, default: undefined },
-    surface: { type: null as unknown as PropType<'solid' | 'glass'> },
-    blurRadius: String,
-    gradient: { type: Boolean, default: undefined },
-    surfaceTone: String,
-    lightDirection: {
+    variant: {
       type: null as unknown as PropType<
-        'top' | 'bottom' | 'start' | 'end' | 'top-start' | 'top-end'
+        'filled' | 'outlined' | 'soft' | 'elevated'
       >,
     },
-    printVariant: {
-      type: null as unknown as PropType<'simplified' | 'preserve'>,
+    appearance: {
+      type: null as unknown as PropType<'filled' | 'outlined' | 'soft'>,
     },
-    theme: {
+    tone: {
       type: null as unknown as PropType<
-        'auto' | 'light' | 'dark' | 'high-contrast'
+        'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'
       >,
     },
-    density: {
+    elevation: String,
+    hoverElevation: String,
+    focusElevation: String,
+    interactive: { type: Boolean, default: undefined },
+    radius: String,
+    shape: {
       type: null as unknown as PropType<
-        'compact' | 'comfortable' | 'spacious' | undefined
+        'circle' | 'rounded' | 'square' | 'pill'
       >,
     },
-    unstyled: { type: Boolean, default: undefined },
-    tokenMap: {
-      type: null as unknown as PropType<Record<string, string> | null>,
+    accent: String,
+    accentPosition: {
+      type: null as unknown as PropType<'start' | 'end' | 'top' | 'bottom'>,
     },
-    lazyContent: { type: Boolean, default: undefined },
-    releaseContent: { type: Boolean, default: undefined },
-    animateExpand: { type: Boolean, default: undefined },
-    observeSize: { type: Boolean, default: undefined },
-    fallbackText: String,
-    errorHandler: {
+    selected: { type: Boolean, default: undefined },
+    selectable: { type: Boolean, default: undefined },
+    checked: { type: Boolean, default: undefined },
+    checkable: { type: Boolean, default: undefined },
+    disabled: { type: Boolean, default: undefined },
+    name: String,
+    href: String,
+    target: { type: null as unknown as PropType<'_self' | '_blank'> },
+    rovingTabindex: { type: Boolean, default: undefined },
+    orientation: {
+      type: null as unknown as PropType<'both' | 'horizontal' | 'vertical'>,
+    },
+    favouritable: { type: Boolean, default: undefined },
+    favourited: { type: Boolean, default: undefined },
+    pending: { type: Boolean, default: undefined },
+    reorderable: { type: Boolean, default: undefined },
+    badge: String,
+    badgeLabel: String,
+    overlayPosition: {
       type: null as unknown as PropType<
-        | ((error: unknown, info: { source: string; count: number }) => void)
-        | undefined
+        'top-start' | 'top-end' | 'bottom-start' | 'bottom-end'
       >,
     },
-    collectMetrics: { type: Boolean, default: undefined },
-    metricsHandler: {
+    overlayDecorative: { type: Boolean, default: undefined },
+    divided: { type: Boolean, default: undefined },
+    showDivider: { type: Boolean, default: undefined },
+    collapsible: { type: Boolean, default: undefined },
+    expanded: { type: Boolean, default: undefined },
+    focusOnExpand: { type: Boolean, default: undefined },
+    restoreFocus: { type: Boolean, default: undefined },
+    announceChanges: { type: Boolean, default: undefined },
+    politeness: {
+      type: null as unknown as PropType<'polite' | 'assertive' | 'off'>,
+    },
+    liveRegion: String,
+    announceDelay: Number,
+    forcedColors: { type: null as unknown as PropType<'auto' | 'on' | 'off'> },
+    respectReducedMotion: { type: Boolean, default: undefined },
+    minTouchTarget: Number,
+    reorderInstructions: String,
+    controlled: { type: Boolean, default: undefined },
+    defaultExpanded: { type: Boolean, default: undefined },
+    ssrExpanded: { type: Boolean, default: undefined },
+    validationFor: String,
+    validationErrors: { type: null as unknown as PropType<string[]> },
+    hideWhenValid: { type: Boolean, default: undefined },
+    visible: { type: Boolean, default: undefined },
+    liveUpdates: { type: Boolean, default: undefined },
+    loading: { type: Boolean, default: undefined },
+    skeletonLines: Number,
+    empty: String,
+    emptyAlign: { type: null as unknown as PropType<'center' | 'stretch'> },
+    titleLines: Number,
+    bodyLines: Number,
+    lineClamp: Number,
+    clampTitle: { type: Boolean, default: undefined },
+    clampExpandable: { type: Boolean, default: undefined },
+    bodyColumns: Number,
+    columnGap: String,
+    icon: String,
+    avatar: String,
+    avatarLabel: String,
+    mediaHideBelow: Number,
+    mediaReplaceBelow: Number,
+    mediaWidth: String,
+    stackBelow: Number,
+    align: {
+      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
+    },
+    headerAlign: {
+      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
+    },
+    contentAlign: {
+      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
+    },
+    footerAlign: {
+      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
+    },
+    actionsAlign: {
+      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
+    },
+    verticalAlign: {
+      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
+    },
+    minWidth: String,
+    maxWidth: String,
+    minHeight: String,
+    maxHeight: String,
+    maxBodyHeight: String,
+    bodyScroll: { type: Boolean, default: undefined },
+    mediaPosition: {
+      type: null as unknown as PropType<'top' | 'start' | 'end' | 'bottom'>,
+    },
+    mediaRatio: String,
+    mediaDecorative: { type: Boolean, default: undefined },
+    mediaLabel: String,
+    mediaSrc: String,
+    mediaSrcset: String,
+    mediaSizes: String,
+    mediaAlt: String,
+    mediaKind: { type: null as unknown as PropType<'image' | 'video'> },
+    objectFit: {
       type: null as unknown as PropType<
-        | ((metrics: {
-            type: 'expand' | 'collapse';
-            renderMs: number;
-            animationMs: number;
-            queuedMs: number;
-            totalMs: number;
-            contentHeight: number;
-            animated: boolean;
-            reducedMotion: boolean;
-          }) => void)
-        | undefined
+        'cover' | 'contain' | 'fill' | 'none' | 'scale-down' | ''
       >,
     },
-    deterministic: { type: Boolean, default: undefined },
-    testId: { type: null as unknown as PropType<string | undefined> },
-    testIds: {
+    objectPosition: String,
+    lazyMedia: { type: Boolean, default: undefined },
+    poster: String,
+    autoplay: { type: Boolean, default: undefined },
+    muted: { type: Boolean, default: undefined },
+    mediaLoop: { type: Boolean, default: undefined },
+    mediaControls: { type: Boolean, default: undefined },
+    playOnHover: { type: Boolean, default: undefined },
+    mediaTracks: {
       type: null as unknown as PropType<
-        | {
-            toggle?: string;
-            header?: string;
-            body?: string;
-            footer?: string;
-            actions?: string;
-            media?: string;
-            fallback?: string;
-            retry?: string;
-          }
-        | undefined
+        Array<{
+          src: string;
+          kind?:
+            'subtitles' | 'captions' | 'descriptions' | 'chapters' | 'metadata';
+          srclang?: string;
+          label?: string;
+          default?: boolean;
+        }>
       >,
     },
+    heading: String,
+    subtitle: String,
+    meta: String,
+    metaPosition: { type: null as unknown as PropType<'header' | 'footer'> },
+    body: String,
+    footer: String,
+    headingLevel: Number,
+    label: String,
+    labelVisible: { type: Boolean, default: undefined },
+    flush: { type: Boolean, default: undefined },
     value: String,
   },
   emits: {
@@ -665,82 +665,114 @@ export const WarCard = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.heading !== undefined) node.heading = props.heading;
-        if (props.subtitle !== undefined) node.subtitle = props.subtitle;
-        if (props.meta !== undefined) node.meta = props.meta;
-        if (props.metaPosition !== undefined)
-          node.metaPosition = props.metaPosition;
-        if (props.body !== undefined) node.body = props.body;
-        if (props.footer !== undefined) node.footer = props.footer;
-        if (props.headingLevel !== undefined)
-          node.headingLevel = props.headingLevel;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.labelVisible !== undefined)
-          node.labelVisible = props.labelVisible;
-        if (props.flush !== undefined) node.flush = props.flush;
-        if (props.mediaPosition !== undefined)
-          node.mediaPosition = props.mediaPosition;
-        if (props.mediaRatio !== undefined) node.mediaRatio = props.mediaRatio;
-        if (props.mediaDecorative !== undefined)
-          node.mediaDecorative = props.mediaDecorative;
-        if (props.mediaLabel !== undefined) node.mediaLabel = props.mediaLabel;
-        if (props.mediaSrc !== undefined) node.mediaSrc = props.mediaSrc;
-        if (props.mediaSrcset !== undefined)
-          node.mediaSrcset = props.mediaSrcset;
-        if (props.mediaSizes !== undefined) node.mediaSizes = props.mediaSizes;
-        if (props.mediaAlt !== undefined) node.mediaAlt = props.mediaAlt;
-        if (props.mediaKind !== undefined) node.mediaKind = props.mediaKind;
-        if (props.objectFit !== undefined) node.objectFit = props.objectFit;
-        if (props.objectPosition !== undefined)
-          node.objectPosition = props.objectPosition;
-        if (props.lazyMedia !== undefined) node.lazyMedia = props.lazyMedia;
-        if (props.poster !== undefined) node.poster = props.poster;
-        if (props.autoplay !== undefined) node.autoplay = props.autoplay;
-        if (props.muted !== undefined) node.muted = props.muted;
-        if (props.mediaLoop !== undefined) node.mediaLoop = props.mediaLoop;
-        if (props.mediaControls !== undefined)
-          node.mediaControls = props.mediaControls;
-        if (props.playOnHover !== undefined)
-          node.playOnHover = props.playOnHover;
-        if (props.mediaTracks !== undefined)
-          node.mediaTracks = props.mediaTracks;
-        if (props.titleLines !== undefined) node.titleLines = props.titleLines;
-        if (props.bodyLines !== undefined) node.bodyLines = props.bodyLines;
-        if (props.lineClamp !== undefined) node.lineClamp = props.lineClamp;
-        if (props.clampTitle !== undefined) node.clampTitle = props.clampTitle;
-        if (props.clampExpandable !== undefined)
-          node.clampExpandable = props.clampExpandable;
-        if (props.bodyColumns !== undefined)
-          node.bodyColumns = props.bodyColumns;
-        if (props.columnGap !== undefined) node.columnGap = props.columnGap;
-        if (props.icon !== undefined) node.icon = props.icon;
-        if (props.avatar !== undefined) node.avatar = props.avatar;
-        if (props.avatarLabel !== undefined)
-          node.avatarLabel = props.avatarLabel;
-        if (props.mediaHideBelow !== undefined)
-          node.mediaHideBelow = props.mediaHideBelow;
-        if (props.mediaReplaceBelow !== undefined)
-          node.mediaReplaceBelow = props.mediaReplaceBelow;
-        if (props.mediaWidth !== undefined) node.mediaWidth = props.mediaWidth;
-        if (props.stackBelow !== undefined) node.stackBelow = props.stackBelow;
-        if (props.align !== undefined) node.align = props.align;
-        if (props.headerAlign !== undefined)
-          node.headerAlign = props.headerAlign;
-        if (props.contentAlign !== undefined)
-          node.contentAlign = props.contentAlign;
-        if (props.footerAlign !== undefined)
-          node.footerAlign = props.footerAlign;
-        if (props.actionsAlign !== undefined)
-          node.actionsAlign = props.actionsAlign;
-        if (props.verticalAlign !== undefined)
-          node.verticalAlign = props.verticalAlign;
-        if (props.minWidth !== undefined) node.minWidth = props.minWidth;
-        if (props.maxWidth !== undefined) node.maxWidth = props.maxWidth;
-        if (props.minHeight !== undefined) node.minHeight = props.minHeight;
-        if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
-        if (props.maxBodyHeight !== undefined)
-          node.maxBodyHeight = props.maxBodyHeight;
-        if (props.bodyScroll !== undefined) node.bodyScroll = props.bodyScroll;
+        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
+        if (props.surface !== undefined) node.surface = props.surface;
+        if (props.blurRadius !== undefined) node.blurRadius = props.blurRadius;
+        if (props.gradient !== undefined) node.gradient = props.gradient;
+        if (props.surfaceTone !== undefined)
+          node.surfaceTone = props.surfaceTone;
+        if (props.lightDirection !== undefined)
+          node.lightDirection = props.lightDirection;
+        if (props.printVariant !== undefined)
+          node.printVariant = props.printVariant;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
+        if (props.tokenMap !== undefined) node.tokenMap = props.tokenMap;
+        if (props.lazyContent !== undefined)
+          node.lazyContent = props.lazyContent;
+        if (props.releaseContent !== undefined)
+          node.releaseContent = props.releaseContent;
+        if (props.animateExpand !== undefined)
+          node.animateExpand = props.animateExpand;
+        if (props.observeSize !== undefined)
+          node.observeSize = props.observeSize;
+        if (props.fallbackText !== undefined)
+          node.fallbackText = props.fallbackText;
+        if (props.errorHandler !== undefined)
+          node.errorHandler = props.errorHandler;
+        if (props.collectMetrics !== undefined)
+          node.collectMetrics = props.collectMetrics;
+        if (props.metricsHandler !== undefined)
+          node.metricsHandler = props.metricsHandler;
+        if (props.deterministic !== undefined)
+          node.deterministic = props.deterministic;
+        if (props.testId !== undefined) node.testId = props.testId;
+        if (props.testIds !== undefined) node.testIds = props.testIds;
+        if (props.longPressDelay !== undefined)
+          node.longPressDelay = props.longPressDelay;
+        if (props.doubleActivateDelay !== undefined)
+          node.doubleActivateDelay = props.doubleActivateDelay;
+        if (props.focusRing !== undefined) node.focusRing = props.focusRing;
+        if (props.contextActions !== undefined)
+          node.contextActions = props.contextActions;
+        if (props.primaryAction !== undefined)
+          node.primaryAction = props.primaryAction;
+        if (props.secondaryActions !== undefined)
+          node.secondaryActions = props.secondaryActions;
+        if (props.actionOrder !== undefined)
+          node.actionOrder = props.actionOrder;
+        if (props.amount !== undefined) node.amount = props.amount;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.published !== undefined) node.published = props.published;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.dateStyle !== undefined) node.dateStyle = props.dateStyle;
+        if (props.timeStyle !== undefined) node.timeStyle = props.timeStyle;
+        if (props.maxVisibleActions !== undefined)
+          node.maxVisibleActions = props.maxVisibleActions;
+        if (props.confirmDestructive !== undefined)
+          node.confirmDestructive = props.confirmDestructive;
+        if (props.confirmTimeout !== undefined)
+          node.confirmTimeout = props.confirmTimeout;
+        if (props.actionLoading !== undefined)
+          node.actionLoading = props.actionLoading;
+        if (props.actionDisabled !== undefined)
+          node.actionDisabled = props.actionDisabled;
+        if (props.actionShortcut !== undefined)
+          node.actionShortcut = props.actionShortcut;
+        if (props.shortcutHints !== undefined)
+          node.shortcutHints = props.shortcutHints;
+        if (props.busy !== undefined) node.busy = props.busy;
+        if (props.actionsDisabled !== undefined)
+          node.actionsDisabled = props.actionsDisabled;
+        if (props.fullWidthAction !== undefined)
+          node.fullWidthAction = props.fullWidthAction;
+        if (props.actionResult !== undefined)
+          node.actionResult = props.actionResult;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.appearance !== undefined) node.appearance = props.appearance;
+        if (props.tone !== undefined) node.tone = props.tone;
+        if (props.elevation !== undefined) node.elevation = props.elevation;
+        if (props.hoverElevation !== undefined)
+          node.hoverElevation = props.hoverElevation;
+        if (props.focusElevation !== undefined)
+          node.focusElevation = props.focusElevation;
+        if (props.interactive !== undefined)
+          node.interactive = props.interactive;
+        if (props.radius !== undefined) node.radius = props.radius;
+        if (props.shape !== undefined) node.shape = props.shape;
+        if (props.accent !== undefined) node.accent = props.accent;
+        if (props.accentPosition !== undefined)
+          node.accentPosition = props.accentPosition;
+        if (props.selected !== undefined) node.selected = props.selected;
+        if (props.selectable !== undefined) node.selectable = props.selectable;
+        if (props.checked !== undefined) node.checked = props.checked;
+        if (props.checkable !== undefined) node.checkable = props.checkable;
+        if (props.disabled !== undefined) node.disabled = props.disabled;
+        if (props.name !== undefined) node.name = props.name;
+        if (props.href !== undefined) node.href = props.href;
+        if (props.target !== undefined) node.target = props.target;
+        if (props.rovingTabindex !== undefined)
+          node.rovingTabindex = props.rovingTabindex;
+        if (props.orientation !== undefined)
+          node.orientation = props.orientation;
+        if (props.favouritable !== undefined)
+          node.favouritable = props.favouritable;
+        if (props.favourited !== undefined) node.favourited = props.favourited;
+        if (props.pending !== undefined) node.pending = props.pending;
+        if (props.reorderable !== undefined)
+          node.reorderable = props.reorderable;
         if (props.badge !== undefined) node.badge = props.badge;
         if (props.badgeLabel !== undefined) node.badgeLabel = props.badgeLabel;
         if (props.overlayPosition !== undefined)
@@ -790,114 +822,82 @@ export const WarCard = defineComponent({
           node.skeletonLines = props.skeletonLines;
         if (props.empty !== undefined) node.empty = props.empty;
         if (props.emptyAlign !== undefined) node.emptyAlign = props.emptyAlign;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.appearance !== undefined) node.appearance = props.appearance;
-        if (props.tone !== undefined) node.tone = props.tone;
-        if (props.elevation !== undefined) node.elevation = props.elevation;
-        if (props.hoverElevation !== undefined)
-          node.hoverElevation = props.hoverElevation;
-        if (props.focusElevation !== undefined)
-          node.focusElevation = props.focusElevation;
-        if (props.interactive !== undefined)
-          node.interactive = props.interactive;
-        if (props.radius !== undefined) node.radius = props.radius;
-        if (props.shape !== undefined) node.shape = props.shape;
-        if (props.accent !== undefined) node.accent = props.accent;
-        if (props.accentPosition !== undefined)
-          node.accentPosition = props.accentPosition;
-        if (props.selected !== undefined) node.selected = props.selected;
-        if (props.selectable !== undefined) node.selectable = props.selectable;
-        if (props.checked !== undefined) node.checked = props.checked;
-        if (props.checkable !== undefined) node.checkable = props.checkable;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.name !== undefined) node.name = props.name;
-        if (props.href !== undefined) node.href = props.href;
-        if (props.target !== undefined) node.target = props.target;
-        if (props.rovingTabindex !== undefined)
-          node.rovingTabindex = props.rovingTabindex;
-        if (props.orientation !== undefined)
-          node.orientation = props.orientation;
-        if (props.favouritable !== undefined)
-          node.favouritable = props.favouritable;
-        if (props.favourited !== undefined) node.favourited = props.favourited;
-        if (props.pending !== undefined) node.pending = props.pending;
-        if (props.reorderable !== undefined)
-          node.reorderable = props.reorderable;
-        if (props.longPressDelay !== undefined)
-          node.longPressDelay = props.longPressDelay;
-        if (props.doubleActivateDelay !== undefined)
-          node.doubleActivateDelay = props.doubleActivateDelay;
-        if (props.focusRing !== undefined) node.focusRing = props.focusRing;
-        if (props.contextActions !== undefined)
-          node.contextActions = props.contextActions;
-        if (props.primaryAction !== undefined)
-          node.primaryAction = props.primaryAction;
-        if (props.secondaryActions !== undefined)
-          node.secondaryActions = props.secondaryActions;
-        if (props.actionOrder !== undefined)
-          node.actionOrder = props.actionOrder;
-        if (props.amount !== undefined) node.amount = props.amount;
-        if (props.currency !== undefined) node.currency = props.currency;
-        if (props.published !== undefined) node.published = props.published;
-        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
-        if (props.calendar !== undefined) node.calendar = props.calendar;
-        if (props.dateStyle !== undefined) node.dateStyle = props.dateStyle;
-        if (props.timeStyle !== undefined) node.timeStyle = props.timeStyle;
-        if (props.maxVisibleActions !== undefined)
-          node.maxVisibleActions = props.maxVisibleActions;
-        if (props.confirmDestructive !== undefined)
-          node.confirmDestructive = props.confirmDestructive;
-        if (props.confirmTimeout !== undefined)
-          node.confirmTimeout = props.confirmTimeout;
-        if (props.actionLoading !== undefined)
-          node.actionLoading = props.actionLoading;
-        if (props.actionDisabled !== undefined)
-          node.actionDisabled = props.actionDisabled;
-        if (props.actionShortcut !== undefined)
-          node.actionShortcut = props.actionShortcut;
-        if (props.shortcutHints !== undefined)
-          node.shortcutHints = props.shortcutHints;
-        if (props.busy !== undefined) node.busy = props.busy;
-        if (props.actionsDisabled !== undefined)
-          node.actionsDisabled = props.actionsDisabled;
-        if (props.fullWidthAction !== undefined)
-          node.fullWidthAction = props.fullWidthAction;
-        if (props.actionResult !== undefined)
-          node.actionResult = props.actionResult;
-        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
-        if (props.surface !== undefined) node.surface = props.surface;
-        if (props.blurRadius !== undefined) node.blurRadius = props.blurRadius;
-        if (props.gradient !== undefined) node.gradient = props.gradient;
-        if (props.surfaceTone !== undefined)
-          node.surfaceTone = props.surfaceTone;
-        if (props.lightDirection !== undefined)
-          node.lightDirection = props.lightDirection;
-        if (props.printVariant !== undefined)
-          node.printVariant = props.printVariant;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
-        if (props.tokenMap !== undefined) node.tokenMap = props.tokenMap;
-        if (props.lazyContent !== undefined)
-          node.lazyContent = props.lazyContent;
-        if (props.releaseContent !== undefined)
-          node.releaseContent = props.releaseContent;
-        if (props.animateExpand !== undefined)
-          node.animateExpand = props.animateExpand;
-        if (props.observeSize !== undefined)
-          node.observeSize = props.observeSize;
-        if (props.fallbackText !== undefined)
-          node.fallbackText = props.fallbackText;
-        if (props.errorHandler !== undefined)
-          node.errorHandler = props.errorHandler;
-        if (props.collectMetrics !== undefined)
-          node.collectMetrics = props.collectMetrics;
-        if (props.metricsHandler !== undefined)
-          node.metricsHandler = props.metricsHandler;
-        if (props.deterministic !== undefined)
-          node.deterministic = props.deterministic;
-        if (props.testId !== undefined) node.testId = props.testId;
-        if (props.testIds !== undefined) node.testIds = props.testIds;
+        if (props.titleLines !== undefined) node.titleLines = props.titleLines;
+        if (props.bodyLines !== undefined) node.bodyLines = props.bodyLines;
+        if (props.lineClamp !== undefined) node.lineClamp = props.lineClamp;
+        if (props.clampTitle !== undefined) node.clampTitle = props.clampTitle;
+        if (props.clampExpandable !== undefined)
+          node.clampExpandable = props.clampExpandable;
+        if (props.bodyColumns !== undefined)
+          node.bodyColumns = props.bodyColumns;
+        if (props.columnGap !== undefined) node.columnGap = props.columnGap;
+        if (props.icon !== undefined) node.icon = props.icon;
+        if (props.avatar !== undefined) node.avatar = props.avatar;
+        if (props.avatarLabel !== undefined)
+          node.avatarLabel = props.avatarLabel;
+        if (props.mediaHideBelow !== undefined)
+          node.mediaHideBelow = props.mediaHideBelow;
+        if (props.mediaReplaceBelow !== undefined)
+          node.mediaReplaceBelow = props.mediaReplaceBelow;
+        if (props.mediaWidth !== undefined) node.mediaWidth = props.mediaWidth;
+        if (props.stackBelow !== undefined) node.stackBelow = props.stackBelow;
+        if (props.align !== undefined) node.align = props.align;
+        if (props.headerAlign !== undefined)
+          node.headerAlign = props.headerAlign;
+        if (props.contentAlign !== undefined)
+          node.contentAlign = props.contentAlign;
+        if (props.footerAlign !== undefined)
+          node.footerAlign = props.footerAlign;
+        if (props.actionsAlign !== undefined)
+          node.actionsAlign = props.actionsAlign;
+        if (props.verticalAlign !== undefined)
+          node.verticalAlign = props.verticalAlign;
+        if (props.minWidth !== undefined) node.minWidth = props.minWidth;
+        if (props.maxWidth !== undefined) node.maxWidth = props.maxWidth;
+        if (props.minHeight !== undefined) node.minHeight = props.minHeight;
+        if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
+        if (props.maxBodyHeight !== undefined)
+          node.maxBodyHeight = props.maxBodyHeight;
+        if (props.bodyScroll !== undefined) node.bodyScroll = props.bodyScroll;
+        if (props.mediaPosition !== undefined)
+          node.mediaPosition = props.mediaPosition;
+        if (props.mediaRatio !== undefined) node.mediaRatio = props.mediaRatio;
+        if (props.mediaDecorative !== undefined)
+          node.mediaDecorative = props.mediaDecorative;
+        if (props.mediaLabel !== undefined) node.mediaLabel = props.mediaLabel;
+        if (props.mediaSrc !== undefined) node.mediaSrc = props.mediaSrc;
+        if (props.mediaSrcset !== undefined)
+          node.mediaSrcset = props.mediaSrcset;
+        if (props.mediaSizes !== undefined) node.mediaSizes = props.mediaSizes;
+        if (props.mediaAlt !== undefined) node.mediaAlt = props.mediaAlt;
+        if (props.mediaKind !== undefined) node.mediaKind = props.mediaKind;
+        if (props.objectFit !== undefined) node.objectFit = props.objectFit;
+        if (props.objectPosition !== undefined)
+          node.objectPosition = props.objectPosition;
+        if (props.lazyMedia !== undefined) node.lazyMedia = props.lazyMedia;
+        if (props.poster !== undefined) node.poster = props.poster;
+        if (props.autoplay !== undefined) node.autoplay = props.autoplay;
+        if (props.muted !== undefined) node.muted = props.muted;
+        if (props.mediaLoop !== undefined) node.mediaLoop = props.mediaLoop;
+        if (props.mediaControls !== undefined)
+          node.mediaControls = props.mediaControls;
+        if (props.playOnHover !== undefined)
+          node.playOnHover = props.playOnHover;
+        if (props.mediaTracks !== undefined)
+          node.mediaTracks = props.mediaTracks;
+        if (props.heading !== undefined) node.heading = props.heading;
+        if (props.subtitle !== undefined) node.subtitle = props.subtitle;
+        if (props.meta !== undefined) node.meta = props.meta;
+        if (props.metaPosition !== undefined)
+          node.metaPosition = props.metaPosition;
+        if (props.body !== undefined) node.body = props.body;
+        if (props.footer !== undefined) node.footer = props.footer;
+        if (props.headingLevel !== undefined)
+          node.headingLevel = props.headingLevel;
+        if (props.label !== undefined) node.label = props.label;
+        if (props.labelVisible !== undefined)
+          node.labelVisible = props.labelVisible;
+        if (props.flush !== undefined) node.flush = props.flush;
         if (props.value !== undefined) node.value = props.value;
       },
       { flush: 'post' },

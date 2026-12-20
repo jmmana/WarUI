@@ -17,122 +17,47 @@ public partial class WarMonthYearPicker : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public JsonElement? Mode { get; set; }
-    [Parameter] public JsonElement? DefaultMode { get; set; }
-    [Parameter] public JsonElement? Value { get; set; }
-    [Parameter] public JsonElement? DefaultValue { get; set; }
     [Parameter] public double? ViewYear { get; set; }
-    [Parameter] public JsonElement? View { get; set; }
-    [Parameter] public bool? AllowDrillUp { get; set; }
-    [Parameter] public JsonElement? MonthGridColumns { get; set; }
-    [Parameter] public double? YearsPerPage { get; set; }
-    [Parameter] public JsonElement? QuarterLayout { get; set; }
-    [Parameter] public bool? ShowPeriodHints { get; set; }
-    [Parameter] public double? FiscalYearStartMonth { get; set; }
-    [Parameter] public JsonElement? FiscalGranularity { get; set; }
-    [Parameter] public JsonElement? FiscalYearNaming { get; set; }
-    [Parameter] public JsonElement? FiscalYearLabelFormatter { get; set; }
-    [Parameter] public bool? ShowModeSwitcher { get; set; }
-    [Parameter] public JsonElement? ModeSwitcherPosition { get; set; }
-    [Parameter] public JsonElement? ModeLabels { get; set; }
-    [Parameter] public JsonElement? AllowedModes { get; set; }
-    [Parameter] public JsonElement? ModeSwitchValueStrategy { get; set; }
-    [Parameter] public bool? Clearable { get; set; }
-    [Parameter] public bool? Required { get; set; }
-    [Parameter] public bool? RangeEndInclusive { get; set; }
-    [Parameter] public bool? Editable { get; set; }
-    [Parameter] public JsonElement? ParseInput { get; set; }
-    [Parameter] public JsonElement? InputPatterns { get; set; }
-    [Parameter] public bool? AutoSwitchModeOnInput { get; set; }
-    [Parameter] public double? TwoDigitYearPivot { get; set; }
-    [Parameter] public bool? PersistMode { get; set; }
-    [Parameter] public JsonElement? StorageAdapter { get; set; }
-    [Parameter] public JsonElement? MinPeriod { get; set; }
-    [Parameter] public JsonElement? MaxPeriod { get; set; }
-    [Parameter] public JsonElement? IsPeriodDisabled { get; set; }
-    [Parameter] public JsonElement? PartialPeriodPolicy { get; set; }
-    [Parameter] public bool? SkipDisabled { get; set; }
-    [Parameter] public bool? Open { get; set; }
-    [Parameter] public bool? Inline { get; set; }
-    [Parameter] public string? Placeholder { get; set; }
-    [Parameter] public bool? Disabled { get; set; }
-    [Parameter] public bool? ReadOnly { get; set; }
-    [Parameter] public JsonElement? SelectionMode { get; set; }
-    [Parameter] public JsonElement? Granularity { get; set; }
-    [Parameter] public JsonElement? RangeValue { get; set; }
-    [Parameter] public JsonElement? DefaultRangeValue { get; set; }
-    [Parameter] public bool? RangeHoverPreview { get; set; }
-    [Parameter] public string? PreviewClass { get; set; }
-    [Parameter] public JsonElement? ReverseSelection { get; set; }
-    [Parameter] public bool? AllowSingleUnitRange { get; set; }
-    [Parameter] public JsonElement? MinSpan { get; set; }
-    [Parameter] public JsonElement? MaxSpan { get; set; }
-    [Parameter] public bool? AllowOpenEnd { get; set; }
-    [Parameter] public bool? AllowOpenStart { get; set; }
-    [Parameter] public double? Panels { get; set; }
-    [Parameter] public string? PanelGap { get; set; }
-    [Parameter] public bool? ResponsivePanels { get; set; }
-    [Parameter] public JsonElement? PanelNavigation { get; set; }
-    [Parameter] public JsonElement? DisabledMonths { get; set; }
-    [Parameter] public JsonElement? DisabledInRange { get; set; }
-    [Parameter] public JsonElement? EditMode { get; set; }
-    [Parameter] public JsonElement? ActiveEndpoint { get; set; }
-    [Parameter] public bool? ShowSpanLength { get; set; }
-    [Parameter] public JsonElement? FormatSpanLength { get; set; }
-    [Parameter] public JsonElement? Presets { get; set; }
-    [Parameter] public JsonElement? PresetReferenceDate { get; set; }
-    [Parameter] public bool? ShowInputs { get; set; }
-    [Parameter] public string? InputFormat { get; set; }
-    [Parameter] public double? SpanStep { get; set; }
-    [Parameter] public double? StepAnchorMonth { get; set; }
-    [Parameter] public bool? DragSelection { get; set; }
-    [Parameter] public JsonElement? Announcements { get; set; }
-    [Parameter] public JsonElement? FormatAnnouncement { get; set; }
-    [Parameter] public JsonElement? MultiValue { get; set; }
-    [Parameter] public JsonElement? DefaultMultiValue { get; set; }
-    [Parameter] public bool? CloseOnSelect { get; set; }
-    [Parameter] public bool? ToggleOnReselect { get; set; }
-    [Parameter] public JsonElement? ValueOrder { get; set; }
-    [Parameter] public JsonElement? ValueFormat { get; set; }
-    [Parameter] public JsonElement? MaxSelections { get; set; }
-    [Parameter] public JsonElement? MaxBehavior { get; set; }
-    [Parameter] public JsonElement? MinSelections { get; set; }
-    [Parameter] public JsonElement? MinEnforcement { get; set; }
-    [Parameter] public JsonElement? DisplayMode { get; set; }
-    [Parameter] public JsonElement? ChipVariant { get; set; }
-    [Parameter] public bool? ChipRemovable { get; set; }
-    [Parameter] public bool? BackspaceRemoves { get; set; }
-    [Parameter] public double? MaxVisibleChips { get; set; }
-    [Parameter] public string? SummaryTemplate { get; set; }
-    [Parameter] public JsonElement? FormatChip { get; set; }
-    [Parameter] public string? MonthFormat { get; set; }
-    [Parameter] public JsonElement? ClearButtonPlacement { get; set; }
-    [Parameter] public bool? ShowSelectAll { get; set; }
-    [Parameter] public JsonElement? SelectAllScope { get; set; }
-    [Parameter] public bool? ShowPeriodShortcuts { get; set; }
-    [Parameter] public JsonElement? PeriodShortcuts { get; set; }
-    [Parameter] public bool? ShiftRangeSelect { get; set; }
-    [Parameter] public JsonElement? SelectionModel { get; set; }
-    [Parameter] public JsonElement? IsItemDisabled { get; set; }
-    [Parameter] public JsonElement? LockedValues { get; set; }
-    [Parameter] public bool? ShowYearSelectionBadges { get; set; }
-    [Parameter] public bool? ShowCounter { get; set; }
-    [Parameter] public string? CounterTemplate { get; set; }
-    [Parameter] public JsonElement? CommitMode { get; set; }
-    [Parameter] public string? Name { get; set; }
-    [Parameter] public JsonElement? BeforeToggle { get; set; }
-    [Parameter] public JsonElement? MultiPresets { get; set; }
-    [Parameter] public JsonElement? PresetMode { get; set; }
-    [Parameter] public JsonElement? StartView { get; set; }
-    [Parameter] public JsonElement? DeepestView { get; set; }
-    [Parameter] public JsonElement? TopmostView { get; set; }
-    [Parameter] public JsonElement? DecadeStart { get; set; }
-    [Parameter] public bool? ShowAdjacentPeriods { get; set; }
-    [Parameter] public JsonElement? Transition { get; set; }
-    [Parameter] public double? TransitionDuration { get; set; }
-    [Parameter] public string? TransitionEasing { get; set; }
-    [Parameter] public bool? RespectReducedMotion { get; set; }
-    [Parameter] public JsonElement? PagingTransition { get; set; }
+    [Parameter] public bool? DeriveYearDisabled { get; set; }
+    [Parameter] public JsonElement? BlackoutPeriods { get; set; }
+    [Parameter] public JsonElement? BlackoutRules { get; set; }
+    [Parameter] public JsonElement? ReadOnlyPeriods { get; set; }
+    [Parameter] public JsonElement? IsMonthReadOnly { get; set; }
+    [Parameter] public bool? ShowDisabledReason { get; set; }
+    [Parameter] public JsonElement? RenderReason { get; set; }
+    [Parameter] public JsonElement? LocaleText { get; set; }
+    [Parameter] public JsonElement? DisabledFocusMode { get; set; }
+    [Parameter] public JsonElement? OutOfRangeBehavior { get; set; }
+    [Parameter] public JsonElement? LinkedMin { get; set; }
+    [Parameter] public JsonElement? LinkedMax { get; set; }
+    [Parameter] public JsonElement? DependencyPolicy { get; set; }
+    [Parameter] public JsonElement? ReconcilePolicy { get; set; }
+    [Parameter] public JsonElement? ConstraintContext { get; set; }
+    [Parameter] public JsonElement? ConstraintKey { get; set; }
+    [Parameter] public JsonElement? LoadAvailability { get; set; }
+    [Parameter] public bool? AvailabilityCache { get; set; }
+    [Parameter] public bool? AnnounceAvailability { get; set; }
+    [Parameter] public JsonElement? ReasonPrecedence { get; set; }
+    [Parameter] public JsonElement? Animation { get; set; }
+    [Parameter] public JsonElement? AnimationDuration { get; set; }
+    [Parameter] public JsonElement? PrevIcon { get; set; }
+    [Parameter] public JsonElement? NextIcon { get; set; }
+    [Parameter] public JsonElement? FastPrevIcon { get; set; }
+    [Parameter] public JsonElement? FastNextIcon { get; set; }
+    [Parameter] public JsonElement? HeaderTemplate { get; set; }
+    [Parameter] public JsonElement? PanelStep { get; set; }
+    [Parameter] public bool? LinkedPanels { get; set; }
+    [Parameter] public bool? WheelNavigation { get; set; }
+    [Parameter] public bool? SwipeNavigation { get; set; }
+    [Parameter] public bool? AnnounceNavigation { get; set; }
+    [Parameter] public JsonElement? Min { get; set; }
+    [Parameter] public JsonElement? Max { get; set; }
+    [Parameter] public bool? HideOutOfRange { get; set; }
+    [Parameter] public bool? DisablePast { get; set; }
+    [Parameter] public bool? DisableFuture { get; set; }
+    [Parameter] public JsonElement? ReferenceDate { get; set; }
+    [Parameter] public JsonElement? IsMonthDisabled { get; set; }
+    [Parameter] public JsonElement? IsYearDisabled { get; set; }
     [Parameter] public JsonElement? ActivePeriod { get; set; }
     [Parameter] public bool? RememberDrillFocus { get; set; }
     [Parameter] public bool? ShowToday { get; set; }
@@ -177,46 +102,121 @@ public partial class WarMonthYearPicker : IAsyncDisposable
     [Parameter] public bool? Virtualize { get; set; }
     [Parameter] public bool? SkipDisabledPages { get; set; }
     [Parameter] public JsonElement? IsDateDisabled { get; set; }
-    [Parameter] public JsonElement? Animation { get; set; }
-    [Parameter] public JsonElement? AnimationDuration { get; set; }
-    [Parameter] public JsonElement? PrevIcon { get; set; }
-    [Parameter] public JsonElement? NextIcon { get; set; }
-    [Parameter] public JsonElement? FastPrevIcon { get; set; }
-    [Parameter] public JsonElement? FastNextIcon { get; set; }
-    [Parameter] public JsonElement? HeaderTemplate { get; set; }
-    [Parameter] public JsonElement? PanelStep { get; set; }
-    [Parameter] public bool? LinkedPanels { get; set; }
-    [Parameter] public bool? WheelNavigation { get; set; }
-    [Parameter] public bool? SwipeNavigation { get; set; }
-    [Parameter] public bool? AnnounceNavigation { get; set; }
-    [Parameter] public JsonElement? Min { get; set; }
-    [Parameter] public JsonElement? Max { get; set; }
-    [Parameter] public bool? HideOutOfRange { get; set; }
-    [Parameter] public bool? DisablePast { get; set; }
-    [Parameter] public bool? DisableFuture { get; set; }
-    [Parameter] public JsonElement? ReferenceDate { get; set; }
-    [Parameter] public JsonElement? IsMonthDisabled { get; set; }
-    [Parameter] public JsonElement? IsYearDisabled { get; set; }
-    [Parameter] public bool? DeriveYearDisabled { get; set; }
-    [Parameter] public JsonElement? BlackoutPeriods { get; set; }
-    [Parameter] public JsonElement? BlackoutRules { get; set; }
-    [Parameter] public JsonElement? ReadOnlyPeriods { get; set; }
-    [Parameter] public JsonElement? IsMonthReadOnly { get; set; }
-    [Parameter] public bool? ShowDisabledReason { get; set; }
-    [Parameter] public JsonElement? RenderReason { get; set; }
-    [Parameter] public JsonElement? LocaleText { get; set; }
-    [Parameter] public JsonElement? DisabledFocusMode { get; set; }
-    [Parameter] public JsonElement? OutOfRangeBehavior { get; set; }
-    [Parameter] public JsonElement? LinkedMin { get; set; }
-    [Parameter] public JsonElement? LinkedMax { get; set; }
-    [Parameter] public JsonElement? DependencyPolicy { get; set; }
-    [Parameter] public JsonElement? ReconcilePolicy { get; set; }
-    [Parameter] public JsonElement? ConstraintContext { get; set; }
-    [Parameter] public JsonElement? ConstraintKey { get; set; }
-    [Parameter] public JsonElement? LoadAvailability { get; set; }
-    [Parameter] public bool? AvailabilityCache { get; set; }
-    [Parameter] public bool? AnnounceAvailability { get; set; }
-    [Parameter] public JsonElement? ReasonPrecedence { get; set; }
+    [Parameter] public JsonElement? PresetMode { get; set; }
+    [Parameter] public JsonElement? StartView { get; set; }
+    [Parameter] public JsonElement? DeepestView { get; set; }
+    [Parameter] public JsonElement? TopmostView { get; set; }
+    [Parameter] public JsonElement? DecadeStart { get; set; }
+    [Parameter] public bool? ShowAdjacentPeriods { get; set; }
+    [Parameter] public JsonElement? Transition { get; set; }
+    [Parameter] public double? TransitionDuration { get; set; }
+    [Parameter] public string? TransitionEasing { get; set; }
+    [Parameter] public bool? RespectReducedMotion { get; set; }
+    [Parameter] public JsonElement? PagingTransition { get; set; }
+    [Parameter] public JsonElement? MultiValue { get; set; }
+    [Parameter] public JsonElement? DefaultMultiValue { get; set; }
+    [Parameter] public bool? CloseOnSelect { get; set; }
+    [Parameter] public bool? ToggleOnReselect { get; set; }
+    [Parameter] public JsonElement? ValueOrder { get; set; }
+    [Parameter] public JsonElement? ValueFormat { get; set; }
+    [Parameter] public JsonElement? MaxSelections { get; set; }
+    [Parameter] public JsonElement? MaxBehavior { get; set; }
+    [Parameter] public JsonElement? MinSelections { get; set; }
+    [Parameter] public JsonElement? MinEnforcement { get; set; }
+    [Parameter] public JsonElement? DisplayMode { get; set; }
+    [Parameter] public JsonElement? ChipVariant { get; set; }
+    [Parameter] public bool? ChipRemovable { get; set; }
+    [Parameter] public bool? BackspaceRemoves { get; set; }
+    [Parameter] public double? MaxVisibleChips { get; set; }
+    [Parameter] public string? SummaryTemplate { get; set; }
+    [Parameter] public JsonElement? FormatChip { get; set; }
+    [Parameter] public string? MonthFormat { get; set; }
+    [Parameter] public JsonElement? ClearButtonPlacement { get; set; }
+    [Parameter] public bool? ShowSelectAll { get; set; }
+    [Parameter] public JsonElement? SelectAllScope { get; set; }
+    [Parameter] public bool? ShowPeriodShortcuts { get; set; }
+    [Parameter] public JsonElement? PeriodShortcuts { get; set; }
+    [Parameter] public bool? ShiftRangeSelect { get; set; }
+    [Parameter] public JsonElement? SelectionModel { get; set; }
+    [Parameter] public JsonElement? IsItemDisabled { get; set; }
+    [Parameter] public JsonElement? LockedValues { get; set; }
+    [Parameter] public bool? ShowYearSelectionBadges { get; set; }
+    [Parameter] public bool? ShowCounter { get; set; }
+    [Parameter] public string? CounterTemplate { get; set; }
+    [Parameter] public JsonElement? CommitMode { get; set; }
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public JsonElement? BeforeToggle { get; set; }
+    [Parameter] public JsonElement? MultiPresets { get; set; }
+    [Parameter] public JsonElement? SelectionMode { get; set; }
+    [Parameter] public JsonElement? Granularity { get; set; }
+    [Parameter] public JsonElement? RangeValue { get; set; }
+    [Parameter] public JsonElement? DefaultRangeValue { get; set; }
+    [Parameter] public bool? RangeHoverPreview { get; set; }
+    [Parameter] public string? PreviewClass { get; set; }
+    [Parameter] public JsonElement? ReverseSelection { get; set; }
+    [Parameter] public bool? AllowSingleUnitRange { get; set; }
+    [Parameter] public JsonElement? MinSpan { get; set; }
+    [Parameter] public JsonElement? MaxSpan { get; set; }
+    [Parameter] public bool? AllowOpenEnd { get; set; }
+    [Parameter] public bool? AllowOpenStart { get; set; }
+    [Parameter] public double? Panels { get; set; }
+    [Parameter] public string? PanelGap { get; set; }
+    [Parameter] public bool? ResponsivePanels { get; set; }
+    [Parameter] public JsonElement? PanelNavigation { get; set; }
+    [Parameter] public JsonElement? DisabledMonths { get; set; }
+    [Parameter] public JsonElement? DisabledInRange { get; set; }
+    [Parameter] public JsonElement? EditMode { get; set; }
+    [Parameter] public JsonElement? ActiveEndpoint { get; set; }
+    [Parameter] public bool? ShowSpanLength { get; set; }
+    [Parameter] public JsonElement? FormatSpanLength { get; set; }
+    [Parameter] public JsonElement? Presets { get; set; }
+    [Parameter] public JsonElement? PresetReferenceDate { get; set; }
+    [Parameter] public bool? ShowInputs { get; set; }
+    [Parameter] public string? InputFormat { get; set; }
+    [Parameter] public double? SpanStep { get; set; }
+    [Parameter] public double? StepAnchorMonth { get; set; }
+    [Parameter] public bool? DragSelection { get; set; }
+    [Parameter] public JsonElement? Announcements { get; set; }
+    [Parameter] public JsonElement? FormatAnnouncement { get; set; }
+    [Parameter] public JsonElement? MinPeriod { get; set; }
+    [Parameter] public JsonElement? MaxPeriod { get; set; }
+    [Parameter] public JsonElement? IsPeriodDisabled { get; set; }
+    [Parameter] public JsonElement? PartialPeriodPolicy { get; set; }
+    [Parameter] public bool? SkipDisabled { get; set; }
+    [Parameter] public bool? Open { get; set; }
+    [Parameter] public bool? Inline { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public bool? ReadOnly { get; set; }
+    [Parameter] public JsonElement? Mode { get; set; }
+    [Parameter] public JsonElement? DefaultMode { get; set; }
+    [Parameter] public JsonElement? Value { get; set; }
+    [Parameter] public JsonElement? DefaultValue { get; set; }
+    [Parameter] public JsonElement? View { get; set; }
+    [Parameter] public bool? AllowDrillUp { get; set; }
+    [Parameter] public JsonElement? MonthGridColumns { get; set; }
+    [Parameter] public double? YearsPerPage { get; set; }
+    [Parameter] public JsonElement? QuarterLayout { get; set; }
+    [Parameter] public bool? ShowPeriodHints { get; set; }
+    [Parameter] public double? FiscalYearStartMonth { get; set; }
+    [Parameter] public JsonElement? FiscalGranularity { get; set; }
+    [Parameter] public JsonElement? FiscalYearNaming { get; set; }
+    [Parameter] public JsonElement? FiscalYearLabelFormatter { get; set; }
+    [Parameter] public bool? ShowModeSwitcher { get; set; }
+    [Parameter] public JsonElement? ModeSwitcherPosition { get; set; }
+    [Parameter] public JsonElement? ModeLabels { get; set; }
+    [Parameter] public JsonElement? AllowedModes { get; set; }
+    [Parameter] public JsonElement? ModeSwitchValueStrategy { get; set; }
+    [Parameter] public bool? Clearable { get; set; }
+    [Parameter] public bool? Required { get; set; }
+    [Parameter] public bool? RangeEndInclusive { get; set; }
+    [Parameter] public bool? Editable { get; set; }
+    [Parameter] public JsonElement? ParseInput { get; set; }
+    [Parameter] public JsonElement? InputPatterns { get; set; }
+    [Parameter] public bool? AutoSwitchModeOnInput { get; set; }
+    [Parameter] public double? TwoDigitYearPivot { get; set; }
+    [Parameter] public bool? PersistMode { get; set; }
+    [Parameter] public JsonElement? StorageAdapter { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -302,56 +302,17 @@ public partial class WarMonthYearPicker : IAsyncDisposable
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["view-year"] = ViewYear,
-        ["allow-drill-up"] = AllowDrillUp,
-        ["years-per-page"] = YearsPerPage,
-        ["show-period-hints"] = ShowPeriodHints,
-        ["fiscal-year-start-month"] = FiscalYearStartMonth,
-        ["show-mode-switcher"] = ShowModeSwitcher,
-        ["clearable"] = Clearable,
-        ["required"] = Required,
-        ["range-end-inclusive"] = RangeEndInclusive,
-        ["editable"] = Editable,
-        ["auto-switch-mode-on-input"] = AutoSwitchModeOnInput,
-        ["two-digit-year-pivot"] = TwoDigitYearPivot,
-        ["persist-mode"] = PersistMode,
-        ["skip-disabled"] = SkipDisabled,
-        ["open"] = Open,
-        ["inline"] = Inline,
-        ["placeholder"] = Placeholder,
-        ["disabled"] = Disabled,
-        ["read-only"] = ReadOnly,
-        ["range-hover-preview"] = RangeHoverPreview,
-        ["preview-class"] = PreviewClass,
-        ["allow-single-unit-range"] = AllowSingleUnitRange,
-        ["allow-open-end"] = AllowOpenEnd,
-        ["allow-open-start"] = AllowOpenStart,
-        ["panels"] = Panels,
-        ["panel-gap"] = PanelGap,
-        ["responsive-panels"] = ResponsivePanels,
-        ["show-span-length"] = ShowSpanLength,
-        ["show-inputs"] = ShowInputs,
-        ["input-format"] = InputFormat,
-        ["span-step"] = SpanStep,
-        ["step-anchor-month"] = StepAnchorMonth,
-        ["drag-selection"] = DragSelection,
-        ["close-on-select"] = CloseOnSelect,
-        ["toggle-on-reselect"] = ToggleOnReselect,
-        ["chip-removable"] = ChipRemovable,
-        ["backspace-removes"] = BackspaceRemoves,
-        ["max-visible-chips"] = MaxVisibleChips,
-        ["summary-template"] = SummaryTemplate,
-        ["month-format"] = MonthFormat,
-        ["show-select-all"] = ShowSelectAll,
-        ["show-period-shortcuts"] = ShowPeriodShortcuts,
-        ["shift-range-select"] = ShiftRangeSelect,
-        ["show-year-selection-badges"] = ShowYearSelectionBadges,
-        ["show-counter"] = ShowCounter,
-        ["counter-template"] = CounterTemplate,
-        ["name"] = Name,
-        ["show-adjacent-periods"] = ShowAdjacentPeriods,
-        ["transition-duration"] = TransitionDuration,
-        ["transition-easing"] = TransitionEasing,
-        ["respect-reduced-motion"] = RespectReducedMotion,
+        ["derive-year-disabled"] = DeriveYearDisabled,
+        ["show-disabled-reason"] = ShowDisabledReason,
+        ["availability-cache"] = AvailabilityCache,
+        ["announce-availability"] = AnnounceAvailability,
+        ["linked-panels"] = LinkedPanels,
+        ["wheel-navigation"] = WheelNavigation,
+        ["swipe-navigation"] = SwipeNavigation,
+        ["announce-navigation"] = AnnounceNavigation,
+        ["hide-out-of-range"] = HideOutOfRange,
+        ["disable-past"] = DisablePast,
+        ["disable-future"] = DisableFuture,
         ["remember-drill-focus"] = RememberDrillFocus,
         ["show-today"] = ShowToday,
         ["prev-label"] = PrevLabel,
@@ -367,17 +328,56 @@ public partial class WarMonthYearPicker : IAsyncDisposable
         ["infinite-buffer"] = InfiniteBuffer,
         ["virtualize"] = Virtualize,
         ["skip-disabled-pages"] = SkipDisabledPages,
-        ["linked-panels"] = LinkedPanels,
-        ["wheel-navigation"] = WheelNavigation,
-        ["swipe-navigation"] = SwipeNavigation,
-        ["announce-navigation"] = AnnounceNavigation,
-        ["hide-out-of-range"] = HideOutOfRange,
-        ["disable-past"] = DisablePast,
-        ["disable-future"] = DisableFuture,
-        ["derive-year-disabled"] = DeriveYearDisabled,
-        ["show-disabled-reason"] = ShowDisabledReason,
-        ["availability-cache"] = AvailabilityCache,
-        ["announce-availability"] = AnnounceAvailability,
+        ["show-adjacent-periods"] = ShowAdjacentPeriods,
+        ["transition-duration"] = TransitionDuration,
+        ["transition-easing"] = TransitionEasing,
+        ["respect-reduced-motion"] = RespectReducedMotion,
+        ["close-on-select"] = CloseOnSelect,
+        ["toggle-on-reselect"] = ToggleOnReselect,
+        ["chip-removable"] = ChipRemovable,
+        ["backspace-removes"] = BackspaceRemoves,
+        ["max-visible-chips"] = MaxVisibleChips,
+        ["summary-template"] = SummaryTemplate,
+        ["month-format"] = MonthFormat,
+        ["show-select-all"] = ShowSelectAll,
+        ["show-period-shortcuts"] = ShowPeriodShortcuts,
+        ["shift-range-select"] = ShiftRangeSelect,
+        ["show-year-selection-badges"] = ShowYearSelectionBadges,
+        ["show-counter"] = ShowCounter,
+        ["counter-template"] = CounterTemplate,
+        ["name"] = Name,
+        ["range-hover-preview"] = RangeHoverPreview,
+        ["preview-class"] = PreviewClass,
+        ["allow-single-unit-range"] = AllowSingleUnitRange,
+        ["allow-open-end"] = AllowOpenEnd,
+        ["allow-open-start"] = AllowOpenStart,
+        ["panels"] = Panels,
+        ["panel-gap"] = PanelGap,
+        ["responsive-panels"] = ResponsivePanels,
+        ["show-span-length"] = ShowSpanLength,
+        ["show-inputs"] = ShowInputs,
+        ["input-format"] = InputFormat,
+        ["span-step"] = SpanStep,
+        ["step-anchor-month"] = StepAnchorMonth,
+        ["drag-selection"] = DragSelection,
+        ["skip-disabled"] = SkipDisabled,
+        ["open"] = Open,
+        ["inline"] = Inline,
+        ["placeholder"] = Placeholder,
+        ["disabled"] = Disabled,
+        ["read-only"] = ReadOnly,
+        ["allow-drill-up"] = AllowDrillUp,
+        ["years-per-page"] = YearsPerPage,
+        ["show-period-hints"] = ShowPeriodHints,
+        ["fiscal-year-start-month"] = FiscalYearStartMonth,
+        ["show-mode-switcher"] = ShowModeSwitcher,
+        ["clearable"] = Clearable,
+        ["required"] = Required,
+        ["range-end-inclusive"] = RangeEndInclusive,
+        ["editable"] = Editable,
+        ["auto-switch-mode-on-input"] = AutoSwitchModeOnInput,
+        ["two-digit-year-pivot"] = TwoDigitYearPivot,
+        ["persist-mode"] = PersistMode,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -464,122 +464,47 @@ public partial class WarMonthYearPicker : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["mode"] = Mode,
-            ["defaultMode"] = DefaultMode,
-            ["value"] = Value,
-            ["defaultValue"] = DefaultValue,
             ["viewYear"] = ViewYear,
-            ["view"] = View,
-            ["allowDrillUp"] = AllowDrillUp,
-            ["monthGridColumns"] = MonthGridColumns,
-            ["yearsPerPage"] = YearsPerPage,
-            ["quarterLayout"] = QuarterLayout,
-            ["showPeriodHints"] = ShowPeriodHints,
-            ["fiscalYearStartMonth"] = FiscalYearStartMonth,
-            ["fiscalGranularity"] = FiscalGranularity,
-            ["fiscalYearNaming"] = FiscalYearNaming,
-            ["fiscalYearLabelFormatter"] = FiscalYearLabelFormatter,
-            ["showModeSwitcher"] = ShowModeSwitcher,
-            ["modeSwitcherPosition"] = ModeSwitcherPosition,
-            ["modeLabels"] = ModeLabels,
-            ["allowedModes"] = AllowedModes,
-            ["modeSwitchValueStrategy"] = ModeSwitchValueStrategy,
-            ["clearable"] = Clearable,
-            ["required"] = Required,
-            ["rangeEndInclusive"] = RangeEndInclusive,
-            ["editable"] = Editable,
-            ["parseInput"] = ParseInput,
-            ["inputPatterns"] = InputPatterns,
-            ["autoSwitchModeOnInput"] = AutoSwitchModeOnInput,
-            ["twoDigitYearPivot"] = TwoDigitYearPivot,
-            ["persistMode"] = PersistMode,
-            ["storageAdapter"] = StorageAdapter,
-            ["minPeriod"] = MinPeriod,
-            ["maxPeriod"] = MaxPeriod,
-            ["isPeriodDisabled"] = IsPeriodDisabled,
-            ["partialPeriodPolicy"] = PartialPeriodPolicy,
-            ["skipDisabled"] = SkipDisabled,
-            ["open"] = Open,
-            ["inline"] = Inline,
-            ["placeholder"] = Placeholder,
-            ["disabled"] = Disabled,
-            ["readOnly"] = ReadOnly,
-            ["selectionMode"] = SelectionMode,
-            ["granularity"] = Granularity,
-            ["rangeValue"] = RangeValue,
-            ["defaultRangeValue"] = DefaultRangeValue,
-            ["rangeHoverPreview"] = RangeHoverPreview,
-            ["previewClass"] = PreviewClass,
-            ["reverseSelection"] = ReverseSelection,
-            ["allowSingleUnitRange"] = AllowSingleUnitRange,
-            ["minSpan"] = MinSpan,
-            ["maxSpan"] = MaxSpan,
-            ["allowOpenEnd"] = AllowOpenEnd,
-            ["allowOpenStart"] = AllowOpenStart,
-            ["panels"] = Panels,
-            ["panelGap"] = PanelGap,
-            ["responsivePanels"] = ResponsivePanels,
-            ["panelNavigation"] = PanelNavigation,
-            ["disabledMonths"] = DisabledMonths,
-            ["disabledInRange"] = DisabledInRange,
-            ["editMode"] = EditMode,
-            ["activeEndpoint"] = ActiveEndpoint,
-            ["showSpanLength"] = ShowSpanLength,
-            ["formatSpanLength"] = FormatSpanLength,
-            ["presets"] = Presets,
-            ["presetReferenceDate"] = PresetReferenceDate,
-            ["showInputs"] = ShowInputs,
-            ["inputFormat"] = InputFormat,
-            ["spanStep"] = SpanStep,
-            ["stepAnchorMonth"] = StepAnchorMonth,
-            ["dragSelection"] = DragSelection,
-            ["announcements"] = Announcements,
-            ["formatAnnouncement"] = FormatAnnouncement,
-            ["multiValue"] = MultiValue,
-            ["defaultMultiValue"] = DefaultMultiValue,
-            ["closeOnSelect"] = CloseOnSelect,
-            ["toggleOnReselect"] = ToggleOnReselect,
-            ["valueOrder"] = ValueOrder,
-            ["valueFormat"] = ValueFormat,
-            ["maxSelections"] = MaxSelections,
-            ["maxBehavior"] = MaxBehavior,
-            ["minSelections"] = MinSelections,
-            ["minEnforcement"] = MinEnforcement,
-            ["displayMode"] = DisplayMode,
-            ["chipVariant"] = ChipVariant,
-            ["chipRemovable"] = ChipRemovable,
-            ["backspaceRemoves"] = BackspaceRemoves,
-            ["maxVisibleChips"] = MaxVisibleChips,
-            ["summaryTemplate"] = SummaryTemplate,
-            ["formatChip"] = FormatChip,
-            ["monthFormat"] = MonthFormat,
-            ["clearButtonPlacement"] = ClearButtonPlacement,
-            ["showSelectAll"] = ShowSelectAll,
-            ["selectAllScope"] = SelectAllScope,
-            ["showPeriodShortcuts"] = ShowPeriodShortcuts,
-            ["periodShortcuts"] = PeriodShortcuts,
-            ["shiftRangeSelect"] = ShiftRangeSelect,
-            ["selectionModel"] = SelectionModel,
-            ["isItemDisabled"] = IsItemDisabled,
-            ["lockedValues"] = LockedValues,
-            ["showYearSelectionBadges"] = ShowYearSelectionBadges,
-            ["showCounter"] = ShowCounter,
-            ["counterTemplate"] = CounterTemplate,
-            ["commitMode"] = CommitMode,
-            ["name"] = Name,
-            ["beforeToggle"] = BeforeToggle,
-            ["multiPresets"] = MultiPresets,
-            ["presetMode"] = PresetMode,
-            ["startView"] = StartView,
-            ["deepestView"] = DeepestView,
-            ["topmostView"] = TopmostView,
-            ["decadeStart"] = DecadeStart,
-            ["showAdjacentPeriods"] = ShowAdjacentPeriods,
-            ["transition"] = Transition,
-            ["transitionDuration"] = TransitionDuration,
-            ["transitionEasing"] = TransitionEasing,
-            ["respectReducedMotion"] = RespectReducedMotion,
-            ["pagingTransition"] = PagingTransition,
+            ["deriveYearDisabled"] = DeriveYearDisabled,
+            ["blackoutPeriods"] = BlackoutPeriods,
+            ["blackoutRules"] = BlackoutRules,
+            ["readOnlyPeriods"] = ReadOnlyPeriods,
+            ["isMonthReadOnly"] = IsMonthReadOnly,
+            ["showDisabledReason"] = ShowDisabledReason,
+            ["renderReason"] = RenderReason,
+            ["localeText"] = LocaleText,
+            ["disabledFocusMode"] = DisabledFocusMode,
+            ["outOfRangeBehavior"] = OutOfRangeBehavior,
+            ["linkedMin"] = LinkedMin,
+            ["linkedMax"] = LinkedMax,
+            ["dependencyPolicy"] = DependencyPolicy,
+            ["reconcilePolicy"] = ReconcilePolicy,
+            ["constraintContext"] = ConstraintContext,
+            ["constraintKey"] = ConstraintKey,
+            ["loadAvailability"] = LoadAvailability,
+            ["availabilityCache"] = AvailabilityCache,
+            ["announceAvailability"] = AnnounceAvailability,
+            ["reasonPrecedence"] = ReasonPrecedence,
+            ["animation"] = Animation,
+            ["animationDuration"] = AnimationDuration,
+            ["prevIcon"] = PrevIcon,
+            ["nextIcon"] = NextIcon,
+            ["fastPrevIcon"] = FastPrevIcon,
+            ["fastNextIcon"] = FastNextIcon,
+            ["headerTemplate"] = HeaderTemplate,
+            ["panelStep"] = PanelStep,
+            ["linkedPanels"] = LinkedPanels,
+            ["wheelNavigation"] = WheelNavigation,
+            ["swipeNavigation"] = SwipeNavigation,
+            ["announceNavigation"] = AnnounceNavigation,
+            ["min"] = Min,
+            ["max"] = Max,
+            ["hideOutOfRange"] = HideOutOfRange,
+            ["disablePast"] = DisablePast,
+            ["disableFuture"] = DisableFuture,
+            ["referenceDate"] = ReferenceDate,
+            ["isMonthDisabled"] = IsMonthDisabled,
+            ["isYearDisabled"] = IsYearDisabled,
             ["activePeriod"] = ActivePeriod,
             ["rememberDrillFocus"] = RememberDrillFocus,
             ["showToday"] = ShowToday,
@@ -624,46 +549,121 @@ public partial class WarMonthYearPicker : IAsyncDisposable
             ["virtualize"] = Virtualize,
             ["skipDisabledPages"] = SkipDisabledPages,
             ["isDateDisabled"] = IsDateDisabled,
-            ["animation"] = Animation,
-            ["animationDuration"] = AnimationDuration,
-            ["prevIcon"] = PrevIcon,
-            ["nextIcon"] = NextIcon,
-            ["fastPrevIcon"] = FastPrevIcon,
-            ["fastNextIcon"] = FastNextIcon,
-            ["headerTemplate"] = HeaderTemplate,
-            ["panelStep"] = PanelStep,
-            ["linkedPanels"] = LinkedPanels,
-            ["wheelNavigation"] = WheelNavigation,
-            ["swipeNavigation"] = SwipeNavigation,
-            ["announceNavigation"] = AnnounceNavigation,
-            ["min"] = Min,
-            ["max"] = Max,
-            ["hideOutOfRange"] = HideOutOfRange,
-            ["disablePast"] = DisablePast,
-            ["disableFuture"] = DisableFuture,
-            ["referenceDate"] = ReferenceDate,
-            ["isMonthDisabled"] = IsMonthDisabled,
-            ["isYearDisabled"] = IsYearDisabled,
-            ["deriveYearDisabled"] = DeriveYearDisabled,
-            ["blackoutPeriods"] = BlackoutPeriods,
-            ["blackoutRules"] = BlackoutRules,
-            ["readOnlyPeriods"] = ReadOnlyPeriods,
-            ["isMonthReadOnly"] = IsMonthReadOnly,
-            ["showDisabledReason"] = ShowDisabledReason,
-            ["renderReason"] = RenderReason,
-            ["localeText"] = LocaleText,
-            ["disabledFocusMode"] = DisabledFocusMode,
-            ["outOfRangeBehavior"] = OutOfRangeBehavior,
-            ["linkedMin"] = LinkedMin,
-            ["linkedMax"] = LinkedMax,
-            ["dependencyPolicy"] = DependencyPolicy,
-            ["reconcilePolicy"] = ReconcilePolicy,
-            ["constraintContext"] = ConstraintContext,
-            ["constraintKey"] = ConstraintKey,
-            ["loadAvailability"] = LoadAvailability,
-            ["availabilityCache"] = AvailabilityCache,
-            ["announceAvailability"] = AnnounceAvailability,
-            ["reasonPrecedence"] = ReasonPrecedence,
+            ["presetMode"] = PresetMode,
+            ["startView"] = StartView,
+            ["deepestView"] = DeepestView,
+            ["topmostView"] = TopmostView,
+            ["decadeStart"] = DecadeStart,
+            ["showAdjacentPeriods"] = ShowAdjacentPeriods,
+            ["transition"] = Transition,
+            ["transitionDuration"] = TransitionDuration,
+            ["transitionEasing"] = TransitionEasing,
+            ["respectReducedMotion"] = RespectReducedMotion,
+            ["pagingTransition"] = PagingTransition,
+            ["multiValue"] = MultiValue,
+            ["defaultMultiValue"] = DefaultMultiValue,
+            ["closeOnSelect"] = CloseOnSelect,
+            ["toggleOnReselect"] = ToggleOnReselect,
+            ["valueOrder"] = ValueOrder,
+            ["valueFormat"] = ValueFormat,
+            ["maxSelections"] = MaxSelections,
+            ["maxBehavior"] = MaxBehavior,
+            ["minSelections"] = MinSelections,
+            ["minEnforcement"] = MinEnforcement,
+            ["displayMode"] = DisplayMode,
+            ["chipVariant"] = ChipVariant,
+            ["chipRemovable"] = ChipRemovable,
+            ["backspaceRemoves"] = BackspaceRemoves,
+            ["maxVisibleChips"] = MaxVisibleChips,
+            ["summaryTemplate"] = SummaryTemplate,
+            ["formatChip"] = FormatChip,
+            ["monthFormat"] = MonthFormat,
+            ["clearButtonPlacement"] = ClearButtonPlacement,
+            ["showSelectAll"] = ShowSelectAll,
+            ["selectAllScope"] = SelectAllScope,
+            ["showPeriodShortcuts"] = ShowPeriodShortcuts,
+            ["periodShortcuts"] = PeriodShortcuts,
+            ["shiftRangeSelect"] = ShiftRangeSelect,
+            ["selectionModel"] = SelectionModel,
+            ["isItemDisabled"] = IsItemDisabled,
+            ["lockedValues"] = LockedValues,
+            ["showYearSelectionBadges"] = ShowYearSelectionBadges,
+            ["showCounter"] = ShowCounter,
+            ["counterTemplate"] = CounterTemplate,
+            ["commitMode"] = CommitMode,
+            ["name"] = Name,
+            ["beforeToggle"] = BeforeToggle,
+            ["multiPresets"] = MultiPresets,
+            ["selectionMode"] = SelectionMode,
+            ["granularity"] = Granularity,
+            ["rangeValue"] = RangeValue,
+            ["defaultRangeValue"] = DefaultRangeValue,
+            ["rangeHoverPreview"] = RangeHoverPreview,
+            ["previewClass"] = PreviewClass,
+            ["reverseSelection"] = ReverseSelection,
+            ["allowSingleUnitRange"] = AllowSingleUnitRange,
+            ["minSpan"] = MinSpan,
+            ["maxSpan"] = MaxSpan,
+            ["allowOpenEnd"] = AllowOpenEnd,
+            ["allowOpenStart"] = AllowOpenStart,
+            ["panels"] = Panels,
+            ["panelGap"] = PanelGap,
+            ["responsivePanels"] = ResponsivePanels,
+            ["panelNavigation"] = PanelNavigation,
+            ["disabledMonths"] = DisabledMonths,
+            ["disabledInRange"] = DisabledInRange,
+            ["editMode"] = EditMode,
+            ["activeEndpoint"] = ActiveEndpoint,
+            ["showSpanLength"] = ShowSpanLength,
+            ["formatSpanLength"] = FormatSpanLength,
+            ["presets"] = Presets,
+            ["presetReferenceDate"] = PresetReferenceDate,
+            ["showInputs"] = ShowInputs,
+            ["inputFormat"] = InputFormat,
+            ["spanStep"] = SpanStep,
+            ["stepAnchorMonth"] = StepAnchorMonth,
+            ["dragSelection"] = DragSelection,
+            ["announcements"] = Announcements,
+            ["formatAnnouncement"] = FormatAnnouncement,
+            ["minPeriod"] = MinPeriod,
+            ["maxPeriod"] = MaxPeriod,
+            ["isPeriodDisabled"] = IsPeriodDisabled,
+            ["partialPeriodPolicy"] = PartialPeriodPolicy,
+            ["skipDisabled"] = SkipDisabled,
+            ["open"] = Open,
+            ["inline"] = Inline,
+            ["placeholder"] = Placeholder,
+            ["disabled"] = Disabled,
+            ["readOnly"] = ReadOnly,
+            ["mode"] = Mode,
+            ["defaultMode"] = DefaultMode,
+            ["value"] = Value,
+            ["defaultValue"] = DefaultValue,
+            ["view"] = View,
+            ["allowDrillUp"] = AllowDrillUp,
+            ["monthGridColumns"] = MonthGridColumns,
+            ["yearsPerPage"] = YearsPerPage,
+            ["quarterLayout"] = QuarterLayout,
+            ["showPeriodHints"] = ShowPeriodHints,
+            ["fiscalYearStartMonth"] = FiscalYearStartMonth,
+            ["fiscalGranularity"] = FiscalGranularity,
+            ["fiscalYearNaming"] = FiscalYearNaming,
+            ["fiscalYearLabelFormatter"] = FiscalYearLabelFormatter,
+            ["showModeSwitcher"] = ShowModeSwitcher,
+            ["modeSwitcherPosition"] = ModeSwitcherPosition,
+            ["modeLabels"] = ModeLabels,
+            ["allowedModes"] = AllowedModes,
+            ["modeSwitchValueStrategy"] = ModeSwitchValueStrategy,
+            ["clearable"] = Clearable,
+            ["required"] = Required,
+            ["rangeEndInclusive"] = RangeEndInclusive,
+            ["editable"] = Editable,
+            ["parseInput"] = ParseInput,
+            ["inputPatterns"] = InputPatterns,
+            ["autoSwitchModeOnInput"] = AutoSwitchModeOnInput,
+            ["twoDigitYearPivot"] = TwoDigitYearPivot,
+            ["persistMode"] = PersistMode,
+            ["storageAdapter"] = StorageAdapter,
             ["label"] = Label,
             ["locale"] = Locale,
             ["messages"] = Messages,
