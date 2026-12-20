@@ -16,7 +16,7 @@ export function handleCompletionKey(
   }
   if (
     host.effectiveAutofill === 'ghost' &&
-    host.acceptsGhostKey(event.key) &&
+    host.canAcceptGhostKey(event.key) &&
     caretEnd
   ) {
     event.preventDefault();
@@ -46,7 +46,7 @@ export function handleTypeaheadKey(
     event.key === ' '
   )
     return false;
-  host.jumpTo(event.key);
+  host.applyJumpTo(event.key);
   event.preventDefault();
   return true;
 }

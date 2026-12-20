@@ -37,7 +37,7 @@ export function syncTopLayerAndHydration(
     host.value !== host.hydratedFor &&
     !host.optionModel.find(host.model.value)
   )
-    host.hydrate(host.value, host.resolveValue);
+    host.applyHydration(host.value, host.resolveValue);
 }
 
 /** Sets the safe-area, mirror, motion and sheet attributes and variables. */
@@ -56,7 +56,7 @@ export function syncHostAttributes(host: AutocompleteHost): void {
 
 /** Binds the viewport and resolves pending values. */
 export function syncViewportAndPending(host: AutocompleteHost): void {
-  if (host.keyboardAware) host.bindViewport();
+  if (host.keyboardAware) host.applyBindViewport();
   else if (host.viewportOff) {
     host.viewportOff();
     host.viewportOff = undefined;

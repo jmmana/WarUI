@@ -8,7 +8,7 @@ export interface RecordedCall {
 }
 
 /** Wraps a source and logs every call (query, time, page, abort status). */
-export function autoCompleteRecordSource<
+export function getAutoCompleteRecordSource<
   S extends (ctx: MockSourceContext) => unknown,
 >(
   source: S,
@@ -32,7 +32,7 @@ export function autoCompleteRecordSource<
 }
 
 /** Records the `war-*` events of an element, in order. */
-export function autoCompleteRecordEvents(
+export function getAutoCompleteRecordEvents(
   el: EventTarget,
   names: readonly string[],
 ): { events: { name: string; detail: unknown }[]; stop: () => void } {
@@ -52,7 +52,7 @@ export function autoCompleteRecordEvents(
 }
 
 /** Captures the text pushed into the polite live region. */
-export function autoCompleteCaptureAnnouncements(
+export function computeAutoCompleteCaptureAnnouncements(
   root: ShadowRoot | HTMLElement,
 ): { texts: string[]; stop: () => void } {
   const texts: string[] = [];
@@ -67,7 +67,7 @@ export function autoCompleteCaptureAnnouncements(
 }
 
 /** Semantics axe cannot fully verify: expanded/controls/activedescendant consistency. */
-export function autoCompleteAssertContract(root: ShadowRoot): string[] {
+export function getAutoCompleteAssertContract(root: ShadowRoot): string[] {
   const problems: string[] = [];
   const input = root.querySelector('[role=combobox]');
   if (!input) return ['no combobox'];
@@ -85,7 +85,7 @@ export function autoCompleteAssertContract(root: ShadowRoot): string[] {
 }
 
 /** A reusable suite for a custom data source: result shape, abort handling, ordering. */
-export async function autoCompleteRunSourceContract(
+export async function getAutoCompleteRunSourceContract(
   source: (ctx: MockSourceContext) => unknown,
 ): Promise<string[]> {
   const problems: string[] = [];

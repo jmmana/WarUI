@@ -1,13 +1,13 @@
-import { asyncSourceCallbacks } from './autocomplete-async-callbacks.js';
+import { getAsyncSourceCallbacks } from './autocomplete-async-callbacks.js';
 import type { Page } from '@warlockcode/warui-core/listbox/async-source';
 import type { ValueChangeDetail } from '@warlockcode/warui-core/listbox/value-model';
 import type { AutoCompleteCacheStore } from './autocomplete-cache.js';
-import { autoCompleteCacheStore } from './autocomplete-cache.js';
+import { getAutoCompleteCacheStore } from './autocomplete-cache.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
 
-/** Executes modelProps for WarAutocomplete. */
-export function modelProps(host: AutocompleteHost): import('@warlockcode/warui-core').ValueModelProps<unknown> {
+/** Executes getModelProps for WarAutocomplete. */
+export function getModelProps(host: AutocompleteHost): import('@warlockcode/warui-core').ValueModelProps<unknown> {
   return {
     getOptionLabel: (value: unknown) =>
       host.optionModel.find(value)?.label ??
@@ -56,26 +56,26 @@ export function handleValueChange(host: AutocompleteHost, value: unknown, detail
       : '';
   host.syncingValue = false;
   host.typed = false;
-  if (!host.replaying) {
+  if (!host.isReplaying) {
     host.undoStack.push(host.lastCommitted);
     if (host.undoStack.length > 100) host.undoStack.shift();
     host.redoStack = [];
   }
   host.lastCommitted = host.value;
-  host.afterEdit();
+  host.applyEditCompletion();
   host.emit('change', { value, reason: detail.reason });
 }
 
-/** Handles onConnectivity callback for WarAutocomplete. */
-export function onConnectivity(host: AutocompleteHost): void {
+/** Handles handleConnectivity callback for WarAutocomplete. */
+export function handleConnectivity(host: AutocompleteHost): void {
   const online = host.isOffline ? !host.isOffline() : navigator.onLine;
   host.emit('connectivity-change', { online });
   host.requestUpdate();
   if (online && host.source?.offlineFallback) host.source.refresh();
 }
 
-/** Executes asyncOptions for WarAutocomplete. */
-export function asyncOptions(host: AutocompleteHost): Partial< import('@warlockcode/warui-core').AsyncSourceOptions<unknown> > {
+/** Executes getAsyncOptions for WarAutocomplete. */
+export function getAsyncOptions(host: AutocompleteHost): Partial< import('@warlockcode/warui-core').AsyncSourceOptions<unknown> > {
   const edges = host.throttleEdges;
   return {
     loadingDelayMs: host.loadingDelay,
@@ -96,12 +96,12 @@ export function asyncOptions(host: AutocompleteHost): Partial< import('@warlockc
       ? {
           cache: {
             ...(host.cache === true ? {} : host.cache),
-            store: host.buildCacheStore(),
+            store: host.createCacheStore(),
           },
         }
       : {}),
     ...(host.dedupeInFlight ? {} : { dedupe: false }),
-    ...(host.localRefinement ? { refine: host.refineLocally } : {}),
+    ...(host.localRefinement ? { refine: host.computeRefineLocally } : {}),
     ...(host.isOffline ? { isOffline: host.isOffline } : {}),
     ...(host.announcements?.messages
       ? { messages: host.announcements.messages }
@@ -109,12 +109,12 @@ export function asyncOptions(host: AutocompleteHost): Partial< import('@warlockc
     ...(host.cacheKey ? { cacheKey: host.cacheKey } : {}),
     ...(host.streamMode ? { streamMode: host.streamMode } : {}),
     ...(host.staleWhileRevalidate ? { staleWhileRevalidate: true } : {}),
-    ...asyncSourceCallbacks(host),
+    ...getAsyncSourceCallbacks(host),
   };
 }
 
-/** Executes mapGroups for WarAutocomplete. */
-export function mapGroups(host: AutocompleteHost, ds: NonNullable<WarAutocomplete['dataSource']>,): NonNullable<WarAutocomplete['dataSource']> {
+/** Executes computeMapGroups for WarAutocomplete. */
+export function computeMapGroups(host: AutocompleteHost, ds: NonNullable<WarAutocomplete['dataSource']>,): NonNullable<WarAutocomplete['dataSource']> {
   const map = host.groupsResponseMapper;
   const locale = host.locale;
   if (!map && !locale) return ds;
@@ -138,20 +138,20 @@ export function mapGroups(host: AutocompleteHost, ds: NonNullable<WarAutocomplet
   }) as typeof ds;
 }
 
-/** Computes requestError for WarAutocomplete. */
-export function requestError(host: AutocompleteHost): unknown {
+/** Computes getRequestError for WarAutocomplete. */
+export function getRequestError(host: AutocompleteHost): unknown {
   return host.source?.error;
 }
 
-/** Computes activeItem for WarAutocomplete. */
-export function activeItem(host: AutocompleteHost): unknown {
+/** Computes getActiveItem for WarAutocomplete. */
+export function getActiveItem(host: AutocompleteHost): unknown {
   return host.tracker.active?.item;
 }
 
-/** Executes buildCacheStore for WarAutocomplete. */
-export function buildCacheStore(host: AutocompleteHost): AutoCompleteCacheStore<Page<unknown>> {
+/** Executes createCacheStore for WarAutocomplete. */
+export function createCacheStore(host: AutocompleteHost): AutoCompleteCacheStore<Page<unknown>> {
   const options = host.cache === true || !host.cache ? {} : host.cache;
-  host.cacheStore = autoCompleteCacheStore<Page<unknown>>({
+  host.cacheStore = getAutoCompleteCacheStore<Page<unknown>>({
     ...(options.maxEntries !== undefined
       ? { maxEntries: options.maxEntries }
       : {}),

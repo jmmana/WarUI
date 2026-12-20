@@ -164,7 +164,7 @@ export function exportTransitionTable(host: MultiSelectHost): MultiSelectTransit
 }
 
 /** Executes stateCatalog for WarMultiSelect. */
-export function stateCatalog(host: MultiSelectHost): readonly string[] {
+export function stateCatalog(): readonly string[] {
   return MULTI_SELECT_STATE_CATALOG;
 }
 
@@ -180,6 +180,6 @@ export function applyCatalogState(host: MultiSelectHost, name: string): boolean 
 }
 
 /** Executes selfCheck for WarMultiSelect. */
-export function selfCheck(host: MultiSelectHost): MultiSelectSelfCheckItem[] {
+export function selfCheck(): MultiSelectSelfCheckItem[] {
   return multiSelectSelfCheck();
 }

@@ -7,10 +7,8 @@ import {
   formatButtonGroupNumber,
   abbreviateButtonLabel,
   toPseudoLocale,
-  formatButtonGroupBadge,
 } from './button-group-i18n.js';
 import { joinDescription, opensNewTab } from './group-behaviour.js';
-import { text } from './button-group-slot-content.js';
 import {
   BADGE_STYLE,
   BADGE_PLACE,
@@ -20,7 +18,6 @@ import {
 import { installButtonGroupThemeSheet } from './button-group-theming.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import type { WarButtonGroup } from './war-button-group.js';
-import type { WarButtonGroupAction } from './button-group-types.js';
 
 /** Executes formatButtonContent for WarButtonGroup. */
 export function formatButtonContent(
@@ -91,8 +88,8 @@ function formatButtonPlainNumber(host: ButtonGroupHost, numberRaw: string): stri
         numberingSystem: host.numberingSystem,
       });
 }
-/** Executes restoreButtonText for WarButtonGroup. */
-export function restoreButtonText(
+/** Executes applyRestoreButtonText for WarButtonGroup. */
+export function applyRestoreButtonText(
   host: ButtonGroupHost,
   button: HTMLElement,
 ): void {
@@ -111,8 +108,8 @@ export function restoreButtonText(
     host.originalLabelAttr.delete(button);
   }
 }
-/** Executes describeButton for WarButtonGroup. */
-export function describeButton(
+/** Executes computeDescribeButton for WarButtonGroup. */
+export function computeDescribeButton(
   host: ButtonGroupHost,
   button: HTMLElement,
 ): string | undefined {
@@ -279,8 +276,7 @@ function computeHint(needTransform: boolean, host: ButtonGroupHost, button: HTML
     }
   }
 
-  let hint = button.querySelector<HTMLElement>(
+  return button.querySelector<HTMLElement>(
     ':scope > [data-war-group-newtab]'
   );
-  return hint;
 }

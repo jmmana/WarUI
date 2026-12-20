@@ -20,10 +20,10 @@ export function renderPrefixAdornment(host: AutocompleteHost) {
                 @mousedown=${(e: Event) => e.preventDefault()}
                 @click=${() => host.emit('prefix-action', {})}
               >
-                ${host.prefixTemplate(host.adornmentCtx())}
+                ${host.prefixTemplate(host.getAdornmentCtx())}
               </button>`
             : html`<span part="prefix"
-                >${host.prefixTemplate(host.adornmentCtx())}</span
+                >${host.prefixTemplate(host.getAdornmentCtx())}</span
               >`
           : host.prefixText
             ? html`<span part="prefix">${host.prefixText}</span>`
@@ -35,7 +35,7 @@ export function renderSuffixAdornment(host: AutocompleteHost) {
   return html`${
                 host.suffixTemplate
                   ? html`<span part="suffix"
-                      >${host.suffixTemplate(host.adornmentCtx())}</span
+                      >${host.suffixTemplate(host.getAdornmentCtx())}</span
                     >`
                   : host.suffixText
                     ? html`<span part="suffix">${host.suffixText}</span>`
@@ -68,7 +68,7 @@ export function renderClearAdornment(host: AutocompleteHost) {
                     host.input?.focus();
                   }}
                 >
-                  ${host.clearTemplate ? host.clearTemplate(host.adornmentCtx()) : host.renderClearIcon()}
+                  ${host.clearTemplate ? host.clearTemplate(host.getAdornmentCtx()) : host.renderClearIcon()}
                 </button>`
               : nothing;
 }
@@ -88,7 +88,7 @@ export function renderToggleAdornment(host: AutocompleteHost) {
                     host.input?.focus();
                   }}
                 >
-                  ${host.toggleTemplate ? host.toggleTemplate(host.adornmentCtx()) : '▾'}
+                  ${host.toggleTemplate ? host.toggleTemplate(host.getAdornmentCtx()) : '▾'}
                 </button>`
               : nothing;
 }

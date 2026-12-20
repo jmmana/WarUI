@@ -1,4 +1,3 @@
-import { html } from 'lit';
 import type { MultiSelectPasteSummary } from './ms-create.js';
 import { getMultiSelectHost } from './multi-select-host.js';
 import { sanitize, acceptAction, parsePaste, checkCreate } from './multi-select-creation.js';

@@ -161,7 +161,7 @@ export function resolveGroupKey(
  * Returns the documented keyboard bindings supported by `war-button-group`.
  * Avoids overriding browser/OS shortcuts (`Tab`, `Ctrl`, `Meta`, `Alt`).
  */
-export function keymap(
+export function getKeymap(
   options: KeymapOptions = {},
   messages: Partial<ButtonGroupA11yMessages> = {},
 ): readonly ButtonGroupKeyBinding[] {

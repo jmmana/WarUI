@@ -102,9 +102,9 @@ export class AutocompletePropsValidationPagingPlacement extends AutocompleteProp
 
   private asyncErrors: readonly AutoCompleteValidationError[] = [];
 
-  private asyncPending = false;
+  private isAsyncPending = false;
 
-  private submitAttempted = false;
+  private isSubmitAttempted = false;
 
   /** Pages loaded by scrolling before the list switches to a "Load more" row. */
   declare autoLoadPageLimit: number | undefined;
@@ -143,7 +143,7 @@ export class AutocompletePropsValidationPagingPlacement extends AutocompleteProp
 
   private readonly metrics = new AutoCompleteMetrics();
 
-  private everOpened = false;
+  private isEverOpened = false;
 
   private memoStore:
     | Map<string, ReturnType<WarAutocomplete['engine']['search']>['hits']>
@@ -153,7 +153,7 @@ export class AutocompletePropsValidationPagingPlacement extends AutocompleteProp
 
   private savedScroll = 0;
 
-  private filterPending = false;
+  private isFilterPending = false;
 
   private queryFilterTimer: ReturnType<typeof setTimeout> | undefined;
 

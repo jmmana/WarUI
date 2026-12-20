@@ -1,37 +1,37 @@
 import type { ButtonGroupHost } from './button-group-host.js';
 import type { WarButtonGroupSplitItem } from './button-group-toolbar.js';
 
-/** Computes wrapping for WarButtonGroup. */
-export function wrapping(host: ButtonGroupHost): boolean {
+/** Computes isWrapping for WarButtonGroup. */
+export function isWrapping(host: ButtonGroupHost): boolean {
   return host.narrow && host.responsive === 'wrap';
 }
-/** Computes stacked for WarButtonGroup. */
-export function stacked(host: ButtonGroupHost): boolean {
+/** Computes isStacked for WarButtonGroup. */
+export function isStacked(host: ButtonGroupHost): boolean {
   return host.narrow && host.responsive === 'stack';
 }
-/** Computes axis for WarButtonGroup. */
-export function axis(host: ButtonGroupHost): 'x' | 'y' {
+/** Computes getAxis for WarButtonGroup. */
+export function getAxis(host: ButtonGroupHost): 'x' | 'y' {
   return host.orientation === 'vertical' || host.stacked ? 'y' : 'x';
 }
-/** Computes textDirection for WarButtonGroup. */
-export function textDirection(host: ButtonGroupHost): 'ltr' | 'rtl' {
+/** Computes getTextDirection for WarButtonGroup. */
+export function getTextDirection(host: ButtonGroupHost): 'ltr' | 'rtl' {
   if (host.direction === 'rtl') return 'rtl';
   const dir = host.closest('[dir]')?.getAttribute('dir')?.toLowerCase();
   return dir === 'rtl' ? 'rtl' : 'ltr';
 }
-/** Computes joined for WarButtonGroup. */
-export function joined(host: ButtonGroupHost): boolean {
+/** Computes isJoined for WarButtonGroup. */
+export function isJoined(host: ButtonGroupHost): boolean {
   return host.attached && !host.wrapping;
 }
-/** Executes buttons for WarButtonGroup. */
-export function buttons(host: ButtonGroupHost): HTMLElement[] {
+/** Executes getButtons for WarButtonGroup. */
+export function getButtons(host: ButtonGroupHost): HTMLElement[] {
   return [...host.children].filter(
     (child): child is HTMLElement =>
       child.localName === 'war-button' && !child.hasAttribute('slot'),
   );
 }
-/** Executes visibleButtons for WarButtonGroup. */
-export function visibleButtons(host: ButtonGroupHost): HTMLElement[] {
+/** Executes getVisibleButtons for WarButtonGroup. */
+export function getVisibleButtons(host: ButtonGroupHost): HTMLElement[] {
   return host
     .buttons()
     .filter(
@@ -45,8 +45,8 @@ export function visibleButtons(host: ButtonGroupHost): HTMLElement[] {
 export function hasMenuContent(host: ButtonGroupHost): boolean {
   return host.querySelector(':scope > [slot="menu"]') !== null;
 }
-/** Computes splitItems for WarButtonGroup. */
-export function splitItems(
+/** Computes computeSplitItems for WarButtonGroup. */
+export function computeSplitItems(
   host: ButtonGroupHost,
 ): readonly WarButtonGroupSplitItem[] {
   if (!Array.isArray(host.splitMenu)) return [];

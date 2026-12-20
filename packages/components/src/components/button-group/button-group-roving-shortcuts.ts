@@ -1,6 +1,5 @@
 import type { ButtonGroupHost } from './button-group-host.js';
 import { nextRovingIndex, findTypeaheadMatch } from './button-group-toolbar.js';
-import { buttons } from './button-group-layout-state.js';
 
 /** Handles is shortcuts enabled for onGroupKeyDown. */
 export function handleIsShortcutsEnabled(host: ButtonGroupHost, event: KeyboardEvent, path: EventTarget[]) {

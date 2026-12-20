@@ -1,5 +1,4 @@
 import type { MultiSelectHost } from './multi-select-host.js';
-import type { WarMultiSelect } from './war-multi-select.js';
 
 /** Executes undo for WarMultiSelect. */
 export function undo(host: MultiSelectHost): boolean {

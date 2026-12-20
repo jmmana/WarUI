@@ -5,7 +5,7 @@ import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import type { WarAutocomplete } from './war-autocomplete.js';
 
 /** Finds the group header at or above the first visible row. */
-export function findStickyHeader(
+export function computeFindStickyHeader(
   rows: readonly (GroupHeaderRow | OptionItem<unknown>)[],
   start: number,
 ): GroupHeaderRow | undefined {
@@ -73,7 +73,7 @@ export function renderVirtualGroupRow(
 }
 
 /** Splits the group rows into groups with their options. */
-export function buildGroups(h: WarAutocomplete) {
+export function createGroups(h: WarAutocomplete) {
   const groups: {
     header: GroupHeaderRow;
     options: OptionItem<unknown>[];
@@ -172,7 +172,7 @@ export function renderGroupMore(
 /** Renders one group with its label, options and show-more row. */
 export function renderGroup(
   h: WarAutocomplete,
-  group: ReturnType<typeof buildGroups>[number],
+  group: ReturnType<typeof createGroups>[number],
   index: number,
   results: readonly OptionItem<unknown>[],
   active: OptionItem<unknown> | undefined,
@@ -190,7 +190,7 @@ export function renderGroup(
 }
 
 /** Pushes the loading, error, load-more or end row for a paged source. */
-export function pushPagingStatus(
+export function emitPagingStatus(
   h: WarAutocomplete,
   source: NonNullable<WarAutocomplete['source']>,
   rows: unknown[],
@@ -237,7 +237,7 @@ export function pushPagingStatus(
 }
 
 /** Pushes the total row for a paged source. */
-export function pushPagingTotal(
+export function emitPagingTotal(
   h: WarAutocomplete,
   source: NonNullable<WarAutocomplete['source']>,
   count: number,

@@ -4,8 +4,8 @@ import { autoCompleteTokenize } from './autocomplete-entry.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
 import { computePopupPlacement, applyFixedPosition, applyPlacementState } from './autocomplete-reposition.js';
 
-/** Executes reposition for WarAutocomplete. */
-export function reposition(host: AutocompleteHost): void {
+/** Executes applyReposition for WarAutocomplete. */
+export function applyReposition(host: AutocompleteHost): void {
   const list = host.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
   const base = host.shadowRoot?.querySelector<HTMLElement>('[part=base]');
   if (!list || !base || !host.open) return;
@@ -21,8 +21,8 @@ export function reposition(host: AutocompleteHost): void {
   applyPlacementState(host, a, boundary, result);
 }
 
-/** Handles onScrollOrResize callback for WarAutocomplete. */
-export function onScrollOrResize(host: AutocompleteHost, event: Event): void {
+/** Handles handleScrollOrResize callback for WarAutocomplete. */
+export function handleScrollOrResize(host: AutocompleteHost, event: Event): void {
   if (!host.open) return;
   const inside =
     event.target instanceof Node && host.shadowRoot?.contains(event.target);
@@ -39,8 +39,8 @@ export function getCompletion(host: AutocompleteHost): AutoCompleteCompletion | 
   return host.pendingCompletion;
 }
 
-/** Executes acceptCompletion for WarAutocomplete. */
-export function acceptCompletion(host: AutocompleteHost): boolean {
+/** Executes applyAcceptCompletion for WarAutocomplete. */
+export function applyAcceptCompletion(host: AutocompleteHost): boolean {
   const c = host.pendingCompletion;
   if (!c) return false;
   host.pendingCompletion = undefined;
@@ -50,8 +50,8 @@ export function acceptCompletion(host: AutocompleteHost): boolean {
   return true;
 }
 
-/** Executes dismissCompletion for WarAutocomplete. */
-export function dismissCompletion(host: AutocompleteHost): boolean {
+/** Executes closeCompletion for WarAutocomplete. */
+export function closeCompletion(host: AutocompleteHost): boolean {
   if (!host.pendingCompletion) return false;
   host.pendingCompletion = undefined;
   host.requestUpdate();
@@ -67,8 +67,8 @@ export function setInput(host: AutocompleteHost, text: string): void {
   host.requestUpdate();
 }
 
-/** Handles onPaste callback for WarAutocomplete. */
-export function onPaste(host: AutocompleteHost, event: ClipboardEvent): void {
+/** Handles handlePaste callback for WarAutocomplete. */
+export function handlePaste(host: AutocompleteHost, event: ClipboardEvent): void {
   const plain = event.clipboardData?.getData('text/plain');
   if (
     plain !== undefined &&
@@ -78,7 +78,7 @@ export function onPaste(host: AutocompleteHost, event: ClipboardEvent): void {
         plain,
       ))
   ) {
-    const cleaned = host.cleanPaste(plain);
+    const cleaned = host.computeCleanPaste(plain);
     event.preventDefault();
     if (cleaned === null || !host.input) return;
     const field = host.input;

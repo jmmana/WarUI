@@ -51,7 +51,7 @@ export function autoCompleteMirror(
 }
 
 /** Computes how far to shift the popup to stay inside the boundary. */
-function horizontalShift(
+function getHorizontalShift(
   input: AutoCompletePositionInput,
   align: 'start' | 'end',
   pad: number,
@@ -69,7 +69,8 @@ function horizontalShift(
   return shiftX;
 }
 
-export function autoCompletePosition(
+/** Returns auto complete position for the autocomplete. */
+export function getAutoCompletePosition(
   input: AutoCompletePositionInput,
 ): AutoCompletePosition {
   const pad = input.padding ?? 0;
@@ -94,7 +95,7 @@ export function autoCompletePosition(
   }
   const flipped = side !== (wantsTop ? 'top' : 'bottom');
   const align = preferred.endsWith('-end') ? 'end' : 'start';
-  const shiftX = input.shift !== false ? horizontalShift(input, align, pad) : 0;
+  const shiftX = input.shift !== false ? getHorizontalShift(input, align, pad) : 0;
   const shifted = shiftX !== 0;
   let maxHeight = cap;
   if (input.fitToAvailableSpace) {

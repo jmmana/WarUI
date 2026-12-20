@@ -1,6 +1,5 @@
 import type { MultiSelectConformanceCheck } from './ms-quality.js';
 import type { MultiSelectHost } from './multi-select-host.js';
-import type { WarMultiSelect } from './war-multi-select.js';
 import { multiSelectConformance } from './ms-quality.js';
 import { multiSelectIsDirty, multiSelectRestoreValues } from './ms-validation.js';
 

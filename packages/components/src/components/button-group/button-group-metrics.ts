@@ -13,15 +13,14 @@ import {
   type WarButtonGroupSnapshot,
   type WarButtonGroupDiagnostics,
 } from './button-group-reliability.js';
-import { buttons } from './button-group-layout-state.js';
 import type { WarButtonGroup } from './war-button-group.js';
 
-/** Computes activeClock for WarButtonGroup. */
-export function activeClock(host: ButtonGroupHost): WarButtonGroupClock {
+/** Computes getActiveClock for WarButtonGroup. */
+export function getActiveClock(host: ButtonGroupHost): WarButtonGroupClock {
   return host.clock ?? systemButtonGroupClock;
 }
-/** Computes effectiveBudget for WarButtonGroup. */
-export function effectiveBudget(host: ButtonGroupHost): number {
+/** Computes getEffectiveBudget for WarButtonGroup. */
+export function getEffectiveBudget(host: ButtonGroupHost): number {
   const n = Number(host.renderBudget);
   return Number.isFinite(n) && n > 0
     ? n
@@ -36,8 +35,8 @@ export function isMotionReduced(host: ButtonGroupHost): boolean {
     ).matches ?? false
   );
 }
-/** Computes perf for WarButtonGroup. */
-export function perf(host: ButtonGroupHost): WarButtonGroupPerf {
+/** Computes getPerf for WarButtonGroup. */
+export function getPerf(host: ButtonGroupHost): WarButtonGroupPerf {
   return {
     renders: host.renderCount,
     lastMs: host.lastRenderMs,
@@ -48,32 +47,32 @@ export function perf(host: ButtonGroupHost): WarButtonGroupPerf {
     layoutReads: host.layoutReadCount,
   };
 }
-/** Computes errorState for WarButtonGroup. */
-export function errorState(
+/** Computes getErrorState for WarButtonGroup. */
+export function getErrorState(
   host: ButtonGroupHost,
 ): WarButtonGroupErrorState | undefined {
   return host.errorInfo ? { ...host.errorInfo } : undefined;
 }
-/** Computes eventLog for WarButtonGroup. */
-export function eventLog(
+/** Computes getEventLog for WarButtonGroup. */
+export function getEventLog(
   host: ButtonGroupHost,
 ): readonly WarButtonGroupLogEntry[] {
   return warButtonGroupTestHooks.enabled ? host.eventsRing.entries : [];
 }
-/** Computes paused for WarButtonGroup. */
-export function paused(host: ButtonGroupHost): boolean {
+/** Computes isButtonGroupPaused for WarButtonGroup. */
+export function isButtonGroupPaused(host: ButtonGroupHost): boolean {
   return host.isPaused;
 }
-/** Computes featureList for WarButtonGroup. */
-export function featureList(host: ButtonGroupHost): WarButtonGroupFeature[] {
+/** Computes getFeatureList for WarButtonGroup. */
+export function getFeatureList(host: ButtonGroupHost): WarButtonGroupFeature[] {
   return [...host.features.entries()].map(([name, info]) => ({
     name,
     state: info.state,
     loads: info.loads,
   }));
 }
-/** Computes health for WarButtonGroup. */
-export function health(host: ButtonGroupHost): WarButtonGroupHealth {
+/** Computes getHealth for WarButtonGroup. */
+export function getHealth(host: ButtonGroupHost): WarButtonGroupHealth {
   if (host.errorInfo) return 'error';
   if (host.invalid) return 'invalid';
   if (host.loading) return 'loading';
@@ -81,13 +80,13 @@ export function health(host: ButtonGroupHost): WarButtonGroupHealth {
   if (host.partial) return 'partial';
   return 'ready';
 }
-/** Computes summarised for WarButtonGroup. */
-export function summarised(host: ButtonGroupHost): boolean {
+/** Computes isSummarised for WarButtonGroup. */
+export function isSummarised(host: ButtonGroupHost): boolean {
   const buttons = host.buttons();
   return host.maxPoints > 0 && buttons.length > host.maxPoints;
 }
-/** Executes windowedButtons for WarButtonGroup. */
-export function windowedButtons(
+/** Executes getWindowedButtons for WarButtonGroup. */
+export function getWindowedButtons(
   host: ButtonGroupHost,
   buttons: readonly HTMLElement[],
 ) {
@@ -98,8 +97,8 @@ export function windowedButtons(
     locale: host.effectiveLocale,
   });
 }
-/** Executes recordRender for WarButtonGroup. */
-export function recordRender(host: ButtonGroupHost): void {
+/** Executes emitRender for WarButtonGroup. */
+export function emitRender(host: ButtonGroupHost): void {
   const elapsed = Math.max(0, host.activeClock.now() - host.renderStart);
   host.renderCount += 1;
   host.lastRenderMs = elapsed;
@@ -112,8 +111,8 @@ export function recordRender(host: ButtonGroupHost): void {
     );
   }
 }
-/** Executes recordWarning for WarButtonGroup. */
-export function recordWarning(host: ButtonGroupHost, message: string): void {
+/** Executes emitWarning for WarButtonGroup. */
+export function emitWarning(host: ButtonGroupHost, message: string): void {
   if (
     !(host.constructor as unknown as typeof WarButtonGroup).diagnosticsEnabled
   )
@@ -149,8 +148,8 @@ export function getState(host: ButtonGroupHost): WarButtonGroupSnapshot {
     perf: host.perf,
   };
 }
-/** Executes diagnostics for WarButtonGroup. */
-export function diagnostics(
+/** Executes getDiagnostics for WarButtonGroup. */
+export function getDiagnostics(
   host: ButtonGroupHost,
   options: { emit?: boolean } = {},
 ): WarButtonGroupDiagnostics {
@@ -169,8 +168,8 @@ export function diagnostics(
   }
   return report;
 }
-/** Executes stateGuidance for WarButtonGroup. */
-export function stateGuidance(host: ButtonGroupHost): string {
+/** Executes getStateGuidance for WarButtonGroup. */
+export function getStateGuidance(host: ButtonGroupHost): string {
   if (host.health === 'invalid') {
     return host.invalidContent.trim() || 'Invalid button group state';
   }

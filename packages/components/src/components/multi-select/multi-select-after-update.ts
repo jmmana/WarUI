@@ -82,24 +82,6 @@ export function restoreRovingFocus(host: MultiSelectHost) {
   }
 }
 
-/** Keeps the rendered window in step with the list scroll. */
-export function updateVirtualWindow(host: MultiSelectHost) {
-  if (host.virtualActive && host.open) {
-    const { visible } = host.axis().visibleRange(
-      host.listScroll,
-      host.listHeight,
-    );
-    const key = `${visible.start}:${visible.end}`;
-    if (key !== host.lastRange) {
-      host.lastRange = key;
-      host.emit('virtual-range', {
-        startIndex: visible.start,
-        endIndex: visible.end,
-      });
-    }
-  }
-}
-
 /** Re-syncs the form value and validity when a form property changed. */
 export function syncFormValidity(host: MultiSelectHost, changed: PropertyValues<WarMultiSelect>) {
   if (

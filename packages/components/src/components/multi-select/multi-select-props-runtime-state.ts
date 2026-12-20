@@ -11,7 +11,6 @@ import { MultiSelectModuleLoader } from './ms-perf.js';
 import type { MultiSelectInputModality } from './ms-mobile.js';
 import { MultiSelectDedupe } from './ms-safety.js';
 import { MultiSelectAnnouncementLog } from './ms-quality.js';
-import { select } from './multi-select-selection.js';
 import type { WarMultiSelect } from './war-multi-select.js';
 import type { PropertyDeclarations } from 'lit';
 import { MultiSelectPropsTemplatesGestures } from './multi-select-props-templates-gestures.js';

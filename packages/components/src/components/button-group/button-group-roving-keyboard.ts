@@ -1,6 +1,5 @@
 import type { ButtonGroupHost } from './button-group-host.js';
 import { type WarButtonGroupInteractionKind, createInteractionPayload, isImeEvent, parseShortcutCombo, matchesShortcutEvent } from './button-group-toolbar.js';
-import { buttons } from './button-group-layout-state.js';
 import { sameValue } from './group-selection.js';
 import { handleIsShortcutsEnabled, computeItemsForOnGroupKeyDown, computeTarget } from './button-group-roving-shortcuts.js';
 
@@ -133,8 +132,8 @@ export function emitInteraction(
     }),
   );
 }
-/** Handles onGroupKeyDown callback for WarButtonGroup. */
-export function onGroupKeyDown(
+/** Handles handleGroupKeyDown callback for WarButtonGroup. */
+export function handleGroupKeyDown(
   host: ButtonGroupHost,
   event: KeyboardEvent,
 ): void {
@@ -170,7 +169,7 @@ export function onGroupKeyDown(
   }
 
   // 1. Check shortcuts before roving/typeahead so bound shortcuts don't conflict.
-  if (host.isShortcutsEnabled && fireGroupShortcut(host, event)) return;
+  if (host.isShortcutsEnabled && emitGroupShortcut(host, event)) return;
 
   // 2. Roving arrow/Home/End navigation.
   if (host.isRoving) {
@@ -186,7 +185,7 @@ export function onGroupKeyDown(
 }
 
 /** Fires the first shortcut that matches the key event and reports whether one fired. */
-function fireGroupShortcut(host: ButtonGroupHost, event: KeyboardEvent): boolean {
+function emitGroupShortcut(host: ButtonGroupHost, event: KeyboardEvent): boolean {
   const buttons = host.visibleButtons();
   const mapEntries =
     host.shortcuts && typeof host.shortcuts === 'object'

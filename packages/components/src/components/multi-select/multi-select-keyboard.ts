@@ -1,7 +1,6 @@
 import type { MultiSelectKeyRow } from './ms-docs.js';
 import type { MultiSelectKeyMessageKey } from './ms-keys.js';
 import type { MultiSelectHost } from './multi-select-host.js';
-import type { WarMultiSelect } from './war-multi-select.js';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { MULTI_SELECT_KEY_TABLE } from './ms-docs.js';
 import { multiSelectFocusAfterRemoval, multiSelectIsApple, multiSelectKeyMessage, multiSelectResolveKey, multiSelectTagMove } from './ms-keys.js';
@@ -17,7 +16,7 @@ export function setKeyboardInset(host: MultiSelectHost, layoutHeight: number, vi
 }
 
 /** Executes keyboardTable for WarMultiSelect. */
-export function keyboardTable(host: MultiSelectHost): readonly MultiSelectKeyRow[] {
+export function keyboardTable(): readonly MultiSelectKeyRow[] {
   return MULTI_SELECT_KEY_TABLE;
 }
 
@@ -130,7 +129,7 @@ export function activate(host: MultiSelectHost, index: number): void {
 }
 
 /** Computes apple for WarMultiSelect. */
-export function apple(host: MultiSelectHost): boolean {
+export function apple(): boolean {
   return multiSelectIsApple(
     typeof navigator === 'undefined' ? '' : navigator.platform,
   );

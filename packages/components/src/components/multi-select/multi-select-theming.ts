@@ -1,6 +1,5 @@
 import type { MultiSelectSlotState, MultiSelectToken } from './ms-theme.js';
 import type { MultiSelectHost } from './multi-select-host.js';
-import type { WarMultiSelect } from './war-multi-select.js';
 import { multiSelectAdapterNames } from './ms-factory.js';
 import { MULTI_SELECT_SLOT_PARTS, MULTI_SELECT_TOKENS, multiSelectContrast, multiSelectSlotValue } from './ms-theme.js';
 
@@ -16,7 +15,7 @@ export function uiState(host: MultiSelectHost): string {
 }
 
 /** Executes tokenManifest for WarMultiSelect. */
-export function tokenManifest(host: MultiSelectHost): readonly MultiSelectToken[] {
+export function tokenManifest(): readonly MultiSelectToken[] {
   return MULTI_SELECT_TOKENS;
 }
 

@@ -1,4 +1,4 @@
-import { expectRecordedCalls, wrapRecordedSource } from './autocomplete-testing-recording.js';
+import { applyExpectRecordedCalls, createRecordedSource } from './autocomplete-testing-recording.js';
 import type { MockSourceContext } from './autocomplete-testing.js';
 
 /** Static mock source with `contains` / `startsWith`, case sensitivity and searched fields. */
@@ -84,11 +84,11 @@ export interface AutoCompleteRecordedCall {
 }
 
 /** Recorder that wraps a source: `calls`, `reset()` and `expectCalls()`. */
-export function autoCompleteSourceRecorder<
+export function getAutoCompleteSourceRecorder<
   S extends (ctx: MockSourceContext) => Promise<unknown>,
 >(source: S, now: () => number = () => Date.now()) {
   const calls: AutoCompleteRecordedCall[] = [];
-  const wrapped = wrapRecordedSource(source, calls, now);
+  const wrapped = createRecordedSource(source, calls, now);
   return {
     source: wrapped,
     calls,
@@ -97,7 +97,7 @@ export function autoCompleteSourceRecorder<
     },
     /** Exact count, or an array of queries (or matchers) that must match call by call. */
     expectCalls(expected: number | readonly (string | RegExp)[]): void {
-      expectRecordedCalls(calls, expected);
+      applyExpectRecordedCalls(calls, expected);
     },
   };
 }

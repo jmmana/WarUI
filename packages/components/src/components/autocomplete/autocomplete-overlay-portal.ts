@@ -16,8 +16,8 @@ export function getPortalContext(host: AutocompleteHost): { kind: 'document' | '
   return { kind: inFrame ? 'iframe' : 'document', root };
 }
 
-/** Computes portalActive for WarAutocomplete. */
-export function portalActive(host: AutocompleteHost): boolean {
+/** Computes isPortalActive for WarAutocomplete. */
+export function isPortalActive(host: AutocompleteHost): boolean {
   if (host.portal === 'body') return true;
   if (host.portal !== 'auto') return false;
   return Boolean(host.overlayAncestor()) || host.hasTransformedAncestor();
@@ -58,7 +58,7 @@ export function hasTransformedAncestor(host: AutocompleteHost): boolean {
 
 /** Executes syncPresentation for WarAutocomplete. */
 export function syncPresentation(host: AutocompleteHost): void {
-  if (host.presentationLockWhileOpen && host.sheetOpen) return;
+  if (host.presentationLockWhileOpen && host.isSheetOpen) return;
   const narrow = window.innerWidth <= host.mobileBreakpoint;
   const next =
     host.presentationMode === 'auto'
@@ -75,11 +75,11 @@ export function syncPresentation(host: AutocompleteHost): void {
   host.requestUpdate();
 }
 
-/** Executes bindViewport for WarAutocomplete. */
-export function bindViewport(host: AutocompleteHost): void {
+/** Executes applyBindViewport for WarAutocomplete. */
+export function applyBindViewport(host: AutocompleteHost): void {
   const vv = typeof visualViewport === 'undefined' ? null : visualViewport;
-  if (!vv || host.viewportBound) return;
-  host.viewportBound = true;
+  if (!vv || host.isViewportBound) return;
+  host.isViewportBound = true;
   const update = (): void => {
     const inset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
     host.style.setProperty('--war-keyboard-inset', `${inset}px`);
@@ -89,7 +89,7 @@ export function bindViewport(host: AutocompleteHost): void {
   vv.addEventListener('resize', update);
   host.viewportOff = () => {
     vv.removeEventListener('resize', update);
-    host.viewportBound = false;
+    host.isViewportBound = false;
   };
   update();
 }

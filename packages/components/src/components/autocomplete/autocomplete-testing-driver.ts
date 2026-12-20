@@ -1,22 +1,22 @@
 import type { AutoCompleteDriverTarget } from './autocomplete-testing.js';
 
 /** Returns the shadow root of the driven element. */
-export function driverRoot(el: AutoCompleteDriverTarget): ShadowRoot {
+export function getDriverRoot(el: AutoCompleteDriverTarget): ShadowRoot {
   return el.shadowRoot!;
 }
 
 /** Returns the input element of the driven component. */
-export function driverInput(el: AutoCompleteDriverTarget): HTMLInputElement {
-  return driverRoot(el).querySelector<HTMLInputElement>('[part=input]')!;
+export function getDriverInput(el: AutoCompleteDriverTarget): HTMLInputElement {
+  return getDriverRoot(el).querySelector<HTMLInputElement>('[part=input]')!;
 }
 
 /** Returns the rendered option elements. */
-export function driverOptions(el: AutoCompleteDriverTarget): HTMLElement[] {
-  return [...driverRoot(el).querySelectorAll<HTMLElement>('[role=option]')];
+export function getDriverOptions(el: AutoCompleteDriverTarget): HTMLElement[] {
+  return [...getDriverRoot(el).querySelectorAll<HTMLElement>('[role=option]')];
 }
 
 /** Waits for the component to finish its pending updates. */
-export async function driverSettle(el: AutoCompleteDriverTarget): Promise<void> {
+export async function applyDriverSettle(el: AutoCompleteDriverTarget): Promise<void> {
   for (let i = 0; i < 4; i++) {
     await Promise.resolve();
     await el.updateComplete;
@@ -24,7 +24,7 @@ export async function driverSettle(el: AutoCompleteDriverTarget): Promise<void> 
 }
 
 /** Polls until the check passes or the tries run out. */
-export async function driverWaitFor(
+export async function applyDriverWaitFor(
   el: AutoCompleteDriverTarget,
   check: () => boolean,
   label: string,
@@ -32,19 +32,19 @@ export async function driverWaitFor(
 ): Promise<void> {
   for (let i = 0; i < tries; i++) {
     if (check()) return;
-    await driverSettle(el);
+    await applyDriverSettle(el);
     await new Promise((r) => setTimeout(r, 5));
   }
   throw new Error(`timed out waiting for ${label}`);
 }
 
 /** Dispatches a keydown on the input and settles. */
-export async function driverPress(
+export async function applyDriverPress(
   el: AutoCompleteDriverTarget,
   key: string,
   init: KeyboardEventInit = {},
 ): Promise<void> {
-  driverInput(el).dispatchEvent(
+  getDriverInput(el).dispatchEvent(
     new KeyboardEvent('keydown', {
       key,
       bubbles: true,
@@ -52,36 +52,36 @@ export async function driverPress(
       ...init,
     }),
   );
-  await driverSettle(el);
+  await applyDriverSettle(el);
 }
 
 /** Types text into the input and settles. */
-export async function driverType(
+export async function applyDriverType(
   el: AutoCompleteDriverTarget,
   text: string,
 ): Promise<void> {
-  driverInput(el).value = text;
-  driverInput(el).dispatchEvent(new Event('input', { bubbles: true }));
-  await driverSettle(el);
+  getDriverInput(el).value = text;
+  getDriverInput(el).dispatchEvent(new Event('input', { bubbles: true }));
+  await applyDriverSettle(el);
 }
 
 /** Clicks the option with the given label and settles. */
-export async function driverSelectOption(
+export async function applyDriverSelectOption(
   el: AutoCompleteDriverTarget,
   label: string,
 ): Promise<void> {
-  const hit = driverOptions(el).find((o) => o.textContent.trim() === label);
+  const hit = getDriverOptions(el).find((o) => o.textContent.trim() === label);
   if (!hit) throw new Error(`no option ${label}`);
   hit.click();
-  await driverSettle(el);
+  await applyDriverSettle(el);
 }
 
 /** Touch-taps the option with the given label and settles. */
-export async function driverTap(
+export async function applyDriverTap(
   el: AutoCompleteDriverTarget,
   label: string,
 ): Promise<void> {
-  const hit = driverOptions(el).find((o) => o.textContent.trim() === label);
+  const hit = getDriverOptions(el).find((o) => o.textContent.trim() === label);
   if (!hit) throw new Error(`no option ${label}`);
   hit.dispatchEvent(
     new PointerEvent('pointerdown', {
@@ -90,13 +90,13 @@ export async function driverTap(
     }),
   );
   hit.click();
-  await driverSettle(el);
+  await applyDriverSettle(el);
 }
 
 /** Returns the text of the active descendant option. */
-export function driverActiveOption(el: AutoCompleteDriverTarget): string | null {
-  const id = driverInput(el).getAttribute('aria-activedescendant');
+export function getDriverActiveOption(el: AutoCompleteDriverTarget): string | null {
+  const id = getDriverInput(el).getAttribute('aria-activedescendant');
   return id
-    ? (driverRoot(el).getElementById(id)?.textContent.trim() ?? null)
+    ? (getDriverRoot(el).getElementById(id)?.textContent.trim() ?? null)
     : null;
 }

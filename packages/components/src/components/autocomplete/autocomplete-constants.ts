@@ -1,6 +1,6 @@
 /** What an adornment template receives. */
 /** Accents vowels and pads the text so untranslated strings stand out. */
-export function autoCompletePseudo(text: string): string {
+export function getAutoCompletePseudo(text: string): string {
   const body = text.replace(
     /[aeiouAEIOU]/g,
     (c) => 'áéíóúÁÉÍÓÚ'['aeiouAEIOU'.indexOf(c)] ?? c,
@@ -9,7 +9,7 @@ export function autoCompletePseudo(text: string): string {
 }
 
 /** Joins several group fields (`['region', 'country']`) into one `Europe › Germany` section key. */
-export function nestedGroupKey(
+export function getNestedGroupKey(
   fields: readonly string[],
 ): (item: unknown) => string | null {
   return (item) => {

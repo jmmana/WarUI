@@ -5,7 +5,7 @@ import type { AutocompleteHost } from './autocomplete-host.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
 
 /** True when an option-defining prop changed or the loaded items changed. */
-export function needsOptionRebuild(
+export function isOptionRebuildNeeded(
   changed: PropertyValues<WarAutocomplete>,
   asyncChanged: boolean,
 ): boolean {
@@ -25,7 +25,7 @@ export function needsOptionRebuild(
 }
 
 /** Rebuilds the option model and search engine. */
-export function rebuildOptionModel(
+export function applyRebuildOptionModel(
   host: AutocompleteHost,
   asyncItems: readonly unknown[] | undefined,
 ): void {
@@ -37,7 +37,7 @@ export function rebuildOptionModel(
 }
 
 /** Builds the search engine settings from the host props. */
-export function searchEngineConfig(
+export function getSearchEngineConfig(
   host: AutocompleteHost,
 ): Partial<SearchEngineConfig<unknown>> {
   return {
@@ -92,7 +92,7 @@ export function updateSearchEngine(
     changed.has('normalizer') ||
     changed.has('normalizerPosition')
   ) {
-    host.engine.update(searchEngineConfig(host));
+    host.engine.update(getSearchEngineConfig(host));
   }
 }
 
@@ -114,8 +114,8 @@ export function syncModelValue(
           : host.value,
       { emitEvent: false },
     );
-    if (!host.baselined) {
-      host.baselined = true;
+    if (!host.isBaselined) {
+      host.isBaselined = true;
       host.model.markAsPristine();
       if (host.defaultInputValue) {
         host.model.setInputValue(host.defaultInputValue, {

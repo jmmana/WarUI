@@ -17,8 +17,8 @@ export function getOptionData(
     .find((b) => sameValue(host.buttonValue(b), val));
   return button ? host.optionData.get(button) : undefined;
 }
-/** Executes clearPersisted for WarButtonGroup. */
-export function clearPersisted(host: ButtonGroupHost): boolean {
+/** Executes applyClearPersisted for WarButtonGroup. */
+export function applyClearPersisted(host: ButtonGroupHost): boolean {
   const key = host.persistKey?.trim();
   if (!key) return false;
   const storage = resolveStorage(
@@ -29,8 +29,8 @@ export function clearPersisted(host: ButtonGroupHost): boolean {
   host.emit('button-group-persist', { action: 'clear', key, ok });
   return ok;
 }
-/** Handles onClear callback for WarButtonGroup. */
-export function onClear(host: ButtonGroupHost): void {
+/** Handles handleClear callback for WarButtonGroup. */
+export function handleClear(host: ButtonGroupHost): void {
   if (host.readOnly || host.disabled) return;
   if (host.clear() && !host.controlled) {
     host

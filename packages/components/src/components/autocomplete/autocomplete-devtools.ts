@@ -1,4 +1,4 @@
-import { autoCompleteDiagnose, type AutoCompleteDevConfig, type AutoCompleteWarning } from './autocomplete-devtools-catalog.js';
+import { getAutoCompleteDiagnose, type AutoCompleteDevConfig, type AutoCompleteWarning } from './autocomplete-devtools-catalog.js';
 
 export interface AutoCompleteDebugSnapshot {
   version: 1;
@@ -9,7 +9,7 @@ export interface AutoCompleteDebugSnapshot {
 }
 
 /** A bug-report snapshot: configuration, state and warnings; the query is redacted by default. */
-export function autoCompleteDebugSnapshot(
+export function createAutoCompleteDebugSnapshot(
   config: AutoCompleteDevConfig,
   state: {
     query?: string;
@@ -38,7 +38,7 @@ export function autoCompleteDebugSnapshot(
         ? { query: options.includeQuery ? query : `[${query.length} chars]` }
         : {}),
     },
-    warnings: autoCompleteDiagnose(config),
+    warnings: getAutoCompleteDiagnose(config),
   };
 }
 

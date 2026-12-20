@@ -1,6 +1,5 @@
 import type { MultiSelectUrlCodec } from './ms-api.js';
 import type { MultiSelectHost } from './multi-select-host.js';
-import type { WarMultiSelect } from './war-multi-select.js';
 import { multiSelectPersistRead, multiSelectPersistWrite, multiSelectUrlDecode, multiSelectUrlEncode } from './ms-api.js';
 import { multiSelectRestore } from './ms-commands.js';
 import { multiSelectPermalinkDecode, multiSelectPermalinkEncode } from './ms-docs.js';

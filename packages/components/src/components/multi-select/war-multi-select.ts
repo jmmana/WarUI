@@ -3,7 +3,6 @@ import { type CSSResultGroup } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { defineFeatures } from '../../base/features.js';
-import type { MultiSelectGroupHeaderContext, MultiSelectOptionContext } from './multi-select-types.js';
 import { MULTI_SELECT_CORE_STYLES } from './multi-select-styles-core.js';
 import { MULTI_SELECT_LAYOUT_STYLES } from './multi-select-styles-layout.js';
 import { MULTI_SELECT_STATES_STYLES } from './multi-select-styles-states.js';

@@ -84,7 +84,7 @@ function createCacheBackend<V>(
 }
 
 /** Builds the cache store of `AsyncSource`: LRU + TTL, optional shared namespace and backend. */
-export function autoCompleteCacheStore<V>(
+export function getAutoCompleteCacheStore<V>(
   options: AutoCompleteCacheOptions<V> = {},
 ): AutoCompleteCacheStore<V> {
   const named = options.namespace

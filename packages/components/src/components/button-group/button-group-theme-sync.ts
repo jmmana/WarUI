@@ -17,7 +17,6 @@ import {
 } from './button-group-theming.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { syncStateAttributes } from '../../base/states.js';
-import { buttons } from './button-group-layout-state.js';
 
 /** Computes resolvedTheme for WarButtonGroup. */
 export function resolvedTheme(

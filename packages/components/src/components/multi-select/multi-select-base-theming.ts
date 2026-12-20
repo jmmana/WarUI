@@ -9,7 +9,7 @@ export class MultiSelectBaseTheming extends MultiSelectBaseState {
   get uiState(): string { return uiState(getMultiSelectHost(this)); }
 
   /** Token manifest for the theme editor and contrast checker (A17-F27). */
-  tokenManifest(): readonly MultiSelectToken[] { return tokenManifest(getMultiSelectHost(this)); }
+  tokenManifest(): readonly MultiSelectToken[] { return tokenManifest(); }
 
   /** WCAG contrast ratio of two colours given as 0-255 channels (A17-F27). */
   contrastOf(fg: readonly [number, number, number], bg: readonly [number, number, number],): number { return contrastOf(getMultiSelectHost(this), fg, bg); }

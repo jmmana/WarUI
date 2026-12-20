@@ -2,13 +2,13 @@ import type { PropertyValues } from 'lit';
 import type { AutocompleteHost } from './autocomplete-host.js';
 import { computeAnnouncement } from './autocomplete-will-update-announce.js';
 import {
-  needsOptionRebuild,
-  rebuildOptionModel,
+  isOptionRebuildNeeded,
+  applyRebuildOptionModel,
   syncModelValue,
   updateSearchEngine,
 } from './autocomplete-will-update-model.js';
 import {
-  evictLoadedItems,
+  getEvictLoadedItems,
   syncDataSource,
 } from './autocomplete-will-update-source.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
@@ -16,7 +16,7 @@ import type { WarAutocomplete } from './war-autocomplete.js';
 /** Executes willUpdate for WarAutocomplete. */
 export function willUpdate(host: AutocompleteHost, changed: PropertyValues<WarAutocomplete>): void {
   if (changed.has('treeData') || changed.has('childrenField'))
-    host.acSyncTree();
+    host.applyAcSyncTree();
   if (changed.has('preset')) host.applyPreset();
   if (changed.has('testMode') && host.testMode) {
     host.debounce = 0;
@@ -31,21 +31,21 @@ export function willUpdate(host: AutocompleteHost, changed: PropertyValues<WarAu
     changed.has('suggestionProviders') ||
     changed.has('suggestionContext')
   ) {
-    host.ensureSections();
-    host.refreshSections();
+    host.applyEnsureSections();
+    host.applyRefreshSections();
   }
   if (changed.has('locale') && host.locale) host.applyLocaleStrings();  syncDataSource(host, changed);
-  const asyncItems = evictLoadedItems(host);
+  const asyncItems = getEvictLoadedItems(host);
   const asyncChanged =
     host.source !== undefined && asyncItems !== host.sourceItems;
   if (asyncChanged) host.sourceItems = asyncItems;
-  const rebuild = needsOptionRebuild(changed, asyncChanged);
-  if (rebuild) rebuildOptionModel(host, asyncItems);
+  const rebuild = isOptionRebuildNeeded(changed, asyncChanged);
+  if (rebuild) applyRebuildOptionModel(host, asyncItems);
   updateSearchEngine(host, changed, rebuild);
   host.model.update(host.modelProps());
   syncModelValue(host, changed, rebuild);
   if (rebuild || changed.size > 1) host.memoStore?.clear();
-  if (!host.filterPending) host.results = host.computeResults();
+  if (!host.isFilterPending) host.results = host.computeResults();
   host.tracker.update(host.results);
   if (
     host.open &&

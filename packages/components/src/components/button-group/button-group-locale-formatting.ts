@@ -18,10 +18,9 @@ import {
 import { sameValue, serialize } from './group-selection.js';
 import { type MessageValues, formatMessage } from '@warlockcode/warui-core';
 import { buttonGroupMessages } from './button-group-constants.js';
-import { buttons } from './button-group-layout-state.js';
 
-/** Computes emptyContent for WarButtonGroup. */
-export function emptyContent(host: ButtonGroupHost): string {
+/** Computes getEmptyContent for WarButtonGroup. */
+export function getEmptyContent(host: ButtonGroupHost): string {
   return host.emptyMessage;
 }
 /** Updates emptyContent on WarButtonGroup. */
@@ -35,18 +34,18 @@ export function setMessages(
 ): void {
   host.messages = { ...host.messages, ...catalog };
 }
-/** Computes ownLocale for WarButtonGroup. */
-export function ownLocale(host: ButtonGroupHost): string | undefined {
+/** Computes getOwnLocale for WarButtonGroup. */
+export function getOwnLocale(host: ButtonGroupHost): string | undefined {
   return validBcp47(host.locale);
 }
-/** Computes effectiveLocale for WarButtonGroup. */
-export function effectiveLocale(host: ButtonGroupHost): string {
+/** Computes getEffectiveLocale for WarButtonGroup. */
+export function getEffectiveLocale(host: ButtonGroupHost): string {
   return (
     host.fixedLocale?.trim() || host.ownLocale || host.localize.locale || 'en'
   );
 }
-/** Computes resolvedDirection for WarButtonGroup. */
-export function resolvedDirection(host: ButtonGroupHost): 'ltr' | 'rtl' {
+/** Computes getResolvedDirection for WarButtonGroup. */
+export function getResolvedDirection(host: ButtonGroupHost): 'ltr' | 'rtl' {
   const explicit = host.getAttribute('dir')?.trim().toLowerCase();
   if (explicit === 'ltr' || explicit === 'rtl') return explicit;
   if (explicit === 'auto') {
@@ -63,12 +62,12 @@ export function resolvedDirection(host: ButtonGroupHost): 'ltr' | 'rtl' {
   const own = host.ownLocale;
   return own ? resolveDirection(own) : host.direction;
 }
-/** Computes weekStart for WarButtonGroup. */
-export function weekStart(host: ButtonGroupHost): number {
+/** Computes getWeekStart for WarButtonGroup. */
+export function getWeekStart(host: ButtonGroupHost): number {
   return weekStartForLocale(host.effectiveLocale);
 }
-/** Computes formattedSelected for WarButtonGroup. */
-export function formattedSelected(host: ButtonGroupHost): string[] {
+/** Computes getFormattedSelected for WarButtonGroup. */
+export function getFormattedSelected(host: ButtonGroupHost): string[] {
   if (host.mode === 'action') return [];
   const picked = host.current();
   return picked.map((value) => {
@@ -104,8 +103,8 @@ export function formattedSelected(host: ButtonGroupHost): string[] {
     return serialize(value);
   });
 }
-/** Executes tRaw for WarButtonGroup. */
-export function tRaw(
+/** Executes getTRaw for WarButtonGroup. */
+export function getTRaw(
   host: ButtonGroupHost,
   key: string,
   values?: MessageValues,
@@ -115,8 +114,8 @@ export function tRaw(
     ? buttonGroupMessages.format(key, host.effectiveLocale, values)
     : formatMessage(own, host.effectiveLocale, values);
 }
-/** Executes t for WarButtonGroup. */
-export function t(
+/** Executes getT for WarButtonGroup. */
+export function getT(
   host: ButtonGroupHost,
   key: string,
   values?: MessageValues,
@@ -132,8 +131,8 @@ export function handleFormatMessage(
 ): string {
   return host.t(key, values);
 }
-/** Executes messageFormat for WarButtonGroup. */
-export function messageFormat(
+/** Executes getMessageFormat for WarButtonGroup. */
+export function getMessageFormat(
   host: ButtonGroupHost,
   templateOrKey: string | Record<string, unknown>,
   values: Record<string, string | number> = {},
@@ -160,8 +159,8 @@ export function messageFormat(
   );
   return host.pseudoLocale ? toPseudoLocale(out) : out;
 }
-/** Executes pluralRules for WarButtonGroup. */
-export function pluralRules(
+/** Executes getPluralRules for WarButtonGroup. */
+export function getPluralRules(
   host: ButtonGroupHost,
   count: number,
   options?: Intl.PluralRulesOptions,

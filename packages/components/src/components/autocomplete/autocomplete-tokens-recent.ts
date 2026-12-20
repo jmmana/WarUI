@@ -21,7 +21,7 @@ export function updateCompletion(host: AutocompleteHost, text: string, event: In
     host.autofillCase,
   );
   if (host.pendingCompletion)
-    host.announce(
+    host.emitAnnounce(
       `${host.pendingCompletion.label}, press ${host.effectiveAutofill === 'ghost' ? 'Right Arrow' : 'Enter'} to accept`,
     );
 }
@@ -46,17 +46,17 @@ export function getRecent(host: AutocompleteHost): readonly string[] {
   return host.history?.recents().map((e) => e.text) ?? [];
 }
 
-/** Executes removeRecent for WarAutocomplete. */
-export function removeRecent(host: AutocompleteHost, text: string): boolean {
+/** Executes applyRemoveRecent for WarAutocomplete. */
+export function applyRemoveRecent(host: AutocompleteHost, text: string): boolean {
   const done = host.history?.remove(text) ?? false;
-  if (done) host.refreshSections();
+  if (done) host.applyRefreshSections();
   return done;
 }
 
-/** Executes addRecent for WarAutocomplete. */
-export function addRecent(host: AutocompleteHost, text: string): boolean {
+/** Executes applyAddRecent for WarAutocomplete. */
+export function applyAddRecent(host: AutocompleteHost, text: string): boolean {
   const done = host.history?.record(text, 'select') ?? false;
-  if (done) host.refreshSections();
+  if (done) host.applyRefreshSections();
   return done;
 }
 
@@ -65,23 +65,23 @@ export function setRecent(host: AutocompleteHost, list: readonly string[]): void
   host.history?.clear();
   for (const text of [...list].reverse())
     host.history?.record(text, 'select');
-  host.refreshSections();
+  host.applyRefreshSections();
 }
 
-/** Executes exportRecent for WarAutocomplete. */
-export function exportRecent(host: AutocompleteHost): string {
+/** Executes computeExportRecent for WarAutocomplete. */
+export function computeExportRecent(host: AutocompleteHost): string {
   return host.history?.export() ?? '[]';
 }
 
-/** Executes importRecent for WarAutocomplete. */
-export function importRecent(host: AutocompleteHost, json: string, options: { mode?: 'replace' | 'merge' } = {},): boolean {
+/** Executes applyImportRecent for WarAutocomplete. */
+export function applyImportRecent(host: AutocompleteHost, json: string, options: { mode?: 'replace' | 'merge' } = {},): boolean {
   const ok = host.history?.import(json, options.mode ?? 'merge') ?? false;
-  if (ok) host.refreshSections();
+  if (ok) host.applyRefreshSections();
   return ok;
 }
 
-/** Executes startEdit for WarAutocomplete. */
-export function startEdit(host: AutocompleteHost, seed?: string): void {
+/** Executes applyStartEdit for WarAutocomplete. */
+export function applyStartEdit(host: AutocompleteHost, seed?: string): void {
   if (seed !== undefined) {
     host.typed = true;
     host.model.setInputValue(seed, { emitEvent: true });
@@ -91,32 +91,32 @@ export function startEdit(host: AutocompleteHost, seed?: string): void {
   host.emit('edit-start', { seed });
 }
 
-/** Executes undo for WarAutocomplete. */
-export function undo(host: AutocompleteHost): boolean {
+/** Executes applyUndo for WarAutocomplete. */
+export function applyUndo(host: AutocompleteHost): boolean {
   const prev = host.undoStack.pop();
   if (prev === undefined) return false;
   host.redoStack.push(host.value);
-  return host.replay(prev);
+  return host.applyReplay(prev);
 }
 
-/** Executes redo for WarAutocomplete. */
-export function redo(host: AutocompleteHost): boolean {
+/** Executes applyRedo for WarAutocomplete. */
+export function applyRedo(host: AutocompleteHost): boolean {
   const next = host.redoStack.pop();
   if (next === undefined) return false;
   host.undoStack.push(host.value);
-  return host.replay(next);
+  return host.applyReplay(next);
 }
 
-/** Executes replay for WarAutocomplete. */
-export function replay(host: AutocompleteHost, value: string): boolean {
-  host.replaying = true;
+/** Executes applyReplay for WarAutocomplete. */
+export function applyReplay(host: AutocompleteHost, value: string): boolean {
+  host.isReplaying = true;
   host.value = value;
   host.lastCommitted = value;
   const hit = host.optionModel.options.find((o) => String(o.value) === value);
   host.model.setValue(hit ? host.optionModel.committedOf(hit) : value, {
     emitEvent: false,
   });
-  host.replaying = false;
+  host.isReplaying = false;
   host.requestUpdate();
   host.emit('history-step', { value });
   return true;
@@ -124,29 +124,29 @@ export function replay(host: AutocompleteHost, value: string): boolean {
 
 /** Executes setConsent for WarAutocomplete. */
 export function setConsent(host: AutocompleteHost, granted: boolean): void {
-  host.consentGranted = granted;
+  host.isConsentGranted = granted;
   host.history?.reload();
-  host.refreshSections();
+  host.applyRefreshSections();
 }
 
-/** Executes clearRecent for WarAutocomplete. */
-export function clearRecent(host: AutocompleteHost, options: { includePins?: boolean } = {}): void {
+/** Executes applyClearRecent for WarAutocomplete. */
+export function applyClearRecent(host: AutocompleteHost, options: { includePins?: boolean } = {}): void {
   host.history?.clear(options.includePins === false);
-  host.refreshSections();
+  host.applyRefreshSections();
 }
 
-/** Executes pinRecent for WarAutocomplete. */
-export function pinRecent(host: AutocompleteHost, text: string, pinned = true): boolean {
+/** Executes applyPinRecent for WarAutocomplete. */
+export function applyPinRecent(host: AutocompleteHost, text: string, pinned = true): boolean {
   return host.history?.pin(text, pinned) ?? false;
 }
 
-/** Executes recordRecent for WarAutocomplete. */
-export function recordRecent(host: AutocompleteHost, text: string, trigger: 'select' | 'enter' | 'blur' | 'create' = 'select',): void {
-  if (host.history?.record(text, trigger)) host.refreshSections();
+/** Executes emitRecent for WarAutocomplete. */
+export function emitRecent(host: AutocompleteHost, text: string, trigger: 'select' | 'enter' | 'blur' | 'create' = 'select',): void {
+  if (host.history?.record(text, trigger)) host.applyRefreshSections();
 }
 
-/** Handles onSheetPointerDown callback for WarAutocomplete. */
-export function onSheetPointerDown(host: AutocompleteHost, event: PointerEvent): void {
+/** Handles handleSheetPointerDown callback for WarAutocomplete. */
+export function handleSheetPointerDown(host: AutocompleteHost, event: PointerEvent): void {
   if (!host.swipeToDismiss || !host.inSheetMode) return;
   const target = event.target as Element;
   const zone = target.closest('[part=sheet-header]')

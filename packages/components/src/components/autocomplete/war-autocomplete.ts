@@ -1,4 +1,4 @@
-import { resetAutocompleteSerial } from './autocomplete-ids.js';
+import { applyResetAutocompleteSerial } from './autocomplete-ids.js';
 import { type CSSResultGroup } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -202,8 +202,9 @@ export class WarAutocomplete extends AutocompletePropsRuntimeState {
 
 export type { AutoCompleteAdornmentContext,WarAutocompleteFilterFn,WarAutocompleteHistoryConfig } from './autocomplete-types.js';
 
-export function resetAutocompleteIds(): void {
-  resetAutocompleteSerial();
+/** Applies reset autocomplete ids for the autocomplete. */
+export function applyResetAutocompleteIds(): void {
+  applyResetAutocompleteSerial();
   prefixed.clear();
 }
 

@@ -1,5 +1,4 @@
 import type { MultiSelectHost } from './multi-select-host.js';
-import type { WarMultiSelect } from './war-multi-select.js';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { multiSelectCommandStates } from './ms-commands.js';
 import { multiSelectBestTier, multiSelectRank } from './ms-filter.js';

@@ -92,7 +92,7 @@ export class AutocompletePropsSheetPresentation extends AutocompletePropsModelTh
   /** Quiet time in ms after the last scroll before real rows return. Default 120. */
   declare scrollIdleMs: number;
 
-  private scrolling = false;
+  private isScrolling = false;
 
   private scrollIdleTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -152,7 +152,7 @@ export class AutocompletePropsSheetPresentation extends AutocompletePropsModelTh
 
   declare scrollIntoViewOnFocus: boolean;
 
-  private sheetOpen = false;
+  private isSheetOpen = false;
 
   private sheetReturnFocus: Element | null = null;
 

@@ -1,6 +1,4 @@
 import type { ButtonGroupHost } from './button-group-host.js';
-import { buttons } from './button-group-layout-state.js';
-import { text } from './button-group-slot-content.js';
 import { isSafeHref } from './group-behaviour.js';
 
 /** Computes pressedValues for WarButtonGroup. */

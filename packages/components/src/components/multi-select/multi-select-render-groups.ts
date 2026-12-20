@@ -1,5 +1,4 @@
 import type { MultiSelectHost } from './multi-select-host.js';
-import type { WarMultiSelect } from './war-multi-select.js';
 import type { GroupHeaderRow } from '@warlockcode/warui-core/listbox/group-model';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { html, nothing } from 'lit';

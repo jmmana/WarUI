@@ -1,4 +1,4 @@
-import { openedMenu, overflowedButtons, showMenu, hideMenu } from './button-group-menu.js';
+import { getOpenedMenu, getOverflowedButtons, openMenuSource, closeMenu } from './button-group-menu.js';
 import type { WarButtonGroupMenu } from './button-group-types.js';
 import {
   getButtonGroupElement,
@@ -16,22 +16,22 @@ export class ButtonGroupLifecycleBase extends ButtonGroupLocaleBase {
 
   /** Which menu is open, if any. */
   get openedMenu(): WarButtonGroupMenu | null {
-    return openedMenu(getButtonGroupHost(this));
+    return getOpenedMenu(getButtonGroupHost(this));
   }
 
   /** Buttons currently moved into the overflow menu. */
   get overflowedButtons(): readonly HTMLElement[] {
-    return overflowedButtons(getButtonGroupHost(this));
+    return getOverflowedButtons(getButtonGroupHost(this));
   }
 
   /** Opens a menu without moving focus. Returns false when canceled or unavailable. */
   showMenu(source: WarButtonGroupMenu): boolean {
-    return showMenu(getButtonGroupHost(this), source);
+    return openMenuSource(getButtonGroupHost(this), source);
   }
 
   /** Closes the open menu without moving focus. */
   hideMenu(): void {
-    hideMenu(getButtonGroupHost(this));
+    closeMenu(getButtonGroupHost(this));
   }
 
   override connectedCallback(): void {

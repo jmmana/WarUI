@@ -2,7 +2,7 @@ import type { AutoCompleteRecordedCall } from './autocomplete-testing-extra.js';
 import type { MockSourceContext } from './autocomplete-testing-sources.js';
 
 /** Wraps a source so every call is recorded with its timing and status. */
-export function wrapRecordedSource<
+export function createRecordedSource<
   S extends (ctx: MockSourceContext) => Promise<unknown>,
 >(source: S, calls: AutoCompleteRecordedCall[], now: () => number): S {
   return (((ctx: MockSourceContext) => {
@@ -31,7 +31,7 @@ export function wrapRecordedSource<
 }
 
 /** Checks recorded calls against a count or a list of queries or matchers. */
-export function expectRecordedCalls(
+export function applyExpectRecordedCalls(
   calls: readonly AutoCompleteRecordedCall[],
   expected: number | readonly (string | RegExp)[],
 ): void {

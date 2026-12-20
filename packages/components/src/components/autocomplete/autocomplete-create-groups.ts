@@ -1,6 +1,6 @@
 import type { GroupModelConfig } from '@warlockcode/warui-core/listbox/group-model';
 import { html,nothing } from 'lit';
-import { nestedGroupKey } from './autocomplete-constants.js';
+import { getNestedGroupKey } from './autocomplete-constants.js';
 import { autoCompleteEntryKey } from './autocomplete-entry.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
 
@@ -36,7 +36,7 @@ export function measureTags(host: AutocompleteHost): void {
 /** Executes renderCreateRow for WarAutocomplete. */
 export function renderCreateRow(host: AutocompleteHost): unknown {
   if (!host.creatable) return nothing;
-  const text = host.entryText(host.model.inputValue);
+  const text = host.getEntryText(host.model.inputValue);
   if (!text || !host.typed) return nothing;
   const key = (t: string) => autoCompleteEntryKey(t, host.duplicateCompare);
   if (host.optionModel.options.some((o) => key(o.label) === key(text)))
@@ -46,16 +46,16 @@ export function renderCreateRow(host: AutocompleteHost): unknown {
     role="option"
     aria-selected="false"
     @mousedown=${(e: Event) => e.preventDefault()}
-    @click=${() => host.commitCreate(text)}
+    @click=${() => host.applyCommitCreate(text)}
   >
     ${host.createOptionLabel?.(text) ?? `Create "${text}"`}
   </div>`;
 }
 
-/** Executes commitCreate for WarAutocomplete. */
-export function commitCreate(host: AutocompleteHost, text: string): void {
+/** Executes applyCommitCreate for WarAutocomplete. */
+export function applyCommitCreate(host: AutocompleteHost, text: string): void {
   if (host.multiple) {
-    if (host.addTag(text)) host.resetQuery();
+    if (host.applyAddTag(text)) host.applyResetQuery();
   } else {
     host.model.select(text);
     host.createdValues.add(text);
@@ -84,11 +84,11 @@ export function renderSelectAll(host: AutocompleteHost): unknown {
   </div>`;
 }
 
-/** Executes groupConfig for WarAutocomplete. */
-export function groupConfig(host: AutocompleteHost): GroupModelConfig<unknown> {
+/** Executes getGroupConfig for WarAutocomplete. */
+export function getGroupConfig(host: AutocompleteHost): GroupModelConfig<unknown> {
   return {
     groupBy: Array.isArray(host.groupBy)
-      ? nestedGroupKey(host.groupBy as readonly string[])
+      ? getNestedGroupKey(host.groupBy as readonly string[])
       : (host.groupBy as
           string | ((item: unknown) => string | null | undefined)),
     fallbackGroup: host.hideFallbackGroup ? false : host.fallbackGroupLabel,
@@ -103,8 +103,8 @@ export function groupConfig(host: AutocompleteHost): GroupModelConfig<unknown> {
   };
 }
 
-/** Executes groupStorage for WarAutocomplete. */
-export function groupStorage(host: AutocompleteHost): import('@warlockcode/warui-core').CollapseStorage {
+/** Executes getGroupStorage for WarAutocomplete. */
+export function getGroupStorage(host: AutocompleteHost): import('@warlockcode/warui-core').CollapseStorage {
   return {
     load: () => {
       try {
@@ -124,15 +124,15 @@ export function groupStorage(host: AutocompleteHost): import('@warlockcode/warui
   };
 }
 
-/** Executes collapseGroup for WarAutocomplete. */
-export function collapseGroup(host: AutocompleteHost, key: string): void {
+/** Executes applyCollapseGroup for WarAutocomplete. */
+export function applyCollapseGroup(host: AutocompleteHost, key: string): void {
   host.groupModel?.collapse(key);
   host.emit('group-toggle', { key, collapsed: true });
   host.requestUpdate();
 }
 
-/** Executes expandGroup for WarAutocomplete. */
-export function expandGroup(host: AutocompleteHost, key: string): void {
+/** Executes applyExpandGroup for WarAutocomplete. */
+export function applyExpandGroup(host: AutocompleteHost, key: string): void {
   host.groupModel?.expand(key);
   host.emit('group-toggle', { key, collapsed: false });
   host.requestUpdate();
@@ -144,8 +144,8 @@ export function toggleGroup(host: AutocompleteHost, key: string): void {
   else host.collapseGroup(key);
 }
 
-/** Executes showMoreInGroup for WarAutocomplete. */
-export function showMoreInGroup(host: AutocompleteHost, key: string): void {
+/** Executes openMoreInGroup for WarAutocomplete. */
+export function openMoreInGroup(host: AutocompleteHost, key: string): void {
   host.groupModel?.showMore(key);
   host.emit('group-show-more', { key });
   host.requestUpdate();

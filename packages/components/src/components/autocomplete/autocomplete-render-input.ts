@@ -1,10 +1,10 @@
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
-import { html, nothing } from 'lit';
+import { html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
 
 /** Commits the composed text and forwards it to the source. */
-export function onCompositionEnd(
+export function handleCompositionEnd(
   host: AutocompleteHost,
   e: CompositionEvent,
 ): void {
@@ -14,7 +14,7 @@ export function onCompositionEnd(
 }
 
 /** Scrolls, expands, prefetches or opens when the input gains focus. */
-export function onInputFocus(host: AutocompleteHost): void {
+export function handleInputFocus(host: AutocompleteHost): void {
   if (host.scrollIntoViewOnFocus && !host.inSheetMode)
     host.scrollIntoView({ block: 'center', behavior: 'smooth' });
   if (host.expandOnInputFocus && host.sheetDetents?.length)
@@ -60,12 +60,12 @@ export function renderComboInput(
         aria-describedby=${ifDefined(host.describedBy)}
         aria-errormessage=${ifDefined(host.shownError ? `${host.uid}-error` : undefined)}
         aria-description=${ifDefined(host.inputDescription || undefined)}
-        @input=${host.onInput}
-        @paste=${host.onPaste}
+        @input=${host.handleInput}
+        @paste=${host.handlePasteEvent}
         @keydown=${host.onKeydown}
         @compositionstart=${() => host.model.compositionStart()}
-        @compositionend=${(e: CompositionEvent) => onCompositionEnd(host, e)}
-        @focus=${() => onInputFocus(host)}
+        @compositionend=${(e: CompositionEvent) => handleCompositionEnd(host, e)}
+        @focus=${() => handleInputFocus(host)}
         @click=${() =>
           host.setOpen(host.clickToggle && host.open ? false : true)}
       />

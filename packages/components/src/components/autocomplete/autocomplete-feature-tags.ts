@@ -1,20 +1,21 @@
 import type { WarAutocomplete } from './war-autocomplete.js';
 import { registerAutoCompleteFeature } from './autocomplete-features.js';
 import { renderOverflowChip, renderPastePreview, renderTags } from './autocomplete-feature-tags-render.js';
-import { addTagOnEnterKey, backspaceTagKey, deleteActiveTagKey, editTagKey, moveTagFocusKey, undoTokenizeKey } from './autocomplete-feature-tags-keys.js';
-import { addTag, cancelPastePreview, commitTokens, confirmPastePreview, finishEntry, finishTagEdit, startTagEdit, tagEditable, tokenize } from './autocomplete-feature-tags-entry.js';
+import { applyAddTagOnEnterKey, isBackspaceTagKey, isDeleteActiveTagKey, isEditTagKey, applyMoveTagFocusKey, applyUndoTokenizeKey } from './autocomplete-feature-tags-keys.js';
+import { applyAddTag, applyCancelPastePreview, computeCommitTokens, computeConfirmPastePreview, applyFinishEntry, applyFinishTagEdit, applyStartTagEdit, isTagEditable, parseTokens } from './autocomplete-feature-tags-entry.js';
 
-export function multiKeydown(
+/** Handles multi keydown for the autocomplete. */
+export function handleMultiKeydown(
   h: WarAutocomplete,
   event: KeyboardEvent,
 ): boolean {
   return (
-    backspaceTagKey(h, event) ||
-    undoTokenizeKey(h, event) ||
-    editTagKey(h, event) ||
-    moveTagFocusKey(h, event) ||
-    deleteActiveTagKey(h, event) ||
-    addTagOnEnterKey(h, event)
+    isBackspaceTagKey(h, event) ||
+    applyUndoTokenizeKey(h, event) ||
+    isEditTagKey(h, event) ||
+    applyMoveTagFocusKey(h, event) ||
+    isDeleteActiveTagKey(h, event) ||
+    applyAddTagOnEnterKey(h, event)
   );
 }
 
@@ -22,16 +23,16 @@ registerAutoCompleteFeature('tags', {
   renderTags,
   renderOverflowChip,
   renderPastePreview,
-  multiKeydown,
-  addTag,
-  finishEntry,
-  tokenize,
-  commitTokens,
-  confirmPastePreview,
-  cancelPastePreview,
-  tagEditable,
-  startTagEdit,
-  finishTagEdit,
+  handleMultiKeydown,
+  applyAddTag,
+  applyFinishEntry,
+  parseTokens,
+  computeCommitTokens,
+  computeConfirmPastePreview,
+  applyCancelPastePreview,
+  isTagEditable,
+  applyStartTagEdit,
+  applyFinishTagEdit,
 });
 
 export * from './autocomplete-feature-tags-render.js';

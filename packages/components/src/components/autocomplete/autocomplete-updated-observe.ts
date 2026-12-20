@@ -2,7 +2,7 @@ import { autoCompleteCompletionText } from './autocomplete-completion.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
 
 /** Measures the tags and observes the width for auto overflow. */
-export function observeTagOverflow(host: AutocompleteHost): void {
+export function applyObserveTagOverflow(host: AutocompleteHost): void {
   if (host.multiple && host.tagOverflow === 'auto') {
     host.measureTags();
     const base = host.shadowRoot?.querySelector<HTMLElement>('[part=base]');
@@ -38,23 +38,5 @@ export function emitHighlightChange(host: AutocompleteHost): void {
       option: host.tracker.active?.item,
       index: host.tracker.index,
     });
-  }
-}
-
-/** Emits virtual-range when the visible range changed. */
-export function emitVirtualRange(host: AutocompleteHost): void {
-  if (host.virtualActive && host.open) {
-    const { visible } = host.axis().visibleRange(
-      host.listScroll,
-      host.listHeight,
-    );
-    const key = `${visible.start}:${visible.end}`;
-    if (key !== host.lastRange) {
-      host.lastRange = key;
-      host.emit('virtual-range', {
-        startIndex: visible.start,
-        endIndex: visible.end,
-      });
-    }
   }
 }

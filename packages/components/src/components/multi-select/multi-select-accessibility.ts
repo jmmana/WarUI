@@ -1,6 +1,5 @@
 import type { MultiSelectAuditIssue } from './ms-quality.js';
 import type { MultiSelectHost } from './multi-select-host.js';
-import type { WarMultiSelect } from './war-multi-select.js';
 import { multiSelectTotalText } from './ms-async.js';
 import { msInterpolate } from './ms-i18n.js';
 import { multiSelectIsRtl } from './ms-keys.js';

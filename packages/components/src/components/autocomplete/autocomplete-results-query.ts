@@ -23,7 +23,7 @@ export function parseResultsQuery(host: AutocompleteHost) {
 }
 
 /** Adds options whose alias field matches the query. */
-export function addAliasMatches(
+export function computeAddAliasMatches(
   host: AutocompleteHost,
   flatIn: readonly OptionItem<unknown>[],
   query: string,
@@ -69,8 +69,8 @@ export function applyResultsGrouping(
     }
     host.groupModel ??= new (autoCompleteFeature('groups').GroupModel)<unknown>(
       {
-        ...host.groupConfig(),
-        ...(host.persistGroupState ? { storage: host.groupStorage() } : {}),
+        ...host.getGroupConfig(),
+        ...(host.persistGroupState ? { storage: host.getGroupStorage() } : {}),
         ...(host.collapsedGroups
           ? {
               initialCollapsed:
@@ -79,7 +79,7 @@ export function applyResultsGrouping(
           : {}),
       },
     );
-    host.groupModel.update(host.groupConfig());
+    host.groupModel.update(host.getGroupConfig());
     host.groupRows = host.groupModel.setItems(flat, query);
     return host.groupModel.options;
 }

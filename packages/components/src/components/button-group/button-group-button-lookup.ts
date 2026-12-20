@@ -2,8 +2,8 @@ import type { ButtonGroupHost } from './button-group-host.js';
 import { formatButtonGroupBadge } from './button-group-i18n.js';
 import type { WarButtonGroupAction } from './button-group-types.js';
 
-/** Executes detailOf for WarButtonGroup. */
-export function detailOf(
+/** Executes getDetailOf for WarButtonGroup. */
+export function getDetailOf(
   host: ButtonGroupHost,
   button: HTMLElement,
 ): WarButtonGroupAction {
@@ -19,8 +19,8 @@ export function focusButton(host: ButtonGroupHost, button: HTMLElement): void {
   button.shadowRoot?.querySelector<HTMLElement>('[part="base"]')?.focus();
 }
 
-/** Executes buttonAt for WarButtonGroup. */
-export function buttonAt(
+/** Executes getButtonAt for WarButtonGroup. */
+export function getButtonAt(
   host: ButtonGroupHost,
   event: Event,
 ): HTMLElement | undefined {

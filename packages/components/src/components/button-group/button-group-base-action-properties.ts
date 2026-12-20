@@ -1,5 +1,4 @@
 import type { PropertyDeclarations } from 'lit';
-import { text } from './button-group-slot-content.js';
 import { ButtonGroupSelectionPropertiesBase } from './button-group-base-selection-properties.js';
 
 /** Declares the tooltip, badge, confirm, undo, repeat and action handler properties of the button group. */

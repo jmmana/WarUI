@@ -6,7 +6,7 @@ import type { AutoCompleteTreeRow } from './autocomplete-tree.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
 
 export class AutocompleteBaseGroups extends AutocompleteBaseFormState {
-  private acSyncTree(): void {
+  private applyAcSyncTree(): void {
     const host = getAutocompleteHost(this);
     if (!host.treeData) {
       host.acTreeFlat = undefined;
@@ -16,14 +16,14 @@ export class AutocompleteBaseGroups extends AutocompleteBaseFormState {
     autoCompleteFeature('treeview').acSyncTree(this as unknown as WarAutocomplete);
   }
 
-  private acTreeVisible(
+  private getAcTreeVisible(
     flat: readonly OptionItem<unknown>[],
     query: string,
   ): readonly OptionItem<unknown>[] {
     return autoCompleteFeature('treeview').acTreeVisible(this as unknown as WarAutocomplete, flat, query);
   }
 
-  private acTreeSelectable(row: AutoCompleteTreeRow): boolean {
+  private isAcTreeSelectable(row: AutoCompleteTreeRow): boolean {
     return autoCompleteFeature('treeview').acTreeSelectable(this as unknown as WarAutocomplete, row);
   }
 

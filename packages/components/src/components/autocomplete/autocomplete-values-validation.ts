@@ -2,7 +2,7 @@ import type { MultiChange } from '@warlockcode/warui-core/listbox/multi-value-mo
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { autoCompleteFeature } from './autocomplete-features.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
-import { addAliasMatches, applyResultsGrouping, parseResultsQuery } from './autocomplete-results-query.js';
+import { computeAddAliasMatches, applyResultsGrouping, parseResultsQuery } from './autocomplete-results-query.js';
 import type { AutoCompleteValidationError } from './autocomplete-validation.js';
 
 /** Executes getFilterCacheStats for WarAutocomplete. */
@@ -72,16 +72,16 @@ export function computeResultsCore(host: AutocompleteHost): readonly OptionItem<
           scope,
           host.scopeField,
         ),
-      );    flat = addAliasMatches(host, flat, query);
-    if (host.acTreeFlat) flat = host.acTreeVisible(flat, query);
+      );    flat = computeAddAliasMatches(host, flat, query);
+    if (host.acTreeFlat) flat = host.getAcTreeVisible(flat, query);
     if (host.multiple && host.hideSelected)
       flat = flat.filter(
         (o) => !host.multiModel.has(host.optionModel.committedOf(o)),
       );    return applyResultsGrouping(host, flat, query);
   }
 
-/** Executes optionMatches for WarAutocomplete. */
-export function optionMatches(host: AutocompleteHost): boolean {
+/** Executes isOptionMatches for WarAutocomplete. */
+export function isOptionMatches(host: AutocompleteHost): boolean {
   const text = host.model.inputValue.trim().toLowerCase();
   return (
     text === '' ||
@@ -89,25 +89,25 @@ export function optionMatches(host: AutocompleteHost): boolean {
   );
 }
 
-/** Executes afterEdit for WarAutocomplete. */
-export function afterEdit(host: AutocompleteHost): void {
+/** Executes applyEditCompletion for WarAutocomplete. */
+export function applyEditCompletion(host: AutocompleteHost): void {
   if (host.externalErrors) host.externalErrors = undefined;
   if (host.asyncValidators?.length) host.revalidate();
 }
 
-/** Computes validationPending for WarAutocomplete. */
-export function validationPending(host: AutocompleteHost): boolean {
-  return host.asyncPending;
+/** Computes isValidationPending for WarAutocomplete. */
+export function isValidationPending(host: AutocompleteHost): boolean {
+  return host.isAsyncPending;
 }
 
-/** Computes visibleErrors for WarAutocomplete. */
-export function visibleErrors(host: AutocompleteHost): readonly AutoCompleteValidationError[] {
+/** Computes getVisibleErrors for WarAutocomplete. */
+export function getVisibleErrors(host: AutocompleteHost): readonly AutoCompleteValidationError[] {
   const show =
     host.errorTiming === 'input'
-      ? host.model.dirty || host.typed || host.submitAttempted
+      ? host.model.dirty || host.typed || host.isSubmitAttempted
       : host.errorTiming === 'submit'
-        ? host.submitAttempted
-        : host.model.touched || host.submitAttempted;
+        ? host.isSubmitAttempted
+        : host.model.touched || host.isSubmitAttempted;
   return show ? host.errors : [];
 }
 
@@ -117,9 +117,9 @@ export function setExternalErrors(host: AutocompleteHost, errors: readonly AutoC
   host.requestUpdate();
 }
 
-/** Executes reportValidity for WarAutocomplete. */
-export function reportValidity(host: AutocompleteHost): boolean {
-  host.submitAttempted = true;
+/** Executes emitValidityReport for WarAutocomplete. */
+export function emitValidityReport(host: AutocompleteHost): boolean {
+  host.isSubmitAttempted = true;
   const ok = host.errors.length === 0;
   if (!ok) host.input?.focus();
   host.requestUpdate();

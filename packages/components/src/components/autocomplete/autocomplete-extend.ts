@@ -191,7 +191,7 @@ export function autoCompleteReduce(
 }
 
 /** Builds the combobox input attributes for the headless state. */
-function headlessInputProps(id: string, state: AutoCompleteHeadlessState) {
+function getHeadlessInputProps(id: string, state: AutoCompleteHeadlessState) {
   return {
     role: 'combobox',
     'aria-expanded': String(state.open),
@@ -205,7 +205,7 @@ function headlessInputProps(id: string, state: AutoCompleteHeadlessState) {
 }
 
 /** Vanilla headless core: state plus prop getters for your own markup. */
-export function autoCompleteCreateHeadless(options: {
+export function createAutoCompleteHeadless(options: {
   items: readonly { value: unknown; label: string }[];
   id?: string;
   stateReducer?: Parameters<typeof autoCompleteReduce>[2];
@@ -227,7 +227,7 @@ export function autoCompleteCreateHeadless(options: {
       return state;
     },
     dispatch,
-    getInputProps: () => headlessInputProps(id, state),
+    getInputProps: () => getHeadlessInputProps(id, state),
     getListboxProps: () => ({
       role: 'listbox',
       id: `${id}-list`,

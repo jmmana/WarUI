@@ -18,10 +18,10 @@ export function getEmptyPanelSummary(host: AutocompleteHost): string {
   return `${counts.map((c) => `${c.count} ${c.label.toLowerCase()}`).join(', ')} suggestions available`;
 }
 
-/** Executes announceEmptyPanel for WarAutocomplete. */
-export function announceEmptyPanel(host: AutocompleteHost): string {
+/** Executes emitEmptyPanelAnnouncement for WarAutocomplete. */
+export function emitEmptyPanelAnnouncement(host: AutocompleteHost): string {
   const text = host.getEmptyPanelSummary();
-  if (text) host.announce(text);
+  if (text) host.emitAnnounce(text);
   return text;
 }
 
@@ -30,24 +30,24 @@ export function getEventLog(host: AutocompleteHost): readonly { name: string; se
   return [...host.eventLog];
 }
 
-/** Executes on for WarAutocomplete. */
-export function on(host: AutocompleteHost, name: string, listener: AutoCompleteListener): () => void {
+/** Executes createBusSubscription for WarAutocomplete. */
+export function createBusSubscription(host: AutocompleteHost, name: string, listener: AutoCompleteListener): () => void {
   return host.bus.on(name, listener);
 }
 
-/** Executes off for WarAutocomplete. */
-export function off(host: AutocompleteHost, name: string, listener: AutoCompleteListener): void {
+/** Executes applyBusUnsubscription for WarAutocomplete. */
+export function applyBusUnsubscription(host: AutocompleteHost, name: string, listener: AutoCompleteListener): void {
   host.bus.off(name, listener);
 }
 
-/** Executes use for WarAutocomplete. */
-export function use(host: AutocompleteHost, plugin: AutoCompletePlugin): WarAutocomplete {
+/** Executes updatePluginList for WarAutocomplete. */
+export function updatePluginList(host: AutocompleteHost, plugin: AutoCompletePlugin): WarAutocomplete {
   host.plugins = [...(host.plugins ?? []), plugin];
   return host as unknown as WarAutocomplete;
 }
 
-/** Computes pluginErrors for WarAutocomplete. */
-export function pluginErrors(host: AutocompleteHost): readonly string[] {
+/** Computes getPluginErrors for WarAutocomplete. */
+export function getPluginErrors(host: AutocompleteHost): readonly string[] {
   return autoCompleteResolvePlugins(host.plugins ?? []).errors;
 }
 
@@ -60,8 +60,8 @@ export function syncPlugins(host: AutocompleteHost): void {
   for (const e of errors) host.emit('plugin-error', { message: e });
 }
 
-/** Executes allQuery for WarAutocomplete. */
-export function allQuery(host: AutocompleteHost): readonly AutoCompleteQueryMiddleware[] {
+/** Executes getAllQuery for WarAutocomplete. */
+export function getAllQuery(host: AutocompleteHost): readonly AutoCompleteQueryMiddleware[] {
   return [
     ...(host.queryMiddleware ?? []),
     ...host.installedPlugins.flatMap((p) =>
@@ -70,8 +70,8 @@ export function allQuery(host: AutocompleteHost): readonly AutoCompleteQueryMidd
   ];
 }
 
-/** Executes allSelection for WarAutocomplete. */
-export function allSelection(host: AutocompleteHost): readonly AutoCompleteSelectionMiddleware<unknown>[] {
+/** Executes getAllSelection for WarAutocomplete. */
+export function getAllSelection(host: AutocompleteHost): readonly AutoCompleteSelectionMiddleware<unknown>[] {
   return [
     ...(host.selectionMiddleware ?? []),
     ...host.installedPlugins.flatMap((p) =>
@@ -95,8 +95,8 @@ export function setHighlight(host: AutocompleteHost, keyOrIndex: number | string
   return true;
 }
 
-/** Executes scrollToOption for WarAutocomplete. */
-export function scrollToOption(host: AutocompleteHost, key: number | string): boolean {
+/** Executes applyScrollToOption for WarAutocomplete. */
+export function applyScrollToOption(host: AutocompleteHost, key: number | string): boolean {
   const ok = host.setHighlight(key);
   if (ok)
     void host.updateComplete.then(() =>
@@ -107,13 +107,13 @@ export function scrollToOption(host: AutocompleteHost, key: number | string): bo
   return ok;
 }
 
-/** Executes overlayAncestor for WarAutocomplete. */
-export function overlayAncestor(host: AutocompleteHost): Element | undefined {
-  return host.overlayFrom(host);
+/** Executes getOverlayAncestor for WarAutocomplete. */
+export function getOverlayAncestor(host: AutocompleteHost): Element | undefined {
+  return host.getOverlayFrom(host);
 }
 
-/** Executes overlayFrom for WarAutocomplete. */
-export function overlayFrom(host: AutocompleteHost, start: Node): Element | undefined {
+/** Executes getOverlayFrom for WarAutocomplete. */
+export function getOverlayFrom(host: AutocompleteHost, start: Node): Element | undefined {
   let node: Node | null = start;
   while (node) {
     const el: Element | null =
@@ -156,8 +156,8 @@ export function canSend(host: AutocompleteHost, event: 'open' | 'close' | 'clear
   }
 }
 
-/** Executes send for WarAutocomplete. */
-export function send(host: AutocompleteHost, event: 'open' | 'close' | 'clear' | 'select'): boolean {
+/** Executes emitSend for WarAutocomplete. */
+export function emitSend(host: AutocompleteHost, event: 'open' | 'close' | 'clear' | 'select'): boolean {
   if (!host.canSend(event)) return false;
   if (event === 'open') host.setOpen(true);
   else if (event === 'close') host.setOpen(false);

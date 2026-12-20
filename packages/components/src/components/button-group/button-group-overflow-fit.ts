@@ -1,5 +1,4 @@
 import type { ButtonGroupHost } from './button-group-host.js';
-import { buttons } from './button-group-layout-state.js';
 import {
   syncInherited,
   positionsFor,
@@ -10,8 +9,6 @@ import {
 import { detectShortcutConflicts } from './button-group-toolbar.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import type { WarButtonGroup } from './war-button-group.js';
-import { focus } from './button-group-selection-bulk.js';
-import { panel, trigger } from './button-group-menu.js';
 
 /** Executes sync for WarButtonGroup. */
 export function sync(host: ButtonGroupHost): void {
@@ -118,8 +115,8 @@ function computeFullText(host: ButtonGroupHost, button: HTMLElement, shortcutPai
   host.syncContent(button);
 }
 
-/** Executes fit for WarButtonGroup. */
-export function fit(host: ButtonGroupHost): void {
+/** Executes applyFit for WarButtonGroup. */
+export function applyFit(host: ButtonGroupHost): void {
   const buttons = host.buttons().filter((button) => !button.hidden);
   const wanted = new Set<Element>();
   if (host.overflow === 'menu' && !host.narrow) {
@@ -167,8 +164,8 @@ export function fit(host: ButtonGroupHost): void {
   if (host.openMenu === 'overflow' && wanted.size === 0) host.openMenu = null;
   host.emit('overflow-change', { count: wanted.size });
 }
-/** Executes afterToggle for WarButtonGroup. */
-export function afterToggle(host: ButtonGroupHost): void {
+/** Executes applyToggleCompletion for WarButtonGroup. */
+export function applyToggleCompletion(host: ButtonGroupHost): void {
   const kind = host.openMenu;
   const focus = host.focusOnOpen;
   host.focusOnOpen = false;
@@ -191,12 +188,12 @@ export function afterToggle(host: ButtonGroupHost): void {
   }
   if (focus) host.focusItem(kind, focus);
 }
-/** Computes overflowActive for WarButtonGroup. */
-export function overflowActive(host: ButtonGroupHost): boolean {
+/** Computes isOverflowActive for WarButtonGroup. */
+export function isOverflowActive(host: ButtonGroupHost): boolean {
   return host.overflow === 'menu' && host.overflowed.size > 0;
 }
-/** Computes trailing for WarButtonGroup. */
-export function trailing(
+/** Computes getTrailing for WarButtonGroup. */
+export function getTrailing(
   host: ButtonGroupHost,
 ): ('overflow' | 'menu' | 'clear')[] {
   const list: ('overflow' | 'menu' | 'clear')[] = [];
@@ -217,8 +214,8 @@ export function measure(host: ButtonGroupHost, width: number): void {
     host.emit('responsive-change', { mode: host.responsive, active: next });
   }
 }
-/** Executes release for WarButtonGroup. */
-export function release(host: ButtonGroupHost, button: HTMLElement): void {
+/** Executes applyRelease for WarButtonGroup. */
+export function applyRelease(host: ButtonGroupHost, button: HTMLElement): void {
   host.restoreButtonText(button);
   releaseInherited(button, host.applied);
   host.unmanage(button);
@@ -246,8 +243,8 @@ export function release(host: ButtonGroupHost, button: HTMLElement): void {
   button.style.removeProperty('--war-button-foreground');
   button.style.removeProperty('--war-button-border');
 }
-/** Executes mark for WarButtonGroup. */
-export function mark(
+/** Executes applyMark for WarButtonGroup. */
+export function applyMark(
   host: ButtonGroupHost,
   element: Element,
   name: string,

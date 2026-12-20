@@ -1,6 +1,5 @@
 import type { PropertyDeclarations } from 'lit';
 import { bool } from './button-group-constants.js';
-import { text } from './button-group-slot-content.js';
 import {
   type WarButtonGroupErrorState,
   DEFAULT_BUTTON_GROUP_RENDER_BUDGET_MS,

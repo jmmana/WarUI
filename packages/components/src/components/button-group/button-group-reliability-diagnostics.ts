@@ -2,7 +2,7 @@ import { seededSample } from '../../base/reliability-kit.js';
 import { resizeObservers, resizeTargets, visibilityObservers, visibilityTargets } from './button-group-reliability-windowing.js';
 
 /** Statistics for the shared resize and visibility observers. */
-export function sharedButtonGroupObserverStats(): {
+export function createButtonGroupObserverStats(): {
   resizeObservers: number;
   resizeTargets: number;
   visibilityObservers: number;
@@ -179,7 +179,7 @@ export const WAR_BUTTON_GROUP_REFERENCE_STATES: readonly WarButtonGroupReference
 
 
 /** A deterministic permutation of the reference states for a seed. */
-export function seededButtonGroupReferenceStates(
+export function createButtonGroupReferenceStates(
   seed: number,
   size = WAR_BUTTON_GROUP_REFERENCE_STATES.length,
 ): WarButtonGroupReferenceState[] {

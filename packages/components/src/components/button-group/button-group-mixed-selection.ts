@@ -1,11 +1,10 @@
 import type { ButtonGroupHost } from './button-group-host.js';
 import { sameValue, serialize } from './group-selection.js';
-import { buttons } from './button-group-layout-state.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import type { WarButtonGroup } from './war-button-group.js';
 
-/** Executes fromProps for WarButtonGroup. */
-export function fromProps(host: ButtonGroupHost): unknown[] {
+/** Executes getFromProps for WarButtonGroup. */
+export function getFromProps(host: ButtonGroupHost): unknown[] {
   if (host.mode === 'single') {
     return host.value === undefined || host.value === null ? [] : [host.value];
   }
@@ -15,8 +14,8 @@ export function fromProps(host: ButtonGroupHost): unknown[] {
   }
   return [];
 }
-/** Executes defaultList for WarButtonGroup. */
-export function defaultList(host: ButtonGroupHost): unknown[] {
+/** Executes getDefaultList for WarButtonGroup. */
+export function getDefaultList(host: ButtonGroupHost): unknown[] {
   const single =
     host.defaultValue === undefined || host.defaultValue === null
       ? undefined
@@ -25,8 +24,8 @@ export function defaultList(host: ButtonGroupHost): unknown[] {
     host.mode === 'multiple' ? (host.defaultValues ?? single) : single;
   return list ? [...list] : [...host.initial];
 }
-/** Computes clearVisible for WarButtonGroup. */
-export function clearVisible(host: ButtonGroupHost): boolean {
+/** Computes applyClearVisible for WarButtonGroup. */
+export function applyClearVisible(host: ButtonGroupHost): boolean {
   return (
     host.clearable &&
     host.mode !== 'action' &&
@@ -42,8 +41,8 @@ export function isBlocked(host: ButtonGroupHost, button: HTMLElement): boolean {
     button.hasAttribute('loading')
   );
 }
-/** Executes unmanage for WarButtonGroup. */
-export function unmanage(host: ButtonGroupHost, button: HTMLElement): void {
+/** Executes applyUnmanage for WarButtonGroup. */
+export function applyUnmanage(host: ButtonGroupHost, button: HTMLElement): void {
   if (
     !button.hasAttribute('data-war-group-pressed') &&
     !button.hasAttribute('data-war-group-mixed')
@@ -199,8 +198,8 @@ export function setCheck(
   svg.append(path);
   button.append(svg);
 }
-/** Executes placeIndicator for WarButtonGroup. */
-export function placeIndicator(host: ButtonGroupHost): void {
+/** Executes applyPlaceIndicator for WarButtonGroup. */
+export function applyPlaceIndicator(host: ButtonGroupHost): void {
   const bar = host.shadowRoot?.querySelector<HTMLElement>('[part="indicator"]');
   const group = host.shadowRoot?.querySelector<HTMLElement>('[part="group"]');
   if (!bar || !group) return;

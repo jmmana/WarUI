@@ -32,7 +32,7 @@ export function handleBrowserAutofill(
 }
 
 /** Splits typed text at token separators; returns the remaining text. */
-export function splitTokenSeparators(
+export function computeSplitTokenSeparators(
   host: AutocompleteHost,
   event: Event,
   textIn: string,
@@ -71,16 +71,16 @@ export function splitTokenSeparators(
 }
 
 /** Recomputes the results now or after the filter delay. */
-export function scheduleResultsFilter(
+export function applyScheduleResultsFilter(
   host: AutocompleteHost,
   text: string,
 ): void {
   if (host.filterDelayMs > 0 && !host.source) {
     clearTimeout(host.queryFilterTimer);
     const latest = text;
-    host.filterPending = true;
+    host.isFilterPending = true;
     host.queryFilterTimer = setTimeout(() => {
-      host.filterPending = false;
+      host.isFilterPending = false;
       if (host.model.inputValue !== latest) return;
       host.results = host.computeResults();
       host.tracker.update(host.results);

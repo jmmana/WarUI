@@ -6,11 +6,11 @@ import type { WarAutocomplete } from './war-autocomplete.js';
 export class AutocompleteBaseDiagnostics extends AutocompleteBaseDataSource {
   /** Splits text on the separators and adds every part; returns how many were added. */
   tokenize(text: string): number {
-    return autoCompleteFeature('tags').tokenize(this as unknown as WarAutocomplete, text);
+    return autoCompleteFeature('tags').parseTokens(this as unknown as WarAutocomplete, text);
   }
 
-  private commitTokens(text: string, parts: readonly string[]): number {
-    return autoCompleteFeature('tags').commitTokens(this as unknown as WarAutocomplete, text, parts);
+  private computeCommitTokens(text: string, parts: readonly string[]): number {
+    return autoCompleteFeature('tags').computeCommitTokens(this as unknown as WarAutocomplete, text, parts);
   }
 
   /** Applies a named theme to this field (`data-war-theme`) and tells listeners. */

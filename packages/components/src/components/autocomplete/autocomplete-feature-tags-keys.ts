@@ -1,8 +1,8 @@
-import { addTag, startTagEdit, tagEditable } from './autocomplete-feature-tags-entry.js';
+import { applyAddTag, applyStartTagEdit, isTagEditable } from './autocomplete-feature-tags-entry.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
 
 /** Removes, recalls or marks the last tag on Backspace in an empty input. */
-export function backspaceTagKey(
+export function isBackspaceTagKey(
   h: WarAutocomplete,
   event: KeyboardEvent,
 ): boolean {
@@ -41,7 +41,7 @@ export function backspaceTagKey(
 }
 
 /** Restores the text before tokenizing on Ctrl or Cmd Z. */
-export function undoTokenizeKey(
+export function applyUndoTokenizeKey(
   h: WarAutocomplete,
   event: KeyboardEvent,
 ): boolean {
@@ -66,7 +66,7 @@ export function undoTokenizeKey(
 }
 
 /** Starts editing the active tag on F2. */
-export function editTagKey(
+export function isEditTagKey(
   h: WarAutocomplete,
   event: KeyboardEvent,
 ): boolean {
@@ -75,9 +75,9 @@ export function editTagKey(
     h.editableTokens !== 'off' &&
     event.key === 'F2' &&
     h['activeTag'] >= 0 &&
-    tagEditable(h, values[h['activeTag']])
+    isTagEditable(h, values[h['activeTag']])
   ) {
-    startTagEdit(h, h['activeTag']);
+    applyStartTagEdit(h, h['activeTag']);
     event.preventDefault();
     return true;
   }
@@ -85,7 +85,7 @@ export function editTagKey(
 }
 
 /** Moves the tag focus or reorders the tag with the arrow keys. */
-export function moveTagFocusKey(
+export function applyMoveTagFocusKey(
   h: WarAutocomplete,
   event: KeyboardEvent,
 ): boolean {
@@ -118,7 +118,7 @@ export function moveTagFocusKey(
 }
 
 /** Removes the active tag on Delete or Backspace. */
-export function deleteActiveTagKey(
+export function isDeleteActiveTagKey(
   h: WarAutocomplete,
   event: KeyboardEvent,
 ): boolean {
@@ -137,7 +137,7 @@ export function deleteActiveTagKey(
 }
 
 /** Adds the typed text as a tag on Enter. */
-export function addTagOnEnterKey(
+export function applyAddTagOnEnterKey(
   h: WarAutocomplete,
   event: KeyboardEvent,
 ): boolean {
@@ -147,7 +147,7 @@ export function addTagOnEnterKey(
     h['model'].inputValue.trim()
   ) {
     event.preventDefault();
-    if (addTag(h, h['model'].inputValue)) h['resetQuery']();
+    if (applyAddTag(h, h['model'].inputValue)) h['applyResetQuery']();
     return true;
   }
   return false;

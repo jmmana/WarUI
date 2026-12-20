@@ -1,5 +1,4 @@
 import type { MultiSelectHost } from './multi-select-host.js';
-import type { WarMultiSelect } from './war-multi-select.js';
 import { multiSelectStep } from './ms-keys.js';
 import { multiSelectRange } from './ms-scroll.js';
 

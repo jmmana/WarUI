@@ -8,22 +8,22 @@ export class AutocompleteBaseLifecycle extends AutocompleteBaseKeyboardVirtual {
   override connectedCallback(): void {
     const host = getAutocompleteHost(this);
     super.connectedCallback();
-    window.addEventListener('scroll', host.onScrollOrResize, true);
-    window.addEventListener('resize', host.onScrollOrResize);
-    window.addEventListener('online', host.onConnectivity);
-    window.addEventListener('offline', host.onConnectivity);
+    window.addEventListener('scroll', host.handleScrollOrResize, true);
+    window.addEventListener('resize', host.handleScrollOrResize);
+    window.addEventListener('online', host.handleConnectivity);
+    window.addEventListener('offline', host.handleConnectivity);
     host.initialValue ??= host.value;
-    if (host.effectiveDataSource() && !host.source) host.setupSource();
+    if (host.getEffectiveDataSource() && !host.source) host.applySetupSource();
   }
 
   override disconnectedCallback(): void {
     const host = getAutocompleteHost(this);
     super.disconnectedCallback();
-    window.removeEventListener('scroll', host.onScrollOrResize, true);
-    window.removeEventListener('resize', host.onScrollOrResize);
-    window.removeEventListener('online', host.onConnectivity);
-    window.removeEventListener('offline', host.onConnectivity);
-    host.teardownSource();
+    window.removeEventListener('scroll', host.handleScrollOrResize, true);
+    window.removeEventListener('resize', host.handleScrollOrResize);
+    window.removeEventListener('online', host.handleConnectivity);
+    window.removeEventListener('offline', host.handleConnectivity);
+    host.applyTeardownSource();
     host.resizeObs?.disconnect();
     if (host.storageSync)
       window.removeEventListener('storage', host.storageSync);
@@ -32,18 +32,18 @@ export class AutocompleteBaseLifecycle extends AutocompleteBaseKeyboardVirtual {
     host.resizeObs = undefined;
   }
 
-  private sheetOpened(): void {
+  private applySheetOpened(): void {
     const host = getAutocompleteHost(this);
     if (!host.open) return;
     if (!host.presentationLockWhileOpen || host.presentation === 'dropdown')
       host.syncPresentation();
-    if (!host.inSheetMode || host.sheetOpen) return;
-    autoCompleteFeature('sheet').sheetOpened(this as unknown as WarAutocomplete);
+    if (!host.inSheetMode || host.isSheetOpen) return;
+    autoCompleteFeature('sheet').applySheetOpened(this as unknown as WarAutocomplete);
   }
 
-  private sheetClosed(): void {
-    if (!getAutocompleteHost(this).sheetOpen) return;
-    autoCompleteFeature('sheet').sheetClosed(this as unknown as WarAutocomplete);
+  private applySheetClosed(): void {
+    if (!getAutocompleteHost(this).isSheetOpen) return;
+    autoCompleteFeature('sheet').applySheetClosed(this as unknown as WarAutocomplete);
   }
 
   protected override emit<T>(

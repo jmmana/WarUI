@@ -5,8 +5,8 @@ import type { AutocompleteHost } from './autocomplete-host.js';
 import { autoCompleteDisplayName } from './autocomplete-i18n.js';
 import type { AutoCompleteScope } from './autocomplete-scope.js';
 
-/** Handles refineLocally callback for WarAutocomplete. */
-export function refineLocally(host: AutocompleteHost, items: readonly unknown[], query: string,): readonly unknown[] {
+/** Handles computeRefineLocally callback for WarAutocomplete. */
+export function computeRefineLocally(host: AutocompleteHost, items: readonly unknown[], query: string,): readonly unknown[] {
   const needle = query.trim().toLowerCase();
   return items.filter((item) =>
     (host.itemToString
@@ -22,43 +22,43 @@ export function refineLocally(host: AutocompleteHost, items: readonly unknown[],
   );
 }
 
-/** Executes invalidateCache for WarAutocomplete. */
-export function invalidateCache(host: AutocompleteHost, match: string | ((key: string) => boolean)): number {
+/** Executes computeInvalidateCache for WarAutocomplete. */
+export function computeInvalidateCache(host: AutocompleteHost, match: string | ((key: string) => boolean)): number {
   return host.cacheStore?.invalidate(match) ?? 0;
 }
 
-/** Executes prefetch for WarAutocomplete. */
-export function prefetch(host: AutocompleteHost, query = host.prefetchQuery): void {
+/** Executes applyPrefetch for WarAutocomplete. */
+export function applyPrefetch(host: AutocompleteHost, query = host.prefetchQuery): void {
   host.source?.prefetch(query);
 }
 
-/** Computes offlineFallback for WarAutocomplete. */
-export function offlineFallback(host: AutocompleteHost): boolean {
+/** Computes isOfflineFallback for WarAutocomplete. */
+export function isOfflineFallback(host: AutocompleteHost): boolean {
   return host.source?.offlineFallback ?? false;
 }
 
-/** Executes clearCache for WarAutocomplete. */
-export function clearCache(host: AutocompleteHost): void {
+/** Executes applyClearCache for WarAutocomplete. */
+export function applyClearCache(host: AutocompleteHost): void {
   host.source?.clearCache();
 }
 
-/** Executes refresh for WarAutocomplete. */
-export function refresh(host: AutocompleteHost): void {
+/** Executes applyRefresh for WarAutocomplete. */
+export function applyRefresh(host: AutocompleteHost): void {
   host.source?.refresh();
 }
 
-/** Computes partialLoading for WarAutocomplete. */
-export function partialLoading(host: AutocompleteHost): boolean {
+/** Computes isPartialLoading for WarAutocomplete. */
+export function isPartialLoading(host: AutocompleteHost): boolean {
   return host.source?.partialLoading ?? false;
 }
 
-/** Computes revalidating for WarAutocomplete. */
-export function revalidating(host: AutocompleteHost): boolean {
+/** Computes isRevalidating for WarAutocomplete. */
+export function isRevalidating(host: AutocompleteHost): boolean {
   return host.source?.revalidating ?? false;
 }
 
-/** Executes teardownSource for WarAutocomplete. */
-export function teardownSource(host: AutocompleteHost): void {
+/** Executes applyTeardownSource for WarAutocomplete. */
+export function applyTeardownSource(host: AutocompleteHost): void {
   host.unsubscribeSource?.();
   host.unsubscribeSource = undefined;
   host.source?.dispose();
@@ -66,8 +66,8 @@ export function teardownSource(host: AutocompleteHost): void {
   host.sourceItems = undefined;
 }
 
-/** Executes sourceOptionsOverride for WarAutocomplete. */
-export function sourceOptionsOverride(host: AutocompleteHost): Partial< import('@warlockcode/warui-core').AsyncSourceOptions<unknown> > {
+/** Executes getSourceOptionsOverride for WarAutocomplete. */
+export function getSourceOptionsOverride(): Partial< import('@warlockcode/warui-core').AsyncSourceOptions<unknown> > {
   return {};
 }
 
@@ -106,7 +106,7 @@ export function renderScopes(host: AutocompleteHost): unknown {
 }
 
 /** Executes renderListEnd for WarAutocomplete. */
-export function renderListEnd(host: AutocompleteHost): unknown {
+export function renderListEnd(): unknown {
   return nothing;
 }
 
@@ -115,8 +115,8 @@ export function renderEmpty(host: AutocompleteHost): unknown {
   return host.noResultsText;
 }
 
-/** Executes optionParts for WarAutocomplete. */
-export function optionParts(host: AutocompleteHost, option: OptionItem<unknown>): string {
+/** Executes getOptionParts for WarAutocomplete. */
+export function getOptionParts(host: AutocompleteHost, option: OptionItem<unknown>): string {
   void option;
   return '';
 }

@@ -1,5 +1,5 @@
 import type { AutocompleteHost } from './autocomplete-host.js';
-import { autoCompletePosition } from './autocomplete-position.js';
+import { getAutoCompletePosition } from './autocomplete-position.js';
 
 /** Computes the popup placement against its anchor and boundary. */
 export function computePopupPlacement(
@@ -29,7 +29,7 @@ export function computePopupPlacement(
     ) ??
     256;
   const legacy = host.popupPlacement === 'top' ? 'top-start' : undefined;
-  const result = autoCompletePosition({
+  const result = getAutoCompletePosition({
     anchor: a,
     popup: { width: list.offsetWidth, height: list.scrollHeight },
     boundary,
@@ -52,7 +52,7 @@ export function applyFixedPosition(
   host: AutocompleteHost,
   list: HTMLElement,
   a: DOMRect,
-  result: ReturnType<typeof autoCompletePosition>,
+  result: ReturnType<typeof getAutoCompletePosition>,
   fixed: boolean,
 ): void {
   if (fixed) {
@@ -88,7 +88,7 @@ export function applyPlacementState(
   host: AutocompleteHost,
   a: DOMRect,
   boundary: { top: number; bottom: number },
-  result: ReturnType<typeof autoCompletePosition>,
+  result: ReturnType<typeof getAutoCompletePosition>,
 ): void {
   host.setAttribute(
     'data-placement',

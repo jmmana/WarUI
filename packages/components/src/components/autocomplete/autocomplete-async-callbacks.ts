@@ -2,7 +2,7 @@ import type { AsyncSourceOptions } from '@warlockcode/warui-core';
 import type { AutocompleteHost } from './autocomplete-host.js';
 
 /** Builds the lifecycle callbacks that forward source activity as events. */
-export function asyncSourceCallbacks(
+export function getAsyncSourceCallbacks(
   host: AutocompleteHost,
 ): Partial<AsyncSourceOptions<unknown>> {
   return {

@@ -1,6 +1,5 @@
 import type { MultiSelectIssue, MultiSelectServerErrors } from './ms-validation.js';
 import type { MultiSelectHost } from './multi-select-host.js';
-import type { WarMultiSelect } from './war-multi-select.js';
 import { multiSelectSafeCall } from './ms-safety.js';
 import { multiSelectErrorMessage, multiSelectErrorsVisible, multiSelectRunValidators, multiSelectServerIssues } from './ms-validation.js';
 

@@ -1,8 +1,9 @@
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
-import { cancelPastePreview, confirmPastePreview, finishTagEdit, startTagEdit, tagEditable } from './autocomplete-feature-tags-entry.js';
+import { applyCancelPastePreview, computeConfirmPastePreview, applyFinishTagEdit, applyStartTagEdit, isTagEditable } from './autocomplete-feature-tags-entry.js';
 
+/** Renders tags for the autocomplete. */
 export function renderTags(h: WarAutocomplete): unknown {
   if (!h.multiple) return nothing;
   const values = h.selection;
@@ -42,14 +43,14 @@ function renderTag(h: WarAutocomplete, value: unknown, index: number) {
       }}
       @drop=${(e: DragEvent) => {
         e.preventDefault();
-        h['dropTag'](index);
+        h['applyDropTag'](index);
       }}
       @dragend=${() => {
         h['dragFrom'] = -1;
       }}
       @dblclick=${() => {
-        if (h.editableTokens !== 'off' && tagEditable(h, value))
-          startTagEdit(h, index);
+        if (h.editableTokens !== 'off' && isTagEditable(h, value))
+          applyStartTagEdit(h, index);
       }}
       >${renderTagBody(h, index, label, custom)}${renderTagRemove(h, value, label, locked)}</span
     >`;
@@ -71,12 +72,12 @@ function renderTagBody(
                 @keydown=${(e: KeyboardEvent) => {
                   e.stopPropagation();
                   if (e.key === 'Enter')
-                    finishTagEdit(
+                    applyFinishTagEdit(
                       h,
                       true,
                       (e.target as HTMLInputElement).value,
                     );
-                  else if (e.key === 'Escape') finishTagEdit(h, false, '');
+                  else if (e.key === 'Escape') applyFinishTagEdit(h, false, '');
                 }}
               />${
                 h['tagEditError']
@@ -113,6 +114,7 @@ function renderTagRemove(
 }
 
 
+/** Renders overflow chip for the autocomplete. */
 export function renderOverflowChip(
   h: WarAutocomplete,
   hidden: number,
@@ -160,6 +162,7 @@ export function renderOverflowChip(
     }`;
 }
 
+/** Renders paste preview for the autocomplete. */
 export function renderPastePreview(h: WarAutocomplete): unknown {
   const preview = h['pastePreview'];
   if (!preview) return nothing;
@@ -179,14 +182,14 @@ export function renderPastePreview(h: WarAutocomplete): unknown {
     <button
       part="paste-confirm"
       type="button"
-      @click=${() => confirmPastePreview(h)}
+      @click=${() => computeConfirmPastePreview(h)}
     >
       Add selected
     </button>
     <button
       part="paste-cancel"
       type="button"
-      @click=${() => cancelPastePreview(h)}
+      @click=${() => applyCancelPastePreview(h)}
     >
       Cancel
     </button>

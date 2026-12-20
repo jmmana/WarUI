@@ -1,7 +1,6 @@
 import { VirtualAxis } from '@warlockcode/warui-core/virtualizer/axis';
 import type { MultiSelectOptionsInput } from './ms-options.js';
 import { MultiSelectAsyncRunner, type MultiSelectAsyncValidator, type MultiSelectIssue, type MultiSelectValidateOn, type MultiSelectValidator } from './ms-validation.js';
-import { axis } from './multi-select-virtual-scroll.js';
 import type { PropertyDeclarations } from 'lit';
 import { MultiSelectBaseVirtualScroll } from './multi-select-base-virtual-scroll.js';
 

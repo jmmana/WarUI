@@ -1,3 +1,4 @@
+import { emitVirtualRange } from '../../functions/events/emit-virtual-range.js';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import type { PropertyValues } from 'lit';
 import type { AutoCompleteResultsMiddleware } from './autocomplete-extend.js';
@@ -17,8 +18,7 @@ import {
 import {
   applyInlineCompletion,
   emitHighlightChange,
-  emitVirtualRange,
-  observeTagOverflow,
+  applyObserveTagOverflow,
 } from './autocomplete-updated-observe.js';
 
 /** Executes updated for WarAutocomplete. */
@@ -27,13 +27,13 @@ export function updated(host: AutocompleteHost, changed: PropertyValues<WarAutoc
   syncTopLayerAndHydration(host, changed);
   syncHostAttributes(host);
   syncViewportAndPending(host);
-  observeTagOverflow(host);
+  applyObserveTagOverflow(host);
   applyInlineCompletion(host);
   emitHighlightChange(host);
   syncStateAttributes(host);
   syncPlacement(host, changed);
   syncCssVariables(host, changed);
-  emitVirtualRange(host);
+  emitVirtualRange(host, () => host.getAxis());
   if (
     changed.has('name') ||
     changed.has('required') ||
@@ -85,8 +85,8 @@ export function getMetricsSnapshot(host: AutocompleteHost): ReturnType<AutoCompl
   return host.metrics.snapshot();
 }
 
-/** Computes ariaAutocomplete for WarAutocomplete. */
-export function ariaAutocomplete(host: AutocompleteHost): string {
+/** Computes getAriaAutocomplete for WarAutocomplete. */
+export function getAriaAutocomplete(host: AutocompleteHost): string {
   return host.effectiveAutofill === 'inline'
     ? 'both'
     : host.effectiveAutofill === 'ghost'

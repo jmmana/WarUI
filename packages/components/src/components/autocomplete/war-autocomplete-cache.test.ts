@@ -1,7 +1,7 @@
 import './autocomplete-feature-all.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  autoCompleteCacheStore,
+  getAutoCompleteCacheStore,
   autoCompleteResetSharedCaches,
   autoCompleteStorageAdapter,
 } from './autocomplete-cache.js';
@@ -37,7 +37,7 @@ afterEach(() => {
 describe('cache store', () => {
   it('F12 evicts by LRU and emits hit events', () => {
     const hits: string[] = [];
-    const s = autoCompleteCacheStore<number>({
+    const s = getAutoCompleteCacheStore<number>({
       maxEntries: 2,
       onHit: (k) => hits.push(k),
     });
@@ -50,7 +50,7 @@ describe('cache store', () => {
   });
   it('F14 invalidates by key and predicate', () => {
     const gone: string[][] = [];
-    const s = autoCompleteCacheStore<number>({
+    const s = getAutoCompleteCacheStore<number>({
       onInvalidated: (k) => gone.push([...k]),
     });
     s.set('x1', 1);
@@ -61,8 +61,8 @@ describe('cache store', () => {
     expect(gone).toEqual([['x1', 'x2'], ['y']]);
   });
   it('F24 shares a namespace and swaps the backend', () => {
-    const a = autoCompleteCacheStore<number>({ namespace: 'n' });
-    const b = autoCompleteCacheStore<number>({ namespace: 'n' });
+    const a = getAutoCompleteCacheStore<number>({ namespace: 'n' });
+    const b = getAutoCompleteCacheStore<number>({ namespace: 'n' });
     a.set('k', 1);
     expect(b.get('k')).toBe(1);
     const mem = new Map<string, string>();
@@ -75,7 +75,7 @@ describe('cache store', () => {
         return mem.size;
       },
     };
-    const st = autoCompleteCacheStore<number>({
+    const st = getAutoCompleteCacheStore<number>({
       adapter: autoCompleteStorageAdapter<number>(storage),
     });
     st.set('q', 5);

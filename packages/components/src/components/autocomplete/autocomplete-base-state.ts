@@ -41,41 +41,41 @@ export class AutocompleteBaseState extends AutocompleteBaseSheetForm {
   }
 
   /** Runs one entry through the pipeline (normalise, match, limits, duplicates, validation). */
-  private addTag(raw: string): boolean {
-    return autoCompleteFeature('tags').addTag(this as unknown as WarAutocomplete, raw);
+  private applyAddTag(raw: string): boolean {
+    return autoCompleteFeature('tags').applyAddTag(this as unknown as WarAutocomplete, raw);
   }
 
-  private finishEntry(text: string, verdict: boolean | string): boolean {
-    return autoCompleteFeature('tags').finishEntry(this as unknown as WarAutocomplete, text, verdict);
+  private applyFinishEntry(text: string, verdict: boolean | string): boolean {
+    return autoCompleteFeature('tags').applyFinishEntry(this as unknown as WarAutocomplete, text, verdict);
   }
 
   /** Adds the checked rows of the paste preview. */
   confirmPastePreview(): number {
-    return autoCompleteFeature('tags').confirmPastePreview(this as unknown as WarAutocomplete);
+    return autoCompleteFeature('tags').computeConfirmPastePreview(this as unknown as WarAutocomplete);
   }
 
   /** Drops the paste preview without adding anything. */
   cancelPastePreview(): void {
-    autoCompleteFeature('tags').cancelPastePreview(this as unknown as WarAutocomplete);
+    autoCompleteFeature('tags').applyCancelPastePreview(this as unknown as WarAutocomplete);
   }
 
-  private tagEditable(value: unknown): boolean {
-    return autoCompleteFeature('tags').tagEditable(this as unknown as WarAutocomplete, value);
+  private isTagEditable(value: unknown): boolean {
+    return autoCompleteFeature('tags').isTagEditable(this as unknown as WarAutocomplete, value);
   }
 
-  private startTagEdit(index: number): void {
-    autoCompleteFeature('tags').startTagEdit(this as unknown as WarAutocomplete, index);
+  private applyStartTagEdit(index: number): void {
+    autoCompleteFeature('tags').applyStartTagEdit(this as unknown as WarAutocomplete, index);
   }
 
-  private finishTagEdit(save: boolean, text: string): void {
-    autoCompleteFeature('tags').finishTagEdit(this as unknown as WarAutocomplete, save, text);
+  private applyFinishTagEdit(save: boolean, text: string): void {
+    autoCompleteFeature('tags').applyFinishTagEdit(this as unknown as WarAutocomplete, save, text);
   }
 
-  private hydrate(
+  private applyHydration(
     value: string,
     resolver: (value: string) => Promise<unknown>,
   ): void {
-    autoCompleteFeature('extras').hydrate(this as unknown as WarAutocomplete, value, resolver);
+    autoCompleteFeature('extras').applyHydration(this as unknown as WarAutocomplete, value, resolver);
   }
 
   /** Moves the sheet to one of `sheet-detents` (fractions of the viewport height). */
@@ -83,21 +83,21 @@ export class AutocompleteBaseState extends AutocompleteBaseSheetForm {
     autoCompleteFeature('sheet').setDetent(this as unknown as WarAutocomplete, index);
   }
 
-  private ensureSections(): void {
+  private applyEnsureSections(): void {
     const host = getAutocompleteHost(this);
     if (!host.recentSearches && !host.emptyQuery && !host.suggestionProviders) {
       host.composer = undefined;
       return;
     }
-    autoCompleteFeature('sections').ensureSections(this as unknown as WarAutocomplete);
+    autoCompleteFeature('sections').applyEnsureSections(this as unknown as WarAutocomplete);
   }
 
-  private pickSectionItem(item: SectionItem): void {
-    autoCompleteFeature('sections').pickSectionItem(this as unknown as WarAutocomplete, item);
+  private applyPickSectionItem(item: SectionItem): void {
+    autoCompleteFeature('sections').applySectionItemPick(this as unknown as WarAutocomplete, item);
   }
 
   /** Cleans pasted text; `null` means the paste was cancelled. */
-  private cleanPaste(raw: string): string | null {
+  private computeCleanPaste(raw: string): string | null {
     const host = getAutocompleteHost(this);
     const opts: AutoCompletePasteOptions = {
       ...(host.maxQueryLength !== undefined
@@ -106,7 +106,7 @@ export class AutocompleteBaseState extends AutocompleteBaseSheetForm {
       ...host.sanitizePaste,
       singleLine: !host.multiple || host.sanitizePaste?.singleLine !== false,
     };
-    const res = autoCompleteFeature('security').autoCompleteSanitizePaste(
+    const res = autoCompleteFeature('security').getAutoCompleteSanitizePaste(
       raw,
       opts,
     );
@@ -117,7 +117,7 @@ export class AutocompleteBaseState extends AutocompleteBaseSheetForm {
 
   /** Items the security audit would flag in the current configuration. */
   securityReport(): string[] {
-    return autoCompleteFeature('extras').securityReport(this as unknown as WarAutocomplete);
+    return autoCompleteFeature('extras').getSecurityReport(this as unknown as WarAutocomplete);
   }
 
   private applyPreset(): void {

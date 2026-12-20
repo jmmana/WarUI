@@ -1,6 +1,5 @@
 import type { MultiSelectTagMove } from './ms-keys.js';
 import type { MultiSelectHost } from './multi-select-host.js';
-import type { WarMultiSelect } from './war-multi-select.js';
 import { multiSelectFocusInIframe, multiSelectIsInsidePress } from './ms-pointer.js';
 
 /** Executes focus for WarMultiSelect. */

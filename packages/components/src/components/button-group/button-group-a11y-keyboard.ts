@@ -3,7 +3,7 @@ import { type KeyboardAlternativesOptions, type ButtonGroupPointerAlternative, t
 /**
  * Returns documented pointer-free alternatives for pointer interactions.
  */
-export function keyboardAlternatives(
+export function getKeyboardAlternatives(
   options: KeyboardAlternativesOptions = {},
 ): readonly ButtonGroupPointerAlternative[] {
   const list: ButtonGroupPointerAlternative[] = computeList(options);
@@ -75,14 +75,14 @@ function computeList(options: KeyboardAlternativesOptions) {
   return list;
 }
 
-function summarizeLabels(labels: readonly string[], limit = MAX_LISTED_ITEMS): string {
+function computeSummarizeLabels(labels: readonly string[], limit = MAX_LISTED_ITEMS): string {
   if (labels.length <= limit) return labels.join(', ');
   const shown = labels.slice(0, limit).join(', ');
   return `${shown} (+${labels.length - limit} more)`;
 }
 
 
-function itemStateNotes(
+function getItemStateNotes(
   item: ButtonGroupItemSnapshot,
   mode: ButtonGroupA11ySnapshot['mode'],
   m: ButtonGroupA11yMessages,
@@ -103,7 +103,7 @@ function itemStateNotes(
 /**
  * Formats the current group buttons and selection state as readable text.
  */
-export function textAlternative(
+export function getTextAlternative(
   snapshot: ButtonGroupA11ySnapshot,
   format: ButtonGroupTextFormat = 'summary',
   messages: Partial<ButtonGroupA11yMessages> = {},
@@ -122,7 +122,7 @@ export function textAlternative(
   if (format === 'list') {
     const shown = snapshot.items.slice(0, MAX_LIST_ROWS);
     const rows = shown.map((item) => {
-      const notes = itemStateNotes(item, snapshot.mode, m);
+      const notes = getItemStateNotes(item, snapshot.mode, m);
       const detail = notes.length > 0 ? ` (${notes.join(', ')})` : '';
       return `${item.position} of ${item.size}: ${item.label}${detail}`;
     });
@@ -132,20 +132,20 @@ export function textAlternative(
     return `${header}${rows.join('; ')}`;
   }
 
-  const names = summarizeLabels(snapshot.items.map((item) => item.label));
+  const names = computeSummarizeLabels(snapshot.items.map((item) => item.label));
   if (snapshot.mode === 'action') {
     const pressed = snapshot.items
       .filter((item) => item.pressed)
       .map((item) => item.label);
     const base = `${header}${snapshot.items.length} ${snapshot.items.length === 1 ? 'action' : 'actions'}: ${names}`;
-    return pressed.length > 0 ? `${base}; pressed: ${summarizeLabels(pressed)}` : base;
+    return pressed.length > 0 ? `${base}; pressed: ${computeSummarizeLabels(pressed)}` : base;
   }
 
   const selected = snapshot.items
     .filter((item) => item.selected)
     .map((item) => item.label);
   const selectedText =
-    selected.length > 0 ? summarizeLabels(selected) : m.noneSelected;
+    selected.length > 0 ? computeSummarizeLabels(selected) : m.noneSelected;
   return `${header}${snapshot.items.length} ${snapshot.items.length === 1 ? 'button' : 'buttons'} (${names}); ${m.selected}: ${selectedText}`;
 }
 
@@ -153,16 +153,17 @@ export function textAlternative(
 /**
  * Alias for `textAlternative(snapshot, format, messages)` providing the readable group description.
  */
-export function describe(
+export function getDescribe(
   snapshot: ButtonGroupA11ySnapshot,
   format: ButtonGroupTextFormat = 'summary',
   messages: Partial<ButtonGroupA11yMessages> = {},
 ): string {
-  return textAlternative(snapshot, format, messages);
+  return getTextAlternative(snapshot, format, messages);
 }
 
 
-export function summarizeChangeList(
+/** Computes summarize change list for the button group. */
+export function computeSummarizeChangeList(
   verb: string,
   items: readonly string[],
   nounPlural: string,

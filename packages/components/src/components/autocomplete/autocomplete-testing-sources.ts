@@ -14,7 +14,7 @@ export interface MockPage<T> {
 }
 
 /** A static array as a data source: `startsWith`, `contains` or a custom matcher. */
-export function autoCompleteCreateMockSource<T = string>(
+export function createAutoCompleteMockSource<T = string>(
   data: readonly T[],
   options: {
     match?: 'startsWith' | 'contains' | ((item: T, query: string) => boolean);
@@ -38,7 +38,7 @@ export function autoCompleteCreateMockSource<T = string>(
 }
 
 /** Seeded random numbers: the same seed gives the same sequence. */
-export function autoCompleteSeededRandom(seed: number): () => number {
+export function createAutoCompleteRandom(seed: number): () => number {
   return mulberry32(seed);
 }
 
@@ -99,12 +99,12 @@ const PRODUCT = [
 ];
 
 /** Deterministic realistic options; `shape` picks people, places or products. */
-export function autoCompleteGenerateOptions(config: {
+export function getAutoCompleteGenerateOptions(config: {
   count: number;
   seed?: number;
   shape?: 'people' | 'places' | 'products';
 }): { id: number; label: string }[] {
-  const rnd = autoCompleteSeededRandom(config.seed ?? 1);
+  const rnd = createAutoCompleteRandom(config.seed ?? 1);
   const pick = <T>(list: readonly T[]): T =>
     list[Math.floor(rnd() * list.length)]!;
   return Array.from({ length: config.count }, (_, i) => ({
@@ -131,11 +131,11 @@ export interface AsyncMockOptions {
 }
 
 /** Async source with latency, jitter, failures, paging and abort support. */
-export function autoCompleteCreateAsyncMockSource(
+export function createAutoCompleteAsyncMockSource(
   data: readonly string[],
   options: AsyncMockOptions = {},
 ): (ctx: MockSourceContext) => Promise<MockPage<string>> {
-  const rnd = autoCompleteSeededRandom(options.seed ?? 7);
+  const rnd = createAutoCompleteRandom(options.seed ?? 7);
   const pending: { release: () => void }[] = [];
   return (ctx) =>
     new Promise((resolve, reject) => {

@@ -1,4 +1,3 @@
-import { nothing } from 'lit';
 import type { ActionStatus } from './group-behaviour.js';
 
 /** Detail of `war-localechange`. */

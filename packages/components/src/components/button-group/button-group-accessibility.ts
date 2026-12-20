@@ -11,13 +11,10 @@ import {
   type ButtonGroupA11yMessages,
   type ButtonGroupA11ySnapshot,
 } from './button-group-a11y.js';
-import { buttons } from './button-group-layout-state.js';
-import { current } from './button-group-value-queries.js';
-import { text } from './button-group-slot-content.js';
 import { serialize, sameValue } from './group-selection.js';
 
-/** Computes accessibleName for WarButtonGroup. */
-export function accessibleName(host: ButtonGroupHost): string {
+/** Computes getAccessibleName for WarButtonGroup. */
+export function getAccessibleName(host: ButtonGroupHost): string {
   return (
     host.label.trim() ||
     host.getAttribute('aria-label')?.trim() ||
@@ -29,8 +26,8 @@ export function accessibleName(host: ButtonGroupHost): string {
     ''
   );
 }
-/** Computes keymap for WarButtonGroup. */
-export function keymap(
+/** Computes getButtonGroupKeymap for WarButtonGroup. */
+export function getButtonGroupKeymap(
   host: ButtonGroupHost,
 ): readonly ButtonGroupKeyBinding[] {
   const buttons = host.buttons();
@@ -44,8 +41,8 @@ export function keymap(
     host.a11yMessages(),
   );
 }
-/** Computes keyboardAlternatives for WarButtonGroup. */
-export function keyboardAlternatives(
+/** Computes getButtonGroupKeyboardAlternatives for WarButtonGroup. */
+export function getButtonGroupKeyboardAlternatives(
   host: ButtonGroupHost,
 ): readonly ButtonGroupPointerAlternative[] {
   const buttons = host.buttons();
@@ -57,14 +54,14 @@ export function keyboardAlternatives(
     hasConfirm: buttons.some((button) => button.hasAttribute('confirm')),
   });
 }
-/** Computes changeSummary for WarButtonGroup. */
-export function changeSummary(host: ButtonGroupHost): string {
+/** Computes getChangeSummary for WarButtonGroup. */
+export function getChangeSummary(host: ButtonGroupHost): string {
   const current = host.captureA11ySnapshot();
   const base = host.baselineSnapshot ?? current;
   return computeChangeSummary(base, current, host.a11yMessages());
 }
-/** Executes describe for WarButtonGroup. */
-export function describe(
+/** Executes getDescribe for WarButtonGroup. */
+export function getDescribe(
   host: ButtonGroupHost,
   format: ButtonGroupTextFormat = 'summary',
 ): string {
@@ -74,8 +71,8 @@ export function describe(
     host.a11yMessages(),
   );
 }
-/** Executes describeChanges for WarButtonGroup. */
-export function describeChanges(
+/** Executes computeDescribeChanges for WarButtonGroup. */
+export function computeDescribeChanges(
   host: ButtonGroupHost,
   announce = true,
 ): string {
@@ -87,8 +84,8 @@ export function describeChanges(
   host.emit('button-group-change-summary', { summary });
   return summary;
 }
-/** Executes announce for WarButtonGroup. */
-export function announce(
+/** Executes emitAnnounce for WarButtonGroup. */
+export function emitAnnounce(
   host: ButtonGroupHost,
   message: string,
   options: {
@@ -112,8 +109,8 @@ export function announce(
   clearTimeout(host.announcementTimer);
   host.announcementTimer = setTimeout(() => host.flushAnnouncements(), 150);
 }
-/** Executes flushAnnouncements for WarButtonGroup. */
-export function flushAnnouncements(host: ButtonGroupHost): void {
+/** Executes emitAnnouncements for WarButtonGroup. */
+export function emitAnnouncements(host: ButtonGroupHost): void {
   host.announcementTimer = undefined;
   if (host.announcementQueue.length === 0) return;
   const message = host.announcementQueue.join('. ');
@@ -121,8 +118,8 @@ export function flushAnnouncements(host: ButtonGroupHost): void {
   host.liveMessage = message;
   host.emit('button-group-announce', { message, level: host.announceLevel });
 }
-/** Executes prefersReducedMotion for WarButtonGroup. */
-export function prefersReducedMotion(
+/** Executes isReducedMotionPreferred for WarButtonGroup. */
+export function isReducedMotionPreferred(
   host: ButtonGroupHost,
   view: (Window & typeof globalThis) | null,
 ): boolean {
@@ -132,8 +129,8 @@ export function prefersReducedMotion(
     view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
   );
 }
-/** Executes a11yMessages for WarButtonGroup. */
-export function a11yMessages(
+/** Executes getA11yMessages for WarButtonGroup. */
+export function getA11yMessages(
   host: ButtonGroupHost,
 ): Partial<ButtonGroupA11yMessages> {
   return {
@@ -153,8 +150,8 @@ export function a11yMessages(
     keyShowTooltip: host.localize.message('buttonGroupKeyShowTooltip'),
   };
 }
-/** Executes captureA11ySnapshot for WarButtonGroup. */
-export function captureA11ySnapshot(
+/** Executes computeCaptureA11ySnapshot for WarButtonGroup. */
+export function computeCaptureA11ySnapshot(
   host: ButtonGroupHost,
 ): ButtonGroupA11ySnapshot {
   const visible = host.visibleButtons();

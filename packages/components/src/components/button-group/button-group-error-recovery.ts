@@ -4,8 +4,8 @@ import {
   observeButtonGroupVisibility,
 } from './button-group-reliability.js';
 
-/** Executes releaseObservers for WarButtonGroup. */
-export function releaseObservers(host: ButtonGroupHost): void {
+/** Executes applyReleaseObservers for WarButtonGroup. */
+export function applyReleaseObservers(host: ButtonGroupHost): void {
   host.resizeUnsub?.();
   host.resizeUnsub = undefined;
   host.visibilityUnsub?.();
@@ -46,8 +46,8 @@ export function syncObservers(host: ButtonGroupHost): void {
     host.partsReady = true;
   }
 }
-/** Executes restoreFocusIfInside for WarButtonGroup. */
-export function restoreFocusIfInside(host: ButtonGroupHost): void {
+/** Executes applyRestoreFocusIfInside for WarButtonGroup. */
+export function applyRestoreFocusIfInside(host: ButtonGroupHost): void {
   const active = host.ownerDocument.activeElement;
   if (
     active &&
@@ -81,8 +81,8 @@ export function applyButtonFormatter(
     host.captureError('formatter', error, true);
   }
 }
-/** Executes reportError for WarButtonGroup. */
-export function reportError(
+/** Executes emitError for WarButtonGroup. */
+export function emitError(
   host: ButtonGroupHost,
   source: string,
   error: unknown,
@@ -90,8 +90,8 @@ export function reportError(
 ): void {
   host.captureError(source, error, recoverable);
 }
-/** Executes captureError for WarButtonGroup. */
-export function captureError(
+/** Executes applyCaptureError for WarButtonGroup. */
+export function applyCaptureError(
   host: ButtonGroupHost,
   source: string,
   error: unknown,
@@ -113,19 +113,19 @@ export function captureError(
     recoverable,
   });
 }
-/** Executes retry for WarButtonGroup. */
-export function retry(host: ButtonGroupHost): boolean {
+/** Executes applyRetry for WarButtonGroup. */
+export function applyRetry(host: ButtonGroupHost): boolean {
   if (!host.errorInfo) return false;
   host.errorInfo = undefined;
   host.requestUpdate();
   return true;
 }
-/** Executes pause for WarButtonGroup. */
-export function pause(host: ButtonGroupHost): void {
+/** Executes applyPause for WarButtonGroup. */
+export function applyPause(host: ButtonGroupHost): void {
   host.isPaused = true;
 }
-/** Executes resume for WarButtonGroup. */
-export function resume(host: ButtonGroupHost): void {
+/** Executes applyResume for WarButtonGroup. */
+export function applyResume(host: ButtonGroupHost): void {
   if (!host.isPaused) return;
   host.isPaused = false;
   if (host.pendingWhilePaused) {
@@ -169,8 +169,8 @@ export async function updateData(
   }
   return host.updateComplete;
 }
-/** Executes destroy for WarButtonGroup. */
-export function destroy(host: ButtonGroupHost): void {
+/** Executes applyDestroy for WarButtonGroup. */
+export function applyDestroy(host: ButtonGroupHost): void {
   host.restoreFocusIfInside();
   host.stopAll();
   host.releaseObservers();
@@ -178,8 +178,8 @@ export function destroy(host: ButtonGroupHost): void {
   host.warningsRing.clear();
   host.remove();
 }
-/** Executes registerFeature for WarButtonGroup. */
-export function registerFeature(
+/** Executes applyRegisterFeature for WarButtonGroup. */
+export function applyRegisterFeature(
   host: ButtonGroupHost,
   name: string,
   loader: () => Promise<unknown>,

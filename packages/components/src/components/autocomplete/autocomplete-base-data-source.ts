@@ -4,17 +4,17 @@ import { getAutocompleteHost } from './autocomplete-host.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
 
 export class AutocompleteBaseDataSource extends AutocompleteBaseCreateGroups {
-  private setupSource(): void {
+  private applySetupSource(): void {
     const host = getAutocompleteHost(this);
-    host.teardownSource();
+    host.applyTeardownSource();
     if (!hasAutoCompleteFeature('async')) return;
-    const dataSource = this.effectiveDataSource();
+    const dataSource = this.getEffectiveDataSource();
     if (!dataSource) return;
     const source = new (autoCompleteFeature('async').AsyncSource)<unknown>({
       dataSource,
       debounceMs: host.debounce,
       minLength: host.minLength,
-      ...host.asyncOptions(),
+      ...host.getAsyncOptions(),
       ...this.sourceOptionsOverride(),
     });
     host.source = source;
@@ -22,10 +22,10 @@ export class AutocompleteBaseDataSource extends AutocompleteBaseCreateGroups {
   }
 
   /** `dataSource`, or the one built from `adapter` + `hooks` + `extraParams`. */
-  private effectiveDataSource():
+  private getEffectiveDataSource():
     NonNullable<WarAutocomplete['dataSource']> | undefined {
     const host = getAutocompleteHost(this);
-    if (host.dataSource) return host.mapGroups(host.dataSource);
+    if (host.dataSource) return host.computeMapGroups(host.dataSource);
     if (!host.adapter) return undefined;
     const adapter = host.hooks
       ? autoCompleteFeature('async').withHooks(host.adapter, host.hooks)
@@ -49,7 +49,7 @@ export class AutocompleteBaseDataSource extends AutocompleteBaseCreateGroups {
     autoCompleteFeature('extras').resolvePending(this as unknown as WarAutocomplete, resolver);
   }
 
-  private refreshSections(): void {
+  private applyRefreshSections(): void {
     if (!getAutocompleteHost(this).composer) return;
     autoCompleteFeature('sections').refreshSections(this as unknown as WarAutocomplete);
   }

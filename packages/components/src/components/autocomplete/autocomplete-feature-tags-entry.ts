@@ -1,8 +1,9 @@
 import { autoCompleteEntryKey, autoCompleteTokenize } from './autocomplete-entry.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
 
-export function addTag(h: WarAutocomplete, raw: string): boolean {
-  const text = h['entryText'](raw);
+/** Applies add tag for the autocomplete. */
+export function applyAddTag(h: WarAutocomplete, raw: string): boolean {
+  const text = h['getEntryText'](raw);
   if (!text) return false;
   const key = (t: string) => autoCompleteEntryKey(t, h.duplicateCompare);
   const known = h['optionModel'].options.find(
@@ -12,16 +13,16 @@ export function addTag(h: WarAutocomplete, raw: string): boolean {
     const value = h['optionModel'].committedOf(known);
     if (h['multiModel'].has(value) && h.duplicatePolicy !== 'allow') {
       h['emit']('duplicate', { text, policy: h.duplicatePolicy });
-      return h['reject'](text, 'duplicate');
+      return h['applyReject'](text, 'duplicate');
     }
     return h['multiModel'].select(value);
   }
   if (!h['freeText']) return false;
   if (h.maxEntryLength && text.length > h.maxEntryLength)
-    return h['reject'](text, 'max-length');
+    return h['applyReject'](text, 'max-length');
   if (h.maxCreated !== undefined && h['createdValues'].size >= h.maxCreated) {
     h['emit']('limit', { kind: 'created', limit: h.maxCreated });
-    return h['reject'](text, 'max-created');
+    return h['applyReject'](text, 'max-created');
   }
   if (
     h.duplicatePolicy !== 'allow' &&
@@ -31,17 +32,18 @@ export function addTag(h: WarAutocomplete, raw: string): boolean {
     h['activeTag'] = h.selection.findIndex(
       (v) => key(h['tagText'](v)) === key(text),
     );
-    return h['reject'](text, 'duplicate');
+    return h['applyReject'](text, 'duplicate');
   }
   const verdict = h.validateEntry?.(text);
   if (verdict instanceof Promise) {
-    void verdict.then((v) => finishEntry(h, text, v));
+    void verdict.then((v) => applyFinishEntry(h, text, v));
     return true;
   }
-  return finishEntry(h, text, verdict ?? true);
+  return applyFinishEntry(h, text, verdict ?? true);
 }
 
-export function finishEntry(
+/** Applies finish entry for the autocomplete. */
+export function applyFinishEntry(
   h: WarAutocomplete,
   text: string,
   verdict: boolean | string,
@@ -54,7 +56,7 @@ export function finishEntry(
       h['multiModel'].select(text, 'create');
       return true;
     }
-    return h['reject'](text, 'invalid', message);
+    return h['applyReject'](text, 'invalid', message);
   }
   h['tagLabels'].set(text, text);
   h['createdValues'].add(text);
@@ -80,12 +82,13 @@ export function finishEntry(
   }
   if (added) {
     h['emit']('create', { text });
-    h['announce'](`${text} created`);
+    h['emitAnnounce'](`${text} created`);
   }
   return added;
 }
 
-export function tokenize(h: WarAutocomplete, text: string): number {
+/** Parses tokens for the autocomplete. */
+export function parseTokens(h: WarAutocomplete, text: string): number {
   const parts = autoCompleteTokenize(
     text,
     h.tokenSeparatorPattern ?? h.tokenSeparators,
@@ -117,26 +120,28 @@ export function tokenize(h: WarAutocomplete, text: string): number {
     h.requestUpdate();
     return 0;
   }
-  return commitTokens(h, text, parts);
+  return computeCommitTokens(h, text, parts);
 }
 
-export function commitTokens(
+/** Computes commit tokens for the autocomplete. */
+export function computeCommitTokens(
   h: WarAutocomplete,
   text: string,
   parts: readonly string[],
 ): number {
   const before = h.selection;
   let n = 0;
-  for (const part of parts) if (addTag(h, part)) n++;
+  for (const part of parts) if (applyAddTag(h, part)) n++;
   if (n > 0) h['tokenizeSnapshot'] = { values: before, text };
-  h['announce'](`${n} of ${parts.length} entries added`);
+  h['emitAnnounce'](`${n} of ${parts.length} entries added`);
   return n;
 }
 
-export function confirmPastePreview(h: WarAutocomplete): number {
+/** Computes confirm paste preview for the autocomplete. */
+export function computeConfirmPastePreview(h: WarAutocomplete): number {
   const rows = h['pastePreview']?.rows.filter((r) => r.selected) ?? [];
   h['pastePreview'] = undefined;
-  const n = commitTokens(
+  const n = computeCommitTokens(
     h,
     rows.map((r) => r.text).join('\n'),
     rows.map((r) => r.text),
@@ -145,12 +150,14 @@ export function confirmPastePreview(h: WarAutocomplete): number {
   return n;
 }
 
-export function cancelPastePreview(h: WarAutocomplete): void {
+/** Applies cancel paste preview for the autocomplete. */
+export function applyCancelPastePreview(h: WarAutocomplete): void {
   h['pastePreview'] = undefined;
   h.requestUpdate();
 }
 
-export function tagEditable(h: WarAutocomplete, value: unknown): boolean {
+/** Tells whether tag editable for the autocomplete. */
+export function isTagEditable(h: WarAutocomplete, value: unknown): boolean {
   return (
     (h.editableTokens === 'all' ||
       (h.editableTokens === 'created' && h['createdValues'].has(value))) &&
@@ -158,7 +165,8 @@ export function tagEditable(h: WarAutocomplete, value: unknown): boolean {
   );
 }
 
-export function startTagEdit(h: WarAutocomplete, index: number): void {
+/** Applies start tag edit for the autocomplete. */
+export function applyStartTagEdit(h: WarAutocomplete, index: number): void {
   h['tagEditing'] = index;
   h['tagEditError'] = '';
   h.requestUpdate();
@@ -167,7 +175,8 @@ export function startTagEdit(h: WarAutocomplete, index: number): void {
   );
 }
 
-export function finishTagEdit(
+/** Applies finish tag edit for the autocomplete. */
+export function applyFinishTagEdit(
   h: WarAutocomplete,
   save: boolean,
   text: string,
@@ -180,7 +189,7 @@ export function finishTagEdit(
     return;
   }
   h['multiModel'].deselect(old, 'api');
-  if (addTag(h, text)) {
+  if (applyAddTag(h, text)) {
     h['emit']('token-edit', { from: h['tagText'](old), to: text });
     h['tagEditing'] = -1;
   } else {

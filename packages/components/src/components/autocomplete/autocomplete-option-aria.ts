@@ -3,8 +3,8 @@ import { html,nothing } from 'lit';
 import type { AutocompleteHost } from './autocomplete-host.js';
 import { autoCompleteAvatar,autoCompleteSelectedMark } from './autocomplete-templates.js';
 
-/** Executes optionConfig for WarAutocomplete. */
-export function optionConfig(host: AutocompleteHost): import('@warlockcode/warui-core').OptionModelConfig<unknown> {
+/** Executes getOptionConfig for WarAutocomplete. */
+export function getOptionConfig(host: AutocompleteHost): import('@warlockcode/warui-core').OptionModelConfig<unknown> {
   return {
     ...(host.textAccessor ? { textAccessor: host.textAccessor } : {}),
     ...(host.valueAccessor ? { valueAccessor: host.valueAccessor } : {}),
@@ -29,13 +29,13 @@ export function isSelected(host: AutocompleteHost, option: OptionItem<unknown>):
   return host.optionModel.isSelected(option, host.model.value);
 }
 
-/** Computes popupRole for WarAutocomplete. */
-export function popupRole(host: AutocompleteHost): string {
+/** Computes getPopupRole for WarAutocomplete. */
+export function getPopupRole(host: AutocompleteHost): string {
   return host.ariaPopup;
 }
 
-/** Executes activeDescendant for WarAutocomplete. */
-export function activeDescendant(host: AutocompleteHost, active: OptionItem<unknown>): string {
+/** Executes getActiveDescendant for WarAutocomplete. */
+export function getActiveDescendant(host: AutocompleteHost, active: OptionItem<unknown>): string {
   return host.optionDomId(active);
 }
 
@@ -46,13 +46,13 @@ export function renderCustomRows(host: AutocompleteHost, results: readonly Optio
   return undefined;
 }
 
-/** Executes optionItems for WarAutocomplete. */
-export function optionItems(host: AutocompleteHost): readonly unknown[] {
+/** Executes getOptionItems for WarAutocomplete. */
+export function getOptionItems(host: AutocompleteHost): readonly unknown[] {
   return host.options;
 }
 
 /** Reads a string or number field from an option's item. */
-export function optionField(
+export function getOptionField(
   option: OptionItem<unknown>,
   name: string | undefined,
 ): string {
@@ -87,7 +87,7 @@ export function resolveOptionTemplate(
       ? host.optionTemplates[
           host.selectOptionTemplate
             ? host.selectOptionTemplate(option.item)
-            : optionField(option, host.templateKeyField)
+            : getOptionField(option, host.templateKeyField)
         ]
       : undefined) ?? host.optionTemplate;
   return template;
@@ -133,17 +133,17 @@ export function renderNodePath(
 
 /** Executes renderOptionContent for WarAutocomplete. */
 export function renderOptionContent(host: AutocompleteHost, option: OptionItem<unknown>): unknown {
-  const icon = optionField(option, host.iconField);
-  const meta = optionField(option, host.metaField);
-  const reason = option.disabled ? optionField(option, host.disabledReasonField) : '';
-  if (host.placeholderWhileScrolling && host.scrolling)
+  const icon = getOptionField(option, host.iconField);
+  const meta = getOptionField(option, host.metaField);
+  const reason = option.disabled ? getOptionField(option, host.disabledReasonField) : '';
+  if (host.placeholderWhileScrolling && host.isScrolling)
     return renderScrollPlaceholder(host, option);
   const template = resolveOptionTemplate(host, option);
   if (template) return renderTemplatedOption(host, option, template);
   const avatar = host.avatarField
     ? autoCompleteAvatar(
         option.label,
-        optionField(option, host.avatarField) || undefined,
+        getOptionField(option, host.avatarField) || undefined,
         host.avatarShape,
       )
     : nothing;
@@ -157,7 +157,7 @@ export function renderOptionContent(host: AutocompleteHost, option: OptionItem<u
 }
 
 /** Executes renderPrefix for WarAutocomplete. */
-export function renderPrefix(host: AutocompleteHost): unknown {
+export function renderPrefix(): unknown {
   return nothing;
 }
 
@@ -172,23 +172,23 @@ export function renderAfter(host: AutocompleteHost): unknown {
     : nothing;
 }
 
-/** Computes clearLabel for WarAutocomplete. */
-export function clearLabel(host: AutocompleteHost): string {
+/** Computes getClearLabel for WarAutocomplete. */
+export function getClearLabel(host: AutocompleteHost): string {
   return host.clearButtonLabel;
 }
 
 /** Executes renderClearIcon for WarAutocomplete. */
-export function renderClearIcon(host: AutocompleteHost): unknown {
+export function renderClearIcon(): unknown {
   return '×';
 }
 
-/** Computes listMounted for WarAutocomplete. */
-export function listMounted(host: AutocompleteHost): boolean {
-  return !host.lazyMount || host.everOpened;
+/** Computes isListMounted for WarAutocomplete. */
+export function isListMounted(host: AutocompleteHost): boolean {
+  return !host.lazyMount || host.isEverOpened;
 }
 
-/** Computes showClear for WarAutocomplete. */
-export function showClear(host: AutocompleteHost): boolean {
+/** Computes canShowClear for WarAutocomplete. */
+export function canShowClear(host: AutocompleteHost): boolean {
   if (host.multiple)
     return (
       host.clearable &&
@@ -199,28 +199,28 @@ export function showClear(host: AutocompleteHost): boolean {
   return host.model.showClearButton;
 }
 
-/** Computes listMultiselectable for WarAutocomplete. */
-export function listMultiselectable(host: AutocompleteHost): boolean {
+/** Computes isListMultiselectable for WarAutocomplete. */
+export function isListMultiselectable(host: AutocompleteHost): boolean {
   return host.multiple;
 }
 
-/** Computes inputReadOnly for WarAutocomplete. */
-export function inputReadOnly(host: AutocompleteHost): boolean {
+/** Computes isInputReadOnly for WarAutocomplete. */
+export function isInputReadOnly(host: AutocompleteHost): boolean {
   return host.readonly || !host.editable;
 }
 
-/** Computes shownError for WarAutocomplete. */
-export function shownError(host: AutocompleteHost): string {
+/** Computes getShownError for WarAutocomplete. */
+export function getShownError(host: AutocompleteHost): string {
   if (host.invalidState && host.errorMessage) return host.errorMessage;
   return host.visibleErrors[0]?.message ?? '';
 }
 
-/** Computes inputInvalid for WarAutocomplete. */
-export function inputInvalid(host: AutocompleteHost): boolean {
+/** Computes isInputInvalid for WarAutocomplete. */
+export function isInputInvalid(host: AutocompleteHost): boolean {
   return host.invalidState || host.visibleErrors.length > 0;
 }
 
-/** Computes inputDescription for WarAutocomplete. */
-export function inputDescription(host: AutocompleteHost): string {
+/** Computes getInputDescription for WarAutocomplete. */
+export function getInputDescription(): string {
   return '';
 }

@@ -2,8 +2,9 @@ import { html, nothing } from 'lit';
 import type { WarAutocomplete } from './war-autocomplete.js';
 import { registerAutoCompleteFeature } from './autocomplete-features.js';
 
-export function sheetOpened(h: WarAutocomplete): void {
-  h['sheetOpen'] = true;
+/** Applies sheet opened for the autocomplete. */
+export function applySheetOpened(h: WarAutocomplete): void {
+  h['isSheetOpen'] = true;
   h['sheetReturnFocus'] = h['input'] ?? null;
   if (h.sheetDetents?.length)
     setDetent(h, Math.min(h.initialDetent, h.sheetDetents.length - 1));
@@ -23,9 +24,10 @@ export function sheetOpened(h: WarAutocomplete): void {
   h['emit']('sheet-opened', { presentation: h['presentation'] });
 }
 
-export function sheetClosed(h: WarAutocomplete): void {
-  if (!h['sheetOpen']) return;
-  h['sheetOpen'] = false;
+/** Applies sheet closed for the autocomplete. */
+export function applySheetClosed(h: WarAutocomplete): void {
+  if (!h['isSheetOpen']) return;
+  h['isSheetOpen'] = false;
   if (h.lockBodyScroll) document.body.style.overflow = h['bodyOverflow'];
   if (h['popHandler']) {
     window.removeEventListener('popstate', h['popHandler']);
@@ -36,7 +38,7 @@ export function sheetClosed(h: WarAutocomplete): void {
   const list = h.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
   list?.style.removeProperty('transform');
   h['emit']('sheet-closed', { reason: h['closeReason'] });
-  h['buzz']('threshold');
+  h['emitBuzz']('threshold');
   if (h.sheetRestoreFocus && h['closeReason'] !== 'outside')
     (h['sheetReturnFocus'] as HTMLElement | null)?.focus?.();
   h['closeReason'] = 'programmatic';
@@ -97,8 +99,8 @@ export function renderSheetHeader(h: WarAutocomplete): unknown {
 }
 
 registerAutoCompleteFeature('sheet', {
-  sheetOpened,
-  sheetClosed,
+  applySheetOpened: applySheetOpened,
+  applySheetClosed: applySheetClosed,
   setDetent,
   renderSheetHeader,
 });

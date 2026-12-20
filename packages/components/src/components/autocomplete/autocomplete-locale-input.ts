@@ -1,7 +1,7 @@
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { autoCompleteRunQuery,autoCompleteRunSelection } from './autocomplete-extend.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
-import { handleBrowserAutofill, scheduleResultsFilter, splitTokenSeparators } from './autocomplete-input-text.js';
+import { handleBrowserAutofill, applyScheduleResultsFilter, computeSplitTokenSeparators } from './autocomplete-input-text.js';
 import { autoCompleteSafeLocale,autoCompleteStrings } from './autocomplete-i18n.js';
 import type { AutoCompleteKeyAction } from './autocomplete-keys.js';
 import { autoCompleteDefaultKeys } from './autocomplete-keys.js';
@@ -19,19 +19,19 @@ export function applyLocaleStrings(host: AutocompleteHost): void {
   host.appliedLocale = host.locale;
 }
 
-/** Handles onInput callback for WarAutocomplete. */
-export function onInput(host: AutocompleteHost, event: Event): void {
+/** Handles handleInput callback for WarAutocomplete. */
+export function handleInput(host: AutocompleteHost, event: Event): void {
   let text = (event.target as HTMLInputElement).value;
   if (handleBrowserAutofill(host, event, text)) return;
-  text = splitTokenSeparators(host, event, text);
+  text = computeSplitTokenSeparators(host, event, text);
   host.typed = true;
   host.lastInputType = (event as InputEvent).inputType ?? '';
   host.model.input(text);
   host.autoPages = 0;
-  host.afterEdit();
-  const mapped = autoCompleteRunQuery(host.allQuery(), text);
-  if (host.composer) host.refreshSections();
-  if (mapped !== null) host.source?.input(mapped, host.model.isComposing);  scheduleResultsFilter(host, text);
+  host.applyEditCompletion();
+  const mapped = autoCompleteRunQuery(host.getAllQuery(), text);
+  if (host.composer) host.applyRefreshSections();
+  if (mapped !== null) host.source?.input(mapped, host.model.isComposing);  applyScheduleResultsFilter(host, text);
   host.updateCompletion(text, event as InputEvent);
   host.tracker.update(host.results);
   host.tracker.setActiveIndex(
@@ -42,12 +42,12 @@ export function onInput(host: AutocompleteHost, event: Event): void {
   host.requestUpdate();
 }
 
-/** Executes choose for WarAutocomplete. */
-export function choose(host: AutocompleteHost, option: OptionItem<unknown>): void {
+/** Executes applyChoose for WarAutocomplete. */
+export function applyChoose(host: AutocompleteHost, option: OptionItem<unknown>): void {
   if (option.disabled) return;
-  host.buzz('selection');
+  host.emitBuzz('selection');
   const node = host.acTreeByItem.get(option.item);
-  if (node && !host.acTreeSelectable(node)) {
+  if (node && !host.isAcTreeSelectable(node)) {
     if (node.hasChildren) host.toggleTreeNode(node.key);
     return;
   }
@@ -59,7 +59,7 @@ export function choose(host: AutocompleteHost, option: OptionItem<unknown>): voi
     )
   )
     return;
-  const chain = host.allSelection();
+  const chain = host.getAllSelection();
   if (chain.length > 0 && !host.multiple) {
     void autoCompleteRunSelection(
       chain,
@@ -76,7 +76,7 @@ export function choose(host: AutocompleteHost, option: OptionItem<unknown>): voi
   }
   host.recordRecent(option.label, 'select');
   if (host.multiple) {
-    host.multiChoose(option);
+    host.applyMultiChoose(option);
     return;
   }
   host.model.select(host.optionModel.committedOf(option));
@@ -84,8 +84,8 @@ export function choose(host: AutocompleteHost, option: OptionItem<unknown>): voi
   host.restoreFocus();
 }
 
-/** Executes restoreFocus for WarAutocomplete. */
-export function restoreFocus(host: AutocompleteHost): void {
+/** Executes applyRestoreFocus for WarAutocomplete. */
+export function applyRestoreFocus(host: AutocompleteHost): void {
   const field = host.input;
   if (!field) return;
   field.focus();
@@ -93,8 +93,8 @@ export function restoreFocus(host: AutocompleteHost): void {
   field.setSelectionRange(end, end);
 }
 
-/** Executes move for WarAutocomplete. */
-export function move(host: AutocompleteHost, direction: 1 | -1): void {
+/** Executes applyMove for WarAutocomplete. */
+export function applyMove(host: AutocompleteHost, direction: 1 | -1): void {
   const count = host.results.length;
   if (count === 0) return;
   let next = host.tracker.index + direction;

@@ -1,5 +1,4 @@
 import type { MultiSelectHost } from './multi-select-host.js';
-import type { WarMultiSelect } from './war-multi-select.js';
 import { multiSelectTier } from './ms-filter.js';
 import { multiSelectEdge } from './ms-keys.js';
 import { multiSelectFilterChunked } from './ms-large.js';

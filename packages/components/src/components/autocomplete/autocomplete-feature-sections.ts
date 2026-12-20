@@ -3,8 +3,9 @@ import type { WarAutocomplete } from './war-autocomplete.js';
 
 import type { Section, SectionItem } from '@warlockcode/warui-core/listbox/suggestion-sections';
 import { autoCompleteFeature, registerAutoCompleteFeature } from './autocomplete-features.js';
-import { buildSectionProviders, createHistoryStore } from './autocomplete-feature-sections-providers.js';
-export function ensureSections(h: WarAutocomplete): void {
+import { createSectionProviders, createHistoryStore } from './autocomplete-feature-sections-providers.js';
+/** Applies ensure sections for the autocomplete. */
+export function applyEnsureSections(h: WarAutocomplete): void {
   const rc = h.recentSearches;
   const eq = h.emptyQuery;
   if (!rc && !eq && !h.suggestionProviders) {
@@ -22,7 +23,7 @@ export function ensureSections(h: WarAutocomplete): void {
       refreshSections(h);
     };
     window.addEventListener('storage', h['storageSync']);
-  }  const providers = buildSectionProviders(h, rc, eq);
+  }  const providers = createSectionProviders(h, rc, eq);
   for (const p of providers) composer.register(p);
   h['composer'] = composer;
 }
@@ -37,6 +38,7 @@ export function refreshSections(h: WarAutocomplete): void {
       h.requestUpdate();
     });
 }
+/** Renders sections for the autocomplete. */
 export function renderSections(h: WarAutocomplete): unknown {
   if (h['sectionRows'].length === 0) return nothing;
   return h['sectionRows'].map((section) => renderSection(h, section));
@@ -77,7 +79,7 @@ function renderSectionItem(
               aria-selected="false"
               data-section=${section.id}
               @mousedown=${(e: Event) => e.preventDefault()}
-              @click=${() => pickSectionItem(h, item)}
+              @click=${() => applySectionItemPick(h, item)}
             >
               ${h.sectionTemplates?.[section.id]?.(item) ?? item.text}
               ${
@@ -101,13 +103,14 @@ function renderSectionItem(
 }
 
 
-export function pickSectionItem(h: WarAutocomplete, item: SectionItem): void {
+/** Applies section item pick for the autocomplete. */
+export function applySectionItemPick(h: WarAutocomplete, item: SectionItem): void {
   const known = h['optionModel'].options.find(
     (o) => o.label.toLowerCase() === item.text.toLowerCase(),
   );
   if (known) h['choose'](known);
   else if (h['freeText']) {
-    if (h.multiple) h['addTag'](item.text);
+    if (h.multiple) h['applyAddTag'](item.text);
     else h['model'].select(item.text);
     h['setOpen'](false);
   } else h.setInput(item.text);
@@ -115,8 +118,8 @@ export function pickSectionItem(h: WarAutocomplete, item: SectionItem): void {
 }
 
 registerAutoCompleteFeature('sections', {
-  ensureSections,
-  refreshSections,
+  applyEnsureSections: applyEnsureSections,
+  refreshSections: refreshSections,
   renderSections,
-  pickSectionItem,
+  applySectionItemPick: applySectionItemPick,
 });

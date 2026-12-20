@@ -73,46 +73,46 @@ const CATALOG: Record<string, Omit<AutoCompleteWarning, 'code'>> = {
 };
 
 /** The documented warning codes, with their severity and message. */
-export function autoCompleteWarningCatalog(): readonly AutoCompleteWarning[] {
+export function getAutoCompleteWarningCatalog(): readonly AutoCompleteWarning[] {
   return Object.entries(CATALOG).map(([code, v]) => ({ code, ...v }));
 }
 
-const warn = (code: keyof typeof CATALOG): AutoCompleteWarning => ({
+const createWarning = (code: keyof typeof CATALOG): AutoCompleteWarning => ({
   code,
   ...CATALOG[code]!,
 });
 
 /** Checks a configuration for risky or conflicting combinations. */
-export function autoCompleteDiagnose(
+export function getAutoCompleteDiagnose(
   c: AutoCompleteDevConfig,
 ): AutoCompleteWarning[] {
   const out: AutoCompleteWarning[] = [];
   const named = Boolean(c.ariaLabel ?? c.label ?? c.labelledBy);
   if (!named)
     out.push(
-      warn(c.placeholder ? 'PLACEHOLDER_AS_LABEL' : 'NO_ACCESSIBLE_NAME'),
+      createWarning(c.placeholder ? 'PLACEHOLDER_AS_LABEL' : 'NO_ACCESSIBLE_NAME'),
     );
   const hasSource = c.dataSource !== undefined && c.dataSource !== null;
   const hasOptions = (c.options?.length ?? 0) > 0;
-  if (!hasSource && !hasOptions) out.push(warn('NO_DATA_SOURCE'));
-  if (hasSource && hasOptions) out.push(warn('OPTIONS_AND_SOURCE'));
-  if (c.freeSolo && c.autoSelect) out.push(warn('FREESOLO_AUTOSELECT'));
-  if (c.disabled && c.readonly) out.push(warn('DISABLED_READONLY'));
+  if (!hasSource && !hasOptions) out.push(createWarning('NO_DATA_SOURCE'));
+  if (hasSource && hasOptions) out.push(createWarning('OPTIONS_AND_SOURCE'));
+  if (c.freeSolo && c.autoSelect) out.push(createWarning('FREESOLO_AUTOSELECT'));
+  if (c.disabled && c.readonly) out.push(createWarning('DISABLED_READONLY'));
   if (
     [c.minChars, c.debounce, c.maxResults].some(
       (n) => typeof n === 'number' && n < 0,
     )
   )
-    out.push(warn('NEGATIVE_NUMBER'));
-  if (hasSource && c.debounce === 0) out.push(warn('ASYNC_NO_DEBOUNCE'));
-  if (hasSource && c.minChars === 0) out.push(warn('ASYNC_MIN_CHARS_ZERO'));
+    out.push(createWarning('NEGATIVE_NUMBER'));
+  if (hasSource && c.debounce === 0) out.push(createWarning('ASYNC_NO_DEBOUNCE'));
+  if (hasSource && c.minChars === 0) out.push(createWarning('ASYNC_MIN_CHARS_ZERO'));
   if ((c.options?.length ?? 0) > 1000 && !c.virtualized)
-    out.push(warn('LARGE_NOT_VIRTUALIZED'));
+    out.push(createWarning('LARGE_NOT_VIRTUALIZED'));
   return out;
 }
 
 /** Dev builds report warnings; production builds stay silent. */
-export function autoCompleteReportWarnings(
+export function getAutoCompleteReportWarnings(
   warnings: readonly AutoCompleteWarning[],
   options: {
     production?: boolean;
@@ -133,7 +133,7 @@ export interface AutoCompleteDatasetAdvisory {
 }
 
 /** Advice for large datasets. */
-export function autoCompleteDatasetAdvisories(c: {
+export function getAutoCompleteDatasetAdvisories(c: {
   size: number;
   virtualized?: boolean;
   debounce?: number;

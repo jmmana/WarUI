@@ -2,16 +2,18 @@ import { html, nothing } from 'lit';
 import type { WarAutocomplete } from './war-autocomplete.js';
 import { registerAutoCompleteFeature } from './autocomplete-features.js';
 
-import { buildGroups, findStickyHeader, pushPagingStatus, pushPagingTotal, renderGroup, renderStickyHeader, renderVirtualGroupRow } from './autocomplete-feature-lists-parts.js';
+import { createGroups, computeFindStickyHeader, emitPagingStatus, emitPagingTotal, renderGroup, renderStickyHeader, renderVirtualGroupRow } from './autocomplete-feature-lists-parts.js';
 import { styleMap } from 'lit/directives/style-map.js';
-import type { GroupHeaderRow } from '@warlockcode/warui-core/listbox/group-model';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
-import { autoCompleteFeature } from './autocomplete-features.js';export function renderVirtualGroups(
+import { autoCompleteFeature } from './autocomplete-features.js';
+
+/** Renders virtual groups for the autocomplete. */
+export function renderVirtualGroups(
   h: WarAutocomplete,
   results: readonly OptionItem<unknown>[],
   active: OptionItem<unknown> | undefined,
 ) {
-  const rows = h['flatGroupRows']();
+  const rows = h['getFlatGroupRows']();
   const height = Math.max(1, Math.floor(h.itemHeight) || 32);
   const overscan = Math.max(0, Math.floor(h.overscan) || 0);
   const axis = new (autoCompleteFeature('virtual').VirtualAxis)({
@@ -19,7 +21,7 @@ import { autoCompleteFeature } from './autocomplete-features.js';export function
     estimate: height,
     overscan: overscan * height,
   });
-  const { visible } = axis.visibleRange(h['listScroll'], h.listHeight);  const sticky = findStickyHeader(rows, visible.start);
+  const { visible } = axis.visibleRange(h['listScroll'], h.listHeight);  const sticky = computeFindStickyHeader(rows, visible.start);
   return html`${
       h.stickyGroupHeaders && sticky
         ? renderStickyHeader(h, sticky, height)
@@ -47,12 +49,13 @@ import { autoCompleteFeature } from './autocomplete-features.js';export function
     </div>`;
 }
 
+/** Renders virtual for the autocomplete. */
 export function renderVirtual(
   h: WarAutocomplete,
   results: readonly OptionItem<unknown>[],
   active: OptionItem<unknown> | undefined,
 ) {
-  const axis = h['axis']();
+  const axis = h['getAxis']();
   const { visible } = axis.visibleRange(h['listScroll'], h.listHeight);
   const height = Math.max(1, Math.floor(h.itemHeight) || 32);
   if (h.getOptionHeight) {
@@ -98,22 +101,24 @@ export function renderVirtual(
   </div>`;
 }
 
+/** Renders groups for the autocomplete. */
 export function renderGroups(
   h: WarAutocomplete,
   results: readonly OptionItem<unknown>[],
   active: OptionItem<unknown> | undefined,
 ) {
-  return buildGroups(h).map((group, index) =>
+  return createGroups(h).map((group, index) =>
     renderGroup(h, group, index, results, active),
   );
 }
 
+/** Renders paging for the autocomplete. */
 export function renderPaging(h: WarAutocomplete, count: number): unknown {
   const source = h['source'];
   if (!source || count === 0) return nothing;
   const rows: unknown[] = [];
-  pushPagingStatus(h, source, rows);
-  pushPagingTotal(h, source, count, rows);
+  emitPagingStatus(h, source, rows);
+  emitPagingTotal(h, source, count, rows);
   return rows;
 }
 

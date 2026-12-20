@@ -7,8 +7,8 @@ import {
 } from './autocomplete-keyboard-completion.js';
 import { handleNavigationKey } from './autocomplete-keyboard-navigation.js';
 
-/** Executes flatGroupRows for WarAutocomplete. */
-export function flatGroupRows(host: AutocompleteHost): (GroupHeaderRow | OptionItem<unknown>)[] {
+/** Executes getFlatGroupRows for WarAutocomplete. */
+export function getFlatGroupRows(host: AutocompleteHost): (GroupHeaderRow | OptionItem<unknown>)[] {
   const rows: (GroupHeaderRow | OptionItem<unknown>)[] = [];
   for (const row of host.groupRows ?? []) {
     if (row.type === 'header') rows.push(row);
@@ -17,8 +17,8 @@ export function flatGroupRows(host: AutocompleteHost): (GroupHeaderRow | OptionI
   return rows;
 }
 
-/** Executes optionHeightFor for WarAutocomplete. */
-export function optionHeightFor(host: AutocompleteHost, option: OptionItem<unknown>, index: number,): number {
+/** Executes getOptionHeightFor for WarAutocomplete. */
+export function getOptionHeightFor(host: AutocompleteHost, option: OptionItem<unknown>, index: number,): number {
   const fallback = Math.max(
     1,
     Math.floor(host.estimatedOptionHeight ?? host.itemHeight) || 32,
@@ -29,19 +29,19 @@ export function optionHeightFor(host: AutocompleteHost, option: OptionItem<unkno
     : fallback;
 }
 
-/** Handles onScroll callback for WarAutocomplete. */
-export function onScroll(host: AutocompleteHost, event: Event): void {
+/** Handles handleScroll callback for WarAutocomplete. */
+export function handleScroll(host: AutocompleteHost, event: Event): void {
   const list = event.target as HTMLElement;
   host.loadNearEnd(list);
   if (host.placeholderWhileScrolling) {
-    if (!host.scrolling) {
-      host.scrolling = true;
+    if (!host.isScrolling) {
+      host.isScrolling = true;
       host.emit('scroll-state-change', { scrolling: true });
       host.requestUpdate();
     }
     clearTimeout(host.scrollIdleTimer);
     host.scrollIdleTimer = setTimeout(() => {
-      host.scrolling = false;
+      host.isScrolling = false;
       host.emit('scroll-state-change', { scrolling: false });
       host.requestUpdate();
     }, host.scrollIdleMs);
@@ -50,8 +50,8 @@ export function onScroll(host: AutocompleteHost, event: Event): void {
   host.listScroll = list.scrollTop;
 }
 
-/** Handles onKeydown callback for WarAutocomplete. */
-export function onKeydown(host: AutocompleteHost, event: KeyboardEvent): void {
+/** Handles handleKeydown callback for WarAutocomplete. */
+export function handleKeydown(host: AutocompleteHost, event: KeyboardEvent): void {
   if (
     host.disabled ||
     host.readonly ||
@@ -59,15 +59,15 @@ export function onKeydown(host: AutocompleteHost, event: KeyboardEvent): void {
     event.isComposing
   )
     return;
-  if (host.runKeyAction(event)) return;
+  if (host.applyRunKeyAction(event)) return;
   if (handleTypeaheadKey(host, event)) return;
   if (handleCompletionKey(host, event)) return;
-  if (host.multiple && host.multiKeydown(event)) return;
+  if (host.multiple && host.handleMultiKeydown(event)) return;
   handleNavigationKey(host, event);
 }
 
-/** Handles onFocusout callback for WarAutocomplete. */
-export function onFocusout(host: AutocompleteHost, event: FocusEvent): void {
+/** Handles handleFocusout callback for WarAutocomplete. */
+export function handleFocusout(host: AutocompleteHost, event: FocusEvent): void {
   if (host.renderRoot.contains(event.relatedTarget as Node | null)) return;
   if (
     host.multiple &&
@@ -75,18 +75,18 @@ export function onFocusout(host: AutocompleteHost, event: FocusEvent): void {
     host.commitOn?.includes('blur') &&
     host.model.inputValue.trim()
   ) {
-    if (host.addTag(host.model.inputValue)) host.resetQuery();
+    if (host.applyAddTag(host.model.inputValue)) host.applyResetQuery();
   }
   host.model.blur();
   host.setOpen(false);
 }
 
-/** Computes virtualActive for WarAutocomplete. */
-export function virtualActive(host: AutocompleteHost): boolean {
+/** Computes isVirtualActive for WarAutocomplete. */
+export function isVirtualActive(host: AutocompleteHost): boolean {
   return host.virtualScroll && !host.groupRows;
 }
 
-/** Computes groupVirtual for WarAutocomplete. */
-export function groupVirtual(host: AutocompleteHost): boolean {
+/** Computes isGroupVirtual for WarAutocomplete. */
+export function isGroupVirtual(host: AutocompleteHost): boolean {
   return host.virtualScroll && host.groupRows !== undefined;
 }

@@ -5,7 +5,7 @@ import { resolveExternalIds } from './button-group-a11y.js';
 import type { ButtonGroupHost } from './button-group-host.js';
 
 /** Computes the values the group template reads from the host. */
-export function buildGroupRenderScope(host: ButtonGroupHost) {
+export function createGroupRenderScope(host: ButtonGroupHost) {
   const allButtons = host.buttons();
   const { windowResult, visible, isEmpty, trailing, positions, showOverflow, hasHeader, hasLabel, hasCaption, gap, externalName, displayLabel, direction, locale, externalDesc, showTextAlt, textAlt, groupRole, separateTrigger, place, selecting, rawReason, reason, guidance, describedby, groupStyle } = computeWindowResult(host, allButtons);
   const isLoading =
@@ -16,7 +16,7 @@ export function buildGroupRenderScope(host: ButtonGroupHost) {
 }
 
 /** Values the group template reads from the host. */
-export type GroupRenderScope = ReturnType<typeof buildGroupRenderScope>;
+export type GroupRenderScope = ReturnType<typeof createGroupRenderScope>;
 
 /** Computes window result for buildGroupRenderScope. */
 function computeWindowResult(host: ButtonGroupHost, allButtons: HTMLElement[]) {

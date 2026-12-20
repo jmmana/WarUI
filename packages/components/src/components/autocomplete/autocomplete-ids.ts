@@ -6,6 +6,6 @@ export function getNextAutocompleteSerial(): number {
 }
 
 /** Restarts the serial counter (tests and server rendering). */
-export function resetAutocompleteSerial(): void {
+export function applyResetAutocompleteSerial(): void {
   nextId = 0;
 }

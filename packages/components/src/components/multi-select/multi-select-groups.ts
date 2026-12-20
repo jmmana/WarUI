@@ -1,7 +1,6 @@
 import type { MultiSelectTreeRow } from './ms-nested.js';
 import type { MultiSelectNode, MultiSelectTriState } from './ms-tree.js';
 import type { MultiSelectHost } from './multi-select-host.js';
-import type { WarMultiSelect } from './war-multi-select.js';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { multiSelectColumns, multiSelectFlattenTree, multiSelectSetChildren } from './ms-nested.js';
 import { multiSelectFindNode, multiSelectGroupSummary, multiSelectNodeState, multiSelectToggleNode, multiSelectTreeOutput, multiSelectTriState } from './ms-tree.js';

@@ -9,7 +9,7 @@ const prefixedElements = new Map<string, CustomElementConstructor>();
  * a scoped registry. Registering the same prefix twice is safe and returns the
  * same tag.
  */
-export function registerButtonGroup({
+export function createButtonGroupRegistration({
   prefix = 'war',
   registry,
 }: { prefix?: string; registry?: CustomElementRegistry } = {}): string {
@@ -122,7 +122,7 @@ export const buttonGroupEventNames: readonly WarButtonGroupEventName[] =
 
 
 /** Listens to a button-group event with a typed detail and returns the unsubscribe function. */
-export function listenButtonGroup<K extends WarButtonGroupEventName>(
+export function createButtonGroupListeners<K extends WarButtonGroupEventName>(
   element: EventTarget,
   name: K,
   listener: (event: WarButtonGroupEventMap[K]) => void,
@@ -173,7 +173,7 @@ export interface WarButtonGroupAdapter<TData> {
 
 
 /** Adapts a nullable list of label strings. `null` leaves fields unchanged and keeps the previous array on the way back. */
-export function buttonGroupLabelsAdapter(): WarButtonGroupAdapter<
+export function getButtonGroupLabelsAdapter(): WarButtonGroupAdapter<
   readonly string[] | null
 > {
   return {
@@ -188,7 +188,7 @@ export function buttonGroupLabelsAdapter(): WarButtonGroupAdapter<
 
 
 /** Adapts flat rows into button items while preserving every other property of each row. */
-export function buttonGroupRowsAdapter<TRow extends object>(
+export function getButtonGroupRowsAdapter<TRow extends object>(
   fields: {
     label: keyof TRow;
     value?: keyof TRow;

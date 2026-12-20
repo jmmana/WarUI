@@ -1,5 +1,4 @@
 import type { MultiSelectHost } from './multi-select-host.js';
-import type { WarMultiSelect } from './war-multi-select.js';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { multiSelectBulkMessage, multiSelectSnapshot } from './ms-commands.js';
 import { multiSelectStep } from './ms-keys.js';

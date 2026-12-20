@@ -1,4 +1,4 @@
-import { driverActiveOption, driverInput, driverOptions, driverPress, driverRoot, driverSelectOption, driverSettle, driverTap, driverType, driverWaitFor } from './autocomplete-testing-driver.js';
+import { getDriverActiveOption, getDriverInput, getDriverOptions, applyDriverPress, getDriverRoot, applyDriverSelectOption, applyDriverSettle, applyDriverTap, applyDriverType, applyDriverWaitFor } from './autocomplete-testing-driver.js';
 export interface AutoCompleteDriverTarget extends HTMLElement {
   show(): void;
   hide(): void;
@@ -9,30 +9,30 @@ export interface AutoCompleteDriverTarget extends HTMLElement {
 }
 
 /** High-level actions and state-based waits over one element. */
-export function autoCompleteDriver(el: AutoCompleteDriverTarget) {
-  const input = (): HTMLInputElement => driverInput(el);
-  const root = (): ShadowRoot => driverRoot(el);
-  const options = (): HTMLElement[] => driverOptions(el);
+export function getAutoCompleteDriver(el: AutoCompleteDriverTarget) {
+  const input = (): HTMLInputElement => getDriverInput(el);
+  const root = (): ShadowRoot => getDriverRoot(el);
+  const options = (): HTMLElement[] => getDriverOptions(el);
   const waitFor = (check: () => boolean, label: string) =>
-    driverWaitFor(el, check, label);
+    applyDriverWaitFor(el, check, label);
   const press = (key: string, init: KeyboardEventInit = {}) =>
-    driverPress(el, key, init);
+    applyDriverPress(el, key, init);
   return {
-    type: (text: string) => driverType(el, text),
+    type: (text: string) => applyDriverType(el, text),
     async open() {
       el.show();
-      await driverSettle(el);
+      await applyDriverSettle(el);
     },
-    selectOption: (label: string) => driverSelectOption(el, label),
+    selectOption: (label: string) => applyDriverSelectOption(el, label),
     async clear() {
       el.clear();
-      await driverSettle(el);
+      await applyDriverSettle(el);
     },
     getValue: () => el.selectedValue,
     getInputText: () => el.inputValue,
     getOptions: () => options().map((o) => o.textContent.trim()),
     isOpen: () => input().getAttribute('aria-expanded') === 'true',
-    getActiveOption: () => driverActiveOption(el),
+    getActiveOption: () => getDriverActiveOption(el),
     waitForOptions: (n = 1) => waitFor(() => options().length >= n, 'options'),
     waitForOpen: () =>
       waitFor(() => input().getAttribute('aria-expanded') === 'true', 'open'),
@@ -48,7 +48,7 @@ export function autoCompleteDriver(el: AutoCompleteDriverTarget) {
     escape: () => press('Escape'),
     enter: () => press('Enter'),
     tab: () => press('Tab'),
-    tap: (label: string) => driverTap(el, label),
+    tap: (label: string) => applyDriverTap(el, label),
   };
 }
 

@@ -25,7 +25,7 @@ export interface AutoCompletePasteResult {
 }
 
 /** Cuts at a grapheme boundary so an emoji or accent is never split. */
-export function autoCompleteTruncateGraphemes(
+export function computeAutoCompleteTruncateGraphemes(
   text: string,
   max: number,
 ): string {
@@ -41,7 +41,7 @@ export function autoCompleteTruncateGraphemes(
 }
 
 /** Removes control, zero-width and bidi override characters; normalises; limits length. */
-export function autoCompleteSanitizePaste(
+export function getAutoCompleteSanitizePaste(
   input: string,
   options: AutoCompletePasteOptions = {},
 ): AutoCompletePasteResult {
@@ -70,28 +70,28 @@ export function autoCompleteSanitizePaste(
   if (options.maxLength !== undefined && text.length > options.maxLength) {
     if (options.overflow === 'reject')
       return { text: null, notes: [...notes, 'too-long'] };
-    text = autoCompleteTruncateGraphemes(text, options.maxLength);
+    text = computeAutoCompleteTruncateGraphemes(text, options.maxLength);
     notes.push('truncated');
   }
   return { text, notes };
 }
 
-function luhn(digits: string): boolean {
+function isLuhn(digits: string): boolean {
   let sum = 0;
-  let alt = false;
+  let isAlt = false;
   for (let i = digits.length - 1; i >= 0; i--) {
     let n = Number(digits[i]);
-    if (alt) {
+    if (isAlt) {
       n *= 2;
       if (n > 9) n -= 9;
     }
     sum += n;
-    alt = !alt;
+    isAlt = !isAlt;
   }
   return sum % 10 === 0;
 }
 
-function ibanValid(raw: string): boolean {
+function isIbanValid(raw: string): boolean {
   const s = raw.replace(/\s+/g, '').toUpperCase();
   if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(s)) return false;
   const moved = s.slice(4) + s.slice(0, 4);
@@ -106,12 +106,12 @@ function ibanValid(raw: string): boolean {
 export type AutoCompletePiiKind = 'email' | 'phone' | 'card' | 'iban';
 
 /** The kinds of personal data a text looks like (card numbers need a valid Luhn check). */
-export function autoCompleteDetectPii(text: string): AutoCompletePiiKind[] {
+export function getAutoCompleteDetectPii(text: string): AutoCompletePiiKind[] {
   const out: AutoCompletePiiKind[] = [];
   if (/[^\s@]+@[^\s@]+\.[^\s@]+/.test(text)) out.push('email');
   const digits = text.replace(/[\s-]/g, '');
-  if (/^\d{13,19}$/.test(digits) && luhn(digits)) out.push('card');
-  if (ibanValid(text)) out.push('iban');
+  if (/^\d{13,19}$/.test(digits) && isLuhn(digits)) out.push('card');
+  if (isIbanValid(text)) out.push('iban');
   if (
     !out.includes('card') &&
     /^\+?[\d\s().-]{9,}$/.test(text) &&
@@ -130,7 +130,7 @@ export interface AutoCompleteSpoofReport {
 }
 
 /** Flags labels that mix Latin with Cyrillic/Greek lookalikes or hide bidi controls. */
-export function autoCompleteSpoofCheck(label: string): AutoCompleteSpoofReport {
+export function getAutoCompleteSpoofCheck(label: string): AutoCompleteSpoofReport {
   const latin = /\p{Script=Latin}/u.test(label);
   const other = /[\p{Script=Cyrillic}\p{Script=Greek}]/u.test(label);
   const bidi = new RegExp(BIDI.source).test(label);
@@ -145,7 +145,7 @@ export function autoCompleteSpoofCheck(label: string): AutoCompleteSpoofReport {
 }
 
 /** Clamps server-sent `[start, end)` ranges to the text and merges overlaps. */
-export function autoCompleteValidateRanges(
+export function getAutoCompleteValidateRanges(
   ranges: readonly (readonly [number, number])[],
   length: number,
 ): [number, number][] {

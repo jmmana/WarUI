@@ -4,7 +4,7 @@ import { autoCompleteFeature } from './autocomplete-features.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
 
 export class AutocompleteBaseVirtualScroll extends AutocompleteBaseValuesValidation {
-  private axis(): VirtualAxis {
+  private getAxis(): VirtualAxis {
     const host = getAutocompleteHost(this);
     const height = Math.max(
       1,
@@ -21,13 +21,13 @@ export class AutocompleteBaseVirtualScroll extends AutocompleteBaseValuesValidat
     const key = `${host.results.length}:${height}:${overscan}`;
     const cached = host.axisCache;
     if (cached && cached.results === host.results && cached.key === key)
-      return cached.axis;
+      return cached.getAxis;
     const axis = new (autoCompleteFeature('virtual').VirtualAxis)({
       count: host.results.length,
       estimate: height,
       overscan: overscan * height,
     });
-    host.axisCache = { results: host.results, key, axis };
+    host.axisCache = { results: host.results, key, getAxis: axis };
     return axis;
   }
 
@@ -37,7 +37,7 @@ export class AutocompleteBaseVirtualScroll extends AutocompleteBaseValuesValidat
       const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
       const target = host.tracker.active;
       if (!list || !target) return;
-      const rows = host.flatGroupRows();
+      const rows = host.getFlatGroupRows();
       const row = rows.indexOf(target);
       const height = Math.max(1, Math.floor(host.itemHeight) || 32);
       const axis = new (autoCompleteFeature('virtual').VirtualAxis)({
@@ -57,7 +57,7 @@ export class AutocompleteBaseVirtualScroll extends AutocompleteBaseValuesValidat
     if (!this.virtualActive || host.tracker.index < 0) return;
     const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
     if (!list) return;
-    const axis = this.axis();
+    const axis = this.getAxis();
     const target = host.results[host.tracker.index];
     if (host.getOptionHeight && target)
       axis.measure(

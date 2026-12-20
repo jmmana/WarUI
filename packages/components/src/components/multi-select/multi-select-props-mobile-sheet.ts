@@ -1,4 +1,3 @@
-import { html } from 'lit';
 import type { MultiSelectPanelMode } from './ms-mobile.js';
 import type { PropertyDeclarations } from 'lit';
 import { MultiSelectPropsAppearanceMessagesPerf } from './multi-select-props-appearance-messages-perf.js';

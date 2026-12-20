@@ -39,13 +39,13 @@ export class MultiSelectBaseDiagnostics extends MultiSelectBaseDataSource {
   exportTransitionTable(): MultiSelectTransitionTable { return exportTransitionTable(getMultiSelectHost(this)); }
 
   /** Visual states the gallery covers (A25-F14). */
-  stateCatalog(): readonly string[] { return stateCatalog(getMultiSelectHost(this)); }
+  stateCatalog(): readonly string[] { return stateCatalog(); }
 
   /** Puts the field into one catalog state (A25-F14). */
   applyCatalogState(name: string): boolean { return applyCatalogState(getMultiSelectHost(this), name); }
 
   /** Runtime features this browser provides (A25-F17). */
-  selfCheck(): MultiSelectSelfCheckItem[] { return selfCheck(getMultiSelectHost(this)); }
+  selfCheck(): MultiSelectSelfCheckItem[] { return selfCheck(); }
 
   /** Source of the current configuration in a framework tab (A26-F02). */
   snippet(framework: MultiSelectFramework, config: Readonly<Record<string, unknown>> = {},): string { return snippet(getMultiSelectHost(this), framework, config); }

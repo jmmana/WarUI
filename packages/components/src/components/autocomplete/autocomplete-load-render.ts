@@ -4,13 +4,13 @@ import { classMap } from 'lit/directives/class-map.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
-import { autoCompletePseudo } from './autocomplete-constants.js';
+import { getAutoCompletePseudo } from './autocomplete-constants.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
-import { autoCompleteRenderHtml } from './autocomplete-security.js';
+import { renderAutoCompleteHtml } from './autocomplete-security.js';
 import { autoCompleteHighlightText } from './autocomplete-templates.js';
 
-/** Computes effectiveLoadMode for WarAutocomplete. */
-export function effectiveLoadMode(host: AutocompleteHost): 'scroll' | 'button' {
+/** Computes getEffectiveLoadMode for WarAutocomplete. */
+export function getEffectiveLoadMode(host: AutocompleteHost): 'scroll' | 'button' {
   if (
     host.loadMode === 'scroll' &&
     host.autoLoadPageLimit &&
@@ -45,7 +45,7 @@ export function renderLabel(host: AutocompleteHost, option: OptionItem<unknown>)
       host.htmlCache.clear();
       host.htmlCacheFor = host.htmlSanitizer;
     }
-    const rendered = autoCompleteRenderHtml(option.label, {
+    const rendered = renderAutoCompleteHtml(option.label, {
       renderMode: 'html',
       htmlSanitizer: host.htmlSanitizer,
       cache: host.htmlCache,
@@ -62,7 +62,7 @@ export function renderLabel(host: AutocompleteHost, option: OptionItem<unknown>)
       ? host.matchRanges.get(option.id)
       : undefined;
   const text = host.pseudoLocale
-    ? autoCompletePseudo(option.label)
+    ? getAutoCompletePseudo(option.label)
     : option.label;
   const body =
     !ranges || ranges.length === 0 || host.pseudoLocale
@@ -72,7 +72,7 @@ export function renderLabel(host: AutocompleteHost, option: OptionItem<unknown>)
 }
 
 /** Builds the inline style for a virtualized option row. */
-export function optionRowStyle(position?: { index: number; total: number; height?: number }) {
+export function getOptionRowStyle(position?: { index: number; total: number; height?: number }) {
   return position
     ? position.height === undefined
       ? { boxSizing: 'border-box' }
@@ -85,7 +85,7 @@ export function optionRowStyle(position?: { index: number; total: number; height
 }
 
 /** Chooses the option unless the pointer moved past the tap tolerance. */
-export function onOptionClick(
+export function handleOptionClick(
   host: AutocompleteHost,
   e: MouseEvent,
   option: OptionItem<unknown>,
@@ -102,7 +102,7 @@ export function onOptionClick(
 }
 
 /** Highlights the hovered option. */
-export function onOptionHover(
+export function handleOptionHover(
   host: AutocompleteHost,
   option: OptionItem<unknown>,
   results: readonly OptionItem<unknown>[],
@@ -118,7 +118,7 @@ export function onOptionHover(
 export function renderOption(host: AutocompleteHost, option: OptionItem<unknown>, results: readonly OptionItem<unknown>[], active: OptionItem<unknown> | undefined, position?: { index: number; total: number; height?: number },) {
   const isActive = active?.id === option.id;
   return html`<div
-    style=${styleMap(optionRowStyle(position))}
+    style=${styleMap(getOptionRowStyle(position))}
     aria-setsize=${ifDefined(position ? String(position.total) : undefined)}
     aria-posinset=${ifDefined(position ? String(position.index + 1) : undefined)}
     part=${`${isActive ? 'option option-active' : 'option'}${host.optionParts(option)}`}
@@ -136,8 +136,8 @@ export function renderOption(host: AutocompleteHost, option: OptionItem<unknown>
     @pointerdown=${(e: PointerEvent) => {
       host.tapStart = { x: e.clientX, y: e.clientY };
     }}
-    @click=${(e: MouseEvent) => onOptionClick(host, e, option)}
-    @mousemove=${() => onOptionHover(host, option, results, isActive)}
+    @click=${(e: MouseEvent) => handleOptionClick(host, e, option)}
+    @mousemove=${() => handleOptionHover(host, option, results, isActive)}
   >
     ${
       host.ariaPopup === 'grid'

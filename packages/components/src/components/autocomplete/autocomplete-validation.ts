@@ -70,7 +70,7 @@ const asError = (
       : { key: r.key, message: r.message || messages.custom || '' };
 
 /** Checks the min and max item counts. */
-function itemCountErrors(
+function getItemCountErrors(
   config: AutoCompleteRuleConfig,
   messages: Record<string, string | undefined>,
   count: number,
@@ -100,7 +100,7 @@ function itemCountErrors(
 }
 
 /** Runs the synchronous rules in a fixed order and returns every error. */
-export function autoCompleteValidate(
+export function getAutoCompleteValidate(
   config: AutoCompleteRuleConfig,
   context: AutoCompleteValidationContext,
 ): AutoCompleteValidationError[] {
@@ -125,7 +125,7 @@ export function autoCompleteValidate(
     config.optionMatch === false
   )
     errors.push({ key: 'unmatched', message: messages.unmatched! });
-  errors.push(...itemCountErrors(config, messages, count));
+  errors.push(...getItemCountErrors(config, messages, count));
   for (const v of config.validators ?? []) {
     const e = asError(v(context.values, context), messages);
     if (e) errors.push(e);

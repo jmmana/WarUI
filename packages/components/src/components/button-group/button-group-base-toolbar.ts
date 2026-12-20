@@ -3,14 +3,13 @@ import {
   evaluateToolbarGroups,
   type WarButtonGroupInteractionKind,
 } from './button-group-toolbar.js';
-import { states } from './button-group-theme-sync.js';
-import { rovingElements } from './button-group-options-range.js';
+import { getRovingElements } from './button-group-options-range.js';
 import {
   getButtonGroupElement,
   getButtonGroupHost,
 } from './button-group-host.js';
-import { isElementDisabled, focusElement, syncRoving, emitInteraction, onGroupKeyDown } from './button-group-roving-keyboard.js';
-import { triggerShortcutButton } from './button-group-focus-recovery.js';
+import { isElementDisabled, focusElement, syncRoving, emitInteraction, handleGroupKeyDown } from './button-group-roving-keyboard.js';
+import { applyTriggerShortcutButton } from './button-group-focus-recovery.js';
 import { onMenuSlot, onContent, text, ownText, renderTrigger } from './button-group-slot-content.js';
 import { handleArrowKey } from './button-group-roving-keyboard.js';
 import type { WarButtonGroupMenu } from './button-group-types.js';
@@ -68,7 +67,7 @@ export class ButtonGroupToolbarBase extends ButtonGroupActionsBase {
   }
 
   protected rovingElements(): HTMLElement[] {
-    return rovingElements(getButtonGroupHost(this));
+    return getRovingElements(getButtonGroupHost(this));
   }
 
   protected isElementDisabled(el: HTMLElement): boolean {
@@ -104,7 +103,7 @@ export class ButtonGroupToolbarBase extends ButtonGroupActionsBase {
   }
 
   protected readonly onGroupKeyDown = (event: KeyboardEvent): void =>
-    onGroupKeyDown(getButtonGroupHost(this), event);
+    handleGroupKeyDown(getButtonGroupHost(this), event);
 
   protected triggerShortcutButton(
     button: HTMLElement,
@@ -113,7 +112,7 @@ export class ButtonGroupToolbarBase extends ButtonGroupActionsBase {
     key: string,
     kind: 'shortcut' | 'typeahead',
   ): void {
-    triggerShortcutButton(
+    applyTriggerShortcutButton(
       getButtonGroupHost(this),
       button,
       index,

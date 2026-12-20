@@ -1,7 +1,6 @@
 import type { MultiSelectFactoryOptions, MultiSelectHandle } from './ms-factory.js';
 import type { MultiSelectInputModality, MultiSelectPanelMode } from './ms-mobile.js';
 import type { MultiSelectHost } from './multi-select-host.js';
-import type { WarMultiSelect } from './war-multi-select.js';
 import { MultiSelectStore } from './ms-api.js';
 import { createMultiSelect } from './ms-factory.js';
 import { multiSelectIsMobile, multiSelectNativeUnsupported, multiSelectResolvePanelMode } from './ms-mobile.js';

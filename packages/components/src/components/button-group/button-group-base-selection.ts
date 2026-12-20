@@ -1,14 +1,12 @@
 import { limits, buttonValue, isLink, selectables, buttonValues, indexOfValue, current, ordered, selectedValues } from './button-group-value-queries.js';
 import { getButtonGroupHost } from './button-group-host.js';
-import { fromProps, defaultList, clearVisible, isBlocked, unmanage, isMixedValue, applyMixedBase, syncSelection, setCheck, placeIndicator } from './button-group-mixed-selection.js';
-import { buttons } from './button-group-layout-state.js';
-import { say, refuse, setSelection, request, toggle, onClick } from './button-group-selection-actions.js';
-import { clear, selectAll, invert, reset } from './button-group-selection-bulk.js';
-import { text } from './button-group-slot-content.js';
+import { getFromProps, getDefaultList, applyClearVisible, isBlocked, applyUnmanage, isMixedValue, applyMixedBase, syncSelection, setCheck, applyPlaceIndicator } from './button-group-mixed-selection.js';
+import { emitSay, applyRefuse, setSelection, applyRequest, toggle, handleClick } from './button-group-selection-actions.js';
+import { applyClear, applySelectAll, applyInvert, applyReset } from './button-group-selection-bulk.js';
 import type { LimitKind } from './group-selection.js';
 import type { WarButtonGroupChangeSource } from './button-group-types.js';
-import { select, focus, selectedRange } from './button-group-selection-bulk.js';
-import { getOptionData, clearPersisted } from './button-group-form-lifecycle.js';
+import { applySelect, focus, getSelectedRange } from './button-group-selection-bulk.js';
+import { getOptionData, applyClearPersisted } from './button-group-form-lifecycle.js';
 import type { WarButtonGroupDateRange } from './button-group-toolbar.js';
 import { ButtonGroupLayoutMenuBase } from './button-group-base-layout-menu.js';
 
@@ -55,15 +53,15 @@ export class ButtonGroupSelectionBase extends ButtonGroupLayoutMenuBase {
   }
 
   protected fromProps(): unknown[] {
-    return fromProps(getButtonGroupHost(this));
+    return getFromProps(getButtonGroupHost(this));
   }
 
   protected defaultList(): unknown[] {
-    return defaultList(getButtonGroupHost(this));
+    return getDefaultList(getButtonGroupHost(this));
   }
 
   protected get clearVisible(): boolean {
-    return clearVisible(getButtonGroupHost(this));
+    return applyClearVisible(getButtonGroupHost(this));
   }
 
   protected isBlocked(button: HTMLElement): boolean {
@@ -71,7 +69,7 @@ export class ButtonGroupSelectionBase extends ButtonGroupLayoutMenuBase {
   }
 
   protected unmanage(button: HTMLElement): void {
-    unmanage(getButtonGroupHost(this), button);
+    applyUnmanage(getButtonGroupHost(this), button);
   }
 
   protected isMixedValue(button: HTMLElement, value: unknown): boolean {
@@ -93,15 +91,15 @@ export class ButtonGroupSelectionBase extends ButtonGroupLayoutMenuBase {
 
   /** Positions the sliding indicator under the selected button. */
   protected placeIndicator(): void {
-    placeIndicator(getButtonGroupHost(this));
+    applyPlaceIndicator(getButtonGroupHost(this));
   }
 
   protected say(text: string): void {
-    say(getButtonGroupHost(this), text);
+    emitSay(getButtonGroupHost(this), text);
   }
 
   protected refuse(kind: LimitKind, value: unknown): void {
-    refuse(getButtonGroupHost(this), kind, value);
+    applyRefuse(getButtonGroupHost(this), kind, value);
   }
 
   /** Writes the selection and mirrors it on `value` and `values`. */
@@ -115,7 +113,7 @@ export class ButtonGroupSelectionBase extends ButtonGroupLayoutMenuBase {
     source: WarButtonGroupChangeSource,
     interactionSource: 'pointer' | 'keyboard' | 'api' = 'pointer',
   ): boolean {
-    return request(getButtonGroupHost(this), list, source, interactionSource);
+    return applyRequest(getButtonGroupHost(this), list, source, interactionSource);
   }
 
   protected toggle(value: unknown): boolean {
@@ -123,26 +121,26 @@ export class ButtonGroupSelectionBase extends ButtonGroupLayoutMenuBase {
   }
 
   protected readonly onClick = (event: MouseEvent): void =>
-    onClick(getButtonGroupHost(this), event);
+    handleClick(getButtonGroupHost(this), event);
 
   /** Clears the selection. Returns false when nothing changed or `min`/`required` forbids it. */
   clear(): boolean {
-    return clear(getButtonGroupHost(this));
+    return applyClear(getButtonGroupHost(this));
   }
 
   /** Selects every enabled button, up to `max`. `multiple` mode only. */
   selectAll(): boolean {
-    return selectAll(getButtonGroupHost(this));
+    return applySelectAll(getButtonGroupHost(this));
   }
 
   /** Inverts the selection of every enabled button. Refused when the result breaks `min` or `max`. */
   invert(): boolean {
-    return invert(getButtonGroupHost(this));
+    return applyInvert(getButtonGroupHost(this));
   }
 
   /** Restores the default selection (`default-value(s)`, else the initial one) and clears any persisted choice. */
   reset(): boolean {
-    return reset(getButtonGroupHost(this));
+    return applyReset(getButtonGroupHost(this));
   }
 
   /**
@@ -151,7 +149,7 @@ export class ButtonGroupSelectionBase extends ButtonGroupLayoutMenuBase {
    * Emits `war-change-request` (cancelable), then `war-change`, then `war-button-group-interaction`.
    */
   select(target: unknown): boolean {
-    return select(getButtonGroupHost(this), target);
+    return applySelect(getButtonGroupHost(this), target);
   }
 
   /**
@@ -166,7 +164,7 @@ export class ButtonGroupSelectionBase extends ButtonGroupLayoutMenuBase {
 
   /** Returns the resolved date range for `pattern="range"` (or `null` outside range pattern). */
   get selectedRange(): WarButtonGroupDateRange | null {
-    return selectedRange(getButtonGroupHost(this));
+    return getSelectedRange(getButtonGroupHost(this));
   }
 
   /** Returns the original option payload attached to a button or value. */
@@ -176,6 +174,6 @@ export class ButtonGroupSelectionBase extends ButtonGroupLayoutMenuBase {
 
   /** Clears the persisted storage entry for `persistKey`, if any. */
   clearPersisted(): boolean {
-    return clearPersisted(getButtonGroupHost(this));
+    return applyClearPersisted(getButtonGroupHost(this));
   }
 }

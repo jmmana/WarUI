@@ -1,7 +1,7 @@
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { abbreviateGraphemes } from '../../base/i18n-kit.js';
 import { type Message, validateMessage, formatMessage } from '@warlockcode/warui-core';
-import { withNumberingSystem } from './button-group-i18n-formatting.js';
+import { computeWithNumberingSystem } from './button-group-i18n-formatting.js';
 
 /** Formats a ratio (such as `0.25`) as a localised percentage. */
 export function formatButtonGroupPercent(
@@ -13,7 +13,7 @@ export function formatButtonGroupPercent(
   },
 ): string {
   if (!Number.isFinite(ratio)) return '';
-  const targetLocale = withNumberingSystem(
+  const targetLocale = computeWithNumberingSystem(
     options.locale,
     options.numberingSystem,
   );
@@ -31,7 +31,7 @@ export function formatButtonGroupPercent(
 /**
  * Sorts items using `Intl.Collator` for the given locale without mutating input.
  */
-export function sortByLocale<T>(
+export function computeSortByLocale<T>(
   items: readonly T[],
   getLabel: (item: T) => string,
   locale = 'en',
@@ -51,7 +51,7 @@ export function sortByLocale<T>(
 }
 
 
-function splitGraphemes(text: string, locale = 'en'): string[] {
+function computeSplitGraphemes(text: string, locale = 'en'): string[] {
   if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
     try {
       const seg = new Intl.Segmenter(resolveLocale(locale), {
@@ -67,13 +67,13 @@ function splitGraphemes(text: string, locale = 'en'): string[] {
 
 
 /** Grapheme-safe label abbreviation: never splits surrogate pairs or combining marks. */
-export function abbreviateButtonLabel(
+export function computeAbbreviateButtonLabel(
   label: string,
   maxLength: number,
   locale = 'en',
 ): string {
   return abbreviateGraphemes(label, maxLength, (text) =>
-    splitGraphemes(text, locale),
+    computeSplitGraphemes(text, locale),
   );
 }
 
@@ -82,14 +82,14 @@ export function abbreviateButtonLabel(
  * Grapheme-safe middle truncation that keeps leading and trailing characters
  * intact without splitting surrogate pairs or combining marks.
  */
-export function truncateMiddleGraphemes(
+export function computeTruncateMiddleGraphemes(
   text: string,
   maxLength: number,
   locale = 'en',
 ): string {
   const limit = Math.floor(maxLength);
   if (!text || !Number.isFinite(limit) || limit <= 0) return text;
-  const graphemes = splitGraphemes(text, locale);
+  const graphemes = computeSplitGraphemes(text, locale);
   if (graphemes.length <= limit) return text;
   if (limit <= 2) return `${graphemes[0]}…`;
   const keep = limit - 1;
@@ -100,7 +100,7 @@ export function truncateMiddleGraphemes(
 
 
 /** Returns the CLDR plural category for `count` in `locale`. */
-export function pluralCategoryFor(
+export function getPluralCategoryFor(
   count: number,
   locale = 'en',
   options?: Intl.PluralRulesOptions,

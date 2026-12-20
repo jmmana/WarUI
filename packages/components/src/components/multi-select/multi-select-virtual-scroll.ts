@@ -1,6 +1,5 @@
 import type { MultiSelectGroupLayoutRow } from './ms-nested.js';
 import type { MultiSelectHost } from './multi-select-host.js';
-import type { WarMultiSelect } from './war-multi-select.js';
 import { multiSelectGroupOffsets } from './ms-nested.js';
 import { multiSelectRange } from './ms-scroll.js';
 import { VirtualAxis } from '@warlockcode/warui-core/virtualizer/axis';

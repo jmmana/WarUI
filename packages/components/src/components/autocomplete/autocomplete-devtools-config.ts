@@ -6,7 +6,7 @@ const DEPRECATED: Record<string, { replacement: string; since: string }> = {
 };
 
 /** Renames deprecated options and lists what changed. */
-export function autoCompleteUpgradeConfig(old: Record<string, unknown>): {
+export function getAutoCompleteUpgradeConfig(old: Record<string, unknown>): {
   config: Record<string, unknown>;
   changes: { from: string; to: string; since: string }[];
 } {
@@ -45,7 +45,7 @@ const TRANSLATE: Record<string, Record<string, string>> = {
 };
 
 /** Translates another library's options into WarAutocomplete options; unknown keys are reported. */
-export function autoCompleteTranslateConfig(
+export function getAutoCompleteTranslateConfig(
   library: keyof typeof TRANSLATE,
   config: Record<string, unknown>,
 ): { config: Record<string, unknown>; unmapped: string[] } {
@@ -60,7 +60,7 @@ export function autoCompleteTranslateConfig(
 }
 
 /** The `<datalist>` equivalent: native attributes mapped to WarAutocomplete options. */
-export function autoCompleteFromDatalist(input: {
+export function getAutoCompleteFromDatalist(input: {
   list: readonly string[];
   placeholder?: string;
   required?: boolean;
@@ -75,13 +75,14 @@ export function autoCompleteFromDatalist(input: {
 }
 
 /** Configuration to and from a URL fragment (shareable playground links). */
-export function autoCompleteEncodeConfig(
+export function getAutoCompleteEncodeConfig(
   config: Record<string, unknown>,
 ): string {
   return encodeURIComponent(JSON.stringify(config));
 }
 
-export function autoCompleteDecodeConfig(
+/** Returns auto complete decode config for the autocomplete. */
+export function getAutoCompleteDecodeConfig(
   hash: string,
 ): Record<string, unknown> | null {
   try {

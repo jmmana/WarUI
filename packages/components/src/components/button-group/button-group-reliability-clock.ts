@@ -178,7 +178,7 @@ const numberFormatCache = new Map<string, Intl.NumberFormat>();
 
 
 /** Returns a shared `Intl.NumberFormat`; invalid locales fall back to the runtime default. */
-export function sharedButtonGroupNumberFormat(
+export function createButtonGroupNumberFormat(
   locale: string | undefined,
 ): Intl.NumberFormat {
   const key = locale ?? '';
@@ -203,7 +203,7 @@ export function sharedButtonGroupNumberFormat(
  * - `sample`: `Sampled ${maxPoints} / ${n}` (uniform sample count of total).
  * Counts at or below `maxPoints` (or when `maxPoints <= 0`) are returned exact.
  */
-export function summariseButtonGroupCount(
+export function computeSummariseButtonGroupCount(
   n: number,
   options: { maxPoints?: number; sampling?: string; locale?: string } = {},
 ): WarButtonGroupCountSummary {
@@ -211,7 +211,7 @@ export function summariseButtonGroupCount(
   if (!Number.isFinite(n) || !(limit > 0) || n <= limit)
     return { summarised: false, text: exact, exact, hidden: 0, method };
   const hidden = Math.max(0, n - limit);
-  const formatter = sharedButtonGroupNumberFormat(options.locale);
+  const formatter = createButtonGroupNumberFormat(options.locale);
   if (method === 'cap') {
     return {
       summarised: true,

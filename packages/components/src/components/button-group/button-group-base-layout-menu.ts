@@ -3,7 +3,7 @@ import { shouldUpdate } from './button-group-update-hooks.js';
 import type { PropertyValues } from 'lit';
 import { getButtonGroupHost } from './button-group-host.js';
 import { willUpdate } from './button-group-will-update.js';
-import { wrapping, stacked, axis, textDirection, joined, buttons, visibleButtons, hasMenuContent, splitItems, hasMenuTrigger, isRoving, isShortcutsEnabled, hasHeaderContent, hasTooltipContent } from './button-group-layout-state.js';
+import { isWrapping, isStacked, getAxis, getTextDirection, isJoined, getButtons, getVisibleButtons, hasMenuContent, computeSplitItems, hasMenuTrigger, isRoving, isShortcutsEnabled, hasHeaderContent, hasTooltipContent } from './button-group-layout-state.js';
 import { resolvedTheme, resolvedDensity, states, syncTheme, syncStates } from './button-group-theme-sync.js';
 import type { WarButtonGroupSplitItem } from './button-group-toolbar.js';
 import type {
@@ -11,10 +11,10 @@ import type {
   WarButtonGroupState,
 } from './button-group-theming.js';
 import { syncCustomStyles } from './button-group-theme-sync.js';
-import { overflowActive, trailing, measure, release, mark } from './button-group-overflow-fit.js';
-import { sync, fit, afterToggle } from './button-group-overflow-fit.js';
+import { isOverflowActive, getTrailing, measure, applyRelease, applyMark } from './button-group-overflow-fit.js';
+import { sync, applyFit, applyToggleCompletion } from './button-group-overflow-fit.js';
 import { updated, syncLocale } from './button-group-update-hooks.js';
-import { trigger, panel, menuItems, focusItem, toggleMenu, onTriggerClick, onTriggerKey, onPanelKey, onFocusOut, activate } from './button-group-menu.js';
+import { getTrigger, getPanel, getMenuItems, focusItem, toggleMenu, handleTriggerClick, handleTriggerKey, handlePanelKey, handleFocusOut, applyActivate } from './button-group-menu.js';
 import type { WarButtonGroupMenu } from './button-group-types.js';
 import { ButtonGroupLifecycleBase } from './button-group-base-lifecycle.js';
 
@@ -31,31 +31,31 @@ export class ButtonGroupLayoutMenuBase extends ButtonGroupLifecycleBase {
   }
 
   protected get wrapping(): boolean {
-    return wrapping(getButtonGroupHost(this));
+    return isWrapping(getButtonGroupHost(this));
   }
 
   protected get stacked(): boolean {
-    return stacked(getButtonGroupHost(this));
+    return isStacked(getButtonGroupHost(this));
   }
 
   protected get axis(): 'x' | 'y' {
-    return axis(getButtonGroupHost(this));
+    return getAxis(getButtonGroupHost(this));
   }
 
   protected get textDirection(): 'ltr' | 'rtl' {
-    return textDirection(getButtonGroupHost(this));
+    return getTextDirection(getButtonGroupHost(this));
   }
 
   protected get joined(): boolean {
-    return joined(getButtonGroupHost(this));
+    return isJoined(getButtonGroupHost(this));
   }
 
   protected buttons(): HTMLElement[] {
-    return buttons(getButtonGroupHost(this));
+    return getButtons(getButtonGroupHost(this));
   }
 
   protected visibleButtons(): HTMLElement[] {
-    return visibleButtons(getButtonGroupHost(this));
+    return getVisibleButtons(getButtonGroupHost(this));
   }
 
   protected get hasMenuContent(): boolean {
@@ -63,7 +63,7 @@ export class ButtonGroupLayoutMenuBase extends ButtonGroupLifecycleBase {
   }
 
   protected get splitItems(): readonly WarButtonGroupSplitItem[] {
-    return splitItems(getButtonGroupHost(this));
+    return computeSplitItems(getButtonGroupHost(this));
   }
 
   protected get hasMenuTrigger(): boolean {
@@ -114,11 +114,11 @@ export class ButtonGroupLayoutMenuBase extends ButtonGroupLifecycleBase {
   }
 
   protected get overflowActive(): boolean {
-    return overflowActive(getButtonGroupHost(this));
+    return isOverflowActive(getButtonGroupHost(this));
   }
 
   protected get trailing(): ('overflow' | 'menu' | 'clear')[] {
-    return trailing(getButtonGroupHost(this));
+    return getTrailing(getButtonGroupHost(this));
   }
 
   protected measure(width: number): void {
@@ -126,7 +126,7 @@ export class ButtonGroupLayoutMenuBase extends ButtonGroupLifecycleBase {
   }
 
   protected release(button: HTMLElement): void {
-    release(getButtonGroupHost(this), button);
+    applyRelease(getButtonGroupHost(this), button);
   }
 
   protected mark(
@@ -135,7 +135,7 @@ export class ButtonGroupLayoutMenuBase extends ButtonGroupLifecycleBase {
     on: boolean,
     value = '',
   ): void {
-    mark(getButtonGroupHost(this), element, name, on, value);
+    applyMark(getButtonGroupHost(this), element, name, on, value);
   }
 
   /** Applies shared attributes, corner positions and separators to the buttons. */
@@ -145,7 +145,7 @@ export class ButtonGroupLayoutMenuBase extends ButtonGroupLifecycleBase {
 
   /** Moves the buttons that do not fit into the overflow menu. */
   protected fit(): void {
-    fit(getButtonGroupHost(this));
+    applyFit(getButtonGroupHost(this));
   }
 
   protected override updated(changed: PropertyValues<WarButtonGroup>): void {
@@ -158,19 +158,19 @@ export class ButtonGroupLayoutMenuBase extends ButtonGroupLifecycleBase {
   }
 
   protected afterToggle(): void {
-    afterToggle(getButtonGroupHost(this));
+    applyToggleCompletion(getButtonGroupHost(this));
   }
 
   protected trigger(kind: WarButtonGroupMenu): HTMLElement | null {
-    return trigger(getButtonGroupHost(this), kind);
+    return getTrigger(getButtonGroupHost(this), kind);
   }
 
   protected panel(kind: WarButtonGroupMenu): HTMLElement | null {
-    return panel(getButtonGroupHost(this), kind);
+    return getPanel(getButtonGroupHost(this), kind);
   }
 
   protected menuItems(kind: WarButtonGroupMenu): HTMLElement[] {
-    return menuItems(getButtonGroupHost(this), kind);
+    return getMenuItems(getButtonGroupHost(this), kind);
   }
 
   protected focusItem(
@@ -188,18 +188,18 @@ export class ButtonGroupLayoutMenuBase extends ButtonGroupLifecycleBase {
   }
 
   protected readonly onTriggerClick = (event: Event): void =>
-    onTriggerClick(getButtonGroupHost(this), event);
+    handleTriggerClick(getButtonGroupHost(this), event);
 
   protected readonly onTriggerKey = (event: KeyboardEvent): void =>
-    onTriggerKey(getButtonGroupHost(this), event);
+    handleTriggerKey(getButtonGroupHost(this), event);
 
   protected readonly onPanelKey = (event: KeyboardEvent): void =>
-    onPanelKey(getButtonGroupHost(this), event);
+    handlePanelKey(getButtonGroupHost(this), event);
 
   protected readonly onFocusOut = (event: FocusEvent): void =>
-    onFocusOut(getButtonGroupHost(this), event);
+    handleFocusOut(getButtonGroupHost(this), event);
 
   protected activate(button: HTMLElement): void {
-    activate(getButtonGroupHost(this), button);
+    applyActivate(getButtonGroupHost(this), button);
   }
 }

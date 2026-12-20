@@ -2,7 +2,7 @@ import type { AutocompleteHost } from './autocomplete-host.js';
 import type { AutoCompleteKeyAction } from './autocomplete-keys.js';
 
 /** Moves to the first or last option when Home or End target the list. */
-function jumpToEdgeOption(
+function applyJumpToEdgeOption(
   host: AutocompleteHost,
   event: KeyboardEvent,
   action: AutoCompleteKeyAction,
@@ -23,7 +23,7 @@ function jumpToEdgeOption(
 }
 
 /** Opens and steps the active option unless the key is the native arrow. */
-function stepOnKey(
+function applyStepOnKey(
   host: AutocompleteHost,
   event: KeyboardEvent,
   nativeKey: string,
@@ -37,7 +37,7 @@ function stepOnKey(
 }
 
 /** Moves, opens or closes the list for a resolved key action; false when not handled. */
-export function dispatchKeyAction(
+export function emitKeyAction(
   host: AutocompleteHost,
   event: KeyboardEvent,
   action: AutoCompleteKeyAction,
@@ -47,11 +47,11 @@ export function dispatchKeyAction(
     case 'pagePrevious':
       event.preventDefault();
       if (!host.open) host.setOpen(true);
-      host.jumpBy(action === 'pageNext' ? 1 : -1);
+      host.applyJumpBy(action === 'pageNext' ? 1 : -1);
       return true;
     case 'first':
     case 'last':
-      return jumpToEdgeOption(host, event, action);
+      return applyJumpToEdgeOption(host, event, action);
     case 'open':
       event.preventDefault();
       host.setOpen(true);
@@ -61,9 +61,9 @@ export function dispatchKeyAction(
       host.setOpen(false);
       return true;
     case 'next':
-      return stepOnKey(host, event, 'ArrowDown', 1);
+      return applyStepOnKey(host, event, 'ArrowDown', 1);
     case 'previous':
-      return stepOnKey(host, event, 'ArrowUp', -1);
+      return applyStepOnKey(host, event, 'ArrowUp', -1);
     default:
       return false;
   }

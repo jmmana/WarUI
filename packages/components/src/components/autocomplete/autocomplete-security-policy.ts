@@ -1,5 +1,5 @@
 /** Whether a URL used in a template is allowed (protocol allow-list; relative URLs pass). */
-export function autoCompleteUrlAllowed(
+export function isAutoCompleteUrlAllowed(
   url: string,
   protocols: readonly string[] = ['http:', 'https:', 'mailto:'],
 ): boolean {
@@ -14,7 +14,7 @@ export function autoCompleteUrlAllowed(
 }
 
 /** Filters a list within a time budget; returns what was scanned and whether it was cut. */
-export function autoCompleteBudgetedFilter<T>(
+export function getAutoCompleteBudgetedFilter<T>(
   items: readonly T[],
   predicate: (item: T) => boolean,
   budgetMs: number,
@@ -42,7 +42,7 @@ export interface AutoCompleteSecurityConfig {
 }
 
 /** Risky combinations of the effective configuration. */
-export function autoCompleteSecurityReport(
+export function getAutoCompleteSecurityReport(
   c: AutoCompleteSecurityConfig,
 ): string[] {
   const out: string[] = [];
@@ -73,7 +73,7 @@ export interface AutoCompleteHtmlRenderResult {
  * something other than a string or TrustedHTML, the raw value is shown as text.
  * The sanitizer runs once per unique HTML string per cache.
  */
-export function autoCompleteRenderHtml(
+export function renderAutoCompleteHtml(
   raw: string,
   options: {
     renderMode?: 'text' | 'html';
@@ -116,7 +116,7 @@ export interface AutoCompleteTrustedPolicy {
  * Lazy Trusted Types policy whose createHTML delegates only to `htmlSanitizer`.
  * Nothing is created in text mode because `createHtml` is never called there.
  */
-export function autoCompleteTrustedPolicy(
+export function getAutoCompleteTrustedPolicy(
   name: string,
   htmlSanitizer: (html: string) => string,
   factory?: {
@@ -152,7 +152,7 @@ export function autoCompleteTrustedPolicy(
 }
 
 /** Creates `<style>` elements that carry the configured nonce (instance overrides global). */
-export function autoCompleteCreateStyle(
+export function createAutoCompleteStyle(
   css: string,
   options: {
     cspNonce?: string | undefined;
@@ -171,7 +171,7 @@ export function autoCompleteCreateStyle(
 }
 
 /** `sha256-...` CSP hashes of style sources, for hash-based policies. */
-export async function autoCompleteStyleHashes(
+export async function getAutoCompleteStyleHashes(
   styles: readonly string[],
 ): Promise<string[]> {
   const out: string[] = [];

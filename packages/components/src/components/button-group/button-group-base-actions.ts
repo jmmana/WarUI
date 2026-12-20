@@ -1,17 +1,17 @@
-import { onClear, syncForm, formResetCallback, formDisabledCallback, formStateRestoreCallback } from './button-group-form-lifecycle.js';
-import { detailOf, focusButton, buttonAt, formatBadge } from './button-group-button-lookup.js';
+import { handleClear, syncForm, formResetCallback, formDisabledCallback, formStateRestoreCallback } from './button-group-form-lifecycle.js';
+import { getDetailOf, focusButton, getButtonAt, formatBadge } from './button-group-button-lookup.js';
 import { getButtonGroupHost } from './button-group-host.js';
 import type { WarButtonGroupAction } from './button-group-types.js';
-import { formatButtonContent, restoreButtonText, describeButton, syncContent } from './button-group-button-content.js';
+import { formatButtonContent, applyRestoreButtonText, computeDescribeButton, syncContent } from './button-group-button-content.js';
 import { pressedValues, setLoading, scheduleTip, hideTip, onInteraction, onCapture, ask, closeConfirm, cancelConfirm, onAccept, onConfirmKey } from './button-group-tip-confirm.js';
 import { toggleOwn, runHandler, offerUndo, startUndo, expireUndo, onUndo, onUndoKey, startRepeat, hasUserButtons, patternMessages } from './button-group-undo-repeat.js';
-import { syncManagedOptions, restorePersisted, savePersisted, syncRangeValidity, emitRangeChange, goToPage, applySplitRemember, chooseSplitItem } from './button-group-options-range.js';
+import { syncManagedOptions, applyRestorePersisted, applySavePersisted, syncRangeValidity, emitRangeChange, applyGoToPage, applySplitRemember, applyChooseSplitItem } from './button-group-options-range.js';
 import type { WarButtonGroupSplitItem } from './button-group-toolbar.js';
 import { ButtonGroupSelectionBase } from './button-group-base-selection.js';
 
 /** Holds the form callbacks, button content, tooltip, confirm, undo, repeat, option sync, range and split handling of the button group. */
 export class ButtonGroupActionsBase extends ButtonGroupSelectionBase {
-  protected readonly onClear = (): void => onClear(getButtonGroupHost(this));
+  protected readonly onClear = (): void => handleClear(getButtonGroupHost(this));
 
   protected syncForm(): void {
     syncForm(getButtonGroupHost(this));
@@ -30,7 +30,7 @@ export class ButtonGroupActionsBase extends ButtonGroupSelectionBase {
   }
 
   protected detailOf(button: HTMLElement): WarButtonGroupAction {
-    return detailOf(getButtonGroupHost(this), button);
+    return getDetailOf(getButtonGroupHost(this), button);
   }
 
   protected focusButton(button: HTMLElement): void {
@@ -38,7 +38,7 @@ export class ButtonGroupActionsBase extends ButtonGroupSelectionBase {
   }
 
   protected buttonAt(event: Event): HTMLElement | undefined {
-    return buttonAt(getButtonGroupHost(this), event);
+    return getButtonAt(getButtonGroupHost(this), event);
   }
 
   protected formatBadge(button: HTMLElement): string | undefined {
@@ -53,11 +53,11 @@ export class ButtonGroupActionsBase extends ButtonGroupSelectionBase {
   }
 
   protected restoreButtonText(button: HTMLElement): void {
-    restoreButtonText(getButtonGroupHost(this), button);
+    applyRestoreButtonText(getButtonGroupHost(this), button);
   }
 
   protected describeButton(button: HTMLElement): string | undefined {
-    return describeButton(getButtonGroupHost(this), button);
+    return computeDescribeButton(getButtonGroupHost(this), button);
   }
 
   /** Badge, formatted values, hidden "opens in a new tab" hint, display transforms and accessible-name check of a button. */
@@ -156,11 +156,11 @@ export class ButtonGroupActionsBase extends ButtonGroupSelectionBase {
   }
 
   protected restorePersisted(): void {
-    restorePersisted(getButtonGroupHost(this));
+    applyRestorePersisted(getButtonGroupHost(this));
   }
 
   protected savePersisted(): void {
-    savePersisted(getButtonGroupHost(this));
+    applySavePersisted(getButtonGroupHost(this));
   }
 
   protected syncRangeValidity(): void {
@@ -175,7 +175,7 @@ export class ButtonGroupActionsBase extends ButtonGroupSelectionBase {
     nextRaw: number,
     source: 'pointer' | 'keyboard' | 'api',
   ): boolean {
-    return goToPage(getButtonGroupHost(this), nextRaw, source);
+    return applyGoToPage(getButtonGroupHost(this), nextRaw, source);
   }
 
   protected applySplitRemember(
@@ -186,6 +186,6 @@ export class ButtonGroupActionsBase extends ButtonGroupSelectionBase {
   }
 
   protected chooseSplitItem(item: WarButtonGroupSplitItem): void {
-    chooseSplitItem(getButtonGroupHost(this), item);
+    applyChooseSplitItem(getButtonGroupHost(this), item);
   }
 }

@@ -25,7 +25,7 @@ onmessage = (e) => {
 };`;
 
 /** Starts the filter worker with the items, or returns undefined when unsupported. */
-function startFilterWorker(items: readonly string[]): Worker | undefined {
+function createFilterWorker(items: readonly string[]): Worker | undefined {
   let worker: Worker | undefined;
   try {
     if (
@@ -47,14 +47,14 @@ function startFilterWorker(items: readonly string[]): Worker | undefined {
 }
 
 /** Builds a worker-backed filter. Falls back to a synchronous filter when `Worker` or `Blob` URLs are unavailable. */
-export function autoCompleteWorkerFilter(
+export function getAutoCompleteWorkerFilter(
   items: readonly string[],
 ): AutoCompleteWorkerFilter {
   const sync = (query: string): string[] => {
     const q = query.toLowerCase();
     return items.filter((item) => item.toLowerCase().includes(q));
   };
-  const worker = startFilterWorker(items);
+  const worker = createFilterWorker(items);
   if (!worker) {
     return {
       usesWorker: false,

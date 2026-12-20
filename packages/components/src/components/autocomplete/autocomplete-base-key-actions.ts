@@ -1,10 +1,10 @@
 import { AutocompleteBaseGroups } from './autocomplete-base-groups.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
-import { jumpBy,runKeyAction } from './autocomplete-key-actions.js';
+import { applyJumpBy,applyRunKeyAction } from './autocomplete-key-actions.js';
 
 export class AutocompleteBaseKeyActions extends AutocompleteBaseGroups {
-  private jumpBy(delta: number): void { jumpBy(getAutocompleteHost(this), delta); }
+  private applyJumpBy(delta: number): void { applyJumpBy(getAutocompleteHost(this), delta); }
 
   /** Runs the configurable keyboard actions; returns `true` when the key was handled. */
-  private runKeyAction(event: KeyboardEvent): boolean { return runKeyAction(getAutocompleteHost(this), event); }
+  private applyRunKeyAction(event: KeyboardEvent): boolean { return applyRunKeyAction(getAutocompleteHost(this), event); }
 }

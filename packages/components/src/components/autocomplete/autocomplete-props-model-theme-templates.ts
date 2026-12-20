@@ -92,7 +92,7 @@ export class AutocompletePropsModelThemeTemplates extends AutocompletePropsKeybo
   /** The value the field had when it was first connected; a form reset returns to it. */
   private initialValue: string | undefined;
 
-  private baselined = false;
+  private isBaselined = false;
 
   /** Function that loads options for the typed text. When set, `options` is ignored. */
   declare dataSource:
@@ -130,7 +130,7 @@ export class AutocompletePropsModelThemeTemplates extends AutocompletePropsKeybo
 
   private redoStack: string[] = [];
 
-  private replaying = false;
+  private isReplaying = false;
 
   /** `high-contrast` and `high-contrast-dark` use thick borders and no soft shadows. */
   declare theme:
@@ -172,7 +172,7 @@ export class AutocompletePropsModelThemeTemplates extends AutocompletePropsKeybo
     detail?: unknown;
   }[] = [];
 
-  private consentGranted = true;
+  private isConsentGranted = true;
 
   private storageSync: ((e: StorageEvent) => void) | undefined;
 

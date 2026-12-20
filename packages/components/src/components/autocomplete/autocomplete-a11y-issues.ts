@@ -1,7 +1,7 @@
 import type { AutocompleteHost } from './autocomplete-host.js';
 
 /** Collects the accessibility problems of the rendered combobox. */
-export function collectA11yIssues(
+export function applyCollectA11yIssues(
   host: AutocompleteHost,
   issues: { rule: string; message: string }[],
   input: HTMLInputElement | null | undefined,

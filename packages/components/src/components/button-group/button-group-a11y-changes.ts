@@ -1,10 +1,10 @@
 import { type ButtonGroupA11ySnapshot, type ButtonGroupA11yMessages, DEFAULT_MESSAGES, type ButtonGroupItemSnapshot } from './button-group-a11y-announce.js';
-import { summarizeChangeList } from './button-group-a11y-keyboard.js';
+import { computeSummarizeChangeList } from './button-group-a11y-keyboard.js';
 
 /**
  * Summarises changes between two snapshots in concise, screen-reader-friendly words.
  */
-export function changeSummary(
+export function getChangeSummary(
   previous: ButtonGroupA11ySnapshot,
   current: ButtonGroupA11ySnapshot,
   messages: Partial<ButtonGroupA11yMessages> = {},
@@ -35,10 +35,10 @@ export function changeSummary(
   }
 
   if (added.length > 0) {
-    parts.push(summarizeChangeList('Added', added, 'buttons added'));
+    parts.push(computeSummarizeChangeList('Added', added, 'buttons added'));
   }
   if (removed.length > 0) {
-    parts.push(summarizeChangeList('Removed', removed, 'buttons removed'));
+    parts.push(computeSummarizeChangeList('Removed', removed, 'buttons removed'));
   }
 
   const newlySelected: string[] = [];
@@ -89,11 +89,11 @@ function syncCurrByKey(currByKey: Map<string, ButtonGroupItemSnapshot>, prevByKe
   }
 
   if (newlySelected.length > 0) {
-    parts.push(summarizeChangeList('Selected', newlySelected, 'items selected'));
+    parts.push(computeSummarizeChangeList('Selected', newlySelected, 'items selected'));
   }
   if (newlyDeselected.length > 0) {
     parts.push(
-      summarizeChangeList('Deselected', newlyDeselected, 'items deselected')
+      computeSummarizeChangeList('Deselected', newlyDeselected, 'items deselected')
     );
   }
 }

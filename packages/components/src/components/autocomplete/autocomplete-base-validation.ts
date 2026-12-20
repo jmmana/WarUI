@@ -6,11 +6,11 @@ import type { WarAutocomplete } from './war-autocomplete.js';
 export class AutocompleteBaseValidation extends AutocompleteBaseTokensRecent {
   /** Every current error (sync rules, async results and external errors). */
   get errors(): readonly AutoCompleteValidationError[] {
-    return autoCompleteFeature('validation').errors(this as unknown as WarAutocomplete);
+    return autoCompleteFeature('validation').getErrors(this as unknown as WarAutocomplete);
   }
 
   /** Re-runs every validator, including the async ones. */
   revalidate(): readonly AutoCompleteValidationError[] {
-    return autoCompleteFeature('validation').revalidate(this as unknown as WarAutocomplete);
+    return autoCompleteFeature('validation').applyRevalidation(this as unknown as WarAutocomplete);
   }
 }

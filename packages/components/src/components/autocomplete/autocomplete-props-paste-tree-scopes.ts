@@ -62,7 +62,7 @@ export class AutocompletePropsPasteTreeScopes extends AutocompletePropsSheetPres
 
   private presentation = 'dropdown';
 
-  private viewportBound = false;
+  private isViewportBound = false;
 
   /** `false` makes a select-only field: typing jumps to the next matching option instead of filtering. Default true. */
   declare editable: boolean;

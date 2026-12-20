@@ -1,7 +1,8 @@
+import { emitVirtualRange } from '../../functions/events/emit-virtual-range.js';
 import type { MultiSelectHost } from './multi-select-host.js';
 import type { WarMultiSelect } from './war-multi-select.js';
 import type { PropertyValues } from 'lit';
-import { announceActiveOption, fireReadyOnFirstUpdate, reflectStateAttributes, restorePersistedOnce, restoreRovingFocus, syncFormValidity, updateVirtualWindow } from './multi-select-after-update.js';
+import { announceActiveOption, fireReadyOnFirstUpdate, reflectStateAttributes, restorePersistedOnce, restoreRovingFocus, syncFormValidity } from './multi-select-after-update.js';
 import { captureScrollAnchor, composeAnnouncement, loadLocaleMessages, rebuildOptionModel, refreshResults, shouldRebuildOptions, syncDataSource, syncModelRules, syncOptionSources, syncValueFromProperty, updateSearchEngine } from './multi-select-before-update.js';
 
 /** Executes updated for WarMultiSelect. */
@@ -15,7 +16,7 @@ export function updated(host: MultiSelectHost, changed: PropertyValues<WarMultiS
   restorePersistedOnce(host, changed);
   reflectStateAttributes(host);
   restoreRovingFocus(host);
-  updateVirtualWindow(host);
+  emitVirtualRange(host, () => host.axis());
   syncFormValidity(host, changed);
 }
 

@@ -1,13 +1,12 @@
 import type { ButtonGroupHost } from './button-group-host.js';
-import { current } from './button-group-value-queries.js';
 import { sameValue } from './group-selection.js';
 import {
   type WarButtonGroupDateRange,
   resolveDateRange,
 } from './button-group-toolbar.js';
 
-/** Executes clear for WarButtonGroup. */
-export function clear(host: ButtonGroupHost): boolean {
+/** Executes applyClear for WarButtonGroup. */
+export function applyClear(host: ButtonGroupHost): boolean {
   if (host.mode === 'action' || host.current().length === 0) return false;
   if (host.limits().min > 0) {
     host.refuse('min', undefined);
@@ -17,29 +16,29 @@ export function clear(host: ButtonGroupHost): boolean {
   if (done && !host.controlled) host.say(host.t('selectionCleared'));
   return done;
 }
-/** Executes selectAll for WarButtonGroup. */
-export function selectAll(host: ButtonGroupHost): boolean {
+/** Executes applySelectAll for WarButtonGroup. */
+export function applySelectAll(host: ButtonGroupHost): boolean {
   if (host.mode !== 'multiple') return false;
   const current = host.current();
   const next = [...current];
   const { max } = host.limits();
-  let truncated = false;
+  let isTruncated = false;
   for (const button of host.selectables()) {
     const value = host.buttonValue(button);
     if (host.isBlocked(button) || next.some((item) => sameValue(item, value)))
       continue;
     if (max > 0 && next.length >= max) {
-      truncated = true;
+      isTruncated = true;
       break;
     }
     next.push(value);
   }
   const done = host.request(next, 'select-all');
-  if (truncated) host.refuse('max', undefined);
+  if (isTruncated) host.refuse('max', undefined);
   return done;
 }
-/** Executes invert for WarButtonGroup. */
-export function invert(host: ButtonGroupHost): boolean {
+/** Executes applyInvert for WarButtonGroup. */
+export function applyInvert(host: ButtonGroupHost): boolean {
   if (host.mode !== 'multiple') return false;
   const current = host.current();
   const next: unknown[] = [];
@@ -56,14 +55,14 @@ export function invert(host: ButtonGroupHost): boolean {
   }
   return host.request(next, 'invert');
 }
-/** Executes reset for WarButtonGroup. */
-export function reset(host: ButtonGroupHost): boolean {
+/** Executes applyReset for WarButtonGroup. */
+export function applyReset(host: ButtonGroupHost): boolean {
   host.clearPersisted();
   if (host.mode === 'action') return false;
   return host.request(host.defaultList(), 'reset', 'api');
 }
-/** Executes select for WarButtonGroup. */
-export function select(host: ButtonGroupHost, target: unknown): boolean {
+/** Executes applySelect for WarButtonGroup. */
+export function applySelect(host: ButtonGroupHost, target: unknown): boolean {
   if (host.disabled || host.disabledByForm) return false;
   if (host.options !== undefined || host.pattern !== 'none') {
     host.syncManagedOptions();
@@ -136,8 +135,8 @@ export function focus(
   }
   host.focusElement(target, options);
 }
-/** Computes selectedRange for WarButtonGroup. */
-export function selectedRange(
+/** Computes getSelectedRange for WarButtonGroup. */
+export function getSelectedRange(
   host: ButtonGroupHost,
 ): WarButtonGroupDateRange | null {
   if (host.pattern !== 'range') return null;

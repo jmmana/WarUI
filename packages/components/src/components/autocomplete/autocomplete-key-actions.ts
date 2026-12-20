@@ -1,9 +1,9 @@
 import type { AutocompleteHost } from './autocomplete-host.js';
-import { dispatchKeyAction } from './autocomplete-key-dispatch.js';
+import { emitKeyAction } from './autocomplete-key-dispatch.js';
 import { autoCompleteKeyCombo,autoCompleteResolveKeyAction } from './autocomplete-keys.js';
 
-/** Executes runKeyAction for WarAutocomplete. */
-export function runKeyAction(host: AutocompleteHost, event: KeyboardEvent): boolean {
+/** Executes applyRunKeyAction for WarAutocomplete. */
+export function applyRunKeyAction(host: AutocompleteHost, event: KeyboardEvent): boolean {
   const action = autoCompleteResolveKeyAction(
     autoCompleteKeyCombo(event),
     host.getKeyMap(),
@@ -21,11 +21,11 @@ export function runKeyAction(host: AutocompleteHost, event: KeyboardEvent): bool
   if (veto) {
     event.preventDefault();
     return true;
-  }  return dispatchKeyAction(host, event, action);
+  }  return emitKeyAction(host, event, action);
 }
 
-/** Executes jumpBy for WarAutocomplete. */
-export function jumpBy(host: AutocompleteHost, delta: number): void {
+/** Executes applyJumpBy for WarAutocomplete. */
+export function applyJumpBy(host: AutocompleteHost, delta: number): void {
   const count = host.results.length;
   if (count === 0) return;
   const page =

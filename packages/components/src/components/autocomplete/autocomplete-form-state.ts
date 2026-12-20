@@ -3,8 +3,8 @@ import { prefixed } from './autocomplete-constants.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
 import type { AutoCompleteAdornmentContext } from './autocomplete-types.js';
 
-/** Executes adornmentCtx for WarAutocomplete. */
-export function adornmentCtx(host: AutocompleteHost): AutoCompleteAdornmentContext {
+/** Executes getAdornmentCtx for WarAutocomplete. */
+export function getAdornmentCtx(host: AutocompleteHost): AutoCompleteAdornmentContext {
   return {
     open: host.open,
     loading: host.requestPending,
@@ -13,8 +13,8 @@ export function adornmentCtx(host: AutocompleteHost): AutoCompleteAdornmentConte
   };
 }
 
-/** Computes uid for WarAutocomplete. */
-export function uid(host: AutocompleteHost): string {
+/** Computes createUid for WarAutocomplete. */
+export function createUid(host: AutocompleteHost): string {
   const key = `${host.id}|${host.idPrefix}`;
   if (host.idCache?.key === key) return host.idCache.value;
   let value: string;
@@ -28,13 +28,13 @@ export function uid(host: AutocompleteHost): string {
   return value;
 }
 
-/** Executes optionDomId for WarAutocomplete. */
-export function optionDomId(host: AutocompleteHost, option: OptionItem<unknown>): string {
+/** Executes getOptionDomId for WarAutocomplete. */
+export function getOptionDomId(host: AutocompleteHost, option: OptionItem<unknown>): string {
   return `${host.uid}-opt-${option.id}`;
 }
 
-/** Computes requestPending for WarAutocomplete. */
-export function requestPending(host: AutocompleteHost): boolean {
+/** Computes applyRequestPending for WarAutocomplete. */
+export function applyRequestPending(host: AutocompleteHost): boolean {
   return host.source?.loading ?? false;
 }
 
@@ -43,8 +43,8 @@ export function hasMore(host: AutocompleteHost): boolean {
   return host.source?.hasMore ?? false;
 }
 
-/** Computes total for WarAutocomplete. */
-export function total(host: AutocompleteHost): number | undefined {
+/** Computes getTotal for WarAutocomplete. */
+export function getTotal(host: AutocompleteHost): number | undefined {
   return host.source?.total;
 }
 
@@ -53,23 +53,23 @@ export function loadMore(host: AutocompleteHost): void {
   host.source?.loadMore();
 }
 
-/** Executes retry for WarAutocomplete. */
-export function retry(host: AutocompleteHost): void {
+/** Executes applyRetry for WarAutocomplete. */
+export function applyRetry(host: AutocompleteHost): void {
   host.source?.retry();
 }
 
-/** Executes cancelPending for WarAutocomplete. */
-export function cancelPending(host: AutocompleteHost): void {
+/** Executes applyCancelPending for WarAutocomplete. */
+export function applyCancelPending(host: AutocompleteHost): void {
   host.source?.cancel();
 }
 
-/** Computes selectedValue for WarAutocomplete. */
-export function selectedValue(host: AutocompleteHost): unknown {
+/** Computes getSelectedValue for WarAutocomplete. */
+export function getSelectedValue(host: AutocompleteHost): unknown {
   return host.model.value;
 }
 
-/** Computes inputValue for WarAutocomplete. */
-export function inputValue(host: AutocompleteHost): string {
+/** Computes getInputValue for WarAutocomplete. */
+export function getInputValue(host: AutocompleteHost): string {
   return host.model.inputValue;
 }
 
@@ -80,43 +80,43 @@ export function setInputValue(host: AutocompleteHost, text: string): void {
   host.model.setInputValue(String(text), { emitEvent: false });
 }
 
-/** Computes dirty for WarAutocomplete. */
-export function dirty(host: AutocompleteHost): boolean {
+/** Computes isDirty for WarAutocomplete. */
+export function isDirty(host: AutocompleteHost): boolean {
   return host.model.dirty;
 }
 
-/** Computes touched for WarAutocomplete. */
-export function touched(host: AutocompleteHost): boolean {
+/** Computes isTouched for WarAutocomplete. */
+export function isTouched(host: AutocompleteHost): boolean {
   return host.model.touched;
 }
 
-/** Computes pristine for WarAutocomplete. */
-export function pristine(host: AutocompleteHost): boolean {
+/** Computes isPristine for WarAutocomplete. */
+export function isPristine(host: AutocompleteHost): boolean {
   return !host.model.dirty;
 }
 
-/** Executes markAsPristine for WarAutocomplete. */
-export function markAsPristine(host: AutocompleteHost): void {
+/** Executes applyMarkAsPristine for WarAutocomplete. */
+export function applyMarkAsPristine(host: AutocompleteHost): void {
   host.model.markAsPristine();
 }
 
-/** Executes markAsUntouched for WarAutocomplete. */
-export function markAsUntouched(host: AutocompleteHost): void {
+/** Executes applyMarkAsUntouched for WarAutocomplete. */
+export function applyMarkAsUntouched(host: AutocompleteHost): void {
   host.model.markAsUntouched();
 }
 
-/** Computes selectedOption for WarAutocomplete. */
-export function selectedOption(host: AutocompleteHost): unknown {
+/** Computes getSelectedOption for WarAutocomplete. */
+export function getSelectedOption(host: AutocompleteHost): unknown {
   return host.optionModel.selectedItem(host.model.value);
 }
 
-/** Computes form for WarAutocomplete. */
-export function form(host: AutocompleteHost): HTMLFormElement | null {
+/** Computes getForm for WarAutocomplete. */
+export function getForm(host: AutocompleteHost): HTMLFormElement | null {
   return host.internals?.form ?? null;
 }
 
-/** Executes resultsMessage for WarAutocomplete. */
-export function resultsMessage(host: AutocompleteHost, count: number): string {
+/** Executes getResultsMessage for WarAutocomplete. */
+export function getResultsMessage(host: AutocompleteHost, count: number): string {
   const locale = host.locale ?? (host.lang || 'en');
   if (host.formatResultsMessage)
     return host.formatResultsMessage(count, locale);
@@ -134,8 +134,8 @@ export function resultsMessage(host: AutocompleteHost, count: number): string {
     : `${n} results available`;
 }
 
-/** Computes describedBy for WarAutocomplete. */
-export function describedBy(host: AutocompleteHost): string | undefined {
+/** Computes getDescribedBy for WarAutocomplete. */
+export function getDescribedBy(host: AutocompleteHost): string | undefined {
   const ids = [
     host.hint ? `${host.uid}-hint` : '',
     host.shownError ? `${host.uid}-error` : '',
@@ -143,21 +143,21 @@ export function describedBy(host: AutocompleteHost): string | undefined {
   return ids.length > 0 ? ids.join(' ') : undefined;
 }
 
-/** Executes show for WarAutocomplete. */
-export function show(host: AutocompleteHost): void {
+/** Executes applyShow for WarAutocomplete. */
+export function applyShow(host: AutocompleteHost): void {
   host.setOpen(true);
 }
 
-/** Executes hide for WarAutocomplete. */
-export function hide(host: AutocompleteHost): void {
+/** Executes close for WarAutocomplete. */
+export function close(host: AutocompleteHost): void {
   host.setOpen(false);
 }
 
-/** Executes clear for WarAutocomplete. */
-export function clear(host: AutocompleteHost): void {
+/** Executes applyClear for WarAutocomplete. */
+export function applyClear(host: AutocompleteHost): void {
   if (host.multiple) {
     host.multiModel.clear();
-    host.resetQuery();
+    host.applyResetQuery();
     return;
   }
   host.model.clear();
@@ -186,7 +186,7 @@ export function formStateRestoreCallback(host: AutocompleteHost, state: string |
   if (typeof state === 'string') host.model.restore(state);
 }
 
-/** Computes input for WarAutocomplete. */
-export function input(host: AutocompleteHost): HTMLInputElement | null {
+/** Computes getInput for WarAutocomplete. */
+export function getInput(host: AutocompleteHost): HTMLInputElement | null {
   return host.renderRoot.querySelector<HTMLInputElement>('[part=input]');
 }

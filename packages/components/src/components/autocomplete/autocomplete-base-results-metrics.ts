@@ -3,11 +3,11 @@ import { type PropertyValues } from 'lit';
 import { AutocompleteBaseRender } from './autocomplete-base-render.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
 import { AutoCompleteMetrics } from './autocomplete-perf.js';
-import { ariaAutocomplete,computeResults,getMetricsSnapshot,updated } from './autocomplete-results-metrics.js';
+import { getAriaAutocomplete,computeResults,getMetricsSnapshot,updated } from './autocomplete-results-metrics.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
 
 export class AutocompleteBaseResultsMetrics extends AutocompleteBaseRender {
-  protected get ariaAutocomplete(): string { return ariaAutocomplete(getAutocompleteHost(this)); }
+  protected get ariaAutocomplete(): string { return getAriaAutocomplete(getAutocompleteHost(this)); }
 
   protected override updated(changed: PropertyValues<WarAutocomplete>): void { updated(getAutocompleteHost(this), changed); }
 

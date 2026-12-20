@@ -1,10 +1,8 @@
 import type { ButtonGroupHost } from './button-group-host.js';
-import { buttons } from './button-group-layout-state.js';
 import { resolveGroupKey } from './button-group-a11y.js';
-import { current } from './button-group-value-queries.js';
 
-/** Executes focusableTargets for WarButtonGroup. */
-export function focusableTargets(host: ButtonGroupHost): HTMLElement[] {
+/** Executes getFocusableTargets for WarButtonGroup. */
+export function getFocusableTargets(host: ButtonGroupHost): HTMLElement[] {
   const groupDisabled = host.disabled || host.disabledByForm;
   const buttons = host
     .visibleButtons()
@@ -16,8 +14,8 @@ export function focusableTargets(host: ButtonGroupHost): HTMLElement[] {
   ];
   return [...buttons, ...triggers];
 }
-/** Executes recoverFocusIfLost for WarButtonGroup. */
-export function recoverFocusIfLost(
+/** Executes applyRecoverFocusIfLost for WarButtonGroup. */
+export function applyRecoverFocusIfLost(
   host: ButtonGroupHost,
   buttons: HTMLElement[],
   visible: HTMLElement[],
@@ -47,8 +45,8 @@ export function recoverFocusIfLost(
   if (candidate.localName === 'war-button') host.focusButton(candidate);
   else candidate.focus();
 }
-/** Executes announceMembershipDelta for WarButtonGroup. */
-export function announceMembershipDelta(
+/** Executes emitMembershipDelta for WarButtonGroup. */
+export function emitMembershipDelta(
   host: ButtonGroupHost,
   buttons: HTMLElement[],
 ): void {
@@ -90,14 +88,14 @@ export function announceMembershipDelta(
     );
   }
 }
-/** Handles onTipLeave callback for WarButtonGroup. */
-export function onTipLeave(host: ButtonGroupHost, event: PointerEvent): void {
+/** Handles handleTipLeave callback for WarButtonGroup. */
+export function handleTipLeave(host: ButtonGroupHost, event: PointerEvent): void {
   const next = event.relatedTarget;
   if (next instanceof Node && host.tipButton?.contains(next)) return;
   host.hideTip();
 }
-/** Handles onGroupKey callback for WarButtonGroup. */
-export function onGroupKey(host: ButtonGroupHost, event: KeyboardEvent): void {
+/** Handles handleGroupKey callback for WarButtonGroup. */
+export function handleGroupKey(host: ButtonGroupHost, event: KeyboardEvent): void {
   if (host.openMenu) return;
   const command = resolveGroupKey(event, {
     axis: host.axis,
@@ -109,11 +107,11 @@ export function onGroupKey(host: ButtonGroupHost, event: KeyboardEvent): void {
   const currentIndex = targets.findIndex((target) => path.includes(target));
   if (currentIndex < 0 && command !== 'dismiss') return;
 
-  if (command === 'dismiss') return dismissGroupTip(host, event);
-  if (command === 'tooltip') return showGroupTip(host, event, targets[currentIndex]);
+  if (command === 'dismiss') return closeGroupTip(host, event);
+  if (command === 'tooltip') return openGroupTip(host, event, targets[currentIndex]);
   if (targets.length === 0) return;
   event.preventDefault();
-  const nextIndex = pickNextGroupIndex(command, currentIndex, targets.length);
+  const nextIndex = computePickNextGroupIndex(command, currentIndex, targets.length);
   const nextTarget = targets[nextIndex];
   if (!nextTarget) return;
   if (nextTarget.localName === 'war-button') {
@@ -129,14 +127,14 @@ export function onGroupKey(host: ButtonGroupHost, event: KeyboardEvent): void {
   });
 }
 /** Hides the open tip when the dismiss key is pressed. */
-function dismissGroupTip(host: ButtonGroupHost, event: KeyboardEvent): void {
+function closeGroupTip(host: ButtonGroupHost, event: KeyboardEvent): void {
   if (host.tip) {
     host.hideTip();
     host.emit('button-group-key', { key: event.key, action: 'dismiss' });
   }
 }
 /** Shows the tooltip of the focused button when the tooltip key is pressed. */
-function showGroupTip(host: ButtonGroupHost, event: KeyboardEvent, current: HTMLElement | undefined): void {
+function openGroupTip(host: ButtonGroupHost, event: KeyboardEvent, current: HTMLElement | undefined): void {
   if (
     current?.localName === 'war-button' &&
     current.hasAttribute('tooltip')
@@ -151,7 +149,7 @@ function showGroupTip(host: ButtonGroupHost, event: KeyboardEvent, current: HTML
   }
 }
 /** Resolves the index the navigation command moves focus to. */
-function pickNextGroupIndex(command: string, currentIndex: number, count: number): number {
+function computePickNextGroupIndex(command: string, currentIndex: number, count: number): number {
   let nextIndex = currentIndex;
   if (command === 'next') nextIndex = (currentIndex + 1) % count;
   else if (command === 'prev')
@@ -160,8 +158,8 @@ function pickNextGroupIndex(command: string, currentIndex: number, count: number
   else if (command === 'last') nextIndex = count - 1;
   return nextIndex;
 }
-/** Executes triggerShortcutButton for WarButtonGroup. */
-export function triggerShortcutButton(
+/** Executes applyTriggerShortcutButton for WarButtonGroup. */
+export function applyTriggerShortcutButton(
   host: ButtonGroupHost,
   button: HTMLElement,
   index: number,

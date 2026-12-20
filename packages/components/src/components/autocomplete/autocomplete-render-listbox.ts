@@ -86,8 +86,8 @@ export function renderListbox(
             ? { blockSize: `${host.listHeight}px`, maxBlockSize: 'none' }
             : {},
         )}
-        @scroll=${host.onScroll}
-        @pointerdown=${host.onSheetPointerDown}
+        @scroll=${host.handleScroll}
+        @pointerdown=${host.handleSheetPointerDown}
         @touchmove=${() => {
           if (
             host.hideKeyboardOnScroll &&

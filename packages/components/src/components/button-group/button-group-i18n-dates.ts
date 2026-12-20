@@ -1,5 +1,5 @@
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
-import { type WarButtonGroupDateOptions, withNumberingSystem, SUNDAY_REGIONS, SATURDAY_REGIONS, type WarButtonGroupQuantityOptions, IMPERIAL_CONVERSIONS } from './button-group-i18n-formatting.js';
+import { type WarButtonGroupDateOptions, computeWithNumberingSystem, SUNDAY_REGIONS, SATURDAY_REGIONS, type WarButtonGroupQuantityOptions, IMPERIAL_CONVERSIONS } from './button-group-i18n-formatting.js';
 
 function resolveRelativeOffset(
   date: Date,
@@ -56,7 +56,7 @@ export function formatButtonGroupDate(
   if (value === undefined || value === '') return undefined;
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return undefined;
-  const locale = withNumberingSystem(options.locale, options.numberingSystem);
+  const locale = computeWithNumberingSystem(options.locale, options.numberingSystem);
 
   if (options.relative) {
     const reference =
@@ -103,7 +103,7 @@ export function formatButtonGroupDate(
  * Returns the first day of the week (`0` = Sunday, `1` = Monday, `6` = Saturday)
  * for the given BCP 47 locale using platform week info with a regional fallback.
  */
-export function weekStartForLocale(locale: string): number {
+export function getWeekStartForLocale(locale: string): number {
   const normalized = resolveLocale(locale);
   try {
     const loc = new Intl.Locale(normalized) as Intl.Locale & {
@@ -138,7 +138,7 @@ export function formatButtonGroupQuantity(
   options: WarButtonGroupQuantityOptions,
 ): string {
   if (!Number.isFinite(amount)) return '';
-  const targetLocale = withNumberingSystem(
+  const targetLocale = computeWithNumberingSystem(
     options.locale,
     options.numberingSystem,
   );
@@ -157,9 +157,7 @@ export function formatButtonGroupQuantity(
   }
 
   if (options.unit) {
-    let targetUnit = options.unit.trim().toLowerCase();
-    let converted;
-    ({ converted, targetUnit } = computeConverted(amount, options, targetUnit));
+    const { converted, targetUnit } = computeConverted(amount, options, options.unit.trim().toLowerCase());
     try {
       return new Intl.NumberFormat(targetLocale, {
         ...extra,

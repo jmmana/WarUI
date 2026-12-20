@@ -1,6 +1,5 @@
 import type { MultiSelectAdvisory } from './ms-perf.js';
 import type { MultiSelectHost } from './multi-select-host.js';
-import type { WarMultiSelect } from './war-multi-select.js';
 import { multiSelectAdvisories } from './ms-perf.js';
 
 /** Executes mark for WarMultiSelect. */

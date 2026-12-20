@@ -55,7 +55,7 @@ export interface WarButtonGroupQuantityOptions {
 
 
 /** A lengthened accented pseudo-locale rendering (`[... !!!]`) to test truncation, overflow and hardcoded text. */
-export function toPseudoLocale(text: string): string {
+export function computeToPseudoLocale(text: string): string {
   return pseudoLocaleText(text);
 }
 
@@ -92,7 +92,7 @@ export const SATURDAY_REGIONS = new Set(['EG', 'QA', 'KW', 'BH', 'OM', 'IR']);
 
 
 /** Returns a canonical BCP 47 tag when valid, or `undefined`. */
-export function validBcp47(value: unknown): string | undefined {
+export function getValidBcp47(value: unknown): string | undefined {
   if (typeof value !== 'string' || !value.trim()) return undefined;
   try {
     return Intl.getCanonicalLocales(value.trim())[0];
@@ -103,7 +103,7 @@ export function validBcp47(value: unknown): string | undefined {
 
 
 /** Applies a numbering system extension (such as `arab` or `deva`) when supported. */
-export function withNumberingSystem(
+export function computeWithNumberingSystem(
   locale: string,
   numberingSystem?: string,
 ): string {
@@ -123,7 +123,7 @@ export function withNumberingSystem(
 
 
 /** Normalises native/mixed decimal digits in numeric inputs into a finite number. */
-export function normalizeNumericInput(
+export function computeNormalizeNumericInput(
   raw: string | number | null | undefined,
 ): number | undefined {
   if (typeof raw === 'number') return Number.isFinite(raw) ? raw : undefined;
@@ -145,7 +145,7 @@ export function formatButtonGroupNumber(
   },
 ): string {
   if (!Number.isFinite(value)) return '';
-  const targetLocale = withNumberingSystem(
+  const targetLocale = computeWithNumberingSystem(
     options.locale,
     options.numberingSystem,
   );

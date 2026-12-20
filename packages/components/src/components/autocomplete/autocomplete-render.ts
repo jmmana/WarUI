@@ -9,7 +9,6 @@ import {
 import { renderGhost } from './autocomplete-render-ghost.js';
 import { renderComboInput } from './autocomplete-render-input.js';
 import { renderListbox } from './autocomplete-render-listbox.js';
-import type { WarAutocomplete } from './war-autocomplete.js';
 
 /** Executes render for WarAutocomplete. */
 export function render(host: AutocompleteHost) {

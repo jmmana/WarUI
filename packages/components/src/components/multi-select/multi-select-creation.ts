@@ -1,10 +1,8 @@
 import type { MultiSelectPasteSummary } from './ms-create.js';
 import type { MultiSelectHost } from './multi-select-host.js';
-import type { WarMultiSelect } from './war-multi-select.js';
 import { multiSelectCheckEntry, multiSelectPasteSummary, multiSelectSplitPaste } from './ms-create.js';
 import { multiSelectNormalizeOptions } from './ms-options.js';
 import { MULTI_SELECT_MODERATE_POLICY, MULTI_SELECT_STRICT_POLICY, multiSelectParsePaste, multiSelectSanitizeHtml, multiSelectSanitizeText } from './ms-safety.js';
-import { html } from 'lit';
 
 /** Handles onPaste callback for WarMultiSelect. */
 export function onPaste(host: MultiSelectHost, event: ClipboardEvent): void {

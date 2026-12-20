@@ -35,13 +35,13 @@ export function syncDataSource(
     changed.has('streamMode') ||
     changed.has('staleWhileRevalidate')
   ) {
-    if (host.effectiveDataSource()) host.setupSource();
-    else host.teardownSource();
+    if (host.getEffectiveDataSource()) host.applySetupSource();
+    else host.applyTeardownSource();
   }
 }
 
 /** Applies the loaded-items cap and returns the items to show. */
-export function evictLoadedItems(host: AutocompleteHost) {
+export function getEvictLoadedItems(host: AutocompleteHost) {
   let asyncItems = host.source?.results;
   if (
     asyncItems &&

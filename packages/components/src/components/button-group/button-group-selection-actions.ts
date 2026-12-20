@@ -1,5 +1,4 @@
 import type { ButtonGroupHost } from './button-group-host.js';
-import { text } from './button-group-slot-content.js';
 import {
   type LimitKind,
   sameList,
@@ -11,11 +10,9 @@ import type {
   WarButtonGroupChangeSource,
   WarButtonGroupChange,
 } from './button-group-types.js';
-import { current, limits } from './button-group-value-queries.js';
-import { buttons } from './button-group-layout-state.js';
 
-/** Executes say for WarButtonGroup. */
-export function say(host: ButtonGroupHost, text: string): void {
+/** Executes emitSay for WarButtonGroup. */
+export function emitSay(host: ButtonGroupHost, text: string): void {
   host.activeClock.clearTimeout(host.feedbackTimer);
   host.feedback = text;
   if (text) {
@@ -26,8 +23,8 @@ export function say(host: ButtonGroupHost, text: string): void {
     );
   }
 }
-/** Executes refuse for WarButtonGroup. */
-export function refuse(
+/** Executes applyRefuse for WarButtonGroup. */
+export function applyRefuse(
   host: ButtonGroupHost,
   kind: LimitKind,
   value: unknown,
@@ -44,8 +41,8 @@ export function setSelection(host: ButtonGroupHost, next: unknown[]): void {
   host.value = next[0];
   host.values = [...next];
 }
-/** Executes request for WarButtonGroup. */
-export function request(
+/** Executes applyRequest for WarButtonGroup. */
+export function applyRequest(
   host: ButtonGroupHost,
   list: unknown[],
   source: WarButtonGroupChangeSource,
@@ -130,8 +127,8 @@ export function toggle(host: ButtonGroupHost, value: unknown): boolean {
   }
   return done;
 }
-/** Handles onClick callback for WarButtonGroup. */
-export function onClick(host: ButtonGroupHost, event: MouseEvent): void {
+/** Handles handleClick callback for WarButtonGroup. */
+export function handleClick(host: ButtonGroupHost, event: MouseEvent): void {
   if (event.defaultPrevented || host.disabledByForm) return;
   const buttons = host.buttons();
   const path = event.composedPath();

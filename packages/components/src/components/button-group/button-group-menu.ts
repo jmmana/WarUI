@@ -2,29 +2,29 @@ import type { ButtonGroupHost } from './button-group-host.js';
 import type { WarButtonGroupMenu } from './button-group-types.js';
 import { MENU_ITEM } from './button-group-constants.js';
 
-/** Computes openedMenu for WarButtonGroup. */
-export function openedMenu(host: ButtonGroupHost): WarButtonGroupMenu | null {
+/** Computes getOpenedMenu for WarButtonGroup. */
+export function getOpenedMenu(host: ButtonGroupHost): WarButtonGroupMenu | null {
   return host.openMenu;
 }
-/** Computes overflowedButtons for WarButtonGroup. */
-export function overflowedButtons(
+/** Computes getOverflowedButtons for WarButtonGroup. */
+export function getOverflowedButtons(
   host: ButtonGroupHost,
 ): readonly HTMLElement[] {
   return host.buttons().filter((button) => host.overflowed.has(button));
 }
-/** Executes showMenu for WarButtonGroup. */
-export function showMenu(
+/** Executes openMenuSource for WarButtonGroup. */
+export function openMenuSource(
   host: ButtonGroupHost,
   source: WarButtonGroupMenu,
 ): boolean {
   return host.toggleMenu(source, true);
 }
-/** Executes hideMenu for WarButtonGroup. */
-export function hideMenu(host: ButtonGroupHost): void {
+/** Executes closeMenu for WarButtonGroup. */
+export function closeMenu(host: ButtonGroupHost): void {
   host.toggleMenu(null, false);
 }
-/** Executes trigger for WarButtonGroup. */
-export function trigger(
+/** Executes getTrigger for WarButtonGroup. */
+export function getTrigger(
   host: ButtonGroupHost,
   kind: WarButtonGroupMenu,
 ): HTMLElement | null {
@@ -34,8 +34,8 @@ export function trigger(
     ) ?? null
   );
 }
-/** Executes panel for WarButtonGroup. */
-export function panel(
+/** Executes getPanel for WarButtonGroup. */
+export function getPanel(
   host: ButtonGroupHost,
   kind: WarButtonGroupMenu,
 ): HTMLElement | null {
@@ -45,8 +45,8 @@ export function panel(
     ) ?? null
   );
 }
-/** Executes menuItems for WarButtonGroup. */
-export function menuItems(
+/** Executes getMenuItems for WarButtonGroup. */
+export function getMenuItems(
   host: ButtonGroupHost,
   kind: WarButtonGroupMenu,
 ): HTMLElement[] {
@@ -128,8 +128,8 @@ export function toggleMenu(
   }
   return true;
 }
-/** Handles onTriggerClick callback for WarButtonGroup. */
-export function onTriggerClick(host: ButtonGroupHost, event: Event): void {
+/** Handles handleTriggerClick callback for WarButtonGroup. */
+export function handleTriggerClick(host: ButtonGroupHost, event: Event): void {
   const kind = (event.currentTarget as HTMLElement).dataset
     .kind as WarButtonGroupMenu;
   if (host.openMenu === kind) host.hideMenu();
@@ -138,8 +138,8 @@ export function onTriggerClick(host: ButtonGroupHost, event: Event): void {
     if (!host.showMenu(kind)) host.focusOnOpen = false;
   }
 }
-/** Handles onTriggerKey callback for WarButtonGroup. */
-export function onTriggerKey(
+/** Handles handleTriggerKey callback for WarButtonGroup. */
+export function handleTriggerKey(
   host: ButtonGroupHost,
   event: KeyboardEvent,
 ): void {
@@ -154,8 +154,8 @@ export function onTriggerKey(
     if (!host.showMenu(kind)) host.focusOnOpen = false;
   }
 }
-/** Handles onPanelKey callback for WarButtonGroup. */
-export function onPanelKey(host: ButtonGroupHost, event: KeyboardEvent): void {
+/** Handles handlePanelKey callback for WarButtonGroup. */
+export function handlePanelKey(host: ButtonGroupHost, event: KeyboardEvent): void {
   const kind = host.openMenu;
   if (!kind) return;
   const items = host.menuItems(kind);
@@ -184,8 +184,8 @@ export function onPanelKey(host: ButtonGroupHost, event: KeyboardEvent): void {
     host.trigger(kind)?.focus();
   } else if (event.key === 'Tab') host.hideMenu();
 }
-/** Handles onFocusOut callback for WarButtonGroup. */
-export function onFocusOut(host: ButtonGroupHost, event: FocusEvent): void {
+/** Handles handleFocusOut callback for WarButtonGroup. */
+export function handleFocusOut(host: ButtonGroupHost, event: FocusEvent): void {
   const next = event.relatedTarget;
   if (
     host.openMenu &&
@@ -196,8 +196,8 @@ export function onFocusOut(host: ButtonGroupHost, event: FocusEvent): void {
     host.hideMenu();
   }
 }
-/** Executes activate for WarButtonGroup. */
-export function activate(host: ButtonGroupHost, button: HTMLElement): void {
+/** Executes applyActivate for WarButtonGroup. */
+export function applyActivate(host: ButtonGroupHost, button: HTMLElement): void {
   const blocked =
     button.hasAttribute('disabled') ||
     button.hasAttribute('soft-disabled') ||

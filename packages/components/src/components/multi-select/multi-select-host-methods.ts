@@ -1,4 +1,4 @@
-import { html, nothing } from 'lit';
+import { nothing } from 'lit';
 import { BulkSelection } from '@warlockcode/warui-core/listbox/bulk-selection';
 import type { GroupHeaderRow } from '@warlockcode/warui-core/listbox/group-model';
 import { VirtualAxis } from '@warlockcode/warui-core/virtualizer/axis';

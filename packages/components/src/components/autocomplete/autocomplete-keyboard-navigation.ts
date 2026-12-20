@@ -1,7 +1,7 @@
 import type { AutocompleteHost } from './autocomplete-host.js';
 
 /** Handles ArrowDown: opens the list, loads more or moves down. */
-export function onArrowDownKey(host: AutocompleteHost, event: KeyboardEvent): void {
+export function handleArrowDownKey(host: AutocompleteHost, event: KeyboardEvent): void {
   if (host.arrowKeysNavigateGridWhenClosed && !host.open) return;
   event.preventDefault();
   if (
@@ -19,7 +19,7 @@ export function onArrowDownKey(host: AutocompleteHost, event: KeyboardEvent): vo
 }
 
 /** Handles ArrowUp: opens the list or moves up. */
-export function onArrowUpKey(host: AutocompleteHost, event: KeyboardEvent): void {
+export function handleArrowUpKey(host: AutocompleteHost, event: KeyboardEvent): void {
   if (host.arrowKeysNavigateGridWhenClosed && !host.open) return;
   event.preventDefault();
   if (!host.open) {
@@ -29,7 +29,7 @@ export function onArrowUpKey(host: AutocompleteHost, event: KeyboardEvent): void
 }
 
 /** Handles Home and End inside the list. */
-export function onHomeEndKey(host: AutocompleteHost, event: KeyboardEvent): void {
+export function handleHomeEndKey(host: AutocompleteHost, event: KeyboardEvent): void {
   if (
     host.homeEndTarget === 'list' &&
     host.open &&
@@ -45,7 +45,7 @@ export function onHomeEndKey(host: AutocompleteHost, event: KeyboardEvent): void
 }
 
 /** Handles Enter: chooses the active option or commits. */
-export function onEnterKey(host: AutocompleteHost, event: KeyboardEvent): void {
+export function handleEnterKey(host: AutocompleteHost, event: KeyboardEvent): void {
   const active = host.tracker.active;
   if (host.open && active) {
     event.preventDefault();
@@ -57,7 +57,7 @@ export function onEnterKey(host: AutocompleteHost, event: KeyboardEvent): void {
 }
 
 /** Handles Escape: closes the list or clears the input. */
-export function onEscapeKey(host: AutocompleteHost, event: KeyboardEvent): void {
+export function handleEscapeKey(host: AutocompleteHost, event: KeyboardEvent): void {
   const result = host.model.escape(host.open);
   if (host.open) {
     event.preventDefault();
@@ -66,12 +66,12 @@ export function onEscapeKey(host: AutocompleteHost, event: KeyboardEvent): void 
 }
 
 /** Handles Tab: commits the active option when configured, then closes. */
-export function onTabKey(host: AutocompleteHost): void {
+export function handleTabKey(host: AutocompleteHost): void {
   const active = host.tracker.active;
   const tab =
     host.tabBehavior ?? (host.selectOnTab ? 'commit' : 'discard');
   if (tab === 'commit' && host.open && active && !active.disabled) {
-    if (host.multiple) host.multiChoose(active);
+    if (host.multiple) host.applyMultiChoose(active);
     else host.model.select(host.optionModel.committedOf(active));
   }
   host.setOpen(false);
@@ -84,17 +84,17 @@ export function handleNavigationKey(
 ): void {
   switch (event.key) {
     case 'ArrowDown':
-      return onArrowDownKey(host, event);
+      return handleArrowDownKey(host, event);
     case 'ArrowUp':
-      return onArrowUpKey(host, event);
+      return handleArrowUpKey(host, event);
     case 'Home':
     case 'End':
-      return onHomeEndKey(host, event);
+      return handleHomeEndKey(host, event);
     case 'Enter':
-      return onEnterKey(host, event);
+      return handleEnterKey(host, event);
     case 'Escape':
-      return onEscapeKey(host, event);
+      return handleEscapeKey(host, event);
     case 'Tab':
-      return onTabKey(host);
+      return handleTabKey(host);
   }
 }

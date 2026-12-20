@@ -1,10 +1,10 @@
-import { type WarButtonGroupSampling, type WarButtonGroupWindowResult, BUTTON_GROUP_SAMPLING_METHODS, sharedButtonGroupNumberFormat, summariseButtonGroupCount } from './button-group-reliability-clock.js';
+import { type WarButtonGroupSampling, type WarButtonGroupWindowResult, BUTTON_GROUP_SAMPLING_METHODS, createButtonGroupNumberFormat, computeSummariseButtonGroupCount } from './button-group-reliability-clock.js';
 
 /**
  * Windows or uniformly samples a large dataset of buttons/items so rendering
  * stays bounded while always reporting the exact count of hidden items.
  */
-export function windowButtonGroupItems<T>(
+export function computeWindowButtonGroupItems<T>(
   items: readonly T[],
   options: {
     maxPoints?: number;
@@ -21,7 +21,7 @@ export function windowButtonGroupItems<T>(
       ? (options.method as WarButtonGroupSampling)
       : 'window';
   const limit = Math.trunc(Number(options.maxPoints));
-  const fmt = sharedButtonGroupNumberFormat(options.locale);
+  const fmt = createButtonGroupNumberFormat(options.locale);
   if (!(limit > 0) || total <= limit) {
     return {
       visible: items,
@@ -34,8 +34,8 @@ export function windowButtonGroupItems<T>(
         total === 0 ? 'No items' : `Showing all ${fmt.format(total)} items`,
     };
   }
-  if (method === 'sample') return sampleButtonGroupItems(items, limit, fmt, method);
-  return pageButtonGroupItems(items, limit, fmt, method, options);
+  if (method === 'sample') return computeSampleButtonGroupItems(items, limit, fmt, method);
+  return computePageButtonGroupItems(items, limit, fmt, method, options);
 }
 
 
@@ -107,7 +107,7 @@ export let visibilityTargets = 0;
  * Observes container size through a single shared `ResizeObserver` across all
  * `war-button-group` instances. Disconnects automatically when the last target leaves.
  */
-export function observeButtonGroupSize(
+export function createButtonGroupSizeObserver(
   element: Element,
   listener: SizeListener,
 ): () => void {
@@ -161,7 +161,7 @@ export function observeButtonGroupSize(
  * Observes visibility through a single shared `IntersectionObserver` across
  * all `war-button-group` instances. Falls back to immediately visible when unavailable.
  */
-export function observeButtonGroupVisibility(
+export function createButtonGroupVisibilityObserver(
   element: Element,
   listener: (visible: boolean) => void,
 ): () => void {
@@ -213,7 +213,7 @@ export function observeButtonGroupVisibility(
 }
 
 /** Evenly samples the items down to the limit and summarises the result. */
-function sampleButtonGroupItems<T>(items: readonly T[], limit: number, fmt: Intl.NumberFormat, method: WarButtonGroupSampling): WarButtonGroupWindowResult<T> {
+function computeSampleButtonGroupItems<T>(items: readonly T[], limit: number, fmt: Intl.NumberFormat, method: WarButtonGroupSampling): WarButtonGroupWindowResult<T> {
   const total = items.length;
     const sampled: T[] = [];
     const stride = (total - 1) / Math.max(1, limit - 1);
@@ -234,7 +234,7 @@ function sampleButtonGroupItems<T>(items: readonly T[], limit: number, fmt: Intl
 }
 
 /** Slices the items from the requested offset and summarises the page. */
-function pageButtonGroupItems<T>(items: readonly T[], limit: number, fmt: Intl.NumberFormat, method: WarButtonGroupSampling, options: { offset?: number; locale?: string }): WarButtonGroupWindowResult<T> {
+function computePageButtonGroupItems<T>(items: readonly T[], limit: number, fmt: Intl.NumberFormat, method: WarButtonGroupSampling, options: { offset?: number; locale?: string }): WarButtonGroupWindowResult<T> {
   const total = items.length;
   const maxOffset = Math.max(0, total - limit);
   const offset = Math.min(
@@ -245,7 +245,7 @@ function pageButtonGroupItems<T>(items: readonly T[], limit: number, fmt: Intl.N
   const hidden = total - visible.length;
   const summary =
     method === 'cap' || method === 'compact'
-      ? `${summariseButtonGroupCount(total, { maxPoints: limit, sampling: method, locale: options.locale }).text} (${fmt.format(hidden)} hidden)`
+      ? `${computeSummariseButtonGroupCount(total, { maxPoints: limit, sampling: method, locale: options.locale }).text} (${fmt.format(hidden)} hidden)`
       : `Showing ${fmt.format(offset + 1)}–${fmt.format(offset + visible.length)} of ${fmt.format(total)} items (${fmt.format(hidden)} hidden)`;
   return {
     visible,

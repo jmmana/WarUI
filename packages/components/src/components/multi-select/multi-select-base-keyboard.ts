@@ -21,7 +21,7 @@ export class MultiSelectBaseKeyboard extends MultiSelectBaseGroups {
   setKeyboardInset(layoutHeight: number, visualHeight: number): number { return setKeyboardInset(getMultiSelectHost(this), layoutHeight, visualHeight); }
 
   /** Keyboard bindings for the guidance table (A26-F07). */
-  keyboardTable(): readonly MultiSelectKeyRow[] { return keyboardTable(getMultiSelectHost(this)); }
+  keyboardTable(): readonly MultiSelectKeyRow[] { return keyboardTable(); }
 
   private kbGroupOptions(key: string): OptionItem<unknown>[] { return kbGroupOptions(getMultiSelectHost(this), key); }
 
@@ -31,7 +31,7 @@ export class MultiSelectBaseKeyboard extends MultiSelectBaseGroups {
 
   private activate(index: number): void { activate(getMultiSelectHost(this), index); }
 
-  private get apple(): boolean { return apple(getMultiSelectHost(this)); }
+  private get apple(): boolean { return apple(); }
 
   /** Live-region text of a keyboard action (A12-F25). */
   private keySay(key: MultiSelectKeyMessageKey, params: Record<string, string | number> = {},): void { keySay(getMultiSelectHost(this), key, params); }

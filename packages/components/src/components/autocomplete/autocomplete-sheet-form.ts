@@ -4,7 +4,7 @@ import type { AutocompleteHost } from './autocomplete-host.js';
 import { autoCompleteMatchesWordStart,autoCompleteSafeLocale } from './autocomplete-i18n.js';
 
 /** Searches the engine, reusing the memoized hits when enabled. */
-function searchHits(host: AutocompleteHost, query: string) {
+function getSearchHits(host: AutocompleteHost, query: string) {
   const key = `${query}\u0000${host.maxResults ?? ''}`;
   let hits: ReturnType<typeof host.engine.search>['hits'];
   if (host.memoizeFilter) {
@@ -26,8 +26,8 @@ function searchHits(host: AutocompleteHost, query: string) {
   return hits;
 }
 
-/** Executes filterOptions for WarAutocomplete. */
-export function filterOptions(host: AutocompleteHost, query: string): readonly OptionItem<unknown>[] {
+/** Executes computeFilterOptions for WarAutocomplete. */
+export function computeFilterOptions(host: AutocompleteHost, query: string): readonly OptionItem<unknown>[] {
   const mode = host.filterSide ?? (host.source ? 'server' : 'client');
   if (mode === 'server') return host.optionModel.options;
   if (
@@ -41,7 +41,7 @@ export function filterOptions(host: AutocompleteHost, query: string): readonly O
         autoCompleteMatchesWordStart(o.label, query, host.locale),
     );
     host.totalMatches = all.length;
-    return host.collated(all);
+    return host.getCollated(all);
   }
   if (host.filterPredicate) {
     const fn = host.filterPredicate;
@@ -61,18 +61,18 @@ export function filterOptions(host: AutocompleteHost, query: string): readonly O
     host.totalMatches = all.length;
     return (host.maxResults ?? 0) > 0 ? all.slice(0, host.maxResults) : all;
   }
-  let hits = searchHits(host, query);
+  let hits = getSearchHits(host, query);
   host.totalMatches = hits.length;
   if ((host.maxResults ?? 0) > 0) hits = hits.slice(0, host.maxResults);
   const labelField = (host.searchFields ?? ['label']).indexOf('label');
   for (const hit of hits)
     if (labelField >= 0 && hit.field === labelField && hit.ranges.length > 0)
       host.matchRanges.set(hit.option.id, hit.ranges);
-  return host.collated(hits.map((h) => h.option));
+  return host.getCollated(hits.map((h) => h.option));
 }
 
-/** Executes collated for WarAutocomplete. */
-export function collated(host: AutocompleteHost, options: readonly OptionItem<unknown>[],): readonly OptionItem<unknown>[] {
+/** Executes getCollated for WarAutocomplete. */
+export function getCollated(host: AutocompleteHost, options: readonly OptionItem<unknown>[],): readonly OptionItem<unknown>[] {
   if (!host.collate) return options;
   const collator = new Intl.Collator(
     autoCompleteSafeLocale(host.locale),
@@ -82,7 +82,7 @@ export function collated(host: AutocompleteHost, options: readonly OptionItem<un
 }
 
 /** Executes renderSuffix for WarAutocomplete. */
-export function renderSuffix(host: AutocompleteHost): unknown {
+export function renderSuffix(): unknown {
   return nothing;
 }
 
@@ -134,7 +134,7 @@ export function setOpen(host: AutocompleteHost, open: boolean): void {
     return;
   host.open = open;
   if (open) {
-    host.everOpened = true;
+    host.isEverOpened = true;
     if (host.scrollRestoration)
       queueMicrotask(() =>
         host.setScrollState({ scrollTop: host.savedScroll }),
@@ -143,19 +143,19 @@ export function setOpen(host: AutocompleteHost, open: boolean): void {
     const at = selected ? host.results.indexOf(selected) : -1;
     host.tracker.setActiveIndex(host.autoHighlight && at < 0 ? 0 : at);
     host.emit('open', undefined);
-    queueMicrotask(() => host.sheetOpened());
+    queueMicrotask(() => host.applySheetOpened());
   } else {
     if (host.scrollRestoration)
       host.savedScroll = host.getScrollState().scrollTop;
     host.tracker.setActiveIndex(-1);
     if (host.cancelOnClose && host.source?.loading) host.source.cancel();
     host.emit('close', undefined);
-    host.sheetClosed();
+    host.applySheetClosed();
   }
 }
 
-/** Computes inSheetMode for WarAutocomplete. */
-export function inSheetMode(host: AutocompleteHost): boolean {
+/** Computes isInSheetMode for WarAutocomplete. */
+export function isInSheetMode(host: AutocompleteHost): boolean {
   return host.presentation === 'sheet' || host.presentation === 'fullscreen';
 }
 
@@ -164,8 +164,8 @@ export function getPresentation(host: AutocompleteHost): string {
   return host.presentation;
 }
 
-/** Executes buzz for WarAutocomplete. */
-export function buzz(host: AutocompleteHost, kind: 'selection' | 'threshold'): void {
+/** Executes emitBuzz for WarAutocomplete. */
+export function emitBuzz(host: AutocompleteHost, kind: 'selection' | 'threshold'): void {
   if (
     host.haptics === 'off' ||
     (host.haptics !== 'all' && host.haptics !== kind) ||

@@ -3,7 +3,6 @@ import { getMultiSelectHost } from './multi-select-host.js';
 import { getActiveOption, setActiveOption, moveActive } from './multi-select-focus.js';
 import { nativeActive, getFocusedPart } from './multi-select-focus.js';
 import { focus } from './multi-select-focus.js';
-import { move } from './multi-select-selection.js';
 import { focusTag } from './multi-select-focus.js';
 import { onWindowBlur } from './multi-select-focus.js';
 import { onFocusout } from './multi-select-focus.js';

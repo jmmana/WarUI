@@ -2,23 +2,23 @@ import type { GroupHeaderRow } from '@warlockcode/warui-core/listbox/group-model
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { AutocompleteBaseKeyboard } from './autocomplete-base-keyboard.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
-import { flatGroupRows,groupVirtual,onFocusout,onKeydown,onScroll,optionHeightFor,virtualActive } from './autocomplete-keyboard-virtual.js';
+import { getFlatGroupRows,isGroupVirtual,handleFocusout,handleKeydown,handleScroll,getOptionHeightFor,isVirtualActive } from './autocomplete-keyboard-virtual.js';
 
 export class AutocompleteBaseKeyboardVirtual extends AutocompleteBaseKeyboard {
-  protected onKeydown = (event: KeyboardEvent): void => onKeydown(getAutocompleteHost(this), event);
+  protected onKeydown = (event: KeyboardEvent): void => handleKeydown(getAutocompleteHost(this), event);
 
-  protected onFocusout = (event: FocusEvent): void => onFocusout(getAutocompleteHost(this), event);
+  protected onFocusout = (event: FocusEvent): void => handleFocusout(getAutocompleteHost(this), event);
 
-  protected get virtualActive(): boolean { return virtualActive(getAutocompleteHost(this)); }
+  protected get virtualActive(): boolean { return isVirtualActive(getAutocompleteHost(this)); }
 
   /** Virtual scrolling over a grouped list: headers and options are rows of one window. */
-  protected get groupVirtual(): boolean { return groupVirtual(getAutocompleteHost(this)); }
+  protected get groupVirtual(): boolean { return isGroupVirtual(getAutocompleteHost(this)); }
 
   /** Header and option rows of the grouped list, in order (the "more" rows are left out). */
-  private flatGroupRows(): (GroupHeaderRow | OptionItem<unknown>)[] { return flatGroupRows(getAutocompleteHost(this)); }
+  private getFlatGroupRows(): (GroupHeaderRow | OptionItem<unknown>)[] { return getFlatGroupRows(getAutocompleteHost(this)); }
 
   /** Height of one row: from `getOptionHeight`, else the estimate or `itemHeight`. */
-  protected optionHeightFor(option: OptionItem<unknown>, index: number,): number { return optionHeightFor(getAutocompleteHost(this), option, index); }
+  protected optionHeightFor(option: OptionItem<unknown>, index: number,): number { return getOptionHeightFor(getAutocompleteHost(this), option, index); }
 
-  private readonly onScroll = (event: Event): void => onScroll(getAutocompleteHost(this), event);
+  private readonly handleScroll = (event: Event): void => handleScroll(getAutocompleteHost(this), event);
 }

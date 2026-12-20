@@ -1,4 +1,4 @@
-import { html, nothing } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { toPseudoLocale } from './button-group-i18n.js';
 import { warButtonGroupTestHooks, type WarButtonGroupWindowResult } from './button-group-reliability.js';
@@ -80,7 +80,7 @@ function renderGroupStatusTrail(host: ButtonGroupHost, scope: GroupRenderScope) 
 }
 
 /** Applies render group status of render group status core for renderGroupStatus. */
-function applyRenderGroupStatusOfRenderGroupStatusCore(showTextAlt: boolean, host: ButtonGroupHost, textAlt: string): any {
+function applyRenderGroupStatusOfRenderGroupStatusCore(showTextAlt: boolean, host: ButtonGroupHost, textAlt: string): TemplateResult | typeof nothing {
   return showTextAlt
     ? html`<div
           part="text-alternative"
@@ -93,7 +93,7 @@ function applyRenderGroupStatusOfRenderGroupStatusCore(showTextAlt: boolean, hos
 }
 
 /** Applies render group status of render group status head for renderGroupStatus. */
-function applyRenderGroupStatusOfRenderGroupStatusHead(host: ButtonGroupHost): any {
+function applyRenderGroupStatusOfRenderGroupStatusHead(host: ButtonGroupHost): TemplateResult | typeof nothing {
   return host.loadingFeature
     ? html`<span
           part="feature-placeholder"
@@ -106,7 +106,7 @@ function applyRenderGroupStatusOfRenderGroupStatusHead(host: ButtonGroupHost): a
 }
 
 /** Applies render group status of render group status tail for renderGroupStatus. */
-function applyRenderGroupStatusOfRenderGroupStatusTail(guidance: string): any {
+function applyRenderGroupStatusOfRenderGroupStatusTail(guidance: string): TemplateResult | typeof nothing {
   return guidance
     ? html`<span
           part="state-message"
@@ -119,7 +119,7 @@ function applyRenderGroupStatusOfRenderGroupStatusTail(guidance: string): any {
 }
 
 /** Applies render group status of render group status rest for renderGroupStatus. */
-function applyRenderGroupStatusOfRenderGroupStatusRest(windowResult: WarButtonGroupWindowResult<HTMLElement>): any {
+function applyRenderGroupStatusOfRenderGroupStatusRest(windowResult: WarButtonGroupWindowResult<HTMLElement>): TemplateResult | typeof nothing {
   return windowResult.summarised
     ? html`<span
           part="summary"
@@ -132,7 +132,7 @@ function applyRenderGroupStatusOfRenderGroupStatusRest(windowResult: WarButtonGr
 }
 
 /** Applies render group status of render group status main for renderGroupStatus. */
-function applyRenderGroupStatusOfRenderGroupStatusMain(host: ButtonGroupHost): any {
+function applyRenderGroupStatusOfRenderGroupStatusMain(host: ButtonGroupHost): TemplateResult | typeof nothing {
   return host.undoing
     ? html`<span>${host.undoing.message}</span
             ><button
@@ -147,7 +147,7 @@ function applyRenderGroupStatusOfRenderGroupStatusMain(host: ButtonGroupHost): a
 }
 
 /** Applies render group status of render group status late for renderGroupStatus. */
-function applyRenderGroupStatusOfRenderGroupStatusLate(host: ButtonGroupHost): any {
+function applyRenderGroupStatusOfRenderGroupStatusLate(host: ButtonGroupHost): TemplateResult | typeof nothing {
   return host.partsReady
     ? html`<span
           part="tooltip"
@@ -162,7 +162,7 @@ function applyRenderGroupStatusOfRenderGroupStatusLate(host: ButtonGroupHost): a
 }
 
 /** Applies render group status of render group status early for renderGroupStatus. */
-function applyRenderGroupStatusOfRenderGroupStatusEarly(host: ButtonGroupHost): any {
+function applyRenderGroupStatusOfRenderGroupStatusEarly(host: ButtonGroupHost): TemplateResult | typeof nothing {
   return host.errorInfo
     ? html`<div
           part="error"
@@ -184,7 +184,7 @@ function applyRenderGroupStatusOfRenderGroupStatusEarly(host: ButtonGroupHost): 
 }
 
 /** Applies render group status for render group status for renderGroupStatus. */
-function applyRenderGroupStatusForRenderGroupStatus(host: ButtonGroupHost): any {
+function applyRenderGroupStatusForRenderGroupStatus(host: ButtonGroupHost): TemplateResult | typeof nothing {
   return host.partsReady
     ? html`<div
             part="panel"
@@ -226,7 +226,7 @@ function applyRenderGroupStatusForRenderGroupStatus(host: ButtonGroupHost): any 
 }
 
 /** Applies buttons for renderGroupStatus. */
-function applyButtons(host: ButtonGroupHost): any {
+function applyButtons(host: ButtonGroupHost): TemplateResult[] {
   return host.buttons()
     .filter((button) => host.overflowed.has(button))
     .map(
@@ -253,7 +253,7 @@ function applyButtons(host: ButtonGroupHost): any {
 }
 
 /** Applies render group status for renderGroupStatus. */
-function applyRenderGroupStatus(host: ButtonGroupHost): any {
+function applyRenderGroupStatus(host: ButtonGroupHost): TemplateResult | typeof nothing {
   return host.confirming
     ? html`<div
           part="confirm"

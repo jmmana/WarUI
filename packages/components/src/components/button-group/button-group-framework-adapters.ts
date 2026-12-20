@@ -1,8 +1,8 @@
 import { WarButtonGroup } from './war-button-group.js';
-import { type WarButtonGroupBinding, type WarButtonGroupAdapter, registerButtonGroup, type WarButtonGroupItemBinding } from './button-group-framework-bindings.js';
+import { type WarButtonGroupBinding, type WarButtonGroupAdapter, createButtonGroupRegistration, type WarButtonGroupItemBinding } from './button-group-framework-bindings.js';
 
 /** Adapts nested or legacy data through caller-supplied read and write functions. */
-export function buttonGroupDataAdapter<TData>(
+export function getButtonGroupDataAdapter<TData>(
   read: (data: TData) => WarButtonGroupBinding | undefined,
   write: (data: TData, model: WarButtonGroupBinding) => TData,
 ): WarButtonGroupAdapter<TData> {
@@ -63,12 +63,12 @@ export function applyButtonGroupBinding(
  * under an optional prefix or custom element registry, and returns a cleanup
  * handle.
  */
-export function mountButtonGroup(
+export function createButtonGroupMount(
   container: Element,
   model: WarButtonGroupBinding = {},
   options?: { prefix?: string; registry?: CustomElementRegistry },
 ): { element: WarButtonGroup; destroy: () => void } {
-  const tag = registerButtonGroup(options);
+  const tag = createButtonGroupRegistration(options);
   const element = container.ownerDocument.createElement(tag) as WarButtonGroup;
   applyButtonGroupBinding(element, model);
   container.append(element);
@@ -88,7 +88,7 @@ const escapes: Record<string, string> = {
 };
 
 
-const escapeHtml = (value: string): string =>
+const computeEscapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (char) => escapes[char] ?? char);
 
 
@@ -135,39 +135,39 @@ export function renderButtonGroupHtml({
 function computeSafeTag(tag: string, label: string | undefined, mode: string | undefined, value: string | undefined, values: readonly string[] | undefined, orientation: string | undefined, variant: string | undefined, size: string | undefined, disabled: boolean, readOnly: boolean, lang: string | undefined, dir: string | undefined, items: readonly WarButtonGroupItemBinding[], caption: string | undefined) {
   const safeTag = tag.replace(/[^a-z0-9-]/gi, '') || 'war-button-group';
   const attributes = [
-    label !== undefined ? ` label="${escapeHtml(label)}"` : '',
-    mode ? ` mode="${escapeHtml(mode)}"` : '',
-    value !== undefined ? ` value="${escapeHtml(value)}"` : '',
+    label !== undefined ? ` label="${computeEscapeHtml(label)}"` : '',
+    mode ? ` mode="${computeEscapeHtml(mode)}"` : '',
+    value !== undefined ? ` value="${computeEscapeHtml(value)}"` : '',
     values !== undefined && values.length > 0
-      ? ` values="${escapeHtml(values.join(','))}"`
+      ? ` values="${computeEscapeHtml(values.join(','))}"`
       : '',
-    orientation ? ` orientation="${escapeHtml(orientation)}"` : '',
-    variant ? ` variant="${escapeHtml(variant)}"` : '',
-    size ? ` size="${escapeHtml(size)}"` : '',
+    orientation ? ` orientation="${computeEscapeHtml(orientation)}"` : '',
+    variant ? ` variant="${computeEscapeHtml(variant)}"` : '',
+    size ? ` size="${computeEscapeHtml(size)}"` : '',
     disabled ? ' disabled' : '',
     readOnly ? ' readonly' : '',
-    lang ? ` lang="${escapeHtml(lang)}"` : '',
+    lang ? ` lang="${computeEscapeHtml(lang)}"` : '',
     dir ? ` dir="${dir}"` : '',
   ].join('');
 
   const children = items
     .map((item) => {
       const itemAttrs = [
-        item.value !== undefined ? ` value="${escapeHtml(item.value)}"` : '',
+        item.value !== undefined ? ` value="${computeEscapeHtml(item.value)}"` : '',
         item.disabled ? ' disabled' : '',
         item.pressed !== undefined
           ? ` pressed="${item.pressed ? 'true' : 'false'}"`
           : '',
         item.tooltip !== undefined
-          ? ` tooltip="${escapeHtml(item.tooltip)}"`
+          ? ` tooltip="${computeEscapeHtml(item.tooltip)}"`
           : '',
-        item.badge !== undefined ? ` badge="${escapeHtml(item.badge)}"` : '',
+        item.badge !== undefined ? ` badge="${computeEscapeHtml(item.badge)}"` : '',
       ].join('');
-      return `<war-button${itemAttrs}>${escapeHtml(item.label)}</war-button>`;
+      return `<war-button${itemAttrs}>${computeEscapeHtml(item.label)}</war-button>`;
     })
     .join('');
 
-  const captionHtml = caption !== undefined ? `<span slot="caption">${escapeHtml(caption)}</span>` : '';
+  const captionHtml = caption !== undefined ? `<span slot="caption">${computeEscapeHtml(caption)}</span>` : '';
 
   return `<${safeTag}${attributes}>${children}${captionHtml}</${safeTag}>`;
 }

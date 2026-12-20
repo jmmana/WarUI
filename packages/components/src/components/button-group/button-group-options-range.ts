@@ -110,8 +110,8 @@ function computePagerItems(host: ButtonGroupHost, msgs: { bold: string; italic: 
   });
 }
 
-/** Executes restorePersisted for WarButtonGroup. */
-export function restorePersisted(host: ButtonGroupHost): void {
+/** Executes applyRestorePersisted for WarButtonGroup. */
+export function applyRestorePersisted(host: ButtonGroupHost): void {
   if (host.persistedLoaded) return;
   const key = host.persistKey?.trim();
   if (!key || host.persistStorage === 'none') return;
@@ -145,8 +145,8 @@ export function restorePersisted(host: ButtonGroupHost): void {
   }
   host.emit('button-group-persist', { action: 'load', key, ok: true });
 }
-/** Executes savePersisted for WarButtonGroup. */
-export function savePersisted(host: ButtonGroupHost): void {
+/** Executes applySavePersisted for WarButtonGroup. */
+export function applySavePersisted(host: ButtonGroupHost): void {
   const key = host.persistKey?.trim();
   if (!key || host.persistStorage === 'none') return;
   const storage = resolveStorage(
@@ -197,8 +197,8 @@ export function emitRangeChange(
     data: resolved.data,
   });
 }
-/** Executes goToPage for WarButtonGroup. */
-export function goToPage(
+/** Executes applyGoToPage for WarButtonGroup. */
+export function applyGoToPage(
   host: ButtonGroupHost,
   nextRaw: number,
   source: 'pointer' | 'keyboard' | 'api',
@@ -252,8 +252,8 @@ export function applySplitRemember(
   }
   if (persist) host.savePersisted();
 }
-/** Executes chooseSplitItem for WarButtonGroup. */
-export function chooseSplitItem(
+/** Executes applyChooseSplitItem for WarButtonGroup. */
+export function applyChooseSplitItem(
   host: ButtonGroupHost,
   item: WarButtonGroupSplitItem,
 ): void {
@@ -268,8 +268,8 @@ export function chooseSplitItem(
   host.emitInteraction('split', item.value, 0, 'pointer');
   host.focusElement(host.trigger('menu') ?? host.buttons()[0]);
 }
-/** Executes rovingElements for WarButtonGroup. */
-export function rovingElements(host: ButtonGroupHost): HTMLElement[] {
+/** Executes getRovingElements for WarButtonGroup. */
+export function getRovingElements(host: ButtonGroupHost): HTMLElement[] {
   const items: HTMLElement[] = [...host.visibleButtons()];
   for (const kind of host.trailing) {
     const el =

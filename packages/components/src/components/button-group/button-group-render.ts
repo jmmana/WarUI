@@ -1,14 +1,13 @@
-import { html, nothing } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { buildGroupRenderScope } from './button-group-render-scope.js';
+import { createGroupRenderScope } from './button-group-render-scope.js';
 import { renderGroupStatus } from './button-group-render-status.js';
 import { warButtonGroupTestHooks } from './button-group-reliability.js';
 import type { ButtonGroupHost } from './button-group-host.js';
-import type { WarButtonGroup } from './war-button-group.js';
 
 /** Executes render for WarButtonGroup. */
 export function render(host: ButtonGroupHost) {
-  const scope = buildGroupRenderScope(host);
+  const scope = createGroupRenderScope(host);
   const { trailing, showOverflow, hasHeader, hasLabel, gap, externalName, displayLabel, direction, locale, groupRole, separateTrigger, place, selecting, describedby, groupStyle, isLoading } = scope;
   return html`<div
     class="wrap"
@@ -58,7 +57,7 @@ export function render(host: ButtonGroupHost) {
 }
 
 /** Applies render of render late for render. */
-function applyRenderOfRenderLate(host: ButtonGroupHost, place: (kind: "overflow" | "menu" | "clear") => string, separateTrigger: boolean): any {
+function applyRenderOfRenderLate(host: ButtonGroupHost, place: (kind: "overflow" | "menu" | "clear") => string, separateTrigger: boolean): TemplateResult | typeof nothing {
   return host.hasMenuTrigger
     ? host.renderTrigger(
       'menu',
@@ -70,7 +69,7 @@ function applyRenderOfRenderLate(host: ButtonGroupHost, place: (kind: "overflow"
 }
 
 /** Applies render of render early for render. */
-function applyRenderOfRenderEarly(host: ButtonGroupHost, showOverflow: boolean, place: (kind: "overflow" | "menu" | "clear") => string, separateTrigger: boolean): any {
+function applyRenderOfRenderEarly(host: ButtonGroupHost, showOverflow: boolean, place: (kind: "overflow" | "menu" | "clear") => string, separateTrigger: boolean): TemplateResult | typeof nothing {
   return host.overflow === 'menu'
     ? host.renderTrigger(
       'overflow',
@@ -82,7 +81,7 @@ function applyRenderOfRenderEarly(host: ButtonGroupHost, showOverflow: boolean, 
 }
 
 /** Applies render for render for render. */
-function applyRenderForRender(hasLabel: boolean, host: ButtonGroupHost, hasHeader: boolean, displayLabel: string): any {
+function applyRenderForRender(hasLabel: boolean, host: ButtonGroupHost, hasHeader: boolean, displayLabel: string): TemplateResult | typeof nothing {
   return hasLabel
     ? html`<span
             part="label"
@@ -100,7 +99,7 @@ function applyRenderForRender(hasLabel: boolean, host: ButtonGroupHost, hasHeade
 }
 
 /** Applies render for render. */
-function applyRender(trailing: ("clear" | "overflow" | "menu")[], place: (kind: "overflow" | "menu" | "clear") => string, separateTrigger: boolean, host: ButtonGroupHost): any {
+function applyRender(trailing: ("clear" | "overflow" | "menu")[], place: (kind: "overflow" | "menu" | "clear") => string, separateTrigger: boolean, host: ButtonGroupHost): TemplateResult | typeof nothing {
   return trailing.includes('clear')
     ? html`<button
             class="trigger"
@@ -122,7 +121,7 @@ function applyRender(trailing: ("clear" | "overflow" | "menu")[], place: (kind: 
 }
 
 /** Renders the slider indicator, the slot, the separator and the overflow parts of the group. */
-function renderGroupSlotContent(host: ButtonGroupHost, parts: { trailing: any; showOverflow: any; separateTrigger: any; place: any }) {
+function renderGroupSlotContent(host: ButtonGroupHost, parts: { trailing: ('clear' | 'overflow' | 'menu')[]; showOverflow: boolean; separateTrigger: boolean; place: (kind: 'overflow' | 'menu' | 'clear') => string }) {
   const { trailing, showOverflow, separateTrigger, place } = parts;
   return html`
       ${host.partsReady && host.mode === 'single' && host.indicator === 'slider'

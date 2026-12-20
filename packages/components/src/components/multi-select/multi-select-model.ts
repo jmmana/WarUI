@@ -1,5 +1,4 @@
 import type { MultiSelectHost } from './multi-select-host.js';
-import type { WarMultiSelect } from './war-multi-select.js';
 import type { MultiChange } from '@warlockcode/warui-core/listbox/multi-value-model';
 import { multiSelectSortSelected } from './ms-option-view.js';
 import { multiSelectEnforceGroupLimits } from './ms-tree.js';

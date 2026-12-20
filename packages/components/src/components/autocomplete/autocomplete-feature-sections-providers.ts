@@ -15,7 +15,7 @@ export function createHistoryStore(
     if (h.piiFilter) {
       const prev = cfg.isSensitive;
       cfg.isSensitive = (t) =>
-        autoCompleteFeature('security').autoCompleteDetectPii(t).length > 0 ||
+        autoCompleteFeature('security').getAutoCompleteDetectPii(t).length > 0 ||
         (prev?.(t) ?? false);
     }
     if (h.sensitive) cfg.private = true;
@@ -27,7 +27,7 @@ export function createHistoryStore(
     h['history'] = new (autoCompleteFeature('history').HistoryStore)({
       ...cfg,
       hasConsent: () =>
-        h['consentGranted'] && (userConsent ? userConsent() : true),
+        h['isConsentGranted'] && (userConsent ? userConsent() : true),
       onEvent: (ev) => {
         const names: Record<string, string> = {
           record: 'recent-add',
@@ -46,7 +46,7 @@ export function createHistoryStore(
 }
 
 /** Builds the pinned, recent, popular and custom suggestion providers. */
-export function buildSectionProviders(
+export function createSectionProviders(
   h: WarAutocomplete,
   rc: WarAutocomplete['recentSearches'],
   eq: WarAutocomplete['emptyQuery'],
