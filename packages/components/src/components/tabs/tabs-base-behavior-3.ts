@@ -1,8 +1,9 @@
-import { checkStuck, actions, placeMenu, renderMenu, visible } from './tabs-overflow.js';
+import type * as Menu from './features/menu.js';
+import { checkStuck, renderMenu, visible } from './tabs-overflow.js';
 import { getTabsHost } from './tabs-host.js';
 import { button, buttons, vertical, keys, onShortcut, onKeyDown, onFocusOut, onClick, openMenu, press } from './tabs-keyboard.js';
 import { type Tab } from './tabs-types.js';
-import { willUpdate, updated, reflect, paint } from './tabs-lifecycle.js';
+import { willUpdate, updated, setReflection, paint } from './tabs-lifecycle.js';
 import { detachedPanels, panelNode } from './tabs-model.js';
 import { show, preloadNext } from './tabs-panels.js';
 import { switched } from './tabs-selection.js';
@@ -45,7 +46,7 @@ export class TabsBaseBehavior3 extends TabsBaseBehavior2 {
 
   protected detachedPanels(): [string, HTMLElement][] { return detachedPanels(getTabsHost(this)); }
 
-  protected reflect(changed: Map<string, unknown>): void { reflect(getTabsHost(this), changed); }
+  protected reflect(changed: Map<string, unknown>): void { setReflection(getTabsHost(this), changed); }
 
   protected show(value: string): void { show(getTabsHost(this), value); }
 
@@ -61,10 +62,10 @@ export class TabsBaseBehavior3 extends TabsBaseBehavior2 {
 
   protected finishRename(label?: string): void { finishRename(getTabsHost(this), label); }
 
-  protected actions(value: string): [string, () => void][] { return actions(getTabsHost(this), value); }
+  protected actions(value: string): [string, () => void][] { return this.feature<typeof Menu>('menu')?.getMenuActions(getTabsHost(this), value) ?? []; }
 
   /** Puts the actions menu under its tab, inside the host's inline edges. */
-  protected placeMenu(): void { placeMenu(getTabsHost(this)); }
+  protected placeMenu(): void { this.feature<typeof Menu>('menu')?.setMenuPosition(getTabsHost(this)); }
 
   protected renderMenu(hidden: Tab[]) { return renderMenu(getTabsHost(this), hidden); }
 

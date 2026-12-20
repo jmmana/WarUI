@@ -4,12 +4,18 @@ import type * as Label from './features/label.js';
 import type * as RenderContent from './features/render-content.js';
 import type { WarButton } from './war-button.js';
 
-/** Renders a feature's part of the template, or nothing until it loads. */
+/**
+ * Renders a feature's part of the template, or nothing until it loads.
+ * @exception Core exception: the render must compose the feature parts in the first template; each part is a call into a lazy feature that renders nothing until it loads.
+ */
 function renderPart(button: WarButton, name: string, ...args: unknown[]): unknown {
   return renderFeature(button, name, args);
 }
 
-/** Renders the slotted content of the button: icons, label, description, badge and dot. */
+/**
+ * Renders the slotted content of the button: icons, label, description, badge and dot.
+ * @exception Core exception: composes the feature parts into the slots of the first template.
+ */
 export function renderButtonContents(button: WarButton): unknown {
   return (
     featureModule<typeof RenderContent>(button, 'renderContent')?.render(button) ??
