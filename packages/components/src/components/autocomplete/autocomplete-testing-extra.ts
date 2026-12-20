@@ -1,3 +1,4 @@
+import { expectRecordedCalls, wrapRecordedSource } from './autocomplete-testing-recording.js';
 import type { MockSourceContext } from './autocomplete-testing.js';
 
 /** Static mock source with `contains` / `startsWith`, case sensitivity and searched fields. */
@@ -87,30 +88,7 @@ export function autoCompleteSourceRecorder<
   S extends (ctx: MockSourceContext) => Promise<unknown>,
 >(source: S, now: () => number = () => Date.now()) {
   const calls: AutoCompleteRecordedCall[] = [];
-  const wrapped = ((ctx: MockSourceContext) => {
-    const call: AutoCompleteRecordedCall = {
-      query: ctx.query,
-      startedAt: now(),
-      settledAt: null,
-      status: 'pending',
-    };
-    calls.push(call);
-    return source(ctx).then(
-      (v) => {
-        call.settledAt = now();
-        call.status = 'ok';
-        return v;
-      },
-      (e: unknown) => {
-        call.settledAt = now();
-        call.status =
-          e instanceof DOMException && e.name === 'AbortError'
-            ? 'aborted'
-            : 'error';
-        throw e;
-      },
-    );
-  }) as S;
+  const wrapped = wrapRecordedSource(source, calls, now);
   return {
     source: wrapped,
     calls,
@@ -119,20 +97,7 @@ export function autoCompleteSourceRecorder<
     },
     /** Exact count, or an array of queries (or matchers) that must match call by call. */
     expectCalls(expected: number | readonly (string | RegExp)[]): void {
-      if (typeof expected === 'number') {
-        if (calls.length !== expected)
-          throw new Error(`expected ${expected} calls, got ${calls.length}`);
-        return;
-      }
-      if (calls.length !== expected.length)
-        throw new Error(
-          `expected ${expected.length} calls, got ${calls.length}`,
-        );
-      expected.forEach((m, i) => {
-        const q = calls[i]!.query;
-        if (typeof m === 'string' ? m !== q : !m.test(q))
-          throw new Error(`call ${i} was "${q}", expected ${String(m)}`);
-      });
+      expectRecordedCalls(calls, expected);
     },
   };
 }
