@@ -17,11 +17,6 @@ import { WarElement } from '../../base/war-element.js';
 
 
 
-/** Views the element as the finished button, for the feature modules. */
-function getButton(element: ButtonBaseApi): WarButton {
-  return element as unknown as WarButton;
-}
-
 /** What `getState()` reports before any state feature has loaded. */
 const IDLE_STATE: WarButtonStateSnapshot = {
   disabled: false,
@@ -60,26 +55,26 @@ export class ButtonBaseApi extends WarElement {
   /** Resolved visual variant after legacy mapping, appearance fallback, and validation. */
   get resolvedVariant(): WarButtonVisualVariant {
     return (
-      this.feature<typeof Variant>('variant')?.resolveVariant(getButton(this)) ?? 'solid'
+      this.feature<typeof Variant>('variant')?.resolveVariant(this as unknown as WarButton) ?? 'solid'
     );
   }
 
   /** Resolved semantic intent after custom registration, legacy tone/variant mapping, and fallback. */
   get resolvedIntent(): string {
     return (
-      this.feature<typeof Intent>('intent')?.resolveIntent(getButton(this)) ?? 'primary'
+      this.feature<typeof Intent>('intent')?.resolveIntent(this as unknown as WarButton) ?? 'primary'
     );
   }
 
   /** `locale` when valid, otherwise the inherited `lang`. */
   get resolvedLocale(): string | undefined {
-    return this.feature<typeof Locale>('locale')?.resolveLocale(getButton(this));
+    return this.feature<typeof Locale>('locale')?.resolveLocale(this as unknown as WarButton);
   }
 
   /** The form owner: the `form` attribute target or the closest form. */
   get form(): HTMLFormElement | null {
     return (
-      this.feature<typeof Type>('type')?.getForm(getButton(this)) ?? this.closest('form')
+      this.feature<typeof Type>('type')?.getForm(this as unknown as WarButton) ?? this.closest('form')
     );
   }
 
@@ -94,7 +89,7 @@ export class ButtonBaseApi extends WarElement {
   /** Clicks the element that carries the button semantics. */
   override click(): void {
     (
-      this.feature<typeof AsChild>('asChild')?.getControl(getButton(this)) ??
+      this.feature<typeof AsChild>('asChild')?.getControl(this as unknown as WarButton) ??
       this.renderRoot?.querySelector<HTMLElement>('[part=base]')
     )?.click();
   }
@@ -102,7 +97,7 @@ export class ButtonBaseApi extends WarElement {
   /** The element that carries the button semantics. */
   get control(): HTMLElement | null {
     return (
-      this.feature<typeof AsChild>('asChild')?.getControl(getButton(this)) ??
+      this.feature<typeof AsChild>('asChild')?.getControl(this as unknown as WarButton) ??
       this.renderRoot?.querySelector<HTMLElement>('[part=base]') ??
       null
     );
@@ -111,28 +106,28 @@ export class ButtonBaseApi extends WarElement {
   /** Serialisable snapshot of the current interaction state. */
   getState(): WarButtonStateSnapshot {
     return (
-      this.feature<typeof State>('state')?.getState(getButton(this)) ?? { ...IDLE_STATE }
+      this.feature<typeof State>('state')?.getState(this as unknown as WarButton) ?? { ...IDLE_STATE }
     );
   }
 
   /** Moves to a state programmatically; returns false when vetoed. */
   setState(state: 'idle' | 'loading' | 'success' | 'error'): boolean {
     return (
-      this.feature<typeof State>('state')?.setState(getButton(this), state) ??
+      this.feature<typeof State>('state')?.setState(this as unknown as WarButton, state) ??
       ((this.requestedState = state), true)
     );
   }
 
   /** Cancels timers and pending work and returns to idle. */
   reset(): void {
-    this.feature<typeof State>('state')?.applyReset(getButton(this));
+    this.feature<typeof State>('state')?.applyReset(this as unknown as WarButton);
   }
 
   /** Activates through every guard; resolves whether the action ran at once. */
   async activate(): Promise<boolean> {
     return (
-      (await loadFeature<typeof Click>(getButton(this), 'click'))?.handleActivateRequest(
-        getButton(this),
+      (await loadFeature<typeof Click>(this as unknown as WarButton, 'click'))?.handleActivateRequest(
+        (this as unknown as WarButton),
       ) ?? false
     );
   }
@@ -140,30 +135,30 @@ export class ButtonBaseApi extends WarElement {
   /** Reproduces the full press lifecycle, then activates. */
   async press(): Promise<boolean> {
     return (
-      (await loadFeature<typeof Click>(getButton(this), 'click'))?.handlePressRequest(
-        getButton(this),
+      (await loadFeature<typeof Click>(this as unknown as WarButton, 'click'))?.handlePressRequest(
+        (this as unknown as WarButton),
       ) ?? false
     );
   }
 
   override render() {
-    const button = getButton(this);
-    const contents = renderButtonContents(button);
-    const extras = renderButtonExtras(button);
-    const tail = renderButtonTail(button);
+    const featureButton = this as unknown as WarButton;
+    const featureContents = renderButtonContents(featureButton);
+    const featureExtras = renderButtonExtras(featureButton);
+    const featureTail = renderButtonTail(featureButton);
     return (
-      this.feature<typeof AsChild>('asChild')?.render(getButton(this)) ??
+      this.feature<typeof AsChild>('asChild')?.render(this as unknown as WarButton) ??
       this.feature<typeof Element>('href')?.render(
-        getButton(this),
-        contents,
-        extras,
-        tail,
+        (this as unknown as WarButton),
+        featureContents,
+        featureExtras,
+        featureTail,
       ) ??
       this.feature<typeof Element>('as')?.render(
-        getButton(this),
-        contents,
-        extras,
-        tail,
+        (this as unknown as WarButton),
+        featureContents,
+        featureExtras,
+        featureTail,
       ) ??
       html`${this.renderFeature('responsive')}<button
           part="base"
@@ -181,8 +176,8 @@ export class ButtonBaseApi extends WarElement {
           aria-busy="false"
           aria-disabled="false"
         >
-          ${contents}${extras}</button
-        >${tail}`
+          ${featureContents}${featureExtras}</button
+        >${featureTail}`
     );
   }
 }
