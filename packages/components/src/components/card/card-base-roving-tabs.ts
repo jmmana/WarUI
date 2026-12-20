@@ -1,7 +1,6 @@
-import { applyTab, activateCard, navigate } from './card-content-phase-tabs.js';
+import { applyTab, getActivateCard, getNavigate } from './card-content-phase-tabs.js';
 import { getCardHost, getCardElement } from './card-host.js';
 import { groupOf } from './card-interaction.js';
-import { rtl } from './card-announce-format-menu.js';
 import type { WarCard } from './war-card.js';
 import { CardContentLoadingBase } from './card-base-content-loading.js';
 
@@ -83,11 +82,11 @@ export class CardRovingTabsBase extends CardContentLoadingBase {
     source: 'pointer' | 'keyboard',
     newTab: boolean,
   ): void {
-    activateCard(getCardHost(this), source, newTab);
+    getActivateCard(getCardHost(this), source, newTab);
   }
 
   /** Navigates to a link card's URL; separated so applications and tests can intercept it. */
   protected navigate(url: string, newTab: boolean): void {
-    navigate(getCardHost(this), url, newTab);
+    getNavigate(getCardHost(this), url, newTab);
   }
 }

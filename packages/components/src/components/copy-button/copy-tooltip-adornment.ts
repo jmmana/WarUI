@@ -140,6 +140,6 @@ export function hideTooltip(host: CopyButtonHost): void {
   host.setTooltipOpen(false);
 }
 /** Computes keymap for WarCopyButton. */
-export function keymap(host: CopyButtonHost): readonly WarCopyKeymapEntry[] {
+export function keymap(): readonly WarCopyKeymapEntry[] {
   return COPY_BUTTON_KEYMAP;
 }

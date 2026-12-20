@@ -1,6 +1,6 @@
 import {
   formatCountDisplay,
-  refreshLocalizedFeedback,
+  getRefreshLocalizedFeedback,
   computeSuccessTip,
   syncLocale,
 } from './copy-locale-formatting.js';
@@ -19,29 +19,23 @@ import {
   hideTooltip,
 } from './copy-tooltip-adornment.js';
 import { getCopyButtonHost, getCopyButtonElement } from './copy-button-host.js';
-import {
-  resolveKeyAction,
-  type WarCopyKeymapEntry,
-  type WarCopyKeyboardAlternative,
-  type WarCopyItemState,
-  type WarCopyA11ySnapshot,
-} from './copy-a11y.js';
+import { resolveKeyAction, type WarCopyKeyboardAlternative, type WarCopyItemState, type WarCopyA11ySnapshot } from './copy-a11y.js';
 import { directionStep } from './copy-i18n.js';
 import {
-  keyboardAlternatives,
-  visibleSlottedText,
+  getKeyboardAlternatives,
+  getVisibleSlottedText,
   hasVisibleContent,
   resolveComputedLabel,
-  accessibleName,
-  previewSourceText,
-  describe,
+  getAccessibleName,
+  getPreviewSourceText,
+  getDescribe,
   getItemState,
-  takeSnapshot,
-  changeSummary,
-  describeChanges,
-  announce,
-  blocked,
-  checkEmpty,
+  getTakeSnapshot,
+  updateSummary,
+  getDescribeChanges,
+  getAnnounce,
+  getBlocked,
+  isEmpty,
 } from './copy-accessibility-announce.js';
 import type { WarCopyButton } from './war-copy-button.js';
 import { CopyPersistenceBase } from './copy-button-base-persistence.js';
@@ -53,7 +47,7 @@ export class CopyInteractionBase extends CopyPersistenceBase {
   }
 
   protected refreshLocalizedFeedback(): void {
-    refreshLocalizedFeedback(getCopyButtonHost(this));
+    getRefreshLocalizedFeedback(getCopyButtonHost(this));
   }
 
   protected computeSuccessTip(): string {
@@ -151,11 +145,11 @@ export class CopyInteractionBase extends CopyPersistenceBase {
 
   /** Pointer actions and their keyboard alternatives. */
   get keyboardAlternatives(): readonly WarCopyKeyboardAlternative[] {
-    return keyboardAlternatives(getCopyButtonHost(this));
+    return getKeyboardAlternatives(getCopyButtonHost(this));
   }
 
   protected visibleSlottedText(): string {
-    return visibleSlottedText(getCopyButtonHost(this));
+    return getVisibleSlottedText(getCopyButtonHost(this));
   }
 
   protected hasVisibleContent(): boolean {
@@ -171,16 +165,16 @@ export class CopyInteractionBase extends CopyPersistenceBase {
 
   /** Computed accessible name of the button. */
   get accessibleName(): string {
-    return accessibleName(getCopyButtonHost(this));
+    return getAccessibleName(getCopyButtonHost(this));
   }
 
   protected previewSourceText(): string {
-    return previewSourceText(getCopyButtonHost(this));
+    return getPreviewSourceText(getCopyButtonHost(this));
   }
 
   /** Full text alternative describing the button, target content and current status. */
   describe(): string {
-    return describe(getCopyButtonHost(this));
+    return getDescribe(getCopyButtonHost(this));
   }
 
   /** Name, value, state and set position for item-level semantics. */
@@ -189,30 +183,30 @@ export class CopyInteractionBase extends CopyPersistenceBase {
   }
 
   protected takeSnapshot(): WarCopyA11ySnapshot {
-    return takeSnapshot(getCopyButtonHost(this));
+    return getTakeSnapshot(getCopyButtonHost(this));
   }
 
   /** Last summary produced by `describeChanges()`. */
   get changeSummary(): string {
-    return changeSummary(getCopyButtonHost(this));
+    return updateSummary(getCopyButtonHost(this));
   }
 
   /** Summarise what changed since the last summary (or initial render) and announce it politely. */
   describeChanges(): string {
-    return describeChanges(getCopyButtonHost(this));
+    return getDescribeChanges(getCopyButtonHost(this));
   }
 
   /** Queue a polite live-region announcement; bursts sharing the timer are grouped into one message. */
   announce(message: string, key = message): void {
-    announce(getCopyButtonHost(this), message, key);
+    getAnnounce(getCopyButtonHost(this), message, key);
   }
 
   protected get blocked(): boolean {
-    return blocked(getCopyButtonHost(this));
+    return getBlocked(getCopyButtonHost(this));
   }
 
   /** Re-reads the source for `disable-when-empty` (also done on every update). */
   protected checkEmpty(): void {
-    checkEmpty(getCopyButtonHost(this));
+    isEmpty(getCopyButtonHost(this));
   }
 }

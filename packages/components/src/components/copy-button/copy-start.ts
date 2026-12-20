@@ -15,7 +15,7 @@ import type { WarCopyItem, WarCopyMask } from './copy-security.js';
 import { enumOr } from '../../base/variants.js';
 
 /** Executes copy for WarCopyButton. */
-export function copy(
+export function getCopy(
   host: CopyButtonHost,
   targetItem?: string | number,
 ): Promise<WarCopyResult> {
@@ -32,7 +32,7 @@ export function copy(
   return host.startCopy(itemOverride);
 }
 /** Executes startCopy for WarCopyButton. */
-export function startCopy(
+export function getStartCopy(
   host: CopyButtonHost,
   itemOverride?: { item: WarCopyItem; key: string; index: number },
 ): Promise<WarCopyResult> {
@@ -53,7 +53,7 @@ export function startCopy(
   return host.pending;
 }
 /** Executes activeMask for WarCopyButton. */
-export function activeMask(
+export function getActiveMask(
   host: CopyButtonHost,
   item?: WarCopyItem,
 ): WarCopyMask {
@@ -70,7 +70,7 @@ export function isSensitiveFor(
   );
 }
 /** Executes activeFormat for WarCopyButton. */
-export function activeFormat(
+export function getActiveFormat(
   host: CopyButtonHost,
   item?: WarCopyItem,
 ): WarCopyFormat {
@@ -87,17 +87,17 @@ function emitConfirmStep(host: CopyButtonHost, ctx: WarCopyConfirmContext, fmt: 
     sensitive: ctx.sensitive,
     itemId: itemOverride?.item.id,
     trigger: host.activeTrigger,
-  } as Parameters<CopyButtonHost['emitInteraction']>[0]);
+  });
 }
 
 /** Records a canceled confirmation and returns the canceled failure result. */
-function failCanceledConfirm(host: CopyButtonHost, ctx: WarCopyConfirmContext, fmt: WarCopyFormat, itemOverride: ConfirmItem): WarCopyResult {
+function getFailCanceledConfirm(host: CopyButtonHost, ctx: WarCopyConfirmContext, fmt: WarCopyFormat, itemOverride: ConfirmItem): WarCopyResult {
   emitConfirmStep(host, ctx, fmt, 'confirm-cancel', itemOverride);
   return host.fail(new CopyFailure('canceled'), undefined, itemOverride);
 }
 
 /** Runs the copy after the confirm callback accepts, or fails as canceled when it declines. */
-function runConfirmCallback(host: CopyButtonHost, confirmOpt: (ctx: WarCopyConfirmContext) => boolean | Promise<boolean>, itemOverride: ConfirmItem): Promise<WarCopyResult> {
+function handleConfirmCallback(host: CopyButtonHost, confirmOpt: (ctx: WarCopyConfirmContext) => boolean | Promise<boolean>, itemOverride: ConfirmItem): Promise<WarCopyResult> {
   const fmt = host.activeFormat(itemOverride?.item);
   const src: WarCopySource = itemOverride ? 'item' : 'value';
   const ctx: WarCopyConfirmContext = {
@@ -111,29 +111,29 @@ function runConfirmCallback(host: CopyButtonHost, confirmOpt: (ctx: WarCopyConfi
   try {
     decision = confirmOpt(ctx);
   } catch {
-    return Promise.resolve(failCanceledConfirm(host, ctx, fmt, itemOverride));
+    return Promise.resolve(getFailCanceledConfirm(host, ctx, fmt, itemOverride));
   }
   if (!isThenable(decision)) {
-    if (!decision) return Promise.resolve(failCanceledConfirm(host, ctx, fmt, itemOverride));
+    if (!decision) return Promise.resolve(getFailCanceledConfirm(host, ctx, fmt, itemOverride));
     emitConfirmStep(host, ctx, fmt, 'confirm-accept', itemOverride);
     return host.executePlanAndWrite(itemOverride);
   }
   return Promise.resolve(decision)
     .then((accepted) => {
-      if (host.disconnectedDuringWork || !accepted) return failCanceledConfirm(host, ctx, fmt, itemOverride);
+      if (host.disconnectedDuringWork || !accepted) return getFailCanceledConfirm(host, ctx, fmt, itemOverride);
       emitConfirmStep(host, ctx, fmt, 'confirm-accept', itemOverride);
       return host.executePlanAndWrite(itemOverride);
     })
-    .catch(() => failCanceledConfirm(host, ctx, fmt, itemOverride));
+    .catch(() => getFailCanceledConfirm(host, ctx, fmt, itemOverride));
 }
 
 /** Executes run for WarCopyButton. */
-export function run(
+export function handleValue(
   host: CopyButtonHost,
   itemOverride?: { item: WarCopyItem; key: string; index: number },
 ): Promise<WarCopyResult> {
   const confirmOpt = host.confirm;
-  if (typeof confirmOpt === 'function') return runConfirmCallback(host, confirmOpt, itemOverride);
+  if (typeof confirmOpt === 'function') return handleConfirmCallback(host, confirmOpt, itemOverride);
 
   if (
     confirmOpt === true ||

@@ -1,45 +1,44 @@
 import { CardStaticApiBase } from './card-base-static-api.js';
-import { onBeforePrint, onAfterPrint, videos, managedPlayback, playVideos, pauseVideos, onHoverStart, onHoverEnd, onFocusStart, onFocusEnd } from './card-resize-print-hover.js';
-import { syncVideos, syncLazy, syncDimensions, scheduleMeasure } from './card-media-render.js';
+import { handleBeforePrint, handleAfterPrint, getVideos, getManagedPlayback, getPlayVideos, getPauseVideos, handleHoverStart, handleHoverEnd, handleFocusStart, handleFocusEnd } from './card-resize-print-hover.js';
+import { syncVideos, syncLazy, syncDimensions, getScheduleMeasure } from './card-media-render.js';
 import { getCardHost, getCardElement } from './card-host.js';
-import { measure, resetBodyScroll, bodyText, mediaSettled, mediaItem, renderValidation, toggle, region, render } from './card-media-render.js';
+import { measure, getResetBodyScroll, getBodyText, getMediaSettled, getMediaItem, renderValidation, toggle, getRegion, render } from './card-media-render.js';
 import { type TemplateResult, nothing } from 'lit';
 import { renderCard } from './card-render-card.js';
-import type { WarCard } from './war-card.js';
 import { CardConnectionBase } from './card-base-connection.js';
 
 /** Holds the print, video, hover, focus, lazy media, measuring and render handling of the card. */
 export class CardPrintMediaBase extends CardConnectionBase {
   protected readonly onBeforePrint = (): void =>
-    onBeforePrint(getCardHost(this));
+    handleBeforePrint(getCardHost(this));
 
-  protected readonly onAfterPrint = (): void => onAfterPrint(getCardHost(this));
+  protected readonly onAfterPrint = (): void => handleAfterPrint(getCardHost(this));
 
   /** Slotted videos of the media slot plus the generated one. */
   protected videos(): HTMLVideoElement[] {
-    return videos(getCardHost(this));
+    return getVideos(getCardHost(this));
   }
 
   protected get managedPlayback(): boolean {
-    return managedPlayback(getCardHost(this));
+    return getManagedPlayback(getCardHost(this));
   }
 
   protected playVideos(): void {
-    playVideos(getCardHost(this));
+    getPlayVideos(getCardHost(this));
   }
 
   protected pauseVideos(): void {
-    pauseVideos(getCardHost(this));
+    getPauseVideos(getCardHost(this));
   }
 
-  protected readonly onHoverStart = (): void => onHoverStart(getCardHost(this));
+  protected readonly onHoverStart = (): void => handleHoverStart(getCardHost(this));
 
-  protected readonly onHoverEnd = (): void => onHoverEnd(getCardHost(this));
+  protected readonly onHoverEnd = (): void => handleHoverEnd(getCardHost(this));
 
-  protected readonly onFocusStart = (): void => onFocusStart(getCardHost(this));
+  protected readonly onFocusStart = (): void => handleFocusStart(getCardHost(this));
 
   protected readonly onFocusEnd = (event: FocusEvent): void =>
-    onFocusEnd(getCardHost(this), event);
+    handleFocusEnd(getCardHost(this), event);
 
   /** Only one managed card plays at a time. */
   protected readonly onMediaPlay = (): void => {
@@ -67,7 +66,7 @@ export class CardPrintMediaBase extends CardConnectionBase {
   }
 
   protected scheduleMeasure(): void {
-    scheduleMeasure(getCardHost(this));
+    getScheduleMeasure(getCardHost(this));
   }
 
   /** Unmeasurable layouts (no layout engine, hidden cards) count as overflowing. */
@@ -77,16 +76,16 @@ export class CardPrintMediaBase extends CardConnectionBase {
 
   /** Scrolls the body region back to the top. */
   resetBodyScroll(): void {
-    resetBodyScroll(getCardHost(this));
+    getResetBodyScroll(getCardHost(this));
   }
 
   /** Full text of the body, from the `body` property or the slotted nodes. */
   protected bodyText(): string {
-    return bodyText(getCardHost(this));
+    return getBodyText(getCardHost(this));
   }
 
   protected mediaSettled(state: 'loaded' | 'error', src: string): void {
-    mediaSettled(getCardHost(this), state, src);
+    getMediaSettled(getCardHost(this), state, src);
   }
 
   protected mediaItem(
@@ -95,7 +94,7 @@ export class CardPrintMediaBase extends CardConnectionBase {
     srcset: string | undefined,
     label: string,
   ): TemplateResult {
-    return mediaItem(getCardHost(this), src, ready, srcset, label);
+    return getMediaItem(getCardHost(this), src, ready, srcset, label);
   }
 
   protected renderValidation(): TemplateResult | typeof nothing {
@@ -112,7 +111,7 @@ export class CardPrintMediaBase extends CardConnectionBase {
     content: TemplateResult,
     extra = '',
   ): TemplateResult {
-    return region(getCardHost(this), name, dividers, content, extra);
+    return getRegion(getCardHost(this), name, dividers, content, extra);
   }
 
   protected override render(): TemplateResult {

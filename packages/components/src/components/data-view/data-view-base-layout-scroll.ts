@@ -64,7 +64,7 @@ export class DataViewLayoutScrollBase extends DataViewSearchEmptyBase {
   }
 
   protected stripBehavior(): ScrollBehavior {
-    return stripBehavior(getDataViewHost(this));
+    return stripBehavior();
   }
 
   /** Scroll one visible page; direction 1 = forward, -1 = back (mirrors in RTL). */

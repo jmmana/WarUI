@@ -148,7 +148,7 @@ function computePageSize(host: MonthYearPickerHost, el: HTMLElement, years: numb
 }
 
 /** Applies render year list for _renderYearList. */
-function applyRenderYearList(yr: number, host: MonthYearPickerHost, selectedVal: WarMonthYearPickerValue | null, todayY: number, todayM: number): any {
+function applyRenderYearList(yr: number, host: MonthYearPickerHost, selectedVal: WarMonthYearPickerValue | null, todayY: number, todayM: number) {
   return SHORT_MONTH_NAMES.map((_n, idx) => {
     const m = idx + 1;
     const val = createMonthYearValue(
@@ -235,7 +235,7 @@ export function _renderMultiPanels(
 }
 
 /** Applies render multi panels for _renderMultiPanels. */
-function applyRenderMultiPanels(yr: number, host: MonthYearPickerHost, selectedVal: WarMonthYearPickerValue | null, todayY: number, todayM: number): any {
+function applyRenderMultiPanels(yr: number, host: MonthYearPickerHost, selectedVal: WarMonthYearPickerValue | null, todayY: number, todayM: number) {
   return SHORT_MONTH_NAMES.map((_n, idx) => {
     const m = idx + 1;
     const val = createMonthYearValue(

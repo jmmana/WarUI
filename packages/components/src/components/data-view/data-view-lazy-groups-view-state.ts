@@ -6,7 +6,6 @@ import type {
   WarDataViewViewState,
 } from './groupexport.js';
 import type { WarDataViewItem, WarDataViewKey } from './types.js';
-import { key } from './data-view-masonry-strip-index.js';
 import type { WarDataViewSelectionModel } from './selection.js';
 
 /** Executes getLazyGroups for WarDataView. */
@@ -15,35 +14,35 @@ export function getLazyGroups(host: DataViewHost): WarDataViewLazyGroupState[] {
 }
 /** Executes expandLazyGroup for WarDataView. */
 export function expandLazyGroup(host: DataViewHost, keyPath: string[]): void {
-  F.expandLazyGroup?.(host as never, keyPath);
+  F.expandLazyGroup?.(host, keyPath);
 }
 /** Executes collapseLazyGroup for WarDataView. */
 export function collapseLazyGroup(host: DataViewHost, keyPath: string[]): void {
-  F.collapseLazyGroup?.(host as never, keyPath);
+  F.collapseLazyGroup?.(host, keyPath);
 }
 /** Executes loadMoreGroup for WarDataView. */
 export function loadMoreGroup(host: DataViewHost, keyPath: string[]): void {
-  F.loadMoreGroup?.(host as never, keyPath);
+  F.loadMoreGroup?.(host, keyPath);
 }
 /** Executes exportGroupedView for WarDataView. */
 export function exportGroupedView(
   host: DataViewHost,
   options: WarDataViewGroupExportOptions,
 ): string {
-  return F.exportGroupedView?.(host as never, options) ?? '';
+  return F.exportGroupedView?.(host, options) ?? '';
 }
 /** Executes getViewState for WarDataView. */
 export function getViewState(
   host: DataViewHost,
 ): WarDataViewViewState | undefined {
-  return F.getViewState?.(host as never);
+  return F.getViewState?.(host);
 }
 /** Executes setViewState for WarDataView. */
 export function setViewState(
   host: DataViewHost,
   state: WarDataViewViewState,
 ): void {
-  F.setViewState?.(host as never, state);
+  F.setViewState?.(host, state);
 }
 /** Executes parseValue for WarDataView. */
 export function parseValue(
@@ -60,7 +59,7 @@ export function parseValue(
   );
 }
 /** Executes getMessageKeys for WarDataView. */
-export function getMessageKeys(host: DataViewHost): string[] {
+export function getMessageKeys(): string[] {
   return F.getMessageKeys?.() ?? [];
 }
 /** Executes openShortcutHelp for WarDataView. */
@@ -77,7 +76,7 @@ export function announce(
   message: string,
   politeness: 'polite' | 'assertive' = 'polite',
 ): void {
-  F.announce?.(host as never, message, politeness);
+  F.announce?.(host, message, politeness);
 }
 /** Executes getColumnCount for WarDataView. */
 export function getColumnCount(host: DataViewHost): number {
@@ -99,11 +98,11 @@ export function moveItem(
   key: WarDataViewKey,
   toIndex: number,
 ): boolean {
-  return F.moveItem?.(host as never, key, toIndex) ?? false;
+  return F.moveItem?.(host, key, toIndex) ?? false;
 }
 /** Executes retrySave for WarDataView. */
 export function retrySave(host: DataViewHost, key?: WarDataViewKey): boolean {
-  return F.retrySave?.(host as never, key) ?? false;
+  return F.retrySave?.(host, key) ?? false;
 }
 /** Executes itemState for WarDataView. */
 export function itemState(
@@ -114,49 +113,49 @@ export function itemState(
 }
 /** Executes undo for WarDataView. */
 export function undo(host: DataViewHost): boolean {
-  return F.undo?.(host as never) ?? false;
+  return F.undo?.(host) ?? false;
 }
 /** Executes redo for WarDataView. */
 export function redo(host: DataViewHost): boolean {
-  return F.redo?.(host as never) ?? false;
+  return F.redo?.(host) ?? false;
 }
 /** Computes canUndo for WarDataView. */
 export function canUndo(host: DataViewHost): boolean {
-  return F.canUndo?.(host as never) ?? false;
+  return F.canUndo?.(host) ?? false;
 }
 /** Computes canRedo for WarDataView. */
 export function canRedo(host: DataViewHost): boolean {
-  return F.canRedo?.(host as never) ?? false;
+  return F.canRedo?.(host) ?? false;
 }
 /** Executes clearHistory for WarDataView. */
 export function clearHistory(host: DataViewHost): void {
-  F.clearHistory?.(host as never);
+  F.clearHistory?.(host);
 }
 /** Executes saveChanges for WarDataView. */
 export function saveChanges(host: DataViewHost): Promise<boolean> {
-  return F.saveChanges?.(host as never) ?? Promise.resolve(false);
+  return F.saveChanges?.(host) ?? Promise.resolve(false);
 }
 /** Executes cancelChanges for WarDataView. */
 export function cancelChanges(host: DataViewHost): void {
-  F.cancelChanges?.(host as never);
+  F.cancelChanges?.(host);
 }
 /** Executes getChangeSet for WarDataView. */
 export function getChangeSet(host: DataViewHost): unknown {
-  return F.getChangeSet?.(host as never);
+  return F.getChangeSet?.(host);
 }
 /** Executes deleteItems for WarDataView. */
 export function deleteItems(
   host: DataViewHost,
   keys?: WarDataViewKey[],
 ): boolean {
-  return F.deleteItems?.(host as never, keys) ?? false;
+  return F.deleteItems?.(host, keys) ?? false;
 }
 /** Executes addItem for WarDataView. */
 export function addItem(
   host: DataViewHost,
   values?: WarDataViewItem,
 ): WarDataViewKey | null {
-  return F.addItem?.(host as never, values) ?? null;
+  return F.addItem?.(host, values) ?? null;
 }
 /** Executes cancelEdit for WarDataView. */
 export function cancelEdit(host: DataViewHost): boolean {
@@ -197,37 +196,37 @@ export function scrollToSelectedKey(
 }
 /** Executes batchSelection for WarDataView. */
 export function batchSelection(host: DataViewHost, fn: () => void): boolean {
-  return F.batchSelection?.(host as never, fn) ?? false;
+  return F.batchSelection?.(host, fn) ?? false;
 }
 /** Computes selectAllState for WarDataView. */
 export function selectAllState(host: DataViewHost): 'none' | 'mixed' | 'all' {
-  return F.selectAllState?.(host as never) ?? 'none';
+  return F.selectAllState?.(host) ?? 'none';
 }
 /** Executes toggleSelectAll for WarDataView. */
 export function toggleSelectAll(host: DataViewHost): boolean {
-  return F.toggleSelectAll?.(host as never) ?? false;
+  return F.toggleSelectAll?.(host) ?? false;
 }
 /** Executes selectAll for WarDataView. */
 export function selectAll(host: DataViewHost): boolean {
-  return F.selectAll?.(host as never) ?? false;
+  return F.selectAll?.(host) ?? false;
 }
 /** Executes clearSelection for WarDataView. */
 export function clearSelection(host: DataViewHost): boolean {
-  return F.clearSelection?.(host as never) ?? false;
+  return F.clearSelection?.(host) ?? false;
 }
 /** Executes selectEntireDataset for WarDataView. */
 export function selectEntireDataset(host: DataViewHost): void {
-  F.selectEntireDataset?.(host as never);
+  F.selectEntireDataset?.(host);
 }
 /** Executes getSelectionModel for WarDataView. */
 export function getSelectionModel(
   host: DataViewHost,
 ): WarDataViewSelectionModel | undefined {
-  return F.getSelectionModel?.(host as never);
+  return F.getSelectionModel?.(host);
 }
 /** Executes isSelected for WarDataView. */
 export function isSelected(host: DataViewHost, key: WarDataViewKey): boolean {
-  return F.isSelected?.(host as never, key) ?? false;
+  return F.isSelected?.(host, key) ?? false;
 }
 /** Computes anchorKey for WarDataView. */
 export function anchorKey(host: DataViewHost): WarDataViewKey | undefined {
@@ -235,7 +234,7 @@ export function anchorKey(host: DataViewHost): WarDataViewKey | undefined {
 }
 /** Executes focusIndex for WarDataView. */
 export function focusIndex(host: DataViewHost, index: number): Promise<void> {
-  return F.focusIndex?.(host as never, index) ?? Promise.resolve();
+  return F.focusIndex?.(host, index) ?? Promise.resolve();
 }
 /** Executes retryBatch for WarDataView. */
 export function retryBatch(host: DataViewHost): void {

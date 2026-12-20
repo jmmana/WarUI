@@ -20,7 +20,7 @@ export function render(host: WarDataView,  item: WarDataViewItem, ): WarDataView
 }
 
 /** Applies render of render late for render. */
-function applyRenderOfRenderLate(deferred: boolean, src: string, alt: string, host: WarDataView, item: WarDataViewItem): any {
+function applyRenderOfRenderLate(deferred: boolean, src: string, alt: string, host: WarDataView, item: WarDataViewItem) {
   return html`<div class="media" part="media">
     <img
       src=${ifDefined(deferred ? undefined : src)}

@@ -1,10 +1,9 @@
 import type { CopyButtonHost } from './copy-button-host.js';
 import { CopyFailure } from './copy-button-constants.js';
 import type { WarCopyResult } from './copy-button-types.js';
-import { resolve } from './copy-read-source.js';
 
 /** Executes dismissConfirm for WarCopyButton. */
-export function dismissConfirm(host: CopyButtonHost, returnFocus = true): void {
+export function getDismissConfirm(host: CopyButtonHost, returnFocus = true): void {
   host.stopOutsideConfirm?.();
   host.stopOutsideConfirm = undefined;
   if (!host.confirmOpen && !host.confirmExecution && !host.confirmResolver)
@@ -33,11 +32,11 @@ export function dismissConfirm(host: CopyButtonHost, returnFocus = true): void {
   }
 }
 /** Handles cancelConfirm callback for WarCopyButton. */
-export function cancelConfirm(host: CopyButtonHost): void {
+export function getCancelConfirm(host: CopyButtonHost): void {
   host.dismissConfirm(true);
 }
 /** Handles acceptConfirm callback for WarCopyButton. */
-export function acceptConfirm(host: CopyButtonHost): void {
+export function getAcceptConfirm(host: CopyButtonHost): void {
   host.stopOutsideConfirm?.();
   host.stopOutsideConfirm = undefined;
   const exec = host.confirmExecution;

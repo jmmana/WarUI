@@ -1,5 +1,4 @@
 import type { DataViewHost } from './data-view-host.js';
-import { error } from './data-view-sort-data-state.js';
 import { dataViewFeatures as F, facetId } from './features.js';
 import type { WarDataViewQueryState } from './querystate.js';
 import type { WarDataViewTemplateResult } from './types.js';

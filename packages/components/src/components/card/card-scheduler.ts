@@ -1,4 +1,4 @@
-import { defaultFrame, type CardAnimationJob, type QueueEntry } from './card-capabilities.js';
+import { getDefaultFrame, type CardAnimationJob, type QueueEntry } from './card-capabilities.js';
 
 /**
  * Batches the animation work of cards into one frame (reads, then writes) and
@@ -10,7 +10,7 @@ export class CardScheduler {
   /** Waiting cards beyond this number expand at once instead of queueing. */
   maxQueue = 1000;
   /** Requests the next frame and returns a canceller; replace it in tests. */
-  frame: (callback: () => void) => () => void = defaultFrame;
+  frame: (callback: () => void) => () => void = getDefaultFrame;
   readonly stats = {
     flushes: 0,
     jobs: 0,
@@ -70,7 +70,7 @@ export class CardScheduler {
     const free = !(limit > 0) || this.running.size < limit;
     if (options.immediate || free || this.queue.length >= this.maxQueue) {
       if (!options.immediate && !free) this.stats.overflow += 1;
-      this.begin(card, run, options.immediate === true);
+      this.getBegin(card, run, options.immediate === true);
       return true;
     }
     this.queue.push({ card, run, since: options.now ?? 0 });
@@ -79,7 +79,7 @@ export class CardScheduler {
     return false;
   }
 
-  private begin(card: object, run: () => void, immediate: boolean): void {
+  private getBegin(card: object, run: () => void, immediate: boolean): void {
     this.stats.started += 1;
     // Immediate expands do not hold a slot, so they never starve the queue.
     // The slot is held until the card reports the end of its expand (`settle` / `settleLater`),
@@ -113,16 +113,16 @@ export class CardScheduler {
     if (!this.running.has(card)) return;
     this.running.get(card)?.();
     this.running.delete(card);
-    this.pump();
+    this.getPump();
   }
 
-  private pump(): void {
+  private getPump(): void {
     while (
       this.queue.length > 0 &&
       (!(Math.floor(this.limit) > 0) || this.running.size < this.limit)
     ) {
       const next = this.queue.shift()!;
-      this.begin(next.card, next.run, false);
+      this.getBegin(next.card, next.run, false);
     }
   }
 
@@ -140,9 +140,9 @@ export class CardScheduler {
     if (this.running.has(card)) {
       this.running.get(card)?.();
       this.running.delete(card);
-      this.pump();
+      this.getPump();
     }
-    if (this.jobs.size === 0) this.stopFlush();
+    if (this.jobs.size === 0) this.getStopFlush();
   }
 
   /** Adds animation work to the next frame; a second job of the same card replaces the first. */
@@ -153,7 +153,7 @@ export class CardScheduler {
     this.cancelFlush ??= this.frame(() => this.flush());
   }
 
-  private stopFlush(): void {
+  private getStopFlush(): void {
     this.cancelFlush?.();
     this.cancelFlush = undefined;
   }
@@ -189,14 +189,14 @@ export class CardScheduler {
 
   /** Back to the defaults: no limit, empty queue, real frames, zeroed statistics. */
   reset(): void {
-    this.stopFlush();
+    this.getStopFlush();
     for (const cancel of this.running.values()) cancel?.();
     this.running.clear();
     this.queue = [];
     this.jobs.clear();
     this.limit = 0;
     this.maxQueue = 1000;
-    this.frame = defaultFrame;
+    this.frame = getDefaultFrame;
     for (const key of Object.keys(this.stats) as (keyof typeof this.stats)[])
       this.stats[key] = 0;
   }

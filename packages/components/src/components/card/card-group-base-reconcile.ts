@@ -151,22 +151,22 @@ export class CardGroupReconcileBase extends CardGroupRenderBase {
     const dim = enumOr(this.filterMode, FILTER_MODES, 'hide') === 'dim';
     const matched: GroupCard[] = [];
     for (const card of cards) {
-      let match = true;
+      let isMatch = true;
       if (test) {
         try {
-          match = test(card) !== false;
+          isMatch = test(card) !== false;
         } catch {
-          match = true;
+          isMatch = true;
         }
       }
-      if (!match && !dim) {
+      if (!isMatch && !dim) {
         if (!this.saved.has(card)) this.saved.set(card, card.visible);
         card.visible = false;
       } else if (this.saved.has(card)) {
         card.visible = this.saved.get(card) ?? true;
         this.saved.delete(card);
       }
-      if (!match && dim) {
+      if (!isMatch && dim) {
         card.setAttribute('data-war-dimmed', '');
         card.setAttribute('aria-hidden', 'true');
         card.setAttribute('inert', '');
@@ -175,7 +175,7 @@ export class CardGroupReconcileBase extends CardGroupRenderBase {
         card.removeAttribute('aria-hidden');
         card.removeAttribute('inert');
       }
-      if (match && card.visible) matched.push(card);
+      if (isMatch && card.visible) matched.push(card);
     }
     const result = test ? `${text}|${matched.length}|${cards.length}` : '';
     return { result, text, matched, test };

@@ -2,7 +2,7 @@ import { cssLengthOr, virtualWindow, type VirtualRange } from './card-group.js';
 import { getCardGroupHost } from './card-group-host.js';
 import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import { count } from './war-card-group-helpers.js';
+import { getCount } from './war-card-group-helpers.js';
 import { CardGroupMotionBase } from './card-group-base-motion.js';
 
 /** Holds the virtual list rendering, measuring, batch ending and slot handling of the card group. */
@@ -19,7 +19,7 @@ export class CardGroupVirtualBase extends CardGroupMotionBase {
       sizes: this.sizes,
       scrollTop: this.scrollOffset,
       viewport,
-      overscan: Math.min(50, count(this.overscan, 3)),
+      overscan: Math.min(50, getCount(this.overscan, 3)),
     });
     this.range = range;
     return this.computeFirst(range, cols, items, height);
@@ -87,7 +87,7 @@ export class CardGroupVirtualBase extends CardGroupMotionBase {
 
   /** Measures rendered items; real heights replace the estimates and the window is recomputed. */
   protected measure(): void {
-    let changed = false;
+    let isChanged = false;
     const cols = getCardGroupHost(this).effectiveColumns;
     if (cols !== this.lastColumns) {
       this.lastColumns = cols;
@@ -106,7 +106,7 @@ export class CardGroupVirtualBase extends CardGroupMotionBase {
     for (const [row, height] of rowHeights)
       if (height > 0 && Math.abs((this.sizes.get(row) ?? -1) - height) >= 1) {
         this.sizes.set(row, height);
-        changed = true;
+        isChanged = true;
       }
     const viewport =
       this.renderRoot.querySelector<HTMLElement>('[part~="viewport"]');
@@ -116,7 +116,7 @@ export class CardGroupVirtualBase extends CardGroupMotionBase {
       viewport.clientHeight !== this.viewportPx
     ) {
       this.viewportPx = viewport.clientHeight;
-      changed = true;
+      isChanged = true;
     }
     if (viewport && !this.resizer && typeof ResizeObserver === 'function') {
       this.resizer = new ResizeObserver(() => {
@@ -125,7 +125,7 @@ export class CardGroupVirtualBase extends CardGroupMotionBase {
       });
       this.resizer.observe(viewport);
     }
-    if (changed) this.requestUpdate();
+    if (isChanged) this.requestUpdate();
   }
 
   // Layout pass

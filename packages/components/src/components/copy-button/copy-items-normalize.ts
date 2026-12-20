@@ -23,7 +23,7 @@ export interface NormalizedCopyItem {
 
 
 /** Normalizes and deduplicates item keys so Lit's `repeat()` never sees duplicate keys. */
-export function normalizeCopyItems(
+export function getNormalizeCopyItems(
   items: readonly WarCopyItem[],
 ): NormalizedCopyItem[] {
   const seen = new Map<string, number>();
@@ -74,7 +74,7 @@ function resolveStorage(
 }
 
 
-function storageKey(persistKey: string): string | null {
+function getStorageKey(persistKey: string): string | null {
   const trimmed = persistKey.trim();
   return trimmed ? `${PERSIST_PREFIX}${trimmed}` : null;
 }
@@ -86,7 +86,7 @@ export function loadPersistedSettings(
   win: (Window & typeof globalThis) | null | undefined,
   explicit?: Storage | null,
 ): WarCopyPersistedSettings | null {
-  const key = storageKey(persistKey);
+  const key = getStorageKey(persistKey);
   if (!key) return null;
   const store = resolveStorage(win, explicit);
   if (!store) return null;
@@ -119,13 +119,13 @@ export function loadPersistedSettings(
 
 
 /** Saves persisted settings safely (never throws in private mode or quota errors). */
-export function savePersistedSettings(
+export function getSavePersistedSettings(
   persistKey: string,
   settings: Omit<WarCopyPersistedSettings, 'v'>,
   win: (Window & typeof globalThis) | null | undefined,
   explicit?: Storage | null,
 ): boolean {
-  const key = storageKey(persistKey);
+  const key = getStorageKey(persistKey);
   if (!key) return false;
   const store = resolveStorage(win, explicit);
   if (!store) return false;
@@ -143,12 +143,12 @@ export function savePersistedSettings(
 
 
 /** Removes persisted settings safely. */
-export function clearPersistedSettings(
+export function getClearPersistedSettings(
   persistKey: string,
   win: (Window & typeof globalThis) | null | undefined,
   explicit?: Storage | null,
 ): boolean {
-  const key = storageKey(persistKey);
+  const key = getStorageKey(persistKey);
   if (!key) return false;
   const store = resolveStorage(win, explicit);
   if (!store) return false;

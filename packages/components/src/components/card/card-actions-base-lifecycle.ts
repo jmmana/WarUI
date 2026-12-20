@@ -1,4 +1,4 @@
-import { editable, matches } from './card-actions-shortcuts.js';
+import { getEditable, getMatches } from './card-actions-shortcuts.js';
 import { CardActionsMenuBase } from './card-actions-base-menu.js';
 
 /** Handles shortcuts, result syncing, toggle reset and disposal. */
@@ -16,10 +16,10 @@ export class CardActionsLifecycleBase extends CardActionsMenuBase {
       return;
     const origin = event.composedPath()[0];
     const modified = event.ctrlKey || event.metaKey || event.altKey;
-    if (!modified && editable(origin)) return;
+    if (!modified && getEditable(origin)) return;
     for (const action of this.list()) {
       const shortcut = this.shortcutOf(action);
-      if (!shortcut || !matches(event, shortcut)) continue;
+      if (!shortcut || !getMatches(event, shortcut)) continue;
       event.preventDefault();
       this.activate(action, undefined, 'shortcut');
       return;

@@ -1,5 +1,5 @@
 import { themes, type ExportOptions, exportTokens as exportBaseTokens } from '@warlockcode/warui-themes';
-import { parseResolvedTheme, nearestAncestor, tokensToCss } from './copy-theme-css.js';
+import { parseResolvedTheme, getNearestAncestor, getTokensToCss } from './copy-theme-css.js';
 import { PORTAL_TOKEN_KEYS, applyNonceSheet } from './copy-theme-nonce.js';
 import { copyButtonTokens } from './copy-theme-tokens.js';
 
@@ -12,7 +12,7 @@ let portalCounter = 0;
  * a toast container outside the owner's DOM subtree) via a CSP-safe stylesheet
  * without touching inline `style=""` attributes. Returns a cleanup fn.
  */
-export function inheritPortalTheme(
+export function getInheritPortalTheme(
   owner: Element,
   portal: HTMLElement,
   nonce?: string,
@@ -24,7 +24,7 @@ export function inheritPortalTheme(
   let clearSheet: (() => void) | undefined;
   if (Object.keys(portalTokens).length > 0) {
     portal.setAttribute('data-war-portal', portalId);
-    const css = tokensToCss(`[data-war-portal="${portalId}"]`, portalTokens);
+    const css = getTokensToCss(`[data-war-portal="${portalId}"]`, portalTokens);
     clearSheet = applyNonceSheet(
       portal.ownerDocument,
       `war-portal-${portalId}`,
@@ -50,14 +50,14 @@ export function inheritPortalTheme(
 function computeTheme(owner: Element, portal: HTMLElement) {
   const theme = parseResolvedTheme(owner.getAttribute('data-war-theme')) ??
     parseResolvedTheme(owner.getAttribute('data-theme')) ??
-    nearestAncestor(
+    getNearestAncestor(
       owner,
       (el) => parseResolvedTheme(el.getAttribute('data-war-theme')) ??
         parseResolvedTheme(el.getAttribute('data-theme'))
     );
   const density = owner.getAttribute('data-war-density') ??
     owner.getAttribute('data-density') ??
-    nearestAncestor(
+    getNearestAncestor(
       owner,
       (el) => el.getAttribute('data-war-density') ?? el.getAttribute('data-density')
     );
@@ -98,7 +98,7 @@ function computeTheme(owner: Element, portal: HTMLElement) {
  * and `--war-copy-toast-*` defaults) as plain CSS text for design tools.
  * Includes contrast data by default (`contrast: true`).
  */
-export function exportTokens(
+export function getExportTokens(
   theme: keyof typeof themes = 'light',
   scope = ':root',
   options: ExportOptions = {},

@@ -1,11 +1,11 @@
 import {
-  click,
+  getClick,
   focus,
-  onHostPointerEnter,
-  onHostPointerLeave,
-  onHostFocusIn,
-  onHostFocusOut,
-  resolvedTheme,
+  handleHostPointerEnter,
+  handleHostPointerLeave,
+  handleHostFocusIn,
+  handleHostFocusOut,
+  getResolvedTheme,
 } from './copy-host-events.js';
 import { getCopyButtonElement, getCopyButtonHost } from './copy-button-host.js';
 import type { ResolvedCopyTheme } from './copy-theming.js';
@@ -18,7 +18,7 @@ export class CopyLifecycleBase extends CopyInternalStateBase {
   protected static readonly instances = new Set<WarCopyButton>();
 
   override click(): void {
-    click(getCopyButtonHost(this));
+    getClick(getCopyButtonHost(this));
   }
 
   /**
@@ -40,20 +40,20 @@ export class CopyLifecycleBase extends CopyInternalStateBase {
   protected clearInstanceSheet: (() => void) | undefined;
 
   protected readonly onHostPointerEnter = (): void =>
-    onHostPointerEnter(getCopyButtonHost(this));
+    handleHostPointerEnter(getCopyButtonHost(this));
 
   protected readonly onHostPointerLeave = (): void =>
-    onHostPointerLeave(getCopyButtonHost(this));
+    handleHostPointerLeave(getCopyButtonHost(this));
 
   protected readonly onHostFocusIn = (): void =>
-    onHostFocusIn(getCopyButtonHost(this));
+    handleHostFocusIn(getCopyButtonHost(this));
 
   protected readonly onHostFocusOut = (event: FocusEvent): void =>
-    onHostFocusOut(getCopyButtonHost(this), event);
+    handleHostFocusOut(getCopyButtonHost(this), event);
 
   /** Effective resolved theme (`light | dark | high-contrast`), following nearest region and system preference. */
   get resolvedTheme(): ResolvedCopyTheme {
-    return resolvedTheme(getCopyButtonHost(this));
+    return getResolvedTheme(getCopyButtonHost(this));
   }
 
   override connectedCallback(): void {

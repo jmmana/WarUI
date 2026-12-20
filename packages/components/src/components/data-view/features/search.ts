@@ -52,7 +52,7 @@ export function render(host: WarDataView): WarDataViewTemplateResult | typeof no
 }
 
 /** Applies render of render main for render. */
-function applyRenderOfRenderMain(host: WarDataView): any {
+function applyRenderOfRenderMain(host: WarDataView) {
   return (event: KeyboardEvent) => {
     if (event.key === 'Enter') {
       event.preventDefault();
@@ -66,7 +66,7 @@ function applyRenderOfRenderMain(host: WarDataView): any {
 }
 
 /** Applies render of render late for render. */
-function applyRenderOfRenderLate(host: WarDataView, fields: WarDataViewSearchField[] | undefined, scope: WarDataViewSearchField | undefined): any {
+function applyRenderOfRenderLate(host: WarDataView, fields: WarDataViewSearchField[] | undefined, scope: WarDataViewSearchField | undefined) {
   return host.searchScopeSelector && fields?.length
     ? html`<select
             part="search-scope"

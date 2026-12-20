@@ -1,7 +1,6 @@
 import type { DataViewHost } from './data-view-host.js';
 import { dev, toText, display } from './data-view-constants.js';
 import type { WarDataView } from './war-data-view.js';
-import { error } from './data-view-sort-data-state.js';
 import type {
   WarDataViewItem,
   WarDataViewHighlight,
@@ -9,7 +8,6 @@ import type {
 } from './types.js';
 import { html } from 'lit';
 import { dataViewFeatures as F } from './features.js';
-import { start } from './data-view-remote-mutations.js';
 
 /** Executes restorePersisted for WarDataView. */
 export function restorePersisted(host: DataViewHost): void {

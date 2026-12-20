@@ -139,7 +139,7 @@ registerDataViewFeatures({
 });
 
 /** Applies render bulk bar of render bulk bar extra part for renderBulkBar. */
-function applyRenderBulkBarOfRenderBulkBarExtraPart(host: BulkHost): any {
+function applyRenderBulkBarOfRenderBulkBarExtraPart(host: BulkHost) {
   return html`<button
             type="button"
             part="bulk-undo"

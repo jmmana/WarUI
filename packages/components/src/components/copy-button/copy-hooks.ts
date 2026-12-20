@@ -10,15 +10,14 @@ import type {
   WarCopyBeforeContext,
   WarCopyBeforeResult,
 } from './copy-button-types.js';
-import { plan } from './copy-plan.js';
 import {
   CopyFailure,
   isThenable,
-  sanitizeHtml,
+  getSanitizeHtml,
 } from './copy-button-constants.js';
 
 /** Executes executePlanAndWrite for WarCopyButton. */
-export function executePlanAndWrite(
+export function getExecutePlanAndWrite(
   host: CopyButtonHost,
   itemOverride?: { item: WarCopyItem; key: string; index: number },
 ): Promise<WarCopyResult> {
@@ -33,15 +32,15 @@ export function executePlanAndWrite(
   const hasHook = typeof host.beforeCopy === 'function';
 
   // Synchronous path for war-copy-before + sync beforeCopy (preserves user gesture!)
-  if (typeof plan.text === 'string') return runSyncPlanPath(host, plan, fmt, hasHook, itemOverride);
+  if (typeof plan.text === 'string') return handleSyncPlanPath(host, plan, fmt, hasHook, itemOverride);
 
   // Async source + beforeCopy hook: resolve source first so hook sees the text
-  if (hasHook) return runAsyncPlanPath(host, plan, fmt, itemOverride);
+  if (hasHook) return handleAsyncPlanPath(host, plan, fmt, itemOverride);
 
   return host.dispatchAndWrite(plan, fmt, itemOverride);
 }
 /** Runs the synchronous before-copy path so the user gesture is preserved. */
-function runSyncPlanPath(host: CopyButtonHost, plan: Plan, fmt: WarCopyFormat, hasHook: boolean, itemOverride?: { item: WarCopyItem; key: string; index: number }): Promise<WarCopyResult> {
+function handleSyncPlanPath(host: CopyButtonHost, plan: Plan, fmt: WarCopyFormat, hasHook: boolean, itemOverride?: { item: WarCopyItem; key: string; index: number }): Promise<WarCopyResult> {
   try {
     const beforeEvent: WarCopyBeforeEventDetail = {
       value: plan.text as string,
@@ -79,7 +78,7 @@ function runSyncPlanPath(host: CopyButtonHost, plan: Plan, fmt: WarCopyFormat, h
 }
 
 /** Resolves the async source first so the before-copy hook sees the text. */
-function runAsyncPlanPath(host: CopyButtonHost, plan: Plan, fmt: WarCopyFormat, itemOverride?: { item: WarCopyItem; key: string; index: number }): Promise<WarCopyResult> {
+function handleAsyncPlanPath(host: CopyButtonHost, plan: Plan, fmt: WarCopyFormat, itemOverride?: { item: WarCopyItem; key: string; index: number }): Promise<WarCopyResult> {
   return Promise.resolve(plan.settled)
     .then(async () => {
       if (host.disconnectedDuringWork) throw new CopyFailure('canceled');
@@ -144,7 +143,7 @@ export function applyHookOverride(
   if (fmt === 'html' && typeof nextHtml === 'string') {
     const view = host.ownerDocument?.defaultView;
     if (view && !host.noSanitize) {
-      const sanitized = sanitizeHtml(view, nextHtml, {
+      const sanitized = getSanitizeHtml(view, nextHtml, {
         remoteImages: host.remoteImages,
         base: host.ownerDocument.baseURI,
       });
@@ -166,7 +165,7 @@ export function applyHookOverride(
   };
 }
 /** Turns the result of the before-copy hook into a plan or a cancellation. */
-function interpretBeforeCopyResult(host: CopyButtonHost, plan: Plan, result: WarCopyBeforeResult, fmt: WarCopyFormat): Plan {
+function getInterpretBeforeCopyResult(host: CopyButtonHost, plan: Plan, result: WarCopyBeforeResult, fmt: WarCopyFormat): Plan {
   const currentText = typeof plan.text === 'string' ? plan.text : '';
   const currentHtml = typeof plan.html === 'string' ? plan.html : undefined;
   if (result === false) throw new CopyFailure('canceled');
@@ -191,7 +190,7 @@ function interpretBeforeCopyResult(host: CopyButtonHost, plan: Plan, result: War
 }
 
 /** Races the hook promise against the configured timeout and aborts on expiry. */
-function guardBeforeCopyTimeout(host: CopyButtonHost, task: Promise<WarCopyBeforeResult>, controller: AbortController, onTimer: (handle: ReturnType<typeof setTimeout>) => void): Promise<WarCopyBeforeResult> {
+function getGuardBeforeCopyTimeout(host: CopyButtonHost, task: Promise<WarCopyBeforeResult>, controller: AbortController, onTimer: (handle: ReturnType<typeof setTimeout>) => void): Promise<WarCopyBeforeResult> {
   return host.timeout > 0
       ? Promise.race([
           task,
@@ -206,7 +205,7 @@ function guardBeforeCopyTimeout(host: CopyButtonHost, task: Promise<WarCopyBefor
 }
 
 /** Executes invokeBeforeCopy for WarCopyButton. */
-export function invokeBeforeCopy(
+export function getInvokeBeforeCopy(
   host: CopyButtonHost,
   plan: Plan,
   fmt: WarCopyFormat,
@@ -227,7 +226,7 @@ export function invokeBeforeCopy(
     language: host.language,
     signal: controller.signal,
   };
-  const interpret = (result: WarCopyBeforeResult): Plan => interpretBeforeCopyResult(host, plan, result, fmt);
+  const interpret = (result: WarCopyBeforeResult): Plan => getInterpretBeforeCopyResult(host, plan, result, fmt);
 
   let rawResult: WarCopyBeforeResult | Promise<WarCopyBeforeResult>;
   try {
@@ -240,7 +239,7 @@ export function invokeBeforeCopy(
   if (!isThenable(rawResult)) return interpret(rawResult);
 
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const guarded = guardBeforeCopyTimeout(host, Promise.resolve(rawResult), controller, (handle) => { timer = handle; });
+  const guarded = getGuardBeforeCopyTimeout(host, Promise.resolve(rawResult), controller, (handle) => { timer = handle; });
 
   return guarded
     .then(interpret)

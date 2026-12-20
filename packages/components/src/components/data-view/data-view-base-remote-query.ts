@@ -20,7 +20,6 @@ import { request, start, remoteModule, remoteLoaded, fail, cancel, detachSource,
 import { refresh, loadFacetOptions, retryQuery, retry } from './data-view-group-paging-polling.js';
 import { runRequery, grouped } from './data-view-remote-requery.js';
 import { loadGroup, toggleGroup, groupRows, pageCount, hasNextPage, goToPage, nextPage, previousPage, lastPage, pausePolling, resumePolling, polling, clearPoll, schedulePoll, load, reload } from './data-view-group-paging-polling.js';
-import { error } from './data-view-sort-data-state.js';
 import type { WarDataView } from './war-data-view.js';
 import { DataViewLayoutScrollBase } from './data-view-base-layout-scroll.js';
 

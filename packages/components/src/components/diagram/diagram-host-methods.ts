@@ -1,5 +1,4 @@
-import { nothing, svg, type TemplateResult } from 'lit';
-import { guard } from 'lit/directives/guard.js';
+import { nothing, type TemplateResult } from 'lit';
 import type { DiagramGroupLayout } from '@warlockcode/warui-core/diagram/groups';
 import type { DiagramConnector, DiagramModelSnapshot, DiagramNode, DiagramRect } from '@warlockcode/warui-core/diagram/model';
 import type { DiagramNodeState, DiagramResolvedStyle } from '@warlockcode/warui-core/diagram/style';

@@ -1,5 +1,4 @@
 import type { WeekDay } from './i18ncalendar.js';
-import { facetId } from './features.js';
 
 export interface WarDataViewFacetOption {
   value: string;

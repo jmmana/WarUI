@@ -9,10 +9,7 @@ type NormalizeResult = {
 type ObjectValueInput = Exclude<WarMonthYearPickerValueInput, string | null | undefined>;
 
 /** Normalizes the object form of a month-only value. */
-function normalizeMonthObject(
-  raw: ObjectValueInput,
-  rangeEndInclusive: boolean,
-): NormalizeResult {
+function normalizeMonthObject(raw: ObjectValueInput): NormalizeResult {
   const warning =
     raw.year !== undefined
       ? 'Year property is ignored in month-only mode.'
@@ -162,7 +159,7 @@ export function normalizeValueInput(
   if (!isPickerMode(mode)) {
     return { value: null, error: `Unknown mode: "${String(mode)}"` };
   }
-  if (mode === 'month') return normalizeMonthObject(raw, rangeEndInclusive);
+  if (mode === 'month') return normalizeMonthObject(raw);
   if (mode === 'year') return normalizeYearObject(raw, rangeEndInclusive);
   if (mode === 'month-year') return normalizeMonthYearObject(raw, rangeEndInclusive);
   if (mode === 'quarter') return normalizeQuarterObject(raw, rangeEndInclusive);

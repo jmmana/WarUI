@@ -12,7 +12,7 @@ import {
 } from './copy-reliability.js';
 
 /** Executes destroy for WarCopyButton. */
-export function destroy(host: CopyButtonHost): void {
+export function getDestroy(host: CopyButtonHost): void {
   host.restoreFocusIfActive();
   host.activeClock.clearTimeout(host.announceTimer!);
   host.activeClock.clearTimeout(host.nameTipTimer!);
@@ -36,25 +36,25 @@ export function destroy(host: CopyButtonHost): void {
   host.eventHistory.clear();
 }
 /** Computes activeClock for WarCopyButton. */
-export function activeClock(host: CopyButtonHost): WarCopyClock {
+export function getActiveClock(host: CopyButtonHost): WarCopyClock {
   return host.clock ?? SYSTEM_CLOCK;
 }
 /** Computes perf for WarCopyButton. */
-export function perf(host: CopyButtonHost): WarCopyPerfMetrics {
+export function getPerf(host: CopyButtonHost): WarCopyPerfMetrics {
   return host.perfTracker.snapshot(host.renderBudget);
 }
 /** Computes dataSummary for WarCopyButton. */
-export function dataSummary(
+export function getDataSummary(
   host: CopyButtonHost,
 ): WarCopyDataSummary | undefined {
   return host.lastDataSummary;
 }
 /** Computes errorState for WarCopyButton. */
-export function errorState(host: CopyButtonHost): WarCopyErrorBoundaryState {
+export function getErrorState(host: CopyButtonHost): WarCopyErrorBoundaryState {
   return { ...host.boundaryError };
 }
 /** Computes dataState for WarCopyButton. */
-export function dataState(host: CopyButtonHost): WarCopyDataState {
+export function getDataState(host: CopyButtonHost): WarCopyDataState {
   if (host.loading || host.working) return 'loading';
   if (host.invalid) return 'invalid';
   const check = validateCopyInput(host.value);
@@ -75,17 +75,17 @@ export function dataState(host: CopyButtonHost): WarCopyDataState {
   return 'ready';
 }
 /** Computes activeResources for WarCopyButton. */
-export function activeResources(host: CopyButtonHost): number {
+export function getActiveResources(host: CopyButtonHost): number {
   return host.resources.count;
 }
 /** Computes eventLog for WarCopyButton. */
-export function eventLog(
+export function getEventLog(
   host: CopyButtonHost,
 ): readonly WarCopyEventLogEntry[] {
   return host.testHooks ? host.eventHistory.list() : [];
 }
 /** Executes clearEventLog for WarCopyButton. */
-export function clearEventLog(host: CopyButtonHost): void {
+export function getClearEventLog(host: CopyButtonHost): void {
   host.eventHistory.clear();
 }
 /** Executes applyUpdate for WarCopyButton. */
@@ -108,13 +108,13 @@ export function applyUpdate(
   if (patch.partial !== undefined) host.partial = patch.partial;
 }
 /** Executes pause for WarCopyButton. */
-export function pause(host: CopyButtonHost): void {
+export function getPause(host: CopyButtonHost): void {
   host.paused = true;
   host.activeClock.clearTimeout(host.feedbackTimer!);
   host.feedbackTimer = undefined;
 }
 /** Executes resume for WarCopyButton. */
-export function resume(host: CopyButtonHost): void {
+export function getResume(host: CopyButtonHost): void {
   host.paused = false;
   if (host.queuedPatch) {
     const pending = host.queuedPatch;

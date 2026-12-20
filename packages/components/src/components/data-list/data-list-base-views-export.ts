@@ -2,7 +2,7 @@ import { type WarDataListAriaRole } from './a11y.js';
 import { DataListBaseTreeGroups } from './data-list-base-tree-groups.js';
 import { getDataListHost } from './data-list-host.js';
 import { applyView,copySelected,downloadExport,exportAll,exportColumns,exportData,exportSource,fmt,getAriaRole,getDirection,getItemPosition,getLocale,handleGetMessageKeys,isReducedMotion,listViews,removeView,saveView } from './data-list-views-export.js';
-import { type WarDataListCatalog,type WarDataListFormatters } from './i18n.js';
+import { type WarDataListFormatters } from './i18n.js';
 import { type WarDataListExportColumn } from './state.js';
 import type { WarDataListKey } from './types.js';
 import type { WarDataList } from './war-data-list.js';
@@ -30,7 +30,7 @@ export class DataListBaseViewsExport extends DataListBaseTreeGroups {
 
   copySelected(): Promise<string> { return copySelected(getDataListHost(this)); }
 
-  getMessageKeys(): string[] { return handleGetMessageKeys(getDataListHost(this)); }
+  getMessageKeys(): string[] { return handleGetMessageKeys(); }
 
   /** Effective locale: property, then the closest lang attribute, then the document. */
   getLocale(): string { return getLocale(getDataListHost(this)); }

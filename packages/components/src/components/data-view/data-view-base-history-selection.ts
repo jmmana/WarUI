@@ -2,7 +2,6 @@ import { getA11yIssues, getResolvedRole } from './data-view-lazy-groups-view-sta
 import { getDataViewHost } from './data-view-host.js';
 import { moveItem, retrySave, itemState, undo, redo, canUndo, canRedo, clearHistory, saveChanges, cancelChanges, getChangeSet, deleteItems, addItem, cancelEdit, selectKeys, deselectKeys, selectWhere, invertSelection, scrollToSelectedKey, batchSelection, selectAllState, toggleSelectAll, selectAll, clearSelection, selectEntireDataset, getSelectionModel, isSelected, anchorKey, focusIndex } from './data-view-lazy-groups-view-state.js';
 import { setAnchorKey } from './data-view-render-setters.js';
-import { key } from './data-view-masonry-strip-index.js';
 import type { WarDataViewKey, WarDataViewItem } from './types.js';
 import type { WarDataViewSelectionModel } from './selection.js';
 import { DataViewThemeLocaleBase } from './data-view-base-theme-locale.js';

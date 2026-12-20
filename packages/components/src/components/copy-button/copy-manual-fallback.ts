@@ -175,22 +175,22 @@ export function handleManualCopy(host: CopyButtonHost): void {
     );
 }
 /** Computes reasonText for WarCopyButton. */
-export function reasonText(host: CopyButtonHost): string {
+export function getReasonText(host: CopyButtonHost): string {
   if (host.isEmpty) return host.disabledReason.trim() || host.t('copyEmpty');
   return host.disabled || host.softDisabled ? host.disabledReason.trim() : '';
 }
 /** Computes side for WarCopyButton. */
-export function side(host: CopyButtonHost): WarCopyTooltipPlacement {
+export function getSide(host: CopyButtonHost): WarCopyTooltipPlacement {
   return host.flipped
     ? oppositePlacement(host.tooltipPlacement)
     : host.tooltipPlacement;
 }
 /** Executes testId for WarCopyButton. */
-export function testId(host: CopyButtonHost, part: string): string | undefined {
+export function getTestId(host: CopyButtonHost, part: string): string | undefined {
   return host.testHooks ? `copy-button-${part}` : undefined;
 }
 /** Computes stateMessage for WarCopyButton. */
-export function stateMessage(host: CopyButtonHost): string {
+export function getStateMessage(host: CopyButtonHost): string {
   const ds = host.dataState;
   if (ds === 'invalid') {
     return host.invalidContent.trim() || 'Invalid value — fix before copying';

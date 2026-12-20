@@ -10,7 +10,6 @@ import {
   sharedCopyObservers,
 } from './copy-reliability.js';
 import type { WarCopyResult } from './copy-button-types.js';
-import { perf } from './copy-diagnostics-control.js';
 
 /** Executes loadFeature for WarCopyButton. */
 export async function loadFeature(
@@ -39,7 +38,7 @@ export function getFeatureState(
   return host.lazyManager.getState(feature);
 }
 /** Executes captureError for WarCopyButton. */
-export function captureError(
+export function getCaptureError(
   host: CopyButtonHost,
   source: string,
   error: unknown,
@@ -72,7 +71,7 @@ export function captureError(
   });
 }
 /** Executes retry for WarCopyButton. */
-export function retry(host: CopyButtonHost): Promise<WarCopyResult> {
+export function getRetry(host: CopyButtonHost): Promise<WarCopyResult> {
   host.boundaryError = {
     ...host.boundaryError,
     hasError: false,
@@ -105,7 +104,7 @@ export function getState(host: CopyButtonHost): WarCopyStateSnapshot {
   };
 }
 /** Executes diagnostics for WarCopyButton. */
-export function diagnostics(
+export function getDiagnostics(
   host: CopyButtonHost,
   options: { seed?: number } = {},
 ): WarCopyDiagnosticsReport {
@@ -143,7 +142,7 @@ export function diagnostics(
   return report;
 }
 /** Executes replaySeed for WarCopyButton. */
-export function replaySeed(
+export function getReplaySeed(
   host: CopyButtonHost,
   seed: number,
 ): WarCopyDiagnosticsReport {
@@ -158,7 +157,7 @@ export function replaySeed(
   return host.diagnostics({ seed });
 }
 /** Executes recordAndEmit for WarCopyButton. */
-export function recordAndEmit(
+export function getRecordAndEmit(
   host: CopyButtonHost,
   name: string,
   detail: unknown,

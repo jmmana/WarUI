@@ -25,7 +25,7 @@ export function createCopyCollator(
  * Sorts items using `Intl.Collator` for the given locale.
  * Never mutates the input array.
  */
-export function sortCopyItemsByLocale<T>(
+export function getSortCopyItemsByLocale<T>(
   items: readonly T[],
   getText: (item: T) => string,
   locale = 'en',
@@ -36,7 +36,7 @@ export function sortCopyItemsByLocale<T>(
 }
 
 
-function splitGraphemes(text: string, locale = 'en'): string[] {
+function getSplitGraphemes(text: string, locale = 'en'): string[] {
   if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
     try {
       const seg = new Intl.Segmenter(resolveCopyLocale(locale) ?? 'en', {
@@ -52,13 +52,13 @@ function splitGraphemes(text: string, locale = 'en'): string[] {
 
 
 /** Grapheme-safe label abbreviation: never splits surrogate pairs or combining marks. */
-export function abbreviateCopyLabel(
+export function getAbbreviateCopyLabel(
   label: string,
   maxLength: number,
   locale = 'en',
 ): string {
   return abbreviateGraphemes(label, maxLength, (text) =>
-    splitGraphemes(text, locale),
+    getSplitGraphemes(text, locale),
   );
 }
 
@@ -67,14 +67,14 @@ export function abbreviateCopyLabel(
  * Grapheme-safe middle truncation for mixed-direction strings so start/end
  * context remains visible without altering the underlying text.
  */
-export function truncateBidiMiddle(
+export function getTruncateBidiMiddle(
   text: string,
   maxLength: number,
   locale = 'en',
 ): string {
   const limit = Math.floor(maxLength);
   if (!text || !Number.isFinite(limit) || limit <= 0) return text;
-  const graphemes = splitGraphemes(text, locale);
+  const graphemes = getSplitGraphemes(text, locale);
   if (graphemes.length <= limit) return text;
   if (limit <= 2) return `${graphemes[0] ?? ''}…`;
   const keep = limit - 1;
@@ -85,7 +85,7 @@ export function truncateBidiMiddle(
 
 
 /** Detects the dominant direction (`'ltr' | 'rtl' | undefined`) of a string from its first strong letter. */
-export function detectCopyDirection(text: string): 'ltr' | 'rtl' | undefined {
+export function getDetectCopyDirection(text: string): 'ltr' | 'rtl' | undefined {
   return detectDirection(text);
 }
 
@@ -95,7 +95,7 @@ export function detectCopyDirection(text: string): 'ltr' | 'rtl' | undefined {
  * (`\u2068...\u2069` for auto or `\u2066/\u2067...\u2069`) without altering
  * the underlying characters inside.
  */
-export function isolateBidiText(
+export function getIsolateBidiText(
   text: string,
   direction?: 'ltr' | 'rtl' | 'auto',
 ): string {
@@ -107,7 +107,7 @@ export function isolateBidiText(
 
 
 /** Validates a message template (string, plural, or select), returning any issues found. */
-export function validateCopyMessage(template: unknown): string[] {
+export function getValidateCopyMessage(template: unknown): string[] {
   return validateMessage(template);
 }
 
@@ -123,7 +123,7 @@ export function formatCopyMessage(
 
 
 /** Returns the CLDR plural rule category (`zero|one|two|few|many|other`) for a count and locale. */
-export function pluralRuleCategory(
+export function getPluralRuleCategory(
   count: number,
   locale = 'en',
 ): Intl.LDMLPluralRule {
@@ -137,7 +137,7 @@ export function pluralRuleCategory(
 
 
 /** Returns the navigation step (`1`, `-1`, or `0`) for `ArrowLeft`/`ArrowRight` in `direction`. */
-export function directionStep(
+export function getDirectionStep(
   key: string,
   direction: 'ltr' | 'rtl',
 ): -1 | 1 | 0 {
@@ -148,7 +148,7 @@ export function directionStep(
 
 
 /** Validates a CSS `line-height` string or number, returning `undefined` if unsafe/invalid. */
-export function safeLineHeight(
+export function getSafeLineHeight(
   value: string | number | undefined,
 ): string | undefined {
   if (value === undefined) return undefined;

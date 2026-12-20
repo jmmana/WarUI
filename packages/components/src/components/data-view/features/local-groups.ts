@@ -70,7 +70,7 @@ export function render(host: WarDataView): WarDataViewTemplateResult {
 }
 
 /** Applies render of render tail for render. */
-function applyRenderOfRenderTail(group: WarDataViewGroupContext, host: WarDataView): any {
+function applyRenderOfRenderTail(group: WarDataViewGroupContext, host: WarDataView) {
   return group.count === 0 && host.groupOptions?.emptyGroupMessage
     ? html`<div part="group-empty">
                       ${host.groupOptions.emptyGroupMessage}
@@ -79,7 +79,7 @@ function applyRenderOfRenderTail(group: WarDataViewGroupContext, host: WarDataVi
 }
 
 /** Applies style map for render. */
-function applyStyleMap(level: number, host: WarDataView): any {
+function applyStyleMap(level: number, host: WarDataView) {
   return styleMap({
     'padding-inline-start': `${level * host.groupIndent}px`,
     '--war-data-view-section-spacing': F.sectionGapFor?.(host.groupOptions) ?? '0px',
@@ -87,7 +87,7 @@ function applyStyleMap(level: number, host: WarDataView): any {
 }
 
 /** Applies render of render rest for render. */
-function applyRenderOfRenderRest(host: WarDataView, group: WarDataViewGroupContext): any {
+function applyRenderOfRenderRest(host: WarDataView, group: WarDataViewGroupContext) {
   return host.groupOptions?.groupFooterTemplate && !group.collapsed
     ? html`<div part="group-footer">
               ${host.safeTemplate(() => host.groupOptions!.groupFooterTemplate!(group)
@@ -97,7 +97,7 @@ function applyRenderOfRenderRest(host: WarDataView, group: WarDataViewGroupConte
 }
 
 /** Applies render of render main for render. */
-function applyRenderOfRenderMain(host: WarDataView): any {
+function applyRenderOfRenderMain(host: WarDataView) {
   return host.groupOptions?.grandTotal
     ? html`<div part="grand-total">
           ${F.grandTotalText?.(
@@ -132,7 +132,7 @@ function computeEntries(group: WarDataViewGroupContext, host: WarDataView, g: nu
 }
 
 /** Applies render of render late for render. */
-function applyRenderOfRenderLate(template: WarDataViewGroupHeaderTemplate | undefined, id: string, group: WarDataViewGroupContext, host: WarDataView, position: string): any {
+function applyRenderOfRenderLate(template: WarDataViewGroupHeaderTemplate | undefined, id: string, group: WarDataViewGroupContext, host: WarDataView, position: string) {
   return template
     ? html`<div
                 role="button"

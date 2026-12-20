@@ -1,6 +1,5 @@
 import type { DataViewHost } from './data-view-host.js';
 import { dataViewFeatures as F } from './features.js';
-import { key } from './data-view-masonry-strip-index.js';
 import type {
   WarDataViewKey,
   WarDataViewItem,

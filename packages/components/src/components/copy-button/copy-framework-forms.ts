@@ -1,5 +1,5 @@
 import { WarCopyButton, type WarCopyFormat } from './war-copy-button.js';
-import { type WarCopyButtonBinding, applyCopyButtonBinding, listenCopyButton, defineWarCopyButton, registerCopyButton } from './copy-framework-bindings.js';
+import { type WarCopyButtonBinding, applyCopyButtonBinding, getListenCopyButton, getDefineWarCopyButton, getRegisterCopyButton } from './copy-framework-bindings.js';
 
 /** Form / external store binding handle for `<war-copy-button>`. */
 export interface WarCopyFormBinding {
@@ -19,24 +19,24 @@ type CopyBindingChange = { dirty: boolean; copyCount: number; lastCopied: string
  * Connects a `<war-copy-button>` to a form library or state store:
  * tracks dirty state after copies, applies external updates cleanly, and supports resets.
  */
-export function bindCopyButton(
+export function getBindCopyButton(
   element: WarCopyButton,
   initial: WarCopyButtonBinding = {},
   onChange?: (state: CopyBindingChange) => void,
 ): WarCopyFormBinding {
   let baseline: WarCopyButtonBinding = { ...initial };
-  let dirty = false;
+  let isDirty = false;
   let copyCount = 0;
   let lastCopied: string | undefined;
 
   applyCopyButtonBinding(element, baseline);
 
   const notify = (): void => {
-    onChange?.({ dirty, copyCount, lastCopied });
+    onChange?.({ dirty: isDirty, copyCount, lastCopied });
   };
 
-  const stopSuccess = listenCopyButton(element, 'war-copy-success', (ev) => {
-    dirty = true;
+  const stopSuccess = getListenCopyButton(element, 'war-copy-success', (ev) => {
+    isDirty = true;
     copyCount += 1;
     lastCopied = ev.detail.text;
     notify();
@@ -44,7 +44,7 @@ export function bindCopyButton(
 
   return {
     get dirty() {
-      return dirty;
+      return isDirty;
     },
     get copyCount() {
       return copyCount;
@@ -57,7 +57,7 @@ export function bindCopyButton(
     },
     reset(nextInitial?: WarCopyButtonBinding) {
       if (nextInitial) baseline = { ...nextInitial };
-      dirty = false;
+      isDirty = false;
       copyCount = 0;
       lastCopied = undefined;
       applyCopyButtonBinding(element, baseline);
@@ -72,7 +72,7 @@ export function bindCopyButton(
 
 
 /** Mounts a scoped `<war-copy-button>` inside `container` and returns its cleanup handle. */
-export function mountCopyButton(
+export function getMountCopyButton(
   container: Element,
   model: WarCopyButtonBinding = {},
   options?: {
@@ -83,8 +83,8 @@ export function mountCopyButton(
   },
 ): { element: WarCopyButton; tagName: string; destroy: () => void } {
   const tagName = options?.tagName
-    ? defineWarCopyButton(options.tagName, { registry: options.registry })
-    : registerCopyButton({
+    ? getDefineWarCopyButton(options.tagName, { registry: options.registry })
+    : getRegisterCopyButton({
         prefix: options?.prefix,
         registry: options?.registry,
       });

@@ -1,5 +1,4 @@
 import type { DataViewHost } from './data-view-host.js';
-import { key } from './data-view-masonry-strip-index.js';
 import type {
   WarDataViewKey,
   WarDataViewHookContext,
@@ -8,25 +7,23 @@ import type {
 } from './types.js';
 import { dataViewFeatures as F } from './features.js';
 import type { WarDataViewGroupSelection } from './groupselect.js';
-import { items, error } from './data-view-sort-data-state.js';
-import { start } from './data-view-remote-mutations.js';
 import type { WarDataViewGroupInfo } from './grouping.js';
 
 /** Executes openDetail for WarDataView. */
 export function openDetail(host: DataViewHost, key: WarDataViewKey): void {
-  F.setDetailOpen?.(host as never, key, true, 'api');
+  F.setDetailOpen?.(host, key, true, 'api');
 }
 /** Executes closeDetail for WarDataView. */
 export function closeDetail(host: DataViewHost, key: WarDataViewKey): void {
-  F.setDetailOpen?.(host as never, key, false, 'api');
+  F.setDetailOpen?.(host, key, false, 'api');
 }
 /** Executes expandItem for WarDataView. */
 export function expandItem(host: DataViewHost, key: WarDataViewKey): void {
-  F.setItemExpanded?.(host as never, [key], true, 'api');
+  F.setItemExpanded?.(host, [key], true, 'api');
 }
 /** Executes collapseItem for WarDataView. */
 export function collapseItem(host: DataViewHost, key: WarDataViewKey): void {
-  F.setItemExpanded?.(host as never, [key], false, 'api');
+  F.setItemExpanded?.(host, [key], false, 'api');
 }
 /** Executes reloadChildren for WarDataView. */
 export function reloadChildren(host: DataViewHost, key: WarDataViewKey): void {
@@ -34,7 +31,7 @@ export function reloadChildren(host: DataViewHost, key: WarDataViewKey): void {
 }
 /** Executes expandToItem for WarDataView. */
 export function expandToItem(host: DataViewHost, key: WarDataViewKey): void {
-  F.expandToItem?.(host as never, key);
+  F.expandToItem?.(host, key);
 }
 /** Executes visibleKeys for WarDataView. */
 export function visibleKeys(host: DataViewHost): WarDataViewKey[] {
@@ -42,17 +39,17 @@ export function visibleKeys(host: DataViewHost): WarDataViewKey[] {
 }
 /** Executes selectGroup for WarDataView. */
 export function selectGroup(host: DataViewHost, keyPath: string[]): void {
-  F.selectGroup?.(host as never, keyPath);
+  F.selectGroup?.(host, keyPath);
 }
 /** Executes deselectGroup for WarDataView. */
 export function deselectGroup(host: DataViewHost, keyPath: string[]): void {
-  F.deselectGroup?.(host as never, keyPath);
+  F.deselectGroup?.(host, keyPath);
 }
 /** Executes getSelection for WarDataView. */
 export function getSelection(
   host: DataViewHost,
 ): WarDataViewGroupSelection | undefined {
-  return F.getSelection?.(host as never);
+  return F.getSelection?.(host);
 }
 /** Executes runHooks for WarDataView. */
 export function runHooks(host: DataViewHost, all: boolean): void {
@@ -113,7 +110,7 @@ export function computeWindow(
   const top = host.scrollTop;
   const height = host.clientHeight || 600;
   const engine = host.virtualization?.enabled
-    ? F.engineWindow?.(host as never, flat.length, top, height)
+    ? F.engineWindow?.(host, flat.length, top, height)
     : undefined;
   if (engine) {
     host.virtualWindow = engine;
@@ -240,7 +237,7 @@ export function setGroups(
 ): void {
   const wanted = keyPaths?.map((p) => F.groupKeyOf?.(p));
   F.setGroupsExpanded?.(
-    host as never,
+    host,
     host
       .getGroups()
       .filter((g) =>

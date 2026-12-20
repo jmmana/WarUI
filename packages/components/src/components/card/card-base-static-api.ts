@@ -1,7 +1,6 @@
 import { getCardHost } from './card-host.js';
 import { registerMessages } from '../../base/messages.js';
 import { en as cardEnglish } from '@warlockcode/warui-core/i18n/messages/card';
-import { defineFeatures } from '../../base/features.js';
 import type { CSSResultGroup } from 'lit';
 import { WarElement } from '../../base/war-element.js';
 import { surfaceStyles } from './card-surface.js';
@@ -39,14 +38,6 @@ export class CardStaticApiBase extends WarElement {
 
   /** Makes the host labellable so a native `<label for>` can target it. */
   static formAssociated = true;
-
-  /** Loaded when one of their properties is set; `card/full` loads all. */
-  static override features = defineFeatures({
-    unstyled: {
-      props: { unstyled: false },
-      load: () => import('./features/unstyled.js'),
-    },
-  });
 
   static override styles: CSSResultGroup = [
     WarElement.styles,

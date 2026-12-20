@@ -1,8 +1,6 @@
 import { unseenCount, prefetch, applyTransaction, applySelection, beginEdit, commitEdit, getChanges, isDirty, validate, focusItem, getState, setState, clearPersistedState, exportData, exportDataAsync } from './data-view-scroll-state-export.js';
 import { getDataViewHost } from './data-view-host.js';
 import type { WarDataViewTransaction } from './perfharness.js';
-import { updated } from './data-view-flip-media-hooks.js';
-import { key } from './data-view-masonry-strip-index.js';
 import type { WarDataViewKey } from './types.js';
 import type {
   WarDataViewStateSelect,

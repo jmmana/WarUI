@@ -182,7 +182,7 @@ function commandHandlers(
 export function syncBus(host: Host): void {
   const config: WarDataViewBusOptions | undefined = host.stateOptions?.bus;
   if (!config?.bus) return;
-  var { active, state, bus, source }: { active: Key | undefined; state: Memory | undefined; bus: WarDataBus; source: string; } = computeState(host, config);
+  const { active, state, bus, source }: { active: Key | undefined; state: Memory | undefined; bus: WarDataBus; source: string; } = computeState(host, config);
   if (active !== state.active) {
     state.active = active;
     clearTimeout(state.detail);

@@ -20,7 +20,7 @@ import {
 } from './copy-security.js';
 
 /** Executes reset for WarCopyButton. */
-export function reset(
+export function getReset(
   host: CopyButtonHost,
   options: WarCopyResetOptions = {},
 ): void {
@@ -42,13 +42,13 @@ export function reset(
   });
 }
 /** Executes expireFeedback for WarCopyButton. */
-export function expireFeedback(host: CopyButtonHost): void {
+export function getExpireFeedback(host: CopyButtonHost): void {
   host.clearFeedback();
   if (host.state !== 'idle') host.put('idle');
   if (host.disableWhenEmpty) host.checkEmpty();
 }
 /** Executes clearFeedback for WarCopyButton. */
-export function clearFeedback(host: CopyButtonHost): void {
+export function getClearFeedback(host: CopyButtonHost): void {
   host.activeClock.clearTimeout(host.feedbackTimer!);
   host.feedbackTimer = undefined;
   host.removeToast?.();
@@ -59,7 +59,7 @@ export function clearFeedback(host: CopyButtonHost): void {
   host.manualText = '';
 }
 /** Computes state for WarCopyButton. */
-export function state(host: CopyButtonHost): WarCopyState {
+export function getState(host: CopyButtonHost): WarCopyState {
   return host.current;
 }
 /** Executes syncThemeAndDensity for WarCopyButton. */
@@ -150,7 +150,7 @@ export function syncStates(host: CopyButtonHost): void {
   if (baseEl) baseEl.setAttribute('data-state', combined);
 }
 /** Executes put for WarCopyButton. */
-export function put(host: CopyButtonHost, state: WarCopyState): void {
+export function getPut(host: CopyButtonHost, state: WarCopyState): void {
   if (state === host.current) return;
   host.current = state;
   host.syncStates();

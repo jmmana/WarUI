@@ -51,7 +51,7 @@ const htmlEscapes: Record<string, string> = {
 };
 
 
-const escapeHtml = (value: string): string =>
+const getEscapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (char) => htmlEscapes[char] ?? char);
 
 
@@ -128,30 +128,30 @@ export function renderCopyButtonToString(
   const dir = options.dir ?? (lang === 'ar' || lang === 'he' ? 'rtl' : 'ltr');
 
   const hostAttrs = [
-    options.value !== undefined ? ` value="${escapeHtml(options.value)}"` : '',
-    ` size="${escapeHtml(size)}"`,
-    options.variant ? ` variant="${escapeHtml(options.variant)}"` : '',
-    options.tone ? ` tone="${escapeHtml(options.tone)}"` : '',
-    options.appearance ? ` appearance="${escapeHtml(options.appearance)}"` : '',
-    options.shape ? ` shape="${escapeHtml(options.shape)}"` : '',
+    options.value !== undefined ? ` value="${getEscapeHtml(options.value)}"` : '',
+    ` size="${getEscapeHtml(size)}"`,
+    options.variant ? ` variant="${getEscapeHtml(options.variant)}"` : '',
+    options.tone ? ` tone="${getEscapeHtml(options.tone)}"` : '',
+    options.appearance ? ` appearance="${getEscapeHtml(options.appearance)}"` : '',
+    options.shape ? ` shape="${getEscapeHtml(options.shape)}"` : '',
     options.iconOnly ? ' icon-only' : '',
     options.disabled ? ' disabled' : '',
-    options.label ? ` label="${escapeHtml(options.label)}"` : '',
-    options.locale ? ` locale="${escapeHtml(locale)}"` : '',
-    ` dir="${escapeHtml(dir)}"`,
+    options.label ? ` label="${getEscapeHtml(options.label)}"` : '',
+    options.locale ? ` locale="${getEscapeHtml(locale)}"` : '',
+    ` dir="${getEscapeHtml(dir)}"`,
   ].join('');
 
   const buttonAttrs = [
     'type="button"',
     'part="button"',
     'class="button"',
-    `aria-label="${escapeHtml(accessibleName)}"`,
+    `aria-label="${getEscapeHtml(accessibleName)}"`,
     options.disabled ? 'disabled' : '',
   ]
     .filter(Boolean)
     .join(' ');
 
-  return `<${safeTag}${hostAttrs}><template shadowrootmode="open"><style>${SSR_STYLES}</style><button ${buttonAttrs}><slot>${escapeHtml(visibleContent)}</slot></button></template>${options.content ? escapeHtml(options.content) : ''}</${safeTag}>`;
+  return `<${safeTag}${hostAttrs}><template shadowrootmode="open"><style>${SSR_STYLES}</style><button ${buttonAttrs}><slot>${getEscapeHtml(visibleContent)}</slot></button></template>${options.content ? getEscapeHtml(options.content) : ''}</${safeTag}>`;
 }
 
 

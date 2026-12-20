@@ -1,4 +1,4 @@
-import { html, nothing, type PropertyValues } from 'lit';
+import { nothing, type PropertyValues } from 'lit';
 import type { MessageValues } from '@warlockcode/warui-core';
 import type { NormalizedCopyItem, WarCopyItem, WarCopyMask, WarCopySupportStatus } from './copy-security.js';
 import type { WarCopyA11ySnapshot } from './copy-a11y.js';

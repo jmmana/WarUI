@@ -8,7 +8,7 @@ import {
 } from './card-group.js';
 import { enumOr } from '../../base/variants.js';
 import { html, nothing } from 'lit';
-import { count } from './war-card-group-helpers.js';
+import { getCount } from './war-card-group-helpers.js';
 import { CardGroupVirtualBase } from './card-group-base-virtual.js';
 
 /** Holds the item list helpers, aria syncing and rendering of the card group. */
@@ -20,7 +20,7 @@ export class CardGroupRenderBase extends CardGroupVirtualBase {
   }
 
   protected estimate(): number {
-    return Math.min(10000, count(this.estimateSize, 120, 8));
+    return Math.min(10000, getCount(this.estimateSize, 120, 8));
   }
 
   protected itemList(): unknown[] {

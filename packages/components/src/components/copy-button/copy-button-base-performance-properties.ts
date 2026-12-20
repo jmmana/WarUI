@@ -1,5 +1,5 @@
 import type { PropertyDeclarations } from 'lit';
-import { emptyContent, setEmptyContent } from './copy-host-events.js';
+import { getEmptyContent, setEmptyContent } from './copy-host-events.js';
 import { getCopyButtonHost } from './copy-button-host.js';
 import { DEFAULT_RENDER_BUDGET_MS } from './copy-reliability.js';
 import { CopyAppearancePropertiesBase } from './copy-button-base-appearance-properties.js';
@@ -67,7 +67,7 @@ export class CopyPerformancePropertiesBase extends CopyAppearancePropertiesBase 
 
   /** @private Backwards-compatible alias for `emptyMessage` (avoids Blazor `EmptyContent` slot collision). */
   get emptyContent(): string {
-    return emptyContent(getCopyButtonHost(this));
+    return getEmptyContent(getCopyButtonHost(this));
   }
 
   set emptyContent(value: string) {

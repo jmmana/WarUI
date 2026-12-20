@@ -3,7 +3,6 @@ import { getDataViewHost } from './data-view-host.js';
 import { scrollToGroup, scrollToGroupItem, groupWindow, refreshGroup, refreshGroups } from './data-view-editing-selection-paging.js';
 import { getLazyGroups, expandLazyGroup, collapseLazyGroup, loadMoreGroup, exportGroupedView, getViewState, setViewState } from './data-view-lazy-groups-view-state.js';
 import { clearPersistedExpansion, expandAll, collapseAll } from './data-view-row-rendering.js';
-import { key } from './data-view-masonry-strip-index.js';
 import type { WarDataViewKey } from './types.js';
 import type { WarDataViewVirtualWindow } from './groupvirtual.js';
 import type { WarDataViewLazyGroupState } from './grouplazysource.js';

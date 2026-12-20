@@ -15,7 +15,7 @@ export interface CellsContext {
 
 /** Builds the grid cells of the century view. */
 export function buildCenturyViewCells(host: MonthYearPickerHost, context: CellsContext): GridCellItem[] {
-  const { selectedVal, cfg, todayDate, todayYear, todayMonth, selYear } = context;
+  const { todayYear, selYear } = context;
   const items: GridCellItem[] = [];
   for (let i = 0; i < 10; i++) {
     const cStart = host._centuryStartYear + i * 100;
@@ -43,7 +43,7 @@ export function buildCenturyViewCells(host: MonthYearPickerHost, context: CellsC
 
 /** Builds the grid cells of the decade view. */
 export function buildDecadeViewCells(host: MonthYearPickerHost, context: CellsContext): GridCellItem[] {
-  const { selectedVal, cfg, todayDate, todayYear, todayMonth, selYear } = context;
+  const { todayYear, selYear } = context;
   const items: GridCellItem[] = [];
   if (host.showAdjacentPeriods) {
     const prevStart = host._decadeStartYear - 10;
@@ -120,7 +120,7 @@ function applyBuildDecadeView(host: MonthYearPickerHost, items: GridCellItem[], 
 
 /** Builds the grid cells of the year view. */
 export function buildYearViewCells(host: MonthYearPickerHost, context: CellsContext): GridCellItem[] {
-  const { selectedVal, cfg, todayDate, todayYear, todayMonth, selYear } = context;
+  const { todayYear, selYear } = context;
   const perPage = Math.max(1, host.yearsPerPage);
   const items: GridCellItem[] = [];
   if (host.showAdjacentPeriods) {

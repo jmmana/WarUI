@@ -1,5 +1,4 @@
 import type { DataViewHost } from './data-view-host.js';
-import { items } from './data-view-sort-data-state.js';
 import type {
   WarDataViewItem,
   WarDataViewKey,
@@ -7,10 +6,8 @@ import type {
   WarDataViewTemplateResult,
   WarDataViewItemsChanged,
 } from './types.js';
-import { key } from './data-view-masonry-strip-index.js';
 import { html } from 'lit';
 import { display, dev, snapshot } from './data-view-constants.js';
-import { updated } from './data-view-flip-media-hooks.js';
 
 /** Executes insertLocal for WarDataView. */
 export function insertLocal(

@@ -1,5 +1,4 @@
-import { css, svg, type TemplateResult } from 'lit';
-import { transformStyles } from './transform-styles.js';
+import { svg, type TemplateResult } from 'lit';
 export { transformStyles } from './transform-styles.js';
 import { DiagramPortController, type DiagramPortOptions } from './port-controller.js';
 import {

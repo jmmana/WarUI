@@ -1,11 +1,11 @@
 import {
-  finish,
-  read,
-  serialize,
+  getFinish,
+  getValue,
+  getSerialize,
   resolve,
-  readElement,
-  readFunction,
-  readValues,
+  getElement,
+  getFunction,
+  getValues,
 } from './copy-read-source.js';
 import type {
   WarCopyFormat,
@@ -19,23 +19,22 @@ import type {
 } from './copy-button-types.js';
 import { getCopyButtonHost } from './copy-button-host.js';
 import {
-  readUrl,
-  readSelection,
-  cleanCode,
-  imageBlob,
+  getUrl,
+  getSelection,
+  getCleanCode,
+  getImageBlob,
 } from './copy-read-page-source.js';
 import { write, legacyCopy, handleClick } from './copy-write-clipboard.js';
-import { plan } from './copy-plan.js';
 import {
   handleItemClick,
   hasSlotContent,
   updated,
   handleManualKey,
   handleManualCopy,
-  reasonText,
-  side,
-  testId,
-  stateMessage,
+  getReasonText,
+  getSide,
+  getTestId,
+  getStateMessage,
 } from './copy-manual-fallback.js';
 import type { NormalizedCopyItem } from './copy-security.js';
 import type { PropertyValues } from 'lit';
@@ -50,15 +49,15 @@ export class CopyClipboardBase extends CopyPipelineBase {
     fmt: WarCopyFormat = this.format,
     alreadySummarized = false,
   ): Later<Finished> {
-    return finish(getCopyButtonHost(this), raw, fmt, alreadySummarized);
+    return getFinish(getCopyButtonHost(this), raw, fmt, alreadySummarized);
   }
 
   protected read(): { raw: Later<string>; source: WarCopySource } {
-    return read(getCopyButtonHost(this));
+    return getValue(getCopyButtonHost(this));
   }
 
   protected serialize(rows: readonly unknown[][]): string {
-    return serialize(getCopyButtonHost(this), rows);
+    return getSerialize(getCopyButtonHost(this), rows);
   }
 
   protected resolve(source: Target): Element {
@@ -70,35 +69,35 @@ export class CopyClipboardBase extends CopyPipelineBase {
     rich: boolean,
     tabular: boolean,
   ): string {
-    return readElement(getCopyButtonHost(this), element, rich, tabular);
+    return getElement(getCopyButtonHost(this), element, rich, tabular);
   }
 
   protected readFunction(
     getValue: (context: WarCopyContext) => Later<string>,
   ): Promise<string> {
-    return readFunction(getCopyButtonHost(this), getValue);
+    return getFunction(getCopyButtonHost(this), getValue);
   }
 
   protected readValues(): string {
-    return readValues(getCopyButtonHost(this));
+    return getValues(getCopyButtonHost(this));
   }
 
   protected readUrl(): string {
-    return readUrl(getCopyButtonHost(this));
+    return getUrl(getCopyButtonHost(this));
   }
 
   /** Selection inside `for` (or anywhere). Iframes use their own window. */
   protected readSelection(): string {
-    return readSelection(getCopyButtonHost(this));
+    return getSelection(getCopyButtonHost(this));
   }
 
   /** Remove a literal line prefix (shell prompts) and optionally trim. */
   protected cleanCode(text: string): string {
-    return cleanCode(getCopyButtonHost(this), text);
+    return getCleanCode(getCopyButtonHost(this), text);
   }
 
   protected imageBlob(element: Element): Promise<Blob> {
-    return imageBlob(getCopyButtonHost(this), element);
+    return getImageBlob(getCopyButtonHost(this), element);
   }
 
   /** The clipboard is called before the first `await` so the user gesture survives. */
@@ -144,18 +143,18 @@ export class CopyClipboardBase extends CopyPipelineBase {
     handleManualCopy(getCopyButtonHost(this));
 
   protected get reasonText(): string {
-    return reasonText(getCopyButtonHost(this));
+    return getReasonText(getCopyButtonHost(this));
   }
 
   protected get side(): WarCopyTooltipPlacement {
-    return side(getCopyButtonHost(this));
+    return getSide(getCopyButtonHost(this));
   }
 
   protected testId(part: string): string | undefined {
-    return testId(getCopyButtonHost(this), part);
+    return getTestId(getCopyButtonHost(this), part);
   }
 
   protected get stateMessage(): string {
-    return stateMessage(getCopyButtonHost(this));
+    return getStateMessage(getCopyButtonHost(this));
   }
 }

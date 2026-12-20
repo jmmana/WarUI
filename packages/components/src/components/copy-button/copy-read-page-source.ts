@@ -1,9 +1,8 @@
 import type { CopyButtonHost } from './copy-button-host.js';
-import { CopyFailure, toText } from './copy-button-constants.js';
-import { resolve } from './copy-read-source.js';
+import { CopyFailure, getToText } from './copy-button-constants.js';
 
 /** Executes readUrl for WarCopyButton. */
-export function readUrl(host: CopyButtonHost): string {
+export function getUrl(host: CopyButtonHost): string {
   const doc = host.ownerDocument;
   try {
     const link = new URL(
@@ -18,7 +17,7 @@ export function readUrl(host: CopyButtonHost): string {
       if (name.trim()) link.searchParams.delete(name.trim());
     }
     for (const [name, value] of Object.entries(host.params ?? {}))
-      link.searchParams.set(name, toText(value));
+      link.searchParams.set(name, getToText(value));
     if (!host.keepHash) link.hash = '';
     return link.href;
   } catch (error) {
@@ -28,7 +27,7 @@ export function readUrl(host: CopyButtonHost): string {
   }
 }
 /** Executes readSelection for WarCopyButton. */
-export function readSelection(host: CopyButtonHost): string {
+export function getSelection(host: CopyButtonHost): string {
   const container = host.for ? host.resolve(host.for) : undefined;
   let selection: Selection | null;
   try {
@@ -52,7 +51,7 @@ export function readSelection(host: CopyButtonHost): string {
     : '';
 }
 /** Executes cleanCode for WarCopyButton. */
-export function cleanCode(host: CopyButtonHost, text: string): string {
+export function getCleanCode(host: CopyButtonHost, text: string): string {
   if (!host.strip && !host.trim) return text;
   let lines = text.split(/\r?\n/);
   const prefix = host.strip;
@@ -67,7 +66,7 @@ export function cleanCode(host: CopyButtonHost, text: string): string {
     .replace(/^\n+|\n+$/g, '');
 }
 /** Executes imageBlob for WarCopyButton. */
-export function imageBlob(
+export function getImageBlob(
   host: CopyButtonHost,
   element: Element,
 ): Promise<Blob> {

@@ -51,19 +51,19 @@ const logged = new Set<CardApi>();
 
 
 /** APIs found missing, unusable or throwing since the last reset. */
-export function missingApis(): CardApi[] {
+export function getMissingApis(): CardApi[] {
   return [...missing.keys()];
 }
 
 
 /** Why an API is considered missing (`absent`, `partial` or `throws`). */
-export function missingReason(api: CardApi): string | undefined {
+export function getMissingReason(api: CardApi): string | undefined {
   return missing.get(api);
 }
 
 
 /** Records a missing API and logs it once (in development mode only). */
-export function noteMissing(api: CardApi, reason: string, loud: boolean): void {
+export function getNoteMissing(api: CardApi, reason: string, loud: boolean): void {
   missing.set(api, reason);
   if (!loud || logged.has(api)) return;
   logged.add(api);
@@ -76,7 +76,7 @@ export function noteMissing(api: CardApi, reason: string, loud: boolean): void {
 
 
 /** Forgets what was detected, so the next check starts fresh (a feature may have appeared). */
-export function resetCapabilities(): void {
+export function getResetCapabilities(): void {
   missing.clear();
   logged.clear();
 }
@@ -86,7 +86,7 @@ export function resetCapabilities(): void {
  * Creates an observer without ever throwing. Returns `undefined` when the API
  * is absent, lacks the listed methods or throws from its constructor.
  */
-export function tryObserver<T extends object>(
+export function getTryObserver<T extends object>(
   api: CardApi,
   available: boolean,
   create: () => T,
@@ -94,7 +94,7 @@ export function tryObserver<T extends object>(
   loud: boolean,
 ): T | undefined {
   if (!available) {
-    noteMissing(api, 'absent', loud);
+    getNoteMissing(api, 'absent', loud);
     return undefined;
   }
   try {
@@ -106,20 +106,20 @@ export function tryObserver<T extends object>(
           typeof (observer as Record<string, unknown>)[name] !== 'function',
       )
     ) {
-      noteMissing(api, 'partial', loud);
+      getNoteMissing(api, 'partial', loud);
       return undefined;
     }
     missing.delete(api);
     return observer;
   } catch {
-    noteMissing(api, 'throws', loud);
+    getNoteMissing(api, 'throws', loud);
     return undefined;
   }
 }
 
 
 /** Starts watching without throwing; returns whether the observer accepted the target. */
-export function tryObserve(
+export function getTryObserve(
   api: CardApi,
   observer: { observe(...args: never[]): void; disconnect(): void },
   observe: () => void,
@@ -134,7 +134,7 @@ export function tryObserve(
     } catch {
       /* already unusable */
     }
-    noteMissing(api, 'throws', loud);
+    getNoteMissing(api, 'throws', loud);
     return false;
   }
 }
@@ -157,7 +157,8 @@ export interface QueueEntry {
 }
 
 
-export function defaultFrame(callback: () => void): () => void {
+/** Gets default frame. */
+export function getDefaultFrame(callback: () => void): () => void {
   if (typeof requestAnimationFrame === 'function') {
     const handle = requestAnimationFrame(callback);
     return () => {

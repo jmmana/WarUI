@@ -62,7 +62,7 @@ export function renderGroupPanel(
 registerDataViewFeatures({ renderGroupPanel });
 
 /** Applies render group panel for render group panel for renderGroupPanel. */
-function applyRenderGroupPanelForRenderGroupPanel(config: WarDataViewGroupPanelConfig, active: WarDataViewGroupSpec[], move: (index: number, delta: number) => void, labelOf: (spec: WarDataViewGroupSpec) => string, commit: (next: WarDataViewGroupSpec[]) => void, allowed: WarDataViewGroupableField[]): any {
+function applyRenderGroupPanelForRenderGroupPanel(config: WarDataViewGroupPanelConfig, active: WarDataViewGroupSpec[], move: (index: number, delta: number) => void, labelOf: (spec: WarDataViewGroupSpec) => string, commit: (next: WarDataViewGroupSpec[]) => void, allowed: WarDataViewGroupableField[]) {
   return html`<div
     part="group-panel"
     role="group"
@@ -92,7 +92,7 @@ function applyRenderGroupPanelForRenderGroupPanel(config: WarDataViewGroupPanelC
 }
 
 /** Applies render group panel for renderGroupPanel. */
-function applyRenderGroupPanel(active: WarDataViewGroupSpec[], move: (index: number, delta: number) => void, labelOf: (spec: WarDataViewGroupSpec) => string, commit: (next: WarDataViewGroupSpec[]) => void): any {
+function applyRenderGroupPanel(active: WarDataViewGroupSpec[], move: (index: number, delta: number) => void, labelOf: (spec: WarDataViewGroupSpec) => string, commit: (next: WarDataViewGroupSpec[]) => void) {
   return active.map(
     (spec, index) => html`<li
             part="group-chip"

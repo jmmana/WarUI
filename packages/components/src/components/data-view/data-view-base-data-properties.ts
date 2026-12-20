@@ -1,7 +1,6 @@
 import type { PropertyDeclarations } from 'lit';
 
 import type { WarDataViewGroupHeaderTemplate, WarDataViewErrorMode, WarDataViewError, WarDataViewQuery, WarDataViewUpdateMode, WarDataViewStreamMode, WarDataViewConcurrency, WarDataViewInsertPosition, WarDataViewRetryPolicy, WarDataViewCacheOptions, WarDataViewDataProvider, WarDataViewRemoteOperations, WarDataViewSortDescriptor, WarDataViewSortOption, WarDataViewComparator, WarDataViewCollation } from './types.js';
-import { key } from './data-view-masonry-strip-index.js';
 
 import type { WarDataViewSelectionChange } from './selection.js';
 

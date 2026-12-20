@@ -33,7 +33,7 @@ export function formatCountDisplay(
   });
 }
 /** Executes refreshLocalizedFeedback for WarCopyButton. */
-export function refreshLocalizedFeedback(host: CopyButtonHost): void {
+export function getRefreshLocalizedFeedback(host: CopyButtonHost): void {
   if (host.current === 'success' && !host.successMessage.trim()) {
     host.tip = host.computeSuccessTip();
   } else if (host.current === 'error' && host.error) {
@@ -96,11 +96,11 @@ export function setMessages(
   return rejected;
 }
 /** Computes effectiveLocale for WarCopyButton. */
-export function effectiveLocale(host: CopyButtonHost): string {
+export function getEffectiveLocale(host: CopyButtonHost): string {
   return resolveCopyLocale(host.locale) ?? host.i18n.locale;
 }
 /** Computes resolvedDirection for WarCopyButton. */
-export function resolvedDirection(host: CopyButtonHost): 'ltr' | 'rtl' {
+export function getResolvedDirection(host: CopyButtonHost): 'ltr' | 'rtl' {
   const explicit = host.getAttribute('dir')?.trim().toLowerCase();
   if (explicit === 'ltr' || explicit === 'rtl') return explicit;
   if (explicit === 'auto') {
@@ -120,7 +120,7 @@ export function resolvedDirection(host: CopyButtonHost): 'ltr' | 'rtl' {
   return host.direction === 'rtl' ? 'rtl' : host.i18n.direction;
 }
 /** Computes isolate for WarCopyButton. */
-export function isolate(host: CopyButtonHost): boolean {
+export function getIsolate(host: CopyButtonHost): boolean {
   return host.bidi === 'isolate';
 }
 /** Updates isolate on WarCopyButton. */
@@ -128,7 +128,7 @@ export function setIsolate(host: CopyButtonHost, value: boolean): void {
   host.bidi = value ? 'isolate' : 'none';
 }
 /** Computes formattedDate for WarCopyButton. */
-export function formattedDate(host: CopyButtonHost): string | undefined {
+export function getFormattedDate(host: CopyButtonHost): string | undefined {
   return formatCopyDate(host.date, {
     locale: host.effectiveLocale,
     dateFormat: host.dateFormat,
@@ -138,7 +138,7 @@ export function formattedDate(host: CopyButtonHost): string | undefined {
   });
 }
 /** Computes formattedValue for WarCopyButton. */
-export function formattedValue(host: CopyButtonHost): string {
+export function getFormattedValue(host: CopyButtonHost): string {
   if (
     host.currency ||
     host.unit ||
@@ -171,7 +171,7 @@ export function formattedValue(host: CopyButtonHost): string {
   return host.value;
 }
 /** Executes sortItems for WarCopyButton. */
-export function sortItems<T>(
+export function getSortItems<T>(
   host: CopyButtonHost,
   items: readonly T[],
   getText: (item: T) => string = (item) => String(item),
@@ -191,7 +191,7 @@ export function getCollator(
   return createCopyCollator(host.effectiveLocale, options ?? host.collator);
 }
 /** Executes t for WarCopyButton. */
-export function t(
+export function getT(
   host: CopyButtonHost,
   key: string,
   values?: MessageValues,

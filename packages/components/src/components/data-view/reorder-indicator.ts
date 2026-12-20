@@ -160,7 +160,7 @@ export function finish(host: ReorderHost, drop: boolean): void {
   const zoneId = drop
     ? dataViewFeatures.zoneDrop?.(host, gesture.keys)
     : undefined;
-  let dropped = computeDropped(host, drop, gesture, zoneId, over);
+  const dropped = computeDropped(host, drop, gesture, zoneId, over);
   host.announcement = dropped ? 'Item moved' : 'Drag cancelled';
 }
 

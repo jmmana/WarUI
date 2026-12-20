@@ -7,7 +7,7 @@ import {
   clearState,
   placeBefore,
 } from './card-group.js';
-import { count } from './war-card-group-helpers.js';
+import { getCount } from './war-card-group-helpers.js';
 import type { WarCardBatch } from './war-card-group.js';
 import type { WarCardGroup } from './war-card-group.js';
 import { CardGroupReconcileBase } from './card-group-base-reconcile.js';
@@ -47,16 +47,16 @@ export class CardGroupApiBase extends CardGroupReconcileBase {
     if (!this.batchApi) {
       const run = <T>(fn: () => T): T => {
         this.gate.begin();
-        let deferred = false;
+        let isDeferred = false;
         try {
           const result = fn();
           if (result instanceof Promise) {
-            deferred = true;
+            isDeferred = true;
             return result.finally(() => this.endBatch()) as T;
           }
           return result;
         } finally {
-          if (!deferred) this.endBatch();
+          if (!isDeferred) this.endBatch();
         }
       };
       this.batchApi = Object.assign(run, {
@@ -96,7 +96,7 @@ export class CardGroupApiBase extends CardGroupReconcileBase {
 
   /** Columns in use: the matching breakpoint, else `columns`. */
   get effectiveColumns(): number {
-    const base = Math.min(12, count(this.columns, 1, 1));
+    const base = Math.min(12, getCount(this.columns, 1, 1));
     const list = Array.isArray(this.columnBreakpoints)
       ? this.columnBreakpoints
       : [];

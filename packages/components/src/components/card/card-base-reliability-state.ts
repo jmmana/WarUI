@@ -4,8 +4,8 @@ import type {
   CardResourceReport,
   CardTestPart,
 } from './card-reliability.js';
-import { loud, listen, isDeterministic, time, metricsOn, perf } from './card-input-events.js';
-import { resources, queued, size, contentState, lastMetricsReport, testPart } from './card-theme-expansion.js';
+import { getLoud, getListen, isDeterministic, getTime, getMetricsOn, getPerf } from './card-input-events.js';
+import { getResources, getQueued, getSize, getContentState, getLastMetricsReport, getTestPart } from './card-theme-expansion.js';
 import { getCardHost } from './card-host.js';
 import { CardActionsPointerBase } from './card-base-actions-pointer.js';
 
@@ -77,7 +77,7 @@ export class CardReliabilityStateBase extends CardActionsPointerBase {
   protected lastMetrics: CardMetrics | undefined;
 
   protected get loud(): boolean {
-    return loud(getCardHost(this));
+    return getLoud(getCardHost(this));
   }
 
   /** Adds a listener that `disconnectedCallback` removes again; returns its remover. */
@@ -87,7 +87,7 @@ export class CardReliabilityStateBase extends CardActionsPointerBase {
     handler: EventListenerOrEventListenerObject,
     options?: boolean | AddEventListenerOptions,
   ): () => void {
-    return listen(getCardHost(this), target, type, handler, options);
+    return getListen(getCardHost(this), target, type, handler, options);
   }
 
   /** Snapshot mode: this card or the page is in test mode. */
@@ -96,45 +96,45 @@ export class CardReliabilityStateBase extends CardActionsPointerBase {
   }
 
   protected time(): number {
-    return time(getCardHost(this));
+    return getTime(getCardHost(this));
   }
 
   protected get metricsOn(): boolean {
-    return metricsOn(getCardHost(this));
+    return getMetricsOn(getCardHost(this));
   }
 
   /** Counters of the work this card did: renders, update cycles and layout reads. */
   get perf(): CardPerf {
-    return perf(getCardHost(this));
+    return getPerf(getCardHost(this));
   }
 
   /** What the card holds right now: timers, observers, listeners, scheduled work and cached geometry. `0` everywhere after it left the document. */
   get resources(): CardResourceReport {
-    return resources(getCardHost(this));
+    return getResources(getCardHost(this));
   }
 
   /** Whether the card waits in the expand queue. */
   get queued(): boolean {
-    return queued(getCardHost(this));
+    return getQueued(getCardHost(this));
   }
 
   /** Size of the card as last observed; `undefined` before the first observation. */
   get size(): { width: number; height: number } | undefined {
-    return size(getCardHost(this));
+    return getSize(getCardHost(this));
   }
 
   /** `deferred` while a lazy body waits for expansion or the viewport, otherwise `ready`. */
   get contentState(): 'ready' | 'deferred' {
-    return contentState(getCardHost(this));
+    return getContentState(getCardHost(this));
   }
 
   /** The metrics of the last expand or collapse, when metrics were on. */
   get lastMetricsReport(): CardMetrics | undefined {
-    return lastMetricsReport(getCardHost(this));
+    return getLastMetricsReport(getCardHost(this));
   }
 
   /** An internal element by test part (`toggle`, `body`, `header`, `footer`, `actions`, `media`, `fallback`, `retry`). */
   testPart(part: CardTestPart): HTMLElement | null {
-    return testPart(getCardHost(this), part);
+    return getTestPart(getCardHost(this), part);
   }
 }

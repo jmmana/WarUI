@@ -36,7 +36,7 @@ export function canAnimate(host: CardHost): boolean {
   return true;
 }
 /** Executes expandRendered for WarCard. */
-export function expandRendered(host: CardHost): void {
+export function getExpandRendered(host: CardHost): void {
   const body = host.testPart('body');
   if (host.work) host.work.rendered = host.time();
   if (body && host.canAnimate()) {
@@ -68,7 +68,7 @@ export function expandRendered(host: CardHost): void {
   host.finishWork(false);
 }
 /** Executes animateBody for WarCard. */
-export function animateBody(
+export function getAnimateBody(
   host: CardHost,
   body: HTMLElement,
   expanding: boolean,
@@ -109,7 +109,7 @@ export function animateBody(
   animation.oncancel = done;
 }
 /** Executes cancelAnimation for WarCard. */
-export function cancelAnimation(host: CardHost): void {
+export function getCancelAnimation(host: CardHost): void {
   host.animationToken += 1;
   const animation = host.animation;
   host.animation = undefined;
@@ -123,7 +123,7 @@ export function cancelAnimation(host: CardHost): void {
   }
 }
 /** Executes finishWork for WarCard. */
-export function finishWork(host: CardHost, animated: boolean): void {
+export function getFinishWork(host: CardHost, animated: boolean): void {
   if (animated) cardScheduler.settle(host);
   else cardScheduler.settleLater(host);
   const work = host.work;
@@ -152,7 +152,7 @@ export function finishWork(host: CardHost, animated: boolean): void {
   host.emit('metrics-report', metrics);
 }
 /** Executes afterUpdate for WarCard. */
-export function afterUpdate(
+export function getAfterUpdate(
   host: CardHost,
   changed: Map<PropertyKey, unknown>,
 ): void {
@@ -226,7 +226,7 @@ function syncLazyForAfterUpdate(host: CardHost, changed: Map<PropertyKey, unknow
 }
 
 /** Executes prepareReliability for WarCard. */
-export function prepareReliability(
+export function getPrepareReliability(
   host: CardHost,
   changed: Map<PropertyKey, unknown>,
 ): void {

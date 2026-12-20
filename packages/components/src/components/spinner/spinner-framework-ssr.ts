@@ -168,7 +168,7 @@ export function renderSpinnerToString(
   options: RenderSpinnerOptions = {},
 ): string {
   const view = resolveSsrView(options);
-  const { safeTag, sizeKey, sizeCss, determinate, resolvedLabel, rawLabel, arc } = view;
+  const { safeTag, sizeCss, determinate, resolvedLabel, rawLabel, arc } = view;
   const hostAttrs = buildSsrHostAttrs(options, view);
 
   const dasharray = `${arc} 100`;

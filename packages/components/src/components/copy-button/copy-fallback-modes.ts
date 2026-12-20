@@ -60,7 +60,7 @@ const MAX_MASK_OUTPUT = 64;
  * Always hides secret length by default, returns `''` for empty strings, and
  * bounds output length for very long values or custom mask functions.
  */
-export function maskValue(text: string, mask: WarCopyMask): string {
+export function getMaskValue(text: string, mask: WarCopyMask): string {
   if (!mask) return text;
   if (!text || !text.trim()) return '';
   if (typeof mask === 'function') {
@@ -91,7 +91,7 @@ export function maskValue(text: string, mask: WarCopyMask): string {
 
 
 /** Detects whether the window is in a secure context (defaults true when unavailable). */
-export function detectSecureContext(
+export function getDetectSecureContext(
   win: (Window & typeof globalThis) | null | undefined,
 ): boolean {
   if (!win) return true;
@@ -114,7 +114,7 @@ export function isInIframe(
 
 
 /** Queries the `clipboard-write` permission safely; returns `'unknown'` where unsupported. */
-export async function queryClipboardPermission(
+export async function getQueryClipboardPermission(
   win: (Window & typeof globalThis) | null | undefined,
 ): Promise<{ state: WarCopyPermissionState; status?: PermissionStatus }> {
   const perms = win?.navigator?.permissions;

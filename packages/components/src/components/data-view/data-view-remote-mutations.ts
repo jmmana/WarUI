@@ -1,5 +1,4 @@
 import type { DataViewHost } from './data-view-host.js';
-import { refresh } from './data-view-group-paging-polling.js';
 import type {
   WarDataViewQuery,
   WarDataViewItem,
@@ -11,8 +10,6 @@ import type {
   WarDataViewDataProvider,
 } from './types.js';
 import { loadFeature } from '../../base/features.js';
-import { error, items } from './data-view-sort-data-state.js';
-import { key } from './data-view-masonry-strip-index.js';
 import { dev } from './data-view-constants.js';
 
 /** Executes start for WarDataView. */

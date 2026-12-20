@@ -1,5 +1,4 @@
 import type { DataViewHost } from './data-view-host.js';
-import { key } from './data-view-masonry-strip-index.js';
 import type {
   WarDataViewBreakpointOverrides,
   WarDataViewRowColumn,
@@ -10,7 +9,6 @@ import type {
   WarDataViewFormatHelpers,
   WarDataViewStorageAdapter,
 } from './types.js';
-import { error } from './data-view-sort-data-state.js';
 import { dev, display } from './data-view-constants.js';
 import { html } from 'lit';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';

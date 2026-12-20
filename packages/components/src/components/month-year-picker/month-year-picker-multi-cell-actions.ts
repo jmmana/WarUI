@@ -13,7 +13,7 @@ export function _togglePeriodShortcut(
   host: MonthYearPickerHost,
   shortcut: WarMonthYearPickerMultiPeriodShortcut,
 ): void {
-  var { next, prevKeys, current, truncated }: { next: WarMonthYearPickerMultiValueItem[]; prevKeys: Set<string>; current: WarMonthYearPickerMultiValueItem[]; truncated: boolean; } = computeItems(host, shortcut);
+  const { next, prevKeys, current, truncated }: { next: WarMonthYearPickerMultiValueItem[]; prevKeys: Set<string>; current: WarMonthYearPickerMultiValueItem[]; truncated: boolean; } = computeItems(host, shortcut);
   const nextKeys = new Set(next.map((i) => multiItemKey(i, host.granularity)));
   const added = next.filter(
     (i) => !prevKeys.has(multiItemKey(i, host.granularity)),

@@ -86,7 +86,7 @@ export function multiSortPanel(host: WarDataView): WarDataViewTemplateResult {
 }
 
 /** Applies multi sort panel of multi sort panel early for multiSortPanel. */
-function applyMultiSortPanelOfMultiSortPanelEarly(host: WarDataView, index: number, level: WarDataViewSortDescriptor): any {
+function applyMultiSortPanelOfMultiSortPanelEarly(host: WarDataView, index: number, level: WarDataViewSortDescriptor) {
   return () => {
     const next = host.getSort();
     next[index] = {
@@ -98,7 +98,7 @@ function applyMultiSortPanelOfMultiSortPanelEarly(host: WarDataView, index: numb
 }
 
 /** Applies multi sort panel for multi sort panel for multiSortPanel. */
-function applyMultiSortPanelForMultiSortPanel(host: WarDataView, index: number, level: WarDataViewSortDescriptor): any {
+function applyMultiSortPanelForMultiSortPanel(host: WarDataView, index: number, level: WarDataViewSortDescriptor) {
   return (event: Event) => {
     const next = host.getSort();
     next[index] = {
@@ -110,7 +110,7 @@ function applyMultiSortPanelForMultiSortPanel(host: WarDataView, index: number, 
 }
 
 /** Applies multi sort panel for multiSortPanel. */
-function applyMultiSortPanel(host: WarDataView, level: WarDataViewSortDescriptor, levels: WarDataViewSortDescriptor[]): any {
+function applyMultiSortPanel(host: WarDataView, level: WarDataViewSortDescriptor, levels: WarDataViewSortDescriptor[]) {
   return host.sortOptions.map(
     (o) => html`<option
                   value=${o.field}
@@ -172,7 +172,7 @@ export function render(host: WarDataView): WarDataViewTemplateResult | typeof no
 }
 
 /** Applies render of render main for render. */
-function applyRenderOfRenderMain(host: WarDataView, current: WarDataViewSortDescriptor | undefined): any {
+function applyRenderOfRenderMain(host: WarDataView, current: WarDataViewSortDescriptor | undefined) {
   return host.showSortDirection
     ? html`<button
             type="button"
@@ -195,7 +195,7 @@ function applyRenderOfRenderMain(host: WarDataView, current: WarDataViewSortDesc
 }
 
 /** Applies render of render late for render. */
-function applyRenderOfRenderLate(host: WarDataView, move: (event: KeyboardEvent) => void, options: { field: string | null; label: string; }[], current: WarDataViewSortDescriptor | undefined, choose: (field: string | null) => void): any {
+function applyRenderOfRenderLate(host: WarDataView, move: (event: KeyboardEvent) => void, options: { field: string | null; label: string; }[], current: WarDataViewSortDescriptor | undefined, choose: (field: string | null) => void) {
   return host.sortMenuOpen && host.multiSort
     ? multiSortPanel(host)
     : host.sortMenuOpen

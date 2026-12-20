@@ -9,7 +9,6 @@ import type {
   WarDataViewFormatHelpers,
   WarDataViewStorageAdapter,
 } from './types.js';
-import { key } from './data-view-masonry-strip-index.js';
 import { storageName } from './data-view-responsive-templates.js';
 import { restorePersisted, savePersisted, clearPersistedLayout } from './data-view-persisted-highlight.js';
 import { DataViewTemplatesUpdateBase } from './data-view-base-templates-update.js';

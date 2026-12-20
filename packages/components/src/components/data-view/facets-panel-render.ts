@@ -101,7 +101,7 @@ function applyFacetBodyOfFacetBodyLate(searchable: boolean, label: string, ctx: 
 }
 
 /** Applies facet body of facet body early for facetBody. */
-function applyFacetBodyOfFacetBodyEarly(facet: WarDataViewFacet, label: string, ctx: FacetPanelContext, selected: string[], mode: string): any {
+function applyFacetBodyOfFacetBodyEarly(facet: WarDataViewFacet, label: string, ctx: FacetPanelContext, selected: string[], mode: string) {
   return facet.type === 'tag' && facet.allowMatchModeToggle
     ? html`<select
               part="facet-mode"
@@ -118,7 +118,7 @@ function applyFacetBodyOfFacetBodyEarly(facet: WarDataViewFacet, label: string, 
 }
 
 /** Applies facet body for facet body for facetBody. */
-function applyFacetBodyForFacetBody(shown: FacetOptionCount[], selected: string[], toggle: (optionValue: string) => void, facet: WarDataViewFacet, ctx: FacetPanelContext): any {
+function applyFacetBodyForFacetBody(shown: FacetOptionCount[], selected: string[], toggle: (optionValue: string) => void, facet: WarDataViewFacet, ctx: FacetPanelContext) {
   return shown.map(
     (option) => html`<li part="facet-option">
               <label

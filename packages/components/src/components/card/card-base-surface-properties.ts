@@ -1,7 +1,5 @@
 import type { PropertyDeclarations } from 'lit';
 import type { CardSlotName } from './card-regions.js';
-import { toggle } from './card-media-render.js';
-import { retry } from './card-content-phase-tabs.js';
 import { CardInteractionPropertiesBase } from './card-base-interaction-properties.js';
 
 /** Declares the menu, drag state, surface, theme, density, lazy content, metrics and test id properties of the card. */

@@ -16,7 +16,6 @@ function capturePointer(event: PointerEvent): void {
 function startPinch(host: DiagramHost, event: PointerEvent): boolean {
         const [first, second] = [...host.activePointers.values()];
         if (!first || !second) return true;
-        const surface = event.currentTarget as SVGSVGElement;
         const dx = second.x - first.x;
         const dy = second.y - first.y;
         const center = {

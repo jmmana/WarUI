@@ -8,7 +8,6 @@ import type {
   WarDataViewGroupContext,
 } from './types.js';
 import { getDataViewHost } from './data-view-host.js';
-import { key } from './data-view-masonry-strip-index.js';
 import { dataViewFeatures as F } from './features.js';
 import type { WarDataViewGroupInfo } from './grouping.js';
 import { DataViewPointerFlipBase } from './data-view-base-pointer-flip.js';

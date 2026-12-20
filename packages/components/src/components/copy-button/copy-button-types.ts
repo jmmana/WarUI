@@ -1,5 +1,4 @@
-import { html, nothing } from 'lit';
-import { FORMATS, COPY_SIZES, VARIANTS, ANIMATIONS, CopyFailure } from './copy-button-constants.js';
+import { FORMATS, COPY_SIZES, VARIANTS, ANIMATIONS } from './copy-button-constants.js';
 
 export type WarCopyFormat = (typeof FORMATS)[number];
 

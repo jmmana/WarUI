@@ -13,7 +13,7 @@ import { DataListPropsRuntimeHistorySwipe } from './data-list-props-runtime-hist
 import { DataListPropsSearchFilterLayout } from './data-list-props-search-filter-layout.js';
 import { DATA_LIST_CORE_STYLES } from './data-list-styles-core.js';
 import { DATA_LIST_LAYOUT_STYLES } from './data-list-styles-layout.js';
-import { WarDataListMessages,defaultMessages,type WarDataListCatalog } from './i18n.js';
+import { defaultMessages, type WarDataListCatalog } from './i18n.js';
 
 
 /**

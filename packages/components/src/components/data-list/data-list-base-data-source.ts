@@ -2,7 +2,6 @@ import { DATA_LIST_CATALOGS } from './data-list-shared.js';
 import { DataListBaseColumnsTransitions } from './data-list-base-columns-transitions.js';
 import { getDataListHost } from './data-list-host.js';
 import { formatMessage,pseudoLocalize } from './i18n.js';
-import type { WarDataList } from './war-data-list.js';
 
 export class DataListBaseDataSource extends DataListBaseColumnsTransitions {
   /** Resolves a message key with fallbacks and formats placeholders and plurals. */

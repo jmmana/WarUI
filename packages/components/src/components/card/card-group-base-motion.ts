@@ -8,7 +8,7 @@ import {
   SELECTION_MODES,
   saveState,
 } from './card-group.js';
-import { count } from './war-card-group-helpers.js';
+import { getCount } from './war-card-group-helpers.js';
 import { CardGroupEventsBase } from './card-group-base-events.js';
 
 /** Holds the focus recovery, entrance animation, restore and save handling of the card group. */
@@ -62,7 +62,7 @@ export class CardGroupMotionBase extends CardGroupEventsBase {
   ): Promise<void> {
     this.cancelPlay();
     const mode = this.staggerMode();
-    const delays = staggerDelays(cards.length, count(this.staggerDelay, 60));
+    const delays = staggerDelays(cards.length, getCount(this.staggerDelay, 60));
     const skipped =
       mode !== 'both' && mode !== phase
         ? 'disabled'

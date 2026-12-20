@@ -1,18 +1,18 @@
 import {
-  destroy,
-  activeClock,
-  perf,
-  dataSummary,
-  errorState,
-  dataState,
-  activeResources,
-  eventLog,
-  clearEventLog,
+  getDestroy,
+  getActiveClock,
+  getPerf,
+  getDataSummary,
+  getErrorState,
+  getDataState,
+  getActiveResources,
+  getEventLog,
+  getClearEventLog,
   applyUpdate,
-  pause,
-  resume,
+  getPause,
+  getResume,
 } from './copy-diagnostics-control.js';
-import { restoreFocusIfActive } from './copy-host-events.js';
+import { getRestoreFocusIfActive } from './copy-host-events.js';
 import { getCopyButtonHost } from './copy-button-host.js';
 import type {
   WarCopyClock,
@@ -30,12 +30,12 @@ import type {
 import {
   loadFeature,
   getFeatureState,
-  captureError,
-  retry,
+  getCaptureError,
+  getRetry,
   getState,
-  diagnostics,
-  replaySeed,
-  recordAndEmit,
+  getDiagnostics,
+  getReplaySeed,
+  getRecordAndEmit,
   syncObservers,
 } from './copy-feature-diagnostics.js';
 import type { WarCopyResult } from './copy-button-types.js';
@@ -48,49 +48,49 @@ export class CopyDiagnosticsBase extends CopyLifecycleBase {
    * Safe to call multiple times or before removing the element.
    */
   destroy(): void {
-    destroy(getCopyButtonHost(this));
+    getDestroy(getCopyButtonHost(this));
   }
 
   protected get activeClock(): WarCopyClock {
-    return activeClock(getCopyButtonHost(this));
+    return getActiveClock(getCopyButtonHost(this));
   }
 
   protected restoreFocusIfActive(): void {
-    restoreFocusIfActive(getCopyButtonHost(this));
+    getRestoreFocusIfActive(getCopyButtonHost(this));
   }
 
   /** Current frame-budget and render performance metrics. */
   get perf(): WarCopyPerfMetrics {
-    return perf(getCopyButtonHost(this));
+    return getPerf(getCopyButtonHost(this));
   }
 
   /** Summary of the most recent large dataset summarisation, if any. */
   get dataSummary(): WarCopyDataSummary | undefined {
-    return dataSummary(getCopyButtonHost(this));
+    return getDataSummary(getCopyButtonHost(this));
   }
 
   /** Structured error boundary state, including `lastGoodValue` and `retryCount`. */
   get errorState(): WarCopyErrorBoundaryState {
-    return errorState(getCopyButtonHost(this));
+    return getErrorState(getCopyButtonHost(this));
   }
 
   /** Derived data state (`ready | empty | loading | partial | invalid`). */
   get dataState(): WarCopyDataState {
-    return dataState(getCopyButtonHost(this));
+    return getDataState(getCopyButtonHost(this));
   }
 
   /** Number of tracked active cleanup resources (0 after disconnect/destroy). */
   get activeResources(): number {
-    return activeResources(getCopyButtonHost(this));
+    return getActiveResources(getCopyButtonHost(this));
   }
 
   /** Recent recorded component events (empty when `testHooks` is false). */
   get eventLog(): readonly WarCopyEventLogEntry[] {
-    return eventLog(getCopyButtonHost(this));
+    return getEventLog(getCopyButtonHost(this));
   }
 
   clearEventLog(): void {
-    clearEventLog(getCopyButtonHost(this));
+    getClearEventLog(getCopyButtonHost(this));
   }
 
   /**
@@ -103,12 +103,12 @@ export class CopyDiagnosticsBase extends CopyLifecycleBase {
 
   /** Pauses incremental updates and feedback timers. */
   pause(): void {
-    pause(getCopyButtonHost(this));
+    getPause(getCopyButtonHost(this));
   }
 
   /** Resumes incremental updates and flushes any queued patch in one batch. */
   resume(): void {
-    resume(getCopyButtonHost(this));
+    getResume(getCopyButtonHost(this));
   }
 
   /** Loads an optional rare feature on demand with polite placeholder and fallback. */
@@ -125,12 +125,12 @@ export class CopyDiagnosticsBase extends CopyLifecycleBase {
    * breaking the component, preserving `lastGoodValue` and notifying the host.
    */
   captureError(source: string, error: unknown): void {
-    captureError(getCopyButtonHost(this), source, error);
+    getCaptureError(getCopyButtonHost(this), source, error);
   }
 
   /** Clears the error boundary and retries the copy operation. */
   retry(): Promise<WarCopyResult> {
-    return retry(getCopyButtonHost(this));
+    return getRetry(getCopyButtonHost(this));
   }
 
   /** Returns a complete, serialisable state snapshot for tests. */
@@ -143,12 +143,12 @@ export class CopyDiagnosticsBase extends CopyLifecycleBase {
    * network). Off by default in production unless `diagnosticsEnabled` is true.
    */
   diagnostics(options: { seed?: number } = {}): WarCopyDiagnosticsReport {
-    return diagnostics(getCopyButtonHost(this), options);
+    return getDiagnostics(getCopyButtonHost(this), options);
   }
 
   /** Replays a failing diagnostic seed deterministically. */
   replaySeed(seed: number): WarCopyDiagnosticsReport {
-    return replaySeed(getCopyButtonHost(this), seed);
+    return getReplaySeed(getCopyButtonHost(this), seed);
   }
 
   protected recordAndEmit(
@@ -156,7 +156,7 @@ export class CopyDiagnosticsBase extends CopyLifecycleBase {
     detail: unknown,
     options?: EventInit,
   ): boolean {
-    return recordAndEmit(getCopyButtonHost(this), name, detail, options);
+    return getRecordAndEmit(getCopyButtonHost(this), name, detail, options);
   }
 
   protected syncObservers(): void {

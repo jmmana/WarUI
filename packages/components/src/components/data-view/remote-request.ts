@@ -132,7 +132,7 @@ this: H,
   const store = this.cache?.store ?? this.localCache;
   const lookup =
     cacheKey !== undefined && !refresh && !revalidate && typeof source === 'function';
-  const served = lookup ? serveFromCache(this, cacheKey!, store) : undefined;
+  const served = lookup ? serveFromCache(this, cacheKey, store) : undefined;
   if (served === 'fresh') return;
   if (served === 'stale') {
     await this.updateComplete;

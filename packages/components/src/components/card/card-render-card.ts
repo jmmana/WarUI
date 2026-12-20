@@ -4,17 +4,17 @@ import { enumOr } from '../../base/variants.js';
 import { resolveActionOrder } from './card-format.js';
 import { POLITENESS } from './card-a11y.js';
 import { ACCENT_POSITIONS, LIGHTS } from './card-surface.js';
-import { buildCardStateScope } from './card-render-state.js';
-import { buildCardMediaScope } from './card-render-media.js';
-import { buildCardTextScope } from './card-render-text.js';
-import { buildCardHeaderScope } from './card-render-header.js';
-import { buildCardBodyScope } from './card-render-body.js';
+import { createCardStateScope } from './card-render-state.js';
+import { createCardMediaScope } from './card-render-media.js';
+import { createCardTextScope } from './card-render-text.js';
+import { createCardHeaderScope } from './card-render-header.js';
+import { createCardBodyScope } from './card-render-body.js';
 import type { CardHost } from './card-host.js';
 
 /** Executes renderCard for WarCard. */
 export function renderCard(host: CardHost): TemplateResult {
   const { state, media, text, headerScope, bodyScope } = computeState(host);
-  const { loading, hasBodyContent, declared, effectivePosition, isEmpty, variant, resting, hoverLevel, focusLevel, accent, accentTone, styles, role, hostRole, name, labelledBy, overlay, position, pending, mediaTemplate, header, body, emptyState, footer, actions, visibleLabel } = { ...state, ...media, ...text, ...headerScope, ...bodyScope };
+  const { loading, hasBodyContent, declared, effectivePosition, isEmpty, variant, resting, hoverLevel, focusLevel, accentTone, styles, hostRole, name, labelledBy, overlay, mediaTemplate, header, body, emptyState, footer, actions, visibleLabel } = { ...state, ...media, ...text, ...headerScope, ...bodyScope };
   const { mediaFirst, content, surfaceOverlay } = computeContent(visibleLabel, header, host, isEmpty, body, emptyState, footer, actions, effectivePosition, mediaTemplate, overlay);
 
   return html`<article
@@ -62,7 +62,7 @@ export function renderCard(host: CardHost): TemplateResult {
 }
 
 /** Applies if defined for renderCard. */
-function applyIfDefined(host: CardHost): any {
+function applyIfDefined(host: CardHost) {
   return ifDefined(
     host.reorderable
       ? 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight'
@@ -72,16 +72,16 @@ function applyIfDefined(host: CardHost): any {
 
 /** Computes state for renderCard. */
 function computeState(host: CardHost) {
-  const state = buildCardStateScope(host);
-  const media = buildCardMediaScope(host, state);
-  const text = buildCardTextScope(host, { ...state, ...media });
-  const headerScope = buildCardHeaderScope(host, { ...state, ...media, ...text });
-  const bodyScope = buildCardBodyScope(host, { ...state, ...media, ...text, ...headerScope });
+  const state = createCardStateScope(host);
+  const media = createCardMediaScope(host, state);
+  const text = createCardTextScope(host, { ...state, ...media });
+  const headerScope = createCardHeaderScope(host, { ...state, ...media, ...text });
+  const bodyScope = createCardBodyScope(host, { ...state, ...media, ...text, ...headerScope });
   return { state, media, text, headerScope, bodyScope };
 }
 
 /** Applies render card for render card for renderCard. */
-function applyRenderCardForRenderCard(host: CardHost): any {
+function applyRenderCardForRenderCard(host: CardHost) {
   return host.dropEdge
     ? html`<div
             part="drop-indicator"
@@ -105,7 +105,7 @@ function computeContent(visibleLabel: any, header: any, host: CardHost, isEmpty:
 }
 
 /** Applies render card for renderCard. */
-function applyRenderCard(host: CardHost): any {
+function applyRenderCard(host: CardHost) {
   return host.menu
     ? html`<div
             part="context-menu"

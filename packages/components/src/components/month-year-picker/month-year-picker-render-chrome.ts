@@ -17,7 +17,7 @@ import type { WarMonthYearPickerIconRenderFn } from './month-year-picker-nav.js'
 
 /** Executes _headerTitle for WarMonthYearPicker. */
 export function _headerTitle(host: MonthYearPickerHost): string {
-  var { periodStart, periodEnd, loc } = computeLoc(host);
+  const { periodStart, periodEnd, loc } = computeLoc(host);
 
   if (host.headerFormat) {
     try {

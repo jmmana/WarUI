@@ -3,7 +3,7 @@ import type {
   CardActionSource,
   CardActionItem,
 } from './card-actions-types.js';
-import { kindOf } from './card-actions-shortcuts.js';
+import { getKindOf } from './card-actions-shortcuts.js';
 import { safeHref } from './card-interaction.js';
 import { CardActionsModelBase } from './card-actions-base-model.js';
 
@@ -27,7 +27,7 @@ export abstract class CardActionsActivationBase extends CardActionsModelBase {
     const owner = parent ?? action;
     if (this.state(owner.id) || (parent && (action as CardActionItem).disabled))
       return;
-    const type = kindOf(action);
+    const type = getKindOf(action);
     if (type === 'toggle' || type === 'switch') {
       const pressed = !this.pressedOf(action);
       if (

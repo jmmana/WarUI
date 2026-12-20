@@ -3,6 +3,7 @@ import { SharedObserverPools, type WarCopyObserverStats } from './copy-resource-
 export const sharedCopyObservers = new SharedObserverPools();
 
 
+/** Gets shared copy observer stats. */
 export function getSharedCopyObserverStats(): WarCopyObserverStats {
   return sharedCopyObservers.stats();
 }
@@ -92,7 +93,7 @@ export class CopyLazyFeatureManager {
 
 
 /** Default built-in lazy feature loader for rare optional copy-button features. */
-export function defaultLazyFeatureLoader(
+export function getDefaultLazyFeatureLoader(
   feature: string,
 ): Promise<{ name: string; ready: boolean }> {
   const known = new Set(['export', 'formatter', 'diagnostics', 'preview-rich']);
@@ -125,6 +126,7 @@ export interface WarCopyBoundaryErrorDetail {
 }
 
 
+/** Creates initial error boundary state. */
 export function createInitialErrorBoundaryState(): WarCopyErrorBoundaryState {
   return {
     hasError: false,
@@ -147,7 +149,7 @@ export type WarCopyDataState =
  * Safely validates arbitrary input without ever throwing on null, undefined,
  * NaN, Infinity or extreme values.
  */
-export function validateCopyInput(value: unknown): {
+export function getValidateCopyInput(value: unknown): {
   valid: boolean;
   empty: boolean;
   text: string;

@@ -1,7 +1,7 @@
 import { type BrandInput, type PaletteName, type ColorPalette, themes } from '@warlockcode/warui-themes';
 import type { ResolvedCopyTheme, WarCopyDensity } from './copy-theme-tokens.js';
-import { nearestAncestor, parseResolvedTheme, createCopyButtonTheme, paletteThemeTokens, TOKEN_NAME_RE } from './copy-theme-css.js';
-import { inheritPortalTheme } from './copy-theme-portal.js';
+import { getNearestAncestor, parseResolvedTheme, createCopyButtonTheme, getPaletteThemeTokens, TOKEN_NAME_RE } from './copy-theme-css.js';
+import { getInheritPortalTheme } from './copy-theme-portal.js';
 
 function getNonceFallback(explicit?: string): string | undefined {
   if (explicit && explicit.trim()) return explicit.trim();
@@ -40,15 +40,15 @@ export function applyNonceSheet(
     typeof CSSStyleSheet.prototype.replaceSync === 'function';
 
   if (canAdopt) {
-    return adoptNonceSheet(root, id, cssText);
+    return getAdoptNonceSheet(root, id, cssText);
   }
 
   // Fallback for environments without adoptedStyleSheets
-  return insertNonceStyle(root, doc, id, cssText, resolvedNonce);
+  return getInsertNonceStyle(root, doc, id, cssText, resolvedNonce);
 }
 
 /** Adopts, updates or removes the constructable stylesheet registered under the id. */
-function adoptNonceSheet(root: Document | ShadowRoot, id: string, cssText: string): () => void {
+function getAdoptNonceSheet(root: Document | ShadowRoot, id: string, cssText: string): () => void {
   let map = sheetRegistry.get(root);
   if (!map) {
     map = new Map();
@@ -80,7 +80,7 @@ function adoptNonceSheet(root: Document | ShadowRoot, id: string, cssText: strin
 }
 
 /** Inserts, updates or removes the fallback style element for the id. */
-function insertNonceStyle(root: Document | ShadowRoot, doc: Document, id: string, cssText: string, resolvedNonce: string | undefined): () => void {
+function getInsertNonceStyle(root: Document | ShadowRoot, doc: Document, id: string, cssText: string, resolvedNonce: string | undefined): () => void {
   const container =
     root instanceof Document ? (root.head ?? root.documentElement) : root;
   const selector = `style[data-war-sheet="${id}"]`;
@@ -136,8 +136,8 @@ export class ThemeProvider {
   private readonly target: HTMLElement;
   private written: Record<string, string> = {};
   private options: ThemeProviderOptions = {};
-  private ownedThemeAttr = false;
-  private ownedDensityAttr = false;
+  private isOwnedThemeAttr = false;
+  private isOwnedDensityAttr = false;
 
   constructor(target: HTMLElement, options: ThemeProviderOptions = {}) {
     this.target = target;
@@ -157,7 +157,7 @@ export class ThemeProvider {
       Object.assign(desired, built.tokens);
     }
     if (options.palette) {
-      Object.assign(desired, paletteThemeTokens(options.palette));
+      Object.assign(desired, getPaletteThemeTokens(options.palette));
     }
     if (options.tokens) {
       for (const [k, v] of Object.entries(options.tokens)) {
@@ -204,25 +204,25 @@ export class ThemeProvider {
     if (options.theme) {
       this.target.setAttribute('data-theme', options.theme);
       this.target.setAttribute('data-war-theme', options.theme);
-      this.ownedThemeAttr = true;
-    } else if (this.ownedThemeAttr) {
+      this.isOwnedThemeAttr = true;
+    } else if (this.isOwnedThemeAttr) {
       this.target.removeAttribute('data-theme');
       this.target.removeAttribute('data-war-theme');
-      this.ownedThemeAttr = false;
+      this.isOwnedThemeAttr = false;
     }
 
     if (options.density) {
       this.target.setAttribute('data-war-density', options.density);
-      this.ownedDensityAttr = true;
-    } else if (this.ownedDensityAttr) {
+      this.isOwnedDensityAttr = true;
+    } else if (this.isOwnedDensityAttr) {
       this.target.removeAttribute('data-war-density');
-      this.ownedDensityAttr = false;
+      this.isOwnedDensityAttr = false;
     }
 
     const desired: Record<string, string> = {};
     if (options.theme) {
       const palette = themes[options.theme];
-      const parentTheme = nearestAncestor(
+      const parentTheme = getNearestAncestor(
         this.target,
         (el) => parseResolvedTheme(el.getAttribute('data-war-theme')) ??
           parseResolvedTheme(el.getAttribute('data-theme'))
@@ -244,7 +244,7 @@ export class ThemeProvider {
 
   /** Propagates this provider's theme and changed tokens to a portalled element. */
   inheritTo(portal: HTMLElement): () => void {
-    return inheritPortalTheme(this.target, portal, this.options.nonce);
+    return getInheritPortalTheme(this.target, portal, this.options.nonce);
   }
 
   /** Removes all attributes and tokens written by this provider. */
@@ -253,14 +253,14 @@ export class ThemeProvider {
       this.target.style.removeProperty(key);
     }
     this.written = {};
-    if (this.ownedThemeAttr) {
+    if (this.isOwnedThemeAttr) {
       this.target.removeAttribute('data-theme');
       this.target.removeAttribute('data-war-theme');
-      this.ownedThemeAttr = false;
+      this.isOwnedThemeAttr = false;
     }
-    if (this.ownedDensityAttr) {
+    if (this.isOwnedDensityAttr) {
       this.target.removeAttribute('data-war-density');
-      this.ownedDensityAttr = false;
+      this.isOwnedDensityAttr = false;
     }
     this.options = {};
   }

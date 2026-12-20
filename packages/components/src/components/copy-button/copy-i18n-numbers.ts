@@ -65,7 +65,7 @@ export interface WarCopyQuantityOptions {
 
 
 /** A lengthened accented pseudo-locale rendering (`[... !!!]`) to test truncation, overflow and hardcoded text. */
-export function toCopyPseudoLocale(text: string): string {
+export function getToCopyPseudoLocale(text: string): string {
   return pseudoLocaleText(text);
 }
 
@@ -82,7 +82,7 @@ export function resolveCopyLocale(locale?: string | null): string | undefined {
 
 
 /** Applies an optional `numberingSystem` to a locale string, falling back safely if unsupported. */
-export function localeWithNumberingSystem(
+export function getLocaleWithNumberingSystem(
   locale: string,
   numberingSystem?: string,
 ): string {
@@ -98,7 +98,7 @@ export function localeWithNumberingSystem(
 
 
 /** Normalizes non-ASCII decimal digits (Arabic-Indic, Devanagari, fullwidth) to ASCII digits. */
-export function normalizeCopyDigits(text: string): string {
+export function getNormalizeCopyDigits(text: string): string {
   return normalizeDigits(text);
 }
 
@@ -122,7 +122,7 @@ export function formatCopyNumber(
   options: WarCopyNumberOptions,
 ): string {
   if (!Number.isFinite(value)) return '';
-  const locale = localeWithNumberingSystem(
+  const locale = getLocaleWithNumberingSystem(
     options.locale,
     options.numberingSystem,
   );
@@ -144,7 +144,7 @@ export function formatCopyCount(
   max: number | undefined,
   options: WarCopyNumberOptions,
 ): string {
-  const locale = localeWithNumberingSystem(
+  const locale = getLocaleWithNumberingSystem(
     options.locale,
     options.numberingSystem,
   );

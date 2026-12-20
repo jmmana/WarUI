@@ -1,10 +1,8 @@
-import { Announcer } from './spinner-a11y.js';
 import { systemSpinnerClock } from './spinner-reliability-clock.js';
 import type { SpinnerController, SpinnerControllerAriaProps, SpinnerControllerCancelProps, SpinnerControllerLabelProps, SpinnerControllerOptions, SpinnerControllerState } from './spinner-controller-types.js';
 import { resolveSpinnerControllerOptions } from './spinner-controller-options.js';
-import { buildSpinnerControllerState } from './spinner-controller-state.js';
 import { buildSpinnerAriaProps, buildSpinnerCancelProps, buildSpinnerLabelProps } from './spinner-controller-props.js';
-import { applyControllerPatch, cancelController, destroyController, clearControllerSlowTimer, clearControllerStallTimer, computeControllerState, createControllerRuntime, notifyController, watchControllerMotion, syncControllerAnnounce, syncControllerSlowHint, syncControllerStall, type ControllerRuntime } from './spinner-controller-runtime.js';
+import { applyControllerPatch, cancelController, destroyController, computeControllerState, createControllerRuntime, notifyController, watchControllerMotion, syncControllerAnnounce, syncControllerSlowHint, syncControllerStall } from './spinner-controller-runtime.js';
 export type { SpinnerController, SpinnerControllerAriaProps, SpinnerControllerCancelProps, SpinnerControllerLabelProps, SpinnerControllerOptions, SpinnerControllerState } from './spinner-controller-types.js';
 let nextControllerId = 1;
 /**

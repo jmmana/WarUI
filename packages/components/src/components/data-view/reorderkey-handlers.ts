@@ -37,7 +37,7 @@ function stepBlock(host: ReorderHost, grab: NonNullable<Grab>, key: Key, delta: 
 /** Moves the grabbed (or newly grabbed) row by one step. */
 function stepReorder(host: ReorderHost, grab: Grab, key: Key, delta: number): void {
   if (grab?.keys) return stepBlock(host, grab, key, delta);
-  var { to, rows, refusal }: { to: number; rows: { [x: string]: unknown; }[]; refusal: string | undefined; } = computeRowsForStep(host, delta, key);
+  const { to, rows, refusal }: { to: number; rows: { [x: string]: unknown; }[]; refusal: string | undefined; } = computeRowsForStep(host, delta, key);
   if (to < 0 || to >= rows.length) {
     live(
       host,
@@ -50,13 +50,13 @@ function stepReorder(host: ReorderHost, grab: Grab, key: Key, delta: number): vo
     return;
   }
   const first = grab ?? {
-    key: key as Key,
-    origin: indexOf(host, key as Key),
+    key: key,
+    origin: indexOf(host, key),
   };
   if (!grab) grabs.set(host, first);
-  if (moveItem(host, key as Key, to, true)) {
-    say(host, 'move', key as Key);
-    refocus(host, key as Key, !!grabs.get(host));
+  if (moveItem(host, key, to, true)) {
+    say(host, 'move', key);
+    refocus(host, key, !!grabs.get(host));
   }
 }
 
@@ -78,29 +78,29 @@ function grabbedKeydown(host: ReorderHost, event: KeyboardEvent, keys: Keys, mov
 
 /** Ctrl+arrow moves and drops a row in one go. */
 function ctrlMoveRow(host: ReorderHost, key: Key, delta: number): void {
-  const from = indexOf(host, key as Key);
+  const from = indexOf(host, key);
   const to = from + delta;
   if (to < 0 || to >= rowsOf(host).length) {
     live(host, delta < 0 ? 'Already at the start' : 'Already at the end');
   } else {
-    moveItem(host, key as Key, to);
-    say(host, 'drop', key as Key);
-    refocus(host, key as Key, false);
+    moveItem(host, key, to);
+    say(host, 'drop', key);
+    refocus(host, key, false);
   }
 }
 
 /** Picks up the row under the keyboard (single or block). */
 function pickupRow(host: ReorderHost, key: Key): void {
-  if (dataViewFeatures.isLocked?.(host, key as Key)) {
+  if (dataViewFeatures.isLocked?.(host, key)) {
     live(host, 'This item cannot be moved');
     return;
   }
   const carried = (
     dataViewFeatures.dragKeys as ((h: unknown, k: Key) => Key[]) | undefined
-  )?.(host, key as Key) ?? [key as Key];
+  )?.(host, key) ?? [key];
   grabs.set(host, {
-    key: key as Key,
-    origin: indexOf(host, key as Key),
+    key: key,
+    origin: indexOf(host, key),
     ...(carried.length > 1
       ? { keys: carried, before: [...rowsOf(host)] }
       : {}),
@@ -110,11 +110,11 @@ function pickupRow(host: ReorderHost, key: Key): void {
       host,
       `${carried.length} items picked up. Use arrow keys to move, Space to drop, Escape to cancel.`,
     );
-    refocus(host, key as Key, true);
+    refocus(host, key, true);
     return;
   }
-  say(host, 'pickup', key as Key);
-  refocus(host, key as Key, true);
+  say(host, 'pickup', key);
+  refocus(host, key, true);
 }
 
 /** Capture-phase host keydown for keyboard reordering. True when consumed. */

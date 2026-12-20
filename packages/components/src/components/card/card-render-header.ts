@@ -6,8 +6,8 @@ import type { CardMediaScope } from './card-render-media.js';
 import type { CardTextScope } from './card-render-text.js';
 
 /** Header region of the card. */
-export function buildCardHeaderScope(host: CardHost, scope: CardStateScope & CardMediaScope & CardTextScope) {
-  const { level, customHeader, title, subtitle, metaInHeader, hasLeading, toggleable, headerPresent, role, bodyOpen, dividers, name, tLines, sLines, clampOn, clampStyle, clampInBody, clampToggle, leading, toggleName } = scope;
+export function createCardHeaderScope(host: CardHost, scope: CardStateScope & CardMediaScope & CardTextScope) {
+  const { level, customHeader, title, subtitle, metaInHeader, hasLeading, toggleable, headerPresent, bodyOpen, dividers, tLines, sLines, clampOn, clampStyle, clampInBody, clampToggle, leading, toggleName } = scope;
   const header = headerPresent
     ? applyRegion(host, dividers, hasLeading, leading, customHeader, title, level, clampOn, tLines, clampStyle, subtitle, sLines, metaInHeader, clampInBody, clampToggle, toggleable, bodyOpen, toggleName)
     : nothing;
@@ -16,7 +16,7 @@ export function buildCardHeaderScope(host: CardHost, scope: CardStateScope & Car
 }
 
 /** Values computed by the header stage of the card render. */
-export type CardHeaderScope = ReturnType<typeof buildCardHeaderScope>;
+export type CardHeaderScope = ReturnType<typeof createCardHeaderScope>;
 
 /** Applies region for buildCardHeaderScope. */
 function applyRegion(host: CardHost, dividers: Set<string>, hasLeading: boolean, leading: any, customHeader: boolean, title: string, level: number, clampOn: (lines: number) => boolean, tLines: number, clampStyle: (lines: number) => string | undefined, subtitle: string, sLines: number, metaInHeader: string | boolean, clampInBody: boolean, clampToggle: (id: string) => TemplateResult | typeof nothing, toggleable: boolean, bodyOpen: boolean, toggleName: string) {
@@ -61,7 +61,7 @@ function applyRegion(host: CardHost, dividers: Set<string>, hasLeading: boolean,
 }
 
 /** Applies build card header for buildCardHeaderScope. */
-function applyBuildCardHeader(customHeader: boolean, title: string, host: CardHost, level: number, clampOn: (lines: number) => boolean, tLines: number, clampStyle: (lines: number) => string | undefined, subtitle: string, sLines: number, metaInHeader: string | boolean, clampInBody: boolean, clampToggle: (id: string) => TemplateResult | typeof nothing): any {
+function applyBuildCardHeader(customHeader: boolean, title: string, host: CardHost, level: number, clampOn: (lines: number) => boolean, tLines: number, clampStyle: (lines: number) => string | undefined, subtitle: string, sLines: number, metaInHeader: string | boolean, clampInBody: boolean, clampToggle: (id: string) => TemplateResult | typeof nothing) {
   return customHeader
     ? html`<slot name="header"></slot>`
     : html`${title

@@ -1,47 +1,46 @@
 import { CardStaticApiBase } from './card-base-static-api.js';
-import { actionable, linkTarget, guard, onKey, onClick, onAuxClick, onFocus, onPointerDown, onPointerMove, cancelPress, onContextMenu } from './card-input-events.js';
+import { getActionable, getLinkTarget, getGuard, handleKey, handleClick, handleAuxClick, handleFocus, handlePointerDown, handlePointerMove, getCancelPress, handleContextMenu } from './card-input-events.js';
 import { getCardHost, getCardElement } from './card-host.js';
-import { onDragLeave, onDragEnd } from './card-input-events.js';
+import { handleDragLeave, handleDragEnd } from './card-input-events.js';
 import { dropIndex } from './card-interaction.js';
 import type { PropertyDeclaration } from 'lit';
-import type { WarCard } from './war-card.js';
 import { CardPointerStateBase } from './card-base-pointer-state.js';
 
 /** Holds the action, keyboard, click, pointer, context menu and drag handling of the card. */
 export class CardActionsPointerBase extends CardPointerStateBase {
   /** A card that reacts to click and keyboard activation. */
   protected get actionable(): boolean {
-    return actionable(getCardHost(this));
+    return getActionable(getCardHost(this));
   }
 
   protected get linkTarget(): string {
-    return linkTarget(getCardHost(this));
+    return getLinkTarget(getCardHost(this));
   }
 
   protected readonly guard = (event: Event): void =>
-    guard(getCardHost(this), event);
+    getGuard(getCardHost(this), event);
 
   protected readonly onKey = (event: KeyboardEvent): void =>
-    onKey(getCardHost(this), event);
+    handleKey(getCardHost(this), event);
 
   protected readonly onClick = (event: MouseEvent): void =>
-    onClick(getCardHost(this), event);
+    handleClick(getCardHost(this), event);
 
   protected readonly onAuxClick = (event: MouseEvent): void =>
-    onAuxClick(getCardHost(this), event);
+    handleAuxClick(getCardHost(this), event);
 
-  protected readonly onFocus = (): void => onFocus(getCardHost(this));
+  protected readonly onFocus = (): void => handleFocus(getCardHost(this));
 
   protected readonly onPointerDown = (event: PointerEvent): void =>
-    onPointerDown(getCardHost(this), event);
+    handlePointerDown(getCardHost(this), event);
 
   protected readonly onPointerMove = (event: PointerEvent): void =>
-    onPointerMove(getCardHost(this), event);
+    handlePointerMove(getCardHost(this), event);
 
-  protected readonly cancelPress = (): void => cancelPress(getCardHost(this));
+  protected readonly cancelPress = (): void => getCancelPress(getCardHost(this));
 
   protected readonly onContextMenu = (event: MouseEvent): void =>
-    onContextMenu(getCardHost(this), event);
+    handleContextMenu(getCardHost(this), event);
 
   protected readonly onDragStart = (event: DragEvent): void => {
     if (event.target !== this) return;
@@ -74,7 +73,7 @@ export class CardActionsPointerBase extends CardPointerStateBase {
     this.dropEdge = getCardHost(this).edgeOf(event);
   };
 
-  protected readonly onDragLeave = (): void => onDragLeave(getCardHost(this));
+  protected readonly onDragLeave = (): void => handleDragLeave(getCardHost(this));
 
   protected readonly onDrop = (event: DragEvent): void => {
     const source = CardStaticApiBase.dragSource;
@@ -90,7 +89,7 @@ export class CardActionsPointerBase extends CardPointerStateBase {
     getCardHost(source).moveTo(from, to, 'pointer');
   };
 
-  protected readonly onDragEnd = (): void => onDragEnd(getCardHost(this));
+  protected readonly onDragEnd = (): void => handleDragEnd(getCardHost(this));
 
   override requestUpdate(
     name?: PropertyKey,

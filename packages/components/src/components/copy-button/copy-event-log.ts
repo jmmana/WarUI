@@ -81,7 +81,7 @@ interface ScheduledTask {
 
 
 /** Picks the due task with the earliest time, ties broken by id. */
-function pickEarliestTask(tasks: Map<number, ScheduledTask>, current: number): ScheduledTask | undefined {
+function getPickEarliestTask(tasks: Map<number, ScheduledTask>, current: number): ScheduledTask | undefined {
   let earliest: ScheduledTask | undefined;
   for (const task of tasks.values()) {
     if (task.at <= current) {
@@ -110,7 +110,7 @@ export function createCopyFakeClock(
 
   const runDue = (): void => {
     while (true) {
-      const earliest = pickEarliestTask(tasks, current);
+      const earliest = getPickEarliestTask(tasks, current);
       if (!earliest) break;
       tasks.delete(earliest.id);
       earliest.callback();

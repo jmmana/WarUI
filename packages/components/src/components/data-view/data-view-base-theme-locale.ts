@@ -1,13 +1,11 @@
 import { adoptStyles, mountOverlay, setTheme, setDensity, getRowProps, getCellProps, getHeaderProps, auditLayers, refreshStyles, getResolvedTheme, getTokenValue, getMessage, setLocale, resolvedLocale, formatMessage, cellValue, resolvedDir } from './data-view-styles-theme-locale.js';
 import { parseValue, getMessageKeys, openShortcutHelp, getActiveItem, announce, getColumnCount } from './data-view-lazy-groups-view-state.js';
 import { getDataViewHost } from './data-view-host.js';
-import { key } from './data-view-masonry-strip-index.js';
 import type {
   WarDataViewKey,
   WarDataViewItem,
   WarDataViewRowColumn,
 } from './types.js';
-import { error } from './data-view-sort-data-state.js';
 import { DataViewEditingExportBase } from './data-view-base-editing-export.js';
 
 /** Holds the styles, theme, density, row props, locale, message and announcement handling of the data view. */
@@ -95,7 +93,7 @@ export class DataViewThemeLocaleBase extends DataViewEditingExportBase {
   }
 
   getMessageKeys(): string[] {
-    return getMessageKeys(getDataViewHost(this));
+    return getMessageKeys();
   }
 
   openShortcutHelp(): void {

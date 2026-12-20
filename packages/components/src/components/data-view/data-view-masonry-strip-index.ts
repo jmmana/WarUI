@@ -46,7 +46,7 @@ export function stripScrolled(host: DataViewHost): void {
   });
 }
 /** Executes stripBehavior for WarDataView. */
-export function stripBehavior(host: DataViewHost): ScrollBehavior {
+export function stripBehavior(): ScrollBehavior {
   return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     ? 'auto'
     : 'smooth';
@@ -108,7 +108,7 @@ export function key(
 export function reindex(host: DataViewHost): void {
   host.keyed.clear();
   (host.treeData
-    ? (F.flattenTree?.(host as never, host.rows) ?? host.rows)
+    ? (F.flattenTree?.(host, host.rows) ?? host.rows)
     : host.rows
   ).forEach((item, index) => {
     const key = host.key(item, index);

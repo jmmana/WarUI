@@ -2,7 +2,7 @@ import type { CopyButtonHost } from './copy-button-host.js';
 import { type ResolvedCopyTheme, resolveCopyTheme } from './copy-theming.js';
 
 /** Computes emptyContent for WarCopyButton. */
-export function emptyContent(host: CopyButtonHost): string {
+export function getEmptyContent(host: CopyButtonHost): string {
   return host.emptyMessage;
 }
 /** Updates emptyContent on WarCopyButton. */
@@ -10,7 +10,7 @@ export function setEmptyContent(host: CopyButtonHost, value: string): void {
   host.emptyMessage = value;
 }
 /** Executes click for WarCopyButton. */
-export function click(host: CopyButtonHost): void {
+export function getClick(host: CopyButtonHost): void {
   host.renderRoot?.querySelector<HTMLElement>('[part=base]')?.click();
 }
 /** Executes focus for WarCopyButton. */
@@ -32,35 +32,35 @@ export function focus(host: CopyButtonHost, options?: FocusOptions): void {
   }
 }
 /** Handles onHostPointerEnter callback for WarCopyButton. */
-export function onHostPointerEnter(host: CopyButtonHost): void {
+export function handleHostPointerEnter(host: CopyButtonHost): void {
   host.hovered = true;
   host.syncStates();
 }
 /** Handles onHostPointerLeave callback for WarCopyButton. */
-export function onHostPointerLeave(host: CopyButtonHost): void {
+export function handleHostPointerLeave(host: CopyButtonHost): void {
   host.hovered = false;
   host.syncStates();
 }
 /** Handles onHostFocusIn callback for WarCopyButton. */
-export function onHostFocusIn(host: CopyButtonHost): void {
+export function handleHostFocusIn(host: CopyButtonHost): void {
   host.focused = true;
   host.syncStates();
 }
 /** Handles onHostFocusOut callback for WarCopyButton. */
-export function onHostFocusOut(host: CopyButtonHost, event: FocusEvent): void {
+export function handleHostFocusOut(host: CopyButtonHost, event: FocusEvent): void {
   const next = event.relatedTarget;
   host.focused = next instanceof Node && host.contains(next);
   host.syncStates();
 }
 /** Computes resolvedTheme for WarCopyButton. */
-export function resolvedTheme(host: CopyButtonHost): ResolvedCopyTheme {
+export function getResolvedTheme(host: CopyButtonHost): ResolvedCopyTheme {
   const prefersDark =
     host.ownerDocument.defaultView?.matchMedia?.('(prefers-color-scheme: dark)')
       .matches ?? false;
   return resolveCopyTheme(host, host.theme, prefersDark);
 }
 /** Executes restoreFocusIfActive for WarCopyButton. */
-export function restoreFocusIfActive(host: CopyButtonHost): void {
+export function getRestoreFocusIfActive(host: CopyButtonHost): void {
   const doc = host.ownerDocument;
   const active = doc?.activeElement;
   let shadowActive: Element | null = null;

@@ -4,7 +4,6 @@ import { broaderView, mypFormatLocaleNumber, formatLocaleYearRange } from './mon
 import { mypFormatNavMessage, mypFormatYearMonth, mypResolveYearSelectOptions, type WarMonthYearPickerHeaderTemplateContext, type WarMonthYearPickerNavDirection } from './month-year-picker-nav.js';
 import { resolveHeaderNav } from './month-year-picker-header-nav.js';
 import type { MonthYearPickerHost } from './month-year-picker-host.js';
-import type { WarMonthYearPicker } from './war-month-year-picker.js';
 import type { WarMonthYearPickerRangePoint } from './month-year-picker-range-points.js';
 
 type HeaderTemplate = WarMonthYearPickerTemplateResult;
@@ -217,7 +216,7 @@ function computeValuesForRenderCenter(host: MonthYearPickerHost, minPoint: WarMo
 }
 
 /** Applies render center of render center rest for renderCenter. */
-function applyRenderCenterOfRenderCenterRest(empty: boolean, years: number[], host: MonthYearPickerHost): any {
+function applyRenderCenterOfRenderCenterRest(empty: boolean, years: number[], host: MonthYearPickerHost) {
   return empty
     ? html`<option disabled selected>No years available</option>`
     : years.map(
@@ -228,7 +227,7 @@ function applyRenderCenterOfRenderCenterRest(empty: boolean, years: number[], ho
 }
 
 /** Emits war navigate of render header main for _renderHeader. */
-function emitWarNavigateOfRenderHeaderMain(host: MonthYearPickerHost): any {
+function emitWarNavigateOfRenderHeaderMain(host: MonthYearPickerHost) {
   return (e: Event) => {
     const yr = Number((e.target as HTMLSelectElement).value);
     if (!Number.isInteger(yr)) return;

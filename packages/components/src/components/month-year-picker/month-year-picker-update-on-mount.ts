@@ -16,7 +16,7 @@ export function initializeOnMount(
   changed: PropertyValues,
 ): boolean {
   if (!host._mounted) {
-    let initialMode: WarMonthYearPickerMode = computeInitialModeForInitializeOnMount(host);
+    const initialMode: WarMonthYearPickerMode = computeInitialModeForInitializeOnMount(host);
 
     const initialRaw =
       host.value !== undefined ? host.value : (host.defaultValue ?? null);
@@ -51,7 +51,7 @@ export function initializeOnMount(
 
 /** Computes initial mode for initialize on mount for initializeOnMount. */
 function computeInitialModeForInitializeOnMount(host: MonthYearPickerHost) {
-  let initialMode: WarMonthYearPickerMode = computeAllowed(host);
+  const initialMode: WarMonthYearPickerMode = computeAllowed(host);
   if (viewRank(host.topmostView) < viewRank(host.deepestView)) {
     console.warn(
       '[war-month-year-picker] topmostView cannot be deeper than deepestView; clamping.'

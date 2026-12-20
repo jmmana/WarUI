@@ -112,13 +112,13 @@ export function syncContent(
     );
 }
 /** Handles onContentLoad callback for WarCard. */
-export function onContentLoad(host: CardHost, event: Event): void {
+export function handleContentLoad(host: CardHost, event: Event): void {
   const target = event.target;
   if (target instanceof Element && target.hasAttribute('data-lazy-state'))
     target.setAttribute('data-lazy-state', 'loaded');
 }
 /** Handles onContentError callback for WarCard. */
-export function onContentError(host: CardHost, event: Event): void {
+export function handleContentError(host: CardHost, event: Event): void {
   const target = event.target;
   if (target === host || !(target instanceof Element)) return;
   if (typeof ErrorEvent === 'function' && event instanceof ErrorEvent) {
@@ -134,15 +134,15 @@ export function onContentError(host: CardHost, event: Event): void {
   }
 }
 /** Executes retriesFor for WarCard. */
-export function retriesFor(host: CardHost, error: unknown): number {
+export function getRetriesFor(host: CardHost, error: unknown): number {
   return host.retriesByError.get(host.messageOf(error)) ?? 0;
 }
 /** Executes messageOf for WarCard. */
-export function messageOf(host: CardHost, error: unknown): string {
+export function getMessageOf(host: CardHost, error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 /** Executes fail for WarCard. */
-export function fail(
+export function getFail(
   host: CardHost,
   source: 'render' | 'content',
   error: unknown,
@@ -159,22 +159,22 @@ export function fail(
   };
 }
 /** Executes retry for WarCard. */
-export function retry(host: CardHost): void {
+export function getRetry(host: CardHost): void {
   if (!host.fault?.recoverable) return;
   const key = host.fault.message;
   host.retriesByError.set(key, (host.retriesByError.get(key) ?? 0) + 1);
   host.fault = undefined;
 }
 /** Executes reportContentError for WarCard. */
-export function reportContentError(host: CardHost, error: unknown): void {
+export function getReportContentError(host: CardHost, error: unknown): void {
   host.fail('content', error);
 }
 /** Computes failed for WarCard. */
-export function failed(host: CardHost): boolean {
+export function getFailed(host: CardHost): boolean {
   return host.fault !== undefined;
 }
 /** Executes fallbackRegion for WarCard. */
-export function fallbackRegion(host: CardHost): TemplateResult {
+export function getFallbackRegion(host: CardHost): TemplateResult {
   let text = '';
   try {
     text = host.fallbackText.trim() || host.i18n.message('cardContentError');
@@ -209,7 +209,7 @@ export function applyTab(host: CardHost): void {
   host.autoTab = true;
 }
 /** Executes activateCard for WarCard. */
-export function activateCard(
+export function getActivateCard(
   host: CardHost,
   source: 'pointer' | 'keyboard',
   newTab: boolean,
@@ -232,7 +232,7 @@ export function activateCard(
   if (url) host.navigate(url, newTab || host.target === '_blank');
 }
 /** Executes navigate for WarCard. */
-export function navigate(host: CardHost, url: string, newTab: boolean): void {
+export function getNavigate(host: CardHost, url: string, newTab: boolean): void {
   const view = host.ownerDocument.defaultView;
   if (!view) return;
   if (newTab) view.open(url, '_blank', 'noopener,noreferrer');

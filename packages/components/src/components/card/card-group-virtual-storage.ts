@@ -4,7 +4,7 @@ import { MAX_STAGGER_SPAN } from './card-group-content.js';
 // Staggered animation
 
 /** Start delay of each card; the last one never starts later than `MAX_STAGGER_SPAN`. */
-export function staggerDelays(count: number, step: number): number[] {
+export function getStaggerDelays(count: number, step: number): number[] {
   const size = Number.isFinite(step) && step > 0 ? step : 0;
   const scaled =
     count > 1 && size * (count - 1) > MAX_STAGGER_SPAN
@@ -40,7 +40,7 @@ export interface VirtualRange {
 
 
 /** Rendered window of a list of `count` items whose size is measured where known and estimated elsewhere. */
-export function virtualWindow(input: VirtualInput): VirtualRange {
+export function getVirtualWindow(input: VirtualInput): VirtualRange {
   const { count, estimate, sizes, scrollTop, viewport } = input;
   const overscan = Math.max(0, Math.floor(input.overscan));
   if (count <= 0) return { start: 0, end: 0, offset: 0, total: 0 };
@@ -76,7 +76,7 @@ export function virtualWindow(input: VirtualInput): VirtualRange {
 
 
 /** Offset of the item at `index` from the top of the list. */
-export function offsetOf(
+export function getOffsetOf(
   index: number,
   estimate: number,
   sizes: ReadonlyMap<number, number>,
@@ -102,7 +102,7 @@ export interface PersistedState {
 const PERSIST_VERSION = 1;
 
 
-function ids(value: unknown): string[] {
+function getIds(value: unknown): string[] {
   return Array.isArray(value)
     ? value
         .filter((item): item is string => typeof item === 'string')
@@ -129,8 +129,8 @@ export function loadState(
       return undefined;
     const record = data as Record<string, unknown>;
     return {
-      expanded: ids(record['expanded']),
-      selected: ids(record['selected']),
+      expanded: getIds(record['expanded']),
+      selected: getIds(record['selected']),
     };
   } catch {
     return undefined;
@@ -139,7 +139,7 @@ export function loadState(
 
 
 /** Writes the state; false when storage is missing, full or blocked. */
-export function saveState(
+export function getSaveState(
   storage: CardStorage | undefined,
   key: string,
   state: PersistedState,
@@ -154,7 +154,8 @@ export function saveState(
 }
 
 
-export function clearState(
+/** Gets clear state. */
+export function getClearState(
   storage: CardStorage | undefined,
   key: string,
 ): boolean {
@@ -169,7 +170,7 @@ export function clearState(
 
 
 /** Browser storage when it is reachable (it throws in some privacy modes). */
-export function defaultStorage(): CardStorage | undefined {
+export function getDefaultStorage(): CardStorage | undefined {
   try {
     return globalThis.localStorage;
   } catch {
@@ -230,6 +231,6 @@ export const dragging: { card?: HTMLElement; origin?: HTMLElement } = {};
 
 
 /** A valid CSS length, or `fallback`. */
-export function cssLengthOr(value: unknown, fallback: string): string {
+export function getCssLengthOr(value: unknown, fallback: string): string {
   return cssLength(value) ?? fallback;
 }

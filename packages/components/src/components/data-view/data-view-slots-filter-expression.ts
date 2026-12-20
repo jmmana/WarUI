@@ -8,7 +8,6 @@ import type {
   WarDataViewActiveFilter,
 } from './types.js';
 import { nothing, html } from 'lit';
-import { key } from './data-view-masonry-strip-index.js';
 import type {
   WarDataViewExpressionError,
   WarDataViewOperator,

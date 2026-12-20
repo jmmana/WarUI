@@ -1,6 +1,5 @@
 import { notifyGroups, setGroups, toggleLocalGroup, expandGroup, collapseGroup } from './data-view-virtual-groups-detail.js';
 import { getDataViewHost } from './data-view-host.js';
-import { key } from './data-view-masonry-strip-index.js';
 import { openDetail, closeDetail, expandItem, collapseItem, reloadChildren, expandToItem, visibleKeys, selectGroup, deselectGroup, getSelection } from './data-view-virtual-groups-detail.js';
 import { getPageInfo, scrollToItemKey, getScrollState, restoreScrollState, remeasure, measureVirtualItem, getItemOffset, resetItemSizes, getVisibleRange, hasMoreBefore, hasMoreAfter } from './data-view-scroll-state-export.js';
 import type { WarDataViewKey } from './types.js';

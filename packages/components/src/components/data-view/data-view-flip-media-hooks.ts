@@ -5,12 +5,10 @@ import type {
   WarDataViewItem,
   WarDataViewTemplateResult,
 } from './types.js';
-import { error } from './data-view-sort-data-state.js';
 import { html, nothing } from 'lit';
 import { display, toText } from './data-view-constants.js';
 import type { WarDataView } from './war-data-view.js';
 import { dataViewFeatures as F } from './features.js';
-import { key } from './data-view-masonry-strip-index.js';
 
 /** Executes callHook for WarDataView. */
 export function callHook(
@@ -140,12 +138,12 @@ export function updated(host: DataViewHost): void {
   host.runHooks(false);
   if (host.a11yRole) F.syncRoles?.(host);
   handleA11y(host);
-  if (host.groupDataSource) F.syncLazyGroups?.(host as never);
+  if (host.groupDataSource) F.syncLazyGroups?.(host);
   if (host.groupBy || host.groupsSeen) {
     host.notifyGroups();
-    F.syncSearchGroups?.(host as never);
+    F.syncSearchGroups?.(host);
   }
-  if (host.stickyGroupHeaders) F.watchPinnedGroup?.(host as never);
+  if (host.stickyGroupHeaders) F.watchPinnedGroup?.(host);
   host.observeMedia();
   if (host.virtual) for (const key of host.virtualKeys) host.measureItem(key);
 }
@@ -155,7 +153,7 @@ function handleA11y(host: DataViewHost) {
     F.syncNames?.(host);
     F.syncFocus?.(host);
     F.syncNav?.(host);
-    F.syncAnnouncer?.(host as never);
+    F.syncAnnouncer?.(host);
     F.syncRing?.(host);
     F.syncRestore?.(host);
     F.syncAction?.(host);
@@ -185,9 +183,9 @@ function handleA11y(host: DataViewHost) {
   if (host.hasAttribute('dir') || host.locale) F.syncDir?.(host);
   if (host.formatting?.relativeRefreshInterval !== undefined)
     F.syncRelative?.(host as never);
-  if (host.selectionOptions) F.syncSelection?.(host as never);
-  if (host.keyboardNavigation?.enabled) F.syncKeyboard?.(host as never);
-  if (host.scrollRestoration?.enabled) F.syncScrollRestore?.(host as never);
+  if (host.selectionOptions) F.syncSelection?.(host);
+  if (host.keyboardNavigation?.enabled) F.syncKeyboard?.(host);
+  if (host.scrollRestoration?.enabled) F.syncScrollRestore?.(host);
   if (host.paging) {
     F.syncPagingState?.(host as never);
     F.syncPaging?.(host as never);

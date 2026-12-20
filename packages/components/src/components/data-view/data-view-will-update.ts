@@ -1,5 +1,4 @@
 import type { PropertyValues } from 'lit';
-import { dataViewFeatures as F } from './features.js';
 import { willUpdateData } from './data-view-will-update-data.js';
 import { willUpdateLayout } from './data-view-will-update-layout.js';
 import type { DataViewHost } from './data-view-host.js';

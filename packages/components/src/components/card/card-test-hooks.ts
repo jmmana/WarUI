@@ -11,12 +11,13 @@ let deterministicCounter = 0;
 
 
 /** Next id of a deterministic card; `resetCardIds()` restarts the sequence. */
-export function nextDeterministicId(): string {
+export function getNextDeterministicId(): string {
   return `war-card-t${++deterministicCounter}`;
 }
 
 
-export function resetCardIds(): void {
+/** Gets reset card ids. */
+export function getResetCardIds(): void {
   deterministicCounter = 0;
 }
 
@@ -39,7 +40,7 @@ export type CardTestPart = (typeof CARD_TEST_PARTS)[number];
 
 
 /** Every element whose `data-testid` is `id`, in document order, including those in open shadow roots. */
-export function findByTestId(root: ParentNode, id: string): HTMLElement[] {
+export function getFindByTestId(root: ParentNode, id: string): HTMLElement[] {
   const found: HTMLElement[] = [];
   const visit = (scope: ParentNode): void => {
     for (const element of scope.querySelectorAll<HTMLElement>('*')) {
@@ -58,15 +59,15 @@ const LAZY_SELECTOR = '[data-lazy-src],[data-lazy-srcset]';
 
 
 /** Heavy light-DOM media that waits for `data-lazy-src` / `data-lazy-srcset` to be applied. */
-export function lazyTargets(host: Element): HTMLElement[] {
+export function getLazyTargets(host: Element): HTMLElement[] {
   return [...host.querySelectorAll<HTMLElement>(LAZY_SELECTOR)];
 }
 
 
 /** Applies (`true`) or removes (`false`) the deferred `src` and `srcset`; unsafe URLs are never applied. */
-export function swapLazy(host: Element, realise: boolean): number {
+export function getSwapLazy(host: Element, realise: boolean): number {
   let touched = 0;
-  for (const element of lazyTargets(host)) {
+  for (const element of getLazyTargets(host)) {
     for (const [data, attr] of [
       ['lazySrc', 'src'],
       ['lazySrcset', 'srcset'],

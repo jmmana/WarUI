@@ -2,7 +2,7 @@ import { DEFAULT_MAX_LENGTH } from './copy-button-base-source-properties.js';
 import type { CopyButtonHost } from './copy-button-host.js';
 import {
   DEFAULT_MAX_BYTES,
-  toText,
+  getToText,
   isThenable,
   CopyFailure,
 } from './copy-button-constants.js';
@@ -10,25 +10,25 @@ import type { WarCopyItem } from './copy-security.js';
 import type { Plan, WarCopySource, Later } from './copy-button-types.js';
 
 /** Computes charLimit for WarCopyButton. */
-export function charLimit(host: CopyButtonHost): number {
+export function getCharLimit(host: CopyButtonHost): number {
   return Number.isFinite(host.maxLength) && host.maxLength > 0
     ? host.maxLength
     : DEFAULT_MAX_LENGTH;
 }
 /** Computes byteLimit for WarCopyButton. */
-export function byteLimit(host: CopyButtonHost): number {
+export function getByteLimit(host: CopyButtonHost): number {
   return Number.isFinite(host.maxBytes) && host.maxBytes > 0
     ? host.maxBytes
     : DEFAULT_MAX_BYTES;
 }
 /** Executes plan for WarCopyButton. */
-export function plan(host: CopyButtonHost, item?: WarCopyItem): Plan {
+export function getPlan(host: CopyButtonHost, item?: WarCopyItem): Plan {
   const fmt = host.activeFormat(item);
   if (!item && fmt === 'image') return host.planImage();
   host.lastDataSummary = undefined;
   host.summaryNotice = '';
   const { raw, source } = item
-    ? { raw: toText(item.value), source: 'item' as WarCopySource }
+    ? { raw: getToText(item.value), source: 'item' as WarCopySource }
     : host.read();
   const alreadySummarized = host.lastDataSummary !== undefined;
   const finished = isThenable(raw)
@@ -53,7 +53,7 @@ export function plan(host: CopyButtonHost, item?: WarCopyItem): Plan {
   };
 }
 /** Executes planImage for WarCopyButton. */
-export function planImage(host: CopyButtonHost): Plan {
+export function getPlanImage(host: CopyButtonHost): Plan {
   const source = host.image;
   if (!source) throw new CopyFailure('missing-target');
   const check = (blob: Blob): Blob => {

@@ -19,32 +19,32 @@ export function parseShortcut(spec: string): ParsedShortcut | null {
     .map((part) => part.trim())
     .filter(Boolean);
   if (parts.length === 0) return null;
-  let mod = false;
-  let ctrl = false;
-  let meta = false;
-  let alt = false;
-  let shift = false;
+  let isMod = false;
+  let isCtrl = false;
+  let isMeta = false;
+  let isAlt = false;
+  let isShift = false;
   let keyPart: string | undefined;
 
   for (const raw of parts) {
     const lower = raw.toLowerCase();
-    if (lower === 'mod') mod = true;
-    else if (lower === 'ctrl' || lower === 'control') ctrl = true;
+    if (lower === 'mod') isMod = true;
+    else if (lower === 'ctrl' || lower === 'control') isCtrl = true;
     else if (lower === 'meta' || lower === 'cmd' || lower === 'command')
-      meta = true;
-    else if (lower === 'alt' || lower === 'option') alt = true;
-    else if (lower === 'shift') shift = true;
+      isMeta = true;
+    else if (lower === 'alt' || lower === 'option') isAlt = true;
+    else if (lower === 'shift') isShift = true;
     else if (keyPart !== undefined)
       return null; // more than one non-modifier key
     else keyPart = raw;
   }
 
-  return buildParsedShortcut({ mod, ctrl, meta, alt, shift }, keyPart);
+  return createParsedShortcut({ mod: isMod, ctrl: isCtrl, meta: isMeta, alt: isAlt, shift: isShift }, keyPart);
 }
 
 
 /** Builds the parsed shortcut from its modifier flags and the key part. */
-function buildParsedShortcut(
+function createParsedShortcut(
   flags: { mod: boolean; ctrl: boolean; meta: boolean; alt: boolean; shift: boolean },
   keyPart: string | undefined,
 ): ParsedShortcut | null {
@@ -160,7 +160,7 @@ export function isTypingTarget(event: Event): boolean {
  * Matches a KeyboardEvent against a ParsedShortcut.
  * Ignores IME composition, handles international layouts / macOS Option via `event.code`.
  */
-export function matchesShortcut(
+export function getMatchesShortcut(
   event: KeyboardEvent,
   parsed: ParsedShortcut,
   isMac = false,

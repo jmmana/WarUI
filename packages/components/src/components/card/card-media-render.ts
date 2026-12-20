@@ -7,7 +7,7 @@ import {
 } from './card-layout.js';
 import { type TemplateResult, html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { trackList } from './card-constants.js';
+import { getTrackList } from './card-constants.js';
 
 /** Executes syncVideos for WarCard. */
 export function syncVideos(host: CardHost): void {
@@ -89,7 +89,7 @@ export function syncDimensions(host: CardHost): void {
   }
 }
 /** Executes scheduleMeasure for WarCard. */
-export function scheduleMeasure(host: CardHost): void {
+export function getScheduleMeasure(host: CardHost): void {
   if (host.measureQueued) return;
   host.measureQueued = true;
   queueMicrotask(() => {
@@ -120,12 +120,12 @@ export function measure(host: CardHost): void {
   }
 }
 /** Executes resetBodyScroll for WarCard. */
-export function resetBodyScroll(host: CardHost): void {
+export function getResetBodyScroll(host: CardHost): void {
   const scroller = host.shadowRoot?.querySelector('[data-scroll]');
   if (scroller) scroller.scrollTop = 0;
 }
 /** Executes bodyText for WarCard. */
-export function bodyText(host: CardHost): string {
+export function getBodyText(host: CardHost): string {
   if (!host.present.has('body') && !host.present.has('default'))
     return host.body.trim();
   const slotted = [...host.childNodes].filter((node) => {
@@ -139,7 +139,7 @@ export function bodyText(host: CardHost): string {
     .trim();
 }
 /** Executes mediaSettled for WarCard. */
-export function mediaSettled(
+export function getMediaSettled(
   host: CardHost,
   state: 'loaded' | 'error',
   src: string,
@@ -148,7 +148,7 @@ export function mediaSettled(
   host.emit(state === 'loaded' ? 'media-load' : 'media-error', { src });
 }
 /** Executes mediaItem for WarCard. */
-export function mediaItem(
+export function getMediaItem(
   host: CardHost,
   src: string,
   ready: boolean,
@@ -178,7 +178,7 @@ export function mediaItem(
       @error=${() => url && host.mediaSettled('error', src)}
       @play=${host.onMediaPlay}
     >
-      ${trackList(tracks)}
+      ${getTrackList(tracks)}
     </video>`;
   }
   return html`<img
@@ -228,7 +228,7 @@ export function toggle(host: CardHost): void {
   host.setExpanded(next);
 }
 /** Executes region for WarCard. */
-export function region(
+export function getRegion(
   host: CardHost,
   name: 'header' | 'body' | 'footer' | 'actions',
   dividers: Set<string>,

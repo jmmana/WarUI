@@ -139,7 +139,7 @@ export interface LargeDataOptions {
  * - `head-tail`: preserves the first half and last half of `maxPoints`.
  * - `window`: slices `maxPoints` items starting at `windowStart`.
  */
-export function summarizeLargeData<T>(
+export function getSummarizeLargeData<T>(
   items: readonly T[],
   options: LargeDataOptions,
 ): { items: T[]; summary: WarCopyDataSummary } {
@@ -171,7 +171,7 @@ export function summarizeLargeData<T>(
     };
   }
 
-  var { kept, keptPoints, hiddenPoints, summaryText }: { kept: T[]; keptPoints: number; hiddenPoints: number; summaryText: string; } = computeKeptForSummarizeLargeData<T>(method, items, windowStart, maxPoints, totalPoints);
+  const { kept, keptPoints, hiddenPoints, summaryText }: { kept: T[]; keptPoints: number; hiddenPoints: number; summaryText: string; } = computeKeptForSummarizeLargeData<T>(method, items, windowStart, maxPoints, totalPoints);
 
   return {
     items: kept,

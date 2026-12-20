@@ -3,7 +3,6 @@ import { enumOr } from '../../base/variants.js';
 import { LABEL_POSITIONS, LABEL_SIDES } from './spinner-constants.js';
 import { buildSpinnerStageVars, resolveSpinnerLocale, renderSpinnerUnit, renderSpinnerTipWrapper, renderSpinnerAnnouncer, renderSpinnerButtonMode } from './spinner-render-templates.js';
 import type { SpinnerHost } from './spinner-host.js';
-import type { WarSpinner } from './war-spinner.js';
 
 /** Executes render for WarSpinner. */
 export function handleRender(host: SpinnerHost) {

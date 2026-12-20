@@ -1,5 +1,4 @@
 import type { CopyButtonHost } from './copy-button-host.js';
-import { plan } from './copy-plan.js';
 import type {
   Plan,
   WarCopyFormat,

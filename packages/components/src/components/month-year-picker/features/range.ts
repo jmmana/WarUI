@@ -14,7 +14,7 @@ import { internal, type RangeHost } from './range-host.js';
 import { renderRangePanel } from './range-panel.js';
 
 export function render(host: WarMonthYearPicker) {
-  var { refDate, self, effectivePanels, spanText, limitState }: { refDate: Date; self: RangeHost; effectivePanels: number; spanText: string; limitState: string; } = computeSelf(host);
+  const { refDate, self, effectivePanels, spanText, limitState }: { refDate: Date; self: RangeHost; effectivePanels: number; spanText: string; limitState: string; } = computeSelf(host);
 
   return html`
     ${
@@ -53,7 +53,7 @@ export function render(host: WarMonthYearPicker) {
 }
 
 /** Applies render of render rest for render. */
-function applyRenderOfRenderRest(host: WarMonthYearPicker, refDate: Date, self: RangeHost): any {
+function applyRenderOfRenderRest(host: WarMonthYearPicker, refDate: Date, self: RangeHost) {
   return host.presets && host.presets.length > 0
     ? html`
             <div class="myp-presets" role="group" aria-label="Range presets">
@@ -120,7 +120,7 @@ function computeSelf(host: WarMonthYearPicker) {
 }
 
 /** Applies render of render main for render. */
-function applyRenderOfRenderMain(host: WarMonthYearPicker, self: RangeHost): any {
+function applyRenderOfRenderMain(host: WarMonthYearPicker, self: RangeHost) {
   return host.showInputs
     ? html`
             <div class="myp-range-inputs">

@@ -128,7 +128,7 @@ export async function scrollToIndexAligned(
   index: number,
   options: WarDataViewScrollToIndexOptions = {},
 ): Promise<void> {
-  var { run, target, smooth } = await computeRun(host, index, options);
+  const { run, target, smooth } = await computeRun(host, index, options);
   for (let attempt = 0; attempt < 8; attempt++) {
     if (runs.get(host) !== run) return;
     const offsets = indexOf(host);

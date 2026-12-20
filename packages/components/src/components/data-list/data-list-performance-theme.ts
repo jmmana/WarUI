@@ -175,7 +175,7 @@ export function exportTokens(host: DataListHost, format: 'json' | 'css' = 'json'
 }
 
 /** Executes getPartNames for WarDataList. */
-export function getPartNames(host: DataListHost): string[] {
+export function getPartNames(): string[] {
   return [...PART_NAMES];
 }
 

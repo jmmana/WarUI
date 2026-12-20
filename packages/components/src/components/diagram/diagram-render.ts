@@ -5,7 +5,6 @@ import { diagramNodeLayer, diagramNodeOpacity, isDiagramNodeLocked, isDiagramNod
 import { renderDiagramToolbar } from './diagram-render-toolbar.js';
 import { nodeLabel } from './diagram-constants.js';
 import type { DiagramHost } from './diagram-host.js';
-import type { WarDiagram } from './war-diagram.js';
 
 type DiagramRectLike = { x: number; y: number; width: number; height: number };
 type RenderNode = ReturnType<DiagramHost['model']['getNode']> & object;

@@ -1,7 +1,7 @@
-import { willUpdate, updated, prepare } from './card-theme-expansion.js';
-import { afterUpdate, prepareReliability } from './card-reliability-animation.js';
+import { willUpdate, updated, getPrepare } from './card-theme-expansion.js';
+import { getAfterUpdate, getPrepareReliability } from './card-reliability-animation.js';
 import { getCardHost } from './card-host.js';
-import { updateReliability, canAnimate, expandRendered, animateBody, cancelAnimation, finishWork } from './card-reliability-animation.js';
+import { updateReliability, canAnimate, getExpandRendered, getAnimateBody, getCancelAnimation, getFinishWork } from './card-reliability-animation.js';
 import { syncContentPhase, setPhase } from './card-content-phase-tabs.js';
 import { CardThemeTokensBase } from './card-base-theme-tokens.js';
 
@@ -25,15 +25,15 @@ export class CardUpdateLifecycleBase extends CardThemeTokensBase {
   }
 
   protected prepare(changed: Map<PropertyKey, unknown>): void {
-    prepare(getCardHost(this), changed);
+    getPrepare(getCardHost(this), changed);
   }
 
   protected afterUpdate(changed: Map<PropertyKey, unknown>): void {
-    afterUpdate(getCardHost(this), changed);
+    getAfterUpdate(getCardHost(this), changed);
   }
 
   protected prepareReliability(changed: Map<PropertyKey, unknown>): void {
-    prepareReliability(getCardHost(this), changed);
+    getPrepareReliability(getCardHost(this), changed);
   }
 
   protected updateReliability(changed: Map<PropertyKey, unknown>): void {
@@ -46,7 +46,7 @@ export class CardUpdateLifecycleBase extends CardThemeTokensBase {
 
   /** The new `expanded` is rendered: animate the body in the next frame (batched with other cards) or finish at once. */
   protected expandRendered(): void {
-    expandRendered(getCardHost(this));
+    getExpandRendered(getCardHost(this));
   }
 
   protected animateBody(
@@ -54,17 +54,17 @@ export class CardUpdateLifecycleBase extends CardThemeTokensBase {
     expanding: boolean,
     measured: { current: number; full: number },
   ): void {
-    animateBody(getCardHost(this), body, expanding, measured);
+    getAnimateBody(getCardHost(this), body, expanding, measured);
   }
 
   /** Stops a running body animation without leaving callbacks behind. */
   protected cancelAnimation(): void {
-    cancelAnimation(getCardHost(this));
+    getCancelAnimation(getCardHost(this));
   }
 
   /** The expand or collapse is over: free the queue slot and report the metrics. */
   protected finishWork(animated: boolean): void {
-    finishWork(getCardHost(this), animated);
+    getFinishWork(getCardHost(this), animated);
   }
 
   protected syncContentPhase(): void {

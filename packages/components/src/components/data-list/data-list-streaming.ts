@@ -154,7 +154,7 @@ function applyPatchOp(host: DataListHost, next: unknown[], op: WarDataListPatch)
     const item =
       op.item ??
       (op.changes && typeof next[index] === 'object' && next[index] !== null
-        ? { ...(next[index] as object), ...op.changes }
+        ? { ...(next[index]), ...op.changes }
         : undefined);
     if (item === undefined || host.getKey(item, index) !== op.key)
       throw new Error(

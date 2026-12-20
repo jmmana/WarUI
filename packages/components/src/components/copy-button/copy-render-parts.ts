@@ -3,7 +3,7 @@ import { nothing, html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { normalizeCopyItems, maskValue } from './copy-security.js';
 import { repeat } from 'lit/directives/repeat.js';
-import { toText } from './copy-button-constants.js';
+import { getToText } from './copy-button-constants.js';
 
 /** Executes renderPop for WarCopyButton. */
 export function renderPop(
@@ -158,10 +158,10 @@ export function renderItemList(host: CopyButtonHost) {
           const rowState = host.itemStates[key] ?? 'idle';
           const rowMask = host.activeMask(item);
           const displayVal = rowMask
-            ? maskValue(toText(item.value), rowMask)
+            ? maskValue(getToText(item.value), rowMask)
             : item.sensitive || host.sensitive
-              ? maskValue(toText(item.value), true)
-              : toText(item.value);
+              ? maskValue(getToText(item.value), true)
+              : getToText(item.value);
           const rowDisabled = host.blocked || Boolean(item.disabled);
           const btnAriaLabel =
             item.copyLabel?.trim() ||

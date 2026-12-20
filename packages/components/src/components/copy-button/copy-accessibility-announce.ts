@@ -13,7 +13,7 @@ import { previewText } from './copy-feedback.js';
 import { isThenable, CopyFailure } from './copy-button-constants.js';
 
 /** Computes keyboardAlternatives for WarCopyButton. */
-export function keyboardAlternatives(
+export function getKeyboardAlternatives(
   host: CopyButtonHost,
 ): readonly WarCopyKeyboardAlternative[] {
   return buildKeyboardAlternatives(
@@ -26,7 +26,7 @@ export function keyboardAlternatives(
   );
 }
 /** Executes visibleSlottedText for WarCopyButton. */
-export function visibleSlottedText(host: CopyButtonHost): string {
+export function getVisibleSlottedText(host: CopyButtonHost): string {
   return [...host.childNodes]
     .filter(
       (node) =>
@@ -75,11 +75,11 @@ export function resolveComputedLabel(
   return { ariaLabel: undefined, accessibleName };
 }
 /** Computes accessibleName for WarCopyButton. */
-export function accessibleName(host: CopyButtonHost): string {
+export function getAccessibleName(host: CopyButtonHost): string {
   return host.resolveComputedLabel(host.i18n.message('copy')).accessibleName;
 }
 /** Executes previewSourceText for WarCopyButton. */
-export function previewSourceText(host: CopyButtonHost): string {
+export function getPreviewSourceText(host: CopyButtonHost): string {
   if (host.format === 'image') return '';
   if (host.value) return host.value;
   if (host.url) return host.url;
@@ -96,7 +96,7 @@ export function previewSourceText(host: CopyButtonHost): string {
   return '';
 }
 /** Executes describe for WarCopyButton. */
-export function describe(host: CopyButtonHost): string {
+export function getDescribe(host: CopyButtonHost): string {
   const { position, size } = resolveItemPosition(
     host.getAttribute('aria-posinset'),
     host.getAttribute('aria-setsize'),
@@ -144,7 +144,7 @@ export function getItemState(host: CopyButtonHost): WarCopyItemState {
   };
 }
 /** Executes takeSnapshot for WarCopyButton. */
-export function takeSnapshot(host: CopyButtonHost): WarCopyA11ySnapshot {
+export function getTakeSnapshot(host: CopyButtonHost): WarCopyA11ySnapshot {
   const valueText = host.isSensitive() ? '' : host.previewSourceText();
   return {
     name: host.accessibleName,
@@ -157,11 +157,11 @@ export function takeSnapshot(host: CopyButtonHost): WarCopyA11ySnapshot {
   };
 }
 /** Computes changeSummary for WarCopyButton. */
-export function changeSummary(host: CopyButtonHost): string {
+export function updateSummary(host: CopyButtonHost): string {
   return host.lastChangeSummary;
 }
 /** Executes describeChanges for WarCopyButton. */
-export function describeChanges(host: CopyButtonHost): string {
+export function getDescribeChanges(host: CopyButtonHost): string {
   const now = host.takeSnapshot();
   const before = host.a11yBaseline ?? now;
   host.a11yBaseline = now;
@@ -177,7 +177,7 @@ export function describeChanges(host: CopyButtonHost): string {
   return summary;
 }
 /** Executes announce for WarCopyButton. */
-export function announce(
+export function getAnnounce(
   host: CopyButtonHost,
   message: string,
   key = message,
@@ -192,28 +192,28 @@ export function announce(
   }, 120);
 }
 /** Computes blocked for WarCopyButton. */
-export function blocked(host: CopyButtonHost): boolean {
+export function getBlocked(host: CopyButtonHost): boolean {
   return host.disabled || host.softDisabled || host.loading || host.isEmpty;
 }
 /** Executes checkEmpty for WarCopyButton. */
-export function checkEmpty(host: CopyButtonHost): void {
-  let empty = false;
+export function isEmpty(host: CopyButtonHost): void {
+  let isEmpty = false;
   if (host.disableWhenEmpty && host.format !== 'image') {
     if (!host.getValue && !host.copySelection) {
       try {
         const { raw } = host.read();
-        empty = !isThenable(raw) && !raw.trim() && !host.allowEmpty;
+        isEmpty = !isThenable(raw) && !raw.trim() && !host.allowEmpty;
       } catch (error) {
-        empty =
+        isEmpty =
           error instanceof CopyFailure && error.reason === 'missing-target';
       }
     }
   } else if (host.disableWhenEmpty) {
-    empty = !host.image;
+    isEmpty = !host.image;
   }
-  host.isEmpty = empty;
-  if (empty !== host.lastEmpty) {
-    host.lastEmpty = empty;
-    host.emit('copy-empty-change', { empty });
+  host.isEmpty = isEmpty;
+  if (isEmpty !== host.lastEmpty) {
+    host.lastEmpty = isEmpty;
+    host.emit('copy-empty-change', { empty: isEmpty });
   }
 }

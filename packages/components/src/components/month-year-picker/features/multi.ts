@@ -62,7 +62,7 @@ function renderMultiControl(host: WarMonthYearPicker) {
 }
 
 /** Applies render multi control of render multi control late for renderMultiControl. */
-function applyRenderMultiControlOfRenderMultiControlLate(showClearBtn: boolean, clearDisabled: boolean, host: WarMonthYearPicker): any {
+function applyRenderMultiControlOfRenderMultiControlLate(showClearBtn: boolean, clearDisabled: boolean, host: WarMonthYearPicker) {
   return showClearBtn
     ? html`
               <button
@@ -80,7 +80,7 @@ function applyRenderMultiControlOfRenderMultiControlLate(showClearBtn: boolean, 
 }
 
 /** Applies render multi control of render multi control early for renderMultiControl. */
-function applyRenderMultiControlOfRenderMultiControlEarly(host: WarMonthYearPicker, items: WarMonthYearPickerMultiValueItem[], self: MultiHost): any {
+function applyRenderMultiControlOfRenderMultiControlEarly(host: WarMonthYearPicker, items: WarMonthYearPickerMultiValueItem[], self: MultiHost) {
   return (e: KeyboardEvent) => {
     if (e.key === 'Backspace' &&
       host.backspaceRemoves &&
@@ -96,7 +96,7 @@ function applyRenderMultiControlOfRenderMultiControlEarly(host: WarMonthYearPick
 }
 
 /** Applies render multi control for render multi control for renderMultiControl. */
-function applyRenderMultiControlForRenderMultiControl(host: WarMonthYearPicker, summaryText: string, items: WarMonthYearPickerMultiValueItem[], visibleChips: WarMonthYearPickerMultiValueItem[], includeYear: boolean, self: MultiHost, overflowCount: number): any {
+function applyRenderMultiControlForRenderMultiControl(host: WarMonthYearPicker, summaryText: string, items: WarMonthYearPickerMultiValueItem[], visibleChips: WarMonthYearPickerMultiValueItem[], includeYear: boolean, self: MultiHost, overflowCount: number) {
   return host.displayMode === 'summary'
     ? html`<span class="myp-summary">${summaryText}</span>`
     : html`
@@ -147,7 +147,7 @@ function computeSelf(host: WarMonthYearPicker) {
 }
 
 /** Applies render multi control for renderMultiControl. */
-function applyRenderMultiControl(visibleChips: WarMonthYearPickerMultiValueItem[], host: WarMonthYearPicker, includeYear: boolean, self: MultiHost): any {
+function applyRenderMultiControl(visibleChips: WarMonthYearPickerMultiValueItem[], host: WarMonthYearPicker, includeYear: boolean, self: MultiHost) {
   return visibleChips.map((item) => {
     const label = formatMultiChipLabel(
       item,

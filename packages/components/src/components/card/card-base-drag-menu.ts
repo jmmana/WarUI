@@ -1,16 +1,16 @@
 import { CardStaticApiBase } from './card-base-static-api.js';
-import { displayName, edgeOf, rtl, formatNumber, formatDate, renderFormatted, hasContext, openMenu, closeMenu, menuItems } from './card-announce-format-menu.js';
+import { renderName, getEdgeOf, getRtl, formatNumber, formatDate, renderFormatted, hasContext, openMenu, closeMenu, getMenuItems } from './card-announce-format-menu.js';
 import { getCardHost, getCardElement } from './card-host.js';
 import type { DateOptions } from './card-format.js';
 import { type TemplateResult, nothing } from 'lit';
-import { onMenuKey, onMenuClick } from './card-announce-format-menu.js';
+import { handleMenuKey, handleMenuClick } from './card-announce-format-menu.js';
 import { WarCard } from './war-card.js';
 import { CardSelectionAnnounceBase } from './card-base-selection-announce.js';
 
 /** Holds the display name, sibling, drag and drop, reorder, number formatting and menu handling of the card. */
 export class CardDragMenuBase extends CardSelectionAnnounceBase {
   protected displayName(): string {
-    return displayName(getCardHost(this));
+    return renderName(getCardHost(this));
   }
 
   protected siblings(): WarCard[] {
@@ -30,7 +30,7 @@ export class CardDragMenuBase extends CardSelectionAnnounceBase {
   }
 
   protected edgeOf(event: DragEvent): 'before' | 'after' {
-    return edgeOf(getCardHost(this), event);
+    return getEdgeOf(getCardHost(this), event);
   }
 
   protected finishDrag(): void {
@@ -91,7 +91,7 @@ export class CardDragMenuBase extends CardSelectionAnnounceBase {
 
   /** Right-to-left layout: an explicit `dir`/`lang` of the card first, then the inherited direction. */
   protected rtl(): boolean {
-    return rtl(getCardHost(this));
+    return getRtl(getCardHost(this));
   }
 
   protected hasContext(): boolean {
@@ -107,14 +107,14 @@ export class CardDragMenuBase extends CardSelectionAnnounceBase {
   }
 
   protected menuItems(): HTMLElement[] {
-    return menuItems(getCardHost(this));
+    return getMenuItems(getCardHost(this));
   }
 
   protected onMenuKey(event: KeyboardEvent): void {
-    onMenuKey(getCardHost(this), event);
+    handleMenuKey(getCardHost(this), event);
   }
 
   protected onMenuClick(event: MouseEvent): void {
-    onMenuClick(getCardHost(this), event);
+    handleMenuClick(getCardHost(this), event);
   }
 }

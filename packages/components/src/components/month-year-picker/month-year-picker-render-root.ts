@@ -93,7 +93,7 @@ export function render(
 }
 
 /** Applies render of render late for render. */
-function applyRenderOfRenderLate(host: MonthYearPickerHost): any {
+function applyRenderOfRenderLate(host: MonthYearPickerHost) {
   return host._inputInvalid && host._invalidMessage
     ? html`<div id="myp-error-msg" class="myp-error" role="alert">
               ${host._invalidMessage}
@@ -102,7 +102,7 @@ function applyRenderOfRenderLate(host: MonthYearPickerHost): any {
 }
 
 /** Applies render of render early for render. */
-function applyRenderOfRenderEarly(host: MonthYearPickerHost): any {
+function applyRenderOfRenderEarly(host: MonthYearPickerHost) {
   return () => {
     if (!host.open && !host.disabled && !host.readOnly) {
       host.show();
@@ -111,7 +111,7 @@ function applyRenderOfRenderEarly(host: MonthYearPickerHost): any {
 }
 
 /** Applies render for render for render. */
-function applyRenderForRender(showClear: boolean, host: MonthYearPickerHost): any {
+function applyRenderForRender(showClear: boolean, host: MonthYearPickerHost) {
   return showClear
     ? html`
                           <button
@@ -145,7 +145,7 @@ function computeActiveVal(host: MonthYearPickerHost) {
 }
 
 /** Applies render for render. */
-function applyRender(showPopup: boolean, host: MonthYearPickerHost): any {
+function applyRender(showPopup: boolean, host: MonthYearPickerHost) {
   return showPopup
     ? html`
               <div

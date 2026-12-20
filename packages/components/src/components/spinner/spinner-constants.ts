@@ -1,4 +1,3 @@
-import { css } from 'lit';
 
 export const TYPES = ['ring', 'dots', 'bars', 'pulse', 'orbit', 'text'] as const;
 

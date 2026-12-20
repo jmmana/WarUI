@@ -45,7 +45,7 @@ export class DataListBasePerformanceTheme extends DataListBasePagingScroll {
 
   exportTokens(format: 'json' | 'css' = 'json'): string { return exportTokens(getDataListHost(this), format); }
 
-  getPartNames(): string[] { return getPartNames(getDataListHost(this)); }
+  getPartNames(): string[] { return getPartNames(); }
 
   private applyTheme(): void { applyTheme(getDataListHost(this)); }
 

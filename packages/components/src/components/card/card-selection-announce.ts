@@ -4,10 +4,9 @@ import { applyContent } from './card-group.js';
 import type { WarCard } from './war-card.js';
 import { isDevMode, devWarn } from '../../base/dev-warn.js';
 import { containsFocus, focusablesIn, slottedIn } from './card-a11y.js';
-import { toggle } from './card-media-render.js';
 
 /** Executes userSelect for WarCard. */
-export function userSelect(host: CardHost, next: boolean): void {
+export function getUserSelect(host: CardHost, next: boolean): void {
   if (host.readOnly || host.selected === next) return;
   host.selected = next;
   if (
@@ -45,7 +44,7 @@ export function toggleFavourite(host: CardHost): void {
     host.favourited = !host.favourited;
 }
 /** Executes bind for WarCard. */
-export function bind(
+export function getBind(
   host: CardHost,
   data: Readonly<Record<string, string | number | undefined>>,
   options: { replay?: boolean } = {},
@@ -55,7 +54,7 @@ export function bind(
   return names;
 }
 /** Executes flash for WarCard. */
-export function flash(host: CardHost, replay: boolean): void {
+export function getFlash(host: CardHost, replay: boolean): void {
   if (host.isDeterministic) return;
   if (replay) {
     host.removeAttribute('data-updated');
@@ -66,7 +65,7 @@ export function flash(host: CardHost, replay: boolean): void {
   host.flashTimer = setTimeout(() => host.removeAttribute('data-updated'), 700);
 }
 /** Executes runPending for WarCard. */
-export async function runPending<T>(
+export async function handlePending<T>(
   host: CardHost,
   task: () => Promise<T>,
 ): Promise<T> {
@@ -169,7 +168,7 @@ export function focusBody(host: CardHost): void {
   host.composition.defer(() => target.focus());
 }
 /** Executes rescueFocus for WarCard. */
-export function rescueFocus(host: CardHost): void {
+export function getRescueFocus(host: CardHost): void {
   const toggle =
     host.shadowRoot?.querySelector<HTMLElement>('[part~="toggle"]');
   host.composition.defer(() => {
@@ -194,7 +193,7 @@ export function syncFocusAfterExpand(host: CardHost): void {
   }
 }
 /** Executes announce for WarCard. */
-export function announce(host: CardHost, text: string): void {
+export function getAnnounce(host: CardHost, text: string): void {
   if (host.politeness === 'off') return;
   const delay = Math.max(0, Number(host.announceDelay) || 0);
   if (host.announceTimer === undefined || delay === 0) {
@@ -203,7 +202,7 @@ export function announce(host: CardHost, text: string): void {
   } else host.pendingAnnouncement = text;
 }
 /** Executes drain for WarCard. */
-export function drain(host: CardHost): void {
+export function getDrain(host: CardHost): void {
   const text = host.pendingAnnouncement;
   host.pendingAnnouncement = undefined;
   if (text === undefined) {
@@ -217,7 +216,7 @@ export function drain(host: CardHost): void {
   );
 }
 /** Executes writeAnnouncement for WarCard. */
-export function writeAnnouncement(host: CardHost, text: string): void {
+export function getWriteAnnouncement(host: CardHost, text: string): void {
   const target = host.liveRegion
     ? (host.getRootNode() as Document).getElementById?.(host.liveRegion)
     : null;

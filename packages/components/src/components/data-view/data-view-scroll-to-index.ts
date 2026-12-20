@@ -9,8 +9,8 @@ export function scrollToIndex(
   options?: WarDataViewScrollToIndexOptions,
 ): boolean | void | Promise<void> {
   if (typeof target === 'number' && options)
-    return F.scrollToIndexAligned?.(host as never, target, options) ?? Promise.resolve();
-  if (typeof target === 'string') return F.scrollToIndex?.(host as never, target) ?? false;
+    return F.scrollToIndexAligned?.(host, target, options) ?? Promise.resolve();
+  if (typeof target === 'string') return F.scrollToIndex?.(host, target) ?? false;
   const strip = host.stripEl();
   const rows = strip?.querySelectorAll<HTMLElement>('[role="row"]');
   if (!strip || !rows?.length) return;

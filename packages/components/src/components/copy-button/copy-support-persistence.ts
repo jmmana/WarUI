@@ -41,7 +41,6 @@ import {
   COPY_WRITING_MODES,
   COPY_UNIT_SYSTEMS,
 } from './copy-i18n.js';
-import { state } from './copy-feedback-state.js';
 
 /** Executes willUpdate for WarCopyButton. */
 export function willUpdate(
@@ -132,11 +131,11 @@ function handleHas(changed: PropertyValues<WarCopyButton>, host: CopyButtonHost)
 }
 
 /** Computes supported for WarCopyButton. */
-export function supported(host: CopyButtonHost): boolean {
+export function getSupported(host: CopyButtonHost): boolean {
   return host.computeSupportStatus().supported;
 }
 /** Executes checkSupport for WarCopyButton. */
-export async function checkSupport(
+export async function isSupport(
   host: CopyButtonHost,
 ): Promise<WarCopySupportStatus> {
   const win = host.ownerDocument?.defaultView;
@@ -199,7 +198,7 @@ export function computeSupportStatus(
   };
 }
 /** Executes hydratePersisted for WarCopyButton. */
-export function hydratePersisted(host: CopyButtonHost): void {
+export function getHydratePersisted(host: CopyButtonHost): void {
   if (host.persistedHydrated || !host.persistKey.trim()) return;
   host.persistedHydrated = true;
   const saved = loadPersistedSettings(
@@ -219,7 +218,7 @@ export function hydratePersisted(host: CopyButtonHost): void {
   }
 }
 /** Executes persistSettings for WarCopyButton. */
-export function persistSettings(host: CopyButtonHost): void {
+export function getPersistSettings(host: CopyButtonHost): void {
   if (!host.persistKey.trim()) return;
   savePersistedSettings(
     host.persistKey,
@@ -234,7 +233,7 @@ export function persistSettings(host: CopyButtonHost): void {
   );
 }
 /** Executes clearPersisted for WarCopyButton. */
-export function clearPersisted(host: CopyButtonHost): void {
+export function getClearPersisted(host: CopyButtonHost): void {
   clearPersistedSettings(
     host.persistKey,
     host.ownerDocument?.defaultView,

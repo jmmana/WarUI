@@ -68,7 +68,7 @@ export function _effectiveMinMaxYm(host: MonthYearPickerHost): {
   linkedMaxLabel: string | null;
   inverted: boolean;
 } {
-  var { minYm, maxParsed } = computeCfgOfEffectiveMinMaxYmRest(host);
+  let { minYm, maxParsed } = computeCfgOfEffectiveMinMaxYmRest(host);
   let lMax;
   let maxYm;
   let maxSource: ('max' | 'future' | 'linked' | null) | undefined;
@@ -139,7 +139,7 @@ function computeCfgOfEffectiveMinMaxYmRest(host: MonthYearPickerHost) {
       })()
       : null;
 
-  let minYm = minParsed;
+  const minYm = minParsed;
   return { minYm, maxParsed };
 }
 

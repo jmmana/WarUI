@@ -100,7 +100,7 @@ export function renderEditor(
 
 
 /** Applies render editor for renderEditor. */
-function applyRenderEditor(session: Session, host: EditHost, options: WarDataViewEditing): any {
+function applyRenderEditor(session: Session, host: EditHost, options: WarDataViewEditing) {
   return (event: KeyboardEvent) => {
     event.stopPropagation();
     if (event.isComposing) return;

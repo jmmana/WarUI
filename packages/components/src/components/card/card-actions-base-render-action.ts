@@ -1,7 +1,7 @@
 import { type TemplateResult, html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import type { CardAction, Shortcut } from './card-actions-types.js';
-import { kindOf } from './card-actions-shortcuts.js';
+import { getKindOf } from './card-actions-shortcuts.js';
 import { safeHref } from './card-interaction.js';
 import { CardActionsLifecycleBase } from './card-actions-base-lifecycle.js';
 
@@ -113,7 +113,7 @@ export abstract class CardActionsRenderActionBase extends CardActionsLifecycleBa
   }
 
   /** Applies render action for render action for renderAction. */
-  private applyRenderActionForRenderAction(blank: boolean): any {
+  private applyRenderActionForRenderAction(blank: boolean) {
     return blank
       ? html`<span class="sr-only">
                 ${this.deps.message('cardOpensNewTab')}</span
@@ -123,7 +123,7 @@ export abstract class CardActionsRenderActionBase extends CardActionsLifecycleBa
 
   /** Computes type for render action for renderAction. */
   private computeTypeForRenderAction(action: CardAction) {
-    const type = kindOf(action);
+    const type = getKindOf(action);
     const primary = action === this.host.primaryAction;
     const state = this.state(action.id);
     const loading = this.loading(action.id);

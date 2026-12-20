@@ -255,7 +255,7 @@ export class WarCopyButton extends CopyRenderBase {
 
   /** Keys the button responds to, for help screens. */
   get keymap(): readonly WarCopyKeymapEntry[] {
-    return keymap(getCopyButtonHost(this));
+    return keymap();
   }
 
   static override styles: CSSResultGroup = [

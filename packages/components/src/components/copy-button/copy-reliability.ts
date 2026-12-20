@@ -1,9 +1,9 @@
 export type { WarCopyPerfMetrics, WarCopySamplingMethod, WarCopyDataSummary, LargeDataOptions } from './copy-perf-tracker.js';
-export { DEFAULT_RENDER_BUDGET_MS, CopyPerfTracker, COPY_SAMPLING_METHODS, summarizeLargeData } from './copy-perf-tracker.js';
+export { DEFAULT_RENDER_BUDGET_MS, CopyPerfTracker, COPY_SAMPLING_METHODS, getSummarizeLargeData as summarizeLargeData } from './copy-perf-tracker.js';
 export type { WarCopyUpdatePatch, WarCopyObserverStats, WarCopyResizeDetail } from './copy-resource-registry.js';
-export { summarizeLargeText, CopyResourceRegistry } from './copy-resource-registry.js';
+export { getSummarizeLargeText as summarizeLargeText, CopyResourceRegistry } from './copy-resource-registry.js';
 export type { WarCopyFeatureState, WarCopyLazyLoadDetail, WarCopyLazyFeatureResult, WarCopyErrorBoundaryState, WarCopyBoundaryErrorDetail, WarCopyDataState } from './copy-observers-input.js';
-export { sharedCopyObservers, getSharedCopyObserverStats, CopyLazyFeatureManager, defaultLazyFeatureLoader, createInitialErrorBoundaryState, validateCopyInput } from './copy-observers-input.js';
+export { sharedCopyObservers, getSharedCopyObserverStats, CopyLazyFeatureManager, getDefaultLazyFeatureLoader as defaultLazyFeatureLoader, createInitialErrorBoundaryState, getValidateCopyInput as validateCopyInput } from './copy-observers-input.js';
 export type { WarCopyEventLogEntry, WarCopyStateSnapshot, WarCopyClock, WarCopyFakeClock, WarCopyReferenceState } from './copy-event-log.js';
 export { CopyEventLog, createCopyFakeClock, SYSTEM_CLOCK, formatDeterministicCount, formatDeterministicTimestamp } from './copy-event-log.js';
 export type { WarCopyDiagnosticsReport } from './copy-reference-diagnostics.js';

@@ -1,4 +1,4 @@
-import { html, nothing, type TemplateResult } from 'lit';
+import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { enumOr, WAR_SHAPES } from '../../base/variants.js';
 import { parseRatio, type CardSlotName } from './card-regions.js';
@@ -9,7 +9,7 @@ import { MEDIA_POSITIONS, OVERLAY_POSITIONS, META_POSITIONS } from './card-const
 import type { CardHost } from './card-host.js';
 
 /** Flags, accessibility, colors and layout choices of the card. */
-export function buildCardStateScope(host: CardHost) {
+export function createCardStateScope(host: CardHost) {
   const has = (name: CardSlotName): boolean => host.present.has(name);
   const { loading, hasBodyContent, hasMedia, hasFooterContent, hasActions, hasLeading, title, headerPresent, overlayPosition, level, mediaPosition, metaPosition, customHeader, subtitle, metaInHeader, metaInFooter, declared, responsive, mediaUrl, generated, hideMedia, replacement, mediaHidden, sideMedia, effectivePosition, toggleable } = computeLoading(host, has);
   const { headerAlign, bodyAlign, footerAlign, actionsAlign, radius, tone, accentTone, blur, touch, isEmpty, variant, resting, hoverLevel, focusLevel, shape, accent, baseAlign, valign, maxHeight, maxBody, scrollable } = computeIsEmpty(loading, hasBodyContent, hasMedia, hasFooterContent, hasActions, has, host);
@@ -35,7 +35,7 @@ export function buildCardStateScope(host: CardHost) {
 }
 
 /** Values computed by the state stage of the card render. */
-export type CardStateScope = ReturnType<typeof buildCardStateScope>;
+export type CardStateScope = ReturnType<typeof createCardStateScope>;
 
 /** Computes values for buildCardStateScope. */
 function computeValues(host: CardHost, hasActions: boolean, has: (name: CardSlotName) => boolean, title: string, headerPresent: boolean, loading: boolean, hasBodyContent: boolean, isEmpty: boolean, hasFooterContent: boolean, overlayPosition: string, level: number, mediaPosition: string, metaPosition: string, customHeader: boolean, subtitle: string, metaInHeader: string | boolean, metaInFooter: string | boolean, declared: boolean, responsive: { hide: boolean; replace: boolean; stack: boolean; }, mediaUrl: string | undefined, generated: boolean, hasMedia: boolean, hideMedia: boolean, replacement: boolean, mediaHidden: boolean, sideMedia: boolean, effectivePosition: string, hasLeading: boolean, toggleable: boolean, variant: string, resting: number, hoverLevel: number | undefined, focusLevel: number | undefined, shape: string, radius: string | undefined, tone: string, accent: string, accentTone: string, blur: string | undefined, baseAlign: string | undefined, headerAlign: string | undefined, bodyAlign: string | undefined, footerAlign: string | undefined, actionsAlign: string | undefined, valign: string | undefined, maxHeight: string | undefined, maxBody: string | undefined, scrollable: boolean, touch: number, styles: string) {

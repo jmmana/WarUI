@@ -58,7 +58,7 @@ function computeValuesForRenderGrid(host: MonthYearPickerHost) {
 }
 
 /** Applies render grid of render grid late for _renderGrid. */
-function applyRenderGridOfRenderGridLate(host: MonthYearPickerHost): any {
+function applyRenderGridOfRenderGridLate(host: MonthYearPickerHost) {
   return host.showDisabledReason && host._activeReasonText
     ? html`
             <div
@@ -89,7 +89,7 @@ function computeCells(host: MonthYearPickerHost) {
 }
 
 /** Applies render grid of render grid early for _renderGrid. */
-function applyRenderGridOfRenderGridEarly(host: MonthYearPickerHost): any {
+function applyRenderGridOfRenderGridEarly(host: MonthYearPickerHost) {
   return host._availabilityError
     ? html`
             <div class="myp-availability-error" role="alert">
@@ -110,7 +110,7 @@ function applyRenderGridOfRenderGridEarly(host: MonthYearPickerHost): any {
 }
 
 /** Applies render grid for render grid for _renderGrid. */
-function applyRenderGridForRenderGrid(cells: GridCellItem[], host: MonthYearPickerHost): any {
+function applyRenderGridForRenderGrid(cells: GridCellItem[], host: MonthYearPickerHost) {
   return cells.map((cell, index) => {
     const { className, reasonId, setReason, ctx }: { className: string; reasonId: string; setReason: () => void; ctx: WarMonthYearPickerViewCellContext; } = computeCtx(host, cell);
     return html`
@@ -142,7 +142,7 @@ function applyRenderGridForRenderGrid(cells: GridCellItem[], host: MonthYearPick
 }
 
 /** Applies render grid for _renderGrid. */
-function applyRenderGrid(host: MonthYearPickerHost, ctx: WarMonthYearPickerViewCellContext, cell: GridCellItem): any {
+function applyRenderGrid(host: MonthYearPickerHost, ctx: WarMonthYearPickerViewCellContext, cell: GridCellItem) {
   return host.cellTemplate
     ? host.cellTemplate(ctx)
     : html`

@@ -24,7 +24,7 @@ import type { WarCard } from './war-card.js';
 import { contentSummary } from './card-group.js';
 
 /** Computes resources for WarCard. */
-export function resources(host: CardHost): CardResourceReport {
+export function getResources(host: CardHost): CardResourceReport {
   return {
     timers:
       [host.announceTimer, host.flashTimer, host.pressTimer].filter(
@@ -47,25 +47,25 @@ export function resources(host: CardHost): CardResourceReport {
   };
 }
 /** Computes queued for WarCard. */
-export function queued(host: CardHost): boolean {
+export function getQueued(host: CardHost): boolean {
   return cardScheduler.isQueued(host);
 }
 /** Computes size for WarCard. */
-export function size(
+export function getSize(
   host: CardHost,
 ): { width: number; height: number } | undefined {
   return host.sizeNow ? { ...host.sizeNow } : undefined;
 }
 /** Computes contentState for WarCard. */
-export function contentState(host: CardHost): 'ready' | 'deferred' {
+export function getContentState(host: CardHost): 'ready' | 'deferred' {
   return host.contentPhase;
 }
 /** Computes lastMetricsReport for WarCard. */
-export function lastMetricsReport(host: CardHost): CardMetrics | undefined {
+export function getLastMetricsReport(host: CardHost): CardMetrics | undefined {
   return host.lastMetrics ? { ...host.lastMetrics } : undefined;
 }
 /** Executes testPart for WarCard. */
-export function testPart(
+export function getTestPart(
   host: CardHost,
   part: CardTestPart,
 ): HTMLElement | null {
@@ -78,7 +78,7 @@ export function syncTheme(host: CardHost): void {
   host.themeApplied = syncHostTheme(host, host.theme, host.themeApplied);
 }
 /** Computes effectiveDensity for WarCard. */
-export function effectiveDensity(host: CardHost): WarCardDensity {
+export function getEffectiveDensity(host: CardHost): WarCardDensity {
   return (
     (CARD_DENSITIES as readonly unknown[]).includes(host.density)
       ? host.density
@@ -111,22 +111,22 @@ export function applyBrandTokens(
   return report;
 }
 /** Computes controlMode for WarCard. */
-export function controlMode(host: CardHost): 'controlled' | 'uncontrolled' {
+export function getControlMode(host: CardHost): 'controlled' | 'uncontrolled' {
   return host.controlled ? 'controlled' : 'uncontrolled';
 }
 /** Computes hydrated for WarCard. */
-export function hydrated(host: CardHost): boolean {
+export function getHydrated(host: CardHost): boolean {
   return host.hasAttribute('data-hydrated');
 }
 /** Executes expand for WarCard. */
-export function expand(
+export function getExpand(
   host: CardHost,
   options: { immediate?: boolean } = {},
 ): void {
   host.setExpanded(true, options.immediate === true);
 }
 /** Executes collapse for WarCard. */
-export function collapse(host: CardHost): void {
+export function getCollapse(host: CardHost): void {
   host.setExpanded(false);
 }
 /** Executes toggleExpanded for WarCard. */
@@ -178,35 +178,35 @@ export function syncQueued(host: CardHost): void {
   host.toggleAttribute('data-queued', host.queued);
 }
 /** Computes validationMessages for WarCard. */
-export function validationMessages(host: CardHost): string[] {
+export function getValidationMessages(host: CardHost): string[] {
   return uniqueMessages([
     ...host.validationNative,
     ...(Array.isArray(host.validationErrors) ? host.validationErrors : []),
   ]);
 }
 /** Computes validationMessage for WarCard. */
-export function validationMessage(host: CardHost): string {
+export function getValidationMessage(host: CardHost): string {
   return host.validationMessages.join(' ');
 }
 /** Executes refreshValidation for WarCard. */
-export function refreshValidation(host: CardHost): void {
+export function getRefreshValidation(host: CardHost): void {
   host.validation.show();
 }
 /** Executes clearBrandTokens for WarCard. */
-export function clearBrandTokens(host: CardHost): void {
+export function getClearBrandTokens(host: CardHost): void {
   host.brand = new Map();
   host.brandResult = undefined;
   host.syncOwnTokens();
 }
 /** Computes tokenReport for WarCard. */
-export function tokenReport(host: CardHost): {
+export function getTokenReport(host: CardHost): {
   brand: CardTokenReport | undefined;
   map: CardTokenReport | undefined;
 } {
   return { brand: host.brandResult, map: host.mapResult };
 }
 /** Executes inspectTokens for WarCard. */
-export function inspectTokens(host: CardHost): CardTokenInfo[] {
+export function getInspectTokens(host: CardHost): CardTokenInfo[] {
   return (host.constructor as unknown as typeof WarCard).inspectorEnabled
     ? inspect(host)
     : [];
@@ -241,7 +241,7 @@ export function updated(
   }
 }
 /** Executes prepare for WarCard. */
-export function prepare(
+export function getPrepare(
   host: CardHost,
   changed: Map<PropertyKey, unknown>,
 ): void {

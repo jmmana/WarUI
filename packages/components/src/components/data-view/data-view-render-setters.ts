@@ -9,7 +9,6 @@ import { html, nothing } from 'lit';
 import { dataViewFeatures as F } from './features.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { repeat } from 'lit/directives/repeat.js';
-import { key } from './data-view-masonry-strip-index.js';
 
 /** Executes render for WarDataView. */
 export function render(host: DataViewHost): WarDataViewTemplateResult {
@@ -21,7 +20,7 @@ export function render(host: DataViewHost): WarDataViewTemplateResult {
     host.state === 'refreshing' ||
     (host.state === 'error' &&
       (host.keepDataOnError || host.errorMode === 'inline'));
-  return html`${host.toolbarTemplate('top')}${F.renderPager?.(host as never, 'top')}${F.renderSelectionBar?.(host as never)}${host.editing ? html`${F.renderEditorForm?.(host)}${F.renderDeleteDialog?.(host as never)}` : nothing}${host.layoutSwitcherTemplate()}${host.searchTemplate()}${host.presetsTemplate()}${host.facetPanel()}${F.renderGroupPanel?.(host as never)}${F.renderIndexBar?.(host as never)}${host.chipsTemplate()}${host.sortTemplate()}${host.slotWrapper('Header', host.slots?.header ?? host.headerTemplate)}
+  return html`${host.toolbarTemplate('top')}${F.renderPager?.(host as never, 'top')}${F.renderSelectionBar?.(host)}${host.editing ? html`${F.renderEditorForm?.(host)}${F.renderDeleteDialog?.(host)}` : nothing}${host.layoutSwitcherTemplate()}${host.searchTemplate()}${host.presetsTemplate()}${host.facetPanel()}${F.renderGroupPanel?.(host)}${F.renderIndexBar?.(host)}${host.chipsTemplate()}${host.sortTemplate()}${host.slotWrapper('Header', host.slots?.header ?? host.headerTemplate)}
     <div
       role="grid"
       data-war-container
@@ -51,7 +50,7 @@ export function render(host: DataViewHost): WarDataViewTemplateResult {
     <div role="status" aria-live="polite">${host.announcement}</div>`;
 }
 /** Applies render of render early for render. */
-function applyRenderOfRenderEarly(host: DataViewHost): any {
+function applyRenderOfRenderEarly(host: DataViewHost) {
   return host.layout === 'strip' &&
     host.showStripControls &&
     !(host.stripAtStart && host.stripAtEnd)
@@ -81,7 +80,7 @@ function applyRenderOfRenderEarly(host: DataViewHost): any {
 }
 
 /** Applies render for render for render. */
-function applyRenderForRender(host: DataViewHost): any {
+function applyRenderForRender(host: DataViewHost) {
   return host.state === 'error' && host.failure
     ? html`<div
               role=${host.rows.length ? 'status' : 'alert'}
@@ -109,7 +108,7 @@ function applyRenderForRender(host: DataViewHost): any {
 }
 
 /** Applies render for render. */
-function applyRender(showRows: boolean, host: DataViewHost, shown: [WarDataViewKey, WarDataViewItem][]): any {
+function applyRender(showRows: boolean, host: DataViewHost, shown: [WarDataViewKey, WarDataViewItem][]) {
   return showRows && host.grouped
     ? host.groupRows()
     : showRows

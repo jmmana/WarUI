@@ -13,7 +13,7 @@ import type {
 } from './copy-button-types.js';
 
 /** Computes shortcutAriaLabel for WarCopyButton. */
-export function shortcutAriaLabel(host: CopyButtonHost): string | undefined {
+export function getShortcutAriaLabel(host: CopyButtonHost): string | undefined {
   return host.parsedShortcut
     ? formatAriaShortcut(host.parsedShortcut, host.isMacPlatform)
     : undefined;
@@ -57,7 +57,7 @@ export function syncShortcut(host: CopyButtonHost): void {
   host.stopShortcutWatch = () => doc.removeEventListener('keydown', listener);
 }
 /** Executes safeEmit for WarCopyButton. */
-export function safeEmit<T>(
+export function getSafeEmit<T>(
   host: CopyButtonHost,
   name: string,
   detail: T,
@@ -103,7 +103,7 @@ export function emitInteraction(
   host.safeEmit('copy-interaction', detail);
 }
 /** Executes cancelClearTimer for WarCopyButton. */
-export function cancelClearTimer(host: CopyButtonHost): void {
+export function getCancelClearTimer(host: CopyButtonHost): void {
   clearTimeout(host.clearTimer);
   clearInterval(host.clearIntervalTimer);
   host.clearTimer = undefined;
@@ -116,7 +116,7 @@ export function cancelClearTimer(host: CopyButtonHost): void {
   host.stopVisibilityWatch = undefined;
 }
 /** Executes scheduleClear for WarCopyButton. */
-export function scheduleClear(host: CopyButtonHost, secretText: string): void {
+export function getScheduleClear(host: CopyButtonHost, secretText: string): void {
   host.cancelClearTimer();
   const duration = host.clearAfter;
   if (!Number.isFinite(duration) || duration <= 0) return;
@@ -170,7 +170,7 @@ export async function handleClearElapsed(host: CopyButtonHost): Promise<void> {
   await host.performClipboardClear();
 }
 /** Executes performClipboardClear for WarCopyButton. */
-export async function performClipboardClear(
+export async function getPerformClipboardClear(
   host: CopyButtonHost,
 ): Promise<void> {
   const expected = host.lastCopiedSecret;

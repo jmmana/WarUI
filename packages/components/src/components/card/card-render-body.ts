@@ -9,11 +9,11 @@ import type { CardHeaderScope } from './card-render-header.js';
 import type { CardSlotName } from './card-regions.js';
 
 /** Skeleton, body, footer and actions regions of the card. */
-export function buildCardBodyScope(host: CardHost, scope: CardStateScope & CardMediaScope & CardTextScope & CardHeaderScope) {
-  const { has, loading, title, metaInFooter, hasBodyContent, hasFooterContent, declared, hasActions, isEmpty, valign, maxBody, scrollable, role, bodyOpen, dividers, name, labelledBy, bLines, clampOn, clampInBody, clampToggle } = scope;
+export function createCardBodyScope(host: CardHost, scope: CardStateScope & CardMediaScope & CardTextScope & CardHeaderScope) {
+  const { has, loading, metaInFooter, hasBodyContent, hasFooterContent, declared, hasActions, isEmpty, valign, maxBody, scrollable, bodyOpen, dividers, labelledBy, bLines, clampOn, clampInBody, clampToggle } = scope;
   const { skeleton, lines } = computeLines(host, has);
 
-  var { bodyContent, deferred }: { bodyContent: TemplateResult; deferred: boolean; } = computeBodyContent(host, hasBodyContent, loading, skeleton, clampOn, bLines, has, clampInBody, clampToggle);
+  const { bodyContent, deferred }: { bodyContent: TemplateResult; deferred: boolean; } = computeBodyContent(host, hasBodyContent, loading, skeleton, clampOn, bLines, has, clampInBody, clampToggle);
 
   const body =
     loading || hasBodyContent
@@ -58,10 +58,10 @@ export function buildCardBodyScope(host: CardHost, scope: CardStateScope & CardM
 }
 
 /** Values computed by the body stage of the card render. */
-export type CardBodyScope = ReturnType<typeof buildCardBodyScope>;
+export type CardBodyScope = ReturnType<typeof createCardBodyScope>;
 
 /** Applies if defined for build card body scope for buildCardBodyScope. */
-function applyIfDefinedForBuildCardBodyScope(scrollable: boolean, loading: boolean, host: CardHost): any {
+function applyIfDefinedForBuildCardBodyScope(scrollable: boolean, loading: boolean, host: CardHost) {
   return ifDefined(
     scrollable && !loading && host.scrollOverflow
       ? '0'

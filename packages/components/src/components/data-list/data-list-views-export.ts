@@ -89,7 +89,7 @@ export function registerMessages(host: DataListHost, locale: string, catalog: Wa
 }
 
 /** Executes getMessageKeys for WarDataList. */
-export function handleGetMessageKeys(host: DataListHost): string[] {
+export function handleGetMessageKeys(): string[] {
   return getMessageKeys();
 }
 

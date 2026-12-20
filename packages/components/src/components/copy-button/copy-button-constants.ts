@@ -1,4 +1,3 @@
-import { html, nothing } from 'lit';
 import { Messages } from '@warlockcode/warui-core';
 import { WAR_TONES, type WarSize } from '../../base/variants.js';
 import type { WarCopyFailureReason, Finished } from './copy-button-types.js';
@@ -40,6 +39,7 @@ export class CopyFailure extends Error {
   }
 }
 
+/** Checks whether thenable. */
 export const isThenable = (value: unknown): value is PromiseLike<unknown> =>
   typeof (value as PromiseLike<unknown> | null)?.then === 'function';
 
@@ -56,17 +56,19 @@ export const PLAIN_ATTRIBUTES = new Set(['title', 'lang']);
 
 export const LINK_SCHEMES = new Set(['http', 'https', 'mailto', 'tel']);
 
-export function schemeOf(value: string): string | undefined {
+/** Gets scheme of. */
+export function getSchemeOf(value: string): string | undefined {
   const compact = value.replace(/[\u0000- ]/g, '');
   return /^([a-z][a-z0-9+.-]*):/i.exec(compact)?.[1]?.toLowerCase();
 }
 
-export function safeAttribute(tag: string, name: string, value: string): boolean {
+/** Gets safe attribute. */
+export function getSafeAttribute(tag: string, name: string, value: string): boolean {
   if (PLAIN_ATTRIBUTES.has(name)) return true;
   if (name === 'dir') return ['ltr', 'rtl', 'auto'].includes(value);
   if (name === 'colspan' || name === 'rowspan') return /^\d{1,4}$/.test(value);
   if (tag === 'a' && name === 'href') {
-    const scheme = schemeOf(value);
+    const scheme = getSchemeOf(value);
     return scheme === undefined || LINK_SCHEMES.has(scheme);
   }
   if (tag === 'img' && name === 'alt') return true;
@@ -81,7 +83,7 @@ export function safeAttribute(tag: string, name: string, value: string): boolean
  * removed and `style`/event attributes never copy over. Images keep `src` only
  * for http(s) (same-origin unless `remoteImages`) and raster `data:` URLs.
  */
-export function sanitizeHtml(
+export function getSanitizeHtml(
   win: Window & typeof globalThis,
   source: string,
   options: { remoteImages: boolean; base: string },
@@ -91,19 +93,19 @@ export function sanitizeHtml(
   const image = (node: Element, target: Node): void => {
     const alt = node.getAttribute('alt') ?? '';
     const src = (node.getAttribute('src') ?? '').trim();
-    let keep = false;
+    let isKeep = false;
     if (/^data:image\/(png|gif|jpe?g|webp)[;,]/i.test(src.replace(/\s/g, ''))) {
-      keep = true;
-    } else if (src && ['http', 'https', undefined].includes(schemeOf(src))) {
+      isKeep = true;
+    } else if (src && ['http', 'https', undefined].includes(getSchemeOf(src))) {
       try {
         const url = new URL(src, options.base);
-        keep =
+        isKeep =
           options.remoteImages || url.origin === new URL(options.base).origin;
       } catch {
-        keep = false;
+        isKeep = false;
       }
     }
-    if (!keep) {
+    if (!isKeep) {
       if (alt) target.appendChild(doc.createTextNode(alt));
       return;
     }
@@ -132,7 +134,7 @@ function computeWalk(doc: Document, image: (node: Element, target: Node) => void
         const copy = doc.createElement(tag);
         for (const attribute of [...element.attributes]) {
           const name = attribute.name.toLowerCase();
-          if (safeAttribute(tag, name, attribute.value))
+          if (getSafeAttribute(tag, name, attribute.value))
             copy.setAttribute(name, attribute.value);
         }
         walk(element, copy);
@@ -146,7 +148,8 @@ function computeWalk(doc: Document, image: (node: Element, target: Node) => void
 
 // ---- table / csv helpers -------------------------------------------------
 
-export function toText(value: unknown): string {
+/** Gets to text. */
+export function getToText(value: unknown): string {
   if (value === null || value === undefined) return '';
   if (typeof value === 'object') return JSON.stringify(value);
   if (typeof value === 'function' || typeof value === 'symbol') return '';
@@ -154,27 +157,29 @@ export function toText(value: unknown): string {
 }
 
 /** Spreadsheet formula guard: neutralise cells that would run as formulas. */
-export function guardFormula(text: string): string {
+export function getGuardFormula(text: string): string {
   return /^\s*[=+\-@＝＋－＠]/.test(text) || /^[\t\r]/.test(text)
     ? `'${text}`
     : text;
 }
 
-export function cell(
+/** Gets cell. */
+export function getCell(
   value: unknown,
   delimiter: string,
   tsv: boolean,
   guard: boolean,
 ): string {
-  let text = toText(value);
-  if (guard) text = guardFormula(text);
+  let text = getToText(value);
+  if (guard) text = getGuardFormula(text);
   if (tsv) return text.replace(/[\t\r\n]/g, ' ');
   return text.includes(delimiter) || /["\r\n]/.test(text)
     ? `"${text.replaceAll('"', '""')}"`
     : text;
 }
 
-export function serializeRows(
+/** Gets serialize rows. */
+export function getSerializeRows(
   rows: readonly unknown[][],
   delimiter: string,
   tsv: boolean,
@@ -183,12 +188,13 @@ export function serializeRows(
   return rows
     .map((row) => (Array.isArray(row) ? row : [row]))
     .map((row) =>
-      row.map((value) => cell(value, delimiter, tsv, guard)).join(delimiter),
+      row.map((value) => getCell(value, delimiter, tsv, guard)).join(delimiter),
     )
     .join('\n');
 }
 
-export function tableRows(element: Element): string[][] {
+/** Gets table rows. */
+export function getTableRows(element: Element): string[][] {
   return element.matches('table')
     ? [...element.querySelectorAll('tr')].map((row) =>
         [...row.querySelectorAll('th,td')].map(
@@ -200,6 +206,7 @@ export function tableRows(element: Element): string[][] {
       ].map((item) => [item.textContent?.trim() ?? '']);
 }
 
+/** Checks whether password field. */
 export function isPasswordField(element: Element): boolean {
   const type = (element as { type?: unknown }).type;
   return (
@@ -211,11 +218,12 @@ export function isPasswordField(element: Element): boolean {
   );
 }
 
-export const passwordFields = (root: Element): Element[] =>
+/** Gets password fields. */
+export const getPasswordFields = (root: Element): Element[] =>
   [...root.querySelectorAll('input,[autocomplete]')].filter(isPasswordField);
 
 /** Ghost variant: transparent fill and border, text in the tone colour. */
-export function ghostRules(): string {
+export function getGhostRules(): string {
   const rule = (selector: string, tone: string): string =>
     `${selector} { --war-copy-button-fill: transparent; --war-copy-button-text: var(--war-color-${tone}); --war-copy-button-stroke: transparent; }`;
   return [

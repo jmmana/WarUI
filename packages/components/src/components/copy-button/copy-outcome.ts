@@ -1,5 +1,4 @@
 import type { CopyButtonHost } from './copy-button-host.js';
-import { plan } from './copy-plan.js';
 import type {
   Plan,
   WarCopyResult,
@@ -15,14 +14,12 @@ import {
   maskValue,
 } from './copy-security.js';
 import { CopyFailure } from './copy-button-constants.js';
-import { blocked } from './copy-accessibility-announce.js';
-import { isSensitive } from './copy-start.js';
 import type * as Toast from './features/toast.js';
 import { previewText } from './copy-feedback.js';
 import { parseNormalizedNumber, formatCopyQuantity } from './copy-i18n.js';
 
 /** Executes fail for WarCopyButton. */
-export function fail(
+export function getFail(
   host: CopyButtonHost,
   error: unknown,
   plan?: Plan,
@@ -41,18 +38,18 @@ export function fail(
     plan.source !== 'image' &&
     !isSensitive;
   const fmt = host.activeFormat(itemOverride?.item);
-  const detail = buildCopyErrorDetail(failure, manual, fmt, itemOverride);
+  const detail = createCopyErrorDetail(failure, manual, fmt, itemOverride);
   const message = host.errorMessage(failure.reason);
   host.error = failure.reason;
   host.tip = message;
   host.previewShown = '';
   host.manualText = manual ? (plan?.text as string) : '';
-  host.manualDetail = manual && plan ? buildManualDetail(host, plan, fmt) : undefined;
+  host.manualDetail = manual && plan ? createManualDetail(host, plan, fmt) : undefined;
   host.promptFocus = manual && host.gesture;
   if (itemOverride) host.setItemState(itemOverride.key, 'error');
   host.setState('error', !manual);
   host.recordAndEmit('copy-error', detail);
-  if (failure.reason === 'transform' || failure.reason === 'source') reportBoundaryError(host, failure, message);
+  if (failure.reason === 'transform' || failure.reason === 'source') getReportBoundaryError(host, failure, message);
   host.emitInteraction({
     action: host.activeTrigger === 'shortcut' ? 'shortcut' : 'copy',
     result: failure.reason === 'canceled' ? 'canceled' : 'error',
@@ -72,7 +69,7 @@ export function fail(
   return { ok: false, ...detail };
 }
 /** Builds the error detail event payload for a failed copy. */
-function buildCopyErrorDetail(failure: CopyFailure, manual: boolean, fmt: WarCopyFormat, itemOverride?: { item: WarCopyItem; key: string; index: number }): WarCopyErrorDetail {
+function createCopyErrorDetail(failure: CopyFailure, manual: boolean, fmt: WarCopyFormat, itemOverride?: { item: WarCopyItem; key: string; index: number }): WarCopyErrorDetail {
   return {
     reason: failure.reason,
     error: failure.cause,
@@ -90,7 +87,7 @@ function buildCopyErrorDetail(failure: CopyFailure, manual: boolean, fmt: WarCop
 }
 
 /** Builds the manual fallback detail shown when the browser blocked the copy. */
-function buildManualDetail(host: CopyButtonHost, plan: Plan, fmt: WarCopyFormat): CopyButtonHost["manualDetail"] {
+function createManualDetail(host: CopyButtonHost, plan: Plan, fmt: WarCopyFormat): CopyButtonHost["manualDetail"] {
   return {
       source: plan.source,
       realText: plan.text as string,
@@ -111,7 +108,7 @@ function buildManualDetail(host: CopyButtonHost, plan: Plan, fmt: WarCopyFormat)
 }
 
 /** Records the error boundary state and emits the boundary error event. */
-function reportBoundaryError(host: CopyButtonHost, failure: CopyFailure, message: string): void {
+function getReportBoundaryError(host: CopyButtonHost, failure: CopyFailure, message: string): void {
   host.boundaryError = {
     hasError: true,
     source: failure.reason,
@@ -131,7 +128,7 @@ function reportBoundaryError(host: CopyButtonHost, failure: CopyFailure, message
 }
 
 /** Executes errorMessage for WarCopyButton. */
-export function errorMessage(
+export function getErrorMessage(
   host: CopyButtonHost,
   reason: WarCopyFailureReason,
 ): string {
@@ -155,7 +152,7 @@ export function errorMessage(
   return host.t(key);
 }
 /** Executes notify for WarCopyButton. */
-export function notify(host: CopyButtonHost, text: string): void {
+export function getNotify(host: CopyButtonHost, text: string): void {
   host.removeToast?.();
   host.removeToast = host.toast
     ? host
@@ -170,7 +167,7 @@ export function notify(host: CopyButtonHost, text: string): void {
     : undefined;
 }
 /** Executes say for WarCopyButton. */
-export function say(host: CopyButtonHost, text: string): void {
+export function getSay(host: CopyButtonHost, text: string): void {
   if (host.announceLevel === 'off' || !text) {
     if (host.announceLevel === 'off') host.announcement = '';
     return;
@@ -186,7 +183,7 @@ export function say(host: CopyButtonHost, text: string): void {
   );
 }
 /** Executes succeed for WarCopyButton. */
-export function succeed(
+export function getSucceed(
   host: CopyButtonHost,
   detail: WarCopySuccessDetail,
   source: WarCopySource,

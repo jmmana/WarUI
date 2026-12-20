@@ -147,7 +147,7 @@ function computeRoReason(host: MonthYearPickerHost, bounds: { minYm: { year: num
     (a, b) => precedence.indexOf(a.source) - precedence.indexOf(b.source)
   );
 
-  let state: WarMonthYearPickerCellState = 'available';
+  const state: WarMonthYearPickerCellState = 'available';
   return { state, readOnly };
 }
 

@@ -2,7 +2,6 @@ import type { PropertyDeclarations } from 'lit';
 import type { WarDataViewSearchField, WarDataViewSearchChange, WarDataViewServerSource, WarDataViewServerFacet, WarDataViewActiveFilter } from './types.js';
 import type { WarDataViewFuzzy } from './fuzzy.js';
 import type { WarDataViewFacet, WarDataViewFacetValue, WarDataViewFilterChange } from './facets.js';
-import { error } from './data-view-sort-data-state.js';
 import type { WarDataViewPreset, WarDataViewPresetStorage, WarDataViewPresetScope, WarDataViewPresetChange } from './presets.js';
 import type { WarDataViewUrlSync, WarDataViewQueryState } from './querystate.js';
 

@@ -90,7 +90,8 @@ function computeNames(out: Shortcut, key: string) {
   return out;
 }
 
-export function editable(node: unknown): boolean {
+/** Gets editable. */
+export function getEditable(node: unknown): boolean {
   if (!(node instanceof HTMLElement)) return false;
   return (
     node.isContentEditable ||
@@ -100,7 +101,8 @@ export function editable(node: unknown): boolean {
   );
 }
 
-export function matches(event: KeyboardEvent, shortcut: Shortcut): boolean {
+/** Gets matches. */
+export function getMatches(event: KeyboardEvent, shortcut: Shortcut): boolean {
   if (event.key.toLowerCase() !== shortcut.key) return false;
   const letter = /^[a-z]$/.test(shortcut.key) || shortcut.key.length > 1;
   const command = shortcut.mod
@@ -114,7 +116,8 @@ export function matches(event: KeyboardEvent, shortcut: Shortcut): boolean {
   );
 }
 
-export const kindOf = (action: CardAction): (typeof KINDS)[number] =>
+/** Gets kind of. */
+export const getKindOf = (action: CardAction): (typeof KINDS)[number] =>
   (KINDS as readonly string[]).includes(action.actionType ?? '')
     ? (action.actionType as (typeof KINDS)[number])
     : action.href !== undefined && action.actionType === undefined

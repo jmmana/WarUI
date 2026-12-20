@@ -5,12 +5,9 @@ import type {
   WarDataViewKey,
 } from './types.js';
 import { getDataViewHost } from './data-view-host.js';
-import { key } from './data-view-masonry-strip-index.js';
-import { error } from './data-view-sort-data-state.js';
 import { dev } from './data-view-constants.js';
 import { rowBody } from './data-view-row-rendering.js';
 import { render } from './data-view-render-setters.js';
-import type { WarDataView } from './war-data-view.js';
 import { DataViewPagingGroupsBase } from './data-view-base-paging-groups.js';
 
 /** Holds the group template, row template, item classes, selection and render handling of the data view. */

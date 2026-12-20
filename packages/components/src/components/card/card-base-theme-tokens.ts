@@ -4,10 +4,9 @@ import type {
   BrandOptions,
   CardTokenInfo,
 } from './card-theme.js';
-import { syncTheme, effectiveDensity, syncOwnTokens, applyBrandTokens, controlMode, hydrated, expand, collapse, toggleExpanded, setExpanded, applyExpanded, syncQueued } from './card-theme-expansion.js';
+import { syncTheme, getEffectiveDensity, syncOwnTokens, applyBrandTokens, getControlMode, getHydrated, getExpand, getCollapse, toggleExpanded, setExpanded, applyExpanded, syncQueued } from './card-theme-expansion.js';
 import { getCardHost } from './card-host.js';
-import { validationMessages, validationMessage, refreshValidation, clearBrandTokens, tokenReport, inspectTokens } from './card-theme-expansion.js';
-import type { WarCard } from './war-card.js';
+import { getValidationMessages, getValidationMessage, getRefreshValidation, getClearBrandTokens, getTokenReport, getInspectTokens } from './card-theme-expansion.js';
 import { CardReliabilityStateBase } from './card-base-reliability-state.js';
 
 /** Holds the theme, density, brand token, expansion and validation message handling of the card. */
@@ -38,7 +37,7 @@ export class CardThemeTokensBase extends CardReliabilityStateBase {
   }
 
   protected get effectiveDensity(): WarCardDensity {
-    return effectiveDensity(getCardHost(this));
+    return getEffectiveDensity(getCardHost(this));
   }
 
   /** Writes the token map and the brand package (the package wins) onto the host and removes what is no longer set. */
@@ -62,22 +61,22 @@ export class CardThemeTokensBase extends CardReliabilityStateBase {
 
   /** How `expanded` is owned: `controlled` (the application, see `controlled`) or `uncontrolled` (the card). */
   get controlMode(): 'controlled' | 'uncontrolled' {
-    return controlMode(getCardHost(this));
+    return getControlMode(getCardHost(this));
   }
 
   /** Whether the first client render has finished (the server markup was adopted). */
   get hydrated(): boolean {
-    return hydrated(getCardHost(this));
+    return getHydrated(getCardHost(this));
   }
 
   /** Opens the body of a collapsible card, in either control mode. Fires `war-expand-change` when the state changes. */
   expand(options: { immediate?: boolean } = {}): void {
-    expand(getCardHost(this), options);
+    getExpand(getCardHost(this), options);
   }
 
   /** Closes the body of a collapsible card, in either control mode. Fires `war-expand-change` when the state changes. */
   collapse(): void {
-    collapse(getCardHost(this));
+    getCollapse(getCardHost(this));
   }
 
   /** Flips the body of a collapsible card and returns the new state. */
@@ -104,22 +103,22 @@ export class CardThemeTokensBase extends CardReliabilityStateBase {
 
   /** Messages shown by a validation card: those of the linked controls, then `validationErrors`. */
   get validationMessages(): string[] {
-    return validationMessages(getCardHost(this));
+    return getValidationMessages(getCardHost(this));
   }
 
   /** The messages as one text; empty when valid (like the native `validationMessage`). */
   get validationMessage(): string {
-    return validationMessage(getCardHost(this));
+    return getValidationMessage(getCardHost(this));
   }
 
   /** Reads the linked controls again and shows their messages, for example after a library validated them. */
   refreshValidation(): void {
-    refreshValidation(getCardHost(this));
+    getRefreshValidation(getCardHost(this));
   }
 
   /** Removes the brand package; every token falls back to its default. */
   clearBrandTokens(): void {
-    clearBrandTokens(getCardHost(this));
+    getClearBrandTokens(getCardHost(this));
   }
 
   /** Outcome of the last `applyBrandTokens()` and of the current `tokenMap`. */
@@ -127,7 +126,7 @@ export class CardThemeTokensBase extends CardReliabilityStateBase {
     brand: CardTokenReport | undefined;
     map: CardTokenReport | undefined;
   } {
-    return tokenReport(getCardHost(this));
+    return getTokenReport(getCardHost(this));
   }
 
   /**
@@ -136,6 +135,6 @@ export class CardThemeTokensBase extends CardReliabilityStateBase {
    * list when `WarCard.inspectorEnabled` is `false`.
    */
   inspectTokens(): CardTokenInfo[] {
-    return inspectTokens(getCardHost(this));
+    return getInspectTokens(getCardHost(this));
   }
 }

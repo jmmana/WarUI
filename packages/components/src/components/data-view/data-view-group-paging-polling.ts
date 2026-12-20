@@ -1,5 +1,4 @@
 import type { DataViewHost } from './data-view-host.js';
-import { key } from './data-view-masonry-strip-index.js';
 import type {
   WarDataViewGroupState,
   WarDataViewTemplateResult,
@@ -7,7 +6,6 @@ import type {
 } from './types.js';
 import { normalizeError } from './errors.js';
 import { html, nothing } from 'lit';
-import { error } from './data-view-sort-data-state.js';
 
 /** Executes loadGroup for WarDataView. */
 export async function loadGroup(

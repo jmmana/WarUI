@@ -1,4 +1,4 @@
-import { html, nothing, type TemplateResult } from 'lit';
+import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { enumOr } from '../../base/variants.js';
 import { OBJECT_FITS, cssLength, objectPositionOf, safeSrcset } from './card-layout.js';
@@ -6,8 +6,8 @@ import type { CardHost } from './card-host.js';
 import type { CardStateScope } from './card-render-state.js';
 
 /** Media block of the card. */
-export function buildCardMediaScope(host: CardHost, scope: CardStateScope) {
-  const { loading, mediaUrl, generated, hasMedia, replacement, mediaHidden, role, ratio, name, overlay } = scope;
+export function createCardMediaScope(host: CardHost, scope: CardStateScope) {
+  const { loading, mediaUrl, generated, hasMedia, replacement, mediaHidden, ratio, overlay } = scope;
   const fit = enumOr(host.objectFit, OBJECT_FITS, '');
   const position = objectPositionOf(host.objectPosition);
   const mediaWidth = cssLength(host.mediaWidth);
@@ -53,10 +53,10 @@ export function buildCardMediaScope(host: CardHost, scope: CardStateScope) {
 }
 
 /** Values computed by the media stage of the card render. */
-export type CardMediaScope = ReturnType<typeof buildCardMediaScope>;
+export type CardMediaScope = ReturnType<typeof createCardMediaScope>;
 
 /** Applies build card media for buildCardMediaScope. */
-function applyBuildCardMedia(loading: boolean, replacement: boolean, generated: boolean, host: CardHost, mediaUrl: string | undefined, ready: boolean): any {
+function applyBuildCardMedia(loading: boolean, replacement: boolean, generated: boolean, host: CardHost, mediaUrl: string | undefined, ready: boolean) {
   return loading
     ? html`<div class="bar block" part="skeleton"></div>`
     : replacement

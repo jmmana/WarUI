@@ -112,7 +112,7 @@ export function _commitTypedInput(host: MonthYearPickerHost): void {
     return;
   }
 
-  var { parsed, context, allowed }: { parsed: WarMonthYearPickerValue | null; context: { mode: WarMonthYearPickerMode; allowedModes: WarMonthYearPickerMode[]; viewYear: number; fiscalYearStartMonth: number; fiscalGranularity: import("./month-year-picker-model-fiscal.js").WarMonthYearPickerFiscalGranularity; fiscalYearNaming: import("./month-year-picker-model-fiscal.js").WarMonthYearPickerFiscalYearNaming; rangeEndInclusive: boolean; twoDigitYearPivot: number; }; allowed: WarMonthYearPickerMode[]; } = computeAllowedOfCommitTypedInputEarly(host);
+  let { parsed, context, allowed }: { parsed: WarMonthYearPickerValue | null; context: { mode: WarMonthYearPickerMode; allowedModes: WarMonthYearPickerMode[]; viewYear: number; fiscalYearStartMonth: number; fiscalGranularity: import("./month-year-picker-model-fiscal.js").WarMonthYearPickerFiscalGranularity; fiscalYearNaming: import("./month-year-picker-model-fiscal.js").WarMonthYearPickerFiscalYearNaming; rangeEndInclusive: boolean; twoDigitYearPivot: number; }; allowed: WarMonthYearPickerMode[]; } = computeAllowedOfCommitTypedInputEarly(host);
   let detectedMode: WarMonthYearPickerMode | undefined;
   ({ detectedMode, parsed } = computeDetectedMode(host, parsed, raw, context));
 
@@ -182,7 +182,7 @@ function computeAllowedOfCommitTypedInputEarly(host: MonthYearPickerHost) {
     twoDigitYearPivot: host.twoDigitYearPivot,
   };
 
-  let parsed: WarMonthYearPickerValue | null = null;
+  const parsed: WarMonthYearPickerValue | null = null;
   return { parsed, context, allowed };
 }
 

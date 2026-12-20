@@ -1,7 +1,7 @@
 import type { CardAction, CardActionItem } from './card-actions-types.js';
 import { type TemplateResult, html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { kindOf } from './card-actions-shortcuts.js';
+import { getKindOf } from './card-actions-shortcuts.js';
 import { CardActionsRenderActionBase } from './card-actions-base-render-action.js';
 
 /** Renders the split button, overflow menu, confirmation and popup. */
@@ -126,7 +126,7 @@ export class CardActionsRenderMenusBase extends CardActionsRenderActionBase {
       @click=${(event: MouseEvent) => this.onMenuClick(event)}
     >
       ${entries.map(({ action, parent }, index) => {
-        const type = kindOf(action);
+        const type = getKindOf(action);
         const toggle = type === 'toggle' || type === 'switch';
         const state = this.state((parent ?? action).id);
         return html`<button

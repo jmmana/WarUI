@@ -7,7 +7,6 @@ import type {
   WarDataViewKey,
 } from './types.js';
 import { getDataViewHost } from './data-view-host.js';
-import { key } from './data-view-masonry-strip-index.js';
 import type { PropertyValues } from 'lit';
 import type { WarDataView } from './war-data-view.js';
 import { DataViewMutationsStreamBase } from './data-view-base-mutations-stream.js';

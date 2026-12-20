@@ -1,5 +1,5 @@
 import { formatRelativeTime } from '@warlockcode/warui-core/i18n/formatters';
-import { type WarCopyDateOptions, localeWithNumberingSystem, resolveCopyLocale, type WarCopyQuantityOptions, formatCopyNumber } from './copy-i18n-numbers.js';
+import { type WarCopyDateOptions, getLocaleWithNumberingSystem, resolveCopyLocale, type WarCopyQuantityOptions, formatCopyNumber } from './copy-i18n-numbers.js';
 
 /**
  * Formats a `Date`, timestamp, or ISO string using `Intl.DateTimeFormat` with
@@ -13,7 +13,7 @@ export function formatCopyDate(
   if (value === undefined || value === '') return undefined;
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return undefined;
-  const locale = localeWithNumberingSystem(
+  const locale = getLocaleWithNumberingSystem(
     options.locale,
     options.numberingSystem,
   );
@@ -138,7 +138,7 @@ export function formatCopyQuantity(
     numberFormat,
     unitDisplay = 'short',
   } = options;
-  const resolvedLocale = localeWithNumberingSystem(locale, numberingSystem);
+  const resolvedLocale = getLocaleWithNumberingSystem(locale, numberingSystem);
   const extra: Intl.NumberFormatOptions = { ...numberFormat };
 
   if (currency) {
@@ -154,7 +154,7 @@ export function formatCopyQuantity(
   }
 
   if (unit) {
-    let { targetUnit, converted } = computeTargetUnit(unit, amount, unitSystem);
+    const { targetUnit, converted } = computeTargetUnit(unit, amount, unitSystem);
     try {
       return new Intl.NumberFormat(resolvedLocale, {
         ...extra,

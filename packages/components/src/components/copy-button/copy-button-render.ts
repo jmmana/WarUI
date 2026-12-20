@@ -3,7 +3,6 @@ import { renderCopyBaseButton, renderCopyDescriptions, renderCopyDiagnostics } f
 import { resolveCopyRenderView } from './copy-button-render-view.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import type { CopyButtonHost } from './copy-button-host.js';
-import type { WarCopyButton } from './war-copy-button.js';
 
 /** Executes render for WarCopyButton. */
 export function render(host: CopyButtonHost) {

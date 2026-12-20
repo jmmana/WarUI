@@ -5,7 +5,7 @@ import { scanSlots } from './card-regions.js';
 import { thresholdOf, prefersReducedMotion } from './card-layout.js';
 
 /** Executes bindMutations for WarCard. */
-export function bindMutations(host: CardHost): void {
+export function getBindMutations(host: CardHost): void {
   if (host.observer) return;
   const observer = tryObserver(
     'mutationObserver',
@@ -56,17 +56,17 @@ export function bindMutations(host: CardHost): void {
     : undefined;
 }
 /** Executes recheckApis for WarCard. */
-export function recheckApis(host: CardHost): void {
+export function getRecheckApis(host: CardHost): void {
   host.sizeRetry = true;
   host.bindMutations();
   host.requestUpdate();
 }
 /** Executes scan for WarCard. */
-export function scan(host: CardHost): void {
+export function getScan(host: CardHost): void {
   host.present = scanSlots(host);
 }
 /** Executes responsive for WarCard. */
-export function responsive(host: CardHost): {
+export function getResponsive(host: CardHost): {
   hide: boolean;
   replace: boolean;
   stack: boolean;
@@ -82,13 +82,13 @@ export function responsive(host: CardHost): {
   };
 }
 /** Executes onResize for WarCard. */
-export function onResize(host: CardHost, entries: ResizeObserverEntry[]): void {
+export function handleResize(host: CardHost, entries: ResizeObserverEntry[]): void {
   const entry = entries[entries.length - 1];
   if (!entry) return;
   host.noteSize(entry.contentRect.width, entry.contentRect.height ?? 0);
 }
 /** Executes noteSize for WarCard. */
-export function noteSize(host: CardHost, width: number, height: number): void {
+export function getNoteSize(host: CardHost, width: number, height: number): void {
   host.stats.resizeEvents += 1;
   host.pendingSize = { width, height };
   if (host.sizeQueued) return;
@@ -120,7 +120,7 @@ export function applySize(host: CardHost): void {
   else host.scheduleMeasure();
 }
 /** Executes wantsSize for WarCard. */
-export function wantsSize(host: CardHost): boolean {
+export function getWantsSize(host: CardHost): boolean {
   if (!host.isConnected || (host.collapsible && !host.expanded)) return false;
   return (
     host.observeSize ||
@@ -167,35 +167,35 @@ export function syncSize(host: CardHost): void {
   });
 }
 /** Executes stopSize for WarCard. */
-export function stopSize(host: CardHost): void {
+export function getStopSize(host: CardHost): void {
   host.resizer?.disconnect();
   host.resizer = undefined;
   host.sizeFallback?.();
   host.sizeFallback = undefined;
 }
 /** Handles onBeforePrint callback for WarCard. */
-export function onBeforePrint(host: CardHost): void {
+export function handleBeforePrint(host: CardHost): void {
   host.printing = true;
   host.requestUpdate();
 }
 /** Handles onAfterPrint callback for WarCard. */
-export function onAfterPrint(host: CardHost): void {
+export function handleAfterPrint(host: CardHost): void {
   host.printing = false;
   host.requestUpdate();
 }
 /** Executes videos for WarCard. */
-export function videos(host: CardHost): HTMLVideoElement[] {
+export function getVideos(host: CardHost): HTMLVideoElement[] {
   return [
     ...host.querySelectorAll<HTMLVideoElement>('video[slot="media"]'),
     ...(host.shadowRoot?.querySelectorAll<HTMLVideoElement>('video') ?? []),
   ];
 }
 /** Computes managedPlayback for WarCard. */
-export function managedPlayback(host: CardHost): boolean {
+export function getManagedPlayback(host: CardHost): boolean {
   return host.playOnHover || host.autoplay;
 }
 /** Executes playVideos for WarCard. */
-export function playVideos(host: CardHost): void {
+export function getPlayVideos(host: CardHost): void {
   if (prefersReducedMotion()) {
     host.emit('autoplay-blocked', { reason: 'reduced-motion' });
     return;
@@ -208,26 +208,26 @@ export function playVideos(host: CardHost): void {
   }
 }
 /** Executes pauseVideos for WarCard. */
-export function pauseVideos(host: CardHost): void {
+export function getPauseVideos(host: CardHost): void {
   for (const video of host.videos()) video.pause?.();
 }
 /** Handles onHoverStart callback for WarCard. */
-export function onHoverStart(host: CardHost): void {
+export function handleHoverStart(host: CardHost): void {
   host.hovered = true;
   if (host.playOnHover) host.playVideos();
 }
 /** Handles onHoverEnd callback for WarCard. */
-export function onHoverEnd(host: CardHost): void {
+export function handleHoverEnd(host: CardHost): void {
   host.hovered = false;
   if (host.playOnHover && !host.focused) host.pauseVideos();
 }
 /** Handles onFocusStart callback for WarCard. */
-export function onFocusStart(host: CardHost): void {
+export function handleFocusStart(host: CardHost): void {
   host.focused = true;
   if (host.playOnHover) host.playVideos();
 }
 /** Handles onFocusEnd callback for WarCard. */
-export function onFocusEnd(host: CardHost, event: FocusEvent): void {
+export function handleFocusEnd(host: CardHost, event: FocusEvent): void {
   if (event.relatedTarget instanceof Node && host.contains(event.relatedTarget))
     return;
   host.focused = false;

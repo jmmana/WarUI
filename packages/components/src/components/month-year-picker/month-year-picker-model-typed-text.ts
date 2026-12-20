@@ -1,5 +1,5 @@
 import { type WarMonthYearPickerValue, type WarMonthYearPickerMode, type WarMonthYearPickerFiscalConfig, SHORT_MONTH_NAMES, FULL_MONTH_NAMES, type WarMonthYearPickerParseContext, type WarMonthYearPickerFiscalGranularity } from './month-year-picker-model-fiscal.js';
-import { createMonthValue, createYearValue, createMonthYearValue, createQuarterValue, createHalfYearValue, createFiscalValue } from './month-year-picker-model-values.js';
+import { createYearValue, createMonthYearValue, createQuarterValue, createHalfYearValue, createFiscalValue } from './month-year-picker-model-values.js';
 
 /** The result of one typed input parsing attempt. */
 export type TypedParseResult = { value: WarMonthYearPickerValue | null; detectedMode?: WarMonthYearPickerMode };

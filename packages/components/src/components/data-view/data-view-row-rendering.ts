@@ -9,15 +9,13 @@ import type {
   WarDataViewItemStateContext,
 } from './types.js';
 import { nothing, html } from 'lit';
-import { error } from './data-view-sort-data-state.js';
 import { dev } from './data-view-constants.js';
-import { key } from './data-view-masonry-strip-index.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
 
 /** Executes clearPersistedExpansion for WarDataView. */
 export function clearPersistedExpansion(host: DataViewHost): void {
-  F.clearPersistedExpansion?.(host as never);
+  F.clearPersistedExpansion?.(host);
 }
 /** Executes expandAll for WarDataView. */
 export function expandAll(host: DataViewHost, level?: number): void {
@@ -62,7 +60,7 @@ export function rowTemplate(
   index: number,
   prev?: WarDataViewItem,
 ): WarDataViewTemplateResult {
-  return html`${host.separatorResult(prev, item, index)}${host.rowBody(key, item, index)}${host.detail ? F.renderDetail?.(host as never, key, item) : nothing}`;
+  return html`${host.separatorResult(prev, item, index)}${host.rowBody(key, item, index)}${host.detail ? F.renderDetail?.(host, key, item) : nothing}`;
 }
 /** Executes itemClasses for WarDataView. */
 export function itemClasses(
@@ -144,11 +142,11 @@ export function rowBody(
 /** Computes tree for rowBody. */
 function computeTree(host: DataViewHost, key: WarDataViewKey, index: number, item: WarDataViewItem) {
   const tree = host.treeData
-    ? F.treeRowAttributes?.(host as never, key)
+    ? F.treeRowAttributes?.(host, key)
     : undefined;
   return html`<div
     role="row"
-    tabindex=${host.selectionOptions ? (F.rowTabindex?.(host as never, key) ?? '0') : '0'}
+    tabindex=${host.selectionOptions ? (F.rowTabindex?.(host, key) ?? '0') : '0'}
     aria-busy=${ifDefined(host.pending.has(key) || F.itemState?.(host as never, key) === 'pending' ? 'true' : undefined)}
     aria-level=${ifDefined(tree?.level)}
     aria-expanded=${ifDefined(tree?.expanded)}
@@ -161,34 +159,34 @@ function computeTree(host: DataViewHost, key: WarDataViewKey, index: number, ite
     data-key=${String(key)}
     aria-keyshortcuts=${ifDefined(host.editing ? F.editShortcut?.(host as never) : undefined)}
     aria-label=${ifDefined(host.rowLabel(item))}
-    aria-selected=${String(F.isSelected ? F.isSelected(host as never, key) : host.selectedKeys.includes(key))}
+    aria-selected=${String(F.isSelected ? F.isSelected(host, key) : host.selectedKeys.includes(key))}
     @click=${(event: MouseEvent) => {
       if (host.editing) F.editClick?.(host, key, event);
       if (host.selectionOptions)
-        F.onRowClick?.(host as never, key, item, event);
+        F.onRowClick?.(host, key, item, event);
       host.onItemClick?.(item, key);
       host.emit('item-click', { item, key });
     } }
     @contextmenu=${(event: MouseEvent) => {
       if (host.selectionOptions)
-        F.onRowContextMenu?.(host as never, key, event);
+        F.onRowContextMenu?.(host, key, event);
     } }
     @dblclick=${(event: MouseEvent) => {
       if (host.editing) F.editDblClick?.(host, key, event);
-      if (host.selectionOptions) F.onRowDoubleClick?.(host as never, key, item);
+      if (host.selectionOptions) F.onRowDoubleClick?.(host, key, item);
     } }
     @focusin=${() => {
       host.focusedKey = key;
-      if (host.selectionOptions) F.onRowFocus?.(host as never, key);
+      if (host.selectionOptions) F.onRowFocus?.(host, key);
     } }
     @keydown=${applyRowBody(host, key, index, item)}
   >
-    ${host.editing ? html`${F.renderEditor?.(host, key)}${F.renderDirty?.(host, key)}` : nothing}${host.reorderable ? F.renderReorderHandle?.(host as never, key, item) : nothing}${host.selectionOptions ? html`${F.renderSelectionCheckbox?.(host as never, key)}${F.renderItemLink?.(host as never, key, item)}` : nothing}${applyRowBodyForRowBody(host, key, item, index, tree)}
+    ${host.editing ? html`${F.renderEditor?.(host, key)}${F.renderDirty?.(host, key)}` : nothing}${host.reorderable ? F.renderReorderHandle?.(host, key, item) : nothing}${host.selectionOptions ? html`${F.renderSelectionCheckbox?.(host, key)}${F.renderItemLink?.(host, key, item)}` : nothing}${applyRowBodyForRowBody(host, key, item, index, tree)}
   </div>`;
 }
 
 /** Applies row body for row body for rowBody. */
-function applyRowBodyForRowBody(host: DataViewHost, key: WarDataViewKey, item: WarDataViewItem, index: number, tree: { level?: number; expanded?: string; size?: number; position?: number; indent?: string; } | undefined): any {
+function applyRowBodyForRowBody(host: DataViewHost, key: WarDataViewKey, item: WarDataViewItem, index: number, tree: { level?: number; expanded?: string; size?: number; position?: number; indent?: string; } | undefined) {
   return host.layout === 'table' && host.rowColumns.length && !host.isStacked()
     ? host.rowContent(key, item, index)
     : html`<div
@@ -196,16 +194,16 @@ function applyRowBodyForRowBody(host: DataViewHost, key: WarDataViewKey, item: W
             aria-colspan=${host.columns.length || 1}
             style=${styleMap(tree?.indent ? { 'padding-inline-start': tree.indent } : {})}
           >
-            ${host.treeData || host.detail ? (F.renderRowPrefix ?? F.renderTreeToggle)?.(host as never, key, item) : nothing}${host.rowContent(key, item, index)}
+            ${host.treeData || host.detail ? (F.renderRowPrefix ?? F.renderTreeToggle)?.(host, key, item) : nothing}${host.rowContent(key, item, index)}
           </div>`;
 }
 
 /** Applies row body for rowBody. */
-function applyRowBody(host: DataViewHost, key: WarDataViewKey, index: number, item: WarDataViewItem): any {
+function applyRowBody(host: DataViewHost, key: WarDataViewKey, index: number, item: WarDataViewItem) {
   return (event: KeyboardEvent) => {
     if (host.editing && F.editKeydown?.(host, event, key)) return;
     if (host.selectionOptions &&
-      F.selectionKeydown?.(host as never, event, key))
+      F.selectionKeydown?.(host, event, key))
       return;
     const embedded = event.target instanceof HTMLElement &&
       event.target !== event.currentTarget &&
@@ -229,9 +227,9 @@ function applyRowBody(host: DataViewHost, key: WarDataViewKey, index: number, it
     if (event.key === ' ' || event.key === 'Enter') {
       event.preventDefault();
       if (host.selectionOptions) {
-        if (event.key === 'Enter' && F.onRowEnter?.(host as never, key, item))
+        if (event.key === 'Enter' && F.onRowEnter?.(host, key, item))
           return;
-        F.applySelection?.(host as never, key, event, 'keyboard');
+        F.applySelection?.(host, key, event, 'keyboard');
       } else host.toggleSelection(key);
     }
   };

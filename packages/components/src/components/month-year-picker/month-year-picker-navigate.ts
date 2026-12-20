@@ -161,7 +161,7 @@ export function navigate(
   canceled?: boolean;
 } {
   const { sign, count, dir } = parseNavigateStep(stepOrDirection);
-  var { fromYear, totalYears, panelCount, targetStart, unitYears, isRtl } = computeIsRtl(host, kind, count, sign);
+  let { fromYear, totalYears, panelCount, targetStart, unitYears, isRtl } = computeIsRtl(host, kind, count, sign);
   const resolved = resolveNavigateTarget(host, kind, dir, sign, { fromYear, totalYears, panelCount, targetStart, unitYears });
   if (typeof resolved !== 'number') return resolved;
   targetStart = resolved;
@@ -187,7 +187,7 @@ export function navigate(
 
   setSlideDirection(host, dir, isRtl);
 
-  var { periodStart, periodEnd } = computePeriodStartOfNavigateEarly(targetStart, host, panelCount);
+  const { periodStart, periodEnd } = computePeriodStartOfNavigateEarly(targetStart, host, panelCount);
 
   const detail = { view: host._internalView, direction: dir, periodStart, periodEnd };
   return computeAnnText(host, detail, periodStart, periodEnd, navDetail);
@@ -245,7 +245,7 @@ function computeIsRtl(host: MonthYearPickerHost, kind: string, count: number, si
     );
   const totalYears = unitYears * count * panelMult;
 
-  let targetStart = fromYear + sign * totalYears;
+  const targetStart = fromYear + sign * totalYears;
   return { fromYear, totalYears, panelCount, targetStart, unitYears, isRtl };
 }
 

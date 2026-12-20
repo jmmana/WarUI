@@ -1,5 +1,4 @@
 import { attributeOnUnlessFalse, parseRoleMode } from './spinner-a11y.js';
-import { ms } from './spinner-shared.js';
 import { attributeUnlessFalse } from './spinner-constants.js';
 
 /** Reactive property declarations for WarSpinner. */

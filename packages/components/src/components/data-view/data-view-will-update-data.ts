@@ -9,7 +9,7 @@ export function willUpdateData(host: DataViewHost, changes: PropertyValues<WarDa
     changes.has('selectionMode') &&
     changes.get('selectionMode') !== undefined
   )
-    F.reconcileSelectionMode?.(host as never);
+    F.reconcileSelectionMode?.(host);
   if (changes.has('virtualization') && host.virtualization?.enabled)
     host.virtual = true;
   handleGroupOptions(host, changes);
@@ -105,7 +105,7 @@ function handleHas(changes: PropertyValues<WarDataView>, host: DataViewHost) {
 /** Handles group options for willUpdateData. */
 function handleGroupOptions(host: DataViewHost, changes: PropertyValues<WarDataView>) {
   if (host.groupOptions?.expansionPersistence)
-    F.restoreExpansion?.(host as never);
+    F.restoreExpansion?.(host);
   if (changes.has('mode') && host.mode === 'server')
     host.remoteOperations = {
       sort: true,

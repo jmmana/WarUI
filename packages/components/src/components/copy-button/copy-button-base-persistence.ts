@@ -1,26 +1,25 @@
 import {
   willUpdate,
-  supported,
-  checkSupport,
+  getSupported,
+  isSupport,
   computeSupportStatus,
-  hydratePersisted,
-  persistSettings,
-  clearPersisted,
+  getHydratePersisted,
+  getPersistSettings,
+  getClearPersisted,
   isMacPlatform,
 } from './copy-support-persistence.js';
 import type { PropertyValues } from 'lit';
-import { CopyLifecycleBase } from './copy-button-base-lifecycle.js';
 import { getCopyButtonHost } from './copy-button-host.js';
 import type { WarCopySupportStatus } from './copy-security.js';
 import {
-  shortcutAriaLabel,
+  getShortcutAriaLabel,
   syncShortcut,
-  safeEmit,
+  getSafeEmit,
   emitInteraction,
-  cancelClearTimer,
-  scheduleClear,
+  getCancelClearTimer,
+  getScheduleClear,
   handleClearElapsed,
-  performClipboardClear,
+  getPerformClipboardClear,
 } from './copy-shortcut-clear.js';
 import type {
   WarCopyInteractionDetail,
@@ -28,25 +27,13 @@ import type {
   WarCopyResult,
 } from './copy-button-types.js';
 import {
-  dismissConfirm,
-  cancelConfirm,
-  acceptConfirm,
+  getDismissConfirm,
+  getCancelConfirm,
+  getAcceptConfirm,
   handleConfirmKey,
   openConfirmDialog,
 } from './copy-confirm-dialog.js';
-import {
-  setMessages,
-  effectiveLocale,
-  resolvedDirection,
-  isolate,
-  setIsolate,
-  formattedDate,
-  formattedValue,
-  sortItems,
-  getCollator,
-  t,
-} from './copy-locale-formatting.js';
-import { copyButtonMessages } from './copy-button-constants.js';
+import { getEffectiveLocale, getResolvedDirection, getIsolate, setIsolate, getFormattedDate, getFormattedValue, getSortItems, getCollator, getT } from './copy-locale-formatting.js';
 import type { MessageValues } from '@warlockcode/warui-core';
 import type { WarCopyButton } from './war-copy-button.js';
 import { CopyDiagnosticsBase } from './copy-button-base-diagnostics.js';
@@ -63,7 +50,7 @@ export class CopyPersistenceBase extends CopyDiagnosticsBase {
    * available in the current environment.
    */
   get supported(): boolean {
-    return supported(getCopyButtonHost(this));
+    return getSupported(getCopyButtonHost(this));
   }
 
   /**
@@ -72,7 +59,7 @@ export class CopyPersistenceBase extends CopyDiagnosticsBase {
    * support querying the `clipboard-write` permission.
    */
   checkSupport(): Promise<WarCopySupportStatus> {
-    return checkSupport(getCopyButtonHost(this));
+    return isSupport(getCopyButtonHost(this));
   }
 
   protected computeSupportStatus(): WarCopySupportStatus {
@@ -80,16 +67,16 @@ export class CopyPersistenceBase extends CopyDiagnosticsBase {
   }
 
   protected hydratePersisted(): void {
-    hydratePersisted(getCopyButtonHost(this));
+    getHydratePersisted(getCopyButtonHost(this));
   }
 
   protected persistSettings(): void {
-    persistSettings(getCopyButtonHost(this));
+    getPersistSettings(getCopyButtonHost(this));
   }
 
   /** Removes persisted settings for `persistKey` from storage and restores defaults. */
   clearPersisted(): void {
-    clearPersisted(getCopyButtonHost(this));
+    getClearPersisted(getCopyButtonHost(this));
   }
 
   protected get isMacPlatform(): boolean {
@@ -97,7 +84,7 @@ export class CopyPersistenceBase extends CopyDiagnosticsBase {
   }
 
   protected get shortcutAriaLabel(): string | undefined {
-    return shortcutAriaLabel(getCopyButtonHost(this));
+    return getShortcutAriaLabel(getCopyButtonHost(this));
   }
 
   protected syncShortcut(): void {
@@ -109,7 +96,7 @@ export class CopyPersistenceBase extends CopyDiagnosticsBase {
     detail: T,
     options?: { cancelable?: boolean },
   ): boolean {
-    return safeEmit<T>(getCopyButtonHost(this), name, detail, options);
+    return getSafeEmit<T>(getCopyButtonHost(this), name, detail, options);
   }
 
   protected emitInteraction(
@@ -122,11 +109,11 @@ export class CopyPersistenceBase extends CopyDiagnosticsBase {
   }
 
   protected cancelClearTimer(): void {
-    cancelClearTimer(getCopyButtonHost(this));
+    getCancelClearTimer(getCopyButtonHost(this));
   }
 
   protected scheduleClear(secretText: string): void {
-    scheduleClear(getCopyButtonHost(this), secretText);
+    getScheduleClear(getCopyButtonHost(this), secretText);
   }
 
   protected handleClearElapsed(): Promise<void> {
@@ -134,18 +121,18 @@ export class CopyPersistenceBase extends CopyDiagnosticsBase {
   }
 
   protected performClipboardClear(): Promise<void> {
-    return performClipboardClear(getCopyButtonHost(this));
+    return getPerformClipboardClear(getCopyButtonHost(this));
   }
 
   protected dismissConfirm(returnFocus = true): void {
-    dismissConfirm(getCopyButtonHost(this), returnFocus);
+    getDismissConfirm(getCopyButtonHost(this), returnFocus);
   }
 
   protected readonly cancelConfirm = (): void =>
-    cancelConfirm(getCopyButtonHost(this));
+    getCancelConfirm(getCopyButtonHost(this));
 
   protected readonly acceptConfirm = (): void =>
-    acceptConfirm(getCopyButtonHost(this));
+    getAcceptConfirm(getCopyButtonHost(this));
 
   protected readonly handleConfirmKey = (event: KeyboardEvent): void =>
     handleConfirmKey(getCopyButtonHost(this), event);
@@ -159,17 +146,17 @@ export class CopyPersistenceBase extends CopyDiagnosticsBase {
 
   /** Effective BCP 47 locale: `locale` when valid, else `lang` / page locale. */
   get effectiveLocale(): string {
-    return effectiveLocale(getCopyButtonHost(this));
+    return getEffectiveLocale(getCopyButtonHost(this));
   }
 
   /** Effective writing direction (`ltr` or `rtl`), supporting `dir`, `locale`, and inheritance. */
   get resolvedDirection(): 'ltr' | 'rtl' {
-    return resolvedDirection(getCopyButtonHost(this));
+    return getResolvedDirection(getCopyButtonHost(this));
   }
 
   /** Convenience getter/setter synced with `bidi` (`'isolate' | 'none'`). */
   get isolate(): boolean {
-    return isolate(getCopyButtonHost(this));
+    return getIsolate(getCopyButtonHost(this));
   }
 
   set isolate(value: boolean) {
@@ -178,12 +165,12 @@ export class CopyPersistenceBase extends CopyDiagnosticsBase {
 
   /** Formatted date derived from `date`, `dateFormat`, `calendar`, and `timeZone`. */
   get formattedDate(): string | undefined {
-    return formattedDate(getCopyButtonHost(this));
+    return getFormattedDate(getCopyButtonHost(this));
   }
 
   /** Formatted value when currency, unit, numberFormat, numberingSystem, or date is configured. */
   get formattedValue(): string {
-    return formattedValue(getCopyButtonHost(this));
+    return getFormattedValue(getCopyButtonHost(this));
   }
 
   /** Sorts a list of items using `Intl.Collator` for this button's active locale. */
@@ -191,7 +178,7 @@ export class CopyPersistenceBase extends CopyDiagnosticsBase {
     items: readonly T[],
     getText: (item: T) => string = (item) => String(item),
   ): T[] {
-    return sortItems<T>(getCopyButtonHost(this), items, getText);
+    return getSortItems<T>(getCopyButtonHost(this), items, getText);
   }
 
   /** Returns an `Intl.Collator` configured for this button's active locale. */
@@ -200,6 +187,6 @@ export class CopyPersistenceBase extends CopyDiagnosticsBase {
   }
 
   protected t(key: string, values?: MessageValues): string {
-    return t(getCopyButtonHost(this), key, values);
+    return getT(getCopyButtonHost(this), key, values);
   }
 }

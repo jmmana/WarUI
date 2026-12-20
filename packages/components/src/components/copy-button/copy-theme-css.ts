@@ -6,18 +6,18 @@ export const COPY_BUTTON_TOKENS = copyButtonTokens;
 
 // ---- Ancestor / shadow-boundary traversal --------------------------------
 
-function parentOf(node: Node): Node | null {
+function getParentOf(node: Node): Node | null {
   const root = node as Partial<ShadowRoot>;
   return node.parentNode ?? root.host ?? null;
 }
 
 
 /** Walks ancestors crossing shadow roots and returns the first defined result. */
-export function nearestAncestor<T>(
+export function getNearestAncestor<T>(
   host: Element,
   read: (element: Element) => T | undefined,
 ): T | undefined {
-  for (let node = parentOf(host); node; node = parentOf(node)) {
+  for (let node = getParentOf(host); node; node = getParentOf(node)) {
     if (node.nodeType !== 1) continue;
     const found = read(node as Element);
     if (found !== undefined) return found;
@@ -26,6 +26,7 @@ export function nearestAncestor<T>(
 }
 
 
+/** Parses resolved theme. */
 export function parseResolvedTheme(
   value: string | null,
 ): ResolvedCopyTheme | undefined {
@@ -50,7 +51,7 @@ export function resolveCopyTheme(
     parseResolvedTheme(host.getAttribute('data-war-theme')) ??
     parseResolvedTheme(host.getAttribute('data-theme'));
   if (selfAttr) return selfAttr;
-  const region = nearestAncestor(
+  const region = getNearestAncestor(
     host,
     (el) =>
       parseResolvedTheme(el.getAttribute('data-war-theme')) ??
@@ -69,10 +70,10 @@ const DENSITY_MAP: Record<string, WarCopyDensity> = {
 
 
 /** Density inherited from the nearest `data-war-density` / `data-density` ancestor. */
-export function inheritedCopyDensity(
+export function getInheritedCopyDensity(
   host: Element,
 ): WarCopyDensity | undefined {
-  return nearestAncestor(host, (el) => {
+  return getNearestAncestor(host, (el) => {
     const raw =
       el.getAttribute('data-war-density') ?? el.getAttribute('data-density');
     return raw !== null ? DENSITY_MAP[raw] : undefined;
@@ -82,7 +83,7 @@ export function inheritedCopyDensity(
 
 // ---- Theme fallback CSS (reads palettes from @warlockcode/warui-themes) ---
 
-function themeDeclLines(
+function getThemeDeclLines(
   palette: Record<string, string>,
   prefix: '--_war-cb-' | '--war-color-',
 ): string {
@@ -97,19 +98,19 @@ function themeDeclLines(
  * `:host([data-war-theme])` / `:host([data-theme])` overrides) to the palettes
  * shipped by `@warlockcode/warui-themes`.
  */
-export function buildCopyThemeCss(): string {
+export function createCopyThemeCss(): string {
   const light = themes.light;
   const dark = themes.dark;
   const hc = themes['high-contrast'];
   return [
-    `:host { ${themeDeclLines(light, '--_war-cb-')} }`,
-    `:host([data-war-theme='light']), :host([data-theme='light']) { ${themeDeclLines(light, '--_war-cb-')} ${themeDeclLines(light, '--war-color-')} }`,
-    `:host(:state(theme-light)) { ${themeDeclLines(light, '--_war-cb-')} }`,
-    `:host([data-war-theme='dark']), :host([data-theme='dark']) { ${themeDeclLines(dark, '--_war-cb-')} ${themeDeclLines(dark, '--war-color-')} }`,
-    `:host(:state(theme-dark)) { ${themeDeclLines(dark, '--_war-cb-')} }`,
-    `:host([data-war-theme='high-contrast']), :host([data-theme='high-contrast']) { ${themeDeclLines(hc, '--_war-cb-')} ${themeDeclLines(hc, '--war-color-')} }`,
-    `:host(:state(theme-high-contrast)) { ${themeDeclLines(hc, '--_war-cb-')} }`,
-    `@media (prefers-color-scheme: dark) { :host(:not([data-war-theme]):not([data-theme]):not(:state(theme-light)):not(:state(theme-high-contrast))) { ${themeDeclLines(dark, '--_war-cb-')} } }`,
+    `:host { ${getThemeDeclLines(light, '--_war-cb-')} }`,
+    `:host([data-war-theme='light']), :host([data-theme='light']) { ${getThemeDeclLines(light, '--_war-cb-')} ${getThemeDeclLines(light, '--war-color-')} }`,
+    `:host(:state(theme-light)) { ${getThemeDeclLines(light, '--_war-cb-')} }`,
+    `:host([data-war-theme='dark']), :host([data-theme='dark']) { ${getThemeDeclLines(dark, '--_war-cb-')} ${getThemeDeclLines(dark, '--war-color-')} }`,
+    `:host(:state(theme-dark)) { ${getThemeDeclLines(dark, '--_war-cb-')} }`,
+    `:host([data-war-theme='high-contrast']), :host([data-theme='high-contrast']) { ${getThemeDeclLines(hc, '--_war-cb-')} ${getThemeDeclLines(hc, '--war-color-')} }`,
+    `:host(:state(theme-high-contrast)) { ${getThemeDeclLines(hc, '--_war-cb-')} }`,
+    `@media (prefers-color-scheme: dark) { :host(:not([data-war-theme]):not([data-theme]):not(:state(theme-light)):not(:state(theme-high-contrast))) { ${getThemeDeclLines(dark, '--_war-cb-')} } }`,
   ].join('\n');
 }
 
@@ -180,7 +181,7 @@ export function parseBrandInput(
  * Generates `--war-palette-1..N` tokens plus copy-button preview & status
  * accent bindings from a built-in or custom palette.
  */
-export function paletteThemeTokens(
+export function getPaletteThemeTokens(
   palette: PaletteName | ColorPalette,
   count = 5,
 ): Record<string, string> {
@@ -204,7 +205,7 @@ const UNSAFE_CSS_VALUE_RE = /[;{}<>]/;
 
 
 /** Sanitizes a custom-property map and serializes it into a CSS rule block. */
-export function tokensToCss(
+export function getTokensToCss(
   selector: string,
   tokens: Readonly<Record<string, string>>,
 ): string {

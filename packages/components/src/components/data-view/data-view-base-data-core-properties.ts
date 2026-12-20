@@ -1,7 +1,6 @@
 import type { PropertyDeclarations } from 'lit';
 import { getDataViewHost } from './data-view-host.js';
 import type { WarDataViewKeyFn, WarDataViewColumn, WarDataViewItemTemplate, WarDataViewKey, WarDataViewFilter, WarDataViewCompare, WarDataViewEmptyContext, WarDataViewTemplateResult, WarDataViewTemplate, WarDataViewErrorTemplate, WarDataViewSeparatorTemplate, WarDataViewGroupBy, WarDataViewGroupHeaderTemplate, WarDataViewFormatting } from './types.js';
-import { key } from './data-view-masonry-strip-index.js';
 import type { WarDataViewGroupInfo, WarDataViewGroupOptions } from './grouping.js';
 import type { WarDataViewVirtualization } from './virtualengine.js';
 import type { WarDataViewKeyboardNavigation } from './virtualkeys.js';

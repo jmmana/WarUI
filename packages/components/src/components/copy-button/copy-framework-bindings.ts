@@ -13,7 +13,7 @@ const scopedConstructors = new WeakMap<
 const fallbackConstructors = new Map<string, CustomElementConstructor>();
 
 
-function constructorMapFor(
+function getConstructorMap(
   registry: CustomElementRegistry | undefined,
 ): Map<string, CustomElementConstructor> {
   if (!registry) return fallbackConstructors;
@@ -38,7 +38,7 @@ export interface DefineWarCopyButtonOptions {
  * - Emits a clear diagnostic warning instead of crashing when another constructor owns the tag.
  * - Rejects invalid tag names lacking a hyphen.
  */
-export function defineWarCopyButton(
+export function getDefineWarCopyButton(
   tagName = 'war-copy-button',
   options: DefineWarCopyButtonOptions = {},
 ): string {
@@ -50,7 +50,7 @@ export function defineWarCopyButton(
   }
 
   const registry = options.registry ?? globalThis.customElements;
-  const map = constructorMapFor(registry);
+  const map = getConstructorMap(registry);
   let targetConstructor = options.elementClass;
 
   if (!targetConstructor) {
@@ -84,11 +84,11 @@ export function defineWarCopyButton(
 
 
 /** Registers `WarCopyButton` under a prefix (`${prefix}-copy-button`) or scoped registry. */
-export function registerCopyButton({
+export function getRegisterCopyButton({
   prefix = 'war',
   registry,
 }: { prefix?: string; registry?: CustomElementRegistry } = {}): string {
-  return defineWarCopyButton(`${prefix}-copy-button`, { registry });
+  return getDefineWarCopyButton(`${prefix}-copy-button`, { registry });
 }
 
 
@@ -125,7 +125,7 @@ export const copyButtonEventNames: readonly WarCopyButtonEventName[] =
 
 
 /** Subscribes to a typed copy-button event and returns the unsubscribe callback. */
-export function listenCopyButton<K extends WarCopyButtonEventName>(
+export function getListenCopyButton<K extends WarCopyButtonEventName>(
   element: EventTarget,
   name: K,
   listener: (event: WarCopyButtonEventMap[K]) => void,

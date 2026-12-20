@@ -33,4 +33,3 @@ export interface CardAccessibilitySnapshot {
   }>;
 }
 
-let counter = 0;

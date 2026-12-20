@@ -12,7 +12,7 @@ import { type TemplateResult, nothing, html } from 'lit';
 import { isRtl } from './card-i18n.js';
 
 /** Executes onMenuKey for WarCard. */
-export function onMenuKey(host: CardHost, event: KeyboardEvent): void {
+export function handleMenuKey(host: CardHost, event: KeyboardEvent): void {
   const items = host.menuItems();
   const index = items.indexOf(
     (event.composedPath().find((node) => items.includes(node as HTMLElement)) ??
@@ -47,7 +47,7 @@ export function onMenuKey(host: CardHost, event: KeyboardEvent): void {
   next?.focus(); // menu navigation is a direct user key press
 }
 /** Executes onMenuClick for WarCard. */
-export function onMenuClick(host: CardHost, event: MouseEvent): void {
+export function handleMenuClick(host: CardHost, event: MouseEvent): void {
   const menu = event.currentTarget as HTMLElement;
   const target = event
     .composedPath()
@@ -64,7 +64,7 @@ export function onMenuClick(host: CardHost, event: MouseEvent): void {
   host.closeMenu(true);
 }
 /** Executes announceChange for WarCard. */
-export function announceChange(
+export function getAnnounceChange(
   host: CardHost,
   changed: Map<PropertyKey, unknown>,
 ): void {
@@ -99,7 +99,7 @@ export function announceChange(
   }
 }
 /** Executes tagActions for WarCard. */
-export function tagActions(host: CardHost): void {
+export function getTagActions(host: CardHost): void {
   const strip = (host.constructor as unknown as typeof WarCard).stripTestIds;
   const id = strip ? null : host.getAttribute('data-testid');
   for (const node of host.shadowRoot?.querySelectorAll<HTMLElement>(
@@ -118,11 +118,11 @@ export function tagActions(host: CardHost): void {
   }
 }
 /** Executes displayName for WarCard. */
-export function displayName(host: CardHost): string {
+export function renderName(host: CardHost): string {
   return host.label || host.heading || host.i18n.message('cardUntitled');
 }
 /** Executes edgeOf for WarCard. */
-export function edgeOf(host: CardHost, event: DragEvent): 'before' | 'after' {
+export function getEdgeOf(host: CardHost, event: DragEvent): 'before' | 'after' {
   const rect = host.getBoundingClientRect();
   const first =
     host.orientation === 'horizontal'
@@ -185,7 +185,7 @@ export function renderFormatted(
   </div>`;
 }
 /** Executes rtl for WarCard. */
-export function rtl(host: CardHost): boolean {
+export function getRtl(host: CardHost): boolean {
   return isRtl(host, host.i18n, host.direction);
 }
 /** Executes hasContext for WarCard. */
@@ -224,7 +224,7 @@ export function closeMenu(host: CardHost, restoreFocus: boolean): void {
   if (restoreFocus) host.focus();
 }
 /** Executes menuItems for WarCard. */
-export function menuItems(host: CardHost): HTMLElement[] {
+export function getMenuItems(host: CardHost): HTMLElement[] {
   const root = host.shadowRoot;
   const own = [
     ...(root?.querySelectorAll<HTMLElement>(

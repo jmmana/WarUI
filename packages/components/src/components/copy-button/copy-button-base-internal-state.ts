@@ -15,7 +15,6 @@ import type {
   ParsedShortcut,
   WarCopyPermissionState,
 } from './copy-security.js';
-import { resolve } from './copy-read-source.js';
 import type { WarCopyA11ySnapshot } from './copy-a11y.js';
 import { CopyHookPropertiesBase } from './copy-button-base-hook-properties.js';
 

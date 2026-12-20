@@ -3,7 +3,8 @@ import type { WarCopyA11ySnapshot, CopyTranslateFn } from './copy-a11y.js';
 
 export const MAX_LISTED_CHANGES = 4;
 
-export function stateLabel(
+/** Gets state label. */
+export function getStateLabel(
   state: 'idle' | 'success' | 'error',
   t: CopyTranslateFn,
 ): string {
@@ -41,8 +42,8 @@ export function computeChanges(before: WarCopyA11ySnapshot, now: WarCopyA11ySnap
   if (before.state !== now.state) {
     changes.push(
       t('copyButtonChangeState', {
-        from: stateLabel(before.state, t),
-        to: stateLabel(now.state, t),
+        from: getStateLabel(before.state, t),
+        to: getStateLabel(now.state, t),
       })
     );
   }

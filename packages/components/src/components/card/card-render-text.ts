@@ -7,8 +7,8 @@ import type { CardMediaScope } from './card-render-media.js';
 import type { CardSlotName } from './card-regions.js';
 
 /** Line clamping and leading visual of the card. */
-export function buildCardTextScope(host: CardHost, scope: CardStateScope & CardMediaScope) {
-  const { has, loading, title, hasBodyContent, hasLeading, role, name } = scope;
+export function createCardTextScope(host: CardHost, scope: CardStateScope & CardMediaScope) {
+  const { has, loading, title, hasBodyContent, hasLeading } = scope;
   const tLines = linesOf(host.titleLines) || linesOf(host.lineClamp);
   const sLines = linesOf(host.lineClamp);
   const bLines = linesOf(host.bodyLines) || linesOf(host.lineClamp);
@@ -28,7 +28,7 @@ export function buildCardTextScope(host: CardHost, scope: CardStateScope & CardM
 }
 
 /** Values computed by the text stage of the card render. */
-export type CardTextScope = ReturnType<typeof buildCardTextScope>;
+export type CardTextScope = ReturnType<typeof createCardTextScope>;
 
 /** Computes clamp toggle for buildCardTextScope. */
 function computeClampToggle(showClampToggle: boolean, host: CardHost, hasLeading: boolean, has: (name: CardSlotName) => boolean, title: string) {

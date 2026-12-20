@@ -1,9 +1,8 @@
 import { CardStaticApiBase } from './card-base-static-api.js';
-import { syncView, syncContent, onContentLoad, onContentError, retriesFor, messageOf, fail, retry, reportContentError, failed, fallbackRegion } from './card-content-phase-tabs.js';
+import { syncView, syncContent, handleContentLoad, handleContentError, getRetriesFor, getMessageOf, getFail, getRetry, getReportContentError, getFailed, getFallbackRegion } from './card-content-phase-tabs.js';
 import { getCardHost } from './card-host.js';
 import { devWarn } from '../../base/dev-warn.js';
 import type { TemplateResult } from 'lit';
-import type { WarCard } from './war-card.js';
 import { CardUpdateLifecycleBase } from './card-base-update-lifecycle.js';
 
 /** Holds the view and content syncing, load errors, retry and fallback handling of the card. */
@@ -18,10 +17,10 @@ export class CardContentLoadingBase extends CardUpdateLifecycleBase {
   }
 
   protected readonly onContentLoad = (event: Event): void =>
-    onContentLoad(getCardHost(this), event);
+    handleContentLoad(getCardHost(this), event);
 
   protected readonly onContentError = (event: Event): void =>
-    onContentError(getCardHost(this), event);
+    handleContentError(getCardHost(this), event);
 
   /** Tells the handlers and listeners about a fault; never throws. */
   protected report(
@@ -64,34 +63,34 @@ export class CardContentLoadingBase extends CardUpdateLifecycleBase {
 
   /** Retries used so far by this error; a repeating error is never retryable again after three, whatever succeeded in between. */
   protected retriesFor(error: unknown): number {
-    return retriesFor(getCardHost(this), error);
+    return getRetriesFor(getCardHost(this), error);
   }
 
   protected messageOf(error: unknown): string {
-    return messageOf(getCardHost(this), error);
+    return getMessageOf(getCardHost(this), error);
   }
 
   /** A fault that replaces content: reported once, repeated faults while it is shown are only counted. */
   protected fail(source: 'render' | 'content', error: unknown): void {
-    fail(getCardHost(this), source, error);
+    getFail(getCardHost(this), source, error);
   }
 
   /** Shows the content again after a fault. Gives up on an error that has failed three retries, even if updates succeeded in between. */
   retry(): void {
-    retry(getCardHost(this));
+    getRetry(getCardHost(this));
   }
 
   /** Lets slotted components report a failure: the body shows the fallback and the handlers are told. */
   reportContentError(error: unknown): void {
-    reportContentError(getCardHost(this), error);
+    getReportContentError(getCardHost(this), error);
   }
 
   /** Whether the card currently shows the error fallback. */
   get failed(): boolean {
-    return failed(getCardHost(this));
+    return getFailed(getCardHost(this));
   }
 
   protected fallbackRegion(): TemplateResult {
-    return fallbackRegion(getCardHost(this));
+    return getFallbackRegion(getCardHost(this));
   }
 }

@@ -132,7 +132,7 @@ export function willUpdate(host: SpinnerHost, changed: PropertyValues): void {
   if (changed.has('active') && host.hasUpdated) host.restored = false;
   if (!host.hasUpdated) host.restorePersisted();
   host.wrapped = host.hasWrappedContent();
-  const mode = syncSpinnerLayerAttributes(host);
+  syncSpinnerLayerAttributes(host);
   host.syncGate();
   host.toggleAttribute('data-idle', !host.presented);
   if (changed.has('active') || changed.has('presented'))

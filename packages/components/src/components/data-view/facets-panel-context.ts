@@ -1,5 +1,4 @@
 import type { WarDataViewItem, WarDataViewServerFacet } from './types.js';
-import { facetId } from './features.js';
 import { type TemplateResult, html } from 'lit';
 import type { WarDataViewFacet, WarDataViewFacetValue, WarDataViewDateValue } from './facets-types.js';
 

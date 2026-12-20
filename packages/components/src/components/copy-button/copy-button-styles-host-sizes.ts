@@ -2,7 +2,7 @@ import { css } from 'lit';
 import { unsafeCSS } from 'lit';
 import { buildCopyThemeCss } from './copy-theming.js';
 import { toneStyles } from '../../base/variants.js';
-import { ghostRules } from './copy-button-constants.js';
+import { getGhostRules } from './copy-button-constants.js';
 
 /** Core styles for WarCopyButton. */
 export const COPY_BUTTON_CORE_STYLES = css`
@@ -167,7 +167,7 @@ export const COPY_BUTTON_CORE_STYLES = css`
     stroke-linejoin: round;
   }
   ${toneStyles('copy-button', (color) => `var(--_war-cb-${color})`)}
-  ${unsafeCSS(ghostRules())}
+  ${unsafeCSS(getGhostRules())}
       :host([data-war-theme='high-contrast']),
       :host([data-theme='high-contrast']),
       :host(:state(theme-high-contrast)) {

@@ -9,19 +9,19 @@ import type {
 } from './copy-button-types.js';
 import {
   CopyFailure,
-  sanitizeHtml,
+  getSanitizeHtml,
   isThenable,
-  serializeRows,
+  getSerializeRows,
   isPasswordField,
-  tableRows,
-  passwordFields,
-  toText,
+  getTableRows,
+  getPasswordFields,
+  getToText,
 } from './copy-button-constants.js';
 import { summarizeLargeText, summarizeLargeData } from './copy-reliability.js';
 import { sortCopyItemsByLocale } from './copy-i18n.js';
 
 /** Executes finish for WarCopyButton. */
-export function finish(
+export function getFinish(
   host: CopyButtonHost,
   raw: string,
   fmt: WarCopyFormat = host.format,
@@ -30,7 +30,7 @@ export function finish(
   let text = raw;
   let htmlOut: string | undefined;
   if (fmt === 'html') {
-    ({ text, htmlOut } = sanitizeFinishHtml(host, raw));
+    ({ text, htmlOut } = getSanitizeFinishHtml(host, raw));
   } else if (fmt === 'text') {
     text = host.cleanCode(text);
   }
@@ -39,7 +39,7 @@ export function finish(
     host.maxPoints > 0 &&
     (host.sampling !== 'none' || host.windowing)
   ) {
-    text = summarizeFinishText(host, text);
+    text = getSummarizeFinishText(host, text);
   }
   const done = (result: unknown): Finished => {
     if (typeof result !== 'string') throw new CopyFailure('transform');
@@ -63,7 +63,7 @@ export function finish(
   });
 }
 /** Sanitizes or parses the html source and returns the html and its plain text. */
-function sanitizeFinishHtml(host: CopyButtonHost, raw: string): { text: string; htmlOut: string | undefined } {
+function getSanitizeFinishHtml(host: CopyButtonHost, raw: string): { text: string; htmlOut: string | undefined } {
   let text = raw;
   let htmlOut: string | undefined;
   const view = host.ownerDocument.defaultView;
@@ -74,7 +74,7 @@ function sanitizeFinishHtml(host: CopyButtonHost, raw: string): { text: string; 
       new view.DOMParser().parseFromString(raw, 'text/html').body
         .textContent ?? '';
   } else {
-    ({ html: htmlOut, text } = sanitizeHtml(view, raw, {
+    ({ html: htmlOut, text } = getSanitizeHtml(view, raw, {
       remoteImages: host.remoteImages,
       base: host.ownerDocument.baseURI,
     }));
@@ -83,7 +83,7 @@ function sanitizeFinishHtml(host: CopyButtonHost, raw: string): { text: string; 
 }
 
 /** Reduces large text to the configured points and records the summary. */
-function summarizeFinishText(host: CopyButtonHost, text: string): string {
+function getSummarizeFinishText(host: CopyButtonHost, text: string): string {
   const reduced = summarizeLargeText(text, {
     maxPoints: host.maxPoints,
     sampling: host.sampling,
@@ -96,7 +96,7 @@ function summarizeFinishText(host: CopyButtonHost, text: string): string {
 }
 
 /** Executes read for WarCopyButton. */
-export function read(host: CopyButtonHost): {
+export function getValue(host: CopyButtonHost): {
   raw: Later<string>;
   source: WarCopySource;
 } {
@@ -128,11 +128,11 @@ export function read(host: CopyButtonHost): {
   return { raw: host.value, source: 'value' };
 }
 /** Executes serialize for WarCopyButton. */
-export function serialize(
+export function getSerialize(
   host: CopyButtonHost,
   rows: readonly unknown[][],
 ): string {
-  return serializeRows(
+  return getSerializeRows(
     rows,
     host.delimiter || (host.format === 'csv' ? ',' : '\t'),
     host.format === 'tsv',
@@ -156,7 +156,7 @@ export function resolve(host: CopyButtonHost, source: Target): Element {
   return element;
 }
 /** Executes readElement for WarCopyButton. */
-export function readElement(
+export function getElement(
   host: CopyButtonHost,
   element: Element,
   rich: boolean,
@@ -165,16 +165,16 @@ export function readElement(
   if (!host.allowPassword && isPasswordField(element))
     throw new CopyFailure('blocked');
   if (tabular && !/^(attribute|property):/.test(host.from))
-    return host.serialize(tableRows(element));
+    return host.serialize(getTableRows(element));
   const [kind, name = ''] = (
     rich && host.from === 'auto' ? 'html' : host.from
   ).split(/:(.*)/s);
   let result: unknown;
   if (kind === 'html') {
     let source = element;
-    if (!host.allowPassword && passwordFields(element).length) {
+    if (!host.allowPassword && getPasswordFields(element).length) {
       source = element.cloneNode(true) as Element;
-      passwordFields(source).forEach((node) => node.remove());
+      getPasswordFields(source).forEach((node) => node.remove());
     }
     result = source.innerHTML;
   } else if (kind === 'text') result = element.textContent;
@@ -187,10 +187,10 @@ export function readElement(
       'value' in element && typeof element.value === 'string'
         ? element.value
         : element.textContent;
-  return toText(result);
+  return getToText(result);
 }
 /** Executes readFunction for WarCopyButton. */
-export function readFunction(
+export function getFunction(
   host: CopyButtonHost,
   getValue: (context: WarCopyContext) => Later<string>,
 ): Promise<string> {
@@ -231,10 +231,10 @@ export function readFunction(
     .finally(() => clearTimeout(timer));
 }
 /** Executes readValues for WarCopyButton. */
-export function readValues(host: CopyButtonHost): string {
+export function getValues(host: CopyButtonHost): string {
   let items = [...(host.values ?? [])]
     .filter((item) => item !== null && item !== undefined)
-    .map(toText);
+    .map(getToText);
   if (host.unique) items = [...new Set(items)];
   if (host.sortValues) {
     items = sortCopyItemsByLocale(

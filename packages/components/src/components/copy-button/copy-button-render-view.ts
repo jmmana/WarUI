@@ -78,9 +78,6 @@ function resolveCopyDescriptions(host: CopyButtonHost, slots: { hasTooltipSlot: 
   const showDesc = host.textAlternative !== 'none';
   const descriptionText = showDesc ? host.describe() : '';
   const stateMsg = host.stateMessage;
-  const formattedCount = host.fixedLocale
-    ? formatDeterministicCount(host.count, host.fixedLocale)
-    : host.formatCountDisplay(host.count);
   const reasonId = host.isEmpty && hasEmptySlot ? 'empty' : 'reason';
   const describedBy =
     [

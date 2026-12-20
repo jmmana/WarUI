@@ -3,7 +3,6 @@ import type {
   WarCopyFormat,
   WarCopyConfirmOption,
 } from './copy-button-types.js';
-import { html } from 'lit';
 import type { WarCopyFallback, WarCopyMask } from './copy-security.js';
 import {
   DEFAULT_MAX_BYTES,

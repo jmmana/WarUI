@@ -1,7 +1,7 @@
-import { type WarMonthYearPickerValue, type WarMonthYearPickerMode, type WarMonthYearPickerFiscalConfig, addMonthsToYm, SHORT_MONTH_NAMES, FULL_MONTH_NAMES, type WarMonthYearPickerParseContext, type WarMonthYearPickerFiscalGranularity } from './month-year-picker-model-fiscal.js';
+import { type WarMonthYearPickerValue, type WarMonthYearPickerMode, type WarMonthYearPickerFiscalConfig, addMonthsToYm, type WarMonthYearPickerParseContext } from './month-year-picker-model-fiscal.js';
 import { createMonthValue, createYearValue, createMonthYearValue, createQuarterValue, createHalfYearValue, fiscalPeriodCount, createFiscalValue, parseValue } from './month-year-picker-model-values.js';
 import { convertValueToMode } from './month-year-picker-model-conversion.js';
-import { parseMonthToken, resolveTwoDigitYear, tryParseFiscalText, tryParseQuarterText, tryParseHalfYearText, tryParseNamedMonthYearText, tryParseNumericMonthYearText, tryParseYearOnlyText, type TypedParseResult } from './month-year-picker-model-typed-text.js';
+import { parseMonthToken, resolveTwoDigitYear, tryParseFiscalText, tryParseQuarterText, tryParseHalfYearText, tryParseNamedMonthYearText, tryParseNumericMonthYearText, tryParseYearOnlyText } from './month-year-picker-model-typed-text.js';
 export { resolveTwoDigitYear };
 
 export function stepPickerValue(

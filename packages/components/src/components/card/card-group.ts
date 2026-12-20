@@ -1,4 +1,4 @@
 export type { GroupCard } from './card-group-content.js';
-export { SELECTION_MODES, ORIENTATIONS, FILTER_MODES, STAGGER_MODES, MAX_STAGGER_SPAN, gapOf, splitIds, isCard, applyContent, contentSummary, cardText, fieldOf, matchesFilter, compareValues, sortCards, placeBefore, reorder } from './card-group-content.js';
+export { SELECTION_MODES, ORIENTATIONS, FILTER_MODES, STAGGER_MODES, MAX_STAGGER_SPAN, getGapOf as gapOf, getSplitIds as splitIds, isCard, applyContent, getContentSummary as contentSummary, getCardText as cardText, getFieldOf as fieldOf, getMatchesFilter as matchesFilter, getCompareValues as compareValues, getSortCards as sortCards, getPlaceBefore as placeBefore, getReorder as reorder } from './card-group-content.js';
 export type { VirtualInput, VirtualRange, CardStorage, PersistedState } from './card-group-virtual-storage.js';
-export { staggerDelays, virtualWindow, offsetOf, loadState, saveState, clearState, defaultStorage, BatchGate, AutoProps, dragging, cssLengthOr } from './card-group-virtual-storage.js';
+export { getStaggerDelays as staggerDelays, getVirtualWindow as virtualWindow, getOffsetOf as offsetOf, loadState, getSaveState as saveState, getClearState as clearState, getDefaultStorage as defaultStorage, BatchGate, AutoProps, dragging, getCssLengthOr as cssLengthOr } from './card-group-virtual-storage.js';

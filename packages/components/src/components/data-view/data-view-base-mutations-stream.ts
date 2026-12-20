@@ -14,7 +14,6 @@ import { settle, writer, addItems, remoteAdd, updateItems, remoteUpdate, removeI
 import { insertLocal, swapKey } from './data-view-local-mutations.js';
 import { localAdd, localUpdate, localRemove, upsertItems, commitItems } from './data-view-local-mutations.js';
 import { pauseStream, resumeStream } from './data-view-stream-control.js';
-import { error, items } from './data-view-sort-data-state.js';
 import { flushStream, bindStream } from './data-view-stream-control.js';
 import { DataViewRemoteQueryBase } from './data-view-base-remote-query.js';
 

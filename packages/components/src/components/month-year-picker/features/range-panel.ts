@@ -175,7 +175,7 @@ function computeReverseHint(self: RangeHost, host: WarMonthYearPicker, idx: numb
 }
 
 /** Applies render range panel for renderRangePanel. */
-function applyRenderRangePanel(classes: string, key: string, rangeState: string, inPreview: boolean, reverseHint: boolean, isEndpoint: boolean, disabled: boolean, host: WarMonthYearPicker, self: RangeHost, pt: WarMonthYearPickerRangePoint, label: string): any {
+function applyRenderRangePanel(classes: string, key: string, rangeState: string, inPreview: boolean, reverseHint: boolean, isEndpoint: boolean, disabled: boolean, host: WarMonthYearPicker, self: RangeHost, pt: WarMonthYearPickerRangePoint, label: string) {
   return html`
             <button
               type="button"

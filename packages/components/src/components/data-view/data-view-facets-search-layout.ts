@@ -1,5 +1,4 @@
 import type { DataViewHost } from './data-view-host.js';
-import { key } from './data-view-masonry-strip-index.js';
 import { dataViewFeatures as F, facetId } from './features.js';
 import type {
   WarDataViewFacetValue,

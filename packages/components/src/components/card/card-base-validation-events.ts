@@ -1,4 +1,4 @@
-import { ensureId, syncValidationMessages, adoptInitialExpanded, syncValidationHost, syncValidationBinding } from './card-input-events.js';
+import { getEnsureId, syncValidationMessages, getAdoptInitialExpanded, syncValidationHost, syncValidationBinding } from './card-input-events.js';
 import { getCardHost } from './card-host.js';
 import type { WarCardEventMap } from './card-events.js';
 import type { WarCard } from './war-card.js';
@@ -7,7 +7,7 @@ import { CardInternalStateBase } from './card-base-internal-state.js';
 /** Holds the id, validation syncing and event listener overloads of the card. */
 export class CardValidationEventsBase extends CardInternalStateBase {
   protected ensureId(): string {
-    return ensureId(getCardHost(this));
+    return getEnsureId(getCardHost(this));
   }
 
   protected syncValidationMessages(): void {
@@ -16,7 +16,7 @@ export class CardValidationEventsBase extends CardInternalStateBase {
 
   /** First render: `default-expanded` and `ssr-expanded` give `expanded` its initial value. */
   protected adoptInitialExpanded(): void {
-    adoptInitialExpanded(getCardHost(this));
+    getAdoptInitialExpanded(getCardHost(this));
   }
 
   protected syncValidationHost(): void {

@@ -10,10 +10,7 @@ import type {
   WarDataViewFilterExpression,
 } from './types.js';
 import { dataViewFeatures as F, facetId } from './features.js';
-import { key } from './data-view-masonry-strip-index.js';
 import { toText } from './data-view-constants.js';
-import { request } from './data-view-remote-mutations.js';
-import { items } from './data-view-sort-data-state.js';
 
 /** Executes runRequery for WarDataView. */
 export function runRequery(host: DataViewHost): void {
@@ -103,7 +100,7 @@ export function visible(
     : host.filterExpression;
   entries = computeOperators(host, expression, entries);
   const shown = host.treeData
-    ? (F.treeVisible?.(host as never, entries) ?? entries)
+    ? (F.treeVisible?.(host, entries) ?? entries)
     : entries;
   return host.paging ? (F.pageSlice?.(host as never, shown) ?? shown) : shown;
 }

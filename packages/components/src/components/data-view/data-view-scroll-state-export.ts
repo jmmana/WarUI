@@ -1,7 +1,6 @@
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataViewPageInfo } from './paging.js';
 import { dataViewFeatures as F } from './features.js';
-import { key } from './data-view-masonry-strip-index.js';
 import type { WarDataViewKey } from './types.js';
 import type { WarDataViewScrollToItemOptions } from './scrolltokey.js';
 import type { WarDataViewScrollState } from './scrollrestore.js';
@@ -40,18 +39,18 @@ export function scrollToItemKey(
 export function getScrollState(
   host: DataViewHost,
 ): WarDataViewScrollState | undefined {
-  return F.getScrollState?.(host as never);
+  return F.getScrollState?.(host);
 }
 /** Executes restoreScrollState for WarDataView. */
 export function restoreScrollState(
   host: DataViewHost,
   state: WarDataViewScrollState,
 ): boolean {
-  return F.restoreScrollState?.(host as never, state) ?? false;
+  return F.restoreScrollState?.(host, state) ?? false;
 }
 /** Executes remeasure for WarDataView. */
 export function remeasure(host: DataViewHost): void {
-  F.remeasure?.(host as never);
+  F.remeasure?.(host);
 }
 /** Executes measureVirtualItem for WarDataView. */
 export function measureVirtualItem(
@@ -59,7 +58,7 @@ export function measureVirtualItem(
   key: WarDataViewKey,
   height: number,
 ): number {
-  return F.measureItemHeight?.(host as never, key, height) ?? 0;
+  return F.measureItemHeight?.(host, key, height) ?? 0;
 }
 /** Executes getItemOffset for WarDataView. */
 export function getItemOffset(host: DataViewHost, index: number): number {
@@ -115,7 +114,7 @@ export function applySelection(
   event: { ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean } = {},
   source: 'pointer' | 'keyboard' | 'checkbox' | 'api' = 'pointer',
 ): boolean {
-  return F.applySelection?.(host as never, key, event, source) ?? false;
+  return F.applySelection?.(host, key, event, source) ?? false;
 }
 /** Executes beginEdit for WarDataView. */
 export function beginEdit(

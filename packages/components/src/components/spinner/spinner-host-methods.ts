@@ -1,4 +1,4 @@
-import { type PropertyValues, type TemplateResult, nothing, render } from 'lit';
+import { type PropertyValues, type TemplateResult, nothing } from 'lit';
 import type { LayerMode, WarSpinnerSettled } from './spinner-types.js';
 import type { WarSpinner } from './war-spinner.js';
 

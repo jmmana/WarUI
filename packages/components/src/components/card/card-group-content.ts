@@ -25,14 +25,14 @@ const GAPS: Readonly<Record<string, string>> = {
 
 
 /** CSS value of a `gap` token (`none` to `xl`) or length; anything else falls back to `md`. */
-export function gapOf(value: unknown): string {
+export function getGapOf(value: unknown): string {
   const text = typeof value === 'string' ? value.trim() : '';
   return GAPS[text] ?? cssLength(value) ?? GAPS['md']!;
 }
 
 
 /** Unique ids of a space or comma separated list. */
-export function splitIds(value: unknown): string[] {
+export function getSplitIds(value: unknown): string[] {
   if (typeof value !== 'string') return [];
   return [...new Set(value.split(/[\s,]+/).filter(Boolean))];
 }
@@ -60,6 +60,7 @@ export interface GroupCard extends HTMLElement {
 }
 
 
+/** Checks whether card. */
 export function isCard(node: unknown): node is GroupCard {
   return node instanceof HTMLElement && node.localName === 'war-card';
 }
@@ -102,7 +103,7 @@ export function applyContent(
 
 
 /** Text announced when a live card changes: subtitle and body, or the heading. */
-export function contentSummary(card: {
+export function getContentSummary(card: {
   heading: string;
   subtitle: string;
   body: string;
@@ -118,7 +119,7 @@ const TEXT_KEYS = ['heading', 'subtitle', 'meta', 'body', 'footer'] as const;
 
 
 /** Lower-cased searchable text of a card: its text properties and light DOM text. */
-export function cardText(card: HTMLElement): string {
+export function getCardText(card: HTMLElement): string {
   const record = card as unknown as Record<string, unknown>;
   const parts = TEXT_KEYS.map((key) => record[key]).filter(
     (value): value is string => typeof value === 'string' && value !== '',
@@ -128,21 +129,21 @@ export function cardText(card: HTMLElement): string {
 }
 
 
-function kebab(text: string): string {
+function getKebab(text: string): string {
   return text.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 }
 
 
 /** Value of a sortable or filterable field: a text property, `text`, or a `data-*` attribute. */
-export function fieldOf(card: HTMLElement, key: string): string {
-  if (key === 'text') return cardText(card);
+export function getFieldOf(card: HTMLElement, key: string): string {
+  if (key === 'text') return getCardText(card);
   if ((TEXT_KEYS as readonly string[]).includes(key)) {
     const value = (card as unknown as Record<string, unknown>)[key];
     return typeof value === 'string' ? value : '';
   }
   return (
     card.getAttribute(`data-${key}`) ??
-    card.getAttribute(`data-${kebab(key)}`) ??
+    card.getAttribute(`data-${getKebab(key)}`) ??
     ''
   );
 }
@@ -153,14 +154,14 @@ export function fieldOf(card: HTMLElement, key: string): string {
  * `key:value` terms (several values separated by commas) matched against a
  * field. No code is evaluated.
  */
-export function matchesFilter(card: HTMLElement, expression: string): boolean {
+export function getMatchesFilter(card: HTMLElement, expression: string): boolean {
   const terms = expression.toLowerCase().split(/\s+/).filter(Boolean);
   if (terms.length === 0) return true;
-  const text = cardText(card);
+  const text = getCardText(card);
   return terms.every((term) => {
     const split = /^([\w-]+)[:=](.+)$/.exec(term);
     if (!split) return text.includes(term);
-    const field = fieldOf(card, split[1] ?? '').toLowerCase();
+    const field = getFieldOf(card, split[1] ?? '').toLowerCase();
     return (split[2] ?? '').split(',').some((value) => value === field);
   });
 }
@@ -175,7 +176,7 @@ const collator =
 
 
 /** Compares two field values: numerically when both are numbers, otherwise as natural text. */
-export function compareValues(a: string, b: string): number {
+export function getCompareValues(a: string, b: string): number {
   const x = a.trim() === '' ? NaN : Number(a);
   const y = b.trim() === '' ? NaN : Number(b);
   if (Number.isFinite(x) && Number.isFinite(y)) return x - y;
@@ -184,7 +185,7 @@ export function compareValues(a: string, b: string): number {
 
 
 /** Stable sort of `cards`; cards with an empty value always go last. */
-export function sortCards<T extends HTMLElement>(
+export function getSortCards<T extends HTMLElement>(
   cards: readonly T[],
   by: string | ((a: T, b: T) => number),
   direction: 'asc' | 'desc',
@@ -201,17 +202,17 @@ export function sortCards<T extends HTMLElement>(
           }
         }
       : (a: T, b: T): number => {
-          const x = fieldOf(a, by);
-          const y = fieldOf(b, by);
+          const x = getFieldOf(a, by);
+          const y = getFieldOf(b, by);
           if (x === '' || y === '') return x === y ? 0 : x === '' ? 1 : -1;
-          return sign * compareValues(x, y);
+          return sign * getCompareValues(x, y);
         };
   return [...cards].sort(compare);
 }
 
 
 /** Moves `node` before `ref` without losing focus where the platform allows it. */
-export function placeBefore(parent: Node, node: Node, ref: Node | null): void {
+export function getPlaceBefore(parent: Node, node: Node, ref: Node | null): void {
   const mover = parent as Node & {
     moveBefore?: (node: Node, ref: Node | null) => void;
   };
@@ -228,7 +229,7 @@ export function placeBefore(parent: Node, node: Node, ref: Node | null): void {
 
 
 /** Reorders `cards` (children of one parent) into `target` order, touching only what is needed. */
-export function reorder(
+export function getReorder(
   cards: readonly HTMLElement[],
   target: readonly HTMLElement[],
 ): void {
@@ -246,6 +247,6 @@ export function reorder(
   for (const card of target) {
     rest.delete(card);
     if (card === cursor) cursor = cursor ? next(cursor) : null;
-    else placeBefore(parent, card, cursor);
+    else getPlaceBefore(parent, card, cursor);
   }
 }

@@ -140,7 +140,7 @@ export function renderPager(
 
 
 /** Applies render pager for renderPager. */
-function applyRenderPager(host: PagingHost, first: boolean, go: (page: number) => () => void, info: WarDataViewPageInfo, last: boolean): any {
+function applyRenderPager(host: PagingHost, first: boolean, go: (page: number) => () => void, info: WarDataViewPageInfo, last: boolean) {
   return html`<nav aria-label="Pagination" part="pager" data-variant="simple">
       <button
         type="button"

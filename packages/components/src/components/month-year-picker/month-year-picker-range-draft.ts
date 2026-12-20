@@ -74,7 +74,6 @@ function editEndEndpoint(
   host: MonthYearPickerHost,
   rawPt: RangePoint,
   curStart: RangePoint,
-  curEnd: RangePoint,
 ): EndpointEdit | null {
   const cmp = compareRangePoints(rawPt, curStart, host.granularity);
   if (cmp >= 0) {
@@ -106,7 +105,7 @@ function handleEndpointPick(host: MonthYearPickerHost, rawPt: RangePoint): boole
   const edit =
     host.activeEndpoint === 'start'
       ? editStartEndpoint(host, rawPt, cur.start, cur.end)
-      : editEndEndpoint(host, rawPt, cur.start, cur.end);
+      : editEndEndpoint(host, rawPt, cur.start);
   if (edit) commitRangeCandidate(host, edit.nextStart, edit.nextEnd, edit.swapped);
   return true;
 }

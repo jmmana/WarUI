@@ -1,4 +1,3 @@
-import { operators } from './query-filter.js';
 
 export type WarDataListQueryDirection = 'asc' | 'desc';
 
