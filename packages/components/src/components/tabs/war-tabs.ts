@@ -71,10 +71,10 @@ export class WarTabs extends TabsProperties5 {
    * Holds the first update until persistence has loaded when a key, URL sync or hash target needs it.
    * @exception Core exception: restoring the stored tab must happen before the first render, so the core waits for the chunk; a later load would show the default tab first and overwrite stored values.
    */
-  protected override async scheduleUpdate(): Promise<void> {
-    if (!this.hasUpdated && (this.persistKey || this.syncUrl || this.hashTarget))
-      await loadFeature(this, 'persistence');
-    super.scheduleUpdate();
+  protected override scheduleUpdate(): void | Promise<unknown> {
+    if (this.hasUpdated || !(this.persistKey || this.syncUrl || this.hashTarget))
+      return super.scheduleUpdate();
+    return loadFeature(this, 'persistence').then(() => super.scheduleUpdate());
   }
 
   static override styles = [WarElement.styles, tabsStyles];

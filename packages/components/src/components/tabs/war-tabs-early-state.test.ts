@@ -28,7 +28,7 @@ it('holds the first render until persistence loads, then opens the stored tab', 
   const release = holdPersistence();
   const tabs = new WarTabs();
   const rendered: string[] = [];
-  tabs.addEventListener('war-panel-render', (event) => rendered.push((event as CustomEvent).detail.value));
+  tabs.addEventListener('war-panel-render', (event) => rendered.push((event as CustomEvent<{ value: string }>).detail.value));
   tabs.items = items;
   tabs.persistKey = 'early';
   document.body.append(tabs);
@@ -41,7 +41,7 @@ it('holds the first render until persistence loads, then opens the stored tab', 
   expect(rendered).not.toContain('a');
 });
 
-it('forgets the stored values at once, before persistence has loaded', async () => {
+it('forgets the stored values at once, before persistence has loaded', () => {
   for (const suffix of ['', ':layout', ':fields']) localStorage.setItem('gone' + suffix, 'x');
   holdPersistence();
   const tabs = new WarTabs();
