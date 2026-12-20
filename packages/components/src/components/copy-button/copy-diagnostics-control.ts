@@ -1,0 +1,124 @@
+import type { CopyButtonHost } from './copy-button-host.js';
+import {
+  type WarCopyClock,
+  SYSTEM_CLOCK,
+  type WarCopyPerfMetrics,
+  type WarCopyDataSummary,
+  type WarCopyErrorBoundaryState,
+  type WarCopyDataState,
+  validateCopyInput,
+  type WarCopyEventLogEntry,
+  type WarCopyUpdatePatch,
+} from './copy-reliability.js';
+
+/** Executes destroy for WarCopyButton. */
+export function destroy(host: CopyButtonHost): void {
+  host.restoreFocusIfActive();
+  host.activeClock.clearTimeout(host.announceTimer!);
+  host.activeClock.clearTimeout(host.nameTipTimer!);
+  host.announceTimer = undefined;
+  host.nameTipTimer = undefined;
+  host.stopWatching?.();
+  host.stopAdorning?.();
+  host.stopResizeWatch?.();
+  host.stopIntersectionWatch?.();
+  host.stopWatching =
+    host.stopAdorning =
+    host.stopResizeWatch =
+    host.stopIntersectionWatch =
+      undefined;
+  host.resources.disposeAll();
+  host.clearFeedback();
+  host.controller?.abort();
+  host.controller = undefined;
+  host.queuedPatch = undefined;
+  host.lazyManager.reset();
+  host.eventHistory.clear();
+}
+/** Computes activeClock for WarCopyButton. */
+export function activeClock(host: CopyButtonHost): WarCopyClock {
+  return host.clock ?? SYSTEM_CLOCK;
+}
+/** Computes perf for WarCopyButton. */
+export function perf(host: CopyButtonHost): WarCopyPerfMetrics {
+  return host.perfTracker.snapshot(host.renderBudget);
+}
+/** Computes dataSummary for WarCopyButton. */
+export function dataSummary(
+  host: CopyButtonHost,
+): WarCopyDataSummary | undefined {
+  return host.lastDataSummary;
+}
+/** Computes errorState for WarCopyButton. */
+export function errorState(host: CopyButtonHost): WarCopyErrorBoundaryState {
+  return { ...host.boundaryError };
+}
+/** Computes dataState for WarCopyButton. */
+export function dataState(host: CopyButtonHost): WarCopyDataState {
+  if (host.loading || host.working) return 'loading';
+  if (host.invalid) return 'invalid';
+  const check = validateCopyInput(host.value);
+  if (!check.valid) return 'invalid';
+  if (host.partial) return 'partial';
+  const hasAltSource = Boolean(
+    host.for ||
+    host.getValue ||
+    host.url ||
+    host.currentUrl ||
+    host.copySelection ||
+    host.html ||
+    host.image ||
+    (host.values && host.values.length > 0) ||
+    (host.rows && host.rows.length > 0),
+  );
+  if (check.empty && !hasAltSource) return 'empty';
+  return 'ready';
+}
+/** Computes activeResources for WarCopyButton. */
+export function activeResources(host: CopyButtonHost): number {
+  return host.resources.count;
+}
+/** Computes eventLog for WarCopyButton. */
+export function eventLog(
+  host: CopyButtonHost,
+): readonly WarCopyEventLogEntry[] {
+  return host.testHooks ? host.eventHistory.list() : [];
+}
+/** Executes clearEventLog for WarCopyButton. */
+export function clearEventLog(host: CopyButtonHost): void {
+  host.eventHistory.clear();
+}
+/** Executes applyUpdate for WarCopyButton. */
+export function applyUpdate(
+  host: CopyButtonHost,
+  patch: WarCopyUpdatePatch,
+): void {
+  if (host.paused) {
+    host.queuedPatch = { ...host.queuedPatch, ...patch };
+    return;
+  }
+  host.perfTracker.recordBatch();
+  if (patch.value !== undefined) host.value = patch.value;
+  if (patch.label !== undefined) host.label = patch.label;
+  if (patch.hint !== undefined) host.hint = patch.hint;
+  if (patch.values !== undefined) host.values = patch.values;
+  if (patch.rows !== undefined) host.rows = patch.rows;
+  if (patch.loading !== undefined) host.loading = patch.loading;
+  if (patch.invalid !== undefined) host.invalid = patch.invalid;
+  if (patch.partial !== undefined) host.partial = patch.partial;
+}
+/** Executes pause for WarCopyButton. */
+export function pause(host: CopyButtonHost): void {
+  host.paused = true;
+  host.activeClock.clearTimeout(host.feedbackTimer!);
+  host.feedbackTimer = undefined;
+}
+/** Executes resume for WarCopyButton. */
+export function resume(host: CopyButtonHost): void {
+  host.paused = false;
+  if (host.queuedPatch) {
+    const pending = host.queuedPatch;
+    host.queuedPatch = undefined;
+    host.applyUpdate(pending);
+  }
+}
