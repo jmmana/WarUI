@@ -178,9 +178,9 @@ export const WarDockManager = defineComponent({
     clock: { type: null as unknown as PropType<(() => number) | null> },
   },
   emits: {
-    'pane-close': (event: CustomEvent) => event instanceof CustomEvent,
     'pane-activate': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
+    'pane-close': (event: CustomEvent) => event instanceof CustomEvent,
     'pane-reorder': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'pane-dock': (event: CustomEvent<unknown>) => event instanceof CustomEvent,
@@ -286,11 +286,11 @@ export const WarDockManager = defineComponent({
         {
           ...attrs,
           ref: control,
-          'on:war-pane-close': (event: CustomEvent) => {
-            emit('pane-close', event);
-          },
           'on:war-pane-activate': (event: CustomEvent<unknown>) => {
             emit('pane-activate', event);
+          },
+          'on:war-pane-close': (event: CustomEvent) => {
+            emit('pane-close', event);
           },
           'on:war-pane-reorder': (event: CustomEvent<unknown>) => {
             emit('pane-reorder', event);

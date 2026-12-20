@@ -56,6 +56,13 @@ export function renderGroupPanel(
     [next[index], next[target]] = [next[target]!, next[index]!];
     commit(next);
   };
+  return applyRenderGroupPanelForRenderGroupPanel(config, active, move, labelOf, commit, allowed);
+}
+
+registerDataViewFeatures({ renderGroupPanel });
+
+/** Applies render group panel for render group panel for renderGroupPanel. */
+function applyRenderGroupPanelForRenderGroupPanel(config: WarDataViewGroupPanelConfig, active: WarDataViewGroupSpec[], move: (index: number, delta: number) => void, labelOf: (spec: WarDataViewGroupSpec) => string, commit: (next: WarDataViewGroupSpec[]) => void, allowed: WarDataViewGroupableField[]) {
   return html`<div
     part="group-panel"
     role="group"
@@ -63,18 +70,40 @@ export function renderGroupPanel(
     data-position=${config.position ?? 'top'}
   >
     <ul part="group-chips">
-      ${active.map(
-        (spec, index) =>
-          html`<li
+      ${applyRenderGroupPanel(active, move, labelOf, commit)}
+    </ul>
+    <select
+      part="group-add"
+      aria-label="Add group field"
+      @change=${(event: Event) => {
+      const select = event.target as HTMLSelectElement;
+      if (select.value) commit([...active, select.value]);
+      select.value = '';
+    } }
+    >
+      <option value="">Add field</option>
+      ${allowed.map(
+      (f) => html`<option value=${f.field} ?disabled=${active.includes(f.field)}>
+            ${f.label ?? f.field}
+          </option>`
+    )}
+    </select>
+  </div>`;
+}
+
+/** Applies render group panel for renderGroupPanel. */
+function applyRenderGroupPanel(active: WarDataViewGroupSpec[], move: (index: number, delta: number) => void, labelOf: (spec: WarDataViewGroupSpec) => string, commit: (next: WarDataViewGroupSpec[]) => void) {
+  return active.map(
+    (spec, index) => html`<li
             part="group-chip"
             tabindex="0"
             @keydown=${(event: KeyboardEvent) => {
-              if (!event.altKey) return;
-              if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-                event.preventDefault();
-                move(index, event.key === 'ArrowLeft' ? -1 : 1);
-              }
-            }}
+        if (!event.altKey) return;
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          move(index, event.key === 'ArrowLeft' ? -1 : 1);
+        }
+      } }
           >
             <span>${labelOf(spec)}</span>
             <button
@@ -100,27 +129,6 @@ export function renderGroupPanel(
             >
               &times;
             </button>
-          </li>`,
-      )}
-    </ul>
-    <select
-      part="group-add"
-      aria-label="Add group field"
-      @change=${(event: Event) => {
-        const select = event.target as HTMLSelectElement;
-        if (select.value) commit([...active, select.value]);
-        select.value = '';
-      }}
-    >
-      <option value="">Add field</option>
-      ${allowed.map(
-        (f) =>
-          html`<option value=${f.field} ?disabled=${active.includes(f.field)}>
-            ${f.label ?? f.field}
-          </option>`,
-      )}
-    </select>
-  </div>`;
+          </li>`
+  );
 }
-
-registerDataViewFeatures({ renderGroupPanel });

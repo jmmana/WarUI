@@ -12,10 +12,8 @@ interface Internals {
   text(key: string, values?: Record<string, unknown>): string;
 }
 
-function renderFloat(self: Internals, key: number): TemplateResult {
-  const pane = self.floats.get(key)!;
-  const name = self.paneName(key);
-  const item = self.items[key]!;
+/** Creates pointer drag handler to reposition a floating splitter pane. */
+function createFloatDragHandler(self: Internals, key: number, pane: { x: number; y: number; at: number }) {
   const move = (event: PointerEvent) => {
     const head = event.currentTarget as HTMLElement;
     const startX = event.clientX - pane.x;
@@ -30,14 +28,11 @@ function renderFloat(self: Internals, key: number): TemplateResult {
     head.addEventListener('pointermove', over);
     head.addEventListener('pointerup', end);
   };
-  return html`<div
-    class="float"
-    part="float"
-    role="dialog"
-    aria-label=${name}
-    data-key=${key}
-    style=${styleMap({ insetInlineStart: `${pane.x}px`, top: `${pane.y}px` })}
-    @keydown=${(event: KeyboardEvent) => {
+  return move;
+}
+
+/** Moves or docks back a floating splitter pane in response to keyboard arrows or Escape. */
+function handleFloatKeyDown(self: Internals, key: number, pane: { x: number; y: number; at: number }, event: KeyboardEvent): void {
       const by = event.shiftKey ? 40 : 10;
       const keys: Record<string, [number, number]> = {
         ArrowLeft: [-by, 0],
@@ -52,8 +47,22 @@ function renderFloat(self: Internals, key: number): TemplateResult {
           pane.x + keys[event.key]![0],
           pane.y + keys[event.key]![1],
         );
-      } else if (event.key === 'Escape') self.unfloat(key);
-    }}
+      } else if (event.key === 'Escape') self.unfloat(key)
+}
+
+function renderFloat(self: Internals, key: number): TemplateResult {
+  const pane = self.floats.get(key)!;
+  const name = self.paneName(key);
+  const item = self.items[key]!;
+  const move = createFloatDragHandler(self, key, pane);
+  return html`<div
+    class="float"
+    part="float"
+    role="dialog"
+    aria-label=${name}
+    data-key=${key}
+    style=${styleMap({ insetInlineStart: `${pane.x}px`, top: `${pane.y}px` })}
+    @keydown=${(event: KeyboardEvent) => handleFloatKeyDown(self, key, pane, event)}
     tabindex="0"
   >
     <div class="head" part="header" @pointerdown=${move}>

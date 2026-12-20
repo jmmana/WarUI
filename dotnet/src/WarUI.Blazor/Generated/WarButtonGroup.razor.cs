@@ -25,105 +25,7 @@ public partial class WarButtonGroup : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public string? Orientation { get; set; }
-    [Parameter] public bool? Attached { get; set; }
-    [Parameter] public string? Gap { get; set; }
-    [Parameter] public bool? Block { get; set; }
-    [Parameter] public bool? EqualWidth { get; set; }
-    [Parameter] public string? Size { get; set; }
-    [Parameter] public string? Variant { get; set; }
-    [Parameter] public string? Tone { get; set; }
-    [Parameter] public string? Appearance { get; set; }
-    [Parameter] public string? Responsive { get; set; }
-    [Parameter] public double? Breakpoint { get; set; }
-    [Parameter] public string? Overflow { get; set; }
-    [Parameter] public string? Separator { get; set; }
-    [Parameter] public bool? IconOnly { get; set; }
-    [Parameter] public string? Label { get; set; }
-    [Parameter] public bool? HideLabel { get; set; }
-    [Parameter] public string? Sticky { get; set; }
-    [Parameter] public double? StickyOffset { get; set; }
-    [Parameter] public bool? Floating { get; set; }
-    [Parameter] public string? Mode { get; set; }
-    [Parameter] public JsonElement? Value { get; set; }
-    [Parameter] public JsonElement? Values { get; set; }
-    [Parameter] public JsonElement? DefaultValue { get; set; }
-    [Parameter] public JsonElement? DefaultValues { get; set; }
-    [Parameter] public bool? Controlled { get; set; }
-    [Parameter] public bool? Required { get; set; }
-    [Parameter] public double? Min { get; set; }
-    [Parameter] public double? Max { get; set; }
-    [Parameter] public string? Indicator { get; set; }
-    [Parameter] public bool? Clearable { get; set; }
-    [Parameter] public string? Name { get; set; }
-    [Parameter] public bool? Disabled { get; set; }
-    [Parameter] public bool? ReadOnly { get; set; }
-    [Parameter] public string? DisabledReason { get; set; }
-    [Parameter] public bool? Loading { get; set; }
-    [Parameter] public double? TooltipDelay { get; set; }
-    [Parameter] public double? BadgeMax { get; set; }
-    [Parameter] public string? BadgePosition { get; set; }
-    [Parameter] public string? LabelOverflow { get; set; }
-    [Parameter] public string? ConfirmMode { get; set; }
-    [Parameter] public double? ActionTimeout { get; set; }
-    [Parameter] public double? RepeatDelay { get; set; }
-    [Parameter] public double? RepeatInterval { get; set; }
-    [Parameter] public double? UndoDuration { get; set; }
-    [Parameter] public JsonElement? ActionHandler { get; set; }
-    [Parameter] public string? MenuLabel { get; set; }
-    [Parameter] public string? OverflowLabel { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public string? NumberingSystem { get; set; }
-    [Parameter] public string? Calendar { get; set; }
-    [Parameter] public string? TimeZone { get; set; }
-    [Parameter] public string? Currency { get; set; }
-    [Parameter] public string? Unit { get; set; }
-    [Parameter] public string? UnitSystem { get; set; }
-    [Parameter] public string? Bidi { get; set; }
-    [Parameter] public bool? Isolate { get; set; }
-    [Parameter] public JsonElement? Abbreviate { get; set; }
-    [Parameter] public bool? PseudoLocale { get; set; }
-    [Parameter] public string? WritingMode { get; set; }
-    [Parameter] public string? LineHeight { get; set; }
-    [Parameter] public JsonElement? NumberFormat { get; set; }
-    [Parameter] public JsonElement? DateFormat { get; set; }
-    [Parameter] public JsonElement? Collator { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public string? Pattern { get; set; }
-    [Parameter] public JsonElement? MixedValues { get; set; }
-    [Parameter] public double? Page { get; set; }
-    [Parameter] public double? TotalPages { get; set; }
-    [Parameter] public double? SiblingCount { get; set; }
-    [Parameter] public string? RangeStart { get; set; }
-    [Parameter] public string? RangeEnd { get; set; }
-    [Parameter] public JsonElement? SplitMenu { get; set; }
-    [Parameter] public bool? SplitRemember { get; set; }
-    [Parameter] public bool? Roving { get; set; }
-    [Parameter] public bool? RovingWrap { get; set; }
-    [Parameter] public JsonElement? Shortcuts { get; set; }
-    [Parameter] public JsonElement? Options { get; set; }
-    [Parameter] public JsonElement? OptionFields { get; set; }
-    [Parameter] public string? PersistKey { get; set; }
-    [Parameter] public string? PersistStorage { get; set; }
-    [Parameter] public bool? Toolbar { get; set; }
-    [Parameter] public double? ToolbarPriority { get; set; }
-    [Parameter] public JsonElement? ToolbarRules { get; set; }
-    [Parameter] public bool? Interaction { get; set; }
-    [Parameter] public string? AnnounceLevel { get; set; }
-    [Parameter] public string? TextAlternative { get; set; }
-    [Parameter] public bool? ShowOnFocus { get; set; }
-    [Parameter] public string? Motion { get; set; }
-    [Parameter] public bool? TouchTargets { get; set; }
-    [Parameter] public bool? ForcedColors { get; set; }
-    [Parameter] public bool? PointerDisabled { get; set; }
-    [Parameter] public string? Theme { get; set; }
-    [Parameter] public string? Density { get; set; }
-    [Parameter] public string? Palette { get; set; }
-    [Parameter] public JsonElement? CustomPalette { get; set; }
-    [Parameter] public double? FontScale { get; set; }
-    [Parameter] public JsonElement? Tokens { get; set; }
-    [Parameter] public JsonElement? Brand { get; set; }
-    [Parameter] public string? Nonce { get; set; }
     [Parameter] public double? RenderBudget { get; set; }
     [Parameter] public double? MaxPoints { get; set; }
     [Parameter] public string? Sampling { get; set; }
@@ -144,6 +46,104 @@ public partial class WarButtonGroup : IAsyncDisposable
     [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public JsonElement? FocusReturn { get; set; }
     [Parameter] public JsonElement? ButtonFormatter { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? TouchTargets { get; set; }
+    [Parameter] public bool? ForcedColors { get; set; }
+    [Parameter] public bool? PointerDisabled { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Palette { get; set; }
+    [Parameter] public JsonElement? CustomPalette { get; set; }
+    [Parameter] public double? FontScale { get; set; }
+    [Parameter] public JsonElement? Tokens { get; set; }
+    [Parameter] public JsonElement? Brand { get; set; }
+    [Parameter] public string? Nonce { get; set; }
+    [Parameter] public string? Pattern { get; set; }
+    [Parameter] public JsonElement? MixedValues { get; set; }
+    [Parameter] public double? Page { get; set; }
+    [Parameter] public double? TotalPages { get; set; }
+    [Parameter] public double? SiblingCount { get; set; }
+    [Parameter] public string? RangeStart { get; set; }
+    [Parameter] public string? RangeEnd { get; set; }
+    [Parameter] public JsonElement? SplitMenu { get; set; }
+    [Parameter] public bool? SplitRemember { get; set; }
+    [Parameter] public bool? Roving { get; set; }
+    [Parameter] public bool? RovingWrap { get; set; }
+    [Parameter] public JsonElement? Shortcuts { get; set; }
+    [Parameter] public JsonElement? Options { get; set; }
+    [Parameter] public JsonElement? OptionFields { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public string? PersistStorage { get; set; }
+    [Parameter] public bool? Toolbar { get; set; }
+    [Parameter] public double? ToolbarPriority { get; set; }
+    [Parameter] public JsonElement? ToolbarRules { get; set; }
+    [Parameter] public bool? Interaction { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? UnitSystem { get; set; }
+    [Parameter] public string? Bidi { get; set; }
+    [Parameter] public bool? Isolate { get; set; }
+    [Parameter] public JsonElement? Abbreviate { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public string? LineHeight { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public JsonElement? Collator { get; set; }
+    [Parameter] public double? TooltipDelay { get; set; }
+    [Parameter] public double? BadgeMax { get; set; }
+    [Parameter] public string? BadgePosition { get; set; }
+    [Parameter] public string? LabelOverflow { get; set; }
+    [Parameter] public string? ConfirmMode { get; set; }
+    [Parameter] public double? ActionTimeout { get; set; }
+    [Parameter] public double? RepeatDelay { get; set; }
+    [Parameter] public double? RepeatInterval { get; set; }
+    [Parameter] public double? UndoDuration { get; set; }
+    [Parameter] public JsonElement? ActionHandler { get; set; }
+    [Parameter] public string? MenuLabel { get; set; }
+    [Parameter] public string? OverflowLabel { get; set; }
+    [Parameter] public bool? Floating { get; set; }
+    [Parameter] public string? Mode { get; set; }
+    [Parameter] public JsonElement? Value { get; set; }
+    [Parameter] public JsonElement? Values { get; set; }
+    [Parameter] public JsonElement? DefaultValue { get; set; }
+    [Parameter] public JsonElement? DefaultValues { get; set; }
+    [Parameter] public bool? Controlled { get; set; }
+    [Parameter] public bool? Required { get; set; }
+    [Parameter] public double? Min { get; set; }
+    [Parameter] public double? Max { get; set; }
+    [Parameter] public string? Indicator { get; set; }
+    [Parameter] public bool? Clearable { get; set; }
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public bool? ReadOnly { get; set; }
+    [Parameter] public string? DisabledReason { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? Orientation { get; set; }
+    [Parameter] public bool? Attached { get; set; }
+    [Parameter] public string? Gap { get; set; }
+    [Parameter] public bool? Block { get; set; }
+    [Parameter] public bool? EqualWidth { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? Tone { get; set; }
+    [Parameter] public string? Appearance { get; set; }
+    [Parameter] public string? Responsive { get; set; }
+    [Parameter] public double? Breakpoint { get; set; }
+    [Parameter] public string? Overflow { get; set; }
+    [Parameter] public string? Separator { get; set; }
+    [Parameter] public bool? IconOnly { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public bool? HideLabel { get; set; }
+    [Parameter] public string? Sticky { get; set; }
+    [Parameter] public double? StickyOffset { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelect { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBlocked { get; set; }
     [Parameter] public EventCallback<JsonElement> OnToggle { get; set; }
@@ -183,6 +183,85 @@ public partial class WarButtonGroup : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["render-budget"] = RenderBudget,
+        ["max-points"] = MaxPoints,
+        ["sampling"] = Sampling,
+        ["windowing"] = Windowing,
+        ["window-offset"] = WindowOffset,
+        ["animated"] = Animated,
+        ["lazy-parts"] = LazyParts,
+        ["shared-observers"] = SharedObservers,
+        ["lazy"] = Lazy,
+        ["empty-content"] = EmptyMessage,
+        ["partial"] = Partial,
+        ["partial-content"] = PartialContent,
+        ["invalid"] = Invalid,
+        ["invalid-content"] = InvalidContent,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["fixed-locale"] = FixedLocale,
+        ["announce-level"] = AnnounceLevel,
+        ["text-alternative"] = TextAlternative,
+        ["show-on-focus"] = ShowOnFocus,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
+        ["forced-colors"] = ForcedColors,
+        ["pointer-disabled"] = PointerDisabled,
+        ["theme"] = Theme,
+        ["density"] = Density,
+        ["palette"] = Palette,
+        ["font-scale"] = FontScale,
+        ["nonce"] = Nonce,
+        ["pattern"] = Pattern,
+        ["page"] = Page,
+        ["total-pages"] = TotalPages,
+        ["sibling-count"] = SiblingCount,
+        ["range-start"] = RangeStart,
+        ["range-end"] = RangeEnd,
+        ["split-remember"] = SplitRemember,
+        ["roving"] = Roving,
+        ["roving-wrap"] = RovingWrap,
+        ["persist-key"] = PersistKey,
+        ["persist-storage"] = PersistStorage,
+        ["toolbar"] = Toolbar,
+        ["toolbar-priority"] = ToolbarPriority,
+        ["interaction"] = Interaction,
+        ["locale"] = Locale,
+        ["numbering-system"] = NumberingSystem,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["unit-system"] = UnitSystem,
+        ["bidi"] = Bidi,
+        ["isolate"] = Isolate,
+        ["pseudo-locale"] = PseudoLocale,
+        ["writing-mode"] = WritingMode,
+        ["line-height"] = LineHeight,
+        ["tooltip-delay"] = TooltipDelay,
+        ["badge-max"] = BadgeMax,
+        ["badge-position"] = BadgePosition,
+        ["label-overflow"] = LabelOverflow,
+        ["confirm-mode"] = ConfirmMode,
+        ["action-timeout"] = ActionTimeout,
+        ["repeat-delay"] = RepeatDelay,
+        ["repeat-interval"] = RepeatInterval,
+        ["undo-duration"] = UndoDuration,
+        ["menu-label"] = MenuLabel,
+        ["overflow-label"] = OverflowLabel,
+        ["floating"] = Floating,
+        ["mode"] = Mode,
+        ["controlled"] = Controlled,
+        ["required"] = Required,
+        ["min"] = Min,
+        ["max"] = Max,
+        ["indicator"] = Indicator,
+        ["clearable"] = Clearable,
+        ["name"] = Name,
+        ["disabled"] = Disabled,
+        ["readonly"] = ReadOnly,
+        ["disabled-reason"] = DisabledReason,
+        ["loading"] = Loading,
         ["orientation"] = Orientation,
         ["attached"] = Attached,
         ["gap"] = Gap,
@@ -201,85 +280,6 @@ public partial class WarButtonGroup : IAsyncDisposable
         ["hide-label"] = HideLabel,
         ["sticky"] = Sticky,
         ["sticky-offset"] = StickyOffset,
-        ["floating"] = Floating,
-        ["mode"] = Mode,
-        ["controlled"] = Controlled,
-        ["required"] = Required,
-        ["min"] = Min,
-        ["max"] = Max,
-        ["indicator"] = Indicator,
-        ["clearable"] = Clearable,
-        ["name"] = Name,
-        ["disabled"] = Disabled,
-        ["readonly"] = ReadOnly,
-        ["disabled-reason"] = DisabledReason,
-        ["loading"] = Loading,
-        ["tooltip-delay"] = TooltipDelay,
-        ["badge-max"] = BadgeMax,
-        ["badge-position"] = BadgePosition,
-        ["label-overflow"] = LabelOverflow,
-        ["confirm-mode"] = ConfirmMode,
-        ["action-timeout"] = ActionTimeout,
-        ["repeat-delay"] = RepeatDelay,
-        ["repeat-interval"] = RepeatInterval,
-        ["undo-duration"] = UndoDuration,
-        ["menu-label"] = MenuLabel,
-        ["overflow-label"] = OverflowLabel,
-        ["locale"] = Locale,
-        ["numbering-system"] = NumberingSystem,
-        ["calendar"] = Calendar,
-        ["time-zone"] = TimeZone,
-        ["currency"] = Currency,
-        ["unit"] = Unit,
-        ["unit-system"] = UnitSystem,
-        ["bidi"] = Bidi,
-        ["isolate"] = Isolate,
-        ["pseudo-locale"] = PseudoLocale,
-        ["writing-mode"] = WritingMode,
-        ["line-height"] = LineHeight,
-        ["pattern"] = Pattern,
-        ["page"] = Page,
-        ["total-pages"] = TotalPages,
-        ["sibling-count"] = SiblingCount,
-        ["range-start"] = RangeStart,
-        ["range-end"] = RangeEnd,
-        ["split-remember"] = SplitRemember,
-        ["roving"] = Roving,
-        ["roving-wrap"] = RovingWrap,
-        ["persist-key"] = PersistKey,
-        ["persist-storage"] = PersistStorage,
-        ["toolbar"] = Toolbar,
-        ["toolbar-priority"] = ToolbarPriority,
-        ["interaction"] = Interaction,
-        ["announce-level"] = AnnounceLevel,
-        ["text-alternative"] = TextAlternative,
-        ["show-on-focus"] = ShowOnFocus,
-        ["motion"] = Motion,
-        ["touch-targets"] = TouchTargets,
-        ["forced-colors"] = ForcedColors,
-        ["pointer-disabled"] = PointerDisabled,
-        ["theme"] = Theme,
-        ["density"] = Density,
-        ["palette"] = Palette,
-        ["font-scale"] = FontScale,
-        ["nonce"] = Nonce,
-        ["render-budget"] = RenderBudget,
-        ["max-points"] = MaxPoints,
-        ["sampling"] = Sampling,
-        ["windowing"] = Windowing,
-        ["window-offset"] = WindowOffset,
-        ["animated"] = Animated,
-        ["lazy-parts"] = LazyParts,
-        ["shared-observers"] = SharedObservers,
-        ["lazy"] = Lazy,
-        ["empty-content"] = EmptyMessage,
-        ["partial"] = Partial,
-        ["partial-content"] = PartialContent,
-        ["invalid"] = Invalid,
-        ["invalid-content"] = InvalidContent,
-        ["resize-mode"] = ResizeMode,
-        ["min-size"] = MinSize,
-        ["fixed-locale"] = FixedLocale,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -326,105 +326,7 @@ public partial class WarButtonGroup : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["orientation"] = Orientation,
-            ["attached"] = Attached,
-            ["gap"] = Gap,
-            ["block"] = Block,
-            ["equalWidth"] = EqualWidth,
-            ["size"] = Size,
-            ["variant"] = Variant,
-            ["tone"] = Tone,
-            ["appearance"] = Appearance,
-            ["responsive"] = Responsive,
-            ["breakpoint"] = Breakpoint,
-            ["overflow"] = Overflow,
-            ["separator"] = Separator,
-            ["iconOnly"] = IconOnly,
-            ["label"] = Label,
-            ["hideLabel"] = HideLabel,
-            ["sticky"] = Sticky,
-            ["stickyOffset"] = StickyOffset,
-            ["floating"] = Floating,
-            ["mode"] = Mode,
-            ["value"] = Value,
-            ["values"] = Values,
-            ["defaultValue"] = DefaultValue,
-            ["defaultValues"] = DefaultValues,
-            ["controlled"] = Controlled,
-            ["required"] = Required,
-            ["min"] = Min,
-            ["max"] = Max,
-            ["indicator"] = Indicator,
-            ["clearable"] = Clearable,
-            ["name"] = Name,
-            ["disabled"] = Disabled,
-            ["readOnly"] = ReadOnly,
-            ["disabledReason"] = DisabledReason,
-            ["loading"] = Loading,
-            ["tooltipDelay"] = TooltipDelay,
-            ["badgeMax"] = BadgeMax,
-            ["badgePosition"] = BadgePosition,
-            ["labelOverflow"] = LabelOverflow,
-            ["confirmMode"] = ConfirmMode,
-            ["actionTimeout"] = ActionTimeout,
-            ["repeatDelay"] = RepeatDelay,
-            ["repeatInterval"] = RepeatInterval,
-            ["undoDuration"] = UndoDuration,
-            ["actionHandler"] = ActionHandler,
-            ["menuLabel"] = MenuLabel,
-            ["overflowLabel"] = OverflowLabel,
-            ["locale"] = Locale,
-            ["numberingSystem"] = NumberingSystem,
-            ["calendar"] = Calendar,
-            ["timeZone"] = TimeZone,
-            ["currency"] = Currency,
-            ["unit"] = Unit,
-            ["unitSystem"] = UnitSystem,
-            ["bidi"] = Bidi,
-            ["isolate"] = Isolate,
-            ["abbreviate"] = Abbreviate,
-            ["pseudoLocale"] = PseudoLocale,
-            ["writingMode"] = WritingMode,
-            ["lineHeight"] = LineHeight,
-            ["numberFormat"] = NumberFormat,
-            ["dateFormat"] = DateFormat,
-            ["collator"] = Collator,
             ["messages"] = Messages,
-            ["pattern"] = Pattern,
-            ["mixedValues"] = MixedValues,
-            ["page"] = Page,
-            ["totalPages"] = TotalPages,
-            ["siblingCount"] = SiblingCount,
-            ["rangeStart"] = RangeStart,
-            ["rangeEnd"] = RangeEnd,
-            ["splitMenu"] = SplitMenu,
-            ["splitRemember"] = SplitRemember,
-            ["roving"] = Roving,
-            ["rovingWrap"] = RovingWrap,
-            ["shortcuts"] = Shortcuts,
-            ["options"] = Options,
-            ["optionFields"] = OptionFields,
-            ["persistKey"] = PersistKey,
-            ["persistStorage"] = PersistStorage,
-            ["toolbar"] = Toolbar,
-            ["toolbarPriority"] = ToolbarPriority,
-            ["toolbarRules"] = ToolbarRules,
-            ["interaction"] = Interaction,
-            ["announceLevel"] = AnnounceLevel,
-            ["textAlternative"] = TextAlternative,
-            ["showOnFocus"] = ShowOnFocus,
-            ["motion"] = Motion,
-            ["touchTargets"] = TouchTargets,
-            ["forcedColors"] = ForcedColors,
-            ["pointerDisabled"] = PointerDisabled,
-            ["theme"] = Theme,
-            ["density"] = Density,
-            ["palette"] = Palette,
-            ["customPalette"] = CustomPalette,
-            ["fontScale"] = FontScale,
-            ["tokens"] = Tokens,
-            ["brand"] = Brand,
-            ["nonce"] = Nonce,
             ["renderBudget"] = RenderBudget,
             ["maxPoints"] = MaxPoints,
             ["sampling"] = Sampling,
@@ -445,6 +347,104 @@ public partial class WarButtonGroup : IAsyncDisposable
             ["clock"] = Clock,
             ["focusReturn"] = FocusReturn,
             ["buttonFormatter"] = ButtonFormatter,
+            ["announceLevel"] = AnnounceLevel,
+            ["textAlternative"] = TextAlternative,
+            ["showOnFocus"] = ShowOnFocus,
+            ["motion"] = Motion,
+            ["touchTargets"] = TouchTargets,
+            ["forcedColors"] = ForcedColors,
+            ["pointerDisabled"] = PointerDisabled,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["palette"] = Palette,
+            ["customPalette"] = CustomPalette,
+            ["fontScale"] = FontScale,
+            ["tokens"] = Tokens,
+            ["brand"] = Brand,
+            ["nonce"] = Nonce,
+            ["pattern"] = Pattern,
+            ["mixedValues"] = MixedValues,
+            ["page"] = Page,
+            ["totalPages"] = TotalPages,
+            ["siblingCount"] = SiblingCount,
+            ["rangeStart"] = RangeStart,
+            ["rangeEnd"] = RangeEnd,
+            ["splitMenu"] = SplitMenu,
+            ["splitRemember"] = SplitRemember,
+            ["roving"] = Roving,
+            ["rovingWrap"] = RovingWrap,
+            ["shortcuts"] = Shortcuts,
+            ["options"] = Options,
+            ["optionFields"] = OptionFields,
+            ["persistKey"] = PersistKey,
+            ["persistStorage"] = PersistStorage,
+            ["toolbar"] = Toolbar,
+            ["toolbarPriority"] = ToolbarPriority,
+            ["toolbarRules"] = ToolbarRules,
+            ["interaction"] = Interaction,
+            ["locale"] = Locale,
+            ["numberingSystem"] = NumberingSystem,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["unitSystem"] = UnitSystem,
+            ["bidi"] = Bidi,
+            ["isolate"] = Isolate,
+            ["abbreviate"] = Abbreviate,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["numberFormat"] = NumberFormat,
+            ["dateFormat"] = DateFormat,
+            ["collator"] = Collator,
+            ["tooltipDelay"] = TooltipDelay,
+            ["badgeMax"] = BadgeMax,
+            ["badgePosition"] = BadgePosition,
+            ["labelOverflow"] = LabelOverflow,
+            ["confirmMode"] = ConfirmMode,
+            ["actionTimeout"] = ActionTimeout,
+            ["repeatDelay"] = RepeatDelay,
+            ["repeatInterval"] = RepeatInterval,
+            ["undoDuration"] = UndoDuration,
+            ["actionHandler"] = ActionHandler,
+            ["menuLabel"] = MenuLabel,
+            ["overflowLabel"] = OverflowLabel,
+            ["floating"] = Floating,
+            ["mode"] = Mode,
+            ["value"] = Value,
+            ["values"] = Values,
+            ["defaultValue"] = DefaultValue,
+            ["defaultValues"] = DefaultValues,
+            ["controlled"] = Controlled,
+            ["required"] = Required,
+            ["min"] = Min,
+            ["max"] = Max,
+            ["indicator"] = Indicator,
+            ["clearable"] = Clearable,
+            ["name"] = Name,
+            ["disabled"] = Disabled,
+            ["readOnly"] = ReadOnly,
+            ["disabledReason"] = DisabledReason,
+            ["loading"] = Loading,
+            ["orientation"] = Orientation,
+            ["attached"] = Attached,
+            ["gap"] = Gap,
+            ["block"] = Block,
+            ["equalWidth"] = EqualWidth,
+            ["size"] = Size,
+            ["variant"] = Variant,
+            ["tone"] = Tone,
+            ["appearance"] = Appearance,
+            ["responsive"] = Responsive,
+            ["breakpoint"] = Breakpoint,
+            ["overflow"] = Overflow,
+            ["separator"] = Separator,
+            ["iconOnly"] = IconOnly,
+            ["label"] = Label,
+            ["hideLabel"] = HideLabel,
+            ["sticky"] = Sticky,
+            ["stickyOffset"] = StickyOffset,
         });
     }
 

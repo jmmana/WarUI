@@ -39,6 +39,57 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  height?: number;
+  legend?: WarChartLegendPosition;
+  selectionMode?: WarChartSelectionMode;
+  compare?: WarCandlestickChartSeries[] | undefined;
+  indicators?: WarCandlestickChartIndicator[];
+  alerts?: WarCandlestickChartAlert[] | undefined;
+  drawings?: WarCandlestickChartDrawing[];
+  tool?: WarCandlestickChartTool;
+  magnet?: boolean;
+  toolKeys?: boolean;
+  markers?: WarCandlestickChartMarker[] | undefined;
+  orders?: WarCandlestickChartOrder[] | undefined;
+  findPatterns?: boolean;
+  visibleCount?: number;
+  offset?: number;
+  zoomable?: boolean;
+  navigator?: boolean;
+  ranges?: string[] | undefined;
+  ohlcLegend?: boolean;
+  crosshair?: boolean;
+  replayAt?: number | null;
+  syncGroup?: string;
+  candleTemplate?: string;
+  summary?: boolean;
+  announceThreshold?: number;
+  announceInterval?: number;
+  names?: Record<string, string> | undefined;
+  eventMap?: Record<string, string> | undefined;
+  renderer?: 'auto' | 'svg' | 'canvas' | 'gpu';
+  autoThreshold?: number;
+  worker?: boolean;
+  workerFactory?: (() => object) | undefined;
+  preload?: WarCandlestickChartModuleName[] | undefined;
+  incremental?: boolean;
+  staticFallback?: boolean;
+  hydrated?: boolean;
+  tooltipTemplate?: ((candle: unknown, key: string) => unknown) | undefined;
+  legendTemplate?:
+    | ((
+        candle: {
+          open: number;
+          high: number;
+          low: number;
+          close: number;
+          volume: number;
+          time: string;
+        },
+        change: number,
+      ) => string)
+    | undefined;
+  tabularNumbers?: boolean;
   addEventListener?: {
     <K extends keyof WarCandlestickChartEventMap>(
       type: K,
@@ -94,57 +145,25 @@ type NativeElement = HTMLElement & {
   showGrid?: boolean;
   sessionLines?: boolean;
   watermark?: string;
-  compare?: WarCandlestickChartSeries[] | undefined;
-  indicators?: WarCandlestickChartIndicator[];
-  alerts?: WarCandlestickChartAlert[] | undefined;
-  drawings?: WarCandlestickChartDrawing[];
-  tool?: WarCandlestickChartTool;
-  magnet?: boolean;
-  toolKeys?: boolean;
-  markers?: WarCandlestickChartMarker[] | undefined;
-  orders?: WarCandlestickChartOrder[] | undefined;
-  findPatterns?: boolean;
-  visibleCount?: number;
-  offset?: number;
-  zoomable?: boolean;
-  navigator?: boolean;
-  ranges?: string[] | undefined;
-  ohlcLegend?: boolean;
-  crosshair?: boolean;
-  replayAt?: number | null;
-  syncGroup?: string;
-  candleTemplate?: string;
-  summary?: boolean;
-  announceThreshold?: number;
-  announceInterval?: number;
-  names?: Record<string, string> | undefined;
-  tabularNumbers?: boolean;
-  eventMap?: Record<string, string> | undefined;
-  renderer?: 'auto' | 'svg' | 'canvas' | 'gpu';
-  autoThreshold?: number;
-  worker?: boolean;
-  workerFactory?: (() => object) | undefined;
-  preload?: WarCandlestickChartModuleName[] | undefined;
-  incremental?: boolean;
-  staticFallback?: boolean;
-  hydrated?: boolean;
-  tooltipTemplate?: ((candle: unknown, key: string) => unknown) | undefined;
-  legendTemplate?:
-    | ((
-        candle: {
-          open: number;
-          high: number;
-          low: number;
-          close: number;
-          volume: number;
-          time: string;
-        },
-        change: number,
-      ) => string)
-    | undefined;
-  height?: number;
-  legend?: WarChartLegendPosition;
-  selectionMode?: WarChartSelectionMode;
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   data?: unknown[];
   labelField?: string;
   valueField?: string;
@@ -175,29 +194,49 @@ type NativeElement = HTMLElement & {
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  writingMode?: WarChartWritingMode;
-  lineHeight?: number | undefined;
-  lazy?: boolean;
 };
 
 export interface WarCandlestickChartProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'height'
+  | 'legend'
+  | 'selectionMode'
+  | 'compare'
+  | 'indicators'
+  | 'alerts'
+  | 'drawings'
+  | 'tool'
+  | 'magnet'
+  | 'toolKeys'
+  | 'markers'
+  | 'orders'
+  | 'findPatterns'
+  | 'visibleCount'
+  | 'offset'
+  | 'zoomable'
+  | 'navigator'
+  | 'ranges'
+  | 'ohlcLegend'
+  | 'crosshair'
+  | 'replayAt'
+  | 'syncGroup'
+  | 'candleTemplate'
+  | 'summary'
+  | 'announceThreshold'
+  | 'announceInterval'
+  | 'names'
+  | 'eventMap'
+  | 'renderer'
+  | 'autoThreshold'
+  | 'worker'
+  | 'workerFactory'
+  | 'preload'
+  | 'incremental'
+  | 'staticFallback'
+  | 'hydrated'
+  | 'tooltipTemplate'
+  | 'legendTemplate'
+  | 'tabularNumbers'
   | 'addEventListener'
   | 'fields'
   | 'adapter'
@@ -239,45 +278,25 @@ export interface WarCandlestickChartProps extends Omit<
   | 'showGrid'
   | 'sessionLines'
   | 'watermark'
-  | 'compare'
-  | 'indicators'
-  | 'alerts'
-  | 'drawings'
-  | 'tool'
-  | 'magnet'
-  | 'toolKeys'
-  | 'markers'
-  | 'orders'
-  | 'findPatterns'
-  | 'visibleCount'
-  | 'offset'
-  | 'zoomable'
-  | 'navigator'
-  | 'ranges'
-  | 'ohlcLegend'
-  | 'crosshair'
-  | 'replayAt'
-  | 'syncGroup'
-  | 'candleTemplate'
-  | 'summary'
-  | 'announceThreshold'
-  | 'announceInterval'
-  | 'names'
-  | 'tabularNumbers'
-  | 'eventMap'
-  | 'renderer'
-  | 'autoThreshold'
-  | 'worker'
-  | 'workerFactory'
-  | 'preload'
-  | 'incremental'
-  | 'staticFallback'
-  | 'hydrated'
-  | 'tooltipTemplate'
-  | 'legendTemplate'
-  | 'height'
-  | 'legend'
-  | 'selectionMode'
+  | 'frame'
+  | 'frameDuration'
+  | 'compareData'
+  | 'unit'
+  | 'valueFormat'
+  | 'formatter'
+  | 'locale'
+  | 'messages'
+  | 'theme'
+  | 'density'
+  | 'noAnimation'
+  | 'duration'
+  | 'stagger'
+  | 'patterns'
+  | 'gradient'
+  | 'exportName'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'lazy'
   | 'data'
   | 'labelField'
   | 'valueField'
@@ -308,25 +327,6 @@ export interface WarCandlestickChartProps extends Omit<
   | 'emptyText'
   | 'source'
   | 'frames'
-  | 'frame'
-  | 'frameDuration'
-  | 'compareData'
-  | 'unit'
-  | 'valueFormat'
-  | 'formatter'
-  | 'locale'
-  | 'messages'
-  | 'theme'
-  | 'density'
-  | 'noAnimation'
-  | 'duration'
-  | 'stagger'
-  | 'patterns'
-  | 'gradient'
-  | 'exportName'
-  | 'writingMode'
-  | 'lineHeight'
-  | 'lazy'
   | 'onItemClick'
   | 'onItemHover'
   | 'onItemMenu'
@@ -347,6 +347,57 @@ export interface WarCandlestickChartProps extends Omit<
   | 'toolbarContent'
   | 'staticContent'
 > {
+  height?: number;
+  legend?: WarChartLegendPosition;
+  selectionMode?: WarChartSelectionMode;
+  compare?: WarCandlestickChartSeries[] | undefined;
+  indicators?: WarCandlestickChartIndicator[];
+  alerts?: WarCandlestickChartAlert[] | undefined;
+  drawings?: WarCandlestickChartDrawing[];
+  tool?: WarCandlestickChartTool;
+  magnet?: boolean;
+  toolKeys?: boolean;
+  markers?: WarCandlestickChartMarker[] | undefined;
+  orders?: WarCandlestickChartOrder[] | undefined;
+  findPatterns?: boolean;
+  visibleCount?: number;
+  offset?: number;
+  zoomable?: boolean;
+  navigator?: boolean;
+  ranges?: string[] | undefined;
+  ohlcLegend?: boolean;
+  crosshair?: boolean;
+  replayAt?: number | null;
+  syncGroup?: string;
+  candleTemplate?: string;
+  summary?: boolean;
+  announceThreshold?: number;
+  announceInterval?: number;
+  names?: Record<string, string> | undefined;
+  eventMap?: Record<string, string> | undefined;
+  renderer?: 'auto' | 'svg' | 'canvas' | 'gpu';
+  autoThreshold?: number;
+  worker?: boolean;
+  workerFactory?: (() => object) | undefined;
+  preload?: WarCandlestickChartModuleName[] | undefined;
+  incremental?: boolean;
+  staticFallback?: boolean;
+  hydrated?: boolean;
+  tooltipTemplate?: ((candle: unknown, key: string) => unknown) | undefined;
+  legendTemplate?:
+    | ((
+        candle: {
+          open: number;
+          high: number;
+          low: number;
+          close: number;
+          volume: number;
+          time: string;
+        },
+        change: number,
+      ) => string)
+    | undefined;
+  tabularNumbers?: boolean;
   addEventListener?: {
     <K extends keyof WarCandlestickChartEventMap>(
       type: K,
@@ -402,57 +453,25 @@ export interface WarCandlestickChartProps extends Omit<
   showGrid?: boolean;
   sessionLines?: boolean;
   watermark?: string;
-  compare?: WarCandlestickChartSeries[] | undefined;
-  indicators?: WarCandlestickChartIndicator[];
-  alerts?: WarCandlestickChartAlert[] | undefined;
-  drawings?: WarCandlestickChartDrawing[];
-  tool?: WarCandlestickChartTool;
-  magnet?: boolean;
-  toolKeys?: boolean;
-  markers?: WarCandlestickChartMarker[] | undefined;
-  orders?: WarCandlestickChartOrder[] | undefined;
-  findPatterns?: boolean;
-  visibleCount?: number;
-  offset?: number;
-  zoomable?: boolean;
-  navigator?: boolean;
-  ranges?: string[] | undefined;
-  ohlcLegend?: boolean;
-  crosshair?: boolean;
-  replayAt?: number | null;
-  syncGroup?: string;
-  candleTemplate?: string;
-  summary?: boolean;
-  announceThreshold?: number;
-  announceInterval?: number;
-  names?: Record<string, string> | undefined;
-  tabularNumbers?: boolean;
-  eventMap?: Record<string, string> | undefined;
-  renderer?: 'auto' | 'svg' | 'canvas' | 'gpu';
-  autoThreshold?: number;
-  worker?: boolean;
-  workerFactory?: (() => object) | undefined;
-  preload?: WarCandlestickChartModuleName[] | undefined;
-  incremental?: boolean;
-  staticFallback?: boolean;
-  hydrated?: boolean;
-  tooltipTemplate?: ((candle: unknown, key: string) => unknown) | undefined;
-  legendTemplate?:
-    | ((
-        candle: {
-          open: number;
-          high: number;
-          low: number;
-          close: number;
-          volume: number;
-          time: string;
-        },
-        change: number,
-      ) => string)
-    | undefined;
-  height?: number;
-  legend?: WarChartLegendPosition;
-  selectionMode?: WarChartSelectionMode;
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   data?: unknown[];
   labelField?: string;
   valueField?: string;
@@ -483,25 +502,6 @@ export interface WarCandlestickChartProps extends Omit<
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  writingMode?: WarChartWritingMode;
-  lineHeight?: number | undefined;
-  lazy?: boolean;
   onItemClick?: (event: CustomEvent) => void;
   onItemHover?: (event: CustomEvent) => void;
   onItemMenu?: (event: CustomEvent) => void;
@@ -528,6 +528,45 @@ export const WarCandlestickChart = forwardRef<
   WarCandlestickChartProps
 >(function WarCandlestickChart(
   {
+    height,
+    legend,
+    selectionMode,
+    compare,
+    indicators,
+    alerts,
+    drawings,
+    tool,
+    magnet,
+    toolKeys,
+    markers,
+    orders,
+    findPatterns,
+    visibleCount,
+    offset,
+    zoomable,
+    navigator,
+    ranges,
+    ohlcLegend,
+    crosshair,
+    replayAt,
+    syncGroup,
+    candleTemplate,
+    summary,
+    announceThreshold,
+    announceInterval,
+    names,
+    eventMap,
+    renderer,
+    autoThreshold,
+    worker,
+    workerFactory,
+    preload,
+    incremental,
+    staticFallback,
+    hydrated,
+    tooltipTemplate,
+    legendTemplate,
+    tabularNumbers,
     addEventListener,
     fields,
     adapter,
@@ -569,45 +608,25 @@ export const WarCandlestickChart = forwardRef<
     showGrid,
     sessionLines,
     watermark,
-    compare,
-    indicators,
-    alerts,
-    drawings,
-    tool,
-    magnet,
-    toolKeys,
-    markers,
-    orders,
-    findPatterns,
-    visibleCount,
-    offset,
-    zoomable,
-    navigator,
-    ranges,
-    ohlcLegend,
-    crosshair,
-    replayAt,
-    syncGroup,
-    candleTemplate,
-    summary,
-    announceThreshold,
-    announceInterval,
-    names,
-    tabularNumbers,
-    eventMap,
-    renderer,
-    autoThreshold,
-    worker,
-    workerFactory,
-    preload,
-    incremental,
-    staticFallback,
-    hydrated,
-    tooltipTemplate,
-    legendTemplate,
-    height,
-    legend,
-    selectionMode,
+    frame,
+    frameDuration,
+    compareData,
+    unit,
+    valueFormat,
+    formatter,
+    locale,
+    messages,
+    theme,
+    density,
+    noAnimation,
+    duration,
+    stagger,
+    patterns,
+    gradient,
+    exportName,
+    writingMode,
+    lineHeight,
+    lazy,
     data,
     labelField,
     valueField,
@@ -638,25 +657,6 @@ export const WarCandlestickChart = forwardRef<
     emptyText,
     source,
     frames,
-    frame,
-    frameDuration,
-    compareData,
-    unit,
-    valueFormat,
-    formatter,
-    locale,
-    messages,
-    theme,
-    density,
-    noAnimation,
-    duration,
-    stagger,
-    patterns,
-    gradient,
-    exportName,
-    writingMode,
-    lineHeight,
-    lazy,
     onItemClick,
     onItemHover,
     onItemMenu,
@@ -687,6 +687,47 @@ export const WarCandlestickChart = forwardRef<
   useLayoutEffect(() => {
     const node = element.current;
     if (!node) return;
+    if (height !== undefined) node.height = height;
+    if (legend !== undefined) node.legend = legend;
+    if (selectionMode !== undefined) node.selectionMode = selectionMode;
+    if (compare !== undefined) node.compare = compare;
+    if (indicators !== undefined) node.indicators = indicators;
+    if (alerts !== undefined) node.alerts = alerts;
+    if (drawings !== undefined) node.drawings = drawings;
+    if (tool !== undefined) node.tool = tool;
+    if (magnet !== undefined) node.magnet = magnet;
+    if (toolKeys !== undefined) node.toolKeys = toolKeys;
+    if (markers !== undefined) node.markers = markers;
+    if (orders !== undefined) node.orders = orders;
+    if (findPatterns !== undefined) node.findPatterns = findPatterns;
+    if (visibleCount !== undefined) node.visibleCount = visibleCount;
+    if (offset !== undefined) node.offset = offset;
+    if (zoomable !== undefined) node.zoomable = zoomable;
+    if (navigator !== undefined) node.navigator = navigator;
+    if (ranges !== undefined) node.ranges = ranges;
+    if (ohlcLegend !== undefined) node.ohlcLegend = ohlcLegend;
+    if (crosshair !== undefined) node.crosshair = crosshair;
+    if (replayAt !== undefined) node.replayAt = replayAt;
+    if (syncGroup !== undefined) node.syncGroup = syncGroup;
+    if (candleTemplate !== undefined) node.candleTemplate = candleTemplate;
+    if (summary !== undefined) node.summary = summary;
+    if (announceThreshold !== undefined)
+      node.announceThreshold = announceThreshold;
+    if (announceInterval !== undefined)
+      node.announceInterval = announceInterval;
+    if (names !== undefined) node.names = names;
+    if (eventMap !== undefined) node.eventMap = eventMap;
+    if (renderer !== undefined) node.renderer = renderer;
+    if (autoThreshold !== undefined) node.autoThreshold = autoThreshold;
+    if (worker !== undefined) node.worker = worker;
+    if (workerFactory !== undefined) node.workerFactory = workerFactory;
+    if (preload !== undefined) node.preload = preload;
+    if (incremental !== undefined) node.incremental = incremental;
+    if (staticFallback !== undefined) node.staticFallback = staticFallback;
+    if (hydrated !== undefined) node.hydrated = hydrated;
+    if (tooltipTemplate !== undefined) node.tooltipTemplate = tooltipTemplate;
+    if (legendTemplate !== undefined) node.legendTemplate = legendTemplate;
+    if (tabularNumbers !== undefined) node.tabularNumbers = tabularNumbers;
     if (addEventListener !== undefined)
       node.addEventListener = addEventListener;
     if (fields !== undefined) node.fields = fields;
@@ -729,47 +770,25 @@ export const WarCandlestickChart = forwardRef<
     if (showGrid !== undefined) node.showGrid = showGrid;
     if (sessionLines !== undefined) node.sessionLines = sessionLines;
     if (watermark !== undefined) node.watermark = watermark;
-    if (compare !== undefined) node.compare = compare;
-    if (indicators !== undefined) node.indicators = indicators;
-    if (alerts !== undefined) node.alerts = alerts;
-    if (drawings !== undefined) node.drawings = drawings;
-    if (tool !== undefined) node.tool = tool;
-    if (magnet !== undefined) node.magnet = magnet;
-    if (toolKeys !== undefined) node.toolKeys = toolKeys;
-    if (markers !== undefined) node.markers = markers;
-    if (orders !== undefined) node.orders = orders;
-    if (findPatterns !== undefined) node.findPatterns = findPatterns;
-    if (visibleCount !== undefined) node.visibleCount = visibleCount;
-    if (offset !== undefined) node.offset = offset;
-    if (zoomable !== undefined) node.zoomable = zoomable;
-    if (navigator !== undefined) node.navigator = navigator;
-    if (ranges !== undefined) node.ranges = ranges;
-    if (ohlcLegend !== undefined) node.ohlcLegend = ohlcLegend;
-    if (crosshair !== undefined) node.crosshair = crosshair;
-    if (replayAt !== undefined) node.replayAt = replayAt;
-    if (syncGroup !== undefined) node.syncGroup = syncGroup;
-    if (candleTemplate !== undefined) node.candleTemplate = candleTemplate;
-    if (summary !== undefined) node.summary = summary;
-    if (announceThreshold !== undefined)
-      node.announceThreshold = announceThreshold;
-    if (announceInterval !== undefined)
-      node.announceInterval = announceInterval;
-    if (names !== undefined) node.names = names;
-    if (tabularNumbers !== undefined) node.tabularNumbers = tabularNumbers;
-    if (eventMap !== undefined) node.eventMap = eventMap;
-    if (renderer !== undefined) node.renderer = renderer;
-    if (autoThreshold !== undefined) node.autoThreshold = autoThreshold;
-    if (worker !== undefined) node.worker = worker;
-    if (workerFactory !== undefined) node.workerFactory = workerFactory;
-    if (preload !== undefined) node.preload = preload;
-    if (incremental !== undefined) node.incremental = incremental;
-    if (staticFallback !== undefined) node.staticFallback = staticFallback;
-    if (hydrated !== undefined) node.hydrated = hydrated;
-    if (tooltipTemplate !== undefined) node.tooltipTemplate = tooltipTemplate;
-    if (legendTemplate !== undefined) node.legendTemplate = legendTemplate;
-    if (height !== undefined) node.height = height;
-    if (legend !== undefined) node.legend = legend;
-    if (selectionMode !== undefined) node.selectionMode = selectionMode;
+    if (frame !== undefined) node.frame = frame;
+    if (frameDuration !== undefined) node.frameDuration = frameDuration;
+    if (compareData !== undefined) node.compareData = compareData;
+    if (unit !== undefined) node.unit = unit;
+    if (valueFormat !== undefined) node.valueFormat = valueFormat;
+    if (formatter !== undefined) node.formatter = formatter;
+    if (locale !== undefined) node.locale = locale;
+    if (messages !== undefined) node.messages = messages;
+    if (theme !== undefined) node.theme = theme;
+    if (density !== undefined) node.density = density;
+    if (noAnimation !== undefined) node.noAnimation = noAnimation;
+    if (duration !== undefined) node.duration = duration;
+    if (stagger !== undefined) node.stagger = stagger;
+    if (patterns !== undefined) node.patterns = patterns;
+    if (gradient !== undefined) node.gradient = gradient;
+    if (exportName !== undefined) node.exportName = exportName;
+    if (writingMode !== undefined) node.writingMode = writingMode;
+    if (lineHeight !== undefined) node.lineHeight = lineHeight;
+    if (lazy !== undefined) node.lazy = lazy;
     if (data !== undefined) node.data = data;
     if (labelField !== undefined) node.labelField = labelField;
     if (valueField !== undefined) node.valueField = valueField;
@@ -800,25 +819,6 @@ export const WarCandlestickChart = forwardRef<
     if (emptyText !== undefined) node.emptyText = emptyText;
     if (source !== undefined) node.source = source;
     if (frames !== undefined) node.frames = frames;
-    if (frame !== undefined) node.frame = frame;
-    if (frameDuration !== undefined) node.frameDuration = frameDuration;
-    if (compareData !== undefined) node.compareData = compareData;
-    if (unit !== undefined) node.unit = unit;
-    if (valueFormat !== undefined) node.valueFormat = valueFormat;
-    if (formatter !== undefined) node.formatter = formatter;
-    if (locale !== undefined) node.locale = locale;
-    if (messages !== undefined) node.messages = messages;
-    if (theme !== undefined) node.theme = theme;
-    if (density !== undefined) node.density = density;
-    if (noAnimation !== undefined) node.noAnimation = noAnimation;
-    if (duration !== undefined) node.duration = duration;
-    if (stagger !== undefined) node.stagger = stagger;
-    if (patterns !== undefined) node.patterns = patterns;
-    if (gradient !== undefined) node.gradient = gradient;
-    if (exportName !== undefined) node.exportName = exportName;
-    if (writingMode !== undefined) node.writingMode = writingMode;
-    if (lineHeight !== undefined) node.lineHeight = lineHeight;
-    if (lazy !== undefined) node.lazy = lazy;
     const handleonItemClick = (event: Event) => {
       onItemClick?.(event as CustomEvent);
     };

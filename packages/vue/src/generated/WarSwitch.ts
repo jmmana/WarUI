@@ -9,6 +9,104 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  clock?: (() => number) | undefined;
+  adapter?: 'boolean' | 'number' | 'yesno' | 'onoff';
+  customAdapter?:
+    | {
+        toModel(data: unknown): boolean;
+        fromModel(checked: boolean): unknown;
+      }
+    | undefined;
+  messages?: { [key: string]: string } | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  count?: number | undefined;
+  countForms?: { [category: string]: string } | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  calendar?: string;
+  numberingSystem?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  amount?: number | undefined;
+  currency?: string;
+  unit?: string;
+  collator?: Intl.CollatorOptions | undefined;
+  abbreviate?: boolean;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: number;
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  brand?: string;
+  palette?: string;
+  fontScale?: number;
+  tokens?: { [name: string]: string } | undefined;
+  announceLevel?: 'off' | 'state' | 'verbose';
+  textAlternative?: boolean;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  ssr?: boolean;
+  progressive?: boolean;
+  conflictRule?: 'stored' | 'default' | 'newest';
+  updatedAt?: number;
+  lazyParts?: boolean;
+  print?: boolean;
+  failSafe?: '' | 'on' | 'off';
+  timeZone?: string;
+  locale?: string;
+  keymap?: string;
+  enterToggles?: boolean;
+  draggable?: boolean;
+  flickVelocity?: number;
+  holdToToggle?: boolean;
+  holdDuration?: number;
+  debounce?: number;
+  lock?: number;
+  beforeChange?:
+    ((detail: WarSwitchChangeDetail) => boolean | Promise<boolean>) | undefined;
+  states?: boolean;
+  haptics?: boolean;
+  sound?: boolean;
+  shortcut?: string;
+  touchTarget?: number;
+  size?: 'sm' | 'md' | 'lg';
+  tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  renderBudget?: number;
+  maxPoints?: number;
+  emptyContent?: string;
+  resizeMode?: 'none' | 'auto';
+  minSize?: number;
+  showDiagnostics?: boolean;
+  color?: string;
+  shape?: 'pill' | 'square' | 'rounded';
+  thumbTemplate?: ((state: string) => string) | undefined;
+  loading?: boolean;
+  variant?: 'switch' | 'row' | 'segmented' | 'cell';
+  options?: string;
+  animation?: 'none' | 'slide' | 'fade';
+  duration?: number;
+  tooltip?: string;
+  helpText?: string;
+  legend?: string;
+  master?: boolean;
+  dependsOn?: string;
+  exclusive?: boolean;
+  presets?: { [name: string]: { [member: string]: boolean } } | undefined;
+  filter?: string;
+  showModified?: boolean;
+  modifiedLabel?: string;
+  locked?: boolean;
+  lockReason?: string;
+  schedule?: string;
+  autoOff?: number;
+  autosave?: string;
+  submitAs?: 'mapped' | 'boolean' | 'onoff';
+  pattern?: '' | 'theme' | 'consent' | 'flags' | 'permissions' | 'device';
+  conflict?: 'server' | 'local' | 'ask';
+  trackHistory?: boolean;
+  testing?: boolean;
+  persistKey?: string;
+  syncTabs?: boolean;
+  offlineQueue?: boolean;
+  optimistic?: boolean;
   checked?: boolean;
   defaultChecked?: boolean | undefined;
   indeterminate?: boolean;
@@ -47,255 +145,12 @@ type NativeElement = HTMLElement & {
   offIcon?: string;
   labelPosition?: 'start' | 'end' | 'top' | 'bottom';
   description?: string;
-  color?: string;
-  shape?: 'pill' | 'square' | 'rounded';
-  thumbTemplate?: ((state: string) => string) | undefined;
-  loading?: boolean;
-  variant?: 'switch' | 'row' | 'segmented' | 'cell';
-  options?: string;
-  animation?: 'none' | 'slide' | 'fade';
-  duration?: number;
-  tooltip?: string;
-  helpText?: string;
-  legend?: string;
-  master?: boolean;
-  dependsOn?: string;
-  exclusive?: boolean;
-  presets?: { [name: string]: { [member: string]: boolean } } | undefined;
-  filter?: string;
-  showModified?: boolean;
-  modifiedLabel?: string;
-  locked?: boolean;
-  lockReason?: string;
-  schedule?: string;
-  autoOff?: number;
-  autosave?: string;
-  submitAs?: 'mapped' | 'boolean' | 'onoff';
-  pattern?: '' | 'theme' | 'consent' | 'flags' | 'permissions' | 'device';
-  conflict?: 'server' | 'local' | 'ask';
-  trackHistory?: boolean;
-  testing?: boolean;
-  persistKey?: string;
-  syncTabs?: boolean;
-  offlineQueue?: boolean;
-  optimistic?: boolean;
-  ssr?: boolean;
-  progressive?: boolean;
-  conflictRule?: 'stored' | 'default' | 'newest';
-  updatedAt?: number;
-  lazyParts?: boolean;
-  print?: boolean;
-  failSafe?: '' | 'on' | 'off';
-  timeZone?: string;
-  locale?: string;
-  keymap?: string;
-  enterToggles?: boolean;
-  draggable?: boolean;
-  flickVelocity?: number;
-  holdToToggle?: boolean;
-  holdDuration?: number;
-  debounce?: number;
-  lock?: number;
-  beforeChange?:
-    ((detail: WarSwitchChangeDetail) => boolean | Promise<boolean>) | undefined;
-  states?: boolean;
-  haptics?: boolean;
-  sound?: boolean;
-  shortcut?: string;
-  touchTarget?: number;
-  size?: 'sm' | 'md' | 'lg';
-  tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
-  renderBudget?: number;
-  maxPoints?: number;
-  emptyContent?: string;
-  resizeMode?: 'none' | 'auto';
-  minSize?: number;
-  showDiagnostics?: boolean;
-  clock?: (() => number) | undefined;
-  adapter?: 'boolean' | 'number' | 'yesno' | 'onoff';
-  customAdapter?:
-    | {
-        toModel(data: unknown): boolean;
-        fromModel(checked: boolean): unknown;
-      }
-    | undefined;
-  messages?: { [key: string]: string } | undefined;
-  numberFormat?: Intl.NumberFormatOptions | undefined;
-  count?: number | undefined;
-  countForms?: { [category: string]: string } | undefined;
-  dateFormat?: Intl.DateTimeFormatOptions | undefined;
-  calendar?: string;
-  numberingSystem?: string;
-  bidi?: 'auto' | 'ltr' | 'rtl';
-  amount?: number | undefined;
-  currency?: string;
-  unit?: string;
-  collator?: Intl.CollatorOptions | undefined;
-  abbreviate?: boolean;
-  pseudoLocale?: boolean;
-  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
-  lineHeight?: number;
-  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
-  brand?: string;
-  palette?: string;
-  fontScale?: number;
-  tokens?: { [name: string]: string } | undefined;
-  announceLevel?: 'off' | 'state' | 'verbose';
-  textAlternative?: boolean;
-  showOnFocus?: boolean;
-  motion?: 'auto' | 'reduce' | 'full';
-  touchTargets?: boolean;
 };
 
 export const WarSwitch = defineComponent({
   name: 'WarSwitch',
   inheritAttrs: false,
   props: {
-    checked: { type: Boolean, default: undefined },
-    defaultChecked: { type: null as unknown as PropType<boolean | undefined> },
-    indeterminate: { type: Boolean, default: undefined },
-    triState: { type: Boolean, default: undefined },
-    cycle: String,
-    resolveMode: {
-      type: null as unknown as PropType<'on' | 'off' | 'previous'>,
-    },
-    modelValue: String,
-    onValue: { type: null as unknown as PropType<unknown> },
-    offValue: { type: null as unknown as PropType<unknown> },
-    unsetValue: { type: null as unknown as PropType<unknown> },
-    name: String,
-    disabled: { type: Boolean, default: undefined },
-    readOnly: { type: Boolean, default: undefined },
-    reason: String,
-    showReason: { type: Boolean, default: undefined },
-    required: { type: Boolean, default: undefined },
-    invalid: { type: Boolean, default: undefined },
-    error: String,
-    validateOn: {
-      type: null as unknown as PropType<
-        'change' | 'blur' | 'submit' | 'manual'
-      >,
-    },
-    controlled: { type: Boolean, default: undefined },
-    group: String,
-    groupLabel: String,
-    confirmChange: {
-      type: null as unknown as PropType<'none' | 'any' | 'on' | 'off'>,
-    },
-    confirmMessage: String,
-    confirmHandler: {
-      type: null as unknown as PropType<
-        | ((detail: {
-            checked: boolean;
-            indeterminate: boolean;
-            state: 'on' | 'off' | 'mixed';
-          }) => boolean | Promise<boolean>)
-        | undefined
-      >,
-    },
-    density: {
-      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
-    },
-    onLabel: String,
-    offLabel: String,
-    onIcon: String,
-    offIcon: String,
-    labelPosition: {
-      type: null as unknown as PropType<'start' | 'end' | 'top' | 'bottom'>,
-    },
-    description: String,
-    color: String,
-    shape: { type: null as unknown as PropType<'pill' | 'square' | 'rounded'> },
-    thumbTemplate: {
-      type: null as unknown as PropType<
-        ((state: string) => string) | undefined
-      >,
-    },
-    loading: { type: Boolean, default: undefined },
-    variant: {
-      type: null as unknown as PropType<
-        'switch' | 'row' | 'segmented' | 'cell'
-      >,
-    },
-    options: String,
-    animation: { type: null as unknown as PropType<'none' | 'slide' | 'fade'> },
-    duration: Number,
-    tooltip: String,
-    helpText: String,
-    legend: String,
-    master: { type: Boolean, default: undefined },
-    dependsOn: String,
-    exclusive: { type: Boolean, default: undefined },
-    presets: {
-      type: null as unknown as PropType<
-        { [name: string]: { [member: string]: boolean } } | undefined
-      >,
-    },
-    filter: String,
-    showModified: { type: Boolean, default: undefined },
-    modifiedLabel: String,
-    locked: { type: Boolean, default: undefined },
-    lockReason: String,
-    schedule: String,
-    autoOff: Number,
-    autosave: String,
-    submitAs: {
-      type: null as unknown as PropType<'mapped' | 'boolean' | 'onoff'>,
-    },
-    pattern: {
-      type: null as unknown as PropType<
-        '' | 'theme' | 'consent' | 'flags' | 'permissions' | 'device'
-      >,
-    },
-    conflict: { type: null as unknown as PropType<'server' | 'local' | 'ask'> },
-    trackHistory: { type: Boolean, default: undefined },
-    testing: { type: Boolean, default: undefined },
-    persistKey: String,
-    syncTabs: { type: Boolean, default: undefined },
-    offlineQueue: { type: Boolean, default: undefined },
-    optimistic: { type: Boolean, default: undefined },
-    ssr: { type: Boolean, default: undefined },
-    progressive: { type: Boolean, default: undefined },
-    conflictRule: {
-      type: null as unknown as PropType<'stored' | 'default' | 'newest'>,
-    },
-    updatedAt: Number,
-    lazyParts: { type: Boolean, default: undefined },
-    print: { type: Boolean, default: undefined },
-    failSafe: { type: null as unknown as PropType<'' | 'on' | 'off'> },
-    timeZone: String,
-    locale: String,
-    keymap: String,
-    enterToggles: { type: Boolean, default: undefined },
-    draggable: { type: Boolean, default: undefined },
-    flickVelocity: Number,
-    holdToToggle: { type: Boolean, default: undefined },
-    holdDuration: Number,
-    debounce: Number,
-    lock: Number,
-    beforeChange: {
-      type: null as unknown as PropType<
-        | ((detail: WarSwitchChangeDetail) => boolean | Promise<boolean>)
-        | undefined
-      >,
-    },
-    states: { type: Boolean, default: undefined },
-    haptics: { type: Boolean, default: undefined },
-    sound: { type: Boolean, default: undefined },
-    shortcut: String,
-    touchTarget: Number,
-    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
-    tone: {
-      type: null as unknown as PropType<
-        'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'
-      >,
-    },
-    renderBudget: Number,
-    maxPoints: Number,
-    emptyContent: String,
-    resizeMode: { type: null as unknown as PropType<'none' | 'auto'> },
-    minSize: Number,
-    showDiagnostics: { type: Boolean, default: undefined },
     clock: { type: null as unknown as PropType<(() => number) | undefined> },
     adapter: {
       type: null as unknown as PropType<
@@ -361,6 +216,151 @@ export const WarSwitch = defineComponent({
     showOnFocus: { type: Boolean, default: undefined },
     motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
     touchTargets: { type: Boolean, default: undefined },
+    ssr: { type: Boolean, default: undefined },
+    progressive: { type: Boolean, default: undefined },
+    conflictRule: {
+      type: null as unknown as PropType<'stored' | 'default' | 'newest'>,
+    },
+    updatedAt: Number,
+    lazyParts: { type: Boolean, default: undefined },
+    print: { type: Boolean, default: undefined },
+    failSafe: { type: null as unknown as PropType<'' | 'on' | 'off'> },
+    timeZone: String,
+    locale: String,
+    keymap: String,
+    enterToggles: { type: Boolean, default: undefined },
+    draggable: { type: Boolean, default: undefined },
+    flickVelocity: Number,
+    holdToToggle: { type: Boolean, default: undefined },
+    holdDuration: Number,
+    debounce: Number,
+    lock: Number,
+    beforeChange: {
+      type: null as unknown as PropType<
+        | ((detail: WarSwitchChangeDetail) => boolean | Promise<boolean>)
+        | undefined
+      >,
+    },
+    states: { type: Boolean, default: undefined },
+    haptics: { type: Boolean, default: undefined },
+    sound: { type: Boolean, default: undefined },
+    shortcut: String,
+    touchTarget: Number,
+    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
+    tone: {
+      type: null as unknown as PropType<
+        'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'
+      >,
+    },
+    renderBudget: Number,
+    maxPoints: Number,
+    emptyContent: String,
+    resizeMode: { type: null as unknown as PropType<'none' | 'auto'> },
+    minSize: Number,
+    showDiagnostics: { type: Boolean, default: undefined },
+    color: String,
+    shape: { type: null as unknown as PropType<'pill' | 'square' | 'rounded'> },
+    thumbTemplate: {
+      type: null as unknown as PropType<
+        ((state: string) => string) | undefined
+      >,
+    },
+    loading: { type: Boolean, default: undefined },
+    variant: {
+      type: null as unknown as PropType<
+        'switch' | 'row' | 'segmented' | 'cell'
+      >,
+    },
+    options: String,
+    animation: { type: null as unknown as PropType<'none' | 'slide' | 'fade'> },
+    duration: Number,
+    tooltip: String,
+    helpText: String,
+    legend: String,
+    master: { type: Boolean, default: undefined },
+    dependsOn: String,
+    exclusive: { type: Boolean, default: undefined },
+    presets: {
+      type: null as unknown as PropType<
+        { [name: string]: { [member: string]: boolean } } | undefined
+      >,
+    },
+    filter: String,
+    showModified: { type: Boolean, default: undefined },
+    modifiedLabel: String,
+    locked: { type: Boolean, default: undefined },
+    lockReason: String,
+    schedule: String,
+    autoOff: Number,
+    autosave: String,
+    submitAs: {
+      type: null as unknown as PropType<'mapped' | 'boolean' | 'onoff'>,
+    },
+    pattern: {
+      type: null as unknown as PropType<
+        '' | 'theme' | 'consent' | 'flags' | 'permissions' | 'device'
+      >,
+    },
+    conflict: { type: null as unknown as PropType<'server' | 'local' | 'ask'> },
+    trackHistory: { type: Boolean, default: undefined },
+    testing: { type: Boolean, default: undefined },
+    persistKey: String,
+    syncTabs: { type: Boolean, default: undefined },
+    offlineQueue: { type: Boolean, default: undefined },
+    optimistic: { type: Boolean, default: undefined },
+    checked: { type: Boolean, default: undefined },
+    defaultChecked: { type: null as unknown as PropType<boolean | undefined> },
+    indeterminate: { type: Boolean, default: undefined },
+    triState: { type: Boolean, default: undefined },
+    cycle: String,
+    resolveMode: {
+      type: null as unknown as PropType<'on' | 'off' | 'previous'>,
+    },
+    modelValue: String,
+    onValue: { type: null as unknown as PropType<unknown> },
+    offValue: { type: null as unknown as PropType<unknown> },
+    unsetValue: { type: null as unknown as PropType<unknown> },
+    name: String,
+    disabled: { type: Boolean, default: undefined },
+    readOnly: { type: Boolean, default: undefined },
+    reason: String,
+    showReason: { type: Boolean, default: undefined },
+    required: { type: Boolean, default: undefined },
+    invalid: { type: Boolean, default: undefined },
+    error: String,
+    validateOn: {
+      type: null as unknown as PropType<
+        'change' | 'blur' | 'submit' | 'manual'
+      >,
+    },
+    controlled: { type: Boolean, default: undefined },
+    group: String,
+    groupLabel: String,
+    confirmChange: {
+      type: null as unknown as PropType<'none' | 'any' | 'on' | 'off'>,
+    },
+    confirmMessage: String,
+    confirmHandler: {
+      type: null as unknown as PropType<
+        | ((detail: {
+            checked: boolean;
+            indeterminate: boolean;
+            state: 'on' | 'off' | 'mixed';
+          }) => boolean | Promise<boolean>)
+        | undefined
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
+    onLabel: String,
+    offLabel: String,
+    onIcon: String,
+    offIcon: String,
+    labelPosition: {
+      type: null as unknown as PropType<'start' | 'end' | 'top' | 'bottom'>,
+    },
+    description: String,
   },
   emits: {
     key: (event: CustomEvent<{ key: string; action: string }>) =>
@@ -407,83 +407,44 @@ export const WarSwitch = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.checked !== undefined) node.checked = props.checked;
-        if (props.defaultChecked !== undefined)
-          node.defaultChecked = props.defaultChecked;
-        if (props.indeterminate !== undefined)
-          node.indeterminate = props.indeterminate;
-        if (props.triState !== undefined) node.triState = props.triState;
-        if (props.cycle !== undefined) node.cycle = props.cycle;
-        if (props.resolveMode !== undefined)
-          node.resolveMode = props.resolveMode;
-        if (props.modelValue !== undefined) node.value = props.modelValue;
-        if (props.onValue !== undefined) node.onValue = props.onValue;
-        if (props.offValue !== undefined) node.offValue = props.offValue;
-        if (props.unsetValue !== undefined) node.unsetValue = props.unsetValue;
-        if (props.name !== undefined) node.name = props.name;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
-        if (props.reason !== undefined) node.reason = props.reason;
-        if (props.showReason !== undefined) node.showReason = props.showReason;
-        if (props.required !== undefined) node.required = props.required;
-        if (props.invalid !== undefined) node.invalid = props.invalid;
-        if (props.error !== undefined) node.error = props.error;
-        if (props.validateOn !== undefined) node.validateOn = props.validateOn;
-        if (props.controlled !== undefined) node.controlled = props.controlled;
-        if (props.group !== undefined) node.group = props.group;
-        if (props.groupLabel !== undefined) node.groupLabel = props.groupLabel;
-        if (props.confirmChange !== undefined)
-          node.confirmChange = props.confirmChange;
-        if (props.confirmMessage !== undefined)
-          node.confirmMessage = props.confirmMessage;
-        if (props.confirmHandler !== undefined)
-          node.confirmHandler = props.confirmHandler;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.onLabel !== undefined) node.onLabel = props.onLabel;
-        if (props.offLabel !== undefined) node.offLabel = props.offLabel;
-        if (props.onIcon !== undefined) node.onIcon = props.onIcon;
-        if (props.offIcon !== undefined) node.offIcon = props.offIcon;
-        if (props.labelPosition !== undefined)
-          node.labelPosition = props.labelPosition;
-        if (props.description !== undefined)
-          node.description = props.description;
-        if (props.color !== undefined) node.color = props.color;
-        if (props.shape !== undefined) node.shape = props.shape;
-        if (props.thumbTemplate !== undefined)
-          node.thumbTemplate = props.thumbTemplate;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.options !== undefined) node.options = props.options;
-        if (props.animation !== undefined) node.animation = props.animation;
-        if (props.duration !== undefined) node.duration = props.duration;
-        if (props.tooltip !== undefined) node.tooltip = props.tooltip;
-        if (props.helpText !== undefined) node.helpText = props.helpText;
-        if (props.legend !== undefined) node.legend = props.legend;
-        if (props.master !== undefined) node.master = props.master;
-        if (props.dependsOn !== undefined) node.dependsOn = props.dependsOn;
-        if (props.exclusive !== undefined) node.exclusive = props.exclusive;
-        if (props.presets !== undefined) node.presets = props.presets;
-        if (props.filter !== undefined) node.filter = props.filter;
-        if (props.showModified !== undefined)
-          node.showModified = props.showModified;
-        if (props.modifiedLabel !== undefined)
-          node.modifiedLabel = props.modifiedLabel;
-        if (props.locked !== undefined) node.locked = props.locked;
-        if (props.lockReason !== undefined) node.lockReason = props.lockReason;
-        if (props.schedule !== undefined) node.schedule = props.schedule;
-        if (props.autoOff !== undefined) node.autoOff = props.autoOff;
-        if (props.autosave !== undefined) node.autosave = props.autosave;
-        if (props.submitAs !== undefined) node.submitAs = props.submitAs;
-        if (props.pattern !== undefined) node.pattern = props.pattern;
-        if (props.conflict !== undefined) node.conflict = props.conflict;
-        if (props.trackHistory !== undefined)
-          node.trackHistory = props.trackHistory;
-        if (props.testing !== undefined) node.testing = props.testing;
-        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
-        if (props.syncTabs !== undefined) node.syncTabs = props.syncTabs;
-        if (props.offlineQueue !== undefined)
-          node.offlineQueue = props.offlineQueue;
-        if (props.optimistic !== undefined) node.optimistic = props.optimistic;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.adapter !== undefined) node.adapter = props.adapter;
+        if (props.customAdapter !== undefined)
+          node.customAdapter = props.customAdapter;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.count !== undefined) node.count = props.count;
+        if (props.countForms !== undefined) node.countForms = props.countForms;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.bidi !== undefined) node.bidi = props.bidi;
+        if (props.amount !== undefined) node.amount = props.amount;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.collator !== undefined) node.collator = props.collator;
+        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.brand !== undefined) node.brand = props.brand;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
+        if (props.tokens !== undefined) node.tokens = props.tokens;
+        if (props.announceLevel !== undefined)
+          node.announceLevel = props.announceLevel;
+        if (props.textAlternative !== undefined)
+          node.textAlternative = props.textAlternative;
+        if (props.showOnFocus !== undefined)
+          node.showOnFocus = props.showOnFocus;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.touchTargets !== undefined)
+          node.touchTargets = props.touchTargets;
         if (props.ssr !== undefined) node.ssr = props.ssr;
         if (props.progressive !== undefined)
           node.progressive = props.progressive;
@@ -526,44 +487,83 @@ export const WarSwitch = defineComponent({
         if (props.minSize !== undefined) node.minSize = props.minSize;
         if (props.showDiagnostics !== undefined)
           node.showDiagnostics = props.showDiagnostics;
-        if (props.clock !== undefined) node.clock = props.clock;
-        if (props.adapter !== undefined) node.adapter = props.adapter;
-        if (props.customAdapter !== undefined)
-          node.customAdapter = props.customAdapter;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.numberFormat !== undefined)
-          node.numberFormat = props.numberFormat;
-        if (props.count !== undefined) node.count = props.count;
-        if (props.countForms !== undefined) node.countForms = props.countForms;
-        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
-        if (props.calendar !== undefined) node.calendar = props.calendar;
-        if (props.numberingSystem !== undefined)
-          node.numberingSystem = props.numberingSystem;
-        if (props.bidi !== undefined) node.bidi = props.bidi;
-        if (props.amount !== undefined) node.amount = props.amount;
-        if (props.currency !== undefined) node.currency = props.currency;
-        if (props.unit !== undefined) node.unit = props.unit;
-        if (props.collator !== undefined) node.collator = props.collator;
-        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
-        if (props.pseudoLocale !== undefined)
-          node.pseudoLocale = props.pseudoLocale;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.brand !== undefined) node.brand = props.brand;
-        if (props.palette !== undefined) node.palette = props.palette;
-        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
-        if (props.tokens !== undefined) node.tokens = props.tokens;
-        if (props.announceLevel !== undefined)
-          node.announceLevel = props.announceLevel;
-        if (props.textAlternative !== undefined)
-          node.textAlternative = props.textAlternative;
-        if (props.showOnFocus !== undefined)
-          node.showOnFocus = props.showOnFocus;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.touchTargets !== undefined)
-          node.touchTargets = props.touchTargets;
+        if (props.color !== undefined) node.color = props.color;
+        if (props.shape !== undefined) node.shape = props.shape;
+        if (props.thumbTemplate !== undefined)
+          node.thumbTemplate = props.thumbTemplate;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.options !== undefined) node.options = props.options;
+        if (props.animation !== undefined) node.animation = props.animation;
+        if (props.duration !== undefined) node.duration = props.duration;
+        if (props.tooltip !== undefined) node.tooltip = props.tooltip;
+        if (props.helpText !== undefined) node.helpText = props.helpText;
+        if (props.legend !== undefined) node.legend = props.legend;
+        if (props.master !== undefined) node.master = props.master;
+        if (props.dependsOn !== undefined) node.dependsOn = props.dependsOn;
+        if (props.exclusive !== undefined) node.exclusive = props.exclusive;
+        if (props.presets !== undefined) node.presets = props.presets;
+        if (props.filter !== undefined) node.filter = props.filter;
+        if (props.showModified !== undefined)
+          node.showModified = props.showModified;
+        if (props.modifiedLabel !== undefined)
+          node.modifiedLabel = props.modifiedLabel;
+        if (props.locked !== undefined) node.locked = props.locked;
+        if (props.lockReason !== undefined) node.lockReason = props.lockReason;
+        if (props.schedule !== undefined) node.schedule = props.schedule;
+        if (props.autoOff !== undefined) node.autoOff = props.autoOff;
+        if (props.autosave !== undefined) node.autosave = props.autosave;
+        if (props.submitAs !== undefined) node.submitAs = props.submitAs;
+        if (props.pattern !== undefined) node.pattern = props.pattern;
+        if (props.conflict !== undefined) node.conflict = props.conflict;
+        if (props.trackHistory !== undefined)
+          node.trackHistory = props.trackHistory;
+        if (props.testing !== undefined) node.testing = props.testing;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.syncTabs !== undefined) node.syncTabs = props.syncTabs;
+        if (props.offlineQueue !== undefined)
+          node.offlineQueue = props.offlineQueue;
+        if (props.optimistic !== undefined) node.optimistic = props.optimistic;
+        if (props.checked !== undefined) node.checked = props.checked;
+        if (props.defaultChecked !== undefined)
+          node.defaultChecked = props.defaultChecked;
+        if (props.indeterminate !== undefined)
+          node.indeterminate = props.indeterminate;
+        if (props.triState !== undefined) node.triState = props.triState;
+        if (props.cycle !== undefined) node.cycle = props.cycle;
+        if (props.resolveMode !== undefined)
+          node.resolveMode = props.resolveMode;
+        if (props.modelValue !== undefined) node.value = props.modelValue;
+        if (props.onValue !== undefined) node.onValue = props.onValue;
+        if (props.offValue !== undefined) node.offValue = props.offValue;
+        if (props.unsetValue !== undefined) node.unsetValue = props.unsetValue;
+        if (props.name !== undefined) node.name = props.name;
+        if (props.disabled !== undefined) node.disabled = props.disabled;
+        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
+        if (props.reason !== undefined) node.reason = props.reason;
+        if (props.showReason !== undefined) node.showReason = props.showReason;
+        if (props.required !== undefined) node.required = props.required;
+        if (props.invalid !== undefined) node.invalid = props.invalid;
+        if (props.error !== undefined) node.error = props.error;
+        if (props.validateOn !== undefined) node.validateOn = props.validateOn;
+        if (props.controlled !== undefined) node.controlled = props.controlled;
+        if (props.group !== undefined) node.group = props.group;
+        if (props.groupLabel !== undefined) node.groupLabel = props.groupLabel;
+        if (props.confirmChange !== undefined)
+          node.confirmChange = props.confirmChange;
+        if (props.confirmMessage !== undefined)
+          node.confirmMessage = props.confirmMessage;
+        if (props.confirmHandler !== undefined)
+          node.confirmHandler = props.confirmHandler;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.onLabel !== undefined) node.onLabel = props.onLabel;
+        if (props.offLabel !== undefined) node.offLabel = props.offLabel;
+        if (props.onIcon !== undefined) node.onIcon = props.onIcon;
+        if (props.offIcon !== undefined) node.offIcon = props.offIcon;
+        if (props.labelPosition !== undefined)
+          node.labelPosition = props.labelPosition;
+        if (props.description !== undefined)
+          node.description = props.description;
       },
       { flush: 'post' },
     );

@@ -1,14 +1,14 @@
 import { t as e } from "./warui-clipboard-paste.mjs";
 import { t } from "./warui-local-data.mjs";
 import { t as n } from "./warui-spreadsheet-formulas.mjs";
-// ../gemini-lote3/packages/core/dist/grid/clipboard-copy.js
+// packages/core/dist/grid/clipboard-copy.js
 function r(e) {
 	return /[\t\r\n"]/u.test(e) ? `"${e.replaceAll("\"", "\"\"")}"` : e;
 }
 function i(e) {
 	return e == null ? "" : e instanceof Date ? Number.isNaN(e.getTime()) ? "" : e.toISOString() : typeof e == "number" ? Number.isFinite(e) ? String(e) : "" : t(e);
 }
-// ../gemini-lote3/packages/core/dist/grid/series-detection.js
+// packages/core/dist/grid/series-detection.js
 var a = [
 	"number",
 	"date",
@@ -148,7 +148,7 @@ function v(e, t = {}) {
 		if (i) return i;
 	}
 }
-// ../gemini-lote3/packages/core/dist/grid/element-spreadsheet.js
+// packages/core/dist/grid/element-spreadsheet.js
 function y(e, t) {
 	let n = Math.max(t.row - e.bottom, 0), r = Math.max(e.top - t.row, 0), i = Math.max(t.col - e.right, 0), a = Math.max(e.left - t.col, 0);
 	return Math.max(n, r) >= Math.max(i, a) ? {

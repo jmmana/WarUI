@@ -1,4 +1,4 @@
-// packages/components/dist/components/sparkline/sparkline-core.js
+// packages/components/dist/components/sparkline/sparkline-core-part-1.js
 var e = (e) => e.replace(/\p{Nd}/gu, (e) => {
 	let t = e.codePointAt(0), n = t;
 	for (; t - n < 9 && /\p{Nd}/u.test(String.fromCodePoint(n - 1));) n--;
@@ -84,55 +84,6 @@ function a(e) {
 	for (let r of e) r !== null && (r < t && (t = r), r > n && (n = r));
 	return t > n ? [0, 1] : [t, n];
 }
-function o(e, t = "first") {
-	let n = e.flatMap((e) => e.y === null ? [] : [e.y]);
-	if (!n.length) return;
-	let [r, i] = a(n), o = n.at(-1), s = n[0], c = t === "previous" ? n.at(-2) ?? o : s, l = o - c;
-	return {
-		count: n.length,
-		first: s,
-		last: o,
-		min: r,
-		max: i,
-		delta: l,
-		ratio: c === 0 ? null : l / Math.abs(c)
-	};
-}
-var s = (e) => Math.round(e * 100) / 100, c = ([e, t]) => `${s(e)} ${s(t)}`;
-function l(e, t = "linear", n = 1) {
-	if (!e.length) return "";
-	let r = `M${c(e[0])}`;
-	for (let i = 1; i < e.length; i++) {
-		let a = e[i], o = e[i - 1];
-		if (t === "step") r += `H${s(a[0])}V${s(a[1])}`;
-		else if (t === "smooth") {
-			let t = e[i - 2] ?? o, s = e[i + 1] ?? a, l = n / 6;
-			r += `C${c([o[0] + (a[0] - t[0]) * l, o[1] + (a[1] - t[1]) * l])} ${c([a[0] - (s[0] - o[0]) * l, a[1] - (s[1] - o[1]) * l])} ${c(a)}`;
-		} else r += `L${c(a)}`;
-	}
-	return r;
-}
-function u(e, t, n, r) {
-	return `M${s(e)} ${s(t)}h${s(n)}v${s(r)}h${s(-n)}Z`;
-}
-function d(e, t, n, r) {
-	return e === "square" ? u(t - r, n - r, r * 2, r * 2) : e === "diamond" ? `M${c([t, n - r * 1.3])}L${c([t + r * 1.3, n])}L${c([t, n + r * 1.3])}L${c([t - r * 1.3, n])}Z` : e === "triangle" ? `M${c([t, n - r * 1.2])}L${c([t + r * 1.2, n + r])}L${c([t - r * 1.2, n + r])}Z` : `M${c([t - r, n])}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
-}
-function f(e, t, n, r, i) {
-	let a = (r) => [e + n * Math.sin(r * 2 * Math.PI), t - n * Math.cos(r * 2 * Math.PI)];
-	return i - r >= .9999 ? d("circle", e, t, n) : `M${c([e, t])}L${c(a(r))}A${s(n)} ${s(n)} 0 ${+(i - r > .5)} 1 ${c(a(i))}Z`;
-}
-function p(e, t = {}) {
-	let { width: r = 120, height: i = 32, type: o = "line" } = t, c = n(e).filter((e) => e.y !== null), [d, f] = a(c.map((e) => e.y)), [p, m] = a(c.map((e) => e.x)), h = o === "bar" ? Math.min(0, d) : d, g = (e) => 2 + (e - p) / (m - p || 1) * (r - 4), _ = (e) => i - 2 - (e - h) / (f - h || 1) * (i - 4), v = c.map((e) => [g(e.x), _(e.y)]), y = "";
-	if (o === "bar") {
-		let e = (r - 4) / (c.length || 1);
-		y = v.map(([, t], n) => `<path fill="currentColor" d="${u(2 + n * e, t, e * .8, i - 2 - t)}"/>`).join("");
-	} else if (v.length) {
-		let e = l(v);
-		o === "area" && (y = `<path fill="currentColor" fill-opacity="0.2" d="${e}V${i - 2}H${s(v[0][0])}Z"/>`), y += `<path fill="none" stroke="currentColor" stroke-width="1.5" d="${e}"/>`;
-	}
-	return `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${(t.label ?? "").replace(/[&<>"]/g, (e) => `&#${e.charCodeAt(0)};`)}" width="${r}" height="${i}" viewBox="0 0 ${r} ${i}">${y}</svg>`;
-}
 // packages/components/dist/components/chart-kit/chart-fields.js
-var m = (e) => n([e])[0].y, h = (e, t) => t.split(".").reduce((e, t) => e?.[t], e);
-export { r as a, u as c, p as d, o as f, a as i, d as l, m as n, l as o, i as r, n as s, h as t, f as u };
+var o = (e) => n([e])[0].y, s = (e, t) => t.split(".").reduce((e, t) => e?.[t], e);
+export { r as a, a as i, o as n, n as o, i as r, s as t };

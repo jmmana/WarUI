@@ -35,48 +35,54 @@ export function createGraphQLProvider(
         base.offset = index * size;
         base.limit = size;
       }
-      const variables = options.mapVariables?.(base, query) ?? base;
-      options.onVariables?.(variables);
-      const response = await (options.fetch ?? fetch)(options.endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...options.headers },
-        body: JSON.stringify({ query: options.document, variables }),
-        signal,
-      });
-      if (!response.ok)
-        throw Object.assign(new Error(`HTTP ${response.status}`), {
-          status: response.status,
-        });
-      const body = (await response.json()) as {
-        data?: unknown;
-        errors?: WarDataViewGraphQLError[];
-      };
-      const errors = body.errors ?? [];
-      if (body.data === null || body.data === undefined)
-        throw Object.assign(
-          new Error(errors[0]?.message ?? 'GraphQL request failed'),
-          { code: 'graphql' },
-        );
-      if (errors.length) options.onWarning?.(errors);
-      const items = (options.selectItems ?? ((data) => walk(data, 'items')))(
-        body.data,
-      );
-      if (!Array.isArray(items))
-        throw Object.assign(
-          new Error('GraphQL selectItems must return an array'),
-          {
-            code: 'schema',
-          },
-        );
-      if (style === 'cursor') {
-        const end = options.selectCursor?.(body.data);
-        if (typeof end === 'string') cursors.set(index + 1, end);
-      }
-      const total = options.selectTotal?.(body.data);
+      const { items, total } = await computeVariables(options, base, query, signal, style, cursors, index);
       return {
         items: items as WarDataViewItem[],
         total: typeof total === 'number' ? total : null,
       };
     },
   };
+}
+
+/** Computes variables for createGraphQLProvider. */
+async function computeVariables(options: WarDataViewGraphQLOptions, base: Record<string, unknown>, query: Readonly<Record<string, unknown>>, signal: AbortSignal, style: string, cursors: Map<number, string | null>, index: number) {
+  const variables = options.mapVariables?.(base, query) ?? base;
+  options.onVariables?.(variables);
+  const response = await (options.fetch ?? fetch)(options.endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options.headers },
+    body: JSON.stringify({ query: options.document, variables }),
+    signal,
+  });
+  if (!response.ok)
+    throw Object.assign(new Error(`HTTP ${response.status}`), {
+      status: response.status,
+    });
+  const body = (await response.json()) as {
+    data?: unknown;
+    errors?: WarDataViewGraphQLError[];
+  };
+  const errors = body.errors ?? [];
+  if (body.data === null || body.data === undefined)
+    throw Object.assign(
+      new Error(errors[0]?.message ?? 'GraphQL request failed'),
+      { code: 'graphql' }
+    );
+  if (errors.length) options.onWarning?.(errors);
+  const items = (options.selectItems ?? ((data) => walk(data, 'items')))(
+    body.data
+  );
+  if (!Array.isArray(items))
+    throw Object.assign(
+      new Error('GraphQL selectItems must return an array'),
+      {
+        code: 'schema',
+      }
+    );
+  if (style === 'cursor') {
+    const end = options.selectCursor?.(body.data);
+    if (typeof end === 'string') cursors.set(index + 1, end);
+  }
+  const total = options.selectTotal?.(body.data);
+  return { items, total };
 }

@@ -238,6 +238,7 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public bool? CacheResults { get; set; }
     [Parameter] public bool? Paged { get; set; }
+    [Parameter] public JsonElement? RequestCache { get; set; }
     [Parameter] public bool? RestoreScroll { get; set; }
     [Parameter] public bool? Instrument { get; set; }
     [Parameter] public bool? Unstyled { get; set; }
@@ -258,7 +259,6 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public JsonElement? NormalizeSearch { get; set; }
     [Parameter] public bool? IndexSearch { get; set; }
     [Parameter] public double? LoadMoreThreshold { get; set; }
-    [Parameter] public JsonElement? RequestCache { get; set; }
     [Parameter] public double? StaleAfter { get; set; }
     [Parameter] public string? Preload { get; set; }
     [Parameter] public double? PreloadDelay { get; set; }
@@ -884,6 +884,7 @@ public partial class WarSelect : IAsyncDisposable
             ["loading"] = Loading,
             ["cacheResults"] = CacheResults,
             ["paged"] = Paged,
+            ["requestCache"] = RequestCache,
             ["restoreScroll"] = RestoreScroll,
             ["instrument"] = Instrument,
             ["unstyled"] = Unstyled,
@@ -904,7 +905,6 @@ public partial class WarSelect : IAsyncDisposable
             ["normalizeSearch"] = NormalizeSearch,
             ["indexSearch"] = IndexSearch,
             ["loadMoreThreshold"] = LoadMoreThreshold,
-            ["requestCache"] = RequestCache,
             ["staleAfter"] = StaleAfter,
             ["preload"] = Preload,
             ["preloadDelay"] = PreloadDelay,

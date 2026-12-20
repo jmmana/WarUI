@@ -1,0 +1,79 @@
+import type { WarElement } from '../../base/war-element.js';
+import type { WarAlert } from './war-alert.js';
+import { nothing } from 'lit';
+import { LocalizeController } from '../../controllers/localize-controller.js';
+import type { WarAlertAction } from './actions.js';
+import type { PlacementController } from './placement.js';
+import type { RulesController } from './rules.js';
+import { SeverityContext } from './severity-context.js';
+import type { WarAlertSeverity } from './severity.js';
+
+/** Protected and private members of WarAlert used by the split modules. */
+export interface AlertHostExtras {
+  feature<T>(name: string): T | undefined;
+  renderFeature(name: string, ...args: unknown[]): unknown;
+  emit<T>(name: string, detail?: T, options?: CustomEventInit<T>): boolean;
+  performUpdate(): void;
+  readonly direction: 'ltr' | 'rtl';
+  readonly disposables: Set<() => void>;
+  confirming: WarAlertAction | undefined;
+  overflowOpen: boolean;
+  failed: boolean;
+  firstMessage: number;
+  composing: boolean;
+  validationText: string;
+  rateLimited: boolean;
+  expiredActions: string[];
+  waiting: boolean;
+  paused: boolean;
+  lifecycle: "closed" | "entering" | "open" | "exiting";
+  localize: LocalizeController;
+  severityContext: SeverityContext;
+  iconImages: Set<HTMLImageElement>;
+  failedImages: WeakSet<HTMLImageElement>;
+  readonly rules: RulesController | undefined;
+  readonly placer: PlacementController | undefined;
+  appliedTokens: string[];
+  returnFocus: HTMLElement | null;
+  pendingClose: boolean;
+  wasVisible: boolean;
+  realized: boolean;
+  announceCount: number;
+  focusables(): HTMLElement[];
+  readonly locale: string;
+  syncTokens(): void;
+  partTestId(suffix: string): string | undefined;
+  onKeyDown: (event: KeyboardEvent) => void;
+  onCompositionStart: () => void;
+  onCompositionEnd: () => void;
+  focusOnOpen(): void;
+  focusOnClose(): void;
+  releaseResources(): void;
+  renderBody(): import("lit").TemplateResult<1> | typeof nothing;
+  effectiveDuration(): number;
+  setLifecycle(next: 'closed' | 'entering' | 'open' | 'exiting'): void;
+  readonly requestedSeverity: string | undefined;
+  onDismiss: () => void;
+  onSeverityRegistered: (event: Event) => void;
+  onIconError: (event: Event) => void;
+  onIconLoad: (event: Event) => void;
+  clearIconListeners(): void;
+  syncIconListeners(): void;
+  onIconSlot: () => void;
+  readonly target: Element | null;
+  renderIcon(defaultIcon: string): import("lit").TemplateResult<1>;
+  severityLabel(name: string, definition: Readonly<WarAlertSeverity>): string;
+  moreLabel(): string;
+  lessLabel(): string;
+  clamped(): boolean;
+  renderMessages(): import("lit").TemplateResult<1> | typeof nothing;
+  renderSecondary(): import("lit").TemplateResult<1>;
+}
+
+/** WarAlert as the split modules see it. */
+export type AlertHost = Pick<WarAlert, keyof WarAlert> & AlertHostExtras;
+
+/** Gives the split modules typed access to the element. */
+export function getAlertHost(element: WarElement): AlertHost {
+  return element as unknown as AlertHost;
+}

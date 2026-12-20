@@ -1,0 +1,78 @@
+import { getAnchorHost } from './anchor-host.js';
+import { AnchorBaseScrolling } from './anchor-base-scrolling.js';
+
+/** Copying links, read tracking and events of the anchor. */
+export abstract class AnchorBaseReadState extends AnchorBaseScrolling {
+  /** Copies the address of a section. */
+  async copy(id: string): Promise<boolean> {
+    const host = getAnchorHost(this);
+    try {
+      await navigator.clipboard.writeText(this.hrefOf(id));
+      host.note = host.getText('copied');
+      this.applyInteraction('copy', id);
+      return true;
+    } catch (error) {
+      this.emitValue('error', { id, error: String(error) });
+      return false;
+    }
+  }
+
+  private applyMarkRead(id: string): void {
+    const host = getAnchorHost(this);
+    if (host.read.has(id)) return;
+    host.read.add(id);
+    if (host.persistKey)
+      try {
+        localStorage.setItem(
+          `war-anchor:${host.persistKey}`,
+          JSON.stringify([...host.read]),
+        );
+      } catch {
+        /* storage disabled */
+      }
+    this.requestUpdate();
+  }
+
+  private applyRead(): void {
+    const host = getAnchorHost(this);
+    if (!host.persistKey) return;
+    try {
+      host.read = new Set(
+        JSON.parse(
+          localStorage.getItem(`war-anchor:${host.persistKey}`) ?? '[]',
+        ) as string[],
+      );
+    } catch {
+      host.read = new Set();
+    }
+  }
+
+  /** Forgets which sections were read. */
+  resetRead(): void {
+    const host = getAnchorHost(this);
+    host.read.clear();
+    try {
+      localStorage.removeItem(`war-anchor:${host.persistKey}`);
+    } catch {
+      /* storage disabled */
+    }
+    this.requestUpdate();
+  }
+
+  private emitValue(name: string, detail: unknown, cancelable = false): boolean {
+    const host = getAnchorHost(this);
+    this.eventLog.push({
+      type: `war-${name}`,
+      detail,
+      at: host.clock?.() ?? Date.now(),
+    });
+    if (this.eventLog.length > 50) this.eventLog.shift();
+    return this.emit(name, detail, { cancelable });
+  }
+
+  private applyInteraction(type: string, id: string): void {
+    const host = getAnchorHost(this);
+    host.stats.set(id, (host.stats.get(id) ?? 0) + 1);
+    this.emitValue('interaction', { type, id });
+  }
+}

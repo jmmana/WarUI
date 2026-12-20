@@ -64,6 +64,53 @@ function snapshotOf<T>(
   };
 }
 
+interface FormBindingState<T> {
+  lastDirty: boolean;
+  pending: { hasValue: boolean; value: T | undefined };
+}
+
+/** Reports a dirty-state change to the binding callback. */
+function notifyFormDirty<T>(
+  el: WarSliderFormControlElement,
+  options: WarSliderFormBindingOptions<T>,
+  state: FormBindingState<T>,
+): void {
+  const nextDirty = el.dirty;
+  if (nextDirty !== state.lastDirty) {
+    state.lastDirty = nextDirty;
+    options.onDirtyChange?.(nextDirty);
+  }
+}
+
+/** Applies the external value that was deferred while the user was dragging. */
+function flushPendingExternal<T>(
+  el: WarSliderFormControlElement,
+  state: FormBindingState<T>,
+): void {
+  if (state.pending.hasValue) {
+    const next = state.pending.value;
+    state.pending = { hasValue: false, value: undefined };
+    el.value = next as number | string | Date | null;
+  }
+}
+
+/** Writes an external value now, or defers it while the user is dragging. */
+function writeExternalValue<T>(
+  el: WarSliderFormControlElement,
+  options: WarSliderFormBindingOptions<T>,
+  state: FormBindingState<T>,
+  next: T,
+): boolean {
+  if (el.states.dragging || el.states.pressed) {
+    state.pending = { hasValue: true, value: next };
+    return false;
+  }
+  state.pending = { hasValue: false, value: undefined };
+  el.value = next as number | string | Date | null;
+  notifyFormDirty(el, options, state);
+  return true;
+}
+
 /**
  * Connects a `<war-slider>` to an Angular `FormControl` / `ngModel` or generic
  * form controller without glue code, keeping dirty/touched/errors synced and
@@ -73,73 +120,40 @@ export function bindWarSliderFormControl<T = number | string | Date | null>(
   el: WarSliderFormControlElement,
   options: WarSliderFormBindingOptions<T> = {},
 ): WarSliderFormBinding<T> {
-  let lastDirty = el.dirty;
-  let pendingExternal: { hasValue: boolean; value: T | undefined } = {
-    hasValue: false,
-    value: undefined,
+  const state: FormBindingState<T> = {
+    lastDirty: el.dirty,
+    pending: { hasValue: false, value: undefined },
   };
-
-  const notifyDirty = () => {
-    const nextDirty = el.dirty;
-    if (nextDirty !== lastDirty) {
-      lastDirty = nextDirty;
-      options.onDirtyChange?.(nextDirty);
-    }
-  };
-
-  const onInput = () => {
-    notifyDirty();
-    options.onChange?.(snapshotOf<T>(el));
-  };
-
   const onChange = () => {
-    notifyDirty();
+    notifyFormDirty(el, options, state);
     options.onChange?.(snapshotOf<T>(el));
   };
-
   const onBlur = () => {
     options.onBlur?.(snapshotOf<T>(el));
   };
-
-  const onInputEnd = () => {
-    if (pendingExternal.hasValue) {
-      const next = pendingExternal.value;
-      pendingExternal = { hasValue: false, value: undefined };
-      el.value = next as number | string | Date | null;
-    }
-  };
-
-  el.addEventListener('war-slider-input', onInput);
-  el.addEventListener('war-slider-change', onChange);
-  el.addEventListener('war-slider-blur', onBlur);
-  el.addEventListener('war-slider-input-end', onInputEnd);
+  const onInputEnd = () => flushPendingExternal(el, state);
+  const listeners: Array<[string, () => void]> = [
+    ['war-slider-input', onChange],
+    ['war-slider-change', onChange],
+    ['war-slider-blur', onBlur],
+    ['war-slider-input-end', onInputEnd],
+  ];
+  for (const [type, listener] of listeners) el.addEventListener(type, listener);
 
   return {
     getSnapshot: () => snapshotOf<T>(el),
-    setValue(next: T): boolean {
-      if (el.states.dragging || el.states.pressed) {
-        pendingExternal = { hasValue: true, value: next };
-        return false;
-      }
-      pendingExternal = { hasValue: false, value: undefined };
-      el.value = next as number | string | Date | null;
-      notifyDirty();
-      return true;
-    },
+    setValue: (next: T): boolean => writeExternalValue(el, options, state, next),
     reset(): void {
-      pendingExternal = { hasValue: false, value: undefined };
+      state.pending = { hasValue: false, value: undefined };
       el.reset();
-      notifyDirty();
+      notifyFormDirty(el, options, state);
       options.onReset?.(snapshotOf<T>(el));
     },
     async validate(): Promise<boolean> {
       return await el.validate({ show: true });
     },
     destroy(): void {
-      el.removeEventListener('war-slider-input', onInput);
-      el.removeEventListener('war-slider-change', onChange);
-      el.removeEventListener('war-slider-blur', onBlur);
-      el.removeEventListener('war-slider-input-end', onInputEnd);
+      for (const [type, listener] of listeners) el.removeEventListener(type, listener);
     },
   };
 }
@@ -211,6 +225,25 @@ export interface WarSliderStoreLike<TState> {
   ): void;
 }
 
+interface StoreBindingState {
+  isSyncing: boolean;
+  queued: { hasValue: boolean; value: number | string | Date | null };
+}
+
+/** Writes a store value to the element while suppressing the echo back to the store. */
+function writeStoreValue(
+  el: WarSliderFormControlElement,
+  state: StoreBindingState,
+  next: number | string | Date | null,
+): void {
+  state.isSyncing = true;
+  try {
+    el.value = next;
+  } finally {
+    state.isSyncing = false;
+  }
+}
+
 /**
  * Two-way binds `<war-slider>` to a Pinia/Zustand/Redux-style store with loop
  * prevention and drag-safe deferral so external store updates never fight active drags.
@@ -224,57 +257,43 @@ export function bindWarSliderStore<TState>(
     prev: TState,
   ) => Partial<TState>,
 ): () => void {
-  let syncingFromStore = false;
-  let queuedStoreValue: { hasValue: boolean; value: number | string | Date | null } = {
-    hasValue: false,
-    value: null,
+  const state: StoreBindingState = {
+    isSyncing: false,
+    queued: { hasValue: false, value: null },
   };
-
-  const applyFromStore = (state: TState) => {
-    const next = selector(state);
+  const applyFromStore = (storeState: TState) => {
+    const next = selector(storeState);
     if (el.states.dragging || el.states.pressed) {
-      queuedStoreValue = { hasValue: true, value: next };
+      state.queued = { hasValue: true, value: next };
       return;
     }
     if (next === el.getValue()) return;
-    syncingFromStore = true;
-    try {
-      el.value = next;
-    } finally {
-      syncingFromStore = false;
-    }
+    writeStoreValue(el, state, next);
   };
 
   applyFromStore(store.getState());
   const unsubscribe = store.subscribe(applyFromStore);
-
   const onUserEvent = () => {
-    if (syncingFromStore) return;
+    if (state.isSyncing) return;
     const val = el.getValue();
     store.setState((prev) => updater(val, prev));
   };
-
   const onInputEnd = () => {
-    if (queuedStoreValue.hasValue) {
-      const next = queuedStoreValue.value;
-      queuedStoreValue = { hasValue: false, value: null };
-      syncingFromStore = true;
-      try {
-        el.value = next;
-      } finally {
-        syncingFromStore = false;
-      }
+    if (state.queued.hasValue) {
+      const next = state.queued.value;
+      state.queued = { hasValue: false, value: null };
+      writeStoreValue(el, state, next);
     }
   };
-
-  el.addEventListener('war-slider-input', onUserEvent);
-  el.addEventListener('war-slider-change', onUserEvent);
-  el.addEventListener('war-slider-input-end', onInputEnd);
+  const listeners: Array<[string, () => void]> = [
+    ['war-slider-input', onUserEvent],
+    ['war-slider-change', onUserEvent],
+    ['war-slider-input-end', onInputEnd],
+  ];
+  for (const [type, listener] of listeners) el.addEventListener(type, listener);
 
   return () => {
     unsubscribe();
-    el.removeEventListener('war-slider-input', onUserEvent);
-    el.removeEventListener('war-slider-change', onUserEvent);
-    el.removeEventListener('war-slider-input-end', onInputEnd);
+    for (const [type, listener] of listeners) el.removeEventListener(type, listener);
   };
 }

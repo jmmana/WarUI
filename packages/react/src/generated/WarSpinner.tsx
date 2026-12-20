@@ -21,38 +21,68 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  type?: string;
-  size?: string;
-  variant?: string;
-  color?: string | undefined;
-  theme?: string;
-  labelPlacement?: string | undefined;
-  scrim?: string | undefined;
-  showCard?: boolean;
-  printMode?: string | undefined;
-  spinCustomSlot?: boolean | undefined;
-  strokeWidth?: number;
-  strokeCap?: string;
-  track?: boolean;
-  trackColor?: string | undefined;
-  trackOpacity?: number;
-  gradient?: boolean;
-  gradientStops?: string | readonly string[] | undefined;
-  gradientAngle?: number;
-  duration?: number | undefined;
-  easing?: string | undefined;
-  speed?: number;
-  spinDirection?: string;
-  phase?: number;
-  syncGroup?: string | undefined;
-  messages?: string | readonly string[] | undefined;
-  messageInterval?: number;
-  labelGap?: string | undefined;
-  inline?: boolean;
-  verticalAlign?: string | undefined;
-  align?: string | undefined;
-  fill?: boolean;
-  label?: string;
+  i18n?: WarSpinnerI18n;
+  formatOptions?: Intl.NumberFormatOptions;
+  enterDuration?: number | undefined;
+  leaveDuration?: number | undefined;
+  buttonMode?: boolean;
+  labelWhileLoading?: WarSpinnerButtonLabelMode;
+  preserveWidth?: boolean;
+  anchor?: string | Element | null | undefined;
+  placement?: WarSpinnerPlacement;
+  portal?: boolean;
+  cancelable?: boolean;
+  roleMode?: WarSpinnerRoleMode;
+  ariaLabelledby?: string | undefined;
+  valueTextTemplate?: string | undefined;
+  decorative?: boolean;
+  respectReducedMotion?: boolean;
+  announce?: boolean;
+  announceIntervalMs?: number;
+  completionText?: string;
+  announcement?: string;
+  motionReduced?: boolean;
+  cancelDelay?: number | undefined;
+  cancelLabel?: string;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  isolateBidi?: boolean;
+  currentStep?: number | undefined;
+  totalSteps?: number | undefined;
+  showElapsedAfterMs?: number | undefined;
+  slowHintLabel?: string | undefined;
+  localizeRole?: boolean;
+  trackOutcome?: boolean;
+  successMessage?: string;
+  errorMessage?: string;
+  escalation?: boolean;
+  escalationSteps?: readonly WarSpinnerEscalationStep[] | undefined;
+  retryable?: boolean;
+  maxRetries?: number | undefined;
+  retryLabel?: string;
+  stages?: readonly WarSpinnerStage[] | undefined;
+  currentStage?: string | undefined;
+  etaFormat?: string | undefined;
+  etaEstimator?: WarSpinnerEtaEstimator | undefined;
+  slowAfter?: number | undefined;
+  persist?: boolean;
+  persistKey?: string | undefined;
+  loading?: boolean;
+  mode?: 'inline' | 'overlay' | 'fullscreen';
+  autoPositionParent?: boolean;
+  smoothProgress?: boolean;
+  stallTimeoutMs?: number | undefined;
+  overlay?: boolean;
+  target?: string | Element | null | undefined;
+  fullscreen?: boolean;
+  zIndex?: number | undefined;
+  backdropColor?: string | undefined;
+  backdropOpacity?: number | undefined;
+  backdropBlur?: number | undefined;
+  blockInteraction?: boolean;
+  delay?: number | undefined;
+  minDuration?: number | undefined;
+  transition?: string;
   spinning?: boolean;
   arcLength?: number;
   breathe?: boolean;
@@ -90,104 +120,104 @@ type NativeElement = HTMLElement & {
   pausedText?: string;
   outcome?: string | undefined;
   outcomeDuration?: number | undefined;
-  trackOutcome?: boolean;
-  successMessage?: string;
-  errorMessage?: string;
-  escalation?: boolean;
-  escalationSteps?: readonly WarSpinnerEscalationStep[] | undefined;
-  retryable?: boolean;
-  maxRetries?: number | undefined;
-  retryLabel?: string;
-  stages?: readonly WarSpinnerStage[] | undefined;
-  currentStage?: string | undefined;
-  etaFormat?: string | undefined;
-  etaEstimator?: WarSpinnerEtaEstimator | undefined;
-  slowAfter?: number | undefined;
-  persist?: boolean;
-  persistKey?: string | undefined;
-  loading?: boolean;
-  mode?: 'inline' | 'overlay' | 'fullscreen';
-  autoPositionParent?: boolean;
-  smoothProgress?: boolean;
-  stallTimeoutMs?: number | undefined;
-  overlay?: boolean;
-  target?: string | Element | null | undefined;
-  fullscreen?: boolean;
-  zIndex?: number | undefined;
-  backdropColor?: string | undefined;
-  backdropOpacity?: number | undefined;
-  backdropBlur?: number | undefined;
-  blockInteraction?: boolean;
-  delay?: number | undefined;
-  minDuration?: number | undefined;
-  transition?: string;
-  enterDuration?: number | undefined;
-  leaveDuration?: number | undefined;
-  buttonMode?: boolean;
-  labelWhileLoading?: WarSpinnerButtonLabelMode;
-  preserveWidth?: boolean;
-  anchor?: string | Element | null | undefined;
-  placement?: WarSpinnerPlacement;
-  portal?: boolean;
-  cancelable?: boolean;
-  roleMode?: WarSpinnerRoleMode;
-  ariaLabelledby?: string | undefined;
-  valueTextTemplate?: string | undefined;
-  decorative?: boolean;
-  respectReducedMotion?: boolean;
-  announce?: boolean;
-  announceIntervalMs?: number;
-  completionText?: string;
-  announcement?: string;
-  motionReduced?: boolean;
-  cancelDelay?: number | undefined;
-  cancelLabel?: string;
-  locale?: string | undefined;
-  i18n?: WarSpinnerI18n;
-  numberingSystem?: string | undefined;
-  formatOptions?: Intl.NumberFormatOptions;
-  isolateBidi?: boolean;
-  currentStep?: number | undefined;
-  totalSteps?: number | undefined;
-  showElapsedAfterMs?: number | undefined;
-  slowHintLabel?: string | undefined;
-  localizeRole?: boolean;
+  type?: string;
+  size?: string;
+  variant?: string;
+  color?: string | undefined;
+  theme?: string;
+  labelPlacement?: string | undefined;
+  scrim?: string | undefined;
+  showCard?: boolean;
+  printMode?: string | undefined;
+  spinCustomSlot?: boolean | undefined;
+  strokeWidth?: number;
+  strokeCap?: string;
+  track?: boolean;
+  trackColor?: string | undefined;
+  trackOpacity?: number;
+  gradient?: boolean;
+  gradientStops?: string | readonly string[] | undefined;
+  gradientAngle?: number;
+  duration?: number | undefined;
+  easing?: string | undefined;
+  speed?: number;
+  spinDirection?: string;
+  phase?: number;
+  syncGroup?: string | undefined;
+  messages?: string | readonly string[] | undefined;
+  messageInterval?: number;
+  labelGap?: string | undefined;
+  inline?: boolean;
+  verticalAlign?: string | undefined;
+  align?: string | undefined;
+  fill?: boolean;
+  label?: string;
 };
 
 export interface WarSpinnerProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'type'
-  | 'size'
-  | 'variant'
-  | 'color'
-  | 'theme'
-  | 'labelPlacement'
-  | 'scrim'
-  | 'showCard'
-  | 'printMode'
-  | 'spinCustomSlot'
-  | 'strokeWidth'
-  | 'strokeCap'
-  | 'track'
-  | 'trackColor'
-  | 'trackOpacity'
-  | 'gradient'
-  | 'gradientStops'
-  | 'gradientAngle'
-  | 'duration'
-  | 'easing'
-  | 'speed'
-  | 'spinDirection'
-  | 'phase'
-  | 'syncGroup'
-  | 'messages'
-  | 'messageInterval'
-  | 'labelGap'
-  | 'inline'
-  | 'verticalAlign'
-  | 'align'
-  | 'fill'
-  | 'label'
+  | 'i18n'
+  | 'formatOptions'
+  | 'enterDuration'
+  | 'leaveDuration'
+  | 'buttonMode'
+  | 'labelWhileLoading'
+  | 'preserveWidth'
+  | 'anchor'
+  | 'placement'
+  | 'portal'
+  | 'cancelable'
+  | 'roleMode'
+  | 'ariaLabelledby'
+  | 'valueTextTemplate'
+  | 'decorative'
+  | 'respectReducedMotion'
+  | 'announce'
+  | 'announceIntervalMs'
+  | 'completionText'
+  | 'announcement'
+  | 'motionReduced'
+  | 'cancelDelay'
+  | 'cancelLabel'
+  | 'locale'
+  | 'numberingSystem'
+  | 'isolateBidi'
+  | 'currentStep'
+  | 'totalSteps'
+  | 'showElapsedAfterMs'
+  | 'slowHintLabel'
+  | 'localizeRole'
+  | 'trackOutcome'
+  | 'successMessage'
+  | 'errorMessage'
+  | 'escalation'
+  | 'escalationSteps'
+  | 'retryable'
+  | 'maxRetries'
+  | 'retryLabel'
+  | 'stages'
+  | 'currentStage'
+  | 'etaFormat'
+  | 'etaEstimator'
+  | 'slowAfter'
+  | 'persist'
+  | 'persistKey'
+  | 'loading'
+  | 'mode'
+  | 'autoPositionParent'
+  | 'smoothProgress'
+  | 'stallTimeoutMs'
+  | 'overlay'
+  | 'target'
+  | 'fullscreen'
+  | 'zIndex'
+  | 'backdropColor'
+  | 'backdropOpacity'
+  | 'backdropBlur'
+  | 'blockInteraction'
+  | 'delay'
+  | 'minDuration'
+  | 'transition'
   | 'spinning'
   | 'arcLength'
   | 'breathe'
@@ -225,68 +255,38 @@ export interface WarSpinnerProps extends Omit<
   | 'pausedText'
   | 'outcome'
   | 'outcomeDuration'
-  | 'trackOutcome'
-  | 'successMessage'
-  | 'errorMessage'
-  | 'escalation'
-  | 'escalationSteps'
-  | 'retryable'
-  | 'maxRetries'
-  | 'retryLabel'
-  | 'stages'
-  | 'currentStage'
-  | 'etaFormat'
-  | 'etaEstimator'
-  | 'slowAfter'
-  | 'persist'
-  | 'persistKey'
-  | 'loading'
-  | 'mode'
-  | 'autoPositionParent'
-  | 'smoothProgress'
-  | 'stallTimeoutMs'
-  | 'overlay'
-  | 'target'
-  | 'fullscreen'
-  | 'zIndex'
-  | 'backdropColor'
-  | 'backdropOpacity'
-  | 'backdropBlur'
-  | 'blockInteraction'
-  | 'delay'
-  | 'minDuration'
-  | 'transition'
-  | 'enterDuration'
-  | 'leaveDuration'
-  | 'buttonMode'
-  | 'labelWhileLoading'
-  | 'preserveWidth'
-  | 'anchor'
-  | 'placement'
-  | 'portal'
-  | 'cancelable'
-  | 'roleMode'
-  | 'ariaLabelledby'
-  | 'valueTextTemplate'
-  | 'decorative'
-  | 'respectReducedMotion'
-  | 'announce'
-  | 'announceIntervalMs'
-  | 'completionText'
-  | 'announcement'
-  | 'motionReduced'
-  | 'cancelDelay'
-  | 'cancelLabel'
-  | 'locale'
-  | 'i18n'
-  | 'numberingSystem'
-  | 'formatOptions'
-  | 'isolateBidi'
-  | 'currentStep'
-  | 'totalSteps'
-  | 'showElapsedAfterMs'
-  | 'slowHintLabel'
-  | 'localizeRole'
+  | 'type'
+  | 'size'
+  | 'variant'
+  | 'color'
+  | 'theme'
+  | 'labelPlacement'
+  | 'scrim'
+  | 'showCard'
+  | 'printMode'
+  | 'spinCustomSlot'
+  | 'strokeWidth'
+  | 'strokeCap'
+  | 'track'
+  | 'trackColor'
+  | 'trackOpacity'
+  | 'gradient'
+  | 'gradientStops'
+  | 'gradientAngle'
+  | 'duration'
+  | 'easing'
+  | 'speed'
+  | 'spinDirection'
+  | 'phase'
+  | 'syncGroup'
+  | 'messages'
+  | 'messageInterval'
+  | 'labelGap'
+  | 'inline'
+  | 'verticalAlign'
+  | 'align'
+  | 'fill'
+  | 'label'
   | 'onCancel'
   | 'onCountchange'
   | 'onShow'
@@ -306,38 +306,68 @@ export interface WarSpinnerProps extends Omit<
   | 'indicatorContent'
   | 'labelContent'
 > {
-  type?: string;
-  size?: string;
-  variant?: string;
-  color?: string | undefined;
-  theme?: string;
-  labelPlacement?: string | undefined;
-  scrim?: string | undefined;
-  showCard?: boolean;
-  printMode?: string | undefined;
-  spinCustomSlot?: boolean | undefined;
-  strokeWidth?: number;
-  strokeCap?: string;
-  track?: boolean;
-  trackColor?: string | undefined;
-  trackOpacity?: number;
-  gradient?: boolean;
-  gradientStops?: string | readonly string[] | undefined;
-  gradientAngle?: number;
-  duration?: number | undefined;
-  easing?: string | undefined;
-  speed?: number;
-  spinDirection?: string;
-  phase?: number;
-  syncGroup?: string | undefined;
-  messages?: string | readonly string[] | undefined;
-  messageInterval?: number;
-  labelGap?: string | undefined;
-  inline?: boolean;
-  verticalAlign?: string | undefined;
-  align?: string | undefined;
-  fill?: boolean;
-  label?: string;
+  i18n?: WarSpinnerI18n;
+  formatOptions?: Intl.NumberFormatOptions;
+  enterDuration?: number | undefined;
+  leaveDuration?: number | undefined;
+  buttonMode?: boolean;
+  labelWhileLoading?: WarSpinnerButtonLabelMode;
+  preserveWidth?: boolean;
+  anchor?: string | Element | null | undefined;
+  placement?: WarSpinnerPlacement;
+  portal?: boolean;
+  cancelable?: boolean;
+  roleMode?: WarSpinnerRoleMode;
+  ariaLabelledby?: string | undefined;
+  valueTextTemplate?: string | undefined;
+  decorative?: boolean;
+  respectReducedMotion?: boolean;
+  announce?: boolean;
+  announceIntervalMs?: number;
+  completionText?: string;
+  announcement?: string;
+  motionReduced?: boolean;
+  cancelDelay?: number | undefined;
+  cancelLabel?: string;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  isolateBidi?: boolean;
+  currentStep?: number | undefined;
+  totalSteps?: number | undefined;
+  showElapsedAfterMs?: number | undefined;
+  slowHintLabel?: string | undefined;
+  localizeRole?: boolean;
+  trackOutcome?: boolean;
+  successMessage?: string;
+  errorMessage?: string;
+  escalation?: boolean;
+  escalationSteps?: readonly WarSpinnerEscalationStep[] | undefined;
+  retryable?: boolean;
+  maxRetries?: number | undefined;
+  retryLabel?: string;
+  stages?: readonly WarSpinnerStage[] | undefined;
+  currentStage?: string | undefined;
+  etaFormat?: string | undefined;
+  etaEstimator?: WarSpinnerEtaEstimator | undefined;
+  slowAfter?: number | undefined;
+  persist?: boolean;
+  persistKey?: string | undefined;
+  loading?: boolean;
+  mode?: 'inline' | 'overlay' | 'fullscreen';
+  autoPositionParent?: boolean;
+  smoothProgress?: boolean;
+  stallTimeoutMs?: number | undefined;
+  overlay?: boolean;
+  target?: string | Element | null | undefined;
+  fullscreen?: boolean;
+  zIndex?: number | undefined;
+  backdropColor?: string | undefined;
+  backdropOpacity?: number | undefined;
+  backdropBlur?: number | undefined;
+  blockInteraction?: boolean;
+  delay?: number | undefined;
+  minDuration?: number | undefined;
+  transition?: string;
   spinning?: boolean;
   arcLength?: number;
   breathe?: boolean;
@@ -375,68 +405,38 @@ export interface WarSpinnerProps extends Omit<
   pausedText?: string;
   outcome?: string | undefined;
   outcomeDuration?: number | undefined;
-  trackOutcome?: boolean;
-  successMessage?: string;
-  errorMessage?: string;
-  escalation?: boolean;
-  escalationSteps?: readonly WarSpinnerEscalationStep[] | undefined;
-  retryable?: boolean;
-  maxRetries?: number | undefined;
-  retryLabel?: string;
-  stages?: readonly WarSpinnerStage[] | undefined;
-  currentStage?: string | undefined;
-  etaFormat?: string | undefined;
-  etaEstimator?: WarSpinnerEtaEstimator | undefined;
-  slowAfter?: number | undefined;
-  persist?: boolean;
-  persistKey?: string | undefined;
-  loading?: boolean;
-  mode?: 'inline' | 'overlay' | 'fullscreen';
-  autoPositionParent?: boolean;
-  smoothProgress?: boolean;
-  stallTimeoutMs?: number | undefined;
-  overlay?: boolean;
-  target?: string | Element | null | undefined;
-  fullscreen?: boolean;
-  zIndex?: number | undefined;
-  backdropColor?: string | undefined;
-  backdropOpacity?: number | undefined;
-  backdropBlur?: number | undefined;
-  blockInteraction?: boolean;
-  delay?: number | undefined;
-  minDuration?: number | undefined;
-  transition?: string;
-  enterDuration?: number | undefined;
-  leaveDuration?: number | undefined;
-  buttonMode?: boolean;
-  labelWhileLoading?: WarSpinnerButtonLabelMode;
-  preserveWidth?: boolean;
-  anchor?: string | Element | null | undefined;
-  placement?: WarSpinnerPlacement;
-  portal?: boolean;
-  cancelable?: boolean;
-  roleMode?: WarSpinnerRoleMode;
-  ariaLabelledby?: string | undefined;
-  valueTextTemplate?: string | undefined;
-  decorative?: boolean;
-  respectReducedMotion?: boolean;
-  announce?: boolean;
-  announceIntervalMs?: number;
-  completionText?: string;
-  announcement?: string;
-  motionReduced?: boolean;
-  cancelDelay?: number | undefined;
-  cancelLabel?: string;
-  locale?: string | undefined;
-  i18n?: WarSpinnerI18n;
-  numberingSystem?: string | undefined;
-  formatOptions?: Intl.NumberFormatOptions;
-  isolateBidi?: boolean;
-  currentStep?: number | undefined;
-  totalSteps?: number | undefined;
-  showElapsedAfterMs?: number | undefined;
-  slowHintLabel?: string | undefined;
-  localizeRole?: boolean;
+  type?: string;
+  size?: string;
+  variant?: string;
+  color?: string | undefined;
+  theme?: string;
+  labelPlacement?: string | undefined;
+  scrim?: string | undefined;
+  showCard?: boolean;
+  printMode?: string | undefined;
+  spinCustomSlot?: boolean | undefined;
+  strokeWidth?: number;
+  strokeCap?: string;
+  track?: boolean;
+  trackColor?: string | undefined;
+  trackOpacity?: number;
+  gradient?: boolean;
+  gradientStops?: string | readonly string[] | undefined;
+  gradientAngle?: number;
+  duration?: number | undefined;
+  easing?: string | undefined;
+  speed?: number;
+  spinDirection?: string;
+  phase?: number;
+  syncGroup?: string | undefined;
+  messages?: string | readonly string[] | undefined;
+  messageInterval?: number;
+  labelGap?: string | undefined;
+  inline?: boolean;
+  verticalAlign?: string | undefined;
+  align?: string | undefined;
+  fill?: boolean;
+  label?: string;
   onCancel?: (event: CustomEvent<unknown>) => void;
   onCountchange?: (event: CustomEvent<unknown>) => void;
   onShow?: (event: CustomEvent<unknown>) => void;
@@ -460,38 +460,68 @@ export interface WarSpinnerProps extends Omit<
 export const WarSpinner = forwardRef<HTMLElement, WarSpinnerProps>(
   function WarSpinner(
     {
-      type,
-      size,
-      variant,
-      color,
-      theme,
-      labelPlacement,
-      scrim,
-      showCard,
-      printMode,
-      spinCustomSlot,
-      strokeWidth,
-      strokeCap,
-      track,
-      trackColor,
-      trackOpacity,
-      gradient,
-      gradientStops,
-      gradientAngle,
-      duration,
-      easing,
-      speed,
-      spinDirection,
-      phase,
-      syncGroup,
-      messages,
-      messageInterval,
-      labelGap,
-      inline,
-      verticalAlign,
-      align,
-      fill,
-      label,
+      i18n,
+      formatOptions,
+      enterDuration,
+      leaveDuration,
+      buttonMode,
+      labelWhileLoading,
+      preserveWidth,
+      anchor,
+      placement,
+      portal,
+      cancelable,
+      roleMode,
+      ariaLabelledby,
+      valueTextTemplate,
+      decorative,
+      respectReducedMotion,
+      announce,
+      announceIntervalMs,
+      completionText,
+      announcement,
+      motionReduced,
+      cancelDelay,
+      cancelLabel,
+      locale,
+      numberingSystem,
+      isolateBidi,
+      currentStep,
+      totalSteps,
+      showElapsedAfterMs,
+      slowHintLabel,
+      localizeRole,
+      trackOutcome,
+      successMessage,
+      errorMessage,
+      escalation,
+      escalationSteps,
+      retryable,
+      maxRetries,
+      retryLabel,
+      stages,
+      currentStage,
+      etaFormat,
+      etaEstimator,
+      slowAfter,
+      persist,
+      persistKey,
+      loading,
+      mode,
+      autoPositionParent,
+      smoothProgress,
+      stallTimeoutMs,
+      overlay,
+      target,
+      fullscreen,
+      zIndex,
+      backdropColor,
+      backdropOpacity,
+      backdropBlur,
+      blockInteraction,
+      delay,
+      minDuration,
+      transition,
       spinning,
       arcLength,
       breathe,
@@ -529,68 +559,38 @@ export const WarSpinner = forwardRef<HTMLElement, WarSpinnerProps>(
       pausedText,
       outcome,
       outcomeDuration,
-      trackOutcome,
-      successMessage,
-      errorMessage,
-      escalation,
-      escalationSteps,
-      retryable,
-      maxRetries,
-      retryLabel,
-      stages,
-      currentStage,
-      etaFormat,
-      etaEstimator,
-      slowAfter,
-      persist,
-      persistKey,
-      loading,
-      mode,
-      autoPositionParent,
-      smoothProgress,
-      stallTimeoutMs,
-      overlay,
-      target,
-      fullscreen,
-      zIndex,
-      backdropColor,
-      backdropOpacity,
-      backdropBlur,
-      blockInteraction,
-      delay,
-      minDuration,
-      transition,
-      enterDuration,
-      leaveDuration,
-      buttonMode,
-      labelWhileLoading,
-      preserveWidth,
-      anchor,
-      placement,
-      portal,
-      cancelable,
-      roleMode,
-      ariaLabelledby,
-      valueTextTemplate,
-      decorative,
-      respectReducedMotion,
-      announce,
-      announceIntervalMs,
-      completionText,
-      announcement,
-      motionReduced,
-      cancelDelay,
-      cancelLabel,
-      locale,
-      i18n,
-      numberingSystem,
-      formatOptions,
-      isolateBidi,
-      currentStep,
-      totalSteps,
-      showElapsedAfterMs,
-      slowHintLabel,
-      localizeRole,
+      type,
+      size,
+      variant,
+      color,
+      theme,
+      labelPlacement,
+      scrim,
+      showCard,
+      printMode,
+      spinCustomSlot,
+      strokeWidth,
+      strokeCap,
+      track,
+      trackColor,
+      trackOpacity,
+      gradient,
+      gradientStops,
+      gradientAngle,
+      duration,
+      easing,
+      speed,
+      spinDirection,
+      phase,
+      syncGroup,
+      messages,
+      messageInterval,
+      labelGap,
+      inline,
+      verticalAlign,
+      align,
+      fill,
+      label,
       onCancel,
       onCountchange,
       onShow,
@@ -620,38 +620,75 @@ export const WarSpinner = forwardRef<HTMLElement, WarSpinnerProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (type !== undefined) node.type = type;
-      if (size !== undefined) node.size = size;
-      if (variant !== undefined) node.variant = variant;
-      if (color !== undefined) node.color = color;
-      if (theme !== undefined) node.theme = theme;
-      if (labelPlacement !== undefined) node.labelPlacement = labelPlacement;
-      if (scrim !== undefined) node.scrim = scrim;
-      if (showCard !== undefined) node.showCard = showCard;
-      if (printMode !== undefined) node.printMode = printMode;
-      if (spinCustomSlot !== undefined) node.spinCustomSlot = spinCustomSlot;
-      if (strokeWidth !== undefined) node.strokeWidth = strokeWidth;
-      if (strokeCap !== undefined) node.strokeCap = strokeCap;
-      if (track !== undefined) node.track = track;
-      if (trackColor !== undefined) node.trackColor = trackColor;
-      if (trackOpacity !== undefined) node.trackOpacity = trackOpacity;
-      if (gradient !== undefined) node.gradient = gradient;
-      if (gradientStops !== undefined) node.gradientStops = gradientStops;
-      if (gradientAngle !== undefined) node.gradientAngle = gradientAngle;
-      if (duration !== undefined) node.duration = duration;
-      if (easing !== undefined) node.easing = easing;
-      if (speed !== undefined) node.speed = speed;
-      if (spinDirection !== undefined) node.spinDirection = spinDirection;
-      if (phase !== undefined) node.phase = phase;
-      if (syncGroup !== undefined) node.syncGroup = syncGroup;
-      if (messages !== undefined) node.messages = messages;
-      if (messageInterval !== undefined) node.messageInterval = messageInterval;
-      if (labelGap !== undefined) node.labelGap = labelGap;
-      if (inline !== undefined) node.inline = inline;
-      if (verticalAlign !== undefined) node.verticalAlign = verticalAlign;
-      if (align !== undefined) node.align = align;
-      if (fill !== undefined) node.fill = fill;
-      if (label !== undefined) node.label = label;
+      if (i18n !== undefined) node.i18n = i18n;
+      if (formatOptions !== undefined) node.formatOptions = formatOptions;
+      if (enterDuration !== undefined) node.enterDuration = enterDuration;
+      if (leaveDuration !== undefined) node.leaveDuration = leaveDuration;
+      if (buttonMode !== undefined) node.buttonMode = buttonMode;
+      if (labelWhileLoading !== undefined)
+        node.labelWhileLoading = labelWhileLoading;
+      if (preserveWidth !== undefined) node.preserveWidth = preserveWidth;
+      if (anchor !== undefined) node.anchor = anchor;
+      if (placement !== undefined) node.placement = placement;
+      if (portal !== undefined) node.portal = portal;
+      if (cancelable !== undefined) node.cancelable = cancelable;
+      if (roleMode !== undefined) node.roleMode = roleMode;
+      if (ariaLabelledby !== undefined) node.ariaLabelledby = ariaLabelledby;
+      if (valueTextTemplate !== undefined)
+        node.valueTextTemplate = valueTextTemplate;
+      if (decorative !== undefined) node.decorative = decorative;
+      if (respectReducedMotion !== undefined)
+        node.respectReducedMotion = respectReducedMotion;
+      if (announce !== undefined) node.announce = announce;
+      if (announceIntervalMs !== undefined)
+        node.announceIntervalMs = announceIntervalMs;
+      if (completionText !== undefined) node.completionText = completionText;
+      if (announcement !== undefined) node.announcement = announcement;
+      if (motionReduced !== undefined) node.motionReduced = motionReduced;
+      if (cancelDelay !== undefined) node.cancelDelay = cancelDelay;
+      if (cancelLabel !== undefined) node.cancelLabel = cancelLabel;
+      if (locale !== undefined) node.locale = locale;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (isolateBidi !== undefined) node.isolateBidi = isolateBidi;
+      if (currentStep !== undefined) node.currentStep = currentStep;
+      if (totalSteps !== undefined) node.totalSteps = totalSteps;
+      if (showElapsedAfterMs !== undefined)
+        node.showElapsedAfterMs = showElapsedAfterMs;
+      if (slowHintLabel !== undefined) node.slowHintLabel = slowHintLabel;
+      if (localizeRole !== undefined) node.localizeRole = localizeRole;
+      if (trackOutcome !== undefined) node.trackOutcome = trackOutcome;
+      if (successMessage !== undefined) node.successMessage = successMessage;
+      if (errorMessage !== undefined) node.errorMessage = errorMessage;
+      if (escalation !== undefined) node.escalation = escalation;
+      if (escalationSteps !== undefined) node.escalationSteps = escalationSteps;
+      if (retryable !== undefined) node.retryable = retryable;
+      if (maxRetries !== undefined) node.maxRetries = maxRetries;
+      if (retryLabel !== undefined) node.retryLabel = retryLabel;
+      if (stages !== undefined) node.stages = stages;
+      if (currentStage !== undefined) node.currentStage = currentStage;
+      if (etaFormat !== undefined) node.etaFormat = etaFormat;
+      if (etaEstimator !== undefined) node.etaEstimator = etaEstimator;
+      if (slowAfter !== undefined) node.slowAfter = slowAfter;
+      if (persist !== undefined) node.persist = persist;
+      if (persistKey !== undefined) node.persistKey = persistKey;
+      if (loading !== undefined) node.loading = loading;
+      if (mode !== undefined) node.mode = mode;
+      if (autoPositionParent !== undefined)
+        node.autoPositionParent = autoPositionParent;
+      if (smoothProgress !== undefined) node.smoothProgress = smoothProgress;
+      if (stallTimeoutMs !== undefined) node.stallTimeoutMs = stallTimeoutMs;
+      if (overlay !== undefined) node.overlay = overlay;
+      if (target !== undefined) node.target = target;
+      if (fullscreen !== undefined) node.fullscreen = fullscreen;
+      if (zIndex !== undefined) node.zIndex = zIndex;
+      if (backdropColor !== undefined) node.backdropColor = backdropColor;
+      if (backdropOpacity !== undefined) node.backdropOpacity = backdropOpacity;
+      if (backdropBlur !== undefined) node.backdropBlur = backdropBlur;
+      if (blockInteraction !== undefined)
+        node.blockInteraction = blockInteraction;
+      if (delay !== undefined) node.delay = delay;
+      if (minDuration !== undefined) node.minDuration = minDuration;
+      if (transition !== undefined) node.transition = transition;
       if (spinning !== undefined) node.spinning = spinning;
       if (arcLength !== undefined) node.arcLength = arcLength;
       if (breathe !== undefined) node.breathe = breathe;
@@ -690,75 +727,38 @@ export const WarSpinner = forwardRef<HTMLElement, WarSpinnerProps>(
       if (pausedText !== undefined) node.pausedText = pausedText;
       if (outcome !== undefined) node.outcome = outcome;
       if (outcomeDuration !== undefined) node.outcomeDuration = outcomeDuration;
-      if (trackOutcome !== undefined) node.trackOutcome = trackOutcome;
-      if (successMessage !== undefined) node.successMessage = successMessage;
-      if (errorMessage !== undefined) node.errorMessage = errorMessage;
-      if (escalation !== undefined) node.escalation = escalation;
-      if (escalationSteps !== undefined) node.escalationSteps = escalationSteps;
-      if (retryable !== undefined) node.retryable = retryable;
-      if (maxRetries !== undefined) node.maxRetries = maxRetries;
-      if (retryLabel !== undefined) node.retryLabel = retryLabel;
-      if (stages !== undefined) node.stages = stages;
-      if (currentStage !== undefined) node.currentStage = currentStage;
-      if (etaFormat !== undefined) node.etaFormat = etaFormat;
-      if (etaEstimator !== undefined) node.etaEstimator = etaEstimator;
-      if (slowAfter !== undefined) node.slowAfter = slowAfter;
-      if (persist !== undefined) node.persist = persist;
-      if (persistKey !== undefined) node.persistKey = persistKey;
-      if (loading !== undefined) node.loading = loading;
-      if (mode !== undefined) node.mode = mode;
-      if (autoPositionParent !== undefined)
-        node.autoPositionParent = autoPositionParent;
-      if (smoothProgress !== undefined) node.smoothProgress = smoothProgress;
-      if (stallTimeoutMs !== undefined) node.stallTimeoutMs = stallTimeoutMs;
-      if (overlay !== undefined) node.overlay = overlay;
-      if (target !== undefined) node.target = target;
-      if (fullscreen !== undefined) node.fullscreen = fullscreen;
-      if (zIndex !== undefined) node.zIndex = zIndex;
-      if (backdropColor !== undefined) node.backdropColor = backdropColor;
-      if (backdropOpacity !== undefined) node.backdropOpacity = backdropOpacity;
-      if (backdropBlur !== undefined) node.backdropBlur = backdropBlur;
-      if (blockInteraction !== undefined)
-        node.blockInteraction = blockInteraction;
-      if (delay !== undefined) node.delay = delay;
-      if (minDuration !== undefined) node.minDuration = minDuration;
-      if (transition !== undefined) node.transition = transition;
-      if (enterDuration !== undefined) node.enterDuration = enterDuration;
-      if (leaveDuration !== undefined) node.leaveDuration = leaveDuration;
-      if (buttonMode !== undefined) node.buttonMode = buttonMode;
-      if (labelWhileLoading !== undefined)
-        node.labelWhileLoading = labelWhileLoading;
-      if (preserveWidth !== undefined) node.preserveWidth = preserveWidth;
-      if (anchor !== undefined) node.anchor = anchor;
-      if (placement !== undefined) node.placement = placement;
-      if (portal !== undefined) node.portal = portal;
-      if (cancelable !== undefined) node.cancelable = cancelable;
-      if (roleMode !== undefined) node.roleMode = roleMode;
-      if (ariaLabelledby !== undefined) node.ariaLabelledby = ariaLabelledby;
-      if (valueTextTemplate !== undefined)
-        node.valueTextTemplate = valueTextTemplate;
-      if (decorative !== undefined) node.decorative = decorative;
-      if (respectReducedMotion !== undefined)
-        node.respectReducedMotion = respectReducedMotion;
-      if (announce !== undefined) node.announce = announce;
-      if (announceIntervalMs !== undefined)
-        node.announceIntervalMs = announceIntervalMs;
-      if (completionText !== undefined) node.completionText = completionText;
-      if (announcement !== undefined) node.announcement = announcement;
-      if (motionReduced !== undefined) node.motionReduced = motionReduced;
-      if (cancelDelay !== undefined) node.cancelDelay = cancelDelay;
-      if (cancelLabel !== undefined) node.cancelLabel = cancelLabel;
-      if (locale !== undefined) node.locale = locale;
-      if (i18n !== undefined) node.i18n = i18n;
-      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
-      if (formatOptions !== undefined) node.formatOptions = formatOptions;
-      if (isolateBidi !== undefined) node.isolateBidi = isolateBidi;
-      if (currentStep !== undefined) node.currentStep = currentStep;
-      if (totalSteps !== undefined) node.totalSteps = totalSteps;
-      if (showElapsedAfterMs !== undefined)
-        node.showElapsedAfterMs = showElapsedAfterMs;
-      if (slowHintLabel !== undefined) node.slowHintLabel = slowHintLabel;
-      if (localizeRole !== undefined) node.localizeRole = localizeRole;
+      if (type !== undefined) node.type = type;
+      if (size !== undefined) node.size = size;
+      if (variant !== undefined) node.variant = variant;
+      if (color !== undefined) node.color = color;
+      if (theme !== undefined) node.theme = theme;
+      if (labelPlacement !== undefined) node.labelPlacement = labelPlacement;
+      if (scrim !== undefined) node.scrim = scrim;
+      if (showCard !== undefined) node.showCard = showCard;
+      if (printMode !== undefined) node.printMode = printMode;
+      if (spinCustomSlot !== undefined) node.spinCustomSlot = spinCustomSlot;
+      if (strokeWidth !== undefined) node.strokeWidth = strokeWidth;
+      if (strokeCap !== undefined) node.strokeCap = strokeCap;
+      if (track !== undefined) node.track = track;
+      if (trackColor !== undefined) node.trackColor = trackColor;
+      if (trackOpacity !== undefined) node.trackOpacity = trackOpacity;
+      if (gradient !== undefined) node.gradient = gradient;
+      if (gradientStops !== undefined) node.gradientStops = gradientStops;
+      if (gradientAngle !== undefined) node.gradientAngle = gradientAngle;
+      if (duration !== undefined) node.duration = duration;
+      if (easing !== undefined) node.easing = easing;
+      if (speed !== undefined) node.speed = speed;
+      if (spinDirection !== undefined) node.spinDirection = spinDirection;
+      if (phase !== undefined) node.phase = phase;
+      if (syncGroup !== undefined) node.syncGroup = syncGroup;
+      if (messages !== undefined) node.messages = messages;
+      if (messageInterval !== undefined) node.messageInterval = messageInterval;
+      if (labelGap !== undefined) node.labelGap = labelGap;
+      if (inline !== undefined) node.inline = inline;
+      if (verticalAlign !== undefined) node.verticalAlign = verticalAlign;
+      if (align !== undefined) node.align = align;
+      if (fill !== undefined) node.fill = fill;
+      if (label !== undefined) node.label = label;
       const handleonCancel = (event: Event) => {
         onCancel?.(event as CustomEvent<unknown>);
       };

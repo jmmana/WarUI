@@ -2,53 +2,57 @@ import "./warui-lit.mjs";
 import { a as e } from "./warui-lit-html.mjs";
 import { t } from "./warui-style-map.mjs";
 // packages/components/dist/components/splitter/features/floating.js
-function n(n, r) {
-	let i = n.floats.get(r), a = n.paneName(r), o = n.items[r];
+function n(e, t, n) {
+	return (r) => {
+		let i = r.currentTarget, a = r.clientX - n.x, o = r.clientY - n.y;
+		i.setPointerCapture?.(r.pointerId);
+		let s = (n) => e.moveFloat(t, n.clientX - a, n.clientY - o), c = () => {
+			i.removeEventListener("pointermove", s), i.removeEventListener("pointerup", c);
+		};
+		i.addEventListener("pointermove", s), i.addEventListener("pointerup", c);
+	};
+}
+function r(e, t, n, r) {
+	let i = r.shiftKey ? 40 : 10, a = {
+		ArrowLeft: [-i, 0],
+		ArrowRight: [i, 0],
+		ArrowUp: [0, -i],
+		ArrowDown: [0, i]
+	};
+	r.target === r.currentTarget && a[r.key] ? (r.preventDefault(), e.moveFloat(t, n.x + a[r.key][0], n.y + a[r.key][1])) : r.key === "Escape" && e.unfloat(t);
+}
+function i(i, a) {
+	let o = i.floats.get(a), s = i.paneName(a), c = i.items[a], l = n(i, a, o);
 	return e`<div
     class="float"
     part="float"
     role="dialog"
-    aria-label=${a}
-    data-key=${r}
+    aria-label=${s}
+    data-key=${a}
     style=${t({
-		insetInlineStart: `${i.x}px`,
-		top: `${i.y}px`
+		insetInlineStart: `${o.x}px`,
+		top: `${o.y}px`
 	})}
-    @keydown=${(e) => {
-		let t = e.shiftKey ? 40 : 10, a = {
-			ArrowLeft: [-t, 0],
-			ArrowRight: [t, 0],
-			ArrowUp: [0, -t],
-			ArrowDown: [0, t]
-		};
-		e.target === e.currentTarget && a[e.key] ? (e.preventDefault(), n.moveFloat(r, i.x + a[e.key][0], i.y + a[e.key][1])) : e.key === "Escape" && n.unfloat(r);
-	}}
+    @keydown=${(e) => r(i, a, o, e)}
     tabindex="0"
   >
-    <div class="head" part="header" @pointerdown=${(e) => {
-		let t = e.currentTarget, a = e.clientX - i.x, o = e.clientY - i.y;
-		t.setPointerCapture?.(e.pointerId);
-		let s = (e) => n.moveFloat(r, e.clientX - a, e.clientY - o), c = () => {
-			t.removeEventListener("pointermove", s), t.removeEventListener("pointerup", c);
-		};
-		t.addEventListener("pointermove", s), t.addEventListener("pointerup", c);
-	}}>
-      <strong>${n.isolate(o.data.title ?? a)}</strong>
+    <div class="head" part="header" @pointerdown=${l}>
+      <strong>${i.isolate(c.data.title ?? s)}</strong>
       <button
         type="button"
-        aria-label=${n.text("splitterDockBack", { name: a })}
-        @click=${() => n.unfloat(r)}
+        aria-label=${i.text("splitterDockBack", { name: s })}
+        @click=${() => i.unfloat(a)}
       >
         ⇲
       </button>
     </div>
     <div class="body" part="body">
-      ${o.element ? e`<slot name="pane-${r}"></slot>` : n.isolate(o.data.text ?? "")}
+      ${c.element ? e`<slot name="pane-${a}"></slot>` : i.isolate(c.data.text ?? "")}
     </div>
   </div>`;
 }
-function r(e, t) {
-	let r = e;
-	return t.map((e) => n(r, e));
+function a(e, t) {
+	let n = e;
+	return t.map((e) => i(n, e));
 }
-export { r as render };
+export { a as render };

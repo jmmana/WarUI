@@ -7,80 +7,72 @@ import { focusTextarea } from './text-area-selection.js';
 import { applyEditedValue } from './text-area-value-commit.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
-/** Handle toolbar item click for the text area. */
-export function handleToolbarItemClick( host: WarTextAreaHost, item: WarTextAreaToolbarItem,
-  position: 'header' | 'footer',
-): void {
-  if (host.disabled || item.disabled) return;
+/** Wraps the current selection in the given marker and refocuses the textarea. */
+function wrapToolbarSelection(host: WarTextAreaHost, marker: string): void {
   const ta = host.textareaElement;
-  const ro = host.readOnly;
+  if (host.readOnly || !ta) return;
+  const wrapped = applyWrapShortcut(
+    host.value,
+    ta.selectionStart,
+    ta.selectionEnd,
+    marker,
+    marker,
+  );
+  applyEditedValue(
+    host,
+    wrapped.text,
+    wrapped.selectionStart,
+    wrapped.selectionEnd,
+    'shortcut',
+    { groupKind: 'discrete' },
+  );
+  focusTextarea(host, undefined, false);
+}
+
+/** Turns the current selection into a markdown link and selects its `url` placeholder. */
+function insertToolbarLink(host: WarTextAreaHost): void {
+  const ta = host.textareaElement;
+  if (host.readOnly || !ta) return;
+  const s = ta.selectionStart;
+  const e = ta.selectionEnd;
+  const selected = host.value.slice(s, e) || 'link';
+  const nextText = `${host.value.slice(0, s)}[${selected}](url)${host.value.slice(e)}`;
+  const urlStart = s + selected.length + 3;
+  applyEditedValue(host, nextText, urlStart, urlStart + 3, 'shortcut', {
+    groupKind: 'discrete',
+  });
+  focusTextarea(host, undefined, false);
+}
+
+/** Runs the built-in action of a toolbar item. */
+function runToolbarAction(host: WarTextAreaHost, item: WarTextAreaToolbarItem): void {
   switch (item.action) {
     case 'bold':
-      if (!ro && ta) {
-        const wrapped = applyWrapShortcut( host.value,
-          ta.selectionStart,
-          ta.selectionEnd,
-          '**',
-          '**',
-        ); applyEditedValue( host, wrapped.text,
-          wrapped.selectionStart,
-          wrapped.selectionEnd,
-          'shortcut',
-          { groupKind: 'discrete' },
-        ); focusTextarea(host, undefined, false);
-      }
+      wrapToolbarSelection(host, '**');
       break;
     case 'italic':
-      if (!ro && ta) {
-        const wrapped = applyWrapShortcut( host.value,
-          ta.selectionStart,
-          ta.selectionEnd,
-          '*',
-          '*',
-        ); applyEditedValue( host, wrapped.text,
-          wrapped.selectionStart,
-          wrapped.selectionEnd,
-          'shortcut',
-          { groupKind: 'discrete' },
-        ); focusTextarea(host, undefined, false);
-      }
+      wrapToolbarSelection(host, '*');
       break;
     case 'code':
-      if (!ro && ta) {
-        const wrapped = applyWrapShortcut( host.value,
-          ta.selectionStart,
-          ta.selectionEnd,
-          '`',
-            '`',
-        ); applyEditedValue( host, wrapped.text,
-          wrapped.selectionStart,
-          wrapped.selectionEnd,
-          'shortcut',
-          { groupKind: 'discrete' },
-        ); focusTextarea(host, undefined, false);
-      }
+      wrapToolbarSelection(host, '`');
       break;
     case 'link':
-      if (!ro && ta) {
-        const s = ta.selectionStart;
-        const e = ta.selectionEnd;
-        const selected = host.value.slice(s, e) || 'link';
-        const nextText = `${host.value.slice(0, s)}[${selected}](url)${host.value.slice(e)}`;
-        const urlStart = s + selected.length + 3; applyEditedValue(host, nextText, urlStart, urlStart + 3, 'shortcut', {
-          groupKind: 'discrete',
-        }); focusTextarea(host, undefined, false);
-      }
+      insertToolbarLink(host);
       break;
-    case 'clear': host.clear();
+    case 'clear':
+      host.clear();
       break;
     case 'copy':
       void host.copy();
       break;
-    case 'fullscreen': host.toggleFullscreen();
+    case 'fullscreen':
+      host.toggleFullscreen();
       break;
-    case 'undo': host.undo();
+    case 'undo':
+      host.undo();
       break;
-    case 'redo': host.redo();
+    case 'redo':
+      host.redo();
       break;
     case 'find':
       if (host.findOpen) host.closeFind();
@@ -89,6 +81,14 @@ export function handleToolbarItemClick( host: WarTextAreaHost, item: WarTextArea
     default:
       break;
   }
+}
+
+/** Handle toolbar item click for the text area. */
+export function handleToolbarItemClick( host: WarTextAreaHost, item: WarTextAreaToolbarItem,
+  position: 'header' | 'footer',
+): void {
+  if (host.disabled || item.disabled) return;
+  runToolbarAction(host, item);
 
   if (typeof item.onClick === 'function') {
     item.onClick(host);

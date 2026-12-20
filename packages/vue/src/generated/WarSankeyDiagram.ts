@@ -26,6 +26,8 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  legend?: WarChartLegendPosition;
+  height?: number;
   nodes?: WarSankeyDiagramNode[] | undefined;
   sourceField?: string;
   targetField?: string;
@@ -62,8 +64,25 @@ type NativeElement = HTMLElement & {
   zoom?: number;
   pan?: [number, number];
   selectedLinks?: string[];
-  legend?: WarChartLegendPosition;
-  height?: number;
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   data?: unknown[];
   labelField?: string;
   valueField?: string;
@@ -95,31 +114,14 @@ type NativeElement = HTMLElement & {
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  writingMode?: WarChartWritingMode;
-  lineHeight?: number | undefined;
-  lazy?: boolean;
 };
 
 export const WarSankeyDiagram = defineComponent({
   name: 'WarSankeyDiagram',
   inheritAttrs: false,
   props: {
+    legend: { type: null as unknown as PropType<WarChartLegendPosition> },
+    height: Number,
     nodes: {
       type: null as unknown as PropType<WarSankeyDiagramNode[] | undefined>,
     },
@@ -164,8 +166,37 @@ export const WarSankeyDiagram = defineComponent({
     zoom: Number,
     pan: { type: null as unknown as PropType<[number, number]> },
     selectedLinks: { type: null as unknown as PropType<string[]> },
-    legend: { type: null as unknown as PropType<WarChartLegendPosition> },
-    height: Number,
+    frame: Number,
+    frameDuration: Number,
+    compareData: { type: null as unknown as PropType<unknown[] | undefined> },
+    unit: String,
+    valueFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
+    },
+    formatter: {
+      type: null as unknown as PropType<
+        ((value: number) => string) | undefined
+      >,
+    },
+    locale: String,
+    messages: {
+      type: null as unknown as PropType<Partial<WarChartMessages> | undefined>,
+    },
+    theme: { type: null as unknown as PropType<WarChartTheme | ''> },
+    density: {
+      type: null as unknown as PropType<
+        'compact' | 'normal' | 'comfortable' | ''
+      >,
+    },
+    noAnimation: { type: Boolean, default: undefined },
+    duration: Number,
+    stagger: Number,
+    patterns: { type: Boolean, default: undefined },
+    gradient: { type: Boolean, default: undefined },
+    exportName: String,
+    writingMode: { type: null as unknown as PropType<WarChartWritingMode> },
+    lineHeight: { type: null as unknown as PropType<number | undefined> },
+    lazy: { type: Boolean, default: undefined },
     data: { type: null as unknown as PropType<unknown[]> },
     labelField: String,
     valueField: String,
@@ -217,37 +248,6 @@ export const WarSankeyDiagram = defineComponent({
       >,
     },
     frames: { type: null as unknown as PropType<WarChartFrame[] | undefined> },
-    frame: Number,
-    frameDuration: Number,
-    compareData: { type: null as unknown as PropType<unknown[] | undefined> },
-    unit: String,
-    valueFormat: {
-      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
-    },
-    formatter: {
-      type: null as unknown as PropType<
-        ((value: number) => string) | undefined
-      >,
-    },
-    locale: String,
-    messages: {
-      type: null as unknown as PropType<Partial<WarChartMessages> | undefined>,
-    },
-    theme: { type: null as unknown as PropType<WarChartTheme | ''> },
-    density: {
-      type: null as unknown as PropType<
-        'compact' | 'normal' | 'comfortable' | ''
-      >,
-    },
-    noAnimation: { type: Boolean, default: undefined },
-    duration: Number,
-    stagger: Number,
-    patterns: { type: Boolean, default: undefined },
-    gradient: { type: Boolean, default: undefined },
-    exportName: String,
-    writingMode: { type: null as unknown as PropType<WarChartWritingMode> },
-    lineHeight: { type: null as unknown as PropType<number | undefined> },
-    lazy: { type: Boolean, default: undefined },
   },
   emits: {
     'item-click': (event: CustomEvent) => event instanceof CustomEvent,
@@ -269,6 +269,8 @@ export const WarSankeyDiagram = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.legend !== undefined) node.legend = props.legend;
+        if (props.height !== undefined) node.height = props.height;
         if (props.nodes !== undefined) node.nodes = props.nodes;
         if (props.sourceField !== undefined)
           node.sourceField = props.sourceField;
@@ -314,8 +316,30 @@ export const WarSankeyDiagram = defineComponent({
         if (props.pan !== undefined) node.pan = props.pan;
         if (props.selectedLinks !== undefined)
           node.selectedLinks = props.selectedLinks;
-        if (props.legend !== undefined) node.legend = props.legend;
-        if (props.height !== undefined) node.height = props.height;
+        if (props.frame !== undefined) node.frame = props.frame;
+        if (props.frameDuration !== undefined)
+          node.frameDuration = props.frameDuration;
+        if (props.compareData !== undefined)
+          node.compareData = props.compareData;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.valueFormat !== undefined)
+          node.valueFormat = props.valueFormat;
+        if (props.formatter !== undefined) node.formatter = props.formatter;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.noAnimation !== undefined)
+          node.noAnimation = props.noAnimation;
+        if (props.duration !== undefined) node.duration = props.duration;
+        if (props.stagger !== undefined) node.stagger = props.stagger;
+        if (props.patterns !== undefined) node.patterns = props.patterns;
+        if (props.gradient !== undefined) node.gradient = props.gradient;
+        if (props.exportName !== undefined) node.exportName = props.exportName;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
         if (props.data !== undefined) node.data = props.data;
         if (props.labelField !== undefined) node.labelField = props.labelField;
         if (props.valueField !== undefined) node.valueField = props.valueField;
@@ -355,30 +379,6 @@ export const WarSankeyDiagram = defineComponent({
         if (props.emptyText !== undefined) node.emptyText = props.emptyText;
         if (props.source !== undefined) node.source = props.source;
         if (props.frames !== undefined) node.frames = props.frames;
-        if (props.frame !== undefined) node.frame = props.frame;
-        if (props.frameDuration !== undefined)
-          node.frameDuration = props.frameDuration;
-        if (props.compareData !== undefined)
-          node.compareData = props.compareData;
-        if (props.unit !== undefined) node.unit = props.unit;
-        if (props.valueFormat !== undefined)
-          node.valueFormat = props.valueFormat;
-        if (props.formatter !== undefined) node.formatter = props.formatter;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.noAnimation !== undefined)
-          node.noAnimation = props.noAnimation;
-        if (props.duration !== undefined) node.duration = props.duration;
-        if (props.stagger !== undefined) node.stagger = props.stagger;
-        if (props.patterns !== undefined) node.patterns = props.patterns;
-        if (props.gradient !== undefined) node.gradient = props.gradient;
-        if (props.exportName !== undefined) node.exportName = props.exportName;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
-        if (props.lazy !== undefined) node.lazy = props.lazy;
       },
       { flush: 'post' },
     );

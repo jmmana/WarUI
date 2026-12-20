@@ -18,6 +18,7 @@ public partial class WarStack : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? I18n { get; set; }
     [Parameter] public string? Axis { get; set; }
     [Parameter] public JsonElement? Gap { get; set; }
     [Parameter] public JsonElement? RowGap { get; set; }
@@ -48,7 +49,6 @@ public partial class WarStack : IAsyncDisposable
     [Parameter] public JsonElement? ResponsiveAlign { get; set; }
     [Parameter] public bool? Divider { get; set; }
     [Parameter] public JsonElement? Locale { get; set; }
-    [Parameter] public JsonElement? I18n { get; set; }
     [Parameter] public bool? IsolateBidi { get; set; }
     [Parameter] public bool? AnnounceCountChanges { get; set; }
     [Parameter] public JsonElement? AriaRole { get; set; }
@@ -117,6 +117,7 @@ public partial class WarStack : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["i18n"] = I18n,
             ["axis"] = Axis,
             ["gap"] = Gap,
             ["rowGap"] = RowGap,
@@ -147,7 +148,6 @@ public partial class WarStack : IAsyncDisposable
             ["responsiveAlign"] = ResponsiveAlign,
             ["divider"] = Divider,
             ["locale"] = Locale,
-            ["i18n"] = I18n,
             ["isolateBidi"] = IsolateBidi,
             ["announceCountChanges"] = AnnounceCountChanges,
             ["ariaRole"] = AriaRole,

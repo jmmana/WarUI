@@ -9,6 +9,7 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  i18n?: WarStackI18n;
   axis?: string;
   gap?: string | number | null;
   rowGap?: string | number | null;
@@ -63,7 +64,6 @@ type NativeElement = HTMLElement & {
     | null;
   divider?: boolean;
   locale?: string | null;
-  i18n?: WarStackI18n;
   isolateBidi?: boolean;
   announceCountChanges?: boolean;
   ariaRole?: string | null;
@@ -89,6 +89,7 @@ export const WarStack = defineComponent({
   name: 'WarStack',
   inheritAttrs: false,
   props: {
+    i18n: { type: null as unknown as PropType<WarStackI18n> },
     axis: String,
     gap: { type: null as unknown as PropType<string | number | null> },
     rowGap: { type: null as unknown as PropType<string | number | null> },
@@ -161,7 +162,6 @@ export const WarStack = defineComponent({
     },
     divider: { type: Boolean, default: undefined },
     locale: { type: null as unknown as PropType<string | null> },
-    i18n: { type: null as unknown as PropType<WarStackI18n> },
     isolateBidi: { type: Boolean, default: undefined },
     announceCountChanges: { type: Boolean, default: undefined },
     ariaRole: { type: null as unknown as PropType<string | null> },
@@ -195,6 +195,7 @@ export const WarStack = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.i18n !== undefined) node.i18n = props.i18n;
         if (props.axis !== undefined) node.axis = props.axis;
         if (props.gap !== undefined) node.gap = props.gap;
         if (props.rowGap !== undefined) node.rowGap = props.rowGap;
@@ -236,7 +237,6 @@ export const WarStack = defineComponent({
           node.responsiveAlign = props.responsiveAlign;
         if (props.divider !== undefined) node.divider = props.divider;
         if (props.locale !== undefined) node.locale = props.locale;
-        if (props.i18n !== undefined) node.i18n = props.i18n;
         if (props.isolateBidi !== undefined)
           node.isolateBidi = props.isolateBidi;
         if (props.announceCountChanges !== undefined)

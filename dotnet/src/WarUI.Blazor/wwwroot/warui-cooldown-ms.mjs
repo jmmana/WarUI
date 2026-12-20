@@ -1,4 +1,4 @@
-import { i as e } from "./warui-features.mjs";
+import { a as e } from "./warui-features.mjs";
 import { t } from "./warui-get-button-runtime.mjs";
 // packages/components/dist/components/button/features/cooldown-ms.js
 var n = /* @__PURE__ */ new WeakMap();

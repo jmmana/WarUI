@@ -9,44 +9,6 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  icon?: string;
-  iconSet?: string;
-  filled?: boolean;
-  active?: boolean;
-  activeIcon?: string;
-  toggle?: boolean;
-  label?: string;
-  locale?: string | undefined;
-  numberingSystem?: string | undefined;
-  badgeFormat?:
-    'decimal' | 'compact' | 'percent' | 'currency' | 'unit' | undefined;
-  currency?: string | undefined;
-  unit?: string | undefined;
-  bidi?: 'isolate' | 'plaintext' | 'none' | undefined;
-  pseudoLocale?: boolean;
-  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined;
-  lineHeight?: number | undefined;
-  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
-  palette?: 'default' | 'sequential' | 'diverging' | 'categorical' | undefined;
-  fontScale?: number | undefined;
-  showLabel?: boolean;
-  labelPosition?: 'end' | 'start' | 'top' | 'bottom';
-  labelMinWidthPx?: number | undefined;
-  iconSize?: string | undefined;
-  color?: string | undefined;
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  tone?:
-    | 'primary'
-    | 'neutral'
-    | 'success'
-    | 'warning'
-    | 'danger'
-    | 'info'
-    | undefined;
-  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
-  shape?: 'circle' | 'rounded' | 'square' | 'pill';
-  mirror?: 'auto' | 'always' | 'never';
-  lazy?: boolean;
   image?: string | undefined;
   animation?: 'none' | 'spin' | 'bounce' | 'pulse' | 'shake';
   disabled?: boolean;
@@ -92,6 +54,44 @@ type NativeElement = HTMLElement & {
   touchTarget?: boolean;
   itemPosition?: number | undefined;
   itemCount?: number | undefined;
+  icon?: string;
+  iconSet?: string;
+  filled?: boolean;
+  active?: boolean;
+  activeIcon?: string;
+  toggle?: boolean;
+  label?: string;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  badgeFormat?:
+    'decimal' | 'compact' | 'percent' | 'currency' | 'unit' | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none' | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined;
+  lineHeight?: number | undefined;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  palette?: 'default' | 'sequential' | 'diverging' | 'categorical' | undefined;
+  fontScale?: number | undefined;
+  showLabel?: boolean;
+  labelPosition?: 'end' | 'start' | 'top' | 'bottom';
+  labelMinWidthPx?: number | undefined;
+  iconSize?: string | undefined;
+  color?: string | undefined;
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  tone?:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
+  shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  mirror?: 'auto' | 'always' | 'never';
+  lazy?: boolean;
   action?: (() => unknown) | undefined;
 };
 
@@ -99,6 +99,59 @@ export const WarIconButton = defineComponent({
   name: 'WarIconButton',
   inheritAttrs: false,
   props: {
+    image: { type: null as unknown as PropType<string | undefined> },
+    animation: {
+      type: null as unknown as PropType<
+        'none' | 'spin' | 'bounce' | 'pulse' | 'shake'
+      >,
+    },
+    disabled: { type: Boolean, default: undefined },
+    href: { type: null as unknown as PropType<string | undefined> },
+    target: { type: null as unknown as PropType<string | undefined> },
+    rel: { type: null as unknown as PropType<string | undefined> },
+    type: { type: null as unknown as PropType<'button' | 'submit' | 'reset'> },
+    name: String,
+    badge: { type: null as unknown as PropType<string | undefined> },
+    progress: { type: null as unknown as PropType<number | undefined> },
+    elevation: { type: null as unknown as PropType<string | undefined> },
+    background: { type: null as unknown as PropType<string | undefined> },
+    tooltip: { type: null as unknown as PropType<string | undefined> },
+    density: { type: null as unknown as PropType<string | undefined> },
+    indicator: { type: null as unknown as PropType<string | undefined> },
+    value: String,
+    loading: { type: Boolean, default: undefined },
+    disabledReason: { type: null as unknown as PropType<string | undefined> },
+    focusableDisabled: { type: Boolean, default: undefined },
+    confirm: { type: null as unknown as PropType<string | undefined> },
+    confirmTimeout: { type: null as unknown as PropType<number | undefined> },
+    longPress: { type: null as unknown as PropType<number | undefined> },
+    repeat: { type: null as unknown as PropType<number | undefined> },
+    secondary: { type: Boolean, default: undefined },
+    feedbackDuration: { type: null as unknown as PropType<number | undefined> },
+    debounce: { type: null as unknown as PropType<number | undefined> },
+    throttle: { type: null as unknown as PropType<number | undefined> },
+    shortcut: { type: null as unknown as PropType<string | undefined> },
+    menu: { type: Boolean, default: undefined },
+    controlled: { type: Boolean, default: undefined },
+    reveal: { type: null as unknown as PropType<string | undefined> },
+    anchor: { type: null as unknown as PropType<string | undefined> },
+    adornment: { type: Boolean, default: undefined },
+    persistKey: { type: null as unknown as PropType<string | undefined> },
+    persistStorage: {
+      type: null as unknown as PropType<'local' | 'session' | undefined>,
+    },
+    responsive: { type: null as unknown as PropType<string | undefined> },
+    tabStop: { type: null as unknown as PropType<'auto' | 'none' | undefined> },
+    description: { type: null as unknown as PropType<string | undefined> },
+    textAlt: {
+      type: null as unknown as PropType<'visible' | 'sr' | undefined>,
+    },
+    verbosity: { type: null as unknown as PropType<WarIconButtonVerbosity> },
+    focusFallback: { type: null as unknown as PropType<string | undefined> },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    touchTarget: { type: Boolean, default: undefined },
+    itemPosition: { type: null as unknown as PropType<number | undefined> },
+    itemCount: { type: null as unknown as PropType<number | undefined> },
     icon: String,
     iconSet: String,
     filled: { type: Boolean, default: undefined },
@@ -171,59 +224,6 @@ export const WarIconButton = defineComponent({
     },
     mirror: { type: null as unknown as PropType<'auto' | 'always' | 'never'> },
     lazy: { type: Boolean, default: undefined },
-    image: { type: null as unknown as PropType<string | undefined> },
-    animation: {
-      type: null as unknown as PropType<
-        'none' | 'spin' | 'bounce' | 'pulse' | 'shake'
-      >,
-    },
-    disabled: { type: Boolean, default: undefined },
-    href: { type: null as unknown as PropType<string | undefined> },
-    target: { type: null as unknown as PropType<string | undefined> },
-    rel: { type: null as unknown as PropType<string | undefined> },
-    type: { type: null as unknown as PropType<'button' | 'submit' | 'reset'> },
-    name: String,
-    badge: { type: null as unknown as PropType<string | undefined> },
-    progress: { type: null as unknown as PropType<number | undefined> },
-    elevation: { type: null as unknown as PropType<string | undefined> },
-    background: { type: null as unknown as PropType<string | undefined> },
-    tooltip: { type: null as unknown as PropType<string | undefined> },
-    density: { type: null as unknown as PropType<string | undefined> },
-    indicator: { type: null as unknown as PropType<string | undefined> },
-    value: String,
-    loading: { type: Boolean, default: undefined },
-    disabledReason: { type: null as unknown as PropType<string | undefined> },
-    focusableDisabled: { type: Boolean, default: undefined },
-    confirm: { type: null as unknown as PropType<string | undefined> },
-    confirmTimeout: { type: null as unknown as PropType<number | undefined> },
-    longPress: { type: null as unknown as PropType<number | undefined> },
-    repeat: { type: null as unknown as PropType<number | undefined> },
-    secondary: { type: Boolean, default: undefined },
-    feedbackDuration: { type: null as unknown as PropType<number | undefined> },
-    debounce: { type: null as unknown as PropType<number | undefined> },
-    throttle: { type: null as unknown as PropType<number | undefined> },
-    shortcut: { type: null as unknown as PropType<string | undefined> },
-    menu: { type: Boolean, default: undefined },
-    controlled: { type: Boolean, default: undefined },
-    reveal: { type: null as unknown as PropType<string | undefined> },
-    anchor: { type: null as unknown as PropType<string | undefined> },
-    adornment: { type: Boolean, default: undefined },
-    persistKey: { type: null as unknown as PropType<string | undefined> },
-    persistStorage: {
-      type: null as unknown as PropType<'local' | 'session' | undefined>,
-    },
-    responsive: { type: null as unknown as PropType<string | undefined> },
-    tabStop: { type: null as unknown as PropType<'auto' | 'none' | undefined> },
-    description: { type: null as unknown as PropType<string | undefined> },
-    textAlt: {
-      type: null as unknown as PropType<'visible' | 'sr' | undefined>,
-    },
-    verbosity: { type: null as unknown as PropType<WarIconButtonVerbosity> },
-    focusFallback: { type: null as unknown as PropType<string | undefined> },
-    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
-    touchTarget: { type: Boolean, default: undefined },
-    itemPosition: { type: null as unknown as PropType<number | undefined> },
-    itemCount: { type: null as unknown as PropType<number | undefined> },
     action: { type: null as unknown as PropType<(() => unknown) | undefined> },
   },
   emits: {
@@ -244,42 +244,6 @@ export const WarIconButton = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.icon !== undefined) node.icon = props.icon;
-        if (props.iconSet !== undefined) node.iconSet = props.iconSet;
-        if (props.filled !== undefined) node.filled = props.filled;
-        if (props.active !== undefined) node.active = props.active;
-        if (props.activeIcon !== undefined) node.activeIcon = props.activeIcon;
-        if (props.toggle !== undefined) node.toggle = props.toggle;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.numberingSystem !== undefined)
-          node.numberingSystem = props.numberingSystem;
-        if (props.badgeFormat !== undefined)
-          node.badgeFormat = props.badgeFormat;
-        if (props.currency !== undefined) node.currency = props.currency;
-        if (props.unit !== undefined) node.unit = props.unit;
-        if (props.bidi !== undefined) node.bidi = props.bidi;
-        if (props.pseudoLocale !== undefined)
-          node.pseudoLocale = props.pseudoLocale;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.palette !== undefined) node.palette = props.palette;
-        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
-        if (props.showLabel !== undefined) node.showLabel = props.showLabel;
-        if (props.labelPosition !== undefined)
-          node.labelPosition = props.labelPosition;
-        if (props.labelMinWidthPx !== undefined)
-          node.labelMinWidthPx = props.labelMinWidthPx;
-        if (props.iconSize !== undefined) node.iconSize = props.iconSize;
-        if (props.color !== undefined) node.color = props.color;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.tone !== undefined) node.tone = props.tone;
-        if (props.appearance !== undefined) node.appearance = props.appearance;
-        if (props.shape !== undefined) node.shape = props.shape;
-        if (props.mirror !== undefined) node.mirror = props.mirror;
-        if (props.lazy !== undefined) node.lazy = props.lazy;
         if (props.image !== undefined) node.image = props.image;
         if (props.animation !== undefined) node.animation = props.animation;
         if (props.disabled !== undefined) node.disabled = props.disabled;
@@ -334,6 +298,42 @@ export const WarIconButton = defineComponent({
         if (props.itemPosition !== undefined)
           node.itemPosition = props.itemPosition;
         if (props.itemCount !== undefined) node.itemCount = props.itemCount;
+        if (props.icon !== undefined) node.icon = props.icon;
+        if (props.iconSet !== undefined) node.iconSet = props.iconSet;
+        if (props.filled !== undefined) node.filled = props.filled;
+        if (props.active !== undefined) node.active = props.active;
+        if (props.activeIcon !== undefined) node.activeIcon = props.activeIcon;
+        if (props.toggle !== undefined) node.toggle = props.toggle;
+        if (props.label !== undefined) node.label = props.label;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.badgeFormat !== undefined)
+          node.badgeFormat = props.badgeFormat;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.bidi !== undefined) node.bidi = props.bidi;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
+        if (props.showLabel !== undefined) node.showLabel = props.showLabel;
+        if (props.labelPosition !== undefined)
+          node.labelPosition = props.labelPosition;
+        if (props.labelMinWidthPx !== undefined)
+          node.labelMinWidthPx = props.labelMinWidthPx;
+        if (props.iconSize !== undefined) node.iconSize = props.iconSize;
+        if (props.color !== undefined) node.color = props.color;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.tone !== undefined) node.tone = props.tone;
+        if (props.appearance !== undefined) node.appearance = props.appearance;
+        if (props.shape !== undefined) node.shape = props.shape;
+        if (props.mirror !== undefined) node.mirror = props.mirror;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
         if (props.action !== undefined) node.action = props.action;
       },
       { flush: 'post' },

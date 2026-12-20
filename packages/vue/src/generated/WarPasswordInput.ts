@@ -14,7 +14,6 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  value?: string;
   name?: string;
   required?: boolean;
   minLength?: number;
@@ -22,6 +21,7 @@ type NativeElement = HTMLElement & {
   hint?: string;
   error?: string;
   accessibleName?: string;
+  value?: string;
   label?: string;
   autocomplete?: string;
   revealable?: boolean;
@@ -88,7 +88,6 @@ export const WarPasswordInput = defineComponent({
   name: 'WarPasswordInput',
   inheritAttrs: false,
   props: {
-    modelValue: String,
     name: String,
     required: { type: Boolean, default: undefined },
     minLength: Number,
@@ -96,6 +95,7 @@ export const WarPasswordInput = defineComponent({
     hint: String,
     error: String,
     accessibleName: String,
+    modelValue: String,
     label: String,
     autocomplete: String,
     revealable: { type: Boolean, default: undefined },
@@ -206,7 +206,6 @@ export const WarPasswordInput = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.modelValue !== undefined) node.value = props.modelValue;
         if (props.name !== undefined) node.name = props.name;
         if (props.required !== undefined) node.required = props.required;
         if (props.minLength !== undefined) node.minLength = props.minLength;
@@ -215,6 +214,7 @@ export const WarPasswordInput = defineComponent({
         if (props.error !== undefined) node.error = props.error;
         if (props.accessibleName !== undefined)
           node.accessibleName = props.accessibleName;
+        if (props.modelValue !== undefined) node.value = props.modelValue;
         if (props.label !== undefined) node.label = props.label;
         if (props.autocomplete !== undefined)
           node.autocomplete = props.autocomplete;

@@ -18,6 +18,10 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  dirty?: boolean;
+  touched?: boolean;
+  checked?: boolean;
+  indeterminate?: boolean;
   defaultChecked?: boolean;
   controlled?: boolean;
   value?: string;
@@ -41,8 +45,6 @@ type NativeElement = HTMLElement & {
   validateOn?: WarCheckboxValidateOn;
   validator?: WarCheckboxValidator | undefined;
   validationSummary?: HTMLElement | undefined;
-  dirty?: boolean;
-  touched?: boolean;
   size?: 'sm' | 'md' | 'lg';
   shape?: 'square' | 'rounded' | 'circle';
   color?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
@@ -80,12 +82,14 @@ type NativeElement = HTMLElement & {
   storageKey?: string;
   triState?: boolean;
   cycleOrder?: string;
-  checked?: boolean;
-  indeterminate?: boolean;
 };
 
 export interface WarCheckboxProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'dirty'
+  | 'touched'
+  | 'checked'
+  | 'indeterminate'
   | 'defaultChecked'
   | 'controlled'
   | 'value'
@@ -109,8 +113,6 @@ export interface WarCheckboxProps extends Omit<
   | 'validateOn'
   | 'validator'
   | 'validationSummary'
-  | 'dirty'
-  | 'touched'
   | 'size'
   | 'shape'
   | 'color'
@@ -148,13 +150,15 @@ export interface WarCheckboxProps extends Omit<
   | 'storageKey'
   | 'triState'
   | 'cycleOrder'
-  | 'checked'
-  | 'indeterminate'
   | 'onInput'
   | 'onChange'
   | 'onCheckboxMetrics'
   | 'labelContent'
 > {
+  dirty?: boolean;
+  touched?: boolean;
+  checked?: boolean;
+  indeterminate?: boolean;
   defaultChecked?: boolean;
   controlled?: boolean;
   value?: string;
@@ -178,8 +182,6 @@ export interface WarCheckboxProps extends Omit<
   validateOn?: WarCheckboxValidateOn;
   validator?: WarCheckboxValidator | undefined;
   validationSummary?: HTMLElement | undefined;
-  dirty?: boolean;
-  touched?: boolean;
   size?: 'sm' | 'md' | 'lg';
   shape?: 'square' | 'rounded' | 'circle';
   color?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
@@ -217,8 +219,6 @@ export interface WarCheckboxProps extends Omit<
   storageKey?: string;
   triState?: boolean;
   cycleOrder?: string;
-  checked?: boolean;
-  indeterminate?: boolean;
   onInput?: (event: CustomEvent<WarCheckboxChangeDetail>) => void;
   onChange?: (event: CustomEvent<WarCheckboxChangeDetail>) => void;
   onCheckboxMetrics?: (event: CustomEvent<WarCheckboxMetricsDetail>) => void;
@@ -228,6 +228,10 @@ export interface WarCheckboxProps extends Omit<
 export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
   function WarCheckbox(
     {
+      dirty,
+      touched,
+      checked,
+      indeterminate,
       defaultChecked,
       controlled,
       value,
@@ -251,8 +255,6 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
       validateOn,
       validator,
       validationSummary,
-      dirty,
-      touched,
       size,
       shape,
       color,
@@ -290,8 +292,6 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
       storageKey,
       triState,
       cycleOrder,
-      checked,
-      indeterminate,
       onInput,
       onChange,
       onCheckboxMetrics,
@@ -307,6 +307,10 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (dirty !== undefined) node.dirty = dirty;
+      if (touched !== undefined) node.touched = touched;
+      if (checked !== undefined) node.checked = checked;
+      if (indeterminate !== undefined) node.indeterminate = indeterminate;
       if (defaultChecked !== undefined) node.defaultChecked = defaultChecked;
       if (controlled !== undefined) node.controlled = controlled;
       if (value !== undefined) node.value = value;
@@ -331,8 +335,6 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
       if (validator !== undefined) node.validator = validator;
       if (validationSummary !== undefined)
         node.validationSummary = validationSummary;
-      if (dirty !== undefined) node.dirty = dirty;
-      if (touched !== undefined) node.touched = touched;
       if (size !== undefined) node.size = size;
       if (shape !== undefined) node.shape = shape;
       if (color !== undefined) node.color = color;
@@ -377,8 +379,6 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
       if (storageKey !== undefined) node.storageKey = storageKey;
       if (triState !== undefined) node.triState = triState;
       if (cycleOrder !== undefined) node.cycleOrder = cycleOrder;
-      if (checked !== undefined) node.checked = checked;
-      if (indeterminate !== undefined) node.indeterminate = indeterminate;
       const handleonInput = (event: Event) => {
         onInput?.(event as CustomEvent<WarCheckboxChangeDetail>);
       };

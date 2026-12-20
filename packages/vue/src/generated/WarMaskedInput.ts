@@ -25,6 +25,31 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  visibleChars?: number | undefined;
+  copyPolicy?: WarMaskedInputCopyPolicy;
+  lockedUntil?: number | undefined;
+  suggestFix?: ((value: string, raw: string) => string) | undefined;
+  preview?: string;
+  palette?: '' | 'categorical' | 'sequential' | 'diverging';
+  calendar?: string;
+  timeZone?: string;
+  remainingMessages?: Partial<Record<Intl.LDMLPluralRule, string>> | undefined;
+  pseudoLocale?: boolean;
+  labelWritingMode?: '' | 'vertical-rl' | 'vertical-lr';
+  layout?: '' | 'boxes' | 'segments';
+  align?: '' | 'start' | 'center' | 'end';
+  tabularNums?: boolean;
+  feedbackAnimation?: '' | 'shake' | 'pulse';
+  motion?: 'auto' | 'reduce' | 'full';
+  autoWidth?: boolean;
+  describe?: boolean;
+  announceLevel?: 'off' | 'polite';
+  persistKey?: string;
+  draftTtl?: number;
+  draftStorage?: WarMaskedInputStorage | undefined;
+  debug?: boolean;
+  escapeReverts?: boolean;
+  clock?: (() => number) | undefined;
   preset?: string;
   country?: string;
   idType?: string;
@@ -51,67 +76,41 @@ type NativeElement = HTMLElement & {
   validators?: readonly WarMaskedInputValidator[] | undefined;
   secret?: boolean;
   revealTimeout?: number;
-  visibleChars?: number | undefined;
-  copyPolicy?: WarMaskedInputCopyPolicy;
-  lockedUntil?: number | undefined;
-  suggestFix?: ((value: string, raw: string) => string) | undefined;
-  preview?: string;
-  layout?: '' | 'boxes' | 'segments';
-  align?: '' | 'start' | 'center' | 'end';
-  tabularNums?: boolean;
-  feedbackAnimation?: '' | 'shake' | 'pulse';
-  motion?: 'auto' | 'reduce' | 'full';
-  autoWidth?: boolean;
-  describe?: boolean;
-  announceLevel?: 'off' | 'polite';
-  persistKey?: string;
-  draftTtl?: number;
-  draftStorage?: WarMaskedInputStorage | undefined;
-  debug?: boolean;
-  escapeReverts?: boolean;
-  clock?: (() => number) | undefined;
-  palette?: '' | 'categorical' | 'sequential' | 'diverging';
-  calendar?: string;
-  timeZone?: string;
-  remainingMessages?: Partial<Record<Intl.LDMLPluralRule, string>> | undefined;
-  pseudoLocale?: boolean;
-  labelWritingMode?: '' | 'vertical-rl' | 'vertical-lr';
-  defaultValue?: string | undefined;
-  hydrationPolicy?: 'adopt-dom' | 'prefer-state';
-  autofocus?: boolean;
-  mask?: string;
-  unmask?: boolean;
-  allowedChars?: string;
-  textCase?: 'none' | 'upper' | 'lower';
-  trim?: 'none' | 'blur' | 'input';
-  counter?: '' | 'used' | 'remaining';
-  countMode?: WarTextBoxCountMode;
-  maxWords?: number | undefined;
-  clearable?: boolean;
-  revealable?: boolean;
-  copyable?: boolean;
-  loading?: boolean;
-  prefixText?: string;
-  suffixText?: string;
-  variant?: 'outlined' | 'filled' | 'underlined' | 'borderless';
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  fullWidth?: boolean;
-  showOptional?: boolean;
-  enterKeyHint?: string;
-  spellCheck?: string;
-  autocapitalize?: string;
-  suggestions?: readonly string[] | undefined;
-  dirty?: boolean;
-  touched?: boolean;
-  type?: 'text' | 'password' | 'email' | 'url' | 'tel' | 'search';
-  label?: string;
-  labelPlacement?: 'top' | 'hidden' | 'floating' | 'inline' | 'left';
-  labelWidth?: string;
-  placementBreakpoint?: number;
-  density?: 'compact' | 'standard' | 'comfortable';
-  infoHint?: string;
-  unstyled?: boolean;
-  partClasses?: Readonly<Record<string, string>> | undefined;
+  multiline?: boolean;
+  rows?: number;
+  autoGrow?: boolean;
+  noShrink?: boolean;
+  minRows?: number | undefined;
+  maxRows?: number | undefined;
+  resize?: 'none' | 'vertical' | 'horizontal' | 'both';
+  resizeStep?: number;
+  wrap?: 'soft' | 'off' | 'anywhere';
+  wrapColumn?: number;
+  tabBehavior?: 'focus' | 'insert';
+  tabSize?: number;
+  insertSpaces?: boolean;
+  enterBehavior?: 'newline' | 'send';
+  sizeToPlaceholder?: boolean;
+  debounceMs?: number;
+  throttleMs?: number;
+  noThrottleTrailing?: boolean;
+  coalesce?: boolean;
+  perfMarks?: boolean;
+  testMode?: boolean;
+  testId?: string;
+  rules?: readonly WarTextBoxRule[] | undefined;
+  dependsOn?: string;
+  asyncValidator?: WarTextBoxAsyncValidator | undefined;
+  asyncDebounce?: number;
+  messageDisplay?: 'first' | 'all';
+  purpose?: string;
+  detectAutofill?: boolean;
+  announceAutofill?: boolean;
+  suggestionProvider?:
+    ((query: string, signal: AbortSignal) => Promise<string[]>) | undefined;
+  ariaDelegate?: Readonly<Record<string, string>> | undefined;
+  beforeKey?: ((event: KeyboardEvent) => boolean) | undefined;
+  inlineHint?: string;
   visuallyHiddenLabel?: boolean;
   inputId?: string;
   placeholder?: string;
@@ -155,41 +154,42 @@ type NativeElement = HTMLElement & {
   localizedCounter?: boolean;
   textDirection?: '' | 'auto' | 'ltr' | 'rtl';
   normalizeDigits?: boolean;
-  multiline?: boolean;
-  rows?: number;
-  autoGrow?: boolean;
-  noShrink?: boolean;
-  minRows?: number | undefined;
-  maxRows?: number | undefined;
-  resize?: 'none' | 'vertical' | 'horizontal' | 'both';
-  resizeStep?: number;
-  wrap?: 'soft' | 'off' | 'anywhere';
-  wrapColumn?: number;
-  tabBehavior?: 'focus' | 'insert';
-  tabSize?: number;
-  insertSpaces?: boolean;
-  enterBehavior?: 'newline' | 'send';
-  sizeToPlaceholder?: boolean;
-  debounceMs?: number;
-  throttleMs?: number;
-  noThrottleTrailing?: boolean;
-  coalesce?: boolean;
-  perfMarks?: boolean;
-  testMode?: boolean;
-  testId?: string;
-  rules?: readonly WarTextBoxRule[] | undefined;
-  dependsOn?: string;
-  asyncValidator?: WarTextBoxAsyncValidator | undefined;
-  asyncDebounce?: number;
-  messageDisplay?: 'first' | 'all';
-  purpose?: string;
-  detectAutofill?: boolean;
-  announceAutofill?: boolean;
-  suggestionProvider?:
-    ((query: string, signal: AbortSignal) => Promise<string[]>) | undefined;
-  ariaDelegate?: Readonly<Record<string, string>> | undefined;
-  beforeKey?: ((event: KeyboardEvent) => boolean) | undefined;
-  inlineHint?: string;
+  defaultValue?: string | undefined;
+  hydrationPolicy?: 'adopt-dom' | 'prefer-state';
+  autofocus?: boolean;
+  mask?: string;
+  unmask?: boolean;
+  allowedChars?: string;
+  textCase?: 'none' | 'upper' | 'lower';
+  trim?: 'none' | 'blur' | 'input';
+  counter?: '' | 'used' | 'remaining';
+  countMode?: WarTextBoxCountMode;
+  maxWords?: number | undefined;
+  clearable?: boolean;
+  revealable?: boolean;
+  copyable?: boolean;
+  loading?: boolean;
+  prefixText?: string;
+  suffixText?: string;
+  variant?: 'outlined' | 'filled' | 'underlined' | 'borderless';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  fullWidth?: boolean;
+  showOptional?: boolean;
+  enterKeyHint?: string;
+  spellCheck?: string;
+  autocapitalize?: string;
+  suggestions?: readonly string[] | undefined;
+  dirty?: boolean;
+  touched?: boolean;
+  type?: 'text' | 'password' | 'email' | 'url' | 'tel' | 'search';
+  label?: string;
+  labelPlacement?: 'top' | 'hidden' | 'floating' | 'inline' | 'left';
+  labelWidth?: string;
+  placementBreakpoint?: number;
+  density?: 'compact' | 'standard' | 'comfortable';
+  infoHint?: string;
+  unstyled?: boolean;
+  partClasses?: Readonly<Record<string, string>> | undefined;
   value?: string;
 };
 
@@ -197,6 +197,51 @@ export const WarMaskedInput = defineComponent({
   name: 'WarMaskedInput',
   inheritAttrs: false,
   props: {
+    visibleChars: { type: null as unknown as PropType<number | undefined> },
+    copyPolicy: { type: null as unknown as PropType<WarMaskedInputCopyPolicy> },
+    lockedUntil: { type: null as unknown as PropType<number | undefined> },
+    suggestFix: {
+      type: null as unknown as PropType<
+        ((value: string, raw: string) => string) | undefined
+      >,
+    },
+    preview: String,
+    palette: {
+      type: null as unknown as PropType<
+        '' | 'categorical' | 'sequential' | 'diverging'
+      >,
+    },
+    calendar: String,
+    timeZone: String,
+    remainingMessages: {
+      type: null as unknown as PropType<
+        Partial<Record<Intl.LDMLPluralRule, string>> | undefined
+      >,
+    },
+    pseudoLocale: { type: Boolean, default: undefined },
+    labelWritingMode: {
+      type: null as unknown as PropType<'' | 'vertical-rl' | 'vertical-lr'>,
+    },
+    layout: { type: null as unknown as PropType<'' | 'boxes' | 'segments'> },
+    align: {
+      type: null as unknown as PropType<'' | 'start' | 'center' | 'end'>,
+    },
+    tabularNums: { type: Boolean, default: undefined },
+    feedbackAnimation: {
+      type: null as unknown as PropType<'' | 'shake' | 'pulse'>,
+    },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    autoWidth: { type: Boolean, default: undefined },
+    describe: { type: Boolean, default: undefined },
+    announceLevel: { type: null as unknown as PropType<'off' | 'polite'> },
+    persistKey: String,
+    draftTtl: Number,
+    draftStorage: {
+      type: null as unknown as PropType<WarMaskedInputStorage | undefined>,
+    },
+    debug: { type: Boolean, default: undefined },
+    escapeReverts: { type: Boolean, default: undefined },
+    clock: { type: null as unknown as PropType<(() => number) | undefined> },
     preset: String,
     country: String,
     idType: String,
@@ -233,111 +278,60 @@ export const WarMaskedInput = defineComponent({
     },
     secret: { type: Boolean, default: undefined },
     revealTimeout: Number,
-    visibleChars: { type: null as unknown as PropType<number | undefined> },
-    copyPolicy: { type: null as unknown as PropType<WarMaskedInputCopyPolicy> },
-    lockedUntil: { type: null as unknown as PropType<number | undefined> },
-    suggestFix: {
+    multiline: { type: Boolean, default: undefined },
+    rows: Number,
+    autoGrow: { type: Boolean, default: undefined },
+    noShrink: { type: Boolean, default: undefined },
+    minRows: { type: null as unknown as PropType<number | undefined> },
+    maxRows: { type: null as unknown as PropType<number | undefined> },
+    resize: {
       type: null as unknown as PropType<
-        ((value: string, raw: string) => string) | undefined
+        'none' | 'vertical' | 'horizontal' | 'both'
       >,
     },
-    preview: String,
-    layout: { type: null as unknown as PropType<'' | 'boxes' | 'segments'> },
-    align: {
-      type: null as unknown as PropType<'' | 'start' | 'center' | 'end'>,
+    resizeStep: Number,
+    wrap: { type: null as unknown as PropType<'soft' | 'off' | 'anywhere'> },
+    wrapColumn: Number,
+    tabBehavior: { type: null as unknown as PropType<'focus' | 'insert'> },
+    tabSize: Number,
+    insertSpaces: { type: Boolean, default: undefined },
+    enterBehavior: { type: null as unknown as PropType<'newline' | 'send'> },
+    sizeToPlaceholder: { type: Boolean, default: undefined },
+    debounceMs: Number,
+    throttleMs: Number,
+    noThrottleTrailing: { type: Boolean, default: undefined },
+    coalesce: { type: Boolean, default: undefined },
+    perfMarks: { type: Boolean, default: undefined },
+    testMode: { type: Boolean, default: undefined },
+    testId: String,
+    rules: {
+      type: null as unknown as PropType<readonly WarTextBoxRule[] | undefined>,
     },
-    tabularNums: { type: Boolean, default: undefined },
-    feedbackAnimation: {
-      type: null as unknown as PropType<'' | 'shake' | 'pulse'>,
+    dependsOn: String,
+    asyncValidator: {
+      type: null as unknown as PropType<WarTextBoxAsyncValidator | undefined>,
     },
-    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
-    autoWidth: { type: Boolean, default: undefined },
-    describe: { type: Boolean, default: undefined },
-    announceLevel: { type: null as unknown as PropType<'off' | 'polite'> },
-    persistKey: String,
-    draftTtl: Number,
-    draftStorage: {
-      type: null as unknown as PropType<WarMaskedInputStorage | undefined>,
-    },
-    debug: { type: Boolean, default: undefined },
-    escapeReverts: { type: Boolean, default: undefined },
-    clock: { type: null as unknown as PropType<(() => number) | undefined> },
-    palette: {
+    asyncDebounce: Number,
+    messageDisplay: { type: null as unknown as PropType<'first' | 'all'> },
+    purpose: String,
+    detectAutofill: { type: Boolean, default: undefined },
+    announceAutofill: { type: Boolean, default: undefined },
+    suggestionProvider: {
       type: null as unknown as PropType<
-        '' | 'categorical' | 'sequential' | 'diverging'
+        ((query: string, signal: AbortSignal) => Promise<string[]>) | undefined
       >,
     },
-    calendar: String,
-    timeZone: String,
-    remainingMessages: {
-      type: null as unknown as PropType<
-        Partial<Record<Intl.LDMLPluralRule, string>> | undefined
-      >,
-    },
-    pseudoLocale: { type: Boolean, default: undefined },
-    labelWritingMode: {
-      type: null as unknown as PropType<'' | 'vertical-rl' | 'vertical-lr'>,
-    },
-    defaultValue: { type: null as unknown as PropType<string | undefined> },
-    hydrationPolicy: {
-      type: null as unknown as PropType<'adopt-dom' | 'prefer-state'>,
-    },
-    autofocus: { type: Boolean, default: undefined },
-    mask: String,
-    unmask: { type: Boolean, default: undefined },
-    allowedChars: String,
-    textCase: { type: null as unknown as PropType<'none' | 'upper' | 'lower'> },
-    trim: { type: null as unknown as PropType<'none' | 'blur' | 'input'> },
-    counter: { type: null as unknown as PropType<'' | 'used' | 'remaining'> },
-    countMode: { type: null as unknown as PropType<WarTextBoxCountMode> },
-    maxWords: { type: null as unknown as PropType<number | undefined> },
-    clearable: { type: Boolean, default: undefined },
-    revealable: { type: Boolean, default: undefined },
-    copyable: { type: Boolean, default: undefined },
-    loading: { type: Boolean, default: undefined },
-    prefixText: String,
-    suffixText: String,
-    variant: {
-      type: null as unknown as PropType<
-        'outlined' | 'filled' | 'underlined' | 'borderless'
-      >,
-    },
-    size: {
-      type: null as unknown as PropType<'xs' | 'sm' | 'md' | 'lg' | 'xl'>,
-    },
-    fullWidth: { type: Boolean, default: undefined },
-    showOptional: { type: Boolean, default: undefined },
-    enterKeyHint: String,
-    spellCheck: String,
-    autocapitalize: String,
-    suggestions: {
-      type: null as unknown as PropType<readonly string[] | undefined>,
-    },
-    dirty: { type: Boolean, default: undefined },
-    touched: { type: Boolean, default: undefined },
-    type: {
-      type: null as unknown as PropType<
-        'text' | 'password' | 'email' | 'url' | 'tel' | 'search'
-      >,
-    },
-    label: String,
-    labelPlacement: {
-      type: null as unknown as PropType<
-        'top' | 'hidden' | 'floating' | 'inline' | 'left'
-      >,
-    },
-    labelWidth: String,
-    placementBreakpoint: Number,
-    density: {
-      type: null as unknown as PropType<'compact' | 'standard' | 'comfortable'>,
-    },
-    infoHint: String,
-    unstyled: { type: Boolean, default: undefined },
-    partClasses: {
+    ariaDelegate: {
       type: null as unknown as PropType<
         Readonly<Record<string, string>> | undefined
       >,
     },
+    beforeKey: {
+      type: null as unknown as PropType<
+        ((event: KeyboardEvent) => boolean) | undefined
+      >,
+    },
+    inlineHint: String,
     visuallyHiddenLabel: { type: Boolean, default: undefined },
     inputId: String,
     placeholder: String,
@@ -418,60 +412,66 @@ export const WarMaskedInput = defineComponent({
       type: null as unknown as PropType<'' | 'auto' | 'ltr' | 'rtl'>,
     },
     normalizeDigits: { type: Boolean, default: undefined },
-    multiline: { type: Boolean, default: undefined },
-    rows: Number,
-    autoGrow: { type: Boolean, default: undefined },
-    noShrink: { type: Boolean, default: undefined },
-    minRows: { type: null as unknown as PropType<number | undefined> },
-    maxRows: { type: null as unknown as PropType<number | undefined> },
-    resize: {
+    defaultValue: { type: null as unknown as PropType<string | undefined> },
+    hydrationPolicy: {
+      type: null as unknown as PropType<'adopt-dom' | 'prefer-state'>,
+    },
+    autofocus: { type: Boolean, default: undefined },
+    mask: String,
+    unmask: { type: Boolean, default: undefined },
+    allowedChars: String,
+    textCase: { type: null as unknown as PropType<'none' | 'upper' | 'lower'> },
+    trim: { type: null as unknown as PropType<'none' | 'blur' | 'input'> },
+    counter: { type: null as unknown as PropType<'' | 'used' | 'remaining'> },
+    countMode: { type: null as unknown as PropType<WarTextBoxCountMode> },
+    maxWords: { type: null as unknown as PropType<number | undefined> },
+    clearable: { type: Boolean, default: undefined },
+    revealable: { type: Boolean, default: undefined },
+    copyable: { type: Boolean, default: undefined },
+    loading: { type: Boolean, default: undefined },
+    prefixText: String,
+    suffixText: String,
+    variant: {
       type: null as unknown as PropType<
-        'none' | 'vertical' | 'horizontal' | 'both'
+        'outlined' | 'filled' | 'underlined' | 'borderless'
       >,
     },
-    resizeStep: Number,
-    wrap: { type: null as unknown as PropType<'soft' | 'off' | 'anywhere'> },
-    wrapColumn: Number,
-    tabBehavior: { type: null as unknown as PropType<'focus' | 'insert'> },
-    tabSize: Number,
-    insertSpaces: { type: Boolean, default: undefined },
-    enterBehavior: { type: null as unknown as PropType<'newline' | 'send'> },
-    sizeToPlaceholder: { type: Boolean, default: undefined },
-    debounceMs: Number,
-    throttleMs: Number,
-    noThrottleTrailing: { type: Boolean, default: undefined },
-    coalesce: { type: Boolean, default: undefined },
-    perfMarks: { type: Boolean, default: undefined },
-    testMode: { type: Boolean, default: undefined },
-    testId: String,
-    rules: {
-      type: null as unknown as PropType<readonly WarTextBoxRule[] | undefined>,
+    size: {
+      type: null as unknown as PropType<'xs' | 'sm' | 'md' | 'lg' | 'xl'>,
     },
-    dependsOn: String,
-    asyncValidator: {
-      type: null as unknown as PropType<WarTextBoxAsyncValidator | undefined>,
+    fullWidth: { type: Boolean, default: undefined },
+    showOptional: { type: Boolean, default: undefined },
+    enterKeyHint: String,
+    spellCheck: String,
+    autocapitalize: String,
+    suggestions: {
+      type: null as unknown as PropType<readonly string[] | undefined>,
     },
-    asyncDebounce: Number,
-    messageDisplay: { type: null as unknown as PropType<'first' | 'all'> },
-    purpose: String,
-    detectAutofill: { type: Boolean, default: undefined },
-    announceAutofill: { type: Boolean, default: undefined },
-    suggestionProvider: {
+    dirty: { type: Boolean, default: undefined },
+    touched: { type: Boolean, default: undefined },
+    type: {
       type: null as unknown as PropType<
-        ((query: string, signal: AbortSignal) => Promise<string[]>) | undefined
+        'text' | 'password' | 'email' | 'url' | 'tel' | 'search'
       >,
     },
-    ariaDelegate: {
+    label: String,
+    labelPlacement: {
+      type: null as unknown as PropType<
+        'top' | 'hidden' | 'floating' | 'inline' | 'left'
+      >,
+    },
+    labelWidth: String,
+    placementBreakpoint: Number,
+    density: {
+      type: null as unknown as PropType<'compact' | 'standard' | 'comfortable'>,
+    },
+    infoHint: String,
+    unstyled: { type: Boolean, default: undefined },
+    partClasses: {
       type: null as unknown as PropType<
         Readonly<Record<string, string>> | undefined
       >,
     },
-    beforeKey: {
-      type: null as unknown as PropType<
-        ((event: KeyboardEvent) => boolean) | undefined
-      >,
-    },
-    inlineHint: String,
     modelValue: String,
   },
   emits: {
@@ -514,6 +514,41 @@ export const WarMaskedInput = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.visibleChars !== undefined)
+          node.visibleChars = props.visibleChars;
+        if (props.copyPolicy !== undefined) node.copyPolicy = props.copyPolicy;
+        if (props.lockedUntil !== undefined)
+          node.lockedUntil = props.lockedUntil;
+        if (props.suggestFix !== undefined) node.suggestFix = props.suggestFix;
+        if (props.preview !== undefined) node.preview = props.preview;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.remainingMessages !== undefined)
+          node.remainingMessages = props.remainingMessages;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.labelWritingMode !== undefined)
+          node.labelWritingMode = props.labelWritingMode;
+        if (props.layout !== undefined) node.layout = props.layout;
+        if (props.align !== undefined) node.align = props.align;
+        if (props.tabularNums !== undefined)
+          node.tabularNums = props.tabularNums;
+        if (props.feedbackAnimation !== undefined)
+          node.feedbackAnimation = props.feedbackAnimation;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.autoWidth !== undefined) node.autoWidth = props.autoWidth;
+        if (props.describe !== undefined) node.describe = props.describe;
+        if (props.announceLevel !== undefined)
+          node.announceLevel = props.announceLevel;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.draftTtl !== undefined) node.draftTtl = props.draftTtl;
+        if (props.draftStorage !== undefined)
+          node.draftStorage = props.draftStorage;
+        if (props.debug !== undefined) node.debug = props.debug;
+        if (props.escapeReverts !== undefined)
+          node.escapeReverts = props.escapeReverts;
+        if (props.clock !== undefined) node.clock = props.clock;
         if (props.preset !== undefined) node.preset = props.preset;
         if (props.country !== undefined) node.country = props.country;
         if (props.idType !== undefined) node.idType = props.idType;
@@ -548,87 +583,52 @@ export const WarMaskedInput = defineComponent({
         if (props.secret !== undefined) node.secret = props.secret;
         if (props.revealTimeout !== undefined)
           node.revealTimeout = props.revealTimeout;
-        if (props.visibleChars !== undefined)
-          node.visibleChars = props.visibleChars;
-        if (props.copyPolicy !== undefined) node.copyPolicy = props.copyPolicy;
-        if (props.lockedUntil !== undefined)
-          node.lockedUntil = props.lockedUntil;
-        if (props.suggestFix !== undefined) node.suggestFix = props.suggestFix;
-        if (props.preview !== undefined) node.preview = props.preview;
-        if (props.layout !== undefined) node.layout = props.layout;
-        if (props.align !== undefined) node.align = props.align;
-        if (props.tabularNums !== undefined)
-          node.tabularNums = props.tabularNums;
-        if (props.feedbackAnimation !== undefined)
-          node.feedbackAnimation = props.feedbackAnimation;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.autoWidth !== undefined) node.autoWidth = props.autoWidth;
-        if (props.describe !== undefined) node.describe = props.describe;
-        if (props.announceLevel !== undefined)
-          node.announceLevel = props.announceLevel;
-        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
-        if (props.draftTtl !== undefined) node.draftTtl = props.draftTtl;
-        if (props.draftStorage !== undefined)
-          node.draftStorage = props.draftStorage;
-        if (props.debug !== undefined) node.debug = props.debug;
-        if (props.escapeReverts !== undefined)
-          node.escapeReverts = props.escapeReverts;
-        if (props.clock !== undefined) node.clock = props.clock;
-        if (props.palette !== undefined) node.palette = props.palette;
-        if (props.calendar !== undefined) node.calendar = props.calendar;
-        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
-        if (props.remainingMessages !== undefined)
-          node.remainingMessages = props.remainingMessages;
-        if (props.pseudoLocale !== undefined)
-          node.pseudoLocale = props.pseudoLocale;
-        if (props.labelWritingMode !== undefined)
-          node.labelWritingMode = props.labelWritingMode;
-        if (props.defaultValue !== undefined)
-          node.defaultValue = props.defaultValue;
-        if (props.hydrationPolicy !== undefined)
-          node.hydrationPolicy = props.hydrationPolicy;
-        if (props.autofocus !== undefined) node.autofocus = props.autofocus;
-        if (props.mask !== undefined) node.mask = props.mask;
-        if (props.unmask !== undefined) node.unmask = props.unmask;
-        if (props.allowedChars !== undefined)
-          node.allowedChars = props.allowedChars;
-        if (props.textCase !== undefined) node.textCase = props.textCase;
-        if (props.trim !== undefined) node.trim = props.trim;
-        if (props.counter !== undefined) node.counter = props.counter;
-        if (props.countMode !== undefined) node.countMode = props.countMode;
-        if (props.maxWords !== undefined) node.maxWords = props.maxWords;
-        if (props.clearable !== undefined) node.clearable = props.clearable;
-        if (props.revealable !== undefined) node.revealable = props.revealable;
-        if (props.copyable !== undefined) node.copyable = props.copyable;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.prefixText !== undefined) node.prefixText = props.prefixText;
-        if (props.suffixText !== undefined) node.suffixText = props.suffixText;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.fullWidth !== undefined) node.fullWidth = props.fullWidth;
-        if (props.showOptional !== undefined)
-          node.showOptional = props.showOptional;
-        if (props.enterKeyHint !== undefined)
-          node.enterKeyHint = props.enterKeyHint;
-        if (props.spellCheck !== undefined) node.spellCheck = props.spellCheck;
-        if (props.autocapitalize !== undefined)
-          node.autocapitalize = props.autocapitalize;
-        if (props.suggestions !== undefined)
-          node.suggestions = props.suggestions;
-        if (props.dirty !== undefined) node.dirty = props.dirty;
-        if (props.touched !== undefined) node.touched = props.touched;
-        if (props.type !== undefined) node.type = props.type;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.labelPlacement !== undefined)
-          node.labelPlacement = props.labelPlacement;
-        if (props.labelWidth !== undefined) node.labelWidth = props.labelWidth;
-        if (props.placementBreakpoint !== undefined)
-          node.placementBreakpoint = props.placementBreakpoint;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.infoHint !== undefined) node.infoHint = props.infoHint;
-        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
-        if (props.partClasses !== undefined)
-          node.partClasses = props.partClasses;
+        if (props.multiline !== undefined) node.multiline = props.multiline;
+        if (props.rows !== undefined) node.rows = props.rows;
+        if (props.autoGrow !== undefined) node.autoGrow = props.autoGrow;
+        if (props.noShrink !== undefined) node.noShrink = props.noShrink;
+        if (props.minRows !== undefined) node.minRows = props.minRows;
+        if (props.maxRows !== undefined) node.maxRows = props.maxRows;
+        if (props.resize !== undefined) node.resize = props.resize;
+        if (props.resizeStep !== undefined) node.resizeStep = props.resizeStep;
+        if (props.wrap !== undefined) node.wrap = props.wrap;
+        if (props.wrapColumn !== undefined) node.wrapColumn = props.wrapColumn;
+        if (props.tabBehavior !== undefined)
+          node.tabBehavior = props.tabBehavior;
+        if (props.tabSize !== undefined) node.tabSize = props.tabSize;
+        if (props.insertSpaces !== undefined)
+          node.insertSpaces = props.insertSpaces;
+        if (props.enterBehavior !== undefined)
+          node.enterBehavior = props.enterBehavior;
+        if (props.sizeToPlaceholder !== undefined)
+          node.sizeToPlaceholder = props.sizeToPlaceholder;
+        if (props.debounceMs !== undefined) node.debounceMs = props.debounceMs;
+        if (props.throttleMs !== undefined) node.throttleMs = props.throttleMs;
+        if (props.noThrottleTrailing !== undefined)
+          node.noThrottleTrailing = props.noThrottleTrailing;
+        if (props.coalesce !== undefined) node.coalesce = props.coalesce;
+        if (props.perfMarks !== undefined) node.perfMarks = props.perfMarks;
+        if (props.testMode !== undefined) node.testMode = props.testMode;
+        if (props.testId !== undefined) node.testId = props.testId;
+        if (props.rules !== undefined) node.rules = props.rules;
+        if (props.dependsOn !== undefined) node.dependsOn = props.dependsOn;
+        if (props.asyncValidator !== undefined)
+          node.asyncValidator = props.asyncValidator;
+        if (props.asyncDebounce !== undefined)
+          node.asyncDebounce = props.asyncDebounce;
+        if (props.messageDisplay !== undefined)
+          node.messageDisplay = props.messageDisplay;
+        if (props.purpose !== undefined) node.purpose = props.purpose;
+        if (props.detectAutofill !== undefined)
+          node.detectAutofill = props.detectAutofill;
+        if (props.announceAutofill !== undefined)
+          node.announceAutofill = props.announceAutofill;
+        if (props.suggestionProvider !== undefined)
+          node.suggestionProvider = props.suggestionProvider;
+        if (props.ariaDelegate !== undefined)
+          node.ariaDelegate = props.ariaDelegate;
+        if (props.beforeKey !== undefined) node.beforeKey = props.beforeKey;
+        if (props.inlineHint !== undefined) node.inlineHint = props.inlineHint;
         if (props.visuallyHiddenLabel !== undefined)
           node.visuallyHiddenLabel = props.visuallyHiddenLabel;
         if (props.inputId !== undefined) node.inputId = props.inputId;
@@ -691,52 +691,52 @@ export const WarMaskedInput = defineComponent({
           node.textDirection = props.textDirection;
         if (props.normalizeDigits !== undefined)
           node.normalizeDigits = props.normalizeDigits;
-        if (props.multiline !== undefined) node.multiline = props.multiline;
-        if (props.rows !== undefined) node.rows = props.rows;
-        if (props.autoGrow !== undefined) node.autoGrow = props.autoGrow;
-        if (props.noShrink !== undefined) node.noShrink = props.noShrink;
-        if (props.minRows !== undefined) node.minRows = props.minRows;
-        if (props.maxRows !== undefined) node.maxRows = props.maxRows;
-        if (props.resize !== undefined) node.resize = props.resize;
-        if (props.resizeStep !== undefined) node.resizeStep = props.resizeStep;
-        if (props.wrap !== undefined) node.wrap = props.wrap;
-        if (props.wrapColumn !== undefined) node.wrapColumn = props.wrapColumn;
-        if (props.tabBehavior !== undefined)
-          node.tabBehavior = props.tabBehavior;
-        if (props.tabSize !== undefined) node.tabSize = props.tabSize;
-        if (props.insertSpaces !== undefined)
-          node.insertSpaces = props.insertSpaces;
-        if (props.enterBehavior !== undefined)
-          node.enterBehavior = props.enterBehavior;
-        if (props.sizeToPlaceholder !== undefined)
-          node.sizeToPlaceholder = props.sizeToPlaceholder;
-        if (props.debounceMs !== undefined) node.debounceMs = props.debounceMs;
-        if (props.throttleMs !== undefined) node.throttleMs = props.throttleMs;
-        if (props.noThrottleTrailing !== undefined)
-          node.noThrottleTrailing = props.noThrottleTrailing;
-        if (props.coalesce !== undefined) node.coalesce = props.coalesce;
-        if (props.perfMarks !== undefined) node.perfMarks = props.perfMarks;
-        if (props.testMode !== undefined) node.testMode = props.testMode;
-        if (props.testId !== undefined) node.testId = props.testId;
-        if (props.rules !== undefined) node.rules = props.rules;
-        if (props.dependsOn !== undefined) node.dependsOn = props.dependsOn;
-        if (props.asyncValidator !== undefined)
-          node.asyncValidator = props.asyncValidator;
-        if (props.asyncDebounce !== undefined)
-          node.asyncDebounce = props.asyncDebounce;
-        if (props.messageDisplay !== undefined)
-          node.messageDisplay = props.messageDisplay;
-        if (props.purpose !== undefined) node.purpose = props.purpose;
-        if (props.detectAutofill !== undefined)
-          node.detectAutofill = props.detectAutofill;
-        if (props.announceAutofill !== undefined)
-          node.announceAutofill = props.announceAutofill;
-        if (props.suggestionProvider !== undefined)
-          node.suggestionProvider = props.suggestionProvider;
-        if (props.ariaDelegate !== undefined)
-          node.ariaDelegate = props.ariaDelegate;
-        if (props.beforeKey !== undefined) node.beforeKey = props.beforeKey;
-        if (props.inlineHint !== undefined) node.inlineHint = props.inlineHint;
+        if (props.defaultValue !== undefined)
+          node.defaultValue = props.defaultValue;
+        if (props.hydrationPolicy !== undefined)
+          node.hydrationPolicy = props.hydrationPolicy;
+        if (props.autofocus !== undefined) node.autofocus = props.autofocus;
+        if (props.mask !== undefined) node.mask = props.mask;
+        if (props.unmask !== undefined) node.unmask = props.unmask;
+        if (props.allowedChars !== undefined)
+          node.allowedChars = props.allowedChars;
+        if (props.textCase !== undefined) node.textCase = props.textCase;
+        if (props.trim !== undefined) node.trim = props.trim;
+        if (props.counter !== undefined) node.counter = props.counter;
+        if (props.countMode !== undefined) node.countMode = props.countMode;
+        if (props.maxWords !== undefined) node.maxWords = props.maxWords;
+        if (props.clearable !== undefined) node.clearable = props.clearable;
+        if (props.revealable !== undefined) node.revealable = props.revealable;
+        if (props.copyable !== undefined) node.copyable = props.copyable;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.prefixText !== undefined) node.prefixText = props.prefixText;
+        if (props.suffixText !== undefined) node.suffixText = props.suffixText;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.fullWidth !== undefined) node.fullWidth = props.fullWidth;
+        if (props.showOptional !== undefined)
+          node.showOptional = props.showOptional;
+        if (props.enterKeyHint !== undefined)
+          node.enterKeyHint = props.enterKeyHint;
+        if (props.spellCheck !== undefined) node.spellCheck = props.spellCheck;
+        if (props.autocapitalize !== undefined)
+          node.autocapitalize = props.autocapitalize;
+        if (props.suggestions !== undefined)
+          node.suggestions = props.suggestions;
+        if (props.dirty !== undefined) node.dirty = props.dirty;
+        if (props.touched !== undefined) node.touched = props.touched;
+        if (props.type !== undefined) node.type = props.type;
+        if (props.label !== undefined) node.label = props.label;
+        if (props.labelPlacement !== undefined)
+          node.labelPlacement = props.labelPlacement;
+        if (props.labelWidth !== undefined) node.labelWidth = props.labelWidth;
+        if (props.placementBreakpoint !== undefined)
+          node.placementBreakpoint = props.placementBreakpoint;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.infoHint !== undefined) node.infoHint = props.infoHint;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
+        if (props.partClasses !== undefined)
+          node.partClasses = props.partClasses;
         if (props.modelValue !== undefined) node.value = props.modelValue;
       },
       { flush: 'post' },

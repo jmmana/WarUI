@@ -11,14 +11,17 @@ function i(e, t, n) {
 	let r = String(t).split(".")[1]?.length ?? 0;
 	return Number((n + Math.round((e - n) / t) * t).toFixed(r));
 }
-function a(t) {
-	let { startAngle: a = -135, endAngle: o = 135, step: s = 1 } = t, c = e(t.value ?? t.min, t.min, t.max), l = (n) => {
+function a(t, n, i) {
+	return (a, o) => {
+		let s = Math.atan2(o, a) * 180 / Math.PI + 90, c = (n + i) / 2;
+		return s = ((s - c + 180) % 360 + 360) % 360 + c - 180, r(e((s - n) / (i - n), 0, 1), t);
+	};
+}
+function o(t) {
+	let { startAngle: r = -135, endAngle: o = 135, step: s = 1 } = t, c = e(t.value ?? t.min, t.min, t.max), l = (n) => {
 		let r = e(i(n, s, t.min), t.min, t.max);
 		r !== c && (c = r, t.onChange?.(c));
-	}, u = (r = c) => a + e(n(r, t), 0, 1) * (o - a), d = (n, i) => {
-		let s = Math.atan2(i, n) * 180 / Math.PI + 90, c = (a + o) / 2;
-		return s = ((s - c + 180) % 360 + 360) % 360 + c - 180, r(e((s - a) / (o - a), 0, 1), t);
-	};
+	}, u = (i = c) => r + e(n(i, t), 0, 1) * (o - r), d = a(t, r, o);
 	return {
 		get value() {
 			return c;
@@ -39,4 +42,4 @@ function a(t) {
 		} })
 	};
 }
-export { i as a, r as i, a as n, n as o, t as r, e as t };
+export { i as a, r as i, o as n, n as o, t as r, e as t };

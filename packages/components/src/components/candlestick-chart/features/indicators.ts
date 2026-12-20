@@ -88,6 +88,20 @@ export function jobFinished(this: H, reply: CandleWorkerReply): void {
   this.emit('progress', { done: this.jobDone, total: this.jobTotal });
 }
 
+/** Projects a resampled timeframe indicator result back onto the chart's base series. */
+function remapIndicatorFrame(series: readonly any[], base: readonly any[], result: WarCandlestickChartIndicatorResult): WarCandlestickChartIndicatorResult {
+  const at = (t: number) => {
+    let k = -1;
+    base.forEach((b: any, n: number) => b.t <= t && (k = n));
+    return k;
+  };
+  const map = <T>(v: T[]) => series.map((c: any) => v[at(c.t)] ?? null);
+  return {
+    ...result,
+    lines: result.lines.map((l: any) => ({ ...l, values: map<number | null>(l.values) })),
+  };
+}
+
 export function indicator(
   this: H,
   i: WarCandlestickChartIndicator,
@@ -131,22 +145,7 @@ export function indicator(
   }
   if (!i.frame && i.type !== 'custom')
     this.settled.set(i, { key, candles: base, result });
-  if (i.frame) {
-    // Each candle takes the value of the larger candle it belongs to.
-    const at = (t: number) => {
-      let k = -1;
-      base.forEach((b: any, n: number) => b.t <= t && (k = n));
-      return k;
-    };
-    const map = <T>(v: T[]) => this.series.map((c: any) => v[at(c.t)] ?? null);
-    result = {
-      ...result,
-      lines: result.lines.map((l: any) => ({
-        ...l,
-        values: map<number | null>(l.values),
-      })),
-    };
-  }
+  if (i.frame) result = remapIndicatorFrame(this.series, base, result);
   this.results.set(i, result);
   return result;
 }

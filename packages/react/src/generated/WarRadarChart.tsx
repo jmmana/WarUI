@@ -27,6 +27,7 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  height?: number;
   avoidOverlap?: boolean;
   axisPriority?: Record<string, number> | undefined;
   zoom?: number;
@@ -58,7 +59,25 @@ type NativeElement = HTMLElement & {
   annotations?: { axis: string; text: string }[] | undefined;
   editable?: boolean;
   step?: number;
-  height?: number;
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   data?: unknown[];
   labelField?: string;
   valueField?: string;
@@ -91,29 +110,11 @@ type NativeElement = HTMLElement & {
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  writingMode?: WarChartWritingMode;
-  lineHeight?: number | undefined;
-  lazy?: boolean;
 };
 
 export interface WarRadarChartProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'height'
   | 'avoidOverlap'
   | 'axisPriority'
   | 'zoom'
@@ -145,7 +146,25 @@ export interface WarRadarChartProps extends Omit<
   | 'annotations'
   | 'editable'
   | 'step'
-  | 'height'
+  | 'frame'
+  | 'frameDuration'
+  | 'compareData'
+  | 'unit'
+  | 'valueFormat'
+  | 'formatter'
+  | 'locale'
+  | 'messages'
+  | 'theme'
+  | 'density'
+  | 'noAnimation'
+  | 'duration'
+  | 'stagger'
+  | 'patterns'
+  | 'gradient'
+  | 'exportName'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'lazy'
   | 'data'
   | 'labelField'
   | 'valueField'
@@ -178,25 +197,6 @@ export interface WarRadarChartProps extends Omit<
   | 'emptyText'
   | 'source'
   | 'frames'
-  | 'frame'
-  | 'frameDuration'
-  | 'compareData'
-  | 'unit'
-  | 'valueFormat'
-  | 'formatter'
-  | 'locale'
-  | 'messages'
-  | 'theme'
-  | 'density'
-  | 'noAnimation'
-  | 'duration'
-  | 'stagger'
-  | 'patterns'
-  | 'gradient'
-  | 'exportName'
-  | 'writingMode'
-  | 'lineHeight'
-  | 'lazy'
   | 'onItemClick'
   | 'onItemHover'
   | 'onItemMenu'
@@ -211,6 +211,7 @@ export interface WarRadarChartProps extends Omit<
   | 'headerContent'
   | 'footerContent'
 > {
+  height?: number;
   avoidOverlap?: boolean;
   axisPriority?: Record<string, number> | undefined;
   zoom?: number;
@@ -242,7 +243,25 @@ export interface WarRadarChartProps extends Omit<
   annotations?: { axis: string; text: string }[] | undefined;
   editable?: boolean;
   step?: number;
-  height?: number;
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   data?: unknown[];
   labelField?: string;
   valueField?: string;
@@ -275,25 +294,6 @@ export interface WarRadarChartProps extends Omit<
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  writingMode?: WarChartWritingMode;
-  lineHeight?: number | undefined;
-  lazy?: boolean;
   onItemClick?: (event: CustomEvent) => void;
   onItemHover?: (event: CustomEvent) => void;
   onItemMenu?: (event: CustomEvent) => void;
@@ -312,6 +312,7 @@ export interface WarRadarChartProps extends Omit<
 export const WarRadarChart = forwardRef<HTMLElement, WarRadarChartProps>(
   function WarRadarChart(
     {
+      height,
       avoidOverlap,
       axisPriority,
       zoom,
@@ -343,7 +344,25 @@ export const WarRadarChart = forwardRef<HTMLElement, WarRadarChartProps>(
       annotations,
       editable,
       step,
-      height,
+      frame,
+      frameDuration,
+      compareData,
+      unit,
+      valueFormat,
+      formatter,
+      locale,
+      messages,
+      theme,
+      density,
+      noAnimation,
+      duration,
+      stagger,
+      patterns,
+      gradient,
+      exportName,
+      writingMode,
+      lineHeight,
+      lazy,
       data,
       labelField,
       valueField,
@@ -376,25 +395,6 @@ export const WarRadarChart = forwardRef<HTMLElement, WarRadarChartProps>(
       emptyText,
       source,
       frames,
-      frame,
-      frameDuration,
-      compareData,
-      unit,
-      valueFormat,
-      formatter,
-      locale,
-      messages,
-      theme,
-      density,
-      noAnimation,
-      duration,
-      stagger,
-      patterns,
-      gradient,
-      exportName,
-      writingMode,
-      lineHeight,
-      lazy,
       onItemClick,
       onItemHover,
       onItemMenu,
@@ -419,6 +419,7 @@ export const WarRadarChart = forwardRef<HTMLElement, WarRadarChartProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (height !== undefined) node.height = height;
       if (avoidOverlap !== undefined) node.avoidOverlap = avoidOverlap;
       if (axisPriority !== undefined) node.axisPriority = axisPriority;
       if (zoom !== undefined) node.zoom = zoom;
@@ -451,7 +452,25 @@ export const WarRadarChart = forwardRef<HTMLElement, WarRadarChartProps>(
       if (annotations !== undefined) node.annotations = annotations;
       if (editable !== undefined) node.editable = editable;
       if (step !== undefined) node.step = step;
-      if (height !== undefined) node.height = height;
+      if (frame !== undefined) node.frame = frame;
+      if (frameDuration !== undefined) node.frameDuration = frameDuration;
+      if (compareData !== undefined) node.compareData = compareData;
+      if (unit !== undefined) node.unit = unit;
+      if (valueFormat !== undefined) node.valueFormat = valueFormat;
+      if (formatter !== undefined) node.formatter = formatter;
+      if (locale !== undefined) node.locale = locale;
+      if (messages !== undefined) node.messages = messages;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (noAnimation !== undefined) node.noAnimation = noAnimation;
+      if (duration !== undefined) node.duration = duration;
+      if (stagger !== undefined) node.stagger = stagger;
+      if (patterns !== undefined) node.patterns = patterns;
+      if (gradient !== undefined) node.gradient = gradient;
+      if (exportName !== undefined) node.exportName = exportName;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (lazy !== undefined) node.lazy = lazy;
       if (data !== undefined) node.data = data;
       if (labelField !== undefined) node.labelField = labelField;
       if (valueField !== undefined) node.valueField = valueField;
@@ -484,25 +503,6 @@ export const WarRadarChart = forwardRef<HTMLElement, WarRadarChartProps>(
       if (emptyText !== undefined) node.emptyText = emptyText;
       if (source !== undefined) node.source = source;
       if (frames !== undefined) node.frames = frames;
-      if (frame !== undefined) node.frame = frame;
-      if (frameDuration !== undefined) node.frameDuration = frameDuration;
-      if (compareData !== undefined) node.compareData = compareData;
-      if (unit !== undefined) node.unit = unit;
-      if (valueFormat !== undefined) node.valueFormat = valueFormat;
-      if (formatter !== undefined) node.formatter = formatter;
-      if (locale !== undefined) node.locale = locale;
-      if (messages !== undefined) node.messages = messages;
-      if (theme !== undefined) node.theme = theme;
-      if (density !== undefined) node.density = density;
-      if (noAnimation !== undefined) node.noAnimation = noAnimation;
-      if (duration !== undefined) node.duration = duration;
-      if (stagger !== undefined) node.stagger = stagger;
-      if (patterns !== undefined) node.patterns = patterns;
-      if (gradient !== undefined) node.gradient = gradient;
-      if (exportName !== undefined) node.exportName = exportName;
-      if (writingMode !== undefined) node.writingMode = writingMode;
-      if (lineHeight !== undefined) node.lineHeight = lineHeight;
-      if (lazy !== undefined) node.lazy = lazy;
       const handleonItemClick = (event: Event) => {
         onItemClick?.(event as CustomEvent);
       };

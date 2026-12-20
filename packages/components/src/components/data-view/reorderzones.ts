@@ -144,42 +144,7 @@ const menus = new WeakSet<object>();
 /** Installs the keyboard equivalent and native drag-out. */
 export function renderZoneMenu(host: ReorderHost): void {
   if (menus.has(host)) return;
-  menus.add(host);
-  host.addEventListener('keydown', (event) => {
-    const zones = host.reorderOptions?.externalDropTargets;
-    if (!zones?.length) return;
-    if (!(
-      event.key === 'ContextMenu' ||
-      (event.shiftKey && event.key === 'F10')
-    ))
-      return;
-    const row = (event.composedPath() as HTMLElement[]).find(
-      (el) =>
-        el instanceof HTMLElement && el.matches('[data-war-row][data-key]'),
-    );
-    const raw = row?.getAttribute('data-key');
-    const key = rowsOf(host).find((i) => String(i[host.keyField]) === raw)?.[
-      host.keyField
-    ] as Key | undefined;
-    if (key === undefined || !host.shadowRoot) return;
-    event.preventDefault();
-    openMenu(host, key, row!);
-  });
-  host.addEventListener('contextmenu', (event) => {
-    const zones = host.reorderOptions?.externalDropTargets;
-    if (!zones?.length) return;
-    const row = (event.composedPath() as HTMLElement[]).find(
-      (el) =>
-        el instanceof HTMLElement && el.matches('[data-war-row][data-key]'),
-    );
-    const raw = row?.getAttribute('data-key');
-    const key = rowsOf(host).find((i) => String(i[host.keyField]) === raw)?.[
-      host.keyField
-    ] as Key | undefined;
-    if (key === undefined) return;
-    event.preventDefault();
-    openMenu(host, key, row!);
-  });
+  applyAddEventListenerForRenderZoneMenu(host);
   host.addEventListener('dragstart', (event) => {
     if (!host.reorderOptions?.nativeDrag || !event.dataTransfer) return;
     const row = (event.composedPath() as HTMLElement[]).find(
@@ -210,6 +175,40 @@ export function renderZoneMenu(host: ReorderHost): void {
         composed: true,
       }),
     );
+  });
+}
+
+/** Applies add event listener for render zone menu for renderZoneMenu. */
+function applyAddEventListenerForRenderZoneMenu(host: ReorderHost) {
+  menus.add(host);
+  host.addEventListener('keydown', (event) => {
+    const zones = host.reorderOptions?.externalDropTargets;
+    if (!zones?.length) return;
+    if (!(
+      event.key === 'ContextMenu' ||
+      (event.shiftKey && event.key === 'F10')
+    ))
+      return;
+    const row = (event.composedPath() as HTMLElement[]).find(
+      (el) => el instanceof HTMLElement && el.matches('[data-war-row][data-key]')
+    );
+    const raw = row?.getAttribute('data-key');
+    const key = rowsOf(host).find((i) => String(i[host.keyField]) === raw)?.[host.keyField] as Key | undefined;
+    if (key === undefined || !host.shadowRoot) return;
+    event.preventDefault();
+    openMenu(host, key, row!);
+  });
+  host.addEventListener('contextmenu', (event) => {
+    const zones = host.reorderOptions?.externalDropTargets;
+    if (!zones?.length) return;
+    const row = (event.composedPath() as HTMLElement[]).find(
+      (el) => el instanceof HTMLElement && el.matches('[data-war-row][data-key]')
+    );
+    const raw = row?.getAttribute('data-key');
+    const key = rowsOf(host).find((i) => String(i[host.keyField]) === raw)?.[host.keyField] as Key | undefined;
+    if (key === undefined) return;
+    event.preventDefault();
+    openMenu(host, key, row!);
   });
 }
 

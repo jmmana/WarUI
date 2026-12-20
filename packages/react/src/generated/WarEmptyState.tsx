@@ -18,34 +18,40 @@ import type {
 
 export interface WarEmptyStateProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'title'
-  | 'description'
-  | 'type'
-  | 'illustration'
-  | 'icon'
-  | 'tone'
-  | 'appearance'
-  | 'size'
-  | 'shape'
-  | 'query'
-  | 'details'
-  | 'helpUrl'
-  | 'date'
-  | 'online'
-  | 'loading'
-  | 'variant'
-  | 'for'
-  | 'layout'
-  | 'align'
-  | 'maxWidth'
-  | 'sticky'
-  | 'stickyOffset'
-  | 'responsive'
-  | 'delay'
-  | 'transition'
-  | 'filled'
-  | 'canCreate'
-  | 'createReason'
+  | 'metric'
+  | 'currency'
+  | 'unit'
+  | 'unitSystem'
+  | 'pseudoLocale'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'renderBudget'
+  | 'maxPoints'
+  | 'sampling'
+  | 'animateContent'
+  | 'lazyParts'
+  | 'resizeMode'
+  | 'minSize'
+  | 'errorState'
+  | 'invalid'
+  | 'emptyBodies'
+  | 'testHooks'
+  | 'fixedLocale'
+  | 'clock'
+  | 'lazy'
+  | 'locale'
+  | 'messages'
+  | 'numberFormat'
+  | 'dateFormat'
+  | 'calendar'
+  | 'timeZone'
+  | 'relativeDate'
+  | 'bidi'
+  | 'abbreviate'
+  | 'numberingSystem'
+  | 'collator'
+  | 'dir'
+  | 'lang'
   | 'createDenied'
   | 'importEnabled'
   | 'filterCount'
@@ -77,41 +83,35 @@ export interface WarEmptyStateProps extends Omit<
   | 'showOnFocus'
   | 'motion'
   | 'touchTargets'
-  | 'locale'
-  | 'messages'
-  | 'numberFormat'
-  | 'dateFormat'
-  | 'calendar'
-  | 'timeZone'
-  | 'relativeDate'
-  | 'bidi'
-  | 'abbreviate'
-  | 'numberingSystem'
-  | 'collator'
-  | 'metric'
-  | 'currency'
-  | 'unit'
-  | 'unitSystem'
-  | 'pseudoLocale'
-  | 'writingMode'
-  | 'lineHeight'
-  | 'renderBudget'
-  | 'maxPoints'
-  | 'sampling'
-  | 'animateContent'
-  | 'lazyParts'
-  | 'resizeMode'
-  | 'minSize'
-  | 'errorState'
-  | 'invalid'
-  | 'emptyBodies'
-  | 'testHooks'
-  | 'fixedLocale'
-  | 'clock'
-  | 'lazy'
+  | 'title'
+  | 'description'
+  | 'type'
+  | 'illustration'
+  | 'icon'
+  | 'tone'
+  | 'appearance'
+  | 'size'
+  | 'shape'
+  | 'query'
+  | 'details'
+  | 'helpUrl'
+  | 'date'
+  | 'online'
+  | 'loading'
+  | 'variant'
+  | 'for'
+  | 'layout'
+  | 'align'
+  | 'maxWidth'
+  | 'sticky'
+  | 'stickyOffset'
+  | 'responsive'
+  | 'delay'
+  | 'transition'
+  | 'filled'
+  | 'canCreate'
+  | 'createReason'
   | 'restoreFocusTo'
-  | 'dir'
-  | 'lang'
   | 'onAnnounce'
   | 'onLocalechange'
   | 'onAction'
@@ -126,34 +126,40 @@ export interface WarEmptyStateProps extends Omit<
   | 'bodyContent'
   | 'actionsContent'
 > {
-  title?: string;
-  description?: string;
-  type?: NativeElement['type'];
-  illustration?: NativeElement['illustration'];
-  icon?: NativeElement['icon'];
-  tone?: NativeElement['tone'];
-  appearance?: NativeElement['appearance'];
-  size?: NativeElement['size'];
-  shape?: NativeElement['shape'];
-  query?: string;
-  details?: string;
-  helpUrl?: string;
-  date?: string;
-  online?: NativeElement['online'];
-  loading?: boolean;
-  variant?: NativeElement['variant'];
-  for?: NativeElement['for'];
-  layout?: NativeElement['layout'];
-  align?: NativeElement['align'];
-  maxWidth?: NativeElement['maxWidth'];
-  sticky?: boolean;
-  stickyOffset?: NativeElement['stickyOffset'];
-  responsive?: boolean;
-  delay?: number;
-  transition?: boolean;
-  filled?: boolean;
-  canCreate?: NativeElement['canCreate'];
-  createReason?: string;
+  metric?: NativeElement['metric'];
+  currency?: NativeElement['currency'];
+  unit?: NativeElement['unit'];
+  unitSystem?: NativeElement['unitSystem'];
+  pseudoLocale?: boolean;
+  writingMode?: NativeElement['writingMode'];
+  lineHeight?: NativeElement['lineHeight'];
+  renderBudget?: NativeElement['renderBudget'];
+  maxPoints?: NativeElement['maxPoints'];
+  sampling?: NativeElement['sampling'];
+  animateContent?: boolean;
+  lazyParts?: boolean;
+  resizeMode?: NativeElement['resizeMode'];
+  minSize?: NativeElement['minSize'];
+  errorState?: boolean;
+  invalid?: boolean;
+  emptyBodies?: NativeElement['emptyBodies'];
+  testHooks?: boolean;
+  fixedLocale?: NativeElement['fixedLocale'];
+  clock?: NativeElement['clock'];
+  lazy?: boolean;
+  locale?: NativeElement['locale'];
+  messages?: NativeElement['messages'];
+  numberFormat?: NativeElement['numberFormat'];
+  dateFormat?: NativeElement['dateFormat'];
+  calendar?: NativeElement['calendar'];
+  timeZone?: NativeElement['timeZone'];
+  relativeDate?: boolean;
+  bidi?: boolean;
+  abbreviate?: NativeElement['abbreviate'];
+  numberingSystem?: NativeElement['numberingSystem'];
+  collator?: NativeElement['collator'];
+  dir?: string;
+  lang?: string;
   createDenied?: NativeElement['createDenied'];
   importEnabled?: boolean;
   filterCount?: number;
@@ -185,41 +191,35 @@ export interface WarEmptyStateProps extends Omit<
   showOnFocus?: boolean;
   motion?: NativeElement['motion'];
   touchTargets?: boolean;
-  locale?: NativeElement['locale'];
-  messages?: NativeElement['messages'];
-  numberFormat?: NativeElement['numberFormat'];
-  dateFormat?: NativeElement['dateFormat'];
-  calendar?: NativeElement['calendar'];
-  timeZone?: NativeElement['timeZone'];
-  relativeDate?: boolean;
-  bidi?: boolean;
-  abbreviate?: NativeElement['abbreviate'];
-  numberingSystem?: NativeElement['numberingSystem'];
-  collator?: NativeElement['collator'];
-  metric?: NativeElement['metric'];
-  currency?: NativeElement['currency'];
-  unit?: NativeElement['unit'];
-  unitSystem?: NativeElement['unitSystem'];
-  pseudoLocale?: boolean;
-  writingMode?: NativeElement['writingMode'];
-  lineHeight?: NativeElement['lineHeight'];
-  renderBudget?: NativeElement['renderBudget'];
-  maxPoints?: NativeElement['maxPoints'];
-  sampling?: NativeElement['sampling'];
-  animateContent?: boolean;
-  lazyParts?: boolean;
-  resizeMode?: NativeElement['resizeMode'];
-  minSize?: NativeElement['minSize'];
-  errorState?: boolean;
-  invalid?: boolean;
-  emptyBodies?: NativeElement['emptyBodies'];
-  testHooks?: boolean;
-  fixedLocale?: NativeElement['fixedLocale'];
-  clock?: NativeElement['clock'];
-  lazy?: boolean;
+  title?: string;
+  description?: string;
+  type?: NativeElement['type'];
+  illustration?: NativeElement['illustration'];
+  icon?: NativeElement['icon'];
+  tone?: NativeElement['tone'];
+  appearance?: NativeElement['appearance'];
+  size?: NativeElement['size'];
+  shape?: NativeElement['shape'];
+  query?: string;
+  details?: string;
+  helpUrl?: string;
+  date?: string;
+  online?: NativeElement['online'];
+  loading?: boolean;
+  variant?: NativeElement['variant'];
+  for?: NativeElement['for'];
+  layout?: NativeElement['layout'];
+  align?: NativeElement['align'];
+  maxWidth?: NativeElement['maxWidth'];
+  sticky?: boolean;
+  stickyOffset?: NativeElement['stickyOffset'];
+  responsive?: boolean;
+  delay?: number;
+  transition?: boolean;
+  filled?: boolean;
+  canCreate?: NativeElement['canCreate'];
+  createReason?: string;
   restoreFocusTo?: NativeElement['restoreFocusTo'];
-  dir?: string;
-  lang?: string;
   onAnnounce?: (event: WarEmptyStateEventMap['war-announce']) => void;
   onLocalechange?: (event: WarEmptyStateEventMap['war-localechange']) => void;
   onAction?: (event: WarEmptyStateEventMap['war-action']) => void;
@@ -238,34 +238,40 @@ export interface WarEmptyStateProps extends Omit<
 export const WarEmptyState = forwardRef<NativeElement, WarEmptyStateProps>(
   function WarEmptyState(
     {
-      title,
-      description,
-      type,
-      illustration,
-      icon,
-      tone,
-      appearance,
-      size,
-      shape,
-      query,
-      details,
-      helpUrl,
-      date,
-      online,
-      loading,
-      variant,
-      for: forTarget,
-      layout,
-      align,
-      maxWidth,
-      sticky,
-      stickyOffset,
-      responsive,
-      delay,
-      transition,
-      filled,
-      canCreate,
-      createReason,
+      metric,
+      currency,
+      unit,
+      unitSystem,
+      pseudoLocale,
+      writingMode,
+      lineHeight,
+      renderBudget,
+      maxPoints,
+      sampling,
+      animateContent,
+      lazyParts,
+      resizeMode,
+      minSize,
+      errorState,
+      invalid,
+      emptyBodies,
+      testHooks,
+      fixedLocale,
+      clock,
+      lazy,
+      locale,
+      messages,
+      numberFormat,
+      dateFormat,
+      calendar,
+      timeZone,
+      relativeDate,
+      bidi,
+      abbreviate,
+      numberingSystem,
+      collator,
+      dir,
+      lang,
       createDenied,
       importEnabled,
       filterCount,
@@ -297,41 +303,35 @@ export const WarEmptyState = forwardRef<NativeElement, WarEmptyStateProps>(
       showOnFocus,
       motion,
       touchTargets,
-      locale,
-      messages,
-      numberFormat,
-      dateFormat,
-      calendar,
-      timeZone,
-      relativeDate,
-      bidi,
-      abbreviate,
-      numberingSystem,
-      collator,
-      metric,
-      currency,
-      unit,
-      unitSystem,
-      pseudoLocale,
-      writingMode,
-      lineHeight,
-      renderBudget,
-      maxPoints,
-      sampling,
-      animateContent,
-      lazyParts,
-      resizeMode,
-      minSize,
-      errorState,
-      invalid,
-      emptyBodies,
-      testHooks,
-      fixedLocale,
-      clock,
-      lazy,
+      title,
+      description,
+      type,
+      illustration,
+      icon,
+      tone,
+      appearance,
+      size,
+      shape,
+      query,
+      details,
+      helpUrl,
+      date,
+      online,
+      loading,
+      variant,
+      for: forTarget,
+      layout,
+      align,
+      maxWidth,
+      sticky,
+      stickyOffset,
+      responsive,
+      delay,
+      transition,
+      filled,
+      canCreate,
+      createReason,
       restoreFocusTo,
-      dir,
-      lang,
       onAnnounce,
       onLocalechange,
       onAction,
@@ -356,34 +356,40 @@ export const WarEmptyState = forwardRef<NativeElement, WarEmptyStateProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (title !== undefined) node.title = title;
-      if (description !== undefined) node.description = description;
-      if (type !== undefined) node.type = type;
-      if (illustration !== undefined) node.illustration = illustration;
-      if (icon !== undefined) node.icon = icon;
-      if (tone !== undefined) node.tone = tone;
-      if (appearance !== undefined) node.appearance = appearance;
-      if (size !== undefined) node.size = size;
-      if (shape !== undefined) node.shape = shape;
-      if (query !== undefined) node.query = query;
-      if (details !== undefined) node.details = details;
-      if (helpUrl !== undefined) node.helpUrl = helpUrl;
-      if (date !== undefined) node.date = date;
-      if (online !== undefined) node.online = online;
-      if (loading !== undefined) node.loading = loading;
-      if (variant !== undefined) node.variant = variant;
-      if (forTarget !== undefined) node.for = forTarget;
-      if (layout !== undefined) node.layout = layout;
-      if (align !== undefined) node.align = align;
-      if (maxWidth !== undefined) node.maxWidth = maxWidth;
-      if (sticky !== undefined) node.sticky = sticky;
-      if (stickyOffset !== undefined) node.stickyOffset = stickyOffset;
-      if (responsive !== undefined) node.responsive = responsive;
-      if (delay !== undefined) node.delay = delay;
-      if (transition !== undefined) node.transition = transition;
-      if (filled !== undefined) node.filled = filled;
-      if (canCreate !== undefined) node.canCreate = canCreate;
-      if (createReason !== undefined) node.createReason = createReason;
+      if (metric !== undefined) node.metric = metric;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (unitSystem !== undefined) node.unitSystem = unitSystem;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (maxPoints !== undefined) node.maxPoints = maxPoints;
+      if (sampling !== undefined) node.sampling = sampling;
+      if (animateContent !== undefined) node.animateContent = animateContent;
+      if (lazyParts !== undefined) node.lazyParts = lazyParts;
+      if (resizeMode !== undefined) node.resizeMode = resizeMode;
+      if (minSize !== undefined) node.minSize = minSize;
+      if (errorState !== undefined) node.errorState = errorState;
+      if (invalid !== undefined) node.invalid = invalid;
+      if (emptyBodies !== undefined) node.emptyBodies = emptyBodies;
+      if (testHooks !== undefined) node.testHooks = testHooks;
+      if (fixedLocale !== undefined) node.fixedLocale = fixedLocale;
+      if (clock !== undefined) node.clock = clock;
+      if (lazy !== undefined) node.lazy = lazy;
+      if (locale !== undefined) node.locale = locale;
+      if (messages !== undefined) node.messages = messages;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (relativeDate !== undefined) node.relativeDate = relativeDate;
+      if (bidi !== undefined) node.bidi = bidi;
+      if (abbreviate !== undefined) node.abbreviate = abbreviate;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (collator !== undefined) node.collator = collator;
+      if (dir !== undefined) node.dir = dir;
+      if (lang !== undefined) node.lang = lang;
       if (createDenied !== undefined) node.createDenied = createDenied;
       if (importEnabled !== undefined) node.importEnabled = importEnabled;
       if (filterCount !== undefined) node.filterCount = filterCount;
@@ -415,41 +421,35 @@ export const WarEmptyState = forwardRef<NativeElement, WarEmptyStateProps>(
       if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
       if (motion !== undefined) node.motion = motion;
       if (touchTargets !== undefined) node.touchTargets = touchTargets;
-      if (locale !== undefined) node.locale = locale;
-      if (messages !== undefined) node.messages = messages;
-      if (numberFormat !== undefined) node.numberFormat = numberFormat;
-      if (dateFormat !== undefined) node.dateFormat = dateFormat;
-      if (calendar !== undefined) node.calendar = calendar;
-      if (timeZone !== undefined) node.timeZone = timeZone;
-      if (relativeDate !== undefined) node.relativeDate = relativeDate;
-      if (bidi !== undefined) node.bidi = bidi;
-      if (abbreviate !== undefined) node.abbreviate = abbreviate;
-      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
-      if (collator !== undefined) node.collator = collator;
-      if (metric !== undefined) node.metric = metric;
-      if (currency !== undefined) node.currency = currency;
-      if (unit !== undefined) node.unit = unit;
-      if (unitSystem !== undefined) node.unitSystem = unitSystem;
-      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
-      if (writingMode !== undefined) node.writingMode = writingMode;
-      if (lineHeight !== undefined) node.lineHeight = lineHeight;
-      if (renderBudget !== undefined) node.renderBudget = renderBudget;
-      if (maxPoints !== undefined) node.maxPoints = maxPoints;
-      if (sampling !== undefined) node.sampling = sampling;
-      if (animateContent !== undefined) node.animateContent = animateContent;
-      if (lazyParts !== undefined) node.lazyParts = lazyParts;
-      if (resizeMode !== undefined) node.resizeMode = resizeMode;
-      if (minSize !== undefined) node.minSize = minSize;
-      if (errorState !== undefined) node.errorState = errorState;
-      if (invalid !== undefined) node.invalid = invalid;
-      if (emptyBodies !== undefined) node.emptyBodies = emptyBodies;
-      if (testHooks !== undefined) node.testHooks = testHooks;
-      if (fixedLocale !== undefined) node.fixedLocale = fixedLocale;
-      if (clock !== undefined) node.clock = clock;
-      if (lazy !== undefined) node.lazy = lazy;
+      if (title !== undefined) node.title = title;
+      if (description !== undefined) node.description = description;
+      if (type !== undefined) node.type = type;
+      if (illustration !== undefined) node.illustration = illustration;
+      if (icon !== undefined) node.icon = icon;
+      if (tone !== undefined) node.tone = tone;
+      if (appearance !== undefined) node.appearance = appearance;
+      if (size !== undefined) node.size = size;
+      if (shape !== undefined) node.shape = shape;
+      if (query !== undefined) node.query = query;
+      if (details !== undefined) node.details = details;
+      if (helpUrl !== undefined) node.helpUrl = helpUrl;
+      if (date !== undefined) node.date = date;
+      if (online !== undefined) node.online = online;
+      if (loading !== undefined) node.loading = loading;
+      if (variant !== undefined) node.variant = variant;
+      if (forTarget !== undefined) node.for = forTarget;
+      if (layout !== undefined) node.layout = layout;
+      if (align !== undefined) node.align = align;
+      if (maxWidth !== undefined) node.maxWidth = maxWidth;
+      if (sticky !== undefined) node.sticky = sticky;
+      if (stickyOffset !== undefined) node.stickyOffset = stickyOffset;
+      if (responsive !== undefined) node.responsive = responsive;
+      if (delay !== undefined) node.delay = delay;
+      if (transition !== undefined) node.transition = transition;
+      if (filled !== undefined) node.filled = filled;
+      if (canCreate !== undefined) node.canCreate = canCreate;
+      if (createReason !== undefined) node.createReason = createReason;
       if (restoreFocusTo !== undefined) node.restoreFocusTo = restoreFocusTo;
-      if (dir !== undefined) node.dir = dir;
-      if (lang !== undefined) node.lang = lang;
       const handleonAnnounce = (event: Event) => {
         onAnnounce?.(event as WarEmptyStateEventMap['war-announce']);
       };

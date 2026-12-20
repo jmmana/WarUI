@@ -8,6 +8,7 @@ import type { PropertyDeclarations } from 'lit';
 import type { WarTreeGrid } from './war-tree-grid.js';
 import { treeRead } from './tree-model.js';
 import { treeText } from './tree-io-core.js';
+import type { TreeLeaf } from './tree-columns.js';
 import type { TreeExportOptions, TreeExportScope, TreeIo } from './tree-io.js';
 
 export interface TreePrintOptions {
@@ -136,6 +137,28 @@ export class TreePrint {
     const landscape = o.orientation === 'landscape';
     const usable = (landscape ? ph : pw) - 72;
     const total = cols.reduce((n, c) => n + widthPt(c.id), 0) || 1;
+    const { font, groups } = this.fitColumns(cols, o, widthPt, usable, total);
+    const treeId = this.grid.treeField;
+    const levels = new Set<number>();
+    const title = o.title ?? '';
+    const date = new Date(this.grid.platform.currentTime)
+      .toISOString()
+      .slice(0, 10);
+    const tables = groups.map((g, gi) =>
+      this.renderTable(g, gi, rows, o, { title, treeId, levels }),
+    );
+    const html = this.renderDocument(o, { title, date, tables, font, levels });
+    return { html, rowCount: rows.length, fontPt: font, chunks: groups.length };
+  }
+
+  /** Scales the font and splits the columns into groups that fit the page. */
+  private fitColumns(
+    cols: TreeLeaf[],
+    o: TreePrintOptions,
+    widthPt: (id: string) => number,
+    usable: number,
+    total: number,
+  ): { font: number; groups: TreeLeaf[][] } {
     let font = BASE_FONT_PT * (o.fontScale ?? 1);
     let groups = [cols];
     if (o.fitToWidth && total > usable) {
@@ -160,43 +183,60 @@ export class TreePrint {
         groups.push(cur);
       }
     }
-    const treeId = this.grid.treeField;
-    const levels = new Set<number>();
-    const title = o.title ?? '';
-    const date = new Date(this.grid.platform.currentTime)
-      .toISOString()
-      .slice(0, 10);
-    const tables = groups.map((g, gi) => {
-      const head = g
-        .map(
-          (c) =>
-            `<th scope="col">${esc(c.def.exportHeader ?? c.def.header ?? c.field)}</th>`,
-        )
-        .join('');
-      const titleRow =
-        title && (gi === 0 || o.repeatTitle)
-          ? `<tr class="print-title"><th colspan="${g.length}">${esc(title)}</th></tr>`
-          : '';
-      const body = rows
-        .map((r) => {
-          levels.add(r.level);
-          const cells = g
-            .map((c) => {
-              const v = c.def.valueGetter
-                ? c.def.valueGetter(r.node.row)
-                : treeRead(r.node.row, c.field);
-              const text = c.def.format
-                ? c.def.format(v, r.node.row)
-                : (v ?? '');
-              const cls = c.id === treeId ? ` class="tree lv${r.level}"` : '';
-              return `<td${cls}>${esc(text instanceof Date ? text.toISOString() : text)}</td>`;
-            })
-            .join('');
-          return `<tr data-id="${esc(r.id)}">${cells}</tr>`;
-        })
-        .join('');
-      return `<table${gi ? ' class="continuation"' : ''}><thead>${titleRow}<tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
-    });
+    return { font, groups };
+  }
+
+  /** Renders one table of the print document for a group of columns. */
+  private renderTable(
+    g: TreeLeaf[],
+    gi: number,
+    rows: ReturnType<TreeIo['getExportRows']>,
+    o: TreePrintOptions,
+    at: { title: string; treeId: string; levels: Set<number> },
+  ): string {
+    const { title, treeId, levels } = at;
+    const head = g
+      .map(
+        (c) =>
+          `<th scope="col">${esc(c.def.exportHeader ?? c.def.header ?? c.field)}</th>`,
+      )
+      .join('');
+    const titleRow =
+      title && (gi === 0 || o.repeatTitle)
+        ? `<tr class="print-title"><th colspan="${g.length}">${esc(title)}</th></tr>`
+        : '';
+    const body = rows
+      .map((r) => {
+        levels.add(r.level);
+        const cells = g
+          .map((c) => {
+            const v = c.def.valueGetter
+              ? c.def.valueGetter(r.node.row)
+              : treeRead(r.node.row, c.field);
+            const text = c.def.format ? c.def.format(v, r.node.row) : (v ?? '');
+            const cls = c.id === treeId ? ` class="tree lv${r.level}"` : '';
+            return `<td${cls}>${esc(text instanceof Date ? text.toISOString() : text)}</td>`;
+          })
+          .join('');
+        return `<tr data-id="${esc(r.id)}">${cells}</tr>`;
+      })
+      .join('');
+    return `<table${gi ? ' class="continuation"' : ''}><thead>${titleRow}<tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  }
+
+  /** Renders the complete print document around the tables. */
+  private renderDocument(
+    o: TreePrintOptions,
+    at: {
+      title: string;
+      date: string;
+      tables: string[];
+      font: number;
+      levels: Set<number>;
+    },
+  ): string {
+    const { title, date, tables, font, levels } = at;
+    const landscape = o.orientation === 'landscape';
     const indents = [...levels]
       .map(
         (l) => `td.tree.lv${l}{padding-inline-start:${(l * 1.2).toFixed(1)}em}`,
@@ -227,7 +267,7 @@ th{font-weight:700}
 table.continuation{break-before:page}
 ${indents}
 </style></head><body class="${esc(['war-tree-grid-print', o.className ?? ''].join(' ').trim())}">${tables.join('')}</body></html>`;
-    return { html, rowCount: rows.length, fontPt: font, chunks: groups.length };
+    return html;
   }
 
   async print(options?: TreePrintOptions): Promise<TreePrintResult> {

@@ -1,4 +1,4 @@
-// ../gemini-lote3/packages/themes/dist/tokens/color.js
+// packages/themes/dist/tokens/color.js
 function e(e) {
 	let t = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(e.trim())?.[1];
 	if (!t) return;

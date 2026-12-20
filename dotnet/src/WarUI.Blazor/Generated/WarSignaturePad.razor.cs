@@ -17,6 +17,7 @@ public partial class WarSignaturePad : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public string? PointerType { get; set; }
     [Parameter] public string? Value { get; set; }
     [Parameter] public string? Name { get; set; }
     [Parameter] public bool? Disabled { get; set; }
@@ -84,7 +85,6 @@ public partial class WarSignaturePad : IAsyncDisposable
     [Parameter] public bool? Touched { get; set; }
     [Parameter] public bool? Invalid { get; set; }
     [Parameter] public bool? Drawing { get; set; }
-    [Parameter] public string? PointerType { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -248,6 +248,7 @@ public partial class WarSignaturePad : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["pointerType"] = PointerType,
             ["value"] = Value,
             ["name"] = Name,
             ["disabled"] = Disabled,
@@ -315,7 +316,6 @@ public partial class WarSignaturePad : IAsyncDisposable
             ["touched"] = Touched,
             ["invalid"] = Invalid,
             ["drawing"] = Drawing,
-            ["pointerType"] = PointerType,
             ["label"] = Label,
             ["locale"] = Locale,
             ["messages"] = Messages,

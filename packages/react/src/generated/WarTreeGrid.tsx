@@ -11,6 +11,7 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  opt?: unknown;
   data?: readonly unknown[] | null | undefined;
   dataSource?: unknown;
   columns?: readonly Readonly<Record<string, unknown>>[] | undefined;
@@ -24,7 +25,6 @@ type NativeElement = HTMLElement & {
   sortModel?: readonly unknown[];
   filterModel?: unknown;
   totalRootCount?: number | undefined;
-  opt?: unknown;
   toolbar?: unknown;
   toolbarRender?: unknown;
   statusBar?: unknown;
@@ -36,6 +36,7 @@ type NativeElement = HTMLElement & {
 
 export interface WarTreeGridProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'opt'
   | 'data'
   | 'dataSource'
   | 'columns'
@@ -49,7 +50,6 @@ export interface WarTreeGridProps extends Omit<
   | 'sortModel'
   | 'filterModel'
   | 'totalRootCount'
-  | 'opt'
   | 'toolbar'
   | 'toolbarRender'
   | 'statusBar'
@@ -73,6 +73,7 @@ export interface WarTreeGridProps extends Omit<
   | 'onChildrenLoadError'
   | 'onChildrenLoadAborted'
 > {
+  opt?: unknown;
   data?: readonly unknown[] | null | undefined;
   dataSource?: unknown;
   columns?: readonly Readonly<Record<string, unknown>>[] | undefined;
@@ -86,7 +87,6 @@ export interface WarTreeGridProps extends Omit<
   sortModel?: readonly unknown[];
   filterModel?: unknown;
   totalRootCount?: number | undefined;
-  opt?: unknown;
   toolbar?: unknown;
   toolbarRender?: unknown;
   statusBar?: unknown;
@@ -114,6 +114,7 @@ export interface WarTreeGridProps extends Omit<
 export const WarTreeGrid = forwardRef<HTMLElement, WarTreeGridProps>(
   function WarTreeGrid(
     {
+      opt,
       data,
       dataSource,
       columns,
@@ -127,7 +128,6 @@ export const WarTreeGrid = forwardRef<HTMLElement, WarTreeGridProps>(
       sortModel,
       filterModel,
       totalRootCount,
-      opt,
       toolbar,
       toolbarRender,
       statusBar,
@@ -160,6 +160,7 @@ export const WarTreeGrid = forwardRef<HTMLElement, WarTreeGridProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (opt !== undefined) node.opt = opt;
       if (data !== undefined) node.data = data;
       if (dataSource !== undefined) node.dataSource = dataSource;
       if (columns !== undefined) node.columns = columns;
@@ -173,7 +174,6 @@ export const WarTreeGrid = forwardRef<HTMLElement, WarTreeGridProps>(
       if (sortModel !== undefined) node.sortModel = sortModel;
       if (filterModel !== undefined) node.filterModel = filterModel;
       if (totalRootCount !== undefined) node.totalRootCount = totalRootCount;
-      if (opt !== undefined) node.opt = opt;
       if (toolbar !== undefined) node.toolbar = toolbar;
       if (toolbarRender !== undefined) node.toolbarRender = toolbarRender;
       if (statusBar !== undefined) node.statusBar = statusBar;

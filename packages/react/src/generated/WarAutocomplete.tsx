@@ -46,72 +46,352 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  options?: readonly unknown[];
-  value?: string;
-  placeholder?: string;
-  label?: string;
-  name?: string;
-  disabled?: boolean;
-  readonly?: boolean;
-  required?: boolean;
-  clearable?: boolean;
-  allowCustom?: boolean;
-  textField?: string | undefined;
-  valueField?: string | undefined;
-  descriptionField?: string | undefined;
-  disabledField?: string | undefined;
-  minLength?: number;
-  match?: import('@warlockcode/warui-core').SearchStrategy;
-  ignoreDiacritics?: boolean;
-  autoHighlight?: boolean;
-  noResultsText?: string;
-  escapeBehavior?: 'close-only' | 'revert' | 'clear';
-  blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
-  textAccessor?: ((item: unknown, index: number) => unknown) | undefined;
-  valueAccessor?: ((item: unknown, index: number) => unknown) | undefined;
-  itemToString?: ((item: unknown) => string) | undefined;
-  filterSide?: 'client' | 'server' | undefined;
-  filterPredicate?: ((item: unknown, query: string) => boolean) | undefined;
-  trackBy?: ((item: unknown) => unknown) | undefined;
-  loadingTemplate?: (() => unknown) | undefined;
-  emptyTemplate?: ((query: string) => unknown) | undefined;
-  errorTemplate?: ((error: unknown, retry: () => void) => unknown) | undefined;
-  cacheAdapter?: AutoCompleteCacheAdapter<Page<unknown>> | undefined;
-  cacheNamespace?: string | undefined;
-  localRefinement?: boolean;
-  dedupeInFlight?: boolean;
-  prefetchOnFocus?: boolean;
-  prefetchOnHover?: boolean;
-  prefetchQuery?: string;
-  announcements?:
-    { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined;
-  isOffline?: (() => boolean) | undefined;
-  offlineText?: string;
-  optionTemplate?: ((ctx: AutoCompleteOptionContext) => unknown) | undefined;
-  optionTemplates?:
-    | Readonly<Record<string, (ctx: AutoCompleteOptionContext) => unknown>>
+  fuzzyMaxDistance?: number | undefined;
+  maxResults?: number | undefined;
+  searchFields?: readonly ('label' | 'description' | 'value')[] | undefined;
+  fieldWeights?: readonly number[] | undefined;
+  sortByScore?: boolean;
+  sortComparer?:
+    | ((
+        a: import('@warlockcode/warui-core').SearchHit<unknown>,
+        b: import('@warlockcode/warui-core').SearchHit<unknown>,
+      ) => number)
     | undefined;
-  templateKeyField?: string | undefined;
-  selectOptionTemplate?: ((item: unknown) => string) | undefined;
-  groupHeaderTemplate?:
-    ((ctx: AutoCompleteGroupContext) => unknown) | undefined;
-  noResultsTemplate?: ((query: string) => unknown) | undefined;
-  stickyGroupHeaders?: boolean;
-  selectedIndicator?: boolean;
-  avatarField?: string | undefined;
-  avatarShape?: 'circle' | 'square';
-  groupOrder?:
-    readonly string[] | ((a: string, b: string) => number) | undefined;
-  groupItemSort?:
-    ((a: OptionItem<unknown>, b: OptionItem<unknown>) => number) | undefined;
-  groupLabel?: ((key: string) => string) | undefined;
-  fallbackGroupLabel?: string;
-  hideFallbackGroup?: boolean;
-  knownGroups?: readonly string[] | undefined;
-  emptyGroupMode?: 'hide' | 'show';
-  collapsibleGroups?: boolean;
-  collapsedGroups?: readonly string[] | 'all' | undefined;
-  persistGroupState?: boolean;
+  filterFn?: WarAutocompleteFilterFn | undefined;
+  normalizer?:
+    | import('@warlockcode/warui-core').Normalizer
+    | readonly import('@warlockcode/warui-core').Normalizer[]
+    | undefined;
+  normalizerPosition?: 'before' | 'after' | undefined;
+  totalMatches?: number;
+  virtualScroll?: boolean;
+  idPrefix?: string;
+  itemHeight?: number;
+  getOptionHeight?: ((item: unknown, index: number) => number) | undefined;
+  estimatedOptionHeight?: number | undefined;
+  listHeight?: number;
+  overscan?: number;
+  groupBy?:
+    | string
+    | readonly string[]
+    | ((item: unknown) => string | null | undefined)
+    | undefined;
+  loadingText?: string;
+  errorText?: string;
+  loadingDelay?: number;
+  listMaxHeight?: number | undefined;
+  popupGap?: number | undefined;
+  openOnFocus?: boolean;
+  clickToggle?: boolean;
+  selectOnTab?: boolean;
+  iconField?: string | undefined;
+  metaField?: string | undefined;
+  dividers?: boolean;
+  headerText?: string;
+  footerText?: string;
+  disabledReasonField?: string | undefined;
+  truncate?: boolean;
+  popupPlacement?: 'bottom' | 'top';
+  listWidth?: 'match' | 'auto' | 'min';
+  inputRateMode?: 'debounce' | 'throttle';
+  throttleEdges?: 'both' | 'leading' | 'trailing';
+  retryText?: string;
+  retryAttempts?: number;
+  retryBaseMs?: number;
+  timeoutMs?: number;
+  cancelOnClose?: boolean;
+  adaptiveDebounce?:
+    { minMs: number; maxMs: number; factor?: number } | undefined;
+  pageSize?: number;
+  loadMode?: 'scroll' | 'button';
+  loadThreshold?: number;
+  loadMoreText?: string;
+  loadingMoreText?: string;
+  endText?: string;
+  showTotal?: boolean;
+  dedupeKey?: ((item: unknown) => unknown) | undefined;
+  mobileBreakpoint?: number;
+  editable?: boolean;
+  typeaheadTimeout?: number;
+  typeaheadMatcher?: 'prefix' | 'word-prefix';
+  touchAutofill?: 'same' | 'ghost' | 'none';
+  ghostTapToAccept?: boolean;
+  editableTokens?: 'off' | 'created' | 'all';
+  undoTokenize?: boolean;
+  pastePreviewThreshold?: number | undefined;
+  resolveValues?:
+    ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined;
+  unknownValue?: 'id' | 'hide' | 'error';
+  tagOverflow?: 'wrap' | 'count' | 'auto';
+  reserveInputWidth?: number;
+  overflowPopup?: boolean;
+  overflowPopupOpen?: boolean;
+  groupSelectAll?: boolean;
+  treeData?: readonly unknown[] | undefined;
+  childrenField?: string;
+  hasChildrenField?: string | undefined;
+  expandedNodeKeys?: readonly string[];
+  treeFilterMode?: 'ancestors' | 'flat';
+  showNodePath?: boolean;
+  pathSeparator?: string;
+  selectableNodeKind?: 'all' | 'leaves' | 'branches';
+  isNodeSelectable?: ((item: unknown) => boolean) | undefined;
+  loadNodeChildren?:
+    ((item: unknown) => Promise<readonly unknown[]>) | undefined;
+  scopes?: readonly AutoCompleteScope[] | undefined;
+  activeScope?: string;
+  scopeField?: string;
+  showScopeCounts?: boolean;
+  scopePrefixes?: Readonly<Record<string, string>> | undefined;
+  stripPrefixFromQuery?: boolean;
+  highlighter?:
+    | ((label: string, query: string) => readonly (readonly [number, number])[])
+    | undefined;
+  isolateBidi?: boolean;
+  matchMode?: 'contains' | 'startsWith';
+  caseSensitive?: boolean;
+  ignoreWidth?: boolean;
+  collapseWhitespace?: boolean;
+  noTrimQuery?: boolean;
+  locale?: string | undefined;
+  fuzzyThreshold?: number | undefined;
+  minInputWidth?: number | undefined;
+  debugOverlay?: boolean;
+  debugEvents?: boolean;
+  placeholderWhileScrolling?: boolean;
+  placeholderTemplate?:
+    ((ctx: { index: number; label: string }) => unknown) | undefined;
+  scrollIdleMs?: number;
+  autofillBehavior?: 'acceptAsText' | 'resolveToOption' | 'ignore';
+  optionMatcher?:
+    ((text: string, options: readonly unknown[]) => unknown) | undefined;
+  sheetTitle?: string;
+  sheetCloseLabel?: string;
+  showSheetCloseButton?: boolean;
+  sheetDoneLabel?: string;
+  sheetAutoFocus?: boolean;
+  sheetRestoreFocus?: boolean;
+  sheetAnimation?: 'slide' | 'fade' | 'none';
+  sheetAnimationDuration?: number;
+  swipeToDismiss?: boolean;
+  swipeDismissThreshold?: number;
+  swipeVelocityThreshold?: number;
+  swipeHandle?: 'header' | 'handle' | 'sheet';
+  swipeFromContent?: 'never' | 'whenScrolledToTop';
+  lockBodyScroll?: boolean;
+  closeOnHistoryBack?: boolean;
+  hideKeyboardOnScroll?: boolean;
+  respectSafeArea?: boolean;
+  presentationLockWhileOpen?: boolean;
+  sheetDetents?: readonly number[] | undefined;
+  initialDetent?: number;
+  expandOnInputFocus?: boolean;
+  haptics?: 'off' | 'selection' | 'threshold' | 'all';
+  scrollIntoViewOnFocus?: boolean;
+  positionStrategy?: 'absolute' | 'fixed' | 'auto';
+  portal?: 'inline' | 'body' | 'auto';
+  emptyPanelSummary?:
+    | ((
+        sections: readonly { id: string; label: string; count: number }[],
+      ) => string)
+    | undefined;
+  renderMode?: 'text' | 'html';
+  htmlSanitizer?: ((html: string) => unknown) | undefined;
+  cspNonce?: string | undefined;
+  redactQuery?: AutoCompleteRedactMode;
+  loadLocale?: ((locale: string) => Promise<AutoCompleteStrings>) | undefined;
+  ariaPopup?: 'listbox' | 'grid' | 'dialog';
+  anchorElement?: 'wrapper' | 'input' | HTMLElement;
+  keyboardAware?: boolean;
+  presentationMode?: 'popup' | 'sheet' | 'fullscreen' | 'auto';
+  cache?: boolean | LruCacheOptions | undefined;
+  cacheKey?:
+    | ((
+        query: string,
+        context: import('@warlockcode/warui-core').FetchContext,
+      ) => string)
+    | undefined;
+  streamMode?: 'append' | 'replace' | undefined;
+  staleWhileRevalidate?: boolean;
+  defaultInputValue?: string | undefined;
+  compareWith?: ((option: unknown, value: unknown) => boolean) | undefined;
+  beforeValueChange?:
+    | ((
+        change: import('@warlockcode/warui-core').BeforeValueChange<unknown>,
+      ) => unknown)
+    | undefined;
+  parseInput?: ((text: string) => unknown) | undefined;
+  deserializeValue?: ((serialized: string) => unknown) | undefined;
+  vetoTimeoutMs?: number | undefined;
+  dataSource?:
+    import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
+  debounce?: number;
+  highlight?: boolean;
+  sectionTemplates?:
+    | Readonly<
+        Record<string, (item: { text: string; section: string }) => unknown>
+      >
+    | undefined;
+  sectionHeaderTemplate?:
+    | ((section: { id: string; label: string; count: number }) => unknown)
+    | undefined;
+  groupsResponseMapper?:
+    ((groups: readonly unknown[]) => readonly unknown[]) | undefined;
+  isOptionDisabled?: ((item: unknown) => boolean) | undefined;
+  arrowKeysNavigateGridWhenClosed?: boolean;
+  theme?: 'light' | 'dark' | 'high-contrast' | 'high-contrast-dark' | undefined;
+  unstyled?: boolean;
+  reduceMotion?: 'auto' | 'always' | 'never';
+  searchAliasesField?: string | undefined;
+  normalizeDigits?: boolean;
+  pseudoLocale?: boolean;
+  groupTotals?: Readonly<Record<string, number>> | undefined;
+  maxLoadedItems?: number | undefined;
+  schema?: AutoCompleteStandardSchema | undefined;
+  schemaIssueMapper?:
+    | ((issue: {
+        message: string;
+        path?: readonly unknown[];
+      }) => AutoCompleteValidationError | string)
+    | undefined;
+  resolveValue?: ((value: string) => Promise<unknown>) | undefined;
+  unresolvedPolicy?: 'keep' | 'clear';
+  hydrating?: boolean;
+  prefixTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
+  suffixTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
+  clearTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
+  toggleTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
+  prefixInteractive?: boolean;
+  clearButtonLabel?: string;
+  mirrorIcons?: boolean;
+  fullWidth?: boolean;
+  keyBindings?:
+    Partial<Record<AutoCompleteKeyAction, readonly string[]>> | undefined;
+  beforeKeyAction?:
+    | ((detail: {
+        action: AutoCompleteKeyAction;
+        key: string;
+      }) => boolean | void)
+    | undefined;
+  autofill?: 'none' | 'inline' | 'ghost';
+  autofillCase?: AutoCompleteCaseMode;
+  autofillOnPaste?: boolean;
+  completionMatcher?: AutoCompleteCompletionMatcher | undefined;
+  ghostAcceptKeys?: readonly string[];
+  preset?: 'search' | 'form-field' | 'command' | undefined;
+  freeSolo?: boolean;
+  normalizeEntry?: ((text: string) => string) | undefined;
+  trimEntries?: boolean;
+  entryCase?: 'none' | 'lower' | 'upper';
+  validateEntry?:
+    | ((text: string) => boolean | string | Promise<boolean | string>)
+    | undefined;
+  duplicatePolicy?: 'reject' | 'allow' | 'highlight';
+  duplicateCompare?: AutoCompleteCompare;
+  matchExistingOnCreate?: boolean;
+  maxCreated?: number | undefined;
+  maxEntryLength?: number | undefined;
+  creatable?: boolean;
+  createOptionLabel?: ((text: string) => string) | undefined;
+  createPosition?: 'top' | 'bottom';
+  onCreate?: ((text: string) => unknown) | undefined;
+  invalidBehavior?: 'reject' | 'keep';
+  tokenSeparatorPattern?: RegExp | undefined;
+  tokenizeOnPaste?: boolean;
+  quoteChar?: string;
+  maxPasteEntries?: number | undefined;
+  commitOn?: readonly ('enter' | 'tab' | 'blur')[] | undefined;
+  selection?: readonly unknown[];
+  hideSelected?: boolean;
+  toggleOnReselect?: boolean;
+  maxSelected?: number | undefined;
+  minSelected?: number | undefined;
+  maxVisibleTags?: number | undefined;
+  closeOnPick?: boolean;
+  clearQueryOnSelect?: boolean;
+  tokenSeparators?: readonly string[];
+  pasteSplit?: boolean;
+  backspaceMode?: 'remove' | 'two-step' | 'recall' | 'off';
+  reorderable?: boolean;
+  lockedField?: string | undefined;
+  lockedTags?: readonly unknown[];
+  showSelectAll?: boolean;
+  selectAllText?: string;
+  deselectAllText?: string;
+  tagTemplate?:
+    | ((ctx: {
+        value: unknown;
+        label: string;
+        item: unknown;
+        locked: boolean;
+      }) => unknown)
+    | undefined;
+  tagClass?: ((value: unknown) => string) | undefined;
+  beforeTagAdd?: ((value: unknown) => unknown) | undefined;
+  beforeTagRemove?: ((value: unknown) => unknown) | undefined;
+  removeLabel?: string;
+  overflowLabel?: ((hidden: number) => string) | undefined;
+  serializeMode?: 'multiple' | 'delimited' | 'json';
+  adapter?: DataAdapter<unknown> | undefined;
+  hooks?: AdapterHooks<unknown> | undefined;
+  extraParams?: Readonly<Record<string, unknown>> | undefined;
+  validators?: readonly AutoCompleteValidator[] | undefined;
+  asyncValidators?: readonly AutoCompleteAsyncValidator[] | undefined;
+  asyncDebounce?: number;
+  pattern?: RegExp | undefined;
+  patternMessage?: string | undefined;
+  mustMatch?: boolean;
+  minItems?: number | undefined;
+  maxItems?: number | undefined;
+  validationMessages?: AutoCompleteMessages | undefined;
+  errorTiming?: 'input' | 'blur' | 'submit' | 'touched';
+  externalErrors?: readonly AutoCompleteValidationError[] | undefined;
+  validationContext?: Readonly<Record<string, unknown>> | undefined;
+  autoLoadPageLimit?: number | undefined;
+  totalCountKind?: 'exact' | 'estimate' | 'lower-bound';
+  preserveScrollOnLoad?: boolean;
+  memoizeFilter?: boolean;
+  filterCacheSize?: number;
+  filterDelayMs?: number;
+  maxRendered?: number | undefined;
+  lazyMount?: boolean;
+  enableMetrics?: boolean;
+  metricsSampleRate?: number;
+  scrollRestoration?: boolean;
+  itemKey?: ((item: unknown) => unknown) | undefined;
+  listPlacement?: AutoCompletePlacement;
+  flip?: boolean;
+  flipMinSpace?: number;
+  shift?: boolean;
+  collisionBoundary?: HTMLElement | undefined;
+  collisionPadding?: number;
+  fitToAvailableSpace?: boolean;
+  minPopupHeight?: number;
+  scrollBehavior?: 'reposition' | 'close' | 'block';
+  hideWhenDetached?: boolean;
+  zIndex?: number | undefined;
+  animation?: 'fade' | 'scale' | 'none';
+  hint?: string;
+  errorMessage?: string;
+  invalidState?: boolean;
+  spokenMessages?:
+    | Partial<{
+        noResults: string;
+        loading: string;
+        error: string;
+        selected: (count: number) => string;
+        results: (count: number, locale: string) => string;
+      }>
+    | undefined;
+  formatResultsMessage?:
+    ((count: number, locale: string) => string) | undefined;
+  ariaLabelText?: string;
+  respectReducedMotion?: boolean;
+  touchTargetMode?: boolean;
+  homeEndTarget?: 'caret' | 'list';
+  pageJump?: number | undefined;
+  loopNavigation?: boolean;
+  tabBehavior?: 'commit' | 'discard' | 'keep' | undefined;
   stateKey?: string;
   expandOnMatch?: boolean;
   groupLimit?: number | undefined;
@@ -191,357 +471,401 @@ type NativeElement = HTMLElement & {
   showSpinner?: boolean;
   spinnerMinMs?: number;
   adornmentOrder?: readonly ('suffix' | 'spinner' | 'clear' | 'toggle')[];
-  validators?: readonly AutoCompleteValidator[] | undefined;
-  asyncValidators?: readonly AutoCompleteAsyncValidator[] | undefined;
-  asyncDebounce?: number;
-  pattern?: RegExp | undefined;
-  patternMessage?: string | undefined;
-  mustMatch?: boolean;
-  minItems?: number | undefined;
-  maxItems?: number | undefined;
-  validationMessages?: AutoCompleteMessages | undefined;
-  errorTiming?: 'input' | 'blur' | 'submit' | 'touched';
-  externalErrors?: readonly AutoCompleteValidationError[] | undefined;
-  validationContext?: Readonly<Record<string, unknown>> | undefined;
-  autoLoadPageLimit?: number | undefined;
-  totalCountKind?: 'exact' | 'estimate' | 'lower-bound';
-  preserveScrollOnLoad?: boolean;
-  memoizeFilter?: boolean;
-  filterCacheSize?: number;
-  filterDelayMs?: number;
-  maxRendered?: number | undefined;
-  lazyMount?: boolean;
-  enableMetrics?: boolean;
-  metricsSampleRate?: number;
-  scrollRestoration?: boolean;
-  itemKey?: ((item: unknown) => unknown) | undefined;
-  listPlacement?: AutoCompletePlacement;
-  flip?: boolean;
-  flipMinSpace?: number;
-  shift?: boolean;
-  collisionBoundary?: HTMLElement | undefined;
-  collisionPadding?: number;
-  fitToAvailableSpace?: boolean;
-  minPopupHeight?: number;
-  scrollBehavior?: 'reposition' | 'close' | 'block';
-  hideWhenDetached?: boolean;
-  zIndex?: number | undefined;
-  animation?: 'fade' | 'scale' | 'none';
-  hint?: string;
-  errorMessage?: string;
-  invalidState?: boolean;
-  spokenMessages?:
-    | Partial<{
-        noResults: string;
-        loading: string;
-        error: string;
-        selected: (count: number) => string;
-        results: (count: number, locale: string) => string;
-      }>
+  options?: readonly unknown[];
+  value?: string;
+  placeholder?: string;
+  label?: string;
+  name?: string;
+  disabled?: boolean;
+  readonly?: boolean;
+  required?: boolean;
+  clearable?: boolean;
+  allowCustom?: boolean;
+  textField?: string | undefined;
+  valueField?: string | undefined;
+  descriptionField?: string | undefined;
+  disabledField?: string | undefined;
+  minLength?: number;
+  match?: import('@warlockcode/warui-core').SearchStrategy;
+  ignoreDiacritics?: boolean;
+  autoHighlight?: boolean;
+  noResultsText?: string;
+  escapeBehavior?: 'close-only' | 'revert' | 'clear';
+  blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
+  textAccessor?: ((item: unknown, index: number) => unknown) | undefined;
+  valueAccessor?: ((item: unknown, index: number) => unknown) | undefined;
+  itemToString?: ((item: unknown) => string) | undefined;
+  filterSide?: 'client' | 'server' | undefined;
+  filterPredicate?: ((item: unknown, query: string) => boolean) | undefined;
+  trackBy?: ((item: unknown) => unknown) | undefined;
+  loadingTemplate?: (() => unknown) | undefined;
+  emptyTemplate?: ((query: string) => unknown) | undefined;
+  errorTemplate?: ((error: unknown, retry: () => void) => unknown) | undefined;
+  cacheAdapter?: AutoCompleteCacheAdapter<Page<unknown>> | undefined;
+  cacheNamespace?: string | undefined;
+  localRefinement?: boolean;
+  dedupeInFlight?: boolean;
+  prefetchOnFocus?: boolean;
+  prefetchOnHover?: boolean;
+  prefetchQuery?: string;
+  announcements?:
+    { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined;
+  isOffline?: (() => boolean) | undefined;
+  offlineText?: string;
+  optionTemplate?: ((ctx: AutoCompleteOptionContext) => unknown) | undefined;
+  optionTemplates?:
+    | Readonly<Record<string, (ctx: AutoCompleteOptionContext) => unknown>>
     | undefined;
-  formatResultsMessage?:
-    ((count: number, locale: string) => string) | undefined;
-  ariaLabelText?: string;
-  respectReducedMotion?: boolean;
-  touchTargetMode?: boolean;
-  homeEndTarget?: 'caret' | 'list';
-  pageJump?: number | undefined;
-  loopNavigation?: boolean;
-  tabBehavior?: 'commit' | 'discard' | 'keep' | undefined;
-  keyBindings?:
-    Partial<Record<AutoCompleteKeyAction, readonly string[]>> | undefined;
-  beforeKeyAction?:
-    | ((detail: {
-        action: AutoCompleteKeyAction;
-        key: string;
-      }) => boolean | void)
-    | undefined;
-  autofill?: 'none' | 'inline' | 'ghost';
-  autofillCase?: AutoCompleteCaseMode;
-  autofillOnPaste?: boolean;
-  completionMatcher?: AutoCompleteCompletionMatcher | undefined;
-  ghostAcceptKeys?: readonly string[];
-  preset?: 'search' | 'form-field' | 'command' | undefined;
-  freeSolo?: boolean;
-  normalizeEntry?: ((text: string) => string) | undefined;
-  trimEntries?: boolean;
-  entryCase?: 'none' | 'lower' | 'upper';
-  validateEntry?:
-    | ((text: string) => boolean | string | Promise<boolean | string>)
-    | undefined;
-  duplicatePolicy?: 'reject' | 'allow' | 'highlight';
-  duplicateCompare?: AutoCompleteCompare;
-  matchExistingOnCreate?: boolean;
-  maxCreated?: number | undefined;
-  maxEntryLength?: number | undefined;
-  creatable?: boolean;
-  createOptionLabel?: ((text: string) => string) | undefined;
-  createPosition?: 'top' | 'bottom';
-  onCreate?: ((text: string) => unknown) | undefined;
-  invalidBehavior?: 'reject' | 'keep';
-  tokenSeparatorPattern?: RegExp | undefined;
-  tokenizeOnPaste?: boolean;
-  quoteChar?: string;
-  maxPasteEntries?: number | undefined;
-  commitOn?: readonly ('enter' | 'tab' | 'blur')[] | undefined;
-  selection?: readonly unknown[];
-  hideSelected?: boolean;
-  toggleOnReselect?: boolean;
-  maxSelected?: number | undefined;
-  minSelected?: number | undefined;
-  maxVisibleTags?: number | undefined;
-  closeOnPick?: boolean;
-  clearQueryOnSelect?: boolean;
-  tokenSeparators?: readonly string[];
-  pasteSplit?: boolean;
-  backspaceMode?: 'remove' | 'two-step' | 'recall' | 'off';
-  reorderable?: boolean;
-  lockedField?: string | undefined;
-  lockedTags?: readonly unknown[];
-  showSelectAll?: boolean;
-  selectAllText?: string;
-  deselectAllText?: string;
-  tagTemplate?:
-    | ((ctx: {
-        value: unknown;
-        label: string;
-        item: unknown;
-        locked: boolean;
-      }) => unknown)
-    | undefined;
-  tagClass?: ((value: unknown) => string) | undefined;
-  beforeTagAdd?: ((value: unknown) => unknown) | undefined;
-  beforeTagRemove?: ((value: unknown) => unknown) | undefined;
-  removeLabel?: string;
-  overflowLabel?: ((hidden: number) => string) | undefined;
-  serializeMode?: 'multiple' | 'delimited' | 'json';
-  adapter?: DataAdapter<unknown> | undefined;
-  hooks?: AdapterHooks<unknown> | undefined;
-  extraParams?: Readonly<Record<string, unknown>> | undefined;
-  cache?: boolean | LruCacheOptions | undefined;
-  cacheKey?:
-    | ((
-        query: string,
-        context: import('@warlockcode/warui-core').FetchContext,
-      ) => string)
-    | undefined;
-  streamMode?: 'append' | 'replace' | undefined;
-  staleWhileRevalidate?: boolean;
-  defaultInputValue?: string | undefined;
-  compareWith?: ((option: unknown, value: unknown) => boolean) | undefined;
-  beforeValueChange?:
-    | ((
-        change: import('@warlockcode/warui-core').BeforeValueChange<unknown>,
-      ) => unknown)
-    | undefined;
-  parseInput?: ((text: string) => unknown) | undefined;
-  deserializeValue?: ((serialized: string) => unknown) | undefined;
-  vetoTimeoutMs?: number | undefined;
-  dataSource?:
-    import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
-  debounce?: number;
-  highlight?: boolean;
-  sectionTemplates?:
-    | Readonly<
-        Record<string, (item: { text: string; section: string }) => unknown>
-      >
-    | undefined;
-  sectionHeaderTemplate?:
-    | ((section: { id: string; label: string; count: number }) => unknown)
-    | undefined;
-  groupsResponseMapper?:
-    ((groups: readonly unknown[]) => readonly unknown[]) | undefined;
-  isOptionDisabled?: ((item: unknown) => boolean) | undefined;
-  arrowKeysNavigateGridWhenClosed?: boolean;
-  theme?: 'light' | 'dark' | 'high-contrast' | 'high-contrast-dark' | undefined;
-  unstyled?: boolean;
-  reduceMotion?: 'auto' | 'always' | 'never';
-  searchAliasesField?: string | undefined;
-  normalizeDigits?: boolean;
-  pseudoLocale?: boolean;
-  groupTotals?: Readonly<Record<string, number>> | undefined;
-  maxLoadedItems?: number | undefined;
-  schema?: AutoCompleteStandardSchema | undefined;
-  schemaIssueMapper?:
-    | ((issue: {
-        message: string;
-        path?: readonly unknown[];
-      }) => AutoCompleteValidationError | string)
-    | undefined;
-  resolveValue?: ((value: string) => Promise<unknown>) | undefined;
-  unresolvedPolicy?: 'keep' | 'clear';
-  hydrating?: boolean;
-  prefixTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
-  suffixTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
-  clearTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
-  toggleTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
-  prefixInteractive?: boolean;
-  clearButtonLabel?: string;
-  mirrorIcons?: boolean;
-  fullWidth?: boolean;
-  minInputWidth?: number | undefined;
-  debugOverlay?: boolean;
-  debugEvents?: boolean;
-  placeholderWhileScrolling?: boolean;
-  placeholderTemplate?:
-    ((ctx: { index: number; label: string }) => unknown) | undefined;
-  scrollIdleMs?: number;
-  autofillBehavior?: 'acceptAsText' | 'resolveToOption' | 'ignore';
-  optionMatcher?:
-    ((text: string, options: readonly unknown[]) => unknown) | undefined;
-  sheetTitle?: string;
-  sheetCloseLabel?: string;
-  showSheetCloseButton?: boolean;
-  sheetDoneLabel?: string;
-  sheetAutoFocus?: boolean;
-  sheetRestoreFocus?: boolean;
-  sheetAnimation?: 'slide' | 'fade' | 'none';
-  sheetAnimationDuration?: number;
-  swipeToDismiss?: boolean;
-  swipeDismissThreshold?: number;
-  swipeVelocityThreshold?: number;
-  swipeHandle?: 'header' | 'handle' | 'sheet';
-  swipeFromContent?: 'never' | 'whenScrolledToTop';
-  lockBodyScroll?: boolean;
-  closeOnHistoryBack?: boolean;
-  hideKeyboardOnScroll?: boolean;
-  respectSafeArea?: boolean;
-  presentationLockWhileOpen?: boolean;
-  sheetDetents?: readonly number[] | undefined;
-  initialDetent?: number;
-  expandOnInputFocus?: boolean;
-  haptics?: 'off' | 'selection' | 'threshold' | 'all';
-  scrollIntoViewOnFocus?: boolean;
-  positionStrategy?: 'absolute' | 'fixed' | 'auto';
-  portal?: 'inline' | 'body' | 'auto';
-  emptyPanelSummary?:
-    | ((
-        sections: readonly { id: string; label: string; count: number }[],
-      ) => string)
-    | undefined;
-  renderMode?: 'text' | 'html';
-  htmlSanitizer?: ((html: string) => unknown) | undefined;
-  cspNonce?: string | undefined;
-  redactQuery?: AutoCompleteRedactMode;
-  loadLocale?: ((locale: string) => Promise<AutoCompleteStrings>) | undefined;
-  ariaPopup?: 'listbox' | 'grid' | 'dialog';
-  anchorElement?: 'wrapper' | 'input' | HTMLElement;
-  keyboardAware?: boolean;
-  presentationMode?: 'popup' | 'sheet' | 'fullscreen' | 'auto';
-  mobileBreakpoint?: number;
-  editable?: boolean;
-  typeaheadTimeout?: number;
-  typeaheadMatcher?: 'prefix' | 'word-prefix';
-  touchAutofill?: 'same' | 'ghost' | 'none';
-  ghostTapToAccept?: boolean;
-  editableTokens?: 'off' | 'created' | 'all';
-  undoTokenize?: boolean;
-  pastePreviewThreshold?: number | undefined;
-  resolveValues?:
-    ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined;
-  unknownValue?: 'id' | 'hide' | 'error';
-  tagOverflow?: 'wrap' | 'count' | 'auto';
-  reserveInputWidth?: number;
-  overflowPopup?: boolean;
-  overflowPopupOpen?: boolean;
-  groupSelectAll?: boolean;
-  treeData?: readonly unknown[] | undefined;
-  childrenField?: string;
-  hasChildrenField?: string | undefined;
-  expandedNodeKeys?: readonly string[];
-  treeFilterMode?: 'ancestors' | 'flat';
-  showNodePath?: boolean;
-  pathSeparator?: string;
-  selectableNodeKind?: 'all' | 'leaves' | 'branches';
-  isNodeSelectable?: ((item: unknown) => boolean) | undefined;
-  loadNodeChildren?:
-    ((item: unknown) => Promise<readonly unknown[]>) | undefined;
-  scopes?: readonly AutoCompleteScope[] | undefined;
-  activeScope?: string;
-  scopeField?: string;
-  showScopeCounts?: boolean;
-  scopePrefixes?: Readonly<Record<string, string>> | undefined;
-  stripPrefixFromQuery?: boolean;
-  highlighter?:
-    | ((label: string, query: string) => readonly (readonly [number, number])[])
-    | undefined;
-  isolateBidi?: boolean;
-  matchMode?: 'contains' | 'startsWith';
-  caseSensitive?: boolean;
-  ignoreWidth?: boolean;
-  collapseWhitespace?: boolean;
-  noTrimQuery?: boolean;
-  locale?: string | undefined;
-  fuzzyThreshold?: number | undefined;
-  fuzzyMaxDistance?: number | undefined;
-  maxResults?: number | undefined;
-  searchFields?: readonly ('label' | 'description' | 'value')[] | undefined;
-  fieldWeights?: readonly number[] | undefined;
-  sortByScore?: boolean;
-  sortComparer?:
-    | ((
-        a: import('@warlockcode/warui-core').SearchHit<unknown>,
-        b: import('@warlockcode/warui-core').SearchHit<unknown>,
-      ) => number)
-    | undefined;
-  filterFn?: WarAutocompleteFilterFn | undefined;
-  normalizer?:
-    | import('@warlockcode/warui-core').Normalizer
-    | readonly import('@warlockcode/warui-core').Normalizer[]
-    | undefined;
-  normalizerPosition?: 'before' | 'after' | undefined;
-  totalMatches?: number;
-  virtualScroll?: boolean;
-  idPrefix?: string;
-  itemHeight?: number;
-  getOptionHeight?: ((item: unknown, index: number) => number) | undefined;
-  estimatedOptionHeight?: number | undefined;
-  listHeight?: number;
-  overscan?: number;
-  groupBy?:
-    | string
-    | readonly string[]
-    | ((item: unknown) => string | null | undefined)
-    | undefined;
-  loadingText?: string;
-  errorText?: string;
-  loadingDelay?: number;
-  listMaxHeight?: number | undefined;
-  popupGap?: number | undefined;
-  openOnFocus?: boolean;
-  clickToggle?: boolean;
-  selectOnTab?: boolean;
-  iconField?: string | undefined;
-  metaField?: string | undefined;
-  dividers?: boolean;
-  headerText?: string;
-  footerText?: string;
-  disabledReasonField?: string | undefined;
-  truncate?: boolean;
-  popupPlacement?: 'bottom' | 'top';
-  listWidth?: 'match' | 'auto' | 'min';
-  inputRateMode?: 'debounce' | 'throttle';
-  throttleEdges?: 'both' | 'leading' | 'trailing';
-  retryText?: string;
-  retryAttempts?: number;
-  retryBaseMs?: number;
-  timeoutMs?: number;
-  cancelOnClose?: boolean;
-  adaptiveDebounce?:
-    { minMs: number; maxMs: number; factor?: number } | undefined;
-  pageSize?: number;
-  loadMode?: 'scroll' | 'button';
-  loadThreshold?: number;
-  loadMoreText?: string;
-  loadingMoreText?: string;
-  endText?: string;
-  showTotal?: boolean;
-  dedupeKey?: ((item: unknown) => unknown) | undefined;
+  templateKeyField?: string | undefined;
+  selectOptionTemplate?: ((item: unknown) => string) | undefined;
+  groupHeaderTemplate?:
+    ((ctx: AutoCompleteGroupContext) => unknown) | undefined;
+  noResultsTemplate?: ((query: string) => unknown) | undefined;
+  stickyGroupHeaders?: boolean;
+  selectedIndicator?: boolean;
+  avatarField?: string | undefined;
+  avatarShape?: 'circle' | 'square';
+  groupOrder?:
+    readonly string[] | ((a: string, b: string) => number) | undefined;
+  groupItemSort?:
+    ((a: OptionItem<unknown>, b: OptionItem<unknown>) => number) | undefined;
+  groupLabel?: ((key: string) => string) | undefined;
+  fallbackGroupLabel?: string;
+  hideFallbackGroup?: boolean;
+  knownGroups?: readonly string[] | undefined;
+  emptyGroupMode?: 'hide' | 'show';
+  collapsibleGroups?: boolean;
+  collapsedGroups?: readonly string[] | 'all' | undefined;
+  persistGroupState?: boolean;
   inputValue?: string;
 };
 
 export interface WarAutocompleteProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'fuzzyMaxDistance'
+  | 'maxResults'
+  | 'searchFields'
+  | 'fieldWeights'
+  | 'sortByScore'
+  | 'sortComparer'
+  | 'filterFn'
+  | 'normalizer'
+  | 'normalizerPosition'
+  | 'totalMatches'
+  | 'virtualScroll'
+  | 'idPrefix'
+  | 'itemHeight'
+  | 'getOptionHeight'
+  | 'estimatedOptionHeight'
+  | 'listHeight'
+  | 'overscan'
+  | 'groupBy'
+  | 'loadingText'
+  | 'errorText'
+  | 'loadingDelay'
+  | 'listMaxHeight'
+  | 'popupGap'
+  | 'openOnFocus'
+  | 'clickToggle'
+  | 'selectOnTab'
+  | 'iconField'
+  | 'metaField'
+  | 'dividers'
+  | 'headerText'
+  | 'footerText'
+  | 'disabledReasonField'
+  | 'truncate'
+  | 'popupPlacement'
+  | 'listWidth'
+  | 'inputRateMode'
+  | 'throttleEdges'
+  | 'retryText'
+  | 'retryAttempts'
+  | 'retryBaseMs'
+  | 'timeoutMs'
+  | 'cancelOnClose'
+  | 'adaptiveDebounce'
+  | 'pageSize'
+  | 'loadMode'
+  | 'loadThreshold'
+  | 'loadMoreText'
+  | 'loadingMoreText'
+  | 'endText'
+  | 'showTotal'
+  | 'dedupeKey'
+  | 'mobileBreakpoint'
+  | 'editable'
+  | 'typeaheadTimeout'
+  | 'typeaheadMatcher'
+  | 'touchAutofill'
+  | 'ghostTapToAccept'
+  | 'editableTokens'
+  | 'undoTokenize'
+  | 'pastePreviewThreshold'
+  | 'resolveValues'
+  | 'unknownValue'
+  | 'tagOverflow'
+  | 'reserveInputWidth'
+  | 'overflowPopup'
+  | 'overflowPopupOpen'
+  | 'groupSelectAll'
+  | 'treeData'
+  | 'childrenField'
+  | 'hasChildrenField'
+  | 'expandedNodeKeys'
+  | 'treeFilterMode'
+  | 'showNodePath'
+  | 'pathSeparator'
+  | 'selectableNodeKind'
+  | 'isNodeSelectable'
+  | 'loadNodeChildren'
+  | 'scopes'
+  | 'activeScope'
+  | 'scopeField'
+  | 'showScopeCounts'
+  | 'scopePrefixes'
+  | 'stripPrefixFromQuery'
+  | 'highlighter'
+  | 'isolateBidi'
+  | 'matchMode'
+  | 'caseSensitive'
+  | 'ignoreWidth'
+  | 'collapseWhitespace'
+  | 'noTrimQuery'
+  | 'locale'
+  | 'fuzzyThreshold'
+  | 'minInputWidth'
+  | 'debugOverlay'
+  | 'debugEvents'
+  | 'placeholderWhileScrolling'
+  | 'placeholderTemplate'
+  | 'scrollIdleMs'
+  | 'autofillBehavior'
+  | 'optionMatcher'
+  | 'sheetTitle'
+  | 'sheetCloseLabel'
+  | 'showSheetCloseButton'
+  | 'sheetDoneLabel'
+  | 'sheetAutoFocus'
+  | 'sheetRestoreFocus'
+  | 'sheetAnimation'
+  | 'sheetAnimationDuration'
+  | 'swipeToDismiss'
+  | 'swipeDismissThreshold'
+  | 'swipeVelocityThreshold'
+  | 'swipeHandle'
+  | 'swipeFromContent'
+  | 'lockBodyScroll'
+  | 'closeOnHistoryBack'
+  | 'hideKeyboardOnScroll'
+  | 'respectSafeArea'
+  | 'presentationLockWhileOpen'
+  | 'sheetDetents'
+  | 'initialDetent'
+  | 'expandOnInputFocus'
+  | 'haptics'
+  | 'scrollIntoViewOnFocus'
+  | 'positionStrategy'
+  | 'portal'
+  | 'emptyPanelSummary'
+  | 'renderMode'
+  | 'htmlSanitizer'
+  | 'cspNonce'
+  | 'redactQuery'
+  | 'loadLocale'
+  | 'ariaPopup'
+  | 'anchorElement'
+  | 'keyboardAware'
+  | 'presentationMode'
+  | 'cache'
+  | 'cacheKey'
+  | 'streamMode'
+  | 'staleWhileRevalidate'
+  | 'defaultInputValue'
+  | 'compareWith'
+  | 'beforeValueChange'
+  | 'parseInput'
+  | 'deserializeValue'
+  | 'vetoTimeoutMs'
+  | 'dataSource'
+  | 'debounce'
+  | 'highlight'
+  | 'sectionTemplates'
+  | 'sectionHeaderTemplate'
+  | 'groupsResponseMapper'
+  | 'isOptionDisabled'
+  | 'arrowKeysNavigateGridWhenClosed'
+  | 'theme'
+  | 'unstyled'
+  | 'reduceMotion'
+  | 'searchAliasesField'
+  | 'normalizeDigits'
+  | 'pseudoLocale'
+  | 'groupTotals'
+  | 'maxLoadedItems'
+  | 'schema'
+  | 'schemaIssueMapper'
+  | 'resolveValue'
+  | 'unresolvedPolicy'
+  | 'hydrating'
+  | 'prefixTemplate'
+  | 'suffixTemplate'
+  | 'clearTemplate'
+  | 'toggleTemplate'
+  | 'prefixInteractive'
+  | 'clearButtonLabel'
+  | 'mirrorIcons'
+  | 'fullWidth'
+  | 'keyBindings'
+  | 'beforeKeyAction'
+  | 'autofill'
+  | 'autofillCase'
+  | 'autofillOnPaste'
+  | 'completionMatcher'
+  | 'ghostAcceptKeys'
+  | 'preset'
+  | 'freeSolo'
+  | 'normalizeEntry'
+  | 'trimEntries'
+  | 'entryCase'
+  | 'validateEntry'
+  | 'duplicatePolicy'
+  | 'duplicateCompare'
+  | 'matchExistingOnCreate'
+  | 'maxCreated'
+  | 'maxEntryLength'
+  | 'creatable'
+  | 'createOptionLabel'
+  | 'createPosition'
+  | 'onCreate'
+  | 'invalidBehavior'
+  | 'tokenSeparatorPattern'
+  | 'tokenizeOnPaste'
+  | 'quoteChar'
+  | 'maxPasteEntries'
+  | 'commitOn'
+  | 'selection'
+  | 'hideSelected'
+  | 'toggleOnReselect'
+  | 'maxSelected'
+  | 'minSelected'
+  | 'maxVisibleTags'
+  | 'closeOnPick'
+  | 'clearQueryOnSelect'
+  | 'tokenSeparators'
+  | 'pasteSplit'
+  | 'backspaceMode'
+  | 'reorderable'
+  | 'lockedField'
+  | 'lockedTags'
+  | 'showSelectAll'
+  | 'selectAllText'
+  | 'deselectAllText'
+  | 'tagTemplate'
+  | 'tagClass'
+  | 'beforeTagAdd'
+  | 'beforeTagRemove'
+  | 'removeLabel'
+  | 'overflowLabel'
+  | 'serializeMode'
+  | 'adapter'
+  | 'hooks'
+  | 'extraParams'
+  | 'validators'
+  | 'asyncValidators'
+  | 'asyncDebounce'
+  | 'pattern'
+  | 'patternMessage'
+  | 'mustMatch'
+  | 'minItems'
+  | 'maxItems'
+  | 'validationMessages'
+  | 'errorTiming'
+  | 'externalErrors'
+  | 'validationContext'
+  | 'autoLoadPageLimit'
+  | 'totalCountKind'
+  | 'preserveScrollOnLoad'
+  | 'memoizeFilter'
+  | 'filterCacheSize'
+  | 'filterDelayMs'
+  | 'maxRendered'
+  | 'lazyMount'
+  | 'enableMetrics'
+  | 'metricsSampleRate'
+  | 'scrollRestoration'
+  | 'itemKey'
+  | 'listPlacement'
+  | 'flip'
+  | 'flipMinSpace'
+  | 'shift'
+  | 'collisionBoundary'
+  | 'collisionPadding'
+  | 'fitToAvailableSpace'
+  | 'minPopupHeight'
+  | 'scrollBehavior'
+  | 'hideWhenDetached'
+  | 'zIndex'
+  | 'animation'
+  | 'hint'
+  | 'errorMessage'
+  | 'invalidState'
+  | 'spokenMessages'
+  | 'formatResultsMessage'
+  | 'ariaLabelText'
+  | 'respectReducedMotion'
+  | 'touchTargetMode'
+  | 'homeEndTarget'
+  | 'pageJump'
+  | 'loopNavigation'
+  | 'tabBehavior'
+  | 'stateKey'
+  | 'expandOnMatch'
+  | 'groupLimit'
+  | 'showGroupCount'
+  | 'showMoreText'
+  | 'multiple'
+  | 'testId'
+  | 'testMode'
+  | 'sanitizePaste'
+  | 'maxQueryLength'
+  | 'sensitive'
+  | 'piiFilter'
+  | 'queryMiddleware'
+  | 'resultsMiddleware'
+  | 'selectionMiddleware'
+  | 'plugins'
+  | 'recentSearches'
+  | 'emptyQuery'
+  | 'suggestionContext'
+  | 'suggestionProviders'
+  | 'keyboardMode'
+  | 'enterAction'
+  | 'nativeAutocomplete'
+  | 'autoCapitalize'
+  | 'autoCorrect'
+  | 'spellCheck'
+  | 'minTouchTarget'
+  | 'tapMoveTolerance'
+  | 'collate'
+  | 'collatorOptions'
+  | 'displayNamesType'
+  | 'fieldDensity'
+  | 'classNames'
+  | 'getOptionClass'
+  | 'fieldVariant'
+  | 'fieldSize'
+  | 'labelPosition'
+  | 'prefixText'
+  | 'suffixText'
+  | 'showToggle'
+  | 'toggleButtonLabel'
+  | 'clearVisibility'
+  | 'fieldStatus'
+  | 'helperText'
+  | 'showSpinner'
+  | 'spinnerMinMs'
+  | 'adornmentOrder'
   | 'options'
   | 'value'
   | 'placeholder'
@@ -602,330 +926,6 @@ export interface WarAutocompleteProps extends Omit<
   | 'collapsibleGroups'
   | 'collapsedGroups'
   | 'persistGroupState'
-  | 'stateKey'
-  | 'expandOnMatch'
-  | 'groupLimit'
-  | 'showGroupCount'
-  | 'showMoreText'
-  | 'multiple'
-  | 'testId'
-  | 'testMode'
-  | 'sanitizePaste'
-  | 'maxQueryLength'
-  | 'sensitive'
-  | 'piiFilter'
-  | 'queryMiddleware'
-  | 'resultsMiddleware'
-  | 'selectionMiddleware'
-  | 'plugins'
-  | 'recentSearches'
-  | 'emptyQuery'
-  | 'suggestionContext'
-  | 'suggestionProviders'
-  | 'keyboardMode'
-  | 'enterAction'
-  | 'nativeAutocomplete'
-  | 'autoCapitalize'
-  | 'autoCorrect'
-  | 'spellCheck'
-  | 'minTouchTarget'
-  | 'tapMoveTolerance'
-  | 'collate'
-  | 'collatorOptions'
-  | 'displayNamesType'
-  | 'fieldDensity'
-  | 'classNames'
-  | 'getOptionClass'
-  | 'fieldVariant'
-  | 'fieldSize'
-  | 'labelPosition'
-  | 'prefixText'
-  | 'suffixText'
-  | 'showToggle'
-  | 'toggleButtonLabel'
-  | 'clearVisibility'
-  | 'fieldStatus'
-  | 'helperText'
-  | 'showSpinner'
-  | 'spinnerMinMs'
-  | 'adornmentOrder'
-  | 'validators'
-  | 'asyncValidators'
-  | 'asyncDebounce'
-  | 'pattern'
-  | 'patternMessage'
-  | 'mustMatch'
-  | 'minItems'
-  | 'maxItems'
-  | 'validationMessages'
-  | 'errorTiming'
-  | 'externalErrors'
-  | 'validationContext'
-  | 'autoLoadPageLimit'
-  | 'totalCountKind'
-  | 'preserveScrollOnLoad'
-  | 'memoizeFilter'
-  | 'filterCacheSize'
-  | 'filterDelayMs'
-  | 'maxRendered'
-  | 'lazyMount'
-  | 'enableMetrics'
-  | 'metricsSampleRate'
-  | 'scrollRestoration'
-  | 'itemKey'
-  | 'listPlacement'
-  | 'flip'
-  | 'flipMinSpace'
-  | 'shift'
-  | 'collisionBoundary'
-  | 'collisionPadding'
-  | 'fitToAvailableSpace'
-  | 'minPopupHeight'
-  | 'scrollBehavior'
-  | 'hideWhenDetached'
-  | 'zIndex'
-  | 'animation'
-  | 'hint'
-  | 'errorMessage'
-  | 'invalidState'
-  | 'spokenMessages'
-  | 'formatResultsMessage'
-  | 'ariaLabelText'
-  | 'respectReducedMotion'
-  | 'touchTargetMode'
-  | 'homeEndTarget'
-  | 'pageJump'
-  | 'loopNavigation'
-  | 'tabBehavior'
-  | 'keyBindings'
-  | 'beforeKeyAction'
-  | 'autofill'
-  | 'autofillCase'
-  | 'autofillOnPaste'
-  | 'completionMatcher'
-  | 'ghostAcceptKeys'
-  | 'preset'
-  | 'freeSolo'
-  | 'normalizeEntry'
-  | 'trimEntries'
-  | 'entryCase'
-  | 'validateEntry'
-  | 'duplicatePolicy'
-  | 'duplicateCompare'
-  | 'matchExistingOnCreate'
-  | 'maxCreated'
-  | 'maxEntryLength'
-  | 'creatable'
-  | 'createOptionLabel'
-  | 'createPosition'
-  | 'onCreate'
-  | 'invalidBehavior'
-  | 'tokenSeparatorPattern'
-  | 'tokenizeOnPaste'
-  | 'quoteChar'
-  | 'maxPasteEntries'
-  | 'commitOn'
-  | 'selection'
-  | 'hideSelected'
-  | 'toggleOnReselect'
-  | 'maxSelected'
-  | 'minSelected'
-  | 'maxVisibleTags'
-  | 'closeOnPick'
-  | 'clearQueryOnSelect'
-  | 'tokenSeparators'
-  | 'pasteSplit'
-  | 'backspaceMode'
-  | 'reorderable'
-  | 'lockedField'
-  | 'lockedTags'
-  | 'showSelectAll'
-  | 'selectAllText'
-  | 'deselectAllText'
-  | 'tagTemplate'
-  | 'tagClass'
-  | 'beforeTagAdd'
-  | 'beforeTagRemove'
-  | 'removeLabel'
-  | 'overflowLabel'
-  | 'serializeMode'
-  | 'adapter'
-  | 'hooks'
-  | 'extraParams'
-  | 'cache'
-  | 'cacheKey'
-  | 'streamMode'
-  | 'staleWhileRevalidate'
-  | 'defaultInputValue'
-  | 'compareWith'
-  | 'beforeValueChange'
-  | 'parseInput'
-  | 'deserializeValue'
-  | 'vetoTimeoutMs'
-  | 'dataSource'
-  | 'debounce'
-  | 'highlight'
-  | 'sectionTemplates'
-  | 'sectionHeaderTemplate'
-  | 'groupsResponseMapper'
-  | 'isOptionDisabled'
-  | 'arrowKeysNavigateGridWhenClosed'
-  | 'theme'
-  | 'unstyled'
-  | 'reduceMotion'
-  | 'searchAliasesField'
-  | 'normalizeDigits'
-  | 'pseudoLocale'
-  | 'groupTotals'
-  | 'maxLoadedItems'
-  | 'schema'
-  | 'schemaIssueMapper'
-  | 'resolveValue'
-  | 'unresolvedPolicy'
-  | 'hydrating'
-  | 'prefixTemplate'
-  | 'suffixTemplate'
-  | 'clearTemplate'
-  | 'toggleTemplate'
-  | 'prefixInteractive'
-  | 'clearButtonLabel'
-  | 'mirrorIcons'
-  | 'fullWidth'
-  | 'minInputWidth'
-  | 'debugOverlay'
-  | 'debugEvents'
-  | 'placeholderWhileScrolling'
-  | 'placeholderTemplate'
-  | 'scrollIdleMs'
-  | 'autofillBehavior'
-  | 'optionMatcher'
-  | 'sheetTitle'
-  | 'sheetCloseLabel'
-  | 'showSheetCloseButton'
-  | 'sheetDoneLabel'
-  | 'sheetAutoFocus'
-  | 'sheetRestoreFocus'
-  | 'sheetAnimation'
-  | 'sheetAnimationDuration'
-  | 'swipeToDismiss'
-  | 'swipeDismissThreshold'
-  | 'swipeVelocityThreshold'
-  | 'swipeHandle'
-  | 'swipeFromContent'
-  | 'lockBodyScroll'
-  | 'closeOnHistoryBack'
-  | 'hideKeyboardOnScroll'
-  | 'respectSafeArea'
-  | 'presentationLockWhileOpen'
-  | 'sheetDetents'
-  | 'initialDetent'
-  | 'expandOnInputFocus'
-  | 'haptics'
-  | 'scrollIntoViewOnFocus'
-  | 'positionStrategy'
-  | 'portal'
-  | 'emptyPanelSummary'
-  | 'renderMode'
-  | 'htmlSanitizer'
-  | 'cspNonce'
-  | 'redactQuery'
-  | 'loadLocale'
-  | 'ariaPopup'
-  | 'anchorElement'
-  | 'keyboardAware'
-  | 'presentationMode'
-  | 'mobileBreakpoint'
-  | 'editable'
-  | 'typeaheadTimeout'
-  | 'typeaheadMatcher'
-  | 'touchAutofill'
-  | 'ghostTapToAccept'
-  | 'editableTokens'
-  | 'undoTokenize'
-  | 'pastePreviewThreshold'
-  | 'resolveValues'
-  | 'unknownValue'
-  | 'tagOverflow'
-  | 'reserveInputWidth'
-  | 'overflowPopup'
-  | 'overflowPopupOpen'
-  | 'groupSelectAll'
-  | 'treeData'
-  | 'childrenField'
-  | 'hasChildrenField'
-  | 'expandedNodeKeys'
-  | 'treeFilterMode'
-  | 'showNodePath'
-  | 'pathSeparator'
-  | 'selectableNodeKind'
-  | 'isNodeSelectable'
-  | 'loadNodeChildren'
-  | 'scopes'
-  | 'activeScope'
-  | 'scopeField'
-  | 'showScopeCounts'
-  | 'scopePrefixes'
-  | 'stripPrefixFromQuery'
-  | 'highlighter'
-  | 'isolateBidi'
-  | 'matchMode'
-  | 'caseSensitive'
-  | 'ignoreWidth'
-  | 'collapseWhitespace'
-  | 'noTrimQuery'
-  | 'locale'
-  | 'fuzzyThreshold'
-  | 'fuzzyMaxDistance'
-  | 'maxResults'
-  | 'searchFields'
-  | 'fieldWeights'
-  | 'sortByScore'
-  | 'sortComparer'
-  | 'filterFn'
-  | 'normalizer'
-  | 'normalizerPosition'
-  | 'totalMatches'
-  | 'virtualScroll'
-  | 'idPrefix'
-  | 'itemHeight'
-  | 'getOptionHeight'
-  | 'estimatedOptionHeight'
-  | 'listHeight'
-  | 'overscan'
-  | 'groupBy'
-  | 'loadingText'
-  | 'errorText'
-  | 'loadingDelay'
-  | 'listMaxHeight'
-  | 'popupGap'
-  | 'openOnFocus'
-  | 'clickToggle'
-  | 'selectOnTab'
-  | 'iconField'
-  | 'metaField'
-  | 'dividers'
-  | 'headerText'
-  | 'footerText'
-  | 'disabledReasonField'
-  | 'truncate'
-  | 'popupPlacement'
-  | 'listWidth'
-  | 'inputRateMode'
-  | 'throttleEdges'
-  | 'retryText'
-  | 'retryAttempts'
-  | 'retryBaseMs'
-  | 'timeoutMs'
-  | 'cancelOnClose'
-  | 'adaptiveDebounce'
-  | 'pageSize'
-  | 'loadMode'
-  | 'loadThreshold'
-  | 'loadMoreText'
-  | 'loadingMoreText'
-  | 'endText'
-  | 'showTotal'
-  | 'dedupeKey'
   | 'inputValue'
   | 'onVirtualRange'
   | 'onScopeChange'
@@ -969,72 +969,352 @@ export interface WarAutocompleteProps extends Omit<
   | 'onOpen'
   | 'onClose'
 > {
-  options?: readonly unknown[];
-  value?: string;
-  placeholder?: string;
-  label?: string;
-  name?: string;
-  disabled?: boolean;
-  readonly?: boolean;
-  required?: boolean;
-  clearable?: boolean;
-  allowCustom?: boolean;
-  textField?: string | undefined;
-  valueField?: string | undefined;
-  descriptionField?: string | undefined;
-  disabledField?: string | undefined;
-  minLength?: number;
-  match?: import('@warlockcode/warui-core').SearchStrategy;
-  ignoreDiacritics?: boolean;
-  autoHighlight?: boolean;
-  noResultsText?: string;
-  escapeBehavior?: 'close-only' | 'revert' | 'clear';
-  blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
-  textAccessor?: ((item: unknown, index: number) => unknown) | undefined;
-  valueAccessor?: ((item: unknown, index: number) => unknown) | undefined;
-  itemToString?: ((item: unknown) => string) | undefined;
-  filterSide?: 'client' | 'server' | undefined;
-  filterPredicate?: ((item: unknown, query: string) => boolean) | undefined;
-  trackBy?: ((item: unknown) => unknown) | undefined;
-  loadingTemplate?: (() => unknown) | undefined;
-  emptyTemplate?: ((query: string) => unknown) | undefined;
-  errorTemplate?: ((error: unknown, retry: () => void) => unknown) | undefined;
-  cacheAdapter?: AutoCompleteCacheAdapter<Page<unknown>> | undefined;
-  cacheNamespace?: string | undefined;
-  localRefinement?: boolean;
-  dedupeInFlight?: boolean;
-  prefetchOnFocus?: boolean;
-  prefetchOnHover?: boolean;
-  prefetchQuery?: string;
-  announcements?:
-    { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined;
-  isOffline?: (() => boolean) | undefined;
-  offlineText?: string;
-  optionTemplate?: ((ctx: AutoCompleteOptionContext) => unknown) | undefined;
-  optionTemplates?:
-    | Readonly<Record<string, (ctx: AutoCompleteOptionContext) => unknown>>
+  fuzzyMaxDistance?: number | undefined;
+  maxResults?: number | undefined;
+  searchFields?: readonly ('label' | 'description' | 'value')[] | undefined;
+  fieldWeights?: readonly number[] | undefined;
+  sortByScore?: boolean;
+  sortComparer?:
+    | ((
+        a: import('@warlockcode/warui-core').SearchHit<unknown>,
+        b: import('@warlockcode/warui-core').SearchHit<unknown>,
+      ) => number)
     | undefined;
-  templateKeyField?: string | undefined;
-  selectOptionTemplate?: ((item: unknown) => string) | undefined;
-  groupHeaderTemplate?:
-    ((ctx: AutoCompleteGroupContext) => unknown) | undefined;
-  noResultsTemplate?: ((query: string) => unknown) | undefined;
-  stickyGroupHeaders?: boolean;
-  selectedIndicator?: boolean;
-  avatarField?: string | undefined;
-  avatarShape?: 'circle' | 'square';
-  groupOrder?:
-    readonly string[] | ((a: string, b: string) => number) | undefined;
-  groupItemSort?:
-    ((a: OptionItem<unknown>, b: OptionItem<unknown>) => number) | undefined;
-  groupLabel?: ((key: string) => string) | undefined;
-  fallbackGroupLabel?: string;
-  hideFallbackGroup?: boolean;
-  knownGroups?: readonly string[] | undefined;
-  emptyGroupMode?: 'hide' | 'show';
-  collapsibleGroups?: boolean;
-  collapsedGroups?: readonly string[] | 'all' | undefined;
-  persistGroupState?: boolean;
+  filterFn?: WarAutocompleteFilterFn | undefined;
+  normalizer?:
+    | import('@warlockcode/warui-core').Normalizer
+    | readonly import('@warlockcode/warui-core').Normalizer[]
+    | undefined;
+  normalizerPosition?: 'before' | 'after' | undefined;
+  totalMatches?: number;
+  virtualScroll?: boolean;
+  idPrefix?: string;
+  itemHeight?: number;
+  getOptionHeight?: ((item: unknown, index: number) => number) | undefined;
+  estimatedOptionHeight?: number | undefined;
+  listHeight?: number;
+  overscan?: number;
+  groupBy?:
+    | string
+    | readonly string[]
+    | ((item: unknown) => string | null | undefined)
+    | undefined;
+  loadingText?: string;
+  errorText?: string;
+  loadingDelay?: number;
+  listMaxHeight?: number | undefined;
+  popupGap?: number | undefined;
+  openOnFocus?: boolean;
+  clickToggle?: boolean;
+  selectOnTab?: boolean;
+  iconField?: string | undefined;
+  metaField?: string | undefined;
+  dividers?: boolean;
+  headerText?: string;
+  footerText?: string;
+  disabledReasonField?: string | undefined;
+  truncate?: boolean;
+  popupPlacement?: 'bottom' | 'top';
+  listWidth?: 'match' | 'auto' | 'min';
+  inputRateMode?: 'debounce' | 'throttle';
+  throttleEdges?: 'both' | 'leading' | 'trailing';
+  retryText?: string;
+  retryAttempts?: number;
+  retryBaseMs?: number;
+  timeoutMs?: number;
+  cancelOnClose?: boolean;
+  adaptiveDebounce?:
+    { minMs: number; maxMs: number; factor?: number } | undefined;
+  pageSize?: number;
+  loadMode?: 'scroll' | 'button';
+  loadThreshold?: number;
+  loadMoreText?: string;
+  loadingMoreText?: string;
+  endText?: string;
+  showTotal?: boolean;
+  dedupeKey?: ((item: unknown) => unknown) | undefined;
+  mobileBreakpoint?: number;
+  editable?: boolean;
+  typeaheadTimeout?: number;
+  typeaheadMatcher?: 'prefix' | 'word-prefix';
+  touchAutofill?: 'same' | 'ghost' | 'none';
+  ghostTapToAccept?: boolean;
+  editableTokens?: 'off' | 'created' | 'all';
+  undoTokenize?: boolean;
+  pastePreviewThreshold?: number | undefined;
+  resolveValues?:
+    ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined;
+  unknownValue?: 'id' | 'hide' | 'error';
+  tagOverflow?: 'wrap' | 'count' | 'auto';
+  reserveInputWidth?: number;
+  overflowPopup?: boolean;
+  overflowPopupOpen?: boolean;
+  groupSelectAll?: boolean;
+  treeData?: readonly unknown[] | undefined;
+  childrenField?: string;
+  hasChildrenField?: string | undefined;
+  expandedNodeKeys?: readonly string[];
+  treeFilterMode?: 'ancestors' | 'flat';
+  showNodePath?: boolean;
+  pathSeparator?: string;
+  selectableNodeKind?: 'all' | 'leaves' | 'branches';
+  isNodeSelectable?: ((item: unknown) => boolean) | undefined;
+  loadNodeChildren?:
+    ((item: unknown) => Promise<readonly unknown[]>) | undefined;
+  scopes?: readonly AutoCompleteScope[] | undefined;
+  activeScope?: string;
+  scopeField?: string;
+  showScopeCounts?: boolean;
+  scopePrefixes?: Readonly<Record<string, string>> | undefined;
+  stripPrefixFromQuery?: boolean;
+  highlighter?:
+    | ((label: string, query: string) => readonly (readonly [number, number])[])
+    | undefined;
+  isolateBidi?: boolean;
+  matchMode?: 'contains' | 'startsWith';
+  caseSensitive?: boolean;
+  ignoreWidth?: boolean;
+  collapseWhitespace?: boolean;
+  noTrimQuery?: boolean;
+  locale?: string | undefined;
+  fuzzyThreshold?: number | undefined;
+  minInputWidth?: number | undefined;
+  debugOverlay?: boolean;
+  debugEvents?: boolean;
+  placeholderWhileScrolling?: boolean;
+  placeholderTemplate?:
+    ((ctx: { index: number; label: string }) => unknown) | undefined;
+  scrollIdleMs?: number;
+  autofillBehavior?: 'acceptAsText' | 'resolveToOption' | 'ignore';
+  optionMatcher?:
+    ((text: string, options: readonly unknown[]) => unknown) | undefined;
+  sheetTitle?: string;
+  sheetCloseLabel?: string;
+  showSheetCloseButton?: boolean;
+  sheetDoneLabel?: string;
+  sheetAutoFocus?: boolean;
+  sheetRestoreFocus?: boolean;
+  sheetAnimation?: 'slide' | 'fade' | 'none';
+  sheetAnimationDuration?: number;
+  swipeToDismiss?: boolean;
+  swipeDismissThreshold?: number;
+  swipeVelocityThreshold?: number;
+  swipeHandle?: 'header' | 'handle' | 'sheet';
+  swipeFromContent?: 'never' | 'whenScrolledToTop';
+  lockBodyScroll?: boolean;
+  closeOnHistoryBack?: boolean;
+  hideKeyboardOnScroll?: boolean;
+  respectSafeArea?: boolean;
+  presentationLockWhileOpen?: boolean;
+  sheetDetents?: readonly number[] | undefined;
+  initialDetent?: number;
+  expandOnInputFocus?: boolean;
+  haptics?: 'off' | 'selection' | 'threshold' | 'all';
+  scrollIntoViewOnFocus?: boolean;
+  positionStrategy?: 'absolute' | 'fixed' | 'auto';
+  portal?: 'inline' | 'body' | 'auto';
+  emptyPanelSummary?:
+    | ((
+        sections: readonly { id: string; label: string; count: number }[],
+      ) => string)
+    | undefined;
+  renderMode?: 'text' | 'html';
+  htmlSanitizer?: ((html: string) => unknown) | undefined;
+  cspNonce?: string | undefined;
+  redactQuery?: AutoCompleteRedactMode;
+  loadLocale?: ((locale: string) => Promise<AutoCompleteStrings>) | undefined;
+  ariaPopup?: 'listbox' | 'grid' | 'dialog';
+  anchorElement?: 'wrapper' | 'input' | HTMLElement;
+  keyboardAware?: boolean;
+  presentationMode?: 'popup' | 'sheet' | 'fullscreen' | 'auto';
+  cache?: boolean | LruCacheOptions | undefined;
+  cacheKey?:
+    | ((
+        query: string,
+        context: import('@warlockcode/warui-core').FetchContext,
+      ) => string)
+    | undefined;
+  streamMode?: 'append' | 'replace' | undefined;
+  staleWhileRevalidate?: boolean;
+  defaultInputValue?: string | undefined;
+  compareWith?: ((option: unknown, value: unknown) => boolean) | undefined;
+  beforeValueChange?:
+    | ((
+        change: import('@warlockcode/warui-core').BeforeValueChange<unknown>,
+      ) => unknown)
+    | undefined;
+  parseInput?: ((text: string) => unknown) | undefined;
+  deserializeValue?: ((serialized: string) => unknown) | undefined;
+  vetoTimeoutMs?: number | undefined;
+  dataSource?:
+    import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
+  debounce?: number;
+  highlight?: boolean;
+  sectionTemplates?:
+    | Readonly<
+        Record<string, (item: { text: string; section: string }) => unknown>
+      >
+    | undefined;
+  sectionHeaderTemplate?:
+    | ((section: { id: string; label: string; count: number }) => unknown)
+    | undefined;
+  groupsResponseMapper?:
+    ((groups: readonly unknown[]) => readonly unknown[]) | undefined;
+  isOptionDisabled?: ((item: unknown) => boolean) | undefined;
+  arrowKeysNavigateGridWhenClosed?: boolean;
+  theme?: 'light' | 'dark' | 'high-contrast' | 'high-contrast-dark' | undefined;
+  unstyled?: boolean;
+  reduceMotion?: 'auto' | 'always' | 'never';
+  searchAliasesField?: string | undefined;
+  normalizeDigits?: boolean;
+  pseudoLocale?: boolean;
+  groupTotals?: Readonly<Record<string, number>> | undefined;
+  maxLoadedItems?: number | undefined;
+  schema?: AutoCompleteStandardSchema | undefined;
+  schemaIssueMapper?:
+    | ((issue: {
+        message: string;
+        path?: readonly unknown[];
+      }) => AutoCompleteValidationError | string)
+    | undefined;
+  resolveValue?: ((value: string) => Promise<unknown>) | undefined;
+  unresolvedPolicy?: 'keep' | 'clear';
+  hydrating?: boolean;
+  prefixTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
+  suffixTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
+  clearTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
+  toggleTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
+  prefixInteractive?: boolean;
+  clearButtonLabel?: string;
+  mirrorIcons?: boolean;
+  fullWidth?: boolean;
+  keyBindings?:
+    Partial<Record<AutoCompleteKeyAction, readonly string[]>> | undefined;
+  beforeKeyAction?:
+    | ((detail: {
+        action: AutoCompleteKeyAction;
+        key: string;
+      }) => boolean | void)
+    | undefined;
+  autofill?: 'none' | 'inline' | 'ghost';
+  autofillCase?: AutoCompleteCaseMode;
+  autofillOnPaste?: boolean;
+  completionMatcher?: AutoCompleteCompletionMatcher | undefined;
+  ghostAcceptKeys?: readonly string[];
+  preset?: 'search' | 'form-field' | 'command' | undefined;
+  freeSolo?: boolean;
+  normalizeEntry?: ((text: string) => string) | undefined;
+  trimEntries?: boolean;
+  entryCase?: 'none' | 'lower' | 'upper';
+  validateEntry?:
+    | ((text: string) => boolean | string | Promise<boolean | string>)
+    | undefined;
+  duplicatePolicy?: 'reject' | 'allow' | 'highlight';
+  duplicateCompare?: AutoCompleteCompare;
+  matchExistingOnCreate?: boolean;
+  maxCreated?: number | undefined;
+  maxEntryLength?: number | undefined;
+  creatable?: boolean;
+  createOptionLabel?: ((text: string) => string) | undefined;
+  createPosition?: 'top' | 'bottom';
+  onCreate?: ((text: string) => unknown) | undefined;
+  invalidBehavior?: 'reject' | 'keep';
+  tokenSeparatorPattern?: RegExp | undefined;
+  tokenizeOnPaste?: boolean;
+  quoteChar?: string;
+  maxPasteEntries?: number | undefined;
+  commitOn?: readonly ('enter' | 'tab' | 'blur')[] | undefined;
+  selection?: readonly unknown[];
+  hideSelected?: boolean;
+  toggleOnReselect?: boolean;
+  maxSelected?: number | undefined;
+  minSelected?: number | undefined;
+  maxVisibleTags?: number | undefined;
+  closeOnPick?: boolean;
+  clearQueryOnSelect?: boolean;
+  tokenSeparators?: readonly string[];
+  pasteSplit?: boolean;
+  backspaceMode?: 'remove' | 'two-step' | 'recall' | 'off';
+  reorderable?: boolean;
+  lockedField?: string | undefined;
+  lockedTags?: readonly unknown[];
+  showSelectAll?: boolean;
+  selectAllText?: string;
+  deselectAllText?: string;
+  tagTemplate?:
+    | ((ctx: {
+        value: unknown;
+        label: string;
+        item: unknown;
+        locked: boolean;
+      }) => unknown)
+    | undefined;
+  tagClass?: ((value: unknown) => string) | undefined;
+  beforeTagAdd?: ((value: unknown) => unknown) | undefined;
+  beforeTagRemove?: ((value: unknown) => unknown) | undefined;
+  removeLabel?: string;
+  overflowLabel?: ((hidden: number) => string) | undefined;
+  serializeMode?: 'multiple' | 'delimited' | 'json';
+  adapter?: DataAdapter<unknown> | undefined;
+  hooks?: AdapterHooks<unknown> | undefined;
+  extraParams?: Readonly<Record<string, unknown>> | undefined;
+  validators?: readonly AutoCompleteValidator[] | undefined;
+  asyncValidators?: readonly AutoCompleteAsyncValidator[] | undefined;
+  asyncDebounce?: number;
+  pattern?: RegExp | undefined;
+  patternMessage?: string | undefined;
+  mustMatch?: boolean;
+  minItems?: number | undefined;
+  maxItems?: number | undefined;
+  validationMessages?: AutoCompleteMessages | undefined;
+  errorTiming?: 'input' | 'blur' | 'submit' | 'touched';
+  externalErrors?: readonly AutoCompleteValidationError[] | undefined;
+  validationContext?: Readonly<Record<string, unknown>> | undefined;
+  autoLoadPageLimit?: number | undefined;
+  totalCountKind?: 'exact' | 'estimate' | 'lower-bound';
+  preserveScrollOnLoad?: boolean;
+  memoizeFilter?: boolean;
+  filterCacheSize?: number;
+  filterDelayMs?: number;
+  maxRendered?: number | undefined;
+  lazyMount?: boolean;
+  enableMetrics?: boolean;
+  metricsSampleRate?: number;
+  scrollRestoration?: boolean;
+  itemKey?: ((item: unknown) => unknown) | undefined;
+  listPlacement?: AutoCompletePlacement;
+  flip?: boolean;
+  flipMinSpace?: number;
+  shift?: boolean;
+  collisionBoundary?: HTMLElement | undefined;
+  collisionPadding?: number;
+  fitToAvailableSpace?: boolean;
+  minPopupHeight?: number;
+  scrollBehavior?: 'reposition' | 'close' | 'block';
+  hideWhenDetached?: boolean;
+  zIndex?: number | undefined;
+  animation?: 'fade' | 'scale' | 'none';
+  hint?: string;
+  errorMessage?: string;
+  invalidState?: boolean;
+  spokenMessages?:
+    | Partial<{
+        noResults: string;
+        loading: string;
+        error: string;
+        selected: (count: number) => string;
+        results: (count: number, locale: string) => string;
+      }>
+    | undefined;
+  formatResultsMessage?:
+    ((count: number, locale: string) => string) | undefined;
+  ariaLabelText?: string;
+  respectReducedMotion?: boolean;
+  touchTargetMode?: boolean;
+  homeEndTarget?: 'caret' | 'list';
+  pageJump?: number | undefined;
+  loopNavigation?: boolean;
+  tabBehavior?: 'commit' | 'discard' | 'keep' | undefined;
   stateKey?: string;
   expandOnMatch?: boolean;
   groupLimit?: number | undefined;
@@ -1114,352 +1394,72 @@ export interface WarAutocompleteProps extends Omit<
   showSpinner?: boolean;
   spinnerMinMs?: number;
   adornmentOrder?: readonly ('suffix' | 'spinner' | 'clear' | 'toggle')[];
-  validators?: readonly AutoCompleteValidator[] | undefined;
-  asyncValidators?: readonly AutoCompleteAsyncValidator[] | undefined;
-  asyncDebounce?: number;
-  pattern?: RegExp | undefined;
-  patternMessage?: string | undefined;
-  mustMatch?: boolean;
-  minItems?: number | undefined;
-  maxItems?: number | undefined;
-  validationMessages?: AutoCompleteMessages | undefined;
-  errorTiming?: 'input' | 'blur' | 'submit' | 'touched';
-  externalErrors?: readonly AutoCompleteValidationError[] | undefined;
-  validationContext?: Readonly<Record<string, unknown>> | undefined;
-  autoLoadPageLimit?: number | undefined;
-  totalCountKind?: 'exact' | 'estimate' | 'lower-bound';
-  preserveScrollOnLoad?: boolean;
-  memoizeFilter?: boolean;
-  filterCacheSize?: number;
-  filterDelayMs?: number;
-  maxRendered?: number | undefined;
-  lazyMount?: boolean;
-  enableMetrics?: boolean;
-  metricsSampleRate?: number;
-  scrollRestoration?: boolean;
-  itemKey?: ((item: unknown) => unknown) | undefined;
-  listPlacement?: AutoCompletePlacement;
-  flip?: boolean;
-  flipMinSpace?: number;
-  shift?: boolean;
-  collisionBoundary?: HTMLElement | undefined;
-  collisionPadding?: number;
-  fitToAvailableSpace?: boolean;
-  minPopupHeight?: number;
-  scrollBehavior?: 'reposition' | 'close' | 'block';
-  hideWhenDetached?: boolean;
-  zIndex?: number | undefined;
-  animation?: 'fade' | 'scale' | 'none';
-  hint?: string;
-  errorMessage?: string;
-  invalidState?: boolean;
-  spokenMessages?:
-    | Partial<{
-        noResults: string;
-        loading: string;
-        error: string;
-        selected: (count: number) => string;
-        results: (count: number, locale: string) => string;
-      }>
+  options?: readonly unknown[];
+  value?: string;
+  placeholder?: string;
+  label?: string;
+  name?: string;
+  disabled?: boolean;
+  readonly?: boolean;
+  required?: boolean;
+  clearable?: boolean;
+  allowCustom?: boolean;
+  textField?: string | undefined;
+  valueField?: string | undefined;
+  descriptionField?: string | undefined;
+  disabledField?: string | undefined;
+  minLength?: number;
+  match?: import('@warlockcode/warui-core').SearchStrategy;
+  ignoreDiacritics?: boolean;
+  autoHighlight?: boolean;
+  noResultsText?: string;
+  escapeBehavior?: 'close-only' | 'revert' | 'clear';
+  blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
+  textAccessor?: ((item: unknown, index: number) => unknown) | undefined;
+  valueAccessor?: ((item: unknown, index: number) => unknown) | undefined;
+  itemToString?: ((item: unknown) => string) | undefined;
+  filterSide?: 'client' | 'server' | undefined;
+  filterPredicate?: ((item: unknown, query: string) => boolean) | undefined;
+  trackBy?: ((item: unknown) => unknown) | undefined;
+  loadingTemplate?: (() => unknown) | undefined;
+  emptyTemplate?: ((query: string) => unknown) | undefined;
+  errorTemplate?: ((error: unknown, retry: () => void) => unknown) | undefined;
+  cacheAdapter?: AutoCompleteCacheAdapter<Page<unknown>> | undefined;
+  cacheNamespace?: string | undefined;
+  localRefinement?: boolean;
+  dedupeInFlight?: boolean;
+  prefetchOnFocus?: boolean;
+  prefetchOnHover?: boolean;
+  prefetchQuery?: string;
+  announcements?:
+    { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined;
+  isOffline?: (() => boolean) | undefined;
+  offlineText?: string;
+  optionTemplate?: ((ctx: AutoCompleteOptionContext) => unknown) | undefined;
+  optionTemplates?:
+    | Readonly<Record<string, (ctx: AutoCompleteOptionContext) => unknown>>
     | undefined;
-  formatResultsMessage?:
-    ((count: number, locale: string) => string) | undefined;
-  ariaLabelText?: string;
-  respectReducedMotion?: boolean;
-  touchTargetMode?: boolean;
-  homeEndTarget?: 'caret' | 'list';
-  pageJump?: number | undefined;
-  loopNavigation?: boolean;
-  tabBehavior?: 'commit' | 'discard' | 'keep' | undefined;
-  keyBindings?:
-    Partial<Record<AutoCompleteKeyAction, readonly string[]>> | undefined;
-  beforeKeyAction?:
-    | ((detail: {
-        action: AutoCompleteKeyAction;
-        key: string;
-      }) => boolean | void)
-    | undefined;
-  autofill?: 'none' | 'inline' | 'ghost';
-  autofillCase?: AutoCompleteCaseMode;
-  autofillOnPaste?: boolean;
-  completionMatcher?: AutoCompleteCompletionMatcher | undefined;
-  ghostAcceptKeys?: readonly string[];
-  preset?: 'search' | 'form-field' | 'command' | undefined;
-  freeSolo?: boolean;
-  normalizeEntry?: ((text: string) => string) | undefined;
-  trimEntries?: boolean;
-  entryCase?: 'none' | 'lower' | 'upper';
-  validateEntry?:
-    | ((text: string) => boolean | string | Promise<boolean | string>)
-    | undefined;
-  duplicatePolicy?: 'reject' | 'allow' | 'highlight';
-  duplicateCompare?: AutoCompleteCompare;
-  matchExistingOnCreate?: boolean;
-  maxCreated?: number | undefined;
-  maxEntryLength?: number | undefined;
-  creatable?: boolean;
-  createOptionLabel?: ((text: string) => string) | undefined;
-  createPosition?: 'top' | 'bottom';
-  onCreate?: ((text: string) => unknown) | undefined;
-  invalidBehavior?: 'reject' | 'keep';
-  tokenSeparatorPattern?: RegExp | undefined;
-  tokenizeOnPaste?: boolean;
-  quoteChar?: string;
-  maxPasteEntries?: number | undefined;
-  commitOn?: readonly ('enter' | 'tab' | 'blur')[] | undefined;
-  selection?: readonly unknown[];
-  hideSelected?: boolean;
-  toggleOnReselect?: boolean;
-  maxSelected?: number | undefined;
-  minSelected?: number | undefined;
-  maxVisibleTags?: number | undefined;
-  closeOnPick?: boolean;
-  clearQueryOnSelect?: boolean;
-  tokenSeparators?: readonly string[];
-  pasteSplit?: boolean;
-  backspaceMode?: 'remove' | 'two-step' | 'recall' | 'off';
-  reorderable?: boolean;
-  lockedField?: string | undefined;
-  lockedTags?: readonly unknown[];
-  showSelectAll?: boolean;
-  selectAllText?: string;
-  deselectAllText?: string;
-  tagTemplate?:
-    | ((ctx: {
-        value: unknown;
-        label: string;
-        item: unknown;
-        locked: boolean;
-      }) => unknown)
-    | undefined;
-  tagClass?: ((value: unknown) => string) | undefined;
-  beforeTagAdd?: ((value: unknown) => unknown) | undefined;
-  beforeTagRemove?: ((value: unknown) => unknown) | undefined;
-  removeLabel?: string;
-  overflowLabel?: ((hidden: number) => string) | undefined;
-  serializeMode?: 'multiple' | 'delimited' | 'json';
-  adapter?: DataAdapter<unknown> | undefined;
-  hooks?: AdapterHooks<unknown> | undefined;
-  extraParams?: Readonly<Record<string, unknown>> | undefined;
-  cache?: boolean | LruCacheOptions | undefined;
-  cacheKey?:
-    | ((
-        query: string,
-        context: import('@warlockcode/warui-core').FetchContext,
-      ) => string)
-    | undefined;
-  streamMode?: 'append' | 'replace' | undefined;
-  staleWhileRevalidate?: boolean;
-  defaultInputValue?: string | undefined;
-  compareWith?: ((option: unknown, value: unknown) => boolean) | undefined;
-  beforeValueChange?:
-    | ((
-        change: import('@warlockcode/warui-core').BeforeValueChange<unknown>,
-      ) => unknown)
-    | undefined;
-  parseInput?: ((text: string) => unknown) | undefined;
-  deserializeValue?: ((serialized: string) => unknown) | undefined;
-  vetoTimeoutMs?: number | undefined;
-  dataSource?:
-    import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
-  debounce?: number;
-  highlight?: boolean;
-  sectionTemplates?:
-    | Readonly<
-        Record<string, (item: { text: string; section: string }) => unknown>
-      >
-    | undefined;
-  sectionHeaderTemplate?:
-    | ((section: { id: string; label: string; count: number }) => unknown)
-    | undefined;
-  groupsResponseMapper?:
-    ((groups: readonly unknown[]) => readonly unknown[]) | undefined;
-  isOptionDisabled?: ((item: unknown) => boolean) | undefined;
-  arrowKeysNavigateGridWhenClosed?: boolean;
-  theme?: 'light' | 'dark' | 'high-contrast' | 'high-contrast-dark' | undefined;
-  unstyled?: boolean;
-  reduceMotion?: 'auto' | 'always' | 'never';
-  searchAliasesField?: string | undefined;
-  normalizeDigits?: boolean;
-  pseudoLocale?: boolean;
-  groupTotals?: Readonly<Record<string, number>> | undefined;
-  maxLoadedItems?: number | undefined;
-  schema?: AutoCompleteStandardSchema | undefined;
-  schemaIssueMapper?:
-    | ((issue: {
-        message: string;
-        path?: readonly unknown[];
-      }) => AutoCompleteValidationError | string)
-    | undefined;
-  resolveValue?: ((value: string) => Promise<unknown>) | undefined;
-  unresolvedPolicy?: 'keep' | 'clear';
-  hydrating?: boolean;
-  prefixTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
-  suffixTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
-  clearTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
-  toggleTemplate?: ((ctx: AutoCompleteAdornmentContext) => unknown) | undefined;
-  prefixInteractive?: boolean;
-  clearButtonLabel?: string;
-  mirrorIcons?: boolean;
-  fullWidth?: boolean;
-  minInputWidth?: number | undefined;
-  debugOverlay?: boolean;
-  debugEvents?: boolean;
-  placeholderWhileScrolling?: boolean;
-  placeholderTemplate?:
-    ((ctx: { index: number; label: string }) => unknown) | undefined;
-  scrollIdleMs?: number;
-  autofillBehavior?: 'acceptAsText' | 'resolveToOption' | 'ignore';
-  optionMatcher?:
-    ((text: string, options: readonly unknown[]) => unknown) | undefined;
-  sheetTitle?: string;
-  sheetCloseLabel?: string;
-  showSheetCloseButton?: boolean;
-  sheetDoneLabel?: string;
-  sheetAutoFocus?: boolean;
-  sheetRestoreFocus?: boolean;
-  sheetAnimation?: 'slide' | 'fade' | 'none';
-  sheetAnimationDuration?: number;
-  swipeToDismiss?: boolean;
-  swipeDismissThreshold?: number;
-  swipeVelocityThreshold?: number;
-  swipeHandle?: 'header' | 'handle' | 'sheet';
-  swipeFromContent?: 'never' | 'whenScrolledToTop';
-  lockBodyScroll?: boolean;
-  closeOnHistoryBack?: boolean;
-  hideKeyboardOnScroll?: boolean;
-  respectSafeArea?: boolean;
-  presentationLockWhileOpen?: boolean;
-  sheetDetents?: readonly number[] | undefined;
-  initialDetent?: number;
-  expandOnInputFocus?: boolean;
-  haptics?: 'off' | 'selection' | 'threshold' | 'all';
-  scrollIntoViewOnFocus?: boolean;
-  positionStrategy?: 'absolute' | 'fixed' | 'auto';
-  portal?: 'inline' | 'body' | 'auto';
-  emptyPanelSummary?:
-    | ((
-        sections: readonly { id: string; label: string; count: number }[],
-      ) => string)
-    | undefined;
-  renderMode?: 'text' | 'html';
-  htmlSanitizer?: ((html: string) => unknown) | undefined;
-  cspNonce?: string | undefined;
-  redactQuery?: AutoCompleteRedactMode;
-  loadLocale?: ((locale: string) => Promise<AutoCompleteStrings>) | undefined;
-  ariaPopup?: 'listbox' | 'grid' | 'dialog';
-  anchorElement?: 'wrapper' | 'input' | HTMLElement;
-  keyboardAware?: boolean;
-  presentationMode?: 'popup' | 'sheet' | 'fullscreen' | 'auto';
-  mobileBreakpoint?: number;
-  editable?: boolean;
-  typeaheadTimeout?: number;
-  typeaheadMatcher?: 'prefix' | 'word-prefix';
-  touchAutofill?: 'same' | 'ghost' | 'none';
-  ghostTapToAccept?: boolean;
-  editableTokens?: 'off' | 'created' | 'all';
-  undoTokenize?: boolean;
-  pastePreviewThreshold?: number | undefined;
-  resolveValues?:
-    ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined;
-  unknownValue?: 'id' | 'hide' | 'error';
-  tagOverflow?: 'wrap' | 'count' | 'auto';
-  reserveInputWidth?: number;
-  overflowPopup?: boolean;
-  overflowPopupOpen?: boolean;
-  groupSelectAll?: boolean;
-  treeData?: readonly unknown[] | undefined;
-  childrenField?: string;
-  hasChildrenField?: string | undefined;
-  expandedNodeKeys?: readonly string[];
-  treeFilterMode?: 'ancestors' | 'flat';
-  showNodePath?: boolean;
-  pathSeparator?: string;
-  selectableNodeKind?: 'all' | 'leaves' | 'branches';
-  isNodeSelectable?: ((item: unknown) => boolean) | undefined;
-  loadNodeChildren?:
-    ((item: unknown) => Promise<readonly unknown[]>) | undefined;
-  scopes?: readonly AutoCompleteScope[] | undefined;
-  activeScope?: string;
-  scopeField?: string;
-  showScopeCounts?: boolean;
-  scopePrefixes?: Readonly<Record<string, string>> | undefined;
-  stripPrefixFromQuery?: boolean;
-  highlighter?:
-    | ((label: string, query: string) => readonly (readonly [number, number])[])
-    | undefined;
-  isolateBidi?: boolean;
-  matchMode?: 'contains' | 'startsWith';
-  caseSensitive?: boolean;
-  ignoreWidth?: boolean;
-  collapseWhitespace?: boolean;
-  noTrimQuery?: boolean;
-  locale?: string | undefined;
-  fuzzyThreshold?: number | undefined;
-  fuzzyMaxDistance?: number | undefined;
-  maxResults?: number | undefined;
-  searchFields?: readonly ('label' | 'description' | 'value')[] | undefined;
-  fieldWeights?: readonly number[] | undefined;
-  sortByScore?: boolean;
-  sortComparer?:
-    | ((
-        a: import('@warlockcode/warui-core').SearchHit<unknown>,
-        b: import('@warlockcode/warui-core').SearchHit<unknown>,
-      ) => number)
-    | undefined;
-  filterFn?: WarAutocompleteFilterFn | undefined;
-  normalizer?:
-    | import('@warlockcode/warui-core').Normalizer
-    | readonly import('@warlockcode/warui-core').Normalizer[]
-    | undefined;
-  normalizerPosition?: 'before' | 'after' | undefined;
-  totalMatches?: number;
-  virtualScroll?: boolean;
-  idPrefix?: string;
-  itemHeight?: number;
-  getOptionHeight?: ((item: unknown, index: number) => number) | undefined;
-  estimatedOptionHeight?: number | undefined;
-  listHeight?: number;
-  overscan?: number;
-  groupBy?:
-    | string
-    | readonly string[]
-    | ((item: unknown) => string | null | undefined)
-    | undefined;
-  loadingText?: string;
-  errorText?: string;
-  loadingDelay?: number;
-  listMaxHeight?: number | undefined;
-  popupGap?: number | undefined;
-  openOnFocus?: boolean;
-  clickToggle?: boolean;
-  selectOnTab?: boolean;
-  iconField?: string | undefined;
-  metaField?: string | undefined;
-  dividers?: boolean;
-  headerText?: string;
-  footerText?: string;
-  disabledReasonField?: string | undefined;
-  truncate?: boolean;
-  popupPlacement?: 'bottom' | 'top';
-  listWidth?: 'match' | 'auto' | 'min';
-  inputRateMode?: 'debounce' | 'throttle';
-  throttleEdges?: 'both' | 'leading' | 'trailing';
-  retryText?: string;
-  retryAttempts?: number;
-  retryBaseMs?: number;
-  timeoutMs?: number;
-  cancelOnClose?: boolean;
-  adaptiveDebounce?:
-    { minMs: number; maxMs: number; factor?: number } | undefined;
-  pageSize?: number;
-  loadMode?: 'scroll' | 'button';
-  loadThreshold?: number;
-  loadMoreText?: string;
-  loadingMoreText?: string;
-  endText?: string;
-  showTotal?: boolean;
-  dedupeKey?: ((item: unknown) => unknown) | undefined;
+  templateKeyField?: string | undefined;
+  selectOptionTemplate?: ((item: unknown) => string) | undefined;
+  groupHeaderTemplate?:
+    ((ctx: AutoCompleteGroupContext) => unknown) | undefined;
+  noResultsTemplate?: ((query: string) => unknown) | undefined;
+  stickyGroupHeaders?: boolean;
+  selectedIndicator?: boolean;
+  avatarField?: string | undefined;
+  avatarShape?: 'circle' | 'square';
+  groupOrder?:
+    readonly string[] | ((a: string, b: string) => number) | undefined;
+  groupItemSort?:
+    ((a: OptionItem<unknown>, b: OptionItem<unknown>) => number) | undefined;
+  groupLabel?: ((key: string) => string) | undefined;
+  fallbackGroupLabel?: string;
+  hideFallbackGroup?: boolean;
+  knownGroups?: readonly string[] | undefined;
+  emptyGroupMode?: 'hide' | 'show';
+  collapsibleGroups?: boolean;
+  collapsedGroups?: readonly string[] | 'all' | undefined;
+  persistGroupState?: boolean;
   inputValue?: string;
   onVirtualRange?: (
     event: CustomEvent<{ startIndex: number; endIndex: number }>,
@@ -1541,6 +1541,330 @@ export interface WarAutocompleteProps extends Omit<
 export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
   function WarAutocomplete(
     {
+      fuzzyMaxDistance,
+      maxResults,
+      searchFields,
+      fieldWeights,
+      sortByScore,
+      sortComparer,
+      filterFn,
+      normalizer,
+      normalizerPosition,
+      totalMatches,
+      virtualScroll,
+      idPrefix,
+      itemHeight,
+      getOptionHeight,
+      estimatedOptionHeight,
+      listHeight,
+      overscan,
+      groupBy,
+      loadingText,
+      errorText,
+      loadingDelay,
+      listMaxHeight,
+      popupGap,
+      openOnFocus,
+      clickToggle,
+      selectOnTab,
+      iconField,
+      metaField,
+      dividers,
+      headerText,
+      footerText,
+      disabledReasonField,
+      truncate,
+      popupPlacement,
+      listWidth,
+      inputRateMode,
+      throttleEdges,
+      retryText,
+      retryAttempts,
+      retryBaseMs,
+      timeoutMs,
+      cancelOnClose,
+      adaptiveDebounce,
+      pageSize,
+      loadMode,
+      loadThreshold,
+      loadMoreText,
+      loadingMoreText,
+      endText,
+      showTotal,
+      dedupeKey,
+      mobileBreakpoint,
+      editable,
+      typeaheadTimeout,
+      typeaheadMatcher,
+      touchAutofill,
+      ghostTapToAccept,
+      editableTokens,
+      undoTokenize,
+      pastePreviewThreshold,
+      resolveValues,
+      unknownValue,
+      tagOverflow,
+      reserveInputWidth,
+      overflowPopup,
+      overflowPopupOpen,
+      groupSelectAll,
+      treeData,
+      childrenField,
+      hasChildrenField,
+      expandedNodeKeys,
+      treeFilterMode,
+      showNodePath,
+      pathSeparator,
+      selectableNodeKind,
+      isNodeSelectable,
+      loadNodeChildren,
+      scopes,
+      activeScope,
+      scopeField,
+      showScopeCounts,
+      scopePrefixes,
+      stripPrefixFromQuery,
+      highlighter,
+      isolateBidi,
+      matchMode,
+      caseSensitive,
+      ignoreWidth,
+      collapseWhitespace,
+      noTrimQuery,
+      locale,
+      fuzzyThreshold,
+      minInputWidth,
+      debugOverlay,
+      debugEvents,
+      placeholderWhileScrolling,
+      placeholderTemplate,
+      scrollIdleMs,
+      autofillBehavior,
+      optionMatcher,
+      sheetTitle,
+      sheetCloseLabel,
+      showSheetCloseButton,
+      sheetDoneLabel,
+      sheetAutoFocus,
+      sheetRestoreFocus,
+      sheetAnimation,
+      sheetAnimationDuration,
+      swipeToDismiss,
+      swipeDismissThreshold,
+      swipeVelocityThreshold,
+      swipeHandle,
+      swipeFromContent,
+      lockBodyScroll,
+      closeOnHistoryBack,
+      hideKeyboardOnScroll,
+      respectSafeArea,
+      presentationLockWhileOpen,
+      sheetDetents,
+      initialDetent,
+      expandOnInputFocus,
+      haptics,
+      scrollIntoViewOnFocus,
+      positionStrategy,
+      portal,
+      emptyPanelSummary,
+      renderMode,
+      htmlSanitizer,
+      cspNonce,
+      redactQuery,
+      loadLocale,
+      ariaPopup,
+      anchorElement,
+      keyboardAware,
+      presentationMode,
+      cache,
+      cacheKey,
+      streamMode,
+      staleWhileRevalidate,
+      defaultInputValue,
+      compareWith,
+      beforeValueChange,
+      parseInput,
+      deserializeValue,
+      vetoTimeoutMs,
+      dataSource,
+      debounce,
+      highlight,
+      sectionTemplates,
+      sectionHeaderTemplate,
+      groupsResponseMapper,
+      isOptionDisabled,
+      arrowKeysNavigateGridWhenClosed,
+      theme,
+      unstyled,
+      reduceMotion,
+      searchAliasesField,
+      normalizeDigits,
+      pseudoLocale,
+      groupTotals,
+      maxLoadedItems,
+      schema,
+      schemaIssueMapper,
+      resolveValue,
+      unresolvedPolicy,
+      hydrating,
+      prefixTemplate,
+      suffixTemplate,
+      clearTemplate,
+      toggleTemplate,
+      prefixInteractive,
+      clearButtonLabel,
+      mirrorIcons,
+      fullWidth,
+      keyBindings,
+      beforeKeyAction,
+      autofill,
+      autofillCase,
+      autofillOnPaste,
+      completionMatcher,
+      ghostAcceptKeys,
+      preset,
+      freeSolo,
+      normalizeEntry,
+      trimEntries,
+      entryCase,
+      validateEntry,
+      duplicatePolicy,
+      duplicateCompare,
+      matchExistingOnCreate,
+      maxCreated,
+      maxEntryLength,
+      creatable,
+      createOptionLabel,
+      createPosition,
+      onCreate,
+      invalidBehavior,
+      tokenSeparatorPattern,
+      tokenizeOnPaste,
+      quoteChar,
+      maxPasteEntries,
+      commitOn,
+      selection,
+      hideSelected,
+      toggleOnReselect,
+      maxSelected,
+      minSelected,
+      maxVisibleTags,
+      closeOnPick,
+      clearQueryOnSelect,
+      tokenSeparators,
+      pasteSplit,
+      backspaceMode,
+      reorderable,
+      lockedField,
+      lockedTags,
+      showSelectAll,
+      selectAllText,
+      deselectAllText,
+      tagTemplate,
+      tagClass,
+      beforeTagAdd,
+      beforeTagRemove,
+      removeLabel,
+      overflowLabel,
+      serializeMode,
+      adapter,
+      hooks,
+      extraParams,
+      validators,
+      asyncValidators,
+      asyncDebounce,
+      pattern,
+      patternMessage,
+      mustMatch,
+      minItems,
+      maxItems,
+      validationMessages,
+      errorTiming,
+      externalErrors,
+      validationContext,
+      autoLoadPageLimit,
+      totalCountKind,
+      preserveScrollOnLoad,
+      memoizeFilter,
+      filterCacheSize,
+      filterDelayMs,
+      maxRendered,
+      lazyMount,
+      enableMetrics,
+      metricsSampleRate,
+      scrollRestoration,
+      itemKey,
+      listPlacement,
+      flip,
+      flipMinSpace,
+      shift,
+      collisionBoundary,
+      collisionPadding,
+      fitToAvailableSpace,
+      minPopupHeight,
+      scrollBehavior,
+      hideWhenDetached,
+      zIndex,
+      animation,
+      hint,
+      errorMessage,
+      invalidState,
+      spokenMessages,
+      formatResultsMessage,
+      ariaLabelText,
+      respectReducedMotion,
+      touchTargetMode,
+      homeEndTarget,
+      pageJump,
+      loopNavigation,
+      tabBehavior,
+      stateKey,
+      expandOnMatch,
+      groupLimit,
+      showGroupCount,
+      showMoreText,
+      multiple,
+      testId,
+      testMode,
+      sanitizePaste,
+      maxQueryLength,
+      sensitive,
+      piiFilter,
+      queryMiddleware,
+      resultsMiddleware,
+      selectionMiddleware,
+      plugins,
+      recentSearches,
+      emptyQuery,
+      suggestionContext,
+      suggestionProviders,
+      keyboardMode,
+      enterAction,
+      nativeAutocomplete,
+      autoCapitalize,
+      autoCorrect,
+      spellCheck,
+      minTouchTarget,
+      tapMoveTolerance,
+      collate,
+      collatorOptions,
+      displayNamesType,
+      fieldDensity,
+      classNames,
+      getOptionClass,
+      fieldVariant,
+      fieldSize,
+      labelPosition,
+      prefixText,
+      suffixText,
+      showToggle,
+      toggleButtonLabel,
+      clearVisibility,
+      fieldStatus,
+      helperText,
+      showSpinner,
+      spinnerMinMs,
+      adornmentOrder,
       options,
       value,
       placeholder,
@@ -1601,330 +1925,6 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       collapsibleGroups,
       collapsedGroups,
       persistGroupState,
-      stateKey,
-      expandOnMatch,
-      groupLimit,
-      showGroupCount,
-      showMoreText,
-      multiple,
-      testId,
-      testMode,
-      sanitizePaste,
-      maxQueryLength,
-      sensitive,
-      piiFilter,
-      queryMiddleware,
-      resultsMiddleware,
-      selectionMiddleware,
-      plugins,
-      recentSearches,
-      emptyQuery,
-      suggestionContext,
-      suggestionProviders,
-      keyboardMode,
-      enterAction,
-      nativeAutocomplete,
-      autoCapitalize,
-      autoCorrect,
-      spellCheck,
-      minTouchTarget,
-      tapMoveTolerance,
-      collate,
-      collatorOptions,
-      displayNamesType,
-      fieldDensity,
-      classNames,
-      getOptionClass,
-      fieldVariant,
-      fieldSize,
-      labelPosition,
-      prefixText,
-      suffixText,
-      showToggle,
-      toggleButtonLabel,
-      clearVisibility,
-      fieldStatus,
-      helperText,
-      showSpinner,
-      spinnerMinMs,
-      adornmentOrder,
-      validators,
-      asyncValidators,
-      asyncDebounce,
-      pattern,
-      patternMessage,
-      mustMatch,
-      minItems,
-      maxItems,
-      validationMessages,
-      errorTiming,
-      externalErrors,
-      validationContext,
-      autoLoadPageLimit,
-      totalCountKind,
-      preserveScrollOnLoad,
-      memoizeFilter,
-      filterCacheSize,
-      filterDelayMs,
-      maxRendered,
-      lazyMount,
-      enableMetrics,
-      metricsSampleRate,
-      scrollRestoration,
-      itemKey,
-      listPlacement,
-      flip,
-      flipMinSpace,
-      shift,
-      collisionBoundary,
-      collisionPadding,
-      fitToAvailableSpace,
-      minPopupHeight,
-      scrollBehavior,
-      hideWhenDetached,
-      zIndex,
-      animation,
-      hint,
-      errorMessage,
-      invalidState,
-      spokenMessages,
-      formatResultsMessage,
-      ariaLabelText,
-      respectReducedMotion,
-      touchTargetMode,
-      homeEndTarget,
-      pageJump,
-      loopNavigation,
-      tabBehavior,
-      keyBindings,
-      beforeKeyAction,
-      autofill,
-      autofillCase,
-      autofillOnPaste,
-      completionMatcher,
-      ghostAcceptKeys,
-      preset,
-      freeSolo,
-      normalizeEntry,
-      trimEntries,
-      entryCase,
-      validateEntry,
-      duplicatePolicy,
-      duplicateCompare,
-      matchExistingOnCreate,
-      maxCreated,
-      maxEntryLength,
-      creatable,
-      createOptionLabel,
-      createPosition,
-      onCreate,
-      invalidBehavior,
-      tokenSeparatorPattern,
-      tokenizeOnPaste,
-      quoteChar,
-      maxPasteEntries,
-      commitOn,
-      selection,
-      hideSelected,
-      toggleOnReselect,
-      maxSelected,
-      minSelected,
-      maxVisibleTags,
-      closeOnPick,
-      clearQueryOnSelect,
-      tokenSeparators,
-      pasteSplit,
-      backspaceMode,
-      reorderable,
-      lockedField,
-      lockedTags,
-      showSelectAll,
-      selectAllText,
-      deselectAllText,
-      tagTemplate,
-      tagClass,
-      beforeTagAdd,
-      beforeTagRemove,
-      removeLabel,
-      overflowLabel,
-      serializeMode,
-      adapter,
-      hooks,
-      extraParams,
-      cache,
-      cacheKey,
-      streamMode,
-      staleWhileRevalidate,
-      defaultInputValue,
-      compareWith,
-      beforeValueChange,
-      parseInput,
-      deserializeValue,
-      vetoTimeoutMs,
-      dataSource,
-      debounce,
-      highlight,
-      sectionTemplates,
-      sectionHeaderTemplate,
-      groupsResponseMapper,
-      isOptionDisabled,
-      arrowKeysNavigateGridWhenClosed,
-      theme,
-      unstyled,
-      reduceMotion,
-      searchAliasesField,
-      normalizeDigits,
-      pseudoLocale,
-      groupTotals,
-      maxLoadedItems,
-      schema,
-      schemaIssueMapper,
-      resolveValue,
-      unresolvedPolicy,
-      hydrating,
-      prefixTemplate,
-      suffixTemplate,
-      clearTemplate,
-      toggleTemplate,
-      prefixInteractive,
-      clearButtonLabel,
-      mirrorIcons,
-      fullWidth,
-      minInputWidth,
-      debugOverlay,
-      debugEvents,
-      placeholderWhileScrolling,
-      placeholderTemplate,
-      scrollIdleMs,
-      autofillBehavior,
-      optionMatcher,
-      sheetTitle,
-      sheetCloseLabel,
-      showSheetCloseButton,
-      sheetDoneLabel,
-      sheetAutoFocus,
-      sheetRestoreFocus,
-      sheetAnimation,
-      sheetAnimationDuration,
-      swipeToDismiss,
-      swipeDismissThreshold,
-      swipeVelocityThreshold,
-      swipeHandle,
-      swipeFromContent,
-      lockBodyScroll,
-      closeOnHistoryBack,
-      hideKeyboardOnScroll,
-      respectSafeArea,
-      presentationLockWhileOpen,
-      sheetDetents,
-      initialDetent,
-      expandOnInputFocus,
-      haptics,
-      scrollIntoViewOnFocus,
-      positionStrategy,
-      portal,
-      emptyPanelSummary,
-      renderMode,
-      htmlSanitizer,
-      cspNonce,
-      redactQuery,
-      loadLocale,
-      ariaPopup,
-      anchorElement,
-      keyboardAware,
-      presentationMode,
-      mobileBreakpoint,
-      editable,
-      typeaheadTimeout,
-      typeaheadMatcher,
-      touchAutofill,
-      ghostTapToAccept,
-      editableTokens,
-      undoTokenize,
-      pastePreviewThreshold,
-      resolveValues,
-      unknownValue,
-      tagOverflow,
-      reserveInputWidth,
-      overflowPopup,
-      overflowPopupOpen,
-      groupSelectAll,
-      treeData,
-      childrenField,
-      hasChildrenField,
-      expandedNodeKeys,
-      treeFilterMode,
-      showNodePath,
-      pathSeparator,
-      selectableNodeKind,
-      isNodeSelectable,
-      loadNodeChildren,
-      scopes,
-      activeScope,
-      scopeField,
-      showScopeCounts,
-      scopePrefixes,
-      stripPrefixFromQuery,
-      highlighter,
-      isolateBidi,
-      matchMode,
-      caseSensitive,
-      ignoreWidth,
-      collapseWhitespace,
-      noTrimQuery,
-      locale,
-      fuzzyThreshold,
-      fuzzyMaxDistance,
-      maxResults,
-      searchFields,
-      fieldWeights,
-      sortByScore,
-      sortComparer,
-      filterFn,
-      normalizer,
-      normalizerPosition,
-      totalMatches,
-      virtualScroll,
-      idPrefix,
-      itemHeight,
-      getOptionHeight,
-      estimatedOptionHeight,
-      listHeight,
-      overscan,
-      groupBy,
-      loadingText,
-      errorText,
-      loadingDelay,
-      listMaxHeight,
-      popupGap,
-      openOnFocus,
-      clickToggle,
-      selectOnTab,
-      iconField,
-      metaField,
-      dividers,
-      headerText,
-      footerText,
-      disabledReasonField,
-      truncate,
-      popupPlacement,
-      listWidth,
-      inputRateMode,
-      throttleEdges,
-      retryText,
-      retryAttempts,
-      retryBaseMs,
-      timeoutMs,
-      cancelOnClose,
-      adaptiveDebounce,
-      pageSize,
-      loadMode,
-      loadThreshold,
-      loadMoreText,
-      loadingMoreText,
-      endText,
-      showTotal,
-      dedupeKey,
       inputValue,
       onVirtualRange,
       onScopeChange,
@@ -1977,6 +1977,407 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (fuzzyMaxDistance !== undefined)
+        node.fuzzyMaxDistance = fuzzyMaxDistance;
+      if (maxResults !== undefined) node.maxResults = maxResults;
+      if (searchFields !== undefined) node.searchFields = searchFields;
+      if (fieldWeights !== undefined) node.fieldWeights = fieldWeights;
+      if (sortByScore !== undefined) node.sortByScore = sortByScore;
+      if (sortComparer !== undefined) node.sortComparer = sortComparer;
+      if (filterFn !== undefined) node.filterFn = filterFn;
+      if (normalizer !== undefined) node.normalizer = normalizer;
+      if (normalizerPosition !== undefined)
+        node.normalizerPosition = normalizerPosition;
+      if (totalMatches !== undefined) node.totalMatches = totalMatches;
+      if (virtualScroll !== undefined) node.virtualScroll = virtualScroll;
+      if (idPrefix !== undefined) node.idPrefix = idPrefix;
+      if (itemHeight !== undefined) node.itemHeight = itemHeight;
+      if (getOptionHeight !== undefined) node.getOptionHeight = getOptionHeight;
+      if (estimatedOptionHeight !== undefined)
+        node.estimatedOptionHeight = estimatedOptionHeight;
+      if (listHeight !== undefined) node.listHeight = listHeight;
+      if (overscan !== undefined) node.overscan = overscan;
+      if (groupBy !== undefined) node.groupBy = groupBy;
+      if (loadingText !== undefined) node.loadingText = loadingText;
+      if (errorText !== undefined) node.errorText = errorText;
+      if (loadingDelay !== undefined) node.loadingDelay = loadingDelay;
+      if (listMaxHeight !== undefined) node.listMaxHeight = listMaxHeight;
+      if (popupGap !== undefined) node.popupGap = popupGap;
+      if (openOnFocus !== undefined) node.openOnFocus = openOnFocus;
+      if (clickToggle !== undefined) node.clickToggle = clickToggle;
+      if (selectOnTab !== undefined) node.selectOnTab = selectOnTab;
+      if (iconField !== undefined) node.iconField = iconField;
+      if (metaField !== undefined) node.metaField = metaField;
+      if (dividers !== undefined) node.dividers = dividers;
+      if (headerText !== undefined) node.headerText = headerText;
+      if (footerText !== undefined) node.footerText = footerText;
+      if (disabledReasonField !== undefined)
+        node.disabledReasonField = disabledReasonField;
+      if (truncate !== undefined) node.truncate = truncate;
+      if (popupPlacement !== undefined) node.popupPlacement = popupPlacement;
+      if (listWidth !== undefined) node.listWidth = listWidth;
+      if (inputRateMode !== undefined) node.inputRateMode = inputRateMode;
+      if (throttleEdges !== undefined) node.throttleEdges = throttleEdges;
+      if (retryText !== undefined) node.retryText = retryText;
+      if (retryAttempts !== undefined) node.retryAttempts = retryAttempts;
+      if (retryBaseMs !== undefined) node.retryBaseMs = retryBaseMs;
+      if (timeoutMs !== undefined) node.timeoutMs = timeoutMs;
+      if (cancelOnClose !== undefined) node.cancelOnClose = cancelOnClose;
+      if (adaptiveDebounce !== undefined)
+        node.adaptiveDebounce = adaptiveDebounce;
+      if (pageSize !== undefined) node.pageSize = pageSize;
+      if (loadMode !== undefined) node.loadMode = loadMode;
+      if (loadThreshold !== undefined) node.loadThreshold = loadThreshold;
+      if (loadMoreText !== undefined) node.loadMoreText = loadMoreText;
+      if (loadingMoreText !== undefined) node.loadingMoreText = loadingMoreText;
+      if (endText !== undefined) node.endText = endText;
+      if (showTotal !== undefined) node.showTotal = showTotal;
+      if (dedupeKey !== undefined) node.dedupeKey = dedupeKey;
+      if (mobileBreakpoint !== undefined)
+        node.mobileBreakpoint = mobileBreakpoint;
+      if (editable !== undefined) node.editable = editable;
+      if (typeaheadTimeout !== undefined)
+        node.typeaheadTimeout = typeaheadTimeout;
+      if (typeaheadMatcher !== undefined)
+        node.typeaheadMatcher = typeaheadMatcher;
+      if (touchAutofill !== undefined) node.touchAutofill = touchAutofill;
+      if (ghostTapToAccept !== undefined)
+        node.ghostTapToAccept = ghostTapToAccept;
+      if (editableTokens !== undefined) node.editableTokens = editableTokens;
+      if (undoTokenize !== undefined) node.undoTokenize = undoTokenize;
+      if (pastePreviewThreshold !== undefined)
+        node.pastePreviewThreshold = pastePreviewThreshold;
+      if (resolveValues !== undefined) node.resolveValues = resolveValues;
+      if (unknownValue !== undefined) node.unknownValue = unknownValue;
+      if (tagOverflow !== undefined) node.tagOverflow = tagOverflow;
+      if (reserveInputWidth !== undefined)
+        node.reserveInputWidth = reserveInputWidth;
+      if (overflowPopup !== undefined) node.overflowPopup = overflowPopup;
+      if (overflowPopupOpen !== undefined)
+        node.overflowPopupOpen = overflowPopupOpen;
+      if (groupSelectAll !== undefined) node.groupSelectAll = groupSelectAll;
+      if (treeData !== undefined) node.treeData = treeData;
+      if (childrenField !== undefined) node.childrenField = childrenField;
+      if (hasChildrenField !== undefined)
+        node.hasChildrenField = hasChildrenField;
+      if (expandedNodeKeys !== undefined)
+        node.expandedNodeKeys = expandedNodeKeys;
+      if (treeFilterMode !== undefined) node.treeFilterMode = treeFilterMode;
+      if (showNodePath !== undefined) node.showNodePath = showNodePath;
+      if (pathSeparator !== undefined) node.pathSeparator = pathSeparator;
+      if (selectableNodeKind !== undefined)
+        node.selectableNodeKind = selectableNodeKind;
+      if (isNodeSelectable !== undefined)
+        node.isNodeSelectable = isNodeSelectable;
+      if (loadNodeChildren !== undefined)
+        node.loadNodeChildren = loadNodeChildren;
+      if (scopes !== undefined) node.scopes = scopes;
+      if (activeScope !== undefined) node.activeScope = activeScope;
+      if (scopeField !== undefined) node.scopeField = scopeField;
+      if (showScopeCounts !== undefined) node.showScopeCounts = showScopeCounts;
+      if (scopePrefixes !== undefined) node.scopePrefixes = scopePrefixes;
+      if (stripPrefixFromQuery !== undefined)
+        node.stripPrefixFromQuery = stripPrefixFromQuery;
+      if (highlighter !== undefined) node.highlighter = highlighter;
+      if (isolateBidi !== undefined) node.isolateBidi = isolateBidi;
+      if (matchMode !== undefined) node.matchMode = matchMode;
+      if (caseSensitive !== undefined) node.caseSensitive = caseSensitive;
+      if (ignoreWidth !== undefined) node.ignoreWidth = ignoreWidth;
+      if (collapseWhitespace !== undefined)
+        node.collapseWhitespace = collapseWhitespace;
+      if (noTrimQuery !== undefined) node.noTrimQuery = noTrimQuery;
+      if (locale !== undefined) node.locale = locale;
+      if (fuzzyThreshold !== undefined) node.fuzzyThreshold = fuzzyThreshold;
+      if (minInputWidth !== undefined) node.minInputWidth = minInputWidth;
+      if (debugOverlay !== undefined) node.debugOverlay = debugOverlay;
+      if (debugEvents !== undefined) node.debugEvents = debugEvents;
+      if (placeholderWhileScrolling !== undefined)
+        node.placeholderWhileScrolling = placeholderWhileScrolling;
+      if (placeholderTemplate !== undefined)
+        node.placeholderTemplate = placeholderTemplate;
+      if (scrollIdleMs !== undefined) node.scrollIdleMs = scrollIdleMs;
+      if (autofillBehavior !== undefined)
+        node.autofillBehavior = autofillBehavior;
+      if (optionMatcher !== undefined) node.optionMatcher = optionMatcher;
+      if (sheetTitle !== undefined) node.sheetTitle = sheetTitle;
+      if (sheetCloseLabel !== undefined) node.sheetCloseLabel = sheetCloseLabel;
+      if (showSheetCloseButton !== undefined)
+        node.showSheetCloseButton = showSheetCloseButton;
+      if (sheetDoneLabel !== undefined) node.sheetDoneLabel = sheetDoneLabel;
+      if (sheetAutoFocus !== undefined) node.sheetAutoFocus = sheetAutoFocus;
+      if (sheetRestoreFocus !== undefined)
+        node.sheetRestoreFocus = sheetRestoreFocus;
+      if (sheetAnimation !== undefined) node.sheetAnimation = sheetAnimation;
+      if (sheetAnimationDuration !== undefined)
+        node.sheetAnimationDuration = sheetAnimationDuration;
+      if (swipeToDismiss !== undefined) node.swipeToDismiss = swipeToDismiss;
+      if (swipeDismissThreshold !== undefined)
+        node.swipeDismissThreshold = swipeDismissThreshold;
+      if (swipeVelocityThreshold !== undefined)
+        node.swipeVelocityThreshold = swipeVelocityThreshold;
+      if (swipeHandle !== undefined) node.swipeHandle = swipeHandle;
+      if (swipeFromContent !== undefined)
+        node.swipeFromContent = swipeFromContent;
+      if (lockBodyScroll !== undefined) node.lockBodyScroll = lockBodyScroll;
+      if (closeOnHistoryBack !== undefined)
+        node.closeOnHistoryBack = closeOnHistoryBack;
+      if (hideKeyboardOnScroll !== undefined)
+        node.hideKeyboardOnScroll = hideKeyboardOnScroll;
+      if (respectSafeArea !== undefined) node.respectSafeArea = respectSafeArea;
+      if (presentationLockWhileOpen !== undefined)
+        node.presentationLockWhileOpen = presentationLockWhileOpen;
+      if (sheetDetents !== undefined) node.sheetDetents = sheetDetents;
+      if (initialDetent !== undefined) node.initialDetent = initialDetent;
+      if (expandOnInputFocus !== undefined)
+        node.expandOnInputFocus = expandOnInputFocus;
+      if (haptics !== undefined) node.haptics = haptics;
+      if (scrollIntoViewOnFocus !== undefined)
+        node.scrollIntoViewOnFocus = scrollIntoViewOnFocus;
+      if (positionStrategy !== undefined)
+        node.positionStrategy = positionStrategy;
+      if (portal !== undefined) node.portal = portal;
+      if (emptyPanelSummary !== undefined)
+        node.emptyPanelSummary = emptyPanelSummary;
+      if (renderMode !== undefined) node.renderMode = renderMode;
+      if (htmlSanitizer !== undefined) node.htmlSanitizer = htmlSanitizer;
+      if (cspNonce !== undefined) node.cspNonce = cspNonce;
+      if (redactQuery !== undefined) node.redactQuery = redactQuery;
+      if (loadLocale !== undefined) node.loadLocale = loadLocale;
+      if (ariaPopup !== undefined) node.ariaPopup = ariaPopup;
+      if (anchorElement !== undefined) node.anchorElement = anchorElement;
+      if (keyboardAware !== undefined) node.keyboardAware = keyboardAware;
+      if (presentationMode !== undefined)
+        node.presentationMode = presentationMode;
+      if (cache !== undefined) node.cache = cache;
+      if (cacheKey !== undefined) node.cacheKey = cacheKey;
+      if (streamMode !== undefined) node.streamMode = streamMode;
+      if (staleWhileRevalidate !== undefined)
+        node.staleWhileRevalidate = staleWhileRevalidate;
+      if (defaultInputValue !== undefined)
+        node.defaultInputValue = defaultInputValue;
+      if (compareWith !== undefined) node.compareWith = compareWith;
+      if (beforeValueChange !== undefined)
+        node.beforeValueChange = beforeValueChange;
+      if (parseInput !== undefined) node.parseInput = parseInput;
+      if (deserializeValue !== undefined)
+        node.deserializeValue = deserializeValue;
+      if (vetoTimeoutMs !== undefined) node.vetoTimeoutMs = vetoTimeoutMs;
+      if (dataSource !== undefined) node.dataSource = dataSource;
+      if (debounce !== undefined) node.debounce = debounce;
+      if (highlight !== undefined) node.highlight = highlight;
+      if (sectionTemplates !== undefined)
+        node.sectionTemplates = sectionTemplates;
+      if (sectionHeaderTemplate !== undefined)
+        node.sectionHeaderTemplate = sectionHeaderTemplate;
+      if (groupsResponseMapper !== undefined)
+        node.groupsResponseMapper = groupsResponseMapper;
+      if (isOptionDisabled !== undefined)
+        node.isOptionDisabled = isOptionDisabled;
+      if (arrowKeysNavigateGridWhenClosed !== undefined)
+        node.arrowKeysNavigateGridWhenClosed = arrowKeysNavigateGridWhenClosed;
+      if (theme !== undefined) node.theme = theme;
+      if (unstyled !== undefined) node.unstyled = unstyled;
+      if (reduceMotion !== undefined) node.reduceMotion = reduceMotion;
+      if (searchAliasesField !== undefined)
+        node.searchAliasesField = searchAliasesField;
+      if (normalizeDigits !== undefined) node.normalizeDigits = normalizeDigits;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (groupTotals !== undefined) node.groupTotals = groupTotals;
+      if (maxLoadedItems !== undefined) node.maxLoadedItems = maxLoadedItems;
+      if (schema !== undefined) node.schema = schema;
+      if (schemaIssueMapper !== undefined)
+        node.schemaIssueMapper = schemaIssueMapper;
+      if (resolveValue !== undefined) node.resolveValue = resolveValue;
+      if (unresolvedPolicy !== undefined)
+        node.unresolvedPolicy = unresolvedPolicy;
+      if (hydrating !== undefined) node.hydrating = hydrating;
+      if (prefixTemplate !== undefined) node.prefixTemplate = prefixTemplate;
+      if (suffixTemplate !== undefined) node.suffixTemplate = suffixTemplate;
+      if (clearTemplate !== undefined) node.clearTemplate = clearTemplate;
+      if (toggleTemplate !== undefined) node.toggleTemplate = toggleTemplate;
+      if (prefixInteractive !== undefined)
+        node.prefixInteractive = prefixInteractive;
+      if (clearButtonLabel !== undefined)
+        node.clearButtonLabel = clearButtonLabel;
+      if (mirrorIcons !== undefined) node.mirrorIcons = mirrorIcons;
+      if (fullWidth !== undefined) node.fullWidth = fullWidth;
+      if (keyBindings !== undefined) node.keyBindings = keyBindings;
+      if (beforeKeyAction !== undefined) node.beforeKeyAction = beforeKeyAction;
+      if (autofill !== undefined) node.autofill = autofill;
+      if (autofillCase !== undefined) node.autofillCase = autofillCase;
+      if (autofillOnPaste !== undefined) node.autofillOnPaste = autofillOnPaste;
+      if (completionMatcher !== undefined)
+        node.completionMatcher = completionMatcher;
+      if (ghostAcceptKeys !== undefined) node.ghostAcceptKeys = ghostAcceptKeys;
+      if (preset !== undefined) node.preset = preset;
+      if (freeSolo !== undefined) node.freeSolo = freeSolo;
+      if (normalizeEntry !== undefined) node.normalizeEntry = normalizeEntry;
+      if (trimEntries !== undefined) node.trimEntries = trimEntries;
+      if (entryCase !== undefined) node.entryCase = entryCase;
+      if (validateEntry !== undefined) node.validateEntry = validateEntry;
+      if (duplicatePolicy !== undefined) node.duplicatePolicy = duplicatePolicy;
+      if (duplicateCompare !== undefined)
+        node.duplicateCompare = duplicateCompare;
+      if (matchExistingOnCreate !== undefined)
+        node.matchExistingOnCreate = matchExistingOnCreate;
+      if (maxCreated !== undefined) node.maxCreated = maxCreated;
+      if (maxEntryLength !== undefined) node.maxEntryLength = maxEntryLength;
+      if (creatable !== undefined) node.creatable = creatable;
+      if (createOptionLabel !== undefined)
+        node.createOptionLabel = createOptionLabel;
+      if (createPosition !== undefined) node.createPosition = createPosition;
+      if (onCreate !== undefined) node.onCreate = onCreate;
+      if (invalidBehavior !== undefined) node.invalidBehavior = invalidBehavior;
+      if (tokenSeparatorPattern !== undefined)
+        node.tokenSeparatorPattern = tokenSeparatorPattern;
+      if (tokenizeOnPaste !== undefined) node.tokenizeOnPaste = tokenizeOnPaste;
+      if (quoteChar !== undefined) node.quoteChar = quoteChar;
+      if (maxPasteEntries !== undefined) node.maxPasteEntries = maxPasteEntries;
+      if (commitOn !== undefined) node.commitOn = commitOn;
+      if (selection !== undefined) node.selection = selection;
+      if (hideSelected !== undefined) node.hideSelected = hideSelected;
+      if (toggleOnReselect !== undefined)
+        node.toggleOnReselect = toggleOnReselect;
+      if (maxSelected !== undefined) node.maxSelected = maxSelected;
+      if (minSelected !== undefined) node.minSelected = minSelected;
+      if (maxVisibleTags !== undefined) node.maxVisibleTags = maxVisibleTags;
+      if (closeOnPick !== undefined) node.closeOnPick = closeOnPick;
+      if (clearQueryOnSelect !== undefined)
+        node.clearQueryOnSelect = clearQueryOnSelect;
+      if (tokenSeparators !== undefined) node.tokenSeparators = tokenSeparators;
+      if (pasteSplit !== undefined) node.pasteSplit = pasteSplit;
+      if (backspaceMode !== undefined) node.backspaceMode = backspaceMode;
+      if (reorderable !== undefined) node.reorderable = reorderable;
+      if (lockedField !== undefined) node.lockedField = lockedField;
+      if (lockedTags !== undefined) node.lockedTags = lockedTags;
+      if (showSelectAll !== undefined) node.showSelectAll = showSelectAll;
+      if (selectAllText !== undefined) node.selectAllText = selectAllText;
+      if (deselectAllText !== undefined) node.deselectAllText = deselectAllText;
+      if (tagTemplate !== undefined) node.tagTemplate = tagTemplate;
+      if (tagClass !== undefined) node.tagClass = tagClass;
+      if (beforeTagAdd !== undefined) node.beforeTagAdd = beforeTagAdd;
+      if (beforeTagRemove !== undefined) node.beforeTagRemove = beforeTagRemove;
+      if (removeLabel !== undefined) node.removeLabel = removeLabel;
+      if (overflowLabel !== undefined) node.overflowLabel = overflowLabel;
+      if (serializeMode !== undefined) node.serializeMode = serializeMode;
+      if (adapter !== undefined) node.adapter = adapter;
+      if (hooks !== undefined) node.hooks = hooks;
+      if (extraParams !== undefined) node.extraParams = extraParams;
+      if (validators !== undefined) node.validators = validators;
+      if (asyncValidators !== undefined) node.asyncValidators = asyncValidators;
+      if (asyncDebounce !== undefined) node.asyncDebounce = asyncDebounce;
+      if (pattern !== undefined) node.pattern = pattern;
+      if (patternMessage !== undefined) node.patternMessage = patternMessage;
+      if (mustMatch !== undefined) node.mustMatch = mustMatch;
+      if (minItems !== undefined) node.minItems = minItems;
+      if (maxItems !== undefined) node.maxItems = maxItems;
+      if (validationMessages !== undefined)
+        node.validationMessages = validationMessages;
+      if (errorTiming !== undefined) node.errorTiming = errorTiming;
+      if (externalErrors !== undefined) node.externalErrors = externalErrors;
+      if (validationContext !== undefined)
+        node.validationContext = validationContext;
+      if (autoLoadPageLimit !== undefined)
+        node.autoLoadPageLimit = autoLoadPageLimit;
+      if (totalCountKind !== undefined) node.totalCountKind = totalCountKind;
+      if (preserveScrollOnLoad !== undefined)
+        node.preserveScrollOnLoad = preserveScrollOnLoad;
+      if (memoizeFilter !== undefined) node.memoizeFilter = memoizeFilter;
+      if (filterCacheSize !== undefined) node.filterCacheSize = filterCacheSize;
+      if (filterDelayMs !== undefined) node.filterDelayMs = filterDelayMs;
+      if (maxRendered !== undefined) node.maxRendered = maxRendered;
+      if (lazyMount !== undefined) node.lazyMount = lazyMount;
+      if (enableMetrics !== undefined) node.enableMetrics = enableMetrics;
+      if (metricsSampleRate !== undefined)
+        node.metricsSampleRate = metricsSampleRate;
+      if (scrollRestoration !== undefined)
+        node.scrollRestoration = scrollRestoration;
+      if (itemKey !== undefined) node.itemKey = itemKey;
+      if (listPlacement !== undefined) node.listPlacement = listPlacement;
+      if (flip !== undefined) node.flip = flip;
+      if (flipMinSpace !== undefined) node.flipMinSpace = flipMinSpace;
+      if (shift !== undefined) node.shift = shift;
+      if (collisionBoundary !== undefined)
+        node.collisionBoundary = collisionBoundary;
+      if (collisionPadding !== undefined)
+        node.collisionPadding = collisionPadding;
+      if (fitToAvailableSpace !== undefined)
+        node.fitToAvailableSpace = fitToAvailableSpace;
+      if (minPopupHeight !== undefined) node.minPopupHeight = minPopupHeight;
+      if (scrollBehavior !== undefined) node.scrollBehavior = scrollBehavior;
+      if (hideWhenDetached !== undefined)
+        node.hideWhenDetached = hideWhenDetached;
+      if (zIndex !== undefined) node.zIndex = zIndex;
+      if (animation !== undefined) node.animation = animation;
+      if (hint !== undefined) node.hint = hint;
+      if (errorMessage !== undefined) node.errorMessage = errorMessage;
+      if (invalidState !== undefined) node.invalidState = invalidState;
+      if (spokenMessages !== undefined) node.spokenMessages = spokenMessages;
+      if (formatResultsMessage !== undefined)
+        node.formatResultsMessage = formatResultsMessage;
+      if (ariaLabelText !== undefined) node.ariaLabelText = ariaLabelText;
+      if (respectReducedMotion !== undefined)
+        node.respectReducedMotion = respectReducedMotion;
+      if (touchTargetMode !== undefined) node.touchTargetMode = touchTargetMode;
+      if (homeEndTarget !== undefined) node.homeEndTarget = homeEndTarget;
+      if (pageJump !== undefined) node.pageJump = pageJump;
+      if (loopNavigation !== undefined) node.loopNavigation = loopNavigation;
+      if (tabBehavior !== undefined) node.tabBehavior = tabBehavior;
+      if (stateKey !== undefined) node.stateKey = stateKey;
+      if (expandOnMatch !== undefined) node.expandOnMatch = expandOnMatch;
+      if (groupLimit !== undefined) node.groupLimit = groupLimit;
+      if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
+      if (showMoreText !== undefined) node.showMoreText = showMoreText;
+      if (multiple !== undefined) node.multiple = multiple;
+      if (testId !== undefined) node.testId = testId;
+      if (testMode !== undefined) node.testMode = testMode;
+      if (sanitizePaste !== undefined) node.sanitizePaste = sanitizePaste;
+      if (maxQueryLength !== undefined) node.maxQueryLength = maxQueryLength;
+      if (sensitive !== undefined) node.sensitive = sensitive;
+      if (piiFilter !== undefined) node.piiFilter = piiFilter;
+      if (queryMiddleware !== undefined) node.queryMiddleware = queryMiddleware;
+      if (resultsMiddleware !== undefined)
+        node.resultsMiddleware = resultsMiddleware;
+      if (selectionMiddleware !== undefined)
+        node.selectionMiddleware = selectionMiddleware;
+      if (plugins !== undefined) node.plugins = plugins;
+      if (recentSearches !== undefined) node.recentSearches = recentSearches;
+      if (emptyQuery !== undefined) node.emptyQuery = emptyQuery;
+      if (suggestionContext !== undefined)
+        node.suggestionContext = suggestionContext;
+      if (suggestionProviders !== undefined)
+        node.suggestionProviders = suggestionProviders;
+      if (keyboardMode !== undefined) node.keyboardMode = keyboardMode;
+      if (enterAction !== undefined) node.enterAction = enterAction;
+      if (nativeAutocomplete !== undefined)
+        node.nativeAutocomplete = nativeAutocomplete;
+      if (autoCapitalize !== undefined) node.autoCapitalize = autoCapitalize;
+      if (autoCorrect !== undefined) node.autoCorrect = autoCorrect;
+      if (spellCheck !== undefined) node.spellCheck = spellCheck;
+      if (minTouchTarget !== undefined) node.minTouchTarget = minTouchTarget;
+      if (tapMoveTolerance !== undefined)
+        node.tapMoveTolerance = tapMoveTolerance;
+      if (collate !== undefined) node.collate = collate;
+      if (collatorOptions !== undefined) node.collatorOptions = collatorOptions;
+      if (displayNamesType !== undefined)
+        node.displayNamesType = displayNamesType;
+      if (fieldDensity !== undefined) node.fieldDensity = fieldDensity;
+      if (classNames !== undefined) node.classNames = classNames;
+      if (getOptionClass !== undefined) node.getOptionClass = getOptionClass;
+      if (fieldVariant !== undefined) node.fieldVariant = fieldVariant;
+      if (fieldSize !== undefined) node.fieldSize = fieldSize;
+      if (labelPosition !== undefined) node.labelPosition = labelPosition;
+      if (prefixText !== undefined) node.prefixText = prefixText;
+      if (suffixText !== undefined) node.suffixText = suffixText;
+      if (showToggle !== undefined) node.showToggle = showToggle;
+      if (toggleButtonLabel !== undefined)
+        node.toggleButtonLabel = toggleButtonLabel;
+      if (clearVisibility !== undefined) node.clearVisibility = clearVisibility;
+      if (fieldStatus !== undefined) node.fieldStatus = fieldStatus;
+      if (helperText !== undefined) node.helperText = helperText;
+      if (showSpinner !== undefined) node.showSpinner = showSpinner;
+      if (spinnerMinMs !== undefined) node.spinnerMinMs = spinnerMinMs;
+      if (adornmentOrder !== undefined) node.adornmentOrder = adornmentOrder;
       if (options !== undefined) node.options = options;
       if (value !== undefined) node.value = value;
       if (placeholder !== undefined) node.placeholder = placeholder;
@@ -2049,407 +2450,6 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       if (collapsedGroups !== undefined) node.collapsedGroups = collapsedGroups;
       if (persistGroupState !== undefined)
         node.persistGroupState = persistGroupState;
-      if (stateKey !== undefined) node.stateKey = stateKey;
-      if (expandOnMatch !== undefined) node.expandOnMatch = expandOnMatch;
-      if (groupLimit !== undefined) node.groupLimit = groupLimit;
-      if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
-      if (showMoreText !== undefined) node.showMoreText = showMoreText;
-      if (multiple !== undefined) node.multiple = multiple;
-      if (testId !== undefined) node.testId = testId;
-      if (testMode !== undefined) node.testMode = testMode;
-      if (sanitizePaste !== undefined) node.sanitizePaste = sanitizePaste;
-      if (maxQueryLength !== undefined) node.maxQueryLength = maxQueryLength;
-      if (sensitive !== undefined) node.sensitive = sensitive;
-      if (piiFilter !== undefined) node.piiFilter = piiFilter;
-      if (queryMiddleware !== undefined) node.queryMiddleware = queryMiddleware;
-      if (resultsMiddleware !== undefined)
-        node.resultsMiddleware = resultsMiddleware;
-      if (selectionMiddleware !== undefined)
-        node.selectionMiddleware = selectionMiddleware;
-      if (plugins !== undefined) node.plugins = plugins;
-      if (recentSearches !== undefined) node.recentSearches = recentSearches;
-      if (emptyQuery !== undefined) node.emptyQuery = emptyQuery;
-      if (suggestionContext !== undefined)
-        node.suggestionContext = suggestionContext;
-      if (suggestionProviders !== undefined)
-        node.suggestionProviders = suggestionProviders;
-      if (keyboardMode !== undefined) node.keyboardMode = keyboardMode;
-      if (enterAction !== undefined) node.enterAction = enterAction;
-      if (nativeAutocomplete !== undefined)
-        node.nativeAutocomplete = nativeAutocomplete;
-      if (autoCapitalize !== undefined) node.autoCapitalize = autoCapitalize;
-      if (autoCorrect !== undefined) node.autoCorrect = autoCorrect;
-      if (spellCheck !== undefined) node.spellCheck = spellCheck;
-      if (minTouchTarget !== undefined) node.minTouchTarget = minTouchTarget;
-      if (tapMoveTolerance !== undefined)
-        node.tapMoveTolerance = tapMoveTolerance;
-      if (collate !== undefined) node.collate = collate;
-      if (collatorOptions !== undefined) node.collatorOptions = collatorOptions;
-      if (displayNamesType !== undefined)
-        node.displayNamesType = displayNamesType;
-      if (fieldDensity !== undefined) node.fieldDensity = fieldDensity;
-      if (classNames !== undefined) node.classNames = classNames;
-      if (getOptionClass !== undefined) node.getOptionClass = getOptionClass;
-      if (fieldVariant !== undefined) node.fieldVariant = fieldVariant;
-      if (fieldSize !== undefined) node.fieldSize = fieldSize;
-      if (labelPosition !== undefined) node.labelPosition = labelPosition;
-      if (prefixText !== undefined) node.prefixText = prefixText;
-      if (suffixText !== undefined) node.suffixText = suffixText;
-      if (showToggle !== undefined) node.showToggle = showToggle;
-      if (toggleButtonLabel !== undefined)
-        node.toggleButtonLabel = toggleButtonLabel;
-      if (clearVisibility !== undefined) node.clearVisibility = clearVisibility;
-      if (fieldStatus !== undefined) node.fieldStatus = fieldStatus;
-      if (helperText !== undefined) node.helperText = helperText;
-      if (showSpinner !== undefined) node.showSpinner = showSpinner;
-      if (spinnerMinMs !== undefined) node.spinnerMinMs = spinnerMinMs;
-      if (adornmentOrder !== undefined) node.adornmentOrder = adornmentOrder;
-      if (validators !== undefined) node.validators = validators;
-      if (asyncValidators !== undefined) node.asyncValidators = asyncValidators;
-      if (asyncDebounce !== undefined) node.asyncDebounce = asyncDebounce;
-      if (pattern !== undefined) node.pattern = pattern;
-      if (patternMessage !== undefined) node.patternMessage = patternMessage;
-      if (mustMatch !== undefined) node.mustMatch = mustMatch;
-      if (minItems !== undefined) node.minItems = minItems;
-      if (maxItems !== undefined) node.maxItems = maxItems;
-      if (validationMessages !== undefined)
-        node.validationMessages = validationMessages;
-      if (errorTiming !== undefined) node.errorTiming = errorTiming;
-      if (externalErrors !== undefined) node.externalErrors = externalErrors;
-      if (validationContext !== undefined)
-        node.validationContext = validationContext;
-      if (autoLoadPageLimit !== undefined)
-        node.autoLoadPageLimit = autoLoadPageLimit;
-      if (totalCountKind !== undefined) node.totalCountKind = totalCountKind;
-      if (preserveScrollOnLoad !== undefined)
-        node.preserveScrollOnLoad = preserveScrollOnLoad;
-      if (memoizeFilter !== undefined) node.memoizeFilter = memoizeFilter;
-      if (filterCacheSize !== undefined) node.filterCacheSize = filterCacheSize;
-      if (filterDelayMs !== undefined) node.filterDelayMs = filterDelayMs;
-      if (maxRendered !== undefined) node.maxRendered = maxRendered;
-      if (lazyMount !== undefined) node.lazyMount = lazyMount;
-      if (enableMetrics !== undefined) node.enableMetrics = enableMetrics;
-      if (metricsSampleRate !== undefined)
-        node.metricsSampleRate = metricsSampleRate;
-      if (scrollRestoration !== undefined)
-        node.scrollRestoration = scrollRestoration;
-      if (itemKey !== undefined) node.itemKey = itemKey;
-      if (listPlacement !== undefined) node.listPlacement = listPlacement;
-      if (flip !== undefined) node.flip = flip;
-      if (flipMinSpace !== undefined) node.flipMinSpace = flipMinSpace;
-      if (shift !== undefined) node.shift = shift;
-      if (collisionBoundary !== undefined)
-        node.collisionBoundary = collisionBoundary;
-      if (collisionPadding !== undefined)
-        node.collisionPadding = collisionPadding;
-      if (fitToAvailableSpace !== undefined)
-        node.fitToAvailableSpace = fitToAvailableSpace;
-      if (minPopupHeight !== undefined) node.minPopupHeight = minPopupHeight;
-      if (scrollBehavior !== undefined) node.scrollBehavior = scrollBehavior;
-      if (hideWhenDetached !== undefined)
-        node.hideWhenDetached = hideWhenDetached;
-      if (zIndex !== undefined) node.zIndex = zIndex;
-      if (animation !== undefined) node.animation = animation;
-      if (hint !== undefined) node.hint = hint;
-      if (errorMessage !== undefined) node.errorMessage = errorMessage;
-      if (invalidState !== undefined) node.invalidState = invalidState;
-      if (spokenMessages !== undefined) node.spokenMessages = spokenMessages;
-      if (formatResultsMessage !== undefined)
-        node.formatResultsMessage = formatResultsMessage;
-      if (ariaLabelText !== undefined) node.ariaLabelText = ariaLabelText;
-      if (respectReducedMotion !== undefined)
-        node.respectReducedMotion = respectReducedMotion;
-      if (touchTargetMode !== undefined) node.touchTargetMode = touchTargetMode;
-      if (homeEndTarget !== undefined) node.homeEndTarget = homeEndTarget;
-      if (pageJump !== undefined) node.pageJump = pageJump;
-      if (loopNavigation !== undefined) node.loopNavigation = loopNavigation;
-      if (tabBehavior !== undefined) node.tabBehavior = tabBehavior;
-      if (keyBindings !== undefined) node.keyBindings = keyBindings;
-      if (beforeKeyAction !== undefined) node.beforeKeyAction = beforeKeyAction;
-      if (autofill !== undefined) node.autofill = autofill;
-      if (autofillCase !== undefined) node.autofillCase = autofillCase;
-      if (autofillOnPaste !== undefined) node.autofillOnPaste = autofillOnPaste;
-      if (completionMatcher !== undefined)
-        node.completionMatcher = completionMatcher;
-      if (ghostAcceptKeys !== undefined) node.ghostAcceptKeys = ghostAcceptKeys;
-      if (preset !== undefined) node.preset = preset;
-      if (freeSolo !== undefined) node.freeSolo = freeSolo;
-      if (normalizeEntry !== undefined) node.normalizeEntry = normalizeEntry;
-      if (trimEntries !== undefined) node.trimEntries = trimEntries;
-      if (entryCase !== undefined) node.entryCase = entryCase;
-      if (validateEntry !== undefined) node.validateEntry = validateEntry;
-      if (duplicatePolicy !== undefined) node.duplicatePolicy = duplicatePolicy;
-      if (duplicateCompare !== undefined)
-        node.duplicateCompare = duplicateCompare;
-      if (matchExistingOnCreate !== undefined)
-        node.matchExistingOnCreate = matchExistingOnCreate;
-      if (maxCreated !== undefined) node.maxCreated = maxCreated;
-      if (maxEntryLength !== undefined) node.maxEntryLength = maxEntryLength;
-      if (creatable !== undefined) node.creatable = creatable;
-      if (createOptionLabel !== undefined)
-        node.createOptionLabel = createOptionLabel;
-      if (createPosition !== undefined) node.createPosition = createPosition;
-      if (onCreate !== undefined) node.onCreate = onCreate;
-      if (invalidBehavior !== undefined) node.invalidBehavior = invalidBehavior;
-      if (tokenSeparatorPattern !== undefined)
-        node.tokenSeparatorPattern = tokenSeparatorPattern;
-      if (tokenizeOnPaste !== undefined) node.tokenizeOnPaste = tokenizeOnPaste;
-      if (quoteChar !== undefined) node.quoteChar = quoteChar;
-      if (maxPasteEntries !== undefined) node.maxPasteEntries = maxPasteEntries;
-      if (commitOn !== undefined) node.commitOn = commitOn;
-      if (selection !== undefined) node.selection = selection;
-      if (hideSelected !== undefined) node.hideSelected = hideSelected;
-      if (toggleOnReselect !== undefined)
-        node.toggleOnReselect = toggleOnReselect;
-      if (maxSelected !== undefined) node.maxSelected = maxSelected;
-      if (minSelected !== undefined) node.minSelected = minSelected;
-      if (maxVisibleTags !== undefined) node.maxVisibleTags = maxVisibleTags;
-      if (closeOnPick !== undefined) node.closeOnPick = closeOnPick;
-      if (clearQueryOnSelect !== undefined)
-        node.clearQueryOnSelect = clearQueryOnSelect;
-      if (tokenSeparators !== undefined) node.tokenSeparators = tokenSeparators;
-      if (pasteSplit !== undefined) node.pasteSplit = pasteSplit;
-      if (backspaceMode !== undefined) node.backspaceMode = backspaceMode;
-      if (reorderable !== undefined) node.reorderable = reorderable;
-      if (lockedField !== undefined) node.lockedField = lockedField;
-      if (lockedTags !== undefined) node.lockedTags = lockedTags;
-      if (showSelectAll !== undefined) node.showSelectAll = showSelectAll;
-      if (selectAllText !== undefined) node.selectAllText = selectAllText;
-      if (deselectAllText !== undefined) node.deselectAllText = deselectAllText;
-      if (tagTemplate !== undefined) node.tagTemplate = tagTemplate;
-      if (tagClass !== undefined) node.tagClass = tagClass;
-      if (beforeTagAdd !== undefined) node.beforeTagAdd = beforeTagAdd;
-      if (beforeTagRemove !== undefined) node.beforeTagRemove = beforeTagRemove;
-      if (removeLabel !== undefined) node.removeLabel = removeLabel;
-      if (overflowLabel !== undefined) node.overflowLabel = overflowLabel;
-      if (serializeMode !== undefined) node.serializeMode = serializeMode;
-      if (adapter !== undefined) node.adapter = adapter;
-      if (hooks !== undefined) node.hooks = hooks;
-      if (extraParams !== undefined) node.extraParams = extraParams;
-      if (cache !== undefined) node.cache = cache;
-      if (cacheKey !== undefined) node.cacheKey = cacheKey;
-      if (streamMode !== undefined) node.streamMode = streamMode;
-      if (staleWhileRevalidate !== undefined)
-        node.staleWhileRevalidate = staleWhileRevalidate;
-      if (defaultInputValue !== undefined)
-        node.defaultInputValue = defaultInputValue;
-      if (compareWith !== undefined) node.compareWith = compareWith;
-      if (beforeValueChange !== undefined)
-        node.beforeValueChange = beforeValueChange;
-      if (parseInput !== undefined) node.parseInput = parseInput;
-      if (deserializeValue !== undefined)
-        node.deserializeValue = deserializeValue;
-      if (vetoTimeoutMs !== undefined) node.vetoTimeoutMs = vetoTimeoutMs;
-      if (dataSource !== undefined) node.dataSource = dataSource;
-      if (debounce !== undefined) node.debounce = debounce;
-      if (highlight !== undefined) node.highlight = highlight;
-      if (sectionTemplates !== undefined)
-        node.sectionTemplates = sectionTemplates;
-      if (sectionHeaderTemplate !== undefined)
-        node.sectionHeaderTemplate = sectionHeaderTemplate;
-      if (groupsResponseMapper !== undefined)
-        node.groupsResponseMapper = groupsResponseMapper;
-      if (isOptionDisabled !== undefined)
-        node.isOptionDisabled = isOptionDisabled;
-      if (arrowKeysNavigateGridWhenClosed !== undefined)
-        node.arrowKeysNavigateGridWhenClosed = arrowKeysNavigateGridWhenClosed;
-      if (theme !== undefined) node.theme = theme;
-      if (unstyled !== undefined) node.unstyled = unstyled;
-      if (reduceMotion !== undefined) node.reduceMotion = reduceMotion;
-      if (searchAliasesField !== undefined)
-        node.searchAliasesField = searchAliasesField;
-      if (normalizeDigits !== undefined) node.normalizeDigits = normalizeDigits;
-      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
-      if (groupTotals !== undefined) node.groupTotals = groupTotals;
-      if (maxLoadedItems !== undefined) node.maxLoadedItems = maxLoadedItems;
-      if (schema !== undefined) node.schema = schema;
-      if (schemaIssueMapper !== undefined)
-        node.schemaIssueMapper = schemaIssueMapper;
-      if (resolveValue !== undefined) node.resolveValue = resolveValue;
-      if (unresolvedPolicy !== undefined)
-        node.unresolvedPolicy = unresolvedPolicy;
-      if (hydrating !== undefined) node.hydrating = hydrating;
-      if (prefixTemplate !== undefined) node.prefixTemplate = prefixTemplate;
-      if (suffixTemplate !== undefined) node.suffixTemplate = suffixTemplate;
-      if (clearTemplate !== undefined) node.clearTemplate = clearTemplate;
-      if (toggleTemplate !== undefined) node.toggleTemplate = toggleTemplate;
-      if (prefixInteractive !== undefined)
-        node.prefixInteractive = prefixInteractive;
-      if (clearButtonLabel !== undefined)
-        node.clearButtonLabel = clearButtonLabel;
-      if (mirrorIcons !== undefined) node.mirrorIcons = mirrorIcons;
-      if (fullWidth !== undefined) node.fullWidth = fullWidth;
-      if (minInputWidth !== undefined) node.minInputWidth = minInputWidth;
-      if (debugOverlay !== undefined) node.debugOverlay = debugOverlay;
-      if (debugEvents !== undefined) node.debugEvents = debugEvents;
-      if (placeholderWhileScrolling !== undefined)
-        node.placeholderWhileScrolling = placeholderWhileScrolling;
-      if (placeholderTemplate !== undefined)
-        node.placeholderTemplate = placeholderTemplate;
-      if (scrollIdleMs !== undefined) node.scrollIdleMs = scrollIdleMs;
-      if (autofillBehavior !== undefined)
-        node.autofillBehavior = autofillBehavior;
-      if (optionMatcher !== undefined) node.optionMatcher = optionMatcher;
-      if (sheetTitle !== undefined) node.sheetTitle = sheetTitle;
-      if (sheetCloseLabel !== undefined) node.sheetCloseLabel = sheetCloseLabel;
-      if (showSheetCloseButton !== undefined)
-        node.showSheetCloseButton = showSheetCloseButton;
-      if (sheetDoneLabel !== undefined) node.sheetDoneLabel = sheetDoneLabel;
-      if (sheetAutoFocus !== undefined) node.sheetAutoFocus = sheetAutoFocus;
-      if (sheetRestoreFocus !== undefined)
-        node.sheetRestoreFocus = sheetRestoreFocus;
-      if (sheetAnimation !== undefined) node.sheetAnimation = sheetAnimation;
-      if (sheetAnimationDuration !== undefined)
-        node.sheetAnimationDuration = sheetAnimationDuration;
-      if (swipeToDismiss !== undefined) node.swipeToDismiss = swipeToDismiss;
-      if (swipeDismissThreshold !== undefined)
-        node.swipeDismissThreshold = swipeDismissThreshold;
-      if (swipeVelocityThreshold !== undefined)
-        node.swipeVelocityThreshold = swipeVelocityThreshold;
-      if (swipeHandle !== undefined) node.swipeHandle = swipeHandle;
-      if (swipeFromContent !== undefined)
-        node.swipeFromContent = swipeFromContent;
-      if (lockBodyScroll !== undefined) node.lockBodyScroll = lockBodyScroll;
-      if (closeOnHistoryBack !== undefined)
-        node.closeOnHistoryBack = closeOnHistoryBack;
-      if (hideKeyboardOnScroll !== undefined)
-        node.hideKeyboardOnScroll = hideKeyboardOnScroll;
-      if (respectSafeArea !== undefined) node.respectSafeArea = respectSafeArea;
-      if (presentationLockWhileOpen !== undefined)
-        node.presentationLockWhileOpen = presentationLockWhileOpen;
-      if (sheetDetents !== undefined) node.sheetDetents = sheetDetents;
-      if (initialDetent !== undefined) node.initialDetent = initialDetent;
-      if (expandOnInputFocus !== undefined)
-        node.expandOnInputFocus = expandOnInputFocus;
-      if (haptics !== undefined) node.haptics = haptics;
-      if (scrollIntoViewOnFocus !== undefined)
-        node.scrollIntoViewOnFocus = scrollIntoViewOnFocus;
-      if (positionStrategy !== undefined)
-        node.positionStrategy = positionStrategy;
-      if (portal !== undefined) node.portal = portal;
-      if (emptyPanelSummary !== undefined)
-        node.emptyPanelSummary = emptyPanelSummary;
-      if (renderMode !== undefined) node.renderMode = renderMode;
-      if (htmlSanitizer !== undefined) node.htmlSanitizer = htmlSanitizer;
-      if (cspNonce !== undefined) node.cspNonce = cspNonce;
-      if (redactQuery !== undefined) node.redactQuery = redactQuery;
-      if (loadLocale !== undefined) node.loadLocale = loadLocale;
-      if (ariaPopup !== undefined) node.ariaPopup = ariaPopup;
-      if (anchorElement !== undefined) node.anchorElement = anchorElement;
-      if (keyboardAware !== undefined) node.keyboardAware = keyboardAware;
-      if (presentationMode !== undefined)
-        node.presentationMode = presentationMode;
-      if (mobileBreakpoint !== undefined)
-        node.mobileBreakpoint = mobileBreakpoint;
-      if (editable !== undefined) node.editable = editable;
-      if (typeaheadTimeout !== undefined)
-        node.typeaheadTimeout = typeaheadTimeout;
-      if (typeaheadMatcher !== undefined)
-        node.typeaheadMatcher = typeaheadMatcher;
-      if (touchAutofill !== undefined) node.touchAutofill = touchAutofill;
-      if (ghostTapToAccept !== undefined)
-        node.ghostTapToAccept = ghostTapToAccept;
-      if (editableTokens !== undefined) node.editableTokens = editableTokens;
-      if (undoTokenize !== undefined) node.undoTokenize = undoTokenize;
-      if (pastePreviewThreshold !== undefined)
-        node.pastePreviewThreshold = pastePreviewThreshold;
-      if (resolveValues !== undefined) node.resolveValues = resolveValues;
-      if (unknownValue !== undefined) node.unknownValue = unknownValue;
-      if (tagOverflow !== undefined) node.tagOverflow = tagOverflow;
-      if (reserveInputWidth !== undefined)
-        node.reserveInputWidth = reserveInputWidth;
-      if (overflowPopup !== undefined) node.overflowPopup = overflowPopup;
-      if (overflowPopupOpen !== undefined)
-        node.overflowPopupOpen = overflowPopupOpen;
-      if (groupSelectAll !== undefined) node.groupSelectAll = groupSelectAll;
-      if (treeData !== undefined) node.treeData = treeData;
-      if (childrenField !== undefined) node.childrenField = childrenField;
-      if (hasChildrenField !== undefined)
-        node.hasChildrenField = hasChildrenField;
-      if (expandedNodeKeys !== undefined)
-        node.expandedNodeKeys = expandedNodeKeys;
-      if (treeFilterMode !== undefined) node.treeFilterMode = treeFilterMode;
-      if (showNodePath !== undefined) node.showNodePath = showNodePath;
-      if (pathSeparator !== undefined) node.pathSeparator = pathSeparator;
-      if (selectableNodeKind !== undefined)
-        node.selectableNodeKind = selectableNodeKind;
-      if (isNodeSelectable !== undefined)
-        node.isNodeSelectable = isNodeSelectable;
-      if (loadNodeChildren !== undefined)
-        node.loadNodeChildren = loadNodeChildren;
-      if (scopes !== undefined) node.scopes = scopes;
-      if (activeScope !== undefined) node.activeScope = activeScope;
-      if (scopeField !== undefined) node.scopeField = scopeField;
-      if (showScopeCounts !== undefined) node.showScopeCounts = showScopeCounts;
-      if (scopePrefixes !== undefined) node.scopePrefixes = scopePrefixes;
-      if (stripPrefixFromQuery !== undefined)
-        node.stripPrefixFromQuery = stripPrefixFromQuery;
-      if (highlighter !== undefined) node.highlighter = highlighter;
-      if (isolateBidi !== undefined) node.isolateBidi = isolateBidi;
-      if (matchMode !== undefined) node.matchMode = matchMode;
-      if (caseSensitive !== undefined) node.caseSensitive = caseSensitive;
-      if (ignoreWidth !== undefined) node.ignoreWidth = ignoreWidth;
-      if (collapseWhitespace !== undefined)
-        node.collapseWhitespace = collapseWhitespace;
-      if (noTrimQuery !== undefined) node.noTrimQuery = noTrimQuery;
-      if (locale !== undefined) node.locale = locale;
-      if (fuzzyThreshold !== undefined) node.fuzzyThreshold = fuzzyThreshold;
-      if (fuzzyMaxDistance !== undefined)
-        node.fuzzyMaxDistance = fuzzyMaxDistance;
-      if (maxResults !== undefined) node.maxResults = maxResults;
-      if (searchFields !== undefined) node.searchFields = searchFields;
-      if (fieldWeights !== undefined) node.fieldWeights = fieldWeights;
-      if (sortByScore !== undefined) node.sortByScore = sortByScore;
-      if (sortComparer !== undefined) node.sortComparer = sortComparer;
-      if (filterFn !== undefined) node.filterFn = filterFn;
-      if (normalizer !== undefined) node.normalizer = normalizer;
-      if (normalizerPosition !== undefined)
-        node.normalizerPosition = normalizerPosition;
-      if (totalMatches !== undefined) node.totalMatches = totalMatches;
-      if (virtualScroll !== undefined) node.virtualScroll = virtualScroll;
-      if (idPrefix !== undefined) node.idPrefix = idPrefix;
-      if (itemHeight !== undefined) node.itemHeight = itemHeight;
-      if (getOptionHeight !== undefined) node.getOptionHeight = getOptionHeight;
-      if (estimatedOptionHeight !== undefined)
-        node.estimatedOptionHeight = estimatedOptionHeight;
-      if (listHeight !== undefined) node.listHeight = listHeight;
-      if (overscan !== undefined) node.overscan = overscan;
-      if (groupBy !== undefined) node.groupBy = groupBy;
-      if (loadingText !== undefined) node.loadingText = loadingText;
-      if (errorText !== undefined) node.errorText = errorText;
-      if (loadingDelay !== undefined) node.loadingDelay = loadingDelay;
-      if (listMaxHeight !== undefined) node.listMaxHeight = listMaxHeight;
-      if (popupGap !== undefined) node.popupGap = popupGap;
-      if (openOnFocus !== undefined) node.openOnFocus = openOnFocus;
-      if (clickToggle !== undefined) node.clickToggle = clickToggle;
-      if (selectOnTab !== undefined) node.selectOnTab = selectOnTab;
-      if (iconField !== undefined) node.iconField = iconField;
-      if (metaField !== undefined) node.metaField = metaField;
-      if (dividers !== undefined) node.dividers = dividers;
-      if (headerText !== undefined) node.headerText = headerText;
-      if (footerText !== undefined) node.footerText = footerText;
-      if (disabledReasonField !== undefined)
-        node.disabledReasonField = disabledReasonField;
-      if (truncate !== undefined) node.truncate = truncate;
-      if (popupPlacement !== undefined) node.popupPlacement = popupPlacement;
-      if (listWidth !== undefined) node.listWidth = listWidth;
-      if (inputRateMode !== undefined) node.inputRateMode = inputRateMode;
-      if (throttleEdges !== undefined) node.throttleEdges = throttleEdges;
-      if (retryText !== undefined) node.retryText = retryText;
-      if (retryAttempts !== undefined) node.retryAttempts = retryAttempts;
-      if (retryBaseMs !== undefined) node.retryBaseMs = retryBaseMs;
-      if (timeoutMs !== undefined) node.timeoutMs = timeoutMs;
-      if (cancelOnClose !== undefined) node.cancelOnClose = cancelOnClose;
-      if (adaptiveDebounce !== undefined)
-        node.adaptiveDebounce = adaptiveDebounce;
-      if (pageSize !== undefined) node.pageSize = pageSize;
-      if (loadMode !== undefined) node.loadMode = loadMode;
-      if (loadThreshold !== undefined) node.loadThreshold = loadThreshold;
-      if (loadMoreText !== undefined) node.loadMoreText = loadMoreText;
-      if (loadingMoreText !== undefined) node.loadingMoreText = loadingMoreText;
-      if (endText !== undefined) node.endText = endText;
-      if (showTotal !== undefined) node.showTotal = showTotal;
-      if (dedupeKey !== undefined) node.dedupeKey = dedupeKey;
       if (inputValue !== undefined) node.inputValue = inputValue;
       const handleonVirtualRange = (event: Event) => {
         onVirtualRange?.(

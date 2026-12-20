@@ -1,6 +1,6 @@
 import "./warui-lit.mjs";
 import { a as e } from "./warui-lit-html.mjs";
-import { i as t, o as n } from "./warui-features.mjs";
+import { a as t, s as n } from "./warui-features.mjs";
 import { t as r } from "./warui-is-hard-disabled.mjs";
 import { t as i } from "./warui-apply-enum-fallback.mjs";
 import { a } from "./warui-button-options.mjs";

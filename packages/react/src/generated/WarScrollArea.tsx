@@ -49,6 +49,52 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  persistStorage?: 'local' | 'session';
+  hashScroll?: boolean;
+  anchorOffset?: number;
+  loadThreshold?: number;
+  loading?: boolean;
+  exhausted?: boolean;
+  reachEndThreshold?: number;
+  throttle?: number;
+  virtualSize?: number;
+  wheelSpeed?: number;
+  wheelToHorizontal?: boolean;
+  shiftWheelHorizontal?: boolean;
+  wheelPassive?: boolean;
+  momentum?: WarScrollAreaMomentum;
+  friction?: number;
+  dragToScroll?: boolean;
+  dragThreshold?: number;
+  locked?: boolean;
+  scrollShadows?: WarScrollAreaShadows | undefined;
+  edgeSize?: number | undefined;
+  edgeFeedback?: WarScrollAreaEdgeFeedback;
+  pullToRefresh?: boolean;
+  pullThreshold?: number;
+  refreshing?: boolean;
+  autoScrollOnDrag?: boolean;
+  autoScrollSpeed?: number;
+  autoScrollZone?: number;
+  keyboard?: boolean;
+  keyStep?: number;
+  pageStepRatio?: number;
+  keymap?: Record<string, WarScrollAreaCommand> | undefined;
+  zoom?: number;
+  zoomable?: boolean;
+  zoomOrigin?: 'pointer' | 'center' | 'start';
+  label?: string;
+  labelledby?: string;
+  focusableWhenScrollable?: boolean;
+  accessibleScrollbars?: boolean;
+  announceBoundaries?: boolean;
+  itemSelector?: string;
+  locale?: string;
+  numberingSystem?: string;
+  messages?: Partial<WarScrollAreaMessages> | undefined;
+  isolateBidi?: boolean;
+  showPositionTooltip?: boolean;
+  formatTooltip?: WarScrollAreaTooltipFormat | undefined;
   orientation?: WarScrollAreaOrientation;
   height?: string | number | undefined;
   maxHeight?: string | number | undefined;
@@ -100,58 +146,58 @@ type NativeElement = HTMLElement & {
   snapAlign?: 'start' | 'center' | 'end';
   snapStop?: 'normal' | 'always';
   persistKey?: string;
-  persistStorage?: 'local' | 'session';
-  hashScroll?: boolean;
-  anchorOffset?: number;
-  loadThreshold?: number;
-  loading?: boolean;
-  exhausted?: boolean;
-  reachEndThreshold?: number;
-  throttle?: number;
-  virtualSize?: number;
-  wheelSpeed?: number;
-  wheelToHorizontal?: boolean;
-  shiftWheelHorizontal?: boolean;
-  wheelPassive?: boolean;
-  momentum?: WarScrollAreaMomentum;
-  friction?: number;
-  dragToScroll?: boolean;
-  dragThreshold?: number;
-  locked?: boolean;
-  scrollShadows?: WarScrollAreaShadows | undefined;
-  edgeSize?: number | undefined;
-  edgeFeedback?: WarScrollAreaEdgeFeedback;
-  pullToRefresh?: boolean;
-  pullThreshold?: number;
-  refreshing?: boolean;
-  autoScrollOnDrag?: boolean;
-  autoScrollSpeed?: number;
-  autoScrollZone?: number;
-  keyboard?: boolean;
-  keyStep?: number;
-  pageStepRatio?: number;
-  keymap?: Record<string, WarScrollAreaCommand> | undefined;
-  zoom?: number;
-  zoomable?: boolean;
-  zoomOrigin?: 'pointer' | 'center' | 'start';
-  label?: string;
-  labelledby?: string;
-  focusableWhenScrollable?: boolean;
-  accessibleScrollbars?: boolean;
-  announceBoundaries?: boolean;
-  itemSelector?: string;
-  locale?: string;
-  numberingSystem?: string;
-  messages?: Partial<WarScrollAreaMessages> | undefined;
-  isolateBidi?: boolean;
-  showPositionTooltip?: boolean;
-  formatTooltip?: WarScrollAreaTooltipFormat | undefined;
   scrollTop?: number;
   scrollLeft?: number;
 };
 
 export interface WarScrollAreaProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'persistStorage'
+  | 'hashScroll'
+  | 'anchorOffset'
+  | 'loadThreshold'
+  | 'loading'
+  | 'exhausted'
+  | 'reachEndThreshold'
+  | 'throttle'
+  | 'virtualSize'
+  | 'wheelSpeed'
+  | 'wheelToHorizontal'
+  | 'shiftWheelHorizontal'
+  | 'wheelPassive'
+  | 'momentum'
+  | 'friction'
+  | 'dragToScroll'
+  | 'dragThreshold'
+  | 'locked'
+  | 'scrollShadows'
+  | 'edgeSize'
+  | 'edgeFeedback'
+  | 'pullToRefresh'
+  | 'pullThreshold'
+  | 'refreshing'
+  | 'autoScrollOnDrag'
+  | 'autoScrollSpeed'
+  | 'autoScrollZone'
+  | 'keyboard'
+  | 'keyStep'
+  | 'pageStepRatio'
+  | 'keymap'
+  | 'zoom'
+  | 'zoomable'
+  | 'zoomOrigin'
+  | 'label'
+  | 'labelledby'
+  | 'focusableWhenScrollable'
+  | 'accessibleScrollbars'
+  | 'announceBoundaries'
+  | 'itemSelector'
+  | 'locale'
+  | 'numberingSystem'
+  | 'messages'
+  | 'isolateBidi'
+  | 'showPositionTooltip'
+  | 'formatTooltip'
   | 'orientation'
   | 'height'
   | 'maxHeight'
@@ -203,52 +249,6 @@ export interface WarScrollAreaProps extends Omit<
   | 'snapAlign'
   | 'snapStop'
   | 'persistKey'
-  | 'persistStorage'
-  | 'hashScroll'
-  | 'anchorOffset'
-  | 'loadThreshold'
-  | 'loading'
-  | 'exhausted'
-  | 'reachEndThreshold'
-  | 'throttle'
-  | 'virtualSize'
-  | 'wheelSpeed'
-  | 'wheelToHorizontal'
-  | 'shiftWheelHorizontal'
-  | 'wheelPassive'
-  | 'momentum'
-  | 'friction'
-  | 'dragToScroll'
-  | 'dragThreshold'
-  | 'locked'
-  | 'scrollShadows'
-  | 'edgeSize'
-  | 'edgeFeedback'
-  | 'pullToRefresh'
-  | 'pullThreshold'
-  | 'refreshing'
-  | 'autoScrollOnDrag'
-  | 'autoScrollSpeed'
-  | 'autoScrollZone'
-  | 'keyboard'
-  | 'keyStep'
-  | 'pageStepRatio'
-  | 'keymap'
-  | 'zoom'
-  | 'zoomable'
-  | 'zoomOrigin'
-  | 'label'
-  | 'labelledby'
-  | 'focusableWhenScrollable'
-  | 'accessibleScrollbars'
-  | 'announceBoundaries'
-  | 'itemSelector'
-  | 'locale'
-  | 'numberingSystem'
-  | 'messages'
-  | 'isolateBidi'
-  | 'showPositionTooltip'
-  | 'formatTooltip'
   | 'scrollTop'
   | 'scrollLeft'
   | 'onScroll'
@@ -275,6 +275,52 @@ export interface WarScrollAreaProps extends Omit<
   | 'stickyStartContent'
   | 'stickyEndContent'
 > {
+  persistStorage?: 'local' | 'session';
+  hashScroll?: boolean;
+  anchorOffset?: number;
+  loadThreshold?: number;
+  loading?: boolean;
+  exhausted?: boolean;
+  reachEndThreshold?: number;
+  throttle?: number;
+  virtualSize?: number;
+  wheelSpeed?: number;
+  wheelToHorizontal?: boolean;
+  shiftWheelHorizontal?: boolean;
+  wheelPassive?: boolean;
+  momentum?: WarScrollAreaMomentum;
+  friction?: number;
+  dragToScroll?: boolean;
+  dragThreshold?: number;
+  locked?: boolean;
+  scrollShadows?: WarScrollAreaShadows | undefined;
+  edgeSize?: number | undefined;
+  edgeFeedback?: WarScrollAreaEdgeFeedback;
+  pullToRefresh?: boolean;
+  pullThreshold?: number;
+  refreshing?: boolean;
+  autoScrollOnDrag?: boolean;
+  autoScrollSpeed?: number;
+  autoScrollZone?: number;
+  keyboard?: boolean;
+  keyStep?: number;
+  pageStepRatio?: number;
+  keymap?: Record<string, WarScrollAreaCommand> | undefined;
+  zoom?: number;
+  zoomable?: boolean;
+  zoomOrigin?: 'pointer' | 'center' | 'start';
+  label?: string;
+  labelledby?: string;
+  focusableWhenScrollable?: boolean;
+  accessibleScrollbars?: boolean;
+  announceBoundaries?: boolean;
+  itemSelector?: string;
+  locale?: string;
+  numberingSystem?: string;
+  messages?: Partial<WarScrollAreaMessages> | undefined;
+  isolateBidi?: boolean;
+  showPositionTooltip?: boolean;
+  formatTooltip?: WarScrollAreaTooltipFormat | undefined;
   orientation?: WarScrollAreaOrientation;
   height?: string | number | undefined;
   maxHeight?: string | number | undefined;
@@ -326,52 +372,6 @@ export interface WarScrollAreaProps extends Omit<
   snapAlign?: 'start' | 'center' | 'end';
   snapStop?: 'normal' | 'always';
   persistKey?: string;
-  persistStorage?: 'local' | 'session';
-  hashScroll?: boolean;
-  anchorOffset?: number;
-  loadThreshold?: number;
-  loading?: boolean;
-  exhausted?: boolean;
-  reachEndThreshold?: number;
-  throttle?: number;
-  virtualSize?: number;
-  wheelSpeed?: number;
-  wheelToHorizontal?: boolean;
-  shiftWheelHorizontal?: boolean;
-  wheelPassive?: boolean;
-  momentum?: WarScrollAreaMomentum;
-  friction?: number;
-  dragToScroll?: boolean;
-  dragThreshold?: number;
-  locked?: boolean;
-  scrollShadows?: WarScrollAreaShadows | undefined;
-  edgeSize?: number | undefined;
-  edgeFeedback?: WarScrollAreaEdgeFeedback;
-  pullToRefresh?: boolean;
-  pullThreshold?: number;
-  refreshing?: boolean;
-  autoScrollOnDrag?: boolean;
-  autoScrollSpeed?: number;
-  autoScrollZone?: number;
-  keyboard?: boolean;
-  keyStep?: number;
-  pageStepRatio?: number;
-  keymap?: Record<string, WarScrollAreaCommand> | undefined;
-  zoom?: number;
-  zoomable?: boolean;
-  zoomOrigin?: 'pointer' | 'center' | 'start';
-  label?: string;
-  labelledby?: string;
-  focusableWhenScrollable?: boolean;
-  accessibleScrollbars?: boolean;
-  announceBoundaries?: boolean;
-  itemSelector?: string;
-  locale?: string;
-  numberingSystem?: string;
-  messages?: Partial<WarScrollAreaMessages> | undefined;
-  isolateBidi?: boolean;
-  showPositionTooltip?: boolean;
-  formatTooltip?: WarScrollAreaTooltipFormat | undefined;
   scrollTop?: number;
   scrollLeft?: number;
   onScroll?: (event: CustomEvent<WarScrollAreaScrollState>) => void;
@@ -404,6 +404,52 @@ export interface WarScrollAreaProps extends Omit<
 export const WarScrollArea = forwardRef<HTMLElement, WarScrollAreaProps>(
   function WarScrollArea(
     {
+      persistStorage,
+      hashScroll,
+      anchorOffset,
+      loadThreshold,
+      loading,
+      exhausted,
+      reachEndThreshold,
+      throttle,
+      virtualSize,
+      wheelSpeed,
+      wheelToHorizontal,
+      shiftWheelHorizontal,
+      wheelPassive,
+      momentum,
+      friction,
+      dragToScroll,
+      dragThreshold,
+      locked,
+      scrollShadows,
+      edgeSize,
+      edgeFeedback,
+      pullToRefresh,
+      pullThreshold,
+      refreshing,
+      autoScrollOnDrag,
+      autoScrollSpeed,
+      autoScrollZone,
+      keyboard,
+      keyStep,
+      pageStepRatio,
+      keymap,
+      zoom,
+      zoomable,
+      zoomOrigin,
+      label,
+      labelledby,
+      focusableWhenScrollable,
+      accessibleScrollbars,
+      announceBoundaries,
+      itemSelector,
+      locale,
+      numberingSystem,
+      messages,
+      isolateBidi,
+      showPositionTooltip,
+      formatTooltip,
       orientation,
       height,
       maxHeight,
@@ -455,52 +501,6 @@ export const WarScrollArea = forwardRef<HTMLElement, WarScrollAreaProps>(
       snapAlign,
       snapStop,
       persistKey,
-      persistStorage,
-      hashScroll,
-      anchorOffset,
-      loadThreshold,
-      loading,
-      exhausted,
-      reachEndThreshold,
-      throttle,
-      virtualSize,
-      wheelSpeed,
-      wheelToHorizontal,
-      shiftWheelHorizontal,
-      wheelPassive,
-      momentum,
-      friction,
-      dragToScroll,
-      dragThreshold,
-      locked,
-      scrollShadows,
-      edgeSize,
-      edgeFeedback,
-      pullToRefresh,
-      pullThreshold,
-      refreshing,
-      autoScrollOnDrag,
-      autoScrollSpeed,
-      autoScrollZone,
-      keyboard,
-      keyStep,
-      pageStepRatio,
-      keymap,
-      zoom,
-      zoomable,
-      zoomOrigin,
-      label,
-      labelledby,
-      focusableWhenScrollable,
-      accessibleScrollbars,
-      announceBoundaries,
-      itemSelector,
-      locale,
-      numberingSystem,
-      messages,
-      isolateBidi,
-      showPositionTooltip,
-      formatTooltip,
       scrollTop,
       scrollLeft,
       onScroll,
@@ -537,60 +537,6 @@ export const WarScrollArea = forwardRef<HTMLElement, WarScrollAreaProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (orientation !== undefined) node.orientation = orientation;
-      if (height !== undefined) node.height = height;
-      if (maxHeight !== undefined) node.maxHeight = maxHeight;
-      if (width !== undefined) node.width = width;
-      if (maxWidth !== undefined) node.maxWidth = maxWidth;
-      if (overflowX !== undefined) node.overflowX = overflowX;
-      if (overflowY !== undefined) node.overflowY = overflowY;
-      if (gutter !== undefined) node.gutter = gutter;
-      if (fill !== undefined) node.fill = fill;
-      if (scrollbar !== undefined) node.scrollbar = scrollbar;
-      if (scrollbarVisibility !== undefined)
-        node.scrollbarVisibility = scrollbarVisibility;
-      if (autoHideDelay !== undefined) node.autoHideDelay = autoHideDelay;
-      if (variant !== undefined) node.variant = variant;
-      if (size !== undefined) node.size = size;
-      if (color !== undefined) node.color = color;
-      if (theme !== undefined) node.theme = theme;
-      if (thickness !== undefined) node.thickness = thickness;
-      if (hoverSize !== undefined) node.hoverSize = hoverSize;
-      if (minThumbSize !== undefined) node.minThumbSize = minThumbSize;
-      if (maxThumbSize !== undefined) node.maxThumbSize = maxThumbSize;
-      if (placementY !== undefined) node.placementY = placementY;
-      if (placementX !== undefined) node.placementX = placementX;
-      if (trackClick !== undefined) node.trackClick = trackClick;
-      if (pageOverlap !== undefined) node.pageOverlap = pageOverlap;
-      if (arrows !== undefined) node.arrows = arrows;
-      if (arrowStep !== undefined) node.arrowStep = arrowStep;
-      if (arrowRepeatDelay !== undefined)
-        node.arrowRepeatDelay = arrowRepeatDelay;
-      if (markers !== undefined) node.markers = markers;
-      if (corner !== undefined) node.corner = corner;
-      if (chain !== undefined) node.chain = chain;
-      if (chainDelay !== undefined) node.chainDelay = chainDelay;
-      if (chainAxis !== undefined) node.chainAxis = chainAxis;
-      if (overscroll !== undefined) node.overscroll = overscroll;
-      if (insetTop !== undefined) node.insetTop = insetTop;
-      if (insetBottom !== undefined) node.insetBottom = insetBottom;
-      if (insetStart !== undefined) node.insetStart = insetStart;
-      if (insetEnd !== undefined) node.insetEnd = insetEnd;
-      if (printMode !== undefined) node.printMode = printMode;
-      if (printPreview !== undefined) node.printPreview = printPreview;
-      if (forcedColors !== undefined) node.forcedColors = forcedColors;
-      if (smooth !== undefined) node.smooth = smooth;
-      if (duration !== undefined) node.duration = duration;
-      if (easing !== undefined) node.easing = easing;
-      if (respectReducedMotion !== undefined)
-        node.respectReducedMotion = respectReducedMotion;
-      if (anchor !== undefined) node.anchor = anchor;
-      if (anchorNode !== undefined) node.anchorNode = anchorNode;
-      if (stickToBottom !== undefined) node.stickToBottom = stickToBottom;
-      if (snap !== undefined) node.snap = snap;
-      if (snapAlign !== undefined) node.snapAlign = snapAlign;
-      if (snapStop !== undefined) node.snapStop = snapStop;
-      if (persistKey !== undefined) node.persistKey = persistKey;
       if (persistStorage !== undefined) node.persistStorage = persistStorage;
       if (hashScroll !== undefined) node.hashScroll = hashScroll;
       if (anchorOffset !== undefined) node.anchorOffset = anchorOffset;
@@ -645,6 +591,60 @@ export const WarScrollArea = forwardRef<HTMLElement, WarScrollAreaProps>(
       if (showPositionTooltip !== undefined)
         node.showPositionTooltip = showPositionTooltip;
       if (formatTooltip !== undefined) node.formatTooltip = formatTooltip;
+      if (orientation !== undefined) node.orientation = orientation;
+      if (height !== undefined) node.height = height;
+      if (maxHeight !== undefined) node.maxHeight = maxHeight;
+      if (width !== undefined) node.width = width;
+      if (maxWidth !== undefined) node.maxWidth = maxWidth;
+      if (overflowX !== undefined) node.overflowX = overflowX;
+      if (overflowY !== undefined) node.overflowY = overflowY;
+      if (gutter !== undefined) node.gutter = gutter;
+      if (fill !== undefined) node.fill = fill;
+      if (scrollbar !== undefined) node.scrollbar = scrollbar;
+      if (scrollbarVisibility !== undefined)
+        node.scrollbarVisibility = scrollbarVisibility;
+      if (autoHideDelay !== undefined) node.autoHideDelay = autoHideDelay;
+      if (variant !== undefined) node.variant = variant;
+      if (size !== undefined) node.size = size;
+      if (color !== undefined) node.color = color;
+      if (theme !== undefined) node.theme = theme;
+      if (thickness !== undefined) node.thickness = thickness;
+      if (hoverSize !== undefined) node.hoverSize = hoverSize;
+      if (minThumbSize !== undefined) node.minThumbSize = minThumbSize;
+      if (maxThumbSize !== undefined) node.maxThumbSize = maxThumbSize;
+      if (placementY !== undefined) node.placementY = placementY;
+      if (placementX !== undefined) node.placementX = placementX;
+      if (trackClick !== undefined) node.trackClick = trackClick;
+      if (pageOverlap !== undefined) node.pageOverlap = pageOverlap;
+      if (arrows !== undefined) node.arrows = arrows;
+      if (arrowStep !== undefined) node.arrowStep = arrowStep;
+      if (arrowRepeatDelay !== undefined)
+        node.arrowRepeatDelay = arrowRepeatDelay;
+      if (markers !== undefined) node.markers = markers;
+      if (corner !== undefined) node.corner = corner;
+      if (chain !== undefined) node.chain = chain;
+      if (chainDelay !== undefined) node.chainDelay = chainDelay;
+      if (chainAxis !== undefined) node.chainAxis = chainAxis;
+      if (overscroll !== undefined) node.overscroll = overscroll;
+      if (insetTop !== undefined) node.insetTop = insetTop;
+      if (insetBottom !== undefined) node.insetBottom = insetBottom;
+      if (insetStart !== undefined) node.insetStart = insetStart;
+      if (insetEnd !== undefined) node.insetEnd = insetEnd;
+      if (printMode !== undefined) node.printMode = printMode;
+      if (printPreview !== undefined) node.printPreview = printPreview;
+      if (forcedColors !== undefined) node.forcedColors = forcedColors;
+      if (smooth !== undefined) node.smooth = smooth;
+      if (duration !== undefined) node.duration = duration;
+      if (easing !== undefined) node.easing = easing;
+      if (respectReducedMotion !== undefined)
+        node.respectReducedMotion = respectReducedMotion;
+      if (anchor !== undefined) node.anchor = anchor;
+      if (anchorNode !== undefined) node.anchorNode = anchorNode;
+      if (stickToBottom !== undefined) node.stickToBottom = stickToBottom;
+      if (snap !== undefined) node.snap = snap;
+      if (snapAlign !== undefined) node.snapAlign = snapAlign;
+      if (snapStop !== undefined) node.snapStop = snapStop;
+      if (persistKey !== undefined) node.persistKey = persistKey;
       if (scrollTop !== undefined) node.scrollTop = scrollTop;
       if (scrollLeft !== undefined) node.scrollLeft = scrollLeft;
       const handleonScroll = (event: Event) => {

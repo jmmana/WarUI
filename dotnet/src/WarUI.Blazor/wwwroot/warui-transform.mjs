@@ -1,7 +1,7 @@
 import { r as e } from "./warui-lit.mjs";
 import { s as t } from "./warui-lit-html.mjs";
 import { a as n, i as r, n as i, o as a, r as o, t as s } from "./warui-ports.mjs";
-// ../gemini-lote3/packages/core/dist/diagram/transform.js
+// packages/core/dist/diagram/transform.js
 var c = [
 	"nw",
 	"n",
@@ -208,7 +208,7 @@ function E(e, t, n = 5) {
 function D(e, t, n = 44) {
 	return t === "touch" || t === "pen" ? Math.max(e, n) : e;
 }
-// ../gemini-lote3/packages/core/dist/diagram/edge-tools.js
+// packages/core/dist/diagram/edge-tools.js
 var O = (e) => `${e.nodeId}:${e.portId ?? ""}`;
 function k(e, t, n) {
 	let r = /* @__PURE__ */ new Set(), i = [t];
@@ -256,7 +256,7 @@ function A(e, t, n, r = {}, i) {
 	}
 	return { ok: !0 };
 }
-// ../gemini-lote3/packages/core/dist/diagram/attachment.js
+// packages/core/dist/diagram/attachment.js
 var j = [
 	"top",
 	"right",
@@ -349,8 +349,36 @@ function I(e, t = {}) {
 	let n = t.hidden ?? .25, r = t.simple ?? .6;
 	return e < n ? "hidden" : e < r ? "simple" : "full";
 }
+// packages/components/dist/components/diagram/transform-styles.js
+var L = e`
+  .tf-frame { fill: none; stroke: var(--war-diagram-selection); stroke-width: 1; stroke-dasharray: 4 2; pointer-events: none; }
+  .tf-handle { fill: var(--war-diagram-node-bg); stroke: var(--war-diagram-selection); stroke-width: 1.5; }
+  .tf-hit { fill: transparent; stroke: none; }
+  .tf-handle-group:focus-visible .tf-handle { stroke-width: 3; }
+  .tf-rotate-stem { stroke: var(--war-diagram-selection); pointer-events: none; }
+  .tf-rotate .tf-handle { cursor: grab; }
+  .tf-marquee { fill: var(--war-diagram-selection); fill-opacity: 0.12; stroke: var(--war-diagram-selection); stroke-dasharray: 4 2; pointer-events: none; }
+  .tf-lasso { fill: var(--war-diagram-selection); fill-opacity: 0.08; stroke: var(--war-diagram-selection); stroke-dasharray: 4 2; pointer-events: none; }
+  .tf-guide { stroke: var(--war-diagram-selection); stroke-width: 1; pointer-events: none; }
+  .tf-port { cursor: crosshair; }
+  .tf-port > :not(.tf-port-hit):not(text) { fill: var(--war-diagram-node-bg); stroke: var(--war-diagram-node-stroke); stroke-width: 1.5; }
+  .tf-port.dir-input > :not(.tf-port-hit):not(text) { stroke: var(--war-diagram-selection); }
+  .tf-port.hover > :not(.tf-port-hit):not(text), .tf-port.focused > :not(.tf-port-hit):not(text) { stroke: var(--war-diagram-selection); stroke-width: 3; }
+  .tf-port.valid > :not(.tf-port-hit):not(text) { fill: var(--war-diagram-selection); }
+  .tf-port.invalid { opacity: 0.35; }
+  .tf-port.full > :not(.tf-port-hit):not(text) { stroke-dasharray: 2 2; }
+  .tf-port-hit { fill: transparent; stroke: none; }
+  .tf-port-label { fill: var(--war-diagram-node-label); font-size: 10px; pointer-events: none; }
+  .tf-port-preview { stroke: var(--war-diagram-selection); stroke-width: 1.5; stroke-dasharray: 4 2; pointer-events: none; }
+  .tf-port-preview.invalid { opacity: 0.4; }
+  @media (prefers-reduced-motion: no-preference) { .tf-handle { transition: stroke-width 0.1s; } }
+`, R = 8;
+function z(e) {
+	let n = (e.size ?? R) / 2;
+	return e.shape === "square" ? t`<rect x=${-n} y=${-n} width=${n * 2} height=${n * 2}></rect>` : e.shape === "diamond" ? t`<polygon points=${`0,${-n} ${n},0 0,${n} ${-n},0`}></polygon>` : e.shape === "triangle" ? t`<polygon points=${`0,${-n} ${n},${n} ${-n},${n}`}></polygon>` : t`<circle r=${n}></circle>`;
+}
 // packages/components/dist/components/diagram/port-controller.js
-var L = 8, R = class {
+var B = class {
 	host;
 	options;
 	connect;
@@ -582,10 +610,6 @@ var L = 8, R = class {
 		let n = e.visibility ?? this.options?.visibility ?? "always";
 		return n === "hidden" ? !1 : n === "always" ? !0 : n === "hover" ? this.hoverNode === t.id || this.hoverPort === e.id : n === "selected" ? this.host.selectedIds.includes(t.id) : this.connect !== void 0 || this.kb !== void 0;
 	}
-	shape(e) {
-		let n = (e.size ?? L) / 2;
-		return e.shape === "square" ? t`<rect x=${-n} y=${-n} width=${n * 2} height=${n * 2}></rect>` : e.shape === "diamond" ? t`<polygon points=${`0,${-n} ${n},0 0,${n} ${-n},0`}></polygon>` : e.shape === "triangle" ? t`<polygon points=${`0,${-n} ${n},${n} ${-n},${n}`}></polygon>` : t`<circle r=${n}></circle>`;
-	}
 	render() {
 		let e = this.options;
 		if (!e) return [];
@@ -599,7 +623,7 @@ var L = 8, R = class {
 				let u = r(l, a), d = this.connect && this.connect.from.node.id !== "" ? this.ref(l.id, a.id) : void 0, f = "";
 				this.connect && e.highlightTargets !== !1 && d && (d.node.id !== this.connect.from.node.id || d.port.id !== this.connect.from.port.id) && (f = this.check(...this.oriented(this.connect.from, d)) ? " invalid" : " valid");
 				let p = this.kb && this.kb.nodeId === l.id && n(l)[this.kb.index]?.id === a.id, m = o(s, l.id, a.id), h = a.maxConnections !== void 0 && m >= a.maxConnections, g = `tf-port${f}${p ? " focused" : ""}${h ? " full" : ""}${this.hoverPort === a.id ? " hover" : ""} dir-${a.direction ?? "bidirectional"}`, _ = a.label && e.showLabels !== !1 && c === "full" ? t`<text class="tf-port-label" x=${a.side === "left" ? -8 : 8} y="3" text-anchor=${a.side === "left" ? "end" : "start"}>${a.label}</text>` : "";
-				return t`<g class=${g} part="port" data-node-id=${l.id} data-port-id=${a.id} data-side=${a.side ?? ""} role="button" aria-label=${i(l, a, s)} transform=${`translate(${u.x} ${u.y})`}><circle class="tf-port-hit" r="12"></circle>${e.render ? e.render(a, l) : this.shape(a)}${_}</g>`;
+				return t`<g class=${g} part="port" data-node-id=${l.id} data-port-id=${a.id} data-side=${a.side ?? ""} role="button" aria-label=${i(l, a, s)} transform=${`translate(${u.x} ${u.y})`}><circle class="tf-port-hit" r="12"></circle>${e.render ? e.render(a, l) : z(a)}${_}</g>`;
 			})}</g>`);
 		}
 		if (this.connect) {
@@ -608,34 +632,12 @@ var L = 8, R = class {
 		}
 		return a;
 	}
-}, z = e`
-  .tf-frame { fill: none; stroke: var(--war-diagram-selection); stroke-width: 1; stroke-dasharray: 4 2; pointer-events: none; }
-  .tf-handle { fill: var(--war-diagram-node-bg); stroke: var(--war-diagram-selection); stroke-width: 1.5; }
-  .tf-hit { fill: transparent; stroke: none; }
-  .tf-handle-group:focus-visible .tf-handle { stroke-width: 3; }
-  .tf-rotate-stem { stroke: var(--war-diagram-selection); pointer-events: none; }
-  .tf-rotate .tf-handle { cursor: grab; }
-  .tf-marquee { fill: var(--war-diagram-selection); fill-opacity: 0.12; stroke: var(--war-diagram-selection); stroke-dasharray: 4 2; pointer-events: none; }
-  .tf-lasso { fill: var(--war-diagram-selection); fill-opacity: 0.08; stroke: var(--war-diagram-selection); stroke-dasharray: 4 2; pointer-events: none; }
-  .tf-guide { stroke: var(--war-diagram-selection); stroke-width: 1; pointer-events: none; }
-  .tf-port { cursor: crosshair; }
-  .tf-port > :not(.tf-port-hit):not(text) { fill: var(--war-diagram-node-bg); stroke: var(--war-diagram-node-stroke); stroke-width: 1.5; }
-  .tf-port.dir-input > :not(.tf-port-hit):not(text) { stroke: var(--war-diagram-selection); }
-  .tf-port.hover > :not(.tf-port-hit):not(text), .tf-port.focused > :not(.tf-port-hit):not(text) { stroke: var(--war-diagram-selection); stroke-width: 3; }
-  .tf-port.valid > :not(.tf-port-hit):not(text) { fill: var(--war-diagram-selection); }
-  .tf-port.invalid { opacity: 0.35; }
-  .tf-port.full > :not(.tf-port-hit):not(text) { stroke-dasharray: 2 2; }
-  .tf-port-hit { fill: transparent; stroke: none; }
-  .tf-port-label { fill: var(--war-diagram-node-label); font-size: 10px; pointer-events: none; }
-  .tf-port-preview { stroke: var(--war-diagram-selection); stroke-width: 1.5; stroke-dasharray: 4 2; pointer-events: none; }
-  .tf-port-preview.invalid { opacity: 0.4; }
-  @media (prefers-reduced-motion: no-preference) { .tf-handle { transition: stroke-width 0.1s; } }
-`, B = (e) => ({
+}, V = (e) => ({
 	x: e.x,
 	y: e.y,
 	width: e.width,
 	height: e.height
-}), V = class {
+}), H = class {
 	host;
 	options = {};
 	gesture;
@@ -644,7 +646,7 @@ var L = 8, R = class {
 	keyMode = !1;
 	portController;
 	constructor(e) {
-		this.host = e, this.portController = new R(e);
+		this.host = e, this.portController = new B(e);
 	}
 	get active() {
 		return this.gesture !== void 0;
@@ -685,7 +687,7 @@ var L = 8, R = class {
 					recorded: !1
 				};
 			} else {
-				let i = new Map(t.map((e) => [e.id, B(e)])), a = w([...i.values()]);
+				let i = new Map(t.map((e) => [e.id, V(e)])), a = w([...i.values()]);
 				this.gesture = {
 					kind: "resize",
 					pointerId: e.pointerId,
@@ -739,7 +741,7 @@ var L = 8, R = class {
 			snap: r.resizeSnap
 		}), c = s;
 		if (this.guides = [], r.guides) {
-			let t = E(s, this.host.model.nodes.filter((t) => !e.start.has(t.id)).map(B), r.guideThreshold ?? 5);
+			let t = E(s, this.host.model.nodes.filter((t) => !e.start.has(t.id)).map(V), r.guideThreshold ?? 5);
 			this.guides = t.guides, t.dx && e.handle.includes("e") ? c = {
 				...c,
 				width: c.width + t.dx
@@ -778,11 +780,11 @@ var L = 8, R = class {
 	applyRotate(e, t, n) {
 		let r = this.host.model.getNode(e.id);
 		if (!r) return;
-		let i = n.shiftKey ? 15 : this.options.angleSnap ?? 0, a = C(x(B(r), t), i);
+		let i = n.shiftKey ? 15 : this.options.angleSnap ?? 0, a = C(x(V(r), t), i);
 		(!this.options.validate || this.options.validate({
 			id: r.id,
 			kind: "rotate",
-			rect: B(r),
+			rect: V(r),
 			rotation: a
 		})) && (e.recorded ||= (this.host.record(), !0), this.host.model.updateNode(r.id, { rotation: a }));
 	}
@@ -793,7 +795,7 @@ var L = 8, R = class {
 		if (this.gesture = void 0, this.guides = [], t.kind === "marquee" || t.kind === "lasso") {
 			let e = this.host.model.nodes.map((e) => ({
 				id: e.id,
-				...B(e)
+				...V(e)
 			})), n = t.kind === "marquee" ? f(e, l(t.origin, t.current), this.options.marqueeMode ?? "intersect") : m(e, h(t.points));
 			this.host.selectFromGesture(n, t.additive), this.host.emitTransform(t.kind === "marquee" ? "marquee-select" : "lasso-select", { ids: n });
 		} else {
@@ -820,7 +822,7 @@ var L = 8, R = class {
 		if (!t.length || !r && e.key.toLowerCase() !== "r") return !1;
 		this.host.record();
 		for (let n of t) if (r) {
-			let e = v(B(n), r[0] ? "e" : "s", r[0], r[1], this.limits(n));
+			let e = v(V(n), r[0] ? "e" : "s", r[0], r[1], this.limits(n));
 			this.host.model.updateNode(n.id, {
 				width: e.width,
 				height: e.height
@@ -841,7 +843,7 @@ var L = 8, R = class {
 		for (let e of this.guides) n.push(t`<line class="tf-guide" part="guide" x1=${e.axis === "x" ? e.position : e.from} x2=${e.axis === "x" ? e.position : e.to} y1=${e.axis === "x" ? e.from : e.position} y2=${e.axis === "x" ? e.to : e.position}></line>`);
 		let i = this.selectedNodes();
 		if ((e.handles || e.rotate || this.keyMode) && i.length && !this.host.readOnly && (i.length === 1 || e.groupTransform !== !1)) {
-			let r = i.length === 1 ? B(i[0]) : w(i.map(B)), a = i.length === 1 ? i[0].rotation ?? 0 : 0, o = Math.max(this.host.viewport.zoom, .01), s = (e.handleSize ?? 8) / o, l = D(e.handleSize ?? 8, this.pointerType, e.touchHandleSize ?? 44) / o, u = this.keyMode ? "0" : "-1", d = e.handles || this.keyMode ? c.map((e) => {
+			let r = i.length === 1 ? V(i[0]) : w(i.map(V)), a = i.length === 1 ? i[0].rotation ?? 0 : 0, o = Math.max(this.host.viewport.zoom, .01), s = (e.handleSize ?? 8) / o, l = D(e.handleSize ?? 8, this.pointerType, e.touchHandleSize ?? 44) / o, u = this.keyMode ? "0" : "-1", d = e.handles || this.keyMode ? c.map((e) => {
 				let n = y(r, e);
 				return t`<g class="tf-handle-group" part="resize-handle" data-handle=${e} role="button" tabindex=${u} aria-label=${b(e)}><circle class="tf-hit" cx=${n.x} cy=${n.y} r=${l / 2}></circle><rect class="tf-handle" x=${n.x - s / 2} y=${n.y - s / 2} width=${s} height=${s} data-cursor=${e}></rect></g>`;
 			}) : [], f = y(r, "n"), p = e.rotate && i.length === 1 ? t`<line class="tf-rotate-stem" x1=${f.x} y1=${f.y} x2=${f.x} y2=${f.y - 24 / o}></line><g class="tf-handle-group tf-rotate" part="rotate-handle" data-kind="rotate" role="button" tabindex=${u} aria-label="Rotate"><circle class="tf-hit" cx=${f.x} cy=${f.y - 24 / o} r=${l / 2}></circle><circle class="tf-handle" cx=${f.x} cy=${f.y - 24 / o} r=${s / 2}></circle></g>` : void 0;
@@ -849,36 +851,36 @@ var L = 8, R = class {
 		}
 		return this.portController.options = e.ports, n.push(...this.portController.render()), n;
 	}
-}, H = z, U = /* @__PURE__ */ new WeakMap();
-function W(e) {
-	let t = U.get(e);
-	return t || (t = new V(e), U.set(e, t)), t.options = e.transformOptions ?? {}, t;
-}
+}, U = L, W = /* @__PURE__ */ new WeakMap();
 function G(e) {
-	return W(e).render();
+	let t = W.get(e);
+	return t || (t = new H(e), W.set(e, t)), t.options = e.transformOptions ?? {}, t;
 }
-function K(e, t) {
-	return W(e).pointerDown(t);
+function K(e) {
+	return G(e).render();
 }
 function q(e, t) {
-	return W(e).pointerMove(t);
+	return G(e).pointerDown(t);
 }
 function J(e, t) {
-	return W(e).pointerUp(t);
+	return G(e).pointerMove(t);
 }
 function Y(e, t) {
-	return W(e).keyDown(t);
+	return G(e).pointerUp(t);
 }
-function X(e, t, n) {
-	let r = W(e);
+function X(e, t) {
+	return G(e).keyDown(t);
+}
+function Z(e, t, n) {
+	let r = G(e);
 	return r.portController.options = e.transformOptions?.ports, r.portController.addPort(t, n);
 }
-function Z(e, t, n, r) {
-	let i = W(e);
+function Q(e, t, n, r) {
+	let i = G(e);
 	return i.portController.options = e.transformOptions?.ports, i.portController.updatePort(t, n, r);
 }
-function Q(e, t, n) {
-	let r = W(e);
+function $(e, t, n) {
+	let r = G(e);
 	return r.portController.options = e.transformOptions?.ports, r.portController.removePort(t, n);
 }
-export { X as addPort, W as controllerFor, Y as keyDown, K as pointerDown, q as pointerMove, J as pointerUp, Q as removePort, G as render, H as styles, Z as updatePort };
+export { Z as addPort, G as controllerFor, X as keyDown, q as pointerDown, J as pointerMove, Y as pointerUp, $ as removePort, K as render, U as styles, Q as updatePort };

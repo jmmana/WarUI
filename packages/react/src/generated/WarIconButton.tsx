@@ -13,44 +13,6 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  icon?: string;
-  iconSet?: string;
-  filled?: boolean;
-  active?: boolean;
-  activeIcon?: string;
-  toggle?: boolean;
-  label?: string;
-  locale?: string | undefined;
-  numberingSystem?: string | undefined;
-  badgeFormat?:
-    'decimal' | 'compact' | 'percent' | 'currency' | 'unit' | undefined;
-  currency?: string | undefined;
-  unit?: string | undefined;
-  bidi?: 'isolate' | 'plaintext' | 'none' | undefined;
-  pseudoLocale?: boolean;
-  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined;
-  lineHeight?: number | undefined;
-  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
-  palette?: 'default' | 'sequential' | 'diverging' | 'categorical' | undefined;
-  fontScale?: number | undefined;
-  showLabel?: boolean;
-  labelPosition?: 'end' | 'start' | 'top' | 'bottom';
-  labelMinWidthPx?: number | undefined;
-  iconSize?: string | undefined;
-  color?: string | undefined;
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  tone?:
-    | 'primary'
-    | 'neutral'
-    | 'success'
-    | 'warning'
-    | 'danger'
-    | 'info'
-    | undefined;
-  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
-  shape?: 'circle' | 'rounded' | 'square' | 'pill';
-  mirror?: 'auto' | 'always' | 'never';
-  lazy?: boolean;
   image?: string | undefined;
   animation?: 'none' | 'spin' | 'bounce' | 'pulse' | 'shake';
   disabled?: boolean;
@@ -96,41 +58,49 @@ type NativeElement = HTMLElement & {
   touchTarget?: boolean;
   itemPosition?: number | undefined;
   itemCount?: number | undefined;
+  icon?: string;
+  iconSet?: string;
+  filled?: boolean;
+  active?: boolean;
+  activeIcon?: string;
+  toggle?: boolean;
+  label?: string;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  badgeFormat?:
+    'decimal' | 'compact' | 'percent' | 'currency' | 'unit' | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none' | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined;
+  lineHeight?: number | undefined;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  palette?: 'default' | 'sequential' | 'diverging' | 'categorical' | undefined;
+  fontScale?: number | undefined;
+  showLabel?: boolean;
+  labelPosition?: 'end' | 'start' | 'top' | 'bottom';
+  labelMinWidthPx?: number | undefined;
+  iconSize?: string | undefined;
+  color?: string | undefined;
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  tone?:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
+  shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  mirror?: 'auto' | 'always' | 'never';
+  lazy?: boolean;
   action?: (() => unknown) | undefined;
 };
 
 export interface WarIconButtonProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'icon'
-  | 'iconSet'
-  | 'filled'
-  | 'active'
-  | 'activeIcon'
-  | 'toggle'
-  | 'label'
-  | 'locale'
-  | 'numberingSystem'
-  | 'badgeFormat'
-  | 'currency'
-  | 'unit'
-  | 'bidi'
-  | 'pseudoLocale'
-  | 'writingMode'
-  | 'lineHeight'
-  | 'theme'
-  | 'palette'
-  | 'fontScale'
-  | 'showLabel'
-  | 'labelPosition'
-  | 'labelMinWidthPx'
-  | 'iconSize'
-  | 'color'
-  | 'size'
-  | 'tone'
-  | 'appearance'
-  | 'shape'
-  | 'mirror'
-  | 'lazy'
   | 'image'
   | 'animation'
   | 'disabled'
@@ -176,6 +146,36 @@ export interface WarIconButtonProps extends Omit<
   | 'touchTarget'
   | 'itemPosition'
   | 'itemCount'
+  | 'icon'
+  | 'iconSet'
+  | 'filled'
+  | 'active'
+  | 'activeIcon'
+  | 'toggle'
+  | 'label'
+  | 'locale'
+  | 'numberingSystem'
+  | 'badgeFormat'
+  | 'currency'
+  | 'unit'
+  | 'bidi'
+  | 'pseudoLocale'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'theme'
+  | 'palette'
+  | 'fontScale'
+  | 'showLabel'
+  | 'labelPosition'
+  | 'labelMinWidthPx'
+  | 'iconSize'
+  | 'color'
+  | 'size'
+  | 'tone'
+  | 'appearance'
+  | 'shape'
+  | 'mirror'
+  | 'lazy'
   | 'action'
   | 'onIconButtonClick'
   | 'onIconButtonToggle'
@@ -184,44 +184,6 @@ export interface WarIconButtonProps extends Omit<
   | 'tooltipContent'
   | 'emptyContent'
 > {
-  icon?: string;
-  iconSet?: string;
-  filled?: boolean;
-  active?: boolean;
-  activeIcon?: string;
-  toggle?: boolean;
-  label?: string;
-  locale?: string | undefined;
-  numberingSystem?: string | undefined;
-  badgeFormat?:
-    'decimal' | 'compact' | 'percent' | 'currency' | 'unit' | undefined;
-  currency?: string | undefined;
-  unit?: string | undefined;
-  bidi?: 'isolate' | 'plaintext' | 'none' | undefined;
-  pseudoLocale?: boolean;
-  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined;
-  lineHeight?: number | undefined;
-  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
-  palette?: 'default' | 'sequential' | 'diverging' | 'categorical' | undefined;
-  fontScale?: number | undefined;
-  showLabel?: boolean;
-  labelPosition?: 'end' | 'start' | 'top' | 'bottom';
-  labelMinWidthPx?: number | undefined;
-  iconSize?: string | undefined;
-  color?: string | undefined;
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  tone?:
-    | 'primary'
-    | 'neutral'
-    | 'success'
-    | 'warning'
-    | 'danger'
-    | 'info'
-    | undefined;
-  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
-  shape?: 'circle' | 'rounded' | 'square' | 'pill';
-  mirror?: 'auto' | 'always' | 'never';
-  lazy?: boolean;
   image?: string | undefined;
   animation?: 'none' | 'spin' | 'bounce' | 'pulse' | 'shake';
   disabled?: boolean;
@@ -267,6 +229,44 @@ export interface WarIconButtonProps extends Omit<
   touchTarget?: boolean;
   itemPosition?: number | undefined;
   itemCount?: number | undefined;
+  icon?: string;
+  iconSet?: string;
+  filled?: boolean;
+  active?: boolean;
+  activeIcon?: string;
+  toggle?: boolean;
+  label?: string;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  badgeFormat?:
+    'decimal' | 'compact' | 'percent' | 'currency' | 'unit' | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none' | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined;
+  lineHeight?: number | undefined;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  palette?: 'default' | 'sequential' | 'diverging' | 'categorical' | undefined;
+  fontScale?: number | undefined;
+  showLabel?: boolean;
+  labelPosition?: 'end' | 'start' | 'top' | 'bottom';
+  labelMinWidthPx?: number | undefined;
+  iconSize?: string | undefined;
+  color?: string | undefined;
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  tone?:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
+  shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  mirror?: 'auto' | 'always' | 'never';
+  lazy?: boolean;
   action?: (() => unknown) | undefined;
   onIconButtonClick?: (event: CustomEvent<{ type: string }>) => void;
   onIconButtonToggle?: (event: CustomEvent<{ active: boolean }>) => void;
@@ -283,36 +283,6 @@ export interface WarIconButtonProps extends Omit<
 export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
   function WarIconButton(
     {
-      icon,
-      iconSet,
-      filled,
-      active,
-      activeIcon,
-      toggle,
-      label,
-      locale,
-      numberingSystem,
-      badgeFormat,
-      currency,
-      unit,
-      bidi,
-      pseudoLocale,
-      writingMode,
-      lineHeight,
-      theme,
-      palette,
-      fontScale,
-      showLabel,
-      labelPosition,
-      labelMinWidthPx,
-      iconSize,
-      color,
-      size,
-      tone,
-      appearance,
-      shape,
-      mirror,
-      lazy,
       image,
       animation,
       disabled,
@@ -358,6 +328,36 @@ export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
       touchTarget,
       itemPosition,
       itemCount,
+      icon,
+      iconSet,
+      filled,
+      active,
+      activeIcon,
+      toggle,
+      label,
+      locale,
+      numberingSystem,
+      badgeFormat,
+      currency,
+      unit,
+      bidi,
+      pseudoLocale,
+      writingMode,
+      lineHeight,
+      theme,
+      palette,
+      fontScale,
+      showLabel,
+      labelPosition,
+      labelMinWidthPx,
+      iconSize,
+      color,
+      size,
+      tone,
+      appearance,
+      shape,
+      mirror,
+      lazy,
       action,
       onIconButtonClick,
       onIconButtonToggle,
@@ -376,36 +376,6 @@ export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (icon !== undefined) node.icon = icon;
-      if (iconSet !== undefined) node.iconSet = iconSet;
-      if (filled !== undefined) node.filled = filled;
-      if (active !== undefined) node.active = active;
-      if (activeIcon !== undefined) node.activeIcon = activeIcon;
-      if (toggle !== undefined) node.toggle = toggle;
-      if (label !== undefined) node.label = label;
-      if (locale !== undefined) node.locale = locale;
-      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
-      if (badgeFormat !== undefined) node.badgeFormat = badgeFormat;
-      if (currency !== undefined) node.currency = currency;
-      if (unit !== undefined) node.unit = unit;
-      if (bidi !== undefined) node.bidi = bidi;
-      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
-      if (writingMode !== undefined) node.writingMode = writingMode;
-      if (lineHeight !== undefined) node.lineHeight = lineHeight;
-      if (theme !== undefined) node.theme = theme;
-      if (palette !== undefined) node.palette = palette;
-      if (fontScale !== undefined) node.fontScale = fontScale;
-      if (showLabel !== undefined) node.showLabel = showLabel;
-      if (labelPosition !== undefined) node.labelPosition = labelPosition;
-      if (labelMinWidthPx !== undefined) node.labelMinWidthPx = labelMinWidthPx;
-      if (iconSize !== undefined) node.iconSize = iconSize;
-      if (color !== undefined) node.color = color;
-      if (size !== undefined) node.size = size;
-      if (tone !== undefined) node.tone = tone;
-      if (appearance !== undefined) node.appearance = appearance;
-      if (shape !== undefined) node.shape = shape;
-      if (mirror !== undefined) node.mirror = mirror;
-      if (lazy !== undefined) node.lazy = lazy;
       if (image !== undefined) node.image = image;
       if (animation !== undefined) node.animation = animation;
       if (disabled !== undefined) node.disabled = disabled;
@@ -453,6 +423,36 @@ export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
       if (touchTarget !== undefined) node.touchTarget = touchTarget;
       if (itemPosition !== undefined) node.itemPosition = itemPosition;
       if (itemCount !== undefined) node.itemCount = itemCount;
+      if (icon !== undefined) node.icon = icon;
+      if (iconSet !== undefined) node.iconSet = iconSet;
+      if (filled !== undefined) node.filled = filled;
+      if (active !== undefined) node.active = active;
+      if (activeIcon !== undefined) node.activeIcon = activeIcon;
+      if (toggle !== undefined) node.toggle = toggle;
+      if (label !== undefined) node.label = label;
+      if (locale !== undefined) node.locale = locale;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (badgeFormat !== undefined) node.badgeFormat = badgeFormat;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (bidi !== undefined) node.bidi = bidi;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (theme !== undefined) node.theme = theme;
+      if (palette !== undefined) node.palette = palette;
+      if (fontScale !== undefined) node.fontScale = fontScale;
+      if (showLabel !== undefined) node.showLabel = showLabel;
+      if (labelPosition !== undefined) node.labelPosition = labelPosition;
+      if (labelMinWidthPx !== undefined) node.labelMinWidthPx = labelMinWidthPx;
+      if (iconSize !== undefined) node.iconSize = iconSize;
+      if (color !== undefined) node.color = color;
+      if (size !== undefined) node.size = size;
+      if (tone !== undefined) node.tone = tone;
+      if (appearance !== undefined) node.appearance = appearance;
+      if (shape !== undefined) node.shape = shape;
+      if (mirror !== undefined) node.mirror = mirror;
+      if (lazy !== undefined) node.lazy = lazy;
       if (action !== undefined) node.action = action;
       const handleonIconButtonClick = (event: Event) => {
         onIconButtonClick?.(event as CustomEvent<{ type: string }>);

@@ -39,7 +39,7 @@ function o(e, a) {
 	return t`
     ${e.checklist.length ? t`<fieldset class="checklist">
             <legend>
-              ${r(o.language, o.result("api").selected.length, a.item, a.items)}
+              ${r(o.language, o.getResult("api").selected.length, a.item, a.items)}
             </legend>
             ${e.checklist.map((e) => t`<label class="check"
                   ><input
@@ -89,9 +89,9 @@ function o(e, a) {
             ><input
               type="checkbox"
               data-guard="ack"
-              .checked=${o.ticked}
+              .checked=${o.isTicked}
               @change=${(e) => {
-		o.ticked = e.target.checked, o.requestUpdate();
+		o.isTicked = e.target.checked, o.requestUpdate();
 	}}
             />${e.requireCheckbox}</label
           >` : n}
@@ -99,9 +99,9 @@ function o(e, a) {
             ><input
               type="checkbox"
               data-guard="remember"
-              .checked=${o.remember}
+              .checked=${o.isRemember}
               @change=${(e) => {
-		o.remember = e.target.checked;
+		o.isRemember = e.target.checked;
 	}}
             />${e.rememberLabel}</label
           >` : n}

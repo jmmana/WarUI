@@ -23,6 +23,90 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  loadData?: CascadingLoader | undefined;
+  remoteSearch?:
+    | ((
+        text: string,
+        signal: AbortSignal,
+      ) => Promise<readonly unknown[]> | readonly unknown[])
+    | undefined;
+  searchDelay?: number;
+  cache?: boolean;
+  cacheTtl?: number;
+  maxConcurrent?: number;
+  mode?: 'popup' | 'stepped';
+  resetOnChange?: boolean;
+  virtualize?: boolean;
+  rowHeight?: number;
+  overscan?: number;
+  messages?: CascadingMessageOverrides | undefined;
+  locale?: string;
+  dir?: string;
+  mirrorArrows?: boolean;
+  theme?: string;
+  density?: string;
+  motion?: string;
+  announce?: boolean;
+  brandColor?: string | undefined;
+  labelLocale?: string | undefined;
+  testMode?: boolean;
+  error?: unknown;
+  emptyTemplate?: (() => WarCascadingSelectTemplateResult | string) | undefined;
+  errorTemplate?:
+    ((error: unknown) => WarCascadingSelectTemplateResult | string) | undefined;
+  optionTemplate?:
+    | ((node: CascadingNode) => WarCascadingSelectTemplateResult | string)
+    | undefined;
+  state?: number;
+  separator?: string;
+  clearable?: boolean;
+  required?: boolean;
+  validators?:
+    readonly ((value: unknown) => string | null | undefined)[] | undefined;
+  name?: string;
+  disabled?: boolean;
+  readOnly?: boolean;
+  placeholder?: string | undefined;
+  label?: string;
+  size?: string;
+  variant?: string;
+  block?: boolean;
+  status?: string;
+  statusMessage?: string;
+  showPath?: boolean;
+  displayMode?: 'path' | 'leaf';
+  displayRender?:
+    ((labels: string[], nodes: CascadingNode[]) => string) | undefined;
+  formatPath?: ((labels: string[]) => string) | undefined;
+  levelFormat?: ((label: string, level: number) => string) | undefined;
+  tagMode?: 'path' | 'leaf' | 'text';
+  maxTagCount?: number | string | undefined;
+  truncate?: boolean;
+  wrap?: boolean;
+  maxLines?: number | undefined;
+  showSearch?: boolean;
+  highlight?: boolean;
+  ignoreCase?: boolean;
+  ignoreAccents?: boolean;
+  resultPath?: boolean;
+  resultSeparator?: string;
+  filter?: CascadingSearchOptions['filter'];
+  fuzzy?: boolean;
+  searchFields?: CascadingSearchOptions['fields'];
+  searchLeavesOnly?: boolean;
+  resultLimit?: number | undefined;
+  sortResults?: boolean;
+  typeAhead?: boolean;
+  typeAheadDelay?: number;
+  pageSize?: number;
+  keepSearch?: boolean;
+  selectAllMatches?: boolean;
+  escapeBehavior?: 'close' | 'back';
+  enterBehavior?: 'select' | 'expand';
+  keymap?: Record<string, string> | undefined;
+  focusModel?: 'descendant' | 'roving';
+  focusOnOpen?: 'search' | 'list' | 'field';
+  returnFocus?: boolean;
   options?: readonly unknown[];
   fieldNames?: CascadingFieldNames | undefined;
   labelField?: CascadingAccessor | undefined;
@@ -91,95 +175,85 @@ type NativeElement = HTMLElement & {
   resolveValue?:
     | ((value: unknown) => Promise<readonly unknown[]> | readonly unknown[])
     | undefined;
-  separator?: string;
-  clearable?: boolean;
-  required?: boolean;
-  validators?:
-    readonly ((value: unknown) => string | null | undefined)[] | undefined;
-  name?: string;
-  disabled?: boolean;
-  readOnly?: boolean;
-  placeholder?: string | undefined;
-  label?: string;
-  size?: string;
-  variant?: string;
-  block?: boolean;
-  status?: string;
-  statusMessage?: string;
-  showPath?: boolean;
-  displayMode?: 'path' | 'leaf';
-  displayRender?:
-    ((labels: string[], nodes: CascadingNode[]) => string) | undefined;
-  formatPath?: ((labels: string[]) => string) | undefined;
-  levelFormat?: ((label: string, level: number) => string) | undefined;
-  tagMode?: 'path' | 'leaf' | 'text';
-  maxTagCount?: number | string | undefined;
-  truncate?: boolean;
-  wrap?: boolean;
-  maxLines?: number | undefined;
-  showSearch?: boolean;
-  highlight?: boolean;
-  ignoreCase?: boolean;
-  ignoreAccents?: boolean;
-  resultPath?: boolean;
-  resultSeparator?: string;
-  filter?: CascadingSearchOptions['filter'];
-  fuzzy?: boolean;
-  searchFields?: CascadingSearchOptions['fields'];
-  searchLeavesOnly?: boolean;
-  resultLimit?: number | undefined;
-  sortResults?: boolean;
-  typeAhead?: boolean;
-  typeAheadDelay?: number;
-  pageSize?: number;
-  keepSearch?: boolean;
-  selectAllMatches?: boolean;
-  escapeBehavior?: 'close' | 'back';
-  enterBehavior?: 'select' | 'expand';
-  keymap?: Record<string, string> | undefined;
-  focusModel?: 'descendant' | 'roving';
-  focusOnOpen?: 'search' | 'list' | 'field';
-  returnFocus?: boolean;
-  loadData?: CascadingLoader | undefined;
-  remoteSearch?:
-    | ((
-        text: string,
-        signal: AbortSignal,
-      ) => Promise<readonly unknown[]> | readonly unknown[])
-    | undefined;
-  searchDelay?: number;
-  cache?: boolean;
-  cacheTtl?: number;
-  maxConcurrent?: number;
-  mode?: 'popup' | 'stepped';
-  resetOnChange?: boolean;
-  virtualize?: boolean;
-  rowHeight?: number;
-  overscan?: number;
-  messages?: CascadingMessageOverrides | undefined;
-  locale?: string;
-  dir?: string;
-  mirrorArrows?: boolean;
-  theme?: string;
-  density?: string;
-  motion?: string;
-  announce?: boolean;
-  brandColor?: string | undefined;
-  labelLocale?: string | undefined;
-  testMode?: boolean;
-  error?: unknown;
-  emptyTemplate?: (() => WarCascadingSelectTemplateResult | string) | undefined;
-  errorTemplate?:
-    ((error: unknown) => WarCascadingSelectTemplateResult | string) | undefined;
-  optionTemplate?:
-    | ((node: CascadingNode) => WarCascadingSelectTemplateResult | string)
-    | undefined;
-  state?: number;
   serialize?: ((node: CascadingNode) => string) | undefined;
 };
 
 export interface WarCascadingSelectProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'loadData'
+  | 'remoteSearch'
+  | 'searchDelay'
+  | 'cache'
+  | 'cacheTtl'
+  | 'maxConcurrent'
+  | 'mode'
+  | 'resetOnChange'
+  | 'virtualize'
+  | 'rowHeight'
+  | 'overscan'
+  | 'messages'
+  | 'locale'
+  | 'dir'
+  | 'mirrorArrows'
+  | 'theme'
+  | 'density'
+  | 'motion'
+  | 'announce'
+  | 'brandColor'
+  | 'labelLocale'
+  | 'testMode'
+  | 'error'
+  | 'emptyTemplate'
+  | 'errorTemplate'
+  | 'optionTemplate'
+  | 'state'
+  | 'separator'
+  | 'clearable'
+  | 'required'
+  | 'validators'
+  | 'name'
+  | 'disabled'
+  | 'readOnly'
+  | 'placeholder'
+  | 'label'
+  | 'size'
+  | 'variant'
+  | 'block'
+  | 'status'
+  | 'statusMessage'
+  | 'showPath'
+  | 'displayMode'
+  | 'displayRender'
+  | 'formatPath'
+  | 'levelFormat'
+  | 'tagMode'
+  | 'maxTagCount'
+  | 'truncate'
+  | 'wrap'
+  | 'maxLines'
+  | 'showSearch'
+  | 'highlight'
+  | 'ignoreCase'
+  | 'ignoreAccents'
+  | 'resultPath'
+  | 'resultSeparator'
+  | 'filter'
+  | 'fuzzy'
+  | 'searchFields'
+  | 'searchLeavesOnly'
+  | 'resultLimit'
+  | 'sortResults'
+  | 'typeAhead'
+  | 'typeAheadDelay'
+  | 'pageSize'
+  | 'keepSearch'
+  | 'selectAllMatches'
+  | 'escapeBehavior'
+  | 'enterBehavior'
+  | 'keymap'
+  | 'focusModel'
+  | 'focusOnOpen'
+  | 'returnFocus'
   | 'options'
   | 'fieldNames'
   | 'labelField'
@@ -245,80 +319,6 @@ export interface WarCascadingSelectProps extends Omit<
   | 'maxSelected'
   | 'showSelectAll'
   | 'resolveValue'
-  | 'separator'
-  | 'clearable'
-  | 'required'
-  | 'validators'
-  | 'name'
-  | 'disabled'
-  | 'readOnly'
-  | 'placeholder'
-  | 'label'
-  | 'size'
-  | 'variant'
-  | 'block'
-  | 'status'
-  | 'statusMessage'
-  | 'showPath'
-  | 'displayMode'
-  | 'displayRender'
-  | 'formatPath'
-  | 'levelFormat'
-  | 'tagMode'
-  | 'maxTagCount'
-  | 'truncate'
-  | 'wrap'
-  | 'maxLines'
-  | 'showSearch'
-  | 'highlight'
-  | 'ignoreCase'
-  | 'ignoreAccents'
-  | 'resultPath'
-  | 'resultSeparator'
-  | 'filter'
-  | 'fuzzy'
-  | 'searchFields'
-  | 'searchLeavesOnly'
-  | 'resultLimit'
-  | 'sortResults'
-  | 'typeAhead'
-  | 'typeAheadDelay'
-  | 'pageSize'
-  | 'keepSearch'
-  | 'selectAllMatches'
-  | 'escapeBehavior'
-  | 'enterBehavior'
-  | 'keymap'
-  | 'focusModel'
-  | 'focusOnOpen'
-  | 'returnFocus'
-  | 'loadData'
-  | 'remoteSearch'
-  | 'searchDelay'
-  | 'cache'
-  | 'cacheTtl'
-  | 'maxConcurrent'
-  | 'mode'
-  | 'resetOnChange'
-  | 'virtualize'
-  | 'rowHeight'
-  | 'overscan'
-  | 'messages'
-  | 'locale'
-  | 'dir'
-  | 'mirrorArrows'
-  | 'theme'
-  | 'density'
-  | 'motion'
-  | 'announce'
-  | 'brandColor'
-  | 'labelLocale'
-  | 'testMode'
-  | 'error'
-  | 'emptyTemplate'
-  | 'errorTemplate'
-  | 'optionTemplate'
-  | 'state'
   | 'serialize'
   | 'onChange'
   | 'onExpand'
@@ -329,6 +329,90 @@ export interface WarCascadingSelectProps extends Omit<
   | 'onLoaderror'
   | 'onLimitreached'
 > {
+  loadData?: CascadingLoader | undefined;
+  remoteSearch?:
+    | ((
+        text: string,
+        signal: AbortSignal,
+      ) => Promise<readonly unknown[]> | readonly unknown[])
+    | undefined;
+  searchDelay?: number;
+  cache?: boolean;
+  cacheTtl?: number;
+  maxConcurrent?: number;
+  mode?: 'popup' | 'stepped';
+  resetOnChange?: boolean;
+  virtualize?: boolean;
+  rowHeight?: number;
+  overscan?: number;
+  messages?: CascadingMessageOverrides | undefined;
+  locale?: string;
+  dir?: string;
+  mirrorArrows?: boolean;
+  theme?: string;
+  density?: string;
+  motion?: string;
+  announce?: boolean;
+  brandColor?: string | undefined;
+  labelLocale?: string | undefined;
+  testMode?: boolean;
+  error?: unknown;
+  emptyTemplate?: (() => WarCascadingSelectTemplateResult | string) | undefined;
+  errorTemplate?:
+    ((error: unknown) => WarCascadingSelectTemplateResult | string) | undefined;
+  optionTemplate?:
+    | ((node: CascadingNode) => WarCascadingSelectTemplateResult | string)
+    | undefined;
+  state?: number;
+  separator?: string;
+  clearable?: boolean;
+  required?: boolean;
+  validators?:
+    readonly ((value: unknown) => string | null | undefined)[] | undefined;
+  name?: string;
+  disabled?: boolean;
+  readOnly?: boolean;
+  placeholder?: string | undefined;
+  label?: string;
+  size?: string;
+  variant?: string;
+  block?: boolean;
+  status?: string;
+  statusMessage?: string;
+  showPath?: boolean;
+  displayMode?: 'path' | 'leaf';
+  displayRender?:
+    ((labels: string[], nodes: CascadingNode[]) => string) | undefined;
+  formatPath?: ((labels: string[]) => string) | undefined;
+  levelFormat?: ((label: string, level: number) => string) | undefined;
+  tagMode?: 'path' | 'leaf' | 'text';
+  maxTagCount?: number | string | undefined;
+  truncate?: boolean;
+  wrap?: boolean;
+  maxLines?: number | undefined;
+  showSearch?: boolean;
+  highlight?: boolean;
+  ignoreCase?: boolean;
+  ignoreAccents?: boolean;
+  resultPath?: boolean;
+  resultSeparator?: string;
+  filter?: CascadingSearchOptions['filter'];
+  fuzzy?: boolean;
+  searchFields?: CascadingSearchOptions['fields'];
+  searchLeavesOnly?: boolean;
+  resultLimit?: number | undefined;
+  sortResults?: boolean;
+  typeAhead?: boolean;
+  typeAheadDelay?: number;
+  pageSize?: number;
+  keepSearch?: boolean;
+  selectAllMatches?: boolean;
+  escapeBehavior?: 'close' | 'back';
+  enterBehavior?: 'select' | 'expand';
+  keymap?: Record<string, string> | undefined;
+  focusModel?: 'descendant' | 'roving';
+  focusOnOpen?: 'search' | 'list' | 'field';
+  returnFocus?: boolean;
   options?: readonly unknown[];
   fieldNames?: CascadingFieldNames | undefined;
   labelField?: CascadingAccessor | undefined;
@@ -397,90 +481,6 @@ export interface WarCascadingSelectProps extends Omit<
   resolveValue?:
     | ((value: unknown) => Promise<readonly unknown[]> | readonly unknown[])
     | undefined;
-  separator?: string;
-  clearable?: boolean;
-  required?: boolean;
-  validators?:
-    readonly ((value: unknown) => string | null | undefined)[] | undefined;
-  name?: string;
-  disabled?: boolean;
-  readOnly?: boolean;
-  placeholder?: string | undefined;
-  label?: string;
-  size?: string;
-  variant?: string;
-  block?: boolean;
-  status?: string;
-  statusMessage?: string;
-  showPath?: boolean;
-  displayMode?: 'path' | 'leaf';
-  displayRender?:
-    ((labels: string[], nodes: CascadingNode[]) => string) | undefined;
-  formatPath?: ((labels: string[]) => string) | undefined;
-  levelFormat?: ((label: string, level: number) => string) | undefined;
-  tagMode?: 'path' | 'leaf' | 'text';
-  maxTagCount?: number | string | undefined;
-  truncate?: boolean;
-  wrap?: boolean;
-  maxLines?: number | undefined;
-  showSearch?: boolean;
-  highlight?: boolean;
-  ignoreCase?: boolean;
-  ignoreAccents?: boolean;
-  resultPath?: boolean;
-  resultSeparator?: string;
-  filter?: CascadingSearchOptions['filter'];
-  fuzzy?: boolean;
-  searchFields?: CascadingSearchOptions['fields'];
-  searchLeavesOnly?: boolean;
-  resultLimit?: number | undefined;
-  sortResults?: boolean;
-  typeAhead?: boolean;
-  typeAheadDelay?: number;
-  pageSize?: number;
-  keepSearch?: boolean;
-  selectAllMatches?: boolean;
-  escapeBehavior?: 'close' | 'back';
-  enterBehavior?: 'select' | 'expand';
-  keymap?: Record<string, string> | undefined;
-  focusModel?: 'descendant' | 'roving';
-  focusOnOpen?: 'search' | 'list' | 'field';
-  returnFocus?: boolean;
-  loadData?: CascadingLoader | undefined;
-  remoteSearch?:
-    | ((
-        text: string,
-        signal: AbortSignal,
-      ) => Promise<readonly unknown[]> | readonly unknown[])
-    | undefined;
-  searchDelay?: number;
-  cache?: boolean;
-  cacheTtl?: number;
-  maxConcurrent?: number;
-  mode?: 'popup' | 'stepped';
-  resetOnChange?: boolean;
-  virtualize?: boolean;
-  rowHeight?: number;
-  overscan?: number;
-  messages?: CascadingMessageOverrides | undefined;
-  locale?: string;
-  dir?: string;
-  mirrorArrows?: boolean;
-  theme?: string;
-  density?: string;
-  motion?: string;
-  announce?: boolean;
-  brandColor?: string | undefined;
-  labelLocale?: string | undefined;
-  testMode?: boolean;
-  error?: unknown;
-  emptyTemplate?: (() => WarCascadingSelectTemplateResult | string) | undefined;
-  errorTemplate?:
-    ((error: unknown) => WarCascadingSelectTemplateResult | string) | undefined;
-  optionTemplate?:
-    | ((node: CascadingNode) => WarCascadingSelectTemplateResult | string)
-    | undefined;
-  state?: number;
   serialize?: ((node: CascadingNode) => string) | undefined;
   onChange?: (event: CustomEvent) => void;
   onExpand?: (event: CustomEvent) => void;
@@ -497,6 +497,80 @@ export const WarCascadingSelect = forwardRef<
   WarCascadingSelectProps
 >(function WarCascadingSelect(
   {
+    loadData,
+    remoteSearch,
+    searchDelay,
+    cache,
+    cacheTtl,
+    maxConcurrent,
+    mode,
+    resetOnChange,
+    virtualize,
+    rowHeight,
+    overscan,
+    messages,
+    locale,
+    dir,
+    mirrorArrows,
+    theme,
+    density,
+    motion,
+    announce,
+    brandColor,
+    labelLocale,
+    testMode,
+    error,
+    emptyTemplate,
+    errorTemplate,
+    optionTemplate,
+    state,
+    separator,
+    clearable,
+    required,
+    validators,
+    name,
+    disabled,
+    readOnly,
+    placeholder,
+    label,
+    size,
+    variant,
+    block,
+    status,
+    statusMessage,
+    showPath,
+    displayMode,
+    displayRender,
+    formatPath,
+    levelFormat,
+    tagMode,
+    maxTagCount,
+    truncate,
+    wrap,
+    maxLines,
+    showSearch,
+    highlight,
+    ignoreCase,
+    ignoreAccents,
+    resultPath,
+    resultSeparator,
+    filter,
+    fuzzy,
+    searchFields,
+    searchLeavesOnly,
+    resultLimit,
+    sortResults,
+    typeAhead,
+    typeAheadDelay,
+    pageSize,
+    keepSearch,
+    selectAllMatches,
+    escapeBehavior,
+    enterBehavior,
+    keymap,
+    focusModel,
+    focusOnOpen,
+    returnFocus,
     options,
     fieldNames,
     labelField,
@@ -562,80 +636,6 @@ export const WarCascadingSelect = forwardRef<
     maxSelected,
     showSelectAll,
     resolveValue,
-    separator,
-    clearable,
-    required,
-    validators,
-    name,
-    disabled,
-    readOnly,
-    placeholder,
-    label,
-    size,
-    variant,
-    block,
-    status,
-    statusMessage,
-    showPath,
-    displayMode,
-    displayRender,
-    formatPath,
-    levelFormat,
-    tagMode,
-    maxTagCount,
-    truncate,
-    wrap,
-    maxLines,
-    showSearch,
-    highlight,
-    ignoreCase,
-    ignoreAccents,
-    resultPath,
-    resultSeparator,
-    filter,
-    fuzzy,
-    searchFields,
-    searchLeavesOnly,
-    resultLimit,
-    sortResults,
-    typeAhead,
-    typeAheadDelay,
-    pageSize,
-    keepSearch,
-    selectAllMatches,
-    escapeBehavior,
-    enterBehavior,
-    keymap,
-    focusModel,
-    focusOnOpen,
-    returnFocus,
-    loadData,
-    remoteSearch,
-    searchDelay,
-    cache,
-    cacheTtl,
-    maxConcurrent,
-    mode,
-    resetOnChange,
-    virtualize,
-    rowHeight,
-    overscan,
-    messages,
-    locale,
-    dir,
-    mirrorArrows,
-    theme,
-    density,
-    motion,
-    announce,
-    brandColor,
-    labelLocale,
-    testMode,
-    error,
-    emptyTemplate,
-    errorTemplate,
-    optionTemplate,
-    state,
     serialize,
     onChange,
     onExpand,
@@ -655,6 +655,82 @@ export const WarCascadingSelect = forwardRef<
   useLayoutEffect(() => {
     const node = element.current;
     if (!node) return;
+    if (loadData !== undefined) node.loadData = loadData;
+    if (remoteSearch !== undefined) node.remoteSearch = remoteSearch;
+    if (searchDelay !== undefined) node.searchDelay = searchDelay;
+    if (cache !== undefined) node.cache = cache;
+    if (cacheTtl !== undefined) node.cacheTtl = cacheTtl;
+    if (maxConcurrent !== undefined) node.maxConcurrent = maxConcurrent;
+    if (mode !== undefined) node.mode = mode;
+    if (resetOnChange !== undefined) node.resetOnChange = resetOnChange;
+    if (virtualize !== undefined) node.virtualize = virtualize;
+    if (rowHeight !== undefined) node.rowHeight = rowHeight;
+    if (overscan !== undefined) node.overscan = overscan;
+    if (messages !== undefined) node.messages = messages;
+    if (locale !== undefined) node.locale = locale;
+    if (dir !== undefined) node.dir = dir;
+    if (mirrorArrows !== undefined) node.mirrorArrows = mirrorArrows;
+    if (theme !== undefined) node.theme = theme;
+    if (density !== undefined) node.density = density;
+    if (motion !== undefined) node.motion = motion;
+    if (announce !== undefined) node.announce = announce;
+    if (brandColor !== undefined) node.brandColor = brandColor;
+    if (labelLocale !== undefined) node.labelLocale = labelLocale;
+    if (testMode !== undefined) node.testMode = testMode;
+    if (error !== undefined) node.error = error;
+    if (emptyTemplate !== undefined) node.emptyTemplate = emptyTemplate;
+    if (errorTemplate !== undefined) node.errorTemplate = errorTemplate;
+    if (optionTemplate !== undefined) node.optionTemplate = optionTemplate;
+    if (state !== undefined) node.state = state;
+    if (separator !== undefined) node.separator = separator;
+    if (clearable !== undefined) node.clearable = clearable;
+    if (required !== undefined) node.required = required;
+    if (validators !== undefined) node.validators = validators;
+    if (name !== undefined) node.name = name;
+    if (disabled !== undefined) node.disabled = disabled;
+    if (readOnly !== undefined) node.readOnly = readOnly;
+    if (placeholder !== undefined) node.placeholder = placeholder;
+    if (label !== undefined) node.label = label;
+    if (size !== undefined) node.size = size;
+    if (variant !== undefined) node.variant = variant;
+    if (block !== undefined) node.block = block;
+    if (status !== undefined) node.status = status;
+    if (statusMessage !== undefined) node.statusMessage = statusMessage;
+    if (showPath !== undefined) node.showPath = showPath;
+    if (displayMode !== undefined) node.displayMode = displayMode;
+    if (displayRender !== undefined) node.displayRender = displayRender;
+    if (formatPath !== undefined) node.formatPath = formatPath;
+    if (levelFormat !== undefined) node.levelFormat = levelFormat;
+    if (tagMode !== undefined) node.tagMode = tagMode;
+    if (maxTagCount !== undefined) node.maxTagCount = maxTagCount;
+    if (truncate !== undefined) node.truncate = truncate;
+    if (wrap !== undefined) node.wrap = wrap;
+    if (maxLines !== undefined) node.maxLines = maxLines;
+    if (showSearch !== undefined) node.showSearch = showSearch;
+    if (highlight !== undefined) node.highlight = highlight;
+    if (ignoreCase !== undefined) node.ignoreCase = ignoreCase;
+    if (ignoreAccents !== undefined) node.ignoreAccents = ignoreAccents;
+    if (resultPath !== undefined) node.resultPath = resultPath;
+    if (resultSeparator !== undefined) node.resultSeparator = resultSeparator;
+    if (filter !== undefined) node.filter = filter;
+    if (fuzzy !== undefined) node.fuzzy = fuzzy;
+    if (searchFields !== undefined) node.searchFields = searchFields;
+    if (searchLeavesOnly !== undefined)
+      node.searchLeavesOnly = searchLeavesOnly;
+    if (resultLimit !== undefined) node.resultLimit = resultLimit;
+    if (sortResults !== undefined) node.sortResults = sortResults;
+    if (typeAhead !== undefined) node.typeAhead = typeAhead;
+    if (typeAheadDelay !== undefined) node.typeAheadDelay = typeAheadDelay;
+    if (pageSize !== undefined) node.pageSize = pageSize;
+    if (keepSearch !== undefined) node.keepSearch = keepSearch;
+    if (selectAllMatches !== undefined)
+      node.selectAllMatches = selectAllMatches;
+    if (escapeBehavior !== undefined) node.escapeBehavior = escapeBehavior;
+    if (enterBehavior !== undefined) node.enterBehavior = enterBehavior;
+    if (keymap !== undefined) node.keymap = keymap;
+    if (focusModel !== undefined) node.focusModel = focusModel;
+    if (focusOnOpen !== undefined) node.focusOnOpen = focusOnOpen;
+    if (returnFocus !== undefined) node.returnFocus = returnFocus;
     if (options !== undefined) node.options = options;
     if (fieldNames !== undefined) node.fieldNames = fieldNames;
     if (labelField !== undefined) node.labelField = labelField;
@@ -722,82 +798,6 @@ export const WarCascadingSelect = forwardRef<
     if (maxSelected !== undefined) node.maxSelected = maxSelected;
     if (showSelectAll !== undefined) node.showSelectAll = showSelectAll;
     if (resolveValue !== undefined) node.resolveValue = resolveValue;
-    if (separator !== undefined) node.separator = separator;
-    if (clearable !== undefined) node.clearable = clearable;
-    if (required !== undefined) node.required = required;
-    if (validators !== undefined) node.validators = validators;
-    if (name !== undefined) node.name = name;
-    if (disabled !== undefined) node.disabled = disabled;
-    if (readOnly !== undefined) node.readOnly = readOnly;
-    if (placeholder !== undefined) node.placeholder = placeholder;
-    if (label !== undefined) node.label = label;
-    if (size !== undefined) node.size = size;
-    if (variant !== undefined) node.variant = variant;
-    if (block !== undefined) node.block = block;
-    if (status !== undefined) node.status = status;
-    if (statusMessage !== undefined) node.statusMessage = statusMessage;
-    if (showPath !== undefined) node.showPath = showPath;
-    if (displayMode !== undefined) node.displayMode = displayMode;
-    if (displayRender !== undefined) node.displayRender = displayRender;
-    if (formatPath !== undefined) node.formatPath = formatPath;
-    if (levelFormat !== undefined) node.levelFormat = levelFormat;
-    if (tagMode !== undefined) node.tagMode = tagMode;
-    if (maxTagCount !== undefined) node.maxTagCount = maxTagCount;
-    if (truncate !== undefined) node.truncate = truncate;
-    if (wrap !== undefined) node.wrap = wrap;
-    if (maxLines !== undefined) node.maxLines = maxLines;
-    if (showSearch !== undefined) node.showSearch = showSearch;
-    if (highlight !== undefined) node.highlight = highlight;
-    if (ignoreCase !== undefined) node.ignoreCase = ignoreCase;
-    if (ignoreAccents !== undefined) node.ignoreAccents = ignoreAccents;
-    if (resultPath !== undefined) node.resultPath = resultPath;
-    if (resultSeparator !== undefined) node.resultSeparator = resultSeparator;
-    if (filter !== undefined) node.filter = filter;
-    if (fuzzy !== undefined) node.fuzzy = fuzzy;
-    if (searchFields !== undefined) node.searchFields = searchFields;
-    if (searchLeavesOnly !== undefined)
-      node.searchLeavesOnly = searchLeavesOnly;
-    if (resultLimit !== undefined) node.resultLimit = resultLimit;
-    if (sortResults !== undefined) node.sortResults = sortResults;
-    if (typeAhead !== undefined) node.typeAhead = typeAhead;
-    if (typeAheadDelay !== undefined) node.typeAheadDelay = typeAheadDelay;
-    if (pageSize !== undefined) node.pageSize = pageSize;
-    if (keepSearch !== undefined) node.keepSearch = keepSearch;
-    if (selectAllMatches !== undefined)
-      node.selectAllMatches = selectAllMatches;
-    if (escapeBehavior !== undefined) node.escapeBehavior = escapeBehavior;
-    if (enterBehavior !== undefined) node.enterBehavior = enterBehavior;
-    if (keymap !== undefined) node.keymap = keymap;
-    if (focusModel !== undefined) node.focusModel = focusModel;
-    if (focusOnOpen !== undefined) node.focusOnOpen = focusOnOpen;
-    if (returnFocus !== undefined) node.returnFocus = returnFocus;
-    if (loadData !== undefined) node.loadData = loadData;
-    if (remoteSearch !== undefined) node.remoteSearch = remoteSearch;
-    if (searchDelay !== undefined) node.searchDelay = searchDelay;
-    if (cache !== undefined) node.cache = cache;
-    if (cacheTtl !== undefined) node.cacheTtl = cacheTtl;
-    if (maxConcurrent !== undefined) node.maxConcurrent = maxConcurrent;
-    if (mode !== undefined) node.mode = mode;
-    if (resetOnChange !== undefined) node.resetOnChange = resetOnChange;
-    if (virtualize !== undefined) node.virtualize = virtualize;
-    if (rowHeight !== undefined) node.rowHeight = rowHeight;
-    if (overscan !== undefined) node.overscan = overscan;
-    if (messages !== undefined) node.messages = messages;
-    if (locale !== undefined) node.locale = locale;
-    if (dir !== undefined) node.dir = dir;
-    if (mirrorArrows !== undefined) node.mirrorArrows = mirrorArrows;
-    if (theme !== undefined) node.theme = theme;
-    if (density !== undefined) node.density = density;
-    if (motion !== undefined) node.motion = motion;
-    if (announce !== undefined) node.announce = announce;
-    if (brandColor !== undefined) node.brandColor = brandColor;
-    if (labelLocale !== undefined) node.labelLocale = labelLocale;
-    if (testMode !== undefined) node.testMode = testMode;
-    if (error !== undefined) node.error = error;
-    if (emptyTemplate !== undefined) node.emptyTemplate = emptyTemplate;
-    if (errorTemplate !== undefined) node.errorTemplate = errorTemplate;
-    if (optionTemplate !== undefined) node.optionTemplate = optionTemplate;
-    if (state !== undefined) node.state = state;
     if (serialize !== undefined) node.serialize = serialize;
     const handleonChange = (event: Event) => {
       onChange?.(event as CustomEvent);

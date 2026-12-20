@@ -1,7 +1,7 @@
 import { r as e } from "./warui-lit.mjs";
 import { a as t } from "./warui-lit-html.mjs";
 import { t as n } from "./warui-attributes.mjs";
-import { i as r, n as i } from "./warui-features.mjs";
+import { a as r, n as i } from "./warui-features.mjs";
 import { t as a } from "./warui-get-button-base.mjs";
 import { t as o } from "./warui-set-base-styles.mjs";
 // packages/components/dist/components/button/features/stable-width.js

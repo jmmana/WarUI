@@ -38,9 +38,9 @@ export interface AutoCompleteFeatureMap {
   /** Paste sanitising, PII detection and the security report. */
   security: Pick<
     typeof security,
-    | 'autoCompleteDetectPii'
-    | 'autoCompleteSanitizePaste'
-    | 'autoCompleteSecurityReport'
+    | 'getAutoCompleteDetectPii'
+    | 'getAutoCompleteSanitizePaste'
+    | 'getAutoCompleteSecurityReport'
   >;
   theme: typeof theme;
   tree: typeof tree;

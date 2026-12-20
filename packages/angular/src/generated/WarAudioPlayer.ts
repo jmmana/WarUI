@@ -20,85 +20,44 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
-  src?: string;
-  srcObject?: MediaStream | null;
-  file?: File | Blob | null;
-  sources?: WarAudioPlayerSource[];
-  playing?: boolean;
-  currentTime?: number;
-  duration?: number;
-  buffering?: boolean;
-  showBuffer?: boolean;
-  scrubMode?: 'release' | 'live';
-  showHoverTime?: boolean;
-  skipBackwardSeconds?: number;
-  skipForwardSeconds?: number;
-  showSkipButtons?: boolean;
-  playbackRate?: number;
-  playbackRates?: number[];
-  preservesPitch?: boolean;
-  volume?: number;
-  muted?: boolean;
-  volumeCurve?: 'logarithmic' | 'linear';
-  showVolumeSlider?: boolean;
-  showVolume?: boolean;
-  showSpeed?: boolean;
-  showTime?: boolean;
-  showArtwork?: boolean;
-  showDownloadButton?: boolean;
-  timeDisplayMode?: 'elapsed-total' | 'elapsed-remaining' | 'remaining-only';
-  loop?: 'none' | 'one' | 'all';
-  loopStart?: number;
-  loopEnd?: number;
-  autoplay?: boolean;
-  autoplayPolicy?: 'strict' | 'muted-fallback';
   preload?: 'none' | 'metadata' | 'auto';
-  lazyLoad?: boolean;
-  exclusivePlayback?: boolean;
-  playbackGroup?: string;
-  storageKey?: string;
-  persistPosition?: boolean;
-  persistSettings?: boolean;
-  visualizer?:
-    'bar' | 'waveform' | 'mirror-waveform' | 'spectrum' | 'oscilloscope';
-  peaks?: number[] | { left: number[]; right: number[] };
-  barWidth?: number;
-  barGap?: number;
-  barRadius?: number;
-  barAlign?: 'center' | 'bottom' | 'top';
-  autoGeneratePeaks?: boolean;
-  peakSamples?: number;
-  fftSize?: number;
-  smoothingTimeConstant?: number;
-  strokeWidth?: number;
-  liveMode?: boolean;
-  stereoChannels?: boolean;
-  showLevelMeter?: boolean;
-  clipThresholdDb?: number;
-  annotations?: WarAudioPlayerAnnotation[];
-  zoomLevel?: number;
-  autoScrollZoom?: boolean;
-  respectReducedMotion?: boolean;
-  chapters?: WarAudioPlayerChapter[];
-  showChapterTicks?: boolean;
-  showChapterList?: boolean;
-  transcriptSrc?: string;
-  cues?: WarAudioPlayerCue[];
-  showTranscript?: boolean;
-  autoScrollTranscript?: boolean;
-  searchableTranscript?: boolean;
-  showCaptions?: boolean;
-  wordHighlight?: boolean;
-  tracks?: WarAudioPlayerTextTrack[];
-  activeTrackLang?: string;
-  showSpeakers?: boolean;
-  speakerFilter?: string;
-  syncUrlParam?: string;
-  bookmarks?: WarAudioPlayerBookmark[];
-  showTranscriptExport?: boolean;
-  audioDescriptionSrc?: string;
-  audioDescriptionActive?: boolean;
-  enableMediaSession?: boolean;
+  enableHotkeys?: boolean;
+  keyboardSeekStep?: number;
+  milestones?: number[];
+  onAudioGraphReady?: ((graph: WarAudioPlayerGraph) => void) | null;
+  crossOrigin?: string;
+  authHeaders?: Record<string, string> | null;
+  fetchAudio?:
+    ((src: string, headers: Record<string, string>) => Promise<Blob>) | null;
+  sinkId?: string;
+  showOutputDeviceSelector?: boolean;
+  extractMetadata?: boolean;
+  allowFileDrop?: boolean;
+  cuePoints?: number[];
+  skipSilence?: boolean;
+  silenceThresholdDb?: number;
+  fadeDuration?: number;
+  cachePeaks?: boolean;
+  surface?: 'elevated' | 'outlined' | 'glass' | 'flat' | 'transparent';
+  playButtonStyle?: 'solid-circle' | 'solid-rounded' | 'soft' | 'ghost';
+  thumbShape?: 'circle' | 'pill' | 'bar' | 'none';
+  showThumbOnHover?: boolean;
+  printMode?: 'summary-card' | 'hide' | 'as-is';
+  mirrorTimeline?: boolean;
+  isolateBidi?: boolean;
+  publishedAt?: string;
+  accentInsensitiveSearch?: boolean;
+  announceChanges?: boolean;
+  pauseVisualizerOffscreen?: boolean;
+  warnOnUnloadWhileLive?: boolean;
+  crossTabSync?: boolean;
+  syncChannel?: string;
+  devInspector?: boolean;
+  audioContextFactory?: (() => AudioContext) | null;
+  audioDecoder?: ((data: ArrayBuffer) => Promise<Float32Array>) | null;
+  streamLoader?:
+    ((src: string, media: HTMLAudioElement) => (() => void) | void) | null;
+  ariaLabelledby?: string;
   trackTitle?: string;
   artist?: string;
   album?: string;
@@ -139,43 +98,84 @@ type NativeElement = HTMLElement & {
   unplayed?: boolean;
   ambientBackdrop?: boolean;
   showShortcutsHelp?: boolean;
-  enableHotkeys?: boolean;
-  keyboardSeekStep?: number;
-  milestones?: number[];
-  onAudioGraphReady?: ((graph: WarAudioPlayerGraph) => void) | null;
-  crossOrigin?: string;
-  authHeaders?: Record<string, string> | null;
-  fetchAudio?:
-    ((src: string, headers: Record<string, string>) => Promise<Blob>) | null;
-  sinkId?: string;
-  showOutputDeviceSelector?: boolean;
-  extractMetadata?: boolean;
-  allowFileDrop?: boolean;
-  cuePoints?: number[];
-  skipSilence?: boolean;
-  silenceThresholdDb?: number;
-  fadeDuration?: number;
-  cachePeaks?: boolean;
-  surface?: 'elevated' | 'outlined' | 'glass' | 'flat' | 'transparent';
-  playButtonStyle?: 'solid-circle' | 'solid-rounded' | 'soft' | 'ghost';
-  thumbShape?: 'circle' | 'pill' | 'bar' | 'none';
-  showThumbOnHover?: boolean;
-  printMode?: 'summary-card' | 'hide' | 'as-is';
-  mirrorTimeline?: boolean;
-  isolateBidi?: boolean;
-  publishedAt?: string;
-  accentInsensitiveSearch?: boolean;
-  announceChanges?: boolean;
-  pauseVisualizerOffscreen?: boolean;
-  warnOnUnloadWhileLive?: boolean;
-  crossTabSync?: boolean;
-  syncChannel?: string;
-  devInspector?: boolean;
-  audioContextFactory?: (() => AudioContext) | null;
-  audioDecoder?: ((data: ArrayBuffer) => Promise<Float32Array>) | null;
-  streamLoader?:
-    ((src: string, media: HTMLAudioElement) => (() => void) | void) | null;
-  ariaLabelledby?: string;
+  visualizer?:
+    'bar' | 'waveform' | 'mirror-waveform' | 'spectrum' | 'oscilloscope';
+  peaks?: number[] | { left: number[]; right: number[] };
+  barWidth?: number;
+  barGap?: number;
+  barRadius?: number;
+  barAlign?: 'center' | 'bottom' | 'top';
+  autoGeneratePeaks?: boolean;
+  peakSamples?: number;
+  fftSize?: number;
+  smoothingTimeConstant?: number;
+  strokeWidth?: number;
+  liveMode?: boolean;
+  stereoChannels?: boolean;
+  showLevelMeter?: boolean;
+  clipThresholdDb?: number;
+  annotations?: WarAudioPlayerAnnotation[];
+  zoomLevel?: number;
+  autoScrollZoom?: boolean;
+  respectReducedMotion?: boolean;
+  chapters?: WarAudioPlayerChapter[];
+  showChapterTicks?: boolean;
+  showChapterList?: boolean;
+  transcriptSrc?: string;
+  cues?: WarAudioPlayerCue[];
+  showTranscript?: boolean;
+  autoScrollTranscript?: boolean;
+  searchableTranscript?: boolean;
+  showCaptions?: boolean;
+  wordHighlight?: boolean;
+  tracks?: WarAudioPlayerTextTrack[];
+  activeTrackLang?: string;
+  showSpeakers?: boolean;
+  speakerFilter?: string;
+  syncUrlParam?: string;
+  bookmarks?: WarAudioPlayerBookmark[];
+  showTranscriptExport?: boolean;
+  audioDescriptionSrc?: string;
+  audioDescriptionActive?: boolean;
+  enableMediaSession?: boolean;
+  src?: string;
+  srcObject?: MediaStream | null;
+  file?: File | Blob | null;
+  sources?: WarAudioPlayerSource[];
+  playing?: boolean;
+  currentTime?: number;
+  duration?: number;
+  buffering?: boolean;
+  showBuffer?: boolean;
+  scrubMode?: 'release' | 'live';
+  showHoverTime?: boolean;
+  skipBackwardSeconds?: number;
+  skipForwardSeconds?: number;
+  showSkipButtons?: boolean;
+  playbackRate?: number;
+  playbackRates?: number[];
+  preservesPitch?: boolean;
+  volume?: number;
+  muted?: boolean;
+  volumeCurve?: 'logarithmic' | 'linear';
+  showVolumeSlider?: boolean;
+  showVolume?: boolean;
+  showSpeed?: boolean;
+  showTime?: boolean;
+  showArtwork?: boolean;
+  showDownloadButton?: boolean;
+  timeDisplayMode?: 'elapsed-total' | 'elapsed-remaining' | 'remaining-only';
+  loop?: 'none' | 'one' | 'all';
+  loopStart?: number;
+  loopEnd?: number;
+  autoplay?: boolean;
+  autoplayPolicy?: 'strict' | 'muted-fallback';
+  lazyLoad?: boolean;
+  exclusivePlayback?: boolean;
+  playbackGroup?: string;
+  storageKey?: string;
+  persistPosition?: boolean;
+  persistSettings?: boolean;
   searchHits?: number[];
   searchQuery?: string;
   retries?: number;
@@ -262,132 +262,7 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarAudioPlayer {
-  readonly src = input<string>();
-  readonly srcObject = input<MediaStream | null>();
-  readonly file = input<File | Blob | null>();
-  readonly sources = input<WarAudioPlayerSource[]>();
-  readonly playing = input<boolean>();
-  readonly currentTime = input<number>();
-  readonly duration = input<number>();
-  readonly buffering = input<boolean>();
-  readonly showBuffer = input<boolean>();
-  readonly scrubMode = input<'release' | 'live'>();
-  readonly showHoverTime = input<boolean>();
-  readonly skipBackwardSeconds = input<number>();
-  readonly skipForwardSeconds = input<number>();
-  readonly showSkipButtons = input<boolean>();
-  readonly playbackRate = input<number>();
-  readonly playbackRates = input<number[]>();
-  readonly preservesPitch = input<boolean>();
-  readonly volume = input<number>();
-  readonly muted = input<boolean>();
-  readonly volumeCurve = input<'logarithmic' | 'linear'>();
-  readonly showVolumeSlider = input<boolean>();
-  readonly showVolume = input<boolean>();
-  readonly showSpeed = input<boolean>();
-  readonly showTime = input<boolean>();
-  readonly showArtwork = input<boolean>();
-  readonly showDownloadButton = input<boolean>();
-  readonly timeDisplayMode = input<
-    'elapsed-total' | 'elapsed-remaining' | 'remaining-only'
-  >();
-  readonly loop = input<'none' | 'one' | 'all'>();
-  readonly loopStart = input<number>();
-  readonly loopEnd = input<number>();
-  readonly autoplay = input<boolean>();
-  readonly autoplayPolicy = input<'strict' | 'muted-fallback'>();
   readonly preload = input<'none' | 'metadata' | 'auto'>();
-  readonly lazyLoad = input<boolean>();
-  readonly exclusivePlayback = input<boolean>();
-  readonly playbackGroup = input<string>();
-  readonly storageKey = input<string>();
-  readonly persistPosition = input<boolean>();
-  readonly persistSettings = input<boolean>();
-  readonly visualizer = input<
-    'bar' | 'waveform' | 'mirror-waveform' | 'spectrum' | 'oscilloscope'
-  >();
-  readonly peaks = input<number[] | { left: number[]; right: number[] }>();
-  readonly barWidth = input<number>();
-  readonly barGap = input<number>();
-  readonly barRadius = input<number>();
-  readonly barAlign = input<'center' | 'bottom' | 'top'>();
-  readonly autoGeneratePeaks = input<boolean>();
-  readonly peakSamples = input<number>();
-  readonly fftSize = input<number>();
-  readonly smoothingTimeConstant = input<number>();
-  readonly strokeWidth = input<number>();
-  readonly liveMode = input<boolean>();
-  readonly stereoChannels = input<boolean>();
-  readonly showLevelMeter = input<boolean>();
-  readonly clipThresholdDb = input<number>();
-  readonly annotations = input<WarAudioPlayerAnnotation[]>();
-  readonly zoomLevel = input<number>();
-  readonly autoScrollZoom = input<boolean>();
-  readonly respectReducedMotion = input<boolean>();
-  readonly chapters = input<WarAudioPlayerChapter[]>();
-  readonly showChapterTicks = input<boolean>();
-  readonly showChapterList = input<boolean>();
-  readonly transcriptSrc = input<string>();
-  readonly cues = input<WarAudioPlayerCue[]>();
-  readonly showTranscript = input<boolean>();
-  readonly autoScrollTranscript = input<boolean>();
-  readonly searchableTranscript = input<boolean>();
-  readonly showCaptions = input<boolean>();
-  readonly wordHighlight = input<boolean>();
-  readonly tracks = input<WarAudioPlayerTextTrack[]>();
-  readonly activeTrackLang = input<string>();
-  readonly showSpeakers = input<boolean>();
-  readonly speakerFilter = input<string>();
-  readonly syncUrlParam = input<string>();
-  readonly bookmarks = input<WarAudioPlayerBookmark[]>();
-  readonly showTranscriptExport = input<boolean>();
-  readonly audioDescriptionSrc = input<string>();
-  readonly audioDescriptionActive = input<boolean>();
-  readonly enableMediaSession = input<boolean>();
-  readonly trackTitle = input<string>();
-  readonly artist = input<string>();
-  readonly album = input<string>();
-  readonly artwork = input<string>();
-  readonly artworkAlt = input<string>();
-  readonly artworkShape = input<'square' | 'rounded' | 'circle'>();
-  readonly spinArtwork = input<boolean>();
-  readonly badge = input<string>();
-  readonly marqueeTitle = input<boolean>();
-  readonly playlist = input<WarAudioPlayerTrack[]>();
-  readonly activeTrackIndex = input<number>();
-  readonly shuffle = input<boolean>();
-  readonly reorderableQueue = input<boolean>();
-  readonly gapless = input<boolean>();
-  readonly crossfadeDuration = input<number>();
-  readonly isLive = input<boolean>();
-  readonly liveEdgeTolerance = input<number>();
-  readonly activeCodec = input<string>();
-  readonly downloadFilename = input<string>();
-  readonly showSleepTimer = input<boolean>();
-  readonly sleepTimerMinutes = input<number>();
-  readonly eqPreset = input<string>();
-  readonly eqBands = input<number[]>();
-  readonly showEq = input<boolean>();
-  readonly onRefreshSource = input<
-    ((src: string) => string | Promise<string>) | null
-  >();
-  readonly autoRetryCount = input<number>();
-  readonly clipMode = input<boolean>();
-  readonly clipStart = input<number>();
-  readonly clipEnd = input<number>();
-  readonly minClipDuration = input<number>();
-  readonly maxClipDuration = input<number>();
-  readonly searchablePlaylist = input<boolean>();
-  readonly showTrackFavorites = input<boolean>();
-  readonly variant = input<
-    'standard' | 'compact' | 'card' | 'minimal' | 'floating'
-  >();
-  readonly expanded = input<boolean>();
-  readonly dismissible = input<boolean>();
-  readonly voiceNote = input<boolean>();
-  readonly unplayed = input<boolean>();
-  readonly ambientBackdrop = input<boolean>();
-  readonly showShortcutsHelp = input<boolean>();
   readonly enableHotkeys = input<boolean>();
   readonly keyboardSeekStep = input<number>();
   readonly milestones = input<number[]>();
@@ -435,6 +310,131 @@ export class WarAudioPlayer {
     ((src: string, media: HTMLAudioElement) => (() => void) | void) | null
   >();
   readonly ariaLabelledby = input<string>();
+  readonly trackTitle = input<string>();
+  readonly artist = input<string>();
+  readonly album = input<string>();
+  readonly artwork = input<string>();
+  readonly artworkAlt = input<string>();
+  readonly artworkShape = input<'square' | 'rounded' | 'circle'>();
+  readonly spinArtwork = input<boolean>();
+  readonly badge = input<string>();
+  readonly marqueeTitle = input<boolean>();
+  readonly playlist = input<WarAudioPlayerTrack[]>();
+  readonly activeTrackIndex = input<number>();
+  readonly shuffle = input<boolean>();
+  readonly reorderableQueue = input<boolean>();
+  readonly gapless = input<boolean>();
+  readonly crossfadeDuration = input<number>();
+  readonly isLive = input<boolean>();
+  readonly liveEdgeTolerance = input<number>();
+  readonly activeCodec = input<string>();
+  readonly downloadFilename = input<string>();
+  readonly showSleepTimer = input<boolean>();
+  readonly sleepTimerMinutes = input<number>();
+  readonly eqPreset = input<string>();
+  readonly eqBands = input<number[]>();
+  readonly showEq = input<boolean>();
+  readonly onRefreshSource = input<
+    ((src: string) => string | Promise<string>) | null
+  >();
+  readonly autoRetryCount = input<number>();
+  readonly clipMode = input<boolean>();
+  readonly clipStart = input<number>();
+  readonly clipEnd = input<number>();
+  readonly minClipDuration = input<number>();
+  readonly maxClipDuration = input<number>();
+  readonly searchablePlaylist = input<boolean>();
+  readonly showTrackFavorites = input<boolean>();
+  readonly variant = input<
+    'standard' | 'compact' | 'card' | 'minimal' | 'floating'
+  >();
+  readonly expanded = input<boolean>();
+  readonly dismissible = input<boolean>();
+  readonly voiceNote = input<boolean>();
+  readonly unplayed = input<boolean>();
+  readonly ambientBackdrop = input<boolean>();
+  readonly showShortcutsHelp = input<boolean>();
+  readonly visualizer = input<
+    'bar' | 'waveform' | 'mirror-waveform' | 'spectrum' | 'oscilloscope'
+  >();
+  readonly peaks = input<number[] | { left: number[]; right: number[] }>();
+  readonly barWidth = input<number>();
+  readonly barGap = input<number>();
+  readonly barRadius = input<number>();
+  readonly barAlign = input<'center' | 'bottom' | 'top'>();
+  readonly autoGeneratePeaks = input<boolean>();
+  readonly peakSamples = input<number>();
+  readonly fftSize = input<number>();
+  readonly smoothingTimeConstant = input<number>();
+  readonly strokeWidth = input<number>();
+  readonly liveMode = input<boolean>();
+  readonly stereoChannels = input<boolean>();
+  readonly showLevelMeter = input<boolean>();
+  readonly clipThresholdDb = input<number>();
+  readonly annotations = input<WarAudioPlayerAnnotation[]>();
+  readonly zoomLevel = input<number>();
+  readonly autoScrollZoom = input<boolean>();
+  readonly respectReducedMotion = input<boolean>();
+  readonly chapters = input<WarAudioPlayerChapter[]>();
+  readonly showChapterTicks = input<boolean>();
+  readonly showChapterList = input<boolean>();
+  readonly transcriptSrc = input<string>();
+  readonly cues = input<WarAudioPlayerCue[]>();
+  readonly showTranscript = input<boolean>();
+  readonly autoScrollTranscript = input<boolean>();
+  readonly searchableTranscript = input<boolean>();
+  readonly showCaptions = input<boolean>();
+  readonly wordHighlight = input<boolean>();
+  readonly tracks = input<WarAudioPlayerTextTrack[]>();
+  readonly activeTrackLang = input<string>();
+  readonly showSpeakers = input<boolean>();
+  readonly speakerFilter = input<string>();
+  readonly syncUrlParam = input<string>();
+  readonly bookmarks = input<WarAudioPlayerBookmark[]>();
+  readonly showTranscriptExport = input<boolean>();
+  readonly audioDescriptionSrc = input<string>();
+  readonly audioDescriptionActive = input<boolean>();
+  readonly enableMediaSession = input<boolean>();
+  readonly src = input<string>();
+  readonly srcObject = input<MediaStream | null>();
+  readonly file = input<File | Blob | null>();
+  readonly sources = input<WarAudioPlayerSource[]>();
+  readonly playing = input<boolean>();
+  readonly currentTime = input<number>();
+  readonly duration = input<number>();
+  readonly buffering = input<boolean>();
+  readonly showBuffer = input<boolean>();
+  readonly scrubMode = input<'release' | 'live'>();
+  readonly showHoverTime = input<boolean>();
+  readonly skipBackwardSeconds = input<number>();
+  readonly skipForwardSeconds = input<number>();
+  readonly showSkipButtons = input<boolean>();
+  readonly playbackRate = input<number>();
+  readonly playbackRates = input<number[]>();
+  readonly preservesPitch = input<boolean>();
+  readonly volume = input<number>();
+  readonly muted = input<boolean>();
+  readonly volumeCurve = input<'logarithmic' | 'linear'>();
+  readonly showVolumeSlider = input<boolean>();
+  readonly showVolume = input<boolean>();
+  readonly showSpeed = input<boolean>();
+  readonly showTime = input<boolean>();
+  readonly showArtwork = input<boolean>();
+  readonly showDownloadButton = input<boolean>();
+  readonly timeDisplayMode = input<
+    'elapsed-total' | 'elapsed-remaining' | 'remaining-only'
+  >();
+  readonly loop = input<'none' | 'one' | 'all'>();
+  readonly loopStart = input<number>();
+  readonly loopEnd = input<number>();
+  readonly autoplay = input<boolean>();
+  readonly autoplayPolicy = input<'strict' | 'muted-fallback'>();
+  readonly lazyLoad = input<boolean>();
+  readonly exclusivePlayback = input<boolean>();
+  readonly playbackGroup = input<string>();
+  readonly storageKey = input<string>();
+  readonly persistPosition = input<boolean>();
+  readonly persistSettings = input<boolean>();
   readonly searchHits = input<number[]>();
   readonly searchQuery = input<string>();
   readonly retries = input<number>();
@@ -512,184 +512,90 @@ export class WarAudioPlayer {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const src = this.src();
-      if (src !== undefined) control.src = src;
-      const srcObject = this.srcObject();
-      if (srcObject !== undefined) control.srcObject = srcObject;
-      const file = this.file();
-      if (file !== undefined) control.file = file;
-      const sources = this.sources();
-      if (sources !== undefined) control.sources = sources;
-      const playing = this.playing();
-      if (playing !== undefined) control.playing = playing;
-      const currentTime = this.currentTime();
-      if (currentTime !== undefined) control.currentTime = currentTime;
-      const duration = this.duration();
-      if (duration !== undefined) control.duration = duration;
-      const buffering = this.buffering();
-      if (buffering !== undefined) control.buffering = buffering;
-      const showBuffer = this.showBuffer();
-      if (showBuffer !== undefined) control.showBuffer = showBuffer;
-      const scrubMode = this.scrubMode();
-      if (scrubMode !== undefined) control.scrubMode = scrubMode;
-      const showHoverTime = this.showHoverTime();
-      if (showHoverTime !== undefined) control.showHoverTime = showHoverTime;
-      const skipBackwardSeconds = this.skipBackwardSeconds();
-      if (skipBackwardSeconds !== undefined)
-        control.skipBackwardSeconds = skipBackwardSeconds;
-      const skipForwardSeconds = this.skipForwardSeconds();
-      if (skipForwardSeconds !== undefined)
-        control.skipForwardSeconds = skipForwardSeconds;
-      const showSkipButtons = this.showSkipButtons();
-      if (showSkipButtons !== undefined)
-        control.showSkipButtons = showSkipButtons;
-      const playbackRate = this.playbackRate();
-      if (playbackRate !== undefined) control.playbackRate = playbackRate;
-      const playbackRates = this.playbackRates();
-      if (playbackRates !== undefined) control.playbackRates = playbackRates;
-      const preservesPitch = this.preservesPitch();
-      if (preservesPitch !== undefined) control.preservesPitch = preservesPitch;
-      const volume = this.volume();
-      if (volume !== undefined) control.volume = volume;
-      const muted = this.muted();
-      if (muted !== undefined) control.muted = muted;
-      const volumeCurve = this.volumeCurve();
-      if (volumeCurve !== undefined) control.volumeCurve = volumeCurve;
-      const showVolumeSlider = this.showVolumeSlider();
-      if (showVolumeSlider !== undefined)
-        control.showVolumeSlider = showVolumeSlider;
-      const showVolume = this.showVolume();
-      if (showVolume !== undefined) control.showVolume = showVolume;
-      const showSpeed = this.showSpeed();
-      if (showSpeed !== undefined) control.showSpeed = showSpeed;
-      const showTime = this.showTime();
-      if (showTime !== undefined) control.showTime = showTime;
-      const showArtwork = this.showArtwork();
-      if (showArtwork !== undefined) control.showArtwork = showArtwork;
-      const showDownloadButton = this.showDownloadButton();
-      if (showDownloadButton !== undefined)
-        control.showDownloadButton = showDownloadButton;
-      const timeDisplayMode = this.timeDisplayMode();
-      if (timeDisplayMode !== undefined)
-        control.timeDisplayMode = timeDisplayMode;
-      const loop = this.loop();
-      if (loop !== undefined) control.loop = loop;
-      const loopStart = this.loopStart();
-      if (loopStart !== undefined) control.loopStart = loopStart;
-      const loopEnd = this.loopEnd();
-      if (loopEnd !== undefined) control.loopEnd = loopEnd;
-      const autoplay = this.autoplay();
-      if (autoplay !== undefined) control.autoplay = autoplay;
-      const autoplayPolicy = this.autoplayPolicy();
-      if (autoplayPolicy !== undefined) control.autoplayPolicy = autoplayPolicy;
       const preload = this.preload();
       if (preload !== undefined) control.preload = preload;
-      const lazyLoad = this.lazyLoad();
-      if (lazyLoad !== undefined) control.lazyLoad = lazyLoad;
-      const exclusivePlayback = this.exclusivePlayback();
-      if (exclusivePlayback !== undefined)
-        control.exclusivePlayback = exclusivePlayback;
-      const playbackGroup = this.playbackGroup();
-      if (playbackGroup !== undefined) control.playbackGroup = playbackGroup;
-      const storageKey = this.storageKey();
-      if (storageKey !== undefined) control.storageKey = storageKey;
-      const persistPosition = this.persistPosition();
-      if (persistPosition !== undefined)
-        control.persistPosition = persistPosition;
-      const persistSettings = this.persistSettings();
-      if (persistSettings !== undefined)
-        control.persistSettings = persistSettings;
-      const visualizer = this.visualizer();
-      if (visualizer !== undefined) control.visualizer = visualizer;
-      const peaks = this.peaks();
-      if (peaks !== undefined) control.peaks = peaks;
-      const barWidth = this.barWidth();
-      if (barWidth !== undefined) control.barWidth = barWidth;
-      const barGap = this.barGap();
-      if (barGap !== undefined) control.barGap = barGap;
-      const barRadius = this.barRadius();
-      if (barRadius !== undefined) control.barRadius = barRadius;
-      const barAlign = this.barAlign();
-      if (barAlign !== undefined) control.barAlign = barAlign;
-      const autoGeneratePeaks = this.autoGeneratePeaks();
-      if (autoGeneratePeaks !== undefined)
-        control.autoGeneratePeaks = autoGeneratePeaks;
-      const peakSamples = this.peakSamples();
-      if (peakSamples !== undefined) control.peakSamples = peakSamples;
-      const fftSize = this.fftSize();
-      if (fftSize !== undefined) control.fftSize = fftSize;
-      const smoothingTimeConstant = this.smoothingTimeConstant();
-      if (smoothingTimeConstant !== undefined)
-        control.smoothingTimeConstant = smoothingTimeConstant;
-      const strokeWidth = this.strokeWidth();
-      if (strokeWidth !== undefined) control.strokeWidth = strokeWidth;
-      const liveMode = this.liveMode();
-      if (liveMode !== undefined) control.liveMode = liveMode;
-      const stereoChannels = this.stereoChannels();
-      if (stereoChannels !== undefined) control.stereoChannels = stereoChannels;
-      const showLevelMeter = this.showLevelMeter();
-      if (showLevelMeter !== undefined) control.showLevelMeter = showLevelMeter;
-      const clipThresholdDb = this.clipThresholdDb();
-      if (clipThresholdDb !== undefined)
-        control.clipThresholdDb = clipThresholdDb;
-      const annotations = this.annotations();
-      if (annotations !== undefined) control.annotations = annotations;
-      const zoomLevel = this.zoomLevel();
-      if (zoomLevel !== undefined) control.zoomLevel = zoomLevel;
-      const autoScrollZoom = this.autoScrollZoom();
-      if (autoScrollZoom !== undefined) control.autoScrollZoom = autoScrollZoom;
-      const respectReducedMotion = this.respectReducedMotion();
-      if (respectReducedMotion !== undefined)
-        control.respectReducedMotion = respectReducedMotion;
-      const chapters = this.chapters();
-      if (chapters !== undefined) control.chapters = chapters;
-      const showChapterTicks = this.showChapterTicks();
-      if (showChapterTicks !== undefined)
-        control.showChapterTicks = showChapterTicks;
-      const showChapterList = this.showChapterList();
-      if (showChapterList !== undefined)
-        control.showChapterList = showChapterList;
-      const transcriptSrc = this.transcriptSrc();
-      if (transcriptSrc !== undefined) control.transcriptSrc = transcriptSrc;
-      const cues = this.cues();
-      if (cues !== undefined) control.cues = cues;
-      const showTranscript = this.showTranscript();
-      if (showTranscript !== undefined) control.showTranscript = showTranscript;
-      const autoScrollTranscript = this.autoScrollTranscript();
-      if (autoScrollTranscript !== undefined)
-        control.autoScrollTranscript = autoScrollTranscript;
-      const searchableTranscript = this.searchableTranscript();
-      if (searchableTranscript !== undefined)
-        control.searchableTranscript = searchableTranscript;
-      const showCaptions = this.showCaptions();
-      if (showCaptions !== undefined) control.showCaptions = showCaptions;
-      const wordHighlight = this.wordHighlight();
-      if (wordHighlight !== undefined) control.wordHighlight = wordHighlight;
-      const tracks = this.tracks();
-      if (tracks !== undefined) control.tracks = tracks;
-      const activeTrackLang = this.activeTrackLang();
-      if (activeTrackLang !== undefined)
-        control.activeTrackLang = activeTrackLang;
-      const showSpeakers = this.showSpeakers();
-      if (showSpeakers !== undefined) control.showSpeakers = showSpeakers;
-      const speakerFilter = this.speakerFilter();
-      if (speakerFilter !== undefined) control.speakerFilter = speakerFilter;
-      const syncUrlParam = this.syncUrlParam();
-      if (syncUrlParam !== undefined) control.syncUrlParam = syncUrlParam;
-      const bookmarks = this.bookmarks();
-      if (bookmarks !== undefined) control.bookmarks = bookmarks;
-      const showTranscriptExport = this.showTranscriptExport();
-      if (showTranscriptExport !== undefined)
-        control.showTranscriptExport = showTranscriptExport;
-      const audioDescriptionSrc = this.audioDescriptionSrc();
-      if (audioDescriptionSrc !== undefined)
-        control.audioDescriptionSrc = audioDescriptionSrc;
-      const audioDescriptionActive = this.audioDescriptionActive();
-      if (audioDescriptionActive !== undefined)
-        control.audioDescriptionActive = audioDescriptionActive;
-      const enableMediaSession = this.enableMediaSession();
-      if (enableMediaSession !== undefined)
-        control.enableMediaSession = enableMediaSession;
+      const enableHotkeys = this.enableHotkeys();
+      if (enableHotkeys !== undefined) control.enableHotkeys = enableHotkeys;
+      const keyboardSeekStep = this.keyboardSeekStep();
+      if (keyboardSeekStep !== undefined)
+        control.keyboardSeekStep = keyboardSeekStep;
+      const milestones = this.milestones();
+      if (milestones !== undefined) control.milestones = milestones;
+      const onAudioGraphReady = this.onAudioGraphReady();
+      if (onAudioGraphReady !== undefined)
+        control.onAudioGraphReady = onAudioGraphReady;
+      const crossOrigin = this.crossOrigin();
+      if (crossOrigin !== undefined) control.crossOrigin = crossOrigin;
+      const authHeaders = this.authHeaders();
+      if (authHeaders !== undefined) control.authHeaders = authHeaders;
+      const fetchAudio = this.fetchAudio();
+      if (fetchAudio !== undefined) control.fetchAudio = fetchAudio;
+      const sinkId = this.sinkId();
+      if (sinkId !== undefined) control.sinkId = sinkId;
+      const showOutputDeviceSelector = this.showOutputDeviceSelector();
+      if (showOutputDeviceSelector !== undefined)
+        control.showOutputDeviceSelector = showOutputDeviceSelector;
+      const extractMetadata = this.extractMetadata();
+      if (extractMetadata !== undefined)
+        control.extractMetadata = extractMetadata;
+      const allowFileDrop = this.allowFileDrop();
+      if (allowFileDrop !== undefined) control.allowFileDrop = allowFileDrop;
+      const cuePoints = this.cuePoints();
+      if (cuePoints !== undefined) control.cuePoints = cuePoints;
+      const skipSilence = this.skipSilence();
+      if (skipSilence !== undefined) control.skipSilence = skipSilence;
+      const silenceThresholdDb = this.silenceThresholdDb();
+      if (silenceThresholdDb !== undefined)
+        control.silenceThresholdDb = silenceThresholdDb;
+      const fadeDuration = this.fadeDuration();
+      if (fadeDuration !== undefined) control.fadeDuration = fadeDuration;
+      const cachePeaks = this.cachePeaks();
+      if (cachePeaks !== undefined) control.cachePeaks = cachePeaks;
+      const surface = this.surface();
+      if (surface !== undefined) control.surface = surface;
+      const playButtonStyle = this.playButtonStyle();
+      if (playButtonStyle !== undefined)
+        control.playButtonStyle = playButtonStyle;
+      const thumbShape = this.thumbShape();
+      if (thumbShape !== undefined) control.thumbShape = thumbShape;
+      const showThumbOnHover = this.showThumbOnHover();
+      if (showThumbOnHover !== undefined)
+        control.showThumbOnHover = showThumbOnHover;
+      const printMode = this.printMode();
+      if (printMode !== undefined) control.printMode = printMode;
+      const mirrorTimeline = this.mirrorTimeline();
+      if (mirrorTimeline !== undefined) control.mirrorTimeline = mirrorTimeline;
+      const isolateBidi = this.isolateBidi();
+      if (isolateBidi !== undefined) control.isolateBidi = isolateBidi;
+      const publishedAt = this.publishedAt();
+      if (publishedAt !== undefined) control.publishedAt = publishedAt;
+      const accentInsensitiveSearch = this.accentInsensitiveSearch();
+      if (accentInsensitiveSearch !== undefined)
+        control.accentInsensitiveSearch = accentInsensitiveSearch;
+      const announceChanges = this.announceChanges();
+      if (announceChanges !== undefined)
+        control.announceChanges = announceChanges;
+      const pauseVisualizerOffscreen = this.pauseVisualizerOffscreen();
+      if (pauseVisualizerOffscreen !== undefined)
+        control.pauseVisualizerOffscreen = pauseVisualizerOffscreen;
+      const warnOnUnloadWhileLive = this.warnOnUnloadWhileLive();
+      if (warnOnUnloadWhileLive !== undefined)
+        control.warnOnUnloadWhileLive = warnOnUnloadWhileLive;
+      const crossTabSync = this.crossTabSync();
+      if (crossTabSync !== undefined) control.crossTabSync = crossTabSync;
+      const syncChannel = this.syncChannel();
+      if (syncChannel !== undefined) control.syncChannel = syncChannel;
+      const devInspector = this.devInspector();
+      if (devInspector !== undefined) control.devInspector = devInspector;
+      const audioContextFactory = this.audioContextFactory();
+      if (audioContextFactory !== undefined)
+        control.audioContextFactory = audioContextFactory;
+      const audioDecoder = this.audioDecoder();
+      if (audioDecoder !== undefined) control.audioDecoder = audioDecoder;
+      const streamLoader = this.streamLoader();
+      if (streamLoader !== undefined) control.streamLoader = streamLoader;
+      const ariaLabelledby = this.ariaLabelledby();
+      if (ariaLabelledby !== undefined) control.ariaLabelledby = ariaLabelledby;
       const trackTitle = this.trackTitle();
       if (trackTitle !== undefined) control.trackTitle = trackTitle;
       const artist = this.artist();
@@ -783,88 +689,182 @@ export class WarAudioPlayer {
       const showShortcutsHelp = this.showShortcutsHelp();
       if (showShortcutsHelp !== undefined)
         control.showShortcutsHelp = showShortcutsHelp;
-      const enableHotkeys = this.enableHotkeys();
-      if (enableHotkeys !== undefined) control.enableHotkeys = enableHotkeys;
-      const keyboardSeekStep = this.keyboardSeekStep();
-      if (keyboardSeekStep !== undefined)
-        control.keyboardSeekStep = keyboardSeekStep;
-      const milestones = this.milestones();
-      if (milestones !== undefined) control.milestones = milestones;
-      const onAudioGraphReady = this.onAudioGraphReady();
-      if (onAudioGraphReady !== undefined)
-        control.onAudioGraphReady = onAudioGraphReady;
-      const crossOrigin = this.crossOrigin();
-      if (crossOrigin !== undefined) control.crossOrigin = crossOrigin;
-      const authHeaders = this.authHeaders();
-      if (authHeaders !== undefined) control.authHeaders = authHeaders;
-      const fetchAudio = this.fetchAudio();
-      if (fetchAudio !== undefined) control.fetchAudio = fetchAudio;
-      const sinkId = this.sinkId();
-      if (sinkId !== undefined) control.sinkId = sinkId;
-      const showOutputDeviceSelector = this.showOutputDeviceSelector();
-      if (showOutputDeviceSelector !== undefined)
-        control.showOutputDeviceSelector = showOutputDeviceSelector;
-      const extractMetadata = this.extractMetadata();
-      if (extractMetadata !== undefined)
-        control.extractMetadata = extractMetadata;
-      const allowFileDrop = this.allowFileDrop();
-      if (allowFileDrop !== undefined) control.allowFileDrop = allowFileDrop;
-      const cuePoints = this.cuePoints();
-      if (cuePoints !== undefined) control.cuePoints = cuePoints;
-      const skipSilence = this.skipSilence();
-      if (skipSilence !== undefined) control.skipSilence = skipSilence;
-      const silenceThresholdDb = this.silenceThresholdDb();
-      if (silenceThresholdDb !== undefined)
-        control.silenceThresholdDb = silenceThresholdDb;
-      const fadeDuration = this.fadeDuration();
-      if (fadeDuration !== undefined) control.fadeDuration = fadeDuration;
-      const cachePeaks = this.cachePeaks();
-      if (cachePeaks !== undefined) control.cachePeaks = cachePeaks;
-      const surface = this.surface();
-      if (surface !== undefined) control.surface = surface;
-      const playButtonStyle = this.playButtonStyle();
-      if (playButtonStyle !== undefined)
-        control.playButtonStyle = playButtonStyle;
-      const thumbShape = this.thumbShape();
-      if (thumbShape !== undefined) control.thumbShape = thumbShape;
-      const showThumbOnHover = this.showThumbOnHover();
-      if (showThumbOnHover !== undefined)
-        control.showThumbOnHover = showThumbOnHover;
-      const printMode = this.printMode();
-      if (printMode !== undefined) control.printMode = printMode;
-      const mirrorTimeline = this.mirrorTimeline();
-      if (mirrorTimeline !== undefined) control.mirrorTimeline = mirrorTimeline;
-      const isolateBidi = this.isolateBidi();
-      if (isolateBidi !== undefined) control.isolateBidi = isolateBidi;
-      const publishedAt = this.publishedAt();
-      if (publishedAt !== undefined) control.publishedAt = publishedAt;
-      const accentInsensitiveSearch = this.accentInsensitiveSearch();
-      if (accentInsensitiveSearch !== undefined)
-        control.accentInsensitiveSearch = accentInsensitiveSearch;
-      const announceChanges = this.announceChanges();
-      if (announceChanges !== undefined)
-        control.announceChanges = announceChanges;
-      const pauseVisualizerOffscreen = this.pauseVisualizerOffscreen();
-      if (pauseVisualizerOffscreen !== undefined)
-        control.pauseVisualizerOffscreen = pauseVisualizerOffscreen;
-      const warnOnUnloadWhileLive = this.warnOnUnloadWhileLive();
-      if (warnOnUnloadWhileLive !== undefined)
-        control.warnOnUnloadWhileLive = warnOnUnloadWhileLive;
-      const crossTabSync = this.crossTabSync();
-      if (crossTabSync !== undefined) control.crossTabSync = crossTabSync;
-      const syncChannel = this.syncChannel();
-      if (syncChannel !== undefined) control.syncChannel = syncChannel;
-      const devInspector = this.devInspector();
-      if (devInspector !== undefined) control.devInspector = devInspector;
-      const audioContextFactory = this.audioContextFactory();
-      if (audioContextFactory !== undefined)
-        control.audioContextFactory = audioContextFactory;
-      const audioDecoder = this.audioDecoder();
-      if (audioDecoder !== undefined) control.audioDecoder = audioDecoder;
-      const streamLoader = this.streamLoader();
-      if (streamLoader !== undefined) control.streamLoader = streamLoader;
-      const ariaLabelledby = this.ariaLabelledby();
-      if (ariaLabelledby !== undefined) control.ariaLabelledby = ariaLabelledby;
+      const visualizer = this.visualizer();
+      if (visualizer !== undefined) control.visualizer = visualizer;
+      const peaks = this.peaks();
+      if (peaks !== undefined) control.peaks = peaks;
+      const barWidth = this.barWidth();
+      if (barWidth !== undefined) control.barWidth = barWidth;
+      const barGap = this.barGap();
+      if (barGap !== undefined) control.barGap = barGap;
+      const barRadius = this.barRadius();
+      if (barRadius !== undefined) control.barRadius = barRadius;
+      const barAlign = this.barAlign();
+      if (barAlign !== undefined) control.barAlign = barAlign;
+      const autoGeneratePeaks = this.autoGeneratePeaks();
+      if (autoGeneratePeaks !== undefined)
+        control.autoGeneratePeaks = autoGeneratePeaks;
+      const peakSamples = this.peakSamples();
+      if (peakSamples !== undefined) control.peakSamples = peakSamples;
+      const fftSize = this.fftSize();
+      if (fftSize !== undefined) control.fftSize = fftSize;
+      const smoothingTimeConstant = this.smoothingTimeConstant();
+      if (smoothingTimeConstant !== undefined)
+        control.smoothingTimeConstant = smoothingTimeConstant;
+      const strokeWidth = this.strokeWidth();
+      if (strokeWidth !== undefined) control.strokeWidth = strokeWidth;
+      const liveMode = this.liveMode();
+      if (liveMode !== undefined) control.liveMode = liveMode;
+      const stereoChannels = this.stereoChannels();
+      if (stereoChannels !== undefined) control.stereoChannels = stereoChannels;
+      const showLevelMeter = this.showLevelMeter();
+      if (showLevelMeter !== undefined) control.showLevelMeter = showLevelMeter;
+      const clipThresholdDb = this.clipThresholdDb();
+      if (clipThresholdDb !== undefined)
+        control.clipThresholdDb = clipThresholdDb;
+      const annotations = this.annotations();
+      if (annotations !== undefined) control.annotations = annotations;
+      const zoomLevel = this.zoomLevel();
+      if (zoomLevel !== undefined) control.zoomLevel = zoomLevel;
+      const autoScrollZoom = this.autoScrollZoom();
+      if (autoScrollZoom !== undefined) control.autoScrollZoom = autoScrollZoom;
+      const respectReducedMotion = this.respectReducedMotion();
+      if (respectReducedMotion !== undefined)
+        control.respectReducedMotion = respectReducedMotion;
+      const chapters = this.chapters();
+      if (chapters !== undefined) control.chapters = chapters;
+      const showChapterTicks = this.showChapterTicks();
+      if (showChapterTicks !== undefined)
+        control.showChapterTicks = showChapterTicks;
+      const showChapterList = this.showChapterList();
+      if (showChapterList !== undefined)
+        control.showChapterList = showChapterList;
+      const transcriptSrc = this.transcriptSrc();
+      if (transcriptSrc !== undefined) control.transcriptSrc = transcriptSrc;
+      const cues = this.cues();
+      if (cues !== undefined) control.cues = cues;
+      const showTranscript = this.showTranscript();
+      if (showTranscript !== undefined) control.showTranscript = showTranscript;
+      const autoScrollTranscript = this.autoScrollTranscript();
+      if (autoScrollTranscript !== undefined)
+        control.autoScrollTranscript = autoScrollTranscript;
+      const searchableTranscript = this.searchableTranscript();
+      if (searchableTranscript !== undefined)
+        control.searchableTranscript = searchableTranscript;
+      const showCaptions = this.showCaptions();
+      if (showCaptions !== undefined) control.showCaptions = showCaptions;
+      const wordHighlight = this.wordHighlight();
+      if (wordHighlight !== undefined) control.wordHighlight = wordHighlight;
+      const tracks = this.tracks();
+      if (tracks !== undefined) control.tracks = tracks;
+      const activeTrackLang = this.activeTrackLang();
+      if (activeTrackLang !== undefined)
+        control.activeTrackLang = activeTrackLang;
+      const showSpeakers = this.showSpeakers();
+      if (showSpeakers !== undefined) control.showSpeakers = showSpeakers;
+      const speakerFilter = this.speakerFilter();
+      if (speakerFilter !== undefined) control.speakerFilter = speakerFilter;
+      const syncUrlParam = this.syncUrlParam();
+      if (syncUrlParam !== undefined) control.syncUrlParam = syncUrlParam;
+      const bookmarks = this.bookmarks();
+      if (bookmarks !== undefined) control.bookmarks = bookmarks;
+      const showTranscriptExport = this.showTranscriptExport();
+      if (showTranscriptExport !== undefined)
+        control.showTranscriptExport = showTranscriptExport;
+      const audioDescriptionSrc = this.audioDescriptionSrc();
+      if (audioDescriptionSrc !== undefined)
+        control.audioDescriptionSrc = audioDescriptionSrc;
+      const audioDescriptionActive = this.audioDescriptionActive();
+      if (audioDescriptionActive !== undefined)
+        control.audioDescriptionActive = audioDescriptionActive;
+      const enableMediaSession = this.enableMediaSession();
+      if (enableMediaSession !== undefined)
+        control.enableMediaSession = enableMediaSession;
+      const src = this.src();
+      if (src !== undefined) control.src = src;
+      const srcObject = this.srcObject();
+      if (srcObject !== undefined) control.srcObject = srcObject;
+      const file = this.file();
+      if (file !== undefined) control.file = file;
+      const sources = this.sources();
+      if (sources !== undefined) control.sources = sources;
+      const playing = this.playing();
+      if (playing !== undefined) control.playing = playing;
+      const currentTime = this.currentTime();
+      if (currentTime !== undefined) control.currentTime = currentTime;
+      const duration = this.duration();
+      if (duration !== undefined) control.duration = duration;
+      const buffering = this.buffering();
+      if (buffering !== undefined) control.buffering = buffering;
+      const showBuffer = this.showBuffer();
+      if (showBuffer !== undefined) control.showBuffer = showBuffer;
+      const scrubMode = this.scrubMode();
+      if (scrubMode !== undefined) control.scrubMode = scrubMode;
+      const showHoverTime = this.showHoverTime();
+      if (showHoverTime !== undefined) control.showHoverTime = showHoverTime;
+      const skipBackwardSeconds = this.skipBackwardSeconds();
+      if (skipBackwardSeconds !== undefined)
+        control.skipBackwardSeconds = skipBackwardSeconds;
+      const skipForwardSeconds = this.skipForwardSeconds();
+      if (skipForwardSeconds !== undefined)
+        control.skipForwardSeconds = skipForwardSeconds;
+      const showSkipButtons = this.showSkipButtons();
+      if (showSkipButtons !== undefined)
+        control.showSkipButtons = showSkipButtons;
+      const playbackRate = this.playbackRate();
+      if (playbackRate !== undefined) control.playbackRate = playbackRate;
+      const playbackRates = this.playbackRates();
+      if (playbackRates !== undefined) control.playbackRates = playbackRates;
+      const preservesPitch = this.preservesPitch();
+      if (preservesPitch !== undefined) control.preservesPitch = preservesPitch;
+      const volume = this.volume();
+      if (volume !== undefined) control.volume = volume;
+      const muted = this.muted();
+      if (muted !== undefined) control.muted = muted;
+      const volumeCurve = this.volumeCurve();
+      if (volumeCurve !== undefined) control.volumeCurve = volumeCurve;
+      const showVolumeSlider = this.showVolumeSlider();
+      if (showVolumeSlider !== undefined)
+        control.showVolumeSlider = showVolumeSlider;
+      const showVolume = this.showVolume();
+      if (showVolume !== undefined) control.showVolume = showVolume;
+      const showSpeed = this.showSpeed();
+      if (showSpeed !== undefined) control.showSpeed = showSpeed;
+      const showTime = this.showTime();
+      if (showTime !== undefined) control.showTime = showTime;
+      const showArtwork = this.showArtwork();
+      if (showArtwork !== undefined) control.showArtwork = showArtwork;
+      const showDownloadButton = this.showDownloadButton();
+      if (showDownloadButton !== undefined)
+        control.showDownloadButton = showDownloadButton;
+      const timeDisplayMode = this.timeDisplayMode();
+      if (timeDisplayMode !== undefined)
+        control.timeDisplayMode = timeDisplayMode;
+      const loop = this.loop();
+      if (loop !== undefined) control.loop = loop;
+      const loopStart = this.loopStart();
+      if (loopStart !== undefined) control.loopStart = loopStart;
+      const loopEnd = this.loopEnd();
+      if (loopEnd !== undefined) control.loopEnd = loopEnd;
+      const autoplay = this.autoplay();
+      if (autoplay !== undefined) control.autoplay = autoplay;
+      const autoplayPolicy = this.autoplayPolicy();
+      if (autoplayPolicy !== undefined) control.autoplayPolicy = autoplayPolicy;
+      const lazyLoad = this.lazyLoad();
+      if (lazyLoad !== undefined) control.lazyLoad = lazyLoad;
+      const exclusivePlayback = this.exclusivePlayback();
+      if (exclusivePlayback !== undefined)
+        control.exclusivePlayback = exclusivePlayback;
+      const playbackGroup = this.playbackGroup();
+      if (playbackGroup !== undefined) control.playbackGroup = playbackGroup;
+      const storageKey = this.storageKey();
+      if (storageKey !== undefined) control.storageKey = storageKey;
+      const persistPosition = this.persistPosition();
+      if (persistPosition !== undefined)
+        control.persistPosition = persistPosition;
+      const persistSettings = this.persistSettings();
+      if (persistSettings !== undefined)
+        control.persistSettings = persistSettings;
       const searchHits = this.searchHits();
       if (searchHits !== undefined) control.searchHits = searchHits;
       const searchQuery = this.searchQuery();

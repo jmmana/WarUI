@@ -28,6 +28,8 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  values?: WarInputGroupValues;
+  value?: string;
   label?: string;
   labelPlacement?: 'outside' | 'inside' | 'floating';
   name?: string;
@@ -159,12 +161,12 @@ type NativeElement = HTMLElement & {
   showStatesAsText?: boolean;
   tags?: string[];
   activeFilters?: string[];
-  values?: WarInputGroupValues;
-  value?: string;
 };
 
 export interface WarInputGroupProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'values'
+  | 'value'
   | 'label'
   | 'labelPlacement'
   | 'name'
@@ -290,8 +292,6 @@ export interface WarInputGroupProps extends Omit<
   | 'showStatesAsText'
   | 'tags'
   | 'activeFilters'
-  | 'values'
-  | 'value'
   | 'onInput'
   | 'onChange'
   | 'onPartChange'
@@ -307,6 +307,8 @@ export interface WarInputGroupProps extends Omit<
   | 'endContent'
   | 'tooltipContent'
 > {
+  values?: WarInputGroupValues;
+  value?: string;
   label?: string;
   labelPlacement?: 'outside' | 'inside' | 'floating';
   name?: string;
@@ -438,8 +440,6 @@ export interface WarInputGroupProps extends Omit<
   showStatesAsText?: boolean;
   tags?: string[];
   activeFilters?: string[];
-  values?: WarInputGroupValues;
-  value?: string;
   onInput?: (event: CustomEvent<WarInputGroupChangeDetail>) => void;
   onChange?: (event: CustomEvent<WarInputGroupChangeDetail>) => void;
   onPartChange?: (event: CustomEvent<WarInputGroupChangeDetail>) => void;
@@ -463,6 +463,8 @@ export interface WarInputGroupProps extends Omit<
 export const WarInputGroup = forwardRef<HTMLElement, WarInputGroupProps>(
   function WarInputGroup(
     {
+      values,
+      value,
       label,
       labelPlacement,
       name,
@@ -588,8 +590,6 @@ export const WarInputGroup = forwardRef<HTMLElement, WarInputGroupProps>(
       showStatesAsText,
       tags,
       activeFilters,
-      values,
-      value,
       onInput,
       onChange,
       onPartChange,
@@ -615,6 +615,8 @@ export const WarInputGroup = forwardRef<HTMLElement, WarInputGroupProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (values !== undefined) node.values = values;
+      if (value !== undefined) node.value = value;
       if (label !== undefined) node.label = label;
       if (labelPlacement !== undefined) node.labelPlacement = labelPlacement;
       if (name !== undefined) node.name = name;
@@ -742,8 +744,6 @@ export const WarInputGroup = forwardRef<HTMLElement, WarInputGroupProps>(
         node.showStatesAsText = showStatesAsText;
       if (tags !== undefined) node.tags = tags;
       if (activeFilters !== undefined) node.activeFilters = activeFilters;
-      if (values !== undefined) node.values = values;
-      if (value !== undefined) node.value = value;
       const handleonInput = (event: Event) => {
         onInput?.(event as CustomEvent<WarInputGroupChangeDetail>);
       };

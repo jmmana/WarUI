@@ -1,0 +1,111 @@
+import type { WarElement } from '../../base/war-element.js';
+import type { WarLightbox } from './war-lightbox.js';
+import type { PropertyValues, TemplateResult } from 'lit';
+import type { MessageValues } from '@warlockcode/warui-core';
+import { LiveRegionController } from '../../controllers/live-region.js';
+import { LocalizeController } from '../../controllers/localize-controller.js';
+import type { WarLightboxItem, WarLightboxView } from './lightbox-model.js';
+import type { WarLightboxCause, WarLightboxToolbarItem, WarLightboxTemplate } from './lightbox-types.js';
+
+/** Private and protected members of WarLightbox used by the split modules. */
+export interface LightboxInternals {
+  localize: LocalizeController;
+  live: LiveRegionController;
+  view: WarLightboxView;
+  release: (() => void) | null;
+  opener: Element | null;
+  pointers: Map<number, { x: number; y: number; }>;
+  drag: { x: number; y: number; viewX: number; viewY: number; pan: number; distance: number; zoom: number; vx: number; vy: number; at: number; } | null;
+  panel: "help" | "menu" | "overview" | null;
+  showInfo: boolean | null;
+  popup: string;
+  playing: boolean;
+  direction_: number;
+  failed: Set<number>;
+  loaded: Set<number>;
+  cache: Map<string, HTMLImageElement>;
+  sources: Map<number, string>;
+  refreshed: Set<number>;
+  page: number;
+  reveal: number;
+  mapLoaded: boolean;
+  status: string;
+  pixel: string;
+  printing: boolean;
+  fetching: boolean;
+  thrown: string;
+  visited: number[];
+  stats: Record<string, number>;
+  timers: Map<string, number>;
+  renders: number;
+  lastRenderMs: number;
+  renderStart: number;
+  narrow: boolean;
+  lazyRequested: boolean;
+  lazyTemplate: WarLightboxTemplate | null;
+  request: number;
+  readonly language: string;
+  text(key: string, values?: MessageValues): string;
+  digits(count: number): string;
+  name(index?: unknown): string;
+  readonly counterText: string;
+  now(): number;
+  send(name: string, detail: unknown, cancelable?: boolean): boolean;
+  count(action: string): void;
+  fail(error: unknown): void;
+  speak(message: string, level?: 'minimal' | 'normal' | 'verbose'): void;
+  later(key: string, run: () => void, ms: number): void;
+  say(message: string): void;
+  readonly dialog: HTMLDialogElement | null;
+  show(): void;
+  hide(): void;
+  writeHistory(): void;
+  clearHash(): void;
+  fetchMore(): Promise<void>;
+  source(index: number): string;
+  preloadNeighbours(): void;
+  readonly stageBox: DOMRect | undefined;
+  setView(view: WarLightboxView): void;
+  readonly canZoom: boolean;
+  savePreferences(): void;
+  restorePreferences(): void;
+  onTrigger: (event: Event) => void;
+  willUpdate(changed: PropertyValues<WarLightbox>): void;
+  firstUpdated(): void;
+  updated(changed: PropertyValues<WarLightbox>): void;
+  onKeyDown(event: KeyboardEvent): void;
+  run(action: string, cause: WarLightboxCause): void;
+  spread(): number;
+  onPointerDown(event: PointerEvent): void;
+  allows(gesture: 'swipe' | 'pan' | 'close'): boolean;
+  onPointerMove(event: PointerEvent): void;
+  onPointerUp(event: PointerEvent): void;
+  glide(vx: number, vy: number): void;
+  onDoubleClick(event: MouseEvent): void;
+  onWheel(event: WheelEvent): void;
+  inspect(event: PointerEvent): void;
+  onMediaError(index: number): Promise<void>;
+  onMediaLoad(index: number): void;
+  thumb(item: WarLightboxItem): string;
+  renderFallback(item: WarLightboxItem, index: number): TemplateResult<1>;
+  renderMedia(item: WarLightboxItem, index: number): unknown;
+  renderSlide(index: number): TemplateResult;
+  button(label: string, content: string, run: () => unknown, pressed?: boolean, className?: string): TemplateResult;
+  tool(name: WarLightboxToolbarItem): unknown;
+  renderIndicator(): unknown;
+  renderStage(): unknown;
+  feature<T>(name: string): T | undefined;
+  renderFeature(name: string, ...args: unknown[]): unknown;
+  emit<T>(name: string, detail?: T, options?: CustomEventInit<T>): boolean;
+  performUpdate(): void;
+  readonly direction: 'ltr' | 'rtl';
+  readonly disposables: Set<() => void>;
+}
+
+/** WarLightbox as the split modules see it: public members plus LightboxInternals. */
+export type LightboxHost = Pick<WarLightbox, keyof WarLightbox> & LightboxInternals;
+
+/** Gives the split modules typed access to the element's private members. */
+export function getLightboxHost(element: WarElement): LightboxHost {
+  return element as unknown as LightboxHost;
+}

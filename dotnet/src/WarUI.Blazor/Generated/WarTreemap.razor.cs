@@ -30,6 +30,8 @@ public partial class WarTreemap : IAsyncDisposable
     [Parameter] public bool? Stable { get; set; }
     [Parameter] public string? LabelAlign { get; set; }
     [Parameter] public JsonElement? Legend { get; set; }
+    [Parameter] public JsonElement? Sort { get; set; }
+    [Parameter] public double? Height { get; set; }
     [Parameter] public string? IdField { get; set; }
     [Parameter] public string? ParentField { get; set; }
     [Parameter] public JsonElement? GroupBy { get; set; }
@@ -63,8 +65,25 @@ public partial class WarTreemap : IAsyncDisposable
     [Parameter] public bool? Lineage { get; set; }
     [Parameter] public double? BorderWidth { get; set; }
     [Parameter] public bool? Shadow { get; set; }
-    [Parameter] public JsonElement? Sort { get; set; }
-    [Parameter] public double? Height { get; set; }
+    [Parameter] public double? Frame { get; set; }
+    [Parameter] public double? FrameDuration { get; set; }
+    [Parameter] public JsonElement? CompareData { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public JsonElement? ValueFormat { get; set; }
+    [Parameter] public JsonElement? Formatter { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? Density { get; set; }
+    [Parameter] public bool? NoAnimation { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public double? Stagger { get; set; }
+    [Parameter] public bool? Patterns { get; set; }
+    [Parameter] public bool? Gradient { get; set; }
+    [Parameter] public string? ExportName { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
+    [Parameter] public JsonElement? LineHeight { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
     [Parameter] public JsonElement? Data { get; set; }
     [Parameter] public string? LabelField { get; set; }
     [Parameter] public string? ValueField { get; set; }
@@ -95,25 +114,6 @@ public partial class WarTreemap : IAsyncDisposable
     [Parameter] public string? EmptyText { get; set; }
     [Parameter] public JsonElement? Source { get; set; }
     [Parameter] public JsonElement? Frames { get; set; }
-    [Parameter] public double? Frame { get; set; }
-    [Parameter] public double? FrameDuration { get; set; }
-    [Parameter] public JsonElement? CompareData { get; set; }
-    [Parameter] public string? Unit { get; set; }
-    [Parameter] public JsonElement? ValueFormat { get; set; }
-    [Parameter] public JsonElement? Formatter { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public JsonElement? Theme { get; set; }
-    [Parameter] public JsonElement? Density { get; set; }
-    [Parameter] public bool? NoAnimation { get; set; }
-    [Parameter] public double? Duration { get; set; }
-    [Parameter] public double? Stagger { get; set; }
-    [Parameter] public bool? Patterns { get; set; }
-    [Parameter] public bool? Gradient { get; set; }
-    [Parameter] public string? ExportName { get; set; }
-    [Parameter] public JsonElement? WritingMode { get; set; }
-    [Parameter] public JsonElement? LineHeight { get; set; }
-    [Parameter] public bool? Lazy { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemHover { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemMenu { get; set; }
@@ -139,6 +139,7 @@ public partial class WarTreemap : IAsyncDisposable
         ["min-tile"] = MinTile,
         ["stable"] = Stable,
         ["label-align"] = LabelAlign,
+        ["height"] = Height,
         ["id-field"] = IdField,
         ["parent-field"] = ParentField,
         ["branch-value"] = BranchValue,
@@ -163,7 +164,17 @@ public partial class WarTreemap : IAsyncDisposable
         ["lineage"] = Lineage,
         ["border-width"] = BorderWidth,
         ["shadow"] = Shadow,
-        ["height"] = Height,
+        ["frame"] = Frame,
+        ["frame-duration"] = FrameDuration,
+        ["unit"] = Unit,
+        ["locale"] = Locale,
+        ["no-animation"] = NoAnimation,
+        ["duration"] = Duration,
+        ["stagger"] = Stagger,
+        ["patterns"] = Patterns,
+        ["gradient"] = Gradient,
+        ["export-name"] = ExportName,
+        ["lazy"] = Lazy,
         ["label-field"] = LabelField,
         ["value-field"] = ValueField,
         ["color-field"] = ColorField,
@@ -181,17 +192,6 @@ public partial class WarTreemap : IAsyncDisposable
         ["loading"] = Loading,
         ["error"] = Error,
         ["empty-text"] = EmptyText,
-        ["frame"] = Frame,
-        ["frame-duration"] = FrameDuration,
-        ["unit"] = Unit,
-        ["locale"] = Locale,
-        ["no-animation"] = NoAnimation,
-        ["duration"] = Duration,
-        ["stagger"] = Stagger,
-        ["patterns"] = Patterns,
-        ["gradient"] = Gradient,
-        ["export-name"] = ExportName,
-        ["lazy"] = Lazy,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -232,6 +232,8 @@ public partial class WarTreemap : IAsyncDisposable
             ["stable"] = Stable,
             ["labelAlign"] = LabelAlign,
             ["legend"] = Legend,
+            ["sort"] = Sort,
+            ["height"] = Height,
             ["idField"] = IdField,
             ["parentField"] = ParentField,
             ["groupBy"] = GroupBy,
@@ -265,8 +267,25 @@ public partial class WarTreemap : IAsyncDisposable
             ["lineage"] = Lineage,
             ["borderWidth"] = BorderWidth,
             ["shadow"] = Shadow,
-            ["sort"] = Sort,
-            ["height"] = Height,
+            ["frame"] = Frame,
+            ["frameDuration"] = FrameDuration,
+            ["compareData"] = CompareData,
+            ["unit"] = Unit,
+            ["valueFormat"] = ValueFormat,
+            ["formatter"] = Formatter,
+            ["locale"] = Locale,
+            ["messages"] = Messages,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["noAnimation"] = NoAnimation,
+            ["duration"] = Duration,
+            ["stagger"] = Stagger,
+            ["patterns"] = Patterns,
+            ["gradient"] = Gradient,
+            ["exportName"] = ExportName,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["lazy"] = Lazy,
             ["data"] = Data,
             ["labelField"] = LabelField,
             ["valueField"] = ValueField,
@@ -297,25 +316,6 @@ public partial class WarTreemap : IAsyncDisposable
             ["emptyText"] = EmptyText,
             ["source"] = Source,
             ["frames"] = Frames,
-            ["frame"] = Frame,
-            ["frameDuration"] = FrameDuration,
-            ["compareData"] = CompareData,
-            ["unit"] = Unit,
-            ["valueFormat"] = ValueFormat,
-            ["formatter"] = Formatter,
-            ["locale"] = Locale,
-            ["messages"] = Messages,
-            ["theme"] = Theme,
-            ["density"] = Density,
-            ["noAnimation"] = NoAnimation,
-            ["duration"] = Duration,
-            ["stagger"] = Stagger,
-            ["patterns"] = Patterns,
-            ["gradient"] = Gradient,
-            ["exportName"] = ExportName,
-            ["writingMode"] = WritingMode,
-            ["lineHeight"] = LineHeight,
-            ["lazy"] = Lazy,
         });
     }
 

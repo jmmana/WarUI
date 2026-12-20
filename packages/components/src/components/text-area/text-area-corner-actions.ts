@@ -56,19 +56,7 @@ export function renderStatusIcon(
 
 /** Render corner actions for the text area. */
 export function renderCornerActions( host: WarTextAreaHost, box: ReturnType<typeof resolveEffectiveBoxConfig>, ): TemplateResult<1> {
-  const isChat = box.isChat;
-  const showClear = host.clearable && host.value.length > 0 &&
-    !host.isEffectivelyDisabled &&
-    !host.readOnly;
-  const showCopy =
-    box.copyButton && host.value.length > 0 && !host.isEffectivelyDisabled;
-  const showFullscreenEnter = host.fullscreen && !host.fullscreenOpen;
-  const showFullscreenClose = host.fullscreenOpen;
-  const showAttach =
-    (isChat || box.attachable) &&
-    !host.isEffectivelyDisabled &&
-    !host.readOnly;
-  const showSend = isChat || box.isEmail;
+  const { showClear, showCopy, showFullscreenClose, showAttach, showSend, isChat, showFullscreenEnter } = resolveCornerActionFlags(box, host);
   const showCodeLang = box.isCode;
 
   const actionsSlotEl = html`<slot
@@ -101,12 +89,48 @@ export function renderCornerActions( host: WarTextAreaHost, box: ReturnType<type
       class=${`corner-actions ${isChat ? 'is-chat' : ''}`}
     >
       ${actionsSlotEl}
-      ${showCodeLang
+      ${renderCodeLanguage(host, showCodeLang)}
+      ${renderClearButton(host, showClear)}
+      ${renderCopyButton(host, showCopy)}
+      ${ renderFullscreenButton(host, showFullscreenEnter)}
+      ${renderFullscreenClose(host, showFullscreenClose)}
+      ${renderAttachButton(host, showAttach)}
+      ${renderSendButton(host, showSend, canSend)}
+    </div>`;
+}
+
+/** Resolve the corner action flags for renderCornerActions. */
+function resolveCornerActionFlags(box: { autoGrow: boolean; rows: number; maxRows: number | undefined; isChat: boolean; isCode: boolean; isTicket: boolean; isEmail: boolean; isBio: boolean; isInline: boolean; isCommentPreview: boolean; lineNumbers: boolean; wrap: "soft" | "hard" | "off"; copyButton: boolean; tabBehavior: "focus" | "indent"; showCount: boolean; attachable: boolean; fontFamily: string; maxLength: number | undefined; sendMode: ReturnType<typeof import("./text-area-presentation-send-keys.js").resolveSendOnEnter>; }, host: WarTextAreaHost) {
+  const isChat = box.isChat;
+  const showClear = host.clearable && host.value.length > 0 &&
+    !host.isEffectivelyDisabled &&
+    !host.readOnly;
+  const showCopy =
+    box.copyButton && host.value.length > 0 && !host.isEffectivelyDisabled;
+  const showFullscreenEnter = host.fullscreen && !host.fullscreenOpen;
+  const showFullscreenClose = host.fullscreenOpen;
+  const showAttach =
+    (isChat || box.attachable) &&
+    !host.isEffectivelyDisabled &&
+    !host.readOnly;
+  const showSend = isChat || box.isEmail;
+  return { showClear, showCopy, showFullscreenClose, showAttach, showSend, isChat, showFullscreenEnter };
+}
+
+
+/** Render the code language section. */
+function renderCodeLanguage(host: WarTextAreaHost, showCodeLang: boolean): TemplateResult<1> | typeof nothing {
+  return showCodeLang
         ? html`<span part="code-language" class="code-language-badge"
           >${ host.codeLanguage.trim() || getMessage(host, 'textAreaCodeLanguageDefault')}</span
         >`
-        : nothing}
-      ${showClear
+        : nothing;
+}
+
+
+/** Render the clear button section. */
+function renderClearButton(host: WarTextAreaHost, showClear: boolean): typeof nothing | TemplateResult<1> {
+  return showClear
         ? html`<button
           type="button"
           part="clear-button"
@@ -119,8 +143,12 @@ export function renderCornerActions( host: WarTextAreaHost, box: ReturnType<type
         >
           ✕
         </button>`
-        : nothing}
-      ${showCopy
+        : nothing;
+}
+
+/** Render the copy button section. */
+function renderCopyButton(host: WarTextAreaHost, showCopy: boolean): typeof nothing | TemplateResult<1> {
+  return showCopy
         ? html`<button
           type="button"
           part="copy-button"
@@ -137,8 +165,12 @@ export function renderCornerActions( host: WarTextAreaHost, box: ReturnType<type
             ? `✓ ${getMessage(host, 'textAreaCopied')}`
             : getMessage(host, 'textAreaCopyButton')}
         </button>`
-        : nothing}
-      ${ host.fullscreen
+        : nothing;
+}
+
+/** Render the fullscreen button section. */
+function renderFullscreenButton(host: WarTextAreaHost, showFullscreenEnter: boolean): typeof nothing | TemplateResult<1> {
+  return host.fullscreen
         ? html`<button
           type="button"
           part="fullscreen-button"
@@ -151,8 +183,12 @@ export function renderCornerActions( host: WarTextAreaHost, box: ReturnType<type
         >
           ⤢
         </button>`
-        : nothing}
-      ${showFullscreenClose
+        : nothing;
+}
+
+/** Render the fullscreen close section. */
+function renderFullscreenClose(host: WarTextAreaHost, showFullscreenClose: boolean): typeof nothing | TemplateResult<1> {
+  return showFullscreenClose
         ? html`<button
           type="button"
           part="fullscreen-close"
@@ -163,8 +199,12 @@ export function renderCornerActions( host: WarTextAreaHost, box: ReturnType<type
         >
           ✕ ${getMessage(host, 'textAreaFullscreenExit')}
         </button>`
-        : nothing}
-      ${showAttach
+        : nothing;
+}
+
+/** Render the attach button section. */
+function renderAttachButton(host: WarTextAreaHost, showAttach: boolean): typeof nothing | TemplateResult<1> {
+  return showAttach
         ? html`<button
             type="button"
             part="attach-button"
@@ -189,8 +229,12 @@ export function renderCornerActions( host: WarTextAreaHost, box: ReturnType<type
             aria-hidden="true"
             @change=${host.handleChatAttachChange}
           />`
-        : nothing}
-      ${showSend
+        : nothing;
+}
+
+/** Render the send button section. */
+function renderSendButton(host: WarTextAreaHost, showSend: boolean, canSend: boolean): typeof nothing | TemplateResult<1> {
+  return showSend
         ? html`<button
           type="button"
           part="send-button"
@@ -201,6 +245,6 @@ export function renderCornerActions( host: WarTextAreaHost, box: ReturnType<type
         >
           ${getMessage(host, 'textAreaSendButton')}
         </button>`
-        : nothing}
-    </div>`;
+        : nothing;
 }
+

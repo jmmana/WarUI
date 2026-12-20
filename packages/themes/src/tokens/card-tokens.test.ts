@@ -71,15 +71,19 @@ test('CARD-A08-F03/F07/F12: high-contrast, motion and print token sets are prese
 });
 
 test('CARD-A08-F11: the component inspector lists exactly the documented tokens', () => {
-  const source = readFileSync(
-    fileURLToPath(
-      new URL(
-        '../../../components/src/components/card/card-tokens.ts',
-        import.meta.url,
+  const source = ['card-tokens-visual.ts', 'card-tokens-behavior.ts']
+    .map((file) =>
+      readFileSync(
+        fileURLToPath(
+          new URL(
+            `../../../components/src/components/card/${file}`,
+            import.meta.url,
+          ),
+        ),
+        'utf8',
       ),
-    ),
-    'utf8',
-  );
+    )
+    .join('\n');
   const inComponent = [
     ...source.matchAll(/name: '(--war-card-[a-z0-9-]+)'/g),
   ].map((match) => match[1]);

@@ -1,6 +1,6 @@
 /** diagnostics: moved out of the core, loaded when it is used. */
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return */
-import { css, html, nothing } from 'lit';
+import { css, html, nothing, type TemplateResult } from 'lit';
 
 export const styles = css`
   .debug-grid {
@@ -23,6 +23,29 @@ export const styles = css`
     overflow-y: auto;
   }
 `;
+
+/** Move the diagnostics tab focus with the arrow, Home and End keys. */
+function handleDiagnosticsTabKeyDown(h: Host, tabs: readonly ('timings' | 'warnings' | 'events')[], e: KeyboardEvent): void {
+      const idx = tabs.indexOf(h.diagnosticsTab);
+      if (idx === -1) return;
+      let nextIdx = -1;
+      if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft')
+        nextIdx = (idx - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = tabs.length - 1;
+      if (nextIdx >= 0) {
+        e.preventDefault();
+        h.diagnosticsTab = tabs[nextIdx]!;
+        void h.updateComplete.then(() => {
+          h.shadowRoot
+            ?.querySelector<HTMLElement>(
+              `[data-diag-tab="${h.diagnosticsTab}"]`,
+            )
+            ?.focus();
+        });
+      }
+}
 
 /** The component instance; its private members are read here. */
  
@@ -69,43 +92,9 @@ export function renderDiagnosticsPanel(h: Host) {
         class="diagnostics-tabs"
         role="tablist"
         aria-label=${h.t('textAreaDiagnosticsLabel')}
-        @keydown=${(e: KeyboardEvent) => {
-          const idx = tabs.indexOf(h.diagnosticsTab);
-          if (idx === -1) return;
-          let nextIdx = -1;
-          if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
-          else if (e.key === 'ArrowLeft')
-            nextIdx = (idx - 1 + tabs.length) % tabs.length;
-          else if (e.key === 'Home') nextIdx = 0;
-          else if (e.key === 'End') nextIdx = tabs.length - 1;
-          if (nextIdx >= 0) {
-            e.preventDefault();
-            h.diagnosticsTab = tabs[nextIdx]!;
-            void h.updateComplete.then(() => {
-              h.shadowRoot
-                ?.querySelector<HTMLElement>(
-                  `[data-diag-tab="${h.diagnosticsTab}"]`,
-                )
-                ?.focus();
-            });
-          }
-        }}
+        @keydown=${(e: KeyboardEvent) => handleDiagnosticsTabKeyDown(h, tabs, e)}
       >
-        ${tabs.map(
-          (tab) => html`<button
-            type="button"
-            role="tab"
-            class="pattern-tab"
-            data-diag-tab=${tab}
-            aria-selected=${h.diagnosticsTab === tab ? 'true' : 'false'}
-            tabindex=${h.diagnosticsTab === tab ? '0' : '-1'}
-            @click=${() => {
-              h.diagnosticsTab = tab;
-            }}
-          >
-            ${tab}
-          </button>`,
-        )}
+        ${renderPatternTab(h, tabs)}
       </div>
       <span class="draft-bar-actions">
         <button
@@ -128,7 +117,34 @@ export function renderDiagnosticsPanel(h: Host) {
       </span>
     </div>
     <div class="diagnostics-body" role="tabpanel">
-      ${h.diagnosticsTab === 'timings'
+      ${renderSection(h, report)}
+    </div>
+  </div>`;
+}
+
+
+/** Render the pattern tab section. */
+function renderPatternTab(h: Host, tabs: readonly ("timings" | "warnings" | "events")[]): TemplateResult<1>[] {
+  return tabs.map(
+          (tab) => html`<button
+            type="button"
+            role="tab"
+            class="pattern-tab"
+            data-diag-tab=${tab}
+            aria-selected=${h.diagnosticsTab === tab ? 'true' : 'false'}
+            tabindex=${h.diagnosticsTab === tab ? '0' : '-1'}
+            @click=${() => {
+              h.diagnosticsTab = tab;
+            }}
+          >
+            ${tab}
+          </button>`,
+        );
+}
+
+/** Render the section section. */
+function renderSection(h: Host, report: any): unknown {
+  return h.diagnosticsTab === 'timings'
         ? html`<span>
               render:${report.perf.lastRenderMs}ms / budget:${report.perf.renderBudgetMs}ms
               (avg:${report.perf.avgRenderMs}ms, reads:${report.perf.layoutReadCount},
@@ -145,7 +161,6 @@ export function renderDiagnosticsPanel(h: Host) {
                   (ev: { seq: number; name: string; timestamp: number }) =>
                     html`<span>#${ev.seq} ${ev.name} @${ev.timestamp}</span>`,
                 )
-            : html`<span>No events recorded</span>`}
-    </div>
-  </div>`;
+            : html`<span>No events recorded</span>`;
 }
+

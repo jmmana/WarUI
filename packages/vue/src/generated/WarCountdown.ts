@@ -20,6 +20,14 @@ type NativeElement = HTMLElement & {
   now?: number | Date | (() => number) | undefined;
   autostart?: boolean;
   label?: string | undefined;
+  workCalendar?:
+    | {
+        days?: readonly number[];
+        shifts?: readonly string[];
+        holidays?: readonly string[];
+      }
+    | undefined;
+  targets?: readonly (string | number | Date)[] | undefined;
   format?: 'clock' | 'units' | 'text';
   units?: string | undefined;
   hideEmpty?: boolean;
@@ -62,14 +70,6 @@ type NativeElement = HTMLElement & {
   calendarTitle?: string | undefined;
   calendarDetails?: string | undefined;
   calendarDuration?: number | string;
-  workCalendar?:
-    | {
-        days?: readonly number[];
-        shifts?: readonly string[];
-        holidays?: readonly string[];
-      }
-    | undefined;
-  targets?: readonly (string | number | Date)[] | undefined;
 };
 
 export const WarCountdown = defineComponent({
@@ -102,6 +102,21 @@ export const WarCountdown = defineComponent({
     },
     autostart: { type: Boolean, default: undefined },
     label: { type: null as unknown as PropType<string | undefined> },
+    workCalendar: {
+      type: null as unknown as PropType<
+        | {
+            days?: readonly number[];
+            shifts?: readonly string[];
+            holidays?: readonly string[];
+          }
+        | undefined
+      >,
+    },
+    targets: {
+      type: null as unknown as PropType<
+        readonly (string | number | Date)[] | undefined
+      >,
+    },
     format: { type: null as unknown as PropType<'clock' | 'units' | 'text'> },
     units: { type: null as unknown as PropType<string | undefined> },
     hideEmpty: { type: Boolean, default: undefined },
@@ -166,21 +181,6 @@ export const WarCountdown = defineComponent({
     calendarTitle: { type: null as unknown as PropType<string | undefined> },
     calendarDetails: { type: null as unknown as PropType<string | undefined> },
     calendarDuration: { type: null as unknown as PropType<number | string> },
-    workCalendar: {
-      type: null as unknown as PropType<
-        | {
-            days?: readonly number[];
-            shifts?: readonly string[];
-            holidays?: readonly string[];
-          }
-        | undefined
-      >,
-    },
-    targets: {
-      type: null as unknown as PropType<
-        readonly (string | number | Date)[] | undefined
-      >,
-    },
   },
   emits: {
     tick: (
@@ -214,6 +214,9 @@ export const WarCountdown = defineComponent({
         if (props.now !== undefined) node.now = props.now;
         if (props.autostart !== undefined) node.autostart = props.autostart;
         if (props.label !== undefined) node.label = props.label;
+        if (props.workCalendar !== undefined)
+          node.workCalendar = props.workCalendar;
+        if (props.targets !== undefined) node.targets = props.targets;
         if (props.format !== undefined) node.format = props.format;
         if (props.units !== undefined) node.units = props.units;
         if (props.hideEmpty !== undefined) node.hideEmpty = props.hideEmpty;
@@ -270,9 +273,6 @@ export const WarCountdown = defineComponent({
           node.calendarDetails = props.calendarDetails;
         if (props.calendarDuration !== undefined)
           node.calendarDuration = props.calendarDuration;
-        if (props.workCalendar !== undefined)
-          node.workCalendar = props.workCalendar;
-        if (props.targets !== undefined) node.targets = props.targets;
       },
       { flush: 'post' },
     );

@@ -66,23 +66,26 @@ function p(e) {
 	u !== !!n.isMultiline && (l = !0, n.isMultiline = u), l && e.requestUpdate();
 }
 function m(e) {
-	let i, f = () => p(e);
+	let r = a(e), i = u(e, d(e, "overflow"), "visible", (e) => n(e, c, void 0)), l = e.maxLines ?? e.labelLines, f = i === "wrap" && l !== void 0 && Number.isFinite(l) && l > 1 ? String(Math.round(l)) : void 0;
+	t(r, "data-overflow", i), t(r, "data-max-lines", e.maxLines === void 0 ? void 0 : String(e.maxLines)), t(r, "data-clamped", f !== void 0), t(r, "data-multiline", !!o(e).isMultiline), s(e, "overflow", { "--_btn-max-lines": f });
+}
+function h(e) {
+	let t, n = () => p(e);
 	return {
 		hostConnected() {
-			typeof ResizeObserver < "u" && (i = new ResizeObserver(f), i.observe(e)), e.ownerDocument.fonts?.ready?.then(() => {
-				e.isConnected && f();
+			typeof ResizeObserver < "u" && (t = new ResizeObserver(n), t.observe(e)), e.ownerDocument.fonts?.ready?.then(() => {
+				e.isConnected && n();
 			});
 		},
 		hostDisconnected() {
-			i?.disconnect(), i = void 0;
+			t?.disconnect(), t = void 0;
 		},
 		willUpdate(t) {
 			l(e, t, "overflow", c, "visible");
 		},
 		updated() {
-			let i = a(e), l = u(e, d(e, "overflow"), "visible", (e) => n(e, c, void 0)), p = e.maxLines ?? e.labelLines, m = l === "wrap" && p !== void 0 && Number.isFinite(p) && p > 1 ? String(Math.round(p)) : void 0;
-			t(i, "data-overflow", l), t(i, "data-max-lines", e.maxLines === void 0 ? void 0 : String(e.maxLines)), t(i, "data-clamped", m !== void 0), t(i, "data-multiline", !!o(e).isMultiline), s(e, "overflow", { "--_btn-max-lines": m }), r(e.renderRoot?.querySelector("[part=label] slot:not([name])"), "overflow", { slotchange: () => queueMicrotask(f) }), f();
+			m(e), r(e.renderRoot?.querySelector("[part=label] slot:not([name])"), "overflow", { slotchange: () => queueMicrotask(n) }), n();
 		}
 	};
 }
-export { m as createController, p as measureLabelOverflow, f as styles };
+export { h as createController, p as measureLabelOverflow, f as styles };

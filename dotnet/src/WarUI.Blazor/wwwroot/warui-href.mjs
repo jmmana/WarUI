@@ -1,7 +1,7 @@
 import "./warui-lit.mjs";
 import { a as e } from "./warui-lit-html.mjs";
 import { t } from "./warui-if-defined.mjs";
-import { i as n, o as r } from "./warui-features.mjs";
+import { a as n, s as r } from "./warui-features.mjs";
 import { t as i } from "./warui-is-hard-disabled.mjs";
 import { t as a } from "./warui-is-soft-disabled.mjs";
 // packages/components/dist/functions/misc/resolve-button-rel.js
@@ -22,8 +22,11 @@ function s(e, t, n) {
 	return !e || t === void 0 ? !1 : t === e || n === "prefix" && t.startsWith(`${e.replace(/\/$/u, "")}/`);
 }
 // packages/components/dist/components/button/features/href.js
-function c(n, c, l, u) {
-	let d = i(n), f = d || a(n) ? void 0 : n.href || void 0, p = s(n.href, n.currentHref, n.activeMatch);
+function c(e, t, n) {
+	return t && !e.focusableWhenDisabled ? -1 : n === void 0 ? 0 : void 0;
+}
+function l(n, l, u, d) {
+	let f = i(n), p = f || a(n) ? void 0 : n.href || void 0, m = s(n.href, n.currentHref, n.activeMatch);
 	return e`${r(n, "responsive", [])}<a
       part="base"
       data-variant="solid"
@@ -38,27 +41,27 @@ function c(n, c, l, u) {
       data-spinner-placement="start"
       aria-busy="false"
       aria-disabled="false"
-      href=${t(f)}
+      href=${t(p)}
       hreflang=${t(n.hrefLang)}
       ping=${t(n.ping)}
       referrerpolicy=${t(n.referrerPolicy || void 0)}
-      aria-current=${t(p ? n.ariaCurrentValue : void 0)}
-      ?data-active=${p}
+      aria-current=${t(m ? n.ariaCurrentValue : void 0)}
+      ?data-active=${m}
       target=${t(n.target)}
       rel=${t(o(n.rel, n.target, n.href, n.external, n.ownerDocument.baseURI))}
       download=${t(n.download)}
-      role=${t(f === void 0 ? "link" : void 0)}
-      tabindex=${t(d && !n.focusableWhenDisabled ? -1 : f === void 0 ? 0 : void 0)}
-      >${c}${l}</a
-    >${u}`;
+      role=${t(p === void 0 ? "link" : void 0)}
+      tabindex=${t(c(n, f, p))}
+      >${l}${u}</a
+    >${d}`;
 }
-function l(e, t, n, r) {
-	return e.href && (e.as === void 0 || e.as === "a") ? c(e, t, n, r) : void 0;
-}
-function u(e) {
-	e.href !== void 0 && e.ownerDocument.defaultView?.open(e.href, e.target ?? "_self", "noopener");
+function u(e, t, n, r) {
+	return e.href && (e.as === void 0 || e.as === "a") ? l(e, t, n, r) : void 0;
 }
 function d(e) {
+	e.href !== void 0 && e.ownerDocument.defaultView?.open(e.href, e.target ?? "_self", "noopener");
+}
+function f(e) {
 	return e.href && n(e, "click"), {};
 }
-export { d as createController, u as openDeferredLink, l as render, c as renderLink };
+export { f as createController, d as openDeferredLink, u as render, l as renderLink };

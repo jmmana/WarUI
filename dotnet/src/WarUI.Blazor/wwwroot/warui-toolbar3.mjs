@@ -1,8 +1,61 @@
 import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
-import { F as n, J as r, L as i, n as a, q as o } from "./warui-rte-commands.mjs";
+import { G as n, H as r, V as i, i as a, q as o } from "./warui-rte-commands-marks.mjs";
+// packages/components/dist/components/rich-text-editor/rte-toolbar-controls.js
+function s(n, r, i, a, o) {
+	return e`
+    <select
+      part="toolbar-select"
+      data-command="fontSize"
+      aria-label="Font size"
+      data-current=${i.current || t}
+      ?disabled=${!o}
+      @change=${(e) => {
+		let t = e.target.value;
+		t !== "__mixed" && n.applySize(t), n.focus();
+	}}
+    >
+      <option value="" ?selected=${!i.has && !i.mixed}>Default</option>
+      ${i.mixed ? e`<option value="__mixed" selected disabled>Mixed</option>` : t}
+      ${[...r.presets].sort((e, t) => e - t).map((t) => {
+		let n = `${t}${r.unit}`;
+		return e`<option
+            value=${n}
+            ?selected=${!i.mixed && i.current === n}
+          >
+            ${t}
+          </option>`;
+	})}
+    </select>
+    ${a ? e`<input
+            type="text"
+            inputmode="decimal"
+            part="toolbar-input"
+            data-command="fontSize-custom"
+            aria-label="Custom font size"
+            ?disabled=${!o}
+            @change=${(e) => {
+		let t = e.target;
+		n.applySize(t.value) && (t.value = "");
+	}}
+          />` : t}
+  `;
+}
+function c(n, r, i, a, o) {
+	return a ? e`<input
+            type="text"
+            part="toolbar-input"
+            data-command=${`${r}-custom`}
+            aria-label=${`Custom ${i.toLowerCase()}`}
+            ?disabled=${!o}
+            @change=${(e) => {
+		let t = e.target;
+		n.applyValue(r, t.value) && (t.value = "");
+	}}
+          />` : t;
+}
 // packages/components/dist/components/rich-text-editor/features/toolbar.js
-var s = /* @__PURE__ */ new Set([
+var l = /* @__PURE__ */ new Set([
 	"bold",
 	"italic",
 	"underline",
@@ -11,7 +64,7 @@ var s = /* @__PURE__ */ new Set([
 	"subscript",
 	"superscript"
 ]);
-function c(n, r) {
+function u(n, r) {
 	let { palette: i, multicolor: a } = n.highlightConfig(), o = n.host.isMarkActive("highlight"), s = n.highlightColor(), c = n.lastHighlight() || i[0]?.color || "";
 	return e`<span class="split" part="toolbar-split">
     <button
@@ -48,9 +101,9 @@ function c(n, r) {
           </select>` : t}
   </span>`;
 }
-function l(n, r) {
-	let i = n.sizeConfig(), a = n.valueState("fontSize"), o = n.host.markOptions?.fontSize?.allowCustom !== !1, s = (e) => () => {
-		n.host.core.runAsUser("stepFontSize", e, i), n.focus();
+function d(t, n) {
+	let r = t.sizeConfig(), i = t.valueState("fontSize"), a = t.host.markOptions?.fontSize?.allowCustom !== !1, o = (e) => () => {
+		t.host.core.runAsUser("stepFontSize", e, r), t.focus();
 	};
 	return e`<span class="split" part="toolbar-split">
     <button
@@ -58,132 +111,88 @@ function l(n, r) {
       part="toolbar-button"
       data-command="decreaseFontSize"
       aria-label="Decrease font size"
-      ?disabled=${!r}
+      ?disabled=${!n}
       @mousedown=${(e) => e.preventDefault()}
-      @click=${s(-1)}
+      @click=${o(-1)}
     >
       A-
     </button>
-    <select
-      part="toolbar-select"
-      data-command="fontSize"
-      aria-label="Font size"
-      data-current=${a.current || t}
-      ?disabled=${!r}
-      @change=${(e) => {
-		let t = e.target.value;
-		t !== "__mixed" && n.applySize(t), n.focus();
-	}}
-    >
-      <option value="" ?selected=${!a.has && !a.mixed}>Default</option>
-      ${a.mixed ? e`<option value="__mixed" selected disabled>Mixed</option>` : t}
-      ${[...i.presets].sort((e, t) => e - t).map((t) => {
-		let n = `${t}${i.unit}`;
-		return e`<option
-            value=${n}
-            ?selected=${!a.mixed && a.current === n}
-          >
-            ${t}
-          </option>`;
-	})}
-    </select>
-    ${o ? e`<input
-            type="text"
-            inputmode="decimal"
-            part="toolbar-input"
-            data-command="fontSize-custom"
-            aria-label="Custom font size"
-            ?disabled=${!r}
-            @change=${(e) => {
-		let t = e.target;
-		n.applySize(t.value) && (t.value = "");
-	}}
-          />` : t}
+    ${s(t, r, i, a, n)}
     <button
       type="button"
       part="toolbar-button"
       data-command="increaseFontSize"
       aria-label="Increase font size"
-      ?disabled=${!r}
+      ?disabled=${!n}
       @mousedown=${(e) => e.preventDefault()}
-      @click=${s(1)}
+      @click=${o(1)}
     >
       A+
     </button>
-    <span class="message" role="alert">${n.valueMessage()}</span>
+    <span class="message" role="alert">${t.valueMessage()}</span>
   </span>`;
 }
-function u(n, r, i) {
-	let a = o[r] ?? r, s = n.valueEntries(r), c = n.valueState(r), l = (r === "textColor" || r === "backgroundColor") && n.host.markOptions?.[r]?.allowCustom === !0, u = s.some((e) => e.value === c.current);
+function f(n, r, a) {
+	let o = i[r] ?? r, s = n.valueEntries(r), l = n.valueState(r), u = (r === "textColor" || r === "backgroundColor") && n.host.markOptions?.[r]?.allowCustom === !0, d = s.some((e) => e.value === l.current);
 	return e`<span class="split" part="toolbar-split">
     <select
       part="toolbar-select"
       data-command=${r}
-      aria-label=${a}
-      data-current=${c.current || t}
-      ?disabled=${!i}
+      aria-label=${o}
+      data-current=${l.current || t}
+      ?disabled=${!a}
       @change=${(e) => {
 		let t = e.target.value;
 		t !== "__mixed" && n.applyValue(r, t), n.focus();
 	}}
     >
-      <option value="" ?selected=${!c.has && !c.mixed}>
+      <option value="" ?selected=${!l.has && !l.mixed}>
         ${r === "fontFamily" ? "Default" : "Default color"}
       </option>
-      ${c.mixed ? e`<option value="__mixed" selected disabled>Mixed</option>` : t}
-      ${c.has && !c.mixed && !u ? e`<option value=${c.current} selected>${c.current}</option>` : t}
+      ${l.mixed ? e`<option value="__mixed" selected disabled>Mixed</option>` : t}
+      ${l.has && !l.mixed && !d ? e`<option value=${l.current} selected>${l.current}</option>` : t}
       ${s.map((t) => e`<option
             value=${t.value}
-            ?selected=${!c.mixed && c.current === t.value}
+            ?selected=${!l.mixed && l.current === t.value}
           >
             ${t.label}
           </option>`)}
     </select>
-    ${l ? e`<input
-            type="text"
-            part="toolbar-input"
-            data-command=${`${r}-custom`}
-            aria-label=${`Custom ${a.toLowerCase()}`}
-            ?disabled=${!i}
-            @change=${(e) => {
-		let t = e.target;
-		n.applyValue(r, t.value) && (t.value = "");
-	}}
-          />` : t}
+    ${c(n, r, o, u, a)}
     <span class="message" role="alert">${n.valueMessage()}</span>
   </span>`;
 }
-function d(d, f) {
-	let p = f.host.toolbar;
+function p(s, c) {
+	let p = c.host.toolbar;
 	if (!p?.length) return t;
-	let m = f.host.platform ?? i(), h = f.host.effectiveKeymap, g = f.host.core.editable;
+	let m = c.host.platform ?? o(), h = c.host.effectiveKeymap, g = c.host.core.editable;
 	return e`<div
     class="toolbar"
     part="toolbar"
     role="toolbar"
     aria-label="Formatting"
   >
-    ${p.map((i) => {
-		if (i === "highlight") return c(f, g);
-		if (i === "fontSize") return l(f, g);
-		if (r[i]) return u(f, i, g);
-		let d = s.has(i), p = d ? f.host.isMarkActive(i) : "none", _ = h[i], v = d ? a(f.host.core.state, i) : null;
+    ${p.map((o) => {
+		if (o === "highlight") return u(c, g);
+		if (o === "fontSize") return d(c, g);
+		if (r[o]) return f(c, o, g);
+		let s = l.has(o), p = s ? c.host.isMarkActive(o) : "none", _ = h[o], v = s ? a(c.host.core.state, o) : null;
 		return e`<button
         type="button"
         part="toolbar-button"
-        data-command=${i}
-        aria-label=${o[i] ?? i}
-        aria-pressed=${d ? p === "all" ? "true" : p === "some" ? "mixed" : "false" : t}
+        data-command=${o}
+        aria-label=${i[o] ?? o}
+        aria-pressed=${s ? p === "all" ? "true" : p === "some" ? "mixed" : "false" : t}
         aria-keyshortcuts=${_ ? n(_, m) : t}
         ?disabled=${!g}
         aria-disabled=${v ? "true" : t}
-        title=${v ? `Not available inside ${o[v]?.toLowerCase() ?? v}` : t}
+        title=${v ? `Not available inside ${i[v]?.toLowerCase() ?? v}` : t}
         @mousedown=${(e) => e.preventDefault()}
-        @click=${() => f.onToolbar(i)}
+        @click=${() => c.onToolbar(o)}
       >
-        ${o[i] ?? i}
+        ${i[o] ?? o}
       </button>`;
 	})}
   </div>`;
 }
-export { d as render };
+export { p as render };

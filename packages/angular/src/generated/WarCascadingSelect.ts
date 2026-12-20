@@ -25,6 +25,90 @@ import type {
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
+  loadData?: CascadingLoader | undefined;
+  remoteSearch?:
+    | ((
+        text: string,
+        signal: AbortSignal,
+      ) => Promise<readonly unknown[]> | readonly unknown[])
+    | undefined;
+  searchDelay?: number;
+  cache?: boolean;
+  cacheTtl?: number;
+  maxConcurrent?: number;
+  mode?: 'popup' | 'stepped';
+  resetOnChange?: boolean;
+  virtualize?: boolean;
+  rowHeight?: number;
+  overscan?: number;
+  messages?: CascadingMessageOverrides | undefined;
+  locale?: string;
+  dir?: string;
+  mirrorArrows?: boolean;
+  theme?: string;
+  density?: string;
+  motion?: string;
+  announce?: boolean;
+  brandColor?: string | undefined;
+  labelLocale?: string | undefined;
+  testMode?: boolean;
+  error?: unknown;
+  emptyTemplate?: (() => WarCascadingSelectTemplateResult | string) | undefined;
+  errorTemplate?:
+    ((error: unknown) => WarCascadingSelectTemplateResult | string) | undefined;
+  optionTemplate?:
+    | ((node: CascadingNode) => WarCascadingSelectTemplateResult | string)
+    | undefined;
+  state?: number;
+  separator?: string;
+  clearable?: boolean;
+  required?: boolean;
+  validators?:
+    readonly ((value: unknown) => string | null | undefined)[] | undefined;
+  name?: string;
+  disabled?: boolean;
+  readOnly?: boolean;
+  placeholder?: string | undefined;
+  label?: string;
+  size?: string;
+  variant?: string;
+  block?: boolean;
+  status?: string;
+  statusMessage?: string;
+  showPath?: boolean;
+  displayMode?: 'path' | 'leaf';
+  displayRender?:
+    ((labels: string[], nodes: CascadingNode[]) => string) | undefined;
+  formatPath?: ((labels: string[]) => string) | undefined;
+  levelFormat?: ((label: string, level: number) => string) | undefined;
+  tagMode?: 'path' | 'leaf' | 'text';
+  maxTagCount?: number | string | undefined;
+  truncate?: boolean;
+  wrap?: boolean;
+  maxLines?: number | undefined;
+  showSearch?: boolean;
+  highlight?: boolean;
+  ignoreCase?: boolean;
+  ignoreAccents?: boolean;
+  resultPath?: boolean;
+  resultSeparator?: string;
+  filter?: CascadingSearchOptions['filter'];
+  fuzzy?: boolean;
+  searchFields?: CascadingSearchOptions['fields'];
+  searchLeavesOnly?: boolean;
+  resultLimit?: number | undefined;
+  sortResults?: boolean;
+  typeAhead?: boolean;
+  typeAheadDelay?: number;
+  pageSize?: number;
+  keepSearch?: boolean;
+  selectAllMatches?: boolean;
+  escapeBehavior?: 'close' | 'back';
+  enterBehavior?: 'select' | 'expand';
+  keymap?: Record<string, string> | undefined;
+  focusModel?: 'descendant' | 'roving';
+  focusOnOpen?: 'search' | 'list' | 'field';
+  returnFocus?: boolean;
   options?: readonly unknown[];
   fieldNames?: CascadingFieldNames | undefined;
   labelField?: CascadingAccessor | undefined;
@@ -93,90 +177,6 @@ type NativeElement = HTMLElement & {
   resolveValue?:
     | ((value: unknown) => Promise<readonly unknown[]> | readonly unknown[])
     | undefined;
-  separator?: string;
-  clearable?: boolean;
-  required?: boolean;
-  validators?:
-    readonly ((value: unknown) => string | null | undefined)[] | undefined;
-  name?: string;
-  disabled?: boolean;
-  readOnly?: boolean;
-  placeholder?: string | undefined;
-  label?: string;
-  size?: string;
-  variant?: string;
-  block?: boolean;
-  status?: string;
-  statusMessage?: string;
-  showPath?: boolean;
-  displayMode?: 'path' | 'leaf';
-  displayRender?:
-    ((labels: string[], nodes: CascadingNode[]) => string) | undefined;
-  formatPath?: ((labels: string[]) => string) | undefined;
-  levelFormat?: ((label: string, level: number) => string) | undefined;
-  tagMode?: 'path' | 'leaf' | 'text';
-  maxTagCount?: number | string | undefined;
-  truncate?: boolean;
-  wrap?: boolean;
-  maxLines?: number | undefined;
-  showSearch?: boolean;
-  highlight?: boolean;
-  ignoreCase?: boolean;
-  ignoreAccents?: boolean;
-  resultPath?: boolean;
-  resultSeparator?: string;
-  filter?: CascadingSearchOptions['filter'];
-  fuzzy?: boolean;
-  searchFields?: CascadingSearchOptions['fields'];
-  searchLeavesOnly?: boolean;
-  resultLimit?: number | undefined;
-  sortResults?: boolean;
-  typeAhead?: boolean;
-  typeAheadDelay?: number;
-  pageSize?: number;
-  keepSearch?: boolean;
-  selectAllMatches?: boolean;
-  escapeBehavior?: 'close' | 'back';
-  enterBehavior?: 'select' | 'expand';
-  keymap?: Record<string, string> | undefined;
-  focusModel?: 'descendant' | 'roving';
-  focusOnOpen?: 'search' | 'list' | 'field';
-  returnFocus?: boolean;
-  loadData?: CascadingLoader | undefined;
-  remoteSearch?:
-    | ((
-        text: string,
-        signal: AbortSignal,
-      ) => Promise<readonly unknown[]> | readonly unknown[])
-    | undefined;
-  searchDelay?: number;
-  cache?: boolean;
-  cacheTtl?: number;
-  maxConcurrent?: number;
-  mode?: 'popup' | 'stepped';
-  resetOnChange?: boolean;
-  virtualize?: boolean;
-  rowHeight?: number;
-  overscan?: number;
-  messages?: CascadingMessageOverrides | undefined;
-  locale?: string;
-  dir?: string;
-  mirrorArrows?: boolean;
-  theme?: string;
-  density?: string;
-  motion?: string;
-  announce?: boolean;
-  brandColor?: string | undefined;
-  labelLocale?: string | undefined;
-  testMode?: boolean;
-  error?: unknown;
-  emptyTemplate?: (() => WarCascadingSelectTemplateResult | string) | undefined;
-  errorTemplate?:
-    ((error: unknown) => WarCascadingSelectTemplateResult | string) | undefined;
-  optionTemplate?:
-    | ((node: CascadingNode) => WarCascadingSelectTemplateResult | string)
-    | undefined;
-  state?: number;
   serialize?: ((node: CascadingNode) => string) | undefined;
 };
 
@@ -208,6 +208,99 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarCascadingSelect implements ControlValueAccessor {
+  readonly loadData = input<CascadingLoader | undefined>();
+  readonly remoteSearch = input<
+    | ((
+        text: string,
+        signal: AbortSignal,
+      ) => Promise<readonly unknown[]> | readonly unknown[])
+    | undefined
+  >();
+  readonly searchDelay = input<number>();
+  readonly cache = input<boolean>();
+  readonly cacheTtl = input<number>();
+  readonly maxConcurrent = input<number>();
+  readonly mode = input<'popup' | 'stepped'>();
+  readonly resetOnChange = input<boolean>();
+  readonly virtualize = input<boolean>();
+  readonly rowHeight = input<number>();
+  readonly overscan = input<number>();
+  readonly messages = input<CascadingMessageOverrides | undefined>();
+  readonly locale = input<string>();
+  readonly dir = input<string>();
+  readonly mirrorArrows = input<boolean>();
+  readonly theme = input<string>();
+  readonly density = input<string>();
+  readonly motion = input<string>();
+  readonly announce = input<boolean>();
+  readonly brandColor = input<string | undefined>();
+  readonly labelLocale = input<string | undefined>();
+  readonly testMode = input<boolean>();
+  readonly error = input<unknown>();
+  readonly emptyTemplate = input<
+    (() => WarCascadingSelectTemplateResult | string) | undefined
+  >();
+  readonly errorTemplate = input<
+    ((error: unknown) => WarCascadingSelectTemplateResult | string) | undefined
+  >();
+  readonly optionTemplate = input<
+    | ((node: CascadingNode) => WarCascadingSelectTemplateResult | string)
+    | undefined
+  >();
+  readonly state = input<number>();
+  readonly separator = input<string>();
+  readonly clearable = input<boolean>();
+  readonly required = input<boolean>();
+  readonly validators = input<
+    readonly ((value: unknown) => string | null | undefined)[] | undefined
+  >();
+  readonly name = input<string>();
+  readonly disabled = input<boolean>();
+  readonly readOnly = input<boolean>();
+  readonly placeholder = input<string | undefined>();
+  readonly label = input<string>();
+  readonly size = input<string>();
+  readonly variant = input<string>();
+  readonly block = input<boolean>();
+  readonly status = input<string>();
+  readonly statusMessage = input<string>();
+  readonly showPath = input<boolean>();
+  readonly displayMode = input<'path' | 'leaf'>();
+  readonly displayRender = input<
+    ((labels: string[], nodes: CascadingNode[]) => string) | undefined
+  >();
+  readonly formatPath = input<((labels: string[]) => string) | undefined>();
+  readonly levelFormat = input<
+    ((label: string, level: number) => string) | undefined
+  >();
+  readonly tagMode = input<'path' | 'leaf' | 'text'>();
+  readonly maxTagCount = input<number | string | undefined>();
+  readonly truncate = input<boolean>();
+  readonly wrap = input<boolean>();
+  readonly maxLines = input<number | undefined>();
+  readonly showSearch = input<boolean>();
+  readonly highlight = input<boolean>();
+  readonly ignoreCase = input<boolean>();
+  readonly ignoreAccents = input<boolean>();
+  readonly resultPath = input<boolean>();
+  readonly resultSeparator = input<string>();
+  readonly filter = input<CascadingSearchOptions['filter']>();
+  readonly fuzzy = input<boolean>();
+  readonly searchFields = input<CascadingSearchOptions['fields']>();
+  readonly searchLeavesOnly = input<boolean>();
+  readonly resultLimit = input<number | undefined>();
+  readonly sortResults = input<boolean>();
+  readonly typeAhead = input<boolean>();
+  readonly typeAheadDelay = input<number>();
+  readonly pageSize = input<number>();
+  readonly keepSearch = input<boolean>();
+  readonly selectAllMatches = input<boolean>();
+  readonly escapeBehavior = input<'close' | 'back'>();
+  readonly enterBehavior = input<'select' | 'expand'>();
+  readonly keymap = input<Record<string, string> | undefined>();
+  readonly focusModel = input<'descendant' | 'roving'>();
+  readonly focusOnOpen = input<'search' | 'list' | 'field'>();
+  readonly returnFocus = input<boolean>();
   readonly options = input<readonly unknown[]>();
   readonly fieldNames = input<CascadingFieldNames | undefined>();
   readonly labelField = input<CascadingAccessor | undefined>();
@@ -280,99 +373,6 @@ export class WarCascadingSelect implements ControlValueAccessor {
     | ((value: unknown) => Promise<readonly unknown[]> | readonly unknown[])
     | undefined
   >();
-  readonly separator = input<string>();
-  readonly clearable = input<boolean>();
-  readonly required = input<boolean>();
-  readonly validators = input<
-    readonly ((value: unknown) => string | null | undefined)[] | undefined
-  >();
-  readonly name = input<string>();
-  readonly disabled = input<boolean>();
-  readonly readOnly = input<boolean>();
-  readonly placeholder = input<string | undefined>();
-  readonly label = input<string>();
-  readonly size = input<string>();
-  readonly variant = input<string>();
-  readonly block = input<boolean>();
-  readonly status = input<string>();
-  readonly statusMessage = input<string>();
-  readonly showPath = input<boolean>();
-  readonly displayMode = input<'path' | 'leaf'>();
-  readonly displayRender = input<
-    ((labels: string[], nodes: CascadingNode[]) => string) | undefined
-  >();
-  readonly formatPath = input<((labels: string[]) => string) | undefined>();
-  readonly levelFormat = input<
-    ((label: string, level: number) => string) | undefined
-  >();
-  readonly tagMode = input<'path' | 'leaf' | 'text'>();
-  readonly maxTagCount = input<number | string | undefined>();
-  readonly truncate = input<boolean>();
-  readonly wrap = input<boolean>();
-  readonly maxLines = input<number | undefined>();
-  readonly showSearch = input<boolean>();
-  readonly highlight = input<boolean>();
-  readonly ignoreCase = input<boolean>();
-  readonly ignoreAccents = input<boolean>();
-  readonly resultPath = input<boolean>();
-  readonly resultSeparator = input<string>();
-  readonly filter = input<CascadingSearchOptions['filter']>();
-  readonly fuzzy = input<boolean>();
-  readonly searchFields = input<CascadingSearchOptions['fields']>();
-  readonly searchLeavesOnly = input<boolean>();
-  readonly resultLimit = input<number | undefined>();
-  readonly sortResults = input<boolean>();
-  readonly typeAhead = input<boolean>();
-  readonly typeAheadDelay = input<number>();
-  readonly pageSize = input<number>();
-  readonly keepSearch = input<boolean>();
-  readonly selectAllMatches = input<boolean>();
-  readonly escapeBehavior = input<'close' | 'back'>();
-  readonly enterBehavior = input<'select' | 'expand'>();
-  readonly keymap = input<Record<string, string> | undefined>();
-  readonly focusModel = input<'descendant' | 'roving'>();
-  readonly focusOnOpen = input<'search' | 'list' | 'field'>();
-  readonly returnFocus = input<boolean>();
-  readonly loadData = input<CascadingLoader | undefined>();
-  readonly remoteSearch = input<
-    | ((
-        text: string,
-        signal: AbortSignal,
-      ) => Promise<readonly unknown[]> | readonly unknown[])
-    | undefined
-  >();
-  readonly searchDelay = input<number>();
-  readonly cache = input<boolean>();
-  readonly cacheTtl = input<number>();
-  readonly maxConcurrent = input<number>();
-  readonly mode = input<'popup' | 'stepped'>();
-  readonly resetOnChange = input<boolean>();
-  readonly virtualize = input<boolean>();
-  readonly rowHeight = input<number>();
-  readonly overscan = input<number>();
-  readonly messages = input<CascadingMessageOverrides | undefined>();
-  readonly locale = input<string>();
-  readonly dir = input<string>();
-  readonly mirrorArrows = input<boolean>();
-  readonly theme = input<string>();
-  readonly density = input<string>();
-  readonly motion = input<string>();
-  readonly announce = input<boolean>();
-  readonly brandColor = input<string | undefined>();
-  readonly labelLocale = input<string | undefined>();
-  readonly testMode = input<boolean>();
-  readonly error = input<unknown>();
-  readonly emptyTemplate = input<
-    (() => WarCascadingSelectTemplateResult | string) | undefined
-  >();
-  readonly errorTemplate = input<
-    ((error: unknown) => WarCascadingSelectTemplateResult | string) | undefined
-  >();
-  readonly optionTemplate = input<
-    | ((node: CascadingNode) => WarCascadingSelectTemplateResult | string)
-    | undefined
-  >();
-  readonly state = input<number>();
   readonly serialize = input<((node: CascadingNode) => string) | undefined>();
   readonly change = output<CustomEvent>();
   readonly expand = output<CustomEvent>();
@@ -389,6 +389,157 @@ export class WarCascadingSelect implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const loadData = this.loadData();
+      if (loadData !== undefined) control.loadData = loadData;
+      const remoteSearch = this.remoteSearch();
+      if (remoteSearch !== undefined) control.remoteSearch = remoteSearch;
+      const searchDelay = this.searchDelay();
+      if (searchDelay !== undefined) control.searchDelay = searchDelay;
+      const cache = this.cache();
+      if (cache !== undefined) control.cache = cache;
+      const cacheTtl = this.cacheTtl();
+      if (cacheTtl !== undefined) control.cacheTtl = cacheTtl;
+      const maxConcurrent = this.maxConcurrent();
+      if (maxConcurrent !== undefined) control.maxConcurrent = maxConcurrent;
+      const mode = this.mode();
+      if (mode !== undefined) control.mode = mode;
+      const resetOnChange = this.resetOnChange();
+      if (resetOnChange !== undefined) control.resetOnChange = resetOnChange;
+      const virtualize = this.virtualize();
+      if (virtualize !== undefined) control.virtualize = virtualize;
+      const rowHeight = this.rowHeight();
+      if (rowHeight !== undefined) control.rowHeight = rowHeight;
+      const overscan = this.overscan();
+      if (overscan !== undefined) control.overscan = overscan;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const dir = this.dir();
+      if (dir !== undefined) control.dir = dir;
+      const mirrorArrows = this.mirrorArrows();
+      if (mirrorArrows !== undefined) control.mirrorArrows = mirrorArrows;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const announce = this.announce();
+      if (announce !== undefined) control.announce = announce;
+      const brandColor = this.brandColor();
+      if (brandColor !== undefined) control.brandColor = brandColor;
+      const labelLocale = this.labelLocale();
+      if (labelLocale !== undefined) control.labelLocale = labelLocale;
+      const testMode = this.testMode();
+      if (testMode !== undefined) control.testMode = testMode;
+      const error = this.error();
+      if (error !== undefined) control.error = error;
+      const emptyTemplate = this.emptyTemplate();
+      if (emptyTemplate !== undefined) control.emptyTemplate = emptyTemplate;
+      const errorTemplate = this.errorTemplate();
+      if (errorTemplate !== undefined) control.errorTemplate = errorTemplate;
+      const optionTemplate = this.optionTemplate();
+      if (optionTemplate !== undefined) control.optionTemplate = optionTemplate;
+      const state = this.state();
+      if (state !== undefined) control.state = state;
+      const separator = this.separator();
+      if (separator !== undefined) control.separator = separator;
+      const clearable = this.clearable();
+      if (clearable !== undefined) control.clearable = clearable;
+      const required = this.required();
+      if (required !== undefined) control.required = required;
+      const validators = this.validators();
+      if (validators !== undefined) control.validators = validators;
+      const name = this.name();
+      if (name !== undefined) control.name = name;
+      const disabled = this.disabled() || this.formDisabled();
+      if (disabled !== undefined) control.disabled = disabled;
+      const readOnly = this.readOnly();
+      if (readOnly !== undefined) control.readOnly = readOnly;
+      const placeholder = this.placeholder();
+      if (placeholder !== undefined) control.placeholder = placeholder;
+      const label = this.label();
+      if (label !== undefined) control.label = label;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const block = this.block();
+      if (block !== undefined) control.block = block;
+      const status = this.status();
+      if (status !== undefined) control.status = status;
+      const statusMessage = this.statusMessage();
+      if (statusMessage !== undefined) control.statusMessage = statusMessage;
+      const showPath = this.showPath();
+      if (showPath !== undefined) control.showPath = showPath;
+      const displayMode = this.displayMode();
+      if (displayMode !== undefined) control.displayMode = displayMode;
+      const displayRender = this.displayRender();
+      if (displayRender !== undefined) control.displayRender = displayRender;
+      const formatPath = this.formatPath();
+      if (formatPath !== undefined) control.formatPath = formatPath;
+      const levelFormat = this.levelFormat();
+      if (levelFormat !== undefined) control.levelFormat = levelFormat;
+      const tagMode = this.tagMode();
+      if (tagMode !== undefined) control.tagMode = tagMode;
+      const maxTagCount = this.maxTagCount();
+      if (maxTagCount !== undefined) control.maxTagCount = maxTagCount;
+      const truncate = this.truncate();
+      if (truncate !== undefined) control.truncate = truncate;
+      const wrap = this.wrap();
+      if (wrap !== undefined) control.wrap = wrap;
+      const maxLines = this.maxLines();
+      if (maxLines !== undefined) control.maxLines = maxLines;
+      const showSearch = this.showSearch();
+      if (showSearch !== undefined) control.showSearch = showSearch;
+      const highlight = this.highlight();
+      if (highlight !== undefined) control.highlight = highlight;
+      const ignoreCase = this.ignoreCase();
+      if (ignoreCase !== undefined) control.ignoreCase = ignoreCase;
+      const ignoreAccents = this.ignoreAccents();
+      if (ignoreAccents !== undefined) control.ignoreAccents = ignoreAccents;
+      const resultPath = this.resultPath();
+      if (resultPath !== undefined) control.resultPath = resultPath;
+      const resultSeparator = this.resultSeparator();
+      if (resultSeparator !== undefined)
+        control.resultSeparator = resultSeparator;
+      const filter = this.filter();
+      if (filter !== undefined) control.filter = filter;
+      const fuzzy = this.fuzzy();
+      if (fuzzy !== undefined) control.fuzzy = fuzzy;
+      const searchFields = this.searchFields();
+      if (searchFields !== undefined) control.searchFields = searchFields;
+      const searchLeavesOnly = this.searchLeavesOnly();
+      if (searchLeavesOnly !== undefined)
+        control.searchLeavesOnly = searchLeavesOnly;
+      const resultLimit = this.resultLimit();
+      if (resultLimit !== undefined) control.resultLimit = resultLimit;
+      const sortResults = this.sortResults();
+      if (sortResults !== undefined) control.sortResults = sortResults;
+      const typeAhead = this.typeAhead();
+      if (typeAhead !== undefined) control.typeAhead = typeAhead;
+      const typeAheadDelay = this.typeAheadDelay();
+      if (typeAheadDelay !== undefined) control.typeAheadDelay = typeAheadDelay;
+      const pageSize = this.pageSize();
+      if (pageSize !== undefined) control.pageSize = pageSize;
+      const keepSearch = this.keepSearch();
+      if (keepSearch !== undefined) control.keepSearch = keepSearch;
+      const selectAllMatches = this.selectAllMatches();
+      if (selectAllMatches !== undefined)
+        control.selectAllMatches = selectAllMatches;
+      const escapeBehavior = this.escapeBehavior();
+      if (escapeBehavior !== undefined) control.escapeBehavior = escapeBehavior;
+      const enterBehavior = this.enterBehavior();
+      if (enterBehavior !== undefined) control.enterBehavior = enterBehavior;
+      const keymap = this.keymap();
+      if (keymap !== undefined) control.keymap = keymap;
+      const focusModel = this.focusModel();
+      if (focusModel !== undefined) control.focusModel = focusModel;
+      const focusOnOpen = this.focusOnOpen();
+      if (focusOnOpen !== undefined) control.focusOnOpen = focusOnOpen;
+      const returnFocus = this.returnFocus();
+      if (returnFocus !== undefined) control.returnFocus = returnFocus;
       const options = this.options();
       if (options !== undefined) control.options = options;
       const fieldNames = this.fieldNames();
@@ -526,157 +677,6 @@ export class WarCascadingSelect implements ControlValueAccessor {
       if (showSelectAll !== undefined) control.showSelectAll = showSelectAll;
       const resolveValue = this.resolveValue();
       if (resolveValue !== undefined) control.resolveValue = resolveValue;
-      const separator = this.separator();
-      if (separator !== undefined) control.separator = separator;
-      const clearable = this.clearable();
-      if (clearable !== undefined) control.clearable = clearable;
-      const required = this.required();
-      if (required !== undefined) control.required = required;
-      const validators = this.validators();
-      if (validators !== undefined) control.validators = validators;
-      const name = this.name();
-      if (name !== undefined) control.name = name;
-      const disabled = this.disabled() || this.formDisabled();
-      if (disabled !== undefined) control.disabled = disabled;
-      const readOnly = this.readOnly();
-      if (readOnly !== undefined) control.readOnly = readOnly;
-      const placeholder = this.placeholder();
-      if (placeholder !== undefined) control.placeholder = placeholder;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const size = this.size();
-      if (size !== undefined) control.size = size;
-      const variant = this.variant();
-      if (variant !== undefined) control.variant = variant;
-      const block = this.block();
-      if (block !== undefined) control.block = block;
-      const status = this.status();
-      if (status !== undefined) control.status = status;
-      const statusMessage = this.statusMessage();
-      if (statusMessage !== undefined) control.statusMessage = statusMessage;
-      const showPath = this.showPath();
-      if (showPath !== undefined) control.showPath = showPath;
-      const displayMode = this.displayMode();
-      if (displayMode !== undefined) control.displayMode = displayMode;
-      const displayRender = this.displayRender();
-      if (displayRender !== undefined) control.displayRender = displayRender;
-      const formatPath = this.formatPath();
-      if (formatPath !== undefined) control.formatPath = formatPath;
-      const levelFormat = this.levelFormat();
-      if (levelFormat !== undefined) control.levelFormat = levelFormat;
-      const tagMode = this.tagMode();
-      if (tagMode !== undefined) control.tagMode = tagMode;
-      const maxTagCount = this.maxTagCount();
-      if (maxTagCount !== undefined) control.maxTagCount = maxTagCount;
-      const truncate = this.truncate();
-      if (truncate !== undefined) control.truncate = truncate;
-      const wrap = this.wrap();
-      if (wrap !== undefined) control.wrap = wrap;
-      const maxLines = this.maxLines();
-      if (maxLines !== undefined) control.maxLines = maxLines;
-      const showSearch = this.showSearch();
-      if (showSearch !== undefined) control.showSearch = showSearch;
-      const highlight = this.highlight();
-      if (highlight !== undefined) control.highlight = highlight;
-      const ignoreCase = this.ignoreCase();
-      if (ignoreCase !== undefined) control.ignoreCase = ignoreCase;
-      const ignoreAccents = this.ignoreAccents();
-      if (ignoreAccents !== undefined) control.ignoreAccents = ignoreAccents;
-      const resultPath = this.resultPath();
-      if (resultPath !== undefined) control.resultPath = resultPath;
-      const resultSeparator = this.resultSeparator();
-      if (resultSeparator !== undefined)
-        control.resultSeparator = resultSeparator;
-      const filter = this.filter();
-      if (filter !== undefined) control.filter = filter;
-      const fuzzy = this.fuzzy();
-      if (fuzzy !== undefined) control.fuzzy = fuzzy;
-      const searchFields = this.searchFields();
-      if (searchFields !== undefined) control.searchFields = searchFields;
-      const searchLeavesOnly = this.searchLeavesOnly();
-      if (searchLeavesOnly !== undefined)
-        control.searchLeavesOnly = searchLeavesOnly;
-      const resultLimit = this.resultLimit();
-      if (resultLimit !== undefined) control.resultLimit = resultLimit;
-      const sortResults = this.sortResults();
-      if (sortResults !== undefined) control.sortResults = sortResults;
-      const typeAhead = this.typeAhead();
-      if (typeAhead !== undefined) control.typeAhead = typeAhead;
-      const typeAheadDelay = this.typeAheadDelay();
-      if (typeAheadDelay !== undefined) control.typeAheadDelay = typeAheadDelay;
-      const pageSize = this.pageSize();
-      if (pageSize !== undefined) control.pageSize = pageSize;
-      const keepSearch = this.keepSearch();
-      if (keepSearch !== undefined) control.keepSearch = keepSearch;
-      const selectAllMatches = this.selectAllMatches();
-      if (selectAllMatches !== undefined)
-        control.selectAllMatches = selectAllMatches;
-      const escapeBehavior = this.escapeBehavior();
-      if (escapeBehavior !== undefined) control.escapeBehavior = escapeBehavior;
-      const enterBehavior = this.enterBehavior();
-      if (enterBehavior !== undefined) control.enterBehavior = enterBehavior;
-      const keymap = this.keymap();
-      if (keymap !== undefined) control.keymap = keymap;
-      const focusModel = this.focusModel();
-      if (focusModel !== undefined) control.focusModel = focusModel;
-      const focusOnOpen = this.focusOnOpen();
-      if (focusOnOpen !== undefined) control.focusOnOpen = focusOnOpen;
-      const returnFocus = this.returnFocus();
-      if (returnFocus !== undefined) control.returnFocus = returnFocus;
-      const loadData = this.loadData();
-      if (loadData !== undefined) control.loadData = loadData;
-      const remoteSearch = this.remoteSearch();
-      if (remoteSearch !== undefined) control.remoteSearch = remoteSearch;
-      const searchDelay = this.searchDelay();
-      if (searchDelay !== undefined) control.searchDelay = searchDelay;
-      const cache = this.cache();
-      if (cache !== undefined) control.cache = cache;
-      const cacheTtl = this.cacheTtl();
-      if (cacheTtl !== undefined) control.cacheTtl = cacheTtl;
-      const maxConcurrent = this.maxConcurrent();
-      if (maxConcurrent !== undefined) control.maxConcurrent = maxConcurrent;
-      const mode = this.mode();
-      if (mode !== undefined) control.mode = mode;
-      const resetOnChange = this.resetOnChange();
-      if (resetOnChange !== undefined) control.resetOnChange = resetOnChange;
-      const virtualize = this.virtualize();
-      if (virtualize !== undefined) control.virtualize = virtualize;
-      const rowHeight = this.rowHeight();
-      if (rowHeight !== undefined) control.rowHeight = rowHeight;
-      const overscan = this.overscan();
-      if (overscan !== undefined) control.overscan = overscan;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const dir = this.dir();
-      if (dir !== undefined) control.dir = dir;
-      const mirrorArrows = this.mirrorArrows();
-      if (mirrorArrows !== undefined) control.mirrorArrows = mirrorArrows;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const motion = this.motion();
-      if (motion !== undefined) control.motion = motion;
-      const announce = this.announce();
-      if (announce !== undefined) control.announce = announce;
-      const brandColor = this.brandColor();
-      if (brandColor !== undefined) control.brandColor = brandColor;
-      const labelLocale = this.labelLocale();
-      if (labelLocale !== undefined) control.labelLocale = labelLocale;
-      const testMode = this.testMode();
-      if (testMode !== undefined) control.testMode = testMode;
-      const error = this.error();
-      if (error !== undefined) control.error = error;
-      const emptyTemplate = this.emptyTemplate();
-      if (emptyTemplate !== undefined) control.emptyTemplate = emptyTemplate;
-      const errorTemplate = this.errorTemplate();
-      if (errorTemplate !== undefined) control.errorTemplate = errorTemplate;
-      const optionTemplate = this.optionTemplate();
-      if (optionTemplate !== undefined) control.optionTemplate = optionTemplate;
-      const state = this.state();
-      if (state !== undefined) control.state = state;
       const serialize = this.serialize();
       if (serialize !== undefined) control.serialize = serialize;
     });

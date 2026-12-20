@@ -133,6 +133,61 @@ export function isStrictCspActive(host: WarTextAreaHost): boolean {
   return host.strictCsp || Boolean(getEffectiveNonce(host));
 }
 
+/** Applies the dynamic css through an adopted stylesheet; returns false when the browser rejects it. */
+function adoptDynamicSheet(
+  host: WarTextAreaHost,
+  root: ShadowRoot,
+  Sheet: typeof CSSStyleSheet,
+  cssText: string,
+): boolean {
+  try {
+    if (!host.dynamicStyleSheet) {
+      host.dynamicStyleSheet = new Sheet();
+    }
+    host.dynamicStyleSheet.replaceSync(cssText);
+    if (!root.adoptedStyleSheets.includes(host.dynamicStyleSheet)) {
+      root.adoptedStyleSheets = [
+        ...root.adoptedStyleSheets,
+        host.dynamicStyleSheet,
+      ];
+    }
+    if (host.dynamicStyleElement) {
+      host.dynamicStyleElement.remove();
+      host.dynamicStyleElement = undefined;
+    }
+    return true;
+  } catch {
+    // Fall through to <style> element fallback when adoptedStyleSheets rejects.
+  }
+  return false;
+}
+
+/** Writes the dynamic css into a `<style>` element, creating it on first use and keeping its nonce current. */
+function applyDynamicStyleElement(
+  host: WarTextAreaHost,
+  root: ShadowRoot,
+  doc: Document | undefined,
+  cssText: string,
+  nonce: string | undefined,
+): void {
+  if (!host.dynamicStyleElement && doc) {
+    host.dynamicStyleElement = doc.createElement('style');
+    host.dynamicStyleElement.setAttribute('data-war-text-area-dynamic', '');
+    root.append(host.dynamicStyleElement);
+  }
+  if (host.dynamicStyleElement) {
+    if (nonce) {
+      host.dynamicStyleElement.nonce = nonce;
+      host.dynamicStyleElement.setAttribute('nonce', nonce);
+    } else {
+      host.dynamicStyleElement.removeAttribute('nonce');
+    }
+    if (host.dynamicStyleElement.textContent !== cssText) {
+      host.dynamicStyleElement.textContent = cssText;
+    }
+  }
+}
+
 /** Sync dynamic styles for the text area. */
 export function syncDynamicStyles(host: WarTextAreaHost): void {
   const root = host.shadowRoot;
@@ -157,27 +212,7 @@ export function syncDynamicStyles(host: WarTextAreaHost): void {
   const canAdopt =
     !nonce && typeof Sheet === 'function' && 'adoptedStyleSheets' in root;
 
-  if (canAdopt) {
-    try {
-      if (!host.dynamicStyleSheet) {
-        host.dynamicStyleSheet = new Sheet();
-      }
-      host.dynamicStyleSheet.replaceSync(cssText);
-      if (!root.adoptedStyleSheets.includes(host.dynamicStyleSheet)) {
-        root.adoptedStyleSheets = [
-          ...root.adoptedStyleSheets,
-          host.dynamicStyleSheet,
-        ];
-      }
-      if (host.dynamicStyleElement) {
-        host.dynamicStyleElement.remove();
-        host.dynamicStyleElement = undefined;
-      }
-      return;
-    } catch {
-      // Fall through to <style> element fallback when adoptedStyleSheets rejects.
-    }
-  }
+  if (canAdopt && adoptDynamicSheet(host, root, Sheet, cssText)) return;
 
   if (host.dynamicStyleSheet && 'adoptedStyleSheets' in root) {
     root.adoptedStyleSheets = root.adoptedStyleSheets.filter(
@@ -194,22 +229,7 @@ export function syncDynamicStyles(host: WarTextAreaHost): void {
     return;
   }
 
-  if (!host.dynamicStyleElement && doc) {
-    host.dynamicStyleElement = doc.createElement('style');
-    host.dynamicStyleElement.setAttribute('data-war-text-area-dynamic', '');
-    root.append(host.dynamicStyleElement);
-  }
-  if (host.dynamicStyleElement) {
-    if (nonce) {
-      host.dynamicStyleElement.nonce = nonce;
-      host.dynamicStyleElement.setAttribute('nonce', nonce);
-    } else {
-      host.dynamicStyleElement.removeAttribute('nonce');
-    }
-    if (host.dynamicStyleElement.textContent !== cssText) {
-      host.dynamicStyleElement.textContent = cssText;
-    }
-  }
+  applyDynamicStyleElement(host, root, doc, cssText, nonce);
 }
 
 /** Attach theme mutation observer for the text area. */

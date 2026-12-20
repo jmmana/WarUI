@@ -14,6 +14,14 @@ import type { WarTextAreaStrings } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
+  clock?: () => number;
+  featureLoader?: (feature: string) => Promise<unknown>;
+  numberFormat?: Intl.NumberFormatOptions;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  messages?: Record<string, unknown>;
+  messageFormat?: unknown;
+  pluralRules?: Intl.PluralRulesOptions;
+  collator?: Intl.CollatorOptions;
   value?: string;
   defaultValue?: string;
   name?: string;
@@ -568,7 +576,6 @@ type NativeElement = HTMLElement & {
   forcedColors?: boolean;
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
-  changeSummary?: string;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
   tokens?: Record<string, string> | undefined;
   brand?:
@@ -593,21 +600,15 @@ type NativeElement = HTMLElement & {
   fontScale?: number;
   nonce?: string;
   strictCsp?: boolean;
-  numberFormat?: Intl.NumberFormatOptions;
   date?: string;
-  dateFormat?: Intl.DateTimeFormatOptions;
   calendar?: string;
   timeZone?: string;
   bidi?: 'isolate' | 'plaintext' | 'none';
   isolate?: boolean;
   numberingSystem?: string;
-  messages?: Record<string, unknown>;
-  messageFormat?: unknown;
-  pluralRules?: Intl.PluralRulesOptions;
   currency?: string;
   unit?: string;
   unitSystem?: 'metric' | 'imperial' | undefined;
-  collator?: Intl.CollatorOptions;
   abbreviate?: number | undefined;
   pseudoLocale?: boolean;
   writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
@@ -632,10 +633,9 @@ type NativeElement = HTMLElement & {
   resizeMode?: 'auto' | 'observer' | 'compact' | 'none';
   minSize?: string;
   testHooks?: boolean;
-  clock?: () => number;
   fixedLocale?: string;
   diagnosticsPanel?: boolean;
-  featureLoader?: (feature: string) => Promise<unknown>;
+  changeSummary?: string;
 };
 
 @Component({
@@ -740,6 +740,14 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarTextArea implements ControlValueAccessor {
+  readonly clock = input<() => number>();
+  readonly featureLoader = input<(feature: string) => Promise<unknown>>();
+  readonly numberFormat = input<Intl.NumberFormatOptions>();
+  readonly dateFormat = input<Intl.DateTimeFormatOptions>();
+  readonly messages = input<Record<string, unknown>>();
+  readonly messageFormat = input<unknown>();
+  readonly pluralRules = input<Intl.PluralRulesOptions>();
+  readonly collator = input<Intl.CollatorOptions>();
   readonly value = input<string>();
   readonly defaultValue = input<string>();
   readonly name = input<string>();
@@ -1338,7 +1346,6 @@ export class WarTextArea implements ControlValueAccessor {
   readonly forcedColors = input<boolean>();
   readonly motion = input<'auto' | 'reduce' | 'full'>();
   readonly touchTargets = input<boolean>();
-  readonly changeSummary = input<string>();
   readonly theme = input<'light' | 'dark' | 'auto' | 'high-contrast'>();
   readonly tokens = input<Record<string, string> | undefined>();
   readonly brand = input<
@@ -1366,21 +1373,15 @@ export class WarTextArea implements ControlValueAccessor {
   readonly fontScale = input<number>();
   readonly nonce = input<string>();
   readonly strictCsp = input<boolean>();
-  readonly numberFormat = input<Intl.NumberFormatOptions>();
   readonly date = input<string>();
-  readonly dateFormat = input<Intl.DateTimeFormatOptions>();
   readonly calendar = input<string>();
   readonly timeZone = input<string>();
   readonly bidi = input<'isolate' | 'plaintext' | 'none'>();
   readonly isolate = input<boolean>();
   readonly numberingSystem = input<string>();
-  readonly messages = input<Record<string, unknown>>();
-  readonly messageFormat = input<unknown>();
-  readonly pluralRules = input<Intl.PluralRulesOptions>();
   readonly currency = input<string>();
   readonly unit = input<string>();
   readonly unitSystem = input<'metric' | 'imperial' | undefined>();
-  readonly collator = input<Intl.CollatorOptions>();
   readonly abbreviate = input<number | undefined>();
   readonly pseudoLocale = input<boolean>();
   readonly writingMode = input<
@@ -1407,10 +1408,9 @@ export class WarTextArea implements ControlValueAccessor {
   readonly resizeMode = input<'auto' | 'observer' | 'compact' | 'none'>();
   readonly minSize = input<string>();
   readonly testHooks = input<boolean>();
-  readonly clock = input<() => number>();
   readonly fixedLocale = input<string>();
   readonly diagnosticsPanel = input<boolean>();
-  readonly featureLoader = input<(feature: string) => Promise<unknown>>();
+  readonly changeSummary = input<string>();
   readonly change = output<
     CustomEvent<{
       value: string;
@@ -1489,6 +1489,22 @@ export class WarTextArea implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const featureLoader = this.featureLoader();
+      if (featureLoader !== undefined) control.featureLoader = featureLoader;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const messageFormat = this.messageFormat();
+      if (messageFormat !== undefined) control.messageFormat = messageFormat;
+      const pluralRules = this.pluralRules();
+      if (pluralRules !== undefined) control.pluralRules = pluralRules;
+      const collator = this.collator();
+      if (collator !== undefined) control.collator = collator;
       const value = this.value() ?? this.formValue();
       if (value !== undefined) control.value = value;
       const defaultValue = this.defaultValue();
@@ -1831,8 +1847,6 @@ export class WarTextArea implements ControlValueAccessor {
       if (motion !== undefined) control.motion = motion;
       const touchTargets = this.touchTargets();
       if (touchTargets !== undefined) control.touchTargets = touchTargets;
-      const changeSummary = this.changeSummary();
-      if (changeSummary !== undefined) control.changeSummary = changeSummary;
       const theme = this.theme();
       if (theme !== undefined) control.theme = theme;
       const tokens = this.tokens();
@@ -1849,12 +1863,8 @@ export class WarTextArea implements ControlValueAccessor {
       if (nonce !== undefined) control.nonce = nonce;
       const strictCsp = this.strictCsp();
       if (strictCsp !== undefined) control.strictCsp = strictCsp;
-      const numberFormat = this.numberFormat();
-      if (numberFormat !== undefined) control.numberFormat = numberFormat;
       const date = this.date();
       if (date !== undefined) control.date = date;
-      const dateFormat = this.dateFormat();
-      if (dateFormat !== undefined) control.dateFormat = dateFormat;
       const calendar = this.calendar();
       if (calendar !== undefined) control.calendar = calendar;
       const timeZone = this.timeZone();
@@ -1866,20 +1876,12 @@ export class WarTextArea implements ControlValueAccessor {
       const numberingSystem = this.numberingSystem();
       if (numberingSystem !== undefined)
         control.numberingSystem = numberingSystem;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const messageFormat = this.messageFormat();
-      if (messageFormat !== undefined) control.messageFormat = messageFormat;
-      const pluralRules = this.pluralRules();
-      if (pluralRules !== undefined) control.pluralRules = pluralRules;
       const currency = this.currency();
       if (currency !== undefined) control.currency = currency;
       const unit = this.unit();
       if (unit !== undefined) control.unit = unit;
       const unitSystem = this.unitSystem();
       if (unitSystem !== undefined) control.unitSystem = unitSystem;
-      const collator = this.collator();
-      if (collator !== undefined) control.collator = collator;
       const abbreviate = this.abbreviate();
       if (abbreviate !== undefined) control.abbreviate = abbreviate;
       const pseudoLocale = this.pseudoLocale();
@@ -1930,15 +1932,13 @@ export class WarTextArea implements ControlValueAccessor {
       if (minSize !== undefined) control.minSize = minSize;
       const testHooks = this.testHooks();
       if (testHooks !== undefined) control.testHooks = testHooks;
-      const clock = this.clock();
-      if (clock !== undefined) control.clock = clock;
       const fixedLocale = this.fixedLocale();
       if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
       const diagnosticsPanel = this.diagnosticsPanel();
       if (diagnosticsPanel !== undefined)
         control.diagnosticsPanel = diagnosticsPanel;
-      const featureLoader = this.featureLoader();
-      if (featureLoader !== undefined) control.featureLoader = featureLoader;
+      const changeSummary = this.changeSummary();
+      if (changeSummary !== undefined) control.changeSummary = changeSummary;
     });
   }
 

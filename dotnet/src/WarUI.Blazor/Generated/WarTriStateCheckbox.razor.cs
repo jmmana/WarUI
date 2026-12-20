@@ -29,6 +29,8 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
     [Parameter] public string? Name { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public string? State { get; set; }
+    [Parameter] public bool? Indeterminate { get; set; }
     [Parameter] public bool? ReadOnly { get; set; }
     [Parameter] public bool? Invalid { get; set; }
     [Parameter] public bool? Required { get; set; }
@@ -40,14 +42,16 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
     [Parameter] public string? ValidationTiming { get; set; }
     [Parameter] public string? Description { get; set; }
     [Parameter] public bool? ShowRequiredIndicator { get; set; }
-    [Parameter] public bool? ErrorShown { get; set; }
+    [Parameter] public bool? Animated { get; set; }
+    [Parameter] public double? TransitionDuration { get; set; }
+    [Parameter] public bool? ShowStateBadge { get; set; }
+    [Parameter] public bool? TrackHistory { get; set; }
     [Parameter] public bool? AnnounceChanges { get; set; }
     [Parameter] public JsonElement? AnnouncementFormatter { get; set; }
     [Parameter] public string? UncheckedLabel { get; set; }
     [Parameter] public string? IndeterminateLabel { get; set; }
     [Parameter] public string? CheckedLabel { get; set; }
     [Parameter] public bool? RespectReducedMotion { get; set; }
-    [Parameter] public string? Announcement { get; set; }
     [Parameter] public string? Theme { get; set; }
     [Parameter] public string? Density { get; set; }
     [Parameter] public string? CheckedIcon { get; set; }
@@ -55,12 +59,8 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
     [Parameter] public string? LabelPosition { get; set; }
     [Parameter] public string? LabelAlign { get; set; }
     [Parameter] public string? Variant { get; set; }
-    [Parameter] public bool? Animated { get; set; }
-    [Parameter] public double? TransitionDuration { get; set; }
-    [Parameter] public bool? ShowStateBadge { get; set; }
-    [Parameter] public bool? TrackHistory { get; set; }
-    [Parameter] public string? State { get; set; }
-    [Parameter] public bool? Indeterminate { get; set; }
+    [Parameter] public string? Announcement { get; set; }
+    [Parameter] public bool? ErrorShown { get; set; }
     [Parameter] public string? Value { get; set; }
     [Parameter] public EventCallback<WarTriStateCheckboxChangeDetail> OnChange { get; set; }
     [Parameter] public EventCallback<WarTriStateCheckboxInputDetail> OnInput { get; set; }
@@ -80,6 +80,8 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
         ["name"] = Name,
         ["label"] = Label,
         ["disabled"] = Disabled,
+        ["state"] = State,
+        ["indeterminate"] = Indeterminate,
         ["readonly"] = ReadOnly,
         ["invalid"] = Invalid,
         ["required"] = Required,
@@ -90,13 +92,15 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
         ["validation-timing"] = ValidationTiming,
         ["description"] = Description,
         ["show-required-indicator"] = ShowRequiredIndicator,
-        ["errorShown"] = ErrorShown,
+        ["animated"] = Animated,
+        ["transition-duration"] = TransitionDuration,
+        ["show-state-badge"] = ShowStateBadge,
+        ["track-history"] = TrackHistory,
         ["announce-changes"] = AnnounceChanges,
         ["unchecked-label"] = UncheckedLabel,
         ["indeterminate-label"] = IndeterminateLabel,
         ["checked-label"] = CheckedLabel,
         ["respect-reduced-motion"] = RespectReducedMotion,
-        ["announcement"] = Announcement,
         ["theme"] = Theme,
         ["density"] = Density,
         ["checked-icon"] = CheckedIcon,
@@ -104,12 +108,8 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
         ["label-position"] = LabelPosition,
         ["label-align"] = LabelAlign,
         ["variant"] = Variant,
-        ["animated"] = Animated,
-        ["transition-duration"] = TransitionDuration,
-        ["show-state-badge"] = ShowStateBadge,
-        ["track-history"] = TrackHistory,
-        ["state"] = State,
-        ["indeterminate"] = Indeterminate,
+        ["announcement"] = Announcement,
+        ["errorShown"] = ErrorShown,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -138,6 +138,8 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
             ["name"] = Name,
             ["label"] = Label,
             ["disabled"] = Disabled,
+            ["state"] = State,
+            ["indeterminate"] = Indeterminate,
             ["readOnly"] = ReadOnly,
             ["invalid"] = Invalid,
             ["required"] = Required,
@@ -149,14 +151,16 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
             ["validationTiming"] = ValidationTiming,
             ["description"] = Description,
             ["showRequiredIndicator"] = ShowRequiredIndicator,
-            ["errorShown"] = ErrorShown,
+            ["animated"] = Animated,
+            ["transitionDuration"] = TransitionDuration,
+            ["showStateBadge"] = ShowStateBadge,
+            ["trackHistory"] = TrackHistory,
             ["announceChanges"] = AnnounceChanges,
             ["announcementFormatter"] = AnnouncementFormatter,
             ["uncheckedLabel"] = UncheckedLabel,
             ["indeterminateLabel"] = IndeterminateLabel,
             ["checkedLabel"] = CheckedLabel,
             ["respectReducedMotion"] = RespectReducedMotion,
-            ["announcement"] = Announcement,
             ["theme"] = Theme,
             ["density"] = Density,
             ["checkedIcon"] = CheckedIcon,
@@ -164,12 +168,8 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
             ["labelPosition"] = LabelPosition,
             ["labelAlign"] = LabelAlign,
             ["variant"] = Variant,
-            ["animated"] = Animated,
-            ["transitionDuration"] = TransitionDuration,
-            ["showStateBadge"] = ShowStateBadge,
-            ["trackHistory"] = TrackHistory,
-            ["state"] = State,
-            ["indeterminate"] = Indeterminate,
+            ["announcement"] = Announcement,
+            ["errorShown"] = ErrorShown,
             ["value"] = Value,
         });
     }

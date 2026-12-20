@@ -1,78 +1,67 @@
 import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
 // packages/components/dist/components/data-view/features/sort.js
-function n(n) {
-	let r = n.sortDescriptors, i = (e) => n.sortOptions.find((t) => t.field === e)?.label ?? e, a = r.length >= Math.max(1, n.maxSortLevels);
+function n(t, n, r) {
+	return e`<button
+      type="button"
+      part="sort-level-up"
+      aria-label=${`Move level ${n + 1} up`}
+      ?disabled=${n === 0}
+      @click=${() => t.moveSortLevel(n, n - 1, "user")}
+    >
+      ▲
+    </button>
+    <button
+      type="button"
+      part="sort-level-down"
+      aria-label=${`Move level ${n + 1} down`}
+      ?disabled=${n === r - 1}
+      @click=${() => t.moveSortLevel(n, n + 1, "user")}
+    >
+      ▼
+    </button>
+    <button
+      type="button"
+      part="sort-level-remove"
+      aria-label=${`Remove level ${n + 1}`}
+      @click=${() => t.removeSortLevel(n, "user")}
+    >
+      ✕
+    </button>`;
+}
+function r(t, r, i, c) {
+	let l = t.sortOptions.find((e) => e.field === r.field)?.label ?? r.field;
+	return e`<li
+    part="sort-level"
+    aria-label=${`Sort level ${i + 1} of ${c.length}: ${l}, ${r.direction === "desc" ? "descending" : "ascending"}`}
+  >
+    <select
+      part="sort-level-field"
+      aria-label=${`Field for level ${i + 1}`}
+      @change=${o(t, i, r)}
+    >
+      ${s(t, r, c)}
+    </select>
+    <button
+      type="button"
+      part="sort-level-direction"
+      aria-label=${r.direction === "desc" ? "Sort ascending" : "Sort descending"}
+      @click=${a(t, i, r)}
+    >
+      ${r.direction === "desc" ? "↓" : "↑"}
+    </button>
+    ${n(t, i, c.length)}
+  </li>`;
+}
+function i(n) {
+	let i = n.sortDescriptors, a = i.length >= Math.max(1, n.maxSortLevels);
 	return e`<ol part="sort-levels" aria-label="Sort levels">
-    ${r.map((t, a) => e`<li
-          part="sort-level"
-          aria-label=${`Sort level ${a + 1} of ${r.length}: ${i(t.field)}, ${t.direction === "desc" ? "descending" : "ascending"}`}
-        >
-          <select
-            part="sort-level-field"
-            aria-label=${`Field for level ${a + 1}`}
-            @change=${(e) => {
-		let r = n.getSort();
-		r[a] = {
-			...t,
-			field: e.target.value
-		}, n.setSort(r, "user");
-	}}
-          >
-            ${n.sortOptions.map((n) => e`<option
-                  value=${n.field}
-                  ?selected=${n.field === t.field}
-                  ?disabled=${n.field !== t.field && r.some((e) => e.field === n.field)}
-                >
-                  ${n.label ?? n.field}
-                </option>`)}
-          </select>
-          <button
-            type="button"
-            part="sort-level-direction"
-            aria-label=${t.direction === "desc" ? "Sort ascending" : "Sort descending"}
-            @click=${() => {
-		let e = n.getSort();
-		e[a] = {
-			...t,
-			direction: t.direction === "desc" ? "asc" : "desc"
-		}, n.setSort(e, "user");
-	}}
-          >
-            ${t.direction === "desc" ? "↓" : "↑"}
-          </button>
-          <button
-            type="button"
-            part="sort-level-up"
-            aria-label=${`Move level ${a + 1} up`}
-            ?disabled=${a === 0}
-            @click=${() => n.moveSortLevel(a, a - 1, "user")}
-          >
-            ▲
-          </button>
-          <button
-            type="button"
-            part="sort-level-down"
-            aria-label=${`Move level ${a + 1} down`}
-            ?disabled=${a === r.length - 1}
-            @click=${() => n.moveSortLevel(a, a + 1, "user")}
-          >
-            ▼
-          </button>
-          <button
-            type="button"
-            part="sort-level-remove"
-            aria-label=${`Remove level ${a + 1}`}
-            @click=${() => n.removeSortLevel(a, "user")}
-          >
-            ✕
-          </button>
-        </li>`)}
+    ${i.map((e, t) => r(n, e, t, i))}
     <li part="sort-level-actions">
       <button
         type="button"
         part="sort-add-level"
-        ?disabled=${a || r.length >= n.sortOptions.length}
+        ?disabled=${a || i.length >= n.sortOptions.length}
         @click=${() => n.addSortLevel(void 0, "asc", "user")}
       >
         Add level
@@ -81,7 +70,7 @@ function n(n) {
       <button
         type="button"
         part="sort-reset"
-        ?disabled=${!r.length}
+        ?disabled=${!i.length}
         @click=${() => n.setSort(null, "user")}
       >
         Reset
@@ -89,75 +78,114 @@ function n(n) {
     </li>
   </ol>`;
 }
-function r(r) {
-	if (!r.sortOptions.length) return t;
-	let i = r.sortDescriptors[0], a = [...r.showUnsorted ? [{
+function a(e, t, n) {
+	return () => {
+		let r = e.getSort();
+		r[t] = {
+			...n,
+			direction: n.direction === "desc" ? "asc" : "desc"
+		}, e.setSort(r, "user");
+	};
+}
+function o(e, t, n) {
+	return (r) => {
+		let i = e.getSort();
+		i[t] = {
+			...n,
+			field: r.target.value
+		}, e.setSort(i, "user");
+	};
+}
+function s(t, n, r) {
+	return t.sortOptions.map((t) => e`<option
+                  value=${t.field}
+                  ?selected=${t.field === n.field}
+                  ?disabled=${t.field !== n.field && r.some((e) => e.field === t.field)}
+                >
+                  ${t.label ?? t.field}
+                </option>`);
+}
+function c(n) {
+	if (!n.sortOptions.length) return t;
+	let r = n.sortDescriptors[0], i = [...n.showUnsorted ? [{
 		field: null,
 		label: "Unsorted"
-	}] : [], ...r.sortOptions.map((e) => ({
+	}] : [], ...n.sortOptions.map((e) => ({
 		field: e.field,
 		label: e.label ?? e.field
-	}))], o = (e) => {
-		let t = r.sortOptions.find((t) => t.field === e);
-		r.setSort(e === null ? null : {
-			field: e,
-			direction: i?.field === e ? i.direction : t?.defaultDirection ?? "asc"
-		}, "user"), r.sortMenuOpen = !1, r.updateComplete.then(() => r.renderRoot.querySelector("[part=\"sort-button\"]")?.focus());
-	};
+	}))], { move: a, choose: o } = d(n, r);
 	return e`<div part="sort" role="group" aria-label="Sort">
     <button
       type="button"
       part="sort-button"
-      ?disabled=${r.mode === "server" && r.serverCapabilities.sort === !1}
-      title=${r.mode === "server" && r.serverCapabilities.sort === !1 ? "The server does not support sorting" : ""}
+      ?disabled=${n.mode === "server" && n.serverCapabilities.sort === !1}
+      title=${n.mode === "server" && n.serverCapabilities.sort === !1 ? "The server does not support sorting" : ""}
       aria-haspopup="listbox"
-      aria-expanded=${String(r.sortMenuOpen)}
+      aria-expanded=${String(n.sortMenuOpen)}
       @click=${() => {
-		r.sortMenuOpen = !r.sortMenuOpen, r.sortMenuOpen && r.updateComplete.then(() => r.renderRoot.querySelector("[part=\"sort-option\"][aria-selected=\"true\"], [part=\"sort-option\"]")?.focus());
+		n.sortMenuOpen = !n.sortMenuOpen, n.sortMenuOpen && n.updateComplete.then(() => n.renderRoot.querySelector("[part=\"sort-option\"][aria-selected=\"true\"], [part=\"sort-option\"]")?.focus());
 	}}
       @keydown=${(e) => {
-		e.key === "ArrowDown" && !r.sortMenuOpen && (e.preventDefault(), e.currentTarget.click());
+		e.key === "ArrowDown" && !n.sortMenuOpen && (e.preventDefault(), e.currentTarget.click());
 	}}
     >
-      ${r.sortLabel()}
+      ${n.sortLabel()}
     </button>
-    ${r.showSortDirection ? e`<button
+    ${l(n, r)}
+    ${u(n, a, i, r, o)}
+  </div>`;
+}
+function l(n, r) {
+	return n.showSortDirection ? e`<button
             type="button"
             part="sort-direction"
-            aria-pressed=${String(i?.direction === "desc")}
-            aria-label=${i?.direction === "desc" ? "Sort ascending" : "Sort descending"}
-            ?disabled=${!i}
-            @click=${() => i && r.setSort({
-		field: i.field,
-		direction: i.direction === "desc" ? "asc" : "desc"
+            aria-pressed=${String(r?.direction === "desc")}
+            aria-label=${r?.direction === "desc" ? "Sort ascending" : "Sort descending"}
+            ?disabled=${!r}
+            @click=${() => r && n.setSort({
+		field: r.field,
+		direction: r.direction === "desc" ? "asc" : "desc"
 	}, "user")}
           >
-            ${i?.direction === "desc" ? "↓" : "↑"}
-          </button>` : t}
-    ${r.sortMenuOpen && r.multiSort ? n(r) : r.sortMenuOpen ? e`<div
+            ${r?.direction === "desc" ? "↓" : "↑"}
+          </button>` : t;
+}
+function u(n, r, a, o, s) {
+	return n.sortMenuOpen && n.multiSort ? i(n) : n.sortMenuOpen ? e`<div
               role="listbox"
               part="sort-list"
               aria-label="Sort by"
-              @keydown=${(e) => {
-		let t = [...r.renderRoot.querySelectorAll("[part=\"sort-option\"]")], n = t.indexOf(e.target);
-		if (e.key === "ArrowDown") t[Math.min(t.length - 1, n + 1)]?.focus();
-		else if (e.key === "ArrowUp") t[Math.max(0, n - 1)]?.focus();
-		else if (e.key === "Escape") r.sortMenuOpen = !1, r.updateComplete.then(() => r.renderRoot.querySelector("[part=\"sort-button\"]")?.focus());
-		else if (e.key === "Enter" || e.key === " ") e.preventDefault(), e.target.click();
-		else return;
-		e.preventDefault();
-	}}
+              @keydown=${r}
             >
               ${a.map((t) => e`<div
                     role="option"
                     part="sort-option"
                     tabindex="-1"
-                    aria-selected=${String((i?.field ?? null) === t.field)}
-                    @click=${() => o(t.field)}
+                    aria-selected=${String((o?.field ?? null) === t.field)}
+                    @click=${() => s(t.field)}
                   >
                     ${t.label}
                   </div>`)}
-            </div>` : t}
-  </div>`;
+            </div>` : t;
 }
-export { n as multiSortPanel, r as render };
+function d(e, t) {
+	return {
+		move: (t) => {
+			let n = [...e.renderRoot.querySelectorAll("[part=\"sort-option\"]")], r = n.indexOf(t.target);
+			if (t.key === "ArrowDown") n[Math.min(n.length - 1, r + 1)]?.focus();
+			else if (t.key === "ArrowUp") n[Math.max(0, r - 1)]?.focus();
+			else if (t.key === "Escape") e.sortMenuOpen = !1, e.updateComplete.then(() => e.renderRoot.querySelector("[part=\"sort-button\"]")?.focus());
+			else if (t.key === "Enter" || t.key === " ") t.preventDefault(), t.target.click();
+			else return;
+			t.preventDefault();
+		},
+		choose: (n) => {
+			let r = e.sortOptions.find((e) => e.field === n);
+			e.setSort(n === null ? null : {
+				field: n,
+				direction: t?.field === n ? t.direction : r?.defaultDirection ?? "asc"
+			}, "user"), e.sortMenuOpen = !1, e.updateComplete.then(() => e.renderRoot.querySelector("[part=\"sort-button\"]")?.focus());
+		}
+	};
+}
+export { i as multiSortPanel, c as render };

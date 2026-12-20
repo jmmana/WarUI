@@ -23,44 +23,14 @@ import {
 } from '@warlockcode/warui-core/diagram/model';
 import { type TPoint } from '@warlockcode/warui-core/diagram/transform';
 import type { TransformHost } from './transform-controller.js';
-
-/** Port options, set as `transformOptions.ports`. Ports render only when this object exists. */
-export interface DiagramPortOptions {
-  /** Default visibility for ports that set none. */
-  visibility?: 'always' | 'hover' | 'selected' | 'connecting' | 'hidden';
-  showLabels?: boolean;
-  /** Dragging from a port creates connectors. */
-  connect?: boolean;
-  /** Distance in model units within which a drag snaps to a port. */
-  magnetRadius?: number;
-  /** Highlight valid and invalid targets while dragging. */
-  highlightTargets?: boolean;
-  validate?: (from: PortRef, to: PortRef) => string | undefined;
-  /** Keyboard: P on a selected node walks its ports; Enter starts and completes a connection. */
-  keyboard?: boolean;
-  /** Spread connectors that share a port sideways. */
-  fan?: boolean;
-  /** Custom port drawing; return an SVG template centred on (0, 0). */
-  render?: (port: DiagramPort, node: DiagramNode) => TemplateResult;
-  /** What to do with connectors of a removed port. */
-  removePolicy?: 'remove' | 'block';
-  /** Shift+drag from a connected port moves that connector's end; `allowDetachToFloating` lets a drop on empty canvas detach it. */
-  reconnect?: { allowDetachToFloating?: boolean };
-  /** Dropping a connection on a node boundary creates a port there; unused dynamic ports are removed with their last connector. */
-  dynamicPorts?: boolean;
-  /** Simplify ports at low zoom (`simple` draws bare dots without labels, `hidden` draws none). */
-  levelOfDetail?: { simple?: number; hidden?: number };
-  /** Use a spatial index for snapping once the diagram has more nodes than this. Default 200. */
-  spatialIndexThreshold?: number;
-}
-
+import type { DiagramPortOptions } from './port-options.js';
+import { portShape } from './port-shape.js';
+export type { DiagramPortOptions } from './port-options.js';
 type Connect = {
   pointerId: number; from: PortRef; to: TPoint; target?: PortRef; reason?: string; moved: boolean;
   reconnect?: { connector: DiagramConnector; end: 'source' | 'target' };
   dynamicNode?: DiagramNode;
 };
-
-const SHAPE_SIZE = 8;
 
 export class DiagramPortController {
   options: DiagramPortOptions | undefined;
@@ -291,13 +261,6 @@ export class DiagramPortController {
     return this.connect !== undefined || this.kb !== undefined;
   }
 
-  private shape(port: DiagramPort): TemplateResult {
-    const r = (port.size ?? SHAPE_SIZE) / 2;
-    if (port.shape === 'square') return svg`<rect x=${-r} y=${-r} width=${r * 2} height=${r * 2}></rect>`;
-    if (port.shape === 'diamond') return svg`<polygon points=${`0,${-r} ${r},0 0,${r} ${-r},0`}></polygon>`;
-    if (port.shape === 'triangle') return svg`<polygon points=${`0,${-r} ${r},${r} ${-r},${r}`}></polygon>`;
-    return svg`<circle r=${r}></circle>`;
-  }
 
   render(): TemplateResult[] {
     const o = this.options;
@@ -321,7 +284,7 @@ export class DiagramPortController {
         const full = port.maxConnections !== undefined && count >= port.maxConnections;
         const cls = `tf-port${state}${kbOn ? ' focused' : ''}${full ? ' full' : ''}${this.hoverPort === port.id ? ' hover' : ''} dir-${port.direction ?? 'bidirectional'}`;
         const label = port.label && o.showLabels !== false && detail === 'full' ? svg`<text class="tf-port-label" x=${port.side === 'left' ? -8 : 8} y="3" text-anchor=${port.side === 'left' ? 'end' : 'start'}>${port.label}</text>` : '';
-        return svg`<g class=${cls} part="port" data-node-id=${node.id} data-port-id=${port.id} data-side=${port.side ?? ''} role="button" aria-label=${portAccessibleName(node, port, conns)} transform=${`translate(${at.x} ${at.y})`}><circle class="tf-port-hit" r="12"></circle>${o.render ? o.render(port, node) : this.shape(port)}${label}</g>`;
+        return svg`<g class=${cls} part="port" data-node-id=${node.id} data-port-id=${port.id} data-side=${port.side ?? ''} role="button" aria-label=${portAccessibleName(node, port, conns)} transform=${`translate(${at.x} ${at.y})`}><circle class="tf-port-hit" r="12"></circle>${o.render ? o.render(port, node) : portShape(port)}${label}</g>`;
       })}</g>`);
     }
     if (this.connect) {

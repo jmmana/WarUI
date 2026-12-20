@@ -64,6 +64,14 @@ export function updated( host: WarTextAreaHost, changed: PropertyValues, ): void
   } host.savedSelection = undefined; syncBackdropScroll(host);
 
   const box = resolveEffectiveBoxConfig(host);
+syncLayoutAfterUpdate(host, changed, box, textarea);
+announceChangesAfterUpdate(host, changed);
+syncValidationAfterUpdate(host);
+
+}
+
+/** Sync layout after update for updated. */
+function syncLayoutAfterUpdate(host: WarTextAreaHost, changed: PropertyValues, box: ReturnType<typeof resolveEffectiveBoxConfig>, textarea: HTMLTextAreaElement | null): void {
   if (
     changed.has('value') ||
     changed.has('autoGrow') ||
@@ -109,6 +117,10 @@ export function updated( host: WarTextAreaHost, changed: PropertyValues, ): void
       ta.setSelectionRange(end, end);
     });
   } syncCommentPreviewDom(host, box.isCommentPreview); syncPatternChangeNotifications(host, changed);
+}
+
+/** Announce changes after update for updated. */
+function announceChangesAfterUpdate(host: WarTextAreaHost, changed: PropertyValues): void {
 
   const hasMissingLabel =
     !host.label.trim() &&
@@ -147,6 +159,10 @@ export function updated( host: WarTextAreaHost, changed: PropertyValues, ): void
     !host.isEffectivelyDisabled && host.isConnected
   ) { host.lastFocusedPopupId = null; focusTextarea(host, undefined, false);
   } host.lastFocusedPopupId = null;
+}
+
+/** Sync validation after update for updated. */
+function syncValidationAfterUpdate(host: WarTextAreaHost): void {
 
   const validation = computeValidationState(host); syncHostFlags(host, validation); syncFormValidity(host, validation); emitValidationIfChanged(host, validation); handleAnnounceValidationChanges(host, validation); syncDynamicStyles(host); syncPortal(host); syncLocaleChange(host);
 
@@ -165,3 +181,4 @@ export function updated( host: WarTextAreaHost, changed: PropertyValues, ): void
     });
   }
 }
+

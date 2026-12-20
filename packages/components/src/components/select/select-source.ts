@@ -110,18 +110,7 @@ export abstract class SelectSource extends SelectOrder {
     this.kind = kind;
     if (this.hasUpdated && previous !== kind)
       this.emit('source-change', { previous, kind });
-    const turn = this.generation;
-    const take = (next: unknown) => {
-      if (turn !== this.generation) return;
-      // A copy tells an in-place change apart from the list seen before.
-      this.rows = Array.isArray(next) ? [...(next as unknown[])] : [];
-      this.requestUpdate();
-    };
-    const fail = (error: unknown) => {
-      if (turn !== this.generation) return;
-      this.pending = false;
-      this.emit('source-error', { error, message: String(error) });
-    };
+    const { turn, take, fail } = this.createSourceHandlers();
     if (kind === 'adapter') return this.adapt(this.dataAdapter!);
     if (kind === 'array')
       this.rows = (options as readonly unknown[] | undefined) ?? [];
@@ -153,6 +142,23 @@ export abstract class SelectSource extends SelectOrder {
       run();
       this.release = this.reactivityAdapter?.track(getter, run);
     }
+  }
+
+  /** Creates the handlers that take rows or report errors for the current source. */
+  private createSourceHandlers() {
+    const turn = this.generation;
+    const take = (next: unknown) => {
+      if (turn !== this.generation) return;
+      // A copy tells an in-place change apart from the list seen before.
+      this.rows = Array.isArray(next) ? [...(next as unknown[])] : [];
+      this.requestUpdate();
+    };
+    const fail = (error: unknown) => {
+      if (turn !== this.generation) return;
+      this.pending = false;
+      this.emit('source-error', { error, message: String(error) });
+    };
+    return { turn, take, fail };
   }
 
   private adapt(adapter: WarSelectDataAdapter): void {

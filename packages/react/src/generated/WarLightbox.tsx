@@ -25,72 +25,32 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  items?: readonly WarLightboxItem[];
-  index?: number;
-  opened?: boolean;
-  trigger?: string;
-  selector?: string;
-  backdrop?: string;
-  backdropOpacity?: number | null;
-  closeOnBackdrop?: boolean;
-  closeOnEscape?: boolean;
-  closeOnSwipe?: boolean;
-  lockScroll?: boolean;
-  scrollbarCompensation?: boolean;
-  transition?: 'fade' | 'slide' | 'zoom' | 'none';
-  duration?: number;
-  easing?: string;
-  zoomFromThumb?: boolean;
-  history?: boolean;
-  hashFormat?: string;
-  modal?: boolean;
-  mode?: 'overlay' | 'dock';
-  group?: string;
-  zIndex?: number | null;
-  ambient?: boolean;
-  ambientBlur?: number;
-  expanded?: boolean;
-  padding?: string;
-  responsive?: boolean;
-  fit?: 'contain' | 'cover' | 'none';
-  typeRules?: readonly WarLightboxTypeRule[] | null;
-  templates?: Partial<Record<WarLightboxType, WarLightboxTemplate>> | null;
-  fallback?: string;
-  loop?: boolean;
-  keyboard?: boolean;
-  keymap?: Record<string, string> | null;
-  swipe?: boolean;
-  dragThreshold?: number;
-  thumbnails?: boolean;
-  thumbPosition?: 'bottom' | 'start' | 'end';
-  thumbSize?: number | null;
-  thumbSource?: ((item: WarLightboxItem) => string) | null;
-  preload?: number;
-  cacheSize?: number;
-  autoplay?: boolean;
-  interval?: number;
-  loadMore?: WarLightboxLoader | null;
-  hasMore?: boolean;
-  filter?: string;
-  selectable?: boolean;
-  selection?: readonly number[];
-  compare?: boolean;
-  comparePair?: readonly number[] | null;
-  zoomable?: boolean;
-  wheelZoom?: boolean;
-  minZoom?: number;
-  maxZoom?: number;
-  zoomStep?: number;
-  doubleTap?: 'zoom' | 'toggle' | 'none';
-  panLimit?: boolean;
-  inertia?: boolean;
-  minimap?: boolean;
-  minimapPosition?: 'bottom-start' | 'top-end';
-  gestures?: readonly ('swipe' | 'pan' | 'close')[] | null;
-  keepView?: boolean;
-  inspector?: boolean;
-  zoomMedia?: boolean;
-  lockPlayer?: boolean;
+  textAlternative?: 'sr-only' | 'visible' | 'hidden';
+  changeSummary?: boolean;
+  showKeymap?: boolean;
+  keyboardAlternatives?: boolean;
+  showOnFocus?: boolean;
+  forcedColors?: 'auto' | 'active';
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: 'auto' | 'comfortable' | 'large';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  brand?: string;
+  palette?: WarLightboxPalette;
+  size?: 'sm' | 'md' | 'lg';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  fontScale?: number | null;
+  nonce?: string;
+  adapter?: WarLightboxAdapter<never> | null;
+  renderBudget?: number;
+  loadFeature?: (() => Promise<WarLightboxTemplate>) | null;
+  loading?: boolean;
+  invalid?: boolean;
+  error?: string;
+  emptyContent?: string;
+  resizeMode?: 'auto' | 'none';
+  minSize?: number;
+  testid?: string | null;
+  clock?: (() => number) | null;
   captionPosition?: 'bottom' | 'overlay' | 'top' | 'hidden';
   toolbar?: boolean;
   toolbarItems?: readonly WarLightboxToolbarItem[] | null;
@@ -126,103 +86,103 @@ type NativeElement = HTMLElement & {
   lineHeight?: number | null;
   announce?: boolean;
   announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
-  textAlternative?: 'sr-only' | 'visible' | 'hidden';
-  changeSummary?: boolean;
-  showKeymap?: boolean;
-  keyboardAlternatives?: boolean;
-  showOnFocus?: boolean;
-  forcedColors?: 'auto' | 'active';
-  motion?: 'auto' | 'reduce' | 'full';
-  touchTargets?: 'auto' | 'comfortable' | 'large';
-  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
-  brand?: string;
-  palette?: WarLightboxPalette;
-  size?: 'sm' | 'md' | 'lg';
-  density?: 'compact' | 'comfortable' | 'spacious';
-  fontScale?: number | null;
-  nonce?: string;
-  adapter?: WarLightboxAdapter<never> | null;
-  renderBudget?: number;
-  loadFeature?: (() => Promise<WarLightboxTemplate>) | null;
-  loading?: boolean;
-  invalid?: boolean;
-  error?: string;
-  emptyContent?: string;
-  resizeMode?: 'auto' | 'none';
-  minSize?: number;
-  testid?: string | null;
-  clock?: (() => number) | null;
+  keyboard?: boolean;
+  keymap?: Record<string, string> | null;
+  swipe?: boolean;
+  dragThreshold?: number;
+  thumbnails?: boolean;
+  thumbPosition?: 'bottom' | 'start' | 'end';
+  thumbSize?: number | null;
+  thumbSource?: ((item: WarLightboxItem) => string) | null;
+  preload?: number;
+  cacheSize?: number;
+  autoplay?: boolean;
+  interval?: number;
+  loadMore?: WarLightboxLoader | null;
+  hasMore?: boolean;
+  filter?: string;
+  selectable?: boolean;
+  selection?: readonly number[];
+  compare?: boolean;
+  comparePair?: readonly number[] | null;
+  zoomable?: boolean;
+  wheelZoom?: boolean;
+  minZoom?: number;
+  maxZoom?: number;
+  zoomStep?: number;
+  doubleTap?: 'zoom' | 'toggle' | 'none';
+  panLimit?: boolean;
+  inertia?: boolean;
+  minimap?: boolean;
+  minimapPosition?: 'bottom-start' | 'top-end';
+  gestures?: readonly ('swipe' | 'pan' | 'close')[] | null;
+  keepView?: boolean;
+  inspector?: boolean;
+  zoomMedia?: boolean;
+  lockPlayer?: boolean;
+  items?: readonly WarLightboxItem[];
+  index?: number;
+  opened?: boolean;
+  trigger?: string;
+  selector?: string;
+  backdrop?: string;
+  backdropOpacity?: number | null;
+  closeOnBackdrop?: boolean;
+  closeOnEscape?: boolean;
+  closeOnSwipe?: boolean;
+  lockScroll?: boolean;
+  scrollbarCompensation?: boolean;
+  transition?: 'fade' | 'slide' | 'zoom' | 'none';
+  duration?: number;
+  easing?: string;
+  zoomFromThumb?: boolean;
+  history?: boolean;
+  hashFormat?: string;
+  modal?: boolean;
+  mode?: 'overlay' | 'dock';
+  group?: string;
+  zIndex?: number | null;
+  ambient?: boolean;
+  ambientBlur?: number;
+  expanded?: boolean;
+  padding?: string;
+  responsive?: boolean;
+  fit?: 'contain' | 'cover' | 'none';
+  typeRules?: readonly WarLightboxTypeRule[] | null;
+  templates?: Partial<Record<WarLightboxType, WarLightboxTemplate>> | null;
+  fallback?: string;
+  loop?: boolean;
   model?: unknown;
 };
 
 export interface WarLightboxProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'items'
-  | 'index'
-  | 'opened'
-  | 'trigger'
-  | 'selector'
-  | 'backdrop'
-  | 'backdropOpacity'
-  | 'closeOnBackdrop'
-  | 'closeOnEscape'
-  | 'closeOnSwipe'
-  | 'lockScroll'
-  | 'scrollbarCompensation'
-  | 'transition'
-  | 'duration'
-  | 'easing'
-  | 'zoomFromThumb'
-  | 'history'
-  | 'hashFormat'
-  | 'modal'
-  | 'mode'
-  | 'group'
-  | 'zIndex'
-  | 'ambient'
-  | 'ambientBlur'
-  | 'expanded'
-  | 'padding'
-  | 'responsive'
-  | 'fit'
-  | 'typeRules'
-  | 'templates'
-  | 'fallback'
-  | 'loop'
-  | 'keyboard'
-  | 'keymap'
-  | 'swipe'
-  | 'dragThreshold'
-  | 'thumbnails'
-  | 'thumbPosition'
-  | 'thumbSize'
-  | 'thumbSource'
-  | 'preload'
-  | 'cacheSize'
-  | 'autoplay'
-  | 'interval'
-  | 'loadMore'
-  | 'hasMore'
-  | 'filter'
-  | 'selectable'
-  | 'selection'
-  | 'compare'
-  | 'comparePair'
-  | 'zoomable'
-  | 'wheelZoom'
-  | 'minZoom'
-  | 'maxZoom'
-  | 'zoomStep'
-  | 'doubleTap'
-  | 'panLimit'
-  | 'inertia'
-  | 'minimap'
-  | 'minimapPosition'
-  | 'gestures'
-  | 'keepView'
-  | 'inspector'
-  | 'zoomMedia'
-  | 'lockPlayer'
+  | 'textAlternative'
+  | 'changeSummary'
+  | 'showKeymap'
+  | 'keyboardAlternatives'
+  | 'showOnFocus'
+  | 'forcedColors'
+  | 'motion'
+  | 'touchTargets'
+  | 'theme'
+  | 'brand'
+  | 'palette'
+  | 'size'
+  | 'density'
+  | 'fontScale'
+  | 'nonce'
+  | 'adapter'
+  | 'renderBudget'
+  | 'loadFeature'
+  | 'loading'
+  | 'invalid'
+  | 'error'
+  | 'emptyContent'
+  | 'resizeMode'
+  | 'minSize'
+  | 'testid'
+  | 'clock'
   | 'captionPosition'
   | 'toolbar'
   | 'toolbarItems'
@@ -258,32 +218,72 @@ export interface WarLightboxProps extends Omit<
   | 'lineHeight'
   | 'announce'
   | 'announceLevel'
-  | 'textAlternative'
-  | 'changeSummary'
-  | 'showKeymap'
-  | 'keyboardAlternatives'
-  | 'showOnFocus'
-  | 'forcedColors'
-  | 'motion'
-  | 'touchTargets'
-  | 'theme'
-  | 'brand'
-  | 'palette'
-  | 'size'
-  | 'density'
-  | 'fontScale'
-  | 'nonce'
-  | 'adapter'
-  | 'renderBudget'
-  | 'loadFeature'
-  | 'loading'
-  | 'invalid'
-  | 'error'
-  | 'emptyContent'
-  | 'resizeMode'
-  | 'minSize'
-  | 'testid'
-  | 'clock'
+  | 'keyboard'
+  | 'keymap'
+  | 'swipe'
+  | 'dragThreshold'
+  | 'thumbnails'
+  | 'thumbPosition'
+  | 'thumbSize'
+  | 'thumbSource'
+  | 'preload'
+  | 'cacheSize'
+  | 'autoplay'
+  | 'interval'
+  | 'loadMore'
+  | 'hasMore'
+  | 'filter'
+  | 'selectable'
+  | 'selection'
+  | 'compare'
+  | 'comparePair'
+  | 'zoomable'
+  | 'wheelZoom'
+  | 'minZoom'
+  | 'maxZoom'
+  | 'zoomStep'
+  | 'doubleTap'
+  | 'panLimit'
+  | 'inertia'
+  | 'minimap'
+  | 'minimapPosition'
+  | 'gestures'
+  | 'keepView'
+  | 'inspector'
+  | 'zoomMedia'
+  | 'lockPlayer'
+  | 'items'
+  | 'index'
+  | 'opened'
+  | 'trigger'
+  | 'selector'
+  | 'backdrop'
+  | 'backdropOpacity'
+  | 'closeOnBackdrop'
+  | 'closeOnEscape'
+  | 'closeOnSwipe'
+  | 'lockScroll'
+  | 'scrollbarCompensation'
+  | 'transition'
+  | 'duration'
+  | 'easing'
+  | 'zoomFromThumb'
+  | 'history'
+  | 'hashFormat'
+  | 'modal'
+  | 'mode'
+  | 'group'
+  | 'zIndex'
+  | 'ambient'
+  | 'ambientBlur'
+  | 'expanded'
+  | 'padding'
+  | 'responsive'
+  | 'fit'
+  | 'typeRules'
+  | 'templates'
+  | 'fallback'
+  | 'loop'
   | 'model'
   | 'onOpenChange'
   | 'onBeforeOpen'
@@ -304,72 +304,32 @@ export interface WarLightboxProps extends Omit<
   | 'slideContent'
   | 'tooltipContent'
 > {
-  items?: readonly WarLightboxItem[];
-  index?: number;
-  opened?: boolean;
-  trigger?: string;
-  selector?: string;
-  backdrop?: string;
-  backdropOpacity?: number | null;
-  closeOnBackdrop?: boolean;
-  closeOnEscape?: boolean;
-  closeOnSwipe?: boolean;
-  lockScroll?: boolean;
-  scrollbarCompensation?: boolean;
-  transition?: 'fade' | 'slide' | 'zoom' | 'none';
-  duration?: number;
-  easing?: string;
-  zoomFromThumb?: boolean;
-  history?: boolean;
-  hashFormat?: string;
-  modal?: boolean;
-  mode?: 'overlay' | 'dock';
-  group?: string;
-  zIndex?: number | null;
-  ambient?: boolean;
-  ambientBlur?: number;
-  expanded?: boolean;
-  padding?: string;
-  responsive?: boolean;
-  fit?: 'contain' | 'cover' | 'none';
-  typeRules?: readonly WarLightboxTypeRule[] | null;
-  templates?: Partial<Record<WarLightboxType, WarLightboxTemplate>> | null;
-  fallback?: string;
-  loop?: boolean;
-  keyboard?: boolean;
-  keymap?: Record<string, string> | null;
-  swipe?: boolean;
-  dragThreshold?: number;
-  thumbnails?: boolean;
-  thumbPosition?: 'bottom' | 'start' | 'end';
-  thumbSize?: number | null;
-  thumbSource?: ((item: WarLightboxItem) => string) | null;
-  preload?: number;
-  cacheSize?: number;
-  autoplay?: boolean;
-  interval?: number;
-  loadMore?: WarLightboxLoader | null;
-  hasMore?: boolean;
-  filter?: string;
-  selectable?: boolean;
-  selection?: readonly number[];
-  compare?: boolean;
-  comparePair?: readonly number[] | null;
-  zoomable?: boolean;
-  wheelZoom?: boolean;
-  minZoom?: number;
-  maxZoom?: number;
-  zoomStep?: number;
-  doubleTap?: 'zoom' | 'toggle' | 'none';
-  panLimit?: boolean;
-  inertia?: boolean;
-  minimap?: boolean;
-  minimapPosition?: 'bottom-start' | 'top-end';
-  gestures?: readonly ('swipe' | 'pan' | 'close')[] | null;
-  keepView?: boolean;
-  inspector?: boolean;
-  zoomMedia?: boolean;
-  lockPlayer?: boolean;
+  textAlternative?: 'sr-only' | 'visible' | 'hidden';
+  changeSummary?: boolean;
+  showKeymap?: boolean;
+  keyboardAlternatives?: boolean;
+  showOnFocus?: boolean;
+  forcedColors?: 'auto' | 'active';
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: 'auto' | 'comfortable' | 'large';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  brand?: string;
+  palette?: WarLightboxPalette;
+  size?: 'sm' | 'md' | 'lg';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  fontScale?: number | null;
+  nonce?: string;
+  adapter?: WarLightboxAdapter<never> | null;
+  renderBudget?: number;
+  loadFeature?: (() => Promise<WarLightboxTemplate>) | null;
+  loading?: boolean;
+  invalid?: boolean;
+  error?: string;
+  emptyContent?: string;
+  resizeMode?: 'auto' | 'none';
+  minSize?: number;
+  testid?: string | null;
+  clock?: (() => number) | null;
   captionPosition?: 'bottom' | 'overlay' | 'top' | 'hidden';
   toolbar?: boolean;
   toolbarItems?: readonly WarLightboxToolbarItem[] | null;
@@ -405,32 +365,72 @@ export interface WarLightboxProps extends Omit<
   lineHeight?: number | null;
   announce?: boolean;
   announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
-  textAlternative?: 'sr-only' | 'visible' | 'hidden';
-  changeSummary?: boolean;
-  showKeymap?: boolean;
-  keyboardAlternatives?: boolean;
-  showOnFocus?: boolean;
-  forcedColors?: 'auto' | 'active';
-  motion?: 'auto' | 'reduce' | 'full';
-  touchTargets?: 'auto' | 'comfortable' | 'large';
-  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
-  brand?: string;
-  palette?: WarLightboxPalette;
-  size?: 'sm' | 'md' | 'lg';
-  density?: 'compact' | 'comfortable' | 'spacious';
-  fontScale?: number | null;
-  nonce?: string;
-  adapter?: WarLightboxAdapter<never> | null;
-  renderBudget?: number;
-  loadFeature?: (() => Promise<WarLightboxTemplate>) | null;
-  loading?: boolean;
-  invalid?: boolean;
-  error?: string;
-  emptyContent?: string;
-  resizeMode?: 'auto' | 'none';
-  minSize?: number;
-  testid?: string | null;
-  clock?: (() => number) | null;
+  keyboard?: boolean;
+  keymap?: Record<string, string> | null;
+  swipe?: boolean;
+  dragThreshold?: number;
+  thumbnails?: boolean;
+  thumbPosition?: 'bottom' | 'start' | 'end';
+  thumbSize?: number | null;
+  thumbSource?: ((item: WarLightboxItem) => string) | null;
+  preload?: number;
+  cacheSize?: number;
+  autoplay?: boolean;
+  interval?: number;
+  loadMore?: WarLightboxLoader | null;
+  hasMore?: boolean;
+  filter?: string;
+  selectable?: boolean;
+  selection?: readonly number[];
+  compare?: boolean;
+  comparePair?: readonly number[] | null;
+  zoomable?: boolean;
+  wheelZoom?: boolean;
+  minZoom?: number;
+  maxZoom?: number;
+  zoomStep?: number;
+  doubleTap?: 'zoom' | 'toggle' | 'none';
+  panLimit?: boolean;
+  inertia?: boolean;
+  minimap?: boolean;
+  minimapPosition?: 'bottom-start' | 'top-end';
+  gestures?: readonly ('swipe' | 'pan' | 'close')[] | null;
+  keepView?: boolean;
+  inspector?: boolean;
+  zoomMedia?: boolean;
+  lockPlayer?: boolean;
+  items?: readonly WarLightboxItem[];
+  index?: number;
+  opened?: boolean;
+  trigger?: string;
+  selector?: string;
+  backdrop?: string;
+  backdropOpacity?: number | null;
+  closeOnBackdrop?: boolean;
+  closeOnEscape?: boolean;
+  closeOnSwipe?: boolean;
+  lockScroll?: boolean;
+  scrollbarCompensation?: boolean;
+  transition?: 'fade' | 'slide' | 'zoom' | 'none';
+  duration?: number;
+  easing?: string;
+  zoomFromThumb?: boolean;
+  history?: boolean;
+  hashFormat?: string;
+  modal?: boolean;
+  mode?: 'overlay' | 'dock';
+  group?: string;
+  zIndex?: number | null;
+  ambient?: boolean;
+  ambientBlur?: number;
+  expanded?: boolean;
+  padding?: string;
+  responsive?: boolean;
+  fit?: 'contain' | 'cover' | 'none';
+  typeRules?: readonly WarLightboxTypeRule[] | null;
+  templates?: Partial<Record<WarLightboxType, WarLightboxTemplate>> | null;
+  fallback?: string;
+  loop?: boolean;
   model?: unknown;
   onOpenChange?: (
     event: CustomEvent<{ open: boolean; reason: string }>,
@@ -457,72 +457,32 @@ export interface WarLightboxProps extends Omit<
 export const WarLightbox = forwardRef<HTMLElement, WarLightboxProps>(
   function WarLightbox(
     {
-      items,
-      index,
-      opened,
-      trigger,
-      selector,
-      backdrop,
-      backdropOpacity,
-      closeOnBackdrop,
-      closeOnEscape,
-      closeOnSwipe,
-      lockScroll,
-      scrollbarCompensation,
-      transition,
-      duration,
-      easing,
-      zoomFromThumb,
-      history,
-      hashFormat,
-      modal,
-      mode,
-      group,
-      zIndex,
-      ambient,
-      ambientBlur,
-      expanded,
-      padding,
-      responsive,
-      fit,
-      typeRules,
-      templates,
-      fallback,
-      loop,
-      keyboard,
-      keymap,
-      swipe,
-      dragThreshold,
-      thumbnails,
-      thumbPosition,
-      thumbSize,
-      thumbSource,
-      preload,
-      cacheSize,
-      autoplay,
-      interval,
-      loadMore,
-      hasMore,
-      filter,
-      selectable,
-      selection,
-      compare,
-      comparePair,
-      zoomable,
-      wheelZoom,
-      minZoom,
-      maxZoom,
-      zoomStep,
-      doubleTap,
-      panLimit,
-      inertia,
-      minimap,
-      minimapPosition,
-      gestures,
-      keepView,
-      inspector,
-      zoomMedia,
-      lockPlayer,
+      textAlternative,
+      changeSummary,
+      showKeymap,
+      keyboardAlternatives,
+      showOnFocus,
+      forcedColors,
+      motion,
+      touchTargets,
+      theme,
+      brand,
+      palette,
+      size,
+      density,
+      fontScale,
+      nonce,
+      adapter,
+      renderBudget,
+      loadFeature,
+      loading,
+      invalid,
+      error,
+      emptyContent,
+      resizeMode,
+      minSize,
+      testid,
+      clock,
       captionPosition,
       toolbar,
       toolbarItems,
@@ -558,32 +518,72 @@ export const WarLightbox = forwardRef<HTMLElement, WarLightboxProps>(
       lineHeight,
       announce,
       announceLevel,
-      textAlternative,
-      changeSummary,
-      showKeymap,
-      keyboardAlternatives,
-      showOnFocus,
-      forcedColors,
-      motion,
-      touchTargets,
-      theme,
-      brand,
-      palette,
-      size,
-      density,
-      fontScale,
-      nonce,
-      adapter,
-      renderBudget,
-      loadFeature,
-      loading,
-      invalid,
-      error,
-      emptyContent,
-      resizeMode,
-      minSize,
-      testid,
-      clock,
+      keyboard,
+      keymap,
+      swipe,
+      dragThreshold,
+      thumbnails,
+      thumbPosition,
+      thumbSize,
+      thumbSource,
+      preload,
+      cacheSize,
+      autoplay,
+      interval,
+      loadMore,
+      hasMore,
+      filter,
+      selectable,
+      selection,
+      compare,
+      comparePair,
+      zoomable,
+      wheelZoom,
+      minZoom,
+      maxZoom,
+      zoomStep,
+      doubleTap,
+      panLimit,
+      inertia,
+      minimap,
+      minimapPosition,
+      gestures,
+      keepView,
+      inspector,
+      zoomMedia,
+      lockPlayer,
+      items,
+      index,
+      opened,
+      trigger,
+      selector,
+      backdrop,
+      backdropOpacity,
+      closeOnBackdrop,
+      closeOnEscape,
+      closeOnSwipe,
+      lockScroll,
+      scrollbarCompensation,
+      transition,
+      duration,
+      easing,
+      zoomFromThumb,
+      history,
+      hashFormat,
+      modal,
+      mode,
+      group,
+      zIndex,
+      ambient,
+      ambientBlur,
+      expanded,
+      padding,
+      responsive,
+      fit,
+      typeRules,
+      templates,
+      fallback,
+      loop,
       model,
       onOpenChange,
       onBeforeOpen,
@@ -614,73 +614,33 @@ export const WarLightbox = forwardRef<HTMLElement, WarLightboxProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (items !== undefined) node.items = items;
-      if (index !== undefined) node.index = index;
-      if (opened !== undefined) node.opened = opened;
-      if (trigger !== undefined) node.trigger = trigger;
-      if (selector !== undefined) node.selector = selector;
-      if (backdrop !== undefined) node.backdrop = backdrop;
-      if (backdropOpacity !== undefined) node.backdropOpacity = backdropOpacity;
-      if (closeOnBackdrop !== undefined) node.closeOnBackdrop = closeOnBackdrop;
-      if (closeOnEscape !== undefined) node.closeOnEscape = closeOnEscape;
-      if (closeOnSwipe !== undefined) node.closeOnSwipe = closeOnSwipe;
-      if (lockScroll !== undefined) node.lockScroll = lockScroll;
-      if (scrollbarCompensation !== undefined)
-        node.scrollbarCompensation = scrollbarCompensation;
-      if (transition !== undefined) node.transition = transition;
-      if (duration !== undefined) node.duration = duration;
-      if (easing !== undefined) node.easing = easing;
-      if (zoomFromThumb !== undefined) node.zoomFromThumb = zoomFromThumb;
-      if (history !== undefined) node.history = history;
-      if (hashFormat !== undefined) node.hashFormat = hashFormat;
-      if (modal !== undefined) node.modal = modal;
-      if (mode !== undefined) node.mode = mode;
-      if (group !== undefined) node.group = group;
-      if (zIndex !== undefined) node.zIndex = zIndex;
-      if (ambient !== undefined) node.ambient = ambient;
-      if (ambientBlur !== undefined) node.ambientBlur = ambientBlur;
-      if (expanded !== undefined) node.expanded = expanded;
-      if (padding !== undefined) node.padding = padding;
-      if (responsive !== undefined) node.responsive = responsive;
-      if (fit !== undefined) node.fit = fit;
-      if (typeRules !== undefined) node.typeRules = typeRules;
-      if (templates !== undefined) node.templates = templates;
-      if (fallback !== undefined) node.fallback = fallback;
-      if (loop !== undefined) node.loop = loop;
-      if (keyboard !== undefined) node.keyboard = keyboard;
-      if (keymap !== undefined) node.keymap = keymap;
-      if (swipe !== undefined) node.swipe = swipe;
-      if (dragThreshold !== undefined) node.dragThreshold = dragThreshold;
-      if (thumbnails !== undefined) node.thumbnails = thumbnails;
-      if (thumbPosition !== undefined) node.thumbPosition = thumbPosition;
-      if (thumbSize !== undefined) node.thumbSize = thumbSize;
-      if (thumbSource !== undefined) node.thumbSource = thumbSource;
-      if (preload !== undefined) node.preload = preload;
-      if (cacheSize !== undefined) node.cacheSize = cacheSize;
-      if (autoplay !== undefined) node.autoplay = autoplay;
-      if (interval !== undefined) node.interval = interval;
-      if (loadMore !== undefined) node.loadMore = loadMore;
-      if (hasMore !== undefined) node.hasMore = hasMore;
-      if (filter !== undefined) node.filter = filter;
-      if (selectable !== undefined) node.selectable = selectable;
-      if (selection !== undefined) node.selection = selection;
-      if (compare !== undefined) node.compare = compare;
-      if (comparePair !== undefined) node.comparePair = comparePair;
-      if (zoomable !== undefined) node.zoomable = zoomable;
-      if (wheelZoom !== undefined) node.wheelZoom = wheelZoom;
-      if (minZoom !== undefined) node.minZoom = minZoom;
-      if (maxZoom !== undefined) node.maxZoom = maxZoom;
-      if (zoomStep !== undefined) node.zoomStep = zoomStep;
-      if (doubleTap !== undefined) node.doubleTap = doubleTap;
-      if (panLimit !== undefined) node.panLimit = panLimit;
-      if (inertia !== undefined) node.inertia = inertia;
-      if (minimap !== undefined) node.minimap = minimap;
-      if (minimapPosition !== undefined) node.minimapPosition = minimapPosition;
-      if (gestures !== undefined) node.gestures = gestures;
-      if (keepView !== undefined) node.keepView = keepView;
-      if (inspector !== undefined) node.inspector = inspector;
-      if (zoomMedia !== undefined) node.zoomMedia = zoomMedia;
-      if (lockPlayer !== undefined) node.lockPlayer = lockPlayer;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (changeSummary !== undefined) node.changeSummary = changeSummary;
+      if (showKeymap !== undefined) node.showKeymap = showKeymap;
+      if (keyboardAlternatives !== undefined)
+        node.keyboardAlternatives = keyboardAlternatives;
+      if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
+      if (forcedColors !== undefined) node.forcedColors = forcedColors;
+      if (motion !== undefined) node.motion = motion;
+      if (touchTargets !== undefined) node.touchTargets = touchTargets;
+      if (theme !== undefined) node.theme = theme;
+      if (brand !== undefined) node.brand = brand;
+      if (palette !== undefined) node.palette = palette;
+      if (size !== undefined) node.size = size;
+      if (density !== undefined) node.density = density;
+      if (fontScale !== undefined) node.fontScale = fontScale;
+      if (nonce !== undefined) node.nonce = nonce;
+      if (adapter !== undefined) node.adapter = adapter;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (loadFeature !== undefined) node.loadFeature = loadFeature;
+      if (loading !== undefined) node.loading = loading;
+      if (invalid !== undefined) node.invalid = invalid;
+      if (error !== undefined) node.error = error;
+      if (emptyContent !== undefined) node.emptyContent = emptyContent;
+      if (resizeMode !== undefined) node.resizeMode = resizeMode;
+      if (minSize !== undefined) node.minSize = minSize;
+      if (testid !== undefined) node.testid = testid;
+      if (clock !== undefined) node.clock = clock;
       if (captionPosition !== undefined) node.captionPosition = captionPosition;
       if (toolbar !== undefined) node.toolbar = toolbar;
       if (toolbarItems !== undefined) node.toolbarItems = toolbarItems;
@@ -718,33 +678,73 @@ export const WarLightbox = forwardRef<HTMLElement, WarLightboxProps>(
       if (lineHeight !== undefined) node.lineHeight = lineHeight;
       if (announce !== undefined) node.announce = announce;
       if (announceLevel !== undefined) node.announceLevel = announceLevel;
-      if (textAlternative !== undefined) node.textAlternative = textAlternative;
-      if (changeSummary !== undefined) node.changeSummary = changeSummary;
-      if (showKeymap !== undefined) node.showKeymap = showKeymap;
-      if (keyboardAlternatives !== undefined)
-        node.keyboardAlternatives = keyboardAlternatives;
-      if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
-      if (forcedColors !== undefined) node.forcedColors = forcedColors;
-      if (motion !== undefined) node.motion = motion;
-      if (touchTargets !== undefined) node.touchTargets = touchTargets;
-      if (theme !== undefined) node.theme = theme;
-      if (brand !== undefined) node.brand = brand;
-      if (palette !== undefined) node.palette = palette;
-      if (size !== undefined) node.size = size;
-      if (density !== undefined) node.density = density;
-      if (fontScale !== undefined) node.fontScale = fontScale;
-      if (nonce !== undefined) node.nonce = nonce;
-      if (adapter !== undefined) node.adapter = adapter;
-      if (renderBudget !== undefined) node.renderBudget = renderBudget;
-      if (loadFeature !== undefined) node.loadFeature = loadFeature;
-      if (loading !== undefined) node.loading = loading;
-      if (invalid !== undefined) node.invalid = invalid;
-      if (error !== undefined) node.error = error;
-      if (emptyContent !== undefined) node.emptyContent = emptyContent;
-      if (resizeMode !== undefined) node.resizeMode = resizeMode;
-      if (minSize !== undefined) node.minSize = minSize;
-      if (testid !== undefined) node.testid = testid;
-      if (clock !== undefined) node.clock = clock;
+      if (keyboard !== undefined) node.keyboard = keyboard;
+      if (keymap !== undefined) node.keymap = keymap;
+      if (swipe !== undefined) node.swipe = swipe;
+      if (dragThreshold !== undefined) node.dragThreshold = dragThreshold;
+      if (thumbnails !== undefined) node.thumbnails = thumbnails;
+      if (thumbPosition !== undefined) node.thumbPosition = thumbPosition;
+      if (thumbSize !== undefined) node.thumbSize = thumbSize;
+      if (thumbSource !== undefined) node.thumbSource = thumbSource;
+      if (preload !== undefined) node.preload = preload;
+      if (cacheSize !== undefined) node.cacheSize = cacheSize;
+      if (autoplay !== undefined) node.autoplay = autoplay;
+      if (interval !== undefined) node.interval = interval;
+      if (loadMore !== undefined) node.loadMore = loadMore;
+      if (hasMore !== undefined) node.hasMore = hasMore;
+      if (filter !== undefined) node.filter = filter;
+      if (selectable !== undefined) node.selectable = selectable;
+      if (selection !== undefined) node.selection = selection;
+      if (compare !== undefined) node.compare = compare;
+      if (comparePair !== undefined) node.comparePair = comparePair;
+      if (zoomable !== undefined) node.zoomable = zoomable;
+      if (wheelZoom !== undefined) node.wheelZoom = wheelZoom;
+      if (minZoom !== undefined) node.minZoom = minZoom;
+      if (maxZoom !== undefined) node.maxZoom = maxZoom;
+      if (zoomStep !== undefined) node.zoomStep = zoomStep;
+      if (doubleTap !== undefined) node.doubleTap = doubleTap;
+      if (panLimit !== undefined) node.panLimit = panLimit;
+      if (inertia !== undefined) node.inertia = inertia;
+      if (minimap !== undefined) node.minimap = minimap;
+      if (minimapPosition !== undefined) node.minimapPosition = minimapPosition;
+      if (gestures !== undefined) node.gestures = gestures;
+      if (keepView !== undefined) node.keepView = keepView;
+      if (inspector !== undefined) node.inspector = inspector;
+      if (zoomMedia !== undefined) node.zoomMedia = zoomMedia;
+      if (lockPlayer !== undefined) node.lockPlayer = lockPlayer;
+      if (items !== undefined) node.items = items;
+      if (index !== undefined) node.index = index;
+      if (opened !== undefined) node.opened = opened;
+      if (trigger !== undefined) node.trigger = trigger;
+      if (selector !== undefined) node.selector = selector;
+      if (backdrop !== undefined) node.backdrop = backdrop;
+      if (backdropOpacity !== undefined) node.backdropOpacity = backdropOpacity;
+      if (closeOnBackdrop !== undefined) node.closeOnBackdrop = closeOnBackdrop;
+      if (closeOnEscape !== undefined) node.closeOnEscape = closeOnEscape;
+      if (closeOnSwipe !== undefined) node.closeOnSwipe = closeOnSwipe;
+      if (lockScroll !== undefined) node.lockScroll = lockScroll;
+      if (scrollbarCompensation !== undefined)
+        node.scrollbarCompensation = scrollbarCompensation;
+      if (transition !== undefined) node.transition = transition;
+      if (duration !== undefined) node.duration = duration;
+      if (easing !== undefined) node.easing = easing;
+      if (zoomFromThumb !== undefined) node.zoomFromThumb = zoomFromThumb;
+      if (history !== undefined) node.history = history;
+      if (hashFormat !== undefined) node.hashFormat = hashFormat;
+      if (modal !== undefined) node.modal = modal;
+      if (mode !== undefined) node.mode = mode;
+      if (group !== undefined) node.group = group;
+      if (zIndex !== undefined) node.zIndex = zIndex;
+      if (ambient !== undefined) node.ambient = ambient;
+      if (ambientBlur !== undefined) node.ambientBlur = ambientBlur;
+      if (expanded !== undefined) node.expanded = expanded;
+      if (padding !== undefined) node.padding = padding;
+      if (responsive !== undefined) node.responsive = responsive;
+      if (fit !== undefined) node.fit = fit;
+      if (typeRules !== undefined) node.typeRules = typeRules;
+      if (templates !== undefined) node.templates = templates;
+      if (fallback !== undefined) node.fallback = fallback;
+      if (loop !== undefined) node.loop = loop;
       if (model !== undefined) node.model = model;
       const handleonOpenChange = (event: Event) => {
         onOpenChange?.(event as CustomEvent<{ open: boolean; reason: string }>);

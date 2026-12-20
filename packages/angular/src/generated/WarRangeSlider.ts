@@ -34,6 +34,7 @@ import type {
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
+  model?: unknown;
   value?: readonly (number | string | Date | null)[] | null;
   defaultValue?: WarRangeSliderValue | null;
   min?: number | string | null;
@@ -175,7 +176,6 @@ type NativeElement = HTMLElement & {
   emptyContent?: string;
   testid?: string | null;
   clock?: (() => number) | null;
-  model?: unknown;
 };
 
 @Component({
@@ -211,6 +211,7 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarRangeSlider implements ControlValueAccessor {
+  readonly model = input<unknown>();
   readonly value = input<readonly (number | string | Date | null)[] | null>();
   readonly defaultValue = input<WarRangeSliderValue | null>();
   readonly min = input<number | string | null>();
@@ -362,7 +363,6 @@ export class WarRangeSlider implements ControlValueAccessor {
   readonly emptyContent = input<string>();
   readonly testid = input<string | null>();
   readonly clock = input<(() => number) | null>();
-  readonly model = input<unknown>();
   readonly inputStart = output<CustomEvent<unknown>>();
   readonly input = output<CustomEvent<unknown>>();
   readonly beforeChange = output<CustomEvent<unknown>>();
@@ -381,6 +381,8 @@ export class WarRangeSlider implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const model = this.model();
+      if (model !== undefined) control.model = model;
       const value = this.value() ?? this.formValue();
       if (value !== undefined) control.value = value;
       const defaultValue = this.defaultValue();
@@ -666,8 +668,6 @@ export class WarRangeSlider implements ControlValueAccessor {
       if (testid !== undefined) control.testid = testid;
       const clock = this.clock();
       if (clock !== undefined) control.clock = clock;
-      const model = this.model();
-      if (model !== undefined) control.model = model;
     });
   }
 

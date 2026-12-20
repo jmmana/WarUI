@@ -4,7 +4,7 @@ import { t as i } from "./warui-if-defined.mjs";
 import { t as a } from "./warui-keyed.mjs";
 import { t as o } from "./warui-style-map.mjs";
 import { n as s, r as c, t as l } from "./warui-dev-warn.mjs";
-import { i as u, t as d } from "./warui-features.mjs";
+import { a as u, t as d } from "./warui-features.mjs";
 import { t as f } from "./warui-registration.mjs";
 import { t as p } from "./warui-live-region.mjs";
 import { t as m } from "./warui-localize-controller.mjs";

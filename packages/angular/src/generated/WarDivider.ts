@@ -10,10 +10,73 @@ import {
 } from '@angular/core';
 
 type NativeElement = HTMLElement & {
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  sampling?: string;
+  windowStart?: number;
+  animateUpdates?: boolean;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  };
+  itemsProvider?:
+    | (() =>
+        | readonly (
+            string | { label?: string; tone?: string; hidden?: boolean }
+          )[]
+        | Promise<
+            readonly (
+              string | { label?: string; tone?: string; hidden?: boolean }
+            )[]
+          >)
+    | undefined;
+  labelFormatter?: ((label: string, index: number) => string) | undefined;
+  paused?: boolean;
+  pixelRatio?: number;
+  for?: string | undefined;
+  hideBelow?: string | undefined;
+  responsive?: string | undefined;
+  resizable?: boolean;
+  value?: number | undefined;
+  min?: number | undefined;
+  max?: number | undefined;
+  step?: number | undefined;
+  variant?: string;
+  selfAlign?: string | undefined;
+  size?: string | undefined;
+  labelBackground?: boolean;
+  labelOrientation?: string;
+  heading?: string | undefined;
+  action?: string | undefined;
+  count?: string | undefined;
+  date?: string | undefined;
+  collapsible?: boolean;
+  expanded?: boolean;
+  maxLines?: string | undefined;
+  hasSlotted?: boolean;
+  tooltip?: string;
+  drawn?: boolean;
+  announceLevel?: string;
+  textAlternative?: string;
+  motion?: string;
+  showOnFocus?: boolean;
+  touchTargets?: boolean;
+  changeSummary?: string;
+  tooltipOpen?: boolean;
+  renderBudget?: number;
+  testHooks?: boolean;
+  fixedLocale?: string;
+  resizeMode?: string;
+  minSize?: number;
+  invalid?: boolean;
+  emptyContent?: string;
+  lazyParts?: boolean;
+  lazy?: boolean;
+  diagnose?: boolean;
+  maxPoints?: number;
   orientation?: string;
   locale?: string | undefined;
   numberingSystem?: string | undefined;
-  numberFormat?: Intl.NumberFormatOptions;
   calendar?: string | undefined;
   timeZone?: string | undefined;
   currency?: string | undefined;
@@ -48,70 +111,7 @@ type NativeElement = HTMLElement & {
     | undefined;
   theme?: string | undefined;
   density?: string | undefined;
-  size?: string | undefined;
-  labelBackground?: boolean;
-  labelOrientation?: string;
-  heading?: string | undefined;
-  action?: string | undefined;
-  count?: string | undefined;
-  date?: string | undefined;
-  collapsible?: boolean;
-  expanded?: boolean;
-  maxLines?: string | undefined;
-  hasSlotted?: boolean;
-  tooltip?: string;
-  drawn?: boolean;
-  announceLevel?: string;
-  textAlternative?: string;
-  motion?: string;
-  showOnFocus?: boolean;
-  touchTargets?: boolean;
-  changeSummary?: string;
-  tooltipOpen?: boolean;
-  renderBudget?: number;
-  testHooks?: boolean;
-  fixedLocale?: string;
-  resizeMode?: string;
-  minSize?: number;
-  invalid?: boolean;
-  emptyContent?: string;
-  lazyParts?: boolean;
-  lazy?: boolean;
-  diagnose?: boolean;
-  maxPoints?: number;
-  sampling?: string;
-  windowStart?: number;
-  animateUpdates?: boolean;
-  clock?: {
-    now(): number;
-    setTimeout(callback: () => void, delay?: number): number;
-    clearTimeout(handle: number | undefined): void;
-  };
-  itemsProvider?:
-    | (() =>
-        | readonly (
-            string | { label?: string; tone?: string; hidden?: boolean }
-          )[]
-        | Promise<
-            readonly (
-              string | { label?: string; tone?: string; hidden?: boolean }
-            )[]
-          >)
-    | undefined;
-  labelFormatter?: ((label: string, index: number) => string) | undefined;
-  paused?: boolean;
   featureState?: 'idle' | 'loading' | 'ready' | 'failed';
-  pixelRatio?: number;
-  for?: string | undefined;
-  hideBelow?: string | undefined;
-  responsive?: string | undefined;
-  resizable?: boolean;
-  value?: number | undefined;
-  min?: number | undefined;
-  max?: number | undefined;
-  step?: number | undefined;
-  variant?: string;
-  selfAlign?: string | undefined;
 };
 
 @Component({
@@ -142,10 +142,76 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarDivider {
+  readonly numberFormat = input<Intl.NumberFormatOptions | undefined>();
+  readonly sampling = input<string>();
+  readonly windowStart = input<number>();
+  readonly animateUpdates = input<boolean>();
+  readonly clock = input<{
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  }>();
+  readonly itemsProvider = input<
+    | (() =>
+        | readonly (
+            string | { label?: string; tone?: string; hidden?: boolean }
+          )[]
+        | Promise<
+            readonly (
+              string | { label?: string; tone?: string; hidden?: boolean }
+            )[]
+          >)
+    | undefined
+  >();
+  readonly labelFormatter = input<
+    ((label: string, index: number) => string) | undefined
+  >();
+  readonly paused = input<boolean>();
+  readonly pixelRatio = input<number>();
+  readonly for = input<string | undefined>();
+  readonly hideBelow = input<string | undefined>();
+  readonly responsive = input<string | undefined>();
+  readonly resizable = input<boolean>();
+  readonly value = input<number | undefined>();
+  readonly min = input<number | undefined>();
+  readonly max = input<number | undefined>();
+  readonly step = input<number | undefined>();
+  readonly variant = input<string>();
+  readonly selfAlign = input<string | undefined>();
+  readonly size = input<string | undefined>();
+  readonly labelBackground = input<boolean>();
+  readonly labelOrientation = input<string>();
+  readonly heading = input<string | undefined>();
+  readonly action = input<string | undefined>();
+  readonly count = input<string | undefined>();
+  readonly date = input<string | undefined>();
+  readonly collapsible = input<boolean>();
+  readonly expanded = input<boolean>();
+  readonly maxLines = input<string | undefined>();
+  readonly hasSlotted = input<boolean>();
+  readonly tooltip = input<string>();
+  readonly drawn = input<boolean>();
+  readonly announceLevel = input<string>();
+  readonly textAlternative = input<string>();
+  readonly motion = input<string>();
+  readonly showOnFocus = input<boolean>();
+  readonly touchTargets = input<boolean>();
+  readonly changeSummary = input<string>();
+  readonly tooltipOpen = input<boolean>();
+  readonly renderBudget = input<number>();
+  readonly testHooks = input<boolean>();
+  readonly fixedLocale = input<string>();
+  readonly resizeMode = input<string>();
+  readonly minSize = input<number>();
+  readonly invalid = input<boolean>();
+  readonly emptyContent = input<string>();
+  readonly lazyParts = input<boolean>();
+  readonly lazy = input<boolean>();
+  readonly diagnose = input<boolean>();
+  readonly maxPoints = input<number>();
   readonly orientation = input<string>();
   readonly locale = input<string | undefined>();
   readonly numberingSystem = input<string | undefined>();
-  readonly numberFormat = input<Intl.NumberFormatOptions>();
   readonly calendar = input<string | undefined>();
   readonly timeZone = input<string | undefined>();
   readonly currency = input<string | undefined>();
@@ -183,73 +249,7 @@ export class WarDivider {
   >();
   readonly theme = input<string | undefined>();
   readonly density = input<string | undefined>();
-  readonly size = input<string | undefined>();
-  readonly labelBackground = input<boolean>();
-  readonly labelOrientation = input<string>();
-  readonly heading = input<string | undefined>();
-  readonly action = input<string | undefined>();
-  readonly count = input<string | undefined>();
-  readonly date = input<string | undefined>();
-  readonly collapsible = input<boolean>();
-  readonly expanded = input<boolean>();
-  readonly maxLines = input<string | undefined>();
-  readonly hasSlotted = input<boolean>();
-  readonly tooltip = input<string>();
-  readonly drawn = input<boolean>();
-  readonly announceLevel = input<string>();
-  readonly textAlternative = input<string>();
-  readonly motion = input<string>();
-  readonly showOnFocus = input<boolean>();
-  readonly touchTargets = input<boolean>();
-  readonly changeSummary = input<string>();
-  readonly tooltipOpen = input<boolean>();
-  readonly renderBudget = input<number>();
-  readonly testHooks = input<boolean>();
-  readonly fixedLocale = input<string>();
-  readonly resizeMode = input<string>();
-  readonly minSize = input<number>();
-  readonly invalid = input<boolean>();
-  readonly emptyContent = input<string>();
-  readonly lazyParts = input<boolean>();
-  readonly lazy = input<boolean>();
-  readonly diagnose = input<boolean>();
-  readonly maxPoints = input<number>();
-  readonly sampling = input<string>();
-  readonly windowStart = input<number>();
-  readonly animateUpdates = input<boolean>();
-  readonly clock = input<{
-    now(): number;
-    setTimeout(callback: () => void, delay?: number): number;
-    clearTimeout(handle: number | undefined): void;
-  }>();
-  readonly itemsProvider = input<
-    | (() =>
-        | readonly (
-            string | { label?: string; tone?: string; hidden?: boolean }
-          )[]
-        | Promise<
-            readonly (
-              string | { label?: string; tone?: string; hidden?: boolean }
-            )[]
-          >)
-    | undefined
-  >();
-  readonly labelFormatter = input<
-    ((label: string, index: number) => string) | undefined
-  >();
-  readonly paused = input<boolean>();
   readonly featureState = input<'idle' | 'loading' | 'ready' | 'failed'>();
-  readonly pixelRatio = input<number>();
-  readonly for = input<string | undefined>();
-  readonly hideBelow = input<string | undefined>();
-  readonly responsive = input<string | undefined>();
-  readonly resizable = input<boolean>();
-  readonly value = input<number | undefined>();
-  readonly min = input<number | undefined>();
-  readonly max = input<number | undefined>();
-  readonly step = input<number | undefined>();
-  readonly variant = input<string>();
-  readonly selfAlign = input<string | undefined>();
   readonly localechange =
     output<CustomEvent<{ locale: string; direction: string }>>();
   readonly resizeStart = output<CustomEvent<{ value: number }>>();
@@ -272,79 +272,44 @@ export class WarDivider {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const orientation = this.orientation();
-      if (orientation !== undefined) control.orientation = orientation;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const numberingSystem = this.numberingSystem();
-      if (numberingSystem !== undefined)
-        control.numberingSystem = numberingSystem;
       const numberFormat = this.numberFormat();
       if (numberFormat !== undefined) control.numberFormat = numberFormat;
-      const calendar = this.calendar();
-      if (calendar !== undefined) control.calendar = calendar;
-      const timeZone = this.timeZone();
-      if (timeZone !== undefined) control.timeZone = timeZone;
-      const currency = this.currency();
-      if (currency !== undefined) control.currency = currency;
-      const unit = this.unit();
-      if (unit !== undefined) control.unit = unit;
-      const unitSystem = this.unitSystem();
-      if (unitSystem !== undefined) control.unitSystem = unitSystem;
-      const writingMode = this.writingMode();
-      if (writingMode !== undefined) control.writingMode = writingMode;
-      const pseudoLocale = this.pseudoLocale();
-      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
-      const bidi = this.bidi();
-      if (bidi !== undefined) control.bidi = bidi;
-      const lineStyle = this.lineStyle();
-      if (lineStyle !== undefined) control.lineStyle = lineStyle;
-      const thickness = this.thickness();
-      if (thickness !== undefined) control.thickness = thickness;
-      const length = this.length();
-      if (length !== undefined) control.length = length;
-      const align = this.align();
-      if (align !== undefined) control.align = align;
-      const tone = this.tone();
-      if (tone !== undefined) control.tone = tone;
-      const opacity = this.opacity();
-      if (opacity !== undefined) control.opacity = opacity;
-      const gradient = this.gradient();
-      if (gradient !== undefined) control.gradient = gradient;
-      const inset = this.inset();
-      if (inset !== undefined) control.inset = inset;
-      const spacing = this.spacing();
-      if (spacing !== undefined) control.spacing = spacing;
-      const cap = this.cap();
-      if (cap !== undefined) control.cap = cap;
-      const pattern = this.pattern();
-      if (pattern !== undefined) control.pattern = pattern;
-      const hairline = this.hairline();
-      if (hairline !== undefined) control.hairline = hairline;
-      const drawIn = this.drawIn();
-      if (drawIn !== undefined) control.drawIn = drawIn;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const labelPosition = this.labelPosition();
-      if (labelPosition !== undefined) control.labelPosition = labelPosition;
-      const labelOffset = this.labelOffset();
-      if (labelOffset !== undefined) control.labelOffset = labelOffset;
-      const decorative = this.decorative();
-      if (decorative !== undefined) control.decorative = decorative;
-      const printMode = this.printMode();
-      if (printMode !== undefined) control.printMode = printMode;
-      const surface = this.surface();
-      if (surface !== undefined) control.surface = surface;
-      const hideWhenEmpty = this.hideWhenEmpty();
-      if (hideWhenEmpty !== undefined) control.hideWhenEmpty = hideWhenEmpty;
-      const loading = this.loading();
-      if (loading !== undefined) control.loading = loading;
-      const items = this.items();
-      if (items !== undefined) control.items = items;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
+      const sampling = this.sampling();
+      if (sampling !== undefined) control.sampling = sampling;
+      const windowStart = this.windowStart();
+      if (windowStart !== undefined) control.windowStart = windowStart;
+      const animateUpdates = this.animateUpdates();
+      if (animateUpdates !== undefined) control.animateUpdates = animateUpdates;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const itemsProvider = this.itemsProvider();
+      if (itemsProvider !== undefined) control.itemsProvider = itemsProvider;
+      const labelFormatter = this.labelFormatter();
+      if (labelFormatter !== undefined) control.labelFormatter = labelFormatter;
+      const paused = this.paused();
+      if (paused !== undefined) control.paused = paused;
+      const pixelRatio = this.pixelRatio();
+      if (pixelRatio !== undefined) control.pixelRatio = pixelRatio;
+      const forTarget = this.for();
+      if (forTarget !== undefined) control.for = forTarget;
+      const hideBelow = this.hideBelow();
+      if (hideBelow !== undefined) control.hideBelow = hideBelow;
+      const responsive = this.responsive();
+      if (responsive !== undefined) control.responsive = responsive;
+      const resizable = this.resizable();
+      if (resizable !== undefined) control.resizable = resizable;
+      const value = this.value();
+      if (value !== undefined) control.value = value;
+      const min = this.min();
+      if (min !== undefined) control.min = min;
+      const max = this.max();
+      if (max !== undefined) control.max = max;
+      const step = this.step();
+      if (step !== undefined) control.step = step;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const selfAlign = this.selfAlign();
+      if (selfAlign !== undefined) control.selfAlign = selfAlign;
       const size = this.size();
       if (size !== undefined) control.size = size;
       const labelBackground = this.labelBackground();
@@ -410,44 +375,79 @@ export class WarDivider {
       if (diagnose !== undefined) control.diagnose = diagnose;
       const maxPoints = this.maxPoints();
       if (maxPoints !== undefined) control.maxPoints = maxPoints;
-      const sampling = this.sampling();
-      if (sampling !== undefined) control.sampling = sampling;
-      const windowStart = this.windowStart();
-      if (windowStart !== undefined) control.windowStart = windowStart;
-      const animateUpdates = this.animateUpdates();
-      if (animateUpdates !== undefined) control.animateUpdates = animateUpdates;
-      const clock = this.clock();
-      if (clock !== undefined) control.clock = clock;
-      const itemsProvider = this.itemsProvider();
-      if (itemsProvider !== undefined) control.itemsProvider = itemsProvider;
-      const labelFormatter = this.labelFormatter();
-      if (labelFormatter !== undefined) control.labelFormatter = labelFormatter;
-      const paused = this.paused();
-      if (paused !== undefined) control.paused = paused;
+      const orientation = this.orientation();
+      if (orientation !== undefined) control.orientation = orientation;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const unitSystem = this.unitSystem();
+      if (unitSystem !== undefined) control.unitSystem = unitSystem;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const bidi = this.bidi();
+      if (bidi !== undefined) control.bidi = bidi;
+      const lineStyle = this.lineStyle();
+      if (lineStyle !== undefined) control.lineStyle = lineStyle;
+      const thickness = this.thickness();
+      if (thickness !== undefined) control.thickness = thickness;
+      const length = this.length();
+      if (length !== undefined) control.length = length;
+      const align = this.align();
+      if (align !== undefined) control.align = align;
+      const tone = this.tone();
+      if (tone !== undefined) control.tone = tone;
+      const opacity = this.opacity();
+      if (opacity !== undefined) control.opacity = opacity;
+      const gradient = this.gradient();
+      if (gradient !== undefined) control.gradient = gradient;
+      const inset = this.inset();
+      if (inset !== undefined) control.inset = inset;
+      const spacing = this.spacing();
+      if (spacing !== undefined) control.spacing = spacing;
+      const cap = this.cap();
+      if (cap !== undefined) control.cap = cap;
+      const pattern = this.pattern();
+      if (pattern !== undefined) control.pattern = pattern;
+      const hairline = this.hairline();
+      if (hairline !== undefined) control.hairline = hairline;
+      const drawIn = this.drawIn();
+      if (drawIn !== undefined) control.drawIn = drawIn;
+      const label = this.label();
+      if (label !== undefined) control.label = label;
+      const labelPosition = this.labelPosition();
+      if (labelPosition !== undefined) control.labelPosition = labelPosition;
+      const labelOffset = this.labelOffset();
+      if (labelOffset !== undefined) control.labelOffset = labelOffset;
+      const decorative = this.decorative();
+      if (decorative !== undefined) control.decorative = decorative;
+      const printMode = this.printMode();
+      if (printMode !== undefined) control.printMode = printMode;
+      const surface = this.surface();
+      if (surface !== undefined) control.surface = surface;
+      const hideWhenEmpty = this.hideWhenEmpty();
+      if (hideWhenEmpty !== undefined) control.hideWhenEmpty = hideWhenEmpty;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const items = this.items();
+      if (items !== undefined) control.items = items;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
       const featureState = this.featureState();
       if (featureState !== undefined) control.featureState = featureState;
-      const pixelRatio = this.pixelRatio();
-      if (pixelRatio !== undefined) control.pixelRatio = pixelRatio;
-      const forTarget = this.for();
-      if (forTarget !== undefined) control.for = forTarget;
-      const hideBelow = this.hideBelow();
-      if (hideBelow !== undefined) control.hideBelow = hideBelow;
-      const responsive = this.responsive();
-      if (responsive !== undefined) control.responsive = responsive;
-      const resizable = this.resizable();
-      if (resizable !== undefined) control.resizable = resizable;
-      const value = this.value();
-      if (value !== undefined) control.value = value;
-      const min = this.min();
-      if (min !== undefined) control.min = min;
-      const max = this.max();
-      if (max !== undefined) control.max = max;
-      const step = this.step();
-      if (step !== undefined) control.step = step;
-      const variant = this.variant();
-      if (variant !== undefined) control.variant = variant;
-      const selfAlign = this.selfAlign();
-      if (selfAlign !== undefined) control.selfAlign = selfAlign;
     });
   }
 

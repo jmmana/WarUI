@@ -19,34 +19,34 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  items?: readonly WarSidebarItem[] | undefined;
-  label?: string;
-  active?: string;
-  currentPath?: string;
-  collapsible?: boolean;
-  collapsed?: boolean;
-  overlay?: boolean;
-  open?: boolean;
-  breakpoint?: number;
-  expanded?: readonly string[];
-  accordion?: boolean;
-  collapsibleGroups?: boolean;
-  controlled?: boolean;
-  closable?: boolean;
-  closed?: boolean;
-  hoverExpand?: boolean;
-  hoverDelay?: number;
-  pinnable?: boolean;
-  pinned?: boolean;
-  resizable?: boolean;
-  width?: number;
-  minWidth?: number;
-  maxWidth?: number;
-  side?: 'start' | 'end';
-  motion?: 'auto' | 'reduce' | 'full';
-  duration?: number;
-  shortcut?: string;
-  autoCollapse?: number;
+  loadChildren?:
+    ((item: WarSidebarItem) => Promise<readonly WarSidebarItem[]>) | undefined;
+  itemTemplate?:
+    | ((
+        item: WarSidebarItem,
+        state: { active: boolean; collapsed: boolean },
+      ) => unknown)
+    | undefined;
+  data?: unknown;
+  adapter?: ((data: unknown) => readonly WarSidebarItem[]) | undefined;
+  configVersion?: number;
+  loading?: boolean;
+  error?: string;
+  virtual?: boolean;
+  messages?: Readonly<Record<string, string>> | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  numberingSystem?: string;
+  maxBadge?: number;
+  dateFormat?: Intl.DateTimeFormatOptions | 'relative' | undefined;
+  timeZone?: string;
+  calendar?: string;
+  sortLabels?: boolean;
+  maxLabel?: number;
+  pseudoLocale?: boolean;
+  writing?: '' | 'vertical';
+  announce?: 'off' | 'polite' | 'assertive';
+  textAlternative?: boolean;
+  clock?: (() => number) | undefined;
   resizeMode?: 'viewport' | 'container';
   persistKey?: string;
   position?: 'static' | 'sticky' | 'fixed';
@@ -83,66 +83,60 @@ type NativeElement = HTMLElement & {
   dirty?: boolean;
   beforeNavigate?:
     ((item: WarSidebarItem) => boolean | Promise<boolean>) | undefined;
-  loadChildren?:
-    ((item: WarSidebarItem) => Promise<readonly WarSidebarItem[]>) | undefined;
-  itemTemplate?:
-    | ((
-        item: WarSidebarItem,
-        state: { active: boolean; collapsed: boolean },
-      ) => unknown)
-    | undefined;
-  data?: unknown;
-  adapter?: ((data: unknown) => readonly WarSidebarItem[]) | undefined;
-  configVersion?: number;
-  loading?: boolean;
-  error?: string;
-  virtual?: boolean;
-  messages?: Readonly<Record<string, string>> | undefined;
-  numberFormat?: Intl.NumberFormatOptions | undefined;
-  numberingSystem?: string;
-  maxBadge?: number;
-  dateFormat?: Intl.DateTimeFormatOptions | 'relative' | undefined;
-  timeZone?: string;
-  calendar?: string;
-  sortLabels?: boolean;
-  maxLabel?: number;
-  pseudoLocale?: boolean;
-  writing?: '' | 'vertical';
-  announce?: 'off' | 'polite' | 'assertive';
-  textAlternative?: boolean;
-  clock?: (() => number) | undefined;
+  items?: readonly WarSidebarItem[] | undefined;
+  label?: string;
+  active?: string;
+  currentPath?: string;
+  collapsible?: boolean;
+  collapsed?: boolean;
+  overlay?: boolean;
+  open?: boolean;
+  breakpoint?: number;
+  expanded?: readonly string[];
+  accordion?: boolean;
+  collapsibleGroups?: boolean;
+  controlled?: boolean;
+  closable?: boolean;
+  closed?: boolean;
+  hoverExpand?: boolean;
+  hoverDelay?: number;
+  pinnable?: boolean;
+  pinned?: boolean;
+  resizable?: boolean;
+  width?: number;
+  minWidth?: number;
+  maxWidth?: number;
+  side?: 'start' | 'end';
+  motion?: 'auto' | 'reduce' | 'full';
+  duration?: number;
+  shortcut?: string;
+  autoCollapse?: number;
 };
 
 export interface WarSidebarProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'items'
-  | 'label'
-  | 'active'
-  | 'currentPath'
-  | 'collapsible'
-  | 'collapsed'
-  | 'overlay'
-  | 'open'
-  | 'breakpoint'
-  | 'expanded'
-  | 'accordion'
-  | 'collapsibleGroups'
-  | 'controlled'
-  | 'closable'
-  | 'closed'
-  | 'hoverExpand'
-  | 'hoverDelay'
-  | 'pinnable'
-  | 'pinned'
-  | 'resizable'
-  | 'width'
-  | 'minWidth'
-  | 'maxWidth'
-  | 'side'
-  | 'motion'
-  | 'duration'
-  | 'shortcut'
-  | 'autoCollapse'
+  | 'loadChildren'
+  | 'itemTemplate'
+  | 'data'
+  | 'adapter'
+  | 'configVersion'
+  | 'loading'
+  | 'error'
+  | 'virtual'
+  | 'messages'
+  | 'numberFormat'
+  | 'numberingSystem'
+  | 'maxBadge'
+  | 'dateFormat'
+  | 'timeZone'
+  | 'calendar'
+  | 'sortLabels'
+  | 'maxLabel'
+  | 'pseudoLocale'
+  | 'writing'
+  | 'announce'
+  | 'textAlternative'
+  | 'clock'
   | 'resizeMode'
   | 'persistKey'
   | 'position'
@@ -176,28 +170,34 @@ export interface WarSidebarProps extends Omit<
   | 'tag'
   | 'dirty'
   | 'beforeNavigate'
-  | 'loadChildren'
-  | 'itemTemplate'
-  | 'data'
-  | 'adapter'
-  | 'configVersion'
-  | 'loading'
-  | 'error'
-  | 'virtual'
-  | 'messages'
-  | 'numberFormat'
-  | 'numberingSystem'
-  | 'maxBadge'
-  | 'dateFormat'
-  | 'timeZone'
-  | 'calendar'
-  | 'sortLabels'
-  | 'maxLabel'
-  | 'pseudoLocale'
-  | 'writing'
-  | 'announce'
-  | 'textAlternative'
-  | 'clock'
+  | 'items'
+  | 'label'
+  | 'active'
+  | 'currentPath'
+  | 'collapsible'
+  | 'collapsed'
+  | 'overlay'
+  | 'open'
+  | 'breakpoint'
+  | 'expanded'
+  | 'accordion'
+  | 'collapsibleGroups'
+  | 'controlled'
+  | 'closable'
+  | 'closed'
+  | 'hoverExpand'
+  | 'hoverDelay'
+  | 'pinnable'
+  | 'pinned'
+  | 'resizable'
+  | 'width'
+  | 'minWidth'
+  | 'maxWidth'
+  | 'side'
+  | 'motion'
+  | 'duration'
+  | 'shortcut'
+  | 'autoCollapse'
   | 'onNavigate'
   | 'onToggle'
   | 'onExpand'
@@ -214,34 +214,34 @@ export interface WarSidebarProps extends Omit<
   | 'errorContent'
   | 'loadingContent'
 > {
-  items?: readonly WarSidebarItem[] | undefined;
-  label?: string;
-  active?: string;
-  currentPath?: string;
-  collapsible?: boolean;
-  collapsed?: boolean;
-  overlay?: boolean;
-  open?: boolean;
-  breakpoint?: number;
-  expanded?: readonly string[];
-  accordion?: boolean;
-  collapsibleGroups?: boolean;
-  controlled?: boolean;
-  closable?: boolean;
-  closed?: boolean;
-  hoverExpand?: boolean;
-  hoverDelay?: number;
-  pinnable?: boolean;
-  pinned?: boolean;
-  resizable?: boolean;
-  width?: number;
-  minWidth?: number;
-  maxWidth?: number;
-  side?: 'start' | 'end';
-  motion?: 'auto' | 'reduce' | 'full';
-  duration?: number;
-  shortcut?: string;
-  autoCollapse?: number;
+  loadChildren?:
+    ((item: WarSidebarItem) => Promise<readonly WarSidebarItem[]>) | undefined;
+  itemTemplate?:
+    | ((
+        item: WarSidebarItem,
+        state: { active: boolean; collapsed: boolean },
+      ) => unknown)
+    | undefined;
+  data?: unknown;
+  adapter?: ((data: unknown) => readonly WarSidebarItem[]) | undefined;
+  configVersion?: number;
+  loading?: boolean;
+  error?: string;
+  virtual?: boolean;
+  messages?: Readonly<Record<string, string>> | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  numberingSystem?: string;
+  maxBadge?: number;
+  dateFormat?: Intl.DateTimeFormatOptions | 'relative' | undefined;
+  timeZone?: string;
+  calendar?: string;
+  sortLabels?: boolean;
+  maxLabel?: number;
+  pseudoLocale?: boolean;
+  writing?: '' | 'vertical';
+  announce?: 'off' | 'polite' | 'assertive';
+  textAlternative?: boolean;
+  clock?: (() => number) | undefined;
   resizeMode?: 'viewport' | 'container';
   persistKey?: string;
   position?: 'static' | 'sticky' | 'fixed';
@@ -278,34 +278,34 @@ export interface WarSidebarProps extends Omit<
   dirty?: boolean;
   beforeNavigate?:
     ((item: WarSidebarItem) => boolean | Promise<boolean>) | undefined;
-  loadChildren?:
-    ((item: WarSidebarItem) => Promise<readonly WarSidebarItem[]>) | undefined;
-  itemTemplate?:
-    | ((
-        item: WarSidebarItem,
-        state: { active: boolean; collapsed: boolean },
-      ) => unknown)
-    | undefined;
-  data?: unknown;
-  adapter?: ((data: unknown) => readonly WarSidebarItem[]) | undefined;
-  configVersion?: number;
-  loading?: boolean;
-  error?: string;
-  virtual?: boolean;
-  messages?: Readonly<Record<string, string>> | undefined;
-  numberFormat?: Intl.NumberFormatOptions | undefined;
-  numberingSystem?: string;
-  maxBadge?: number;
-  dateFormat?: Intl.DateTimeFormatOptions | 'relative' | undefined;
-  timeZone?: string;
-  calendar?: string;
-  sortLabels?: boolean;
-  maxLabel?: number;
-  pseudoLocale?: boolean;
-  writing?: '' | 'vertical';
-  announce?: 'off' | 'polite' | 'assertive';
-  textAlternative?: boolean;
-  clock?: (() => number) | undefined;
+  items?: readonly WarSidebarItem[] | undefined;
+  label?: string;
+  active?: string;
+  currentPath?: string;
+  collapsible?: boolean;
+  collapsed?: boolean;
+  overlay?: boolean;
+  open?: boolean;
+  breakpoint?: number;
+  expanded?: readonly string[];
+  accordion?: boolean;
+  collapsibleGroups?: boolean;
+  controlled?: boolean;
+  closable?: boolean;
+  closed?: boolean;
+  hoverExpand?: boolean;
+  hoverDelay?: number;
+  pinnable?: boolean;
+  pinned?: boolean;
+  resizable?: boolean;
+  width?: number;
+  minWidth?: number;
+  maxWidth?: number;
+  side?: 'start' | 'end';
+  motion?: 'auto' | 'reduce' | 'full';
+  duration?: number;
+  shortcut?: string;
+  autoCollapse?: number;
   onNavigate?: (event: CustomEvent<WarSidebarNavigateDetail>) => void;
   onToggle?: (event: CustomEvent<WarSidebarToggleDetail>) => void;
   onExpand?: (event: CustomEvent<WarSidebarChangeDetail>) => void;
@@ -326,34 +326,28 @@ export interface WarSidebarProps extends Omit<
 export const WarSidebar = forwardRef<HTMLElement, WarSidebarProps>(
   function WarSidebar(
     {
-      items,
-      label,
-      active,
-      currentPath,
-      collapsible,
-      collapsed,
-      overlay,
-      open,
-      breakpoint,
-      expanded,
-      accordion,
-      collapsibleGroups,
-      controlled,
-      closable,
-      closed,
-      hoverExpand,
-      hoverDelay,
-      pinnable,
-      pinned,
-      resizable,
-      width,
-      minWidth,
-      maxWidth,
-      side,
-      motion,
-      duration,
-      shortcut,
-      autoCollapse,
+      loadChildren,
+      itemTemplate,
+      data,
+      adapter,
+      configVersion,
+      loading,
+      error,
+      virtual,
+      messages,
+      numberFormat,
+      numberingSystem,
+      maxBadge,
+      dateFormat,
+      timeZone,
+      calendar,
+      sortLabels,
+      maxLabel,
+      pseudoLocale,
+      writing,
+      announce,
+      textAlternative,
+      clock,
       resizeMode,
       persistKey,
       position,
@@ -387,28 +381,34 @@ export const WarSidebar = forwardRef<HTMLElement, WarSidebarProps>(
       tag,
       dirty,
       beforeNavigate,
-      loadChildren,
-      itemTemplate,
-      data,
-      adapter,
-      configVersion,
-      loading,
-      error,
-      virtual,
-      messages,
-      numberFormat,
-      numberingSystem,
-      maxBadge,
-      dateFormat,
-      timeZone,
-      calendar,
-      sortLabels,
-      maxLabel,
-      pseudoLocale,
-      writing,
-      announce,
-      textAlternative,
-      clock,
+      items,
+      label,
+      active,
+      currentPath,
+      collapsible,
+      collapsed,
+      overlay,
+      open,
+      breakpoint,
+      expanded,
+      accordion,
+      collapsibleGroups,
+      controlled,
+      closable,
+      closed,
+      hoverExpand,
+      hoverDelay,
+      pinnable,
+      pinned,
+      resizable,
+      width,
+      minWidth,
+      maxWidth,
+      side,
+      motion,
+      duration,
+      shortcut,
+      autoCollapse,
       onNavigate,
       onToggle,
       onExpand,
@@ -435,35 +435,28 @@ export const WarSidebar = forwardRef<HTMLElement, WarSidebarProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (items !== undefined) node.items = items;
-      if (label !== undefined) node.label = label;
-      if (active !== undefined) node.active = active;
-      if (currentPath !== undefined) node.currentPath = currentPath;
-      if (collapsible !== undefined) node.collapsible = collapsible;
-      if (collapsed !== undefined) node.collapsed = collapsed;
-      if (overlay !== undefined) node.overlay = overlay;
-      if (open !== undefined) node.open = open;
-      if (breakpoint !== undefined) node.breakpoint = breakpoint;
-      if (expanded !== undefined) node.expanded = expanded;
-      if (accordion !== undefined) node.accordion = accordion;
-      if (collapsibleGroups !== undefined)
-        node.collapsibleGroups = collapsibleGroups;
-      if (controlled !== undefined) node.controlled = controlled;
-      if (closable !== undefined) node.closable = closable;
-      if (closed !== undefined) node.closed = closed;
-      if (hoverExpand !== undefined) node.hoverExpand = hoverExpand;
-      if (hoverDelay !== undefined) node.hoverDelay = hoverDelay;
-      if (pinnable !== undefined) node.pinnable = pinnable;
-      if (pinned !== undefined) node.pinned = pinned;
-      if (resizable !== undefined) node.resizable = resizable;
-      if (width !== undefined) node.width = width;
-      if (minWidth !== undefined) node.minWidth = minWidth;
-      if (maxWidth !== undefined) node.maxWidth = maxWidth;
-      if (side !== undefined) node.side = side;
-      if (motion !== undefined) node.motion = motion;
-      if (duration !== undefined) node.duration = duration;
-      if (shortcut !== undefined) node.shortcut = shortcut;
-      if (autoCollapse !== undefined) node.autoCollapse = autoCollapse;
+      if (loadChildren !== undefined) node.loadChildren = loadChildren;
+      if (itemTemplate !== undefined) node.itemTemplate = itemTemplate;
+      if (data !== undefined) node.data = data;
+      if (adapter !== undefined) node.adapter = adapter;
+      if (configVersion !== undefined) node.configVersion = configVersion;
+      if (loading !== undefined) node.loading = loading;
+      if (error !== undefined) node.error = error;
+      if (virtual !== undefined) node.virtual = virtual;
+      if (messages !== undefined) node.messages = messages;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (maxBadge !== undefined) node.maxBadge = maxBadge;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (sortLabels !== undefined) node.sortLabels = sortLabels;
+      if (maxLabel !== undefined) node.maxLabel = maxLabel;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writing !== undefined) node.writing = writing;
+      if (announce !== undefined) node.announce = announce;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (clock !== undefined) node.clock = clock;
       if (resizeMode !== undefined) node.resizeMode = resizeMode;
       if (persistKey !== undefined) node.persistKey = persistKey;
       if (position !== undefined) node.position = position;
@@ -499,28 +492,35 @@ export const WarSidebar = forwardRef<HTMLElement, WarSidebarProps>(
       if (tag !== undefined) node.tag = tag;
       if (dirty !== undefined) node.dirty = dirty;
       if (beforeNavigate !== undefined) node.beforeNavigate = beforeNavigate;
-      if (loadChildren !== undefined) node.loadChildren = loadChildren;
-      if (itemTemplate !== undefined) node.itemTemplate = itemTemplate;
-      if (data !== undefined) node.data = data;
-      if (adapter !== undefined) node.adapter = adapter;
-      if (configVersion !== undefined) node.configVersion = configVersion;
-      if (loading !== undefined) node.loading = loading;
-      if (error !== undefined) node.error = error;
-      if (virtual !== undefined) node.virtual = virtual;
-      if (messages !== undefined) node.messages = messages;
-      if (numberFormat !== undefined) node.numberFormat = numberFormat;
-      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
-      if (maxBadge !== undefined) node.maxBadge = maxBadge;
-      if (dateFormat !== undefined) node.dateFormat = dateFormat;
-      if (timeZone !== undefined) node.timeZone = timeZone;
-      if (calendar !== undefined) node.calendar = calendar;
-      if (sortLabels !== undefined) node.sortLabels = sortLabels;
-      if (maxLabel !== undefined) node.maxLabel = maxLabel;
-      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
-      if (writing !== undefined) node.writing = writing;
-      if (announce !== undefined) node.announce = announce;
-      if (textAlternative !== undefined) node.textAlternative = textAlternative;
-      if (clock !== undefined) node.clock = clock;
+      if (items !== undefined) node.items = items;
+      if (label !== undefined) node.label = label;
+      if (active !== undefined) node.active = active;
+      if (currentPath !== undefined) node.currentPath = currentPath;
+      if (collapsible !== undefined) node.collapsible = collapsible;
+      if (collapsed !== undefined) node.collapsed = collapsed;
+      if (overlay !== undefined) node.overlay = overlay;
+      if (open !== undefined) node.open = open;
+      if (breakpoint !== undefined) node.breakpoint = breakpoint;
+      if (expanded !== undefined) node.expanded = expanded;
+      if (accordion !== undefined) node.accordion = accordion;
+      if (collapsibleGroups !== undefined)
+        node.collapsibleGroups = collapsibleGroups;
+      if (controlled !== undefined) node.controlled = controlled;
+      if (closable !== undefined) node.closable = closable;
+      if (closed !== undefined) node.closed = closed;
+      if (hoverExpand !== undefined) node.hoverExpand = hoverExpand;
+      if (hoverDelay !== undefined) node.hoverDelay = hoverDelay;
+      if (pinnable !== undefined) node.pinnable = pinnable;
+      if (pinned !== undefined) node.pinned = pinned;
+      if (resizable !== undefined) node.resizable = resizable;
+      if (width !== undefined) node.width = width;
+      if (minWidth !== undefined) node.minWidth = minWidth;
+      if (maxWidth !== undefined) node.maxWidth = maxWidth;
+      if (side !== undefined) node.side = side;
+      if (motion !== undefined) node.motion = motion;
+      if (duration !== undefined) node.duration = duration;
+      if (shortcut !== undefined) node.shortcut = shortcut;
+      if (autoCollapse !== undefined) node.autoCollapse = autoCollapse;
       const handleonNavigate = (event: Event) => {
         onNavigate?.(event as CustomEvent<WarSidebarNavigateDetail>);
       };

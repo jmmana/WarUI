@@ -17,6 +17,46 @@ public partial class WarProgressBar : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public bool? Minimal { get; set; }
+    [Parameter] public JsonElement? RemainingItems { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Shape { get; set; }
+    [Parameter] public double? Blocks { get; set; }
+    [Parameter] public string? Color { get; set; }
+    [Parameter] public bool? Striped { get; set; }
+    [Parameter] public bool? Animated { get; set; }
+    [Parameter] public bool? Gradient { get; set; }
+    [Parameter] public bool? Shimmer { get; set; }
+    [Parameter] public bool? Pattern { get; set; }
+    [Parameter] public string? IndeterminateStyle { get; set; }
+    [Parameter] public string? Orientation { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Contrast { get; set; }
+    [Parameter] public double? ShowDelay { get; set; }
+    [Parameter] public double? MinVisible { get; set; }
+    [Parameter] public double? AutoHide { get; set; }
+    [Parameter] public bool? Celebrate { get; set; }
+    [Parameter] public bool? PauseWhenHidden { get; set; }
+    [Parameter] public bool? Loop { get; set; }
+    [Parameter] public bool? Pulse { get; set; }
+    [Parameter] public bool? FrameSync { get; set; }
+    [Parameter] public double? CountUp { get; set; }
+    [Parameter] public bool? Interactive { get; set; }
+    [Parameter] public double? Step { get; set; }
+    [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public bool? Controls { get; set; }
+    [Parameter] public bool? TextAlternative { get; set; }
+    [Parameter] public bool? DescribeChanges { get; set; }
+    [Parameter] public double? AnnounceEvery { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public JsonElement? Storage { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public JsonElement? OnUsage { get; set; }
+    [Parameter] public bool? ShowStateIcon { get; set; }
+    [Parameter] public JsonElement? Announcement { get; set; }
+    [Parameter] public JsonElement? ShownValue { get; set; }
+    [Parameter] public JsonElement? Counted { get; set; }
     [Parameter] public double? Value { get; set; }
     [Parameter] public double? Min { get; set; }
     [Parameter] public double? Max { get; set; }
@@ -55,47 +95,7 @@ public partial class WarProgressBar : IAsyncDisposable
     [Parameter] public string? StatusText { get; set; }
     [Parameter] public bool? ShowEta { get; set; }
     [Parameter] public bool? ShowElapsed { get; set; }
-    [Parameter] public bool? ShowStateIcon { get; set; }
     [Parameter] public string? TextPosition { get; set; }
-    [Parameter] public bool? Minimal { get; set; }
-    [Parameter] public JsonElement? RemainingItems { get; set; }
-    [Parameter] public string? Size { get; set; }
-    [Parameter] public string? Shape { get; set; }
-    [Parameter] public double? Blocks { get; set; }
-    [Parameter] public string? Color { get; set; }
-    [Parameter] public bool? Striped { get; set; }
-    [Parameter] public bool? Animated { get; set; }
-    [Parameter] public bool? Gradient { get; set; }
-    [Parameter] public bool? Shimmer { get; set; }
-    [Parameter] public bool? Pattern { get; set; }
-    [Parameter] public string? IndeterminateStyle { get; set; }
-    [Parameter] public string? Orientation { get; set; }
-    [Parameter] public string? Density { get; set; }
-    [Parameter] public string? Contrast { get; set; }
-    [Parameter] public double? ShowDelay { get; set; }
-    [Parameter] public double? MinVisible { get; set; }
-    [Parameter] public double? AutoHide { get; set; }
-    [Parameter] public bool? Celebrate { get; set; }
-    [Parameter] public bool? PauseWhenHidden { get; set; }
-    [Parameter] public bool? Loop { get; set; }
-    [Parameter] public bool? Pulse { get; set; }
-    [Parameter] public bool? FrameSync { get; set; }
-    [Parameter] public double? CountUp { get; set; }
-    [Parameter] public bool? Interactive { get; set; }
-    [Parameter] public double? Step { get; set; }
-    [Parameter] public bool? Disabled { get; set; }
-    [Parameter] public bool? Controls { get; set; }
-    [Parameter] public bool? TextAlternative { get; set; }
-    [Parameter] public bool? DescribeChanges { get; set; }
-    [Parameter] public double? AnnounceEvery { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public string? PersistKey { get; set; }
-    [Parameter] public JsonElement? Storage { get; set; }
-    [Parameter] public JsonElement? Clock { get; set; }
-    [Parameter] public JsonElement? OnUsage { get; set; }
-    [Parameter] public JsonElement? Announcement { get; set; }
-    [Parameter] public JsonElement? ShownValue { get; set; }
-    [Parameter] public JsonElement? Counted { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnComplete { get; set; }
     [Parameter] public EventCallback<JsonElement> OnStateChange { get; set; }
@@ -109,33 +109,6 @@ public partial class WarProgressBar : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["value"] = Value,
-        ["min"] = Min,
-        ["max"] = Max,
-        ["indeterminate"] = Indeterminate,
-        ["status"] = Status,
-        ["label"] = Label,
-        ["error-message"] = ErrorMessage,
-        ["name"] = Name,
-        ["percent-precision"] = PercentPrecision,
-        ["round-mode"] = RoundMode,
-        ["auto-reset"] = AutoReset,
-        ["throttle"] = Throttle,
-        ["monotonic"] = Monotonic,
-        ["semantics"] = Semantics,
-        ["legend"] = Legend,
-        ["sort-legend"] = SortLegend,
-        ["show-value"] = ShowValue,
-        ["value-format"] = ValueFormat,
-        ["unit"] = Unit,
-        ["heading"] = Heading,
-        ["description"] = Description,
-        ["caption"] = Caption,
-        ["status-text"] = StatusText,
-        ["show-eta"] = ShowEta,
-        ["show-elapsed"] = ShowElapsed,
-        ["show-state-icon"] = ShowStateIcon,
-        ["text-position"] = TextPosition,
         ["minimal"] = Minimal,
         ["size"] = Size,
         ["shape"] = Shape,
@@ -167,6 +140,33 @@ public partial class WarProgressBar : IAsyncDisposable
         ["describe-changes"] = DescribeChanges,
         ["announce-every"] = AnnounceEvery,
         ["persist-key"] = PersistKey,
+        ["show-state-icon"] = ShowStateIcon,
+        ["value"] = Value,
+        ["min"] = Min,
+        ["max"] = Max,
+        ["indeterminate"] = Indeterminate,
+        ["status"] = Status,
+        ["label"] = Label,
+        ["error-message"] = ErrorMessage,
+        ["name"] = Name,
+        ["percent-precision"] = PercentPrecision,
+        ["round-mode"] = RoundMode,
+        ["auto-reset"] = AutoReset,
+        ["throttle"] = Throttle,
+        ["monotonic"] = Monotonic,
+        ["semantics"] = Semantics,
+        ["legend"] = Legend,
+        ["sort-legend"] = SortLegend,
+        ["show-value"] = ShowValue,
+        ["value-format"] = ValueFormat,
+        ["unit"] = Unit,
+        ["heading"] = Heading,
+        ["description"] = Description,
+        ["caption"] = Caption,
+        ["status-text"] = StatusText,
+        ["show-eta"] = ShowEta,
+        ["show-elapsed"] = ShowElapsed,
+        ["text-position"] = TextPosition,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -190,6 +190,46 @@ public partial class WarProgressBar : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["minimal"] = Minimal,
+            ["remainingItems"] = RemainingItems,
+            ["size"] = Size,
+            ["shape"] = Shape,
+            ["blocks"] = Blocks,
+            ["color"] = Color,
+            ["striped"] = Striped,
+            ["animated"] = Animated,
+            ["gradient"] = Gradient,
+            ["shimmer"] = Shimmer,
+            ["pattern"] = Pattern,
+            ["indeterminateStyle"] = IndeterminateStyle,
+            ["orientation"] = Orientation,
+            ["density"] = Density,
+            ["contrast"] = Contrast,
+            ["showDelay"] = ShowDelay,
+            ["minVisible"] = MinVisible,
+            ["autoHide"] = AutoHide,
+            ["celebrate"] = Celebrate,
+            ["pauseWhenHidden"] = PauseWhenHidden,
+            ["loop"] = Loop,
+            ["pulse"] = Pulse,
+            ["frameSync"] = FrameSync,
+            ["countUp"] = CountUp,
+            ["interactive"] = Interactive,
+            ["step"] = Step,
+            ["disabled"] = Disabled,
+            ["controls"] = Controls,
+            ["textAlternative"] = TextAlternative,
+            ["describeChanges"] = DescribeChanges,
+            ["announceEvery"] = AnnounceEvery,
+            ["messages"] = Messages,
+            ["persistKey"] = PersistKey,
+            ["storage"] = Storage,
+            ["clock"] = Clock,
+            ["onUsage"] = OnUsage,
+            ["showStateIcon"] = ShowStateIcon,
+            ["announcement"] = Announcement,
+            ["shownValue"] = ShownValue,
+            ["counted"] = Counted,
             ["value"] = Value,
             ["min"] = Min,
             ["max"] = Max,
@@ -228,47 +268,7 @@ public partial class WarProgressBar : IAsyncDisposable
             ["statusText"] = StatusText,
             ["showEta"] = ShowEta,
             ["showElapsed"] = ShowElapsed,
-            ["showStateIcon"] = ShowStateIcon,
             ["textPosition"] = TextPosition,
-            ["minimal"] = Minimal,
-            ["remainingItems"] = RemainingItems,
-            ["size"] = Size,
-            ["shape"] = Shape,
-            ["blocks"] = Blocks,
-            ["color"] = Color,
-            ["striped"] = Striped,
-            ["animated"] = Animated,
-            ["gradient"] = Gradient,
-            ["shimmer"] = Shimmer,
-            ["pattern"] = Pattern,
-            ["indeterminateStyle"] = IndeterminateStyle,
-            ["orientation"] = Orientation,
-            ["density"] = Density,
-            ["contrast"] = Contrast,
-            ["showDelay"] = ShowDelay,
-            ["minVisible"] = MinVisible,
-            ["autoHide"] = AutoHide,
-            ["celebrate"] = Celebrate,
-            ["pauseWhenHidden"] = PauseWhenHidden,
-            ["loop"] = Loop,
-            ["pulse"] = Pulse,
-            ["frameSync"] = FrameSync,
-            ["countUp"] = CountUp,
-            ["interactive"] = Interactive,
-            ["step"] = Step,
-            ["disabled"] = Disabled,
-            ["controls"] = Controls,
-            ["textAlternative"] = TextAlternative,
-            ["describeChanges"] = DescribeChanges,
-            ["announceEvery"] = AnnounceEvery,
-            ["messages"] = Messages,
-            ["persistKey"] = PersistKey,
-            ["storage"] = Storage,
-            ["clock"] = Clock,
-            ["onUsage"] = OnUsage,
-            ["announcement"] = Announcement,
-            ["shownValue"] = ShownValue,
-            ["counted"] = Counted,
         });
     }
 

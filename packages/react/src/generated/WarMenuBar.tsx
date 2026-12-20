@@ -49,13 +49,13 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   numberingSystem?: string;
   testId?: string;
+  clock?: (() => number) | undefined;
   brand?: string;
   palette?: string;
   inputMode?: 'auto' | 'touch' | 'pointer';
   gestures?: boolean;
   swipeThreshold?: number;
   lazyMenus?: boolean;
-  clock?: (() => number) | undefined;
 };
 
 export interface WarMenuBarProps extends Omit<
@@ -96,13 +96,13 @@ export interface WarMenuBarProps extends Omit<
   | 'pseudoLocale'
   | 'numberingSystem'
   | 'testId'
+  | 'clock'
   | 'brand'
   | 'palette'
   | 'inputMode'
   | 'gestures'
   | 'swipeThreshold'
   | 'lazyMenus'
-  | 'clock'
   | 'onCommand'
   | 'onMenuChange'
   | 'onBeforeMenuOpen'
@@ -147,13 +147,13 @@ export interface WarMenuBarProps extends Omit<
   pseudoLocale?: boolean;
   numberingSystem?: string;
   testId?: string;
+  clock?: (() => number) | undefined;
   brand?: string;
   palette?: string;
   inputMode?: 'auto' | 'touch' | 'pointer';
   gestures?: boolean;
   swipeThreshold?: number;
   lazyMenus?: boolean;
-  clock?: (() => number) | undefined;
   onCommand?: (event: CustomEvent<{ id: string }>) => void;
   onMenuChange?: (event: CustomEvent<{ id: string; open: boolean }>) => void;
   onBeforeMenuOpen?: (event: CustomEvent<{ id: string }>) => void;
@@ -204,13 +204,13 @@ export const WarMenuBar = forwardRef<HTMLElement, WarMenuBarProps>(
       pseudoLocale,
       numberingSystem,
       testId,
+      clock,
       brand,
       palette,
       inputMode,
       gestures,
       swipeThreshold,
       lazyMenus,
-      clock,
       onCommand,
       onMenuChange,
       onBeforeMenuOpen,
@@ -267,13 +267,13 @@ export const WarMenuBar = forwardRef<HTMLElement, WarMenuBarProps>(
       if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
       if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
       if (testId !== undefined) node.testId = testId;
+      if (clock !== undefined) node.clock = clock;
       if (brand !== undefined) node.brand = brand;
       if (palette !== undefined) node.palette = palette;
       if (inputMode !== undefined) node.inputMode = inputMode;
       if (gestures !== undefined) node.gestures = gestures;
       if (swipeThreshold !== undefined) node.swipeThreshold = swipeThreshold;
       if (lazyMenus !== undefined) node.lazyMenus = lazyMenus;
-      if (clock !== undefined) node.clock = clock;
       const handleonCommand = (event: Event) => {
         onCommand?.(event as CustomEvent<{ id: string }>);
       };

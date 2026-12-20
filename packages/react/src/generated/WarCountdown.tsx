@@ -23,6 +23,14 @@ type NativeElement = HTMLElement & {
   now?: number | Date | (() => number) | undefined;
   autostart?: boolean;
   label?: string | undefined;
+  workCalendar?:
+    | {
+        days?: readonly number[];
+        shifts?: readonly string[];
+        holidays?: readonly string[];
+      }
+    | undefined;
+  targets?: readonly (string | number | Date)[] | undefined;
   format?: 'clock' | 'units' | 'text';
   units?: string | undefined;
   hideEmpty?: boolean;
@@ -65,14 +73,6 @@ type NativeElement = HTMLElement & {
   calendarTitle?: string | undefined;
   calendarDetails?: string | undefined;
   calendarDuration?: number | string;
-  workCalendar?:
-    | {
-        days?: readonly number[];
-        shifts?: readonly string[];
-        holidays?: readonly string[];
-      }
-    | undefined;
-  targets?: readonly (string | number | Date)[] | undefined;
 };
 
 export interface WarCountdownProps extends Omit<
@@ -89,6 +89,8 @@ export interface WarCountdownProps extends Omit<
   | 'now'
   | 'autostart'
   | 'label'
+  | 'workCalendar'
+  | 'targets'
   | 'format'
   | 'units'
   | 'hideEmpty'
@@ -131,8 +133,6 @@ export interface WarCountdownProps extends Omit<
   | 'calendarTitle'
   | 'calendarDetails'
   | 'calendarDuration'
-  | 'workCalendar'
-  | 'targets'
   | 'onTick'
   | 'onFinish'
   | 'onStateChange'
@@ -151,6 +151,14 @@ export interface WarCountdownProps extends Omit<
   now?: number | Date | (() => number) | undefined;
   autostart?: boolean;
   label?: string | undefined;
+  workCalendar?:
+    | {
+        days?: readonly number[];
+        shifts?: readonly string[];
+        holidays?: readonly string[];
+      }
+    | undefined;
+  targets?: readonly (string | number | Date)[] | undefined;
   format?: 'clock' | 'units' | 'text';
   units?: string | undefined;
   hideEmpty?: boolean;
@@ -193,14 +201,6 @@ export interface WarCountdownProps extends Omit<
   calendarTitle?: string | undefined;
   calendarDetails?: string | undefined;
   calendarDuration?: number | string;
-  workCalendar?:
-    | {
-        days?: readonly number[];
-        shifts?: readonly string[];
-        holidays?: readonly string[];
-      }
-    | undefined;
-  targets?: readonly (string | number | Date)[] | undefined;
   onTick?: (
     event: CustomEvent<{ remaining: number; elapsed: number; state: string }>,
   ) => void;
@@ -229,6 +229,8 @@ export const WarCountdown = forwardRef<HTMLElement, WarCountdownProps>(
       now,
       autostart,
       label,
+      workCalendar,
+      targets,
       format,
       units,
       hideEmpty,
@@ -271,8 +273,6 @@ export const WarCountdown = forwardRef<HTMLElement, WarCountdownProps>(
       calendarTitle,
       calendarDetails,
       calendarDuration,
-      workCalendar,
-      targets,
       onTick,
       onFinish,
       onStateChange,
@@ -300,6 +300,8 @@ export const WarCountdown = forwardRef<HTMLElement, WarCountdownProps>(
       if (now !== undefined) node.now = now;
       if (autostart !== undefined) node.autostart = autostart;
       if (label !== undefined) node.label = label;
+      if (workCalendar !== undefined) node.workCalendar = workCalendar;
+      if (targets !== undefined) node.targets = targets;
       if (format !== undefined) node.format = format;
       if (units !== undefined) node.units = units;
       if (hideEmpty !== undefined) node.hideEmpty = hideEmpty;
@@ -344,8 +346,6 @@ export const WarCountdown = forwardRef<HTMLElement, WarCountdownProps>(
       if (calendarDetails !== undefined) node.calendarDetails = calendarDetails;
       if (calendarDuration !== undefined)
         node.calendarDuration = calendarDuration;
-      if (workCalendar !== undefined) node.workCalendar = workCalendar;
-      if (targets !== undefined) node.targets = targets;
       const handleonTick = (event: Event) => {
         onTick?.(
           event as CustomEvent<{

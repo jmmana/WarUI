@@ -1,64 +1,64 @@
 import './autocomplete-feature-all.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  autoCompleteBudgetedFilter,
+  getAutoCompleteBudgetedFilter,
   autoCompleteCreateLogger,
-  autoCompleteCreateStyle,
+  createAutoCompleteStyle,
   autoCompleteRedactQuery,
-  autoCompleteRenderHtml,
+  renderAutoCompleteHtml,
   autoCompleteScopedCache,
-  autoCompleteTrustedPolicy,
-  autoCompleteDetectPii,
-  autoCompleteSanitizePaste,
-  autoCompleteSecurityReport,
-  autoCompleteSpoofCheck,
-  autoCompleteTruncateGraphemes,
-  autoCompleteUrlAllowed,
-  autoCompleteValidateRanges,
+  getAutoCompleteTrustedPolicy,
+  getAutoCompleteDetectPii,
+  getAutoCompleteSanitizePaste,
+  getAutoCompleteSecurityReport,
+  getAutoCompleteSpoofCheck,
+  computeAutoCompleteTruncateGraphemes,
+  isAutoCompleteUrlAllowed,
+  getAutoCompleteValidateRanges,
 } from './autocomplete-security.js';
 import { WarAutocomplete } from './war-autocomplete.js';
 
 describe('security helpers', () => {
   it('F18-F21 paste pipeline strips, limits and runs custom steps', () => {
-    const r = autoCompleteSanitizePaste('a​b‮c\u0007\nd', { maxLength: 100 });
+    const r = getAutoCompleteSanitizePaste('a​b‮c\u0007\nd', { maxLength: 100 });
     expect(r.text).toBe('abc d');
     expect(r.notes).toEqual(['newlines', 'control', 'zero-width', 'bidi']);
     expect(
-      autoCompleteSanitizePaste('x'.repeat(10), {
+      getAutoCompleteSanitizePaste('x'.repeat(10), {
         maxLength: 4,
         overflow: 'reject',
       }).text,
     ).toBeNull();
-    expect(autoCompleteSanitizePaste('abcdef', { maxLength: 3 }).text).toBe(
+    expect(getAutoCompleteSanitizePaste('abcdef', { maxLength: 3 }).text).toBe(
       'abc',
     );
     expect(
-      autoCompleteSanitizePaste('sk-secret', {
+      getAutoCompleteSanitizePaste('sk-secret', {
         steps: [(t) => (t.startsWith('sk-') ? null : t)],
       }).text,
     ).toBeNull();
   });
   it('F20 truncation never splits a grapheme', () => {
-    expect(autoCompleteTruncateGraphemes('éé', 2)).toBe('é');
+    expect(computeAutoCompleteTruncateGraphemes('éé', 2)).toBe('é');
   });
   it('F13 PII detectors include Luhn and IBAN checks', () => {
-    expect(autoCompleteDetectPii('a@b.co')).toEqual(['email']);
-    expect(autoCompleteDetectPii('4242 4242 4242 4242')).toEqual(['card']);
-    expect(autoCompleteDetectPii('4242 4242 4242 4241')).toEqual([]);
-    expect(autoCompleteDetectPii('GB82 WEST 1234 5698 7654 32')).toEqual([
+    expect(getAutoCompleteDetectPii('a@b.co')).toEqual(['email']);
+    expect(getAutoCompleteDetectPii('4242 4242 4242 4242')).toEqual(['card']);
+    expect(getAutoCompleteDetectPii('4242 4242 4242 4241')).toEqual([]);
+    expect(getAutoCompleteDetectPii('GB82 WEST 1234 5698 7654 32')).toEqual([
       'iban',
     ]);
-    expect(autoCompleteDetectPii('+1 415 555 0100')).toEqual(['phone']);
-    expect(autoCompleteDetectPii('apple pie')).toEqual([]);
+    expect(getAutoCompleteDetectPii('+1 415 555 0100')).toEqual(['phone']);
+    expect(getAutoCompleteDetectPii('apple pie')).toEqual([]);
   });
   it('F22 spoof flags mixed scripts and exposes bidi controls', () => {
-    expect(autoCompleteSpoofCheck('pаypal').mixedScripts).toBe(true);
-    expect(autoCompleteSpoofCheck('paypal').mixedScripts).toBe(false);
-    expect(autoCompleteSpoofCheck('a‮b').visible).toBe('a<U+202E>b');
+    expect(getAutoCompleteSpoofCheck('pаypal').mixedScripts).toBe(true);
+    expect(getAutoCompleteSpoofCheck('paypal').mixedScripts).toBe(false);
+    expect(getAutoCompleteSpoofCheck('a‮b').visible).toBe('a<U+202E>b');
   });
   it('F23 ranges are clamped and merged', () => {
     expect(
-      autoCompleteValidateRanges(
+      getAutoCompleteValidateRanges(
         [
           [2, 5],
           [4, 9],
@@ -74,14 +74,14 @@ describe('security helpers', () => {
     ]);
   });
   it('F05 URL policy blocks dangerous schemes', () => {
-    expect(autoCompleteUrlAllowed('https://a.test')).toBe(true);
-    expect(autoCompleteUrlAllowed('/local')).toBe(true);
-    expect(autoCompleteUrlAllowed('java\tscript:alert(1)')).toBe(false);
-    expect(autoCompleteUrlAllowed('data:text/html,x')).toBe(false);
+    expect(isAutoCompleteUrlAllowed('https://a.test')).toBe(true);
+    expect(isAutoCompleteUrlAllowed('/local')).toBe(true);
+    expect(isAutoCompleteUrlAllowed('java\tscript:alert(1)')).toBe(false);
+    expect(isAutoCompleteUrlAllowed('data:text/html,x')).toBe(false);
   });
   it('F24 budgeted filter stops when the time runs out', () => {
     let t = 0;
-    const r = autoCompleteBudgetedFilter(
+    const r = getAutoCompleteBudgetedFilter(
       Array.from({ length: 2000 }, (_, i) => i),
       () => true,
       5,
@@ -92,7 +92,7 @@ describe('security helpers', () => {
   });
   it('F26 report flags risky configuration', () => {
     expect(
-      autoCompleteSecurityReport({ renderMode: 'html', maxQueryLength: 50 }),
+      getAutoCompleteSecurityReport({ renderMode: 'html', maxQueryLength: 50 }),
     ).toEqual(['html render mode without a sanitizer']);
   });
 });
@@ -157,7 +157,7 @@ describe('element privacy', () => {
 
 describe('A24 html, csp, trusted types, redaction, scoped cache', () => {
   it('F04 html without sanitizer falls back to text with a warning', () => {
-    expect(autoCompleteRenderHtml('<b>x</b>', { renderMode: 'html' })).toEqual({
+    expect(renderAutoCompleteHtml('<b>x</b>', { renderMode: 'html' })).toEqual({
       mode: 'text',
       value: '<b>x</b>',
       warning: 'HTML_WITHOUT_SANITIZER',
@@ -169,11 +169,11 @@ describe('A24 html, csp, trusted types, redaction, scoped cache', () => {
       htmlSanitizer: (h: string) => (calls++, h.replace(/<script.*?>/g, '')),
       cache,
     };
-    expect(autoCompleteRenderHtml('<i>a</i>', opts).mode).toBe('html');
-    autoCompleteRenderHtml('<i>a</i>', opts);
+    expect(renderAutoCompleteHtml('<i>a</i>', opts).mode).toBe('html');
+    renderAutoCompleteHtml('<i>a</i>', opts);
     expect(calls).toBe(1);
     expect(
-      autoCompleteRenderHtml('x', {
+      renderAutoCompleteHtml('x', {
         renderMode: 'html',
         htmlSanitizer: () => 42,
       }).warning,
@@ -181,18 +181,18 @@ describe('A24 html, csp, trusted types, redaction, scoped cache', () => {
   });
   it('F08 style elements carry the nonce; instance wins; none creates nothing', () => {
     expect(
-      autoCompleteCreateStyle('a{}', { globalNonce: 'g' })?.getAttribute(
+      createAutoCompleteStyle('a{}', { globalNonce: 'g' })?.getAttribute(
         'nonce',
       ),
     ).toBe('g');
     expect(
-      autoCompleteCreateStyle('a{}', {
+      createAutoCompleteStyle('a{}', {
         cspNonce: 'i',
         globalNonce: 'g',
       })?.getAttribute('nonce'),
     ).toBe('i');
     expect(
-      autoCompleteCreateStyle('a{}', { styleInjection: 'none-external-css' }),
+      createAutoCompleteStyle('a{}', { styleInjection: 'none-external-css' }),
     ).toBeNull();
   });
   it('F09 trusted policy is lazy and delegates to the sanitizer', () => {
@@ -206,14 +206,14 @@ describe('A24 html, csp, trusted types, redaction, scoped cache', () => {
         { createHTML: (h: string) => rules.createHTML(h) }
       ),
     };
-    const p = autoCompleteTrustedPolicy('war', (h) => h.toUpperCase(), factory);
+    const p = getAutoCompleteTrustedPolicy('war', (h) => h.toUpperCase(), factory);
     expect(p.created).toBe(false);
     expect(made).toEqual([]);
     expect(p.createHtml('a')).toBe('A');
     p.createHtml('b');
     expect(made).toEqual(['war']);
     expect(
-      autoCompleteTrustedPolicy('x', (h) => h, null).createHtml('a'),
+      getAutoCompleteTrustedPolicy('x', (h) => h, null).createHtml('a'),
     ).toBeNull();
   });
   it('F16 redaction defaults to length, hash is salted, logger is silent by default', () => {

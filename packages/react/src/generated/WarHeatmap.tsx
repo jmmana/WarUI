@@ -37,6 +37,41 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  legend?: WarChartLegendPosition;
+  labelLength?: number;
+  labelEvery?: number;
+  xTitle?: string;
+  yTitle?: string;
+  tickFormat?: ((label: string, axis: 'x' | 'y') => string) | undefined;
+  columnGroups?: WarHeatmapGroup[] | undefined;
+  collapsedGroups?: string[];
+  sortRows?: WarHeatmapLine;
+  sortColumns?: WarHeatmapLine;
+  rowOrder?: string[] | undefined;
+  reorderable?: boolean;
+  marginals?: boolean;
+  scaleLegend?: 'top' | 'bottom' | 'none';
+  legendTitle?: string;
+  legendTicks?: number;
+  valueRange?: [number, number] | null;
+  crosshair?: boolean;
+  brush?: boolean;
+  headerSelect?: boolean;
+  zoom?: number;
+  scrollX?: number;
+  scrollY?: number;
+  keymap?: Record<string, string> | undefined;
+  detailData?: ((row: string, column: string) => unknown[]) | undefined;
+  triangle?: 'full' | 'lower' | 'upper';
+  hideDiagonal?: boolean;
+  cluster?: WarHeatmapLinkage | '';
+  distance?: 'euclidean' | 'correlation';
+  backgroundImage?: string;
+  overlayOpacity?: number;
+  notes?: WarHeatmapNote[] | undefined;
+  compareMode?: 'current' | 'baseline' | 'difference';
+  anomaly?: number;
+  summary?: boolean;
   calendarSystem?: string;
   tileLoader?: WarHeatmapTileLoader | undefined;
   tileSize?: number;
@@ -101,41 +136,25 @@ type NativeElement = HTMLElement & {
   xAxis?: 'top' | 'bottom' | 'none';
   yAxis?: 'start' | 'end' | 'none';
   labelRotation?: number;
-  labelLength?: number;
-  labelEvery?: number;
-  xTitle?: string;
-  yTitle?: string;
-  tickFormat?: ((label: string, axis: 'x' | 'y') => string) | undefined;
-  columnGroups?: WarHeatmapGroup[] | undefined;
-  collapsedGroups?: string[];
-  sortRows?: WarHeatmapLine;
-  sortColumns?: WarHeatmapLine;
-  rowOrder?: string[] | undefined;
-  reorderable?: boolean;
-  marginals?: boolean;
-  scaleLegend?: 'top' | 'bottom' | 'none';
-  legendTitle?: string;
-  legendTicks?: number;
-  valueRange?: [number, number] | null;
-  crosshair?: boolean;
-  brush?: boolean;
-  headerSelect?: boolean;
-  zoom?: number;
-  scrollX?: number;
-  scrollY?: number;
-  keymap?: Record<string, string> | undefined;
-  detailData?: ((row: string, column: string) => unknown[]) | undefined;
-  triangle?: 'full' | 'lower' | 'upper';
-  hideDiagonal?: boolean;
-  cluster?: WarHeatmapLinkage | '';
-  distance?: 'euclidean' | 'correlation';
-  backgroundImage?: string;
-  overlayOpacity?: number;
-  notes?: WarHeatmapNote[] | undefined;
-  compareMode?: 'current' | 'baseline' | 'difference';
-  anomaly?: number;
-  summary?: boolean;
-  legend?: WarChartLegendPosition;
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   data?: unknown[];
   labelField?: string;
   valueField?: string;
@@ -168,29 +187,45 @@ type NativeElement = HTMLElement & {
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  writingMode?: WarChartWritingMode;
-  lineHeight?: number | undefined;
-  lazy?: boolean;
 };
 
 export interface WarHeatmapProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'legend'
+  | 'labelLength'
+  | 'labelEvery'
+  | 'xTitle'
+  | 'yTitle'
+  | 'tickFormat'
+  | 'columnGroups'
+  | 'collapsedGroups'
+  | 'sortRows'
+  | 'sortColumns'
+  | 'rowOrder'
+  | 'reorderable'
+  | 'marginals'
+  | 'scaleLegend'
+  | 'legendTitle'
+  | 'legendTicks'
+  | 'valueRange'
+  | 'crosshair'
+  | 'brush'
+  | 'headerSelect'
+  | 'zoom'
+  | 'scrollX'
+  | 'scrollY'
+  | 'keymap'
+  | 'detailData'
+  | 'triangle'
+  | 'hideDiagonal'
+  | 'cluster'
+  | 'distance'
+  | 'backgroundImage'
+  | 'overlayOpacity'
+  | 'notes'
+  | 'compareMode'
+  | 'anomaly'
+  | 'summary'
   | 'calendarSystem'
   | 'tileLoader'
   | 'tileSize'
@@ -247,41 +282,25 @@ export interface WarHeatmapProps extends Omit<
   | 'xAxis'
   | 'yAxis'
   | 'labelRotation'
-  | 'labelLength'
-  | 'labelEvery'
-  | 'xTitle'
-  | 'yTitle'
-  | 'tickFormat'
-  | 'columnGroups'
-  | 'collapsedGroups'
-  | 'sortRows'
-  | 'sortColumns'
-  | 'rowOrder'
-  | 'reorderable'
-  | 'marginals'
-  | 'scaleLegend'
-  | 'legendTitle'
-  | 'legendTicks'
-  | 'valueRange'
-  | 'crosshair'
-  | 'brush'
-  | 'headerSelect'
-  | 'zoom'
-  | 'scrollX'
-  | 'scrollY'
-  | 'keymap'
-  | 'detailData'
-  | 'triangle'
-  | 'hideDiagonal'
-  | 'cluster'
-  | 'distance'
-  | 'backgroundImage'
-  | 'overlayOpacity'
-  | 'notes'
-  | 'compareMode'
-  | 'anomaly'
-  | 'summary'
-  | 'legend'
+  | 'frame'
+  | 'frameDuration'
+  | 'compareData'
+  | 'unit'
+  | 'valueFormat'
+  | 'formatter'
+  | 'locale'
+  | 'messages'
+  | 'theme'
+  | 'density'
+  | 'noAnimation'
+  | 'duration'
+  | 'stagger'
+  | 'patterns'
+  | 'gradient'
+  | 'exportName'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'lazy'
   | 'data'
   | 'labelField'
   | 'valueField'
@@ -314,25 +333,6 @@ export interface WarHeatmapProps extends Omit<
   | 'emptyText'
   | 'source'
   | 'frames'
-  | 'frame'
-  | 'frameDuration'
-  | 'compareData'
-  | 'unit'
-  | 'valueFormat'
-  | 'formatter'
-  | 'locale'
-  | 'messages'
-  | 'theme'
-  | 'density'
-  | 'noAnimation'
-  | 'duration'
-  | 'stagger'
-  | 'patterns'
-  | 'gradient'
-  | 'exportName'
-  | 'writingMode'
-  | 'lineHeight'
-  | 'lazy'
   | 'onItemClick'
   | 'onItemHover'
   | 'onItemMenu'
@@ -348,6 +348,41 @@ export interface WarHeatmapProps extends Omit<
   | 'headerContent'
   | 'footerContent'
 > {
+  legend?: WarChartLegendPosition;
+  labelLength?: number;
+  labelEvery?: number;
+  xTitle?: string;
+  yTitle?: string;
+  tickFormat?: ((label: string, axis: 'x' | 'y') => string) | undefined;
+  columnGroups?: WarHeatmapGroup[] | undefined;
+  collapsedGroups?: string[];
+  sortRows?: WarHeatmapLine;
+  sortColumns?: WarHeatmapLine;
+  rowOrder?: string[] | undefined;
+  reorderable?: boolean;
+  marginals?: boolean;
+  scaleLegend?: 'top' | 'bottom' | 'none';
+  legendTitle?: string;
+  legendTicks?: number;
+  valueRange?: [number, number] | null;
+  crosshair?: boolean;
+  brush?: boolean;
+  headerSelect?: boolean;
+  zoom?: number;
+  scrollX?: number;
+  scrollY?: number;
+  keymap?: Record<string, string> | undefined;
+  detailData?: ((row: string, column: string) => unknown[]) | undefined;
+  triangle?: 'full' | 'lower' | 'upper';
+  hideDiagonal?: boolean;
+  cluster?: WarHeatmapLinkage | '';
+  distance?: 'euclidean' | 'correlation';
+  backgroundImage?: string;
+  overlayOpacity?: number;
+  notes?: WarHeatmapNote[] | undefined;
+  compareMode?: 'current' | 'baseline' | 'difference';
+  anomaly?: number;
+  summary?: boolean;
   calendarSystem?: string;
   tileLoader?: WarHeatmapTileLoader | undefined;
   tileSize?: number;
@@ -412,41 +447,25 @@ export interface WarHeatmapProps extends Omit<
   xAxis?: 'top' | 'bottom' | 'none';
   yAxis?: 'start' | 'end' | 'none';
   labelRotation?: number;
-  labelLength?: number;
-  labelEvery?: number;
-  xTitle?: string;
-  yTitle?: string;
-  tickFormat?: ((label: string, axis: 'x' | 'y') => string) | undefined;
-  columnGroups?: WarHeatmapGroup[] | undefined;
-  collapsedGroups?: string[];
-  sortRows?: WarHeatmapLine;
-  sortColumns?: WarHeatmapLine;
-  rowOrder?: string[] | undefined;
-  reorderable?: boolean;
-  marginals?: boolean;
-  scaleLegend?: 'top' | 'bottom' | 'none';
-  legendTitle?: string;
-  legendTicks?: number;
-  valueRange?: [number, number] | null;
-  crosshair?: boolean;
-  brush?: boolean;
-  headerSelect?: boolean;
-  zoom?: number;
-  scrollX?: number;
-  scrollY?: number;
-  keymap?: Record<string, string> | undefined;
-  detailData?: ((row: string, column: string) => unknown[]) | undefined;
-  triangle?: 'full' | 'lower' | 'upper';
-  hideDiagonal?: boolean;
-  cluster?: WarHeatmapLinkage | '';
-  distance?: 'euclidean' | 'correlation';
-  backgroundImage?: string;
-  overlayOpacity?: number;
-  notes?: WarHeatmapNote[] | undefined;
-  compareMode?: 'current' | 'baseline' | 'difference';
-  anomaly?: number;
-  summary?: boolean;
-  legend?: WarChartLegendPosition;
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   data?: unknown[];
   labelField?: string;
   valueField?: string;
@@ -479,25 +498,6 @@ export interface WarHeatmapProps extends Omit<
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  writingMode?: WarChartWritingMode;
-  lineHeight?: number | undefined;
-  lazy?: boolean;
   onItemClick?: (event: CustomEvent) => void;
   onItemHover?: (event: CustomEvent) => void;
   onItemMenu?: (event: CustomEvent) => void;
@@ -517,6 +517,41 @@ export interface WarHeatmapProps extends Omit<
 export const WarHeatmap = forwardRef<HTMLElement, WarHeatmapProps>(
   function WarHeatmap(
     {
+      legend,
+      labelLength,
+      labelEvery,
+      xTitle,
+      yTitle,
+      tickFormat,
+      columnGroups,
+      collapsedGroups,
+      sortRows,
+      sortColumns,
+      rowOrder,
+      reorderable,
+      marginals,
+      scaleLegend,
+      legendTitle,
+      legendTicks,
+      valueRange,
+      crosshair,
+      brush,
+      headerSelect,
+      zoom,
+      scrollX,
+      scrollY,
+      keymap,
+      detailData,
+      triangle,
+      hideDiagonal,
+      cluster,
+      distance,
+      backgroundImage,
+      overlayOpacity,
+      notes,
+      compareMode,
+      anomaly,
+      summary,
       calendarSystem,
       tileLoader,
       tileSize,
@@ -573,41 +608,25 @@ export const WarHeatmap = forwardRef<HTMLElement, WarHeatmapProps>(
       xAxis,
       yAxis,
       labelRotation,
-      labelLength,
-      labelEvery,
-      xTitle,
-      yTitle,
-      tickFormat,
-      columnGroups,
-      collapsedGroups,
-      sortRows,
-      sortColumns,
-      rowOrder,
-      reorderable,
-      marginals,
-      scaleLegend,
-      legendTitle,
-      legendTicks,
-      valueRange,
-      crosshair,
-      brush,
-      headerSelect,
-      zoom,
-      scrollX,
-      scrollY,
-      keymap,
-      detailData,
-      triangle,
-      hideDiagonal,
-      cluster,
-      distance,
-      backgroundImage,
-      overlayOpacity,
-      notes,
-      compareMode,
-      anomaly,
-      summary,
-      legend,
+      frame,
+      frameDuration,
+      compareData,
+      unit,
+      valueFormat,
+      formatter,
+      locale,
+      messages,
+      theme,
+      density,
+      noAnimation,
+      duration,
+      stagger,
+      patterns,
+      gradient,
+      exportName,
+      writingMode,
+      lineHeight,
+      lazy,
       data,
       labelField,
       valueField,
@@ -640,25 +659,6 @@ export const WarHeatmap = forwardRef<HTMLElement, WarHeatmapProps>(
       emptyText,
       source,
       frames,
-      frame,
-      frameDuration,
-      compareData,
-      unit,
-      valueFormat,
-      formatter,
-      locale,
-      messages,
-      theme,
-      density,
-      noAnimation,
-      duration,
-      stagger,
-      patterns,
-      gradient,
-      exportName,
-      writingMode,
-      lineHeight,
-      lazy,
       onItemClick,
       onItemHover,
       onItemMenu,
@@ -684,6 +684,41 @@ export const WarHeatmap = forwardRef<HTMLElement, WarHeatmapProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (legend !== undefined) node.legend = legend;
+      if (labelLength !== undefined) node.labelLength = labelLength;
+      if (labelEvery !== undefined) node.labelEvery = labelEvery;
+      if (xTitle !== undefined) node.xTitle = xTitle;
+      if (yTitle !== undefined) node.yTitle = yTitle;
+      if (tickFormat !== undefined) node.tickFormat = tickFormat;
+      if (columnGroups !== undefined) node.columnGroups = columnGroups;
+      if (collapsedGroups !== undefined) node.collapsedGroups = collapsedGroups;
+      if (sortRows !== undefined) node.sortRows = sortRows;
+      if (sortColumns !== undefined) node.sortColumns = sortColumns;
+      if (rowOrder !== undefined) node.rowOrder = rowOrder;
+      if (reorderable !== undefined) node.reorderable = reorderable;
+      if (marginals !== undefined) node.marginals = marginals;
+      if (scaleLegend !== undefined) node.scaleLegend = scaleLegend;
+      if (legendTitle !== undefined) node.legendTitle = legendTitle;
+      if (legendTicks !== undefined) node.legendTicks = legendTicks;
+      if (valueRange !== undefined) node.valueRange = valueRange;
+      if (crosshair !== undefined) node.crosshair = crosshair;
+      if (brush !== undefined) node.brush = brush;
+      if (headerSelect !== undefined) node.headerSelect = headerSelect;
+      if (zoom !== undefined) node.zoom = zoom;
+      if (scrollX !== undefined) node.scrollX = scrollX;
+      if (scrollY !== undefined) node.scrollY = scrollY;
+      if (keymap !== undefined) node.keymap = keymap;
+      if (detailData !== undefined) node.detailData = detailData;
+      if (triangle !== undefined) node.triangle = triangle;
+      if (hideDiagonal !== undefined) node.hideDiagonal = hideDiagonal;
+      if (cluster !== undefined) node.cluster = cluster;
+      if (distance !== undefined) node.distance = distance;
+      if (backgroundImage !== undefined) node.backgroundImage = backgroundImage;
+      if (overlayOpacity !== undefined) node.overlayOpacity = overlayOpacity;
+      if (notes !== undefined) node.notes = notes;
+      if (compareMode !== undefined) node.compareMode = compareMode;
+      if (anomaly !== undefined) node.anomaly = anomaly;
+      if (summary !== undefined) node.summary = summary;
       if (calendarSystem !== undefined) node.calendarSystem = calendarSystem;
       if (tileLoader !== undefined) node.tileLoader = tileLoader;
       if (tileSize !== undefined) node.tileSize = tileSize;
@@ -741,41 +776,25 @@ export const WarHeatmap = forwardRef<HTMLElement, WarHeatmapProps>(
       if (xAxis !== undefined) node.xAxis = xAxis;
       if (yAxis !== undefined) node.yAxis = yAxis;
       if (labelRotation !== undefined) node.labelRotation = labelRotation;
-      if (labelLength !== undefined) node.labelLength = labelLength;
-      if (labelEvery !== undefined) node.labelEvery = labelEvery;
-      if (xTitle !== undefined) node.xTitle = xTitle;
-      if (yTitle !== undefined) node.yTitle = yTitle;
-      if (tickFormat !== undefined) node.tickFormat = tickFormat;
-      if (columnGroups !== undefined) node.columnGroups = columnGroups;
-      if (collapsedGroups !== undefined) node.collapsedGroups = collapsedGroups;
-      if (sortRows !== undefined) node.sortRows = sortRows;
-      if (sortColumns !== undefined) node.sortColumns = sortColumns;
-      if (rowOrder !== undefined) node.rowOrder = rowOrder;
-      if (reorderable !== undefined) node.reorderable = reorderable;
-      if (marginals !== undefined) node.marginals = marginals;
-      if (scaleLegend !== undefined) node.scaleLegend = scaleLegend;
-      if (legendTitle !== undefined) node.legendTitle = legendTitle;
-      if (legendTicks !== undefined) node.legendTicks = legendTicks;
-      if (valueRange !== undefined) node.valueRange = valueRange;
-      if (crosshair !== undefined) node.crosshair = crosshair;
-      if (brush !== undefined) node.brush = brush;
-      if (headerSelect !== undefined) node.headerSelect = headerSelect;
-      if (zoom !== undefined) node.zoom = zoom;
-      if (scrollX !== undefined) node.scrollX = scrollX;
-      if (scrollY !== undefined) node.scrollY = scrollY;
-      if (keymap !== undefined) node.keymap = keymap;
-      if (detailData !== undefined) node.detailData = detailData;
-      if (triangle !== undefined) node.triangle = triangle;
-      if (hideDiagonal !== undefined) node.hideDiagonal = hideDiagonal;
-      if (cluster !== undefined) node.cluster = cluster;
-      if (distance !== undefined) node.distance = distance;
-      if (backgroundImage !== undefined) node.backgroundImage = backgroundImage;
-      if (overlayOpacity !== undefined) node.overlayOpacity = overlayOpacity;
-      if (notes !== undefined) node.notes = notes;
-      if (compareMode !== undefined) node.compareMode = compareMode;
-      if (anomaly !== undefined) node.anomaly = anomaly;
-      if (summary !== undefined) node.summary = summary;
-      if (legend !== undefined) node.legend = legend;
+      if (frame !== undefined) node.frame = frame;
+      if (frameDuration !== undefined) node.frameDuration = frameDuration;
+      if (compareData !== undefined) node.compareData = compareData;
+      if (unit !== undefined) node.unit = unit;
+      if (valueFormat !== undefined) node.valueFormat = valueFormat;
+      if (formatter !== undefined) node.formatter = formatter;
+      if (locale !== undefined) node.locale = locale;
+      if (messages !== undefined) node.messages = messages;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (noAnimation !== undefined) node.noAnimation = noAnimation;
+      if (duration !== undefined) node.duration = duration;
+      if (stagger !== undefined) node.stagger = stagger;
+      if (patterns !== undefined) node.patterns = patterns;
+      if (gradient !== undefined) node.gradient = gradient;
+      if (exportName !== undefined) node.exportName = exportName;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (lazy !== undefined) node.lazy = lazy;
       if (data !== undefined) node.data = data;
       if (labelField !== undefined) node.labelField = labelField;
       if (valueField !== undefined) node.valueField = valueField;
@@ -808,25 +827,6 @@ export const WarHeatmap = forwardRef<HTMLElement, WarHeatmapProps>(
       if (emptyText !== undefined) node.emptyText = emptyText;
       if (source !== undefined) node.source = source;
       if (frames !== undefined) node.frames = frames;
-      if (frame !== undefined) node.frame = frame;
-      if (frameDuration !== undefined) node.frameDuration = frameDuration;
-      if (compareData !== undefined) node.compareData = compareData;
-      if (unit !== undefined) node.unit = unit;
-      if (valueFormat !== undefined) node.valueFormat = valueFormat;
-      if (formatter !== undefined) node.formatter = formatter;
-      if (locale !== undefined) node.locale = locale;
-      if (messages !== undefined) node.messages = messages;
-      if (theme !== undefined) node.theme = theme;
-      if (density !== undefined) node.density = density;
-      if (noAnimation !== undefined) node.noAnimation = noAnimation;
-      if (duration !== undefined) node.duration = duration;
-      if (stagger !== undefined) node.stagger = stagger;
-      if (patterns !== undefined) node.patterns = patterns;
-      if (gradient !== undefined) node.gradient = gradient;
-      if (exportName !== undefined) node.exportName = exportName;
-      if (writingMode !== undefined) node.writingMode = writingMode;
-      if (lineHeight !== undefined) node.lineHeight = lineHeight;
-      if (lazy !== undefined) node.lazy = lazy;
       const handleonItemClick = (event: Event) => {
         onItemClick?.(event as CustomEvent);
       };

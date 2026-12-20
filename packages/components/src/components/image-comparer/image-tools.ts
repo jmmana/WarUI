@@ -1,4 +1,5 @@
 /** Framework-free helpers of `war-image-comparer`: metadata, similarity, tiles and colours. */
+import { createTiffReader, readGpsLocation } from './image-tiff-reader.js';
 
 export interface WarImageMetadata {
   format?: string;
@@ -51,23 +52,8 @@ export function readExif(buffer: ArrayBuffer): WarImageMetadata {
 }
 
 function parseTiff(view: DataView, base: number, out: WarImageMetadata): void {
-  const little = view.getUint16(base) === 0x4949;
-  const u16 = (o: number) => view.getUint16(base + o, little);
-  const u32 = (o: number) => view.getUint32(base + o, little);
-  const text = (o: number, count: number) => {
-    const start = count > 4 ? u32(o + 8) : o + 8;
-    let s = '';
-    for (let i = 0; i < count - 1; i++)
-      s += String.fromCharCode(view.getUint8(base + start + i));
-    return s.trim();
-  };
-  const rational = (offset: number, i: number) =>
-    u32(offset + i * 8) / (u32(offset + i * 8 + 4) || 1);
-  const entries = (ifd: number) =>
-    Array.from({ length: u16(ifd) }, (_, i) => {
-      const o = ifd + 2 + i * 12;
-      return { tag: u16(o), type: u16(o + 2), count: u32(o + 4), o };
-    });
+  const reader = createTiffReader(view, base);
+  const { u16, u32, text, entries } = reader;
   let make = '';
   let model = '';
   let gps = 0;
@@ -89,23 +75,8 @@ function parseTiff(view: DataView, base: number, out: WarImageMetadata): void {
         out.height = e.type === 3 ? u16(e.o + 8) : u32(e.o + 8);
     }
   if (gps) {
-    const g: Record<number, string | number[]> = {};
-    for (const e of entries(gps)) {
-      if (e.tag === 1 || e.tag === 3)
-        g[e.tag] =
-          text(e.o, 2).slice(0, 1) ||
-          String.fromCharCode(view.getUint8(base + e.o + 8));
-      else if (e.tag === 2 || e.tag === 4) {
-        const at = u32(e.o + 8);
-        g[e.tag] = [0, 1, 2].map((i) => rational(at, i));
-      }
-    }
-    const deg = (v: number[] | string | undefined) =>
-      Array.isArray(v) ? v[0]! + v[1]! / 60 + v[2]! / 3600 : NaN;
-    const lat = deg(g[2]) * (g[1] === 'S' ? -1 : 1);
-    const lon = deg(g[4]) * (g[3] === 'W' ? -1 : 1);
-    if (Number.isFinite(lat) && Number.isFinite(lon))
-      out.location = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+    const location = readGpsLocation(view, base, reader, gps);
+    if (location) out.location = location;
   }
 }
 

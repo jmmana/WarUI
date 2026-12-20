@@ -1,5 +1,5 @@
 import { t as e } from "./warui-attributes.mjs";
-import { i as t } from "./warui-features.mjs";
+import { a as t } from "./warui-features.mjs";
 import { o as n } from "./warui-variants.mjs";
 import { t as r } from "./warui-get-button-base.mjs";
 import { o as i } from "./warui-button-options.mjs";

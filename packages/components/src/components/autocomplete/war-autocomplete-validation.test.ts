@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   AutoCompleteAsyncValidation,
   autoCompleteFormatMessage,
-  autoCompleteValidate,
+  getAutoCompleteValidate,
 } from './autocomplete-validation.js';
 import { WarAutocomplete } from './war-autocomplete.js';
 
@@ -12,18 +12,18 @@ describe('validation pipeline', () => {
     expect(autoCompleteFormatMessage('at least {min}', { min: 2 })).toBe(
       'at least 2',
     );
-    const errs = autoCompleteValidate(
+    const errs = getAutoCompleteValidate(
       { minItems: 2, maxItems: 3 },
       { text: '', values: ['a'] },
     );
     expect(errs.map((e) => e.key)).toEqual(['minItems']);
     expect(
-      autoCompleteValidate({ maxItems: 1 }, { text: '', values: ['a', 'b'] })[0]
+      getAutoCompleteValidate({ maxItems: 1 }, { text: '', values: ['a', 'b'] })[0]
         ?.message,
     ).toContain('1');
   });
   it('F07/F08/F11 pattern, must-match and custom validators in order', () => {
-    const e = autoCompleteValidate(
+    const e = getAutoCompleteValidate(
       {
         pattern: /^\d+$/,
         mustMatch: true,

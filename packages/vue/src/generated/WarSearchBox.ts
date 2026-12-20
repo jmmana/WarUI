@@ -16,6 +16,41 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  voice?: boolean;
+  recognizer?: (() => WarSearchBoxRecognizer) | undefined;
+  page?: number | undefined;
+  refine?: boolean;
+  builder?: string;
+  followable?: boolean;
+  followed?: boolean;
+  newCount?: number | undefined;
+  places?:
+    | ((
+        query: string,
+        signal: AbortSignal,
+      ) => Promise<readonly WarSearchBoxPlace[]>)
+    | undefined;
+  dateParsing?: boolean;
+  scan?: boolean;
+  imageSearch?: boolean;
+  dateFormat?: WarSearchBoxDateFormat;
+  calendar?: string;
+  timeZone?: string;
+  currency?: string;
+  unit?: string;
+  unitSystem?: WarSearchBoxUnitSystem;
+  sortSuggestions?: boolean;
+  abbreviateAt?: number;
+  pseudoLocale?: boolean;
+  writingMode?: '' | 'vertical-rl' | 'vertical-lr';
+  theme?: '' | 'high-contrast';
+  palette?: '' | 'categorical' | 'sequential' | 'diverging';
+  motion?: 'auto' | 'reduce' | 'full';
+  tooltips?: boolean;
+  animated?: boolean;
+  testId?: string;
+  debug?: boolean;
+  clock?: WarSearchBoxClock;
   value?: string;
   label?: string;
   placeholder?: string;
@@ -65,47 +100,60 @@ type NativeElement = HTMLElement & {
   cache?: number;
   suggestionTemplate?:
     ((suggestion: WarSearchBoxSuggestion) => unknown) | undefined;
-  voice?: boolean;
-  recognizer?: (() => WarSearchBoxRecognizer) | undefined;
-  page?: number | undefined;
-  refine?: boolean;
-  builder?: string;
-  followable?: boolean;
-  followed?: boolean;
-  newCount?: number | undefined;
-  places?:
-    | ((
-        query: string,
-        signal: AbortSignal,
-      ) => Promise<readonly WarSearchBoxPlace[]>)
-    | undefined;
-  dateParsing?: boolean;
-  scan?: boolean;
-  imageSearch?: boolean;
-  dateFormat?: WarSearchBoxDateFormat;
-  calendar?: string;
-  timeZone?: string;
-  currency?: string;
-  unit?: string;
-  unitSystem?: WarSearchBoxUnitSystem;
-  sortSuggestions?: boolean;
-  abbreviateAt?: number;
-  pseudoLocale?: boolean;
-  writingMode?: '' | 'vertical-rl' | 'vertical-lr';
-  theme?: '' | 'high-contrast';
-  palette?: '' | 'categorical' | 'sequential' | 'diverging';
-  motion?: 'auto' | 'reduce' | 'full';
-  tooltips?: boolean;
-  animated?: boolean;
-  testId?: string;
-  debug?: boolean;
-  clock?: WarSearchBoxClock;
 };
 
 export const WarSearchBox = defineComponent({
   name: 'WarSearchBox',
   inheritAttrs: false,
   props: {
+    voice: { type: Boolean, default: undefined },
+    recognizer: {
+      type: null as unknown as PropType<
+        (() => WarSearchBoxRecognizer) | undefined
+      >,
+    },
+    page: { type: null as unknown as PropType<number | undefined> },
+    refine: { type: Boolean, default: undefined },
+    builder: String,
+    followable: { type: Boolean, default: undefined },
+    followed: { type: Boolean, default: undefined },
+    newCount: { type: null as unknown as PropType<number | undefined> },
+    places: {
+      type: null as unknown as PropType<
+        | ((
+            query: string,
+            signal: AbortSignal,
+          ) => Promise<readonly WarSearchBoxPlace[]>)
+        | undefined
+      >,
+    },
+    dateParsing: { type: Boolean, default: undefined },
+    scan: { type: Boolean, default: undefined },
+    imageSearch: { type: Boolean, default: undefined },
+    dateFormat: { type: null as unknown as PropType<WarSearchBoxDateFormat> },
+    calendar: String,
+    timeZone: String,
+    currency: String,
+    unit: String,
+    unitSystem: { type: null as unknown as PropType<WarSearchBoxUnitSystem> },
+    sortSuggestions: { type: Boolean, default: undefined },
+    abbreviateAt: Number,
+    pseudoLocale: { type: Boolean, default: undefined },
+    writingMode: {
+      type: null as unknown as PropType<'' | 'vertical-rl' | 'vertical-lr'>,
+    },
+    theme: { type: null as unknown as PropType<'' | 'high-contrast'> },
+    palette: {
+      type: null as unknown as PropType<
+        '' | 'categorical' | 'sequential' | 'diverging'
+      >,
+    },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    tooltips: { type: Boolean, default: undefined },
+    animated: { type: Boolean, default: undefined },
+    testId: String,
+    debug: { type: Boolean, default: undefined },
+    clock: { type: null as unknown as PropType<WarSearchBoxClock> },
     value: String,
     label: String,
     placeholder: String,
@@ -169,54 +217,6 @@ export const WarSearchBox = defineComponent({
         ((suggestion: WarSearchBoxSuggestion) => unknown) | undefined
       >,
     },
-    voice: { type: Boolean, default: undefined },
-    recognizer: {
-      type: null as unknown as PropType<
-        (() => WarSearchBoxRecognizer) | undefined
-      >,
-    },
-    page: { type: null as unknown as PropType<number | undefined> },
-    refine: { type: Boolean, default: undefined },
-    builder: String,
-    followable: { type: Boolean, default: undefined },
-    followed: { type: Boolean, default: undefined },
-    newCount: { type: null as unknown as PropType<number | undefined> },
-    places: {
-      type: null as unknown as PropType<
-        | ((
-            query: string,
-            signal: AbortSignal,
-          ) => Promise<readonly WarSearchBoxPlace[]>)
-        | undefined
-      >,
-    },
-    dateParsing: { type: Boolean, default: undefined },
-    scan: { type: Boolean, default: undefined },
-    imageSearch: { type: Boolean, default: undefined },
-    dateFormat: { type: null as unknown as PropType<WarSearchBoxDateFormat> },
-    calendar: String,
-    timeZone: String,
-    currency: String,
-    unit: String,
-    unitSystem: { type: null as unknown as PropType<WarSearchBoxUnitSystem> },
-    sortSuggestions: { type: Boolean, default: undefined },
-    abbreviateAt: Number,
-    pseudoLocale: { type: Boolean, default: undefined },
-    writingMode: {
-      type: null as unknown as PropType<'' | 'vertical-rl' | 'vertical-lr'>,
-    },
-    theme: { type: null as unknown as PropType<'' | 'high-contrast'> },
-    palette: {
-      type: null as unknown as PropType<
-        '' | 'categorical' | 'sequential' | 'diverging'
-      >,
-    },
-    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
-    tooltips: { type: Boolean, default: undefined },
-    animated: { type: Boolean, default: undefined },
-    testId: String,
-    debug: { type: Boolean, default: undefined },
-    clock: { type: null as unknown as PropType<WarSearchBoxClock> },
   },
   emits: {
     input: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
@@ -244,6 +244,42 @@ export const WarSearchBox = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.voice !== undefined) node.voice = props.voice;
+        if (props.recognizer !== undefined) node.recognizer = props.recognizer;
+        if (props.page !== undefined) node.page = props.page;
+        if (props.refine !== undefined) node.refine = props.refine;
+        if (props.builder !== undefined) node.builder = props.builder;
+        if (props.followable !== undefined) node.followable = props.followable;
+        if (props.followed !== undefined) node.followed = props.followed;
+        if (props.newCount !== undefined) node.newCount = props.newCount;
+        if (props.places !== undefined) node.places = props.places;
+        if (props.dateParsing !== undefined)
+          node.dateParsing = props.dateParsing;
+        if (props.scan !== undefined) node.scan = props.scan;
+        if (props.imageSearch !== undefined)
+          node.imageSearch = props.imageSearch;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
+        if (props.sortSuggestions !== undefined)
+          node.sortSuggestions = props.sortSuggestions;
+        if (props.abbreviateAt !== undefined)
+          node.abbreviateAt = props.abbreviateAt;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.tooltips !== undefined) node.tooltips = props.tooltips;
+        if (props.animated !== undefined) node.animated = props.animated;
+        if (props.testId !== undefined) node.testId = props.testId;
+        if (props.debug !== undefined) node.debug = props.debug;
+        if (props.clock !== undefined) node.clock = props.clock;
         if (props.value !== undefined) node.value = props.value;
         if (props.label !== undefined) node.label = props.label;
         if (props.placeholder !== undefined)
@@ -297,42 +333,6 @@ export const WarSearchBox = defineComponent({
         if (props.cache !== undefined) node.cache = props.cache;
         if (props.suggestionTemplate !== undefined)
           node.suggestionTemplate = props.suggestionTemplate;
-        if (props.voice !== undefined) node.voice = props.voice;
-        if (props.recognizer !== undefined) node.recognizer = props.recognizer;
-        if (props.page !== undefined) node.page = props.page;
-        if (props.refine !== undefined) node.refine = props.refine;
-        if (props.builder !== undefined) node.builder = props.builder;
-        if (props.followable !== undefined) node.followable = props.followable;
-        if (props.followed !== undefined) node.followed = props.followed;
-        if (props.newCount !== undefined) node.newCount = props.newCount;
-        if (props.places !== undefined) node.places = props.places;
-        if (props.dateParsing !== undefined)
-          node.dateParsing = props.dateParsing;
-        if (props.scan !== undefined) node.scan = props.scan;
-        if (props.imageSearch !== undefined)
-          node.imageSearch = props.imageSearch;
-        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
-        if (props.calendar !== undefined) node.calendar = props.calendar;
-        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
-        if (props.currency !== undefined) node.currency = props.currency;
-        if (props.unit !== undefined) node.unit = props.unit;
-        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
-        if (props.sortSuggestions !== undefined)
-          node.sortSuggestions = props.sortSuggestions;
-        if (props.abbreviateAt !== undefined)
-          node.abbreviateAt = props.abbreviateAt;
-        if (props.pseudoLocale !== undefined)
-          node.pseudoLocale = props.pseudoLocale;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.palette !== undefined) node.palette = props.palette;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.tooltips !== undefined) node.tooltips = props.tooltips;
-        if (props.animated !== undefined) node.animated = props.animated;
-        if (props.testId !== undefined) node.testId = props.testId;
-        if (props.debug !== undefined) node.debug = props.debug;
-        if (props.clock !== undefined) node.clock = props.clock;
       },
       { flush: 'post' },
     );

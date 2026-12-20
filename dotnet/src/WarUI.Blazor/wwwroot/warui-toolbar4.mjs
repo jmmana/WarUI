@@ -1,15 +1,52 @@
 import { r as e } from "./warui-lit.mjs";
 import { a as t, t as n } from "./warui-lit-html.mjs";
 import { n as r } from "./warui-dev-warn.mjs";
-import { n as i } from "./warui-tree-commands.mjs";
-// packages/components/dist/components/tree-grid/features/toolbar.js
+import { r as i } from "./warui-tree-shortcuts.mjs";
+// packages/components/dist/components/tree-grid/features/toolbar/toolbar-types.js
 var a = [
 	"quickFilter",
 	"expandAll",
 	"collapseAll",
 	"density",
 	"export"
-], o = class {
+], o = e`
+    .toolbar {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 0.25rem;
+      align-items: center;
+      padding: 0.25rem;
+      position: relative;
+      overflow: hidden;
+      border-block-end: 1px solid var(--_border);
+    }
+    .tb-btn,
+    .tb-more {
+      min-block-size: 24px;
+      background: transparent;
+      border: 1px solid var(--_border);
+      color: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tb-btn[aria-pressed='true'] {
+      outline: 2px solid var(--_focus, currentColor);
+    }
+    .tb-btn[aria-disabled='true'] {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .tb-menu {
+      position: absolute;
+      inset-inline-end: 0;
+      inset-block-start: 100%;
+      z-index: 15;
+      display: grid;
+      padding: 0.25rem;
+      background: var(--_surface);
+      border: 1px solid var(--_border);
+    }
+`, s = class {
 	grid;
 	moreOpen = !1;
 	visible = 1e400;
@@ -202,50 +239,12 @@ var a = [
                     </div>` : n}` : n}
     </div>`;
 	}
-}, s = /* @__PURE__ */ new WeakMap();
-function c(e) {
-	let t = s.get(e);
-	return t || (t = new o(e), s.set(e, t)), t;
+}, c = /* @__PURE__ */ new WeakMap();
+function l(e) {
+	let t = c.get(e);
+	return t || (t = new s(e), c.set(e, t)), t;
 }
-function l(e, t) {
-	return c(e).render(t);
+function u(e, t) {
+	return l(e).render(t);
 }
-var u = e`
-    .toolbar {
-      display: flex;
-      flex-wrap: nowrap;
-      gap: 0.25rem;
-      align-items: center;
-      padding: 0.25rem;
-      position: relative;
-      overflow: hidden;
-      border-block-end: 1px solid var(--_border);
-    }
-    .tb-btn,
-    .tb-more {
-      min-block-size: 24px;
-      background: transparent;
-      border: 1px solid var(--_border);
-      color: inherit;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .tb-btn[aria-pressed='true'] {
-      outline: 2px solid var(--_focus, currentColor);
-    }
-    .tb-btn[aria-disabled='true'] {
-      opacity: 0.5;
-      cursor: default;
-    }
-    .tb-menu {
-      position: absolute;
-      inset-inline-end: 0;
-      inset-block-start: 100%;
-      z-index: 15;
-      display: grid;
-      padding: 0.25rem;
-      background: var(--_surface);
-      border: 1px solid var(--_border);
-    }
-`;
-export { a as TREE_TOOLBAR_BUILTINS, o as TreeToolbar, c as get, l as render, u as styles };
+export { a as TREE_TOOLBAR_BUILTINS, s as TreeToolbar, l as get, u as render, o as styles };

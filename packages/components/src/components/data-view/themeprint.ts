@@ -35,6 +35,41 @@ export const PRINT_CSS = `
 [part='print-notice']{display:none}
 `;
 
+/** Hides rows beyond the print limit and adds a truncation notice. */
+function limitPrintRows(root: ShadowRoot, limit: number, hidden: Element[]): HTMLElement | undefined {
+  const rows = [...root.querySelectorAll('[data-war-row]')];
+  for (const row of rows.slice(limit)) {
+    row.setAttribute('data-war-print-hidden', '');
+    hidden.push(row);
+  }
+  if (!hidden.length) return undefined;
+  const notice = document.createElement('div');
+  notice.setAttribute('part', 'print-notice');
+  notice.textContent = `Showing ${limit} of ${rows.length} rows`;
+  rows[rows.length - 1]?.after(notice);
+  return notice;
+}
+
+/** Hides unselected rows and unwanted columns for the print scope. */
+function hidePrintScope(host: PrintHost, root: ShadowRoot, options: WarDataViewPrintOptions, extra: Element[]): void {
+  if (options.scope === 'selection') {
+    const keep = new Set((host.selectedKeys ?? []).map(String));
+    for (const row of root.querySelectorAll('[data-war-row][data-key]'))
+      if (!keep.has(row.getAttribute('data-key') ?? '')) {
+        row.setAttribute('data-war-print-hidden', '');
+        extra.push(row);
+      }
+  }
+  if (options.columns) {
+    const wanted = options.columns;
+    for (const cell of root.querySelectorAll('[role="gridcell"][data-field]'))
+      if (!wanted.includes(cell.getAttribute('data-field') ?? '')) {
+        cell.setAttribute('data-war-print-hidden', '');
+        extra.push(cell);
+      }
+  }
+}
+
 /** Prepares the print view: row limit, truncation notice. Returns a restore function. */
 export function preparePrint(
   host: PrintHost,
@@ -45,36 +80,9 @@ export function preparePrint(
   const limit = host.theme?.printRowLimit;
   const hidden: Element[] = [];
   let notice: HTMLElement | undefined;
-  if (root && limit !== undefined) {
-    const rows = [...root.querySelectorAll('[data-war-row]')];
-    for (const row of rows.slice(limit)) {
-      row.setAttribute('data-war-print-hidden', '');
-      hidden.push(row);
-    }
-    if (hidden.length) {
-      notice = document.createElement('div');
-      notice.setAttribute('part', 'print-notice');
-      notice.textContent = `Showing ${limit} of ${rows.length} rows`;
-      rows[rows.length - 1]?.after(notice);
-    }
-  }
+  if (root && limit !== undefined) notice = limitPrintRows(root, limit, hidden);
   const extra: Element[] = [];
-  if (root && options.scope === 'selection') {
-    const keep = new Set((host.selectedKeys ?? []).map(String));
-    for (const row of root.querySelectorAll('[data-war-row][data-key]'))
-      if (!keep.has(row.getAttribute('data-key') ?? '')) {
-        row.setAttribute('data-war-print-hidden', '');
-        extra.push(row);
-      }
-  }
-  if (root && options.columns) {
-    const wanted = options.columns;
-    for (const cell of root.querySelectorAll('[role="gridcell"][data-field]'))
-      if (!wanted.includes(cell.getAttribute('data-field') ?? '')) {
-        cell.setAttribute('data-war-print-hidden', '');
-        extra.push(cell);
-      }
-  }
+  if (root) hidePrintScope(host, root, options, extra);
   const document_ = host.ownerDocument;
   const page = document_.createElement('style');
   page.setAttribute('data-war-print-page', '');

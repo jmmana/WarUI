@@ -28,35 +28,6 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  items?: WarCarouselItem[];
-  renderItem?: WarCarouselRenderer | null;
-  slidesPerView?: WarCarouselSlidesPerView;
-  gap?: number;
-  rows?: number;
-  gridFill?: 'row' | 'column';
-  slidesPerGroup?: number;
-  orientation?: WarCarouselOrientation;
-  align?: WarCarouselAlign;
-  centerMode?: boolean;
-  breakpoints?: Record<string, WarCarouselBreakpoint> | null;
-  autoHeight?: boolean;
-  edgeFade?: boolean;
-  paddingStart?: number;
-  paddingEnd?: number;
-  containScroll?: 'trimSnaps' | 'keepSnaps';
-  activeIndex?: number;
-  loop?: boolean;
-  edgeResistance?: number;
-  effect?: WarCarouselEffect;
-  kenBurns?: boolean;
-  parallax?: boolean;
-  mousewheel?: boolean;
-  easing?: string | readonly number[];
-  springConfig?: WarCarouselSpring | null;
-  draggable?: boolean;
-  clickSlideToSelect?: boolean;
-  autoplay?: boolean;
-  autoplayDelay?: number;
   pauseOnHover?: boolean;
   autoplayIndicator?: WarCarouselIndicator;
   arrows?: boolean;
@@ -87,6 +58,35 @@ type NativeElement = HTMLElement & {
   inactive?: WarCarouselInactive;
   virtualize?: boolean;
   placeholder?: unknown;
+  items?: WarCarouselItem[];
+  renderItem?: WarCarouselRenderer | null;
+  slidesPerView?: WarCarouselSlidesPerView;
+  gap?: number;
+  rows?: number;
+  gridFill?: 'row' | 'column';
+  slidesPerGroup?: number;
+  orientation?: WarCarouselOrientation;
+  align?: WarCarouselAlign;
+  centerMode?: boolean;
+  breakpoints?: Record<string, WarCarouselBreakpoint> | null;
+  autoHeight?: boolean;
+  edgeFade?: boolean;
+  paddingStart?: number;
+  paddingEnd?: number;
+  containScroll?: 'trimSnaps' | 'keepSnaps';
+  activeIndex?: number;
+  loop?: boolean;
+  edgeResistance?: number;
+  effect?: WarCarouselEffect;
+  kenBurns?: boolean;
+  parallax?: boolean;
+  mousewheel?: boolean;
+  easing?: string | readonly number[];
+  springConfig?: WarCarouselSpring | null;
+  draggable?: boolean;
+  clickSlideToSelect?: boolean;
+  autoplay?: boolean;
+  autoplayDelay?: number;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -131,35 +131,6 @@ type NativeElement = HTMLElement & {
 
 export interface WarCarouselProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'items'
-  | 'renderItem'
-  | 'slidesPerView'
-  | 'gap'
-  | 'rows'
-  | 'gridFill'
-  | 'slidesPerGroup'
-  | 'orientation'
-  | 'align'
-  | 'centerMode'
-  | 'breakpoints'
-  | 'autoHeight'
-  | 'edgeFade'
-  | 'paddingStart'
-  | 'paddingEnd'
-  | 'containScroll'
-  | 'activeIndex'
-  | 'loop'
-  | 'edgeResistance'
-  | 'effect'
-  | 'kenBurns'
-  | 'parallax'
-  | 'mousewheel'
-  | 'easing'
-  | 'springConfig'
-  | 'draggable'
-  | 'clickSlideToSelect'
-  | 'autoplay'
-  | 'autoplayDelay'
   | 'pauseOnHover'
   | 'autoplayIndicator'
   | 'arrows'
@@ -190,6 +161,35 @@ export interface WarCarouselProps extends Omit<
   | 'inactive'
   | 'virtualize'
   | 'placeholder'
+  | 'items'
+  | 'renderItem'
+  | 'slidesPerView'
+  | 'gap'
+  | 'rows'
+  | 'gridFill'
+  | 'slidesPerGroup'
+  | 'orientation'
+  | 'align'
+  | 'centerMode'
+  | 'breakpoints'
+  | 'autoHeight'
+  | 'edgeFade'
+  | 'paddingStart'
+  | 'paddingEnd'
+  | 'containScroll'
+  | 'activeIndex'
+  | 'loop'
+  | 'edgeResistance'
+  | 'effect'
+  | 'kenBurns'
+  | 'parallax'
+  | 'mousewheel'
+  | 'easing'
+  | 'springConfig'
+  | 'draggable'
+  | 'clickSlideToSelect'
+  | 'autoplay'
+  | 'autoplayDelay'
   | 'label'
   | 'locale'
   | 'messages'
@@ -244,35 +244,6 @@ export interface WarCarouselProps extends Omit<
   | 'paginationContent'
   | 'captionContent'
 > {
-  items?: WarCarouselItem[];
-  renderItem?: WarCarouselRenderer | null;
-  slidesPerView?: WarCarouselSlidesPerView;
-  gap?: number;
-  rows?: number;
-  gridFill?: 'row' | 'column';
-  slidesPerGroup?: number;
-  orientation?: WarCarouselOrientation;
-  align?: WarCarouselAlign;
-  centerMode?: boolean;
-  breakpoints?: Record<string, WarCarouselBreakpoint> | null;
-  autoHeight?: boolean;
-  edgeFade?: boolean;
-  paddingStart?: number;
-  paddingEnd?: number;
-  containScroll?: 'trimSnaps' | 'keepSnaps';
-  activeIndex?: number;
-  loop?: boolean;
-  edgeResistance?: number;
-  effect?: WarCarouselEffect;
-  kenBurns?: boolean;
-  parallax?: boolean;
-  mousewheel?: boolean;
-  easing?: string | readonly number[];
-  springConfig?: WarCarouselSpring | null;
-  draggable?: boolean;
-  clickSlideToSelect?: boolean;
-  autoplay?: boolean;
-  autoplayDelay?: number;
   pauseOnHover?: boolean;
   autoplayIndicator?: WarCarouselIndicator;
   arrows?: boolean;
@@ -303,6 +274,35 @@ export interface WarCarouselProps extends Omit<
   inactive?: WarCarouselInactive;
   virtualize?: boolean;
   placeholder?: unknown;
+  items?: WarCarouselItem[];
+  renderItem?: WarCarouselRenderer | null;
+  slidesPerView?: WarCarouselSlidesPerView;
+  gap?: number;
+  rows?: number;
+  gridFill?: 'row' | 'column';
+  slidesPerGroup?: number;
+  orientation?: WarCarouselOrientation;
+  align?: WarCarouselAlign;
+  centerMode?: boolean;
+  breakpoints?: Record<string, WarCarouselBreakpoint> | null;
+  autoHeight?: boolean;
+  edgeFade?: boolean;
+  paddingStart?: number;
+  paddingEnd?: number;
+  containScroll?: 'trimSnaps' | 'keepSnaps';
+  activeIndex?: number;
+  loop?: boolean;
+  edgeResistance?: number;
+  effect?: WarCarouselEffect;
+  kenBurns?: boolean;
+  parallax?: boolean;
+  mousewheel?: boolean;
+  easing?: string | readonly number[];
+  springConfig?: WarCarouselSpring | null;
+  draggable?: boolean;
+  clickSlideToSelect?: boolean;
+  autoplay?: boolean;
+  autoplayDelay?: number;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -361,35 +361,6 @@ export interface WarCarouselProps extends Omit<
 export const WarCarousel = forwardRef<HTMLElement, WarCarouselProps>(
   function WarCarousel(
     {
-      items,
-      renderItem,
-      slidesPerView,
-      gap,
-      rows,
-      gridFill,
-      slidesPerGroup,
-      orientation,
-      align,
-      centerMode,
-      breakpoints,
-      autoHeight,
-      edgeFade,
-      paddingStart,
-      paddingEnd,
-      containScroll,
-      activeIndex,
-      loop,
-      edgeResistance,
-      effect,
-      kenBurns,
-      parallax,
-      mousewheel,
-      easing,
-      springConfig,
-      draggable,
-      clickSlideToSelect,
-      autoplay,
-      autoplayDelay,
       pauseOnHover,
       autoplayIndicator,
       arrows,
@@ -420,6 +391,35 @@ export const WarCarousel = forwardRef<HTMLElement, WarCarouselProps>(
       inactive,
       virtualize,
       placeholder,
+      items,
+      renderItem,
+      slidesPerView,
+      gap,
+      rows,
+      gridFill,
+      slidesPerGroup,
+      orientation,
+      align,
+      centerMode,
+      breakpoints,
+      autoHeight,
+      edgeFade,
+      paddingStart,
+      paddingEnd,
+      containScroll,
+      activeIndex,
+      loop,
+      edgeResistance,
+      effect,
+      kenBurns,
+      parallax,
+      mousewheel,
+      easing,
+      springConfig,
+      draggable,
+      clickSlideToSelect,
+      autoplay,
+      autoplayDelay,
       label,
       locale,
       messages,
@@ -484,36 +484,6 @@ export const WarCarousel = forwardRef<HTMLElement, WarCarouselProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (items !== undefined) node.items = items;
-      if (renderItem !== undefined) node.renderItem = renderItem;
-      if (slidesPerView !== undefined) node.slidesPerView = slidesPerView;
-      if (gap !== undefined) node.gap = gap;
-      if (rows !== undefined) node.rows = rows;
-      if (gridFill !== undefined) node.gridFill = gridFill;
-      if (slidesPerGroup !== undefined) node.slidesPerGroup = slidesPerGroup;
-      if (orientation !== undefined) node.orientation = orientation;
-      if (align !== undefined) node.align = align;
-      if (centerMode !== undefined) node.centerMode = centerMode;
-      if (breakpoints !== undefined) node.breakpoints = breakpoints;
-      if (autoHeight !== undefined) node.autoHeight = autoHeight;
-      if (edgeFade !== undefined) node.edgeFade = edgeFade;
-      if (paddingStart !== undefined) node.paddingStart = paddingStart;
-      if (paddingEnd !== undefined) node.paddingEnd = paddingEnd;
-      if (containScroll !== undefined) node.containScroll = containScroll;
-      if (activeIndex !== undefined) node.activeIndex = activeIndex;
-      if (loop !== undefined) node.loop = loop;
-      if (edgeResistance !== undefined) node.edgeResistance = edgeResistance;
-      if (effect !== undefined) node.effect = effect;
-      if (kenBurns !== undefined) node.kenBurns = kenBurns;
-      if (parallax !== undefined) node.parallax = parallax;
-      if (mousewheel !== undefined) node.mousewheel = mousewheel;
-      if (easing !== undefined) node.easing = easing;
-      if (springConfig !== undefined) node.springConfig = springConfig;
-      if (draggable !== undefined) node.draggable = draggable;
-      if (clickSlideToSelect !== undefined)
-        node.clickSlideToSelect = clickSlideToSelect;
-      if (autoplay !== undefined) node.autoplay = autoplay;
-      if (autoplayDelay !== undefined) node.autoplayDelay = autoplayDelay;
       if (pauseOnHover !== undefined) node.pauseOnHover = pauseOnHover;
       if (autoplayIndicator !== undefined)
         node.autoplayIndicator = autoplayIndicator;
@@ -547,6 +517,36 @@ export const WarCarousel = forwardRef<HTMLElement, WarCarouselProps>(
       if (inactive !== undefined) node.inactive = inactive;
       if (virtualize !== undefined) node.virtualize = virtualize;
       if (placeholder !== undefined) node.placeholder = placeholder;
+      if (items !== undefined) node.items = items;
+      if (renderItem !== undefined) node.renderItem = renderItem;
+      if (slidesPerView !== undefined) node.slidesPerView = slidesPerView;
+      if (gap !== undefined) node.gap = gap;
+      if (rows !== undefined) node.rows = rows;
+      if (gridFill !== undefined) node.gridFill = gridFill;
+      if (slidesPerGroup !== undefined) node.slidesPerGroup = slidesPerGroup;
+      if (orientation !== undefined) node.orientation = orientation;
+      if (align !== undefined) node.align = align;
+      if (centerMode !== undefined) node.centerMode = centerMode;
+      if (breakpoints !== undefined) node.breakpoints = breakpoints;
+      if (autoHeight !== undefined) node.autoHeight = autoHeight;
+      if (edgeFade !== undefined) node.edgeFade = edgeFade;
+      if (paddingStart !== undefined) node.paddingStart = paddingStart;
+      if (paddingEnd !== undefined) node.paddingEnd = paddingEnd;
+      if (containScroll !== undefined) node.containScroll = containScroll;
+      if (activeIndex !== undefined) node.activeIndex = activeIndex;
+      if (loop !== undefined) node.loop = loop;
+      if (edgeResistance !== undefined) node.edgeResistance = edgeResistance;
+      if (effect !== undefined) node.effect = effect;
+      if (kenBurns !== undefined) node.kenBurns = kenBurns;
+      if (parallax !== undefined) node.parallax = parallax;
+      if (mousewheel !== undefined) node.mousewheel = mousewheel;
+      if (easing !== undefined) node.easing = easing;
+      if (springConfig !== undefined) node.springConfig = springConfig;
+      if (draggable !== undefined) node.draggable = draggable;
+      if (clickSlideToSelect !== undefined)
+        node.clickSlideToSelect = clickSlideToSelect;
+      if (autoplay !== undefined) node.autoplay = autoplay;
+      if (autoplayDelay !== undefined) node.autoplayDelay = autoplayDelay;
       if (label !== undefined) node.label = label;
       if (locale !== undefined) node.locale = locale;
       if (messages !== undefined) node.messages = messages;

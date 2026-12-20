@@ -1,6 +1,6 @@
 import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
-import { i as n } from "./warui-sidebar-model.mjs";
+import { n } from "./warui-sidebar-model-tree.mjs";
 // packages/components/dist/components/sidebar/features/tools.js
 function r(r) {
 	let i = r.tagFilter ? [...new Set(n(r.tree).flatMap((e) => e.tags ?? []))] : [];

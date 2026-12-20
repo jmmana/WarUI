@@ -29,6 +29,7 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  model?: unknown;
   value?: readonly (number | string | Date | null)[] | null;
   defaultValue?: WarRangeSliderValue | null;
   min?: number | string | null;
@@ -170,13 +171,13 @@ type NativeElement = HTMLElement & {
   emptyContent?: string;
   testid?: string | null;
   clock?: (() => number) | null;
-  model?: unknown;
 };
 
 export const WarRangeSlider = defineComponent({
   name: 'WarRangeSlider',
   inheritAttrs: false,
   props: {
+    model: { type: null as unknown as PropType<unknown> },
     modelValue: {
       type: null as unknown as PropType<
         readonly (number | string | Date | null)[] | null
@@ -418,7 +419,6 @@ export const WarRangeSlider = defineComponent({
     emptyContent: String,
     testid: { type: null as unknown as PropType<string | null> },
     clock: { type: null as unknown as PropType<(() => number) | null> },
-    model: { type: null as unknown as PropType<unknown> },
   },
   emits: {
     'input-start': (event: CustomEvent<unknown>) =>
@@ -442,6 +442,7 @@ export const WarRangeSlider = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.model !== undefined) node.model = props.model;
         if (props.modelValue !== undefined) node.value = props.modelValue;
         if (props.defaultValue !== undefined)
           node.defaultValue = props.defaultValue;
@@ -616,7 +617,6 @@ export const WarRangeSlider = defineComponent({
           node.emptyContent = props.emptyContent;
         if (props.testid !== undefined) node.testid = props.testid;
         if (props.clock !== undefined) node.clock = props.clock;
-        if (props.model !== undefined) node.model = props.model;
       },
       { flush: 'post' },
     );

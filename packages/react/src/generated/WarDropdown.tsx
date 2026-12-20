@@ -47,9 +47,9 @@ type NativeElement = HTMLElement & {
   values?: string[];
   defaultValue?: string;
   closeOnSelect?: boolean;
-  menuBar?: string;
   brand?: string;
   lazyPanel?: boolean;
+  menuBar?: string;
   hoverSwitch?: boolean;
   minSelected?: number;
   maxSelected?: number;
@@ -231,9 +231,9 @@ export interface WarDropdownProps extends Omit<
   | 'values'
   | 'defaultValue'
   | 'closeOnSelect'
-  | 'menuBar'
   | 'brand'
   | 'lazyPanel'
+  | 'menuBar'
   | 'hoverSwitch'
   | 'minSelected'
   | 'maxSelected'
@@ -425,9 +425,9 @@ export interface WarDropdownProps extends Omit<
   values?: string[];
   defaultValue?: string;
   closeOnSelect?: boolean;
-  menuBar?: string;
   brand?: string;
   lazyPanel?: boolean;
+  menuBar?: string;
   hoverSwitch?: boolean;
   minSelected?: number;
   maxSelected?: number;
@@ -636,9 +636,9 @@ export const WarDropdown = forwardRef<HTMLElement, WarDropdownProps>(
       values,
       defaultValue,
       closeOnSelect,
-      menuBar,
       brand,
       lazyPanel,
+      menuBar,
       hoverSwitch,
       minSelected,
       maxSelected,
@@ -840,9 +840,9 @@ export const WarDropdown = forwardRef<HTMLElement, WarDropdownProps>(
       if (values !== undefined) node.values = values;
       if (defaultValue !== undefined) node.defaultValue = defaultValue;
       if (closeOnSelect !== undefined) node.closeOnSelect = closeOnSelect;
-      if (menuBar !== undefined) node.menuBar = menuBar;
       if (brand !== undefined) node.brand = brand;
       if (lazyPanel !== undefined) node.lazyPanel = lazyPanel;
+      if (menuBar !== undefined) node.menuBar = menuBar;
       if (hoverSwitch !== undefined) node.hoverSwitch = hoverSwitch;
       if (minSelected !== undefined) node.minSelected = minSelected;
       if (maxSelected !== undefined) node.maxSelected = maxSelected;

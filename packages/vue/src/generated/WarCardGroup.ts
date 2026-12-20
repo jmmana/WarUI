@@ -8,28 +8,6 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  label?: string;
-  gap?: string;
-  selectionMode?: 'none' | 'single' | 'multiple';
-  orientation?: 'both' | 'horizontal' | 'vertical';
-  respectReducedMotion?: boolean;
-  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
-  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
-  unstyled?: boolean;
-  exclusiveExpand?: boolean;
-  expandedId?: string;
-  controlled?: boolean;
-  focusExpanded?: boolean;
-  filter?: string;
-  predicate?: ((card: HTMLElement) => boolean) | undefined;
-  filterMode?: 'hide' | 'dim';
-  announceResults?: boolean;
-  sortBy?: string;
-  comparator?: ((a: HTMLElement, b: HTMLElement) => number) | undefined;
-  sortDirection?: 'asc' | 'desc';
-  animateSort?: boolean;
-  stagger?: 'none' | 'enter' | 'exit' | 'both' | '';
-  staggerDelay?: number;
   columns?: number;
   columnBreakpoints?: Array<{ minWidth: number; columns: number }>;
   virtual?: boolean;
@@ -52,12 +30,70 @@ type NativeElement = HTMLElement & {
     | undefined;
   loading?: boolean;
   emptyLabel?: string;
+  label?: string;
+  gap?: string;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  orientation?: 'both' | 'horizontal' | 'vertical';
+  respectReducedMotion?: boolean;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
+  exclusiveExpand?: boolean;
+  expandedId?: string;
+  controlled?: boolean;
+  focusExpanded?: boolean;
+  filter?: string;
+  predicate?: ((card: HTMLElement) => boolean) | undefined;
+  filterMode?: 'hide' | 'dim';
+  announceResults?: boolean;
+  sortBy?: string;
+  comparator?: ((a: HTMLElement, b: HTMLElement) => number) | undefined;
+  sortDirection?: 'asc' | 'desc';
+  animateSort?: boolean;
+  stagger?: 'none' | 'enter' | 'exit' | 'both' | '';
+  staggerDelay?: number;
 };
 
 export const WarCardGroup = defineComponent({
   name: 'WarCardGroup',
   inheritAttrs: false,
   props: {
+    columns: Number,
+    columnBreakpoints: {
+      type: null as unknown as PropType<
+        Array<{ minWidth: number; columns: number }>
+      >,
+    },
+    virtual: { type: Boolean, default: undefined },
+    overscan: Number,
+    estimateSize: Number,
+    virtualHeight: String,
+    items: { type: null as unknown as PropType<unknown[]> },
+    renderItem: {
+      type: null as unknown as PropType<
+        ((item: unknown, index: number) => unknown) | undefined
+      >,
+    },
+    dragGroup: String,
+    acceptDrop: {
+      type: null as unknown as PropType<
+        ((card: HTMLElement, source: HTMLElement) => boolean) | undefined
+      >,
+    },
+    persistState: { type: Boolean, default: undefined },
+    storageKey: String,
+    storage: {
+      type: null as unknown as PropType<
+        | {
+            getItem(key: string): string | null;
+            setItem(key: string, value: string): void;
+            removeItem(key: string): void;
+          }
+        | undefined
+      >,
+    },
+    loading: { type: Boolean, default: undefined },
+    emptyLabel: String,
     label: String,
     gap: String,
     selectionMode: {
@@ -104,42 +140,6 @@ export const WarCardGroup = defineComponent({
       >,
     },
     staggerDelay: Number,
-    columns: Number,
-    columnBreakpoints: {
-      type: null as unknown as PropType<
-        Array<{ minWidth: number; columns: number }>
-      >,
-    },
-    virtual: { type: Boolean, default: undefined },
-    overscan: Number,
-    estimateSize: Number,
-    virtualHeight: String,
-    items: { type: null as unknown as PropType<unknown[]> },
-    renderItem: {
-      type: null as unknown as PropType<
-        ((item: unknown, index: number) => unknown) | undefined
-      >,
-    },
-    dragGroup: String,
-    acceptDrop: {
-      type: null as unknown as PropType<
-        ((card: HTMLElement, source: HTMLElement) => boolean) | undefined
-      >,
-    },
-    persistState: { type: Boolean, default: undefined },
-    storageKey: String,
-    storage: {
-      type: null as unknown as PropType<
-        | {
-            getItem(key: string): string | null;
-            setItem(key: string, value: string): void;
-            removeItem(key: string): void;
-          }
-        | undefined
-      >,
-    },
-    loading: { type: Boolean, default: undefined },
-    emptyLabel: String,
   },
   emits: {
     'group-expansion-change': (
@@ -200,6 +200,25 @@ export const WarCardGroup = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.columns !== undefined) node.columns = props.columns;
+        if (props.columnBreakpoints !== undefined)
+          node.columnBreakpoints = props.columnBreakpoints;
+        if (props.virtual !== undefined) node.virtual = props.virtual;
+        if (props.overscan !== undefined) node.overscan = props.overscan;
+        if (props.estimateSize !== undefined)
+          node.estimateSize = props.estimateSize;
+        if (props.virtualHeight !== undefined)
+          node.virtualHeight = props.virtualHeight;
+        if (props.items !== undefined) node.items = props.items;
+        if (props.renderItem !== undefined) node.renderItem = props.renderItem;
+        if (props.dragGroup !== undefined) node.dragGroup = props.dragGroup;
+        if (props.acceptDrop !== undefined) node.acceptDrop = props.acceptDrop;
+        if (props.persistState !== undefined)
+          node.persistState = props.persistState;
+        if (props.storageKey !== undefined) node.storageKey = props.storageKey;
+        if (props.storage !== undefined) node.storage = props.storage;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.emptyLabel !== undefined) node.emptyLabel = props.emptyLabel;
         if (props.label !== undefined) node.label = props.label;
         if (props.gap !== undefined) node.gap = props.gap;
         if (props.selectionMode !== undefined)
@@ -231,25 +250,6 @@ export const WarCardGroup = defineComponent({
         if (props.stagger !== undefined) node.stagger = props.stagger;
         if (props.staggerDelay !== undefined)
           node.staggerDelay = props.staggerDelay;
-        if (props.columns !== undefined) node.columns = props.columns;
-        if (props.columnBreakpoints !== undefined)
-          node.columnBreakpoints = props.columnBreakpoints;
-        if (props.virtual !== undefined) node.virtual = props.virtual;
-        if (props.overscan !== undefined) node.overscan = props.overscan;
-        if (props.estimateSize !== undefined)
-          node.estimateSize = props.estimateSize;
-        if (props.virtualHeight !== undefined)
-          node.virtualHeight = props.virtualHeight;
-        if (props.items !== undefined) node.items = props.items;
-        if (props.renderItem !== undefined) node.renderItem = props.renderItem;
-        if (props.dragGroup !== undefined) node.dragGroup = props.dragGroup;
-        if (props.acceptDrop !== undefined) node.acceptDrop = props.acceptDrop;
-        if (props.persistState !== undefined)
-          node.persistState = props.persistState;
-        if (props.storageKey !== undefined) node.storageKey = props.storageKey;
-        if (props.storage !== undefined) node.storage = props.storage;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.emptyLabel !== undefined) node.emptyLabel = props.emptyLabel;
       },
       { flush: 'post' },
     );

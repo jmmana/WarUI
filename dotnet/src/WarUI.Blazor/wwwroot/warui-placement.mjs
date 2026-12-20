@@ -1,4 +1,4 @@
-// packages/components/dist/components/alert/placement.js
+// packages/components/dist/components/alert/alert-placement-geometry.js
 var e = /* @__PURE__ */ new Map(), t = [
 	"position",
 	"z-index",
@@ -45,26 +45,27 @@ function r(e, t, n, r, i = !1) {
 		"start"
 	].find((e) => s[e]) ?? e;
 }
+// packages/components/dist/components/alert/alert-placement-controller.js
 var i = class {
 	host;
 	stackName = "";
-	touched = !1;
+	isTouched = !1;
 	origin;
-	moving = !1;
-	listening = !1;
+	hasMoving = !1;
+	isListening = !1;
 	constructor(e) {
 		this.host = e, e.addController(this);
 	}
 	get isMoving() {
-		return this.moving;
+		return this.hasMoving;
 	}
 	hostDisconnected() {
-		this.moving || (this.leaveStack(), this.listen(!1), this.origin?.remove(), this.origin = void 0);
+		this.hasMoving || (this.handleStack(), this.applyListen(!1), this.origin?.remove(), this.origin = void 0);
 	}
-	onViewport = () => this.host.requestUpdate();
-	listen(e) {
+	handleViewport = () => this.host.requestUpdate();
+	applyListen(e) {
 		let t = this.host.ownerDocument.defaultView;
-		t && e !== this.listening && (this.listening = e, t[e ? "addEventListener" : "removeEventListener"]("resize", this.onViewport));
+		t && e !== this.isListening && (this.isListening = e, t[e ? "addEventListener" : "removeEventListener"]("resize", this.handleViewport));
 	}
 	get effective() {
 		let { placement: e, placementBreakpoints: t } = this.host;
@@ -73,24 +74,24 @@ var i = class {
 		return r === void 0 ? e : t[r] ?? e;
 	}
 	hostUpdated() {
-		this.listen(!!this.host.placementBreakpoints), this.movePortal(), this.apply();
+		this.applyListen(!!this.host.placementBreakpoints), this.updatePortal(), this.apply();
 	}
-	movePortal() {
+	updatePortal() {
 		let e = this.host;
 		if (!e.isConnected) return;
 		let t = this.effective === "banner", r = e.portal || t && e.bannerTarget ? n(e, e.portal ? e.portalHost : e.bannerTarget) ?? (e.portal ? e.ownerDocument.body : null) : null;
-		this.moving = !0, r && e.parentNode !== r && !e.contains(r) ? (this.origin || (this.origin = e.ownerDocument.createComment("war-alert portal"), e.before(this.origin)), r.append(e)) : !r && this.origin && (this.origin.replaceWith(e), this.origin = void 0), this.moving = !1;
+		this.hasMoving = !0, r && e.parentNode !== r && !e.contains(r) ? (this.origin || (this.origin = e.ownerDocument.createComment("war-alert portal"), e.before(this.origin)), r.append(e)) : !r && this.origin && (this.origin.replaceWith(e), this.origin = void 0), this.hasMoving = !1;
 	}
-	leaveStack() {
+	handleStack() {
 		let t = e.get(this.stackName);
 		if (t) {
 			t.delete(this.host), this.stackName = "";
 			for (let e of t) e.requestUpdate();
 		}
 	}
-	stackedOffset() {
+	getStackedOffset() {
 		let t = this.host, n = t.stack ? `${t.stack}:${t.position}` : "";
-		if ((n !== this.stackName || !t.open) && (this.leaveStack(), n && t.open)) {
+		if ((n !== this.stackName || !t.open) && (this.handleStack(), n && t.open)) {
 			this.stackName = n;
 			let r = e.get(n) ?? /* @__PURE__ */ new Set();
 			e.set(n, r.add(t));
@@ -103,7 +104,7 @@ var i = class {
 		}
 		return r;
 	}
-	collisionOffset(e) {
+	getCollisionOffset(e) {
 		let { avoidCollisions: t, collisionPadding: n, ownerDocument: r } = this.host;
 		if (!t) return 0;
 		let i;
@@ -119,7 +120,7 @@ var i = class {
 		}, 0);
 	}
 	apply() {
-		let e = this.host, n = this.effective, r = {}, i = `${e.offset}px`, a = this.stackedOffset(), o = e.position.startsWith("bottom") ? "bottom" : "top", s = o === "top" ? "inset-block-start" : "inset-block-end", c = `${Math.max(e.offset, this.collisionOffset(o)) + a}px`;
+		let e = this.host, n = this.effective, r = {}, i = `${e.offset}px`, a = this.getStackedOffset(), o = e.position.startsWith("bottom") ? "bottom" : "top", s = o === "top" ? "inset-block-start" : "inset-block-end", c = `${Math.max(e.offset, this.getCollisionOffset(o)) + a}px`;
 		if (e.sticky && (r.position = "sticky", r["inset-block-start"] = i), e.fixed && (r.position = "fixed", r[s] = c, r["inset-inline-start"] = i, r["inset-inline-end"] = i), n === "banner" && (r["inline-size"] = "100%"), n === "toast") {
 			let t = e.position.split("-")[1];
 			r.position = "fixed", r[s] = c, r["max-inline-size"] = `calc(100% - ${e.offset * 2}px)`, r["inline-size"] = "22rem", t === "start" ? r["inset-inline-start"] = i : t === "end" ? r["inset-inline-end"] = i : (r["inset-inline-start"] = "50%", r.translate = e.matches(":dir(rtl)") ? "50%" : "-50%");
@@ -128,8 +129,8 @@ var i = class {
 			let t = `${e.safeAreaPadding}px`;
 			r["padding-block"] = `calc(env(safe-area-inset-top, 0px) + ${t}) calc(env(safe-area-inset-bottom, 0px) + ${t})`, r["padding-inline"] = `calc(env(safe-area-inset-left, 0px) + ${t}) calc(env(safe-area-inset-right, 0px) + ${t})`;
 		}
-		if (n === "contextual" && this.applyContextual(r), e.dataset.placement !== n && this.touched && (e.dataset.placement = n), t.filter((e) => r[e] !== void 0).length || this.touched) {
-			this.touched = !0, e.dataset.placement = n;
+		if (n === "contextual" && this.applyContextual(r), e.dataset.placement !== n && this.isTouched && (e.dataset.placement = n), t.filter((e) => r[e] !== void 0).length || this.isTouched) {
+			this.isTouched = !0, e.dataset.placement = n;
 			for (let n of t) {
 				let t = r[n];
 				t === void 0 ? e.style.removeProperty(n) : e.style.setProperty(n, t);

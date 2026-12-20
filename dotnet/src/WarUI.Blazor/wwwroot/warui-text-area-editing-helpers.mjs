@@ -410,88 +410,71 @@ function S(e, t, n, r = {}) {
 	};
 }
 // packages/components/dist/components/text-area/text-area-editing-text-shortcuts.js
-function C(e, n, r, i, a) {
-	let o = t(n, e.length), s = Math.max(o, t(r, e.length)), c = e.slice(o, s);
-	if (o >= i.length && e.slice(o - i.length, o) === i && e.slice(s, s + a.length) === a) return {
-		text: e.slice(0, o - i.length) + c + e.slice(s + a.length),
-		selectionStart: o - i.length,
-		selectionEnd: s - i.length
-	};
-	if (c.length >= i.length + a.length && c.startsWith(i) && c.endsWith(a)) {
-		let t = c.slice(i.length, c.length - a.length);
-		return {
-			text: e.slice(0, o) + t + e.slice(s),
-			selectionStart: o,
-			selectionEnd: o + t.length
-		};
-	}
-	let l = `${e.slice(0, o)}${i}${c}${a}${e.slice(s)}`;
-	return o === s ? {
-		text: l,
-		selectionStart: o + i.length,
-		selectionEnd: o + i.length
-	} : {
-		text: l,
-		selectionStart: o + i.length,
-		selectionEnd: s + i.length
+function C(e, t, n, r, i) {
+	if (t >= r.length && e.slice(t - r.length, t) === r && e.slice(n, n + i.length) === i) return {
+		text: e.slice(0, t - r.length) + e.slice(t, n) + e.slice(n + i.length),
+		selectionStart: t - r.length,
+		selectionEnd: n - r.length
 	};
 }
-function w(e, t, n) {
-	if (t !== n) return;
-	let r = e.lastIndexOf("\n", Math.max(0, t - 1)) + 1, i = e.slice(r, t), a = i.match(/^(\s*)([-*+])\s+\[([ xX])\]\s(.*)$/);
-	if (a) {
-		let [, i, o, , s] = a;
-		if (!s.trim() && (e[t] === "\n" || t === e.length)) return {
-			text: `${e.slice(0, r)}${e.slice(t)}`,
-			caret: r
-		};
-		let c = `\n${i}${o} [ ] `;
+function w(e, t, n, r, i) {
+	let a = e.slice(t, n);
+	if (a.length >= r.length + i.length && a.startsWith(r) && a.endsWith(i)) {
+		let o = a.slice(r.length, a.length - i.length);
 		return {
-			text: `${e.slice(0, t)}${c}${e.slice(n)}`,
-			caret: t + c.length
-		};
-	}
-	let o = i.match(/^(\s*)([-*+])\s(.*)$/);
-	if (o) {
-		let [, i, a, s] = o;
-		if (!s.trim() && (e[t] === "\n" || t === e.length)) return {
-			text: `${e.slice(0, r)}${e.slice(t)}`,
-			caret: r
-		};
-		let c = `\n${i}${a} `;
-		return {
-			text: `${e.slice(0, t)}${c}${e.slice(n)}`,
-			caret: t + c.length
-		};
-	}
-	let s = i.match(/^(\s*)(\d+)([.)])\s(.*)$/);
-	if (s) {
-		let [, i, a, o, c] = s;
-		if (!c.trim() && (e[t] === "\n" || t === e.length)) return {
-			text: `${e.slice(0, r)}${e.slice(t)}`,
-			caret: r
-		};
-		let l = `\n${i}${Number.parseInt(a, 10) + 1}${o} `;
-		return {
-			text: `${e.slice(0, t)}${l}${e.slice(n)}`,
-			caret: t + l.length
-		};
-	}
-	let c = i.match(/^(\s*>\s?)(.*)$/);
-	if (c) {
-		let [, i, a] = c;
-		if (!a.trim() && (e[t] === "\n" || t === e.length)) return {
-			text: `${e.slice(0, r)}${e.slice(t)}`,
-			caret: r
-		};
-		let o = `\n${i}`;
-		return {
-			text: `${e.slice(0, t)}${o}${e.slice(n)}`,
-			caret: t + o.length
+			text: e.slice(0, t) + o + e.slice(n),
+			selectionStart: t,
+			selectionEnd: t + o.length
 		};
 	}
 }
 function T(e, n, r, i, a) {
+	let o = t(n, e.length), s = Math.max(o, t(r, e.length)), c = e.slice(o, s), l = C(e, o, s, i, a) ?? w(e, o, s, i, a);
+	if (l) return l;
+	let u = `${e.slice(0, o)}${i}${c}${a}${e.slice(s)}`;
+	return o === s ? {
+		text: u,
+		selectionStart: o + i.length,
+		selectionEnd: o + i.length
+	} : {
+		text: u,
+		selectionStart: o + i.length,
+		selectionEnd: s + i.length
+	};
+}
+function E(e, t, n, r, i, a) {
+	return !i.trim() && (e[t] === "\n" || t === e.length) ? {
+		text: `${e.slice(0, r)}${e.slice(t)}`,
+		caret: r
+	} : {
+		text: `${e.slice(0, t)}${a}${e.slice(n)}`,
+		caret: t + a.length
+	};
+}
+function D(e, t, n) {
+	if (t !== n) return;
+	let r = e.lastIndexOf("\n", Math.max(0, t - 1)) + 1, i = e.slice(r, t), a = i.match(/^(\s*)([-*+])\s+\[([ xX])\]\s(.*)$/);
+	if (a) {
+		let [, i, o, , s] = a;
+		return E(e, t, n, r, s, `\n${i}${o} [ ] `);
+	}
+	let o = i.match(/^(\s*)([-*+])\s(.*)$/);
+	if (o) {
+		let [, i, a, s] = o;
+		return E(e, t, n, r, s, `\n${i}${a} `);
+	}
+	let s = i.match(/^(\s*)(\d+)([.)])\s(.*)$/);
+	if (s) {
+		let [, i, a, o, c] = s;
+		return E(e, t, n, r, c, `\n${i}${Number.parseInt(a, 10) + 1}${o} `);
+	}
+	let c = i.match(/^(\s*>\s?)(.*)$/);
+	if (c) {
+		let [, i, a] = c;
+		return E(e, t, n, r, a, `\n${i}`);
+	}
+}
+function O(e, n, r, i, a) {
 	let o = t(n, e.length), s = Math.max(o, t(r, e.length));
 	if (!a && o === s) {
 		let t = `${e.slice(0, o)}${i}${e.slice(s)}`, n = o + i.length;
@@ -503,7 +486,7 @@ function T(e, n, r, i, a) {
 	}
 	let c = e.lastIndexOf("\n", Math.max(0, o - 1)) + 1, l = e.indexOf("\n", s), u = l === -1 ? e.length : l, d = e.slice(c, u).split("\n"), f = 0, p = 0, m = d.map((e, t) => {
 		if (!a) return t === 0 && (f = i.length), p += i.length, `${i}${e}`;
-		let n = E(e, i);
+		let n = k(e, i);
 		return t === 0 && (f = -n), p -= n, e.slice(n);
 	}), h = e.slice(0, c) + m.join("\n") + e.slice(u), g = Math.max(c, o + f);
 	return {
@@ -512,13 +495,13 @@ function T(e, n, r, i, a) {
 		selectionEnd: Math.max(g, s + p)
 	};
 }
-function E(e, t) {
+function k(e, t) {
 	let n = 0;
 	return n = e.startsWith(t) ? t.length : e.startsWith("	") ? 1 : e.match(/^ {1,2}/)?.[0].length ?? 0, n;
 }
-function D(e, t) {
+function A(e, t) {
 	let n = e;
-	n = O(t, n);
+	n = j(t, n);
 	let r = !1;
 	if (typeof t.maxLength == "number" && Number.isFinite(t.maxLength) && t.maxLength >= 0) {
 		let e = Math.floor(t.maxLength);
@@ -533,7 +516,7 @@ function D(e, t) {
 		truncated: r
 	};
 }
-function O(e, t) {
+function j(e, t) {
 	if (e.stripHtml && (t = t.replace(/<[^>]+>/g, "")), e.stripControlChars !== !1 && (t = t.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\uFEFF]/g, "")), e.normalizeLineEndings) {
 		let n = e.normalizeLineEndings === "crlf" ? "\r\n" : "\n";
 		t = t.replace(/\r\n|\r|\n/g, n);
@@ -541,7 +524,7 @@ function O(e, t) {
 	return e.smartQuotesToPlain && (t = t.replace(/[\u201C\u201D\u00AB\u00BB\u201E]/g, "\"").replace(/[\u2018\u2019]/g, "'").replace(/\u2014/g, "--").replace(/\u2013/g, "-").replace(/\u2026/g, "...")), e.collapseWhitespace && (t = t.replace(/[^\S\r\n]+/g, " ").replace(/(\r?\n){3,}/g, "$1$1")), e.trim && (t = t.trim()), t;
 }
 // packages/components/dist/components/text-area/text-area-editing-typography.js
-function k(e) {
+function M(e) {
 	let t = e.split("-")[0]?.toLowerCase() ?? "en";
 	return t === "es" || t === "fr" ? {
 		doubleOpen: "«",
@@ -560,29 +543,20 @@ function k(e) {
 		singleClose: "’"
 	};
 }
-function A(e, t, n, r) {
+function N(e, t, n, r, i) {
+	let a = M(i), o = t.length === 0 || /[\s([{\-\u2013\u2014]/.test(t.at(-1)), s = e === "\"", c = o ? s ? a.doubleOpen : a.singleOpen : s ? a.doubleClose : a.singleClose;
+	return {
+		text: `${t}${c}${n}`,
+		caret: r,
+		start: r - 1,
+		original: e,
+		replaced: c
+	};
+}
+function P(e, t, n, r) {
 	if (t.length !== e.length + 1 || n < 1 || n > t.length) return;
-	let i = t[n - 1], a = t.slice(0, n - 1), o = t.slice(n), s = k(r);
-	if (i === "\"") {
-		let e = a.length === 0 || /[\s([{\-\u2013\u2014]/.test(a.at(-1)) ? s.doubleOpen : s.doubleClose;
-		return {
-			text: `${a}${e}${o}`,
-			caret: n,
-			start: n - 1,
-			original: "\"",
-			replaced: e
-		};
-	}
-	if (i === "'") {
-		let e = a.length === 0 || /[\s([{\-\u2013\u2014]/.test(a.at(-1)) ? s.singleOpen : s.singleClose;
-		return {
-			text: `${a}${e}${o}`,
-			caret: n,
-			start: n - 1,
-			original: "'",
-			replaced: e
-		};
-	}
+	let i = t[n - 1], a = t.slice(0, n - 1), o = t.slice(n);
+	if (i === "\"" || i === "'") return N(i, a, o, n, r);
 	if (i === "-" && a.endsWith("-")) {
 		let e = n - 2;
 		return {
@@ -604,11 +578,11 @@ function A(e, t, n, r) {
 		};
 	}
 }
-function j(e) {
+function F(e) {
 	return e.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
 }
-function M(e, t) {
-	let n = j(t);
+function I(e, t) {
+	let n = F(t);
 	if (n.length === 0) return !1;
 	let r = e.name.toLowerCase(), i = e.type.toLowerCase();
 	return n.some((e) => {
@@ -621,10 +595,10 @@ function M(e, t) {
 		return i === e;
 	});
 }
-function N(e) {
+function L(e) {
 	return e < 1024 ? `${e} B` : e < 1048576 ? `${Math.round(e / 1024)} KB` : `${(e / 1048576).toFixed(1)} MB`;
 }
-function P() {
+function R() {
 	return [
 		{
 			keys: "Ctrl/Cmd+B",
@@ -660,7 +634,7 @@ function P() {
 		}
 	];
 }
-function F(e, t, n, r, i) {
+function z(e, t, n, r, i) {
 	if (!e || i === "discrete" || e.groupKind !== i || r - e.timestamp > 600) return !1;
 	let a = t.length - e.value.length;
 	if (i === "insert" && a === 1) {
@@ -670,7 +644,7 @@ function F(e, t, n, r, i) {
 	return i === "delete" && a === -1 ? n === e.selectionStart - 1 || n === e.selectionStart : !1;
 }
 // packages/components/dist/components/text-area/text-area-editing-helpers.js
-var I = /* @__PURE__ */ e({
+var B = /* @__PURE__ */ e({
 	DEFAULT_DROP_MAX_BYTES: () => r,
 	DEFAULT_HISTORY_LIMIT: () => 100,
 	EMOJI_SKIN_TONES: () => o,
@@ -680,32 +654,32 @@ var I = /* @__PURE__ */ e({
 	WAR_TEXT_AREA_EMOJIS: () => s,
 	applyShortcodeAtCaret: () => _,
 	applySkinTone: () => h,
-	applySmartTypography: () => A,
-	applyWrapShortcut: () => C,
-	cleanPastedText: () => D,
-	continueListOnEnter: () => w,
+	applySmartTypography: () => P,
+	applyWrapShortcut: () => T,
+	cleanPastedText: () => A,
+	continueListOnEnter: () => D,
 	detectMentionTrigger: () => f,
 	expandSnippetBody: () => v,
 	filterEmojis: () => g,
 	filterMentionItems: () => p,
 	findTextMatches: () => x,
-	formatByteSize: () => N,
+	formatByteSize: () => L,
 	getFilteredEmojis: () => g,
-	getFormattingShortcutDocs: () => P,
+	getFormattingShortcutDocs: () => R,
 	getNormalizedMentionTriggers: () => d,
 	getReconciledMentionTokens: () => m,
-	getTypographyQuotePair: () => k,
-	indentSelectedLines: () => T,
-	isAcceptedDropFile: () => M,
+	getTypographyQuotePair: () => M,
+	indentSelectedLines: () => O,
+	isAcceptedDropFile: () => I,
 	matchSnippetShortcut: () => y,
 	normalizeHistoryLimit: () => c,
 	normalizeHistoryProgrammatic: () => l,
 	normalizeMentionTriggers: () => d,
 	normalizeTabBehavior: () => u,
-	parseAcceptTokens: () => j,
+	parseAcceptTokens: () => F,
 	reconcileMentionTokens: () => m,
 	replaceAllTextMatches: () => S,
 	replaceShortcodeAtCaret: () => _,
-	shouldCoalesceHistoryEdit: () => F
+	shouldCoalesceHistoryEdit: () => z
 });
-export { u as C, a as D, n as E, f as S, r as T, p as _, M as a, c as b, D as c, x as d, _ as f, y as g, v as h, P as i, w as l, g as m, A as n, T as o, h as p, N as r, C as s, I as t, S as u, d as v, o as w, l as x, m as y };
+export { u as C, a as D, n as E, f as S, r as T, p as _, I as a, c as b, A as c, x as d, _ as f, y as g, v as h, R as i, D as l, g as m, P as n, O as o, h as p, L as r, T as s, B as t, S as u, d as v, o as w, l as x, m as y };

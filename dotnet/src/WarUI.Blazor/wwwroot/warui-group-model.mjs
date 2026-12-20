@@ -1,5 +1,5 @@
 import { n as e } from "./warui-options.mjs";
-// ../gemini-lote3/packages/core/dist/listbox/group-model.js
+// packages/core/dist/listbox/group-model.js
 var t = "\0fallback", n = class {
 	config;
 	collapsed = /* @__PURE__ */ new Set();

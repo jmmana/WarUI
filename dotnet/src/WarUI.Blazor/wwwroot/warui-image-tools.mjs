@@ -1,87 +1,102 @@
+// packages/components/dist/components/image-comparer/image-tiff-reader.js
+function e(e, t) {
+	let n = e.getUint16(t) === 18761, r = (r) => e.getUint16(t + r, n), i = (r) => e.getUint32(t + r, n);
+	return {
+		u16: r,
+		u32: i,
+		text: (n, r) => {
+			let a = r > 4 ? i(n + 8) : n + 8, o = "";
+			for (let n = 0; n < r - 1; n++) o += String.fromCharCode(e.getUint8(t + a + n));
+			return o.trim();
+		},
+		rational: (e, t) => i(e + t * 8) / (i(e + t * 8 + 4) || 1),
+		entries: (e) => Array.from({ length: r(e) }, (t, n) => {
+			let a = e + 2 + n * 12;
+			return {
+				tag: r(a),
+				type: r(a + 2),
+				count: i(a + 4),
+				o: a
+			};
+		})
+	};
+}
+function t(e, t, n, r) {
+	let { u32: i, text: a, rational: o, entries: s } = n, c = {};
+	for (let n of s(r)) if (n.tag === 1 || n.tag === 3) c[n.tag] = a(n.o, 2).slice(0, 1) || String.fromCharCode(e.getUint8(t + n.o + 8));
+	else if (n.tag === 2 || n.tag === 4) {
+		let e = i(n.o + 8);
+		c[n.tag] = [
+			0,
+			1,
+			2
+		].map((t) => o(e, t));
+	}
+	let l = (e) => Array.isArray(e) ? e[0] + e[1] / 60 + e[2] / 3600 : NaN, u = l(c[2]) * (c[1] === "S" ? -1 : 1), d = l(c[4]) * (c[3] === "W" ? -1 : 1);
+	if (Number.isFinite(u) && Number.isFinite(d)) return `${u.toFixed(5)}, ${d.toFixed(5)}`;
+}
 // packages/components/dist/components/image-comparer/image-tools.js
-var e = {
+var n = {
 	ffd8ff: "image/jpeg",
 	"89504e": "image/png",
 	474946: "image/gif",
 	524946: "image/webp"
 };
-function t(t) {
-	return e[[...t.slice(0, 3)].map((e) => e.toString(16).padStart(2, "0")).join("")];
+function r(e) {
+	return n[[...e.slice(0, 3)].map((e) => e.toString(16).padStart(2, "0")).join("")];
 }
-function n(e) {
+function i(e) {
 	let t = new DataView(e), n = {};
 	try {
 		if (t.getUint16(0) !== 65496) return n;
 		let e = 2;
 		for (; e + 4 < t.byteLength;) {
-			let i = t.getUint16(e), a = t.getUint16(e + 2);
-			if (i === 65505 && t.getUint32(e + 4) === 0x45786966) {
-				r(t, e + 10, n);
+			let r = t.getUint16(e), i = t.getUint16(e + 2);
+			if (r === 65505 && t.getUint32(e + 4) === 0x45786966) {
+				a(t, e + 10, n);
 				break;
 			}
-			if ((i & 65280) != 65280) break;
-			e += 2 + a;
+			if ((r & 65280) != 65280) break;
+			e += 2 + i;
 		}
 	} catch {
 		return {};
 	}
 	return n;
 }
-function r(e, t, n) {
-	let r = e.getUint16(t) === 18761, i = (n) => e.getUint16(t + n, r), a = (n) => e.getUint32(t + n, r), o = (n, r) => {
-		let i = r > 4 ? a(n + 8) : n + 8, o = "";
-		for (let n = 0; n < r - 1; n++) o += String.fromCharCode(e.getUint8(t + i + n));
-		return o.trim();
-	}, s = (e, t) => a(e + t * 8) / (a(e + t * 8 + 4) || 1), c = (e) => Array.from({ length: i(e) }, (t, n) => {
-		let r = e + 2 + n * 12;
-		return {
-			tag: i(r),
-			type: i(r + 2),
-			count: a(r + 4),
-			o: r
-		};
-	}), l = "", u = "", d = 0, f = 0;
-	for (let e of c(a(4))) e.tag === 271 ? l = o(e.o, e.count) : e.tag === 272 ? u = o(e.o, e.count) : e.tag === 274 ? n.orientation = i(e.o + 8) : e.tag === 306 ? n.taken = o(e.o, e.count) : e.tag === 34853 ? d = a(e.o + 8) : e.tag === 34665 && (f = a(e.o + 8));
-	if ((l || u) && (n.camera = [l, u].filter(Boolean).join(" ")), f) for (let e of c(f)) e.tag === 40962 && (n.width = e.type === 3 ? i(e.o + 8) : a(e.o + 8)), e.tag === 40963 && (n.height = e.type === 3 ? i(e.o + 8) : a(e.o + 8));
-	if (d) {
-		let r = {};
-		for (let n of c(d)) if (n.tag === 1 || n.tag === 3) r[n.tag] = o(n.o, 2).slice(0, 1) || String.fromCharCode(e.getUint8(t + n.o + 8));
-		else if (n.tag === 2 || n.tag === 4) {
-			let e = a(n.o + 8);
-			r[n.tag] = [
-				0,
-				1,
-				2
-			].map((t) => s(e, t));
-		}
-		let i = (e) => Array.isArray(e) ? e[0] + e[1] / 60 + e[2] / 3600 : NaN, l = i(r[2]) * (r[1] === "S" ? -1 : 1), u = i(r[4]) * (r[3] === "W" ? -1 : 1);
-		Number.isFinite(l) && Number.isFinite(u) && (n.location = `${l.toFixed(5)}, ${u.toFixed(5)}`);
+function a(n, r, i) {
+	let a = e(n, r), { u16: o, u32: s, text: c, entries: l } = a, u = "", d = "", f = 0, p = 0;
+	for (let e of l(s(4))) e.tag === 271 ? u = c(e.o, e.count) : e.tag === 272 ? d = c(e.o, e.count) : e.tag === 274 ? i.orientation = o(e.o + 8) : e.tag === 306 ? i.taken = c(e.o, e.count) : e.tag === 34853 ? f = s(e.o + 8) : e.tag === 34665 && (p = s(e.o + 8));
+	if ((u || d) && (i.camera = [u, d].filter(Boolean).join(" ")), p) for (let e of l(p)) e.tag === 40962 && (i.width = e.type === 3 ? o(e.o + 8) : s(e.o + 8)), e.tag === 40963 && (i.height = e.type === 3 ? o(e.o + 8) : s(e.o + 8));
+	if (f) {
+		let e = t(n, r, a, f);
+		e && (i.location = e);
 	}
 }
-var i = [
+var o = [
 	"location",
 	"camera",
 	"taken"
 ];
-function a(e, t, n) {
-	return Object.entries(e).filter(([e, r]) => r !== void 0 && (!t.length || t.includes(e)) && !(n && i.includes(e))).map(([e, t]) => [e, String(t)]);
+function s(e, t, n) {
+	return Object.entries(e).filter(([e, r]) => r !== void 0 && (!t.length || t.includes(e)) && !(n && o.includes(e))).map(([e, t]) => [e, String(t)]);
 }
-function o(e) {
+function c(e) {
 	let t = [];
 	for (let n = 0; n < 64; n++) t.push(.299 * e[n * 4] + .587 * e[n * 4 + 1] + .114 * e[n * 4 + 2]);
 	let n = t.reduce((e, t) => e + t, 0) / 64;
 	return t.map((e) => e >= n ? "1" : "0").join("");
 }
-var s = (e, t) => {
+var l = (e, t) => {
 	let n = 0;
 	for (let r = 0; r < e.length; r++) e[r] === t[r] && n++;
 	return n / (e.length || 1);
-}, c = (e) => Math.max(1, Math.ceil(Math.log2(Math.max(e.width, e.height) / e.tileSize)) + 1);
-function l(e, t, n) {
+}, u = (e) => Math.max(1, Math.ceil(Math.log2(Math.max(e.width, e.height) / e.tileSize)) + 1);
+function d(e, t, n) {
 	let r = e.width / (t * n) || 1;
-	return Math.min(c(e) - 1, Math.max(0, Math.floor(Math.log2(r))));
+	return Math.min(u(e) - 1, Math.max(0, Math.floor(Math.log2(r))));
 }
-function u(e, t, n) {
+function f(e, t, n) {
 	let r = 2 ** t, i = e.tileSize * r, a = Math.ceil(e.width / i), o = Math.ceil(e.height / i), s = (e, t) => Math.max(0, Math.min(t - 1, Math.floor(e * t))), c = [];
 	for (let r = s(n.y0, o); r <= s(n.y1, o); r++) for (let o = s(n.x0, a); o <= s(n.x1, a); o++) c.push({
 		level: t,
@@ -95,7 +110,7 @@ function u(e, t, n) {
 	});
 	return c;
 }
-var d = class {
+var p = class {
 	limit;
 	map = /* @__PURE__ */ new Map();
 	constructor(e) {
@@ -115,7 +130,7 @@ var d = class {
 		}
 	}
 };
-function f(e) {
+function m(e) {
 	let [t = 0, n = 0, r = 0, i = 255] = Array.from(e);
 	return {
 		hex: `#${[
@@ -126,21 +141,21 @@ function f(e) {
 		css: `rgba(${t}, ${n}, ${r}, ${Math.round(i / 255 * 100) / 100})`
 	};
 }
-function p(e, t, n, r, i = 96) {
-	let a = e.width / e.height, o = Math.min(t.width, t.height * a), s = o / a, d = {
+function h(e, t, n, r, i = 96) {
+	let a = e.width / e.height, o = Math.min(t.width, t.height * a), s = o / a, c = {
 		x0: Math.max(0, .5 + (-t.width / 2 - r.x) / (n * o)),
 		x1: Math.min(1, .5 + (t.width / 2 - r.x) / (n * o)),
 		y0: Math.max(0, .5 + (-t.height / 2 - r.y) / (n * s)),
 		y1: Math.min(1, .5 + (t.height / 2 - r.y) / (n * s))
-	}, f = l(e, o, n), p = c(e) - 1;
+	}, l = d(e, o, n), p = u(e) - 1;
 	return {
-		level: f,
-		tiles: [...u(e, p, {
+		level: l,
+		tiles: [...f(e, p, {
 			x0: 0,
 			y0: 0,
 			x1: 1,
 			y1: 1
-		}), ...f < p ? u(e, f, d) : []].slice(0, i)
+		}), ...l < p ? f(e, l, c) : []].slice(0, i)
 	};
 }
-export { a, s as c, u as d, l as i, t as l, o as n, f as o, p as r, n as s, d as t, c as u };
+export { s as a, l as c, f as d, d as i, r as l, c as n, m as o, h as r, i as s, p as t, u };

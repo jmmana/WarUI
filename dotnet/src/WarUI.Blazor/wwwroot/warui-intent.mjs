@@ -1,6 +1,6 @@
 import { r as e } from "./warui-lit.mjs";
 import { t } from "./warui-attributes.mjs";
-import { i as n } from "./warui-features.mjs";
+import { a as n } from "./warui-features.mjs";
 import { i as r } from "./warui-variants.mjs";
 import { t as i } from "./warui-get-registered-intent.mjs";
 import { t as a } from "./warui-get-closest-option.mjs";
@@ -73,35 +73,37 @@ function h(e) {
 	let { intent: t, tone: n, variant: r } = e;
 	return t === void 0 ? n !== void 0 && m(n) ? n : r === "secondary" || r === "danger" ? r : "primary" : m(t) || i(t) !== void 0 ? t : t === "custom" ? s(e.customColor) ? "custom" : "neutral" : "primary";
 }
-function g(e) {
-	let f = () => e.requestUpdate();
+function g(e, t) {
+	let n = e.intent;
+	if (t.has("intent") && n !== void 0 && !m(n) && n !== "custom" && i(n) === void 0) {
+		let t = a(n, c) ?? "primary";
+		l(e, {
+			code: "invalid-intent",
+			prop: "intent",
+			value: n,
+			suggestion: t,
+			message: `unknown intent "${n}", falling back to "primary". Did you mean "${t}"?`
+		});
+	}
+	(t.has("intent") || t.has("customColor")) && n === "custom" && !s(e.customColor) && l(e, {
+		code: "missing-custom-color",
+		prop: "customColor",
+		value: String(e.customColor ?? ""),
+		suggestion: "neutral",
+		message: "intent=\"custom\" requires a valid custom-color; falling back to \"neutral\"."
+	});
+}
+function _(e) {
+	let a = () => e.requestUpdate();
 	return {
 		hostConnected() {
-			o.addEventListener("change", f);
+			o.addEventListener("change", a);
 		},
 		hostDisconnected() {
-			o.removeEventListener("change", f);
+			o.removeEventListener("change", a);
 		},
 		willUpdate(t) {
-			d(e, t, "tone", r, void 0);
-			let n = e.intent;
-			if (t.has("intent") && n !== void 0 && !m(n) && n !== "custom" && i(n) === void 0) {
-				let t = a(n, c) ?? "primary";
-				l(e, {
-					code: "invalid-intent",
-					prop: "intent",
-					value: n,
-					suggestion: t,
-					message: `unknown intent "${n}", falling back to "primary". Did you mean "${t}"?`
-				});
-			}
-			(t.has("intent") || t.has("customColor")) && n === "custom" && !s(e.customColor) && l(e, {
-				code: "missing-custom-color",
-				prop: "customColor",
-				value: String(e.customColor ?? ""),
-				suggestion: "neutral",
-				message: "intent=\"custom\" requires a valid custom-color; falling back to \"neutral\"."
-			});
+			d(e, t, "tone", r, void 0), g(e, t);
 		},
 		updated() {
 			let r = h(e);
@@ -109,4 +111,4 @@ function g(e) {
 		}
 	};
 }
-export { g as createController, m as isBuiltinIntent, h as resolveIntent, p as styles };
+export { _ as createController, m as isBuiltinIntent, h as resolveIntent, p as styles };

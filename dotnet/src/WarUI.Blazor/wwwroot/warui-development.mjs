@@ -22,13 +22,16 @@ function a(e, t, n, r) {
 		message: r
 	}, t);
 }
-function o(e) {
+function o(e, t) {
+	e.iconOnly && e.dot && !e.dotLabel && a(e, "dot-missing-label", "dotLabel", "dot on an icon-only button requires dotLabel."), e.imageSrc && !t && !e.imageAlt && !e.textContent?.trim() && a(e, "image-missing-name", "imageAlt", "image content without a label requires aria-label or imageAlt."), e.caret && !e.hasPopup && a(e, "caret-missing-popup", "hasPopup", "caret requires has-popup so the popup is announced."), e.querySelector("[slot] :is(a[href],button,input,select,textarea,[tabindex]), [slot]:is(a[href],button,input,select,textarea,[tabindex])") && a(e, "focusable-slot-content", "slot", "button slots must not contain focusable elements.");
+}
+function s(e) {
 	let t = !!(e.label.trim() || e.getAttribute("aria-label")?.trim() || e.getAttribute("aria-labelledby")?.trim());
 	e.iconOnly && !t && e.a11yWarnings && a(e, "icon-only-missing-name", "aria-label", "icon-only buttons require an accessible name via label, aria-label or aria-labelledby.");
 	let n = (e.label || e.getAttribute("aria-label") || "").trim().toLowerCase(), r = (e.textContent ?? "").replace(/\s+/g, " ").trim().toLowerCase();
-	!e.iconOnly && n && r && !n.includes(r) && a(e, "label-not-in-name", "aria-label", "the accessible name must contain the visible label (WCAG 2.5.3)."), e.iconOnly && e.dot && !e.dotLabel && a(e, "dot-missing-label", "dotLabel", "dot on an icon-only button requires dotLabel."), e.imageSrc && !t && !e.imageAlt && !e.textContent?.trim() && a(e, "image-missing-name", "imageAlt", "image content without a label requires aria-label or imageAlt."), e.caret && !e.hasPopup && a(e, "caret-missing-popup", "hasPopup", "caret requires has-popup so the popup is announced."), e.querySelector("[slot] :is(a[href],button,input,select,textarea,[tabindex]), [slot]:is(a[href],button,input,select,textarea,[tabindex])") && a(e, "focusable-slot-content", "slot", "button slots must not contain focusable elements.");
+	!e.iconOnly && n && r && !n.includes(r) && a(e, "label-not-in-name", "aria-label", "the accessible name must contain the visible label (WCAG 2.5.3)."), o(e, t);
 }
-function s(e) {
+function c(e) {
 	let t = [
 		[
 			e.download !== void 0 && !e.href,
@@ -63,9 +66,9 @@ function s(e) {
 	];
 	for (let [n, r, i, o] of t) n && a(e, r, i, `${o} (${r}) https://ui.warlockcode.com/components/button#${r}`);
 }
-function c(e) {
+function l(e) {
 	return { updated() {
-		n(e) && (o(e), s(e));
+		n(e) && (s(e), c(e));
 	} };
 }
-export { c as createController, o as emitContentWarnings, s as emitMisuseWarnings, i as emitWarning };
+export { l as createController, s as emitContentWarnings, c as emitMisuseWarnings, i as emitWarning };

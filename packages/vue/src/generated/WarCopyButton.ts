@@ -8,45 +8,116 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  value?: string;
-  for?: string | Element | null | undefined;
-  from?: string;
-  allowPassword?: boolean;
-  format?: 'text' | 'html' | 'tsv' | 'csv' | 'image';
-  html?: string;
-  noSanitize?: boolean;
-  remoteImages?: boolean;
-  image?: string | Element | Blob | null | undefined;
-  delimiter?: string;
-  noFormulaGuard?: boolean;
-  strip?: string;
-  trim?: boolean;
-  language?: string;
-  separator?: string;
-  unique?: boolean;
-  url?: string;
-  currentUrl?: boolean;
-  removeParams?: string;
-  keepHash?: boolean;
-  copySelection?: boolean;
-  maxLength?: number;
-  maxBytes?: number;
-  timeout?: number;
-  allowEmpty?: boolean;
-  noFallback?: boolean;
-  fallback?: 'auto' | 'legacy' | 'manual' | 'none';
-  mask?: boolean | 'auto' | 'all' | 'last4' | 'edges';
-  clearAfter?: number;
-  confirm?:
-    | boolean
-    | string
+  tokens?: Readonly<Record<string, string>> | undefined;
+  isolate?: boolean;
+  values?: readonly unknown[] | undefined;
+  rows?: readonly unknown[][] | undefined;
+  params?: Readonly<Record<string, string>> | undefined;
+  getValue?:
+    | ((context: { signal: AbortSignal }) => string | Promise<string>)
+    | undefined;
+  transform?: ((text: string) => string | Promise<string>) | undefined;
+  beforeCopy?:
     | ((context: {
+        value: string;
+        text: string;
+        html?: string;
         format: string;
         source: string;
+        language: string;
+        signal: AbortSignal;
+      }) => unknown)
+    | undefined;
+  interaction?:
+    | ((detail: {
+        action: string;
+        result?: string;
+        format: string;
+        method?: string;
+        source?: string;
+        reason?: string;
+        trigger: string;
         sensitive: boolean;
+        length?: number;
         itemId?: string;
-      }) => boolean | Promise<boolean>);
-  shortcut?: string;
+        sequence: number;
+        timestamp: number;
+      }) => void)
+    | undefined;
+  storage?: Storage | null | undefined;
+  clipboard?:
+    | {
+        writeText(text: string): Promise<void>;
+        write?(items: ClipboardItem[]): Promise<void>;
+        readText?(): Promise<string>;
+      }
+    | undefined;
+  errorMessages?: Partial<Record<string, string>> | undefined;
+  customPalette?:
+    | {
+        name: string;
+        kind: string;
+        colorBlindSafe: boolean;
+        colors: readonly string[];
+      }
+    | undefined;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  lazyFeatureLoader?: ((feature: string) => Promise<unknown>) | undefined;
+  locale?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  numberingSystem?: string | undefined;
+  date?: string | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  numericValue?: number | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none';
+  abbreviate?: number | undefined;
+  truncateMiddle?: number | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: string | undefined;
+  sortValues?: boolean;
+  collator?: Intl.CollatorOptions | undefined;
+  messages?: Readonly<Record<string, unknown>> | undefined;
+  announceLevel?: 'off' | 'brief' | 'verbose';
+  textAlternative?: 'none' | 'assistive' | 'visible';
+  tooltip?: string;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  itemPosition?: number | undefined;
+  itemCount?: number | undefined;
+  itemRole?: 'button' | 'menuitem' | 'option' | 'radio' | 'tab' | undefined;
+  forcedPreview?: boolean;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'none' | 'uniform' | 'head-tail' | 'window';
+  windowing?: boolean;
+  windowStart?: number;
+  animateUpdates?: boolean;
+  paused?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  emptyMessage?: string;
+  invalid?: boolean;
+  invalidContent?: string;
+  partial?: boolean;
+  resizeMode?: 'auto' | 'compact' | 'full' | 'none';
+  minSize?: number;
+  testHooks?: boolean;
+  fixedLocale?: string;
+  diagnosticsEnabled?: boolean;
   persistKey?: string;
   items?:
     | readonly {
@@ -134,180 +205,235 @@ type NativeElement = HTMLElement & {
   palette?: 'blues' | 'orange-blue' | 'okabe-ito' | 'brand' | undefined;
   fontScale?: number | undefined;
   nonce?: string;
-  renderBudget?: number;
-  maxPoints?: number;
-  sampling?: 'none' | 'uniform' | 'head-tail' | 'window';
-  windowing?: boolean;
-  windowStart?: number;
-  animateUpdates?: boolean;
-  paused?: boolean;
-  lazyParts?: boolean;
-  sharedObservers?: boolean;
-  lazy?: boolean;
-  emptyMessage?: string;
-  invalid?: boolean;
-  invalidContent?: string;
-  partial?: boolean;
-  resizeMode?: 'auto' | 'compact' | 'full' | 'none';
-  minSize?: number;
-  testHooks?: boolean;
-  fixedLocale?: string;
-  diagnosticsEnabled?: boolean;
-  announceLevel?: 'off' | 'brief' | 'verbose';
-  textAlternative?: 'none' | 'assistive' | 'visible';
-  tooltip?: string;
-  showOnFocus?: boolean;
-  motion?: 'auto' | 'reduce' | 'full';
-  touchTargets?: boolean;
-  itemPosition?: number | undefined;
-  itemCount?: number | undefined;
-  itemRole?: 'button' | 'menuitem' | 'option' | 'radio' | 'tab' | undefined;
-  forcedPreview?: boolean;
-  locale?: string | undefined;
-  numberFormat?: Intl.NumberFormatOptions | undefined;
-  numberingSystem?: string | undefined;
-  date?: string | undefined;
-  dateFormat?: Intl.DateTimeFormatOptions | undefined;
-  calendar?: string | undefined;
-  timeZone?: string | undefined;
-  currency?: string | undefined;
-  unit?: string | undefined;
-  unitSystem?: 'metric' | 'imperial' | undefined;
-  numericValue?: number | undefined;
-  bidi?: 'isolate' | 'plaintext' | 'none';
-  abbreviate?: number | undefined;
-  truncateMiddle?: number | undefined;
-  pseudoLocale?: boolean;
-  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
-  lineHeight?: string | undefined;
-  sortValues?: boolean;
-  collator?: Intl.CollatorOptions | undefined;
-  messages?: Readonly<Record<string, unknown>> | undefined;
-  values?: readonly unknown[] | undefined;
-  rows?: readonly unknown[][] | undefined;
-  params?: Readonly<Record<string, string>> | undefined;
-  getValue?:
-    | ((context: { signal: AbortSignal }) => string | Promise<string>)
-    | undefined;
-  transform?: ((text: string) => string | Promise<string>) | undefined;
-  beforeCopy?:
+  value?: string;
+  for?: string | Element | null | undefined;
+  from?: string;
+  allowPassword?: boolean;
+  format?: 'text' | 'html' | 'tsv' | 'csv' | 'image';
+  html?: string;
+  noSanitize?: boolean;
+  remoteImages?: boolean;
+  image?: string | Element | Blob | null | undefined;
+  delimiter?: string;
+  noFormulaGuard?: boolean;
+  strip?: string;
+  trim?: boolean;
+  language?: string;
+  separator?: string;
+  unique?: boolean;
+  url?: string;
+  currentUrl?: boolean;
+  removeParams?: string;
+  keepHash?: boolean;
+  copySelection?: boolean;
+  maxLength?: number;
+  maxBytes?: number;
+  timeout?: number;
+  allowEmpty?: boolean;
+  noFallback?: boolean;
+  fallback?: 'auto' | 'legacy' | 'manual' | 'none';
+  mask?: boolean | 'auto' | 'all' | 'last4' | 'edges';
+  clearAfter?: number;
+  confirm?:
+    | boolean
+    | string
     | ((context: {
-        value: string;
-        text: string;
-        html?: string;
         format: string;
         source: string;
-        language: string;
-        signal: AbortSignal;
-      }) => unknown)
-    | undefined;
-  interaction?:
-    | ((detail: {
-        action: string;
-        result?: string;
-        format: string;
-        method?: string;
-        source?: string;
-        reason?: string;
-        trigger: string;
         sensitive: boolean;
-        length?: number;
         itemId?: string;
-        sequence: number;
-        timestamp: number;
-      }) => void)
-    | undefined;
-  storage?: Storage | null | undefined;
-  clipboard?:
-    | {
-        writeText(text: string): Promise<void>;
-        write?(items: ClipboardItem[]): Promise<void>;
-        readText?(): Promise<string>;
-      }
-    | undefined;
-  errorMessages?: Partial<Record<string, string>> | undefined;
-  tokens?: Readonly<Record<string, string>> | undefined;
-  customPalette?:
-    | {
-        name: string;
-        kind: string;
-        colorBlindSafe: boolean;
-        colors: readonly string[];
-      }
-    | undefined;
-  clock?:
-    | {
-        now(): number;
-        setTimeout(callback: () => void, delay: number): unknown;
-        clearTimeout(handle: unknown): void;
-      }
-    | undefined;
-  lazyFeatureLoader?: ((feature: string) => Promise<unknown>) | undefined;
-  isolate?: boolean;
+      }) => boolean | Promise<boolean>);
+  shortcut?: string;
 };
 
 export const WarCopyButton = defineComponent({
   name: 'WarCopyButton',
   inheritAttrs: false,
   props: {
-    value: String,
-    for: {
-      type: null as unknown as PropType<string | Element | null | undefined>,
-    },
-    from: String,
-    allowPassword: { type: Boolean, default: undefined },
-    format: {
+    tokens: {
       type: null as unknown as PropType<
-        'text' | 'html' | 'tsv' | 'csv' | 'image'
+        Readonly<Record<string, string>> | undefined
       >,
     },
-    html: String,
-    noSanitize: { type: Boolean, default: undefined },
-    remoteImages: { type: Boolean, default: undefined },
-    image: {
+    isolate: { type: Boolean, default: undefined },
+    values: {
+      type: null as unknown as PropType<readonly unknown[] | undefined>,
+    },
+    rows: {
+      type: null as unknown as PropType<readonly unknown[][] | undefined>,
+    },
+    params: {
       type: null as unknown as PropType<
-        string | Element | Blob | null | undefined
+        Readonly<Record<string, string>> | undefined
       >,
     },
-    delimiter: String,
-    noFormulaGuard: { type: Boolean, default: undefined },
-    strip: String,
-    trim: { type: Boolean, default: undefined },
-    language: String,
-    separator: String,
-    unique: { type: Boolean, default: undefined },
-    url: String,
-    currentUrl: { type: Boolean, default: undefined },
-    removeParams: String,
-    keepHash: { type: Boolean, default: undefined },
-    copySelection: { type: Boolean, default: undefined },
-    maxLength: Number,
-    maxBytes: Number,
-    timeout: Number,
-    allowEmpty: { type: Boolean, default: undefined },
-    noFallback: { type: Boolean, default: undefined },
-    fallback: {
-      type: null as unknown as PropType<'auto' | 'legacy' | 'manual' | 'none'>,
-    },
-    mask: {
+    getValue: {
       type: null as unknown as PropType<
-        boolean | 'auto' | 'all' | 'last4' | 'edges'
+        | ((context: { signal: AbortSignal }) => string | Promise<string>)
+        | undefined
       >,
     },
-    clearAfter: Number,
-    confirm: {
+    transform: {
       type: null as unknown as PropType<
-        | boolean
-        | string
+        ((text: string) => string | Promise<string>) | undefined
+      >,
+    },
+    beforeCopy: {
+      type: null as unknown as PropType<
         | ((context: {
+            value: string;
+            text: string;
+            html?: string;
             format: string;
             source: string;
-            sensitive: boolean;
-            itemId?: string;
-          }) => boolean | Promise<boolean>)
+            language: string;
+            signal: AbortSignal;
+          }) => unknown)
+        | undefined
       >,
     },
-    shortcut: String,
+    interaction: {
+      type: null as unknown as PropType<
+        | ((detail: {
+            action: string;
+            result?: string;
+            format: string;
+            method?: string;
+            source?: string;
+            reason?: string;
+            trigger: string;
+            sensitive: boolean;
+            length?: number;
+            itemId?: string;
+            sequence: number;
+            timestamp: number;
+          }) => void)
+        | undefined
+      >,
+    },
+    storage: { type: null as unknown as PropType<Storage | null | undefined> },
+    clipboard: {
+      type: null as unknown as PropType<
+        | {
+            writeText(text: string): Promise<void>;
+            write?(items: ClipboardItem[]): Promise<void>;
+            readText?(): Promise<string>;
+          }
+        | undefined
+      >,
+    },
+    errorMessages: {
+      type: null as unknown as PropType<
+        Partial<Record<string, string>> | undefined
+      >,
+    },
+    customPalette: {
+      type: null as unknown as PropType<
+        | {
+            name: string;
+            kind: string;
+            colorBlindSafe: boolean;
+            colors: readonly string[];
+          }
+        | undefined
+      >,
+    },
+    clock: {
+      type: null as unknown as PropType<
+        | {
+            now(): number;
+            setTimeout(callback: () => void, delay: number): unknown;
+            clearTimeout(handle: unknown): void;
+          }
+        | undefined
+      >,
+    },
+    lazyFeatureLoader: {
+      type: null as unknown as PropType<
+        ((feature: string) => Promise<unknown>) | undefined
+      >,
+    },
+    locale: { type: null as unknown as PropType<string | undefined> },
+    numberFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
+    },
+    numberingSystem: { type: null as unknown as PropType<string | undefined> },
+    date: { type: null as unknown as PropType<string | undefined> },
+    dateFormat: {
+      type: null as unknown as PropType<Intl.DateTimeFormatOptions | undefined>,
+    },
+    calendar: { type: null as unknown as PropType<string | undefined> },
+    timeZone: { type: null as unknown as PropType<string | undefined> },
+    currency: { type: null as unknown as PropType<string | undefined> },
+    unit: { type: null as unknown as PropType<string | undefined> },
+    unitSystem: {
+      type: null as unknown as PropType<'metric' | 'imperial' | undefined>,
+    },
+    numericValue: { type: null as unknown as PropType<number | undefined> },
+    bidi: {
+      type: null as unknown as PropType<'isolate' | 'plaintext' | 'none'>,
+    },
+    abbreviate: { type: null as unknown as PropType<number | undefined> },
+    truncateMiddle: { type: null as unknown as PropType<number | undefined> },
+    pseudoLocale: { type: Boolean, default: undefined },
+    writingMode: {
+      type: null as unknown as PropType<
+        'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+      >,
+    },
+    lineHeight: { type: null as unknown as PropType<string | undefined> },
+    sortValues: { type: Boolean, default: undefined },
+    collator: {
+      type: null as unknown as PropType<Intl.CollatorOptions | undefined>,
+    },
+    messages: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, unknown>> | undefined
+      >,
+    },
+    announceLevel: {
+      type: null as unknown as PropType<'off' | 'brief' | 'verbose'>,
+    },
+    textAlternative: {
+      type: null as unknown as PropType<'none' | 'assistive' | 'visible'>,
+    },
+    tooltip: String,
+    showOnFocus: { type: Boolean, default: undefined },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    touchTargets: { type: Boolean, default: undefined },
+    itemPosition: { type: null as unknown as PropType<number | undefined> },
+    itemCount: { type: null as unknown as PropType<number | undefined> },
+    itemRole: {
+      type: null as unknown as PropType<
+        'button' | 'menuitem' | 'option' | 'radio' | 'tab' | undefined
+      >,
+    },
+    forcedPreview: { type: Boolean, default: undefined },
+    renderBudget: Number,
+    maxPoints: Number,
+    sampling: {
+      type: null as unknown as PropType<
+        'none' | 'uniform' | 'head-tail' | 'window'
+      >,
+    },
+    windowing: { type: Boolean, default: undefined },
+    windowStart: Number,
+    animateUpdates: { type: Boolean, default: undefined },
+    paused: { type: Boolean, default: undefined },
+    lazyParts: { type: Boolean, default: undefined },
+    sharedObservers: { type: Boolean, default: undefined },
+    lazy: { type: Boolean, default: undefined },
+    emptyMessage: String,
+    invalid: { type: Boolean, default: undefined },
+    invalidContent: String,
+    partial: { type: Boolean, default: undefined },
+    resizeMode: {
+      type: null as unknown as PropType<'auto' | 'compact' | 'full' | 'none'>,
+    },
+    minSize: Number,
+    testHooks: { type: Boolean, default: undefined },
+    fixedLocale: String,
+    diagnosticsEnabled: { type: Boolean, default: undefined },
     persistKey: String,
     items: {
       type: null as unknown as PropType<
@@ -436,190 +562,64 @@ export const WarCopyButton = defineComponent({
     },
     fontScale: { type: null as unknown as PropType<number | undefined> },
     nonce: String,
-    renderBudget: Number,
-    maxPoints: Number,
-    sampling: {
+    value: String,
+    for: {
+      type: null as unknown as PropType<string | Element | null | undefined>,
+    },
+    from: String,
+    allowPassword: { type: Boolean, default: undefined },
+    format: {
       type: null as unknown as PropType<
-        'none' | 'uniform' | 'head-tail' | 'window'
+        'text' | 'html' | 'tsv' | 'csv' | 'image'
       >,
     },
-    windowing: { type: Boolean, default: undefined },
-    windowStart: Number,
-    animateUpdates: { type: Boolean, default: undefined },
-    paused: { type: Boolean, default: undefined },
-    lazyParts: { type: Boolean, default: undefined },
-    sharedObservers: { type: Boolean, default: undefined },
-    lazy: { type: Boolean, default: undefined },
-    emptyMessage: String,
-    invalid: { type: Boolean, default: undefined },
-    invalidContent: String,
-    partial: { type: Boolean, default: undefined },
-    resizeMode: {
-      type: null as unknown as PropType<'auto' | 'compact' | 'full' | 'none'>,
-    },
-    minSize: Number,
-    testHooks: { type: Boolean, default: undefined },
-    fixedLocale: String,
-    diagnosticsEnabled: { type: Boolean, default: undefined },
-    announceLevel: {
-      type: null as unknown as PropType<'off' | 'brief' | 'verbose'>,
-    },
-    textAlternative: {
-      type: null as unknown as PropType<'none' | 'assistive' | 'visible'>,
-    },
-    tooltip: String,
-    showOnFocus: { type: Boolean, default: undefined },
-    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
-    touchTargets: { type: Boolean, default: undefined },
-    itemPosition: { type: null as unknown as PropType<number | undefined> },
-    itemCount: { type: null as unknown as PropType<number | undefined> },
-    itemRole: {
+    html: String,
+    noSanitize: { type: Boolean, default: undefined },
+    remoteImages: { type: Boolean, default: undefined },
+    image: {
       type: null as unknown as PropType<
-        'button' | 'menuitem' | 'option' | 'radio' | 'tab' | undefined
+        string | Element | Blob | null | undefined
       >,
     },
-    forcedPreview: { type: Boolean, default: undefined },
-    locale: { type: null as unknown as PropType<string | undefined> },
-    numberFormat: {
-      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
+    delimiter: String,
+    noFormulaGuard: { type: Boolean, default: undefined },
+    strip: String,
+    trim: { type: Boolean, default: undefined },
+    language: String,
+    separator: String,
+    unique: { type: Boolean, default: undefined },
+    url: String,
+    currentUrl: { type: Boolean, default: undefined },
+    removeParams: String,
+    keepHash: { type: Boolean, default: undefined },
+    copySelection: { type: Boolean, default: undefined },
+    maxLength: Number,
+    maxBytes: Number,
+    timeout: Number,
+    allowEmpty: { type: Boolean, default: undefined },
+    noFallback: { type: Boolean, default: undefined },
+    fallback: {
+      type: null as unknown as PropType<'auto' | 'legacy' | 'manual' | 'none'>,
     },
-    numberingSystem: { type: null as unknown as PropType<string | undefined> },
-    date: { type: null as unknown as PropType<string | undefined> },
-    dateFormat: {
-      type: null as unknown as PropType<Intl.DateTimeFormatOptions | undefined>,
-    },
-    calendar: { type: null as unknown as PropType<string | undefined> },
-    timeZone: { type: null as unknown as PropType<string | undefined> },
-    currency: { type: null as unknown as PropType<string | undefined> },
-    unit: { type: null as unknown as PropType<string | undefined> },
-    unitSystem: {
-      type: null as unknown as PropType<'metric' | 'imperial' | undefined>,
-    },
-    numericValue: { type: null as unknown as PropType<number | undefined> },
-    bidi: {
-      type: null as unknown as PropType<'isolate' | 'plaintext' | 'none'>,
-    },
-    abbreviate: { type: null as unknown as PropType<number | undefined> },
-    truncateMiddle: { type: null as unknown as PropType<number | undefined> },
-    pseudoLocale: { type: Boolean, default: undefined },
-    writingMode: {
+    mask: {
       type: null as unknown as PropType<
-        'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+        boolean | 'auto' | 'all' | 'last4' | 'edges'
       >,
     },
-    lineHeight: { type: null as unknown as PropType<string | undefined> },
-    sortValues: { type: Boolean, default: undefined },
-    collator: {
-      type: null as unknown as PropType<Intl.CollatorOptions | undefined>,
-    },
-    messages: {
+    clearAfter: Number,
+    confirm: {
       type: null as unknown as PropType<
-        Readonly<Record<string, unknown>> | undefined
-      >,
-    },
-    values: {
-      type: null as unknown as PropType<readonly unknown[] | undefined>,
-    },
-    rows: {
-      type: null as unknown as PropType<readonly unknown[][] | undefined>,
-    },
-    params: {
-      type: null as unknown as PropType<
-        Readonly<Record<string, string>> | undefined
-      >,
-    },
-    getValue: {
-      type: null as unknown as PropType<
-        | ((context: { signal: AbortSignal }) => string | Promise<string>)
-        | undefined
-      >,
-    },
-    transform: {
-      type: null as unknown as PropType<
-        ((text: string) => string | Promise<string>) | undefined
-      >,
-    },
-    beforeCopy: {
-      type: null as unknown as PropType<
+        | boolean
+        | string
         | ((context: {
-            value: string;
-            text: string;
-            html?: string;
             format: string;
             source: string;
-            language: string;
-            signal: AbortSignal;
-          }) => unknown)
-        | undefined
-      >,
-    },
-    interaction: {
-      type: null as unknown as PropType<
-        | ((detail: {
-            action: string;
-            result?: string;
-            format: string;
-            method?: string;
-            source?: string;
-            reason?: string;
-            trigger: string;
             sensitive: boolean;
-            length?: number;
             itemId?: string;
-            sequence: number;
-            timestamp: number;
-          }) => void)
-        | undefined
+          }) => boolean | Promise<boolean>)
       >,
     },
-    storage: { type: null as unknown as PropType<Storage | null | undefined> },
-    clipboard: {
-      type: null as unknown as PropType<
-        | {
-            writeText(text: string): Promise<void>;
-            write?(items: ClipboardItem[]): Promise<void>;
-            readText?(): Promise<string>;
-          }
-        | undefined
-      >,
-    },
-    errorMessages: {
-      type: null as unknown as PropType<
-        Partial<Record<string, string>> | undefined
-      >,
-    },
-    tokens: {
-      type: null as unknown as PropType<
-        Readonly<Record<string, string>> | undefined
-      >,
-    },
-    customPalette: {
-      type: null as unknown as PropType<
-        | {
-            name: string;
-            kind: string;
-            colorBlindSafe: boolean;
-            colors: readonly string[];
-          }
-        | undefined
-      >,
-    },
-    clock: {
-      type: null as unknown as PropType<
-        | {
-            now(): number;
-            setTimeout(callback: () => void, delay: number): unknown;
-            clearTimeout(handle: unknown): void;
-          }
-        | undefined
-      >,
-    },
-    lazyFeatureLoader: {
-      type: null as unknown as PropType<
-        ((feature: string) => Promise<unknown>) | undefined
-      >,
-    },
-    isolate: { type: Boolean, default: undefined },
+    shortcut: String,
   },
   emits: {
     'copy-before': (
@@ -717,42 +717,94 @@ export const WarCopyButton = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.value !== undefined) node.value = props.value;
-        if (props.for !== undefined) node.for = props.for;
-        if (props.from !== undefined) node.from = props.from;
-        if (props.allowPassword !== undefined)
-          node.allowPassword = props.allowPassword;
-        if (props.format !== undefined) node.format = props.format;
-        if (props.html !== undefined) node.html = props.html;
-        if (props.noSanitize !== undefined) node.noSanitize = props.noSanitize;
-        if (props.remoteImages !== undefined)
-          node.remoteImages = props.remoteImages;
-        if (props.image !== undefined) node.image = props.image;
-        if (props.delimiter !== undefined) node.delimiter = props.delimiter;
-        if (props.noFormulaGuard !== undefined)
-          node.noFormulaGuard = props.noFormulaGuard;
-        if (props.strip !== undefined) node.strip = props.strip;
-        if (props.trim !== undefined) node.trim = props.trim;
-        if (props.language !== undefined) node.language = props.language;
-        if (props.separator !== undefined) node.separator = props.separator;
-        if (props.unique !== undefined) node.unique = props.unique;
-        if (props.url !== undefined) node.url = props.url;
-        if (props.currentUrl !== undefined) node.currentUrl = props.currentUrl;
-        if (props.removeParams !== undefined)
-          node.removeParams = props.removeParams;
-        if (props.keepHash !== undefined) node.keepHash = props.keepHash;
-        if (props.copySelection !== undefined)
-          node.copySelection = props.copySelection;
-        if (props.maxLength !== undefined) node.maxLength = props.maxLength;
-        if (props.maxBytes !== undefined) node.maxBytes = props.maxBytes;
-        if (props.timeout !== undefined) node.timeout = props.timeout;
-        if (props.allowEmpty !== undefined) node.allowEmpty = props.allowEmpty;
-        if (props.noFallback !== undefined) node.noFallback = props.noFallback;
-        if (props.fallback !== undefined) node.fallback = props.fallback;
-        if (props.mask !== undefined) node.mask = props.mask;
-        if (props.clearAfter !== undefined) node.clearAfter = props.clearAfter;
-        if (props.confirm !== undefined) node.confirm = props.confirm;
-        if (props.shortcut !== undefined) node.shortcut = props.shortcut;
+        if (props.tokens !== undefined) node.tokens = props.tokens;
+        if (props.isolate !== undefined) node.isolate = props.isolate;
+        if (props.values !== undefined) node.values = props.values;
+        if (props.rows !== undefined) node.rows = props.rows;
+        if (props.params !== undefined) node.params = props.params;
+        if (props.getValue !== undefined) node.getValue = props.getValue;
+        if (props.transform !== undefined) node.transform = props.transform;
+        if (props.beforeCopy !== undefined) node.beforeCopy = props.beforeCopy;
+        if (props.interaction !== undefined)
+          node.interaction = props.interaction;
+        if (props.storage !== undefined) node.storage = props.storage;
+        if (props.clipboard !== undefined) node.clipboard = props.clipboard;
+        if (props.errorMessages !== undefined)
+          node.errorMessages = props.errorMessages;
+        if (props.customPalette !== undefined)
+          node.customPalette = props.customPalette;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.lazyFeatureLoader !== undefined)
+          node.lazyFeatureLoader = props.lazyFeatureLoader;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.date !== undefined) node.date = props.date;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
+        if (props.numericValue !== undefined)
+          node.numericValue = props.numericValue;
+        if (props.bidi !== undefined) node.bidi = props.bidi;
+        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
+        if (props.truncateMiddle !== undefined)
+          node.truncateMiddle = props.truncateMiddle;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
+        if (props.sortValues !== undefined) node.sortValues = props.sortValues;
+        if (props.collator !== undefined) node.collator = props.collator;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.announceLevel !== undefined)
+          node.announceLevel = props.announceLevel;
+        if (props.textAlternative !== undefined)
+          node.textAlternative = props.textAlternative;
+        if (props.tooltip !== undefined) node.tooltip = props.tooltip;
+        if (props.showOnFocus !== undefined)
+          node.showOnFocus = props.showOnFocus;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.touchTargets !== undefined)
+          node.touchTargets = props.touchTargets;
+        if (props.itemPosition !== undefined)
+          node.itemPosition = props.itemPosition;
+        if (props.itemCount !== undefined) node.itemCount = props.itemCount;
+        if (props.itemRole !== undefined) node.itemRole = props.itemRole;
+        if (props.forcedPreview !== undefined)
+          node.forcedPreview = props.forcedPreview;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.maxPoints !== undefined) node.maxPoints = props.maxPoints;
+        if (props.sampling !== undefined) node.sampling = props.sampling;
+        if (props.windowing !== undefined) node.windowing = props.windowing;
+        if (props.windowStart !== undefined)
+          node.windowStart = props.windowStart;
+        if (props.animateUpdates !== undefined)
+          node.animateUpdates = props.animateUpdates;
+        if (props.paused !== undefined) node.paused = props.paused;
+        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
+        if (props.sharedObservers !== undefined)
+          node.sharedObservers = props.sharedObservers;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
+        if (props.emptyMessage !== undefined)
+          node.emptyMessage = props.emptyMessage;
+        if (props.invalid !== undefined) node.invalid = props.invalid;
+        if (props.invalidContent !== undefined)
+          node.invalidContent = props.invalidContent;
+        if (props.partial !== undefined) node.partial = props.partial;
+        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
+        if (props.minSize !== undefined) node.minSize = props.minSize;
+        if (props.testHooks !== undefined) node.testHooks = props.testHooks;
+        if (props.fixedLocale !== undefined)
+          node.fixedLocale = props.fixedLocale;
+        if (props.diagnosticsEnabled !== undefined)
+          node.diagnosticsEnabled = props.diagnosticsEnabled;
         if (props.persistKey !== undefined) node.persistKey = props.persistKey;
         if (props.items !== undefined) node.items = props.items;
         if (props.label !== undefined) node.label = props.label;
@@ -806,94 +858,42 @@ export const WarCopyButton = defineComponent({
         if (props.palette !== undefined) node.palette = props.palette;
         if (props.fontScale !== undefined) node.fontScale = props.fontScale;
         if (props.nonce !== undefined) node.nonce = props.nonce;
-        if (props.renderBudget !== undefined)
-          node.renderBudget = props.renderBudget;
-        if (props.maxPoints !== undefined) node.maxPoints = props.maxPoints;
-        if (props.sampling !== undefined) node.sampling = props.sampling;
-        if (props.windowing !== undefined) node.windowing = props.windowing;
-        if (props.windowStart !== undefined)
-          node.windowStart = props.windowStart;
-        if (props.animateUpdates !== undefined)
-          node.animateUpdates = props.animateUpdates;
-        if (props.paused !== undefined) node.paused = props.paused;
-        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
-        if (props.sharedObservers !== undefined)
-          node.sharedObservers = props.sharedObservers;
-        if (props.lazy !== undefined) node.lazy = props.lazy;
-        if (props.emptyMessage !== undefined)
-          node.emptyMessage = props.emptyMessage;
-        if (props.invalid !== undefined) node.invalid = props.invalid;
-        if (props.invalidContent !== undefined)
-          node.invalidContent = props.invalidContent;
-        if (props.partial !== undefined) node.partial = props.partial;
-        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
-        if (props.minSize !== undefined) node.minSize = props.minSize;
-        if (props.testHooks !== undefined) node.testHooks = props.testHooks;
-        if (props.fixedLocale !== undefined)
-          node.fixedLocale = props.fixedLocale;
-        if (props.diagnosticsEnabled !== undefined)
-          node.diagnosticsEnabled = props.diagnosticsEnabled;
-        if (props.announceLevel !== undefined)
-          node.announceLevel = props.announceLevel;
-        if (props.textAlternative !== undefined)
-          node.textAlternative = props.textAlternative;
-        if (props.tooltip !== undefined) node.tooltip = props.tooltip;
-        if (props.showOnFocus !== undefined)
-          node.showOnFocus = props.showOnFocus;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.touchTargets !== undefined)
-          node.touchTargets = props.touchTargets;
-        if (props.itemPosition !== undefined)
-          node.itemPosition = props.itemPosition;
-        if (props.itemCount !== undefined) node.itemCount = props.itemCount;
-        if (props.itemRole !== undefined) node.itemRole = props.itemRole;
-        if (props.forcedPreview !== undefined)
-          node.forcedPreview = props.forcedPreview;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.numberFormat !== undefined)
-          node.numberFormat = props.numberFormat;
-        if (props.numberingSystem !== undefined)
-          node.numberingSystem = props.numberingSystem;
-        if (props.date !== undefined) node.date = props.date;
-        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
-        if (props.calendar !== undefined) node.calendar = props.calendar;
-        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
-        if (props.currency !== undefined) node.currency = props.currency;
-        if (props.unit !== undefined) node.unit = props.unit;
-        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
-        if (props.numericValue !== undefined)
-          node.numericValue = props.numericValue;
-        if (props.bidi !== undefined) node.bidi = props.bidi;
-        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
-        if (props.truncateMiddle !== undefined)
-          node.truncateMiddle = props.truncateMiddle;
-        if (props.pseudoLocale !== undefined)
-          node.pseudoLocale = props.pseudoLocale;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
-        if (props.sortValues !== undefined) node.sortValues = props.sortValues;
-        if (props.collator !== undefined) node.collator = props.collator;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.values !== undefined) node.values = props.values;
-        if (props.rows !== undefined) node.rows = props.rows;
-        if (props.params !== undefined) node.params = props.params;
-        if (props.getValue !== undefined) node.getValue = props.getValue;
-        if (props.transform !== undefined) node.transform = props.transform;
-        if (props.beforeCopy !== undefined) node.beforeCopy = props.beforeCopy;
-        if (props.interaction !== undefined)
-          node.interaction = props.interaction;
-        if (props.storage !== undefined) node.storage = props.storage;
-        if (props.clipboard !== undefined) node.clipboard = props.clipboard;
-        if (props.errorMessages !== undefined)
-          node.errorMessages = props.errorMessages;
-        if (props.tokens !== undefined) node.tokens = props.tokens;
-        if (props.customPalette !== undefined)
-          node.customPalette = props.customPalette;
-        if (props.clock !== undefined) node.clock = props.clock;
-        if (props.lazyFeatureLoader !== undefined)
-          node.lazyFeatureLoader = props.lazyFeatureLoader;
-        if (props.isolate !== undefined) node.isolate = props.isolate;
+        if (props.value !== undefined) node.value = props.value;
+        if (props.for !== undefined) node.for = props.for;
+        if (props.from !== undefined) node.from = props.from;
+        if (props.allowPassword !== undefined)
+          node.allowPassword = props.allowPassword;
+        if (props.format !== undefined) node.format = props.format;
+        if (props.html !== undefined) node.html = props.html;
+        if (props.noSanitize !== undefined) node.noSanitize = props.noSanitize;
+        if (props.remoteImages !== undefined)
+          node.remoteImages = props.remoteImages;
+        if (props.image !== undefined) node.image = props.image;
+        if (props.delimiter !== undefined) node.delimiter = props.delimiter;
+        if (props.noFormulaGuard !== undefined)
+          node.noFormulaGuard = props.noFormulaGuard;
+        if (props.strip !== undefined) node.strip = props.strip;
+        if (props.trim !== undefined) node.trim = props.trim;
+        if (props.language !== undefined) node.language = props.language;
+        if (props.separator !== undefined) node.separator = props.separator;
+        if (props.unique !== undefined) node.unique = props.unique;
+        if (props.url !== undefined) node.url = props.url;
+        if (props.currentUrl !== undefined) node.currentUrl = props.currentUrl;
+        if (props.removeParams !== undefined)
+          node.removeParams = props.removeParams;
+        if (props.keepHash !== undefined) node.keepHash = props.keepHash;
+        if (props.copySelection !== undefined)
+          node.copySelection = props.copySelection;
+        if (props.maxLength !== undefined) node.maxLength = props.maxLength;
+        if (props.maxBytes !== undefined) node.maxBytes = props.maxBytes;
+        if (props.timeout !== undefined) node.timeout = props.timeout;
+        if (props.allowEmpty !== undefined) node.allowEmpty = props.allowEmpty;
+        if (props.noFallback !== undefined) node.noFallback = props.noFallback;
+        if (props.fallback !== undefined) node.fallback = props.fallback;
+        if (props.mask !== undefined) node.mask = props.mask;
+        if (props.clearAfter !== undefined) node.clearAfter = props.clearAfter;
+        if (props.confirm !== undefined) node.confirm = props.confirm;
+        if (props.shortcut !== undefined) node.shortcut = props.shortcut;
       },
       { flush: 'post' },
     );

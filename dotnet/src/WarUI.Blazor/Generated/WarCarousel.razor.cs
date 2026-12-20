@@ -17,35 +17,6 @@ public partial class WarCarousel : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public JsonElement? Items { get; set; }
-    [Parameter] public JsonElement? RenderItem { get; set; }
-    [Parameter] public JsonElement? SlidesPerView { get; set; }
-    [Parameter] public double? Gap { get; set; }
-    [Parameter] public double? Rows { get; set; }
-    [Parameter] public string? GridFill { get; set; }
-    [Parameter] public double? SlidesPerGroup { get; set; }
-    [Parameter] public JsonElement? Orientation { get; set; }
-    [Parameter] public JsonElement? Align { get; set; }
-    [Parameter] public bool? CenterMode { get; set; }
-    [Parameter] public JsonElement? Breakpoints { get; set; }
-    [Parameter] public bool? AutoHeight { get; set; }
-    [Parameter] public bool? EdgeFade { get; set; }
-    [Parameter] public double? PaddingStart { get; set; }
-    [Parameter] public double? PaddingEnd { get; set; }
-    [Parameter] public string? ContainScroll { get; set; }
-    [Parameter] public double? ActiveIndex { get; set; }
-    [Parameter] public bool? Loop { get; set; }
-    [Parameter] public double? EdgeResistance { get; set; }
-    [Parameter] public JsonElement? Effect { get; set; }
-    [Parameter] public bool? KenBurns { get; set; }
-    [Parameter] public bool? Parallax { get; set; }
-    [Parameter] public bool? Mousewheel { get; set; }
-    [Parameter] public JsonElement? Easing { get; set; }
-    [Parameter] public JsonElement? SpringConfig { get; set; }
-    [Parameter] public bool? Draggable { get; set; }
-    [Parameter] public bool? ClickSlideToSelect { get; set; }
-    [Parameter] public bool? Autoplay { get; set; }
-    [Parameter] public double? AutoplayDelay { get; set; }
     [Parameter] public bool? PauseOnHover { get; set; }
     [Parameter] public JsonElement? AutoplayIndicator { get; set; }
     [Parameter] public bool? Arrows { get; set; }
@@ -76,6 +47,35 @@ public partial class WarCarousel : IAsyncDisposable
     [Parameter] public JsonElement? Inactive { get; set; }
     [Parameter] public bool? Virtualize { get; set; }
     [Parameter] public JsonElement? Placeholder { get; set; }
+    [Parameter] public JsonElement? Items { get; set; }
+    [Parameter] public JsonElement? RenderItem { get; set; }
+    [Parameter] public JsonElement? SlidesPerView { get; set; }
+    [Parameter] public double? Gap { get; set; }
+    [Parameter] public double? Rows { get; set; }
+    [Parameter] public string? GridFill { get; set; }
+    [Parameter] public double? SlidesPerGroup { get; set; }
+    [Parameter] public JsonElement? Orientation { get; set; }
+    [Parameter] public JsonElement? Align { get; set; }
+    [Parameter] public bool? CenterMode { get; set; }
+    [Parameter] public JsonElement? Breakpoints { get; set; }
+    [Parameter] public bool? AutoHeight { get; set; }
+    [Parameter] public bool? EdgeFade { get; set; }
+    [Parameter] public double? PaddingStart { get; set; }
+    [Parameter] public double? PaddingEnd { get; set; }
+    [Parameter] public string? ContainScroll { get; set; }
+    [Parameter] public double? ActiveIndex { get; set; }
+    [Parameter] public bool? Loop { get; set; }
+    [Parameter] public double? EdgeResistance { get; set; }
+    [Parameter] public JsonElement? Effect { get; set; }
+    [Parameter] public bool? KenBurns { get; set; }
+    [Parameter] public bool? Parallax { get; set; }
+    [Parameter] public bool? Mousewheel { get; set; }
+    [Parameter] public JsonElement? Easing { get; set; }
+    [Parameter] public JsonElement? SpringConfig { get; set; }
+    [Parameter] public bool? Draggable { get; set; }
+    [Parameter] public bool? ClickSlideToSelect { get; set; }
+    [Parameter] public bool? Autoplay { get; set; }
+    [Parameter] public double? AutoplayDelay { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -136,26 +136,6 @@ public partial class WarCarousel : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["gap"] = Gap,
-        ["rows"] = Rows,
-        ["grid-fill"] = GridFill,
-        ["slides-per-group"] = SlidesPerGroup,
-        ["center-mode"] = CenterMode,
-        ["auto-height"] = AutoHeight,
-        ["edge-fade"] = EdgeFade,
-        ["padding-start"] = PaddingStart,
-        ["padding-end"] = PaddingEnd,
-        ["contain-scroll"] = ContainScroll,
-        ["active-index"] = ActiveIndex,
-        ["loop"] = Loop,
-        ["edge-resistance"] = EdgeResistance,
-        ["ken-burns"] = KenBurns,
-        ["parallax"] = Parallax,
-        ["mousewheel"] = Mousewheel,
-        ["draggable"] = Draggable,
-        ["click-slide-to-select"] = ClickSlideToSelect,
-        ["autoplay"] = Autoplay,
-        ["autoplay-delay"] = AutoplayDelay,
         ["pause-on-hover"] = PauseOnHover,
         ["arrows"] = Arrows,
         ["dynamic-bullets"] = DynamicBullets,
@@ -177,6 +157,26 @@ public partial class WarCarousel : IAsyncDisposable
         ["skip-href"] = SkipHref,
         ["debug"] = Debug,
         ["virtualize"] = Virtualize,
+        ["gap"] = Gap,
+        ["rows"] = Rows,
+        ["grid-fill"] = GridFill,
+        ["slides-per-group"] = SlidesPerGroup,
+        ["center-mode"] = CenterMode,
+        ["auto-height"] = AutoHeight,
+        ["edge-fade"] = EdgeFade,
+        ["padding-start"] = PaddingStart,
+        ["padding-end"] = PaddingEnd,
+        ["contain-scroll"] = ContainScroll,
+        ["active-index"] = ActiveIndex,
+        ["loop"] = Loop,
+        ["edge-resistance"] = EdgeResistance,
+        ["ken-burns"] = KenBurns,
+        ["parallax"] = Parallax,
+        ["mousewheel"] = Mousewheel,
+        ["draggable"] = Draggable,
+        ["click-slide-to-select"] = ClickSlideToSelect,
+        ["autoplay"] = Autoplay,
+        ["autoplay-delay"] = AutoplayDelay,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -229,35 +229,6 @@ public partial class WarCarousel : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["items"] = Items,
-            ["renderItem"] = RenderItem,
-            ["slidesPerView"] = SlidesPerView,
-            ["gap"] = Gap,
-            ["rows"] = Rows,
-            ["gridFill"] = GridFill,
-            ["slidesPerGroup"] = SlidesPerGroup,
-            ["orientation"] = Orientation,
-            ["align"] = Align,
-            ["centerMode"] = CenterMode,
-            ["breakpoints"] = Breakpoints,
-            ["autoHeight"] = AutoHeight,
-            ["edgeFade"] = EdgeFade,
-            ["paddingStart"] = PaddingStart,
-            ["paddingEnd"] = PaddingEnd,
-            ["containScroll"] = ContainScroll,
-            ["activeIndex"] = ActiveIndex,
-            ["loop"] = Loop,
-            ["edgeResistance"] = EdgeResistance,
-            ["effect"] = Effect,
-            ["kenBurns"] = KenBurns,
-            ["parallax"] = Parallax,
-            ["mousewheel"] = Mousewheel,
-            ["easing"] = Easing,
-            ["springConfig"] = SpringConfig,
-            ["draggable"] = Draggable,
-            ["clickSlideToSelect"] = ClickSlideToSelect,
-            ["autoplay"] = Autoplay,
-            ["autoplayDelay"] = AutoplayDelay,
             ["pauseOnHover"] = PauseOnHover,
             ["autoplayIndicator"] = AutoplayIndicator,
             ["arrows"] = Arrows,
@@ -288,6 +259,35 @@ public partial class WarCarousel : IAsyncDisposable
             ["inactive"] = Inactive,
             ["virtualize"] = Virtualize,
             ["placeholder"] = Placeholder,
+            ["items"] = Items,
+            ["renderItem"] = RenderItem,
+            ["slidesPerView"] = SlidesPerView,
+            ["gap"] = Gap,
+            ["rows"] = Rows,
+            ["gridFill"] = GridFill,
+            ["slidesPerGroup"] = SlidesPerGroup,
+            ["orientation"] = Orientation,
+            ["align"] = Align,
+            ["centerMode"] = CenterMode,
+            ["breakpoints"] = Breakpoints,
+            ["autoHeight"] = AutoHeight,
+            ["edgeFade"] = EdgeFade,
+            ["paddingStart"] = PaddingStart,
+            ["paddingEnd"] = PaddingEnd,
+            ["containScroll"] = ContainScroll,
+            ["activeIndex"] = ActiveIndex,
+            ["loop"] = Loop,
+            ["edgeResistance"] = EdgeResistance,
+            ["effect"] = Effect,
+            ["kenBurns"] = KenBurns,
+            ["parallax"] = Parallax,
+            ["mousewheel"] = Mousewheel,
+            ["easing"] = Easing,
+            ["springConfig"] = SpringConfig,
+            ["draggable"] = Draggable,
+            ["clickSlideToSelect"] = ClickSlideToSelect,
+            ["autoplay"] = Autoplay,
+            ["autoplayDelay"] = AutoplayDelay,
             ["label"] = Label,
             ["locale"] = Locale,
             ["messages"] = Messages,

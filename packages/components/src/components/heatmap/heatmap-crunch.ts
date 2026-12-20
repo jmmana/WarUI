@@ -16,11 +16,8 @@ export interface CrunchResult {
 }
 
 /** Runs inside a worker as well, so it may only use its own scope. */
-export function crunchSource(
-  task: CrunchTask,
-  report: (done: number) => void,
-): CrunchResult {
-  const { xs, ys, values, binsX, binsY, combine } = task;
+/** Computes min/max bounds for x and y coordinate arrays. */
+function computeCrunchBounds(xs: readonly number[], ys: readonly number[]) {
   let minX = Infinity;
   let maxX = -Infinity;
   let minY = Infinity;
@@ -33,6 +30,15 @@ export function crunchSource(
     if (y < minY) minY = y;
     if (y > maxY) maxY = y;
   }
+  return { minX, maxX, minY, maxY };
+}
+
+export function crunchSource(
+  task: CrunchTask,
+  report: (done: number) => void,
+): CrunchResult {
+  const { xs, ys, values, binsX, binsY, combine } = task;
+  const { minX, maxX, minY, maxY } = computeCrunchBounds(xs, ys);
   const sums = Array.from({ length: binsY }, () =>
     new Array<number>(binsX).fill(0),
   );
@@ -82,6 +88,37 @@ export interface CrunchJob {
 }
 
 /** Starts the task in a worker, or on the main thread when workers are missing or `worker` is false. */
+/** Launches a Blob Web Worker for crunchSource, returning a cancel callback or null if unavailable. */
+function startCrunchWorker(
+  task: CrunchTask,
+  onProgress: ((fraction: number) => void) | undefined,
+  resolve: (value: CrunchResult & { inWorker: boolean }) => void,
+  reject: (reason?: unknown) => void,
+  fallback: () => void,
+): (() => void) | null {
+  let url = '';
+  let worker: Worker;
+  try {
+    url = URL.createObjectURL(
+      new Blob(
+        [`const computeCrunchBounds=${computeCrunchBounds.toString()};const run=${crunchSource.toString()};onmessage=(e)=>{const r=run(e.data,(f)=>postMessage({progress:f}));postMessage({result:r})}`],
+        { type: 'text/javascript' },
+      ),
+    );
+    worker = new Worker(url);
+  } catch {
+    return null;
+  }
+  const cleanup = () => { worker.terminate(); URL.revokeObjectURL(url); };
+  worker.onmessage = (event: MessageEvent<{ progress?: number; result?: CrunchResult }>) => {
+    if (event.data.progress !== undefined) onProgress?.(event.data.progress);
+    if (event.data.result) { cleanup(); resolve({ ...event.data.result, inWorker: true }); }
+  };
+  worker.onerror = () => { cleanup(); fallback(); };
+  worker.postMessage(task);
+  return () => { cleanup(); reject(new DOMException('Cancelled', 'AbortError')); };
+}
+
 export function runCrunch(
   task: CrunchTask,
   options: { worker: boolean; onProgress?: (fraction: number) => void },
@@ -102,43 +139,9 @@ export function runCrunch(
         }, 0);
       };
       if (!options.worker || typeof Worker === 'undefined') return local();
-      let url = '';
-      let worker: Worker;
-      try {
-        url = URL.createObjectURL(
-          new Blob(
-            [
-              `const run=${crunchSource.toString()};onmessage=(e)=>{const r=run(e.data,(f)=>postMessage({progress:f}));postMessage({result:r})}`,
-            ],
-            { type: 'text/javascript' },
-          ),
-        );
-        worker = new Worker(url);
-      } catch {
-        return local();
-      }
-      stop = () => {
-        worker.terminate();
-        URL.revokeObjectURL(url);
-        reject(new DOMException('Cancelled', 'AbortError'));
-      };
-      worker.onmessage = (
-        event: MessageEvent<{ progress?: number; result?: CrunchResult }>,
-      ) => {
-        if (event.data.progress !== undefined)
-          options.onProgress?.(event.data.progress);
-        if (event.data.result) {
-          worker.terminate();
-          URL.revokeObjectURL(url);
-          resolve({ ...event.data.result, inWorker: true });
-        }
-      };
-      worker.onerror = () => {
-        worker.terminate();
-        URL.revokeObjectURL(url);
-        local();
-      };
-      worker.postMessage(task);
+      const cancelWorker = startCrunchWorker(task, options.onProgress, resolve, reject, local);
+      if (!cancelWorker) return local();
+      stop = cancelWorker;
     },
   );
   return {

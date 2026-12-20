@@ -17,26 +17,29 @@ async function i(e, t) {
 	}
 	e.busy = !1, i || r.finishDismiss("action", t);
 }
-function a(r) {
-	let i = n(r);
-	return e`${i.discarding ? e`<span part="discard" role="alert">
-          ${i.text("discard")}
-          <button
-            type="button"
-            @click=${() => {
-		i.discarding = !1, i.requestUpdate();
+function a(n) {
+	return n.discarding ? e`<span part="discard" role="alert">
+        ${n.text("discard")}
+        <button
+          type="button"
+          @click=${() => {
+		n.discarding = !1, n.requestUpdate();
 	}}
-          >
-            ${i.text("keep")}
-          </button>
-          <button
-            type="button"
-            data-variant="danger"
-            @click=${() => i.finishDismiss("close-button", "")}
-          >
-            ${i.text("discardConfirm")}
-          </button>
-        </span>` : t}${r.dangerLevel === "type" ? e`<label part="confirm-text"
+        >
+          ${n.text("keep")}
+        </button>
+        <button
+          type="button"
+          data-variant="danger"
+          @click=${() => n.finishDismiss("close-button", "")}
+        >
+          ${n.text("discardConfirm")}
+        </button>
+      </span>` : t;
+}
+function o(r) {
+	let i = n(r);
+	return e`${a(i)}${r.dangerLevel === "type" ? e`<label part="confirm-text"
           >${i.text("typeToConfirm", { text: r.confirmText })}
           <input
             autocomplete="off"
@@ -55,4 +58,4 @@ function a(r) {
           ${i.text("dontShow")}</label
         >` : t}`;
 }
-export { r as confirmDismiss, a as render, i as runConfirm };
+export { r as confirmDismiss, o as render, i as runConfirm };

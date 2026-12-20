@@ -2,7 +2,7 @@ import './autocomplete-feature-all.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   autoCompleteMirror,
-  autoCompletePosition,
+  getAutoCompletePosition,
 } from './autocomplete-position.js';
 import { WarAutocomplete } from './war-autocomplete.js';
 
@@ -16,21 +16,21 @@ const anchor = (top: number) => ({
 
 describe('autoCompletePosition', () => {
   it('F01/F06 opens below, flips up when below lacks room', () => {
-    const low = autoCompletePosition({
+    const low = getAutoCompletePosition({
       anchor: anchor(100),
       popup: { width: 200, height: 200 },
       boundary,
     });
     expect(low.placement).toBe('bottom-start');
     expect(low.flipped).toBe(false);
-    const near = autoCompletePosition({
+    const near = getAutoCompletePosition({
       anchor: anchor(520),
       popup: { width: 200, height: 200 },
       boundary,
     });
     expect(near.placement).toBe('top-start');
     expect(near.flipped).toBe(true);
-    const noflip = autoCompletePosition({
+    const noflip = getAutoCompletePosition({
       anchor: anchor(520),
       popup: { width: 200, height: 200 },
       boundary,
@@ -39,7 +39,7 @@ describe('autoCompletePosition', () => {
     expect(noflip.placement).toBe('bottom-start');
   });
   it('F07 shifts sideways to stay inside', () => {
-    const r = autoCompletePosition({
+    const r = getAutoCompletePosition({
       anchor: { top: 0, bottom: 30, left: 900, right: 990 },
       popup: { width: 300, height: 50 },
       boundary,
@@ -49,7 +49,7 @@ describe('autoCompletePosition', () => {
     expect(r.shiftX).toBeLessThan(0);
   });
   it('F08/F09 custom boundary and fit to available space', () => {
-    const r = autoCompletePosition({
+    const r = getAutoCompletePosition({
       anchor: anchor(100),
       popup: { width: 100, height: 400 },
       boundary: { top: 0, left: 0, right: 500, bottom: 250 },

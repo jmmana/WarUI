@@ -23,6 +23,78 @@ public partial class WarDiagram : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public string? A11yArrowNavigation { get; set; }
+    [Parameter] public double? A11yDirectionalCone { get; set; }
+    [Parameter] public bool? A11yWrap { get; set; }
+    [Parameter] public string? A11yContainerRole { get; set; }
+    [Parameter] public string? A11yNodeRoleDescription { get; set; }
+    [Parameter] public string? A11yEdgeRoleDescription { get; set; }
+    [Parameter] public bool? A11yConnectionCounts { get; set; }
+    [Parameter] public JsonElement? A11yGetNodeLabel { get; set; }
+    [Parameter] public JsonElement? A11yGetEdgeLabel { get; set; }
+    [Parameter] public JsonElement? A11yGetItemDescription { get; set; }
+    [Parameter] public JsonElement? NodeFields { get; set; }
+    [Parameter] public JsonElement? EdgeFields { get; set; }
+    [Parameter] public JsonElement? Reconcile { get; set; }
+    [Parameter] public bool? PreserveLayoutOnUpdate { get; set; }
+    [Parameter] public bool? ShowTypes { get; set; }
+    [Parameter] public double? GroupPadding { get; set; }
+    [Parameter] public bool? ShowGroupBorder { get; set; }
+    [Parameter] public JsonElement? CollapsedSize { get; set; }
+    [Parameter] public bool? Motion { get; set; }
+    [Parameter] public bool? AnimatedEdges { get; set; }
+    [Parameter] public string? RelationshipRouting { get; set; }
+    [Parameter] public bool? AllowSelfReference { get; set; }
+    [Parameter] public bool? SearchEnabled { get; set; }
+    [Parameter] public bool? SearchCaseSensitive { get; set; }
+    [Parameter] public bool? SearchWholeWord { get; set; }
+    [Parameter] public bool? SearchIncludeEdges { get; set; }
+    [Parameter] public bool? SearchDimNonMatches { get; set; }
+    [Parameter] public double? SearchDimOpacity { get; set; }
+    [Parameter] public bool? SearchWrapAround { get; set; }
+    [Parameter] public bool? SearchAutoFocusMatch { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public bool? ThemeTransition { get; set; }
+    [Parameter] public JsonElement? Animation { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? FallbackLocales { get; set; }
+    [Parameter] public bool? ShowMessageKeys { get; set; }
+    [Parameter] public JsonElement? TextDirection { get; set; }
+    [Parameter] public bool? A11yEnabled { get; set; }
+    [Parameter] public string? A11yEntryNode { get; set; }
+    [Parameter] public bool? A11yRememberLastFocus { get; set; }
+    [Parameter] public bool? AdaptiveGrid { get; set; }
+    [Parameter] public double? ZoomStep { get; set; }
+    [Parameter] public JsonElement? ZoomPresets { get; set; }
+    [Parameter] public double? PageWidth { get; set; }
+    [Parameter] public double? PageHeight { get; set; }
+    [Parameter] public bool? AutoExpandPages { get; set; }
+    [Parameter] public bool? ClampNodesToCanvas { get; set; }
+    [Parameter] public bool? ShowMinimap { get; set; }
+    [Parameter] public bool? AutoPanEnabled { get; set; }
+    [Parameter] public double? AutoPanEdgeSize { get; set; }
+    [Parameter] public double? AutoPanMaxSpeed { get; set; }
+    [Parameter] public string? TouchOneFingerAction { get; set; }
+    [Parameter] public bool? TouchInertia { get; set; }
+    [Parameter] public double? TouchInertiaFriction { get; set; }
+    [Parameter] public string? MotionPolicy { get; set; }
+    [Parameter] public double? MotionDuration { get; set; }
+    [Parameter] public string? MotionEasing { get; set; }
+    [Parameter] public bool? ShowAnchors { get; set; }
+    [Parameter] public JsonElement? StyleClasses { get; set; }
+    [Parameter] public JsonElement? ShapeDefaults { get; set; }
+    [Parameter] public JsonElement? HighlightedIds { get; set; }
+    [Parameter] public bool? RenderShadows { get; set; }
+    [Parameter] public string? HighContrast { get; set; }
+    [Parameter] public JsonElement? ConnectorDefaults { get; set; }
+    [Parameter] public JsonElement? SelectedConnectorIds { get; set; }
+    [Parameter] public double? ConnectorHitWidth { get; set; }
+    [Parameter] public bool? ConnectorsSelectable { get; set; }
+    [Parameter] public double? ParallelSpacing { get; set; }
+    [Parameter] public bool? DecoratorScaleWithStroke { get; set; }
+    [Parameter] public bool? DashScaleWithStroke { get; set; }
+    [Parameter] public double? SnapToGrid { get; set; }
     [Parameter] public JsonElement? Model { get; set; }
     [Parameter] public JsonElement? Viewport { get; set; }
     [Parameter] public JsonElement? SelectedIds { get; set; }
@@ -63,83 +135,11 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public bool? VirtualizationEnabled { get; set; }
     [Parameter] public double? VirtualizationBuffer { get; set; }
     [Parameter] public double? WheelZoomSensitivity { get; set; }
-    [Parameter] public bool? AdaptiveGrid { get; set; }
-    [Parameter] public double? ZoomStep { get; set; }
-    [Parameter] public JsonElement? ZoomPresets { get; set; }
-    [Parameter] public double? PageWidth { get; set; }
-    [Parameter] public double? PageHeight { get; set; }
-    [Parameter] public bool? AutoExpandPages { get; set; }
-    [Parameter] public bool? ClampNodesToCanvas { get; set; }
-    [Parameter] public bool? ShowMinimap { get; set; }
-    [Parameter] public bool? AutoPanEnabled { get; set; }
-    [Parameter] public double? AutoPanEdgeSize { get; set; }
-    [Parameter] public double? AutoPanMaxSpeed { get; set; }
-    [Parameter] public string? TouchOneFingerAction { get; set; }
-    [Parameter] public bool? TouchInertia { get; set; }
-    [Parameter] public double? TouchInertiaFriction { get; set; }
-    [Parameter] public string? MotionPolicy { get; set; }
-    [Parameter] public double? MotionDuration { get; set; }
-    [Parameter] public string? MotionEasing { get; set; }
-    [Parameter] public bool? ShowAnchors { get; set; }
-    [Parameter] public JsonElement? StyleClasses { get; set; }
-    [Parameter] public JsonElement? ShapeDefaults { get; set; }
-    [Parameter] public JsonElement? HighlightedIds { get; set; }
-    [Parameter] public bool? RenderShadows { get; set; }
-    [Parameter] public string? HighContrast { get; set; }
-    [Parameter] public JsonElement? ConnectorDefaults { get; set; }
-    [Parameter] public JsonElement? SelectedConnectorIds { get; set; }
-    [Parameter] public double? ConnectorHitWidth { get; set; }
-    [Parameter] public bool? ConnectorsSelectable { get; set; }
-    [Parameter] public double? ParallelSpacing { get; set; }
-    [Parameter] public bool? DecoratorScaleWithStroke { get; set; }
-    [Parameter] public bool? DashScaleWithStroke { get; set; }
-    [Parameter] public double? SnapToGrid { get; set; }
-    [Parameter] public bool? Motion { get; set; }
-    [Parameter] public bool? AnimatedEdges { get; set; }
-    [Parameter] public string? RelationshipRouting { get; set; }
-    [Parameter] public bool? AllowSelfReference { get; set; }
-    [Parameter] public bool? SearchEnabled { get; set; }
-    [Parameter] public bool? SearchCaseSensitive { get; set; }
-    [Parameter] public bool? SearchWholeWord { get; set; }
-    [Parameter] public bool? SearchIncludeEdges { get; set; }
-    [Parameter] public bool? SearchDimNonMatches { get; set; }
-    [Parameter] public double? SearchDimOpacity { get; set; }
-    [Parameter] public bool? SearchWrapAround { get; set; }
-    [Parameter] public bool? SearchAutoFocusMatch { get; set; }
-    [Parameter] public JsonElement? Theme { get; set; }
-    [Parameter] public bool? ThemeTransition { get; set; }
-    [Parameter] public JsonElement? Animation { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public JsonElement? FallbackLocales { get; set; }
-    [Parameter] public bool? ShowMessageKeys { get; set; }
-    [Parameter] public JsonElement? TextDirection { get; set; }
-    [Parameter] public bool? A11yEnabled { get; set; }
-    [Parameter] public string? A11yEntryNode { get; set; }
-    [Parameter] public bool? A11yRememberLastFocus { get; set; }
-    [Parameter] public string? A11yArrowNavigation { get; set; }
-    [Parameter] public double? A11yDirectionalCone { get; set; }
-    [Parameter] public bool? A11yWrap { get; set; }
-    [Parameter] public string? A11yContainerRole { get; set; }
-    [Parameter] public string? A11yNodeRoleDescription { get; set; }
-    [Parameter] public string? A11yEdgeRoleDescription { get; set; }
-    [Parameter] public bool? A11yConnectionCounts { get; set; }
-    [Parameter] public JsonElement? A11yGetNodeLabel { get; set; }
-    [Parameter] public JsonElement? A11yGetEdgeLabel { get; set; }
-    [Parameter] public JsonElement? A11yGetItemDescription { get; set; }
-    [Parameter] public JsonElement? NodeFields { get; set; }
-    [Parameter] public JsonElement? EdgeFields { get; set; }
-    [Parameter] public JsonElement? Reconcile { get; set; }
-    [Parameter] public bool? PreserveLayoutOnUpdate { get; set; }
     [Parameter] public JsonElement? Layout { get; set; }
-    [Parameter] public bool? ShowTypes { get; set; }
-    [Parameter] public double? GroupPadding { get; set; }
-    [Parameter] public bool? ShowGroupBorder { get; set; }
-    [Parameter] public JsonElement? CollapsedSize { get; set; }
-    [Parameter] public JsonElement? Edges { get; set; }
-    [Parameter] public JsonElement? Options { get; set; }
     [Parameter] public JsonElement? Nodes { get; set; }
     [Parameter] public JsonElement? Connectors { get; set; }
+    [Parameter] public JsonElement? Edges { get; set; }
+    [Parameter] public JsonElement? Options { get; set; }
     [Parameter] public JsonElement? Layers { get; set; }
     [Parameter] public EventCallback<JsonElement> OnViewportChange { get; set; }
     [Parameter] public EventCallback<WarDiagramLayoutStartDetail> OnLayoutStart { get; set; }
@@ -177,6 +177,60 @@ public partial class WarDiagram : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["a11y-arrow-navigation"] = A11yArrowNavigation,
+        ["a11y-directional-cone"] = A11yDirectionalCone,
+        ["a11y-wrap"] = A11yWrap,
+        ["a11y-container-role"] = A11yContainerRole,
+        ["a11y-node-role-description"] = A11yNodeRoleDescription,
+        ["a11y-edge-role-description"] = A11yEdgeRoleDescription,
+        ["a11y-connection-counts"] = A11yConnectionCounts,
+        ["preserve-layout"] = PreserveLayoutOnUpdate,
+        ["show-types"] = ShowTypes,
+        ["group-padding"] = GroupPadding,
+        ["show-group-border"] = ShowGroupBorder,
+        ["motion"] = Motion,
+        ["animated-edges"] = AnimatedEdges,
+        ["relationship-routing"] = RelationshipRouting,
+        ["allow-self-reference"] = AllowSelfReference,
+        ["search"] = SearchEnabled,
+        ["search-case-sensitive"] = SearchCaseSensitive,
+        ["search-whole-word"] = SearchWholeWord,
+        ["search-include-edges"] = SearchIncludeEdges,
+        ["search-dim"] = SearchDimNonMatches,
+        ["search-dim-opacity"] = SearchDimOpacity,
+        ["search-wrap"] = SearchWrapAround,
+        ["search-auto-focus"] = SearchAutoFocusMatch,
+        ["theme-transition"] = ThemeTransition,
+        ["locale"] = Locale,
+        ["show-message-keys"] = ShowMessageKeys,
+        ["a11y"] = A11yEnabled,
+        ["a11y-entry-node"] = A11yEntryNode,
+        ["a11y-remember-last-focus"] = A11yRememberLastFocus,
+        ["adaptive-grid"] = AdaptiveGrid,
+        ["zoom-step"] = ZoomStep,
+        ["page-width"] = PageWidth,
+        ["page-height"] = PageHeight,
+        ["auto-expand-pages"] = AutoExpandPages,
+        ["clamp-nodes-to-canvas"] = ClampNodesToCanvas,
+        ["minimap"] = ShowMinimap,
+        ["auto-pan"] = AutoPanEnabled,
+        ["auto-pan-edge-size"] = AutoPanEdgeSize,
+        ["auto-pan-max-speed"] = AutoPanMaxSpeed,
+        ["touch-one-finger-action"] = TouchOneFingerAction,
+        ["touch-inertia"] = TouchInertia,
+        ["touch-inertia-friction"] = TouchInertiaFriction,
+        ["motion-policy"] = MotionPolicy,
+        ["motion-duration"] = MotionDuration,
+        ["motion-easing"] = MotionEasing,
+        ["show-anchors"] = ShowAnchors,
+        ["render-shadows"] = RenderShadows,
+        ["high-contrast"] = HighContrast,
+        ["connector-hit-width"] = ConnectorHitWidth,
+        ["connectors-selectable"] = ConnectorsSelectable,
+        ["parallel-spacing"] = ParallelSpacing,
+        ["decorator-scale-with-stroke"] = DecoratorScaleWithStroke,
+        ["dash-scale-with-stroke"] = DashScaleWithStroke,
+        ["snap-to-grid"] = SnapToGrid,
         ["selection-mode"] = SelectionMode,
         ["clear-on-background-click"] = ClearOnBackgroundClick,
         ["selectionAnnouncement"] = SelectionAnnouncement,
@@ -208,60 +262,6 @@ public partial class WarDiagram : IAsyncDisposable
         ["virtualization"] = VirtualizationEnabled,
         ["virtualization-buffer"] = VirtualizationBuffer,
         ["wheel-zoom-sensitivity"] = WheelZoomSensitivity,
-        ["adaptive-grid"] = AdaptiveGrid,
-        ["zoom-step"] = ZoomStep,
-        ["page-width"] = PageWidth,
-        ["page-height"] = PageHeight,
-        ["auto-expand-pages"] = AutoExpandPages,
-        ["clamp-nodes-to-canvas"] = ClampNodesToCanvas,
-        ["minimap"] = ShowMinimap,
-        ["auto-pan"] = AutoPanEnabled,
-        ["auto-pan-edge-size"] = AutoPanEdgeSize,
-        ["auto-pan-max-speed"] = AutoPanMaxSpeed,
-        ["touch-one-finger-action"] = TouchOneFingerAction,
-        ["touch-inertia"] = TouchInertia,
-        ["touch-inertia-friction"] = TouchInertiaFriction,
-        ["motion-policy"] = MotionPolicy,
-        ["motion-duration"] = MotionDuration,
-        ["motion-easing"] = MotionEasing,
-        ["show-anchors"] = ShowAnchors,
-        ["render-shadows"] = RenderShadows,
-        ["high-contrast"] = HighContrast,
-        ["connector-hit-width"] = ConnectorHitWidth,
-        ["connectors-selectable"] = ConnectorsSelectable,
-        ["parallel-spacing"] = ParallelSpacing,
-        ["decorator-scale-with-stroke"] = DecoratorScaleWithStroke,
-        ["dash-scale-with-stroke"] = DashScaleWithStroke,
-        ["snap-to-grid"] = SnapToGrid,
-        ["motion"] = Motion,
-        ["animated-edges"] = AnimatedEdges,
-        ["relationship-routing"] = RelationshipRouting,
-        ["allow-self-reference"] = AllowSelfReference,
-        ["search"] = SearchEnabled,
-        ["search-case-sensitive"] = SearchCaseSensitive,
-        ["search-whole-word"] = SearchWholeWord,
-        ["search-include-edges"] = SearchIncludeEdges,
-        ["search-dim"] = SearchDimNonMatches,
-        ["search-dim-opacity"] = SearchDimOpacity,
-        ["search-wrap"] = SearchWrapAround,
-        ["search-auto-focus"] = SearchAutoFocusMatch,
-        ["theme-transition"] = ThemeTransition,
-        ["locale"] = Locale,
-        ["show-message-keys"] = ShowMessageKeys,
-        ["a11y"] = A11yEnabled,
-        ["a11y-entry-node"] = A11yEntryNode,
-        ["a11y-remember-last-focus"] = A11yRememberLastFocus,
-        ["a11y-arrow-navigation"] = A11yArrowNavigation,
-        ["a11y-directional-cone"] = A11yDirectionalCone,
-        ["a11y-wrap"] = A11yWrap,
-        ["a11y-container-role"] = A11yContainerRole,
-        ["a11y-node-role-description"] = A11yNodeRoleDescription,
-        ["a11y-edge-role-description"] = A11yEdgeRoleDescription,
-        ["a11y-connection-counts"] = A11yConnectionCounts,
-        ["preserve-layout"] = PreserveLayoutOnUpdate,
-        ["show-types"] = ShowTypes,
-        ["group-padding"] = GroupPadding,
-        ["show-group-border"] = ShowGroupBorder,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -310,6 +310,78 @@ public partial class WarDiagram : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["a11yArrowNavigation"] = A11yArrowNavigation,
+            ["a11yDirectionalCone"] = A11yDirectionalCone,
+            ["a11yWrap"] = A11yWrap,
+            ["a11yContainerRole"] = A11yContainerRole,
+            ["a11yNodeRoleDescription"] = A11yNodeRoleDescription,
+            ["a11yEdgeRoleDescription"] = A11yEdgeRoleDescription,
+            ["a11yConnectionCounts"] = A11yConnectionCounts,
+            ["a11yGetNodeLabel"] = A11yGetNodeLabel,
+            ["a11yGetEdgeLabel"] = A11yGetEdgeLabel,
+            ["a11yGetItemDescription"] = A11yGetItemDescription,
+            ["nodeFields"] = NodeFields,
+            ["edgeFields"] = EdgeFields,
+            ["reconcile"] = Reconcile,
+            ["preserveLayoutOnUpdate"] = PreserveLayoutOnUpdate,
+            ["showTypes"] = ShowTypes,
+            ["groupPadding"] = GroupPadding,
+            ["showGroupBorder"] = ShowGroupBorder,
+            ["collapsedSize"] = CollapsedSize,
+            ["motion"] = Motion,
+            ["animatedEdges"] = AnimatedEdges,
+            ["relationshipRouting"] = RelationshipRouting,
+            ["allowSelfReference"] = AllowSelfReference,
+            ["searchEnabled"] = SearchEnabled,
+            ["searchCaseSensitive"] = SearchCaseSensitive,
+            ["searchWholeWord"] = SearchWholeWord,
+            ["searchIncludeEdges"] = SearchIncludeEdges,
+            ["searchDimNonMatches"] = SearchDimNonMatches,
+            ["searchDimOpacity"] = SearchDimOpacity,
+            ["searchWrapAround"] = SearchWrapAround,
+            ["searchAutoFocusMatch"] = SearchAutoFocusMatch,
+            ["theme"] = Theme,
+            ["themeTransition"] = ThemeTransition,
+            ["animation"] = Animation,
+            ["locale"] = Locale,
+            ["messages"] = Messages,
+            ["fallbackLocales"] = FallbackLocales,
+            ["showMessageKeys"] = ShowMessageKeys,
+            ["textDirection"] = TextDirection,
+            ["a11yEnabled"] = A11yEnabled,
+            ["a11yEntryNode"] = A11yEntryNode,
+            ["a11yRememberLastFocus"] = A11yRememberLastFocus,
+            ["adaptiveGrid"] = AdaptiveGrid,
+            ["zoomStep"] = ZoomStep,
+            ["zoomPresets"] = ZoomPresets,
+            ["pageWidth"] = PageWidth,
+            ["pageHeight"] = PageHeight,
+            ["autoExpandPages"] = AutoExpandPages,
+            ["clampNodesToCanvas"] = ClampNodesToCanvas,
+            ["showMinimap"] = ShowMinimap,
+            ["autoPanEnabled"] = AutoPanEnabled,
+            ["autoPanEdgeSize"] = AutoPanEdgeSize,
+            ["autoPanMaxSpeed"] = AutoPanMaxSpeed,
+            ["touchOneFingerAction"] = TouchOneFingerAction,
+            ["touchInertia"] = TouchInertia,
+            ["touchInertiaFriction"] = TouchInertiaFriction,
+            ["motionPolicy"] = MotionPolicy,
+            ["motionDuration"] = MotionDuration,
+            ["motionEasing"] = MotionEasing,
+            ["showAnchors"] = ShowAnchors,
+            ["styleClasses"] = StyleClasses,
+            ["shapeDefaults"] = ShapeDefaults,
+            ["highlightedIds"] = HighlightedIds,
+            ["renderShadows"] = RenderShadows,
+            ["highContrast"] = HighContrast,
+            ["connectorDefaults"] = ConnectorDefaults,
+            ["selectedConnectorIds"] = SelectedConnectorIds,
+            ["connectorHitWidth"] = ConnectorHitWidth,
+            ["connectorsSelectable"] = ConnectorsSelectable,
+            ["parallelSpacing"] = ParallelSpacing,
+            ["decoratorScaleWithStroke"] = DecoratorScaleWithStroke,
+            ["dashScaleWithStroke"] = DashScaleWithStroke,
+            ["snapToGrid"] = SnapToGrid,
             ["model"] = Model,
             ["viewport"] = Viewport,
             ["selectedIds"] = SelectedIds,
@@ -350,83 +422,11 @@ public partial class WarDiagram : IAsyncDisposable
             ["virtualizationEnabled"] = VirtualizationEnabled,
             ["virtualizationBuffer"] = VirtualizationBuffer,
             ["wheelZoomSensitivity"] = WheelZoomSensitivity,
-            ["adaptiveGrid"] = AdaptiveGrid,
-            ["zoomStep"] = ZoomStep,
-            ["zoomPresets"] = ZoomPresets,
-            ["pageWidth"] = PageWidth,
-            ["pageHeight"] = PageHeight,
-            ["autoExpandPages"] = AutoExpandPages,
-            ["clampNodesToCanvas"] = ClampNodesToCanvas,
-            ["showMinimap"] = ShowMinimap,
-            ["autoPanEnabled"] = AutoPanEnabled,
-            ["autoPanEdgeSize"] = AutoPanEdgeSize,
-            ["autoPanMaxSpeed"] = AutoPanMaxSpeed,
-            ["touchOneFingerAction"] = TouchOneFingerAction,
-            ["touchInertia"] = TouchInertia,
-            ["touchInertiaFriction"] = TouchInertiaFriction,
-            ["motionPolicy"] = MotionPolicy,
-            ["motionDuration"] = MotionDuration,
-            ["motionEasing"] = MotionEasing,
-            ["showAnchors"] = ShowAnchors,
-            ["styleClasses"] = StyleClasses,
-            ["shapeDefaults"] = ShapeDefaults,
-            ["highlightedIds"] = HighlightedIds,
-            ["renderShadows"] = RenderShadows,
-            ["highContrast"] = HighContrast,
-            ["connectorDefaults"] = ConnectorDefaults,
-            ["selectedConnectorIds"] = SelectedConnectorIds,
-            ["connectorHitWidth"] = ConnectorHitWidth,
-            ["connectorsSelectable"] = ConnectorsSelectable,
-            ["parallelSpacing"] = ParallelSpacing,
-            ["decoratorScaleWithStroke"] = DecoratorScaleWithStroke,
-            ["dashScaleWithStroke"] = DashScaleWithStroke,
-            ["snapToGrid"] = SnapToGrid,
-            ["motion"] = Motion,
-            ["animatedEdges"] = AnimatedEdges,
-            ["relationshipRouting"] = RelationshipRouting,
-            ["allowSelfReference"] = AllowSelfReference,
-            ["searchEnabled"] = SearchEnabled,
-            ["searchCaseSensitive"] = SearchCaseSensitive,
-            ["searchWholeWord"] = SearchWholeWord,
-            ["searchIncludeEdges"] = SearchIncludeEdges,
-            ["searchDimNonMatches"] = SearchDimNonMatches,
-            ["searchDimOpacity"] = SearchDimOpacity,
-            ["searchWrapAround"] = SearchWrapAround,
-            ["searchAutoFocusMatch"] = SearchAutoFocusMatch,
-            ["theme"] = Theme,
-            ["themeTransition"] = ThemeTransition,
-            ["animation"] = Animation,
-            ["locale"] = Locale,
-            ["messages"] = Messages,
-            ["fallbackLocales"] = FallbackLocales,
-            ["showMessageKeys"] = ShowMessageKeys,
-            ["textDirection"] = TextDirection,
-            ["a11yEnabled"] = A11yEnabled,
-            ["a11yEntryNode"] = A11yEntryNode,
-            ["a11yRememberLastFocus"] = A11yRememberLastFocus,
-            ["a11yArrowNavigation"] = A11yArrowNavigation,
-            ["a11yDirectionalCone"] = A11yDirectionalCone,
-            ["a11yWrap"] = A11yWrap,
-            ["a11yContainerRole"] = A11yContainerRole,
-            ["a11yNodeRoleDescription"] = A11yNodeRoleDescription,
-            ["a11yEdgeRoleDescription"] = A11yEdgeRoleDescription,
-            ["a11yConnectionCounts"] = A11yConnectionCounts,
-            ["a11yGetNodeLabel"] = A11yGetNodeLabel,
-            ["a11yGetEdgeLabel"] = A11yGetEdgeLabel,
-            ["a11yGetItemDescription"] = A11yGetItemDescription,
-            ["nodeFields"] = NodeFields,
-            ["edgeFields"] = EdgeFields,
-            ["reconcile"] = Reconcile,
-            ["preserveLayoutOnUpdate"] = PreserveLayoutOnUpdate,
             ["layout"] = Layout,
-            ["showTypes"] = ShowTypes,
-            ["groupPadding"] = GroupPadding,
-            ["showGroupBorder"] = ShowGroupBorder,
-            ["collapsedSize"] = CollapsedSize,
-            ["edges"] = Edges,
-            ["options"] = Options,
             ["nodes"] = Nodes,
             ["connectors"] = Connectors,
+            ["edges"] = Edges,
+            ["options"] = Options,
             ["layers"] = Layers,
         });
     }

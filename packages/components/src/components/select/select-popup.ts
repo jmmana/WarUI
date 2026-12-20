@@ -1,4 +1,4 @@
-import { position } from './select-position.js';
+import { position, type Position } from './select-position.js';
 
 import { SelectQuery } from './select-query.js';
 
@@ -11,15 +11,7 @@ export abstract class SelectPopup extends SelectQuery {
     this.shown = open;
     if (open) this.everOpened = true;
     if (!open) {
-      const panel = this.renderRoot.querySelector<HTMLElement>('[part=panel]');
-      this.savedScroll =
-        this.renderRoot.querySelector<HTMLElement>('[part=listbox]')
-          ?.scrollTop ?? 0;
-      if (panel?.popover && panel.matches(':popover-open')) panel.hidePopover();
-      this.unlisten();
-      clearTimeout(this.searchTimer);
-      this.composing = false;
-      this.draft = undefined;
+      this.closePanelState();
       return;
     }
     this.notice = '';
@@ -34,14 +26,7 @@ export abstract class SelectPopup extends SelectQuery {
     this.computeView();
     this.resetActive(false);
     this.checkAvailability();
-    document.addEventListener('pointerdown', this.onOutside, true);
-    window.addEventListener('blur', this.onWindowBlur);
-    window.addEventListener('resize', this.place);
-    window.addEventListener('scroll', this.onScroll, true);
-    window.addEventListener('wheel', this.onBlockScroll, { passive: false });
-    window.addEventListener('touchmove', this.onBlockScroll, {
-      passive: false,
-    });
+    this.setPanelListeners();
     const kept =
       this.loadOnOpen === 'once' &&
       this.loaded !== undefined &&
@@ -60,6 +45,31 @@ export abstract class SelectPopup extends SelectQuery {
           .querySelector<HTMLInputElement>('[part=search]')
           ?.focus({ preventScroll: true }),
       );
+  }
+
+  /** Saves the scroll position and resets the transient state when the panel closes. */
+  private closePanelState() {
+    const panel = this.renderRoot.querySelector<HTMLElement>('[part=panel]');
+    this.savedScroll =
+      this.renderRoot.querySelector<HTMLElement>('[part=listbox]')
+        ?.scrollTop ?? 0;
+    if (panel?.popover && panel.matches(':popover-open')) panel.hidePopover();
+    this.unlisten();
+    clearTimeout(this.searchTimer);
+    this.composing = false;
+    this.draft = undefined;
+  }
+
+  /** Listens for outside pointer, blur, resize and scroll events while open. */
+  private setPanelListeners() {
+    document.addEventListener('pointerdown', this.onOutside, true);
+    window.addEventListener('blur', this.onWindowBlur);
+    window.addEventListener('resize', this.place);
+    window.addEventListener('scroll', this.onScroll, true);
+    window.addEventListener('wheel', this.onBlockScroll, { passive: false });
+    window.addEventListener('touchmove', this.onBlockScroll, {
+      passive: false,
+    });
   }
 
   protected unlisten(): void {
@@ -184,12 +194,7 @@ export abstract class SelectPopup extends SelectQuery {
     if (!panel || !list || !box) return;
     const mode = this.presentation;
     if (mode !== 'dropdown') {
-      panel.style.cssText = '';
-      list.style.maxBlockSize = '';
-      if (typeof panel.showPopover === 'function') {
-        panel.popover = 'manual';
-        if (!panel.matches(':popover-open')) panel.showPopover();
-      }
+      showPresentedPanel(panel, list);
       return;
     }
     list.style.maxBlockSize = '';
@@ -212,7 +217,18 @@ export abstract class SelectPopup extends SelectQuery {
     if (this.hideWhenClipped && this.triggerClipped(anchor))
       return this.hide('scroll');
     const rtl = this.direction === 'rtl';
-    const result = position({
+    const result = this.computePanelPosition(anchor, panel, view, side, align, rtl);
+    this.updatePanelFit(panel, result, list);
+    if (!layered) {
+      if (result.shift) panel.style.translate = `${result.shift}px 0`;
+      return;
+    }
+    this.setPanelInset(align, rtl, anchor, panel, result);
+  };
+
+  /** Computes where the panel sits next to its anchor. */
+  private computePanelPosition(anchor: DOMRect, panel: HTMLElement, view: HTMLElement, side: 'top' | 'bottom', align: 'start' | 'end', rtl: boolean) {
+    return position({
       anchor,
       panel: { width: panel.offsetWidth, height: panel.offsetHeight },
       viewport: {
@@ -224,6 +240,10 @@ export abstract class SelectPopup extends SelectQuery {
       offset: this.panelOffset,
       rtl,
     });
+  }
+
+  /** Reports a placement change and limits the list height to the room. */
+  private updatePanelFit(panel: HTMLElement, result: Position, list: HTMLElement) {
     if (panel.dataset.side !== result.side) {
       const previous = panel.dataset.side;
       panel.dataset.side = result.side;
@@ -233,20 +253,18 @@ export abstract class SelectPopup extends SelectQuery {
       const chrome = panel.offsetHeight - list.offsetHeight;
       list.style.maxBlockSize = `${Math.max(48, result.available - chrome)}px`;
     }
-    if (!layered) {
-      if (result.shift) panel.style.translate = `${result.shift}px 0`;
-      return;
-    }
-    const left =
-      (align === 'start') !== rtl
-        ? anchor.left
-        : anchor.right - panel.offsetWidth;
-    const top =
-      result.side === 'bottom'
-        ? anchor.bottom + this.panelOffset
-        : anchor.top - this.panelOffset - panel.offsetHeight;
+  }
+
+  /** Positions the layered panel at its computed inset. */
+  private setPanelInset(align: 'start' | 'end', rtl: boolean, anchor: DOMRect, panel: HTMLElement, result: Position) {
+    const left = (align === 'start') !== rtl
+      ? anchor.left
+      : anchor.right - panel.offsetWidth;
+    const top = result.side === 'bottom'
+      ? anchor.bottom + this.panelOffset
+      : anchor.top - this.panelOffset - panel.offsetHeight;
     panel.style.inset = `${top}px auto auto ${left + result.shift}px`;
-  };
+  }
 
   /** Text of light-DOM elements referenced by id, which shadow ARIA cannot point at. */
   protected textOf(ids: string | null): string {
@@ -266,5 +284,15 @@ export abstract class SelectPopup extends SelectQuery {
       this.label ||
       labels.map((node) => node.textContent?.trim()).join(' ')
     );
+  }
+}
+
+/** Shows the panel in the top layer for the non-dropdown presentations. */
+function showPresentedPanel(panel: HTMLElement, list: HTMLElement) {
+  panel.style.cssText = '';
+  list.style.maxBlockSize = '';
+  if (typeof panel.showPopover === 'function') {
+    panel.popover = 'manual';
+    if (!panel.matches(':popover-open')) panel.showPopover();
   }
 }

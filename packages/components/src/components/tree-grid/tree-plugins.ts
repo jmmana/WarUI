@@ -4,110 +4,16 @@
  * menu items, toolbar items, status panels, state slices and API methods
  * through its context. Everything it registers is removed again on uninstall.
  */
-import { type PropertyDeclarations, type PropertyValues } from 'lit';
+import type { PropertyDeclarations, PropertyValues } from 'lit';
+import { type Plugin, treeSatisfies, type PluginContext, type Installed, type PluginError } from './tree-plugins-types.js';
 import { devWarn } from '../../base/dev-warn.js';
-import type { Command } from './tree-commands.js';
-import type { ContextMenuItem } from './tree-menu.js';
-import type { StatusPanel } from './features/status.js';
-import type { ToolbarItem } from './features/toolbar.js';
-import type { WarTreeGrid } from './war-tree-grid.js';
-import type { TreeGridEvent } from './tree-api.js';
+import { TreePluginsRegistry } from './tree-plugins-registry.js';
 
-/** Extend through module augmentation: `interface TreeApiExtensions { myMethod(): void }`. */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export interface TreeApiExtensions {}
-
-export interface PluginStateSlice<T = unknown> {
-  get(): T;
-  set(value: T): void;
-}
-
-export interface PluginContext {
-  api: WarTreeGrid['api'];
-  registerCommand(command: Command): void;
-  registerMenuItem(item: ContextMenuItem): void;
-  registerColumnMenuItem(item: ContextMenuItem): void;
-  registerToolbarItem(item: ToolbarItem): void;
-  registerStatusPanel(panel: StatusPanel): void;
-  registerStateSlice<T>(name: string, slice: PluginStateSlice<T>): void;
-  extendApi(name: string, value: unknown): void;
-  on(name: string, listener: (event: TreeGridEvent) => void): void;
-}
-
-export interface Plugin {
-  name: string;
-  version: string;
-  /** Names, optionally with a version range: 'other', 'other@^1.2.0'. */
-  dependsOn?: readonly string[];
-  install(context: PluginContext): void | Promise<void>;
-  ready?(context: PluginContext): void;
-  destroy?(context: PluginContext): void;
-}
-
-export const definePlugin = <T extends Plugin>(plugin: T): T => plugin;
-
-export interface PluginError {
-  plugin: string;
-  phase: 'install' | 'ready' | 'destroy' | 'dependency' | 'duplicate' | 'cycle';
-  error: unknown;
-}
-
-export interface TreePluginProps {
-  plugins?: readonly Plugin[];
-  onPluginError?: (error: PluginError) => void;
-}
-
-interface Installed {
-  plugin: Plugin;
-  disposers: (() => void)[];
-  status: 'installed' | 'disabled';
-  contributions: string[];
-  ctx: PluginContext;
-}
-
-const parse = (v: string): number[] =>
-  v
-    .replace(/^[^\d]*/, '')
-    .split('.')
-    .map((n) => parseInt(n, 10) || 0);
-const cmp = (a: number[], b: number[]): number => {
-  for (let i = 0; i < 3; i++) {
-    const d = (a[i] ?? 0) - (b[i] ?? 0);
-    if (d) return d;
-  }
-  return 0;
-};
-export function treeSatisfies(version: string, range: string): boolean {
-  if (!range) return true;
-  const v = parse(version);
-  const r = parse(range);
-  if (range.startsWith('^')) return v[0] === r[0] && cmp(v, r) >= 0;
-  if (range.startsWith('~'))
-    return v[0] === r[0] && v[1] === r[1] && cmp(v, r) >= 0;
-  if (range.startsWith('>=')) return cmp(v, r) >= 0;
-  return cmp(v, r) === 0;
-}
-
-export class TreePlugins {
+export class TreePlugins extends TreePluginsRegistry {
   static properties: PropertyDeclarations = {
     plugins: { attribute: false },
     onPluginError: { attribute: false },
   };
-
-  private readonly installed = new Map<string, Installed>();
-  readonly menuItems: ContextMenuItem[] = [];
-  readonly columnMenuItems: ContextMenuItem[] = [];
-  readonly toolbarItems: ToolbarItem[] = [];
-  readonly statusPanels: StatusPanel[] = [];
-  readonly slices = new Map<string, PluginStateSlice>();
-  readonly errors: PluginError[] = [];
-  private fromProp: readonly Plugin[] | undefined;
-
-  constructor(private readonly grid: WarTreeGrid) {}
-
-  private get g(): TreePluginProps {
-    return this.grid;
-  }
 
   sync(changed: PropertyValues): void {
     if (!changed.has('plugins') || this.g.plugins === this.fromProp) return;
@@ -118,45 +24,15 @@ export class TreePlugins {
     this.fromProp = next;
     this.installAll(add);
   }
+
   dispose(): void {
     for (const name of [...this.installed.keys()].reverse())
       this.uninstall(name);
   }
 
-  private report(
-    plugin: string,
-    phase: PluginError['phase'],
-    error: unknown,
-  ): void {
-    const e: PluginError = { plugin, phase, error };
-    this.errors.push(e);
-    devWarn(
-      'war-tree-grid',
-      `plugin "${plugin}" ${phase}: ${String((error as Error)?.message ?? error)}`,
-      true,
-    );
-    (
-      this.grid as unknown as {
-        emit(n: string, d: unknown, o: { cancelable: boolean }): boolean;
-      }
-    ).emit('plugin-error', e, { cancelable: false });
-    this.g.onPluginError?.(e);
-  }
-
   /** Installs plugins in dependency order; cycles and missing dependencies are reported. */
   installAll(list: readonly Plugin[]): void {
-    const pending = new Map<string, Plugin>();
-    for (const p of list) {
-      if (this.installed.has(p.name) || pending.has(p.name)) {
-        this.report(
-          p.name,
-          'duplicate',
-          new Error('a plugin with this name is already installed'),
-        );
-        continue;
-      }
-      pending.set(p.name, p);
-    }
+    const pending = this.collectPendingPlugins(list);
     const order: Plugin[] = [];
     const state = new Map<string, 'visiting' | 'done'>();
     const visit = (p: Plugin, path: string[]): boolean => {
@@ -202,18 +78,39 @@ export class TreePlugins {
       order.push(p);
       return true;
     };
+    this.installOrdered(pending, visit, order);
+  }
+
+  /** Collects the plugins to install, reporting duplicates. */
+  private collectPendingPlugins(list: readonly Plugin[]) {
+    const pending = new Map<string, Plugin>();
+    for (const p of list) {
+      if (this.installed.has(p.name) || pending.has(p.name)) {
+        this.report(
+          p.name,
+          'duplicate',
+          new Error('a plugin with this name is already installed')
+        );
+        continue;
+      }
+      pending.set(p.name, p);
+    }
+    return pending;
+  }
+
+  /** Installs the ordered plugins, skipping those whose dependency failed. */
+  private installOrdered(pending: Map<string, Plugin>, visit: (p: Plugin, path: string[]) => boolean, order: Plugin[]) {
     for (const p of pending.values()) visit(p, []);
     const failed = new Set(pending.keys());
     for (const p of order) failed.delete(p.name);
     for (const p of order) {
-      const broken = (p.dependsOn ?? []).some((d) =>
-        failed.has(d.split('@')[0]!),
+      const broken = (p.dependsOn ?? []).some((d) => failed.has(d.split('@')[0]!)
       );
       if (broken) {
         this.report(
           p.name,
           'dependency',
-          new Error('a dependency failed to install'),
+          new Error('a dependency failed to install')
         );
         continue;
       }
@@ -225,24 +122,7 @@ export class TreePlugins {
     disposers: (() => void)[];
     contributions: string[];
   }): PluginContext {
-    const g = this.grid;
-    const add = <T>(list: T[], item: T, kind: string, label: string) => {
-      list.push(item);
-      rec.contributions.push(`${kind}:${label}`);
-      rec.disposers.push(() => {
-        const i = list.indexOf(item);
-        if (i >= 0) list.splice(i, 1);
-      });
-      g.requestUpdate();
-    };
-    const labelled = (kind: string, id: string, label: unknown) => {
-      if (!label)
-        devWarn(
-          'war-tree-grid',
-          `plugin ${kind} "${id}" has no accessible label`,
-          true,
-        );
-    };
+    const { g, labelled, add } = this.createContributionHelpers(rec);
     return {
       api: g.api,
       registerCommand: (c) => {
@@ -288,6 +168,29 @@ export class TreePlugins {
     };
   }
 
+  /** Creates the helpers that record the contributions of a plugin. */
+  private createContributionHelpers(rec: { disposers: (() => void)[]; contributions: string[]; }) {
+    const g = this.grid;
+    const add = <T>(list: T[], item: T, kind: string, label: string) => {
+      list.push(item);
+      rec.contributions.push(`${kind}:${label}`);
+      rec.disposers.push(() => {
+        const i = list.indexOf(item);
+        if (i >= 0) list.splice(i, 1);
+      });
+      g.requestUpdate();
+    };
+    const labelled = (kind: string, id: string, label: unknown) => {
+      if (!label)
+        devWarn(
+          'war-tree-grid',
+          `plugin ${kind} "${id}" has no accessible label`,
+          true
+        );
+    };
+    return { g, labelled, add };
+  }
+
   install(plugin: Plugin): boolean {
     if (this.installed.has(plugin.name)) {
       this.report(
@@ -328,6 +231,7 @@ export class TreePlugins {
       return false;
     }
   }
+
   private disable(
     name: string,
     phase: PluginError['phase'],
@@ -339,6 +243,7 @@ export class TreePlugins {
     rec.status = 'disabled';
     this.report(name, phase, error);
   }
+
   private cleanup(rec: Installed): void {
     for (const d of rec.disposers.splice(0).reverse()) {
       try {
@@ -350,6 +255,7 @@ export class TreePlugins {
     rec.contributions = [];
     this.grid.requestUpdate();
   }
+
   uninstall(name: string): boolean {
     const rec = this.installed.get(name);
     if (!rec) return false;
@@ -374,41 +280,8 @@ export class TreePlugins {
     ).emit('plugin-uninstalled', { name }, { cancelable: false });
     return true;
   }
-  has(name: string): boolean {
-    return this.installed.get(name)?.status === 'installed';
-  }
-  get(
-    name: string,
-  ):
-    | { name: string; version: string; status: string; contributions: string[] }
-    | undefined {
-    const r = this.installed.get(name);
-    return r
-      ? {
-          name,
-          version: r.plugin.version,
-          status: r.status,
-          contributions: [...r.contributions],
-        }
-      : undefined;
-  }
-  list(): string[] {
-    return [...this.installed.keys()];
-  }
-
-  // ---------------------------------------------------------- state slices
-
-  sliceState(): Record<string, unknown> | undefined {
-    if (!this.slices.size) return undefined;
-    const out: Record<string, unknown> = {};
-    for (const [name, s] of this.slices) out[`plugin:${name}`] = s.get();
-    return out;
-  }
-  applySlices(state: Record<string, unknown> | undefined): void {
-    if (!state) return;
-    for (const [name, s] of this.slices) {
-      const key = `plugin:${name}`;
-      if (key in state) s.set(state[key]);
-    }
-  }
 }
+
+export type { TreeApiExtensions, PluginStateSlice, PluginContext, Plugin, PluginError, TreePluginProps } from './tree-plugins-types.js';
+
+export { definePlugin, treeSatisfies } from './tree-plugins-types.js';

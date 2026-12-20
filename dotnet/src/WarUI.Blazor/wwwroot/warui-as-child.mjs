@@ -1,6 +1,6 @@
 import "./warui-lit.mjs";
 import { a as e } from "./warui-lit-html.mjs";
-import { i as t, n } from "./warui-features.mjs";
+import { a as t, n } from "./warui-features.mjs";
 import { t as r } from "./warui-is-button-blocked.mjs";
 // packages/components/dist/components/button/features/as-child.js
 function i(e) {

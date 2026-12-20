@@ -142,6 +142,23 @@ export interface WarGaugeControllerOptions extends WarGaugeDomain {
   onChange?: (value: number) => void;
 }
 
+/** Builds the function that maps a point relative to the dial centre to a value. */
+function createPointToValue(
+  options: WarGaugeControllerOptions,
+  startAngle: number,
+  endAngle: number,
+) {
+  return (x: number, y: number) => {
+    let angle = (Math.atan2(y, x) * 180) / Math.PI + 90;
+    const middle = (startAngle + endAngle) / 2;
+    angle = ((((angle - middle + 180) % 360) + 360) % 360) + middle - 180;
+    return fromRatio(
+      clamp((angle - startAngle) / (endAngle - startAngle), 0, 1),
+      options,
+    );
+  };
+}
+
 /** Headless gauge state for custom renderings. */
 export function createGaugeController(options: WarGaugeControllerOptions) {
   const { startAngle = -135, endAngle = 135, step = 1 } = options;
@@ -158,16 +175,7 @@ export function createGaugeController(options: WarGaugeControllerOptions) {
   };
   const valueToAngle = (v = value) =>
     startAngle + clamp(toRatio(v, options), 0, 1) * (endAngle - startAngle);
-  /** Value under a point given relative to the centre of the dial. */
-  const pointToValue = (x: number, y: number) => {
-    let angle = (Math.atan2(y, x) * 180) / Math.PI + 90;
-    const middle = (startAngle + endAngle) / 2;
-    angle = ((((angle - middle + 180) % 360) + 360) % 360) + middle - 180;
-    return fromRatio(
-      clamp((angle - startAngle) / (endAngle - startAngle), 0, 1),
-      options,
-    );
-  };
+  const pointToValue = createPointToValue(options, startAngle, endAngle);
   return {
     get value() {
       return value;

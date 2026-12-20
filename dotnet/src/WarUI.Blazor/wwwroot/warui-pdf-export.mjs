@@ -1,5 +1,5 @@
 import { t as e } from "./warui-zip-store.mjs";
-// ../gemini-lote3/packages/core/dist/grid/pdf-font.js
+// packages/core/dist/grid/pdf-font.js
 var t = class extends Error {
 	code;
 	name = "PdfFontError";
@@ -248,7 +248,7 @@ function p(e) {
 		}
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/pdf-security.js
+// packages/core/dist/grid/pdf-security.js
 var m = Uint8Array.from([
 	40,
 	191,
@@ -429,7 +429,7 @@ function A(e, t) {
 		}
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/pdf-text.js
+// packages/core/dist/grid/pdf-text.js
 var j = /* @__PURE__ */ new Map();
 [
 	[
@@ -971,7 +971,7 @@ function ee(e) {
 		}
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/pdf-export.js
+// packages/core/dist/grid/pdf-export.js
 var K = {
 	A4: [595.28, 841.89],
 	A3: [841.89, 1190.55],

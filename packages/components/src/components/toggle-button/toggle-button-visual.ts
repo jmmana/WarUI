@@ -84,21 +84,8 @@ function vars(tone: string, variant: string): string {
   return set(c(`${tone}-container`), c(`on-${tone}-container`), c(tone));
 }
 
-/** Variant, colour preset, theme, layout, print and state styles. */
-export function visualStyles(): CSSResult {
-  const rules: string[] = [];
-  for (const variant of TOGGLE_VARIANTS)
-    rules.push(`:host([variant='${variant}']) { ${vars('primary', variant)} }`);
-  for (const color of TOGGLE_COLORS)
-    rules.push(
-      `:host([color='${color}']) { ${vars(tonesOf[color] ?? 'neutral', 'filled')} }`,
-    );
-  for (const color of TOGGLE_COLORS)
-    for (const variant of TOGGLE_VARIANTS)
-      rules.push(
-        `:host([color='${color}'][variant='${variant}']) { ${vars(tonesOf[color] ?? 'neutral', variant)} }`,
-      );
-  rules.push(`
+/** Ghost, theme, layout, size, density, disabled and print styles shared by every variant. */
+const VISUAL_STATE_STYLES = `
 :host([variant='ghost']) [part~='base'] {
   border-color: var(--war-togg-border-color, transparent);
 }
@@ -156,6 +143,22 @@ export function visualStyles(): CSSResult {
     text-decoration: underline;
   }
 }
-`);
+`;
+
+/** Variant, colour preset, theme, layout, print and state styles. */
+export function visualStyles(): CSSResult {
+  const rules: string[] = [];
+  for (const variant of TOGGLE_VARIANTS)
+    rules.push(`:host([variant='${variant}']) { ${vars('primary', variant)} }`);
+  for (const color of TOGGLE_COLORS)
+    rules.push(
+      `:host([color='${color}']) { ${vars(tonesOf[color] ?? 'neutral', 'filled')} }`,
+    );
+  for (const color of TOGGLE_COLORS)
+    for (const variant of TOGGLE_VARIANTS)
+      rules.push(
+        `:host([color='${color}'][variant='${variant}']) { ${vars(tonesOf[color] ?? 'neutral', variant)} }`,
+      );
+  rules.push(VISUAL_STATE_STYLES);
   return unsafeCSS(rules.join('\n'));
 }

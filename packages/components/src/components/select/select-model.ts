@@ -56,24 +56,7 @@ export function collectItems(
   options: readonly unknown[],
   map: Mapping,
 ): Item[] {
-  const flat: { option: unknown; group: string; disabled: boolean }[] = [];
-  for (const [index, entry] of options.entries()) {
-    if (isRecord(entry) && Array.isArray(entry.options)) {
-      for (const option of entry.options as unknown[])
-        flat.push({
-          option,
-          group: str(entry.label ?? ''),
-          disabled: Boolean(entry.disabled),
-        });
-    } else {
-      const group = isRecord(entry) ? read(entry, map.groupBy, index) : '';
-      flat.push({
-        option: entry,
-        group: typeof group === 'string' ? group : '',
-        disabled: false,
-      });
-    }
-  }
+  const flat: { option: unknown; group: string; disabled: boolean; }[] = getFlatOptions(options, map);
   const seen = new Set<unknown>();
   const items = flat.map(({ option, group, disabled }, index): Item => {
     let value: unknown = option;
@@ -105,4 +88,27 @@ export function collectItems(
   // Keep each group together, in order of first appearance.
   const order = [...new Set(items.map((item) => item.group))];
   return order.flatMap((group) => items.filter((i) => i.group === group));
+}
+
+/** Flattens groups and plain options into rows with their group name. */
+function getFlatOptions(options: readonly unknown[], map: Mapping) {
+  const flat: { option: unknown; group: string; disabled: boolean; }[] = [];
+  for (const [index, entry] of options.entries()) {
+    if (isRecord(entry) && Array.isArray(entry.options)) {
+      for (const option of entry.options as unknown[])
+        flat.push({
+          option,
+          group: str(entry.label ?? ''),
+          disabled: Boolean(entry.disabled),
+        });
+    } else {
+      const group = isRecord(entry) ? read(entry, map.groupBy, index) : '';
+      flat.push({
+        option: entry,
+        group: typeof group === 'string' ? group : '',
+        disabled: false,
+      });
+    }
+  }
+  return flat;
 }

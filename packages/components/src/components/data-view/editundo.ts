@@ -147,6 +147,44 @@ const labelOf = (field: string): string => `edit ${field}`;
 /** Lazily wires event listeners and the keyboard shortcuts. */
 function install(host: UndoHost): void {
   if (installed.has(host)) return;
+  applyAddEventListenerForInstall(host);
+  host.addEventListener('war-item-create', (event) => {
+    const d = (event as CustomEvent).detail as { key: Key; item: Item };
+    if (!d.item) return;
+    const index = rowsOf(host).findIndex((row) => row[host.keyField] === d.key);
+    recordHistory(host, {
+      label: 'create item',
+      undo: () => {
+        forgetCreated(host, [d.key]);
+        dataViewFeatures.forgetChange?.(host, d.key);
+        void host.removeItems([d.key]);
+      },
+      redo: () => reinsert(host, [d.item], [index]),
+    });
+  });
+  host.addEventListener('war-batch-save', () => {
+    if (host.editing?.clearHistoryOnSave) clearHistory(host);
+  });
+  host.addEventListener('keydown', (event) => {
+    if (!host.editing?.undoRedo || !(event.ctrlKey || event.metaKey)) return;
+    const target = event.composedPath()[0] as HTMLElement | undefined;
+    if (
+      target &&
+      (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) ||
+        target.isContentEditable)
+    )
+      return;
+    const k = event.key.toLowerCase();
+    const isRedo = k === 'y' || (k === 'z' && event.shiftKey);
+    if (k !== 'z' && k !== 'y') return;
+    event.preventDefault();
+    if (isRedo) redo(host);
+    else undo(host);
+  });
+}
+
+/** Applies add event listener for install for install. */
+function applyAddEventListenerForInstall(host: UndoHost) {
   installed.add(host);
   host.addEventListener('war-edit-commit', (event) => {
     const d = (event as CustomEvent).detail as {
@@ -190,39 +228,6 @@ function install(host: UndoHost): void {
         else void host.removeItems(hard);
       },
     });
-  });
-  host.addEventListener('war-item-create', (event) => {
-    const d = (event as CustomEvent).detail as { key: Key; item: Item };
-    if (!d.item) return;
-    const index = rowsOf(host).findIndex((row) => row[host.keyField] === d.key);
-    recordHistory(host, {
-      label: 'create item',
-      undo: () => {
-        forgetCreated(host, [d.key]);
-        dataViewFeatures.forgetChange?.(host, d.key);
-        void host.removeItems([d.key]);
-      },
-      redo: () => reinsert(host, [d.item], [index]),
-    });
-  });
-  host.addEventListener('war-batch-save', () => {
-    if (host.editing?.clearHistoryOnSave) clearHistory(host);
-  });
-  host.addEventListener('keydown', (event) => {
-    if (!host.editing?.undoRedo || !(event.ctrlKey || event.metaKey)) return;
-    const target = event.composedPath()[0] as HTMLElement | undefined;
-    if (
-      target &&
-      (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) ||
-        target.isContentEditable)
-    )
-      return;
-    const k = event.key.toLowerCase();
-    const isRedo = k === 'y' || (k === 'z' && event.shiftKey);
-    if (k !== 'z' && k !== 'y') return;
-    event.preventDefault();
-    if (isRedo) redo(host);
-    else undo(host);
   });
 }
 

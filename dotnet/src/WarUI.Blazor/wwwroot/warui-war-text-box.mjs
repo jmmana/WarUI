@@ -2,15 +2,1248 @@ import { t as e } from "./warui-rolldown-runtime.mjs";
 import { r as t } from "./warui-lit.mjs";
 import { a as n, t as r } from "./warui-lit-html.mjs";
 import { t as i } from "./warui-if-defined.mjs";
-import { t as a } from "./warui-registration.mjs";
-import { t as o } from "./warui-war-element.mjs";
+import { a, i as o } from "./warui-text-box-multiline.mjs";
 import { o as s } from "./warui-text-box-logic.mjs";
-import { a as c, i as l } from "./warui-text-box-multiline.mjs";
-import { t as u } from "./warui-localize-controller.mjs";
+import { t as c } from "./warui-localize-controller.mjs";
+import { t as l } from "./warui-war-element.mjs";
+import { t as u } from "./warui-registration.mjs";
 import { Sn as d, x as f } from "./warui-window.mjs";
 import { t as p } from "./warui-features.mjs";
-// packages/components/dist/components/text-box/text-box-styles.js
-var m = t`
+// packages/components/dist/components/text-box/text-box-warnings.js
+function m(e) {
+	globalThis.process?.env?.NODE_ENV !== "production" && console.warn(`WarTextBox: ${e}`);
+}
+// packages/components/dist/components/text-box/text-box-layout.js
+var h = [
+	[
+		"label-placement",
+		"data-war-label-placement",
+		"labelPlacement",
+		"top"
+	],
+	[
+		"density",
+		"data-war-density",
+		"density",
+		"standard"
+	],
+	[
+		"size",
+		"data-war-size",
+		"size",
+		"md"
+	],
+	[
+		"variant",
+		"data-war-variant",
+		"variant",
+		"outlined"
+	],
+	[
+		"label-width",
+		"data-war-label-width",
+		"labelWidth",
+		""
+	]
+];
+function ee(e) {
+	let t = e;
+	for (let [n, r, i, a] of h) {
+		if (e.hasAttribute(n) || t[i] !== a) continue;
+		let o = e.closest(`[${r}]`)?.getAttribute(r);
+		o && e.setAttribute(n, o);
+	}
+}
+function g(e, t) {
+	return t && (e === "left" || e === "inline") ? "top" : e;
+}
+function _(e) {
+	let t = e.closest("[data-war-align-labels]");
+	if (!t) return;
+	let n = [...t.querySelectorAll("war-text-box")], r = Math.max(0, ...n.map((e) => e.shadowRoot?.querySelector("label")?.scrollWidth ?? 0));
+	if (r) for (let e of n) e.shadowRoot?.querySelector(".root")?.style.setProperty("--war-textbox-label-width", `${r}px`);
+}
+// packages/components/dist/components/text-box/text-box-constants.js
+var v = [
+	"text",
+	"password",
+	"email",
+	"url",
+	"tel",
+	"search"
+], y = {
+	valueMissing: "textBoxValueMissing",
+	typeMismatch: "textBoxTypeMismatch",
+	patternMismatch: "textBoxPatternMismatch",
+	tooShort: "textBoxTooShort",
+	tooLong: "textBoxTooLong"
+}, b = /* @__PURE__ */ new Set();
+function x(e) {
+	return Array.from(new Intl.Segmenter().segment(e), (e) => e.segment);
+}
+// packages/components/dist/components/text-box/text-box-lifecycle.js
+function te(e, t) {
+	e.controlled === void 0 && (e.controlled = e.assigned, e.assigned && e.defaultValue !== void 0 && m("received both value and defaultValue; value wins."), e.assigned || (e.text ||= e.defaultValue ?? ""), e.committed = e.text, e.adoptServerText()), t.has("type") && !v.includes(e.type) && m(`unsupported type "${e.type}", using "text".`), t.has("theme") && e.applyTheme(), t.has("theme") && e.theme !== "auto" ? e.setAttribute("data-war-theme", e.theme) : t.get("theme") && e.theme === "auto" && e.removeAttribute("data-war-theme");
+	let n = e.localize.locale.split("-")[0] ?? "en";
+	!["en", "es"].includes(n) && !b.has(n) && (b.add(n), m(`no messages for locale "${n}", using "en".`));
+}
+function ne(e) {
+	let t = e.inputElement;
+	t && e.hydrationPolicy !== "prefer-state" && t.value !== t.defaultValue && t.value !== e.text && (e.text = t.value, e.adopted = t.value, e.dirty = !0);
+}
+function re(e, t) {
+	let n = e.getRootNode();
+	return (t ?? "").split(/\s+/).filter(Boolean).map((e) => {
+		let t = n.getElementById(e);
+		return t || m(`no element with id "${e}".`), t?.textContent?.trim() ?? "";
+	}).filter(Boolean).join(" ");
+}
+function ie(e, t) {
+	e.sync(), e.counter && e.lastCount !== e.length && (e.lastCount = e.length, e.emit("count-change", {
+		count: e.length,
+		max: e.countMode === "word" ? e.maxWords : e.maxLength,
+		mode: e.countMode
+	})), e.feature("validation")?.update(e, !e.errorText && !e.validate?.(e.text)), e.reflectStates(e.showsInvalid), e.announceLength(), e.applyPartClasses(), t.has("unstyled") && e.shadowRoot && (e.shadowRoot.adoptedStyleSheets = e.unstyled ? [] : e.constructor.elementStyles.map((e) => e.styleSheet)), _(e), e.applyAssist(), e.multiline && (t.has("autoGrow") || t.has("maxRows") ? e.measure() : e.scheduleMeasure()), e.focusLater && e.inputElement && (e.focusLater = !1, e.inputElement.focus());
+	let n = e.showsInvalid;
+	n !== e.reportedInvalid && (e.reportedInvalid = n, e.emit("validation-change", {
+		invalid: n,
+		message: n ? e.validationMessage : ""
+	}));
+}
+function ae(e) {
+	let t = e.length;
+	if (t === e.lengthSeen) return;
+	let n = e.lengthSeen === void 0;
+	if (e.lengthSeen = t, n) return;
+	let r = e.remaining, i = e.countMode === "word" ? e.maxWords : e.maxLength;
+	if (e.emit("length-change", {
+		length: t,
+		remaining: r,
+		max: i
+	}), clearTimeout(e.announceTimer), !e.counter || r === void 0 || i === void 0) return;
+	let a = e.feature("counter")?.state(t, i);
+	!a || a === "ok" ? e.announcement = "" : e.announceTimer = setTimeout(() => {
+		let t = e.localize.locale, n = Math.abs(r), i = new Intl.PluralRules(t).select(n) === "one", a = r < 0 ? i ? "textBoxOverOne" : "textBoxOverOther" : i ? "textBoxRemainingOne" : "textBoxRemainingOther";
+		e.announcement = e.localize.message(a, { count: new Intl.NumberFormat(t).format(n) });
+	}, e.testMode ? 0 : e.announceDelay);
+}
+function oe(e) {
+	e.adopted !== void 0 && (e.emit("input", { value: e.adopted }), e.adopted = void 0), e.autofocus && e.inputElement ? e.inputElement.focus() : e.focusLater = e.autofocus;
+}
+// packages/components/dist/components/text-box/text-box-host.js
+function S(e) {
+	return e;
+}
+// packages/components/dist/components/text-box/text-box-theme.js
+var C = /* @__PURE__ */ new Map();
+function w(e, t) {
+	C.set(e, { ...t });
+}
+function T(e) {
+	return C.get(e) ?? {};
+}
+function E(e) {
+	let [t = 0, n = 0, r = 0] = [
+		1,
+		3,
+		5
+	].map((t) => {
+		let n = parseInt(e.slice(t, t + 2), 16) / 255;
+		return n <= .03928 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4;
+	});
+	return .2126 * t + .7152 * n + .0722 * r;
+}
+function D(e, t) {
+	let [n, r] = [E(e), E(t)].sort((e, t) => t - e);
+	return (n + .05) / (r + .05);
+}
+// packages/components/dist/components/text-box/text-box-assist.js
+var O = {
+	autocapitalize: "none",
+	spellcheck: "false"
+}, k = {
+	email: {
+		autocomplete: "email",
+		inputmode: "email",
+		...O
+	},
+	username: {
+		autocomplete: "username",
+		...O
+	},
+	"current-password": {
+		autocomplete: "current-password",
+		...O
+	},
+	"new-password": {
+		autocomplete: "new-password",
+		...O
+	},
+	"one-time-code": {
+		autocomplete: "one-time-code",
+		inputmode: "numeric",
+		enterkeyhint: "done",
+		...O
+	},
+	name: {
+		autocomplete: "name",
+		autocapitalize: "words"
+	},
+	tel: {
+		autocomplete: "tel",
+		inputmode: "tel"
+	},
+	url: {
+		autocomplete: "url",
+		inputmode: "url",
+		...O
+	},
+	search: {
+		autocomplete: "off",
+		enterkeyhint: "search",
+		inputmode: "search"
+	}
+};
+function A(e) {
+	return [
+		e.section && `section-${e.section}`,
+		e.address,
+		e.contact,
+		e.field,
+		e.webauthn && "webauthn"
+	].filter(Boolean).join(" ");
+}
+function j(e) {
+	let t = [], n = e.autocomplete;
+	return e.type === "password" && !n.includes("password") && t.push("Password fields need autocomplete=\"current-password\" or \"new-password\"."), n && n !== "off" && !e.name && t.push("Autofill needs a name attribute."), e.suggestions && n && n !== "off" && t.push("Suggestions and browser autofill will compete; use \"off\"."), t;
+}
+// packages/components/dist/components/text-box/text-box-appearance.js
+function M(e, t) {
+	let n = t.target;
+	n !== e && n.name && e.dependsOn.split(" ").includes(n.name) && (e.sync(), e.requestUpdate());
+}
+function N(e, t) {
+	let n = {
+		invalid: t,
+		filled: !!e.text,
+		focused: e.focused,
+		readonly: e.readonly,
+		disabled: e.blocked,
+		dirty: e.dirty,
+		touched: e.touched,
+		pristine: !e.dirty,
+		pending: e.pending
+	};
+	e.dataset.validationState = e.validationState;
+	for (let [t, r] of Object.entries(n)) {
+		e.toggleAttribute(`data-${t}`, r);
+		try {
+			r ? e.internals?.states?.add(t) : e.internals?.states?.delete(t);
+		} catch {}
+	}
+}
+function P(e) {
+	for (let t of e.themed) e.style.removeProperty(t);
+	let t = T(e.theme);
+	e.themed = Object.keys(t);
+	for (let [n, r] of Object.entries(t)) e.style.setProperty(n, r);
+}
+function F(e) {
+	let t = e.inputElement;
+	if (!t) return;
+	let n = k[e.purpose], r = (e, n, r) => {
+		!n && r && t.setAttribute(e, r);
+	};
+	n && (r("autocomplete", e.autocomplete, n.autocomplete), r("inputmode", e.inputMode, n.inputmode), r("enterkeyhint", e.enterKeyHint, n.enterkeyhint), r("autocapitalize", e.autocapitalize, n.autocapitalize), r("spellcheck", e.spellCheck, n.spellcheck));
+	for (let n of e.delegated) t.removeAttribute(n);
+	let i = e.ariaDelegate ?? {};
+	e.delegated = Object.keys(i);
+	for (let [e, n] of Object.entries(i)) t.setAttribute(e, n);
+	i.role === "combobox" && !e.autocomplete && !n && t.setAttribute("autocomplete", "off"), e.feature("testing")?.apply(e);
+}
+function I(e) {
+	for (let [t, n] of Object.entries(e.partClasses ?? {})) e.renderRoot.querySelector(`[part~="${t}"]`)?.classList.add(...n.split(" ").filter(Boolean));
+}
+function L(e) {
+	return e.text;
+}
+function R(e) {
+	return e.mask ? e.feature("mask")?.hint(e) : void 0;
+}
+function z(e) {
+	return e.renderRoot?.querySelector("input, textarea") ?? null;
+}
+function B(e) {
+	return e.revealed && e.type === "password" ? "text" : v.includes(e.type) ? e.type : "text";
+}
+function V(e) {
+	return e.composing ? e.reportedInvalid : e.invalid === void 0 ? e.errorText ? !0 : e.hostInvalid !== null && e.hostInvalid !== void 0 ? e.hostInvalid !== "false" : e.showErrors && !e.blocked && !e.validity.valid : e.invalid;
+}
+// packages/components/dist/components/text-box/text-box-render.js
+function H(e, t, r, a, o, s) {
+	return n`<input
+    id=${t}
+    part="input"
+    type=${e.inputType}
+    .value=${e.composing ? e.inputElement?.value ?? "" : e.shownText}
+    placeholder=${i(e.placeholder || e.maskHint)}
+    enterkeyhint=${i(e.enterKeyHint || void 0)}
+    spellcheck=${i(e.spellCheck || void 0)}
+    autocapitalize=${i(e.autocapitalize || void 0)}
+    ?autofocus=${e.autofocus}
+    list=${i(e.suggestions ? `${t}-list` : void 0)}
+    autocomplete=${i(e.autocomplete || void 0)}
+    inputmode=${i(e.inputMode || void 0)}
+    pattern=${i(e.pattern || void 0)}
+    ?required=${e.required}
+    ?disabled=${e.blocked}
+    ?readonly=${e.readonly}
+    aria-label=${i(r || void 0)}
+    aria-invalid=${i(a ? "true" : void 0)}
+    aria-errormessage=${i(o ? `${t}-error` : void 0)}
+    aria-describedby=${i(s || void 0)}
+    @animationstart=${e.autofillStart}
+    @input=${e.handleInput}
+    @focus=${e.handleFocus}
+    @paste=${e.handlePaste}
+    dir=${i(e.textDirection || (e.rewrites && e.maskType !== "number" ? "ltr" : void 0))}
+    @keydown=${e.handleKey}
+    @blur=${e.handleBlur}
+    @compositionstart=${() => {
+		e.composing = !0;
+	}}
+    @compositionend=${e.compositionEnd}
+  />`;
+}
+function U(e) {
+	let t = e.inputId || e.uid, a = e.referencedText(e.hostLabelledBy) || e.hostLabel, o = e.referencedText(e.hostDescribedBy);
+	a || e.label || e.warnedName || (e.warnedName = !0, m("needs a label or aria-label; a placeholder is not a name."));
+	let s = e.showsInvalid, c = s ? e.validationMessage : "", l = [
+		c && `${t}-error`,
+		e.helperText && `${t}-helper`,
+		o && `${t}-external`
+	].filter(Boolean).join(" "), u = e.labelPlacement === "hidden" || e.visuallyHiddenLabel, d = g(e.labelPlacement, e.narrow), f = d === "floating" && (e.focused || !!e.text);
+	return n`<div
+    class="root"
+    data-placement=${d}
+    ?data-floated=${f}
+    style=${i(e.labelWidth ? `--war-textbox-label-width:${e.labelWidth}` : void 0)}
+  >
+    ${e.label ? n`<div class="label-row">
+              <label
+                class=${u ? "hidden" : ""}
+                id=${`${t}-label`}
+                part="label"
+                for=${t}
+                >${e.label}${e.required ? n`<span aria-hidden="true"> *</span>` : e.showOptional ? n`<span class="optional">
+                          ${e.localize.message("textBoxOptional")}</span
+                        >` : r}</label
+              >${e.infoHint ? n`<button
+                      type="button"
+                      class="action"
+                      part="info-hint"
+                      style="pointer-events:auto"
+                      aria-label=${`About ${e.label}`}
+                      aria-expanded=${String(e.hintOpen)}
+                      @click=${() => {
+		e.hintOpen = !e.hintOpen;
+	}}
+                      @keydown=${(t) => {
+		t.key === "Escape" && (e.hintOpen = !1);
+	}}
+                    >
+                      <span aria-hidden="true">ⓘ</span>
+                    </button>` : r}
+            </div>
+            ${e.hintOpen ? n`<div class="hint-text" part="info-text" role="note">${e.infoHint}</div>` : r}` : r}
+    <div class="group" part="group">
+      <slot name="before"></slot>
+      <div
+        class="field"
+        @click=${e.focusFromArea}
+        part="field"
+        ?data-invalid=${s}
+        ?data-disabled=${e.blocked}
+        ?data-readonly=${e.readonly}
+      >
+        ${e.prefixText ? n`<bdi class="affix" part="prefix-text">${e.prefixText}</bdi>` : r}
+        <slot name="prefix"></slot>
+        ${e.multiline ? e.renderFeature("multiline", t, a, s, c, l) : e.renderInput(t, a, s, c, l)}
+        ${e.loading ? n`<span class="spinner" part="spinner" role="status" aria-label=${e.localize.message("textBoxLoading")}></span>` : r}
+        ${e.renderFeature("actions", "start")}
+        ${e.suffixText ? n`<bdi class="affix" part="suffix-text">${e.suffixText}</bdi>` : r}
+        ${e.renderFeature("actions", "end", s)}
+        <slot name="suffix"></slot>
+      </div>
+      <slot name="after"></slot>
+    </div>
+    <span class="hidden" part="announcer" role="status"
+      >${e.announcement}</span
+    >
+    <div id=${`${t}-error`} class="error" part="error" role="alert">
+      ${c && e.messageDisplay === "all" && e.errors.length > 1 ? n`<ul role="list">
+              ${e.errors.map((e) => n`<li>${e}</li>`)}
+            </ul>` : c ? n`<span aria-hidden="true">⚠ </span>${c}` : r}
+    </div>
+    ${e.renderFeature("validation")}
+    ${e.renderFeature("suggestions", "hint", t)}
+    ${e.renderFeature("autofill")}
+    ${e.renderFeature("suggestions", "list", t)}
+    ${e.counter ? e.renderFeature("counter", t, e.localize.locale) : r}
+    ${e.helperText ? n`<div id=${`${t}-helper`} class="helper" part="helper">
+            ${e.helperText}
+          </div>` : r}
+    ${o ? n`<span id=${`${t}-external`} class="hidden">${o}</span>` : r}
+  </div>`;
+}
+// packages/components/dist/components/text-box/text-box-selection.js
+function W(e, t) {
+	e.blocked || e.inputElement?.focus(t);
+}
+function G(e) {
+	e.inputElement?.blur();
+}
+function K(e) {
+	e.blocked || (e.focus(), e.inputElement?.select());
+}
+function q(e, t, n, r) {
+	e.selectable() && e.inputElement?.setSelectionRange(t, n, r);
+}
+function se(e) {
+	let t = e.inputElement;
+	return {
+		start: t?.selectionStart ?? 0,
+		end: t?.selectionEnd ?? 0
+	};
+}
+function ce(e, t, n, r, i = "preserve") {
+	let a = e.inputElement;
+	if (e.readonly || e.blocked) {
+		m("setRangeText does nothing on a readonly or disabled field.");
+		return;
+	}
+	if (!a || !e.selectable()) return;
+	let o = e.getSelection();
+	a.setRangeText(t, n ?? o.start, r ?? o.end, i), e.edit(a);
+}
+function le(e) {
+	return e.text;
+}
+function ue(e, t, n = {}) {
+	e.controlled && !n.emit ? m("setValue is ignored on a controlled field; update value instead.") : (e.write(t), n.emit ? (e.emit("input", { value: t }), e.emit("value-change", { value: t }), e.revertUnlessAccepted()) : e.committed = t);
+}
+function de(e) {
+	!e.readonly && !e.blocked && e.setValue("", { emit: !0 });
+}
+function fe(e) {
+	e.showErrors = !1, e.dirty = !1, e.touched = !1;
+	let t = e.defaultValue ?? "";
+	e.controlled ? e.emit("value-change", { value: t }) : (e.committed = t, e.write(t));
+}
+function pe(e, t) {
+	e.formDisabled = t;
+}
+function me(e) {
+	return e.multiline && e.wrapColumn ? e.getWrappedValue() : e.unmask ? e.rawValue : e.text;
+}
+function he(e) {
+	return e.feature("mask")?.raw(e, e.localize.locale) ?? e.text;
+}
+function ge(e) {
+	return e.feature("counter")?.length(e) ?? x(e.text).length;
+}
+function _e(e) {
+	let t = e.countMode === "word" ? e.maxWords : e.maxLength;
+	return t === void 0 ? void 0 : t - e.length;
+}
+function ve(e) {
+	return e.feature("mask")?.complete(e, e.localize.locale) ?? !0;
+}
+// packages/components/dist/components/text-box/text-box-validity.js
+function ye(e) {
+	return e.internals?.form ?? null;
+}
+function be(e) {
+	let t = e.inputElement?.validity, n = e.minLength === void 0 && e.maxLength === void 0 ? e.text.length : x(e.text).length, r = e.maxWords !== void 0 && (e.feature("counter")?.words(e.text) ?? 0) > e.maxWords, i = {
+		valueMissing: e.required && !e.text,
+		typeMismatch: !!t?.typeMismatch,
+		patternMismatch: !!t?.patternMismatch || n > 0 && !e.maskComplete,
+		tooShort: n > 0 && n < (e.minLength ?? 0),
+		tooLong: n > (e.maxLength ?? 1e400) || r,
+		customError: !!(e.errorText || e.customMessage)
+	};
+	return {
+		...i,
+		valid: !Object.values(i).some(Boolean)
+	};
+}
+function xe(e) {
+	return e.feature("validation")?.messages(e) ?? [];
+}
+function Se(e) {
+	let t = e.messagesBySeverity.filter((e) => e.severity === "error").map((e) => e.message);
+	return [
+		e.validate?.(e.text),
+		...t,
+		e.feature("validation")?.error(e)
+	].filter((e) => !!e);
+}
+function Ce(e) {
+	return e.feature("validation")?.pending(e) ?? !1;
+}
+function we(e) {
+	return e.validity.valid ? e.pending ? "pending" : e.messagesBySeverity[0]?.severity ?? "none" : "error";
+}
+function Te(e) {
+	return e.errors[0] ?? "";
+}
+function Ee(e) {
+	return e.sync(), e.internals?.checkValidity() ?? e.validity.valid;
+}
+function De(e) {
+	return e.sync(), e.showErrors = !0, e.internals?.reportValidity() ?? e.validity.valid;
+}
+function Oe(e) {
+	return e.disabled || e.formDisabled;
+}
+function ke(e) {
+	return e.feature("timing")?.pending(e) ?? !1;
+}
+// packages/components/dist/components/text-box/text-box-editing.js
+function Ae(e) {
+	return e.inputType !== "email" || (m("selection is not supported by type=\"email\"."), !1);
+}
+function je(e, t) {
+	e.text = t;
+	let n = e.inputElement;
+	if (n && !e.composing && n.value !== t) {
+		let r = n.selectionStart;
+		if (n.value = t, r !== null && e.inputType !== "email") {
+			let e = Math.min(r, t.length);
+			n.setSelectionRange(e, e);
+		}
+	}
+	e.sync(), e.requestUpdate();
+}
+function Me(e) {
+	if (!e.internals) return;
+	e.internals.setFormValue(e.blocked ? null : e.formValue);
+	let t = e.validity;
+	if (t.valid) e.internals.setValidity({});
+	else {
+		let n = { ...t };
+		delete n.valid, e.internals.setValidity(n, e.validationMessage || " ", e.inputElement ?? void 0);
+	}
+}
+function Ne(e) {
+	e.controlled && (e.hostSet = !1, queueMicrotask(() => {
+		!e.hostSet && !e.composing && e.write(e.hostValue);
+	}));
+}
+function Pe(e, t) {
+	let n = e.maxLength;
+	if (!e.composing && e.maxLengthMode === "block" && n !== void 0) {
+		let e = x(t.value);
+		e.length > n && (t.value = e.slice(0, n).join(""));
+	}
+	let r = e.shape(t), i = r !== e.text;
+	i && (e.dirty = !0), i && !e.composing && e.text !== "\0" && (e.history.push(e.text), e.history.length > 100 && e.history.shift(), e.future = []), e.text = r, e.sync(), e.requestUpdate(), e.scheduleMeasure(), e.emit("input", { value: r }), !e.composing && i && (e.emit("value-change", { value: r }), e.revertUnlessAccepted(), e.feature("timing")?.push(e, r), e.feature("suggestions")?.suggest(e, r), e.perfMarks && performance.mark("war-text-box:input"));
+}
+function Fe(e) {
+	e.feature("timing")?.flush(e);
+}
+function Ie(e) {
+	e.feature("timing")?.cancel(e);
+}
+function Le(e) {
+	return {
+		anchor: e,
+		getValue: () => e.text,
+		setValue: (t) => e.setValue(t, { emit: !0 }),
+		focus: () => e.focus(),
+		getSelection: () => e.getSelection()
+	};
+}
+function Re(e) {
+	e.feature("suggestions")?.accept(e);
+}
+function ze(e, t) {
+	let n = t.value, r = n, i;
+	if (!e.composing) {
+		r = e.feature("paste")?.clean(e, r) ?? r;
+		let a = e.feature("mask")?.shape(e, t, r, n, e.localize.locale);
+		if (a?.masked) return a.rejected && e.reject(a.rejected), r = a.next, r !== n && (t.value = r, e.inputType !== "email" && t.setSelectionRange(a.caret, a.caret)), r;
+		r = a?.next ?? r, i = a?.caret;
+	}
+	return r !== n && (r.length < n.length && e.trim !== "input" && e.reject(n.length - r.length), i ??= Math.min(t.selectionStart ?? r.length, r.length), t.value = r, e.inputType !== "email" && t.setSelectionRange(i, i)), r;
+}
+function Be(e, t) {
+	e.emit("reject", { rejected: t }), e.rejectFeedback && (e.announcement = e.localize.message("textBoxRejected"));
+}
+function Ve(e, t = e.maxLength ?? 1e400) {
+	let n = x(e.text);
+	n.length > t && e.setValue(n.slice(0, t).join(""), { emit: !0 });
+}
+function He(e) {
+	e.composing || (e.trim === "blur" && e.text !== e.text.trim() && e.setValue(e.text.trim(), { emit: !0 }), e.text !== e.committed && (e.committed = e.text, e.emit("change", { value: e.text })));
+}
+function Ue(e, t) {
+	if (e.readonly || e.blocked) return;
+	let n = (t ? e.future : e.history).pop();
+	n !== void 0 && ((t ? e.history : e.future).push(e.text), e.setValue(n, { emit: !0 }));
+}
+// packages/components/dist/components/text-box/text-box-events.js
+function We(e, t) {
+	e.feature("autofill")?.start(e, t);
+}
+function Ge(e, t) {
+	t.stopPropagation(), e.readonly || e.blocked || (e.validationTrigger === "input" && !e.composing && (e.showErrors = !0), e.edit(t.currentTarget));
+}
+function Ke(e, t) {
+	e.composing = !1;
+	let n = t.currentTarget;
+	e.text = "\0", e.validationTrigger === "input" && (e.showErrors = !0), e.edit(n);
+}
+function qe(e, t) {
+	if (t.isComposing || e.composing) return;
+	if (e.beforeKey?.(t)) {
+		t.preventDefault();
+		return;
+	}
+	let n = t.currentTarget, r = e.feature("suggestions");
+	if (r?.rest(e) && (t.key === "Tab" || t.key === "ArrowRight") && !t.shiftKey && n.selectionStart === e.text.length) t.preventDefault(), r.accept(e);
+	else {
+		if (e.rewrites && (t.ctrlKey || t.metaKey)) {
+			let n = t.key.toLowerCase();
+			if (n === "z" || n === "y") {
+				t.preventDefault(), e.step(n === "y" || t.shiftKey);
+				return;
+			}
+		}
+		if (e.escapeClears && t.key === "Escape" && e.text) t.preventDefault(), e.feature("actions")?.clear(e);
+		else {
+			if (e.multiline) return e.feature("multiline")?.key(e, t);
+			t.key === "Enter" && (e.commit(), e.type === "search" && e.emit("search", { value: e.text }), queueMicrotask(() => {
+				!t.defaultPrevented && !e.blocked && e.form?.requestSubmit();
+			}));
+		}
+	}
+}
+function Je(e) {
+	return !!(e.mask || e.masks || e.maskType);
+}
+function Ye(e) {
+	if (e.readonly) return;
+	let t = e.feature("mask")?.focusText(e, e.localize.locale);
+	t !== void 0 && t !== e.text && e.write(t);
+}
+function Xe(e, t) {
+	if (e.readonly || e.blocked) return;
+	let n = e.feature("paste")?.pasted(e, t);
+	if (n === void 0) return;
+	t.preventDefault();
+	let r = t.currentTarget;
+	r.setRangeText(n, r.selectionStart ?? r.value.length, r.selectionEnd ?? r.value.length, "end"), e.edit(r);
+}
+function Ze(e, t) {
+	t.composedPath().some((e) => e instanceof Element && e.matches("input, textarea, button, a, select, war-button")) || e.focus();
+}
+function Qe(e) {
+	e.touched = !0;
+	let t = e.feature("mask")?.blurText(e, e.localize.locale);
+	t !== void 0 && e.write(t), e.commit(), e.validationTrigger === "blur" && (e.showErrors = !0);
+}
+// packages/components/dist/components/text-box/text-box-sizing.js
+function $e(e) {
+	return e.feature("multiline")?.hardWrap(e.text, e.wrapColumn) ?? e.text;
+}
+function et(e) {
+	return a(e.text);
+}
+function tt(e) {
+	return o(e.text, e.getSelection().start);
+}
+function nt(e) {
+	return e.metrics?.rows ?? e.getLineCount();
+}
+function rt(e) {
+	let t = e.inputElement;
+	return {
+		width: parseFloat(t?.style.width ?? "") || (t?.offsetWidth ?? 0),
+		height: parseFloat(t?.style.height ?? "") || (t?.offsetHeight ?? 0)
+	};
+}
+function it(e, t) {
+	let n = e.inputElement;
+	n && e.multiline && (t.width !== void 0 && (n.style.flex = "none", n.style.width = `${Math.max(48, t.width)}px`), t.height !== void 0 && (n.style.height = `${Math.max(24, t.height)}px`));
+}
+function at(e) {
+	e.inputElement?.removeAttribute("style"), e.measure();
+}
+function ot(e) {
+	let t = e.inputElement, n = e.feature("multiline")?.grow;
+	if (!t || !e.multiline || !e.autoGrow || !n) return;
+	let r = n(t, {
+		minRows: e.minRows ?? e.rows,
+		maxRows: e.maxRows,
+		autoShrink: !e.noShrink,
+		sizeToPlaceholder: e.sizeToPlaceholder
+	}), i = e.metrics;
+	e.metrics = r, r.height !== i?.height && e.emit("height-change", { height: r.height }), r.overflowing !== !!i?.overflowing && e.emit("overflow-change", { overflowing: r.overflowing }), r.lines !== (i?.lines ?? 1) && e.emit("line-count-change", { lines: r.lines });
+}
+function J(e) {
+	!e.frame && e.multiline && e.autoGrow && (e.frame = requestAnimationFrame(() => {
+		e.frame = 0, e.measure();
+	}));
+}
+// packages/components/dist/components/text-box/text-box-shared-state.js
+var Y = { messages: {} }, st = { value: 0 }, ct = class extends l {
+	adopted;
+	lastCount = -1;
+	observer;
+	themed = [];
+	announceTimer;
+	lengthSeen;
+	history = [];
+	future = [];
+	metrics;
+	frame = 0;
+	writeFrame = 0;
+	delegated = [];
+	dependency = (e) => M(S(this), e);
+	listening;
+	localize = new c(this);
+	internals = typeof this.attachInternals == "function" ? this.attachInternals() : void 0;
+	uid = `war-text-box-${++st.value}`;
+	text = "";
+	hostValue = "";
+	controlled;
+	assigned = !1;
+	hostSet = !1;
+	committed = "";
+	composing = !1;
+	warnedSwitch = !1;
+	warnedName = !1;
+	reportedInvalid = !1;
+	focusLater = !1;
+}, lt = class extends ct {
+	connectedCallback() {
+		super.connectedCallback(), ee(this);
+		let e = this.getRootNode();
+		if (S(this).listening = e, e.addEventListener("war-input", S(this).dependency), typeof ResizeObserver != "function") return;
+		let t = new ResizeObserver(([e]) => {
+			let t = e?.contentRect.width ?? 0;
+			S(this).narrow = t > 0 && t < S(this).placementBreakpoint;
+		});
+		S(this).observer = t, t.observe(this);
+	}
+	disconnectedCallback() {
+		S(this).observer?.disconnect(), S(this).listening?.removeEventListener("war-input", S(this).dependency), this.feature("timing")?.cancel(this), this.feature("validation")?.cancel(this), this.feature("suggestions")?.stop(this), cancelAnimationFrame(S(this).writeFrame), S(this).writeFrame = 0, cancelAnimationFrame(S(this).frame), S(this).frame = 0, clearTimeout(S(this).announceTimer), super.disconnectedCallback();
+	}
+	reflectStates(e) {
+		N(S(this), e);
+	}
+	applyTheme() {
+		P(S(this));
+	}
+	applyAssist() {
+		F(S(this));
+	}
+	applyPartClasses() {
+		I(S(this));
+	}
+	get value() {
+		return S(this).text;
+	}
+	set value(e) {
+		S(this).controlled === void 0 ? S(this).assigned = e !== void 0 : (S(this).controlled ? e === void 0 : e !== void 0) && !S(this).warnedSwitch && (S(this).warnedSwitch = !0, m("switched between controlled and uncontrolled mode. Pass value from the first render, or never.")), e !== void 0 && (S(this).hostValue = String(e ?? ""), S(this).multiline && (S(this).hostValue = s(S(this).hostValue)), S(this).hostSet = !0, S(this).committed = S(this).hostValue, !S(this).coalesce || !this.inputElement ? S(this).write(S(this).hostValue) : (S(this).text = S(this).hostValue, S(this).writeFrame ||= requestAnimationFrame(() => {
+			S(this).writeFrame = 0, S(this).write(S(this).text);
+		})));
+	}
+	get shownText() {
+		return L(S(this));
+	}
+	get maskHint() {
+		return R(S(this));
+	}
+	get inputElement() {
+		return z(S(this));
+	}
+	get form() {
+		return ye(S(this));
+	}
+	get validity() {
+		return be(S(this));
+	}
+	get messagesBySeverity() {
+		return xe(S(this));
+	}
+	get errors() {
+		return Se(S(this));
+	}
+	get pending() {
+		return Ce(S(this));
+	}
+	get validationState() {
+		return we(S(this));
+	}
+	get customMessage() {
+		return Te(S(this));
+	}
+	get validationMessage() {
+		let e = this.validity;
+		if (S(this).errorText) return S(this).errorText;
+		let t = Object.keys(e).find((t) => t !== "valid" && e[t]);
+		if (!t) return "";
+		let n = {
+			label: S(this).label || S(this).hostLabel || "",
+			min: S(this).minLength ?? 0,
+			max: S(this).maxLength ?? 0,
+			length: x(S(this).text).length
+		}, r = S(this).messageFormatter?.(t, n) ?? S(this).messages?.[t] ?? Y.messages[t];
+		return r === void 0 ? t === "customError" ? this.customMessage : S(this).localize.message(y[t], n) : r.replace(/\{(label|min|max|length)\}/g, (e, t) => String(n[t]));
+	}
+	checkValidity() {
+		return Ee(S(this));
+	}
+	reportValidity() {
+		return De(S(this));
+	}
+}, ut = class extends lt {
+	focus(e) {
+		W(S(this), e);
+	}
+	blur() {
+		G(S(this));
+	}
+	select() {
+		K(S(this));
+	}
+	setSelectionRange(e, t, n) {
+		q(S(this), e, t, n);
+	}
+	getSelection() {
+		return se(S(this));
+	}
+	setRangeText(e, t, n, r = "preserve") {
+		ce(S(this), e, t, n, r);
+	}
+	getValue() {
+		return le(S(this));
+	}
+	setValue(e, t = {}) {
+		ue(S(this), e, t);
+	}
+	clear() {
+		de(S(this));
+	}
+	formResetCallback() {
+		fe(S(this));
+	}
+	formDisabledCallback(e) {
+		pe(S(this), e);
+	}
+	get blocked() {
+		return Oe(S(this));
+	}
+	get inputType() {
+		return B(S(this));
+	}
+	selectable() {
+		return Ae(S(this));
+	}
+	write(e) {
+		je(S(this), e);
+	}
+	sync() {
+		Me(S(this));
+	}
+	revertUnlessAccepted() {
+		Ne(S(this));
+	}
+	edit(e) {
+		Pe(S(this), e);
+	}
+	get hasPending() {
+		return ke(S(this));
+	}
+	flushPending() {
+		Fe(S(this));
+	}
+	cancelPending() {
+		Ie(S(this));
+	}
+	getInputAdapter() {
+		return Le(S(this));
+	}
+	acceptHint() {
+		Re(S(this));
+	}
+	autofillStart = (e) => We(S(this), e);
+	shape(e) {
+		return ze(S(this), e);
+	}
+	reject(e) {
+		Be(S(this), e);
+	}
+	get formValue() {
+		return me(S(this));
+	}
+	getWrappedValue() {
+		return $e(S(this));
+	}
+	getLineCount() {
+		return et(S(this));
+	}
+	getCaretLine() {
+		return tt(S(this));
+	}
+	getVisualRowCount() {
+		return nt(S(this));
+	}
+	getSize() {
+		return rt(S(this));
+	}
+	setSize(e) {
+		it(S(this), e);
+	}
+	resetSize() {
+		at(S(this));
+	}
+	measure() {
+		ot(S(this));
+	}
+	scheduleMeasure() {
+		J(S(this));
+	}
+	get rawValue() {
+		return he(S(this));
+	}
+	get length() {
+		return ge(S(this));
+	}
+	get remaining() {
+		return _e(S(this));
+	}
+	truncate(e = S(this).maxLength ?? 1e400) {
+		Ve(S(this), e);
+	}
+	get maskComplete() {
+		return ve(S(this));
+	}
+	commit() {
+		He(S(this));
+	}
+	handleInput = (e) => Ge(S(this), e);
+	compositionEnd = (e) => Ke(S(this), e);
+	handleKey = (e) => qe(S(this), e);
+	get rewrites() {
+		return Je(S(this));
+	}
+	step(e) {
+		Ue(S(this), e);
+	}
+	handleFocus = () => Ye(S(this));
+	handlePaste = (e) => Xe(S(this), e);
+	focusFromArea = (e) => Ze(S(this), e);
+	handleBlur = () => Qe(S(this));
+}, dt = class extends ut {
+	willUpdate(e) {
+		te(S(this), e);
+	}
+	adoptServerText() {
+		ne(S(this));
+	}
+	referencedText(e) {
+		return re(S(this), e);
+	}
+	get showsInvalid() {
+		return V(S(this));
+	}
+	updated(e) {
+		ie(S(this), e);
+	}
+	announceLength() {
+		ae(S(this));
+	}
+	firstUpdated() {
+		oe(S(this));
+	}
+	renderInput(e, t, n, r, i) {
+		return H(S(this), e, t, n, r, i);
+	}
+	render() {
+		return U(S(this));
+	}
+}, X = class extends dt {
+	static properties = {
+		value: {
+			attribute: !1,
+			noAccessor: !0
+		},
+		defaultValue: { attribute: "default-value" },
+		hydrationPolicy: { attribute: "hydration-policy" },
+		type: {},
+		label: {},
+		labelPlacement: { attribute: "label-placement" },
+		autofocus: { type: Boolean },
+		mask: {},
+		unmask: { type: Boolean },
+		allowedChars: { attribute: "allowed-chars" },
+		textCase: { attribute: "text-case" },
+		trim: {},
+		counter: {},
+		countMode: { attribute: "count-mode" },
+		maxWords: {
+			type: Number,
+			attribute: "max-words"
+		},
+		clearable: { type: Boolean },
+		revealable: { type: Boolean },
+		copyable: { type: Boolean },
+		loading: { type: Boolean },
+		prefixText: { attribute: "prefix-text" },
+		suffixText: { attribute: "suffix-text" },
+		variant: { reflect: !0 },
+		size: { reflect: !0 },
+		fullWidth: {
+			type: Boolean,
+			attribute: "full-width",
+			reflect: !0
+		},
+		showOptional: {
+			type: Boolean,
+			attribute: "show-optional"
+		},
+		enterKeyHint: { attribute: "enterkeyhint" },
+		spellCheck: { attribute: "spellcheck" },
+		autocapitalize: {},
+		suggestions: { attribute: !1 },
+		dirty: {
+			type: Boolean,
+			reflect: !0
+		},
+		touched: {
+			type: Boolean,
+			reflect: !0
+		},
+		revealed: { state: !0 },
+		copied: { state: !0 },
+		labelWidth: { attribute: "label-width" },
+		placementBreakpoint: {
+			type: Number,
+			attribute: "placement-breakpoint"
+		},
+		density: { reflect: !0 },
+		infoHint: { attribute: "info-hint" },
+		unstyled: {
+			type: Boolean,
+			reflect: !0
+		},
+		partClasses: { attribute: !1 },
+		hintOpen: { state: !0 },
+		narrow: { state: !0 },
+		focused: { state: !0 }
+	};
+	constructor() {
+		super(), this.type = "text", this.label = "", this.labelPlacement = "top", this.labelWidth = "", this.placementBreakpoint = 0, this.density = "standard", this.infoHint = "", this.unstyled = !1, this.hintOpen = !1, this.narrow = !1, this.focused = !1, this.autofocus = !1, this.mask = "", this.unmask = !1, this.allowedChars = "", this.textCase = "none", this.trim = "none", this.counter = "", this.countMode = "character", this.clearable = !1, this.revealable = !1, this.copyable = !1, this.loading = !1, this.prefixText = "", this.suffixText = "", this.variant = "outlined", this.size = "md", this.fullWidth = !1, this.showOptional = !1, this.enterKeyHint = "", this.spellCheck = "", this.autocapitalize = "", this.dirty = !1, this.touched = !1, this.revealed = !1, this.copied = !1, this.hydrationPolicy = "adopt-dom";
+	}
+}, Z = class extends X {
+	static properties = {
+		visuallyHiddenLabel: {
+			type: Boolean,
+			attribute: "visually-hidden-label"
+		},
+		inputId: { attribute: "input-id" },
+		placeholder: {},
+		helperText: { attribute: "helper-text" },
+		errorText: { attribute: "error-text" },
+		invalid: { attribute: !1 },
+		validate: { attribute: !1 },
+		validationTrigger: { attribute: "validation-trigger" },
+		messages: { attribute: !1 },
+		messageFormatter: { attribute: !1 },
+		required: {
+			type: Boolean,
+			reflect: !0
+		},
+		disabled: {
+			type: Boolean,
+			reflect: !0
+		},
+		readonly: {
+			type: Boolean,
+			reflect: !0
+		},
+		name: { reflect: !0 },
+		pattern: {},
+		minLength: {
+			type: Number,
+			attribute: "minlength"
+		},
+		maxLength: {
+			type: Number,
+			attribute: "maxlength"
+		},
+		maxLengthMode: { attribute: "max-length-mode" },
+		autocomplete: {},
+		inputMode: { attribute: "inputmode" },
+		theme: { reflect: !0 },
+		hostLabel: { attribute: "aria-label" },
+		hostLabelledBy: { attribute: "aria-labelledby" },
+		hostDescribedBy: { attribute: "aria-describedby" },
+		hostInvalid: { attribute: "aria-invalid" },
+		cols: { type: Number },
+		actions: { attribute: !1 },
+		searchable: { type: Boolean },
+		statusIcons: {
+			type: Boolean,
+			attribute: "status-icons"
+		},
+		escapeClears: {
+			type: Boolean,
+			attribute: "escape-clears"
+		},
+		maskType: { attribute: "mask-type" },
+		maskTokens: { attribute: !1 },
+		masks: { attribute: !1 },
+		formatOnBlur: { attribute: !1 },
+		parseOnFocus: { attribute: !1 },
+		cleanPaste: {
+			type: Boolean,
+			attribute: "clean-paste"
+		},
+		pasteTransform: { attribute: !1 },
+		rejectFeedback: {
+			type: Boolean,
+			attribute: "reject-feedback"
+		},
+		counterFormatter: { attribute: !1 },
+		counterThreshold: {
+			type: Number,
+			attribute: "counter-threshold"
+		},
+		unicodeForm: { attribute: "unicode-form" },
+		ignoreWhitespace: {
+			type: Boolean,
+			attribute: "ignore-whitespace"
+		},
+		announceDelay: {
+			type: Number,
+			attribute: "announce-delay"
+		},
+		localizedCounter: {
+			type: Boolean,
+			attribute: "localized-counter"
+		},
+		textDirection: { attribute: "text-direction" },
+		normalizeDigits: {
+			type: Boolean,
+			attribute: "normalize-digits"
+		},
+		showErrors: { state: !0 }
+	};
+	constructor() {
+		super(), this.visuallyHiddenLabel = !1, this.inputId = "", this.placeholder = "", this.helperText = "", this.errorText = "", this.validationTrigger = "blur", this.required = !1, this.disabled = !1, this.readonly = !1, this.name = "", this.pattern = "", this.maxLengthMode = "block", this.autocomplete = "", this.inputMode = "", this.theme = "auto", this.showErrors = !1, this.searchable = !1, this.statusIcons = !1, this.escapeClears = !1, this.maskType = "", this.cleanPaste = !1, this.rejectFeedback = !1, this.counterThreshold = 0, this.unicodeForm = "", this.ignoreWhitespace = !1, this.announceDelay = 1e3, this.localizedCounter = !1, this.textDirection = "", this.normalizeDigits = !1;
+	}
+}, Q = class extends Z {
+	static properties = {
+		multiline: {
+			type: Boolean,
+			reflect: !0
+		},
+		rows: { type: Number },
+		autoGrow: {
+			type: Boolean,
+			attribute: "auto-grow"
+		},
+		noShrink: {
+			type: Boolean,
+			attribute: "no-shrink"
+		},
+		minRows: {
+			type: Number,
+			attribute: "min-rows"
+		},
+		maxRows: {
+			type: Number,
+			attribute: "max-rows"
+		},
+		resize: {},
+		resizeStep: {
+			type: Number,
+			attribute: "resize-step"
+		},
+		wrap: {},
+		wrapColumn: {
+			type: Number,
+			attribute: "wrap-column"
+		},
+		tabBehavior: { attribute: "tab-behavior" },
+		tabSize: {
+			type: Number,
+			attribute: "tab-size"
+		},
+		insertSpaces: {
+			type: Boolean,
+			attribute: "insert-spaces"
+		},
+		enterBehavior: { attribute: "enter-behavior" },
+		sizeToPlaceholder: {
+			type: Boolean,
+			attribute: "size-to-placeholder"
+		},
+		debounceMs: {
+			type: Number,
+			attribute: "debounce-ms"
+		},
+		throttleMs: {
+			type: Number,
+			attribute: "throttle-ms"
+		},
+		noThrottleTrailing: {
+			type: Boolean,
+			attribute: "no-throttle-trailing"
+		},
+		coalesce: { type: Boolean },
+		perfMarks: {
+			type: Boolean,
+			attribute: "perf-marks"
+		},
+		testMode: {
+			type: Boolean,
+			attribute: "test-mode"
+		},
+		testId: { attribute: "data-testid" },
+		rules: { attribute: !1 },
+		dependsOn: { attribute: "depends-on" },
+		asyncValidator: { attribute: !1 },
+		asyncDebounce: {
+			type: Number,
+			attribute: "async-debounce"
+		},
+		messageDisplay: { attribute: "message-display" },
+		purpose: {},
+		detectAutofill: {
+			type: Boolean,
+			attribute: "detect-autofill"
+		},
+		announceAutofill: {
+			type: Boolean,
+			attribute: "announce-autofill"
+		},
+		autofilled: { state: !0 },
+		suggestionProvider: { attribute: !1 },
+		ariaDelegate: { attribute: !1 },
+		beforeKey: { attribute: !1 },
+		inlineHint: { attribute: "inline-hint" },
+		announcement: { state: !0 },
+		formDisabled: { state: !0 }
+	};
+	constructor() {
+		super(), this.debounceMs = 0, this.throttleMs = 0, this.noThrottleTrailing = !1, this.coalesce = !1, this.perfMarks = !1, this.testMode = !1, this.testId = "", this.dependsOn = "", this.asyncDebounce = 300, this.messageDisplay = "first", this.purpose = "", this.detectAutofill = !1, this.announceAutofill = !1, this.autofilled = !1, this.inlineHint = "", this.multiline = !1, this.rows = 3, this.autoGrow = !1, this.noShrink = !1, this.resize = "none", this.resizeStep = 16, this.wrap = "soft", this.wrapColumn = 0, this.tabBehavior = "focus", this.tabSize = 2, this.insertSpaces = !0, this.enterBehavior = "newline", this.sizeToPlaceholder = !1, this.formDisabled = !1, this.announcement = "";
+	}
+}, ft = t`
   :host {
     display: inline-block;
     min-inline-size: 0;
@@ -254,6 +1487,7 @@ var m = t`
     min-block-size: 3rem;
     font-size: 1.125rem;
   }
+`, pt = t`
   :host([size='xl']) .field {
     min-block-size: 3.5rem;
     font-size: 1.25rem;
@@ -382,418 +1616,18 @@ var m = t`
     margin: 0;
     padding-inline-start: 1.2em;
   }
-`, h = /* @__PURE__ */ new Map();
-function g(e, t) {
-	h.set(e, { ...t });
-}
-function _(e) {
-	return h.get(e) ?? {};
-}
-function v(e) {
-	let [t = 0, n = 0, r = 0] = [
-		1,
-		3,
-		5
-	].map((t) => {
-		let n = parseInt(e.slice(t, t + 2), 16) / 255;
-		return n <= .03928 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4;
-	});
-	return .2126 * t + .7152 * n + .0722 * r;
-}
-function y(e, t) {
-	let [n, r] = [v(e), v(t)].sort((e, t) => t - e);
-	return (n + .05) / (r + .05);
-}
-// packages/components/dist/components/text-box/text-box-layout.js
-var b = [
-	[
-		"label-placement",
-		"data-war-label-placement",
-		"labelPlacement",
-		"top"
-	],
-	[
-		"density",
-		"data-war-density",
-		"density",
-		"standard"
-	],
-	[
-		"size",
-		"data-war-size",
-		"size",
-		"md"
-	],
-	[
-		"variant",
-		"data-war-variant",
-		"variant",
-		"outlined"
-	],
-	[
-		"label-width",
-		"data-war-label-width",
-		"labelWidth",
-		""
-	]
-];
-function x(e) {
-	let t = e;
-	for (let [n, r, i, a] of b) {
-		if (e.hasAttribute(n) || t[i] !== a) continue;
-		let o = e.closest(`[${r}]`)?.getAttribute(r);
-		o && e.setAttribute(n, o);
-	}
-}
-function S(e, t) {
-	return t && (e === "left" || e === "inline") ? "top" : e;
-}
-function C(e) {
-	let t = e.closest("[data-war-align-labels]");
-	if (!t) return;
-	let n = [...t.querySelectorAll("war-text-box")], r = Math.max(0, ...n.map((e) => e.shadowRoot?.querySelector("label")?.scrollWidth ?? 0));
-	if (r) for (let e of n) e.shadowRoot?.querySelector(".root")?.style.setProperty("--war-textbox-label-width", `${r}px`);
-}
-// packages/components/dist/components/text-box/text-box-assist.js
-var w = {
-	autocapitalize: "none",
-	spellcheck: "false"
-}, T = {
-	email: {
-		autocomplete: "email",
-		inputmode: "email",
-		...w
-	},
-	username: {
-		autocomplete: "username",
-		...w
-	},
-	"current-password": {
-		autocomplete: "current-password",
-		...w
-	},
-	"new-password": {
-		autocomplete: "new-password",
-		...w
-	},
-	"one-time-code": {
-		autocomplete: "one-time-code",
-		inputmode: "numeric",
-		enterkeyhint: "done",
-		...w
-	},
-	name: {
-		autocomplete: "name",
-		autocapitalize: "words"
-	},
-	tel: {
-		autocomplete: "tel",
-		inputmode: "tel"
-	},
-	url: {
-		autocomplete: "url",
-		inputmode: "url",
-		...w
-	},
-	search: {
-		autocomplete: "off",
-		enterkeyhint: "search",
-		inputmode: "search"
-	}
-};
-function E(e) {
-	return [
-		e.section && `section-${e.section}`,
-		e.address,
-		e.contact,
-		e.field,
-		e.webauthn && "webauthn"
-	].filter(Boolean).join(" ");
-}
-function D(e) {
-	let t = [], n = e.autocomplete;
-	return e.type === "password" && !n.includes("password") && t.push("Password fields need autocomplete=\"current-password\" or \"new-password\"."), n && n !== "off" && !e.name && t.push("Autofill needs a name attribute."), e.suggestions && n && n !== "off" && t.push("Suggestions and browser autofill will compete; use \"off\"."), t;
-}
-// packages/components/dist/components/text-box/war-text-box.js
-var O = /* @__PURE__ */ e({ WarTextBox: () => L });
+`, mt = t`${ft}${pt}`, ht = /* @__PURE__ */ e({ WarTextBox: () => $ });
 d("text-box", "en", f);
-var k = {}, A = { setGlobalMessages(e) {
-	k = { ...e };
-} }, j = [
-	"text",
-	"password",
-	"email",
-	"url",
-	"tel",
-	"search"
-], M = {
-	valueMissing: "textBoxValueMissing",
-	typeMismatch: "textBoxTypeMismatch",
-	patternMismatch: "textBoxPatternMismatch",
-	tooShort: "textBoxTooShort",
-	tooLong: "textBoxTooLong"
-}, N = 0, P = /* @__PURE__ */ new Set();
-function F(e) {
-	globalThis.process?.env?.NODE_ENV !== "production" && console.warn(`WarTextBox: ${e}`);
-}
-function I(e) {
-	return Array.from(new Intl.Segmenter().segment(e), (e) => e.segment);
-}
-var L = class extends o {
+var gt = { setGlobalMessages(e) {
+	Y.messages = { ...e };
+} }, $ = class extends Q {
 	static formAssociated = !0;
 	static properties = {
-		value: {
-			attribute: !1,
-			noAccessor: !0
-		},
-		defaultValue: { attribute: "default-value" },
-		hydrationPolicy: { attribute: "hydration-policy" },
-		type: {},
-		label: {},
-		labelPlacement: { attribute: "label-placement" },
-		visuallyHiddenLabel: {
-			type: Boolean,
-			attribute: "visually-hidden-label"
-		},
-		inputId: { attribute: "input-id" },
-		placeholder: {},
-		helperText: { attribute: "helper-text" },
-		errorText: { attribute: "error-text" },
-		invalid: { attribute: !1 },
-		validate: { attribute: !1 },
-		validationTrigger: { attribute: "validation-trigger" },
-		messages: { attribute: !1 },
-		messageFormatter: { attribute: !1 },
-		required: {
-			type: Boolean,
-			reflect: !0
-		},
-		disabled: {
-			type: Boolean,
-			reflect: !0
-		},
-		readonly: {
-			type: Boolean,
-			reflect: !0
-		},
-		name: { reflect: !0 },
-		pattern: {},
-		minLength: {
-			type: Number,
-			attribute: "minlength"
-		},
-		maxLength: {
-			type: Number,
-			attribute: "maxlength"
-		},
-		maxLengthMode: { attribute: "max-length-mode" },
-		autocomplete: {},
-		autofocus: { type: Boolean },
-		mask: {},
-		unmask: { type: Boolean },
-		allowedChars: { attribute: "allowed-chars" },
-		textCase: { attribute: "text-case" },
-		trim: {},
-		counter: {},
-		countMode: { attribute: "count-mode" },
-		maxWords: {
-			type: Number,
-			attribute: "max-words"
-		},
-		clearable: { type: Boolean },
-		revealable: { type: Boolean },
-		copyable: { type: Boolean },
-		loading: { type: Boolean },
-		prefixText: { attribute: "prefix-text" },
-		suffixText: { attribute: "suffix-text" },
-		variant: { reflect: !0 },
-		size: { reflect: !0 },
-		fullWidth: {
-			type: Boolean,
-			attribute: "full-width",
-			reflect: !0
-		},
-		showOptional: {
-			type: Boolean,
-			attribute: "show-optional"
-		},
-		enterKeyHint: { attribute: "enterkeyhint" },
-		spellCheck: { attribute: "spellcheck" },
-		autocapitalize: {},
-		suggestions: { attribute: !1 },
-		dirty: {
-			type: Boolean,
-			reflect: !0
-		},
-		touched: {
-			type: Boolean,
-			reflect: !0
-		},
-		revealed: { state: !0 },
-		copied: { state: !0 },
-		inputMode: { attribute: "inputmode" },
-		theme: { reflect: !0 },
-		multiline: {
-			type: Boolean,
-			reflect: !0
-		},
-		rows: { type: Number },
-		autoGrow: {
-			type: Boolean,
-			attribute: "auto-grow"
-		},
-		noShrink: {
-			type: Boolean,
-			attribute: "no-shrink"
-		},
-		minRows: {
-			type: Number,
-			attribute: "min-rows"
-		},
-		maxRows: {
-			type: Number,
-			attribute: "max-rows"
-		},
-		resize: {},
-		resizeStep: {
-			type: Number,
-			attribute: "resize-step"
-		},
-		wrap: {},
-		wrapColumn: {
-			type: Number,
-			attribute: "wrap-column"
-		},
-		tabBehavior: { attribute: "tab-behavior" },
-		tabSize: {
-			type: Number,
-			attribute: "tab-size"
-		},
-		insertSpaces: {
-			type: Boolean,
-			attribute: "insert-spaces"
-		},
-		enterBehavior: { attribute: "enter-behavior" },
-		sizeToPlaceholder: {
-			type: Boolean,
-			attribute: "size-to-placeholder"
-		},
-		labelWidth: { attribute: "label-width" },
-		placementBreakpoint: {
-			type: Number,
-			attribute: "placement-breakpoint"
-		},
-		density: { reflect: !0 },
-		infoHint: { attribute: "info-hint" },
-		unstyled: {
-			type: Boolean,
-			reflect: !0
-		},
-		partClasses: { attribute: !1 },
-		hintOpen: { state: !0 },
-		narrow: { state: !0 },
-		focused: { state: !0 },
-		debounceMs: {
-			type: Number,
-			attribute: "debounce-ms"
-		},
-		throttleMs: {
-			type: Number,
-			attribute: "throttle-ms"
-		},
-		noThrottleTrailing: {
-			type: Boolean,
-			attribute: "no-throttle-trailing"
-		},
-		coalesce: { type: Boolean },
-		perfMarks: {
-			type: Boolean,
-			attribute: "perf-marks"
-		},
-		testMode: {
-			type: Boolean,
-			attribute: "test-mode"
-		},
-		testId: { attribute: "data-testid" },
-		rules: { attribute: !1 },
-		dependsOn: { attribute: "depends-on" },
-		asyncValidator: { attribute: !1 },
-		asyncDebounce: {
-			type: Number,
-			attribute: "async-debounce"
-		},
-		messageDisplay: { attribute: "message-display" },
-		purpose: {},
-		detectAutofill: {
-			type: Boolean,
-			attribute: "detect-autofill"
-		},
-		announceAutofill: {
-			type: Boolean,
-			attribute: "announce-autofill"
-		},
-		autofilled: { state: !0 },
-		suggestionProvider: { attribute: !1 },
-		ariaDelegate: { attribute: !1 },
-		beforeKey: { attribute: !1 },
-		inlineHint: { attribute: "inline-hint" },
-		hostLabel: { attribute: "aria-label" },
-		hostLabelledBy: { attribute: "aria-labelledby" },
-		hostDescribedBy: { attribute: "aria-describedby" },
-		hostInvalid: { attribute: "aria-invalid" },
-		cols: { type: Number },
-		actions: { attribute: !1 },
-		searchable: { type: Boolean },
-		statusIcons: {
-			type: Boolean,
-			attribute: "status-icons"
-		},
-		escapeClears: {
-			type: Boolean,
-			attribute: "escape-clears"
-		},
-		maskType: { attribute: "mask-type" },
-		maskTokens: { attribute: !1 },
-		masks: { attribute: !1 },
-		formatOnBlur: { attribute: !1 },
-		parseOnFocus: { attribute: !1 },
-		cleanPaste: {
-			type: Boolean,
-			attribute: "clean-paste"
-		},
-		pasteTransform: { attribute: !1 },
-		rejectFeedback: {
-			type: Boolean,
-			attribute: "reject-feedback"
-		},
-		counterFormatter: { attribute: !1 },
-		counterThreshold: {
-			type: Number,
-			attribute: "counter-threshold"
-		},
-		unicodeForm: { attribute: "unicode-form" },
-		ignoreWhitespace: {
-			type: Boolean,
-			attribute: "ignore-whitespace"
-		},
-		announceDelay: {
-			type: Number,
-			attribute: "announce-delay"
-		},
-		localizedCounter: {
-			type: Boolean,
-			attribute: "localized-counter"
-		},
-		textDirection: { attribute: "text-direction" },
-		normalizeDigits: {
-			type: Boolean,
-			attribute: "normalize-digits"
-		},
-		announcement: { state: !0 },
-		showErrors: { state: !0 },
-		formDisabled: { state: !0 }
+		...X.properties,
+		...Z.properties,
+		...Q.properties
 	};
-	static styles = [o.styles, m];
+	static styles = [l.styles, mt];
 	static features = p({
 		mask: {
 			props: {
@@ -896,7 +1730,7 @@ var L = class extends o {
 				coalesce: !1,
 				perfMarks: !1
 			},
-			load: () => import("./warui-timing.mjs")
+			load: () => import("./warui-timing2.mjs")
 		},
 		testing: {
 			props: {
@@ -906,592 +1740,15 @@ var L = class extends o {
 			load: () => import("./warui-testing.mjs")
 		}
 	});
-	adopted;
-	lastCount = -1;
-	observer;
-	themed = [];
-	announceTimer;
-	lengthSeen;
-	history = [];
-	future = [];
-	metrics;
-	frame = 0;
-	writeFrame = 0;
-	delegated = [];
-	dependency = (e) => {
-		let t = e.target;
-		t !== this && t.name && this.dependsOn.split(" ").includes(t.name) && (this.sync(), this.requestUpdate());
-	};
-	listening;
-	localize = new u(this);
-	internals = typeof this.attachInternals == "function" ? this.attachInternals() : void 0;
-	uid = `war-text-box-${++N}`;
-	text = "";
-	hostValue = "";
-	controlled;
-	assigned = !1;
-	hostSet = !1;
-	committed = "";
-	composing = !1;
-	warnedSwitch = !1;
-	warnedName = !1;
-	reportedInvalid = !1;
-	focusLater = !1;
 	constructor() {
-		super(), this.type = "text", this.label = "", this.labelPlacement = "top", this.labelWidth = "", this.placementBreakpoint = 0, this.density = "standard", this.infoHint = "", this.unstyled = !1, this.hintOpen = !1, this.debounceMs = 0, this.throttleMs = 0, this.noThrottleTrailing = !1, this.coalesce = !1, this.perfMarks = !1, this.testMode = !1, this.testId = "", this.dependsOn = "", this.asyncDebounce = 300, this.messageDisplay = "first", this.purpose = "", this.detectAutofill = !1, this.announceAutofill = !1, this.autofilled = !1, this.inlineHint = "", this.narrow = !1, this.focused = !1, this.addEventListener("focusin", () => {
+		super(), this.addEventListener("focusin", () => {
 			this.focused = !0;
 		}), this.addEventListener("focusout", () => {
 			this.focused = !1;
-		}), this.visuallyHiddenLabel = !1, this.inputId = "", this.placeholder = "", this.helperText = "", this.errorText = "", this.validationTrigger = "blur", this.required = !1, this.disabled = !1, this.readonly = !1, this.name = "", this.pattern = "", this.maxLengthMode = "block", this.autocomplete = "", this.autofocus = !1, this.mask = "", this.unmask = !1, this.allowedChars = "", this.textCase = "none", this.trim = "none", this.counter = "", this.countMode = "character", this.clearable = !1, this.revealable = !1, this.copyable = !1, this.loading = !1, this.prefixText = "", this.suffixText = "", this.variant = "outlined", this.size = "md", this.fullWidth = !1, this.showOptional = !1, this.enterKeyHint = "", this.spellCheck = "", this.autocapitalize = "", this.dirty = !1, this.touched = !1, this.revealed = !1, this.copied = !1, this.inputMode = "", this.theme = "auto", this.multiline = !1, this.rows = 3, this.autoGrow = !1, this.noShrink = !1, this.resize = "none", this.resizeStep = 16, this.wrap = "soft", this.wrapColumn = 0, this.tabBehavior = "focus", this.tabSize = 2, this.insertSpaces = !0, this.enterBehavior = "newline", this.sizeToPlaceholder = !1, this.showErrors = !1, this.formDisabled = !1, this.searchable = !1, this.statusIcons = !1, this.escapeClears = !1, this.maskType = "", this.cleanPaste = !1, this.rejectFeedback = !1, this.counterThreshold = 0, this.unicodeForm = "", this.ignoreWhitespace = !1, this.announceDelay = 1e3, this.localizedCounter = !1, this.textDirection = "", this.normalizeDigits = !1, this.hydrationPolicy = "adopt-dom", this.announcement = "", this.addEventListener("invalid", () => {
+		}), this.addEventListener("invalid", () => {
 			this.showErrors = !0;
 		});
 	}
-	connectedCallback() {
-		super.connectedCallback(), x(this), this.listening = this.getRootNode(), this.listening.addEventListener("war-input", this.dependency), typeof ResizeObserver == "function" && (this.observer = new ResizeObserver(([e]) => {
-			let t = e?.contentRect.width ?? 0;
-			this.narrow = t > 0 && t < this.placementBreakpoint;
-		}), this.observer.observe(this));
-	}
-	disconnectedCallback() {
-		this.observer?.disconnect(), this.listening?.removeEventListener("war-input", this.dependency), this.feature("timing")?.cancel(this), this.feature("validation")?.cancel(this), this.feature("suggestions")?.stop(this), cancelAnimationFrame(this.writeFrame), this.writeFrame = 0, cancelAnimationFrame(this.frame), this.frame = 0, clearTimeout(this.announceTimer), super.disconnectedCallback();
-	}
-	reflectStates(e) {
-		let t = {
-			invalid: e,
-			filled: !!this.text,
-			focused: this.focused,
-			readonly: this.readonly,
-			disabled: this.blocked,
-			dirty: this.dirty,
-			touched: this.touched,
-			pristine: !this.dirty,
-			pending: this.pending
-		};
-		this.dataset.validationState = this.validationState;
-		for (let [e, n] of Object.entries(t)) {
-			this.toggleAttribute(`data-${e}`, n);
-			try {
-				n ? this.internals?.states?.add(e) : this.internals?.states?.delete(e);
-			} catch {}
-		}
-	}
-	applyTheme() {
-		for (let e of this.themed) this.style.removeProperty(e);
-		let e = _(this.theme);
-		this.themed = Object.keys(e);
-		for (let [t, n] of Object.entries(e)) this.style.setProperty(t, n);
-	}
-	applyAssist() {
-		let e = this.inputElement;
-		if (!e) return;
-		let t = T[this.purpose], n = (t, n, r) => {
-			!n && r && e.setAttribute(t, r);
-		};
-		t && (n("autocomplete", this.autocomplete, t.autocomplete), n("inputmode", this.inputMode, t.inputmode), n("enterkeyhint", this.enterKeyHint, t.enterkeyhint), n("autocapitalize", this.autocapitalize, t.autocapitalize), n("spellcheck", this.spellCheck, t.spellcheck));
-		for (let t of this.delegated) e.removeAttribute(t);
-		let r = this.ariaDelegate ?? {};
-		this.delegated = Object.keys(r);
-		for (let [t, n] of Object.entries(r)) e.setAttribute(t, n);
-		r.role === "combobox" && !this.autocomplete && !t && e.setAttribute("autocomplete", "off"), this.feature("testing")?.apply(this);
-	}
-	applyPartClasses() {
-		for (let [e, t] of Object.entries(this.partClasses ?? {})) this.renderRoot.querySelector(`[part~="${e}"]`)?.classList.add(...t.split(" ").filter(Boolean));
-	}
-	get value() {
-		return this.text;
-	}
-	set value(e) {
-		this.controlled === void 0 ? this.assigned = e !== void 0 : (this.controlled ? e === void 0 : e !== void 0) && !this.warnedSwitch && (this.warnedSwitch = !0, F("switched between controlled and uncontrolled mode. Pass value from the first render, or never.")), e !== void 0 && (this.hostValue = String(e ?? ""), this.multiline && (this.hostValue = s(this.hostValue)), this.hostSet = !0, this.committed = this.hostValue, !this.coalesce || !this.inputElement ? this.write(this.hostValue) : (this.text = this.hostValue, this.writeFrame ||= requestAnimationFrame(() => {
-			this.writeFrame = 0, this.write(this.text);
-		})));
-	}
-	get shownText() {
-		return this.text;
-	}
-	get maskHint() {
-		return this.mask ? this.feature("mask")?.hint(this) : void 0;
-	}
-	get inputElement() {
-		return this.renderRoot?.querySelector("input, textarea") ?? null;
-	}
-	get form() {
-		return this.internals?.form ?? null;
-	}
-	get validity() {
-		let e = this.inputElement?.validity, t = this.minLength === void 0 && this.maxLength === void 0 ? this.text.length : I(this.text).length, n = this.maxWords !== void 0 && (this.feature("counter")?.words(this.text) ?? 0) > this.maxWords, r = {
-			valueMissing: this.required && !this.text,
-			typeMismatch: !!e?.typeMismatch,
-			patternMismatch: !!e?.patternMismatch || t > 0 && !this.maskComplete,
-			tooShort: t > 0 && t < (this.minLength ?? 0),
-			tooLong: t > (this.maxLength ?? 1e400) || n,
-			customError: !!(this.errorText || this.customMessage)
-		};
-		return {
-			...r,
-			valid: !Object.values(r).some(Boolean)
-		};
-	}
-	get messagesBySeverity() {
-		return this.feature("validation")?.messages(this) ?? [];
-	}
-	get errors() {
-		let e = this.messagesBySeverity.filter((e) => e.severity === "error").map((e) => e.message);
-		return [
-			this.validate?.(this.text),
-			...e,
-			this.feature("validation")?.error(this)
-		].filter((e) => !!e);
-	}
-	get pending() {
-		return this.feature("validation")?.pending(this) ?? !1;
-	}
-	get validationState() {
-		return this.validity.valid ? this.pending ? "pending" : this.messagesBySeverity[0]?.severity ?? "none" : "error";
-	}
-	get customMessage() {
-		return this.errors[0] ?? "";
-	}
-	get validationMessage() {
-		let e = this.validity;
-		if (this.errorText) return this.errorText;
-		let t = Object.keys(e).find((t) => t !== "valid" && e[t]);
-		if (!t) return "";
-		let n = {
-			label: this.label || this.hostLabel || "",
-			min: this.minLength ?? 0,
-			max: this.maxLength ?? 0,
-			length: I(this.text).length
-		}, r = this.messageFormatter?.(t, n) ?? this.messages?.[t] ?? k[t];
-		return r === void 0 ? t === "customError" ? this.customMessage : this.localize.message(M[t], n) : r.replace(/\{(label|min|max|length)\}/g, (e, t) => String(n[t]));
-	}
-	checkValidity() {
-		return this.sync(), this.internals?.checkValidity() ?? this.validity.valid;
-	}
-	reportValidity() {
-		return this.sync(), this.showErrors = !0, this.internals?.reportValidity() ?? this.validity.valid;
-	}
-	focus(e) {
-		this.blocked || this.inputElement?.focus(e);
-	}
-	blur() {
-		this.inputElement?.blur();
-	}
-	select() {
-		this.blocked || (this.focus(), this.inputElement?.select());
-	}
-	setSelectionRange(e, t, n) {
-		this.selectable() && this.inputElement?.setSelectionRange(e, t, n);
-	}
-	getSelection() {
-		let e = this.inputElement;
-		return {
-			start: e?.selectionStart ?? 0,
-			end: e?.selectionEnd ?? 0
-		};
-	}
-	setRangeText(e, t, n, r = "preserve") {
-		let i = this.inputElement;
-		if (this.readonly || this.blocked) {
-			F("setRangeText does nothing on a readonly or disabled field.");
-			return;
-		}
-		if (!i || !this.selectable()) return;
-		let a = this.getSelection();
-		i.setRangeText(e, t ?? a.start, n ?? a.end, r), this.edit(i);
-	}
-	getValue() {
-		return this.text;
-	}
-	setValue(e, t = {}) {
-		this.controlled && !t.emit ? F("setValue is ignored on a controlled field; update value instead.") : (this.write(e), t.emit ? (this.emit("input", { value: e }), this.emit("value-change", { value: e }), this.revertUnlessAccepted()) : this.committed = e);
-	}
-	clear() {
-		!this.readonly && !this.blocked && this.setValue("", { emit: !0 });
-	}
-	formResetCallback() {
-		this.showErrors = !1, this.dirty = !1, this.touched = !1;
-		let e = this.defaultValue ?? "";
-		this.controlled ? this.emit("value-change", { value: e }) : (this.committed = e, this.write(e));
-	}
-	formDisabledCallback(e) {
-		this.formDisabled = e;
-	}
-	get blocked() {
-		return this.disabled || this.formDisabled;
-	}
-	get inputType() {
-		return this.revealed && this.type === "password" ? "text" : j.includes(this.type) ? this.type : "text";
-	}
-	selectable() {
-		return this.inputType !== "email" || (F("selection is not supported by type=\"email\"."), !1);
-	}
-	write(e) {
-		this.text = e;
-		let t = this.inputElement;
-		if (t && !this.composing && t.value !== e) {
-			let n = t.selectionStart;
-			if (t.value = e, n !== null && this.inputType !== "email") {
-				let r = Math.min(n, e.length);
-				t.setSelectionRange(r, r);
-			}
-		}
-		this.sync(), this.requestUpdate();
-	}
-	sync() {
-		if (!this.internals) return;
-		this.internals.setFormValue(this.blocked ? null : this.formValue);
-		let e = this.validity;
-		if (e.valid) this.internals.setValidity({});
-		else {
-			let t = { ...e };
-			delete t.valid, this.internals.setValidity(t, this.validationMessage || " ", this.inputElement ?? void 0);
-		}
-	}
-	revertUnlessAccepted() {
-		this.controlled && (this.hostSet = !1, queueMicrotask(() => {
-			!this.hostSet && !this.composing && this.write(this.hostValue);
-		}));
-	}
-	edit(e) {
-		let t = this.maxLength;
-		if (!this.composing && this.maxLengthMode === "block" && t !== void 0) {
-			let n = I(e.value);
-			n.length > t && (e.value = n.slice(0, t).join(""));
-		}
-		let n = this.shape(e), r = n !== this.text;
-		r && (this.dirty = !0), r && !this.composing && this.text !== "\0" && (this.history.push(this.text), this.history.length > 100 && this.history.shift(), this.future = []), this.text = n, this.sync(), this.requestUpdate(), this.scheduleMeasure(), this.emit("input", { value: n }), !this.composing && r && (this.emit("value-change", { value: n }), this.revertUnlessAccepted(), this.feature("timing")?.push(this, n), this.feature("suggestions")?.suggest(this, n), this.perfMarks && performance.mark("war-text-box:input"));
-	}
-	get hasPending() {
-		return this.feature("timing")?.pending(this) ?? !1;
-	}
-	flushPending() {
-		this.feature("timing")?.flush(this);
-	}
-	cancelPending() {
-		this.feature("timing")?.cancel(this);
-	}
-	getInputAdapter() {
-		return {
-			anchor: this,
-			getValue: () => this.text,
-			setValue: (e) => this.setValue(e, { emit: !0 }),
-			focus: () => this.focus(),
-			getSelection: () => this.getSelection()
-		};
-	}
-	acceptHint() {
-		this.feature("suggestions")?.accept(this);
-	}
-	autofillStart = (e) => {
-		this.feature("autofill")?.start(this, e);
-	};
-	shape(e) {
-		let t = e.value, n = t, r;
-		if (!this.composing) {
-			n = this.feature("paste")?.clean(this, n) ?? n;
-			let i = this.feature("mask")?.shape(this, e, n, t, this.localize.locale);
-			if (i?.masked) return i.rejected && this.reject(i.rejected), n = i.next, n !== t && (e.value = n, this.inputType !== "email" && e.setSelectionRange(i.caret, i.caret)), n;
-			n = i?.next ?? n, r = i?.caret;
-		}
-		return n !== t && (n.length < t.length && this.trim !== "input" && this.reject(t.length - n.length), r ??= Math.min(e.selectionStart ?? n.length, n.length), e.value = n, this.inputType !== "email" && e.setSelectionRange(r, r)), n;
-	}
-	reject(e) {
-		this.emit("reject", { rejected: e }), this.rejectFeedback && (this.announcement = this.localize.message("textBoxRejected"));
-	}
-	get formValue() {
-		return this.multiline && this.wrapColumn ? this.getWrappedValue() : this.unmask ? this.rawValue : this.text;
-	}
-	getWrappedValue() {
-		return this.feature("multiline")?.hardWrap(this.text, this.wrapColumn) ?? this.text;
-	}
-	getLineCount() {
-		return c(this.text);
-	}
-	getCaretLine() {
-		return l(this.text, this.getSelection().start);
-	}
-	getVisualRowCount() {
-		return this.metrics?.rows ?? this.getLineCount();
-	}
-	getSize() {
-		let e = this.inputElement;
-		return {
-			width: parseFloat(e?.style.width ?? "") || (e?.offsetWidth ?? 0),
-			height: parseFloat(e?.style.height ?? "") || (e?.offsetHeight ?? 0)
-		};
-	}
-	setSize(e) {
-		let t = this.inputElement;
-		t && this.multiline && (e.width !== void 0 && (t.style.flex = "none", t.style.width = `${Math.max(48, e.width)}px`), e.height !== void 0 && (t.style.height = `${Math.max(24, e.height)}px`));
-	}
-	resetSize() {
-		this.inputElement?.removeAttribute("style"), this.measure();
-	}
-	measure() {
-		let e = this.inputElement, t = this.feature("multiline")?.grow;
-		if (!e || !this.multiline || !this.autoGrow || !t) return;
-		let n = t(e, {
-			minRows: this.minRows ?? this.rows,
-			maxRows: this.maxRows,
-			autoShrink: !this.noShrink,
-			sizeToPlaceholder: this.sizeToPlaceholder
-		}), r = this.metrics;
-		this.metrics = n, n.height !== r?.height && this.emit("height-change", { height: n.height }), n.overflowing !== !!r?.overflowing && this.emit("overflow-change", { overflowing: n.overflowing }), n.lines !== (r?.lines ?? 1) && this.emit("line-count-change", { lines: n.lines });
-	}
-	scheduleMeasure() {
-		!this.frame && this.multiline && this.autoGrow && (this.frame = requestAnimationFrame(() => {
-			this.frame = 0, this.measure();
-		}));
-	}
-	get rawValue() {
-		return this.feature("mask")?.raw(this, this.localize.locale) ?? this.text;
-	}
-	get length() {
-		return this.feature("counter")?.length(this) ?? I(this.text).length;
-	}
-	get remaining() {
-		let e = this.countMode === "word" ? this.maxWords : this.maxLength;
-		return e === void 0 ? void 0 : e - this.length;
-	}
-	truncate(e = this.maxLength ?? 1e400) {
-		let t = I(this.text);
-		t.length > e && this.setValue(t.slice(0, e).join(""), { emit: !0 });
-	}
-	get maskComplete() {
-		return this.feature("mask")?.complete(this, this.localize.locale) ?? !0;
-	}
-	commit() {
-		this.composing || (this.trim === "blur" && this.text !== this.text.trim() && this.setValue(this.text.trim(), { emit: !0 }), this.text !== this.committed && (this.committed = this.text, this.emit("change", { value: this.text })));
-	}
-	handleInput = (e) => {
-		e.stopPropagation(), this.readonly || this.blocked || (this.validationTrigger === "input" && !this.composing && (this.showErrors = !0), this.edit(e.currentTarget));
-	};
-	compositionEnd = (e) => {
-		this.composing = !1;
-		let t = e.currentTarget;
-		this.text = "\0", this.validationTrigger === "input" && (this.showErrors = !0), this.edit(t);
-	};
-	handleKey = (e) => {
-		if (e.isComposing || this.composing) return;
-		if (this.beforeKey?.(e)) {
-			e.preventDefault();
-			return;
-		}
-		let t = e.currentTarget, n = this.feature("suggestions");
-		if (n?.rest(this) && (e.key === "Tab" || e.key === "ArrowRight") && !e.shiftKey && t.selectionStart === this.text.length) e.preventDefault(), n.accept(this);
-		else {
-			if (this.rewrites && (e.ctrlKey || e.metaKey)) {
-				let t = e.key.toLowerCase();
-				if (t === "z" || t === "y") {
-					e.preventDefault(), this.step(t === "y" || e.shiftKey);
-					return;
-				}
-			}
-			if (this.escapeClears && e.key === "Escape" && this.text) e.preventDefault(), this.feature("actions")?.clear(this);
-			else {
-				if (this.multiline) return this.feature("multiline")?.key(this, e);
-				e.key === "Enter" && (this.commit(), this.type === "search" && this.emit("search", { value: this.text }), queueMicrotask(() => {
-					!e.defaultPrevented && !this.blocked && this.form?.requestSubmit();
-				}));
-			}
-		}
-	};
-	get rewrites() {
-		return !!(this.mask || this.masks || this.maskType);
-	}
-	step(e) {
-		if (this.readonly || this.blocked) return;
-		let t = (e ? this.future : this.history).pop();
-		t !== void 0 && ((e ? this.history : this.future).push(this.text), this.setValue(t, { emit: !0 }));
-	}
-	handleFocus = () => {
-		if (this.readonly) return;
-		let e = this.feature("mask")?.focusText(this, this.localize.locale);
-		e !== void 0 && e !== this.text && this.write(e);
-	};
-	handlePaste = (e) => {
-		if (this.readonly || this.blocked) return;
-		let t = this.feature("paste")?.pasted(this, e);
-		if (t === void 0) return;
-		e.preventDefault();
-		let n = e.currentTarget;
-		n.setRangeText(t, n.selectionStart ?? n.value.length, n.selectionEnd ?? n.value.length, "end"), this.edit(n);
-	};
-	focusFromArea = (e) => {
-		e.composedPath().some((e) => e instanceof Element && e.matches("input, textarea, button, a, select, war-button")) || this.focus();
-	};
-	handleBlur = () => {
-		this.touched = !0;
-		let e = this.feature("mask")?.blurText(this, this.localize.locale);
-		e !== void 0 && this.write(e), this.commit(), this.validationTrigger === "blur" && (this.showErrors = !0);
-	};
-	willUpdate(e) {
-		this.controlled === void 0 && (this.controlled = this.assigned, this.assigned && this.defaultValue !== void 0 && F("received both value and defaultValue; value wins."), this.assigned || (this.text ||= this.defaultValue ?? ""), this.committed = this.text, this.adoptServerText()), e.has("type") && !j.includes(this.type) && F(`unsupported type "${this.type}", using "text".`), e.has("theme") && this.applyTheme(), e.has("theme") && this.theme !== "auto" ? this.setAttribute("data-war-theme", this.theme) : e.get("theme") && this.theme === "auto" && this.removeAttribute("data-war-theme");
-		let t = this.localize.locale.split("-")[0] ?? "en";
-		!["en", "es"].includes(t) && !P.has(t) && (P.add(t), F(`no messages for locale "${t}", using "en".`));
-	}
-	adoptServerText() {
-		let e = this.inputElement;
-		e && this.hydrationPolicy !== "prefer-state" && e.value !== e.defaultValue && e.value !== this.text && (this.text = e.value, this.adopted = e.value, this.dirty = !0);
-	}
-	referencedText(e) {
-		let t = this.getRootNode();
-		return (e ?? "").split(/\s+/).filter(Boolean).map((e) => {
-			let n = t.getElementById(e);
-			return n || F(`no element with id "${e}".`), n?.textContent?.trim() ?? "";
-		}).filter(Boolean).join(" ");
-	}
-	get showsInvalid() {
-		return this.composing ? this.reportedInvalid : this.invalid === void 0 ? this.errorText ? !0 : this.hostInvalid !== null && this.hostInvalid !== void 0 ? this.hostInvalid !== "false" : this.showErrors && !this.blocked && !this.validity.valid : this.invalid;
-	}
-	updated(e) {
-		this.sync(), this.counter && this.lastCount !== this.length && (this.lastCount = this.length, this.emit("count-change", {
-			count: this.length,
-			max: this.countMode === "word" ? this.maxWords : this.maxLength,
-			mode: this.countMode
-		})), this.feature("validation")?.update(this, !this.errorText && !this.validate?.(this.text)), this.reflectStates(this.showsInvalid), this.announceLength(), this.applyPartClasses(), e.has("unstyled") && this.shadowRoot && (this.shadowRoot.adoptedStyleSheets = this.unstyled ? [] : this.constructor.elementStyles.map((e) => e.styleSheet)), C(this), this.applyAssist(), this.multiline && (e.has("autoGrow") || e.has("maxRows") ? this.measure() : this.scheduleMeasure()), this.focusLater && this.inputElement && (this.focusLater = !1, this.inputElement.focus());
-		let t = this.showsInvalid;
-		t !== this.reportedInvalid && (this.reportedInvalid = t, this.emit("validation-change", {
-			invalid: t,
-			message: t ? this.validationMessage : ""
-		}));
-	}
-	announceLength() {
-		let e = this.length;
-		if (e === this.lengthSeen) return;
-		let t = this.lengthSeen === void 0;
-		if (this.lengthSeen = e, t) return;
-		let n = this.remaining, r = this.countMode === "word" ? this.maxWords : this.maxLength;
-		if (this.emit("length-change", {
-			length: e,
-			remaining: n,
-			max: r
-		}), clearTimeout(this.announceTimer), !this.counter || n === void 0 || r === void 0) return;
-		let i = this.feature("counter")?.state(e, r);
-		!i || i === "ok" ? this.announcement = "" : this.announceTimer = setTimeout(() => {
-			let e = this.localize.locale, t = Math.abs(n), r = new Intl.PluralRules(e).select(t) === "one", i = n < 0 ? r ? "textBoxOverOne" : "textBoxOverOther" : r ? "textBoxRemainingOne" : "textBoxRemainingOther";
-			this.announcement = this.localize.message(i, { count: new Intl.NumberFormat(e).format(t) });
-		}, this.testMode ? 0 : this.announceDelay);
-	}
-	firstUpdated() {
-		this.adopted !== void 0 && (this.emit("input", { value: this.adopted }), this.adopted = void 0), this.autofocus && this.inputElement ? this.inputElement.focus() : this.focusLater = this.autofocus;
-	}
-	renderInput(e, t, r, a, o) {
-		return n`<input
-      id=${e}
-      part="input"
-      type=${this.inputType}
-      .value=${this.composing ? this.inputElement?.value ?? "" : this.shownText}
-      placeholder=${i(this.placeholder || this.maskHint)}
-      enterkeyhint=${i(this.enterKeyHint || void 0)}
-      spellcheck=${i(this.spellCheck || void 0)}
-      autocapitalize=${i(this.autocapitalize || void 0)}
-      ?autofocus=${this.autofocus}
-      list=${i(this.suggestions ? `${e}-list` : void 0)}
-      autocomplete=${i(this.autocomplete || void 0)}
-      inputmode=${i(this.inputMode || void 0)}
-      pattern=${i(this.pattern || void 0)}
-      ?required=${this.required}
-      ?disabled=${this.blocked}
-      ?readonly=${this.readonly}
-      aria-label=${i(t || void 0)}
-      aria-invalid=${i(r ? "true" : void 0)}
-      aria-errormessage=${i(a ? `${e}-error` : void 0)}
-      aria-describedby=${i(o || void 0)}
-      @animationstart=${this.autofillStart}
-      @input=${this.handleInput}
-      @focus=${this.handleFocus}
-      @paste=${this.handlePaste}
-      dir=${i(this.textDirection || (this.rewrites && this.maskType !== "number" ? "ltr" : void 0))}
-      @keydown=${this.handleKey}
-      @blur=${this.handleBlur}
-      @compositionstart=${() => {
-			this.composing = !0;
-		}}
-      @compositionend=${this.compositionEnd}
-    />`;
-	}
-	render() {
-		let e = this.inputId || this.uid, t = this.referencedText(this.hostLabelledBy) || this.hostLabel, a = this.referencedText(this.hostDescribedBy);
-		t || this.label || this.warnedName || (this.warnedName = !0, F("needs a label or aria-label; a placeholder is not a name."));
-		let o = this.showsInvalid, s = o ? this.validationMessage : "", c = [
-			s && `${e}-error`,
-			this.helperText && `${e}-helper`,
-			a && `${e}-external`
-		].filter(Boolean).join(" "), l = this.labelPlacement === "hidden" || this.visuallyHiddenLabel, u = S(this.labelPlacement, this.narrow), d = u === "floating" && (this.focused || !!this.text);
-		return n`<div
-      class="root"
-      data-placement=${u}
-      ?data-floated=${d}
-      style=${i(this.labelWidth ? `--war-textbox-label-width:${this.labelWidth}` : void 0)}
-    >
-      ${this.label ? n`<div class="label-row">
-                <label
-                  class=${l ? "hidden" : ""}
-                  id=${`${e}-label`}
-                  part="label"
-                  for=${e}
-                  >${this.label}${this.required ? n`<span aria-hidden="true"> *</span>` : this.showOptional ? n`<span class="optional">
-                            ${this.localize.message("textBoxOptional")}</span
-                          >` : r}</label
-                >${this.infoHint ? n`<button
-                        type="button"
-                        class="action"
-                        part="info-hint"
-                        style="pointer-events:auto"
-                        aria-label=${`About ${this.label}`}
-                        aria-expanded=${String(this.hintOpen)}
-                        @click=${() => {
-			this.hintOpen = !this.hintOpen;
-		}}
-                        @keydown=${(e) => {
-			e.key === "Escape" && (this.hintOpen = !1);
-		}}
-                      >
-                        <span aria-hidden="true">ⓘ</span>
-                      </button>` : r}
-              </div>
-              ${this.hintOpen ? n`<div class="hint-text" part="info-text" role="note">${this.infoHint}</div>` : r}` : r}
-      <div class="group" part="group">
-        <slot name="before"></slot>
-        <div
-          class="field"
-          @click=${this.focusFromArea}
-          part="field"
-          ?data-invalid=${o}
-          ?data-disabled=${this.blocked}
-          ?data-readonly=${this.readonly}
-        >
-          ${this.prefixText ? n`<bdi class="affix" part="prefix-text">${this.prefixText}</bdi>` : r}
-          <slot name="prefix"></slot>
-          ${this.multiline ? this.renderFeature("multiline", e, t, o, s, c) : this.renderInput(e, t, o, s, c)}
-          ${this.loading ? n`<span class="spinner" part="spinner" role="status" aria-label=${this.localize.message("textBoxLoading")}></span>` : r}
-          ${this.renderFeature("actions", "start")}
-          ${this.suffixText ? n`<bdi class="affix" part="suffix-text">${this.suffixText}</bdi>` : r}
-          ${this.renderFeature("actions", "end", o)}
-          <slot name="suffix"></slot>
-        </div>
-        <slot name="after"></slot>
-      </div>
-      <span class="hidden" part="announcer" role="status"
-        >${this.announcement}</span
-      >
-      <div id=${`${e}-error`} class="error" part="error" role="alert">
-        ${s && this.messageDisplay === "all" && this.errors.length > 1 ? n`<ul role="list">
-                ${this.errors.map((e) => n`<li>${e}</li>`)}
-              </ul>` : s ? n`<span aria-hidden="true">⚠ </span>${s}` : r}
-      </div>
-      ${this.renderFeature("validation")}
-      ${this.renderFeature("suggestions", "hint", e)}
-      ${this.renderFeature("autofill")}
-      ${this.renderFeature("suggestions", "list", e)}
-      ${this.counter ? this.renderFeature("counter", e, this.localize.locale) : r}
-      ${this.helperText ? n`<div id=${`${e}-helper`} class="helper" part="helper">
-              ${this.helperText}
-            </div>` : r}
-      ${a ? n`<span id=${`${e}-external`} class="hidden">${a}</span>` : r}
-    </div>`;
-	}
 };
-a("text-box", L);
-export { D as a, y as c, E as i, A as n, T as o, O as r, g as s, L as t };
+u("text-box", $);
+export { j as a, D as c, A as i, gt as n, k as o, ht as r, w as s, $ as t };

@@ -103,6 +103,11 @@ function install(host: RemoteHost): void {
     fire(host, 'item-saving', { keys: d.keys, kind: d.kind });
     host.requestUpdate();
   });
+  applyAddEventListener(host, remote);
+}
+
+/** Applies add event listener for install. */
+function applyAddEventListener(host: RemoteHost, remote: Remote) {
   host.addEventListener('war-mutation-commit', (event) => {
     const d = (event as CustomEvent<MutationDetail>).detail;
     const focused = host.shadowRoot?.activeElement?.getAttribute('data-key');
@@ -130,7 +135,7 @@ function install(host: RemoteHost): void {
             kind: d.kind,
             item: payload?.item,
             error: d.error,
-          }),
+          })
         ).then((answer) => {
           if (answer === 'discard') clear(host, key);
           else if (answer === 'retry') retrySave(host, key);

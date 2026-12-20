@@ -154,38 +154,24 @@ export function handleCleanupPortal(host: WarTextAreaHost): void {
   host.portalShadow = null;
 }
 
-/** Sync portal for the text area. */
-export function syncPortal(textAreaHost: WarTextAreaHost): void {
-  if (!textAreaHost.isConnected || !textAreaHost.container) { handleCleanupPortal(textAreaHost);
-    return;
-  }
-  const target = resolvePortalContainer( textAreaHost.container, textAreaHost.ownerDocument, );
-  if (!target) { handleCleanupPortal(textAreaHost);
-    return;
-  }
-  const mentionTpl = renderMentionList(textAreaHost);
-  const emojiTpl = renderEmojiPicker(textAreaHost);
-  const snippetsTpl = renderSnippetsMenu(textAreaHost);
-  const tooltipTpl = textAreaHost.isTooltipOpen && hasTooltipContent(textAreaHost)
-      ? html`<div
-            part="tooltip"
-            id=${textAreaHost.tooltipId}
-            role="tooltip"
-            class="tooltip"
-            @pointerenter=${textAreaHost.handleTooltipPointerEnter}
-            @pointerleave=${textAreaHost.handleTooltipPointerLeave}
-          >
-            ${textAreaHost.tooltip}
-          </div>`
-      : nothing;
-  const hasPopup =
-    mentionTpl !== nothing ||
-    emojiTpl !== nothing ||
-    snippetsTpl !== nothing ||
-    tooltipTpl !== nothing;
-  if (!hasPopup) { handleCleanupPortal(textAreaHost);
-    return;
-  }
+/** Renders the tooltip bubble for the portal, or nothing when it is closed. */
+function renderPortalTooltip(textAreaHost: WarTextAreaHost) {
+  return textAreaHost.isTooltipOpen && hasTooltipContent(textAreaHost)
+    ? html`<div
+          part="tooltip"
+          id=${textAreaHost.tooltipId}
+          role="tooltip"
+          class="tooltip"
+          @pointerenter=${textAreaHost.handleTooltipPointerEnter}
+          @pointerleave=${textAreaHost.handleTooltipPointerLeave}
+        >
+          ${textAreaHost.tooltip}
+        </div>`
+    : nothing;
+}
+
+/** Creates the portal host and its shadow root on first use, and keeps its prefix and theme current. */
+function ensurePortalHost(textAreaHost: WarTextAreaHost): { portalHost: HTMLElement; portalShadow: ShadowRoot } {
   if (!textAreaHost.portalHost || !textAreaHost.portalShadow) {
     const host = textAreaHost.ownerDocument.createElement('div');
     host.setAttribute(
@@ -204,8 +190,33 @@ export function syncPortal(textAreaHost: WarTextAreaHost): void {
     } else { textAreaHost.portalHost.removeAttribute('data-theme');
     }
   }
-  if (textAreaHost.portalHost.parentNode !== target) {
-    target.append(textAreaHost.portalHost);
+  return { portalHost: textAreaHost.portalHost, portalShadow: textAreaHost.portalShadow };
+}
+
+/** Sync portal for the text area. */
+export function syncPortal(textAreaHost: WarTextAreaHost): void {
+  if (!textAreaHost.isConnected || !textAreaHost.container) { handleCleanupPortal(textAreaHost);
+    return;
+  }
+  const target = resolvePortalContainer( textAreaHost.container, textAreaHost.ownerDocument, );
+  if (!target) { handleCleanupPortal(textAreaHost);
+    return;
+  }
+  const mentionTpl = renderMentionList(textAreaHost);
+  const emojiTpl = renderEmojiPicker(textAreaHost);
+  const snippetsTpl = renderSnippetsMenu(textAreaHost);
+  const tooltipTpl = renderPortalTooltip(textAreaHost);
+  const hasPopup =
+    mentionTpl !== nothing ||
+    emojiTpl !== nothing ||
+    snippetsTpl !== nothing ||
+    tooltipTpl !== nothing;
+  if (!hasPopup) { handleCleanupPortal(textAreaHost);
+    return;
+  }
+  const { portalHost, portalShadow } = ensurePortalHost(textAreaHost);
+  if (portalHost.parentNode !== target) {
+    target.append(portalHost);
   }
   const baseCss = (textAreaHost.constructor as typeof WarTextArea).styles
     .map((s) => ('cssText' in s ? s.cssText : ''))
@@ -222,6 +233,6 @@ export function syncPortal(textAreaHost: WarTextAreaHost): void {
         </style>
         <div class="portal-content" dir=${textAreaHost.resolvedDirection}>
           ${mentionTpl}${emojiTpl}${snippetsTpl}${tooltipTpl}
-        </div>`, textAreaHost.portalShadow,
+        </div>`, portalShadow,
   );
 }

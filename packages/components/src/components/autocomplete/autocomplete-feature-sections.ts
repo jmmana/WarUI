@@ -1,54 +1,17 @@
 import { html, nothing } from 'lit';
 import type { WarAutocomplete } from './war-autocomplete.js';
-import { registerAutoCompleteFeature } from './autocomplete-features.js';
 
-import type { HistoryConfig } from '@warlockcode/warui-core/listbox/history-store';
-import type {
-  SectionItem,
-  SectionProvider,
-} from '@warlockcode/warui-core/listbox/suggestion-sections';
-import { autoCompleteFeature } from './autocomplete-features.js';
-export function ensureSections(h: WarAutocomplete): void {
+import type { Section, SectionItem } from '@warlockcode/warui-core/listbox/suggestion-sections';
+import { autoCompleteFeature, registerAutoCompleteFeature } from './autocomplete-features.js';
+import { createSectionProviders, createHistoryStore } from './autocomplete-feature-sections-providers.js';
+/** Applies ensure sections for the autocomplete. */
+export function applyEnsureSections(h: WarAutocomplete): void {
   const rc = h.recentSearches;
   const eq = h.emptyQuery;
   if (!rc && !eq && !h.suggestionProviders) {
     h['composer'] = undefined;
     return;
-  }
-  if (rc) {
-    const cfg: HistoryConfig = { ...rc };
-    if (h.piiFilter) {
-      const prev = cfg.isSensitive;
-      cfg.isSensitive = (t) =>
-        autoCompleteFeature('security').autoCompleteDetectPii(t).length > 0 ||
-        (prev?.(t) ?? false);
-    }
-    if (h.sensitive) cfg.private = true;
-    delete (cfg as Record<string, unknown>).label;
-    delete (cfg as Record<string, unknown>).limit;
-    delete (cfg as Record<string, unknown>).showWhileTyping;
-    delete (cfg as Record<string, unknown>).syncTabs;
-    const userConsent = cfg.hasConsent;
-    h['history'] = new (autoCompleteFeature('history').HistoryStore)({
-      ...cfg,
-      hasConsent: () =>
-        h['consentGranted'] && (userConsent ? userConsent() : true),
-      onEvent: (ev) => {
-        const names: Record<string, string> = {
-          record: 'recent-add',
-          remove: 'recent-remove',
-          clear: 'history-clear',
-          pin: 'pin-change',
-          sync: 'recent-sync',
-          storageError: 'recent-error',
-        };
-        const name = names[ev.type];
-        if (name) h['emit'](name, ev);
-        cfg.onEvent?.(ev);
-      },
-      ...(h.suggestionContext ? { context: h.suggestionContext } : {}),
-    });
-  }
+  }  if (rc) createHistoryStore(h, rc);
   const composer = new (autoCompleteFeature('history').SectionComposer)({
     ...(eq?.maxTotal ? { totalLimit: eq.maxTotal } : {}),
     ...(eq?.dedupeAcross === false ? { dedupe: false } : {}),
@@ -60,41 +23,7 @@ export function ensureSections(h: WarAutocomplete): void {
       refreshSections(h);
     };
     window.addEventListener('storage', h['storageSync']);
-  }
-  const providers: SectionProvider[] = [];
-  if (eq?.pinned?.length)
-    providers.push({
-      id: 'pinned',
-      label: eq.pinnedLabel ?? 'Pinned',
-      when: 'empty',
-      items: () =>
-        (eq.pinned ?? []).map((text) => ({ text, section: 'pinned' })),
-    });
-  if (h['history'])
-    providers.push({
-      ...autoCompleteFeature('history').recentsProvider(
-        h['history'],
-        rc?.label ?? 'Recent',
-        rc?.limit ?? 5,
-      ),
-      when: rc?.showWhileTyping ? 'always' : 'empty',
-    });
-  if (eq?.popular)
-    providers.push({
-      id: 'popular',
-      label: eq.popularLabel ?? 'Popular',
-      when: 'empty',
-      limit: eq.popularLimit ?? 5,
-      items: () =>
-        (typeof eq.popular === 'function'
-          ? eq.popular()
-          : (eq.popular ?? [])
-        ).map((text): SectionItem => ({ text, section: 'popular' })),
-    });
-  for (const p of h.suggestionProviders ?? []) providers.push(p);
-  const order = eq?.order;
-  if (order)
-    providers.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  }  const providers = createSectionProviders(h, rc, eq);
   for (const p of providers) composer.register(p);
   h['composer'] = composer;
 }
@@ -109,12 +38,15 @@ export function refreshSections(h: WarAutocomplete): void {
       h.requestUpdate();
     });
 }
-
+/** Renders sections for the autocomplete. */
 export function renderSections(h: WarAutocomplete): unknown {
   if (h['sectionRows'].length === 0) return nothing;
-  return h['sectionRows'].map(
-    (section) =>
-      html`<div part="section" role="group" aria-label=${section.label}>
+  return h['sectionRows'].map((section) => renderSection(h, section));
+}
+
+/** Renders one suggestion section with its label and items. */
+function renderSection(h: WarAutocomplete, section: Section) {
+  return html`<div part="section" role="group" aria-label=${section.label}>
         <div part="section-label" role="presentation">
           ${h.sectionHeaderTemplate ? h.sectionHeaderTemplate({ id: section.id, label: section.label, count: section.items.length }) : section.label}
           ${
@@ -131,15 +63,23 @@ export function renderSections(h: WarAutocomplete): unknown {
               : nothing
           }
         </div>
-        ${section.items.map(
-          (item) =>
-            html`<div
+        ${section.items.map((item) => renderSectionItem(h, section, item))}
+      </div>`;
+}
+
+/** Renders one clickable suggestion item. */
+function renderSectionItem(
+  h: WarAutocomplete,
+  section: Section,
+  item: SectionItem,
+) {
+  return html`<div
               part="option section-item"
               role="option"
               aria-selected="false"
               data-section=${section.id}
               @mousedown=${(e: Event) => e.preventDefault()}
-              @click=${() => pickSectionItem(h, item)}
+              @click=${() => applySectionItemPick(h, item)}
             >
               ${h.sectionTemplates?.[section.id]?.(item) ?? item.text}
               ${
@@ -159,19 +99,18 @@ export function renderSections(h: WarAutocomplete): unknown {
                     </button>`
                   : nothing
               }
-            </div>`,
-        )}
-      </div>`,
-  );
+            </div>`;
 }
 
-export function pickSectionItem(h: WarAutocomplete, item: SectionItem): void {
+
+/** Applies section item pick for the autocomplete. */
+export function applySectionItemPick(h: WarAutocomplete, item: SectionItem): void {
   const known = h['optionModel'].options.find(
     (o) => o.label.toLowerCase() === item.text.toLowerCase(),
   );
   if (known) h['choose'](known);
   else if (h['freeText']) {
-    if (h.multiple) h['addTag'](item.text);
+    if (h.multiple) h['applyAddTag'](item.text);
     else h['model'].select(item.text);
     h['setOpen'](false);
   } else h.setInput(item.text);
@@ -179,8 +118,8 @@ export function pickSectionItem(h: WarAutocomplete, item: SectionItem): void {
 }
 
 registerAutoCompleteFeature('sections', {
-  ensureSections,
-  refreshSections,
+  applyEnsureSections: applyEnsureSections,
+  refreshSections: refreshSections,
   renderSections,
-  pickSectionItem,
+  applySectionItemPick: applySectionItemPick,
 });

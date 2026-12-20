@@ -8,7 +8,7 @@ import { i as o, n as s, r as c } from "./warui-palettes.mjs";
 import { n as l } from "./warui-features.mjs";
 import { o as u } from "./warui-variants.mjs";
 import { n as d } from "./warui-theme-input.mjs";
-import { m as f, s as p, v as m } from "./warui-copy-theming.mjs";
+import { c as f, n as p, u as m } from "./warui-copy-theme-nonce.mjs";
 // packages/components/dist/components/spinner/spinner-theme.js
 var h = [
 	"auto",
@@ -262,7 +262,7 @@ var M = [
 	"high-contrast"
 ], L = (e) => I.find((t) => t === e?.trim().toLowerCase());
 function R(e) {
-	return f(e, (e) => {
+	return m(e, (e) => {
 		let t = L(e.getAttribute("data-war-theme"));
 		if (t) return {
 			scheme: t,
@@ -297,7 +297,7 @@ var B = {
 	spacious: "spacious"
 };
 function V(e) {
-	return f(e, (e) => {
+	return m(e, (e) => {
 		let t = e.getAttribute("data-war-density");
 		return t === null ? void 0 : B[t];
 	});
@@ -594,7 +594,7 @@ var J = {
 	syncSheet() {
 		let { host: e } = this, t = l(e, "theming")?.collect(e, this.#t), n = t?.tokens ?? { ...G(e.tokens) };
 		this.#u = t?.brand, this.#d = t?.error, this.#l = n;
-		let r = m(":host", n);
+		let r = f(":host", n);
 		if (r === this.#n || !e.shadowRoot) return;
 		this.#n = r;
 		let i = e.nonce || e.getAttribute("nonce") || void 0;

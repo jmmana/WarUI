@@ -48,14 +48,6 @@ type NativeElement = HTMLElement & {
   shape?: 'rounded' | 'square' | 'circle';
   defaultValue?: string | undefined;
   alternative?: string;
-  revealable?: boolean;
-  revealed?: boolean;
-  label?: string;
-  name?: string;
-  value?: string;
-  required?: boolean;
-  disabled?: boolean;
-  readonly?: boolean;
   hostLabel?: string | null;
   labelledBy?: string | null;
   describedBy?: string | null;
@@ -109,6 +101,14 @@ type NativeElement = HTMLElement & {
   resizeMode?: 'fixed' | 'fit';
   testId?: string;
   logEvents?: boolean;
+  revealable?: boolean;
+  revealed?: boolean;
+  label?: string;
+  name?: string;
+  value?: string;
+  required?: boolean;
+  disabled?: boolean;
+  readonly?: boolean;
 };
 
 export const WarPinInput = defineComponent({
@@ -191,14 +191,6 @@ export const WarPinInput = defineComponent({
     },
     defaultValue: { type: null as unknown as PropType<string | undefined> },
     alternative: String,
-    revealable: { type: Boolean, default: undefined },
-    revealed: { type: Boolean, default: undefined },
-    label: String,
-    name: String,
-    modelValue: String,
-    required: { type: Boolean, default: undefined },
-    disabled: { type: Boolean, default: undefined },
-    readonly: { type: Boolean, default: undefined },
     hostLabel: { type: null as unknown as PropType<string | null> },
     labelledBy: { type: null as unknown as PropType<string | null> },
     describedBy: { type: null as unknown as PropType<string | null> },
@@ -274,6 +266,14 @@ export const WarPinInput = defineComponent({
     resizeMode: { type: null as unknown as PropType<'fixed' | 'fit'> },
     testId: String,
     logEvents: { type: Boolean, default: undefined },
+    revealable: { type: Boolean, default: undefined },
+    revealed: { type: Boolean, default: undefined },
+    label: String,
+    name: String,
+    modelValue: String,
+    required: { type: Boolean, default: undefined },
+    disabled: { type: Boolean, default: undefined },
+    readonly: { type: Boolean, default: undefined },
   },
   emits: {
     resend: (event: CustomEvent<{ value: string }>) =>
@@ -357,14 +357,6 @@ export const WarPinInput = defineComponent({
           node.defaultValue = props.defaultValue;
         if (props.alternative !== undefined)
           node.alternative = props.alternative;
-        if (props.revealable !== undefined) node.revealable = props.revealable;
-        if (props.revealed !== undefined) node.revealed = props.revealed;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.name !== undefined) node.name = props.name;
-        if (props.modelValue !== undefined) node.value = props.modelValue;
-        if (props.required !== undefined) node.required = props.required;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.readonly !== undefined) node.readonly = props.readonly;
         if (props.hostLabel !== undefined) node.hostLabel = props.hostLabel;
         if (props.labelledBy !== undefined) node.labelledBy = props.labelledBy;
         if (props.describedBy !== undefined)
@@ -411,6 +403,14 @@ export const WarPinInput = defineComponent({
         if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
         if (props.testId !== undefined) node.testId = props.testId;
         if (props.logEvents !== undefined) node.logEvents = props.logEvents;
+        if (props.revealable !== undefined) node.revealable = props.revealable;
+        if (props.revealed !== undefined) node.revealed = props.revealed;
+        if (props.label !== undefined) node.label = props.label;
+        if (props.name !== undefined) node.name = props.name;
+        if (props.modelValue !== undefined) node.value = props.modelValue;
+        if (props.required !== undefined) node.required = props.required;
+        if (props.disabled !== undefined) node.disabled = props.disabled;
+        if (props.readonly !== undefined) node.readonly = props.readonly;
       },
       { flush: 'post' },
     );

@@ -61,23 +61,21 @@ export function resolveGaugeColors(host: HTMLElement): WarGaugePaintColors {
   };
 }
 
-/** Paints the primitives into a canvas whose backing store is `css size * ratio`. */
-export function paintGauge(
+/** Returns the 2D context with the backing store sized and mapped like the SVG viewBox. */
+function getGaugeContext(
   canvas: HTMLCanvasElement,
   view: WarGaugeView,
-  primitives: readonly WarGaugePrimitive[],
-  colors: WarGaugePaintColors,
   ratio: number,
-): void {
+): CanvasRenderingContext2D | undefined {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
-  if (!width || !height) return;
+  if (!width || !height) return undefined;
   const pixelWidth = Math.round(width * ratio);
   const pixelHeight = Math.round(height * ratio);
   if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
   if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) return undefined;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   // Same mapping as the SVG viewBox: uniform scale, centred.
@@ -90,69 +88,113 @@ export function paintGauge(
     (pixelWidth - view.width * scale) / 2 - view.x * scale,
     (pixelHeight - view.height * scale) / 2 - view.y * scale,
   );
-  const paint = (style: string, apply: () => void) => {
-    const before = ctx.fillStyle;
-    ctx.fillStyle = style;
-    apply();
-    ctx.fillStyle = before;
-  };
-  for (const item of primitives) {
-    switch (item.k) {
-      case 'path': {
-        const base =
-          item.part.includes('track') && !item.color
-            ? colors.track
-            : item.part.includes('needle')
-              ? colors.needle
-              : (item.color ?? colors.fill);
-        paint(base, () => ctx.fill(new Path2D(item.d)));
-        break;
-      }
-      case 'line':
-        ctx.strokeStyle = colors.tick;
-        ctx.lineWidth = item.part.includes('major') ? 1.4 : 0.8;
-        ctx.beginPath();
-        ctx.moveTo(item.x1, item.y1);
-        ctx.lineTo(item.x2, item.y2);
-        ctx.stroke();
-        break;
-      case 'text':
-        ctx.save();
-        ctx.translate(item.x, item.y);
-        if (item.rotate) ctx.rotate((item.rotate * Math.PI) / 180);
-        ctx.fillStyle = colors.tickLabel;
-        ctx.font = `${colors.tickFontSize}px system-ui, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(item.text, 0, 0);
-        ctx.restore();
-        break;
-      case 'circle':
-        ctx.beginPath();
-        ctx.arc(item.x, item.y, item.r, 0, Math.PI * 2);
-        if (item.part === 'ring-guide') {
-          ctx.strokeStyle = colors.guide;
-          ctx.setLineDash([2, 3]);
-          ctx.lineWidth = 1;
-          ctx.stroke();
-          ctx.setLineDash([]);
-        } else {
-          ctx.fillStyle =
-            item.part === 'thumb' ? (item.fill ?? colors.thumb) : colors.needle;
-          ctx.fill();
-          if (item.part === 'thumb') {
-            ctx.strokeStyle = colors.fill;
-            ctx.lineWidth = 2;
-            ctx.stroke();
-          }
-        }
-        break;
-      case 'needle':
-        ctx.save();
-        ctx.rotate((item.angle * Math.PI) / 180);
-        paint(colors.needle, () => ctx.fill(new Path2D(item.d)));
-        ctx.restore();
-        break;
+  return ctx;
+}
+
+/** Fills with one style and restores the previous fill style. */
+function applyGaugeFill(
+  ctx: CanvasRenderingContext2D,
+  style: string,
+  apply: () => void,
+) {
+  const before = ctx.fillStyle;
+  ctx.fillStyle = style;
+  apply();
+  ctx.fillStyle = before;
+}
+
+/** Draws one circle primitive: a ring guide, a thumb or the needle cap. */
+function renderGaugeCircle(
+  ctx: CanvasRenderingContext2D,
+  item: Extract<WarGaugePrimitive, { k: 'circle' }>,
+  colors: WarGaugePaintColors,
+) {
+  ctx.beginPath();
+  ctx.arc(item.x, item.y, item.r, 0, Math.PI * 2);
+  if (item.part === 'ring-guide') {
+    ctx.strokeStyle = colors.guide;
+    ctx.setLineDash([2, 3]);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  } else {
+    ctx.fillStyle =
+      item.part === 'thumb' ? (item.fill ?? colors.thumb) : colors.needle;
+    ctx.fill();
+    if (item.part === 'thumb') {
+      ctx.strokeStyle = colors.fill;
+      ctx.lineWidth = 2;
+      ctx.stroke();
     }
   }
+}
+
+/** Draws one tick label primitive, rotated around its anchor. */
+function renderGaugeText(
+  ctx: CanvasRenderingContext2D,
+  item: Extract<WarGaugePrimitive, { k: 'text' }>,
+  colors: WarGaugePaintColors,
+) {
+  ctx.save();
+  ctx.translate(item.x, item.y);
+  if (item.rotate) ctx.rotate((item.rotate * Math.PI) / 180);
+  ctx.fillStyle = colors.tickLabel;
+  ctx.font = `${colors.tickFontSize}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(item.text, 0, 0);
+  ctx.restore();
+}
+
+/** Draws one primitive with the colours of the gauge. */
+function renderGaugePrimitive(
+  ctx: CanvasRenderingContext2D,
+  item: WarGaugePrimitive,
+  colors: WarGaugePaintColors,
+) {
+  switch (item.k) {
+    case 'path': {
+      const base =
+        item.part.includes('track') && !item.color
+          ? colors.track
+          : item.part.includes('needle')
+            ? colors.needle
+            : (item.color ?? colors.fill);
+      applyGaugeFill(ctx, base, () => ctx.fill(new Path2D(item.d)));
+      break;
+    }
+    case 'line':
+      ctx.strokeStyle = colors.tick;
+      ctx.lineWidth = item.part.includes('major') ? 1.4 : 0.8;
+      ctx.beginPath();
+      ctx.moveTo(item.x1, item.y1);
+      ctx.lineTo(item.x2, item.y2);
+      ctx.stroke();
+      break;
+    case 'text':
+      renderGaugeText(ctx, item, colors);
+      break;
+    case 'circle':
+      renderGaugeCircle(ctx, item, colors);
+      break;
+    case 'needle':
+      ctx.save();
+      ctx.rotate((item.angle * Math.PI) / 180);
+      applyGaugeFill(ctx, colors.needle, () => ctx.fill(new Path2D(item.d)));
+      ctx.restore();
+      break;
+  }
+}
+
+/** Paints the primitives into a canvas whose backing store is `css size * ratio`. */
+export function paintGauge(
+  canvas: HTMLCanvasElement,
+  view: WarGaugeView,
+  primitives: readonly WarGaugePrimitive[],
+  colors: WarGaugePaintColors,
+  ratio: number,
+): void {
+  const ctx = getGaugeContext(canvas, view, ratio);
+  if (!ctx) return;
+  for (const item of primitives) renderGaugePrimitive(ctx, item, colors);
 }

@@ -6,50 +6,53 @@ import type {
 } from './text-area-collab-types.js';
 import { computeTextEditDelta } from './text-area-collab-drafts-annotations.js';
 
-/** Applies a remote edit while preserving the local caret/selection as stably as possible. */
-export function applyRemoteEditToText(
-  currentValue: string,
-  selStart: number,
-  selEnd: number,
-  change: WarTextAreaRemoteChange,
-): {
+/** The text and selection that result from applying a remote edit. */
+interface RemoteEditResult {
   value: string;
   selectionStart: number;
   selectionEnd: number;
   appliedStart: number;
   appliedEnd: number;
   insertedLength: number;
-} {
-  const safeSelStart = getClampedSelectionIndex(selStart, currentValue.length);
-  const safeSelEnd = Math.max(
-    safeSelStart, getClampedSelectionIndex(selEnd, currentValue.length),
+}
+
+/** Applies a remote edit that carries the whole next value, found by diffing against the current one. */
+function applyRemoteValueEdit(
+  currentValue: string,
+  nextValue: string,
+  safeSelStart: number,
+  safeSelEnd: number,
+): RemoteEditResult {
+  const { start, oldEnd, newEnd, delta } = computeTextEditDelta(
+    currentValue,
+    nextValue,
   );
+  const adjusted = getAdjustSelectionAroundEdit(
+    safeSelStart,
+    safeSelEnd,
+    start,
+    oldEnd,
+    newEnd - start,
+    delta,
+    nextValue.length,
+  );
+  return {
+    value: nextValue,
+    selectionStart: adjusted.start,
+    selectionEnd: adjusted.end,
+    appliedStart: start,
+    appliedEnd: oldEnd,
+    insertedLength: newEnd - start,
+  };
+}
 
-  if (typeof change.value === 'string') {
-    const nextValue = change.value;
-    const { start, oldEnd, newEnd, delta } = computeTextEditDelta(
-      currentValue,
-      nextValue,
-    );
-    const adjusted = getAdjustSelectionAroundEdit(
-      safeSelStart,
-      safeSelEnd,
-      start,
-      oldEnd,
-      newEnd - start,
-      delta,
-      nextValue.length,
-    );
-    return {
-      value: nextValue,
-      selectionStart: adjusted.start,
-      selectionEnd: adjusted.end,
-      appliedStart: start,
-      appliedEnd: oldEnd,
-      insertedLength: newEnd - start,
-    };
-  }
-
+/** Applies a remote edit that replaces a range with text. */
+function applyRemoteRangeEdit(
+  currentValue: string,
+  change: WarTextAreaRemoteChange,
+  safeSelStart: number,
+  safeSelEnd: number,
+): RemoteEditResult {
   const start = getClampedSelectionIndex(change.start, currentValue.length);
   const end = Math.max(start, getClampedSelectionIndex(change.end, currentValue.length), );
   const inserted = change.text ?? '';
@@ -74,6 +77,23 @@ export function applyRemoteEditToText(
     appliedEnd: end,
     insertedLength: inserted.length,
   };
+}
+
+/** Applies a remote edit while preserving the local caret/selection as stably as possible. */
+export function applyRemoteEditToText(
+  currentValue: string,
+  selStart: number,
+  selEnd: number,
+  change: WarTextAreaRemoteChange,
+): RemoteEditResult {
+  const safeSelStart = getClampedSelectionIndex(selStart, currentValue.length);
+  const safeSelEnd = Math.max(
+    safeSelStart, getClampedSelectionIndex(selEnd, currentValue.length),
+  );
+  if (typeof change.value === 'string') {
+    return applyRemoteValueEdit(currentValue, change.value, safeSelStart, safeSelEnd);
+  }
+  return applyRemoteRangeEdit(currentValue, change, safeSelStart, safeSelEnd);
 }
 
 function getAdjustSelectionAroundEdit(

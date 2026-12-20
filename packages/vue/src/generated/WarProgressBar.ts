@@ -8,6 +8,54 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  minimal?: boolean;
+  remainingItems?: number | null;
+  size?: 'sm' | 'md' | 'lg';
+  shape?: 'linear' | 'circle' | 'semicircle' | 'blocks' | 'top';
+  blocks?: number;
+  color?: string;
+  striped?: boolean;
+  animated?: boolean;
+  gradient?: boolean;
+  shimmer?: boolean;
+  pattern?: boolean;
+  indeterminateStyle?: 'slide' | 'pulse' | 'stripes';
+  orientation?: 'horizontal' | 'vertical';
+  density?: 'compact' | 'regular' | 'comfortable';
+  contrast?: 'normal' | 'high';
+  showDelay?: number;
+  minVisible?: number;
+  autoHide?: number;
+  celebrate?: boolean;
+  pauseWhenHidden?: boolean;
+  loop?: boolean;
+  pulse?: boolean;
+  frameSync?: boolean;
+  countUp?: number;
+  interactive?: boolean;
+  step?: number;
+  disabled?: boolean;
+  controls?: boolean;
+  textAlternative?: boolean;
+  describeChanges?: boolean;
+  announceEvery?: number;
+  messages?: Record<
+    string,
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: { other: string } & Record<string, string>;
+      }
+  > | null;
+  persistKey?: string;
+  storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
+  clock?: () => number;
+  onUsage?: ((name: string, detail: Record<string, unknown>) => void) | null;
+  showStateIcon?: boolean;
+  announcement?: unknown;
+  shownValue?: unknown;
+  counted?: unknown;
   value?: number;
   min?: number;
   max?: number;
@@ -56,61 +104,82 @@ type NativeElement = HTMLElement & {
   statusText?: string;
   showEta?: boolean;
   showElapsed?: boolean;
-  showStateIcon?: boolean;
   textPosition?: 'outside' | 'inside';
-  minimal?: boolean;
-  remainingItems?: number | null;
-  size?: 'sm' | 'md' | 'lg';
-  shape?: 'linear' | 'circle' | 'semicircle' | 'blocks' | 'top';
-  blocks?: number;
-  color?: string;
-  striped?: boolean;
-  animated?: boolean;
-  gradient?: boolean;
-  shimmer?: boolean;
-  pattern?: boolean;
-  indeterminateStyle?: 'slide' | 'pulse' | 'stripes';
-  orientation?: 'horizontal' | 'vertical';
-  density?: 'compact' | 'regular' | 'comfortable';
-  contrast?: 'normal' | 'high';
-  showDelay?: number;
-  minVisible?: number;
-  autoHide?: number;
-  celebrate?: boolean;
-  pauseWhenHidden?: boolean;
-  loop?: boolean;
-  pulse?: boolean;
-  frameSync?: boolean;
-  countUp?: number;
-  interactive?: boolean;
-  step?: number;
-  disabled?: boolean;
-  controls?: boolean;
-  textAlternative?: boolean;
-  describeChanges?: boolean;
-  announceEvery?: number;
-  messages?: Record<
-    string,
-    | string
-    | {
-        type: 'plural' | 'select';
-        argument: string;
-        variants: { other: string } & Record<string, string>;
-      }
-  > | null;
-  persistKey?: string;
-  storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
-  clock?: () => number;
-  onUsage?: ((name: string, detail: Record<string, unknown>) => void) | null;
-  announcement?: unknown;
-  shownValue?: unknown;
-  counted?: unknown;
 };
 
 export const WarProgressBar = defineComponent({
   name: 'WarProgressBar',
   inheritAttrs: false,
   props: {
+    minimal: { type: Boolean, default: undefined },
+    remainingItems: { type: null as unknown as PropType<number | null> },
+    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
+    shape: {
+      type: null as unknown as PropType<
+        'linear' | 'circle' | 'semicircle' | 'blocks' | 'top'
+      >,
+    },
+    blocks: Number,
+    color: String,
+    striped: { type: Boolean, default: undefined },
+    animated: { type: Boolean, default: undefined },
+    gradient: { type: Boolean, default: undefined },
+    shimmer: { type: Boolean, default: undefined },
+    pattern: { type: Boolean, default: undefined },
+    indeterminateStyle: {
+      type: null as unknown as PropType<'slide' | 'pulse' | 'stripes'>,
+    },
+    orientation: {
+      type: null as unknown as PropType<'horizontal' | 'vertical'>,
+    },
+    density: {
+      type: null as unknown as PropType<'compact' | 'regular' | 'comfortable'>,
+    },
+    contrast: { type: null as unknown as PropType<'normal' | 'high'> },
+    showDelay: Number,
+    minVisible: Number,
+    autoHide: Number,
+    celebrate: { type: Boolean, default: undefined },
+    pauseWhenHidden: { type: Boolean, default: undefined },
+    loop: { type: Boolean, default: undefined },
+    pulse: { type: Boolean, default: undefined },
+    frameSync: { type: Boolean, default: undefined },
+    countUp: Number,
+    interactive: { type: Boolean, default: undefined },
+    step: Number,
+    disabled: { type: Boolean, default: undefined },
+    controls: { type: Boolean, default: undefined },
+    textAlternative: { type: Boolean, default: undefined },
+    describeChanges: { type: Boolean, default: undefined },
+    announceEvery: Number,
+    messages: {
+      type: null as unknown as PropType<Record<
+        string,
+        | string
+        | {
+            type: 'plural' | 'select';
+            argument: string;
+            variants: { other: string } & Record<string, string>;
+          }
+      > | null>,
+    },
+    persistKey: String,
+    storage: {
+      type: null as unknown as PropType<Pick<
+        Storage,
+        'getItem' | 'setItem' | 'removeItem'
+      > | null>,
+    },
+    clock: { type: null as unknown as PropType<() => number> },
+    onUsage: {
+      type: null as unknown as PropType<
+        ((name: string, detail: Record<string, unknown>) => void) | null
+      >,
+    },
+    showStateIcon: { type: Boolean, default: undefined },
+    announcement: { type: null as unknown as PropType<unknown> },
+    shownValue: { type: null as unknown as PropType<unknown> },
+    counted: { type: null as unknown as PropType<unknown> },
     value: Number,
     min: Number,
     max: Number,
@@ -187,76 +256,7 @@ export const WarProgressBar = defineComponent({
     statusText: String,
     showEta: { type: Boolean, default: undefined },
     showElapsed: { type: Boolean, default: undefined },
-    showStateIcon: { type: Boolean, default: undefined },
     textPosition: { type: null as unknown as PropType<'outside' | 'inside'> },
-    minimal: { type: Boolean, default: undefined },
-    remainingItems: { type: null as unknown as PropType<number | null> },
-    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
-    shape: {
-      type: null as unknown as PropType<
-        'linear' | 'circle' | 'semicircle' | 'blocks' | 'top'
-      >,
-    },
-    blocks: Number,
-    color: String,
-    striped: { type: Boolean, default: undefined },
-    animated: { type: Boolean, default: undefined },
-    gradient: { type: Boolean, default: undefined },
-    shimmer: { type: Boolean, default: undefined },
-    pattern: { type: Boolean, default: undefined },
-    indeterminateStyle: {
-      type: null as unknown as PropType<'slide' | 'pulse' | 'stripes'>,
-    },
-    orientation: {
-      type: null as unknown as PropType<'horizontal' | 'vertical'>,
-    },
-    density: {
-      type: null as unknown as PropType<'compact' | 'regular' | 'comfortable'>,
-    },
-    contrast: { type: null as unknown as PropType<'normal' | 'high'> },
-    showDelay: Number,
-    minVisible: Number,
-    autoHide: Number,
-    celebrate: { type: Boolean, default: undefined },
-    pauseWhenHidden: { type: Boolean, default: undefined },
-    loop: { type: Boolean, default: undefined },
-    pulse: { type: Boolean, default: undefined },
-    frameSync: { type: Boolean, default: undefined },
-    countUp: Number,
-    interactive: { type: Boolean, default: undefined },
-    step: Number,
-    disabled: { type: Boolean, default: undefined },
-    controls: { type: Boolean, default: undefined },
-    textAlternative: { type: Boolean, default: undefined },
-    describeChanges: { type: Boolean, default: undefined },
-    announceEvery: Number,
-    messages: {
-      type: null as unknown as PropType<Record<
-        string,
-        | string
-        | {
-            type: 'plural' | 'select';
-            argument: string;
-            variants: { other: string } & Record<string, string>;
-          }
-      > | null>,
-    },
-    persistKey: String,
-    storage: {
-      type: null as unknown as PropType<Pick<
-        Storage,
-        'getItem' | 'setItem' | 'removeItem'
-      > | null>,
-    },
-    clock: { type: null as unknown as PropType<() => number> },
-    onUsage: {
-      type: null as unknown as PropType<
-        ((name: string, detail: Record<string, unknown>) => void) | null
-      >,
-    },
-    announcement: { type: null as unknown as PropType<unknown> },
-    shownValue: { type: null as unknown as PropType<unknown> },
-    counted: { type: null as unknown as PropType<unknown> },
   },
   emits: {
     change: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
@@ -275,6 +275,56 @@ export const WarProgressBar = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.minimal !== undefined) node.minimal = props.minimal;
+        if (props.remainingItems !== undefined)
+          node.remainingItems = props.remainingItems;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.shape !== undefined) node.shape = props.shape;
+        if (props.blocks !== undefined) node.blocks = props.blocks;
+        if (props.color !== undefined) node.color = props.color;
+        if (props.striped !== undefined) node.striped = props.striped;
+        if (props.animated !== undefined) node.animated = props.animated;
+        if (props.gradient !== undefined) node.gradient = props.gradient;
+        if (props.shimmer !== undefined) node.shimmer = props.shimmer;
+        if (props.pattern !== undefined) node.pattern = props.pattern;
+        if (props.indeterminateStyle !== undefined)
+          node.indeterminateStyle = props.indeterminateStyle;
+        if (props.orientation !== undefined)
+          node.orientation = props.orientation;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.contrast !== undefined) node.contrast = props.contrast;
+        if (props.showDelay !== undefined) node.showDelay = props.showDelay;
+        if (props.minVisible !== undefined) node.minVisible = props.minVisible;
+        if (props.autoHide !== undefined) node.autoHide = props.autoHide;
+        if (props.celebrate !== undefined) node.celebrate = props.celebrate;
+        if (props.pauseWhenHidden !== undefined)
+          node.pauseWhenHidden = props.pauseWhenHidden;
+        if (props.loop !== undefined) node.loop = props.loop;
+        if (props.pulse !== undefined) node.pulse = props.pulse;
+        if (props.frameSync !== undefined) node.frameSync = props.frameSync;
+        if (props.countUp !== undefined) node.countUp = props.countUp;
+        if (props.interactive !== undefined)
+          node.interactive = props.interactive;
+        if (props.step !== undefined) node.step = props.step;
+        if (props.disabled !== undefined) node.disabled = props.disabled;
+        if (props.controls !== undefined) node.controls = props.controls;
+        if (props.textAlternative !== undefined)
+          node.textAlternative = props.textAlternative;
+        if (props.describeChanges !== undefined)
+          node.describeChanges = props.describeChanges;
+        if (props.announceEvery !== undefined)
+          node.announceEvery = props.announceEvery;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.storage !== undefined) node.storage = props.storage;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.onUsage !== undefined) node.onUsage = props.onUsage;
+        if (props.showStateIcon !== undefined)
+          node.showStateIcon = props.showStateIcon;
+        if (props.announcement !== undefined)
+          node.announcement = props.announcement;
+        if (props.shownValue !== undefined) node.shownValue = props.shownValue;
+        if (props.counted !== undefined) node.counted = props.counted;
         if (props.value !== undefined) node.value = props.value;
         if (props.min !== undefined) node.min = props.min;
         if (props.max !== undefined) node.max = props.max;
@@ -321,58 +371,8 @@ export const WarProgressBar = defineComponent({
         if (props.showEta !== undefined) node.showEta = props.showEta;
         if (props.showElapsed !== undefined)
           node.showElapsed = props.showElapsed;
-        if (props.showStateIcon !== undefined)
-          node.showStateIcon = props.showStateIcon;
         if (props.textPosition !== undefined)
           node.textPosition = props.textPosition;
-        if (props.minimal !== undefined) node.minimal = props.minimal;
-        if (props.remainingItems !== undefined)
-          node.remainingItems = props.remainingItems;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.shape !== undefined) node.shape = props.shape;
-        if (props.blocks !== undefined) node.blocks = props.blocks;
-        if (props.color !== undefined) node.color = props.color;
-        if (props.striped !== undefined) node.striped = props.striped;
-        if (props.animated !== undefined) node.animated = props.animated;
-        if (props.gradient !== undefined) node.gradient = props.gradient;
-        if (props.shimmer !== undefined) node.shimmer = props.shimmer;
-        if (props.pattern !== undefined) node.pattern = props.pattern;
-        if (props.indeterminateStyle !== undefined)
-          node.indeterminateStyle = props.indeterminateStyle;
-        if (props.orientation !== undefined)
-          node.orientation = props.orientation;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.contrast !== undefined) node.contrast = props.contrast;
-        if (props.showDelay !== undefined) node.showDelay = props.showDelay;
-        if (props.minVisible !== undefined) node.minVisible = props.minVisible;
-        if (props.autoHide !== undefined) node.autoHide = props.autoHide;
-        if (props.celebrate !== undefined) node.celebrate = props.celebrate;
-        if (props.pauseWhenHidden !== undefined)
-          node.pauseWhenHidden = props.pauseWhenHidden;
-        if (props.loop !== undefined) node.loop = props.loop;
-        if (props.pulse !== undefined) node.pulse = props.pulse;
-        if (props.frameSync !== undefined) node.frameSync = props.frameSync;
-        if (props.countUp !== undefined) node.countUp = props.countUp;
-        if (props.interactive !== undefined)
-          node.interactive = props.interactive;
-        if (props.step !== undefined) node.step = props.step;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.controls !== undefined) node.controls = props.controls;
-        if (props.textAlternative !== undefined)
-          node.textAlternative = props.textAlternative;
-        if (props.describeChanges !== undefined)
-          node.describeChanges = props.describeChanges;
-        if (props.announceEvery !== undefined)
-          node.announceEvery = props.announceEvery;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
-        if (props.storage !== undefined) node.storage = props.storage;
-        if (props.clock !== undefined) node.clock = props.clock;
-        if (props.onUsage !== undefined) node.onUsage = props.onUsage;
-        if (props.announcement !== undefined)
-          node.announcement = props.announcement;
-        if (props.shownValue !== undefined) node.shownValue = props.shownValue;
-        if (props.counted !== undefined) node.counted = props.counted;
       },
       { flush: 'post' },
     );

@@ -1,7 +1,7 @@
 import { D as e } from "./warui-xlsx-export.mjs";
 import { n as t, t as n } from "./warui-create-grid.mjs";
 import { t as r } from "./warui-local-data.mjs";
-// ../gemini-lote3/packages/core/dist/grid/pivot-rows.js
+// packages/core/dist/grid/pivot-rows.js
 function i(t, i = {}) {
 	let a = new Set(t.getColumns().map((e) => e.id)), o = /* @__PURE__ */ new Map();
 	(i.columns ?? []).forEach((e, t) => {
@@ -185,7 +185,7 @@ function i(t, i = {}) {
 	};
 	return t.onDispose(() => E.dispose()), E;
 }
-// ../gemini-lote3/packages/core/dist/grid/pivot-columns.js
+// packages/core/dist/grid/pivot-columns.js
 var a = (e) => encodeURIComponent(e).replace(/\./g, "%2E"), o = (e) => e.charAt(0).toUpperCase() + e.slice(1);
 function s(e) {
 	return (t, n) => {
@@ -328,7 +328,7 @@ function c(t, i = {}) {
 	};
 	return t.onDispose(() => w.dispose()), w;
 }
-// ../gemini-lote3/packages/core/dist/grid/element-pivot.js
+// packages/core/dist/grid/element-pivot.js
 var l = "__pivot";
 function u(n, a, o) {
 	let s = n.values.map((e) => e.columnId);

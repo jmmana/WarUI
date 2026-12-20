@@ -124,13 +124,13 @@ type NativeElement = HTMLElement & {
   showOnFocus?: boolean;
   ariaPosinset?: number;
   ariaSetsize?: number;
+  registerForm?: ((editor: HTMLElement) => void) | null;
   online?: boolean | null;
   resizeMode?: 'fluid' | 'fit' | 'fixed';
   mentions?: string[];
   triggerChars?: string[];
-  registerForm?: ((editor: HTMLElement) => void) | null;
-  lastAnnouncement?: string;
   unmaskValue?: boolean;
+  lastAnnouncement?: string;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -277,13 +277,13 @@ export interface WarInPlaceEditorProps extends Omit<
   | 'showOnFocus'
   | 'ariaPosinset'
   | 'ariaSetsize'
+  | 'registerForm'
   | 'online'
   | 'resizeMode'
   | 'mentions'
   | 'triggerChars'
-  | 'registerForm'
-  | 'lastAnnouncement'
   | 'unmaskValue'
+  | 'lastAnnouncement'
   | 'label'
   | 'locale'
   | 'messages'
@@ -444,13 +444,13 @@ export interface WarInPlaceEditorProps extends Omit<
   showOnFocus?: boolean;
   ariaPosinset?: number;
   ariaSetsize?: number;
+  registerForm?: ((editor: HTMLElement) => void) | null;
   online?: boolean | null;
   resizeMode?: 'fluid' | 'fit' | 'fixed';
   mentions?: string[];
   triggerChars?: string[];
-  registerForm?: ((editor: HTMLElement) => void) | null;
-  lastAnnouncement?: string;
   unmaskValue?: boolean;
+  lastAnnouncement?: string;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -612,13 +612,13 @@ export const WarInPlaceEditor = forwardRef<HTMLElement, WarInPlaceEditorProps>(
       showOnFocus,
       ariaPosinset,
       ariaSetsize,
+      registerForm,
       online,
       resizeMode,
       mentions,
       triggerChars,
-      registerForm,
-      lastAnnouncement,
       unmaskValue,
+      lastAnnouncement,
       label,
       locale,
       messages,
@@ -786,14 +786,14 @@ export const WarInPlaceEditor = forwardRef<HTMLElement, WarInPlaceEditorProps>(
       if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
       if (ariaPosinset !== undefined) node.ariaPosinset = ariaPosinset;
       if (ariaSetsize !== undefined) node.ariaSetsize = ariaSetsize;
+      if (registerForm !== undefined) node.registerForm = registerForm;
       if (online !== undefined) node.online = online;
       if (resizeMode !== undefined) node.resizeMode = resizeMode;
       if (mentions !== undefined) node.mentions = mentions;
       if (triggerChars !== undefined) node.triggerChars = triggerChars;
-      if (registerForm !== undefined) node.registerForm = registerForm;
+      if (unmaskValue !== undefined) node.unmaskValue = unmaskValue;
       if (lastAnnouncement !== undefined)
         node.lastAnnouncement = lastAnnouncement;
-      if (unmaskValue !== undefined) node.unmaskValue = unmaskValue;
       if (label !== undefined) node.label = label;
       if (locale !== undefined) node.locale = locale;
       if (messages !== undefined) node.messages = messages;

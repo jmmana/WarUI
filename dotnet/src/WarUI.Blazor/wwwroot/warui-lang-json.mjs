@@ -1,4 +1,4 @@
-// ../gemini-lote3/packages/core/dist/code-view/lang-json.js
+// packages/core/dist/code-view/lang-json.js
 function e() {
 	let e = [];
 	return {

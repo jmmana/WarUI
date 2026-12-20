@@ -37,13 +37,9 @@ export interface OrgTree {
 }
 
 /** Builds the forest from flat records with parent ids, nested records, or both. */
-export function buildOrgTree(records: unknown[], o: OrgTreeOptions): OrgTree {
-  const nodes = new Map<string, WarOrgChartNode>();
-  const issues: WarOrgChartIssue[] = [];
-  const order: WarOrgChartNode[] = [];
-  let counter = 0;
-  const add = (raw: unknown, parent: string | undefined): void => {
-    const index = counter++;
+/** Inserts a raw record (and any nested children) into the flat node map and order list. */
+function addOrgNode(raw: unknown, parent: string | undefined, o: OrgTreeOptions, nodes: Map<string, WarOrgChartNode>, order: WarOrgChartNode[], issues: WarOrgChartIssue[], counter: { n: number }): void {
+    const index = counter.n++;
     const id =
       o.keyFn?.(raw, index) ??
       (field(raw, o.idField) as string | number | undefined) ??
@@ -82,11 +78,11 @@ export function buildOrgTree(records: unknown[], o: OrgTreeOptions): OrgTree {
     nodes.set(key, node);
     order.push(node);
     const nested = field(raw, o.childrenField);
-    if (Array.isArray(nested)) for (const child of nested) add(child, key);
-  };
-  for (const record of records) add(record, undefined);
-  for (const [key, list] of o.extra)
-    if (nodes.has(key)) for (const record of list) add(record, key);
+    if (Array.isArray(nested)) for (const child of nested) addOrgNode(child, key, o, nodes, order, issues, counter);
+}
+
+/** Connects each node to its parent and records self-parent or missing-parent issues. */
+function linkOrgParents(order: WarOrgChartNode[], nodes: Map<string, WarOrgChartNode>, issues: WarOrgChartIssue[]): WarOrgChartNode[] {
   const roots: WarOrgChartNode[] = [];
   for (const node of order) {
     if (node.parent === node.key) {
@@ -111,6 +107,11 @@ export function buildOrgTree(records: unknown[], o: OrgTreeOptions): OrgTree {
       roots.push(node);
     }
   }
+  return roots;
+}
+
+/** Computes subtree depths and headcounts, pruning unreachable cyclic nodes. */
+function measureOrgSubtrees(roots: WarOrgChartNode[], order: WarOrgChartNode[], nodes: Map<string, WarOrgChartNode>, issues: WarOrgChartIssue[]): void {
   const walk = (node: WarOrgChartNode, depth: number): void => {
     node.depth = depth;
     node.count = node.vacant ? 0 : 1;
@@ -137,6 +138,10 @@ export function buildOrgTree(records: unknown[], o: OrgTreeOptions): OrgTree {
       });
       nodes.delete(node.key);
     }
+}
+
+/** Wraps forest roots under a synthetic `__root__` node when `virtualRoot` is enabled. */
+function applyVirtualRoot(o: OrgTreeOptions, roots: WarOrgChartNode[], nodes: Map<string, WarOrgChartNode>, issues: WarOrgChartIssue[]): OrgTree {
   if (o.virtualRoot) {
     const top: WarOrgChartNode = {
       key: '__root__',
@@ -158,6 +163,19 @@ export function buildOrgTree(records: unknown[], o: OrgTreeOptions): OrgTree {
     return { roots: [top], nodes, issues };
   }
   return { roots, nodes, issues };
+}
+
+
+export function buildOrgTree(records: unknown[], o: OrgTreeOptions): OrgTree {
+  const nodes = new Map<string, WarOrgChartNode>();
+  const issues: WarOrgChartIssue[] = [];
+  const order: WarOrgChartNode[] = [];
+  const counter = { n: 0 };
+  for (const record of records) addOrgNode(record, undefined, o, nodes, order, issues, counter);
+  for (const [key, list] of o.extra) if (nodes.has(key)) for (const record of list) addOrgNode(record, key, o, nodes, order, issues, counter);
+  const roots = linkOrgParents(order, nodes, issues);
+  measureOrgSubtrees(roots, order, nodes, issues);
+  return applyVirtualRoot(o, roots, nodes, issues);
 }
 
 /** Keys from a node up to its root. */

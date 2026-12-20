@@ -1,6 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
-import type { PagingHost } from './paging.js';
+import type { PagingHost, WarDataViewPageLoadResult } from './paging.js';
 
 type Item = Record<string, unknown>;
 
@@ -85,6 +85,11 @@ export function loadMore(host: PagingHost): void {
       error instanceof Error ? error : new Error(String(error)),
     );
   }
+  emitLoadMore(promise, seq, state, controller, offset, size, host);
+}
+
+/** Emits load more for loadMore. */
+function emitLoadMore(promise: Promise<WarDataViewPageLoadResult>, seq: number, state: MoreState, controller: AbortController, offset: number, size: number, host: PagingHost) {
   promise.then(
     (result) => {
       if (seq !== state.seq || controller.signal.aborted) return;
@@ -113,7 +118,7 @@ export function loadMore(host: PagingHost): void {
       host.emit('load-error', { error });
       dataViewFeatures.onBatchFailure?.(host, error, () => loadMore(host));
       host.requestUpdate();
-    },
+    }
   );
 }
 

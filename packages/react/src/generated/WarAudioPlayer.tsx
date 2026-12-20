@@ -22,85 +22,44 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  src?: string;
-  srcObject?: MediaStream | null;
-  file?: File | Blob | null;
-  sources?: WarAudioPlayerSource[];
-  playing?: boolean;
-  currentTime?: number;
-  duration?: number;
-  buffering?: boolean;
-  showBuffer?: boolean;
-  scrubMode?: 'release' | 'live';
-  showHoverTime?: boolean;
-  skipBackwardSeconds?: number;
-  skipForwardSeconds?: number;
-  showSkipButtons?: boolean;
-  playbackRate?: number;
-  playbackRates?: number[];
-  preservesPitch?: boolean;
-  volume?: number;
-  muted?: boolean;
-  volumeCurve?: 'logarithmic' | 'linear';
-  showVolumeSlider?: boolean;
-  showVolume?: boolean;
-  showSpeed?: boolean;
-  showTime?: boolean;
-  showArtwork?: boolean;
-  showDownloadButton?: boolean;
-  timeDisplayMode?: 'elapsed-total' | 'elapsed-remaining' | 'remaining-only';
-  loop?: 'none' | 'one' | 'all';
-  loopStart?: number;
-  loopEnd?: number;
-  autoplay?: boolean;
-  autoplayPolicy?: 'strict' | 'muted-fallback';
   preload?: 'none' | 'metadata' | 'auto';
-  lazyLoad?: boolean;
-  exclusivePlayback?: boolean;
-  playbackGroup?: string;
-  storageKey?: string;
-  persistPosition?: boolean;
-  persistSettings?: boolean;
-  visualizer?:
-    'bar' | 'waveform' | 'mirror-waveform' | 'spectrum' | 'oscilloscope';
-  peaks?: number[] | { left: number[]; right: number[] };
-  barWidth?: number;
-  barGap?: number;
-  barRadius?: number;
-  barAlign?: 'center' | 'bottom' | 'top';
-  autoGeneratePeaks?: boolean;
-  peakSamples?: number;
-  fftSize?: number;
-  smoothingTimeConstant?: number;
-  strokeWidth?: number;
-  liveMode?: boolean;
-  stereoChannels?: boolean;
-  showLevelMeter?: boolean;
-  clipThresholdDb?: number;
-  annotations?: WarAudioPlayerAnnotation[];
-  zoomLevel?: number;
-  autoScrollZoom?: boolean;
-  respectReducedMotion?: boolean;
-  chapters?: WarAudioPlayerChapter[];
-  showChapterTicks?: boolean;
-  showChapterList?: boolean;
-  transcriptSrc?: string;
-  cues?: WarAudioPlayerCue[];
-  showTranscript?: boolean;
-  autoScrollTranscript?: boolean;
-  searchableTranscript?: boolean;
-  showCaptions?: boolean;
-  wordHighlight?: boolean;
-  tracks?: WarAudioPlayerTextTrack[];
-  activeTrackLang?: string;
-  showSpeakers?: boolean;
-  speakerFilter?: string;
-  syncUrlParam?: string;
-  bookmarks?: WarAudioPlayerBookmark[];
-  showTranscriptExport?: boolean;
-  audioDescriptionSrc?: string;
-  audioDescriptionActive?: boolean;
-  enableMediaSession?: boolean;
+  enableHotkeys?: boolean;
+  keyboardSeekStep?: number;
+  milestones?: number[];
+  onAudioGraphReady?: ((graph: WarAudioPlayerGraph) => void) | null;
+  crossOrigin?: string;
+  authHeaders?: Record<string, string> | null;
+  fetchAudio?:
+    ((src: string, headers: Record<string, string>) => Promise<Blob>) | null;
+  sinkId?: string;
+  showOutputDeviceSelector?: boolean;
+  extractMetadata?: boolean;
+  allowFileDrop?: boolean;
+  cuePoints?: number[];
+  skipSilence?: boolean;
+  silenceThresholdDb?: number;
+  fadeDuration?: number;
+  cachePeaks?: boolean;
+  surface?: 'elevated' | 'outlined' | 'glass' | 'flat' | 'transparent';
+  playButtonStyle?: 'solid-circle' | 'solid-rounded' | 'soft' | 'ghost';
+  thumbShape?: 'circle' | 'pill' | 'bar' | 'none';
+  showThumbOnHover?: boolean;
+  printMode?: 'summary-card' | 'hide' | 'as-is';
+  mirrorTimeline?: boolean;
+  isolateBidi?: boolean;
+  publishedAt?: string;
+  accentInsensitiveSearch?: boolean;
+  announceChanges?: boolean;
+  pauseVisualizerOffscreen?: boolean;
+  warnOnUnloadWhileLive?: boolean;
+  crossTabSync?: boolean;
+  syncChannel?: string;
+  devInspector?: boolean;
+  audioContextFactory?: (() => AudioContext) | null;
+  audioDecoder?: ((data: ArrayBuffer) => Promise<Float32Array>) | null;
+  streamLoader?:
+    ((src: string, media: HTMLAudioElement) => (() => void) | void) | null;
+  ariaLabelledby?: string;
   trackTitle?: string;
   artist?: string;
   album?: string;
@@ -141,43 +100,84 @@ type NativeElement = HTMLElement & {
   unplayed?: boolean;
   ambientBackdrop?: boolean;
   showShortcutsHelp?: boolean;
-  enableHotkeys?: boolean;
-  keyboardSeekStep?: number;
-  milestones?: number[];
-  onAudioGraphReady?: ((graph: WarAudioPlayerGraph) => void) | null;
-  crossOrigin?: string;
-  authHeaders?: Record<string, string> | null;
-  fetchAudio?:
-    ((src: string, headers: Record<string, string>) => Promise<Blob>) | null;
-  sinkId?: string;
-  showOutputDeviceSelector?: boolean;
-  extractMetadata?: boolean;
-  allowFileDrop?: boolean;
-  cuePoints?: number[];
-  skipSilence?: boolean;
-  silenceThresholdDb?: number;
-  fadeDuration?: number;
-  cachePeaks?: boolean;
-  surface?: 'elevated' | 'outlined' | 'glass' | 'flat' | 'transparent';
-  playButtonStyle?: 'solid-circle' | 'solid-rounded' | 'soft' | 'ghost';
-  thumbShape?: 'circle' | 'pill' | 'bar' | 'none';
-  showThumbOnHover?: boolean;
-  printMode?: 'summary-card' | 'hide' | 'as-is';
-  mirrorTimeline?: boolean;
-  isolateBidi?: boolean;
-  publishedAt?: string;
-  accentInsensitiveSearch?: boolean;
-  announceChanges?: boolean;
-  pauseVisualizerOffscreen?: boolean;
-  warnOnUnloadWhileLive?: boolean;
-  crossTabSync?: boolean;
-  syncChannel?: string;
-  devInspector?: boolean;
-  audioContextFactory?: (() => AudioContext) | null;
-  audioDecoder?: ((data: ArrayBuffer) => Promise<Float32Array>) | null;
-  streamLoader?:
-    ((src: string, media: HTMLAudioElement) => (() => void) | void) | null;
-  ariaLabelledby?: string;
+  visualizer?:
+    'bar' | 'waveform' | 'mirror-waveform' | 'spectrum' | 'oscilloscope';
+  peaks?: number[] | { left: number[]; right: number[] };
+  barWidth?: number;
+  barGap?: number;
+  barRadius?: number;
+  barAlign?: 'center' | 'bottom' | 'top';
+  autoGeneratePeaks?: boolean;
+  peakSamples?: number;
+  fftSize?: number;
+  smoothingTimeConstant?: number;
+  strokeWidth?: number;
+  liveMode?: boolean;
+  stereoChannels?: boolean;
+  showLevelMeter?: boolean;
+  clipThresholdDb?: number;
+  annotations?: WarAudioPlayerAnnotation[];
+  zoomLevel?: number;
+  autoScrollZoom?: boolean;
+  respectReducedMotion?: boolean;
+  chapters?: WarAudioPlayerChapter[];
+  showChapterTicks?: boolean;
+  showChapterList?: boolean;
+  transcriptSrc?: string;
+  cues?: WarAudioPlayerCue[];
+  showTranscript?: boolean;
+  autoScrollTranscript?: boolean;
+  searchableTranscript?: boolean;
+  showCaptions?: boolean;
+  wordHighlight?: boolean;
+  tracks?: WarAudioPlayerTextTrack[];
+  activeTrackLang?: string;
+  showSpeakers?: boolean;
+  speakerFilter?: string;
+  syncUrlParam?: string;
+  bookmarks?: WarAudioPlayerBookmark[];
+  showTranscriptExport?: boolean;
+  audioDescriptionSrc?: string;
+  audioDescriptionActive?: boolean;
+  enableMediaSession?: boolean;
+  src?: string;
+  srcObject?: MediaStream | null;
+  file?: File | Blob | null;
+  sources?: WarAudioPlayerSource[];
+  playing?: boolean;
+  currentTime?: number;
+  duration?: number;
+  buffering?: boolean;
+  showBuffer?: boolean;
+  scrubMode?: 'release' | 'live';
+  showHoverTime?: boolean;
+  skipBackwardSeconds?: number;
+  skipForwardSeconds?: number;
+  showSkipButtons?: boolean;
+  playbackRate?: number;
+  playbackRates?: number[];
+  preservesPitch?: boolean;
+  volume?: number;
+  muted?: boolean;
+  volumeCurve?: 'logarithmic' | 'linear';
+  showVolumeSlider?: boolean;
+  showVolume?: boolean;
+  showSpeed?: boolean;
+  showTime?: boolean;
+  showArtwork?: boolean;
+  showDownloadButton?: boolean;
+  timeDisplayMode?: 'elapsed-total' | 'elapsed-remaining' | 'remaining-only';
+  loop?: 'none' | 'one' | 'all';
+  loopStart?: number;
+  loopEnd?: number;
+  autoplay?: boolean;
+  autoplayPolicy?: 'strict' | 'muted-fallback';
+  lazyLoad?: boolean;
+  exclusivePlayback?: boolean;
+  playbackGroup?: string;
+  storageKey?: string;
+  persistPosition?: boolean;
+  persistSettings?: boolean;
   searchHits?: number[];
   searchQuery?: string;
   retries?: number;
@@ -238,84 +238,42 @@ type NativeElement = HTMLElement & {
 
 export interface WarAudioPlayerProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'src'
-  | 'srcObject'
-  | 'file'
-  | 'sources'
-  | 'playing'
-  | 'currentTime'
-  | 'duration'
-  | 'buffering'
-  | 'showBuffer'
-  | 'scrubMode'
-  | 'showHoverTime'
-  | 'skipBackwardSeconds'
-  | 'skipForwardSeconds'
-  | 'showSkipButtons'
-  | 'playbackRate'
-  | 'playbackRates'
-  | 'preservesPitch'
-  | 'volume'
-  | 'muted'
-  | 'volumeCurve'
-  | 'showVolumeSlider'
-  | 'showVolume'
-  | 'showSpeed'
-  | 'showTime'
-  | 'showArtwork'
-  | 'showDownloadButton'
-  | 'timeDisplayMode'
-  | 'loop'
-  | 'loopStart'
-  | 'loopEnd'
-  | 'autoplay'
-  | 'autoplayPolicy'
   | 'preload'
-  | 'lazyLoad'
-  | 'exclusivePlayback'
-  | 'playbackGroup'
-  | 'storageKey'
-  | 'persistPosition'
-  | 'persistSettings'
-  | 'visualizer'
-  | 'peaks'
-  | 'barWidth'
-  | 'barGap'
-  | 'barRadius'
-  | 'barAlign'
-  | 'autoGeneratePeaks'
-  | 'peakSamples'
-  | 'fftSize'
-  | 'smoothingTimeConstant'
-  | 'strokeWidth'
-  | 'liveMode'
-  | 'stereoChannels'
-  | 'showLevelMeter'
-  | 'clipThresholdDb'
-  | 'annotations'
-  | 'zoomLevel'
-  | 'autoScrollZoom'
-  | 'respectReducedMotion'
-  | 'chapters'
-  | 'showChapterTicks'
-  | 'showChapterList'
-  | 'transcriptSrc'
-  | 'cues'
-  | 'showTranscript'
-  | 'autoScrollTranscript'
-  | 'searchableTranscript'
-  | 'showCaptions'
-  | 'wordHighlight'
-  | 'tracks'
-  | 'activeTrackLang'
-  | 'showSpeakers'
-  | 'speakerFilter'
-  | 'syncUrlParam'
-  | 'bookmarks'
-  | 'showTranscriptExport'
-  | 'audioDescriptionSrc'
-  | 'audioDescriptionActive'
-  | 'enableMediaSession'
+  | 'enableHotkeys'
+  | 'keyboardSeekStep'
+  | 'milestones'
+  | 'onAudioGraphReady'
+  | 'crossOrigin'
+  | 'authHeaders'
+  | 'fetchAudio'
+  | 'sinkId'
+  | 'showOutputDeviceSelector'
+  | 'extractMetadata'
+  | 'allowFileDrop'
+  | 'cuePoints'
+  | 'skipSilence'
+  | 'silenceThresholdDb'
+  | 'fadeDuration'
+  | 'cachePeaks'
+  | 'surface'
+  | 'playButtonStyle'
+  | 'thumbShape'
+  | 'showThumbOnHover'
+  | 'printMode'
+  | 'mirrorTimeline'
+  | 'isolateBidi'
+  | 'publishedAt'
+  | 'accentInsensitiveSearch'
+  | 'announceChanges'
+  | 'pauseVisualizerOffscreen'
+  | 'warnOnUnloadWhileLive'
+  | 'crossTabSync'
+  | 'syncChannel'
+  | 'devInspector'
+  | 'audioContextFactory'
+  | 'audioDecoder'
+  | 'streamLoader'
+  | 'ariaLabelledby'
   | 'trackTitle'
   | 'artist'
   | 'album'
@@ -356,41 +314,83 @@ export interface WarAudioPlayerProps extends Omit<
   | 'unplayed'
   | 'ambientBackdrop'
   | 'showShortcutsHelp'
-  | 'enableHotkeys'
-  | 'keyboardSeekStep'
-  | 'milestones'
-  | 'onAudioGraphReady'
-  | 'crossOrigin'
-  | 'authHeaders'
-  | 'fetchAudio'
-  | 'sinkId'
-  | 'showOutputDeviceSelector'
-  | 'extractMetadata'
-  | 'allowFileDrop'
-  | 'cuePoints'
-  | 'skipSilence'
-  | 'silenceThresholdDb'
-  | 'fadeDuration'
-  | 'cachePeaks'
-  | 'surface'
-  | 'playButtonStyle'
-  | 'thumbShape'
-  | 'showThumbOnHover'
-  | 'printMode'
-  | 'mirrorTimeline'
-  | 'isolateBidi'
-  | 'publishedAt'
-  | 'accentInsensitiveSearch'
-  | 'announceChanges'
-  | 'pauseVisualizerOffscreen'
-  | 'warnOnUnloadWhileLive'
-  | 'crossTabSync'
-  | 'syncChannel'
-  | 'devInspector'
-  | 'audioContextFactory'
-  | 'audioDecoder'
-  | 'streamLoader'
-  | 'ariaLabelledby'
+  | 'visualizer'
+  | 'peaks'
+  | 'barWidth'
+  | 'barGap'
+  | 'barRadius'
+  | 'barAlign'
+  | 'autoGeneratePeaks'
+  | 'peakSamples'
+  | 'fftSize'
+  | 'smoothingTimeConstant'
+  | 'strokeWidth'
+  | 'liveMode'
+  | 'stereoChannels'
+  | 'showLevelMeter'
+  | 'clipThresholdDb'
+  | 'annotations'
+  | 'zoomLevel'
+  | 'autoScrollZoom'
+  | 'respectReducedMotion'
+  | 'chapters'
+  | 'showChapterTicks'
+  | 'showChapterList'
+  | 'transcriptSrc'
+  | 'cues'
+  | 'showTranscript'
+  | 'autoScrollTranscript'
+  | 'searchableTranscript'
+  | 'showCaptions'
+  | 'wordHighlight'
+  | 'tracks'
+  | 'activeTrackLang'
+  | 'showSpeakers'
+  | 'speakerFilter'
+  | 'syncUrlParam'
+  | 'bookmarks'
+  | 'showTranscriptExport'
+  | 'audioDescriptionSrc'
+  | 'audioDescriptionActive'
+  | 'enableMediaSession'
+  | 'src'
+  | 'srcObject'
+  | 'file'
+  | 'sources'
+  | 'playing'
+  | 'currentTime'
+  | 'duration'
+  | 'buffering'
+  | 'showBuffer'
+  | 'scrubMode'
+  | 'showHoverTime'
+  | 'skipBackwardSeconds'
+  | 'skipForwardSeconds'
+  | 'showSkipButtons'
+  | 'playbackRate'
+  | 'playbackRates'
+  | 'preservesPitch'
+  | 'volume'
+  | 'muted'
+  | 'volumeCurve'
+  | 'showVolumeSlider'
+  | 'showVolume'
+  | 'showSpeed'
+  | 'showTime'
+  | 'showArtwork'
+  | 'showDownloadButton'
+  | 'timeDisplayMode'
+  | 'loop'
+  | 'loopStart'
+  | 'loopEnd'
+  | 'autoplay'
+  | 'autoplayPolicy'
+  | 'lazyLoad'
+  | 'exclusivePlayback'
+  | 'playbackGroup'
+  | 'storageKey'
+  | 'persistPosition'
+  | 'persistSettings'
   | 'searchHits'
   | 'searchQuery'
   | 'retries'
@@ -463,85 +463,44 @@ export interface WarAudioPlayerProps extends Omit<
   | 'actionsEndContent'
   | 'metadataExtraContent'
 > {
-  src?: string;
-  srcObject?: MediaStream | null;
-  file?: File | Blob | null;
-  sources?: WarAudioPlayerSource[];
-  playing?: boolean;
-  currentTime?: number;
-  duration?: number;
-  buffering?: boolean;
-  showBuffer?: boolean;
-  scrubMode?: 'release' | 'live';
-  showHoverTime?: boolean;
-  skipBackwardSeconds?: number;
-  skipForwardSeconds?: number;
-  showSkipButtons?: boolean;
-  playbackRate?: number;
-  playbackRates?: number[];
-  preservesPitch?: boolean;
-  volume?: number;
-  muted?: boolean;
-  volumeCurve?: 'logarithmic' | 'linear';
-  showVolumeSlider?: boolean;
-  showVolume?: boolean;
-  showSpeed?: boolean;
-  showTime?: boolean;
-  showArtwork?: boolean;
-  showDownloadButton?: boolean;
-  timeDisplayMode?: 'elapsed-total' | 'elapsed-remaining' | 'remaining-only';
-  loop?: 'none' | 'one' | 'all';
-  loopStart?: number;
-  loopEnd?: number;
-  autoplay?: boolean;
-  autoplayPolicy?: 'strict' | 'muted-fallback';
   preload?: 'none' | 'metadata' | 'auto';
-  lazyLoad?: boolean;
-  exclusivePlayback?: boolean;
-  playbackGroup?: string;
-  storageKey?: string;
-  persistPosition?: boolean;
-  persistSettings?: boolean;
-  visualizer?:
-    'bar' | 'waveform' | 'mirror-waveform' | 'spectrum' | 'oscilloscope';
-  peaks?: number[] | { left: number[]; right: number[] };
-  barWidth?: number;
-  barGap?: number;
-  barRadius?: number;
-  barAlign?: 'center' | 'bottom' | 'top';
-  autoGeneratePeaks?: boolean;
-  peakSamples?: number;
-  fftSize?: number;
-  smoothingTimeConstant?: number;
-  strokeWidth?: number;
-  liveMode?: boolean;
-  stereoChannels?: boolean;
-  showLevelMeter?: boolean;
-  clipThresholdDb?: number;
-  annotations?: WarAudioPlayerAnnotation[];
-  zoomLevel?: number;
-  autoScrollZoom?: boolean;
-  respectReducedMotion?: boolean;
-  chapters?: WarAudioPlayerChapter[];
-  showChapterTicks?: boolean;
-  showChapterList?: boolean;
-  transcriptSrc?: string;
-  cues?: WarAudioPlayerCue[];
-  showTranscript?: boolean;
-  autoScrollTranscript?: boolean;
-  searchableTranscript?: boolean;
-  showCaptions?: boolean;
-  wordHighlight?: boolean;
-  tracks?: WarAudioPlayerTextTrack[];
-  activeTrackLang?: string;
-  showSpeakers?: boolean;
-  speakerFilter?: string;
-  syncUrlParam?: string;
-  bookmarks?: WarAudioPlayerBookmark[];
-  showTranscriptExport?: boolean;
-  audioDescriptionSrc?: string;
-  audioDescriptionActive?: boolean;
-  enableMediaSession?: boolean;
+  enableHotkeys?: boolean;
+  keyboardSeekStep?: number;
+  milestones?: number[];
+  onAudioGraphReady?: ((graph: WarAudioPlayerGraph) => void) | null;
+  crossOrigin?: string;
+  authHeaders?: Record<string, string> | null;
+  fetchAudio?:
+    ((src: string, headers: Record<string, string>) => Promise<Blob>) | null;
+  sinkId?: string;
+  showOutputDeviceSelector?: boolean;
+  extractMetadata?: boolean;
+  allowFileDrop?: boolean;
+  cuePoints?: number[];
+  skipSilence?: boolean;
+  silenceThresholdDb?: number;
+  fadeDuration?: number;
+  cachePeaks?: boolean;
+  surface?: 'elevated' | 'outlined' | 'glass' | 'flat' | 'transparent';
+  playButtonStyle?: 'solid-circle' | 'solid-rounded' | 'soft' | 'ghost';
+  thumbShape?: 'circle' | 'pill' | 'bar' | 'none';
+  showThumbOnHover?: boolean;
+  printMode?: 'summary-card' | 'hide' | 'as-is';
+  mirrorTimeline?: boolean;
+  isolateBidi?: boolean;
+  publishedAt?: string;
+  accentInsensitiveSearch?: boolean;
+  announceChanges?: boolean;
+  pauseVisualizerOffscreen?: boolean;
+  warnOnUnloadWhileLive?: boolean;
+  crossTabSync?: boolean;
+  syncChannel?: string;
+  devInspector?: boolean;
+  audioContextFactory?: (() => AudioContext) | null;
+  audioDecoder?: ((data: ArrayBuffer) => Promise<Float32Array>) | null;
+  streamLoader?:
+    ((src: string, media: HTMLAudioElement) => (() => void) | void) | null;
+  ariaLabelledby?: string;
   trackTitle?: string;
   artist?: string;
   album?: string;
@@ -582,43 +541,84 @@ export interface WarAudioPlayerProps extends Omit<
   unplayed?: boolean;
   ambientBackdrop?: boolean;
   showShortcutsHelp?: boolean;
-  enableHotkeys?: boolean;
-  keyboardSeekStep?: number;
-  milestones?: number[];
-  onAudioGraphReady?: ((graph: WarAudioPlayerGraph) => void) | null;
-  crossOrigin?: string;
-  authHeaders?: Record<string, string> | null;
-  fetchAudio?:
-    ((src: string, headers: Record<string, string>) => Promise<Blob>) | null;
-  sinkId?: string;
-  showOutputDeviceSelector?: boolean;
-  extractMetadata?: boolean;
-  allowFileDrop?: boolean;
-  cuePoints?: number[];
-  skipSilence?: boolean;
-  silenceThresholdDb?: number;
-  fadeDuration?: number;
-  cachePeaks?: boolean;
-  surface?: 'elevated' | 'outlined' | 'glass' | 'flat' | 'transparent';
-  playButtonStyle?: 'solid-circle' | 'solid-rounded' | 'soft' | 'ghost';
-  thumbShape?: 'circle' | 'pill' | 'bar' | 'none';
-  showThumbOnHover?: boolean;
-  printMode?: 'summary-card' | 'hide' | 'as-is';
-  mirrorTimeline?: boolean;
-  isolateBidi?: boolean;
-  publishedAt?: string;
-  accentInsensitiveSearch?: boolean;
-  announceChanges?: boolean;
-  pauseVisualizerOffscreen?: boolean;
-  warnOnUnloadWhileLive?: boolean;
-  crossTabSync?: boolean;
-  syncChannel?: string;
-  devInspector?: boolean;
-  audioContextFactory?: (() => AudioContext) | null;
-  audioDecoder?: ((data: ArrayBuffer) => Promise<Float32Array>) | null;
-  streamLoader?:
-    ((src: string, media: HTMLAudioElement) => (() => void) | void) | null;
-  ariaLabelledby?: string;
+  visualizer?:
+    'bar' | 'waveform' | 'mirror-waveform' | 'spectrum' | 'oscilloscope';
+  peaks?: number[] | { left: number[]; right: number[] };
+  barWidth?: number;
+  barGap?: number;
+  barRadius?: number;
+  barAlign?: 'center' | 'bottom' | 'top';
+  autoGeneratePeaks?: boolean;
+  peakSamples?: number;
+  fftSize?: number;
+  smoothingTimeConstant?: number;
+  strokeWidth?: number;
+  liveMode?: boolean;
+  stereoChannels?: boolean;
+  showLevelMeter?: boolean;
+  clipThresholdDb?: number;
+  annotations?: WarAudioPlayerAnnotation[];
+  zoomLevel?: number;
+  autoScrollZoom?: boolean;
+  respectReducedMotion?: boolean;
+  chapters?: WarAudioPlayerChapter[];
+  showChapterTicks?: boolean;
+  showChapterList?: boolean;
+  transcriptSrc?: string;
+  cues?: WarAudioPlayerCue[];
+  showTranscript?: boolean;
+  autoScrollTranscript?: boolean;
+  searchableTranscript?: boolean;
+  showCaptions?: boolean;
+  wordHighlight?: boolean;
+  tracks?: WarAudioPlayerTextTrack[];
+  activeTrackLang?: string;
+  showSpeakers?: boolean;
+  speakerFilter?: string;
+  syncUrlParam?: string;
+  bookmarks?: WarAudioPlayerBookmark[];
+  showTranscriptExport?: boolean;
+  audioDescriptionSrc?: string;
+  audioDescriptionActive?: boolean;
+  enableMediaSession?: boolean;
+  src?: string;
+  srcObject?: MediaStream | null;
+  file?: File | Blob | null;
+  sources?: WarAudioPlayerSource[];
+  playing?: boolean;
+  currentTime?: number;
+  duration?: number;
+  buffering?: boolean;
+  showBuffer?: boolean;
+  scrubMode?: 'release' | 'live';
+  showHoverTime?: boolean;
+  skipBackwardSeconds?: number;
+  skipForwardSeconds?: number;
+  showSkipButtons?: boolean;
+  playbackRate?: number;
+  playbackRates?: number[];
+  preservesPitch?: boolean;
+  volume?: number;
+  muted?: boolean;
+  volumeCurve?: 'logarithmic' | 'linear';
+  showVolumeSlider?: boolean;
+  showVolume?: boolean;
+  showSpeed?: boolean;
+  showTime?: boolean;
+  showArtwork?: boolean;
+  showDownloadButton?: boolean;
+  timeDisplayMode?: 'elapsed-total' | 'elapsed-remaining' | 'remaining-only';
+  loop?: 'none' | 'one' | 'all';
+  loopStart?: number;
+  loopEnd?: number;
+  autoplay?: boolean;
+  autoplayPolicy?: 'strict' | 'muted-fallback';
+  lazyLoad?: boolean;
+  exclusivePlayback?: boolean;
+  playbackGroup?: string;
+  storageKey?: string;
+  persistPosition?: boolean;
+  persistSettings?: boolean;
   searchHits?: number[];
   searchQuery?: string;
   retries?: number;
@@ -695,84 +695,42 @@ export interface WarAudioPlayerProps extends Omit<
 export const WarAudioPlayer = forwardRef<HTMLElement, WarAudioPlayerProps>(
   function WarAudioPlayer(
     {
-      src,
-      srcObject,
-      file,
-      sources,
-      playing,
-      currentTime,
-      duration,
-      buffering,
-      showBuffer,
-      scrubMode,
-      showHoverTime,
-      skipBackwardSeconds,
-      skipForwardSeconds,
-      showSkipButtons,
-      playbackRate,
-      playbackRates,
-      preservesPitch,
-      volume,
-      muted,
-      volumeCurve,
-      showVolumeSlider,
-      showVolume,
-      showSpeed,
-      showTime,
-      showArtwork,
-      showDownloadButton,
-      timeDisplayMode,
-      loop,
-      loopStart,
-      loopEnd,
-      autoplay,
-      autoplayPolicy,
       preload,
-      lazyLoad,
-      exclusivePlayback,
-      playbackGroup,
-      storageKey,
-      persistPosition,
-      persistSettings,
-      visualizer,
-      peaks,
-      barWidth,
-      barGap,
-      barRadius,
-      barAlign,
-      autoGeneratePeaks,
-      peakSamples,
-      fftSize,
-      smoothingTimeConstant,
-      strokeWidth,
-      liveMode,
-      stereoChannels,
-      showLevelMeter,
-      clipThresholdDb,
-      annotations,
-      zoomLevel,
-      autoScrollZoom,
-      respectReducedMotion,
-      chapters,
-      showChapterTicks,
-      showChapterList,
-      transcriptSrc,
-      cues,
-      showTranscript,
-      autoScrollTranscript,
-      searchableTranscript,
-      showCaptions,
-      wordHighlight,
-      tracks,
-      activeTrackLang,
-      showSpeakers,
-      speakerFilter,
-      syncUrlParam,
-      bookmarks,
-      showTranscriptExport,
-      audioDescriptionSrc,
-      audioDescriptionActive,
-      enableMediaSession,
+      enableHotkeys,
+      keyboardSeekStep,
+      milestones,
+      onAudioGraphReady,
+      crossOrigin,
+      authHeaders,
+      fetchAudio,
+      sinkId,
+      showOutputDeviceSelector,
+      extractMetadata,
+      allowFileDrop,
+      cuePoints,
+      skipSilence,
+      silenceThresholdDb,
+      fadeDuration,
+      cachePeaks,
+      surface,
+      playButtonStyle,
+      thumbShape,
+      showThumbOnHover,
+      printMode,
+      mirrorTimeline,
+      isolateBidi,
+      publishedAt,
+      accentInsensitiveSearch,
+      announceChanges,
+      pauseVisualizerOffscreen,
+      warnOnUnloadWhileLive,
+      crossTabSync,
+      syncChannel,
+      devInspector,
+      audioContextFactory,
+      audioDecoder,
+      streamLoader,
+      ariaLabelledby,
       trackTitle,
       artist,
       album,
@@ -813,41 +771,83 @@ export const WarAudioPlayer = forwardRef<HTMLElement, WarAudioPlayerProps>(
       unplayed,
       ambientBackdrop,
       showShortcutsHelp,
-      enableHotkeys,
-      keyboardSeekStep,
-      milestones,
-      onAudioGraphReady,
-      crossOrigin,
-      authHeaders,
-      fetchAudio,
-      sinkId,
-      showOutputDeviceSelector,
-      extractMetadata,
-      allowFileDrop,
-      cuePoints,
-      skipSilence,
-      silenceThresholdDb,
-      fadeDuration,
-      cachePeaks,
-      surface,
-      playButtonStyle,
-      thumbShape,
-      showThumbOnHover,
-      printMode,
-      mirrorTimeline,
-      isolateBidi,
-      publishedAt,
-      accentInsensitiveSearch,
-      announceChanges,
-      pauseVisualizerOffscreen,
-      warnOnUnloadWhileLive,
-      crossTabSync,
-      syncChannel,
-      devInspector,
-      audioContextFactory,
-      audioDecoder,
-      streamLoader,
-      ariaLabelledby,
+      visualizer,
+      peaks,
+      barWidth,
+      barGap,
+      barRadius,
+      barAlign,
+      autoGeneratePeaks,
+      peakSamples,
+      fftSize,
+      smoothingTimeConstant,
+      strokeWidth,
+      liveMode,
+      stereoChannels,
+      showLevelMeter,
+      clipThresholdDb,
+      annotations,
+      zoomLevel,
+      autoScrollZoom,
+      respectReducedMotion,
+      chapters,
+      showChapterTicks,
+      showChapterList,
+      transcriptSrc,
+      cues,
+      showTranscript,
+      autoScrollTranscript,
+      searchableTranscript,
+      showCaptions,
+      wordHighlight,
+      tracks,
+      activeTrackLang,
+      showSpeakers,
+      speakerFilter,
+      syncUrlParam,
+      bookmarks,
+      showTranscriptExport,
+      audioDescriptionSrc,
+      audioDescriptionActive,
+      enableMediaSession,
+      src,
+      srcObject,
+      file,
+      sources,
+      playing,
+      currentTime,
+      duration,
+      buffering,
+      showBuffer,
+      scrubMode,
+      showHoverTime,
+      skipBackwardSeconds,
+      skipForwardSeconds,
+      showSkipButtons,
+      playbackRate,
+      playbackRates,
+      preservesPitch,
+      volume,
+      muted,
+      volumeCurve,
+      showVolumeSlider,
+      showVolume,
+      showSpeed,
+      showTime,
+      showArtwork,
+      showDownloadButton,
+      timeDisplayMode,
+      loop,
+      loopStart,
+      loopEnd,
+      autoplay,
+      autoplayPolicy,
+      lazyLoad,
+      exclusivePlayback,
+      playbackGroup,
+      storageKey,
+      persistPosition,
+      persistSettings,
       searchHits,
       searchQuery,
       retries,
@@ -930,99 +930,51 @@ export const WarAudioPlayer = forwardRef<HTMLElement, WarAudioPlayerProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (src !== undefined) node.src = src;
-      if (srcObject !== undefined) node.srcObject = srcObject;
-      if (file !== undefined) node.file = file;
-      if (sources !== undefined) node.sources = sources;
-      if (playing !== undefined) node.playing = playing;
-      if (currentTime !== undefined) node.currentTime = currentTime;
-      if (duration !== undefined) node.duration = duration;
-      if (buffering !== undefined) node.buffering = buffering;
-      if (showBuffer !== undefined) node.showBuffer = showBuffer;
-      if (scrubMode !== undefined) node.scrubMode = scrubMode;
-      if (showHoverTime !== undefined) node.showHoverTime = showHoverTime;
-      if (skipBackwardSeconds !== undefined)
-        node.skipBackwardSeconds = skipBackwardSeconds;
-      if (skipForwardSeconds !== undefined)
-        node.skipForwardSeconds = skipForwardSeconds;
-      if (showSkipButtons !== undefined) node.showSkipButtons = showSkipButtons;
-      if (playbackRate !== undefined) node.playbackRate = playbackRate;
-      if (playbackRates !== undefined) node.playbackRates = playbackRates;
-      if (preservesPitch !== undefined) node.preservesPitch = preservesPitch;
-      if (volume !== undefined) node.volume = volume;
-      if (muted !== undefined) node.muted = muted;
-      if (volumeCurve !== undefined) node.volumeCurve = volumeCurve;
-      if (showVolumeSlider !== undefined)
-        node.showVolumeSlider = showVolumeSlider;
-      if (showVolume !== undefined) node.showVolume = showVolume;
-      if (showSpeed !== undefined) node.showSpeed = showSpeed;
-      if (showTime !== undefined) node.showTime = showTime;
-      if (showArtwork !== undefined) node.showArtwork = showArtwork;
-      if (showDownloadButton !== undefined)
-        node.showDownloadButton = showDownloadButton;
-      if (timeDisplayMode !== undefined) node.timeDisplayMode = timeDisplayMode;
-      if (loop !== undefined) node.loop = loop;
-      if (loopStart !== undefined) node.loopStart = loopStart;
-      if (loopEnd !== undefined) node.loopEnd = loopEnd;
-      if (autoplay !== undefined) node.autoplay = autoplay;
-      if (autoplayPolicy !== undefined) node.autoplayPolicy = autoplayPolicy;
       if (preload !== undefined) node.preload = preload;
-      if (lazyLoad !== undefined) node.lazyLoad = lazyLoad;
-      if (exclusivePlayback !== undefined)
-        node.exclusivePlayback = exclusivePlayback;
-      if (playbackGroup !== undefined) node.playbackGroup = playbackGroup;
-      if (storageKey !== undefined) node.storageKey = storageKey;
-      if (persistPosition !== undefined) node.persistPosition = persistPosition;
-      if (persistSettings !== undefined) node.persistSettings = persistSettings;
-      if (visualizer !== undefined) node.visualizer = visualizer;
-      if (peaks !== undefined) node.peaks = peaks;
-      if (barWidth !== undefined) node.barWidth = barWidth;
-      if (barGap !== undefined) node.barGap = barGap;
-      if (barRadius !== undefined) node.barRadius = barRadius;
-      if (barAlign !== undefined) node.barAlign = barAlign;
-      if (autoGeneratePeaks !== undefined)
-        node.autoGeneratePeaks = autoGeneratePeaks;
-      if (peakSamples !== undefined) node.peakSamples = peakSamples;
-      if (fftSize !== undefined) node.fftSize = fftSize;
-      if (smoothingTimeConstant !== undefined)
-        node.smoothingTimeConstant = smoothingTimeConstant;
-      if (strokeWidth !== undefined) node.strokeWidth = strokeWidth;
-      if (liveMode !== undefined) node.liveMode = liveMode;
-      if (stereoChannels !== undefined) node.stereoChannels = stereoChannels;
-      if (showLevelMeter !== undefined) node.showLevelMeter = showLevelMeter;
-      if (clipThresholdDb !== undefined) node.clipThresholdDb = clipThresholdDb;
-      if (annotations !== undefined) node.annotations = annotations;
-      if (zoomLevel !== undefined) node.zoomLevel = zoomLevel;
-      if (autoScrollZoom !== undefined) node.autoScrollZoom = autoScrollZoom;
-      if (respectReducedMotion !== undefined)
-        node.respectReducedMotion = respectReducedMotion;
-      if (chapters !== undefined) node.chapters = chapters;
-      if (showChapterTicks !== undefined)
-        node.showChapterTicks = showChapterTicks;
-      if (showChapterList !== undefined) node.showChapterList = showChapterList;
-      if (transcriptSrc !== undefined) node.transcriptSrc = transcriptSrc;
-      if (cues !== undefined) node.cues = cues;
-      if (showTranscript !== undefined) node.showTranscript = showTranscript;
-      if (autoScrollTranscript !== undefined)
-        node.autoScrollTranscript = autoScrollTranscript;
-      if (searchableTranscript !== undefined)
-        node.searchableTranscript = searchableTranscript;
-      if (showCaptions !== undefined) node.showCaptions = showCaptions;
-      if (wordHighlight !== undefined) node.wordHighlight = wordHighlight;
-      if (tracks !== undefined) node.tracks = tracks;
-      if (activeTrackLang !== undefined) node.activeTrackLang = activeTrackLang;
-      if (showSpeakers !== undefined) node.showSpeakers = showSpeakers;
-      if (speakerFilter !== undefined) node.speakerFilter = speakerFilter;
-      if (syncUrlParam !== undefined) node.syncUrlParam = syncUrlParam;
-      if (bookmarks !== undefined) node.bookmarks = bookmarks;
-      if (showTranscriptExport !== undefined)
-        node.showTranscriptExport = showTranscriptExport;
-      if (audioDescriptionSrc !== undefined)
-        node.audioDescriptionSrc = audioDescriptionSrc;
-      if (audioDescriptionActive !== undefined)
-        node.audioDescriptionActive = audioDescriptionActive;
-      if (enableMediaSession !== undefined)
-        node.enableMediaSession = enableMediaSession;
+      if (enableHotkeys !== undefined) node.enableHotkeys = enableHotkeys;
+      if (keyboardSeekStep !== undefined)
+        node.keyboardSeekStep = keyboardSeekStep;
+      if (milestones !== undefined) node.milestones = milestones;
+      if (onAudioGraphReady !== undefined)
+        node.onAudioGraphReady = onAudioGraphReady;
+      if (crossOrigin !== undefined) node.crossOrigin = crossOrigin;
+      if (authHeaders !== undefined) node.authHeaders = authHeaders;
+      if (fetchAudio !== undefined) node.fetchAudio = fetchAudio;
+      if (sinkId !== undefined) node.sinkId = sinkId;
+      if (showOutputDeviceSelector !== undefined)
+        node.showOutputDeviceSelector = showOutputDeviceSelector;
+      if (extractMetadata !== undefined) node.extractMetadata = extractMetadata;
+      if (allowFileDrop !== undefined) node.allowFileDrop = allowFileDrop;
+      if (cuePoints !== undefined) node.cuePoints = cuePoints;
+      if (skipSilence !== undefined) node.skipSilence = skipSilence;
+      if (silenceThresholdDb !== undefined)
+        node.silenceThresholdDb = silenceThresholdDb;
+      if (fadeDuration !== undefined) node.fadeDuration = fadeDuration;
+      if (cachePeaks !== undefined) node.cachePeaks = cachePeaks;
+      if (surface !== undefined) node.surface = surface;
+      if (playButtonStyle !== undefined) node.playButtonStyle = playButtonStyle;
+      if (thumbShape !== undefined) node.thumbShape = thumbShape;
+      if (showThumbOnHover !== undefined)
+        node.showThumbOnHover = showThumbOnHover;
+      if (printMode !== undefined) node.printMode = printMode;
+      if (mirrorTimeline !== undefined) node.mirrorTimeline = mirrorTimeline;
+      if (isolateBidi !== undefined) node.isolateBidi = isolateBidi;
+      if (publishedAt !== undefined) node.publishedAt = publishedAt;
+      if (accentInsensitiveSearch !== undefined)
+        node.accentInsensitiveSearch = accentInsensitiveSearch;
+      if (announceChanges !== undefined) node.announceChanges = announceChanges;
+      if (pauseVisualizerOffscreen !== undefined)
+        node.pauseVisualizerOffscreen = pauseVisualizerOffscreen;
+      if (warnOnUnloadWhileLive !== undefined)
+        node.warnOnUnloadWhileLive = warnOnUnloadWhileLive;
+      if (crossTabSync !== undefined) node.crossTabSync = crossTabSync;
+      if (syncChannel !== undefined) node.syncChannel = syncChannel;
+      if (devInspector !== undefined) node.devInspector = devInspector;
+      if (audioContextFactory !== undefined)
+        node.audioContextFactory = audioContextFactory;
+      if (audioDecoder !== undefined) node.audioDecoder = audioDecoder;
+      if (streamLoader !== undefined) node.streamLoader = streamLoader;
+      if (ariaLabelledby !== undefined) node.ariaLabelledby = ariaLabelledby;
       if (trackTitle !== undefined) node.trackTitle = trackTitle;
       if (artist !== undefined) node.artist = artist;
       if (album !== undefined) node.album = album;
@@ -1072,50 +1024,98 @@ export const WarAudioPlayer = forwardRef<HTMLElement, WarAudioPlayerProps>(
       if (ambientBackdrop !== undefined) node.ambientBackdrop = ambientBackdrop;
       if (showShortcutsHelp !== undefined)
         node.showShortcutsHelp = showShortcutsHelp;
-      if (enableHotkeys !== undefined) node.enableHotkeys = enableHotkeys;
-      if (keyboardSeekStep !== undefined)
-        node.keyboardSeekStep = keyboardSeekStep;
-      if (milestones !== undefined) node.milestones = milestones;
-      if (onAudioGraphReady !== undefined)
-        node.onAudioGraphReady = onAudioGraphReady;
-      if (crossOrigin !== undefined) node.crossOrigin = crossOrigin;
-      if (authHeaders !== undefined) node.authHeaders = authHeaders;
-      if (fetchAudio !== undefined) node.fetchAudio = fetchAudio;
-      if (sinkId !== undefined) node.sinkId = sinkId;
-      if (showOutputDeviceSelector !== undefined)
-        node.showOutputDeviceSelector = showOutputDeviceSelector;
-      if (extractMetadata !== undefined) node.extractMetadata = extractMetadata;
-      if (allowFileDrop !== undefined) node.allowFileDrop = allowFileDrop;
-      if (cuePoints !== undefined) node.cuePoints = cuePoints;
-      if (skipSilence !== undefined) node.skipSilence = skipSilence;
-      if (silenceThresholdDb !== undefined)
-        node.silenceThresholdDb = silenceThresholdDb;
-      if (fadeDuration !== undefined) node.fadeDuration = fadeDuration;
-      if (cachePeaks !== undefined) node.cachePeaks = cachePeaks;
-      if (surface !== undefined) node.surface = surface;
-      if (playButtonStyle !== undefined) node.playButtonStyle = playButtonStyle;
-      if (thumbShape !== undefined) node.thumbShape = thumbShape;
-      if (showThumbOnHover !== undefined)
-        node.showThumbOnHover = showThumbOnHover;
-      if (printMode !== undefined) node.printMode = printMode;
-      if (mirrorTimeline !== undefined) node.mirrorTimeline = mirrorTimeline;
-      if (isolateBidi !== undefined) node.isolateBidi = isolateBidi;
-      if (publishedAt !== undefined) node.publishedAt = publishedAt;
-      if (accentInsensitiveSearch !== undefined)
-        node.accentInsensitiveSearch = accentInsensitiveSearch;
-      if (announceChanges !== undefined) node.announceChanges = announceChanges;
-      if (pauseVisualizerOffscreen !== undefined)
-        node.pauseVisualizerOffscreen = pauseVisualizerOffscreen;
-      if (warnOnUnloadWhileLive !== undefined)
-        node.warnOnUnloadWhileLive = warnOnUnloadWhileLive;
-      if (crossTabSync !== undefined) node.crossTabSync = crossTabSync;
-      if (syncChannel !== undefined) node.syncChannel = syncChannel;
-      if (devInspector !== undefined) node.devInspector = devInspector;
-      if (audioContextFactory !== undefined)
-        node.audioContextFactory = audioContextFactory;
-      if (audioDecoder !== undefined) node.audioDecoder = audioDecoder;
-      if (streamLoader !== undefined) node.streamLoader = streamLoader;
-      if (ariaLabelledby !== undefined) node.ariaLabelledby = ariaLabelledby;
+      if (visualizer !== undefined) node.visualizer = visualizer;
+      if (peaks !== undefined) node.peaks = peaks;
+      if (barWidth !== undefined) node.barWidth = barWidth;
+      if (barGap !== undefined) node.barGap = barGap;
+      if (barRadius !== undefined) node.barRadius = barRadius;
+      if (barAlign !== undefined) node.barAlign = barAlign;
+      if (autoGeneratePeaks !== undefined)
+        node.autoGeneratePeaks = autoGeneratePeaks;
+      if (peakSamples !== undefined) node.peakSamples = peakSamples;
+      if (fftSize !== undefined) node.fftSize = fftSize;
+      if (smoothingTimeConstant !== undefined)
+        node.smoothingTimeConstant = smoothingTimeConstant;
+      if (strokeWidth !== undefined) node.strokeWidth = strokeWidth;
+      if (liveMode !== undefined) node.liveMode = liveMode;
+      if (stereoChannels !== undefined) node.stereoChannels = stereoChannels;
+      if (showLevelMeter !== undefined) node.showLevelMeter = showLevelMeter;
+      if (clipThresholdDb !== undefined) node.clipThresholdDb = clipThresholdDb;
+      if (annotations !== undefined) node.annotations = annotations;
+      if (zoomLevel !== undefined) node.zoomLevel = zoomLevel;
+      if (autoScrollZoom !== undefined) node.autoScrollZoom = autoScrollZoom;
+      if (respectReducedMotion !== undefined)
+        node.respectReducedMotion = respectReducedMotion;
+      if (chapters !== undefined) node.chapters = chapters;
+      if (showChapterTicks !== undefined)
+        node.showChapterTicks = showChapterTicks;
+      if (showChapterList !== undefined) node.showChapterList = showChapterList;
+      if (transcriptSrc !== undefined) node.transcriptSrc = transcriptSrc;
+      if (cues !== undefined) node.cues = cues;
+      if (showTranscript !== undefined) node.showTranscript = showTranscript;
+      if (autoScrollTranscript !== undefined)
+        node.autoScrollTranscript = autoScrollTranscript;
+      if (searchableTranscript !== undefined)
+        node.searchableTranscript = searchableTranscript;
+      if (showCaptions !== undefined) node.showCaptions = showCaptions;
+      if (wordHighlight !== undefined) node.wordHighlight = wordHighlight;
+      if (tracks !== undefined) node.tracks = tracks;
+      if (activeTrackLang !== undefined) node.activeTrackLang = activeTrackLang;
+      if (showSpeakers !== undefined) node.showSpeakers = showSpeakers;
+      if (speakerFilter !== undefined) node.speakerFilter = speakerFilter;
+      if (syncUrlParam !== undefined) node.syncUrlParam = syncUrlParam;
+      if (bookmarks !== undefined) node.bookmarks = bookmarks;
+      if (showTranscriptExport !== undefined)
+        node.showTranscriptExport = showTranscriptExport;
+      if (audioDescriptionSrc !== undefined)
+        node.audioDescriptionSrc = audioDescriptionSrc;
+      if (audioDescriptionActive !== undefined)
+        node.audioDescriptionActive = audioDescriptionActive;
+      if (enableMediaSession !== undefined)
+        node.enableMediaSession = enableMediaSession;
+      if (src !== undefined) node.src = src;
+      if (srcObject !== undefined) node.srcObject = srcObject;
+      if (file !== undefined) node.file = file;
+      if (sources !== undefined) node.sources = sources;
+      if (playing !== undefined) node.playing = playing;
+      if (currentTime !== undefined) node.currentTime = currentTime;
+      if (duration !== undefined) node.duration = duration;
+      if (buffering !== undefined) node.buffering = buffering;
+      if (showBuffer !== undefined) node.showBuffer = showBuffer;
+      if (scrubMode !== undefined) node.scrubMode = scrubMode;
+      if (showHoverTime !== undefined) node.showHoverTime = showHoverTime;
+      if (skipBackwardSeconds !== undefined)
+        node.skipBackwardSeconds = skipBackwardSeconds;
+      if (skipForwardSeconds !== undefined)
+        node.skipForwardSeconds = skipForwardSeconds;
+      if (showSkipButtons !== undefined) node.showSkipButtons = showSkipButtons;
+      if (playbackRate !== undefined) node.playbackRate = playbackRate;
+      if (playbackRates !== undefined) node.playbackRates = playbackRates;
+      if (preservesPitch !== undefined) node.preservesPitch = preservesPitch;
+      if (volume !== undefined) node.volume = volume;
+      if (muted !== undefined) node.muted = muted;
+      if (volumeCurve !== undefined) node.volumeCurve = volumeCurve;
+      if (showVolumeSlider !== undefined)
+        node.showVolumeSlider = showVolumeSlider;
+      if (showVolume !== undefined) node.showVolume = showVolume;
+      if (showSpeed !== undefined) node.showSpeed = showSpeed;
+      if (showTime !== undefined) node.showTime = showTime;
+      if (showArtwork !== undefined) node.showArtwork = showArtwork;
+      if (showDownloadButton !== undefined)
+        node.showDownloadButton = showDownloadButton;
+      if (timeDisplayMode !== undefined) node.timeDisplayMode = timeDisplayMode;
+      if (loop !== undefined) node.loop = loop;
+      if (loopStart !== undefined) node.loopStart = loopStart;
+      if (loopEnd !== undefined) node.loopEnd = loopEnd;
+      if (autoplay !== undefined) node.autoplay = autoplay;
+      if (autoplayPolicy !== undefined) node.autoplayPolicy = autoplayPolicy;
+      if (lazyLoad !== undefined) node.lazyLoad = lazyLoad;
+      if (exclusivePlayback !== undefined)
+        node.exclusivePlayback = exclusivePlayback;
+      if (playbackGroup !== undefined) node.playbackGroup = playbackGroup;
+      if (storageKey !== undefined) node.storageKey = storageKey;
+      if (persistPosition !== undefined) node.persistPosition = persistPosition;
+      if (persistSettings !== undefined) node.persistSettings = persistSettings;
       if (searchHits !== undefined) node.searchHits = searchHits;
       if (searchQuery !== undefined) node.searchQuery = searchQuery;
       if (retries !== undefined) node.retries = retries;

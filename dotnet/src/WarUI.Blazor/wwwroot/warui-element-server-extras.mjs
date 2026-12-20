@@ -1,4 +1,4 @@
-// ../gemini-lote3/packages/core/dist/grid/element-server-extras.js
+// packages/core/dist/grid/element-server-extras.js
 var e = {
 	en: {
 		sort: "Sorting applies to the rows loaded, not to the whole data set.",

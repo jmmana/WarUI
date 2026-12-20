@@ -1,6 +1,6 @@
 /** annotations: moved out of the core, loaded when it is used. */
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return */
-import { css, html, nothing } from 'lit';
+import { css, html, nothing, type TemplateResult } from 'lit';
 import type { WarTextAreaAnnotation, WarTextAreaAnnotationReply } from '../text-area-collaboration-helpers.js';
 
 export const styles = css`
@@ -41,7 +41,72 @@ export function renderAnnotationsSection(h: Host) {
     (a: WarTextAreaAnnotation) => a.id === h.activeAnnotationId,
   );
   return html`<div class="panel-section">
-    ${h.annotationComposerOpen
+    ${renderAnnotationComposer(h)}
+    ${renderAnnotationMarkers(h)}
+    ${active
+      ? html`<div
+          part="annotation-thread"
+          class="annotation-thread"
+          role="region"
+          aria-label=${h.t('textAreaAnnotationsLabel')}
+          @keydown=${(e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              h.openAnnotation(null);
+            }
+          }}
+        >
+          ${renderAnnotationThreadHeader(h, active)}
+          ${renderAnnotationQuote(active)}
+          <div>${active.body}</div>
+          ${renderAnnotationReply(active)}
+          ${renderAnnotationReplyInput(h, active)}
+        </div>`
+      : nothing}
+  </div>`;
+}
+
+/** Render the annotation thread header section. */
+function renderAnnotationThreadHeader(h: Host, active: any): TemplateResult<1> {
+  return html`<div class="panel-header">
+            <span>${active.author ?? h.t('textAreaAnnotationsLabel')}</span>
+            <span class="draft-bar-actions">
+              <button
+                type="button"
+                class="tool-btn"
+                @click=${() =>
+                  h.resolveAnnotation(active.id, !active.resolved)}
+              >
+                ${active.resolved
+                  ? h.t('textAreaAnnotationReopen')
+                  : h.t('textAreaAnnotationResolve')}
+              </button>
+              <button
+                type="button"
+                class="tool-btn"
+                aria-label=${h.t('textAreaAnnotationClose')}
+                @click=${() => h.openAnnotation(null)}
+              >
+                ×
+              </button>
+            </span>
+          </div>`;
+}
+
+
+/** Render the annotation quote section. */
+function renderAnnotationQuote(active: any): TemplateResult<1> | typeof nothing {
+  return active.quote
+            ? html`<blockquote class="annotation-quote">
+                ${active.quote}
+              </blockquote>`
+            : nothing;
+}
+
+
+/** Render the annotation composer section. */
+function renderAnnotationComposer(h: Host): TemplateResult<1> | typeof nothing {
+  return h.annotationComposerOpen
       ? html`<div part="annotation-composer" class="annotation-thread">
           <input
             type="text"
@@ -84,8 +149,12 @@ export function renderAnnotationsSection(h: Host) {
             </button>
           </div>
         </div>`
-      : nothing}
-    ${h.annotations.length > 0
+      : nothing;
+}
+
+/** Render the annotation markers section. */
+function renderAnnotationMarkers(h: Host): TemplateResult<1> | typeof nothing {
+  return h.annotations.length > 0
       ? html`<div
           part="annotation-markers"
           class="annotation-markers"
@@ -121,56 +190,22 @@ export function renderAnnotationsSection(h: Host) {
             </button>`;
           })}
         </div>`
-      : nothing}
-    ${active
-      ? html`<div
-          part="annotation-thread"
-          class="annotation-thread"
-          role="region"
-          aria-label=${h.t('textAreaAnnotationsLabel')}
-          @keydown=${(e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-              e.preventDefault();
-              h.openAnnotation(null);
-            }
-          }}
-        >
-          <div class="panel-header">
-            <span>${active.author ?? h.t('textAreaAnnotationsLabel')}</span>
-            <span class="draft-bar-actions">
-              <button
-                type="button"
-                class="tool-btn"
-                @click=${() =>
-                  h.resolveAnnotation(active.id, !active.resolved)}
-              >
-                ${active.resolved
-                  ? h.t('textAreaAnnotationReopen')
-                  : h.t('textAreaAnnotationResolve')}
-              </button>
-              <button
-                type="button"
-                class="tool-btn"
-                aria-label=${h.t('textAreaAnnotationClose')}
-                @click=${() => h.openAnnotation(null)}
-              >
-                ×
-              </button>
-            </span>
-          </div>
-          ${active.quote
-            ? html`<blockquote class="annotation-quote">
-                ${active.quote}
-              </blockquote>`
-            : nothing}
-          <div>${active.body}</div>
-          ${(active.replies ?? []).map(
+      : nothing;
+}
+
+/** Render the annotation reply section. */
+function renderAnnotationReply(active: any): unknown {
+  return (active.replies ?? []).map(
             (rep: WarTextAreaAnnotationReply) => html`<div part="annotation-reply" class="annotation-reply">
               ${rep.author ? html`<strong>${rep.author}: </strong>` : nothing}
               <span>${rep.body}</span>
             </div>`,
-          )}
-          ${!h.disabled && !h.readOnly
+          );
+}
+
+/** Render the annotation reply input section. */
+function renderAnnotationReplyInput(h: Host, active: any): TemplateResult<1> | typeof nothing {
+  return !h.disabled && !h.readOnly
             ? html`<div class="draft-bar-actions">
                 <input
                   type="text"
@@ -206,8 +241,6 @@ export function renderAnnotationsSection(h: Host) {
                   ${h.t('textAreaAnnotationReplySubmit')}
                 </button>
               </div>`
-            : nothing}
-        </div>`
-      : nothing}
-  </div>`;
+            : nothing;
 }
+

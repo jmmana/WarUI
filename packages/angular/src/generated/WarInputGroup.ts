@@ -29,6 +29,8 @@ import type {
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
+  values?: WarInputGroupValues;
+  value?: string;
   label?: string;
   labelPlacement?: 'outside' | 'inside' | 'floating';
   name?: string;
@@ -160,8 +162,6 @@ type NativeElement = HTMLElement & {
   showStatesAsText?: boolean;
   tags?: string[];
   activeFilters?: string[];
-  values?: WarInputGroupValues;
-  value?: string;
 };
 
 @Component({
@@ -200,6 +200,8 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarInputGroup implements ControlValueAccessor {
+  readonly values = input<WarInputGroupValues>();
+  readonly value = input<string>();
   readonly label = input<string>();
   readonly labelPlacement = input<'outside' | 'inside' | 'floating'>();
   readonly name = input<string>();
@@ -343,8 +345,6 @@ export class WarInputGroup implements ControlValueAccessor {
   readonly showStatesAsText = input<boolean>();
   readonly tags = input<string[]>();
   readonly activeFilters = input<string[]>();
-  readonly values = input<WarInputGroupValues>();
-  readonly value = input<string>();
   readonly input = output<CustomEvent<WarInputGroupChangeDetail>>();
   readonly change = output<CustomEvent<WarInputGroupChangeDetail>>();
   readonly partChange = output<CustomEvent<WarInputGroupChangeDetail>>();
@@ -365,6 +365,10 @@ export class WarInputGroup implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const values = this.values();
+      if (values !== undefined) control.values = values;
+      const value = this.value() ?? this.formValue();
+      if (value !== undefined) control.value = value;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const labelPlacement = this.labelPlacement();
@@ -618,10 +622,6 @@ export class WarInputGroup implements ControlValueAccessor {
       if (tags !== undefined) control.tags = tags;
       const activeFilters = this.activeFilters();
       if (activeFilters !== undefined) control.activeFilters = activeFilters;
-      const values = this.values();
-      if (values !== undefined) control.values = values;
-      const value = this.value() ?? this.formValue();
-      if (value !== undefined) control.value = value;
     });
   }
 

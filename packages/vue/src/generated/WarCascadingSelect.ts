@@ -20,6 +20,90 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  loadData?: CascadingLoader | undefined;
+  remoteSearch?:
+    | ((
+        text: string,
+        signal: AbortSignal,
+      ) => Promise<readonly unknown[]> | readonly unknown[])
+    | undefined;
+  searchDelay?: number;
+  cache?: boolean;
+  cacheTtl?: number;
+  maxConcurrent?: number;
+  mode?: 'popup' | 'stepped';
+  resetOnChange?: boolean;
+  virtualize?: boolean;
+  rowHeight?: number;
+  overscan?: number;
+  messages?: CascadingMessageOverrides | undefined;
+  locale?: string;
+  dir?: string;
+  mirrorArrows?: boolean;
+  theme?: string;
+  density?: string;
+  motion?: string;
+  announce?: boolean;
+  brandColor?: string | undefined;
+  labelLocale?: string | undefined;
+  testMode?: boolean;
+  error?: unknown;
+  emptyTemplate?: (() => WarCascadingSelectTemplateResult | string) | undefined;
+  errorTemplate?:
+    ((error: unknown) => WarCascadingSelectTemplateResult | string) | undefined;
+  optionTemplate?:
+    | ((node: CascadingNode) => WarCascadingSelectTemplateResult | string)
+    | undefined;
+  state?: number;
+  separator?: string;
+  clearable?: boolean;
+  required?: boolean;
+  validators?:
+    readonly ((value: unknown) => string | null | undefined)[] | undefined;
+  name?: string;
+  disabled?: boolean;
+  readOnly?: boolean;
+  placeholder?: string | undefined;
+  label?: string;
+  size?: string;
+  variant?: string;
+  block?: boolean;
+  status?: string;
+  statusMessage?: string;
+  showPath?: boolean;
+  displayMode?: 'path' | 'leaf';
+  displayRender?:
+    ((labels: string[], nodes: CascadingNode[]) => string) | undefined;
+  formatPath?: ((labels: string[]) => string) | undefined;
+  levelFormat?: ((label: string, level: number) => string) | undefined;
+  tagMode?: 'path' | 'leaf' | 'text';
+  maxTagCount?: number | string | undefined;
+  truncate?: boolean;
+  wrap?: boolean;
+  maxLines?: number | undefined;
+  showSearch?: boolean;
+  highlight?: boolean;
+  ignoreCase?: boolean;
+  ignoreAccents?: boolean;
+  resultPath?: boolean;
+  resultSeparator?: string;
+  filter?: CascadingSearchOptions['filter'];
+  fuzzy?: boolean;
+  searchFields?: CascadingSearchOptions['fields'];
+  searchLeavesOnly?: boolean;
+  resultLimit?: number | undefined;
+  sortResults?: boolean;
+  typeAhead?: boolean;
+  typeAheadDelay?: number;
+  pageSize?: number;
+  keepSearch?: boolean;
+  selectAllMatches?: boolean;
+  escapeBehavior?: 'close' | 'back';
+  enterBehavior?: 'select' | 'expand';
+  keymap?: Record<string, string> | undefined;
+  focusModel?: 'descendant' | 'roving';
+  focusOnOpen?: 'search' | 'list' | 'field';
+  returnFocus?: boolean;
   options?: readonly unknown[];
   fieldNames?: CascadingFieldNames | undefined;
   labelField?: CascadingAccessor | undefined;
@@ -88,90 +172,6 @@ type NativeElement = HTMLElement & {
   resolveValue?:
     | ((value: unknown) => Promise<readonly unknown[]> | readonly unknown[])
     | undefined;
-  separator?: string;
-  clearable?: boolean;
-  required?: boolean;
-  validators?:
-    readonly ((value: unknown) => string | null | undefined)[] | undefined;
-  name?: string;
-  disabled?: boolean;
-  readOnly?: boolean;
-  placeholder?: string | undefined;
-  label?: string;
-  size?: string;
-  variant?: string;
-  block?: boolean;
-  status?: string;
-  statusMessage?: string;
-  showPath?: boolean;
-  displayMode?: 'path' | 'leaf';
-  displayRender?:
-    ((labels: string[], nodes: CascadingNode[]) => string) | undefined;
-  formatPath?: ((labels: string[]) => string) | undefined;
-  levelFormat?: ((label: string, level: number) => string) | undefined;
-  tagMode?: 'path' | 'leaf' | 'text';
-  maxTagCount?: number | string | undefined;
-  truncate?: boolean;
-  wrap?: boolean;
-  maxLines?: number | undefined;
-  showSearch?: boolean;
-  highlight?: boolean;
-  ignoreCase?: boolean;
-  ignoreAccents?: boolean;
-  resultPath?: boolean;
-  resultSeparator?: string;
-  filter?: CascadingSearchOptions['filter'];
-  fuzzy?: boolean;
-  searchFields?: CascadingSearchOptions['fields'];
-  searchLeavesOnly?: boolean;
-  resultLimit?: number | undefined;
-  sortResults?: boolean;
-  typeAhead?: boolean;
-  typeAheadDelay?: number;
-  pageSize?: number;
-  keepSearch?: boolean;
-  selectAllMatches?: boolean;
-  escapeBehavior?: 'close' | 'back';
-  enterBehavior?: 'select' | 'expand';
-  keymap?: Record<string, string> | undefined;
-  focusModel?: 'descendant' | 'roving';
-  focusOnOpen?: 'search' | 'list' | 'field';
-  returnFocus?: boolean;
-  loadData?: CascadingLoader | undefined;
-  remoteSearch?:
-    | ((
-        text: string,
-        signal: AbortSignal,
-      ) => Promise<readonly unknown[]> | readonly unknown[])
-    | undefined;
-  searchDelay?: number;
-  cache?: boolean;
-  cacheTtl?: number;
-  maxConcurrent?: number;
-  mode?: 'popup' | 'stepped';
-  resetOnChange?: boolean;
-  virtualize?: boolean;
-  rowHeight?: number;
-  overscan?: number;
-  messages?: CascadingMessageOverrides | undefined;
-  locale?: string;
-  dir?: string;
-  mirrorArrows?: boolean;
-  theme?: string;
-  density?: string;
-  motion?: string;
-  announce?: boolean;
-  brandColor?: string | undefined;
-  labelLocale?: string | undefined;
-  testMode?: boolean;
-  error?: unknown;
-  emptyTemplate?: (() => WarCascadingSelectTemplateResult | string) | undefined;
-  errorTemplate?:
-    ((error: unknown) => WarCascadingSelectTemplateResult | string) | undefined;
-  optionTemplate?:
-    | ((node: CascadingNode) => WarCascadingSelectTemplateResult | string)
-    | undefined;
-  state?: number;
   serialize?: ((node: CascadingNode) => string) | undefined;
 };
 
@@ -179,6 +179,132 @@ export const WarCascadingSelect = defineComponent({
   name: 'WarCascadingSelect',
   inheritAttrs: false,
   props: {
+    loadData: {
+      type: null as unknown as PropType<CascadingLoader | undefined>,
+    },
+    remoteSearch: {
+      type: null as unknown as PropType<
+        | ((
+            text: string,
+            signal: AbortSignal,
+          ) => Promise<readonly unknown[]> | readonly unknown[])
+        | undefined
+      >,
+    },
+    searchDelay: Number,
+    cache: { type: Boolean, default: undefined },
+    cacheTtl: Number,
+    maxConcurrent: Number,
+    mode: { type: null as unknown as PropType<'popup' | 'stepped'> },
+    resetOnChange: { type: Boolean, default: undefined },
+    virtualize: { type: Boolean, default: undefined },
+    rowHeight: Number,
+    overscan: Number,
+    messages: {
+      type: null as unknown as PropType<CascadingMessageOverrides | undefined>,
+    },
+    locale: String,
+    dir: String,
+    mirrorArrows: { type: Boolean, default: undefined },
+    theme: String,
+    density: String,
+    motion: String,
+    announce: { type: Boolean, default: undefined },
+    brandColor: { type: null as unknown as PropType<string | undefined> },
+    labelLocale: { type: null as unknown as PropType<string | undefined> },
+    testMode: { type: Boolean, default: undefined },
+    error: { type: null as unknown as PropType<unknown> },
+    emptyTemplate: {
+      type: null as unknown as PropType<
+        (() => WarCascadingSelectTemplateResult | string) | undefined
+      >,
+    },
+    errorTemplate: {
+      type: null as unknown as PropType<
+        | ((error: unknown) => WarCascadingSelectTemplateResult | string)
+        | undefined
+      >,
+    },
+    optionTemplate: {
+      type: null as unknown as PropType<
+        | ((node: CascadingNode) => WarCascadingSelectTemplateResult | string)
+        | undefined
+      >,
+    },
+    state: Number,
+    separator: String,
+    clearable: { type: Boolean, default: undefined },
+    required: { type: Boolean, default: undefined },
+    validators: {
+      type: null as unknown as PropType<
+        readonly ((value: unknown) => string | null | undefined)[] | undefined
+      >,
+    },
+    name: String,
+    disabled: { type: Boolean, default: undefined },
+    readOnly: { type: Boolean, default: undefined },
+    placeholder: { type: null as unknown as PropType<string | undefined> },
+    label: String,
+    size: String,
+    variant: String,
+    block: { type: Boolean, default: undefined },
+    status: String,
+    statusMessage: String,
+    showPath: { type: Boolean, default: undefined },
+    displayMode: { type: null as unknown as PropType<'path' | 'leaf'> },
+    displayRender: {
+      type: null as unknown as PropType<
+        ((labels: string[], nodes: CascadingNode[]) => string) | undefined
+      >,
+    },
+    formatPath: {
+      type: null as unknown as PropType<
+        ((labels: string[]) => string) | undefined
+      >,
+    },
+    levelFormat: {
+      type: null as unknown as PropType<
+        ((label: string, level: number) => string) | undefined
+      >,
+    },
+    tagMode: { type: null as unknown as PropType<'path' | 'leaf' | 'text'> },
+    maxTagCount: {
+      type: null as unknown as PropType<number | string | undefined>,
+    },
+    truncate: { type: Boolean, default: undefined },
+    wrap: { type: Boolean, default: undefined },
+    maxLines: { type: null as unknown as PropType<number | undefined> },
+    showSearch: { type: Boolean, default: undefined },
+    highlight: { type: Boolean, default: undefined },
+    ignoreCase: { type: Boolean, default: undefined },
+    ignoreAccents: { type: Boolean, default: undefined },
+    resultPath: { type: Boolean, default: undefined },
+    resultSeparator: String,
+    filter: {
+      type: null as unknown as PropType<CascadingSearchOptions['filter']>,
+    },
+    fuzzy: { type: Boolean, default: undefined },
+    searchFields: {
+      type: null as unknown as PropType<CascadingSearchOptions['fields']>,
+    },
+    searchLeavesOnly: { type: Boolean, default: undefined },
+    resultLimit: { type: null as unknown as PropType<number | undefined> },
+    sortResults: { type: Boolean, default: undefined },
+    typeAhead: { type: Boolean, default: undefined },
+    typeAheadDelay: Number,
+    pageSize: Number,
+    keepSearch: { type: Boolean, default: undefined },
+    selectAllMatches: { type: Boolean, default: undefined },
+    escapeBehavior: { type: null as unknown as PropType<'close' | 'back'> },
+    enterBehavior: { type: null as unknown as PropType<'select' | 'expand'> },
+    keymap: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    focusModel: { type: null as unknown as PropType<'descendant' | 'roving'> },
+    focusOnOpen: {
+      type: null as unknown as PropType<'search' | 'list' | 'field'>,
+    },
+    returnFocus: { type: Boolean, default: undefined },
     options: { type: null as unknown as PropType<readonly unknown[]> },
     fieldNames: {
       type: null as unknown as PropType<CascadingFieldNames | undefined>,
@@ -280,132 +406,6 @@ export const WarCascadingSelect = defineComponent({
         | undefined
       >,
     },
-    separator: String,
-    clearable: { type: Boolean, default: undefined },
-    required: { type: Boolean, default: undefined },
-    validators: {
-      type: null as unknown as PropType<
-        readonly ((value: unknown) => string | null | undefined)[] | undefined
-      >,
-    },
-    name: String,
-    disabled: { type: Boolean, default: undefined },
-    readOnly: { type: Boolean, default: undefined },
-    placeholder: { type: null as unknown as PropType<string | undefined> },
-    label: String,
-    size: String,
-    variant: String,
-    block: { type: Boolean, default: undefined },
-    status: String,
-    statusMessage: String,
-    showPath: { type: Boolean, default: undefined },
-    displayMode: { type: null as unknown as PropType<'path' | 'leaf'> },
-    displayRender: {
-      type: null as unknown as PropType<
-        ((labels: string[], nodes: CascadingNode[]) => string) | undefined
-      >,
-    },
-    formatPath: {
-      type: null as unknown as PropType<
-        ((labels: string[]) => string) | undefined
-      >,
-    },
-    levelFormat: {
-      type: null as unknown as PropType<
-        ((label: string, level: number) => string) | undefined
-      >,
-    },
-    tagMode: { type: null as unknown as PropType<'path' | 'leaf' | 'text'> },
-    maxTagCount: {
-      type: null as unknown as PropType<number | string | undefined>,
-    },
-    truncate: { type: Boolean, default: undefined },
-    wrap: { type: Boolean, default: undefined },
-    maxLines: { type: null as unknown as PropType<number | undefined> },
-    showSearch: { type: Boolean, default: undefined },
-    highlight: { type: Boolean, default: undefined },
-    ignoreCase: { type: Boolean, default: undefined },
-    ignoreAccents: { type: Boolean, default: undefined },
-    resultPath: { type: Boolean, default: undefined },
-    resultSeparator: String,
-    filter: {
-      type: null as unknown as PropType<CascadingSearchOptions['filter']>,
-    },
-    fuzzy: { type: Boolean, default: undefined },
-    searchFields: {
-      type: null as unknown as PropType<CascadingSearchOptions['fields']>,
-    },
-    searchLeavesOnly: { type: Boolean, default: undefined },
-    resultLimit: { type: null as unknown as PropType<number | undefined> },
-    sortResults: { type: Boolean, default: undefined },
-    typeAhead: { type: Boolean, default: undefined },
-    typeAheadDelay: Number,
-    pageSize: Number,
-    keepSearch: { type: Boolean, default: undefined },
-    selectAllMatches: { type: Boolean, default: undefined },
-    escapeBehavior: { type: null as unknown as PropType<'close' | 'back'> },
-    enterBehavior: { type: null as unknown as PropType<'select' | 'expand'> },
-    keymap: {
-      type: null as unknown as PropType<Record<string, string> | undefined>,
-    },
-    focusModel: { type: null as unknown as PropType<'descendant' | 'roving'> },
-    focusOnOpen: {
-      type: null as unknown as PropType<'search' | 'list' | 'field'>,
-    },
-    returnFocus: { type: Boolean, default: undefined },
-    loadData: {
-      type: null as unknown as PropType<CascadingLoader | undefined>,
-    },
-    remoteSearch: {
-      type: null as unknown as PropType<
-        | ((
-            text: string,
-            signal: AbortSignal,
-          ) => Promise<readonly unknown[]> | readonly unknown[])
-        | undefined
-      >,
-    },
-    searchDelay: Number,
-    cache: { type: Boolean, default: undefined },
-    cacheTtl: Number,
-    maxConcurrent: Number,
-    mode: { type: null as unknown as PropType<'popup' | 'stepped'> },
-    resetOnChange: { type: Boolean, default: undefined },
-    virtualize: { type: Boolean, default: undefined },
-    rowHeight: Number,
-    overscan: Number,
-    messages: {
-      type: null as unknown as PropType<CascadingMessageOverrides | undefined>,
-    },
-    locale: String,
-    dir: String,
-    mirrorArrows: { type: Boolean, default: undefined },
-    theme: String,
-    density: String,
-    motion: String,
-    announce: { type: Boolean, default: undefined },
-    brandColor: { type: null as unknown as PropType<string | undefined> },
-    labelLocale: { type: null as unknown as PropType<string | undefined> },
-    testMode: { type: Boolean, default: undefined },
-    error: { type: null as unknown as PropType<unknown> },
-    emptyTemplate: {
-      type: null as unknown as PropType<
-        (() => WarCascadingSelectTemplateResult | string) | undefined
-      >,
-    },
-    errorTemplate: {
-      type: null as unknown as PropType<
-        | ((error: unknown) => WarCascadingSelectTemplateResult | string)
-        | undefined
-      >,
-    },
-    optionTemplate: {
-      type: null as unknown as PropType<
-        | ((node: CascadingNode) => WarCascadingSelectTemplateResult | string)
-        | undefined
-      >,
-    },
-    state: Number,
     serialize: {
       type: null as unknown as PropType<
         ((node: CascadingNode) => string) | undefined
@@ -429,6 +429,107 @@ export const WarCascadingSelect = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.loadData !== undefined) node.loadData = props.loadData;
+        if (props.remoteSearch !== undefined)
+          node.remoteSearch = props.remoteSearch;
+        if (props.searchDelay !== undefined)
+          node.searchDelay = props.searchDelay;
+        if (props.cache !== undefined) node.cache = props.cache;
+        if (props.cacheTtl !== undefined) node.cacheTtl = props.cacheTtl;
+        if (props.maxConcurrent !== undefined)
+          node.maxConcurrent = props.maxConcurrent;
+        if (props.mode !== undefined) node.mode = props.mode;
+        if (props.resetOnChange !== undefined)
+          node.resetOnChange = props.resetOnChange;
+        if (props.virtualize !== undefined) node.virtualize = props.virtualize;
+        if (props.rowHeight !== undefined) node.rowHeight = props.rowHeight;
+        if (props.overscan !== undefined) node.overscan = props.overscan;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.dir !== undefined) node.dir = props.dir;
+        if (props.mirrorArrows !== undefined)
+          node.mirrorArrows = props.mirrorArrows;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.announce !== undefined) node.announce = props.announce;
+        if (props.brandColor !== undefined) node.brandColor = props.brandColor;
+        if (props.labelLocale !== undefined)
+          node.labelLocale = props.labelLocale;
+        if (props.testMode !== undefined) node.testMode = props.testMode;
+        if (props.error !== undefined) node.error = props.error;
+        if (props.emptyTemplate !== undefined)
+          node.emptyTemplate = props.emptyTemplate;
+        if (props.errorTemplate !== undefined)
+          node.errorTemplate = props.errorTemplate;
+        if (props.optionTemplate !== undefined)
+          node.optionTemplate = props.optionTemplate;
+        if (props.state !== undefined) node.state = props.state;
+        if (props.separator !== undefined) node.separator = props.separator;
+        if (props.clearable !== undefined) node.clearable = props.clearable;
+        if (props.required !== undefined) node.required = props.required;
+        if (props.validators !== undefined) node.validators = props.validators;
+        if (props.name !== undefined) node.name = props.name;
+        if (props.disabled !== undefined) node.disabled = props.disabled;
+        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
+        if (props.placeholder !== undefined)
+          node.placeholder = props.placeholder;
+        if (props.label !== undefined) node.label = props.label;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.block !== undefined) node.block = props.block;
+        if (props.status !== undefined) node.status = props.status;
+        if (props.statusMessage !== undefined)
+          node.statusMessage = props.statusMessage;
+        if (props.showPath !== undefined) node.showPath = props.showPath;
+        if (props.displayMode !== undefined)
+          node.displayMode = props.displayMode;
+        if (props.displayRender !== undefined)
+          node.displayRender = props.displayRender;
+        if (props.formatPath !== undefined) node.formatPath = props.formatPath;
+        if (props.levelFormat !== undefined)
+          node.levelFormat = props.levelFormat;
+        if (props.tagMode !== undefined) node.tagMode = props.tagMode;
+        if (props.maxTagCount !== undefined)
+          node.maxTagCount = props.maxTagCount;
+        if (props.truncate !== undefined) node.truncate = props.truncate;
+        if (props.wrap !== undefined) node.wrap = props.wrap;
+        if (props.maxLines !== undefined) node.maxLines = props.maxLines;
+        if (props.showSearch !== undefined) node.showSearch = props.showSearch;
+        if (props.highlight !== undefined) node.highlight = props.highlight;
+        if (props.ignoreCase !== undefined) node.ignoreCase = props.ignoreCase;
+        if (props.ignoreAccents !== undefined)
+          node.ignoreAccents = props.ignoreAccents;
+        if (props.resultPath !== undefined) node.resultPath = props.resultPath;
+        if (props.resultSeparator !== undefined)
+          node.resultSeparator = props.resultSeparator;
+        if (props.filter !== undefined) node.filter = props.filter;
+        if (props.fuzzy !== undefined) node.fuzzy = props.fuzzy;
+        if (props.searchFields !== undefined)
+          node.searchFields = props.searchFields;
+        if (props.searchLeavesOnly !== undefined)
+          node.searchLeavesOnly = props.searchLeavesOnly;
+        if (props.resultLimit !== undefined)
+          node.resultLimit = props.resultLimit;
+        if (props.sortResults !== undefined)
+          node.sortResults = props.sortResults;
+        if (props.typeAhead !== undefined) node.typeAhead = props.typeAhead;
+        if (props.typeAheadDelay !== undefined)
+          node.typeAheadDelay = props.typeAheadDelay;
+        if (props.pageSize !== undefined) node.pageSize = props.pageSize;
+        if (props.keepSearch !== undefined) node.keepSearch = props.keepSearch;
+        if (props.selectAllMatches !== undefined)
+          node.selectAllMatches = props.selectAllMatches;
+        if (props.escapeBehavior !== undefined)
+          node.escapeBehavior = props.escapeBehavior;
+        if (props.enterBehavior !== undefined)
+          node.enterBehavior = props.enterBehavior;
+        if (props.keymap !== undefined) node.keymap = props.keymap;
+        if (props.focusModel !== undefined) node.focusModel = props.focusModel;
+        if (props.focusOnOpen !== undefined)
+          node.focusOnOpen = props.focusOnOpen;
+        if (props.returnFocus !== undefined)
+          node.returnFocus = props.returnFocus;
         if (props.options !== undefined) node.options = props.options;
         if (props.fieldNames !== undefined) node.fieldNames = props.fieldNames;
         if (props.labelField !== undefined) node.labelField = props.labelField;
@@ -529,107 +630,6 @@ export const WarCascadingSelect = defineComponent({
           node.showSelectAll = props.showSelectAll;
         if (props.resolveValue !== undefined)
           node.resolveValue = props.resolveValue;
-        if (props.separator !== undefined) node.separator = props.separator;
-        if (props.clearable !== undefined) node.clearable = props.clearable;
-        if (props.required !== undefined) node.required = props.required;
-        if (props.validators !== undefined) node.validators = props.validators;
-        if (props.name !== undefined) node.name = props.name;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
-        if (props.placeholder !== undefined)
-          node.placeholder = props.placeholder;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.block !== undefined) node.block = props.block;
-        if (props.status !== undefined) node.status = props.status;
-        if (props.statusMessage !== undefined)
-          node.statusMessage = props.statusMessage;
-        if (props.showPath !== undefined) node.showPath = props.showPath;
-        if (props.displayMode !== undefined)
-          node.displayMode = props.displayMode;
-        if (props.displayRender !== undefined)
-          node.displayRender = props.displayRender;
-        if (props.formatPath !== undefined) node.formatPath = props.formatPath;
-        if (props.levelFormat !== undefined)
-          node.levelFormat = props.levelFormat;
-        if (props.tagMode !== undefined) node.tagMode = props.tagMode;
-        if (props.maxTagCount !== undefined)
-          node.maxTagCount = props.maxTagCount;
-        if (props.truncate !== undefined) node.truncate = props.truncate;
-        if (props.wrap !== undefined) node.wrap = props.wrap;
-        if (props.maxLines !== undefined) node.maxLines = props.maxLines;
-        if (props.showSearch !== undefined) node.showSearch = props.showSearch;
-        if (props.highlight !== undefined) node.highlight = props.highlight;
-        if (props.ignoreCase !== undefined) node.ignoreCase = props.ignoreCase;
-        if (props.ignoreAccents !== undefined)
-          node.ignoreAccents = props.ignoreAccents;
-        if (props.resultPath !== undefined) node.resultPath = props.resultPath;
-        if (props.resultSeparator !== undefined)
-          node.resultSeparator = props.resultSeparator;
-        if (props.filter !== undefined) node.filter = props.filter;
-        if (props.fuzzy !== undefined) node.fuzzy = props.fuzzy;
-        if (props.searchFields !== undefined)
-          node.searchFields = props.searchFields;
-        if (props.searchLeavesOnly !== undefined)
-          node.searchLeavesOnly = props.searchLeavesOnly;
-        if (props.resultLimit !== undefined)
-          node.resultLimit = props.resultLimit;
-        if (props.sortResults !== undefined)
-          node.sortResults = props.sortResults;
-        if (props.typeAhead !== undefined) node.typeAhead = props.typeAhead;
-        if (props.typeAheadDelay !== undefined)
-          node.typeAheadDelay = props.typeAheadDelay;
-        if (props.pageSize !== undefined) node.pageSize = props.pageSize;
-        if (props.keepSearch !== undefined) node.keepSearch = props.keepSearch;
-        if (props.selectAllMatches !== undefined)
-          node.selectAllMatches = props.selectAllMatches;
-        if (props.escapeBehavior !== undefined)
-          node.escapeBehavior = props.escapeBehavior;
-        if (props.enterBehavior !== undefined)
-          node.enterBehavior = props.enterBehavior;
-        if (props.keymap !== undefined) node.keymap = props.keymap;
-        if (props.focusModel !== undefined) node.focusModel = props.focusModel;
-        if (props.focusOnOpen !== undefined)
-          node.focusOnOpen = props.focusOnOpen;
-        if (props.returnFocus !== undefined)
-          node.returnFocus = props.returnFocus;
-        if (props.loadData !== undefined) node.loadData = props.loadData;
-        if (props.remoteSearch !== undefined)
-          node.remoteSearch = props.remoteSearch;
-        if (props.searchDelay !== undefined)
-          node.searchDelay = props.searchDelay;
-        if (props.cache !== undefined) node.cache = props.cache;
-        if (props.cacheTtl !== undefined) node.cacheTtl = props.cacheTtl;
-        if (props.maxConcurrent !== undefined)
-          node.maxConcurrent = props.maxConcurrent;
-        if (props.mode !== undefined) node.mode = props.mode;
-        if (props.resetOnChange !== undefined)
-          node.resetOnChange = props.resetOnChange;
-        if (props.virtualize !== undefined) node.virtualize = props.virtualize;
-        if (props.rowHeight !== undefined) node.rowHeight = props.rowHeight;
-        if (props.overscan !== undefined) node.overscan = props.overscan;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.dir !== undefined) node.dir = props.dir;
-        if (props.mirrorArrows !== undefined)
-          node.mirrorArrows = props.mirrorArrows;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.announce !== undefined) node.announce = props.announce;
-        if (props.brandColor !== undefined) node.brandColor = props.brandColor;
-        if (props.labelLocale !== undefined)
-          node.labelLocale = props.labelLocale;
-        if (props.testMode !== undefined) node.testMode = props.testMode;
-        if (props.error !== undefined) node.error = props.error;
-        if (props.emptyTemplate !== undefined)
-          node.emptyTemplate = props.emptyTemplate;
-        if (props.errorTemplate !== undefined)
-          node.errorTemplate = props.errorTemplate;
-        if (props.optionTemplate !== undefined)
-          node.optionTemplate = props.optionTemplate;
-        if (props.state !== undefined) node.state = props.state;
         if (props.serialize !== undefined) node.serialize = props.serialize;
       },
       { flush: 'post' },
