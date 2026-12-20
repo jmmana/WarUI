@@ -1,5 +1,5 @@
 import { type WarPivotGridStatePayload, type WarPivotGridStateEnvelope, STATE_SCHEMA_VERSION, WarPivotGridStateError } from './pivot-state-types.js';
-import { envelope, clone } from './pivot-state-slices.js';
+import { clone } from './pivot-state-slices.js';
 
 // migrations
 

@@ -1,6 +1,5 @@
 import { VirtualizerState } from './virtual-scroller-virtualizer-state.js';
 import { range, visibleItems } from './virtual-scroller-virtualizer-range-window.js';
-import { start } from './virtual-scroller-virtualizer-element-binding.js';
 
 const pixelsOf = (
   value: number | `${number}px` | undefined,

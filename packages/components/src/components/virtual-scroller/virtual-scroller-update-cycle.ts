@@ -3,12 +3,11 @@ import type { VirtualScrollerHost } from './virtual-scroller-host.js';
 import { handleDevWillUpdate, handleDevUpdated } from './virtual-scroller-dev-diagnostics.js';
 import { getList, handleRebuild } from './virtual-scroller-following.js';
 import { loadStarted, loadEnded, getPaged, handleKnownTotal, getPageBase } from './virtual-scroller-data-source.js';
-import { getIndexForKey, applyInitial } from './virtual-scroller-scroll-commands.js';
+import { applyInitial } from './virtual-scroller-scroll-commands.js';
 import { applyIndexRail } from './virtual-scroller-index-rail.js';
 import { handleKeyOf, handleEstimate } from './virtual-scroller-physical-offsets.js';
 import { syncRows } from './virtual-scroller-groups-tree.js';
 import { handleLayoutKey, handleObserveItems, handleFeed } from './virtual-scroller-layout-feed.js';
-import { render } from './virtual-scroller-rendering-shell.js';
 import { handleEnvUpdated } from './virtual-scroller-environment.js';
 import { syncListenerLog } from './virtual-scroller-listeners.js';
 import { syncSampler } from './virtual-scroller-measure-phases.js';
@@ -19,7 +18,7 @@ import { handleJumpEdges } from './virtual-scroller-jump-controls.js';
 import { handleTrackSticky } from './virtual-scroller-sticky-headers.js';
 import { handlePlaceInteraction } from './virtual-scroller-interaction-placement.js';
 import { handleA11yUpdated } from './virtual-scroller-a11y-roles.js';
-import { getTotalSize, handleRangeOf } from './virtual-scroller-size-layout.js';
+import { handleRangeOf } from './virtual-scroller-size-layout.js';
 import { handlePlaceGrid } from './virtual-scroller-grid-table.js';
 
 /** Syncs the loading length, the pinned focus row and the scroll axis. */
@@ -231,7 +230,7 @@ export function syncViewportReady(host: VirtualScrollerHost, changed: PropertyVa
 }
 
 /** Follows the end of the list and places the mounted items. */
-export function syncFollowAndPlacement(host: VirtualScrollerHost, changed: PropertyValues): void {
+export function syncFollowAndPlacement(host: VirtualScrollerHost): void {
   const el = getViewportEl(host);
   if (host.followSmooth) {
       host.followSmooth = false;
@@ -253,7 +252,7 @@ export function syncFollowAndPlacement(host: VirtualScrollerHost, changed: Prope
 }
 
 /** Emits the size, column and range events and feeds the next block. */
-export function syncRangeAndTotals(host: VirtualScrollerHost, changed: PropertyValues): void {
+export function syncRangeAndTotals(host: VirtualScrollerHost): void {
   const el = getViewportEl(host);
   const total = host.getTotalSize();
   if (total !== host.lastTotal) {

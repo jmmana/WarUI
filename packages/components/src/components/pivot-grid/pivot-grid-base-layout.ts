@@ -1,6 +1,5 @@
 import { handleReorderMember, handleAllowMemberReorder } from './pivot-grid-members.js';
 import { getPivotGridHost } from './pivot-grid-host.js';
-import { measure } from './pivot-grid-column-resize.js';
 import { handleSortBy } from './pivot-grid-sorting.js';
 import type { PivotEngineConfig, WarPivotGridLayout, WarPivotGridMemberFilter } from './pivot-engine.js';
 import { handleConfig, handleCurrentLayout, handleDefs, getFieldDefs, getFieldDefMap, handlePushLayout, handleLayoutFromProps, syncModel, handleShowFieldList, handleHideFieldList, getLayout, setLayout, handleMoveField, handleRemoveField, handleAddField, applyPreset, formatDescribeLayout, handleResetCaption, setFieldCaption, handleClearPersistedLayout } from './pivot-grid-layout.js';
@@ -18,13 +17,6 @@ import type { Snapshot } from './pivot-grid-diagnostics.js';
 import { syncBind, handlePublish, handleReport, closeDetachSource, syncAttachSource } from './pivot-grid-source-binding.js';
 import { handlePruneFilters } from './pivot-grid-filter-model.js';
 import { handleRecompute, handleWorkerCompute } from './pivot-grid-computation.js';
-import type { WarPivotGridCellRenderContext } from './pivot-grid-render-types.js';
-import { PivotFilterModel } from './pivot-filter-model.js';
-import { ChartBinding } from './pivot-chart.js';
-import type { TableView } from './pivot-grid-table-view.js';
-import type { TemplateResult } from 'lit';
-import type { RowItem } from './pivot-grid-row-columns.js';
-import { evaluateRules } from './pivot-rules.js';
 import type { WarPivotGrid } from './war-pivot-grid.js';
 import { PivotGridLocaleBase } from './pivot-grid-base-locale.js';
 

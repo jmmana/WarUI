@@ -2,7 +2,7 @@ import { handleProviderConnect, handleCubeSelect, handleProviderLoad, handleRelo
 import { getPivotGridHost } from './pivot-grid-host.js';
 import { handleExpandedKeys, handleAxisOf, isExpanded, isMemberExpanded, toggleMember, setMember, handleMemberArgs, setExpanded, handleTree, handleExpandLevel, handleCollapseLevel, setLevel, handleExpandAll, handleCollapseAll, setAll, getRowHeaderTree, getColumnHeaderTree } from './pivot-grid-expansion.js';
 import type { WarPivotGridRecord } from './pivot-schema.js';
-import type { WarPivotGridPreserveState, WarPivotGridExpressionValidation, WarPivotGridPivotConfig, WarPivotGridCellRenderContext } from './pivot-grid-render-types.js';
+import type { WarPivotGridPreserveState, WarPivotGridExpressionValidation, WarPivotGridPivotConfig } from './pivot-grid-render-types.js';
 import type { Snapshot } from './pivot-grid-diagnostics.js';
 import { handleSnapshotState } from './pivot-grid-state-apply.js';
 import { type WarPivotGridChanges, type WarPivotGridChangeResult, PivotEngine, type WarPivotGridResult, type WarPivotGridCellRecordsOptions, type WarPivotGridPerformanceReport, type WarPivotGridCalculatedItem, type WarPivotGridValue, type PivotAxisNode } from './pivot-engine.js';
@@ -16,13 +16,8 @@ import { handleValueIds, getValueField, setValueField, setValuesPlacement, handl
 import type { WarPivotGridValuesPlacement, WarPivotGridMemberAxis } from './pivot-grid-state-types.js';
 import type { WarPivotGridHeaderTreeNode, PivotRowLine } from './pivot-view.js';
 import { isEmptyValue, handleEmptyAt } from './pivot-grid-cell-lookup.js';
-import { type Col, handleColKey, handleColItems, type RowItem } from './pivot-grid-row-columns.js';
+import { type Col, handleColKey, handleColItems } from './pivot-grid-row-columns.js';
 import { handleViewOptions } from './pivot-grid-layout.js';
-import { PivotFilterModel } from './pivot-filter-model.js';
-import { ChartBinding } from './pivot-chart.js';
-import type { TableView } from './pivot-grid-table-view.js';
-import type { TemplateResult } from 'lit';
-import { evaluateRules } from './pivot-rules.js';
 import { PivotGridLayoutBase } from './pivot-grid-base-layout.js';
 
 /** Holds the source connection, expansion and calculated item behavior of the pivot grid. */

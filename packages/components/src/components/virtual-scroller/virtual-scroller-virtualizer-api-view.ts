@@ -2,7 +2,7 @@ import { VirtualizerState, keyOf, warn } from './virtual-scroller-virtualizer-st
 import { rebuildAxis, range, visibleItems, indexAt } from './virtual-scroller-virtualizer-range-window.js';
 import { notify, reach } from './virtual-scroller-virtualizer-range-events.js';
 import { write } from './virtual-scroller-virtualizer-scroll-input.js';
-import { attach, start } from './virtual-scroller-virtualizer-element-binding.js';
+import { attach } from './virtual-scroller-virtualizer-element-binding.js';
 import type { WarVirtualizerItem, WarVirtualizer } from './virtual-scroller-virtualizer-types.js';
 
 /** The read and subscription side of the virtualizer API. */

@@ -2,7 +2,6 @@ import { VirtualizerState, keyOf } from './virtual-scroller-virtualizer-state.js
 import { rebuildAxis, indexAt } from './virtual-scroller-virtualizer-range-window.js';
 import { notify } from './virtual-scroller-virtualizer-range-events.js';
 import { write, settleScroll } from './virtual-scroller-virtualizer-scroll-input.js';
-import { start } from './virtual-scroller-virtualizer-element-binding.js';
 import type { WarVirtualizerOptions, WarVirtualizer } from './virtual-scroller-virtualizer-types.js';
 
 /** The scroll commands of the virtualizer API. */

@@ -1,6 +1,5 @@
 import { VirtualAxis } from '@warlockcode/warui-core/virtualizer/axis';
 import { VirtualizerState, estimateOf, keyOf } from './virtual-scroller-virtualizer-state.js';
-import { start } from './virtual-scroller-virtualizer-element-binding.js';
 import type { WarRangeChangeDetail } from './virtual-scroller-virtualizer-types.js';
 
 export function rebuildAxis<T>(state: VirtualizerState<T>): void {

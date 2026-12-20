@@ -127,7 +127,6 @@ export class TimePanelController extends TimePanelDial {
 
   stepper(): TemplateResult {
     const h = this.host;
-    const o = h.options();
     const ctx: StepperContext = {
       columnHeader: (unit) => this.columnHeader(unit),
       parts: h.parts(),

@@ -7,8 +7,6 @@ import { pivotPathKey, pivotCellKey } from './pivot-engine.js';
 import type { WarPivotGridCellKind } from './pivot-format.js';
 import { type PivotHeaderCell, formAt } from './pivot-view.js';
 import type { WarPivotGridHeaderContext } from './pivot-grid-state-types.js';
-import { PivotFilterModel } from './pivot-filter-model.js';
-import { ChartBinding } from './pivot-chart.js';
 import { PivotGridTableHeadBase } from './pivot-grid-base-table-head.js';
 
 /** Renders the value cells and row headers of the pivot table. */
@@ -35,7 +33,7 @@ export abstract class PivotGridTableBodyBase extends PivotGridTableHeadBase {
 
 
   protected renderValueRowHeader(view: TableView, r: RowItem): TemplateResult | typeof nothing {
-    const { result, rows } = view;
+    const { result } = view;
                   return this.valuesPlacement === 'rows' && result.values.length
                     ? html`<th
                         role="rowheader"
@@ -49,7 +47,7 @@ export abstract class PivotGridTableBodyBase extends PivotGridTableHeadBase {
 
 
   protected computeValueCell(view: TableView, r: RowItem, c: Col, li: number, run: ReturnType<typeof evaluateRules> | undefined) {
-    const { result, rows } = view;
+    const { result } = view;
     const node = r.node;
           const vi = this.valuesPlacement === 'rows' ? r.vi : c.vi;
           const key = pivotCellKey(node.path, c.node.path);
@@ -118,7 +116,7 @@ export abstract class PivotGridTableBodyBase extends PivotGridTableHeadBase {
 
 
   protected renderRowHeaderCell(view: TableView, r: RowItem, c: PivotHeaderCell, ci: number): TemplateResult {
-    const { rows, depth, opts, frozen } = view;
+    const { opts, frozen } = view;
     const node = c.node;
     const expandable =
       c.toggle && !!node && node.children.length > 0 && r.kind !== 'grand';

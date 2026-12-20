@@ -1,6 +1,4 @@
-import { schedule } from './virtual-scroller-virtualizer-state.js';
 import { range } from './virtual-scroller-virtualizer-range-window.js';
-import { start } from './virtual-scroller-virtualizer-element-binding.js';
 
 /**
  * The headless core (A13). It imports no framework and no DOM global; the

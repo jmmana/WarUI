@@ -21,9 +21,6 @@ import { handleFirstUpdated } from './pivot-grid-lifecycle.js';
 import type { WarPivotGridMemberAxis } from './pivot-grid-state-types.js';
 import { handleHeaderMenu } from './pivot-grid-menus.js';
 import type { WarPivotGridWindow } from './pivot-perf.js';
-import { PivotFilterModel } from './pivot-filter-model.js';
-import { ChartBinding } from './pivot-chart.js';
-import type { TableView } from './pivot-grid-table-view.js';
 import { PivotGridFilteringBase } from './pivot-grid-base-filtering.js';
 
 /** Holds the diagnostics, theme, number format and rule painting behavior of the pivot grid. */

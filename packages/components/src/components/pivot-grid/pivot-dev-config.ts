@@ -1,4 +1,3 @@
-import { k } from './pivot-dev-diagnostics.js';
 
 export interface WarPivotGridConfigIssue {
   path: string;

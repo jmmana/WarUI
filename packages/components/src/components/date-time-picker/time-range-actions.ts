@@ -1,5 +1,5 @@
 import type { WarDateTimePicker } from './war-date-time-picker.js';
-import { type WarTimePickerRangeOptions, DEFAULT_RANGE_OPTIONS, minutesOption, toMinutes, type WarTimePickerRangeResult, type WarTimePickerRangeValue, DAY, DEFAULT_SHORTCUTS } from './time-range-types.js';
+import { type WarTimePickerRangeOptions, minutesOption, toMinutes, type WarTimePickerRangeResult, type WarTimePickerRangeValue, DAY, DEFAULT_SHORTCUTS } from './time-range-types.js';
 import { clockText } from './time-rules.js';
 import { TimeRangeEvents } from './time-range-events.js';
 

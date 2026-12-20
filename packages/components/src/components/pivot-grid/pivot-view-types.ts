@@ -1,5 +1,4 @@
 import type { PivotAxisNode } from './pivot-engine.js';
-import { mergeCells } from './pivot-view-merge.js';
 
 export type WarPivotGridLayoutForm = 'compact' | 'outline' | 'tabular';
 

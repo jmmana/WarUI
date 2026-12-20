@@ -1,11 +1,11 @@
-import { type WarPivotGridConditionalRule, type WarPivotGridRuleCell, evaluateRules } from './pivot-rules.js';
+import { type WarPivotGridConditionalRule, type WarPivotGridRuleCell } from './pivot-rules.js';
 import { syncRegisterFormatPredicate, handleInvalidateFormatting, getFormattingStats, emitFormattingStats, getFormatState, setFormatState, handleSaveFormatState, loadFormatState } from './pivot-grid-conditional-formatting.js';
 import { getPivotGridHost } from './pivot-grid-host.js';
 import { openRuleEditor, closeRuleEditor, applyRuleDraft, handleShowRuleLegend, handleHideRuleLegend } from './pivot-grid-rule-editor.js';
 import { handleActiveInside } from './pivot-grid-selection.js';
 import type { WarPivotGridFormatState, WarPivotGridFormatStateResult } from './pivot-format-state.js';
-import { handleMatrix, type RowItem } from './pivot-grid-row-columns.js';
-import type { WarPivotGridExportReport, WarPivotGridCellRenderContext } from './pivot-grid-render-types.js';
+import { handleMatrix } from './pivot-grid-row-columns.js';
+import type { WarPivotGridExportReport } from './pivot-grid-render-types.js';
 import { formatExportReport } from './pivot-grid-export-formats.js';
 import { handleSheetFormat } from './pivot-grid-value-formatting.js';
 import { STATE_SCHEMA_VERSION, isStateEnvelope, type WarPivotGridStatePayload, StateHistory, type WarPivotGridView, type WarPivotGridStateSlice, type WarPivotGridStateEnvelope, type WarPivotGridStateDiagnostic } from './pivot-state.js';
@@ -14,10 +14,6 @@ import type { WarPivotGridExpansionState, WarPivotGridSetStateOptions, WarPivotG
 import { setExpansionState, setState } from './pivot-grid-state-apply.js';
 import { handleScheduleState, handleFlushState } from './pivot-grid-state-saving.js';
 import { handleAfterChange, emitHistory } from './pivot-grid-history.js';
-import { PivotFilterModel } from './pivot-filter-model.js';
-import { ChartBinding } from './pivot-chart.js';
-import type { TableView } from './pivot-grid-table-view.js';
-import type { TemplateResult } from 'lit';
 import { PivotGridInteractionBase } from './pivot-grid-base-interaction.js';
 
 /** Holds the conditional formatting, rule editor and state boot behavior of the pivot grid. */

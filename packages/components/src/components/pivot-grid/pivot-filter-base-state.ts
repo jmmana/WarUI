@@ -1,5 +1,4 @@
-import { type WarPivotGridFilter, type WarPivotGridSortConfig, validateFilter, memberText } from './pivot-filter-sort.js';
-import type { WarPivotGridResult } from './pivot-engine.js';
+import { type WarPivotGridFilter, type WarPivotGridSortConfig, validateFilter } from './pivot-filter-sort.js';
 import type { WarPivotGridFilterStep, PivotFilterHost, WarPivotGridClearOptions } from './pivot-filter-model-types.js';
 import { clone } from './pivot-filter-model-functions.js';
 

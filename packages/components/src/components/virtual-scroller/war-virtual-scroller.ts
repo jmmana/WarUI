@@ -21,9 +21,7 @@ import { virtualScrollerRegisterLocale } from './virtual-scroller-a11y.js';
 import { virtualScrollerRegisterIndexStrategy } from './virtual-scroller-index.js';
 import { virtualScrollerMemoryStore, virtualScrollerStorageStore, virtualScrollerHistoryStore } from './virtual-scroller-scroll.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarVirtualScrollerTemplateResult, WarVirtualScrollerIndexStrategy, WarVirtualScrollerDevWarning, WarVirtualScrollerMeasurementProvider, WarVirtualScrollerRange, WarVirtualScrollerItemContext, WarVirtualScrollerVirtualItem, WarVirtualScrollerState, WarVirtualScrollerSizes, WarVirtualScrollerSnapshot } from './virtual-scroller-public-types.js';
-import { measure } from './virtual-scroller-size-layout.js';
-import { render } from './virtual-scroller-rendering-shell.js';
+import type { WarVirtualScrollerIndexStrategy } from './virtual-scroller-public-types.js';
 
 export type {
   WarVirtualScrollerTemplateResult,

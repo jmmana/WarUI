@@ -14,14 +14,12 @@ import { handleWarnOnce } from './pivot-grid-lifecycle.js';
 import { openLevelMenu } from './pivot-grid-menus.js';
 import type { WarPivotGridResult } from './pivot-engine.js';
 import { handleHeaderCaptions } from './pivot-grid-value-formatting.js';
-import { handleColumnIndexOf, type Col, type RowItem } from './pivot-grid-row-columns.js';
+import { handleColumnIndexOf, type Col } from './pivot-grid-row-columns.js';
 import { handleSortAria } from './pivot-grid-accessibility.js';
 import { handleHeaderSort } from './pivot-grid-sorting.js';
 import { renderFilterChrome } from './pivot-grid-filter-popup.js';
 import { headerColumns } from './pivot-view.js';
 import type { TableView } from './pivot-grid-table-view.js';
-import { PivotFilterModel } from './pivot-filter-model.js';
-import { evaluateRules } from './pivot-rules.js';
 import { PivotGridHistoryBase } from './pivot-grid-base-history.js';
 
 /** Holds the chart binding, export menu and column header rendering of the pivot grid. */

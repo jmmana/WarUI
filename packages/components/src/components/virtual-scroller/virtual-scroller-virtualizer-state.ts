@@ -1,5 +1,4 @@
 import { VirtualAxis } from '@warlockcode/warui-core/virtualizer/axis';
-import { write } from './virtual-scroller-virtualizer-scroll-input.js';
 import type { WarVirtualizerScrollElement, WarVirtualizerOptions, WarVirtualizer } from './virtual-scroller-virtualizer-types.js';
 
 /** The mutable state of one virtualizer; the functions of the engine read and write it. */

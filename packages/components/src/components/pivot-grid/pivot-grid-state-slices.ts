@@ -4,7 +4,7 @@ import type { WarPivotGridExpansionState, WarPivotGridSetStateOptions } from './
 import { stable } from './pivot-state.js';
 import type { WarPivotGridStateDiagnostic, WarPivotGridStateSlice } from './pivot-state.js';
 
-type Payload = Record<string, any>;
+type Payload = Record<string, unknown>;
 type Current = ReturnType<PivotGridHost['getStatePayload']>;
 
 /** Applies the field slice when it differs from the current one. */

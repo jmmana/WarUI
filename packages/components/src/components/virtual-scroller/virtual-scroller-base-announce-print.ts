@@ -1,4 +1,3 @@
-import { getIndexForKey } from './virtual-scroller-scroll-commands.js';
 import { handleFinishReorder } from './virtual-scroller-drag-reorder.js';
 import { getVirtualScrollerHost } from './virtual-scroller-host.js';
 import { getInteractionState, setInteractionState } from './virtual-scroller-interaction-state.js';

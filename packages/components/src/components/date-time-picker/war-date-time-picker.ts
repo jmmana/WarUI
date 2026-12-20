@@ -30,8 +30,6 @@ import type { WarDateTimePickerPreset } from './presets.js';
 import type { WarDateTimePickerMessages } from './strings.js';
 import { type WarDateTimePickerAsyncValidator, type WarDateTimePickerShowValidation, type WarDateTimePickerValidator } from './validation.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarDateTimePickerPlacement, WarDateTimePickerCollisionPadding } from './date-time-picker-popup-position.js';
-import type { WarDateTimePickerOffsetLabelFormat, WarDateTimePickerZoneMessageKey } from './date-time-picker-time-zones.js';
 import { dateTimePickerFieldAndPanelStyles } from './date-time-picker-field-and-panel-styles.js';
 
 registerMessages('date-time-picker', 'en', dateTimePickerEnglish);

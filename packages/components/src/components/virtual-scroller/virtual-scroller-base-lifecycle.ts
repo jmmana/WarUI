@@ -128,8 +128,8 @@ export abstract class VirtualScrollerLifecycleBase extends VirtualScrollerScroll
     const host = getVirtualScrollerHost(this);
     syncRenderDiagnostics(host, changed);
     syncViewportReady(host, changed);
-    syncFollowAndPlacement(host, changed);
-    syncRangeAndTotals(host, changed);
+    syncFollowAndPlacement(host);
+    syncRangeAndTotals(host);
   }
 
   private async pull(): Promise<void> { return handlePull(getVirtualScrollerHost(this)); }
