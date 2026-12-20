@@ -29,8 +29,20 @@ export class TabsBaseBehavior2 extends TabsBaseBehavior1 {
 
   protected writeStored(value: string): void { getPersistence(this)?.writeStored(getTabsHost(this), value); }
 
-  /** Removes the stored tab, layout and form values. */
-  forget(): void { getPersistence(this)?.forget(getTabsHost(this)); }
+  /**
+   * Removes the stored tab, layout and form values.
+   * @exception Core exception: forget()/reset() must delete synchronously, even before the persistence chunk has loaded.
+   */
+  forget(): void {
+    const host = getTabsHost(this);
+    if (!host.persistKey) return;
+    try {
+      const storage = host.storage ?? host.ownerDocument.defaultView?.localStorage;
+      for (const suffix of ['', ':layout', ':fields']) storage?.removeItem(host.persistKey + suffix);
+    } catch {
+      // Storage may be blocked: nothing to forget.
+    }
+  }
 
   protected saveLayout(): void { getPersistence(this)?.saveLayout(getTabsHost(this)); }
 

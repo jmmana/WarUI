@@ -8,7 +8,7 @@ import { WarElement } from '../../base/war-element.js';
 import { tabsStyles } from './tabs-styles.js';
 import { en as tabsEnglish } from '@warlockcode/warui-core/i18n/messages/tabs';
 import { registerMessages } from '../../base/messages.js';
-import { defineFeatures } from '../../base/features.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 
 export { tabsProgressiveCss } from './tabs-constants.js';
 
@@ -66,6 +66,16 @@ export class WarTabs extends TabsProperties5 {
       load: () => import('./features/menu.js'),
     },
   });
+
+  /**
+   * Holds the first update until persistence has loaded when a key, URL sync or hash target needs it.
+   * @exception Core exception: restoring the stored tab must happen before the first render, so the core waits for the chunk; a later load would show the default tab first and overwrite stored values.
+   */
+  protected override async scheduleUpdate(): Promise<void> {
+    if (!this.hasUpdated && (this.persistKey || this.syncUrl || this.hashTarget))
+      await loadFeature(this, 'persistence');
+    super.scheduleUpdate();
+  }
 
   static override styles = [WarElement.styles, tabsStyles];
   static override properties = {
