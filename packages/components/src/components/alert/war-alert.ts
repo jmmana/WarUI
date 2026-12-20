@@ -113,6 +113,10 @@ export class WarAlert extends AlertRuntimePropertiesBase {
       props: { statusIndicator: false, indicatorTarget: undefined, indicatorLabel: undefined },
       load: () => import('./features/indicator.js'),
     },
+    virtual: {
+      props: { virtualizeMessages: false },
+      load: () => import('./features/virtual.js'),
+    },
     timing: {
       props: { autoClose: false, showProgress: false, pauseOnHover: true, pauseOnFocus: true },
       load: () => import('./features/timing.js'),
