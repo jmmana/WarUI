@@ -120,7 +120,7 @@ export interface MultiSelectHostState {
   disabledAt: (i: number) => boolean;
   onChipKeydown: (event: KeyboardEvent, value: unknown, index: number) => void;
   onInput: (event: Event) => void;
-  onKeydown: (event: KeyboardEvent) => void;
+  handleKeydownEvent: (event: KeyboardEvent) => void;
   onDocPointerDown: (event: PointerEvent) => void;
   onWindowBlur: () => void;
   onDocPointerMove: (event: PointerEvent) => void;

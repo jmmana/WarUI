@@ -105,7 +105,7 @@ export function isDestroyed(host: MultiSelectHost): boolean {
 }
 
 /** Executes destroy for WarMultiSelect. */
-export function closeValue(host: MultiSelectHost, options: { flush?: boolean } = {}): void {
+export function closeSrc(host: MultiSelectHost, options: { flush?: boolean } = {}): void {
   if (host.destroyed) return;
   host.destroyed = true;
   if (options.flush) host.persistNow();

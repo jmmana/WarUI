@@ -25,11 +25,11 @@ export class MultiSelectBasePointer extends MultiSelectBasePersistence {
   /** Whether a touch movement still counts as a tap (A23-F18). */
   isTap(dx: number, dy: number): boolean { return isTap(getMultiSelectHost(this), dx, dy); }
 
-  private readonly onDocPointerDown = (event: PointerEvent): void => handleDocPointerDown(getMultiSelectHost(this), event);
+  private readonly handleDocPointerDownEvent = (event: PointerEvent): void => handleDocPointerDown(getMultiSelectHost(this), event);
 
-  private readonly onDocPointerMove = (event: PointerEvent): void => handleDocPointerMove(getMultiSelectHost(this), event);
+  private readonly handleDocPointerMoveEvent = (event: PointerEvent): void => handleDocPointerMove(getMultiSelectHost(this), event);
 
-  private readonly onDocPointerEnd = (): void => endGesture(getMultiSelectHost(this), false);
+  private readonly handleDocPointerEndEvent = (): void => endGesture(getMultiSelectHost(this), false);
 
-  private readonly onDocPointerCancel = (): void => endGesture(getMultiSelectHost(this), true);
+  private readonly handleDocPointerCancelEvent = (): void => endGesture(getMultiSelectHost(this), true);
 }

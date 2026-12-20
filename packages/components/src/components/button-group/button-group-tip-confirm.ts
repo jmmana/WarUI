@@ -231,7 +231,7 @@ export function closeConfirm(host: ButtonGroupHost): HTMLElement | undefined {
   return button;
 }
 /** Executes cancelConfirm for WarButtonGroup. */
-export function closeConfirm(
+export function handleCancelConfirm(
   host: ButtonGroupHost,
   restoreFocus = true,
 ): void {

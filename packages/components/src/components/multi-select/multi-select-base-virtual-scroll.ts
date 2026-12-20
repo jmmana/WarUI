@@ -20,7 +20,7 @@ export class MultiSelectBaseVirtualScroll extends MultiSelectBaseValidation {
   /** Records the real height of a rendered row and keeps the scroll position anchored (A09-F25). */
   measureOption(index: number, size: number): void { measureOption(getMultiSelectHost(this), index, size); }
 
-  private readonly onScroll = (event: Event): void => handleScroll(getMultiSelectHost(this), event);
+  private readonly handleScrollEvent = (event: Event): void => handleScroll(getMultiSelectHost(this), event);
 
   /** Scrolls to an option by committed value or result index; resolves true when it exists (F07). */
   scrollToOption(target: unknown, align: 'start' | 'center' | 'end' | 'nearest' = 'nearest',): Promise<boolean> { return scrollToOption(getMultiSelectHost(this), target, align); }

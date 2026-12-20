@@ -1,7 +1,7 @@
 import { handleClear, formResetCallback, formDisabledCallback, formStateRestoreCallback } from './button-group-form-lifecycle.js';
 import { getButtonGroupHost } from './button-group-host.js';
 import { formatButtonContent } from './button-group-button-content.js';
-import { getPressedValues, setLoading, handleInteraction, handleCapture, getAsk, closeConfirm, handleAccept, onConfirmKey } from './button-group-tip-confirm.js';
+import { getPressedValues, setLoading, handleInteraction, handleCapture, getAsk, handleCancelConfirm, handleAccept, onConfirmKey } from './button-group-tip-confirm.js';
 import { handleUndo, handleUndoKey } from './button-group-undo-repeat.js';
 import { ButtonGroupSelectionBase } from './button-group-base-selection.js';
 
@@ -49,7 +49,7 @@ export class ButtonGroupActionsBase extends ButtonGroupSelectionBase {
   }
 
   protected cancelConfirm(restoreFocus = true): void {
-    closeConfirm(getButtonGroupHost(this), restoreFocus);
+    handleCancelConfirm(getButtonGroupHost(this), restoreFocus);
   }
 
   protected readonly onAccept = (): void => handleAccept(getButtonGroupHost(this));

@@ -41,7 +41,7 @@ export function renderSearchInput(host: MultiSelectHost, values: readonly unknow
         ?readonly=${host.readonly || !host.filterable}
         @input=${host.onInput}
         @paste=${host.onPaste}
-        @keydown=${host.onKeydown}
+        @keydown=${host.handleKeydownEvent}
         @click=${() => {
           if (host.openOn.includes('click')) setOpen(host, true);
         }}

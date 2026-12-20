@@ -57,12 +57,12 @@ export function selectedValues(host: MultiSelectHost): readonly unknown[] {
 }
 
 /** Executes show for WarMultiSelect. */
-export function openValue(host: MultiSelectHost): void {
+export function openSrc(host: MultiSelectHost): void {
   setOpen(host, true);
 }
 
 /** Executes hide for WarMultiSelect. */
-export function closeValue(host: MultiSelectHost): void {
+export function closeSrc(host: MultiSelectHost): void {
   setOpen(host, false);
 }
 
@@ -144,7 +144,7 @@ export function apply(host: MultiSelectHost): void {
 }
 
 /** Executes cancel for WarMultiSelect. */
-export function closeValue(host: MultiSelectHost): void {
+export function handleCancel(host: MultiSelectHost): void {
   setOpen(host, false);
 }
 

@@ -6,6 +6,7 @@ import { focusTag } from './multi-select-focus.js';
 import { getActivate } from './multi-select-keyboard.js';
 import { setOpen } from './multi-select-open-state.js';
 import { applyRange } from './multi-select-selection-range.js';
+import { getMove } from './multi-select-selection.js';
 
 /** Closes the open list on the close key. */
 export function closeListOnKey(host: MultiSelectHost, event: KeyboardEvent) {
@@ -20,7 +21,7 @@ export function getMoveActiveOnKey(host: MultiSelectHost, event: KeyboardEvent, 
   event.preventDefault();
   if (!host.open) setOpen(host, true);
   host.rangeAnchor = -1;
-  host.move(action === 'next' ? 1 : -1);
+  getMove(host, action === 'next' ? 1 : -1);
 }
 
 /** Moves the active option to the first or last result. */

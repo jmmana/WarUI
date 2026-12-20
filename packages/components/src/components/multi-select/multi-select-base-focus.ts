@@ -24,7 +24,7 @@ export class MultiSelectBaseFocus extends MultiSelectBaseDiagnostics {
 
   override focus(options?: FocusOptions): void { focus(getMultiSelectHost(this), options); }
 
-  private readonly onWindowBlur = (): void => handleWindowBlur(getMultiSelectHost(this));
+  private readonly handleWindowBlurEvent = (): void => handleWindowBlur(getMultiSelectHost(this));
 
-  private readonly onFocusout = (event: FocusEvent): void => handleFocusout(getMultiSelectHost(this), event);
+  private readonly handleFocusoutEvent = (event: FocusEvent): void => handleFocusout(getMultiSelectHost(this), event);
 }

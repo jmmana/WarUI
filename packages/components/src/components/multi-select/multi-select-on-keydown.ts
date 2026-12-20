@@ -5,7 +5,7 @@ import { setOpen } from './multi-select-open-state.js';
 import { getExtendRange } from './multi-select-selection-range.js';
 
 /** Handles onKeydown callback for WarMultiSelect. */
-export function onKeydown(host: MultiSelectHost, event: KeyboardEvent): void {
+export function handleKeydown(host: MultiSelectHost, event: KeyboardEvent): void {
   if (host.locked || event.isComposing || event.keyCode === 229) return;
   const input = event.target as HTMLInputElement;
   const jump = host.groupJumpKeys;

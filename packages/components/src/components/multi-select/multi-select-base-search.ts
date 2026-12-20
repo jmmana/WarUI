@@ -38,5 +38,5 @@ export class MultiSelectBaseSearch extends MultiSelectBaseRenderPanel {
   /** Whether opening should focus the search input (A23-F11). */
   shouldAutofocusSearch(): boolean { return shouldAutofocusSearch(getMultiSelectHost(this)); }
 
-  private readonly onInput = (event: Event): void => handleInput(getMultiSelectHost(this), event);
+  private readonly handleInputEvent = (event: Event): void => handleInput(getMultiSelectHost(this), event);
 }

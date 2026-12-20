@@ -30,5 +30,5 @@ export class MultiSelectBaseValidation extends MultiSelectBaseUpdateCycle {
 
   private get errorsVisible(): boolean { return errorsVisible(getMultiSelectHost(this)); }
 
-  private readonly onInvalid = (): void => handleInvalid(getMultiSelectHost(this));
+  private readonly handleInvalidEvent = (): void => handleInvalid(getMultiSelectHost(this));
 }

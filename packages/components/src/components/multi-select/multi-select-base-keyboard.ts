@@ -1,7 +1,7 @@
 import type { MultiSelectKeyRow } from './ms-docs.js';
 import type { MultiSelectKeyMessageKey } from './ms-keys.js';
 import { getMultiSelectHost } from './multi-select-host.js';
-import { onKeydown } from './multi-select-on-keydown.js';
+import { handleKeydown } from './multi-select-on-keydown.js';
 import { setKeyboardInset } from './multi-select-keyboard.js';
 import { keyboardTable } from './multi-select-keyboard.js';
 import { apple, keySay } from './multi-select-keyboard.js';
@@ -24,9 +24,9 @@ export class MultiSelectBaseKeyboard extends MultiSelectBaseGroups {
 
   private keyAction(event: KeyboardEvent) { return keyAction(getMultiSelectHost(this), event); }
 
-  private readonly onChipKeydown = (event: KeyboardEvent, value: unknown, index: number,): void => handleChipKeydown(getMultiSelectHost(this), event, value, index);
+  private readonly handleChipKeydownEvent = (event: KeyboardEvent, value: unknown, index: number,): void => handleChipKeydown(getMultiSelectHost(this), event, value, index);
 
-  private readonly onKeydown = (event: KeyboardEvent): void => onKeydown(getMultiSelectHost(this), event);
+  private readonly handleKeydownEvent = (event: KeyboardEvent): void => handleKeydown(getMultiSelectHost(this), event);
 
   /** Jumps to the next option starting with the typed prefix (F19). */
   typeAhead(char: string): number { return typeAhead(getMultiSelectHost(this), char); }

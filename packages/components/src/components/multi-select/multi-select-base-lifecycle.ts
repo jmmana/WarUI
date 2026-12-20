@@ -2,7 +2,7 @@ import type { MultiSelectFactoryOptions, MultiSelectHandle } from './ms-factory.
 import type { MultiSelectInputModality, MultiSelectPanelMode } from './ms-mobile.js';
 import { getMultiSelectHost } from './multi-select-host.js';
 import { onOnline, onOffline } from './multi-select-lifecycle.js';
-import { isDestroyed, closeValue } from './multi-select-lifecycle.js';
+import { isDestroyed, closeSrc } from './multi-select-lifecycle.js';
 import { subscribe, mountInto, onResize, isMobileMode, updateViewport, panelModeResolved, lastInputModality, noteModality, snapSheet, nativeUnsupportedFeatures } from './multi-select-lifecycle.js';
 import { MultiSelectBaseKeyboard } from './multi-select-base-keyboard.js';
 import { getSetupSource, teardownSource } from './multi-select-data-source.js';
@@ -34,7 +34,7 @@ export class MultiSelectBaseLifecycle extends MultiSelectBaseKeyboard {
   get isDestroyed(): boolean { return isDestroyed(getMultiSelectHost(this)); }
 
   /** Aborts pending work and detaches; later calls are no-ops (A20-F28). */
-  destroy(options: { flush?: boolean } = {}): void { closeValue(getMultiSelectHost(this), options); }
+  destroy(options: { flush?: boolean } = {}): void { closeSrc(getMultiSelectHost(this), options); }
 
   /** Subscribes to a selected slice of the state; returns the unsubscribe (A20-F22). */
   subscribe<T>(listener: (slice: T) => void, selector?: (state: { count: number; query: string; open: boolean }) => T, equal?: (a: T, b: T) => boolean,): () => void { return subscribe<T>(getMultiSelectHost(this), listener, selector, equal); }

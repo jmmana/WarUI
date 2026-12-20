@@ -1,9 +1,9 @@
 import { BulkSelection } from '@warlockcode/warui-core/listbox/bulk-selection';
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { getMultiSelectHost } from './multi-select-host.js';
-import { selectedValues, openValue, closeValue, select, deselect, clear, invert } from './multi-select-selection.js';
+import { selectedValues, openSrc, closeSrc, select, deselect, clear, invert } from './multi-select-selection.js';
 import { bulkSelectAll, selectionSummary } from './multi-select-selection.js';
-import { exportSelection, apply, closeValue, moveValue, orderedValue, isSelected } from './multi-select-selection.js';
+import { exportSelection, apply, handleCancel, moveValue, orderedValue, isSelected } from './multi-select-selection.js';
 import { setValueSilently, batch } from './multi-select-selection.js';
 import { setValue } from './multi-select-selection.js';
 import { bulk, onBulk, toggle, getMove } from './multi-select-selection.js';
@@ -13,9 +13,9 @@ export class MultiSelectBaseSelection extends MultiSelectBaseSearch {
   /** The selected values. */
   get selectedValues(): readonly unknown[] { return selectedValues(getMultiSelectHost(this)); }
 
-  show(): void { openValue(getMultiSelectHost(this)); }
+  show(): void { openSrc(getMultiSelectHost(this)); }
 
-  hide(): void { closeValue(getMultiSelectHost(this)); }
+  hide(): void { closeSrc(getMultiSelectHost(this)); }
 
   /** Adds a value by code. Returns whether the selection changed. */
   select(value: unknown): boolean { return select(getMultiSelectHost(this), value); }
@@ -40,7 +40,7 @@ export class MultiSelectBaseSelection extends MultiSelectBaseSearch {
   apply(): void { apply(getMultiSelectHost(this)); }
 
   /** Discards a deferred draft and closes the panel. */
-  cancel(): void { closeValue(getMultiSelectHost(this)); }
+  cancel(): void { handleCancel(getMultiSelectHost(this)); }
 
   /** Moves a chip from one position to another. */
   moveValue(from: number, to: number): boolean { return moveValue(getMultiSelectHost(this), from, to); }
@@ -65,6 +65,4 @@ export class MultiSelectBaseSelection extends MultiSelectBaseSearch {
   private readonly onBulk = (): void => onBulk(getMultiSelectHost(this));
 
   private toggle(option: OptionItem<unknown>): void { toggle(getMultiSelectHost(this), option); }
-
-  private move(direction: 1 | -1): void { getMove(getMultiSelectHost(this), direction); }
 }

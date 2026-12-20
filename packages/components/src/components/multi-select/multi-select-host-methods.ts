@@ -10,7 +10,6 @@ export interface MultiSelectHostMethods {
   create(text: string): boolean;
   bulk(): BulkSelection<unknown>;
   toggle(option: OptionItem<unknown>): void;
-  move(direction: 1 | -1): void;
   keySay(key: MultiSelectKeyMessageKey, params?: Record<string, string | number>): void;
   keyAction(event: KeyboardEvent): import("./ms-keys.js").MultiSelectKeyAction | undefined;
   axis(): VirtualAxis;
