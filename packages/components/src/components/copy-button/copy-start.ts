@@ -14,8 +14,8 @@ import {
 import type { WarCopyItem, WarCopyMask } from './copy-security.js';
 import { enumOr } from '../../base/variants.js';
 
-/** Executes copy for WarCopyButton. */
-export function getCopy(
+/** Runs the copy plan and returns the result. */
+export function applyCopy(
   host: CopyButtonHost,
   targetItem?: string | number,
 ): Promise<WarCopyResult> {
@@ -31,8 +31,8 @@ export function getCopy(
   }
   return host.startCopy(itemOverride);
 }
-/** Executes startCopy for WarCopyButton. */
-export function getStartCopy(
+/** Starts a copy after the guards pass and returns the result. */
+export function applyCopyStart(
   host: CopyButtonHost,
   itemOverride?: { item: WarCopyItem; key: string; index: number },
 ): Promise<WarCopyResult> {

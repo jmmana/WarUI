@@ -30,7 +30,7 @@ import {
   getPreviewSourceText,
   getDescribe,
   getItemState,
-  getTakeSnapshot,
+  createA11ySnapshot,
   updateSummary,
   getDescribeChanges,
   emitAnnouncement,
@@ -183,7 +183,7 @@ export class CopyInteractionBase extends CopyPersistenceBase {
   }
 
   protected takeSnapshot(): WarCopyA11ySnapshot {
-    return getTakeSnapshot(getCopyButtonHost(this));
+    return createA11ySnapshot(getCopyButtonHost(this));
   }
 
   /** Last summary produced by `describeChanges()`. */

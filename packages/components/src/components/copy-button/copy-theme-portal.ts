@@ -1,5 +1,5 @@
 import { themes, type ExportOptions, exportTokens as exportBaseTokens } from '@warlockcode/warui-themes';
-import { parseResolvedTheme, getNearestAncestor, getTokensToCss } from './copy-theme-css.js';
+import { parseResolvedTheme, getNearestAncestor, formatTokensCss } from './copy-theme-css.js';
 import { PORTAL_TOKEN_KEYS, applyNonceSheet } from './copy-theme-nonce.js';
 import { copyButtonTokens } from './copy-theme-tokens.js';
 
@@ -24,7 +24,7 @@ export function createPortalThemeInheritance(
   let clearSheet: (() => void) | undefined;
   if (Object.keys(portalTokens).length > 0) {
     portal.setAttribute('data-war-portal', portalId);
-    const css = getTokensToCss(`[data-war-portal="${portalId}"]`, portalTokens);
+    const css = formatTokensCss(`[data-war-portal="${portalId}"]`, portalTokens);
     clearSheet = applyNonceSheet(
       portal.ownerDocument,
       `war-portal-${portalId}`,

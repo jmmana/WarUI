@@ -10,8 +10,8 @@ export const cardScheduler = new CardScheduler();
 let deterministicCounter = 0;
 
 
-/** Next id of a deterministic card; `resetCardIds()` restarts the sequence. */
-export function getNextDeterministicId(): string {
+/** Creates the next deterministic card id. */
+export function createDeterministicId(): string {
   return `war-card-t${++deterministicCounter}`;
 }
 
@@ -64,8 +64,8 @@ export function getLazyTargets(host: Element): HTMLElement[] {
 }
 
 
-/** Applies (`true`) or removes (`false`) the deferred `src` and `srcset`; unsafe URLs are never applied. */
-export function getSwapLazy(host: Element, realise: boolean): number {
+/** Swaps the lazy content in or out and returns how many were changed. */
+export function applyLazySwap(host: Element, realise: boolean): number {
   let touched = 0;
   for (const element of getLazyTargets(host)) {
     for (const [data, attr] of [

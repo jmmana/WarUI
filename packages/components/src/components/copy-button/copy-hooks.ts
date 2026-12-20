@@ -13,11 +13,11 @@ import type {
 import {
   CopyFailure,
   isThenable,
-  getSanitizeHtml,
+  resolveSanitizedHtml,
 } from './copy-button-constants.js';
 
-/** Executes executePlanAndWrite for WarCopyButton. */
-export function getExecutePlanAndWrite(
+/** Executes the copy plan and writes the text to the clipboard. */
+export function applyPlanWrite(
   host: CopyButtonHost,
   itemOverride?: { item: WarCopyItem; key: string; index: number },
 ): Promise<WarCopyResult> {
@@ -143,7 +143,7 @@ export function applyHookOverride(
   if (fmt === 'html' && typeof nextHtml === 'string') {
     const view = host.ownerDocument?.defaultView;
     if (view && !host.noSanitize) {
-      const sanitized = getSanitizeHtml(view, nextHtml, {
+      const sanitized = resolveSanitizedHtml(view, nextHtml, {
         remoteImages: host.remoteImages,
         base: host.ownerDocument.baseURI,
       });
@@ -204,8 +204,8 @@ function getGuardBeforeCopyTimeout(host: CopyButtonHost, task: Promise<WarCopyBe
       : task;
 }
 
-/** Executes invokeBeforeCopy for WarCopyButton. */
-export function getInvokeBeforeCopy(
+/** Runs the beforeCopy hook and returns the plan to use. */
+export function handleBeforeCopy(
   host: CopyButtonHost,
   plan: Plan,
   fmt: WarCopyFormat,

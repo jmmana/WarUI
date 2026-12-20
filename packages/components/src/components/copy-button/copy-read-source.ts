@@ -9,7 +9,7 @@ import type {
 } from './copy-button-types.js';
 import {
   CopyFailure,
-  getSanitizeHtml,
+  resolveSanitizedHtml,
   isThenable,
   getSerializeRows,
   isPasswordField,
@@ -74,7 +74,7 @@ function getSanitizeFinishHtml(host: CopyButtonHost, raw: string): { text: strin
       new view.DOMParser().parseFromString(raw, 'text/html').body
         .textContent ?? '';
   } else {
-    ({ html: htmlOut, text } = getSanitizeHtml(view, raw, {
+    ({ html: htmlOut, text } = resolveSanitizedHtml(view, raw, {
       remoteImages: host.remoteImages,
       base: host.ownerDocument.baseURI,
     }));

@@ -118,8 +118,8 @@ export function loadPersistedSettings(
 }
 
 
-/** Saves persisted settings safely (never throws in private mode or quota errors). */
-export function getSavePersistedSettings(
+/** Saves the settings in storage. */
+export function applyPersistedSettingsSave(
   persistKey: string,
   settings: Omit<WarCopyPersistedSettings, 'v'>,
   win: (Window & typeof globalThis) | null | undefined,
@@ -142,8 +142,8 @@ export function getSavePersistedSettings(
 }
 
 
-/** Removes persisted settings safely. */
-export function getClearPersistedSettings(
+/** Removes the saved settings from storage. */
+export function applyPersistedSettingsClear(
   persistKey: string,
   win: (Window & typeof globalThis) | null | undefined,
   explicit?: Storage | null,

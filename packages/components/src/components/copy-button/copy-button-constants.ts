@@ -83,7 +83,7 @@ export function getSafeAttribute(tag: string, name: string, value: string): bool
  * removed and `style`/event attributes never copy over. Images keep `src` only
  * for http(s) (same-origin unless `remoteImages`) and raster `data:` URLs.
  */
-export function getSanitizeHtml(
+export function resolveSanitizedHtml(
   win: Window & typeof globalThis,
   source: string,
   options: { remoteImages: boolean; base: string },

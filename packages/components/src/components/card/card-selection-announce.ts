@@ -43,8 +43,8 @@ export function toggleFavourite(host: CardHost): void {
   )
     host.favourited = !host.favourited;
 }
-/** Executes bind for WarCard. */
-export function getBind(
+/** Binds data to the card slots and returns the names it set. */
+export function applyContentBinding(
   host: CardHost,
   data: Readonly<Record<string, string | number | undefined>>,
   options: { replay?: boolean } = {},

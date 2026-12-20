@@ -1,4 +1,4 @@
-import { applyUserSelect, toggleFavourite, getBind, applyFlash, handlePending, setHostAttr, syncHost, hasOwnLabel, focusInside, focusBody, applyFocusRescue, syncFocusAfterExpand, emitAnnouncement } from './card-selection-announce.js';
+import { applyUserSelect, toggleFavourite, applyContentBinding, applyFlash, handlePending, setHostAttr, syncHost, hasOwnLabel, focusInside, focusBody, applyFocusRescue, syncFocusAfterExpand, emitAnnouncement } from './card-selection-announce.js';
 import { getCardHost } from './card-host.js';
 import { emitAnnouncementQueue, applyAnnouncementWrite } from './card-selection-announce.js';
 import { emitChangeAnnouncement, applyActionTags } from './card-announce-format-menu.js';
@@ -21,7 +21,7 @@ export class CardSelectionAnnounceBase extends CardRovingTabsBase {
     data: Readonly<Record<string, string | number | undefined>>,
     options: { replay?: boolean } = {},
   ): string[] {
-    return getBind(getCardHost(this), data, options);
+    return applyContentBinding(getCardHost(this), data, options);
   }
 
   protected flash(replay: boolean): void {

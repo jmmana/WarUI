@@ -139,7 +139,7 @@ export interface LargeDataOptions {
  * - `head-tail`: preserves the first half and last half of `maxPoints`.
  * - `window`: slices `maxPoints` items starting at `windowStart`.
  */
-export function getSummarizeLargeData<T>(
+export function computeLargeDataSummary<T>(
   items: readonly T[],
   options: LargeDataOptions,
 ): { items: T[]; summary: WarCopyDataSummary } {

@@ -138,8 +138,8 @@ export function loadState(
 }
 
 
-/** Writes the state; false when storage is missing, full or blocked. */
-export function getSaveState(
+/** Saves the state in storage and returns whether it worked. */
+export function applyStateSave(
   storage: CardStorage | undefined,
   key: string,
   state: PersistedState,
@@ -154,8 +154,8 @@ export function getSaveState(
 }
 
 
-/** Gets clear state. */
-export function getClearState(
+/** Removes the saved state and returns whether it worked. */
+export function applyStateClear(
   storage: CardStorage | undefined,
   key: string,
 ): boolean {

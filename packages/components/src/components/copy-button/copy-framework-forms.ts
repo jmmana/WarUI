@@ -1,5 +1,5 @@
 import { WarCopyButton, type WarCopyFormat } from './war-copy-button.js';
-import { type WarCopyButtonBinding, applyCopyButtonBinding, createCopyButtonListener, getDefineWarCopyButton, getRegisterCopyButton } from './copy-framework-bindings.js';
+import { type WarCopyButtonBinding, applyCopyButtonBinding, createCopyButtonListener, applyCopyButtonDefinition, applyCopyButtonRegistration } from './copy-framework-bindings.js';
 
 /** Form / external store binding handle for `<war-copy-button>`. */
 export interface WarCopyFormBinding {
@@ -19,7 +19,7 @@ type CopyBindingChange = { dirty: boolean; copyCount: number; lastCopied: string
  * Connects a `<war-copy-button>` to a form library or state store:
  * tracks dirty state after copies, applies external updates cleanly, and supports resets.
  */
-export function getBindCopyButton(
+export function createCopyButtonFormBinding(
   element: WarCopyButton,
   initial: WarCopyButtonBinding = {},
   onChange?: (state: CopyBindingChange) => void,
@@ -71,8 +71,8 @@ export function getBindCopyButton(
 }
 
 
-/** Mounts a scoped `<war-copy-button>` inside `container` and returns its cleanup handle. */
-export function getMountCopyButton(
+/** Creates a copy button element and returns it with its destroy function. */
+export function createCopyButtonMount(
   container: Element,
   model: WarCopyButtonBinding = {},
   options?: {
@@ -83,8 +83,8 @@ export function getMountCopyButton(
   },
 ): { element: WarCopyButton; tagName: string; destroy: () => void } {
   const tagName = options?.tagName
-    ? getDefineWarCopyButton(options.tagName, { registry: options.registry })
-    : getRegisterCopyButton({
+    ? applyCopyButtonDefinition(options.tagName, { registry: options.registry })
+    : applyCopyButtonRegistration({
         prefix: options?.prefix,
         registry: options?.registry,
       });

@@ -14,7 +14,7 @@ import type { WarCopySupportStatus } from './copy-security.js';
 import {
   getShortcutAriaLabel,
   syncShortcut,
-  getSafeEmit,
+  emitSafeEvent,
   emitInteraction,
   applyClearTimerCancel,
   applyClearSchedule,
@@ -96,7 +96,7 @@ export class CopyPersistenceBase extends CopyDiagnosticsBase {
     detail: T,
     options?: { cancelable?: boolean },
   ): boolean {
-    return getSafeEmit<T>(getCopyButtonHost(this), name, detail, options);
+    return emitSafeEvent<T>(getCopyButtonHost(this), name, detail, options);
   }
 
   protected emitInteraction(

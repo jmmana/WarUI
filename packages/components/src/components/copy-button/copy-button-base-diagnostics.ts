@@ -31,11 +31,11 @@ import {
   loadFeature,
   getFeatureState,
   handleCapturedError,
-  getRetry,
+  applyRetry,
   getState,
   getDiagnostics,
   getReplaySeed,
-  getRecordAndEmit,
+  emitRecordedEvent,
   syncObservers,
 } from './copy-feature-diagnostics.js';
 import type { WarCopyResult } from './copy-button-types.js';
@@ -130,7 +130,7 @@ export class CopyDiagnosticsBase extends CopyLifecycleBase {
 
   /** Clears the error boundary and retries the copy operation. */
   retry(): Promise<WarCopyResult> {
-    return getRetry(getCopyButtonHost(this));
+    return applyRetry(getCopyButtonHost(this));
   }
 
   /** Returns a complete, serialisable state snapshot for tests. */
@@ -156,7 +156,7 @@ export class CopyDiagnosticsBase extends CopyLifecycleBase {
     detail: unknown,
     options?: EventInit,
   ): boolean {
-    return getRecordAndEmit(getCopyButtonHost(this), name, detail, options);
+    return emitRecordedEvent(getCopyButtonHost(this), name, detail, options);
   }
 
   protected syncObservers(): void {

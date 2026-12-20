@@ -38,7 +38,7 @@ export interface DefineWarCopyButtonOptions {
  * - Emits a clear diagnostic warning instead of crashing when another constructor owns the tag.
  * - Rejects invalid tag names lacking a hyphen.
  */
-export function getDefineWarCopyButton(
+export function applyCopyButtonDefinition(
   tagName = 'war-copy-button',
   options: DefineWarCopyButtonOptions = {},
 ): string {
@@ -83,12 +83,12 @@ export function getDefineWarCopyButton(
 }
 
 
-/** Registers `WarCopyButton` under a prefix (`${prefix}-copy-button`) or scoped registry. */
-export function getRegisterCopyButton({
+/** Registers the copy button for a framework. */
+export function applyCopyButtonRegistration({
   prefix = 'war',
   registry,
 }: { prefix?: string; registry?: CustomElementRegistry } = {}): string {
-  return getDefineWarCopyButton(`${prefix}-copy-button`, { registry });
+  return applyCopyButtonDefinition(`${prefix}-copy-button`, { registry });
 }
 
 

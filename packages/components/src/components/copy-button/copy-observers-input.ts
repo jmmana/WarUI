@@ -149,7 +149,7 @@ export type WarCopyDataState =
  * Safely validates arbitrary input without ever throwing on null, undefined,
  * NaN, Infinity or extreme values.
  */
-export function getValidateCopyInput(value: unknown): {
+export function computeInputValidation(value: unknown): {
   valid: boolean;
   empty: boolean;
   text: string;

@@ -1,6 +1,6 @@
 import {
-  getCopy,
-  getStartCopy,
+  applyCopy,
+  applyCopyStart,
   getActiveMask,
   isSensitiveFor,
   getActiveFormat,
@@ -18,11 +18,11 @@ import type {
 import { getCopyButtonHost } from './copy-button-host.js';
 import type { WarCopyItem, WarCopyMask } from './copy-security.js';
 import {
-  getExecutePlanAndWrite,
+  applyPlanWrite,
   applyHookOverride,
-  getInvokeBeforeCopy,
+  handleBeforeCopy,
 } from './copy-hooks.js';
-import { getPlan, getCharLimit, getByteLimit, getPlanImage } from './copy-plan.js';
+import { computePlan, getCharLimit, getByteLimit, computePlanImage } from './copy-plan.js';
 import { getFail, getErrorMessage, emitNotification, emitSpokenMessage } from './copy-outcome.js';
 import { dispatchAndWrite } from './copy-write-clipboard.js';
 import { handleSuccess } from './copy-outcome.js';
@@ -39,7 +39,7 @@ export class CopyPipelineBase extends CopyFeedbackBase {
    * this from a user gesture.
    */
   copy(targetItem?: string | number): Promise<WarCopyResult> {
-    return getCopy(getCopyButtonHost(this), targetItem);
+    return applyCopy(getCopyButtonHost(this), targetItem);
   }
 
   protected startCopy(itemOverride?: {
@@ -47,7 +47,7 @@ export class CopyPipelineBase extends CopyFeedbackBase {
     key: string;
     index: number;
   }): Promise<WarCopyResult> {
-    return getStartCopy(getCopyButtonHost(this), itemOverride);
+    return applyCopyStart(getCopyButtonHost(this), itemOverride);
   }
 
   protected activeMask(item?: WarCopyItem): WarCopyMask {
@@ -75,7 +75,7 @@ export class CopyPipelineBase extends CopyFeedbackBase {
     key: string;
     index: number;
   }): Promise<WarCopyResult> {
-    return getExecutePlanAndWrite(getCopyButtonHost(this), itemOverride);
+    return applyPlanWrite(getCopyButtonHost(this), itemOverride);
   }
 
   protected applyHookOverride(
@@ -94,7 +94,7 @@ export class CopyPipelineBase extends CopyFeedbackBase {
   }
 
   protected invokeBeforeCopy(plan: Plan, fmt: WarCopyFormat): Later<Plan> {
-    return getInvokeBeforeCopy(getCopyButtonHost(this), plan, fmt);
+    return handleBeforeCopy(getCopyButtonHost(this), plan, fmt);
   }
 
   protected dispatchAndWrite(
@@ -149,10 +149,10 @@ export class CopyPipelineBase extends CopyFeedbackBase {
 
   /** Builds what to write. Synchronous sources produce plain strings. */
   protected plan(item?: WarCopyItem): Plan {
-    return getPlan(getCopyButtonHost(this), item);
+    return computePlan(getCopyButtonHost(this), item);
   }
 
   protected planImage(): Plan {
-    return getPlanImage(getCopyButtonHost(this));
+    return computePlanImage(getCopyButtonHost(this));
   }
 }

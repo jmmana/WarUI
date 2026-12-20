@@ -4,8 +4,8 @@ import { safeHref, fromNestedControl, groupOf } from './card-interaction.js';
 import type { WarCard } from './war-card.js';
 import { cardClock, type CardPerf } from './card-reliability.js';
 
-/** Executes ensureId for WarCard. */
-export function getEnsureId(host: CardHost): string {
+/** Returns the card id, assigning the generated one when missing. */
+export function resolveCardId(host: CardHost): string {
   if (!host.id) host.id = host.uid;
   return host.id;
 }

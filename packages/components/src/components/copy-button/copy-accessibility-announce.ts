@@ -143,8 +143,8 @@ export function getItemState(host: CopyButtonHost): WarCopyItemState {
     role,
   };
 }
-/** Executes takeSnapshot for WarCopyButton. */
-export function getTakeSnapshot(host: CopyButtonHost): WarCopyA11ySnapshot {
+/** Creates a snapshot of the accessibility state. */
+export function createA11ySnapshot(host: CopyButtonHost): WarCopyA11ySnapshot {
   const valueText = host.isSensitive() ? '' : host.previewSourceText();
   return {
     name: host.accessibleName,

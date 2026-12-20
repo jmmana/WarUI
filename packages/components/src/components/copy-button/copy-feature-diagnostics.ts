@@ -70,8 +70,8 @@ export function handleCapturedError(
     retryCount: host.boundaryError.retryCount,
   });
 }
-/** Executes retry for WarCopyButton. */
-export function getRetry(host: CopyButtonHost): Promise<WarCopyResult> {
+/** Retries the last failed copy and returns the result. */
+export function applyRetry(host: CopyButtonHost): Promise<WarCopyResult> {
   host.boundaryError = {
     ...host.boundaryError,
     hasError: false,
@@ -156,8 +156,8 @@ export function getReplaySeed(
   }
   return host.diagnostics({ seed });
 }
-/** Executes recordAndEmit for WarCopyButton. */
-export function getRecordAndEmit(
+/** Records an event in the log and emits it. */
+export function emitRecordedEvent(
   host: CopyButtonHost,
   name: string,
   detail: unknown,

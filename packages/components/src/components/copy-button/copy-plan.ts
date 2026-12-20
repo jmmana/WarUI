@@ -21,8 +21,8 @@ export function getByteLimit(host: CopyButtonHost): number {
     ? host.maxBytes
     : DEFAULT_MAX_BYTES;
 }
-/** Executes plan for WarCopyButton. */
-export function getPlan(host: CopyButtonHost, item?: WarCopyItem): Plan {
+/** Computes the copy plan for the button or an item. */
+export function computePlan(host: CopyButtonHost, item?: WarCopyItem): Plan {
   const fmt = host.activeFormat(item);
   if (!item && fmt === 'image') return host.planImage();
   host.lastDataSummary = undefined;
@@ -52,8 +52,8 @@ export function getPlan(host: CopyButtonHost, item?: WarCopyItem): Plan {
     html: finished.html,
   };
 }
-/** Executes planImage for WarCopyButton. */
-export function getPlanImage(host: CopyButtonHost): Plan {
+/** Computes the copy plan for an image source. */
+export function computePlanImage(host: CopyButtonHost): Plan {
   const source = host.image;
   if (!source) throw new CopyFailure('missing-target');
   const check = (blob: Blob): Blob => {

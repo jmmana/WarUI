@@ -204,8 +204,8 @@ const TOKEN_NAME_RE = /^--[a-z][a-z0-9-]*$/i;
 const UNSAFE_CSS_VALUE_RE = /[;{}<>]/;
 
 
-/** Sanitizes a custom-property map and serializes it into a CSS rule block. */
-export function getTokensToCss(
+/** Formats theme tokens as a CSS rule for the selector. */
+export function formatTokensCss(
   selector: string,
   tokens: Readonly<Record<string, string>>,
 ): string {

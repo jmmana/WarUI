@@ -1,7 +1,7 @@
-import { type LargeDataOptions, type WarCopyDataSummary, getSummarizeLargeData, type WarCopySamplingMethod } from './copy-perf-tracker.js';
+import { type LargeDataOptions, type WarCopyDataSummary, computeLargeDataSummary, type WarCopySamplingMethod } from './copy-perf-tracker.js';
 
-/** Summarises a multi-line or very long string using the same accuracy rules. */
-export function getSummarizeLargeText(
+/** Computes a shortened text of large content and its summary. */
+export function computeLargeTextSummary(
   text: string,
   options: LargeDataOptions,
 ): { text: string; summary: WarCopyDataSummary } {
@@ -10,7 +10,7 @@ export function getSummarizeLargeText(
   }
   const lines = text.split(/\r?\n/);
   if (lines.length > 1) {
-    const { items, summary } = getSummarizeLargeData(lines, options);
+    const { items, summary } = computeLargeDataSummary(lines, options);
     return { text: items.join('\n'), summary };
   }
   const maxPoints =

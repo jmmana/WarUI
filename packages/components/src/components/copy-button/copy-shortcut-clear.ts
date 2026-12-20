@@ -56,8 +56,8 @@ export function syncShortcut(host: CopyButtonHost): void {
   doc.addEventListener('keydown', listener);
   host.stopShortcutWatch = () => doc.removeEventListener('keydown', listener);
 }
-/** Executes safeEmit for WarCopyButton. */
-export function getSafeEmit<T>(
+/** Emits an event without letting a listener error escape. */
+export function emitSafeEvent<T>(
   host: CopyButtonHost,
   name: string,
   detail: T,
