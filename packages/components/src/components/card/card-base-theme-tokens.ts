@@ -1,10 +1,5 @@
-import type {
-  CardTokenReport,
-  WarCardDensity,
-  BrandOptions,
-  CardTokenInfo,
-} from './card-theme.js';
-import { syncTheme, getEffectiveDensity, syncOwnTokens, applyBrandTokens, getControlMode, getHydrated, applyExpand, applyCollapse, toggleExpanded, setExpanded, applyExpanded, syncQueued } from './card-theme-expansion.js';
+import type { CardTokenReport, BrandOptions, CardTokenInfo } from './card-theme.js';
+import { applyBrandTokens, getControlMode, getHydrated, applyExpand, applyCollapse, toggleExpanded, setExpanded } from './card-theme-expansion.js';
 import { getCardHost } from './card-host.js';
 import { getValidationMessages, getValidationMessage, updateValidation, applyBrandTokensClear, getTokenReport, getInspectTokens } from './card-theme-expansion.js';
 import { CardReliabilityStateBase } from './card-base-reliability-state.js';
@@ -26,24 +21,6 @@ export class CardThemeTokensBase extends CardReliabilityStateBase {
   protected brandResult: CardTokenReport | undefined;
 
   protected mapResult: CardTokenReport | undefined;
-
-  /**
-   * Maps `theme` onto the WarUI tokens of this card by setting
-   * `data-war-theme` on the host. It only touches that attribute, so a
-   * scheme switch repaints without rendering or layout work.
-   */
-  protected syncTheme(): void {
-    syncTheme(getCardHost(this));
-  }
-
-  protected get effectiveDensity(): WarCardDensity {
-    return getEffectiveDensity(getCardHost(this));
-  }
-
-  /** Writes the token map and the brand package (the package wins) onto the host and removes what is no longer set. */
-  protected syncOwnTokens(): void {
-    syncOwnTokens(getCardHost(this));
-  }
 
   /**
    * Applies a token package (`{ background: '#123', '--war-card-radius': '12px' }`)
@@ -91,14 +68,6 @@ export class CardThemeTokensBase extends CardReliabilityStateBase {
    */
   protected setExpanded(next: boolean, immediate = false): void {
     setExpanded(getCardHost(this), next, immediate);
-  }
-
-  protected applyExpanded(next: boolean, since?: number): void {
-    applyExpanded(getCardHost(this), next, since);
-  }
-
-  protected syncQueued(): void {
-    syncQueued(getCardHost(this));
   }
 
   /** Messages shown by a validation card: those of the linked controls, then `validationErrors`. */

@@ -22,6 +22,12 @@ import { WarUIConfig } from '../../base/war-ui-config.js';
 import { uniqueMessages } from './card-integration.js';
 import type { WarCard } from './war-card.js';
 import { contentSummary } from './card-group.js';
+import { handleFailure } from './card-content-phase-tabs.js';
+import { renderName } from './card-announce-format-menu.js';
+import { syncDimensions } from './card-media-render.js';
+import { applyFlash, focusInside } from './card-selection-announce.js';
+import { handleAfterUpdate, applyReliabilityPreparation, updateReliability } from './card-reliability-animation.js';
+import { syncValidationMessages, applyInitialExpanded } from './card-input-events.js';
 
 /** Computes resources for WarCard. */
 export function getResources(host: CardHost): CardResourceReport {
@@ -107,7 +113,7 @@ export function applyBrandTokens(
   const { entries, report } = planBrand(tokens, options);
   if (report.ok) host.brand = entries;
   host.brandResult = report;
-  host.syncOwnTokens();
+  syncOwnTokens(host);
   return report;
 }
 /** Computes controlMode for WarCard. */
@@ -142,17 +148,17 @@ export function setExpanded(
   immediate = false,
 ): void {
   if (!host.collapsible) return;
-  if (!next && cardScheduler.dequeue(host)) host.syncQueued();
+  if (!next && cardScheduler.dequeue(host)) syncQueued(host);
   if (host.expanded === next) return;
   if (next && !immediate && cardScheduler.limit > 0) {
     const since = host.metricsOn ? host.time() : 0;
-    cardScheduler.request(host, () => host.applyExpanded(true, since), {
+    cardScheduler.request(host, () => applyExpanded(host, true, since), {
       now: since,
     });
-    host.syncQueued();
+    syncQueued(host);
     return;
   }
-  host.applyExpanded(next);
+  applyExpanded(host, next);
 }
 /** Executes applyExpanded for WarCard. */
 export function applyExpanded(
@@ -160,7 +166,7 @@ export function applyExpanded(
   next: boolean,
   since?: number,
 ): void {
-  host.syncQueued();
+  syncQueued(host);
   if (!host.isConnected || !host.collapsible || host.expanded === next) {
     cardScheduler.settle(host);
     return;
@@ -196,7 +202,7 @@ export function updateValidation(host: CardHost): void {
 export function applyBrandTokensClear(host: CardHost): void {
   host.brand = new Map();
   host.brandResult = undefined;
-  host.syncOwnTokens();
+  syncOwnTokens(host);
 }
 /** Computes tokenReport for WarCard. */
 export function getTokenReport(host: CardHost): {
@@ -217,10 +223,10 @@ export function willUpdate(
   changed: Map<PropertyKey, unknown>,
 ): void {
   try {
-    host.prepare(changed);
-    host.prepareReliability(changed);
+    applyPreparation(host, changed);
+    applyReliabilityPreparation(host, changed);
   } catch (error) {
-    host.fail('render', error);
+    handleFailure(host, 'render', error);
   }
 }
 /** Executes updated for WarCard. */
@@ -233,10 +239,10 @@ export function updated(
     return;
   }
   try {
-    host.afterUpdate(changed);
-    host.updateReliability(changed);
+    handleAfterUpdate(host, changed);
+    updateReliability(host, changed);
   } catch (error) {
-    host.fail('render', error);
+    handleFailure(host, 'render', error);
     cardScheduler.settle(host);
   }
 }
@@ -245,7 +251,7 @@ export function applyPreparation(
   host: CardHost,
   changed: Map<PropertyKey, unknown>,
 ): void {
-  if (!host.hasUpdated) host.adoptInitialExpanded();
+  if (!host.hasUpdated) applyInitialExpanded(host);
   else if (changed.has('expanded') && typeof host.expanded !== 'boolean')
     host.expanded =
       host.expanded === undefined || host.expanded === null
@@ -256,13 +262,13 @@ export function applyPreparation(
 
 /** Handles has for prepare. */
 function handleHas(changed: Map<PropertyKey, unknown>, host: CardHost) {
-  if (changed.has('validationErrors')) host.syncValidationMessages();
-  if (changed.has('theme')) host.syncTheme();
+  if (changed.has('validationErrors')) syncValidationMessages(host);
+  if (changed.has('theme')) syncTheme(host);
   if (changed.has('tokenMap')) {
     const { entries, report } = planTokenMap(host.tokenMap);
     host.mapped = entries;
     host.mapResult = host.tokenMap ? report : undefined;
-    host.syncOwnTokens();
+    syncOwnTokens(host);
   }
   if (changed.has('mediaSrc') ||
     changed.has('mediaSrcset') ||
@@ -271,23 +277,23 @@ function handleHas(changed: Map<PropertyKey, unknown>, host: CardHost) {
   if (changed.has('avatar')) host.avatarFailed = false;
   if (changed.has('expanded') && !host.expanded && host.hasUpdated) {
     const body = host.shadowRoot?.querySelector('[part~="body"]');
-    host.focusWasInBody = !!body && host.focusInside(body);
+    host.focusWasInBody = !!body && focusInside(host, body);
   }
   if (host.liveUpdates &&
     host.initialized &&
     (changed.has('heading') || changed.has('subtitle') || changed.has('body'))) {
     const message = host.i18n.message('cardContentUpdated', {
-      title: host.displayName(),
+      title: renderName(host),
       text: contentSummary(host),
     });
     host.announcement =
       message === host.announcement ? `${message}\u200b` : message;
-    host.flash(false);
+    applyFlash(host, false);
   }
   if (changed.has('actionResult')) host.actions.syncResult();
   if (changed.has('titleLines') ||
     changed.has('bodyLines') ||
     changed.has('lineClamp'))
     host.clampExpanded = false;
-  host.syncDimensions();
+  syncDimensions(host);
 }

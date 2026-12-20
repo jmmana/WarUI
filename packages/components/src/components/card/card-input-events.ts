@@ -3,6 +3,8 @@ import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { safeHref, fromNestedControl, groupOf } from './card-interaction.js';
 import type { WarCard } from './war-card.js';
 import { cardClock, type CardPerf } from './card-reliability.js';
+import { hasContext } from './card-announce-format-menu.js';
+import { handleCardActivate } from './card-content-phase-tabs.js';
 
 /** Returns the card id, assigning the generated one when missing. */
 export function resolveCardId(host: CardHost): string {
@@ -63,7 +65,7 @@ export function syncValidationBinding(host: CardHost): void {
   else {
     host.validation.unbind();
     host.validation.entries = [];
-    host.syncValidationMessages();
+    syncValidationMessages(host);
   }
 }
 /** Computes working for WarCard. */
@@ -72,7 +74,7 @@ export function getWorking(host: CardHost): boolean {
 }
 /** Computes blocked for WarCard. */
 export function getBlocked(host: CardHost): boolean {
-  return host.disabled || host.working;
+  return host.disabled || getWorking(host);
 }
 /** Computes actionable for WarCard. */
 export function getActionable(host: CardHost): boolean {
@@ -105,7 +107,7 @@ export function handleKey(host: CardHost, event: KeyboardEvent): void {
   if (event.altKey && host.reorderable && host.reorderKey(event)) return;
   if (
     (key === 'ContextMenu' || (key === 'F10' && event.shiftKey)) &&
-    host.hasContext()
+    hasContext(host)
   ) {
     event.preventDefault();
     host.openMenu(undefined, undefined);
@@ -113,7 +115,7 @@ export function handleKey(host: CardHost, event: KeyboardEvent): void {
   }
   if (
     host.actionable &&
-    !host.working &&
+    !getWorking(host) &&
     (key === 'Enter' || (key === ' ' && !host.linkTarget))
   ) {
     event.preventDefault();
@@ -143,7 +145,7 @@ export function handleClick(host: CardHost, event: MouseEvent): void {
   }
   const newTab =
     !host.viaKey && (event.ctrlKey || event.metaKey || event.shiftKey);
-  host.activateCard(host.viaKey ? 'keyboard' : 'pointer', newTab);
+  handleCardActivate(host, host.viaKey ? 'keyboard' : 'pointer', newTab);
 }
 /** Handles onAuxClick callback for WarCard. */
 export function handleAuxClick(host: CardHost, event: MouseEvent): void {
@@ -175,7 +177,7 @@ export function handlePointerDown(host: CardHost, event: PointerEvent): void {
     host.pressTimer = undefined;
     host.suppressClick = true;
     host.emit('long-press', { x: host.pressX, y: host.pressY });
-    if (host.hasContext()) host.openMenu(host.pressX, host.pressY);
+    if (hasContext(host)) host.openMenu(host.pressX, host.pressY);
   }, host.longPressDelay);
 }
 /** Handles onPointerMove callback for WarCard. */
@@ -193,7 +195,7 @@ export function handlePressCancel(host: CardHost): void {
 }
 /** Handles onContextMenu callback for WarCard. */
 export function handleContextMenu(host: CardHost, event: MouseEvent): void {
-  if (host.blocked || !host.hasContext() || fromNestedControl(event, host))
+  if (host.blocked || !hasContext(host) || fromNestedControl(event, host))
     return;
   event.preventDefault();
   host.openMenu(event.clientX, event.clientY);
