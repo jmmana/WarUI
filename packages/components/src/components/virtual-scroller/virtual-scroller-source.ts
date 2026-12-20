@@ -1,17 +1,49 @@
-import { requestSourceBlock, type SourceRequestHost } from './virtual-scroller-source-request.js';
-import type {
-  Block,
-  VirtualScrollerSourceOptions,
-  WarVirtualScrollerBlockStatus,
-} from './virtual-scroller-source-types.js';
+export type WarVirtualScrollerBlockStatus =
+  'empty' | 'loading' | 'loaded' | 'error' | 'stale';
 
-export type {
-  WarVirtualScrollerBlockStatus,
-  WarVirtualScrollerRangeRequest,
-  WarVirtualScrollerRangeResponse,
-  WarVirtualScrollerFetchRange,
-  VirtualScrollerSourceOptions,
-} from './virtual-scroller-source-types.js';
+/** What a range provider is asked for. */
+export interface WarVirtualScrollerRangeRequest {
+  start: number;
+  end: number;
+  signal: AbortSignal;
+  /** The cursor that ended the block before this one, in cursor mode. */
+  cursor?: unknown;
+}
+
+/** What a range provider can answer: rows, or rows with the total and a cursor. */
+export type WarVirtualScrollerRangeResponse =
+  unknown[] | { items: unknown[]; total?: number; cursor?: unknown };
+
+export type WarVirtualScrollerFetchRange = (
+  request: WarVirtualScrollerRangeRequest,
+) => Promise<WarVirtualScrollerRangeResponse>;
+
+interface Block {
+  status: WarVirtualScrollerBlockStatus;
+  items: unknown[];
+  lastAccessed: number;
+  attempts: number;
+  abort?: AbortController;
+  timer?: ReturnType<typeof setTimeout>;
+}
+
+/** The options a block source reads from its owner on every use. */
+export interface VirtualScrollerSourceOptions {
+  fetchRange: WarVirtualScrollerFetchRange;
+  blockSize: number;
+  maxCachedBlocks: number;
+  policy: 'lru' | 'distance';
+  maxConcurrent: number;
+  prefetch: number;
+  debounce: number;
+  debounceMode: 'time' | 'velocity';
+  velocityThreshold: number;
+  retryAttempts: number;
+  retryBase: number;
+  retryMax: number;
+  paused: boolean;
+  cursor: boolean;
+}
 
 /** Loads a list in blocks: cache, concurrency, cancellation, retry and eviction. */
 export class VirtualScrollerSource {
@@ -118,7 +150,81 @@ export class VirtualScrollerSource {
   }
 
   private load(n: number): void {
-    requestSourceBlock(this as unknown as SourceRequestHost, n);
+    const o = this.options();
+    const size = this.size;
+    const start = n * size;
+    const end =
+      this.total === null ? start + size : Math.min(this.total, start + size);
+    const block = this.blocks.get(n) ?? {
+      status: 'empty' as const,
+      items: [],
+      lastAccessed: 0,
+      attempts: 0,
+    };
+    const keep = block.status === 'stale';
+    block.status = keep ? 'stale' : 'loading';
+    block.abort = new AbortController();
+    this.blocks.set(n, block);
+    this.inFlight++;
+    this.peak = Math.max(this.peak, this.inFlight);
+    this.requests++;
+    const { signal } = block.abort;
+    this.emit('requeststart', { start, end });
+    void Promise.resolve()
+      .then(() =>
+        o.fetchRange({ start, end, signal, cursor: this.cursors.get(n) }),
+      )
+      .then((response) => {
+        this.inFlight--;
+        if (signal.aborted) return;
+        const items = Array.isArray(response) ? response : response.items;
+        if (!Array.isArray(response)) {
+          if (typeof response.total === 'number') this.total = response.total;
+          if (response.cursor !== undefined)
+            this.cursors.set(n + 1, response.cursor);
+        }
+        if (items.length < end - start) {
+          if (this.total === null || items.length === 0)
+            this.total = start + items.length;
+          else
+            this.emit('warning', {
+              code: 'short-block',
+              message: `block ${n} returned ${items.length} of ${end - start} rows`,
+            });
+        }
+        block.items = items;
+        this.done = true;
+        block.status = 'loaded';
+        block.attempts = 0;
+        block.lastAccessed = ++this.tick;
+        this.emit('requestend', { start, end });
+        this.evict();
+        this.changed();
+        this.pump();
+      })
+      .catch((error: unknown) => {
+        this.inFlight--;
+        if (signal.aborted) return;
+        block.status = 'error';
+        block.attempts++;
+        this.emit('rangefailed', {
+          start,
+          end,
+          error,
+          attempt: block.attempts,
+        });
+        if (block.attempts <= o.retryAttempts) {
+          const delay = Math.min(
+            o.retryMax,
+            o.retryBase * 2 ** (block.attempts - 1) +
+              Math.random() * o.retryBase * 0.25,
+          );
+          block.timer = setTimeout(() => this.load(n), delay);
+        }
+        this.changed();
+        this.pump();
+      });
+    this.changed();
   }
 
   /** Aborts one request; its rows are discarded even if they arrive. */
