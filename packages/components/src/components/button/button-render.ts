@@ -16,7 +16,6 @@ function renderPart(button: WarButton, name: string, ...args: unknown[]): unknow
  * Renders the slotted content of the button: icons, label, description, badge and dot.
  * @exception Core exception: composes the feature parts into the slots of the first template.
  */
-/* : icons, label, description, badge and dot. */
 export function renderButtonContents(button: WarButton): unknown {
   return (
     featureModule<typeof RenderContent>(button, 'renderContent')?.render(button) ??
