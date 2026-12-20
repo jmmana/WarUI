@@ -1,7 +1,9 @@
-import type { WarDataViewLoadState, WarDataViewQuery, WarDataViewItem, WarDataViewProvider } from './types.js';
+import type { WarDataViewCacheStore, WarDataViewLoadState, WarDataViewQuery, WarDataViewItem, WarDataViewProvider } from './types.js';
 import { normalizeError } from './errors.js';
 
-export type H = any;
+import type { DataViewHost } from './data-view-host.js';
+
+export type H = DataViewHost;
 
 interface RequestRun {
   controller: AbortController;
@@ -20,7 +22,7 @@ const stableKey = (query: WarDataViewQuery): string => {
 function serveFromCache(
   host: H,
   cacheKey: string,
-  store: Map<string, { items: WarDataViewItem[]; at: number }>,
+  store: WarDataViewCacheStore,
 ): 'fresh' | 'stale' | undefined {
   const hit = store.get(cacheKey);
   if (!hit) return undefined;
@@ -67,7 +69,7 @@ function waitRetryDelay(signal: AbortSignal, delay: number): Promise<void> {
 /** Accepts resolved rows and caches them under the query key. */
 function storeRows(
   host: H,
-  store: Map<string, { items: WarDataViewItem[]; at: number }>,
+  store: WarDataViewCacheStore,
   cacheKey: string | undefined,
   rows: WarDataViewItem[],
 ): void {

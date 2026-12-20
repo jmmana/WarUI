@@ -44,8 +44,8 @@ export function zipStored(files: Record<string, string>): Uint8Array {
     (v >>> 16) & 255,
     (v >>> 24) & 255,
   ];
-  let size;
-  ({ size, offset } = computeSize(files, u32, u16, parts, central, offset));
+  const { size, offset: endOffset } = computeSize(files, u32, u16, parts, central, offset);
+  offset = endOffset;
   const end = new Uint8Array([
     ...u32(0x06054b50),
     ...u16(0),

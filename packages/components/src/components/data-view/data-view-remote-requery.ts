@@ -88,11 +88,8 @@ export function visible(
 ): [WarDataViewKey, WarDataViewItem][] {
   let entries = [...host.keyed];
   if (host.mode === 'server') return entries;
-  let needle;
-  let fieldList;
-  let trimmed;
-  let fold;
-  ({ needle, fieldList, trimmed, fold, entries } = computeFold(host, entries));
+  const { needle, fieldList, trimmed, fold, entries: folded } = computeFold(host, entries);
+  entries = folded;
   if (needle)
     entries = searchEntries(host, entries, { needle, fieldList, trimmed, fold });
   const expression = host.remoteOperations.filter

@@ -143,8 +143,8 @@ export async function exportDataAsync(
 
 
 /** Computes source for exportDataAsync. */
-async function computeSource(options: WarDataViewAsyncExportOptions, host: any, chunk: number, controller: AbortController, outer: AbortSignal | undefined, cancelled: (done: number, total: number) => never) {
-  const source = options.source ?? host.stateOptions?.exportSource;
+async function computeSource(options: WarDataViewAsyncExportOptions, host: Host, chunk: number, controller: AbortController, outer: AbortSignal | undefined, cancelled: (done: number, total: number) => never) {
+  const source = options.source ?? (host.stateOptions?.exportSource as WarDataViewExportSource | undefined);
   const local = source ? [] : scopeItems(host, options.scope ?? 'view');
   const total = source ? source.total : local.length;
   const rows: unknown[][] = [];

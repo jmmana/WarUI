@@ -155,7 +155,7 @@ export function reorderKeydown(
 
 
 /** Computes rows for step for step. */
-function computeRowsForStep(host: ReorderHost, delta: number, key: {} | null) {
+function computeRowsForStep(host: ReorderHost, delta: number, key: Key | null) {
   const rows = rowsOf(host);
   const dir = delta < 0 ? -1 : 1;
   let to = indexOf(host, key as Key) + delta;

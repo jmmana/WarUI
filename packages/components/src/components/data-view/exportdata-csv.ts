@@ -1,4 +1,5 @@
-import type { WarDataViewExportContext, WarDataViewRowColumn } from './types.js';
+import type { DataViewHost } from './data-view-host.js';
+import type { WarDataViewExportContext, WarDataViewItem, WarDataViewRowColumn } from './types.js';
 import { dataViewFeatures } from './features.js';
 
 export interface WarDataViewCsvOptions {
@@ -26,7 +27,7 @@ export interface WarDataViewExportOptions {
     string,
     {
       header?: string;
-      value?: (row: any, ctx: WarDataViewExportContext) => unknown;
+      value?: (row: WarDataViewItem, ctx: WarDataViewExportContext) => unknown;
     }
   >;
   csvOptions?: WarDataViewCsvOptions;
@@ -70,7 +71,7 @@ export type WarDataViewExporter = (table: ExportTable) => {
 };
 
 
-export type Host = any;
+export type Host = DataViewHost;
 
 export const exporters = new Map<string, WarDataViewExporter>();
 
@@ -96,7 +97,9 @@ export function csvField(
         ? value.toISOString()
         : typeof value === 'object'
           ? JSON.stringify(value)
-          : String(value);
+          : typeof value === 'string'
+            ? value
+            : (value as { toString(): string }).toString();
   if (options.escapeFormulas !== false && /^[=+\-@\t\r]/.test(text))
     text = `'${text}`;
   const quote =
@@ -112,9 +115,9 @@ export function scopeItems(host: Host, scope: string): Record<string, unknown>[]
   if (scope === 'selection')
     return host.selectedKeys
       .map((key: string | number) => host.getItemByKey(key))
-      .filter(Boolean);
+      .filter((item): item is WarDataViewItem => item !== undefined);
   if (scope === 'all' && Array.isArray(host.data)) return [...host.data];
-  return host.visible().map(([, item]: [unknown, any]) => item);
+  return host.visible().map(([, item]: [unknown, WarDataViewItem]) => item);
 }
 
 
@@ -131,7 +134,7 @@ function pickColumns(
     ? wanted.map((field) => all.find((c) => c.field === field) ?? { field })
     : wanted === 'all'
       ? all
-      : ((host.shownColumns?.() as WarDataViewRowColumn[]) ?? all);
+      : (host.shownColumns?.() ?? all);
   const fallback: WarDataViewRowColumn[] = base.length
     ? base
     : Object.keys(scopeItems(host, 'view')[0] ?? {}).map((field) => ({
@@ -170,7 +173,7 @@ export function buildTable(
       if (mapped) return mapped(item, context);
       if (column.exportValue) return column.exportValue(item, context);
       if (values === 'formatted' && column.format) {
-        const text = dataViewFeatures.formatValue?.(host, item, column);
+        const text = dataViewFeatures.formatValue?.(host as never, item, column);
         if (typeof text === 'string') return text;
       }
       return item[column.field];

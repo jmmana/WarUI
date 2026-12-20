@@ -183,7 +183,7 @@ export function renderEditorForm(
   const form = forms.get(host);
   const options = host.editing;
   if (!form || !options) return nothing;
-  const { mode, context, title, body }: { mode: string; context: WarDataViewEditorContext; title: string; body: any; } = computeMode(options, form, host);
+  const { mode, context, title, body }: { mode: string; context: WarDataViewEditorContext; title: string; body: TemplateResult; } = computeMode(options, form, host);
   return html`<div
     part="edit-form"
     role=${mode === 'dialog' ? 'dialog' : 'region'}

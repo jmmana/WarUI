@@ -142,7 +142,7 @@ function applyFacetBodyForFacetBody(shown: FacetOptionCount[], selected: string[
 }
 
 /** Applies facet body for facetBody. */
-function applyFacetBody(buckets: { count: number; dim: boolean; }[], peak: number, input: (name: "min" | "max") => any, invalid: boolean, ctx: FacetPanelContext, id: string): TemplateResult {
+function applyFacetBody(buckets: { count: number; dim: boolean; }[], peak: number, input: ReturnType<typeof computeInput>, invalid: boolean, ctx: FacetPanelContext, id: string): TemplateResult {
   return html`<div part="facet-body">
       ${buckets.length
       ? html`<div part="facet-histogram" aria-hidden="true">

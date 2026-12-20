@@ -18,7 +18,8 @@ this: H,
     const replaced: [WarDataViewKey, WarDataViewKey][] = [];
     saved.forEach((item, index) => {
       const next = this.key(item, index);
-      if (next !== keys[index]) replaced.push([keys[index], next]);
+      const previous = keys[index];
+      if (previous !== undefined && next !== previous) replaced.push([previous, next]);
     });
     if (this.optimistic) {
       for (const [from, to] of replaced)
@@ -55,9 +56,12 @@ this: H,
   for (const key of keys) this.chains.set(key, tail);
   try {
     const saved = await run;
-    saved.forEach((item, index) => this.baseline.set(keys[index], item));
+    saved.forEach((item, index) => {
+      const key = keys[index];
+      if (key !== undefined) this.baseline.set(key, item);
+    });
     this.localUpdate(
-      saved.filter((_, index) => (this.pending.get(keys[index]) ?? 0) <= 1),
+      saved.filter((_, index) => (this.pending.get(keys[index] as WarDataViewKey) ?? 0) <= 1),
       true,
     );
     this.settle('update', keys, 'commit');
@@ -177,7 +181,7 @@ this: H,
 }
 
 /** Computes error for bindStream. */
-function computeError(this: any, cause: unknown) {
+function computeError(this: H, cause: unknown) {
   this.emissions = [];
   const error = normalizeError(cause);
   this.onStreamError?.(error);
@@ -186,7 +190,7 @@ function computeError(this: any, cause: unknown) {
 }
 
 /** Applies bind stream for bindStream. */
-function applyBindStream(active: () => any, iterator: AsyncIterator<WarDataViewEmission, any, any>, observer: WarDataViewObserver) {
+function applyBindStream(active: () => boolean, iterator: AsyncIterator<WarDataViewEmission>, observer: WarDataViewObserver) {
   void (async () => {
     try {
       while (active()) {
