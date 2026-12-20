@@ -72,9 +72,9 @@ describe('range platform adapters', () => {
       ['stay-start', '2026-01-01'],
       ['stay-end', ''],
     ]);
-    expect(themeVariables({ accent: 'red', radius: '4px' })).toBe(
-      '--war-accent: red; --war-radius: 4px;',
-    );
+    expect(
+      themeVariables({ accent: 'var(--war-color-danger)', radius: '4px' }),
+    ).toBe('--war-accent: var(--war-color-danger); --war-radius: 4px;');
   });
 
   it('maps features to entries and meta frameworks to recipes', () => {

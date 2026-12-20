@@ -16,10 +16,13 @@ describe('war-gauge parts', () => {
     expect(countPart(vertical, 'track')).toBeGreaterThan(0);
   });
 
-  it.each(['arc', 'ring', 'radial'] as const)('draws a %s gauge', async (type) => {
-    const el = await makeGauge({ type: type as never, showNeedle: true });
-    expect(el.shadowRoot!.querySelector('svg')).not.toBeNull();
-  });
+  it.each(['arc', 'ring', 'radial'] as const)(
+    'draws a %s gauge',
+    async (type) => {
+      const el = await makeGauge({ type: type as never, showNeedle: true });
+      expect(el.shadowRoot!.querySelector('svg')).not.toBeNull();
+    },
+  );
 
   it('draws ticks, tick labels, markers and min/max labels', async () => {
     const el = await makeGauge({
@@ -95,8 +98,8 @@ describe('war-gauge parts', () => {
         { value: 60, label: 'b' },
       ] as never,
       gradientStops: [
-        { offset: 0, color: 'red' },
-        { offset: 1, color: 'green' },
+        { offset: 0, color: 'var(--war-color-danger)' },
+        { offset: 1, color: 'var(--war-color-success)' },
       ] as never,
     });
     expect(el.shadowRoot!.querySelector('svg')).not.toBeNull();
@@ -104,9 +107,9 @@ describe('war-gauge parts', () => {
 
   it('shows a tooltip on hover when enabled', async () => {
     const el = await makeGauge({ showTooltip: true });
-    el.shadowRoot!
-      .querySelector('[part~="base"]')!
-      .dispatchEvent(new PointerEvent('pointerenter'));
+    el.shadowRoot!.querySelector('[part~="base"]')!.dispatchEvent(
+      new PointerEvent('pointerenter'),
+    );
     await el.updateComplete;
     expect(countPart(el, 'tooltip')).toBe(1);
   });

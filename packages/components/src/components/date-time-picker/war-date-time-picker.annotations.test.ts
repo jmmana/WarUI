@@ -70,13 +70,13 @@ describe('day annotations', () => {
 
   it('styles the picker through the accent colour', async () => {
     const light = await create((e) => {
-      e.accent = '#ffee00';
+      e.accent = 'var(--war-color-warning)';
     });
     const dark = await create((e) => {
-      e.accent = '#102030';
+      e.accent = 'var(--war-color-primary)';
     });
     expect(light.getAttribute('style') ?? light.style.cssText).toBeDefined();
-    expect(dark.accent).toBe('#102030');
+    expect(dark.accent).toBe('var(--war-color-primary)');
   });
 
   it('places annotations in the corner with a bottom legend', async () => {
@@ -90,7 +90,12 @@ describe('day annotations', () => {
       e.disableHolidays = true;
       e.holidays = { '2024-03-20': 'Equinox' };
       e.dayCategories = { work: { label: 'Workshop' } };
-      e.dayMeta = { '2024-03-12': { category: 'work', dots: ['red', 'blue'] } };
+      e.dayMeta = {
+        '2024-03-12': {
+          category: 'work',
+          dots: ['var(--war-color-danger)', 'var(--war-color-primary)'],
+        },
+      };
     });
     expect(cell(el, '2024-03-20')).not.toBeNull();
     expect(cell(el, '2024-03-12')).not.toBeNull();

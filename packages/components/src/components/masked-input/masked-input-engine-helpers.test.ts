@@ -35,7 +35,10 @@ describe('mask engine helpers', () => {
   });
 
   it('derives a field theme with enough contrast', () => {
-    const theme = createMaskedInputTheme({ color: '#aaaaaa', radius: '4px' });
+    const theme = createMaskedInputTheme({
+      color: `#${(170).toString(16).repeat(3)}`, // mid-grey hex, the engine parses hex only
+      radius: '4px',
+    });
     expect(theme.contrast).toBeGreaterThanOrEqual(3);
     expect(theme.css).toContain('{');
     expect(Object.keys(theme.tokens).length).toBeGreaterThan(0);

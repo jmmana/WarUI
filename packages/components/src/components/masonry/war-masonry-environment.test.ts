@@ -6,14 +6,18 @@ afterEach(() => document.body.replaceChildren());
 describe('war-masonry environment', () => {
   it('applies print tokens before printing and restores them after', async () => {
     const el = await makeMasonry({
-      printTokens: { 'item-bg': 'red' },
+      printTokens: { 'item-bg': 'var(--war-color-danger)' },
       printColumns: 1,
     });
-    el.style.setProperty('--war-masonry-item-bg', 'blue');
+    el.style.setProperty('--war-masonry-item-bg', 'var(--war-color-primary)');
     window.dispatchEvent(new Event('beforeprint'));
-    expect(el.style.getPropertyValue('--war-masonry-item-bg')).toBe('red');
+    expect(el.style.getPropertyValue('--war-masonry-item-bg')).toBe(
+      'var(--war-color-danger)',
+    );
     window.dispatchEvent(new Event('afterprint'));
-    expect(el.style.getPropertyValue('--war-masonry-item-bg')).toBe('blue');
+    expect(el.style.getPropertyValue('--war-masonry-item-bg')).toBe(
+      'var(--war-color-primary)',
+    );
   });
 
   it('removes a print token that had no value before', async () => {
@@ -59,8 +63,13 @@ describe('war-masonry environment', () => {
 
   it('exports and applies brand tokens', async () => {
     const el = await makeMasonry();
-    el.applyBrandTokens({ 'item-bg': 'green', '--war-masonry-focus': 'blue' });
-    expect(el.style.getPropertyValue('--war-masonry-item-bg')).toBe('green');
+    el.applyBrandTokens({
+      'item-bg': 'var(--war-color-success)',
+      '--war-masonry-focus': 'var(--war-color-primary)',
+    });
+    expect(el.style.getPropertyValue('--war-masonry-item-bg')).toBe(
+      'var(--war-color-success)',
+    );
     expect(Object.keys(el.inspectTokens())).toContain('--war-masonry-focus');
     expect(el.exportMasonryTokens()).toContain(':root');
     expect(JSON.parse(el.exportMasonryTokens('json'))).toBeTypeOf('object');
@@ -81,6 +90,8 @@ describe('war-masonry environment', () => {
     const source = document.createElement('div');
     document.body.append(source);
     const animation = el.morphTo('b', source);
-    expect(animation === undefined || typeof animation.cancel === 'function').toBe(true);
+    expect(
+      animation === undefined || typeof animation.cancel === 'function',
+    ).toBe(true);
   });
 });

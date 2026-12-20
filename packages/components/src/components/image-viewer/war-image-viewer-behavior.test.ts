@@ -179,7 +179,7 @@ describe('war-image-viewer render', () => {
       ambient: true,
       watermark: 'Draft',
       ratio: 1.5,
-      background: '#000',
+      background: 'var(--war-color-surface)',
     });
     expect(v.shadowRoot!.querySelector('.ambient')).not.toBeNull();
     expect(v.shadowRoot!.querySelector('.mark')?.textContent).toBe('Draft');
