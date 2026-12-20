@@ -12,28 +12,6 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  label?: string;
-  gap?: string;
-  selectionMode?: 'none' | 'single' | 'multiple';
-  orientation?: 'both' | 'horizontal' | 'vertical';
-  respectReducedMotion?: boolean;
-  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
-  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
-  unstyled?: boolean;
-  exclusiveExpand?: boolean;
-  expandedId?: string;
-  controlled?: boolean;
-  focusExpanded?: boolean;
-  filter?: string;
-  predicate?: ((card: HTMLElement) => boolean) | undefined;
-  filterMode?: 'hide' | 'dim';
-  announceResults?: boolean;
-  sortBy?: string;
-  comparator?: ((a: HTMLElement, b: HTMLElement) => number) | undefined;
-  sortDirection?: 'asc' | 'desc';
-  animateSort?: boolean;
-  stagger?: 'none' | 'enter' | 'exit' | 'both' | '';
-  staggerDelay?: number;
   columns?: number;
   columnBreakpoints?: Array<{ minWidth: number; columns: number }>;
   virtual?: boolean;
@@ -56,10 +34,47 @@ type NativeElement = HTMLElement & {
     | undefined;
   loading?: boolean;
   emptyLabel?: string;
+  label?: string;
+  gap?: string;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  orientation?: 'both' | 'horizontal' | 'vertical';
+  respectReducedMotion?: boolean;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
+  exclusiveExpand?: boolean;
+  expandedId?: string;
+  controlled?: boolean;
+  focusExpanded?: boolean;
+  filter?: string;
+  predicate?: ((card: HTMLElement) => boolean) | undefined;
+  filterMode?: 'hide' | 'dim';
+  announceResults?: boolean;
+  sortBy?: string;
+  comparator?: ((a: HTMLElement, b: HTMLElement) => number) | undefined;
+  sortDirection?: 'asc' | 'desc';
+  animateSort?: boolean;
+  stagger?: 'none' | 'enter' | 'exit' | 'both' | '';
+  staggerDelay?: number;
 };
 
 export interface WarCardGroupProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'columns'
+  | 'columnBreakpoints'
+  | 'virtual'
+  | 'overscan'
+  | 'estimateSize'
+  | 'virtualHeight'
+  | 'items'
+  | 'renderItem'
+  | 'dragGroup'
+  | 'acceptDrop'
+  | 'persistState'
+  | 'storageKey'
+  | 'storage'
+  | 'loading'
+  | 'emptyLabel'
   | 'label'
   | 'gap'
   | 'selectionMode'
@@ -82,21 +97,6 @@ export interface WarCardGroupProps extends Omit<
   | 'animateSort'
   | 'stagger'
   | 'staggerDelay'
-  | 'columns'
-  | 'columnBreakpoints'
-  | 'virtual'
-  | 'overscan'
-  | 'estimateSize'
-  | 'virtualHeight'
-  | 'items'
-  | 'renderItem'
-  | 'dragGroup'
-  | 'acceptDrop'
-  | 'persistState'
-  | 'storageKey'
-  | 'storage'
-  | 'loading'
-  | 'emptyLabel'
   | 'onGroupExpansionChange'
   | 'onGroupSelectionChange'
   | 'onGroupFilter'
@@ -107,28 +107,6 @@ export interface WarCardGroupProps extends Omit<
   | 'onGroupPersist'
   | 'emptyContent'
 > {
-  label?: string;
-  gap?: string;
-  selectionMode?: 'none' | 'single' | 'multiple';
-  orientation?: 'both' | 'horizontal' | 'vertical';
-  respectReducedMotion?: boolean;
-  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
-  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
-  unstyled?: boolean;
-  exclusiveExpand?: boolean;
-  expandedId?: string;
-  controlled?: boolean;
-  focusExpanded?: boolean;
-  filter?: string;
-  predicate?: ((card: HTMLElement) => boolean) | undefined;
-  filterMode?: 'hide' | 'dim';
-  announceResults?: boolean;
-  sortBy?: string;
-  comparator?: ((a: HTMLElement, b: HTMLElement) => number) | undefined;
-  sortDirection?: 'asc' | 'desc';
-  animateSort?: boolean;
-  stagger?: 'none' | 'enter' | 'exit' | 'both' | '';
-  staggerDelay?: number;
   columns?: number;
   columnBreakpoints?: Array<{ minWidth: number; columns: number }>;
   virtual?: boolean;
@@ -151,6 +129,28 @@ export interface WarCardGroupProps extends Omit<
     | undefined;
   loading?: boolean;
   emptyLabel?: string;
+  label?: string;
+  gap?: string;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  orientation?: 'both' | 'horizontal' | 'vertical';
+  respectReducedMotion?: boolean;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
+  exclusiveExpand?: boolean;
+  expandedId?: string;
+  controlled?: boolean;
+  focusExpanded?: boolean;
+  filter?: string;
+  predicate?: ((card: HTMLElement) => boolean) | undefined;
+  filterMode?: 'hide' | 'dim';
+  announceResults?: boolean;
+  sortBy?: string;
+  comparator?: ((a: HTMLElement, b: HTMLElement) => number) | undefined;
+  sortDirection?: 'asc' | 'desc';
+  animateSort?: boolean;
+  stagger?: 'none' | 'enter' | 'exit' | 'both' | '';
+  staggerDelay?: number;
   onGroupExpansionChange?: (
     event: CustomEvent<{
       id: string;
@@ -208,6 +208,21 @@ export interface WarCardGroupProps extends Omit<
 export const WarCardGroup = forwardRef<HTMLElement, WarCardGroupProps>(
   function WarCardGroup(
     {
+      columns,
+      columnBreakpoints,
+      virtual,
+      overscan,
+      estimateSize,
+      virtualHeight,
+      items,
+      renderItem,
+      dragGroup,
+      acceptDrop,
+      persistState,
+      storageKey,
+      storage,
+      loading,
+      emptyLabel,
       label,
       gap,
       selectionMode,
@@ -230,21 +245,6 @@ export const WarCardGroup = forwardRef<HTMLElement, WarCardGroupProps>(
       animateSort,
       stagger,
       staggerDelay,
-      columns,
-      columnBreakpoints,
-      virtual,
-      overscan,
-      estimateSize,
-      virtualHeight,
-      items,
-      renderItem,
-      dragGroup,
-      acceptDrop,
-      persistState,
-      storageKey,
-      storage,
-      loading,
-      emptyLabel,
       onGroupExpansionChange,
       onGroupSelectionChange,
       onGroupFilter,
@@ -265,6 +265,22 @@ export const WarCardGroup = forwardRef<HTMLElement, WarCardGroupProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (columns !== undefined) node.columns = columns;
+      if (columnBreakpoints !== undefined)
+        node.columnBreakpoints = columnBreakpoints;
+      if (virtual !== undefined) node.virtual = virtual;
+      if (overscan !== undefined) node.overscan = overscan;
+      if (estimateSize !== undefined) node.estimateSize = estimateSize;
+      if (virtualHeight !== undefined) node.virtualHeight = virtualHeight;
+      if (items !== undefined) node.items = items;
+      if (renderItem !== undefined) node.renderItem = renderItem;
+      if (dragGroup !== undefined) node.dragGroup = dragGroup;
+      if (acceptDrop !== undefined) node.acceptDrop = acceptDrop;
+      if (persistState !== undefined) node.persistState = persistState;
+      if (storageKey !== undefined) node.storageKey = storageKey;
+      if (storage !== undefined) node.storage = storage;
+      if (loading !== undefined) node.loading = loading;
+      if (emptyLabel !== undefined) node.emptyLabel = emptyLabel;
       if (label !== undefined) node.label = label;
       if (gap !== undefined) node.gap = gap;
       if (selectionMode !== undefined) node.selectionMode = selectionMode;
@@ -288,22 +304,6 @@ export const WarCardGroup = forwardRef<HTMLElement, WarCardGroupProps>(
       if (animateSort !== undefined) node.animateSort = animateSort;
       if (stagger !== undefined) node.stagger = stagger;
       if (staggerDelay !== undefined) node.staggerDelay = staggerDelay;
-      if (columns !== undefined) node.columns = columns;
-      if (columnBreakpoints !== undefined)
-        node.columnBreakpoints = columnBreakpoints;
-      if (virtual !== undefined) node.virtual = virtual;
-      if (overscan !== undefined) node.overscan = overscan;
-      if (estimateSize !== undefined) node.estimateSize = estimateSize;
-      if (virtualHeight !== undefined) node.virtualHeight = virtualHeight;
-      if (items !== undefined) node.items = items;
-      if (renderItem !== undefined) node.renderItem = renderItem;
-      if (dragGroup !== undefined) node.dragGroup = dragGroup;
-      if (acceptDrop !== undefined) node.acceptDrop = acceptDrop;
-      if (persistState !== undefined) node.persistState = persistState;
-      if (storageKey !== undefined) node.storageKey = storageKey;
-      if (storage !== undefined) node.storage = storage;
-      if (loading !== undefined) node.loading = loading;
-      if (emptyLabel !== undefined) node.emptyLabel = emptyLabel;
       const handleonGroupExpansionChange = (event: Event) => {
         onGroupExpansionChange?.(
           event as CustomEvent<{

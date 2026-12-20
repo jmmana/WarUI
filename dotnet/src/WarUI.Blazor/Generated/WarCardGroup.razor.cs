@@ -19,6 +19,21 @@ public partial class WarCardGroup : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public double? Columns { get; set; }
+    [Parameter] public JsonElement? ColumnBreakpoints { get; set; }
+    [Parameter] public bool? Virtual { get; set; }
+    [Parameter] public double? Overscan { get; set; }
+    [Parameter] public double? EstimateSize { get; set; }
+    [Parameter] public string? VirtualHeight { get; set; }
+    [Parameter] public JsonElement? Items { get; set; }
+    [Parameter] public JsonElement? RenderItem { get; set; }
+    [Parameter] public string? DragGroup { get; set; }
+    [Parameter] public JsonElement? AcceptDrop { get; set; }
+    [Parameter] public bool? PersistState { get; set; }
+    [Parameter] public string? StorageKey { get; set; }
+    [Parameter] public JsonElement? Storage { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? EmptyLabel { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Gap { get; set; }
     [Parameter] public string? SelectionMode { get; set; }
@@ -41,21 +56,6 @@ public partial class WarCardGroup : IAsyncDisposable
     [Parameter] public bool? AnimateSort { get; set; }
     [Parameter] public JsonElement? Stagger { get; set; }
     [Parameter] public double? StaggerDelay { get; set; }
-    [Parameter] public double? Columns { get; set; }
-    [Parameter] public JsonElement? ColumnBreakpoints { get; set; }
-    [Parameter] public bool? Virtual { get; set; }
-    [Parameter] public double? Overscan { get; set; }
-    [Parameter] public double? EstimateSize { get; set; }
-    [Parameter] public string? VirtualHeight { get; set; }
-    [Parameter] public JsonElement? Items { get; set; }
-    [Parameter] public JsonElement? RenderItem { get; set; }
-    [Parameter] public string? DragGroup { get; set; }
-    [Parameter] public JsonElement? AcceptDrop { get; set; }
-    [Parameter] public bool? PersistState { get; set; }
-    [Parameter] public string? StorageKey { get; set; }
-    [Parameter] public JsonElement? Storage { get; set; }
-    [Parameter] public bool? Loading { get; set; }
-    [Parameter] public string? EmptyLabel { get; set; }
     [Parameter] public EventCallback<JsonElement> OnGroupExpansionChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnGroupSelectionChange { get; set; }
     [Parameter] public EventCallback<WarCardGroupGroupFilterDetail> OnGroupFilter { get; set; }
@@ -69,6 +69,16 @@ public partial class WarCardGroup : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["columns"] = Columns,
+        ["virtual"] = Virtual,
+        ["overscan"] = Overscan,
+        ["estimate-size"] = EstimateSize,
+        ["virtual-height"] = VirtualHeight,
+        ["drag-group"] = DragGroup,
+        ["persist-state"] = PersistState,
+        ["storage-key"] = StorageKey,
+        ["loading"] = Loading,
+        ["empty-label"] = EmptyLabel,
         ["label"] = Label,
         ["gap"] = Gap,
         ["selection-mode"] = SelectionMode,
@@ -88,16 +98,6 @@ public partial class WarCardGroup : IAsyncDisposable
         ["sort-direction"] = SortDirection,
         ["animate-sort"] = AnimateSort,
         ["stagger-delay"] = StaggerDelay,
-        ["columns"] = Columns,
-        ["virtual"] = Virtual,
-        ["overscan"] = Overscan,
-        ["estimate-size"] = EstimateSize,
-        ["virtual-height"] = VirtualHeight,
-        ["drag-group"] = DragGroup,
-        ["persist-state"] = PersistState,
-        ["storage-key"] = StorageKey,
-        ["loading"] = Loading,
-        ["empty-label"] = EmptyLabel,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -122,6 +122,21 @@ public partial class WarCardGroup : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["columns"] = Columns,
+            ["columnBreakpoints"] = ColumnBreakpoints,
+            ["virtual"] = Virtual,
+            ["overscan"] = Overscan,
+            ["estimateSize"] = EstimateSize,
+            ["virtualHeight"] = VirtualHeight,
+            ["items"] = Items,
+            ["renderItem"] = RenderItem,
+            ["dragGroup"] = DragGroup,
+            ["acceptDrop"] = AcceptDrop,
+            ["persistState"] = PersistState,
+            ["storageKey"] = StorageKey,
+            ["storage"] = Storage,
+            ["loading"] = Loading,
+            ["emptyLabel"] = EmptyLabel,
             ["label"] = Label,
             ["gap"] = Gap,
             ["selectionMode"] = SelectionMode,
@@ -144,21 +159,6 @@ public partial class WarCardGroup : IAsyncDisposable
             ["animateSort"] = AnimateSort,
             ["stagger"] = Stagger,
             ["staggerDelay"] = StaggerDelay,
-            ["columns"] = Columns,
-            ["columnBreakpoints"] = ColumnBreakpoints,
-            ["virtual"] = Virtual,
-            ["overscan"] = Overscan,
-            ["estimateSize"] = EstimateSize,
-            ["virtualHeight"] = VirtualHeight,
-            ["items"] = Items,
-            ["renderItem"] = RenderItem,
-            ["dragGroup"] = DragGroup,
-            ["acceptDrop"] = AcceptDrop,
-            ["persistState"] = PersistState,
-            ["storageKey"] = StorageKey,
-            ["storage"] = Storage,
-            ["loading"] = Loading,
-            ["emptyLabel"] = EmptyLabel,
         });
     }
 

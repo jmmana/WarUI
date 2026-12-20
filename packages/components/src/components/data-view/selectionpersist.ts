@@ -184,6 +184,11 @@ export function syncPersistence(host: PersistHost): void {
     written.set(host, text ?? '');
     return;
   }
+  computeModel(host, options);
+}
+
+/** Computes model for syncPersistence. */
+function computeModel(host: PersistHost, options: WarDataViewSelectionOptions) {
   const model = getSelectionModel(host as never);
   const text = (
     options.serializeSelection ??

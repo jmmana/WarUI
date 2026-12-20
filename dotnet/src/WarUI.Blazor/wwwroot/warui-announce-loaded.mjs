@@ -1,4 +1,4 @@
-import { i as e } from "./warui-features.mjs";
+import { a as e } from "./warui-features.mjs";
 import { t } from "./warui-get-button-live-region.mjs";
 import { n, t as r } from "./warui-get-button-string.mjs";
 // packages/components/dist/components/button/features/announce-loaded.js

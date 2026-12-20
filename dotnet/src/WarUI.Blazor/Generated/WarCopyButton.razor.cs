@@ -18,37 +18,70 @@ public partial class WarCopyButton : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public string? Value { get; set; }
-    [Parameter] public JsonElement? For { get; set; }
-    [Parameter] public string? From { get; set; }
-    [Parameter] public bool? AllowPassword { get; set; }
-    [Parameter] public string? Format { get; set; }
-    [Parameter] public string? Html { get; set; }
-    [Parameter] public bool? NoSanitize { get; set; }
-    [Parameter] public bool? RemoteImages { get; set; }
-    [Parameter] public JsonElement? Image { get; set; }
-    [Parameter] public string? Delimiter { get; set; }
-    [Parameter] public bool? NoFormulaGuard { get; set; }
-    [Parameter] public string? Strip { get; set; }
-    [Parameter] public bool? Trim { get; set; }
-    [Parameter] public string? Language { get; set; }
-    [Parameter] public string? Separator { get; set; }
-    [Parameter] public bool? Unique { get; set; }
-    [Parameter] public string? Url { get; set; }
-    [Parameter] public bool? CurrentUrl { get; set; }
-    [Parameter] public string? RemoveParams { get; set; }
-    [Parameter] public bool? KeepHash { get; set; }
-    [Parameter] public bool? CopySelection { get; set; }
-    [Parameter] public double? MaxLength { get; set; }
-    [Parameter] public double? MaxBytes { get; set; }
-    [Parameter] public double? Timeout { get; set; }
-    [Parameter] public bool? AllowEmpty { get; set; }
-    [Parameter] public bool? NoFallback { get; set; }
-    [Parameter] public string? Fallback { get; set; }
-    [Parameter] public JsonElement? Mask { get; set; }
-    [Parameter] public double? ClearAfter { get; set; }
-    [Parameter] public JsonElement? Confirm { get; set; }
-    [Parameter] public string? Shortcut { get; set; }
+    [Parameter] public JsonElement? Tokens { get; set; }
+    [Parameter] public bool? Isolate { get; set; }
+    [Parameter] public JsonElement? Values { get; set; }
+    [Parameter] public JsonElement? Rows { get; set; }
+    [Parameter] public JsonElement? Params { get; set; }
+    [Parameter] public JsonElement? GetValue { get; set; }
+    [Parameter] public JsonElement? Transform { get; set; }
+    [Parameter] public JsonElement? BeforeCopy { get; set; }
+    [Parameter] public JsonElement? Interaction { get; set; }
+    [Parameter] public JsonElement? Storage { get; set; }
+    [Parameter] public JsonElement? Clipboard { get; set; }
+    [Parameter] public JsonElement? ErrorMessages { get; set; }
+    [Parameter] public JsonElement? CustomPalette { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public JsonElement? LazyFeatureLoader { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? Date { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? UnitSystem { get; set; }
+    [Parameter] public JsonElement? NumericValue { get; set; }
+    [Parameter] public string? Bidi { get; set; }
+    [Parameter] public JsonElement? Abbreviate { get; set; }
+    [Parameter] public JsonElement? TruncateMiddle { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public string? LineHeight { get; set; }
+    [Parameter] public bool? SortValues { get; set; }
+    [Parameter] public JsonElement? Collator { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public string? Tooltip { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? TouchTargets { get; set; }
+    [Parameter] public JsonElement? ItemPosition { get; set; }
+    [Parameter] public JsonElement? ItemCount { get; set; }
+    [Parameter] public string? ItemRole { get; set; }
+    [Parameter] public bool? ForcedPreview { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public double? MaxPoints { get; set; }
+    [Parameter] public string? Sampling { get; set; }
+    [Parameter] public bool? Windowing { get; set; }
+    [Parameter] public double? WindowStart { get; set; }
+    [Parameter] public bool? AnimateUpdates { get; set; }
+    [Parameter] public bool? Paused { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public bool? SharedObservers { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public string? EmptyMessage { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public string? InvalidContent { get; set; }
+    [Parameter] public bool? Partial { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public bool? TestHooks { get; set; }
+    [Parameter] public string? FixedLocale { get; set; }
+    [Parameter] public bool? DiagnosticsEnabled { get; set; }
     [Parameter] public string? PersistKey { get; set; }
     [Parameter] public JsonElement? Items { get; set; }
     [Parameter] public string? Label { get; set; }
@@ -90,70 +123,37 @@ public partial class WarCopyButton : IAsyncDisposable
     [Parameter] public string? Palette { get; set; }
     [Parameter] public JsonElement? FontScale { get; set; }
     [Parameter] public string? Nonce { get; set; }
-    [Parameter] public double? RenderBudget { get; set; }
-    [Parameter] public double? MaxPoints { get; set; }
-    [Parameter] public string? Sampling { get; set; }
-    [Parameter] public bool? Windowing { get; set; }
-    [Parameter] public double? WindowStart { get; set; }
-    [Parameter] public bool? AnimateUpdates { get; set; }
-    [Parameter] public bool? Paused { get; set; }
-    [Parameter] public bool? LazyParts { get; set; }
-    [Parameter] public bool? SharedObservers { get; set; }
-    [Parameter] public bool? Lazy { get; set; }
-    [Parameter] public string? EmptyMessage { get; set; }
-    [Parameter] public bool? Invalid { get; set; }
-    [Parameter] public string? InvalidContent { get; set; }
-    [Parameter] public bool? Partial { get; set; }
-    [Parameter] public string? ResizeMode { get; set; }
-    [Parameter] public double? MinSize { get; set; }
-    [Parameter] public bool? TestHooks { get; set; }
-    [Parameter] public string? FixedLocale { get; set; }
-    [Parameter] public bool? DiagnosticsEnabled { get; set; }
-    [Parameter] public string? AnnounceLevel { get; set; }
-    [Parameter] public string? TextAlternative { get; set; }
-    [Parameter] public string? Tooltip { get; set; }
-    [Parameter] public bool? ShowOnFocus { get; set; }
-    [Parameter] public string? Motion { get; set; }
-    [Parameter] public bool? TouchTargets { get; set; }
-    [Parameter] public JsonElement? ItemPosition { get; set; }
-    [Parameter] public JsonElement? ItemCount { get; set; }
-    [Parameter] public string? ItemRole { get; set; }
-    [Parameter] public bool? ForcedPreview { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public JsonElement? NumberFormat { get; set; }
-    [Parameter] public string? NumberingSystem { get; set; }
-    [Parameter] public string? Date { get; set; }
-    [Parameter] public JsonElement? DateFormat { get; set; }
-    [Parameter] public string? Calendar { get; set; }
-    [Parameter] public string? TimeZone { get; set; }
-    [Parameter] public string? Currency { get; set; }
-    [Parameter] public string? Unit { get; set; }
-    [Parameter] public string? UnitSystem { get; set; }
-    [Parameter] public JsonElement? NumericValue { get; set; }
-    [Parameter] public string? Bidi { get; set; }
-    [Parameter] public JsonElement? Abbreviate { get; set; }
-    [Parameter] public JsonElement? TruncateMiddle { get; set; }
-    [Parameter] public bool? PseudoLocale { get; set; }
-    [Parameter] public string? WritingMode { get; set; }
-    [Parameter] public string? LineHeight { get; set; }
-    [Parameter] public bool? SortValues { get; set; }
-    [Parameter] public JsonElement? Collator { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public JsonElement? Values { get; set; }
-    [Parameter] public JsonElement? Rows { get; set; }
-    [Parameter] public JsonElement? Params { get; set; }
-    [Parameter] public JsonElement? GetValue { get; set; }
-    [Parameter] public JsonElement? Transform { get; set; }
-    [Parameter] public JsonElement? BeforeCopy { get; set; }
-    [Parameter] public JsonElement? Interaction { get; set; }
-    [Parameter] public JsonElement? Storage { get; set; }
-    [Parameter] public JsonElement? Clipboard { get; set; }
-    [Parameter] public JsonElement? ErrorMessages { get; set; }
-    [Parameter] public JsonElement? Tokens { get; set; }
-    [Parameter] public JsonElement? CustomPalette { get; set; }
-    [Parameter] public JsonElement? Clock { get; set; }
-    [Parameter] public JsonElement? LazyFeatureLoader { get; set; }
-    [Parameter] public bool? Isolate { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public JsonElement? For { get; set; }
+    [Parameter] public string? From { get; set; }
+    [Parameter] public bool? AllowPassword { get; set; }
+    [Parameter] public string? Format { get; set; }
+    [Parameter] public string? Html { get; set; }
+    [Parameter] public bool? NoSanitize { get; set; }
+    [Parameter] public bool? RemoteImages { get; set; }
+    [Parameter] public JsonElement? Image { get; set; }
+    [Parameter] public string? Delimiter { get; set; }
+    [Parameter] public bool? NoFormulaGuard { get; set; }
+    [Parameter] public string? Strip { get; set; }
+    [Parameter] public bool? Trim { get; set; }
+    [Parameter] public string? Language { get; set; }
+    [Parameter] public string? Separator { get; set; }
+    [Parameter] public bool? Unique { get; set; }
+    [Parameter] public string? Url { get; set; }
+    [Parameter] public bool? CurrentUrl { get; set; }
+    [Parameter] public string? RemoveParams { get; set; }
+    [Parameter] public bool? KeepHash { get; set; }
+    [Parameter] public bool? CopySelection { get; set; }
+    [Parameter] public double? MaxLength { get; set; }
+    [Parameter] public double? MaxBytes { get; set; }
+    [Parameter] public double? Timeout { get; set; }
+    [Parameter] public bool? AllowEmpty { get; set; }
+    [Parameter] public bool? NoFallback { get; set; }
+    [Parameter] public string? Fallback { get; set; }
+    [Parameter] public JsonElement? Mask { get; set; }
+    [Parameter] public double? ClearAfter { get; set; }
+    [Parameter] public JsonElement? Confirm { get; set; }
+    [Parameter] public string? Shortcut { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCopyBefore { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCopy { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCopySuccess { get; set; }
@@ -174,33 +174,46 @@ public partial class WarCopyButton : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["value"] = Value,
-        ["from"] = From,
-        ["allow-password"] = AllowPassword,
-        ["format"] = Format,
-        ["html"] = Html,
-        ["no-sanitize"] = NoSanitize,
-        ["remote-images"] = RemoteImages,
-        ["delimiter"] = Delimiter,
-        ["no-formula-guard"] = NoFormulaGuard,
-        ["strip"] = Strip,
-        ["trim"] = Trim,
-        ["language"] = Language,
-        ["separator"] = Separator,
-        ["unique"] = Unique,
-        ["url"] = Url,
-        ["current-url"] = CurrentUrl,
-        ["remove-params"] = RemoveParams,
-        ["keep-hash"] = KeepHash,
-        ["copy-selection"] = CopySelection,
-        ["max-length"] = MaxLength,
-        ["max-bytes"] = MaxBytes,
-        ["timeout"] = Timeout,
-        ["allow-empty"] = AllowEmpty,
-        ["no-fallback"] = NoFallback,
-        ["fallback"] = Fallback,
-        ["clear-after"] = ClearAfter,
-        ["shortcut"] = Shortcut,
+        ["locale"] = Locale,
+        ["numbering-system"] = NumberingSystem,
+        ["date"] = Date,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["unit-system"] = UnitSystem,
+        ["bidi"] = Bidi,
+        ["pseudo-locale"] = PseudoLocale,
+        ["writing-mode"] = WritingMode,
+        ["line-height"] = LineHeight,
+        ["sort-values"] = SortValues,
+        ["announce-level"] = AnnounceLevel,
+        ["text-alternative"] = TextAlternative,
+        ["tooltip"] = Tooltip,
+        ["show-on-focus"] = ShowOnFocus,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
+        ["item-role"] = ItemRole,
+        ["forced-preview"] = ForcedPreview,
+        ["render-budget"] = RenderBudget,
+        ["max-points"] = MaxPoints,
+        ["sampling"] = Sampling,
+        ["windowing"] = Windowing,
+        ["window-start"] = WindowStart,
+        ["animate-updates"] = AnimateUpdates,
+        ["paused"] = Paused,
+        ["lazy-parts"] = LazyParts,
+        ["shared-observers"] = SharedObservers,
+        ["lazy"] = Lazy,
+        ["empty-content"] = EmptyMessage,
+        ["invalid"] = Invalid,
+        ["invalid-content"] = InvalidContent,
+        ["partial"] = Partial,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["test-hooks"] = TestHooks,
+        ["fixed-locale"] = FixedLocale,
+        ["diagnostics-enabled"] = DiagnosticsEnabled,
         ["persist-key"] = PersistKey,
         ["label"] = Label,
         ["icon-only"] = IconOnly,
@@ -239,46 +252,33 @@ public partial class WarCopyButton : IAsyncDisposable
         ["brand"] = Brand,
         ["palette"] = Palette,
         ["nonce"] = Nonce,
-        ["render-budget"] = RenderBudget,
-        ["max-points"] = MaxPoints,
-        ["sampling"] = Sampling,
-        ["windowing"] = Windowing,
-        ["window-start"] = WindowStart,
-        ["animate-updates"] = AnimateUpdates,
-        ["paused"] = Paused,
-        ["lazy-parts"] = LazyParts,
-        ["shared-observers"] = SharedObservers,
-        ["lazy"] = Lazy,
-        ["empty-content"] = EmptyMessage,
-        ["invalid"] = Invalid,
-        ["invalid-content"] = InvalidContent,
-        ["partial"] = Partial,
-        ["resize-mode"] = ResizeMode,
-        ["min-size"] = MinSize,
-        ["test-hooks"] = TestHooks,
-        ["fixed-locale"] = FixedLocale,
-        ["diagnostics-enabled"] = DiagnosticsEnabled,
-        ["announce-level"] = AnnounceLevel,
-        ["text-alternative"] = TextAlternative,
-        ["tooltip"] = Tooltip,
-        ["show-on-focus"] = ShowOnFocus,
-        ["motion"] = Motion,
-        ["touch-targets"] = TouchTargets,
-        ["item-role"] = ItemRole,
-        ["forced-preview"] = ForcedPreview,
-        ["locale"] = Locale,
-        ["numbering-system"] = NumberingSystem,
-        ["date"] = Date,
-        ["calendar"] = Calendar,
-        ["time-zone"] = TimeZone,
-        ["currency"] = Currency,
-        ["unit"] = Unit,
-        ["unit-system"] = UnitSystem,
-        ["bidi"] = Bidi,
-        ["pseudo-locale"] = PseudoLocale,
-        ["writing-mode"] = WritingMode,
-        ["line-height"] = LineHeight,
-        ["sort-values"] = SortValues,
+        ["value"] = Value,
+        ["from"] = From,
+        ["allow-password"] = AllowPassword,
+        ["format"] = Format,
+        ["html"] = Html,
+        ["no-sanitize"] = NoSanitize,
+        ["remote-images"] = RemoteImages,
+        ["delimiter"] = Delimiter,
+        ["no-formula-guard"] = NoFormulaGuard,
+        ["strip"] = Strip,
+        ["trim"] = Trim,
+        ["language"] = Language,
+        ["separator"] = Separator,
+        ["unique"] = Unique,
+        ["url"] = Url,
+        ["current-url"] = CurrentUrl,
+        ["remove-params"] = RemoveParams,
+        ["keep-hash"] = KeepHash,
+        ["copy-selection"] = CopySelection,
+        ["max-length"] = MaxLength,
+        ["max-bytes"] = MaxBytes,
+        ["timeout"] = Timeout,
+        ["allow-empty"] = AllowEmpty,
+        ["no-fallback"] = NoFallback,
+        ["fallback"] = Fallback,
+        ["clear-after"] = ClearAfter,
+        ["shortcut"] = Shortcut,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -304,37 +304,70 @@ public partial class WarCopyButton : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["value"] = Value,
-            ["for"] = For,
-            ["from"] = From,
-            ["allowPassword"] = AllowPassword,
-            ["format"] = Format,
-            ["html"] = Html,
-            ["noSanitize"] = NoSanitize,
-            ["remoteImages"] = RemoteImages,
-            ["image"] = Image,
-            ["delimiter"] = Delimiter,
-            ["noFormulaGuard"] = NoFormulaGuard,
-            ["strip"] = Strip,
-            ["trim"] = Trim,
-            ["language"] = Language,
-            ["separator"] = Separator,
-            ["unique"] = Unique,
-            ["url"] = Url,
-            ["currentUrl"] = CurrentUrl,
-            ["removeParams"] = RemoveParams,
-            ["keepHash"] = KeepHash,
-            ["copySelection"] = CopySelection,
-            ["maxLength"] = MaxLength,
-            ["maxBytes"] = MaxBytes,
-            ["timeout"] = Timeout,
-            ["allowEmpty"] = AllowEmpty,
-            ["noFallback"] = NoFallback,
-            ["fallback"] = Fallback,
-            ["mask"] = Mask,
-            ["clearAfter"] = ClearAfter,
-            ["confirm"] = Confirm,
-            ["shortcut"] = Shortcut,
+            ["tokens"] = Tokens,
+            ["isolate"] = Isolate,
+            ["values"] = Values,
+            ["rows"] = Rows,
+            ["params"] = Params,
+            ["getValue"] = GetValue,
+            ["transform"] = Transform,
+            ["beforeCopy"] = BeforeCopy,
+            ["interaction"] = Interaction,
+            ["storage"] = Storage,
+            ["clipboard"] = Clipboard,
+            ["errorMessages"] = ErrorMessages,
+            ["customPalette"] = CustomPalette,
+            ["clock"] = Clock,
+            ["lazyFeatureLoader"] = LazyFeatureLoader,
+            ["locale"] = Locale,
+            ["numberFormat"] = NumberFormat,
+            ["numberingSystem"] = NumberingSystem,
+            ["date"] = Date,
+            ["dateFormat"] = DateFormat,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["unitSystem"] = UnitSystem,
+            ["numericValue"] = NumericValue,
+            ["bidi"] = Bidi,
+            ["abbreviate"] = Abbreviate,
+            ["truncateMiddle"] = TruncateMiddle,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["sortValues"] = SortValues,
+            ["collator"] = Collator,
+            ["messages"] = Messages,
+            ["announceLevel"] = AnnounceLevel,
+            ["textAlternative"] = TextAlternative,
+            ["tooltip"] = Tooltip,
+            ["showOnFocus"] = ShowOnFocus,
+            ["motion"] = Motion,
+            ["touchTargets"] = TouchTargets,
+            ["itemPosition"] = ItemPosition,
+            ["itemCount"] = ItemCount,
+            ["itemRole"] = ItemRole,
+            ["forcedPreview"] = ForcedPreview,
+            ["renderBudget"] = RenderBudget,
+            ["maxPoints"] = MaxPoints,
+            ["sampling"] = Sampling,
+            ["windowing"] = Windowing,
+            ["windowStart"] = WindowStart,
+            ["animateUpdates"] = AnimateUpdates,
+            ["paused"] = Paused,
+            ["lazyParts"] = LazyParts,
+            ["sharedObservers"] = SharedObservers,
+            ["lazy"] = Lazy,
+            ["emptyMessage"] = EmptyMessage,
+            ["invalid"] = Invalid,
+            ["invalidContent"] = InvalidContent,
+            ["partial"] = Partial,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["testHooks"] = TestHooks,
+            ["fixedLocale"] = FixedLocale,
+            ["diagnosticsEnabled"] = DiagnosticsEnabled,
             ["persistKey"] = PersistKey,
             ["items"] = Items,
             ["label"] = Label,
@@ -376,70 +409,37 @@ public partial class WarCopyButton : IAsyncDisposable
             ["palette"] = Palette,
             ["fontScale"] = FontScale,
             ["nonce"] = Nonce,
-            ["renderBudget"] = RenderBudget,
-            ["maxPoints"] = MaxPoints,
-            ["sampling"] = Sampling,
-            ["windowing"] = Windowing,
-            ["windowStart"] = WindowStart,
-            ["animateUpdates"] = AnimateUpdates,
-            ["paused"] = Paused,
-            ["lazyParts"] = LazyParts,
-            ["sharedObservers"] = SharedObservers,
-            ["lazy"] = Lazy,
-            ["emptyMessage"] = EmptyMessage,
-            ["invalid"] = Invalid,
-            ["invalidContent"] = InvalidContent,
-            ["partial"] = Partial,
-            ["resizeMode"] = ResizeMode,
-            ["minSize"] = MinSize,
-            ["testHooks"] = TestHooks,
-            ["fixedLocale"] = FixedLocale,
-            ["diagnosticsEnabled"] = DiagnosticsEnabled,
-            ["announceLevel"] = AnnounceLevel,
-            ["textAlternative"] = TextAlternative,
-            ["tooltip"] = Tooltip,
-            ["showOnFocus"] = ShowOnFocus,
-            ["motion"] = Motion,
-            ["touchTargets"] = TouchTargets,
-            ["itemPosition"] = ItemPosition,
-            ["itemCount"] = ItemCount,
-            ["itemRole"] = ItemRole,
-            ["forcedPreview"] = ForcedPreview,
-            ["locale"] = Locale,
-            ["numberFormat"] = NumberFormat,
-            ["numberingSystem"] = NumberingSystem,
-            ["date"] = Date,
-            ["dateFormat"] = DateFormat,
-            ["calendar"] = Calendar,
-            ["timeZone"] = TimeZone,
-            ["currency"] = Currency,
-            ["unit"] = Unit,
-            ["unitSystem"] = UnitSystem,
-            ["numericValue"] = NumericValue,
-            ["bidi"] = Bidi,
-            ["abbreviate"] = Abbreviate,
-            ["truncateMiddle"] = TruncateMiddle,
-            ["pseudoLocale"] = PseudoLocale,
-            ["writingMode"] = WritingMode,
-            ["lineHeight"] = LineHeight,
-            ["sortValues"] = SortValues,
-            ["collator"] = Collator,
-            ["messages"] = Messages,
-            ["values"] = Values,
-            ["rows"] = Rows,
-            ["params"] = Params,
-            ["getValue"] = GetValue,
-            ["transform"] = Transform,
-            ["beforeCopy"] = BeforeCopy,
-            ["interaction"] = Interaction,
-            ["storage"] = Storage,
-            ["clipboard"] = Clipboard,
-            ["errorMessages"] = ErrorMessages,
-            ["tokens"] = Tokens,
-            ["customPalette"] = CustomPalette,
-            ["clock"] = Clock,
-            ["lazyFeatureLoader"] = LazyFeatureLoader,
-            ["isolate"] = Isolate,
+            ["value"] = Value,
+            ["for"] = For,
+            ["from"] = From,
+            ["allowPassword"] = AllowPassword,
+            ["format"] = Format,
+            ["html"] = Html,
+            ["noSanitize"] = NoSanitize,
+            ["remoteImages"] = RemoteImages,
+            ["image"] = Image,
+            ["delimiter"] = Delimiter,
+            ["noFormulaGuard"] = NoFormulaGuard,
+            ["strip"] = Strip,
+            ["trim"] = Trim,
+            ["language"] = Language,
+            ["separator"] = Separator,
+            ["unique"] = Unique,
+            ["url"] = Url,
+            ["currentUrl"] = CurrentUrl,
+            ["removeParams"] = RemoveParams,
+            ["keepHash"] = KeepHash,
+            ["copySelection"] = CopySelection,
+            ["maxLength"] = MaxLength,
+            ["maxBytes"] = MaxBytes,
+            ["timeout"] = Timeout,
+            ["allowEmpty"] = AllowEmpty,
+            ["noFallback"] = NoFallback,
+            ["fallback"] = Fallback,
+            ["mask"] = Mask,
+            ["clearAfter"] = ClearAfter,
+            ["confirm"] = Confirm,
+            ["shortcut"] = Shortcut,
         });
     }
 

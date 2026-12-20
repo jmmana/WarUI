@@ -1,4 +1,4 @@
-import { i as e } from "./warui-features.mjs";
+import { a as e } from "./warui-features.mjs";
 // packages/components/dist/components/button/features/debounce-ms.js
 var t = /* @__PURE__ */ new WeakMap();
 function n(e, n) {

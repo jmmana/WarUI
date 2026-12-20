@@ -1,0 +1,91 @@
+import type { DataListHost } from './data-list-host.js';
+import type { RequestRun } from './data-list-types.js';
+import type { WarDataListProvider,WarDataListSource,WarDataListState } from './types.js';
+
+/** Tells whether the source is a stream (observable or async iterable). */
+function isStreamSource(run: RequestRun): boolean {
+  const source = run.source;
+  return (
+    !run.provider &&
+    !!source &&
+    typeof source === 'object' &&
+    ('subscribe' in source || Symbol.asyncIterator in source)
+  );
+}
+
+/** Calls the source or provider and applies the optional request timeout. */
+function fetchResult(host: DataListHost, run: RequestRun): unknown {
+  const source = run.source;
+  const request = run.request!;
+  let result: unknown;
+  if (run.provider) {
+    const provider = source as WarDataListProvider;
+    result = host.cacheStore
+      ? host.cached(run, provider, request)
+      : typeof provider === 'function'
+        ? provider(request)
+        : provider.getData(request);
+  } else result = typeof source === 'function' ? source(request) : source;
+  if (host.timeout > 0)
+    result = Promise.race([
+      Promise.resolve(result),
+      new Promise((_, reject) => {
+        const timer = setTimeout(
+          () => reject(new Error('WarDataList request timeout')),
+          host.timeout,
+        );
+        run.cleanups.add(() => clearTimeout(timer));
+      }),
+    ]);
+  return result;
+}
+
+/** Accepts a settled result; returns true when the mode decision ends the run. */
+function acceptResult(host: DataListHost, run: RequestRun, result: unknown, attempt: number): boolean {
+  const request = run.request!;
+  if (run.provider) {
+    const response = host.validateResponse(result, request.count);
+    host.total = response.total;
+    if (host.decideMode(response, run)) return true;
+    host.nextCursor = response.nextCursor;
+    host.hasMore = response.hasMore;
+    if (run.append) host.acceptMore(response, request);
+    else host.accept(response.items);
+    host.event('dataLoad', { request, response, attempt });
+  } else {
+    host.accept(result);
+    host.event('dataLoad', {
+      request,
+      response: { items: result },
+      attempt,
+    });
+  }
+  return false;
+}
+
+/** Executes attempt for WarDataList. */
+export async function attempt(host: DataListHost, run: RequestRun, attempt: number): Promise<void> {
+  if (!host.runs.has(run)) return;
+  try {
+    if (isStreamSource(run)) {
+      host.stream(run, run.source as WarDataListSource, attempt);
+      return;
+    }
+    host.event('dataRequest', { request: run.request!, attempt });
+    const result = await fetchResult(host, run);
+    if (!host.runs.has(run)) return;
+    if (acceptResult(host, run, result, attempt)) return;
+    host.finish(run);
+  } catch (error) {
+    host.failure(run, error, attempt);
+  }
+}
+
+/** Executes state for WarDataList. */
+export function state(host: DataListHost, state: WarDataListState): void {
+  if (host.dataState === state) return;
+  const previous = host.dataState;
+  host.dataState = state;
+  host.event('dataStateChange', { previous, state });
+  host.requestUpdate();
+}

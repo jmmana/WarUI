@@ -1730,7 +1730,7 @@ var gt = { setGlobalMessages(e) {
 				coalesce: !1,
 				perfMarks: !1
 			},
-			load: () => import("./warui-timing.mjs")
+			load: () => import("./warui-timing2.mjs")
 		},
 		testing: {
 			props: {

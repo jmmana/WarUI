@@ -1,6 +1,6 @@
 import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
-import { a as n, t as r } from "./warui-grouping.mjs";
+import { n, t as r } from "./warui-grouping-index.mjs";
 // packages/components/dist/components/data-list/features/indexbar.js
 function i(i) {
 	if (!i.indexBar || !i.groupTree.length) return t;

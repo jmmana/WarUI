@@ -94,130 +94,47 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  mode?: WarMonthYearPickerMode | undefined;
-  defaultMode?: WarMonthYearPickerMode | undefined;
-  value?: WarMonthYearPickerValueInput | undefined;
-  defaultValue?: WarMonthYearPickerValueInput | undefined;
   viewYear?: number;
-  view?: WarMonthYearPickerView | undefined;
-  allowDrillUp?: boolean;
-  monthGridColumns?: 3 | 4 | 6;
-  yearsPerPage?: number;
-  quarterLayout?: WarMonthYearPickerQuarterLayout;
-  showPeriodHints?: boolean;
-  fiscalYearStartMonth?: number;
-  fiscalGranularity?: WarMonthYearPickerFiscalGranularity;
-  fiscalYearNaming?: WarMonthYearPickerFiscalYearNaming;
-  fiscalYearLabelFormatter?: WarMonthYearPickerFiscalYearLabelFormatter | null;
-  showModeSwitcher?: boolean;
-  modeSwitcherPosition?: WarMonthYearPickerModeSwitcherPosition;
-  modeLabels?: WarMonthYearPickerModeLabels | null;
-  allowedModes?: WarMonthYearPickerMode[] | null;
-  modeSwitchValueStrategy?: WarMonthYearPickerModeSwitchStrategy;
-  clearable?: boolean;
-  required?: boolean;
-  rangeEndInclusive?: boolean;
-  editable?: boolean;
-  parseInput?: WarMonthYearPickerParseInputFn | null;
-  inputPatterns?: string[] | null;
-  autoSwitchModeOnInput?: boolean;
-  twoDigitYearPivot?: number;
-  persistMode?: boolean;
-  storageAdapter?: WarMonthYearPickerStorageAdapter | null;
-  minPeriod?: WarMonthYearPickerValueInput | null;
-  maxPeriod?: WarMonthYearPickerValueInput | null;
-  isPeriodDisabled?: WarMonthYearPickerPeriodDisabledFn | null;
-  partialPeriodPolicy?: WarMonthYearPickerPartialPeriodPolicy;
-  skipDisabled?: boolean;
-  open?: boolean;
-  inline?: boolean;
-  placeholder?: string;
-  disabled?: boolean;
-  readOnly?: boolean;
-  selectionMode?: WarMonthYearPickerSelectionMode;
-  granularity?: WarMonthYearPickerGranularity;
-  rangeValue?: WarMonthYearPickerRangeValue | null | undefined;
-  defaultRangeValue?: WarMonthYearPickerRangeValue | null | undefined;
-  rangeHoverPreview?: boolean;
-  previewClass?: string;
-  reverseSelection?: WarMonthYearPickerReverseSelection;
-  allowSingleUnitRange?: boolean;
-  minSpan?: number | null;
-  maxSpan?: number | null;
-  allowOpenEnd?: boolean;
-  allowOpenStart?: boolean;
-  panels?: number;
-  panelGap?: string;
-  responsivePanels?: boolean;
-  panelNavigation?: WarMonthYearPickerPanelNavigation;
-  disabledMonths?: WarMonthYearPickerRangePoint[] | null;
-  disabledInRange?: WarMonthYearPickerDisabledInRange;
-  editMode?: WarMonthYearPickerRangeEditMode;
-  activeEndpoint?: WarMonthYearPickerRangeEndpoint;
-  showSpanLength?: boolean;
-  formatSpanLength?: WarMonthYearPickerSpanLengthFormatter | null;
-  presets?: WarMonthYearPickerRangePreset[] | null;
-  presetReferenceDate?: Date | null;
-  showInputs?: boolean;
-  inputFormat?: string;
-  spanStep?: number;
-  stepAnchorMonth?: number;
-  dragSelection?: boolean;
-  announcements?: Record<string, string> | null;
-  formatAnnouncement?: WarMonthYearPickerAnnouncementFormatter | null;
-  multiValue?:
-    | WarMonthYearPickerMultiValueInput[]
-    | WarMonthYearPickerMultiValueInput
-    | null
-    | undefined;
-  defaultMultiValue?:
-    | WarMonthYearPickerMultiValueInput[]
-    | WarMonthYearPickerMultiValueInput
-    | null
-    | undefined;
-  closeOnSelect?: boolean;
-  toggleOnReselect?: boolean;
-  valueOrder?: WarMonthYearPickerValueOrder;
-  valueFormat?: WarMonthYearPickerValueFormat;
-  maxSelections?: number | null;
-  maxBehavior?: WarMonthYearPickerMaxBehavior;
-  minSelections?: number | null;
-  minEnforcement?: WarMonthYearPickerMinEnforcement;
-  displayMode?: WarMonthYearPickerDisplayMode;
-  chipVariant?: WarMonthYearPickerChipVariant;
-  chipRemovable?: boolean;
-  backspaceRemoves?: boolean;
-  maxVisibleChips?: number;
-  summaryTemplate?: string;
-  formatChip?: WarMonthYearPickerMultiChipFormatter | null;
-  monthFormat?: 'short' | 'long' | 'numeric';
-  clearButtonPlacement?: WarMonthYearPickerClearPlacement;
-  showSelectAll?: boolean;
-  selectAllScope?: WarMonthYearPickerSelectAllScope;
-  showPeriodShortcuts?: boolean;
-  periodShortcuts?: WarMonthYearPickerMultiPeriodShortcut[] | null;
-  shiftRangeSelect?: boolean;
-  selectionModel?: WarMonthYearPickerSelectionModel;
-  isItemDisabled?: WarMonthYearPickerMultiItemDisabledFn | null;
-  lockedValues?: WarMonthYearPickerMultiValueInput[] | null;
-  showYearSelectionBadges?: boolean;
-  showCounter?: boolean;
-  counterTemplate?: string;
-  commitMode?: WarMonthYearPickerCommitMode;
-  name?: string;
-  beforeToggle?: WarMonthYearPickerMultiBeforeToggleFn | null;
-  multiPresets?: WarMonthYearPickerMultiPreset[] | null;
-  presetMode?: WarMonthYearPickerPresetMode;
-  startView?: WarMonthYearPickerView | undefined;
-  deepestView?: WarMonthYearPickerView;
-  topmostView?: WarMonthYearPickerView;
-  decadeStart?: number | null;
-  showAdjacentPeriods?: boolean;
-  transition?: WarMonthYearPickerViewTransition;
-  transitionDuration?: number;
-  transitionEasing?: string;
-  respectReducedMotion?: boolean;
-  pagingTransition?: WarMonthYearPickerPagingTransition;
+  deriveYearDisabled?: boolean;
+  blackoutPeriods?: WarMonthYearPickerBlackoutEntry[] | null;
+  blackoutRules?: WarMonthYearPickerBlackoutRule[] | null;
+  readOnlyPeriods?: string[] | null;
+  isMonthReadOnly?: WarMonthYearPickerMonthReadOnlyFn | null;
+  showDisabledReason?: boolean;
+  renderReason?: WarMonthYearPickerRenderReasonFn | null;
+  localeText?: WarMonthYearPickerLocaleText | null;
+  disabledFocusMode?: WarMonthYearPickerDisabledFocusMode;
+  outOfRangeBehavior?: WarMonthYearPickerOutOfRangeBehavior;
+  linkedMin?: WarMonthYearPickerLinkedField | string | null;
+  linkedMax?: WarMonthYearPickerLinkedField | string | null;
+  dependencyPolicy?: WarMonthYearPickerDependencyPolicy;
+  reconcilePolicy?: WarMonthYearPickerReconcilePolicy;
+  constraintContext?: unknown;
+  constraintKey?: string | number | null;
+  loadAvailability?: WarMonthYearPickerAvailabilityLoader | null;
+  availabilityCache?: boolean;
+  announceAvailability?: boolean;
+  reasonPrecedence?: WarMonthYearPickerConstraintSource[] | null;
+  animation?: WarMonthYearPickerAnimation | undefined;
+  animationDuration?: number | undefined;
+  prevIcon?: WarMonthYearPickerIconRenderFn | string | null;
+  nextIcon?: WarMonthYearPickerIconRenderFn | string | null;
+  fastPrevIcon?: WarMonthYearPickerIconRenderFn | string | null;
+  fastNextIcon?: WarMonthYearPickerIconRenderFn | string | null;
+  headerTemplate?: WarMonthYearPickerHeaderTemplateFn | null;
+  panelStep?: WarMonthYearPickerPanelStep;
+  linkedPanels?: boolean;
+  wheelNavigation?: boolean;
+  swipeNavigation?: boolean;
+  announceNavigation?: boolean;
+  min?: string | null;
+  max?: string | null;
+  hideOutOfRange?: boolean;
+  disablePast?: boolean;
+  disableFuture?: boolean;
+  referenceDate?: Date | string | null;
+  isMonthDisabled?: WarMonthYearPickerMonthDisabledFn | null;
+  isYearDisabled?: WarMonthYearPickerYearDisabledFn | null;
   activePeriod?: WarMonthYearPickerActivePeriod | null;
   rememberDrillFocus?: boolean;
   showToday?: boolean;
@@ -262,46 +179,129 @@ type NativeElement = HTMLElement & {
   virtualize?: boolean;
   skipDisabledPages?: boolean;
   isDateDisabled?: WarMonthYearPickerDateDisabledFn | null;
-  animation?: WarMonthYearPickerAnimation | undefined;
-  animationDuration?: number | undefined;
-  prevIcon?: WarMonthYearPickerIconRenderFn | string | null;
-  nextIcon?: WarMonthYearPickerIconRenderFn | string | null;
-  fastPrevIcon?: WarMonthYearPickerIconRenderFn | string | null;
-  fastNextIcon?: WarMonthYearPickerIconRenderFn | string | null;
-  headerTemplate?: WarMonthYearPickerHeaderTemplateFn | null;
-  panelStep?: WarMonthYearPickerPanelStep;
-  linkedPanels?: boolean;
-  wheelNavigation?: boolean;
-  swipeNavigation?: boolean;
-  announceNavigation?: boolean;
-  min?: string | null;
-  max?: string | null;
-  hideOutOfRange?: boolean;
-  disablePast?: boolean;
-  disableFuture?: boolean;
-  referenceDate?: Date | string | null;
-  isMonthDisabled?: WarMonthYearPickerMonthDisabledFn | null;
-  isYearDisabled?: WarMonthYearPickerYearDisabledFn | null;
-  deriveYearDisabled?: boolean;
-  blackoutPeriods?: WarMonthYearPickerBlackoutEntry[] | null;
-  blackoutRules?: WarMonthYearPickerBlackoutRule[] | null;
-  readOnlyPeriods?: string[] | null;
-  isMonthReadOnly?: WarMonthYearPickerMonthReadOnlyFn | null;
-  showDisabledReason?: boolean;
-  renderReason?: WarMonthYearPickerRenderReasonFn | null;
-  localeText?: WarMonthYearPickerLocaleText | null;
-  disabledFocusMode?: WarMonthYearPickerDisabledFocusMode;
-  outOfRangeBehavior?: WarMonthYearPickerOutOfRangeBehavior;
-  linkedMin?: WarMonthYearPickerLinkedField | string | null;
-  linkedMax?: WarMonthYearPickerLinkedField | string | null;
-  dependencyPolicy?: WarMonthYearPickerDependencyPolicy;
-  reconcilePolicy?: WarMonthYearPickerReconcilePolicy;
-  constraintContext?: unknown;
-  constraintKey?: string | number | null;
-  loadAvailability?: WarMonthYearPickerAvailabilityLoader | null;
-  availabilityCache?: boolean;
-  announceAvailability?: boolean;
-  reasonPrecedence?: WarMonthYearPickerConstraintSource[] | null;
+  presetMode?: WarMonthYearPickerPresetMode;
+  startView?: WarMonthYearPickerView | undefined;
+  deepestView?: WarMonthYearPickerView;
+  topmostView?: WarMonthYearPickerView;
+  decadeStart?: number | null;
+  showAdjacentPeriods?: boolean;
+  transition?: WarMonthYearPickerViewTransition;
+  transitionDuration?: number;
+  transitionEasing?: string;
+  respectReducedMotion?: boolean;
+  pagingTransition?: WarMonthYearPickerPagingTransition;
+  multiValue?:
+    | WarMonthYearPickerMultiValueInput[]
+    | WarMonthYearPickerMultiValueInput
+    | null
+    | undefined;
+  defaultMultiValue?:
+    | WarMonthYearPickerMultiValueInput[]
+    | WarMonthYearPickerMultiValueInput
+    | null
+    | undefined;
+  closeOnSelect?: boolean;
+  toggleOnReselect?: boolean;
+  valueOrder?: WarMonthYearPickerValueOrder;
+  valueFormat?: WarMonthYearPickerValueFormat;
+  maxSelections?: number | null;
+  maxBehavior?: WarMonthYearPickerMaxBehavior;
+  minSelections?: number | null;
+  minEnforcement?: WarMonthYearPickerMinEnforcement;
+  displayMode?: WarMonthYearPickerDisplayMode;
+  chipVariant?: WarMonthYearPickerChipVariant;
+  chipRemovable?: boolean;
+  backspaceRemoves?: boolean;
+  maxVisibleChips?: number;
+  summaryTemplate?: string;
+  formatChip?: WarMonthYearPickerMultiChipFormatter | null;
+  monthFormat?: 'short' | 'long' | 'numeric';
+  clearButtonPlacement?: WarMonthYearPickerClearPlacement;
+  showSelectAll?: boolean;
+  selectAllScope?: WarMonthYearPickerSelectAllScope;
+  showPeriodShortcuts?: boolean;
+  periodShortcuts?: WarMonthYearPickerMultiPeriodShortcut[] | null;
+  shiftRangeSelect?: boolean;
+  selectionModel?: WarMonthYearPickerSelectionModel;
+  isItemDisabled?: WarMonthYearPickerMultiItemDisabledFn | null;
+  lockedValues?: WarMonthYearPickerMultiValueInput[] | null;
+  showYearSelectionBadges?: boolean;
+  showCounter?: boolean;
+  counterTemplate?: string;
+  commitMode?: WarMonthYearPickerCommitMode;
+  name?: string;
+  beforeToggle?: WarMonthYearPickerMultiBeforeToggleFn | null;
+  multiPresets?: WarMonthYearPickerMultiPreset[] | null;
+  selectionMode?: WarMonthYearPickerSelectionMode;
+  granularity?: WarMonthYearPickerGranularity;
+  rangeValue?: WarMonthYearPickerRangeValue | null | undefined;
+  defaultRangeValue?: WarMonthYearPickerRangeValue | null | undefined;
+  rangeHoverPreview?: boolean;
+  previewClass?: string;
+  reverseSelection?: WarMonthYearPickerReverseSelection;
+  allowSingleUnitRange?: boolean;
+  minSpan?: number | null;
+  maxSpan?: number | null;
+  allowOpenEnd?: boolean;
+  allowOpenStart?: boolean;
+  panels?: number;
+  panelGap?: string;
+  responsivePanels?: boolean;
+  panelNavigation?: WarMonthYearPickerPanelNavigation;
+  disabledMonths?: WarMonthYearPickerRangePoint[] | null;
+  disabledInRange?: WarMonthYearPickerDisabledInRange;
+  editMode?: WarMonthYearPickerRangeEditMode;
+  activeEndpoint?: WarMonthYearPickerRangeEndpoint;
+  showSpanLength?: boolean;
+  formatSpanLength?: WarMonthYearPickerSpanLengthFormatter | null;
+  presets?: WarMonthYearPickerRangePreset[] | null;
+  presetReferenceDate?: Date | null;
+  showInputs?: boolean;
+  inputFormat?: string;
+  spanStep?: number;
+  stepAnchorMonth?: number;
+  dragSelection?: boolean;
+  announcements?: Record<string, string> | null;
+  formatAnnouncement?: WarMonthYearPickerAnnouncementFormatter | null;
+  minPeriod?: WarMonthYearPickerValueInput | null;
+  maxPeriod?: WarMonthYearPickerValueInput | null;
+  isPeriodDisabled?: WarMonthYearPickerPeriodDisabledFn | null;
+  partialPeriodPolicy?: WarMonthYearPickerPartialPeriodPolicy;
+  skipDisabled?: boolean;
+  open?: boolean;
+  inline?: boolean;
+  placeholder?: string;
+  disabled?: boolean;
+  readOnly?: boolean;
+  mode?: WarMonthYearPickerMode | undefined;
+  defaultMode?: WarMonthYearPickerMode | undefined;
+  value?: WarMonthYearPickerValueInput | undefined;
+  defaultValue?: WarMonthYearPickerValueInput | undefined;
+  view?: WarMonthYearPickerView | undefined;
+  allowDrillUp?: boolean;
+  monthGridColumns?: 3 | 4 | 6;
+  yearsPerPage?: number;
+  quarterLayout?: WarMonthYearPickerQuarterLayout;
+  showPeriodHints?: boolean;
+  fiscalYearStartMonth?: number;
+  fiscalGranularity?: WarMonthYearPickerFiscalGranularity;
+  fiscalYearNaming?: WarMonthYearPickerFiscalYearNaming;
+  fiscalYearLabelFormatter?: WarMonthYearPickerFiscalYearLabelFormatter | null;
+  showModeSwitcher?: boolean;
+  modeSwitcherPosition?: WarMonthYearPickerModeSwitcherPosition;
+  modeLabels?: WarMonthYearPickerModeLabels | null;
+  allowedModes?: WarMonthYearPickerMode[] | null;
+  modeSwitchValueStrategy?: WarMonthYearPickerModeSwitchStrategy;
+  clearable?: boolean;
+  required?: boolean;
+  rangeEndInclusive?: boolean;
+  editable?: boolean;
+  parseInput?: WarMonthYearPickerParseInputFn | null;
+  inputPatterns?: string[] | null;
+  autoSwitchModeOnInput?: boolean;
+  twoDigitYearPivot?: number;
+  persistMode?: boolean;
+  storageAdapter?: WarMonthYearPickerStorageAdapter | null;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -346,122 +346,47 @@ type NativeElement = HTMLElement & {
 
 export interface WarMonthYearPickerProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'mode'
-  | 'defaultMode'
-  | 'value'
-  | 'defaultValue'
   | 'viewYear'
-  | 'view'
-  | 'allowDrillUp'
-  | 'monthGridColumns'
-  | 'yearsPerPage'
-  | 'quarterLayout'
-  | 'showPeriodHints'
-  | 'fiscalYearStartMonth'
-  | 'fiscalGranularity'
-  | 'fiscalYearNaming'
-  | 'fiscalYearLabelFormatter'
-  | 'showModeSwitcher'
-  | 'modeSwitcherPosition'
-  | 'modeLabels'
-  | 'allowedModes'
-  | 'modeSwitchValueStrategy'
-  | 'clearable'
-  | 'required'
-  | 'rangeEndInclusive'
-  | 'editable'
-  | 'parseInput'
-  | 'inputPatterns'
-  | 'autoSwitchModeOnInput'
-  | 'twoDigitYearPivot'
-  | 'persistMode'
-  | 'storageAdapter'
-  | 'minPeriod'
-  | 'maxPeriod'
-  | 'isPeriodDisabled'
-  | 'partialPeriodPolicy'
-  | 'skipDisabled'
-  | 'open'
-  | 'inline'
-  | 'placeholder'
-  | 'disabled'
-  | 'readOnly'
-  | 'selectionMode'
-  | 'granularity'
-  | 'rangeValue'
-  | 'defaultRangeValue'
-  | 'rangeHoverPreview'
-  | 'previewClass'
-  | 'reverseSelection'
-  | 'allowSingleUnitRange'
-  | 'minSpan'
-  | 'maxSpan'
-  | 'allowOpenEnd'
-  | 'allowOpenStart'
-  | 'panels'
-  | 'panelGap'
-  | 'responsivePanels'
-  | 'panelNavigation'
-  | 'disabledMonths'
-  | 'disabledInRange'
-  | 'editMode'
-  | 'activeEndpoint'
-  | 'showSpanLength'
-  | 'formatSpanLength'
-  | 'presets'
-  | 'presetReferenceDate'
-  | 'showInputs'
-  | 'inputFormat'
-  | 'spanStep'
-  | 'stepAnchorMonth'
-  | 'dragSelection'
-  | 'announcements'
-  | 'formatAnnouncement'
-  | 'multiValue'
-  | 'defaultMultiValue'
-  | 'closeOnSelect'
-  | 'toggleOnReselect'
-  | 'valueOrder'
-  | 'valueFormat'
-  | 'maxSelections'
-  | 'maxBehavior'
-  | 'minSelections'
-  | 'minEnforcement'
-  | 'displayMode'
-  | 'chipVariant'
-  | 'chipRemovable'
-  | 'backspaceRemoves'
-  | 'maxVisibleChips'
-  | 'summaryTemplate'
-  | 'formatChip'
-  | 'monthFormat'
-  | 'clearButtonPlacement'
-  | 'showSelectAll'
-  | 'selectAllScope'
-  | 'showPeriodShortcuts'
-  | 'periodShortcuts'
-  | 'shiftRangeSelect'
-  | 'selectionModel'
-  | 'isItemDisabled'
-  | 'lockedValues'
-  | 'showYearSelectionBadges'
-  | 'showCounter'
-  | 'counterTemplate'
-  | 'commitMode'
-  | 'name'
-  | 'beforeToggle'
-  | 'multiPresets'
-  | 'presetMode'
-  | 'startView'
-  | 'deepestView'
-  | 'topmostView'
-  | 'decadeStart'
-  | 'showAdjacentPeriods'
-  | 'transition'
-  | 'transitionDuration'
-  | 'transitionEasing'
-  | 'respectReducedMotion'
-  | 'pagingTransition'
+  | 'deriveYearDisabled'
+  | 'blackoutPeriods'
+  | 'blackoutRules'
+  | 'readOnlyPeriods'
+  | 'isMonthReadOnly'
+  | 'showDisabledReason'
+  | 'renderReason'
+  | 'localeText'
+  | 'disabledFocusMode'
+  | 'outOfRangeBehavior'
+  | 'linkedMin'
+  | 'linkedMax'
+  | 'dependencyPolicy'
+  | 'reconcilePolicy'
+  | 'constraintContext'
+  | 'constraintKey'
+  | 'loadAvailability'
+  | 'availabilityCache'
+  | 'announceAvailability'
+  | 'reasonPrecedence'
+  | 'animation'
+  | 'animationDuration'
+  | 'prevIcon'
+  | 'nextIcon'
+  | 'fastPrevIcon'
+  | 'fastNextIcon'
+  | 'headerTemplate'
+  | 'panelStep'
+  | 'linkedPanels'
+  | 'wheelNavigation'
+  | 'swipeNavigation'
+  | 'announceNavigation'
+  | 'min'
+  | 'max'
+  | 'hideOutOfRange'
+  | 'disablePast'
+  | 'disableFuture'
+  | 'referenceDate'
+  | 'isMonthDisabled'
+  | 'isYearDisabled'
   | 'activePeriod'
   | 'rememberDrillFocus'
   | 'showToday'
@@ -506,46 +431,121 @@ export interface WarMonthYearPickerProps extends Omit<
   | 'virtualize'
   | 'skipDisabledPages'
   | 'isDateDisabled'
-  | 'animation'
-  | 'animationDuration'
-  | 'prevIcon'
-  | 'nextIcon'
-  | 'fastPrevIcon'
-  | 'fastNextIcon'
-  | 'headerTemplate'
-  | 'panelStep'
-  | 'linkedPanels'
-  | 'wheelNavigation'
-  | 'swipeNavigation'
-  | 'announceNavigation'
-  | 'min'
-  | 'max'
-  | 'hideOutOfRange'
-  | 'disablePast'
-  | 'disableFuture'
-  | 'referenceDate'
-  | 'isMonthDisabled'
-  | 'isYearDisabled'
-  | 'deriveYearDisabled'
-  | 'blackoutPeriods'
-  | 'blackoutRules'
-  | 'readOnlyPeriods'
-  | 'isMonthReadOnly'
-  | 'showDisabledReason'
-  | 'renderReason'
-  | 'localeText'
-  | 'disabledFocusMode'
-  | 'outOfRangeBehavior'
-  | 'linkedMin'
-  | 'linkedMax'
-  | 'dependencyPolicy'
-  | 'reconcilePolicy'
-  | 'constraintContext'
-  | 'constraintKey'
-  | 'loadAvailability'
-  | 'availabilityCache'
-  | 'announceAvailability'
-  | 'reasonPrecedence'
+  | 'presetMode'
+  | 'startView'
+  | 'deepestView'
+  | 'topmostView'
+  | 'decadeStart'
+  | 'showAdjacentPeriods'
+  | 'transition'
+  | 'transitionDuration'
+  | 'transitionEasing'
+  | 'respectReducedMotion'
+  | 'pagingTransition'
+  | 'multiValue'
+  | 'defaultMultiValue'
+  | 'closeOnSelect'
+  | 'toggleOnReselect'
+  | 'valueOrder'
+  | 'valueFormat'
+  | 'maxSelections'
+  | 'maxBehavior'
+  | 'minSelections'
+  | 'minEnforcement'
+  | 'displayMode'
+  | 'chipVariant'
+  | 'chipRemovable'
+  | 'backspaceRemoves'
+  | 'maxVisibleChips'
+  | 'summaryTemplate'
+  | 'formatChip'
+  | 'monthFormat'
+  | 'clearButtonPlacement'
+  | 'showSelectAll'
+  | 'selectAllScope'
+  | 'showPeriodShortcuts'
+  | 'periodShortcuts'
+  | 'shiftRangeSelect'
+  | 'selectionModel'
+  | 'isItemDisabled'
+  | 'lockedValues'
+  | 'showYearSelectionBadges'
+  | 'showCounter'
+  | 'counterTemplate'
+  | 'commitMode'
+  | 'name'
+  | 'beforeToggle'
+  | 'multiPresets'
+  | 'selectionMode'
+  | 'granularity'
+  | 'rangeValue'
+  | 'defaultRangeValue'
+  | 'rangeHoverPreview'
+  | 'previewClass'
+  | 'reverseSelection'
+  | 'allowSingleUnitRange'
+  | 'minSpan'
+  | 'maxSpan'
+  | 'allowOpenEnd'
+  | 'allowOpenStart'
+  | 'panels'
+  | 'panelGap'
+  | 'responsivePanels'
+  | 'panelNavigation'
+  | 'disabledMonths'
+  | 'disabledInRange'
+  | 'editMode'
+  | 'activeEndpoint'
+  | 'showSpanLength'
+  | 'formatSpanLength'
+  | 'presets'
+  | 'presetReferenceDate'
+  | 'showInputs'
+  | 'inputFormat'
+  | 'spanStep'
+  | 'stepAnchorMonth'
+  | 'dragSelection'
+  | 'announcements'
+  | 'formatAnnouncement'
+  | 'minPeriod'
+  | 'maxPeriod'
+  | 'isPeriodDisabled'
+  | 'partialPeriodPolicy'
+  | 'skipDisabled'
+  | 'open'
+  | 'inline'
+  | 'placeholder'
+  | 'disabled'
+  | 'readOnly'
+  | 'mode'
+  | 'defaultMode'
+  | 'value'
+  | 'defaultValue'
+  | 'view'
+  | 'allowDrillUp'
+  | 'monthGridColumns'
+  | 'yearsPerPage'
+  | 'quarterLayout'
+  | 'showPeriodHints'
+  | 'fiscalYearStartMonth'
+  | 'fiscalGranularity'
+  | 'fiscalYearNaming'
+  | 'fiscalYearLabelFormatter'
+  | 'showModeSwitcher'
+  | 'modeSwitcherPosition'
+  | 'modeLabels'
+  | 'allowedModes'
+  | 'modeSwitchValueStrategy'
+  | 'clearable'
+  | 'required'
+  | 'rangeEndInclusive'
+  | 'editable'
+  | 'parseInput'
+  | 'inputPatterns'
+  | 'autoSwitchModeOnInput'
+  | 'twoDigitYearPivot'
+  | 'persistMode'
+  | 'storageAdapter'
   | 'label'
   | 'locale'
   | 'messages'
@@ -627,130 +627,47 @@ export interface WarMonthYearPickerProps extends Omit<
   | 'onTransitionCancel'
   | 'onViewNavigate'
 > {
-  mode?: WarMonthYearPickerMode | undefined;
-  defaultMode?: WarMonthYearPickerMode | undefined;
-  value?: WarMonthYearPickerValueInput | undefined;
-  defaultValue?: WarMonthYearPickerValueInput | undefined;
   viewYear?: number;
-  view?: WarMonthYearPickerView | undefined;
-  allowDrillUp?: boolean;
-  monthGridColumns?: 3 | 4 | 6;
-  yearsPerPage?: number;
-  quarterLayout?: WarMonthYearPickerQuarterLayout;
-  showPeriodHints?: boolean;
-  fiscalYearStartMonth?: number;
-  fiscalGranularity?: WarMonthYearPickerFiscalGranularity;
-  fiscalYearNaming?: WarMonthYearPickerFiscalYearNaming;
-  fiscalYearLabelFormatter?: WarMonthYearPickerFiscalYearLabelFormatter | null;
-  showModeSwitcher?: boolean;
-  modeSwitcherPosition?: WarMonthYearPickerModeSwitcherPosition;
-  modeLabels?: WarMonthYearPickerModeLabels | null;
-  allowedModes?: WarMonthYearPickerMode[] | null;
-  modeSwitchValueStrategy?: WarMonthYearPickerModeSwitchStrategy;
-  clearable?: boolean;
-  required?: boolean;
-  rangeEndInclusive?: boolean;
-  editable?: boolean;
-  parseInput?: WarMonthYearPickerParseInputFn | null;
-  inputPatterns?: string[] | null;
-  autoSwitchModeOnInput?: boolean;
-  twoDigitYearPivot?: number;
-  persistMode?: boolean;
-  storageAdapter?: WarMonthYearPickerStorageAdapter | null;
-  minPeriod?: WarMonthYearPickerValueInput | null;
-  maxPeriod?: WarMonthYearPickerValueInput | null;
-  isPeriodDisabled?: WarMonthYearPickerPeriodDisabledFn | null;
-  partialPeriodPolicy?: WarMonthYearPickerPartialPeriodPolicy;
-  skipDisabled?: boolean;
-  open?: boolean;
-  inline?: boolean;
-  placeholder?: string;
-  disabled?: boolean;
-  readOnly?: boolean;
-  selectionMode?: WarMonthYearPickerSelectionMode;
-  granularity?: WarMonthYearPickerGranularity;
-  rangeValue?: WarMonthYearPickerRangeValue | null | undefined;
-  defaultRangeValue?: WarMonthYearPickerRangeValue | null | undefined;
-  rangeHoverPreview?: boolean;
-  previewClass?: string;
-  reverseSelection?: WarMonthYearPickerReverseSelection;
-  allowSingleUnitRange?: boolean;
-  minSpan?: number | null;
-  maxSpan?: number | null;
-  allowOpenEnd?: boolean;
-  allowOpenStart?: boolean;
-  panels?: number;
-  panelGap?: string;
-  responsivePanels?: boolean;
-  panelNavigation?: WarMonthYearPickerPanelNavigation;
-  disabledMonths?: WarMonthYearPickerRangePoint[] | null;
-  disabledInRange?: WarMonthYearPickerDisabledInRange;
-  editMode?: WarMonthYearPickerRangeEditMode;
-  activeEndpoint?: WarMonthYearPickerRangeEndpoint;
-  showSpanLength?: boolean;
-  formatSpanLength?: WarMonthYearPickerSpanLengthFormatter | null;
-  presets?: WarMonthYearPickerRangePreset[] | null;
-  presetReferenceDate?: Date | null;
-  showInputs?: boolean;
-  inputFormat?: string;
-  spanStep?: number;
-  stepAnchorMonth?: number;
-  dragSelection?: boolean;
-  announcements?: Record<string, string> | null;
-  formatAnnouncement?: WarMonthYearPickerAnnouncementFormatter | null;
-  multiValue?:
-    | WarMonthYearPickerMultiValueInput[]
-    | WarMonthYearPickerMultiValueInput
-    | null
-    | undefined;
-  defaultMultiValue?:
-    | WarMonthYearPickerMultiValueInput[]
-    | WarMonthYearPickerMultiValueInput
-    | null
-    | undefined;
-  closeOnSelect?: boolean;
-  toggleOnReselect?: boolean;
-  valueOrder?: WarMonthYearPickerValueOrder;
-  valueFormat?: WarMonthYearPickerValueFormat;
-  maxSelections?: number | null;
-  maxBehavior?: WarMonthYearPickerMaxBehavior;
-  minSelections?: number | null;
-  minEnforcement?: WarMonthYearPickerMinEnforcement;
-  displayMode?: WarMonthYearPickerDisplayMode;
-  chipVariant?: WarMonthYearPickerChipVariant;
-  chipRemovable?: boolean;
-  backspaceRemoves?: boolean;
-  maxVisibleChips?: number;
-  summaryTemplate?: string;
-  formatChip?: WarMonthYearPickerMultiChipFormatter | null;
-  monthFormat?: 'short' | 'long' | 'numeric';
-  clearButtonPlacement?: WarMonthYearPickerClearPlacement;
-  showSelectAll?: boolean;
-  selectAllScope?: WarMonthYearPickerSelectAllScope;
-  showPeriodShortcuts?: boolean;
-  periodShortcuts?: WarMonthYearPickerMultiPeriodShortcut[] | null;
-  shiftRangeSelect?: boolean;
-  selectionModel?: WarMonthYearPickerSelectionModel;
-  isItemDisabled?: WarMonthYearPickerMultiItemDisabledFn | null;
-  lockedValues?: WarMonthYearPickerMultiValueInput[] | null;
-  showYearSelectionBadges?: boolean;
-  showCounter?: boolean;
-  counterTemplate?: string;
-  commitMode?: WarMonthYearPickerCommitMode;
-  name?: string;
-  beforeToggle?: WarMonthYearPickerMultiBeforeToggleFn | null;
-  multiPresets?: WarMonthYearPickerMultiPreset[] | null;
-  presetMode?: WarMonthYearPickerPresetMode;
-  startView?: WarMonthYearPickerView | undefined;
-  deepestView?: WarMonthYearPickerView;
-  topmostView?: WarMonthYearPickerView;
-  decadeStart?: number | null;
-  showAdjacentPeriods?: boolean;
-  transition?: WarMonthYearPickerViewTransition;
-  transitionDuration?: number;
-  transitionEasing?: string;
-  respectReducedMotion?: boolean;
-  pagingTransition?: WarMonthYearPickerPagingTransition;
+  deriveYearDisabled?: boolean;
+  blackoutPeriods?: WarMonthYearPickerBlackoutEntry[] | null;
+  blackoutRules?: WarMonthYearPickerBlackoutRule[] | null;
+  readOnlyPeriods?: string[] | null;
+  isMonthReadOnly?: WarMonthYearPickerMonthReadOnlyFn | null;
+  showDisabledReason?: boolean;
+  renderReason?: WarMonthYearPickerRenderReasonFn | null;
+  localeText?: WarMonthYearPickerLocaleText | null;
+  disabledFocusMode?: WarMonthYearPickerDisabledFocusMode;
+  outOfRangeBehavior?: WarMonthYearPickerOutOfRangeBehavior;
+  linkedMin?: WarMonthYearPickerLinkedField | string | null;
+  linkedMax?: WarMonthYearPickerLinkedField | string | null;
+  dependencyPolicy?: WarMonthYearPickerDependencyPolicy;
+  reconcilePolicy?: WarMonthYearPickerReconcilePolicy;
+  constraintContext?: unknown;
+  constraintKey?: string | number | null;
+  loadAvailability?: WarMonthYearPickerAvailabilityLoader | null;
+  availabilityCache?: boolean;
+  announceAvailability?: boolean;
+  reasonPrecedence?: WarMonthYearPickerConstraintSource[] | null;
+  animation?: WarMonthYearPickerAnimation | undefined;
+  animationDuration?: number | undefined;
+  prevIcon?: WarMonthYearPickerIconRenderFn | string | null;
+  nextIcon?: WarMonthYearPickerIconRenderFn | string | null;
+  fastPrevIcon?: WarMonthYearPickerIconRenderFn | string | null;
+  fastNextIcon?: WarMonthYearPickerIconRenderFn | string | null;
+  headerTemplate?: WarMonthYearPickerHeaderTemplateFn | null;
+  panelStep?: WarMonthYearPickerPanelStep;
+  linkedPanels?: boolean;
+  wheelNavigation?: boolean;
+  swipeNavigation?: boolean;
+  announceNavigation?: boolean;
+  min?: string | null;
+  max?: string | null;
+  hideOutOfRange?: boolean;
+  disablePast?: boolean;
+  disableFuture?: boolean;
+  referenceDate?: Date | string | null;
+  isMonthDisabled?: WarMonthYearPickerMonthDisabledFn | null;
+  isYearDisabled?: WarMonthYearPickerYearDisabledFn | null;
   activePeriod?: WarMonthYearPickerActivePeriod | null;
   rememberDrillFocus?: boolean;
   showToday?: boolean;
@@ -795,46 +712,129 @@ export interface WarMonthYearPickerProps extends Omit<
   virtualize?: boolean;
   skipDisabledPages?: boolean;
   isDateDisabled?: WarMonthYearPickerDateDisabledFn | null;
-  animation?: WarMonthYearPickerAnimation | undefined;
-  animationDuration?: number | undefined;
-  prevIcon?: WarMonthYearPickerIconRenderFn | string | null;
-  nextIcon?: WarMonthYearPickerIconRenderFn | string | null;
-  fastPrevIcon?: WarMonthYearPickerIconRenderFn | string | null;
-  fastNextIcon?: WarMonthYearPickerIconRenderFn | string | null;
-  headerTemplate?: WarMonthYearPickerHeaderTemplateFn | null;
-  panelStep?: WarMonthYearPickerPanelStep;
-  linkedPanels?: boolean;
-  wheelNavigation?: boolean;
-  swipeNavigation?: boolean;
-  announceNavigation?: boolean;
-  min?: string | null;
-  max?: string | null;
-  hideOutOfRange?: boolean;
-  disablePast?: boolean;
-  disableFuture?: boolean;
-  referenceDate?: Date | string | null;
-  isMonthDisabled?: WarMonthYearPickerMonthDisabledFn | null;
-  isYearDisabled?: WarMonthYearPickerYearDisabledFn | null;
-  deriveYearDisabled?: boolean;
-  blackoutPeriods?: WarMonthYearPickerBlackoutEntry[] | null;
-  blackoutRules?: WarMonthYearPickerBlackoutRule[] | null;
-  readOnlyPeriods?: string[] | null;
-  isMonthReadOnly?: WarMonthYearPickerMonthReadOnlyFn | null;
-  showDisabledReason?: boolean;
-  renderReason?: WarMonthYearPickerRenderReasonFn | null;
-  localeText?: WarMonthYearPickerLocaleText | null;
-  disabledFocusMode?: WarMonthYearPickerDisabledFocusMode;
-  outOfRangeBehavior?: WarMonthYearPickerOutOfRangeBehavior;
-  linkedMin?: WarMonthYearPickerLinkedField | string | null;
-  linkedMax?: WarMonthYearPickerLinkedField | string | null;
-  dependencyPolicy?: WarMonthYearPickerDependencyPolicy;
-  reconcilePolicy?: WarMonthYearPickerReconcilePolicy;
-  constraintContext?: unknown;
-  constraintKey?: string | number | null;
-  loadAvailability?: WarMonthYearPickerAvailabilityLoader | null;
-  availabilityCache?: boolean;
-  announceAvailability?: boolean;
-  reasonPrecedence?: WarMonthYearPickerConstraintSource[] | null;
+  presetMode?: WarMonthYearPickerPresetMode;
+  startView?: WarMonthYearPickerView | undefined;
+  deepestView?: WarMonthYearPickerView;
+  topmostView?: WarMonthYearPickerView;
+  decadeStart?: number | null;
+  showAdjacentPeriods?: boolean;
+  transition?: WarMonthYearPickerViewTransition;
+  transitionDuration?: number;
+  transitionEasing?: string;
+  respectReducedMotion?: boolean;
+  pagingTransition?: WarMonthYearPickerPagingTransition;
+  multiValue?:
+    | WarMonthYearPickerMultiValueInput[]
+    | WarMonthYearPickerMultiValueInput
+    | null
+    | undefined;
+  defaultMultiValue?:
+    | WarMonthYearPickerMultiValueInput[]
+    | WarMonthYearPickerMultiValueInput
+    | null
+    | undefined;
+  closeOnSelect?: boolean;
+  toggleOnReselect?: boolean;
+  valueOrder?: WarMonthYearPickerValueOrder;
+  valueFormat?: WarMonthYearPickerValueFormat;
+  maxSelections?: number | null;
+  maxBehavior?: WarMonthYearPickerMaxBehavior;
+  minSelections?: number | null;
+  minEnforcement?: WarMonthYearPickerMinEnforcement;
+  displayMode?: WarMonthYearPickerDisplayMode;
+  chipVariant?: WarMonthYearPickerChipVariant;
+  chipRemovable?: boolean;
+  backspaceRemoves?: boolean;
+  maxVisibleChips?: number;
+  summaryTemplate?: string;
+  formatChip?: WarMonthYearPickerMultiChipFormatter | null;
+  monthFormat?: 'short' | 'long' | 'numeric';
+  clearButtonPlacement?: WarMonthYearPickerClearPlacement;
+  showSelectAll?: boolean;
+  selectAllScope?: WarMonthYearPickerSelectAllScope;
+  showPeriodShortcuts?: boolean;
+  periodShortcuts?: WarMonthYearPickerMultiPeriodShortcut[] | null;
+  shiftRangeSelect?: boolean;
+  selectionModel?: WarMonthYearPickerSelectionModel;
+  isItemDisabled?: WarMonthYearPickerMultiItemDisabledFn | null;
+  lockedValues?: WarMonthYearPickerMultiValueInput[] | null;
+  showYearSelectionBadges?: boolean;
+  showCounter?: boolean;
+  counterTemplate?: string;
+  commitMode?: WarMonthYearPickerCommitMode;
+  name?: string;
+  beforeToggle?: WarMonthYearPickerMultiBeforeToggleFn | null;
+  multiPresets?: WarMonthYearPickerMultiPreset[] | null;
+  selectionMode?: WarMonthYearPickerSelectionMode;
+  granularity?: WarMonthYearPickerGranularity;
+  rangeValue?: WarMonthYearPickerRangeValue | null | undefined;
+  defaultRangeValue?: WarMonthYearPickerRangeValue | null | undefined;
+  rangeHoverPreview?: boolean;
+  previewClass?: string;
+  reverseSelection?: WarMonthYearPickerReverseSelection;
+  allowSingleUnitRange?: boolean;
+  minSpan?: number | null;
+  maxSpan?: number | null;
+  allowOpenEnd?: boolean;
+  allowOpenStart?: boolean;
+  panels?: number;
+  panelGap?: string;
+  responsivePanels?: boolean;
+  panelNavigation?: WarMonthYearPickerPanelNavigation;
+  disabledMonths?: WarMonthYearPickerRangePoint[] | null;
+  disabledInRange?: WarMonthYearPickerDisabledInRange;
+  editMode?: WarMonthYearPickerRangeEditMode;
+  activeEndpoint?: WarMonthYearPickerRangeEndpoint;
+  showSpanLength?: boolean;
+  formatSpanLength?: WarMonthYearPickerSpanLengthFormatter | null;
+  presets?: WarMonthYearPickerRangePreset[] | null;
+  presetReferenceDate?: Date | null;
+  showInputs?: boolean;
+  inputFormat?: string;
+  spanStep?: number;
+  stepAnchorMonth?: number;
+  dragSelection?: boolean;
+  announcements?: Record<string, string> | null;
+  formatAnnouncement?: WarMonthYearPickerAnnouncementFormatter | null;
+  minPeriod?: WarMonthYearPickerValueInput | null;
+  maxPeriod?: WarMonthYearPickerValueInput | null;
+  isPeriodDisabled?: WarMonthYearPickerPeriodDisabledFn | null;
+  partialPeriodPolicy?: WarMonthYearPickerPartialPeriodPolicy;
+  skipDisabled?: boolean;
+  open?: boolean;
+  inline?: boolean;
+  placeholder?: string;
+  disabled?: boolean;
+  readOnly?: boolean;
+  mode?: WarMonthYearPickerMode | undefined;
+  defaultMode?: WarMonthYearPickerMode | undefined;
+  value?: WarMonthYearPickerValueInput | undefined;
+  defaultValue?: WarMonthYearPickerValueInput | undefined;
+  view?: WarMonthYearPickerView | undefined;
+  allowDrillUp?: boolean;
+  monthGridColumns?: 3 | 4 | 6;
+  yearsPerPage?: number;
+  quarterLayout?: WarMonthYearPickerQuarterLayout;
+  showPeriodHints?: boolean;
+  fiscalYearStartMonth?: number;
+  fiscalGranularity?: WarMonthYearPickerFiscalGranularity;
+  fiscalYearNaming?: WarMonthYearPickerFiscalYearNaming;
+  fiscalYearLabelFormatter?: WarMonthYearPickerFiscalYearLabelFormatter | null;
+  showModeSwitcher?: boolean;
+  modeSwitcherPosition?: WarMonthYearPickerModeSwitcherPosition;
+  modeLabels?: WarMonthYearPickerModeLabels | null;
+  allowedModes?: WarMonthYearPickerMode[] | null;
+  modeSwitchValueStrategy?: WarMonthYearPickerModeSwitchStrategy;
+  clearable?: boolean;
+  required?: boolean;
+  rangeEndInclusive?: boolean;
+  editable?: boolean;
+  parseInput?: WarMonthYearPickerParseInputFn | null;
+  inputPatterns?: string[] | null;
+  autoSwitchModeOnInput?: boolean;
+  twoDigitYearPivot?: number;
+  persistMode?: boolean;
+  storageAdapter?: WarMonthYearPickerStorageAdapter | null;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -922,122 +922,47 @@ export const WarMonthYearPicker = forwardRef<
   WarMonthYearPickerProps
 >(function WarMonthYearPicker(
   {
-    mode,
-    defaultMode,
-    value,
-    defaultValue,
     viewYear,
-    view,
-    allowDrillUp,
-    monthGridColumns,
-    yearsPerPage,
-    quarterLayout,
-    showPeriodHints,
-    fiscalYearStartMonth,
-    fiscalGranularity,
-    fiscalYearNaming,
-    fiscalYearLabelFormatter,
-    showModeSwitcher,
-    modeSwitcherPosition,
-    modeLabels,
-    allowedModes,
-    modeSwitchValueStrategy,
-    clearable,
-    required,
-    rangeEndInclusive,
-    editable,
-    parseInput,
-    inputPatterns,
-    autoSwitchModeOnInput,
-    twoDigitYearPivot,
-    persistMode,
-    storageAdapter,
-    minPeriod,
-    maxPeriod,
-    isPeriodDisabled,
-    partialPeriodPolicy,
-    skipDisabled,
-    open,
-    inline,
-    placeholder,
-    disabled,
-    readOnly,
-    selectionMode,
-    granularity,
-    rangeValue,
-    defaultRangeValue,
-    rangeHoverPreview,
-    previewClass,
-    reverseSelection,
-    allowSingleUnitRange,
-    minSpan,
-    maxSpan,
-    allowOpenEnd,
-    allowOpenStart,
-    panels,
-    panelGap,
-    responsivePanels,
-    panelNavigation,
-    disabledMonths,
-    disabledInRange,
-    editMode,
-    activeEndpoint,
-    showSpanLength,
-    formatSpanLength,
-    presets,
-    presetReferenceDate,
-    showInputs,
-    inputFormat,
-    spanStep,
-    stepAnchorMonth,
-    dragSelection,
-    announcements,
-    formatAnnouncement,
-    multiValue,
-    defaultMultiValue,
-    closeOnSelect,
-    toggleOnReselect,
-    valueOrder,
-    valueFormat,
-    maxSelections,
-    maxBehavior,
-    minSelections,
-    minEnforcement,
-    displayMode,
-    chipVariant,
-    chipRemovable,
-    backspaceRemoves,
-    maxVisibleChips,
-    summaryTemplate,
-    formatChip,
-    monthFormat,
-    clearButtonPlacement,
-    showSelectAll,
-    selectAllScope,
-    showPeriodShortcuts,
-    periodShortcuts,
-    shiftRangeSelect,
-    selectionModel,
-    isItemDisabled,
-    lockedValues,
-    showYearSelectionBadges,
-    showCounter,
-    counterTemplate,
-    commitMode,
-    name,
-    beforeToggle,
-    multiPresets,
-    presetMode,
-    startView,
-    deepestView,
-    topmostView,
-    decadeStart,
-    showAdjacentPeriods,
-    transition,
-    transitionDuration,
-    transitionEasing,
-    respectReducedMotion,
-    pagingTransition,
+    deriveYearDisabled,
+    blackoutPeriods,
+    blackoutRules,
+    readOnlyPeriods,
+    isMonthReadOnly,
+    showDisabledReason,
+    renderReason,
+    localeText,
+    disabledFocusMode,
+    outOfRangeBehavior,
+    linkedMin,
+    linkedMax,
+    dependencyPolicy,
+    reconcilePolicy,
+    constraintContext,
+    constraintKey,
+    loadAvailability,
+    availabilityCache,
+    announceAvailability,
+    reasonPrecedence,
+    animation,
+    animationDuration,
+    prevIcon,
+    nextIcon,
+    fastPrevIcon,
+    fastNextIcon,
+    headerTemplate,
+    panelStep,
+    linkedPanels,
+    wheelNavigation,
+    swipeNavigation,
+    announceNavigation,
+    min,
+    max,
+    hideOutOfRange,
+    disablePast,
+    disableFuture,
+    referenceDate,
+    isMonthDisabled,
+    isYearDisabled,
     activePeriod,
     rememberDrillFocus,
     showToday,
@@ -1082,46 +1007,121 @@ export const WarMonthYearPicker = forwardRef<
     virtualize,
     skipDisabledPages,
     isDateDisabled,
-    animation,
-    animationDuration,
-    prevIcon,
-    nextIcon,
-    fastPrevIcon,
-    fastNextIcon,
-    headerTemplate,
-    panelStep,
-    linkedPanels,
-    wheelNavigation,
-    swipeNavigation,
-    announceNavigation,
-    min,
-    max,
-    hideOutOfRange,
-    disablePast,
-    disableFuture,
-    referenceDate,
-    isMonthDisabled,
-    isYearDisabled,
-    deriveYearDisabled,
-    blackoutPeriods,
-    blackoutRules,
-    readOnlyPeriods,
-    isMonthReadOnly,
-    showDisabledReason,
-    renderReason,
-    localeText,
-    disabledFocusMode,
-    outOfRangeBehavior,
-    linkedMin,
-    linkedMax,
-    dependencyPolicy,
-    reconcilePolicy,
-    constraintContext,
-    constraintKey,
-    loadAvailability,
-    availabilityCache,
-    announceAvailability,
-    reasonPrecedence,
+    presetMode,
+    startView,
+    deepestView,
+    topmostView,
+    decadeStart,
+    showAdjacentPeriods,
+    transition,
+    transitionDuration,
+    transitionEasing,
+    respectReducedMotion,
+    pagingTransition,
+    multiValue,
+    defaultMultiValue,
+    closeOnSelect,
+    toggleOnReselect,
+    valueOrder,
+    valueFormat,
+    maxSelections,
+    maxBehavior,
+    minSelections,
+    minEnforcement,
+    displayMode,
+    chipVariant,
+    chipRemovable,
+    backspaceRemoves,
+    maxVisibleChips,
+    summaryTemplate,
+    formatChip,
+    monthFormat,
+    clearButtonPlacement,
+    showSelectAll,
+    selectAllScope,
+    showPeriodShortcuts,
+    periodShortcuts,
+    shiftRangeSelect,
+    selectionModel,
+    isItemDisabled,
+    lockedValues,
+    showYearSelectionBadges,
+    showCounter,
+    counterTemplate,
+    commitMode,
+    name,
+    beforeToggle,
+    multiPresets,
+    selectionMode,
+    granularity,
+    rangeValue,
+    defaultRangeValue,
+    rangeHoverPreview,
+    previewClass,
+    reverseSelection,
+    allowSingleUnitRange,
+    minSpan,
+    maxSpan,
+    allowOpenEnd,
+    allowOpenStart,
+    panels,
+    panelGap,
+    responsivePanels,
+    panelNavigation,
+    disabledMonths,
+    disabledInRange,
+    editMode,
+    activeEndpoint,
+    showSpanLength,
+    formatSpanLength,
+    presets,
+    presetReferenceDate,
+    showInputs,
+    inputFormat,
+    spanStep,
+    stepAnchorMonth,
+    dragSelection,
+    announcements,
+    formatAnnouncement,
+    minPeriod,
+    maxPeriod,
+    isPeriodDisabled,
+    partialPeriodPolicy,
+    skipDisabled,
+    open,
+    inline,
+    placeholder,
+    disabled,
+    readOnly,
+    mode,
+    defaultMode,
+    value,
+    defaultValue,
+    view,
+    allowDrillUp,
+    monthGridColumns,
+    yearsPerPage,
+    quarterLayout,
+    showPeriodHints,
+    fiscalYearStartMonth,
+    fiscalGranularity,
+    fiscalYearNaming,
+    fiscalYearLabelFormatter,
+    showModeSwitcher,
+    modeSwitcherPosition,
+    modeLabels,
+    allowedModes,
+    modeSwitchValueStrategy,
+    clearable,
+    required,
+    rangeEndInclusive,
+    editable,
+    parseInput,
+    inputPatterns,
+    autoSwitchModeOnInput,
+    twoDigitYearPivot,
+    persistMode,
+    storageAdapter,
     label,
     locale,
     messages,
@@ -1212,155 +1212,59 @@ export const WarMonthYearPicker = forwardRef<
   useLayoutEffect(() => {
     const node = element.current;
     if (!node) return;
-    if (mode !== undefined) node.mode = mode;
-    if (defaultMode !== undefined) node.defaultMode = defaultMode;
-    if (value !== undefined) node.value = value;
-    if (defaultValue !== undefined) node.defaultValue = defaultValue;
     if (viewYear !== undefined) node.viewYear = viewYear;
-    if (view !== undefined) node.view = view;
-    if (allowDrillUp !== undefined) node.allowDrillUp = allowDrillUp;
-    if (monthGridColumns !== undefined)
-      node.monthGridColumns = monthGridColumns;
-    if (yearsPerPage !== undefined) node.yearsPerPage = yearsPerPage;
-    if (quarterLayout !== undefined) node.quarterLayout = quarterLayout;
-    if (showPeriodHints !== undefined) node.showPeriodHints = showPeriodHints;
-    if (fiscalYearStartMonth !== undefined)
-      node.fiscalYearStartMonth = fiscalYearStartMonth;
-    if (fiscalGranularity !== undefined)
-      node.fiscalGranularity = fiscalGranularity;
-    if (fiscalYearNaming !== undefined)
-      node.fiscalYearNaming = fiscalYearNaming;
-    if (fiscalYearLabelFormatter !== undefined)
-      node.fiscalYearLabelFormatter = fiscalYearLabelFormatter;
-    if (showModeSwitcher !== undefined)
-      node.showModeSwitcher = showModeSwitcher;
-    if (modeSwitcherPosition !== undefined)
-      node.modeSwitcherPosition = modeSwitcherPosition;
-    if (modeLabels !== undefined) node.modeLabels = modeLabels;
-    if (allowedModes !== undefined) node.allowedModes = allowedModes;
-    if (modeSwitchValueStrategy !== undefined)
-      node.modeSwitchValueStrategy = modeSwitchValueStrategy;
-    if (clearable !== undefined) node.clearable = clearable;
-    if (required !== undefined) node.required = required;
-    if (rangeEndInclusive !== undefined)
-      node.rangeEndInclusive = rangeEndInclusive;
-    if (editable !== undefined) node.editable = editable;
-    if (parseInput !== undefined) node.parseInput = parseInput;
-    if (inputPatterns !== undefined) node.inputPatterns = inputPatterns;
-    if (autoSwitchModeOnInput !== undefined)
-      node.autoSwitchModeOnInput = autoSwitchModeOnInput;
-    if (twoDigitYearPivot !== undefined)
-      node.twoDigitYearPivot = twoDigitYearPivot;
-    if (persistMode !== undefined) node.persistMode = persistMode;
-    if (storageAdapter !== undefined) node.storageAdapter = storageAdapter;
-    if (minPeriod !== undefined) node.minPeriod = minPeriod;
-    if (maxPeriod !== undefined) node.maxPeriod = maxPeriod;
-    if (isPeriodDisabled !== undefined)
-      node.isPeriodDisabled = isPeriodDisabled;
-    if (partialPeriodPolicy !== undefined)
-      node.partialPeriodPolicy = partialPeriodPolicy;
-    if (skipDisabled !== undefined) node.skipDisabled = skipDisabled;
-    if (open !== undefined) node.open = open;
-    if (inline !== undefined) node.inline = inline;
-    if (placeholder !== undefined) node.placeholder = placeholder;
-    if (disabled !== undefined) node.disabled = disabled;
-    if (readOnly !== undefined) node.readOnly = readOnly;
-    if (selectionMode !== undefined) node.selectionMode = selectionMode;
-    if (granularity !== undefined) node.granularity = granularity;
-    if (rangeValue !== undefined) node.rangeValue = rangeValue;
-    if (defaultRangeValue !== undefined)
-      node.defaultRangeValue = defaultRangeValue;
-    if (rangeHoverPreview !== undefined)
-      node.rangeHoverPreview = rangeHoverPreview;
-    if (previewClass !== undefined) node.previewClass = previewClass;
-    if (reverseSelection !== undefined)
-      node.reverseSelection = reverseSelection;
-    if (allowSingleUnitRange !== undefined)
-      node.allowSingleUnitRange = allowSingleUnitRange;
-    if (minSpan !== undefined) node.minSpan = minSpan;
-    if (maxSpan !== undefined) node.maxSpan = maxSpan;
-    if (allowOpenEnd !== undefined) node.allowOpenEnd = allowOpenEnd;
-    if (allowOpenStart !== undefined) node.allowOpenStart = allowOpenStart;
-    if (panels !== undefined) node.panels = panels;
-    if (panelGap !== undefined) node.panelGap = panelGap;
-    if (responsivePanels !== undefined)
-      node.responsivePanels = responsivePanels;
-    if (panelNavigation !== undefined) node.panelNavigation = panelNavigation;
-    if (disabledMonths !== undefined) node.disabledMonths = disabledMonths;
-    if (disabledInRange !== undefined) node.disabledInRange = disabledInRange;
-    if (editMode !== undefined) node.editMode = editMode;
-    if (activeEndpoint !== undefined) node.activeEndpoint = activeEndpoint;
-    if (showSpanLength !== undefined) node.showSpanLength = showSpanLength;
-    if (formatSpanLength !== undefined)
-      node.formatSpanLength = formatSpanLength;
-    if (presets !== undefined) node.presets = presets;
-    if (presetReferenceDate !== undefined)
-      node.presetReferenceDate = presetReferenceDate;
-    if (showInputs !== undefined) node.showInputs = showInputs;
-    if (inputFormat !== undefined) node.inputFormat = inputFormat;
-    if (spanStep !== undefined) node.spanStep = spanStep;
-    if (stepAnchorMonth !== undefined) node.stepAnchorMonth = stepAnchorMonth;
-    if (dragSelection !== undefined) node.dragSelection = dragSelection;
-    if (announcements !== undefined) node.announcements = announcements;
-    if (formatAnnouncement !== undefined)
-      node.formatAnnouncement = formatAnnouncement;
-    if (multiValue !== undefined) node.multiValue = multiValue;
-    if (defaultMultiValue !== undefined)
-      node.defaultMultiValue = defaultMultiValue;
-    if (closeOnSelect !== undefined) node.closeOnSelect = closeOnSelect;
-    if (toggleOnReselect !== undefined)
-      node.toggleOnReselect = toggleOnReselect;
-    if (valueOrder !== undefined) node.valueOrder = valueOrder;
-    if (valueFormat !== undefined) node.valueFormat = valueFormat;
-    if (maxSelections !== undefined) node.maxSelections = maxSelections;
-    if (maxBehavior !== undefined) node.maxBehavior = maxBehavior;
-    if (minSelections !== undefined) node.minSelections = minSelections;
-    if (minEnforcement !== undefined) node.minEnforcement = minEnforcement;
-    if (displayMode !== undefined) node.displayMode = displayMode;
-    if (chipVariant !== undefined) node.chipVariant = chipVariant;
-    if (chipRemovable !== undefined) node.chipRemovable = chipRemovable;
-    if (backspaceRemoves !== undefined)
-      node.backspaceRemoves = backspaceRemoves;
-    if (maxVisibleChips !== undefined) node.maxVisibleChips = maxVisibleChips;
-    if (summaryTemplate !== undefined) node.summaryTemplate = summaryTemplate;
-    if (formatChip !== undefined) node.formatChip = formatChip;
-    if (monthFormat !== undefined) node.monthFormat = monthFormat;
-    if (clearButtonPlacement !== undefined)
-      node.clearButtonPlacement = clearButtonPlacement;
-    if (showSelectAll !== undefined) node.showSelectAll = showSelectAll;
-    if (selectAllScope !== undefined) node.selectAllScope = selectAllScope;
-    if (showPeriodShortcuts !== undefined)
-      node.showPeriodShortcuts = showPeriodShortcuts;
-    if (periodShortcuts !== undefined) node.periodShortcuts = periodShortcuts;
-    if (shiftRangeSelect !== undefined)
-      node.shiftRangeSelect = shiftRangeSelect;
-    if (selectionModel !== undefined) node.selectionModel = selectionModel;
-    if (isItemDisabled !== undefined) node.isItemDisabled = isItemDisabled;
-    if (lockedValues !== undefined) node.lockedValues = lockedValues;
-    if (showYearSelectionBadges !== undefined)
-      node.showYearSelectionBadges = showYearSelectionBadges;
-    if (showCounter !== undefined) node.showCounter = showCounter;
-    if (counterTemplate !== undefined) node.counterTemplate = counterTemplate;
-    if (commitMode !== undefined) node.commitMode = commitMode;
-    if (name !== undefined) node.name = name;
-    if (beforeToggle !== undefined) node.beforeToggle = beforeToggle;
-    if (multiPresets !== undefined) node.multiPresets = multiPresets;
-    if (presetMode !== undefined) node.presetMode = presetMode;
-    if (startView !== undefined) node.startView = startView;
-    if (deepestView !== undefined) node.deepestView = deepestView;
-    if (topmostView !== undefined) node.topmostView = topmostView;
-    if (decadeStart !== undefined) node.decadeStart = decadeStart;
-    if (showAdjacentPeriods !== undefined)
-      node.showAdjacentPeriods = showAdjacentPeriods;
-    if (transition !== undefined) node.transition = transition;
-    if (transitionDuration !== undefined)
-      node.transitionDuration = transitionDuration;
-    if (transitionEasing !== undefined)
-      node.transitionEasing = transitionEasing;
-    if (respectReducedMotion !== undefined)
-      node.respectReducedMotion = respectReducedMotion;
-    if (pagingTransition !== undefined)
-      node.pagingTransition = pagingTransition;
+    if (deriveYearDisabled !== undefined)
+      node.deriveYearDisabled = deriveYearDisabled;
+    if (blackoutPeriods !== undefined) node.blackoutPeriods = blackoutPeriods;
+    if (blackoutRules !== undefined) node.blackoutRules = blackoutRules;
+    if (readOnlyPeriods !== undefined) node.readOnlyPeriods = readOnlyPeriods;
+    if (isMonthReadOnly !== undefined) node.isMonthReadOnly = isMonthReadOnly;
+    if (showDisabledReason !== undefined)
+      node.showDisabledReason = showDisabledReason;
+    if (renderReason !== undefined) node.renderReason = renderReason;
+    if (localeText !== undefined) node.localeText = localeText;
+    if (disabledFocusMode !== undefined)
+      node.disabledFocusMode = disabledFocusMode;
+    if (outOfRangeBehavior !== undefined)
+      node.outOfRangeBehavior = outOfRangeBehavior;
+    if (linkedMin !== undefined) node.linkedMin = linkedMin;
+    if (linkedMax !== undefined) node.linkedMax = linkedMax;
+    if (dependencyPolicy !== undefined)
+      node.dependencyPolicy = dependencyPolicy;
+    if (reconcilePolicy !== undefined) node.reconcilePolicy = reconcilePolicy;
+    if (constraintContext !== undefined)
+      node.constraintContext = constraintContext;
+    if (constraintKey !== undefined) node.constraintKey = constraintKey;
+    if (loadAvailability !== undefined)
+      node.loadAvailability = loadAvailability;
+    if (availabilityCache !== undefined)
+      node.availabilityCache = availabilityCache;
+    if (announceAvailability !== undefined)
+      node.announceAvailability = announceAvailability;
+    if (reasonPrecedence !== undefined)
+      node.reasonPrecedence = reasonPrecedence;
+    if (animation !== undefined) node.animation = animation;
+    if (animationDuration !== undefined)
+      node.animationDuration = animationDuration;
+    if (prevIcon !== undefined) node.prevIcon = prevIcon;
+    if (nextIcon !== undefined) node.nextIcon = nextIcon;
+    if (fastPrevIcon !== undefined) node.fastPrevIcon = fastPrevIcon;
+    if (fastNextIcon !== undefined) node.fastNextIcon = fastNextIcon;
+    if (headerTemplate !== undefined) node.headerTemplate = headerTemplate;
+    if (panelStep !== undefined) node.panelStep = panelStep;
+    if (linkedPanels !== undefined) node.linkedPanels = linkedPanels;
+    if (wheelNavigation !== undefined) node.wheelNavigation = wheelNavigation;
+    if (swipeNavigation !== undefined) node.swipeNavigation = swipeNavigation;
+    if (announceNavigation !== undefined)
+      node.announceNavigation = announceNavigation;
+    if (min !== undefined) node.min = min;
+    if (max !== undefined) node.max = max;
+    if (hideOutOfRange !== undefined) node.hideOutOfRange = hideOutOfRange;
+    if (disablePast !== undefined) node.disablePast = disablePast;
+    if (disableFuture !== undefined) node.disableFuture = disableFuture;
+    if (referenceDate !== undefined) node.referenceDate = referenceDate;
+    if (isMonthDisabled !== undefined) node.isMonthDisabled = isMonthDisabled;
+    if (isYearDisabled !== undefined) node.isYearDisabled = isYearDisabled;
     if (activePeriod !== undefined) node.activePeriod = activePeriod;
     if (rememberDrillFocus !== undefined)
       node.rememberDrillFocus = rememberDrillFocus;
@@ -1409,58 +1313,154 @@ export const WarMonthYearPicker = forwardRef<
     if (skipDisabledPages !== undefined)
       node.skipDisabledPages = skipDisabledPages;
     if (isDateDisabled !== undefined) node.isDateDisabled = isDateDisabled;
-    if (animation !== undefined) node.animation = animation;
-    if (animationDuration !== undefined)
-      node.animationDuration = animationDuration;
-    if (prevIcon !== undefined) node.prevIcon = prevIcon;
-    if (nextIcon !== undefined) node.nextIcon = nextIcon;
-    if (fastPrevIcon !== undefined) node.fastPrevIcon = fastPrevIcon;
-    if (fastNextIcon !== undefined) node.fastNextIcon = fastNextIcon;
-    if (headerTemplate !== undefined) node.headerTemplate = headerTemplate;
-    if (panelStep !== undefined) node.panelStep = panelStep;
-    if (linkedPanels !== undefined) node.linkedPanels = linkedPanels;
-    if (wheelNavigation !== undefined) node.wheelNavigation = wheelNavigation;
-    if (swipeNavigation !== undefined) node.swipeNavigation = swipeNavigation;
-    if (announceNavigation !== undefined)
-      node.announceNavigation = announceNavigation;
-    if (min !== undefined) node.min = min;
-    if (max !== undefined) node.max = max;
-    if (hideOutOfRange !== undefined) node.hideOutOfRange = hideOutOfRange;
-    if (disablePast !== undefined) node.disablePast = disablePast;
-    if (disableFuture !== undefined) node.disableFuture = disableFuture;
-    if (referenceDate !== undefined) node.referenceDate = referenceDate;
-    if (isMonthDisabled !== undefined) node.isMonthDisabled = isMonthDisabled;
-    if (isYearDisabled !== undefined) node.isYearDisabled = isYearDisabled;
-    if (deriveYearDisabled !== undefined)
-      node.deriveYearDisabled = deriveYearDisabled;
-    if (blackoutPeriods !== undefined) node.blackoutPeriods = blackoutPeriods;
-    if (blackoutRules !== undefined) node.blackoutRules = blackoutRules;
-    if (readOnlyPeriods !== undefined) node.readOnlyPeriods = readOnlyPeriods;
-    if (isMonthReadOnly !== undefined) node.isMonthReadOnly = isMonthReadOnly;
-    if (showDisabledReason !== undefined)
-      node.showDisabledReason = showDisabledReason;
-    if (renderReason !== undefined) node.renderReason = renderReason;
-    if (localeText !== undefined) node.localeText = localeText;
-    if (disabledFocusMode !== undefined)
-      node.disabledFocusMode = disabledFocusMode;
-    if (outOfRangeBehavior !== undefined)
-      node.outOfRangeBehavior = outOfRangeBehavior;
-    if (linkedMin !== undefined) node.linkedMin = linkedMin;
-    if (linkedMax !== undefined) node.linkedMax = linkedMax;
-    if (dependencyPolicy !== undefined)
-      node.dependencyPolicy = dependencyPolicy;
-    if (reconcilePolicy !== undefined) node.reconcilePolicy = reconcilePolicy;
-    if (constraintContext !== undefined)
-      node.constraintContext = constraintContext;
-    if (constraintKey !== undefined) node.constraintKey = constraintKey;
-    if (loadAvailability !== undefined)
-      node.loadAvailability = loadAvailability;
-    if (availabilityCache !== undefined)
-      node.availabilityCache = availabilityCache;
-    if (announceAvailability !== undefined)
-      node.announceAvailability = announceAvailability;
-    if (reasonPrecedence !== undefined)
-      node.reasonPrecedence = reasonPrecedence;
+    if (presetMode !== undefined) node.presetMode = presetMode;
+    if (startView !== undefined) node.startView = startView;
+    if (deepestView !== undefined) node.deepestView = deepestView;
+    if (topmostView !== undefined) node.topmostView = topmostView;
+    if (decadeStart !== undefined) node.decadeStart = decadeStart;
+    if (showAdjacentPeriods !== undefined)
+      node.showAdjacentPeriods = showAdjacentPeriods;
+    if (transition !== undefined) node.transition = transition;
+    if (transitionDuration !== undefined)
+      node.transitionDuration = transitionDuration;
+    if (transitionEasing !== undefined)
+      node.transitionEasing = transitionEasing;
+    if (respectReducedMotion !== undefined)
+      node.respectReducedMotion = respectReducedMotion;
+    if (pagingTransition !== undefined)
+      node.pagingTransition = pagingTransition;
+    if (multiValue !== undefined) node.multiValue = multiValue;
+    if (defaultMultiValue !== undefined)
+      node.defaultMultiValue = defaultMultiValue;
+    if (closeOnSelect !== undefined) node.closeOnSelect = closeOnSelect;
+    if (toggleOnReselect !== undefined)
+      node.toggleOnReselect = toggleOnReselect;
+    if (valueOrder !== undefined) node.valueOrder = valueOrder;
+    if (valueFormat !== undefined) node.valueFormat = valueFormat;
+    if (maxSelections !== undefined) node.maxSelections = maxSelections;
+    if (maxBehavior !== undefined) node.maxBehavior = maxBehavior;
+    if (minSelections !== undefined) node.minSelections = minSelections;
+    if (minEnforcement !== undefined) node.minEnforcement = minEnforcement;
+    if (displayMode !== undefined) node.displayMode = displayMode;
+    if (chipVariant !== undefined) node.chipVariant = chipVariant;
+    if (chipRemovable !== undefined) node.chipRemovable = chipRemovable;
+    if (backspaceRemoves !== undefined)
+      node.backspaceRemoves = backspaceRemoves;
+    if (maxVisibleChips !== undefined) node.maxVisibleChips = maxVisibleChips;
+    if (summaryTemplate !== undefined) node.summaryTemplate = summaryTemplate;
+    if (formatChip !== undefined) node.formatChip = formatChip;
+    if (monthFormat !== undefined) node.monthFormat = monthFormat;
+    if (clearButtonPlacement !== undefined)
+      node.clearButtonPlacement = clearButtonPlacement;
+    if (showSelectAll !== undefined) node.showSelectAll = showSelectAll;
+    if (selectAllScope !== undefined) node.selectAllScope = selectAllScope;
+    if (showPeriodShortcuts !== undefined)
+      node.showPeriodShortcuts = showPeriodShortcuts;
+    if (periodShortcuts !== undefined) node.periodShortcuts = periodShortcuts;
+    if (shiftRangeSelect !== undefined)
+      node.shiftRangeSelect = shiftRangeSelect;
+    if (selectionModel !== undefined) node.selectionModel = selectionModel;
+    if (isItemDisabled !== undefined) node.isItemDisabled = isItemDisabled;
+    if (lockedValues !== undefined) node.lockedValues = lockedValues;
+    if (showYearSelectionBadges !== undefined)
+      node.showYearSelectionBadges = showYearSelectionBadges;
+    if (showCounter !== undefined) node.showCounter = showCounter;
+    if (counterTemplate !== undefined) node.counterTemplate = counterTemplate;
+    if (commitMode !== undefined) node.commitMode = commitMode;
+    if (name !== undefined) node.name = name;
+    if (beforeToggle !== undefined) node.beforeToggle = beforeToggle;
+    if (multiPresets !== undefined) node.multiPresets = multiPresets;
+    if (selectionMode !== undefined) node.selectionMode = selectionMode;
+    if (granularity !== undefined) node.granularity = granularity;
+    if (rangeValue !== undefined) node.rangeValue = rangeValue;
+    if (defaultRangeValue !== undefined)
+      node.defaultRangeValue = defaultRangeValue;
+    if (rangeHoverPreview !== undefined)
+      node.rangeHoverPreview = rangeHoverPreview;
+    if (previewClass !== undefined) node.previewClass = previewClass;
+    if (reverseSelection !== undefined)
+      node.reverseSelection = reverseSelection;
+    if (allowSingleUnitRange !== undefined)
+      node.allowSingleUnitRange = allowSingleUnitRange;
+    if (minSpan !== undefined) node.minSpan = minSpan;
+    if (maxSpan !== undefined) node.maxSpan = maxSpan;
+    if (allowOpenEnd !== undefined) node.allowOpenEnd = allowOpenEnd;
+    if (allowOpenStart !== undefined) node.allowOpenStart = allowOpenStart;
+    if (panels !== undefined) node.panels = panels;
+    if (panelGap !== undefined) node.panelGap = panelGap;
+    if (responsivePanels !== undefined)
+      node.responsivePanels = responsivePanels;
+    if (panelNavigation !== undefined) node.panelNavigation = panelNavigation;
+    if (disabledMonths !== undefined) node.disabledMonths = disabledMonths;
+    if (disabledInRange !== undefined) node.disabledInRange = disabledInRange;
+    if (editMode !== undefined) node.editMode = editMode;
+    if (activeEndpoint !== undefined) node.activeEndpoint = activeEndpoint;
+    if (showSpanLength !== undefined) node.showSpanLength = showSpanLength;
+    if (formatSpanLength !== undefined)
+      node.formatSpanLength = formatSpanLength;
+    if (presets !== undefined) node.presets = presets;
+    if (presetReferenceDate !== undefined)
+      node.presetReferenceDate = presetReferenceDate;
+    if (showInputs !== undefined) node.showInputs = showInputs;
+    if (inputFormat !== undefined) node.inputFormat = inputFormat;
+    if (spanStep !== undefined) node.spanStep = spanStep;
+    if (stepAnchorMonth !== undefined) node.stepAnchorMonth = stepAnchorMonth;
+    if (dragSelection !== undefined) node.dragSelection = dragSelection;
+    if (announcements !== undefined) node.announcements = announcements;
+    if (formatAnnouncement !== undefined)
+      node.formatAnnouncement = formatAnnouncement;
+    if (minPeriod !== undefined) node.minPeriod = minPeriod;
+    if (maxPeriod !== undefined) node.maxPeriod = maxPeriod;
+    if (isPeriodDisabled !== undefined)
+      node.isPeriodDisabled = isPeriodDisabled;
+    if (partialPeriodPolicy !== undefined)
+      node.partialPeriodPolicy = partialPeriodPolicy;
+    if (skipDisabled !== undefined) node.skipDisabled = skipDisabled;
+    if (open !== undefined) node.open = open;
+    if (inline !== undefined) node.inline = inline;
+    if (placeholder !== undefined) node.placeholder = placeholder;
+    if (disabled !== undefined) node.disabled = disabled;
+    if (readOnly !== undefined) node.readOnly = readOnly;
+    if (mode !== undefined) node.mode = mode;
+    if (defaultMode !== undefined) node.defaultMode = defaultMode;
+    if (value !== undefined) node.value = value;
+    if (defaultValue !== undefined) node.defaultValue = defaultValue;
+    if (view !== undefined) node.view = view;
+    if (allowDrillUp !== undefined) node.allowDrillUp = allowDrillUp;
+    if (monthGridColumns !== undefined)
+      node.monthGridColumns = monthGridColumns;
+    if (yearsPerPage !== undefined) node.yearsPerPage = yearsPerPage;
+    if (quarterLayout !== undefined) node.quarterLayout = quarterLayout;
+    if (showPeriodHints !== undefined) node.showPeriodHints = showPeriodHints;
+    if (fiscalYearStartMonth !== undefined)
+      node.fiscalYearStartMonth = fiscalYearStartMonth;
+    if (fiscalGranularity !== undefined)
+      node.fiscalGranularity = fiscalGranularity;
+    if (fiscalYearNaming !== undefined)
+      node.fiscalYearNaming = fiscalYearNaming;
+    if (fiscalYearLabelFormatter !== undefined)
+      node.fiscalYearLabelFormatter = fiscalYearLabelFormatter;
+    if (showModeSwitcher !== undefined)
+      node.showModeSwitcher = showModeSwitcher;
+    if (modeSwitcherPosition !== undefined)
+      node.modeSwitcherPosition = modeSwitcherPosition;
+    if (modeLabels !== undefined) node.modeLabels = modeLabels;
+    if (allowedModes !== undefined) node.allowedModes = allowedModes;
+    if (modeSwitchValueStrategy !== undefined)
+      node.modeSwitchValueStrategy = modeSwitchValueStrategy;
+    if (clearable !== undefined) node.clearable = clearable;
+    if (required !== undefined) node.required = required;
+    if (rangeEndInclusive !== undefined)
+      node.rangeEndInclusive = rangeEndInclusive;
+    if (editable !== undefined) node.editable = editable;
+    if (parseInput !== undefined) node.parseInput = parseInput;
+    if (inputPatterns !== undefined) node.inputPatterns = inputPatterns;
+    if (autoSwitchModeOnInput !== undefined)
+      node.autoSwitchModeOnInput = autoSwitchModeOnInput;
+    if (twoDigitYearPivot !== undefined)
+      node.twoDigitYearPivot = twoDigitYearPivot;
+    if (persistMode !== undefined) node.persistMode = persistMode;
+    if (storageAdapter !== undefined) node.storageAdapter = storageAdapter;
     if (label !== undefined) node.label = label;
     if (locale !== undefined) node.locale = locale;
     if (messages !== undefined) node.messages = messages;

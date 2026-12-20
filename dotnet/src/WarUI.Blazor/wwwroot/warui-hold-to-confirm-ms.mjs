@@ -1,6 +1,6 @@
 import { r as e } from "./warui-lit.mjs";
 import { a as t, t as n } from "./warui-lit-html.mjs";
-import { i as r } from "./warui-features.mjs";
+import { a as r } from "./warui-features.mjs";
 import { t as i } from "./warui-emit-button-event.mjs";
 import { t as a } from "./warui-get-button-runtime.mjs";
 import { t as o } from "./warui-emit-ignored.mjs";

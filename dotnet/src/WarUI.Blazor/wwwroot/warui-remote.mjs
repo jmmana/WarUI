@@ -1,5 +1,5 @@
 import { t as e } from "./warui-errors.mjs";
-// packages/components/dist/components/data-view/features/remote.js
+// packages/components/dist/components/data-view/remote-request.js
 var t = (e) => {
 	try {
 		return JSON.stringify(e, Object.keys(e).sort());
@@ -7,73 +7,91 @@ var t = (e) => {
 		return String(Object.keys(e));
 	}
 };
-async function n(n, i, a, o = !1) {
-	let s = this.cache ? t({
-		...a,
-		...this.remoteQuery()
-	}) : void 0, c = this.cache?.store ?? this.localCache;
-	if (s !== void 0 && !i && !o && typeof n == "function") {
-		let e = c.get(s);
-		if (e) {
-			let t = this.cache?.ttl ?? 1e400, r = Date.now() - e.at < t;
-			if (r || this.cache?.staleWhileRevalidate) return this.cancel(), this.accept(e.items, "cache"), this.onCacheHit?.({
-				key: s,
-				stale: !r
-			}), this.emit("cache-hit", {
-				key: s,
-				stale: !r
-			}), r ? void 0 : (await this.updateComplete, this.request(n, !0, a, !0));
-			c.delete(s);
-		}
-	}
-	let l = {
+function n(e, t, n) {
+	let r = n.get(t);
+	if (!r) return;
+	let i = e.cache?.ttl ?? 1e400, a = Date.now() - r.at < i;
+	if (a || e.cache?.staleWhileRevalidate) return e.cancel(), e.accept(r.items, "cache"), e.onCacheHit?.({
+		key: t,
+		stale: !a
+	}), e.emit("cache-hit", {
+		key: t,
+		stale: !a
+	}), a ? "fresh" : "stale";
+	n.delete(t);
+}
+function r(e) {
+	return {
 		controller: new AbortController(),
-		previous: this.state === "loaded" || this.state === "refreshing" ? "loaded" : this.state === "empty" ? "empty" : "idle"
-	}, u = l.controller.signal;
-	this.runs.add(l), this.currentSignal = u, this.lastQuery = a, this.failure = void 0, this.announcement = "";
-	let d = this.scrollTop, f = this.scrollLeft;
-	this.setLoadState(i ? "refreshing" : "loading", "request");
-	let p = Math.max(1, Math.floor(this.retryPolicy.maxAttempts) || 1);
+		previous: e.state === "loaded" || e.state === "refreshing" ? "loaded" : e.state === "empty" ? "empty" : "idle"
+	};
+}
+function i(e, t) {
+	return new Promise((n) => {
+		let r = () => {
+			clearTimeout(i), e.removeEventListener("abort", r), n();
+		}, i = setTimeout(r, t);
+		e.addEventListener("abort", r, { once: !0 }), e.aborted && r();
+	});
+}
+function a(e, t, n, r) {
+	e.accept(r, "resolved"), n !== void 0 && (t.set(n, {
+		items: r,
+		at: Date.now()
+	}), e.cacheKeys.includes(n) || e.cacheKeys.push(n));
+}
+function o(t, n, r, i, a) {
+	let o = e(n);
+	t.onError?.(o), t.emit("error", o);
+	let s = t.retryPolicy.shouldRetry?.(o) ?? o.retryable;
+	if (r === i || !s || !a) {
+		t.fail(o);
+		return;
+	}
+	let c = l.call(t, r, n);
+	t.attempt = r + 1;
+	let u = {
+		attempt: t.attempt,
+		delay: c,
+		error: o
+	};
+	return t.onRetry?.(u), t.emit("retry", u), t.requestUpdate(), c;
+}
+function s(e, t, n, r) {
+	e.runs.add(t), e.currentSignal = t.controller.signal, e.lastQuery = n, e.failure = void 0, e.announcement = "";
+	let { scrollTop: i, scrollLeft: a } = e;
+	return e.setLoadState(r ? "refreshing" : "loading", "request"), {
+		scrollTop: i,
+		scrollLeft: a
+	};
+}
+async function c(e, c, l, u = !1) {
+	let d = this.cache ? t({
+		...l,
+		...this.remoteQuery()
+	}) : void 0, f = this.cache?.store ?? this.localCache, p = d !== void 0 && !c && !u && typeof e == "function" ? n(this, d, f) : void 0;
+	if (p === "fresh") return;
+	if (p === "stale") return await this.updateComplete, this.request(e, !0, l, !0);
+	let m = r(this), h = m.controller.signal, { scrollTop: g, scrollLeft: _ } = s(this, m, l, c), v = Math.max(1, Math.floor(this.retryPolicy.maxAttempts) || 1);
 	try {
-		for (let t = 1; t <= p; t++) try {
-			let e = await (typeof n == "function" ? n({
-				signal: u,
-				query: a
-			}) : n);
-			if (u.aborted || !this.isConnected) return;
-			this.accept(e, "resolved"), s !== void 0 && (c.set(s, {
-				items: e,
-				at: Date.now()
-			}), this.cacheKeys.includes(s) || this.cacheKeys.push(s)), await this.updateComplete, i && this.preserveScroll && (this.scrollTop = d, this.scrollLeft = f);
+		for (let t = 1; t <= v; t++) try {
+			let t = await (typeof e == "function" ? e({
+				signal: h,
+				query: l
+			}) : e);
+			if (h.aborted || !this.isConnected) return;
+			a(this, f, d, t), await this.updateComplete, c && this.preserveScroll && (this.scrollTop = g, this.scrollLeft = _);
 			return;
-		} catch (i) {
-			if (u.aborted || !this.isConnected) return;
-			let a = e(i);
-			this.onError?.(a), this.emit("error", a);
-			let o = this.retryPolicy.shouldRetry?.(a) ?? a.retryable;
-			if (t === p || !o || typeof n != "function") {
-				this.fail(a);
-				return;
-			}
-			let s = r.call(this, t, i);
-			this.attempt = t + 1;
-			let c = {
-				attempt: this.attempt,
-				delay: s,
-				error: a
-			};
-			if (this.onRetry?.(c), this.emit("retry", c), this.requestUpdate(), await new Promise((e) => {
-				let t = () => {
-					clearTimeout(n), u.removeEventListener("abort", t), e();
-				}, n = setTimeout(t, s);
-				u.addEventListener("abort", t, { once: !0 }), u.aborted && t();
-			}), u.aborted) return;
+		} catch (n) {
+			if (h.aborted || !this.isConnected) return;
+			let r = o(this, n, t, v, typeof e == "function");
+			if (r === void 0 || (await i(h, r), h.aborted)) return;
 		}
 	} finally {
-		this.runs.delete(l), this.schedulePoll();
+		this.runs.delete(m), this.schedulePoll();
 	}
 }
-function r(e, t) {
+function l(e, t) {
 	let n = this.retryPolicy, r = Math.max(0, n.baseDelay ?? 1e3), i = n.backoff === "none" ? 0 : r * (n.backoff === "exponential" ? 2 ** (e - 1) : 1), a = n.jitter === !0 ? .2 : Math.min(1, Math.max(0, n.jitter || 0));
 	if (i *= 1 + (Math.random() * 2 - 1) * a, t && typeof t == "object" && "headers" in t && t.headers instanceof Headers) {
 		let e = t.headers.get("Retry-After");
@@ -84,14 +102,15 @@ function r(e, t) {
 	}
 	return Math.round(i);
 }
-async function i(t, n) {
+// packages/components/dist/components/data-view/remote-mutations.js
+async function u(t, n) {
 	let r = Array.isArray(t) ? t : [t], i = r.map((e, t) => this.key(e, this.rows.length + t));
 	this.settle("add", i, "pending", void 0, { items: r }), this.optimistic && this.localAdd(r);
 	try {
 		let e = await Promise.all(r.map((e) => n(e))), t = [];
 		if (e.forEach((e, n) => {
-			let r = this.key(e, n);
-			r !== i[n] && t.push([i[n], r]);
+			let r = this.key(e, n), a = i[n];
+			a !== void 0 && r !== a && t.push([a, r]);
 		}), this.optimistic) {
 			for (let [n, r] of t) this.swapKey(n, e[i.indexOf(n)], r);
 			this.localUpdate(e.filter((e, t) => i[t] === this.key(e, t)));
@@ -101,14 +120,17 @@ async function i(t, n) {
 		this.optimistic && this.localRemove(i), this.settle("add", i, "rollback", e(t));
 	}
 }
-async function a(t, n, r) {
+async function d(t, n, r) {
 	let i = Array.isArray(t) ? t : [t], a = i.map((e, t) => this.key(e, t));
 	this.settle("update", a, "pending", void 0, { items: i }), this.optimistic && this.localUpdate(i, n);
 	let o = Promise.all(a.map((e) => this.chains.get(e) ?? Promise.resolve(void 0))).then(() => Promise.all(i.map((e) => r(e)))), s = o.then(() => void 0, () => void 0);
 	for (let e of a) this.chains.set(e, s);
 	try {
 		let e = await o;
-		e.forEach((e, t) => this.baseline.set(a[t], e)), this.localUpdate(e.filter((e, t) => (this.pending.get(a[t]) ?? 0) <= 1), !0), this.settle("update", a, "commit");
+		e.forEach((e, t) => {
+			let n = a[t];
+			n !== void 0 && this.baseline.set(n, e);
+		}), this.localUpdate(e.filter((e, t) => (this.pending.get(a[t]) ?? 0) <= 1), !0), this.settle("update", a, "commit");
 	} catch (t) {
 		if (this.settle("update", a, "rollback", e(t)), this.optimistic) for (let e of a) {
 			let t = this.baseline.get(e);
@@ -116,7 +138,7 @@ async function a(t, n, r) {
 		}
 	}
 }
-async function o(t, n) {
+async function f(t, n) {
 	let r = (Array.isArray(t) ? t : [t]).map((e) => typeof e == "object" ? this.key(e, this.rows.indexOf(e)) : e), i = r.map((e) => this.keyed.get(e)).filter(Boolean);
 	this.settle("remove", r, "pending", void 0, { items: i }), this.optimistic && this.localRemove(r);
 	try {
@@ -125,54 +147,65 @@ async function o(t, n) {
 		this.optimistic && this.localAdd(i), this.settle("remove", r, "rollback", e(t));
 	}
 }
-function s(t) {
-	this.detachSource();
-	let n = this.generation, r = !1;
-	this.streamDone = !1, this.setLoadState("loading", "stream");
-	let i = () => n === this.generation && this.isConnected && !r, a = {
-		next: (e) => {
-			i() && (this.streamMode === "snapshot" ? this.emissions = [e] : this.emissions.push(e), this.frame === void 0 && (this.frame = requestAnimationFrame(() => {
-				this.frame = void 0, n === this.generation && this.flushStream();
+function p(e, t, n) {
+	let r = () => t === e.generation && e.isConnected && !n.ended;
+	return {
+		next: (n) => {
+			r() && (e.streamMode === "snapshot" ? e.emissions = [n] : e.emissions.push(n), e.frame === void 0 && (e.frame = requestAnimationFrame(() => {
+				e.frame = void 0, t === e.generation && e.flushStream();
 			})));
 		},
 		error: (t) => {
-			if (!i()) return;
-			r = !0, this.emissions = [];
-			let n = e(t);
-			this.onStreamError?.(n), this.onError?.(n), this.fail(n);
+			r() && (n.ended = !0, g.call(e, t));
 		},
 		complete: () => {
-			i() && (r = !0, this.streamDone = !0, this.flushStream(), this.onStreamComplete?.());
+			r() && (n.ended = !0, e.streamDone = !0, e.flushStream(), e.onStreamComplete?.());
 		}
 	};
+}
+function m(e, t, n, r, i) {
+	let a = t.subscribe(n), o = !1, s = () => {
+		o || (o = !0, i.ended = !0, typeof a == "function" ? a() : a.unsubscribe());
+	};
+	r !== e.generation || !e.isConnected ? s() : e.stopStream = s;
+}
+function h(e) {
+	this.detachSource();
+	let t = this.generation, n = { ended: !1 };
+	this.streamDone = !1, this.setLoadState("loading", "stream");
+	let r = p(this, t, n), i = () => t === this.generation && this.isConnected && !n.ended;
 	try {
-		if ("subscribe" in t) {
-			let e = t.subscribe(a), i = !1, o = () => {
-				i || (i = !0, r = !0, typeof e == "function" ? e() : e.unsubscribe());
-			};
-			n !== this.generation || !this.isConnected ? o() : this.stopStream = o;
-		} else {
-			let e = t[Symbol.asyncIterator]();
+		if ("subscribe" in e) m(this, e, r, t, n);
+		else {
+			let t = e[Symbol.asyncIterator]();
 			this.stopStream = () => {
-				r = !0, e.return?.().catch(() => void 0);
-			}, (async () => {
-				try {
-					for (; i();) {
-						let t = await e.next();
-						if (!i()) return;
-						if (t.done) {
-							a.complete();
-							return;
-						}
-						a.next(t.value);
-					}
-				} catch (e) {
-					a.error(e);
-				}
-			})();
+				n.ended = !0, t.return?.().catch(() => void 0);
+			}, _(i, t, r);
 		}
 	} catch (e) {
-		a.error(e);
+		r.error(e);
 	}
 }
-export { s as bindStream, i as remoteAdd, o as remoteRemove, a as remoteUpdate, n as request, r as retryDelay };
+function g(t) {
+	this.emissions = [];
+	let n = e(t);
+	this.onStreamError?.(n), this.onError?.(n), this.fail(n);
+}
+function _(e, t, n) {
+	(async () => {
+		try {
+			for (; e();) {
+				let r = await t.next();
+				if (!e()) return;
+				if (r.done) {
+					n.complete();
+					return;
+				}
+				n.next(r.value);
+			}
+		} catch (e) {
+			n.error(e);
+		}
+	})();
+}
+export { h as bindStream, u as remoteAdd, f as remoteRemove, d as remoteUpdate, c as request, l as retryDelay };

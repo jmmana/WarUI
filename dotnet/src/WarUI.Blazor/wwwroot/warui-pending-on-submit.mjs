@@ -1,4 +1,4 @@
-import { i as e } from "./warui-features.mjs";
+import { a as e } from "./warui-features.mjs";
 import { t } from "./warui-get-button-runtime.mjs";
 import { syncFormListeners as n } from "./warui-type.mjs";
 // packages/components/dist/components/button/features/pending-on-submit.js

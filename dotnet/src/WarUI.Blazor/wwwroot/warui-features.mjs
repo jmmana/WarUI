@@ -80,7 +80,7 @@ function j(e, t) {
 function M(e, t) {
 	o.set(e, t);
 	for (let n of l) if (b(n).includes(e)) {
-		P(a(n), t), W(n), F(n), n.requestUpdate();
+		P(a(n), t), G(n), F(n), n.requestUpdate();
 		for (let t of S(e)) n.requestUpdate(t, void 0);
 	}
 }
@@ -106,42 +106,46 @@ function F(e) {
 		t.set(r, i), e.addController?.(i);
 	}
 }
-function I(e, t, n) {
+function I(e, t) {
+	let n = a(e).features?.[t], r = n && o.get(n);
+	return r && u.get(e)?.get(r);
+}
+function L(e, t, n) {
 	let r = u.get(e);
 	if (r) for (let [, i] of y(e)) {
 		let e = o.get(i), a = e && r.get(e);
 		n ? a?.updated?.(t) : a?.willUpdate?.(t);
 	}
 }
-function L(e, t) {
+function R(e, t) {
 	let n = a(e);
-	if (m(n)) n.featureTriggers?.events?.includes(t) && _(e, () => L(e, t));
+	if (m(n)) n.featureTriggers?.events?.includes(t) && _(e, () => R(e, t));
 	else for (let n of b(e)) n.events?.includes(t) && !o.has(n) && !s.has(n) && j(n, e.localName);
 }
-function R(e) {
+function z(e) {
 	let t = a(e), n = t.development || r();
 	if (m(t)) {
 		let r = t.featureTriggers?.context;
-		(n || r && e.closest(r)) && _(e, () => R(e));
+		(n || r && e.closest(r)) && _(e, () => z(e));
 	} else for (let t of b(e)) o.has(t) || s.has(t) || (t.development && n || t.context && e.closest(t.context)) && j(t, e.localName);
 }
-var z = M;
-function B(e, t) {
+var B = M;
+function V(e, t) {
 	let n = a(e).features?.[t];
 	return n && o.get(n);
 }
-function V(e, n, r) {
-	let i = B(e, n)?.render;
+function H(e, n, r) {
+	let i = V(e, n)?.render;
 	return i ? i(e, ...r) : t;
 }
-function H(e) {
+function U(e) {
 	let t = b(e).flatMap((e) => s.get(e) ?? []);
 	return t.length ? Promise.all(t) : void 0;
 }
-function U(e, t) {
-	t ? (l.add(e), W(e), F(e), R(e)) : l.delete(e);
+function W(e, t) {
+	t ? (l.add(e), G(e), F(e), z(e)) : l.delete(e);
 }
-function W(e) {
+function G(e) {
 	let t = a(e).elementStyles, n = e.renderRoot;
 	for (let [r, i] of y(e)) {
 		let e = o.get(i)?.styles;
@@ -157,27 +161,27 @@ function W(e) {
 		}
 	}
 }
-function G(e) {
+function K(e) {
 	if (!m(a(e))) return C(e);
 	f.has(e) && _(e, () => C(e));
 }
-function K(e) {
-	let t = H(e), n = p.get(e);
+function q(e) {
+	let t = U(e), n = p.get(e);
 	return t && n ? Promise.all([t, n]) : t ?? n;
 }
-var q = {
-	featuresLoading: K,
-	featureModule: B,
+var J = {
+	featuresLoading: q,
+	featureModule: V,
 	loadChangedFeatures: O,
 	noteFeature: w,
-	loadListenerFeatures: L,
-	noteUnloadedFeatures: G,
-	renderFeature: V,
-	syncFeatureHost: U,
-	updateFeatureControllers: I
+	loadListenerFeatures: R,
+	noteUnloadedFeatures: K,
+	renderFeature: H,
+	syncFeatureHost: W,
+	updateFeatureControllers: L
 };
-i.run = q;
-function J(e) {
-	return i.run ??= q, e;
+i.run = J;
+function Y(e) {
+	return i.run ??= J, e;
 }
-export { z as a, k as i, B as n, V as o, A as r, v as s, J as t };
+export { k as a, v as c, A as i, V as n, B as o, I as r, H as s, Y as t };

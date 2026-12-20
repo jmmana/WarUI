@@ -5,6 +5,16 @@ import {
   type CoreStateStore,
   type CoreTransaction,
 } from './corestate.js';
+import {
+  addListener,
+  attachPluginActions,
+  computeFireForCreateDataView,
+  computeNext,
+  computeRows,
+  destroyView,
+  mountView,
+  type ViewState,
+} from './core-instance.js';
 
 export const PLUGIN_API_VERSION = 1;
 
@@ -65,7 +75,7 @@ export interface RenderStats {
   rowsSkipped: number;
 }
 
-type Listener = (detail?: unknown) => void;
+export type Listener = (detail?: unknown) => void;
 
 export interface CoreInstance<TItem extends Record<string, unknown>> {
   readonly store: CoreStateStore<TItem>;
@@ -81,10 +91,6 @@ export interface CoreInstance<TItem extends Record<string, unknown>> {
   getRenderStats(): RenderStats;
   readonly element: HTMLElement | undefined;
 }
-
-const dev = (): boolean =>
-  (globalThis as { process?: { env?: { NODE_ENV?: string } } }).process?.env
-    ?.NODE_ENV !== 'production';
 
 /** Orders plugins so dependencies come first; throws on a missing or circular dependency. */
 export function resolvePlugins<TItem extends Record<string, unknown>>(
@@ -134,127 +140,35 @@ export function createDataView<TItem extends Record<string, unknown>>(
   const listeners = new Map<string, Set<Listener>>();
   const stats: RenderStats = { renders: 0, rowsRendered: 0, rowsSkipped: 0 };
   const rendered = new Map<string | number, TItem>();
-  let element: HTMLElement | undefined;
-  let container: HTMLElement | undefined;
-  let stop: (() => void) | undefined;
-
-  const fire = (event: string, detail?: unknown): void => {
-    for (const listener of listeners.get(event) ?? []) listener(detail);
-  };
-  const has = (name: string): boolean => plugins.some((p) => p.name === name);
-  const need = (name: string): boolean => {
-    if (has(name)) return true;
-    if (dev())
-      console.warn(
-        `WarDataView: the "${name}" plugin is not installed; the call was ignored.`,
-      );
-    return false;
-  };
-  const equal =
-    options.areItemsEqual ??
-    ((a: TItem, b: TItem): boolean =>
-      a === b ||
-      columns.every((column) =>
-        (column.deps ?? [column.field]).every((dep) =>
-          Object.is(a[dep], b[dep]),
-        ),
-      ));
-
-  const rows = (): TItem[] => {
-    const list =
-      has('sort') || has('filter')
-        ? store.getRowModel().map((row) => row.item)
-        : store.getSnapshot().items;
-    return plugins.reduce(
-      (acc, plugin) => plugin.transformRows?.(acc, instance) ?? acc,
-      list,
-    );
-  };
-
+  const view: ViewState = {};
+  const { has, equal, fire, need } = computeFireForCreateDataView<TItem>(listeners, plugins, options, columns);
+  const rows = (): TItem[] =>
+    computeRows(store, plugins, has('sort') || has('filter'), instance);
   const render = (): void => {
-    if (!element) return;
-    const next: TItem[] = [];
-    for (const item of rows()) {
-      const id = options.getItemId(item);
-      const previous = rendered.get(id);
-      if (options.memo !== false && previous && equal(previous, item)) {
-        next.push(previous);
-        stats.rowsSkipped++;
-      } else {
-        next.push(item);
-        stats.rowsRendered++;
-        rendered.set(id, item);
-      }
-    }
-    stats.renders++;
-    (element as unknown as { data: unknown }).data = next;
+    if (!view.element) return;
+    computeNext<TItem>(rows, options, rendered, equal, stats, view.element);
   };
+  const setup = { options, plugins, columns, store, view, render, fire, rendered };
 
   const instance: CoreInstance<TItem> = {
     store,
     get element() {
-      return element;
+      return view.element;
     },
-    mount(target) {
-      if (element) {
-        if (dev())
-          console.warn('WarDataView: mount() was called twice; ignored.');
-        return;
-      }
-      container = target;
-      element = target.ownerDocument.createElement('war-data-view');
-      const props = element as unknown as Record<string, unknown>;
-      props.keyField = 'id';
-      props.keyFn = (item: TItem) => options.getItemId(item);
-      props.rowColumns = columns.map((c) => ({
-        field: c.field,
-        header: c.header,
-      }));
-      if (options.layout) element.setAttribute('layout', options.layout);
-      if (options.debug?.highlightRenders)
-        element.setAttribute('data-war-debug-renders', '');
-      target.append(element);
-      stop = store.subscribe(render);
-      render();
-      for (const plugin of plugins) plugin.onInit?.(instance);
-      fire('ready');
-    },
+    mount: (target) => mountView(setup, target, instance),
     update(items) {
       store.dispatch({ type: 'setItems', items });
     },
-    destroy() {
-      if (!element) return;
-      const hadFocus = element.contains(element.ownerDocument.activeElement);
-      for (const plugin of [...plugins].reverse()) plugin.onDestroy?.(instance);
-      stop?.();
-      element.remove();
-      if (hadFocus) container?.focus?.();
-      element = undefined;
-      container = undefined;
-      rendered.clear();
-      fire('destroy');
-    },
-    on(event, listener) {
-      const set = listeners.get(event) ?? new Set<Listener>();
-      listeners.set(event, set);
-      set.add(listener);
-      return () => set.delete(listener);
-    },
+    destroy: () => destroyView(setup, instance),
+    on: (event, listener) => addListener(listeners, event, listener),
     hasPlugin: has,
     setSort: (sort) => need('sort') && store.setSort(sort),
     setFilter: (filter) => need('filter') && store.setFilter(filter),
     toggleSelect: (id) => need('selection') && store.toggleSelect(id),
-    applyTransaction(transaction) {
-      const summary = store.applyTransaction(transaction);
-      fire('transaction-applied', summary);
-    },
+    applyTransaction: (transaction) =>
+      fire('transaction-applied', store.applyTransaction(transaction)),
     getRenderStats: () => ({ ...stats }),
   };
-  for (const plugin of plugins) {
-    for (const [name, action] of Object.entries(plugin.actions ?? {}))
-      (instance as unknown as Record<string, unknown>)[name] = (
-        ...args: never[]
-      ) => action(instance, ...args);
-  }
+  attachPluginActions(instance, plugins);
   return instance;
 }

@@ -111,100 +111,173 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  keyField?: string;
-  keyFn?: WarDataViewKeyFn | undefined;
-  columns?: WarDataViewColumn[];
-  itemTemplate?: WarDataViewItemTemplate;
-  selectedKeys?: WarDataViewKey[];
-  filter?: WarDataViewFilter | undefined;
-  compare?: WarDataViewCompare | undefined;
-  autoLoad?: boolean;
   emptyTemplate?: (
     context: WarDataViewEmptyContext,
   ) => WarDataViewTemplateResult;
-  noResultsTemplate?: (
-    context: WarDataViewEmptyContext,
-  ) => WarDataViewTemplateResult | undefined;
-  loadingTemplate?: WarDataViewTemplate;
-  skeletonTemplate?: (index: number) => WarDataViewTemplateResult | undefined;
-  layoutSkeletonTemplates?:
-    Record<string, (index: number) => WarDataViewTemplateResult> | undefined;
-  skeletonCount?: 'auto' | number;
-  skeletonAnimation?: 'pulse' | 'wave' | 'none';
-  loadingDelay?: number;
-  errorTemplate?: WarDataViewErrorTemplate | undefined;
-  refreshIndicator?: WarDataViewTemplate;
-  keepDataOnError?: boolean;
-  separatorTemplate?: WarDataViewSeparatorTemplate | undefined;
-  showSeparators?: boolean;
-  groupBy?: WarDataViewGroupBy | undefined;
-  groupHeaderTemplate?: WarDataViewGroupHeaderTemplate | undefined;
-  groupHeaderLabel?: (
-    key: string,
-    group: WarDataViewGroupInfo,
-  ) => string | undefined;
-  groupKeyEquals?: (a: unknown, b: unknown) => boolean | undefined;
-  maxGroupDepth?: number | undefined;
-  groupIndent?: number;
-  groupOptions?: WarDataViewGroupOptions | undefined;
-  virtualization?: WarDataViewVirtualization | undefined;
-  keyboardNavigation?: WarDataViewKeyboardNavigation | undefined;
-  scrollRestoration?: WarDataViewScrollRestoration | undefined;
-  selectionOptions?: WarDataViewSelectionOptions | undefined;
-  editing?: WarDataViewEditing | undefined;
-  reorderable?: boolean | undefined;
-  a11y?: WarDataViewA11y | undefined;
-  a11yRole?: 'auto' | 'list' | 'listbox' | 'grid' | undefined;
-  messages?: Record<string, string> | undefined;
-  formatting?: WarDataViewFormatting | undefined;
-  theme?: WarDataViewTheme | undefined;
-  stateOptions?: WarDataViewStateOptions | undefined;
-  indexBar?: WarDataViewIndexBar | undefined;
-  itemInteractive?: boolean | undefined;
-  reorderOptions?: WarDataViewReorderOptions | undefined;
-  onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
-  paging?: WarDataViewPagingOptions | undefined;
-  virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
-  groupDataSource?: WarDataViewGroupDataSource | undefined;
-  groupPageSize?: number | undefined;
-  groupLoadMode?: WarDataViewGroupLoadMode | undefined;
-  treeData?: WarDataViewTreeData | undefined;
-  detail?: WarDataViewDetailOptions | undefined;
-  expandedItems?: (string | number)[] | undefined;
-  layoutGroupHeaderTemplates?:
-    Record<string, WarDataViewGroupHeaderTemplate> | undefined;
-  stickyGroupHeaders?: WarDataViewStickyGroupHeadersOption;
-  collapsedGroups?: string[];
-  expandedGroups?: string[] | undefined;
-  groupToggle?: (detail: WarDataViewGroupToggleDetail) => void | undefined;
-  errorMode?: WarDataViewErrorMode;
-  loadError?: (detail: {
-    error: WarDataViewError;
-    request: WarDataViewQuery;
+  anchorKey?: WarDataViewKey | undefined;
+  data?: WarDataViewData;
+  pointerAdaptive?: boolean;
+  coarsePointerSafeguard?: boolean;
+  hoverActions?: 'always' | 'hover' | 'never';
+  gap?: string;
+  rowGap?: string | undefined;
+  columnGap?: string | undefined;
+  masonryOrder?: 'balanced' | 'sequential';
+  onLayoutComplete?: (detail: {
+    columns: number;
+    heights: number[];
   }) => void | undefined;
-  preserveScroll?: boolean;
-  updateMode?: WarDataViewUpdateMode;
-  streamMode?: WarDataViewStreamMode;
-  concurrency?: WarDataViewConcurrency;
-  insertPosition?: WarDataViewInsertPosition;
-  retryPolicy?: WarDataViewRetryPolicy;
-  query?: WarDataViewQuery;
-  pollingInterval?: number;
-  pauseWhenHidden?: boolean;
-  cache?: WarDataViewCacheOptions | undefined;
-  dataProvider?: WarDataViewDataProvider | undefined;
-  remoteOperations?: WarDataViewRemoteOperations;
-  total?: number | null;
-  pageSize?: number;
-  pageIndex?: number;
-  sortDescriptors?: WarDataViewSortDescriptor[];
-  sortOptions?: WarDataViewSortOption[];
-  defaultSort?: WarDataViewSortDescriptor | undefined;
-  sortDropdownLabel?: string;
-  showUnsorted?: boolean;
-  multiSort?: boolean;
-  comparators?: Record<string, WarDataViewComparator>;
-  collation?: WarDataViewCollation | undefined;
+  stripAtStart?: boolean;
+  stripAtEnd?: boolean;
+  compactSlots?: string[];
+  denseSlots?: string[];
+  equalHeightRows?: boolean;
+  groupDescriptors?: WarDataViewGroupDescriptor[];
+  expandedGroupKeys?: string[];
+  onDataChange?: WarDataViewDataChangeHandler | undefined;
+  onLoadStateChange?: WarDataViewStateChangeHandler | undefined;
+  onDuplicateKey?: WarDataViewKeyHandler | undefined;
+  onError?: WarDataViewErrorHandler | undefined;
+  onRowsRendered?: WarDataViewRowsRenderedHandler | undefined;
+  onItemsChanged?: WarDataViewItemsChangedHandler | undefined;
+  onStreamComplete?: WarDataViewCallback | undefined;
+  onStreamError?: WarDataViewErrorHandler | undefined;
+  onRequestCancelled?: WarDataViewCallback | undefined;
+  onRetry?: WarDataViewRetryHandler | undefined;
+  onPoll?: WarDataViewPollHandler | undefined;
+  onCacheHit?: WarDataViewCacheHitHandler | undefined;
+  onMutationPending?: WarDataViewMutationHandler | undefined;
+  onMutationCommit?: WarDataViewMutationHandler | undefined;
+  onMutationRollback?: WarDataViewMutationHandler | undefined;
+  onItemClick?: WarDataViewItemClickHandler | undefined;
+  onGroupExpand?: WarDataViewGroupExpandHandler | undefined;
+  onPageChange?: WarDataViewPageChangeHandler | undefined;
+  onQueryChange?: WarDataViewQueryChangeHandler | undefined;
+  showClearAll?: boolean;
+  clearAllScope?: ('search' | 'facets' | 'expression' | 'sort')[];
+  confirmClearAll?: boolean;
+  defaultFilters?: Record<string, WarDataViewFacetValue>;
+  onClearAll?: (detail: { scope: string[] }) => void | undefined;
+  expressionCombineMode?: 'and' | 'replace';
+  operators?: Record<string, WarDataViewOperator>;
+  toolbarPosition?: 'top' | 'bottom';
+  layoutTemplates?: Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>;
+  fieldMap?: WarDataViewFieldMap | undefined;
+  templates?: Record<string, WarDataViewItemTemplate | undefined>;
+  itemClass?: WarDataViewItemClassFn | undefined;
+  itemStyle?: WarDataViewItemStyleFn | undefined;
+  itemRendered?: WarDataViewItemHook | undefined;
+  itemUpdated?: WarDataViewItemHook | undefined;
+  itemRemoved?: WarDataViewItemHook | undefined;
+  viewRendered?: (contexts: WarDataViewHookContext[]) => void | undefined;
+  highlight?: WarDataViewHighlight | boolean | undefined;
+  selectionMode?: WarDataViewSelectionMode;
+  sanitizer?: (markup: string) => string | undefined;
+  allowUnsafeHtml?: boolean;
+  locale?: string | undefined;
+  responsiveTemplates?: Record<string, WarDataViewItemTemplate> | undefined;
+  virtual?: boolean;
+  estimatedItemSize?: number;
+  itemSizeChange?: (detail: {
+    key: WarDataViewKey;
+    size: number;
+  }) => void | undefined;
+  templateSelector?: WarDataViewTemplateSelector | undefined;
+  fallbackTemplateKey?: string | undefined;
+  persistLayout?: boolean;
+  persistKey?: string;
+  persistFields?: ('layout' | 'density' | 'columns')[];
+  storageAdapter?: WarDataViewStorageAdapter | undefined;
+  deviceProfiles?: 'none' | 'recommended';
+  searchDraft?: string;
+  searchFields?: (string | WarDataViewSearchField)[] | undefined;
+  searchScopeSelector?: boolean;
+  searchScope?: string;
+  onSearchInput?: (detail: { query: string }) => void | undefined;
+  onSearchChange?: (detail: WarDataViewSearchChange) => void | undefined;
+  onSearchScopeChange?: (detail: {
+    scope: string;
+    previousScope: string;
+  }) => void | undefined;
+  fuzzy?: WarDataViewFuzzy | undefined;
+  highlightMatches?: boolean;
+  facets?: WarDataViewFacet[];
+  facetState?: Record<string, WarDataViewFacetValue>;
+  now?: () => Date;
+  onFilterChange?: (detail: WarDataViewFilterChange) => void | undefined;
+  mode?: 'client' | 'server';
+  dataSource?: WarDataViewServerSource | undefined;
+  serverCapabilities?: Record<string, boolean>;
+  onQueryError?: (error: unknown) => void | undefined;
+  requestFacetCounts?: boolean;
+  onFacetCountsChange?: (
+    facets: Record<string, WarDataViewServerFacet>,
+  ) => void | undefined;
+  facetCountsLoading?: boolean;
+  presets?: WarDataViewPreset[];
+  presetStorage?: WarDataViewPresetStorage | undefined;
+  presetScope?: WarDataViewPresetScope[];
+  defaultPresetId?: string;
+  onPresetChange?: (detail: WarDataViewPresetChange) => void | undefined;
+  urlSync?: WarDataViewUrlSync | undefined;
+  onQueryStateChange?: (state: WarDataViewQueryState) => void | undefined;
+  showFilterChips?: boolean;
+  chipGrouping?: 'facet' | 'value';
+  chipFormatter?: (filter: WarDataViewActiveFilter) => string | undefined;
+  onChipRemove?: (filter: WarDataViewActiveFilter) => void | undefined;
+  serverFacets?: object;
+  activePresetId?: string;
+  presetError?: string;
+  presetSaving?: boolean;
+  facetTick?: number;
+  layoutSwitcherPosition?: 'toolbar-start' | 'toolbar-end' | 'none';
+  onLayoutChange?: (detail: {
+    previous: WarDataViewLayout;
+    next: WarDataViewLayout;
+    source: 'user' | 'api';
+  }) => void | undefined;
+  transition?: 'none' | 'fade' | 'move';
+  transitionDuration?: number;
+  transitionEasing?: string;
+  transitionMaxItems?: number;
+  onTransitionStart?: () => void | undefined;
+  onTransitionEnd?: () => void | undefined;
+  preserveFocus?: boolean;
+  scrollAnchor?: 'focused' | 'first-visible' | 'top';
+  responsiveMode?: 'none' | 'container' | 'viewport';
+  minItemWidth?: number;
+  maxColumns?: number;
+  onColumnsChange?: (columns: number) => void | undefined;
+  breakpoints?: Record<string, WarDataViewBreakpointOverrides> | undefined;
+  breakpointBasis?: 'container' | 'viewport';
+  onBreakpointChange?: (detail: {
+    previous: string | undefined;
+    next: string | undefined;
+    resolvedOptions: WarDataViewBreakpointOverrides;
+  }) => void | undefined;
+  activeBreakpoint?: string | undefined;
+  tableReflow?: 'none' | 'stack' | 'scroll';
+  reflowBelow?: number;
+  tableWidth?: number;
+  stickyHeader?: boolean;
+  stickyFooter?: boolean;
+  stickyOffset?: number;
+  scrollContainer?: 'internal' | 'page';
+  headerTemplate?: (
+    context: WarDataViewSlotContext,
+  ) => WarDataViewTemplateResult | undefined;
+  footerTemplate?: (
+    context: WarDataViewSlotContext,
+  ) => WarDataViewTemplateResult | undefined;
+  slots?: WarDataViewSlots | undefined;
+  searchText?: string;
+  searchable?: boolean;
+  searchPlaceholder?: string;
+  searchCaseSensitive?: boolean;
+  searchSensitivity?: 'base' | 'accent' | 'case' | 'variant' | undefined;
+  searchDebounceMs?: number;
+  searchMinLength?: number;
+  searchOnEnter?: boolean;
   maxSortLevels?: number;
   showSortDirection?: boolean;
   sortMenuOpen?: boolean;
@@ -255,648 +328,208 @@ type NativeElement = HTMLElement & {
   forceMediaRatio?: boolean;
   layoutSwitcher?: boolean;
   layoutModes?: WarDataViewLayout[];
-  layoutSwitcherPosition?: 'toolbar-start' | 'toolbar-end' | 'none';
-  onLayoutChange?: (detail: {
-    previous: WarDataViewLayout;
-    next: WarDataViewLayout;
-    source: 'user' | 'api';
+  indexBar?: WarDataViewIndexBar | undefined;
+  itemInteractive?: boolean | undefined;
+  reorderOptions?: WarDataViewReorderOptions | undefined;
+  onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
+  paging?: WarDataViewPagingOptions | undefined;
+  virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
+  groupDataSource?: WarDataViewGroupDataSource | undefined;
+  groupPageSize?: number | undefined;
+  groupLoadMode?: WarDataViewGroupLoadMode | undefined;
+  treeData?: WarDataViewTreeData | undefined;
+  detail?: WarDataViewDetailOptions | undefined;
+  expandedItems?: (string | number)[] | undefined;
+  layoutGroupHeaderTemplates?:
+    Record<string, WarDataViewGroupHeaderTemplate> | undefined;
+  stickyGroupHeaders?: WarDataViewStickyGroupHeadersOption;
+  collapsedGroups?: string[];
+  expandedGroups?: string[] | undefined;
+  groupToggle?: (detail: WarDataViewGroupToggleDetail) => void | undefined;
+  errorMode?: WarDataViewErrorMode;
+  loadError?: (detail: {
+    error: WarDataViewError;
+    request: WarDataViewQuery;
   }) => void | undefined;
-  transition?: 'none' | 'fade' | 'move';
-  transitionDuration?: number;
-  transitionEasing?: string;
-  transitionMaxItems?: number;
-  onTransitionStart?: () => void | undefined;
-  onTransitionEnd?: () => void | undefined;
-  preserveFocus?: boolean;
-  scrollAnchor?: 'focused' | 'first-visible' | 'top';
-  responsiveMode?: 'none' | 'container' | 'viewport';
-  minItemWidth?: number;
-  maxColumns?: number;
-  onColumnsChange?: (columns: number) => void | undefined;
-  breakpoints?: Record<string, WarDataViewBreakpointOverrides> | undefined;
-  breakpointBasis?: 'container' | 'viewport';
-  onBreakpointChange?: (detail: {
-    previous: string | undefined;
-    next: string | undefined;
-    resolvedOptions: WarDataViewBreakpointOverrides;
-  }) => void | undefined;
-  activeBreakpoint?: string | undefined;
-  tableReflow?: 'none' | 'stack' | 'scroll';
-  reflowBelow?: number;
-  tableWidth?: number;
-  stickyHeader?: boolean;
-  stickyFooter?: boolean;
-  stickyOffset?: number;
-  scrollContainer?: 'internal' | 'page';
-  headerTemplate?: (
-    context: WarDataViewSlotContext,
+  preserveScroll?: boolean;
+  updateMode?: WarDataViewUpdateMode;
+  streamMode?: WarDataViewStreamMode;
+  concurrency?: WarDataViewConcurrency;
+  insertPosition?: WarDataViewInsertPosition;
+  retryPolicy?: WarDataViewRetryPolicy;
+  query?: WarDataViewQuery;
+  pollingInterval?: number;
+  pauseWhenHidden?: boolean;
+  cache?: WarDataViewCacheOptions | undefined;
+  dataProvider?: WarDataViewDataProvider | undefined;
+  remoteOperations?: WarDataViewRemoteOperations;
+  total?: number | null;
+  pageSize?: number;
+  pageIndex?: number;
+  sortDescriptors?: WarDataViewSortDescriptor[];
+  sortOptions?: WarDataViewSortOption[];
+  defaultSort?: WarDataViewSortDescriptor | undefined;
+  sortDropdownLabel?: string;
+  showUnsorted?: boolean;
+  multiSort?: boolean;
+  comparators?: Record<string, WarDataViewComparator>;
+  collation?: WarDataViewCollation | undefined;
+  keyField?: string;
+  keyFn?: WarDataViewKeyFn | undefined;
+  columns?: WarDataViewColumn[];
+  itemTemplate?: WarDataViewItemTemplate;
+  selectedKeys?: WarDataViewKey[];
+  filter?: WarDataViewFilter | undefined;
+  compare?: WarDataViewCompare | undefined;
+  autoLoad?: boolean;
+  noResultsTemplate?: (
+    context: WarDataViewEmptyContext,
   ) => WarDataViewTemplateResult | undefined;
-  footerTemplate?: (
-    context: WarDataViewSlotContext,
-  ) => WarDataViewTemplateResult | undefined;
-  slots?: WarDataViewSlots | undefined;
-  searchText?: string;
-  searchable?: boolean;
-  searchPlaceholder?: string;
-  searchCaseSensitive?: boolean;
-  searchSensitivity?: 'base' | 'accent' | 'case' | 'variant' | undefined;
-  searchDebounceMs?: number;
-  searchMinLength?: number;
-  searchOnEnter?: boolean;
-  searchFields?: (string | WarDataViewSearchField)[] | undefined;
-  searchScopeSelector?: boolean;
-  searchScope?: string;
-  onSearchInput?: (detail: { query: string }) => void | undefined;
-  onSearchChange?: (detail: WarDataViewSearchChange) => void | undefined;
-  onSearchScopeChange?: (detail: {
-    scope: string;
-    previousScope: string;
-  }) => void | undefined;
-  fuzzy?: WarDataViewFuzzy | undefined;
-  highlightMatches?: boolean;
-  facets?: WarDataViewFacet[];
-  facetState?: Record<string, WarDataViewFacetValue>;
-  now?: () => Date;
-  onFilterChange?: (detail: WarDataViewFilterChange) => void | undefined;
-  mode?: 'client' | 'server';
-  dataSource?: WarDataViewServerSource | undefined;
-  serverCapabilities?: Record<string, boolean>;
-  onQueryError?: (error: unknown) => void | undefined;
-  requestFacetCounts?: boolean;
-  onFacetCountsChange?: (
-    facets: Record<string, WarDataViewServerFacet>,
-  ) => void | undefined;
-  facetCountsLoading?: boolean;
-  presets?: WarDataViewPreset[];
-  presetStorage?: WarDataViewPresetStorage | undefined;
-  presetScope?: WarDataViewPresetScope[];
-  defaultPresetId?: string;
-  onPresetChange?: (detail: WarDataViewPresetChange) => void | undefined;
-  urlSync?: WarDataViewUrlSync | undefined;
-  onQueryStateChange?: (state: WarDataViewQueryState) => void | undefined;
-  showFilterChips?: boolean;
-  chipGrouping?: 'facet' | 'value';
-  chipFormatter?: (filter: WarDataViewActiveFilter) => string | undefined;
-  onChipRemove?: (filter: WarDataViewActiveFilter) => void | undefined;
-  showClearAll?: boolean;
-  clearAllScope?: ('search' | 'facets' | 'expression' | 'sort')[];
-  confirmClearAll?: boolean;
-  defaultFilters?: Record<string, WarDataViewFacetValue>;
-  onClearAll?: (detail: { scope: string[] }) => void | undefined;
-  expressionCombineMode?: 'and' | 'replace';
-  operators?: Record<string, WarDataViewOperator>;
-  toolbarPosition?: 'top' | 'bottom';
-  layoutTemplates?: Partial<Record<WarDataViewLayout, WarDataViewItemTemplate>>;
-  fieldMap?: WarDataViewFieldMap | undefined;
-  templates?: Record<string, WarDataViewItemTemplate | undefined>;
-  itemClass?: WarDataViewItemClassFn | undefined;
-  itemStyle?: WarDataViewItemStyleFn | undefined;
-  itemRendered?: WarDataViewItemHook | undefined;
-  itemUpdated?: WarDataViewItemHook | undefined;
-  itemRemoved?: WarDataViewItemHook | undefined;
-  viewRendered?: (contexts: WarDataViewHookContext[]) => void | undefined;
-  highlight?: WarDataViewHighlight | boolean | undefined;
-  selectionMode?: WarDataViewSelectionMode;
-  sanitizer?: (markup: string) => string | undefined;
-  allowUnsafeHtml?: boolean;
-  locale?: string | undefined;
-  responsiveTemplates?: Record<string, WarDataViewItemTemplate> | undefined;
-  virtual?: boolean;
-  estimatedItemSize?: number;
-  itemSizeChange?: (detail: {
-    key: WarDataViewKey;
-    size: number;
-  }) => void | undefined;
-  templateSelector?: WarDataViewTemplateSelector | undefined;
-  fallbackTemplateKey?: string | undefined;
-  persistLayout?: boolean;
-  persistKey?: string;
-  persistFields?: ('layout' | 'density' | 'columns')[];
-  storageAdapter?: WarDataViewStorageAdapter | undefined;
-  deviceProfiles?: 'none' | 'recommended';
-  pointerAdaptive?: boolean;
-  coarsePointerSafeguard?: boolean;
-  hoverActions?: 'always' | 'hover' | 'never';
-  gap?: string;
-  rowGap?: string | undefined;
-  columnGap?: string | undefined;
-  masonryOrder?: 'balanced' | 'sequential';
-  onLayoutComplete?: (detail: {
-    columns: number;
-    heights: number[];
-  }) => void | undefined;
-  stripAtStart?: boolean;
-  stripAtEnd?: boolean;
-  compactSlots?: string[];
-  denseSlots?: string[];
-  equalHeightRows?: boolean;
-  groupDescriptors?: WarDataViewGroupDescriptor[];
-  expandedGroupKeys?: string[];
-  onDataChange?: WarDataViewDataChangeHandler | undefined;
-  onLoadStateChange?: WarDataViewStateChangeHandler | undefined;
-  onDuplicateKey?: WarDataViewKeyHandler | undefined;
-  onError?: WarDataViewErrorHandler | undefined;
-  onRowsRendered?: WarDataViewRowsRenderedHandler | undefined;
-  onItemsChanged?: WarDataViewItemsChangedHandler | undefined;
-  onStreamComplete?: WarDataViewCallback | undefined;
-  onStreamError?: WarDataViewErrorHandler | undefined;
-  onRequestCancelled?: WarDataViewCallback | undefined;
-  onRetry?: WarDataViewRetryHandler | undefined;
-  onPoll?: WarDataViewPollHandler | undefined;
-  onCacheHit?: WarDataViewCacheHitHandler | undefined;
-  onMutationPending?: WarDataViewMutationHandler | undefined;
-  onMutationCommit?: WarDataViewMutationHandler | undefined;
-  onMutationRollback?: WarDataViewMutationHandler | undefined;
-  onItemClick?: WarDataViewItemClickHandler | undefined;
-  onGroupExpand?: WarDataViewGroupExpandHandler | undefined;
-  onPageChange?: WarDataViewPageChangeHandler | undefined;
-  onQueryChange?: WarDataViewQueryChangeHandler | undefined;
-  data?: WarDataViewData;
-  anchorKey?: WarDataViewKey | undefined;
-  searchDraft?: string;
-  serverFacets?: object;
-  activePresetId?: string;
-  presetError?: string;
-  presetSaving?: boolean;
-  facetTick?: number;
+  loadingTemplate?: WarDataViewTemplate;
+  skeletonTemplate?: (index: number) => WarDataViewTemplateResult | undefined;
+  layoutSkeletonTemplates?:
+    Record<string, (index: number) => WarDataViewTemplateResult> | undefined;
+  skeletonCount?: 'auto' | number;
+  skeletonAnimation?: 'pulse' | 'wave' | 'none';
+  loadingDelay?: number;
+  errorTemplate?: WarDataViewErrorTemplate | undefined;
+  refreshIndicator?: WarDataViewTemplate;
+  keepDataOnError?: boolean;
+  separatorTemplate?: WarDataViewSeparatorTemplate | undefined;
+  showSeparators?: boolean;
+  groupBy?: WarDataViewGroupBy | undefined;
+  groupHeaderTemplate?: WarDataViewGroupHeaderTemplate | undefined;
+  groupHeaderLabel?: (
+    key: string,
+    group: WarDataViewGroupInfo,
+  ) => string | undefined;
+  groupKeyEquals?: (a: unknown, b: unknown) => boolean | undefined;
+  maxGroupDepth?: number | undefined;
+  groupIndent?: number;
+  groupOptions?: WarDataViewGroupOptions | undefined;
+  virtualization?: WarDataViewVirtualization | undefined;
+  keyboardNavigation?: WarDataViewKeyboardNavigation | undefined;
+  scrollRestoration?: WarDataViewScrollRestoration | undefined;
+  selectionOptions?: WarDataViewSelectionOptions | undefined;
+  editing?: WarDataViewEditing | undefined;
+  reorderable?: boolean | undefined;
+  a11y?: WarDataViewA11y | undefined;
+  a11yRole?: 'auto' | 'list' | 'listbox' | 'grid' | undefined;
+  messages?: Record<string, string> | undefined;
+  formatting?: WarDataViewFormatting | undefined;
+  theme?: WarDataViewTheme | undefined;
+  stateOptions?: WarDataViewStateOptions | undefined;
 };
 
 export const WarDataView = defineComponent({
   name: 'WarDataView',
   inheritAttrs: false,
   props: {
-    keyField: String,
-    keyFn: { type: null as unknown as PropType<WarDataViewKeyFn | undefined> },
-    columns: { type: null as unknown as PropType<WarDataViewColumn[]> },
-    itemTemplate: {
-      type: null as unknown as PropType<WarDataViewItemTemplate>,
-    },
-    selectedKeys: { type: null as unknown as PropType<WarDataViewKey[]> },
-    filter: {
-      type: null as unknown as PropType<WarDataViewFilter | undefined>,
-    },
-    compare: {
-      type: null as unknown as PropType<WarDataViewCompare | undefined>,
-    },
-    autoLoad: { type: Boolean, default: undefined },
     emptyTemplate: {
       type: null as unknown as PropType<
         (context: WarDataViewEmptyContext) => WarDataViewTemplateResult
       >,
     },
-    noResultsTemplate: {
+    anchorKey: {
+      type: null as unknown as PropType<WarDataViewKey | undefined>,
+    },
+    data: { type: null as unknown as PropType<WarDataViewData> },
+    pointerAdaptive: { type: Boolean, default: undefined },
+    coarsePointerSafeguard: { type: Boolean, default: undefined },
+    hoverActions: {
+      type: null as unknown as PropType<'always' | 'hover' | 'never'>,
+    },
+    gap: String,
+    rowGap: { type: null as unknown as PropType<string | undefined> },
+    columnGap: { type: null as unknown as PropType<string | undefined> },
+    masonryOrder: {
+      type: null as unknown as PropType<'balanced' | 'sequential'>,
+    },
+    onLayoutComplete: {
       type: null as unknown as PropType<
-        (
-          context: WarDataViewEmptyContext,
-        ) => WarDataViewTemplateResult | undefined
+        (detail: { columns: number; heights: number[] }) => void | undefined
       >,
     },
-    loadingTemplate: { type: null as unknown as PropType<WarDataViewTemplate> },
-    skeletonTemplate: {
+    stripAtStart: { type: Boolean, default: undefined },
+    stripAtEnd: { type: Boolean, default: undefined },
+    compactSlots: { type: null as unknown as PropType<string[]> },
+    denseSlots: { type: null as unknown as PropType<string[]> },
+    equalHeightRows: { type: Boolean, default: undefined },
+    groupDescriptors: {
+      type: null as unknown as PropType<WarDataViewGroupDescriptor[]>,
+    },
+    expandedGroupKeys: { type: null as unknown as PropType<string[]> },
+    onDataChange: {
       type: null as unknown as PropType<
-        (index: number) => WarDataViewTemplateResult | undefined
+        WarDataViewDataChangeHandler | undefined
       >,
     },
-    layoutSkeletonTemplates: {
+    onLoadStateChange: {
       type: null as unknown as PropType<
-        Record<string, (index: number) => WarDataViewTemplateResult> | undefined
+        WarDataViewStateChangeHandler | undefined
       >,
     },
-    skeletonCount: { type: null as unknown as PropType<'auto' | number> },
-    skeletonAnimation: {
-      type: null as unknown as PropType<'pulse' | 'wave' | 'none'>,
+    onDuplicateKey: {
+      type: null as unknown as PropType<WarDataViewKeyHandler | undefined>,
     },
-    loadingDelay: Number,
-    errorTemplate: {
-      type: null as unknown as PropType<WarDataViewErrorTemplate | undefined>,
+    onError: {
+      type: null as unknown as PropType<WarDataViewErrorHandler | undefined>,
     },
-    refreshIndicator: {
-      type: null as unknown as PropType<WarDataViewTemplate>,
-    },
-    keepDataOnError: { type: Boolean, default: undefined },
-    separatorTemplate: {
+    onRowsRendered: {
       type: null as unknown as PropType<
-        WarDataViewSeparatorTemplate | undefined
+        WarDataViewRowsRenderedHandler | undefined
       >,
     },
-    showSeparators: { type: Boolean, default: undefined },
-    groupBy: {
-      type: null as unknown as PropType<WarDataViewGroupBy | undefined>,
-    },
-    groupHeaderTemplate: {
+    onItemsChanged: {
       type: null as unknown as PropType<
-        WarDataViewGroupHeaderTemplate | undefined
+        WarDataViewItemsChangedHandler | undefined
       >,
     },
-    groupHeaderLabel: {
+    onStreamComplete: {
+      type: null as unknown as PropType<WarDataViewCallback | undefined>,
+    },
+    onStreamError: {
+      type: null as unknown as PropType<WarDataViewErrorHandler | undefined>,
+    },
+    onRequestCancelled: {
+      type: null as unknown as PropType<WarDataViewCallback | undefined>,
+    },
+    onRetry: {
+      type: null as unknown as PropType<WarDataViewRetryHandler | undefined>,
+    },
+    onPoll: {
+      type: null as unknown as PropType<WarDataViewPollHandler | undefined>,
+    },
+    onCacheHit: {
+      type: null as unknown as PropType<WarDataViewCacheHitHandler | undefined>,
+    },
+    onMutationPending: {
+      type: null as unknown as PropType<WarDataViewMutationHandler | undefined>,
+    },
+    onMutationCommit: {
+      type: null as unknown as PropType<WarDataViewMutationHandler | undefined>,
+    },
+    onMutationRollback: {
+      type: null as unknown as PropType<WarDataViewMutationHandler | undefined>,
+    },
+    onItemClick: {
       type: null as unknown as PropType<
-        (key: string, group: WarDataViewGroupInfo) => string | undefined
+        WarDataViewItemClickHandler | undefined
       >,
     },
-    groupKeyEquals: {
+    onGroupExpand: {
       type: null as unknown as PropType<
-        (a: unknown, b: unknown) => boolean | undefined
+        WarDataViewGroupExpandHandler | undefined
       >,
     },
-    maxGroupDepth: { type: null as unknown as PropType<number | undefined> },
-    groupIndent: Number,
-    groupOptions: {
-      type: null as unknown as PropType<WarDataViewGroupOptions | undefined>,
-    },
-    virtualization: {
-      type: null as unknown as PropType<WarDataViewVirtualization | undefined>,
-    },
-    keyboardNavigation: {
+    onPageChange: {
       type: null as unknown as PropType<
-        WarDataViewKeyboardNavigation | undefined
+        WarDataViewPageChangeHandler | undefined
       >,
     },
-    scrollRestoration: {
+    onQueryChange: {
       type: null as unknown as PropType<
-        WarDataViewScrollRestoration | undefined
-      >,
-    },
-    selectionOptions: {
-      type: null as unknown as PropType<
-        WarDataViewSelectionOptions | undefined
-      >,
-    },
-    editing: {
-      type: null as unknown as PropType<WarDataViewEditing | undefined>,
-    },
-    reorderable: { type: null as unknown as PropType<boolean | undefined> },
-    a11y: { type: null as unknown as PropType<WarDataViewA11y | undefined> },
-    a11yRole: {
-      type: null as unknown as PropType<
-        'auto' | 'list' | 'listbox' | 'grid' | undefined
-      >,
-    },
-    messages: {
-      type: null as unknown as PropType<Record<string, string> | undefined>,
-    },
-    formatting: {
-      type: null as unknown as PropType<WarDataViewFormatting | undefined>,
-    },
-    theme: { type: null as unknown as PropType<WarDataViewTheme | undefined> },
-    stateOptions: {
-      type: null as unknown as PropType<WarDataViewStateOptions | undefined>,
-    },
-    indexBar: {
-      type: null as unknown as PropType<WarDataViewIndexBar | undefined>,
-    },
-    itemInteractive: { type: null as unknown as PropType<boolean | undefined> },
-    reorderOptions: {
-      type: null as unknown as PropType<WarDataViewReorderOptions | undefined>,
-    },
-    onSelectionChange: {
-      type: null as unknown as PropType<
-        (change: WarDataViewSelectionChange) => void | undefined
-      >,
-    },
-    paging: {
-      type: null as unknown as PropType<WarDataViewPagingOptions | undefined>,
-    },
-    virtualize: {
-      type: null as unknown as PropType<
-        boolean | WarDataViewVirtualizeOptions | undefined
-      >,
-    },
-    groupDataSource: {
-      type: null as unknown as PropType<WarDataViewGroupDataSource | undefined>,
-    },
-    groupPageSize: { type: null as unknown as PropType<number | undefined> },
-    groupLoadMode: {
-      type: null as unknown as PropType<WarDataViewGroupLoadMode | undefined>,
-    },
-    treeData: {
-      type: null as unknown as PropType<WarDataViewTreeData | undefined>,
-    },
-    detail: {
-      type: null as unknown as PropType<WarDataViewDetailOptions | undefined>,
-    },
-    expandedItems: {
-      type: null as unknown as PropType<(string | number)[] | undefined>,
-    },
-    layoutGroupHeaderTemplates: {
-      type: null as unknown as PropType<
-        Record<string, WarDataViewGroupHeaderTemplate> | undefined
-      >,
-    },
-    stickyGroupHeaders: {
-      type: null as unknown as PropType<WarDataViewStickyGroupHeadersOption>,
-    },
-    collapsedGroups: { type: null as unknown as PropType<string[]> },
-    expandedGroups: { type: null as unknown as PropType<string[] | undefined> },
-    groupToggle: {
-      type: null as unknown as PropType<
-        (detail: WarDataViewGroupToggleDetail) => void | undefined
-      >,
-    },
-    errorMode: { type: null as unknown as PropType<WarDataViewErrorMode> },
-    loadError: {
-      type: null as unknown as PropType<
-        (detail: {
-          error: WarDataViewError;
-          request: WarDataViewQuery;
-        }) => void | undefined
-      >,
-    },
-    preserveScroll: { type: Boolean, default: undefined },
-    updateMode: { type: null as unknown as PropType<WarDataViewUpdateMode> },
-    streamMode: { type: null as unknown as PropType<WarDataViewStreamMode> },
-    concurrency: { type: null as unknown as PropType<WarDataViewConcurrency> },
-    insertPosition: {
-      type: null as unknown as PropType<WarDataViewInsertPosition>,
-    },
-    retryPolicy: { type: null as unknown as PropType<WarDataViewRetryPolicy> },
-    query: { type: null as unknown as PropType<WarDataViewQuery> },
-    pollingInterval: Number,
-    pauseWhenHidden: { type: Boolean, default: undefined },
-    cache: {
-      type: null as unknown as PropType<WarDataViewCacheOptions | undefined>,
-    },
-    dataProvider: {
-      type: null as unknown as PropType<WarDataViewDataProvider | undefined>,
-    },
-    remoteOperations: {
-      type: null as unknown as PropType<WarDataViewRemoteOperations>,
-    },
-    total: { type: null as unknown as PropType<number | null> },
-    pageSize: Number,
-    pageIndex: Number,
-    sortDescriptors: {
-      type: null as unknown as PropType<WarDataViewSortDescriptor[]>,
-    },
-    sortOptions: { type: null as unknown as PropType<WarDataViewSortOption[]> },
-    defaultSort: {
-      type: null as unknown as PropType<WarDataViewSortDescriptor | undefined>,
-    },
-    sortDropdownLabel: String,
-    showUnsorted: { type: Boolean, default: undefined },
-    multiSort: { type: Boolean, default: undefined },
-    comparators: {
-      type: null as unknown as PropType<Record<string, WarDataViewComparator>>,
-    },
-    collation: {
-      type: null as unknown as PropType<WarDataViewCollation | undefined>,
-    },
-    maxSortLevels: Number,
-    showSortDirection: { type: Boolean, default: undefined },
-    sortMenuOpen: { type: Boolean, default: undefined },
-    onSortChange: {
-      type: null as unknown as PropType<
-        (detail: WarDataViewSortChange) => void | undefined
-      >,
-    },
-    filterExpression: {
-      type: null as unknown as PropType<
-        WarDataViewFilterExpression | undefined
-      >,
-    },
-    serializeFilter: {
-      type: null as unknown as PropType<
-        WarDataViewFilterSerializer | undefined
-      >,
-    },
-    filterDebounce: Number,
-    optimistic: { type: Boolean, default: undefined },
-    layout: { type: null as unknown as PropType<WarDataViewLayout> },
-    gridColumns: Number,
-    cardTemplate: {
-      type: null as unknown as PropType<WarDataViewItemTemplate | undefined>,
-    },
-    rowColumns: { type: null as unknown as PropType<WarDataViewRowColumn[]> },
-    showRowHeader: { type: Boolean, default: undefined },
-    stripItemWidth: Number,
-    snap: { type: null as unknown as PropType<'none' | 'start' | 'center'> },
-    showStripControls: { type: Boolean, default: undefined },
-    onStripScroll: {
-      type: null as unknown as PropType<
-        (detail: {
-          scrollLeft: number;
-          atStart: boolean;
-          atEnd: boolean;
-        }) => void | undefined
-      >,
-    },
-    density: {
-      type: null as unknown as PropType<'comfortable' | 'standard' | 'compact'>,
-    },
-    densityTokens: {
-      type: null as unknown as PropType<Record<string, string>>,
-    },
-    mediaField: { type: null as unknown as PropType<string | undefined> },
-    mediaAltField: { type: null as unknown as PropType<string | undefined> },
-    mediaAspectRatio: {
-      type: null as unknown as PropType<string | number | undefined>,
-    },
-    mediaFit: { type: null as unknown as PropType<'cover' | 'contain'> },
-    mediaLazy: { type: Boolean, default: undefined },
-    mediaFallbackSrc: { type: null as unknown as PropType<string | undefined> },
-    mediaPlaceholderTemplate: {
-      type: null as unknown as PropType<
-        (item: WarDataViewItem) => WarDataViewTemplateResult | undefined
-      >,
-    },
-    mediaFallbackTemplate: {
-      type: null as unknown as PropType<
-        (item: WarDataViewItem) => WarDataViewTemplateResult | undefined
-      >,
-    },
-    imageError: {
-      type: null as unknown as PropType<
-        (detail: {
-          item: WarDataViewItem;
-          src: string;
-          fallback: boolean;
-        }) => void | undefined
-      >,
-    },
-    mediaRootMargin: String,
-    imageLoad: {
-      type: null as unknown as PropType<
-        (detail: { item: WarDataViewItem; src: string }) => void | undefined
-      >,
-    },
-    mediaFocalPoint: {
-      type: null as unknown as PropType<{ x: number; y: number } | undefined>,
-    },
-    mediaPlaceholder: { type: null as unknown as PropType<string | undefined> },
-    forceMediaRatio: { type: Boolean, default: undefined },
-    layoutSwitcher: { type: Boolean, default: undefined },
-    layoutModes: { type: null as unknown as PropType<WarDataViewLayout[]> },
-    layoutSwitcherPosition: {
-      type: null as unknown as PropType<
-        'toolbar-start' | 'toolbar-end' | 'none'
-      >,
-    },
-    onLayoutChange: {
-      type: null as unknown as PropType<
-        (detail: {
-          previous: WarDataViewLayout;
-          next: WarDataViewLayout;
-          source: 'user' | 'api';
-        }) => void | undefined
-      >,
-    },
-    transition: { type: null as unknown as PropType<'none' | 'fade' | 'move'> },
-    transitionDuration: Number,
-    transitionEasing: String,
-    transitionMaxItems: Number,
-    onTransitionStart: {
-      type: null as unknown as PropType<() => void | undefined>,
-    },
-    onTransitionEnd: {
-      type: null as unknown as PropType<() => void | undefined>,
-    },
-    preserveFocus: { type: Boolean, default: undefined },
-    scrollAnchor: {
-      type: null as unknown as PropType<'focused' | 'first-visible' | 'top'>,
-    },
-    responsiveMode: {
-      type: null as unknown as PropType<'none' | 'container' | 'viewport'>,
-    },
-    minItemWidth: Number,
-    maxColumns: Number,
-    onColumnsChange: {
-      type: null as unknown as PropType<(columns: number) => void | undefined>,
-    },
-    breakpoints: {
-      type: null as unknown as PropType<
-        Record<string, WarDataViewBreakpointOverrides> | undefined
-      >,
-    },
-    breakpointBasis: {
-      type: null as unknown as PropType<'container' | 'viewport'>,
-    },
-    onBreakpointChange: {
-      type: null as unknown as PropType<
-        (detail: {
-          previous: string | undefined;
-          next: string | undefined;
-          resolvedOptions: WarDataViewBreakpointOverrides;
-        }) => void | undefined
-      >,
-    },
-    activeBreakpoint: { type: null as unknown as PropType<string | undefined> },
-    tableReflow: {
-      type: null as unknown as PropType<'none' | 'stack' | 'scroll'>,
-    },
-    reflowBelow: Number,
-    tableWidth: Number,
-    stickyHeader: { type: Boolean, default: undefined },
-    stickyFooter: { type: Boolean, default: undefined },
-    stickyOffset: Number,
-    scrollContainer: { type: null as unknown as PropType<'internal' | 'page'> },
-    headerTemplate: {
-      type: null as unknown as PropType<
-        (
-          context: WarDataViewSlotContext,
-        ) => WarDataViewTemplateResult | undefined
-      >,
-    },
-    footerTemplate: {
-      type: null as unknown as PropType<
-        (
-          context: WarDataViewSlotContext,
-        ) => WarDataViewTemplateResult | undefined
-      >,
-    },
-    slots: { type: null as unknown as PropType<WarDataViewSlots | undefined> },
-    searchText: String,
-    searchable: { type: Boolean, default: undefined },
-    searchPlaceholder: String,
-    searchCaseSensitive: { type: Boolean, default: undefined },
-    searchSensitivity: {
-      type: null as unknown as PropType<
-        'base' | 'accent' | 'case' | 'variant' | undefined
-      >,
-    },
-    searchDebounceMs: Number,
-    searchMinLength: Number,
-    searchOnEnter: { type: Boolean, default: undefined },
-    searchFields: {
-      type: null as unknown as PropType<
-        (string | WarDataViewSearchField)[] | undefined
-      >,
-    },
-    searchScopeSelector: { type: Boolean, default: undefined },
-    searchScope: String,
-    onSearchInput: {
-      type: null as unknown as PropType<
-        (detail: { query: string }) => void | undefined
-      >,
-    },
-    onSearchChange: {
-      type: null as unknown as PropType<
-        (detail: WarDataViewSearchChange) => void | undefined
-      >,
-    },
-    onSearchScopeChange: {
-      type: null as unknown as PropType<
-        (detail: { scope: string; previousScope: string }) => void | undefined
-      >,
-    },
-    fuzzy: { type: null as unknown as PropType<WarDataViewFuzzy | undefined> },
-    highlightMatches: { type: Boolean, default: undefined },
-    facets: { type: null as unknown as PropType<WarDataViewFacet[]> },
-    facetState: {
-      type: null as unknown as PropType<Record<string, WarDataViewFacetValue>>,
-    },
-    now: { type: null as unknown as PropType<() => Date> },
-    onFilterChange: {
-      type: null as unknown as PropType<
-        (detail: WarDataViewFilterChange) => void | undefined
-      >,
-    },
-    mode: { type: null as unknown as PropType<'client' | 'server'> },
-    dataSource: {
-      type: null as unknown as PropType<WarDataViewServerSource | undefined>,
-    },
-    serverCapabilities: {
-      type: null as unknown as PropType<Record<string, boolean>>,
-    },
-    onQueryError: {
-      type: null as unknown as PropType<(error: unknown) => void | undefined>,
-    },
-    requestFacetCounts: { type: Boolean, default: undefined },
-    onFacetCountsChange: {
-      type: null as unknown as PropType<
-        (facets: Record<string, WarDataViewServerFacet>) => void | undefined
-      >,
-    },
-    facetCountsLoading: { type: Boolean, default: undefined },
-    presets: { type: null as unknown as PropType<WarDataViewPreset[]> },
-    presetStorage: {
-      type: null as unknown as PropType<WarDataViewPresetStorage | undefined>,
-    },
-    presetScope: {
-      type: null as unknown as PropType<WarDataViewPresetScope[]>,
-    },
-    defaultPresetId: String,
-    onPresetChange: {
-      type: null as unknown as PropType<
-        (detail: WarDataViewPresetChange) => void | undefined
-      >,
-    },
-    urlSync: {
-      type: null as unknown as PropType<WarDataViewUrlSync | undefined>,
-    },
-    onQueryStateChange: {
-      type: null as unknown as PropType<
-        (state: WarDataViewQueryState) => void | undefined
-      >,
-    },
-    showFilterChips: { type: Boolean, default: undefined },
-    chipGrouping: { type: null as unknown as PropType<'facet' | 'value'> },
-    chipFormatter: {
-      type: null as unknown as PropType<
-        (filter: WarDataViewActiveFilter) => string | undefined
-      >,
-    },
-    onChipRemove: {
-      type: null as unknown as PropType<
-        (filter: WarDataViewActiveFilter) => void | undefined
+        WarDataViewQueryChangeHandler | undefined
       >,
     },
     showClearAll: { type: Boolean, default: undefined },
@@ -998,114 +631,481 @@ export const WarDataView = defineComponent({
     deviceProfiles: {
       type: null as unknown as PropType<'none' | 'recommended'>,
     },
-    pointerAdaptive: { type: Boolean, default: undefined },
-    coarsePointerSafeguard: { type: Boolean, default: undefined },
-    hoverActions: {
-      type: null as unknown as PropType<'always' | 'hover' | 'never'>,
-    },
-    gap: String,
-    rowGap: { type: null as unknown as PropType<string | undefined> },
-    columnGap: { type: null as unknown as PropType<string | undefined> },
-    masonryOrder: {
-      type: null as unknown as PropType<'balanced' | 'sequential'>,
-    },
-    onLayoutComplete: {
-      type: null as unknown as PropType<
-        (detail: { columns: number; heights: number[] }) => void | undefined
-      >,
-    },
-    stripAtStart: { type: Boolean, default: undefined },
-    stripAtEnd: { type: Boolean, default: undefined },
-    compactSlots: { type: null as unknown as PropType<string[]> },
-    denseSlots: { type: null as unknown as PropType<string[]> },
-    equalHeightRows: { type: Boolean, default: undefined },
-    groupDescriptors: {
-      type: null as unknown as PropType<WarDataViewGroupDescriptor[]>,
-    },
-    expandedGroupKeys: { type: null as unknown as PropType<string[]> },
-    onDataChange: {
-      type: null as unknown as PropType<
-        WarDataViewDataChangeHandler | undefined
-      >,
-    },
-    onLoadStateChange: {
-      type: null as unknown as PropType<
-        WarDataViewStateChangeHandler | undefined
-      >,
-    },
-    onDuplicateKey: {
-      type: null as unknown as PropType<WarDataViewKeyHandler | undefined>,
-    },
-    onError: {
-      type: null as unknown as PropType<WarDataViewErrorHandler | undefined>,
-    },
-    onRowsRendered: {
-      type: null as unknown as PropType<
-        WarDataViewRowsRenderedHandler | undefined
-      >,
-    },
-    onItemsChanged: {
-      type: null as unknown as PropType<
-        WarDataViewItemsChangedHandler | undefined
-      >,
-    },
-    onStreamComplete: {
-      type: null as unknown as PropType<WarDataViewCallback | undefined>,
-    },
-    onStreamError: {
-      type: null as unknown as PropType<WarDataViewErrorHandler | undefined>,
-    },
-    onRequestCancelled: {
-      type: null as unknown as PropType<WarDataViewCallback | undefined>,
-    },
-    onRetry: {
-      type: null as unknown as PropType<WarDataViewRetryHandler | undefined>,
-    },
-    onPoll: {
-      type: null as unknown as PropType<WarDataViewPollHandler | undefined>,
-    },
-    onCacheHit: {
-      type: null as unknown as PropType<WarDataViewCacheHitHandler | undefined>,
-    },
-    onMutationPending: {
-      type: null as unknown as PropType<WarDataViewMutationHandler | undefined>,
-    },
-    onMutationCommit: {
-      type: null as unknown as PropType<WarDataViewMutationHandler | undefined>,
-    },
-    onMutationRollback: {
-      type: null as unknown as PropType<WarDataViewMutationHandler | undefined>,
-    },
-    onItemClick: {
-      type: null as unknown as PropType<
-        WarDataViewItemClickHandler | undefined
-      >,
-    },
-    onGroupExpand: {
-      type: null as unknown as PropType<
-        WarDataViewGroupExpandHandler | undefined
-      >,
-    },
-    onPageChange: {
-      type: null as unknown as PropType<
-        WarDataViewPageChangeHandler | undefined
-      >,
-    },
-    onQueryChange: {
-      type: null as unknown as PropType<
-        WarDataViewQueryChangeHandler | undefined
-      >,
-    },
-    data: { type: null as unknown as PropType<WarDataViewData> },
-    anchorKey: {
-      type: null as unknown as PropType<WarDataViewKey | undefined>,
-    },
     searchDraft: String,
+    searchFields: {
+      type: null as unknown as PropType<
+        (string | WarDataViewSearchField)[] | undefined
+      >,
+    },
+    searchScopeSelector: { type: Boolean, default: undefined },
+    searchScope: String,
+    onSearchInput: {
+      type: null as unknown as PropType<
+        (detail: { query: string }) => void | undefined
+      >,
+    },
+    onSearchChange: {
+      type: null as unknown as PropType<
+        (detail: WarDataViewSearchChange) => void | undefined
+      >,
+    },
+    onSearchScopeChange: {
+      type: null as unknown as PropType<
+        (detail: { scope: string; previousScope: string }) => void | undefined
+      >,
+    },
+    fuzzy: { type: null as unknown as PropType<WarDataViewFuzzy | undefined> },
+    highlightMatches: { type: Boolean, default: undefined },
+    facets: { type: null as unknown as PropType<WarDataViewFacet[]> },
+    facetState: {
+      type: null as unknown as PropType<Record<string, WarDataViewFacetValue>>,
+    },
+    now: { type: null as unknown as PropType<() => Date> },
+    onFilterChange: {
+      type: null as unknown as PropType<
+        (detail: WarDataViewFilterChange) => void | undefined
+      >,
+    },
+    mode: { type: null as unknown as PropType<'client' | 'server'> },
+    dataSource: {
+      type: null as unknown as PropType<WarDataViewServerSource | undefined>,
+    },
+    serverCapabilities: {
+      type: null as unknown as PropType<Record<string, boolean>>,
+    },
+    onQueryError: {
+      type: null as unknown as PropType<(error: unknown) => void | undefined>,
+    },
+    requestFacetCounts: { type: Boolean, default: undefined },
+    onFacetCountsChange: {
+      type: null as unknown as PropType<
+        (facets: Record<string, WarDataViewServerFacet>) => void | undefined
+      >,
+    },
+    facetCountsLoading: { type: Boolean, default: undefined },
+    presets: { type: null as unknown as PropType<WarDataViewPreset[]> },
+    presetStorage: {
+      type: null as unknown as PropType<WarDataViewPresetStorage | undefined>,
+    },
+    presetScope: {
+      type: null as unknown as PropType<WarDataViewPresetScope[]>,
+    },
+    defaultPresetId: String,
+    onPresetChange: {
+      type: null as unknown as PropType<
+        (detail: WarDataViewPresetChange) => void | undefined
+      >,
+    },
+    urlSync: {
+      type: null as unknown as PropType<WarDataViewUrlSync | undefined>,
+    },
+    onQueryStateChange: {
+      type: null as unknown as PropType<
+        (state: WarDataViewQueryState) => void | undefined
+      >,
+    },
+    showFilterChips: { type: Boolean, default: undefined },
+    chipGrouping: { type: null as unknown as PropType<'facet' | 'value'> },
+    chipFormatter: {
+      type: null as unknown as PropType<
+        (filter: WarDataViewActiveFilter) => string | undefined
+      >,
+    },
+    onChipRemove: {
+      type: null as unknown as PropType<
+        (filter: WarDataViewActiveFilter) => void | undefined
+      >,
+    },
     serverFacets: { type: null as unknown as PropType<object> },
     activePresetId: String,
     presetError: String,
     presetSaving: { type: Boolean, default: undefined },
     facetTick: Number,
+    layoutSwitcherPosition: {
+      type: null as unknown as PropType<
+        'toolbar-start' | 'toolbar-end' | 'none'
+      >,
+    },
+    onLayoutChange: {
+      type: null as unknown as PropType<
+        (detail: {
+          previous: WarDataViewLayout;
+          next: WarDataViewLayout;
+          source: 'user' | 'api';
+        }) => void | undefined
+      >,
+    },
+    transition: { type: null as unknown as PropType<'none' | 'fade' | 'move'> },
+    transitionDuration: Number,
+    transitionEasing: String,
+    transitionMaxItems: Number,
+    onTransitionStart: {
+      type: null as unknown as PropType<() => void | undefined>,
+    },
+    onTransitionEnd: {
+      type: null as unknown as PropType<() => void | undefined>,
+    },
+    preserveFocus: { type: Boolean, default: undefined },
+    scrollAnchor: {
+      type: null as unknown as PropType<'focused' | 'first-visible' | 'top'>,
+    },
+    responsiveMode: {
+      type: null as unknown as PropType<'none' | 'container' | 'viewport'>,
+    },
+    minItemWidth: Number,
+    maxColumns: Number,
+    onColumnsChange: {
+      type: null as unknown as PropType<(columns: number) => void | undefined>,
+    },
+    breakpoints: {
+      type: null as unknown as PropType<
+        Record<string, WarDataViewBreakpointOverrides> | undefined
+      >,
+    },
+    breakpointBasis: {
+      type: null as unknown as PropType<'container' | 'viewport'>,
+    },
+    onBreakpointChange: {
+      type: null as unknown as PropType<
+        (detail: {
+          previous: string | undefined;
+          next: string | undefined;
+          resolvedOptions: WarDataViewBreakpointOverrides;
+        }) => void | undefined
+      >,
+    },
+    activeBreakpoint: { type: null as unknown as PropType<string | undefined> },
+    tableReflow: {
+      type: null as unknown as PropType<'none' | 'stack' | 'scroll'>,
+    },
+    reflowBelow: Number,
+    tableWidth: Number,
+    stickyHeader: { type: Boolean, default: undefined },
+    stickyFooter: { type: Boolean, default: undefined },
+    stickyOffset: Number,
+    scrollContainer: { type: null as unknown as PropType<'internal' | 'page'> },
+    headerTemplate: {
+      type: null as unknown as PropType<
+        (
+          context: WarDataViewSlotContext,
+        ) => WarDataViewTemplateResult | undefined
+      >,
+    },
+    footerTemplate: {
+      type: null as unknown as PropType<
+        (
+          context: WarDataViewSlotContext,
+        ) => WarDataViewTemplateResult | undefined
+      >,
+    },
+    slots: { type: null as unknown as PropType<WarDataViewSlots | undefined> },
+    searchText: String,
+    searchable: { type: Boolean, default: undefined },
+    searchPlaceholder: String,
+    searchCaseSensitive: { type: Boolean, default: undefined },
+    searchSensitivity: {
+      type: null as unknown as PropType<
+        'base' | 'accent' | 'case' | 'variant' | undefined
+      >,
+    },
+    searchDebounceMs: Number,
+    searchMinLength: Number,
+    searchOnEnter: { type: Boolean, default: undefined },
+    maxSortLevels: Number,
+    showSortDirection: { type: Boolean, default: undefined },
+    sortMenuOpen: { type: Boolean, default: undefined },
+    onSortChange: {
+      type: null as unknown as PropType<
+        (detail: WarDataViewSortChange) => void | undefined
+      >,
+    },
+    filterExpression: {
+      type: null as unknown as PropType<
+        WarDataViewFilterExpression | undefined
+      >,
+    },
+    serializeFilter: {
+      type: null as unknown as PropType<
+        WarDataViewFilterSerializer | undefined
+      >,
+    },
+    filterDebounce: Number,
+    optimistic: { type: Boolean, default: undefined },
+    layout: { type: null as unknown as PropType<WarDataViewLayout> },
+    gridColumns: Number,
+    cardTemplate: {
+      type: null as unknown as PropType<WarDataViewItemTemplate | undefined>,
+    },
+    rowColumns: { type: null as unknown as PropType<WarDataViewRowColumn[]> },
+    showRowHeader: { type: Boolean, default: undefined },
+    stripItemWidth: Number,
+    snap: { type: null as unknown as PropType<'none' | 'start' | 'center'> },
+    showStripControls: { type: Boolean, default: undefined },
+    onStripScroll: {
+      type: null as unknown as PropType<
+        (detail: {
+          scrollLeft: number;
+          atStart: boolean;
+          atEnd: boolean;
+        }) => void | undefined
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<'comfortable' | 'standard' | 'compact'>,
+    },
+    densityTokens: {
+      type: null as unknown as PropType<Record<string, string>>,
+    },
+    mediaField: { type: null as unknown as PropType<string | undefined> },
+    mediaAltField: { type: null as unknown as PropType<string | undefined> },
+    mediaAspectRatio: {
+      type: null as unknown as PropType<string | number | undefined>,
+    },
+    mediaFit: { type: null as unknown as PropType<'cover' | 'contain'> },
+    mediaLazy: { type: Boolean, default: undefined },
+    mediaFallbackSrc: { type: null as unknown as PropType<string | undefined> },
+    mediaPlaceholderTemplate: {
+      type: null as unknown as PropType<
+        (item: WarDataViewItem) => WarDataViewTemplateResult | undefined
+      >,
+    },
+    mediaFallbackTemplate: {
+      type: null as unknown as PropType<
+        (item: WarDataViewItem) => WarDataViewTemplateResult | undefined
+      >,
+    },
+    imageError: {
+      type: null as unknown as PropType<
+        (detail: {
+          item: WarDataViewItem;
+          src: string;
+          fallback: boolean;
+        }) => void | undefined
+      >,
+    },
+    mediaRootMargin: String,
+    imageLoad: {
+      type: null as unknown as PropType<
+        (detail: { item: WarDataViewItem; src: string }) => void | undefined
+      >,
+    },
+    mediaFocalPoint: {
+      type: null as unknown as PropType<{ x: number; y: number } | undefined>,
+    },
+    mediaPlaceholder: { type: null as unknown as PropType<string | undefined> },
+    forceMediaRatio: { type: Boolean, default: undefined },
+    layoutSwitcher: { type: Boolean, default: undefined },
+    layoutModes: { type: null as unknown as PropType<WarDataViewLayout[]> },
+    indexBar: {
+      type: null as unknown as PropType<WarDataViewIndexBar | undefined>,
+    },
+    itemInteractive: { type: null as unknown as PropType<boolean | undefined> },
+    reorderOptions: {
+      type: null as unknown as PropType<WarDataViewReorderOptions | undefined>,
+    },
+    onSelectionChange: {
+      type: null as unknown as PropType<
+        (change: WarDataViewSelectionChange) => void | undefined
+      >,
+    },
+    paging: {
+      type: null as unknown as PropType<WarDataViewPagingOptions | undefined>,
+    },
+    virtualize: {
+      type: null as unknown as PropType<
+        boolean | WarDataViewVirtualizeOptions | undefined
+      >,
+    },
+    groupDataSource: {
+      type: null as unknown as PropType<WarDataViewGroupDataSource | undefined>,
+    },
+    groupPageSize: { type: null as unknown as PropType<number | undefined> },
+    groupLoadMode: {
+      type: null as unknown as PropType<WarDataViewGroupLoadMode | undefined>,
+    },
+    treeData: {
+      type: null as unknown as PropType<WarDataViewTreeData | undefined>,
+    },
+    detail: {
+      type: null as unknown as PropType<WarDataViewDetailOptions | undefined>,
+    },
+    expandedItems: {
+      type: null as unknown as PropType<(string | number)[] | undefined>,
+    },
+    layoutGroupHeaderTemplates: {
+      type: null as unknown as PropType<
+        Record<string, WarDataViewGroupHeaderTemplate> | undefined
+      >,
+    },
+    stickyGroupHeaders: {
+      type: null as unknown as PropType<WarDataViewStickyGroupHeadersOption>,
+    },
+    collapsedGroups: { type: null as unknown as PropType<string[]> },
+    expandedGroups: { type: null as unknown as PropType<string[] | undefined> },
+    groupToggle: {
+      type: null as unknown as PropType<
+        (detail: WarDataViewGroupToggleDetail) => void | undefined
+      >,
+    },
+    errorMode: { type: null as unknown as PropType<WarDataViewErrorMode> },
+    loadError: {
+      type: null as unknown as PropType<
+        (detail: {
+          error: WarDataViewError;
+          request: WarDataViewQuery;
+        }) => void | undefined
+      >,
+    },
+    preserveScroll: { type: Boolean, default: undefined },
+    updateMode: { type: null as unknown as PropType<WarDataViewUpdateMode> },
+    streamMode: { type: null as unknown as PropType<WarDataViewStreamMode> },
+    concurrency: { type: null as unknown as PropType<WarDataViewConcurrency> },
+    insertPosition: {
+      type: null as unknown as PropType<WarDataViewInsertPosition>,
+    },
+    retryPolicy: { type: null as unknown as PropType<WarDataViewRetryPolicy> },
+    query: { type: null as unknown as PropType<WarDataViewQuery> },
+    pollingInterval: Number,
+    pauseWhenHidden: { type: Boolean, default: undefined },
+    cache: {
+      type: null as unknown as PropType<WarDataViewCacheOptions | undefined>,
+    },
+    dataProvider: {
+      type: null as unknown as PropType<WarDataViewDataProvider | undefined>,
+    },
+    remoteOperations: {
+      type: null as unknown as PropType<WarDataViewRemoteOperations>,
+    },
+    total: { type: null as unknown as PropType<number | null> },
+    pageSize: Number,
+    pageIndex: Number,
+    sortDescriptors: {
+      type: null as unknown as PropType<WarDataViewSortDescriptor[]>,
+    },
+    sortOptions: { type: null as unknown as PropType<WarDataViewSortOption[]> },
+    defaultSort: {
+      type: null as unknown as PropType<WarDataViewSortDescriptor | undefined>,
+    },
+    sortDropdownLabel: String,
+    showUnsorted: { type: Boolean, default: undefined },
+    multiSort: { type: Boolean, default: undefined },
+    comparators: {
+      type: null as unknown as PropType<Record<string, WarDataViewComparator>>,
+    },
+    collation: {
+      type: null as unknown as PropType<WarDataViewCollation | undefined>,
+    },
+    keyField: String,
+    keyFn: { type: null as unknown as PropType<WarDataViewKeyFn | undefined> },
+    columns: { type: null as unknown as PropType<WarDataViewColumn[]> },
+    itemTemplate: {
+      type: null as unknown as PropType<WarDataViewItemTemplate>,
+    },
+    selectedKeys: { type: null as unknown as PropType<WarDataViewKey[]> },
+    filter: {
+      type: null as unknown as PropType<WarDataViewFilter | undefined>,
+    },
+    compare: {
+      type: null as unknown as PropType<WarDataViewCompare | undefined>,
+    },
+    autoLoad: { type: Boolean, default: undefined },
+    noResultsTemplate: {
+      type: null as unknown as PropType<
+        (
+          context: WarDataViewEmptyContext,
+        ) => WarDataViewTemplateResult | undefined
+      >,
+    },
+    loadingTemplate: { type: null as unknown as PropType<WarDataViewTemplate> },
+    skeletonTemplate: {
+      type: null as unknown as PropType<
+        (index: number) => WarDataViewTemplateResult | undefined
+      >,
+    },
+    layoutSkeletonTemplates: {
+      type: null as unknown as PropType<
+        Record<string, (index: number) => WarDataViewTemplateResult> | undefined
+      >,
+    },
+    skeletonCount: { type: null as unknown as PropType<'auto' | number> },
+    skeletonAnimation: {
+      type: null as unknown as PropType<'pulse' | 'wave' | 'none'>,
+    },
+    loadingDelay: Number,
+    errorTemplate: {
+      type: null as unknown as PropType<WarDataViewErrorTemplate | undefined>,
+    },
+    refreshIndicator: {
+      type: null as unknown as PropType<WarDataViewTemplate>,
+    },
+    keepDataOnError: { type: Boolean, default: undefined },
+    separatorTemplate: {
+      type: null as unknown as PropType<
+        WarDataViewSeparatorTemplate | undefined
+      >,
+    },
+    showSeparators: { type: Boolean, default: undefined },
+    groupBy: {
+      type: null as unknown as PropType<WarDataViewGroupBy | undefined>,
+    },
+    groupHeaderTemplate: {
+      type: null as unknown as PropType<
+        WarDataViewGroupHeaderTemplate | undefined
+      >,
+    },
+    groupHeaderLabel: {
+      type: null as unknown as PropType<
+        (key: string, group: WarDataViewGroupInfo) => string | undefined
+      >,
+    },
+    groupKeyEquals: {
+      type: null as unknown as PropType<
+        (a: unknown, b: unknown) => boolean | undefined
+      >,
+    },
+    maxGroupDepth: { type: null as unknown as PropType<number | undefined> },
+    groupIndent: Number,
+    groupOptions: {
+      type: null as unknown as PropType<WarDataViewGroupOptions | undefined>,
+    },
+    virtualization: {
+      type: null as unknown as PropType<WarDataViewVirtualization | undefined>,
+    },
+    keyboardNavigation: {
+      type: null as unknown as PropType<
+        WarDataViewKeyboardNavigation | undefined
+      >,
+    },
+    scrollRestoration: {
+      type: null as unknown as PropType<
+        WarDataViewScrollRestoration | undefined
+      >,
+    },
+    selectionOptions: {
+      type: null as unknown as PropType<
+        WarDataViewSelectionOptions | undefined
+      >,
+    },
+    editing: {
+      type: null as unknown as PropType<WarDataViewEditing | undefined>,
+    },
+    reorderable: { type: null as unknown as PropType<boolean | undefined> },
+    a11y: { type: null as unknown as PropType<WarDataViewA11y | undefined> },
+    a11yRole: {
+      type: null as unknown as PropType<
+        'auto' | 'list' | 'listbox' | 'grid' | undefined
+      >,
+    },
+    messages: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    formatting: {
+      type: null as unknown as PropType<WarDataViewFormatting | undefined>,
+    },
+    theme: { type: null as unknown as PropType<WarDataViewTheme | undefined> },
+    stateOptions: {
+      type: null as unknown as PropType<WarDataViewStateOptions | undefined>,
+    },
   },
   emits: {},
   setup(props, { attrs, slots }) {
@@ -1114,73 +1114,313 @@ export const WarDataView = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.keyField !== undefined) node.keyField = props.keyField;
-        if (props.keyFn !== undefined) node.keyFn = props.keyFn;
-        if (props.columns !== undefined) node.columns = props.columns;
-        if (props.itemTemplate !== undefined)
-          node.itemTemplate = props.itemTemplate;
-        if (props.selectedKeys !== undefined)
-          node.selectedKeys = props.selectedKeys;
-        if (props.filter !== undefined) node.filter = props.filter;
-        if (props.compare !== undefined) node.compare = props.compare;
-        if (props.autoLoad !== undefined) node.autoLoad = props.autoLoad;
         if (props.emptyTemplate !== undefined)
           node.emptyTemplate = props.emptyTemplate;
-        if (props.noResultsTemplate !== undefined)
-          node.noResultsTemplate = props.noResultsTemplate;
-        if (props.loadingTemplate !== undefined)
-          node.loadingTemplate = props.loadingTemplate;
-        if (props.skeletonTemplate !== undefined)
-          node.skeletonTemplate = props.skeletonTemplate;
-        if (props.layoutSkeletonTemplates !== undefined)
-          node.layoutSkeletonTemplates = props.layoutSkeletonTemplates;
-        if (props.skeletonCount !== undefined)
-          node.skeletonCount = props.skeletonCount;
-        if (props.skeletonAnimation !== undefined)
-          node.skeletonAnimation = props.skeletonAnimation;
-        if (props.loadingDelay !== undefined)
-          node.loadingDelay = props.loadingDelay;
-        if (props.errorTemplate !== undefined)
-          node.errorTemplate = props.errorTemplate;
-        if (props.refreshIndicator !== undefined)
-          node.refreshIndicator = props.refreshIndicator;
-        if (props.keepDataOnError !== undefined)
-          node.keepDataOnError = props.keepDataOnError;
-        if (props.separatorTemplate !== undefined)
-          node.separatorTemplate = props.separatorTemplate;
-        if (props.showSeparators !== undefined)
-          node.showSeparators = props.showSeparators;
-        if (props.groupBy !== undefined) node.groupBy = props.groupBy;
-        if (props.groupHeaderTemplate !== undefined)
-          node.groupHeaderTemplate = props.groupHeaderTemplate;
-        if (props.groupHeaderLabel !== undefined)
-          node.groupHeaderLabel = props.groupHeaderLabel;
-        if (props.groupKeyEquals !== undefined)
-          node.groupKeyEquals = props.groupKeyEquals;
-        if (props.maxGroupDepth !== undefined)
-          node.maxGroupDepth = props.maxGroupDepth;
-        if (props.groupIndent !== undefined)
-          node.groupIndent = props.groupIndent;
-        if (props.groupOptions !== undefined)
-          node.groupOptions = props.groupOptions;
-        if (props.virtualization !== undefined)
-          node.virtualization = props.virtualization;
-        if (props.keyboardNavigation !== undefined)
-          node.keyboardNavigation = props.keyboardNavigation;
-        if (props.scrollRestoration !== undefined)
-          node.scrollRestoration = props.scrollRestoration;
-        if (props.selectionOptions !== undefined)
-          node.selectionOptions = props.selectionOptions;
-        if (props.editing !== undefined) node.editing = props.editing;
-        if (props.reorderable !== undefined)
-          node.reorderable = props.reorderable;
-        if (props.a11y !== undefined) node.a11y = props.a11y;
-        if (props.a11yRole !== undefined) node.a11yRole = props.a11yRole;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.formatting !== undefined) node.formatting = props.formatting;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.stateOptions !== undefined)
-          node.stateOptions = props.stateOptions;
+        if (props.anchorKey !== undefined) node.anchorKey = props.anchorKey;
+        if (props.data !== undefined) node.data = props.data;
+        if (props.pointerAdaptive !== undefined)
+          node.pointerAdaptive = props.pointerAdaptive;
+        if (props.coarsePointerSafeguard !== undefined)
+          node.coarsePointerSafeguard = props.coarsePointerSafeguard;
+        if (props.hoverActions !== undefined)
+          node.hoverActions = props.hoverActions;
+        if (props.gap !== undefined) node.gap = props.gap;
+        if (props.rowGap !== undefined) node.rowGap = props.rowGap;
+        if (props.columnGap !== undefined) node.columnGap = props.columnGap;
+        if (props.masonryOrder !== undefined)
+          node.masonryOrder = props.masonryOrder;
+        if (props.onLayoutComplete !== undefined)
+          node.onLayoutComplete = props.onLayoutComplete;
+        if (props.stripAtStart !== undefined)
+          node.stripAtStart = props.stripAtStart;
+        if (props.stripAtEnd !== undefined) node.stripAtEnd = props.stripAtEnd;
+        if (props.compactSlots !== undefined)
+          node.compactSlots = props.compactSlots;
+        if (props.denseSlots !== undefined) node.denseSlots = props.denseSlots;
+        if (props.equalHeightRows !== undefined)
+          node.equalHeightRows = props.equalHeightRows;
+        if (props.groupDescriptors !== undefined)
+          node.groupDescriptors = props.groupDescriptors;
+        if (props.expandedGroupKeys !== undefined)
+          node.expandedGroupKeys = props.expandedGroupKeys;
+        if (props.onDataChange !== undefined)
+          node.onDataChange = props.onDataChange;
+        if (props.onLoadStateChange !== undefined)
+          node.onLoadStateChange = props.onLoadStateChange;
+        if (props.onDuplicateKey !== undefined)
+          node.onDuplicateKey = props.onDuplicateKey;
+        if (props.onError !== undefined) node.onError = props.onError;
+        if (props.onRowsRendered !== undefined)
+          node.onRowsRendered = props.onRowsRendered;
+        if (props.onItemsChanged !== undefined)
+          node.onItemsChanged = props.onItemsChanged;
+        if (props.onStreamComplete !== undefined)
+          node.onStreamComplete = props.onStreamComplete;
+        if (props.onStreamError !== undefined)
+          node.onStreamError = props.onStreamError;
+        if (props.onRequestCancelled !== undefined)
+          node.onRequestCancelled = props.onRequestCancelled;
+        if (props.onRetry !== undefined) node.onRetry = props.onRetry;
+        if (props.onPoll !== undefined) node.onPoll = props.onPoll;
+        if (props.onCacheHit !== undefined) node.onCacheHit = props.onCacheHit;
+        if (props.onMutationPending !== undefined)
+          node.onMutationPending = props.onMutationPending;
+        if (props.onMutationCommit !== undefined)
+          node.onMutationCommit = props.onMutationCommit;
+        if (props.onMutationRollback !== undefined)
+          node.onMutationRollback = props.onMutationRollback;
+        if (props.onItemClick !== undefined)
+          node.onItemClick = props.onItemClick;
+        if (props.onGroupExpand !== undefined)
+          node.onGroupExpand = props.onGroupExpand;
+        if (props.onPageChange !== undefined)
+          node.onPageChange = props.onPageChange;
+        if (props.onQueryChange !== undefined)
+          node.onQueryChange = props.onQueryChange;
+        if (props.showClearAll !== undefined)
+          node.showClearAll = props.showClearAll;
+        if (props.clearAllScope !== undefined)
+          node.clearAllScope = props.clearAllScope;
+        if (props.confirmClearAll !== undefined)
+          node.confirmClearAll = props.confirmClearAll;
+        if (props.defaultFilters !== undefined)
+          node.defaultFilters = props.defaultFilters;
+        if (props.onClearAll !== undefined) node.onClearAll = props.onClearAll;
+        if (props.expressionCombineMode !== undefined)
+          node.expressionCombineMode = props.expressionCombineMode;
+        if (props.operators !== undefined) node.operators = props.operators;
+        if (props.toolbarPosition !== undefined)
+          node.toolbarPosition = props.toolbarPosition;
+        if (props.layoutTemplates !== undefined)
+          node.layoutTemplates = props.layoutTemplates;
+        if (props.fieldMap !== undefined) node.fieldMap = props.fieldMap;
+        if (props.templates !== undefined) node.templates = props.templates;
+        if (props.itemClass !== undefined) node.itemClass = props.itemClass;
+        if (props.itemStyle !== undefined) node.itemStyle = props.itemStyle;
+        if (props.itemRendered !== undefined)
+          node.itemRendered = props.itemRendered;
+        if (props.itemUpdated !== undefined)
+          node.itemUpdated = props.itemUpdated;
+        if (props.itemRemoved !== undefined)
+          node.itemRemoved = props.itemRemoved;
+        if (props.viewRendered !== undefined)
+          node.viewRendered = props.viewRendered;
+        if (props.highlight !== undefined) node.highlight = props.highlight;
+        if (props.selectionMode !== undefined)
+          node.selectionMode = props.selectionMode;
+        if (props.sanitizer !== undefined) node.sanitizer = props.sanitizer;
+        if (props.allowUnsafeHtml !== undefined)
+          node.allowUnsafeHtml = props.allowUnsafeHtml;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.responsiveTemplates !== undefined)
+          node.responsiveTemplates = props.responsiveTemplates;
+        if (props.virtual !== undefined) node.virtual = props.virtual;
+        if (props.estimatedItemSize !== undefined)
+          node.estimatedItemSize = props.estimatedItemSize;
+        if (props.itemSizeChange !== undefined)
+          node.itemSizeChange = props.itemSizeChange;
+        if (props.templateSelector !== undefined)
+          node.templateSelector = props.templateSelector;
+        if (props.fallbackTemplateKey !== undefined)
+          node.fallbackTemplateKey = props.fallbackTemplateKey;
+        if (props.persistLayout !== undefined)
+          node.persistLayout = props.persistLayout;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.persistFields !== undefined)
+          node.persistFields = props.persistFields;
+        if (props.storageAdapter !== undefined)
+          node.storageAdapter = props.storageAdapter;
+        if (props.deviceProfiles !== undefined)
+          node.deviceProfiles = props.deviceProfiles;
+        if (props.searchDraft !== undefined)
+          node.searchDraft = props.searchDraft;
+        if (props.searchFields !== undefined)
+          node.searchFields = props.searchFields;
+        if (props.searchScopeSelector !== undefined)
+          node.searchScopeSelector = props.searchScopeSelector;
+        if (props.searchScope !== undefined)
+          node.searchScope = props.searchScope;
+        if (props.onSearchInput !== undefined)
+          node.onSearchInput = props.onSearchInput;
+        if (props.onSearchChange !== undefined)
+          node.onSearchChange = props.onSearchChange;
+        if (props.onSearchScopeChange !== undefined)
+          node.onSearchScopeChange = props.onSearchScopeChange;
+        if (props.fuzzy !== undefined) node.fuzzy = props.fuzzy;
+        if (props.highlightMatches !== undefined)
+          node.highlightMatches = props.highlightMatches;
+        if (props.facets !== undefined) node.facets = props.facets;
+        if (props.facetState !== undefined) node.facetState = props.facetState;
+        if (props.now !== undefined) node.now = props.now;
+        if (props.onFilterChange !== undefined)
+          node.onFilterChange = props.onFilterChange;
+        if (props.mode !== undefined) node.mode = props.mode;
+        if (props.dataSource !== undefined) node.dataSource = props.dataSource;
+        if (props.serverCapabilities !== undefined)
+          node.serverCapabilities = props.serverCapabilities;
+        if (props.onQueryError !== undefined)
+          node.onQueryError = props.onQueryError;
+        if (props.requestFacetCounts !== undefined)
+          node.requestFacetCounts = props.requestFacetCounts;
+        if (props.onFacetCountsChange !== undefined)
+          node.onFacetCountsChange = props.onFacetCountsChange;
+        if (props.facetCountsLoading !== undefined)
+          node.facetCountsLoading = props.facetCountsLoading;
+        if (props.presets !== undefined) node.presets = props.presets;
+        if (props.presetStorage !== undefined)
+          node.presetStorage = props.presetStorage;
+        if (props.presetScope !== undefined)
+          node.presetScope = props.presetScope;
+        if (props.defaultPresetId !== undefined)
+          node.defaultPresetId = props.defaultPresetId;
+        if (props.onPresetChange !== undefined)
+          node.onPresetChange = props.onPresetChange;
+        if (props.urlSync !== undefined) node.urlSync = props.urlSync;
+        if (props.onQueryStateChange !== undefined)
+          node.onQueryStateChange = props.onQueryStateChange;
+        if (props.showFilterChips !== undefined)
+          node.showFilterChips = props.showFilterChips;
+        if (props.chipGrouping !== undefined)
+          node.chipGrouping = props.chipGrouping;
+        if (props.chipFormatter !== undefined)
+          node.chipFormatter = props.chipFormatter;
+        if (props.onChipRemove !== undefined)
+          node.onChipRemove = props.onChipRemove;
+        if (props.serverFacets !== undefined)
+          node.serverFacets = props.serverFacets;
+        if (props.activePresetId !== undefined)
+          node.activePresetId = props.activePresetId;
+        if (props.presetError !== undefined)
+          node.presetError = props.presetError;
+        if (props.presetSaving !== undefined)
+          node.presetSaving = props.presetSaving;
+        if (props.facetTick !== undefined) node.facetTick = props.facetTick;
+        if (props.layoutSwitcherPosition !== undefined)
+          node.layoutSwitcherPosition = props.layoutSwitcherPosition;
+        if (props.onLayoutChange !== undefined)
+          node.onLayoutChange = props.onLayoutChange;
+        if (props.transition !== undefined) node.transition = props.transition;
+        if (props.transitionDuration !== undefined)
+          node.transitionDuration = props.transitionDuration;
+        if (props.transitionEasing !== undefined)
+          node.transitionEasing = props.transitionEasing;
+        if (props.transitionMaxItems !== undefined)
+          node.transitionMaxItems = props.transitionMaxItems;
+        if (props.onTransitionStart !== undefined)
+          node.onTransitionStart = props.onTransitionStart;
+        if (props.onTransitionEnd !== undefined)
+          node.onTransitionEnd = props.onTransitionEnd;
+        if (props.preserveFocus !== undefined)
+          node.preserveFocus = props.preserveFocus;
+        if (props.scrollAnchor !== undefined)
+          node.scrollAnchor = props.scrollAnchor;
+        if (props.responsiveMode !== undefined)
+          node.responsiveMode = props.responsiveMode;
+        if (props.minItemWidth !== undefined)
+          node.minItemWidth = props.minItemWidth;
+        if (props.maxColumns !== undefined) node.maxColumns = props.maxColumns;
+        if (props.onColumnsChange !== undefined)
+          node.onColumnsChange = props.onColumnsChange;
+        if (props.breakpoints !== undefined)
+          node.breakpoints = props.breakpoints;
+        if (props.breakpointBasis !== undefined)
+          node.breakpointBasis = props.breakpointBasis;
+        if (props.onBreakpointChange !== undefined)
+          node.onBreakpointChange = props.onBreakpointChange;
+        if (props.activeBreakpoint !== undefined)
+          node.activeBreakpoint = props.activeBreakpoint;
+        if (props.tableReflow !== undefined)
+          node.tableReflow = props.tableReflow;
+        if (props.reflowBelow !== undefined)
+          node.reflowBelow = props.reflowBelow;
+        if (props.tableWidth !== undefined) node.tableWidth = props.tableWidth;
+        if (props.stickyHeader !== undefined)
+          node.stickyHeader = props.stickyHeader;
+        if (props.stickyFooter !== undefined)
+          node.stickyFooter = props.stickyFooter;
+        if (props.stickyOffset !== undefined)
+          node.stickyOffset = props.stickyOffset;
+        if (props.scrollContainer !== undefined)
+          node.scrollContainer = props.scrollContainer;
+        if (props.headerTemplate !== undefined)
+          node.headerTemplate = props.headerTemplate;
+        if (props.footerTemplate !== undefined)
+          node.footerTemplate = props.footerTemplate;
+        if (props.slots !== undefined) node.slots = props.slots;
+        if (props.searchText !== undefined) node.searchText = props.searchText;
+        if (props.searchable !== undefined) node.searchable = props.searchable;
+        if (props.searchPlaceholder !== undefined)
+          node.searchPlaceholder = props.searchPlaceholder;
+        if (props.searchCaseSensitive !== undefined)
+          node.searchCaseSensitive = props.searchCaseSensitive;
+        if (props.searchSensitivity !== undefined)
+          node.searchSensitivity = props.searchSensitivity;
+        if (props.searchDebounceMs !== undefined)
+          node.searchDebounceMs = props.searchDebounceMs;
+        if (props.searchMinLength !== undefined)
+          node.searchMinLength = props.searchMinLength;
+        if (props.searchOnEnter !== undefined)
+          node.searchOnEnter = props.searchOnEnter;
+        if (props.maxSortLevels !== undefined)
+          node.maxSortLevels = props.maxSortLevels;
+        if (props.showSortDirection !== undefined)
+          node.showSortDirection = props.showSortDirection;
+        if (props.sortMenuOpen !== undefined)
+          node.sortMenuOpen = props.sortMenuOpen;
+        if (props.onSortChange !== undefined)
+          node.onSortChange = props.onSortChange;
+        if (props.filterExpression !== undefined)
+          node.filterExpression = props.filterExpression;
+        if (props.serializeFilter !== undefined)
+          node.serializeFilter = props.serializeFilter;
+        if (props.filterDebounce !== undefined)
+          node.filterDebounce = props.filterDebounce;
+        if (props.optimistic !== undefined) node.optimistic = props.optimistic;
+        if (props.layout !== undefined) node.layout = props.layout;
+        if (props.gridColumns !== undefined)
+          node.gridColumns = props.gridColumns;
+        if (props.cardTemplate !== undefined)
+          node.cardTemplate = props.cardTemplate;
+        if (props.rowColumns !== undefined) node.rowColumns = props.rowColumns;
+        if (props.showRowHeader !== undefined)
+          node.showRowHeader = props.showRowHeader;
+        if (props.stripItemWidth !== undefined)
+          node.stripItemWidth = props.stripItemWidth;
+        if (props.snap !== undefined) node.snap = props.snap;
+        if (props.showStripControls !== undefined)
+          node.showStripControls = props.showStripControls;
+        if (props.onStripScroll !== undefined)
+          node.onStripScroll = props.onStripScroll;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.densityTokens !== undefined)
+          node.densityTokens = props.densityTokens;
+        if (props.mediaField !== undefined) node.mediaField = props.mediaField;
+        if (props.mediaAltField !== undefined)
+          node.mediaAltField = props.mediaAltField;
+        if (props.mediaAspectRatio !== undefined)
+          node.mediaAspectRatio = props.mediaAspectRatio;
+        if (props.mediaFit !== undefined) node.mediaFit = props.mediaFit;
+        if (props.mediaLazy !== undefined) node.mediaLazy = props.mediaLazy;
+        if (props.mediaFallbackSrc !== undefined)
+          node.mediaFallbackSrc = props.mediaFallbackSrc;
+        if (props.mediaPlaceholderTemplate !== undefined)
+          node.mediaPlaceholderTemplate = props.mediaPlaceholderTemplate;
+        if (props.mediaFallbackTemplate !== undefined)
+          node.mediaFallbackTemplate = props.mediaFallbackTemplate;
+        if (props.imageError !== undefined) node.imageError = props.imageError;
+        if (props.mediaRootMargin !== undefined)
+          node.mediaRootMargin = props.mediaRootMargin;
+        if (props.imageLoad !== undefined) node.imageLoad = props.imageLoad;
+        if (props.mediaFocalPoint !== undefined)
+          node.mediaFocalPoint = props.mediaFocalPoint;
+        if (props.mediaPlaceholder !== undefined)
+          node.mediaPlaceholder = props.mediaPlaceholder;
+        if (props.forceMediaRatio !== undefined)
+          node.forceMediaRatio = props.forceMediaRatio;
+        if (props.layoutSwitcher !== undefined)
+          node.layoutSwitcher = props.layoutSwitcher;
+        if (props.layoutModes !== undefined)
+          node.layoutModes = props.layoutModes;
         if (props.indexBar !== undefined) node.indexBar = props.indexBar;
         if (props.itemInteractive !== undefined)
           node.itemInteractive = props.itemInteractive;
@@ -1249,311 +1489,71 @@ export const WarDataView = defineComponent({
         if (props.comparators !== undefined)
           node.comparators = props.comparators;
         if (props.collation !== undefined) node.collation = props.collation;
-        if (props.maxSortLevels !== undefined)
-          node.maxSortLevels = props.maxSortLevels;
-        if (props.showSortDirection !== undefined)
-          node.showSortDirection = props.showSortDirection;
-        if (props.sortMenuOpen !== undefined)
-          node.sortMenuOpen = props.sortMenuOpen;
-        if (props.onSortChange !== undefined)
-          node.onSortChange = props.onSortChange;
-        if (props.filterExpression !== undefined)
-          node.filterExpression = props.filterExpression;
-        if (props.serializeFilter !== undefined)
-          node.serializeFilter = props.serializeFilter;
-        if (props.filterDebounce !== undefined)
-          node.filterDebounce = props.filterDebounce;
-        if (props.optimistic !== undefined) node.optimistic = props.optimistic;
-        if (props.layout !== undefined) node.layout = props.layout;
-        if (props.gridColumns !== undefined)
-          node.gridColumns = props.gridColumns;
-        if (props.cardTemplate !== undefined)
-          node.cardTemplate = props.cardTemplate;
-        if (props.rowColumns !== undefined) node.rowColumns = props.rowColumns;
-        if (props.showRowHeader !== undefined)
-          node.showRowHeader = props.showRowHeader;
-        if (props.stripItemWidth !== undefined)
-          node.stripItemWidth = props.stripItemWidth;
-        if (props.snap !== undefined) node.snap = props.snap;
-        if (props.showStripControls !== undefined)
-          node.showStripControls = props.showStripControls;
-        if (props.onStripScroll !== undefined)
-          node.onStripScroll = props.onStripScroll;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.densityTokens !== undefined)
-          node.densityTokens = props.densityTokens;
-        if (props.mediaField !== undefined) node.mediaField = props.mediaField;
-        if (props.mediaAltField !== undefined)
-          node.mediaAltField = props.mediaAltField;
-        if (props.mediaAspectRatio !== undefined)
-          node.mediaAspectRatio = props.mediaAspectRatio;
-        if (props.mediaFit !== undefined) node.mediaFit = props.mediaFit;
-        if (props.mediaLazy !== undefined) node.mediaLazy = props.mediaLazy;
-        if (props.mediaFallbackSrc !== undefined)
-          node.mediaFallbackSrc = props.mediaFallbackSrc;
-        if (props.mediaPlaceholderTemplate !== undefined)
-          node.mediaPlaceholderTemplate = props.mediaPlaceholderTemplate;
-        if (props.mediaFallbackTemplate !== undefined)
-          node.mediaFallbackTemplate = props.mediaFallbackTemplate;
-        if (props.imageError !== undefined) node.imageError = props.imageError;
-        if (props.mediaRootMargin !== undefined)
-          node.mediaRootMargin = props.mediaRootMargin;
-        if (props.imageLoad !== undefined) node.imageLoad = props.imageLoad;
-        if (props.mediaFocalPoint !== undefined)
-          node.mediaFocalPoint = props.mediaFocalPoint;
-        if (props.mediaPlaceholder !== undefined)
-          node.mediaPlaceholder = props.mediaPlaceholder;
-        if (props.forceMediaRatio !== undefined)
-          node.forceMediaRatio = props.forceMediaRatio;
-        if (props.layoutSwitcher !== undefined)
-          node.layoutSwitcher = props.layoutSwitcher;
-        if (props.layoutModes !== undefined)
-          node.layoutModes = props.layoutModes;
-        if (props.layoutSwitcherPosition !== undefined)
-          node.layoutSwitcherPosition = props.layoutSwitcherPosition;
-        if (props.onLayoutChange !== undefined)
-          node.onLayoutChange = props.onLayoutChange;
-        if (props.transition !== undefined) node.transition = props.transition;
-        if (props.transitionDuration !== undefined)
-          node.transitionDuration = props.transitionDuration;
-        if (props.transitionEasing !== undefined)
-          node.transitionEasing = props.transitionEasing;
-        if (props.transitionMaxItems !== undefined)
-          node.transitionMaxItems = props.transitionMaxItems;
-        if (props.onTransitionStart !== undefined)
-          node.onTransitionStart = props.onTransitionStart;
-        if (props.onTransitionEnd !== undefined)
-          node.onTransitionEnd = props.onTransitionEnd;
-        if (props.preserveFocus !== undefined)
-          node.preserveFocus = props.preserveFocus;
-        if (props.scrollAnchor !== undefined)
-          node.scrollAnchor = props.scrollAnchor;
-        if (props.responsiveMode !== undefined)
-          node.responsiveMode = props.responsiveMode;
-        if (props.minItemWidth !== undefined)
-          node.minItemWidth = props.minItemWidth;
-        if (props.maxColumns !== undefined) node.maxColumns = props.maxColumns;
-        if (props.onColumnsChange !== undefined)
-          node.onColumnsChange = props.onColumnsChange;
-        if (props.breakpoints !== undefined)
-          node.breakpoints = props.breakpoints;
-        if (props.breakpointBasis !== undefined)
-          node.breakpointBasis = props.breakpointBasis;
-        if (props.onBreakpointChange !== undefined)
-          node.onBreakpointChange = props.onBreakpointChange;
-        if (props.activeBreakpoint !== undefined)
-          node.activeBreakpoint = props.activeBreakpoint;
-        if (props.tableReflow !== undefined)
-          node.tableReflow = props.tableReflow;
-        if (props.reflowBelow !== undefined)
-          node.reflowBelow = props.reflowBelow;
-        if (props.tableWidth !== undefined) node.tableWidth = props.tableWidth;
-        if (props.stickyHeader !== undefined)
-          node.stickyHeader = props.stickyHeader;
-        if (props.stickyFooter !== undefined)
-          node.stickyFooter = props.stickyFooter;
-        if (props.stickyOffset !== undefined)
-          node.stickyOffset = props.stickyOffset;
-        if (props.scrollContainer !== undefined)
-          node.scrollContainer = props.scrollContainer;
-        if (props.headerTemplate !== undefined)
-          node.headerTemplate = props.headerTemplate;
-        if (props.footerTemplate !== undefined)
-          node.footerTemplate = props.footerTemplate;
-        if (props.slots !== undefined) node.slots = props.slots;
-        if (props.searchText !== undefined) node.searchText = props.searchText;
-        if (props.searchable !== undefined) node.searchable = props.searchable;
-        if (props.searchPlaceholder !== undefined)
-          node.searchPlaceholder = props.searchPlaceholder;
-        if (props.searchCaseSensitive !== undefined)
-          node.searchCaseSensitive = props.searchCaseSensitive;
-        if (props.searchSensitivity !== undefined)
-          node.searchSensitivity = props.searchSensitivity;
-        if (props.searchDebounceMs !== undefined)
-          node.searchDebounceMs = props.searchDebounceMs;
-        if (props.searchMinLength !== undefined)
-          node.searchMinLength = props.searchMinLength;
-        if (props.searchOnEnter !== undefined)
-          node.searchOnEnter = props.searchOnEnter;
-        if (props.searchFields !== undefined)
-          node.searchFields = props.searchFields;
-        if (props.searchScopeSelector !== undefined)
-          node.searchScopeSelector = props.searchScopeSelector;
-        if (props.searchScope !== undefined)
-          node.searchScope = props.searchScope;
-        if (props.onSearchInput !== undefined)
-          node.onSearchInput = props.onSearchInput;
-        if (props.onSearchChange !== undefined)
-          node.onSearchChange = props.onSearchChange;
-        if (props.onSearchScopeChange !== undefined)
-          node.onSearchScopeChange = props.onSearchScopeChange;
-        if (props.fuzzy !== undefined) node.fuzzy = props.fuzzy;
-        if (props.highlightMatches !== undefined)
-          node.highlightMatches = props.highlightMatches;
-        if (props.facets !== undefined) node.facets = props.facets;
-        if (props.facetState !== undefined) node.facetState = props.facetState;
-        if (props.now !== undefined) node.now = props.now;
-        if (props.onFilterChange !== undefined)
-          node.onFilterChange = props.onFilterChange;
-        if (props.mode !== undefined) node.mode = props.mode;
-        if (props.dataSource !== undefined) node.dataSource = props.dataSource;
-        if (props.serverCapabilities !== undefined)
-          node.serverCapabilities = props.serverCapabilities;
-        if (props.onQueryError !== undefined)
-          node.onQueryError = props.onQueryError;
-        if (props.requestFacetCounts !== undefined)
-          node.requestFacetCounts = props.requestFacetCounts;
-        if (props.onFacetCountsChange !== undefined)
-          node.onFacetCountsChange = props.onFacetCountsChange;
-        if (props.facetCountsLoading !== undefined)
-          node.facetCountsLoading = props.facetCountsLoading;
-        if (props.presets !== undefined) node.presets = props.presets;
-        if (props.presetStorage !== undefined)
-          node.presetStorage = props.presetStorage;
-        if (props.presetScope !== undefined)
-          node.presetScope = props.presetScope;
-        if (props.defaultPresetId !== undefined)
-          node.defaultPresetId = props.defaultPresetId;
-        if (props.onPresetChange !== undefined)
-          node.onPresetChange = props.onPresetChange;
-        if (props.urlSync !== undefined) node.urlSync = props.urlSync;
-        if (props.onQueryStateChange !== undefined)
-          node.onQueryStateChange = props.onQueryStateChange;
-        if (props.showFilterChips !== undefined)
-          node.showFilterChips = props.showFilterChips;
-        if (props.chipGrouping !== undefined)
-          node.chipGrouping = props.chipGrouping;
-        if (props.chipFormatter !== undefined)
-          node.chipFormatter = props.chipFormatter;
-        if (props.onChipRemove !== undefined)
-          node.onChipRemove = props.onChipRemove;
-        if (props.showClearAll !== undefined)
-          node.showClearAll = props.showClearAll;
-        if (props.clearAllScope !== undefined)
-          node.clearAllScope = props.clearAllScope;
-        if (props.confirmClearAll !== undefined)
-          node.confirmClearAll = props.confirmClearAll;
-        if (props.defaultFilters !== undefined)
-          node.defaultFilters = props.defaultFilters;
-        if (props.onClearAll !== undefined) node.onClearAll = props.onClearAll;
-        if (props.expressionCombineMode !== undefined)
-          node.expressionCombineMode = props.expressionCombineMode;
-        if (props.operators !== undefined) node.operators = props.operators;
-        if (props.toolbarPosition !== undefined)
-          node.toolbarPosition = props.toolbarPosition;
-        if (props.layoutTemplates !== undefined)
-          node.layoutTemplates = props.layoutTemplates;
-        if (props.fieldMap !== undefined) node.fieldMap = props.fieldMap;
-        if (props.templates !== undefined) node.templates = props.templates;
-        if (props.itemClass !== undefined) node.itemClass = props.itemClass;
-        if (props.itemStyle !== undefined) node.itemStyle = props.itemStyle;
-        if (props.itemRendered !== undefined)
-          node.itemRendered = props.itemRendered;
-        if (props.itemUpdated !== undefined)
-          node.itemUpdated = props.itemUpdated;
-        if (props.itemRemoved !== undefined)
-          node.itemRemoved = props.itemRemoved;
-        if (props.viewRendered !== undefined)
-          node.viewRendered = props.viewRendered;
-        if (props.highlight !== undefined) node.highlight = props.highlight;
-        if (props.selectionMode !== undefined)
-          node.selectionMode = props.selectionMode;
-        if (props.sanitizer !== undefined) node.sanitizer = props.sanitizer;
-        if (props.allowUnsafeHtml !== undefined)
-          node.allowUnsafeHtml = props.allowUnsafeHtml;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.responsiveTemplates !== undefined)
-          node.responsiveTemplates = props.responsiveTemplates;
-        if (props.virtual !== undefined) node.virtual = props.virtual;
-        if (props.estimatedItemSize !== undefined)
-          node.estimatedItemSize = props.estimatedItemSize;
-        if (props.itemSizeChange !== undefined)
-          node.itemSizeChange = props.itemSizeChange;
-        if (props.templateSelector !== undefined)
-          node.templateSelector = props.templateSelector;
-        if (props.fallbackTemplateKey !== undefined)
-          node.fallbackTemplateKey = props.fallbackTemplateKey;
-        if (props.persistLayout !== undefined)
-          node.persistLayout = props.persistLayout;
-        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
-        if (props.persistFields !== undefined)
-          node.persistFields = props.persistFields;
-        if (props.storageAdapter !== undefined)
-          node.storageAdapter = props.storageAdapter;
-        if (props.deviceProfiles !== undefined)
-          node.deviceProfiles = props.deviceProfiles;
-        if (props.pointerAdaptive !== undefined)
-          node.pointerAdaptive = props.pointerAdaptive;
-        if (props.coarsePointerSafeguard !== undefined)
-          node.coarsePointerSafeguard = props.coarsePointerSafeguard;
-        if (props.hoverActions !== undefined)
-          node.hoverActions = props.hoverActions;
-        if (props.gap !== undefined) node.gap = props.gap;
-        if (props.rowGap !== undefined) node.rowGap = props.rowGap;
-        if (props.columnGap !== undefined) node.columnGap = props.columnGap;
-        if (props.masonryOrder !== undefined)
-          node.masonryOrder = props.masonryOrder;
-        if (props.onLayoutComplete !== undefined)
-          node.onLayoutComplete = props.onLayoutComplete;
-        if (props.stripAtStart !== undefined)
-          node.stripAtStart = props.stripAtStart;
-        if (props.stripAtEnd !== undefined) node.stripAtEnd = props.stripAtEnd;
-        if (props.compactSlots !== undefined)
-          node.compactSlots = props.compactSlots;
-        if (props.denseSlots !== undefined) node.denseSlots = props.denseSlots;
-        if (props.equalHeightRows !== undefined)
-          node.equalHeightRows = props.equalHeightRows;
-        if (props.groupDescriptors !== undefined)
-          node.groupDescriptors = props.groupDescriptors;
-        if (props.expandedGroupKeys !== undefined)
-          node.expandedGroupKeys = props.expandedGroupKeys;
-        if (props.onDataChange !== undefined)
-          node.onDataChange = props.onDataChange;
-        if (props.onLoadStateChange !== undefined)
-          node.onLoadStateChange = props.onLoadStateChange;
-        if (props.onDuplicateKey !== undefined)
-          node.onDuplicateKey = props.onDuplicateKey;
-        if (props.onError !== undefined) node.onError = props.onError;
-        if (props.onRowsRendered !== undefined)
-          node.onRowsRendered = props.onRowsRendered;
-        if (props.onItemsChanged !== undefined)
-          node.onItemsChanged = props.onItemsChanged;
-        if (props.onStreamComplete !== undefined)
-          node.onStreamComplete = props.onStreamComplete;
-        if (props.onStreamError !== undefined)
-          node.onStreamError = props.onStreamError;
-        if (props.onRequestCancelled !== undefined)
-          node.onRequestCancelled = props.onRequestCancelled;
-        if (props.onRetry !== undefined) node.onRetry = props.onRetry;
-        if (props.onPoll !== undefined) node.onPoll = props.onPoll;
-        if (props.onCacheHit !== undefined) node.onCacheHit = props.onCacheHit;
-        if (props.onMutationPending !== undefined)
-          node.onMutationPending = props.onMutationPending;
-        if (props.onMutationCommit !== undefined)
-          node.onMutationCommit = props.onMutationCommit;
-        if (props.onMutationRollback !== undefined)
-          node.onMutationRollback = props.onMutationRollback;
-        if (props.onItemClick !== undefined)
-          node.onItemClick = props.onItemClick;
-        if (props.onGroupExpand !== undefined)
-          node.onGroupExpand = props.onGroupExpand;
-        if (props.onPageChange !== undefined)
-          node.onPageChange = props.onPageChange;
-        if (props.onQueryChange !== undefined)
-          node.onQueryChange = props.onQueryChange;
-        if (props.data !== undefined) node.data = props.data;
-        if (props.anchorKey !== undefined) node.anchorKey = props.anchorKey;
-        if (props.searchDraft !== undefined)
-          node.searchDraft = props.searchDraft;
-        if (props.serverFacets !== undefined)
-          node.serverFacets = props.serverFacets;
-        if (props.activePresetId !== undefined)
-          node.activePresetId = props.activePresetId;
-        if (props.presetError !== undefined)
-          node.presetError = props.presetError;
-        if (props.presetSaving !== undefined)
-          node.presetSaving = props.presetSaving;
-        if (props.facetTick !== undefined) node.facetTick = props.facetTick;
+        if (props.keyField !== undefined) node.keyField = props.keyField;
+        if (props.keyFn !== undefined) node.keyFn = props.keyFn;
+        if (props.columns !== undefined) node.columns = props.columns;
+        if (props.itemTemplate !== undefined)
+          node.itemTemplate = props.itemTemplate;
+        if (props.selectedKeys !== undefined)
+          node.selectedKeys = props.selectedKeys;
+        if (props.filter !== undefined) node.filter = props.filter;
+        if (props.compare !== undefined) node.compare = props.compare;
+        if (props.autoLoad !== undefined) node.autoLoad = props.autoLoad;
+        if (props.noResultsTemplate !== undefined)
+          node.noResultsTemplate = props.noResultsTemplate;
+        if (props.loadingTemplate !== undefined)
+          node.loadingTemplate = props.loadingTemplate;
+        if (props.skeletonTemplate !== undefined)
+          node.skeletonTemplate = props.skeletonTemplate;
+        if (props.layoutSkeletonTemplates !== undefined)
+          node.layoutSkeletonTemplates = props.layoutSkeletonTemplates;
+        if (props.skeletonCount !== undefined)
+          node.skeletonCount = props.skeletonCount;
+        if (props.skeletonAnimation !== undefined)
+          node.skeletonAnimation = props.skeletonAnimation;
+        if (props.loadingDelay !== undefined)
+          node.loadingDelay = props.loadingDelay;
+        if (props.errorTemplate !== undefined)
+          node.errorTemplate = props.errorTemplate;
+        if (props.refreshIndicator !== undefined)
+          node.refreshIndicator = props.refreshIndicator;
+        if (props.keepDataOnError !== undefined)
+          node.keepDataOnError = props.keepDataOnError;
+        if (props.separatorTemplate !== undefined)
+          node.separatorTemplate = props.separatorTemplate;
+        if (props.showSeparators !== undefined)
+          node.showSeparators = props.showSeparators;
+        if (props.groupBy !== undefined) node.groupBy = props.groupBy;
+        if (props.groupHeaderTemplate !== undefined)
+          node.groupHeaderTemplate = props.groupHeaderTemplate;
+        if (props.groupHeaderLabel !== undefined)
+          node.groupHeaderLabel = props.groupHeaderLabel;
+        if (props.groupKeyEquals !== undefined)
+          node.groupKeyEquals = props.groupKeyEquals;
+        if (props.maxGroupDepth !== undefined)
+          node.maxGroupDepth = props.maxGroupDepth;
+        if (props.groupIndent !== undefined)
+          node.groupIndent = props.groupIndent;
+        if (props.groupOptions !== undefined)
+          node.groupOptions = props.groupOptions;
+        if (props.virtualization !== undefined)
+          node.virtualization = props.virtualization;
+        if (props.keyboardNavigation !== undefined)
+          node.keyboardNavigation = props.keyboardNavigation;
+        if (props.scrollRestoration !== undefined)
+          node.scrollRestoration = props.scrollRestoration;
+        if (props.selectionOptions !== undefined)
+          node.selectionOptions = props.selectionOptions;
+        if (props.editing !== undefined) node.editing = props.editing;
+        if (props.reorderable !== undefined)
+          node.reorderable = props.reorderable;
+        if (props.a11y !== undefined) node.a11y = props.a11y;
+        if (props.a11yRole !== undefined) node.a11yRole = props.a11yRole;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.formatting !== undefined) node.formatting = props.formatting;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.stateOptions !== undefined)
+          node.stateOptions = props.stateOptions;
       },
       { flush: 'post' },
     );

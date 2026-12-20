@@ -7,161 +7,184 @@ function s(e) {
 	let t = e.data;
 	return typeof t?.label == "string" && t.label.length > 0 ? t.label : e.id;
 }
-function c(c, l) {
-	let u = o(c);
-	if (l === "effect") {
-		let e = u.effect;
-		if (!e) return "";
-		let n = (e, n) => [
-			0,
-			1,
-			2
-		].map((r) => t`<circle class="er-ripple" cx=${e.x} cy=${e.y} r="6" style=${`animation-delay:${r * 180}ms`} data-fx=${n}></circle>`), r = u.getConnectorRoute(e.id);
-		return t`<g class="er-effect" pointer-events="none">
-      ${n(e.a, "source")}${n(e.b, "target")}
-      ${r ? t`<circle class="er-dot" r="4"><animateMotion dur="0.9s" begin="0s" fill="freeze" path=${r.path}></animateMotion></circle>` : ""}
-    </g>`;
-	}
-	let d = u.editor;
-	if (!d) return "";
-	let f = () => {
-		u.editor = void 0;
-	}, p = (e) => {
-		e.stopPropagation(), (e.key === "Escape" || e.key === "Enter") && (e.preventDefault(), f(), c.shadowRoot?.querySelector("svg")?.focus());
-	};
-	if (d.kind === "edge") {
-		let t = u.model.connectors.find((e) => e.id === d.id);
-		if (!t) return "";
-		let n = (n, r) => e` <label
-        >${r}
-        <select
-          @change=${(e) => u.updateRelationship(t.id, { [n === "source" ? "sourceCard" : "targetCard"]: e.target.value })}
-        >
-          ${a.map((r) => e`<option
-                value=${r}
-                ?selected=${r === i(t, n)}
-              >
-                ${r}
-              </option>`)}
-        </select>
-      </label>`;
-		return e`<div
-      class="er-editor"
-      role="dialog"
-      aria-label="Edit relationship"
-      style=${u.editorStyle(d)}
-      @keydown=${p}
-    >
-      ${n("source", "From end")}${n("target", "To end")}
-      <label
-        >Name
-        <input
-          type="text"
-          .value=${typeof t.data?.label == "string" ? t.data.label : ""}
-          @change=${(e) => u.updateRelationship(t.id, { label: e.target.value })}
-        />
-      </label>
-      <label class="inline"
-        ><input
-          type="checkbox"
-          ?checked=${t.data?.identifying !== !1}
-          @change=${(e) => u.updateRelationship(t.id, { identifying: e.target.checked })}
-        />
-        Identifying</label
+function c(e) {
+	let n = e.effect;
+	if (!n) return "";
+	let r = (e, n) => [
+		0,
+		1,
+		2
+	].map((r) => t`<circle class="er-ripple" cx=${e.x} cy=${e.y} r="6" style=${`animation-delay:${r * 180}ms`} data-fx=${n}></circle>`), i = e.getConnectorRoute(n.id);
+	return t`<g class="er-effect" pointer-events="none">
+    ${r(n.a, "source")}${r(n.b, "target")}
+    ${i ? t`<circle class="er-dot" r="4"><animateMotion dur="0.9s" begin="0s" fill="freeze" path=${i.path}></animateMotion></circle>` : ""}
+  </g>`;
+}
+function l(t, n, r, o) {
+	return e` <label
+      >${o}
+      <select
+        @change=${(e) => t.updateRelationship(n.id, { [r === "source" ? "sourceCard" : "targetCard"]: e.target.value })}
       >
-      <button
-        type="button"
-        @click=${() => u.removeRelationship(t.id)}
-      >
-        Delete
-      </button>
-      <button type="button" @click=${f}>Close</button>
-    </div>`;
-	}
-	let m = u.model.getNode(d.nodeId);
-	if (!m) return "";
-	if (d.kind === "table") return e`<div
-      class="er-editor"
-      role="dialog"
-      aria-label="Edit table"
-      style=${u.editorStyle(d)}
-      @keydown=${p}
-    >
-      <label
-        >Table name
-        <input
-          type="text"
-          .value=${s(m)}
-          @input=${(e) => u.renameTable(m.id, e.target.value, !1)}
-        />
-      </label>
-      <button type="button" @click=${() => u.addColumn(m.id)}>
-        Add column
-      </button>
-      <button
-        type="button"
-        @click=${() => {
-		u.commitSelection([m.id], [], "user"), u.removeSelection();
-	}}
-      >
-        Delete table
-      </button>
-      <button type="button" @click=${f}>Close</button>
-    </div>`;
-	let h = n(m).find((e) => e.id === d.columnId);
-	if (!h) return "";
-	let g = r.includes(h.type) ? r : [h.type, ...r], _ = (t, n) => e` <label class="inline"
-      ><input
-        type="checkbox"
-        ?checked=${h[t] === !0}
-        @change=${(e) => u.updateColumn(m.id, h.id, { [t]: e.target.checked })}
-      />
-      ${n}</label
-    >`;
+        ${a.map((t) => e`<option
+              value=${t}
+              ?selected=${t === i(n, r)}
+            >
+              ${t}
+            </option>`)}
+      </select>
+    </label>`;
+}
+function u(t, n, r, i) {
+	let a = t.model.connectors.find((e) => e.id === n.id);
+	if (!a) return "";
+	let o = (e, n) => l(t, a, e, n);
 	return e`<div
     class="er-editor"
     role="dialog"
-    aria-label="Edit column"
-    style=${u.editorStyle(d)}
-    @keydown=${p}
+    aria-label="Edit relationship"
+    style=${t.editorStyle(n)}
+    @keydown=${i}
   >
+    ${o("source", "From end")}${o("target", "To end")}
     <label
-      >Column name
+      >Name
       <input
         type="text"
-        .value=${h.name}
-        @input=${(e) => u.updateColumn(m.id, h.id, { name: e.target.value }, !1)}
+        .value=${typeof a.data?.label == "string" ? a.data.label : ""}
+        @change=${(e) => t.updateRelationship(a.id, { label: e.target.value })}
       />
     </label>
+    <label class="inline"
+      ><input
+        type="checkbox"
+        ?checked=${a.data?.identifying !== !1}
+        @change=${(e) => t.updateRelationship(a.id, { identifying: e.target.checked })}
+      />
+      Identifying</label
+    >
+    <button
+      type="button"
+      @click=${() => t.removeRelationship(a.id)}
+    >
+      Delete
+    </button>
+    <button type="button" @click=${r}>Close</button>
+  </div>`;
+}
+function d(t, n, r, i, a) {
+	return e`<div
+    class="er-editor"
+    role="dialog"
+    aria-label="Edit table"
+    style=${t.editorStyle(n)}
+    @keydown=${a}
+  >
+    <label
+      >Table name
+      <input
+        type="text"
+        .value=${s(r)}
+        @input=${(e) => t.renameTable(r.id, e.target.value, !1)}
+      />
+    </label>
+    <button type="button" @click=${() => t.addColumn(r.id)}>
+      Add column
+    </button>
+    <button
+      type="button"
+      @click=${() => {
+		t.commitSelection([r.id], [], "user"), t.removeSelection();
+	}}
+    >
+      Delete table
+    </button>
+    <button type="button" @click=${i}>Close</button>
+  </div>`;
+}
+function f(t, n, r, i, a) {
+	return e` <label class="inline"
+      ><input
+        type="checkbox"
+        ?checked=${r[i] === !0}
+        @change=${(e) => t.updateColumn(n.id, r.id, { [i]: e.target.checked })}
+      />
+      ${a}</label
+    >`;
+}
+function p(t, n, i) {
+	let a = r.includes(i.type) ? r : [i.type, ...r];
+	return e`
     <label
       >Type
       <select
-        @change=${(e) => u.updateColumn(m.id, h.id, { type: e.target.value })}
+        @change=${(e) => t.updateColumn(n.id, i.id, { type: e.target.value })}
       >
-        ${g.map((t) => e`<option value=${t} ?selected=${t === h.type}>
+        ${a.map((t) => e`<option value=${t} ?selected=${t === i.type}>
               ${t}
             </option>`)}
       </select>
     </label>
-    ${_("pk", "PK")}${_("fk", "FK")}${_("unique", "Unique")}${_("nullable", "Nullable")}
+  `;
+}
+function m(t, n, r) {
+	return e`
     <button
       type="button"
       aria-label="Move column up"
-      @click=${() => u.moveColumn(m.id, h.id, -1)}
+      @click=${() => t.moveColumn(n.id, r.id, -1)}
     >
       Up
     </button>
     <button
       type="button"
       aria-label="Move column down"
-      @click=${() => u.moveColumn(m.id, h.id, 1)}
+      @click=${() => t.moveColumn(n.id, r.id, 1)}
     >
       Down
     </button>
-    <button type="button" @click=${() => u.removeColumn(m.id, h.id)}>
+    <button type="button" @click=${() => t.removeColumn(n.id, r.id)}>
       Remove
     </button>
-    <button type="button" @click=${f}>Close</button>
+  `;
+}
+function h(t, r, i, a, o) {
+	let s = n(i).find((e) => e.id === r.columnId);
+	if (!s) return "";
+	let c = (e, n) => f(t, i, s, e, n);
+	return e`<div
+    class="er-editor"
+    role="dialog"
+    aria-label="Edit column"
+    style=${t.editorStyle(r)}
+    @keydown=${o}
+  >
+    <label
+      >Column name
+      <input
+        type="text"
+        .value=${s.name}
+        @input=${(e) => t.updateColumn(i.id, s.id, { name: e.target.value }, !1)}
+      />
+    </label>
+    ${p(t, i, s)}
+    ${c("pk", "PK")}${c("fk", "FK")}${c("unique", "Unique")}${c("nullable", "Nullable")}
+    ${m(t, i, s)}
+    <button type="button" @click=${a}>Close</button>
   </div>`;
 }
-export { c as render };
+function g(e, t) {
+	let n = o(e);
+	if (t === "effect") return c(n);
+	let r = n.editor;
+	if (!r) return "";
+	let i = () => {
+		n.editor = void 0;
+	}, a = (t) => {
+		t.stopPropagation(), (t.key === "Escape" || t.key === "Enter") && (t.preventDefault(), i(), e.shadowRoot?.querySelector("svg")?.focus());
+	};
+	if (r.kind === "edge") return u(n, r, i, a);
+	let s = n.model.getNode(r.nodeId);
+	return s ? r.kind === "table" ? d(n, r, s, i, a) : h(n, r, s, i, a) : "";
+}
+export { g as render };

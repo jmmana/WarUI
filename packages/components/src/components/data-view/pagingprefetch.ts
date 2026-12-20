@@ -43,6 +43,38 @@ export function planPrefetch(input: {
 
 const flights = new WeakMap<object, Map<number, AbortController>>();
 
+/** Starts one prefetch request and stores its result in the page cache. */
+function startPrefetch(
+  host: PagingHost,
+  options: NonNullable<PagingHost['paging']>,
+  remote: ReturnType<typeof remoteOf>,
+  map: Map<number, AbortController>,
+  page: number,
+  pageSize: number,
+): void {
+  const controller = new AbortController();
+  map.set(page, controller);
+  const signature = keyOf(host, page, pageSize);
+  Promise.resolve(
+    options.load!(
+      {
+        page,
+        pageSize,
+        sort: host.sortDescriptors ?? [],
+        filter: host.searchText ?? '',
+      },
+      controller.signal,
+    ),
+  ).then(
+    (result) => {
+      if (controller.signal.aborted) return;
+      remote.cache.set(signature, result);
+      map.delete(page);
+    },
+    () => map.delete(page),
+  );
+}
+
 /** Requests upcoming pages into the page cache; outdated ones are aborted. */
 export function prefetchPages(
   host: PagingHost,
@@ -73,29 +105,7 @@ export function prefetchPages(
     map.get(page)?.abort();
     map.delete(page);
   }
-  for (const page of plan.fetch) {
-    const controller = new AbortController();
-    map.set(page, controller);
-    const signature = keyOf(host, page, info.pageSize);
-    Promise.resolve(
-      options.load(
-        {
-          page,
-          pageSize: info.pageSize,
-          sort: host.sortDescriptors ?? [],
-          filter: host.searchText ?? '',
-        },
-        controller.signal,
-      ),
-    ).then(
-      (result) => {
-        if (controller.signal.aborted) return;
-        remote.cache.set(signature, result);
-        map.delete(page);
-      },
-      () => map.delete(page),
-    );
-  }
+  for (const page of plan.fetch) startPrefetch(host, options, remote, map, page, info.pageSize);
   if (plan.fetch.length) {
     options.onPrefetch?.({ pages: plan.fetch, direction });
     host.emit('prefetch', { pages: plan.fetch, direction });

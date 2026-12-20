@@ -123,32 +123,7 @@ export async function saveChanges(host: BatchHost): Promise<boolean> {
   host.setAttribute('aria-busy', 'true');
   host.requestUpdate();
   try {
-    const result = (await host.editing?.batchSave?.(set)) ?? {};
-    const rejected = new Map(
-      (result.rejected ?? []).map((entry) => [entry.key, entry]),
-    );
-    const ok = (key: Key): boolean => !rejected.has(key);
-    const createdOk = createdKeys(host).filter(ok);
-    const removable = (
-      dataViewFeatures.softDeletedKeys?.(host as never) ?? []
-    ).filter(ok);
-    for (const key of createdOk) dataViewFeatures.forgetChange?.(host, key);
-    for (const u of set.updated)
-      if (ok(u.key)) dataViewFeatures.forgetChange?.(host, u.key);
-    forgetCreated(host, createdOk);
-    dataViewFeatures.restoreDeleted?.(host as never, removable);
-    if (removable.length) void host.removeItems(removable);
-    state.errors = [...rejected.values()].map((entry) => ({
-      key: entry.key,
-      message: entry.message ?? 'Rejected by the server',
-    }));
-    host.announcement = state.errors.length
-      ? `${state.errors.length} changes were rejected`
-      : 'Changes saved';
-    fire(host, 'batch-save', {
-      changes: set,
-      rejected: [...rejected.values()],
-    });
+    await computeResult(host, set, state);
     return !state.errors.length;
   } catch (cause) {
     state.errors = [
@@ -165,6 +140,36 @@ export async function saveChanges(host: BatchHost): Promise<boolean> {
     host.removeAttribute('aria-busy');
     host.requestUpdate();
   }
+}
+
+/** Computes result for saveChanges. */
+async function computeResult(host: BatchHost, set: WarDataViewBatchChanges, state: State) {
+  const result = (await host.editing?.batchSave?.(set)) ?? {};
+  const rejected = new Map(
+    (result.rejected ?? []).map((entry) => [entry.key, entry])
+  );
+  const ok = (key: Key): boolean => !rejected.has(key);
+  const createdOk = createdKeys(host).filter(ok);
+  const removable = (
+    dataViewFeatures.softDeletedKeys?.(host as never) ?? []
+  ).filter(ok);
+  for (const key of createdOk) dataViewFeatures.forgetChange?.(host, key);
+  for (const u of set.updated)
+    if (ok(u.key)) dataViewFeatures.forgetChange?.(host, u.key);
+  forgetCreated(host, createdOk);
+  dataViewFeatures.restoreDeleted?.(host as never, removable);
+  if (removable.length) void host.removeItems(removable);
+  state.errors = [...rejected.values()].map((entry) => ({
+    key: entry.key,
+    message: entry.message ?? 'Rejected by the server',
+  }));
+  host.announcement = state.errors.length
+    ? `${state.errors.length} changes were rejected`
+    : 'Changes saved';
+  fire(host, 'batch-save', {
+    changes: set,
+    rejected: [...rejected.values()],
+  });
 }
 
 /** Reverts to the original snapshot, including created and deleted items. */

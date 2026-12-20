@@ -17,38 +17,68 @@ public partial class WarSpinner : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public string? Type { get; set; }
-    [Parameter] public string? Size { get; set; }
-    [Parameter] public string? Variant { get; set; }
-    [Parameter] public string? Color { get; set; }
-    [Parameter] public string? Theme { get; set; }
-    [Parameter] public string? LabelPlacement { get; set; }
-    [Parameter] public string? Scrim { get; set; }
-    [Parameter] public bool? ShowCard { get; set; }
-    [Parameter] public string? PrintMode { get; set; }
-    [Parameter] public JsonElement? SpinCustomSlot { get; set; }
-    [Parameter] public double? StrokeWidth { get; set; }
-    [Parameter] public string? StrokeCap { get; set; }
-    [Parameter] public bool? Track { get; set; }
-    [Parameter] public string? TrackColor { get; set; }
-    [Parameter] public double? TrackOpacity { get; set; }
-    [Parameter] public bool? Gradient { get; set; }
-    [Parameter] public JsonElement? GradientStops { get; set; }
-    [Parameter] public double? GradientAngle { get; set; }
-    [Parameter] public JsonElement? Duration { get; set; }
-    [Parameter] public string? Easing { get; set; }
-    [Parameter] public double? Speed { get; set; }
-    [Parameter] public string? SpinDirection { get; set; }
-    [Parameter] public double? Phase { get; set; }
-    [Parameter] public string? SyncGroup { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public double? MessageInterval { get; set; }
-    [Parameter] public string? LabelGap { get; set; }
-    [Parameter] public bool? Inline { get; set; }
-    [Parameter] public string? VerticalAlign { get; set; }
-    [Parameter] public string? Align { get; set; }
-    [Parameter] public bool? Fill { get; set; }
-    [Parameter] public string? Label { get; set; }
+    [Parameter] public JsonElement? I18n { get; set; }
+    [Parameter] public JsonElement? FormatOptions { get; set; }
+    [Parameter] public JsonElement? EnterDuration { get; set; }
+    [Parameter] public JsonElement? LeaveDuration { get; set; }
+    [Parameter] public bool? ButtonMode { get; set; }
+    [Parameter] public JsonElement? LabelWhileLoading { get; set; }
+    [Parameter] public bool? PreserveWidth { get; set; }
+    [Parameter] public JsonElement? Anchor { get; set; }
+    [Parameter] public JsonElement? Placement { get; set; }
+    [Parameter] public bool? Portal { get; set; }
+    [Parameter] public bool? Cancelable { get; set; }
+    [Parameter] public JsonElement? RoleMode { get; set; }
+    [Parameter] public string? AriaLabelledby { get; set; }
+    [Parameter] public string? ValueTextTemplate { get; set; }
+    [Parameter] public bool? Decorative { get; set; }
+    [Parameter] public bool? RespectReducedMotion { get; set; }
+    [Parameter] public bool? Announce { get; set; }
+    [Parameter] public double? AnnounceIntervalMs { get; set; }
+    [Parameter] public string? CompletionText { get; set; }
+    [Parameter] public string? Announcement { get; set; }
+    [Parameter] public bool? MotionReduced { get; set; }
+    [Parameter] public JsonElement? CancelDelay { get; set; }
+    [Parameter] public string? CancelLabel { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public bool? IsolateBidi { get; set; }
+    [Parameter] public JsonElement? CurrentStep { get; set; }
+    [Parameter] public JsonElement? TotalSteps { get; set; }
+    [Parameter] public JsonElement? ShowElapsedAfterMs { get; set; }
+    [Parameter] public string? SlowHintLabel { get; set; }
+    [Parameter] public bool? LocalizeRole { get; set; }
+    [Parameter] public bool? TrackOutcome { get; set; }
+    [Parameter] public string? SuccessMessage { get; set; }
+    [Parameter] public string? ErrorMessage { get; set; }
+    [Parameter] public bool? Escalation { get; set; }
+    [Parameter] public JsonElement? EscalationSteps { get; set; }
+    [Parameter] public bool? Retryable { get; set; }
+    [Parameter] public JsonElement? MaxRetries { get; set; }
+    [Parameter] public string? RetryLabel { get; set; }
+    [Parameter] public JsonElement? Stages { get; set; }
+    [Parameter] public string? CurrentStage { get; set; }
+    [Parameter] public string? EtaFormat { get; set; }
+    [Parameter] public JsonElement? EtaEstimator { get; set; }
+    [Parameter] public JsonElement? SlowAfter { get; set; }
+    [Parameter] public bool? Persist { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? Mode { get; set; }
+    [Parameter] public bool? AutoPositionParent { get; set; }
+    [Parameter] public bool? SmoothProgress { get; set; }
+    [Parameter] public JsonElement? StallTimeoutMs { get; set; }
+    [Parameter] public bool? Overlay { get; set; }
+    [Parameter] public JsonElement? Target { get; set; }
+    [Parameter] public bool? Fullscreen { get; set; }
+    [Parameter] public JsonElement? ZIndex { get; set; }
+    [Parameter] public string? BackdropColor { get; set; }
+    [Parameter] public JsonElement? BackdropOpacity { get; set; }
+    [Parameter] public JsonElement? BackdropBlur { get; set; }
+    [Parameter] public bool? BlockInteraction { get; set; }
+    [Parameter] public JsonElement? Delay { get; set; }
+    [Parameter] public JsonElement? MinDuration { get; set; }
+    [Parameter] public string? Transition { get; set; }
     [Parameter] public bool? Spinning { get; set; }
     [Parameter] public double? ArcLength { get; set; }
     [Parameter] public bool? Breathe { get; set; }
@@ -86,68 +116,38 @@ public partial class WarSpinner : IAsyncDisposable
     [Parameter] public string? PausedText { get; set; }
     [Parameter] public string? Outcome { get; set; }
     [Parameter] public JsonElement? OutcomeDuration { get; set; }
-    [Parameter] public bool? TrackOutcome { get; set; }
-    [Parameter] public string? SuccessMessage { get; set; }
-    [Parameter] public string? ErrorMessage { get; set; }
-    [Parameter] public bool? Escalation { get; set; }
-    [Parameter] public JsonElement? EscalationSteps { get; set; }
-    [Parameter] public bool? Retryable { get; set; }
-    [Parameter] public JsonElement? MaxRetries { get; set; }
-    [Parameter] public string? RetryLabel { get; set; }
-    [Parameter] public JsonElement? Stages { get; set; }
-    [Parameter] public string? CurrentStage { get; set; }
-    [Parameter] public string? EtaFormat { get; set; }
-    [Parameter] public JsonElement? EtaEstimator { get; set; }
-    [Parameter] public JsonElement? SlowAfter { get; set; }
-    [Parameter] public bool? Persist { get; set; }
-    [Parameter] public string? PersistKey { get; set; }
-    [Parameter] public bool? Loading { get; set; }
-    [Parameter] public string? Mode { get; set; }
-    [Parameter] public bool? AutoPositionParent { get; set; }
-    [Parameter] public bool? SmoothProgress { get; set; }
-    [Parameter] public JsonElement? StallTimeoutMs { get; set; }
-    [Parameter] public bool? Overlay { get; set; }
-    [Parameter] public JsonElement? Target { get; set; }
-    [Parameter] public bool? Fullscreen { get; set; }
-    [Parameter] public JsonElement? ZIndex { get; set; }
-    [Parameter] public string? BackdropColor { get; set; }
-    [Parameter] public JsonElement? BackdropOpacity { get; set; }
-    [Parameter] public JsonElement? BackdropBlur { get; set; }
-    [Parameter] public bool? BlockInteraction { get; set; }
-    [Parameter] public JsonElement? Delay { get; set; }
-    [Parameter] public JsonElement? MinDuration { get; set; }
-    [Parameter] public string? Transition { get; set; }
-    [Parameter] public JsonElement? EnterDuration { get; set; }
-    [Parameter] public JsonElement? LeaveDuration { get; set; }
-    [Parameter] public bool? ButtonMode { get; set; }
-    [Parameter] public JsonElement? LabelWhileLoading { get; set; }
-    [Parameter] public bool? PreserveWidth { get; set; }
-    [Parameter] public JsonElement? Anchor { get; set; }
-    [Parameter] public JsonElement? Placement { get; set; }
-    [Parameter] public bool? Portal { get; set; }
-    [Parameter] public bool? Cancelable { get; set; }
-    [Parameter] public JsonElement? RoleMode { get; set; }
-    [Parameter] public string? AriaLabelledby { get; set; }
-    [Parameter] public string? ValueTextTemplate { get; set; }
-    [Parameter] public bool? Decorative { get; set; }
-    [Parameter] public bool? RespectReducedMotion { get; set; }
-    [Parameter] public bool? Announce { get; set; }
-    [Parameter] public double? AnnounceIntervalMs { get; set; }
-    [Parameter] public string? CompletionText { get; set; }
-    [Parameter] public string? Announcement { get; set; }
-    [Parameter] public bool? MotionReduced { get; set; }
-    [Parameter] public JsonElement? CancelDelay { get; set; }
-    [Parameter] public string? CancelLabel { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public JsonElement? I18n { get; set; }
-    [Parameter] public string? NumberingSystem { get; set; }
-    [Parameter] public JsonElement? FormatOptions { get; set; }
-    [Parameter] public bool? IsolateBidi { get; set; }
-    [Parameter] public JsonElement? CurrentStep { get; set; }
-    [Parameter] public JsonElement? TotalSteps { get; set; }
-    [Parameter] public JsonElement? ShowElapsedAfterMs { get; set; }
-    [Parameter] public string? SlowHintLabel { get; set; }
-    [Parameter] public bool? LocalizeRole { get; set; }
+    [Parameter] public string? Type { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? Color { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? LabelPlacement { get; set; }
+    [Parameter] public string? Scrim { get; set; }
+    [Parameter] public bool? ShowCard { get; set; }
+    [Parameter] public string? PrintMode { get; set; }
+    [Parameter] public JsonElement? SpinCustomSlot { get; set; }
+    [Parameter] public double? StrokeWidth { get; set; }
+    [Parameter] public string? StrokeCap { get; set; }
+    [Parameter] public bool? Track { get; set; }
+    [Parameter] public string? TrackColor { get; set; }
+    [Parameter] public double? TrackOpacity { get; set; }
+    [Parameter] public bool? Gradient { get; set; }
+    [Parameter] public JsonElement? GradientStops { get; set; }
+    [Parameter] public double? GradientAngle { get; set; }
+    [Parameter] public JsonElement? Duration { get; set; }
+    [Parameter] public string? Easing { get; set; }
+    [Parameter] public double? Speed { get; set; }
+    [Parameter] public string? SpinDirection { get; set; }
+    [Parameter] public double? Phase { get; set; }
+    [Parameter] public string? SyncGroup { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public double? MessageInterval { get; set; }
+    [Parameter] public string? LabelGap { get; set; }
+    [Parameter] public bool? Inline { get; set; }
+    [Parameter] public string? VerticalAlign { get; set; }
+    [Parameter] public string? Align { get; set; }
+    [Parameter] public bool? Fill { get; set; }
+    [Parameter] public string? Label { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCancel { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCountchange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnShow { get; set; }
@@ -170,34 +170,44 @@ public partial class WarSpinner : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["type"] = Type,
-        ["size"] = Size,
-        ["variant"] = Variant,
-        ["color"] = Color,
-        ["theme"] = Theme,
-        ["label-placement"] = LabelPlacement,
-        ["scrim"] = Scrim,
-        ["show-card"] = ShowCard,
-        ["print-mode"] = PrintMode,
-        ["stroke-width"] = StrokeWidth,
-        ["stroke-cap"] = StrokeCap,
-        ["track"] = Track,
-        ["track-color"] = TrackColor,
-        ["track-opacity"] = TrackOpacity,
-        ["gradient"] = Gradient,
-        ["gradient-angle"] = GradientAngle,
-        ["easing"] = Easing,
-        ["speed"] = Speed,
-        ["direction"] = SpinDirection,
-        ["phase"] = Phase,
-        ["sync-group"] = SyncGroup,
-        ["message-interval"] = MessageInterval,
-        ["label-gap"] = LabelGap,
-        ["inline"] = Inline,
-        ["vertical-align"] = VerticalAlign,
-        ["align"] = Align,
-        ["fill"] = Fill,
-        ["label"] = Label,
+        ["button-mode"] = ButtonMode,
+        ["preserve-width"] = PreserveWidth,
+        ["portal"] = Portal,
+        ["cancelable"] = Cancelable,
+        ["aria-labelledby"] = AriaLabelledby,
+        ["value-text-template"] = ValueTextTemplate,
+        ["decorative"] = Decorative,
+        ["respect-reduced-motion"] = RespectReducedMotion,
+        ["announce"] = Announce,
+        ["announce-interval-ms"] = AnnounceIntervalMs,
+        ["completion-text"] = CompletionText,
+        ["announcement"] = Announcement,
+        ["motionReduced"] = MotionReduced,
+        ["cancel-label"] = CancelLabel,
+        ["locale"] = Locale,
+        ["numbering-system"] = NumberingSystem,
+        ["isolate-bidi"] = IsolateBidi,
+        ["slow-hint-label"] = SlowHintLabel,
+        ["localize-role"] = LocalizeRole,
+        ["track-outcome"] = TrackOutcome,
+        ["success-message"] = SuccessMessage,
+        ["error-message"] = ErrorMessage,
+        ["escalation"] = Escalation,
+        ["retryable"] = Retryable,
+        ["retry-label"] = RetryLabel,
+        ["current-stage"] = CurrentStage,
+        ["eta-format"] = EtaFormat,
+        ["persist"] = Persist,
+        ["persist-key"] = PersistKey,
+        ["loading"] = Loading,
+        ["mode"] = Mode,
+        ["auto-position-parent"] = AutoPositionParent,
+        ["smooth-progress"] = SmoothProgress,
+        ["overlay"] = Overlay,
+        ["fullscreen"] = Fullscreen,
+        ["backdrop-color"] = BackdropColor,
+        ["block-interaction"] = BlockInteraction,
+        ["transition"] = Transition,
         ["spinning"] = Spinning,
         ["arc-length"] = ArcLength,
         ["breathe"] = Breathe,
@@ -230,44 +240,34 @@ public partial class WarSpinner : IAsyncDisposable
         ["paused"] = Paused,
         ["paused-text"] = PausedText,
         ["outcome"] = Outcome,
-        ["track-outcome"] = TrackOutcome,
-        ["success-message"] = SuccessMessage,
-        ["error-message"] = ErrorMessage,
-        ["escalation"] = Escalation,
-        ["retryable"] = Retryable,
-        ["retry-label"] = RetryLabel,
-        ["current-stage"] = CurrentStage,
-        ["eta-format"] = EtaFormat,
-        ["persist"] = Persist,
-        ["persist-key"] = PersistKey,
-        ["loading"] = Loading,
-        ["mode"] = Mode,
-        ["auto-position-parent"] = AutoPositionParent,
-        ["smooth-progress"] = SmoothProgress,
-        ["overlay"] = Overlay,
-        ["fullscreen"] = Fullscreen,
-        ["backdrop-color"] = BackdropColor,
-        ["block-interaction"] = BlockInteraction,
-        ["transition"] = Transition,
-        ["button-mode"] = ButtonMode,
-        ["preserve-width"] = PreserveWidth,
-        ["portal"] = Portal,
-        ["cancelable"] = Cancelable,
-        ["aria-labelledby"] = AriaLabelledby,
-        ["value-text-template"] = ValueTextTemplate,
-        ["decorative"] = Decorative,
-        ["respect-reduced-motion"] = RespectReducedMotion,
-        ["announce"] = Announce,
-        ["announce-interval-ms"] = AnnounceIntervalMs,
-        ["completion-text"] = CompletionText,
-        ["announcement"] = Announcement,
-        ["motionReduced"] = MotionReduced,
-        ["cancel-label"] = CancelLabel,
-        ["locale"] = Locale,
-        ["numbering-system"] = NumberingSystem,
-        ["isolate-bidi"] = IsolateBidi,
-        ["slow-hint-label"] = SlowHintLabel,
-        ["localize-role"] = LocalizeRole,
+        ["type"] = Type,
+        ["size"] = Size,
+        ["variant"] = Variant,
+        ["color"] = Color,
+        ["theme"] = Theme,
+        ["label-placement"] = LabelPlacement,
+        ["scrim"] = Scrim,
+        ["show-card"] = ShowCard,
+        ["print-mode"] = PrintMode,
+        ["stroke-width"] = StrokeWidth,
+        ["stroke-cap"] = StrokeCap,
+        ["track"] = Track,
+        ["track-color"] = TrackColor,
+        ["track-opacity"] = TrackOpacity,
+        ["gradient"] = Gradient,
+        ["gradient-angle"] = GradientAngle,
+        ["easing"] = Easing,
+        ["speed"] = Speed,
+        ["direction"] = SpinDirection,
+        ["phase"] = Phase,
+        ["sync-group"] = SyncGroup,
+        ["message-interval"] = MessageInterval,
+        ["label-gap"] = LabelGap,
+        ["inline"] = Inline,
+        ["vertical-align"] = VerticalAlign,
+        ["align"] = Align,
+        ["fill"] = Fill,
+        ["label"] = Label,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -299,38 +299,68 @@ public partial class WarSpinner : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["type"] = Type,
-            ["size"] = Size,
-            ["variant"] = Variant,
-            ["color"] = Color,
-            ["theme"] = Theme,
-            ["labelPlacement"] = LabelPlacement,
-            ["scrim"] = Scrim,
-            ["showCard"] = ShowCard,
-            ["printMode"] = PrintMode,
-            ["spinCustomSlot"] = SpinCustomSlot,
-            ["strokeWidth"] = StrokeWidth,
-            ["strokeCap"] = StrokeCap,
-            ["track"] = Track,
-            ["trackColor"] = TrackColor,
-            ["trackOpacity"] = TrackOpacity,
-            ["gradient"] = Gradient,
-            ["gradientStops"] = GradientStops,
-            ["gradientAngle"] = GradientAngle,
-            ["duration"] = Duration,
-            ["easing"] = Easing,
-            ["speed"] = Speed,
-            ["spinDirection"] = SpinDirection,
-            ["phase"] = Phase,
-            ["syncGroup"] = SyncGroup,
-            ["messages"] = Messages,
-            ["messageInterval"] = MessageInterval,
-            ["labelGap"] = LabelGap,
-            ["inline"] = Inline,
-            ["verticalAlign"] = VerticalAlign,
-            ["align"] = Align,
-            ["fill"] = Fill,
-            ["label"] = Label,
+            ["i18n"] = I18n,
+            ["formatOptions"] = FormatOptions,
+            ["enterDuration"] = EnterDuration,
+            ["leaveDuration"] = LeaveDuration,
+            ["buttonMode"] = ButtonMode,
+            ["labelWhileLoading"] = LabelWhileLoading,
+            ["preserveWidth"] = PreserveWidth,
+            ["anchor"] = Anchor,
+            ["placement"] = Placement,
+            ["portal"] = Portal,
+            ["cancelable"] = Cancelable,
+            ["roleMode"] = RoleMode,
+            ["ariaLabelledby"] = AriaLabelledby,
+            ["valueTextTemplate"] = ValueTextTemplate,
+            ["decorative"] = Decorative,
+            ["respectReducedMotion"] = RespectReducedMotion,
+            ["announce"] = Announce,
+            ["announceIntervalMs"] = AnnounceIntervalMs,
+            ["completionText"] = CompletionText,
+            ["announcement"] = Announcement,
+            ["motionReduced"] = MotionReduced,
+            ["cancelDelay"] = CancelDelay,
+            ["cancelLabel"] = CancelLabel,
+            ["locale"] = Locale,
+            ["numberingSystem"] = NumberingSystem,
+            ["isolateBidi"] = IsolateBidi,
+            ["currentStep"] = CurrentStep,
+            ["totalSteps"] = TotalSteps,
+            ["showElapsedAfterMs"] = ShowElapsedAfterMs,
+            ["slowHintLabel"] = SlowHintLabel,
+            ["localizeRole"] = LocalizeRole,
+            ["trackOutcome"] = TrackOutcome,
+            ["successMessage"] = SuccessMessage,
+            ["errorMessage"] = ErrorMessage,
+            ["escalation"] = Escalation,
+            ["escalationSteps"] = EscalationSteps,
+            ["retryable"] = Retryable,
+            ["maxRetries"] = MaxRetries,
+            ["retryLabel"] = RetryLabel,
+            ["stages"] = Stages,
+            ["currentStage"] = CurrentStage,
+            ["etaFormat"] = EtaFormat,
+            ["etaEstimator"] = EtaEstimator,
+            ["slowAfter"] = SlowAfter,
+            ["persist"] = Persist,
+            ["persistKey"] = PersistKey,
+            ["loading"] = Loading,
+            ["mode"] = Mode,
+            ["autoPositionParent"] = AutoPositionParent,
+            ["smoothProgress"] = SmoothProgress,
+            ["stallTimeoutMs"] = StallTimeoutMs,
+            ["overlay"] = Overlay,
+            ["target"] = Target,
+            ["fullscreen"] = Fullscreen,
+            ["zIndex"] = ZIndex,
+            ["backdropColor"] = BackdropColor,
+            ["backdropOpacity"] = BackdropOpacity,
+            ["backdropBlur"] = BackdropBlur,
+            ["blockInteraction"] = BlockInteraction,
+            ["delay"] = Delay,
+            ["minDuration"] = MinDuration,
+            ["transition"] = Transition,
             ["spinning"] = Spinning,
             ["arcLength"] = ArcLength,
             ["breathe"] = Breathe,
@@ -368,68 +398,38 @@ public partial class WarSpinner : IAsyncDisposable
             ["pausedText"] = PausedText,
             ["outcome"] = Outcome,
             ["outcomeDuration"] = OutcomeDuration,
-            ["trackOutcome"] = TrackOutcome,
-            ["successMessage"] = SuccessMessage,
-            ["errorMessage"] = ErrorMessage,
-            ["escalation"] = Escalation,
-            ["escalationSteps"] = EscalationSteps,
-            ["retryable"] = Retryable,
-            ["maxRetries"] = MaxRetries,
-            ["retryLabel"] = RetryLabel,
-            ["stages"] = Stages,
-            ["currentStage"] = CurrentStage,
-            ["etaFormat"] = EtaFormat,
-            ["etaEstimator"] = EtaEstimator,
-            ["slowAfter"] = SlowAfter,
-            ["persist"] = Persist,
-            ["persistKey"] = PersistKey,
-            ["loading"] = Loading,
-            ["mode"] = Mode,
-            ["autoPositionParent"] = AutoPositionParent,
-            ["smoothProgress"] = SmoothProgress,
-            ["stallTimeoutMs"] = StallTimeoutMs,
-            ["overlay"] = Overlay,
-            ["target"] = Target,
-            ["fullscreen"] = Fullscreen,
-            ["zIndex"] = ZIndex,
-            ["backdropColor"] = BackdropColor,
-            ["backdropOpacity"] = BackdropOpacity,
-            ["backdropBlur"] = BackdropBlur,
-            ["blockInteraction"] = BlockInteraction,
-            ["delay"] = Delay,
-            ["minDuration"] = MinDuration,
-            ["transition"] = Transition,
-            ["enterDuration"] = EnterDuration,
-            ["leaveDuration"] = LeaveDuration,
-            ["buttonMode"] = ButtonMode,
-            ["labelWhileLoading"] = LabelWhileLoading,
-            ["preserveWidth"] = PreserveWidth,
-            ["anchor"] = Anchor,
-            ["placement"] = Placement,
-            ["portal"] = Portal,
-            ["cancelable"] = Cancelable,
-            ["roleMode"] = RoleMode,
-            ["ariaLabelledby"] = AriaLabelledby,
-            ["valueTextTemplate"] = ValueTextTemplate,
-            ["decorative"] = Decorative,
-            ["respectReducedMotion"] = RespectReducedMotion,
-            ["announce"] = Announce,
-            ["announceIntervalMs"] = AnnounceIntervalMs,
-            ["completionText"] = CompletionText,
-            ["announcement"] = Announcement,
-            ["motionReduced"] = MotionReduced,
-            ["cancelDelay"] = CancelDelay,
-            ["cancelLabel"] = CancelLabel,
-            ["locale"] = Locale,
-            ["i18n"] = I18n,
-            ["numberingSystem"] = NumberingSystem,
-            ["formatOptions"] = FormatOptions,
-            ["isolateBidi"] = IsolateBidi,
-            ["currentStep"] = CurrentStep,
-            ["totalSteps"] = TotalSteps,
-            ["showElapsedAfterMs"] = ShowElapsedAfterMs,
-            ["slowHintLabel"] = SlowHintLabel,
-            ["localizeRole"] = LocalizeRole,
+            ["type"] = Type,
+            ["size"] = Size,
+            ["variant"] = Variant,
+            ["color"] = Color,
+            ["theme"] = Theme,
+            ["labelPlacement"] = LabelPlacement,
+            ["scrim"] = Scrim,
+            ["showCard"] = ShowCard,
+            ["printMode"] = PrintMode,
+            ["spinCustomSlot"] = SpinCustomSlot,
+            ["strokeWidth"] = StrokeWidth,
+            ["strokeCap"] = StrokeCap,
+            ["track"] = Track,
+            ["trackColor"] = TrackColor,
+            ["trackOpacity"] = TrackOpacity,
+            ["gradient"] = Gradient,
+            ["gradientStops"] = GradientStops,
+            ["gradientAngle"] = GradientAngle,
+            ["duration"] = Duration,
+            ["easing"] = Easing,
+            ["speed"] = Speed,
+            ["spinDirection"] = SpinDirection,
+            ["phase"] = Phase,
+            ["syncGroup"] = SyncGroup,
+            ["messages"] = Messages,
+            ["messageInterval"] = MessageInterval,
+            ["labelGap"] = LabelGap,
+            ["inline"] = Inline,
+            ["verticalAlign"] = VerticalAlign,
+            ["align"] = Align,
+            ["fill"] = Fill,
+            ["label"] = Label,
         });
     }
 

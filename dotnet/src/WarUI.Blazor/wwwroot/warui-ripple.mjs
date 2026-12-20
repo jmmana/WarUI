@@ -1,5 +1,5 @@
 import { r as e } from "./warui-lit.mjs";
-import { i as t } from "./warui-features.mjs";
+import { a as t } from "./warui-features.mjs";
 import { t as n } from "./warui-get-button-base.mjs";
 import { t as r } from "./warui-get-button-runtime.mjs";
 // packages/components/dist/components/button/features/ripple.js

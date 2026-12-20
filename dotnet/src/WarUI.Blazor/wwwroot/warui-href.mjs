@@ -1,7 +1,7 @@
 import "./warui-lit.mjs";
 import { a as e } from "./warui-lit-html.mjs";
 import { t } from "./warui-if-defined.mjs";
-import { i as n, o as r } from "./warui-features.mjs";
+import { a as n, s as r } from "./warui-features.mjs";
 import { t as i } from "./warui-is-hard-disabled.mjs";
 import { t as a } from "./warui-is-soft-disabled.mjs";
 // packages/components/dist/functions/misc/resolve-button-rel.js

@@ -10,45 +10,116 @@ import {
 } from '@angular/core';
 
 type NativeElement = HTMLElement & {
-  value?: string;
-  for?: string | Element | null | undefined;
-  from?: string;
-  allowPassword?: boolean;
-  format?: 'text' | 'html' | 'tsv' | 'csv' | 'image';
-  html?: string;
-  noSanitize?: boolean;
-  remoteImages?: boolean;
-  image?: string | Element | Blob | null | undefined;
-  delimiter?: string;
-  noFormulaGuard?: boolean;
-  strip?: string;
-  trim?: boolean;
-  language?: string;
-  separator?: string;
-  unique?: boolean;
-  url?: string;
-  currentUrl?: boolean;
-  removeParams?: string;
-  keepHash?: boolean;
-  copySelection?: boolean;
-  maxLength?: number;
-  maxBytes?: number;
-  timeout?: number;
-  allowEmpty?: boolean;
-  noFallback?: boolean;
-  fallback?: 'auto' | 'legacy' | 'manual' | 'none';
-  mask?: boolean | 'auto' | 'all' | 'last4' | 'edges';
-  clearAfter?: number;
-  confirm?:
-    | boolean
-    | string
+  tokens?: Readonly<Record<string, string>> | undefined;
+  isolate?: boolean;
+  values?: readonly unknown[] | undefined;
+  rows?: readonly unknown[][] | undefined;
+  params?: Readonly<Record<string, string>> | undefined;
+  getValue?:
+    | ((context: { signal: AbortSignal }) => string | Promise<string>)
+    | undefined;
+  transform?: ((text: string) => string | Promise<string>) | undefined;
+  beforeCopy?:
     | ((context: {
+        value: string;
+        text: string;
+        html?: string;
         format: string;
         source: string;
+        language: string;
+        signal: AbortSignal;
+      }) => unknown)
+    | undefined;
+  interaction?:
+    | ((detail: {
+        action: string;
+        result?: string;
+        format: string;
+        method?: string;
+        source?: string;
+        reason?: string;
+        trigger: string;
         sensitive: boolean;
+        length?: number;
         itemId?: string;
-      }) => boolean | Promise<boolean>);
-  shortcut?: string;
+        sequence: number;
+        timestamp: number;
+      }) => void)
+    | undefined;
+  storage?: Storage | null | undefined;
+  clipboard?:
+    | {
+        writeText(text: string): Promise<void>;
+        write?(items: ClipboardItem[]): Promise<void>;
+        readText?(): Promise<string>;
+      }
+    | undefined;
+  errorMessages?: Partial<Record<string, string>> | undefined;
+  customPalette?:
+    | {
+        name: string;
+        kind: string;
+        colorBlindSafe: boolean;
+        colors: readonly string[];
+      }
+    | undefined;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  lazyFeatureLoader?: ((feature: string) => Promise<unknown>) | undefined;
+  locale?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  numberingSystem?: string | undefined;
+  date?: string | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  numericValue?: number | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none';
+  abbreviate?: number | undefined;
+  truncateMiddle?: number | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: string | undefined;
+  sortValues?: boolean;
+  collator?: Intl.CollatorOptions | undefined;
+  messages?: Readonly<Record<string, unknown>> | undefined;
+  announceLevel?: 'off' | 'brief' | 'verbose';
+  textAlternative?: 'none' | 'assistive' | 'visible';
+  tooltip?: string;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  itemPosition?: number | undefined;
+  itemCount?: number | undefined;
+  itemRole?: 'button' | 'menuitem' | 'option' | 'radio' | 'tab' | undefined;
+  forcedPreview?: boolean;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'none' | 'uniform' | 'head-tail' | 'window';
+  windowing?: boolean;
+  windowStart?: number;
+  animateUpdates?: boolean;
+  paused?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  emptyMessage?: string;
+  invalid?: boolean;
+  invalidContent?: string;
+  partial?: boolean;
+  resizeMode?: 'auto' | 'compact' | 'full' | 'none';
+  minSize?: number;
+  testHooks?: boolean;
+  fixedLocale?: string;
+  diagnosticsEnabled?: boolean;
   persistKey?: string;
   items?:
     | readonly {
@@ -136,116 +207,45 @@ type NativeElement = HTMLElement & {
   palette?: 'blues' | 'orange-blue' | 'okabe-ito' | 'brand' | undefined;
   fontScale?: number | undefined;
   nonce?: string;
-  renderBudget?: number;
-  maxPoints?: number;
-  sampling?: 'none' | 'uniform' | 'head-tail' | 'window';
-  windowing?: boolean;
-  windowStart?: number;
-  animateUpdates?: boolean;
-  paused?: boolean;
-  lazyParts?: boolean;
-  sharedObservers?: boolean;
-  lazy?: boolean;
-  emptyMessage?: string;
-  invalid?: boolean;
-  invalidContent?: string;
-  partial?: boolean;
-  resizeMode?: 'auto' | 'compact' | 'full' | 'none';
-  minSize?: number;
-  testHooks?: boolean;
-  fixedLocale?: string;
-  diagnosticsEnabled?: boolean;
-  announceLevel?: 'off' | 'brief' | 'verbose';
-  textAlternative?: 'none' | 'assistive' | 'visible';
-  tooltip?: string;
-  showOnFocus?: boolean;
-  motion?: 'auto' | 'reduce' | 'full';
-  touchTargets?: boolean;
-  itemPosition?: number | undefined;
-  itemCount?: number | undefined;
-  itemRole?: 'button' | 'menuitem' | 'option' | 'radio' | 'tab' | undefined;
-  forcedPreview?: boolean;
-  locale?: string | undefined;
-  numberFormat?: Intl.NumberFormatOptions | undefined;
-  numberingSystem?: string | undefined;
-  date?: string | undefined;
-  dateFormat?: Intl.DateTimeFormatOptions | undefined;
-  calendar?: string | undefined;
-  timeZone?: string | undefined;
-  currency?: string | undefined;
-  unit?: string | undefined;
-  unitSystem?: 'metric' | 'imperial' | undefined;
-  numericValue?: number | undefined;
-  bidi?: 'isolate' | 'plaintext' | 'none';
-  abbreviate?: number | undefined;
-  truncateMiddle?: number | undefined;
-  pseudoLocale?: boolean;
-  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
-  lineHeight?: string | undefined;
-  sortValues?: boolean;
-  collator?: Intl.CollatorOptions | undefined;
-  messages?: Readonly<Record<string, unknown>> | undefined;
-  values?: readonly unknown[] | undefined;
-  rows?: readonly unknown[][] | undefined;
-  params?: Readonly<Record<string, string>> | undefined;
-  getValue?:
-    | ((context: { signal: AbortSignal }) => string | Promise<string>)
-    | undefined;
-  transform?: ((text: string) => string | Promise<string>) | undefined;
-  beforeCopy?:
+  value?: string;
+  for?: string | Element | null | undefined;
+  from?: string;
+  allowPassword?: boolean;
+  format?: 'text' | 'html' | 'tsv' | 'csv' | 'image';
+  html?: string;
+  noSanitize?: boolean;
+  remoteImages?: boolean;
+  image?: string | Element | Blob | null | undefined;
+  delimiter?: string;
+  noFormulaGuard?: boolean;
+  strip?: string;
+  trim?: boolean;
+  language?: string;
+  separator?: string;
+  unique?: boolean;
+  url?: string;
+  currentUrl?: boolean;
+  removeParams?: string;
+  keepHash?: boolean;
+  copySelection?: boolean;
+  maxLength?: number;
+  maxBytes?: number;
+  timeout?: number;
+  allowEmpty?: boolean;
+  noFallback?: boolean;
+  fallback?: 'auto' | 'legacy' | 'manual' | 'none';
+  mask?: boolean | 'auto' | 'all' | 'last4' | 'edges';
+  clearAfter?: number;
+  confirm?:
+    | boolean
+    | string
     | ((context: {
-        value: string;
-        text: string;
-        html?: string;
         format: string;
         source: string;
-        language: string;
-        signal: AbortSignal;
-      }) => unknown)
-    | undefined;
-  interaction?:
-    | ((detail: {
-        action: string;
-        result?: string;
-        format: string;
-        method?: string;
-        source?: string;
-        reason?: string;
-        trigger: string;
         sensitive: boolean;
-        length?: number;
         itemId?: string;
-        sequence: number;
-        timestamp: number;
-      }) => void)
-    | undefined;
-  storage?: Storage | null | undefined;
-  clipboard?:
-    | {
-        writeText(text: string): Promise<void>;
-        write?(items: ClipboardItem[]): Promise<void>;
-        readText?(): Promise<string>;
-      }
-    | undefined;
-  errorMessages?: Partial<Record<string, string>> | undefined;
-  tokens?: Readonly<Record<string, string>> | undefined;
-  customPalette?:
-    | {
-        name: string;
-        kind: string;
-        colorBlindSafe: boolean;
-        colors: readonly string[];
-      }
-    | undefined;
-  clock?:
-    | {
-        now(): number;
-        setTimeout(callback: () => void, delay: number): unknown;
-        clearTimeout(handle: unknown): void;
-      }
-    | undefined;
-  lazyFeatureLoader?: ((feature: string) => Promise<unknown>) | undefined;
-  isolate?: boolean;
+      }) => boolean | Promise<boolean>);
+  shortcut?: string;
 };
 
 @Component({
@@ -278,46 +278,129 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarCopyButton {
-  readonly value = input<string>();
-  readonly for = input<string | Element | null | undefined>();
-  readonly from = input<string>();
-  readonly allowPassword = input<boolean>();
-  readonly format = input<'text' | 'html' | 'tsv' | 'csv' | 'image'>();
-  readonly html = input<string>();
-  readonly noSanitize = input<boolean>();
-  readonly remoteImages = input<boolean>();
-  readonly image = input<string | Element | Blob | null | undefined>();
-  readonly delimiter = input<string>();
-  readonly noFormulaGuard = input<boolean>();
-  readonly strip = input<string>();
-  readonly trim = input<boolean>();
-  readonly language = input<string>();
-  readonly separator = input<string>();
-  readonly unique = input<boolean>();
-  readonly url = input<string>();
-  readonly currentUrl = input<boolean>();
-  readonly removeParams = input<string>();
-  readonly keepHash = input<boolean>();
-  readonly copySelection = input<boolean>();
-  readonly maxLength = input<number>();
-  readonly maxBytes = input<number>();
-  readonly timeout = input<number>();
-  readonly allowEmpty = input<boolean>();
-  readonly noFallback = input<boolean>();
-  readonly fallback = input<'auto' | 'legacy' | 'manual' | 'none'>();
-  readonly mask = input<boolean | 'auto' | 'all' | 'last4' | 'edges'>();
-  readonly clearAfter = input<number>();
-  readonly confirm = input<
-    | boolean
-    | string
+  readonly tokens = input<Readonly<Record<string, string>> | undefined>();
+  readonly isolate = input<boolean>();
+  readonly values = input<readonly unknown[] | undefined>();
+  readonly rows = input<readonly unknown[][] | undefined>();
+  readonly params = input<Readonly<Record<string, string>> | undefined>();
+  readonly getValue = input<
+    ((context: { signal: AbortSignal }) => string | Promise<string>) | undefined
+  >();
+  readonly transform = input<
+    ((text: string) => string | Promise<string>) | undefined
+  >();
+  readonly beforeCopy = input<
     | ((context: {
+        value: string;
+        text: string;
+        html?: string;
         format: string;
         source: string;
-        sensitive: boolean;
-        itemId?: string;
-      }) => boolean | Promise<boolean>)
+        language: string;
+        signal: AbortSignal;
+      }) => unknown)
+    | undefined
   >();
-  readonly shortcut = input<string>();
+  readonly interaction = input<
+    | ((detail: {
+        action: string;
+        result?: string;
+        format: string;
+        method?: string;
+        source?: string;
+        reason?: string;
+        trigger: string;
+        sensitive: boolean;
+        length?: number;
+        itemId?: string;
+        sequence: number;
+        timestamp: number;
+      }) => void)
+    | undefined
+  >();
+  readonly storage = input<Storage | null | undefined>();
+  readonly clipboard = input<
+    | {
+        writeText(text: string): Promise<void>;
+        write?(items: ClipboardItem[]): Promise<void>;
+        readText?(): Promise<string>;
+      }
+    | undefined
+  >();
+  readonly errorMessages = input<Partial<Record<string, string>> | undefined>();
+  readonly customPalette = input<
+    | {
+        name: string;
+        kind: string;
+        colorBlindSafe: boolean;
+        colors: readonly string[];
+      }
+    | undefined
+  >();
+  readonly clock = input<
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined
+  >();
+  readonly lazyFeatureLoader = input<
+    ((feature: string) => Promise<unknown>) | undefined
+  >();
+  readonly locale = input<string | undefined>();
+  readonly numberFormat = input<Intl.NumberFormatOptions | undefined>();
+  readonly numberingSystem = input<string | undefined>();
+  readonly date = input<string | undefined>();
+  readonly dateFormat = input<Intl.DateTimeFormatOptions | undefined>();
+  readonly calendar = input<string | undefined>();
+  readonly timeZone = input<string | undefined>();
+  readonly currency = input<string | undefined>();
+  readonly unit = input<string | undefined>();
+  readonly unitSystem = input<'metric' | 'imperial' | undefined>();
+  readonly numericValue = input<number | undefined>();
+  readonly bidi = input<'isolate' | 'plaintext' | 'none'>();
+  readonly abbreviate = input<number | undefined>();
+  readonly truncateMiddle = input<number | undefined>();
+  readonly pseudoLocale = input<boolean>();
+  readonly writingMode = input<
+    'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+  >();
+  readonly lineHeight = input<string | undefined>();
+  readonly sortValues = input<boolean>();
+  readonly collator = input<Intl.CollatorOptions | undefined>();
+  readonly messages = input<Readonly<Record<string, unknown>> | undefined>();
+  readonly announceLevel = input<'off' | 'brief' | 'verbose'>();
+  readonly textAlternative = input<'none' | 'assistive' | 'visible'>();
+  readonly tooltip = input<string>();
+  readonly showOnFocus = input<boolean>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly touchTargets = input<boolean>();
+  readonly itemPosition = input<number | undefined>();
+  readonly itemCount = input<number | undefined>();
+  readonly itemRole = input<
+    'button' | 'menuitem' | 'option' | 'radio' | 'tab' | undefined
+  >();
+  readonly forcedPreview = input<boolean>();
+  readonly renderBudget = input<number>();
+  readonly maxPoints = input<number>();
+  readonly sampling = input<'none' | 'uniform' | 'head-tail' | 'window'>();
+  readonly windowing = input<boolean>();
+  readonly windowStart = input<number>();
+  readonly animateUpdates = input<boolean>();
+  readonly paused = input<boolean>();
+  readonly lazyParts = input<boolean>();
+  readonly sharedObservers = input<boolean>();
+  readonly lazy = input<boolean>();
+  readonly emptyMessage = input<string>();
+  readonly invalid = input<boolean>();
+  readonly invalidContent = input<string>();
+  readonly partial = input<boolean>();
+  readonly resizeMode = input<'auto' | 'compact' | 'full' | 'none'>();
+  readonly minSize = input<number>();
+  readonly testHooks = input<boolean>();
+  readonly fixedLocale = input<string>();
+  readonly diagnosticsEnabled = input<boolean>();
   readonly persistKey = input<string>();
   readonly items = input<
     | readonly {
@@ -416,129 +499,46 @@ export class WarCopyButton {
   >();
   readonly fontScale = input<number | undefined>();
   readonly nonce = input<string>();
-  readonly renderBudget = input<number>();
-  readonly maxPoints = input<number>();
-  readonly sampling = input<'none' | 'uniform' | 'head-tail' | 'window'>();
-  readonly windowing = input<boolean>();
-  readonly windowStart = input<number>();
-  readonly animateUpdates = input<boolean>();
-  readonly paused = input<boolean>();
-  readonly lazyParts = input<boolean>();
-  readonly sharedObservers = input<boolean>();
-  readonly lazy = input<boolean>();
-  readonly emptyMessage = input<string>();
-  readonly invalid = input<boolean>();
-  readonly invalidContent = input<string>();
-  readonly partial = input<boolean>();
-  readonly resizeMode = input<'auto' | 'compact' | 'full' | 'none'>();
-  readonly minSize = input<number>();
-  readonly testHooks = input<boolean>();
-  readonly fixedLocale = input<string>();
-  readonly diagnosticsEnabled = input<boolean>();
-  readonly announceLevel = input<'off' | 'brief' | 'verbose'>();
-  readonly textAlternative = input<'none' | 'assistive' | 'visible'>();
-  readonly tooltip = input<string>();
-  readonly showOnFocus = input<boolean>();
-  readonly motion = input<'auto' | 'reduce' | 'full'>();
-  readonly touchTargets = input<boolean>();
-  readonly itemPosition = input<number | undefined>();
-  readonly itemCount = input<number | undefined>();
-  readonly itemRole = input<
-    'button' | 'menuitem' | 'option' | 'radio' | 'tab' | undefined
-  >();
-  readonly forcedPreview = input<boolean>();
-  readonly locale = input<string | undefined>();
-  readonly numberFormat = input<Intl.NumberFormatOptions | undefined>();
-  readonly numberingSystem = input<string | undefined>();
-  readonly date = input<string | undefined>();
-  readonly dateFormat = input<Intl.DateTimeFormatOptions | undefined>();
-  readonly calendar = input<string | undefined>();
-  readonly timeZone = input<string | undefined>();
-  readonly currency = input<string | undefined>();
-  readonly unit = input<string | undefined>();
-  readonly unitSystem = input<'metric' | 'imperial' | undefined>();
-  readonly numericValue = input<number | undefined>();
-  readonly bidi = input<'isolate' | 'plaintext' | 'none'>();
-  readonly abbreviate = input<number | undefined>();
-  readonly truncateMiddle = input<number | undefined>();
-  readonly pseudoLocale = input<boolean>();
-  readonly writingMode = input<
-    'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
-  >();
-  readonly lineHeight = input<string | undefined>();
-  readonly sortValues = input<boolean>();
-  readonly collator = input<Intl.CollatorOptions | undefined>();
-  readonly messages = input<Readonly<Record<string, unknown>> | undefined>();
-  readonly values = input<readonly unknown[] | undefined>();
-  readonly rows = input<readonly unknown[][] | undefined>();
-  readonly params = input<Readonly<Record<string, string>> | undefined>();
-  readonly getValue = input<
-    ((context: { signal: AbortSignal }) => string | Promise<string>) | undefined
-  >();
-  readonly transform = input<
-    ((text: string) => string | Promise<string>) | undefined
-  >();
-  readonly beforeCopy = input<
+  readonly value = input<string>();
+  readonly for = input<string | Element | null | undefined>();
+  readonly from = input<string>();
+  readonly allowPassword = input<boolean>();
+  readonly format = input<'text' | 'html' | 'tsv' | 'csv' | 'image'>();
+  readonly html = input<string>();
+  readonly noSanitize = input<boolean>();
+  readonly remoteImages = input<boolean>();
+  readonly image = input<string | Element | Blob | null | undefined>();
+  readonly delimiter = input<string>();
+  readonly noFormulaGuard = input<boolean>();
+  readonly strip = input<string>();
+  readonly trim = input<boolean>();
+  readonly language = input<string>();
+  readonly separator = input<string>();
+  readonly unique = input<boolean>();
+  readonly url = input<string>();
+  readonly currentUrl = input<boolean>();
+  readonly removeParams = input<string>();
+  readonly keepHash = input<boolean>();
+  readonly copySelection = input<boolean>();
+  readonly maxLength = input<number>();
+  readonly maxBytes = input<number>();
+  readonly timeout = input<number>();
+  readonly allowEmpty = input<boolean>();
+  readonly noFallback = input<boolean>();
+  readonly fallback = input<'auto' | 'legacy' | 'manual' | 'none'>();
+  readonly mask = input<boolean | 'auto' | 'all' | 'last4' | 'edges'>();
+  readonly clearAfter = input<number>();
+  readonly confirm = input<
+    | boolean
+    | string
     | ((context: {
-        value: string;
-        text: string;
-        html?: string;
         format: string;
         source: string;
-        language: string;
-        signal: AbortSignal;
-      }) => unknown)
-    | undefined
-  >();
-  readonly interaction = input<
-    | ((detail: {
-        action: string;
-        result?: string;
-        format: string;
-        method?: string;
-        source?: string;
-        reason?: string;
-        trigger: string;
         sensitive: boolean;
-        length?: number;
         itemId?: string;
-        sequence: number;
-        timestamp: number;
-      }) => void)
-    | undefined
+      }) => boolean | Promise<boolean>)
   >();
-  readonly storage = input<Storage | null | undefined>();
-  readonly clipboard = input<
-    | {
-        writeText(text: string): Promise<void>;
-        write?(items: ClipboardItem[]): Promise<void>;
-        readText?(): Promise<string>;
-      }
-    | undefined
-  >();
-  readonly errorMessages = input<Partial<Record<string, string>> | undefined>();
-  readonly tokens = input<Readonly<Record<string, string>> | undefined>();
-  readonly customPalette = input<
-    | {
-        name: string;
-        kind: string;
-        colorBlindSafe: boolean;
-        colors: readonly string[];
-      }
-    | undefined
-  >();
-  readonly clock = input<
-    | {
-        now(): number;
-        setTimeout(callback: () => void, delay: number): unknown;
-        clearTimeout(handle: unknown): void;
-      }
-    | undefined
-  >();
-  readonly lazyFeatureLoader = input<
-    ((feature: string) => Promise<unknown>) | undefined
-  >();
-  readonly isolate = input<boolean>();
+  readonly shortcut = input<string>();
   readonly copyBefore = output<
     CustomEvent<{
       value: string;
@@ -629,68 +629,139 @@ export class WarCopyButton {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const value = this.value();
-      if (value !== undefined) control.value = value;
-      const forTarget = this.for();
-      if (forTarget !== undefined) control.for = forTarget;
-      const from = this.from();
-      if (from !== undefined) control.from = from;
-      const allowPassword = this.allowPassword();
-      if (allowPassword !== undefined) control.allowPassword = allowPassword;
-      const format = this.format();
-      if (format !== undefined) control.format = format;
-      const html = this.html();
-      if (html !== undefined) control.html = html;
-      const noSanitize = this.noSanitize();
-      if (noSanitize !== undefined) control.noSanitize = noSanitize;
-      const remoteImages = this.remoteImages();
-      if (remoteImages !== undefined) control.remoteImages = remoteImages;
-      const image = this.image();
-      if (image !== undefined) control.image = image;
-      const delimiter = this.delimiter();
-      if (delimiter !== undefined) control.delimiter = delimiter;
-      const noFormulaGuard = this.noFormulaGuard();
-      if (noFormulaGuard !== undefined) control.noFormulaGuard = noFormulaGuard;
-      const strip = this.strip();
-      if (strip !== undefined) control.strip = strip;
-      const trim = this.trim();
-      if (trim !== undefined) control.trim = trim;
-      const language = this.language();
-      if (language !== undefined) control.language = language;
-      const separator = this.separator();
-      if (separator !== undefined) control.separator = separator;
-      const unique = this.unique();
-      if (unique !== undefined) control.unique = unique;
-      const url = this.url();
-      if (url !== undefined) control.url = url;
-      const currentUrl = this.currentUrl();
-      if (currentUrl !== undefined) control.currentUrl = currentUrl;
-      const removeParams = this.removeParams();
-      if (removeParams !== undefined) control.removeParams = removeParams;
-      const keepHash = this.keepHash();
-      if (keepHash !== undefined) control.keepHash = keepHash;
-      const copySelection = this.copySelection();
-      if (copySelection !== undefined) control.copySelection = copySelection;
-      const maxLength = this.maxLength();
-      if (maxLength !== undefined) control.maxLength = maxLength;
-      const maxBytes = this.maxBytes();
-      if (maxBytes !== undefined) control.maxBytes = maxBytes;
-      const timeout = this.timeout();
-      if (timeout !== undefined) control.timeout = timeout;
-      const allowEmpty = this.allowEmpty();
-      if (allowEmpty !== undefined) control.allowEmpty = allowEmpty;
-      const noFallback = this.noFallback();
-      if (noFallback !== undefined) control.noFallback = noFallback;
-      const fallback = this.fallback();
-      if (fallback !== undefined) control.fallback = fallback;
-      const mask = this.mask();
-      if (mask !== undefined) control.mask = mask;
-      const clearAfter = this.clearAfter();
-      if (clearAfter !== undefined) control.clearAfter = clearAfter;
-      const confirm = this.confirm();
-      if (confirm !== undefined) control.confirm = confirm;
-      const shortcut = this.shortcut();
-      if (shortcut !== undefined) control.shortcut = shortcut;
+      const tokens = this.tokens();
+      if (tokens !== undefined) control.tokens = tokens;
+      const isolate = this.isolate();
+      if (isolate !== undefined) control.isolate = isolate;
+      const values = this.values();
+      if (values !== undefined) control.values = values;
+      const rows = this.rows();
+      if (rows !== undefined) control.rows = rows;
+      const params = this.params();
+      if (params !== undefined) control.params = params;
+      const getValue = this.getValue();
+      if (getValue !== undefined) control.getValue = getValue;
+      const transform = this.transform();
+      if (transform !== undefined) control.transform = transform;
+      const beforeCopy = this.beforeCopy();
+      if (beforeCopy !== undefined) control.beforeCopy = beforeCopy;
+      const interaction = this.interaction();
+      if (interaction !== undefined) control.interaction = interaction;
+      const storage = this.storage();
+      if (storage !== undefined) control.storage = storage;
+      const clipboard = this.clipboard();
+      if (clipboard !== undefined) control.clipboard = clipboard;
+      const errorMessages = this.errorMessages();
+      if (errorMessages !== undefined) control.errorMessages = errorMessages;
+      const customPalette = this.customPalette();
+      if (customPalette !== undefined) control.customPalette = customPalette;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const lazyFeatureLoader = this.lazyFeatureLoader();
+      if (lazyFeatureLoader !== undefined)
+        control.lazyFeatureLoader = lazyFeatureLoader;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const date = this.date();
+      if (date !== undefined) control.date = date;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const unitSystem = this.unitSystem();
+      if (unitSystem !== undefined) control.unitSystem = unitSystem;
+      const numericValue = this.numericValue();
+      if (numericValue !== undefined) control.numericValue = numericValue;
+      const bidi = this.bidi();
+      if (bidi !== undefined) control.bidi = bidi;
+      const abbreviate = this.abbreviate();
+      if (abbreviate !== undefined) control.abbreviate = abbreviate;
+      const truncateMiddle = this.truncateMiddle();
+      if (truncateMiddle !== undefined) control.truncateMiddle = truncateMiddle;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const lineHeight = this.lineHeight();
+      if (lineHeight !== undefined) control.lineHeight = lineHeight;
+      const sortValues = this.sortValues();
+      if (sortValues !== undefined) control.sortValues = sortValues;
+      const collator = this.collator();
+      if (collator !== undefined) control.collator = collator;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const announceLevel = this.announceLevel();
+      if (announceLevel !== undefined) control.announceLevel = announceLevel;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const tooltip = this.tooltip();
+      if (tooltip !== undefined) control.tooltip = tooltip;
+      const showOnFocus = this.showOnFocus();
+      if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const touchTargets = this.touchTargets();
+      if (touchTargets !== undefined) control.touchTargets = touchTargets;
+      const itemPosition = this.itemPosition();
+      if (itemPosition !== undefined) control.itemPosition = itemPosition;
+      const itemCount = this.itemCount();
+      if (itemCount !== undefined) control.itemCount = itemCount;
+      const itemRole = this.itemRole();
+      if (itemRole !== undefined) control.itemRole = itemRole;
+      const forcedPreview = this.forcedPreview();
+      if (forcedPreview !== undefined) control.forcedPreview = forcedPreview;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const maxPoints = this.maxPoints();
+      if (maxPoints !== undefined) control.maxPoints = maxPoints;
+      const sampling = this.sampling();
+      if (sampling !== undefined) control.sampling = sampling;
+      const windowing = this.windowing();
+      if (windowing !== undefined) control.windowing = windowing;
+      const windowStart = this.windowStart();
+      if (windowStart !== undefined) control.windowStart = windowStart;
+      const animateUpdates = this.animateUpdates();
+      if (animateUpdates !== undefined) control.animateUpdates = animateUpdates;
+      const paused = this.paused();
+      if (paused !== undefined) control.paused = paused;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const sharedObservers = this.sharedObservers();
+      if (sharedObservers !== undefined)
+        control.sharedObservers = sharedObservers;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
+      const emptyMessage = this.emptyMessage();
+      if (emptyMessage !== undefined) control.emptyMessage = emptyMessage;
+      const invalid = this.invalid();
+      if (invalid !== undefined) control.invalid = invalid;
+      const invalidContent = this.invalidContent();
+      if (invalidContent !== undefined) control.invalidContent = invalidContent;
+      const partial = this.partial();
+      if (partial !== undefined) control.partial = partial;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const testHooks = this.testHooks();
+      if (testHooks !== undefined) control.testHooks = testHooks;
+      const fixedLocale = this.fixedLocale();
+      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
+      const diagnosticsEnabled = this.diagnosticsEnabled();
+      if (diagnosticsEnabled !== undefined)
+        control.diagnosticsEnabled = diagnosticsEnabled;
       const persistKey = this.persistKey();
       if (persistKey !== undefined) control.persistKey = persistKey;
       const items = this.items();
@@ -778,139 +849,68 @@ export class WarCopyButton {
       if (fontScale !== undefined) control.fontScale = fontScale;
       const nonce = this.nonce();
       if (nonce !== undefined) control.nonce = nonce;
-      const renderBudget = this.renderBudget();
-      if (renderBudget !== undefined) control.renderBudget = renderBudget;
-      const maxPoints = this.maxPoints();
-      if (maxPoints !== undefined) control.maxPoints = maxPoints;
-      const sampling = this.sampling();
-      if (sampling !== undefined) control.sampling = sampling;
-      const windowing = this.windowing();
-      if (windowing !== undefined) control.windowing = windowing;
-      const windowStart = this.windowStart();
-      if (windowStart !== undefined) control.windowStart = windowStart;
-      const animateUpdates = this.animateUpdates();
-      if (animateUpdates !== undefined) control.animateUpdates = animateUpdates;
-      const paused = this.paused();
-      if (paused !== undefined) control.paused = paused;
-      const lazyParts = this.lazyParts();
-      if (lazyParts !== undefined) control.lazyParts = lazyParts;
-      const sharedObservers = this.sharedObservers();
-      if (sharedObservers !== undefined)
-        control.sharedObservers = sharedObservers;
-      const lazy = this.lazy();
-      if (lazy !== undefined) control.lazy = lazy;
-      const emptyMessage = this.emptyMessage();
-      if (emptyMessage !== undefined) control.emptyMessage = emptyMessage;
-      const invalid = this.invalid();
-      if (invalid !== undefined) control.invalid = invalid;
-      const invalidContent = this.invalidContent();
-      if (invalidContent !== undefined) control.invalidContent = invalidContent;
-      const partial = this.partial();
-      if (partial !== undefined) control.partial = partial;
-      const resizeMode = this.resizeMode();
-      if (resizeMode !== undefined) control.resizeMode = resizeMode;
-      const minSize = this.minSize();
-      if (minSize !== undefined) control.minSize = minSize;
-      const testHooks = this.testHooks();
-      if (testHooks !== undefined) control.testHooks = testHooks;
-      const fixedLocale = this.fixedLocale();
-      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
-      const diagnosticsEnabled = this.diagnosticsEnabled();
-      if (diagnosticsEnabled !== undefined)
-        control.diagnosticsEnabled = diagnosticsEnabled;
-      const announceLevel = this.announceLevel();
-      if (announceLevel !== undefined) control.announceLevel = announceLevel;
-      const textAlternative = this.textAlternative();
-      if (textAlternative !== undefined)
-        control.textAlternative = textAlternative;
-      const tooltip = this.tooltip();
-      if (tooltip !== undefined) control.tooltip = tooltip;
-      const showOnFocus = this.showOnFocus();
-      if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
-      const motion = this.motion();
-      if (motion !== undefined) control.motion = motion;
-      const touchTargets = this.touchTargets();
-      if (touchTargets !== undefined) control.touchTargets = touchTargets;
-      const itemPosition = this.itemPosition();
-      if (itemPosition !== undefined) control.itemPosition = itemPosition;
-      const itemCount = this.itemCount();
-      if (itemCount !== undefined) control.itemCount = itemCount;
-      const itemRole = this.itemRole();
-      if (itemRole !== undefined) control.itemRole = itemRole;
-      const forcedPreview = this.forcedPreview();
-      if (forcedPreview !== undefined) control.forcedPreview = forcedPreview;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const numberFormat = this.numberFormat();
-      if (numberFormat !== undefined) control.numberFormat = numberFormat;
-      const numberingSystem = this.numberingSystem();
-      if (numberingSystem !== undefined)
-        control.numberingSystem = numberingSystem;
-      const date = this.date();
-      if (date !== undefined) control.date = date;
-      const dateFormat = this.dateFormat();
-      if (dateFormat !== undefined) control.dateFormat = dateFormat;
-      const calendar = this.calendar();
-      if (calendar !== undefined) control.calendar = calendar;
-      const timeZone = this.timeZone();
-      if (timeZone !== undefined) control.timeZone = timeZone;
-      const currency = this.currency();
-      if (currency !== undefined) control.currency = currency;
-      const unit = this.unit();
-      if (unit !== undefined) control.unit = unit;
-      const unitSystem = this.unitSystem();
-      if (unitSystem !== undefined) control.unitSystem = unitSystem;
-      const numericValue = this.numericValue();
-      if (numericValue !== undefined) control.numericValue = numericValue;
-      const bidi = this.bidi();
-      if (bidi !== undefined) control.bidi = bidi;
-      const abbreviate = this.abbreviate();
-      if (abbreviate !== undefined) control.abbreviate = abbreviate;
-      const truncateMiddle = this.truncateMiddle();
-      if (truncateMiddle !== undefined) control.truncateMiddle = truncateMiddle;
-      const pseudoLocale = this.pseudoLocale();
-      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
-      const writingMode = this.writingMode();
-      if (writingMode !== undefined) control.writingMode = writingMode;
-      const lineHeight = this.lineHeight();
-      if (lineHeight !== undefined) control.lineHeight = lineHeight;
-      const sortValues = this.sortValues();
-      if (sortValues !== undefined) control.sortValues = sortValues;
-      const collator = this.collator();
-      if (collator !== undefined) control.collator = collator;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const values = this.values();
-      if (values !== undefined) control.values = values;
-      const rows = this.rows();
-      if (rows !== undefined) control.rows = rows;
-      const params = this.params();
-      if (params !== undefined) control.params = params;
-      const getValue = this.getValue();
-      if (getValue !== undefined) control.getValue = getValue;
-      const transform = this.transform();
-      if (transform !== undefined) control.transform = transform;
-      const beforeCopy = this.beforeCopy();
-      if (beforeCopy !== undefined) control.beforeCopy = beforeCopy;
-      const interaction = this.interaction();
-      if (interaction !== undefined) control.interaction = interaction;
-      const storage = this.storage();
-      if (storage !== undefined) control.storage = storage;
-      const clipboard = this.clipboard();
-      if (clipboard !== undefined) control.clipboard = clipboard;
-      const errorMessages = this.errorMessages();
-      if (errorMessages !== undefined) control.errorMessages = errorMessages;
-      const tokens = this.tokens();
-      if (tokens !== undefined) control.tokens = tokens;
-      const customPalette = this.customPalette();
-      if (customPalette !== undefined) control.customPalette = customPalette;
-      const clock = this.clock();
-      if (clock !== undefined) control.clock = clock;
-      const lazyFeatureLoader = this.lazyFeatureLoader();
-      if (lazyFeatureLoader !== undefined)
-        control.lazyFeatureLoader = lazyFeatureLoader;
-      const isolate = this.isolate();
-      if (isolate !== undefined) control.isolate = isolate;
+      const value = this.value();
+      if (value !== undefined) control.value = value;
+      const forTarget = this.for();
+      if (forTarget !== undefined) control.for = forTarget;
+      const from = this.from();
+      if (from !== undefined) control.from = from;
+      const allowPassword = this.allowPassword();
+      if (allowPassword !== undefined) control.allowPassword = allowPassword;
+      const format = this.format();
+      if (format !== undefined) control.format = format;
+      const html = this.html();
+      if (html !== undefined) control.html = html;
+      const noSanitize = this.noSanitize();
+      if (noSanitize !== undefined) control.noSanitize = noSanitize;
+      const remoteImages = this.remoteImages();
+      if (remoteImages !== undefined) control.remoteImages = remoteImages;
+      const image = this.image();
+      if (image !== undefined) control.image = image;
+      const delimiter = this.delimiter();
+      if (delimiter !== undefined) control.delimiter = delimiter;
+      const noFormulaGuard = this.noFormulaGuard();
+      if (noFormulaGuard !== undefined) control.noFormulaGuard = noFormulaGuard;
+      const strip = this.strip();
+      if (strip !== undefined) control.strip = strip;
+      const trim = this.trim();
+      if (trim !== undefined) control.trim = trim;
+      const language = this.language();
+      if (language !== undefined) control.language = language;
+      const separator = this.separator();
+      if (separator !== undefined) control.separator = separator;
+      const unique = this.unique();
+      if (unique !== undefined) control.unique = unique;
+      const url = this.url();
+      if (url !== undefined) control.url = url;
+      const currentUrl = this.currentUrl();
+      if (currentUrl !== undefined) control.currentUrl = currentUrl;
+      const removeParams = this.removeParams();
+      if (removeParams !== undefined) control.removeParams = removeParams;
+      const keepHash = this.keepHash();
+      if (keepHash !== undefined) control.keepHash = keepHash;
+      const copySelection = this.copySelection();
+      if (copySelection !== undefined) control.copySelection = copySelection;
+      const maxLength = this.maxLength();
+      if (maxLength !== undefined) control.maxLength = maxLength;
+      const maxBytes = this.maxBytes();
+      if (maxBytes !== undefined) control.maxBytes = maxBytes;
+      const timeout = this.timeout();
+      if (timeout !== undefined) control.timeout = timeout;
+      const allowEmpty = this.allowEmpty();
+      if (allowEmpty !== undefined) control.allowEmpty = allowEmpty;
+      const noFallback = this.noFallback();
+      if (noFallback !== undefined) control.noFallback = noFallback;
+      const fallback = this.fallback();
+      if (fallback !== undefined) control.fallback = fallback;
+      const mask = this.mask();
+      if (mask !== undefined) control.mask = mask;
+      const clearAfter = this.clearAfter();
+      if (clearAfter !== undefined) control.clearAfter = clearAfter;
+      const confirm = this.confirm();
+      if (confirm !== undefined) control.confirm = confirm;
+      const shortcut = this.shortcut();
+      if (shortcut !== undefined) control.shortcut = shortcut;
     });
   }
 

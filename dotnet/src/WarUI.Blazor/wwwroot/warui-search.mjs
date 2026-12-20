@@ -3,7 +3,7 @@ import { a as e, t } from "./warui-lit-html.mjs";
 // packages/components/dist/components/data-view/features/search.js
 function n(n) {
 	if (!n.searchable) return t;
-	let r = n.searchFieldList(), i = n.searchMinLength, a = n.searchDraft.trim().length > 0 && n.searchDraft.trim().length < i, o = r?.find((e) => e.field === n.searchScope);
+	let a = n.searchFieldList(), o = n.searchMinLength, s = n.searchDraft.trim().length > 0 && n.searchDraft.trim().length < o, c = a?.find((e) => e.field === n.searchScope);
 	return e`<div part="search" role="search">
     <input
       type="search"
@@ -15,9 +15,7 @@ function n(n) {
       .value=${n.searchDraft}
       aria-describedby="search-hint search-scope-note"
       @input=${(e) => n.searchInput(e.target.value)}
-      @keydown=${(e) => {
-		e.key === "Enter" ? (e.preventDefault(), clearTimeout(n.searchTimer), n.setSearch(n.searchDraft, "user")) : e.key === "Escape" && n.searchDraft && (e.preventDefault(), n.setSearch("", "user"));
-	}}
+      @keydown=${r(n)}
     />
     ${n.searchDraft ? e`<button
             type="button"
@@ -27,25 +25,33 @@ function n(n) {
           >
             ×
           </button>` : t}
-    ${n.searchScopeSelector && r?.length ? e`<select
-            part="search-scope"
-            aria-label="Search in"
-            @change=${(e) => n.setSearchScope(e.target.value)}
-          >
-            <option value="" ?selected=${!o}>All fields</option>
-            ${r.map((t) => e`<option value=${t.field} ?selected=${t === o}>
-                  ${t.label ?? t.field}
-                </option>`)}
-          </select>` : t}
+    ${i(n, a, c)}
     <span id="search-scope-note" class="war-visually-hidden"
-      >${o ? `Searching ${o.label ?? o.field}` : "Searching all fields"}</span
+      >${c ? `Searching ${c.label ?? c.field}` : "Searching all fields"}</span
     >
-    <span id="search-hint" part="search-hint" ?hidden=${!a}
-      >${a ? `Type at least ${i} characters` : ""}</span
+    <span id="search-hint" part="search-hint" ?hidden=${!s}
+      >${s ? `Type at least ${o} characters` : ""}</span
     >
     <span part="search-count" role="status" aria-live="polite"
       >${n.resultCount} ${n.resultCount === 1 ? "item" : "items"}</span
     >
   </div>`;
+}
+function r(e) {
+	return (t) => {
+		t.key === "Enter" ? (t.preventDefault(), clearTimeout(e.searchTimer), e.setSearch(e.searchDraft, "user")) : t.key === "Escape" && e.searchDraft && (t.preventDefault(), e.setSearch("", "user"));
+	};
+}
+function i(n, r, i) {
+	return n.searchScopeSelector && r?.length ? e`<select
+            part="search-scope"
+            aria-label="Search in"
+            @change=${(e) => n.setSearchScope(e.target.value)}
+          >
+            <option value="" ?selected=${!i}>All fields</option>
+            ${r.map((t) => e`<option value=${t.field} ?selected=${t === i}>
+                  ${t.label ?? t.field}
+                </option>`)}
+          </select>` : t;
 }
 export { n as render };

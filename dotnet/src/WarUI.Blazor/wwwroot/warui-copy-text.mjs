@@ -1,4 +1,4 @@
-import { i as e } from "./warui-features.mjs";
+import { a as e } from "./warui-features.mjs";
 import { t } from "./warui-emit-button-event.mjs";
 // packages/components/dist/functions/data/set-clipboard-text.js
 async function n(e, t = {}) {
