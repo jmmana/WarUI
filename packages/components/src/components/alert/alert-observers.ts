@@ -10,8 +10,8 @@ import './alert-visibility.js';
 /** Executes releaseResources for WarAlert. */
 export function applyReleaseResources(host: AlertHost): void {
   host.feature<typeof Actions>('actions')?.release(host as unknown as WarAlert);
-  host.feature<typeof Monitoring>('monitoring')?.release(host as unknown as WarAlert);
-  host.feature<typeof Timing>('timing')?.release(host as unknown as WarAlert);
+  host.feature<typeof Monitoring>('monitoring')?.applyRelease(host as unknown as WarAlert);
+  host.feature<typeof Timing>('timing')?.applyRelease(host as unknown as WarAlert);
 }
 
 /** Executes reportContentError for WarAlert. */
@@ -26,8 +26,8 @@ export function willUpdate(host: AlertHost, changed: PropertyValues<WarAlert>): 
   // Attach the loaded controllers before host update runs their hooks.
   void host.rules;
   void host.placer;
-  host.feature<typeof Monitoring>('monitoring')?.begin(host as unknown as WarAlert);
-  host.feature<typeof Timing>('timing')?.requestSlot(host as unknown as WarAlert, changed);
+  host.feature<typeof Monitoring>('monitoring')?.applyRenderStart(host as unknown as WarAlert);
+  host.feature<typeof Timing>('timing')?.applyRequestSlot(host as unknown as WarAlert, changed);
   if (changed.has('inheritSeverity')) {
     if (host.inheritSeverity) host.severityContext.start();
     else host.severityContext.stop();

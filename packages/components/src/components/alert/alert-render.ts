@@ -10,7 +10,7 @@ export function renderBody(host: AlertHost) {
   if (!host.virtualizeMessages || list.length <= 20)
     return host.renderMessages();
   return (
-    host.feature<typeof Display>('display')?.renderWindow(host as unknown as WarAlert, list as string[]) ??
+    host.feature<typeof Display>('display')?.renderWindow(host as unknown as WarAlert, list) ??
     host.renderMessages()
   );
 }

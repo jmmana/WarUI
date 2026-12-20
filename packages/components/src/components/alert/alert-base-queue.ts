@@ -53,9 +53,9 @@ export class AlertQueueBase extends AlertTokensBase {
     clearTimeout(internals.exitTimer);
     internals.timer = undefined;
     internals.armed = false;
-    this.feature<typeof Timing>('timing')?.leave(this as unknown as WarAlert);
+    this.feature<typeof Timing>('timing')?.applyLeave(this as unknown as WarAlert);
     getAlertHost(this).clearIconListeners();
-    this.feature<typeof Display>('display')?.release(this as unknown as WarAlert);
+    this.feature<typeof Display>('display')?.applyRelease(this as unknown as WarAlert);
     super.disconnectedCallback();
   }
 }

@@ -19,20 +19,20 @@ function syncPause(host: TimedAlert): void {
     internals.remaining -= Date.now() - internals.startedAt;
     clearTimeout(internals.timer);
     internals.timer = undefined;
-  } else if (!paused && internals.armed && !internals.timer) runTimer(host);
+  } else if (!paused && internals.armed && !internals.timer) handleTimer(host);
   host.paused = paused;
 }
 
-function runTimer(host: TimedAlert): void {
+function handleTimer(host: TimedAlert): void {
   const internals = getAlertInternals(host);
   internals.startedAt = Date.now();
   internals.timer = setTimeout(() => {
     internals.timer = undefined;
     host.dismiss();
-  }, internals.remaining) as unknown as number;
+  }, internals.remaining);
 }
 
-function armTimer(host: TimedAlert): void {
+function applyArmTimer(host: TimedAlert): void {
   const internals = getAlertInternals(host);
   clearTimeout(internals.timer);
   internals.timer = undefined;
@@ -45,7 +45,7 @@ function armTimer(host: TimedAlert): void {
   internals.remaining = ms;
   internals.startedAt = Date.now();
   syncPause(host);
-  if (!host.paused) runTimer(host);
+  if (!host.paused) handleTimer(host);
 }
 
 /** Arms or clears the auto-close timer to match whether the alert is running. */
@@ -59,7 +59,7 @@ export function syncAutoClose(host: WarAlert, changed: PropertyValues<WarAlert>,
       changed.has('autoClose') ||
       changed.has('durationBySeverity'))
   )
-    armTimer(host as unknown as TimedAlert);
+    applyArmTimer(host as unknown as TimedAlert);
   else if (!running && internals.armed) {
     clearTimeout(internals.timer);
     internals.timer = undefined;
@@ -108,7 +108,7 @@ export function syncQueue(host: WarAlert): void {
 }
 
 /** Leaves the queue when the alert disconnects. */
-export function leave(host: WarAlert): void {
+export function applyLeave(host: WarAlert): void {
   const internals = getAlertInternals(host);
   if (!internals.queueName) return;
   queues.get(internals.queueName)?.delete(host);
@@ -117,7 +117,7 @@ export function leave(host: WarAlert): void {
 }
 
 /** Asks for an entering slot when the alert opens and frees it when it closes. */
-export function requestSlot(host: WarAlert, changed: PropertyValues<WarAlert>): void {
+export function applyRequestSlot(host: WarAlert, changed: PropertyValues<WarAlert>): void {
   const loaded = changed.has('maxConcurrentOpen');
   if ((changed.has('open') || loaded) && host.open) {
     const internals = host as unknown as { rateLimited: boolean };
@@ -130,7 +130,7 @@ export function requestSlot(host: WarAlert, changed: PropertyValues<WarAlert>): 
 }
 
 /** Frees the entering slot once the enter sequence has run. */
-export function holdSlot(host: WarAlert, changed: PropertyValues<WarAlert>, visibleNow: boolean): void {
+export function applyHoldSlot(host: WarAlert, changed: PropertyValues<WarAlert>, visibleNow: boolean): void {
   if (
     host.maxConcurrentOpen > 0 &&
     visibleNow &&
@@ -142,6 +142,6 @@ export function holdSlot(host: WarAlert, changed: PropertyValues<WarAlert>, visi
 }
 
 /** Frees the entering slot of the alert. */
-export function release(host: WarAlert): void {
+export function applyRelease(host: WarAlert): void {
   releaseOpenSlot(host);
 }

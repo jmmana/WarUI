@@ -1,6 +1,6 @@
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { ALERT_ICONS, severityFor } from './severity.js';
+import { ALERT_ICONS } from './severity.js';
 import type { AlertHost } from './alert-host.js';
 import './alert-theming.js';
 import './alert-visibility.js';

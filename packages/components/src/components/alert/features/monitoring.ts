@@ -16,7 +16,7 @@ const VALIDITY_EVENTS = ['input', 'change', 'invalid'];
 const watches = new WeakMap<object, Watch>();
 
 /** The monitoring state of one alert, created on first use. */
-function watchOf(host: WarAlert): Watch {
+function getWatch(host: WarAlert): Watch {
   let watch = watches.get(host);
   if (!watch) {
     watch = {
@@ -42,13 +42,13 @@ function watchOf(host: WarAlert): Watch {
 }
 
 /** Marks the start of a render when a metrics callback is set. */
-export function begin(host: WarAlert): void {
-  if (host.onMetrics) watchOf(host).renderStarted = performance.now();
+export function applyRenderStart(host: WarAlert): void {
+  if (host.onMetrics) getWatch(host).renderStarted = performance.now();
 }
 
 /** Follows the validated control and the observed size, and reports the render time. */
 export function sync(host: WarAlert): void {
-  const watch = watchOf(host);
+  const watch = getWatch(host);
   syncValidation(host, watch);
   syncSize(host, watch);
   if (host.onMetrics && watch.renderStarted)
@@ -97,7 +97,7 @@ function syncSize(host: WarAlert, watch: Watch): void {
 }
 
 /** Stops observing and drops the validated control. */
-export function release(host: WarAlert): void {
+export function applyRelease(host: WarAlert): void {
   const watch = watches.get(host);
   if (!watch) return;
   watch.sizeObserver?.disconnect();

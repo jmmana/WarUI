@@ -12,7 +12,7 @@ export function sync(alert: WarAlert): void {
   const target =
     host.isConnected && host.open && host.statusIndicator ? host.target : null;
   if (!target) {
-    release(alert);
+    applyRelease(alert);
     return;
   }
   let dot = dots.get(host);
@@ -41,7 +41,7 @@ export function sync(alert: WarAlert): void {
 }
 
 /** Removes the status dot from its target. */
-export function release(host: WarAlert): void {
+export function applyRelease(host: WarAlert): void {
   dots.get(host)?.remove();
   dots.delete(host);
 }

@@ -31,7 +31,7 @@ export class AlertRenderBase extends AlertQueueBase {
       if (visibleNow) getAlertHost(this).focusOnOpen();
     }
     // A slot is held only while the enter sequence runs.
-    this.feature<typeof Timing>('timing')?.holdSlot(this as unknown as WarAlert, changed, visibleNow);
+    this.feature<typeof Timing>('timing')?.applyHoldSlot(this as unknown as WarAlert, changed, visibleNow);
     if (
       changed.has('politeness') &&
       changed.get('politeness') !== undefined &&
