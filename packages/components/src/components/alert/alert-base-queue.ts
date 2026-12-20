@@ -1,4 +1,5 @@
 import { getAlertInternals } from './alert-internals.js';
+import type * as Indicator from './features/indicator.js';
 import type * as Queueing from './features/queueing.js';
 import { getEffectiveSeverity, getRequestedSeverity } from './alert-theming.js';
 import { getAlertHost } from './alert-host.js';
@@ -58,8 +59,7 @@ export class AlertQueueBase extends AlertTokensBase {
     internals.armed = false;
     this.feature<typeof Queueing>('queueing')?.leave(this as unknown as WarAlert);
     getAlertHost(this).clearIconListeners();
-    getAlertHost(this).externalIndicator?.remove();
-    getAlertHost(this).externalIndicator = undefined;
+    this.feature<typeof Indicator>('indicator')?.release(this as unknown as WarAlert);
     super.disconnectedCallback();
   }
 }

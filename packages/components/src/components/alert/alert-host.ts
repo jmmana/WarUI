@@ -31,7 +31,6 @@ export interface AlertHostExtras {
   severityContext: SeverityContext;
   iconImages: Set<HTMLImageElement>;
   failedImages: WeakSet<HTMLImageElement>;
-  externalIndicator: HTMLElement | undefined;
   readonly rules: RulesController | undefined;
   readonly placer: PlacementController | undefined;
   appliedTokens: string[];
@@ -63,7 +62,6 @@ export interface AlertHostExtras {
   syncIconListeners(): void;
   onIconSlot: () => void;
   readonly target: Element | null;
-  syncIndicator(): void;
   renderIcon(defaultIcon: string): import("lit").TemplateResult<1>;
   severityLabel(name: string, definition: Readonly<WarAlertSeverity>): string;
   moreLabel(): string;

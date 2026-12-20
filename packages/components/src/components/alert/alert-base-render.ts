@@ -4,11 +4,12 @@ import { getAlertHost } from './alert-host.js';
 import { getAlertInternals } from './alert-internals.js';
 import type * as Monitoring from './features/monitoring.js';
 import type * as Actions from './features/actions.js';
+import type * as Indicator from './features/indicator.js';
 import type * as Timing from './features/timing.js';
 import type * as Queueing from './features/queueing.js';
 import { alertHistory, dismissedHistory } from './alert-shared-state.js';
 import { closeValue, handleDismiss, getTarget } from './alert-visibility.js';
-import { handleSeverityRegistered, handleIconError, handleIconLoad, applyIconListeners, syncIconListeners, handleIconSlot, syncIndicator, renderIcon } from './alert-icons.js';
+import { handleSeverityRegistered, handleIconError, handleIconLoad, applyIconListeners, syncIconListeners, handleIconSlot, renderIcon } from './alert-icons.js';
 import { type WarAlertSeverity } from './severity.js';
 import { getSeverityLabel, getMoreLabel, getLessLabel, isClamped } from './alert-theming.js';
 import { renderMessages, renderSecondary } from './alert-render.js';
@@ -38,7 +39,7 @@ export class AlertRenderBase extends AlertQueueBase {
       getAlertHost(this).politeness === 'assertive'
     )
       getAlertHost(this).reannounce();
-    this.syncIndicator();
+    this.feature<typeof Indicator>('indicator')?.sync(this as unknown as WarAlert);
     this.syncIconListeners();
     alertHistory.limit = Math.max(0, getAlertHost(this).historySize);
     if (
@@ -105,8 +106,6 @@ export class AlertRenderBase extends AlertQueueBase {
   protected readonly onIconSlot = (): void => handleIconSlot(getAlertHost(this));
 
   protected get target(): Element | null { return getTarget(getAlertHost(this)); }
-
-  protected syncIndicator(): void { syncIndicator(getAlertHost(this)); }
 
   protected renderIcon(defaultIcon: string) { return renderIcon(getAlertHost(this), defaultIcon); }
 
