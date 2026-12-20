@@ -1,0 +1,54 @@
+import * as devKit from './virtual-scroller-dev.js';
+import type { TemplateResult } from 'lit';
+import type { VirtualScrollerIndexStrategy } from './virtual-scroller-index.js';
+
+export type WarVirtualScrollerTemplateResult = TemplateResult;
+export type WarVirtualScrollerIndexStrategy = VirtualScrollerIndexStrategy;
+export type WarVirtualScrollerDevWarning = devKit.WarDevWarning;
+export type WarVirtualScrollerMeasurementProvider =
+  devKit.WarMeasurementProvider;
+
+export interface WarVirtualScrollerRange {
+  start: number;
+  end: number;
+  visibleStart: number;
+  visibleEnd: number;
+}
+
+/** What an item template receives on every render. */
+export interface WarVirtualScrollerItemContext {
+  item: unknown;
+  index: number;
+  isFocused: boolean;
+  isSelected: boolean;
+  isScrolling: boolean;
+}
+
+/** One rendered item as a headless consumer sees it. */
+export interface WarVirtualScrollerVirtualItem {
+  index: number;
+  start: number;
+  size: number;
+  key: unknown;
+}
+
+/** A saved scroll position that survives remounts and data changes. */
+export interface WarVirtualScrollerState {
+  offset: number;
+  index: number;
+  key: unknown;
+  within: number;
+}
+
+export type WarVirtualScrollerSizes = number[] | ((index: number) => number);
+
+/** A saved position; plain data that survives JSON. */
+export interface WarVirtualScrollerSnapshot {
+  version: 1;
+  anchorKey: unknown;
+  anchorOffset: number;
+  offset: number;
+  sizes?: [unknown, number][];
+}
+
+/** A scroll target: where to go, and for a grid the cross offset too. */
