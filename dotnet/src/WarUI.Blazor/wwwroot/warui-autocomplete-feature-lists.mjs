@@ -4,22 +4,20 @@ import { t as n } from "./warui-axis.mjs";
 import { t as r } from "./warui-style-map.mjs";
 import { r as i, t as a } from "./warui-autocomplete-features.mjs";
 i("virtual", { VirtualAxis: n });
-// packages/components/dist/components/autocomplete/autocomplete-feature-lists.js
-function o(n, i, o) {
-	let s = n.flatGroupRows(), c = Math.max(1, Math.floor(n.itemHeight) || 32), l = Math.max(0, Math.floor(n.overscan) || 0), u = new (a("virtual")).VirtualAxis({
-		count: s.length,
-		estimate: c,
-		overscan: l * c
-	}), { visible: d } = u.visibleRange(n.listScroll, n.listHeight), f;
-	for (let e = Math.min(d.start, s.length - 1); e >= 0; e--) {
-		let t = s[e];
+// packages/components/dist/components/autocomplete/autocomplete-feature-lists-parts.js
+function o(e, t) {
+	let n;
+	for (let r = Math.min(t, e.length - 1); r >= 0; r--) {
+		let t = e[r];
 		if (t && "type" in t && t.type === "header") {
-			f = t;
+			n = t;
 			break;
 		}
 	}
-	let p = (e) => i.indexOf(e);
-	return e`${n.stickyGroupHeaders && f ? e`<div
+	return n;
+}
+function s(t, n, i) {
+	return e`<div
             part="group-sticky"
             role="presentation"
             style=${r({
@@ -34,19 +32,143 @@ function o(n, i, o) {
               part="group-label group-label-sticky"
               role="presentation"
               style=${r({
-		blockSize: `${c}px`,
+		blockSize: `${i}px`,
 		boxSizing: "border-box"
 	})}
             >
-              ${n.renderGroupHeader(f)}
+              ${t.renderGroupHeader(n)}
             </div>
-          </div>` : t}
+          </div>`;
+}
+function c(t, n, i, a, o) {
+	return "type" in n && n.type === "header" ? e`<div
+                part="group-label"
+                role="presentation"
+                style=${r({
+		blockSize: `${o}px`,
+		boxSizing: "border-box"
+	})}
+              >
+                ${t.renderGroupHeader(n)}
+              </div>` : t.renderOption(n, i, a, {
+		index: ((e) => i.indexOf(e))(n),
+		total: i.length,
+		height: o
+	});
+}
+function l(e) {
+	let t = [];
+	for (let n of e.groupRows ?? []) n.type === "header" ? t.push({
+		header: n,
+		options: []
+	}) : n.type === "option" ? t.at(-1)?.options.push(n.option) : t.length > 0 && (t[t.length - 1].more = n.hidden);
+	return t;
+}
+function u(n, r) {
+	return n.multiple && n.groupSelectAll ? e`<button
+                  part="group-select"
+                  type="button"
+                  role="checkbox"
+                  tabindex="-1"
+                  aria-label=${`Select all in ${r.label}`}
+                  aria-checked=${String(n.groupSelectionState(r.key))}
+                  @mousedown=${(e) => e.preventDefault()}
+                  @click=${() => n.groupSelectionState(r.key) === !0 ? n.deselectGroup(r.key) : n.selectGroup(r.key)}
+                ></button>` : t;
+}
+function d(n, r, i) {
+	return e`
+        <div
+          part="group-label"
+          role="presentation"
+          id="${n.uid}-group-${i}"
+        >
+          ${n.collapsibleGroups ? e`<button
+                  part="group-toggle"
+                  type="button"
+                  tabindex="-1"
+                  aria-expanded=${String(!r.collapsed)}
+                  @mousedown=${(e) => e.preventDefault()}
+                  @click=${() => n.toggleGroup(r.key)}
+                >
+                  ${n.renderGroupHeader(r)}
+                </button>` : n.renderGroupHeader(r)}
+          ${u(n, r)}
+          ${n.showGroupCount ? e`<span part="group-count"
+                  >${n.groupTotals?.[r.key] === void 0 ? r.count : `${r.count} / ${n.groupTotals[r.key]}`}</span
+                >` : t}
+        </div>
+  `;
+}
+function f(n, r, i) {
+	return i ? e`<div
+                part="group-more"
+                role="presentation"
+                @mousedown=${(e) => e.preventDefault()}
+                @click=${() => n.showMoreInGroup(r.key)}
+              >
+                ${n.showMoreText} (${i})
+              </div>` : t;
+}
+function p(t, n, r, i, a) {
+	let { header: o, options: s, more: c } = n;
+	return e`<div
+        part="group"
+        role="group"
+        aria-labelledby="${t.uid}-group-${r}"
+      >
+        ${d(t, o, r)}
+        ${s.map((e) => t.renderOption(e, i, a))}
+        ${f(t, o, c)}
+      </div>`;
+}
+function m(t, n, r) {
+	n.loadingMoreItems ? r.push(e`<div part="empty loading-more" role="presentation">
+        ${t.loadingMoreText}
+      </div>`) : n.pageError === void 0 ? n.hasMore && t.effectiveLoadMode === "button" ? r.push(e`<div part="footer" role="presentation">
+        <button
+          part="load-more"
+          type="button"
+          tabindex="-1"
+          @mousedown=${(e) => e.preventDefault()}
+          @click=${() => n.loadMore()}
+        >
+          ${t.loadMoreText}
+        </button>
+      </div>`) : !n.hasMore && t.endText !== "" && r.push(e`<div part="empty end" role="presentation">${t.endText}</div>`) : r.push(e`<div part="empty page-error" role="presentation">
+        ${t.errorText}
+        <button
+          part="retry"
+          type="button"
+          tabindex="-1"
+          @mousedown=${(e) => e.preventDefault()}
+          @click=${() => n.loadMore()}
+        >
+          ${t.retryText}
+        </button>
+      </div>`);
+}
+function h(t, n, r, i) {
+	t.showTotal && n.total !== void 0 && i.push(e`<div part="empty total" role="presentation">
+        Showing ${r} of
+        ${t.totalCountKind === "estimate" ? "about " : ""}${n.total}${t.totalCountKind === "lower-bound" ? "+" : ""}
+      </div>`);
+}
+// packages/components/dist/components/autocomplete/autocomplete-feature-lists.js
+function g(n, i, l) {
+	let u = n.getFlatGroupRows(), d = Math.max(1, Math.floor(n.itemHeight) || 32), f = Math.max(0, Math.floor(n.overscan) || 0), p = new (a("virtual")).VirtualAxis({
+		count: u.length,
+		estimate: d,
+		overscan: f * d
+	}), { visible: m } = p.visibleRange(n.listScroll, n.listHeight), h = o(u, m.start);
+	return e`${n.stickyGroupHeaders && h ? s(n, h, d) : t}
+    }
     <div
       part="spacer"
       role="presentation"
       style=${r({
 		position: "relative",
-		blockSize: `${u.totalSize}px`
+		blockSize: `${p.totalSize}px`
 	})}
     >
       <div
@@ -55,28 +177,15 @@ function o(n, i, o) {
         style=${r({
 		position: "absolute",
 		insetInline: "0",
-		insetBlockStart: `${u.offset(d.start)}px`
+		insetBlockStart: `${p.offset(m.start)}px`
 	})}
       >
-        ${s.slice(d.start, d.end).map((t) => "type" in t && t.type === "header" ? e`<div
-                part="group-label"
-                role="presentation"
-                style=${r({
-		blockSize: `${c}px`,
-		boxSizing: "border-box"
-	})}
-              >
-                ${n.renderGroupHeader(t)}
-              </div>` : n.renderOption(t, i, o, {
-		index: p(t),
-		total: i.length,
-		height: c
-	}))}
+        ${u.slice(m.start, m.end).map((e) => c(n, e, i, l, d))}
       </div>
     </div>`;
 }
-function s(t, n, i) {
-	let a = t.axis(), { visible: o } = a.visibleRange(t.listScroll, t.listHeight), s = Math.max(1, Math.floor(t.itemHeight) || 32);
+function _(t, n, i) {
+	let a = t.getAxis(), { visible: o } = a.visibleRange(t.listScroll, t.listHeight), s = Math.max(1, Math.floor(t.itemHeight) || 32);
 	if (t.getOptionHeight) for (let e = o.start; e < o.end; e++) {
 		let r = n[e];
 		r && a.measure(e, t.optionHeightFor(r, e), t.listScroll, t.listHeight);
@@ -107,92 +216,18 @@ function s(t, n, i) {
     </div>
   </div>`;
 }
-function c(n, r, i) {
-	let a = [];
-	for (let e of n.groupRows ?? []) e.type === "header" ? a.push({
-		header: e,
-		options: []
-	}) : e.type === "option" ? a.at(-1)?.options.push(e.option) : a.length > 0 && (a[a.length - 1].more = e.hidden);
-	return a.map(({ header: a, options: o, more: s }, c) => e`<div
-        part="group"
-        role="group"
-        aria-labelledby="${n.uid}-group-${c}"
-      >
-        <div
-          part="group-label"
-          role="presentation"
-          id="${n.uid}-group-${c}"
-        >
-          ${n.collapsibleGroups ? e`<button
-                  part="group-toggle"
-                  type="button"
-                  tabindex="-1"
-                  aria-expanded=${String(!a.collapsed)}
-                  @mousedown=${(e) => e.preventDefault()}
-                  @click=${() => n.toggleGroup(a.key)}
-                >
-                  ${n.renderGroupHeader(a)}
-                </button>` : n.renderGroupHeader(a)}
-          ${n.multiple && n.groupSelectAll ? e`<button
-                  part="group-select"
-                  type="button"
-                  role="checkbox"
-                  tabindex="-1"
-                  aria-label=${`Select all in ${a.label}`}
-                  aria-checked=${String(n.groupSelectionState(a.key))}
-                  @mousedown=${(e) => e.preventDefault()}
-                  @click=${() => n.groupSelectionState(a.key) === !0 ? n.deselectGroup(a.key) : n.selectGroup(a.key)}
-                ></button>` : t}
-          ${n.showGroupCount ? e`<span part="group-count"
-                  >${n.groupTotals?.[a.key] === void 0 ? a.count : `${a.count} / ${n.groupTotals[a.key]}`}</span
-                >` : t}
-        </div>
-        ${o.map((e) => n.renderOption(e, r, i))}
-        ${s ? e`<div
-                part="group-more"
-                role="presentation"
-                @mousedown=${(e) => e.preventDefault()}
-                @click=${() => n.showMoreInGroup(a.key)}
-              >
-                ${n.showMoreText} (${s})
-              </div>` : t}
-      </div>`);
+function v(e, t, n) {
+	return l(e).map((r, i) => p(e, r, i, t, n));
 }
-function l(n, r) {
-	let i = n.source;
-	if (!i || r === 0) return t;
-	let a = [];
-	return i.loadingMoreItems ? a.push(e`<div part="empty loading-more" role="presentation">
-        ${n.loadingMoreText}
-      </div>`) : i.pageError === void 0 ? i.hasMore && n.effectiveLoadMode === "button" ? a.push(e`<div part="footer" role="presentation">
-        <button
-          part="load-more"
-          type="button"
-          tabindex="-1"
-          @mousedown=${(e) => e.preventDefault()}
-          @click=${() => i.loadMore()}
-        >
-          ${n.loadMoreText}
-        </button>
-      </div>`) : !i.hasMore && n.endText !== "" && a.push(e`<div part="empty end" role="presentation">${n.endText}</div>`) : a.push(e`<div part="empty page-error" role="presentation">
-        ${n.errorText}
-        <button
-          part="retry"
-          type="button"
-          tabindex="-1"
-          @mousedown=${(e) => e.preventDefault()}
-          @click=${() => i.loadMore()}
-        >
-          ${n.retryText}
-        </button>
-      </div>`), n.showTotal && i.total !== void 0 && a.push(e`<div part="empty total" role="presentation">
-        Showing ${r} of
-        ${n.totalCountKind === "estimate" ? "about " : ""}${i.total}${n.totalCountKind === "lower-bound" ? "+" : ""}
-      </div>`), a;
+function y(e, n) {
+	let r = e.source;
+	if (!r || n === 0) return t;
+	let i = [];
+	return m(e, r, i), h(e, r, n, i), i;
 }
 i("lists", {
-	renderVirtualGroups: o,
-	renderVirtual: s,
-	renderGroups: c,
-	renderPaging: l
+	renderVirtualGroups: g,
+	renderVirtual: _,
+	renderGroups: v,
+	renderPaging: y
 });

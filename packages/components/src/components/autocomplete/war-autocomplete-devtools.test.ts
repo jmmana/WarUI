@@ -1,23 +1,23 @@
 import './autocomplete-feature-all.js';
 import { describe, expect, it } from 'vitest';
 import {
-  autoCompleteDatasetAdvisories,
-  autoCompleteDebugSnapshot,
-  autoCompleteDecodeConfig,
-  autoCompleteDiagnose,
-  autoCompleteEncodeConfig,
+  getAutoCompleteDatasetAdvisories,
+  createAutoCompleteDebugSnapshot,
+  getAutoCompleteDecodeConfig,
+  getAutoCompleteDiagnose,
+  getAutoCompleteEncodeConfig,
   autoCompleteExplainMatches,
-  autoCompleteFromDatalist,
+  getAutoCompleteFromDatalist,
   autoCompleteLocaleCoverage,
   autoCompletePseudoLocale,
-  autoCompleteReportWarnings,
-  autoCompleteTranslateConfig,
-  autoCompleteUpgradeConfig,
-  autoCompleteWarningCatalog,
+  getAutoCompleteReportWarnings,
+  getAutoCompleteTranslateConfig,
+  getAutoCompleteUpgradeConfig,
+  getAutoCompleteWarningCatalog,
 } from './autocomplete-devtools.js';
 
-const codes = (c: Parameters<typeof autoCompleteDiagnose>[0]): string[] =>
-  autoCompleteDiagnose(c).map((w) => w.code);
+const codes = (c: Parameters<typeof getAutoCompleteDiagnose>[0]): string[] =>
+  getAutoCompleteDiagnose(c).map((w) => w.code);
 
 describe('A26 developer diagnostics', () => {
   it('F09 F13 flags missing names and empty sources', () => {
@@ -28,7 +28,7 @@ describe('A26 developer diagnostics', () => {
     ]);
   });
   it('F10 catalog has one entry per code the checker can emit', () => {
-    const cat = autoCompleteWarningCatalog().map((w) => w.code);
+    const cat = getAutoCompleteWarningCatalog().map((w) => w.code);
     expect(cat).toContain('OPTIONS_AND_SOURCE');
     expect(new Set(cat).size).toBe(cat.length);
   });
@@ -57,26 +57,26 @@ describe('A26 developer diagnostics', () => {
   });
   it('F23 production is silent, development logs', () => {
     const logged: string[] = [];
-    const w = autoCompleteDiagnose({});
+    const w = getAutoCompleteDiagnose({});
     expect(
-      autoCompleteReportWarnings(w, {
+      getAutoCompleteReportWarnings(w, {
         production: true,
         log: (x) => logged.push(x.code),
       }),
     ).toBe(0);
     expect(logged).toEqual([]);
     expect(
-      autoCompleteReportWarnings(w, { log: (x) => logged.push(x.code) }),
+      getAutoCompleteReportWarnings(w, { log: (x) => logged.push(x.code) }),
     ).toBe(2);
   });
   it('F24 dataset advisories', () => {
-    expect(autoCompleteDatasetAdvisories({ size: 100 })).toEqual([]);
+    expect(getAutoCompleteDatasetAdvisories({ size: 100 })).toEqual([]);
     expect(
-      autoCompleteDatasetAdvisories({ size: 20000 }).map((a) => a.code),
+      getAutoCompleteDatasetAdvisories({ size: 20000 }).map((a) => a.code),
     ).toEqual(['VIRTUALIZE', 'SERVER_FILTER', 'CAP_RESULTS', 'RAISE_DEBOUNCE']);
   });
   it('F21 upgrade renames deprecated options', () => {
-    const r = autoCompleteUpgradeConfig({
+    const r = getAutoCompleteUpgradeConfig({
       minLength: 2,
       delay: 200,
       label: 'x',
@@ -85,14 +85,14 @@ describe('A26 developer diagnostics', () => {
     expect(r.changes.map((c) => c.from)).toEqual(['minLength', 'delay']);
   });
   it('F20 translator maps known keys and reports the rest', () => {
-    const r = autoCompleteTranslateConfig('jqueryui', {
+    const r = getAutoCompleteTranslateConfig('jqueryui', {
       minLength: 1,
       appendTo: 'body',
     });
     expect(r).toEqual({ config: { minChars: 1 }, unmapped: ['appendTo'] });
   });
   it('F19 datalist mapping', () => {
-    expect(autoCompleteFromDatalist({ list: ['a'], placeholder: 'p' })).toEqual(
+    expect(getAutoCompleteFromDatalist({ list: ['a'], placeholder: 'p' })).toEqual(
       {
         options: ['a'],
         freeSolo: true,
@@ -103,14 +103,14 @@ describe('A26 developer diagnostics', () => {
   });
   it('F08 config URL round-trips and rejects garbage', () => {
     const c = { minChars: 2, label: 'Ünï' };
-    expect(autoCompleteDecodeConfig(`#${autoCompleteEncodeConfig(c)}`)).toEqual(
+    expect(getAutoCompleteDecodeConfig(`#${getAutoCompleteEncodeConfig(c)}`)).toEqual(
       c,
     );
-    expect(autoCompleteDecodeConfig('%E0%A4%A')).toBeNull();
-    expect(autoCompleteDecodeConfig('[1]')).toBeNull();
+    expect(getAutoCompleteDecodeConfig('%E0%A4%A')).toBeNull();
+    expect(getAutoCompleteDecodeConfig('[1]')).toBeNull();
   });
   it('F18 snapshot redacts the query and summarizes functions and lists', () => {
-    const s = autoCompleteDebugSnapshot(
+    const s = createAutoCompleteDebugSnapshot(
       { label: 'x', options: ['a', 'b'], dataSource: () => [] },
       { query: 'secret', open: true },
       { now: () => new Date(0) },

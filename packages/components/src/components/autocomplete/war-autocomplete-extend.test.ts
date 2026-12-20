@@ -2,7 +2,7 @@ import './autocomplete-feature-all.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   AutoCompleteBus,
-  autoCompleteCreateHeadless,
+  createAutoCompleteHeadless,
   autoCompleteRecentPlugin,
   autoCompleteReduce,
   autoCompleteResolvePlugins,
@@ -49,7 +49,7 @@ describe('extend helpers', () => {
     expect(r.errors).toEqual(['c requires zzz', 'c conflicts with a']);
   });
   it('F22/F24 headless prop getters and reducer', () => {
-    const h = autoCompleteCreateHeadless({
+    const h = createAutoCompleteHeadless({
       items: [{ value: 1, label: 'One' }],
       stateReducer: (next, a) =>
         a.type === 'select' ? { ...next, open: true } : next,

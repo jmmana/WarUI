@@ -12,7 +12,7 @@ import { WarAutocomplete } from './war-autocomplete.js';
 
 afterEach(() => document.body.replaceChildren());
 
-/** Builds a hex colour without writing a colour literal in source. */
+/** Builds a getHex colour without writing a colour literal in source. */
 const hex = (digits: string): string => `#${digits}`;
 
 describe('A17 theme builder', () => {
@@ -144,7 +144,7 @@ describe('A18/A22 locale source and registry', () => {
     expect(seen.normalizedQuery).toBe('ış');
   });
   it('A22 F23 defineWarAutocomplete registers a prefixed copy', async () => {
-    const { defineWarAutocomplete } = await import('./war-autocomplete.js');
+    const { defineWarAutocomplete: defineWarAutocomplete } = await import('./war-autocomplete.js');
     const tag = defineWarAutocomplete({ prefix: 'x1' });
     expect(tag).toBe('x1-autocomplete');
     expect(customElements.get('x1-autocomplete')).toBeDefined();

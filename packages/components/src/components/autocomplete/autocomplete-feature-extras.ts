@@ -10,8 +10,9 @@ export function applyPreset(h: WarAutocomplete): void {
   h.autofillCase = p.autofillCase;
 }
 
-export function securityReport(h: WarAutocomplete): string[] {
-  const report = autoCompleteFeature('security').autoCompleteSecurityReport({
+/** Returns security report for the autocomplete. */
+export function getSecurityReport(h: WarAutocomplete): string[] {
+  const report = autoCompleteFeature('security').getAutoCompleteSecurityReport({
     historyEnabled: h.recentSearches !== undefined,
     historyPersistent: h.recentSearches?.storage !== undefined,
     sensitive: h.sensitive,
@@ -23,7 +24,8 @@ export function securityReport(h: WarAutocomplete): string[] {
   return report;
 }
 
-export function hydrate(
+/** Applies hydration for the autocomplete. */
+export function applyHydration(
   h: WarAutocomplete,
   value: string,
   resolver: (value: string) => Promise<unknown>,
@@ -112,7 +114,7 @@ export function resolvePending(
 
 registerAutoCompleteFeature('extras', {
   applyPreset,
-  securityReport,
-  hydrate,
+  getSecurityReport: getSecurityReport,
+  applyHydration: applyHydration,
   resolvePending,
 });

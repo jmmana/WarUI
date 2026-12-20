@@ -70,22 +70,28 @@ export function autoCompleteStorageAdapter<V>(
   };
 }
 
+/** Uses the given adapter, or an LRU cache with the size and ttl options. */
+function createCacheBackend<V>(
+  options: AutoCompleteCacheOptions<V>,
+): AutoCompleteCacheAdapter<V> {
+  return options.adapter ??
+  new LruCache<V>({
+    ...(options.maxEntries !== undefined
+      ? { maxEntries: options.maxEntries }
+      : {}),
+    ...(options.ttlMs !== undefined ? { ttlMs: options.ttlMs } : {}),
+  });
+}
+
 /** Builds the cache store of `AsyncSource`: LRU + TTL, optional shared namespace and backend. */
-export function autoCompleteCacheStore<V>(
+export function getAutoCompleteCacheStore<V>(
   options: AutoCompleteCacheOptions<V> = {},
 ): AutoCompleteCacheStore<V> {
   const named = options.namespace
     ? (shared.get(options.namespace) as AutoCompleteCacheStore<V> | undefined)
     : undefined;
   if (named) return named;
-  const backend: AutoCompleteCacheAdapter<V> =
-    options.adapter ??
-    new LruCache<V>({
-      ...(options.maxEntries !== undefined
-        ? { maxEntries: options.maxEntries }
-        : {}),
-      ...(options.ttlMs !== undefined ? { ttlMs: options.ttlMs } : {}),
-    });
+  const backend = createCacheBackend(options);
   const keys = new Set<string>();
   const store: AutoCompleteCacheStore<V> = {
     get keys() {
