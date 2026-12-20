@@ -1,0 +1,229 @@
+import type { CardHost } from './card-host.js';
+import { groupOf } from './card-interaction.js';
+import { applyContent } from './card-group.js';
+import type { WarCard } from './war-card.js';
+import { isDevMode, devWarn } from '../../base/dev-warn.js';
+import { containsFocus, focusablesIn, slottedIn } from './card-a11y.js';
+import { toggle } from './card-media-render.js';
+
+/** Executes userSelect for WarCard. */
+export function userSelect(host: CardHost, next: boolean): void {
+  if (host.readOnly || host.selected === next) return;
+  host.selected = next;
+  if (
+    !host.emit(
+      'select-change',
+      { selected: next, name: host.name },
+      { cancelable: true },
+    )
+  ) {
+    host.selected = !next;
+    return;
+  }
+  if (!host.name) {
+    const group = groupOf(host).filter((peer) => peer.selectable);
+    host.selectedByUser = true;
+    host.announce(
+      host.i18n.message('cardSelectedCount', {
+        count: group.filter((peer) => peer.selected).length,
+        total: group.length,
+      }),
+    );
+  }
+}
+/** Executes toggleFavourite for WarCard. */
+export function toggleFavourite(host: CardHost): void {
+  if (host.readOnly || host.disabled) return;
+  host.favourited = !host.favourited;
+  if (
+    !host.emit(
+      'favourite-change',
+      { favourited: host.favourited },
+      { cancelable: true },
+    )
+  )
+    host.favourited = !host.favourited;
+}
+/** Executes bind for WarCard. */
+export function bind(
+  host: CardHost,
+  data: Readonly<Record<string, string | number | undefined>>,
+  options: { replay?: boolean } = {},
+): string[] {
+  const names = applyContent(host as unknown as Record<string, unknown>, data);
+  if (options.replay) host.flash(true);
+  return names;
+}
+/** Executes flash for WarCard. */
+export function flash(host: CardHost, replay: boolean): void {
+  if (host.isDeterministic) return;
+  if (replay) {
+    host.removeAttribute('data-updated');
+    void host.offsetWidth;
+  }
+  host.setAttribute('data-updated', '');
+  clearTimeout(host.flashTimer);
+  host.flashTimer = setTimeout(() => host.removeAttribute('data-updated'), 700);
+}
+/** Executes runPending for WarCard. */
+export async function runPending<T>(
+  host: CardHost,
+  task: () => Promise<T>,
+): Promise<T> {
+  host.pending = true;
+  try {
+    return await task();
+  } finally {
+    host.pending = false;
+  }
+}
+/** Executes setHostAttr for WarCard. */
+export function setHostAttr(
+  host: CardHost,
+  name: string,
+  value: string | undefined,
+): void {
+  const mine = host.autoAttrs.get(name);
+  const current = host.getAttribute(name);
+  if (current !== null && current !== mine) return;
+  if (value === undefined) {
+    if (mine !== undefined) host.removeAttribute(name);
+    host.autoAttrs.delete(name);
+    return;
+  }
+  if (current !== value) host.setAttribute(name, value);
+  host.autoAttrs.set(name, value);
+}
+/** Executes syncHost for WarCard. */
+export function syncHost(host: CardHost): void {
+  const a = host.hostA11y;
+  host.setHostAttr('role', a.role);
+  const role = host.getAttribute('role');
+  const own = !host.autoAttrs.has('role') ? null : role;
+  host.setHostAttr('aria-pressed', own ? a.pressed : undefined);
+  host.setHostAttr('aria-checked', own ? a.checked : undefined);
+  host.setHostAttr('aria-haspopup', own ? a.popup : undefined);
+  const named = !!role && role !== 'presentation' && role !== 'none';
+  host.setHostAttr(
+    'aria-disabled',
+    named && host.disabled ? 'true' : undefined,
+  );
+  host.setHostAttr(
+    'aria-description',
+    named && host.reorderable
+      ? host.reorderInstructions || host.i18n.message('cardReorderInstructions')
+      : undefined,
+  );
+  const ref = host.getAttribute('aria-labelledby');
+  const refFound = ref
+    ? ref
+        .split(/\s+/)
+        .some((id) => (host.getRootNode() as Document).getElementById?.(id))
+    : false;
+  const nameless = named && !a.name && !refFound && !host.hasOwnLabel();
+  host.setHostAttr(
+    'aria-label',
+    named && a.name && !refFound ? a.name : undefined,
+  );
+  const enabled =
+    (host.constructor as unknown as typeof WarCard).development || isDevMode();
+  if (named && ref && !refFound && enabled)
+    devWarn(
+      'war-card',
+      `aria-labelledby points to a missing id: ${ref}.`,
+      enabled,
+    );
+  if (nameless && !host.warnedName)
+    devWarn(
+      'war-card',
+      'the card has a role but no accessible name: set label, heading, a header slot or aria-label.',
+      enabled,
+    );
+  host.warnedName = nameless;
+}
+/** Executes hasOwnLabel for WarCard. */
+export function hasOwnLabel(host: CardHost): boolean {
+  return (
+    host.hasAttribute('aria-label') &&
+    host.getAttribute('aria-label') !== host.autoAttrs.get('aria-label')
+  );
+}
+/** Executes focusInside for WarCard. */
+export function focusInside(host: CardHost, root: Element): boolean {
+  let inside: Element | null | undefined;
+  try {
+    inside = host.shadowRoot?.activeElement;
+  } catch {
+    // Some DOM implementations throw while focus sits in a nested shadow tree.
+  }
+  return (
+    containsFocus(root, inside) ||
+    containsFocus(root, host.ownerDocument.activeElement)
+  );
+}
+/** Executes focusBody for WarCard. */
+export function focusBody(host: CardHost): void {
+  const body = host.shadowRoot?.querySelector<HTMLElement>('[part~="body"]');
+  if (!body || body.hidden) return;
+  const target = focusablesIn([body, ...slottedIn(body)])[0] ?? body;
+  host.composition.defer(() => target.focus());
+}
+/** Executes rescueFocus for WarCard. */
+export function rescueFocus(host: CardHost): void {
+  const toggle =
+    host.shadowRoot?.querySelector<HTMLElement>('[part~="toggle"]');
+  host.composition.defer(() => {
+    if (host.restoreFocus && toggle) toggle.focus();
+    else if (host.hasAttribute('tabindex')) host.focus();
+  });
+}
+/** Executes syncFocusAfterExpand for WarCard. */
+export function syncFocusAfterExpand(host: CardHost): void {
+  const intent = host.focusIntent;
+  if (host.expanded) {
+    if (intent === true) {
+      host.focusIntent = undefined;
+      if (host.focusOnExpand) host.focusBody();
+    }
+    return;
+  }
+  if (intent === false) host.focusIntent = undefined;
+  if (host.focusWasInBody) {
+    host.focusWasInBody = false;
+    host.rescueFocus();
+  }
+}
+/** Executes announce for WarCard. */
+export function announce(host: CardHost, text: string): void {
+  if (host.politeness === 'off') return;
+  const delay = Math.max(0, Number(host.announceDelay) || 0);
+  if (host.announceTimer === undefined || delay === 0) {
+    host.writeAnnouncement(text);
+    if (delay > 0) host.announceTimer = setTimeout(() => host.drain(), delay);
+  } else host.pendingAnnouncement = text;
+}
+/** Executes drain for WarCard. */
+export function drain(host: CardHost): void {
+  const text = host.pendingAnnouncement;
+  host.pendingAnnouncement = undefined;
+  if (text === undefined) {
+    host.announceTimer = undefined;
+    return;
+  }
+  host.writeAnnouncement(text);
+  host.announceTimer = setTimeout(
+    () => host.drain(),
+    Math.max(0, Number(host.announceDelay) || 0),
+  );
+}
+/** Executes writeAnnouncement for WarCard. */
+export function writeAnnouncement(host: CardHost, text: string): void {
+  const target = host.liveRegion
+    ? (host.getRootNode() as Document).getElementById?.(host.liveRegion)
+    : null;
+  if (target) {
+    target.textContent = text === target.textContent ? `${text}\u200b` : text;
+    return;
+  }
+  host.announcement = text === host.announcement ? `${text}\u200b` : text;
+}

@@ -1,0 +1,252 @@
+import type { CardHost } from './card-host.js';
+import { devWarn, isDevMode } from '../../base/dev-warn.js';
+import { safeHref, fromNestedControl, groupOf } from './card-interaction.js';
+import type { WarCard } from './war-card.js';
+import { cardClock, type CardPerf } from './card-reliability.js';
+
+/** Executes ensureId for WarCard. */
+export function ensureId(host: CardHost): string {
+  if (!host.id) host.id = host.uid;
+  return host.id;
+}
+/** Executes syncValidationMessages for WarCard. */
+export function syncValidationMessages(host: CardHost): void {
+  const native = host.validation.entries.map((entry) => entry.message);
+  // An unchanged list must not cause another render.
+  if (
+    native.length !== host.validationNative.length ||
+    native.some((message, index) => message !== host.validationNative[index])
+  )
+    host.validationNative = native;
+  const messages = host.validationMessages;
+  const signature = JSON.stringify(messages);
+  if (signature === host.lastValidity) return;
+  host.lastValidity = signature;
+  if (host.hasUpdated)
+    host.emit('validation-change', {
+      valid: messages.length === 0,
+      messages,
+    });
+}
+/** Executes adoptInitialExpanded for WarCard. */
+export function adoptInitialExpanded(host: CardHost): void {
+  const supplied = host.expanded === true || host.hasAttribute('expanded');
+  const served = host.hasAttribute('ssr-expanded') || host.ssrExpanded;
+  const initial = host.defaultExpanded;
+  if (!supplied && initial) host.expanded = true;
+  else if (!supplied && host.ssrExpanded) host.expanded = true;
+  if (served)
+    host.hydration = {
+      expanded: host.expanded,
+      mismatch: host.expanded !== host.ssrExpanded,
+    };
+  if (supplied && initial)
+    devWarn(
+      'war-card',
+      '`expanded` and `default-expanded` are both set; `expanded` wins and `default-expanded` is ignored.',
+    );
+}
+/** Executes syncValidationHost for WarCard. */
+export function syncValidationHost(host: CardHost): void {
+  const on = !!host.validationFor || host.validationMessages.length > 0;
+  const state = !on
+    ? undefined
+    : host.validationMessages.length > 0
+      ? 'invalid'
+      : 'valid';
+  if (state) host.setAttribute('data-validation', state);
+  else host.removeAttribute('data-validation');
+}
+/** Executes syncValidationBinding for WarCard. */
+export function syncValidationBinding(host: CardHost): void {
+  if (host.validationFor) host.validation.bind(host.validationFor);
+  else {
+    host.validation.unbind();
+    host.validation.entries = [];
+    host.syncValidationMessages();
+  }
+}
+/** Computes working for WarCard. */
+export function working(host: CardHost): boolean {
+  return host.loading || host.pending;
+}
+/** Computes blocked for WarCard. */
+export function blocked(host: CardHost): boolean {
+  return host.disabled || host.working;
+}
+/** Computes actionable for WarCard. */
+export function actionable(host: CardHost): boolean {
+  return host.interactive || host.selectable || host.href !== '';
+}
+/** Computes linkTarget for WarCard. */
+export function linkTarget(host: CardHost): string {
+  return host.href === '' ? '' : safeHref(host.href);
+}
+/** Handles guard callback for WarCard. */
+export function guard(host: CardHost, event: Event): void {
+  if (!host.blocked) return;
+  if (event instanceof KeyboardEvent && event.key === 'Tab') return;
+  if (!host.disabled) {
+    // A busy card still allows focus movement; only activation is ignored.
+    const press =
+      event instanceof KeyboardEvent
+        ? event.key === 'Enter' || event.key === ' '
+        : event.type === 'click' || event.type === 'pointerdown';
+    if (!press) return;
+  }
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}
+/** Handles onKey callback for WarCard. */
+export function onKey(host: CardHost, event: KeyboardEvent): void {
+  // Keys from controls inside the shadow tree retarget to the host; only the card surface activates.
+  if (event.composedPath()[0] !== host || host.disabled) return;
+  const key = event.key;
+  if (event.altKey && host.reorderable && host.reorderKey(event)) return;
+  if (
+    (key === 'ContextMenu' || (key === 'F10' && event.shiftKey)) &&
+    host.hasContext()
+  ) {
+    event.preventDefault();
+    host.openMenu(undefined, undefined);
+    return;
+  }
+  if (
+    host.actionable &&
+    !host.working &&
+    (key === 'Enter' || (key === ' ' && !host.linkTarget))
+  ) {
+    event.preventDefault();
+    if (key === 'Enter' && event.shiftKey) {
+      host.emit('double-activate', { source: 'keyboard' });
+      return;
+    }
+    host.viaKey = true;
+    try {
+      host.click();
+    } finally {
+      host.viaKey = false;
+    }
+    return;
+  }
+  host.rove(event);
+}
+/** Handles onClick callback for WarCard. */
+export function onClick(host: CardHost, event: MouseEvent): void {
+  if (!host.actionable || host.blocked) return;
+  if (event.defaultPrevented || fromNestedControl(event, host)) return;
+  if (host.suppressClick) {
+    host.suppressClick = false;
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+  }
+  const newTab =
+    !host.viaKey && (event.ctrlKey || event.metaKey || event.shiftKey);
+  host.activateCard(host.viaKey ? 'keyboard' : 'pointer', newTab);
+}
+/** Handles onAuxClick callback for WarCard. */
+export function onAuxClick(host: CardHost, event: MouseEvent): void {
+  if (event.button !== 1 || !host.actionable || host.blocked) return;
+  if (!host.linkTarget || fromNestedControl(event, host)) return;
+  host.navigate(host.linkTarget, true);
+}
+/** Handles onFocus callback for WarCard. */
+export function onFocus(host: CardHost): void {
+  if (!host.rovingTabindex) return;
+  for (const peer of groupOf(host)) peer.current = peer === host;
+  host.refreshGroup();
+}
+/** Handles onPointerDown callback for WarCard. */
+export function onPointerDown(host: CardHost, event: PointerEvent): void {
+  host.suppressClick = false;
+  host.cancelPress();
+  if (
+    host.blocked ||
+    event.button > 0 ||
+    event.pointerType === 'mouse' ||
+    host.longPressDelay <= 0 ||
+    fromNestedControl(event, host)
+  )
+    return;
+  host.pressX = event.clientX;
+  host.pressY = event.clientY;
+  host.pressTimer = setTimeout(() => {
+    host.pressTimer = undefined;
+    host.suppressClick = true;
+    host.emit('long-press', { x: host.pressX, y: host.pressY });
+    if (host.hasContext()) host.openMenu(host.pressX, host.pressY);
+  }, host.longPressDelay);
+}
+/** Handles onPointerMove callback for WarCard. */
+export function onPointerMove(host: CardHost, event: PointerEvent): void {
+  if (
+    host.pressTimer &&
+    Math.hypot(event.clientX - host.pressX, event.clientY - host.pressY) > 10
+  )
+    host.cancelPress();
+}
+/** Handles cancelPress callback for WarCard. */
+export function cancelPress(host: CardHost): void {
+  clearTimeout(host.pressTimer);
+  host.pressTimer = undefined;
+}
+/** Handles onContextMenu callback for WarCard. */
+export function onContextMenu(host: CardHost, event: MouseEvent): void {
+  if (host.blocked || !host.hasContext() || fromNestedControl(event, host))
+    return;
+  event.preventDefault();
+  host.openMenu(event.clientX, event.clientY);
+}
+/** Handles onDragLeave callback for WarCard. */
+export function onDragLeave(host: CardHost): void {
+  host.dropEdge = '';
+}
+/** Handles onDragEnd callback for WarCard. */
+export function onDragEnd(host: CardHost): void {
+  host.finishDrag();
+}
+/** Computes loud for WarCard. */
+export function loud(host: CardHost): boolean {
+  return (
+    (host.constructor as unknown as typeof WarCard).development || isDevMode()
+  );
+}
+/** Executes listen for WarCard. */
+export function listen(
+  host: CardHost,
+  target: EventTarget,
+  type: string,
+  handler: EventListenerOrEventListenerObject,
+  options?: boolean | AddEventListenerOptions,
+): () => void {
+  target.addEventListener(type, handler, options);
+  const off = (): void => {
+    target.removeEventListener(type, handler, options);
+    host.bound.delete(off);
+  };
+  host.bound.add(off);
+  return off;
+}
+/** Computes isDeterministic for WarCard. */
+export function isDeterministic(host: CardHost): boolean {
+  return (
+    host.deterministic ||
+    (host.constructor as unknown as typeof WarCard).testMode
+  );
+}
+/** Executes time for WarCard. */
+export function time(host: CardHost): number {
+  return host.isDeterministic ? cardClock.fixed() : cardClock.now();
+}
+/** Computes metricsOn for WarCard. */
+export function metricsOn(host: CardHost): boolean {
+  return (
+    host.collectMetrics ||
+    (host.constructor as unknown as typeof WarCard).metricsEnabled
+  );
+}
+/** Computes perf for WarCard. */
+export function perf(host: CardHost): CardPerf {
+  return { ...host.stats };
+}
