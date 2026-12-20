@@ -60,7 +60,6 @@ export interface AlertHostExtras {
   onFocusIn: () => void;
   onFocusOut: () => void;
   setLifecycle(next: 'closed' | 'entering' | 'open' | 'exiting'): void;
-  syncQueue(): void;
   readonly requestedSeverity: string | undefined;
   onSlottedError: (event: Event) => void;
   onDismiss: () => void;

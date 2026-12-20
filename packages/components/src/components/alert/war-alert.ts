@@ -109,6 +109,10 @@ export class WarAlert extends AlertRuntimePropertiesBase {
       props: { observeSize: false, validationFor: '', onMetrics: undefined },
       load: () => import('./features/monitoring.js'),
     },
+    queueing: {
+      props: { queue: '', queuePriority: 0, maxConcurrentOpen: 0 },
+      load: () => import('./features/queueing.js'),
+    },
     rules: {
       props: {
         when: undefined,

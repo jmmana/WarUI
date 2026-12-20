@@ -1,5 +1,5 @@
 import { getAlertInternals } from './alert-internals.js';
-import { queues, updateAlertQueue } from './alert-shared-state.js';
+import type * as Queueing from './features/queueing.js';
 import { getEffectiveSeverity, getRequestedSeverity } from './alert-theming.js';
 import { getAlertHost } from './alert-host.js';
 import { severityChanges } from './severity.js';
@@ -9,22 +9,6 @@ import type { WarAlert } from './war-alert.js';
 
 /** Holds the lifecycle state, queue and connection members of the alert. */
 export class AlertQueueBase extends AlertTokensBase {
-  protected syncQueue(): void {
-    const internals = getAlertInternals(this);
-    if (internals.queueName !== getAlertHost(this).queue) {
-      if (internals.queueName) {
-        queues.get(internals.queueName)?.delete(this as unknown as WarAlert);
-        updateAlertQueue(internals.queueName);
-      }
-      internals.queueName = getAlertHost(this).queue;
-      if (getAlertHost(this).queue) {
-        if (!queues.has(getAlertHost(this).queue)) queues.set(getAlertHost(this).queue, new Set());
-        queues.get(getAlertHost(this).queue)?.add(this as unknown as WarAlert);
-      }
-    }
-    if (getAlertHost(this).queue) updateAlertQueue(getAlertHost(this).queue);
-  }
-
   /** Resolved name after severity registration, optional inheritance and fallback. */
   get effectiveSeverity(): string { return getEffectiveSeverity(getAlertHost(this)); }
 
@@ -80,11 +64,7 @@ export class AlertQueueBase extends AlertTokensBase {
     clearTimeout(internals.exitTimer);
     internals.timer = undefined;
     internals.armed = false;
-    if (internals.queueName) {
-      queues.get(internals.queueName)?.delete(this as unknown as WarAlert);
-      updateAlertQueue(internals.queueName);
-      internals.queueName = '';
-    }
+    this.feature<typeof Queueing>('queueing')?.leave(this as unknown as WarAlert);
     getAlertHost(this).clearIconListeners();
     getAlertHost(this).externalIndicator?.remove();
     getAlertHost(this).externalIndicator = undefined;

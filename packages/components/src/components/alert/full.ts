@@ -7,8 +7,9 @@ import { WarAlert } from './war-alert.js';
 import * as actions from './features/actions.js';
 import * as monitoring from './features/monitoring.js';
 import * as placement from './features/placement.js';
+import * as queueing from './features/queueing.js';
 import * as rules from './features/rules.js';
 
-provideFeatures(WarAlert, { actions, monitoring, placement, rules });
+provideFeatures(WarAlert, { actions, monitoring, placement, queueing, rules });
 
 export * from './war-alert.js';

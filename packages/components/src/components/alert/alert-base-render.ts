@@ -4,7 +4,7 @@ import { getAlertHost } from './alert-host.js';
 import { getAlertInternals } from './alert-internals.js';
 import type * as Monitoring from './features/monitoring.js';
 import type * as Actions from './features/actions.js';
-import { releaseOpenSlot } from './scheduler.js';
+import type * as Queueing from './features/queueing.js';
 import { alertHistory, dismissedHistory } from './alert-shared-state.js';
 import { closeValue, handleDismiss, getTarget } from './alert-visibility.js';
 import { handleSeverityRegistered, handleIconError, handleIconLoad, applyIconListeners, syncIconListeners, handleIconSlot, syncIndicator, renderIcon } from './alert-icons.js';
@@ -30,12 +30,7 @@ export class AlertRenderBase extends AlertQueueBase {
       if (visibleNow) getAlertHost(this).focusOnOpen();
     }
     // A slot is held only while the enter sequence runs.
-    if (
-      getAlertHost(this).maxConcurrentOpen > 0 &&
-      visibleNow &&
-      (changed.has('open') || changed.has('rateLimited' as keyof WarAlert))
-    )
-      setTimeout(() => releaseOpenSlot(this), getAlertHost(this).transitionDuration);
+    this.feature<typeof Queueing>('queueing')?.holdSlot(this as unknown as WarAlert, changed, visibleNow);
     if (
       changed.has('politeness') &&
       changed.get('politeness') !== undefined &&
@@ -50,7 +45,7 @@ export class AlertRenderBase extends AlertQueueBase {
       changed.has('queuePriority') ||
       changed.has('open')
     )
-      getAlertHost(this).syncQueue();
+      this.feature<typeof Queueing>('queueing')?.syncQueue(this as unknown as WarAlert);
     if (changed.has('open')) this.emit('open-change', { open: getAlertHost(this).open });
     if (changed.has('open') && internals.ready) this.applyOpenChange(internals);
     this.syncAutoClose(changed, visibleNow, internals);
