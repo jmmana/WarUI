@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
+import { palettes } from '@warlockcode/warui-themes';
 import {
   applySlots,
   bestMask,
@@ -36,7 +37,7 @@ describe('mask engine helpers', () => {
 
   it('derives a field theme with enough contrast', () => {
     const theme = createMaskedInputTheme({
-      color: `#${(170).toString(16).repeat(3)}`, // mid-grey hex, the engine parses hex only
+      color: palettes.blues.colors[3], // a brand hex from the theme palette; the engine parses hex only
       radius: '4px',
     });
     expect(theme.contrast).toBeGreaterThanOrEqual(3);
