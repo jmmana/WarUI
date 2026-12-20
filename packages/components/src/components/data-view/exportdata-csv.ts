@@ -27,7 +27,8 @@ export interface WarDataViewExportOptions {
     string,
     {
       header?: string;
-      value?: (row: WarDataViewItem, ctx: WarDataViewExportContext) => unknown;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- public API: same `any` row as develop's exportdata.ts (file-level disable there), so typed user callbacks keep compiling
+      value?: (row: any, ctx: WarDataViewExportContext) => unknown;
     }
   >;
   csvOptions?: WarDataViewCsvOptions;
