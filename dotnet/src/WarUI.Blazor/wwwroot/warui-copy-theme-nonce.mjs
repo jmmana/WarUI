@@ -1,8 +1,8 @@
-import { r as e, t } from "./warui-palettes.mjs";
-import { n } from "./warui-tokens.mjs";
-import { t as r } from "./warui-brand.mjs";
-import { t as i } from "./warui-palette.mjs";
-// packages/components/dist/components/copy-button/copy-theming.js
+import { t as e } from "./warui-palette.mjs";
+import { t } from "./warui-brand.mjs";
+import { r as n, t as r } from "./warui-palettes.mjs";
+import { n as i } from "./warui-tokens.mjs";
+// packages/components/dist/components/copy-button/copy-theme-tokens.js
 var a = [
 	"auto",
 	"light",
@@ -215,27 +215,27 @@ function _(e, t) {
 	return Object.entries(e).map(([e, n]) => `${t}${e}: ${n};`).join(" ");
 }
 function v() {
-	let e = i.light, t = i.dark, n = i["high-contrast"];
+	let t = e.light, n = e.dark, r = e["high-contrast"];
 	return [
-		`:host { ${_(e, "--_war-cb-")} }`,
-		`:host([data-war-theme='light']), :host([data-theme='light']) { ${_(e, "--_war-cb-")} ${_(e, "--war-color-")} }`,
-		`:host(:state(theme-light)) { ${_(e, "--_war-cb-")} }`,
-		`:host([data-war-theme='dark']), :host([data-theme='dark']) { ${_(t, "--_war-cb-")} ${_(t, "--war-color-")} }`,
-		`:host(:state(theme-dark)) { ${_(t, "--_war-cb-")} }`,
-		`:host([data-war-theme='high-contrast']), :host([data-theme='high-contrast']) { ${_(n, "--_war-cb-")} ${_(n, "--war-color-")} }`,
-		`:host(:state(theme-high-contrast)) { ${_(n, "--_war-cb-")} }`,
-		`@media (prefers-color-scheme: dark) { :host(:not([data-war-theme]):not([data-theme]):not(:state(theme-light)):not(:state(theme-high-contrast))) { ${_(t, "--_war-cb-")} } }`
+		`:host { ${_(t, "--_war-cb-")} }`,
+		`:host([data-war-theme='light']), :host([data-theme='light']) { ${_(t, "--_war-cb-")} ${_(t, "--war-color-")} }`,
+		`:host(:state(theme-light)) { ${_(t, "--_war-cb-")} }`,
+		`:host([data-war-theme='dark']), :host([data-theme='dark']) { ${_(n, "--_war-cb-")} ${_(n, "--war-color-")} }`,
+		`:host(:state(theme-dark)) { ${_(n, "--_war-cb-")} }`,
+		`:host([data-war-theme='high-contrast']), :host([data-theme='high-contrast']) { ${_(r, "--_war-cb-")} ${_(r, "--war-color-")} }`,
+		`:host(:state(theme-high-contrast)) { ${_(r, "--_war-cb-")} }`,
+		`@media (prefers-color-scheme: dark) { :host(:not([data-war-theme]):not([data-theme]):not(:state(theme-light)):not(:state(theme-high-contrast))) { ${_(n, "--_war-cb-")} } }`
 	].join("\n");
 }
 function y(e) {
-	let t = r(e), n = { ...t.tokens };
-	return e.radius !== void 0 && n["--war-radius-md"] && (n["--war-copy-button-radius"] = n["--war-radius-md"]), e.font !== void 0 && n["--war-font-family"] && (n["--war-copy-button-font-family"] = n["--war-font-family"]), n["--war-color-primary"] && (n["--war-copy-button-background"] = n["--war-color-primary"]), n["--war-color-on-primary"] && (n["--war-copy-button-foreground"] = n["--war-color-on-primary"]), n["--war-color-primary"] && (n["--war-copy-button-border"] = n["--war-color-primary"]), {
-		tokens: n,
-		contrast: t.contrast,
-		ok: t.ok,
+	let n = t(e), r = { ...n.tokens };
+	return e.radius !== void 0 && r["--war-radius-md"] && (r["--war-copy-button-radius"] = r["--war-radius-md"]), e.font !== void 0 && r["--war-font-family"] && (r["--war-copy-button-font-family"] = r["--war-font-family"]), r["--war-color-primary"] && (r["--war-copy-button-background"] = r["--war-color-primary"]), r["--war-color-on-primary"] && (r["--war-copy-button-foreground"] = r["--war-color-on-primary"]), r["--war-color-primary"] && (r["--war-copy-button-border"] = r["--war-color-primary"]), {
+		tokens: r,
+		contrast: n.contrast,
+		ok: n.ok,
 		css(e = ":root") {
 			if (!/^[\w\s.#:[\]="'>*-]+$/.test(e)) throw TypeError(`Invalid scope selector: ${e}`);
-			return `${e} {\n${Object.entries(n).map(([e, t]) => `  ${e}: ${t};`).join("\n")}\n}\n`;
+			return `${e} {\n${Object.entries(r).map(([e, t]) => `  ${e}: ${t};`).join("\n")}\n}\n`;
 		}
 	};
 }
@@ -253,8 +253,8 @@ function b(e) {
 		else return { color: t };
 	}
 }
-function x(n, r = 5) {
-	let i = e(n, r), a = t(n, Math.max(r, 3));
+function x(e, t = 5) {
+	let i = n(e, t), a = r(e, Math.max(t, 3));
 	return a[0] && (i["--war-copy-button-status-accent"] = a[a.length - 1] ?? a[0]), (a[1] ?? a[0]) && (i["--war-copy-button-preview-color"] = a[Math.min(2, a.length - 1)] ?? a[0] ?? ""), i;
 }
 var S = /^--[a-z][a-z0-9-]*$/i, C = /[;{}<>]/;
@@ -262,30 +262,77 @@ function w(e, t) {
 	let n = Object.entries(t).filter(([e, t]) => S.test(e) && typeof t == "string" && t.trim() !== "" && !C.test(t));
 	return n.length ? `${e} {\n${n.map(([e, t]) => `  ${e}: ${t.trim()};`).join("\n")}\n}` : "";
 }
-function T(e) {
+// packages/components/dist/components/copy-button/copy-theme-portal.js
+var T = 0;
+function E(e, t, n) {
+	let { portalTokens: r, prevTheme: i, prevDataTheme: a, prevDensity: o } = D(e, t);
+	T += 1;
+	let s = `p${T}`, c;
+	if (Object.keys(r).length > 0) {
+		t.setAttribute("data-war-portal", s);
+		let e = w(`[data-war-portal="${s}"]`, r);
+		c = j(t.ownerDocument, `war-portal-${s}`, e, n);
+	}
+	return () => {
+		c?.(), t.removeAttribute("data-war-portal"), i === null ? t.removeAttribute("data-war-theme") : t.setAttribute("data-war-theme", i), a === null ? t.removeAttribute("data-theme") : t.setAttribute("data-theme", a), o === null ? t.removeAttribute("data-war-density") : t.setAttribute("data-war-density", o);
+	};
+}
+function D(t, n) {
+	let r = p(t.getAttribute("data-war-theme")) ?? p(t.getAttribute("data-theme")) ?? f(t, (e) => p(e.getAttribute("data-war-theme")) ?? p(e.getAttribute("data-theme"))), i = t.getAttribute("data-war-density") ?? t.getAttribute("data-density") ?? f(t, (e) => e.getAttribute("data-war-density") ?? e.getAttribute("data-density")), a = n.getAttribute("data-war-theme"), o = n.getAttribute("data-theme"), s = n.getAttribute("data-war-density");
+	r && (n.setAttribute("data-war-theme", r), n.setAttribute("data-theme", r)), i && n.setAttribute("data-war-density", i);
+	let c = {}, l = t.ownerDocument.defaultView, u = l ? l.getComputedStyle(t) : void 0, d = r ? e[r] : void 0;
+	if (d) for (let [e, t] of Object.entries(d)) {
+		let n = `--war-color-${e}`;
+		c[n] = u?.getPropertyValue(n).trim() || t;
+	}
+	for (let e of P) {
+		let t = u?.getPropertyValue(e).trim();
+		t && (c[e] = t);
+	}
+	return {
+		portalTokens: c,
+		prevTheme: a,
+		prevDataTheme: o,
+		prevDensity: s
+	};
+}
+function O(e = "light", t = ":root", n = {}) {
+	let r = n.components ?? !0, a = n.contrast ?? !0, o = i(e, t, {
+		components: !1,
+		contrast: a
+	});
+	if (!r) return o;
+	let s = l.filter((e) => e.default !== "").map((e) => `  ${e.name}: ${e.default};`), c = o.lastIndexOf("\n}");
+	return c === -1 ? o : `${o.slice(0, c)}\n${s.join("\n")}${o.slice(c)}`;
+}
+// packages/components/dist/components/copy-button/copy-theme-nonce.js
+function k(e) {
 	if (e && e.trim()) return e.trim();
 	let t = globalThis.litNonce;
 	return typeof t == "string" && t.trim() ? t.trim() : void 0;
 }
-var E = /* @__PURE__ */ new WeakMap();
-function D(e, t, n, r, i = {}) {
-	let a = e instanceof Document ? e : e.ownerDocument, o = T(r);
-	if (!i.forceStyleElement && "adoptedStyleSheets" in e && typeof CSSStyleSheet < "u" && typeof CSSStyleSheet.prototype.replaceSync == "function") {
-		let r = E.get(e);
-		r || (r = /* @__PURE__ */ new Map(), E.set(e, r));
-		let i = r.get(t);
-		return n.trim() ? (i || (i = new CSSStyleSheet(), r.set(t, i), e.adoptedStyleSheets = [...e.adoptedStyleSheets, i]), i.replaceSync(n), () => {
-			i && (e.adoptedStyleSheets = e.adoptedStyleSheets.filter((e) => e !== i), r?.delete(t));
-		}) : (i && (e.adoptedStyleSheets = e.adoptedStyleSheets.filter((e) => e !== i), r.delete(t)), () => {});
-	}
-	let s = e instanceof Document ? e.head ?? e.documentElement : e, c = `style[data-war-sheet="${t}"]`, l = s.querySelector(c);
-	if (!n.trim()) return l?.remove(), () => {};
-	let u = l ?? a.createElement("style");
-	return u.setAttribute("data-war-sheet", t), o ? u.setAttribute("nonce", o) : u.removeAttribute("nonce"), u.textContent = n, l || s.append(u), () => {
-		u.remove();
+var A = /* @__PURE__ */ new WeakMap();
+function j(e, t, n, r, i = {}) {
+	let a = e instanceof Document ? e : e.ownerDocument, o = k(r);
+	return !i.forceStyleElement && "adoptedStyleSheets" in e && typeof CSSStyleSheet < "u" && typeof CSSStyleSheet.prototype.replaceSync == "function" ? M(e, t, n) : N(e, a, t, n, o);
+}
+function M(e, t, n) {
+	let r = A.get(e);
+	r || (r = /* @__PURE__ */ new Map(), A.set(e, r));
+	let i = r.get(t);
+	return n.trim() ? (i || (i = new CSSStyleSheet(), r.set(t, i), e.adoptedStyleSheets = [...e.adoptedStyleSheets, i]), i.replaceSync(n), () => {
+		i && (e.adoptedStyleSheets = e.adoptedStyleSheets.filter((e) => e !== i), r?.delete(t));
+	}) : (i && (e.adoptedStyleSheets = e.adoptedStyleSheets.filter((e) => e !== i), r.delete(t)), () => {});
+}
+function N(e, t, n, r, i) {
+	let a = e instanceof Document ? e.head ?? e.documentElement : e, o = `style[data-war-sheet="${n}"]`, s = a.querySelector(o);
+	if (!r.trim()) return s?.remove(), () => {};
+	let c = s ?? t.createElement("style");
+	return c.setAttribute("data-war-sheet", n), i ? c.setAttribute("nonce", i) : c.removeAttribute("nonce"), c.textContent = r, s || a.append(c), () => {
+		c.remove();
 	};
 }
-var O = [
+var P = [
 	"--war-color-surface",
 	"--war-color-on-surface",
 	"--war-color-primary",
@@ -296,12 +343,12 @@ var O = [
 	"--war-copy-toast-radius",
 	"--war-radius-md",
 	"--war-font-family"
-], k = class {
+], F = class {
 	target;
 	written = {};
 	options = {};
-	ownedThemeAttr = !1;
-	ownedDensityAttr = !1;
+	isOwnedThemeAttr = !1;
+	isOwnedDensityAttr = !1;
 	constructor(e, t = {}) {
 		this.target = e, this.apply(t);
 	}
@@ -309,12 +356,7 @@ var O = [
 		return { ...this.written };
 	}
 	apply(e) {
-		this.options = { ...e }, e.theme ? (this.target.setAttribute("data-theme", e.theme), this.target.setAttribute("data-war-theme", e.theme), this.ownedThemeAttr = !0) : this.ownedThemeAttr &&= (this.target.removeAttribute("data-theme"), this.target.removeAttribute("data-war-theme"), !1), e.density ? (this.target.setAttribute("data-war-density", e.density), this.ownedDensityAttr = !0) : this.ownedDensityAttr &&= (this.target.removeAttribute("data-war-density"), !1);
-		let t = {};
-		if (e.theme) {
-			let n = i[e.theme], r = f(this.target, (e) => p(e.getAttribute("data-war-theme")) ?? p(e.getAttribute("data-theme"))), a = r ? i[r] : i.light;
-			for (let [i, o] of Object.entries(n)) (e.theme !== r && o !== a[i] || !r && e.theme !== "light" && o !== a[i]) && (t[`--war-color-${i}`] = o);
-		}
+		let t = this.computeDesired(e);
 		if (e.brand) {
 			let n = y(e.brand);
 			Object.assign(t, n.tokens);
@@ -322,51 +364,28 @@ var O = [
 		if (e.palette && Object.assign(t, x(e.palette)), e.tokens) for (let [n, r] of Object.entries(e.tokens)) S.test(n) && r.trim() !== "" && (t[n] = r.trim());
 		let n = this.target.ownerDocument.defaultView, r = this.target.parentElement && n ? n.getComputedStyle(this.target.parentElement) : void 0;
 		for (let e of Object.keys(this.written)) e in t || (this.target.style.removeProperty(e), delete this.written[e]);
-		let a = {};
+		let i = {};
 		for (let [e, n] of Object.entries(t)) {
 			let t = r?.getPropertyValue(e).trim();
-			t && t === n ? e in this.written && (this.target.style.removeProperty(e), delete this.written[e]) : this.written[e] !== n && (this.target.style.setProperty(e, n), this.written[e] = n, a[e] = n);
+			t && t === n ? e in this.written && (this.target.style.removeProperty(e), delete this.written[e]) : this.written[e] !== n && (this.target.style.setProperty(e, n), this.written[e] = n, i[e] = n);
 		}
-		return a;
+		return i;
+	}
+	computeDesired(t) {
+		this.options = { ...t }, t.theme ? (this.target.setAttribute("data-theme", t.theme), this.target.setAttribute("data-war-theme", t.theme), this.isOwnedThemeAttr = !0) : this.isOwnedThemeAttr &&= (this.target.removeAttribute("data-theme"), this.target.removeAttribute("data-war-theme"), !1), t.density ? (this.target.setAttribute("data-war-density", t.density), this.isOwnedDensityAttr = !0) : this.isOwnedDensityAttr &&= (this.target.removeAttribute("data-war-density"), !1);
+		let n = {};
+		if (t.theme) {
+			let r = e[t.theme], i = f(this.target, (e) => p(e.getAttribute("data-war-theme")) ?? p(e.getAttribute("data-theme"))), a = i ? e[i] : e.light;
+			for (let [e, o] of Object.entries(r)) (t.theme !== i && o !== a[e] || !i && t.theme !== "light" && o !== a[e]) && (n[`--war-color-${e}`] = o);
+		}
+		return n;
 	}
 	inheritTo(e) {
-		return j(this.target, e, this.options.nonce);
+		return E(this.target, e, this.options.nonce);
 	}
 	dispose() {
 		for (let e of Object.keys(this.written)) this.target.style.removeProperty(e);
-		this.written = {}, this.ownedThemeAttr &&= (this.target.removeAttribute("data-theme"), this.target.removeAttribute("data-war-theme"), !1), this.ownedDensityAttr &&= (this.target.removeAttribute("data-war-density"), !1), this.options = {};
+		this.written = {}, this.isOwnedThemeAttr &&= (this.target.removeAttribute("data-theme"), this.target.removeAttribute("data-war-theme"), !1), this.isOwnedDensityAttr &&= (this.target.removeAttribute("data-war-density"), !1), this.options = {};
 	}
-}, A = 0;
-function j(e, t, n) {
-	let r = p(e.getAttribute("data-war-theme")) ?? p(e.getAttribute("data-theme")) ?? f(e, (e) => p(e.getAttribute("data-war-theme")) ?? p(e.getAttribute("data-theme"))), a = e.getAttribute("data-war-density") ?? e.getAttribute("data-density") ?? f(e, (e) => e.getAttribute("data-war-density") ?? e.getAttribute("data-density")), o = t.getAttribute("data-war-theme"), s = t.getAttribute("data-theme"), c = t.getAttribute("data-war-density");
-	r && (t.setAttribute("data-war-theme", r), t.setAttribute("data-theme", r)), a && t.setAttribute("data-war-density", a);
-	let l = {}, u = e.ownerDocument.defaultView, d = u ? u.getComputedStyle(e) : void 0, m = r ? i[r] : void 0;
-	if (m) for (let [e, t] of Object.entries(m)) {
-		let n = `--war-color-${e}`;
-		l[n] = d?.getPropertyValue(n).trim() || t;
-	}
-	for (let e of O) {
-		let t = d?.getPropertyValue(e).trim();
-		t && (l[e] = t);
-	}
-	A += 1;
-	let h = `p${A}`, g;
-	if (Object.keys(l).length > 0) {
-		t.setAttribute("data-war-portal", h);
-		let e = w(`[data-war-portal="${h}"]`, l);
-		g = D(t.ownerDocument, `war-portal-${h}`, e, n);
-	}
-	return () => {
-		g?.(), t.removeAttribute("data-war-portal"), o === null ? t.removeAttribute("data-war-theme") : t.setAttribute("data-war-theme", o), s === null ? t.removeAttribute("data-theme") : t.setAttribute("data-theme", s), c === null ? t.removeAttribute("data-war-density") : t.setAttribute("data-war-density", c);
-	};
-}
-function M(e = "light", t = ":root", r = {}) {
-	let i = r.components ?? !0, a = r.contrast ?? !0, o = n(e, t, {
-		components: !1,
-		contrast: a
-	});
-	if (!i) return o;
-	let s = l.filter((e) => e.default !== "").map((e) => `  ${e.name}: ${e.default};`), c = o.lastIndexOf("\n}");
-	return c === -1 ? o : `${o.slice(0, c)}\n${s.join("\n")}${o.slice(c)}`;
-}
-export { m as _, a, v as c, M as d, j as f, b as g, x as h, s as i, l, f as m, o as n, k as o, g as p, c as r, D as s, u as t, y as u, w as v };
+};
+export { a as _, u as a, w as c, x as d, b as f, s as g, c as h, O as i, g as l, o as m, j as n, y as o, m as p, E as r, v as s, F as t, f as u, l as v };

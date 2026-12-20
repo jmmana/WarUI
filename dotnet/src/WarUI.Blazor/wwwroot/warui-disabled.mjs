@@ -1,6 +1,6 @@
 import { r as e } from "./warui-lit.mjs";
 import { t } from "./warui-attributes.mjs";
-import { i as n } from "./warui-features.mjs";
+import { a as n } from "./warui-features.mjs";
 import { t as r } from "./warui-get-button-base.mjs";
 import { t as i } from "./warui-is-hard-disabled.mjs";
 // packages/components/dist/components/button/features/disabled.js

@@ -1,66 +1,76 @@
 import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
-import { n, o as r } from "./warui-paging.mjs";
+import { n, o as r } from "./warui-paging-pages.mjs";
 // packages/components/dist/components/data-list/features/pager.js
-function i(i, a) {
-	if (i.pagingMode !== "pages" || i.pagerPosition !== "both" && i.pagerPosition !== a) return t;
-	let o = i.getPageInfo(), s = i.pagerLabels ?? {}, c = i.pageSizeOptions ?? [
+function i(r, i) {
+	return r.showRangeSummary ? e`<span class="range-summary" role="status"
+        >${n({
+		from: i.from,
+		to: i.to,
+		total: i.total
+	}, r.rangeSummaryTemplate, r.groupLocale)}</span
+      >` : t;
+}
+function a(n, i) {
+	return r(i.page, i.pageCount, n.pagerMaxButtons).map((r) => r.type === "ellipsis" ? e`<span class="ellipsis" aria-hidden="true">…</span>` : e`<button
+            type="button"
+            aria-current=${r.current ? "page" : t}
+            aria-label=${`Page ${r.page}`}
+            @click=${() => n.goToPage(r.page)}
+          >
+            ${r.page}
+          </button>`);
+}
+function o(n, r, i) {
+	let a = n.pageSizeOptions ?? [
 		10,
 		20,
 		50,
 		100
 	];
-	return e`<nav
-    class="pager"
-    part="pager"
-    aria-label=${s.page ?? "Pagination"}
-  >
-    ${i.showRangeSummary ? e`<span class="range-summary" role="status"
-            >${n({
-		from: o.from,
-		to: o.to,
-		total: o.total
-	}, i.rangeSummaryTemplate, i.groupLocale)}</span
-          >` : t}
-    <button
-      type="button"
-      ?disabled=${o.page <= 1}
-      @click=${() => i.previousPage()}
-    >
-      ${s.previous ?? "Previous"}
-    </button>
-    ${r(o.page, o.pageCount, i.pagerMaxButtons).map((n) => n.type === "ellipsis" ? e`<span class="ellipsis" aria-hidden="true">…</span>` : e`<button
-              type="button"
-              aria-current=${n.current ? "page" : t}
-              aria-label=${`Page ${n.page}`}
-              @click=${() => i.goToPage(n.page)}
-            >
-              ${n.page}
-            </button>`)}
-    <button
-      type="button"
-      ?disabled=${o.page >= o.pageCount}
-      @click=${() => i.nextPage()}
-    >
-      ${s.next ?? "Next"}
-    </button>
-    ${i.showPageSizeSelector ? e`<label
-            >${s.pageSize ?? "Per page"}
-            <select
-              @change=${(e) => i.setPageSize(Number(e.target.value))}
-            >
-              ${c.map((t) => e`<option value=${t} ?selected=${t === o.pageSize}>${t}</option>`)}
-            </select></label
-          >` : t}
-    ${i.showPageJump ? e`<label
-            >${s.jump ?? "Go to page"}
+	return e`${n.showPageSizeSelector ? e`<label
+          >${i.pageSize ?? "Per page"}
+          <select
+            @change=${(e) => n.setPageSize(Number(e.target.value))}
+          >
+            ${a.map((t) => e`<option value=${t} ?selected=${t === r.pageSize}>${t}</option>`)}
+          </select></label
+        >` : t}
+    ${n.showPageJump ? e`<label
+            >${i.jump ?? "Go to page"}
             <input
               type="number"
               min="1"
-              max=${o.pageCount}
-              .value=${String(o.page)}
-              @change=${(e) => i.goToPage(Number(e.target.value))}
-          /></label>` : t}
+              max=${r.pageCount}
+              .value=${String(r.page)}
+              @change=${(e) => n.goToPage(Number(e.target.value))}
+          /></label>` : t}`;
+}
+function s(n, r) {
+	if (n.pagingMode !== "pages" || n.pagerPosition !== "both" && n.pagerPosition !== r) return t;
+	let s = n.getPageInfo(), c = n.pagerLabels ?? {};
+	return e`<nav
+    class="pager"
+    part="pager"
+    aria-label=${c.page ?? "Pagination"}
+  >
+    ${i(n, s)}
+    <button
+      type="button"
+      ?disabled=${s.page <= 1}
+      @click=${() => n.previousPage()}
+    >
+      ${c.previous ?? "Previous"}
+    </button>
+    ${a(n, s)}
+    <button
+      type="button"
+      ?disabled=${s.page >= s.pageCount}
+      @click=${() => n.nextPage()}
+    >
+      ${c.next ?? "Next"}
+    </button>
+    ${o(n, s, c)}
   </nav>`;
 }
-export { i as render };
+export { s as render };

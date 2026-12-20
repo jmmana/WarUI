@@ -1,4 +1,4 @@
-import { i as e } from "./warui-features.mjs";
+import { a as e } from "./warui-features.mjs";
 import { t } from "./warui-get-button-runtime.mjs";
 import { t as n } from "./warui-create-press-event.mjs";
 import { t as r } from "./warui-emit-veto.mjs";

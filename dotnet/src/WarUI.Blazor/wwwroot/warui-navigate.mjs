@@ -1,4 +1,4 @@
-import { i as e } from "./warui-features.mjs";
+import { a as e } from "./warui-features.mjs";
 // packages/components/dist/functions/misc/is-button-route-click.js
 function t(e, t, n) {
 	return !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && (!t || t === "_self") && n === void 0;

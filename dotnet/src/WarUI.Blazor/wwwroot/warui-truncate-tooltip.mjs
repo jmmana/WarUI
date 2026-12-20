@@ -1,6 +1,6 @@
 import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
-import { i as n } from "./warui-features.mjs";
+import { a as n } from "./warui-features.mjs";
 import { n as r, t as i } from "./warui-sync-described-by.mjs";
 import { t as a } from "./warui-get-button-runtime.mjs";
 import { t as o } from "./warui-get-slotted-label-text.mjs";

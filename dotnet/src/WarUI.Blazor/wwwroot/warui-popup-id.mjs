@@ -1,4 +1,4 @@
-import { i as e } from "./warui-features.mjs";
+import { a as e } from "./warui-features.mjs";
 // packages/components/dist/components/button/features/popup-id.js
 var t = /* @__PURE__ */ new WeakMap();
 async function n(e, t) {

@@ -1,4 +1,4 @@
-import { i as e } from "./warui-features.mjs";
+import { a as e } from "./warui-features.mjs";
 import { syncFormListeners as t } from "./warui-type.mjs";
 // packages/components/dist/components/button/features/submit-guard.js
 var n = /* @__PURE__ */ new WeakSet();

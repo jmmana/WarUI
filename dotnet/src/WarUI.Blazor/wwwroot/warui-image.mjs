@@ -1,6 +1,6 @@
 import { r as e } from "./warui-lit.mjs";
 import { a as t, t as n } from "./warui-lit-html.mjs";
-import { i as r } from "./warui-features.mjs";
+import { a as r } from "./warui-features.mjs";
 import { t as i } from "./warui-get-explicit-name.mjs";
 import { t as a } from "./warui-get-raw-label-text.mjs";
 // packages/components/dist/components/button/features/image.js

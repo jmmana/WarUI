@@ -1,6 +1,6 @@
 import { r as e } from "./warui-lit.mjs";
 import { t } from "./warui-attributes.mjs";
-import { i as n } from "./warui-features.mjs";
+import { a as n } from "./warui-features.mjs";
 import { i as r } from "./warui-variants.mjs";
 import { t as i } from "./warui-get-registered-intent.mjs";
 import { t as a } from "./warui-get-closest-option.mjs";

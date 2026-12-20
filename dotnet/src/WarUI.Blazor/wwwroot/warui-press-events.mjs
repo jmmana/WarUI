@@ -1,4 +1,4 @@
-import { i as e } from "./warui-features.mjs";
+import { a as e } from "./warui-features.mjs";
 import { t } from "./warui-emit-button-event.mjs";
 // packages/components/dist/components/button/features/press-events.js
 var n = {

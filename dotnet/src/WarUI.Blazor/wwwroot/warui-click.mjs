@@ -1,4 +1,4 @@
-import { i as e, n as t } from "./warui-features.mjs";
+import { a as e, n as t } from "./warui-features.mjs";
 import { t as n } from "./warui-apply-base-listeners.mjs";
 import { t as r } from "./warui-emit-button-event.mjs";
 import { t as i } from "./warui-get-button-base.mjs";

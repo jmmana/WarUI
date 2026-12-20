@@ -1,7 +1,7 @@
 import { r as e } from "./warui-lit.mjs";
 import { a as t, t as n } from "./warui-lit-html.mjs";
 import { t as r } from "./warui-attributes.mjs";
-import { i } from "./warui-features.mjs";
+import { a as i } from "./warui-features.mjs";
 import { t as a } from "./warui-get-button-base.mjs";
 import { n as o, t as s } from "./warui-sync-described-by.mjs";
 // packages/components/dist/components/button/features/description.js

@@ -1,5 +1,5 @@
 import { t as e } from "./warui-attributes.mjs";
-import { i as t, n } from "./warui-features.mjs";
+import { a as t, n } from "./warui-features.mjs";
 import { t as r } from "./warui-get-button-base.mjs";
 import { t as i } from "./warui-get-button-runtime.mjs";
 import { t as a } from "./warui-is-button-blocked.mjs";
