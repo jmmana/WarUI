@@ -16,7 +16,7 @@ export {
 const restored = new WeakSet<object>();
 
 /** Restores the stored layout, tab and address once for a tabs host. */
-export function restoreInitial(host: TabsHost, late = false): void {
+export function setInitialState(host: TabsHost, late = false): void {
   if (restored.has(host)) return;
   restored.add(host);
   host.restoreLayout();
@@ -31,7 +31,7 @@ export function restoreInitial(host: TabsHost, late = false): void {
 export function createController(host: TabsHost) {
   return {
     hostConnected(): void {
-      if (host.hasUpdated) restoreInitial(host, true);
+      if (host.hasUpdated) setInitialState(host, true);
     },
   };
 }

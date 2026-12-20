@@ -12,31 +12,33 @@ import { materialise, unload, retire, prepare, onPanelState, applyShared } from 
 import { resize, reveal, scrollList } from './tabs-overflow.js';
 import { TabsBaseBehavior1 } from './tabs-base-behavior-1.js';
 
+/** The persistence feature once loaded. */
+function getPersistence(host: TabsBaseBehavior1): typeof Persistence | undefined {
+  return getTabsHost(host).feature<typeof Persistence>('persistence');
+}
+
 /** Behavior group 2 of the tabs. */
 export class TabsBaseBehavior2 extends TabsBaseBehavior1 {
-  /** The persistence feature once loaded. */
-  protected persistence(): typeof Persistence | undefined { return this.feature<typeof Persistence>('persistence'); }
+  protected store(): Storage | undefined { return getPersistence(this)?.store(getTabsHost(this)); }
 
-  protected store(): Storage | undefined { return this.persistence()?.store(getTabsHost(this)); }
+  protected readJson<T>(key: string): T | undefined { return getPersistence(this)?.readJson<T>(getTabsHost(this), key); }
 
-  protected readJson<T>(key: string): T | undefined { return this.persistence()?.readJson<T>(getTabsHost(this), key); }
+  protected writeJson(key: string, value: unknown): void { getPersistence(this)?.writeJson(getTabsHost(this), key, value); }
 
-  protected writeJson(key: string, value: unknown): void { this.persistence()?.writeJson(getTabsHost(this), key, value); }
+  protected readStored(): string | undefined { return getPersistence(this)?.readStored(getTabsHost(this)); }
 
-  protected readStored(): string | undefined { return this.persistence()?.readStored(getTabsHost(this)); }
-
-  protected writeStored(value: string): void { this.persistence()?.writeStored(getTabsHost(this), value); }
+  protected writeStored(value: string): void { getPersistence(this)?.writeStored(getTabsHost(this), value); }
 
   /** Removes the stored tab, layout and form values. */
-  forget(): void { this.persistence()?.forget(getTabsHost(this)); }
+  forget(): void { getPersistence(this)?.forget(getTabsHost(this)); }
 
-  protected saveLayout(): void { this.persistence()?.saveLayout(getTabsHost(this)); }
+  protected saveLayout(): void { getPersistence(this)?.saveLayout(getTabsHost(this)); }
 
-  protected restoreLayout(): void { this.persistence()?.restoreLayout(getTabsHost(this)); }
+  protected restoreLayout(): void { getPersistence(this)?.restoreLayout(getTabsHost(this)); }
 
-  protected readAddress(): void { this.persistence()?.readAddress(getTabsHost(this)); }
+  protected readAddress(): void { getPersistence(this)?.readAddress(getTabsHost(this)); }
 
-  protected writeAddress(value: string): void { this.persistence()?.writeAddress(getTabsHost(this), value); }
+  protected writeAddress(value: string): void { getPersistence(this)?.writeAddress(getTabsHost(this), value); }
 
   /** Opens the tab holding the element with this id and focuses it. */
   openTarget(id: string): boolean { return openTarget(getTabsHost(this), id); }
