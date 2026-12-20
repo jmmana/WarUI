@@ -19,8 +19,6 @@ export class AlertStateBase extends WarElement {
 
   protected readonly failedImages = new WeakSet<HTMLImageElement>();
 
-  protected externalIndicator?: HTMLElement;
-
   protected get rules(): RulesController | undefined { return getRules(getAlertHost(this)); }
 
   protected get placer(): PlacementController | undefined { return getPlacer(getAlertHost(this)); }
@@ -28,12 +26,6 @@ export class AlertStateBase extends WarElement {
   protected appliedTokens: string[] = [];
 
   protected returnFocus: HTMLElement | null = null;
-
-  protected sizeObserver?: ResizeObserver;
-
-  protected sizeFrame = 0;
-
-  protected validated?: Element;
 
   protected pendingClose = false;
 

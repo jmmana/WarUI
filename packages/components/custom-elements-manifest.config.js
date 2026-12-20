@@ -2,7 +2,7 @@ import { internalClassesPlugin } from './manifest-internal-classes.js';
 
 export default {
   globs: ['src/**/*.ts'],
-  exclude: ['src/**/*.test.ts'],
+  exclude: ['src/**/*.test.ts', 'src/**/__fixtures__/**'],
   outdir: 'dist',
   litelement: true,
   packagejson: false,

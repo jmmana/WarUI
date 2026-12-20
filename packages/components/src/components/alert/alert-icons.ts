@@ -1,6 +1,6 @@
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { ALERT_ICONS, severityFor } from './severity.js';
+import { ALERT_ICONS } from './severity.js';
 import type { AlertHost } from './alert-host.js';
 import './alert-theming.js';
 import './alert-visibility.js';
@@ -66,42 +66,6 @@ export function syncIconListeners(host: AlertHost): void {
 /** Handles onIconSlot callback for WarAlert. */
 export function handleIconSlot(host: AlertHost): void {
   host.requestUpdate();
-}
-
-/** Executes syncIndicator for WarAlert. */
-export function syncIndicator(host: AlertHost): void {
-  const target =
-    host.isConnected && host.open && host.statusIndicator
-      ? host.target
-      : null;
-  if (!target) {
-    host.externalIndicator?.remove();
-    host.externalIndicator = undefined;
-    return;
-  }
-  if (!host.externalIndicator) {
-    const dot = target.ownerDocument.createElement('span');
-    dot.dataset.warAlertIndicator = '';
-    dot.style.cssText =
-      'display:inline-block;box-sizing:border-box;inline-size:.75rem;block-size:.75rem;border:1px solid currentColor;border-radius:50%;background:currentColor';
-    host.externalIndicator = dot;
-  }
-  const dot = host.externalIndicator;
-  const label =
-    typeof host.indicatorLabel === 'string' ? host.indicatorLabel.trim() : '';
-  dot.dataset.severity = host.effectiveSeverity;
-  dot.style.color = `var(--war-color-${severityFor(host.effectiveSeverity).tone})`;
-  dot.style.filter = host.monochrome ? 'grayscale(1)' : '';
-  if (label) {
-    dot.setAttribute('role', 'img');
-    dot.setAttribute('aria-label', label);
-    dot.removeAttribute('aria-hidden');
-  } else {
-    dot.removeAttribute('role');
-    dot.removeAttribute('aria-label');
-    dot.setAttribute('aria-hidden', 'true');
-  }
-  if (dot.parentNode !== target) target.append(dot);
 }
 
 /** Executes renderIcon for WarAlert. */
