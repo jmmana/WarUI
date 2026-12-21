@@ -1,10 +1,6 @@
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
-import {
-  accordionEnglish,
-  type WarAccordionMessages,
-  type WarAccordionMessageLocales,
-} from './accordion-messages.js';
+
 export type { TemplateResult as WarAccordionTemplateResult } from 'lit';
 import {
   html,
@@ -17,7 +13,6 @@ import { devWarn, WarUITestMode } from '../../base/dev-warn.js';
 import { WarElement } from '../../base/war-element.js';
 import { accordionItemStyles } from './accordion-styles.js';
 import { sanitizeHtml } from './sanitize.js';
-import type { WarAccordionHeaderTextOverflow } from './accordion-intl.js';
 
 export type {
   WarAccordionItemSubtitlePosition,
@@ -47,6 +42,7 @@ import type {
   WarAccordionLoader,
   WarAccordionContentRenderer,
 } from './accordion-item-types.js';
+import { WarAccordionItemTextProps } from './accordion-item-props-text.js';
 
 let sequence = 0;
 const ownSlots = new Set([
@@ -76,153 +72,10 @@ const ownSlots = new Set([
  * @csspart panel - Panel region.
  * @fires war-accordion-item-toggle - Header activation, handled by the parent accordion.
  */
-export class WarAccordionItem extends WarElement {
-  static override properties = {
-    messageLocales: { attribute: false },
-    contentDir: { attribute: 'content-dir' },
-    countText: { attribute: false },
-    headerTextOverflow: { attribute: 'header-text-overflow', reflect: true },
-    headerMaxLines: { type: Number, attribute: 'header-max-lines' },
-    idPrefix: { attribute: 'id-prefix' },
-    position: { type: Number },
-    setSize: { type: Number },
-    headerWrap: { attribute: 'header-wrap', reflect: true },
-    regionLabel: {},
-    toggleLabel: {},
-    regionRole: { type: Boolean },
-    messages: { attribute: false },
-    headerTabIndex: { type: Number, attribute: false },
-    hiddenUntilFound: { type: Boolean, attribute: 'hidden-until-found' },
-    dragHandle: { type: Boolean, attribute: 'drag-handle' },
-    grabbed: { type: Boolean, reflect: true },
-    sticky: { type: Boolean, reflect: true },
-    instant: { type: Boolean },
-    testIdsEnabled: { attribute: false },
-    testIdPrefix: { attribute: 'test-id-prefix' },
-    testId: { attribute: 'test-id' },
-    errorCount: { type: Number, attribute: 'error-count', reflect: true },
-    selectionMode: { attribute: false },
-    selected: { type: Boolean, reflect: true },
-    selectable: {
-      converter: (v: string | null) => v !== 'false',
-      attribute: 'selectable',
-    },
-    selectionPosition: { attribute: false },
-    selectLabel: { attribute: false },
-    handleLabel: { attribute: false },
-    keepMounted: {
-      converter: (v: string | null) => v !== 'false',
-      attribute: 'keep-mounted',
-    },
-    value: { type: String, reflect: true },
-    header: { type: String },
-    subtitle: { type: String },
-    content: { type: String },
-    footer: { type: String },
-    expanded: { type: Boolean, reflect: true },
-    defaultOpen: { type: Boolean, attribute: 'default-open' },
-    disabled: { type: Boolean, reflect: true },
-    locked: { type: Boolean, reflect: true },
-    readOnly: { type: Boolean, attribute: 'readonly', reflect: true },
-    headingLevel: { type: Number, attribute: 'heading-level' },
-    subtitlePosition: { type: String, attribute: 'subtitle-position' },
-    iconPosition: { type: String, attribute: 'icon-position' },
-    indicatorPosition: { type: String, attribute: 'indicator-position' },
-    iconDecorative: { attribute: 'icon-decorative' },
-    footerAlign: { type: String, attribute: 'footer-align' },
-    showFooterDivider: { type: Boolean, attribute: 'show-footer-divider' },
-    trigger: { type: String },
-    triggerElement: { attribute: false },
-    toggleIgnoreSelector: { type: String, attribute: 'toggle-ignore-selector' },
-    triggerZone: { type: String, attribute: 'trigger-zone' },
-    hoverDelay: { type: Number, attribute: 'hover-delay' },
-    duration: { type: Number },
-    easing: { type: String },
-    accent: { type: String, reflect: true },
-    ready: { type: Boolean, reflect: true },
-    mount: { type: String },
-    animationStrategy: {
-      type: String,
-      attribute: 'animation-strategy',
-      reflect: true,
-    },
-    contentRendering: { type: String, attribute: 'content-rendering' },
-    contentHtml: { attribute: 'content-html' },
-    loadingDelay: { type: Number, attribute: 'loading-delay' },
-    pending: { type: Boolean, reflect: true },
-    loadState: { state: true },
-    loaded: { state: true },
-    spinnerVisible: { state: true },
-  };
-  declare idPrefix: string;
-  declare position: number;
-  declare setSize: number;
-  declare messageLocales: WarAccordionMessageLocales;
-  declare contentDir: string;
-  declare countText: string;
-  declare headerTextOverflow: WarAccordionHeaderTextOverflow;
-  declare headerMaxLines: number;
-  declare headerWrap: 'wrap' | 'truncate';
-  declare regionLabel: string;
-  declare toggleLabel: string;
-  declare regionRole: boolean;
-  declare messages: WarAccordionMessages;
+export class WarAccordionItem extends WarAccordionItemTextProps {
   static override styles = [WarElement.styles, accordionItemStyles];
-
-  /** Stable identifier of the item; generated when omitted. */
-  declare value: string;
-  /** Header text, used when no header slot content is given. */
-  declare header: string;
-  /** Subtitle text, used when no subtitle slot content is given. */
-  declare subtitle: string;
-  /** Panel text, rendered as text and never as HTML. */
-  declare content: string;
-  /** Footer text, used when no footer slot content is given. */
-  declare footer: string;
-  /** Whether the panel is visible. */
-  declare expanded: boolean;
-  /** Opens the item when the accordion first reads it. */
-  declare defaultOpen: boolean;
-  /** Blocks user activation. */
-  declare disabled: boolean;
-  /** Set by the accordion when the open item cannot be collapsed. */
-  declare locked: boolean;
-  /** Stays focusable and readable but cannot be toggled by the user. */
-  declare readOnly: boolean;
-  /** ARIA heading level of the header. */
-  declare headingLevel: number;
-  declare subtitlePosition: WarAccordionItemSubtitlePosition;
-  declare iconPosition: WarAccordionItemIconPosition;
-  declare indicatorPosition: WarAccordionItemIndicatorPosition;
-  /** `"false"` exposes the icon to assistive technology. */
-  declare iconDecorative: 'true' | 'false';
-  declare footerAlign: WarAccordionItemFooterAlign;
-  declare showFooterDivider: boolean;
-  /** `dblclick` and `hover` change how a pointer toggles; keys always work. */
-  declare trigger: WarAccordionTrigger;
-  /** `indicator` makes only the indicator button toggle the item. */
-  declare toggleIgnoreSelector: string;
-  declare triggerElement?: HTMLElement;
-  declare triggerZone: WarAccordionTriggerZone;
-  /** Milliseconds a mouse must rest on the header in hover mode. */
-  declare hoverDelay: number;
-  /** Transition duration in ms for this item; overrides the accordion. */
-  declare duration?: number;
-  /** CSS easing for this item; overrides the accordion. */
-  declare easing?: string;
-  /** Status color of the item: `info`, `success`, `warning` or `danger`. */
-  declare accent: string;
-  /** Set after the first frame; transitions stay off until then. */
-  declare ready: boolean;
-  /**
-   * `eager` renders the panel up front, `lazy` on the first open and keeps it,
-   * `unmount` removes it again when the item closes.
-   */
-  declare mount: WarAccordionItemMount;
-  declare animationStrategy: 'height' | 'compositor';
   scrollIntoViewOnExpand = false;
   #animation?: Animation;
-  declare contentRendering?: 'eager' | 'lazy' | 'lazy-unmount';
   get isMounted(): boolean {
     return this.#mounted ?? false;
   }
@@ -261,8 +114,6 @@ export class WarAccordionItem extends WarElement {
     }
     this.requestUpdate();
   }
-  /** Untrusted HTML shown in the panel after sanitizing. */
-  declare contentHtml: string;
   /** Loads the panel text on first open. */
   loader?: WarAccordionLoader;
   /** Builds the panel content on demand. */
@@ -273,47 +124,8 @@ export class WarAccordionItem extends WarElement {
   renderIndicator?: WarAccordionSlotRenderer;
   /** Template cloned into the panel. */
   template?: HTMLTemplateElement;
-  /** Milliseconds to wait before the loading spinner appears. */
-  declare loadingDelay: number;
-  /** Set while an asynchronous guard decides on a toggle. */
-  declare pending: boolean;
-  declare loadState: WarAccordionLoadState;
-  declare protected loaded: string;
-  declare protected spinnerVisible: boolean;
-
-  declare headerTabIndex: number;
-  declare hiddenUntilFound: boolean;
-  declare dragHandle: boolean;
-  declare grabbed: boolean;
-  declare sticky: boolean;
-  /** Skips transitions for this item (test mode). */
-  declare instant: boolean;
-  declare testIdsEnabled: boolean;
-  declare testIdPrefix: string;
-  declare testId: string;
-  declare errorCount: number;
-  declare selectionMode: 'none' | 'single' | 'multiple';
-  declare selected: boolean;
-  declare selectable: boolean;
-  declare selectionPosition: 'start' | 'end';
-  declare selectLabel: string;
-  declare handleLabel: string;
-  declare keepMounted: boolean;
   constructor() {
     super();
-    this.idPrefix = '';
-    this.position = 0;
-    this.setSize = 0;
-    this.messageLocales = {};
-    this.contentDir = '';
-    this.countText = '';
-    this.headerTextOverflow = 'wrap';
-    this.headerMaxLines = 2;
-    this.headerWrap = 'wrap';
-    this.regionLabel = '';
-    this.toggleLabel = '';
-    this.regionRole = true;
-    this.messages = accordionEnglish;
     this.addEventListener('click', (event) => {
       const path = event.composedPath();
       if (path.find((node) => node instanceof WarAccordionItem) !== this)
@@ -336,54 +148,6 @@ export class WarAccordionItem extends WarElement {
         this.#click(event);
     });
     this.addEventListener('keydown', this.#customKey);
-    this.headerTabIndex = 0;
-    this.hiddenUntilFound = false;
-    this.dragHandle = false;
-    this.grabbed = false;
-    this.sticky = false;
-    this.instant = false;
-    this.testIdsEnabled = false;
-    this.testIdPrefix = 'war-accordion';
-    this.testId = '';
-    this.errorCount = 0;
-    this.selectionMode = 'none';
-    this.selected = false;
-    this.selectable = true;
-    this.selectionPosition = 'start';
-    this.selectLabel = '';
-    this.handleLabel = '';
-    this.keepMounted = true;
-    this.value = '';
-    this.header = '';
-    this.subtitle = '';
-    this.content = '';
-    this.footer = '';
-    this.expanded = false;
-    this.defaultOpen = false;
-    this.disabled = false;
-    this.locked = false;
-    this.readOnly = false;
-    this.headingLevel = 3;
-    this.subtitlePosition = 'below';
-    this.iconPosition = 'start';
-    this.indicatorPosition = 'end';
-    this.iconDecorative = 'true';
-    this.footerAlign = 'start';
-    this.showFooterDivider = false;
-    this.trigger = 'click';
-    this.triggerZone = 'header';
-    this.toggleIgnoreSelector = '';
-    this.hoverDelay = 150;
-    this.accent = '';
-    this.ready = false;
-    this.mount = 'eager';
-    this.animationStrategy = 'height';
-    this.contentHtml = '';
-    this.loadingDelay = 0;
-    this.pending = false;
-    this.loadState = 'idle';
-    this.loaded = '';
-    this.spinnerVisible = true;
   }
 
   #opened = false;
