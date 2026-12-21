@@ -14,20 +14,21 @@ interface PresetsHost {
   customOpen: boolean;
   applyPreset(id: string): void;
   getActivePreset(): string | undefined;
-  presetList(): WarDateTimePickerPreset[];
-  presetLabel(preset: WarDateTimePickerPreset): string;
-  presetContext(): Parameters<typeof resolvePreset>[1];
-  presetAllowed(range: { start: string; end: string }): boolean;
-  choosePreset(id: string): void;
-  previewPreset(range?: { start: string; end: string }): void;
+  getPresetList(): WarDateTimePickerPreset[];
+  getPresetLabel(preset: WarDateTimePickerPreset): string;
+  getPresetContext(): Parameters<typeof resolvePreset>[1];
+  isPresetAllowed(range: { start: string; end: string }): boolean;
+  handleChoosePreset(id: string): void;
+  handlePreviewPreset(range?: { start: string; end: string }): void;
   togglePinnedPreset(id: string): void;
   formatDay(day: string): string;
   text(key: string): string;
-  onPresetKey(event: KeyboardEvent): void;
+  handlePresetKey(event: KeyboardEvent): void;
 }
 
 const internal = (host: WarDateTimePicker) => host as unknown as PresetsHost;
 
+/** Renders the preset ranges list and dropdown. */
 export function render(host: WarDateTimePicker, slot?: string) {
   const self = internal(host);
   if (slot === 'dropdown') {
@@ -36,16 +37,16 @@ export function render(host: WarDateTimePicker, slot?: string) {
       <select
         @change=${(e: Event) => {
           const id = (e.target as HTMLSelectElement).value;
-          if (id) self.choosePreset(id);
+          if (id) self.handleChoosePreset(id);
         }}
       >
         <option value="">-</option>
         ${self
-          .presetList()
+          .getPresetList()
           .map(
             (preset) =>
               html`<option value=${preset.id} ?disabled=${preset.disabled}>
-                ${self.presetLabel(preset)}
+                ${self.getPresetLabel(preset)}
               </option>`,
           )}
       </select></label
@@ -57,10 +58,10 @@ export function render(host: WarDateTimePicker, slot?: string) {
     part="presets"
     role="group"
     aria-label=${self.text('presets')}
-    @keydown=${(e: KeyboardEvent) => self.onPresetKey(e)}
+    @keydown=${(e: KeyboardEvent) => self.handlePresetKey(e)}
   >
-    ${self.presetList().map((preset) => {
-      const range = resolvePreset(preset, self.presetContext());
+    ${self.getPresetList().map((preset) => {
+      const range = resolvePreset(preset, self.getPresetContext());
       const heading = preset.group !== group ? preset.group : undefined;
       group = preset.group;
       return html`${
@@ -72,23 +73,23 @@ export function render(host: WarDateTimePicker, slot?: string) {
           aria-pressed=${preset.id === active ? 'true' : 'false'}
           aria-keyshortcuts=${ifDefined(preset.key)}
           title=${ifDefined(preset.description)}
-          ?disabled=${self.locked || preset.disabled || !range || !self.presetAllowed(range)}
+          ?disabled=${self.locked || preset.disabled || !range || !self.isPresetAllowed(range)}
           @click=${() => {
-            self.choosePreset(preset.id);
+            self.handleChoosePreset(preset.id);
           }}
-          @pointerenter=${() => self.previewPreset(range)}
-          @pointerleave=${() => self.previewPreset(undefined)}
-          @focus=${() => self.previewPreset(range)}
-          @blur=${() => self.previewPreset(undefined)}
+          @pointerenter=${() => self.handlePreviewPreset(range)}
+          @pointerleave=${() => self.handlePreviewPreset(undefined)}
+          @focus=${() => self.handlePreviewPreset(range)}
+          @blur=${() => self.handlePreviewPreset(undefined)}
         >
-          ${host.presetTemplate ? host.presetTemplate(preset, range ?? undefined) : self.presetLabel(preset)}${
+          ${host.presetTemplate ? host.presetTemplate(preset, range ?? undefined) : self.getPresetLabel(preset)}${
             host.pinnablePresets
               ? html`<span
                   part="preset-pin"
                   role="button"
                   tabindex="0"
                   aria-pressed=${self.pinned.includes(preset.id) ? 'true' : 'false'}
-                  aria-label=${`Pin ${self.presetLabel(preset)}`}
+                  aria-label=${`Pin ${self.getPresetLabel(preset)}`}
                   @click=${(e: Event) => {
                     e.stopPropagation();
                     self.togglePinnedPreset(preset.id);
@@ -123,7 +124,7 @@ export function render(host: WarDateTimePicker, slot?: string) {
               part="preset-build"
               @click=${(event: Event) => {
                 const box = (event.target as HTMLElement).parentElement!;
-                self.choosePreset(
+                self.handleChoosePreset(
                   `last:${box.querySelector('input')!.value}:${box.querySelector('select')!.value}`,
                 );
               }}

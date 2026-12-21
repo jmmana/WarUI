@@ -130,6 +130,7 @@ export * from './range-perf.js';
 export * from './range-testing.js';
 export * from './range-devtools.js';
 export * from './range-hardening.js';
+export { getTelemetryFindings as telemetryFindings } from './range-hardening.js';
 export type {
   WarDateTimePickerCompareMode,
   WarDateTimePickerNamedRange,

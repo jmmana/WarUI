@@ -52,7 +52,7 @@ function r(r, i) {
                           aria-label="Comparison range"
                           .value=${r.compareValue ? `${a.formatDay(r.compareValue.start)}${r.rangeSeparator ?? " – "}${a.formatDay(r.compareValue.end)}` : ""}
                           @change=${(e) => {
-		a.commitCompareText(e.target.value);
+		a.handleCommitCompareText(e.target.value);
 	}}
                         />` : t}
                   <span part="compare-legend">

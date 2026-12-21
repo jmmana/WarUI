@@ -12,7 +12,7 @@ interface CompareHost {
   getComparisonSummary(): string | undefined;
   formatDay(day: string): string;
   emitCombined(reason: string): void;
-  commitCompareText(text: string): void;
+  handleCommitCompareText(text: string): void;
   moveRange(from: number, to: number): void;
   removeRange(index: number): void;
   applyCombined(): void;
@@ -22,6 +22,7 @@ interface CompareHost {
 
 const internal = (host: WarDateTimePicker) => host as unknown as CompareHost;
 
+/** Renders the comparison range inputs and summary. */
 export function render(host: WarDateTimePicker, slot?: string) {
   const self = internal(host);
   if (slot === 'comparison') {
@@ -87,7 +88,7 @@ export function render(host: WarDateTimePicker, slot?: string) {
                           aria-label="Comparison range"
                           .value=${host.compareValue ? `${self.formatDay(host.compareValue.start)}${host.rangeSeparator ?? ' – '}${self.formatDay(host.compareValue.end)}` : ''}
                           @change=${(e: Event) => {
-                            self.commitCompareText(
+                            self.handleCommitCompareText(
                               (e.target as HTMLInputElement).value,
                             );
                           }}

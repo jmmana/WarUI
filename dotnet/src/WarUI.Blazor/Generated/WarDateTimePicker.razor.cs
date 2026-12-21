@@ -24,506 +24,6 @@ public partial class WarDateTimePicker : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public JsonElement? Value { get; set; }
-    [Parameter] public JsonElement? DefaultValue { get; set; }
-    [Parameter] public string? ValueType { get; set; }
-    [Parameter] public JsonElement? EmitAs { get; set; }
-    [Parameter] public JsonElement? Mode { get; set; }
-    [Parameter] public bool? PlainValues { get; set; }
-    [Parameter] public string? IsoFormat { get; set; }
-    [Parameter] public string? IsoPrecision { get; set; }
-    [Parameter] public string? EpochUnit { get; set; }
-    [Parameter] public string? TimeZone { get; set; }
-    [Parameter] public string? Overlap { get; set; }
-    [Parameter] public string? Precision { get; set; }
-    [Parameter] public string? PrecisionMode { get; set; }
-    [Parameter] public JsonElement? MinuteStep { get; set; }
-    [Parameter] public JsonElement? Min { get; set; }
-    [Parameter] public JsonElement? Max { get; set; }
-    [Parameter] public string? OutOfRange { get; set; }
-    [Parameter] public string? CommitOn { get; set; }
-    [Parameter] public bool? NormalizeOnReceive { get; set; }
-    [Parameter] public JsonElement? Adapter { get; set; }
-    [Parameter] public JsonElement? ParseValue { get; set; }
-    [Parameter] public string? ValueFormat { get; set; }
-    [Parameter] public JsonElement? OpenOnFocus { get; set; }
-    [Parameter] public JsonElement? Mask { get; set; }
-    [Parameter] public JsonElement? Lenient { get; set; }
-    [Parameter] public JsonElement? PartialDateCompletion { get; set; }
-    [Parameter] public JsonElement? SerializeValue { get; set; }
-    [Parameter] public JsonElement? ReferenceDate { get; set; }
-    [Parameter] public string? DefaultTime { get; set; }
-    [Parameter] public bool? PreserveTimeOnDateChange { get; set; }
-    [Parameter] public JsonElement? IsEqual { get; set; }
-    [Parameter] public string? EqualityGranularity { get; set; }
-    [Parameter] public string? ExternalUpdatePolicy { get; set; }
-    [Parameter] public JsonElement? EmptyValue { get; set; }
-    [Parameter] public string? SubmitFormat { get; set; }
-    [Parameter] public string? EmptySubmit { get; set; }
-    [Parameter] public string? Name { get; set; }
-    [Parameter] public bool? Disabled { get; set; }
-    [Parameter] public bool? Readonly { get; set; }
-    [Parameter] public bool? Required { get; set; }
-    [Parameter] public bool? Clearable { get; set; }
-    [Parameter] public string? Label { get; set; }
-    [Parameter] public string? Description { get; set; }
-    [Parameter] public bool? Invalid { get; set; }
-    [Parameter] public string? Placeholder { get; set; }
-    [Parameter] public bool? DevWarnings { get; set; }
-    [Parameter] public JsonElement? Now { get; set; }
-    [Parameter] public string? Format { get; set; }
-    [Parameter] public bool? StrictFormat { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public string? HourCycle { get; set; }
-    [Parameter] public bool? ShowSeconds { get; set; }
-    [Parameter] public string? PeriodValue { get; set; }
-    [Parameter] public string? Display { get; set; }
-    [Parameter] public bool? Open { get; set; }
-    [Parameter] public string? Placement { get; set; }
-    [Parameter] public JsonElement? Flip { get; set; }
-    [Parameter] public JsonElement? FallbackPlacements { get; set; }
-    [Parameter] public string? FlipStrategy { get; set; }
-    [Parameter] public JsonElement? Shift { get; set; }
-    [Parameter] public JsonElement? LimitShift { get; set; }
-    [Parameter] public JsonElement? CollisionBoundary { get; set; }
-    [Parameter] public JsonElement? CollisionPadding { get; set; }
-    [Parameter] public bool? CloseOnSelect { get; set; }
-    [Parameter] public string? StartView { get; set; }
-    [Parameter] public string? MinView { get; set; }
-    [Parameter] public string? MaxView { get; set; }
-    [Parameter] public string? Variant { get; set; }
-    [Parameter] public double? MobileBreakpoint { get; set; }
-    [Parameter] public string? MobileQuery { get; set; }
-    [Parameter] public bool? UseNativeOnMobile { get; set; }
-    [Parameter] public string? DatetimeLayout { get; set; }
-    [Parameter] public JsonElement? AllowedModes { get; set; }
-    [Parameter] public string? CommitMode { get; set; }
-    [Parameter] public string? WeekNumbering { get; set; }
-    [Parameter] public bool? ShowWeekNumbers { get; set; }
-    [Parameter] public JsonElement? ViewDate { get; set; }
-    [Parameter] public string? MonthFormat { get; set; }
-    [Parameter] public string? MonthValueAnchor { get; set; }
-    [Parameter] public string? YearValueAnchor { get; set; }
-    [Parameter] public string? DecadeValueAnchor { get; set; }
-    [Parameter] public string? PrevLabel { get; set; }
-    [Parameter] public string? NextLabel { get; set; }
-    [Parameter] public JsonElement? Today { get; set; }
-    [Parameter] public bool? ShowTodayIndicator { get; set; }
-    [Parameter] public string? TodayLabel { get; set; }
-    [Parameter] public bool? ShowAdjacentDays { get; set; }
-    [Parameter] public bool? SelectAdjacentDays { get; set; }
-    [Parameter] public bool? NavigateOnAdjacentSelect { get; set; }
-    [Parameter] public JsonElement? FirstDayOfWeek { get; set; }
-    [Parameter] public JsonElement? WeekInfoProvider { get; set; }
-    [Parameter] public string? WeekdayFormat { get; set; }
-    [Parameter] public JsonElement? WeekdayFormatter { get; set; }
-    [Parameter] public bool? ShowWeekdayHeader { get; set; }
-    [Parameter] public bool? FixedWeeks { get; set; }
-    [Parameter] public string? WeekNumberMode { get; set; }
-    [Parameter] public string? WeekNumberHeaderLabel { get; set; }
-    [Parameter] public JsonElement? WeekNumberFn { get; set; }
-    [Parameter] public bool? SelectWeekOnWeekNumberClick { get; set; }
-    [Parameter] public JsonElement? WeekStartsOn { get; set; }
-    [Parameter] public JsonElement? MinimalDaysInFirstWeek { get; set; }
-    [Parameter] public double? FiscalYearStartMonth { get; set; }
-    [Parameter] public double? YearsPerPage { get; set; }
-    [Parameter] public JsonElement? QuarterLabelFormatter { get; set; }
-    [Parameter] public JsonElement? DecadeLabelFormatter { get; set; }
-    [Parameter] public double? SecondStep { get; set; }
-    [Parameter] public double? HourStep { get; set; }
-    [Parameter] public JsonElement? ShowMilliseconds { get; set; }
-    [Parameter] public double? MillisecondStep { get; set; }
-    [Parameter] public JsonElement? StepRounding { get; set; }
-    [Parameter] public JsonElement? ShowNowButton { get; set; }
-    [Parameter] public string? NowLabel { get; set; }
-    [Parameter] public string? NowRounding { get; set; }
-    [Parameter] public JsonElement? TimeView { get; set; }
-    [Parameter] public JsonElement? DisabledHours { get; set; }
-    [Parameter] public JsonElement? DisabledMinutes { get; set; }
-    [Parameter] public JsonElement? DisabledSeconds { get; set; }
-    [Parameter] public string? ConstraintPreset { get; set; }
-    [Parameter] public JsonElement? PresetOverrides { get; set; }
-    [Parameter] public JsonElement? AllowOvernight { get; set; }
-    [Parameter] public string? OvernightListOrder { get; set; }
-    [Parameter] public JsonElement? TimeValidators { get; set; }
-    [Parameter] public JsonElement? StopOnFirstError { get; set; }
-    [Parameter] public JsonElement? AsyncTimeValidator { get; set; }
-    [Parameter] public double? AsyncDebounce { get; set; }
-    [Parameter] public string? AsyncFailure { get; set; }
-    [Parameter] public string? SubmitWhilePending { get; set; }
-    [Parameter] public JsonElement? LinkedTo { get; set; }
-    [Parameter] public JsonElement? MinDuration { get; set; }
-    [Parameter] public JsonElement? MaxDuration { get; set; }
-    [Parameter] public JsonElement? AutoAdjustEnd { get; set; }
-    [Parameter] public JsonElement? RelativeRefreshInterval { get; set; }
-    [Parameter] public string? DisabledOptionMode { get; set; }
-    [Parameter] public string? EmptyListMessage { get; set; }
-    [Parameter] public JsonElement? TimeSelections { get; set; }
-    [Parameter] public JsonElement? TimeMultiple { get; set; }
-    [Parameter] public JsonElement? SlotRange { get; set; }
-    [Parameter] public JsonElement? Formatter { get; set; }
-    [Parameter] public JsonElement? Parser { get; set; }
-    [Parameter] public JsonElement? TimeViews { get; set; }
-    [Parameter] public bool? ShowViewToggle { get; set; }
-    [Parameter] public bool? TimeViewControlled { get; set; }
-    [Parameter] public JsonElement? RenderSlot { get; set; }
-    [Parameter] public JsonElement? SlotClassName { get; set; }
-    [Parameter] public JsonElement? GetOptionLabel { get; set; }
-    [Parameter] public JsonElement? SlotMeta { get; set; }
-    [Parameter] public double? TypeaheadTimeout { get; set; }
-    [Parameter] public double? PageSize { get; set; }
-    [Parameter] public bool? WrapNavigation { get; set; }
-    [Parameter] public bool? ClockAutoAdvance { get; set; }
-    [Parameter] public bool? ClockInnerRing { get; set; }
-    [Parameter] public bool? ClockDrag { get; set; }
-    [Parameter] public string? DragSnap { get; set; }
-    [Parameter] public double? StepperRepeatDelay { get; set; }
-    [Parameter] public double? StepperRepeatRate { get; set; }
-    [Parameter] public bool? StepperWrap { get; set; }
-    [Parameter] public bool? StepperCarry { get; set; }
-    [Parameter] public string? NowTimeZone { get; set; }
-    [Parameter] public string? Separator { get; set; }
-    [Parameter] public JsonElement? ParseSeparators { get; set; }
-    [Parameter] public JsonElement? MeridiemLabels { get; set; }
-    [Parameter] public JsonElement? MeridiemParseAliases { get; set; }
-    [Parameter] public string? MeridiemPosition { get; set; }
-    [Parameter] public string? EditFormat { get; set; }
-    [Parameter] public JsonElement? ParseAnyDigits { get; set; }
-    [Parameter] public string? NowFallback { get; set; }
-    [Parameter] public double? ListInterval { get; set; }
-    [Parameter] public string? ListStart { get; set; }
-    [Parameter] public string? ListEnd { get; set; }
-    [Parameter] public string? DurationFrom { get; set; }
-    [Parameter] public string? TimePanelPosition { get; set; }
-    [Parameter] public JsonElement? ShowChips { get; set; }
-    [Parameter] public JsonElement? ChipLimit { get; set; }
-    [Parameter] public JsonElement? ChipText { get; set; }
-    [Parameter] public bool? AutoAdvanceToTime { get; set; }
-    [Parameter] public bool? ShowInput { get; set; }
-    [Parameter] public string? MobilePresentation { get; set; }
-    [Parameter] public JsonElement? ShowModeSwitcher { get; set; }
-    [Parameter] public string? CoerceOnModeChange { get; set; }
-    [Parameter] public bool? AllowTyping { get; set; }
-    [Parameter] public string? InputMode { get; set; }
-    [Parameter] public string? FormatHint { get; set; }
-    [Parameter] public bool? ShowFormatHint { get; set; }
-    [Parameter] public string? HintPosition { get; set; }
-    [Parameter] public string? ClearButtonVisibility { get; set; }
-    [Parameter] public string? ClearButtonLabel { get; set; }
-    [Parameter] public bool? AutoAdvance { get; set; }
-    [Parameter] public bool? TabNavigatesSegments { get; set; }
-    [Parameter] public bool? SeparatorAdvances { get; set; }
-    [Parameter] public string? SegmentWrap { get; set; }
-    [Parameter] public JsonElement? PageStep { get; set; }
-    [Parameter] public string? SnapTypedToStep { get; set; }
-    [Parameter] public string? ClearAllShortcut { get; set; }
-    [Parameter] public bool? AllowPartialOnBlur { get; set; }
-    [Parameter] public JsonElement? ParseFormats { get; set; }
-    [Parameter] public JsonElement? Parse { get; set; }
-    [Parameter] public string? TwoDigitYear { get; set; }
-    [Parameter] public double? TwoDigitYearPivot { get; set; }
-    [Parameter] public JsonElement? YearWindow { get; set; }
-    [Parameter] public string? PasteMode { get; set; }
-    [Parameter] public bool? InputEditable { get; set; }
-    [Parameter] public bool? OpenOnInputClick { get; set; }
-    [Parameter] public bool? OpenOnKey { get; set; }
-    [Parameter] public JsonElement? CommitTriggers { get; set; }
-    [Parameter] public string? InvalidOnBlur { get; set; }
-    [Parameter] public string? ErrorMessage { get; set; }
-    [Parameter] public bool? EscapeReverts { get; set; }
-    [Parameter] public string? InputModeHint { get; set; }
-    [Parameter] public string? EnterKeyHint { get; set; }
-    [Parameter] public string? Autocomplete { get; set; }
-    [Parameter] public bool? Announce { get; set; }
-    [Parameter] public JsonElement? AnnouncementMessages { get; set; }
-    [Parameter] public string? LiveRegionPoliteness { get; set; }
-    [Parameter] public string? AnnounceVerbosity { get; set; }
-    [Parameter] public string? FiscalYearLabel { get; set; }
-    [Parameter] public JsonElement? AriaLabels { get; set; }
-    [Parameter] public string? MinTime { get; set; }
-    [Parameter] public string? MaxTime { get; set; }
-    [Parameter] public string? MinDateTime { get; set; }
-    [Parameter] public string? MaxDateTime { get; set; }
-    [Parameter] public JsonElement? DisabledTimes { get; set; }
-    [Parameter] public JsonElement? IsTimeDisabled { get; set; }
-    [Parameter] public JsonElement? DisablePast { get; set; }
-    [Parameter] public JsonElement? DisableFuture { get; set; }
-    [Parameter] public JsonElement? EnabledDates { get; set; }
-    [Parameter] public JsonElement? ClampDisabled { get; set; }
-    [Parameter] public JsonElement? ShowDisabledReason { get; set; }
-    [Parameter] public JsonElement? Shorthand { get; set; }
-    [Parameter] public JsonElement? Shorthands { get; set; }
-    [Parameter] public JsonElement? FormatStyle { get; set; }
-    [Parameter] public JsonElement? FormatValue { get; set; }
-    [Parameter] public JsonElement? HeaderFormats { get; set; }
-    [Parameter] public string? ZoneDisplay { get; set; }
-    [Parameter] public string? DisplayTimeZone { get; set; }
-    [Parameter] public string? ValueTimeZone { get; set; }
-    [Parameter] public JsonElement? ValueMode { get; set; }
-    [Parameter] public JsonElement? TimeZoneFallback { get; set; }
-    [Parameter] public JsonElement? ShowOffsetLabel { get; set; }
-    [Parameter] public JsonElement? OffsetLabelFormat { get; set; }
-    [Parameter] public JsonElement? ShowZoneSelector { get; set; }
-    [Parameter] public JsonElement? ZoneChoices { get; set; }
-    [Parameter] public JsonElement? ZoneSearch { get; set; }
-    [Parameter] public string? ZoneGroupBy { get; set; }
-    [Parameter] public JsonElement? ZoneLabelFormatter { get; set; }
-    [Parameter] public string? ZoneChangePolicy { get; set; }
-    [Parameter] public string? GapPolicy { get; set; }
-    [Parameter] public string? OverlapPolicy { get; set; }
-    [Parameter] public JsonElement? PreserveInboundFormat { get; set; }
-    [Parameter] public JsonElement? AllowZoneInInput { get; set; }
-    [Parameter] public JsonElement? AbbreviationMap { get; set; }
-    [Parameter] public JsonElement? TimeZoneProvider { get; set; }
-    [Parameter] public string? OffsetLabelRounding { get; set; }
-    [Parameter] public JsonElement? AnnounceAdjustments { get; set; }
-    [Parameter] public string? AnnouncementVerbosity { get; set; }
-    [Parameter] public JsonElement? ZoneMessages { get; set; }
-    [Parameter] public JsonElement? ParsePreview { get; set; }
-    [Parameter] public JsonElement? PopupOffset { get; set; }
-    [Parameter] public JsonElement? KeepOnOutside { get; set; }
-    [Parameter] public JsonElement? KeepOnEscape { get; set; }
-    [Parameter] public string? OutsideIgnore { get; set; }
-    [Parameter] public JsonElement? CloseOnTabOut { get; set; }
-    [Parameter] public JsonElement? NoReturnFocus { get; set; }
-    [Parameter] public string? ScrollPolicy { get; set; }
-    [Parameter] public string? PopupAnimation { get; set; }
-    [Parameter] public JsonElement? ModalPopup { get; set; }
-    [Parameter] public string? PopupType { get; set; }
-    [Parameter] public string? DialogLabel { get; set; }
-    [Parameter] public JsonElement? ClockStep { get; set; }
-    [Parameter] public string? ClockView { get; set; }
-    [Parameter] public JsonElement? AutoSwitchView { get; set; }
-    [Parameter] public string? ClockAccessibleMode { get; set; }
-    [Parameter] public JsonElement? ShowInputModeToggle { get; set; }
-    [Parameter] public string? ClockInputMode { get; set; }
-    [Parameter] public string? ClockAriaLabel { get; set; }
-    [Parameter] public JsonElement? ShowSteppers { get; set; }
-    [Parameter] public string? PointerCommit { get; set; }
-    [Parameter] public JsonElement? PointerCancel { get; set; }
-    [Parameter] public JsonElement? DialHitRadius { get; set; }
-    [Parameter] public JsonElement? TargetSize { get; set; }
-    [Parameter] public JsonElement? ScrollPadding { get; set; }
-    [Parameter] public string? PopupCollision { get; set; }
-    [Parameter] public string? ForcedColorsAdjust { get; set; }
-    [Parameter] public JsonElement? HighContrastTheme { get; set; }
-    [Parameter] public JsonElement? StateIndicators { get; set; }
-    [Parameter] public JsonElement? ShowCurrentTimeMarker { get; set; }
-    [Parameter] public string? PopupLayout { get; set; }
-    [Parameter] public string? SegmentDirection { get; set; }
-    [Parameter] public JsonElement? DayPeriodLabels { get; set; }
-    [Parameter] public string? SegmentNavigation { get; set; }
-    [Parameter] public JsonElement? SelectOnFocus { get; set; }
-    [Parameter] public string? ColumnOrder { get; set; }
-    [Parameter] public JsonElement? Icons { get; set; }
-    [Parameter] public JsonElement? RenderActionBar { get; set; }
-    [Parameter] public JsonElement? ShowColumnHeaders { get; set; }
-    [Parameter] public JsonElement? ColumnLabels { get; set; }
-    [Parameter] public JsonElement? ShowTriggerIcon { get; set; }
-    [Parameter] public string? TriggerAriaLabel { get; set; }
-    [Parameter] public JsonElement? FocusTrap { get; set; }
-    [Parameter] public string? WhenAnchorHidden { get; set; }
-    [Parameter] public JsonElement? EditorMode { get; set; }
-    [Parameter] public JsonElement? CommitOnTab { get; set; }
-    [Parameter] public string? EscapeAction { get; set; }
-    [Parameter] public JsonElement? OpenOnEditStart { get; set; }
-    [Parameter] public JsonElement? MapErrors { get; set; }
-    [Parameter] public string? TextDir { get; set; }
-    [Parameter] public JsonElement? WeekStrip { get; set; }
-    [Parameter] public JsonElement? FocusRingWidth { get; set; }
-    [Parameter] public JsonElement? FocusRingOffset { get; set; }
-    [Parameter] public JsonElement? HighContrast { get; set; }
-    [Parameter] public string? DirectionSource { get; set; }
-    [Parameter] public JsonElement? ObserveDirection { get; set; }
-    [Parameter] public JsonElement? BidiIsolation { get; set; }
-    [Parameter] public string? InputDir { get; set; }
-    [Parameter] public JsonElement? Comparison { get; set; }
-    [Parameter] public string? ComparisonMode { get; set; }
-    [Parameter] public string? ComparisonAlign { get; set; }
-    [Parameter] public JsonElement? ComparisonValue { get; set; }
-    [Parameter] public string? ComparisonLabel { get; set; }
-    [Parameter] public string? ComparisonInputLayout { get; set; }
-    [Parameter] public string? ComparisonSeparator { get; set; }
-    [Parameter] public JsonElement? Backdrop { get; set; }
-    [Parameter] public JsonElement? CloseOnBackdropClick { get; set; }
-    [Parameter] public JsonElement? ZIndex { get; set; }
-    [Parameter] public JsonElement? ShowArrow { get; set; }
-    [Parameter] public JsonElement? ArrowSize { get; set; }
-    [Parameter] public JsonElement? MaxPopupHeight { get; set; }
-    [Parameter] public string? PositionTarget { get; set; }
-    [Parameter] public string? ResizeBehavior { get; set; }
-    [Parameter] public JsonElement? ReversePolicy { get; set; }
-    [Parameter] public JsonElement? ValueShape { get; set; }
-    [Parameter] public JsonElement? EndBoundary { get; set; }
-    [Parameter] public JsonElement? RangeAdapter { get; set; }
-    [Parameter] public JsonElement? FormatRangeValue { get; set; }
-    [Parameter] public JsonElement? ParseRangeValue { get; set; }
-    [Parameter] public JsonElement? TouchDragDelay { get; set; }
-    [Parameter] public JsonElement? AutoNavigateDelay { get; set; }
-    [Parameter] public string? NavigationAnimation { get; set; }
-    [Parameter] public JsonElement? RangeGranularity { get; set; }
-    [Parameter] public JsonElement? CustomPeriods { get; set; }
-    [Parameter] public JsonElement? RetailCalendar { get; set; }
-    [Parameter] public JsonElement? SinglePeriod { get; set; }
-    [Parameter] public JsonElement? MinPeriods { get; set; }
-    [Parameter] public JsonElement? MaxPeriods { get; set; }
-    [Parameter] public JsonElement? ShowRangeTime { get; set; }
-    [Parameter] public JsonElement? StartTimeEnabled { get; set; }
-    [Parameter] public JsonElement? EndTimeEnabled { get; set; }
-    [Parameter] public JsonElement? TimeRequired { get; set; }
-    [Parameter] public JsonElement? RangeTimePrecision { get; set; }
-    [Parameter] public string? RangeTimeLayout { get; set; }
-    [Parameter] public JsonElement? AllDay { get; set; }
-    [Parameter] public JsonElement? ShowAllDayToggle { get; set; }
-    [Parameter] public string? RangeMinTime { get; set; }
-    [Parameter] public string? RangeMaxTime { get; set; }
-    [Parameter] public JsonElement? ShowDuration { get; set; }
-    [Parameter] public JsonElement? RangeTimeOnly { get; set; }
-    [Parameter] public JsonElement? ShowTimeZoneLabel { get; set; }
-    [Parameter] public string? DstGapPolicy { get; set; }
-    [Parameter] public JsonElement? DisabledRangeTime { get; set; }
-    [Parameter] public JsonElement? TimePresets { get; set; }
-    [Parameter] public string? NowTime { get; set; }
-    [Parameter] public string? MinRelative { get; set; }
-    [Parameter] public string? MaxRelative { get; set; }
-    [Parameter] public JsonElement? SpanExcludesDisabled { get; set; }
-    [Parameter] public JsonElement? MinSpanFor { get; set; }
-    [Parameter] public JsonElement? MaxSpanFor { get; set; }
-    [Parameter] public JsonElement? ValidateOn { get; set; }
-    [Parameter] public JsonElement? ErrorDisplay { get; set; }
-    [Parameter] public JsonElement? MessageResolver { get; set; }
-    [Parameter] public JsonElement? SkipDisabledOnArrow { get; set; }
-    [Parameter] public string? PresetInvalidBehavior { get; set; }
-    [Parameter] public string? PresetPlacement { get; set; }
-    [Parameter] public JsonElement? PresetBreakpoint { get; set; }
-    [Parameter] public string? PresetDropdownLabel { get; set; }
-    [Parameter] public JsonElement? PresetPreview { get; set; }
-    [Parameter] public JsonElement? PresetTemplate { get; set; }
-    [Parameter] public JsonElement? RecentPresets { get; set; }
-    [Parameter] public JsonElement? RecentLimit { get; set; }
-    [Parameter] public JsonElement? PinnablePresets { get; set; }
-    [Parameter] public string? PresetStorage { get; set; }
-    [Parameter] public JsonElement? CompareEnabled { get; set; }
-    [Parameter] public JsonElement? CompareMode { get; set; }
-    [Parameter] public JsonElement? CompareValue { get; set; }
-    [Parameter] public JsonElement? CompareLockLength { get; set; }
-    [Parameter] public JsonElement? CompareResolver { get; set; }
-    [Parameter] public JsonElement? ShowCompareToggle { get; set; }
-    [Parameter] public JsonElement? MultipleRanges { get; set; }
-    [Parameter] public JsonElement? MaxRanges { get; set; }
-    [Parameter] public JsonElement? RangeOverlapPolicy { get; set; }
-    [Parameter] public JsonElement? Ranges { get; set; }
-    [Parameter] public JsonElement? RangePatterns { get; set; }
-    [Parameter] public JsonElement? CombinedApply { get; set; }
-    [Parameter] public string? SharedKey { get; set; }
-    [Parameter] public JsonElement? DayMeta { get; set; }
-    [Parameter] public JsonElement? DayMetaResolver { get; set; }
-    [Parameter] public JsonElement? Holidays { get; set; }
-    [Parameter] public JsonElement? HolidayProvider { get; set; }
-    [Parameter] public string? HolidayDisplay { get; set; }
-    [Parameter] public JsonElement? DisableHolidays { get; set; }
-    [Parameter] public JsonElement? DayCategories { get; set; }
-    [Parameter] public JsonElement? ShowLegend { get; set; }
-    [Parameter] public string? LegendPosition { get; set; }
-    [Parameter] public JsonElement? DayTooltip { get; set; }
-    [Parameter] public JsonElement? TooltipDelay { get; set; }
-    [Parameter] public JsonElement? TooltipTemplate { get; set; }
-    [Parameter] public JsonElement? TooltipLoader { get; set; }
-    [Parameter] public JsonElement? AnnotationAnnouncement { get; set; }
-    [Parameter] public JsonElement? MonthCaptionTemplate { get; set; }
-    [Parameter] public JsonElement? MonthFooterTemplate { get; set; }
-    [Parameter] public JsonElement? WeekdayHeaderTemplate { get; set; }
-    [Parameter] public JsonElement? FooterTemplate { get; set; }
-    [Parameter] public JsonElement? Heatmap { get; set; }
-    [Parameter] public string? AnnotationPlacement { get; set; }
-    [Parameter] public JsonElement? DayMetaLoader { get; set; }
-    [Parameter] public string? MetaLoadingDisplay { get; set; }
-    [Parameter] public string? InitialFocus { get; set; }
-    [Parameter] public JsonElement? FocusOnOpen { get; set; }
-    [Parameter] public JsonElement? ShowKeyboardPreview { get; set; }
-    [Parameter] public string? EscapeBehavior { get; set; }
-    [Parameter] public JsonElement? CrossOffset { get; set; }
-    [Parameter] public JsonElement? DisablePortal { get; set; }
-    [Parameter] public string? PositionStrategy { get; set; }
-    [Parameter] public JsonElement? RepositionOnResize { get; set; }
-    [Parameter] public JsonElement? LayerZIndex { get; set; }
-    [Parameter] public JsonElement? ConfirmDiscard { get; set; }
-    [Parameter] public string? MountStrategy { get; set; }
-    [Parameter] public JsonElement? DayRenderKey { get; set; }
-    [Parameter] public string? StartName { get; set; }
-    [Parameter] public string? EndName { get; set; }
-    [Parameter] public JsonElement? KeywordTokens { get; set; }
-    [Parameter] public JsonElement? HistoryLimit { get; set; }
-    [Parameter] public JsonElement? ShiftExtend { get; set; }
-    [Parameter] public JsonElement? SanitizeInput { get; set; }
-    [Parameter] public string? AmbiguityMode { get; set; }
-    [Parameter] public JsonElement? IconMirror { get; set; }
-    [Parameter] public string? TodayTimeZone { get; set; }
-    [Parameter] public JsonElement? Haptics { get; set; }
-    [Parameter] public string? RestoreFocus { get; set; }
-    [Parameter] public JsonElement? DayDescriptionFormatter { get; set; }
-    [Parameter] public string? InRangeLabel { get; set; }
-    [Parameter] public string? Contrast { get; set; }
-    [Parameter] public string? TouchTargetMode { get; set; }
-    [Parameter] public string? PreviewDescriptionTemplate { get; set; }
-    [Parameter] public string? AdjustMode { get; set; }
-    [Parameter] public string? ShiftExtendMode { get; set; }
-    [Parameter] public JsonElement? EdgeDrag { get; set; }
-    [Parameter] public JsonElement? RangeAnnouncements { get; set; }
-    [Parameter] public JsonElement? FormatAnnouncement { get; set; }
-    [Parameter] public JsonElement? ReselectMode { get; set; }
-    [Parameter] public JsonElement? ActiveEdgeAdvance { get; set; }
-    [Parameter] public JsonElement? CloseOnComplete { get; set; }
-    [Parameter] public JsonElement? AllowOpenStart { get; set; }
-    [Parameter] public JsonElement? IncompleteOnClose { get; set; }
-    [Parameter] public JsonElement? StampEvents { get; set; }
-    [Parameter] public JsonElement? ExclusiveEnd { get; set; }
-    [Parameter] public JsonElement? ShowRangeEnds { get; set; }
-    [Parameter] public JsonElement? NoSameDay { get; set; }
-    [Parameter] public string? ShiftOnSelect { get; set; }
-    [Parameter] public JsonElement? ScrollMode { get; set; }
-    [Parameter] public JsonElement? ScrollMonths { get; set; }
-    [Parameter] public JsonElement? Virtualize { get; set; }
-    [Parameter] public JsonElement? OverscanMonths { get; set; }
-    [Parameter] public JsonElement? InfiniteScroll { get; set; }
-    [Parameter] public JsonElement? StickyMonthHeaders { get; set; }
-    [Parameter] public string? ScrollBehavior { get; set; }
-    [Parameter] public JsonElement? RangeMonths { get; set; }
-    [Parameter] public JsonElement? NumberOfMonths { get; set; }
-    [Parameter] public string? PanelOrientation { get; set; }
-    [Parameter] public JsonElement? ResponsiveBreakpoint { get; set; }
-    [Parameter] public JsonElement? PanelGap { get; set; }
-    [Parameter] public JsonElement? NavigationStep { get; set; }
-    [Parameter] public JsonElement? PagedNavigation { get; set; }
-    [Parameter] public JsonElement? ShowFastJump { get; set; }
-    [Parameter] public JsonElement? FastJumpStep { get; set; }
-    [Parameter] public JsonElement? MonthDropdown { get; set; }
-    [Parameter] public JsonElement? YearDropdown { get; set; }
-    [Parameter] public JsonElement? YearRange { get; set; }
-    [Parameter] public string? YearOrder { get; set; }
-    [Parameter] public JsonElement? RangeSummary { get; set; }
-    [Parameter] public JsonElement? RangeValidator { get; set; }
-    [Parameter] public JsonElement? RangeTimes { get; set; }
-    [Parameter] public string? DefaultStartTime { get; set; }
-    [Parameter] public string? DefaultEndTime { get; set; }
-    [Parameter] public JsonElement? RangeInputs { get; set; }
-    [Parameter] public JsonElement? DisabledDates { get; set; }
-    [Parameter] public JsonElement? DisabledWeekdays { get; set; }
-    [Parameter] public JsonElement? DisabledRanges { get; set; }
-    [Parameter] public JsonElement? IsDateDisabled { get; set; }
-    [Parameter] public JsonElement? LoadUnavailable { get; set; }
-    [Parameter] public JsonElement? Validators { get; set; }
-    [Parameter] public JsonElement? AsyncValidator { get; set; }
-    [Parameter] public JsonElement? ErrorMessages { get; set; }
-    [Parameter] public string? ShowValidationOn { get; set; }
-    [Parameter] public JsonElement? SerializeForm { get; set; }
-    [Parameter] public JsonElement? KeyBindings { get; set; }
-    [Parameter] public JsonElement? TypeToJump { get; set; }
-    [Parameter] public JsonElement? ShortcutHelp { get; set; }
-    [Parameter] public JsonElement? ShowTodayButton { get; set; }
-    [Parameter] public JsonElement? ShowClearButton { get; set; }
-    [Parameter] public JsonElement? Selection { get; set; }
-    [Parameter] public JsonElement? SelectedDates { get; set; }
     [Parameter] public JsonElement? DefaultSelectedDates { get; set; }
     [Parameter] public string? SelectionOrder { get; set; }
     [Parameter] public JsonElement? MaxSelections { get; set; }
@@ -594,6 +94,506 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? NativeFallback { get; set; }
     [Parameter] public JsonElement? BackButtonCloses { get; set; }
     [Parameter] public JsonElement? MobileOverrides { get; set; }
+    [Parameter] public string? ShiftExtendMode { get; set; }
+    [Parameter] public JsonElement? EdgeDrag { get; set; }
+    [Parameter] public JsonElement? RangeAnnouncements { get; set; }
+    [Parameter] public JsonElement? FormatAnnouncement { get; set; }
+    [Parameter] public JsonElement? ReselectMode { get; set; }
+    [Parameter] public JsonElement? ActiveEdgeAdvance { get; set; }
+    [Parameter] public JsonElement? CloseOnComplete { get; set; }
+    [Parameter] public JsonElement? AllowOpenStart { get; set; }
+    [Parameter] public JsonElement? IncompleteOnClose { get; set; }
+    [Parameter] public JsonElement? StampEvents { get; set; }
+    [Parameter] public JsonElement? ExclusiveEnd { get; set; }
+    [Parameter] public JsonElement? ShowRangeEnds { get; set; }
+    [Parameter] public JsonElement? NoSameDay { get; set; }
+    [Parameter] public string? ShiftOnSelect { get; set; }
+    [Parameter] public JsonElement? ScrollMode { get; set; }
+    [Parameter] public JsonElement? ScrollMonths { get; set; }
+    [Parameter] public JsonElement? Virtualize { get; set; }
+    [Parameter] public JsonElement? OverscanMonths { get; set; }
+    [Parameter] public JsonElement? InfiniteScroll { get; set; }
+    [Parameter] public JsonElement? StickyMonthHeaders { get; set; }
+    [Parameter] public string? ScrollBehavior { get; set; }
+    [Parameter] public JsonElement? RangeMonths { get; set; }
+    [Parameter] public JsonElement? NumberOfMonths { get; set; }
+    [Parameter] public string? PanelOrientation { get; set; }
+    [Parameter] public JsonElement? ResponsiveBreakpoint { get; set; }
+    [Parameter] public JsonElement? PanelGap { get; set; }
+    [Parameter] public JsonElement? NavigationStep { get; set; }
+    [Parameter] public JsonElement? PagedNavigation { get; set; }
+    [Parameter] public JsonElement? ShowFastJump { get; set; }
+    [Parameter] public JsonElement? FastJumpStep { get; set; }
+    [Parameter] public JsonElement? MonthDropdown { get; set; }
+    [Parameter] public JsonElement? YearDropdown { get; set; }
+    [Parameter] public JsonElement? YearRange { get; set; }
+    [Parameter] public string? YearOrder { get; set; }
+    [Parameter] public JsonElement? RangeSummary { get; set; }
+    [Parameter] public JsonElement? RangeValidator { get; set; }
+    [Parameter] public JsonElement? RangeTimes { get; set; }
+    [Parameter] public string? DefaultStartTime { get; set; }
+    [Parameter] public string? DefaultEndTime { get; set; }
+    [Parameter] public JsonElement? RangeInputs { get; set; }
+    [Parameter] public JsonElement? DisabledDates { get; set; }
+    [Parameter] public JsonElement? DisabledWeekdays { get; set; }
+    [Parameter] public JsonElement? DisabledRanges { get; set; }
+    [Parameter] public JsonElement? IsDateDisabled { get; set; }
+    [Parameter] public JsonElement? LoadUnavailable { get; set; }
+    [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public JsonElement? AsyncValidator { get; set; }
+    [Parameter] public JsonElement? ErrorMessages { get; set; }
+    [Parameter] public string? ShowValidationOn { get; set; }
+    [Parameter] public JsonElement? SerializeForm { get; set; }
+    [Parameter] public JsonElement? KeyBindings { get; set; }
+    [Parameter] public JsonElement? TypeToJump { get; set; }
+    [Parameter] public JsonElement? ShortcutHelp { get; set; }
+    [Parameter] public JsonElement? ShowTodayButton { get; set; }
+    [Parameter] public JsonElement? ShowClearButton { get; set; }
+    [Parameter] public JsonElement? Selection { get; set; }
+    [Parameter] public JsonElement? SelectedDates { get; set; }
+    [Parameter] public JsonElement? ShowCompareToggle { get; set; }
+    [Parameter] public JsonElement? MultipleRanges { get; set; }
+    [Parameter] public JsonElement? MaxRanges { get; set; }
+    [Parameter] public JsonElement? RangeOverlapPolicy { get; set; }
+    [Parameter] public JsonElement? Ranges { get; set; }
+    [Parameter] public JsonElement? RangePatterns { get; set; }
+    [Parameter] public JsonElement? CombinedApply { get; set; }
+    [Parameter] public string? SharedKey { get; set; }
+    [Parameter] public JsonElement? DayMeta { get; set; }
+    [Parameter] public JsonElement? DayMetaResolver { get; set; }
+    [Parameter] public JsonElement? Holidays { get; set; }
+    [Parameter] public JsonElement? HolidayProvider { get; set; }
+    [Parameter] public string? HolidayDisplay { get; set; }
+    [Parameter] public JsonElement? DisableHolidays { get; set; }
+    [Parameter] public JsonElement? DayCategories { get; set; }
+    [Parameter] public JsonElement? ShowLegend { get; set; }
+    [Parameter] public string? LegendPosition { get; set; }
+    [Parameter] public JsonElement? DayTooltip { get; set; }
+    [Parameter] public JsonElement? TooltipDelay { get; set; }
+    [Parameter] public JsonElement? TooltipTemplate { get; set; }
+    [Parameter] public JsonElement? TooltipLoader { get; set; }
+    [Parameter] public JsonElement? AnnotationAnnouncement { get; set; }
+    [Parameter] public JsonElement? MonthCaptionTemplate { get; set; }
+    [Parameter] public JsonElement? MonthFooterTemplate { get; set; }
+    [Parameter] public JsonElement? WeekdayHeaderTemplate { get; set; }
+    [Parameter] public JsonElement? FooterTemplate { get; set; }
+    [Parameter] public JsonElement? Heatmap { get; set; }
+    [Parameter] public string? AnnotationPlacement { get; set; }
+    [Parameter] public JsonElement? DayMetaLoader { get; set; }
+    [Parameter] public string? MetaLoadingDisplay { get; set; }
+    [Parameter] public string? InitialFocus { get; set; }
+    [Parameter] public JsonElement? FocusOnOpen { get; set; }
+    [Parameter] public JsonElement? ShowKeyboardPreview { get; set; }
+    [Parameter] public string? EscapeBehavior { get; set; }
+    [Parameter] public JsonElement? CrossOffset { get; set; }
+    [Parameter] public JsonElement? DisablePortal { get; set; }
+    [Parameter] public string? PositionStrategy { get; set; }
+    [Parameter] public JsonElement? RepositionOnResize { get; set; }
+    [Parameter] public JsonElement? LayerZIndex { get; set; }
+    [Parameter] public JsonElement? ConfirmDiscard { get; set; }
+    [Parameter] public string? MountStrategy { get; set; }
+    [Parameter] public JsonElement? DayRenderKey { get; set; }
+    [Parameter] public string? StartName { get; set; }
+    [Parameter] public string? EndName { get; set; }
+    [Parameter] public JsonElement? KeywordTokens { get; set; }
+    [Parameter] public JsonElement? HistoryLimit { get; set; }
+    [Parameter] public JsonElement? ShiftExtend { get; set; }
+    [Parameter] public JsonElement? SanitizeInput { get; set; }
+    [Parameter] public string? AmbiguityMode { get; set; }
+    [Parameter] public JsonElement? IconMirror { get; set; }
+    [Parameter] public string? TodayTimeZone { get; set; }
+    [Parameter] public JsonElement? Haptics { get; set; }
+    [Parameter] public string? RestoreFocus { get; set; }
+    [Parameter] public JsonElement? DayDescriptionFormatter { get; set; }
+    [Parameter] public string? InRangeLabel { get; set; }
+    [Parameter] public string? Contrast { get; set; }
+    [Parameter] public string? TouchTargetMode { get; set; }
+    [Parameter] public string? PreviewDescriptionTemplate { get; set; }
+    [Parameter] public string? AdjustMode { get; set; }
+    [Parameter] public string? PositionTarget { get; set; }
+    [Parameter] public string? ResizeBehavior { get; set; }
+    [Parameter] public JsonElement? ReversePolicy { get; set; }
+    [Parameter] public JsonElement? ValueShape { get; set; }
+    [Parameter] public JsonElement? EndBoundary { get; set; }
+    [Parameter] public JsonElement? RangeAdapter { get; set; }
+    [Parameter] public JsonElement? FormatRangeValue { get; set; }
+    [Parameter] public JsonElement? ParseRangeValue { get; set; }
+    [Parameter] public JsonElement? TouchDragDelay { get; set; }
+    [Parameter] public JsonElement? AutoNavigateDelay { get; set; }
+    [Parameter] public string? NavigationAnimation { get; set; }
+    [Parameter] public JsonElement? RangeGranularity { get; set; }
+    [Parameter] public JsonElement? CustomPeriods { get; set; }
+    [Parameter] public JsonElement? RetailCalendar { get; set; }
+    [Parameter] public JsonElement? SinglePeriod { get; set; }
+    [Parameter] public JsonElement? MinPeriods { get; set; }
+    [Parameter] public JsonElement? MaxPeriods { get; set; }
+    [Parameter] public JsonElement? ShowRangeTime { get; set; }
+    [Parameter] public JsonElement? StartTimeEnabled { get; set; }
+    [Parameter] public JsonElement? EndTimeEnabled { get; set; }
+    [Parameter] public JsonElement? TimeRequired { get; set; }
+    [Parameter] public JsonElement? RangeTimePrecision { get; set; }
+    [Parameter] public string? RangeTimeLayout { get; set; }
+    [Parameter] public JsonElement? AllDay { get; set; }
+    [Parameter] public JsonElement? ShowAllDayToggle { get; set; }
+    [Parameter] public string? RangeMinTime { get; set; }
+    [Parameter] public string? RangeMaxTime { get; set; }
+    [Parameter] public JsonElement? ShowDuration { get; set; }
+    [Parameter] public JsonElement? RangeTimeOnly { get; set; }
+    [Parameter] public JsonElement? ShowTimeZoneLabel { get; set; }
+    [Parameter] public string? DstGapPolicy { get; set; }
+    [Parameter] public JsonElement? DisabledRangeTime { get; set; }
+    [Parameter] public JsonElement? TimePresets { get; set; }
+    [Parameter] public string? NowTime { get; set; }
+    [Parameter] public string? MinRelative { get; set; }
+    [Parameter] public string? MaxRelative { get; set; }
+    [Parameter] public JsonElement? SpanExcludesDisabled { get; set; }
+    [Parameter] public JsonElement? MinSpanFor { get; set; }
+    [Parameter] public JsonElement? MaxSpanFor { get; set; }
+    [Parameter] public JsonElement? ValidateOn { get; set; }
+    [Parameter] public JsonElement? ErrorDisplay { get; set; }
+    [Parameter] public JsonElement? MessageResolver { get; set; }
+    [Parameter] public JsonElement? SkipDisabledOnArrow { get; set; }
+    [Parameter] public string? PresetInvalidBehavior { get; set; }
+    [Parameter] public string? PresetPlacement { get; set; }
+    [Parameter] public JsonElement? PresetBreakpoint { get; set; }
+    [Parameter] public string? PresetDropdownLabel { get; set; }
+    [Parameter] public JsonElement? PresetPreview { get; set; }
+    [Parameter] public JsonElement? PresetTemplate { get; set; }
+    [Parameter] public JsonElement? RecentPresets { get; set; }
+    [Parameter] public JsonElement? RecentLimit { get; set; }
+    [Parameter] public JsonElement? PinnablePresets { get; set; }
+    [Parameter] public string? PresetStorage { get; set; }
+    [Parameter] public JsonElement? CompareEnabled { get; set; }
+    [Parameter] public JsonElement? CompareMode { get; set; }
+    [Parameter] public JsonElement? CompareValue { get; set; }
+    [Parameter] public JsonElement? CompareLockLength { get; set; }
+    [Parameter] public JsonElement? CompareResolver { get; set; }
+    [Parameter] public string? ClockInputMode { get; set; }
+    [Parameter] public string? ClockAriaLabel { get; set; }
+    [Parameter] public JsonElement? ShowSteppers { get; set; }
+    [Parameter] public string? PointerCommit { get; set; }
+    [Parameter] public JsonElement? PointerCancel { get; set; }
+    [Parameter] public JsonElement? DialHitRadius { get; set; }
+    [Parameter] public JsonElement? TargetSize { get; set; }
+    [Parameter] public JsonElement? ScrollPadding { get; set; }
+    [Parameter] public string? PopupCollision { get; set; }
+    [Parameter] public string? ForcedColorsAdjust { get; set; }
+    [Parameter] public JsonElement? HighContrastTheme { get; set; }
+    [Parameter] public JsonElement? StateIndicators { get; set; }
+    [Parameter] public JsonElement? ShowCurrentTimeMarker { get; set; }
+    [Parameter] public string? PopupLayout { get; set; }
+    [Parameter] public string? SegmentDirection { get; set; }
+    [Parameter] public JsonElement? DayPeriodLabels { get; set; }
+    [Parameter] public string? SegmentNavigation { get; set; }
+    [Parameter] public JsonElement? SelectOnFocus { get; set; }
+    [Parameter] public string? ColumnOrder { get; set; }
+    [Parameter] public JsonElement? Icons { get; set; }
+    [Parameter] public JsonElement? RenderActionBar { get; set; }
+    [Parameter] public JsonElement? ShowColumnHeaders { get; set; }
+    [Parameter] public JsonElement? ColumnLabels { get; set; }
+    [Parameter] public JsonElement? ShowTriggerIcon { get; set; }
+    [Parameter] public string? TriggerAriaLabel { get; set; }
+    [Parameter] public JsonElement? FocusTrap { get; set; }
+    [Parameter] public string? WhenAnchorHidden { get; set; }
+    [Parameter] public JsonElement? EditorMode { get; set; }
+    [Parameter] public JsonElement? CommitOnTab { get; set; }
+    [Parameter] public string? EscapeAction { get; set; }
+    [Parameter] public JsonElement? OpenOnEditStart { get; set; }
+    [Parameter] public JsonElement? MapErrors { get; set; }
+    [Parameter] public string? TextDir { get; set; }
+    [Parameter] public JsonElement? WeekStrip { get; set; }
+    [Parameter] public JsonElement? FocusRingWidth { get; set; }
+    [Parameter] public JsonElement? FocusRingOffset { get; set; }
+    [Parameter] public JsonElement? HighContrast { get; set; }
+    [Parameter] public string? DirectionSource { get; set; }
+    [Parameter] public JsonElement? ObserveDirection { get; set; }
+    [Parameter] public JsonElement? BidiIsolation { get; set; }
+    [Parameter] public string? InputDir { get; set; }
+    [Parameter] public JsonElement? Comparison { get; set; }
+    [Parameter] public string? ComparisonMode { get; set; }
+    [Parameter] public string? ComparisonAlign { get; set; }
+    [Parameter] public JsonElement? ComparisonValue { get; set; }
+    [Parameter] public string? ComparisonLabel { get; set; }
+    [Parameter] public string? ComparisonInputLayout { get; set; }
+    [Parameter] public string? ComparisonSeparator { get; set; }
+    [Parameter] public JsonElement? Backdrop { get; set; }
+    [Parameter] public JsonElement? CloseOnBackdropClick { get; set; }
+    [Parameter] public JsonElement? ZIndex { get; set; }
+    [Parameter] public JsonElement? ShowArrow { get; set; }
+    [Parameter] public JsonElement? ArrowSize { get; set; }
+    [Parameter] public JsonElement? MaxPopupHeight { get; set; }
+    [Parameter] public bool? Announce { get; set; }
+    [Parameter] public JsonElement? AnnouncementMessages { get; set; }
+    [Parameter] public string? LiveRegionPoliteness { get; set; }
+    [Parameter] public string? AnnounceVerbosity { get; set; }
+    [Parameter] public string? FiscalYearLabel { get; set; }
+    [Parameter] public JsonElement? AriaLabels { get; set; }
+    [Parameter] public string? MinTime { get; set; }
+    [Parameter] public string? MaxTime { get; set; }
+    [Parameter] public string? MinDateTime { get; set; }
+    [Parameter] public string? MaxDateTime { get; set; }
+    [Parameter] public JsonElement? DisabledTimes { get; set; }
+    [Parameter] public JsonElement? IsTimeDisabled { get; set; }
+    [Parameter] public JsonElement? DisablePast { get; set; }
+    [Parameter] public JsonElement? DisableFuture { get; set; }
+    [Parameter] public JsonElement? EnabledDates { get; set; }
+    [Parameter] public JsonElement? ClampDisabled { get; set; }
+    [Parameter] public JsonElement? ShowDisabledReason { get; set; }
+    [Parameter] public JsonElement? Shorthand { get; set; }
+    [Parameter] public JsonElement? Shorthands { get; set; }
+    [Parameter] public JsonElement? FormatStyle { get; set; }
+    [Parameter] public JsonElement? FormatValue { get; set; }
+    [Parameter] public JsonElement? HeaderFormats { get; set; }
+    [Parameter] public string? ZoneDisplay { get; set; }
+    [Parameter] public string? DisplayTimeZone { get; set; }
+    [Parameter] public string? ValueTimeZone { get; set; }
+    [Parameter] public JsonElement? ValueMode { get; set; }
+    [Parameter] public JsonElement? TimeZoneFallback { get; set; }
+    [Parameter] public JsonElement? ShowOffsetLabel { get; set; }
+    [Parameter] public JsonElement? OffsetLabelFormat { get; set; }
+    [Parameter] public JsonElement? ShowZoneSelector { get; set; }
+    [Parameter] public JsonElement? ZoneChoices { get; set; }
+    [Parameter] public JsonElement? ZoneSearch { get; set; }
+    [Parameter] public string? ZoneGroupBy { get; set; }
+    [Parameter] public JsonElement? ZoneLabelFormatter { get; set; }
+    [Parameter] public string? ZoneChangePolicy { get; set; }
+    [Parameter] public string? GapPolicy { get; set; }
+    [Parameter] public string? OverlapPolicy { get; set; }
+    [Parameter] public JsonElement? PreserveInboundFormat { get; set; }
+    [Parameter] public JsonElement? AllowZoneInInput { get; set; }
+    [Parameter] public JsonElement? AbbreviationMap { get; set; }
+    [Parameter] public JsonElement? TimeZoneProvider { get; set; }
+    [Parameter] public string? OffsetLabelRounding { get; set; }
+    [Parameter] public JsonElement? AnnounceAdjustments { get; set; }
+    [Parameter] public string? AnnouncementVerbosity { get; set; }
+    [Parameter] public JsonElement? ZoneMessages { get; set; }
+    [Parameter] public JsonElement? ParsePreview { get; set; }
+    [Parameter] public JsonElement? PopupOffset { get; set; }
+    [Parameter] public JsonElement? KeepOnOutside { get; set; }
+    [Parameter] public JsonElement? KeepOnEscape { get; set; }
+    [Parameter] public string? OutsideIgnore { get; set; }
+    [Parameter] public JsonElement? CloseOnTabOut { get; set; }
+    [Parameter] public JsonElement? NoReturnFocus { get; set; }
+    [Parameter] public string? ScrollPolicy { get; set; }
+    [Parameter] public string? PopupAnimation { get; set; }
+    [Parameter] public JsonElement? ModalPopup { get; set; }
+    [Parameter] public string? PopupType { get; set; }
+    [Parameter] public string? DialogLabel { get; set; }
+    [Parameter] public JsonElement? ClockStep { get; set; }
+    [Parameter] public string? ClockView { get; set; }
+    [Parameter] public JsonElement? AutoSwitchView { get; set; }
+    [Parameter] public string? ClockAccessibleMode { get; set; }
+    [Parameter] public JsonElement? ShowInputModeToggle { get; set; }
+    [Parameter] public JsonElement? MeridiemLabels { get; set; }
+    [Parameter] public JsonElement? MeridiemParseAliases { get; set; }
+    [Parameter] public string? MeridiemPosition { get; set; }
+    [Parameter] public string? EditFormat { get; set; }
+    [Parameter] public JsonElement? ParseAnyDigits { get; set; }
+    [Parameter] public string? NowFallback { get; set; }
+    [Parameter] public double? ListInterval { get; set; }
+    [Parameter] public string? ListStart { get; set; }
+    [Parameter] public string? ListEnd { get; set; }
+    [Parameter] public string? DurationFrom { get; set; }
+    [Parameter] public string? TimePanelPosition { get; set; }
+    [Parameter] public JsonElement? ShowChips { get; set; }
+    [Parameter] public JsonElement? ChipLimit { get; set; }
+    [Parameter] public JsonElement? ChipText { get; set; }
+    [Parameter] public bool? AutoAdvanceToTime { get; set; }
+    [Parameter] public bool? ShowInput { get; set; }
+    [Parameter] public string? MobilePresentation { get; set; }
+    [Parameter] public JsonElement? ShowModeSwitcher { get; set; }
+    [Parameter] public string? CoerceOnModeChange { get; set; }
+    [Parameter] public bool? AllowTyping { get; set; }
+    [Parameter] public string? InputMode { get; set; }
+    [Parameter] public string? FormatHint { get; set; }
+    [Parameter] public bool? ShowFormatHint { get; set; }
+    [Parameter] public string? HintPosition { get; set; }
+    [Parameter] public string? ClearButtonVisibility { get; set; }
+    [Parameter] public string? ClearButtonLabel { get; set; }
+    [Parameter] public bool? AutoAdvance { get; set; }
+    [Parameter] public bool? TabNavigatesSegments { get; set; }
+    [Parameter] public bool? SeparatorAdvances { get; set; }
+    [Parameter] public string? SegmentWrap { get; set; }
+    [Parameter] public JsonElement? PageStep { get; set; }
+    [Parameter] public string? SnapTypedToStep { get; set; }
+    [Parameter] public string? ClearAllShortcut { get; set; }
+    [Parameter] public bool? AllowPartialOnBlur { get; set; }
+    [Parameter] public JsonElement? ParseFormats { get; set; }
+    [Parameter] public JsonElement? Parse { get; set; }
+    [Parameter] public string? TwoDigitYear { get; set; }
+    [Parameter] public double? TwoDigitYearPivot { get; set; }
+    [Parameter] public JsonElement? YearWindow { get; set; }
+    [Parameter] public string? PasteMode { get; set; }
+    [Parameter] public bool? InputEditable { get; set; }
+    [Parameter] public bool? OpenOnInputClick { get; set; }
+    [Parameter] public bool? OpenOnKey { get; set; }
+    [Parameter] public JsonElement? CommitTriggers { get; set; }
+    [Parameter] public string? InvalidOnBlur { get; set; }
+    [Parameter] public string? ErrorMessage { get; set; }
+    [Parameter] public bool? EscapeReverts { get; set; }
+    [Parameter] public string? InputModeHint { get; set; }
+    [Parameter] public string? EnterKeyHint { get; set; }
+    [Parameter] public string? Autocomplete { get; set; }
+    [Parameter] public string? NowLabel { get; set; }
+    [Parameter] public string? NowRounding { get; set; }
+    [Parameter] public JsonElement? TimeView { get; set; }
+    [Parameter] public JsonElement? DisabledHours { get; set; }
+    [Parameter] public JsonElement? DisabledMinutes { get; set; }
+    [Parameter] public JsonElement? DisabledSeconds { get; set; }
+    [Parameter] public string? ConstraintPreset { get; set; }
+    [Parameter] public JsonElement? PresetOverrides { get; set; }
+    [Parameter] public JsonElement? AllowOvernight { get; set; }
+    [Parameter] public string? OvernightListOrder { get; set; }
+    [Parameter] public JsonElement? TimeValidators { get; set; }
+    [Parameter] public JsonElement? StopOnFirstError { get; set; }
+    [Parameter] public JsonElement? AsyncTimeValidator { get; set; }
+    [Parameter] public double? AsyncDebounce { get; set; }
+    [Parameter] public string? AsyncFailure { get; set; }
+    [Parameter] public string? SubmitWhilePending { get; set; }
+    [Parameter] public JsonElement? LinkedTo { get; set; }
+    [Parameter] public JsonElement? MinDuration { get; set; }
+    [Parameter] public JsonElement? MaxDuration { get; set; }
+    [Parameter] public JsonElement? AutoAdjustEnd { get; set; }
+    [Parameter] public JsonElement? RelativeRefreshInterval { get; set; }
+    [Parameter] public string? DisabledOptionMode { get; set; }
+    [Parameter] public string? EmptyListMessage { get; set; }
+    [Parameter] public JsonElement? TimeSelections { get; set; }
+    [Parameter] public JsonElement? TimeMultiple { get; set; }
+    [Parameter] public JsonElement? SlotRange { get; set; }
+    [Parameter] public JsonElement? Formatter { get; set; }
+    [Parameter] public JsonElement? Parser { get; set; }
+    [Parameter] public JsonElement? TimeViews { get; set; }
+    [Parameter] public bool? ShowViewToggle { get; set; }
+    [Parameter] public bool? TimeViewControlled { get; set; }
+    [Parameter] public JsonElement? RenderSlot { get; set; }
+    [Parameter] public JsonElement? SlotClassName { get; set; }
+    [Parameter] public JsonElement? GetOptionLabel { get; set; }
+    [Parameter] public JsonElement? SlotMeta { get; set; }
+    [Parameter] public double? TypeaheadTimeout { get; set; }
+    [Parameter] public double? PageSize { get; set; }
+    [Parameter] public bool? WrapNavigation { get; set; }
+    [Parameter] public bool? ClockAutoAdvance { get; set; }
+    [Parameter] public bool? ClockInnerRing { get; set; }
+    [Parameter] public bool? ClockDrag { get; set; }
+    [Parameter] public string? DragSnap { get; set; }
+    [Parameter] public double? StepperRepeatDelay { get; set; }
+    [Parameter] public double? StepperRepeatRate { get; set; }
+    [Parameter] public bool? StepperWrap { get; set; }
+    [Parameter] public bool? StepperCarry { get; set; }
+    [Parameter] public string? NowTimeZone { get; set; }
+    [Parameter] public string? Separator { get; set; }
+    [Parameter] public JsonElement? ParseSeparators { get; set; }
+    [Parameter] public string? FlipStrategy { get; set; }
+    [Parameter] public JsonElement? Shift { get; set; }
+    [Parameter] public JsonElement? LimitShift { get; set; }
+    [Parameter] public JsonElement? CollisionBoundary { get; set; }
+    [Parameter] public JsonElement? CollisionPadding { get; set; }
+    [Parameter] public bool? CloseOnSelect { get; set; }
+    [Parameter] public string? StartView { get; set; }
+    [Parameter] public string? MinView { get; set; }
+    [Parameter] public string? MaxView { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public double? MobileBreakpoint { get; set; }
+    [Parameter] public string? MobileQuery { get; set; }
+    [Parameter] public bool? UseNativeOnMobile { get; set; }
+    [Parameter] public string? DatetimeLayout { get; set; }
+    [Parameter] public JsonElement? AllowedModes { get; set; }
+    [Parameter] public string? CommitMode { get; set; }
+    [Parameter] public string? WeekNumbering { get; set; }
+    [Parameter] public bool? ShowWeekNumbers { get; set; }
+    [Parameter] public JsonElement? ViewDate { get; set; }
+    [Parameter] public string? MonthFormat { get; set; }
+    [Parameter] public string? MonthValueAnchor { get; set; }
+    [Parameter] public string? YearValueAnchor { get; set; }
+    [Parameter] public string? DecadeValueAnchor { get; set; }
+    [Parameter] public string? PrevLabel { get; set; }
+    [Parameter] public string? NextLabel { get; set; }
+    [Parameter] public JsonElement? Today { get; set; }
+    [Parameter] public bool? ShowTodayIndicator { get; set; }
+    [Parameter] public string? TodayLabel { get; set; }
+    [Parameter] public bool? ShowAdjacentDays { get; set; }
+    [Parameter] public bool? SelectAdjacentDays { get; set; }
+    [Parameter] public bool? NavigateOnAdjacentSelect { get; set; }
+    [Parameter] public JsonElement? FirstDayOfWeek { get; set; }
+    [Parameter] public JsonElement? WeekInfoProvider { get; set; }
+    [Parameter] public string? WeekdayFormat { get; set; }
+    [Parameter] public JsonElement? WeekdayFormatter { get; set; }
+    [Parameter] public bool? ShowWeekdayHeader { get; set; }
+    [Parameter] public bool? FixedWeeks { get; set; }
+    [Parameter] public string? WeekNumberMode { get; set; }
+    [Parameter] public string? WeekNumberHeaderLabel { get; set; }
+    [Parameter] public JsonElement? WeekNumberFn { get; set; }
+    [Parameter] public bool? SelectWeekOnWeekNumberClick { get; set; }
+    [Parameter] public JsonElement? WeekStartsOn { get; set; }
+    [Parameter] public JsonElement? MinimalDaysInFirstWeek { get; set; }
+    [Parameter] public double? FiscalYearStartMonth { get; set; }
+    [Parameter] public double? YearsPerPage { get; set; }
+    [Parameter] public JsonElement? QuarterLabelFormatter { get; set; }
+    [Parameter] public JsonElement? DecadeLabelFormatter { get; set; }
+    [Parameter] public double? SecondStep { get; set; }
+    [Parameter] public double? HourStep { get; set; }
+    [Parameter] public JsonElement? ShowMilliseconds { get; set; }
+    [Parameter] public double? MillisecondStep { get; set; }
+    [Parameter] public JsonElement? StepRounding { get; set; }
+    [Parameter] public JsonElement? ShowNowButton { get; set; }
+    [Parameter] public JsonElement? Value { get; set; }
+    [Parameter] public JsonElement? DefaultValue { get; set; }
+    [Parameter] public string? ValueType { get; set; }
+    [Parameter] public JsonElement? EmitAs { get; set; }
+    [Parameter] public JsonElement? Mode { get; set; }
+    [Parameter] public bool? PlainValues { get; set; }
+    [Parameter] public string? IsoFormat { get; set; }
+    [Parameter] public string? IsoPrecision { get; set; }
+    [Parameter] public string? EpochUnit { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Overlap { get; set; }
+    [Parameter] public string? Precision { get; set; }
+    [Parameter] public string? PrecisionMode { get; set; }
+    [Parameter] public JsonElement? MinuteStep { get; set; }
+    [Parameter] public JsonElement? Min { get; set; }
+    [Parameter] public JsonElement? Max { get; set; }
+    [Parameter] public string? OutOfRange { get; set; }
+    [Parameter] public string? CommitOn { get; set; }
+    [Parameter] public bool? NormalizeOnReceive { get; set; }
+    [Parameter] public JsonElement? Adapter { get; set; }
+    [Parameter] public JsonElement? ParseValue { get; set; }
+    [Parameter] public string? ValueFormat { get; set; }
+    [Parameter] public JsonElement? OpenOnFocus { get; set; }
+    [Parameter] public JsonElement? Mask { get; set; }
+    [Parameter] public JsonElement? Lenient { get; set; }
+    [Parameter] public JsonElement? PartialDateCompletion { get; set; }
+    [Parameter] public JsonElement? SerializeValue { get; set; }
+    [Parameter] public JsonElement? ReferenceDate { get; set; }
+    [Parameter] public string? DefaultTime { get; set; }
+    [Parameter] public bool? PreserveTimeOnDateChange { get; set; }
+    [Parameter] public JsonElement? IsEqual { get; set; }
+    [Parameter] public string? EqualityGranularity { get; set; }
+    [Parameter] public string? ExternalUpdatePolicy { get; set; }
+    [Parameter] public JsonElement? EmptyValue { get; set; }
+    [Parameter] public string? SubmitFormat { get; set; }
+    [Parameter] public string? EmptySubmit { get; set; }
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public bool? Readonly { get; set; }
+    [Parameter] public bool? Required { get; set; }
+    [Parameter] public bool? Clearable { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public bool? DevWarnings { get; set; }
+    [Parameter] public JsonElement? Now { get; set; }
+    [Parameter] public string? Format { get; set; }
+    [Parameter] public bool? StrictFormat { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? HourCycle { get; set; }
+    [Parameter] public bool? ShowSeconds { get; set; }
+    [Parameter] public string? PeriodValue { get; set; }
+    [Parameter] public string? Display { get; set; }
+    [Parameter] public bool? Open { get; set; }
+    [Parameter] public string? Placement { get; set; }
+    [Parameter] public JsonElement? Flip { get; set; }
+    [Parameter] public JsonElement? FallbackPlacements { get; set; }
     [Parameter] public string? ParsedWith { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
@@ -619,103 +619,116 @@ public partial class WarDateTimePicker : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["value-type"] = ValueType,
-        ["plain-values"] = PlainValues,
-        ["iso-format"] = IsoFormat,
-        ["iso-precision"] = IsoPrecision,
-        ["epoch-unit"] = EpochUnit,
-        ["time-zone"] = TimeZone,
-        ["overlap"] = Overlap,
-        ["precision"] = Precision,
-        ["precision-mode"] = PrecisionMode,
-        ["out-of-range"] = OutOfRange,
-        ["commit-on"] = CommitOn,
-        ["normalize-on-receive"] = NormalizeOnReceive,
-        ["value-format"] = ValueFormat,
-        ["default-time"] = DefaultTime,
-        ["preserve-time-on-date-change"] = PreserveTimeOnDateChange,
-        ["equality-granularity"] = EqualityGranularity,
-        ["external-update-policy"] = ExternalUpdatePolicy,
-        ["submit-format"] = SubmitFormat,
-        ["empty-submit"] = EmptySubmit,
-        ["name"] = Name,
-        ["disabled"] = Disabled,
-        ["readonly"] = Readonly,
-        ["required"] = Required,
-        ["clearable"] = Clearable,
-        ["label"] = Label,
-        ["description"] = Description,
-        ["invalid"] = Invalid,
-        ["placeholder"] = Placeholder,
-        ["dev-warnings"] = DevWarnings,
-        ["format"] = Format,
-        ["strict-format"] = StrictFormat,
-        ["locale"] = Locale,
-        ["hour-cycle"] = HourCycle,
-        ["show-seconds"] = ShowSeconds,
-        ["period-value"] = PeriodValue,
-        ["display"] = Display,
-        ["open"] = Open,
-        ["placement"] = Placement,
-        ["flip-strategy"] = FlipStrategy,
-        ["close-on-select"] = CloseOnSelect,
-        ["start-view"] = StartView,
-        ["min-view"] = MinView,
-        ["max-view"] = MaxView,
-        ["variant"] = Variant,
-        ["mobile-breakpoint"] = MobileBreakpoint,
-        ["mobile-query"] = MobileQuery,
-        ["use-native-on-mobile"] = UseNativeOnMobile,
-        ["datetime-layout"] = DatetimeLayout,
-        ["commit-mode"] = CommitMode,
-        ["week-numbering"] = WeekNumbering,
-        ["show-week-numbers"] = ShowWeekNumbers,
-        ["month-format"] = MonthFormat,
-        ["month-value-anchor"] = MonthValueAnchor,
-        ["year-value-anchor"] = YearValueAnchor,
-        ["decade-value-anchor"] = DecadeValueAnchor,
-        ["prev-label"] = PrevLabel,
-        ["next-label"] = NextLabel,
-        ["show-today-indicator"] = ShowTodayIndicator,
-        ["today-label"] = TodayLabel,
-        ["show-adjacent-days"] = ShowAdjacentDays,
-        ["select-adjacent-days"] = SelectAdjacentDays,
-        ["navigate-on-adjacent-select"] = NavigateOnAdjacentSelect,
-        ["weekday-format"] = WeekdayFormat,
-        ["show-weekday-header"] = ShowWeekdayHeader,
-        ["fixed-weeks"] = FixedWeeks,
-        ["week-number-mode"] = WeekNumberMode,
-        ["week-number-header-label"] = WeekNumberHeaderLabel,
-        ["select-week-on-week-number-click"] = SelectWeekOnWeekNumberClick,
-        ["fiscal-year-start-month"] = FiscalYearStartMonth,
-        ["years-per-page"] = YearsPerPage,
-        ["second-step"] = SecondStep,
-        ["hour-step"] = HourStep,
-        ["millisecond-step"] = MillisecondStep,
-        ["now-label"] = NowLabel,
-        ["now-rounding"] = NowRounding,
-        ["constraint-preset"] = ConstraintPreset,
-        ["overnight-list-order"] = OvernightListOrder,
-        ["async-debounce"] = AsyncDebounce,
-        ["async-failure"] = AsyncFailure,
-        ["submit-while-pending"] = SubmitWhilePending,
-        ["disabled-option-mode"] = DisabledOptionMode,
-        ["empty-list-message"] = EmptyListMessage,
-        ["show-view-toggle"] = ShowViewToggle,
-        ["time-view-controlled"] = TimeViewControlled,
-        ["typeahead-timeout"] = TypeaheadTimeout,
-        ["page-size"] = PageSize,
-        ["wrap-navigation"] = WrapNavigation,
-        ["clock-auto-advance"] = ClockAutoAdvance,
-        ["clock-inner-ring"] = ClockInnerRing,
-        ["clock-drag"] = ClockDrag,
-        ["drag-snap"] = DragSnap,
-        ["stepper-repeat-delay"] = StepperRepeatDelay,
-        ["stepper-repeat-rate"] = StepperRepeatRate,
-        ["stepper-wrap"] = StepperWrap,
-        ["stepper-carry"] = StepperCarry,
-        ["now-time-zone"] = NowTimeZone,
-        ["separator"] = Separator,
+        ["selection-order"] = SelectionOrder,
+        ["max-selections-behavior"] = MaxSelectionsBehavior,
+        ["modifier-platform"] = ModifierPlatform,
+        ["multi-serialization"] = MultiSerialization,
+        ["multi-separator"] = MultiSeparator,
+        ["range-separator"] = RangeSeparator,
+        ["start-label"] = StartLabel,
+        ["end-label"] = EndLabel,
+        ["range-unit"] = RangeUnit,
+        ["preset-layout"] = PresetLayout,
+        ["preset-apply"] = PresetApply,
+        ["preset-value-mode"] = PresetValueMode,
+        ["relative-value"] = RelativeValue,
+        ["preset-url-param"] = PresetUrlParam,
+        ["ui-locale"] = UiLocale,
+        ["fallback-locale"] = FallbackLocale,
+        ["numbering-system"] = NumberingSystem,
+        ["secondary-calendar"] = SecondaryCalendar,
+        ["appearance"] = Appearance,
+        ["size"] = Size,
+        ["density"] = Density,
+        ["color-scheme"] = ColorScheme,
+        ["accent"] = Accent,
+        ["indicator-position"] = IndicatorPosition,
+        ["picker-style"] = PickerStyle,
+        ["native-fallback"] = NativeFallback,
+        ["shift-extend-mode"] = ShiftExtendMode,
+        ["shift-on-select"] = ShiftOnSelect,
+        ["scroll-behavior"] = ScrollBehavior,
+        ["panel-orientation"] = PanelOrientation,
+        ["year-order"] = YearOrder,
+        ["default-start-time"] = DefaultStartTime,
+        ["default-end-time"] = DefaultEndTime,
+        ["show-validation-on"] = ShowValidationOn,
+        ["shared-key"] = SharedKey,
+        ["holiday-display"] = HolidayDisplay,
+        ["legend-position"] = LegendPosition,
+        ["annotation-placement"] = AnnotationPlacement,
+        ["meta-loading-display"] = MetaLoadingDisplay,
+        ["initial-focus"] = InitialFocus,
+        ["escape-behavior"] = EscapeBehavior,
+        ["position-strategy"] = PositionStrategy,
+        ["mount-strategy"] = MountStrategy,
+        ["start-name"] = StartName,
+        ["end-name"] = EndName,
+        ["ambiguity-mode"] = AmbiguityMode,
+        ["today-time-zone"] = TodayTimeZone,
+        ["restore-focus"] = RestoreFocus,
+        ["in-range-label"] = InRangeLabel,
+        ["contrast"] = Contrast,
+        ["touch-target-mode"] = TouchTargetMode,
+        ["preview-description-template"] = PreviewDescriptionTemplate,
+        ["adjust-mode"] = AdjustMode,
+        ["position-target"] = PositionTarget,
+        ["resize-behavior"] = ResizeBehavior,
+        ["navigation-animation"] = NavigationAnimation,
+        ["range-time-layout"] = RangeTimeLayout,
+        ["range-min-time"] = RangeMinTime,
+        ["range-max-time"] = RangeMaxTime,
+        ["dst-gap-policy"] = DstGapPolicy,
+        ["min-relative"] = MinRelative,
+        ["max-relative"] = MaxRelative,
+        ["preset-invalid-behavior"] = PresetInvalidBehavior,
+        ["preset-placement"] = PresetPlacement,
+        ["preset-dropdown-label"] = PresetDropdownLabel,
+        ["preset-storage"] = PresetStorage,
+        ["clock-input-mode"] = ClockInputMode,
+        ["clock-aria-label"] = ClockAriaLabel,
+        ["pointer-commit"] = PointerCommit,
+        ["popup-collision"] = PopupCollision,
+        ["forced-colors-adjust"] = ForcedColorsAdjust,
+        ["popup-layout"] = PopupLayout,
+        ["segment-direction"] = SegmentDirection,
+        ["segment-navigation"] = SegmentNavigation,
+        ["column-order"] = ColumnOrder,
+        ["trigger-aria-label"] = TriggerAriaLabel,
+        ["when-anchor-hidden"] = WhenAnchorHidden,
+        ["escape-action"] = EscapeAction,
+        ["text-dir"] = TextDir,
+        ["direction-source"] = DirectionSource,
+        ["input-dir"] = InputDir,
+        ["comparison-mode"] = ComparisonMode,
+        ["comparison-align"] = ComparisonAlign,
+        ["comparison-label"] = ComparisonLabel,
+        ["comparison-input-layout"] = ComparisonInputLayout,
+        ["comparison-separator"] = ComparisonSeparator,
+        ["announce"] = Announce,
+        ["live-region-politeness"] = LiveRegionPoliteness,
+        ["announce-verbosity"] = AnnounceVerbosity,
+        ["fiscal-year-label"] = FiscalYearLabel,
+        ["min-time"] = MinTime,
+        ["max-time"] = MaxTime,
+        ["min-date-time"] = MinDateTime,
+        ["max-date-time"] = MaxDateTime,
+        ["zone-display"] = ZoneDisplay,
+        ["display-time-zone"] = DisplayTimeZone,
+        ["value-time-zone"] = ValueTimeZone,
+        ["zone-group-by"] = ZoneGroupBy,
+        ["zone-change-policy"] = ZoneChangePolicy,
+        ["gap-policy"] = GapPolicy,
+        ["overlap-policy"] = OverlapPolicy,
+        ["offset-label-rounding"] = OffsetLabelRounding,
+        ["announcement-verbosity"] = AnnouncementVerbosity,
+        ["outside-ignore"] = OutsideIgnore,
+        ["scroll-policy"] = ScrollPolicy,
+        ["popup-animation"] = PopupAnimation,
+        ["popup-type"] = PopupType,
+        ["dialog-label"] = DialogLabel,
+        ["clock-view"] = ClockView,
+        ["clock-accessible-mode"] = ClockAccessibleMode,
         ["meridiem-position"] = MeridiemPosition,
         ["edit-format"] = EditFormat,
         ["now-fallback"] = NowFallback,
@@ -754,116 +767,103 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["input-mode-hint"] = InputModeHint,
         ["enterkeyhint"] = EnterKeyHint,
         ["autocomplete"] = Autocomplete,
-        ["announce"] = Announce,
-        ["live-region-politeness"] = LiveRegionPoliteness,
-        ["announce-verbosity"] = AnnounceVerbosity,
-        ["fiscal-year-label"] = FiscalYearLabel,
-        ["min-time"] = MinTime,
-        ["max-time"] = MaxTime,
-        ["min-date-time"] = MinDateTime,
-        ["max-date-time"] = MaxDateTime,
-        ["zone-display"] = ZoneDisplay,
-        ["display-time-zone"] = DisplayTimeZone,
-        ["value-time-zone"] = ValueTimeZone,
-        ["zone-group-by"] = ZoneGroupBy,
-        ["zone-change-policy"] = ZoneChangePolicy,
-        ["gap-policy"] = GapPolicy,
-        ["overlap-policy"] = OverlapPolicy,
-        ["offset-label-rounding"] = OffsetLabelRounding,
-        ["announcement-verbosity"] = AnnouncementVerbosity,
-        ["outside-ignore"] = OutsideIgnore,
-        ["scroll-policy"] = ScrollPolicy,
-        ["popup-animation"] = PopupAnimation,
-        ["popup-type"] = PopupType,
-        ["dialog-label"] = DialogLabel,
-        ["clock-view"] = ClockView,
-        ["clock-accessible-mode"] = ClockAccessibleMode,
-        ["clock-input-mode"] = ClockInputMode,
-        ["clock-aria-label"] = ClockAriaLabel,
-        ["pointer-commit"] = PointerCommit,
-        ["popup-collision"] = PopupCollision,
-        ["forced-colors-adjust"] = ForcedColorsAdjust,
-        ["popup-layout"] = PopupLayout,
-        ["segment-direction"] = SegmentDirection,
-        ["segment-navigation"] = SegmentNavigation,
-        ["column-order"] = ColumnOrder,
-        ["trigger-aria-label"] = TriggerAriaLabel,
-        ["when-anchor-hidden"] = WhenAnchorHidden,
-        ["escape-action"] = EscapeAction,
-        ["text-dir"] = TextDir,
-        ["direction-source"] = DirectionSource,
-        ["input-dir"] = InputDir,
-        ["comparison-mode"] = ComparisonMode,
-        ["comparison-align"] = ComparisonAlign,
-        ["comparison-label"] = ComparisonLabel,
-        ["comparison-input-layout"] = ComparisonInputLayout,
-        ["comparison-separator"] = ComparisonSeparator,
-        ["position-target"] = PositionTarget,
-        ["resize-behavior"] = ResizeBehavior,
-        ["navigation-animation"] = NavigationAnimation,
-        ["range-time-layout"] = RangeTimeLayout,
-        ["range-min-time"] = RangeMinTime,
-        ["range-max-time"] = RangeMaxTime,
-        ["dst-gap-policy"] = DstGapPolicy,
-        ["min-relative"] = MinRelative,
-        ["max-relative"] = MaxRelative,
-        ["preset-invalid-behavior"] = PresetInvalidBehavior,
-        ["preset-placement"] = PresetPlacement,
-        ["preset-dropdown-label"] = PresetDropdownLabel,
-        ["preset-storage"] = PresetStorage,
-        ["shared-key"] = SharedKey,
-        ["holiday-display"] = HolidayDisplay,
-        ["legend-position"] = LegendPosition,
-        ["annotation-placement"] = AnnotationPlacement,
-        ["meta-loading-display"] = MetaLoadingDisplay,
-        ["initial-focus"] = InitialFocus,
-        ["escape-behavior"] = EscapeBehavior,
-        ["position-strategy"] = PositionStrategy,
-        ["mount-strategy"] = MountStrategy,
-        ["start-name"] = StartName,
-        ["end-name"] = EndName,
-        ["ambiguity-mode"] = AmbiguityMode,
-        ["today-time-zone"] = TodayTimeZone,
-        ["restore-focus"] = RestoreFocus,
-        ["in-range-label"] = InRangeLabel,
-        ["contrast"] = Contrast,
-        ["touch-target-mode"] = TouchTargetMode,
-        ["preview-description-template"] = PreviewDescriptionTemplate,
-        ["adjust-mode"] = AdjustMode,
-        ["shift-extend-mode"] = ShiftExtendMode,
-        ["shift-on-select"] = ShiftOnSelect,
-        ["scroll-behavior"] = ScrollBehavior,
-        ["panel-orientation"] = PanelOrientation,
-        ["year-order"] = YearOrder,
-        ["default-start-time"] = DefaultStartTime,
-        ["default-end-time"] = DefaultEndTime,
-        ["show-validation-on"] = ShowValidationOn,
-        ["selection-order"] = SelectionOrder,
-        ["max-selections-behavior"] = MaxSelectionsBehavior,
-        ["modifier-platform"] = ModifierPlatform,
-        ["multi-serialization"] = MultiSerialization,
-        ["multi-separator"] = MultiSeparator,
-        ["range-separator"] = RangeSeparator,
-        ["start-label"] = StartLabel,
-        ["end-label"] = EndLabel,
-        ["range-unit"] = RangeUnit,
-        ["preset-layout"] = PresetLayout,
-        ["preset-apply"] = PresetApply,
-        ["preset-value-mode"] = PresetValueMode,
-        ["relative-value"] = RelativeValue,
-        ["preset-url-param"] = PresetUrlParam,
-        ["ui-locale"] = UiLocale,
-        ["fallback-locale"] = FallbackLocale,
-        ["numbering-system"] = NumberingSystem,
-        ["secondary-calendar"] = SecondaryCalendar,
-        ["appearance"] = Appearance,
-        ["size"] = Size,
-        ["density"] = Density,
-        ["color-scheme"] = ColorScheme,
-        ["accent"] = Accent,
-        ["indicator-position"] = IndicatorPosition,
-        ["picker-style"] = PickerStyle,
-        ["native-fallback"] = NativeFallback,
+        ["now-label"] = NowLabel,
+        ["now-rounding"] = NowRounding,
+        ["constraint-preset"] = ConstraintPreset,
+        ["overnight-list-order"] = OvernightListOrder,
+        ["async-debounce"] = AsyncDebounce,
+        ["async-failure"] = AsyncFailure,
+        ["submit-while-pending"] = SubmitWhilePending,
+        ["disabled-option-mode"] = DisabledOptionMode,
+        ["empty-list-message"] = EmptyListMessage,
+        ["show-view-toggle"] = ShowViewToggle,
+        ["time-view-controlled"] = TimeViewControlled,
+        ["typeahead-timeout"] = TypeaheadTimeout,
+        ["page-size"] = PageSize,
+        ["wrap-navigation"] = WrapNavigation,
+        ["clock-auto-advance"] = ClockAutoAdvance,
+        ["clock-inner-ring"] = ClockInnerRing,
+        ["clock-drag"] = ClockDrag,
+        ["drag-snap"] = DragSnap,
+        ["stepper-repeat-delay"] = StepperRepeatDelay,
+        ["stepper-repeat-rate"] = StepperRepeatRate,
+        ["stepper-wrap"] = StepperWrap,
+        ["stepper-carry"] = StepperCarry,
+        ["now-time-zone"] = NowTimeZone,
+        ["separator"] = Separator,
+        ["flip-strategy"] = FlipStrategy,
+        ["close-on-select"] = CloseOnSelect,
+        ["start-view"] = StartView,
+        ["min-view"] = MinView,
+        ["max-view"] = MaxView,
+        ["variant"] = Variant,
+        ["mobile-breakpoint"] = MobileBreakpoint,
+        ["mobile-query"] = MobileQuery,
+        ["use-native-on-mobile"] = UseNativeOnMobile,
+        ["datetime-layout"] = DatetimeLayout,
+        ["commit-mode"] = CommitMode,
+        ["week-numbering"] = WeekNumbering,
+        ["show-week-numbers"] = ShowWeekNumbers,
+        ["month-format"] = MonthFormat,
+        ["month-value-anchor"] = MonthValueAnchor,
+        ["year-value-anchor"] = YearValueAnchor,
+        ["decade-value-anchor"] = DecadeValueAnchor,
+        ["prev-label"] = PrevLabel,
+        ["next-label"] = NextLabel,
+        ["show-today-indicator"] = ShowTodayIndicator,
+        ["today-label"] = TodayLabel,
+        ["show-adjacent-days"] = ShowAdjacentDays,
+        ["select-adjacent-days"] = SelectAdjacentDays,
+        ["navigate-on-adjacent-select"] = NavigateOnAdjacentSelect,
+        ["weekday-format"] = WeekdayFormat,
+        ["show-weekday-header"] = ShowWeekdayHeader,
+        ["fixed-weeks"] = FixedWeeks,
+        ["week-number-mode"] = WeekNumberMode,
+        ["week-number-header-label"] = WeekNumberHeaderLabel,
+        ["select-week-on-week-number-click"] = SelectWeekOnWeekNumberClick,
+        ["fiscal-year-start-month"] = FiscalYearStartMonth,
+        ["years-per-page"] = YearsPerPage,
+        ["second-step"] = SecondStep,
+        ["hour-step"] = HourStep,
+        ["millisecond-step"] = MillisecondStep,
+        ["value-type"] = ValueType,
+        ["plain-values"] = PlainValues,
+        ["iso-format"] = IsoFormat,
+        ["iso-precision"] = IsoPrecision,
+        ["epoch-unit"] = EpochUnit,
+        ["time-zone"] = TimeZone,
+        ["overlap"] = Overlap,
+        ["precision"] = Precision,
+        ["precision-mode"] = PrecisionMode,
+        ["out-of-range"] = OutOfRange,
+        ["commit-on"] = CommitOn,
+        ["normalize-on-receive"] = NormalizeOnReceive,
+        ["value-format"] = ValueFormat,
+        ["default-time"] = DefaultTime,
+        ["preserve-time-on-date-change"] = PreserveTimeOnDateChange,
+        ["equality-granularity"] = EqualityGranularity,
+        ["external-update-policy"] = ExternalUpdatePolicy,
+        ["submit-format"] = SubmitFormat,
+        ["empty-submit"] = EmptySubmit,
+        ["name"] = Name,
+        ["disabled"] = Disabled,
+        ["readonly"] = Readonly,
+        ["required"] = Required,
+        ["clearable"] = Clearable,
+        ["label"] = Label,
+        ["description"] = Description,
+        ["invalid"] = Invalid,
+        ["placeholder"] = Placeholder,
+        ["dev-warnings"] = DevWarnings,
+        ["format"] = Format,
+        ["strict-format"] = StrictFormat,
+        ["locale"] = Locale,
+        ["hour-cycle"] = HourCycle,
+        ["show-seconds"] = ShowSeconds,
+        ["period-value"] = PeriodValue,
+        ["display"] = Display,
+        ["open"] = Open,
+        ["placement"] = Placement,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -895,506 +895,6 @@ public partial class WarDateTimePicker : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["value"] = Value,
-            ["defaultValue"] = DefaultValue,
-            ["valueType"] = ValueType,
-            ["emitAs"] = EmitAs,
-            ["mode"] = Mode,
-            ["plainValues"] = PlainValues,
-            ["isoFormat"] = IsoFormat,
-            ["isoPrecision"] = IsoPrecision,
-            ["epochUnit"] = EpochUnit,
-            ["timeZone"] = TimeZone,
-            ["overlap"] = Overlap,
-            ["precision"] = Precision,
-            ["precisionMode"] = PrecisionMode,
-            ["minuteStep"] = MinuteStep,
-            ["min"] = Min,
-            ["max"] = Max,
-            ["outOfRange"] = OutOfRange,
-            ["commitOn"] = CommitOn,
-            ["normalizeOnReceive"] = NormalizeOnReceive,
-            ["adapter"] = Adapter,
-            ["parseValue"] = ParseValue,
-            ["valueFormat"] = ValueFormat,
-            ["openOnFocus"] = OpenOnFocus,
-            ["mask"] = Mask,
-            ["lenient"] = Lenient,
-            ["partialDateCompletion"] = PartialDateCompletion,
-            ["serializeValue"] = SerializeValue,
-            ["referenceDate"] = ReferenceDate,
-            ["defaultTime"] = DefaultTime,
-            ["preserveTimeOnDateChange"] = PreserveTimeOnDateChange,
-            ["isEqual"] = IsEqual,
-            ["equalityGranularity"] = EqualityGranularity,
-            ["externalUpdatePolicy"] = ExternalUpdatePolicy,
-            ["emptyValue"] = EmptyValue,
-            ["submitFormat"] = SubmitFormat,
-            ["emptySubmit"] = EmptySubmit,
-            ["name"] = Name,
-            ["disabled"] = Disabled,
-            ["readonly"] = Readonly,
-            ["required"] = Required,
-            ["clearable"] = Clearable,
-            ["label"] = Label,
-            ["description"] = Description,
-            ["invalid"] = Invalid,
-            ["placeholder"] = Placeholder,
-            ["devWarnings"] = DevWarnings,
-            ["now"] = Now,
-            ["format"] = Format,
-            ["strictFormat"] = StrictFormat,
-            ["locale"] = Locale,
-            ["hourCycle"] = HourCycle,
-            ["showSeconds"] = ShowSeconds,
-            ["periodValue"] = PeriodValue,
-            ["display"] = Display,
-            ["open"] = Open,
-            ["placement"] = Placement,
-            ["flip"] = Flip,
-            ["fallbackPlacements"] = FallbackPlacements,
-            ["flipStrategy"] = FlipStrategy,
-            ["shift"] = Shift,
-            ["limitShift"] = LimitShift,
-            ["collisionBoundary"] = CollisionBoundary,
-            ["collisionPadding"] = CollisionPadding,
-            ["closeOnSelect"] = CloseOnSelect,
-            ["startView"] = StartView,
-            ["minView"] = MinView,
-            ["maxView"] = MaxView,
-            ["variant"] = Variant,
-            ["mobileBreakpoint"] = MobileBreakpoint,
-            ["mobileQuery"] = MobileQuery,
-            ["useNativeOnMobile"] = UseNativeOnMobile,
-            ["datetimeLayout"] = DatetimeLayout,
-            ["allowedModes"] = AllowedModes,
-            ["commitMode"] = CommitMode,
-            ["weekNumbering"] = WeekNumbering,
-            ["showWeekNumbers"] = ShowWeekNumbers,
-            ["viewDate"] = ViewDate,
-            ["monthFormat"] = MonthFormat,
-            ["monthValueAnchor"] = MonthValueAnchor,
-            ["yearValueAnchor"] = YearValueAnchor,
-            ["decadeValueAnchor"] = DecadeValueAnchor,
-            ["prevLabel"] = PrevLabel,
-            ["nextLabel"] = NextLabel,
-            ["today"] = Today,
-            ["showTodayIndicator"] = ShowTodayIndicator,
-            ["todayLabel"] = TodayLabel,
-            ["showAdjacentDays"] = ShowAdjacentDays,
-            ["selectAdjacentDays"] = SelectAdjacentDays,
-            ["navigateOnAdjacentSelect"] = NavigateOnAdjacentSelect,
-            ["firstDayOfWeek"] = FirstDayOfWeek,
-            ["weekInfoProvider"] = WeekInfoProvider,
-            ["weekdayFormat"] = WeekdayFormat,
-            ["weekdayFormatter"] = WeekdayFormatter,
-            ["showWeekdayHeader"] = ShowWeekdayHeader,
-            ["fixedWeeks"] = FixedWeeks,
-            ["weekNumberMode"] = WeekNumberMode,
-            ["weekNumberHeaderLabel"] = WeekNumberHeaderLabel,
-            ["weekNumberFn"] = WeekNumberFn,
-            ["selectWeekOnWeekNumberClick"] = SelectWeekOnWeekNumberClick,
-            ["weekStartsOn"] = WeekStartsOn,
-            ["minimalDaysInFirstWeek"] = MinimalDaysInFirstWeek,
-            ["fiscalYearStartMonth"] = FiscalYearStartMonth,
-            ["yearsPerPage"] = YearsPerPage,
-            ["quarterLabelFormatter"] = QuarterLabelFormatter,
-            ["decadeLabelFormatter"] = DecadeLabelFormatter,
-            ["secondStep"] = SecondStep,
-            ["hourStep"] = HourStep,
-            ["showMilliseconds"] = ShowMilliseconds,
-            ["millisecondStep"] = MillisecondStep,
-            ["stepRounding"] = StepRounding,
-            ["showNowButton"] = ShowNowButton,
-            ["nowLabel"] = NowLabel,
-            ["nowRounding"] = NowRounding,
-            ["timeView"] = TimeView,
-            ["disabledHours"] = DisabledHours,
-            ["disabledMinutes"] = DisabledMinutes,
-            ["disabledSeconds"] = DisabledSeconds,
-            ["constraintPreset"] = ConstraintPreset,
-            ["presetOverrides"] = PresetOverrides,
-            ["allowOvernight"] = AllowOvernight,
-            ["overnightListOrder"] = OvernightListOrder,
-            ["timeValidators"] = TimeValidators,
-            ["stopOnFirstError"] = StopOnFirstError,
-            ["asyncTimeValidator"] = AsyncTimeValidator,
-            ["asyncDebounce"] = AsyncDebounce,
-            ["asyncFailure"] = AsyncFailure,
-            ["submitWhilePending"] = SubmitWhilePending,
-            ["linkedTo"] = LinkedTo,
-            ["minDuration"] = MinDuration,
-            ["maxDuration"] = MaxDuration,
-            ["autoAdjustEnd"] = AutoAdjustEnd,
-            ["relativeRefreshInterval"] = RelativeRefreshInterval,
-            ["disabledOptionMode"] = DisabledOptionMode,
-            ["emptyListMessage"] = EmptyListMessage,
-            ["timeSelections"] = TimeSelections,
-            ["timeMultiple"] = TimeMultiple,
-            ["slotRange"] = SlotRange,
-            ["formatter"] = Formatter,
-            ["parser"] = Parser,
-            ["timeViews"] = TimeViews,
-            ["showViewToggle"] = ShowViewToggle,
-            ["timeViewControlled"] = TimeViewControlled,
-            ["renderSlot"] = RenderSlot,
-            ["slotClassName"] = SlotClassName,
-            ["getOptionLabel"] = GetOptionLabel,
-            ["slotMeta"] = SlotMeta,
-            ["typeaheadTimeout"] = TypeaheadTimeout,
-            ["pageSize"] = PageSize,
-            ["wrapNavigation"] = WrapNavigation,
-            ["clockAutoAdvance"] = ClockAutoAdvance,
-            ["clockInnerRing"] = ClockInnerRing,
-            ["clockDrag"] = ClockDrag,
-            ["dragSnap"] = DragSnap,
-            ["stepperRepeatDelay"] = StepperRepeatDelay,
-            ["stepperRepeatRate"] = StepperRepeatRate,
-            ["stepperWrap"] = StepperWrap,
-            ["stepperCarry"] = StepperCarry,
-            ["nowTimeZone"] = NowTimeZone,
-            ["separator"] = Separator,
-            ["parseSeparators"] = ParseSeparators,
-            ["meridiemLabels"] = MeridiemLabels,
-            ["meridiemParseAliases"] = MeridiemParseAliases,
-            ["meridiemPosition"] = MeridiemPosition,
-            ["editFormat"] = EditFormat,
-            ["parseAnyDigits"] = ParseAnyDigits,
-            ["nowFallback"] = NowFallback,
-            ["listInterval"] = ListInterval,
-            ["listStart"] = ListStart,
-            ["listEnd"] = ListEnd,
-            ["durationFrom"] = DurationFrom,
-            ["timePanelPosition"] = TimePanelPosition,
-            ["showChips"] = ShowChips,
-            ["chipLimit"] = ChipLimit,
-            ["chipText"] = ChipText,
-            ["autoAdvanceToTime"] = AutoAdvanceToTime,
-            ["showInput"] = ShowInput,
-            ["mobilePresentation"] = MobilePresentation,
-            ["showModeSwitcher"] = ShowModeSwitcher,
-            ["coerceOnModeChange"] = CoerceOnModeChange,
-            ["allowTyping"] = AllowTyping,
-            ["inputMode"] = InputMode,
-            ["formatHint"] = FormatHint,
-            ["showFormatHint"] = ShowFormatHint,
-            ["hintPosition"] = HintPosition,
-            ["clearButtonVisibility"] = ClearButtonVisibility,
-            ["clearButtonLabel"] = ClearButtonLabel,
-            ["autoAdvance"] = AutoAdvance,
-            ["tabNavigatesSegments"] = TabNavigatesSegments,
-            ["separatorAdvances"] = SeparatorAdvances,
-            ["segmentWrap"] = SegmentWrap,
-            ["pageStep"] = PageStep,
-            ["snapTypedToStep"] = SnapTypedToStep,
-            ["clearAllShortcut"] = ClearAllShortcut,
-            ["allowPartialOnBlur"] = AllowPartialOnBlur,
-            ["parseFormats"] = ParseFormats,
-            ["parse"] = Parse,
-            ["twoDigitYear"] = TwoDigitYear,
-            ["twoDigitYearPivot"] = TwoDigitYearPivot,
-            ["yearWindow"] = YearWindow,
-            ["pasteMode"] = PasteMode,
-            ["inputEditable"] = InputEditable,
-            ["openOnInputClick"] = OpenOnInputClick,
-            ["openOnKey"] = OpenOnKey,
-            ["commitTriggers"] = CommitTriggers,
-            ["invalidOnBlur"] = InvalidOnBlur,
-            ["errorMessage"] = ErrorMessage,
-            ["escapeReverts"] = EscapeReverts,
-            ["inputModeHint"] = InputModeHint,
-            ["enterKeyHint"] = EnterKeyHint,
-            ["autocomplete"] = Autocomplete,
-            ["announce"] = Announce,
-            ["announcementMessages"] = AnnouncementMessages,
-            ["liveRegionPoliteness"] = LiveRegionPoliteness,
-            ["announceVerbosity"] = AnnounceVerbosity,
-            ["fiscalYearLabel"] = FiscalYearLabel,
-            ["ariaLabels"] = AriaLabels,
-            ["minTime"] = MinTime,
-            ["maxTime"] = MaxTime,
-            ["minDateTime"] = MinDateTime,
-            ["maxDateTime"] = MaxDateTime,
-            ["disabledTimes"] = DisabledTimes,
-            ["isTimeDisabled"] = IsTimeDisabled,
-            ["disablePast"] = DisablePast,
-            ["disableFuture"] = DisableFuture,
-            ["enabledDates"] = EnabledDates,
-            ["clampDisabled"] = ClampDisabled,
-            ["showDisabledReason"] = ShowDisabledReason,
-            ["shorthand"] = Shorthand,
-            ["shorthands"] = Shorthands,
-            ["formatStyle"] = FormatStyle,
-            ["formatValue"] = FormatValue,
-            ["headerFormats"] = HeaderFormats,
-            ["zoneDisplay"] = ZoneDisplay,
-            ["displayTimeZone"] = DisplayTimeZone,
-            ["valueTimeZone"] = ValueTimeZone,
-            ["valueMode"] = ValueMode,
-            ["timeZoneFallback"] = TimeZoneFallback,
-            ["showOffsetLabel"] = ShowOffsetLabel,
-            ["offsetLabelFormat"] = OffsetLabelFormat,
-            ["showZoneSelector"] = ShowZoneSelector,
-            ["zoneChoices"] = ZoneChoices,
-            ["zoneSearch"] = ZoneSearch,
-            ["zoneGroupBy"] = ZoneGroupBy,
-            ["zoneLabelFormatter"] = ZoneLabelFormatter,
-            ["zoneChangePolicy"] = ZoneChangePolicy,
-            ["gapPolicy"] = GapPolicy,
-            ["overlapPolicy"] = OverlapPolicy,
-            ["preserveInboundFormat"] = PreserveInboundFormat,
-            ["allowZoneInInput"] = AllowZoneInInput,
-            ["abbreviationMap"] = AbbreviationMap,
-            ["timeZoneProvider"] = TimeZoneProvider,
-            ["offsetLabelRounding"] = OffsetLabelRounding,
-            ["announceAdjustments"] = AnnounceAdjustments,
-            ["announcementVerbosity"] = AnnouncementVerbosity,
-            ["zoneMessages"] = ZoneMessages,
-            ["parsePreview"] = ParsePreview,
-            ["popupOffset"] = PopupOffset,
-            ["keepOnOutside"] = KeepOnOutside,
-            ["keepOnEscape"] = KeepOnEscape,
-            ["outsideIgnore"] = OutsideIgnore,
-            ["closeOnTabOut"] = CloseOnTabOut,
-            ["noReturnFocus"] = NoReturnFocus,
-            ["scrollPolicy"] = ScrollPolicy,
-            ["popupAnimation"] = PopupAnimation,
-            ["modalPopup"] = ModalPopup,
-            ["popupType"] = PopupType,
-            ["dialogLabel"] = DialogLabel,
-            ["clockStep"] = ClockStep,
-            ["clockView"] = ClockView,
-            ["autoSwitchView"] = AutoSwitchView,
-            ["clockAccessibleMode"] = ClockAccessibleMode,
-            ["showInputModeToggle"] = ShowInputModeToggle,
-            ["clockInputMode"] = ClockInputMode,
-            ["clockAriaLabel"] = ClockAriaLabel,
-            ["showSteppers"] = ShowSteppers,
-            ["pointerCommit"] = PointerCommit,
-            ["pointerCancel"] = PointerCancel,
-            ["dialHitRadius"] = DialHitRadius,
-            ["targetSize"] = TargetSize,
-            ["scrollPadding"] = ScrollPadding,
-            ["popupCollision"] = PopupCollision,
-            ["forcedColorsAdjust"] = ForcedColorsAdjust,
-            ["highContrastTheme"] = HighContrastTheme,
-            ["stateIndicators"] = StateIndicators,
-            ["showCurrentTimeMarker"] = ShowCurrentTimeMarker,
-            ["popupLayout"] = PopupLayout,
-            ["segmentDirection"] = SegmentDirection,
-            ["dayPeriodLabels"] = DayPeriodLabels,
-            ["segmentNavigation"] = SegmentNavigation,
-            ["selectOnFocus"] = SelectOnFocus,
-            ["columnOrder"] = ColumnOrder,
-            ["icons"] = Icons,
-            ["renderActionBar"] = RenderActionBar,
-            ["showColumnHeaders"] = ShowColumnHeaders,
-            ["columnLabels"] = ColumnLabels,
-            ["showTriggerIcon"] = ShowTriggerIcon,
-            ["triggerAriaLabel"] = TriggerAriaLabel,
-            ["focusTrap"] = FocusTrap,
-            ["whenAnchorHidden"] = WhenAnchorHidden,
-            ["editorMode"] = EditorMode,
-            ["commitOnTab"] = CommitOnTab,
-            ["escapeAction"] = EscapeAction,
-            ["openOnEditStart"] = OpenOnEditStart,
-            ["mapErrors"] = MapErrors,
-            ["textDir"] = TextDir,
-            ["weekStrip"] = WeekStrip,
-            ["focusRingWidth"] = FocusRingWidth,
-            ["focusRingOffset"] = FocusRingOffset,
-            ["highContrast"] = HighContrast,
-            ["directionSource"] = DirectionSource,
-            ["observeDirection"] = ObserveDirection,
-            ["bidiIsolation"] = BidiIsolation,
-            ["inputDir"] = InputDir,
-            ["comparison"] = Comparison,
-            ["comparisonMode"] = ComparisonMode,
-            ["comparisonAlign"] = ComparisonAlign,
-            ["comparisonValue"] = ComparisonValue,
-            ["comparisonLabel"] = ComparisonLabel,
-            ["comparisonInputLayout"] = ComparisonInputLayout,
-            ["comparisonSeparator"] = ComparisonSeparator,
-            ["backdrop"] = Backdrop,
-            ["closeOnBackdropClick"] = CloseOnBackdropClick,
-            ["zIndex"] = ZIndex,
-            ["showArrow"] = ShowArrow,
-            ["arrowSize"] = ArrowSize,
-            ["maxPopupHeight"] = MaxPopupHeight,
-            ["positionTarget"] = PositionTarget,
-            ["resizeBehavior"] = ResizeBehavior,
-            ["reversePolicy"] = ReversePolicy,
-            ["valueShape"] = ValueShape,
-            ["endBoundary"] = EndBoundary,
-            ["rangeAdapter"] = RangeAdapter,
-            ["formatRangeValue"] = FormatRangeValue,
-            ["parseRangeValue"] = ParseRangeValue,
-            ["touchDragDelay"] = TouchDragDelay,
-            ["autoNavigateDelay"] = AutoNavigateDelay,
-            ["navigationAnimation"] = NavigationAnimation,
-            ["rangeGranularity"] = RangeGranularity,
-            ["customPeriods"] = CustomPeriods,
-            ["retailCalendar"] = RetailCalendar,
-            ["singlePeriod"] = SinglePeriod,
-            ["minPeriods"] = MinPeriods,
-            ["maxPeriods"] = MaxPeriods,
-            ["showRangeTime"] = ShowRangeTime,
-            ["startTimeEnabled"] = StartTimeEnabled,
-            ["endTimeEnabled"] = EndTimeEnabled,
-            ["timeRequired"] = TimeRequired,
-            ["rangeTimePrecision"] = RangeTimePrecision,
-            ["rangeTimeLayout"] = RangeTimeLayout,
-            ["allDay"] = AllDay,
-            ["showAllDayToggle"] = ShowAllDayToggle,
-            ["rangeMinTime"] = RangeMinTime,
-            ["rangeMaxTime"] = RangeMaxTime,
-            ["showDuration"] = ShowDuration,
-            ["rangeTimeOnly"] = RangeTimeOnly,
-            ["showTimeZoneLabel"] = ShowTimeZoneLabel,
-            ["dstGapPolicy"] = DstGapPolicy,
-            ["disabledRangeTime"] = DisabledRangeTime,
-            ["timePresets"] = TimePresets,
-            ["nowTime"] = NowTime,
-            ["minRelative"] = MinRelative,
-            ["maxRelative"] = MaxRelative,
-            ["spanExcludesDisabled"] = SpanExcludesDisabled,
-            ["minSpanFor"] = MinSpanFor,
-            ["maxSpanFor"] = MaxSpanFor,
-            ["validateOn"] = ValidateOn,
-            ["errorDisplay"] = ErrorDisplay,
-            ["messageResolver"] = MessageResolver,
-            ["skipDisabledOnArrow"] = SkipDisabledOnArrow,
-            ["presetInvalidBehavior"] = PresetInvalidBehavior,
-            ["presetPlacement"] = PresetPlacement,
-            ["presetBreakpoint"] = PresetBreakpoint,
-            ["presetDropdownLabel"] = PresetDropdownLabel,
-            ["presetPreview"] = PresetPreview,
-            ["presetTemplate"] = PresetTemplate,
-            ["recentPresets"] = RecentPresets,
-            ["recentLimit"] = RecentLimit,
-            ["pinnablePresets"] = PinnablePresets,
-            ["presetStorage"] = PresetStorage,
-            ["compareEnabled"] = CompareEnabled,
-            ["compareMode"] = CompareMode,
-            ["compareValue"] = CompareValue,
-            ["compareLockLength"] = CompareLockLength,
-            ["compareResolver"] = CompareResolver,
-            ["showCompareToggle"] = ShowCompareToggle,
-            ["multipleRanges"] = MultipleRanges,
-            ["maxRanges"] = MaxRanges,
-            ["rangeOverlapPolicy"] = RangeOverlapPolicy,
-            ["ranges"] = Ranges,
-            ["rangePatterns"] = RangePatterns,
-            ["combinedApply"] = CombinedApply,
-            ["sharedKey"] = SharedKey,
-            ["dayMeta"] = DayMeta,
-            ["dayMetaResolver"] = DayMetaResolver,
-            ["holidays"] = Holidays,
-            ["holidayProvider"] = HolidayProvider,
-            ["holidayDisplay"] = HolidayDisplay,
-            ["disableHolidays"] = DisableHolidays,
-            ["dayCategories"] = DayCategories,
-            ["showLegend"] = ShowLegend,
-            ["legendPosition"] = LegendPosition,
-            ["dayTooltip"] = DayTooltip,
-            ["tooltipDelay"] = TooltipDelay,
-            ["tooltipTemplate"] = TooltipTemplate,
-            ["tooltipLoader"] = TooltipLoader,
-            ["annotationAnnouncement"] = AnnotationAnnouncement,
-            ["monthCaptionTemplate"] = MonthCaptionTemplate,
-            ["monthFooterTemplate"] = MonthFooterTemplate,
-            ["weekdayHeaderTemplate"] = WeekdayHeaderTemplate,
-            ["footerTemplate"] = FooterTemplate,
-            ["heatmap"] = Heatmap,
-            ["annotationPlacement"] = AnnotationPlacement,
-            ["dayMetaLoader"] = DayMetaLoader,
-            ["metaLoadingDisplay"] = MetaLoadingDisplay,
-            ["initialFocus"] = InitialFocus,
-            ["focusOnOpen"] = FocusOnOpen,
-            ["showKeyboardPreview"] = ShowKeyboardPreview,
-            ["escapeBehavior"] = EscapeBehavior,
-            ["crossOffset"] = CrossOffset,
-            ["disablePortal"] = DisablePortal,
-            ["positionStrategy"] = PositionStrategy,
-            ["repositionOnResize"] = RepositionOnResize,
-            ["layerZIndex"] = LayerZIndex,
-            ["confirmDiscard"] = ConfirmDiscard,
-            ["mountStrategy"] = MountStrategy,
-            ["dayRenderKey"] = DayRenderKey,
-            ["startName"] = StartName,
-            ["endName"] = EndName,
-            ["keywordTokens"] = KeywordTokens,
-            ["historyLimit"] = HistoryLimit,
-            ["shiftExtend"] = ShiftExtend,
-            ["sanitizeInput"] = SanitizeInput,
-            ["ambiguityMode"] = AmbiguityMode,
-            ["iconMirror"] = IconMirror,
-            ["todayTimeZone"] = TodayTimeZone,
-            ["haptics"] = Haptics,
-            ["restoreFocus"] = RestoreFocus,
-            ["dayDescriptionFormatter"] = DayDescriptionFormatter,
-            ["inRangeLabel"] = InRangeLabel,
-            ["contrast"] = Contrast,
-            ["touchTargetMode"] = TouchTargetMode,
-            ["previewDescriptionTemplate"] = PreviewDescriptionTemplate,
-            ["adjustMode"] = AdjustMode,
-            ["shiftExtendMode"] = ShiftExtendMode,
-            ["edgeDrag"] = EdgeDrag,
-            ["rangeAnnouncements"] = RangeAnnouncements,
-            ["formatAnnouncement"] = FormatAnnouncement,
-            ["reselectMode"] = ReselectMode,
-            ["activeEdgeAdvance"] = ActiveEdgeAdvance,
-            ["closeOnComplete"] = CloseOnComplete,
-            ["allowOpenStart"] = AllowOpenStart,
-            ["incompleteOnClose"] = IncompleteOnClose,
-            ["stampEvents"] = StampEvents,
-            ["exclusiveEnd"] = ExclusiveEnd,
-            ["showRangeEnds"] = ShowRangeEnds,
-            ["noSameDay"] = NoSameDay,
-            ["shiftOnSelect"] = ShiftOnSelect,
-            ["scrollMode"] = ScrollMode,
-            ["scrollMonths"] = ScrollMonths,
-            ["virtualize"] = Virtualize,
-            ["overscanMonths"] = OverscanMonths,
-            ["infiniteScroll"] = InfiniteScroll,
-            ["stickyMonthHeaders"] = StickyMonthHeaders,
-            ["scrollBehavior"] = ScrollBehavior,
-            ["rangeMonths"] = RangeMonths,
-            ["numberOfMonths"] = NumberOfMonths,
-            ["panelOrientation"] = PanelOrientation,
-            ["responsiveBreakpoint"] = ResponsiveBreakpoint,
-            ["panelGap"] = PanelGap,
-            ["navigationStep"] = NavigationStep,
-            ["pagedNavigation"] = PagedNavigation,
-            ["showFastJump"] = ShowFastJump,
-            ["fastJumpStep"] = FastJumpStep,
-            ["monthDropdown"] = MonthDropdown,
-            ["yearDropdown"] = YearDropdown,
-            ["yearRange"] = YearRange,
-            ["yearOrder"] = YearOrder,
-            ["rangeSummary"] = RangeSummary,
-            ["rangeValidator"] = RangeValidator,
-            ["rangeTimes"] = RangeTimes,
-            ["defaultStartTime"] = DefaultStartTime,
-            ["defaultEndTime"] = DefaultEndTime,
-            ["rangeInputs"] = RangeInputs,
-            ["disabledDates"] = DisabledDates,
-            ["disabledWeekdays"] = DisabledWeekdays,
-            ["disabledRanges"] = DisabledRanges,
-            ["isDateDisabled"] = IsDateDisabled,
-            ["loadUnavailable"] = LoadUnavailable,
-            ["validators"] = Validators,
-            ["asyncValidator"] = AsyncValidator,
-            ["errorMessages"] = ErrorMessages,
-            ["showValidationOn"] = ShowValidationOn,
-            ["serializeForm"] = SerializeForm,
-            ["keyBindings"] = KeyBindings,
-            ["typeToJump"] = TypeToJump,
-            ["shortcutHelp"] = ShortcutHelp,
-            ["showTodayButton"] = ShowTodayButton,
-            ["showClearButton"] = ShowClearButton,
-            ["selection"] = Selection,
-            ["selectedDates"] = SelectedDates,
             ["defaultSelectedDates"] = DefaultSelectedDates,
             ["selectionOrder"] = SelectionOrder,
             ["maxSelections"] = MaxSelections,
@@ -1465,6 +965,506 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["nativeFallback"] = NativeFallback,
             ["backButtonCloses"] = BackButtonCloses,
             ["mobileOverrides"] = MobileOverrides,
+            ["shiftExtendMode"] = ShiftExtendMode,
+            ["edgeDrag"] = EdgeDrag,
+            ["rangeAnnouncements"] = RangeAnnouncements,
+            ["formatAnnouncement"] = FormatAnnouncement,
+            ["reselectMode"] = ReselectMode,
+            ["activeEdgeAdvance"] = ActiveEdgeAdvance,
+            ["closeOnComplete"] = CloseOnComplete,
+            ["allowOpenStart"] = AllowOpenStart,
+            ["incompleteOnClose"] = IncompleteOnClose,
+            ["stampEvents"] = StampEvents,
+            ["exclusiveEnd"] = ExclusiveEnd,
+            ["showRangeEnds"] = ShowRangeEnds,
+            ["noSameDay"] = NoSameDay,
+            ["shiftOnSelect"] = ShiftOnSelect,
+            ["scrollMode"] = ScrollMode,
+            ["scrollMonths"] = ScrollMonths,
+            ["virtualize"] = Virtualize,
+            ["overscanMonths"] = OverscanMonths,
+            ["infiniteScroll"] = InfiniteScroll,
+            ["stickyMonthHeaders"] = StickyMonthHeaders,
+            ["scrollBehavior"] = ScrollBehavior,
+            ["rangeMonths"] = RangeMonths,
+            ["numberOfMonths"] = NumberOfMonths,
+            ["panelOrientation"] = PanelOrientation,
+            ["responsiveBreakpoint"] = ResponsiveBreakpoint,
+            ["panelGap"] = PanelGap,
+            ["navigationStep"] = NavigationStep,
+            ["pagedNavigation"] = PagedNavigation,
+            ["showFastJump"] = ShowFastJump,
+            ["fastJumpStep"] = FastJumpStep,
+            ["monthDropdown"] = MonthDropdown,
+            ["yearDropdown"] = YearDropdown,
+            ["yearRange"] = YearRange,
+            ["yearOrder"] = YearOrder,
+            ["rangeSummary"] = RangeSummary,
+            ["rangeValidator"] = RangeValidator,
+            ["rangeTimes"] = RangeTimes,
+            ["defaultStartTime"] = DefaultStartTime,
+            ["defaultEndTime"] = DefaultEndTime,
+            ["rangeInputs"] = RangeInputs,
+            ["disabledDates"] = DisabledDates,
+            ["disabledWeekdays"] = DisabledWeekdays,
+            ["disabledRanges"] = DisabledRanges,
+            ["isDateDisabled"] = IsDateDisabled,
+            ["loadUnavailable"] = LoadUnavailable,
+            ["validators"] = Validators,
+            ["asyncValidator"] = AsyncValidator,
+            ["errorMessages"] = ErrorMessages,
+            ["showValidationOn"] = ShowValidationOn,
+            ["serializeForm"] = SerializeForm,
+            ["keyBindings"] = KeyBindings,
+            ["typeToJump"] = TypeToJump,
+            ["shortcutHelp"] = ShortcutHelp,
+            ["showTodayButton"] = ShowTodayButton,
+            ["showClearButton"] = ShowClearButton,
+            ["selection"] = Selection,
+            ["selectedDates"] = SelectedDates,
+            ["showCompareToggle"] = ShowCompareToggle,
+            ["multipleRanges"] = MultipleRanges,
+            ["maxRanges"] = MaxRanges,
+            ["rangeOverlapPolicy"] = RangeOverlapPolicy,
+            ["ranges"] = Ranges,
+            ["rangePatterns"] = RangePatterns,
+            ["combinedApply"] = CombinedApply,
+            ["sharedKey"] = SharedKey,
+            ["dayMeta"] = DayMeta,
+            ["dayMetaResolver"] = DayMetaResolver,
+            ["holidays"] = Holidays,
+            ["holidayProvider"] = HolidayProvider,
+            ["holidayDisplay"] = HolidayDisplay,
+            ["disableHolidays"] = DisableHolidays,
+            ["dayCategories"] = DayCategories,
+            ["showLegend"] = ShowLegend,
+            ["legendPosition"] = LegendPosition,
+            ["dayTooltip"] = DayTooltip,
+            ["tooltipDelay"] = TooltipDelay,
+            ["tooltipTemplate"] = TooltipTemplate,
+            ["tooltipLoader"] = TooltipLoader,
+            ["annotationAnnouncement"] = AnnotationAnnouncement,
+            ["monthCaptionTemplate"] = MonthCaptionTemplate,
+            ["monthFooterTemplate"] = MonthFooterTemplate,
+            ["weekdayHeaderTemplate"] = WeekdayHeaderTemplate,
+            ["footerTemplate"] = FooterTemplate,
+            ["heatmap"] = Heatmap,
+            ["annotationPlacement"] = AnnotationPlacement,
+            ["dayMetaLoader"] = DayMetaLoader,
+            ["metaLoadingDisplay"] = MetaLoadingDisplay,
+            ["initialFocus"] = InitialFocus,
+            ["focusOnOpen"] = FocusOnOpen,
+            ["showKeyboardPreview"] = ShowKeyboardPreview,
+            ["escapeBehavior"] = EscapeBehavior,
+            ["crossOffset"] = CrossOffset,
+            ["disablePortal"] = DisablePortal,
+            ["positionStrategy"] = PositionStrategy,
+            ["repositionOnResize"] = RepositionOnResize,
+            ["layerZIndex"] = LayerZIndex,
+            ["confirmDiscard"] = ConfirmDiscard,
+            ["mountStrategy"] = MountStrategy,
+            ["dayRenderKey"] = DayRenderKey,
+            ["startName"] = StartName,
+            ["endName"] = EndName,
+            ["keywordTokens"] = KeywordTokens,
+            ["historyLimit"] = HistoryLimit,
+            ["shiftExtend"] = ShiftExtend,
+            ["sanitizeInput"] = SanitizeInput,
+            ["ambiguityMode"] = AmbiguityMode,
+            ["iconMirror"] = IconMirror,
+            ["todayTimeZone"] = TodayTimeZone,
+            ["haptics"] = Haptics,
+            ["restoreFocus"] = RestoreFocus,
+            ["dayDescriptionFormatter"] = DayDescriptionFormatter,
+            ["inRangeLabel"] = InRangeLabel,
+            ["contrast"] = Contrast,
+            ["touchTargetMode"] = TouchTargetMode,
+            ["previewDescriptionTemplate"] = PreviewDescriptionTemplate,
+            ["adjustMode"] = AdjustMode,
+            ["positionTarget"] = PositionTarget,
+            ["resizeBehavior"] = ResizeBehavior,
+            ["reversePolicy"] = ReversePolicy,
+            ["valueShape"] = ValueShape,
+            ["endBoundary"] = EndBoundary,
+            ["rangeAdapter"] = RangeAdapter,
+            ["formatRangeValue"] = FormatRangeValue,
+            ["parseRangeValue"] = ParseRangeValue,
+            ["touchDragDelay"] = TouchDragDelay,
+            ["autoNavigateDelay"] = AutoNavigateDelay,
+            ["navigationAnimation"] = NavigationAnimation,
+            ["rangeGranularity"] = RangeGranularity,
+            ["customPeriods"] = CustomPeriods,
+            ["retailCalendar"] = RetailCalendar,
+            ["singlePeriod"] = SinglePeriod,
+            ["minPeriods"] = MinPeriods,
+            ["maxPeriods"] = MaxPeriods,
+            ["showRangeTime"] = ShowRangeTime,
+            ["startTimeEnabled"] = StartTimeEnabled,
+            ["endTimeEnabled"] = EndTimeEnabled,
+            ["timeRequired"] = TimeRequired,
+            ["rangeTimePrecision"] = RangeTimePrecision,
+            ["rangeTimeLayout"] = RangeTimeLayout,
+            ["allDay"] = AllDay,
+            ["showAllDayToggle"] = ShowAllDayToggle,
+            ["rangeMinTime"] = RangeMinTime,
+            ["rangeMaxTime"] = RangeMaxTime,
+            ["showDuration"] = ShowDuration,
+            ["rangeTimeOnly"] = RangeTimeOnly,
+            ["showTimeZoneLabel"] = ShowTimeZoneLabel,
+            ["dstGapPolicy"] = DstGapPolicy,
+            ["disabledRangeTime"] = DisabledRangeTime,
+            ["timePresets"] = TimePresets,
+            ["nowTime"] = NowTime,
+            ["minRelative"] = MinRelative,
+            ["maxRelative"] = MaxRelative,
+            ["spanExcludesDisabled"] = SpanExcludesDisabled,
+            ["minSpanFor"] = MinSpanFor,
+            ["maxSpanFor"] = MaxSpanFor,
+            ["validateOn"] = ValidateOn,
+            ["errorDisplay"] = ErrorDisplay,
+            ["messageResolver"] = MessageResolver,
+            ["skipDisabledOnArrow"] = SkipDisabledOnArrow,
+            ["presetInvalidBehavior"] = PresetInvalidBehavior,
+            ["presetPlacement"] = PresetPlacement,
+            ["presetBreakpoint"] = PresetBreakpoint,
+            ["presetDropdownLabel"] = PresetDropdownLabel,
+            ["presetPreview"] = PresetPreview,
+            ["presetTemplate"] = PresetTemplate,
+            ["recentPresets"] = RecentPresets,
+            ["recentLimit"] = RecentLimit,
+            ["pinnablePresets"] = PinnablePresets,
+            ["presetStorage"] = PresetStorage,
+            ["compareEnabled"] = CompareEnabled,
+            ["compareMode"] = CompareMode,
+            ["compareValue"] = CompareValue,
+            ["compareLockLength"] = CompareLockLength,
+            ["compareResolver"] = CompareResolver,
+            ["clockInputMode"] = ClockInputMode,
+            ["clockAriaLabel"] = ClockAriaLabel,
+            ["showSteppers"] = ShowSteppers,
+            ["pointerCommit"] = PointerCommit,
+            ["pointerCancel"] = PointerCancel,
+            ["dialHitRadius"] = DialHitRadius,
+            ["targetSize"] = TargetSize,
+            ["scrollPadding"] = ScrollPadding,
+            ["popupCollision"] = PopupCollision,
+            ["forcedColorsAdjust"] = ForcedColorsAdjust,
+            ["highContrastTheme"] = HighContrastTheme,
+            ["stateIndicators"] = StateIndicators,
+            ["showCurrentTimeMarker"] = ShowCurrentTimeMarker,
+            ["popupLayout"] = PopupLayout,
+            ["segmentDirection"] = SegmentDirection,
+            ["dayPeriodLabels"] = DayPeriodLabels,
+            ["segmentNavigation"] = SegmentNavigation,
+            ["selectOnFocus"] = SelectOnFocus,
+            ["columnOrder"] = ColumnOrder,
+            ["icons"] = Icons,
+            ["renderActionBar"] = RenderActionBar,
+            ["showColumnHeaders"] = ShowColumnHeaders,
+            ["columnLabels"] = ColumnLabels,
+            ["showTriggerIcon"] = ShowTriggerIcon,
+            ["triggerAriaLabel"] = TriggerAriaLabel,
+            ["focusTrap"] = FocusTrap,
+            ["whenAnchorHidden"] = WhenAnchorHidden,
+            ["editorMode"] = EditorMode,
+            ["commitOnTab"] = CommitOnTab,
+            ["escapeAction"] = EscapeAction,
+            ["openOnEditStart"] = OpenOnEditStart,
+            ["mapErrors"] = MapErrors,
+            ["textDir"] = TextDir,
+            ["weekStrip"] = WeekStrip,
+            ["focusRingWidth"] = FocusRingWidth,
+            ["focusRingOffset"] = FocusRingOffset,
+            ["highContrast"] = HighContrast,
+            ["directionSource"] = DirectionSource,
+            ["observeDirection"] = ObserveDirection,
+            ["bidiIsolation"] = BidiIsolation,
+            ["inputDir"] = InputDir,
+            ["comparison"] = Comparison,
+            ["comparisonMode"] = ComparisonMode,
+            ["comparisonAlign"] = ComparisonAlign,
+            ["comparisonValue"] = ComparisonValue,
+            ["comparisonLabel"] = ComparisonLabel,
+            ["comparisonInputLayout"] = ComparisonInputLayout,
+            ["comparisonSeparator"] = ComparisonSeparator,
+            ["backdrop"] = Backdrop,
+            ["closeOnBackdropClick"] = CloseOnBackdropClick,
+            ["zIndex"] = ZIndex,
+            ["showArrow"] = ShowArrow,
+            ["arrowSize"] = ArrowSize,
+            ["maxPopupHeight"] = MaxPopupHeight,
+            ["announce"] = Announce,
+            ["announcementMessages"] = AnnouncementMessages,
+            ["liveRegionPoliteness"] = LiveRegionPoliteness,
+            ["announceVerbosity"] = AnnounceVerbosity,
+            ["fiscalYearLabel"] = FiscalYearLabel,
+            ["ariaLabels"] = AriaLabels,
+            ["minTime"] = MinTime,
+            ["maxTime"] = MaxTime,
+            ["minDateTime"] = MinDateTime,
+            ["maxDateTime"] = MaxDateTime,
+            ["disabledTimes"] = DisabledTimes,
+            ["isTimeDisabled"] = IsTimeDisabled,
+            ["disablePast"] = DisablePast,
+            ["disableFuture"] = DisableFuture,
+            ["enabledDates"] = EnabledDates,
+            ["clampDisabled"] = ClampDisabled,
+            ["showDisabledReason"] = ShowDisabledReason,
+            ["shorthand"] = Shorthand,
+            ["shorthands"] = Shorthands,
+            ["formatStyle"] = FormatStyle,
+            ["formatValue"] = FormatValue,
+            ["headerFormats"] = HeaderFormats,
+            ["zoneDisplay"] = ZoneDisplay,
+            ["displayTimeZone"] = DisplayTimeZone,
+            ["valueTimeZone"] = ValueTimeZone,
+            ["valueMode"] = ValueMode,
+            ["timeZoneFallback"] = TimeZoneFallback,
+            ["showOffsetLabel"] = ShowOffsetLabel,
+            ["offsetLabelFormat"] = OffsetLabelFormat,
+            ["showZoneSelector"] = ShowZoneSelector,
+            ["zoneChoices"] = ZoneChoices,
+            ["zoneSearch"] = ZoneSearch,
+            ["zoneGroupBy"] = ZoneGroupBy,
+            ["zoneLabelFormatter"] = ZoneLabelFormatter,
+            ["zoneChangePolicy"] = ZoneChangePolicy,
+            ["gapPolicy"] = GapPolicy,
+            ["overlapPolicy"] = OverlapPolicy,
+            ["preserveInboundFormat"] = PreserveInboundFormat,
+            ["allowZoneInInput"] = AllowZoneInInput,
+            ["abbreviationMap"] = AbbreviationMap,
+            ["timeZoneProvider"] = TimeZoneProvider,
+            ["offsetLabelRounding"] = OffsetLabelRounding,
+            ["announceAdjustments"] = AnnounceAdjustments,
+            ["announcementVerbosity"] = AnnouncementVerbosity,
+            ["zoneMessages"] = ZoneMessages,
+            ["parsePreview"] = ParsePreview,
+            ["popupOffset"] = PopupOffset,
+            ["keepOnOutside"] = KeepOnOutside,
+            ["keepOnEscape"] = KeepOnEscape,
+            ["outsideIgnore"] = OutsideIgnore,
+            ["closeOnTabOut"] = CloseOnTabOut,
+            ["noReturnFocus"] = NoReturnFocus,
+            ["scrollPolicy"] = ScrollPolicy,
+            ["popupAnimation"] = PopupAnimation,
+            ["modalPopup"] = ModalPopup,
+            ["popupType"] = PopupType,
+            ["dialogLabel"] = DialogLabel,
+            ["clockStep"] = ClockStep,
+            ["clockView"] = ClockView,
+            ["autoSwitchView"] = AutoSwitchView,
+            ["clockAccessibleMode"] = ClockAccessibleMode,
+            ["showInputModeToggle"] = ShowInputModeToggle,
+            ["meridiemLabels"] = MeridiemLabels,
+            ["meridiemParseAliases"] = MeridiemParseAliases,
+            ["meridiemPosition"] = MeridiemPosition,
+            ["editFormat"] = EditFormat,
+            ["parseAnyDigits"] = ParseAnyDigits,
+            ["nowFallback"] = NowFallback,
+            ["listInterval"] = ListInterval,
+            ["listStart"] = ListStart,
+            ["listEnd"] = ListEnd,
+            ["durationFrom"] = DurationFrom,
+            ["timePanelPosition"] = TimePanelPosition,
+            ["showChips"] = ShowChips,
+            ["chipLimit"] = ChipLimit,
+            ["chipText"] = ChipText,
+            ["autoAdvanceToTime"] = AutoAdvanceToTime,
+            ["showInput"] = ShowInput,
+            ["mobilePresentation"] = MobilePresentation,
+            ["showModeSwitcher"] = ShowModeSwitcher,
+            ["coerceOnModeChange"] = CoerceOnModeChange,
+            ["allowTyping"] = AllowTyping,
+            ["inputMode"] = InputMode,
+            ["formatHint"] = FormatHint,
+            ["showFormatHint"] = ShowFormatHint,
+            ["hintPosition"] = HintPosition,
+            ["clearButtonVisibility"] = ClearButtonVisibility,
+            ["clearButtonLabel"] = ClearButtonLabel,
+            ["autoAdvance"] = AutoAdvance,
+            ["tabNavigatesSegments"] = TabNavigatesSegments,
+            ["separatorAdvances"] = SeparatorAdvances,
+            ["segmentWrap"] = SegmentWrap,
+            ["pageStep"] = PageStep,
+            ["snapTypedToStep"] = SnapTypedToStep,
+            ["clearAllShortcut"] = ClearAllShortcut,
+            ["allowPartialOnBlur"] = AllowPartialOnBlur,
+            ["parseFormats"] = ParseFormats,
+            ["parse"] = Parse,
+            ["twoDigitYear"] = TwoDigitYear,
+            ["twoDigitYearPivot"] = TwoDigitYearPivot,
+            ["yearWindow"] = YearWindow,
+            ["pasteMode"] = PasteMode,
+            ["inputEditable"] = InputEditable,
+            ["openOnInputClick"] = OpenOnInputClick,
+            ["openOnKey"] = OpenOnKey,
+            ["commitTriggers"] = CommitTriggers,
+            ["invalidOnBlur"] = InvalidOnBlur,
+            ["errorMessage"] = ErrorMessage,
+            ["escapeReverts"] = EscapeReverts,
+            ["inputModeHint"] = InputModeHint,
+            ["enterKeyHint"] = EnterKeyHint,
+            ["autocomplete"] = Autocomplete,
+            ["nowLabel"] = NowLabel,
+            ["nowRounding"] = NowRounding,
+            ["timeView"] = TimeView,
+            ["disabledHours"] = DisabledHours,
+            ["disabledMinutes"] = DisabledMinutes,
+            ["disabledSeconds"] = DisabledSeconds,
+            ["constraintPreset"] = ConstraintPreset,
+            ["presetOverrides"] = PresetOverrides,
+            ["allowOvernight"] = AllowOvernight,
+            ["overnightListOrder"] = OvernightListOrder,
+            ["timeValidators"] = TimeValidators,
+            ["stopOnFirstError"] = StopOnFirstError,
+            ["asyncTimeValidator"] = AsyncTimeValidator,
+            ["asyncDebounce"] = AsyncDebounce,
+            ["asyncFailure"] = AsyncFailure,
+            ["submitWhilePending"] = SubmitWhilePending,
+            ["linkedTo"] = LinkedTo,
+            ["minDuration"] = MinDuration,
+            ["maxDuration"] = MaxDuration,
+            ["autoAdjustEnd"] = AutoAdjustEnd,
+            ["relativeRefreshInterval"] = RelativeRefreshInterval,
+            ["disabledOptionMode"] = DisabledOptionMode,
+            ["emptyListMessage"] = EmptyListMessage,
+            ["timeSelections"] = TimeSelections,
+            ["timeMultiple"] = TimeMultiple,
+            ["slotRange"] = SlotRange,
+            ["formatter"] = Formatter,
+            ["parser"] = Parser,
+            ["timeViews"] = TimeViews,
+            ["showViewToggle"] = ShowViewToggle,
+            ["timeViewControlled"] = TimeViewControlled,
+            ["renderSlot"] = RenderSlot,
+            ["slotClassName"] = SlotClassName,
+            ["getOptionLabel"] = GetOptionLabel,
+            ["slotMeta"] = SlotMeta,
+            ["typeaheadTimeout"] = TypeaheadTimeout,
+            ["pageSize"] = PageSize,
+            ["wrapNavigation"] = WrapNavigation,
+            ["clockAutoAdvance"] = ClockAutoAdvance,
+            ["clockInnerRing"] = ClockInnerRing,
+            ["clockDrag"] = ClockDrag,
+            ["dragSnap"] = DragSnap,
+            ["stepperRepeatDelay"] = StepperRepeatDelay,
+            ["stepperRepeatRate"] = StepperRepeatRate,
+            ["stepperWrap"] = StepperWrap,
+            ["stepperCarry"] = StepperCarry,
+            ["nowTimeZone"] = NowTimeZone,
+            ["separator"] = Separator,
+            ["parseSeparators"] = ParseSeparators,
+            ["flipStrategy"] = FlipStrategy,
+            ["shift"] = Shift,
+            ["limitShift"] = LimitShift,
+            ["collisionBoundary"] = CollisionBoundary,
+            ["collisionPadding"] = CollisionPadding,
+            ["closeOnSelect"] = CloseOnSelect,
+            ["startView"] = StartView,
+            ["minView"] = MinView,
+            ["maxView"] = MaxView,
+            ["variant"] = Variant,
+            ["mobileBreakpoint"] = MobileBreakpoint,
+            ["mobileQuery"] = MobileQuery,
+            ["useNativeOnMobile"] = UseNativeOnMobile,
+            ["datetimeLayout"] = DatetimeLayout,
+            ["allowedModes"] = AllowedModes,
+            ["commitMode"] = CommitMode,
+            ["weekNumbering"] = WeekNumbering,
+            ["showWeekNumbers"] = ShowWeekNumbers,
+            ["viewDate"] = ViewDate,
+            ["monthFormat"] = MonthFormat,
+            ["monthValueAnchor"] = MonthValueAnchor,
+            ["yearValueAnchor"] = YearValueAnchor,
+            ["decadeValueAnchor"] = DecadeValueAnchor,
+            ["prevLabel"] = PrevLabel,
+            ["nextLabel"] = NextLabel,
+            ["today"] = Today,
+            ["showTodayIndicator"] = ShowTodayIndicator,
+            ["todayLabel"] = TodayLabel,
+            ["showAdjacentDays"] = ShowAdjacentDays,
+            ["selectAdjacentDays"] = SelectAdjacentDays,
+            ["navigateOnAdjacentSelect"] = NavigateOnAdjacentSelect,
+            ["firstDayOfWeek"] = FirstDayOfWeek,
+            ["weekInfoProvider"] = WeekInfoProvider,
+            ["weekdayFormat"] = WeekdayFormat,
+            ["weekdayFormatter"] = WeekdayFormatter,
+            ["showWeekdayHeader"] = ShowWeekdayHeader,
+            ["fixedWeeks"] = FixedWeeks,
+            ["weekNumberMode"] = WeekNumberMode,
+            ["weekNumberHeaderLabel"] = WeekNumberHeaderLabel,
+            ["weekNumberFn"] = WeekNumberFn,
+            ["selectWeekOnWeekNumberClick"] = SelectWeekOnWeekNumberClick,
+            ["weekStartsOn"] = WeekStartsOn,
+            ["minimalDaysInFirstWeek"] = MinimalDaysInFirstWeek,
+            ["fiscalYearStartMonth"] = FiscalYearStartMonth,
+            ["yearsPerPage"] = YearsPerPage,
+            ["quarterLabelFormatter"] = QuarterLabelFormatter,
+            ["decadeLabelFormatter"] = DecadeLabelFormatter,
+            ["secondStep"] = SecondStep,
+            ["hourStep"] = HourStep,
+            ["showMilliseconds"] = ShowMilliseconds,
+            ["millisecondStep"] = MillisecondStep,
+            ["stepRounding"] = StepRounding,
+            ["showNowButton"] = ShowNowButton,
+            ["value"] = Value,
+            ["defaultValue"] = DefaultValue,
+            ["valueType"] = ValueType,
+            ["emitAs"] = EmitAs,
+            ["mode"] = Mode,
+            ["plainValues"] = PlainValues,
+            ["isoFormat"] = IsoFormat,
+            ["isoPrecision"] = IsoPrecision,
+            ["epochUnit"] = EpochUnit,
+            ["timeZone"] = TimeZone,
+            ["overlap"] = Overlap,
+            ["precision"] = Precision,
+            ["precisionMode"] = PrecisionMode,
+            ["minuteStep"] = MinuteStep,
+            ["min"] = Min,
+            ["max"] = Max,
+            ["outOfRange"] = OutOfRange,
+            ["commitOn"] = CommitOn,
+            ["normalizeOnReceive"] = NormalizeOnReceive,
+            ["adapter"] = Adapter,
+            ["parseValue"] = ParseValue,
+            ["valueFormat"] = ValueFormat,
+            ["openOnFocus"] = OpenOnFocus,
+            ["mask"] = Mask,
+            ["lenient"] = Lenient,
+            ["partialDateCompletion"] = PartialDateCompletion,
+            ["serializeValue"] = SerializeValue,
+            ["referenceDate"] = ReferenceDate,
+            ["defaultTime"] = DefaultTime,
+            ["preserveTimeOnDateChange"] = PreserveTimeOnDateChange,
+            ["isEqual"] = IsEqual,
+            ["equalityGranularity"] = EqualityGranularity,
+            ["externalUpdatePolicy"] = ExternalUpdatePolicy,
+            ["emptyValue"] = EmptyValue,
+            ["submitFormat"] = SubmitFormat,
+            ["emptySubmit"] = EmptySubmit,
+            ["name"] = Name,
+            ["disabled"] = Disabled,
+            ["readonly"] = Readonly,
+            ["required"] = Required,
+            ["clearable"] = Clearable,
+            ["label"] = Label,
+            ["description"] = Description,
+            ["invalid"] = Invalid,
+            ["placeholder"] = Placeholder,
+            ["devWarnings"] = DevWarnings,
+            ["now"] = Now,
+            ["format"] = Format,
+            ["strictFormat"] = StrictFormat,
+            ["locale"] = Locale,
+            ["hourCycle"] = HourCycle,
+            ["showSeconds"] = ShowSeconds,
+            ["periodValue"] = PeriodValue,
+            ["display"] = Display,
+            ["open"] = Open,
+            ["placement"] = Placement,
+            ["flip"] = Flip,
+            ["fallbackPlacements"] = FallbackPlacements,
             ["parsedWith"] = ParsedWith,
         });
     }

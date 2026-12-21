@@ -1,5 +1,5 @@
 /** Security and robustness helpers for the range picker (DATE-A27). */
-import { findNetworkCalls } from './range-devtools.js';
+import { getNetworkCalls } from './range-migration-audits.js';
 import { orderRange, parseIso, type IsoRange } from './range-tools-core.js';
 
 /** F01: counts requests made through a wrapped fetch. */
@@ -19,11 +19,11 @@ export function createRequestCounter(
 }
 
 /** F02: telemetry patterns in source text. */
-export function telemetryFindings(source: string): string[] {
+export function getTelemetryFindings(source: string): string[] {
   const extra = ['analytics', 'gtag', 'dataLayer', 'sentry', 'segment'].filter(
     (w) => new RegExp(`\\b${w}\\b`, 'i').test(source),
   );
-  return [...findNetworkCalls(source), ...extra];
+  return [...getNetworkCalls(source), ...extra];
 }
 
 /** F03: which locales the runtime formats without downloading anything. */
