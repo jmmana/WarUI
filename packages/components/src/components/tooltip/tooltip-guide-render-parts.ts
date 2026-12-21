@@ -1,6 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { type TooltipGuideHost, getTooltipGuideInternals } from './tooltip-guide-internals.js';
-import { handleShowRequest, getProgress, renderFeedback } from './tooltip-guide-steps.js';
+import { handleShowRequest, renderFeedback } from './tooltip-guide-steps.js';
 import { wasSeen, helpLink } from './tooltip-guide-state.js';
 import type { WarTooltipGuideStep } from './tooltip-guide-state.js';
 

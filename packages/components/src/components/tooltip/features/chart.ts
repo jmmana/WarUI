@@ -5,13 +5,9 @@ import {
   type WarTooltipChartPoint,
 } from '../tooltip-integration.js';
 import type { WarTooltipSummary } from '../tooltip-reliability.js';
+import { parsePositiveInteger } from '../tooltip-parse-positive-integer.js';
 
 type Rel = Record<string, any>;
-
-const parsePositiveInteger = (value: unknown, fallback: number): number =>
-  typeof value === 'number' && Number.isFinite(value) && value >= 1
-    ? Math.floor(value)
-    : fallback;
 
 const isPoint = (point: unknown): point is WarTooltipChartPoint => {
   const p = point as WarTooltipChartPoint | null;

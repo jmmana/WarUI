@@ -1,4 +1,4 @@
-import { html, nothing, svg } from 'lit';
+import { html, nothing, svg, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { clamp } from '../../base/variants.js';
 import { formatBadgeText, parseBadge } from './fab-badge.js';
@@ -180,7 +180,7 @@ function renderFabContents(host: FabHost, icon: string, label: string, extended:
 }
 
 /** Renders the anchor base of the fab. */
-function renderFabAnchorBase(host: FabHost, styles: Record<string, string>, busy: string, blocked: string, name: string, describedBy: string | undefined, shortcuts: string | undefined, work: FabActions, extended: boolean, open: boolean, popup: { expanded: string; haspopup: string; controls: string; } | undefined, hasActive: boolean, hasContent: boolean, spinning: boolean, contents: any) {
+function renderFabAnchorBase(host: FabHost, styles: Record<string, string>, busy: string, blocked: string, name: string, describedBy: string | undefined, shortcuts: string | undefined, work: FabActions, extended: boolean, open: boolean, popup: { expanded: string; haspopup: string; controls: string; } | undefined, hasActive: boolean, hasContent: boolean, spinning: boolean, contents: ReturnType<typeof renderFabContents>) {
   return html`<a
           part="base"
           data-testid=${ifDefined(host.testId)}
@@ -218,7 +218,7 @@ function renderFabAnchorBase(host: FabHost, styles: Record<string, string>, busy
 }
 
 /** Renders the button base of the fab. */
-function renderFabButtonBase(host: FabHost, styles: Record<string, string>, busy: string, blocked: string, name: string, describedBy: string | undefined, shortcuts: string | undefined, work: FabActions, extended: boolean, open: boolean, popup: { expanded: string; haspopup: string; controls: string; } | undefined, hasActive: boolean, hasContent: boolean, spinning: boolean, contents: any) {
+function renderFabButtonBase(host: FabHost, styles: Record<string, string>, busy: string, blocked: string, name: string, describedBy: string | undefined, shortcuts: string | undefined, work: FabActions, extended: boolean, open: boolean, popup: { expanded: string; haspopup: string; controls: string; } | undefined, hasActive: boolean, hasContent: boolean, spinning: boolean, contents: ReturnType<typeof renderFabContents>) {
   return html`<button
           part="base"
           data-testid=${ifDefined(host.testId)}
@@ -254,7 +254,7 @@ function renderFabButtonBase(host: FabHost, styles: Record<string, string>, busy
 }
 
 /** Renders the fab base, status regions, action list and screen-reader notes. */
-function renderFabShell(host: FabHost, open: boolean, base: any, label: string, note: string, description: string, tooltip: string) {
+function renderFabShell(host: FabHost, open: boolean, base: TemplateResult, label: string, note: string, description: string, tooltip: string) {
   return html`${host.backdrop && open
       ? html`<div
           part="backdrop"

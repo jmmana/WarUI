@@ -1,5 +1,4 @@
 import type { PropertyDeclarations } from 'lit';
-import { type WarTooltipStats, type WarTooltipState } from './tooltip-types.js';
 import { registerMessages } from '../../base/messages.js';
 import { en as tooltipEnglish } from '@warlockcode/warui-core/i18n/messages/tooltip';
 import { en as tooltipIntegrationEnglish } from '@warlockcode/warui-core/i18n/messages/tooltip-integration';

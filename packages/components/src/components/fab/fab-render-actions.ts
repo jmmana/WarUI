@@ -74,7 +74,7 @@ function resolveItemDescribedBy(description: string, base: string, item: WarFabA
 }
 
 /** Renders the visible label of an action item. */
-function renderItemLabel(mode: string, host: FabHost, item: WarFabActionItem): any {
+function renderItemLabel(mode: string, host: FabHost, item: WarFabActionItem): TemplateResult | typeof nothing {
   return mode !== 'none'
     ? html`<span part="action-label" dir="auto" aria-hidden="true"
             >${getShownText(host, item.label)}</span
@@ -83,14 +83,14 @@ function renderItemLabel(mode: string, host: FabHost, item: WarFabActionItem): a
 }
 
 /** Resolves the inline color style of an action item. */
-function resolveItemColorStyle(color: { background: string; foreground: string; } | undefined): any {
+function resolveItemColorStyle(color: { background: string; foreground: string; } | undefined): Record<string, string> {
   return color
     ? { background: color.background, color: color.foreground }
     : {};
 }
 
 /** Renders the badge of an action item. */
-function renderItemBadge(badge: { kind: "dot"; } | { kind: "count"; text: string; } | undefined): any {
+function renderItemBadge(badge: { kind: "dot"; } | { kind: "count"; text: string; } | undefined): TemplateResult | typeof nothing {
   return badge
     ? html`<span
             part="action-badge"
@@ -102,7 +102,7 @@ function renderItemBadge(badge: { kind: "dot"; } | { kind: "count"; text: string
 }
 
 /** Renders the tooltip of an action item. */
-function renderItemTooltip(item: WarFabActionItem, base: string): any {
+function renderItemTooltip(item: WarFabActionItem, base: string): TemplateResult | typeof nothing {
   return item.tooltip
     ? html`<span part="action-tooltip" role="tooltip" id="${base}-t"
             >${item.tooltip}</span
@@ -111,7 +111,7 @@ function renderItemTooltip(item: WarFabActionItem, base: string): any {
 }
 
 /** Renders the screen-reader description of an action item. */
-function renderItemDescription(description: string, base: string): any {
+function renderItemDescription(description: string, base: string): TemplateResult | typeof nothing {
   return description
     ? html`<span class="sr-only" id="${base}-d">${description}</span>`
     : nothing;

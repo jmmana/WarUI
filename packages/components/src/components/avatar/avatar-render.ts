@@ -1,4 +1,4 @@
-import { html, nothing } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { enumOr } from '../../base/variants.js';
@@ -50,14 +50,11 @@ export function render(host: AvatarHost) {
     host.touchTargets && (interaction !== 'static' || focusableStatic);
   const disabled = host.disabled ? 'true' : undefined;
   const tabindex = host.disabled ? '-1' : undefined;
-  let base;
-  if (interaction === 'link') {
-    base = renderLinkBase(host, base, style, sprite, padding, label, describedBy, disabled, tabindex, face);
-  } else if (interaction === 'button') {
-    base = renderButtonBase(base, style, sprite, host, padding, label, describedBy, disabled, tabindex, face);
-  } else {
-    base = renderStaticBase(host, focusableStatic, row, decorativeStatic, label, base, style, sprite, padding, describedBy, face);
-  }
+  const base = interaction === 'link'
+    ? renderLinkBase(host, style, sprite, padding, label, describedBy, disabled, tabindex, face)
+    : interaction === 'button'
+      ? renderButtonBase(style, sprite, host, padding, label, describedBy, disabled, tabindex, face)
+      : renderStaticBase(host, focusableStatic, row, decorativeStatic, label, style, sprite, padding, describedBy, face);
   return renderAvatarFrame(touch, host, ring, frameStyle, staticRow, alt, base, tip, showDescription, label, mode, interaction);
 }
 
@@ -135,9 +132,9 @@ function resolveDescribedBy(host: AvatarHost, interaction: string, detailTip: bo
 }
 
 /** Renders the anchor base of a link avatar. */
-function renderLinkBase(host: AvatarHost, base: any, style: { '--war-avatar-fill': string; '--war-avatar-text': string; } | { '--war-avatar-fill'?: undefined; '--war-avatar-text'?: undefined; }, sprite: boolean, padding: string | undefined, label: string | undefined, describedBy: string | undefined, disabled: string | undefined, tabindex: string | undefined, face: any) {
+function renderLinkBase(host: AvatarHost, style: { '--war-avatar-fill': string; '--war-avatar-text': string; } | { '--war-avatar-fill'?: undefined; '--war-avatar-text'?: undefined; }, sprite: boolean, padding: string | undefined, label: string | undefined, describedBy: string | undefined, disabled: string | undefined, tabindex: string | undefined, face: ReturnType<typeof renderFace>) {
   const target = host.target;
-  base = html`<a
+  const base = html`<a
       part="base"
       style=${styleMap(style)}
       ?data-sprite=${sprite}
@@ -158,8 +155,8 @@ function renderLinkBase(host: AvatarHost, base: any, style: { '--war-avatar-fill
 }
 
 /** Renders the button base of an interactive avatar. */
-function renderButtonBase(base: any, style: { '--war-avatar-fill': string; '--war-avatar-text': string; } | { '--war-avatar-fill'?: undefined; '--war-avatar-text'?: undefined; }, sprite: boolean, host: AvatarHost, padding: string | undefined, label: string | undefined, describedBy: string | undefined, disabled: string | undefined, tabindex: string | undefined, face: any) {
-  base = html`<button
+function renderButtonBase(style: { '--war-avatar-fill': string; '--war-avatar-text': string; } | { '--war-avatar-fill'?: undefined; '--war-avatar-text'?: undefined; }, sprite: boolean, host: AvatarHost, padding: string | undefined, label: string | undefined, describedBy: string | undefined, disabled: string | undefined, tabindex: string | undefined, face: ReturnType<typeof renderFace>) {
+  const base = html`<button
       part="base"
       type="button"
       style=${styleMap(style)}
@@ -181,10 +178,10 @@ function renderButtonBase(base: any, style: { '--war-avatar-fill': string; '--wa
 }
 
 /** Renders the static span base of the avatar. */
-function renderStaticBase(host: AvatarHost, focusableStatic: boolean, row: boolean, decorativeStatic: boolean, label: string | undefined, base: any, style: { '--war-avatar-fill': string; '--war-avatar-text': string; } | { '--war-avatar-fill'?: undefined; '--war-avatar-text'?: undefined; }, sprite: boolean, padding: string | undefined, describedBy: string | undefined, face: any) {
+function renderStaticBase(host: AvatarHost, focusableStatic: boolean, row: boolean, decorativeStatic: boolean, label: string | undefined, style: { '--war-avatar-fill': string; '--war-avatar-text': string; } | { '--war-avatar-fill'?: undefined; '--war-avatar-text'?: undefined; }, sprite: boolean, padding: string | undefined, describedBy: string | undefined, face: ReturnType<typeof renderFace>) {
   const inner = (host.hostRoleExternal || focusableStatic) && !row;
   const hidden = decorativeStatic || (inner && !label);
-  base = html`<span
+  const base = html`<span
       part="base"
       style=${styleMap(style)}
       ?data-sprite=${sprite}
@@ -201,7 +198,7 @@ function renderStaticBase(host: AvatarHost, focusableStatic: boolean, row: boole
 }
 
 /** Renders the avatar frame, its marks, text and screen-reader descriptions. */
-function renderAvatarFrame(touch: boolean, host: AvatarHost, ring: string | undefined, frameStyle: { '--war-avatar-ring-custom': string | undefined; }, staticRow: boolean, alt: string | undefined, base: any, tip: any, showDescription: boolean, label: string | undefined, mode: string, interaction: string) {
+function renderAvatarFrame(touch: boolean, host: AvatarHost, ring: string | undefined, frameStyle: { '--war-avatar-ring-custom': string | undefined; }, staticRow: boolean, alt: string | undefined, base: TemplateResult, tip: ReturnType<typeof renderTooltipBubble>, showDescription: boolean, label: string | undefined, mode: string, interaction: string) {
   return html`<span
       class="frame"
       part="frame avatar"

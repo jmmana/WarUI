@@ -1,4 +1,4 @@
-import { type WarAvatarKeyboardAlternative, type Snapshot } from './avatar-types.js';
+import { type Snapshot } from './avatar-types.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { getInteractionKind, isMotionReduced, getComputedName, getKeymapHelp, getDescription, focus, isStaticFocusable, hasExternalRole, getAccessibleName } from './avatar-accessibility.js';
 import { getAvatarHost } from './avatar-host.js';

@@ -1,4 +1,4 @@
-import type { MiddlewareState, Placement } from '@floating-ui/dom';
+import type { Placement } from '@floating-ui/dom';
 import { createLayerHandle, resolvePlacement, getBoundary, parseFiniteNumber, computeAvoidance, createMiddleware, opposite } from './tooltip-placement.js';
 import { computePosition, autoUpdate, type VirtualElement, type Boundary } from '@floating-ui/dom';
 import { composedParent } from './tooltip-geometry.js';
@@ -50,7 +50,7 @@ export class TooltipPosition extends TooltipPositionSurfaceBase {
 
 
   /** Computes the floating position and applies it, the arrow and the entrance motion to the panel. */
-  private computeAndApplyPosition(reference: HTMLElement | VirtualElement, panel: HTMLElement, preferred: any, middleware: ReturnType<typeof createMiddleware>, revision: number, progress: { request: number; entrance: boolean; }, latest: number, bindings: Bindings, follow: boolean, arrow: HTMLElement | null, size: number) {
+  private computeAndApplyPosition(reference: HTMLElement | VirtualElement, panel: HTMLElement, preferred: Placement, middleware: ReturnType<typeof createMiddleware>, revision: number, progress: { request: number; entrance: boolean; }, latest: number, bindings: Bindings, follow: boolean, arrow: HTMLElement | null, size: number) {
     void computePosition(reference, panel, {
       strategy: 'fixed',
       placement: preferred,
@@ -93,7 +93,7 @@ export class TooltipPosition extends TooltipPositionSurfaceBase {
   }
 
   /** Creates the stacking layer of the panel when the panel changed. */
-  private syncLayer(panel: HTMLElement, doc: any, bindings: Bindings) {
+  private syncLayer(panel: HTMLElement, doc: Document, bindings: Bindings) {
     if (this.layerPanel !== panel) {
       this.layer?.remove();
       this.layerPanel = panel;
@@ -102,7 +102,7 @@ export class TooltipPosition extends TooltipPositionSurfaceBase {
   }
 
   /** Resolves the placement, fallbacks, bounds, gap and cross offset of the panel. */
-  private resolvePlacementOptions(doc: any, context: Element | undefined, host: WarTooltip, follow: boolean, bindings: Bindings) {
+  private resolvePlacementOptions(doc: Document, context: Element | undefined, host: WarTooltip, follow: boolean, bindings: Bindings) {
     const view = doc.defaultView, style = view?.getComputedStyle(context ?? host);
     const place = (name: string) => resolvePlacement(
       name,
@@ -270,7 +270,7 @@ export class TooltipPosition extends TooltipPositionSurfaceBase {
 
 
 /** Sets the offset, arrow, width and max-width custom properties of the panel. */
-function applyPanelGeometry(panel: HTMLElement, gap: number, arrow: HTMLElement | null, host: WarTooltip, size: number, anchor: HTMLElement | VirtualElement, view: any) {
+function applyPanelGeometry(panel: HTMLElement, gap: number, arrow: HTMLElement | null, host: WarTooltip, size: number, anchor: HTMLElement | VirtualElement, view: (Window & typeof globalThis) | null) {
   panel.style.setProperty(
     '--_tip-grace',
     `${Math.max(8, Math.min(24, gap))}px`

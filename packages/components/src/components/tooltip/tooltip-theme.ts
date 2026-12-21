@@ -1,7 +1,5 @@
 import { applyNonceSheet } from '../copy-button/copy-theming.js';
-import { TOOLTIP_TOKENS } from './tooltip-tokens.js';
 import { colorScale, definePalette, palettes, type BrandInput, type BrandTheme, type ColorPalette, type ContrastCheck, type PaletteName } from '@warlockcode/warui-themes';
-import type { TooltipPaletteReport } from './tooltip-custom-theme.js';
 
 export { TOOLTIP_TOKENS, type TooltipToken } from './tooltip-tokens.js';
 

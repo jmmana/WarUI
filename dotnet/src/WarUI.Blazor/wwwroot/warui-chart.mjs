@@ -1,6 +1,6 @@
-import { t as e } from "./warui-tooltip-integration.mjs";
+import { l as e, t } from "./warui-tooltip-integration.mjs";
 // packages/components/dist/components/tooltip/features/chart.js
-var t = (e, t) => typeof e == "number" && Number.isFinite(e) && e >= 1 ? Math.floor(e) : t, n = (e) => {
+var n = (e) => {
 	let t = e;
 	return !!t && typeof t == "object" && Number.isFinite(t.x) && Number.isFinite(t.y) && t.x >= 0 && t.x <= 1 && t.y >= 0 && t.y <= 1;
 };
@@ -34,8 +34,8 @@ function o(e) {
 function s(e) {
 	return c(e).shown;
 }
-function c(e) {
-	let n = e.host, r = n.chartPoints, i = Array.isArray(r) ? r : [], o = t(n.maxPoints, 1e4), { features: s, requested: c } = l(n, i, o, e), d = !!s, f = n.windowing === !0, p = a.get(e);
+function c(t) {
+	let n = t.host, r = n.chartPoints, i = Array.isArray(r) ? r : [], o = e(n.maxPoints, 1e4), { features: s, requested: c } = l(n, i, o, t), d = !!s, f = n.windowing === !0, p = a.get(t);
 	if (p && p.raw === r && p.length === i.length && p.max === o && p.method === c && p.ready === d && p.windowing === f) return p;
 	let { shown: m, valid: h, method: g } = u(i, o, c, s), _ = {
 		raw: r,
@@ -54,7 +54,7 @@ function c(e) {
 			method: g
 		}
 	};
-	return a.set(e, _), _;
+	return a.set(t, _), _;
 }
 function l(e, t, n, r) {
 	let i = [
@@ -75,8 +75,8 @@ function u(e, t, i, a) {
 		method: c
 	};
 }
-function d(t, n, r, a) {
-	let o = c(t);
-	return t.host.windowing ? i(o.sorted, n, r, a) : e(o.shown, n, r, a);
+function d(e, n, r, a) {
+	let o = c(e);
+	return e.host.windowing ? i(o.sorted, n, r, a) : t(o.shown, n, r, a);
 }
 export { c as createChartPointSet, o as drop, s as getChartPoints, d as getNearestPoint };

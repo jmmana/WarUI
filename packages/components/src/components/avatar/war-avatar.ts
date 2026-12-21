@@ -1,6 +1,6 @@
 import type { PropertyDeclarations } from 'lit';
-import { type WarAvatarKeyboardAlternative, type WarAvatarRing, type WarAvatarCorner, type WarAvatarInitialsCase, type WarAvatarFit, type WarAvatarPadding, type WarAvatarPresence, type WarAvatarRoleMark, type WarAvatarFontScale } from './avatar-types.js';
-import { type WarAvatarState, type WarAvatarFallbackKind, type WarAvatarErrorReason, type WarAvatarShape, type WarAvatarTextAlternative, type WarAvatarAnnounceLevel, type WarAvatarMotion, type WarAvatarKeyBinding } from './avatar-constants.js';
+import { type WarAvatarKeyboardAlternative } from './avatar-types.js';
+import { type WarAvatarKeyBinding } from './avatar-constants.js';
 import { registerMessages } from '../../base/messages.js';
 import { en as avatarEnglish } from '@warlockcode/warui-core/i18n/messages/avatar';
 import { type WarAvatarCrossOrigin, type WarAvatarKind, type WarAvatarMember, type WarAvatarNameRules, type WarAvatarReferrerPolicy, type WarAvatarResolver, type WarAvatarSprite, RESOLVER_TTL_MS } from './avatar-helpers.js';
