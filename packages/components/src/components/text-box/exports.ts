@@ -49,7 +49,7 @@ export { loadTextBox, registerTextBoxAs } from './text-box-register.js';
 export {
   WAR_TEXT_BOX_TESTING_CONTRACT,
   findWarTextBox,
-  runWarTextBoxI18nHarness,
+  handleWarTextBoxI18nHarness as runWarTextBoxI18nHarness,
   type WarTextBoxHandle,
   type WarTextBoxI18nCheck,
 } from './text-box-testing.js';

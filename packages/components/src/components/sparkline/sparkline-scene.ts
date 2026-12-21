@@ -1,12 +1,82 @@
 import type { PropertyValues } from 'lit';
-import { downsample, fillMissing, readPoints, type WarSparklinePoint } from './sparkline-core.js';
+import { createDownsampleSource, getDownsampled, fillMissing, readPoints, type WarSparklinePoint } from './sparkline-core.js';
 import type { WarSparklineSeries, WarSparklineProgressDetail, WarSparklineMetrics } from './sparkline-types.js';
 import { PALETTE, DASHES, SHAPES } from './sparkline-constants.js';
 import type { SparklineHost } from './sparkline-host.js';
 import type { WarSparkline } from './war-sparkline.js';
 
+/** Reads, windows, fills and sorts the points of one series, then downsamples them when needed. */
+function getSeriesPoints(
+  host: SparklineHost,
+  def: WarSparklineSeries,
+  order: number,
+): { all: WarSparklinePoint[]; points: WarSparklinePoint[]; total: number } {
+  const raw = host.valueGetter ? host.valueGetter(def.data) : def.data;
+  let all = readPoints(
+    raw,
+    {
+      xField: host.xField,
+      yField: host.yField,
+      labelField: host.labelField,
+    },
+    host.categories,
+  );
+  const total = all.length;
+  if (host.window) all = all.slice(host.window[0], host.window[1]);
+  if (host.windowSize > 0) all = all.slice(-host.windowSize);
+  all = fillMissing(
+    all,
+    host.connectNulls ? 'interpolate' : host.nullHandling,
+  ).map((p, index) => ({ ...p, index }));
+  if (host.xType === 'category') all = all.map((p) => ({ ...p, x: p.index }));
+  else if (all.some((p, i) => i && p.x < all[i - 1]!.x))
+    all = [...all]
+      .sort((a, b) => a.x - b.x)
+      .map((p, index) => ({ ...p, index }));
+  const limit = host.maxPoints;
+  let points = all;
+  if (host.downsample && limit > 2 && all.length > limit)
+    points = (
+      host.workerPoints.get(order) ??
+      (host.worker && typeof Worker === 'function'
+        ? host.startWorker(order, all, limit)
+        : getDownsampled(all, limit, host.downsampleMethod))
+    ).map((p, index) => ({ ...p, index }));
+  return { all, points, total };
+}
+
+/** Resolves the name, type, colour, dash and marker shape of one series. */
+function resolveSeriesStyle(
+  host: SparklineHost,
+  def: WarSparklineSeries,
+  order: number,
+) {
+  return {
+    name: def.name ?? '',
+    type: def.type ?? host.type,
+    color:
+      def.color ??
+      (order === 0
+        ? host.stroke || host.color || 'currentColor'
+        : PALETTE[order % PALETTE.length]!),
+    dash:
+      def.dash ??
+      (host.encodings
+        ? (host.dashSet ?? DASHES)[order % (host.dashSet ?? DASHES).length]!
+        : ''),
+    shape:
+      def.shape ??
+      (host.encodings
+        ? (host.markerShapes ?? SHAPES)[
+            order % (host.markerShapes ?? SHAPES).length
+          ]
+        : undefined),
+    tooltip: def.tooltip !== false,
+  };
+}
+
 /** Executes build for WarSparkline. */
-export function build(host: SparklineHost): void {
+export function createModel(host: SparklineHost): void {
   const start = performance.now();
   const defs: WarSparklineSeries[] = host.series?.length
     ? host.series
@@ -14,66 +84,9 @@ export function build(host: SparklineHost): void {
   let total = 0;
   host.model = defs.flatMap((def, order) => {
     if (def.hidden) return [];
-    const raw = host.valueGetter ? host.valueGetter(def.data) : def.data;
-    let all = readPoints(
-      raw,
-      {
-        xField: host.xField,
-        yField: host.yField,
-        labelField: host.labelField,
-      },
-      host.categories,
-    );
-    total += all.length;
-    if (host.window) all = all.slice(host.window[0], host.window[1]);
-    if (host.windowSize > 0) all = all.slice(-host.windowSize);
-    all = fillMissing(
-      all,
-      host.connectNulls ? 'interpolate' : host.nullHandling,
-    ).map((p, index) => ({ ...p, index }));
-    if (host.xType === 'category')
-      all = all.map((p) => ({ ...p, x: p.index }));
-    else if (all.some((p, i) => i && p.x < all[i - 1]!.x))
-      all = [...all]
-        .sort((a, b) => a.x - b.x)
-        .map((p, index) => ({ ...p, index }));
-    const limit = host.maxPoints;
-    let points = all;
-    if (host.downsample && limit > 2 && all.length > limit)
-      points = (
-        host.workerPoints.get(order) ??
-        (host.worker && typeof Worker === 'function'
-          ? host.startWorker(order, all, limit)
-          : downsample(all, limit, host.downsampleMethod))
-      ).map((p, index) => ({ ...p, index }));
-    return [
-      {
-        name: def.name ?? '',
-        type: def.type ?? host.type,
-        color:
-          def.color ??
-          (order === 0
-            ? host.stroke || host.color || 'currentColor'
-            : PALETTE[order % PALETTE.length]!),
-        dash:
-          def.dash ??
-          (host.encodings
-            ? (host.dashSet ?? DASHES)[
-                order % (host.dashSet ?? DASHES).length
-              ]!
-            : ''),
-        shape:
-          def.shape ??
-          (host.encodings
-            ? (host.markerShapes ?? SHAPES)[
-                order % (host.markerShapes ?? SHAPES).length
-              ]
-            : undefined),
-        tooltip: def.tooltip !== false,
-        all,
-        points,
-      },
-    ];
+    const { all, points, total: count } = getSeriesPoints(host, def, order);
+    total += count;
+    return [{ ...resolveSeriesStyle(host, def, order), all, points }];
   });
   host.metrics.data = performance.now() - start;
   host.metrics.points = total;
@@ -81,10 +94,10 @@ export function build(host: SparklineHost): void {
 }
 
 /** Executes startWorker for WarSparkline. */
-export function startWorker(host: SparklineHost, order: number, points: WarSparklinePoint[], limit: number,): WarSparklinePoint[] {
+export function createWorker(host: SparklineHost, order: number, points: WarSparklinePoint[], limit: number,): WarSparklinePoint[] {
   host.cancel();
   // The worker receives the same pure function, so both paths give equal results.
-  const source = `const run=${downsample.toString()};onmessage=(e)=>{const{points,max,method}=e.data;postMessage({done:0});const out=run(points,max,method);postMessage({done:1,out})}`;
+  const source = `${createDownsampleSource()}onmessage=(e)=>{const{points,max,method}=e.data;postMessage({done:0});const out=run(points,max,method);postMessage({done:1,out})}`;
   const url = URL.createObjectURL(
     new Blob([source], { type: 'text/javascript' }),
   );
@@ -107,7 +120,7 @@ export function startWorker(host: SparklineHost, order: number, points: WarSpark
   worker.onerror = () => {
     host.workerPoints.set(
       order,
-      downsample(points, limit, host.downsampleMethod),
+      getDownsampled(points, limit, host.downsampleMethod),
     );
     host.cancel();
     host.requestUpdate('data');
@@ -182,3 +195,7 @@ export function willUpdate(host: SparklineHost, changed: PropertyValues): void {
   host.build();
   host.draw();
 }
+
+export { createModel as build };
+
+export { createWorker as startWorker };

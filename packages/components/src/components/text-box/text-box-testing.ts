@@ -80,46 +80,45 @@ export interface WarTextBoxI18nCheck {
   detail: string;
 }
 
-/**
- * Runs scripted internationalisation scenarios against a live field and
- * reports each one. It leaves the field as it found it.
- */
-export async function runWarTextBoxI18nHarness(
-  element: WarTextBox,
-): Promise<WarTextBoxI18nCheck[]> {
-  const checks: WarTextBoxI18nCheck[] = [];
-  const add = (
-    group: WarTextBoxI18nCheck['group'],
-    name: string,
-    passed: boolean,
-    detail: string,
-  ): void => {
-    checks.push({ group, name, passed, detail });
-  };
-  const family = '\u{1F468}‍\u{1F469}‍\u{1F467}';
+type InputControl = HTMLInputElement | HTMLTextAreaElement;
+const FAMILY_EMOJI = '\u{1F468}‍\u{1F469}‍\u{1F467}';
+
+/** Records one check result. */
+function applyCheck(
+  checks: WarTextBoxI18nCheck[],
+  group: WarTextBoxI18nCheck['group'],
+  name: string,
+  passed: boolean,
+  detail: string,
+): void {
+  checks.push({ group, name, passed, detail });
+}
+
+/** Checks that the counting modes measure the family emoji as expected. */
+function handleCountingChecks(checks: WarTextBoxI18nCheck[]): void {
   const expected: [CountMode, number][] = [
     ['grapheme', 1],
     ['codepoint', 5],
     ['utf16', 8],
   ];
   for (const [mode, want] of expected) {
-    const got = count(family, mode);
-    add(
+    const got = count(FAMILY_EMOJI, mode);
+    applyCheck(
+      checks,
       'Counting',
       `family emoji in ${mode} mode`,
       got === want,
       `${got} (expected ${want})`,
     );
   }
-  const root = element.shadowRoot;
-  const input = root?.querySelector<HTMLInputElement | HTMLTextAreaElement>(
-    'input, textarea',
-  );
-  if (!input) {
-    add('IME', 'a control is rendered', false, 'no input found');
-    return checks;
-  }
-  const before = element.value;
+}
+
+/** Checks that IME composition commits nothing until it ends, then commits once. */
+async function handleCompositionChecks(
+  checks: WarTextBoxI18nCheck[],
+  element: WarTextBox,
+  input: InputControl,
+): Promise<void> {
   let changes = 0;
   const onChange = (): void => {
     changes += 1;
@@ -132,7 +131,8 @@ export async function runWarTextBoxI18nHarness(
   input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
   input.dispatchEvent(new FocusEvent('blur'));
   await element.updateComplete;
-  add(
+  applyCheck(
+    checks,
     'IME',
     'no change is committed while composing',
     changes === 0,
@@ -148,30 +148,61 @@ export async function runWarTextBoxI18nHarness(
   );
   input.dispatchEvent(new FocusEvent('blur'));
   await element.updateComplete;
-  add(
+  applyCheck(
+    checks,
     'IME',
     'the composed text is committed once it ends',
     element.value === '日本' && changes === 1,
     `value "${element.value}", ${changes} change events`,
   );
   element.removeEventListener('war-change', onChange);
+}
+
+/** Checks that count-change reports the text as a person sees it. */
+async function handleCountEventChecks(
+  checks: WarTextBoxI18nCheck[],
+  element: WarTextBox,
+  input: InputControl,
+): Promise<void> {
   const seen: number[] = [];
   const onCount = (event: Event): void => {
     seen.push((event as CustomEvent<{ count: number }>).detail.count);
   };
   element.addEventListener('war-count-change', onCount);
-  input.value = family;
+  input.value = FAMILY_EMOJI;
   input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
   await element.updateComplete;
   element.removeEventListener('war-count-change', onCount);
-  add(
+  applyCheck(
+    checks,
     'Events',
     'count-change reports the text as seen by a person',
     element.counter === '' || seen.includes(1),
     `counts: ${seen.join(', ') || 'counter off'}`,
   );
+}
+
+/**
+ * Runs scripted internationalisation scenarios against a live field and
+ * reports each one. It leaves the field as it found it.
+ */
+export async function handleWarTextBoxI18nHarness(
+  element: WarTextBox,
+): Promise<WarTextBoxI18nCheck[]> {
+  const checks: WarTextBoxI18nCheck[] = [];
+  handleCountingChecks(checks);
+  const input = element.shadowRoot?.querySelector<InputControl>('input, textarea');
+  if (!input) {
+    applyCheck(checks, 'IME', 'a control is rendered', false, 'no input found');
+    return checks;
+  }
+  const before = element.value;
+  await handleCompositionChecks(checks, element, input);
+  await handleCountEventChecks(checks, element, input);
   input.value = before;
   input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
   await element.updateComplete;
   return checks;
 }
+
+export { handleWarTextBoxI18nHarness as runWarTextBoxI18nHarness };
