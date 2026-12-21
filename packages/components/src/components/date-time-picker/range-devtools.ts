@@ -1,6 +1,6 @@
 export type { SourceFlavor, OptionDoc } from './range-docs-reference.js';
-export { isRangeValue, rangeEventCatalog, formatEventLine, rangeOptionDocs, docCoverage, apiReference, unsyncedOptions, sourceFor } from './range-docs-reference.js';
+export { isRangeValue, rangeEventCatalog, formatEventLine, rangeOptionDocs, getDocCoverage as docCoverage, formatApiReference as apiReference, getUnsyncedOptions as unsyncedOptions, formatSourceExample as sourceFor } from './range-docs-reference.js';
 export type { DevWarning } from './range-playground-checks.js';
-export { encodeState, decodeState, playgroundUrl, runChecklist, warningCatalog, validateOptions, suggestOption, unknownOptions, debugSnapshot, migratePairedInputs, optionRenames, migrateOptions } from './range-playground-checks.js';
+export { formatPlaygroundState as encodeState, parsePlaygroundState as decodeState, formatPlaygroundUrl as playgroundUrl, handleChecklist as runChecklist, warningCatalog, getOptionWarnings as validateOptions, getOptionSuggestion as suggestOption, getUnknownOptions as unknownOptions, getDebugSnapshot as debugSnapshot, getPairedInputsRange as migratePairedInputs, optionRenames, getMigratedOptions as migrateOptions } from './range-playground-checks.js';
 export type { DateAdapterName } from './range-migration-audits.js';
-export { dateAdapters, selectAdapter, runCodemod, findNetworkCalls, disallowedLicenses, importLineCost, firstHydrationMismatch, diffRanges, auditExampleHtml } from './range-migration-audits.js';
+export { dateAdapters, resolveAdapterName as selectAdapter, applyCodemod as runCodemod, getNetworkCalls as findNetworkCalls, getDisallowedLicenses as disallowedLicenses, getImportLineCost as importLineCost, getFirstHydrationMismatch as firstHydrationMismatch, getRangeDifferences as diffRanges, getExampleHtmlIssues as auditExampleHtml } from './range-migration-audits.js';

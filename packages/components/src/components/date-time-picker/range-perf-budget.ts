@@ -1,14 +1,14 @@
 /** Performance, loading and teardown helpers for the range picker (DATE-A24). */
 
 /** F01: human size plus a budget verdict for the live badge. */
-export function rangeSizeBadge(bytes: number, budget: number): string {
+export function formatRangeSizeBadge(bytes: number, budget: number): string {
   const kb = (bytes / 1024).toFixed(1);
   return `${kb} KB ${bytes <= budget ? 'within' : 'over'} budget`;
 }
 
 
 /** F02/F23: summed size of the feature modules you import. */
-export function rangeBundleCost(
+export function getRangeBundleCost(
   sizes: Record<string, number>,
   imports: readonly string[],
 ): { total: number; parts: { name: string; share: number }[] } {
@@ -23,7 +23,7 @@ export function rangeBundleCost(
 
 
 /** F23: finds the first history entry that crossed the budget. */
-export function firstOverBudget(
+export function getFirstOverBudget(
   history: { version: string; bytes: number }[],
   budget: number,
 ): string | undefined {
@@ -32,7 +32,7 @@ export function firstOverBudget(
 
 
 /** F03/F05: chunk file for a locale pack or calendar system. */
-export const rangePackChunk = (
+export const getRangePackChunk = (
   kind: 'locale' | 'calendar',
   id: string,
 ): string => `${kind}-${id.toLowerCase()}.js`;
@@ -44,21 +44,21 @@ export function createLocaleState(
   load: (locale: string) => Promise<void>,
 ) {
   let active = fallback;
-  let loading = false;
+  let isLoading = false;
   return {
     async request(locale: string) {
-      loading = true;
+      isLoading = true;
       try {
         await load(locale);
         active = locale;
       } catch {
         active = fallback;
       } finally {
-        loading = false;
+        isLoading = false;
       }
     },
     get state() {
-      return { active, loading };
+      return { active, loading: isLoading };
     },
   };
 }

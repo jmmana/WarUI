@@ -1,5 +1,6 @@
 // ---- F07 / F15: parse, format, matrix -------------------------------------------------
 
+/** Parses typed text into HH:MM, or undefined when it is not a time. */
 export function parseTimeInput(
   text: string,
   o: { strict?: boolean } = {},
@@ -20,6 +21,7 @@ export function parseTimeInput(
   return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
 }
 
+/** Formats a HH:MM value as a locale label. */
 export function formatTimeLabel(
   value: string,
   o: { locale?: string; hourCycle?: 'h12' | 'h23' } = {},
@@ -33,7 +35,8 @@ export function formatTimeLabel(
   }).format(Date.UTC(2024, 0, 1, h, m));
 }
 
-export function localeMatrix(
+/** Returns how a time value renders for each locale and hour cycle. */
+export function getLocaleMatrix(
   locales: readonly string[],
   cycles: readonly ('h12' | 'h23')[],
   value = '14:30',
@@ -115,7 +118,8 @@ export class TimeFieldModel {
 
 // ---- F09: keyboard contract -------------------------------------------------------------
 
-export function keyboardStep(
+/** Returns the time value after one key press steps the hour or minute. */
+export function getKeyboardStep(
   value: string,
   key: string,
   o: { minuteStep?: number; pageStep?: number; segment: 'hour' | 'minute' } = {
@@ -140,7 +144,8 @@ export function keyboardStep(
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
-export function nextSegment(
+/** Returns the segment that gets focus after an arrow key, wrapping when allowed. */
+export function getNextSegment(
   order: readonly string[],
   current: string,
   key: 'ArrowLeft' | 'ArrowRight',
@@ -155,7 +160,8 @@ export function nextSegment(
 
 // ---- F10: accessibility audit ---------------------------------------------------------------
 
-export function auditAccessibility(a: {
+/** Returns the accessibility issues found for a time field. */
+export function getAccessibilityIssues(a: {
   ariaLabel?: string;
   ariaLabelledby?: string;
   hasLabel?: boolean;

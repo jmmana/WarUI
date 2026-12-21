@@ -17,7 +17,8 @@ export type RangeReducer = (
 ) => RangeMachineState;
 
 
-export const defaultReducer: RangeReducer = (_s, c) => c.changes;
+/** Default reducer that accepts the proposed changes as they are. */
+export const getDefaultRangeChanges: RangeReducer = (_s, c) => c.changes;
 
 
 export interface RangeConstraints {
@@ -30,7 +31,7 @@ export interface RangeConstraints {
 
 
 /** F16: returns the reason a date or range is rejected, or undefined when valid. */
-export function checkConstraints(
+export function getConstraintViolation(
   range: IsoRange,
   rules: RangeConstraints,
 ): string | undefined {
@@ -65,7 +66,7 @@ function hasBrokenConstraints(
   value: IsoRange,
   constraints?: RangeConstraints,
 ): boolean {
-  return !!constraints && !!checkConstraints(value, constraints);
+  return !!constraints && !!getConstraintViolation(value, constraints);
 }
 
 /** F01/F11/F16/F18: framework-agnostic range state machine. */
@@ -75,7 +76,7 @@ export function createRangeMachine(options: RangeMachineOptions = {}) {
   const current = (): RangeMachineState =>
     options.value ? { ...internal, value: options.value } : internal;
   const apply = (type: RangeChange['type'], changes: RangeMachineState) => {
-    const reducer = options.stateReducer ?? defaultReducer;
+    const reducer = options.stateReducer ?? getDefaultRangeChanges;
     const next = reducer(current(), { type, changes });
     if (hasBrokenConstraints(next.value, options.constraints)) return;
     const changed = next.value !== current().value;

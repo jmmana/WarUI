@@ -1,10 +1,10 @@
 /** Fixtures and typing helpers for the range picker (DATE-A25). Pure and DOM-free. */
-import { rovingTarget, type RangeMachine } from './range-headless.js';
+import { getRovingTarget, type RangeMachine } from './range-headless.js';
 import { orderRange, parseIso, type IsoRange } from './range-tools-core.js';
 import { stateMatrix } from '../../base/reliability-kit.js';
 
 /** F01: one stable test id convention. */
-export const rangeTestId = (
+export const getRangeTestId = (
   part: string,
   ...qualifiers: (string | number)[]
 ): string => ['war-range', part, ...qualifiers].join('-');
@@ -23,7 +23,7 @@ export function createRangeClock(startIso: string) {
 }
 
 /** F03: testing-library style helpers over a machine. */
-export function selectRangeDates(
+export function setRangeDates(
   machine: RangeMachine,
   start: string,
   end: string,
@@ -32,11 +32,12 @@ export function selectRangeDates(
   machine.click(end);
   return machine.getState().value;
 }
-export const rangeText = (r: IsoRange): string =>
+/** Formats a range as start to end, the start alone, or none. */
+export const formatRangeText = (r: IsoRange): string =>
   r.start && r.end ? `${r.start} to ${r.end}` : (r.start ?? 'none');
 
 /** F04/F13/F18: runs a fixture table and returns the failing rows. */
-export function runRangeCases<I, O>(
+export function handleRangeCases<I, O>(
   cases: readonly { name: string; input: I; expected: O }[],
   fn: (input: I) => O,
 ): string[] {
@@ -46,7 +47,7 @@ export function runRangeCases<I, O>(
 }
 
 /** F05: output that never depends on the host locale or time zone. */
-export function rangeFixedFormat(
+export function formatRangeFixed(
   iso: string,
   locale = 'en-US',
   timeZone = 'UTC',
@@ -58,17 +59,17 @@ export function rangeFixedFormat(
 }
 
 /** F06: focus path produced by a key sequence. */
-export function rangeKeyboardPath(
+export function getRangeKeyboardPath(
   start: string,
   keys: readonly string[],
 ): string[] {
   const path = [start];
-  for (const k of keys) path.push(rovingTarget(path.at(-1)!, k));
+  for (const k of keys) path.push(getRovingTarget(path.at(-1)!, k));
   return path;
 }
 
 /** F07: replays pointer events against a machine, returning the preview after each. */
-export function rangePointerScript(
+export function getRangePointerScript(
   machine: RangeMachine,
   events: readonly ['click' | 'hover', string][],
 ): (IsoRange | string | undefined)[] {
@@ -90,7 +91,8 @@ export interface NodeInfo {
   label?: string;
   tabindex?: number;
 }
-export function checkRangeNodes(nodes: readonly NodeInfo[]): string[] {
+/** Returns the accessibility issues found in the rendered nodes. */
+export function getRangeNodeIssues(nodes: readonly NodeInfo[]): string[] {
   const problems: string[] = [];
   nodes.forEach((n, i) => {
     if (n.role === 'gridcell' && !n.label) problems.push(`cell ${i}: no label`);
@@ -101,20 +103,20 @@ export function checkRangeNodes(nodes: readonly NodeInfo[]): string[] {
 }
 
 /** F09: which required roles are not present. */
-export const missingRangeRoles = (
+export const getMissingRangeRoles = (
   required: readonly string[],
   present: readonly string[],
 ): string[] => required.filter((r) => !present.includes(r));
 
 /** F10: cartesian product of state axes. */
-export function rangeStateMatrix(
+export function getRangeStateMatrix(
   axes: Record<string, readonly string[]>,
 ): Record<string, string>[] {
   return stateMatrix(axes);
 }
 
 /** F11/F22: motion and contrast modes resolved to deterministic flags. */
-export function rangeRenderMode(opts: {
+export function getRangeRenderMode(opts: {
   reducedMotion: boolean;
   forcedColors: boolean;
 }) {
@@ -126,7 +128,7 @@ export function rangeRenderMode(opts: {
 }
 
 /** F12: typing that works with fake timers because the scheduler is injected. */
-export function typeRangeText(
+export function handleRangeTyping(
   setValue: (v: string) => void,
   text: string,
   schedule: (cb: () => void, ms: number) => void,

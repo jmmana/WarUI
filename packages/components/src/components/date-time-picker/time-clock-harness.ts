@@ -16,25 +16,26 @@ export interface TimeClock {
   readonly frozen: boolean;
 }
 
+/** Creates a controllable clock that can be frozen, set and advanced. */
 export function createTimeClock(
   start = Date.UTC(2024, 0, 1, 10, 0),
 ): TimeClock {
   let current = start;
-  let frozen = false;
+  let isFrozen = false;
   return {
     now: () => current,
     setNow: (ms) => void (current = ms),
     advance: (ms) => void (current += ms),
-    freeze: () => void (frozen = true),
-    unfreeze: () => void (frozen = false),
+    freeze: () => void (isFrozen = true),
+    unfreeze: () => void (isFrozen = false),
     get frozen() {
-      return frozen;
+      return isFrozen;
     },
   };
 }
 
 /** "Now" as HH:mm, rounded to the step (nowRounding). */
-export function nowTime(
+export function getNowTime(
   clock: TimeClock,
   step = 1,
   rounding: 'nearest' | 'floor' | 'ceil' = 'nearest',
@@ -61,7 +62,7 @@ export function nowTime(
 }
 
 /** Wall time in a zone at an instant, with a DST flag from the zone offset change. */
-export function wallTimeIn(
+export function getWallTimeIn(
   ms: number,
   timeZone: string,
 ): { time: string; offsetMinutes: number } {
@@ -81,12 +82,13 @@ export function wallTimeIn(
   };
 }
 
-export function dstGap(
+/** Returns whether the day springs forward and the offsets before and after the change. */
+export function getDstGap(
   timeZone: string,
   day: string,
 ): { springForward: boolean; before: number; after: number } {
   const noon = (d: string) =>
-    wallTimeIn(Date.parse(`${d}T12:00:00Z`), timeZone).offsetMinutes;
+    getWallTimeIn(Date.parse(`${d}T12:00:00Z`), timeZone).offsetMinutes;
   const prev = new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000)
     .toISOString()
     .slice(0, 10);
@@ -136,19 +138,19 @@ export class TimePickerHarness {
     return this;
   }
   selectHour(h: number): this {
-    const [, m] = this.minutes();
+    const [, m] = this.getHourMinute();
     return this.setTime(
       `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`,
     );
   }
   selectMinute(m: number): this {
-    const [h] = this.minutes();
+    const [h] = this.getHourMinute();
     return this.setTime(
       `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`,
     );
   }
   selectPeriod(period: 'AM' | 'PM'): this {
-    const [h, m] = this.minutes();
+    const [h, m] = this.getHourMinute();
     const base = h % 12;
     return this.setTime(
       `${String(base + (period === 'PM' ? 12 : 0)).padStart(2, '0')}:${String(m).padStart(2, '0')}`,
@@ -157,7 +159,7 @@ export class TimePickerHarness {
   getValue(): unknown {
     return this.target.getValue();
   }
-  private minutes(): [number, number] {
+  private getHourMinute(): [number, number] {
     const m = /^(\d{2}):(\d{2})/.exec(String(this.getValue()));
     return [Number(m?.[1] ?? 0), Number(m?.[2] ?? 0)];
   }
@@ -173,7 +175,8 @@ export const timeTestParts = [
   'option',
 ] as const;
 
-export function testSelector(
+/** Returns the CSS selector of a picker part, optionally scoped by test id. */
+export function getTestSelector(
   part: (typeof timeTestParts)[number],
   testId?: string,
 ): string {

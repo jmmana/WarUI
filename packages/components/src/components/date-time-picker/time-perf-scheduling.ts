@@ -165,7 +165,8 @@ export class TimeLayoutBatcher {
 
 // ---- F15: reserved width ------------------------------------------------------
 
-export function timeReservedWidthCh(
+/** Returns the widest rendered width in characters of a time in a locale. */
+export function getTimeReservedWidth(
   locale: string,
   hourCycle: 'h11' | 'h12' | 'h23' | 'h24' = 'h23',
   seconds = false,

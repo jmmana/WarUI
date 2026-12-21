@@ -52,37 +52,37 @@ export class TimePopupLifecycle {
   isOpen = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
   constructor(private readonly o: TimePopupHostOptions = {}) {
-    if (o.lazyPopup === false) this.mount();
+    if (o.lazyPopup === false) this.openPopup();
   }
   get nodeCount(): number {
     return 12 + (this.mounted ? (this.o.nodesPerPopup ?? 240) : 0);
   }
-  private mount(): void {
+  private openPopup(): void {
     if (this.mounted) return;
     this.mounted = true;
     this.mountCount += 1;
     this.o.onPopupMount?.();
   }
-  private unmount(): void {
+  private closePopup(): void {
     if (!this.mounted) return;
     this.mounted = false;
     this.o.onPopupUnmount?.();
   }
   preload(): void {
-    this.mount();
+    this.openPopup();
   }
   open(): void {
     if (this.timer) clearTimeout(this.timer);
-    this.mount();
+    this.openPopup();
     this.isOpen = true;
   }
   close(): void {
     this.isOpen = false;
     const mode = this.o.popupRetention ?? 'keep';
-    if (mode === 'destroy') this.unmount();
+    if (mode === 'destroy') this.closePopup();
     else if (mode === 'idle')
       this.timer = setTimeout(
-        () => this.unmount(),
+        () => this.closePopup(),
         this.o.retentionIdleMs ?? 10_000,
       );
   }
@@ -99,7 +99,8 @@ export interface TimeVirtualInput {
   overscan?: number;
 }
 
-export function timeVirtualWindow(i: TimeVirtualInput): {
+/** Returns which slots to render, with offset and height, for a scroll position. */
+export function getTimeVirtualWindow(i: TimeVirtualInput): {
   start: number;
   end: number;
   rendered: number;
@@ -120,7 +121,8 @@ export function timeVirtualWindow(i: TimeVirtualInput): {
   };
 }
 
-export function shouldVirtualizeTimeSlots(
+/** Tells whether the slot count calls for virtualization, using a threshold in auto mode. */
+export function canVirtualizeTimeSlots(
   total: number,
   mode: 'auto' | boolean = 'auto',
   threshold = 200,
@@ -128,7 +130,8 @@ export function shouldVirtualizeTimeSlots(
   return mode === 'auto' ? total > threshold : mode;
 }
 
-export function timeScrollOffsetFor(
+/** Returns the scroll offset that brings the slot at an index into view for an alignment. */
+export function getTimeScrollOffset(
   index: number,
   alignment: 'center' | 'start' | 'nearest',
   i: Pick<

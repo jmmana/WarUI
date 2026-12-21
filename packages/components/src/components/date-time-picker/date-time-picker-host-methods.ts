@@ -69,7 +69,7 @@ export interface DateTimePickerHostMethods {
   markDirty(): void;
   accessibleName(): string | undefined;
   formatDay(day: string | null): string;
-  rangeText(): string;
+  formatRangeText(): string;
   applyRange(range: WarDateTimePickerRange, history?: boolean): void;
   handlePickRangeDay(wall: number, source?: WarDateTimePickerSelectionSource): void;
   periodKey(wall: number): string;

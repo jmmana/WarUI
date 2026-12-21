@@ -77,7 +77,7 @@ export function createDeferredMount<T>(create: () => T) {
 
 
 /** F18: runs queued warm-up tasks only while idle time remains. */
-export function prewarmRange(
+export function handleRangePrewarm(
   tasks: (() => void)[],
   timeRemaining: () => number,
   minMs = 5,
@@ -92,7 +92,7 @@ export function prewarmRange(
 
 
 /** F19: only compositor properties animate; none do under reduced motion. */
-export function transitionProps(reducedMotion: boolean): string[] {
+export function getTransitionProps(reducedMotion: boolean): string[] {
   return reducedMotion ? [] : ['transform', 'opacity'];
 }
 
@@ -116,7 +116,7 @@ export function createRangeMetrics(
 
 
 /** F22: repeatable benchmark statistics (median is robust to outliers). */
-export function runRangeBenchmark(
+export function measureRangeBenchmark(
   fn: () => void,
   iterations: number,
   now: () => number = () => performance.now(),
@@ -138,7 +138,7 @@ export function runRangeBenchmark(
 
 
 /** F24: dates a lightweight hydration pass must attach handlers to. */
-export function hydrationTargets(html: string): string[] {
+export function getHydrationTargets(html: string): string[] {
   return [...html.matchAll(/data-date="(\d{4}-\d{2}-\d{2})"/g)].map(
     (m) => m[1]!,
   );

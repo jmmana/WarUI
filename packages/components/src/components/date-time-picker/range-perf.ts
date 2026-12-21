@@ -1,3 +1,16 @@
 export * from './range-perf-budget.js';
+export { getRangePackChunk as rangePackChunk } from './range-perf-budget.js';
+export { getFirstOverBudget as firstOverBudget } from './range-perf-budget.js';
+export { getRangeBundleCost as rangeBundleCost } from './range-perf-budget.js';
+export { formatRangeSizeBadge as rangeSizeBadge } from './range-perf-budget.js';
 export * from './range-perf-render.js';
+export { getScrollAnchorDelta as scrollAnchorDelta } from './range-perf-render.js';
+export { getMonthOffset as monthOffset } from './range-perf-render.js';
+export { getVisibleMonthWindow as visibleMonthWindow } from './range-perf-render.js';
+export { getChangedPreviewCells as changedPreviewCells } from './range-perf-render.js';
+export { getCellStateKey as cellStateKey } from './range-perf-render.js';
 export * from './range-perf-loading.js';
+export { getHydrationTargets as hydrationTargets } from './range-perf-loading.js';
+export { measureRangeBenchmark as runRangeBenchmark } from './range-perf-loading.js';
+export { getTransitionProps as transitionProps } from './range-perf-loading.js';
+export { handleRangePrewarm as prewarmRange } from './range-perf-loading.js';

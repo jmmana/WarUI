@@ -1,4 +1,4 @@
-import { toMinutes, mod, minutesOption } from './time-range-types.js';
+import { parseRangeMinutes, getWrappedMinutes, getMinutesOption } from './time-range-types.js';
 import { TimeRangeSelection } from './time-range-selection.js';
 
 
@@ -11,7 +11,7 @@ export class TimeRangeEvents extends TimeRangeSelection {
 
 
   protected readonly onHover = (event: Event): void => {
-    const m = toMinutes((event as CustomEvent<{ time: string }>).detail.time);
+    const m = parseRangeMinutes((event as CustomEvent<{ time: string }>).detail.time);
     if (this.options.highlightRange && this.end === null) this.preview(m);
   };
 
@@ -39,8 +39,8 @@ export class TimeRangeEvents extends TimeRangeSelection {
       this.end === null &&
       this.options.defaultDuration !== undefined
     ) {
-      const target = mod(
-        m + (minutesOption(this.options.defaultDuration) ?? 0),
+      const target = getWrappedMinutes(
+        m + (getMinutesOption(this.options.defaultDuration) ?? 0),
       );
       if (this.endProblem(target, m) === undefined) {
         this.end = target;
@@ -49,7 +49,7 @@ export class TimeRangeEvents extends TimeRangeSelection {
     } else if (m !== null && before !== null && this.end !== null) {
       if (this.options.preserveDurationOnStartChange) {
         const d = this.lastDuration ?? this.end - before;
-        const target = mod(m + d);
+        const target = getWrappedMinutes(m + d);
         if (this.endProblem(target, m) === undefined) {
           this.end = target;
           this.put(this.endPicker!, target);

@@ -35,6 +35,7 @@ export class PointerTracker {
   }
 }
 
+/** Resolves auto density to compact or touch and returns its hit size. */
 export function resolveDensity(
   density: 'auto' | 'compact' | 'touch',
   coarse: boolean,
@@ -44,7 +45,7 @@ export function resolveDensity(
 }
 
 /** Where a flick ends: momentum distance, snapped to the item height, optionally looped. */
-export function settleWheel(o: {
+export function getSettledWheel(o: {
   offset: number;
   velocity: number;
   itemHeight: number;
@@ -66,7 +67,8 @@ export function settleWheel(o: {
 
 // ---- F14: native fallback ------------------------------------------------------------
 
-export function shouldUseNative(
+/** Tells whether the native time input should be used. */
+export function canUseNative(
   useNative: 'never' | 'mobile' | 'always',
   env: { mobile: boolean; supportsTimeInput: boolean },
 ): boolean {
@@ -74,7 +76,8 @@ export function shouldUseNative(
   return useNative === 'always' || (useNative === 'mobile' && env.mobile);
 }
 
-export function keyboardAttributes(hourCycle: 'h12' | 'h23'): {
+/** Returns the input mode, enter key hint and autocomplete attributes for the hour cycle. */
+export function getKeyboardAttributes(hourCycle: 'h12' | 'h23'): {
   inputmode: string;
   enterkeyhint: string;
   autocomplete: string;
@@ -86,7 +89,8 @@ export function keyboardAttributes(hourCycle: 'h12' | 'h23'): {
   };
 }
 
-export function keyboardInset(
+/** Returns how many pixels the on-screen keyboard covers. */
+export function getKeyboardInset(
   layoutHeight: number,
   visualHeight: number,
   offsetTop = 0,

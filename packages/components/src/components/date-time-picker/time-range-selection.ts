@@ -1,4 +1,4 @@
-import { type WarTimePickerRangeResult, toMinutes } from './time-range-types.js';
+import { type WarTimePickerRangeResult, parseRangeMinutes } from './time-range-types.js';
 import { TimeRangeForm } from './time-range-form.js';
 
 
@@ -16,7 +16,7 @@ export class TimeRangeSelection extends TimeRangeForm {
   /** Adds a time (or removes it when already chosen, unless duplicates are allowed). */
   addTime(time: string): WarTimePickerRangeResult<string[]> {
     if (this.isRange) return this.fail('modeMismatch');
-    const m = toMinutes(time);
+    const m = parseRangeMinutes(time);
     if (m === null) return this.fail('invalidTime');
     if (this.values.includes(m) && !this.options.allowDuplicates)
       return this.removeTime(time);
@@ -33,7 +33,7 @@ export class TimeRangeSelection extends TimeRangeForm {
 
   removeTime(time: string): WarTimePickerRangeResult<string[]> {
     if (this.isRange) return this.fail('modeMismatch');
-    const m = toMinutes(time);
+    const m = parseRangeMinutes(time);
     const at = m === null ? -1 : this.values.indexOf(m);
     if (at < 0) return this.fail('notSelected');
     this.values.splice(at, 1);

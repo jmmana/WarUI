@@ -2,7 +2,8 @@ import { TimeFormatterCache } from './time-perf-caches.js';
 
 // ---- F16 / F17: SSR and hydration ---------------------------------------------
 
-const escape = (s: string) =>
+/** Escapes the characters that are unsafe inside an HTML attribute. */
+const formatEscapedHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 export interface TimeStaticOptions {
@@ -26,11 +27,11 @@ export function renderTimeStatic(o: TimeStaticOptions): string {
         )
       : o.value
     : '';
-  return `<input id="${escape(id)}" type="text" role="combobox" aria-expanded="false" data-locale="${escape(o.locale ?? 'en-US')}"${o.timeZone ? ` data-time-zone="${escape(o.timeZone)}"` : ''} value="${escape(label)}">${o.name ? `<input type="hidden" name="${escape(o.name)}" value="${escape(o.value ?? '')}">` : ''}`;
+  return `<input id="${formatEscapedHtml(id)}" type="text" role="combobox" aria-expanded="false" data-locale="${formatEscapedHtml(o.locale ?? 'en-US')}"${o.timeZone ? ` data-time-zone="${formatEscapedHtml(o.timeZone)}"` : ''} value="${formatEscapedHtml(label)}">${o.name ? `<input type="hidden" name="${formatEscapedHtml(o.name)}" value="${formatEscapedHtml(o.value ?? '')}">` : ''}`;
 }
 
 /** What the client may show before hydration finishes: nothing that depends on the clock. */
-export function timeHydrationSafeNow(
+export function getTimeHydrationSafeNow(
   hydrated: boolean,
   o: TimeStaticOptions,
   now: () => number,
@@ -54,17 +55,17 @@ export class TimeHydrationScheduler {
     private readonly strategy: TimeHydrateStrategy,
     private readonly onHydrated: () => void = () => undefined,
   ) {
-    if (strategy === 'eager') this.run();
+    if (strategy === 'eager') this.loadHydration();
   }
-  private run(): void {
+  private loadHydration(): void {
     if (this.hydrated) return;
     this.chunkLoads += 1;
     this.hydrated = true;
     this.onHydrated();
   }
   signal(kind: 'visible' | 'interaction' | 'idle'): void {
-    if (this.strategy === kind) this.run();
-    else if (kind === 'interaction') this.run();
+    if (this.strategy === kind) this.loadHydration();
+    else if (kind === 'interaction') this.loadHydration();
   }
 }
 
@@ -167,7 +168,8 @@ export interface TimePickerBenchResult {
   }[];
 }
 
-export function runTimePickerBenchmark(
+/** Times each selected scenario and returns the benchmark report. */
+export function measureTimePickerBenchmark(
   scenarios: Readonly<Record<string, () => void>>,
   selected: readonly string[],
   iterations: number,

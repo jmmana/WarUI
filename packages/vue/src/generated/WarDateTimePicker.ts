@@ -65,492 +65,140 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  value?: unknown;
-  defaultValue?: unknown;
-  valueType?:
-    'date' | 'iso' | 'epoch' | 'plain-date' | 'plain-time' | 'adapter' | 'auto';
-  emitAs?:
-    | 'date'
-    | 'iso'
-    | 'epoch'
-    | 'plain-date'
-    | 'plain-time'
-    | 'adapter'
-    | 'mirror'
+  defaultSelectedDates?: string[] | undefined;
+  selectionOrder?: 'chronological' | 'pick-order' | undefined;
+  maxSelections?: number | undefined;
+  minSelections?: number | undefined;
+  maxSelectionsBehavior?: 'block' | 'replace-oldest' | undefined;
+  allowDeselect?: boolean | undefined;
+  modifierSelection?: boolean | undefined;
+  allowModifierUpgrade?: boolean | undefined;
+  modifierPlatform?: 'mac' | 'other' | undefined;
+  multiSerialization?: 'repeated' | 'joined' | undefined;
+  multiSeparator?: string | undefined;
+  sortOnSubmit?: boolean | undefined;
+  rangeValue?: WarDateTimePickerRange | undefined;
+  defaultRangeValue?: WarDateTimePickerRange | undefined;
+  rangeSeparator?: string | undefined;
+  startLabel?: string | undefined;
+  endLabel?: string | undefined;
+  minRangeLength?: number | undefined;
+  maxRangeLength?: number | undefined;
+  rangeUnit?: 'days' | 'nights' | undefined;
+  allowDisabledInRange?: boolean | undefined;
+  allowOpenRange?: boolean | undefined;
+  presets?: (string | WarDateTimePickerPreset)[] | undefined;
+  presetLayout?: 'side' | 'footer' | 'hidden' | undefined;
+  presetApply?: 'immediate' | 'staged' | undefined;
+  presetExcludeToday?: boolean | undefined;
+  presetCompact?: boolean | undefined;
+  presetBuilder?: boolean | undefined;
+  presetHints?: boolean | undefined;
+  presetValueMode?: 'absolute' | 'relative' | undefined;
+  relativeValue?: string | undefined;
+  presetUrlParam?: string | undefined;
+  uiLocale?: string | undefined;
+  fallbackLocale?: string | undefined;
+  messages?: WarDateTimePickerMessages | undefined;
+  loadMessages?:
+    ((locale: string) => Promise<WarDateTimePickerMessages>) | undefined;
+  numberingSystem?: string | undefined;
+  secondaryCalendar?: string | undefined;
+  highlightWeekends?: boolean | undefined;
+  relativeLabel?: boolean | undefined;
+  localizedUi?: boolean | undefined;
+  appearance?: 'outlined' | 'filled' | 'borderless' | undefined;
+  size?: 'sm' | 'md' | 'lg' | undefined;
+  density?: 'compact' | 'comfortable' | 'touch' | 'auto' | undefined;
+  colorScheme?: 'light' | 'dark' | 'auto' | undefined;
+  accent?: string | undefined;
+  unstyled?: boolean | undefined;
+  noAnimation?: boolean | undefined;
+  classNames?: Record<string, string> | undefined;
+  slotStyles?: Record<string, string> | undefined;
+  renderDayCell?:
+    ((context: WarDateTimePickerCellContext) => unknown) | undefined;
+  getCellDescription?:
+    ((context: WarDateTimePickerCellContext) => string) | undefined;
+  dayBadges?: WarDateTimePickerBadge[] | undefined;
+  badgeMax?: number | undefined;
+  hideZeroBadges?: boolean | undefined;
+  dayIndicators?: WarDateTimePickerIndicator[] | undefined;
+  indicatorCategories?: WarDateTimePickerIndicatorCategory[] | undefined;
+  maxIndicators?: number | undefined;
+  indicatorPosition?: 'bottom' | 'top' | 'corner' | undefined;
+  dayStyle?:
+    ((date: Date) => { part?: string; style?: string } | undefined) | undefined;
+  swipeNavigation?: boolean | undefined;
+  swipeDismiss?: boolean | undefined;
+  dragSelect?: boolean | undefined;
+  pickerStyle?: 'calendar' | 'wheel' | undefined;
+  wheelLoop?: boolean | undefined;
+  headerWheel?: boolean | undefined;
+  pickerOnly?: boolean | undefined;
+  nativeFallback?: 'auto' | 'never' | undefined;
+  backButtonCloses?: boolean | undefined;
+  mobileOverrides?: Record<string, unknown> | undefined;
+  shiftExtendMode?: 'anchor-start' | 'active-endpoint' | undefined;
+  edgeDrag?: boolean | undefined;
+  rangeAnnouncements?: boolean | undefined;
+  formatAnnouncement?:
+    ((range: WarDateTimePickerRange, text: string) => string) | undefined;
+  reselectMode?: WarDateTimePickerReselectMode | undefined;
+  activeEdgeAdvance?: WarDateTimePickerEdgeAdvance | undefined;
+  closeOnComplete?: boolean | undefined;
+  allowOpenStart?: boolean | undefined;
+  incompleteOnClose?: WarDateTimePickerIncompleteOnClose | undefined;
+  stampEvents?: boolean | undefined;
+  exclusiveEnd?: boolean | undefined;
+  showRangeEnds?: boolean | undefined;
+  noSameDay?: boolean | undefined;
+  shiftOnSelect?: 'none' | 'start-to-first-pane' | undefined;
+  scrollMode?: boolean | undefined;
+  scrollMonths?: number | undefined;
+  virtualize?: boolean | undefined;
+  overscanMonths?: number | undefined;
+  infiniteScroll?: boolean | undefined;
+  stickyMonthHeaders?: boolean | undefined;
+  scrollBehavior?: 'auto' | 'smooth' | undefined;
+  rangeMonths?: number | undefined;
+  numberOfMonths?: number | undefined;
+  panelOrientation?: 'horizontal' | 'vertical' | 'auto' | undefined;
+  responsiveBreakpoint?: number | undefined;
+  panelGap?: number | undefined;
+  navigationStep?: number | undefined;
+  pagedNavigation?: boolean | undefined;
+  showFastJump?: boolean | undefined;
+  fastJumpStep?: number | undefined;
+  monthDropdown?: boolean | undefined;
+  yearDropdown?: boolean | undefined;
+  yearRange?: WarDateTimePickerYearRange | undefined;
+  yearOrder?: 'asc' | 'desc' | undefined;
+  rangeSummary?: boolean | undefined;
+  rangeValidator?: WarDateTimePickerRangeValidator | undefined;
+  rangeTimes?: boolean | undefined;
+  defaultStartTime?: string | undefined;
+  defaultEndTime?: string | undefined;
+  rangeInputs?: boolean | undefined;
+  disabledDates?: string[] | undefined;
+  disabledWeekdays?: number[] | undefined;
+  disabledRanges?: WarDateTimePickerDisabledRange[] | undefined;
+  isDateDisabled?: ((date: Date) => boolean | string) | undefined;
+  loadUnavailable?:
+    | ((month: { year: number; month: number }) => Promise<readonly string[]>)
     | undefined;
-  mode?:
-    | 'date'
-    | 'time'
-    | 'datetime'
-    | 'month'
-    | 'quarter'
-    | 'year'
-    | 'decade'
-    | 'week';
-  plainValues?: boolean;
-  isoFormat?: 'date' | 'local' | 'utc' | 'offset' | undefined;
-  isoPrecision?: 'minute' | 'second' | 'millisecond' | undefined;
-  epochUnit?: 'ms' | 's' | undefined;
-  timeZone?: string | undefined;
-  overlap?: 'earlier' | 'later' | undefined;
-  precision?: 'day' | 'minute' | 'second' | 'millisecond' | undefined;
-  precisionMode?: 'truncate' | 'round' | undefined;
-  minuteStep?: number | undefined;
-  min?: unknown;
-  max?: unknown;
-  outOfRange?: 'clamp' | 'reject' | undefined;
-  commitOn?: 'input' | 'explicit' | undefined;
-  normalizeOnReceive?: boolean;
-  adapter?: object | string | undefined;
-  parseValue?: ((raw: unknown) => unknown) | undefined;
-  valueFormat?: string | undefined;
-  openOnFocus?: boolean | undefined;
-  mask?: boolean | undefined;
-  lenient?: boolean | undefined;
-  partialDateCompletion?: boolean | undefined;
-  serializeValue?: ((value: unknown) => unknown) | undefined;
-  referenceDate?: Date | number | undefined;
-  defaultTime?: string | undefined;
-  preserveTimeOnDateChange?: boolean;
-  isEqual?: ((a: unknown, b: unknown) => boolean) | undefined;
-  equalityGranularity?: 'day' | 'minute' | 'second' | 'millisecond' | undefined;
-  externalUpdatePolicy?: 'overwrite' | 'defer' | 'ignore' | undefined;
-  emptyValue?: unknown;
-  submitFormat?: 'value' | 'iso' | 'date' | 'epoch';
-  emptySubmit?: 'omit' | 'empty';
-  name?: string;
-  disabled?: boolean;
-  readonly?: boolean;
-  required?: boolean;
-  clearable?: boolean;
-  label?: string;
-  description?: string;
-  invalid?: boolean;
-  placeholder?: string;
-  devWarnings?: boolean;
-  now?: (() => number) | undefined;
-  format?: string | undefined;
-  strictFormat?: boolean;
-  locale?: string | undefined;
-  hourCycle?: 'h12' | 'h23' | undefined;
-  showSeconds?: boolean;
-  periodValue?: 'start' | 'end' | 'range';
-  display?: 'popup' | 'inline';
-  open?: boolean;
-  placement?: 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
-  flip?: boolean | undefined;
-  fallbackPlacements?: WarDateTimePickerPlacement[] | undefined;
-  flipStrategy?: 'best-fit' | 'first-fit' | undefined;
-  shift?: boolean | undefined;
-  limitShift?: boolean | undefined;
-  collisionBoundary?: Element | undefined;
-  collisionPadding?: WarDateTimePickerCollisionPadding | undefined;
-  closeOnSelect?: boolean;
-  startView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
-  minView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
-  maxView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
-  variant?: 'auto' | 'desktop' | 'mobile';
-  mobileBreakpoint?: number;
-  mobileQuery?: string | undefined;
-  useNativeOnMobile?: boolean;
-  datetimeLayout?: 'tabs' | 'side-by-side' | 'stacked';
-  allowedModes?:
-    | (
-        | 'date'
-        | 'time'
-        | 'datetime'
-        | 'month'
-        | 'quarter'
-        | 'year'
-        | 'decade'
-        | 'week'
-      )[]
-    | undefined;
-  commitMode?: 'immediate' | 'confirm';
-  weekNumbering?: 'iso' | 'us' | 'locale' | 'custom';
-  showWeekNumbers?: boolean;
-  viewDate?: Date | number | undefined;
-  monthFormat?: 'short' | 'long';
-  monthValueAnchor?: 'start' | 'end' | undefined;
-  yearValueAnchor?: 'start' | 'end' | undefined;
-  decadeValueAnchor?: 'start' | 'end' | undefined;
-  prevLabel?: string | undefined;
-  nextLabel?: string | undefined;
-  today?: Date | number | null | undefined;
-  showTodayIndicator?: boolean;
-  todayLabel?: string | undefined;
-  showAdjacentDays?: boolean;
-  selectAdjacentDays?: boolean;
-  navigateOnAdjacentSelect?: boolean;
-  firstDayOfWeek?: number | undefined;
-  weekInfoProvider?:
-    | ((
-        locale: string,
-      ) => { firstDay: number; minimalDays?: number } | undefined)
-    | undefined;
-  weekdayFormat?: 'narrow' | 'short' | 'long';
-  weekdayFormatter?:
-    ((weekday: number, locale: string | undefined) => string) | undefined;
-  showWeekdayHeader?: boolean;
-  fixedWeeks?: boolean;
-  weekNumberMode?: 'iso' | 'locale' | undefined;
-  weekNumberHeaderLabel?: string | undefined;
-  weekNumberFn?: ((dates: Date[]) => number | string) | undefined;
-  selectWeekOnWeekNumberClick?: boolean;
-  weekStartsOn?: number | undefined;
-  minimalDaysInFirstWeek?: number | undefined;
-  fiscalYearStartMonth?: number;
-  yearsPerPage?: number;
-  quarterLabelFormatter?:
-    ((quarter: number, wall: number) => string) | undefined;
-  decadeLabelFormatter?: ((startYear: number) => string) | undefined;
-  secondStep?: number;
-  hourStep?: number;
-  showMilliseconds?: boolean | undefined;
-  millisecondStep?: number;
-  stepRounding?: WarDateTimePickerStepRounding;
-  showNowButton?: boolean | undefined;
-  nowLabel?: string | undefined;
-  nowRounding?: 'none' | 'step';
-  timeView?: WarDateTimePickerTimeView;
-  disabledHours?: number[] | undefined;
-  disabledMinutes?: number[] | undefined;
-  disabledSeconds?: number[] | undefined;
-  constraintPreset?: string | undefined;
-  presetOverrides?: WarDateTimePickerConstraintPreset | undefined;
-  allowOvernight?: boolean | undefined;
-  overnightListOrder?: 'clock' | 'from-min' | undefined;
-  timeValidators?: WarDateTimePickerTimeValidator[] | undefined;
-  stopOnFirstError?: boolean | undefined;
-  asyncTimeValidator?: WarDateTimePickerAsyncTimeValidator | undefined;
-  asyncDebounce?: number;
-  asyncFailure?: 'allow' | 'block';
-  submitWhilePending?: 'allow' | 'block';
-  linkedTo?: string | HTMLElement | undefined;
-  minDuration?: string | number | undefined;
-  maxDuration?: string | number | undefined;
-  autoAdjustEnd?: boolean | undefined;
-  relativeRefreshInterval?: number | undefined;
-  disabledOptionMode?: 'disable' | 'hide' | 'disable-with-reason' | undefined;
-  emptyListMessage?: string | undefined;
-  timeSelections?: string[] | undefined;
-  timeMultiple?: boolean | undefined;
-  slotRange?:
-    ((time: string) => 'start' | 'end' | 'in' | undefined) | undefined;
-  formatter?:
-    | ((
-        value: Date,
-        context: WarDateTimePickerFormatContext,
-      ) => string | undefined)
-    | undefined;
-  parser?:
-    | ((
-        text: string,
-        context: WarDateTimePickerParseContext,
-      ) => Date | number | null | undefined)
-    | undefined;
-  timeViews?: WarDateTimePickerTimeView[] | undefined;
-  showViewToggle?: boolean;
-  timeViewControlled?: boolean;
-  renderSlot?:
-    | ((context: WarDateTimePickerSlotContext) => WarDateTimePickerSlotContent)
-    | undefined;
-  slotClassName?:
-    ((context: WarDateTimePickerSlotContext) => string) | undefined;
-  getOptionLabel?:
-    ((context: WarDateTimePickerSlotContext) => string) | undefined;
-  slotMeta?: Record<string, unknown> | undefined;
-  typeaheadTimeout?: number;
-  pageSize?: number;
-  wrapNavigation?: boolean;
-  clockAutoAdvance?: boolean;
-  clockInnerRing?: boolean;
-  clockDrag?: boolean;
-  dragSnap?: 'step' | 'label';
-  stepperRepeatDelay?: number;
-  stepperRepeatRate?: number;
-  stepperWrap?: boolean;
-  stepperCarry?: boolean;
-  nowTimeZone?: string | undefined;
-  separator?: string | undefined;
-  parseSeparators?: string[] | undefined;
-  meridiemLabels?: { am: string; pm: string } | undefined;
-  meridiemParseAliases?: Partial<Record<'am' | 'pm', string[]>> | undefined;
-  meridiemPosition?: 'auto' | 'before' | 'after' | undefined;
-  editFormat?: string | undefined;
-  parseAnyDigits?: boolean | undefined;
-  nowFallback?: 'none' | 'nearest';
-  listInterval?: number;
-  listStart?: string | undefined;
-  listEnd?: string | undefined;
-  durationFrom?: string | undefined;
-  timePanelPosition?: 'start' | 'end';
-  showChips?: boolean | undefined;
-  chipLimit?: number | undefined;
-  chipText?: ((day: string) => string) | undefined;
-  autoAdvanceToTime?: boolean;
-  showInput?: boolean;
-  mobilePresentation?: 'sheet' | 'fullscreen';
-  showModeSwitcher?: boolean | undefined;
-  coerceOnModeChange?: 'truncate' | 'clear' | 'keep';
-  allowTyping?: boolean;
-  inputMode?: 'freeText' | 'segments';
-  formatHint?: string | undefined;
-  showFormatHint?: boolean;
-  hintPosition?: 'below' | 'inline-suffix';
-  clearButtonVisibility?: 'always' | 'hasValue' | 'hoverOrFocus';
-  clearButtonLabel?: string | undefined;
-  autoAdvance?: boolean;
-  tabNavigatesSegments?: boolean;
-  separatorAdvances?: boolean;
-  segmentWrap?: 'wrap' | 'clamp' | 'roll';
-  pageStep?: Partial<Record<string, number>> | undefined;
-  snapTypedToStep?: 'nearest' | 'floor' | 'none' | 'reject';
-  clearAllShortcut?: 'ctrl-backspace' | 'none';
-  allowPartialOnBlur?: boolean;
-  parseFormats?: string[] | undefined;
-  parse?:
-    | ((
-        text: string,
-        context: {
-          mode:
-            | 'date'
-            | 'time'
-            | 'datetime'
-            | 'month'
-            | 'quarter'
-            | 'year'
-            | 'decade'
-            | 'week';
-          format: string;
-          locale?: string;
-        },
-      ) => Date | number | null | undefined)
-    | undefined;
-  twoDigitYear?: 'pivot' | 'window' | 'reject';
-  twoDigitYearPivot?: number;
-  yearWindow?: { past?: number; future?: number } | undefined;
-  pasteMode?: 'parse' | 'insert' | 'disabled';
-  inputEditable?: boolean;
-  openOnInputClick?: boolean;
-  openOnKey?: boolean;
-  commitTriggers?: ('blur' | 'enter' | 'complete')[] | undefined;
-  invalidOnBlur?: 'revert' | 'keep' | 'clear';
-  errorMessage?: string | undefined;
-  escapeReverts?: boolean;
-  inputModeHint?: 'numeric' | 'text' | 'none' | undefined;
-  enterKeyHint?: string;
-  autocomplete?: string;
-  announce?: boolean;
-  announcementMessages?:
-    | Partial<
-        Record<'segment' | 'commit' | 'error' | 'cleared' | 'reverted', string>
-      >
-    | undefined;
-  liveRegionPoliteness?: 'polite' | 'assertive';
-  announceVerbosity?: 'minimal' | 'full';
-  fiscalYearLabel?: 'start-year' | 'end-year';
-  ariaLabels?:
-    | Partial<Record<'previous' | 'next' | 'trigger' | 'clear', string>>
-    | undefined;
-  minTime?: string | undefined;
-  maxTime?: string | undefined;
-  minDateTime?: string | undefined;
-  maxDateTime?: string | undefined;
-  disabledTimes?: WarDateTimePickerDisabledTime[] | undefined;
-  isTimeDisabled?:
-    | ((unit: WarDateTimePickerTimeUnit, value: number, date: Date) => boolean)
-    | undefined;
-  disablePast?: boolean | undefined;
-  disableFuture?: boolean | undefined;
-  enabledDates?: string[] | undefined;
-  clampDisabled?: boolean | undefined;
-  showDisabledReason?: boolean | undefined;
-  shorthand?: boolean | undefined;
-  shorthands?: WarDateTimePickerShorthands | undefined;
-  formatStyle?: WarDateTimePickerFormatStyle | undefined;
-  formatValue?: ((date: Date, text: string) => string) | undefined;
-  headerFormats?: WarDateTimePickerHeaderFormats | undefined;
-  zoneDisplay?: 'offset' | 'name' | undefined;
-  displayTimeZone?: string | undefined;
-  valueTimeZone?: string | undefined;
-  valueMode?: WarDateTimePickerValueMode | undefined;
-  timeZoneFallback?: WarDateTimePickerZoneFallback | undefined;
-  showOffsetLabel?: boolean | undefined;
-  offsetLabelFormat?: WarDateTimePickerOffsetLabelFormat | undefined;
-  showZoneSelector?: boolean | undefined;
-  zoneChoices?: readonly string[] | undefined;
-  zoneSearch?: boolean | undefined;
-  zoneGroupBy?: 'region' | 'offset' | 'none' | undefined;
-  zoneLabelFormatter?: ((id: string, offset: string) => string) | undefined;
-  zoneChangePolicy?: 'keep-instant' | 'keep-wall' | undefined;
-  gapPolicy?: 'forward' | 'backward' | 'reject' | undefined;
-  overlapPolicy?: 'earlier' | 'later' | 'reject' | 'prompt' | undefined;
-  preserveInboundFormat?: boolean | undefined;
-  allowZoneInInput?: boolean | undefined;
-  abbreviationMap?: Readonly<Record<string, number>> | undefined;
-  timeZoneProvider?: WarDateTimePickerZoneProvider | undefined;
-  offsetLabelRounding?: 'round' | 'truncate' | 'seconds' | undefined;
-  announceAdjustments?: boolean | undefined;
-  announcementVerbosity?: 'terse' | 'verbose' | undefined;
-  zoneMessages?:
-    Partial<Record<WarDateTimePickerZoneMessageKey, string>> | undefined;
-  parsePreview?: boolean | undefined;
-  popupOffset?: number | undefined;
-  keepOnOutside?: boolean | undefined;
-  keepOnEscape?: boolean | undefined;
-  outsideIgnore?: string | undefined;
-  closeOnTabOut?: boolean | undefined;
-  noReturnFocus?: boolean | undefined;
-  scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
-  popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
-  modalPopup?: boolean | undefined;
-  popupType?: 'dialog' | 'listbox' | undefined;
-  dialogLabel?: string | undefined;
-  clockStep?: number | undefined;
-  clockView?: 'hour' | 'minute' | 'second' | undefined;
-  autoSwitchView?: boolean | undefined;
-  clockAccessibleMode?: 'slider' | 'spinbutton' | undefined;
-  showInputModeToggle?: boolean | undefined;
-  clockInputMode?: 'clock' | 'text' | undefined;
-  clockAriaLabel?: string | undefined;
-  showSteppers?: boolean | undefined;
-  pointerCommit?: 'pointerup' | 'click' | undefined;
-  pointerCancel?: boolean | undefined;
-  dialHitRadius?: number | undefined;
-  targetSize?: number | undefined;
-  scrollPadding?: number | undefined;
-  popupCollision?: 'flip' | 'shift' | 'none' | undefined;
-  forcedColorsAdjust?: 'auto' | 'none' | undefined;
-  highContrastTheme?: boolean | undefined;
-  stateIndicators?: boolean | undefined;
-  showCurrentTimeMarker?: boolean | undefined;
-  popupLayout?: 'auto' | 'anchored' | 'sheet' | undefined;
-  segmentDirection?: 'locale' | 'ltr' | 'rtl' | undefined;
-  dayPeriodLabels?: { am: string; pm: string } | undefined;
-  segmentNavigation?: 'visual' | 'logical' | undefined;
-  selectOnFocus?: boolean | undefined;
-  columnOrder?: 'match-segments' | 'mirror' | undefined;
-  icons?: { trigger?: string; clear?: string } | undefined;
-  renderActionBar?:
-    | ((actions: {
-        accept: () => void;
-        cancel: () => void;
-        clear: () => void;
-        now: () => void;
-      }) => unknown)
-    | undefined;
-  showColumnHeaders?: boolean | undefined;
-  columnLabels?:
-    Partial<Record<'hour' | 'minute' | 'second', string>> | undefined;
-  showTriggerIcon?: boolean | undefined;
-  triggerAriaLabel?: string | undefined;
-  focusTrap?: boolean | undefined;
-  whenAnchorHidden?: 'close' | 'keep' | undefined;
-  editorMode?: boolean | undefined;
-  commitOnTab?: boolean | undefined;
-  escapeAction?: 'cancel' | 'commit' | undefined;
-  openOnEditStart?: boolean | undefined;
-  mapErrors?: ((errors: WarDateTimePickerTimeError[]) => string[]) | undefined;
-  textDir?: 'auto' | 'inherit' | undefined;
-  weekStrip?: boolean | undefined;
-  focusRingWidth?: number | undefined;
-  focusRingOffset?: number | undefined;
-  highContrast?: boolean | undefined;
-  directionSource?: 'dom' | 'locale' | undefined;
-  observeDirection?: boolean | undefined;
-  bidiIsolation?: boolean | undefined;
-  inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
-  comparison?: boolean | undefined;
-  comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
-  comparisonAlign?: 'date' | 'weekday' | undefined;
-  comparisonValue?: { start: string; end: string } | undefined;
-  comparisonLabel?: string | undefined;
-  comparisonInputLayout?: 'inline' | 'stacked' | 'hidden' | undefined;
-  comparisonSeparator?: string | undefined;
-  backdrop?: boolean | undefined;
-  closeOnBackdropClick?: boolean | undefined;
-  zIndex?: number | undefined;
-  showArrow?: boolean | undefined;
-  arrowSize?: number | undefined;
-  maxPopupHeight?: number | undefined;
-  positionTarget?: string | undefined;
-  resizeBehavior?: 'reposition' | 'close' | undefined;
-  reversePolicy?: WarDateTimePickerReversePolicy | undefined;
-  valueShape?: WarDateTimePickerValueShape | undefined;
-  endBoundary?: WarDateTimePickerEndBoundary | undefined;
-  rangeAdapter?: 'iso' | 'date' | WarDateTimePickerRangeAdapter | undefined;
-  formatRangeValue?: ((range: WarDateTimePickerRange) => unknown) | undefined;
-  parseRangeValue?:
-    ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
-  touchDragDelay?: number | undefined;
-  autoNavigateDelay?: number | null | undefined;
-  navigationAnimation?: 'slide' | 'fade' | undefined;
-  rangeGranularity?: WarDateTimePickerRangeGranularity | undefined;
-  customPeriods?:
-    | readonly WarDateTimePickerPeriod[]
-    | ((day: string) => WarDateTimePickerPeriod | undefined)
-    | undefined;
-  retailCalendar?: WarDateTimePickerRetailCalendar | undefined;
-  singlePeriod?: boolean | undefined;
-  minPeriods?: number | undefined;
-  maxPeriods?: number | undefined;
-  showRangeTime?: boolean | undefined;
-  startTimeEnabled?: boolean | undefined;
-  endTimeEnabled?: boolean | undefined;
-  timeRequired?: boolean | undefined;
-  rangeTimePrecision?: WarDateTimePickerTimePrecision | undefined;
-  rangeTimeLayout?: 'inputs' | 'columns' | 'dial' | undefined;
-  allDay?: boolean | undefined;
-  showAllDayToggle?: boolean | undefined;
-  rangeMinTime?: string | undefined;
-  rangeMaxTime?: string | undefined;
-  showDuration?: boolean | undefined;
-  rangeTimeOnly?: boolean | undefined;
-  showTimeZoneLabel?: boolean | undefined;
-  dstGapPolicy?: 'forward' | 'reject' | undefined;
-  disabledRangeTime?:
-    ((time: string, edge: 'start' | 'end') => boolean) | undefined;
-  timePresets?:
-    | readonly { id: string; label: string; start: string; end: string }[]
-    | undefined;
-  nowTime?: string | undefined;
-  minRelative?: string | undefined;
-  maxRelative?: string | undefined;
-  spanExcludesDisabled?: boolean | undefined;
-  minSpanFor?: ((start: string) => number | undefined) | undefined;
-  maxSpanFor?: ((start: string) => number | undefined) | undefined;
-  validateOn?: WarDateTimePickerValidateOn | undefined;
-  errorDisplay?: WarDateTimePickerErrorDisplay | undefined;
-  messageResolver?:
-    ((code: string, context: { locale: string }) => string) | undefined;
-  skipDisabledOnArrow?: boolean | undefined;
-  presetInvalidBehavior?: 'disable' | 'clamp' | undefined;
-  presetPlacement?:
-    'side' | 'footer' | 'top' | 'dropdown' | 'hidden' | undefined;
-  presetBreakpoint?: number | undefined;
-  presetDropdownLabel?: string | undefined;
-  presetPreview?: boolean | undefined;
-  presetTemplate?:
-    | ((
-        preset: WarDateTimePickerPreset,
-        range: { start: string; end: string } | undefined,
-      ) => unknown)
-    | undefined;
-  recentPresets?: boolean | undefined;
-  recentLimit?: number | undefined;
-  pinnablePresets?: boolean | undefined;
-  presetStorage?: string | undefined;
-  compareEnabled?: boolean | undefined;
-  compareMode?: WarDateTimePickerCompareMode | undefined;
-  compareValue?: { start: string; end: string } | undefined;
-  compareLockLength?: boolean | undefined;
-  compareResolver?:
-    | ((primary: { start: string; end: string }) => {
-        start: string;
-        end: string;
-      } | null)
-    | undefined;
+  validators?: WarDateTimePickerValidator[] | undefined;
+  asyncValidator?: WarDateTimePickerAsyncValidator | undefined;
+  errorMessages?: Record<string, string> | undefined;
+  showValidationOn?: 'immediate' | 'blur' | 'submit' | undefined;
+  serializeForm?: ((value: unknown) => string | FormData | null) | undefined;
+  keyBindings?: WarDateTimePickerKeyBindings | undefined;
+  typeToJump?: boolean | undefined;
+  shortcutHelp?: boolean | undefined;
+  showTodayButton?: boolean | undefined;
+  showClearButton?: boolean | undefined;
+  selection?: WarDateTimePickerSelection | undefined;
+  selectedDates?: string[] | undefined;
   showCompareToggle?: boolean | undefined;
   multipleRanges?: boolean | undefined;
   maxRanges?: number | undefined;
@@ -628,174 +276,363 @@ type NativeElement = HTMLElement & {
   touchTargetMode?: 'auto' | 'off' | undefined;
   previewDescriptionTemplate?: string | undefined;
   adjustMode?: 'tap-to-move' | 'keyboard-only' | undefined;
-  shiftExtendMode?: 'anchor-start' | 'active-endpoint' | undefined;
-  edgeDrag?: boolean | undefined;
-  rangeAnnouncements?: boolean | undefined;
-  formatAnnouncement?:
-    ((range: WarDateTimePickerRange, text: string) => string) | undefined;
-  reselectMode?: WarDateTimePickerReselectMode | undefined;
-  activeEdgeAdvance?: WarDateTimePickerEdgeAdvance | undefined;
-  closeOnComplete?: boolean | undefined;
-  allowOpenStart?: boolean | undefined;
-  incompleteOnClose?: WarDateTimePickerIncompleteOnClose | undefined;
-  stampEvents?: boolean | undefined;
-  exclusiveEnd?: boolean | undefined;
-  showRangeEnds?: boolean | undefined;
-  noSameDay?: boolean | undefined;
-  shiftOnSelect?: 'none' | 'start-to-first-pane' | undefined;
-  scrollMode?: boolean | undefined;
-  scrollMonths?: number | undefined;
-  virtualize?: boolean | undefined;
-  overscanMonths?: number | undefined;
-  infiniteScroll?: boolean | undefined;
-  stickyMonthHeaders?: boolean | undefined;
-  scrollBehavior?: 'auto' | 'smooth' | undefined;
-  rangeMonths?: number | undefined;
-  numberOfMonths?: number | undefined;
-  panelOrientation?: 'horizontal' | 'vertical' | 'auto' | undefined;
-  responsiveBreakpoint?: number | undefined;
-  panelGap?: number | undefined;
-  navigationStep?: number | undefined;
-  pagedNavigation?: boolean | undefined;
-  showFastJump?: boolean | undefined;
-  fastJumpStep?: number | undefined;
-  monthDropdown?: boolean | undefined;
-  yearDropdown?: boolean | undefined;
-  yearRange?: WarDateTimePickerYearRange | undefined;
-  yearOrder?: 'asc' | 'desc' | undefined;
-  rangeSummary?: boolean | undefined;
-  rangeValidator?: WarDateTimePickerRangeValidator | undefined;
-  rangeTimes?: boolean | undefined;
-  defaultStartTime?: string | undefined;
-  defaultEndTime?: string | undefined;
-  rangeInputs?: boolean | undefined;
-  disabledDates?: string[] | undefined;
-  disabledWeekdays?: number[] | undefined;
-  disabledRanges?: WarDateTimePickerDisabledRange[] | undefined;
-  isDateDisabled?: ((date: Date) => boolean | string) | undefined;
-  loadUnavailable?:
-    | ((month: { year: number; month: number }) => Promise<readonly string[]>)
+  positionTarget?: string | undefined;
+  resizeBehavior?: 'reposition' | 'close' | undefined;
+  reversePolicy?: WarDateTimePickerReversePolicy | undefined;
+  valueShape?: WarDateTimePickerValueShape | undefined;
+  endBoundary?: WarDateTimePickerEndBoundary | undefined;
+  rangeAdapter?: 'iso' | 'date' | WarDateTimePickerRangeAdapter | undefined;
+  formatRangeValue?: ((range: WarDateTimePickerRange) => unknown) | undefined;
+  parseRangeValue?:
+    ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
+  touchDragDelay?: number | undefined;
+  autoNavigateDelay?: number | null | undefined;
+  navigationAnimation?: 'slide' | 'fade' | undefined;
+  rangeGranularity?: WarDateTimePickerRangeGranularity | undefined;
+  customPeriods?:
+    | readonly WarDateTimePickerPeriod[]
+    | ((day: string) => WarDateTimePickerPeriod | undefined)
     | undefined;
-  validators?: WarDateTimePickerValidator[] | undefined;
-  asyncValidator?: WarDateTimePickerAsyncValidator | undefined;
-  errorMessages?: Record<string, string> | undefined;
-  showValidationOn?: 'immediate' | 'blur' | 'submit' | undefined;
-  serializeForm?: ((value: unknown) => string | FormData | null) | undefined;
-  keyBindings?: WarDateTimePickerKeyBindings | undefined;
-  typeToJump?: boolean | undefined;
-  shortcutHelp?: boolean | undefined;
-  showTodayButton?: boolean | undefined;
-  showClearButton?: boolean | undefined;
-  selection?: WarDateTimePickerSelection | undefined;
-  selectedDates?: string[] | undefined;
-  defaultSelectedDates?: string[] | undefined;
-  selectionOrder?: 'chronological' | 'pick-order' | undefined;
-  maxSelections?: number | undefined;
-  minSelections?: number | undefined;
-  maxSelectionsBehavior?: 'block' | 'replace-oldest' | undefined;
-  allowDeselect?: boolean | undefined;
-  modifierSelection?: boolean | undefined;
-  allowModifierUpgrade?: boolean | undefined;
-  modifierPlatform?: 'mac' | 'other' | undefined;
-  multiSerialization?: 'repeated' | 'joined' | undefined;
-  multiSeparator?: string | undefined;
-  sortOnSubmit?: boolean | undefined;
-  rangeValue?: WarDateTimePickerRange | undefined;
-  defaultRangeValue?: WarDateTimePickerRange | undefined;
-  rangeSeparator?: string | undefined;
-  startLabel?: string | undefined;
-  endLabel?: string | undefined;
-  minRangeLength?: number | undefined;
-  maxRangeLength?: number | undefined;
-  rangeUnit?: 'days' | 'nights' | undefined;
-  allowDisabledInRange?: boolean | undefined;
-  allowOpenRange?: boolean | undefined;
-  presets?: (string | WarDateTimePickerPreset)[] | undefined;
-  presetLayout?: 'side' | 'footer' | 'hidden' | undefined;
-  presetApply?: 'immediate' | 'staged' | undefined;
-  presetExcludeToday?: boolean | undefined;
-  presetCompact?: boolean | undefined;
-  presetBuilder?: boolean | undefined;
-  presetHints?: boolean | undefined;
-  presetValueMode?: 'absolute' | 'relative' | undefined;
-  relativeValue?: string | undefined;
-  presetUrlParam?: string | undefined;
-  uiLocale?: string | undefined;
-  fallbackLocale?: string | undefined;
-  messages?: WarDateTimePickerMessages | undefined;
-  loadMessages?:
-    ((locale: string) => Promise<WarDateTimePickerMessages>) | undefined;
-  numberingSystem?: string | undefined;
-  secondaryCalendar?: string | undefined;
-  highlightWeekends?: boolean | undefined;
-  relativeLabel?: boolean | undefined;
-  localizedUi?: boolean | undefined;
-  appearance?: 'outlined' | 'filled' | 'borderless' | undefined;
-  size?: 'sm' | 'md' | 'lg' | undefined;
-  density?: 'compact' | 'comfortable' | 'touch' | 'auto' | undefined;
-  colorScheme?: 'light' | 'dark' | 'auto' | undefined;
-  accent?: string | undefined;
-  unstyled?: boolean | undefined;
-  noAnimation?: boolean | undefined;
-  classNames?: Record<string, string> | undefined;
-  slotStyles?: Record<string, string> | undefined;
-  renderDayCell?:
-    ((context: WarDateTimePickerCellContext) => unknown) | undefined;
-  getCellDescription?:
-    ((context: WarDateTimePickerCellContext) => string) | undefined;
-  dayBadges?: WarDateTimePickerBadge[] | undefined;
-  badgeMax?: number | undefined;
-  hideZeroBadges?: boolean | undefined;
-  dayIndicators?: WarDateTimePickerIndicator[] | undefined;
-  indicatorCategories?: WarDateTimePickerIndicatorCategory[] | undefined;
-  maxIndicators?: number | undefined;
-  indicatorPosition?: 'bottom' | 'top' | 'corner' | undefined;
-  dayStyle?:
-    ((date: Date) => { part?: string; style?: string } | undefined) | undefined;
-  swipeNavigation?: boolean | undefined;
-  swipeDismiss?: boolean | undefined;
-  dragSelect?: boolean | undefined;
-  pickerStyle?: 'calendar' | 'wheel' | undefined;
-  wheelLoop?: boolean | undefined;
-  headerWheel?: boolean | undefined;
-  pickerOnly?: boolean | undefined;
-  nativeFallback?: 'auto' | 'never' | undefined;
-  backButtonCloses?: boolean | undefined;
-  mobileOverrides?: Record<string, unknown> | undefined;
-  parsedWith?: string | undefined;
-};
-
-export const WarDateTimePicker = defineComponent({
-  name: 'WarDateTimePicker',
-  inheritAttrs: false,
-  props: {
-    value: { type: null as unknown as PropType<unknown> },
-    defaultValue: { type: null as unknown as PropType<unknown> },
-    valueType: {
-      type: null as unknown as PropType<
-        | 'date'
-        | 'iso'
-        | 'epoch'
-        | 'plain-date'
-        | 'plain-time'
-        | 'adapter'
-        | 'auto'
-      >,
-    },
-    emitAs: {
-      type: null as unknown as PropType<
-        | 'date'
-        | 'iso'
-        | 'epoch'
-        | 'plain-date'
-        | 'plain-time'
-        | 'adapter'
-        | 'mirror'
-        | undefined
-      >,
-    },
-    mode: {
-      type: null as unknown as PropType<
+  retailCalendar?: WarDateTimePickerRetailCalendar | undefined;
+  singlePeriod?: boolean | undefined;
+  minPeriods?: number | undefined;
+  maxPeriods?: number | undefined;
+  showRangeTime?: boolean | undefined;
+  startTimeEnabled?: boolean | undefined;
+  endTimeEnabled?: boolean | undefined;
+  timeRequired?: boolean | undefined;
+  rangeTimePrecision?: WarDateTimePickerTimePrecision | undefined;
+  rangeTimeLayout?: 'inputs' | 'columns' | 'dial' | undefined;
+  allDay?: boolean | undefined;
+  showAllDayToggle?: boolean | undefined;
+  rangeMinTime?: string | undefined;
+  rangeMaxTime?: string | undefined;
+  showDuration?: boolean | undefined;
+  rangeTimeOnly?: boolean | undefined;
+  showTimeZoneLabel?: boolean | undefined;
+  dstGapPolicy?: 'forward' | 'reject' | undefined;
+  disabledRangeTime?:
+    ((time: string, edge: 'start' | 'end') => boolean) | undefined;
+  timePresets?:
+    | readonly { id: string; label: string; start: string; end: string }[]
+    | undefined;
+  nowTime?: string | undefined;
+  minRelative?: string | undefined;
+  maxRelative?: string | undefined;
+  spanExcludesDisabled?: boolean | undefined;
+  minSpanFor?: ((start: string) => number | undefined) | undefined;
+  maxSpanFor?: ((start: string) => number | undefined) | undefined;
+  validateOn?: WarDateTimePickerValidateOn | undefined;
+  errorDisplay?: WarDateTimePickerErrorDisplay | undefined;
+  messageResolver?:
+    ((code: string, context: { locale: string }) => string) | undefined;
+  skipDisabledOnArrow?: boolean | undefined;
+  presetInvalidBehavior?: 'disable' | 'clamp' | undefined;
+  presetPlacement?:
+    'side' | 'footer' | 'top' | 'dropdown' | 'hidden' | undefined;
+  presetBreakpoint?: number | undefined;
+  presetDropdownLabel?: string | undefined;
+  presetPreview?: boolean | undefined;
+  presetTemplate?:
+    | ((
+        preset: WarDateTimePickerPreset,
+        range: { start: string; end: string } | undefined,
+      ) => unknown)
+    | undefined;
+  recentPresets?: boolean | undefined;
+  recentLimit?: number | undefined;
+  pinnablePresets?: boolean | undefined;
+  presetStorage?: string | undefined;
+  compareEnabled?: boolean | undefined;
+  compareMode?: WarDateTimePickerCompareMode | undefined;
+  compareValue?: { start: string; end: string } | undefined;
+  compareLockLength?: boolean | undefined;
+  compareResolver?:
+    | ((primary: { start: string; end: string }) => {
+        start: string;
+        end: string;
+      } | null)
+    | undefined;
+  clockInputMode?: 'clock' | 'text' | undefined;
+  clockAriaLabel?: string | undefined;
+  showSteppers?: boolean | undefined;
+  pointerCommit?: 'pointerup' | 'click' | undefined;
+  pointerCancel?: boolean | undefined;
+  dialHitRadius?: number | undefined;
+  targetSize?: number | undefined;
+  scrollPadding?: number | undefined;
+  popupCollision?: 'flip' | 'shift' | 'none' | undefined;
+  forcedColorsAdjust?: 'auto' | 'none' | undefined;
+  highContrastTheme?: boolean | undefined;
+  stateIndicators?: boolean | undefined;
+  showCurrentTimeMarker?: boolean | undefined;
+  popupLayout?: 'auto' | 'anchored' | 'sheet' | undefined;
+  segmentDirection?: 'locale' | 'ltr' | 'rtl' | undefined;
+  dayPeriodLabels?: { am: string; pm: string } | undefined;
+  segmentNavigation?: 'visual' | 'logical' | undefined;
+  selectOnFocus?: boolean | undefined;
+  columnOrder?: 'match-segments' | 'mirror' | undefined;
+  icons?: { trigger?: string; clear?: string } | undefined;
+  renderActionBar?:
+    | ((actions: {
+        accept: () => void;
+        cancel: () => void;
+        clear: () => void;
+        now: () => void;
+      }) => unknown)
+    | undefined;
+  showColumnHeaders?: boolean | undefined;
+  columnLabels?:
+    Partial<Record<'hour' | 'minute' | 'second', string>> | undefined;
+  showTriggerIcon?: boolean | undefined;
+  triggerAriaLabel?: string | undefined;
+  focusTrap?: boolean | undefined;
+  whenAnchorHidden?: 'close' | 'keep' | undefined;
+  editorMode?: boolean | undefined;
+  commitOnTab?: boolean | undefined;
+  escapeAction?: 'cancel' | 'commit' | undefined;
+  openOnEditStart?: boolean | undefined;
+  mapErrors?: ((errors: WarDateTimePickerTimeError[]) => string[]) | undefined;
+  textDir?: 'auto' | 'inherit' | undefined;
+  weekStrip?: boolean | undefined;
+  focusRingWidth?: number | undefined;
+  focusRingOffset?: number | undefined;
+  highContrast?: boolean | undefined;
+  directionSource?: 'dom' | 'locale' | undefined;
+  observeDirection?: boolean | undefined;
+  bidiIsolation?: boolean | undefined;
+  inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
+  comparison?: boolean | undefined;
+  comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
+  comparisonAlign?: 'date' | 'weekday' | undefined;
+  comparisonValue?: { start: string; end: string } | undefined;
+  comparisonLabel?: string | undefined;
+  comparisonInputLayout?: 'inline' | 'stacked' | 'hidden' | undefined;
+  comparisonSeparator?: string | undefined;
+  backdrop?: boolean | undefined;
+  closeOnBackdropClick?: boolean | undefined;
+  zIndex?: number | undefined;
+  showArrow?: boolean | undefined;
+  arrowSize?: number | undefined;
+  maxPopupHeight?: number | undefined;
+  announce?: boolean;
+  announcementMessages?:
+    | Partial<
+        Record<'segment' | 'commit' | 'error' | 'cleared' | 'reverted', string>
+      >
+    | undefined;
+  liveRegionPoliteness?: 'polite' | 'assertive';
+  announceVerbosity?: 'minimal' | 'full';
+  fiscalYearLabel?: 'start-year' | 'end-year';
+  ariaLabels?:
+    | Partial<Record<'previous' | 'next' | 'trigger' | 'clear', string>>
+    | undefined;
+  minTime?: string | undefined;
+  maxTime?: string | undefined;
+  minDateTime?: string | undefined;
+  maxDateTime?: string | undefined;
+  disabledTimes?: WarDateTimePickerDisabledTime[] | undefined;
+  isTimeDisabled?:
+    | ((unit: WarDateTimePickerTimeUnit, value: number, date: Date) => boolean)
+    | undefined;
+  disablePast?: boolean | undefined;
+  disableFuture?: boolean | undefined;
+  enabledDates?: string[] | undefined;
+  clampDisabled?: boolean | undefined;
+  showDisabledReason?: boolean | undefined;
+  shorthand?: boolean | undefined;
+  shorthands?: WarDateTimePickerShorthands | undefined;
+  formatStyle?: WarDateTimePickerFormatStyle | undefined;
+  formatValue?: ((date: Date, text: string) => string) | undefined;
+  headerFormats?: WarDateTimePickerHeaderFormats | undefined;
+  zoneDisplay?: 'offset' | 'name' | undefined;
+  displayTimeZone?: string | undefined;
+  valueTimeZone?: string | undefined;
+  valueMode?: WarDateTimePickerValueMode | undefined;
+  timeZoneFallback?: WarDateTimePickerZoneFallback | undefined;
+  showOffsetLabel?: boolean | undefined;
+  offsetLabelFormat?: WarDateTimePickerOffsetLabelFormat | undefined;
+  showZoneSelector?: boolean | undefined;
+  zoneChoices?: readonly string[] | undefined;
+  zoneSearch?: boolean | undefined;
+  zoneGroupBy?: 'region' | 'offset' | 'none' | undefined;
+  zoneLabelFormatter?: ((id: string, offset: string) => string) | undefined;
+  zoneChangePolicy?: 'keep-instant' | 'keep-wall' | undefined;
+  gapPolicy?: 'forward' | 'backward' | 'reject' | undefined;
+  overlapPolicy?: 'earlier' | 'later' | 'reject' | 'prompt' | undefined;
+  preserveInboundFormat?: boolean | undefined;
+  allowZoneInInput?: boolean | undefined;
+  abbreviationMap?: Readonly<Record<string, number>> | undefined;
+  timeZoneProvider?: WarDateTimePickerZoneProvider | undefined;
+  offsetLabelRounding?: 'round' | 'truncate' | 'seconds' | undefined;
+  announceAdjustments?: boolean | undefined;
+  announcementVerbosity?: 'terse' | 'verbose' | undefined;
+  zoneMessages?:
+    Partial<Record<WarDateTimePickerZoneMessageKey, string>> | undefined;
+  parsePreview?: boolean | undefined;
+  popupOffset?: number | undefined;
+  keepOnOutside?: boolean | undefined;
+  keepOnEscape?: boolean | undefined;
+  outsideIgnore?: string | undefined;
+  closeOnTabOut?: boolean | undefined;
+  noReturnFocus?: boolean | undefined;
+  scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
+  popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
+  modalPopup?: boolean | undefined;
+  popupType?: 'dialog' | 'listbox' | undefined;
+  dialogLabel?: string | undefined;
+  clockStep?: number | undefined;
+  clockView?: 'hour' | 'minute' | 'second' | undefined;
+  autoSwitchView?: boolean | undefined;
+  clockAccessibleMode?: 'slider' | 'spinbutton' | undefined;
+  showInputModeToggle?: boolean | undefined;
+  meridiemLabels?: { am: string; pm: string } | undefined;
+  meridiemParseAliases?: Partial<Record<'am' | 'pm', string[]>> | undefined;
+  meridiemPosition?: 'auto' | 'before' | 'after' | undefined;
+  editFormat?: string | undefined;
+  parseAnyDigits?: boolean | undefined;
+  nowFallback?: 'none' | 'nearest';
+  listInterval?: number;
+  listStart?: string | undefined;
+  listEnd?: string | undefined;
+  durationFrom?: string | undefined;
+  timePanelPosition?: 'start' | 'end';
+  showChips?: boolean | undefined;
+  chipLimit?: number | undefined;
+  chipText?: ((day: string) => string) | undefined;
+  autoAdvanceToTime?: boolean;
+  showInput?: boolean;
+  mobilePresentation?: 'sheet' | 'fullscreen';
+  showModeSwitcher?: boolean | undefined;
+  coerceOnModeChange?: 'truncate' | 'clear' | 'keep';
+  allowTyping?: boolean;
+  inputMode?: 'freeText' | 'segments';
+  formatHint?: string | undefined;
+  showFormatHint?: boolean;
+  hintPosition?: 'below' | 'inline-suffix';
+  clearButtonVisibility?: 'always' | 'hasValue' | 'hoverOrFocus';
+  clearButtonLabel?: string | undefined;
+  autoAdvance?: boolean;
+  tabNavigatesSegments?: boolean;
+  separatorAdvances?: boolean;
+  segmentWrap?: 'wrap' | 'clamp' | 'roll';
+  pageStep?: Partial<Record<string, number>> | undefined;
+  snapTypedToStep?: 'nearest' | 'floor' | 'none' | 'reject';
+  clearAllShortcut?: 'ctrl-backspace' | 'none';
+  allowPartialOnBlur?: boolean;
+  parseFormats?: string[] | undefined;
+  parse?:
+    | ((
+        text: string,
+        context: {
+          mode:
+            | 'date'
+            | 'time'
+            | 'datetime'
+            | 'month'
+            | 'quarter'
+            | 'year'
+            | 'decade'
+            | 'week';
+          format: string;
+          locale?: string;
+        },
+      ) => Date | number | null | undefined)
+    | undefined;
+  twoDigitYear?: 'pivot' | 'window' | 'reject';
+  twoDigitYearPivot?: number;
+  yearWindow?: { past?: number; future?: number } | undefined;
+  pasteMode?: 'parse' | 'insert' | 'disabled';
+  inputEditable?: boolean;
+  openOnInputClick?: boolean;
+  openOnKey?: boolean;
+  commitTriggers?: ('blur' | 'enter' | 'complete')[] | undefined;
+  invalidOnBlur?: 'revert' | 'keep' | 'clear';
+  errorMessage?: string | undefined;
+  escapeReverts?: boolean;
+  inputModeHint?: 'numeric' | 'text' | 'none' | undefined;
+  enterKeyHint?: string;
+  autocomplete?: string;
+  nowLabel?: string | undefined;
+  nowRounding?: 'none' | 'step';
+  timeView?: WarDateTimePickerTimeView;
+  disabledHours?: number[] | undefined;
+  disabledMinutes?: number[] | undefined;
+  disabledSeconds?: number[] | undefined;
+  constraintPreset?: string | undefined;
+  presetOverrides?: WarDateTimePickerConstraintPreset | undefined;
+  allowOvernight?: boolean | undefined;
+  overnightListOrder?: 'clock' | 'from-min' | undefined;
+  timeValidators?: WarDateTimePickerTimeValidator[] | undefined;
+  stopOnFirstError?: boolean | undefined;
+  asyncTimeValidator?: WarDateTimePickerAsyncTimeValidator | undefined;
+  asyncDebounce?: number;
+  asyncFailure?: 'allow' | 'block';
+  submitWhilePending?: 'allow' | 'block';
+  linkedTo?: string | HTMLElement | undefined;
+  minDuration?: string | number | undefined;
+  maxDuration?: string | number | undefined;
+  autoAdjustEnd?: boolean | undefined;
+  relativeRefreshInterval?: number | undefined;
+  disabledOptionMode?: 'disable' | 'hide' | 'disable-with-reason' | undefined;
+  emptyListMessage?: string | undefined;
+  timeSelections?: string[] | undefined;
+  timeMultiple?: boolean | undefined;
+  slotRange?:
+    ((time: string) => 'start' | 'end' | 'in' | undefined) | undefined;
+  formatter?:
+    | ((
+        value: Date,
+        context: WarDateTimePickerFormatContext,
+      ) => string | undefined)
+    | undefined;
+  parser?:
+    | ((
+        text: string,
+        context: WarDateTimePickerParseContext,
+      ) => Date | number | null | undefined)
+    | undefined;
+  timeViews?: WarDateTimePickerTimeView[] | undefined;
+  showViewToggle?: boolean;
+  timeViewControlled?: boolean;
+  renderSlot?:
+    | ((context: WarDateTimePickerSlotContext) => WarDateTimePickerSlotContent)
+    | undefined;
+  slotClassName?:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  getOptionLabel?:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  slotMeta?: Record<string, unknown> | undefined;
+  typeaheadTimeout?: number;
+  pageSize?: number;
+  wrapNavigation?: boolean;
+  clockAutoAdvance?: boolean;
+  clockInnerRing?: boolean;
+  clockDrag?: boolean;
+  dragSnap?: 'step' | 'label';
+  stepperRepeatDelay?: number;
+  stepperRepeatRate?: number;
+  stepperWrap?: boolean;
+  stepperCarry?: boolean;
+  nowTimeZone?: string | undefined;
+  separator?: string | undefined;
+  parseSeparators?: string[] | undefined;
+  flipStrategy?: 'best-fit' | 'first-fit' | undefined;
+  shift?: boolean | undefined;
+  limitShift?: boolean | undefined;
+  collisionBoundary?: Element | undefined;
+  collisionPadding?: WarDateTimePickerCollisionPadding | undefined;
+  closeOnSelect?: boolean;
+  startView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
+  minView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
+  maxView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
+  variant?: 'auto' | 'desktop' | 'mobile';
+  mobileBreakpoint?: number;
+  mobileQuery?: string | undefined;
+  useNativeOnMobile?: boolean;
+  datetimeLayout?: 'tabs' | 'side-by-side' | 'stacked';
+  allowedModes?:
+    | (
         | 'date'
         | 'time'
         | 'datetime'
@@ -804,501 +641,949 @@ export const WarDateTimePicker = defineComponent({
         | 'year'
         | 'decade'
         | 'week'
-      >,
-    },
-    plainValues: { type: Boolean, default: undefined },
-    isoFormat: {
-      type: null as unknown as PropType<
-        'date' | 'local' | 'utc' | 'offset' | undefined
-      >,
-    },
-    isoPrecision: {
-      type: null as unknown as PropType<
-        'minute' | 'second' | 'millisecond' | undefined
-      >,
-    },
-    epochUnit: { type: null as unknown as PropType<'ms' | 's' | undefined> },
-    timeZone: { type: null as unknown as PropType<string | undefined> },
-    overlap: {
-      type: null as unknown as PropType<'earlier' | 'later' | undefined>,
-    },
-    precision: {
-      type: null as unknown as PropType<
-        'day' | 'minute' | 'second' | 'millisecond' | undefined
-      >,
-    },
-    precisionMode: {
-      type: null as unknown as PropType<'truncate' | 'round' | undefined>,
-    },
-    minuteStep: { type: null as unknown as PropType<number | undefined> },
-    min: { type: null as unknown as PropType<unknown> },
-    max: { type: null as unknown as PropType<unknown> },
-    outOfRange: {
-      type: null as unknown as PropType<'clamp' | 'reject' | undefined>,
-    },
-    commitOn: {
-      type: null as unknown as PropType<'input' | 'explicit' | undefined>,
-    },
-    normalizeOnReceive: { type: Boolean, default: undefined },
-    adapter: { type: null as unknown as PropType<object | string | undefined> },
-    parseValue: {
-      type: null as unknown as PropType<
-        ((raw: unknown) => unknown) | undefined
-      >,
-    },
-    valueFormat: { type: null as unknown as PropType<string | undefined> },
-    openOnFocus: { type: null as unknown as PropType<boolean | undefined> },
-    mask: { type: null as unknown as PropType<boolean | undefined> },
-    lenient: { type: null as unknown as PropType<boolean | undefined> },
-    partialDateCompletion: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    serializeValue: {
-      type: null as unknown as PropType<
-        ((value: unknown) => unknown) | undefined
-      >,
-    },
-    referenceDate: {
-      type: null as unknown as PropType<Date | number | undefined>,
-    },
-    defaultTime: { type: null as unknown as PropType<string | undefined> },
-    preserveTimeOnDateChange: { type: Boolean, default: undefined },
-    isEqual: {
-      type: null as unknown as PropType<
-        ((a: unknown, b: unknown) => boolean) | undefined
-      >,
-    },
-    equalityGranularity: {
-      type: null as unknown as PropType<
-        'day' | 'minute' | 'second' | 'millisecond' | undefined
-      >,
-    },
-    externalUpdatePolicy: {
-      type: null as unknown as PropType<
-        'overwrite' | 'defer' | 'ignore' | undefined
-      >,
-    },
-    emptyValue: { type: null as unknown as PropType<unknown> },
-    submitFormat: {
-      type: null as unknown as PropType<'value' | 'iso' | 'date' | 'epoch'>,
-    },
-    emptySubmit: { type: null as unknown as PropType<'omit' | 'empty'> },
-    name: String,
-    disabled: { type: Boolean, default: undefined },
-    readonly: { type: Boolean, default: undefined },
-    required: { type: Boolean, default: undefined },
-    clearable: { type: Boolean, default: undefined },
-    label: String,
-    description: String,
-    invalid: { type: Boolean, default: undefined },
-    placeholder: String,
-    devWarnings: { type: Boolean, default: undefined },
-    now: { type: null as unknown as PropType<(() => number) | undefined> },
-    format: { type: null as unknown as PropType<string | undefined> },
-    strictFormat: { type: Boolean, default: undefined },
-    locale: { type: null as unknown as PropType<string | undefined> },
-    hourCycle: { type: null as unknown as PropType<'h12' | 'h23' | undefined> },
-    showSeconds: { type: Boolean, default: undefined },
-    periodValue: {
-      type: null as unknown as PropType<'start' | 'end' | 'range'>,
-    },
-    display: { type: null as unknown as PropType<'popup' | 'inline'> },
-    open: { type: Boolean, default: undefined },
-    placement: {
-      type: null as unknown as PropType<
-        'bottom-start' | 'bottom-end' | 'top-start' | 'top-end'
-      >,
-    },
-    flip: { type: null as unknown as PropType<boolean | undefined> },
-    fallbackPlacements: {
-      type: null as unknown as PropType<
-        WarDateTimePickerPlacement[] | undefined
-      >,
-    },
-    flipStrategy: {
-      type: null as unknown as PropType<'best-fit' | 'first-fit' | undefined>,
-    },
-    shift: { type: null as unknown as PropType<boolean | undefined> },
-    limitShift: { type: null as unknown as PropType<boolean | undefined> },
-    collisionBoundary: {
-      type: null as unknown as PropType<Element | undefined>,
-    },
-    collisionPadding: {
-      type: null as unknown as PropType<
-        WarDateTimePickerCollisionPadding | undefined
-      >,
-    },
-    closeOnSelect: { type: Boolean, default: undefined },
-    startView: {
-      type: null as unknown as PropType<
-        'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined
-      >,
-    },
-    minView: {
-      type: null as unknown as PropType<
-        'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined
-      >,
-    },
-    maxView: {
-      type: null as unknown as PropType<
-        'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined
-      >,
-    },
-    variant: {
-      type: null as unknown as PropType<'auto' | 'desktop' | 'mobile'>,
-    },
-    mobileBreakpoint: Number,
-    mobileQuery: { type: null as unknown as PropType<string | undefined> },
-    useNativeOnMobile: { type: Boolean, default: undefined },
-    datetimeLayout: {
-      type: null as unknown as PropType<'tabs' | 'side-by-side' | 'stacked'>,
-    },
-    allowedModes: {
-      type: null as unknown as PropType<
-        | (
-            | 'date'
-            | 'time'
-            | 'datetime'
-            | 'month'
-            | 'quarter'
-            | 'year'
-            | 'decade'
-            | 'week'
-          )[]
-        | undefined
-      >,
-    },
-    commitMode: { type: null as unknown as PropType<'immediate' | 'confirm'> },
-    weekNumbering: {
-      type: null as unknown as PropType<'iso' | 'us' | 'locale' | 'custom'>,
-    },
-    showWeekNumbers: { type: Boolean, default: undefined },
-    viewDate: { type: null as unknown as PropType<Date | number | undefined> },
-    monthFormat: { type: null as unknown as PropType<'short' | 'long'> },
-    monthValueAnchor: {
-      type: null as unknown as PropType<'start' | 'end' | undefined>,
-    },
-    yearValueAnchor: {
-      type: null as unknown as PropType<'start' | 'end' | undefined>,
-    },
-    decadeValueAnchor: {
-      type: null as unknown as PropType<'start' | 'end' | undefined>,
-    },
-    prevLabel: { type: null as unknown as PropType<string | undefined> },
-    nextLabel: { type: null as unknown as PropType<string | undefined> },
-    today: {
-      type: null as unknown as PropType<Date | number | null | undefined>,
-    },
-    showTodayIndicator: { type: Boolean, default: undefined },
-    todayLabel: { type: null as unknown as PropType<string | undefined> },
-    showAdjacentDays: { type: Boolean, default: undefined },
-    selectAdjacentDays: { type: Boolean, default: undefined },
-    navigateOnAdjacentSelect: { type: Boolean, default: undefined },
-    firstDayOfWeek: { type: null as unknown as PropType<number | undefined> },
-    weekInfoProvider: {
-      type: null as unknown as PropType<
-        | ((
-            locale: string,
-          ) => { firstDay: number; minimalDays?: number } | undefined)
-        | undefined
-      >,
-    },
-    weekdayFormat: {
-      type: null as unknown as PropType<'narrow' | 'short' | 'long'>,
-    },
-    weekdayFormatter: {
-      type: null as unknown as PropType<
-        ((weekday: number, locale: string | undefined) => string) | undefined
-      >,
-    },
-    showWeekdayHeader: { type: Boolean, default: undefined },
-    fixedWeeks: { type: Boolean, default: undefined },
-    weekNumberMode: {
-      type: null as unknown as PropType<'iso' | 'locale' | undefined>,
-    },
-    weekNumberHeaderLabel: {
-      type: null as unknown as PropType<string | undefined>,
-    },
-    weekNumberFn: {
-      type: null as unknown as PropType<
-        ((dates: Date[]) => number | string) | undefined
-      >,
-    },
-    selectWeekOnWeekNumberClick: { type: Boolean, default: undefined },
-    weekStartsOn: { type: null as unknown as PropType<number | undefined> },
-    minimalDaysInFirstWeek: {
-      type: null as unknown as PropType<number | undefined>,
-    },
-    fiscalYearStartMonth: Number,
-    yearsPerPage: Number,
-    quarterLabelFormatter: {
-      type: null as unknown as PropType<
-        ((quarter: number, wall: number) => string) | undefined
-      >,
-    },
-    decadeLabelFormatter: {
-      type: null as unknown as PropType<
-        ((startYear: number) => string) | undefined
-      >,
-    },
-    secondStep: Number,
-    hourStep: Number,
-    showMilliseconds: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    millisecondStep: Number,
-    stepRounding: {
-      type: null as unknown as PropType<WarDateTimePickerStepRounding>,
-    },
-    showNowButton: { type: null as unknown as PropType<boolean | undefined> },
-    nowLabel: { type: null as unknown as PropType<string | undefined> },
-    nowRounding: { type: null as unknown as PropType<'none' | 'step'> },
-    timeView: { type: null as unknown as PropType<WarDateTimePickerTimeView> },
-    disabledHours: { type: null as unknown as PropType<number[] | undefined> },
-    disabledMinutes: {
-      type: null as unknown as PropType<number[] | undefined>,
-    },
-    disabledSeconds: {
-      type: null as unknown as PropType<number[] | undefined>,
-    },
-    constraintPreset: { type: null as unknown as PropType<string | undefined> },
-    presetOverrides: {
-      type: null as unknown as PropType<
-        WarDateTimePickerConstraintPreset | undefined
-      >,
-    },
-    allowOvernight: { type: null as unknown as PropType<boolean | undefined> },
-    overnightListOrder: {
-      type: null as unknown as PropType<'clock' | 'from-min' | undefined>,
-    },
-    timeValidators: {
-      type: null as unknown as PropType<
-        WarDateTimePickerTimeValidator[] | undefined
-      >,
-    },
-    stopOnFirstError: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    asyncTimeValidator: {
-      type: null as unknown as PropType<
-        WarDateTimePickerAsyncTimeValidator | undefined
-      >,
-    },
-    asyncDebounce: Number,
-    asyncFailure: { type: null as unknown as PropType<'allow' | 'block'> },
-    submitWhilePending: {
-      type: null as unknown as PropType<'allow' | 'block'>,
-    },
-    linkedTo: {
-      type: null as unknown as PropType<string | HTMLElement | undefined>,
-    },
-    minDuration: {
-      type: null as unknown as PropType<string | number | undefined>,
-    },
-    maxDuration: {
-      type: null as unknown as PropType<string | number | undefined>,
-    },
-    autoAdjustEnd: { type: null as unknown as PropType<boolean | undefined> },
-    relativeRefreshInterval: {
-      type: null as unknown as PropType<number | undefined>,
-    },
-    disabledOptionMode: {
-      type: null as unknown as PropType<
-        'disable' | 'hide' | 'disable-with-reason' | undefined
-      >,
-    },
-    emptyListMessage: { type: null as unknown as PropType<string | undefined> },
-    timeSelections: { type: null as unknown as PropType<string[] | undefined> },
-    timeMultiple: { type: null as unknown as PropType<boolean | undefined> },
-    slotRange: {
-      type: null as unknown as PropType<
-        ((time: string) => 'start' | 'end' | 'in' | undefined) | undefined
-      >,
-    },
-    formatter: {
-      type: null as unknown as PropType<
-        | ((
-            value: Date,
-            context: WarDateTimePickerFormatContext,
-          ) => string | undefined)
-        | undefined
-      >,
-    },
-    parser: {
-      type: null as unknown as PropType<
-        | ((
-            text: string,
-            context: WarDateTimePickerParseContext,
-          ) => Date | number | null | undefined)
-        | undefined
-      >,
-    },
-    timeViews: {
-      type: null as unknown as PropType<
-        WarDateTimePickerTimeView[] | undefined
-      >,
-    },
-    showViewToggle: { type: Boolean, default: undefined },
-    timeViewControlled: { type: Boolean, default: undefined },
-    renderSlot: {
-      type: null as unknown as PropType<
-        | ((
-            context: WarDateTimePickerSlotContext,
-          ) => WarDateTimePickerSlotContent)
-        | undefined
-      >,
-    },
-    slotClassName: {
-      type: null as unknown as PropType<
-        ((context: WarDateTimePickerSlotContext) => string) | undefined
-      >,
-    },
-    getOptionLabel: {
-      type: null as unknown as PropType<
-        ((context: WarDateTimePickerSlotContext) => string) | undefined
-      >,
-    },
-    slotMeta: {
-      type: null as unknown as PropType<Record<string, unknown> | undefined>,
-    },
-    typeaheadTimeout: Number,
-    pageSize: Number,
-    wrapNavigation: { type: Boolean, default: undefined },
-    clockAutoAdvance: { type: Boolean, default: undefined },
-    clockInnerRing: { type: Boolean, default: undefined },
-    clockDrag: { type: Boolean, default: undefined },
-    dragSnap: { type: null as unknown as PropType<'step' | 'label'> },
-    stepperRepeatDelay: Number,
-    stepperRepeatRate: Number,
-    stepperWrap: { type: Boolean, default: undefined },
-    stepperCarry: { type: Boolean, default: undefined },
-    nowTimeZone: { type: null as unknown as PropType<string | undefined> },
-    separator: { type: null as unknown as PropType<string | undefined> },
-    parseSeparators: {
+      )[]
+    | undefined;
+  commitMode?: 'immediate' | 'confirm';
+  weekNumbering?: 'iso' | 'us' | 'locale' | 'custom';
+  showWeekNumbers?: boolean;
+  viewDate?: Date | number | undefined;
+  monthFormat?: 'short' | 'long';
+  monthValueAnchor?: 'start' | 'end' | undefined;
+  yearValueAnchor?: 'start' | 'end' | undefined;
+  decadeValueAnchor?: 'start' | 'end' | undefined;
+  prevLabel?: string | undefined;
+  nextLabel?: string | undefined;
+  today?: Date | number | null | undefined;
+  showTodayIndicator?: boolean;
+  todayLabel?: string | undefined;
+  showAdjacentDays?: boolean;
+  selectAdjacentDays?: boolean;
+  navigateOnAdjacentSelect?: boolean;
+  firstDayOfWeek?: number | undefined;
+  weekInfoProvider?:
+    | ((
+        locale: string,
+      ) => { firstDay: number; minimalDays?: number } | undefined)
+    | undefined;
+  weekdayFormat?: 'narrow' | 'short' | 'long';
+  weekdayFormatter?:
+    ((weekday: number, locale: string | undefined) => string) | undefined;
+  showWeekdayHeader?: boolean;
+  fixedWeeks?: boolean;
+  weekNumberMode?: 'iso' | 'locale' | undefined;
+  weekNumberHeaderLabel?: string | undefined;
+  weekNumberFn?: ((dates: Date[]) => number | string) | undefined;
+  selectWeekOnWeekNumberClick?: boolean;
+  weekStartsOn?: number | undefined;
+  minimalDaysInFirstWeek?: number | undefined;
+  fiscalYearStartMonth?: number;
+  yearsPerPage?: number;
+  quarterLabelFormatter?:
+    ((quarter: number, wall: number) => string) | undefined;
+  decadeLabelFormatter?: ((startYear: number) => string) | undefined;
+  secondStep?: number;
+  hourStep?: number;
+  showMilliseconds?: boolean | undefined;
+  millisecondStep?: number;
+  stepRounding?: WarDateTimePickerStepRounding;
+  showNowButton?: boolean | undefined;
+  value?: unknown;
+  defaultValue?: unknown;
+  valueType?:
+    'date' | 'iso' | 'epoch' | 'plain-date' | 'plain-time' | 'adapter' | 'auto';
+  emitAs?:
+    | 'date'
+    | 'iso'
+    | 'epoch'
+    | 'plain-date'
+    | 'plain-time'
+    | 'adapter'
+    | 'mirror'
+    | undefined;
+  mode?:
+    | 'date'
+    | 'time'
+    | 'datetime'
+    | 'month'
+    | 'quarter'
+    | 'year'
+    | 'decade'
+    | 'week';
+  plainValues?: boolean;
+  isoFormat?: 'date' | 'local' | 'utc' | 'offset' | undefined;
+  isoPrecision?: 'minute' | 'second' | 'millisecond' | undefined;
+  epochUnit?: 'ms' | 's' | undefined;
+  timeZone?: string | undefined;
+  overlap?: 'earlier' | 'later' | undefined;
+  precision?: 'day' | 'minute' | 'second' | 'millisecond' | undefined;
+  precisionMode?: 'truncate' | 'round' | undefined;
+  minuteStep?: number | undefined;
+  min?: unknown;
+  max?: unknown;
+  outOfRange?: 'clamp' | 'reject' | undefined;
+  commitOn?: 'input' | 'explicit' | undefined;
+  normalizeOnReceive?: boolean;
+  adapter?: object | string | undefined;
+  parseValue?: ((raw: unknown) => unknown) | undefined;
+  valueFormat?: string | undefined;
+  openOnFocus?: boolean | undefined;
+  mask?: boolean | undefined;
+  lenient?: boolean | undefined;
+  partialDateCompletion?: boolean | undefined;
+  serializeValue?: ((value: unknown) => unknown) | undefined;
+  referenceDate?: Date | number | undefined;
+  defaultTime?: string | undefined;
+  preserveTimeOnDateChange?: boolean;
+  isEqual?: ((a: unknown, b: unknown) => boolean) | undefined;
+  equalityGranularity?: 'day' | 'minute' | 'second' | 'millisecond' | undefined;
+  externalUpdatePolicy?: 'overwrite' | 'defer' | 'ignore' | undefined;
+  emptyValue?: unknown;
+  submitFormat?: 'value' | 'iso' | 'date' | 'epoch';
+  emptySubmit?: 'omit' | 'empty';
+  name?: string;
+  disabled?: boolean;
+  readonly?: boolean;
+  required?: boolean;
+  clearable?: boolean;
+  label?: string;
+  description?: string;
+  invalid?: boolean;
+  placeholder?: string;
+  devWarnings?: boolean;
+  now?: (() => number) | undefined;
+  format?: string | undefined;
+  strictFormat?: boolean;
+  locale?: string | undefined;
+  hourCycle?: 'h12' | 'h23' | undefined;
+  showSeconds?: boolean;
+  periodValue?: 'start' | 'end' | 'range';
+  display?: 'popup' | 'inline';
+  open?: boolean;
+  placement?: 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
+  flip?: boolean | undefined;
+  fallbackPlacements?: WarDateTimePickerPlacement[] | undefined;
+  parsedWith?: string | undefined;
+};
+
+export const WarDateTimePicker = defineComponent({
+  name: 'WarDateTimePicker',
+  inheritAttrs: false,
+  props: {
+    defaultSelectedDates: {
       type: null as unknown as PropType<string[] | undefined>,
     },
-    meridiemLabels: {
-      type: null as unknown as PropType<{ am: string; pm: string } | undefined>,
-    },
-    meridiemParseAliases: {
+    selectionOrder: {
       type: null as unknown as PropType<
-        Partial<Record<'am' | 'pm', string[]>> | undefined
+        'chronological' | 'pick-order' | undefined
       >,
     },
-    meridiemPosition: {
-      type: null as unknown as PropType<
-        'auto' | 'before' | 'after' | undefined
-      >,
+    maxSelections: { type: null as unknown as PropType<number | undefined> },
+    minSelections: { type: null as unknown as PropType<number | undefined> },
+    maxSelectionsBehavior: {
+      type: null as unknown as PropType<'block' | 'replace-oldest' | undefined>,
     },
-    editFormat: { type: null as unknown as PropType<string | undefined> },
-    parseAnyDigits: { type: null as unknown as PropType<boolean | undefined> },
-    nowFallback: { type: null as unknown as PropType<'none' | 'nearest'> },
-    listInterval: Number,
-    listStart: { type: null as unknown as PropType<string | undefined> },
-    listEnd: { type: null as unknown as PropType<string | undefined> },
-    durationFrom: { type: null as unknown as PropType<string | undefined> },
-    timePanelPosition: { type: null as unknown as PropType<'start' | 'end'> },
-    showChips: { type: null as unknown as PropType<boolean | undefined> },
-    chipLimit: { type: null as unknown as PropType<number | undefined> },
-    chipText: {
-      type: null as unknown as PropType<((day: string) => string) | undefined>,
-    },
-    autoAdvanceToTime: { type: Boolean, default: undefined },
-    showInput: { type: Boolean, default: undefined },
-    mobilePresentation: {
-      type: null as unknown as PropType<'sheet' | 'fullscreen'>,
-    },
-    showModeSwitcher: {
+    allowDeselect: { type: null as unknown as PropType<boolean | undefined> },
+    modifierSelection: {
       type: null as unknown as PropType<boolean | undefined>,
     },
-    coerceOnModeChange: {
-      type: null as unknown as PropType<'truncate' | 'clear' | 'keep'>,
+    allowModifierUpgrade: {
+      type: null as unknown as PropType<boolean | undefined>,
     },
-    allowTyping: { type: Boolean, default: undefined },
-    inputMode: { type: null as unknown as PropType<'freeText' | 'segments'> },
-    formatHint: { type: null as unknown as PropType<string | undefined> },
-    showFormatHint: { type: Boolean, default: undefined },
-    hintPosition: {
-      type: null as unknown as PropType<'below' | 'inline-suffix'>,
+    modifierPlatform: {
+      type: null as unknown as PropType<'mac' | 'other' | undefined>,
     },
-    clearButtonVisibility: {
-      type: null as unknown as PropType<'always' | 'hasValue' | 'hoverOrFocus'>,
+    multiSerialization: {
+      type: null as unknown as PropType<'repeated' | 'joined' | undefined>,
     },
-    clearButtonLabel: { type: null as unknown as PropType<string | undefined> },
-    autoAdvance: { type: Boolean, default: undefined },
-    tabNavigatesSegments: { type: Boolean, default: undefined },
-    separatorAdvances: { type: Boolean, default: undefined },
-    segmentWrap: {
-      type: null as unknown as PropType<'wrap' | 'clamp' | 'roll'>,
+    multiSeparator: { type: null as unknown as PropType<string | undefined> },
+    sortOnSubmit: { type: null as unknown as PropType<boolean | undefined> },
+    rangeValue: {
+      type: null as unknown as PropType<WarDateTimePickerRange | undefined>,
     },
-    pageStep: {
+    defaultRangeValue: {
+      type: null as unknown as PropType<WarDateTimePickerRange | undefined>,
+    },
+    rangeSeparator: { type: null as unknown as PropType<string | undefined> },
+    startLabel: { type: null as unknown as PropType<string | undefined> },
+    endLabel: { type: null as unknown as PropType<string | undefined> },
+    minRangeLength: { type: null as unknown as PropType<number | undefined> },
+    maxRangeLength: { type: null as unknown as PropType<number | undefined> },
+    rangeUnit: {
+      type: null as unknown as PropType<'days' | 'nights' | undefined>,
+    },
+    allowDisabledInRange: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    allowOpenRange: { type: null as unknown as PropType<boolean | undefined> },
+    presets: {
       type: null as unknown as PropType<
-        Partial<Record<string, number>> | undefined
+        (string | WarDateTimePickerPreset)[] | undefined
       >,
     },
-    snapTypedToStep: {
+    presetLayout: {
       type: null as unknown as PropType<
-        'nearest' | 'floor' | 'none' | 'reject'
+        'side' | 'footer' | 'hidden' | undefined
       >,
     },
-    clearAllShortcut: {
-      type: null as unknown as PropType<'ctrl-backspace' | 'none'>,
+    presetApply: {
+      type: null as unknown as PropType<'immediate' | 'staged' | undefined>,
     },
-    allowPartialOnBlur: { type: Boolean, default: undefined },
-    parseFormats: { type: null as unknown as PropType<string[] | undefined> },
-    parse: {
+    presetExcludeToday: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    presetCompact: { type: null as unknown as PropType<boolean | undefined> },
+    presetBuilder: { type: null as unknown as PropType<boolean | undefined> },
+    presetHints: { type: null as unknown as PropType<boolean | undefined> },
+    presetValueMode: {
+      type: null as unknown as PropType<'absolute' | 'relative' | undefined>,
+    },
+    relativeValue: { type: null as unknown as PropType<string | undefined> },
+    presetUrlParam: { type: null as unknown as PropType<string | undefined> },
+    uiLocale: { type: null as unknown as PropType<string | undefined> },
+    fallbackLocale: { type: null as unknown as PropType<string | undefined> },
+    messages: {
+      type: null as unknown as PropType<WarDateTimePickerMessages | undefined>,
+    },
+    loadMessages: {
       type: null as unknown as PropType<
-        | ((
-            text: string,
-            context: {
-              mode:
-                | 'date'
-                | 'time'
-                | 'datetime'
-                | 'month'
-                | 'quarter'
-                | 'year'
-                | 'decade'
-                | 'week';
-              format: string;
-              locale?: string;
-            },
-          ) => Date | number | null | undefined)
+        ((locale: string) => Promise<WarDateTimePickerMessages>) | undefined
+      >,
+    },
+    numberingSystem: { type: null as unknown as PropType<string | undefined> },
+    secondaryCalendar: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    highlightWeekends: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    relativeLabel: { type: null as unknown as PropType<boolean | undefined> },
+    localizedUi: { type: null as unknown as PropType<boolean | undefined> },
+    appearance: {
+      type: null as unknown as PropType<
+        'outlined' | 'filled' | 'borderless' | undefined
+      >,
+    },
+    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg' | undefined> },
+    density: {
+      type: null as unknown as PropType<
+        'compact' | 'comfortable' | 'touch' | 'auto' | undefined
+      >,
+    },
+    colorScheme: {
+      type: null as unknown as PropType<'light' | 'dark' | 'auto' | undefined>,
+    },
+    accent: { type: null as unknown as PropType<string | undefined> },
+    unstyled: { type: null as unknown as PropType<boolean | undefined> },
+    noAnimation: { type: null as unknown as PropType<boolean | undefined> },
+    classNames: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    slotStyles: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    renderDayCell: {
+      type: null as unknown as PropType<
+        ((context: WarDateTimePickerCellContext) => unknown) | undefined
+      >,
+    },
+    getCellDescription: {
+      type: null as unknown as PropType<
+        ((context: WarDateTimePickerCellContext) => string) | undefined
+      >,
+    },
+    dayBadges: {
+      type: null as unknown as PropType<WarDateTimePickerBadge[] | undefined>,
+    },
+    badgeMax: { type: null as unknown as PropType<number | undefined> },
+    hideZeroBadges: { type: null as unknown as PropType<boolean | undefined> },
+    dayIndicators: {
+      type: null as unknown as PropType<
+        WarDateTimePickerIndicator[] | undefined
+      >,
+    },
+    indicatorCategories: {
+      type: null as unknown as PropType<
+        WarDateTimePickerIndicatorCategory[] | undefined
+      >,
+    },
+    maxIndicators: { type: null as unknown as PropType<number | undefined> },
+    indicatorPosition: {
+      type: null as unknown as PropType<
+        'bottom' | 'top' | 'corner' | undefined
+      >,
+    },
+    dayStyle: {
+      type: null as unknown as PropType<
+        | ((date: Date) => { part?: string; style?: string } | undefined)
         | undefined
       >,
     },
-    twoDigitYear: {
-      type: null as unknown as PropType<'pivot' | 'window' | 'reject'>,
+    swipeNavigation: { type: null as unknown as PropType<boolean | undefined> },
+    swipeDismiss: { type: null as unknown as PropType<boolean | undefined> },
+    dragSelect: { type: null as unknown as PropType<boolean | undefined> },
+    pickerStyle: {
+      type: null as unknown as PropType<'calendar' | 'wheel' | undefined>,
     },
-    twoDigitYearPivot: Number,
-    yearWindow: {
+    wheelLoop: { type: null as unknown as PropType<boolean | undefined> },
+    headerWheel: { type: null as unknown as PropType<boolean | undefined> },
+    pickerOnly: { type: null as unknown as PropType<boolean | undefined> },
+    nativeFallback: {
+      type: null as unknown as PropType<'auto' | 'never' | undefined>,
+    },
+    backButtonCloses: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    mobileOverrides: {
+      type: null as unknown as PropType<Record<string, unknown> | undefined>,
+    },
+    shiftExtendMode: {
       type: null as unknown as PropType<
-        { past?: number; future?: number } | undefined
+        'anchor-start' | 'active-endpoint' | undefined
       >,
     },
-    pasteMode: {
-      type: null as unknown as PropType<'parse' | 'insert' | 'disabled'>,
+    edgeDrag: { type: null as unknown as PropType<boolean | undefined> },
+    rangeAnnouncements: {
+      type: null as unknown as PropType<boolean | undefined>,
     },
-    inputEditable: { type: Boolean, default: undefined },
-    openOnInputClick: { type: Boolean, default: undefined },
-    openOnKey: { type: Boolean, default: undefined },
-    commitTriggers: {
+    formatAnnouncement: {
       type: null as unknown as PropType<
-        ('blur' | 'enter' | 'complete')[] | undefined
+        ((range: WarDateTimePickerRange, text: string) => string) | undefined
       >,
     },
-    invalidOnBlur: {
-      type: null as unknown as PropType<'revert' | 'keep' | 'clear'>,
-    },
-    errorMessage: { type: null as unknown as PropType<string | undefined> },
-    escapeReverts: { type: Boolean, default: undefined },
-    inputModeHint: {
+    reselectMode: {
       type: null as unknown as PropType<
-        'numeric' | 'text' | 'none' | undefined
+        WarDateTimePickerReselectMode | undefined
       >,
     },
-    enterKeyHint: String,
-    autocomplete: String,
+    activeEdgeAdvance: {
+      type: null as unknown as PropType<
+        WarDateTimePickerEdgeAdvance | undefined
+      >,
+    },
+    closeOnComplete: { type: null as unknown as PropType<boolean | undefined> },
+    allowOpenStart: { type: null as unknown as PropType<boolean | undefined> },
+    incompleteOnClose: {
+      type: null as unknown as PropType<
+        WarDateTimePickerIncompleteOnClose | undefined
+      >,
+    },
+    stampEvents: { type: null as unknown as PropType<boolean | undefined> },
+    exclusiveEnd: { type: null as unknown as PropType<boolean | undefined> },
+    showRangeEnds: { type: null as unknown as PropType<boolean | undefined> },
+    noSameDay: { type: null as unknown as PropType<boolean | undefined> },
+    shiftOnSelect: {
+      type: null as unknown as PropType<
+        'none' | 'start-to-first-pane' | undefined
+      >,
+    },
+    scrollMode: { type: null as unknown as PropType<boolean | undefined> },
+    scrollMonths: { type: null as unknown as PropType<number | undefined> },
+    virtualize: { type: null as unknown as PropType<boolean | undefined> },
+    overscanMonths: { type: null as unknown as PropType<number | undefined> },
+    infiniteScroll: { type: null as unknown as PropType<boolean | undefined> },
+    stickyMonthHeaders: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    scrollBehavior: {
+      type: null as unknown as PropType<'auto' | 'smooth' | undefined>,
+    },
+    rangeMonths: { type: null as unknown as PropType<number | undefined> },
+    numberOfMonths: { type: null as unknown as PropType<number | undefined> },
+    panelOrientation: {
+      type: null as unknown as PropType<
+        'horizontal' | 'vertical' | 'auto' | undefined
+      >,
+    },
+    responsiveBreakpoint: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    panelGap: { type: null as unknown as PropType<number | undefined> },
+    navigationStep: { type: null as unknown as PropType<number | undefined> },
+    pagedNavigation: { type: null as unknown as PropType<boolean | undefined> },
+    showFastJump: { type: null as unknown as PropType<boolean | undefined> },
+    fastJumpStep: { type: null as unknown as PropType<number | undefined> },
+    monthDropdown: { type: null as unknown as PropType<boolean | undefined> },
+    yearDropdown: { type: null as unknown as PropType<boolean | undefined> },
+    yearRange: {
+      type: null as unknown as PropType<WarDateTimePickerYearRange | undefined>,
+    },
+    yearOrder: {
+      type: null as unknown as PropType<'asc' | 'desc' | undefined>,
+    },
+    rangeSummary: { type: null as unknown as PropType<boolean | undefined> },
+    rangeValidator: {
+      type: null as unknown as PropType<
+        WarDateTimePickerRangeValidator | undefined
+      >,
+    },
+    rangeTimes: { type: null as unknown as PropType<boolean | undefined> },
+    defaultStartTime: { type: null as unknown as PropType<string | undefined> },
+    defaultEndTime: { type: null as unknown as PropType<string | undefined> },
+    rangeInputs: { type: null as unknown as PropType<boolean | undefined> },
+    disabledDates: { type: null as unknown as PropType<string[] | undefined> },
+    disabledWeekdays: {
+      type: null as unknown as PropType<number[] | undefined>,
+    },
+    disabledRanges: {
+      type: null as unknown as PropType<
+        WarDateTimePickerDisabledRange[] | undefined
+      >,
+    },
+    isDateDisabled: {
+      type: null as unknown as PropType<
+        ((date: Date) => boolean | string) | undefined
+      >,
+    },
+    loadUnavailable: {
+      type: null as unknown as PropType<
+        | ((month: {
+            year: number;
+            month: number;
+          }) => Promise<readonly string[]>)
+        | undefined
+      >,
+    },
+    validators: {
+      type: null as unknown as PropType<
+        WarDateTimePickerValidator[] | undefined
+      >,
+    },
+    asyncValidator: {
+      type: null as unknown as PropType<
+        WarDateTimePickerAsyncValidator | undefined
+      >,
+    },
+    errorMessages: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    showValidationOn: {
+      type: null as unknown as PropType<
+        'immediate' | 'blur' | 'submit' | undefined
+      >,
+    },
+    serializeForm: {
+      type: null as unknown as PropType<
+        ((value: unknown) => string | FormData | null) | undefined
+      >,
+    },
+    keyBindings: {
+      type: null as unknown as PropType<
+        WarDateTimePickerKeyBindings | undefined
+      >,
+    },
+    typeToJump: { type: null as unknown as PropType<boolean | undefined> },
+    shortcutHelp: { type: null as unknown as PropType<boolean | undefined> },
+    showTodayButton: { type: null as unknown as PropType<boolean | undefined> },
+    showClearButton: { type: null as unknown as PropType<boolean | undefined> },
+    selection: {
+      type: null as unknown as PropType<WarDateTimePickerSelection | undefined>,
+    },
+    selectedDates: { type: null as unknown as PropType<string[] | undefined> },
+    showCompareToggle: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    multipleRanges: { type: null as unknown as PropType<boolean | undefined> },
+    maxRanges: { type: null as unknown as PropType<number | undefined> },
+    rangeOverlapPolicy: {
+      type: null as unknown as PropType<
+        WarDateTimePickerOverlapPolicy | undefined
+      >,
+    },
+    ranges: {
+      type: null as unknown as PropType<
+        WarDateTimePickerNamedRange[] | undefined
+      >,
+    },
+    rangePatterns: { type: null as unknown as PropType<boolean | undefined> },
+    combinedApply: { type: null as unknown as PropType<boolean | undefined> },
+    sharedKey: { type: null as unknown as PropType<string | undefined> },
+    dayMeta: {
+      type: null as unknown as PropType<Record<string, WarDayMeta> | undefined>,
+    },
+    dayMetaResolver: {
+      type: null as unknown as PropType<
+        ((day: string) => WarDayMeta | undefined) | undefined
+      >,
+    },
+    holidays: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    holidayProvider: {
+      type: null as unknown as PropType<
+        ((year: number) => Record<string, string>) | undefined
+      >,
+    },
+    holidayDisplay: {
+      type: null as unknown as PropType<'dot' | 'background' | undefined>,
+    },
+    disableHolidays: { type: null as unknown as PropType<boolean | undefined> },
+    dayCategories: {
+      type: null as unknown as PropType<
+        Record<string, WarDayCategory> | undefined
+      >,
+    },
+    showLegend: { type: null as unknown as PropType<boolean | undefined> },
+    legendPosition: {
+      type: null as unknown as PropType<'top' | 'bottom' | undefined>,
+    },
+    dayTooltip: { type: null as unknown as PropType<boolean | undefined> },
+    tooltipDelay: { type: null as unknown as PropType<number | undefined> },
+    tooltipTemplate: {
+      type: null as unknown as PropType<
+        | ((
+            day: string,
+            meta: WarDayMeta | undefined,
+            loaded?: string,
+          ) => unknown)
+        | undefined
+      >,
+    },
+    tooltipLoader: {
+      type: null as unknown as PropType<
+        ((day: string, signal: AbortSignal) => Promise<string>) | undefined
+      >,
+    },
+    annotationAnnouncement: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    monthCaptionTemplate: {
+      type: null as unknown as PropType<
+        | ((context: { year: number; month: number; label: string }) => unknown)
+        | undefined
+      >,
+    },
+    monthFooterTemplate: {
+      type: null as unknown as PropType<
+        ((context: { year: number; month: number }) => unknown) | undefined
+      >,
+    },
+    weekdayHeaderTemplate: {
+      type: null as unknown as PropType<
+        ((context: { weekday: number; label: string }) => unknown) | undefined
+      >,
+    },
+    footerTemplate: {
+      type: null as unknown as PropType<(() => unknown) | undefined>,
+    },
+    heatmap: {
+      type: null as unknown as PropType<WarHeatmapOptions | undefined>,
+    },
+    annotationPlacement: {
+      type: null as unknown as PropType<'below' | 'corner' | undefined>,
+    },
+    dayMetaLoader: {
+      type: null as unknown as PropType<
+        | ((
+            range: { from: string; to: string },
+            signal: AbortSignal,
+          ) => Promise<Record<string, WarDayMeta>>)
+        | undefined
+      >,
+    },
+    metaLoadingDisplay: {
+      type: null as unknown as PropType<'spinner' | 'dim' | 'none' | undefined>,
+    },
+    initialFocus: {
+      type: null as unknown as PropType<
+        'selection-start' | 'today' | 'first-enabled' | 'none' | undefined
+      >,
+    },
+    focusOnOpen: { type: null as unknown as PropType<boolean | undefined> },
+    showKeyboardPreview: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    escapeBehavior: {
+      type: null as unknown as PropType<'layered' | 'close' | undefined>,
+    },
+    crossOffset: { type: null as unknown as PropType<number | undefined> },
+    disablePortal: { type: null as unknown as PropType<boolean | undefined> },
+    positionStrategy: {
+      type: null as unknown as PropType<'fixed' | 'absolute' | undefined>,
+    },
+    repositionOnResize: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    layerZIndex: { type: null as unknown as PropType<number | undefined> },
+    confirmDiscard: { type: null as unknown as PropType<boolean | undefined> },
+    mountStrategy: {
+      type: null as unknown as PropType<
+        'lazy' | 'eager' | 'keep-mounted' | 'destroy-on-close' | undefined
+      >,
+    },
+    dayRenderKey: {
+      type: null as unknown as PropType<((day: string) => string) | undefined>,
+    },
+    startName: { type: null as unknown as PropType<string | undefined> },
+    endName: { type: null as unknown as PropType<string | undefined> },
+    keywordTokens: {
+      type: null as unknown as PropType<
+        | Record<
+            string,
+            WarDateTimePickerRange | (() => WarDateTimePickerRange)
+          >
+        | undefined
+      >,
+    },
+    historyLimit: { type: null as unknown as PropType<number | undefined> },
+    shiftExtend: { type: null as unknown as PropType<boolean | undefined> },
+    sanitizeInput: { type: null as unknown as PropType<boolean | undefined> },
+    ambiguityMode: {
+      type: null as unknown as PropType<'accept' | 'reject' | undefined>,
+    },
+    iconMirror: {
+      type: null as unknown as PropType<
+        | Partial<Record<'previous' | 'next', 'auto' | 'always' | 'never'>>
+        | undefined
+      >,
+    },
+    todayTimeZone: { type: null as unknown as PropType<string | undefined> },
+    haptics: { type: null as unknown as PropType<boolean | undefined> },
+    restoreFocus: {
+      type: null as unknown as PropType<
+        'trigger' | 'end-input' | 'none' | undefined
+      >,
+    },
+    dayDescriptionFormatter: {
+      type: null as unknown as PropType<
+        ((iso: string) => string | undefined) | undefined
+      >,
+    },
+    inRangeLabel: { type: null as unknown as PropType<string | undefined> },
+    contrast: {
+      type: null as unknown as PropType<
+        'standard' | 'high' | 'auto' | undefined
+      >,
+    },
+    touchTargetMode: {
+      type: null as unknown as PropType<'auto' | 'off' | undefined>,
+    },
+    previewDescriptionTemplate: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    adjustMode: {
+      type: null as unknown as PropType<
+        'tap-to-move' | 'keyboard-only' | undefined
+      >,
+    },
+    positionTarget: { type: null as unknown as PropType<string | undefined> },
+    resizeBehavior: {
+      type: null as unknown as PropType<'reposition' | 'close' | undefined>,
+    },
+    reversePolicy: {
+      type: null as unknown as PropType<
+        WarDateTimePickerReversePolicy | undefined
+      >,
+    },
+    valueShape: {
+      type: null as unknown as PropType<
+        WarDateTimePickerValueShape | undefined
+      >,
+    },
+    endBoundary: {
+      type: null as unknown as PropType<
+        WarDateTimePickerEndBoundary | undefined
+      >,
+    },
+    rangeAdapter: {
+      type: null as unknown as PropType<
+        'iso' | 'date' | WarDateTimePickerRangeAdapter | undefined
+      >,
+    },
+    formatRangeValue: {
+      type: null as unknown as PropType<
+        ((range: WarDateTimePickerRange) => unknown) | undefined
+      >,
+    },
+    parseRangeValue: {
+      type: null as unknown as PropType<
+        ((raw: unknown) => WarDateTimePickerRange | null) | undefined
+      >,
+    },
+    touchDragDelay: { type: null as unknown as PropType<number | undefined> },
+    autoNavigateDelay: {
+      type: null as unknown as PropType<number | null | undefined>,
+    },
+    navigationAnimation: {
+      type: null as unknown as PropType<'slide' | 'fade' | undefined>,
+    },
+    rangeGranularity: {
+      type: null as unknown as PropType<
+        WarDateTimePickerRangeGranularity | undefined
+      >,
+    },
+    customPeriods: {
+      type: null as unknown as PropType<
+        | readonly WarDateTimePickerPeriod[]
+        | ((day: string) => WarDateTimePickerPeriod | undefined)
+        | undefined
+      >,
+    },
+    retailCalendar: {
+      type: null as unknown as PropType<
+        WarDateTimePickerRetailCalendar | undefined
+      >,
+    },
+    singlePeriod: { type: null as unknown as PropType<boolean | undefined> },
+    minPeriods: { type: null as unknown as PropType<number | undefined> },
+    maxPeriods: { type: null as unknown as PropType<number | undefined> },
+    showRangeTime: { type: null as unknown as PropType<boolean | undefined> },
+    startTimeEnabled: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    endTimeEnabled: { type: null as unknown as PropType<boolean | undefined> },
+    timeRequired: { type: null as unknown as PropType<boolean | undefined> },
+    rangeTimePrecision: {
+      type: null as unknown as PropType<
+        WarDateTimePickerTimePrecision | undefined
+      >,
+    },
+    rangeTimeLayout: {
+      type: null as unknown as PropType<
+        'inputs' | 'columns' | 'dial' | undefined
+      >,
+    },
+    allDay: { type: null as unknown as PropType<boolean | undefined> },
+    showAllDayToggle: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    rangeMinTime: { type: null as unknown as PropType<string | undefined> },
+    rangeMaxTime: { type: null as unknown as PropType<string | undefined> },
+    showDuration: { type: null as unknown as PropType<boolean | undefined> },
+    rangeTimeOnly: { type: null as unknown as PropType<boolean | undefined> },
+    showTimeZoneLabel: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    dstGapPolicy: {
+      type: null as unknown as PropType<'forward' | 'reject' | undefined>,
+    },
+    disabledRangeTime: {
+      type: null as unknown as PropType<
+        ((time: string, edge: 'start' | 'end') => boolean) | undefined
+      >,
+    },
+    timePresets: {
+      type: null as unknown as PropType<
+        | readonly { id: string; label: string; start: string; end: string }[]
+        | undefined
+      >,
+    },
+    nowTime: { type: null as unknown as PropType<string | undefined> },
+    minRelative: { type: null as unknown as PropType<string | undefined> },
+    maxRelative: { type: null as unknown as PropType<string | undefined> },
+    spanExcludesDisabled: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    minSpanFor: {
+      type: null as unknown as PropType<
+        ((start: string) => number | undefined) | undefined
+      >,
+    },
+    maxSpanFor: {
+      type: null as unknown as PropType<
+        ((start: string) => number | undefined) | undefined
+      >,
+    },
+    validateOn: {
+      type: null as unknown as PropType<
+        WarDateTimePickerValidateOn | undefined
+      >,
+    },
+    errorDisplay: {
+      type: null as unknown as PropType<
+        WarDateTimePickerErrorDisplay | undefined
+      >,
+    },
+    messageResolver: {
+      type: null as unknown as PropType<
+        ((code: string, context: { locale: string }) => string) | undefined
+      >,
+    },
+    skipDisabledOnArrow: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    presetInvalidBehavior: {
+      type: null as unknown as PropType<'disable' | 'clamp' | undefined>,
+    },
+    presetPlacement: {
+      type: null as unknown as PropType<
+        'side' | 'footer' | 'top' | 'dropdown' | 'hidden' | undefined
+      >,
+    },
+    presetBreakpoint: { type: null as unknown as PropType<number | undefined> },
+    presetDropdownLabel: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    presetPreview: { type: null as unknown as PropType<boolean | undefined> },
+    presetTemplate: {
+      type: null as unknown as PropType<
+        | ((
+            preset: WarDateTimePickerPreset,
+            range: { start: string; end: string } | undefined,
+          ) => unknown)
+        | undefined
+      >,
+    },
+    recentPresets: { type: null as unknown as PropType<boolean | undefined> },
+    recentLimit: { type: null as unknown as PropType<number | undefined> },
+    pinnablePresets: { type: null as unknown as PropType<boolean | undefined> },
+    presetStorage: { type: null as unknown as PropType<string | undefined> },
+    compareEnabled: { type: null as unknown as PropType<boolean | undefined> },
+    compareMode: {
+      type: null as unknown as PropType<
+        WarDateTimePickerCompareMode | undefined
+      >,
+    },
+    compareValue: {
+      type: null as unknown as PropType<
+        { start: string; end: string } | undefined
+      >,
+    },
+    compareLockLength: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    compareResolver: {
+      type: null as unknown as PropType<
+        | ((primary: { start: string; end: string }) => {
+            start: string;
+            end: string;
+          } | null)
+        | undefined
+      >,
+    },
+    clockInputMode: {
+      type: null as unknown as PropType<'clock' | 'text' | undefined>,
+    },
+    clockAriaLabel: { type: null as unknown as PropType<string | undefined> },
+    showSteppers: { type: null as unknown as PropType<boolean | undefined> },
+    pointerCommit: {
+      type: null as unknown as PropType<'pointerup' | 'click' | undefined>,
+    },
+    pointerCancel: { type: null as unknown as PropType<boolean | undefined> },
+    dialHitRadius: { type: null as unknown as PropType<number | undefined> },
+    targetSize: { type: null as unknown as PropType<number | undefined> },
+    scrollPadding: { type: null as unknown as PropType<number | undefined> },
+    popupCollision: {
+      type: null as unknown as PropType<'flip' | 'shift' | 'none' | undefined>,
+    },
+    forcedColorsAdjust: {
+      type: null as unknown as PropType<'auto' | 'none' | undefined>,
+    },
+    highContrastTheme: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    stateIndicators: { type: null as unknown as PropType<boolean | undefined> },
+    showCurrentTimeMarker: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    popupLayout: {
+      type: null as unknown as PropType<
+        'auto' | 'anchored' | 'sheet' | undefined
+      >,
+    },
+    segmentDirection: {
+      type: null as unknown as PropType<'locale' | 'ltr' | 'rtl' | undefined>,
+    },
+    dayPeriodLabels: {
+      type: null as unknown as PropType<{ am: string; pm: string } | undefined>,
+    },
+    segmentNavigation: {
+      type: null as unknown as PropType<'visual' | 'logical' | undefined>,
+    },
+    selectOnFocus: { type: null as unknown as PropType<boolean | undefined> },
+    columnOrder: {
+      type: null as unknown as PropType<
+        'match-segments' | 'mirror' | undefined
+      >,
+    },
+    icons: {
+      type: null as unknown as PropType<
+        { trigger?: string; clear?: string } | undefined
+      >,
+    },
+    renderActionBar: {
+      type: null as unknown as PropType<
+        | ((actions: {
+            accept: () => void;
+            cancel: () => void;
+            clear: () => void;
+            now: () => void;
+          }) => unknown)
+        | undefined
+      >,
+    },
+    showColumnHeaders: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    columnLabels: {
+      type: null as unknown as PropType<
+        Partial<Record<'hour' | 'minute' | 'second', string>> | undefined
+      >,
+    },
+    showTriggerIcon: { type: null as unknown as PropType<boolean | undefined> },
+    triggerAriaLabel: { type: null as unknown as PropType<string | undefined> },
+    focusTrap: { type: null as unknown as PropType<boolean | undefined> },
+    whenAnchorHidden: {
+      type: null as unknown as PropType<'close' | 'keep' | undefined>,
+    },
+    editorMode: { type: null as unknown as PropType<boolean | undefined> },
+    commitOnTab: { type: null as unknown as PropType<boolean | undefined> },
+    escapeAction: {
+      type: null as unknown as PropType<'cancel' | 'commit' | undefined>,
+    },
+    openOnEditStart: { type: null as unknown as PropType<boolean | undefined> },
+    mapErrors: {
+      type: null as unknown as PropType<
+        ((errors: WarDateTimePickerTimeError[]) => string[]) | undefined
+      >,
+    },
+    textDir: {
+      type: null as unknown as PropType<'auto' | 'inherit' | undefined>,
+    },
+    weekStrip: { type: null as unknown as PropType<boolean | undefined> },
+    focusRingWidth: { type: null as unknown as PropType<number | undefined> },
+    focusRingOffset: { type: null as unknown as PropType<number | undefined> },
+    highContrast: { type: null as unknown as PropType<boolean | undefined> },
+    directionSource: {
+      type: null as unknown as PropType<'dom' | 'locale' | undefined>,
+    },
+    observeDirection: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    bidiIsolation: { type: null as unknown as PropType<boolean | undefined> },
+    inputDir: {
+      type: null as unknown as PropType<'ltr' | 'rtl' | 'auto' | undefined>,
+    },
+    comparison: { type: null as unknown as PropType<boolean | undefined> },
+    comparisonMode: {
+      type: null as unknown as PropType<
+        'previousPeriod' | 'previousYear' | 'custom' | undefined
+      >,
+    },
+    comparisonAlign: {
+      type: null as unknown as PropType<'date' | 'weekday' | undefined>,
+    },
+    comparisonValue: {
+      type: null as unknown as PropType<
+        { start: string; end: string } | undefined
+      >,
+    },
+    comparisonLabel: { type: null as unknown as PropType<string | undefined> },
+    comparisonInputLayout: {
+      type: null as unknown as PropType<
+        'inline' | 'stacked' | 'hidden' | undefined
+      >,
+    },
+    comparisonSeparator: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    backdrop: { type: null as unknown as PropType<boolean | undefined> },
+    closeOnBackdropClick: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    zIndex: { type: null as unknown as PropType<number | undefined> },
+    showArrow: { type: null as unknown as PropType<boolean | undefined> },
+    arrowSize: { type: null as unknown as PropType<number | undefined> },
+    maxPopupHeight: { type: null as unknown as PropType<number | undefined> },
     announce: { type: Boolean, default: undefined },
     announcementMessages: {
       type: null as unknown as PropType<
@@ -1489,820 +1774,535 @@ export const WarDateTimePicker = defineComponent({
     showInputModeToggle: {
       type: null as unknown as PropType<boolean | undefined>,
     },
-    clockInputMode: {
-      type: null as unknown as PropType<'clock' | 'text' | undefined>,
-    },
-    clockAriaLabel: { type: null as unknown as PropType<string | undefined> },
-    showSteppers: { type: null as unknown as PropType<boolean | undefined> },
-    pointerCommit: {
-      type: null as unknown as PropType<'pointerup' | 'click' | undefined>,
-    },
-    pointerCancel: { type: null as unknown as PropType<boolean | undefined> },
-    dialHitRadius: { type: null as unknown as PropType<number | undefined> },
-    targetSize: { type: null as unknown as PropType<number | undefined> },
-    scrollPadding: { type: null as unknown as PropType<number | undefined> },
-    popupCollision: {
-      type: null as unknown as PropType<'flip' | 'shift' | 'none' | undefined>,
-    },
-    forcedColorsAdjust: {
-      type: null as unknown as PropType<'auto' | 'none' | undefined>,
-    },
-    highContrastTheme: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    stateIndicators: { type: null as unknown as PropType<boolean | undefined> },
-    showCurrentTimeMarker: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    popupLayout: {
-      type: null as unknown as PropType<
-        'auto' | 'anchored' | 'sheet' | undefined
-      >,
-    },
-    segmentDirection: {
-      type: null as unknown as PropType<'locale' | 'ltr' | 'rtl' | undefined>,
-    },
-    dayPeriodLabels: {
+    meridiemLabels: {
       type: null as unknown as PropType<{ am: string; pm: string } | undefined>,
     },
-    segmentNavigation: {
-      type: null as unknown as PropType<'visual' | 'logical' | undefined>,
-    },
-    selectOnFocus: { type: null as unknown as PropType<boolean | undefined> },
-    columnOrder: {
+    meridiemParseAliases: {
       type: null as unknown as PropType<
-        'match-segments' | 'mirror' | undefined
+        Partial<Record<'am' | 'pm', string[]>> | undefined
       >,
     },
-    icons: {
+    meridiemPosition: {
       type: null as unknown as PropType<
-        { trigger?: string; clear?: string } | undefined
+        'auto' | 'before' | 'after' | undefined
       >,
     },
-    renderActionBar: {
-      type: null as unknown as PropType<
-        | ((actions: {
-            accept: () => void;
-            cancel: () => void;
-            clear: () => void;
-            now: () => void;
-          }) => unknown)
-        | undefined
-      >,
-    },
-    showColumnHeaders: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    columnLabels: {
-      type: null as unknown as PropType<
-        Partial<Record<'hour' | 'minute' | 'second', string>> | undefined
-      >,
-    },
-    showTriggerIcon: { type: null as unknown as PropType<boolean | undefined> },
-    triggerAriaLabel: { type: null as unknown as PropType<string | undefined> },
-    focusTrap: { type: null as unknown as PropType<boolean | undefined> },
-    whenAnchorHidden: {
-      type: null as unknown as PropType<'close' | 'keep' | undefined>,
-    },
-    editorMode: { type: null as unknown as PropType<boolean | undefined> },
-    commitOnTab: { type: null as unknown as PropType<boolean | undefined> },
-    escapeAction: {
-      type: null as unknown as PropType<'cancel' | 'commit' | undefined>,
-    },
-    openOnEditStart: { type: null as unknown as PropType<boolean | undefined> },
-    mapErrors: {
-      type: null as unknown as PropType<
-        ((errors: WarDateTimePickerTimeError[]) => string[]) | undefined
-      >,
-    },
-    textDir: {
-      type: null as unknown as PropType<'auto' | 'inherit' | undefined>,
-    },
-    weekStrip: { type: null as unknown as PropType<boolean | undefined> },
-    focusRingWidth: { type: null as unknown as PropType<number | undefined> },
-    focusRingOffset: { type: null as unknown as PropType<number | undefined> },
-    highContrast: { type: null as unknown as PropType<boolean | undefined> },
-    directionSource: {
-      type: null as unknown as PropType<'dom' | 'locale' | undefined>,
-    },
-    observeDirection: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    bidiIsolation: { type: null as unknown as PropType<boolean | undefined> },
-    inputDir: {
-      type: null as unknown as PropType<'ltr' | 'rtl' | 'auto' | undefined>,
-    },
-    comparison: { type: null as unknown as PropType<boolean | undefined> },
-    comparisonMode: {
-      type: null as unknown as PropType<
-        'previousPeriod' | 'previousYear' | 'custom' | undefined
-      >,
-    },
-    comparisonAlign: {
-      type: null as unknown as PropType<'date' | 'weekday' | undefined>,
-    },
-    comparisonValue: {
-      type: null as unknown as PropType<
-        { start: string; end: string } | undefined
-      >,
-    },
-    comparisonLabel: { type: null as unknown as PropType<string | undefined> },
-    comparisonInputLayout: {
-      type: null as unknown as PropType<
-        'inline' | 'stacked' | 'hidden' | undefined
-      >,
-    },
-    comparisonSeparator: {
-      type: null as unknown as PropType<string | undefined>,
-    },
-    backdrop: { type: null as unknown as PropType<boolean | undefined> },
-    closeOnBackdropClick: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    zIndex: { type: null as unknown as PropType<number | undefined> },
-    showArrow: { type: null as unknown as PropType<boolean | undefined> },
-    arrowSize: { type: null as unknown as PropType<number | undefined> },
-    maxPopupHeight: { type: null as unknown as PropType<number | undefined> },
-    positionTarget: { type: null as unknown as PropType<string | undefined> },
-    resizeBehavior: {
-      type: null as unknown as PropType<'reposition' | 'close' | undefined>,
-    },
-    reversePolicy: {
-      type: null as unknown as PropType<
-        WarDateTimePickerReversePolicy | undefined
-      >,
-    },
-    valueShape: {
-      type: null as unknown as PropType<
-        WarDateTimePickerValueShape | undefined
-      >,
-    },
-    endBoundary: {
-      type: null as unknown as PropType<
-        WarDateTimePickerEndBoundary | undefined
-      >,
-    },
-    rangeAdapter: {
-      type: null as unknown as PropType<
-        'iso' | 'date' | WarDateTimePickerRangeAdapter | undefined
-      >,
-    },
-    formatRangeValue: {
-      type: null as unknown as PropType<
-        ((range: WarDateTimePickerRange) => unknown) | undefined
-      >,
-    },
-    parseRangeValue: {
-      type: null as unknown as PropType<
-        ((raw: unknown) => WarDateTimePickerRange | null) | undefined
-      >,
-    },
-    touchDragDelay: { type: null as unknown as PropType<number | undefined> },
-    autoNavigateDelay: {
-      type: null as unknown as PropType<number | null | undefined>,
-    },
-    navigationAnimation: {
-      type: null as unknown as PropType<'slide' | 'fade' | undefined>,
-    },
-    rangeGranularity: {
-      type: null as unknown as PropType<
-        WarDateTimePickerRangeGranularity | undefined
-      >,
-    },
-    customPeriods: {
-      type: null as unknown as PropType<
-        | readonly WarDateTimePickerPeriod[]
-        | ((day: string) => WarDateTimePickerPeriod | undefined)
-        | undefined
-      >,
-    },
-    retailCalendar: {
-      type: null as unknown as PropType<
-        WarDateTimePickerRetailCalendar | undefined
-      >,
-    },
-    singlePeriod: { type: null as unknown as PropType<boolean | undefined> },
-    minPeriods: { type: null as unknown as PropType<number | undefined> },
-    maxPeriods: { type: null as unknown as PropType<number | undefined> },
-    showRangeTime: { type: null as unknown as PropType<boolean | undefined> },
-    startTimeEnabled: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    endTimeEnabled: { type: null as unknown as PropType<boolean | undefined> },
-    timeRequired: { type: null as unknown as PropType<boolean | undefined> },
-    rangeTimePrecision: {
-      type: null as unknown as PropType<
-        WarDateTimePickerTimePrecision | undefined
-      >,
-    },
-    rangeTimeLayout: {
-      type: null as unknown as PropType<
-        'inputs' | 'columns' | 'dial' | undefined
-      >,
-    },
-    allDay: { type: null as unknown as PropType<boolean | undefined> },
-    showAllDayToggle: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    rangeMinTime: { type: null as unknown as PropType<string | undefined> },
-    rangeMaxTime: { type: null as unknown as PropType<string | undefined> },
-    showDuration: { type: null as unknown as PropType<boolean | undefined> },
-    rangeTimeOnly: { type: null as unknown as PropType<boolean | undefined> },
-    showTimeZoneLabel: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    dstGapPolicy: {
-      type: null as unknown as PropType<'forward' | 'reject' | undefined>,
-    },
-    disabledRangeTime: {
-      type: null as unknown as PropType<
-        ((time: string, edge: 'start' | 'end') => boolean) | undefined
-      >,
-    },
-    timePresets: {
-      type: null as unknown as PropType<
-        | readonly { id: string; label: string; start: string; end: string }[]
-        | undefined
-      >,
-    },
-    nowTime: { type: null as unknown as PropType<string | undefined> },
-    minRelative: { type: null as unknown as PropType<string | undefined> },
-    maxRelative: { type: null as unknown as PropType<string | undefined> },
-    spanExcludesDisabled: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    minSpanFor: {
-      type: null as unknown as PropType<
-        ((start: string) => number | undefined) | undefined
-      >,
-    },
-    maxSpanFor: {
-      type: null as unknown as PropType<
-        ((start: string) => number | undefined) | undefined
-      >,
-    },
-    validateOn: {
-      type: null as unknown as PropType<
-        WarDateTimePickerValidateOn | undefined
-      >,
-    },
-    errorDisplay: {
-      type: null as unknown as PropType<
-        WarDateTimePickerErrorDisplay | undefined
-      >,
-    },
-    messageResolver: {
-      type: null as unknown as PropType<
-        ((code: string, context: { locale: string }) => string) | undefined
-      >,
-    },
-    skipDisabledOnArrow: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    presetInvalidBehavior: {
-      type: null as unknown as PropType<'disable' | 'clamp' | undefined>,
-    },
-    presetPlacement: {
-      type: null as unknown as PropType<
-        'side' | 'footer' | 'top' | 'dropdown' | 'hidden' | undefined
-      >,
-    },
-    presetBreakpoint: { type: null as unknown as PropType<number | undefined> },
-    presetDropdownLabel: {
-      type: null as unknown as PropType<string | undefined>,
-    },
-    presetPreview: { type: null as unknown as PropType<boolean | undefined> },
-    presetTemplate: {
-      type: null as unknown as PropType<
-        | ((
-            preset: WarDateTimePickerPreset,
-            range: { start: string; end: string } | undefined,
-          ) => unknown)
-        | undefined
-      >,
-    },
-    recentPresets: { type: null as unknown as PropType<boolean | undefined> },
-    recentLimit: { type: null as unknown as PropType<number | undefined> },
-    pinnablePresets: { type: null as unknown as PropType<boolean | undefined> },
-    presetStorage: { type: null as unknown as PropType<string | undefined> },
-    compareEnabled: { type: null as unknown as PropType<boolean | undefined> },
-    compareMode: {
-      type: null as unknown as PropType<
-        WarDateTimePickerCompareMode | undefined
-      >,
-    },
-    compareValue: {
-      type: null as unknown as PropType<
-        { start: string; end: string } | undefined
-      >,
-    },
-    compareLockLength: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    compareResolver: {
-      type: null as unknown as PropType<
-        | ((primary: { start: string; end: string }) => {
-            start: string;
-            end: string;
-          } | null)
-        | undefined
-      >,
-    },
-    showCompareToggle: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    multipleRanges: { type: null as unknown as PropType<boolean | undefined> },
-    maxRanges: { type: null as unknown as PropType<number | undefined> },
-    rangeOverlapPolicy: {
-      type: null as unknown as PropType<
-        WarDateTimePickerOverlapPolicy | undefined
-      >,
-    },
-    ranges: {
-      type: null as unknown as PropType<
-        WarDateTimePickerNamedRange[] | undefined
-      >,
-    },
-    rangePatterns: { type: null as unknown as PropType<boolean | undefined> },
-    combinedApply: { type: null as unknown as PropType<boolean | undefined> },
-    sharedKey: { type: null as unknown as PropType<string | undefined> },
-    dayMeta: {
-      type: null as unknown as PropType<Record<string, WarDayMeta> | undefined>,
-    },
-    dayMetaResolver: {
-      type: null as unknown as PropType<
-        ((day: string) => WarDayMeta | undefined) | undefined
-      >,
-    },
-    holidays: {
-      type: null as unknown as PropType<Record<string, string> | undefined>,
-    },
-    holidayProvider: {
-      type: null as unknown as PropType<
-        ((year: number) => Record<string, string>) | undefined
-      >,
-    },
-    holidayDisplay: {
-      type: null as unknown as PropType<'dot' | 'background' | undefined>,
-    },
-    disableHolidays: { type: null as unknown as PropType<boolean | undefined> },
-    dayCategories: {
-      type: null as unknown as PropType<
-        Record<string, WarDayCategory> | undefined
-      >,
-    },
-    showLegend: { type: null as unknown as PropType<boolean | undefined> },
-    legendPosition: {
-      type: null as unknown as PropType<'top' | 'bottom' | undefined>,
-    },
-    dayTooltip: { type: null as unknown as PropType<boolean | undefined> },
-    tooltipDelay: { type: null as unknown as PropType<number | undefined> },
-    tooltipTemplate: {
-      type: null as unknown as PropType<
-        | ((
-            day: string,
-            meta: WarDayMeta | undefined,
-            loaded?: string,
-          ) => unknown)
-        | undefined
-      >,
-    },
-    tooltipLoader: {
-      type: null as unknown as PropType<
-        ((day: string, signal: AbortSignal) => Promise<string>) | undefined
-      >,
-    },
-    annotationAnnouncement: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    monthCaptionTemplate: {
-      type: null as unknown as PropType<
-        | ((context: { year: number; month: number; label: string }) => unknown)
-        | undefined
-      >,
-    },
-    monthFooterTemplate: {
-      type: null as unknown as PropType<
-        ((context: { year: number; month: number }) => unknown) | undefined
-      >,
-    },
-    weekdayHeaderTemplate: {
-      type: null as unknown as PropType<
-        ((context: { weekday: number; label: string }) => unknown) | undefined
-      >,
-    },
-    footerTemplate: {
-      type: null as unknown as PropType<(() => unknown) | undefined>,
-    },
-    heatmap: {
-      type: null as unknown as PropType<WarHeatmapOptions | undefined>,
-    },
-    annotationPlacement: {
-      type: null as unknown as PropType<'below' | 'corner' | undefined>,
-    },
-    dayMetaLoader: {
-      type: null as unknown as PropType<
-        | ((
-            range: { from: string; to: string },
-            signal: AbortSignal,
-          ) => Promise<Record<string, WarDayMeta>>)
-        | undefined
-      >,
-    },
-    metaLoadingDisplay: {
-      type: null as unknown as PropType<'spinner' | 'dim' | 'none' | undefined>,
-    },
-    initialFocus: {
-      type: null as unknown as PropType<
-        'selection-start' | 'today' | 'first-enabled' | 'none' | undefined
-      >,
-    },
-    focusOnOpen: { type: null as unknown as PropType<boolean | undefined> },
-    showKeyboardPreview: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    escapeBehavior: {
-      type: null as unknown as PropType<'layered' | 'close' | undefined>,
-    },
-    crossOffset: { type: null as unknown as PropType<number | undefined> },
-    disablePortal: { type: null as unknown as PropType<boolean | undefined> },
-    positionStrategy: {
-      type: null as unknown as PropType<'fixed' | 'absolute' | undefined>,
-    },
-    repositionOnResize: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    layerZIndex: { type: null as unknown as PropType<number | undefined> },
-    confirmDiscard: { type: null as unknown as PropType<boolean | undefined> },
-    mountStrategy: {
-      type: null as unknown as PropType<
-        'lazy' | 'eager' | 'keep-mounted' | 'destroy-on-close' | undefined
-      >,
-    },
-    dayRenderKey: {
+    editFormat: { type: null as unknown as PropType<string | undefined> },
+    parseAnyDigits: { type: null as unknown as PropType<boolean | undefined> },
+    nowFallback: { type: null as unknown as PropType<'none' | 'nearest'> },
+    listInterval: Number,
+    listStart: { type: null as unknown as PropType<string | undefined> },
+    listEnd: { type: null as unknown as PropType<string | undefined> },
+    durationFrom: { type: null as unknown as PropType<string | undefined> },
+    timePanelPosition: { type: null as unknown as PropType<'start' | 'end'> },
+    showChips: { type: null as unknown as PropType<boolean | undefined> },
+    chipLimit: { type: null as unknown as PropType<number | undefined> },
+    chipText: {
       type: null as unknown as PropType<((day: string) => string) | undefined>,
     },
-    startName: { type: null as unknown as PropType<string | undefined> },
-    endName: { type: null as unknown as PropType<string | undefined> },
-    keywordTokens: {
+    autoAdvanceToTime: { type: Boolean, default: undefined },
+    showInput: { type: Boolean, default: undefined },
+    mobilePresentation: {
+      type: null as unknown as PropType<'sheet' | 'fullscreen'>,
+    },
+    showModeSwitcher: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    coerceOnModeChange: {
+      type: null as unknown as PropType<'truncate' | 'clear' | 'keep'>,
+    },
+    allowTyping: { type: Boolean, default: undefined },
+    inputMode: { type: null as unknown as PropType<'freeText' | 'segments'> },
+    formatHint: { type: null as unknown as PropType<string | undefined> },
+    showFormatHint: { type: Boolean, default: undefined },
+    hintPosition: {
+      type: null as unknown as PropType<'below' | 'inline-suffix'>,
+    },
+    clearButtonVisibility: {
+      type: null as unknown as PropType<'always' | 'hasValue' | 'hoverOrFocus'>,
+    },
+    clearButtonLabel: { type: null as unknown as PropType<string | undefined> },
+    autoAdvance: { type: Boolean, default: undefined },
+    tabNavigatesSegments: { type: Boolean, default: undefined },
+    separatorAdvances: { type: Boolean, default: undefined },
+    segmentWrap: {
+      type: null as unknown as PropType<'wrap' | 'clamp' | 'roll'>,
+    },
+    pageStep: {
       type: null as unknown as PropType<
-        | Record<
-            string,
-            WarDateTimePickerRange | (() => WarDateTimePickerRange)
-          >
+        Partial<Record<string, number>> | undefined
+      >,
+    },
+    snapTypedToStep: {
+      type: null as unknown as PropType<
+        'nearest' | 'floor' | 'none' | 'reject'
+      >,
+    },
+    clearAllShortcut: {
+      type: null as unknown as PropType<'ctrl-backspace' | 'none'>,
+    },
+    allowPartialOnBlur: { type: Boolean, default: undefined },
+    parseFormats: { type: null as unknown as PropType<string[] | undefined> },
+    parse: {
+      type: null as unknown as PropType<
+        | ((
+            text: string,
+            context: {
+              mode:
+                | 'date'
+                | 'time'
+                | 'datetime'
+                | 'month'
+                | 'quarter'
+                | 'year'
+                | 'decade'
+                | 'week';
+              format: string;
+              locale?: string;
+            },
+          ) => Date | number | null | undefined)
         | undefined
       >,
     },
-    historyLimit: { type: null as unknown as PropType<number | undefined> },
-    shiftExtend: { type: null as unknown as PropType<boolean | undefined> },
-    sanitizeInput: { type: null as unknown as PropType<boolean | undefined> },
-    ambiguityMode: {
-      type: null as unknown as PropType<'accept' | 'reject' | undefined>,
+    twoDigitYear: {
+      type: null as unknown as PropType<'pivot' | 'window' | 'reject'>,
     },
-    iconMirror: {
+    twoDigitYearPivot: Number,
+    yearWindow: {
       type: null as unknown as PropType<
-        | Partial<Record<'previous' | 'next', 'auto' | 'always' | 'never'>>
-        | undefined
+        { past?: number; future?: number } | undefined
       >,
     },
-    todayTimeZone: { type: null as unknown as PropType<string | undefined> },
-    haptics: { type: null as unknown as PropType<boolean | undefined> },
-    restoreFocus: {
+    pasteMode: {
+      type: null as unknown as PropType<'parse' | 'insert' | 'disabled'>,
+    },
+    inputEditable: { type: Boolean, default: undefined },
+    openOnInputClick: { type: Boolean, default: undefined },
+    openOnKey: { type: Boolean, default: undefined },
+    commitTriggers: {
       type: null as unknown as PropType<
-        'trigger' | 'end-input' | 'none' | undefined
+        ('blur' | 'enter' | 'complete')[] | undefined
       >,
     },
-    dayDescriptionFormatter: {
+    invalidOnBlur: {
+      type: null as unknown as PropType<'revert' | 'keep' | 'clear'>,
+    },
+    errorMessage: { type: null as unknown as PropType<string | undefined> },
+    escapeReverts: { type: Boolean, default: undefined },
+    inputModeHint: {
       type: null as unknown as PropType<
-        ((iso: string) => string | undefined) | undefined
+        'numeric' | 'text' | 'none' | undefined
       >,
     },
-    inRangeLabel: { type: null as unknown as PropType<string | undefined> },
-    contrast: {
-      type: null as unknown as PropType<
-        'standard' | 'high' | 'auto' | undefined
-      >,
-    },
-    touchTargetMode: {
-      type: null as unknown as PropType<'auto' | 'off' | undefined>,
-    },
-    previewDescriptionTemplate: {
-      type: null as unknown as PropType<string | undefined>,
-    },
-    adjustMode: {
-      type: null as unknown as PropType<
-        'tap-to-move' | 'keyboard-only' | undefined
-      >,
-    },
-    shiftExtendMode: {
-      type: null as unknown as PropType<
-        'anchor-start' | 'active-endpoint' | undefined
-      >,
-    },
-    edgeDrag: { type: null as unknown as PropType<boolean | undefined> },
-    rangeAnnouncements: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    formatAnnouncement: {
-      type: null as unknown as PropType<
-        ((range: WarDateTimePickerRange, text: string) => string) | undefined
-      >,
-    },
-    reselectMode: {
-      type: null as unknown as PropType<
-        WarDateTimePickerReselectMode | undefined
-      >,
-    },
-    activeEdgeAdvance: {
-      type: null as unknown as PropType<
-        WarDateTimePickerEdgeAdvance | undefined
-      >,
-    },
-    closeOnComplete: { type: null as unknown as PropType<boolean | undefined> },
-    allowOpenStart: { type: null as unknown as PropType<boolean | undefined> },
-    incompleteOnClose: {
-      type: null as unknown as PropType<
-        WarDateTimePickerIncompleteOnClose | undefined
-      >,
-    },
-    stampEvents: { type: null as unknown as PropType<boolean | undefined> },
-    exclusiveEnd: { type: null as unknown as PropType<boolean | undefined> },
-    showRangeEnds: { type: null as unknown as PropType<boolean | undefined> },
-    noSameDay: { type: null as unknown as PropType<boolean | undefined> },
-    shiftOnSelect: {
-      type: null as unknown as PropType<
-        'none' | 'start-to-first-pane' | undefined
-      >,
-    },
-    scrollMode: { type: null as unknown as PropType<boolean | undefined> },
-    scrollMonths: { type: null as unknown as PropType<number | undefined> },
-    virtualize: { type: null as unknown as PropType<boolean | undefined> },
-    overscanMonths: { type: null as unknown as PropType<number | undefined> },
-    infiniteScroll: { type: null as unknown as PropType<boolean | undefined> },
-    stickyMonthHeaders: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    scrollBehavior: {
-      type: null as unknown as PropType<'auto' | 'smooth' | undefined>,
-    },
-    rangeMonths: { type: null as unknown as PropType<number | undefined> },
-    numberOfMonths: { type: null as unknown as PropType<number | undefined> },
-    panelOrientation: {
-      type: null as unknown as PropType<
-        'horizontal' | 'vertical' | 'auto' | undefined
-      >,
-    },
-    responsiveBreakpoint: {
-      type: null as unknown as PropType<number | undefined>,
-    },
-    panelGap: { type: null as unknown as PropType<number | undefined> },
-    navigationStep: { type: null as unknown as PropType<number | undefined> },
-    pagedNavigation: { type: null as unknown as PropType<boolean | undefined> },
-    showFastJump: { type: null as unknown as PropType<boolean | undefined> },
-    fastJumpStep: { type: null as unknown as PropType<number | undefined> },
-    monthDropdown: { type: null as unknown as PropType<boolean | undefined> },
-    yearDropdown: { type: null as unknown as PropType<boolean | undefined> },
-    yearRange: {
-      type: null as unknown as PropType<WarDateTimePickerYearRange | undefined>,
-    },
-    yearOrder: {
-      type: null as unknown as PropType<'asc' | 'desc' | undefined>,
-    },
-    rangeSummary: { type: null as unknown as PropType<boolean | undefined> },
-    rangeValidator: {
-      type: null as unknown as PropType<
-        WarDateTimePickerRangeValidator | undefined
-      >,
-    },
-    rangeTimes: { type: null as unknown as PropType<boolean | undefined> },
-    defaultStartTime: { type: null as unknown as PropType<string | undefined> },
-    defaultEndTime: { type: null as unknown as PropType<string | undefined> },
-    rangeInputs: { type: null as unknown as PropType<boolean | undefined> },
-    disabledDates: { type: null as unknown as PropType<string[] | undefined> },
-    disabledWeekdays: {
+    enterKeyHint: String,
+    autocomplete: String,
+    nowLabel: { type: null as unknown as PropType<string | undefined> },
+    nowRounding: { type: null as unknown as PropType<'none' | 'step'> },
+    timeView: { type: null as unknown as PropType<WarDateTimePickerTimeView> },
+    disabledHours: { type: null as unknown as PropType<number[] | undefined> },
+    disabledMinutes: {
       type: null as unknown as PropType<number[] | undefined>,
     },
-    disabledRanges: {
+    disabledSeconds: {
+      type: null as unknown as PropType<number[] | undefined>,
+    },
+    constraintPreset: { type: null as unknown as PropType<string | undefined> },
+    presetOverrides: {
       type: null as unknown as PropType<
-        WarDateTimePickerDisabledRange[] | undefined
+        WarDateTimePickerConstraintPreset | undefined
       >,
     },
-    isDateDisabled: {
+    allowOvernight: { type: null as unknown as PropType<boolean | undefined> },
+    overnightListOrder: {
+      type: null as unknown as PropType<'clock' | 'from-min' | undefined>,
+    },
+    timeValidators: {
       type: null as unknown as PropType<
-        ((date: Date) => boolean | string) | undefined
+        WarDateTimePickerTimeValidator[] | undefined
       >,
     },
-    loadUnavailable: {
+    stopOnFirstError: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    asyncTimeValidator: {
       type: null as unknown as PropType<
-        | ((month: {
-            year: number;
-            month: number;
-          }) => Promise<readonly string[]>)
+        WarDateTimePickerAsyncTimeValidator | undefined
+      >,
+    },
+    asyncDebounce: Number,
+    asyncFailure: { type: null as unknown as PropType<'allow' | 'block'> },
+    submitWhilePending: {
+      type: null as unknown as PropType<'allow' | 'block'>,
+    },
+    linkedTo: {
+      type: null as unknown as PropType<string | HTMLElement | undefined>,
+    },
+    minDuration: {
+      type: null as unknown as PropType<string | number | undefined>,
+    },
+    maxDuration: {
+      type: null as unknown as PropType<string | number | undefined>,
+    },
+    autoAdjustEnd: { type: null as unknown as PropType<boolean | undefined> },
+    relativeRefreshInterval: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    disabledOptionMode: {
+      type: null as unknown as PropType<
+        'disable' | 'hide' | 'disable-with-reason' | undefined
+      >,
+    },
+    emptyListMessage: { type: null as unknown as PropType<string | undefined> },
+    timeSelections: { type: null as unknown as PropType<string[] | undefined> },
+    timeMultiple: { type: null as unknown as PropType<boolean | undefined> },
+    slotRange: {
+      type: null as unknown as PropType<
+        ((time: string) => 'start' | 'end' | 'in' | undefined) | undefined
+      >,
+    },
+    formatter: {
+      type: null as unknown as PropType<
+        | ((
+            value: Date,
+            context: WarDateTimePickerFormatContext,
+          ) => string | undefined)
         | undefined
       >,
     },
-    validators: {
+    parser: {
       type: null as unknown as PropType<
-        WarDateTimePickerValidator[] | undefined
+        | ((
+            text: string,
+            context: WarDateTimePickerParseContext,
+          ) => Date | number | null | undefined)
+        | undefined
       >,
     },
-    asyncValidator: {
+    timeViews: {
       type: null as unknown as PropType<
-        WarDateTimePickerAsyncValidator | undefined
+        WarDateTimePickerTimeView[] | undefined
       >,
     },
-    errorMessages: {
-      type: null as unknown as PropType<Record<string, string> | undefined>,
-    },
-    showValidationOn: {
+    showViewToggle: { type: Boolean, default: undefined },
+    timeViewControlled: { type: Boolean, default: undefined },
+    renderSlot: {
       type: null as unknown as PropType<
-        'immediate' | 'blur' | 'submit' | undefined
+        | ((
+            context: WarDateTimePickerSlotContext,
+          ) => WarDateTimePickerSlotContent)
+        | undefined
       >,
     },
-    serializeForm: {
+    slotClassName: {
       type: null as unknown as PropType<
-        ((value: unknown) => string | FormData | null) | undefined
+        ((context: WarDateTimePickerSlotContext) => string) | undefined
       >,
     },
-    keyBindings: {
+    getOptionLabel: {
       type: null as unknown as PropType<
-        WarDateTimePickerKeyBindings | undefined
+        ((context: WarDateTimePickerSlotContext) => string) | undefined
       >,
     },
-    typeToJump: { type: null as unknown as PropType<boolean | undefined> },
-    shortcutHelp: { type: null as unknown as PropType<boolean | undefined> },
-    showTodayButton: { type: null as unknown as PropType<boolean | undefined> },
-    showClearButton: { type: null as unknown as PropType<boolean | undefined> },
-    selection: {
-      type: null as unknown as PropType<WarDateTimePickerSelection | undefined>,
+    slotMeta: {
+      type: null as unknown as PropType<Record<string, unknown> | undefined>,
     },
-    selectedDates: { type: null as unknown as PropType<string[] | undefined> },
-    defaultSelectedDates: {
+    typeaheadTimeout: Number,
+    pageSize: Number,
+    wrapNavigation: { type: Boolean, default: undefined },
+    clockAutoAdvance: { type: Boolean, default: undefined },
+    clockInnerRing: { type: Boolean, default: undefined },
+    clockDrag: { type: Boolean, default: undefined },
+    dragSnap: { type: null as unknown as PropType<'step' | 'label'> },
+    stepperRepeatDelay: Number,
+    stepperRepeatRate: Number,
+    stepperWrap: { type: Boolean, default: undefined },
+    stepperCarry: { type: Boolean, default: undefined },
+    nowTimeZone: { type: null as unknown as PropType<string | undefined> },
+    separator: { type: null as unknown as PropType<string | undefined> },
+    parseSeparators: {
       type: null as unknown as PropType<string[] | undefined>,
     },
-    selectionOrder: {
+    flipStrategy: {
+      type: null as unknown as PropType<'best-fit' | 'first-fit' | undefined>,
+    },
+    shift: { type: null as unknown as PropType<boolean | undefined> },
+    limitShift: { type: null as unknown as PropType<boolean | undefined> },
+    collisionBoundary: {
+      type: null as unknown as PropType<Element | undefined>,
+    },
+    collisionPadding: {
       type: null as unknown as PropType<
-        'chronological' | 'pick-order' | undefined
+        WarDateTimePickerCollisionPadding | undefined
       >,
     },
-    maxSelections: { type: null as unknown as PropType<number | undefined> },
-    minSelections: { type: null as unknown as PropType<number | undefined> },
-    maxSelectionsBehavior: {
-      type: null as unknown as PropType<'block' | 'replace-oldest' | undefined>,
-    },
-    allowDeselect: { type: null as unknown as PropType<boolean | undefined> },
-    modifierSelection: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    allowModifierUpgrade: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    modifierPlatform: {
-      type: null as unknown as PropType<'mac' | 'other' | undefined>,
-    },
-    multiSerialization: {
-      type: null as unknown as PropType<'repeated' | 'joined' | undefined>,
-    },
-    multiSeparator: { type: null as unknown as PropType<string | undefined> },
-    sortOnSubmit: { type: null as unknown as PropType<boolean | undefined> },
-    rangeValue: {
-      type: null as unknown as PropType<WarDateTimePickerRange | undefined>,
-    },
-    defaultRangeValue: {
-      type: null as unknown as PropType<WarDateTimePickerRange | undefined>,
-    },
-    rangeSeparator: { type: null as unknown as PropType<string | undefined> },
-    startLabel: { type: null as unknown as PropType<string | undefined> },
-    endLabel: { type: null as unknown as PropType<string | undefined> },
-    minRangeLength: { type: null as unknown as PropType<number | undefined> },
-    maxRangeLength: { type: null as unknown as PropType<number | undefined> },
-    rangeUnit: {
-      type: null as unknown as PropType<'days' | 'nights' | undefined>,
-    },
-    allowDisabledInRange: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    allowOpenRange: { type: null as unknown as PropType<boolean | undefined> },
-    presets: {
+    closeOnSelect: { type: Boolean, default: undefined },
+    startView: {
       type: null as unknown as PropType<
-        (string | WarDateTimePickerPreset)[] | undefined
+        'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined
       >,
     },
-    presetLayout: {
+    minView: {
       type: null as unknown as PropType<
-        'side' | 'footer' | 'hidden' | undefined
+        'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined
       >,
     },
-    presetApply: {
-      type: null as unknown as PropType<'immediate' | 'staged' | undefined>,
-    },
-    presetExcludeToday: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    presetCompact: { type: null as unknown as PropType<boolean | undefined> },
-    presetBuilder: { type: null as unknown as PropType<boolean | undefined> },
-    presetHints: { type: null as unknown as PropType<boolean | undefined> },
-    presetValueMode: {
-      type: null as unknown as PropType<'absolute' | 'relative' | undefined>,
-    },
-    relativeValue: { type: null as unknown as PropType<string | undefined> },
-    presetUrlParam: { type: null as unknown as PropType<string | undefined> },
-    uiLocale: { type: null as unknown as PropType<string | undefined> },
-    fallbackLocale: { type: null as unknown as PropType<string | undefined> },
-    messages: {
-      type: null as unknown as PropType<WarDateTimePickerMessages | undefined>,
-    },
-    loadMessages: {
+    maxView: {
       type: null as unknown as PropType<
-        ((locale: string) => Promise<WarDateTimePickerMessages>) | undefined
+        'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined
       >,
     },
-    numberingSystem: { type: null as unknown as PropType<string | undefined> },
-    secondaryCalendar: {
-      type: null as unknown as PropType<string | undefined>,
+    variant: {
+      type: null as unknown as PropType<'auto' | 'desktop' | 'mobile'>,
     },
-    highlightWeekends: {
-      type: null as unknown as PropType<boolean | undefined>,
+    mobileBreakpoint: Number,
+    mobileQuery: { type: null as unknown as PropType<string | undefined> },
+    useNativeOnMobile: { type: Boolean, default: undefined },
+    datetimeLayout: {
+      type: null as unknown as PropType<'tabs' | 'side-by-side' | 'stacked'>,
     },
-    relativeLabel: { type: null as unknown as PropType<boolean | undefined> },
-    localizedUi: { type: null as unknown as PropType<boolean | undefined> },
-    appearance: {
+    allowedModes: {
       type: null as unknown as PropType<
-        'outlined' | 'filled' | 'borderless' | undefined
-      >,
-    },
-    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg' | undefined> },
-    density: {
-      type: null as unknown as PropType<
-        'compact' | 'comfortable' | 'touch' | 'auto' | undefined
-      >,
-    },
-    colorScheme: {
-      type: null as unknown as PropType<'light' | 'dark' | 'auto' | undefined>,
-    },
-    accent: { type: null as unknown as PropType<string | undefined> },
-    unstyled: { type: null as unknown as PropType<boolean | undefined> },
-    noAnimation: { type: null as unknown as PropType<boolean | undefined> },
-    classNames: {
-      type: null as unknown as PropType<Record<string, string> | undefined>,
-    },
-    slotStyles: {
-      type: null as unknown as PropType<Record<string, string> | undefined>,
-    },
-    renderDayCell: {
-      type: null as unknown as PropType<
-        ((context: WarDateTimePickerCellContext) => unknown) | undefined
-      >,
-    },
-    getCellDescription: {
-      type: null as unknown as PropType<
-        ((context: WarDateTimePickerCellContext) => string) | undefined
-      >,
-    },
-    dayBadges: {
-      type: null as unknown as PropType<WarDateTimePickerBadge[] | undefined>,
-    },
-    badgeMax: { type: null as unknown as PropType<number | undefined> },
-    hideZeroBadges: { type: null as unknown as PropType<boolean | undefined> },
-    dayIndicators: {
-      type: null as unknown as PropType<
-        WarDateTimePickerIndicator[] | undefined
-      >,
-    },
-    indicatorCategories: {
-      type: null as unknown as PropType<
-        WarDateTimePickerIndicatorCategory[] | undefined
-      >,
-    },
-    maxIndicators: { type: null as unknown as PropType<number | undefined> },
-    indicatorPosition: {
-      type: null as unknown as PropType<
-        'bottom' | 'top' | 'corner' | undefined
-      >,
-    },
-    dayStyle: {
-      type: null as unknown as PropType<
-        | ((date: Date) => { part?: string; style?: string } | undefined)
+        | (
+            | 'date'
+            | 'time'
+            | 'datetime'
+            | 'month'
+            | 'quarter'
+            | 'year'
+            | 'decade'
+            | 'week'
+          )[]
         | undefined
       >,
     },
-    swipeNavigation: { type: null as unknown as PropType<boolean | undefined> },
-    swipeDismiss: { type: null as unknown as PropType<boolean | undefined> },
-    dragSelect: { type: null as unknown as PropType<boolean | undefined> },
-    pickerStyle: {
-      type: null as unknown as PropType<'calendar' | 'wheel' | undefined>,
+    commitMode: { type: null as unknown as PropType<'immediate' | 'confirm'> },
+    weekNumbering: {
+      type: null as unknown as PropType<'iso' | 'us' | 'locale' | 'custom'>,
     },
-    wheelLoop: { type: null as unknown as PropType<boolean | undefined> },
-    headerWheel: { type: null as unknown as PropType<boolean | undefined> },
-    pickerOnly: { type: null as unknown as PropType<boolean | undefined> },
-    nativeFallback: {
-      type: null as unknown as PropType<'auto' | 'never' | undefined>,
+    showWeekNumbers: { type: Boolean, default: undefined },
+    viewDate: { type: null as unknown as PropType<Date | number | undefined> },
+    monthFormat: { type: null as unknown as PropType<'short' | 'long'> },
+    monthValueAnchor: {
+      type: null as unknown as PropType<'start' | 'end' | undefined>,
     },
-    backButtonCloses: {
+    yearValueAnchor: {
+      type: null as unknown as PropType<'start' | 'end' | undefined>,
+    },
+    decadeValueAnchor: {
+      type: null as unknown as PropType<'start' | 'end' | undefined>,
+    },
+    prevLabel: { type: null as unknown as PropType<string | undefined> },
+    nextLabel: { type: null as unknown as PropType<string | undefined> },
+    today: {
+      type: null as unknown as PropType<Date | number | null | undefined>,
+    },
+    showTodayIndicator: { type: Boolean, default: undefined },
+    todayLabel: { type: null as unknown as PropType<string | undefined> },
+    showAdjacentDays: { type: Boolean, default: undefined },
+    selectAdjacentDays: { type: Boolean, default: undefined },
+    navigateOnAdjacentSelect: { type: Boolean, default: undefined },
+    firstDayOfWeek: { type: null as unknown as PropType<number | undefined> },
+    weekInfoProvider: {
+      type: null as unknown as PropType<
+        | ((
+            locale: string,
+          ) => { firstDay: number; minimalDays?: number } | undefined)
+        | undefined
+      >,
+    },
+    weekdayFormat: {
+      type: null as unknown as PropType<'narrow' | 'short' | 'long'>,
+    },
+    weekdayFormatter: {
+      type: null as unknown as PropType<
+        ((weekday: number, locale: string | undefined) => string) | undefined
+      >,
+    },
+    showWeekdayHeader: { type: Boolean, default: undefined },
+    fixedWeeks: { type: Boolean, default: undefined },
+    weekNumberMode: {
+      type: null as unknown as PropType<'iso' | 'locale' | undefined>,
+    },
+    weekNumberHeaderLabel: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    weekNumberFn: {
+      type: null as unknown as PropType<
+        ((dates: Date[]) => number | string) | undefined
+      >,
+    },
+    selectWeekOnWeekNumberClick: { type: Boolean, default: undefined },
+    weekStartsOn: { type: null as unknown as PropType<number | undefined> },
+    minimalDaysInFirstWeek: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    fiscalYearStartMonth: Number,
+    yearsPerPage: Number,
+    quarterLabelFormatter: {
+      type: null as unknown as PropType<
+        ((quarter: number, wall: number) => string) | undefined
+      >,
+    },
+    decadeLabelFormatter: {
+      type: null as unknown as PropType<
+        ((startYear: number) => string) | undefined
+      >,
+    },
+    secondStep: Number,
+    hourStep: Number,
+    showMilliseconds: {
       type: null as unknown as PropType<boolean | undefined>,
     },
-    mobileOverrides: {
-      type: null as unknown as PropType<Record<string, unknown> | undefined>,
+    millisecondStep: Number,
+    stepRounding: {
+      type: null as unknown as PropType<WarDateTimePickerStepRounding>,
+    },
+    showNowButton: { type: null as unknown as PropType<boolean | undefined> },
+    value: { type: null as unknown as PropType<unknown> },
+    defaultValue: { type: null as unknown as PropType<unknown> },
+    valueType: {
+      type: null as unknown as PropType<
+        | 'date'
+        | 'iso'
+        | 'epoch'
+        | 'plain-date'
+        | 'plain-time'
+        | 'adapter'
+        | 'auto'
+      >,
+    },
+    emitAs: {
+      type: null as unknown as PropType<
+        | 'date'
+        | 'iso'
+        | 'epoch'
+        | 'plain-date'
+        | 'plain-time'
+        | 'adapter'
+        | 'mirror'
+        | undefined
+      >,
+    },
+    mode: {
+      type: null as unknown as PropType<
+        | 'date'
+        | 'time'
+        | 'datetime'
+        | 'month'
+        | 'quarter'
+        | 'year'
+        | 'decade'
+        | 'week'
+      >,
+    },
+    plainValues: { type: Boolean, default: undefined },
+    isoFormat: {
+      type: null as unknown as PropType<
+        'date' | 'local' | 'utc' | 'offset' | undefined
+      >,
+    },
+    isoPrecision: {
+      type: null as unknown as PropType<
+        'minute' | 'second' | 'millisecond' | undefined
+      >,
+    },
+    epochUnit: { type: null as unknown as PropType<'ms' | 's' | undefined> },
+    timeZone: { type: null as unknown as PropType<string | undefined> },
+    overlap: {
+      type: null as unknown as PropType<'earlier' | 'later' | undefined>,
+    },
+    precision: {
+      type: null as unknown as PropType<
+        'day' | 'minute' | 'second' | 'millisecond' | undefined
+      >,
+    },
+    precisionMode: {
+      type: null as unknown as PropType<'truncate' | 'round' | undefined>,
+    },
+    minuteStep: { type: null as unknown as PropType<number | undefined> },
+    min: { type: null as unknown as PropType<unknown> },
+    max: { type: null as unknown as PropType<unknown> },
+    outOfRange: {
+      type: null as unknown as PropType<'clamp' | 'reject' | undefined>,
+    },
+    commitOn: {
+      type: null as unknown as PropType<'input' | 'explicit' | undefined>,
+    },
+    normalizeOnReceive: { type: Boolean, default: undefined },
+    adapter: { type: null as unknown as PropType<object | string | undefined> },
+    parseValue: {
+      type: null as unknown as PropType<
+        ((raw: unknown) => unknown) | undefined
+      >,
+    },
+    valueFormat: { type: null as unknown as PropType<string | undefined> },
+    openOnFocus: { type: null as unknown as PropType<boolean | undefined> },
+    mask: { type: null as unknown as PropType<boolean | undefined> },
+    lenient: { type: null as unknown as PropType<boolean | undefined> },
+    partialDateCompletion: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    serializeValue: {
+      type: null as unknown as PropType<
+        ((value: unknown) => unknown) | undefined
+      >,
+    },
+    referenceDate: {
+      type: null as unknown as PropType<Date | number | undefined>,
+    },
+    defaultTime: { type: null as unknown as PropType<string | undefined> },
+    preserveTimeOnDateChange: { type: Boolean, default: undefined },
+    isEqual: {
+      type: null as unknown as PropType<
+        ((a: unknown, b: unknown) => boolean) | undefined
+      >,
+    },
+    equalityGranularity: {
+      type: null as unknown as PropType<
+        'day' | 'minute' | 'second' | 'millisecond' | undefined
+      >,
+    },
+    externalUpdatePolicy: {
+      type: null as unknown as PropType<
+        'overwrite' | 'defer' | 'ignore' | undefined
+      >,
+    },
+    emptyValue: { type: null as unknown as PropType<unknown> },
+    submitFormat: {
+      type: null as unknown as PropType<'value' | 'iso' | 'date' | 'epoch'>,
+    },
+    emptySubmit: { type: null as unknown as PropType<'omit' | 'empty'> },
+    name: String,
+    disabled: { type: Boolean, default: undefined },
+    readonly: { type: Boolean, default: undefined },
+    required: { type: Boolean, default: undefined },
+    clearable: { type: Boolean, default: undefined },
+    label: String,
+    description: String,
+    invalid: { type: Boolean, default: undefined },
+    placeholder: String,
+    devWarnings: { type: Boolean, default: undefined },
+    now: { type: null as unknown as PropType<(() => number) | undefined> },
+    format: { type: null as unknown as PropType<string | undefined> },
+    strictFormat: { type: Boolean, default: undefined },
+    locale: { type: null as unknown as PropType<string | undefined> },
+    hourCycle: { type: null as unknown as PropType<'h12' | 'h23' | undefined> },
+    showSeconds: { type: Boolean, default: undefined },
+    periodValue: {
+      type: null as unknown as PropType<'start' | 'end' | 'range'>,
+    },
+    display: { type: null as unknown as PropType<'popup' | 'inline'> },
+    open: { type: Boolean, default: undefined },
+    placement: {
+      type: null as unknown as PropType<
+        'bottom-start' | 'bottom-end' | 'top-start' | 'top-end'
+      >,
+    },
+    flip: { type: null as unknown as PropType<boolean | undefined> },
+    fallbackPlacements: {
+      type: null as unknown as PropType<
+        WarDateTimePickerPlacement[] | undefined
+      >,
     },
     parsedWith: { type: null as unknown as PropType<string | undefined> },
   },
@@ -2386,870 +2386,6 @@ export const WarDateTimePicker = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.value !== undefined) node.value = props.value;
-        if (props.defaultValue !== undefined)
-          node.defaultValue = props.defaultValue;
-        if (props.valueType !== undefined) node.valueType = props.valueType;
-        if (props.emitAs !== undefined) node.emitAs = props.emitAs;
-        if (props.mode !== undefined) node.mode = props.mode;
-        if (props.plainValues !== undefined)
-          node.plainValues = props.plainValues;
-        if (props.isoFormat !== undefined) node.isoFormat = props.isoFormat;
-        if (props.isoPrecision !== undefined)
-          node.isoPrecision = props.isoPrecision;
-        if (props.epochUnit !== undefined) node.epochUnit = props.epochUnit;
-        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
-        if (props.overlap !== undefined) node.overlap = props.overlap;
-        if (props.precision !== undefined) node.precision = props.precision;
-        if (props.precisionMode !== undefined)
-          node.precisionMode = props.precisionMode;
-        if (props.minuteStep !== undefined) node.minuteStep = props.minuteStep;
-        if (props.min !== undefined) node.min = props.min;
-        if (props.max !== undefined) node.max = props.max;
-        if (props.outOfRange !== undefined) node.outOfRange = props.outOfRange;
-        if (props.commitOn !== undefined) node.commitOn = props.commitOn;
-        if (props.normalizeOnReceive !== undefined)
-          node.normalizeOnReceive = props.normalizeOnReceive;
-        if (props.adapter !== undefined) node.adapter = props.adapter;
-        if (props.parseValue !== undefined) node.parseValue = props.parseValue;
-        if (props.valueFormat !== undefined)
-          node.valueFormat = props.valueFormat;
-        if (props.openOnFocus !== undefined)
-          node.openOnFocus = props.openOnFocus;
-        if (props.mask !== undefined) node.mask = props.mask;
-        if (props.lenient !== undefined) node.lenient = props.lenient;
-        if (props.partialDateCompletion !== undefined)
-          node.partialDateCompletion = props.partialDateCompletion;
-        if (props.serializeValue !== undefined)
-          node.serializeValue = props.serializeValue;
-        if (props.referenceDate !== undefined)
-          node.referenceDate = props.referenceDate;
-        if (props.defaultTime !== undefined)
-          node.defaultTime = props.defaultTime;
-        if (props.preserveTimeOnDateChange !== undefined)
-          node.preserveTimeOnDateChange = props.preserveTimeOnDateChange;
-        if (props.isEqual !== undefined) node.isEqual = props.isEqual;
-        if (props.equalityGranularity !== undefined)
-          node.equalityGranularity = props.equalityGranularity;
-        if (props.externalUpdatePolicy !== undefined)
-          node.externalUpdatePolicy = props.externalUpdatePolicy;
-        if (props.emptyValue !== undefined) node.emptyValue = props.emptyValue;
-        if (props.submitFormat !== undefined)
-          node.submitFormat = props.submitFormat;
-        if (props.emptySubmit !== undefined)
-          node.emptySubmit = props.emptySubmit;
-        if (props.name !== undefined) node.name = props.name;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.readonly !== undefined) node.readonly = props.readonly;
-        if (props.required !== undefined) node.required = props.required;
-        if (props.clearable !== undefined) node.clearable = props.clearable;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.description !== undefined)
-          node.description = props.description;
-        if (props.invalid !== undefined) node.invalid = props.invalid;
-        if (props.placeholder !== undefined)
-          node.placeholder = props.placeholder;
-        if (props.devWarnings !== undefined)
-          node.devWarnings = props.devWarnings;
-        if (props.now !== undefined) node.now = props.now;
-        if (props.format !== undefined) node.format = props.format;
-        if (props.strictFormat !== undefined)
-          node.strictFormat = props.strictFormat;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.hourCycle !== undefined) node.hourCycle = props.hourCycle;
-        if (props.showSeconds !== undefined)
-          node.showSeconds = props.showSeconds;
-        if (props.periodValue !== undefined)
-          node.periodValue = props.periodValue;
-        if (props.display !== undefined) node.display = props.display;
-        if (props.open !== undefined) node.open = props.open;
-        if (props.placement !== undefined) node.placement = props.placement;
-        if (props.flip !== undefined) node.flip = props.flip;
-        if (props.fallbackPlacements !== undefined)
-          node.fallbackPlacements = props.fallbackPlacements;
-        if (props.flipStrategy !== undefined)
-          node.flipStrategy = props.flipStrategy;
-        if (props.shift !== undefined) node.shift = props.shift;
-        if (props.limitShift !== undefined) node.limitShift = props.limitShift;
-        if (props.collisionBoundary !== undefined)
-          node.collisionBoundary = props.collisionBoundary;
-        if (props.collisionPadding !== undefined)
-          node.collisionPadding = props.collisionPadding;
-        if (props.closeOnSelect !== undefined)
-          node.closeOnSelect = props.closeOnSelect;
-        if (props.startView !== undefined) node.startView = props.startView;
-        if (props.minView !== undefined) node.minView = props.minView;
-        if (props.maxView !== undefined) node.maxView = props.maxView;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.mobileBreakpoint !== undefined)
-          node.mobileBreakpoint = props.mobileBreakpoint;
-        if (props.mobileQuery !== undefined)
-          node.mobileQuery = props.mobileQuery;
-        if (props.useNativeOnMobile !== undefined)
-          node.useNativeOnMobile = props.useNativeOnMobile;
-        if (props.datetimeLayout !== undefined)
-          node.datetimeLayout = props.datetimeLayout;
-        if (props.allowedModes !== undefined)
-          node.allowedModes = props.allowedModes;
-        if (props.commitMode !== undefined) node.commitMode = props.commitMode;
-        if (props.weekNumbering !== undefined)
-          node.weekNumbering = props.weekNumbering;
-        if (props.showWeekNumbers !== undefined)
-          node.showWeekNumbers = props.showWeekNumbers;
-        if (props.viewDate !== undefined) node.viewDate = props.viewDate;
-        if (props.monthFormat !== undefined)
-          node.monthFormat = props.monthFormat;
-        if (props.monthValueAnchor !== undefined)
-          node.monthValueAnchor = props.monthValueAnchor;
-        if (props.yearValueAnchor !== undefined)
-          node.yearValueAnchor = props.yearValueAnchor;
-        if (props.decadeValueAnchor !== undefined)
-          node.decadeValueAnchor = props.decadeValueAnchor;
-        if (props.prevLabel !== undefined) node.prevLabel = props.prevLabel;
-        if (props.nextLabel !== undefined) node.nextLabel = props.nextLabel;
-        if (props.today !== undefined) node.today = props.today;
-        if (props.showTodayIndicator !== undefined)
-          node.showTodayIndicator = props.showTodayIndicator;
-        if (props.todayLabel !== undefined) node.todayLabel = props.todayLabel;
-        if (props.showAdjacentDays !== undefined)
-          node.showAdjacentDays = props.showAdjacentDays;
-        if (props.selectAdjacentDays !== undefined)
-          node.selectAdjacentDays = props.selectAdjacentDays;
-        if (props.navigateOnAdjacentSelect !== undefined)
-          node.navigateOnAdjacentSelect = props.navigateOnAdjacentSelect;
-        if (props.firstDayOfWeek !== undefined)
-          node.firstDayOfWeek = props.firstDayOfWeek;
-        if (props.weekInfoProvider !== undefined)
-          node.weekInfoProvider = props.weekInfoProvider;
-        if (props.weekdayFormat !== undefined)
-          node.weekdayFormat = props.weekdayFormat;
-        if (props.weekdayFormatter !== undefined)
-          node.weekdayFormatter = props.weekdayFormatter;
-        if (props.showWeekdayHeader !== undefined)
-          node.showWeekdayHeader = props.showWeekdayHeader;
-        if (props.fixedWeeks !== undefined) node.fixedWeeks = props.fixedWeeks;
-        if (props.weekNumberMode !== undefined)
-          node.weekNumberMode = props.weekNumberMode;
-        if (props.weekNumberHeaderLabel !== undefined)
-          node.weekNumberHeaderLabel = props.weekNumberHeaderLabel;
-        if (props.weekNumberFn !== undefined)
-          node.weekNumberFn = props.weekNumberFn;
-        if (props.selectWeekOnWeekNumberClick !== undefined)
-          node.selectWeekOnWeekNumberClick = props.selectWeekOnWeekNumberClick;
-        if (props.weekStartsOn !== undefined)
-          node.weekStartsOn = props.weekStartsOn;
-        if (props.minimalDaysInFirstWeek !== undefined)
-          node.minimalDaysInFirstWeek = props.minimalDaysInFirstWeek;
-        if (props.fiscalYearStartMonth !== undefined)
-          node.fiscalYearStartMonth = props.fiscalYearStartMonth;
-        if (props.yearsPerPage !== undefined)
-          node.yearsPerPage = props.yearsPerPage;
-        if (props.quarterLabelFormatter !== undefined)
-          node.quarterLabelFormatter = props.quarterLabelFormatter;
-        if (props.decadeLabelFormatter !== undefined)
-          node.decadeLabelFormatter = props.decadeLabelFormatter;
-        if (props.secondStep !== undefined) node.secondStep = props.secondStep;
-        if (props.hourStep !== undefined) node.hourStep = props.hourStep;
-        if (props.showMilliseconds !== undefined)
-          node.showMilliseconds = props.showMilliseconds;
-        if (props.millisecondStep !== undefined)
-          node.millisecondStep = props.millisecondStep;
-        if (props.stepRounding !== undefined)
-          node.stepRounding = props.stepRounding;
-        if (props.showNowButton !== undefined)
-          node.showNowButton = props.showNowButton;
-        if (props.nowLabel !== undefined) node.nowLabel = props.nowLabel;
-        if (props.nowRounding !== undefined)
-          node.nowRounding = props.nowRounding;
-        if (props.timeView !== undefined) node.timeView = props.timeView;
-        if (props.disabledHours !== undefined)
-          node.disabledHours = props.disabledHours;
-        if (props.disabledMinutes !== undefined)
-          node.disabledMinutes = props.disabledMinutes;
-        if (props.disabledSeconds !== undefined)
-          node.disabledSeconds = props.disabledSeconds;
-        if (props.constraintPreset !== undefined)
-          node.constraintPreset = props.constraintPreset;
-        if (props.presetOverrides !== undefined)
-          node.presetOverrides = props.presetOverrides;
-        if (props.allowOvernight !== undefined)
-          node.allowOvernight = props.allowOvernight;
-        if (props.overnightListOrder !== undefined)
-          node.overnightListOrder = props.overnightListOrder;
-        if (props.timeValidators !== undefined)
-          node.timeValidators = props.timeValidators;
-        if (props.stopOnFirstError !== undefined)
-          node.stopOnFirstError = props.stopOnFirstError;
-        if (props.asyncTimeValidator !== undefined)
-          node.asyncTimeValidator = props.asyncTimeValidator;
-        if (props.asyncDebounce !== undefined)
-          node.asyncDebounce = props.asyncDebounce;
-        if (props.asyncFailure !== undefined)
-          node.asyncFailure = props.asyncFailure;
-        if (props.submitWhilePending !== undefined)
-          node.submitWhilePending = props.submitWhilePending;
-        if (props.linkedTo !== undefined) node.linkedTo = props.linkedTo;
-        if (props.minDuration !== undefined)
-          node.minDuration = props.minDuration;
-        if (props.maxDuration !== undefined)
-          node.maxDuration = props.maxDuration;
-        if (props.autoAdjustEnd !== undefined)
-          node.autoAdjustEnd = props.autoAdjustEnd;
-        if (props.relativeRefreshInterval !== undefined)
-          node.relativeRefreshInterval = props.relativeRefreshInterval;
-        if (props.disabledOptionMode !== undefined)
-          node.disabledOptionMode = props.disabledOptionMode;
-        if (props.emptyListMessage !== undefined)
-          node.emptyListMessage = props.emptyListMessage;
-        if (props.timeSelections !== undefined)
-          node.timeSelections = props.timeSelections;
-        if (props.timeMultiple !== undefined)
-          node.timeMultiple = props.timeMultiple;
-        if (props.slotRange !== undefined) node.slotRange = props.slotRange;
-        if (props.formatter !== undefined) node.formatter = props.formatter;
-        if (props.parser !== undefined) node.parser = props.parser;
-        if (props.timeViews !== undefined) node.timeViews = props.timeViews;
-        if (props.showViewToggle !== undefined)
-          node.showViewToggle = props.showViewToggle;
-        if (props.timeViewControlled !== undefined)
-          node.timeViewControlled = props.timeViewControlled;
-        if (props.renderSlot !== undefined) node.renderSlot = props.renderSlot;
-        if (props.slotClassName !== undefined)
-          node.slotClassName = props.slotClassName;
-        if (props.getOptionLabel !== undefined)
-          node.getOptionLabel = props.getOptionLabel;
-        if (props.slotMeta !== undefined) node.slotMeta = props.slotMeta;
-        if (props.typeaheadTimeout !== undefined)
-          node.typeaheadTimeout = props.typeaheadTimeout;
-        if (props.pageSize !== undefined) node.pageSize = props.pageSize;
-        if (props.wrapNavigation !== undefined)
-          node.wrapNavigation = props.wrapNavigation;
-        if (props.clockAutoAdvance !== undefined)
-          node.clockAutoAdvance = props.clockAutoAdvance;
-        if (props.clockInnerRing !== undefined)
-          node.clockInnerRing = props.clockInnerRing;
-        if (props.clockDrag !== undefined) node.clockDrag = props.clockDrag;
-        if (props.dragSnap !== undefined) node.dragSnap = props.dragSnap;
-        if (props.stepperRepeatDelay !== undefined)
-          node.stepperRepeatDelay = props.stepperRepeatDelay;
-        if (props.stepperRepeatRate !== undefined)
-          node.stepperRepeatRate = props.stepperRepeatRate;
-        if (props.stepperWrap !== undefined)
-          node.stepperWrap = props.stepperWrap;
-        if (props.stepperCarry !== undefined)
-          node.stepperCarry = props.stepperCarry;
-        if (props.nowTimeZone !== undefined)
-          node.nowTimeZone = props.nowTimeZone;
-        if (props.separator !== undefined) node.separator = props.separator;
-        if (props.parseSeparators !== undefined)
-          node.parseSeparators = props.parseSeparators;
-        if (props.meridiemLabels !== undefined)
-          node.meridiemLabels = props.meridiemLabels;
-        if (props.meridiemParseAliases !== undefined)
-          node.meridiemParseAliases = props.meridiemParseAliases;
-        if (props.meridiemPosition !== undefined)
-          node.meridiemPosition = props.meridiemPosition;
-        if (props.editFormat !== undefined) node.editFormat = props.editFormat;
-        if (props.parseAnyDigits !== undefined)
-          node.parseAnyDigits = props.parseAnyDigits;
-        if (props.nowFallback !== undefined)
-          node.nowFallback = props.nowFallback;
-        if (props.listInterval !== undefined)
-          node.listInterval = props.listInterval;
-        if (props.listStart !== undefined) node.listStart = props.listStart;
-        if (props.listEnd !== undefined) node.listEnd = props.listEnd;
-        if (props.durationFrom !== undefined)
-          node.durationFrom = props.durationFrom;
-        if (props.timePanelPosition !== undefined)
-          node.timePanelPosition = props.timePanelPosition;
-        if (props.showChips !== undefined) node.showChips = props.showChips;
-        if (props.chipLimit !== undefined) node.chipLimit = props.chipLimit;
-        if (props.chipText !== undefined) node.chipText = props.chipText;
-        if (props.autoAdvanceToTime !== undefined)
-          node.autoAdvanceToTime = props.autoAdvanceToTime;
-        if (props.showInput !== undefined) node.showInput = props.showInput;
-        if (props.mobilePresentation !== undefined)
-          node.mobilePresentation = props.mobilePresentation;
-        if (props.showModeSwitcher !== undefined)
-          node.showModeSwitcher = props.showModeSwitcher;
-        if (props.coerceOnModeChange !== undefined)
-          node.coerceOnModeChange = props.coerceOnModeChange;
-        if (props.allowTyping !== undefined)
-          node.allowTyping = props.allowTyping;
-        if (props.inputMode !== undefined) node.inputMode = props.inputMode;
-        if (props.formatHint !== undefined) node.formatHint = props.formatHint;
-        if (props.showFormatHint !== undefined)
-          node.showFormatHint = props.showFormatHint;
-        if (props.hintPosition !== undefined)
-          node.hintPosition = props.hintPosition;
-        if (props.clearButtonVisibility !== undefined)
-          node.clearButtonVisibility = props.clearButtonVisibility;
-        if (props.clearButtonLabel !== undefined)
-          node.clearButtonLabel = props.clearButtonLabel;
-        if (props.autoAdvance !== undefined)
-          node.autoAdvance = props.autoAdvance;
-        if (props.tabNavigatesSegments !== undefined)
-          node.tabNavigatesSegments = props.tabNavigatesSegments;
-        if (props.separatorAdvances !== undefined)
-          node.separatorAdvances = props.separatorAdvances;
-        if (props.segmentWrap !== undefined)
-          node.segmentWrap = props.segmentWrap;
-        if (props.pageStep !== undefined) node.pageStep = props.pageStep;
-        if (props.snapTypedToStep !== undefined)
-          node.snapTypedToStep = props.snapTypedToStep;
-        if (props.clearAllShortcut !== undefined)
-          node.clearAllShortcut = props.clearAllShortcut;
-        if (props.allowPartialOnBlur !== undefined)
-          node.allowPartialOnBlur = props.allowPartialOnBlur;
-        if (props.parseFormats !== undefined)
-          node.parseFormats = props.parseFormats;
-        if (props.parse !== undefined) node.parse = props.parse;
-        if (props.twoDigitYear !== undefined)
-          node.twoDigitYear = props.twoDigitYear;
-        if (props.twoDigitYearPivot !== undefined)
-          node.twoDigitYearPivot = props.twoDigitYearPivot;
-        if (props.yearWindow !== undefined) node.yearWindow = props.yearWindow;
-        if (props.pasteMode !== undefined) node.pasteMode = props.pasteMode;
-        if (props.inputEditable !== undefined)
-          node.inputEditable = props.inputEditable;
-        if (props.openOnInputClick !== undefined)
-          node.openOnInputClick = props.openOnInputClick;
-        if (props.openOnKey !== undefined) node.openOnKey = props.openOnKey;
-        if (props.commitTriggers !== undefined)
-          node.commitTriggers = props.commitTriggers;
-        if (props.invalidOnBlur !== undefined)
-          node.invalidOnBlur = props.invalidOnBlur;
-        if (props.errorMessage !== undefined)
-          node.errorMessage = props.errorMessage;
-        if (props.escapeReverts !== undefined)
-          node.escapeReverts = props.escapeReverts;
-        if (props.inputModeHint !== undefined)
-          node.inputModeHint = props.inputModeHint;
-        if (props.enterKeyHint !== undefined)
-          node.enterKeyHint = props.enterKeyHint;
-        if (props.autocomplete !== undefined)
-          node.autocomplete = props.autocomplete;
-        if (props.announce !== undefined) node.announce = props.announce;
-        if (props.announcementMessages !== undefined)
-          node.announcementMessages = props.announcementMessages;
-        if (props.liveRegionPoliteness !== undefined)
-          node.liveRegionPoliteness = props.liveRegionPoliteness;
-        if (props.announceVerbosity !== undefined)
-          node.announceVerbosity = props.announceVerbosity;
-        if (props.fiscalYearLabel !== undefined)
-          node.fiscalYearLabel = props.fiscalYearLabel;
-        if (props.ariaLabels !== undefined) node.ariaLabels = props.ariaLabels;
-        if (props.minTime !== undefined) node.minTime = props.minTime;
-        if (props.maxTime !== undefined) node.maxTime = props.maxTime;
-        if (props.minDateTime !== undefined)
-          node.minDateTime = props.minDateTime;
-        if (props.maxDateTime !== undefined)
-          node.maxDateTime = props.maxDateTime;
-        if (props.disabledTimes !== undefined)
-          node.disabledTimes = props.disabledTimes;
-        if (props.isTimeDisabled !== undefined)
-          node.isTimeDisabled = props.isTimeDisabled;
-        if (props.disablePast !== undefined)
-          node.disablePast = props.disablePast;
-        if (props.disableFuture !== undefined)
-          node.disableFuture = props.disableFuture;
-        if (props.enabledDates !== undefined)
-          node.enabledDates = props.enabledDates;
-        if (props.clampDisabled !== undefined)
-          node.clampDisabled = props.clampDisabled;
-        if (props.showDisabledReason !== undefined)
-          node.showDisabledReason = props.showDisabledReason;
-        if (props.shorthand !== undefined) node.shorthand = props.shorthand;
-        if (props.shorthands !== undefined) node.shorthands = props.shorthands;
-        if (props.formatStyle !== undefined)
-          node.formatStyle = props.formatStyle;
-        if (props.formatValue !== undefined)
-          node.formatValue = props.formatValue;
-        if (props.headerFormats !== undefined)
-          node.headerFormats = props.headerFormats;
-        if (props.zoneDisplay !== undefined)
-          node.zoneDisplay = props.zoneDisplay;
-        if (props.displayTimeZone !== undefined)
-          node.displayTimeZone = props.displayTimeZone;
-        if (props.valueTimeZone !== undefined)
-          node.valueTimeZone = props.valueTimeZone;
-        if (props.valueMode !== undefined) node.valueMode = props.valueMode;
-        if (props.timeZoneFallback !== undefined)
-          node.timeZoneFallback = props.timeZoneFallback;
-        if (props.showOffsetLabel !== undefined)
-          node.showOffsetLabel = props.showOffsetLabel;
-        if (props.offsetLabelFormat !== undefined)
-          node.offsetLabelFormat = props.offsetLabelFormat;
-        if (props.showZoneSelector !== undefined)
-          node.showZoneSelector = props.showZoneSelector;
-        if (props.zoneChoices !== undefined)
-          node.zoneChoices = props.zoneChoices;
-        if (props.zoneSearch !== undefined) node.zoneSearch = props.zoneSearch;
-        if (props.zoneGroupBy !== undefined)
-          node.zoneGroupBy = props.zoneGroupBy;
-        if (props.zoneLabelFormatter !== undefined)
-          node.zoneLabelFormatter = props.zoneLabelFormatter;
-        if (props.zoneChangePolicy !== undefined)
-          node.zoneChangePolicy = props.zoneChangePolicy;
-        if (props.gapPolicy !== undefined) node.gapPolicy = props.gapPolicy;
-        if (props.overlapPolicy !== undefined)
-          node.overlapPolicy = props.overlapPolicy;
-        if (props.preserveInboundFormat !== undefined)
-          node.preserveInboundFormat = props.preserveInboundFormat;
-        if (props.allowZoneInInput !== undefined)
-          node.allowZoneInInput = props.allowZoneInInput;
-        if (props.abbreviationMap !== undefined)
-          node.abbreviationMap = props.abbreviationMap;
-        if (props.timeZoneProvider !== undefined)
-          node.timeZoneProvider = props.timeZoneProvider;
-        if (props.offsetLabelRounding !== undefined)
-          node.offsetLabelRounding = props.offsetLabelRounding;
-        if (props.announceAdjustments !== undefined)
-          node.announceAdjustments = props.announceAdjustments;
-        if (props.announcementVerbosity !== undefined)
-          node.announcementVerbosity = props.announcementVerbosity;
-        if (props.zoneMessages !== undefined)
-          node.zoneMessages = props.zoneMessages;
-        if (props.parsePreview !== undefined)
-          node.parsePreview = props.parsePreview;
-        if (props.popupOffset !== undefined)
-          node.popupOffset = props.popupOffset;
-        if (props.keepOnOutside !== undefined)
-          node.keepOnOutside = props.keepOnOutside;
-        if (props.keepOnEscape !== undefined)
-          node.keepOnEscape = props.keepOnEscape;
-        if (props.outsideIgnore !== undefined)
-          node.outsideIgnore = props.outsideIgnore;
-        if (props.closeOnTabOut !== undefined)
-          node.closeOnTabOut = props.closeOnTabOut;
-        if (props.noReturnFocus !== undefined)
-          node.noReturnFocus = props.noReturnFocus;
-        if (props.scrollPolicy !== undefined)
-          node.scrollPolicy = props.scrollPolicy;
-        if (props.popupAnimation !== undefined)
-          node.popupAnimation = props.popupAnimation;
-        if (props.modalPopup !== undefined) node.modalPopup = props.modalPopup;
-        if (props.popupType !== undefined) node.popupType = props.popupType;
-        if (props.dialogLabel !== undefined)
-          node.dialogLabel = props.dialogLabel;
-        if (props.clockStep !== undefined) node.clockStep = props.clockStep;
-        if (props.clockView !== undefined) node.clockView = props.clockView;
-        if (props.autoSwitchView !== undefined)
-          node.autoSwitchView = props.autoSwitchView;
-        if (props.clockAccessibleMode !== undefined)
-          node.clockAccessibleMode = props.clockAccessibleMode;
-        if (props.showInputModeToggle !== undefined)
-          node.showInputModeToggle = props.showInputModeToggle;
-        if (props.clockInputMode !== undefined)
-          node.clockInputMode = props.clockInputMode;
-        if (props.clockAriaLabel !== undefined)
-          node.clockAriaLabel = props.clockAriaLabel;
-        if (props.showSteppers !== undefined)
-          node.showSteppers = props.showSteppers;
-        if (props.pointerCommit !== undefined)
-          node.pointerCommit = props.pointerCommit;
-        if (props.pointerCancel !== undefined)
-          node.pointerCancel = props.pointerCancel;
-        if (props.dialHitRadius !== undefined)
-          node.dialHitRadius = props.dialHitRadius;
-        if (props.targetSize !== undefined) node.targetSize = props.targetSize;
-        if (props.scrollPadding !== undefined)
-          node.scrollPadding = props.scrollPadding;
-        if (props.popupCollision !== undefined)
-          node.popupCollision = props.popupCollision;
-        if (props.forcedColorsAdjust !== undefined)
-          node.forcedColorsAdjust = props.forcedColorsAdjust;
-        if (props.highContrastTheme !== undefined)
-          node.highContrastTheme = props.highContrastTheme;
-        if (props.stateIndicators !== undefined)
-          node.stateIndicators = props.stateIndicators;
-        if (props.showCurrentTimeMarker !== undefined)
-          node.showCurrentTimeMarker = props.showCurrentTimeMarker;
-        if (props.popupLayout !== undefined)
-          node.popupLayout = props.popupLayout;
-        if (props.segmentDirection !== undefined)
-          node.segmentDirection = props.segmentDirection;
-        if (props.dayPeriodLabels !== undefined)
-          node.dayPeriodLabels = props.dayPeriodLabels;
-        if (props.segmentNavigation !== undefined)
-          node.segmentNavigation = props.segmentNavigation;
-        if (props.selectOnFocus !== undefined)
-          node.selectOnFocus = props.selectOnFocus;
-        if (props.columnOrder !== undefined)
-          node.columnOrder = props.columnOrder;
-        if (props.icons !== undefined) node.icons = props.icons;
-        if (props.renderActionBar !== undefined)
-          node.renderActionBar = props.renderActionBar;
-        if (props.showColumnHeaders !== undefined)
-          node.showColumnHeaders = props.showColumnHeaders;
-        if (props.columnLabels !== undefined)
-          node.columnLabels = props.columnLabels;
-        if (props.showTriggerIcon !== undefined)
-          node.showTriggerIcon = props.showTriggerIcon;
-        if (props.triggerAriaLabel !== undefined)
-          node.triggerAriaLabel = props.triggerAriaLabel;
-        if (props.focusTrap !== undefined) node.focusTrap = props.focusTrap;
-        if (props.whenAnchorHidden !== undefined)
-          node.whenAnchorHidden = props.whenAnchorHidden;
-        if (props.editorMode !== undefined) node.editorMode = props.editorMode;
-        if (props.commitOnTab !== undefined)
-          node.commitOnTab = props.commitOnTab;
-        if (props.escapeAction !== undefined)
-          node.escapeAction = props.escapeAction;
-        if (props.openOnEditStart !== undefined)
-          node.openOnEditStart = props.openOnEditStart;
-        if (props.mapErrors !== undefined) node.mapErrors = props.mapErrors;
-        if (props.textDir !== undefined) node.textDir = props.textDir;
-        if (props.weekStrip !== undefined) node.weekStrip = props.weekStrip;
-        if (props.focusRingWidth !== undefined)
-          node.focusRingWidth = props.focusRingWidth;
-        if (props.focusRingOffset !== undefined)
-          node.focusRingOffset = props.focusRingOffset;
-        if (props.highContrast !== undefined)
-          node.highContrast = props.highContrast;
-        if (props.directionSource !== undefined)
-          node.directionSource = props.directionSource;
-        if (props.observeDirection !== undefined)
-          node.observeDirection = props.observeDirection;
-        if (props.bidiIsolation !== undefined)
-          node.bidiIsolation = props.bidiIsolation;
-        if (props.inputDir !== undefined) node.inputDir = props.inputDir;
-        if (props.comparison !== undefined) node.comparison = props.comparison;
-        if (props.comparisonMode !== undefined)
-          node.comparisonMode = props.comparisonMode;
-        if (props.comparisonAlign !== undefined)
-          node.comparisonAlign = props.comparisonAlign;
-        if (props.comparisonValue !== undefined)
-          node.comparisonValue = props.comparisonValue;
-        if (props.comparisonLabel !== undefined)
-          node.comparisonLabel = props.comparisonLabel;
-        if (props.comparisonInputLayout !== undefined)
-          node.comparisonInputLayout = props.comparisonInputLayout;
-        if (props.comparisonSeparator !== undefined)
-          node.comparisonSeparator = props.comparisonSeparator;
-        if (props.backdrop !== undefined) node.backdrop = props.backdrop;
-        if (props.closeOnBackdropClick !== undefined)
-          node.closeOnBackdropClick = props.closeOnBackdropClick;
-        if (props.zIndex !== undefined) node.zIndex = props.zIndex;
-        if (props.showArrow !== undefined) node.showArrow = props.showArrow;
-        if (props.arrowSize !== undefined) node.arrowSize = props.arrowSize;
-        if (props.maxPopupHeight !== undefined)
-          node.maxPopupHeight = props.maxPopupHeight;
-        if (props.positionTarget !== undefined)
-          node.positionTarget = props.positionTarget;
-        if (props.resizeBehavior !== undefined)
-          node.resizeBehavior = props.resizeBehavior;
-        if (props.reversePolicy !== undefined)
-          node.reversePolicy = props.reversePolicy;
-        if (props.valueShape !== undefined) node.valueShape = props.valueShape;
-        if (props.endBoundary !== undefined)
-          node.endBoundary = props.endBoundary;
-        if (props.rangeAdapter !== undefined)
-          node.rangeAdapter = props.rangeAdapter;
-        if (props.formatRangeValue !== undefined)
-          node.formatRangeValue = props.formatRangeValue;
-        if (props.parseRangeValue !== undefined)
-          node.parseRangeValue = props.parseRangeValue;
-        if (props.touchDragDelay !== undefined)
-          node.touchDragDelay = props.touchDragDelay;
-        if (props.autoNavigateDelay !== undefined)
-          node.autoNavigateDelay = props.autoNavigateDelay;
-        if (props.navigationAnimation !== undefined)
-          node.navigationAnimation = props.navigationAnimation;
-        if (props.rangeGranularity !== undefined)
-          node.rangeGranularity = props.rangeGranularity;
-        if (props.customPeriods !== undefined)
-          node.customPeriods = props.customPeriods;
-        if (props.retailCalendar !== undefined)
-          node.retailCalendar = props.retailCalendar;
-        if (props.singlePeriod !== undefined)
-          node.singlePeriod = props.singlePeriod;
-        if (props.minPeriods !== undefined) node.minPeriods = props.minPeriods;
-        if (props.maxPeriods !== undefined) node.maxPeriods = props.maxPeriods;
-        if (props.showRangeTime !== undefined)
-          node.showRangeTime = props.showRangeTime;
-        if (props.startTimeEnabled !== undefined)
-          node.startTimeEnabled = props.startTimeEnabled;
-        if (props.endTimeEnabled !== undefined)
-          node.endTimeEnabled = props.endTimeEnabled;
-        if (props.timeRequired !== undefined)
-          node.timeRequired = props.timeRequired;
-        if (props.rangeTimePrecision !== undefined)
-          node.rangeTimePrecision = props.rangeTimePrecision;
-        if (props.rangeTimeLayout !== undefined)
-          node.rangeTimeLayout = props.rangeTimeLayout;
-        if (props.allDay !== undefined) node.allDay = props.allDay;
-        if (props.showAllDayToggle !== undefined)
-          node.showAllDayToggle = props.showAllDayToggle;
-        if (props.rangeMinTime !== undefined)
-          node.rangeMinTime = props.rangeMinTime;
-        if (props.rangeMaxTime !== undefined)
-          node.rangeMaxTime = props.rangeMaxTime;
-        if (props.showDuration !== undefined)
-          node.showDuration = props.showDuration;
-        if (props.rangeTimeOnly !== undefined)
-          node.rangeTimeOnly = props.rangeTimeOnly;
-        if (props.showTimeZoneLabel !== undefined)
-          node.showTimeZoneLabel = props.showTimeZoneLabel;
-        if (props.dstGapPolicy !== undefined)
-          node.dstGapPolicy = props.dstGapPolicy;
-        if (props.disabledRangeTime !== undefined)
-          node.disabledRangeTime = props.disabledRangeTime;
-        if (props.timePresets !== undefined)
-          node.timePresets = props.timePresets;
-        if (props.nowTime !== undefined) node.nowTime = props.nowTime;
-        if (props.minRelative !== undefined)
-          node.minRelative = props.minRelative;
-        if (props.maxRelative !== undefined)
-          node.maxRelative = props.maxRelative;
-        if (props.spanExcludesDisabled !== undefined)
-          node.spanExcludesDisabled = props.spanExcludesDisabled;
-        if (props.minSpanFor !== undefined) node.minSpanFor = props.minSpanFor;
-        if (props.maxSpanFor !== undefined) node.maxSpanFor = props.maxSpanFor;
-        if (props.validateOn !== undefined) node.validateOn = props.validateOn;
-        if (props.errorDisplay !== undefined)
-          node.errorDisplay = props.errorDisplay;
-        if (props.messageResolver !== undefined)
-          node.messageResolver = props.messageResolver;
-        if (props.skipDisabledOnArrow !== undefined)
-          node.skipDisabledOnArrow = props.skipDisabledOnArrow;
-        if (props.presetInvalidBehavior !== undefined)
-          node.presetInvalidBehavior = props.presetInvalidBehavior;
-        if (props.presetPlacement !== undefined)
-          node.presetPlacement = props.presetPlacement;
-        if (props.presetBreakpoint !== undefined)
-          node.presetBreakpoint = props.presetBreakpoint;
-        if (props.presetDropdownLabel !== undefined)
-          node.presetDropdownLabel = props.presetDropdownLabel;
-        if (props.presetPreview !== undefined)
-          node.presetPreview = props.presetPreview;
-        if (props.presetTemplate !== undefined)
-          node.presetTemplate = props.presetTemplate;
-        if (props.recentPresets !== undefined)
-          node.recentPresets = props.recentPresets;
-        if (props.recentLimit !== undefined)
-          node.recentLimit = props.recentLimit;
-        if (props.pinnablePresets !== undefined)
-          node.pinnablePresets = props.pinnablePresets;
-        if (props.presetStorage !== undefined)
-          node.presetStorage = props.presetStorage;
-        if (props.compareEnabled !== undefined)
-          node.compareEnabled = props.compareEnabled;
-        if (props.compareMode !== undefined)
-          node.compareMode = props.compareMode;
-        if (props.compareValue !== undefined)
-          node.compareValue = props.compareValue;
-        if (props.compareLockLength !== undefined)
-          node.compareLockLength = props.compareLockLength;
-        if (props.compareResolver !== undefined)
-          node.compareResolver = props.compareResolver;
-        if (props.showCompareToggle !== undefined)
-          node.showCompareToggle = props.showCompareToggle;
-        if (props.multipleRanges !== undefined)
-          node.multipleRanges = props.multipleRanges;
-        if (props.maxRanges !== undefined) node.maxRanges = props.maxRanges;
-        if (props.rangeOverlapPolicy !== undefined)
-          node.rangeOverlapPolicy = props.rangeOverlapPolicy;
-        if (props.ranges !== undefined) node.ranges = props.ranges;
-        if (props.rangePatterns !== undefined)
-          node.rangePatterns = props.rangePatterns;
-        if (props.combinedApply !== undefined)
-          node.combinedApply = props.combinedApply;
-        if (props.sharedKey !== undefined) node.sharedKey = props.sharedKey;
-        if (props.dayMeta !== undefined) node.dayMeta = props.dayMeta;
-        if (props.dayMetaResolver !== undefined)
-          node.dayMetaResolver = props.dayMetaResolver;
-        if (props.holidays !== undefined) node.holidays = props.holidays;
-        if (props.holidayProvider !== undefined)
-          node.holidayProvider = props.holidayProvider;
-        if (props.holidayDisplay !== undefined)
-          node.holidayDisplay = props.holidayDisplay;
-        if (props.disableHolidays !== undefined)
-          node.disableHolidays = props.disableHolidays;
-        if (props.dayCategories !== undefined)
-          node.dayCategories = props.dayCategories;
-        if (props.showLegend !== undefined) node.showLegend = props.showLegend;
-        if (props.legendPosition !== undefined)
-          node.legendPosition = props.legendPosition;
-        if (props.dayTooltip !== undefined) node.dayTooltip = props.dayTooltip;
-        if (props.tooltipDelay !== undefined)
-          node.tooltipDelay = props.tooltipDelay;
-        if (props.tooltipTemplate !== undefined)
-          node.tooltipTemplate = props.tooltipTemplate;
-        if (props.tooltipLoader !== undefined)
-          node.tooltipLoader = props.tooltipLoader;
-        if (props.annotationAnnouncement !== undefined)
-          node.annotationAnnouncement = props.annotationAnnouncement;
-        if (props.monthCaptionTemplate !== undefined)
-          node.monthCaptionTemplate = props.monthCaptionTemplate;
-        if (props.monthFooterTemplate !== undefined)
-          node.monthFooterTemplate = props.monthFooterTemplate;
-        if (props.weekdayHeaderTemplate !== undefined)
-          node.weekdayHeaderTemplate = props.weekdayHeaderTemplate;
-        if (props.footerTemplate !== undefined)
-          node.footerTemplate = props.footerTemplate;
-        if (props.heatmap !== undefined) node.heatmap = props.heatmap;
-        if (props.annotationPlacement !== undefined)
-          node.annotationPlacement = props.annotationPlacement;
-        if (props.dayMetaLoader !== undefined)
-          node.dayMetaLoader = props.dayMetaLoader;
-        if (props.metaLoadingDisplay !== undefined)
-          node.metaLoadingDisplay = props.metaLoadingDisplay;
-        if (props.initialFocus !== undefined)
-          node.initialFocus = props.initialFocus;
-        if (props.focusOnOpen !== undefined)
-          node.focusOnOpen = props.focusOnOpen;
-        if (props.showKeyboardPreview !== undefined)
-          node.showKeyboardPreview = props.showKeyboardPreview;
-        if (props.escapeBehavior !== undefined)
-          node.escapeBehavior = props.escapeBehavior;
-        if (props.crossOffset !== undefined)
-          node.crossOffset = props.crossOffset;
-        if (props.disablePortal !== undefined)
-          node.disablePortal = props.disablePortal;
-        if (props.positionStrategy !== undefined)
-          node.positionStrategy = props.positionStrategy;
-        if (props.repositionOnResize !== undefined)
-          node.repositionOnResize = props.repositionOnResize;
-        if (props.layerZIndex !== undefined)
-          node.layerZIndex = props.layerZIndex;
-        if (props.confirmDiscard !== undefined)
-          node.confirmDiscard = props.confirmDiscard;
-        if (props.mountStrategy !== undefined)
-          node.mountStrategy = props.mountStrategy;
-        if (props.dayRenderKey !== undefined)
-          node.dayRenderKey = props.dayRenderKey;
-        if (props.startName !== undefined) node.startName = props.startName;
-        if (props.endName !== undefined) node.endName = props.endName;
-        if (props.keywordTokens !== undefined)
-          node.keywordTokens = props.keywordTokens;
-        if (props.historyLimit !== undefined)
-          node.historyLimit = props.historyLimit;
-        if (props.shiftExtend !== undefined)
-          node.shiftExtend = props.shiftExtend;
-        if (props.sanitizeInput !== undefined)
-          node.sanitizeInput = props.sanitizeInput;
-        if (props.ambiguityMode !== undefined)
-          node.ambiguityMode = props.ambiguityMode;
-        if (props.iconMirror !== undefined) node.iconMirror = props.iconMirror;
-        if (props.todayTimeZone !== undefined)
-          node.todayTimeZone = props.todayTimeZone;
-        if (props.haptics !== undefined) node.haptics = props.haptics;
-        if (props.restoreFocus !== undefined)
-          node.restoreFocus = props.restoreFocus;
-        if (props.dayDescriptionFormatter !== undefined)
-          node.dayDescriptionFormatter = props.dayDescriptionFormatter;
-        if (props.inRangeLabel !== undefined)
-          node.inRangeLabel = props.inRangeLabel;
-        if (props.contrast !== undefined) node.contrast = props.contrast;
-        if (props.touchTargetMode !== undefined)
-          node.touchTargetMode = props.touchTargetMode;
-        if (props.previewDescriptionTemplate !== undefined)
-          node.previewDescriptionTemplate = props.previewDescriptionTemplate;
-        if (props.adjustMode !== undefined) node.adjustMode = props.adjustMode;
-        if (props.shiftExtendMode !== undefined)
-          node.shiftExtendMode = props.shiftExtendMode;
-        if (props.edgeDrag !== undefined) node.edgeDrag = props.edgeDrag;
-        if (props.rangeAnnouncements !== undefined)
-          node.rangeAnnouncements = props.rangeAnnouncements;
-        if (props.formatAnnouncement !== undefined)
-          node.formatAnnouncement = props.formatAnnouncement;
-        if (props.reselectMode !== undefined)
-          node.reselectMode = props.reselectMode;
-        if (props.activeEdgeAdvance !== undefined)
-          node.activeEdgeAdvance = props.activeEdgeAdvance;
-        if (props.closeOnComplete !== undefined)
-          node.closeOnComplete = props.closeOnComplete;
-        if (props.allowOpenStart !== undefined)
-          node.allowOpenStart = props.allowOpenStart;
-        if (props.incompleteOnClose !== undefined)
-          node.incompleteOnClose = props.incompleteOnClose;
-        if (props.stampEvents !== undefined)
-          node.stampEvents = props.stampEvents;
-        if (props.exclusiveEnd !== undefined)
-          node.exclusiveEnd = props.exclusiveEnd;
-        if (props.showRangeEnds !== undefined)
-          node.showRangeEnds = props.showRangeEnds;
-        if (props.noSameDay !== undefined) node.noSameDay = props.noSameDay;
-        if (props.shiftOnSelect !== undefined)
-          node.shiftOnSelect = props.shiftOnSelect;
-        if (props.scrollMode !== undefined) node.scrollMode = props.scrollMode;
-        if (props.scrollMonths !== undefined)
-          node.scrollMonths = props.scrollMonths;
-        if (props.virtualize !== undefined) node.virtualize = props.virtualize;
-        if (props.overscanMonths !== undefined)
-          node.overscanMonths = props.overscanMonths;
-        if (props.infiniteScroll !== undefined)
-          node.infiniteScroll = props.infiniteScroll;
-        if (props.stickyMonthHeaders !== undefined)
-          node.stickyMonthHeaders = props.stickyMonthHeaders;
-        if (props.scrollBehavior !== undefined)
-          node.scrollBehavior = props.scrollBehavior;
-        if (props.rangeMonths !== undefined)
-          node.rangeMonths = props.rangeMonths;
-        if (props.numberOfMonths !== undefined)
-          node.numberOfMonths = props.numberOfMonths;
-        if (props.panelOrientation !== undefined)
-          node.panelOrientation = props.panelOrientation;
-        if (props.responsiveBreakpoint !== undefined)
-          node.responsiveBreakpoint = props.responsiveBreakpoint;
-        if (props.panelGap !== undefined) node.panelGap = props.panelGap;
-        if (props.navigationStep !== undefined)
-          node.navigationStep = props.navigationStep;
-        if (props.pagedNavigation !== undefined)
-          node.pagedNavigation = props.pagedNavigation;
-        if (props.showFastJump !== undefined)
-          node.showFastJump = props.showFastJump;
-        if (props.fastJumpStep !== undefined)
-          node.fastJumpStep = props.fastJumpStep;
-        if (props.monthDropdown !== undefined)
-          node.monthDropdown = props.monthDropdown;
-        if (props.yearDropdown !== undefined)
-          node.yearDropdown = props.yearDropdown;
-        if (props.yearRange !== undefined) node.yearRange = props.yearRange;
-        if (props.yearOrder !== undefined) node.yearOrder = props.yearOrder;
-        if (props.rangeSummary !== undefined)
-          node.rangeSummary = props.rangeSummary;
-        if (props.rangeValidator !== undefined)
-          node.rangeValidator = props.rangeValidator;
-        if (props.rangeTimes !== undefined) node.rangeTimes = props.rangeTimes;
-        if (props.defaultStartTime !== undefined)
-          node.defaultStartTime = props.defaultStartTime;
-        if (props.defaultEndTime !== undefined)
-          node.defaultEndTime = props.defaultEndTime;
-        if (props.rangeInputs !== undefined)
-          node.rangeInputs = props.rangeInputs;
-        if (props.disabledDates !== undefined)
-          node.disabledDates = props.disabledDates;
-        if (props.disabledWeekdays !== undefined)
-          node.disabledWeekdays = props.disabledWeekdays;
-        if (props.disabledRanges !== undefined)
-          node.disabledRanges = props.disabledRanges;
-        if (props.isDateDisabled !== undefined)
-          node.isDateDisabled = props.isDateDisabled;
-        if (props.loadUnavailable !== undefined)
-          node.loadUnavailable = props.loadUnavailable;
-        if (props.validators !== undefined) node.validators = props.validators;
-        if (props.asyncValidator !== undefined)
-          node.asyncValidator = props.asyncValidator;
-        if (props.errorMessages !== undefined)
-          node.errorMessages = props.errorMessages;
-        if (props.showValidationOn !== undefined)
-          node.showValidationOn = props.showValidationOn;
-        if (props.serializeForm !== undefined)
-          node.serializeForm = props.serializeForm;
-        if (props.keyBindings !== undefined)
-          node.keyBindings = props.keyBindings;
-        if (props.typeToJump !== undefined) node.typeToJump = props.typeToJump;
-        if (props.shortcutHelp !== undefined)
-          node.shortcutHelp = props.shortcutHelp;
-        if (props.showTodayButton !== undefined)
-          node.showTodayButton = props.showTodayButton;
-        if (props.showClearButton !== undefined)
-          node.showClearButton = props.showClearButton;
-        if (props.selection !== undefined) node.selection = props.selection;
-        if (props.selectedDates !== undefined)
-          node.selectedDates = props.selectedDates;
         if (props.defaultSelectedDates !== undefined)
           node.defaultSelectedDates = props.defaultSelectedDates;
         if (props.selectionOrder !== undefined)
@@ -3370,6 +2506,870 @@ export const WarDateTimePicker = defineComponent({
           node.backButtonCloses = props.backButtonCloses;
         if (props.mobileOverrides !== undefined)
           node.mobileOverrides = props.mobileOverrides;
+        if (props.shiftExtendMode !== undefined)
+          node.shiftExtendMode = props.shiftExtendMode;
+        if (props.edgeDrag !== undefined) node.edgeDrag = props.edgeDrag;
+        if (props.rangeAnnouncements !== undefined)
+          node.rangeAnnouncements = props.rangeAnnouncements;
+        if (props.formatAnnouncement !== undefined)
+          node.formatAnnouncement = props.formatAnnouncement;
+        if (props.reselectMode !== undefined)
+          node.reselectMode = props.reselectMode;
+        if (props.activeEdgeAdvance !== undefined)
+          node.activeEdgeAdvance = props.activeEdgeAdvance;
+        if (props.closeOnComplete !== undefined)
+          node.closeOnComplete = props.closeOnComplete;
+        if (props.allowOpenStart !== undefined)
+          node.allowOpenStart = props.allowOpenStart;
+        if (props.incompleteOnClose !== undefined)
+          node.incompleteOnClose = props.incompleteOnClose;
+        if (props.stampEvents !== undefined)
+          node.stampEvents = props.stampEvents;
+        if (props.exclusiveEnd !== undefined)
+          node.exclusiveEnd = props.exclusiveEnd;
+        if (props.showRangeEnds !== undefined)
+          node.showRangeEnds = props.showRangeEnds;
+        if (props.noSameDay !== undefined) node.noSameDay = props.noSameDay;
+        if (props.shiftOnSelect !== undefined)
+          node.shiftOnSelect = props.shiftOnSelect;
+        if (props.scrollMode !== undefined) node.scrollMode = props.scrollMode;
+        if (props.scrollMonths !== undefined)
+          node.scrollMonths = props.scrollMonths;
+        if (props.virtualize !== undefined) node.virtualize = props.virtualize;
+        if (props.overscanMonths !== undefined)
+          node.overscanMonths = props.overscanMonths;
+        if (props.infiniteScroll !== undefined)
+          node.infiniteScroll = props.infiniteScroll;
+        if (props.stickyMonthHeaders !== undefined)
+          node.stickyMonthHeaders = props.stickyMonthHeaders;
+        if (props.scrollBehavior !== undefined)
+          node.scrollBehavior = props.scrollBehavior;
+        if (props.rangeMonths !== undefined)
+          node.rangeMonths = props.rangeMonths;
+        if (props.numberOfMonths !== undefined)
+          node.numberOfMonths = props.numberOfMonths;
+        if (props.panelOrientation !== undefined)
+          node.panelOrientation = props.panelOrientation;
+        if (props.responsiveBreakpoint !== undefined)
+          node.responsiveBreakpoint = props.responsiveBreakpoint;
+        if (props.panelGap !== undefined) node.panelGap = props.panelGap;
+        if (props.navigationStep !== undefined)
+          node.navigationStep = props.navigationStep;
+        if (props.pagedNavigation !== undefined)
+          node.pagedNavigation = props.pagedNavigation;
+        if (props.showFastJump !== undefined)
+          node.showFastJump = props.showFastJump;
+        if (props.fastJumpStep !== undefined)
+          node.fastJumpStep = props.fastJumpStep;
+        if (props.monthDropdown !== undefined)
+          node.monthDropdown = props.monthDropdown;
+        if (props.yearDropdown !== undefined)
+          node.yearDropdown = props.yearDropdown;
+        if (props.yearRange !== undefined) node.yearRange = props.yearRange;
+        if (props.yearOrder !== undefined) node.yearOrder = props.yearOrder;
+        if (props.rangeSummary !== undefined)
+          node.rangeSummary = props.rangeSummary;
+        if (props.rangeValidator !== undefined)
+          node.rangeValidator = props.rangeValidator;
+        if (props.rangeTimes !== undefined) node.rangeTimes = props.rangeTimes;
+        if (props.defaultStartTime !== undefined)
+          node.defaultStartTime = props.defaultStartTime;
+        if (props.defaultEndTime !== undefined)
+          node.defaultEndTime = props.defaultEndTime;
+        if (props.rangeInputs !== undefined)
+          node.rangeInputs = props.rangeInputs;
+        if (props.disabledDates !== undefined)
+          node.disabledDates = props.disabledDates;
+        if (props.disabledWeekdays !== undefined)
+          node.disabledWeekdays = props.disabledWeekdays;
+        if (props.disabledRanges !== undefined)
+          node.disabledRanges = props.disabledRanges;
+        if (props.isDateDisabled !== undefined)
+          node.isDateDisabled = props.isDateDisabled;
+        if (props.loadUnavailable !== undefined)
+          node.loadUnavailable = props.loadUnavailable;
+        if (props.validators !== undefined) node.validators = props.validators;
+        if (props.asyncValidator !== undefined)
+          node.asyncValidator = props.asyncValidator;
+        if (props.errorMessages !== undefined)
+          node.errorMessages = props.errorMessages;
+        if (props.showValidationOn !== undefined)
+          node.showValidationOn = props.showValidationOn;
+        if (props.serializeForm !== undefined)
+          node.serializeForm = props.serializeForm;
+        if (props.keyBindings !== undefined)
+          node.keyBindings = props.keyBindings;
+        if (props.typeToJump !== undefined) node.typeToJump = props.typeToJump;
+        if (props.shortcutHelp !== undefined)
+          node.shortcutHelp = props.shortcutHelp;
+        if (props.showTodayButton !== undefined)
+          node.showTodayButton = props.showTodayButton;
+        if (props.showClearButton !== undefined)
+          node.showClearButton = props.showClearButton;
+        if (props.selection !== undefined) node.selection = props.selection;
+        if (props.selectedDates !== undefined)
+          node.selectedDates = props.selectedDates;
+        if (props.showCompareToggle !== undefined)
+          node.showCompareToggle = props.showCompareToggle;
+        if (props.multipleRanges !== undefined)
+          node.multipleRanges = props.multipleRanges;
+        if (props.maxRanges !== undefined) node.maxRanges = props.maxRanges;
+        if (props.rangeOverlapPolicy !== undefined)
+          node.rangeOverlapPolicy = props.rangeOverlapPolicy;
+        if (props.ranges !== undefined) node.ranges = props.ranges;
+        if (props.rangePatterns !== undefined)
+          node.rangePatterns = props.rangePatterns;
+        if (props.combinedApply !== undefined)
+          node.combinedApply = props.combinedApply;
+        if (props.sharedKey !== undefined) node.sharedKey = props.sharedKey;
+        if (props.dayMeta !== undefined) node.dayMeta = props.dayMeta;
+        if (props.dayMetaResolver !== undefined)
+          node.dayMetaResolver = props.dayMetaResolver;
+        if (props.holidays !== undefined) node.holidays = props.holidays;
+        if (props.holidayProvider !== undefined)
+          node.holidayProvider = props.holidayProvider;
+        if (props.holidayDisplay !== undefined)
+          node.holidayDisplay = props.holidayDisplay;
+        if (props.disableHolidays !== undefined)
+          node.disableHolidays = props.disableHolidays;
+        if (props.dayCategories !== undefined)
+          node.dayCategories = props.dayCategories;
+        if (props.showLegend !== undefined) node.showLegend = props.showLegend;
+        if (props.legendPosition !== undefined)
+          node.legendPosition = props.legendPosition;
+        if (props.dayTooltip !== undefined) node.dayTooltip = props.dayTooltip;
+        if (props.tooltipDelay !== undefined)
+          node.tooltipDelay = props.tooltipDelay;
+        if (props.tooltipTemplate !== undefined)
+          node.tooltipTemplate = props.tooltipTemplate;
+        if (props.tooltipLoader !== undefined)
+          node.tooltipLoader = props.tooltipLoader;
+        if (props.annotationAnnouncement !== undefined)
+          node.annotationAnnouncement = props.annotationAnnouncement;
+        if (props.monthCaptionTemplate !== undefined)
+          node.monthCaptionTemplate = props.monthCaptionTemplate;
+        if (props.monthFooterTemplate !== undefined)
+          node.monthFooterTemplate = props.monthFooterTemplate;
+        if (props.weekdayHeaderTemplate !== undefined)
+          node.weekdayHeaderTemplate = props.weekdayHeaderTemplate;
+        if (props.footerTemplate !== undefined)
+          node.footerTemplate = props.footerTemplate;
+        if (props.heatmap !== undefined) node.heatmap = props.heatmap;
+        if (props.annotationPlacement !== undefined)
+          node.annotationPlacement = props.annotationPlacement;
+        if (props.dayMetaLoader !== undefined)
+          node.dayMetaLoader = props.dayMetaLoader;
+        if (props.metaLoadingDisplay !== undefined)
+          node.metaLoadingDisplay = props.metaLoadingDisplay;
+        if (props.initialFocus !== undefined)
+          node.initialFocus = props.initialFocus;
+        if (props.focusOnOpen !== undefined)
+          node.focusOnOpen = props.focusOnOpen;
+        if (props.showKeyboardPreview !== undefined)
+          node.showKeyboardPreview = props.showKeyboardPreview;
+        if (props.escapeBehavior !== undefined)
+          node.escapeBehavior = props.escapeBehavior;
+        if (props.crossOffset !== undefined)
+          node.crossOffset = props.crossOffset;
+        if (props.disablePortal !== undefined)
+          node.disablePortal = props.disablePortal;
+        if (props.positionStrategy !== undefined)
+          node.positionStrategy = props.positionStrategy;
+        if (props.repositionOnResize !== undefined)
+          node.repositionOnResize = props.repositionOnResize;
+        if (props.layerZIndex !== undefined)
+          node.layerZIndex = props.layerZIndex;
+        if (props.confirmDiscard !== undefined)
+          node.confirmDiscard = props.confirmDiscard;
+        if (props.mountStrategy !== undefined)
+          node.mountStrategy = props.mountStrategy;
+        if (props.dayRenderKey !== undefined)
+          node.dayRenderKey = props.dayRenderKey;
+        if (props.startName !== undefined) node.startName = props.startName;
+        if (props.endName !== undefined) node.endName = props.endName;
+        if (props.keywordTokens !== undefined)
+          node.keywordTokens = props.keywordTokens;
+        if (props.historyLimit !== undefined)
+          node.historyLimit = props.historyLimit;
+        if (props.shiftExtend !== undefined)
+          node.shiftExtend = props.shiftExtend;
+        if (props.sanitizeInput !== undefined)
+          node.sanitizeInput = props.sanitizeInput;
+        if (props.ambiguityMode !== undefined)
+          node.ambiguityMode = props.ambiguityMode;
+        if (props.iconMirror !== undefined) node.iconMirror = props.iconMirror;
+        if (props.todayTimeZone !== undefined)
+          node.todayTimeZone = props.todayTimeZone;
+        if (props.haptics !== undefined) node.haptics = props.haptics;
+        if (props.restoreFocus !== undefined)
+          node.restoreFocus = props.restoreFocus;
+        if (props.dayDescriptionFormatter !== undefined)
+          node.dayDescriptionFormatter = props.dayDescriptionFormatter;
+        if (props.inRangeLabel !== undefined)
+          node.inRangeLabel = props.inRangeLabel;
+        if (props.contrast !== undefined) node.contrast = props.contrast;
+        if (props.touchTargetMode !== undefined)
+          node.touchTargetMode = props.touchTargetMode;
+        if (props.previewDescriptionTemplate !== undefined)
+          node.previewDescriptionTemplate = props.previewDescriptionTemplate;
+        if (props.adjustMode !== undefined) node.adjustMode = props.adjustMode;
+        if (props.positionTarget !== undefined)
+          node.positionTarget = props.positionTarget;
+        if (props.resizeBehavior !== undefined)
+          node.resizeBehavior = props.resizeBehavior;
+        if (props.reversePolicy !== undefined)
+          node.reversePolicy = props.reversePolicy;
+        if (props.valueShape !== undefined) node.valueShape = props.valueShape;
+        if (props.endBoundary !== undefined)
+          node.endBoundary = props.endBoundary;
+        if (props.rangeAdapter !== undefined)
+          node.rangeAdapter = props.rangeAdapter;
+        if (props.formatRangeValue !== undefined)
+          node.formatRangeValue = props.formatRangeValue;
+        if (props.parseRangeValue !== undefined)
+          node.parseRangeValue = props.parseRangeValue;
+        if (props.touchDragDelay !== undefined)
+          node.touchDragDelay = props.touchDragDelay;
+        if (props.autoNavigateDelay !== undefined)
+          node.autoNavigateDelay = props.autoNavigateDelay;
+        if (props.navigationAnimation !== undefined)
+          node.navigationAnimation = props.navigationAnimation;
+        if (props.rangeGranularity !== undefined)
+          node.rangeGranularity = props.rangeGranularity;
+        if (props.customPeriods !== undefined)
+          node.customPeriods = props.customPeriods;
+        if (props.retailCalendar !== undefined)
+          node.retailCalendar = props.retailCalendar;
+        if (props.singlePeriod !== undefined)
+          node.singlePeriod = props.singlePeriod;
+        if (props.minPeriods !== undefined) node.minPeriods = props.minPeriods;
+        if (props.maxPeriods !== undefined) node.maxPeriods = props.maxPeriods;
+        if (props.showRangeTime !== undefined)
+          node.showRangeTime = props.showRangeTime;
+        if (props.startTimeEnabled !== undefined)
+          node.startTimeEnabled = props.startTimeEnabled;
+        if (props.endTimeEnabled !== undefined)
+          node.endTimeEnabled = props.endTimeEnabled;
+        if (props.timeRequired !== undefined)
+          node.timeRequired = props.timeRequired;
+        if (props.rangeTimePrecision !== undefined)
+          node.rangeTimePrecision = props.rangeTimePrecision;
+        if (props.rangeTimeLayout !== undefined)
+          node.rangeTimeLayout = props.rangeTimeLayout;
+        if (props.allDay !== undefined) node.allDay = props.allDay;
+        if (props.showAllDayToggle !== undefined)
+          node.showAllDayToggle = props.showAllDayToggle;
+        if (props.rangeMinTime !== undefined)
+          node.rangeMinTime = props.rangeMinTime;
+        if (props.rangeMaxTime !== undefined)
+          node.rangeMaxTime = props.rangeMaxTime;
+        if (props.showDuration !== undefined)
+          node.showDuration = props.showDuration;
+        if (props.rangeTimeOnly !== undefined)
+          node.rangeTimeOnly = props.rangeTimeOnly;
+        if (props.showTimeZoneLabel !== undefined)
+          node.showTimeZoneLabel = props.showTimeZoneLabel;
+        if (props.dstGapPolicy !== undefined)
+          node.dstGapPolicy = props.dstGapPolicy;
+        if (props.disabledRangeTime !== undefined)
+          node.disabledRangeTime = props.disabledRangeTime;
+        if (props.timePresets !== undefined)
+          node.timePresets = props.timePresets;
+        if (props.nowTime !== undefined) node.nowTime = props.nowTime;
+        if (props.minRelative !== undefined)
+          node.minRelative = props.minRelative;
+        if (props.maxRelative !== undefined)
+          node.maxRelative = props.maxRelative;
+        if (props.spanExcludesDisabled !== undefined)
+          node.spanExcludesDisabled = props.spanExcludesDisabled;
+        if (props.minSpanFor !== undefined) node.minSpanFor = props.minSpanFor;
+        if (props.maxSpanFor !== undefined) node.maxSpanFor = props.maxSpanFor;
+        if (props.validateOn !== undefined) node.validateOn = props.validateOn;
+        if (props.errorDisplay !== undefined)
+          node.errorDisplay = props.errorDisplay;
+        if (props.messageResolver !== undefined)
+          node.messageResolver = props.messageResolver;
+        if (props.skipDisabledOnArrow !== undefined)
+          node.skipDisabledOnArrow = props.skipDisabledOnArrow;
+        if (props.presetInvalidBehavior !== undefined)
+          node.presetInvalidBehavior = props.presetInvalidBehavior;
+        if (props.presetPlacement !== undefined)
+          node.presetPlacement = props.presetPlacement;
+        if (props.presetBreakpoint !== undefined)
+          node.presetBreakpoint = props.presetBreakpoint;
+        if (props.presetDropdownLabel !== undefined)
+          node.presetDropdownLabel = props.presetDropdownLabel;
+        if (props.presetPreview !== undefined)
+          node.presetPreview = props.presetPreview;
+        if (props.presetTemplate !== undefined)
+          node.presetTemplate = props.presetTemplate;
+        if (props.recentPresets !== undefined)
+          node.recentPresets = props.recentPresets;
+        if (props.recentLimit !== undefined)
+          node.recentLimit = props.recentLimit;
+        if (props.pinnablePresets !== undefined)
+          node.pinnablePresets = props.pinnablePresets;
+        if (props.presetStorage !== undefined)
+          node.presetStorage = props.presetStorage;
+        if (props.compareEnabled !== undefined)
+          node.compareEnabled = props.compareEnabled;
+        if (props.compareMode !== undefined)
+          node.compareMode = props.compareMode;
+        if (props.compareValue !== undefined)
+          node.compareValue = props.compareValue;
+        if (props.compareLockLength !== undefined)
+          node.compareLockLength = props.compareLockLength;
+        if (props.compareResolver !== undefined)
+          node.compareResolver = props.compareResolver;
+        if (props.clockInputMode !== undefined)
+          node.clockInputMode = props.clockInputMode;
+        if (props.clockAriaLabel !== undefined)
+          node.clockAriaLabel = props.clockAriaLabel;
+        if (props.showSteppers !== undefined)
+          node.showSteppers = props.showSteppers;
+        if (props.pointerCommit !== undefined)
+          node.pointerCommit = props.pointerCommit;
+        if (props.pointerCancel !== undefined)
+          node.pointerCancel = props.pointerCancel;
+        if (props.dialHitRadius !== undefined)
+          node.dialHitRadius = props.dialHitRadius;
+        if (props.targetSize !== undefined) node.targetSize = props.targetSize;
+        if (props.scrollPadding !== undefined)
+          node.scrollPadding = props.scrollPadding;
+        if (props.popupCollision !== undefined)
+          node.popupCollision = props.popupCollision;
+        if (props.forcedColorsAdjust !== undefined)
+          node.forcedColorsAdjust = props.forcedColorsAdjust;
+        if (props.highContrastTheme !== undefined)
+          node.highContrastTheme = props.highContrastTheme;
+        if (props.stateIndicators !== undefined)
+          node.stateIndicators = props.stateIndicators;
+        if (props.showCurrentTimeMarker !== undefined)
+          node.showCurrentTimeMarker = props.showCurrentTimeMarker;
+        if (props.popupLayout !== undefined)
+          node.popupLayout = props.popupLayout;
+        if (props.segmentDirection !== undefined)
+          node.segmentDirection = props.segmentDirection;
+        if (props.dayPeriodLabels !== undefined)
+          node.dayPeriodLabels = props.dayPeriodLabels;
+        if (props.segmentNavigation !== undefined)
+          node.segmentNavigation = props.segmentNavigation;
+        if (props.selectOnFocus !== undefined)
+          node.selectOnFocus = props.selectOnFocus;
+        if (props.columnOrder !== undefined)
+          node.columnOrder = props.columnOrder;
+        if (props.icons !== undefined) node.icons = props.icons;
+        if (props.renderActionBar !== undefined)
+          node.renderActionBar = props.renderActionBar;
+        if (props.showColumnHeaders !== undefined)
+          node.showColumnHeaders = props.showColumnHeaders;
+        if (props.columnLabels !== undefined)
+          node.columnLabels = props.columnLabels;
+        if (props.showTriggerIcon !== undefined)
+          node.showTriggerIcon = props.showTriggerIcon;
+        if (props.triggerAriaLabel !== undefined)
+          node.triggerAriaLabel = props.triggerAriaLabel;
+        if (props.focusTrap !== undefined) node.focusTrap = props.focusTrap;
+        if (props.whenAnchorHidden !== undefined)
+          node.whenAnchorHidden = props.whenAnchorHidden;
+        if (props.editorMode !== undefined) node.editorMode = props.editorMode;
+        if (props.commitOnTab !== undefined)
+          node.commitOnTab = props.commitOnTab;
+        if (props.escapeAction !== undefined)
+          node.escapeAction = props.escapeAction;
+        if (props.openOnEditStart !== undefined)
+          node.openOnEditStart = props.openOnEditStart;
+        if (props.mapErrors !== undefined) node.mapErrors = props.mapErrors;
+        if (props.textDir !== undefined) node.textDir = props.textDir;
+        if (props.weekStrip !== undefined) node.weekStrip = props.weekStrip;
+        if (props.focusRingWidth !== undefined)
+          node.focusRingWidth = props.focusRingWidth;
+        if (props.focusRingOffset !== undefined)
+          node.focusRingOffset = props.focusRingOffset;
+        if (props.highContrast !== undefined)
+          node.highContrast = props.highContrast;
+        if (props.directionSource !== undefined)
+          node.directionSource = props.directionSource;
+        if (props.observeDirection !== undefined)
+          node.observeDirection = props.observeDirection;
+        if (props.bidiIsolation !== undefined)
+          node.bidiIsolation = props.bidiIsolation;
+        if (props.inputDir !== undefined) node.inputDir = props.inputDir;
+        if (props.comparison !== undefined) node.comparison = props.comparison;
+        if (props.comparisonMode !== undefined)
+          node.comparisonMode = props.comparisonMode;
+        if (props.comparisonAlign !== undefined)
+          node.comparisonAlign = props.comparisonAlign;
+        if (props.comparisonValue !== undefined)
+          node.comparisonValue = props.comparisonValue;
+        if (props.comparisonLabel !== undefined)
+          node.comparisonLabel = props.comparisonLabel;
+        if (props.comparisonInputLayout !== undefined)
+          node.comparisonInputLayout = props.comparisonInputLayout;
+        if (props.comparisonSeparator !== undefined)
+          node.comparisonSeparator = props.comparisonSeparator;
+        if (props.backdrop !== undefined) node.backdrop = props.backdrop;
+        if (props.closeOnBackdropClick !== undefined)
+          node.closeOnBackdropClick = props.closeOnBackdropClick;
+        if (props.zIndex !== undefined) node.zIndex = props.zIndex;
+        if (props.showArrow !== undefined) node.showArrow = props.showArrow;
+        if (props.arrowSize !== undefined) node.arrowSize = props.arrowSize;
+        if (props.maxPopupHeight !== undefined)
+          node.maxPopupHeight = props.maxPopupHeight;
+        if (props.announce !== undefined) node.announce = props.announce;
+        if (props.announcementMessages !== undefined)
+          node.announcementMessages = props.announcementMessages;
+        if (props.liveRegionPoliteness !== undefined)
+          node.liveRegionPoliteness = props.liveRegionPoliteness;
+        if (props.announceVerbosity !== undefined)
+          node.announceVerbosity = props.announceVerbosity;
+        if (props.fiscalYearLabel !== undefined)
+          node.fiscalYearLabel = props.fiscalYearLabel;
+        if (props.ariaLabels !== undefined) node.ariaLabels = props.ariaLabels;
+        if (props.minTime !== undefined) node.minTime = props.minTime;
+        if (props.maxTime !== undefined) node.maxTime = props.maxTime;
+        if (props.minDateTime !== undefined)
+          node.minDateTime = props.minDateTime;
+        if (props.maxDateTime !== undefined)
+          node.maxDateTime = props.maxDateTime;
+        if (props.disabledTimes !== undefined)
+          node.disabledTimes = props.disabledTimes;
+        if (props.isTimeDisabled !== undefined)
+          node.isTimeDisabled = props.isTimeDisabled;
+        if (props.disablePast !== undefined)
+          node.disablePast = props.disablePast;
+        if (props.disableFuture !== undefined)
+          node.disableFuture = props.disableFuture;
+        if (props.enabledDates !== undefined)
+          node.enabledDates = props.enabledDates;
+        if (props.clampDisabled !== undefined)
+          node.clampDisabled = props.clampDisabled;
+        if (props.showDisabledReason !== undefined)
+          node.showDisabledReason = props.showDisabledReason;
+        if (props.shorthand !== undefined) node.shorthand = props.shorthand;
+        if (props.shorthands !== undefined) node.shorthands = props.shorthands;
+        if (props.formatStyle !== undefined)
+          node.formatStyle = props.formatStyle;
+        if (props.formatValue !== undefined)
+          node.formatValue = props.formatValue;
+        if (props.headerFormats !== undefined)
+          node.headerFormats = props.headerFormats;
+        if (props.zoneDisplay !== undefined)
+          node.zoneDisplay = props.zoneDisplay;
+        if (props.displayTimeZone !== undefined)
+          node.displayTimeZone = props.displayTimeZone;
+        if (props.valueTimeZone !== undefined)
+          node.valueTimeZone = props.valueTimeZone;
+        if (props.valueMode !== undefined) node.valueMode = props.valueMode;
+        if (props.timeZoneFallback !== undefined)
+          node.timeZoneFallback = props.timeZoneFallback;
+        if (props.showOffsetLabel !== undefined)
+          node.showOffsetLabel = props.showOffsetLabel;
+        if (props.offsetLabelFormat !== undefined)
+          node.offsetLabelFormat = props.offsetLabelFormat;
+        if (props.showZoneSelector !== undefined)
+          node.showZoneSelector = props.showZoneSelector;
+        if (props.zoneChoices !== undefined)
+          node.zoneChoices = props.zoneChoices;
+        if (props.zoneSearch !== undefined) node.zoneSearch = props.zoneSearch;
+        if (props.zoneGroupBy !== undefined)
+          node.zoneGroupBy = props.zoneGroupBy;
+        if (props.zoneLabelFormatter !== undefined)
+          node.zoneLabelFormatter = props.zoneLabelFormatter;
+        if (props.zoneChangePolicy !== undefined)
+          node.zoneChangePolicy = props.zoneChangePolicy;
+        if (props.gapPolicy !== undefined) node.gapPolicy = props.gapPolicy;
+        if (props.overlapPolicy !== undefined)
+          node.overlapPolicy = props.overlapPolicy;
+        if (props.preserveInboundFormat !== undefined)
+          node.preserveInboundFormat = props.preserveInboundFormat;
+        if (props.allowZoneInInput !== undefined)
+          node.allowZoneInInput = props.allowZoneInInput;
+        if (props.abbreviationMap !== undefined)
+          node.abbreviationMap = props.abbreviationMap;
+        if (props.timeZoneProvider !== undefined)
+          node.timeZoneProvider = props.timeZoneProvider;
+        if (props.offsetLabelRounding !== undefined)
+          node.offsetLabelRounding = props.offsetLabelRounding;
+        if (props.announceAdjustments !== undefined)
+          node.announceAdjustments = props.announceAdjustments;
+        if (props.announcementVerbosity !== undefined)
+          node.announcementVerbosity = props.announcementVerbosity;
+        if (props.zoneMessages !== undefined)
+          node.zoneMessages = props.zoneMessages;
+        if (props.parsePreview !== undefined)
+          node.parsePreview = props.parsePreview;
+        if (props.popupOffset !== undefined)
+          node.popupOffset = props.popupOffset;
+        if (props.keepOnOutside !== undefined)
+          node.keepOnOutside = props.keepOnOutside;
+        if (props.keepOnEscape !== undefined)
+          node.keepOnEscape = props.keepOnEscape;
+        if (props.outsideIgnore !== undefined)
+          node.outsideIgnore = props.outsideIgnore;
+        if (props.closeOnTabOut !== undefined)
+          node.closeOnTabOut = props.closeOnTabOut;
+        if (props.noReturnFocus !== undefined)
+          node.noReturnFocus = props.noReturnFocus;
+        if (props.scrollPolicy !== undefined)
+          node.scrollPolicy = props.scrollPolicy;
+        if (props.popupAnimation !== undefined)
+          node.popupAnimation = props.popupAnimation;
+        if (props.modalPopup !== undefined) node.modalPopup = props.modalPopup;
+        if (props.popupType !== undefined) node.popupType = props.popupType;
+        if (props.dialogLabel !== undefined)
+          node.dialogLabel = props.dialogLabel;
+        if (props.clockStep !== undefined) node.clockStep = props.clockStep;
+        if (props.clockView !== undefined) node.clockView = props.clockView;
+        if (props.autoSwitchView !== undefined)
+          node.autoSwitchView = props.autoSwitchView;
+        if (props.clockAccessibleMode !== undefined)
+          node.clockAccessibleMode = props.clockAccessibleMode;
+        if (props.showInputModeToggle !== undefined)
+          node.showInputModeToggle = props.showInputModeToggle;
+        if (props.meridiemLabels !== undefined)
+          node.meridiemLabels = props.meridiemLabels;
+        if (props.meridiemParseAliases !== undefined)
+          node.meridiemParseAliases = props.meridiemParseAliases;
+        if (props.meridiemPosition !== undefined)
+          node.meridiemPosition = props.meridiemPosition;
+        if (props.editFormat !== undefined) node.editFormat = props.editFormat;
+        if (props.parseAnyDigits !== undefined)
+          node.parseAnyDigits = props.parseAnyDigits;
+        if (props.nowFallback !== undefined)
+          node.nowFallback = props.nowFallback;
+        if (props.listInterval !== undefined)
+          node.listInterval = props.listInterval;
+        if (props.listStart !== undefined) node.listStart = props.listStart;
+        if (props.listEnd !== undefined) node.listEnd = props.listEnd;
+        if (props.durationFrom !== undefined)
+          node.durationFrom = props.durationFrom;
+        if (props.timePanelPosition !== undefined)
+          node.timePanelPosition = props.timePanelPosition;
+        if (props.showChips !== undefined) node.showChips = props.showChips;
+        if (props.chipLimit !== undefined) node.chipLimit = props.chipLimit;
+        if (props.chipText !== undefined) node.chipText = props.chipText;
+        if (props.autoAdvanceToTime !== undefined)
+          node.autoAdvanceToTime = props.autoAdvanceToTime;
+        if (props.showInput !== undefined) node.showInput = props.showInput;
+        if (props.mobilePresentation !== undefined)
+          node.mobilePresentation = props.mobilePresentation;
+        if (props.showModeSwitcher !== undefined)
+          node.showModeSwitcher = props.showModeSwitcher;
+        if (props.coerceOnModeChange !== undefined)
+          node.coerceOnModeChange = props.coerceOnModeChange;
+        if (props.allowTyping !== undefined)
+          node.allowTyping = props.allowTyping;
+        if (props.inputMode !== undefined) node.inputMode = props.inputMode;
+        if (props.formatHint !== undefined) node.formatHint = props.formatHint;
+        if (props.showFormatHint !== undefined)
+          node.showFormatHint = props.showFormatHint;
+        if (props.hintPosition !== undefined)
+          node.hintPosition = props.hintPosition;
+        if (props.clearButtonVisibility !== undefined)
+          node.clearButtonVisibility = props.clearButtonVisibility;
+        if (props.clearButtonLabel !== undefined)
+          node.clearButtonLabel = props.clearButtonLabel;
+        if (props.autoAdvance !== undefined)
+          node.autoAdvance = props.autoAdvance;
+        if (props.tabNavigatesSegments !== undefined)
+          node.tabNavigatesSegments = props.tabNavigatesSegments;
+        if (props.separatorAdvances !== undefined)
+          node.separatorAdvances = props.separatorAdvances;
+        if (props.segmentWrap !== undefined)
+          node.segmentWrap = props.segmentWrap;
+        if (props.pageStep !== undefined) node.pageStep = props.pageStep;
+        if (props.snapTypedToStep !== undefined)
+          node.snapTypedToStep = props.snapTypedToStep;
+        if (props.clearAllShortcut !== undefined)
+          node.clearAllShortcut = props.clearAllShortcut;
+        if (props.allowPartialOnBlur !== undefined)
+          node.allowPartialOnBlur = props.allowPartialOnBlur;
+        if (props.parseFormats !== undefined)
+          node.parseFormats = props.parseFormats;
+        if (props.parse !== undefined) node.parse = props.parse;
+        if (props.twoDigitYear !== undefined)
+          node.twoDigitYear = props.twoDigitYear;
+        if (props.twoDigitYearPivot !== undefined)
+          node.twoDigitYearPivot = props.twoDigitYearPivot;
+        if (props.yearWindow !== undefined) node.yearWindow = props.yearWindow;
+        if (props.pasteMode !== undefined) node.pasteMode = props.pasteMode;
+        if (props.inputEditable !== undefined)
+          node.inputEditable = props.inputEditable;
+        if (props.openOnInputClick !== undefined)
+          node.openOnInputClick = props.openOnInputClick;
+        if (props.openOnKey !== undefined) node.openOnKey = props.openOnKey;
+        if (props.commitTriggers !== undefined)
+          node.commitTriggers = props.commitTriggers;
+        if (props.invalidOnBlur !== undefined)
+          node.invalidOnBlur = props.invalidOnBlur;
+        if (props.errorMessage !== undefined)
+          node.errorMessage = props.errorMessage;
+        if (props.escapeReverts !== undefined)
+          node.escapeReverts = props.escapeReverts;
+        if (props.inputModeHint !== undefined)
+          node.inputModeHint = props.inputModeHint;
+        if (props.enterKeyHint !== undefined)
+          node.enterKeyHint = props.enterKeyHint;
+        if (props.autocomplete !== undefined)
+          node.autocomplete = props.autocomplete;
+        if (props.nowLabel !== undefined) node.nowLabel = props.nowLabel;
+        if (props.nowRounding !== undefined)
+          node.nowRounding = props.nowRounding;
+        if (props.timeView !== undefined) node.timeView = props.timeView;
+        if (props.disabledHours !== undefined)
+          node.disabledHours = props.disabledHours;
+        if (props.disabledMinutes !== undefined)
+          node.disabledMinutes = props.disabledMinutes;
+        if (props.disabledSeconds !== undefined)
+          node.disabledSeconds = props.disabledSeconds;
+        if (props.constraintPreset !== undefined)
+          node.constraintPreset = props.constraintPreset;
+        if (props.presetOverrides !== undefined)
+          node.presetOverrides = props.presetOverrides;
+        if (props.allowOvernight !== undefined)
+          node.allowOvernight = props.allowOvernight;
+        if (props.overnightListOrder !== undefined)
+          node.overnightListOrder = props.overnightListOrder;
+        if (props.timeValidators !== undefined)
+          node.timeValidators = props.timeValidators;
+        if (props.stopOnFirstError !== undefined)
+          node.stopOnFirstError = props.stopOnFirstError;
+        if (props.asyncTimeValidator !== undefined)
+          node.asyncTimeValidator = props.asyncTimeValidator;
+        if (props.asyncDebounce !== undefined)
+          node.asyncDebounce = props.asyncDebounce;
+        if (props.asyncFailure !== undefined)
+          node.asyncFailure = props.asyncFailure;
+        if (props.submitWhilePending !== undefined)
+          node.submitWhilePending = props.submitWhilePending;
+        if (props.linkedTo !== undefined) node.linkedTo = props.linkedTo;
+        if (props.minDuration !== undefined)
+          node.minDuration = props.minDuration;
+        if (props.maxDuration !== undefined)
+          node.maxDuration = props.maxDuration;
+        if (props.autoAdjustEnd !== undefined)
+          node.autoAdjustEnd = props.autoAdjustEnd;
+        if (props.relativeRefreshInterval !== undefined)
+          node.relativeRefreshInterval = props.relativeRefreshInterval;
+        if (props.disabledOptionMode !== undefined)
+          node.disabledOptionMode = props.disabledOptionMode;
+        if (props.emptyListMessage !== undefined)
+          node.emptyListMessage = props.emptyListMessage;
+        if (props.timeSelections !== undefined)
+          node.timeSelections = props.timeSelections;
+        if (props.timeMultiple !== undefined)
+          node.timeMultiple = props.timeMultiple;
+        if (props.slotRange !== undefined) node.slotRange = props.slotRange;
+        if (props.formatter !== undefined) node.formatter = props.formatter;
+        if (props.parser !== undefined) node.parser = props.parser;
+        if (props.timeViews !== undefined) node.timeViews = props.timeViews;
+        if (props.showViewToggle !== undefined)
+          node.showViewToggle = props.showViewToggle;
+        if (props.timeViewControlled !== undefined)
+          node.timeViewControlled = props.timeViewControlled;
+        if (props.renderSlot !== undefined) node.renderSlot = props.renderSlot;
+        if (props.slotClassName !== undefined)
+          node.slotClassName = props.slotClassName;
+        if (props.getOptionLabel !== undefined)
+          node.getOptionLabel = props.getOptionLabel;
+        if (props.slotMeta !== undefined) node.slotMeta = props.slotMeta;
+        if (props.typeaheadTimeout !== undefined)
+          node.typeaheadTimeout = props.typeaheadTimeout;
+        if (props.pageSize !== undefined) node.pageSize = props.pageSize;
+        if (props.wrapNavigation !== undefined)
+          node.wrapNavigation = props.wrapNavigation;
+        if (props.clockAutoAdvance !== undefined)
+          node.clockAutoAdvance = props.clockAutoAdvance;
+        if (props.clockInnerRing !== undefined)
+          node.clockInnerRing = props.clockInnerRing;
+        if (props.clockDrag !== undefined) node.clockDrag = props.clockDrag;
+        if (props.dragSnap !== undefined) node.dragSnap = props.dragSnap;
+        if (props.stepperRepeatDelay !== undefined)
+          node.stepperRepeatDelay = props.stepperRepeatDelay;
+        if (props.stepperRepeatRate !== undefined)
+          node.stepperRepeatRate = props.stepperRepeatRate;
+        if (props.stepperWrap !== undefined)
+          node.stepperWrap = props.stepperWrap;
+        if (props.stepperCarry !== undefined)
+          node.stepperCarry = props.stepperCarry;
+        if (props.nowTimeZone !== undefined)
+          node.nowTimeZone = props.nowTimeZone;
+        if (props.separator !== undefined) node.separator = props.separator;
+        if (props.parseSeparators !== undefined)
+          node.parseSeparators = props.parseSeparators;
+        if (props.flipStrategy !== undefined)
+          node.flipStrategy = props.flipStrategy;
+        if (props.shift !== undefined) node.shift = props.shift;
+        if (props.limitShift !== undefined) node.limitShift = props.limitShift;
+        if (props.collisionBoundary !== undefined)
+          node.collisionBoundary = props.collisionBoundary;
+        if (props.collisionPadding !== undefined)
+          node.collisionPadding = props.collisionPadding;
+        if (props.closeOnSelect !== undefined)
+          node.closeOnSelect = props.closeOnSelect;
+        if (props.startView !== undefined) node.startView = props.startView;
+        if (props.minView !== undefined) node.minView = props.minView;
+        if (props.maxView !== undefined) node.maxView = props.maxView;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.mobileBreakpoint !== undefined)
+          node.mobileBreakpoint = props.mobileBreakpoint;
+        if (props.mobileQuery !== undefined)
+          node.mobileQuery = props.mobileQuery;
+        if (props.useNativeOnMobile !== undefined)
+          node.useNativeOnMobile = props.useNativeOnMobile;
+        if (props.datetimeLayout !== undefined)
+          node.datetimeLayout = props.datetimeLayout;
+        if (props.allowedModes !== undefined)
+          node.allowedModes = props.allowedModes;
+        if (props.commitMode !== undefined) node.commitMode = props.commitMode;
+        if (props.weekNumbering !== undefined)
+          node.weekNumbering = props.weekNumbering;
+        if (props.showWeekNumbers !== undefined)
+          node.showWeekNumbers = props.showWeekNumbers;
+        if (props.viewDate !== undefined) node.viewDate = props.viewDate;
+        if (props.monthFormat !== undefined)
+          node.monthFormat = props.monthFormat;
+        if (props.monthValueAnchor !== undefined)
+          node.monthValueAnchor = props.monthValueAnchor;
+        if (props.yearValueAnchor !== undefined)
+          node.yearValueAnchor = props.yearValueAnchor;
+        if (props.decadeValueAnchor !== undefined)
+          node.decadeValueAnchor = props.decadeValueAnchor;
+        if (props.prevLabel !== undefined) node.prevLabel = props.prevLabel;
+        if (props.nextLabel !== undefined) node.nextLabel = props.nextLabel;
+        if (props.today !== undefined) node.today = props.today;
+        if (props.showTodayIndicator !== undefined)
+          node.showTodayIndicator = props.showTodayIndicator;
+        if (props.todayLabel !== undefined) node.todayLabel = props.todayLabel;
+        if (props.showAdjacentDays !== undefined)
+          node.showAdjacentDays = props.showAdjacentDays;
+        if (props.selectAdjacentDays !== undefined)
+          node.selectAdjacentDays = props.selectAdjacentDays;
+        if (props.navigateOnAdjacentSelect !== undefined)
+          node.navigateOnAdjacentSelect = props.navigateOnAdjacentSelect;
+        if (props.firstDayOfWeek !== undefined)
+          node.firstDayOfWeek = props.firstDayOfWeek;
+        if (props.weekInfoProvider !== undefined)
+          node.weekInfoProvider = props.weekInfoProvider;
+        if (props.weekdayFormat !== undefined)
+          node.weekdayFormat = props.weekdayFormat;
+        if (props.weekdayFormatter !== undefined)
+          node.weekdayFormatter = props.weekdayFormatter;
+        if (props.showWeekdayHeader !== undefined)
+          node.showWeekdayHeader = props.showWeekdayHeader;
+        if (props.fixedWeeks !== undefined) node.fixedWeeks = props.fixedWeeks;
+        if (props.weekNumberMode !== undefined)
+          node.weekNumberMode = props.weekNumberMode;
+        if (props.weekNumberHeaderLabel !== undefined)
+          node.weekNumberHeaderLabel = props.weekNumberHeaderLabel;
+        if (props.weekNumberFn !== undefined)
+          node.weekNumberFn = props.weekNumberFn;
+        if (props.selectWeekOnWeekNumberClick !== undefined)
+          node.selectWeekOnWeekNumberClick = props.selectWeekOnWeekNumberClick;
+        if (props.weekStartsOn !== undefined)
+          node.weekStartsOn = props.weekStartsOn;
+        if (props.minimalDaysInFirstWeek !== undefined)
+          node.minimalDaysInFirstWeek = props.minimalDaysInFirstWeek;
+        if (props.fiscalYearStartMonth !== undefined)
+          node.fiscalYearStartMonth = props.fiscalYearStartMonth;
+        if (props.yearsPerPage !== undefined)
+          node.yearsPerPage = props.yearsPerPage;
+        if (props.quarterLabelFormatter !== undefined)
+          node.quarterLabelFormatter = props.quarterLabelFormatter;
+        if (props.decadeLabelFormatter !== undefined)
+          node.decadeLabelFormatter = props.decadeLabelFormatter;
+        if (props.secondStep !== undefined) node.secondStep = props.secondStep;
+        if (props.hourStep !== undefined) node.hourStep = props.hourStep;
+        if (props.showMilliseconds !== undefined)
+          node.showMilliseconds = props.showMilliseconds;
+        if (props.millisecondStep !== undefined)
+          node.millisecondStep = props.millisecondStep;
+        if (props.stepRounding !== undefined)
+          node.stepRounding = props.stepRounding;
+        if (props.showNowButton !== undefined)
+          node.showNowButton = props.showNowButton;
+        if (props.value !== undefined) node.value = props.value;
+        if (props.defaultValue !== undefined)
+          node.defaultValue = props.defaultValue;
+        if (props.valueType !== undefined) node.valueType = props.valueType;
+        if (props.emitAs !== undefined) node.emitAs = props.emitAs;
+        if (props.mode !== undefined) node.mode = props.mode;
+        if (props.plainValues !== undefined)
+          node.plainValues = props.plainValues;
+        if (props.isoFormat !== undefined) node.isoFormat = props.isoFormat;
+        if (props.isoPrecision !== undefined)
+          node.isoPrecision = props.isoPrecision;
+        if (props.epochUnit !== undefined) node.epochUnit = props.epochUnit;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.overlap !== undefined) node.overlap = props.overlap;
+        if (props.precision !== undefined) node.precision = props.precision;
+        if (props.precisionMode !== undefined)
+          node.precisionMode = props.precisionMode;
+        if (props.minuteStep !== undefined) node.minuteStep = props.minuteStep;
+        if (props.min !== undefined) node.min = props.min;
+        if (props.max !== undefined) node.max = props.max;
+        if (props.outOfRange !== undefined) node.outOfRange = props.outOfRange;
+        if (props.commitOn !== undefined) node.commitOn = props.commitOn;
+        if (props.normalizeOnReceive !== undefined)
+          node.normalizeOnReceive = props.normalizeOnReceive;
+        if (props.adapter !== undefined) node.adapter = props.adapter;
+        if (props.parseValue !== undefined) node.parseValue = props.parseValue;
+        if (props.valueFormat !== undefined)
+          node.valueFormat = props.valueFormat;
+        if (props.openOnFocus !== undefined)
+          node.openOnFocus = props.openOnFocus;
+        if (props.mask !== undefined) node.mask = props.mask;
+        if (props.lenient !== undefined) node.lenient = props.lenient;
+        if (props.partialDateCompletion !== undefined)
+          node.partialDateCompletion = props.partialDateCompletion;
+        if (props.serializeValue !== undefined)
+          node.serializeValue = props.serializeValue;
+        if (props.referenceDate !== undefined)
+          node.referenceDate = props.referenceDate;
+        if (props.defaultTime !== undefined)
+          node.defaultTime = props.defaultTime;
+        if (props.preserveTimeOnDateChange !== undefined)
+          node.preserveTimeOnDateChange = props.preserveTimeOnDateChange;
+        if (props.isEqual !== undefined) node.isEqual = props.isEqual;
+        if (props.equalityGranularity !== undefined)
+          node.equalityGranularity = props.equalityGranularity;
+        if (props.externalUpdatePolicy !== undefined)
+          node.externalUpdatePolicy = props.externalUpdatePolicy;
+        if (props.emptyValue !== undefined) node.emptyValue = props.emptyValue;
+        if (props.submitFormat !== undefined)
+          node.submitFormat = props.submitFormat;
+        if (props.emptySubmit !== undefined)
+          node.emptySubmit = props.emptySubmit;
+        if (props.name !== undefined) node.name = props.name;
+        if (props.disabled !== undefined) node.disabled = props.disabled;
+        if (props.readonly !== undefined) node.readonly = props.readonly;
+        if (props.required !== undefined) node.required = props.required;
+        if (props.clearable !== undefined) node.clearable = props.clearable;
+        if (props.label !== undefined) node.label = props.label;
+        if (props.description !== undefined)
+          node.description = props.description;
+        if (props.invalid !== undefined) node.invalid = props.invalid;
+        if (props.placeholder !== undefined)
+          node.placeholder = props.placeholder;
+        if (props.devWarnings !== undefined)
+          node.devWarnings = props.devWarnings;
+        if (props.now !== undefined) node.now = props.now;
+        if (props.format !== undefined) node.format = props.format;
+        if (props.strictFormat !== undefined)
+          node.strictFormat = props.strictFormat;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.hourCycle !== undefined) node.hourCycle = props.hourCycle;
+        if (props.showSeconds !== undefined)
+          node.showSeconds = props.showSeconds;
+        if (props.periodValue !== undefined)
+          node.periodValue = props.periodValue;
+        if (props.display !== undefined) node.display = props.display;
+        if (props.open !== undefined) node.open = props.open;
+        if (props.placement !== undefined) node.placement = props.placement;
+        if (props.flip !== undefined) node.flip = props.flip;
+        if (props.fallbackPlacements !== undefined)
+          node.fallbackPlacements = props.fallbackPlacements;
         if (props.parsedWith !== undefined) node.parsedWith = props.parsedWith;
       },
       { flush: 'post' },

@@ -1,5 +1,5 @@
 import type { WarDateTimePicker } from './war-date-time-picker.js';
-import { type WarTimePickerRangeOptions, minutesOption, toMinutes, type WarTimePickerRangeResult, type WarTimePickerRangeValue, DAY, DEFAULT_SHORTCUTS } from './time-range-types.js';
+import { type WarTimePickerRangeOptions, getMinutesOption, parseRangeMinutes, type WarTimePickerRangeResult, type WarTimePickerRangeValue, DAY, DEFAULT_SHORTCUTS } from './time-range-types.js';
 import { clockText } from './time-rules.js';
 import { TimeRangeEvents } from './time-range-events.js';
 
@@ -16,8 +16,8 @@ export class WarTimePickerRange extends TimeRangeEvents {
     options: WarTimePickerRangeOptions = {},
   ) {
     super(startPicker, endPicker, options);
-    const min = minutesOption(this.options.minDuration);
-    const max = minutesOption(this.options.maxDuration);
+    const min = getMinutesOption(this.options.minDuration);
+    const max = getMinutesOption(this.options.maxDuration);
     if (min !== undefined && max !== undefined && max < min)
       console.warn(
         'WarTimePickerRange: maxDuration is below minDuration; the configuration is invalid.',
@@ -33,7 +33,7 @@ export class WarTimePickerRange extends TimeRangeEvents {
     if (d?.values)
       this.silently(() => {
         this.values = d
-          .values!.map((v) => toMinutes(v)!)
+          .values!.map((v) => parseRangeMinutes(v)!)
           .filter((v) => v !== null);
         this.pushValues();
       });
@@ -58,8 +58,8 @@ export class WarTimePickerRange extends TimeRangeEvents {
     end: string,
   ): WarTimePickerRangeResult<WarTimePickerRangeValue> {
     if (!this.isRange) return this.fail('modeMismatch');
-    const s = toMinutes(start);
-    const e = toMinutes(end);
+    const s = parseRangeMinutes(start);
+    const e = parseRangeMinutes(end);
     if (s === null || e === null) return this.fail('invalidTime');
     const sp = this.startProblem(s) ?? this.endProblem(e, s);
     if (sp) return this.fail(sp);
@@ -75,7 +75,7 @@ export class WarTimePickerRange extends TimeRangeEvents {
 
   setStart(start: string): WarTimePickerRangeResult<WarTimePickerRangeValue> {
     if (!this.isRange) return this.fail('modeMismatch');
-    const s = toMinutes(start);
+    const s = parseRangeMinutes(start);
     if (s === null) return this.fail('invalidTime');
     const problem = this.startProblem(s);
     if (problem) return this.fail(problem);
@@ -92,7 +92,7 @@ export class WarTimePickerRange extends TimeRangeEvents {
 
   setEnd(end: string): WarTimePickerRangeResult<WarTimePickerRangeValue> {
     if (!this.isRange) return this.fail('modeMismatch');
-    const e = toMinutes(end);
+    const e = parseRangeMinutes(end);
     if (e === null) return this.fail('invalidTime');
     const problem = this.endProblem(e);
     if (problem) return this.fail(problem);
@@ -145,7 +145,7 @@ export class WarTimePickerRange extends TimeRangeEvents {
 
   /** The reason a time cannot be added now, for `aria-describedby` text. */
   reasonFor(time: string): string | undefined {
-    const m = toMinutes(time);
+    const m = parseRangeMinutes(time);
     if (m === null) return undefined;
     return this.isRange ? this.endProblem(m) : this.multiProblem(m);
   }

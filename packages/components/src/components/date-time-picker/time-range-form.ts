@@ -1,4 +1,4 @@
-import { toMinutes, type WarTimePickerRangePreset, DEFAULT_PRESETS, type WarTimePickerRangeResult, type WarTimePickerRangeValue } from './time-range-types.js';
+import { parseRangeMinutes, type WarTimePickerRangePreset, DEFAULT_PRESETS, type WarTimePickerRangeResult, type WarTimePickerRangeValue } from './time-range-types.js';
 import { TimeRangeChanges } from './time-range-changes.js';
 
 
@@ -96,10 +96,10 @@ export class TimeRangeForm extends TimeRangeChanges {
   reset(): void {
     const d = this.options.defaultValue;
     this.silently(() => {
-      this.start = toMinutes(d?.start);
-      this.end = toMinutes(d?.end);
+      this.start = parseRangeMinutes(d?.start);
+      this.end = parseRangeMinutes(d?.end);
       this.values = (d?.values ?? [])
-        .map((v) => toMinutes(v)!)
+        .map((v) => parseRangeMinutes(v)!)
         .filter((v) => v !== null);
       this.put(this.startPicker, this.start);
       if (this.endPicker) this.put(this.endPicker, this.end);
@@ -120,7 +120,7 @@ export class TimeRangeForm extends TimeRangeChanges {
     if (!raw) return undefined;
     const step = Math.max(1, this.endPicker?.minuteStep ?? 1);
     const snap = (t: string): number =>
-      Math.round((toMinutes(t) ?? 0) / step) * step;
+      Math.round((parseRangeMinutes(t) ?? 0) / step) * step;
     return { start: snap(raw.start), end: snap(raw.end) };
   }
 

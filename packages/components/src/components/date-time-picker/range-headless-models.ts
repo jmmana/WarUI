@@ -23,7 +23,7 @@ export function createDraftModel(committed: IsoRange = {}) {
 
 
 /** F12: prop getter that runs the user's handler first, then ours unless prevented. */
-export function mergeHandlers<E extends { defaultPrevented?: boolean }>(
+export function createMergedHandler<E extends { defaultPrevented?: boolean }>(
   user: ((e: E) => void) | undefined,
   own: (e: E) => void,
 ): (e: E) => void {
@@ -44,7 +44,7 @@ export function resolveSlots<T extends Record<string, string>>(
 
 
 /** F14: asChild merges our props onto the consumer's element description. */
-export function mergeIntoChild(
+export function createMergedChildProps(
   own: Record<string, unknown>,
   child: { tag: string; props: Record<string, unknown> },
 ) {
@@ -73,7 +73,7 @@ export function createIntlAdapter(locale: string) {
 
 
 /** F21: plain month model so any markup can be rendered. */
-export function monthModel(monthStart: string) {
+export function getMonthModel(monthStart: string) {
   const first = new Date(parseIso(monthStart) ?? 0);
   const lead = first.getUTCDay();
   const days = new Date(
@@ -90,7 +90,7 @@ export function monthModel(monthStart: string) {
 
 
 /** F22: keeps coordinated ranges from overlapping; later ranges yield. */
-export function coordinateRanges(
+export function getCoordinatedRanges(
   ranges: IsoRange[],
   next: IsoRange,
 ): IsoRange[] {
@@ -104,11 +104,11 @@ export function coordinateRanges(
 /** F23: opt-in, in-memory, local-only event inspector. */
 export function createInspector(limit = 50) {
   const events: { type: string; at: number; detail: unknown }[] = [];
-  let on = false;
+  let isEnabled = false;
   return {
-    enable: () => (on = true),
+    enable: () => (isEnabled = true),
     record(type: string, detail: unknown, at = Date.now()) {
-      if (!on) return;
+      if (!isEnabled) return;
       events.push({ type, at, detail });
       if (events.length > limit) events.shift();
     },
@@ -133,11 +133,12 @@ export function createTestHarness(options: RangeMachineOptions = {}) {
 
 
 /** F25: snapshot serialisation and restore. */
-export function serializeRangeState(state: RangeMachineState): string {
+export function formatRangeState(state: RangeMachineState): string {
   return JSON.stringify({ v: 1, ...state });
 }
 
-export function restoreRangeState(text: string): RangeMachineState | undefined {
+/** Parses a JSON string back into a range machine state, or undefined when invalid. */
+export function parseRangeState(text: string): RangeMachineState | undefined {
   try {
     const o = JSON.parse(text) as RangeMachineState & { v?: number };
     if (o.v !== 1 || typeof o.value !== 'object') return undefined;

@@ -1,4 +1,4 @@
-import { type TimeGridCell, displayTime, parseTimeText, type TimeGridReport, type TimeGridChange } from './time-grid-parsing.js';
+import { type TimeGridCell, formatDisplayTime, parseTimeText, type TimeGridReport, type TimeGridChange } from './time-grid-parsing.js';
 import { TimeGridNavigation } from './time-grid-navigation.js';
 
 
@@ -16,7 +16,7 @@ export class TimeGridModel extends TimeGridNavigation {
       return typeof format === 'function'
         ? format(v)
         : format === 'display'
-          ? displayTime(v, options.hour12 ?? true)
+          ? formatDisplayTime(v, options.hour12 ?? true)
           : (v ?? '');
     };
     const text = cells.map(text1).join('\n');

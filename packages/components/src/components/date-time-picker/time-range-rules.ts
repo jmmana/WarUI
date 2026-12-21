@@ -1,5 +1,5 @@
 import type { WarDateTimePicker } from './war-date-time-picker.js';
-import { type WarTimePickerRangeOptions, type WarTimePickerRangeValue, DAY, DEFAULT_RANGE_OPTIONS, formatRangeDuration, toMinutes, minutesOption, DEFAULT_MESSAGES } from './time-range-types.js';
+import { type WarTimePickerRangeOptions, type WarTimePickerRangeValue, DAY, DEFAULT_RANGE_OPTIONS, formatRangeDuration, parseRangeMinutes, getMinutesOption, DEFAULT_MESSAGES } from './time-range-types.js';
 import { clockText } from './time-rules.js';
 
 
@@ -109,9 +109,9 @@ export class TimeRangeRules extends EventTarget {
   ): number | undefined {
     const o = this.options;
     const global =
-      toMinutes(key === 'min' ? o.minTime : o.maxTime) ?? undefined;
+      parseRangeMinutes(key === 'min' ? o.minTime : o.maxTime) ?? undefined;
     const own =
-      toMinutes(
+      parseRangeMinutes(
         which === 'start'
           ? key === 'min'
             ? o.startMinTime
@@ -142,8 +142,8 @@ export class TimeRangeRules extends EventTarget {
 
   protected blocked(): { s: number; e: number }[] {
     return (this.options.blockedRanges ?? []).map((b) => ({
-      s: toMinutes(b.start) ?? 0,
-      e: toMinutes(b.end) ?? 0,
+      s: parseRangeMinutes(b.start) ?? 0,
+      e: parseRangeMinutes(b.end) ?? 0,
     }));
   }
 
@@ -180,8 +180,8 @@ export class TimeRangeRules extends EventTarget {
     )
       return undefined;
     const duration = overnight ? DAY - start + m : m - start;
-    const min = minutesOption(this.options.minDuration);
-    const max = minutesOption(this.options.maxDuration);
+    const min = getMinutesOption(this.options.minDuration);
+    const max = getMinutesOption(this.options.maxDuration);
     if (min !== undefined && duration < min) return 'belowMinDuration';
     if (max !== undefined && duration > max) return 'aboveMaxDuration';
     if (this.options.preventSpanningBlocked)

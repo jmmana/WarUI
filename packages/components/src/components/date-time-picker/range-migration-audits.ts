@@ -11,14 +11,15 @@ export const dateAdapters = [
 
 export type DateAdapterName = (typeof dateAdapters)[number];
 
-export const selectAdapter = (name: string): DateAdapterName =>
+/** Resolves a requested date adapter name, falling back to native. */
+export const resolveAdapterName = (name: string): DateAdapterName =>
   (dateAdapters as readonly string[]).includes(name)
     ? (name as DateAdapterName)
     : 'native';
 
 
 /** F19/F20: codemod with a report and manual-review markers. */
-export function runCodemod(
+export function applyCodemod(
   source: string,
   renames: Record<string, string> = optionRenames,
 ) {
@@ -47,7 +48,7 @@ export function runCodemod(
 
 
 /** F21: finds network calls and checks dependency licences. */
-export function findNetworkCalls(source: string): string[] {
+export function getNetworkCalls(source: string): string[] {
   return [
     'fetch',
     'XMLHttpRequest',
@@ -57,7 +58,8 @@ export function findNetworkCalls(source: string): string[] {
   ].filter((n) => new RegExp(`\\b${n}\\b`).test(source));
 }
 
-export function disallowedLicenses(
+/** Returns the dependencies whose licence is not in the allowed list. */
+export function getDisallowedLicenses(
   deps: Record<string, string>,
   allowed: readonly string[] = ['MIT', 'ISC', 'Apache-2.0', 'BSD-3-Clause'],
 ): string[] {
@@ -68,7 +70,7 @@ export function disallowedLicenses(
 
 
 /** F22: size of an import line against a size table. */
-export function importLineCost(
+export function getImportLineCost(
   line: string,
   sizes: Record<string, number>,
 ): number {
@@ -83,7 +85,7 @@ export function importLineCost(
 
 
 /** F23: where server and client markup first differ. */
-export function firstHydrationMismatch(
+export function getFirstHydrationMismatch(
   server: string,
   client: string,
 ): { index: number; server: string; client: string } | undefined {
@@ -100,7 +102,7 @@ export function firstHydrationMismatch(
 
 
 /** F24: typed assertion that reports a readable diff. */
-export function diffRanges(actual: IsoRange, expected: IsoRange): string[] {
+export function getRangeDifferences(actual: IsoRange, expected: IsoRange): string[] {
   return (['start', 'end'] as const)
     .filter((k) => actual[k] !== expected[k])
     .map((k) => `${k}: expected ${expected[k]}, got ${actual[k]}`);
@@ -108,7 +110,7 @@ export function diffRanges(actual: IsoRange, expected: IsoRange): string[] {
 
 
 /** F25: accessibility audit of example markup. */
-export function auditExampleHtml(html: string): string[] {
+export function getExampleHtmlIssues(html: string): string[] {
   const out: string[] = [];
   if (/<img\b(?![^>]*\balt=)/.test(html)) out.push('img without alt');
   if (/<button\b[^>]*>\s*<\/button>/.test(html))

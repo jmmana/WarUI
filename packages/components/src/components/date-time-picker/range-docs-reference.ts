@@ -22,6 +22,7 @@ export const rangeEventCatalog: Record<string, string> = {
   'war-open': 'void',
 };
 
+/** Formats an event type and its detail as one log line. */
 export const formatEventLine = (type: string, detail: unknown): string =>
   `${type}<${rangeEventCatalog[type] ?? 'unknown'}> ${JSON.stringify(detail)}`;
 
@@ -70,7 +71,7 @@ export const rangeOptionDocs: OptionDoc[] = [
 
 
 /** F04: share of options with description, default and since. */
-export function docCoverage(docs: readonly OptionDoc[]): {
+export function getDocCoverage(docs: readonly OptionDoc[]): {
   percent: number;
   missing: string[];
 } {
@@ -85,7 +86,7 @@ export function docCoverage(docs: readonly OptionDoc[]): {
 
 
 /** F05: markdown reference and the options the live example does not exercise. */
-export const apiReference = (docs: readonly OptionDoc[]): string =>
+export const formatApiReference = (docs: readonly OptionDoc[]): string =>
   docs
     .map(
       (d) =>
@@ -93,16 +94,18 @@ export const apiReference = (docs: readonly OptionDoc[]): string =>
     )
     .join('\n');
 
-export const unsyncedOptions = (
+/** Returns the live option names that have no entry in the docs. */
+export const getUnsyncedOptions = (
   docs: readonly OptionDoc[],
   live: Record<string, unknown>,
 ): string[] => Object.keys(live).filter((k) => !docs.some((d) => d.name === k));
 
 
-/** F06/F07: source generated from props, in each flavor. */
-const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+/** Formats a camelCase name as kebab-case. */
+const formatKebabCase = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
-export function sourceFor(
+/** Formats example source code for the given props in the chosen flavor. */
+export function formatSourceExample(
   props: Record<string, unknown>,
   flavor: SourceFlavor = 'html',
 ): string {
@@ -111,10 +114,10 @@ export function sourceFor(
     if (flavor === 'html')
       return typeof v === 'boolean'
         ? v
-          ? kebab(k)
+          ? formatKebabCase(k)
           : ''
-        : `${kebab(k)}="${String(v)}"`;
-    if (text) return `${flavor === 'angular' ? kebab(k) : k}="${v}"`;
+        : `${formatKebabCase(k)}="${String(v)}"`;
+    if (text) return `${flavor === 'angular' ? formatKebabCase(k) : k}="${v}"`;
     const wrap =
       flavor === 'angular'
         ? ['[', ']']
@@ -125,7 +128,7 @@ export function sourceFor(
       flavor === 'react' || flavor === 'solid' || flavor === 'svelte'
         ? `{${JSON.stringify(v)}}`
         : `"${JSON.stringify(v)}"`;
-    return `${wrap[0]}${flavor === 'angular' ? kebab(k) : k}${wrap[1]}=${body}`;
+    return `${wrap[0]}${flavor === 'angular' ? formatKebabCase(k) : k}${wrap[1]}=${body}`;
   });
   const tag =
     flavor === 'react' ||

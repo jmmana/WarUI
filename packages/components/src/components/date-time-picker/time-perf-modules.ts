@@ -24,7 +24,7 @@ const MODULE_DEPENDENCIES: Readonly<
 
 
 /** The modules a bundler keeps when the given optional modules are imported. */
-export function timeImportGraph(optional: readonly TimeModuleName[]): {
+export function getTimeImportGraph(optional: readonly TimeModuleName[]): {
   included: TimeModuleName[];
   excluded: TimeModuleName[];
 } {
@@ -49,7 +49,8 @@ export interface TimeSizeEntry {
 }
 
 
-export function checkTimeSizeBudget(
+/** Returns each module size with its budget and ok or over status. */
+export function getTimeSizeBudgetReport(
   entries: readonly TimeSizeEntry[],
   budgets: Readonly<Record<string, number>>,
 ): {
@@ -102,7 +103,8 @@ export interface TimeModuleTarget {
 
 const globalModules = new Map<string, TimeModule>();
 
-export function registerTimeModule(module: TimeModule): void {
+/** Stores a time module in the global registry under its name. */
+export function setTimeModule(module: TimeModule): void {
   globalModules.set(module.name, module);
 }
 

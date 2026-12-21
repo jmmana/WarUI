@@ -1,5 +1,5 @@
 export type { TimeClock, HarnessTarget } from './time-clock-harness.js';
-export { createTimeClock, nowTime, wallTimeIn, dstGap, TimePickerHarness, timeTestParts, testSelector } from './time-clock-harness.js';
-export { parseTimeInput, formatTimeLabel, localeMatrix, TimeFieldModel, keyboardStep, nextSegment, auditAccessibility } from './time-field-input.js';
+export { createTimeClock, getNowTime as nowTime, getWallTimeIn as wallTimeIn, getDstGap as dstGap, TimePickerHarness, timeTestParts, getTestSelector as testSelector } from './time-clock-harness.js';
+export { parseTimeInput, formatTimeLabel, getLocaleMatrix as localeMatrix, TimeFieldModel, getKeyboardStep as keyboardStep, getNextSegment as nextSegment, getAccessibilityIssues as auditAccessibility } from './time-field-input.js';
 export type { TimeDevWarning, InspectedEvent, ChangelogType, ChangelogEntry, TimeSandboxState } from './time-warnings-sandbox.js';
-export { devWarnings, TimeEventInspector, timeMigrations, migrate, filterChangelog, verifyLicence, networkAudit, benchmarkInstances, serializeSandbox, parseSandbox, exportHarnessScript } from './time-warnings-sandbox.js';
+export { getDevWarnings as devWarnings, TimeEventInspector, timeMigrations, getMigratedTimeOptions as migrate, getFilteredChangelog as filterChangelog, getLicenceReport as verifyLicence, getNetworkAudit as networkAudit, measureBenchmarkInstances as benchmarkInstances, formatSandbox as serializeSandbox, parseSandbox, formatHarnessScript as exportHarnessScript } from './time-warnings-sandbox.js';

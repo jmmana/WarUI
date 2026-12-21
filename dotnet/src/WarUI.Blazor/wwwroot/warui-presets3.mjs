@@ -11,12 +11,12 @@ function a(a, o) {
       <select
         @change=${(e) => {
 		let t = e.target.value;
-		t && s.choosePreset(t);
+		t && s.handleChoosePreset(t);
 	}}
       >
         <option value="">-</option>
-        ${s.presetList().map((t) => e`<option value=${t.id} ?disabled=${t.disabled}>
-                ${s.presetLabel(t)}
+        ${s.getPresetList().map((t) => e`<option value=${t.id} ?disabled=${t.disabled}>
+                ${s.getPresetLabel(t)}
               </option>`)}
       </select></label
     >`;
@@ -25,10 +25,10 @@ function a(a, o) {
     part="presets"
     role="group"
     aria-label=${s.text("presets")}
-    @keydown=${(e) => s.onPresetKey(e)}
+    @keydown=${(e) => s.handlePresetKey(e)}
   >
-    ${s.presetList().map((i) => {
-		let o = r(i, s.presetContext()), u = i.group === l ? void 0 : i.group;
+    ${s.getPresetList().map((i) => {
+		let o = r(i, s.getPresetContext()), u = i.group === l ? void 0 : i.group;
 		return l = i.group, e`${u ? e`<div part="preset-group">${u}</div>` : t}<button
           type="button"
           part="preset"
@@ -36,21 +36,21 @@ function a(a, o) {
           aria-pressed=${i.id === c ? "true" : "false"}
           aria-keyshortcuts=${n(i.key)}
           title=${n(i.description)}
-          ?disabled=${s.locked || i.disabled || !o || !s.presetAllowed(o)}
+          ?disabled=${s.locked || i.disabled || !o || !s.isPresetAllowed(o)}
           @click=${() => {
-			s.choosePreset(i.id);
+			s.handleChoosePreset(i.id);
 		}}
-          @pointerenter=${() => s.previewPreset(o)}
-          @pointerleave=${() => s.previewPreset(void 0)}
-          @focus=${() => s.previewPreset(o)}
-          @blur=${() => s.previewPreset(void 0)}
+          @pointerenter=${() => s.handlePreviewPreset(o)}
+          @pointerleave=${() => s.handlePreviewPreset(void 0)}
+          @focus=${() => s.handlePreviewPreset(o)}
+          @blur=${() => s.handlePreviewPreset(void 0)}
         >
-          ${a.presetTemplate ? a.presetTemplate(i, o ?? void 0) : s.presetLabel(i)}${a.pinnablePresets ? e`<span
+          ${a.presetTemplate ? a.presetTemplate(i, o ?? void 0) : s.getPresetLabel(i)}${a.pinnablePresets ? e`<span
                   part="preset-pin"
                   role="button"
                   tabindex="0"
                   aria-pressed=${s.pinned.includes(i.id) ? "true" : "false"}
-                  aria-label=${`Pin ${s.presetLabel(i)}`}
+                  aria-label=${`Pin ${s.getPresetLabel(i)}`}
                   @click=${(e) => {
 			e.stopPropagation(), s.togglePinnedPreset(i.id);
 		}}
@@ -76,7 +76,7 @@ function a(a, o) {
               part="preset-build"
               @click=${(e) => {
 		let t = e.target.parentElement;
-		s.choosePreset(`last:${t.querySelector("input").value}:${t.querySelector("select").value}`);
+		s.handleChoosePreset(`last:${t.querySelector("input").value}:${t.querySelector("select").value}`);
 	}}
             >
               ${s.text("apply")}

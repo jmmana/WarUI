@@ -8,13 +8,16 @@ export function createTimeIdGenerator(seed = 'war-time'): () => string {
   return () => `${seed}-${(n += 1)}`;
 }
 
-export function nextGlobalId(): string {
+/** Creates the next unique element id from a global counter. */
+export function createGlobalId(): string {
   return `war-time-${(idCounter += 1)}`;
 }
 
+/** Tells whether there is no document, as on the server. */
 export const isTimeServer = (): boolean => typeof document === 'undefined';
 
-export function deterministicFormat(
+/** Formats minutes of the day in UTC so the server and the client match. */
+export function formatDeterministic(
   minutes: number,
   o: { locale: string; hourCycle: 'h12' | 'h23'; timeZone?: string },
 ): string {
@@ -26,6 +29,7 @@ export function deterministicFormat(
   }).format(Date.UTC(2024, 0, 1, 0, minutes));
 }
 
+/** Describes the host, positioning strategy and mounted state of the popup portal. */
 export function resolvePortal(
   portal: 'inline' | 'body' | { id: string },
   strategy: 'fixed' | 'absolute' = 'fixed',
@@ -47,7 +51,8 @@ export const timePickerParts = [
   'footer',
 ] as const;
 
-export function unstyledParts(unstyled: boolean): readonly string[] {
+/** Returns no parts when unstyled, otherwise every part. */
+export function getUnstyledParts(unstyled: boolean): readonly string[] {
   return unstyled ? [] : timePickerParts;
 }
 
@@ -63,6 +68,7 @@ export interface EnvironmentSupport {
   fallbacks: string[];
 }
 
+/** Returns which browser features the given global object supports. */
 export function getEnvironmentSupport(
   g: Record<string, unknown> = globalThis,
 ): EnvironmentSupport {

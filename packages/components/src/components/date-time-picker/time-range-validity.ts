@@ -1,4 +1,4 @@
-import { DAY, formatRangeDuration, type WarTimePickerRangeValidity, minutesOption } from './time-range-types.js';
+import { DAY, formatRangeDuration, type WarTimePickerRangeValidity, getMinutesOption } from './time-range-types.js';
 import { minutesOfText } from './time-rules.js';
 import { TimeRangeRules } from './time-range-rules.js';
 
@@ -49,20 +49,20 @@ export class TimeRangeValidity extends TimeRangeRules {
     const required = !!this.options.required;
     const startMissing = required && this.start === null;
     const endMissing = required && this.end === null && this.isRange;
-    let belowMinDuration = false;
-    let aboveMaxDuration = false;
-    let outOfBounds = false;
+    let isBelowMinDuration = false;
+    let isAboveMaxDuration = false;
+    let isOutOfBounds = false;
     const duration = this.getDuration();
     if (duration !== null) {
-      const min = minutesOption(this.options.minDuration);
-      const max = minutesOption(this.options.maxDuration);
-      belowMinDuration = min !== undefined && duration < min;
-      aboveMaxDuration = max !== undefined && duration > max;
+      const min = getMinutesOption(this.options.minDuration);
+      const max = getMinutesOption(this.options.maxDuration);
+      isBelowMinDuration = min !== undefined && duration < min;
+      isAboveMaxDuration = max !== undefined && duration > max;
     }
     if (this.start !== null && !this.insideWindow(this.start, 'start'))
-      outOfBounds = true;
+      isOutOfBounds = true;
     if (this.end !== null && !this.insideWindow(this.end, 'end'))
-      outOfBounds = true;
+      isOutOfBounds = true;
     const badOrder =
       this.start !== null &&
       this.end !== null &&
@@ -76,16 +76,16 @@ export class TimeRangeValidity extends TimeRangeRules {
     return {
       startMissing,
       endMissing,
-      belowMinDuration,
-      aboveMaxDuration,
-      outOfBounds,
+      belowMinDuration: isBelowMinDuration,
+      aboveMaxDuration: isAboveMaxDuration,
+      outOfBounds: isOutOfBounds,
       custom,
       valid: !(
         startMissing ||
         endMissing ||
-        belowMinDuration ||
-        aboveMaxDuration ||
-        outOfBounds ||
+        isBelowMinDuration ||
+        isAboveMaxDuration ||
+        isOutOfBounds ||
         custom
       ),
     };

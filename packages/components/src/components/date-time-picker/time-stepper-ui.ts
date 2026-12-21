@@ -1,6 +1,6 @@
 import type { ClockUnit, TimeParts } from './time-panel.js';
 import { type TemplateResult, html, nothing } from 'lit';
-import { pad } from './time-clock-ui.js';
+import { pad } from './zone-identity.js';
 
 export interface StepperContext {
   /** Visible heading above a column, when headers are on. */

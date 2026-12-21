@@ -30,26 +30,28 @@ export interface TimePickerOptions {
 }
 
 
-export const minutesOf = (t: string | null | undefined): number | undefined => {
+/** Parses an HH:mm text into minutes since midnight, or undefined when it does not match. */
+export const parseTimeMinutes = (t: string | null | undefined): number | undefined => {
   const m = /^(\d{2}):(\d{2})$/.exec(t ?? '');
   return m ? Number(m[1]) * 60 + Number(m[2]) : undefined;
 };
 
-const text = (m: number): string =>
+/** Formats minutes since midnight as HH:mm. */
+const formatMinutesText = (m: number): string =>
   `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
 
 /** Converts between the three value types. */
-export function convertTimeValue(
+export function getConvertedTimeValue(
   value: string | null,
   to: TimeValueType,
   base = new Date(Date.UTC(2024, 0, 1)),
 ): string | number | Date | null {
-  const m = minutesOf(value);
+  const m = parseTimeMinutes(value);
   if (m === undefined) return null;
   if (to === 'minutes') return m;
   if (to === 'date') return new Date(base.getTime() + m * 60_000);
-  return text(m);
+  return formatMinutesText(m);
 }
 
 
@@ -57,8 +59,8 @@ export function convertTimeValue(
 export class TimePickerState {
   private options: TimePickerOptions;
   private current: string | null;
-  private openState = false;
-  private focusState = false;
+  private isOpenState = false;
+  private isFocusState = false;
   private readonly subscribers = new Set<
     (state: ReturnType<TimePickerState['snapshot']>) => void
   >();
@@ -73,8 +75,8 @@ export class TimePickerState {
   snapshot() {
     return {
       value: this.value(),
-      open: this.openState,
-      focused: this.focusState,
+      open: this.isOpenState,
+      focused: this.isFocusState,
       disabled: this.options.disabled === true,
     };
   }
@@ -92,14 +94,14 @@ export class TimePickerState {
     return this.controlled ? (this.options.value ?? null) : this.current;
   }
   getValue = (): string | null => this.value();
-  isOpen = (): boolean => this.openState;
+  isOpen = (): boolean => this.isOpenState;
   /** Applies the step and bounds; returns false when the value is not allowed. */
   setValue(next: string | null): boolean {
     if (this.options.disabled || this.destroyed) return false;
     if (next !== null) {
-      const m = minutesOf(next);
-      const lo = minutesOf(this.options.min) ?? 0;
-      const hi = minutesOf(this.options.max) ?? 1439;
+      const m = parseTimeMinutes(next);
+      const lo = parseTimeMinutes(this.options.min) ?? 0;
+      const hi = parseTimeMinutes(this.options.max) ?? 1439;
       if (
         m === undefined ||
         m < lo ||
@@ -116,23 +118,23 @@ export class TimePickerState {
   }
   clear = (): boolean => this.setValue(null);
   open(): void {
-    if (this.options.disabled || this.openState || this.destroyed) return;
-    this.openState = true;
+    if (this.options.disabled || this.isOpenState || this.destroyed) return;
+    this.isOpenState = true;
     this.options.onOpenChange?.(true);
     this.emit();
   }
   close(): void {
-    if (!this.openState) return;
-    this.openState = false;
+    if (!this.isOpenState) return;
+    this.isOpenState = false;
     this.options.onOpenChange?.(false);
     this.emit();
   }
   toggle(): void {
-    if (this.openState) this.close();
+    if (this.isOpenState) this.close();
     else this.open();
   }
   focus(): void {
-    this.focusState = true;
+    this.isFocusState = true;
     this.emit();
   }
   update(options: Partial<TimePickerOptions>): void {
@@ -151,9 +153,9 @@ export class TimePickerState {
     if (action.type === 'select') this.setValue(action.value);
     else if (action.type === 'clear') this.clear();
     else if (action.type === 'step') {
-      const m = minutesOf(this.value()) ?? 0;
+      const m = parseTimeMinutes(this.value()) ?? 0;
       this.setValue(
-        text(
+        formatMinutesText(
           (((m + action.delta * (this.options.step ?? 1)) % 1440) + 1440) %
             1440,
         ),
@@ -169,7 +171,7 @@ export class TimePickerState {
     return {
       id,
       role: 'combobox',
-      'aria-expanded': this.openState,
+      'aria-expanded': this.isOpenState,
       'aria-haspopup': 'listbox',
       disabled: this.options.disabled === true,
       value: v ?? '',
@@ -177,7 +179,7 @@ export class TimePickerState {
     };
   }
   getSegmentProps(kind: 'hour' | 'minute' | 'meridiem') {
-    const m = minutesOf(this.value());
+    const m = parseTimeMinutes(this.value());
     const v =
       m === undefined
         ? undefined
@@ -200,20 +202,21 @@ export class TimePickerState {
       role: 'option',
       'aria-selected': this.value() === time,
       'data-time': time,
-      'aria-disabled': !this.allowed(time),
+      'aria-disabled': !this.isAllowed(time),
     };
   }
-  private allowed(t: string): boolean {
-    const m = minutesOf(t) ?? -1;
-    const lo = minutesOf(this.options.min) ?? 0;
+  private isAllowed(t: string): boolean {
+    const m = parseTimeMinutes(t) ?? -1;
+    const lo = parseTimeMinutes(this.options.min) ?? 0;
     return (
       m >= lo &&
-      m <= (minutesOf(this.options.max) ?? 1439) &&
+      m <= (parseTimeMinutes(this.options.max) ?? 1439) &&
       (m - lo) % (this.options.step ?? 1) === 0
     );
   }
 }
 
+/** Creates a time picker state from the options. */
 export function createTimePicker(options?: TimePickerOptions): TimePickerState {
   return new TimePickerState(options);
 }

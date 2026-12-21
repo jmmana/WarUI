@@ -4,6 +4,8 @@
  * strings and knows nothing about the DOM, so any grid can host the picker as an
  * editor. Kept out of the element bundle on purpose.
  */
+import { parseTimeMinutes } from './time-picker-state.js';
+import { pad } from './zone-identity.js';
 
 export type TimeGridStartTrigger = 'dblclick' | 'enter' | 'f2' | 'typing';
 
@@ -90,18 +92,6 @@ export interface TimeGridReport {
   }[];
 }
 
-
-const pad = (n: number): string => String(n).padStart(2, '0');
-
-
-/** Minutes after midnight for an `HH:mm` string, or undefined. */
-export function toMinutes(text: string | null | undefined): number | undefined {
-  const match = /^(\d{2}):(\d{2})$/.exec(text ?? '');
-  if (!match) return undefined;
-  return Number(match[1]) * 60 + Number(match[2]);
-}
-
-
 /**
  * Parses what people type or paste: `14:30`, `0930`, `9am`, `2:30 PM`, `930p`.
  * Returns `HH:mm`, or undefined when the text is not a time.
@@ -131,8 +121,8 @@ export function parseTimeText(
 
 
 /** Formats `HH:mm` for display (`h:mm a` when twelve-hour). */
-export function displayTime(value: string | null, hour12: boolean): string {
-  const minutes = toMinutes(value);
+export function formatDisplayTime(value: string | null, hour12: boolean): string {
+  const minutes = parseTimeMinutes(value);
   if (minutes === undefined) return '';
   const h = Math.floor(minutes / 60);
   if (!hour12) return value ?? '';
@@ -168,6 +158,7 @@ export function parseFilterExpression(
 }
 
 
+/** Formats a grid filter as a compact expression such as <=09:00. */
 export function formatFilterExpression(filter: TimeGridFilter): string {
   const symbol = { eq: '=', lt: '<', lte: '<=', gt: '>', gte: '>=' } as const;
   if (filter.condition === 'between' && filter.terms)
@@ -177,12 +168,12 @@ export function formatFilterExpression(filter: TimeGridFilter): string {
 
 
 /** Whether a value passes a filter; bounds are inclusive. */
-export function matchesFilter(
+export function isFilterMatching(
   value: string | null,
   filter: TimeGridFilter,
 ): boolean {
-  const v = toMinutes(value);
-  const a = toMinutes(filter.term);
+  const v = parseTimeMinutes(value);
+  const a = parseTimeMinutes(filter.term);
   if (v === undefined || a === undefined) return false;
   switch (filter.condition) {
     case 'eq':
@@ -196,7 +187,7 @@ export function matchesFilter(
     case 'gte':
       return v >= a;
     case 'between': {
-      const b = toMinutes(filter.terms?.[1]) ?? a;
+      const b = parseTimeMinutes(filter.terms?.[1]) ?? a;
       return v >= Math.min(a, b) && v <= Math.max(a, b);
     }
   }

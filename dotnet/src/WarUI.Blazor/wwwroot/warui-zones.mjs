@@ -1,420 +1,206 @@
-import { t as e } from "./warui-rolldown-runtime.mjs";
-import { a as t, n, o as r, r as i, s as a, t as o } from "./warui-zone.mjs";
-// packages/components/dist/components/date-time-picker/zones.js
-var s = /* @__PURE__ */ e({
-	announceAdjustment: () => W,
-	changeDisplayZone: () => k,
-	checkInstant: () => M,
-	commonZones: () => F,
-	createRuleProvider: () => R,
-	createZoneClock: () => B,
-	createZoneLog: () => H,
-	dayLengthHours: () => w,
-	daySlots: () => T,
-	defaultAbbreviations: () => N,
-	defaultZoneMessages: () => U,
-	expressInstant: () => v,
-	formatOffset: () => h,
-	hydrationZone: () => V,
-	offsetLabel: () => g,
-	offsetMinutes: () => p,
-	overlapChoices: () => C,
-	parseZonedValue: () => b,
-	providerOffset: () => z,
-	resolveWall: () => S,
-	resolveZoneId: () => m,
-	roundTrip: () => A,
-	searchZones: () => L,
-	splitZoneSuffix: () => P,
-	stepInstant: () => E,
-	toFloating: () => O,
-	toZoned: () => D,
-	wallStatus: () => x,
-	zoneAliases: () => d,
-	zoneOptions: () => I
-}), c = 6e4, l = 36e5, u = 864e5, d = {
-	"Asia/Calcutta": "Asia/Kolkata",
-	"Asia/Katmandu": "Asia/Kathmandu",
-	"Asia/Saigon": "Asia/Ho_Chi_Minh",
-	"Asia/Rangoon": "Asia/Yangon",
-	"Europe/Kiev": "Europe/Kyiv",
-	"US/Eastern": "America/New_York",
-	"US/Central": "America/Chicago",
-	"US/Mountain": "America/Denver",
-	"US/Pacific": "America/Los_Angeles",
-	"America/Buenos_Aires": "America/Argentina/Buenos_Aires",
-	"Etc/UTC": "UTC",
-	"Etc/GMT": "UTC",
-	GMT: "UTC",
-	Z: "UTC",
-	Zulu: "UTC"
-}, f = (e, t = 2) => String(Math.abs(e)).padStart(t, "0");
-function p(e, n) {
-	return i(e, t(n)) / c;
-}
-function m(e, r = "UTC", i, a = n) {
-	if (e === void 0 || e === "" || e === "local") return {
-		zone: t(void 0),
-		requested: e,
-		valid: !0,
-		fallbackUsed: !1,
-		aliased: !1
-	};
-	let o = d[e], s = o ?? e;
-	return a(s) ? {
-		zone: s,
-		requested: e,
-		valid: !0,
-		fallbackUsed: !1,
-		aliased: o !== void 0
-	} : {
-		zone: r === "local" ? t(void 0) : r === "previous" ? i ?? "UTC" : "UTC",
-		requested: e,
-		valid: !1,
-		fallbackUsed: !0,
-		aliased: !1
-	};
-}
-function h(e, t = "iso", n = "round") {
-	let r = e < 0 ? "-" : "+", i = Math.abs(e) * 60, a = n === "seconds" ? Math.round(i) : (n === "truncate" ? Math.floor : Math.round)(i / 60) * 60, o = Math.floor(a / 3600), s = Math.floor(a % 3600 / 60), c = a % 60, l = `${r}${f(o)}:${f(s)}${n === "seconds" && c ? `:${f(c)}` : ""}`;
-	return t === "iso" ? l : t === "gmt" ? `GMT${l}` : t === "long" ? `UTC${l}` : `UTC${r}${o}${s ? `:${f(s)}` : ""}`;
-}
-function g(e, t, n = "short", r = "round") {
-	return h(p(e, t), n, r);
-}
-function _(e, t = "second") {
-	let n = r(e), i = `${f(n.year, 4)}-${f(n.month)}-${f(n.day)}`, a = `${f(n.hour)}:${f(n.minute)}`;
-	if (t === "minute") return `${i}T${a}`;
-	let o = `${a}:${f(n.second)}`;
-	return `${i}T${t === "ms" || n.millisecond ? `${o}.${f(n.millisecond, 3)}` : o}`;
-}
-function v(e, n) {
-	let r = t(n.displayZone), i = t(n.valueZone ?? n.displayZone);
-	switch (n.mode) {
-		case "utc": return `${_(e)}Z`;
-		case "floating": return _(o(e, r));
-		case "offset": {
-			let t = n.preservedOffset ?? p(e, i);
-			return `${_(e + t * c)}${h(t, "iso", "seconds")}`;
-		}
-		case "zoned": {
-			let t = p(e, i);
-			return `${_(e + t * c)}${h(t, "iso", "seconds")}[${i}]`;
-		}
+import "./warui-lit.mjs";
+import { a as e, t } from "./warui-lit-html.mjs";
+import { A as n, C as r, E as i, d as a, f as o, l as s, o as c, p as l, t as u, u as d, w as f, x as p } from "./warui-zone-clock-log.mjs";
+import { a as m, s as h, t as g } from "./warui-zone.mjs";
+// packages/components/dist/components/date-time-picker/zone-controller-state.js
+var _ = class {
+	host;
+	emit;
+	preservedOffset = null;
+	inbound;
+	pending = null;
+	lastBad;
+	previous;
+	query = "";
+	constructor(e, t) {
+		this.host = e, this.emit = t;
 	}
-}
-var y = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)(?::(\d\d)(?:\.(\d{1,3}))?)?(Z|[+-]\d\d(?::?\d\d)?)?(?:\[([^\]]+)\])?$/;
-function b(e, t = {}) {
-	let n = y.exec(e.trim());
-	if (!n) return;
-	let [, i, o, s, l, u, d, f, h, g] = n, _ = Date.UTC(Number(i), Number(o) - 1, Number(s), Number(l), Number(u), Number(d ?? 0), Number((f ?? "0").padEnd(3, "0")));
-	if (Number.isNaN(_) || r(_).day !== Number(s)) return;
-	let v = null;
-	if (h === "Z") v = 0;
-	else if (h) {
-		let e = h.replace(":", "");
-		v = (h.startsWith("-") ? -1 : 1) * (Number(e.slice(1, 3)) * 60 + Number(e.slice(3, 5) || 0));
+	displayZone() {
+		let e = this.host.displayTimeZone ?? this.host.timeZone, t = n(e, this.host.timeZoneFallback ?? "UTC", this.previous);
+		return !t.valid && this.lastBad !== e && (this.lastBad = e, queueMicrotask(() => this.emit("invalid-time-zone", {
+			zone: e,
+			fallback: t.zone
+		}))), t.valid && (this.previous = t.zone), t.zone;
 	}
-	let b = g ? m(g).zone : null, x = null, S = !1;
-	if (b && v !== null) {
-		let e = _ - v * c;
-		S = p(e, b) !== v;
-		let n = t.offsetConflictPolicy ?? "offset";
-		if (S && n === "reject") return {
-			instant: null,
-			wall: _,
-			offset: v,
-			zone: b,
-			conflict: S
-		};
-		x = S && n === "zone" ? a(_, b) : e;
-	} else v === null ? b && (x = a(_, b)) : x = _ - v * c;
-	return {
-		instant: x,
-		wall: _,
-		offset: v,
-		zone: b,
-		conflict: S
-	};
-}
-function x(e, n) {
-	let r = t(n), a = i(e - u, r), o = i(e + u, r);
-	if (a === o) return "valid";
-	let s = /* @__PURE__ */ new Set();
-	for (let t of [a, o]) {
-		let n = e - t;
-		i(n, r) === t && s.add(n);
+	valueZone() {
+		return this.host.valueTimeZone === void 0 ? this.displayZone() : n(this.host.valueTimeZone, "UTC", this.displayZone()).zone;
 	}
-	return s.size === 0 ? "gap" : s.size === 2 ? "overlap" : "valid";
-}
-function S(e, n, r = {}) {
-	let s = t(n), c = x(e, s);
-	if (c === "valid") return {
-		instant: a(e, s),
-		status: c,
-		action: "none",
-		wall: e
-	};
-	if (c === "gap") {
-		let t = r.gap ?? "forward";
-		if (t === "reject") return {
-			instant: null,
-			status: c,
-			action: "rejected",
-			wall: null
-		};
-		let n = a(e, s), l = i(e + u, s) - i(e - u, s), d = t === "forward" ? n : n - l;
-		return {
-			instant: d,
-			status: c,
-			action: "shifted",
-			wall: o(d, s)
-		};
+	capture(e) {
+		if (typeof e != "string") return;
+		this.inbound = e;
+		let t = r(e);
+		t?.offset !== void 0 && t.offset !== null && (this.preservedOffset = t.offset);
 	}
-	let l = r.overlap ?? "earlier";
-	return l === "reject" ? {
-		instant: null,
-		status: c,
-		action: "rejected",
-		wall: null
-	} : {
-		instant: a(e, s, l),
-		status: c,
-		action: l,
-		wall: e
-	};
-}
-function C(e, n) {
-	let r = t(n);
-	return x(e, r) === "overlap" ? [a(e, r, "earlier"), a(e, r, "later")] : null;
-}
-function w(e, n) {
-	let r = t(n), i = Math.floor(e / u) * u, o = a(i, r, "earlier");
-	return (a(i + u, r, "earlier") - o) / l;
-}
-function T(e, n, r, i = {}) {
-	let s = t(n), l = Math.floor(e / u) * u, d = a(l, s, "earlier"), f = a(l + u, s, "earlier"), p = r * c, m = [], h = /* @__PURE__ */ new Set();
-	for (let e = d; e < f; e += p) {
-		let t = o(e, s), n = h.has(t);
-		if (h.add(t), n && i.showDuplicates === !1) continue;
-		let r = x(t, s) === "overlap";
-		m.push({
-			label: _(t, "minute").slice(11),
-			wall: t,
-			instant: e,
-			status: r ? n ? "overlap-second" : "overlap-first" : "valid"
+	express(e) {
+		let t = this.host.valueMode;
+		if (t) return this.host.preserveInboundFormat && this.inbound !== void 0 && r(this.inbound)?.instant === e ? this.inbound : p(e, {
+			mode: t,
+			displayZone: this.displayZone(),
+			valueZone: this.valueZone(),
+			preservedOffset: this.preservedOffset
 		});
 	}
-	if (i.showGaps) {
-		for (let e = l; e < l + u; e += p) x(e, s) === "gap" && m.push({
-			label: _(e, "minute").slice(11),
+	detail(e) {
+		return e === null || !this.host.valueMode ? {} : {
+			zoned: this.express(e),
+			displayTimeZone: this.displayZone(),
+			valueTimeZone: this.valueZone()
+		};
+	}
+	offsetAt(e, t) {
+		return s(e, t, this.host.timeZoneProvider, (e) => this.emit("provider-error", {
+			error: String(e),
+			zone: t
+		}));
+	}
+}, v = class extends _ {
+	options() {
+		let e = this.host.zoneInstant() ?? 0, t = [...this.host.zoneChoices ?? c], n = o(t, e, {
+			groupBy: this.host.zoneGroupBy ?? "none",
+			...this.host.zoneLabelFormatter ? { labelFormatter: this.host.zoneLabelFormatter } : {}
+		});
+		return this.host.zoneSearch ? d(n, this.query) : n;
+	}
+	select(e) {
+		let t = this.displayZone(), n = this.host.zoneInstant();
+		if (this.host.displayTimeZone = e, this.host.zoneChangePolicy === "keep-wall" && n !== null) {
+			let r = l(n, t, m(e), "keep-wall", { ...this.host.gapPolicy ? { gap: this.host.gapPolicy } : {} });
+			r.instant !== null && this.host.setZoneInstant(r.instant);
+		}
+	}
+	changed(e) {
+		let t = n(e, "UTC").zone, r = this.displayZone();
+		t !== r && (this.emit("display-time-zone-change", {
+			from: t,
+			to: r
+		}), this.tell("zoneChanged", {}));
+	}
+	tell(e, t) {
+		if (!this.host.announceAdjustments) return;
+		let n = u(e, {
+			...t,
+			zone: this.displayZone()
+		}, {
+			...this.host.announcementVerbosity ? { verbosity: this.host.announcementVerbosity } : {},
+			...this.host.zoneMessages ? { messages: this.host.zoneMessages } : {}
+		});
+		this.host.announceZone(n);
+	}
+}, y = class extends v {
+	pickWall(e) {
+		let t = this.displayZone(), n = (e) => new Date(e).toISOString().slice(11, 16);
+		if (this.host.overlapPolicy === "prompt" && h(e, t, "earlier") !== h(e, t, "later")) return this.pending = e, this.emit("overlap-prompt", {
 			wall: e,
-			instant: null,
-			status: "gap"
+			choices: ["earlier", "later"]
+		}), "prompt";
+		let r = this.host.overlapPolicy === "prompt" ? "earlier" : this.host.overlapPolicy, i = f(e, t, {
+			...this.host.gapPolicy ? { gap: this.host.gapPolicy } : {},
+			...r ? { overlap: r } : {}
 		});
-		m.sort((e, t) => e.wall - t.wall || (e.instant ?? 0) - (t.instant ?? 0));
+		return i.action === "rejected" ? (this.emit("invalid-change", {
+			reason: i.status === "gap" ? "nonexistent-time" : "ambiguous-time",
+			wall: e
+		}), this.tell("rejected", { requested: n(e) }), i) : (i.instant !== null && this.host.setZoneInstant(i.instant, i.action === "later" ? "later" : void 0), i.action !== "none" && this.announceResolution(e, i), i);
 	}
-	return m;
-}
-function E(e, n, r, i = "elapsed") {
-	let s = t(r);
-	return i === "elapsed" ? e + n * c : a(o(e, s) + n * c, s);
-}
-function D(e, t, n = {}) {
-	let r = b(e);
-	if (!r) return;
-	let i = S(r.wall, t, n);
-	return {
-		value: i.instant === null ? null : v(i.instant, {
-			mode: "zoned",
-			valueZone: t,
-			displayZone: t
-		}),
-		resolved: i
-	};
-}
-function O(e, n) {
-	let r = b(e);
-	if (r) return r.instant === null ? _(r.wall) : _(o(r.instant, t(n)));
-}
-function k(e, n, r, i, a = {}) {
-	return i === "keep-instant" ? {
-		instant: e,
-		status: "valid",
-		action: "none",
-		wall: o(e, t(r))
-	} : S(o(e, t(n)), r, a);
-}
-function A(e, t, n) {
-	return t === null ? null : (e === void 0 ? void 0 : b(e))?.instant === t && e !== void 0 ? e : n(t);
-}
-function j(e, t) {
-	if (typeof e == "number") return e;
-	let n = b(e);
-	if (n) return n.instant ?? a(n.wall, t);
-}
-function M(e, n) {
-	let r = t(n.constraintTimeZone), i = n.min === void 0 ? void 0 : j(n.min, r), a = n.max === void 0 ? void 0 : j(n.max, r);
-	if (i !== void 0 && e < i) return "before-min";
-	if (a !== void 0 && e > a) return "after-max";
-	for (let t of n.disabledRanges ?? []) {
-		let n = j(t.start, r), i = j(t.end, r);
-		if (n !== void 0 && i !== void 0 && e >= n && e < i) return "disabled";
+	announceResolution(e, t) {
+		let n = (e) => new Date(e).toISOString().slice(11, 16);
+		this.emit("dst-resolved", {
+			status: t.status,
+			action: t.action,
+			requested: e,
+			resolved: t.wall
+		});
+		let r = t.status === "gap" ? this.host.gapPolicy === "backward" ? "gapBackward" : "gapForward" : t.action === "later" ? "overlapLater" : "overlapEarlier";
+		this.tell(r, {
+			requested: n(e),
+			time: n(t.wall ?? e)
+		});
 	}
-	return "ok";
-}
-var N = {
-	UTC: 0,
-	GMT: 0,
-	Z: 0,
-	EST: -300,
-	EDT: -240,
-	CST: -360,
-	CDT: -300,
-	MST: -420,
-	MDT: -360,
-	PST: -480,
-	PDT: -420,
-	CET: 60,
-	CEST: 120,
-	IST: 330,
-	JST: 540
-};
-function P(e, t = N) {
-	let n = e.trim(), r = /\s*(?:UTC|GMT)?([+-])(\d\d)(?::?(\d\d))?$/.exec(n);
-	if (r) {
-		let e = Number(r[2]) * 60 + Number(r[3] ?? 0);
+	choose(e) {
+		if (this.pending === null) return;
+		let t = this.pending;
+		this.pending = null;
+		let n = h(t, this.displayZone(), e);
+		return this.host.setZoneInstant(n, e), this.emit("dst-resolved", {
+			status: "overlap",
+			action: e,
+			requested: t,
+			resolved: t
+		}), this.tell(e === "later" ? "overlapLater" : "overlapEarlier", {
+			requested: new Date(t).toISOString().slice(11, 16),
+			time: new Date(t).toISOString().slice(11, 16)
+		}), {
+			instant: n,
+			status: "overlap",
+			action: e,
+			wall: t
+		};
+	}
+	convertTyped(e) {
+		if (!this.host.allowZoneInInput) return {
+			text: e,
+			shift: null
+		};
+		let t = a(e, this.host.abbreviationMap);
+		if (t.offset === null && t.zone === null) return {
+			text: t.text,
+			shift: null
+		};
+		let n = this.displayZone();
 		return {
-			text: n.slice(0, r.index).trim(),
-			offset: r[1] === "-" ? -e : e,
-			zone: null
+			text: t.text,
+			shift: (e) => {
+				let r = t.offset === null ? h(e, t.zone ?? n) : e - t.offset * 6e4;
+				return g(r, n);
+			}
 		};
 	}
-	let i = /\s+([A-Za-z]+\/[A-Za-z_/+-]+)$/.exec(n);
-	if (i?.[1]) {
-		let e = m(i[1]);
-		if (e.valid) return {
-			text: n.slice(0, i.index).trim(),
-			offset: null,
-			zone: e.zone
-		};
+}, b = class extends y {
+	renderOffsetLabel(n, r) {
+		let a = this.host;
+		return a.showOffsetLabel ? e`<span part="offset-label" dir="ltr" data-zone=${r}
+          >${i(this.offsetAt(n, r), a.offsetLabelFormat ?? "short", a.offsetLabelRounding ?? "round")}</span
+        >` : t;
 	}
-	let a = /\s+([A-Z]{1,5})$/.exec(n);
-	return a?.[1] && t[a[1]] !== void 0 ? {
-		text: n.slice(0, a.index).trim(),
-		offset: t[a[1]] ?? null,
-		zone: null
-	} : {
-		text: n,
-		offset: null,
-		zone: null
-	};
-}
-var F = [
-	"UTC",
-	"America/New_York",
-	"America/Chicago",
-	"America/Denver",
-	"America/Los_Angeles",
-	"America/Bogota",
-	"America/Sao_Paulo",
-	"Europe/London",
-	"Europe/Berlin",
-	"Europe/Paris",
-	"Africa/Cairo",
-	"Asia/Dubai",
-	"Asia/Kolkata",
-	"Asia/Kathmandu",
-	"Asia/Tokyo",
-	"Australia/Sydney",
-	"Australia/Lord_Howe",
-	"Pacific/Auckland"
-];
-function I(e, t, n = {}) {
-	return e.map((e) => {
-		let r = g(t, e, n.offsetFormat ?? "short"), i = e.split("/").at(-1)?.replace(/_/g, " ") ?? e, a = n.groupBy === "none" ? "" : n.groupBy === "offset" ? r : e.split("/")[0] ?? e;
-		return {
-			id: e,
-			label: n.labelFormatter?.(e, r) ?? `${i} (${r})`,
-			group: a,
-			offset: r
-		};
-	});
-}
-function L(e, t) {
-	let n = t.trim().toLowerCase().replace(/\s+/g, "_");
-	if (!n) return [...e];
-	let r = (e) => {
-		let t = e.id.toLowerCase();
-		return (t.split("/").at(-1) ?? t).startsWith(n) ? 0 : t.includes(n) ? 1 : e.offset.toLowerCase().includes(n.replace(/_/g, "")) ? 2 : 3;
-	};
-	return e.map((e) => [e, r(e)]).filter(([, e]) => e < 3).sort((e, t) => e[1] - t[1]).map(([e]) => e);
-}
-function R(e, t = "rules-1") {
-	return {
-		version: t,
-		isValid: (t) => t in e,
-		offsetMinutes: (t, n) => {
-			let r = e[n];
-			if (!r) throw Error(`Unknown zone ${n}`);
-			return r(t);
+	groupZoneOptions() {
+		let e = this.host, t = /* @__PURE__ */ new Map();
+		if (e.showZoneSelector) for (let e of this.options()) {
+			let n = t.get(e.group) ?? [];
+			n.push(e), t.set(e.group, n);
 		}
-	};
-}
-function z(e, t, r, i) {
-	if (r) try {
-		return r.offsetMinutes(e, t);
-	} catch (e) {
-		i?.(e);
+		return t;
 	}
-	return n(t) ? p(e, t) : 0;
-}
-function B(e) {
-	return {
-		now: () => e?.now ?? Date.now(),
-		runtimeTimeZone: e?.runtimeTimeZone ?? t(void 0)
-	};
-}
-function V(e, t, n = "server") {
-	return n === "server" ? e : t;
-}
-function H(e = 50, t = Date.now) {
-	let n = [];
-	return {
-		entries: n,
-		push(r, i) {
-			n.push({
-				type: r,
-				detail: i,
-				at: t()
-			}), n.length > e && n.shift();
-		},
-		clear() {
-			n.length = 0;
-		}
-	};
-}
-var U = {
-	gapForward: "Moved forward to {time} because {requested} does not exist in {zone}.",
-	gapBackward: "Moved back to {time} because {requested} does not exist in {zone}.",
-	overlapEarlier: "{time} happens twice in {zone}; the earlier one was used.",
-	overlapLater: "{time} happens twice in {zone}; the later one was used.",
-	rejected: "{requested} is not a valid time in {zone}.",
-	zoneChanged: "Times are now shown in {zone}."
-};
-function W(e, t, n = {}) {
-	let r = (n.messages?.[e] ?? U[e]).replace(/\{(\w+)\}/g, (e, n) => String(t[n] ?? ""));
-	if (n.verbosity === "terse") {
-		let i = {
-			gapForward: `Moved to ${t.time ?? ""}`,
-			gapBackward: `Moved to ${t.time ?? ""}`,
-			overlapEarlier: "Earlier time used",
-			overlapLater: "Later time used",
-			rejected: "Time not valid",
-			zoneChanged: t.zone
-		};
-		return n.messages?.[e] === void 0 ? i[e] : r;
+	render() {
+		let n = this.host;
+		if (!n.showOffsetLabel && !n.showZoneSelector) return t;
+		let r = n.zoneInstant() ?? 0, i = this.displayZone(), a = this.renderOffsetLabel(r, i), o = this.groupZoneOptions(), s = (t) => e`<option value=${t.id} ?selected=${t.id === i}>
+        ${t.label}
+      </option>`, c = n.showZoneSelector ? e`${n.zoneSearch ? e`<input
+                  part="zone-search"
+                  type="search"
+                  aria-label="Search time zones"
+                  @input=${(e) => {
+			this.query = e.target.value, n.requestUpdate();
+		}}
+                />` : t}
+          <select
+            part="zone-select"
+            aria-label="Time zone"
+            @change=${(e) => this.select(e.target.value)}
+          >
+            ${[...o].map(([t, n]) => t === "" ? n.map(s) : e`<optgroup label=${t}>${n.map(s)}</optgroup>`)}
+          </select>` : t;
+		return e`<div part="zone-extras">${a}${c}</div>`;
 	}
-	return r;
+}, x = /* @__PURE__ */ new WeakMap();
+function S(e) {
+	let t = x.get(e);
+	return t || (t = new b(e, (t, n) => e.emit(t, n)), x.set(e, t)), t;
 }
-export { h as a, S as c, P as d, I as f, v as i, m as l, k as n, b as o, s as p, F as r, z as s, W as t, L as u };
+function C(e) {
+	S(e).capture(e.value ?? e.defaultValue), e.syncZoneConfig();
+}
+function w(e) {
+	return S(e).render();
+}
+export { S as controllerFor, p as expressInstant, C as mount, w as render };

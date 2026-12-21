@@ -114,7 +114,8 @@ export interface WarTimePickerRangeOptions {
 
 export const DAY = 1440;
 
-export const mod = (n: number): number => ((n % DAY) + DAY) % DAY;
+/** Wraps minutes into the range of one day, so -30 becomes 1410. */
+export const getWrappedMinutes = (n: number): number => ((n % DAY) + DAY) % DAY;
 
 
 export const DEFAULT_PRESETS: WarTimePickerRangePreset[] = [
@@ -149,13 +150,15 @@ export const DEFAULT_SHORTCUTS: Record<string, string> = {
 };
 
 
-export const toMinutes = (text: string | null | undefined): number | null => {
+/** Parses an HH:mm or duration text into minutes, or null when empty or invalid. */
+export const parseRangeMinutes = (text: string | null | undefined): number | null => {
   if (!text) return null;
   const m = minutesOfText(text);
   return m === undefined ? null : m;
 };
 
-export const minutesOption = (
+/** Returns a minutes option as a number from a number or a duration text. */
+export const getMinutesOption = (
   value: number | string | undefined,
 ): number | undefined =>
   typeof value === 'number'

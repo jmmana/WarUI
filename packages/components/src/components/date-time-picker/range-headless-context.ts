@@ -2,7 +2,7 @@ import { addMonths, addDays, type IsoRange } from './range-tools-core.js';
 import { type RangeMachine, type RangeMachineOptions, createRangeMachine, type RangeMachineState } from './range-state-machine.js';
 
 /** F02: the shape React/Vue/Svelte/Solid adapters wrap (useSyncExternalStore style). */
-export function toExternalStore(machine: RangeMachine) {
+export function createExternalStore(machine: RangeMachine) {
   return {
     subscribe: (l: () => void) => machine.subscribe(l),
     getSnapshot: () => machine.getState().value,
@@ -37,7 +37,7 @@ export type RangeContext = ReturnType<typeof createRangeContext>;
 
 
 /** F04: attributes for the start or end input. */
-export function inputProps(ctx: RangeContext, part: 'start' | 'end') {
+export function getInputProps(ctx: RangeContext, part: 'start' | 'end') {
   const v = ctx.machine.getState().value;
   return {
     id: ctx.ids[part],
@@ -68,13 +68,13 @@ export function createPopoverState(ctx: RangeContext, open = false) {
 
 
 /** F06: month anchors for a multi-month calendar. */
-export function visibleMonths(first: string, count: number): string[] {
+export function getVisibleMonths(first: string, count: number): string[] {
   return Array.from({ length: count }, (_, i) => addMonths(first, i));
 }
 
 
 /** F07: roving focus target for an arrow, page or home/end key. */
-export function rovingTarget(date: string, key: string): string {
+export function getRovingTarget(date: string, key: string): string {
   const step: Record<string, number> = {
     ArrowLeft: -1,
     ArrowRight: 1,
@@ -89,7 +89,7 @@ export function rovingTarget(date: string, key: string): string {
 
 
 /** F08/F15: range-state attributes for one cell. */
-export function cellState(date: string, state: RangeMachineState) {
+export function getCellState(date: string, state: RangeMachineState) {
   const { start, end } = state.value;
   const edge = end ?? state.hover;
   const [lo, hi] = start && edge ? [start, edge].sort() : [start, start];

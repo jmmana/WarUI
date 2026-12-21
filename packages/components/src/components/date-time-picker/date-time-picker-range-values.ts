@@ -201,7 +201,7 @@ export function handleClearRange(host: DateTimePickerHost): void {
   host.applyRange(EMPTY_RANGE);
 }
 
-/** Executes rangeText for WarDateTimePicker. */
+/** Executes formatRangeText for WarDateTimePicker. */
 export function handleRangeText(host: DateTimePickerHost): string {
   const { start, end } = host.rangeValue ?? EMPTY_RANGE;
   if (!start) return '';

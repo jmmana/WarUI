@@ -2,7 +2,7 @@ import { type ClockUnit, type TimeParts, handPoint, valueAngle } from './time-pa
 import { type TemplateResult, nothing, html, svg } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 
-export const pad = (n: number): string => String(n).padStart(2, '0');
+import { pad } from './zone-identity.js';
 
 
 export interface ClockContext {

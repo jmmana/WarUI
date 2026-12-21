@@ -5,7 +5,8 @@ export interface TimeDevWarning {
   message: string;
 }
 
-export function devWarnings(
+/** Returns the developer warnings for the given time options. */
+export function getDevWarnings(
   o: {
     minuteStep?: number;
     minTime?: string;
@@ -97,7 +98,8 @@ export const timeMigrations: readonly {
   },
 ];
 
-export function migrate(options: Record<string, unknown>): {
+/** Returns the options with old names renamed and a note for each rename. */
+export function getMigratedTimeOptions(options: Record<string, unknown>): {
   options: Record<string, unknown>;
   notes: string[];
 } {
@@ -123,7 +125,8 @@ export interface ChangelogEntry {
   text: string;
 }
 
-export function filterChangelog(
+/** Returns the changelog entries that match the type and minimum version. */
+export function getFilteredChangelog(
   entries: readonly ChangelogEntry[],
   f: { type?: ChangelogType; from?: string },
 ): ChangelogEntry[] {
@@ -136,7 +139,8 @@ export function filterChangelog(
   );
 }
 
-export function verifyLicence(pkg: {
+/** Returns whether a package has a licence and no runtime dependencies, with the problems found. */
+export function getLicenceReport(pkg: {
   license?: string;
   dependencies?: Record<string, string>;
   files?: readonly string[];
@@ -151,7 +155,7 @@ export function verifyLicence(pkg: {
 }
 
 /** Hosts a request would reach; the docs-only audit expects none for the picker. */
-export function networkAudit(
+export function getNetworkAudit(
   requests: readonly string[],
   allowed: readonly string[] = [],
 ): string[] {
@@ -161,7 +165,8 @@ export function networkAudit(
 
 // ---- F20 / F21 ---------------------------------------------------------------------------------------
 
-export function benchmarkInstances(
+/** Times creating the given number of instances and returns total and per-instance milliseconds. */
+export function measureBenchmarkInstances(
   count: number,
   create: () => unknown,
   now: () => number = () => performance.now(),
@@ -178,10 +183,12 @@ export interface TimeSandboxState {
   locale: string;
 }
 
-export function serializeSandbox(s: TimeSandboxState): string {
+/** Formats the sandbox state as a base64 string. */
+export function formatSandbox(s: TimeSandboxState): string {
   return btoa(unescape(encodeURIComponent(JSON.stringify(s))));
 }
 
+/** Parses a base64 sandbox string back into the state, or undefined when invalid. */
 export function parseSandbox(text: string): TimeSandboxState | undefined {
   try {
     const v = JSON.parse(
@@ -197,7 +204,8 @@ export function parseSandbox(text: string): TimeSandboxState | undefined {
   }
 }
 
-export function exportHarnessScript(calls: readonly string[]): string {
+/** Formats the recorded calls as a test harness script. */
+export function formatHarnessScript(calls: readonly string[]): string {
   return [
     'const harness = new TimePickerHarness(picker);',
     ...calls.map((c) => {

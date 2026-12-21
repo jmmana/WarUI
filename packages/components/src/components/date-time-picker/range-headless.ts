@@ -1,3 +1,16 @@
 export * from './range-state-machine.js';
+export { getConstraintViolation as checkConstraints } from './range-state-machine.js';
+export { getDefaultRangeChanges as defaultReducer } from './range-state-machine.js';
 export * from './range-headless-context.js';
+export { getCellState as cellState } from './range-headless-context.js';
+export { getRovingTarget as rovingTarget } from './range-headless-context.js';
+export { getVisibleMonths as visibleMonths } from './range-headless-context.js';
+export { getInputProps as inputProps } from './range-headless-context.js';
+export { createExternalStore as toExternalStore } from './range-headless-context.js';
 export * from './range-headless-models.js';
+export { parseRangeState as restoreRangeState } from './range-headless-models.js';
+export { formatRangeState as serializeRangeState } from './range-headless-models.js';
+export { getCoordinatedRanges as coordinateRanges } from './range-headless-models.js';
+export { getMonthModel as monthModel } from './range-headless-models.js';
+export { createMergedChildProps as mergeIntoChild } from './range-headless-models.js';
+export { createMergedHandler as mergeHandlers } from './range-headless-models.js';

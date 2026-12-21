@@ -8,12 +8,14 @@ export interface CellState {
   hovered?: boolean;
 }
 
-export const cellStateKey = (s: CellState): string =>
+/** Returns a compact string key built from the flags of a cell state. */
+export const getCellStateKey = (s: CellState): string =>
   [s.selected, s.inRange, s.disabled, s.focused, s.today, s.hovered]
     .map((v) => (v ? 1 : 0))
     .join('');
 
 
+/** Creates a cell renderer that memoizes its output per cell state. */
 export function createCellRenderer(
   render: (date: string, key: string) => string,
   memoize = true,
@@ -23,7 +25,7 @@ export function createCellRenderer(
   const counts = new Map<string, number>();
   return {
     update(date: string, state: CellState) {
-      const key = cellStateKey(state);
+      const key = getCellStateKey(state);
       if (memoize && keys.get(date) === key) return out.get(date)!;
       keys.set(date, key);
       counts.set(date, (counts.get(date) ?? 0) + 1);
@@ -47,7 +49,7 @@ export function isPureRenderer(
 
 
 /** F08: only the cells whose preview state changed need an update. */
-export function changedPreviewCells(
+export function getChangedPreviewCells(
   dates: readonly string[],
   anchor: string,
   prevHover: string | undefined,
@@ -82,7 +84,7 @@ export function createFrameCoalescer<T>(
 
 
 /** F10/F13: month indexes to mount for a scroll position, plus placeholder counts. */
-export function visibleMonthWindow(
+export function getVisibleMonthWindow(
   scrollTop: number,
   viewport: number,
   itemHeight: number,
@@ -104,7 +106,7 @@ export function visibleMonthWindow(
 
 
 /** F11/F12: offset of a month using measured heights where known, estimates elsewhere. */
-export function monthOffset(
+export function getMonthOffset(
   index: number,
   measured: Record<number, number>,
   estimate: number,
@@ -116,5 +118,5 @@ export function monthOffset(
 
 
 /** F11: scroll correction when a month above the viewport is measured. */
-export const scrollAnchorDelta = (estimate: number, actual: number): number =>
+export const getScrollAnchorDelta = (estimate: number, actual: number): number =>
   actual - estimate;

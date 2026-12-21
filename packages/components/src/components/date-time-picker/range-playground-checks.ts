@@ -3,14 +3,15 @@ import type { RangeMachine } from './range-headless.js';
 import { type OptionDoc, rangeOptionDocs } from './range-docs-reference.js';
 
 /** F08/F09: playground and deep links carry state in the URL fragment. */
-export function encodeState(state: Record<string, unknown>): string {
+export function formatPlaygroundState(state: Record<string, unknown>): string {
   return btoa(unescape(encodeURIComponent(JSON.stringify(state))))
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
     .replace(/=+$/, '');
 }
 
-export function decodeState(
+/** Parses an encoded token back into playground state, or undefined when invalid. */
+export function parsePlaygroundState(
   token: string,
 ): Record<string, unknown> | undefined {
   try {
@@ -24,14 +25,15 @@ export function decodeState(
   }
 }
 
-export const playgroundUrl = (
+/** Formats the playground URL that carries the given state. */
+export const formatPlaygroundUrl = (
   base: string,
   props: Record<string, unknown>,
-): string => `${base}#state=${encodeState(props)}`;
+): string => `${base}#state=${formatPlaygroundState(props)}`;
 
 
 /** F10: executable checklist. */
-export function runChecklist(
+export function handleChecklist(
   items: readonly { label: string; check: () => boolean }[],
 ) {
   return items.map((i) => ({
@@ -62,7 +64,8 @@ export interface DevWarning {
   hint?: string;
 }
 
-export function validateOptions(
+/** Returns the warnings for option values that are invalid or conflict. */
+export function getOptionWarnings(
   options: Record<string, unknown>,
   docs: readonly OptionDoc[] = rangeOptionDocs,
 ): DevWarning[] {
@@ -92,7 +95,7 @@ export function validateOptions(
 
 
 /** F13: closest known option name. */
-export function suggestOption(
+export function getOptionSuggestion(
   name: string,
   known: readonly string[],
 ): string | undefined {
@@ -119,17 +122,18 @@ export function suggestOption(
   return best && best[1] <= 2 ? best[0] : undefined;
 }
 
-export const unknownOptions = (
+/** Returns the unknown option names, each with the closest known suggestion. */
+export const getUnknownOptions = (
   options: Record<string, unknown>,
   known: readonly string[],
 ): { option: string; suggestion?: string }[] =>
   Object.keys(options)
     .filter((k) => !known.includes(k))
-    .map((option) => ({ option, suggestion: suggestOption(option, known) }));
+    .map((option) => ({ option, suggestion: getOptionSuggestion(option, known) }));
 
 
 /** F15: debug snapshot of a machine. */
-export function debugSnapshot(machine: RangeMachine) {
+export function getDebugSnapshot(machine: RangeMachine) {
   const s = machine.getState();
   return {
     ...s,
@@ -139,7 +143,7 @@ export function debugSnapshot(machine: RangeMachine) {
 
 
 /** F16: two native date inputs become one range value. */
-export function migratePairedInputs(
+export function getPairedInputsRange(
   startValue: string,
   endValue: string,
 ): IsoRange {
@@ -157,7 +161,8 @@ export const optionRenames: Record<string, string> = {
   numberOfMonths: 'monthsVisible',
 };
 
-export function migrateOptions(old: Record<string, unknown>) {
+/** Returns the options with old names moved to their new names, plus the ones needing manual review. */
+export function getMigratedOptions(old: Record<string, unknown>) {
   const migrated: Record<string, unknown> = {};
   const manual: string[] = [];
   for (const [k, v] of Object.entries(old)) {

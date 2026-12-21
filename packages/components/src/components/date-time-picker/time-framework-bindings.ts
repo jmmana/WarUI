@@ -1,9 +1,9 @@
-import { minutesOf, TimePickerState } from './time-picker-state.js';
+import { parseTimeMinutes, TimePickerState } from './time-picker-state.js';
 
 // ---- F03-F06 adapter contracts ---------------------------------------------------
 
 /** React: a controlled prop wins, otherwise internal state; onChange always fires. */
-export function reactValue(
+export function getReactValue(
   props: { value?: string | null; defaultValue?: string | null },
   internal: string | null,
 ): string | null {
@@ -13,12 +13,12 @@ export function reactValue(
 }
 
 /** Vue v-model: update:modelValue payload with the modifiers applied. */
-export function vueModelUpdate(
+export function getVueModelUpdate(
   value: string | null,
   modifiers: { lazy?: boolean; number?: boolean; trim?: boolean } = {},
 ): string | number | null {
   if (value === null) return null;
-  return modifiers.number ? (minutesOf(value) ?? null) : value;
+  return modifiers.number ? (parseTimeMinutes(value) ?? null) : value;
 }
 
 export interface TimeControlValueAccessor {
@@ -32,6 +32,7 @@ export interface TimeControlValueAccessor {
   ): Record<string, boolean> | null;
 }
 
+/** Creates an Angular-style control value accessor around a time picker state. */
 export function createControlValueAccessor(
   state: TimePickerState,
 ): TimeControlValueAccessor {
@@ -46,11 +47,11 @@ export function createControlValueAccessor(
     registerOnTouched: () => undefined,
     setDisabledState: (d) => state.update({ disabled: d }),
     validate: (v, o): Record<string, boolean> | null => {
-      const m = minutesOf(v);
+      const m = parseTimeMinutes(v);
       if (o.required && v === null) return { required: true };
-      if (m !== undefined && o.min && m < (minutesOf(o.min) ?? 0))
+      if (m !== undefined && o.min && m < (parseTimeMinutes(o.min) ?? 0))
         return { min: true };
-      if (m !== undefined && o.max && m > (minutesOf(o.max) ?? 1439))
+      if (m !== undefined && o.max && m > (parseTimeMinutes(o.max) ?? 1439))
         return { max: true };
       return null;
     },
@@ -103,7 +104,8 @@ export const timeEventMap: Readonly<
   },
 };
 
-export function parityRows(): {
+/** Returns the feature parity rows across the framework bindings. */
+export function getParityRows(): {
   event: string;
   adapter: string;
   name: string;
@@ -116,7 +118,8 @@ export function parityRows(): {
 
 // ---- F10: form participation -------------------------------------------------------
 
-export function validityOf(
+/** Returns the validity flags of a time value for the given constraints. */
+export function getValidity(
   value: string | null,
   o: { required?: boolean; min?: string; max?: string; step?: number },
 ): {
@@ -126,9 +129,9 @@ export function validityOf(
   rangeOverflow: boolean;
   stepMismatch: boolean;
 } {
-  const m = minutesOf(value);
-  const lo = minutesOf(o.min);
-  const hi = minutesOf(o.max);
+  const m = parseTimeMinutes(value);
+  const lo = parseTimeMinutes(o.min);
+  const hi = parseTimeMinutes(o.max);
   const flags = {
     valueMissing: !!o.required && m === undefined,
     rangeUnderflow: m !== undefined && lo !== undefined && m < lo,

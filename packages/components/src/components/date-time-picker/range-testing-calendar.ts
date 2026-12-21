@@ -3,7 +3,7 @@ import { mulberry32 } from '../../base/reliability-kit.js';
 import { addDays, parseIso, type IsoRange } from './range-tools-core.js';
 
 /** F14/F15/F16: offset of a zone at an instant, and the length of a local day. */
-export function rangeZoneOffsetMinutes(
+export function getRangeZoneOffsetMinutes(
   timeZone: string,
   instant: number,
 ): number {
@@ -31,21 +31,23 @@ export function rangeZoneOffsetMinutes(
   );
   return Math.round((asUtc - instant) / 60000);
 }
-export function rangeLocalMidnight(timeZone: string, iso: string): number {
+/** Returns the UTC timestamp in milliseconds of local midnight for a date in a time zone. */
+export function getRangeLocalMidnight(timeZone: string, iso: string): number {
   const utc = parseIso(iso) ?? 0;
-  let guess = utc - rangeZoneOffsetMinutes(timeZone, utc) * 60000;
-  guess = utc - rangeZoneOffsetMinutes(timeZone, guess) * 60000;
+  let guess = utc - getRangeZoneOffsetMinutes(timeZone, utc) * 60000;
+  guess = utc - getRangeZoneOffsetMinutes(timeZone, guess) * 60000;
   return guess;
 }
-export function rangeDayLengthHours(timeZone: string, iso: string): number {
+/** Returns how many hours a local day lasts in a time zone. */
+export function getRangeDayLengthHours(timeZone: string, iso: string): number {
   return (
-    (rangeLocalMidnight(timeZone, addDays(iso, 1)) -
-      rangeLocalMidnight(timeZone, iso)) /
+    (getRangeLocalMidnight(timeZone, addDays(iso, 1)) -
+      getRangeLocalMidnight(timeZone, iso)) /
     3600000
   );
 }
 /** Days of a month whose length is not 24 hours. */
-export function rangeIrregularDays(
+export function getRangeIrregularDays(
   timeZone: string,
   monthStart: string,
 ): { date: string; hours: number }[] {
@@ -53,16 +55,17 @@ export function rangeIrregularDays(
   for (let i = 0; i < 31; i++) {
     const d = addDays(monthStart, i);
     if (d.slice(0, 7) !== monthStart.slice(0, 7)) break;
-    const hours = rangeDayLengthHours(timeZone, d);
+    const hours = getRangeDayLengthHours(timeZone, d);
     if (hours !== 24) out.push({ date: d, hours });
   }
   return out;
 }
 
 /** F17: calendar boundary facts. */
-export const rangeIsLeapYear = (y: number): boolean =>
+export const isRangeLeapYear = (y: number): boolean =>
   (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
-export const rangeMonthLength = (y: number, m: number): number =>
+/** Returns the number of days in a month. */
+export const getRangeMonthLength = (y: number, m: number): number =>
   new Date(Date.UTC(y, m, 0)).getUTCDate();
 
 /** F19: captures live-region announcements. */
@@ -87,7 +90,7 @@ export function createRangeChecklist(items: readonly string[]) {
 }
 
 /** F21: pass counts per browser from raw results. */
-export function summarizeRangeMatrix(
+export function formatRangeMatrixSummary(
   results: readonly { browser: string; passed: boolean }[],
 ): Record<string, string> {
   const by: Record<string, { p: number; n: number }> = {};
@@ -104,7 +107,8 @@ export function summarizeRangeMatrix(
 /** F23: direction-aware key mirroring. */
 export const isRangeRtlLocale = (locale: string): boolean =>
   /^(ar|he|fa|ur)\b/i.test(locale);
-export function mirrorRangeKey(key: string, rtl: boolean): string {
+/** Swaps the left and right arrow keys for right-to-left layouts. */
+export function getMirroredRangeKey(key: string, rtl: boolean): string {
   if (!rtl) return key;
   return key === 'ArrowLeft'
     ? 'ArrowRight'
@@ -130,32 +134,34 @@ export function createRangeEventTracer(order: readonly string[]) {
 }
 
 /** Seeded random numbers: the same seed gives the same sequence. */
-export function rangeSeededRandom(seed: number): () => number {
+export function createRangeSeededRandom(seed: number): () => number {
   return mulberry32(seed);
 }
-export function checkRangeProperty(
+/** Runs a property over seeded random runs and returns the first failing run. */
+export function getRangePropertyResult(
   seed: number,
   runs: number,
   prop: (rand: () => number) => boolean,
 ): { ok: boolean; failedAt?: number } {
-  const rand = rangeSeededRandom(seed);
+  const rand = createRangeSeededRandom(seed);
   for (let i = 0; i < runs; i++)
     if (!prop(rand)) return { ok: false, failedAt: i };
   return { ok: true };
 }
 
 /** F26: render count against its budget. */
-export const withinRangeRenderBudget = (
+export const isWithinRangeRenderBudget = (
   renders: number,
   budget: number,
 ): boolean => renders <= budget;
 
 /** F27: reproduction script text and its parser. */
-export function rangeReproScript(
+export function formatRangeReproScript(
   steps: readonly ['click' | 'hover' | 'key', string][],
 ): string {
   return steps.map(([a, v]) => `${a} ${v}`).join('\n');
 }
+/** Parses a reproduction script into click, hover and key steps. */
 export function parseRangeReproScript(
   text: string,
 ): ['click' | 'hover' | 'key', string][] {

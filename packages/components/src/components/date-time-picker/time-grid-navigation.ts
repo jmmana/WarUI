@@ -1,4 +1,4 @@
-import { type TimeGridCell, type TimeGridFilter, parseFilterExpression, matchesFilter } from './time-grid-parsing.js';
+import { type TimeGridCell, type TimeGridFilter, parseFilterExpression, isFilterMatching } from './time-grid-parsing.js';
 import { TimeGridHistory } from './time-grid-history.js';
 
 
@@ -101,7 +101,7 @@ export class TimeGridNavigation extends TimeGridHistory {
       .map((row, index) => ({ row, index }))
       .filter(({ row }) =>
         [...this.filters].every(([column, f]) =>
-          matchesFilter(row[column] ?? null, f),
+          isFilterMatching(row[column] ?? null, f),
         ),
       )
       .map(({ index }) => index);
