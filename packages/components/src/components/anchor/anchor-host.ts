@@ -35,7 +35,6 @@ export interface AnchorHostInternals {
   lastSummary: string;
   applyInteraction: (type: string, id: string) => void;
   folded: string[];
-  applyFollow: (event: MouseEvent, item: WarAnchorItem, href: string) => void;
   listScroll: number;
   getHeadingText: (count: number) => string;
   readonly applyKeys: (event: KeyboardEvent) => void;

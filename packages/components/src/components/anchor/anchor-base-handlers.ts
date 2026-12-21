@@ -1,4 +1,3 @@
-import type { WarAnchorItem } from './anchor-model.js';
 import { getAnchorHost } from './anchor-host.js';
 import { AnchorBaseLocale } from './anchor-base-locale.js';
 
@@ -17,35 +16,6 @@ import { AnchorBaseLocale } from './anchor-base-locale.js';
  * @fires {CustomEvent<{type: string, id: string}>} war-interaction - Local usage record; nothing is sent.
  */
 export abstract class AnchorBaseHandlers extends AnchorBaseLocale {
-  private applyFollow(event: MouseEvent, item: WarAnchorItem, href: string): void {
-    const host = getAnchorHost(this);
-    if (item.disabled) {
-      event.preventDefault();
-      return;
-    }
-    host.applyInteraction('click', item.id);
-    if (!host.emitValue('navigate', { id: item.id, href }, true)) {
-      event.preventDefault();
-      return;
-    }
-    // New tabs, other pages and modified clicks stay with the browser.
-    if (
-      item.external ||
-      !href.startsWith('#') ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      host.routerMode === 'none'
-    )
-      return;
-    event.preventDefault();
-    if (host.updateHash)
-      host.view?.history[
-        host.historyMode === 'push' ? 'pushState' : 'replaceState'
-      ](host.view.history.state, '', href);
-    void this.goTo(item.id);
-  }
-
   /** Handles the keyboard keys of the list, including the custom keymap. @exception default-path */
   private readonly applyKeys = (event: KeyboardEvent): void => {
     const host = getAnchorHost(this);

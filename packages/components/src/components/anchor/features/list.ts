@@ -53,7 +53,7 @@ function renderRowLink(host: AnchorHost, entry: WarAnchorEntry, color: string) {
       aria-posinset=${entry.position}
       aria-setsize=${entry.size}
       ?data-read=${host.read.has(item.id)}
-      @click=${(event: MouseEvent) => host.applyFollow(event, item, href)}
+      @click=${(event: MouseEvent) => handleFollow(host, event, item, href)}
     >
       ${
         item.icon
@@ -193,4 +193,33 @@ function getMeta(host: AnchorHost, item: WarAnchorItem) {
       }).format(new Date(item.date)),
     );
   return parts.join(' · ');
+}
+
+/** Follows a row link: records it, lets pages cancel it and scrolls to the section. */
+function handleFollow(host: AnchorHost, event: MouseEvent, item: WarAnchorItem, href: string): void {
+  if (item.disabled) {
+    event.preventDefault();
+    return;
+  }
+  host.applyInteraction('click', item.id);
+  if (!host.emitValue('navigate', { id: item.id, href }, true)) {
+    event.preventDefault();
+    return;
+  }
+  // New tabs, other pages and modified clicks stay with the browser.
+  if (
+    item.external ||
+    !href.startsWith('#') ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    host.routerMode === 'none'
+  )
+    return;
+  event.preventDefault();
+  if (host.updateHash)
+    host.view?.history[
+      host.historyMode === 'push' ? 'pushState' : 'replaceState'
+    ](host.view.history.state, '', href);
+  void host.goTo(item.id);
 }

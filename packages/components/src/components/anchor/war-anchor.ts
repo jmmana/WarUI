@@ -36,6 +36,7 @@ export class WarAnchor extends AnchorBaseSourceProperties {
 
   /** Loaded on the first scroll to a section; `anchor/full` loads all. */
   static override features = defineFeatures({
+    copy: { props: [], load: () => import('./features/copy.js') },
     list: { props: [], load: () => import('./features/list.js') },
     scroll: { props: [], load: () => import('./features/scroll.js') },
   });

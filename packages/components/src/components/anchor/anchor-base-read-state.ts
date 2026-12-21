@@ -1,20 +1,14 @@
+import { loadFeature } from '../../base/features.js';
 import { getAnchorHost } from './anchor-host.js';
 import { AnchorBaseScrolling } from './anchor-base-scrolling.js';
+
+type CopyFeature = typeof import('./features/copy.js');
 
 /** Copying links, read tracking and events of the anchor. */
 export abstract class AnchorBaseReadState extends AnchorBaseScrolling {
   /** Copies the address of a section. */
   async copy(id: string): Promise<boolean> {
-    const host = getAnchorHost(this);
-    try {
-      await navigator.clipboard.writeText(this.hrefOf(id));
-      host.note = host.getText('copied');
-      this.applyInteraction('copy', id);
-      return true;
-    } catch (error) {
-      this.emitValue('error', { id, error: String(error) });
-      return false;
-    }
+    return (await loadFeature<CopyFeature>(this, 'copy'))!.copyLink(this as never, id);
   }
 
   private applyMarkRead(id: string): void {
