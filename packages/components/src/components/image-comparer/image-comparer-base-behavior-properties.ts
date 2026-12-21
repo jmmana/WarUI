@@ -130,6 +130,7 @@ export abstract class ImageComparerBaseBehaviorProperties extends ImageComparerB
 
   declare private hintGone: boolean;
 
+  /** Sets the default values of the behavior properties. @exception default-path */
   constructor() {
     super();
     this.afterTiles = null;

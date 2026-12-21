@@ -43,6 +43,7 @@ export abstract class MenuBarBaseState extends WarElement {
   }
 
 
+  /** Returns the localized message for a key, honoring overrides and pseudo-locale. @exception default-path */
   private text(key: string): string {
     const host = getMenuBarHost(this);
     const text = host.messages?.[key] ?? this.localize.message(key);

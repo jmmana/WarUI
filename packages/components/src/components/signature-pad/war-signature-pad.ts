@@ -34,38 +34,52 @@ export class WarSignaturePad extends SignaturePadBaseInkProperties {
 
   static readonly formAssociated = true;
 
-
   /** Loaded when one of their properties leaves its default. */
   static override features = defineFeatures({
     handoff: {
       props: { handoff: undefined, handoffTimeout: 120_000 },
       load: () => import('./features/handoff.js'),
     },
+    onboarding: {
+      props: ['onboarding'],
+      load: () => import('./features/onboarding.js'),
+    },
+    consent: {
+      props: ['consent'],
+      load: () => import('./features/consent.js'),
+    },
+    assisted: {
+      props: ['assisted'],
+      load: () => import('./features/assisted.js'),
+    },
+    stylusHint: {
+      props: ['stylusHint'],
+      load: () => import('./features/stylus-hint.js'),
+    },
+    diagnosticsPanel: {
+      props: ['diagnosticsPanel'],
+      load: () => import('./features/diagnostics-panel.js'),
+    },
+    review: { props: ['review'], load: () => import('./features/review.js') },
+    signer: { props: ['signer'], load: () => import('./features/signer.js') },
   });
 
-
-
-
-  static override styles = [
-    WarKitElement.styles,
-    signaturePadStyles,
-  ];
+  static override styles = [WarKitElement.styles, signaturePadStyles];
 
   /** `pen`, `touch` or `mouse`, from the last stroke. */
   pointerType = '';
 
-
   /** Attribute sets that cover the visual states, for screenshot tests. */
   static readonly referenceStates = signaturePadReferenceStates;
 
-
+  /** Aborts any handoff in progress when the element disconnects. @exception default-path */
   override disconnectedCallback(): void {
     const host = getSignaturePadHost(this);
     host.handoffAbort?.abort();
     super.disconnectedCallback();
   }
 
-
+  /** Removes server-rendered static content on first render. @exception default-path */
   protected override firstUpdated(changed: PropertyValues): void {
     super.firstUpdated(changed);
     // The picture a server put inside the element gives way to the live ink.
@@ -73,7 +87,7 @@ export class WarSignaturePad extends SignaturePadBaseInkProperties {
       node.remove();
   }
 
-
+  /** Restores the saved signature when the element connects. @exception default-path */
   override connectedCallback(): void {
     const host = getSignaturePadHost(this);
     super.connectedCallback();
@@ -82,7 +96,7 @@ export class WarSignaturePad extends SignaturePadBaseInkProperties {
     if (this.load(false, ':hint')) host.hintDismissed = true;
   }
 
-
+  /** Applies value changes from outside before each render. @exception default-path */
   protected override willUpdate(changed: PropertyValues): void {
     const host = getSignaturePadHost(this);
     super.willUpdate(changed);
@@ -111,7 +125,7 @@ export class WarSignaturePad extends SignaturePadBaseInkProperties {
     );
   }
 
-
+  /** Renders the signature pad. @exception default-path */
   override render() {
     const host = getSignaturePadHost(this);
     const status = this.renderStatus(false);
@@ -120,17 +134,18 @@ export class WarSignaturePad extends SignaturePadBaseInkProperties {
       this.touched || this.error || this.expired ? this.validationText : '';
     return this.kit(html`
       ${this.label ? html`<span part="label">${this.isolate(this.label)}</span>` : nothing}
-      ${host.renderHint()}
-      ${host.renderConsent()}
-      ${host.renderAssisted()}
+      ${this.onboarding ? this.renderFeature('onboarding') : nothing}
+      ${this.consent ? this.renderFeature('consent') : nothing}
+      ${this.assisted ? this.renderFeature('assisted') : nothing}
       ${this.expanded ? html`<p class="rotate">${this.text('signatureRotate')}</p>` : nothing}
       ${this.toolbar === 'top' ? host.renderToolbar() : nothing}
       ${host.renderSurface()}
       ${this.toolbar === 'bottom' ? host.renderToolbar() : nothing}
-      ${host.renderStylusHint()} ${this.renderFeature('handoff')}
-      ${host.renderDiagnostics()}
-      ${host.renderReview()}
-      ${host.renderSigned()}
+      ${this.stylusHint ? this.renderFeature('stylusHint') : nothing}
+      ${this.renderFeature('handoff')}
+      ${this.diagnosticsPanel ? this.renderFeature('diagnosticsPanel') : nothing}
+      ${this.review ? this.renderFeature('review') : nothing}
+      ${this.signer ? this.renderFeature('signer') : nothing}
       ${problem ? html`<p part="error" role="alert">${problem}</p>` : nothing}
       ${this.renderExtras()}
     `);

@@ -49,6 +49,7 @@ export abstract class MenuBarBaseThemeProperties extends MenuBarBaseStatePropert
   /** `auto` follows the pointer type of each interaction; `touch` or `pointer` force it. */
   declare inputMode: 'auto' | 'touch' | 'pointer';
 
+  /** Sets the default values of the theme properties. @exception default-path */
   constructor() {
     super();
     Object.assign(this, {
