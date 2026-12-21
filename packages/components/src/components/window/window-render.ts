@@ -1,6 +1,5 @@
 import { html, nothing } from 'lit';
-import type { WarWindowLifecycleDetail } from './window-types.js';
-import { EDGES } from './window-constants.js';
+import { renderBody, renderLiveRegions, renderGrips, renderHeader } from './window-render-parts.js';
 import type { WindowHost } from './window-host.js';
 
 /** Executes button for WarWindow. */
@@ -81,47 +80,7 @@ export function render(host: WindowHost) {
       aria-modal=${host.modal ? 'true' : nothing}
       @pointerdown=${host.onDragPointer}
     >
-      <header
-        part="header"
-        data-testid=${id('header')}
-        tabindex=${host.keyboardMove || host.mode ? '0' : nothing}
-        @dblclick=${(event: Event) => {
-          if (
-            !host.buttons.includes('maximize') ||
-            (event.composedPath()[0] as Element).closest('button')
-          )
-            return;
-          if (host.windowState === 'maximized') host.restore('user');
-          else host.maximize('user');
-        }}
-      >
-        <slot name="icon">
-          ${
-            host.icon
-              ? html`<span aria-hidden="true">${host.icon}</span>`
-              : nothing
-          }
-        </slot>
-        <div class="titles">
-          <slot name="header">
-            <div class="heading" part="heading" title=${host.heading}>
-              <bdi>${host.heading}</bdi>
-            </div>
-            ${
-              host.subtitle
-                ? html`<div class="subtitle" part="subtitle">
-                    ${host.subtitle}
-                  </div>`
-                : nothing
-            }
-          </slot>
-        </div>
-        ${host.renderFeature('status', 'badges')}
-        <div class="actions" part="actions">
-          <slot name="actions"></slot>
-        </div>
-        ${host.controls()}
-      </header>
+      ${renderHeader(host, id)}
       ${host.renderFeature('tabs')}
       ${
         host.mode
@@ -133,81 +92,13 @@ export function render(host: WindowHost) {
           : nothing
       }
       ${host.renderFeature('status', 'ask', name)}
-      <div
-        class="body"
-        part="body"
-        data-testid=${id('body')}
-        role="group"
-        aria-label=${name}
-      >
-        ${host.renderFeature('status', 'busy')}
-        ${
-          host.loadState === 'loading'
-            ? html`<div class="status" role="status">
-                ${host.text('windowLoading')}
-              </div>`
-            : host.loadState === 'error'
-              ? html`<div class="status" role="alert">
-                  ${host.text('windowLoadError')}
-                  <button type="button" @click=${() => host.retry()}>
-                    ${host.text('windowRetry')}
-                  </button>
-                </div>`
-              : nothing
-        }
-        ${
-          host.failure
-            ? html`<div class="status" role="alert">
-                ${host.text('windowError')}
-                <button
-                  type="button"
-                  @click=${() => {
-                    host.failure = null;
-                    host.requestUpdate();
-                    host.emit<WarWindowLifecycleDetail>('retry', {
-                      cause: 'user',
-                    });
-                  }}
-                >
-                  ${host.text('windowRetry')}
-                </button>
-              </div>`
-            : nothing
-        }
-        ${host.renderFeature('iframe')}
-        <slot ?hidden=${!!host.failure}>
-          <slot name="empty"></slot>
-        </slot>
-      </div>
+      ${renderBody(host, id, name)}
       <footer part="footer" class=${host.footerFilled ? 'filled' : ''}>
         <slot name="footer" @slotchange=${host.onFooterSlot}></slot>
       </footer>
     </div>
-    ${
-      host.resizable && host.windowState === 'normal' && !host.collapsed
-        ? EDGES.map(
-            (edge) =>
-              html`<div
-                class="grip ${edge}"
-                part="grip"
-                data-edge=${edge}
-                @pointerdown=${(event: PointerEvent) =>
-                  host.onGripPointer(edge, event)}
-              ></div>`,
-          )
-        : nothing
-    }
-    <div
-      id="description"
-      part="text-alternative"
-      class=${host.textAlternative === 'visible' ? 'alt' : 'sr'}
-      ?hidden=${host.textAlternative === 'none' || !host.shown}
-    >
-      ${host.description} ${host.shown ? host.describe() : ''}
-    </div>
-    <div class="sr" role="status" aria-live="polite">
-      ${host.announcement}
-    </div>
+    ${renderGrips(host)}
+    ${renderLiveRegions(host)}
     ${host.renderFeature('status', 'diagnostics')}
     ${host.renderFeature('snapOverlay')}`;
 }

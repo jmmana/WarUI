@@ -28,49 +28,50 @@ export function startKeyboard(host: WindowHost, mode: 'move' | 'resize'): void {
   );
 }
 
+/** Handles a key while the window is in keyboard move or resize mode. */
+function handleModeKey(host: WindowHost, event: KeyboardEvent): void {
+  const arrow = ARROWS[event.key];
+  if (arrow) {
+    event.preventDefault();
+    const amount = host.step * (event.shiftKey ? 5 : 1);
+    const box = host.getBounds();
+    const dx = host.rtl ? -arrow[0] : arrow[0];
+    const dy = arrow[1];
+    host.setBounds(
+      host.mode === 'move'
+        ? { x: box.x + dx * amount, y: box.y + dy * amount }
+        : {
+            width: box.width + dx * amount,
+            height: box.height + dy * amount,
+          },
+      'user',
+    );
+  } else if (event.key === 'Enter' || event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.key === 'Escape' && host.modeStart)
+      host.setBounds(host.modeStart, 'user');
+    host.mode = null;
+    host.requestUpdate();
+  }
+}
+
+/** Starts keyboard move (Ctrl+M) or resize (Ctrl+E); returns true when the key was used. */
+function startModeFromKey(host: WindowHost, event: KeyboardEvent): boolean {
+  if (!host.keyboardMove || !(event.ctrlKey || event.metaKey) || event.altKey)
+    return false;
+  const mode = event.key === 'm' ? 'move' : event.key === 'e' ? 'resize' : 0;
+  if (!mode) return false;
+  event.preventDefault();
+  host.startKeyboard(mode);
+  return true;
+}
+
 /** Handles onKeydown callback for WarWindow. */
 export function onKeydown(host: WindowHost, event: KeyboardEvent): void {
   if (event.defaultPrevented) return;
-  const arrow = ARROWS[event.key];
-  if (host.mode) {
-    if (arrow) {
-      event.preventDefault();
-      const amount = host.step * (event.shiftKey ? 5 : 1);
-      const box = host.getBounds();
-      const dx = host.rtl ? -arrow[0] : arrow[0];
-      const dy = arrow[1];
-      host.setBounds(
-        host.mode === 'move'
-          ? { x: box.x + dx * amount, y: box.y + dy * amount }
-          : {
-              width: box.width + dx * amount,
-              height: box.height + dy * amount,
-            },
-        'user',
-      );
-    } else if (event.key === 'Enter' || event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      if (event.key === 'Escape' && host.modeStart)
-        host.setBounds(host.modeStart, 'user');
-      host.mode = null;
-      host.requestUpdate();
-    }
-    return;
-  }
-  if (
-    host.keyboardMove &&
-    (event.ctrlKey || event.metaKey) &&
-    !event.altKey
-  ) {
-    const mode =
-      event.key === 'm' ? 'move' : event.key === 'e' ? 'resize' : 0;
-    if (mode) {
-      event.preventDefault();
-      host.startKeyboard(mode);
-      return;
-    }
-  }
+  if (host.mode) return handleModeKey(host, event);
+  if (startModeFromKey(host, event)) return;
   const typing = (event.composedPath()[0] as Element).matches?.(
     'input,textarea,select,[contenteditable]',
   );
