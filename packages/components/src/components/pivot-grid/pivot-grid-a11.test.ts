@@ -9,11 +9,11 @@ import {
 } from './pivot-grid-test-kit.js';
 import type { WarPivotGrid } from './war-pivot-grid.js';
 import {
-  ariaCounts,
-  hierarchyAria,
-  invalidRowChildren,
+  getAriaCounts,
+  getHierarchyAria,
+  getInvalidRowChildren,
   resolveGridRole,
-  runPivotA11yRules,
+  getPivotA11yViolations,
 } from './pivot-a11.js';
 
 afterEach(() => {
@@ -45,7 +45,7 @@ test('F01 role: auto picks treegrid for two row fields and grid for fewer', asyn
 
 test('F01 counts, indexes, names, snapshot and owned structure', async () => {
   expect(
-    ariaCounts({
+    getAriaCounts({
       headerRows: 2,
       bodyRows: 10,
       headerColumns: 1,
@@ -53,7 +53,7 @@ test('F01 counts, indexes, names, snapshot and owned structure', async () => {
     }),
   ).toEqual({ rowcount: 12, colcount: 4 });
   expect(
-    ariaCounts({
+    getAriaCounts({
       headerRows: 2,
       bodyRows: 0,
       headerColumns: 1,
@@ -84,7 +84,7 @@ test('F01 counts, indexes, names, snapshot and owned structure', async () => {
   expect(cells.map((c) => c.getAttribute('aria-colindex'))).toEqual(
     cells.map((_c, i) => String(i + 1)),
   );
-  expect(invalidRowChildren(t)).toEqual([]);
+  expect(getInvalidRowChildren(t)).toEqual([]);
 });
 
 test('F01 dev warning only when no accessible name exists', async () => {
@@ -112,7 +112,7 @@ test('F02 header associations, corner name and Total names', async () => {
   expect(h.columnHeaders.length).toBeGreaterThan(0);
   expect(h.rowHeaders.length).toBeGreaterThan(0);
   expect(
-    runPivotA11yRules(el.shadowRoot!, el.shadowRoot!).filter(
+    getPivotA11yViolations(el.shadowRoot!, el.shadowRoot!).filter(
       (v) => v.rule === 'pivot-header-association',
     ),
   ).toEqual([]);
@@ -131,7 +131,7 @@ test('F03 hierarchy attributes follow the logical tree', () => {
     { kind: 'leaf' as const, node: b, expanded: false },
     { kind: 'grand' as const, node: root, expanded: false },
   ];
-  const out = hierarchyAria(root, rows, true, true);
+  const out = getHierarchyAria(root, rows, true, true);
   expect(out[0]).toMatchObject({
     level: 1,
     setsize: 3,
@@ -143,7 +143,7 @@ test('F03 hierarchy attributes follow the logical tree', () => {
   expect(out[2]).toMatchObject({ level: 2, setsize: 3, posinset: 3 });
   expect(out[3]).toMatchObject({ level: 1, posinset: 2, expanded: false });
   expect(out[4]).toMatchObject({ level: 1, setsize: 3, posinset: 3 });
-  const lazy = hierarchyAria(
+  const lazy = getHierarchyAria(
     root,
     [{ kind: 'leaf', node: a, expanded: true, loading: true }],
     false,
@@ -236,7 +236,7 @@ test('F04 navigableHeaders false keeps focus in the data area', async () => {
 
 /* A11-F05 */
 test('F05 Home, End, Ctrl+Home, Ctrl+End, PageDown, PageUp', async () => {
-  const { navigate, pageRowCount } = await import('./pivot-a11.js');
+  const { getNavigationTarget, getPageRowCount } = await import('./pivot-a11.js');
   const d = {
     rows: 100,
     cols: 20,
@@ -246,22 +246,22 @@ test('F05 Home, End, Ctrl+Home, Ctrl+End, PageDown, PageUp', async () => {
     pageRows: 10,
   };
   const at = { row: 50, col: 5 };
-  expect(navigate('Home', at, d)).toEqual({ row: 50, col: 0 });
-  expect(navigate('End', at, d)).toEqual({ row: 50, col: 19 });
-  expect(navigate('Home', at, d, { ctrl: true })).toEqual({ row: 0, col: 0 });
-  expect(navigate('End', at, d, { ctrl: true })).toEqual({ row: 99, col: 19 });
-  expect(navigate('PageDown', at, d)).toEqual({ row: 60, col: 5 });
-  expect(navigate('PageUp', at, d)).toEqual({ row: 40, col: 5 });
-  expect(navigate('Home', at, { ...d, navigableHeaders: false })).toEqual({
+  expect(getNavigationTarget('Home', at, d)).toEqual({ row: 50, col: 0 });
+  expect(getNavigationTarget('End', at, d)).toEqual({ row: 50, col: 19 });
+  expect(getNavigationTarget('Home', at, d, { ctrl: true })).toEqual({ row: 0, col: 0 });
+  expect(getNavigationTarget('End', at, d, { ctrl: true })).toEqual({ row: 99, col: 19 });
+  expect(getNavigationTarget('PageDown', at, d)).toEqual({ row: 60, col: 5 });
+  expect(getNavigationTarget('PageUp', at, d)).toEqual({ row: 40, col: 5 });
+  expect(getNavigationTarget('Home', at, { ...d, navigableHeaders: false })).toEqual({
     row: 50,
     col: 1,
   });
-  expect(navigate('PageDown', { row: 95, col: 1 }, d)).toEqual({
+  expect(getNavigationTarget('PageDown', { row: 95, col: 1 }, d)).toEqual({
     row: 99,
     col: 1,
   });
-  expect(pageRowCount('fixed', 7, 20)).toBe(7);
-  expect(pageRowCount('viewport', 7, 20)).toBe(20);
+  expect(getPageRowCount('fixed', 7, 20)).toBe(7);
+  expect(getPageRowCount('viewport', 7, 20)).toBe(20);
   const el = await make({
     ...two,
     columns: ['category'],
@@ -280,25 +280,25 @@ test('F05 Home, End, Ctrl+Home, Ctrl+End, PageDown, PageUp', async () => {
 });
 
 test('F05 scroll deltas respect sticky headers', async () => {
-  const { scrollDelta, fullyVisible } = await import('./pivot-a11.js');
+  const { computeScrollDelta, isFullyVisible } = await import('./pivot-a11.js');
   const view = { top: 0, bottom: 300, left: 0, right: 400 };
   expect(
-    scrollDelta({ top: 10, bottom: 40, left: 0, right: 50 }, view, {
+    computeScrollDelta({ top: 10, bottom: 40, left: 0, right: 50 }, view, {
       top: 60,
       left: 0,
     }).dy,
   ).toBe(-50);
   expect(
-    scrollDelta({ top: 290, bottom: 340, left: 0, right: 50 }, view).dy,
+    computeScrollDelta({ top: 290, bottom: 340, left: 0, right: 50 }, view).dy,
   ).toBe(40);
   expect(
-    fullyVisible({ top: 70, bottom: 100, left: 0, right: 50 }, view, {
+    isFullyVisible({ top: 70, bottom: 100, left: 0, right: 50 }, view, {
       top: 60,
       left: 0,
     }),
   ).toBe(true);
   expect(
-    fullyVisible({ top: 10, bottom: 40, left: 0, right: 50 }, view, {
+    isFullyVisible({ top: 10, bottom: 40, left: 0, right: 50 }, view, {
       top: 60,
       left: 0,
     }),
@@ -352,22 +352,22 @@ test('F06 Right expands, Right again enters, Left collapses, Left goes to parent
 });
 
 test('F06 key actions are pure and mirror under RTL', async () => {
-  const { expandKeyAction } = await import('./pivot-a11.js');
+  const { getExpandKeyAction } = await import('./pivot-a11.js');
   const s = { expandable: true, expanded: false, hasParent: true };
-  expect(expandKeyAction('ArrowRight', s)).toEqual({ type: 'expand' });
-  expect(expandKeyAction('ArrowLeft', s, 'apg', true)).toEqual({
+  expect(getExpandKeyAction('ArrowRight', s)).toEqual({ type: 'expand' });
+  expect(getExpandKeyAction('ArrowLeft', s, 'apg', true)).toEqual({
     type: 'expand',
   });
-  expect(expandKeyAction('ArrowRight', { ...s, expanded: true })).toEqual({
+  expect(getExpandKeyAction('ArrowRight', { ...s, expanded: true })).toEqual({
     type: 'focusFirstChild',
   });
-  expect(expandKeyAction('ArrowLeft', { ...s, expanded: true })).toEqual({
+  expect(getExpandKeyAction('ArrowLeft', { ...s, expanded: true })).toEqual({
     type: 'collapse',
   });
-  expect(expandKeyAction('ArrowLeft', s)).toEqual({ type: 'focusParent' });
-  expect(expandKeyAction('Enter', s)).toEqual({ type: 'toggle' });
-  expect(expandKeyAction('ArrowRight', s, 'enter-only')).toBeUndefined();
-  expect(expandKeyAction('Enter', { ...s, expandable: false })).toBeUndefined();
+  expect(getExpandKeyAction('ArrowLeft', s)).toEqual({ type: 'focusParent' });
+  expect(getExpandKeyAction('Enter', s)).toEqual({ type: 'toggle' });
+  expect(getExpandKeyAction('ArrowRight', s, 'enter-only')).toBeUndefined();
+  expect(getExpandKeyAction('Enter', { ...s, expandable: false })).toBeUndefined();
 });
 
 const liveText = (el: WarPivotGrid) =>
@@ -375,11 +375,11 @@ const liveText = (el: WarPivotGrid) =>
 
 /* A11-F07 */
 test('F07 ring contrast, always-mode attribute and unobscured scrolling', async () => {
-  const { contrastRatio, auditContrast } = await import('./pivot-a11.js');
-  expect(contrastRatio(hex('005fcc'), hex('ffffff'))!).toBeGreaterThan(3);
-  expect(contrastRatio(hex('ffffff'), hex('ffffff'))).toBe(1);
+  const { computeContrastRatio, getContrastIssues } = await import('./pivot-a11.js');
+  expect(computeContrastRatio(hex('005fcc'), hex('ffffff'))!).toBeGreaterThan(3);
+  expect(computeContrastRatio(hex('ffffff'), hex('ffffff'))).toBe(1);
   expect(
-    auditContrast([
+    getContrastIssues([
       {
         id: 'ring',
         foreground: hex('cccccc'),
@@ -397,7 +397,7 @@ test('F07 ring contrast, always-mode attribute and unobscured scrolling', async 
 
 /* A11-F08 */
 test('F08 cell names follow verbosity, empty and error text, and cellAriaLabel', async () => {
-  const { cellAccessibleName, A11Y_EN } = await import('./pivot-a11.js');
+  const { getCellAccessibleName, A11Y_EN } = await import('./pivot-a11.js');
   const ctx = {
     value: 5,
     formatted: '$5K',
@@ -409,10 +409,10 @@ test('F08 cell names follow verbosity, empty and error text, and cellAriaLabel',
     empty: false,
   };
   expect(
-    cellAccessibleName(ctx, { cellAriaVerbosity: 'minimal' }, A11Y_EN).name,
+    getCellAccessibleName(ctx, { cellAriaVerbosity: 'minimal' }, A11Y_EN).name,
   ).toBe('$5K');
   expect(
-    cellAccessibleName(
+    getCellAccessibleName(
       ctx,
       { cellAriaVerbosity: 'standard' },
       A11Y_EN,
@@ -420,26 +420,26 @@ test('F08 cell names follow verbosity, empty and error text, and cellAriaLabel',
     ).name,
   ).toBe('$5K US dollars');
   expect(
-    cellAccessibleName(ctx, { cellAriaVerbosity: 'detailed' }, A11Y_EN).name,
+    getCellAccessibleName(ctx, { cellAriaVerbosity: 'detailed' }, A11Y_EN).name,
   ).toBe('$5K, Revenue, sum, % of total');
-  expect(cellAccessibleName({ ...ctx, empty: true }, {}, A11Y_EN).name).toBe(
+  expect(getCellAccessibleName({ ...ctx, empty: true }, {}, A11Y_EN).name).toBe(
     'No value',
   );
   expect(
-    cellAccessibleName(
+    getCellAccessibleName(
       { ...ctx, empty: true },
       { emptyCellText: 'n/a' },
       A11Y_EN,
     ).name,
   ).toBe('n/a');
-  const err = cellAccessibleName(
+  const err = getCellAccessibleName(
     { ...ctx, error: 'Division by zero' },
     { errorCellText: 'Failed' },
     A11Y_EN,
   );
   expect(err).toEqual({ name: 'Failed', description: 'Division by zero' });
   expect(
-    cellAccessibleName(ctx, { cellAriaLabel: () => 'verbatim' }, A11Y_EN).name,
+    getCellAccessibleName(ctx, { cellAriaLabel: () => 'verbatim' }, A11Y_EN).name,
   ).toBe('verbatim');
   const el = await make({
     rows: ['region'],
@@ -457,11 +457,11 @@ test('F08 cell names follow verbosity, empty and error text, and cellAriaLabel',
 
 /* A11-F09 / F10 */
 test('F09 move targets disallow a measure in filters with a reason; pick-up state machine', async () => {
-  const { moveTargets, WarPivotGridPickup } = await import('./pivot-a11.js');
-  const t = moveTargets(true);
+  const { getMoveTargets, WarPivotGridPickup } = await import('./pivot-a11.js');
+  const t = getMoveTargets(true);
   expect(t.find((x) => x.area === 'filters')).toMatchObject({ allowed: false });
   expect(t.find((x) => x.area === 'filters')?.reason).toBeTruthy();
-  expect(moveTargets(false).every((x) => x.allowed)).toBe(true);
+  expect(getMoveTargets(false).every((x) => x.allowed)).toBe(true);
   const p = new WarPivotGridPickup(['rows', 'columns', 'values', 'filters']);
   p.pick('country', 'rows', 1);
   expect(p.step(1)).toBe('columns');
@@ -474,16 +474,16 @@ test('F09 move targets disallow a measure in filters with a reason; pick-up stat
 });
 
 test('F10 reorderField, Alt+Arrow on a chip, and reorderMember', async () => {
-  const { reorderIndex, reorderKey } = await import('./pivot-a11.js');
-  expect(reorderIndex(0, 3, 'left').disabled).toBeTruthy();
-  expect(reorderIndex(2, 3, 'right').disabled).toBeTruthy();
-  expect(reorderIndex(1, 3, 'first').index).toBe(0);
-  expect(reorderIndex(1, 3, 'last').index).toBe(2);
-  expect(reorderKey('ArrowLeft', 'Alt', { altKey: true })).toBe('left');
-  expect(reorderKey('ArrowLeft', 'Alt', { altKey: true }, true)).toBe('right');
-  expect(reorderKey('ArrowLeft', 'Alt', {})).toBeUndefined();
+  const { getReorderIndex, getReorderKey } = await import('./pivot-a11.js');
+  expect(getReorderIndex(0, 3, 'left').disabled).toBeTruthy();
+  expect(getReorderIndex(2, 3, 'right').disabled).toBeTruthy();
+  expect(getReorderIndex(1, 3, 'first').index).toBe(0);
+  expect(getReorderIndex(1, 3, 'last').index).toBe(2);
+  expect(getReorderKey('ArrowLeft', 'Alt', { altKey: true })).toBe('left');
+  expect(getReorderKey('ArrowLeft', 'Alt', { altKey: true }, true)).toBe('right');
+  expect(getReorderKey('ArrowLeft', 'Alt', {})).toBeUndefined();
   expect(
-    reorderKey('ArrowRight', 'Ctrl+Shift', { ctrlKey: true, shiftKey: true }),
+    getReorderKey('ArrowRight', 'Ctrl+Shift', { ctrlKey: true, shiftKey: true }),
   ).toBe('right');
   const el = await openPanel({
     rows: ['region', 'category'],
@@ -566,10 +566,10 @@ test('F11 long jobs announce still-working once', async () => {
 
 /* A11-F13 */
 test('F13 sort cycle, aria-sort on one header, announcements, focus stays', async () => {
-  const { nextSortState } = await import('./pivot-a11.js');
-  expect(nextSortState('asc-desc-none', 'none')).toBe('ascending');
-  expect(nextSortState('asc-desc-none', 'descending')).toBe('none');
-  expect(nextSortState('asc-desc', 'descending')).toBe('ascending');
+  const { getNextSortState } = await import('./pivot-a11.js');
+  expect(getNextSortState('asc-desc-none', 'none')).toBe('ascending');
+  expect(getNextSortState('asc-desc-none', 'descending')).toBe('none');
+  expect(getNextSortState('asc-desc', 'descending')).toBe('ascending');
   const el = await make({
     rows: ['region'],
     columns: ['category'],
@@ -665,18 +665,18 @@ test('F14 forced-colors rules use system colors, outlines and borders; preserve 
 
 /* A11-F15 */
 test('F15 negative cues, contrast audit, presets with non-colour cues, contrastWarning', async () => {
-  const { negativeCue, CONDITIONAL_PRESET_CUES, auditContrast } =
+  const { getNegativeCue, CONDITIONAL_PRESET_CUES, getContrastIssues } =
     await import('./pivot-a11.js');
-  expect(negativeCue(-5, '5')).toBe('−5');
-  expect(negativeCue(-5, '-5')).toBe('-5');
-  expect(negativeCue(-5, '5', 'parentheses')).toBe('(5)');
-  expect(negativeCue(5, '5')).toBe('5');
+  expect(getNegativeCue(-5, '5')).toBe('−5');
+  expect(getNegativeCue(-5, '-5')).toBe('-5');
+  expect(getNegativeCue(-5, '5', 'parentheses')).toBe('(5)');
+  expect(getNegativeCue(5, '5')).toBe('5');
   for (const c of Object.values(CONDITIONAL_PRESET_CUES)) {
     expect(c.icon).toBeTruthy();
     expect(c.ariaText).toBeTruthy();
   }
   expect(
-    auditContrast([
+    getContrastIssues([
       {
         id: 't',
         foreground: channels(27, 31, 36),
@@ -719,7 +719,7 @@ test('F16 truncated headers keep the full text as name; density and wrap options
 
 /* A11-F17 */
 test('F17 shortcut registry: character keys off, remap conflicts rejected, grouped help, Shift+F10 menu', async () => {
-  const { WarPivotGridShortcuts, keyName } = await import('./pivot-a11.js');
+  const { WarPivotGridShortcuts, getKeyName } = await import('./pivot-a11.js');
   const s = new WarPivotGridShortcuts();
   expect(s.actionFor('*')).toBeUndefined();
   expect(s.actionFor('Shift+F10')).toBe('contextMenu');
@@ -731,7 +731,7 @@ test('F17 shortcut registry: character keys off, remap conflicts rejected, group
   expect(new WarPivotGridShortcuts({}, true).actionFor('*')).toBe(
     'expandSiblings',
   );
-  expect(keyName({ key: 'F10', shiftKey: true })).toBe('Shift+F10');
+  expect(getKeyName({ key: 'F10', shiftKey: true })).toBe('Shift+F10');
   const el = await make({ ...two, a11y: { ariaLabel: 'x' } });
   expect(el.remapShortcut('help', 'Ctrl+Home')).toMatch(/already used/);
   expect(el.getShortcuts().Navigation?.length).toBeGreaterThan(3);
@@ -781,16 +781,16 @@ test('F18 drill-through dialog is modal and named, the panel is a complementary 
 /* A11-F19 */
 test('F19 target sizes, pointer cancellation and reduced motion', async () => {
   const {
-    targetSizeOk,
+    isTargetSizeOk,
     DENSITY_TARGET_PX,
     WarPivotGridPointerGuard,
-    reducedMotion,
+    isReducedMotion,
   } = await import('./pivot-a11.js');
   for (const px of Object.values(DENSITY_TARGET_PX))
     expect(px).toBeGreaterThanOrEqual(24);
-  expect(targetSizeOk(24, 24, 0)).toBe(true);
-  expect(targetSizeOk(16, 16, 8)).toBe(true);
-  expect(targetSizeOk(16, 16, 2)).toBe(false);
+  expect(isTargetSizeOk(24, 24, 0)).toBe(true);
+  expect(isTargetSizeOk(16, 16, 8)).toBe(true);
+  expect(isTargetSizeOk(16, 16, 2)).toBe(false);
   const g = new WarPivotGridPointerGuard();
   const a = document.createElement('button');
   const b = document.createElement('button');
@@ -798,9 +798,9 @@ test('F19 target sizes, pointer cancellation and reduced motion', async () => {
   expect(g.release(b)).toBe(false);
   g.press(a);
   expect(g.release(a)).toBe(true);
-  expect(reducedMotion('auto', true)).toBe(true);
-  expect(reducedMotion('on', true)).toBe(false);
-  expect(reducedMotion('off', false)).toBe(true);
+  expect(isReducedMotion('auto', true)).toBe(true);
+  expect(isReducedMotion('on', true)).toBe(false);
+  expect(isReducedMotion('off', false)).toBe(true);
   const el = await make({ a11y: { animations: 'off' } });
   expect(el.hasAttribute('data-reduced-motion')).toBe(true);
   el.a11y = { animations: 'on' };
@@ -815,9 +815,9 @@ test('F20 locale bundles, plural rules, lang attribute, single-string override, 
   const {
     formatA11y,
     A11Y_EN,
-    missingA11yKeys,
-    registerA11yLocale,
-    a11yBundleFor,
+    getMissingA11yKeys,
+    setA11yLocale,
+    getA11yBundle,
     isRtlLocale,
   } = await import('./pivot-a11.js');
   expect(formatA11y(A11Y_EN.filterMatches!, { count: 1 })).toBe('1 match');
@@ -839,10 +839,10 @@ test('F20 locale bundles, plural rules, lang attribute, single-string override, 
       'ru',
     ),
   ).toBe('few');
-  expect(missingA11yKeys(A11Y_EN)).toEqual([]);
-  registerA11yLocale('de', { grandTotal: 'Gesamtsumme' });
-  expect(a11yBundleFor('de').grandTotal).toBe('Gesamtsumme');
-  expect(missingA11yKeys({ grandTotal: 'x' }).length).toBeGreaterThan(5);
+  expect(getMissingA11yKeys(A11Y_EN)).toEqual([]);
+  setA11yLocale('de', { grandTotal: 'Gesamtsumme' });
+  expect(getA11yBundle('de').grandTotal).toBe('Gesamtsumme');
+  expect(getMissingA11yKeys({ grandTotal: 'x' }).length).toBeGreaterThan(5);
   expect(isRtlLocale('ar-EG')).toBe(true);
   expect(isRtlLocale('de')).toBe(false);
   const el = await make({ locale: 'de', a11y: {} });
@@ -851,9 +851,9 @@ test('F20 locale bundles, plural rules, lang attribute, single-string override, 
   await el.updateComplete;
   expect(el.getAriaSnapshot().role).toBe('grid');
   // RTL: ArrowLeft expands, ArrowRight collapses
-  const { expandKeyAction } = await import('./pivot-a11.js');
+  const { getExpandKeyAction } = await import('./pivot-a11.js');
   expect(
-    expandKeyAction(
+    getExpandKeyAction(
       'ArrowLeft',
       { expandable: true, expanded: false, hasParent: false },
       'apg',
@@ -862,9 +862,9 @@ test('F20 locale bundles, plural rules, lang attribute, single-string override, 
   ).toEqual({ type: 'expand' });
   const rtl = await make({ ...two, a11y: { direction: 'rtl' } });
   expect(rtl.getAttribute('dir')).toBe('rtl');
-  const { navigate } = await import('./pivot-a11.js');
+  const { getNavigationTarget } = await import('./pivot-a11.js');
   expect(
-    navigate(
+    getNavigationTarget(
       'ArrowRight',
       { row: 3, col: 3 },
       {

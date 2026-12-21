@@ -3,26 +3,26 @@ import { make, qa, sales } from './pivot-grid-test-kit.js';
 import {
   WarPivotGridPage,
   type WarPivotGridLocatorLike,
-  adapterBindings,
-  buildBugReport,
-  clickPivotCell,
-  convertLegacyConfig,
+  getAdapterBindings,
+  createBugReport,
+  handlePivotCellClick,
+  parseLegacyConfig,
   createDeterministicSource,
   createPivotGrid,
-  definePivotConfig,
-  definePivotGridAs,
-  diagnoseConfig,
-  exportConfigCode,
-  findPivotCell,
-  inferFieldTypes,
-  inspectBundle,
+  createPivotConfig,
+  createPivotGridAlias,
+  getConfigDiagnostics,
+  createConfigCode,
+  getPivotCell,
+  getFieldTypes,
+  getBundleInspection,
   isServerEnvironment,
   pivotEventNames,
-  pivotGridAction,
+  createPivotGridAction,
   pivotLicenseInfo,
   pivotModules,
-  readPivotTable,
-  validatePivotConfig,
+  getPivotTableText,
+  getPivotConfigIssues,
 } from './pivot-dev.js';
 
 afterEach(() => {
@@ -43,26 +43,26 @@ test('F01 createPivotGrid mounts a configured grid in any container', async () =
   const el = createPivotGrid(box, { data: sales(), ...layout });
   await (el as unknown as { updateComplete: Promise<unknown> }).updateComplete;
   expect(box.querySelector('war-pivot-grid')).toBe(el);
-  expect(readPivotTable(el).length).toBeGreaterThan(2);
+  expect(getPivotTableText(el).length).toBeGreaterThan(2);
 });
 
 /* A14-F02 */
 test('F02 react bindings use onWar events', () => {
-  const b = adapterBindings('react', 'cellClick', 'rows');
+  const b = getAdapterBindings('react', 'cellClick', 'rows');
   expect(b.event).toBe('onCellClick');
   expect(b.import).toContain('warui-react');
 });
 
 /* A14-F03 */
 test('F03 angular bindings use bracket and parenthesis syntax', () => {
-  const b = adapterBindings('angular', 'filter-change', 'rows');
+  const b = getAdapterBindings('angular', 'filter-change', 'rows');
   expect(b.prop).toBe('[rows]');
   expect(b.event).toBe('(war-filter-change)');
 });
 
 /* A14-F04 */
 test('F04 vue bindings use v-on and kebab props', () => {
-  const b = adapterBindings('vue', 'filterChange', 'defaultExpandDepth');
+  const b = getAdapterBindings('vue', 'filterChange', 'defaultExpandDepth');
   expect(b.event).toBe('@war-filter-change');
   expect(b.prop).toBe(':default-expand-depth');
 });
@@ -70,11 +70,11 @@ test('F04 vue bindings use v-on and kebab props', () => {
 /* A14-F05 */
 test('F05 svelte action applies options and updates', async () => {
   const el = await make(layout);
-  const a = pivotGridAction(el, { locale: 'es' });
+  const a = createPivotGridAction(el, { locale: 'es' });
   expect(el.locale).toBe('es');
   a.update({ locale: 'fr' });
   expect(el.locale).toBe('fr');
-  expect(adapterBindings('svelte', 'sortChange', 'rows').event).toBe(
+  expect(getAdapterBindings('svelte', 'sortChange', 'rows').event).toBe(
     'on:war-sort-change',
   );
 });
@@ -82,9 +82,9 @@ test('F05 svelte action applies options and updates', async () => {
 /* A14-F06 */
 test('F06 the grid is a custom element that can be registered under another tag', () => {
   const ctor = customElements.get('war-pivot-grid')!;
-  expect(definePivotGridAs('war-pivot-grid-alt', ctor)).toBe(true);
-  expect(definePivotGridAs('war-pivot-grid-alt', ctor)).toBe(false);
-  expect(adapterBindings('web-component', 'sortChange', 'rows').event).toBe(
+  expect(createPivotGridAlias('war-pivot-grid-alt', ctor)).toBe(true);
+  expect(createPivotGridAlias('war-pivot-grid-alt', ctor)).toBe(false);
+  expect(getAdapterBindings('web-component', 'sortChange', 'rows').event).toBe(
     'war-sort-change',
   );
 });
@@ -101,19 +101,19 @@ test('F07 static html carries no handlers and the environment check is false in 
 
 /* A14-F08 */
 test('F08 typed config is validated against the data fields with suggestions', () => {
-  const cfg = definePivotConfig({
+  const cfg = createPivotConfig({
     rows: ['region'],
     values: [{ field: 'revnue' }],
   });
-  const issues = validatePivotConfig(cfg, ['region', 'revenue']);
+  const issues = getPivotConfigIssues(cfg, ['region', 'revenue']);
   expect(issues[0]?.path).toBe('values[0].field');
-  expect(inferFieldTypes([{ a: 1, b: 'x', c: new Date(0) }])).toEqual({
+  expect(getFieldTypes([{ a: 1, b: 'x', c: new Date(0) }])).toEqual({
     a: 'number',
     b: 'string',
     c: 'date',
   });
   expect(
-    validatePivotConfig({ rows: ['a'], columns: ['a'] }, ['a'])[0]?.message,
+    getPivotConfigIssues({ rows: ['a'], columns: ['a'] }, ['a'])[0]?.message,
   ).toContain('both');
 });
 
@@ -153,7 +153,7 @@ test('F10 the handle exposes bound methods', async () => {
 /* A14-F11 */
 test('F11 the bundle inspector drops optional modules that are not imported', () => {
   const sizes = Object.fromEntries(pivotModules.map((m) => [m.id, 100]));
-  const r = inspectBundle(['theme'], sizes);
+  const r = getBundleInspection(['theme'], sizes);
   expect(r.included).toEqual(['theme', 'engine']);
   expect(r.excluded).toContain('export-pdf');
   expect(r.bytes).toBe(200);
@@ -172,11 +172,11 @@ test('F12 deterministic source gives stable ids, time and random numbers', async
 /* A14-F13 */
 test('F13 readPivotTable and findPivotCell read the drawn table', async () => {
   const el = await make(layout);
-  const t = readPivotTable(el);
+  const t = getPivotTableText(el);
   expect(t.flat().some((c) => c === 'North')).toBe(true);
-  const cell = findPivotCell(el, 'North', 'Books');
+  const cell = getPivotCell(el, 'North', 'Books');
   expect(cell?.textContent?.trim()).toBeTruthy();
-  expect(findPivotCell(el, 'Nowhere', 'Books')).toBeUndefined();
+  expect(getPivotCell(el, 'Nowhere', 'Books')).toBeUndefined();
 });
 
 /* A14-F14 */
@@ -205,7 +205,7 @@ test('F15 clickPivotCell fires the pointer sequence and a click', async () => {
   const seen: string[] = [];
   for (const t of ['pointerdown', 'mouseup', 'click'])
     cell.addEventListener(t, () => seen.push(t));
-  clickPivotCell(cell);
+  handlePivotCellClick(cell);
   expect(seen).toEqual(['pointerdown', 'mouseup', 'click']);
 });
 
@@ -215,7 +215,7 @@ test('F16 the playground exports code for every framework', async () => {
   expect(el.exportCode('react')).toContain('<WarPivotGrid');
   expect(el.exportCode('vue')).toContain('v-bind');
   expect(el.exportCode()).toContain("createElement('war-pivot-grid')");
-  expect(exportConfigCode({ rows: ['a'] }, 'angular')).toContain('[rows]');
+  expect(createConfigCode({ rows: ['a'] }, 'angular')).toContain('[rows]');
 });
 
 /* A14-F17 */
@@ -232,7 +232,7 @@ test('F17 the API reference lists public members and callApi runs them', async (
 
 /* A14-F18 */
 test('F18 legacy configs convert with notes', () => {
-  const r = convertLegacyConfig(
+  const r = parseLegacyConfig(
     {
       rows: ['region'],
       cols: ['category'],
@@ -247,14 +247,14 @@ test('F18 legacy configs convert with notes', () => {
     values: [{ field: 'revenue', aggregate: 'sum' }],
   });
   expect(r.notes.join(' ')).toContain('pivottable');
-  expect(convertLegacyConfig({ inclusions: {} }).notes.join(' ')).toContain(
+  expect(parseLegacyConfig({ inclusions: {} }).notes.join(' ')).toContain(
     'Filters',
   );
 });
 
 /* A14-F19 */
 test('F19 diagnostics suggest the closest field and flag sums of text', async () => {
-  const d = diagnoseConfig({
+  const d = getConfigDiagnostics({
     rows: ['regon'],
     values: [{ field: 'name', aggregate: 'sum' }],
     data: [{ region: 'N', name: 'x' }],
@@ -267,7 +267,7 @@ test('F19 diagnostics suggest the closest field and flag sums of text', async ()
 
 /* A14-F20 */
 test('F20 bug reports redact strings and drop functions', async () => {
-  const r = buildBugReport({
+  const r = createBugReport({
     props: { rows: ['a'], cb: () => 1 },
     data: [{ a: 'secret-value', n: 5 }],
   });

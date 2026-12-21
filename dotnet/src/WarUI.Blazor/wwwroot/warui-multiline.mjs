@@ -49,17 +49,28 @@ function d(e, t) {
 		r.value = i.text, r.setSelectionRange(i.start, i.end), n.edit(r);
 	} else t.key !== "Escape" && c.delete(e), t.key === "Enter" && (t.ctrlKey || t.metaKey || e.enterBehavior === "send" && !t.shiftKey) && (t.preventDefault(), t.repeat || n.blocked || (n.commit(), n.emit("submit", { value: n.text }), e.form?.requestSubmit()));
 }
-function f(e, i, a, o, s, c) {
-	let d = l(e);
+function f(e) {
+	return e.resize === "none" ? n : t`<button
+    type="button"
+    class="action grip"
+    part="resize-handle"
+    aria-label=${`${e.label || "Field"}: resize with arrow keys, Home resets`}
+    @keydown=${(t) => u(e, t)}
+  >
+    <span aria-hidden="true">⇲</span>
+  </button>`;
+}
+function p(e, n, i, a, o, s) {
+	let c = l(e);
 	return t`<textarea
-      id=${i}
+      id=${n}
       part="input"
       rows=${e.autoGrow ? e.minRows ?? e.rows : e.rows}
       wrap=${e.wrap === "off" ? "off" : "soft"}
       data-wrap=${e.wrap}
       cols=${r(e.cols)}
       data-resize=${e.resize}
-      .value=${d.composing ? e.inputElement?.value ?? "" : d.text}
+      .value=${c.composing ? e.inputElement?.value ?? "" : c.text}
       placeholder=${r(e.placeholder || void 0)}
       enterkeyhint=${r(e.enterKeyHint || (e.enterBehavior === "send" ? "send" : void 0))}
       spellcheck=${r(e.spellCheck || void 0)}
@@ -68,32 +79,24 @@ function f(e, i, a, o, s, c) {
       inputmode=${r(e.inputMode || void 0)}
       ?autofocus=${e.autofocus}
       ?required=${e.required}
-      ?disabled=${d.blocked}
+      ?disabled=${c.blocked}
       ?readonly=${e.readonly}
-      aria-label=${r(a || void 0)}
-      aria-invalid=${r(o ? "true" : void 0)}
-      aria-errormessage=${r(s ? `${i}-error` : void 0)}
-      aria-describedby=${r(c || void 0)}
-      @animationstart=${d.autofillStart}
-      @input=${d.handleInput}
-      @focus=${d.handleFocus}
-      @paste=${d.handlePaste}
+      aria-label=${r(i || void 0)}
+      aria-invalid=${r(a ? "true" : void 0)}
+      aria-errormessage=${r(o ? `${n}-error` : void 0)}
+      aria-describedby=${r(s || void 0)}
+      @animationstart=${c.autofillStart}
+      @input=${c.handleInput}
+      @focus=${c.handleFocus}
+      @paste=${c.handlePaste}
       dir=${r(e.textDirection || void 0)}
-      @keydown=${d.handleKey}
-      @blur=${d.handleBlur}
+      @keydown=${c.handleKey}
+      @blur=${c.handleBlur}
       @compositionstart=${() => {
-		d.composing = !0;
+		c.composing = !0;
 	}}
-      @compositionend=${d.compositionEnd}
+      @compositionend=${c.compositionEnd}
     ></textarea
-    >${e.resize === "none" ? n : t`<button
-            type="button"
-            class="action grip"
-            part="resize-handle"
-            aria-label=${`${e.label || "Field"}: resize with arrow keys, Home resets`}
-            @keydown=${(t) => u(e, t)}
-          >
-            <span aria-hidden="true">⇲</span>
-          </button>`}`;
+    >${f(e)}`;
 }
-export { o as grow, i as hardWrap, d as key, f as render, s as styles };
+export { o as grow, i as hardWrap, d as key, p as render, s as styles };

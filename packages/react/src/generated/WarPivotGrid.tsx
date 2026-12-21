@@ -79,39 +79,105 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  data?: readonly WarPivotGridRecord[] | null | undefined;
-  dataSource?: WarPivotGridDataSource | undefined;
-  fields?: readonly WarPivotGridField[] | undefined;
-  hierarchies?: readonly WarPivotGridHierarchy[] | undefined;
-  rows?: readonly string[];
-  columns?: readonly string[];
-  values?: readonly WarPivotGridValue[];
-  filters?: Readonly<Record<string, WarPivotGridMemberFilter>> | undefined;
-  inferTypes?: boolean | WarPivotGridInferOptions | undefined;
-  blankMember?: WarPivotGridBlankMember | undefined;
-  treatEmptyStringAsNull?: boolean | undefined;
-  invalidValuePolicy?: 'null' | 'exclude' | 'keep' | undefined;
-  recordKey?: string | undefined;
-  recalcStrategy?: 'incremental' | 'full' | undefined;
-  instrumentation?: { enabled?: boolean } | undefined;
-  sortLocale?: string | undefined;
-  worker?: WarPivotGridWorkerOptions | undefined;
-  preserveState?: WarPivotGridPreserveState | undefined;
-  defaultExpandDepth?: number;
-  filterFields?: readonly string[] | undefined;
-  fieldList?: WarPivotGridFieldListOptions | undefined;
-  groupingBar?: WarPivotGridGroupingBarOptions | undefined;
-  layoutPresets?: readonly WarPivotGridLayoutPreset[] | undefined;
-  activePreset?: string | undefined;
-  layoutHistory?: WarPivotGridLayoutHistoryOptions | undefined;
-  layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
+  layoutForm?: WarPivotGridLayoutForm;
+  compactIndent?: number;
+  compactHeaderCaption?: string | undefined;
+  fieldHeaderCaptions?: Readonly<Record<string, string>> | undefined;
+  mergeRepeatedHeaderCells?: boolean;
+  repeatItemLabels?: boolean;
+  repeatItemLabelsStyle?: 'repeat' | 'muted';
+  rowSubtotals?: WarPivotGridTotalPlacement | undefined;
+  rowGrandTotal?: WarPivotGridTotalPlacement;
+  pinGrandTotal?: boolean;
+  grandTotalLabel?: string;
+  subtotalLabelFormat?: string;
+  columnSubtotals?: WarPivotGridTotalPlacement | undefined;
+  columnGrandTotal?: WarPivotGridTotalPlacement;
+  fieldOptions?: Readonly<Record<string, WarPivotGridFieldOption>> | undefined;
+  suppressEmptyRows?: boolean;
+  suppressEmptyColumns?: boolean;
+  treatZeroAsEmpty?: boolean;
+  autoSizeColumns?: WarPivotGridAutoSize;
+  autoSizeOn?: readonly ('load' | 'expand' | 'dataChange')[] | undefined;
+  minColumnWidth?: number;
+  maxColumnWidth?: number;
+  resizableColumns?: boolean;
+  resizeGroupMode?: 'leaf' | 'proportional';
+  freezeColumnHeaders?: boolean;
+  stickyOffsetTop?: number;
+  freezeRowHeaders?: boolean | number | undefined;
+  frozenShadow?: boolean;
+  wrapHeaderText?: boolean;
+  headerMaxLines?: number;
+  autoHeaderHeight?: boolean;
+  viewMode?: WarPivotGridViewMode;
+  flatIncludeTotals?: boolean;
+  preserveExpandOnRefresh?: boolean;
+  initialExpandDepth?: number | undefined;
+  headerContextMenu?: boolean;
+  rowHeaderTemplate?: WarPivotGridHeaderTemplate | undefined;
+  columnHeaderTemplate?: WarPivotGridHeaderTemplate | undefined;
+  expandToggleTemplate?: WarPivotGridHeaderTemplate | undefined;
+  subtotalRowTemplate?: WarPivotGridHeaderTemplate | undefined;
+  label?: string;
+  emptyText?: string;
+  loading?: boolean;
+  result?: WarPivotGridResult | undefined;
+  widthsTick?: number;
+  layoutController?: unknown;
+  levelMenu?: unknown;
+  dialog?: unknown;
+  calculatedFields?: readonly WarPivotGridCalculatedField[];
+  calculatedItems?: readonly WarPivotGridCalculatedItem[];
+  expressionLimits?: WarPivotGridExpressionLimits | undefined;
+  allowValueFieldConfig?: boolean;
+  allowedAggregates?: readonly string[] | undefined;
+  headerSortEnabled?: boolean;
+  reportFilters?: readonly WarPivotGridReportFilter[] | undefined;
+  totalsMode?: 'visible' | 'all';
+  allowMultipleFiltersPerField?: boolean;
+  filterEvaluationOrder?: readonly WarPivotGridEvaluationStage[] | undefined;
+  filterIndicator?: { enabled?: boolean; position?: 'bar' } | undefined;
+  filterSummaryBar?: { enabled?: boolean } | undefined;
+  filterDescriptions?: Readonly<Record<string, string>> | undefined;
+  stateStorage?: WarPivotGridStateStorage | undefined;
+  stateStorageKey?: string;
+  requestDebounceMs?: number;
+  slicerContainer?: HTMLElement | undefined;
+  filterTick?: number;
+  requestError?: unknown;
   a11y?: WarPivotGridA11yOptions | undefined;
   i18n?: WarPivotGridI18nOptions | undefined;
   deterministic?: boolean | undefined;
   theme?: string | undefined;
   density?: WarPivotGridDensity | undefined;
   styling?: WarPivotGridStylingOptions | undefined;
-  messages?: WarPivotGridMessages | undefined;
+  labelledBy?: string | undefined;
+  computeMode?: 'main' | 'worker' | 'auto' | undefined;
+  exportOptions?: WarPivotGridExportOptions | undefined;
+  exportTitle?: string | undefined;
+  stateOptions?: WarPivotGridStateOptions | undefined;
+  csvOptions?: WarPivotGridCsvOptions | undefined;
+  xlsxOptions?: WarPivotGridXlsxOptions | undefined;
+  jsonOptions?: WarPivotGridJsonOptions | undefined;
+  pdfOptions?: WarPivotGridPdfOptions | undefined;
+  printOptions?: WarPivotGridPrintOptions | undefined;
+  exportMenuItems?: WarPivotGridExportMenuItem[] | undefined;
+  showExportMenu?: boolean | undefined;
+  exportMenuPosition?: 'start' | 'end' | undefined;
+  enableCsvExport?: boolean | undefined;
+  enableXlsxExport?: boolean | undefined;
+  chartDataOptions?: WarPivotGridChartDataOptions | undefined;
+  chartTypeOptions?: WarPivotGridChartTypeOptions | undefined;
+  showChartTypePicker?: boolean | undefined;
+  defaultFormat?: WarPivotGridNumberFormat | undefined;
+  emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
+  formatOverrides?: readonly WarPivotGridFormatOverride[];
+  totalCellClass?: string | undefined;
+  grandTotalCellClass?: string | undefined;
+  errorCellText?: string;
+  numericMode?: 'float' | 'compensated' | 'decimal' | undefined;
+  decimalScale?: number | undefined;
   valuesPlacement?: WarPivotGridValuesPlacement;
   valuesPosition?: number | undefined;
   showValueHeader?: boolean;
@@ -185,136 +251,136 @@ type NativeElement = HTMLElement & {
   fastScrollThreshold?: number;
   placeholderRenderer?: ((cell: WarPivotGridCellTarget) => string) | undefined;
   memoryBudgetMB?: number | undefined;
-  labelledBy?: string | undefined;
-  computeMode?: 'main' | 'worker' | 'auto' | undefined;
-  exportOptions?: WarPivotGridExportOptions | undefined;
-  exportTitle?: string | undefined;
-  stateOptions?: WarPivotGridStateOptions | undefined;
-  csvOptions?: WarPivotGridCsvOptions | undefined;
-  xlsxOptions?: WarPivotGridXlsxOptions | undefined;
-  jsonOptions?: WarPivotGridJsonOptions | undefined;
-  pdfOptions?: WarPivotGridPdfOptions | undefined;
-  printOptions?: WarPivotGridPrintOptions | undefined;
-  exportMenuItems?: WarPivotGridExportMenuItem[] | undefined;
-  showExportMenu?: boolean | undefined;
-  exportMenuPosition?: 'start' | 'end' | undefined;
-  enableCsvExport?: boolean | undefined;
-  enableXlsxExport?: boolean | undefined;
-  chartDataOptions?: WarPivotGridChartDataOptions | undefined;
-  chartTypeOptions?: WarPivotGridChartTypeOptions | undefined;
-  showChartTypePicker?: boolean | undefined;
-  defaultFormat?: WarPivotGridNumberFormat | undefined;
-  emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
-  formatOverrides?: readonly WarPivotGridFormatOverride[];
-  totalCellClass?: string | undefined;
-  grandTotalCellClass?: string | undefined;
-  errorCellText?: string;
-  numericMode?: 'float' | 'compensated' | 'decimal' | undefined;
-  decimalScale?: number | undefined;
-  calculatedFields?: readonly WarPivotGridCalculatedField[];
-  calculatedItems?: readonly WarPivotGridCalculatedItem[];
-  expressionLimits?: WarPivotGridExpressionLimits | undefined;
-  allowValueFieldConfig?: boolean;
-  allowedAggregates?: readonly string[] | undefined;
-  headerSortEnabled?: boolean;
-  reportFilters?: readonly WarPivotGridReportFilter[] | undefined;
-  totalsMode?: 'visible' | 'all';
-  allowMultipleFiltersPerField?: boolean;
-  filterEvaluationOrder?: readonly WarPivotGridEvaluationStage[] | undefined;
-  filterIndicator?: { enabled?: boolean; position?: 'bar' } | undefined;
-  filterSummaryBar?: { enabled?: boolean } | undefined;
-  filterDescriptions?: Readonly<Record<string, string>> | undefined;
-  stateStorage?: WarPivotGridStateStorage | undefined;
-  stateStorageKey?: string;
-  requestDebounceMs?: number;
-  slicerContainer?: HTMLElement | undefined;
-  layoutForm?: WarPivotGridLayoutForm;
-  compactIndent?: number;
-  compactHeaderCaption?: string | undefined;
-  fieldHeaderCaptions?: Readonly<Record<string, string>> | undefined;
-  mergeRepeatedHeaderCells?: boolean;
-  repeatItemLabels?: boolean;
-  repeatItemLabelsStyle?: 'repeat' | 'muted';
-  rowSubtotals?: WarPivotGridTotalPlacement | undefined;
-  rowGrandTotal?: WarPivotGridTotalPlacement;
-  pinGrandTotal?: boolean;
-  grandTotalLabel?: string;
-  subtotalLabelFormat?: string;
-  columnSubtotals?: WarPivotGridTotalPlacement | undefined;
-  columnGrandTotal?: WarPivotGridTotalPlacement;
-  fieldOptions?: Readonly<Record<string, WarPivotGridFieldOption>> | undefined;
-  suppressEmptyRows?: boolean;
-  suppressEmptyColumns?: boolean;
-  treatZeroAsEmpty?: boolean;
-  autoSizeColumns?: WarPivotGridAutoSize;
-  autoSizeOn?: readonly ('load' | 'expand' | 'dataChange')[] | undefined;
-  minColumnWidth?: number;
-  maxColumnWidth?: number;
-  resizableColumns?: boolean;
-  resizeGroupMode?: 'leaf' | 'proportional';
-  freezeColumnHeaders?: boolean;
-  stickyOffsetTop?: number;
-  freezeRowHeaders?: boolean | number | undefined;
-  frozenShadow?: boolean;
-  wrapHeaderText?: boolean;
-  headerMaxLines?: number;
-  autoHeaderHeight?: boolean;
-  viewMode?: WarPivotGridViewMode;
-  flatIncludeTotals?: boolean;
-  preserveExpandOnRefresh?: boolean;
-  initialExpandDepth?: number | undefined;
-  headerContextMenu?: boolean;
-  rowHeaderTemplate?: WarPivotGridHeaderTemplate | undefined;
-  columnHeaderTemplate?: WarPivotGridHeaderTemplate | undefined;
-  expandToggleTemplate?: WarPivotGridHeaderTemplate | undefined;
-  subtotalRowTemplate?: WarPivotGridHeaderTemplate | undefined;
-  label?: string;
-  emptyText?: string;
-  loading?: boolean;
-  result?: WarPivotGridResult | undefined;
-  filterTick?: number;
-  widthsTick?: number;
-  layoutController?: unknown;
-  requestError?: unknown;
-  levelMenu?: unknown;
-  dialog?: unknown;
+  data?: readonly WarPivotGridRecord[] | null | undefined;
+  dataSource?: WarPivotGridDataSource | undefined;
+  fields?: readonly WarPivotGridField[] | undefined;
+  hierarchies?: readonly WarPivotGridHierarchy[] | undefined;
+  rows?: readonly string[];
+  columns?: readonly string[];
+  values?: readonly WarPivotGridValue[];
+  filters?: Readonly<Record<string, WarPivotGridMemberFilter>> | undefined;
+  inferTypes?: boolean | WarPivotGridInferOptions | undefined;
+  blankMember?: WarPivotGridBlankMember | undefined;
+  treatEmptyStringAsNull?: boolean | undefined;
+  invalidValuePolicy?: 'null' | 'exclude' | 'keep' | undefined;
+  recordKey?: string | undefined;
+  recalcStrategy?: 'incremental' | 'full' | undefined;
+  instrumentation?: { enabled?: boolean } | undefined;
+  sortLocale?: string | undefined;
+  worker?: WarPivotGridWorkerOptions | undefined;
+  preserveState?: WarPivotGridPreserveState | undefined;
+  defaultExpandDepth?: number;
+  filterFields?: readonly string[] | undefined;
+  fieldList?: WarPivotGridFieldListOptions | undefined;
+  groupingBar?: WarPivotGridGroupingBarOptions | undefined;
+  layoutPresets?: readonly WarPivotGridLayoutPreset[] | undefined;
+  activePreset?: string | undefined;
+  layoutHistory?: WarPivotGridLayoutHistoryOptions | undefined;
+  layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
+  messages?: WarPivotGridMessages | undefined;
 };
 
 export interface WarPivotGridProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'data'
-  | 'dataSource'
-  | 'fields'
-  | 'hierarchies'
-  | 'rows'
-  | 'columns'
-  | 'values'
-  | 'filters'
-  | 'inferTypes'
-  | 'blankMember'
-  | 'treatEmptyStringAsNull'
-  | 'invalidValuePolicy'
-  | 'recordKey'
-  | 'recalcStrategy'
-  | 'instrumentation'
-  | 'sortLocale'
-  | 'worker'
-  | 'preserveState'
-  | 'defaultExpandDepth'
-  | 'filterFields'
-  | 'fieldList'
-  | 'groupingBar'
-  | 'layoutPresets'
-  | 'activePreset'
-  | 'layoutHistory'
-  | 'layoutPersistence'
+  | 'layoutForm'
+  | 'compactIndent'
+  | 'compactHeaderCaption'
+  | 'fieldHeaderCaptions'
+  | 'mergeRepeatedHeaderCells'
+  | 'repeatItemLabels'
+  | 'repeatItemLabelsStyle'
+  | 'rowSubtotals'
+  | 'rowGrandTotal'
+  | 'pinGrandTotal'
+  | 'grandTotalLabel'
+  | 'subtotalLabelFormat'
+  | 'columnSubtotals'
+  | 'columnGrandTotal'
+  | 'fieldOptions'
+  | 'suppressEmptyRows'
+  | 'suppressEmptyColumns'
+  | 'treatZeroAsEmpty'
+  | 'autoSizeColumns'
+  | 'autoSizeOn'
+  | 'minColumnWidth'
+  | 'maxColumnWidth'
+  | 'resizableColumns'
+  | 'resizeGroupMode'
+  | 'freezeColumnHeaders'
+  | 'stickyOffsetTop'
+  | 'freezeRowHeaders'
+  | 'frozenShadow'
+  | 'wrapHeaderText'
+  | 'headerMaxLines'
+  | 'autoHeaderHeight'
+  | 'viewMode'
+  | 'flatIncludeTotals'
+  | 'preserveExpandOnRefresh'
+  | 'initialExpandDepth'
+  | 'headerContextMenu'
+  | 'rowHeaderTemplate'
+  | 'columnHeaderTemplate'
+  | 'expandToggleTemplate'
+  | 'subtotalRowTemplate'
+  | 'label'
+  | 'emptyText'
+  | 'loading'
+  | 'result'
+  | 'widthsTick'
+  | 'layoutController'
+  | 'levelMenu'
+  | 'dialog'
+  | 'calculatedFields'
+  | 'calculatedItems'
+  | 'expressionLimits'
+  | 'allowValueFieldConfig'
+  | 'allowedAggregates'
+  | 'headerSortEnabled'
+  | 'reportFilters'
+  | 'totalsMode'
+  | 'allowMultipleFiltersPerField'
+  | 'filterEvaluationOrder'
+  | 'filterIndicator'
+  | 'filterSummaryBar'
+  | 'filterDescriptions'
+  | 'stateStorage'
+  | 'stateStorageKey'
+  | 'requestDebounceMs'
+  | 'slicerContainer'
+  | 'filterTick'
+  | 'requestError'
   | 'a11y'
   | 'i18n'
   | 'deterministic'
   | 'theme'
   | 'density'
   | 'styling'
-  | 'messages'
+  | 'labelledBy'
+  | 'computeMode'
+  | 'exportOptions'
+  | 'exportTitle'
+  | 'stateOptions'
+  | 'csvOptions'
+  | 'xlsxOptions'
+  | 'jsonOptions'
+  | 'pdfOptions'
+  | 'printOptions'
+  | 'exportMenuItems'
+  | 'showExportMenu'
+  | 'exportMenuPosition'
+  | 'enableCsvExport'
+  | 'enableXlsxExport'
+  | 'chartDataOptions'
+  | 'chartTypeOptions'
+  | 'showChartTypePicker'
+  | 'defaultFormat'
+  | 'emptyCellDisplay'
+  | 'formatOverrides'
+  | 'totalCellClass'
+  | 'grandTotalCellClass'
+  | 'errorCellText'
+  | 'numericMode'
+  | 'decimalScale'
   | 'valuesPlacement'
   | 'valuesPosition'
   | 'showValueHeader'
@@ -370,99 +436,33 @@ export interface WarPivotGridProps extends Omit<
   | 'fastScrollThreshold'
   | 'placeholderRenderer'
   | 'memoryBudgetMB'
-  | 'labelledBy'
-  | 'computeMode'
-  | 'exportOptions'
-  | 'exportTitle'
-  | 'stateOptions'
-  | 'csvOptions'
-  | 'xlsxOptions'
-  | 'jsonOptions'
-  | 'pdfOptions'
-  | 'printOptions'
-  | 'exportMenuItems'
-  | 'showExportMenu'
-  | 'exportMenuPosition'
-  | 'enableCsvExport'
-  | 'enableXlsxExport'
-  | 'chartDataOptions'
-  | 'chartTypeOptions'
-  | 'showChartTypePicker'
-  | 'defaultFormat'
-  | 'emptyCellDisplay'
-  | 'formatOverrides'
-  | 'totalCellClass'
-  | 'grandTotalCellClass'
-  | 'errorCellText'
-  | 'numericMode'
-  | 'decimalScale'
-  | 'calculatedFields'
-  | 'calculatedItems'
-  | 'expressionLimits'
-  | 'allowValueFieldConfig'
-  | 'allowedAggregates'
-  | 'headerSortEnabled'
-  | 'reportFilters'
-  | 'totalsMode'
-  | 'allowMultipleFiltersPerField'
-  | 'filterEvaluationOrder'
-  | 'filterIndicator'
-  | 'filterSummaryBar'
-  | 'filterDescriptions'
-  | 'stateStorage'
-  | 'stateStorageKey'
-  | 'requestDebounceMs'
-  | 'slicerContainer'
-  | 'layoutForm'
-  | 'compactIndent'
-  | 'compactHeaderCaption'
-  | 'fieldHeaderCaptions'
-  | 'mergeRepeatedHeaderCells'
-  | 'repeatItemLabels'
-  | 'repeatItemLabelsStyle'
-  | 'rowSubtotals'
-  | 'rowGrandTotal'
-  | 'pinGrandTotal'
-  | 'grandTotalLabel'
-  | 'subtotalLabelFormat'
-  | 'columnSubtotals'
-  | 'columnGrandTotal'
-  | 'fieldOptions'
-  | 'suppressEmptyRows'
-  | 'suppressEmptyColumns'
-  | 'treatZeroAsEmpty'
-  | 'autoSizeColumns'
-  | 'autoSizeOn'
-  | 'minColumnWidth'
-  | 'maxColumnWidth'
-  | 'resizableColumns'
-  | 'resizeGroupMode'
-  | 'freezeColumnHeaders'
-  | 'stickyOffsetTop'
-  | 'freezeRowHeaders'
-  | 'frozenShadow'
-  | 'wrapHeaderText'
-  | 'headerMaxLines'
-  | 'autoHeaderHeight'
-  | 'viewMode'
-  | 'flatIncludeTotals'
-  | 'preserveExpandOnRefresh'
-  | 'initialExpandDepth'
-  | 'headerContextMenu'
-  | 'rowHeaderTemplate'
-  | 'columnHeaderTemplate'
-  | 'expandToggleTemplate'
-  | 'subtotalRowTemplate'
-  | 'label'
-  | 'emptyText'
-  | 'loading'
-  | 'result'
-  | 'filterTick'
-  | 'widthsTick'
-  | 'layoutController'
-  | 'requestError'
-  | 'levelMenu'
-  | 'dialog'
+  | 'data'
+  | 'dataSource'
+  | 'fields'
+  | 'hierarchies'
+  | 'rows'
+  | 'columns'
+  | 'values'
+  | 'filters'
+  | 'inferTypes'
+  | 'blankMember'
+  | 'treatEmptyStringAsNull'
+  | 'invalidValuePolicy'
+  | 'recordKey'
+  | 'recalcStrategy'
+  | 'instrumentation'
+  | 'sortLocale'
+  | 'worker'
+  | 'preserveState'
+  | 'defaultExpandDepth'
+  | 'filterFields'
+  | 'fieldList'
+  | 'groupingBar'
+  | 'layoutPresets'
+  | 'activePreset'
+  | 'layoutHistory'
+  | 'layoutPersistence'
+  | 'messages'
   | 'onDataLoaded'
   | 'onSchemaInferred'
   | 'onDataQualityIssues'
@@ -479,39 +479,105 @@ export interface WarPivotGridProps extends Omit<
   | 'onPerformanceReport'
   | 'onCellDrillThrough'
 > {
-  data?: readonly WarPivotGridRecord[] | null | undefined;
-  dataSource?: WarPivotGridDataSource | undefined;
-  fields?: readonly WarPivotGridField[] | undefined;
-  hierarchies?: readonly WarPivotGridHierarchy[] | undefined;
-  rows?: readonly string[];
-  columns?: readonly string[];
-  values?: readonly WarPivotGridValue[];
-  filters?: Readonly<Record<string, WarPivotGridMemberFilter>> | undefined;
-  inferTypes?: boolean | WarPivotGridInferOptions | undefined;
-  blankMember?: WarPivotGridBlankMember | undefined;
-  treatEmptyStringAsNull?: boolean | undefined;
-  invalidValuePolicy?: 'null' | 'exclude' | 'keep' | undefined;
-  recordKey?: string | undefined;
-  recalcStrategy?: 'incremental' | 'full' | undefined;
-  instrumentation?: { enabled?: boolean } | undefined;
-  sortLocale?: string | undefined;
-  worker?: WarPivotGridWorkerOptions | undefined;
-  preserveState?: WarPivotGridPreserveState | undefined;
-  defaultExpandDepth?: number;
-  filterFields?: readonly string[] | undefined;
-  fieldList?: WarPivotGridFieldListOptions | undefined;
-  groupingBar?: WarPivotGridGroupingBarOptions | undefined;
-  layoutPresets?: readonly WarPivotGridLayoutPreset[] | undefined;
-  activePreset?: string | undefined;
-  layoutHistory?: WarPivotGridLayoutHistoryOptions | undefined;
-  layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
+  layoutForm?: WarPivotGridLayoutForm;
+  compactIndent?: number;
+  compactHeaderCaption?: string | undefined;
+  fieldHeaderCaptions?: Readonly<Record<string, string>> | undefined;
+  mergeRepeatedHeaderCells?: boolean;
+  repeatItemLabels?: boolean;
+  repeatItemLabelsStyle?: 'repeat' | 'muted';
+  rowSubtotals?: WarPivotGridTotalPlacement | undefined;
+  rowGrandTotal?: WarPivotGridTotalPlacement;
+  pinGrandTotal?: boolean;
+  grandTotalLabel?: string;
+  subtotalLabelFormat?: string;
+  columnSubtotals?: WarPivotGridTotalPlacement | undefined;
+  columnGrandTotal?: WarPivotGridTotalPlacement;
+  fieldOptions?: Readonly<Record<string, WarPivotGridFieldOption>> | undefined;
+  suppressEmptyRows?: boolean;
+  suppressEmptyColumns?: boolean;
+  treatZeroAsEmpty?: boolean;
+  autoSizeColumns?: WarPivotGridAutoSize;
+  autoSizeOn?: readonly ('load' | 'expand' | 'dataChange')[] | undefined;
+  minColumnWidth?: number;
+  maxColumnWidth?: number;
+  resizableColumns?: boolean;
+  resizeGroupMode?: 'leaf' | 'proportional';
+  freezeColumnHeaders?: boolean;
+  stickyOffsetTop?: number;
+  freezeRowHeaders?: boolean | number | undefined;
+  frozenShadow?: boolean;
+  wrapHeaderText?: boolean;
+  headerMaxLines?: number;
+  autoHeaderHeight?: boolean;
+  viewMode?: WarPivotGridViewMode;
+  flatIncludeTotals?: boolean;
+  preserveExpandOnRefresh?: boolean;
+  initialExpandDepth?: number | undefined;
+  headerContextMenu?: boolean;
+  rowHeaderTemplate?: WarPivotGridHeaderTemplate | undefined;
+  columnHeaderTemplate?: WarPivotGridHeaderTemplate | undefined;
+  expandToggleTemplate?: WarPivotGridHeaderTemplate | undefined;
+  subtotalRowTemplate?: WarPivotGridHeaderTemplate | undefined;
+  label?: string;
+  emptyText?: string;
+  loading?: boolean;
+  result?: WarPivotGridResult | undefined;
+  widthsTick?: number;
+  layoutController?: unknown;
+  levelMenu?: unknown;
+  dialog?: unknown;
+  calculatedFields?: readonly WarPivotGridCalculatedField[];
+  calculatedItems?: readonly WarPivotGridCalculatedItem[];
+  expressionLimits?: WarPivotGridExpressionLimits | undefined;
+  allowValueFieldConfig?: boolean;
+  allowedAggregates?: readonly string[] | undefined;
+  headerSortEnabled?: boolean;
+  reportFilters?: readonly WarPivotGridReportFilter[] | undefined;
+  totalsMode?: 'visible' | 'all';
+  allowMultipleFiltersPerField?: boolean;
+  filterEvaluationOrder?: readonly WarPivotGridEvaluationStage[] | undefined;
+  filterIndicator?: { enabled?: boolean; position?: 'bar' } | undefined;
+  filterSummaryBar?: { enabled?: boolean } | undefined;
+  filterDescriptions?: Readonly<Record<string, string>> | undefined;
+  stateStorage?: WarPivotGridStateStorage | undefined;
+  stateStorageKey?: string;
+  requestDebounceMs?: number;
+  slicerContainer?: HTMLElement | undefined;
+  filterTick?: number;
+  requestError?: unknown;
   a11y?: WarPivotGridA11yOptions | undefined;
   i18n?: WarPivotGridI18nOptions | undefined;
   deterministic?: boolean | undefined;
   theme?: string | undefined;
   density?: WarPivotGridDensity | undefined;
   styling?: WarPivotGridStylingOptions | undefined;
-  messages?: WarPivotGridMessages | undefined;
+  labelledBy?: string | undefined;
+  computeMode?: 'main' | 'worker' | 'auto' | undefined;
+  exportOptions?: WarPivotGridExportOptions | undefined;
+  exportTitle?: string | undefined;
+  stateOptions?: WarPivotGridStateOptions | undefined;
+  csvOptions?: WarPivotGridCsvOptions | undefined;
+  xlsxOptions?: WarPivotGridXlsxOptions | undefined;
+  jsonOptions?: WarPivotGridJsonOptions | undefined;
+  pdfOptions?: WarPivotGridPdfOptions | undefined;
+  printOptions?: WarPivotGridPrintOptions | undefined;
+  exportMenuItems?: WarPivotGridExportMenuItem[] | undefined;
+  showExportMenu?: boolean | undefined;
+  exportMenuPosition?: 'start' | 'end' | undefined;
+  enableCsvExport?: boolean | undefined;
+  enableXlsxExport?: boolean | undefined;
+  chartDataOptions?: WarPivotGridChartDataOptions | undefined;
+  chartTypeOptions?: WarPivotGridChartTypeOptions | undefined;
+  showChartTypePicker?: boolean | undefined;
+  defaultFormat?: WarPivotGridNumberFormat | undefined;
+  emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
+  formatOverrides?: readonly WarPivotGridFormatOverride[];
+  totalCellClass?: string | undefined;
+  grandTotalCellClass?: string | undefined;
+  errorCellText?: string;
+  numericMode?: 'float' | 'compensated' | 'decimal' | undefined;
+  decimalScale?: number | undefined;
   valuesPlacement?: WarPivotGridValuesPlacement;
   valuesPosition?: number | undefined;
   showValueHeader?: boolean;
@@ -585,99 +651,33 @@ export interface WarPivotGridProps extends Omit<
   fastScrollThreshold?: number;
   placeholderRenderer?: ((cell: WarPivotGridCellTarget) => string) | undefined;
   memoryBudgetMB?: number | undefined;
-  labelledBy?: string | undefined;
-  computeMode?: 'main' | 'worker' | 'auto' | undefined;
-  exportOptions?: WarPivotGridExportOptions | undefined;
-  exportTitle?: string | undefined;
-  stateOptions?: WarPivotGridStateOptions | undefined;
-  csvOptions?: WarPivotGridCsvOptions | undefined;
-  xlsxOptions?: WarPivotGridXlsxOptions | undefined;
-  jsonOptions?: WarPivotGridJsonOptions | undefined;
-  pdfOptions?: WarPivotGridPdfOptions | undefined;
-  printOptions?: WarPivotGridPrintOptions | undefined;
-  exportMenuItems?: WarPivotGridExportMenuItem[] | undefined;
-  showExportMenu?: boolean | undefined;
-  exportMenuPosition?: 'start' | 'end' | undefined;
-  enableCsvExport?: boolean | undefined;
-  enableXlsxExport?: boolean | undefined;
-  chartDataOptions?: WarPivotGridChartDataOptions | undefined;
-  chartTypeOptions?: WarPivotGridChartTypeOptions | undefined;
-  showChartTypePicker?: boolean | undefined;
-  defaultFormat?: WarPivotGridNumberFormat | undefined;
-  emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
-  formatOverrides?: readonly WarPivotGridFormatOverride[];
-  totalCellClass?: string | undefined;
-  grandTotalCellClass?: string | undefined;
-  errorCellText?: string;
-  numericMode?: 'float' | 'compensated' | 'decimal' | undefined;
-  decimalScale?: number | undefined;
-  calculatedFields?: readonly WarPivotGridCalculatedField[];
-  calculatedItems?: readonly WarPivotGridCalculatedItem[];
-  expressionLimits?: WarPivotGridExpressionLimits | undefined;
-  allowValueFieldConfig?: boolean;
-  allowedAggregates?: readonly string[] | undefined;
-  headerSortEnabled?: boolean;
-  reportFilters?: readonly WarPivotGridReportFilter[] | undefined;
-  totalsMode?: 'visible' | 'all';
-  allowMultipleFiltersPerField?: boolean;
-  filterEvaluationOrder?: readonly WarPivotGridEvaluationStage[] | undefined;
-  filterIndicator?: { enabled?: boolean; position?: 'bar' } | undefined;
-  filterSummaryBar?: { enabled?: boolean } | undefined;
-  filterDescriptions?: Readonly<Record<string, string>> | undefined;
-  stateStorage?: WarPivotGridStateStorage | undefined;
-  stateStorageKey?: string;
-  requestDebounceMs?: number;
-  slicerContainer?: HTMLElement | undefined;
-  layoutForm?: WarPivotGridLayoutForm;
-  compactIndent?: number;
-  compactHeaderCaption?: string | undefined;
-  fieldHeaderCaptions?: Readonly<Record<string, string>> | undefined;
-  mergeRepeatedHeaderCells?: boolean;
-  repeatItemLabels?: boolean;
-  repeatItemLabelsStyle?: 'repeat' | 'muted';
-  rowSubtotals?: WarPivotGridTotalPlacement | undefined;
-  rowGrandTotal?: WarPivotGridTotalPlacement;
-  pinGrandTotal?: boolean;
-  grandTotalLabel?: string;
-  subtotalLabelFormat?: string;
-  columnSubtotals?: WarPivotGridTotalPlacement | undefined;
-  columnGrandTotal?: WarPivotGridTotalPlacement;
-  fieldOptions?: Readonly<Record<string, WarPivotGridFieldOption>> | undefined;
-  suppressEmptyRows?: boolean;
-  suppressEmptyColumns?: boolean;
-  treatZeroAsEmpty?: boolean;
-  autoSizeColumns?: WarPivotGridAutoSize;
-  autoSizeOn?: readonly ('load' | 'expand' | 'dataChange')[] | undefined;
-  minColumnWidth?: number;
-  maxColumnWidth?: number;
-  resizableColumns?: boolean;
-  resizeGroupMode?: 'leaf' | 'proportional';
-  freezeColumnHeaders?: boolean;
-  stickyOffsetTop?: number;
-  freezeRowHeaders?: boolean | number | undefined;
-  frozenShadow?: boolean;
-  wrapHeaderText?: boolean;
-  headerMaxLines?: number;
-  autoHeaderHeight?: boolean;
-  viewMode?: WarPivotGridViewMode;
-  flatIncludeTotals?: boolean;
-  preserveExpandOnRefresh?: boolean;
-  initialExpandDepth?: number | undefined;
-  headerContextMenu?: boolean;
-  rowHeaderTemplate?: WarPivotGridHeaderTemplate | undefined;
-  columnHeaderTemplate?: WarPivotGridHeaderTemplate | undefined;
-  expandToggleTemplate?: WarPivotGridHeaderTemplate | undefined;
-  subtotalRowTemplate?: WarPivotGridHeaderTemplate | undefined;
-  label?: string;
-  emptyText?: string;
-  loading?: boolean;
-  result?: WarPivotGridResult | undefined;
-  filterTick?: number;
-  widthsTick?: number;
-  layoutController?: unknown;
-  requestError?: unknown;
-  levelMenu?: unknown;
-  dialog?: unknown;
+  data?: readonly WarPivotGridRecord[] | null | undefined;
+  dataSource?: WarPivotGridDataSource | undefined;
+  fields?: readonly WarPivotGridField[] | undefined;
+  hierarchies?: readonly WarPivotGridHierarchy[] | undefined;
+  rows?: readonly string[];
+  columns?: readonly string[];
+  values?: readonly WarPivotGridValue[];
+  filters?: Readonly<Record<string, WarPivotGridMemberFilter>> | undefined;
+  inferTypes?: boolean | WarPivotGridInferOptions | undefined;
+  blankMember?: WarPivotGridBlankMember | undefined;
+  treatEmptyStringAsNull?: boolean | undefined;
+  invalidValuePolicy?: 'null' | 'exclude' | 'keep' | undefined;
+  recordKey?: string | undefined;
+  recalcStrategy?: 'incremental' | 'full' | undefined;
+  instrumentation?: { enabled?: boolean } | undefined;
+  sortLocale?: string | undefined;
+  worker?: WarPivotGridWorkerOptions | undefined;
+  preserveState?: WarPivotGridPreserveState | undefined;
+  defaultExpandDepth?: number;
+  filterFields?: readonly string[] | undefined;
+  fieldList?: WarPivotGridFieldListOptions | undefined;
+  groupingBar?: WarPivotGridGroupingBarOptions | undefined;
+  layoutPresets?: readonly WarPivotGridLayoutPreset[] | undefined;
+  activePreset?: string | undefined;
+  layoutHistory?: WarPivotGridLayoutHistoryOptions | undefined;
+  layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
+  messages?: WarPivotGridMessages | undefined;
   onDataLoaded?: (event: CustomEvent) => void;
   onSchemaInferred?: (event: CustomEvent) => void;
   onDataQualityIssues?: (event: CustomEvent) => void;
@@ -698,39 +698,105 @@ export interface WarPivotGridProps extends Omit<
 export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
   function WarPivotGrid(
     {
-      data,
-      dataSource,
-      fields,
-      hierarchies,
-      rows,
-      columns,
-      values,
-      filters,
-      inferTypes,
-      blankMember,
-      treatEmptyStringAsNull,
-      invalidValuePolicy,
-      recordKey,
-      recalcStrategy,
-      instrumentation,
-      sortLocale,
-      worker,
-      preserveState,
-      defaultExpandDepth,
-      filterFields,
-      fieldList,
-      groupingBar,
-      layoutPresets,
-      activePreset,
-      layoutHistory,
-      layoutPersistence,
+      layoutForm,
+      compactIndent,
+      compactHeaderCaption,
+      fieldHeaderCaptions,
+      mergeRepeatedHeaderCells,
+      repeatItemLabels,
+      repeatItemLabelsStyle,
+      rowSubtotals,
+      rowGrandTotal,
+      pinGrandTotal,
+      grandTotalLabel,
+      subtotalLabelFormat,
+      columnSubtotals,
+      columnGrandTotal,
+      fieldOptions,
+      suppressEmptyRows,
+      suppressEmptyColumns,
+      treatZeroAsEmpty,
+      autoSizeColumns,
+      autoSizeOn,
+      minColumnWidth,
+      maxColumnWidth,
+      resizableColumns,
+      resizeGroupMode,
+      freezeColumnHeaders,
+      stickyOffsetTop,
+      freezeRowHeaders,
+      frozenShadow,
+      wrapHeaderText,
+      headerMaxLines,
+      autoHeaderHeight,
+      viewMode,
+      flatIncludeTotals,
+      preserveExpandOnRefresh,
+      initialExpandDepth,
+      headerContextMenu,
+      rowHeaderTemplate,
+      columnHeaderTemplate,
+      expandToggleTemplate,
+      subtotalRowTemplate,
+      label,
+      emptyText,
+      loading,
+      result,
+      widthsTick,
+      layoutController,
+      levelMenu,
+      dialog,
+      calculatedFields,
+      calculatedItems,
+      expressionLimits,
+      allowValueFieldConfig,
+      allowedAggregates,
+      headerSortEnabled,
+      reportFilters,
+      totalsMode,
+      allowMultipleFiltersPerField,
+      filterEvaluationOrder,
+      filterIndicator,
+      filterSummaryBar,
+      filterDescriptions,
+      stateStorage,
+      stateStorageKey,
+      requestDebounceMs,
+      slicerContainer,
+      filterTick,
+      requestError,
       a11y,
       i18n,
       deterministic,
       theme,
       density,
       styling,
-      messages,
+      labelledBy,
+      computeMode,
+      exportOptions,
+      exportTitle,
+      stateOptions,
+      csvOptions,
+      xlsxOptions,
+      jsonOptions,
+      pdfOptions,
+      printOptions,
+      exportMenuItems,
+      showExportMenu,
+      exportMenuPosition,
+      enableCsvExport,
+      enableXlsxExport,
+      chartDataOptions,
+      chartTypeOptions,
+      showChartTypePicker,
+      defaultFormat,
+      emptyCellDisplay,
+      formatOverrides,
+      totalCellClass,
+      grandTotalCellClass,
+      errorCellText,
+      numericMode,
+      decimalScale,
       valuesPlacement,
       valuesPosition,
       showValueHeader,
@@ -786,99 +852,33 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
       fastScrollThreshold,
       placeholderRenderer,
       memoryBudgetMB,
-      labelledBy,
-      computeMode,
-      exportOptions,
-      exportTitle,
-      stateOptions,
-      csvOptions,
-      xlsxOptions,
-      jsonOptions,
-      pdfOptions,
-      printOptions,
-      exportMenuItems,
-      showExportMenu,
-      exportMenuPosition,
-      enableCsvExport,
-      enableXlsxExport,
-      chartDataOptions,
-      chartTypeOptions,
-      showChartTypePicker,
-      defaultFormat,
-      emptyCellDisplay,
-      formatOverrides,
-      totalCellClass,
-      grandTotalCellClass,
-      errorCellText,
-      numericMode,
-      decimalScale,
-      calculatedFields,
-      calculatedItems,
-      expressionLimits,
-      allowValueFieldConfig,
-      allowedAggregates,
-      headerSortEnabled,
-      reportFilters,
-      totalsMode,
-      allowMultipleFiltersPerField,
-      filterEvaluationOrder,
-      filterIndicator,
-      filterSummaryBar,
-      filterDescriptions,
-      stateStorage,
-      stateStorageKey,
-      requestDebounceMs,
-      slicerContainer,
-      layoutForm,
-      compactIndent,
-      compactHeaderCaption,
-      fieldHeaderCaptions,
-      mergeRepeatedHeaderCells,
-      repeatItemLabels,
-      repeatItemLabelsStyle,
-      rowSubtotals,
-      rowGrandTotal,
-      pinGrandTotal,
-      grandTotalLabel,
-      subtotalLabelFormat,
-      columnSubtotals,
-      columnGrandTotal,
-      fieldOptions,
-      suppressEmptyRows,
-      suppressEmptyColumns,
-      treatZeroAsEmpty,
-      autoSizeColumns,
-      autoSizeOn,
-      minColumnWidth,
-      maxColumnWidth,
-      resizableColumns,
-      resizeGroupMode,
-      freezeColumnHeaders,
-      stickyOffsetTop,
-      freezeRowHeaders,
-      frozenShadow,
-      wrapHeaderText,
-      headerMaxLines,
-      autoHeaderHeight,
-      viewMode,
-      flatIncludeTotals,
-      preserveExpandOnRefresh,
-      initialExpandDepth,
-      headerContextMenu,
-      rowHeaderTemplate,
-      columnHeaderTemplate,
-      expandToggleTemplate,
-      subtotalRowTemplate,
-      label,
-      emptyText,
-      loading,
-      result,
-      filterTick,
-      widthsTick,
-      layoutController,
-      requestError,
-      levelMenu,
-      dialog,
+      data,
+      dataSource,
+      fields,
+      hierarchies,
+      rows,
+      columns,
+      values,
+      filters,
+      inferTypes,
+      blankMember,
+      treatEmptyStringAsNull,
+      invalidValuePolicy,
+      recordKey,
+      recalcStrategy,
+      instrumentation,
+      sortLocale,
+      worker,
+      preserveState,
+      defaultExpandDepth,
+      filterFields,
+      fieldList,
+      groupingBar,
+      layoutPresets,
+      activePreset,
+      layoutHistory,
+      layoutPersistence,
+      messages,
       onDataLoaded,
       onSchemaInferred,
       onDataQualityIssues,
@@ -904,43 +904,145 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (data !== undefined) node.data = data;
-      if (dataSource !== undefined) node.dataSource = dataSource;
-      if (fields !== undefined) node.fields = fields;
-      if (hierarchies !== undefined) node.hierarchies = hierarchies;
-      if (rows !== undefined) node.rows = rows;
-      if (columns !== undefined) node.columns = columns;
-      if (values !== undefined) node.values = values;
-      if (filters !== undefined) node.filters = filters;
-      if (inferTypes !== undefined) node.inferTypes = inferTypes;
-      if (blankMember !== undefined) node.blankMember = blankMember;
-      if (treatEmptyStringAsNull !== undefined)
-        node.treatEmptyStringAsNull = treatEmptyStringAsNull;
-      if (invalidValuePolicy !== undefined)
-        node.invalidValuePolicy = invalidValuePolicy;
-      if (recordKey !== undefined) node.recordKey = recordKey;
-      if (recalcStrategy !== undefined) node.recalcStrategy = recalcStrategy;
-      if (instrumentation !== undefined) node.instrumentation = instrumentation;
-      if (sortLocale !== undefined) node.sortLocale = sortLocale;
-      if (worker !== undefined) node.worker = worker;
-      if (preserveState !== undefined) node.preserveState = preserveState;
-      if (defaultExpandDepth !== undefined)
-        node.defaultExpandDepth = defaultExpandDepth;
-      if (filterFields !== undefined) node.filterFields = filterFields;
-      if (fieldList !== undefined) node.fieldList = fieldList;
-      if (groupingBar !== undefined) node.groupingBar = groupingBar;
-      if (layoutPresets !== undefined) node.layoutPresets = layoutPresets;
-      if (activePreset !== undefined) node.activePreset = activePreset;
-      if (layoutHistory !== undefined) node.layoutHistory = layoutHistory;
-      if (layoutPersistence !== undefined)
-        node.layoutPersistence = layoutPersistence;
+      if (layoutForm !== undefined) node.layoutForm = layoutForm;
+      if (compactIndent !== undefined) node.compactIndent = compactIndent;
+      if (compactHeaderCaption !== undefined)
+        node.compactHeaderCaption = compactHeaderCaption;
+      if (fieldHeaderCaptions !== undefined)
+        node.fieldHeaderCaptions = fieldHeaderCaptions;
+      if (mergeRepeatedHeaderCells !== undefined)
+        node.mergeRepeatedHeaderCells = mergeRepeatedHeaderCells;
+      if (repeatItemLabels !== undefined)
+        node.repeatItemLabels = repeatItemLabels;
+      if (repeatItemLabelsStyle !== undefined)
+        node.repeatItemLabelsStyle = repeatItemLabelsStyle;
+      if (rowSubtotals !== undefined) node.rowSubtotals = rowSubtotals;
+      if (rowGrandTotal !== undefined) node.rowGrandTotal = rowGrandTotal;
+      if (pinGrandTotal !== undefined) node.pinGrandTotal = pinGrandTotal;
+      if (grandTotalLabel !== undefined) node.grandTotalLabel = grandTotalLabel;
+      if (subtotalLabelFormat !== undefined)
+        node.subtotalLabelFormat = subtotalLabelFormat;
+      if (columnSubtotals !== undefined) node.columnSubtotals = columnSubtotals;
+      if (columnGrandTotal !== undefined)
+        node.columnGrandTotal = columnGrandTotal;
+      if (fieldOptions !== undefined) node.fieldOptions = fieldOptions;
+      if (suppressEmptyRows !== undefined)
+        node.suppressEmptyRows = suppressEmptyRows;
+      if (suppressEmptyColumns !== undefined)
+        node.suppressEmptyColumns = suppressEmptyColumns;
+      if (treatZeroAsEmpty !== undefined)
+        node.treatZeroAsEmpty = treatZeroAsEmpty;
+      if (autoSizeColumns !== undefined) node.autoSizeColumns = autoSizeColumns;
+      if (autoSizeOn !== undefined) node.autoSizeOn = autoSizeOn;
+      if (minColumnWidth !== undefined) node.minColumnWidth = minColumnWidth;
+      if (maxColumnWidth !== undefined) node.maxColumnWidth = maxColumnWidth;
+      if (resizableColumns !== undefined)
+        node.resizableColumns = resizableColumns;
+      if (resizeGroupMode !== undefined) node.resizeGroupMode = resizeGroupMode;
+      if (freezeColumnHeaders !== undefined)
+        node.freezeColumnHeaders = freezeColumnHeaders;
+      if (stickyOffsetTop !== undefined) node.stickyOffsetTop = stickyOffsetTop;
+      if (freezeRowHeaders !== undefined)
+        node.freezeRowHeaders = freezeRowHeaders;
+      if (frozenShadow !== undefined) node.frozenShadow = frozenShadow;
+      if (wrapHeaderText !== undefined) node.wrapHeaderText = wrapHeaderText;
+      if (headerMaxLines !== undefined) node.headerMaxLines = headerMaxLines;
+      if (autoHeaderHeight !== undefined)
+        node.autoHeaderHeight = autoHeaderHeight;
+      if (viewMode !== undefined) node.viewMode = viewMode;
+      if (flatIncludeTotals !== undefined)
+        node.flatIncludeTotals = flatIncludeTotals;
+      if (preserveExpandOnRefresh !== undefined)
+        node.preserveExpandOnRefresh = preserveExpandOnRefresh;
+      if (initialExpandDepth !== undefined)
+        node.initialExpandDepth = initialExpandDepth;
+      if (headerContextMenu !== undefined)
+        node.headerContextMenu = headerContextMenu;
+      if (rowHeaderTemplate !== undefined)
+        node.rowHeaderTemplate = rowHeaderTemplate;
+      if (columnHeaderTemplate !== undefined)
+        node.columnHeaderTemplate = columnHeaderTemplate;
+      if (expandToggleTemplate !== undefined)
+        node.expandToggleTemplate = expandToggleTemplate;
+      if (subtotalRowTemplate !== undefined)
+        node.subtotalRowTemplate = subtotalRowTemplate;
+      if (label !== undefined) node.label = label;
+      if (emptyText !== undefined) node.emptyText = emptyText;
+      if (loading !== undefined) node.loading = loading;
+      if (result !== undefined) node.result = result;
+      if (widthsTick !== undefined) node.widthsTick = widthsTick;
+      if (layoutController !== undefined)
+        node.layoutController = layoutController;
+      if (levelMenu !== undefined) node.levelMenu = levelMenu;
+      if (dialog !== undefined) node.dialog = dialog;
+      if (calculatedFields !== undefined)
+        node.calculatedFields = calculatedFields;
+      if (calculatedItems !== undefined) node.calculatedItems = calculatedItems;
+      if (expressionLimits !== undefined)
+        node.expressionLimits = expressionLimits;
+      if (allowValueFieldConfig !== undefined)
+        node.allowValueFieldConfig = allowValueFieldConfig;
+      if (allowedAggregates !== undefined)
+        node.allowedAggregates = allowedAggregates;
+      if (headerSortEnabled !== undefined)
+        node.headerSortEnabled = headerSortEnabled;
+      if (reportFilters !== undefined) node.reportFilters = reportFilters;
+      if (totalsMode !== undefined) node.totalsMode = totalsMode;
+      if (allowMultipleFiltersPerField !== undefined)
+        node.allowMultipleFiltersPerField = allowMultipleFiltersPerField;
+      if (filterEvaluationOrder !== undefined)
+        node.filterEvaluationOrder = filterEvaluationOrder;
+      if (filterIndicator !== undefined) node.filterIndicator = filterIndicator;
+      if (filterSummaryBar !== undefined)
+        node.filterSummaryBar = filterSummaryBar;
+      if (filterDescriptions !== undefined)
+        node.filterDescriptions = filterDescriptions;
+      if (stateStorage !== undefined) node.stateStorage = stateStorage;
+      if (stateStorageKey !== undefined) node.stateStorageKey = stateStorageKey;
+      if (requestDebounceMs !== undefined)
+        node.requestDebounceMs = requestDebounceMs;
+      if (slicerContainer !== undefined) node.slicerContainer = slicerContainer;
+      if (filterTick !== undefined) node.filterTick = filterTick;
+      if (requestError !== undefined) node.requestError = requestError;
       if (a11y !== undefined) node.a11y = a11y;
       if (i18n !== undefined) node.i18n = i18n;
       if (deterministic !== undefined) node.deterministic = deterministic;
       if (theme !== undefined) node.theme = theme;
       if (density !== undefined) node.density = density;
       if (styling !== undefined) node.styling = styling;
-      if (messages !== undefined) node.messages = messages;
+      if (labelledBy !== undefined) node.labelledBy = labelledBy;
+      if (computeMode !== undefined) node.computeMode = computeMode;
+      if (exportOptions !== undefined) node.exportOptions = exportOptions;
+      if (exportTitle !== undefined) node.exportTitle = exportTitle;
+      if (stateOptions !== undefined) node.stateOptions = stateOptions;
+      if (csvOptions !== undefined) node.csvOptions = csvOptions;
+      if (xlsxOptions !== undefined) node.xlsxOptions = xlsxOptions;
+      if (jsonOptions !== undefined) node.jsonOptions = jsonOptions;
+      if (pdfOptions !== undefined) node.pdfOptions = pdfOptions;
+      if (printOptions !== undefined) node.printOptions = printOptions;
+      if (exportMenuItems !== undefined) node.exportMenuItems = exportMenuItems;
+      if (showExportMenu !== undefined) node.showExportMenu = showExportMenu;
+      if (exportMenuPosition !== undefined)
+        node.exportMenuPosition = exportMenuPosition;
+      if (enableCsvExport !== undefined) node.enableCsvExport = enableCsvExport;
+      if (enableXlsxExport !== undefined)
+        node.enableXlsxExport = enableXlsxExport;
+      if (chartDataOptions !== undefined)
+        node.chartDataOptions = chartDataOptions;
+      if (chartTypeOptions !== undefined)
+        node.chartTypeOptions = chartTypeOptions;
+      if (showChartTypePicker !== undefined)
+        node.showChartTypePicker = showChartTypePicker;
+      if (defaultFormat !== undefined) node.defaultFormat = defaultFormat;
+      if (emptyCellDisplay !== undefined)
+        node.emptyCellDisplay = emptyCellDisplay;
+      if (formatOverrides !== undefined) node.formatOverrides = formatOverrides;
+      if (totalCellClass !== undefined) node.totalCellClass = totalCellClass;
+      if (grandTotalCellClass !== undefined)
+        node.grandTotalCellClass = grandTotalCellClass;
+      if (errorCellText !== undefined) node.errorCellText = errorCellText;
+      if (numericMode !== undefined) node.numericMode = numericMode;
+      if (decimalScale !== undefined) node.decimalScale = decimalScale;
       if (valuesPlacement !== undefined) node.valuesPlacement = valuesPlacement;
       if (valuesPosition !== undefined) node.valuesPosition = valuesPosition;
       if (showValueHeader !== undefined) node.showValueHeader = showValueHeader;
@@ -1012,139 +1114,37 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
       if (placeholderRenderer !== undefined)
         node.placeholderRenderer = placeholderRenderer;
       if (memoryBudgetMB !== undefined) node.memoryBudgetMB = memoryBudgetMB;
-      if (labelledBy !== undefined) node.labelledBy = labelledBy;
-      if (computeMode !== undefined) node.computeMode = computeMode;
-      if (exportOptions !== undefined) node.exportOptions = exportOptions;
-      if (exportTitle !== undefined) node.exportTitle = exportTitle;
-      if (stateOptions !== undefined) node.stateOptions = stateOptions;
-      if (csvOptions !== undefined) node.csvOptions = csvOptions;
-      if (xlsxOptions !== undefined) node.xlsxOptions = xlsxOptions;
-      if (jsonOptions !== undefined) node.jsonOptions = jsonOptions;
-      if (pdfOptions !== undefined) node.pdfOptions = pdfOptions;
-      if (printOptions !== undefined) node.printOptions = printOptions;
-      if (exportMenuItems !== undefined) node.exportMenuItems = exportMenuItems;
-      if (showExportMenu !== undefined) node.showExportMenu = showExportMenu;
-      if (exportMenuPosition !== undefined)
-        node.exportMenuPosition = exportMenuPosition;
-      if (enableCsvExport !== undefined) node.enableCsvExport = enableCsvExport;
-      if (enableXlsxExport !== undefined)
-        node.enableXlsxExport = enableXlsxExport;
-      if (chartDataOptions !== undefined)
-        node.chartDataOptions = chartDataOptions;
-      if (chartTypeOptions !== undefined)
-        node.chartTypeOptions = chartTypeOptions;
-      if (showChartTypePicker !== undefined)
-        node.showChartTypePicker = showChartTypePicker;
-      if (defaultFormat !== undefined) node.defaultFormat = defaultFormat;
-      if (emptyCellDisplay !== undefined)
-        node.emptyCellDisplay = emptyCellDisplay;
-      if (formatOverrides !== undefined) node.formatOverrides = formatOverrides;
-      if (totalCellClass !== undefined) node.totalCellClass = totalCellClass;
-      if (grandTotalCellClass !== undefined)
-        node.grandTotalCellClass = grandTotalCellClass;
-      if (errorCellText !== undefined) node.errorCellText = errorCellText;
-      if (numericMode !== undefined) node.numericMode = numericMode;
-      if (decimalScale !== undefined) node.decimalScale = decimalScale;
-      if (calculatedFields !== undefined)
-        node.calculatedFields = calculatedFields;
-      if (calculatedItems !== undefined) node.calculatedItems = calculatedItems;
-      if (expressionLimits !== undefined)
-        node.expressionLimits = expressionLimits;
-      if (allowValueFieldConfig !== undefined)
-        node.allowValueFieldConfig = allowValueFieldConfig;
-      if (allowedAggregates !== undefined)
-        node.allowedAggregates = allowedAggregates;
-      if (headerSortEnabled !== undefined)
-        node.headerSortEnabled = headerSortEnabled;
-      if (reportFilters !== undefined) node.reportFilters = reportFilters;
-      if (totalsMode !== undefined) node.totalsMode = totalsMode;
-      if (allowMultipleFiltersPerField !== undefined)
-        node.allowMultipleFiltersPerField = allowMultipleFiltersPerField;
-      if (filterEvaluationOrder !== undefined)
-        node.filterEvaluationOrder = filterEvaluationOrder;
-      if (filterIndicator !== undefined) node.filterIndicator = filterIndicator;
-      if (filterSummaryBar !== undefined)
-        node.filterSummaryBar = filterSummaryBar;
-      if (filterDescriptions !== undefined)
-        node.filterDescriptions = filterDescriptions;
-      if (stateStorage !== undefined) node.stateStorage = stateStorage;
-      if (stateStorageKey !== undefined) node.stateStorageKey = stateStorageKey;
-      if (requestDebounceMs !== undefined)
-        node.requestDebounceMs = requestDebounceMs;
-      if (slicerContainer !== undefined) node.slicerContainer = slicerContainer;
-      if (layoutForm !== undefined) node.layoutForm = layoutForm;
-      if (compactIndent !== undefined) node.compactIndent = compactIndent;
-      if (compactHeaderCaption !== undefined)
-        node.compactHeaderCaption = compactHeaderCaption;
-      if (fieldHeaderCaptions !== undefined)
-        node.fieldHeaderCaptions = fieldHeaderCaptions;
-      if (mergeRepeatedHeaderCells !== undefined)
-        node.mergeRepeatedHeaderCells = mergeRepeatedHeaderCells;
-      if (repeatItemLabels !== undefined)
-        node.repeatItemLabels = repeatItemLabels;
-      if (repeatItemLabelsStyle !== undefined)
-        node.repeatItemLabelsStyle = repeatItemLabelsStyle;
-      if (rowSubtotals !== undefined) node.rowSubtotals = rowSubtotals;
-      if (rowGrandTotal !== undefined) node.rowGrandTotal = rowGrandTotal;
-      if (pinGrandTotal !== undefined) node.pinGrandTotal = pinGrandTotal;
-      if (grandTotalLabel !== undefined) node.grandTotalLabel = grandTotalLabel;
-      if (subtotalLabelFormat !== undefined)
-        node.subtotalLabelFormat = subtotalLabelFormat;
-      if (columnSubtotals !== undefined) node.columnSubtotals = columnSubtotals;
-      if (columnGrandTotal !== undefined)
-        node.columnGrandTotal = columnGrandTotal;
-      if (fieldOptions !== undefined) node.fieldOptions = fieldOptions;
-      if (suppressEmptyRows !== undefined)
-        node.suppressEmptyRows = suppressEmptyRows;
-      if (suppressEmptyColumns !== undefined)
-        node.suppressEmptyColumns = suppressEmptyColumns;
-      if (treatZeroAsEmpty !== undefined)
-        node.treatZeroAsEmpty = treatZeroAsEmpty;
-      if (autoSizeColumns !== undefined) node.autoSizeColumns = autoSizeColumns;
-      if (autoSizeOn !== undefined) node.autoSizeOn = autoSizeOn;
-      if (minColumnWidth !== undefined) node.minColumnWidth = minColumnWidth;
-      if (maxColumnWidth !== undefined) node.maxColumnWidth = maxColumnWidth;
-      if (resizableColumns !== undefined)
-        node.resizableColumns = resizableColumns;
-      if (resizeGroupMode !== undefined) node.resizeGroupMode = resizeGroupMode;
-      if (freezeColumnHeaders !== undefined)
-        node.freezeColumnHeaders = freezeColumnHeaders;
-      if (stickyOffsetTop !== undefined) node.stickyOffsetTop = stickyOffsetTop;
-      if (freezeRowHeaders !== undefined)
-        node.freezeRowHeaders = freezeRowHeaders;
-      if (frozenShadow !== undefined) node.frozenShadow = frozenShadow;
-      if (wrapHeaderText !== undefined) node.wrapHeaderText = wrapHeaderText;
-      if (headerMaxLines !== undefined) node.headerMaxLines = headerMaxLines;
-      if (autoHeaderHeight !== undefined)
-        node.autoHeaderHeight = autoHeaderHeight;
-      if (viewMode !== undefined) node.viewMode = viewMode;
-      if (flatIncludeTotals !== undefined)
-        node.flatIncludeTotals = flatIncludeTotals;
-      if (preserveExpandOnRefresh !== undefined)
-        node.preserveExpandOnRefresh = preserveExpandOnRefresh;
-      if (initialExpandDepth !== undefined)
-        node.initialExpandDepth = initialExpandDepth;
-      if (headerContextMenu !== undefined)
-        node.headerContextMenu = headerContextMenu;
-      if (rowHeaderTemplate !== undefined)
-        node.rowHeaderTemplate = rowHeaderTemplate;
-      if (columnHeaderTemplate !== undefined)
-        node.columnHeaderTemplate = columnHeaderTemplate;
-      if (expandToggleTemplate !== undefined)
-        node.expandToggleTemplate = expandToggleTemplate;
-      if (subtotalRowTemplate !== undefined)
-        node.subtotalRowTemplate = subtotalRowTemplate;
-      if (label !== undefined) node.label = label;
-      if (emptyText !== undefined) node.emptyText = emptyText;
-      if (loading !== undefined) node.loading = loading;
-      if (result !== undefined) node.result = result;
-      if (filterTick !== undefined) node.filterTick = filterTick;
-      if (widthsTick !== undefined) node.widthsTick = widthsTick;
-      if (layoutController !== undefined)
-        node.layoutController = layoutController;
-      if (requestError !== undefined) node.requestError = requestError;
-      if (levelMenu !== undefined) node.levelMenu = levelMenu;
-      if (dialog !== undefined) node.dialog = dialog;
+      if (data !== undefined) node.data = data;
+      if (dataSource !== undefined) node.dataSource = dataSource;
+      if (fields !== undefined) node.fields = fields;
+      if (hierarchies !== undefined) node.hierarchies = hierarchies;
+      if (rows !== undefined) node.rows = rows;
+      if (columns !== undefined) node.columns = columns;
+      if (values !== undefined) node.values = values;
+      if (filters !== undefined) node.filters = filters;
+      if (inferTypes !== undefined) node.inferTypes = inferTypes;
+      if (blankMember !== undefined) node.blankMember = blankMember;
+      if (treatEmptyStringAsNull !== undefined)
+        node.treatEmptyStringAsNull = treatEmptyStringAsNull;
+      if (invalidValuePolicy !== undefined)
+        node.invalidValuePolicy = invalidValuePolicy;
+      if (recordKey !== undefined) node.recordKey = recordKey;
+      if (recalcStrategy !== undefined) node.recalcStrategy = recalcStrategy;
+      if (instrumentation !== undefined) node.instrumentation = instrumentation;
+      if (sortLocale !== undefined) node.sortLocale = sortLocale;
+      if (worker !== undefined) node.worker = worker;
+      if (preserveState !== undefined) node.preserveState = preserveState;
+      if (defaultExpandDepth !== undefined)
+        node.defaultExpandDepth = defaultExpandDepth;
+      if (filterFields !== undefined) node.filterFields = filterFields;
+      if (fieldList !== undefined) node.fieldList = fieldList;
+      if (groupingBar !== undefined) node.groupingBar = groupingBar;
+      if (layoutPresets !== undefined) node.layoutPresets = layoutPresets;
+      if (activePreset !== undefined) node.activePreset = activePreset;
+      if (layoutHistory !== undefined) node.layoutHistory = layoutHistory;
+      if (layoutPersistence !== undefined)
+        node.layoutPersistence = layoutPersistence;
+      if (messages !== undefined) node.messages = messages;
       const handleonDataLoaded = (event: Event) => {
         onDataLoaded?.(event as CustomEvent);
       };
