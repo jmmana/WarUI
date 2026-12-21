@@ -1,5 +1,5 @@
 
-/** Handles text. @exception default-path */
+/** Converts a string, number or boolean to text, and anything else to an empty string. @exception default-path */
 export const text = (value: unknown): string =>
   typeof value === 'string'
     ? value

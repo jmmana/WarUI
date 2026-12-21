@@ -21,7 +21,7 @@ export abstract class ResultPageBaseState extends WarElement {
   }
 
 
-  /** Returns the preset config. @exception default-path */
+  /** Returns the defaults of the selected preset, or undefined without one. @exception default-path */
   private get presetConfig() {
     const host = getResultPageHost(this);
     const preset = enumOr(host.preset, PRESETS, undefined);
@@ -29,7 +29,7 @@ export abstract class ResultPageBaseState extends WarElement {
   }
 
 
-  /** Returns the resolved locale. @exception default-path */
+  /** Returns the locale from the property, the global config, the lang attribute or English. @exception default-path */
   private get resolvedLocale(): string {
     const host = getResultPageHost(this);
     return (
@@ -41,7 +41,7 @@ export abstract class ResultPageBaseState extends WarElement {
   }
 
 
-  /** Returns the strings. @exception default-path */
+  /** Returns the built-in strings for the locale merged with the custom messages. @exception default-path */
   private get strings(): WarResultPageMessages {
     const host = getResultPageHost(this);
     return {
@@ -51,7 +51,7 @@ export abstract class ResultPageBaseState extends WarElement {
   }
 
 
-  /** Returns the action list. @exception default-path */
+  /** Returns the valid actions, each with an id, or an empty list. @exception default-path */
   private get actionList(): (WarResultPageAction & { id: string })[] {
     const host = getResultPageHost(this);
     if (!Array.isArray(host.actions)) return [];

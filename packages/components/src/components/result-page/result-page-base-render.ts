@@ -57,7 +57,7 @@ export abstract class ResultPageBaseRender extends ResultPageBaseStyling {
   }
 
 
-  /** Render icon. @exception default-path */
+  /** Renders the status icon, or nothing when icons are hidden. @exception default-path */
   private renderIcon(status: WarResultPageStatus) {
     const host = getResultPageHost(this);
     if (!host.showIcon) return nothing;

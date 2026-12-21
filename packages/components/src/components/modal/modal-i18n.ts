@@ -101,7 +101,7 @@ export function modalLocale(locale: string): string {
   }
 }
 
-/** Handles pseudo. @exception default-path */
+/** Replaces letters with accented ones to build pseudo-localized text. @exception default-path */
 function pseudo(text: string): string {
   const accents: Record<string, string> = {
     a: 'á',

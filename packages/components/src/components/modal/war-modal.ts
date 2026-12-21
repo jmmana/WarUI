@@ -211,7 +211,7 @@ export class WarModal extends ModalBaseInteractionProperties {
     },
   });
 
-  /** Handles run. @exception default-path */
+  /** Registers the input, keydown, focus, invalid, submit and click listeners on the host. @exception default-path */
   constructor() {
     super();
     this.addEventListener('input', getModalHost(this).onInput);

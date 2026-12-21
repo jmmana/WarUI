@@ -4,7 +4,7 @@ import { CheckboxBaseInteraction } from './checkbox-base-interaction.js';
 
 /** Template of the checkbox. */
 export abstract class CheckboxBaseRender extends CheckboxBaseInteraction {
-  /** Runs the render step. @exception default-path */
+  /** Renders the row with its pointer handlers, the control and the text content. @exception default-path */
   protected override render() {
     const host = getCheckboxHost(this);
     return html`<div

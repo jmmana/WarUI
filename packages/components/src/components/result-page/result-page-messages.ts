@@ -79,7 +79,7 @@ export function registerResultPageLocale(
 /** Languages that ship with the component. */
 export const warResultPageLocales: readonly string[] = Object.keys(rows);
 
-/** Built in. @exception default-path */
+/** Builds the strings for a language from the packed table, or an empty object. @exception default-path */
 function builtIn(language: string): Partial<WarResultPageMessages> {
   const row = rows[language]?.split('|');
   if (!row) return {};

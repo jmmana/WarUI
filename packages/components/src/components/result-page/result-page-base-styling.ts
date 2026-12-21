@@ -40,7 +40,7 @@ export abstract class ResultPageBaseStyling extends ResultPageBaseActions {
   }
 
 
-  /** Theme styles. @exception default-path */
+  /** Returns the color variables of the theme, resolving auto from the color scheme. @exception default-path */
   private themeStyles(): Record<string, string> {
     const host = getResultPageHost(this);
     let name: string = host.theme;
