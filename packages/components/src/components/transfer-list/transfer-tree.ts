@@ -15,28 +15,15 @@ export function getFlatItems(host: WarTransferListHost, items: readonly unknown[
             ? transferPath(it, fn.key ?? 'key')
             : it,
       );
+    let kidsOf: (it: unknown, key: unknown) => readonly unknown[] = (it) =>
+      isObject(it) && Array.isArray(it[host.childrenField])
+        ? (it[host.childrenField] as unknown[])
+        : [];
+    let roots = items;
     if (host.parentField) {
-      const byParent = new Map<unknown, unknown[]>();
-      const roots: unknown[] = [];
-      for (const it of items) {
-        const pv = isObject(it)
-          ? transferPath(it, host.parentField)
-          : undefined;
-        if (pv === undefined || pv === null) roots.push(it);
-        else
-          byParent.set(getCanonKey(host, pv), [...(byParent.get(getCanonKey(host, pv)) ?? []), it]);
-      }
-      const walk = (list: unknown[], parent: unknown, depth: number): void => {
-        for (const it of list) {
-          const key = keyOf(it);
-          const kids = byParent.get(key) ?? [];
-          host.tree.set(key, { depth, parent, children: kids.map(keyOf) });
-          out.push(it);
-          walk(kids, key, depth + 1);
-        }
-      };
-      walk(roots, undefined, 0);
-      return out;
+      const { byParent, top } = getParentIndex(host, items, host.parentField);
+      roots = top;
+      kidsOf = (_it, key) => byParent.get(key) ?? [];
     }
     const walk = (
       list: readonly unknown[],
@@ -45,17 +32,27 @@ export function getFlatItems(host: WarTransferListHost, items: readonly unknown[
     ): void => {
       for (const it of list) {
         const key = keyOf(it);
-        const kids =
-          isObject(it) && Array.isArray(it[host.childrenField])
-            ? (it[host.childrenField] as unknown[])
-            : [];
+        const kids = kidsOf(it, key);
         host.tree.set(key, { depth, parent, children: kids.map(keyOf) });
         out.push(it);
         walk(kids, key, depth + 1);
       }
     };
-    walk(items, undefined, 0);
+    walk(roots, undefined, 0);
     return out;
+  }
+
+/** Gets the parent index of a flat list: top items and children by parent key. */
+function getParentIndex(host: WarTransferListHost, items: readonly unknown[], field: string) {
+    const byParent = new Map<unknown, unknown[]>();
+    const top: unknown[] = [];
+    for (const it of items) {
+      const pv = isObject(it) ? transferPath(it, field) : undefined;
+      if (pv === undefined || pv === null) top.push(it);
+      else
+        byParent.set(getCanonKey(host, pv), [...(byParent.get(getCanonKey(host, pv)) ?? []), it]);
+    }
+    return { byParent, top };
   }
 
 /** Gets descendants. */
