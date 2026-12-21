@@ -40,6 +40,12 @@ export function orderPlugins(
   return cycle ? plugins : done;
 }
 
+interface PluginPolicy {
+  throw?: boolean;
+  maxFailures?: number;
+  onError: (id: string, error: string) => void;
+}
+
 export class PluginRunner {
   private installed = new Map<string, WarBarChartPlugin>();
   private health = new Map<string, WarBarChartPluginHealth>();
@@ -53,11 +59,7 @@ export class PluginRunner {
     plugins: WarBarChartPlugin[],
     context: (plugin: WarBarChartPlugin) => WarBarChartPluginContext,
     layer: Element | null,
-    policy: {
-      throw?: boolean;
-      maxFailures?: number;
-      onError: (id: string, error: string) => void;
-    },
+    policy: PluginPolicy,
   ): void {
     for (const node of this.nodes.splice(0)) node.remove();
     for (const [id, plugin] of this.installed)
@@ -65,42 +67,52 @@ export class PluginRunner {
         plugin.destroy?.(context(plugin));
         this.installed.delete(id);
       }
-    for (const plugin of orderPlugins(plugins)) {
-      const state = this.health.get(plugin.id) ?? {
-        id: plugin.id,
-        failures: 0,
-        disabled: false,
-      };
-      this.health.set(plugin.id, state);
-      const missing = plugin.dependencies?.find(
-        (id) => !plugins.some((p) => p.id === id),
-      );
-      if (missing) {
-        state.disabled = true;
-        state.reason = `needs plugin "${missing}"`;
-        continue;
+    for (const plugin of orderPlugins(plugins))
+      this.runOne(plugin, plugins, context, layer, policy);
+  }
+
+  /** Runs one plugin, isolating its errors and counting its failures. */
+  private runOne(
+    plugin: WarBarChartPlugin,
+    plugins: WarBarChartPlugin[],
+    context: (plugin: WarBarChartPlugin) => WarBarChartPluginContext,
+    layer: Element | null,
+    policy: PluginPolicy,
+  ): void {
+    const state = this.health.get(plugin.id) ?? {
+      id: plugin.id,
+      failures: 0,
+      disabled: false,
+    };
+    this.health.set(plugin.id, state);
+    const missing = plugin.dependencies?.find(
+      (id) => !plugins.some((p) => p.id === id),
+    );
+    if (missing) {
+      state.disabled = true;
+      state.reason = `needs plugin "${missing}"`;
+      return;
+    }
+    if (state.disabled && !state.reason?.startsWith('needs')) return;
+    state.disabled = false;
+    try {
+      const own = context(plugin);
+      if (!this.installed.has(plugin.id)) {
+        plugin.install?.(own);
+        this.installed.set(plugin.id, plugin);
       }
-      if (state.disabled && !state.reason?.startsWith('needs')) continue;
-      state.disabled = false;
-      try {
-        const own = context(plugin);
-        if (!this.installed.has(plugin.id)) {
-          plugin.install?.(own);
-          this.installed.set(plugin.id, plugin);
-        }
-        if (plugin.beforeDraw?.(own) === false) continue;
-        for (const node of plugin.draw?.(own) ?? []) {
-          layer?.append(node);
-          this.nodes.push(node);
-        }
-        plugin.afterDraw?.(own);
-      } catch (error) {
-        if (policy.throw) throw error;
-        state.failures += 1;
-        state.reason = String(error);
-        state.disabled = state.failures >= (policy.maxFailures ?? 3);
-        policy.onError(plugin.id, String(error));
+      if (plugin.beforeDraw?.(own) === false) return;
+      for (const node of plugin.draw?.(own) ?? []) {
+        layer?.append(node);
+        this.nodes.push(node);
       }
+      plugin.afterDraw?.(own);
+    } catch (error) {
+      if (policy.throw) throw error;
+      state.failures += 1;
+      state.reason = String(error);
+      state.disabled = state.failures >= (policy.maxFailures ?? 3);
+      policy.onError(plugin.id, String(error));
     }
   }
 }
