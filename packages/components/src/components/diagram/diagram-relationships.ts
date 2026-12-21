@@ -3,15 +3,14 @@ import { applyErRelationship,createErTableNode,erColumnsOf as erColumnsOfNode,re
 import type { DiagramConnector,DiagramJsonValue,DiagramPoint } from '@warlockcode/warui-core/diagram/model';
 import type { DiagramHost } from './diagram-host.js';
 import { getPlayConnectEffect } from './diagram-connect-effects.js';
-import { commitSelection } from './diagram-connector-selection.js';
-import { snapshotWithLayers, applySrc } from './diagram-keyboard-zoom.js';
+import { snapshotWithLayers, restore } from './diagram-keyboard-zoom.js';
 
 /** Executes undo for WarDiagram. */
 export function getUndo(host: DiagramHost): boolean {
   const previous = host.history.pop();
   if (!previous) return false;
   host.future.push(snapshotWithLayers(host));
-  applySrc(host, previous);
+  restore(host, previous);
   host.emit('history-change', {
     canUndo: host.canUndo,
     canRedo: host.canRedo,
@@ -24,7 +23,7 @@ export function getRedo(host: DiagramHost): boolean {
   const next = host.future.pop();
   if (!next) return false;
   host.history.push(snapshotWithLayers(host));
-  applySrc(host, next);
+  restore(host, next);
   host.emit('history-change', {
     canUndo: host.canUndo,
     canRedo: host.canRedo,
@@ -56,7 +55,7 @@ export function replaceConnector(host: DiagramHost, next: DiagramConnector): voi
 }
 
 /** Executes removeRelationship for WarDiagram. */
-export function removeRelationship(host: DiagramHost, id: string): boolean {
+export function closeRelationship(host: DiagramHost, id: string): boolean {
   if (!host.model.connectors.some((c) => c.id === id)) return false;
   host.setSnapshot();
   host.model.removeConnector(id);
@@ -120,7 +119,7 @@ export function createTable(host: DiagramHost, position?: DiagramPoint, name?: s
       columns: [{ id: 'id', name: 'id', type: 'INTEGER', pk: true }],
     }),
   );
-  commitSelection(host, [id], [], 'api');
+  host.commitSelection([id], [], 'api');
   host.requestUpdate();
   host.emit('table-add', { id });
   return id;

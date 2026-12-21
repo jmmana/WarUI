@@ -90,7 +90,7 @@ function openReconnect(host: DiagramHost, event: PointerEvent, handle: Element):
 }
 
 /** Starts resizing an ER table; true when it consumed the event. */
-function startResize(host: DiagramHost, event: PointerEvent, resizeEl: Element): boolean {
+function openResize(host: DiagramHost, event: PointerEvent, resizeEl: Element): boolean {
       const id = resizeEl
         .closest('.diagram-node')
         ?.getAttribute('data-node-id');
@@ -233,7 +233,7 @@ export function handlePointerDown(host: DiagramHost, event: PointerEvent): void 
       return;
     closeEdgeEditorOnBackground(host, event, target);
     const resizeEl = target.closest('.er-resize');
-    if (resizeEl && event.button === 0 && startResize(host, event, resizeEl)) return;
+    if (resizeEl && event.button === 0 && openResize(host, event, resizeEl)) return;
     if (nodeGroup) {
       startNodeDrag(host, event, nodeGroup);
       return;

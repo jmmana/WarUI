@@ -43,7 +43,7 @@ export function emitPointerEvent(host: DiagramHost, name: string, event: Event, 
 }
 
 /** Handles onSurfaceClick callback for WarDiagram. */
-export function onSurfaceClick(host: DiagramHost, event: MouseEvent): void {
+export function handleSurfaceClick(host: DiagramHost, event: MouseEvent): void {
   // The surface captures the pointer, so the click may name the surface:
   // fall back to what the press landed on. A drag is not a click.
   const down = host.down;
@@ -54,7 +54,7 @@ export function onSurfaceClick(host: DiagramHost, event: MouseEvent): void {
     direct.targetType === 'canvas' && down && event.detail > 0
       ? down.target
       : direct;
-  host.emitPointerEvent(
+  emitPointerEvent(host, 
     target.targetType === 'canvas' ? 'canvas-click' : 'item-click',
     event,
     { target },
@@ -62,9 +62,9 @@ export function onSurfaceClick(host: DiagramHost, event: MouseEvent): void {
 }
 
 /** Handles onSurfaceContextMenu callback for WarDiagram. */
-export function onSurfaceContextMenu(host: DiagramHost, event: MouseEvent): void {
+export function handleSurfaceContextMenu(host: DiagramHost, event: MouseEvent): void {
   const target = resolveDiagramPointerTarget(event.target as Element);
-  const ok = host.emitPointerEvent(
+  const ok = emitPointerEvent(host, 
     target.targetType === 'canvas' ? 'canvas-context-menu' : 'item-context-menu',
     event,
     { target, cancelable: true },
@@ -94,12 +94,12 @@ export function setHoverTarget(host: DiagramHost, element: Element | null, event
   host.hoverTarget = resolved;
   syncTooltip(host, resolved, event);
   if (previous)
-    host.emitPointerEvent('item-pointer-leave', event, {
+    emitPointerEvent(host, 'item-pointer-leave', event, {
       target: previous,
       source,
     });
   if (resolved)
-    host.emitPointerEvent('item-pointer-enter', event, {
+    emitPointerEvent(host, 'item-pointer-enter', event, {
       target: resolved,
       source,
     });

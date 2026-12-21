@@ -5,7 +5,7 @@ import {
   normalizePointForGranularity,
   snapRangeToStep,
 } from './month-year-picker-range.js';
-import { getActiveRange, getValidateRangeCandidate, _isRangePointDisabled, _announceRange, _syncRangeInputsFromValue } from './month-year-picker-range-state.js';
+import { _validateRangeCandidate, _announceRange, _syncRangeInputsFromValue } from './month-year-picker-range-state.js';
 import { getCommitRange } from './month-year-picker-range-commit.js';
 
 type RangePoint = WarMonthYearPickerRangePoint;
@@ -24,7 +24,7 @@ function getCommitRangeCandidate(
     host.stepAnchorMonth,
     host.granularity,
   );
-  const check = getValidateRangeCandidate(host, candidate);
+  const check = _validateRangeCandidate(host, candidate);
   if (!check.ok) {
     host._emit('war-range-rejected', {
       reason: check.reason ?? 'invalid',
@@ -102,7 +102,7 @@ function getEditEndEndpoint(
 
 /** Handles a pick in endpoint editing mode (F17); true when the pick was consumed. */
 function handleEndpointPick(host: MonthYearPickerHost, rawPt: RangePoint): boolean {
-  const cur = getActiveRange(host);
+  const cur = host._activeRange();
   if (!(cur && cur.start && cur.end)) return false;
   const edit =
     host.activeEndpoint === 'start'
@@ -117,7 +117,7 @@ export function _handleRangeCellPick(
   host: MonthYearPickerHost,
   rawPt: WarMonthYearPickerRangePoint,
 ): void {
-  if (_isRangePointDisabled(host, rawPt)) {
+  if (host._isRangePointDisabled(rawPt)) {
     host._emit('war-range-rejected', {
       reason: 'out-of-bounds',
       attempted: rawPt,

@@ -3,8 +3,8 @@ import { isDiagramNodeLocked,sortDiagramNodesByLayer } from '@warlockcode/warui-
 import type { DiagramLayoutOptions } from '@warlockcode/warui-core/diagram/layout';
 import type { DiagramConnector } from '@warlockcode/warui-core/diagram/model';
 import type { DiagramHost } from './diagram-host.js';
-import { commitSelection, userMaySelect } from './diagram-connector-selection.js';
-import { applySrc } from './diagram-keyboard-zoom.js';
+import { userMaySelect } from './diagram-connector-selection.js';
+import { restore } from './diagram-keyboard-zoom.js';
 import { motionAllowed } from './diagram-table-editor.js';
 
 /** Executes copySelection for WarDiagram. */
@@ -58,7 +58,7 @@ export function getPaste(host: DiagramHost, offset = 32): string[] {
     })),
     connectors: clip.connectors,
   };
-  commitSelection(host, [...map.values()], [], 'api');
+  host.commitSelection([...map.values()], [], 'api');
   host.requestUpdate();
   return host.selectedIds;
 }
@@ -133,7 +133,7 @@ export function resolveZOrder(host: DiagramHost): boolean {
   host.setSnapshot();
   const layers = host.layerList;
   const connectors = host.model.getSnapshot().connectors;
-  applySrc(host, { nodes: sorted.map((n) => ({ ...n })), connectors });
+  restore(host, { nodes: sorted.map((n) => ({ ...n })), connectors });
   host.layerList = layers;
   return true;
 }
@@ -141,7 +141,7 @@ export function resolveZOrder(host: DiagramHost): boolean {
 /** Executes invertSelection for WarDiagram. */
 export function getInvertSelection(host: DiagramHost): void {
   const chosen = new Set(host.selectedIds);
-  commitSelection(host, 
+  host.commitSelection(
     host.model.nodes.filter((n) => !chosen.has(n.id) && userMaySelect(host, n.id)).map((n) => n.id),
     [],
     'api',
@@ -164,8 +164,8 @@ export function getNudge(host: DiagramHost, dx: number, dy: number, ids: readonl
 }
 
 /** Executes selectAll for WarDiagram. */
-export function setAll(host: DiagramHost): void {
-  commitSelection(host, 
+export function selectAll(host: DiagramHost): void {
+  host.commitSelection(
     host.model.nodes.map((n) => n.id),
     [],
     'api',

@@ -2,7 +2,6 @@ import type { DiagramPoint } from '@warlockcode/warui-core/diagram/model';
 import type { DiagramThemeName } from '@warlockcode/warui-core/diagram/theme';
 import { diagramModelToScreen,diagramScreenToModel } from '@warlockcode/warui-core/diagram/viewport';
 import type { DiagramHost } from './diagram-host.js';
-import { commitSelection } from './diagram-connector-selection.js';
 import { groupLayout } from './diagram-options-layout.js';
 
 /** Executes collapseGroup for WarDiagram. */
@@ -12,7 +11,7 @@ export function getCollapseGroup(host: DiagramHost, id: string): void {
   host.model.updateNode(id, { collapsed: true });
   const { hidden } = groupLayout(host);
   if (host.selectedIds.some((s) => hidden.has(s)))
-    commitSelection(host, 
+    host.commitSelection(
       [...host.selectedIds.filter((s) => !hidden.has(s)), id],
       host.selectedConnectorIds,
       'api',

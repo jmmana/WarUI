@@ -1,11 +1,34 @@
-import { getRangeValue, isRangeValid, closeRange } from './month-year-picker-range-state.js';
+import { getActiveRange, getRangeBoundsPoints, _isRangePointDisabled, getRangeValue, isRangeValid, closeRange } from './month-year-picker-range-state.js';
 import { getMonthYearPickerHost } from './month-year-picker-host.js';
-import type { WarMonthYearPickerRangeValue, WarMonthYearPickerRangeEndpoint } from './month-year-picker-range.js';
-import { setRange, getCommitOpenRange, focusEndpoint, applyPreset } from './month-year-picker-range-commit.js';
+import type {
+  WarMonthYearPickerRangeValue,
+  WarMonthYearPickerRangePoint,
+  WarMonthYearPickerRangeEndpoint,
+} from './month-year-picker-range.js';
+import { setRange, getCommitOpenRange, focusEndpoint, applyPreset, _setHoverPoint, _computePreviewRange } from './month-year-picker-range-commit.js';
+import { _handleRangeCellPick } from './month-year-picker-range-draft.js';
+import { _handlePanelNav, _handleRangeGridKeyDown, _handleRangeInputCommit } from './month-year-picker-range-keyboard-input.js';
+import { _handleRangePointerDown } from './month-year-picker-range-pointer.js';
+import { _handleRangePointerEnter, _handleRangePointerUp } from './month-year-picker-range-pointer.js';
 import { MonthYearPickerMultiBase } from './month-year-picker-base-multi.js';
 
 /** Holds the range selection, preview, panel navigation and pointer handling of the month-year picker. */
 export abstract class MonthYearPickerRangeBase extends MonthYearPickerMultiBase {
+
+  protected _activeRange(): WarMonthYearPickerRangeValue | null {
+    return getActiveRange(getMonthYearPickerHost(this));
+  }
+
+  protected _rangeBoundsPoints(): {
+    minPoint: WarMonthYearPickerRangePoint | null;
+    maxPoint: WarMonthYearPickerRangePoint | null;
+  } {
+    return getRangeBoundsPoints(getMonthYearPickerHost(this));
+  }
+
+  protected _isRangePointDisabled(pt: WarMonthYearPickerRangePoint): boolean {
+    return _isRangePointDisabled(getMonthYearPickerHost(this), pt);
+  }
 
   /** Returns the current committed (or in-progress) range value. */
   getRangeValue(): WarMonthYearPickerRangeValue | null {
@@ -40,5 +63,49 @@ export abstract class MonthYearPickerRangeBase extends MonthYearPickerMultiBase 
   /** Applies a range preset by its id. Returns false if not found or invalid. */
   applyPreset(presetId: string): boolean {
     return applyPreset(getMonthYearPickerHost(this), presetId);
+  }
+
+  protected _setHoverPoint(pt: WarMonthYearPickerRangePoint | null): void {
+    _setHoverPoint(getMonthYearPickerHost(this), pt);
+  }
+
+  protected _computePreviewRange(
+    anchor: WarMonthYearPickerRangePoint,
+    cursor: WarMonthYearPickerRangePoint,
+  ): WarMonthYearPickerRangeValue | null {
+    return _computePreviewRange(getMonthYearPickerHost(this), anchor, cursor);
+  }
+
+  protected _handleRangeCellPick(rawPt: WarMonthYearPickerRangePoint): void {
+    _handleRangeCellPick(getMonthYearPickerHost(this), rawPt);
+  }
+
+  protected _handlePanelNav(panelIndex: number, delta: number): void {
+    _handlePanelNav(getMonthYearPickerHost(this), panelIndex, delta);
+  }
+
+  protected _handleRangeGridKeyDown(
+    event: KeyboardEvent,
+    panelIndex: number,
+  ): void {
+    _handleRangeGridKeyDown(getMonthYearPickerHost(this), event, panelIndex);
+  }
+
+  protected _handleRangeInputCommit(field: 'start' | 'end'): void {
+    _handleRangeInputCommit(getMonthYearPickerHost(this), field);
+  }
+
+  protected _handleRangePointerDown(pt: WarMonthYearPickerRangePoint): void {
+    _handleRangePointerDown(getMonthYearPickerHost(this), pt);
+  }
+
+  protected _handleRangePointerEnter(pt: WarMonthYearPickerRangePoint): void {
+    _handleRangePointerEnter(getMonthYearPickerHost(this), pt);
+  }
+
+  protected _handleRangePointerUp(
+    pt: WarMonthYearPickerRangePoint | null,
+  ): void {
+    _handleRangePointerUp(getMonthYearPickerHost(this), pt);
   }
 }

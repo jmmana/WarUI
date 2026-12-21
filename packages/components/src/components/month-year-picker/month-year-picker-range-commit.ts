@@ -10,8 +10,8 @@ import {
   rangePointsEqual,
   compareRangePoints,
 } from './month-year-picker-range.js';
-import { _now, _computePageStart } from './month-year-picker-mode-storage.js';
-import { _isControlledRange, getActiveRange, getValidateRangeCandidate, _announceRange, _syncRangeInputsFromValue } from './month-year-picker-range-state.js';
+import { _computePageStart } from './month-year-picker-mode-storage.js';
+import { _isControlledRange, _validateRangeCandidate, _announceRange, _syncRangeInputsFromValue } from './month-year-picker-range-state.js';
 
 /** Executes setRange for WarMonthYearPicker. */
 export function setRange(
@@ -36,7 +36,7 @@ export function setRange(
     host.stepAnchorMonth,
     host.granularity,
   );
-  const check = getValidateRangeCandidate(host, snapped);
+  const check = _validateRangeCandidate(host, snapped);
   if (!check.ok) {
     host._emit('war-range-rejected', {
       reason: check.reason ?? 'invalid',
@@ -52,7 +52,7 @@ export function getCommitOpenRange(
   host: MonthYearPickerHost,
   side: 'end' | 'start' | 'both' = 'end',
 ): boolean {
-  const current = host._draftRange ?? getActiveRange(host);
+  const current = host._draftRange ?? host._activeRange();
   let candidate: WarMonthYearPickerRangeValue;
   if (side === 'both') {
     candidate = { start: null, end: null };
@@ -63,7 +63,7 @@ export function getCommitOpenRange(
     const startPt = current?.start ?? null;
     candidate = { start: startPt, end: null };
   }
-  const check = getValidateRangeCandidate(host, candidate);
+  const check = _validateRangeCandidate(host, candidate);
   if (!check.ok) {
     host._emit('war-range-rejected', {
       reason: check.reason ?? 'open-range-disallowed',
@@ -80,7 +80,7 @@ export function focusEndpoint(
   endpoint: WarMonthYearPickerRangeEndpoint,
 ): void {
   host.activeEndpoint = endpoint;
-  const cur = host._draftRange ?? getActiveRange(host);
+  const cur = host._draftRange ?? host._activeRange();
   const target = endpoint === 'start' ? cur?.start : cur?.end;
   if (!target) return;
   host._focusedRangePoint = { ...target };
@@ -107,7 +107,7 @@ export function applyPreset(
 ): boolean {
   const preset = host.presets?.find((p) => p.id === presetId);
   if (!preset) return false;
-  const ref = host.presetReferenceDate ?? _now(host);
+  const ref = host.presetReferenceDate ?? host._now();
   const resolved = preset.resolve(ref);
   const ok = host.setRange(resolved);
   if (ok) {
@@ -160,7 +160,7 @@ export function _setHoverPoint(
     host._emit('war-hover-range-change', { range: null });
     return;
   }
-  const preview = _computePreviewRange(host, draft.start, pt);
+  const preview = host._computePreviewRange(draft.start, pt);
   host._emit('war-hover-range-change', { range: preview });
 }
 /** Executes _computePreviewRange for WarMonthYearPicker. */

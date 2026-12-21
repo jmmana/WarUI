@@ -31,23 +31,23 @@ export function getConnectorRoute(host: DiagramHost, id: string): DiagramRoute |
 }
 
 /** Executes selectConnector for WarDiagram. */
-export function setConnector(host: DiagramHost, id: string, options: { add?: boolean; source?: SelectionSource } = {},): void {
+export function selectConnector(host: DiagramHost, id: string, options: { add?: boolean; source?: SelectionSource } = {},): void {
   if (!host.getConnector(id)) return;
   const source = options.source ?? 'api';
   if (options.add) {
-    commitSelection(host, 
+    host.commitSelection(
       host.selectedIds,
       host.selectedConnectorIds.includes(id)
         ? host.selectedConnectorIds.filter((item) => item !== id)
         : [...host.selectedConnectorIds, id],
       source,
     );
-  } else commitSelection(host, [], [id], source);
+  } else host.commitSelection([], [id], source);
 }
 
 /** Executes clearSelection for WarDiagram. */
-export function closeSelection(host: DiagramHost, source: SelectionSource = 'api'): void {
-  commitSelection(host, [], [], source);
+export function clearSelection(host: DiagramHost, source: SelectionSource = 'api'): void {
+  host.commitSelection([], [], source);
 }
 
 /** Executes getSelection for WarDiagram. */
@@ -56,16 +56,16 @@ export function getSelection(host: DiagramHost): string[] {
 }
 
 /** Executes select for WarDiagram. */
-export function setSrc(host: DiagramHost, ids: readonly string[], source: SelectionSource = 'api'): void {
+export function select(host: DiagramHost, ids: readonly string[], source: SelectionSource = 'api'): void {
   const nodes = ids.filter((id) => host.model.getNode(id));
   const connectors = ids.filter((id) => host.getConnector(id));
-  commitSelection(host, nodes, connectors, source);
+  host.commitSelection(nodes, connectors, source);
 }
 
 /** Executes deselect for WarDiagram. */
-export function getDeselect(host: DiagramHost, ids: readonly string[], source: SelectionSource = 'api'): void {
+export function deselect(host: DiagramHost, ids: readonly string[], source: SelectionSource = 'api'): void {
   const drop = new Set(ids);
-  commitSelection(host, 
+  host.commitSelection(
     host.selectedIds.filter((id) => !drop.has(id)),
     host.selectedConnectorIds.filter((id) => !drop.has(id)),
     source,

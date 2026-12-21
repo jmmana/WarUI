@@ -11,7 +11,6 @@ import {
 import type { WarMonthYearPickerView } from './month-year-picker-model.js';
 import { _isReducedMotion } from './month-year-picker-view-api.js';
 import { _resolvedDir, getFindNextEnabledYear, _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
-import { getRangeBoundsPoints } from './month-year-picker-range-state.js';
 
 /** Executes getVisibleRange for WarMonthYearPicker. */
 export function getVisibleRange(
@@ -62,7 +61,7 @@ function resolveNavigateTarget(
 ): number | NavigateOutcome {
   const { fromYear, totalYears, panelCount, unitYears } = span;
   let targetStart = span.targetStart;
-  const { minPoint, maxPoint } = getRangeBoundsPoints(host);
+  const { minPoint, maxPoint } = host._rangeBoundsPoints();
 
   if (host._internalView === 'month') {
     const resolved = getFindNextEnabledYear(host, fromYear, sign, totalYears);

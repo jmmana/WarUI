@@ -10,11 +10,11 @@ import { renderConnector, getPageBounds } from './diagram-connector-interaction.
 import { renderFindBar, findOverlay } from './diagram-find.js';
 import { containerName, scheduleVisibleChange } from './diagram-focus-navigation.js';
 import { entryItem } from './diagram-groups-toolbar.js';
-import { onScrollbarInput, renderTransform } from './diagram-keyboard-zoom.js';
+import { onScrollbarInput, onMinimapPointer, renderTransform } from './diagram-keyboard-zoom.js';
 import { renderEdgeHandles } from './diagram-node-render.js';
 import { renderNode } from './diagram-node-view.js';
 import { groupLayout } from './diagram-options-layout.js';
-import { setHoverTarget } from './diagram-surface-events.js';
+import { emitPointerEvent, setHoverTarget } from './diagram-surface-events.js';
 import { renderEditor } from './diagram-table-editor.js';
 
 type DiagramRectLike = { x: number; y: number; width: number; height: number };
@@ -144,9 +144,9 @@ function renderMinimap(host: DiagramHost, nodes: RenderNode[], contentBounds: Di
                 <svg
                   viewBox="0 0 160 96"
                   aria-label="Minimap navigator"
-                  @pointerdown=${(event: PointerEvent) => host.onMinimapPointer(event, true)}
+                  @pointerdown=${(event: PointerEvent) => onMinimapPointer(host, event, true)}
                   @pointermove=${(event: PointerEvent) => {
-                    if (host.minimapPointer) host.onMinimapPointer(event);
+                    if (host.minimapPointer) onMinimapPointer(host, event);
                   }}
                   @pointerup=${() => {
                     host.minimapPointer = false;
@@ -199,9 +199,9 @@ function renderSurface(host: DiagramHost, parts: SurfaceParts) {
         aria-label=${containerName(host, nodes.length)}
         aria-readonly=${host.readOnly ? 'true' : nothing}
         viewBox=${`0 0 ${host.viewport.width} ${host.viewport.height}`}
-        @click=${host.onSurfaceClick}
-        @dblclick=${(e: MouseEvent) => host.emitPointerEvent('item-double-click', e)}
-        @contextmenu=${host.onSurfaceContextMenu}
+        @click=${host.handleSurfaceClickEvent}
+        @dblclick=${(e: MouseEvent) => emitPointerEvent(host, 'item-double-click', e)}
+        @contextmenu=${host.handleSurfaceContextMenuEvent}
         @pointerover=${host.handleSurfaceOverEvent}
         @pointerout=${host.handleSurfaceOutEvent}
         @focusin=${(e: FocusEvent) => setHoverTarget(host, e.target as Element, e, 'keyboard')}

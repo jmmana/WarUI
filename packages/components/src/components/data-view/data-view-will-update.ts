@@ -3,7 +3,7 @@ import { willUpdateData } from './data-view-will-update-data.js';
 import { getWillUpdateLayout } from './data-view-will-update-layout.js';
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataView } from './war-data-view.js';
-import { scheduleMasonry, syncStrip } from './data-view-masonry-strip-index.js';
+import { syncStrip } from './data-view-masonry-strip-index.js';
 import { syncResponsiveObserver } from './data-view-responsive-templates.js';
 
 /** Executes willUpdate for WarDataView. */
@@ -81,7 +81,7 @@ function applyWillUpdateLayout(host: DataViewHost, changes: PropertyValues<WarDa
     changes.has('data') ||
     changes.has('gridColumns') ||
     changes.has('masonryOrder'))
-    scheduleMasonry(host);
+    host.scheduleMasonry();
   if (changes.has('layoutModes') &&
     host.layoutModes.length &&
     !host.layoutModes.includes(host.layout))

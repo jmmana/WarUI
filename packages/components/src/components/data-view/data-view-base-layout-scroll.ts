@@ -1,7 +1,8 @@
 import { resolveGap, parseRatio, getLayout, setLayout } from './data-view-facets-search-layout.js';
+import { scheduleMasonry } from './data-view-masonry-strip-index.js';
 import { getDataViewHost } from './data-view-host.js';
 import type { WarDataViewLayout } from './types.js';
-import { packMasonry, stripBehavior, getStripPage } from './data-view-masonry-strip-index.js';
+import { packMasonry, stripEl, stripBehavior, stripPage } from './data-view-masonry-strip-index.js';
 import { DataViewSearchEmptyBase } from './data-view-base-search-empty.js';
 
 /** Holds the gap, media box, layout switching, masonry, strip and scroll handling of the data view. */
@@ -25,9 +26,17 @@ export class DataViewLayoutScrollBase extends DataViewSearchEmptyBase {
     return setLayout(getDataViewHost(this), next, source);
   }
 
+  protected scheduleMasonry(): void {
+    scheduleMasonry(getDataViewHost(this));
+  }
+
   /** Packs the masonry layout (optional feature, loads on first use). */
   packMasonry(): Promise<void> {
     return packMasonry(getDataViewHost(this));
+  }
+
+  protected stripEl(): HTMLElement | null {
+    return stripEl(getDataViewHost(this));
   }
 
   protected stripBehavior(): ScrollBehavior {
@@ -36,6 +45,6 @@ export class DataViewLayoutScrollBase extends DataViewSearchEmptyBase {
 
   /** Scroll one visible page; direction 1 = forward, -1 = back (mirrors in RTL). */
   stripPage(direction: 1 | -1): void {
-    getStripPage(getDataViewHost(this), direction);
+    stripPage(getDataViewHost(this), direction);
   }
 }

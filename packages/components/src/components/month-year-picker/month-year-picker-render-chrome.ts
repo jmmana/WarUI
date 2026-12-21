@@ -14,7 +14,7 @@ import {
 } from './month-year-picker-model.js';
 import { nothing, html } from 'lit';
 import type { WarMonthYearPickerIconRenderFn } from './month-year-picker-nav.js';
-import { getTodayDate } from './month-year-picker-view-api.js';
+import { _todayDate } from './month-year-picker-view-api.js';
 import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
 import { _getAllowedModes } from './month-year-picker-mode-storage.js';
 import { _applyModeTransition } from './month-year-picker-view-stepping.js';
@@ -150,7 +150,7 @@ export function _renderTodayFooter(
   host: MonthYearPickerHost,
 ): WarMonthYearPickerTemplateResult | typeof nothing {
   if (!host.showTodayButton) return nothing;
-  const today = getTodayDate(host);
+  const today = _todayDate(host);
   const yr = today.getFullYear();
   const mo = today.getMonth() + 1;
   const candidate =

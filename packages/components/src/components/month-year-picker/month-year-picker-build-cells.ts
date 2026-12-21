@@ -4,14 +4,14 @@ import type { WarMonthYearPickerCellState } from './month-year-picker-constraint
 import type { GridCellItem } from './month-year-picker-types.js';
 import { createCenturyViewCells, createDecadeViewCells, createYearViewCells, type CellsContext } from './month-year-picker-cells-views.js';
 import type { MonthYearPickerHost } from './month-year-picker-host.js';
-import { getTodayDate } from './month-year-picker-view-api.js';
+import { _todayDate } from './month-year-picker-view-api.js';
 import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
 
 /** Executes _buildCells for WarMonthYearPicker. */
 export function createCells(host: MonthYearPickerHost): GridCellItem[] {
   const selectedVal = host._pendingValue ? null : host._activeValue();
   const cfg = host._fiscalConfig();
-  const todayDate = getTodayDate(host);
+  const todayDate = _todayDate(host);
   const todayYear = todayDate.getFullYear();
   const todayMonth = todayDate.getMonth() + 1;
   const selYear = selectedVal?.year ?? selectedVal?.fiscalYear;

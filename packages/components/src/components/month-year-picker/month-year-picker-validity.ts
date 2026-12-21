@@ -8,8 +8,6 @@ import {
   computeMultiValidity,
 } from './month-year-picker-multi.js';
 import { _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
-import { getActiveMultiList } from './month-year-picker-multi-list.js';
-import { getActiveRange } from './month-year-picker-range-state.js';
 
 /** Executes _isYearDerivedDisabled for WarMonthYearPicker. */
 export function _isYearDerivedDisabled(
@@ -176,14 +174,14 @@ export function getScheduleAvailabilitySummary(
   }, 0);
 }
 /** Computes validity for WarMonthYearPicker. */
-export function getValidity(
+export function validity(
   host: MonthYearPickerHost,
 ): WarMonthYearPickerMultiValidity {
   const count =
     host.selectionMode === 'multiple'
-      ? getActiveMultiList(host).length
+      ? host._activeMultiList().length
       : host.selectionMode === 'range'
-        ? getActiveRange(host)
+        ? host._activeRange()
           ? 1
           : 0
         : host._activeValue()

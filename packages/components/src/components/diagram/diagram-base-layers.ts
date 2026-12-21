@@ -2,7 +2,7 @@ import { type DiagramArrange,type DiagramLayer } from '@warlockcode/warui-core/d
 import type { DiagramValidationIssue } from '@warlockcode/warui-core/diagram/serialization';
 import { DiagramBaseKeyboardZoom } from './diagram-base-keyboard-zoom.js';
 import { getDiagramHost } from './diagram-host.js';
-import { createLayer, getArrange, bringForward, bringToFront, exportSql, getNodeLayer, layers, loadFromJSON, getMoveLayer, moveToLayer, closeLayer, getRenameLayer, sendBackward, sendToBack, setLayerLocked, setLayerOpacity, setLayerVisible, setLayers, setNodeLocked } from './diagram-layers.js';
+import { createLayer, getArrange, bringForward, bringToFront, exportSql, getNodeLayer, layers, loadFromJSON, getMoveLayer, getMoveToLayer, closeLayer, getRenameLayer, sendBackward, sendToBack, setLayerLocked, setLayerOpacity, setLayerVisible, setLayers, setNodeLocked } from './diagram-layers.js';
 
 export class DiagramBaseLayers extends DiagramBaseKeyboardZoom {
   /**
@@ -36,7 +36,7 @@ export class DiagramBaseLayers extends DiagramBaseKeyboardZoom {
   moveLayer(id: string, index: number): boolean { return getMoveLayer(getDiagramHost(this), id, index); }
 
   /** Assigns nodes to a layer (A11-F06). */
-  moveToLayer(ids: readonly string[], layerId: string): number { return moveToLayer(getDiagramHost(this), ids, layerId); }
+  moveToLayer(ids: readonly string[], layerId: string): number { return getMoveToLayer(getDiagramHost(this), ids, layerId); }
 
   /** Locks or unlocks single nodes (A11-F13). */
   setNodeLocked(ids: readonly string[], locked: boolean): void { setNodeLocked(getDiagramHost(this), ids, locked); }

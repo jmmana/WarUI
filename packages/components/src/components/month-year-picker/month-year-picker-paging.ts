@@ -9,13 +9,12 @@ import {
   createMonthYearValue,
 } from './month-year-picker-model.js';
 import type { WarMonthYearPickerRangePoint } from './month-year-picker-range-points.js';
-import { getTodayDate } from './month-year-picker-view-api.js';
+import { _todayDate } from './month-year-picker-view-api.js';
 import { _resolvedDir, _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
 import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
 import { _focusCell } from './month-year-picker-cell-focus.js';
 import { _computePageStart } from './month-year-picker-mode-storage.js';
 import { getCommitSelection } from './month-year-picker-view-stepping.js';
-import { getRangeBoundsPoints } from './month-year-picker-range-state.js';
 
 /** Executes goTo for WarMonthYearPicker. */
 export function getGoTo(
@@ -31,7 +30,7 @@ export function getGoTo(
       { code: 'INVALID_DATE' },
     );
   }
-  const { minPoint, maxPoint } = getRangeBoundsPoints(host);
+  const { minPoint, maxPoint } = host._rangeBoundsPoints();
   const { allowed, fromYear, navDetail, clamped, year, month } = computeClamped(minPoint, parsed.year, parsed.month, maxPoint, host);
   if (!allowed) {
     return { year: fromYear, month: 1, clamped: false };
@@ -86,7 +85,7 @@ function computeClamped(minPoint: WarMonthYearPickerRangePoint | null, year: num
 
 /** Executes goToToday for WarMonthYearPicker. */
 export function getGoToToday(host: MonthYearPickerHost): boolean {
-  const today = getTodayDate(host);
+  const today = _todayDate(host);
   const yr = today.getFullYear();
   const mo = today.getMonth() + 1;
   const candidate =
@@ -145,9 +144,9 @@ export function getScrollToValue(host: MonthYearPickerHost): void {
     val?.year ??
     val?.fiscalYear ??
     parsedInit?.year ??
-    getTodayDate(host).getFullYear();
+    _todayDate(host).getFullYear();
   const mo =
-    val?.month ?? parsedInit?.month ?? getTodayDate(host).getMonth() + 1;
+    val?.month ?? parsedInit?.month ?? _todayDate(host).getMonth() + 1;
   host.viewYear = yr;
   host._pageStartYear = _computePageStart(host, yr, host.yearsPerPage);
   host._infiniteStartYear = yr - Math.max(1, host.infiniteBuffer);
@@ -238,7 +237,7 @@ export function getNavigateTo(
       }),
     );
   }
-  const { minPoint, maxPoint } = getRangeBoundsPoints(host);
+  const { minPoint, maxPoint } = host._rangeBoundsPoints();
   let yr = target.year;
   let mo = target.month;
   let clamped = false;

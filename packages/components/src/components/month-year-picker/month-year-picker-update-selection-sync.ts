@@ -14,9 +14,9 @@ import {
 } from './month-year-picker-range.js';
 import { normalizeMultiList, multiItemKey } from './month-year-picker-multi.js';
 import { _syncInputTextFromValue } from './month-year-picker-linked-bounds.js';
-import { _checkMultiMinMaxWarning, getActiveMultiList, _orderMultiList } from './month-year-picker-multi-list.js';
+import { _checkMultiMinMaxWarning, _orderMultiList } from './month-year-picker-multi-list.js';
 import { getCommitSelection } from './month-year-picker-view-stepping.js';
-import { _checkSpanConfigWarning, getActiveRange, getValidateRangeCandidate, _syncRangeInputsFromValue } from './month-year-picker-range-state.js';
+import { _checkSpanConfigWarning, _validateRangeCandidate, _syncRangeInputsFromValue } from './month-year-picker-range-state.js';
 
 /** Syncs the range end, fiscal, span and single selection state after a property change. */
 export function syncRangeSpanProperties(
@@ -49,7 +49,7 @@ function handleHasForSyncRangeSpanProperties(changed: PropertyValues, host: Mont
     const prevSelectionMode = changed.get('selectionMode') as
       WarMonthYearPickerSelectionMode | undefined;
     if (prevSelectionMode === 'multiple') {
-      const currentMulti = getActiveMultiList(host);
+      const currentMulti = host._activeMultiList();
       const last = currentMulti[currentMulti.length - 1] ?? null;
       host._internalMulti = [];
       host._multiDraft = null;
@@ -142,7 +142,7 @@ export function syncMultiRangeProperties(
       host._internalRange = null;
       host._rangeInvalid = false;
     } else {
-      const check = getValidateRangeCandidate(host, host.rangeValue);
+      const check = _validateRangeCandidate(host, host.rangeValue);
       host._rangeInvalid = !check.ok;
       host._internalRange = {
         start: host.rangeValue.start ? { ...host.rangeValue.start } : null,
@@ -180,7 +180,7 @@ function emitWarValidate(changed: PropertyValues, host: MonthYearPickerHost) {
 
   if (changed.has('open') && host.open && host.selectionMode === 'multiple') {
     if (host.commitMode === 'apply') {
-      host._multiDraft = getActiveMultiList(host).map((i) => ({ ...i }));
+      host._multiDraft = host._activeMultiList().map((i) => ({ ...i }));
     }
   }
 
@@ -188,7 +188,7 @@ function emitWarValidate(changed: PropertyValues, host: MonthYearPickerHost) {
     // Clear incomplete range, normalize complete range
     host._draftRange = null;
     host._hoverPoint = null;
-    const cur = getActiveRange(host);
+    const cur = host._activeRange();
     if (cur && cur.start && cur.end) {
       const normalized: WarMonthYearPickerRangeValue = {
         start: normalizePointForGranularity(cur.start, host.granularity, false),

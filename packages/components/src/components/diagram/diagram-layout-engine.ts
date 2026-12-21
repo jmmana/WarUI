@@ -5,7 +5,7 @@ import { deserializeDiagram,serializeDiagram } from '@warlockcode/warui-core/dia
 import { diagramModelToScreen,fitDiagramViewportToRect } from '@warlockcode/warui-core/diagram/viewport';
 import type { DiagramHost } from './diagram-host.js';
 import { snap } from './diagram-connect-effects.js';
-import { applySrc } from './diagram-keyboard-zoom.js';
+import { restore } from './diagram-keyboard-zoom.js';
 import { strictBlocked } from './diagram-options-layout.js';
 
 /** Resolves the layout animation duration in milliseconds. */
@@ -87,7 +87,7 @@ export function handleRunLayout(host: DiagramHost, overrides: DiagramLayoutOptio
       host.model.updateNode(id, { x: snap(host, at.x), y: snap(host, at.y) });
   if (options.edgeRouting) {
     const routing = options.edgeRouting;
-    applySrc(host, {
+    restore(host, {
       nodes: host.model.nodes,
       connectors: host.model.connectors.map((c) => ({ ...c, type: routing, points: undefined })),
     });
@@ -171,7 +171,7 @@ export function exportJson(host: DiagramHost): string {
 export function getImportJson(host: DiagramHost, text: string): void {
   const doc = deserializeDiagram(text);
   host.setSnapshot();
-  applySrc(host, doc.model);
+  restore(host, doc.model);
   host.fitToContent();
 }
 

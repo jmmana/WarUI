@@ -3,8 +3,7 @@ import { normalizeDiagramLayers } from '@warlockcode/warui-core/diagram/layers';
 import type { DiagramModelSnapshot } from '@warlockcode/warui-core/diagram/model';
 import type { DiagramHost } from './diagram-host.js';
 import type { WarDiagram } from './war-diagram.js';
-import { commitSelection } from './diagram-connector-selection.js';
-import { keyboardPointerEvents } from './diagram-long-press.js';
+import { getKeyboardPointerEvents } from './diagram-long-press.js';
 import { selectedEdgeId } from './diagram-options-layout.js';
 
 /** Handles undo, redo and select-all style Ctrl or Meta shortcuts. */
@@ -76,7 +75,7 @@ export function handleKeyDown(host: DiagramHost, event: KeyboardEvent): void {
     event.preventDefault();
     return;
   }
-  keyboardPointerEvents(host, event);
+  getKeyboardPointerEvents(host, event);
   if ((event.ctrlKey || event.metaKey) && handleModifierKey(host, event)) return;
   if (event.key === 'Escape' && !host.findOpen && !host.editor && (host.selectedIds.length || host.selectedConnectorIds.length)) {
     host.clearSelection();
@@ -150,9 +149,9 @@ export function renderTransform(host: DiagramHost) {
 }
 
 /** Executes selectFromGesture for WarDiagram. */
-export function setFromGesture(host: DiagramHost, ids: readonly string[], additive: boolean): void {
+export function selectFromGesture(host: DiagramHost, ids: readonly string[], additive: boolean): void {
   const next = additive ? [...host.selectedIds, ...ids] : ids;
-  commitSelection(host, next, additive ? host.selectedConnectorIds : [], 'user');
+  host.commitSelection(next, additive ? host.selectedConnectorIds : [], 'user');
 }
 
 /** Executes emitTransform for WarDiagram. */
@@ -190,7 +189,7 @@ export function snapshotWithLayers(host: DiagramHost): DiagramModelSnapshot {
 }
 
 /** Executes restore for WarDiagram. */
-export function applySrc(host: DiagramHost, snapshot: DiagramModelSnapshot): void {
+export function restore(host: DiagramHost, snapshot: DiagramModelSnapshot): void {
   const layers = (snapshot as { layers?: DiagramLayer[] }).layers;
   if (layers) host.layerList = normalizeDiagramLayers(layers);
   for (const node of host.model.nodes) host.model.removeNode(node.id);
@@ -198,7 +197,7 @@ export function applySrc(host: DiagramHost, snapshot: DiagramModelSnapshot): voi
   for (const connector of snapshot.connectors)
     host.model.addConnector(connector);
   host.editor = undefined;
-  commitSelection(host, 
+  host.commitSelection(
     host.selectedIds.filter((id) => host.model.getNode(id)),
     [],
     'api',

@@ -4,6 +4,8 @@ import type { WarDataView } from './war-data-view.js';
 
 /** Private methods of WarDataView. */
 export interface DataViewHostMethods {
+  scheduleMasonry(): void;
+  stripEl(): HTMLElement | null;
   stripBehavior(): ScrollBehavior;
   setLoadState(current: WarDataViewLoadState, reason: string): void;
   key(item: WarDataViewItem, index: number): WarDataViewKey;

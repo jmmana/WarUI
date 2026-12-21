@@ -75,8 +75,8 @@ export interface DiagramHostState {
   down: { target: DiagramPointerTarget; x: number; y: number; } | undefined;
   hoverTarget: (DiagramPointerTarget & { key: string; }) | undefined;
   longPress: number | undefined;
-  onSurfaceClick: (event: MouseEvent) => void;
-  onSurfaceContextMenu: (event: MouseEvent) => void;
+  handleSurfaceClickEvent: (event: MouseEvent) => void;
+  handleSurfaceContextMenuEvent: (event: MouseEvent) => void;
   handleSurfaceOverEvent: (event: PointerEvent) => void;
   handleSurfaceOutEvent: (event: PointerEvent) => void;
   tooltipTimer: number | undefined;

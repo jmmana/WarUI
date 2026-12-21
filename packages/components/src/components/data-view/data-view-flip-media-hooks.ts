@@ -10,7 +10,7 @@ import { display, toText } from './data-view-constants.js';
 import type { WarDataView } from './war-data-view.js';
 import { dataViewFeatures as F } from './features.js';
 import { notifyGroups, handleRunHooks } from './data-view-virtual-groups-detail.js';
-import { getPlaceCustom, highlighted } from './data-view-persisted-highlight.js';
+import { placeCustom, highlighted } from './data-view-persisted-highlight.js';
 import { restoreLayoutFocus } from './data-view-local-mutations.js';
 
 /** Executes callHook for WarDataView. */
@@ -134,7 +134,7 @@ export function updated(host: DataViewHost): void {
       host.layout,
     )
   )
-    getPlaceCustom(host);
+    placeCustom(host);
   if (host.stickyHeader || host.stickyFooter) host.warnShortContainer();
   const rendered = host.renderedKeys.splice(0);
   if (rendered.length) host.onRowsRendered?.(rendered);

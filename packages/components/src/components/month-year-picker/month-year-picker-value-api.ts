@@ -12,11 +12,11 @@ import {
 } from './month-year-picker-model.js';
 import { mypParseViewDate } from './month-year-picker-nav.js';
 import { clampViewToBounds } from './month-year-picker-views.js';
-import { getTodayDate } from './month-year-picker-view-api.js';
+import { _todayDate } from './month-year-picker-view-api.js';
 import { _syncInputTextFromValue } from './month-year-picker-linked-bounds.js';
 import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
 import { _syncFocusToSelected } from './month-year-picker-cell-focus.js';
-import { _now, _getAllowedModes, _computePageStart, _defaultViewForMode, _isControlledValue } from './month-year-picker-mode-storage.js';
+import { _getAllowedModes, _computePageStart, _defaultViewForMode, _isControlledValue } from './month-year-picker-mode-storage.js';
 import { _applyModeTransition, getCommitSelection } from './month-year-picker-view-stepping.js';
 
 /** Executes selectPeriod for WarMonthYearPicker. */
@@ -58,7 +58,7 @@ export function getStepPeriod(host: MonthYearPickerHost, delta: number): boolean
     current,
     delta,
     host._internalMode,
-    _now(host),
+    host._now(),
     host._fiscalConfig(),
     host.rangeEndInclusive,
   );
@@ -79,7 +79,7 @@ export function openSrc(host: MonthYearPickerHost): void {
             Date | string | { year: number; month?: number },
         )
       : null;
-    const todayYr = getTodayDate(host).getFullYear();
+    const todayYr = _todayDate(host).getFullYear();
     let targetYear =
       val?.year ?? val?.fiscalYear ?? parsedInit?.year ?? todayYr;
     if (host.openTo === 'today') {

@@ -143,7 +143,7 @@ export function dropIndicatorFor(host: DataListHost, row: Row) {
 }
 
 /** Executes moveSelected for WarDataList. */
-export function moveSelected(host: DataListHost): number {
+export function getMoveSelected(host: DataListHost): number {
   return host.handleMoveToPair(host.selectedKeys);
 }
 

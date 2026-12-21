@@ -9,7 +9,7 @@ import { LAYOUT_PRESETS } from './diagram-constants.js';
 import type { DiagramHost } from './diagram-host.js';
 import type { WarDiagram } from './war-diagram.js';
 import { toolbarControls, syncToolbarStops } from './diagram-groups-toolbar.js';
-import { hideTooltip } from './diagram-surface-events.js';
+import { emitPointerEvent, hideTooltip } from './diagram-surface-events.js';
 
 /** Computes selectedEdgeId for WarDiagram. */
 export function selectedEdgeId(host: DiagramHost): string | undefined {
@@ -137,7 +137,7 @@ export function updated(host: DiagramHost, changed: Map<PropertyKey, unknown>): 
       (hovered.connectorId && !host.getConnector(hovered.connectorId)))
   ) {
     host.hoverTarget = undefined;
-    host.emitPointerEvent('item-pointer-leave', new Event('removed'), {
+    emitPointerEvent(host, 'item-pointer-leave', new Event('removed'), {
       target: hovered,
     });
   }

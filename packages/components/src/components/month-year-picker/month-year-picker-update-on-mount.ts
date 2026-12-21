@@ -9,7 +9,7 @@ import {
 import { viewRank, clampViewToBounds } from './month-year-picker-views.js';
 import { mypParseViewDate } from './month-year-picker-nav.js';
 import { normalizeMultiList, multiItemKey } from './month-year-picker-multi.js';
-import { getTodayDate } from './month-year-picker-view-api.js';
+import { _todayDate } from './month-year-picker-view-api.js';
 import { _syncInputTextFromValue } from './month-year-picker-linked-bounds.js';
 import { _getAllowedModes, getPersistedMode, _computePageStart, _defaultViewForMode } from './month-year-picker-mode-storage.js';
 import { _checkMultiMinMaxWarning } from './month-year-picker-multi-list.js';
@@ -81,7 +81,7 @@ function computeInitialModeForInitializeOnMount(host: MonthYearPickerHost) {
     );
     if (parsedInit) host.viewYear = parsedInit.year;
   } else if (host.openTo === 'today') {
-    host.viewYear = getTodayDate(host).getFullYear();
+    host.viewYear = _todayDate(host).getFullYear();
   }
   return initialMode;
 }

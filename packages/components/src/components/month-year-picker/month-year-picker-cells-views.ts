@@ -5,7 +5,6 @@ import type { MonthYearPickerHost } from './month-year-picker-host.js';
 import { getEvalYearCallback } from './month-year-picker-linked-bounds.js';
 import { _isYearDerivedDisabled } from './month-year-picker-validity.js';
 import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
-import { _canNavigateToYear, _canNavigateToYearRange } from './month-year-picker-view-stepping.js';
 import { _isSpanPartial } from './month-year-picker-cell-focus.js';
 
 /** Values shared by every view of the grid builder. */
@@ -40,7 +39,7 @@ export function createCenturyViewCells(host: MonthYearPickerHost, context: Cells
       isToday:
         host.showToday && todayYear >= cStart && todayYear <= cEnd,
       isPartial: _isSpanPartial(host, cStart, cEnd),
-      disabled: !_canNavigateToYearRange(host, cStart, cEnd),
+      disabled: !host._canNavigateToYearRange(cStart, cEnd),
     });
   }
   return items;
@@ -68,7 +67,7 @@ export function createDecadeViewCells(host: MonthYearPickerHost, context: CellsC
         host.showToday && todayYear >= prevStart && todayYear <= prevEnd,
       isPartial: _isSpanPartial(host, prevStart, prevEnd),
       isAdjacent: true,
-      disabled: !_canNavigateToYearRange(host, prevStart, prevEnd),
+      disabled: !host._canNavigateToYearRange(prevStart, prevEnd),
     });
   }
   applyBuildDecadeView(host, items, selYear, todayYear);
@@ -90,7 +89,7 @@ export function createDecadeViewCells(host: MonthYearPickerHost, context: CellsC
         host.showToday && todayYear >= nextStart && todayYear <= nextEnd,
       isPartial: _isSpanPartial(host, nextStart, nextEnd),
       isAdjacent: true,
-      disabled: !_canNavigateToYearRange(host, nextStart, nextEnd),
+      disabled: !host._canNavigateToYearRange(nextStart, nextEnd),
     });
   }
   return items;
@@ -118,7 +117,7 @@ function applyBuildDecadeView(host: MonthYearPickerHost, items: GridCellItem[], 
         todayYear >= decadeStart &&
         todayYear <= decadeEnd,
       isPartial: _isSpanPartial(host, decadeStart, decadeEnd),
-      disabled: !_canNavigateToYearRange(host, decadeStart, decadeEnd),
+      disabled: !host._canNavigateToYearRange(decadeStart, decadeEnd),
     });
   }
 }
@@ -141,7 +140,7 @@ export function createYearViewCells(host: MonthYearPickerHost, context: CellsCon
       disabled:
         host._internalMode === 'year' || host.deepestView === 'year'
           ? _isDisabledPeriod(host, val)
-          : !_canNavigateToYear(host, prevYr),
+          : !host._canNavigateToYear(prevYr),
     });
   }
   applyBuildYearView(perPage, host, selYear, items, todayYear);
@@ -158,7 +157,7 @@ export function createYearViewCells(host: MonthYearPickerHost, context: CellsCon
       disabled:
         host._internalMode === 'year' || host.deepestView === 'year'
           ? _isDisabledPeriod(host, val)
-          : !_canNavigateToYear(host, nextYr),
+          : !host._canNavigateToYear(nextYr),
     });
   }
   return items;
@@ -169,7 +168,7 @@ function applyBuildYearView(perPage: number, host: MonthYearPickerHost, selYear:
   for (let i = 0; i < perPage; i++) {
     const yr = host._pageStartYear + i;
     const val = createYearValue(yr, host.rangeEndInclusive)!;
-    const canNavYr = _canNavigateToYear(host, yr);
+    const canNavYr = host._canNavigateToYear(yr);
     if (host.hideOutOfRange && !canNavYr) continue;
     const cbYr = getEvalYearCallback(host, yr);
     const derivedDis = _isYearDerivedDisabled(host, yr);

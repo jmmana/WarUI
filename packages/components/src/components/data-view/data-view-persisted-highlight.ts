@@ -8,7 +8,6 @@ import type {
 } from './types.js';
 import { html } from 'lit';
 import { dataViewFeatures as F } from './features.js';
-import { stripEl } from './data-view-masonry-strip-index.js';
 import { storage, storageName } from './data-view-responsive-templates.js';
 
 /** Executes restorePersisted for WarDataView. */
@@ -86,11 +85,11 @@ export function syncPointer(host: DataViewHost): void {
   host.toggleAttribute('data-coarse', coarse);
 }
 /** Executes placeCustom for WarDataView. */
-export function getPlaceCustom(self: DataViewHost): void {
+export function placeCustom(self: DataViewHost): void {
   const definition = (
     self.constructor as unknown as typeof WarDataView
   ).customLayouts.get(self.layout);
-  const host = stripEl(self);
+  const host = self.stripEl();
   if (!definition || !host) return;
   const rows = [...host.querySelectorAll<HTMLElement>(':scope > [role="row"]')];
   try {

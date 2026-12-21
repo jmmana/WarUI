@@ -2,7 +2,7 @@ import { type ErCardinality,type ErColumn } from '@warlockcode/warui-core/diagra
 import { type DiagramPoint } from '@warlockcode/warui-core/diagram/model';
 import { DiagramBasePointerUp } from './diagram-base-pointer-up.js';
 import { getDiagramHost } from './diagram-host.js';
-import { createColumn, createTable, getReconnect, getRedo, closeColumn, removeRelationship, getUndo, updateRelationship } from './diagram-relationships.js';
+import { createColumn, createTable, getReconnect, getRedo, closeColumn, closeRelationship, getUndo, updateRelationship } from './diagram-relationships.js';
 
 export class DiagramBaseRelationships extends DiagramBasePointerUp {
   undo(): boolean { return getUndo(getDiagramHost(this)); }
@@ -12,7 +12,7 @@ export class DiagramBaseRelationships extends DiagramBasePointerUp {
   /** Changes a relationship's cardinalities, label or identifying flag. */
   updateRelationship(id: string, patch: { sourceCard?: ErCardinality; targetCard?: ErCardinality; label?: string; identifying?: boolean; },): boolean { return updateRelationship(getDiagramHost(this), id, patch); }
 
-  removeRelationship(id: string): boolean { return removeRelationship(getDiagramHost(this), id); }
+  removeRelationship(id: string): boolean { return closeRelationship(getDiagramHost(this), id); }
 
   private handleReconnect(from: { nodeId: string; portId: string; reconnect?: { id: string; end: 'source' | 'target' }; }, hit: { nodeId: string; portId: string },): void { getReconnect(getDiagramHost(this), from, hit); }
 

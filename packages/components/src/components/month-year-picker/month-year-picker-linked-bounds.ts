@@ -13,7 +13,7 @@ import {
   type WarMonthYearPickerConstraintCallbackContext,
 } from './month-year-picker-constraints.js';
 import { mypFormatYearMonth } from './month-year-picker-nav.js';
-import { getTodayDate } from './month-year-picker-view-api.js';
+import { _todayDate } from './month-year-picker-view-api.js';
 
 /** Executes _emit for WarMonthYearPicker. */
 export function _emit<T>(
@@ -150,7 +150,7 @@ function computeMaxYm(maxParsed: { year: number; month: number; } | null, minYm:
   const nowYm = mypResolveNowInTimeZone(
     host.referenceDate,
     host.timeZone,
-    getTodayDate(host)
+    _todayDate(host)
   );
 
   if (host.disablePast) {

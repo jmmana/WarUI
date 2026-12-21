@@ -12,7 +12,6 @@ import {
   type WarMonthYearPickerRangePoint,
   compareRangePoints,
 } from './month-year-picker-range.js';
-import { getRangeBoundsPoints } from './month-year-picker-range-state.js';
 
 /** Executes _checkMultiMinMaxWarning for WarMonthYearPicker. */
 export function _checkMultiMinMaxWarning(host: MonthYearPickerHost): void {
@@ -46,13 +45,13 @@ export function getActiveMultiList(
   return host._internalMulti;
 }
 /** Executes _workingMultiList for WarMonthYearPicker. */
-export function getWorkingMultiList(
+export function _workingMultiList(
   host: MonthYearPickerHost,
 ): WarMonthYearPickerMultiValueItem[] {
   if (host.commitMode === 'apply' && host._multiDraft !== null) {
     return host._multiDraft;
   }
-  return getActiveMultiList(host);
+  return host._activeMultiList();
 }
 /** Executes _lockedKeys for WarMonthYearPicker. */
 export function _lockedKeys(host: MonthYearPickerHost): Set<string> {
@@ -68,14 +67,14 @@ export function _isMultiItemLocked(
   host: MonthYearPickerHost,
   item: WarMonthYearPickerMultiValueItem,
 ): boolean {
-  return _lockedKeys(host).has(multiItemKey(item, host.granularity));
+  return host._lockedKeys().has(multiItemKey(item, host.granularity));
 }
 /** Executes _isMultiItemDateDisabled for WarMonthYearPicker. */
 export function _isMultiItemDateDisabled(
   host: MonthYearPickerHost,
   item: WarMonthYearPickerMultiValueItem,
 ): boolean {
-  const { minPoint, maxPoint } = getRangeBoundsPoints(host);
+  const { minPoint, maxPoint } = host._rangeBoundsPoints();
   const pt: WarMonthYearPickerRangePoint = {
     year: item.year,
     month: item.month ?? 1,
@@ -117,7 +116,7 @@ export function getCommitMultiList(
   source: WarMonthYearPickerMultiSource,
   options: WarMonthYearPickerMultiApiOptions = {},
 ): boolean {
-  const prev = getWorkingMultiList(host);
+  const prev = host._workingMultiList();
   const next = _orderMultiList(host, nextRaw);
   const prevKeys = new Set(prev.map((i) => multiItemKey(i, host.granularity)));
   const nextKeys = new Set(next.map((i) => multiItemKey(i, host.granularity)));

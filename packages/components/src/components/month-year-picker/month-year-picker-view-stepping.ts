@@ -123,10 +123,10 @@ export function getCommitSelection(
   }
 }
 /** Executes _stepViewYear for WarMonthYearPicker. */
-export function getStepViewYear(host: MonthYearPickerHost, delta: number): void {
+export function _stepViewYear(host: MonthYearPickerHost, delta: number): void {
   const previousViewYear = host.viewYear;
   const nextYear = previousViewYear + delta;
-  if (!_canNavigateToYear(host, nextYear)) return;
+  if (!host._canNavigateToYear(nextYear)) return;
   host.viewYear = nextYear;
   host._emit('war-view-year-change', {
     viewYear: nextYear,
@@ -134,13 +134,13 @@ export function getStepViewYear(host: MonthYearPickerHost, delta: number): void 
   });
 }
 /** Executes _stepYearPage for WarMonthYearPicker. */
-export function getStepYearPage(
+export function _stepYearPage(
   host: MonthYearPickerHost,
   deltaPages: number,
 ): void {
   const perPage = Math.max(1, host.yearsPerPage);
   const nextStart = host._pageStartYear + deltaPages * perPage;
-  if (!_canNavigateToYearRange(host, nextStart, nextStart + perPage - 1)) {
+  if (!host._canNavigateToYearRange(nextStart, nextStart + perPage - 1)) {
     return;
   }
   host._pageStartYear = nextStart;

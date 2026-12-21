@@ -1,4 +1,4 @@
-import { _fiscalConfig, getActiveValue } from './month-year-picker-mode-storage.js';
+import { _now, _fiscalConfig, getActiveValue } from './month-year-picker-mode-storage.js';
 import { getMonthYearPickerHost } from './month-year-picker-host.js';
 import type { WarMonthYearPickerFiscalConfig, WarMonthYearPickerValue } from './month-year-picker-model.js';
 import { willUpdate } from './month-year-picker-will-update.js';
@@ -34,6 +34,10 @@ export abstract class MonthYearPickerLifecycleBase extends MonthYearPickerIntern
     }
     this._transitionQueue = [];
     super.disconnectedCallback();
+  }
+
+  protected _now(): Date {
+    return _now(getMonthYearPickerHost(this));
   }
 
   protected _fiscalConfig(): WarMonthYearPickerFiscalConfig {

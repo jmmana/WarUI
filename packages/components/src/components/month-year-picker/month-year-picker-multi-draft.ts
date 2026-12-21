@@ -9,18 +9,16 @@ import {
   normalizeMultiList,
   type WarMonthYearPickerMultiPreset,
 } from './month-year-picker-multi.js';
-import { _now } from './month-year-picker-mode-storage.js';
-import { _isControlledMulti, getWorkingMultiList, _lockedKeys, _isMultiItemLocked, _isMultiItemDateDisabled } from './month-year-picker-multi-list.js';
-import { _visibleMultiItems } from './month-year-picker-multi-selection-api.js';
+import { _isControlledMulti, getCommitMultiList } from './month-year-picker-multi-list.js';
 
 /** Removes the visible unlocked items; returns null when the minimum blocks it. */
-function getDeselectVisible(
+function deselectVisible(
   host: MonthYearPickerHost,
   visible: WarMonthYearPickerMultiValueItem[],
   current: WarMonthYearPickerMultiValueItem[],
   options: WarMonthYearPickerMultiApiOptions,
 ): WarMonthYearPickerMultiValueItem[] | null {
-  const locked = _lockedKeys(host);
+  const locked = host._lockedKeys();
   const visKeys = new Set(
       visible.map((i) => multiItemKey(i, host.granularity)),
     );
@@ -44,9 +42,10 @@ export function setAll(
   host: MonthYearPickerHost,
   options: WarMonthYearPickerMultiApiOptions = {},
 ): void {
-  const visible = _visibleMultiItems(host)
-    .filter((i) => !_isMultiItemDateDisabled(host, i));
-  const current = getWorkingMultiList(host);
+  const visible = host
+    ._visibleMultiItems()
+    .filter((i) => !host._isMultiItemDateDisabled(i));
+  const current = host._workingMultiList();
   const curKeys = new Set(
     current.map((i) => multiItemKey(i, host.granularity)),
   );
@@ -60,7 +59,7 @@ export function setAll(
 
   if (allSelected) {
     action = 'deselect-all';
-    const kept = getDeselectVisible(host, visible, current, options);
+    const kept = deselectVisible(host, visible, current, options);
     if (!kept) return;
     next = kept;
   } else {
@@ -77,7 +76,7 @@ export function setAll(
   const removed = current.filter(
     (i) => !nextKeys.has(multiItemKey(i, host.granularity)),
   );
-  if (host._commitMultiList(next, 'bulk', options)) {
+  if (getCommitMultiList(host, next, 'bulk', options)) {
     host._emit('war-bulk-change', { action, added, removed, truncated });
   }
 }
@@ -133,11 +132,11 @@ export function cancelDraft(host: MonthYearPickerHost): void {
   host.hide('cancel');
 }
 /** Executes jumpToNextSelectedYear for WarMonthYearPicker. */
-export function getJumpToNextSelectedYear(
+export function jumpToNextSelectedYear(
   host: MonthYearPickerHost,
 ): number | null {
   const years = Array.from(
-    new Set(getWorkingMultiList(host).map((i) => i.year)),
+    new Set(host._workingMultiList().map((i) => i.year)),
   ).sort((a, b) => a - b);
   if (years.length === 0) return null;
   const next = years.find((y) => y > host.viewYear) ?? years[0]!;
@@ -155,7 +154,7 @@ export function applyMultiPreset(
 ): boolean {
   const preset = host.multiPresets?.find((p) => p.id === presetId);
   if (!preset) return false;
-  const ref = host.presetReferenceDate ?? _now(host);
+  const ref = host.presetReferenceDate ?? host._now();
   let rawItems: WarMonthYearPickerMultiValueInput[];
   try {
     rawItems = preset.resolve(ref);
@@ -176,7 +175,7 @@ function computeSkipped(candidates: WarMonthYearPickerMultiValueItem[], host: Mo
   const skipped: WarMonthYearPickerMultiValueItem[] = [];
   const valid: WarMonthYearPickerMultiValueItem[] = [];
   for (const item of candidates) {
-    if (_isMultiItemDateDisabled(host, item)) {
+    if (host._isMultiItemDateDisabled(item)) {
       skipped.push(item);
     } else {
       valid.push(item);
@@ -184,8 +183,8 @@ function computeSkipped(candidates: WarMonthYearPickerMultiValueItem[], host: Mo
   }
 
   const base = host.presetMode === 'merge'
-    ? getWorkingMultiList(host).map((i) => ({ ...i }))
-    : getWorkingMultiList(host).filter((i) => _isMultiItemLocked(host, i));
+    ? host._workingMultiList().map((i) => ({ ...i }))
+    : host._workingMultiList().filter((i) => host._isMultiItemLocked(i));
   const existingKeys = new Set(
     base.map((i) => multiItemKey(i, host.granularity))
   );
@@ -205,7 +204,7 @@ function computeSkipped(candidates: WarMonthYearPickerMultiValueItem[], host: Mo
   }
 
   host._multiActivePresetId = preset.id;
-  host._commitMultiList(base, 'preset');
+  getCommitMultiList(host, base, 'preset');
   host._emit('war-preset-apply', {
     id: preset.id,
     added,

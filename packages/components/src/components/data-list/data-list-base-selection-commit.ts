@@ -1,6 +1,6 @@
 import { DataListBaseSelection } from './data-list-base-selection.js';
 import { getDataListHost } from './data-list-host.js';
-import { closeSelection, getDeselectKeys, scrollToKey, setAll, setAllDataset, setKeys, setRange, toggleKey } from './data-list-selection-commit.js';
+import { additive, closeSelection, getDeselectKeys, scrollToKey, setAll, setAllDataset, setKeys, setRange, toggleKey } from './data-list-selection-commit.js';
 import type { WarDataListKey } from './types.js';
 
 export class DataListBaseSelectionCommit extends DataListBaseSelection {

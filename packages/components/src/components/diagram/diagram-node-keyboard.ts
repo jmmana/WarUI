@@ -1,10 +1,10 @@
 import { ER_NODE_TYPE } from '@warlockcode/warui-core/diagram/er';
 import type { DiagramHost } from './diagram-host.js';
 import { snap } from './diagram-connect-effects.js';
-import { commitSelection, userMaySelect } from './diagram-connector-selection.js';
+import { userMaySelect } from './diagram-connector-selection.js';
 import { onItemArrow } from './diagram-focus-navigation.js';
 import { focusItem } from './diagram-groups-toolbar.js';
-import { keyboardPointerEvents } from './diagram-long-press.js';
+import { getKeyboardPointerEvents } from './diagram-long-press.js';
 import { setNode } from './diagram-node-render.js';
 import { openEditor } from './diagram-table-editor.js';
 
@@ -47,14 +47,14 @@ function focusEdgeOnKey(host: DiagramHost, event: KeyboardEvent): void {
   if (!target) return;
   consumeKey(event);
   focusItem(host, target.id);
-  if (event.shiftKey && host.selectionMode === 'multiple') commitSelection(host, [...new Set([...host.selectedIds, target.id])], host.selectedConnectorIds, 'keyboard');
+  if (event.shiftKey && host.selectionMode === 'multiple') host.commitSelection([...new Set([...host.selectedIds, target.id])], host.selectedConnectorIds, 'keyboard');
 }
 
 /** Toggles a node in the multi selection on Ctrl plus Space or Enter. */
 function toggleSelectionOnKey(host: DiagramHost, id: string, event: KeyboardEvent): boolean {
   if (!(event.ctrlKey && (event.key === ' ' || event.key === 'Enter') && host.selectionMode === 'multiple' && userMaySelect(host, id))) return false;
   consumeKey(event);
-  commitSelection(host, 
+  host.commitSelection(
     host.selectedIds.includes(id) ? host.selectedIds.filter((x) => x !== id) : [...host.selectedIds, id],
     host.selectedConnectorIds,
     'keyboard',
@@ -101,7 +101,7 @@ export function handleNodeKeyDown(host: DiagramHost, id: string, event: Keyboard
   }
   if (toggleSelectionOnKey(host, id, event)) return;
   if (onItemArrow(host, id, event)) return;
-  keyboardPointerEvents(host, event);
+  getKeyboardPointerEvents(host, event);
   if (host.isLocked(id) && event.key !== 'Enter' && event.key !== ' ') return;
   if (node?.type === ER_NODE_TYPE && handleErNodeKey(host, id, node, event)) return;
   if (event.key !== 'Enter' && event.key !== ' ') return;

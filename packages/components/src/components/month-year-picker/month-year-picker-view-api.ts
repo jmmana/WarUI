@@ -6,12 +6,12 @@ import {
   broaderView,
   deeperView,
 } from './month-year-picker-views.js';
-import { _now, _computePageStart } from './month-year-picker-mode-storage.js';
+import { _computePageStart } from './month-year-picker-mode-storage.js';
 import { _headerTitle } from './month-year-picker-render-chrome.js';
 
 /** Executes _todayDate for WarMonthYearPicker. */
-export function getTodayDate(host: MonthYearPickerHost): Date {
-  return host.today ?? _now(host);
+export function _todayDate(host: MonthYearPickerHost): Date {
+  return host.today ?? host._now();
 }
 /** Executes _isReducedMotion for WarMonthYearPicker. */
 export function _isReducedMotion(host: MonthYearPickerHost): boolean {

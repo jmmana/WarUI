@@ -5,7 +5,7 @@ import { nothing,svg } from 'lit';
 import { guard } from 'lit/directives/guard.js';
 import { badgeOffset,badgeWidth,nodeLabel } from './diagram-constants.js';
 import type { DiagramHost } from './diagram-host.js';
-import { commitSelection, userMaySelect } from './diagram-connector-selection.js';
+import { userMaySelect } from './diagram-connector-selection.js';
 import { findClass } from './diagram-find.js';
 import { itemName } from './diagram-focus-navigation.js';
 import { tabStop } from './diagram-groups-toolbar.js';
@@ -111,12 +111,12 @@ export function setNode(host: DiagramHost, id: string, event: MouseEvent | Keybo
   if (!userMaySelect(host, id)) return;
   const source = event.type === 'keydown' ? 'keyboard' : 'user';
   if (event.shiftKey && host.selectionMode === 'multiple') {
-    commitSelection(host, 
+    host.commitSelection(
       host.selectedIds.includes(id)
         ? host.selectedIds.filter((selectedId) => selectedId !== id)
         : [...host.selectedIds, id],
       host.selectedConnectorIds,
       source,
     );
-  } else commitSelection(host, [id], [], source);
+  } else host.commitSelection([id], [], source);
 }

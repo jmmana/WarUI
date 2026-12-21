@@ -1,6 +1,6 @@
 import type { DiagramLayoutOptions } from '@warlockcode/warui-core/diagram/layout';
 import { WarElement } from '../../base/war-element.js';
-import { can, copySelection, getLayout, getInvertSelection, resolveZOrder, getNudge, getPaste, setAll, setNodeLockFlags } from './diagram-connect-effects.js';
+import { can, copySelection, getLayout, getInvertSelection, resolveZOrder, getNudge, getPaste, selectAll, setNodeLockFlags } from './diagram-connect-effects.js';
 import { getDiagramHost } from './diagram-host.js';
 
 export class DiagramBaseConnectEffects extends WarElement {
@@ -24,7 +24,7 @@ export class DiagramBaseConnectEffects extends WarElement {
   nudge(dx: number, dy: number, ids: readonly string[] = getDiagramHost(this).selectedIds): number { return getNudge(getDiagramHost(this), dx, dy, ids); }
 
   /** Selects every table. */
-  selectAll(): void { setAll(getDiagramHost(this)); }
+  selectAll(): void { selectAll(getDiagramHost(this)); }
 
   /** Copies the selected tables and the relationships between them. */
   copySelection(): boolean { return copySelection(getDiagramHost(this)); }

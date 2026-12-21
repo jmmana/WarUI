@@ -15,6 +15,7 @@ export interface DataListHostMethods {
   handleMoveToPair(keys: WarDataListKey[]): number;
   scroller(): HTMLElement | null;
   disabled(row: Row): boolean;
+  chips(): { id: string; label: string; remove: () => void; }[];
   state(state: WarDataListState): void;
   load(append?: boolean): void;
   createRequest(run: RequestRun): WarDataListRequest;

@@ -1,17 +1,14 @@
 import type { MonthYearPickerHost } from './month-year-picker-host.js';
-import { _gridColumns } from './month-year-picker-cell-focus.js';
-import { _visibleMultiItems } from './month-year-picker-multi-selection-api.js';
-import { _handleMultiCellClick } from './month-year-picker-multi-cell-actions.js';
 
 /** Executes _handleMultiGridKeyDown for WarMonthYearPicker. */
 export function _handleMultiGridKeyDown(
   host: MonthYearPickerHost,
   event: KeyboardEvent,
 ): void {
-  const items = _visibleMultiItems(host);
+  const items = host._visibleMultiItems();
   const count = items.length;
   if (count === 0) return;
-  const cols = host.granularity === 'year' ? 4 : _gridColumns(host);
+  const cols = host.granularity === 'year' ? 4 : host._gridColumns();
 
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'a') {
     event.preventDefault();
@@ -40,7 +37,7 @@ export function _handleMultiGridKeyDown(
     case ' ': {
       event.preventDefault();
       const target = items[host._multiFocusedIdx];
-      if (target) _handleMultiCellClick(host, target);
+      if (target) host._handleMultiCellClick(target);
       break;
     }
     case 'Escape':

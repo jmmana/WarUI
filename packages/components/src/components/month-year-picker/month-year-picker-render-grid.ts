@@ -5,7 +5,7 @@ import { html, nothing } from 'lit';
 import type { WarMonthYearPickerViewCellContext } from './month-year-picker-views.js';
 import type { GridCellItem } from './month-year-picker-types.js';
 import { _handleGridWheel, _handleGridTouchStart, _handleGridTouchEnd } from './month-year-picker-paging.js';
-import { _gridColumns, _handleCellClick } from './month-year-picker-cell-focus.js';
+import { _handleCellClick } from './month-year-picker-cell-focus.js';
 import { _handleGridKeyDown } from './month-year-picker-grid-keyboard.js';
 import { _renderTodayFooter } from './month-year-picker-render-chrome.js';
 import { _renderYearList, _renderMultiPanels } from './month-year-picker-render-panels.js';
@@ -80,7 +80,7 @@ function applyRenderGridOfRenderGridLate(host: MonthYearPickerHost) {
 /** Computes cells for _renderGrid. */
 function computeCells(host: MonthYearPickerHost) {
   const cells = host._buildCells();
-  const cols = _gridColumns(host);
+  const cols = host._gridColumns();
   const availCount = cells.filter((c) => !c.disabled && !c.readOnly).length;
   const summaryText = host.announceAvailability
     ? mypFormatAvailabilitySummary(

@@ -3,8 +3,6 @@ import { mypIsRtlLocale } from './month-year-picker-views.js';
 import { createMonthYearValue } from './month-year-picker-model.js';
 import { MYP_SKIP_DISABLED_MAX_STEPS } from './month-year-picker-nav.js';
 import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
-import { _canNavigateToYear } from './month-year-picker-view-stepping.js';
-import { getRangeBoundsPoints } from './month-year-picker-range-state.js';
 
 /** Executes _resolvedDir for WarMonthYearPicker. */
 export function _resolvedDir(host: MonthYearPickerHost): 'ltr' | 'rtl' {
@@ -21,7 +19,7 @@ export function _isYearFullyDisabled(
   host: MonthYearPickerHost,
   year: number,
 ): boolean {
-  if (!_canNavigateToYear(host, year)) return true;
+  if (!host._canNavigateToYear(year)) return true;
   for (let m = 1; m <= 12; m++) {
     const val = createMonthYearValue(year, m, host.rangeEndInclusive);
     if (val && !_isDisabledPeriod(host, val)) {
@@ -37,7 +35,7 @@ export function getFindNextEnabledYear(
   sign: 1 | -1,
   stepYears: number,
 ): number | null {
-  const { minPoint, maxPoint } = getRangeBoundsPoints(host);
+  const { minPoint, maxPoint } = host._rangeBoundsPoints();
   let candidate = fromYear + sign * stepYears;
   if (candidate < 1) candidate = 1;
   if (candidate > 9999) candidate = 9999;
@@ -47,7 +45,7 @@ export function getFindNextEnabledYear(
   if (maxPoint && candidate > maxPoint.year) candidate = maxPoint.year;
 
   if (!host.skipDisabledPages) {
-    if (!_canNavigateToYear(host, candidate)) return null;
+    if (!host._canNavigateToYear(candidate)) return null;
     return candidate;
   }
 

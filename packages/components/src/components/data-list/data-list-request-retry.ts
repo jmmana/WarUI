@@ -2,7 +2,7 @@ import type { DataListHost } from './data-list-host.js';
 import type { RequestRun } from './data-list-types.js';
 import type { WarDataListProvider,WarDataListSource,WarDataListState } from './types.js';
 import { getAcceptMore, validateResponse, failure } from './data-list-loading-pages.js';
-import { getDecideMode, finish, cached } from './data-list-requests-mutations.js';
+import { getDecideMode, finish, getCached } from './data-list-requests-mutations.js';
 import { getStream } from './data-list-streaming.js';
 
 /** Tells whether the source is a stream (observable or async iterable). */
@@ -24,7 +24,7 @@ function loadResult(host: DataListHost, run: RequestRun): unknown {
   if (run.provider) {
     const provider = source as WarDataListProvider;
     result = host.cacheStore
-      ? cached(host, run, provider, request)
+      ? getCached(host, run, provider, request)
       : typeof provider === 'function'
         ? provider(request)
         : provider.getData(request);

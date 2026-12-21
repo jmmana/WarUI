@@ -4,7 +4,6 @@ import type { DiagramNode } from '@warlockcode/warui-core/diagram/model';
 import type { DiagramHost } from './diagram-host.js';
 import type { ErEditor } from './diagram-types.js';
 import { getPlayConnectEffect } from './diagram-connect-effects.js';
-import { commitSelection } from './diagram-connector-selection.js';
 import { selectedEdgeId, strictBlocked } from './diagram-options-layout.js';
 import { editTable } from './diagram-relationships.js';
 
@@ -149,7 +148,7 @@ export function closeSelection(host: DiagramHost): void {
   host.setSnapshot();
   for (const id of host.selectedIds) if (host.can(id, 'delete')) host.model.removeNode(id);
   host.editor = undefined;
-  commitSelection(host, [], host.selectedConnectorIds, 'api');
+  host.commitSelection([], host.selectedConnectorIds, 'api');
   host.requestUpdate();
 }
 

@@ -61,7 +61,7 @@ export function getAccept(host: DataListHost, value: unknown): void {
 }
 
 /** Executes cached for WarDataList. */
-export async function cached(host: DataListHost, run: RequestRun, provider: WarDataListProvider, request: WarDataListRequest,): Promise<WarDataListResponse> {
+export async function getCached(host: DataListHost, run: RequestRun, provider: WarDataListProvider, request: WarDataListRequest,): Promise<WarDataListResponse> {
   const store = host.cacheStore!;
   const result = await store.get(provider, request);
   if (result.status !== 'miss')

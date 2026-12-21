@@ -1,7 +1,6 @@
 import type { PropertyValues } from 'lit';
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataView } from './war-data-view.js';
-import { scheduleMasonry } from './data-view-masonry-strip-index.js';
 import { syncPointer } from './data-view-persisted-highlight.js';
 import { syncResponsiveObserver } from './data-view-responsive-templates.js';
 
@@ -90,7 +89,7 @@ function handleHasForWillUpdateLayout(changes: PropertyValues<WarDataView>, host
       '--war-data-view-column-gap',
       host.resolveGap(host.columnGap ?? host.gap)
     );
-    scheduleMasonry(host);
+    host.scheduleMasonry();
   }
   if (changes.has('mediaAspectRatio') ||
     changes.has('mediaFit') ||

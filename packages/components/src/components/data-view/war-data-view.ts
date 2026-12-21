@@ -10,7 +10,7 @@ import type {
 } from './types.js';
 import { DATA_VIEW_PROPERTIES } from './data-view-properties.js';
 import { defineWarElement } from '../../base/registration.js';
-import { getScrollToIndex } from './data-view-scroll-to-index.js';
+import { scrollToIndex } from './data-view-scroll-to-index.js';
 import type { WarDataViewScrollToIndexOptions } from './virtualoffsets.js';
 import { DataViewRenderBase } from './data-view-base-render.js';
 
@@ -127,7 +127,7 @@ export class WarDataView extends DataViewRenderBase {
     target: number | string,
     options?: WarDataViewScrollToIndexOptions,
   ): boolean | void | Promise<void> {
-    return getScrollToIndex(getDataViewHost(this), target, options);
+    return scrollToIndex(getDataViewHost(this), target, options);
   }
 
   /** Unregisters a layout; views showing it fall back to list with source 'api'. */

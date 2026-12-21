@@ -15,14 +15,12 @@ import {
   mypFormatLocaleNumber,
   formatLocaleMonth,
 } from './month-year-picker-views.js';
-import { getTodayDate } from './month-year-picker-view-api.js';
+import { _todayDate } from './month-year-picker-view-api.js';
 import { _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
 import { _handleGridWheel, _handleGridTouchStart, _handleGridTouchEnd } from './month-year-picker-paging.js';
 import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
-import { _gridColumns } from './month-year-picker-cell-focus.js';
 import { _handleGridKeyDown } from './month-year-picker-grid-keyboard.js';
 import { getCommitSelection } from './month-year-picker-view-stepping.js';
-import { getRangeBoundsPoints } from './month-year-picker-range-state.js';
 import { _renderTodayFooter } from './month-year-picker-render-chrome.js';
 
 /** Renders one year row of the year list. */
@@ -57,7 +55,7 @@ function renderYearBlock(
 export function _renderYearList(
   host: MonthYearPickerHost,
 ): WarMonthYearPickerTemplateResult {
-  const { minPoint, maxPoint } = getRangeBoundsPoints(host);
+  const { minPoint, maxPoint } = host._rangeBoundsPoints();
   const minY = minPoint ? minPoint.year : Math.max(1, host.viewYear - 50);
   const maxY = maxPoint ? maxPoint.year : Math.min(9999, host.viewYear + 50);
   const totalYears = Math.max(1, maxY - minY + 1);
@@ -68,9 +66,9 @@ export function _renderYearList(
   const years: number[] = [];
   for (let y = startY; y <= endY; y++) years.push(y);
 
-  const cols = _gridColumns(host);
+  const cols = host._gridColumns();
   const selectedVal = host._activeValue();
-  const todayDate = getTodayDate(host);
+  const todayDate = _todayDate(host);
   const todayY = todayDate.getFullYear();
   const todayM = todayDate.getMonth() + 1;
 
@@ -196,9 +194,9 @@ export function _renderMultiPanels(
   host: MonthYearPickerHost,
   panelCount: number,
 ): WarMonthYearPickerTemplateResult {
-  const cols = _gridColumns(host);
+  const cols = host._gridColumns();
   const selectedVal = host._activeValue();
-  const todayDate = getTodayDate(host);
+  const todayDate = _todayDate(host);
   const todayY = todayDate.getFullYear();
   const todayM = todayDate.getMonth() + 1;
   const panelYears = Array.from(

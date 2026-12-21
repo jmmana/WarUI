@@ -1,8 +1,8 @@
 import type { MonthYearPickerHost } from './month-year-picker-host.js';
 import { mypMatchesKeyBinding } from './month-year-picker-nav.js';
 import { _resolvedDir } from './month-year-picker-nav-announce.js';
-import { _gridColumns, _focusCell, _handleCellClick } from './month-year-picker-cell-focus.js';
-import { getStepViewYear, getStepYearPage, _stepDecadePage } from './month-year-picker-view-stepping.js';
+import { _focusCell, _handleCellClick } from './month-year-picker-cell-focus.js';
+import { _stepViewYear, _stepYearPage, _stepDecadePage } from './month-year-picker-view-stepping.js';
 
 type GridCells = ReturnType<MonthYearPickerHost['_buildCells']>;
 
@@ -14,26 +14,26 @@ function getMoveGridFocus(host: MonthYearPickerHost, event: KeyboardEvent, delta
     if (host._internalMode === 'month') {
       candidate = (candidate + count) % count;
     } else if (host._internalView === 'year') {
-      getStepYearPage(host, -1);
+      _stepYearPage(host, -1);
       candidate = count + candidate;
     } else if (host._internalView === 'decade') {
       _stepDecadePage(host, -1);
       candidate = count + candidate;
     } else {
-      getStepViewYear(host, -1);
+      _stepViewYear(host, -1);
       candidate = count + candidate;
     }
   } else if (candidate >= count) {
     if (host._internalMode === 'month') {
       candidate = candidate % count;
     } else if (host._internalView === 'year') {
-      getStepYearPage(host, 1);
+      _stepYearPage(host, 1);
       candidate = candidate - count;
     } else if (host._internalView === 'decade') {
       _stepDecadePage(host, 1);
       candidate = candidate - count;
     } else {
-      getStepViewYear(host, 1);
+      _stepViewYear(host, 1);
       candidate = candidate - count;
     }
   }
@@ -201,7 +201,7 @@ export function _handleGridKeyDown(
   const count = cells.length;
   if (count === 0) return;
 
-  const cols = _gridColumns(host);
+  const cols = host._gridColumns();
   if (host.keyboardNavigation) {
     if (handlePageKeys(host, event)) return;
     if (handleZoomKeys(host, event, cells)) return;

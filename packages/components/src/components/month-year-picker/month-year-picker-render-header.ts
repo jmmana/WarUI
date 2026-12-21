@@ -5,11 +5,10 @@ import { mypFormatNavMessage, mypFormatYearMonth, mypResolveYearSelectOptions, t
 import { resolveHeaderNav } from './month-year-picker-header-nav.js';
 import type { MonthYearPickerHost } from './month-year-picker-host.js';
 import type { WarMonthYearPickerRangePoint } from './month-year-picker-range-points.js';
-import { getTodayDate } from './month-year-picker-view-api.js';
+import { _todayDate } from './month-year-picker-view-api.js';
 import { _resolvedDir, _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
 import { _computePageStart } from './month-year-picker-mode-storage.js';
 import { _handleDrillUp } from './month-year-picker-cell-focus.js';
-import { getRangeBoundsPoints } from './month-year-picker-range-state.js';
 import { _headerTitle } from './month-year-picker-render-chrome.js';
 
 type HeaderTemplate = WarMonthYearPickerTemplateResult;
@@ -78,7 +77,7 @@ function renderHeaderSelects(host: MonthYearPickerHost): HeaderTemplate {
       '[war-month-year-picker] headerZoom is ignored when headerMode is "selects".',
     );
   }
-  const { minPoint, maxPoint } = getRangeBoundsPoints(host);
+  const { minPoint, maxPoint } = host._rangeBoundsPoints();
   const { years, empty } = computeValuesForRenderCenter(host, minPoint, maxPoint);
   return html`
     <div class="myp-header-selects">
@@ -215,7 +214,7 @@ function computeValuesForRenderCenter(host: MonthYearPickerHost, minPoint: WarMo
   return mypResolveYearSelectOptions(
     host.yearSelectRange,
     host.yearSelectOrder,
-    getTodayDate(host).getFullYear(),
+    _todayDate(host).getFullYear(),
     minPoint ? minPoint.year : null,
     maxPoint ? maxPoint.year : null
   );

@@ -18,7 +18,7 @@ import type {
 } from './month-year-picker-nav.js';
 import { getGoTo, getGoToToday, getScrollToValue, getNavigateTo } from './month-year-picker-paging.js';
 import { focusCell } from './month-year-picker-paging.js';
-import { getValidity } from './month-year-picker-validity.js';
+import { validity } from './month-year-picker-validity.js';
 import type { WarMonthYearPickerMultiValidity } from './month-year-picker-multi.js';
 import { MonthYearPickerConstraintsBase } from './month-year-picker-base-constraints.js';
 
@@ -156,6 +156,6 @@ export abstract class MonthYearPickerApiBase extends MonthYearPickerConstraintsB
 
   /** Validity state for form integration (A03-F23). */
   get validity(): WarMonthYearPickerMultiValidity {
-    return getValidity(getMonthYearPickerHost(this));
+    return validity(getMonthYearPickerHost(this));
   }
 }

@@ -4,7 +4,6 @@ import type { RequestRun } from './data-list-types.js';
 import { serializeQuery } from './query.js';
 import type { WarDataListErrorType,WarDataListItem } from './types.js';
 import type { WarDataList } from './war-data-list.js';
-import { chips } from './data-list-filters-chips.js';
 import { queryActive } from './data-list-swipe-checkboxes.js';
 
 /** Executes load for WarDataList. */
@@ -138,7 +137,7 @@ export function getEmptyStateView(host: DataListHost) {
   if (!hasQuery && host.noDataTemplate) return host.noDataTemplate;
   if (!hasQuery) return undefined;
   const hints = host.suggestRelaxation
-    ? chips(host)
+    ? host.chips()
         .slice(0, 3)
         .map(
           (chip) =>
