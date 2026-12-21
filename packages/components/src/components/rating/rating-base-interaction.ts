@@ -98,7 +98,7 @@ export abstract class RatingBaseInteraction extends RatingBaseApi {
   }
 
 
-  /** Custom label for a step; `''` when absent, empty or when the formatter throws. */
+  /** Custom label for a step; `''` when absent, empty or when the formatter throws. @exception default-path */
   private customLabel(step: number, max: number): string {
     const host = getRatingHost(this);
     if (typeof host.getItemLabel !== 'function') return '';
@@ -123,7 +123,7 @@ export abstract class RatingBaseInteraction extends RatingBaseApi {
   }
 
 
-  /** Accessible name: `aria-labelledby` text, then `label`, then `aria-label`; `''` when none. */
+  /** Accessible name: `aria-labelledby` text, then `label`, then `aria-label`; `''` when none. @exception default-path */
   private groupName(): string {
     const host = getRatingHost(this);
     const ids = (host.ariaLabelledby ?? '').split(/\s+/).filter(Boolean);

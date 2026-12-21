@@ -11,6 +11,7 @@ export abstract class AnchorBaseLocale extends AnchorBaseDiagnostics {
     );
   }
 
+  /** Returns the locale from the lang attribute of the page. @exception default-path */
   private get locale(): string {
     const tag =
       this.closest('[lang]')?.getAttribute('lang') ||
@@ -23,6 +24,7 @@ export abstract class AnchorBaseLocale extends AnchorBaseDiagnostics {
     }
   }
 
+  /** Returns a translated message with its values filled in. @exception default-path */
   private getText(
     key: keyof WarAnchorMessages,
     values: Record<string, string> = {},
@@ -72,6 +74,7 @@ export abstract class AnchorBaseLocale extends AnchorBaseDiagnostics {
     return parts.join(' · ');
   }
 
+  /** Returns the heading text, using the plural forms when set. @exception default-path */
   private getHeadingText(count: number): string {
     const host = getAnchorHost(this);
     if (!host.pluralMessages) return host.heading;

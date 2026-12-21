@@ -98,6 +98,7 @@ export abstract class ImageViewerBaseBehaviorProperties extends ImageViewerBaseR
 
   declare private menu: { x: number; y: number } | null;
 
+  /** Sets the default values of the behavior properties. @exception default-path */
   constructor() {
     super();
     this.shareInfo = null;

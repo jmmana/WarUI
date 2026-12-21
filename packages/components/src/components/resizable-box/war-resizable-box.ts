@@ -35,6 +35,7 @@ import { ResizableBoxBaseProperties } from './resizable-box-base-properties.js';
  * @cssprop --war-resi-focus-ring - Focus ring colour.
  */
 export class WarResizableBox extends ResizableBoxBaseProperties {
+  /** Marks the box as constructed. @exception default-path */
   constructor() {
     super();
     getResizableBoxHost(this).constructed = true;
@@ -48,6 +49,7 @@ export class WarResizableBox extends ResizableBoxBaseProperties {
 
 
 
+  /** Records the provided properties the page set, then requests the update. @exception default-path */
   override requestUpdate(
     name?: PropertyKey,
     oldValue?: unknown,
@@ -67,6 +69,7 @@ export class WarResizableBox extends ResizableBoxBaseProperties {
 
   // -------------------------------------------------------- lifecycle
 
+  /** Applies the provider values, restores the saved size and starts the size and window watchers. @exception default-path */
   override connectedCallback(): void {
     const host = getResizableBoxHost(this);
     super.connectedCallback();
@@ -105,6 +108,7 @@ export class WarResizableBox extends ResizableBoxBaseProperties {
   }
 
 
+  /** Stops the size and window watchers. @exception default-path */
   override disconnectedCallback(): void {
     const host = getResizableBoxHost(this);
     super.disconnectedCallback();
@@ -116,6 +120,7 @@ export class WarResizableBox extends ResizableBoxBaseProperties {
   }
 
 
+  /** Syncs the derived state before each update. @exception default-path */
   protected override willUpdate(changed?: PropertyValues): void {
     const host = getResizableBoxHost(this);
     super.willUpdate(changed);
@@ -123,6 +128,7 @@ export class WarResizableBox extends ResizableBoxBaseProperties {
   }
 
 
+  /** Warns about configuration problems once and mirrors the resize state in attributes after each update. @exception default-path */
   protected override updated(changed: PropertyValues): void {
     const host = getResizableBoxHost(this);
     if (!host.warnedDiagnostics && this.hasUpdated) {

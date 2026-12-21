@@ -270,6 +270,7 @@ export abstract class WarColorPickerBaseFormats extends WarColorPickerBaseSwatch
 
   declare swatchOnly: boolean | undefined;
 
+  /** Sets the default color and the hex format. @exception default-path */
   constructor() {
     super();
     this.defaultValue = { h: 215, s: 76, v: 96 };

@@ -45,6 +45,7 @@ export abstract class ImageViewerBaseMetadata extends ImageViewerBaseActions {
   }
 
 
+  /** Loads the metadata of the current image into the info panel. @exception default-path */
   private async loadMetadata(): Promise<void> {
     const host = getImageViewerHost(this);
     const src = this.current?.src;

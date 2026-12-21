@@ -55,6 +55,7 @@ export abstract class AnchorBaseNavigationProperties extends AnchorBaseScrollPro
 
   declare copyLink: boolean;
 
+  /** Sets the default values of the navigation properties. @exception default-path */
   constructor() {
     super();
     Object.assign(this, {

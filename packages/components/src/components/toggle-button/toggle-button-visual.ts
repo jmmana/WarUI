@@ -32,7 +32,7 @@ export function pickOne<T extends string>(
     : fallback;
 }
 
-/** Closest ancestor (crossing shadow roots) matching `selector`. */
+/** Closest ancestor (crossing shadow roots) matching `selector`. @exception default-path */
 export function closestAcross(
   start: Element,
   selector: string,
@@ -58,7 +58,7 @@ export function resolveTheme(el: Element): 'light' | 'dark' | 'high-contrast' {
     : 'light';
 }
 
-/** Density inherited from the nearest `[density]` ancestor. */
+/** Density inherited from the nearest `[density]` ancestor. @exception default-path */
 export function inheritedDensity(el: Element): string | undefined {
   const found = el.parentNode
     ? closestAcross(el.parentElement ?? el, '[density]')
@@ -145,7 +145,7 @@ const VISUAL_STATE_STYLES = `
 }
 `;
 
-/** Variant, colour preset, theme, layout, print and state styles. */
+/** Variant, colour preset, theme, layout, print and state styles. @exception default-path */
 export function visualStyles(): CSSResult {
   const rules: string[] = [];
   for (const variant of TOGGLE_VARIANTS)

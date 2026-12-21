@@ -6,12 +6,13 @@ import { WarColorPickerBasePanel } from './war-color-picker-base-panel.js';
 
 /** Style, panel body and canvas painting of the color picker. */
 export abstract class WarColorPickerBaseRender extends WarColorPickerBasePanel {
+  /** Parses the aspect ratio of the area as width over height, falling back to 1.5. @exception default-path */
   protected get ratio(): number {
     const [w, h] = this.aspectRatio.split(':').map(Number);
     return w && h && w > 0 && h > 0 ? w / h : 1.5;
   }
 
-  /** Builds the thumb position CSS from the current colour. */
+  /** Builds the thumb position CSS from the current colour. @exception default-path */
   protected thumbCss(vertical: boolean): string {
     return `
 .slider.value .thumb {
@@ -32,7 +33,7 @@ export abstract class WarColorPickerBaseRender extends WarColorPickerBasePanel {
     `;
   }
 
-  /** Renders the sizing, thumb and layout styles of the panel. */
+  /** Renders the sizing, thumb and layout styles of the panel. @exception default-path */
   protected renderStyles(): TemplateResult {
     const width =
       this.size === 'compact' ? 180 : this.size === 'expanded' ? 320 : 240;
@@ -81,7 +82,7 @@ export abstract class WarColorPickerBaseRender extends WarColorPickerBasePanel {
       </style>`;
   }
 
-  /** Renders the backdrop, dialog and panels when inline or open. */
+  /** Renders the backdrop, dialog and panels when inline or open. @exception default-path */
   protected renderPanelBody(): TemplateResult | typeof nothing {
     const vertical = this.sliderOrientation === 'vertical';
     return this.displayMode === 'inline' || this.isOpen
@@ -114,6 +115,7 @@ export abstract class WarColorPickerBaseRender extends WarColorPickerBasePanel {
         : nothing;
   }
 
+  /** Repaints every canvas of the picker. @exception default-path */
   protected paint(): void {
     for (const canvas of this.shadowRoot?.querySelectorAll<HTMLCanvasElement>(
       'canvas',
@@ -121,7 +123,7 @@ export abstract class WarColorPickerBaseRender extends WarColorPickerBasePanel {
       this.paintCanvas(canvas);
   }
 
-  /** Paints one canvas by its data-paint kind. */
+  /** Paints one canvas by its data-paint kind. @exception default-path */
   protected paintCanvas(canvas: HTMLCanvasElement): void {
     const kind = canvas.dataset.paint;
     if (kind === 'disc') {

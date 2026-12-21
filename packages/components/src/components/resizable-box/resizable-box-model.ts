@@ -145,7 +145,7 @@ export const HANDLE_NAMES = [
 ] as const;
 export type WarResizableBoxHandle = (typeof HANDLE_NAMES)[number];
 
-/** Reads `"e s se"`, `"all"` or an array into a list of handles. */
+/** Reads `"e s se"`, `"all"` or an array into a list of handles. @exception default-path */
 export function boxParseHandles(
   value: string | readonly string[] | null | undefined,
   axis: 'both' | 'horizontal' | 'vertical',

@@ -36,7 +36,7 @@ export abstract class MenuBarBaseCommands extends MenuBarBaseGestures {
   }
 
 
-  /** Items the current roles may see. */
+  /** Items the current roles may see. @exception default-path */
   private permitted(
     items: readonly WarMenuBarItem[] = getMenuBarHost(this).items ?? [],
   ): WarMenuBarItem[] {

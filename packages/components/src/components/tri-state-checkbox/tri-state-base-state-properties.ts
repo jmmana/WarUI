@@ -62,7 +62,7 @@ export abstract class TriStateBaseStateProperties extends TriStateBaseFormProper
 
   declare disabled: boolean;
 
-  /** Controlled value. Set undefined to keep the current state in uncontrolled mode. */
+  /** Controlled value. Set undefined to keep the current state in uncontrolled mode. @exception default-path */
   get state(): 'unchecked' | 'indeterminate' | 'checked' | undefined {
     const host = getTriStateHost(this);
     return host.controlled;
@@ -81,6 +81,7 @@ export abstract class TriStateBaseStateProperties extends TriStateBaseFormProper
   }
 
 
+  /** Tells whether the state is indeterminate. @exception default-path */
   get indeterminate(): boolean {
     return this.isIndeterminate();
   }
