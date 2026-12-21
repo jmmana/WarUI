@@ -24,59 +24,33 @@ export function overlaps(
   return false;
 }
 
-/**
- * Picks which labels to show so none intersects. `thin` hides every second,
- * third… label, `rotate` tilts them, `truncate` shortens them. With
- * `keepEnds` the first and last labels stay when at least two fit.
- */
-export function planTicks(
+/** Truncates the tick texts to fit the slot between positions. */
+function truncateTexts(
   positions: number[],
   texts: string[],
-  options: {
-    strategy?: TickOverlap;
-    rotation?: number;
-    keepEnds?: boolean;
-    horizontalAxis: boolean;
-    gap?: number;
-  },
-): TickPlan {
-  const hidden = new Set<number>();
-  const strategy = options.strategy ?? 'thin';
-  const plan: TickPlan = { hidden, rotation: 0, texts: [...texts] };
-  if (strategy === 'none' || texts.length < 2) return plan;
-  // Labels of a vertical value axis stack along y: their size is the line height.
-  const size = (t: string, rotated: boolean) =>
-    options.horizontalAxis ? (rotated ? 12 : widthOf(t)) : 14;
-  const gap = options.gap ?? 4;
-  const sizes = texts.map((t) => size(t, false));
-  if (!overlaps(positions, sizes, gap)) return plan;
-  if (strategy === 'rotate') {
-    plan.rotation = options.rotation ?? -45;
-    const rotated = texts.map((t) => size(t, true));
-    if (!overlaps(positions, rotated, gap)) return plan;
-  }
-  if (strategy === 'wrap') {
-    // Value labels are single tokens and cannot wrap: wrapping falls back to thinning.
-  }
-  if (strategy === 'truncate') {
-    const slot = Math.max(
-      1,
-      Math.min(...positions.slice(1).map((p, i) => p - positions[i]!)) - gap,
-    );
-    plan.texts = texts.map((t) => {
-      const max = Math.max(1, Math.floor(slot / 7));
-      return t.length > max ? t.slice(0, Math.max(1, max - 1)) + '…' : t;
-    });
-    if (
-      !overlaps(
-        positions,
-        plan.texts.map((t) => size(t, false)),
-        gap,
-      )
-    )
-      return plan;
-  }
-  // thin (also the last resort of the other strategies)
+  gap: number,
+): string[] {
+  const slot = Math.max(
+    1,
+    Math.min(...positions.slice(1).map((p, i) => p - positions[i]!)) - gap,
+  );
+  return texts.map((t) => {
+    const max = Math.max(1, Math.floor(slot / 7));
+    return t.length > max ? t.slice(0, Math.max(1, max - 1)) + '…' : t;
+  });
+}
+
+/** Hides ticks step by step until the kept ones do not overlap. */
+function thinTicks(
+  plan: TickPlan,
+  positions: number[],
+  texts: string[],
+  sizes: number[],
+  options: { keepEnds?: boolean },
+  gap: number,
+  size: (text: string, rotated: boolean) => number,
+): void {
+  const hidden = plan.hidden;
   const last = texts.length - 1;
   for (let step = 2; step <= texts.length; step++) {
     hidden.clear();
@@ -104,9 +78,53 @@ export function planTicks(
         gap,
       )
     )
-      return plan;
+      return;
   }
   hidden.clear();
   for (let i = 1; i < last; i++) hidden.add(i);
+}
+
+/**
+ * Picks which labels to show so none intersects. `thin` hides every second,
+ * third… label, `rotate` tilts them, `truncate` shortens them. With
+ * `keepEnds` the first and last labels stay when at least two fit.
+ */
+export function planTicks(
+  positions: number[],
+  texts: string[],
+  options: {
+    strategy?: TickOverlap;
+    rotation?: number;
+    keepEnds?: boolean;
+    horizontalAxis: boolean;
+    gap?: number;
+  },
+): TickPlan {
+  const strategy = options.strategy ?? 'thin';
+  const plan: TickPlan = { hidden: new Set<number>(), rotation: 0, texts: [...texts] };
+  if (strategy === 'none' || texts.length < 2) return plan;
+  // Labels of a vertical value axis stack along y: their size is the line height.
+  const size = (t: string, rotated: boolean) =>
+    options.horizontalAxis ? (rotated ? 12 : widthOf(t)) : 14;
+  const gap = options.gap ?? 4;
+  const sizes = texts.map((t) => size(t, false));
+  if (!overlaps(positions, sizes, gap)) return plan;
+  if (strategy === 'rotate') {
+    plan.rotation = options.rotation ?? -45;
+    const rotated = texts.map((t) => size(t, true));
+    if (!overlaps(positions, rotated, gap)) return plan;
+  }
+  // 'wrap': value labels are single tokens and cannot wrap, so it thins.
+  if (strategy === 'truncate') {
+    plan.texts = truncateTexts(positions, texts, gap);
+    const fits = !overlaps(
+      positions,
+      plan.texts.map((t) => size(t, false)),
+      gap,
+    );
+    if (fits) return plan;
+  }
+  // thin (also the last resort of the other strategies)
+  thinTicks(plan, positions, texts, sizes, options, gap, size);
   return plan;
 }
