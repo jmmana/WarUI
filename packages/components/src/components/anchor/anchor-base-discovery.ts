@@ -117,7 +117,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
       }));
   }
 
-  /** Visible entries in order. @exception default-path */
+  /** Returns the visible entries in order. @exception default-path */
   entries(): WarAnchorEntry[] {
     const host = getAnchorHost(this);
     let items = this.getSource();

@@ -46,7 +46,7 @@ export abstract class ImageViewerBaseNavigation extends ImageViewerBaseState {
   }
 
 
-  /** The image on screen. @exception default-path */
+  /** Returns the image on screen. @exception default-path */
   get current(): WarImageViewerItem | undefined {
     const host = getImageViewerHost(this);
     return this.shown[host.index];
