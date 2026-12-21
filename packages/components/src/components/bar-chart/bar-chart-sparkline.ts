@@ -68,8 +68,6 @@ export function renderSparkline(
   const step = width / Math.max(1, values.length);
   const gap = options.gap ?? 1;
   const base = y(Math.max(low, Math.min(high, 0)));
-  const min = Math.min(...found);
-  const max = Math.max(...found);
   const kind = createKindResolver(values, options, found);
   const summary = describeSparkline(found, winloss);
   return svg`<svg class="sparkline" part="svg" role="img" width=${width} height=${height}
