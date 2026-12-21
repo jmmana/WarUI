@@ -1,5 +1,15 @@
 /** Localization, configuration and robustness helpers for WarToggleButton. */
 
+import { validLocale } from './toggle-button-config.js';
+
+export {
+  validLocale,
+  toggleConfigValue,
+  isWarUITestMode,
+  pickToggleLocale,
+} from './toggle-button-config.js';
+export { enumOr as normalizeToggleEnum } from '../../base/variants.js';
+
 /** Strings a toggle button speaks. */
 export interface WarToggleStrings {
   pressed: string;
@@ -49,19 +59,6 @@ export function registerToggleLocale(
     ...custom.get(code.toLowerCase()),
     ...dictionary,
   });
-}
-
-/**
- * A valid BCP 47 tag, or `undefined` when the input is empty or malformed.
- * @exception sync-public-contract: called only by the public getter effectiveLocale and the public formatToggleCount, which are synchronous.
- */
-export function validLocale(input: unknown): string | undefined {
-  if (typeof input !== 'string' || !input.trim()) return undefined;
-  try {
-    return Intl.getCanonicalLocales(input.trim())[0];
-  } catch {
-    return undefined;
-  }
 }
 
 /**
@@ -133,57 +130,4 @@ export function formatToggleCount(badge: unknown, locale: string): string {
   } catch {
     return text;
   }
-}
-
-/**
- * Keeps `value` when it is one of `allowed`, otherwise `fallback`.
- * @exception sync-public-contract: exported function normalizeToggleEnum is public API; callers read its result at once.
- */
-export function normalizeToggleEnum<T extends string>(
-  value: unknown,
-  allowed: readonly T[],
-  fallback: T,
-): T {
-  return typeof value === 'string' &&
-    (allowed as readonly string[]).includes(value)
-    ? (value as T)
-    : fallback;
-}
-
-/**
- * Looks for a setting on the nearest `<war-ui-config>` ancestor, then on the global `WarUIConfig`.
- * @exception sync-public-contract: called only by the public getter WarToggleButton.effectiveLocale, which is synchronous.
- */
-export function toggleConfigValue(
-  host: Element,
-  name: string,
-): string | undefined {
-  const near = host.closest('war-ui-config')?.getAttribute(name);
-  if (near) return near;
-  const global = (globalThis as { WarUIConfig?: Record<string, unknown> })
-    .WarUIConfig;
-  const value = global?.[name];
-  return typeof value === 'string' && value ? value : undefined;
-}
-
-/** True when the global `WarUITestMode` flag collapses transitions to zero. @exception default-path */
-export function isWarUITestMode(): boolean {
-  return (globalThis as { WarUITestMode?: unknown }).WarUITestMode === true;
-}
-
-/**
- * Locale to use: explicit prop, configuration, then the language resolved from `lang`.
- * @exception sync-public-contract: called only by the public getter WarToggleButton.effectiveLocale, which is synchronous.
- */
-export function pickToggleLocale(
-  explicit: unknown,
-  configured: unknown,
-  fromLang: string,
-): string {
-  return (
-    validLocale(explicit) ??
-    validLocale(configured) ??
-    validLocale(fromLang) ??
-    'en'
-  );
 }

@@ -1,6 +1,6 @@
 import { css } from 'lit';
 import { toneStyles } from '../../base/variants.js';
-import { visualStyles } from './toggle-button-visual.js';
+import { visualStyles } from './toggle-button-visual-styles.js';
 
 /** Styles of the toggle button: tones, visual variants and states. */
 export const toggleButtonStyles = css`

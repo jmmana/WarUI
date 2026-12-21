@@ -82,6 +82,10 @@ export class WarToggleButton extends WarToggleButtonBaseRender {
       props: { trackHistory: false },
       load: () => import('./features/history.js'),
     },
+    announce: {
+      props: {},
+      load: () => import('./features/announce.js'),
+    },
   });
 
   static override styles: CSSResultGroup = [WarElement.styles, toggleButtonStyles];

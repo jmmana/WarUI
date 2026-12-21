@@ -1,5 +1,5 @@
 import type { WarToggleHistoryEntry } from './toggle-button-types.js';
-import { pickToggleLocale, toggleConfigValue } from './toggle-button-intl.js';
+import { pickToggleLocale, toggleConfigValue } from './toggle-button-config.js';
 import { getToggleButtonHost } from './toggle-button-host.js';
 import { WarToggleButtonBaseState } from './toggle-button-base-state.js';
 

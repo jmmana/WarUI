@@ -1,7 +1,7 @@
 import { getTextOfIds } from '../../functions/dom/get-text-of-ids.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { isWarUITestMode } from './toggle-button-intl.js';
+import { isWarUITestMode } from './toggle-button-config.js';
 import { getToggleButtonHost } from './toggle-button-host.js';
 import { WarToggleButtonBaseHandlers } from './toggle-button-base-handlers.js';
 
