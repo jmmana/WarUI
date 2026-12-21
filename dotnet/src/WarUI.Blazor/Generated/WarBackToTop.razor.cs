@@ -18,62 +18,28 @@ public partial class WarBackToTop : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public JsonElement? Position { get; set; }
-    [Parameter] public JsonElement? Offset { get; set; }
-    [Parameter] public string? Avoid { get; set; }
-    [Parameter] public string? Mode { get; set; }
-    [Parameter] public string? Icon { get; set; }
-    [Parameter] public bool? ShowLabel { get; set; }
-    [Parameter] public bool? ExpandOnHover { get; set; }
-    [Parameter] public bool? Progress { get; set; }
-    [Parameter] public bool? ShowPercent { get; set; }
-    [Parameter] public bool? AnnounceMilestones { get; set; }
-    [Parameter] public bool? SafeArea { get; set; }
-    [Parameter] public JsonElement? ZIndex { get; set; }
-    [Parameter] public double? Elevation { get; set; }
-    [Parameter] public JsonElement? Responsive { get; set; }
-    [Parameter] public JsonElement? Container { get; set; }
-    [Parameter] public JsonElement? Threshold { get; set; }
-    [Parameter] public bool? ShowOnUp { get; set; }
-    [Parameter] public double? UpTolerancePx { get; set; }
-    [Parameter] public double? DelayMs { get; set; }
-    [Parameter] public string? Transition { get; set; }
-    [Parameter] public JsonElement? Visible { get; set; }
-    [Parameter] public double? MinPageRatio { get; set; }
-    [Parameter] public string? AvoidFooter { get; set; }
-    [Parameter] public double? FooterOffsetPx { get; set; }
-    [Parameter] public string? FooterBehavior { get; set; }
-    [Parameter] public string? ShowIn { get; set; }
-    [Parameter] public bool? ShowOnJump { get; set; }
-    [Parameter] public string? ViewportMode { get; set; }
-    [Parameter] public string? ScrollBehavior { get; set; }
-    [Parameter] public double? DurationMs { get; set; }
-    [Parameter] public string? Easing { get; set; }
-    [Parameter] public bool? AdaptiveDuration { get; set; }
-    [Parameter] public double? SpeedPxPerMs { get; set; }
-    [Parameter] public double? MinDurationMs { get; set; }
-    [Parameter] public double? MaxDurationMs { get; set; }
-    [Parameter] public bool? Interruptible { get; set; }
-    [Parameter] public JsonElement? Target { get; set; }
-    [Parameter] public double? OffsetPx { get; set; }
-    [Parameter] public string? FocusTarget { get; set; }
-    [Parameter] public string? HashMode { get; set; }
-    [Parameter] public string? HashHistory { get; set; }
-    [Parameter] public bool? ScrollAncestors { get; set; }
-    [Parameter] public string? RestoreScroll { get; set; }
-    [Parameter] public string? ScrollDirection { get; set; }
-    [Parameter] public string? DynamicHeight { get; set; }
-    [Parameter] public string? Label { get; set; }
-    [Parameter] public JsonElement? Tone { get; set; }
-    [Parameter] public string? Appearance { get; set; }
-    [Parameter] public string? Size { get; set; }
-    [Parameter] public string? Shape { get; set; }
-    [Parameter] public string? Tooltip { get; set; }
-    [Parameter] public double? TooltipDelayMs { get; set; }
-    [Parameter] public double? Badge { get; set; }
-    [Parameter] public string? BadgeTarget { get; set; }
-    [Parameter] public string? Sections { get; set; }
-    [Parameter] public bool? Confirm { get; set; }
+    [Parameter] public bool? DiagnosticsEnabled { get; set; }
+    [Parameter] public double? LineHeight { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? ColorScale { get; set; }
+    [Parameter] public string? Nonce { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public double? MaxPoints { get; set; }
+    [Parameter] public string? Sampling { get; set; }
+    [Parameter] public double? WindowOffset { get; set; }
+    [Parameter] public bool? Animated { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public string? EmptyMessage { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public string? InvalidMessage { get; set; }
+    [Parameter] public bool? Partial { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public string? FixedLocale { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public JsonElement? FocusReturn { get; set; }
     [Parameter] public string? ConfirmMessage { get; set; }
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? Loading { get; set; }
@@ -102,28 +68,62 @@ public partial class WarBackToTop : IAsyncDisposable
     [Parameter] public bool? Abbreviate { get; set; }
     [Parameter] public double? MaxChars { get; set; }
     [Parameter] public string? WritingMode { get; set; }
-    [Parameter] public double? LineHeight { get; set; }
-    [Parameter] public string? Theme { get; set; }
-    [Parameter] public string? Density { get; set; }
-    [Parameter] public string? ColorScale { get; set; }
-    [Parameter] public string? Nonce { get; set; }
-    [Parameter] public double? RenderBudget { get; set; }
-    [Parameter] public double? MaxPoints { get; set; }
-    [Parameter] public string? Sampling { get; set; }
-    [Parameter] public double? WindowOffset { get; set; }
-    [Parameter] public bool? Animated { get; set; }
-    [Parameter] public bool? LazyParts { get; set; }
-    [Parameter] public bool? Lazy { get; set; }
-    [Parameter] public string? EmptyMessage { get; set; }
-    [Parameter] public bool? Invalid { get; set; }
-    [Parameter] public string? InvalidMessage { get; set; }
-    [Parameter] public bool? Partial { get; set; }
-    [Parameter] public string? ResizeMode { get; set; }
-    [Parameter] public double? MinSize { get; set; }
-    [Parameter] public string? FixedLocale { get; set; }
-    [Parameter] public bool? DiagnosticsEnabled { get; set; }
-    [Parameter] public JsonElement? Clock { get; set; }
-    [Parameter] public JsonElement? FocusReturn { get; set; }
+    [Parameter] public JsonElement? Position { get; set; }
+    [Parameter] public JsonElement? Offset { get; set; }
+    [Parameter] public string? Avoid { get; set; }
+    [Parameter] public string? Mode { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public bool? ShowLabel { get; set; }
+    [Parameter] public bool? ExpandOnHover { get; set; }
+    [Parameter] public bool? Progress { get; set; }
+    [Parameter] public bool? ShowPercent { get; set; }
+    [Parameter] public bool? AnnounceMilestones { get; set; }
+    [Parameter] public bool? SafeArea { get; set; }
+    [Parameter] public JsonElement? ZIndex { get; set; }
+    [Parameter] public double? Elevation { get; set; }
+    [Parameter] public JsonElement? Responsive { get; set; }
+    [Parameter] public string? RestoreScroll { get; set; }
+    [Parameter] public string? ScrollDirection { get; set; }
+    [Parameter] public string? DynamicHeight { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public JsonElement? Tone { get; set; }
+    [Parameter] public string? Appearance { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Shape { get; set; }
+    [Parameter] public string? Tooltip { get; set; }
+    [Parameter] public double? TooltipDelayMs { get; set; }
+    [Parameter] public double? Badge { get; set; }
+    [Parameter] public string? BadgeTarget { get; set; }
+    [Parameter] public string? Sections { get; set; }
+    [Parameter] public bool? Confirm { get; set; }
+    [Parameter] public JsonElement? Container { get; set; }
+    [Parameter] public JsonElement? Threshold { get; set; }
+    [Parameter] public bool? ShowOnUp { get; set; }
+    [Parameter] public double? UpTolerancePx { get; set; }
+    [Parameter] public double? DelayMs { get; set; }
+    [Parameter] public string? Transition { get; set; }
+    [Parameter] public JsonElement? Visible { get; set; }
+    [Parameter] public double? MinPageRatio { get; set; }
+    [Parameter] public string? AvoidFooter { get; set; }
+    [Parameter] public double? FooterOffsetPx { get; set; }
+    [Parameter] public string? FooterBehavior { get; set; }
+    [Parameter] public string? ShowIn { get; set; }
+    [Parameter] public bool? ShowOnJump { get; set; }
+    [Parameter] public string? ViewportMode { get; set; }
+    [Parameter] public string? ScrollBehavior { get; set; }
+    [Parameter] public double? DurationMs { get; set; }
+    [Parameter] public string? Easing { get; set; }
+    [Parameter] public bool? AdaptiveDuration { get; set; }
+    [Parameter] public double? SpeedPxPerMs { get; set; }
+    [Parameter] public double? MinDurationMs { get; set; }
+    [Parameter] public double? MaxDurationMs { get; set; }
+    [Parameter] public bool? Interruptible { get; set; }
+    [Parameter] public JsonElement? Target { get; set; }
+    [Parameter] public double? OffsetPx { get; set; }
+    [Parameter] public string? FocusTarget { get; set; }
+    [Parameter] public string? HashMode { get; set; }
+    [Parameter] public string? HashHistory { get; set; }
+    [Parameter] public bool? ScrollAncestors { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBackToTopError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBackToTopDiagnostics { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLocaleChange { get; set; }
@@ -142,6 +142,49 @@ public partial class WarBackToTop : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["diagnostics-enabled"] = DiagnosticsEnabled,
+        ["line-height"] = LineHeight,
+        ["theme"] = Theme,
+        ["density"] = Density,
+        ["color-scale"] = ColorScale,
+        ["nonce"] = Nonce,
+        ["render-budget"] = RenderBudget,
+        ["max-points"] = MaxPoints,
+        ["sampling"] = Sampling,
+        ["window-offset"] = WindowOffset,
+        ["animated"] = Animated,
+        ["lazy-parts"] = LazyParts,
+        ["lazy"] = Lazy,
+        ["empty-message"] = EmptyMessage,
+        ["invalid"] = Invalid,
+        ["invalid-message"] = InvalidMessage,
+        ["partial"] = Partial,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["fixed-locale"] = FixedLocale,
+        ["confirm-message"] = ConfirmMessage,
+        ["disabled"] = Disabled,
+        ["loading"] = Loading,
+        ["reset-on-route"] = ResetOnRoute,
+        ["shortcut"] = Shortcut,
+        ["print-hidden"] = PrintHidden,
+        ["text-alternative"] = TextAlternative,
+        ["announce-level"] = AnnounceLevel,
+        ["show-on-focus"] = ShowOnFocus,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
+        ["locale"] = Locale,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["numbering-system"] = NumberingSystem,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["bidi"] = Bidi,
+        ["isolate"] = Isolate,
+        ["pseudo-locale"] = PseudoLocale,
+        ["abbreviate"] = Abbreviate,
+        ["max-chars"] = MaxChars,
+        ["writing-mode"] = WritingMode,
         ["avoid"] = Avoid,
         ["mode"] = Mode,
         ["icon"] = Icon,
@@ -152,6 +195,19 @@ public partial class WarBackToTop : IAsyncDisposable
         ["announce-milestones"] = AnnounceMilestones,
         ["safe-area"] = SafeArea,
         ["elevation"] = Elevation,
+        ["restore-scroll"] = RestoreScroll,
+        ["scroll-direction"] = ScrollDirection,
+        ["dynamic-height"] = DynamicHeight,
+        ["label"] = Label,
+        ["appearance"] = Appearance,
+        ["size"] = Size,
+        ["shape"] = Shape,
+        ["tooltip"] = Tooltip,
+        ["tooltip-delay-ms"] = TooltipDelayMs,
+        ["badge"] = Badge,
+        ["badge-target"] = BadgeTarget,
+        ["sections"] = Sections,
+        ["confirm"] = Confirm,
         ["show-on-up"] = ShowOnUp,
         ["up-tolerance-px"] = UpTolerancePx,
         ["delay-ms"] = DelayMs,
@@ -176,62 +232,6 @@ public partial class WarBackToTop : IAsyncDisposable
         ["hash-mode"] = HashMode,
         ["hash-history"] = HashHistory,
         ["scroll-ancestors"] = ScrollAncestors,
-        ["restore-scroll"] = RestoreScroll,
-        ["scroll-direction"] = ScrollDirection,
-        ["dynamic-height"] = DynamicHeight,
-        ["label"] = Label,
-        ["appearance"] = Appearance,
-        ["size"] = Size,
-        ["shape"] = Shape,
-        ["tooltip"] = Tooltip,
-        ["tooltip-delay-ms"] = TooltipDelayMs,
-        ["badge"] = Badge,
-        ["badge-target"] = BadgeTarget,
-        ["sections"] = Sections,
-        ["confirm"] = Confirm,
-        ["confirm-message"] = ConfirmMessage,
-        ["disabled"] = Disabled,
-        ["loading"] = Loading,
-        ["reset-on-route"] = ResetOnRoute,
-        ["shortcut"] = Shortcut,
-        ["print-hidden"] = PrintHidden,
-        ["text-alternative"] = TextAlternative,
-        ["announce-level"] = AnnounceLevel,
-        ["show-on-focus"] = ShowOnFocus,
-        ["motion"] = Motion,
-        ["touch-targets"] = TouchTargets,
-        ["locale"] = Locale,
-        ["calendar"] = Calendar,
-        ["time-zone"] = TimeZone,
-        ["numbering-system"] = NumberingSystem,
-        ["currency"] = Currency,
-        ["unit"] = Unit,
-        ["bidi"] = Bidi,
-        ["isolate"] = Isolate,
-        ["pseudo-locale"] = PseudoLocale,
-        ["abbreviate"] = Abbreviate,
-        ["max-chars"] = MaxChars,
-        ["writing-mode"] = WritingMode,
-        ["line-height"] = LineHeight,
-        ["theme"] = Theme,
-        ["density"] = Density,
-        ["color-scale"] = ColorScale,
-        ["nonce"] = Nonce,
-        ["render-budget"] = RenderBudget,
-        ["max-points"] = MaxPoints,
-        ["sampling"] = Sampling,
-        ["window-offset"] = WindowOffset,
-        ["animated"] = Animated,
-        ["lazy-parts"] = LazyParts,
-        ["lazy"] = Lazy,
-        ["empty-message"] = EmptyMessage,
-        ["invalid"] = Invalid,
-        ["invalid-message"] = InvalidMessage,
-        ["partial"] = Partial,
-        ["resize-mode"] = ResizeMode,
-        ["min-size"] = MinSize,
-        ["fixed-locale"] = FixedLocale,
-        ["diagnostics-enabled"] = DiagnosticsEnabled,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -258,62 +258,28 @@ public partial class WarBackToTop : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["position"] = Position,
-            ["offset"] = Offset,
-            ["avoid"] = Avoid,
-            ["mode"] = Mode,
-            ["icon"] = Icon,
-            ["showLabel"] = ShowLabel,
-            ["expandOnHover"] = ExpandOnHover,
-            ["progress"] = Progress,
-            ["showPercent"] = ShowPercent,
-            ["announceMilestones"] = AnnounceMilestones,
-            ["safeArea"] = SafeArea,
-            ["zIndex"] = ZIndex,
-            ["elevation"] = Elevation,
-            ["responsive"] = Responsive,
-            ["container"] = Container,
-            ["threshold"] = Threshold,
-            ["showOnUp"] = ShowOnUp,
-            ["upTolerancePx"] = UpTolerancePx,
-            ["delayMs"] = DelayMs,
-            ["transition"] = Transition,
-            ["visible"] = Visible,
-            ["minPageRatio"] = MinPageRatio,
-            ["avoidFooter"] = AvoidFooter,
-            ["footerOffsetPx"] = FooterOffsetPx,
-            ["footerBehavior"] = FooterBehavior,
-            ["showIn"] = ShowIn,
-            ["showOnJump"] = ShowOnJump,
-            ["viewportMode"] = ViewportMode,
-            ["scrollBehavior"] = ScrollBehavior,
-            ["durationMs"] = DurationMs,
-            ["easing"] = Easing,
-            ["adaptiveDuration"] = AdaptiveDuration,
-            ["speedPxPerMs"] = SpeedPxPerMs,
-            ["minDurationMs"] = MinDurationMs,
-            ["maxDurationMs"] = MaxDurationMs,
-            ["interruptible"] = Interruptible,
-            ["target"] = Target,
-            ["offsetPx"] = OffsetPx,
-            ["focusTarget"] = FocusTarget,
-            ["hashMode"] = HashMode,
-            ["hashHistory"] = HashHistory,
-            ["scrollAncestors"] = ScrollAncestors,
-            ["restoreScroll"] = RestoreScroll,
-            ["scrollDirection"] = ScrollDirection,
-            ["dynamicHeight"] = DynamicHeight,
-            ["label"] = Label,
-            ["tone"] = Tone,
-            ["appearance"] = Appearance,
-            ["size"] = Size,
-            ["shape"] = Shape,
-            ["tooltip"] = Tooltip,
-            ["tooltipDelayMs"] = TooltipDelayMs,
-            ["badge"] = Badge,
-            ["badgeTarget"] = BadgeTarget,
-            ["sections"] = Sections,
-            ["confirm"] = Confirm,
+            ["diagnosticsEnabled"] = DiagnosticsEnabled,
+            ["lineHeight"] = LineHeight,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["colorScale"] = ColorScale,
+            ["nonce"] = Nonce,
+            ["renderBudget"] = RenderBudget,
+            ["maxPoints"] = MaxPoints,
+            ["sampling"] = Sampling,
+            ["windowOffset"] = WindowOffset,
+            ["animated"] = Animated,
+            ["lazyParts"] = LazyParts,
+            ["lazy"] = Lazy,
+            ["emptyMessage"] = EmptyMessage,
+            ["invalid"] = Invalid,
+            ["invalidMessage"] = InvalidMessage,
+            ["partial"] = Partial,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["fixedLocale"] = FixedLocale,
+            ["clock"] = Clock,
+            ["focusReturn"] = FocusReturn,
             ["confirmMessage"] = ConfirmMessage,
             ["disabled"] = Disabled,
             ["loading"] = Loading,
@@ -342,28 +308,62 @@ public partial class WarBackToTop : IAsyncDisposable
             ["abbreviate"] = Abbreviate,
             ["maxChars"] = MaxChars,
             ["writingMode"] = WritingMode,
-            ["lineHeight"] = LineHeight,
-            ["theme"] = Theme,
-            ["density"] = Density,
-            ["colorScale"] = ColorScale,
-            ["nonce"] = Nonce,
-            ["renderBudget"] = RenderBudget,
-            ["maxPoints"] = MaxPoints,
-            ["sampling"] = Sampling,
-            ["windowOffset"] = WindowOffset,
-            ["animated"] = Animated,
-            ["lazyParts"] = LazyParts,
-            ["lazy"] = Lazy,
-            ["emptyMessage"] = EmptyMessage,
-            ["invalid"] = Invalid,
-            ["invalidMessage"] = InvalidMessage,
-            ["partial"] = Partial,
-            ["resizeMode"] = ResizeMode,
-            ["minSize"] = MinSize,
-            ["fixedLocale"] = FixedLocale,
-            ["diagnosticsEnabled"] = DiagnosticsEnabled,
-            ["clock"] = Clock,
-            ["focusReturn"] = FocusReturn,
+            ["position"] = Position,
+            ["offset"] = Offset,
+            ["avoid"] = Avoid,
+            ["mode"] = Mode,
+            ["icon"] = Icon,
+            ["showLabel"] = ShowLabel,
+            ["expandOnHover"] = ExpandOnHover,
+            ["progress"] = Progress,
+            ["showPercent"] = ShowPercent,
+            ["announceMilestones"] = AnnounceMilestones,
+            ["safeArea"] = SafeArea,
+            ["zIndex"] = ZIndex,
+            ["elevation"] = Elevation,
+            ["responsive"] = Responsive,
+            ["restoreScroll"] = RestoreScroll,
+            ["scrollDirection"] = ScrollDirection,
+            ["dynamicHeight"] = DynamicHeight,
+            ["label"] = Label,
+            ["tone"] = Tone,
+            ["appearance"] = Appearance,
+            ["size"] = Size,
+            ["shape"] = Shape,
+            ["tooltip"] = Tooltip,
+            ["tooltipDelayMs"] = TooltipDelayMs,
+            ["badge"] = Badge,
+            ["badgeTarget"] = BadgeTarget,
+            ["sections"] = Sections,
+            ["confirm"] = Confirm,
+            ["container"] = Container,
+            ["threshold"] = Threshold,
+            ["showOnUp"] = ShowOnUp,
+            ["upTolerancePx"] = UpTolerancePx,
+            ["delayMs"] = DelayMs,
+            ["transition"] = Transition,
+            ["visible"] = Visible,
+            ["minPageRatio"] = MinPageRatio,
+            ["avoidFooter"] = AvoidFooter,
+            ["footerOffsetPx"] = FooterOffsetPx,
+            ["footerBehavior"] = FooterBehavior,
+            ["showIn"] = ShowIn,
+            ["showOnJump"] = ShowOnJump,
+            ["viewportMode"] = ViewportMode,
+            ["scrollBehavior"] = ScrollBehavior,
+            ["durationMs"] = DurationMs,
+            ["easing"] = Easing,
+            ["adaptiveDuration"] = AdaptiveDuration,
+            ["speedPxPerMs"] = SpeedPxPerMs,
+            ["minDurationMs"] = MinDurationMs,
+            ["maxDurationMs"] = MaxDurationMs,
+            ["interruptible"] = Interruptible,
+            ["target"] = Target,
+            ["offsetPx"] = OffsetPx,
+            ["focusTarget"] = FocusTarget,
+            ["hashMode"] = HashMode,
+            ["hashHistory"] = HashHistory,
+            ["scrollAncestors"] = ScrollAncestors,
         });
     }
 

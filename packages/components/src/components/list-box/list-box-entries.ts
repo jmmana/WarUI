@@ -40,9 +40,9 @@ export function groupOf(host: ListBoxHost, entry: WarListBoxEntry): string {
   return host.groupField ? readText(entry.item, host.groupField) : '';
 }
 
-/** Computes shown for WarListBox. */
-export function shown(host: ListBoxHost): WarListBoxEntry[] {
-  let list = host.entries;
+/** Returns the entries that match the query, or the visible rows of the expanded tree when there is none. */
+function getQueryMatches(host: ListBoxHost, source: WarListBoxEntry[]): WarListBoxEntry[] {
+  let list = source;
   const expanded = new Set(host.expandedKeys ?? []);
   const query = host.findMode || host.loadItems ? '' : host.query;
   if (query) {
@@ -71,6 +71,12 @@ export function shown(host: ListBoxHost): WarListBoxEntry[] {
       return true;
     });
   }
+  return list;
+}
+
+/** Returns the entries that match every active facet. */
+function getFacetMatches(host: ListBoxHost, source: WarListBoxEntry[]): WarListBoxEntry[] {
+  let list = source;
   for (const key of host.facetsOn) {
     const at = key.indexOf('=');
     const field = key.slice(0, at);
@@ -79,28 +85,38 @@ export function shown(host: ListBoxHost): WarListBoxEntry[] {
       .map((k) => k.slice(at + 1));
     list = list.filter((e) => wanted.includes(readText(e.item, field)));
   }
+  return list;
+}
+
+/** Returns the entries sorted by the comparer or the sort field; folders first for the files preset. */
+function getSortedEntries(host: ListBoxHost, source: WarListBoxEntry[]): WarListBoxEntry[] {
   const sortField =
     host.preset === 'files' && !host.sortBy ? host.textField : host.sortBy;
-  if (host.comparer || sortField) {
-    const collator = new Intl.Collator(host.language, { numeric: true });
-    const direction = host.sortDirection === 'desc' ? -1 : 1;
-    list = [...list].sort((a, b) => {
-      if (host.preset === 'files') {
-        const folders =
-          Number(Boolean(b.item['folder'])) -
-          Number(Boolean(a.item['folder']));
-        if (folders) return folders;
-      }
-      if (host.comparer) return direction * host.comparer(a.item, b.item);
-      return (
-        direction *
-        collator.compare(
-          sortField === host.textField ? a.text : readText(a.item, sortField),
-          sortField === host.textField ? b.text : readText(b.item, sortField),
-        )
-      );
-    });
-  }
+  if (!host.comparer && !sortField) return source;
+  const collator = new Intl.Collator(host.language, { numeric: true });
+  const direction = host.sortDirection === 'desc' ? -1 : 1;
+  return [...source].sort((a, b) => {
+    if (host.preset === 'files') {
+      const folders =
+        Number(Boolean(b.item['folder'])) -
+        Number(Boolean(a.item['folder']));
+      if (folders) return folders;
+    }
+    if (host.comparer) return direction * host.comparer(a.item, b.item);
+    return (
+      direction *
+      collator.compare(
+        sortField === host.textField ? a.text : readText(a.item, sortField),
+        sortField === host.textField ? b.text : readText(b.item, sortField),
+      )
+    );
+  });
+}
+
+/** Computes shown for WarListBox. */
+export function getShownEntries(host: ListBoxHost): WarListBoxEntry[] {
+  let list = getFacetMatches(host, getQueryMatches(host, host.entries));
+  list = getSortedEntries(host, list);
   if (host.pinned?.length || (host.recent && host.recentValues.length)) {
     const weight = (e: WarListBoxEntry) =>
       host.pinned?.includes(e.value)
@@ -114,6 +130,8 @@ export function shown(host: ListBoxHost): WarListBoxEntry[] {
     list = list.slice(0, host.pageSize * host.pages);
   return list;
 }
+
+export { getShownEntries as shown };
 
 /** Executes enabled for WarListBox. */
 export function enabled(host: ListBoxHost, entry: WarListBoxEntry | undefined): boolean {
