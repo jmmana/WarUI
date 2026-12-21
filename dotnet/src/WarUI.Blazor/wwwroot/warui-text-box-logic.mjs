@@ -26,34 +26,42 @@ function n(n, r) {
 	}
 	return r || t.set(n, o), o;
 }
-function r(e, t, r = {}) {
-	let i = n(t, r.tokens), a = 0, o = "", s = "", c = 0, l = r.caretRaw === 0 ? 0 : -1, u = 0;
-	for (let t of e) {
-		let e = a, n = "";
-		for (; e < i.length && i[e]?.literal !== void 0;) n += i[e]?.literal, e++;
-		let d = i[e];
-		for (; d?.optional && d.token && !d.token.test(t);) {
-			let t = d.optional, r = e;
-			for (; i[r]?.optional === t;) r++;
-			for (n = ""; i[r] && i[r]?.literal !== void 0;) n += i[r++]?.literal;
-			e = r, d = i[e];
-		}
-		d?.token ? n && t === n[u] ? u++ : d.token.test(t) ? (o += n + t, s += t, u = 0, a = e + 1, r.caretRaw === Array.from(s).length && (l = o.length)) : c++ : c++;
+function r(e, t, n) {
+	let r = t, i = "";
+	for (; r < e.length && e[r]?.literal !== void 0;) i += e[r]?.literal, r++;
+	let a = e[r];
+	for (; a?.optional && a.token && !a.token.test(n);) {
+		let t = a.optional, n = r;
+		for (; e[n]?.optional === t;) n++;
+		for (i = ""; e[n] && e[n]?.literal !== void 0;) i += e[n++]?.literal;
+		r = n, a = e[r];
 	}
 	return {
-		display: o,
-		raw: s,
-		complete: !i.slice(a).some((e) => e.token && !e.optional),
-		rejected: c,
-		caret: l < 0 ? o.length : l
+		target: r,
+		literals: i,
+		slot: a
 	};
 }
-function i(e, t, r = "_", i) {
+function i(e, t, i = {}) {
+	let a = n(t, i.tokens), o = 0, s = "", c = "", l = 0, u = i.caretRaw === 0 ? 0 : -1, d = 0;
+	for (let t of e) {
+		let { target: e, literals: n, slot: f } = r(a, o, t);
+		f?.token ? n && t === n[d] ? d++ : f.token.test(t) ? (s += n + t, c += t, d = 0, o = e + 1, i.caretRaw === Array.from(c).length && (u = s.length)) : l++ : l++;
+	}
+	return {
+		display: s,
+		raw: c,
+		complete: !a.slice(o).some((e) => e.token && !e.optional),
+		rejected: l,
+		caret: u < 0 ? s.length : u
+	};
+}
+function a(e, t, r = "_", i) {
 	let a = 0, o = "";
 	for (let s of n(e, i)) s.optional || (s.token && a++, a <= t && s.token || (o += s.token ? r : s.literal ?? ""));
 	return o;
 }
-function a(e, t) {
+function o(e, t) {
 	let n;
 	try {
 		n = RegExp(`^(?:${t})$`, "u");
@@ -62,16 +70,16 @@ function a(e, t) {
 	}
 	return Array.from(e).filter((e) => n.test(e)).join("");
 }
-function o(e, t) {
+function s(e, t) {
 	return t === "upper" ? e.toLocaleUpperCase() : t === "lower" ? e.toLocaleLowerCase() : e;
 }
-function s(e, t) {
+function c(e, t) {
 	return t === "word" ? Array.from(new Intl.Segmenter(void 0, { granularity: "word" }).segment(e)).filter((e) => e.isWordLike).length : t === "byte" ? new TextEncoder().encode(e).length : t === "utf16" ? e.length : t === "codepoint" ? Array.from(e).length : Array.from(new Intl.Segmenter().segment(e)).length;
 }
-function c(e) {
+function l(e) {
 	return e.replace(/\r\n?/g, "\n");
 }
-function l(e, t) {
+function u(e, t) {
 	return t === void 0 ? "ok" : e > t ? "over" : e >= t * .9 ? "warning" : "ok";
 }
-export { i as a, a as i, s as n, c as o, l as r, o as s, r as t };
+export { a, o as i, c as n, l as o, u as r, s, i as t };
