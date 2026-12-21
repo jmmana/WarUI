@@ -43,12 +43,12 @@ function renderTreeRow(
   active: any,
   query: string,
 ) {
-  const row = host.treeByOption.get(option.id);
+  const row: Row | undefined = host.treeByOption.get(option.id);
   if (!row) return nothing;
   const siblings = row.node.parent?.children ?? host.tree?.nodes ?? [];
   const isActive = active?.id === option.id;
-  const state = host.multiple ? host.checkState(row) : 'none';
-  const label = row.node.label;
+  const state: string = host.multiple ? host.checkState(row) : 'none';
+  const label: string = row.node.label;
   const at = query ? label.toLowerCase().indexOf(query) : -1;
   return html`<div
     part=${`option${isActive ? ' option-active' : ''}${row.matched ? ' option-matched' : ''}`}
@@ -79,7 +79,7 @@ function renderTreeRow(
 
 /** Renders the visible results as a tree of treeitems. */
 export function render(host: Host, results: any, active: any) {
-  const query = host.typed ? host.inputValue.trim().toLowerCase() : '';
+  const query: string = host.typed ? host.inputValue.trim().toLowerCase() : '';
   return results.map((option: Row) =>
     renderTreeRow(host, option, results, active, query),
   );
