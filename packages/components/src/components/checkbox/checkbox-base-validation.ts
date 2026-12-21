@@ -92,6 +92,7 @@ export abstract class CheckboxBaseValidation extends CheckboxBaseState {
     });
   }
 
+  /** Returns the first error message in priority order, or the required message when unchecked. @exception default-path */
   private currentErrorMessage(): string {
     const host = getCheckboxHost(this);
     if (host.serverError) return host.serverError;
@@ -103,6 +104,7 @@ export abstract class CheckboxBaseValidation extends CheckboxBaseState {
       : '';
   }
 
+  /** Computes whether the value is missing or a custom error is set. @exception default-path */
   private computeValidity(): {
     valid: boolean;
     valueMissing: boolean;
@@ -120,6 +122,7 @@ export abstract class CheckboxBaseValidation extends CheckboxBaseState {
     return { valid: !valueMissing && !customError, valueMissing, customError };
   }
 
+  /** Pushes the validity state and message to the form internals. @exception default-path */
   private syncValidity(): void {
     const host = getCheckboxHost(this);
     const validity = this.computeValidity();
@@ -144,6 +147,7 @@ export abstract class CheckboxBaseValidation extends CheckboxBaseState {
     host.invalid = !this.computeValidity().valid;
   }
 
+  /** Returns the error to show, hiding it until the validate-on trigger has happened. @exception default-path */
   private displayedErrorMessage(): string {
     const host = getCheckboxHost(this);
     if (host.error || host.errorMessage || host.serverError)

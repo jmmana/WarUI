@@ -45,3 +45,11 @@ export const ICON_PATHS: Readonly<Record<WarResultPageStatus, string>> = {
   warning: 'M12 7v6M12 16.5v.5',
   info: 'M12 11v6M12 7v.5',
 };
+
+/**
+ * Reads the `show-icon` attribute: only the text `false` hides the icon.
+ * @exception define-time: the browser reads attributes synchronously when the element upgrades, before any lazy module can download.
+ */
+export function parseShowIcon(value: string | null): boolean {
+  return value !== 'false';
+}

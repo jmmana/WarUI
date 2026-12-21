@@ -3,6 +3,9 @@ import { key, api, all, any, not, kind } from './purposes-matchers.mjs';
 
 export const FORM_INTL_PURPOSES = [
   // ---------- form ----------
+  { id: 'form/parse-show-icon', area: 'form', name: 'parseShowIcon',
+    label: 'Attribute converter of result-page show-icon: only the exact text "false" hides the icon; near defaultTrueConverter (base/converters.ts) but without trim or case folding and without toAttribute, so it stays a one-line function in the page that uses it (war-result-page)',
+    match: key(/^parse-show-icon$/) },
   { id: 'form/sync-form-value', area: 'form', name: 'syncFormValue',
     label: 'Writes the control value (and often its validity) to the owning form through ElementInternals.setFormValue',
     match: api(/form:setFormValue/) },
