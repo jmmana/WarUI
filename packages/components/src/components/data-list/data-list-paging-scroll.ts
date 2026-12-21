@@ -3,6 +3,7 @@ import type { DataListHost } from './data-list-host.js';
 import type { WarDataListScrollOptions,WarDataListScrollState } from './paging.js';
 import { clampPage,pageCount,pageForFirstItem,parseScrollState,rangeSummary } from './paging.js';
 import type { WarDataListKey } from './types.js';
+import { persistPaging } from './data-list-scroll-grouping-persist.js';
 
 /** Executes getPageInfo for WarDataList. */
 export function getPageInfo(host: DataListHost): { page: number; pageSize: number; pageCount: number; total: number; from: number; to: number; } {
@@ -21,7 +22,7 @@ export function getPageInfo(host: DataListHost): { page: number; pageSize: numbe
 }
 
 /** Executes goToPage for WarDataList. */
-export function goToPage(host: DataListHost, page: number): void {
+export function getGoToPage(host: DataListHost, page: number): void {
   if (host.pagingMode !== 'pages') return;
   const info = host.getPageInfo();
   const next = clampPage(page, info.total, info.pageSize);
@@ -32,7 +33,7 @@ export function goToPage(host: DataListHost, page: number): void {
     previousPage: info.page,
     pageSize: info.pageSize,
   });
-  host.persistPaging();
+  persistPaging(host);
   host.dirty = true;
   host.forceAll = true;
   host.requestUpdate();
@@ -62,7 +63,7 @@ export function setPageSize(host: DataListHost, size: number): void {
     previousPageSize: previous,
     page: host.page,
   });
-  host.persistPaging();
+  persistPaging(host);
   host.dirty = true;
   host.forceAll = true;
   host.requestUpdate();

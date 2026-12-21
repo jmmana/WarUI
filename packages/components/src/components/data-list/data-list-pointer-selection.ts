@@ -1,9 +1,11 @@
 import type { DataListHost } from './data-list-host.js';
 import type { Row } from './data-list-types.js';
 import { applyClick } from './selection.js';
+import { getCommitSelection, additive } from './data-list-selection-commit.js';
+import { selectableRow } from './data-list-selection-render.js';
 
 /** Executes onItemClick for WarDataList. */
-export function onItemClick(host: DataListHost, event: MouseEvent, row: Row): void {
+export function handleItemClick(host: DataListHost, event: MouseEvent, row: Row): void {
   if (host.suppressClick) {
     host.suppressClick = false;
     return;
@@ -11,7 +13,7 @@ export function onItemClick(host: DataListHost, event: MouseEvent, row: Row): vo
   if (host.clickTargetFilter && !host.clickTargetFilter(event.target)) return;
   host.event('itemClick', { item: row.item, key: row.key, event });
   if (host.disabled(row)) return;
-  if (host.itemHref && host.additive(event)) {
+  if (host.itemHref && additive(host, event)) {
     const href = host.itemHref(row.item, row.index);
     if (href) {
       globalThis.open?.(href, '_blank', 'noopener');
@@ -32,11 +34,11 @@ export function onItemClick(host: DataListHost, event: MouseEvent, row: Row): vo
   if (!fromCheckbox && host.checkboxSelection && !host.bodyClickSelects)
     return;
   if (!fromCheckbox && host.selectionMode === 'none') return;
-  host.userSelect(row, event, fromCheckbox && !event.shiftKey);
+  getUserSelect(host, row, event, fromCheckbox && !event.shiftKey);
 }
 
 /** Executes onItemDoubleClick for WarDataList. */
-export function onItemDoubleClick(host: DataListHost, event: MouseEvent, row: Row): void {
+export function handleItemDoubleClick(host: DataListHost, event: MouseEvent, row: Row): void {
   if (host.clickTargetFilter && !host.clickTargetFilter(event.target)) return;
   host.event('itemDoubleClick', { item: row.item, key: row.key, event });
   if (host.editable && host.editTrigger === 'dblclick')
@@ -50,11 +52,11 @@ export function onItemDoubleClick(host: DataListHost, event: MouseEvent, row: Ro
       trigger: 'double-click',
     });
   if (host.doubleClickSelects)
-    host.commitSelection([row.key], 'double-click', 'user');
+    getCommitSelection(host, [row.key], 'double-click', 'user');
 }
 
 /** Executes onPointerDown for WarDataList. */
-export function onPointerDown(host: DataListHost, event: PointerEvent, row: Row): void {
+export function handlePointerDown(host: DataListHost, event: PointerEvent, row: Row): void {
   host.lastPointer = event.pointerType || 'mouse';
   if (host.disabled(row)) return;
   if (host.press) clearTimeout(host.press.timer);
@@ -78,7 +80,7 @@ export function onPointerDown(host: DataListHost, event: PointerEvent, row: Row)
             host.event('touchSelectionModeChange', { active: true });
           }
           if (!host.isSelected(key))
-            host.commitSelection(
+            getCommitSelection(host, 
               [...host.selectedKeys, key],
               'long-press',
               'user',
@@ -122,8 +124,8 @@ export function onPointerMove(host: DataListHost, event: PointerEvent): void {
 }
 
 /** Executes userSelect for WarDataList. */
-export function userSelect(host: DataListHost, row: Row, event: MouseEvent | KeyboardEvent, forceToggle = false,): void {
-  if (!host.selectableRow(row)) return;
+export function getUserSelect(host: DataListHost, row: Row, event: MouseEvent | KeyboardEvent, forceToggle = false,): void {
+  if (!selectableRow(host, row)) return;
   const touch = host.lastPointer === 'touch' || host.lastPointer === 'pen';
   const behavior =
     forceToggle || host.touchSelection || (touch && host.autoToggleOnTouch)
@@ -138,10 +140,10 @@ export function userSelect(host: DataListHost, row: Row, event: MouseEvent | Key
     anchor: host.anchorKey,
     mode: host.selectionMode === 'single' ? 'single' : 'multiple',
     behavior,
-    modifiers: { shift: event.shiftKey, additive: host.additive(event) },
+    modifiers: { shift: event.shiftKey, additive: additive(host, event) },
     allowDeselect: host.allowDeselect,
     rangeSelection: host.rangeSelection,
-    selectable: (key) => host.selectableRow(host.byKey.get(key)!),
+    selectable: (key) => selectableRow(host, host.byKey.get(key)!),
   });
   host.anchorKey = result.anchor;
   if (host.allMode) {
@@ -149,7 +151,7 @@ export function userSelect(host: DataListHost, row: Row, event: MouseEvent | Key
       if (result.reason === 'toggle') host.exceptions.add(row.key);
     } else host.exceptions.delete(row.key);
   }
-  host.commitSelection(result.keys, result.reason, 'user');
+  getCommitSelection(host, result.keys, result.reason, 'user');
   if (host.touchSelection && host.selectedKeys.length === 0)
     host.exitTouchSelection();
 }

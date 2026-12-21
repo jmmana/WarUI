@@ -4,11 +4,13 @@ import type { DataListHost } from './data-list-host.js';
 import type { Row } from './data-list-types.js';
 import { autoScrollDelta,evaluateDrop,moveInArray } from './editing.js';
 import type { WarDataListKey } from './types.js';
+import { historyEnabled } from './data-list-editing-validation.js';
+import { itemKeyOf, applyList } from './data-list-keyboard-focus.js';
 
 /** Executes moveItem for WarDataList. */
-export function moveItem(host: DataListHost, key: WarDataListKey, toIndex: number): boolean {
+export function getMoveItem(host: DataListHost, key: WarDataListKey, toIndex: number): boolean {
   const list = host.current();
-  const from = list.findIndex((item, i) => host.itemKeyOf(item, i) === key);
+  const from = list.findIndex((item, i) => itemKeyOf(host, item, i) === key);
   if (from < 0) return false;
   const to = Math.min(Math.max(0, toIndex), list.length - 1);
   if (to === from) return false;
@@ -27,7 +29,7 @@ export function moveItem(host: DataListHost, key: WarDataListKey, toIndex: numbe
     });
     return false;
   }
-  host.applyList(moveInArray(list, from, to), 'Move item', {
+  applyList(host, moveInArray(list, from, to), 'Move item', {
     type: 'move',
     key,
     item: list[from],
@@ -41,15 +43,15 @@ export function moveItem(host: DataListHost, key: WarDataListKey, toIndex: numbe
 }
 
 /** Executes editorKeys for WarDataList. */
-export function editorKeys(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
+export function getEditorKeys(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
   const mod = event.ctrlKey || event.metaKey;
-  if (host.historyEnabled && mod && event.key.toLowerCase() === 'z') {
+  if (historyEnabled(host) && mod && event.key.toLowerCase() === 'z') {
     event.preventDefault();
     if (event.shiftKey) host.redo();
     else host.undo();
     return true;
   }
-  if (host.historyEnabled && mod && event.key.toLowerCase() === 'y') {
+  if (historyEnabled(host) && mod && event.key.toLowerCase() === 'y') {
     event.preventDefault();
     host.redo();
     return true;
@@ -146,9 +148,9 @@ export function moveSelected(host: DataListHost): number {
 }
 
 /** Executes moveAll for WarDataList. */
-export function moveAll(host: DataListHost): number {
+export function getMoveAll(host: DataListHost): number {
   return host.moveToPair(
-    host.current().map((item, i) => host.itemKeyOf(item, i)),
+    host.current().map((item, i) => itemKeyOf(host, item, i)),
   );
 }
 

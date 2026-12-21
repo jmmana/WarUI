@@ -1,8 +1,10 @@
 import type { PropertyValues } from 'lit';
 import { willUpdateData } from './data-view-will-update-data.js';
-import { willUpdateLayout } from './data-view-will-update-layout.js';
+import { getWillUpdateLayout } from './data-view-will-update-layout.js';
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataView } from './war-data-view.js';
+import { scheduleMasonry, syncStrip, setLoadState } from './data-view-masonry-strip-index.js';
+import { syncResponsiveObserver } from './data-view-responsive-templates.js';
 
 /** Executes willUpdate for WarDataView. */
 export function willUpdate(host: DataViewHost, changes: PropertyValues<WarDataView>): void {
@@ -40,7 +42,7 @@ export function willUpdate(host: DataViewHost, changes: PropertyValues<WarDataVi
       changes.has('keyFn')) &&
     (host.state === 'loaded' || host.state === 'empty')
   )
-    host.setLoadState(host.itemCount ? 'loaded' : 'empty', 'filter');
+    setLoadState(host, host.itemCount ? 'loaded' : 'empty', 'filter');
   if (
     changes.has('autoLoad') &&
     host.autoLoad &&
@@ -54,12 +56,12 @@ export function willUpdate(host: DataViewHost, changes: PropertyValues<WarDataVi
 
 /** Applies will update layout for willUpdate. */
 function applyWillUpdateLayout(host: DataViewHost, changes: PropertyValues<WarDataView>) {
-  willUpdateLayout(host, changes);
+  getWillUpdateLayout(host, changes);
   if (changes.has('responsiveMode') ||
     changes.has('minItemWidth') ||
     changes.has('maxColumns')) {
     host.lastResponsiveWidth = -1;
-    host.syncResponsiveObserver();
+    syncResponsiveObserver(host);
     host.updateResponsiveColumns();
   }
   if (changes.has('stripItemWidth'))
@@ -79,13 +81,13 @@ function applyWillUpdateLayout(host: DataViewHost, changes: PropertyValues<WarDa
     changes.has('data') ||
     changes.has('gridColumns') ||
     changes.has('masonryOrder'))
-    host.scheduleMasonry();
+    scheduleMasonry(host);
   if (changes.has('layoutModes') &&
     host.layoutModes.length &&
     !host.layoutModes.includes(host.layout))
     host.setLayout(host.layoutModes[0]!);
   if (changes.has('layout') || changes.has('data'))
-    void host.updateComplete.then(() => host.syncStrip());
+    void host.updateComplete.then(() => syncStrip(host));
   if (changes.has('gridColumns'))
     host.style.setProperty(
       '--war-data-view-columns',

@@ -5,6 +5,10 @@ import { renderAnnouncers,renderLayoutToggle,renderLoadFooter,renderViewportButt
 import { renderGroupedBody,renderMasonryBody,renderPlainBody } from './data-list-render-rows.js';
 import { computeTrackStyle,renderErrorView,resolveEmptyContent,resolveListRole } from './data-list-render-states.js';
 import { getLayoutStrategy } from './layout.js';
+import { handleListScroll } from './data-list-loading-pages.js';
+import { newItemsIndicator } from './data-list-scroll-grouping-persist.js';
+import { renderSelectAll, getSelectionBarTemplate, renderMenu } from './data-list-swipe-checkboxes.js';
+import { skeletons } from './data-list-render-body.js';
 
 type LayoutName = ReturnType<DataListHost['currentLayout']>;
 type RenderState = {
@@ -76,9 +80,9 @@ function renderListElement(host: DataListHost, state: RenderState) {
         aria-activedescendant=${host.focusModel === 'activedescendant' && host.activeKey !== undefined ? `item-${String(host.activeKey)}` : nothing}
         aria-labelledby=${host.headerTemplate ? 'header' : nothing}
         aria-busy=${String(host.dataState === 'loading' || (host.loading && !host.rows.length))}
-        @scroll=${(event: Event) => host.onListScroll(event)}
+        @scroll=${(event: Event) => handleListScroll(host, event)}
       >
-        ${showSkeleton ? html`<div role="status" class="skeletons"><span class="sr-only">Loading</span>${host.skeletons(layout)}</div>` : nothing}
+        ${showSkeleton ? html`<div role="status" class="skeletons"><span class="sr-only">Loading</span>${skeletons(host, layout)}</div>` : nothing}
         ${errored && host.errorPlacement === 'replace' ? errorView : nothing}
         ${errored && host.errorPlacement === 'inline' ? errorView : nothing}
         ${body} ${host.renderFeature('indexbar')}
@@ -96,12 +100,12 @@ function renderScroller(host: DataListHost, state: RenderState) {
       data-sized=${host.sizeMode}
       data-motion=${host.isReducedMotion() ? 'reduce' : 'full'}
       style=${styleMap(host.transitions ? { '--_dur': `${host.transitions.duration ?? 200}ms`, '--_ease': host.transitions.easing ?? 'ease' } : {})}
-      @scroll=${(event: Event) => host.onListScroll(event)}
+      @scroll=${(event: Event) => handleListScroll(host, event)}
     >
       ${host.searchable || host.showSortSelector || host.showActiveFilters || host.facets?.length ? host.renderFeature('toolbar') : nothing}
       ${host.renderFeature('pager', 'top')}
-      ${host.showSelectAllCheckbox ? host.renderSelectAll() : nothing}
-      ${host.selectionBarPosition !== 'bottom' ? host.selectionBarTemplate() : nothing}
+      ${host.showSelectAllCheckbox ? renderSelectAll(host) : nothing}
+      ${host.selectionBarPosition !== 'bottom' ? getSelectionBarTemplate(host) : nothing}
       ${host.headerTemplate ? html`<div class=${`header${host.stickyHeader ? ' sticky' : ''}`} id="header" part="header">${host.headerTemplate(context)}</div>` : nothing}
       ${errored && host.errorPlacement === 'banner' ? errorView : nothing}
       ${renderListElement(host, state)}
@@ -116,9 +120,9 @@ export function render(host: DataListHost) {
     ${renderScroller(host, state)}
     ${renderLoadFooter(host)}
     ${renderViewportButtons(host)}
-    ${host.renderFeature('pager', 'bottom')} ${host.newItemsIndicator()}
-    ${host.selectionBarPosition === 'bottom' ? host.selectionBarTemplate() : nothing}
-    ${host.renderMenu()}
+    ${host.renderFeature('pager', 'bottom')} ${newItemsIndicator(host)}
+    ${host.selectionBarPosition === 'bottom' ? getSelectionBarTemplate(host) : nothing}
+    ${renderMenu(host)}
     ${renderLayoutToggle(host, state.layout)}
     ${renderAnnouncers(host)}`;
 }

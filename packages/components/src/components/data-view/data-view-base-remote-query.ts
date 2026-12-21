@@ -1,40 +1,21 @@
-import { setLoadState, key, reindex, getItemByKey } from './data-view-masonry-strip-index.js';
-import type {
-  WarDataViewLoadState,
-  WarDataViewItem,
-  WarDataViewKey,
-  WarDataViewQuery,
-  WarDataViewDataProvider,
-  WarDataViewRequest,
-  WarDataViewLoadReason,
-  WarDataViewTemplateResult,
-  WarDataViewProvider,
-  WarDataViewError,
-  WarDataViewCallback,
-} from './types.js';
+import { key, getItemByKey } from './data-view-masonry-strip-index.js';
+import type { WarDataViewItem, WarDataViewKey, WarDataViewQuery, WarDataViewLoadReason, WarDataViewProvider, WarDataViewCallback } from './types.js';
 import { getDataViewHost } from './data-view-host.js';
-import { visible, accept, invalidateCache, remoteQuery, callProvider, requery } from './data-view-remote-requery.js';
+import { visible, invalidateCache, remoteQuery, getRequery } from './data-view-remote-requery.js';
 import { willUpdate } from './data-view-will-update.js';
 import type { PropertyValues } from 'lit';
-import { request, start, remoteModule, remoteLoaded, fail, cancel, detachSource, notifyChanged, setItemField, batchUpdates } from './data-view-remote-mutations.js';
+import { handleRequest, openSrc, closeSrc, notifyChanged, setItemField, batchUpdates } from './data-view-remote-mutations.js';
 import { refresh, loadFacetOptions, retryQuery, retry } from './data-view-group-paging-polling.js';
-import { runRequery, grouped } from './data-view-remote-requery.js';
-import { loadGroup, toggleGroup, groupRows, pageCount, hasNextPage, goToPage, nextPage, previousPage, lastPage, pausePolling, resumePolling, polling, clearPoll, schedulePoll, load, reload } from './data-view-group-paging-polling.js';
+import { grouped } from './data-view-remote-requery.js';
+import { loadGroup, toggleGroup, pageCount, hasNextPage, goToPage, nextPage, previousPage, lastPage, togglePolling, handleResumePolling, polling, load, reload } from './data-view-group-paging-polling.js';
 import type { WarDataView } from './war-data-view.js';
 import { DataViewLayoutScrollBase } from './data-view-base-layout-scroll.js';
 
 /** Holds the load state, key index, remote query, grouping, paging, polling and retry handling of the data view. */
 export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
-  protected setLoadState(current: WarDataViewLoadState, reason: string): void {
-    setLoadState(getDataViewHost(this), current, reason);
-  }
 
   protected key(item: WarDataViewItem, index: number): WarDataViewKey {
     return key(getDataViewHost(this), item, index);
-  }
-
-  protected reindex(): void {
-    reindex(getDataViewHost(this));
   }
 
   getItemByKey(key: WarDataViewKey): WarDataViewItem | undefined {
@@ -43,10 +24,6 @@ export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
 
   /** @internal */ visible(): [WarDataViewKey, WarDataViewItem][] {
     return visible(getDataViewHost(this));
-  }
-
-  protected accept(rows: WarDataViewItem[], reason: string): void {
-    accept(getDataViewHost(this), rows, reason);
   }
 
   protected override willUpdate(changes: PropertyValues<WarDataView>): void {
@@ -62,20 +39,9 @@ export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
     return remoteQuery(getDataViewHost(this));
   }
 
-  protected callProvider(
-    provider: WarDataViewDataProvider,
-    request: WarDataViewRequest,
-  ): Promise<WarDataViewItem[]> {
-    return callProvider(getDataViewHost(this), provider, request);
-  }
-
   /** Coalesces same-tick query changes into a single provider request. */
   protected requery(reason: WarDataViewLoadReason, delay = 0): void {
-    requery(getDataViewHost(this), reason, delay);
-  }
-
-  protected runRequery(): void {
-    runRequery(getDataViewHost(this));
+    getRequery(getDataViewHost(this), reason, delay);
   }
 
   get grouped(): boolean {
@@ -89,10 +55,6 @@ export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
 
   toggleGroup(key: string | string[]): void {
     toggleGroup(getDataViewHost(this), key);
-  }
-
-  protected groupRows(): WarDataViewTemplateResult {
-    return groupRows(getDataViewHost(this));
   }
 
   get pageCount(): number | null {
@@ -121,23 +83,15 @@ export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
   }
 
   pausePolling(): void {
-    pausePolling(getDataViewHost(this));
+    togglePolling(getDataViewHost(this));
   }
 
   resumePolling(): void {
-    resumePolling(getDataViewHost(this));
+    handleResumePolling(getDataViewHost(this));
   }
 
   get polling(): boolean {
     return polling(getDataViewHost(this));
-  }
-
-  protected clearPoll(): void {
-    clearPoll(getDataViewHost(this));
-  }
-
-  protected schedulePoll(): void {
-    schedulePoll(getDataViewHost(this));
   }
 
   load(): Promise<void> {
@@ -167,16 +121,7 @@ export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
   }
 
   protected start(refresh: boolean, query: WarDataViewQuery): Promise<void> {
-    return start(getDataViewHost(this), refresh, query);
-  }
-
-  /** Loaded remote-data module (sync once loaded; set by `data` and `dataProvider`). */
-  protected remoteModule(): Promise<typeof import('./features/remote.js')> {
-    return remoteModule(getDataViewHost(this));
-  }
-
-  protected remoteLoaded() {
-    return remoteLoaded(getDataViewHost(this));
+    return openSrc(getDataViewHost(this), refresh, query);
   }
 
   protected request(
@@ -185,19 +130,11 @@ export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
     query: WarDataViewQuery,
     revalidate = false,
   ): Promise<void> {
-    return request(getDataViewHost(this), source, refresh, query, revalidate);
-  }
-
-  protected fail(error: WarDataViewError): void {
-    fail(getDataViewHost(this), error);
+    return handleRequest(getDataViewHost(this), source, refresh, query, revalidate);
   }
 
   cancel(): void {
-    cancel(getDataViewHost(this));
-  }
-
-  protected detachSource(): void {
-    detachSource(getDataViewHost(this));
+    closeSrc(getDataViewHost(this));
   }
 
   notifyChanged(keys: WarDataViewKey | readonly WarDataViewKey[]): void {

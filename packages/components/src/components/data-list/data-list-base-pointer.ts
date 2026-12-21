@@ -5,9 +5,11 @@ import type { Row } from './data-list-types.js';
 import { applyExternalDrop,applyReorderDrop,applyTransferDrop } from './data-list-drop-apply.js';
 import { dropSlot,evaluateDrop,exportItems } from './editing.js';
 import type { WarDataList } from './war-data-list.js';
+import { rowRects, scrollWhileDragging } from './data-list-drag-reorder.js';
+import { itemKeyOf } from './data-list-keyboard-focus.js';
 
 export class DataListBasePointer extends DataListBasePerformanceTheme {
-  private onDragStart(event: DragEvent, row: Row): void {
+  private handleDragStartEvent(event: DragEvent, row: Row): void {
     const host = getDataListHost(this);
     if (!host.reorderable && !host.dragGroup) return;
     if (host.dragHandle && !host.handleDrag) {
@@ -24,7 +26,7 @@ export class DataListBasePointer extends DataListBasePerformanceTheme {
         : [row.key];
     const indexes = keys
       .map((key) =>
-        host.current().findIndex((item, i) => host.itemKeyOf(item, i) === key),
+        host.current().findIndex((item, i) => itemKeyOf(host, item, i) === key),
       )
       .filter((i) => i >= 0);
     host.dragState = {
@@ -57,7 +59,7 @@ export class DataListBasePointer extends DataListBasePerformanceTheme {
     this.requestUpdate();
   }
 
-  private onDragOver(event: DragEvent): void {
+  private handleDragOverEvent(event: DragEvent): void {
     const host = getDataListHost(this);
     const session = DATA_LIST_DRAG.session;
     const external = !session && host.acceptExternal;
@@ -68,7 +70,7 @@ export class DataListBasePointer extends DataListBasePerformanceTheme {
       !(host.dragGroup && session.group === host.dragGroup)
     )
       return;
-    const slot = dropSlot(event.clientY, host.rowRects());
+    const slot = dropSlot(event.clientY, rowRects(host));
     const index = slot?.index ?? 0;
     const items = session
       ? session.from.map((i) => getDataListHost(session.source).current()[i])
@@ -99,7 +101,7 @@ export class DataListBasePointer extends DataListBasePerformanceTheme {
           session?.source === (this as unknown as WarDataList) ? 'move' : host.dropEffect;
     }
     host.event('dragOver', { index, allowed: verdict.allowed });
-    if (host.autoScroll) host.scrollWhileDragging(event.clientY);
+    if (host.autoScroll) scrollWhileDragging(host, event.clientY);
     this.requestUpdate();
   }
 

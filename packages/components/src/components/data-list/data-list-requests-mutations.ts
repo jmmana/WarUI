@@ -1,14 +1,16 @@
 import type { DataListHost } from './data-list-host.js';
 import type { RequestRun } from './data-list-types.js';
 import type { WarDataListKey,WarDataListMutation,WarDataListMutationResult,WarDataListProvider,WarDataListRequest,WarDataListResponse } from './types.js';
+import { handleSetItems } from './data-list-items-source.js';
+import { setMode } from './data-list-reconcile-mode.js';
 
 /** Executes request for WarDataList. */
-export function request(host: DataListHost, run: RequestRun): WarDataListRequest {
+export function handleRequest(host: DataListHost, run: RequestRun): WarDataListRequest {
   const client =
     run.provider && host.activeMode === 'client' && host.mode !== 'server';
   return {
     start: client ? 0 : run.append ? host.rawItems.length : host.start,
-    count: client ? host.clientCount() : host.pageSize || host.count,
+    count: client ? clientCount(host) : host.pageSize || host.count,
     sort: client ? undefined : host.sort,
     filter: client ? undefined : host.filter,
     cursor: run.append ? host.nextCursor : host.cursor,
@@ -24,15 +26,15 @@ export function clientCount(host: DataListHost): number {
 }
 
 /** Executes decideMode for WarDataList. */
-export function decideMode(host: DataListHost, response: WarDataListResponse, run: RequestRun): boolean {
+export function getDecideMode(host: DataListHost, response: WarDataListResponse, run: RequestRun): boolean {
   if (host.mode !== 'auto' || host.modeSettled) return false;
   host.modeSettled = true;
   const client =
     response.total !== undefined && response.total <= host.autoThreshold;
-  host.setMode(client ? 'client' : 'server', 'auto');
+  setMode(host, client ? 'client' : 'server', 'auto');
   if (client && response.items.length < response.total!) {
     host.total = response.total;
-    host.finish(run);
+    finish(host, run);
     host.load();
     return true;
   }
@@ -47,10 +49,10 @@ export function finish(host: DataListHost, run: RequestRun): void {
 }
 
 /** Executes accept for WarDataList. */
-export function accept(host: DataListHost, value: unknown): void {
+export function getAccept(host: DataListHost, value: unknown): void {
   if (!Array.isArray(value))
     throw new TypeError('WarDataList source must return an array.');
-  host.setItems(value);
+  handleSetItems(host, value);
   host.state('ready');
   if (host.pendingPatches.length) {
     const patches = host.pendingPatches.splice(0);
@@ -98,9 +100,9 @@ export async function cached(host: DataListHost, run: RequestRun, provider: WarD
 }
 
 /** Executes mutate for WarDataList. */
-export function mutate(host: DataListHost, mutation: WarDataListMutation): Promise<WarDataListMutationResult> {
+export function getMutate(host: DataListHost, mutation: WarDataListMutation): Promise<WarDataListMutationResult> {
   const previous = host.mutationQueues.get(mutation.key) ?? Promise.resolve();
-  const run = previous.then(() => host.runMutation(mutation));
+  const run = previous.then(() => handleRunMutation(host, mutation));
   host.mutationQueues.set(mutation.key, run);
   void run.finally(() => {
     if (host.mutationQueues.get(mutation.key) === run)
@@ -131,7 +133,7 @@ function applyOptimisticMutation(host: DataListHost, mutation: WarDataListMutati
 }
 
 /** Reverts an optimistic mutation after its commit failed. */
-function rollbackMutation(
+function getRollbackMutation(
   host: DataListHost,
   mutation: WarDataListMutation,
   index: number,
@@ -142,7 +144,7 @@ function rollbackMutation(
   const { type, key } = mutation;
   host.pendingKeys.delete(key);
   const items = [...host.rawItems];
-  const at = host.indexOfKey(key);
+  const at = indexOfKey(host, key);
   if (type === 'add') {
     if (at >= 0) items.splice(at, 1);
   } else if (type === 'update') {
@@ -151,21 +153,21 @@ function rollbackMutation(
     items.splice(Math.min(index, items.length), 0, before);
     if (wasSelected) host.selectedKeys = [...host.selectedKeys, key];
   }
-  host.setItems(items);
+  handleSetItems(host, items);
   host.announcement = `Could not save, change reverted`;
   host.announcementAt = Date.now();
-  return host.settleMutation({ status: 'rolledBack', type, key, error });
+  return settleMutation(host, { status: 'rolledBack', type, key, error });
 }
 
 /** Executes runMutation for WarDataList. */
-export async function runMutation(host: DataListHost, mutation: WarDataListMutation,): Promise<WarDataListMutationResult> {
+export async function handleRunMutation(host: DataListHost, mutation: WarDataListMutation,): Promise<WarDataListMutationResult> {
   const { type, key } = mutation;
-  const index = host.indexOfKey(key);
+  const index = indexOfKey(host, key);
   const before = index >= 0 ? host.rawItems[index] : undefined;
   const wasSelected = host.selectedKeys.includes(key);
   const next = applyOptimisticMutation(host, mutation, index);
   host.pendingKeys.add(key);
-  host.setItems(next);
+  handleSetItems(host, next);
   host.selectedKeys =
     type === 'remove'
       ? host.selectedKeys.filter((k) => k !== key)
@@ -179,14 +181,14 @@ export async function runMutation(host: DataListHost, mutation: WarDataListMutat
       result !== null &&
       typeof result === 'object'
     ) {
-      const at = host.indexOfKey(key);
+      const at = indexOfKey(host, key);
       const replaced = [...host.rawItems];
       if (at >= 0) replaced[at] = result;
-      host.setItems(replaced);
+      handleSetItems(host, replaced);
     } else host.requestUpdate();
-    return host.settleMutation({ status: 'committed', type, key });
+    return settleMutation(host, { status: 'committed', type, key });
   } catch (error) {
-    return rollbackMutation(host, mutation, index, before, wasSelected, error);
+    return getRollbackMutation(host, mutation, index, before, wasSelected, error);
   }
 }
 

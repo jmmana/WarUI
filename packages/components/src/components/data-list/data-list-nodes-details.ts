@@ -2,6 +2,7 @@ import type { DataListHost } from './data-list-host.js';
 import type { WarDataListTreeNode } from './grouping.js';
 import { allTreeKeys,ancestorsOf,deserializeGrouping,serializeGrouping } from './grouping.js';
 import type { WarDataListKey } from './types.js';
+import { warnGrouping, handleMarkGrouping } from './data-list-scroll-grouping-persist.js';
 
 /** Executes findNode for WarDataList. */
 export function findNode(host: DataListHost, key: WarDataListKey): WarDataListTreeNode | undefined {
@@ -25,44 +26,44 @@ export function isNodeExpanded(host: DataListHost, key: WarDataListKey): boolean
 
 /** Executes toggleNode for WarDataList. */
 export function toggleNode(host: DataListHost, key: WarDataListKey, expanded?: boolean): void {
-  const node = host.findNode(key);
+  const node = findNode(host, key);
   if (!node?.hasChildren) return;
   const next = expanded ?? !host.expandedNodes.has(key);
   if (next === host.expandedNodes.has(key)) return;
   if (next) {
     host.expandedNodes.add(key);
-    if (node.lazy && host.treeLoadChildren) host.loadChildren(key);
+    if (node.lazy && host.treeLoadChildren) loadChildren(host, key);
   } else host.expandedNodes.delete(key);
   host.event('nodeToggle', { key, expanded: next, item: node.item });
-  host.markGrouping();
+  handleMarkGrouping(host);
 }
 
 /** Executes expandAllNodes for WarDataList. */
-export function expandAllNodes(host: DataListHost): void {
+export function getExpandAllNodes(host: DataListHost): void {
   for (const key of allTreeKeys(host.treeRoots ?? []))
     host.expandedNodes.add(key);
-  host.markGrouping();
+  handleMarkGrouping(host);
 }
 
 /** Executes collapseAllNodes for WarDataList. */
-export function collapseAllNodes(host: DataListHost): void {
+export function getCollapseAllNodes(host: DataListHost): void {
   host.expandedNodes.clear();
-  host.markGrouping();
+  handleMarkGrouping(host);
 }
 
 /** Executes revealKey for WarDataList. */
-export function revealKey(host: DataListHost, key: WarDataListKey): boolean {
+export function getRevealKey(host: DataListHost, key: WarDataListKey): boolean {
   const path = ancestorsOf(host.treeRoots ?? [], key);
-  if (!path.length && !host.findNode(key)) return false;
+  if (!path.length && !findNode(host, key)) return false;
   path.forEach((ancestor) => host.expandedNodes.add(ancestor));
-  host.markGrouping();
+  handleMarkGrouping(host);
   void host.updateComplete.then(() => host.scrollToKey(key));
   return true;
 }
 
 /** Executes loadChildren for WarDataList. */
 export function loadChildren(host: DataListHost, key: WarDataListKey, more = false): void {
-  const node = host.findNode(key);
+  const node = findNode(host, key);
   const loader = host.treeLoadChildren;
   if (!node || !loader) return;
   const previous = host.childState.get(key);
@@ -85,7 +86,7 @@ export function loadChildren(host: DataListHost, key: WarDataListKey, more = fal
       );
       host.childState.set(key, { status: 'done', page, hasMore });
       host.event('childrenLoad', { key, count: items.length, page, hasMore });
-      host.markGrouping();
+      handleMarkGrouping(host);
     })
     .catch((error: unknown) => {
       if (controller.signal.aborted) return;
@@ -101,10 +102,10 @@ export function loadChildren(host: DataListHost, key: WarDataListKey, more = fal
 }
 
 /** Executes retryChildren for WarDataList. */
-export function retryChildren(host: DataListHost, key: WarDataListKey): void {
+export function handleRetryChildren(host: DataListHost, key: WarDataListKey): void {
   const state = host.childState.get(key);
   host.childState.delete(key);
-  host.loadChildren(
+  loadChildren(host, 
     key,
     !!state && state.page > 0 && host.loadedChildren.has(key),
   );
@@ -112,7 +113,7 @@ export function retryChildren(host: DataListHost, key: WarDataListKey): void {
 
 /** Executes loadMoreChildren for WarDataList. */
 export function loadMoreChildren(host: DataListHost, key: WarDataListKey): void {
-  host.loadChildren(key, true);
+  loadChildren(host, key, true);
 }
 
 /** Executes isDetailOpen for WarDataList. */
@@ -145,7 +146,7 @@ export function getGroupingState(host: DataListHost): string {
 
 /** Executes setGroupingState for WarDataList. */
 export function setGroupingState(host: DataListHost, state: string): boolean {
-  const parsed = deserializeGrouping(state, (m) => host.warnGrouping(m));
+  const parsed = deserializeGrouping(state, (m) => warnGrouping(host, m));
   if (!parsed) return false;
   if (parsed.groupBy?.length)
     host.groupBy =
@@ -171,10 +172,10 @@ export function groupingStore(host: DataListHost) {
 }
 
 /** Executes persistGrouping for WarDataList. */
-export function persistGrouping(host: DataListHost): void {
+export function setGrouping(host: DataListHost): void {
   if (!host.groupingPersistKey) return;
   try {
-    host.groupingStore()?.setItem(
+    groupingStore(host)?.setItem(
       host.groupingPersistKey,
       host.getGroupingState(),
     );

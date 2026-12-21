@@ -9,6 +9,9 @@ import { html, nothing } from 'lit';
 import { display, toText } from './data-view-constants.js';
 import type { WarDataView } from './war-data-view.js';
 import { dataViewFeatures as F } from './features.js';
+import { notifyGroups, handleRunHooks } from './data-view-virtual-groups-detail.js';
+import { getPlaceCustom, highlighted } from './data-view-persisted-highlight.js';
+import { restoreLayoutFocus } from './data-view-local-mutations.js';
 
 /** Executes callHook for WarDataView. */
 export function callHook(
@@ -23,7 +26,7 @@ export function callHook(
   }
 }
 /** Executes defaultItem for WarDataView. */
-export function defaultItem(
+export function getDefaultItem(
   host: DataViewHost,
   item: WarDataViewItem,
 ): WarDataViewTemplateResult {
@@ -39,10 +42,10 @@ export function defaultItem(
   )
     return html`${Object.values(item).map(display).join(' · ')}`;
   return html`${image ? html`<img part="image" alt="" src=${display(image)} />` : nothing}
-    <span part="title">${host.highlighted(item, 'title', title)}</span>
-    <span part="subtitle">${host.highlighted(item, 'subtitle', subtitle)}</span>
+    <span part="title">${highlighted(host, item, 'title', title)}</span>
+    <span part="subtitle">${highlighted(host, item, 'subtitle', subtitle)}</span>
     <span part="description"
-      >${host.highlighted(item, 'description', description)}</span
+      >${highlighted(host, item, 'description', description)}</span
     >
     ${badge !== undefined ? html`<span part="badge">${display(badge)}</span>` : nothing}`;
 }
@@ -56,8 +59,8 @@ export function rowLabel(
   return title === undefined || title === null ? undefined : toText(title);
 }
 /** Executes recordFlip for WarDataView. */
-export function recordFlip(host: DataViewHost): void {
-  if (!host.flipEnabled()) return;
+export function setFlip(host: DataViewHost): void {
+  if (!flipEnabled(host)) return;
   const bounds = host.getBoundingClientRect();
   const first = new Map<Element, DOMRect>();
   for (const row of host.renderRoot.querySelectorAll(
@@ -118,8 +121,8 @@ export function playFlip(host: DataViewHost): void {
 }
 /** Executes updated for WarDataView. */
 export function updated(host: DataViewHost): void {
-  host.restoreLayoutFocus();
-  if (host.flipFirst) host.playFlip();
+  restoreLayoutFocus(host);
+  if (host.flipFirst) playFlip(host);
   host.toggleAttribute(
     'data-custom-layout',
     (host.constructor as unknown as typeof WarDataView).customLayouts.has(
@@ -131,20 +134,20 @@ export function updated(host: DataViewHost): void {
       host.layout,
     )
   )
-    host.placeCustom();
+    getPlaceCustom(host);
   if (host.stickyHeader || host.stickyFooter) host.warnShortContainer();
   const rendered = host.renderedKeys.splice(0);
   if (rendered.length) host.onRowsRendered?.(rendered);
-  host.runHooks(false);
+  handleRunHooks(host, false);
   if (host.a11yRole) F.syncRoles?.(host);
   handleA11y(host);
   if (host.groupDataSource) F.syncLazyGroups?.(host);
   if (host.groupBy || host.groupsSeen) {
-    host.notifyGroups();
+    notifyGroups(host);
     F.syncSearchGroups?.(host);
   }
   if (host.stickyGroupHeaders) F.watchPinnedGroup?.(host);
-  host.observeMedia();
+  observeMedia(host);
   if (host.virtual) for (const key of host.virtualKeys) host.measureItem(key);
 }
 /** Handles a11y for updated. */

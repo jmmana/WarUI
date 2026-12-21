@@ -3,6 +3,7 @@ import { isPlaceholder } from './data-list-constants.js';
 import type { DataListHost } from './data-list-host.js';
 import type { Row } from './data-list-types.js';
 import type { WarDataListItem,WarDataListKey,WarDataListSelectionDescriptor } from './types.js';
+import { getFollowFocus } from './data-list-observers-focus.js';
 
 /** Executes renderAfterRow for WarDataList. */
 export function renderAfterRow(host: DataListHost, row: Row) {
@@ -55,13 +56,13 @@ export function renderAfterRow(host: DataListHost, row: Row) {
 }
 
 /** Executes treeKeys for WarDataList. */
-export function treeKeys(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
+export function getTreeKeys(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
   const node = row.node;
   if (!node) return false;
   const expanded = host.expandedNodes.has(row.key);
   const focusRow = (target?: Row) => {
     if (!target) return;
-    host.followFocus(target.index);
+    getFollowFocus(host, target.index);
     void host.updateComplete.then(() =>
       host.shadowRoot
         ?.querySelector<HTMLElement>(`[data-index="${target.index}"]`)
@@ -114,7 +115,7 @@ export function selectableRow(host: DataListHost, row: Row): boolean {
 }
 
 /** Executes selectableKeys for WarDataList. */
-export function selectableKeys(host: DataListHost, scope: 'page' | 'loaded' | 'dataset' = 'loaded',): WarDataListKey[] {
+export function getSelectableKeys(host: DataListHost, scope: 'page' | 'loaded' | 'dataset' = 'loaded',): WarDataListKey[] {
   let pool = host.rows;
   if (
     scope === 'page' &&
@@ -126,7 +127,7 @@ export function selectableKeys(host: DataListHost, scope: 'page' | 'loaded' | 'd
       host.page * host.pageSize,
       (host.page + 1) * host.pageSize,
     );
-  return pool.filter((row) => host.selectableRow(row)).map((row) => row.key);
+  return pool.filter((row) => selectableRow(host, row)).map((row) => row.key);
 }
 
 /** Executes isSelected for WarDataList. */

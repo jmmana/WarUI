@@ -6,12 +6,15 @@ import type { Row,WarDataListGroupHeaderContext } from './data-list-types.js';
 import type { WarDataListGroup } from './grouping.js';
 import { buildIndex } from './grouping.js';
 import type { WarDataListTemplateResult } from './types.js';
+import { groupingStore } from './data-list-nodes-details.js';
+import { warnGrouping } from './data-list-scroll-grouping-persist.js';
+import { getGroupItemsOf } from './data-list-tree-groups.js';
 
 /** Executes restoreGrouping for WarDataList. */
-export function restoreGrouping(host: DataListHost): void {
+export function applyGrouping(host: DataListHost): void {
   if (!host.groupingPersistKey) return;
   try {
-    const text = host.groupingStore()?.getItem(host.groupingPersistKey);
+    const text = groupingStore(host)?.getItem(host.groupingPersistKey);
     if (text) host.setGroupingState(text);
   } catch {
     /* ignore */
@@ -44,11 +47,11 @@ export function headerId(host: DataListHost, group: WarDataListGroup): string {
 type HeaderContent = WarDataListTemplateResult | string | undefined;
 
 /** Runs a user header callback and warns when it throws. */
-function callHeaderHook(host: DataListHost, name: string, run: () => HeaderContent): HeaderContent {
+function getCallHeaderHook(host: DataListHost, name: string, run: () => HeaderContent): HeaderContent {
   try {
     return run();
   } catch (error) {
-    host.warnGrouping(`${name} threw: ${String(error)}`);
+    warnGrouping(host, `${name} threw: ${String(error)}`);
     return undefined;
   }
 }
@@ -78,7 +81,7 @@ function renderGroupToggle(host: DataListHost, group: WarDataListGroup, collapse
         class="group-toggle"
         aria-expanded=${String(!collapsed)}
         @click=${() => host.toggleGroup(group.id)}
-        @keydown=${(event: KeyboardEvent) => host.onHeaderKey(event)}
+        @keydown=${(event: KeyboardEvent) => onHeaderKey(host, event)}
       >
         ${body}
       </button>`
@@ -95,16 +98,16 @@ export function renderGroupHeader(host: DataListHost, group: WarDataListGroup, c
     level: group.level,
   };
   const custom = host.groupHeaderTemplate
-    ? callHeaderHook(host, 'groupHeaderTemplate', () =>
+    ? getCallHeaderHook(host, 'groupHeaderTemplate', () =>
         host.groupHeaderTemplate!(context),
       )
     : undefined;
   const summary = host.groupSummary
-    ? callHeaderHook(host, 'groupSummary', () =>
-        host.groupSummary!({ ...context, items: host.groupItemsOf(group) }),
+    ? getCallHeaderHook(host, 'groupSummary', () =>
+        host.groupSummary!({ ...context, items: getGroupItemsOf(host, group) }),
       )
     : undefined;
-  const id = host.headerId(group);
+  const id = headerId(host, group);
   const body =
     custom ?? html`<span class="group-label">${group.label}</span>`;
   return html`<div

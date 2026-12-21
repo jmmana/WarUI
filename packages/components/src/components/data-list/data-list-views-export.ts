@@ -9,9 +9,9 @@ import type { WarDataListKey } from './types.js';
 import type { WarDataList } from './war-data-list.js';
 
 /** Executes exportData for WarDataList. */
-export function exportData(host: DataListHost, options: { format?: 'csv' | 'json' | 'excel'; scope?: 'all' | 'visible' | 'selected'; fields?: string[]; bom?: boolean; header?: boolean; } = {},): string {
-  const items = host.exportSource(options.scope ?? 'visible');
-  const columns = host.exportColumns(items, options.fields);
+export function getExportData(host: DataListHost, options: { format?: 'csv' | 'json' | 'excel'; scope?: 'all' | 'visible' | 'selected'; fields?: string[]; bom?: boolean; header?: boolean; } = {},): string {
+  const items = exportSource(host, options.scope ?? 'visible');
+  const columns = exportColumns(host, items, options.fields);
   host.event('beforeExport', {
     format: options.format ?? 'csv',
     count: items.length,
@@ -46,7 +46,7 @@ export function downloadExport(host: DataListHost, options: Parameters<WarDataLi
 }
 
 /** Executes exportAll for WarDataList. */
-export async function exportAll(host: DataListHost, options: { format?: 'csv' | 'json'; total: number; chunkSize?: number; load: (offset: number, limit: number) => Promise<unknown[]>; signal?: AbortSignal; onProgress?: (done: number, total: number) => void; fields?: string[]; }): Promise<{ text: string; cancelled: boolean }> {
+export async function getExportAll(host: DataListHost, options: { format?: 'csv' | 'json'; total: number; chunkSize?: number; load: (offset: number, limit: number) => Promise<unknown[]>; signal?: AbortSignal; onProgress?: (done: number, total: number) => void; fields?: string[]; }): Promise<{ text: string; cancelled: boolean }> {
   const { items, cancelled } = await exportChunked(
     options.total,
     options.chunkSize ?? 1000,
@@ -59,7 +59,7 @@ export async function exportAll(host: DataListHost, options: { format?: 'csv' | 
       },
     },
   );
-  const columns = host.exportColumns(items, options.fields);
+  const columns = exportColumns(host, items, options.fields);
   return {
     text:
       options.format === 'json'
@@ -70,9 +70,9 @@ export async function exportAll(host: DataListHost, options: { format?: 'csv' | 
 }
 
 /** Executes copySelected for WarDataList. */
-export async function copySelected(host: DataListHost): Promise<string> {
-  const items = host.exportSource('selected');
-  const text = toClipboardText(items, host.exportColumns(items));
+export async function createSelected(host: DataListHost): Promise<string> {
+  const items = exportSource(host, 'selected');
+  const text = toClipboardText(items, exportColumns(host, items));
   try {
     await navigator.clipboard.writeText(text);
   } catch {

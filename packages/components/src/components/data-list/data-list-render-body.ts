@@ -5,6 +5,15 @@ import type { DataListHost } from './data-list-host.js';
 import type { Row } from './data-list-types.js';
 import { getLayoutStrategy } from './layout.js';
 import type { WarDataListLayoutName,WarDataListSkeletonTemplate } from './types.js';
+import { getItemRoleName } from './data-list-announcements-help.js';
+import { dropIndicatorFor } from './data-list-drag-reorder.js';
+import { renderTreeAffordances } from './data-list-group-headers.js';
+import { getKeyboard } from './data-list-layout-density.js';
+import { partClass } from './data-list-performance-theme.js';
+import { onPointerEnd, handleContextMenu } from './data-list-pointer-menus.js';
+import { handleItemClick, handleItemDoubleClick, handlePointerDown, onPointerMove } from './data-list-pointer-selection.js';
+import { getCheckboxTemplate, renderSwipe } from './data-list-swipe-checkboxes.js';
+import { getContent } from './data-list-templates-slots.js';
 
 /** Computes the inline styles of an item. */
 function computeItemStyles(host: DataListHost, row: Row, placeholder: boolean, layout: WarDataListLayoutName) {
@@ -103,7 +112,7 @@ function computeItemClass(host: DataListHost, row: Row, placeholder: boolean) {
   const animated =
     host.transitioning &&
     row.index < (host.transitions?.maxAnimatedItems ?? 50);
-  return ['item', changed ? 'changed' : '', animated ? 'animated' : '', custom, host.partClass('item') ?? ''].filter(Boolean).join(' ');
+  return ['item', changed ? 'changed' : '', animated ? 'animated' : '', custom, partClass(host, 'item') ?? ''].filter(Boolean).join(' ');
 }
 
 /** Executes renderBody for WarDataList. */
@@ -113,10 +122,10 @@ export function renderBody(host: DataListHost, row: Row, previous: Row | undefin
   const styles = computeItemStyles(host, row, placeholder, layout);
   const itemClass = computeItemClass(host, row, placeholder);
   const divider = renderDivider(host, row, previous, layout, placeholder);
-  return html`${host.dropIndicatorFor(row)}${divider}
+  return html`${dropIndicatorFor(host, row)}${divider}
     <div
       part="item"
-      role=${host.itemRoleName()}
+      role=${getItemRoleName(host)}
       aria-level=${row.node ? row.node.level + 1 : nothing}
       aria-expanded=${row.node?.hasChildren ? String(host.expandedNodes.has(row.key)) : nothing}
       data-match=${host.matchedKeys.has(row.key) ? 'true' : nothing}
@@ -137,21 +146,21 @@ export function renderBody(host: DataListHost, row: Row, previous: Row | undefin
           host.event('focusChange', { key: row.key, item });
         }
       }}
-      @click=${(event: MouseEvent) => host.onItemClick(event, row)}
-      @dblclick=${(event: MouseEvent) => host.onItemDoubleClick(event, row)}
-      @pointerdown=${(event: PointerEvent) => host.onPointerDown(event, row)}
-      @pointermove=${(event: PointerEvent) => host.onPointerMove(event)}
-      @pointerup=${() => host.onPointerEnd(row)}
-      @pointercancel=${() => host.onPointerEnd(row)}
-      @contextmenu=${(event: MouseEvent) => host.onContextMenu(event, row)}
+      @click=${(event: MouseEvent) => handleItemClick(host, event, row)}
+      @dblclick=${(event: MouseEvent) => handleItemDoubleClick(host, event, row)}
+      @pointerdown=${(event: PointerEvent) => handlePointerDown(host, event, row)}
+      @pointermove=${(event: PointerEvent) => onPointerMove(host, event)}
+      @pointerup=${() => onPointerEnd(host, row)}
+      @pointercancel=${() => onPointerEnd(host, row)}
+      @contextmenu=${(event: MouseEvent) => handleContextMenu(host, event, row)}
       draggable=${host.reorderable && !host.dragHandle ? 'true' : nothing}
       @dragstart=${(event: DragEvent) => host.onDragStart(event, row)}
       @dragover=${(event: DragEvent) => host.onDragOver(event)}
       @drop=${(event: DragEvent) => host.onDrop(event)}
       @dragend=${() => host.onDragEnd()}
-      @keydown=${(event: KeyboardEvent) => host.keyboard(event, row)}
+      @keydown=${(event: KeyboardEvent) => getKeyboard(host, event, row)}
     >
-      ${renderDragHandle(host, row)}${host.renderTreeAffordances(row)}${host.checkboxPosition === 'start' ? host.checkboxTemplate(row) : nothing}${host.content(row)}${renderDetailToggle(host, row)}${host.checkboxPosition === 'end' ? host.checkboxTemplate(row) : nothing}${host.pendingKeys.has(row.key) && host.pendingTemplate ? html`<span class="pending">${host.pendingTemplate}</span>` : nothing}${host.renderSwipe(row)}
+      ${renderDragHandle(host, row)}${renderTreeAffordances(host, row)}${host.checkboxPosition === 'start' ? getCheckboxTemplate(host, row) : nothing}${getContent(host, row)}${renderDetailToggle(host, row)}${host.checkboxPosition === 'end' ? getCheckboxTemplate(host, row) : nothing}${host.pendingKeys.has(row.key) && host.pendingTemplate ? html`<span class="pending">${host.pendingTemplate}</span>` : nothing}${renderSwipe(host, row)}
     </div>`;
 }
 

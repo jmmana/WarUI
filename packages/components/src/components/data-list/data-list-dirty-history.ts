@@ -2,6 +2,7 @@ import type { DataListHost } from './data-list-host.js';
 import type { WarDataListChangeSet } from './editing.js';
 import { detectConflict,diffItems,isDirtySet,resolveConflict } from './editing.js';
 import type { WarDataListItem,WarDataListKey } from './types.js';
+import { ensureHistory, itemKeyOf } from './data-list-keyboard-focus.js';
 
 /** Executes endTransaction for WarDataList. */
 export function endTransaction(host: DataListHost): void {
@@ -32,7 +33,7 @@ export function markDirtyState(host: DataListHost): void {
 type SyncChange = { type: string; key?: WarDataListKey; item?: WarDataListItem; keys?: WarDataListKey[]; };
 
 /** Sends one item to the sync handler and resolves server conflicts. */
-async function attemptSync(host: DataListHost, handler: NonNullable<DataListHost['syncHandler']>, change: SyncChange, item: WarDataListItem): Promise<void> {
+async function getAttemptSync(host: DataListHost, handler: NonNullable<DataListHost['syncHandler']>, change: SyncChange, item: WarDataListItem): Promise<void> {
   const result = await handler({ ...change, item });
   const server = (result as { conflict?: WarDataListItem } | undefined)
     ?.conflict;
@@ -57,23 +58,23 @@ async function attemptSync(host: DataListHost, handler: NonNullable<DataListHost
         await host.conflictResolver(conflict),
         host.versionField,
       );
-      host.replaceByKey(key, resolved);
-      await attemptSync(host, handler, change, resolved);
+      getReplaceByKey(host, key, resolved);
+      await getAttemptSync(host, handler, change, resolved);
       return;
     }
     host.conflict = conflict;
     host.conflictRetry = async () =>
-      attemptSync(host, handler, change, host.findByKey(key));
+      getAttemptSync(host, handler, change, getByKey(host, key));
     host.requestUpdate();
     throw new Error('conflict');
   }
   const saved = (result as { item?: WarDataListItem } | undefined)?.item;
   if (saved !== undefined && change.key !== undefined)
-    host.replaceByKey(change.key, saved);
+    getReplaceByKey(host, change.key, saved);
 }
 
 /** Executes runSync for WarDataList. */
-export async function runSync(host: DataListHost, change: SyncChange, rollback: WarDataListItem[],): Promise<void> {
+export async function handleRunSync(host: DataListHost, change: SyncChange, rollback: WarDataListItem[],): Promise<void> {
   const handler = host.syncHandler;
   if (!handler) return;
   const keys = change.keys ?? (change.key !== undefined ? [change.key] : []);
@@ -81,7 +82,7 @@ export async function runSync(host: DataListHost, change: SyncChange, rollback: 
   host.event('itemSyncing', change);
   if (!host.optimistic) host.requestUpdate();
   try {
-    await attemptSync(host, handler, change, change.item);
+    await getAttemptSync(host, handler, change, change.item);
     keys.forEach((key) => host.pendingKeys.delete(key));
     host.event('syncSuccess', change);
   } catch (error) {
@@ -96,22 +97,22 @@ export async function runSync(host: DataListHost, change: SyncChange, rollback: 
 }
 
 /** Executes findByKey for WarDataList. */
-export function findByKey(host: DataListHost, key: WarDataListKey): WarDataListItem {
-  return host.current().find((item, i) => host.itemKeyOf(item, i) === key);
+export function getByKey(host: DataListHost, key: WarDataListKey): WarDataListItem {
+  return host.current().find((item, i) => itemKeyOf(host, item, i) === key);
 }
 
 /** Executes replaceByKey for WarDataList. */
-export function replaceByKey(host: DataListHost, key: WarDataListKey, next: WarDataListItem): void {
+export function getReplaceByKey(host: DataListHost, key: WarDataListKey, next: WarDataListItem): void {
   host.items = host.current().map((item, i) =>
-    host.itemKeyOf(item, i) === key ? next : item,
+    itemKeyOf(host, item, i) === key ? next : item,
   );
 }
 
 /** Executes retrySync for WarDataList. */
-export async function retrySync(host: DataListHost, resolution?: 'keep-local' | 'keep-server' | 'merge',): Promise<void> {
+export async function handleRetrySync(host: DataListHost, resolution?: 'keep-local' | 'keep-server' | 'merge',): Promise<void> {
   const conflict = host.conflict;
   if (conflict && resolution && host.versionField) {
-    host.replaceByKey(
+    getReplaceByKey(host, 
       conflict.key,
       resolveConflict(conflict, resolution, host.versionField),
     );
@@ -136,7 +137,7 @@ export function getChanges(host: DataListHost): WarDataListChangeSet<WarDataList
   return diffItems(
     host.baseline ?? host.current(),
     host.current(),
-    (item, i) => host.itemKeyOf(item, i),
+    (item, i) => itemKeyOf(host, item, i),
   );
 }
 
@@ -160,10 +161,10 @@ export async function saveChanges(host: DataListHost): Promise<boolean> {
 }
 
 /** Executes discardChanges for WarDataList. */
-export function discardChanges(host: DataListHost): void {
+export function getDiscardChanges(host: DataListHost): void {
   if (host.baseline) host.items = host.baseline;
   host.history?.clear();
-  host.markDirtyState();
+  markDirtyState(host);
 }
 
 /** Executes undo for WarDataList. */
@@ -193,6 +194,6 @@ export function redo(host: DataListHost): boolean {
 }
 
 /** Executes beginTransaction for WarDataList. */
-export function beginTransaction(host: DataListHost, label?: string): void {
-  host.ensureHistory().begin(label);
+export function getBeginTransaction(host: DataListHost, label?: string): void {
+  ensureHistory(host).begin(label);
 }

@@ -2,7 +2,7 @@ import { retryBatch, loadNextCursor, loadMore, hasMore, refreshPage, setPagerCon
 import { getDataViewHost } from './data-view-host.js';
 import { scrollToGroup, scrollToGroupItem, groupWindow, refreshGroup, refreshGroups } from './data-view-editing-selection-paging.js';
 import { getLazyGroups, expandLazyGroup, collapseLazyGroup, loadMoreGroup, exportGroupedView, getViewState, setViewState } from './data-view-lazy-groups-view-state.js';
-import { clearPersistedExpansion, expandAll, collapseAll } from './data-view-row-rendering.js';
+import { clearPersistedExpansion, getExpandAll, getCollapseAll } from './data-view-row-rendering.js';
 import type { WarDataViewKey } from './types.js';
 import type { WarDataViewVirtualWindow } from './groupvirtual.js';
 import type { WarDataViewLazyGroupState } from './grouplazysource.js';
@@ -102,10 +102,10 @@ export class DataViewPagingGroupsBase extends DataViewHistorySelectionBase {
   }
 
   expandAll(level?: number): void {
-    expandAll(getDataViewHost(this), level);
+    getExpandAll(getDataViewHost(this), level);
   }
 
   collapseAll(level?: number): void {
-    collapseAll(getDataViewHost(this), level);
+    getCollapseAll(getDataViewHost(this), level);
   }
 }

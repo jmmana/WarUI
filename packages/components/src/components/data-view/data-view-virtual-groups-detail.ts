@@ -8,6 +8,7 @@ import type {
 import { dataViewFeatures as F } from './features.js';
 import type { WarDataViewGroupSelection } from './groupselect.js';
 import type { WarDataViewGroupInfo } from './grouping.js';
+import { callHook } from './data-view-flip-media-hooks.js';
 
 /** Executes openDetail for WarDataView. */
 export function openDetail(host: DataViewHost, key: WarDataViewKey): void {
@@ -52,7 +53,7 @@ export function getSelection(
   return F.getSelection?.(host);
 }
 /** Executes runHooks for WarDataView. */
-export function runHooks(host: DataViewHost, all: boolean): void {
+export function handleRunHooks(host: DataViewHost, all: boolean): void {
   if (
     !host.itemRendered &&
     !host.itemUpdated &&
@@ -77,15 +78,15 @@ export function runHooks(host: DataViewHost, all: boolean): void {
   for (const [key, previous] of host.hooked) {
     const current = next.get(key);
     if (!current || current.element !== previous.element)
-      host.callHook(host.itemRemoved, previous);
+      callHook(host, host.itemRemoved, previous);
   }
   for (const [key, current] of next) {
     const previous = host.hooked.get(key);
     if (!previous || previous.element !== current.element) {
-      host.callHook(host.itemRendered, current);
+      callHook(host, host.itemRendered, current);
       batch.push(current);
     } else if (previous.item !== current.item) {
-      host.callHook(host.itemUpdated, current);
+      callHook(host, host.itemUpdated, current);
       batch.push(current);
     }
   }
@@ -123,7 +124,7 @@ export function computeWindow(
   let end = flat.length;
   let before = 0;
   for (let i = 0; i < flat.length; i++) {
-    const size = host.sizeOf(flat[i]![0]);
+    const size = sizeOf(host, flat[i]![0]);
     if (start === -1 && offset + size > top) {
       start = i;
       before = offset;
@@ -138,9 +139,9 @@ export function computeWindow(
   const overscan = 4;
   const from = Math.max(0, start - overscan);
   const to = Math.min(flat.length, end + overscan);
-  for (let i = from; i < start; i++) before -= host.sizeOf(flat[i]![0]);
+  for (let i = from; i < start; i++) before -= sizeOf(host, flat[i]![0]);
   let after = 0;
-  for (let i = to; i < flat.length; i++) after += host.sizeOf(flat[i]![0]);
+  for (let i = to; i < flat.length; i++) after += sizeOf(host, flat[i]![0]);
   host.virtualWindow = { start: from, end: to, before, after };
   host.virtualTotal = flat.length;
   host.virtualKeys = flat.slice(from, to).map(([key]) => key);
@@ -158,9 +159,9 @@ export function measureItem(
   const size = Math.round(
     row.getBoundingClientRect().height || row.offsetHeight,
   );
-  if (size > 0 && Math.abs(size - host.sizeOf(key)) > 1) {
+  if (size > 0 && Math.abs(size - sizeOf(host, key)) > 1) {
     const index = [...host.keyed.keys()].indexOf(key);
-    const delta = size - host.sizeOf(key);
+    const delta = size - sizeOf(host, key);
     host.itemSizes.set(key, size);
     if (
       index >= 0 &&
@@ -175,17 +176,17 @@ export function measureItem(
   return size;
 }
 /** Executes scrollToItem for WarDataView. */
-export function scrollToItem(host: DataViewHost, index: number): void {
+export function getScrollToItem(host: DataViewHost, index: number): void {
   const flat = host.visible();
   const at = Math.max(0, Math.min(flat.length - 1, Math.trunc(index)));
   let offset = 0;
-  for (let i = 0; i < at; i++) offset += host.sizeOf(flat[i]![0]);
+  for (let i = 0; i < at; i++) offset += sizeOf(host, flat[i]![0]);
   host.scrollTop = offset;
   host.requestUpdate();
 }
 /** Computes localGroups for WarDataView. */
-export function localGroups(host: DataViewHost): WarDataViewGroupContext[] {
-  const tree = host.groupTree();
+export function getLocalGroups(host: DataViewHost): WarDataViewGroupContext[] {
+  const tree = groupTree(host);
   return tree
     ? (F.flattenGroups?.(
         tree,
@@ -210,7 +211,7 @@ export function groupTree(
 }
 /** Executes getGroups for WarDataView. */
 export function getGroups(host: DataViewHost): WarDataViewGroupInfo[] {
-  const tree = host.groupTree();
+  const tree = groupTree(host);
   return tree ? (F.listGroups?.(tree) ?? []) : [];
 }
 /** Executes notifyGroups for WarDataView. */
@@ -250,13 +251,13 @@ export function setGroups(
 /** Executes toggleLocalGroup for WarDataView. */
 export function toggleLocalGroup(host: DataViewHost, key: string): void {
   const group = host.getGroups().find((g) => g.key === key);
-  if (group) host.setGroups([group.keyPath], 'toggle', 'user');
+  if (group) setGroups(host, [group.keyPath], 'toggle', 'user');
 }
 /** Executes expandGroup for WarDataView. */
-export function expandGroup(host: DataViewHost, keyPath: string[]): void {
-  host.setGroups([keyPath], true, 'api');
+export function getExpandGroup(host: DataViewHost, keyPath: string[]): void {
+  setGroups(host, [keyPath], true, 'api');
 }
 /** Executes collapseGroup for WarDataView. */
-export function collapseGroup(host: DataViewHost, keyPath: string[]): void {
-  host.setGroups([keyPath], false, 'api');
+export function getCollapseGroup(host: DataViewHost, keyPath: string[]): void {
+  setGroups(host, [keyPath], false, 'api');
 }

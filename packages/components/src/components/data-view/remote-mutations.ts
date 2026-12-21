@@ -1,8 +1,14 @@
 import type { WarDataViewItem, WarDataViewDataProvider, WarDataViewKey, WarDataViewSubscribable, WarDataViewEmission, WarDataViewObserver } from './types.js';
 import { normalizeError } from './errors.js';
 import type { H } from './remote-request.js';
+import { getDataViewHost } from './data-view-host.js';
+import { settle, handleFail, detachSource } from './data-view-remote-mutations.js';
+import { getLocalAdd, getLocalRemove } from './data-view-local-mutations.js';
+import { applyStream } from './data-view-stream-control.js';
+import { setLoadState } from './data-view-masonry-strip-index.js';
 
-export async function remoteAdd(
+/** Adds items through the provider insert call, optimistically when enabled. */
+export async function getRemoteAdd(
 this: H,
   items: WarDataViewItem | WarDataViewItem[],
   insert: NonNullable<WarDataViewDataProvider['insert']>,
@@ -11,8 +17,8 @@ this: H,
   const keys = incoming.map((item, index) =>
     this.key(item, this.rows.length + index),
   );
-  this.settle('add', keys, 'pending', undefined, { items: incoming });
-  if (this.optimistic) this.localAdd(incoming);
+  settle(this, 'add', keys, 'pending', undefined, { items: incoming });
+  if (this.optimistic) getLocalAdd(this, incoming);
   try {
     const saved = await Promise.all(incoming.map((item) => insert(item)));
     const replaced: [WarDataViewKey, WarDataViewKey][] = [];
@@ -27,16 +33,17 @@ this: H,
       this.localUpdate(
         saved.filter((item, i) => keys[i] === this.key(item, i)),
       );
-    } else this.localAdd(saved);
-    this.settle('add', keys, 'commit', undefined, { replaced });
+    } else getLocalAdd(this, saved);
+    settle(this, 'add', keys, 'commit', undefined, { replaced });
   } catch (cause) {
-    if (this.optimistic) this.localRemove(keys);
-    this.settle('add', keys, 'rollback', normalizeError(cause));
+    if (this.optimistic) getLocalRemove(this, keys);
+    settle(this, 'add', keys, 'rollback', normalizeError(cause));
   }
 }
 
 
-export async function remoteUpdate(
+/** Updates items through the provider update call, optimistically when enabled. */
+export async function getRemoteUpdate(
 this: H,
   items: WarDataViewItem | WarDataViewItem[],
   replace: boolean,
@@ -44,7 +51,7 @@ this: H,
 ): Promise<void> {
   const incoming = Array.isArray(items) ? items : [items];
   const keys = incoming.map((item, index) => this.key(item, index));
-  this.settle('update', keys, 'pending', undefined, { items: incoming });
+  settle(this, 'update', keys, 'pending', undefined, { items: incoming });
   if (this.optimistic) this.localUpdate(incoming, replace);
   const run = Promise.all(
     keys.map((key) => this.chains.get(key) ?? Promise.resolve(undefined)),
@@ -64,9 +71,9 @@ this: H,
       saved.filter((_, index) => (this.pending.get(keys[index] as WarDataViewKey) ?? 0) <= 1),
       true,
     );
-    this.settle('update', keys, 'commit');
+    settle(this, 'update', keys, 'commit');
   } catch (cause) {
-    this.settle('update', keys, 'rollback', normalizeError(cause));
+    settle(this, 'update', keys, 'rollback', normalizeError(cause));
     if (this.optimistic)
       for (const key of keys) {
         const before = this.baseline.get(key);
@@ -77,7 +84,8 @@ this: H,
 }
 
 
-export async function remoteRemove(
+/** Removes items through the provider remove call, optimistically when enabled. */
+export async function getRemoteRemove(
 this: H,
   input:
     WarDataViewKey | WarDataViewItem | (WarDataViewKey | WarDataViewItem)[],
@@ -92,15 +100,15 @@ this: H,
   const prior = keys
     .map((key) => this.keyed.get(key))
     .filter(Boolean) as WarDataViewItem[];
-  this.settle('remove', keys, 'pending', undefined, { items: prior });
-  if (this.optimistic) this.localRemove(keys);
+  settle(this, 'remove', keys, 'pending', undefined, { items: prior });
+  if (this.optimistic) getLocalRemove(this, keys);
   try {
     await Promise.all(keys.map((key) => remove(key)));
-    if (!this.optimistic) this.localRemove(keys);
-    this.settle('remove', keys, 'commit');
+    if (!this.optimistic) getLocalRemove(this, keys);
+    settle(this, 'remove', keys, 'commit');
   } catch (cause) {
-    if (this.optimistic) this.localAdd(prior);
-    this.settle('remove', keys, 'rollback', normalizeError(cause));
+    if (this.optimistic) getLocalAdd(this, prior);
+    settle(this, 'remove', keys, 'rollback', normalizeError(cause));
   }
 }
 
@@ -108,7 +116,7 @@ this: H,
 type StreamState = { ended: boolean };
 
 /** Builds the observer that queues emissions and reports errors/completion. */
-function makeStreamObserver(host: H, generation: number, state: StreamState): WarDataViewObserver {
+function createStreamObserver(host: H, generation: number, state: StreamState): WarDataViewObserver {
   const active = () =>
     generation === host.generation && host.isConnected && !state.ended;
   return {
@@ -119,7 +127,7 @@ function makeStreamObserver(host: H, generation: number, state: StreamState): Wa
       if (host.frame === undefined)
         host.frame = requestAnimationFrame(() => {
           host.frame = undefined;
-          if (generation === host.generation) host.flushStream();
+          if (generation === host.generation) applyStream(host);
         });
     },
     error: (cause) => {
@@ -131,7 +139,7 @@ function makeStreamObserver(host: H, generation: number, state: StreamState): Wa
       if (!active()) return;
       state.ended = true;
       host.streamDone = true;
-      host.flushStream();
+      applyStream(host);
       host.onStreamComplete?.();
     },
   };
@@ -152,16 +160,17 @@ function subscribeSource(host: H, source: WarDataViewSubscribable, observer: War
   else host.stopStream = stop;
 }
 
-export function bindStream(
+/** Binds a streaming source and applies its emissions to the rows. */
+export function handleBindStream(
 this: H,
   source: WarDataViewSubscribable | AsyncIterable<WarDataViewEmission>,
 ): void {
-  this.detachSource();
+  detachSource(this);
   const generation = this.generation;
   const state: StreamState = { ended: false };
   this.streamDone = false;
-  this.setLoadState('loading', 'stream');
-  const observer = makeStreamObserver(this, generation, state);
+  setLoadState(this, 'loading', 'stream');
+  const observer = createStreamObserver(this, generation, state);
   const active = () =>
     generation === this.generation && this.isConnected && !state.ended;
   try {
@@ -186,7 +195,7 @@ function computeError(this: H, cause: unknown) {
   const error = normalizeError(cause);
   this.onStreamError?.(error);
   this.onError?.(error);
-  this.fail(error);
+  handleFail(this, error);
 }
 
 /** Applies bind stream for bindStream. */

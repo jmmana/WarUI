@@ -11,6 +11,8 @@ import type {
 } from './types.js';
 import { dataViewFeatures as F, facetId } from './features.js';
 import { toText } from './data-view-constants.js';
+import { setLoadState, reindex } from './data-view-masonry-strip-index.js';
+import { getCompareField } from './data-view-sort-data-state.js';
 
 /** Executes runRequery for WarDataView. */
 export function runRequery(host: DataViewHost): void {
@@ -159,7 +161,7 @@ function computeOperators(host: DataViewHost, expression: WarDataViewFilterExpre
             host.collation?.nullsPosition) === 'first';
           return missingX === first ? -1 : 1;
         }
-        const order = host.compareField(field, direction, a[1], b[1]);
+        const order = getCompareField(host, field, direction, a[1], b[1]);
         if (order) return direction === 'desc' ? -order : order;
       }
       return 0;
@@ -170,7 +172,7 @@ function computeOperators(host: DataViewHost, expression: WarDataViewFilterExpre
 }
 
 /** Executes accept for WarDataView. */
-export function accept(
+export function getAccept(
   host: DataViewHost,
   rows: WarDataViewItem[],
   reason: string,
@@ -182,8 +184,8 @@ export function accept(
   host.rows = [...rows];
   host.failure = undefined;
   host.attempt = 0;
-  host.reindex();
-  host.setLoadState(host.itemCount ? 'loaded' : 'empty', reason);
+  reindex(host);
+  setLoadState(host, host.itemCount ? 'loaded' : 'empty', reason);
   if (oldCount !== host.itemCount) {
     if (host.footerTemplate || host.slots?.footer)
       host.announcement = `Showing ${host.itemCount} of ${host.total ?? host.itemCount}`;
@@ -260,7 +262,7 @@ export function callProvider(
   });
 }
 /** Executes requery for WarDataView. */
-export function requery(
+export function getRequery(
   host: DataViewHost,
   reason: WarDataViewLoadReason,
   delay = 0,
@@ -270,10 +272,10 @@ export function requery(
   if (delay > 0) {
     clearTimeout(host.requeryTimer);
     host.requeryQueued = true;
-    host.requeryTimer = setTimeout(() => host.runRequery(), delay);
+    host.requeryTimer = setTimeout(() => runRequery(host), delay);
     return;
   }
   if (host.requeryQueued) return;
   host.requeryQueued = true;
-  queueMicrotask(() => host.runRequery());
+  queueMicrotask(() => runRequery(host));
 }

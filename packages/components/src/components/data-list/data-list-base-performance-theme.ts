@@ -1,6 +1,6 @@
 import { DataListBasePagingScroll } from './data-list-base-paging-scroll.js';
 import { getDataListHost } from './data-list-host.js';
-import { applyOps,applyTheme,checkHydration,checkPerfBudget,exportTokens,getHydrationSignature,getPartNames,getPerfMetrics,getPerfSettings,getPerformanceMode,getTheme,getTokens,partClass,perfOverlayView,resolvedScheme,runOffThread,setTheme,startFrameMeter,stopFrameMeter,transaction } from './data-list-performance-theme.js';
+import { applyOps, checkHydration, checkPerfBudget, exportTokens, getHydrationSignature, getPartNames, getPerfMetrics, getPerfSettings, getPerformanceMode, getTheme, getTokens, runOffThread, setTheme, startFrameMeter, stopFrameMeter, transaction } from './data-list-performance-theme.js';
 import { evaluateBudget,hydrationMismatch,type WarDataListDeltaOp,type WarDataListPerfMetrics,type WarDataListPerfMode } from './perf.js';
 import type { WarDataListThemeName } from './theme.js';
 import type { WarDataListItem } from './types.js';
@@ -32,13 +32,9 @@ export class DataListBasePerformanceTheme extends DataListBasePagingScroll {
   /** Sorts or filters off the main thread when a worker is available. */
   runOffThread<A, R>(task: (arg: A) => R, arg: A, signal?: AbortSignal,): Promise<R> { return runOffThread<A, R>(getDataListHost(this), task, arg, signal); }
 
-  private perfOverlayView() { return perfOverlayView(getDataListHost(this)); }
-
   getTheme(): WarDataListThemeName { return getTheme(getDataListHost(this)); }
 
   setTheme(theme: WarDataListThemeName): void { setTheme(getDataListHost(this), theme); }
-
-  private resolvedScheme(): 'light' | 'dark' | 'high-contrast' { return resolvedScheme(getDataListHost(this)); }
 
   /** Tokens in effect: documented defaults, density and size scales, then overrides. */
   getTokens(): Record<string, string> { return getTokens(getDataListHost(this)); }
@@ -46,8 +42,4 @@ export class DataListBasePerformanceTheme extends DataListBasePagingScroll {
   exportTokens(format: 'json' | 'css' = 'json'): string { return exportTokens(getDataListHost(this), format); }
 
   getPartNames(): string[] { return getPartNames(); }
-
-  private applyTheme(): void { applyTheme(getDataListHost(this)); }
-
-  private partClass(part: string): string | undefined { return partClass(getDataListHost(this), part); }
 }

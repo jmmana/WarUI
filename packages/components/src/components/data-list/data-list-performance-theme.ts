@@ -152,7 +152,7 @@ export function setTheme(host: DataListHost, theme: WarDataListThemeName): void 
   host.event('themeChange', {
     theme,
     previous,
-    scheme: host.resolvedScheme(),
+    scheme: resolvedScheme(host),
   });
 }
 
@@ -181,7 +181,7 @@ export function getPartNames(): string[] {
 
 /** Executes applyTheme for WarDataList. */
 export function applyTheme(host: DataListHost): void {
-  host.setAttribute('data-scheme', host.resolvedScheme());
+  host.setAttribute('data-scheme', resolvedScheme(host));
   host.setAttribute('data-size', host.size);
   const next = sanitizeTokens(host.tokens);
   for (const key of host.tokenStyleKeys)

@@ -9,18 +9,28 @@ import { html, nothing } from 'lit';
 import { dataViewFeatures as F } from './features.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { repeat } from 'lit/directives/repeat.js';
+import { computeWindow } from './data-view-virtual-groups-detail.js';
+import { layoutSwitcherTemplate, getStripScrolled, setLoadState } from './data-view-masonry-strip-index.js';
+import { getAccept } from './data-view-remote-requery.js';
+import { groupRows } from './data-view-group-paging-polling.js';
+import { remoteModule, detachSource } from './data-view-remote-mutations.js';
+import { localGroupsTemplate } from './data-view-row-rendering.js';
+import { searchTemplate, loadingResult, emptyTemplateResult, showEmpty, facetPanel } from './data-view-facets-search-layout.js';
+import { sortTemplate } from './data-view-sort-data-state.js';
+import { toolbarTemplate, getSlotWrapper, errorContext } from './data-view-slots-filter-expression.js';
+import { chipsTemplate, presetsTemplate } from './data-view-presets-query-state.js';
 
 /** Executes render for WarDataView. */
 export function render(host: DataViewHost): WarDataViewTemplateResult {
   const flat = host.visible();
-  const shown = host.virtual ? host.computeWindow(flat) : flat;
+  const shown = host.virtual ? computeWindow(host, flat) : flat;
   const busy = host.state === 'loading' || host.state === 'refreshing';
   const showRows =
     host.state === 'loaded' ||
     host.state === 'refreshing' ||
     (host.state === 'error' &&
       (host.keepDataOnError || host.errorMode === 'inline'));
-  return html`${host.toolbarTemplate('top')}${F.renderPager?.(host as never, 'top')}${F.renderSelectionBar?.(host)}${host.editing ? html`${F.renderEditorForm?.(host)}${F.renderDeleteDialog?.(host)}` : nothing}${host.layoutSwitcherTemplate()}${host.searchTemplate()}${host.presetsTemplate()}${host.facetPanel()}${F.renderGroupPanel?.(host)}${F.renderIndexBar?.(host)}${host.chipsTemplate()}${host.sortTemplate()}${host.slotWrapper('Header', host.slots?.header ?? host.headerTemplate)}
+  return html`${toolbarTemplate(host, 'top')}${F.renderPager?.(host as never, 'top')}${F.renderSelectionBar?.(host)}${host.editing ? html`${F.renderEditorForm?.(host)}${F.renderDeleteDialog?.(host)}` : nothing}${layoutSwitcherTemplate(host)}${searchTemplate(host)}${presetsTemplate(host)}${facetPanel(host)}${F.renderGroupPanel?.(host)}${F.renderIndexBar?.(host)}${chipsTemplate(host)}${sortTemplate(host)}${getSlotWrapper(host, 'Header', host.slots?.header ?? host.headerTemplate)}
     <div
       role="grid"
       data-war-container
@@ -31,10 +41,10 @@ export function render(host: DataViewHost): WarDataViewTemplateResult {
     >
       ${host.layout === 'table' && host.rowColumns.length && host.showRowHeader && !host.isStacked() ? html`<div role="row">${host.shownColumns().map((column) => html`<div role="columnheader" data-field=${column.field} data-align=${column.align ?? 'start'}>${column.header ?? column.field}</div>`)}</div>` : nothing}
       ${host.columns.length ? html`<div role="row">${host.columns.map((column) => html`<div role="columnheader" data-field=${column.field}>${column.label ?? column.field}</div>`)}</div>` : nothing}
-      ${host.state === 'loading' && host.loadingShown ? host.loadingResult() : nothing}
+      ${host.state === 'loading' && host.loadingShown ? loadingResult(host) : nothing}
       ${host.state === 'refreshing' ? html`<div aria-hidden="true">${host.safeTemplate(host.refreshIndicator)}</div>` : nothing}
       ${host.attempt > 1 ? html`<div role="status">Retrying, attempt ${host.attempt} of ${Math.max(1, host.retryPolicy.maxAttempts)}</div>` : nothing}
-      ${host.showEmpty ? host.emptyTemplateResult() : nothing}
+      ${showEmpty(host) ? emptyTemplateResult(host) : nothing}
       ${
         applyRenderForRender(host)
       }
@@ -45,8 +55,8 @@ export function render(host: DataViewHost): WarDataViewTemplateResult {
     ${
       applyRenderOfRenderEarly(host)
     }
-    ${host.slotWrapper('Footer', host.slots?.footer ?? host.footerTemplate)}
-    ${F.renderPager?.(host as never, 'bottom')}${F.renderStates?.(host as never)}${host.toolbarTemplate('bottom')}
+    ${getSlotWrapper(host, 'Footer', host.slots?.footer ?? host.footerTemplate)}
+    ${F.renderPager?.(host as never, 'bottom')}${F.renderStates?.(host as never)}${toolbarTemplate(host, 'bottom')}
     <div role="status" aria-live="polite">${host.announcement}</div>`;
 }
 /** Applies render of render early for render. */
@@ -93,7 +103,7 @@ function applyRenderForRender(host: DataViewHost) {
           () => {
             void host.retry();
           },
-          host.errorContext()
+          errorContext(host)
         )
         )
         : html`${host.failure.message}<button
@@ -110,7 +120,7 @@ function applyRenderForRender(host: DataViewHost) {
 /** Applies render for render. */
 function applyRender(showRows: boolean, host: DataViewHost, shown: [WarDataViewKey, WarDataViewItem][]) {
   return showRows && host.grouped
-    ? host.groupRows()
+    ? groupRows(host)
     : showRows
       ? html`<div
                 class="items"
@@ -124,10 +134,10 @@ function applyRender(showRows: boolean, host: DataViewHost, shown: [WarDataViewK
           }
           : {}
       )}
-                @scroll=${host.layout === 'strip' ? () => host.stripScrolled() : nothing}
+                @scroll=${host.layout === 'strip' ? () => getStripScrolled(host) : nothing}
               >
                 ${host.groupBy && !host.grouped
-          ? host.localGroupsTemplate()
+          ? localGroupsTemplate(host)
           : repeat(
             shown,
             ([key]) => key,
@@ -145,21 +155,21 @@ function applyRender(showRows: boolean, host: DataViewHost, shown: [WarDataViewK
 /** Updates data on WarDataView. */
 export function setData(host: DataViewHost, value: WarDataViewData): void {
   const old = host.source;
-  host.detachSource();
+  detachSource(host);
   host.source = value;
   if (value instanceof Promise) void value.catch(() => undefined);
   if (value != null && !Array.isArray(value))
-    void host.remoteModule().catch(() => undefined);
+    void remoteModule(host).catch(() => undefined);
   if (value === undefined) {
     host.rows = [];
     host.keyed.clear();
     host.rowCache.clear();
-    host.setLoadState('idle', 'unbound');
+    setLoadState(host, 'idle', 'unbound');
     host.onDataChange?.(0);
   } else if (value === null || Array.isArray(value))
-    host.accept(value ?? [], 'assignment');
+    getAccept(host, value ?? [], 'assignment');
   else {
-    host.setLoadState('idle', 'source');
+    setLoadState(host, 'idle', 'source');
     if (host.isConnected && host.autoLoad) void host.load();
   }
   host.requestUpdate('data', old);

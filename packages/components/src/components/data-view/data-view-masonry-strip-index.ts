@@ -24,7 +24,7 @@ export function stripEl(host: DataViewHost): HTMLElement | null {
 }
 /** Executes syncStrip for WarDataView. */
 export function syncStrip(host: DataViewHost): void {
-  const strip = host.layout === 'strip' ? host.stripEl() : null;
+  const strip = host.layout === 'strip' ? stripEl(host) : null;
   if (!strip) return;
   const rtl = getComputedStyle(host).direction === 'rtl';
   const max = Math.max(0, strip.scrollWidth - strip.clientWidth);
@@ -36,9 +36,9 @@ export function syncStrip(host: DataViewHost): void {
   if (atEnd !== host.stripAtEnd) host.stripAtEnd = atEnd;
 }
 /** Executes stripScrolled for WarDataView. */
-export function stripScrolled(host: DataViewHost): void {
-  host.syncStrip();
-  const strip = host.stripEl();
+export function getStripScrolled(host: DataViewHost): void {
+  syncStrip(host);
+  const strip = stripEl(host);
   host.onStripScroll?.({
     scrollLeft: strip?.scrollLeft ?? 0,
     atStart: host.stripAtStart,
@@ -52,8 +52,8 @@ export function stripBehavior(): ScrollBehavior {
     : 'smooth';
 }
 /** Executes stripPage for WarDataView. */
-export function stripPage(host: DataViewHost, direction: 1 | -1): void {
-  const strip = host.stripEl();
+export function getStripPage(host: DataViewHost, direction: 1 | -1): void {
+  const strip = stripEl(host);
   if (!strip) return;
   const rtl = getComputedStyle(host).direction === 'rtl';
   strip.scrollBy({

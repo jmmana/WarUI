@@ -3,9 +3,11 @@ import type { DataListHost } from './data-list-host.js';
 import type { ViewSnapshot } from './data-list-types.js';
 import { WarDataListRangeLoader } from './range.js';
 import type { WarDataListItem,WarDataListKey,WarDataListPreserveState,WarDataListRequest,WarDataListStateRestore } from './types.js';
+import { handleSetItems } from './data-list-items-source.js';
+import { validateResponse } from './data-list-loading-pages.js';
 
 /** Executes initRange for WarDataList. */
-export function initRange(host: DataListHost): void {
+export function loadRange(host: DataListHost): void {
   host.rangeLoader?.clear();
   const provider = host.dataProvider!;
   const size = host.pageSize || host.count;
@@ -26,16 +28,16 @@ export function initRange(host: DataListHost): void {
       const result = await (typeof provider === 'function'
         ? provider(request)
         : provider.getData(request));
-      const response = host.validateResponse(result, size);
+      const response = validateResponse(host, result, size);
       if (response.total !== undefined && response.total !== host.total) {
         host.total = response.total;
-        queueMicrotask(() => host.syncRange(true));
+        queueMicrotask(() => syncRange(host, true));
       }
       host.event('dataLoad', { request, response, attempt: 1 });
       return response;
     },
     onChange: () => {
-      host.syncRange(false);
+      syncRange(host, false);
       host.state('ready');
     },
     onError: (error) => {
@@ -44,7 +46,7 @@ export function initRange(host: DataListHost): void {
     },
   });
   host.state('loading');
-  host.syncRange(true);
+  syncRange(host, true);
 }
 
 /** Executes jumpTo for WarDataList. */
@@ -57,11 +59,11 @@ export function jumpTo(host: DataListHost, index: number): void {
 }
 
 /** Executes scheduleRange for WarDataList. */
-export function scheduleRange(host: DataListHost): void {
-  host.syncRange(false);
+export function handleScheduleRange(host: DataListHost): void {
+  syncRange(host, false);
   clearTimeout(host.rangeTimer);
   host.rangeTimer = setTimeout(
-    () => host.syncRange(true),
+    () => syncRange(host, true),
     host.scrollDebounce,
   );
 }
@@ -82,7 +84,7 @@ export function syncRange(host: DataListHost, fetch: boolean): void {
   const window: WarDataListItem[] = [];
   for (let i = host.viewportStart; i < end; i++)
     window.push(loader.isLoaded(i) ? loader.itemAt(i) : { __placeholder: i });
-  host.setItems(window);
+  handleSetItems(host, window);
 }
 
 /** Executes listElement for WarDataList. */
@@ -91,9 +93,9 @@ export function listElement(host: DataListHost): HTMLElement | null {
 }
 
 /** Executes captureState for WarDataList. */
-export function captureState(host: DataListHost, override?: WarDataListPreserveState): void {
+export function getCaptureState(host: DataListHost, override?: WarDataListPreserveState): void {
   const preserve = { ...host.preserveState, ...override };
-  const list = host.listElement();
+  const list = listElement(host);
   const snapshot: ViewSnapshot = {
     scrollTop: list?.scrollTop ?? 0,
     anchorOffset: 0,
@@ -176,7 +178,7 @@ export function applySnapshot(host: DataListHost): void {
     detail.droppedKeys = snapshot.selected.filter((key) => !present.has(key));
     host.selectedKeys = detail.restoredKeys;
   }
-  const list = host.listElement();
+  const list = listElement(host);
   if (list && snapshot.preserve.scroll !== false)
     restoreScroll(host, snapshot, list, detail);
   if (snapshot.preserve.focus !== false && snapshot.focusKey !== undefined)

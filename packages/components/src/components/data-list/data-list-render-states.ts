@@ -1,6 +1,8 @@
 import { html,nothing } from 'lit';
 import type { DataListHost } from './data-list-host.js';
 import { getLayoutStrategy } from './layout.js';
+import { treeActive } from './data-list-scroll-grouping-persist.js';
+import { getEmptyStateView } from './data-list-server-query.js';
 
 type LayoutStrategy = ReturnType<typeof getLayoutStrategy>;
 type LayoutName = ReturnType<DataListHost['currentLayout']>;
@@ -21,7 +23,7 @@ export function renderErrorView(host: DataListHost, errored: boolean, errorValue
 
 /** Resolves the content shown when the list has no rows. */
 export function resolveEmptyContent(host: DataListHost) {
-  const stateView = host.emptyStateView();
+  const stateView = getEmptyStateView(host);
   return stateView !== undefined
     ? stateView
     : typeof host.emptyTemplate === 'function'
@@ -50,7 +52,7 @@ export function computeTrackStyle(host: DataListHost, layout: LayoutName, strate
 
 /** Resolves the aria role of the list element. */
 export function resolveListRole(host: DataListHost, strategy: LayoutStrategy) {
-  return host.treeActive()
+  return treeActive(host)
     ? 'tree'
     : host.ariaRole === 'listbox' || host.ariaRole === 'feed'
       ? host.ariaRole

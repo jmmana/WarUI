@@ -2,6 +2,11 @@ import type { PropertyValues } from 'lit';
 import { dataViewFeatures as F } from './features.js';
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataView } from './war-data-view.js';
+import { setFlip } from './data-view-flip-media-hooks.js';
+import { reindex } from './data-view-masonry-strip-index.js';
+import { callProvider } from './data-view-remote-requery.js';
+import { applyPersisted, setPersisted } from './data-view-persisted-highlight.js';
+import { queryStateChanged } from './data-view-facets-search-layout.js';
 
 /** Reacts to changed data, source and query properties before an update. */
 export function willUpdateData(host: DataViewHost, changes: PropertyValues<WarDataView>): void {
@@ -38,7 +43,7 @@ function handleHasUpdated(host: DataViewHost, changes: PropertyValues<WarDataVie
       changes.has('searchScope') ||
       changes.has('facetState') ||
       changes.has('filterExpression')))
-    queueMicrotask(() => host.queryStateChanged());
+    queueMicrotask(() => queryStateChanged(host));
   handleHas(changes, host);
   if (changes.has('groupDescriptors') && host.remoteOperations.grouping) {
     host.groupStates.clear();
@@ -74,13 +79,13 @@ function handleHas(changes: PropertyValues<WarDataView>, host: DataViewHost) {
     if (host.sortDescriptors.length > cap)
       host.setSort(host.getSort().slice(0, cap), 'api');
   }
-  if (changes.has('persistLayout')) host.restorePersisted();
+  if (changes.has('persistLayout')) applyPersisted(host);
   if ((changes.has('layout') && changes.get('layout') !== undefined) ||
     (changes.has('density') && changes.get('density') !== undefined) ||
     (changes.has('gridColumns') && changes.get('gridColumns') !== undefined))
-    host.savePersisted();
+    setPersisted(host);
   if (changes.has('layout') && changes.get('layout') !== undefined) {
-    host.recordFlip();
+    setFlip(host);
     const active = host.shadowRoot?.activeElement as HTMLElement | null;
     host.restoreFocusKey = active ? host.focusedKey : undefined;
     if (!host.preserveFocus) active?.blur();
@@ -90,14 +95,14 @@ function handleHas(changes: PropertyValues<WarDataView>, host: DataViewHost) {
   if (changes.has('keyField') ||
     changes.has('keyFn') ||
     changes.has('fieldMap'))
-    host.reindex();
+    reindex(host);
   if (changes.has('dataProvider')) {
     const provider = host.dataProvider;
     if (provider) {
       if (typeof provider.load !== 'function')
         throw new TypeError('WarDataView dataProvider.load is required');
       host.reason = 'initial';
-      host.data = (request) => host.callProvider(provider, request);
+      host.data = (request) => callProvider(host, provider, request);
     }
   } else if (changes.has('query') && host.dataProvider) host.requery('query');
 }

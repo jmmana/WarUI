@@ -2,9 +2,12 @@ import { ITEM_SELECTOR } from './data-list-constants.js';
 import type { DataListHost } from './data-list-host.js';
 import type { RequestRun } from './data-list-types.js';
 import type { WarDataListRequest,WarDataListResponse } from './types.js';
+import { localBatching } from './data-list-drag-reorder.js';
+import { handleSetItems } from './data-list-items-source.js';
+import { trackBottom } from './data-list-scroll-grouping-persist.js';
 
 /** Executes acceptMore for WarDataList. */
-export function acceptMore(host: DataListHost, response: WarDataListResponse, request: WarDataListRequest,): void {
+export function getAcceptMore(host: DataListHost, response: WarDataListResponse, request: WarDataListRequest,): void {
   const known = new Set(
     host.rawItems.map((item, index) => host.getKey(item, index)),
   );
@@ -26,7 +29,7 @@ export function acceptMore(host: DataListHost, response: WarDataListResponse, re
       ? host.rawItems.length + fresh.length < response.total
       : response.items.length >= request.count);
   if (response.items.length === 0) host.hasMore = false;
-  host.setItems([...host.rawItems, ...fresh]);
+  handleSetItems(host, [...host.rawItems, ...fresh]);
   host.state('ready');
   host.moreAnnouncement = `${fresh.length} more items loaded`;
   host.announcement = host.moreAnnouncement;
@@ -34,7 +37,7 @@ export function acceptMore(host: DataListHost, response: WarDataListResponse, re
 
 /** Executes loadMore for WarDataList. */
 export function loadMore(host: DataListHost): void {
-  if (host.localBatching()) {
+  if (localBatching(host)) {
     if (host.localLimit >= host.unfilteredCount) return;
     host.localLimit += host.pageSize;
     host.event('loadMoreRequested', { limit: host.localLimit });
@@ -56,9 +59,9 @@ export function loadMore(host: DataListHost): void {
 }
 
 /** Executes onListScroll for WarDataList. */
-export function onListScroll(host: DataListHost, event: Event): void {
+export function handleListScroll(host: DataListHost, event: Event): void {
   if (!host.restoring) host.lastUserScroll = Date.now();
-  host.trackBottom();
+  trackBottom(host);
   if (host.loadMode !== 'scroll') return;
   const list = event.currentTarget as HTMLElement;
   const row = list.querySelector<HTMLElement>(ITEM_SELECTOR);

@@ -1,6 +1,8 @@
 import { ITEM_SELECTOR } from './data-list-constants.js';
 import type { DataListHost } from './data-list-host.js';
 import type { WarDataListKey } from './types.js';
+import { getCommitSelection } from './data-list-selection-commit.js';
+import { selectableRow } from './data-list-selection-render.js';
 
 /** Executes observeItems for WarDataList. */
 export function observeItems(host: DataListHost): void {
@@ -54,22 +56,22 @@ export function remeasure(host: DataListHost): void {
 }
 
 /** Executes followFocus for WarDataList. */
-export function followFocus(host: DataListHost, index: number): void {
+export function getFollowFocus(host: DataListHost, index: number): void {
   const row = host.rows[index];
   if (
     host.selectionFollowsFocus &&
     row &&
-    host.selectableRow(row) &&
+    selectableRow(host, row) &&
     !host.isSelected(row.key)
   ) {
     host.anchorKey = row.key;
-    host.commitSelection([row.key], 'focus', 'user');
+    getCommitSelection(host, [row.key], 'focus', 'user');
   }
 }
 
 /** Executes focusIndex for WarDataList. */
 export function focusIndex(host: DataListHost, index: number): void {
-  host.followFocus(index);
+  getFollowFocus(host, index);
   if (host.virtualize && !host.rangeMode)
     host.viewportStart = Math.max(
       0,
@@ -86,6 +88,6 @@ export function focusIndex(host: DataListHost, index: number): void {
 export function focusItem(host: DataListHost, key: WarDataListKey): boolean {
   const index = host.rows.findIndex((row) => row.key === key);
   if (index < 0) return false;
-  host.focusIndex(index);
+  focusIndex(host, index);
   return true;
 }

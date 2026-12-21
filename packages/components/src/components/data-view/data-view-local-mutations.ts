@@ -8,16 +8,19 @@ import type {
 } from './types.js';
 import { html } from 'lit';
 import { display, dev, snapshot } from './data-view-constants.js';
+import { mediaBox } from './data-view-facets-search-layout.js';
+import { getAccept } from './data-view-remote-requery.js';
+import { selectTemplate } from './data-view-responsive-templates.js';
 
 /** Executes insertLocal for WarDataView. */
-export function insertLocal(
+export function getInsertLocal(
   host: DataViewHost,
   items: WarDataViewItem | WarDataViewItem[],
 ): void {
-  host.localAdd(items);
+  getLocalAdd(host, items);
 }
 /** Executes swapKey for WarDataView. */
-export function swapKey(
+export function getSwapKey(
   host: DataViewHost,
   from: WarDataViewKey,
   item: WarDataViewItem,
@@ -27,7 +30,7 @@ export function swapKey(
     host.key(row, index) === from ? item : row,
   );
   host.selectedKeys = host.selectedKeys.map((key) => (key === from ? to : key));
-  host.commitItems(rows, { added: [to], updated: [], removed: [from] });
+  getCommitItems(host, rows, { added: [to], updated: [], removed: [from] });
 }
 /** Executes safeTemplate for WarDataView. */
 export function safeTemplate(
@@ -41,7 +44,7 @@ export function safeTemplate(
   }
 }
 /** Executes templateFor for WarDataView. */
-export function templateFor(
+export function getTemplateFor(
   host: DataViewHost,
   item: WarDataViewItem,
   index: number,
@@ -85,11 +88,11 @@ export function templateFor(
       );
     return html`<span part="empty-item"></span>`;
   }
-  return host.mediaField ? html`${host.mediaBox(item)}${body}` : body;
+  return host.mediaField ? html`${mediaBox(host, item)}${body}` : body;
 }
 /** Computes selected for templateFor. */
 function computeSelected(host: DataViewHost, item: WarDataViewItem, index: number) {
-  const selected = host.selectTemplate(item, index);
+  const selected = selectTemplate(host, item, index);
   const template = selected?.template ??
     (host.activeBreakpoint
       ? host.responsiveTemplates?.[host.activeBreakpoint]
@@ -107,7 +110,7 @@ function computeSelected(host: DataViewHost, item: WarDataViewItem, index: numbe
 }
 
 /** Executes rowContent for WarDataView. */
-export function rowContent(
+export function getRowContent(
   host: DataViewHost,
   key: WarDataViewKey,
   item: WarDataViewItem,
@@ -130,7 +133,7 @@ export function rowContent(
     return cached.template;
   }
   host.dirty.delete(key);
-  const template = host.safeTemplate(() => host.templateFor(item, index));
+  const template = host.safeTemplate(() => getTemplateFor(host, item, index));
   host.rowCache.set(key, { item, snapshot: fingerprint, template });
   host.rowRenderCount.set(key, (host.rowRenderCount.get(key) ?? 0) + 1);
   host.renderedKeys.push(key);
@@ -163,7 +166,7 @@ export function computeColumns(
   );
 }
 /** Executes localAdd for WarDataView. */
-export function localAdd(
+export function getLocalAdd(
   host: DataViewHost,
   items: WarDataViewItem | WarDataViewItem[],
 ): void {
@@ -183,10 +186,10 @@ export function localAdd(
     host.insertPosition === 'start'
       ? [...incoming, ...host.rows]
       : [...host.rows, ...incoming];
-  host.commitItems(rows, { added, updated: [], removed: [] });
+  getCommitItems(host, rows, { added, updated: [], removed: [] });
 }
 /** Executes localUpdate for WarDataView. */
-export function localUpdate(
+export function getLocalUpdate(
   host: DataViewHost,
   items: WarDataViewItem | WarDataViewItem[],
   replace = false,
@@ -203,10 +206,10 @@ export function localUpdate(
     updated.push(key);
     return replace ? patch : { ...item, ...patch };
   });
-  host.commitItems(rows, { added: [], updated, removed: [] });
+  getCommitItems(host, rows, { added: [], updated, removed: [] });
 }
 /** Executes localRemove for WarDataView. */
-export function localRemove(
+export function getLocalRemove(
   host: DataViewHost,
   input:
     WarDataViewKey | WarDataViewItem | (WarDataViewKey | WarDataViewItem)[],
@@ -220,13 +223,13 @@ export function localRemove(
     ),
   );
   const removed = [...host.keyed.keys()].filter((key) => keys.has(key));
-  host.commitItems(
+  getCommitItems(host, 
     host.rows.filter((item, index) => !keys.has(host.key(item, index))),
     { added: [], updated: [], removed },
   );
 }
 /** Executes upsertItems for WarDataView. */
-export function upsertItems(
+export function getUpsertItems(
   host: DataViewHost,
   items: WarDataViewItem | WarDataViewItem[],
 ): void {
@@ -256,15 +259,15 @@ export function upsertItems(
   }
   if (host.insertPosition === 'start' && added.length)
     rows.unshift(...rows.splice(rows.length - added.length));
-  host.commitItems(rows, change);
+  getCommitItems(host, rows, change);
 }
 /** Executes commitItems for WarDataView. */
-export function commitItems(
+export function getCommitItems(
   host: DataViewHost,
   rows: WarDataViewItem[],
   change: WarDataViewItemsChanged,
 ): void {
-  host.accept(rows, 'items');
+  getAccept(host, rows, 'items');
   host.onItemsChanged?.(change);
   host.emit('items-changed', change);
 }

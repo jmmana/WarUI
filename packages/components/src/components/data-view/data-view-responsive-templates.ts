@@ -160,7 +160,7 @@ export function selectTemplate(
   return fallback && template ? { key: fallback, template } : undefined;
 }
 /** Executes templateContext for WarDataView. */
-export function templateContext(
+export function getTemplateContext(
   host: DataViewHost,
   item: WarDataViewItem,
   index: number,
@@ -197,7 +197,7 @@ export function templateContext(
       toggle: () => host.toggleSelection(key),
       remove: () => host.removeWithFocus(key),
     },
-    format: host.formatHelpers(),
+    format: formatHelpers(host),
     html: (markup) => host.safeHtml(markup),
   };
 }

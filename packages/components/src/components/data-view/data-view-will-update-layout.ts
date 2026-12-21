@@ -1,11 +1,15 @@
 import type { PropertyValues } from 'lit';
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataView } from './war-data-view.js';
+import { scheduleMasonry } from './data-view-masonry-strip-index.js';
+import { syncPointer } from './data-view-persisted-highlight.js';
+import { syncPoll } from './data-view-group-paging-polling.js';
+import { syncResponsiveObserver } from './data-view-responsive-templates.js';
 
 /** Reacts to changed layout, density and breakpoint properties before an update. */
-export function willUpdateLayout(host: DataViewHost, changes: PropertyValues<WarDataView>): void {
+export function getWillUpdateLayout(host: DataViewHost, changes: PropertyValues<WarDataView>): void {
   if (changes.has('pollingInterval') || changes.has('pauseWhenHidden'))
-    host.schedulePoll();
+    syncPoll(host);
   if (changes.has('rowColumns') || changes.has('tableWidth'))
     host.style.setProperty(
       '--war-data-view-row-template',
@@ -17,13 +21,13 @@ export function willUpdateLayout(host: DataViewHost, changes: PropertyValues<War
     );
   handleHasOfWillUpdateLayoutEarly(changes, host);
   if (changes.has('pointerAdaptive') || changes.has('coarsePointerSafeguard'))
-    host.syncPointer();
+    syncPointer(host);
   if (changes.has('tableReflow')) {
-    host.syncResponsiveObserver();
+    syncResponsiveObserver(host);
     host.measureTable();
   }
   if (changes.has('breakpoints') || changes.has('breakpointBasis')) {
-    host.syncResponsiveObserver();
+    syncResponsiveObserver(host);
     host.updateBreakpoints();
   }
 }
@@ -87,7 +91,7 @@ function handleHasForWillUpdateLayout(changes: PropertyValues<WarDataView>, host
       '--war-data-view-column-gap',
       host.resolveGap(host.columnGap ?? host.gap)
     );
-    host.scheduleMasonry();
+    scheduleMasonry(host);
   }
   if (changes.has('mediaAspectRatio') ||
     changes.has('mediaFit') ||
