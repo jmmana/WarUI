@@ -7,7 +7,7 @@ import type { PropertyValues } from 'lit';
 import type { ModalHost } from './modal-host.js';
 import type { WarModal } from './war-modal.js';
 
-/** Executes willUpdate for WarModal. */
+/** Executes willUpdate for WarModal. @exception default-path */
 export function willUpdate(host: ModalHost, changed: PropertyValues): void {
   host.onViewport(false);
   host.renderTime = performance.now();
@@ -18,7 +18,7 @@ export function willUpdate(host: ModalHost, changed: PropertyValues): void {
     host.feature<typeof Theming>('theming')?.applyBrand(host as unknown as WarModal);
 }
 
-/** Executes updated for WarModal. */
+/** Executes updated for WarModal. @exception default-path */
 export function updated(host: ModalHost, changed: PropertyValues): void {
   host.applySurfaceStyle();
   host.renders++;

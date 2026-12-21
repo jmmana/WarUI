@@ -128,11 +128,72 @@ function editable(event: Event): boolean {
   );
 }
 
+/** Timing and stop control shared by the two motion strategies. */
+interface MotionLoop {
+  now(): number;
+  next(tick: () => void): void;
+  stop(status: WarBackToTopScrollStatus): void;
+  isFinished(): boolean;
+}
+
+/** Drives the scrollers to their targets over the given duration. */
+function applyAnimatedMotion(
+  loop: MotionLoop,
+  scrollers: readonly MotionScroller[],
+  mode: Extract<MotionMode, { kind: 'animate' }>,
+  started: number,
+): void {
+  const from = scrollers.map((s) => s.read());
+  const fixed = scrollers.map((s) => s.target());
+  const tick = (): void => {
+    if (loop.isFinished()) return;
+    const progress = clamp(
+      (loop.now() - started) / Math.max(1, mode.durationMs),
+      0,
+      1,
+    );
+    const eased = mode.ease(progress);
+    scrollers.forEach((scroller, i) => {
+      const to = mode.follow ? scroller.target() : fixed[i]!;
+      scroller.write(
+        Math.max(0, from[i]! + (to - from[i]!) * (progress >= 1 ? 1 : eased)),
+        'instant',
+      );
+    });
+    if (progress >= 1) loop.stop('completed');
+    else loop.next(tick);
+  };
+  loop.next(tick);
+}
+
+/** Watches a native smooth scroll until it arrives or stalls. */
+function syncNativeMotion(
+  loop: MotionLoop,
+  scrollers: readonly MotionScroller[],
+  started: number,
+): void {
+  let last = scrollers.map((s) => s.read());
+  let movedAt = started;
+  const tick = (): void => {
+    if (loop.isFinished()) return;
+    const current = scrollers.map((s) => s.read());
+    const arrived = scrollers.every(
+      (s, i) => Math.abs(current[i]! - s.target()) <= ARRIVED_PX,
+    );
+    if (arrived) return loop.stop('completed');
+    if (current.some((value, i) => value !== last[i])) movedAt = loop.now();
+    last = current;
+    if (loop.now() - movedAt > STALL_MS) return loop.stop('interrupted');
+    loop.next(tick);
+  };
+  loop.next(tick);
+}
+
 /**
  * Drives (`animate`) or watches (`native`) a scroll until it arrives, is
  * interrupted by the reader (wheel, touch, scroll keys) or is stopped.
  */
-export function startMotion(
+export function createMotion(
   view: Window,
   scrollers: readonly MotionScroller[],
   mode: MotionMode,
@@ -170,6 +231,7 @@ export function startMotion(
       ? view.requestAnimationFrame(tick)
       : setTimeout(tick, 16);
   };
+  const loop: MotionLoop = { now, next, stop, isFinished: () => finished };
 
   if (interruptible) {
     for (const name of INTERRUPT_EVENTS)
@@ -177,44 +239,9 @@ export function startMotion(
   }
 
   const started = now();
-  if (mode.kind === 'animate') {
-    const from = scrollers.map((s) => s.read());
-    const fixed = scrollers.map((s) => s.target());
-    const tick = (): void => {
-      if (finished) return;
-      const progress = clamp(
-        (now() - started) / Math.max(1, mode.durationMs),
-        0,
-        1,
-      );
-      const eased = mode.ease(progress);
-      scrollers.forEach((scroller, i) => {
-        const to = mode.follow ? scroller.target() : fixed[i]!;
-        scroller.write(
-          Math.max(0, from[i]! + (to - from[i]!) * (progress >= 1 ? 1 : eased)),
-          'instant',
-        );
-      });
-      if (progress >= 1) stop('completed');
-      else next(tick);
-    };
-    next(tick);
-  } else {
-    let last = scrollers.map((s) => s.read());
-    let movedAt = started;
-    const tick = (): void => {
-      if (finished) return;
-      const current = scrollers.map((s) => s.read());
-      const arrived = scrollers.every(
-        (s, i) => Math.abs(current[i]! - s.target()) <= ARRIVED_PX,
-      );
-      if (arrived) return stop('completed');
-      if (current.some((value, i) => value !== last[i])) movedAt = now();
-      last = current;
-      if (now() - movedAt > STALL_MS) return stop('interrupted');
-      next(tick);
-    };
-    next(tick);
-  }
+  if (mode.kind === 'animate') applyAnimatedMotion(loop, scrollers, mode, started);
+  else syncNativeMotion(loop, scrollers, started);
   return { done, stop };
 }
+
+export { createMotion as startMotion };
