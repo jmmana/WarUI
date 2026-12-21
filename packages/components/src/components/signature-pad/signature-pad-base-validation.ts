@@ -20,6 +20,7 @@ export abstract class SignaturePadBaseValidation extends SignaturePadBaseStrokes
   }
 
 
+  /** Tells whether the signature request has passed its expiry date. @exception default-path */
   get expired(): boolean {
     const host = getSignaturePadHost(this);
     const now = this.clock ? this.clock() : Date.now();

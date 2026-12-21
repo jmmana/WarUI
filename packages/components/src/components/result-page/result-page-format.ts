@@ -1,21 +1,3 @@
-
-export const text = (value: unknown): string =>
-  typeof value === 'string'
-    ? value
-    : typeof value === 'number' || typeof value === 'boolean'
-      ? String(value)
-      : '';
-
-/** Strings pass through; anything else is shown as indented JSON. */
-export function formatDetails(value: unknown): string {
-  if (typeof value !== 'object' || value === null) return text(value);
-  if (value instanceof Error) return value.stack ?? value.message;
-  try {
-    return JSON.stringify(value, null, 2);
-  } catch {
-    return '[unserializable]';
-  }
-}
-
-export const safeHref = (href: string): boolean =>
-  !/^(javascript|data|vbscript):/i.test(href.replace(/[\u0000- ]/g, ''));
+/** Names this file exported before the text helpers moved to result-page-text.ts and the link check to features/actions.ts; nothing in the core imports it. */
+export { getText as text, formatDetails } from './result-page-text.js';
+export { isSafeHref as safeHref } from './features/actions.js';

@@ -5,16 +5,16 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { type WarResultPageMessages } from './result-page-messages.js';
+import { parseShowIcon } from './result-page-values.js';
 import { resultPageStyles } from './result-page-styles.js';
 import { defineFeatures } from '../../base/features.js';
 import { type WarResultPageStatus, type WarResultPagePreset, type WarResultPageLayout, type WarResultPageVariant, type WarResultPageTheme, type WarResultPageDensity, type WarResultPageAlign, type WarResultPageLive, type WarResultPageAction, type WarResultPageMeta, type WarResultPageStatusDetail, type WarResultPageWarningDetail } from './result-page-types.js';
-import './result-page-format.js';
 
 export { WarUIConfig };
 
 let ids = 0;
 
-import { renderResultPage } from './result-page-template.js';
+import { renderResultPage } from './result-page-view.js';
 import { getResultPageHost } from './result-page-host.js';
 import { ResultPageBaseRender } from './result-page-base-render.js';
 
@@ -45,6 +45,7 @@ import { ResultPageBaseRender } from './result-page-base-render.js';
  * @fires {CustomEvent<WarResultPageWarningDetail>} war-a11y-warning - Development mode found no accessible title.
  */
 export class WarResultPage extends ResultPageBaseRender {
+  /** Applies the default property values. @exception default-path */
   constructor() {
     super();
     this.defaults();
@@ -52,15 +53,13 @@ export class WarResultPage extends ResultPageBaseRender {
 
   static override styles = [WarElement.styles, resultPageStyles];
 
-
   /** Loaded when one of their properties is set; `result-page/full` loads all. */
   static override features = defineFeatures({
-    details: {
-      props: { details: '', detailsLabel: '', detailsExpanded: false },
-      load: () => import('./features/details.js'),
-    },
+    actions: { props: { actions: null }, load: () => import('./features/actions.js') },
+    copyableCode: { props: { copyableCode: false }, load: () => import('./features/copyable-code.js') },
+    details: { props: { details: '', detailsLabel: '', detailsExpanded: false }, load: () => import('./features/details.js') },
+    meta: { props: { meta: null }, load: () => import('./features/meta.js') },
   });
-
 
   static override properties = {
     status: { type: String, reflect: true },
@@ -79,10 +78,7 @@ export class WarResultPage extends ResultPageBaseRender {
     icon: { type: String },
     iconLabel: { type: String, attribute: 'icon-label' },
     iconSize: { type: String, attribute: 'icon-size' },
-    showIcon: {
-      attribute: 'show-icon',
-      converter: { fromAttribute: (value: string | null) => value !== 'false' },
-    },
+    showIcon: { attribute: 'show-icon', converter: { fromAttribute: parseShowIcon } },
     meta: { type: Array },
     actions: { type: Array },
     actionsAlign: { type: String, reflect: true, attribute: 'actions-align' },
@@ -102,7 +98,6 @@ export class WarResultPage extends ResultPageBaseRender {
     focusOnShow: { type: Boolean, attribute: 'focus-on-show' },
     copied: { state: true },
   };
-
 
   declare status: WarResultPageStatus | '';
 
@@ -166,7 +161,6 @@ export class WarResultPage extends ResultPageBaseRender {
 
   declare private copied: boolean;
 
-
   private readonly uid = `war-resu-${++ids}`;
 
   private lastStatus: WarResultPageStatus | undefined;
@@ -174,7 +168,6 @@ export class WarResultPage extends ResultPageBaseRender {
   private warned = false;
 
   private applied: string[] = [];
-
 
   private defaults(): void {
     this.status = '';
@@ -210,7 +203,7 @@ export class WarResultPage extends ResultPageBaseRender {
     this.copied = false;
   }
 
-
+  /** Watches locale, config and color scheme changes and requests an update. @exception default-path */
   override connectedCallback(): void {
     super.connectedCallback();
     const update = () => this.requestUpdate();
@@ -226,10 +219,8 @@ export class WarResultPage extends ResultPageBaseRender {
     this.requestUpdate();
   }
 
-
-  /** The stylesheets Lit shares only work in the document that created them. */
+  /** The stylesheets Lit shares only work in the document that created them. @exception default-path */
   protected override createRenderRoot(): HTMLElement | DocumentFragment {
-    const host = getResultPageHost(this);
     if (this.ownerDocument === document) return super.createRenderRoot();
     const root =
       this.shadowRoot ??
@@ -237,22 +228,30 @@ export class WarResultPage extends ResultPageBaseRender {
         (this.constructor as typeof WarResultPage).shadowRootOptions,
       );
     this.renderOptions.renderBefore ??= root.firstChild;
-    host.restyle(root);
+    this.adoptedCallback();
     return root;
   }
-
-
+  /**
+   * Rebuilds the sheets in the current document when the page moves to another one; allowed by a strict CSP.
+   * @exception sync-public-contract: a synchronous browser lifecycle callback, run on the move before any lazy module can download.
+   */
   adoptedCallback(): void {
-    const host = getResultPageHost(this);
-    if (this.shadowRoot) host.restyle(this.shadowRoot);
+    const root = this.shadowRoot;
+    const view = this.ownerDocument.defaultView;
+    if (!root || !view?.CSSStyleSheet) return;
+    root.adoptedStyleSheets = (this.constructor as typeof WarResultPage).elementStyles.map((style) => {
+      const sheet = new view.CSSStyleSheet();
+      sheet.replaceSync('cssText' in style ? style.cssText : '');
+      return sheet;
+    });
   }
 
-
+  /** Clears the copied flag when the code or preset changes. @exception default-path */
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has('code') || changed.has('preset')) this.copied = false;
   }
 
-
+  /** Applies styles and sets the status and density data attributes after each render. @exception default-path */
   protected override updated(): void {
     const host = getResultPageHost(this);
     host.applyStyles();
@@ -282,7 +281,6 @@ export class WarResultPage extends ResultPageBaseRender {
       this.emit<WarResultPageWarningDetail>('a11y-warning', { message });
     }
   }
-
 
   override render() {
     return renderResultPage(getResultPageHost(this));

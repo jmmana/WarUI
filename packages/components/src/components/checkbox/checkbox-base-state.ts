@@ -24,6 +24,7 @@ export abstract class CheckboxBaseState extends WarElement {
 
   private readonly instanceId = nextCheckboxInstanceId();
 
+  /** Returns the prefix for generated ids, using the host id in test mode. @exception default-path */
   private get idBase(): string {
     const host = getCheckboxHost(this);
     return host.testMode && this.id
@@ -31,6 +32,7 @@ export abstract class CheckboxBaseState extends WarElement {
       : `war-checkbox-${this.instanceId}`;
   }
 
+  /** Returns the id of the label element. @exception default-path */
   private get labelId(): string {
     return `${this.idBase}-label`;
   }

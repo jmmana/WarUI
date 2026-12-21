@@ -3,12 +3,14 @@ import { PasswordInputBaseState } from './password-input-base-state.js';
 
 /** Attempt locking and message text of the password input. */
 export abstract class PasswordInputBaseLocking extends PasswordInputBaseState {
+  /** Tells whether the input is disabled, read only or disabled by its form. @exception default-path */
   private get blocked(): boolean {
     const host = getPasswordInputHost(this);
     return host.disabled || host.readonly || host.formDisabled;
   }
 
 
+  /** Returns the current time from the injected clock or the system clock. @exception default-path */
   private now(): number {
     const host = getPasswordInputHost(this);
     return host.clock?.() ?? Date.now();
@@ -26,6 +28,7 @@ export abstract class PasswordInputBaseLocking extends PasswordInputBaseState {
   }
 
 
+  /** Returns the localized message for a key, honoring overrides. @exception default-path */
   private text(key: string, values: Record<string, string | number> = {}) {
     const host = getPasswordInputHost(this);
     const override = host.messages?.[key];

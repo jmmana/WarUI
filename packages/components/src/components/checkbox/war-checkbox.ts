@@ -72,6 +72,7 @@ export class WarCheckbox extends CheckboxBaseLabelProperties {
     this.touched = false;
   }
 
+  /** Returns whether the checkbox is checked, reading the current state. @exception default-path */
   get checked(): boolean {
     const host = getCheckboxHost(this);
     return host.currentChecked;
@@ -85,6 +86,7 @@ export class WarCheckbox extends CheckboxBaseLabelProperties {
     this.requestUpdate('checked', old);
   }
 
+  /** Returns whether the checkbox is indeterminate, reading the current state. @exception default-path */
   get indeterminate(): boolean {
     const host = getCheckboxHost(this);
     return host.currentIndeterminate;
@@ -98,6 +100,7 @@ export class WarCheckbox extends CheckboxBaseLabelProperties {
     this.requestUpdate('indeterminate', old);
   }
 
+  /** Registers the form listeners and sets the initial checked state on first connect. @exception default-path */
   override connectedCallback(): void {
     const host = getCheckboxHost(this);
     super.connectedCallback();
@@ -116,6 +119,7 @@ export class WarCheckbox extends CheckboxBaseLabelProperties {
     super.disconnectedCallback();
   }
 
+  /** Syncs the form value and validity after each render, then runs feedback, persistence and autofocus. @exception default-path */
   protected override updated(): void {
     const host = getCheckboxHost(this);
     host.internals?.setFormValue?.(host.currentFormValue());

@@ -14,6 +14,7 @@ export abstract class RatingBaseIcon extends RatingBaseTheme {
   }
 
 
+  /** Watches the icon source and refreshes the icon when it changes. @exception default-path */
   private watchIcon(): void {
     const host = getRatingHost(this);
     this.refreshIcon();
