@@ -1,4 +1,6 @@
+import { featureModule } from '../../base/features.js';
 import { handleFeatureCall } from '../../base/handle-feature-call.js';
+import { getGridSystemHost } from './grid-system-host.js';
 import { GridSystemBaseApi } from './grid-system-base-api.js';
 
 type InteractionFeature = typeof import('./features/interaction.js');
@@ -10,6 +12,9 @@ export abstract class GridSystemBaseInteraction extends GridSystemBaseApi {
 
   /** Passes a grid event to the interaction feature, loading it on first use. */
   private readonly handleInteraction = (event: Event): void => {
+    if (event.type === 'keydown' && !featureModule<InteractionFeature>(this, 'interaction') && /^(Arrow|Home$|End$)/.test((event as KeyboardEvent).key)) {
+      if (getGridSystemHost(this).cells().some((cell) => cell.contains(event.target as Node))) event.preventDefault();
+    }
     handleFeatureCall<InteractionFeature>(this, 'interaction', (feature) => feature.handleEvent(this as never, event));
   };
 }

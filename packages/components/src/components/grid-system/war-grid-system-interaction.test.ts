@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   makeGrid,
+  placeBox,
   pointer,
   press,
 } from './__fixtures__/grid-system-test-kit.js';
@@ -9,6 +10,25 @@ afterEach(() => document.body.replaceChildren());
 
 const cellOf = (grid: HTMLElement, key: string) =>
   grid.querySelector<HTMLElement>(`[data-key="${key}"]`)!;
+
+describe('war-grid-system before the interaction feature loads', () => {
+  it('moves focus on the first arrow key without a preloaded feature', async () => {
+    const grid = document.createElement('war-grid-system');
+    ['a', 'b'].forEach((key, index) => {
+      const cell = document.createElement('div');
+      cell.dataset['key'] = key;
+      cell.tabIndex = 0;
+      placeBox(cell, index * 110, 0);
+      grid.append(cell);
+    });
+    document.body.append(grid);
+    await (grid as never as { updateComplete: Promise<unknown> }).updateComplete;
+    const a = cellOf(grid, 'a');
+    a.focus();
+    press(a, 'ArrowRight');
+    await vi.waitFor(() => expect(document.activeElement).toBe(cellOf(grid, 'b')));
+  });
+});
 
 describe('war-grid-system keyboard', () => {
   it('moves focus to the neighbour in the arrow direction', async () => {
