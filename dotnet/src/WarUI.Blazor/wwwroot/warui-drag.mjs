@@ -51,7 +51,7 @@ function c(t, n) {
 	let r = t.drag;
 	if (!r || n.pointerId !== r.pointerId) return;
 	let a = t.direction === "rtl", o = n.clientX - r.startX, s = n.clientY - r.startY, { dw: c, dh: l } = i(r.handle, o, s), u = c && !l ? "width" : l && !c ? "height" : Math.abs(c) >= Math.abs(l) ? "width" : "height", d = {
-		...t.bounds(),
+		...t.getBounds(),
 		stepSize: t.step > 1 ? t.step : 0
 	}, f = e(r.from.width + c, r.from.height + l, d, u), p = r.handle.includes(a ? "e" : "w") ? r.from.width - f.width : 0, m = r.handle.includes("n") ? r.from.height - f.height : 0;
 	t.shift = {
@@ -97,7 +97,7 @@ function f(e, t, n) {
 		ArrowUp: [0, -1]
 	}, a = n.includes("e") || n.includes("w");
 	if (t.key === "Home" || t.key === "End") {
-		let n = e.bounds(), r = e.getSize();
+		let n = e.getBounds(), r = e.getSize();
 		t.preventDefault();
 		let i = t.key === "Home" ? a ? n.minWidth : n.minHeight : a ? n.maxWidth : n.maxHeight;
 		Number.isFinite(i) && p(e, a ? i : r.width, a ? r.height : i, a ? "width" : "height");
@@ -110,7 +110,7 @@ function f(e, t, n) {
 	a && c && (d += (n.includes("w") ? -c : c) * r), u && l && (f += (n.includes("n") ? -l : l) * r), (d !== s.width || f !== s.height) && p(e, d, f, d === s.width ? "height" : "width");
 }
 function p(t, n, r, i) {
-	let a = t.getSize(), o = e(n, r, t.bounds(), i);
+	let a = t.getSize(), o = e(n, r, t.getBounds(), i);
 	t.commit(o, "keyboard", {
 		x: o.width - a.width,
 		y: o.height - a.height

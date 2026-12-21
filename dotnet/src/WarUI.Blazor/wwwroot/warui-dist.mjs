@@ -32223,7 +32223,7 @@ var a7e = class extends K5e {
 				emptyContent: "",
 				invalid: !1
 			},
-			load: () => import("./warui-actions4.mjs")
+			load: () => import("./warui-actions3.mjs")
 		}
 	});
 	constructor() {
@@ -190094,7 +190094,7 @@ var JUn = class extends Lt {
 				context: void 0,
 				promoteOnSelect: !1
 			},
-			load: () => import("./warui-actions6.mjs")
+			load: () => import("./warui-actions5.mjs")
 		},
 		hooks: {
 			props: {
@@ -201197,7 +201197,7 @@ var Ner = class extends _n {
 }, Ier = class extends Fer {
 	tipText = "";
 	handleInteraction = (e) => {
-		qF(this, "interaction", (t) => t.handleEvent(this, e));
+		e.type === "keydown" && !rn(this, "interaction") && /^(Arrow|Home$|End$)/.test(e.key) && KF(this).cells().some((t) => t.contains(e.target)) && e.preventDefault(), qF(this, "interaction", (t) => t.handleEvent(this, e));
 	};
 }, Ler = class extends Ier {
 	asText() {
@@ -201405,7 +201405,10 @@ var JF = class extends Ber {
 			load: () => import("./warui-masonry2.mjs")
 		},
 		interaction: {
-			props: [],
+			props: {
+				reorderable: !1,
+				resizableCells: !1
+			},
 			load: () => import("./warui-interaction.mjs")
 		}
 	});
@@ -205292,10 +205295,13 @@ var Yrr = class extends _n {
 		}
 	}
 	async share() {
-		return (await tn(this, "actions")).handleShare(this);
+		let e = this.current;
+		if (!e || !this.action("share")) return "";
+		let t = new URL(e.src, this.ownerDocument.baseURI).href, n = this.ownerDocument.defaultView?.navigator;
+		return n?.share ? await n.share({ url: t }).catch(() => {}) : await n?.clipboard?.writeText(t).catch(() => {}), t;
 	}
 	async toggleFullscreen() {
-		await (await tn(this, "actions")).toggleFullscreen(this);
+		this.ownerDocument.fullscreenElement ? await this.ownerDocument.exitFullscreen() : await this.requestFullscreen?.().catch(() => {});
 	}
 }, $rr = class extends Qrr {
 	async readMetadata(e = this.current?.src) {
@@ -205560,10 +205566,6 @@ var oir = class extends air {
 		metadata: {
 			props: [],
 			load: () => import("./warui-metadata.mjs")
-		},
-		actions: {
-			props: [],
-			load: () => import("./warui-actions3.mjs")
 		},
 		stage: {
 			props: { items: [] },
@@ -257540,7 +257542,7 @@ var ULr = class extends HLr {
 		},
 		actions: {
 			props: { controls: !1 },
-			load: () => import("./warui-actions5.mjs")
+			load: () => import("./warui-actions4.mjs")
 		},
 		shape: {
 			props: {
@@ -265406,22 +265408,18 @@ var rUr = class extends _n {
 	px(e, t) {
 		return uce(e, this.context(t));
 	}
-	get ratio() {
-		let e = oW(this);
-		return sce(e.aspectRatio);
-	}
-	bounds() {
+	getBounds() {
 		let e = oW(this), t = this.px(e.maxWidth, "x") ?? 1e400, n = this.px(e.maxHeight, "y") ?? 1e400;
 		if (e.constrainToParent && this.parentElement) {
-			let r = this.parentElement, i = this.getBoundingClientRect(), a = r.getBoundingClientRect(), o = (e, t) => Math.max(t, e);
-			t = Math.min(t, o(a.right - i.left - e.shift.x, 0)), n = Math.min(n, o(a.bottom - i.top - e.shift.y, 0)), this.parentElement.clientHeight || (n = this.px(e.maxHeight, "y") ?? 1e400);
+			let r = this.parentElement, i = this.getBoundingClientRect(), a = r.getBoundingClientRect();
+			t = Math.min(t, Math.max(0, a.right - i.left - e.shift.x)), n = Math.min(n, Math.max(0, a.bottom - i.top - e.shift.y)), r.clientHeight || (n = this.px(e.maxHeight, "y") ?? 1e400);
 		}
 		return {
 			minWidth: this.px(e.minWidth, "x") ?? 0,
 			maxWidth: t,
 			minHeight: this.px(e.minHeight, "y") ?? 0,
 			maxHeight: n,
-			ratio: this.ratio,
+			ratio: sce(e.aspectRatio),
 			stepSize: 0,
 			snapPoints: e.snapPoints,
 			snapThreshold: e.snapThreshold
@@ -265449,7 +265447,7 @@ var rUr = class extends _n {
 	}
 }, oUr = class extends aUr {
 	setSize(e, t, n = "api") {
-		let r = oW(this), i = r.px(e, "x"), a = r.px(t, "y"), o = this.getSize(), s = lce(i ?? o.width, a ?? o.height, r.bounds(), "both");
+		let r = oW(this), i = r.px(e, "x"), a = r.px(t, "y"), o = this.getSize(), s = lce(i ?? o.width, a ?? o.height, r.getBounds(), "both");
 		return this.commit(s, n, {
 			x: 0,
 			y: 0
@@ -265517,21 +265515,20 @@ var rUr = class extends _n {
 }, sUr = class extends oUr {
 	onWindow = () => oW(this).requestUpdate();
 	handleDragStart(e, t, n) {
-		qF(this, "drag", (r) => r.handleDragStart(this, e, t, n));
+		e.button || e.preventDefault(), qF(this, "drag", (r) => r.handleDragStart(this, e, t, n));
 	}
 	handleDragMove(e) {
 		rn(this, "drag")?.handleDragMove(this, e);
 	}
 	handleDragEnd(e) {
-		rn(this, "drag")?.handleDragEnd(this, e);
+		qF(this, "drag", (t) => t.handleDragEnd(this, e));
 	}
 	handleDragStop(e) {
 		rn(this, "drag")?.handleDragStop(this, e);
 	}
 }, cUr = class extends sUr {
 	handleKey(e, t) {
-		let n = rn(this, "drag");
-		n ? n.handleKey(this, e, t) : qF(this, "drag", (n) => n.handleKey(this, e, t));
+		/^(Arrow|Home|End)/.test(e.key) && e.preventDefault(), qF(this, "drag", (n) => n.handleKey(this, e, t));
 	}
 	loadDragFeature() {
 		qF(this, "drag", () => void 0);
@@ -265560,10 +265557,7 @@ var rUr = class extends _n {
       role="separator"
       aria-orientation=${r && e.length === 1 ? "vertical" : "horizontal"}
       aria-label=${this.text("resiHandle", { edge: this.text(tUr[e]) })}
-      aria-valuetext=${this.text("resiSize", {
-			width: this.format(Math.round(n.width)),
-			height: this.format(Math.round(n.height))
-		})}
+      aria-valuetext=${this.asText()[0]}
       aria-valuenow=${Math.round(r ? n.width : n.height)}
       ?data-active=${t.drag?.handle === e}
       ?disabled=${t.disabled}
