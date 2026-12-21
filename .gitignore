@@ -26,3 +26,4 @@ docs/functions/functions.json
 docs/functions/groups.csv
 docs/functions/functions.csv
 apps/docs/public/functions/catalog.json
+.cache/

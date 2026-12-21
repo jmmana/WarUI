@@ -11,94 +11,28 @@ import {
 import type { WarBackToTopClock } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
-  position?:
-    | 'bottom-end'
-    | 'bottom-start'
-    | 'top-end'
-    | 'top-start'
-    | 'bottom'
-    | 'top'
-    | 'start'
-    | 'end';
-  offset?: number | undefined;
-  avoid?: string | undefined;
-  mode?: 'fixed' | 'inline';
-  icon?: 'arrow' | 'chevron' | 'none';
-  showLabel?: boolean;
-  expandOnHover?: boolean;
-  progress?: boolean;
-  showPercent?: boolean;
-  announceMilestones?: boolean;
-  safeArea?: boolean;
-  zIndex?: number | undefined;
-  elevation?: number;
-  responsive?:
-    | Array<{
-        minWidth?: number;
-        maxWidth?: number;
-        size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-        position?:
-          | 'bottom-end'
-          | 'bottom-start'
-          | 'top-end'
-          | 'top-start'
-          | 'bottom'
-          | 'top'
-          | 'start'
-          | 'end';
-        hidden?: boolean;
-      }>
-    | string
-    | undefined;
-  container?: string | Element | null | undefined;
-  threshold?: string | number;
-  showOnUp?: boolean;
-  upTolerancePx?: number;
-  delayMs?: number;
-  transition?: 'fade' | 'slide' | 'scale' | 'none';
-  visible?: boolean | undefined;
-  minPageRatio?: number;
-  avoidFooter?: string | undefined;
-  footerOffsetPx?: number;
-  footerBehavior?: 'lift' | 'hide';
-  showIn?: string | undefined;
-  showOnJump?: boolean;
-  viewportMode?: 'layout' | 'visual' | 'stable';
-  scrollBehavior?: 'smooth' | 'auto';
-  durationMs?: number;
-  easing?: string;
-  adaptiveDuration?: boolean;
-  speedPxPerMs?: number;
-  minDurationMs?: number;
-  maxDurationMs?: number;
-  interruptible?: boolean;
-  target?: string | Element | null | undefined;
-  offsetPx?: number;
-  focusTarget?: string | undefined;
-  hashMode?: 'keep' | 'clear' | 'set';
-  hashHistory?: 'replace' | 'push';
-  scrollAncestors?: boolean;
-  restoreScroll?: 'auto' | 'off';
-  scrollDirection?: 'up' | 'down';
-  dynamicHeight?: 'fixed' | 'follow';
-  label?: string;
-  tone?:
-    | 'primary'
-    | 'neutral'
-    | 'success'
-    | 'warning'
-    | 'danger'
-    | 'info'
-    | undefined;
-  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  shape?: 'circle' | 'rounded' | 'square' | 'pill';
-  tooltip?: string | undefined;
-  tooltipDelayMs?: number;
-  badge?: number;
-  badgeTarget?: string | undefined;
-  sections?: string | undefined;
-  confirm?: boolean;
+  diagnosticsEnabled?: boolean;
+  lineHeight?: number;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  colorScale?: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
+  nonce?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'cap' | 'compact' | 'round' | 'window';
+  windowOffset?: number;
+  animated?: boolean;
+  lazyParts?: boolean;
+  lazy?: boolean;
+  emptyMessage?: string;
+  invalid?: boolean;
+  invalidMessage?: string;
+  partial?: boolean;
+  resizeMode?: 'none' | 'observe' | 'adapt';
+  minSize?: number;
+  fixedLocale?: string;
+  clock?: WarBackToTopClock | undefined;
+  focusReturn?: HTMLElement | undefined;
   confirmMessage?: string;
   disabled?: boolean;
   loading?: boolean;
@@ -139,28 +73,94 @@ type NativeElement = HTMLElement & {
     | 'vertical-lr'
     | 'sideways-rl'
     | 'sideways-lr';
-  lineHeight?: number;
-  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
-  density?: 'compact' | 'comfortable' | 'spacious';
-  colorScale?: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
-  nonce?: string;
-  renderBudget?: number;
-  maxPoints?: number;
-  sampling?: 'cap' | 'compact' | 'round' | 'window';
-  windowOffset?: number;
-  animated?: boolean;
-  lazyParts?: boolean;
-  lazy?: boolean;
-  emptyMessage?: string;
-  invalid?: boolean;
-  invalidMessage?: string;
-  partial?: boolean;
-  resizeMode?: 'none' | 'observe' | 'adapt';
-  minSize?: number;
-  fixedLocale?: string;
-  diagnosticsEnabled?: boolean;
-  clock?: WarBackToTopClock | undefined;
-  focusReturn?: HTMLElement | undefined;
+  position?:
+    | 'bottom-end'
+    | 'bottom-start'
+    | 'top-end'
+    | 'top-start'
+    | 'bottom'
+    | 'top'
+    | 'start'
+    | 'end';
+  offset?: number | undefined;
+  avoid?: string | undefined;
+  mode?: 'fixed' | 'inline';
+  icon?: 'arrow' | 'chevron' | 'none';
+  showLabel?: boolean;
+  expandOnHover?: boolean;
+  progress?: boolean;
+  showPercent?: boolean;
+  announceMilestones?: boolean;
+  safeArea?: boolean;
+  zIndex?: number | undefined;
+  elevation?: number;
+  responsive?:
+    | Array<{
+        minWidth?: number;
+        maxWidth?: number;
+        size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+        position?:
+          | 'bottom-end'
+          | 'bottom-start'
+          | 'top-end'
+          | 'top-start'
+          | 'bottom'
+          | 'top'
+          | 'start'
+          | 'end';
+        hidden?: boolean;
+      }>
+    | string
+    | undefined;
+  restoreScroll?: 'auto' | 'off';
+  scrollDirection?: 'up' | 'down';
+  dynamicHeight?: 'fixed' | 'follow';
+  label?: string;
+  tone?:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  tooltip?: string | undefined;
+  tooltipDelayMs?: number;
+  badge?: number;
+  badgeTarget?: string | undefined;
+  sections?: string | undefined;
+  confirm?: boolean;
+  container?: string | Element | null | undefined;
+  threshold?: string | number;
+  showOnUp?: boolean;
+  upTolerancePx?: number;
+  delayMs?: number;
+  transition?: 'fade' | 'slide' | 'scale' | 'none';
+  visible?: boolean | undefined;
+  minPageRatio?: number;
+  avoidFooter?: string | undefined;
+  footerOffsetPx?: number;
+  footerBehavior?: 'lift' | 'hide';
+  showIn?: string | undefined;
+  showOnJump?: boolean;
+  viewportMode?: 'layout' | 'visual' | 'stable';
+  scrollBehavior?: 'smooth' | 'auto';
+  durationMs?: number;
+  easing?: string;
+  adaptiveDuration?: boolean;
+  speedPxPerMs?: number;
+  minDurationMs?: number;
+  maxDurationMs?: number;
+  interruptible?: boolean;
+  target?: string | Element | null | undefined;
+  offsetPx?: number;
+  focusTarget?: string | undefined;
+  hashMode?: 'keep' | 'clear' | 'set';
+  hashHistory?: 'replace' | 'push';
+  scrollAncestors?: boolean;
 };
 
 @Component({
@@ -191,97 +191,30 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarBackToTop {
-  readonly position = input<
-    | 'bottom-end'
-    | 'bottom-start'
-    | 'top-end'
-    | 'top-start'
-    | 'bottom'
-    | 'top'
-    | 'start'
-    | 'end'
+  readonly diagnosticsEnabled = input<boolean>();
+  readonly lineHeight = input<number>();
+  readonly theme = input<'light' | 'dark' | 'auto' | 'high-contrast'>();
+  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
+  readonly colorScale = input<
+    'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool'
   >();
-  readonly offset = input<number | undefined>();
-  readonly avoid = input<string | undefined>();
-  readonly mode = input<'fixed' | 'inline'>();
-  readonly icon = input<'arrow' | 'chevron' | 'none'>();
-  readonly showLabel = input<boolean>();
-  readonly expandOnHover = input<boolean>();
-  readonly progress = input<boolean>();
-  readonly showPercent = input<boolean>();
-  readonly announceMilestones = input<boolean>();
-  readonly safeArea = input<boolean>();
-  readonly zIndex = input<number | undefined>();
-  readonly elevation = input<number>();
-  readonly responsive = input<
-    | Array<{
-        minWidth?: number;
-        maxWidth?: number;
-        size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-        position?:
-          | 'bottom-end'
-          | 'bottom-start'
-          | 'top-end'
-          | 'top-start'
-          | 'bottom'
-          | 'top'
-          | 'start'
-          | 'end';
-        hidden?: boolean;
-      }>
-    | string
-    | undefined
-  >();
-  readonly container = input<string | Element | null | undefined>();
-  readonly threshold = input<string | number>();
-  readonly showOnUp = input<boolean>();
-  readonly upTolerancePx = input<number>();
-  readonly delayMs = input<number>();
-  readonly transition = input<'fade' | 'slide' | 'scale' | 'none'>();
-  readonly visible = input<boolean | undefined>();
-  readonly minPageRatio = input<number>();
-  readonly avoidFooter = input<string | undefined>();
-  readonly footerOffsetPx = input<number>();
-  readonly footerBehavior = input<'lift' | 'hide'>();
-  readonly showIn = input<string | undefined>();
-  readonly showOnJump = input<boolean>();
-  readonly viewportMode = input<'layout' | 'visual' | 'stable'>();
-  readonly scrollBehavior = input<'smooth' | 'auto'>();
-  readonly durationMs = input<number>();
-  readonly easing = input<string>();
-  readonly adaptiveDuration = input<boolean>();
-  readonly speedPxPerMs = input<number>();
-  readonly minDurationMs = input<number>();
-  readonly maxDurationMs = input<number>();
-  readonly interruptible = input<boolean>();
-  readonly target = input<string | Element | null | undefined>();
-  readonly offsetPx = input<number>();
-  readonly focusTarget = input<string | undefined>();
-  readonly hashMode = input<'keep' | 'clear' | 'set'>();
-  readonly hashHistory = input<'replace' | 'push'>();
-  readonly scrollAncestors = input<boolean>();
-  readonly restoreScroll = input<'auto' | 'off'>();
-  readonly scrollDirection = input<'up' | 'down'>();
-  readonly dynamicHeight = input<'fixed' | 'follow'>();
-  readonly label = input<string>();
-  readonly tone = input<
-    | 'primary'
-    | 'neutral'
-    | 'success'
-    | 'warning'
-    | 'danger'
-    | 'info'
-    | undefined
-  >();
-  readonly appearance = input<'filled' | 'outlined' | 'soft' | undefined>();
-  readonly size = input<'xs' | 'sm' | 'md' | 'lg' | 'xl'>();
-  readonly shape = input<'circle' | 'rounded' | 'square' | 'pill'>();
-  readonly tooltip = input<string | undefined>();
-  readonly tooltipDelayMs = input<number>();
-  readonly badge = input<number>();
-  readonly badgeTarget = input<string | undefined>();
-  readonly sections = input<string | undefined>();
-  readonly confirm = input<boolean>();
+  readonly nonce = input<string>();
+  readonly renderBudget = input<number>();
+  readonly maxPoints = input<number>();
+  readonly sampling = input<'cap' | 'compact' | 'round' | 'window'>();
+  readonly windowOffset = input<number>();
+  readonly animated = input<boolean>();
+  readonly lazyParts = input<boolean>();
+  readonly lazy = input<boolean>();
+  readonly emptyMessage = input<string>();
+  readonly invalid = input<boolean>();
+  readonly invalidMessage = input<string>();
+  readonly partial = input<boolean>();
+  readonly resizeMode = input<'none' | 'observe' | 'adapt'>();
+  readonly minSize = input<number>();
+  readonly fixedLocale = input<string>();
+  readonly clock = input<WarBackToTopClock | undefined>();
+  readonly focusReturn = input<HTMLElement | undefined>();
   readonly confirmMessage = input<string>();
   readonly disabled = input<boolean>();
   readonly loading = input<boolean>();
@@ -324,30 +257,97 @@ export class WarBackToTop {
     | 'sideways-rl'
     | 'sideways-lr'
   >();
-  readonly lineHeight = input<number>();
-  readonly theme = input<'light' | 'dark' | 'auto' | 'high-contrast'>();
-  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
-  readonly colorScale = input<
-    'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool'
+  readonly position = input<
+    | 'bottom-end'
+    | 'bottom-start'
+    | 'top-end'
+    | 'top-start'
+    | 'bottom'
+    | 'top'
+    | 'start'
+    | 'end'
   >();
-  readonly nonce = input<string>();
-  readonly renderBudget = input<number>();
-  readonly maxPoints = input<number>();
-  readonly sampling = input<'cap' | 'compact' | 'round' | 'window'>();
-  readonly windowOffset = input<number>();
-  readonly animated = input<boolean>();
-  readonly lazyParts = input<boolean>();
-  readonly lazy = input<boolean>();
-  readonly emptyMessage = input<string>();
-  readonly invalid = input<boolean>();
-  readonly invalidMessage = input<string>();
-  readonly partial = input<boolean>();
-  readonly resizeMode = input<'none' | 'observe' | 'adapt'>();
-  readonly minSize = input<number>();
-  readonly fixedLocale = input<string>();
-  readonly diagnosticsEnabled = input<boolean>();
-  readonly clock = input<WarBackToTopClock | undefined>();
-  readonly focusReturn = input<HTMLElement | undefined>();
+  readonly offset = input<number | undefined>();
+  readonly avoid = input<string | undefined>();
+  readonly mode = input<'fixed' | 'inline'>();
+  readonly icon = input<'arrow' | 'chevron' | 'none'>();
+  readonly showLabel = input<boolean>();
+  readonly expandOnHover = input<boolean>();
+  readonly progress = input<boolean>();
+  readonly showPercent = input<boolean>();
+  readonly announceMilestones = input<boolean>();
+  readonly safeArea = input<boolean>();
+  readonly zIndex = input<number | undefined>();
+  readonly elevation = input<number>();
+  readonly responsive = input<
+    | Array<{
+        minWidth?: number;
+        maxWidth?: number;
+        size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+        position?:
+          | 'bottom-end'
+          | 'bottom-start'
+          | 'top-end'
+          | 'top-start'
+          | 'bottom'
+          | 'top'
+          | 'start'
+          | 'end';
+        hidden?: boolean;
+      }>
+    | string
+    | undefined
+  >();
+  readonly restoreScroll = input<'auto' | 'off'>();
+  readonly scrollDirection = input<'up' | 'down'>();
+  readonly dynamicHeight = input<'fixed' | 'follow'>();
+  readonly label = input<string>();
+  readonly tone = input<
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined
+  >();
+  readonly appearance = input<'filled' | 'outlined' | 'soft' | undefined>();
+  readonly size = input<'xs' | 'sm' | 'md' | 'lg' | 'xl'>();
+  readonly shape = input<'circle' | 'rounded' | 'square' | 'pill'>();
+  readonly tooltip = input<string | undefined>();
+  readonly tooltipDelayMs = input<number>();
+  readonly badge = input<number>();
+  readonly badgeTarget = input<string | undefined>();
+  readonly sections = input<string | undefined>();
+  readonly confirm = input<boolean>();
+  readonly container = input<string | Element | null | undefined>();
+  readonly threshold = input<string | number>();
+  readonly showOnUp = input<boolean>();
+  readonly upTolerancePx = input<number>();
+  readonly delayMs = input<number>();
+  readonly transition = input<'fade' | 'slide' | 'scale' | 'none'>();
+  readonly visible = input<boolean | undefined>();
+  readonly minPageRatio = input<number>();
+  readonly avoidFooter = input<string | undefined>();
+  readonly footerOffsetPx = input<number>();
+  readonly footerBehavior = input<'lift' | 'hide'>();
+  readonly showIn = input<string | undefined>();
+  readonly showOnJump = input<boolean>();
+  readonly viewportMode = input<'layout' | 'visual' | 'stable'>();
+  readonly scrollBehavior = input<'smooth' | 'auto'>();
+  readonly durationMs = input<number>();
+  readonly easing = input<string>();
+  readonly adaptiveDuration = input<boolean>();
+  readonly speedPxPerMs = input<number>();
+  readonly minDurationMs = input<number>();
+  readonly maxDurationMs = input<number>();
+  readonly interruptible = input<boolean>();
+  readonly target = input<string | Element | null | undefined>();
+  readonly offsetPx = input<number>();
+  readonly focusTarget = input<string | undefined>();
+  readonly hashMode = input<'keep' | 'clear' | 'set'>();
+  readonly hashHistory = input<'replace' | 'push'>();
+  readonly scrollAncestors = input<boolean>();
   readonly backToTopError = output<
     CustomEvent<{
       source: string;
@@ -441,122 +441,51 @@ export class WarBackToTop {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const position = this.position();
-      if (position !== undefined) control.position = position;
-      const offset = this.offset();
-      if (offset !== undefined) control.offset = offset;
-      const avoid = this.avoid();
-      if (avoid !== undefined) control.avoid = avoid;
-      const mode = this.mode();
-      if (mode !== undefined) control.mode = mode;
-      const icon = this.icon();
-      if (icon !== undefined) control.icon = icon;
-      const showLabel = this.showLabel();
-      if (showLabel !== undefined) control.showLabel = showLabel;
-      const expandOnHover = this.expandOnHover();
-      if (expandOnHover !== undefined) control.expandOnHover = expandOnHover;
-      const progress = this.progress();
-      if (progress !== undefined) control.progress = progress;
-      const showPercent = this.showPercent();
-      if (showPercent !== undefined) control.showPercent = showPercent;
-      const announceMilestones = this.announceMilestones();
-      if (announceMilestones !== undefined)
-        control.announceMilestones = announceMilestones;
-      const safeArea = this.safeArea();
-      if (safeArea !== undefined) control.safeArea = safeArea;
-      const zIndex = this.zIndex();
-      if (zIndex !== undefined) control.zIndex = zIndex;
-      const elevation = this.elevation();
-      if (elevation !== undefined) control.elevation = elevation;
-      const responsive = this.responsive();
-      if (responsive !== undefined) control.responsive = responsive;
-      const container = this.container();
-      if (container !== undefined) control.container = container;
-      const threshold = this.threshold();
-      if (threshold !== undefined) control.threshold = threshold;
-      const showOnUp = this.showOnUp();
-      if (showOnUp !== undefined) control.showOnUp = showOnUp;
-      const upTolerancePx = this.upTolerancePx();
-      if (upTolerancePx !== undefined) control.upTolerancePx = upTolerancePx;
-      const delayMs = this.delayMs();
-      if (delayMs !== undefined) control.delayMs = delayMs;
-      const transition = this.transition();
-      if (transition !== undefined) control.transition = transition;
-      const visible = this.visible();
-      if (visible !== undefined) control.visible = visible;
-      const minPageRatio = this.minPageRatio();
-      if (minPageRatio !== undefined) control.minPageRatio = minPageRatio;
-      const avoidFooter = this.avoidFooter();
-      if (avoidFooter !== undefined) control.avoidFooter = avoidFooter;
-      const footerOffsetPx = this.footerOffsetPx();
-      if (footerOffsetPx !== undefined) control.footerOffsetPx = footerOffsetPx;
-      const footerBehavior = this.footerBehavior();
-      if (footerBehavior !== undefined) control.footerBehavior = footerBehavior;
-      const showIn = this.showIn();
-      if (showIn !== undefined) control.showIn = showIn;
-      const showOnJump = this.showOnJump();
-      if (showOnJump !== undefined) control.showOnJump = showOnJump;
-      const viewportMode = this.viewportMode();
-      if (viewportMode !== undefined) control.viewportMode = viewportMode;
-      const scrollBehavior = this.scrollBehavior();
-      if (scrollBehavior !== undefined) control.scrollBehavior = scrollBehavior;
-      const durationMs = this.durationMs();
-      if (durationMs !== undefined) control.durationMs = durationMs;
-      const easing = this.easing();
-      if (easing !== undefined) control.easing = easing;
-      const adaptiveDuration = this.adaptiveDuration();
-      if (adaptiveDuration !== undefined)
-        control.adaptiveDuration = adaptiveDuration;
-      const speedPxPerMs = this.speedPxPerMs();
-      if (speedPxPerMs !== undefined) control.speedPxPerMs = speedPxPerMs;
-      const minDurationMs = this.minDurationMs();
-      if (minDurationMs !== undefined) control.minDurationMs = minDurationMs;
-      const maxDurationMs = this.maxDurationMs();
-      if (maxDurationMs !== undefined) control.maxDurationMs = maxDurationMs;
-      const interruptible = this.interruptible();
-      if (interruptible !== undefined) control.interruptible = interruptible;
-      const target = this.target();
-      if (target !== undefined) control.target = target;
-      const offsetPx = this.offsetPx();
-      if (offsetPx !== undefined) control.offsetPx = offsetPx;
-      const focusTarget = this.focusTarget();
-      if (focusTarget !== undefined) control.focusTarget = focusTarget;
-      const hashMode = this.hashMode();
-      if (hashMode !== undefined) control.hashMode = hashMode;
-      const hashHistory = this.hashHistory();
-      if (hashHistory !== undefined) control.hashHistory = hashHistory;
-      const scrollAncestors = this.scrollAncestors();
-      if (scrollAncestors !== undefined)
-        control.scrollAncestors = scrollAncestors;
-      const restoreScroll = this.restoreScroll();
-      if (restoreScroll !== undefined) control.restoreScroll = restoreScroll;
-      const scrollDirection = this.scrollDirection();
-      if (scrollDirection !== undefined)
-        control.scrollDirection = scrollDirection;
-      const dynamicHeight = this.dynamicHeight();
-      if (dynamicHeight !== undefined) control.dynamicHeight = dynamicHeight;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const tone = this.tone();
-      if (tone !== undefined) control.tone = tone;
-      const appearance = this.appearance();
-      if (appearance !== undefined) control.appearance = appearance;
-      const size = this.size();
-      if (size !== undefined) control.size = size;
-      const shape = this.shape();
-      if (shape !== undefined) control.shape = shape;
-      const tooltip = this.tooltip();
-      if (tooltip !== undefined) control.tooltip = tooltip;
-      const tooltipDelayMs = this.tooltipDelayMs();
-      if (tooltipDelayMs !== undefined) control.tooltipDelayMs = tooltipDelayMs;
-      const badge = this.badge();
-      if (badge !== undefined) control.badge = badge;
-      const badgeTarget = this.badgeTarget();
-      if (badgeTarget !== undefined) control.badgeTarget = badgeTarget;
-      const sections = this.sections();
-      if (sections !== undefined) control.sections = sections;
-      const confirm = this.confirm();
-      if (confirm !== undefined) control.confirm = confirm;
+      const diagnosticsEnabled = this.diagnosticsEnabled();
+      if (diagnosticsEnabled !== undefined)
+        control.diagnosticsEnabled = diagnosticsEnabled;
+      const lineHeight = this.lineHeight();
+      if (lineHeight !== undefined) control.lineHeight = lineHeight;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const colorScale = this.colorScale();
+      if (colorScale !== undefined) control.colorScale = colorScale;
+      const nonce = this.nonce();
+      if (nonce !== undefined) control.nonce = nonce;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const maxPoints = this.maxPoints();
+      if (maxPoints !== undefined) control.maxPoints = maxPoints;
+      const sampling = this.sampling();
+      if (sampling !== undefined) control.sampling = sampling;
+      const windowOffset = this.windowOffset();
+      if (windowOffset !== undefined) control.windowOffset = windowOffset;
+      const animated = this.animated();
+      if (animated !== undefined) control.animated = animated;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
+      const emptyMessage = this.emptyMessage();
+      if (emptyMessage !== undefined) control.emptyMessage = emptyMessage;
+      const invalid = this.invalid();
+      if (invalid !== undefined) control.invalid = invalid;
+      const invalidMessage = this.invalidMessage();
+      if (invalidMessage !== undefined) control.invalidMessage = invalidMessage;
+      const partial = this.partial();
+      if (partial !== undefined) control.partial = partial;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const fixedLocale = this.fixedLocale();
+      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const focusReturn = this.focusReturn();
+      if (focusReturn !== undefined) control.focusReturn = focusReturn;
       const confirmMessage = this.confirmMessage();
       if (confirmMessage !== undefined) control.confirmMessage = confirmMessage;
       const disabled = this.disabled();
@@ -615,51 +544,122 @@ export class WarBackToTop {
       if (maxChars !== undefined) control.maxChars = maxChars;
       const writingMode = this.writingMode();
       if (writingMode !== undefined) control.writingMode = writingMode;
-      const lineHeight = this.lineHeight();
-      if (lineHeight !== undefined) control.lineHeight = lineHeight;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const colorScale = this.colorScale();
-      if (colorScale !== undefined) control.colorScale = colorScale;
-      const nonce = this.nonce();
-      if (nonce !== undefined) control.nonce = nonce;
-      const renderBudget = this.renderBudget();
-      if (renderBudget !== undefined) control.renderBudget = renderBudget;
-      const maxPoints = this.maxPoints();
-      if (maxPoints !== undefined) control.maxPoints = maxPoints;
-      const sampling = this.sampling();
-      if (sampling !== undefined) control.sampling = sampling;
-      const windowOffset = this.windowOffset();
-      if (windowOffset !== undefined) control.windowOffset = windowOffset;
-      const animated = this.animated();
-      if (animated !== undefined) control.animated = animated;
-      const lazyParts = this.lazyParts();
-      if (lazyParts !== undefined) control.lazyParts = lazyParts;
-      const lazy = this.lazy();
-      if (lazy !== undefined) control.lazy = lazy;
-      const emptyMessage = this.emptyMessage();
-      if (emptyMessage !== undefined) control.emptyMessage = emptyMessage;
-      const invalid = this.invalid();
-      if (invalid !== undefined) control.invalid = invalid;
-      const invalidMessage = this.invalidMessage();
-      if (invalidMessage !== undefined) control.invalidMessage = invalidMessage;
-      const partial = this.partial();
-      if (partial !== undefined) control.partial = partial;
-      const resizeMode = this.resizeMode();
-      if (resizeMode !== undefined) control.resizeMode = resizeMode;
-      const minSize = this.minSize();
-      if (minSize !== undefined) control.minSize = minSize;
-      const fixedLocale = this.fixedLocale();
-      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
-      const diagnosticsEnabled = this.diagnosticsEnabled();
-      if (diagnosticsEnabled !== undefined)
-        control.diagnosticsEnabled = diagnosticsEnabled;
-      const clock = this.clock();
-      if (clock !== undefined) control.clock = clock;
-      const focusReturn = this.focusReturn();
-      if (focusReturn !== undefined) control.focusReturn = focusReturn;
+      const position = this.position();
+      if (position !== undefined) control.position = position;
+      const offset = this.offset();
+      if (offset !== undefined) control.offset = offset;
+      const avoid = this.avoid();
+      if (avoid !== undefined) control.avoid = avoid;
+      const mode = this.mode();
+      if (mode !== undefined) control.mode = mode;
+      const icon = this.icon();
+      if (icon !== undefined) control.icon = icon;
+      const showLabel = this.showLabel();
+      if (showLabel !== undefined) control.showLabel = showLabel;
+      const expandOnHover = this.expandOnHover();
+      if (expandOnHover !== undefined) control.expandOnHover = expandOnHover;
+      const progress = this.progress();
+      if (progress !== undefined) control.progress = progress;
+      const showPercent = this.showPercent();
+      if (showPercent !== undefined) control.showPercent = showPercent;
+      const announceMilestones = this.announceMilestones();
+      if (announceMilestones !== undefined)
+        control.announceMilestones = announceMilestones;
+      const safeArea = this.safeArea();
+      if (safeArea !== undefined) control.safeArea = safeArea;
+      const zIndex = this.zIndex();
+      if (zIndex !== undefined) control.zIndex = zIndex;
+      const elevation = this.elevation();
+      if (elevation !== undefined) control.elevation = elevation;
+      const responsive = this.responsive();
+      if (responsive !== undefined) control.responsive = responsive;
+      const restoreScroll = this.restoreScroll();
+      if (restoreScroll !== undefined) control.restoreScroll = restoreScroll;
+      const scrollDirection = this.scrollDirection();
+      if (scrollDirection !== undefined)
+        control.scrollDirection = scrollDirection;
+      const dynamicHeight = this.dynamicHeight();
+      if (dynamicHeight !== undefined) control.dynamicHeight = dynamicHeight;
+      const label = this.label();
+      if (label !== undefined) control.label = label;
+      const tone = this.tone();
+      if (tone !== undefined) control.tone = tone;
+      const appearance = this.appearance();
+      if (appearance !== undefined) control.appearance = appearance;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const shape = this.shape();
+      if (shape !== undefined) control.shape = shape;
+      const tooltip = this.tooltip();
+      if (tooltip !== undefined) control.tooltip = tooltip;
+      const tooltipDelayMs = this.tooltipDelayMs();
+      if (tooltipDelayMs !== undefined) control.tooltipDelayMs = tooltipDelayMs;
+      const badge = this.badge();
+      if (badge !== undefined) control.badge = badge;
+      const badgeTarget = this.badgeTarget();
+      if (badgeTarget !== undefined) control.badgeTarget = badgeTarget;
+      const sections = this.sections();
+      if (sections !== undefined) control.sections = sections;
+      const confirm = this.confirm();
+      if (confirm !== undefined) control.confirm = confirm;
+      const container = this.container();
+      if (container !== undefined) control.container = container;
+      const threshold = this.threshold();
+      if (threshold !== undefined) control.threshold = threshold;
+      const showOnUp = this.showOnUp();
+      if (showOnUp !== undefined) control.showOnUp = showOnUp;
+      const upTolerancePx = this.upTolerancePx();
+      if (upTolerancePx !== undefined) control.upTolerancePx = upTolerancePx;
+      const delayMs = this.delayMs();
+      if (delayMs !== undefined) control.delayMs = delayMs;
+      const transition = this.transition();
+      if (transition !== undefined) control.transition = transition;
+      const visible = this.visible();
+      if (visible !== undefined) control.visible = visible;
+      const minPageRatio = this.minPageRatio();
+      if (minPageRatio !== undefined) control.minPageRatio = minPageRatio;
+      const avoidFooter = this.avoidFooter();
+      if (avoidFooter !== undefined) control.avoidFooter = avoidFooter;
+      const footerOffsetPx = this.footerOffsetPx();
+      if (footerOffsetPx !== undefined) control.footerOffsetPx = footerOffsetPx;
+      const footerBehavior = this.footerBehavior();
+      if (footerBehavior !== undefined) control.footerBehavior = footerBehavior;
+      const showIn = this.showIn();
+      if (showIn !== undefined) control.showIn = showIn;
+      const showOnJump = this.showOnJump();
+      if (showOnJump !== undefined) control.showOnJump = showOnJump;
+      const viewportMode = this.viewportMode();
+      if (viewportMode !== undefined) control.viewportMode = viewportMode;
+      const scrollBehavior = this.scrollBehavior();
+      if (scrollBehavior !== undefined) control.scrollBehavior = scrollBehavior;
+      const durationMs = this.durationMs();
+      if (durationMs !== undefined) control.durationMs = durationMs;
+      const easing = this.easing();
+      if (easing !== undefined) control.easing = easing;
+      const adaptiveDuration = this.adaptiveDuration();
+      if (adaptiveDuration !== undefined)
+        control.adaptiveDuration = adaptiveDuration;
+      const speedPxPerMs = this.speedPxPerMs();
+      if (speedPxPerMs !== undefined) control.speedPxPerMs = speedPxPerMs;
+      const minDurationMs = this.minDurationMs();
+      if (minDurationMs !== undefined) control.minDurationMs = minDurationMs;
+      const maxDurationMs = this.maxDurationMs();
+      if (maxDurationMs !== undefined) control.maxDurationMs = maxDurationMs;
+      const interruptible = this.interruptible();
+      if (interruptible !== undefined) control.interruptible = interruptible;
+      const target = this.target();
+      if (target !== undefined) control.target = target;
+      const offsetPx = this.offsetPx();
+      if (offsetPx !== undefined) control.offsetPx = offsetPx;
+      const focusTarget = this.focusTarget();
+      if (focusTarget !== undefined) control.focusTarget = focusTarget;
+      const hashMode = this.hashMode();
+      if (hashMode !== undefined) control.hashMode = hashMode;
+      const hashHistory = this.hashHistory();
+      if (hashHistory !== undefined) control.hashHistory = hashHistory;
+      const scrollAncestors = this.scrollAncestors();
+      if (scrollAncestors !== undefined)
+        control.scrollAncestors = scrollAncestors;
     });
   }
 
