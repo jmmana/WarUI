@@ -1,23 +1,115 @@
-import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { html, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { transferCanon, transferNormalize, transferPath, transferPlanMove, transferText, transferRange, type TransferEntry, type TransferFieldNames, type TransferIssue, type TransferKey, type TransferKeyEquality, type TransferSkipped } from './transfer-model.js';
-import { transferFormat, transferListMessages, type TransferMessages } from './transfer-messages.js';
-import { transferListStyles, transferStructuralStyles } from './transfer-styles.js';
-import { transferParts, transferTokenInventory, transferTokenName, type TransferClassName, type TransferPartState, type WarTransferTokenKey, type WarTransferTokenOverrides } from './transfer-theme.js';
-import { transferBuiltinLoaders, transferIsRtlLocale, transferLocaleChain, transferLocaleLoaded, transferLocalePack, transferPseudo, transferRegisterLocale, transferStripBidi, type TransferMessageBundle } from './transfer-i18n.js';
-import { TransferHistory, transferDefaultStorage, transferEnvelopeParse, transferSerialize, transferSignature, type TransferSnapshot, type TransferStorage } from './transfer-state.js';
-import { TransferCache, transferDynamicWindow, transferWindow } from './transfer-load.js';
+import {
+  transferCanon,
+  transferNormalize,
+  transferPath,
+  transferPlanMove,
+  transferText,
+  transferRange,
+  type TransferEntry,
+  type TransferFieldNames,
+  type TransferKey,
+  type TransferSkipped,
+} from './transfer-model.js';
+import { transferFormat, transferListMessages } from './transfer-messages.js';
+import {
+  transferListStyles,
+  transferStructuralStyles,
+} from './transfer-styles.js';
+import {
+  transferParts,
+  transferTokenInventory,
+  transferTokenName,
+  type TransferPartState,
+  type WarTransferTokenKey,
+  type WarTransferTokenOverrides,
+} from './transfer-theme.js';
+import {
+  transferBuiltinLoaders,
+  transferIsRtlLocale,
+  transferLocaleChain,
+  transferLocaleLoaded,
+  transferLocalePack,
+  transferPseudo,
+  transferRegisterLocale,
+  transferStripBidi,
+  type TransferMessageBundle,
+} from './transfer-i18n.js';
+import {
+  TransferHistory,
+  transferDefaultStorage,
+  transferEnvelopeParse,
+  transferSerialize,
+  transferSignature,
+  type TransferSnapshot,
+  type TransferStorage,
+} from './transfer-state.js';
+import {
+  TransferCache,
+  transferDynamicWindow,
+  transferWindow,
+} from './transfer-load.js';
 import { cssomStyle } from '../../base/cssom-style.js';
-import { transferAutoScrollSpeed, transferReorder, transferShift } from './transfer-dnd.js';
-import { transferMatchEntry, transferMatchRanges, transferSortEntries, type TransferRange, type TransferSearchOptions, type TransferSortKey } from './transfer-search.js';
+import {
+  transferAutoScrollSpeed,
+  transferReorder,
+  transferShift,
+} from './transfer-dnd.js';
+import {
+  transferMatchEntry,
+  transferMatchRanges,
+  transferSortEntries,
+  type TransferRange,
+  type TransferSearchOptions,
+  type TransferSortKey,
+} from './transfer-search.js';
 import { defineFeatures } from '../../base/features.js';
-import { type WarTransferListTemplateResult, type WarTransferListAnnouncements, type TransferTrigger, type TransferDirection, type TransferBucket, type TransferChangeDetail, type TransferBeforeDetail, type TransferResult, type TransferCustomButton, type TransferSelection, type TransferViewState, type TransferValidity, type TransferValidatorContext, type TransferValidator, type TransferAsyncValidator, type TransferFilterState, type TransferDropContext, type TransferDropVerdict } from './transfer-types.js';
-import { TRANSFER_API_VERSION, type TransferTestIdPart, transferWarningUrl, type TransferMiddlewareContext, type TransferMiddleware, type TransferPluginContext, type TransferListPlugin, type TransferApi } from './transfer-api-types.js';
-import { type DragState, type DragOver, type SharedDrag, type TransferColumn, type TransferWorkerLike, type TransferLoadRequest, type TransferDataSource, type TransferChip, type TransferSortField, type TransferProvider, type TransferFilterContext, type Buckets, type Move } from './transfer-data-types.js';
-import { MODEL_PROPS, isObject, TRANSFER_ALIAS, TRANSFER_STATE_EVENTS, TRANSFER_PERSIST } from './transfer-constants.js';
+import {
+  type WarTransferListTemplateResult,
+  type TransferTrigger,
+  type TransferDirection,
+  type TransferChangeDetail,
+  type TransferBeforeDetail,
+  type TransferResult,
+  type TransferSelection,
+  type TransferViewState,
+  type TransferValidity,
+  type TransferValidatorContext,
+  type TransferFilterState,
+  type TransferDropContext,
+  type TransferBeforeHook,
+} from './transfer-types.js';
+import {
+  TRANSFER_API_VERSION,
+  type TransferTestIdPart,
+  transferWarningUrl,
+  type TransferMiddlewareContext,
+  type TransferMiddleware,
+  type TransferPluginContext,
+  type TransferListPlugin,
+  type TransferApi,
+} from './transfer-api-types.js';
+import {
+  type DragState,
+  type DragOver,
+  type SharedDrag,
+  type TransferWorkerLike,
+  type TransferLoadRequest,
+  type Buckets,
+  type Move,
+} from './transfer-data-types.js';
+import {
+  MODEL_PROPS,
+  isObject,
+  TRANSFER_ALIAS,
+  TRANSFER_STATE_EVENTS,
+  TRANSFER_PERSIST,
+} from './transfer-constants.js';
+import { TransferDataLoadingProps } from './transfer-props-data-loading.js';
 let sharedDrag: SharedDrag | undefined;
 
 /**
@@ -36,7 +128,7 @@ let sharedDrag: SharedDrag | undefined;
  * @csspart item - One option.
  * @csspart buttons - The transfer button group.
  */
-export class WarTransferList extends WarElement {
+export class WarTransferList extends TransferDataLoadingProps {
   static formAssociated = true;
   /** Loaded when history is on; `transfer-list/full` loads it up front. */
   static override features = defineFeatures({
@@ -46,915 +138,7 @@ export class WarTransferList extends WarElement {
     },
   });
   static override styles = [WarElement.styles, ...transferListStyles];
-  static override properties: PropertyDeclarations = {
-    items: { attribute: false },
-    fieldNames: { attribute: false },
-    getItemKey: { attribute: false },
-    getItemLabel: { attribute: false },
-    keyEquality: { attribute: 'key-equality' },
-    sourceTitle: { attribute: 'source-title' },
-    targetTitle: { attribute: 'target-title' },
-    value: { attribute: false },
-    defaultValue: { attribute: false },
-    selectedKeys: { attribute: false },
-    defaultSelectedKeys: { attribute: false },
-    valueFormat: { attribute: 'value-format' },
-    targetOrder: { attribute: 'target-order' },
-    insertPosition: { attribute: 'insert-position' },
-    missingKeyPolicy: { attribute: 'missing-key-policy' },
-    renderMissingItem: { attribute: false },
-    loading: { type: Boolean, reflect: true },
-    targets: { attribute: false },
-    membership: { attribute: false },
-    sourceRetainsItems: { type: Boolean, attribute: 'source-retains-items' },
-    name: { reflect: true },
-    required: { type: Boolean, reflect: true },
-    disabled: { type: Boolean, reflect: true },
-    selectionMode: { attribute: 'selection-mode' },
-    selectOnRowClick: { type: Boolean, attribute: 'select-on-row-click' },
-    rowClickBehavior: { attribute: 'row-click-behavior' },
-    rangeSelection: { type: Boolean, attribute: 'range-selection' },
-    showCheckboxes: { type: Boolean, attribute: 'show-checkboxes' },
-    showSelectAll: { type: Boolean, attribute: 'show-select-all' },
-    showSelectionCount: { type: Boolean, attribute: 'show-selection-count' },
-    selectAllScope: { attribute: 'select-all-scope' },
-    clearSelectionAfterMove: {
-      type: Boolean,
-      attribute: 'clear-selection-after-move',
-    },
-    showMoveAll: { type: Boolean, attribute: 'show-move-all' },
-    showMoveFiltered: { type: Boolean, attribute: 'show-move-filtered' },
-    filterText: { attribute: false },
-    virtualization: { type: Boolean },
-    itemHeight: { attribute: 'item-height' },
-    listHeight: { type: Number, attribute: 'list-height' },
-    overscan: { type: Number },
-    estimatedItemHeight: { type: Number, attribute: 'estimated-item-height' },
-    getItemHeight: { attribute: false },
-    scrollingPlaceholder: { type: Boolean, attribute: 'scrolling-placeholder' },
-    scrollDebounceMs: { type: Number, attribute: 'scroll-debounce-ms' },
-    onScrollStateChange: { attribute: false },
-    onFocusChange: { attribute: false },
-    onItemMeasured: { attribute: false },
-    focusedKey: { attribute: false },
-    transferChunkSize: { type: Number, attribute: 'transfer-chunk-size' },
-    transferCommitMode: { attribute: 'transfer-commit-mode' },
-    onTransferProgress: { attribute: false },
-    onTransferCancel: { attribute: false },
-    filterFn: { attribute: false },
-    filterStrategy: { attribute: 'filter-strategy' },
-    workerFilterFactory: { attribute: false },
-    workerFallback: { type: Boolean, attribute: 'worker-fallback' },
-    onWorkerError: { attribute: false },
-    incrementalFilter: { type: Boolean, attribute: 'incremental-filter' },
-    dataSource: { attribute: false },
-    loadingDelay: { type: Number, attribute: 'loading-delay' },
-    loadingContent: { attribute: false },
-    emptyContent: { attribute: false },
-    errorContent: { attribute: false },
-    onLoadStart: { attribute: false },
-    onLoadEnd: { attribute: false },
-    onLoadError: { attribute: false },
-    onLoadAbort: { attribute: false },
-    onLoadMore: { attribute: false },
-    onPageChange: { attribute: false },
-    skeleton: { type: Boolean },
-    renderSkeleton: { attribute: false },
-    skeletonCount: { type: Number, attribute: 'skeleton-count' },
-    loadMode: { attribute: 'load-mode' },
-    hasMore: { type: Boolean, attribute: 'has-more' },
-    loadThreshold: { type: Number, attribute: 'load-threshold' },
-    batchSize: { type: Number, attribute: 'batch-size' },
-    endContent: { attribute: false },
-    page: { type: Number },
-    pageSize: { type: Number, attribute: 'page-size' },
-    pageSizeOptions: { attribute: false },
-    prefetchAdjacentPages: {
-      type: Boolean,
-      attribute: 'prefetch-adjacent-pages',
-    },
-    maxCachedPages: { type: Number, attribute: 'max-cached-pages' },
-    measurementCacheLimit: {
-      type: Number,
-      attribute: 'measurement-cache-limit',
-    },
-    evictionPolicy: { attribute: 'eviction-policy' },
-    onEvict: { attribute: false },
-    cancelOnFilterChange: {
-      type: Boolean,
-      attribute: 'cancel-on-filter-change',
-    },
-    retryPolicy: { attribute: 'retry-policy' },
-    maxRetries: { type: Number, attribute: 'max-retries' },
-    minFilterLength: { type: Number, attribute: 'min-filter-length' },
-    filterDebounceMs: { type: Number, attribute: 'filter-debounce-ms' },
-    selectAllMode: { attribute: 'select-all-mode' },
-    scrollAlign: { attribute: 'scroll-align' },
-    preserveScrollOnPrepend: {
-      type: Boolean,
-      attribute: 'preserve-scroll-on-prepend',
-    },
-    onItemsChange: { attribute: false },
-    perfOverlay: { type: Boolean, attribute: 'perf-overlay' },
-    perfSampleRate: { type: Number, attribute: 'perf-sample-rate' },
-    onPerfSample: { attribute: false },
-    textField: { attribute: 'text-field' },
-    valueField: { attribute: 'value-field' },
-    itemDisabledField: { attribute: 'item-disabled-field' },
-    itemTemplate: { attribute: false },
-    iconField: { attribute: 'icon-field' },
-    avatarField: { attribute: 'avatar-field' },
-    avatarFallback: { attribute: 'avatar-fallback' },
-    avatarShape: { attribute: 'avatar-shape' },
-    leadingVisualSize: { attribute: 'leading-visual-size' },
-    secondaryTextField: { attribute: 'secondary-text-field' },
-    secondaryTextLines: { type: Number, attribute: 'secondary-text-lines' },
-    badgeField: { attribute: 'badge-field' },
-    badgeVariantField: { attribute: 'badge-variant-field' },
-    badgeTemplate: { attribute: false },
-    badgeStyle: { attribute: 'badge-style' },
-    titles: { attribute: false },
-    showCounter: { type: Boolean, attribute: 'show-counter' },
-    counterFormat: { attribute: false },
-    headerTemplate: { attribute: false },
-    footerTemplate: { attribute: false },
-    showFooter: { type: Boolean, attribute: 'show-footer' },
-    emptyText: { attribute: false },
-    buttonTemplate: { attribute: false },
-    buttonLayout: { attribute: 'button-layout' },
-    density: { reflect: true },
-    viewMode: { attribute: 'view-mode' },
-    columns: { attribute: false },
-    showColumnHeaders: { type: Boolean, attribute: 'show-column-headers' },
-    groupBy: { attribute: 'group-by' },
-    collapsibleGroups: { type: Boolean, attribute: 'collapsible-groups' },
-    groupsCollapsed: { attribute: false },
-    groupSort: { attribute: false },
-    groupHeaderTemplate: { attribute: false },
-    groupSelectable: { type: Boolean, attribute: 'group-selectable' },
-    treeMode: { type: Boolean, attribute: 'tree-mode' },
-    childrenField: { attribute: 'children-field' },
-    parentField: { attribute: 'parent-field' },
-    expandedKeys: { attribute: false },
-    targetTreeDisplay: { attribute: 'target-tree-display' },
-    cascadeCheck: { attribute: 'cascade-check' },
-    treeTransferMode: { attribute: 'tree-transfer-mode' },
-    checkStrictly: { type: Boolean, attribute: 'check-strictly' },
-    responsive: { type: Boolean },
-    collapseBreakpoint: { type: Number, attribute: 'collapse-breakpoint' },
-    collapseMode: { attribute: 'collapse-mode' },
-    activeTab: { attribute: 'active-tab', reflect: true },
-    textOverflow: { attribute: 'text-overflow' },
-    showOverflowTooltip: { type: Boolean, attribute: 'show-overflow-tooltip' },
-    tooltipTemplate: { attribute: false },
-    onGroupToggle: { attribute: false },
-    onTabChange: { attribute: false },
-    onExpand: { attribute: false },
-    onCollapse: { attribute: false },
-    dragDrop: { attribute: false },
-    transferMode: { attribute: 'transfer-mode' },
-    reorderable: { attribute: false },
-    dropPosition: { attribute: 'drop-position' },
-    showMoveButtons: { type: Boolean, attribute: 'show-move-buttons' },
-    moveButtons: { attribute: false },
-    dropIndicator: { attribute: 'drop-indicator', reflect: true },
-    renderDropIndicator: { attribute: false },
-    multiDrag: { type: Boolean, attribute: 'multi-drag' },
-    dragBadge: { attribute: false },
-    dragHandle: { type: Boolean, attribute: 'drag-handle' },
-    renderDragPreview: { attribute: false },
-    autoScroll: { attribute: false },
-    dragThreshold: { type: Number, attribute: 'drag-threshold' },
-    cancelOnEscape: { type: Boolean, attribute: 'cancel-on-escape' },
-    revertAnimation: { type: Boolean, attribute: 'revert-animation' },
-    keyboardDrag: { attribute: false },
-    announcements: { attribute: false },
-    touch: { attribute: false },
-    pointerTypes: { attribute: false },
-    canDrop: { attribute: false },
-    dropRules: { attribute: false },
-    isItemDraggable: { attribute: false },
-    pinnedField: { attribute: 'pinned-field' },
-    onBeforeDrop: { attribute: false },
-    dropValidation: { attribute: false },
-    dragGroup: { attribute: false },
-    acceptsTypes: { attribute: false },
-    itemType: { attribute: false },
-    controlled: { type: Boolean },
-    onDragStart: { attribute: false },
-    onDragEnd: { attribute: false },
-    onDragCancel: { attribute: false },
-    onReorder: { attribute: false },
-    onDropRejected: { attribute: false },
-    onDrop: { attribute: false },
-    onTransfer: { attribute: false },
-    onExternalDrop: { attribute: false },
-    onExternalDragOut: { attribute: false },
-    onOrderChange: { attribute: false },
-    sourceSearch: { attribute: false },
-    targetSearch: { attribute: false },
-    searchOptions: { attribute: false },
-    searchable: { type: Boolean },
-    searchDebounce: { type: Number, attribute: 'search-debounce' },
-    clearOnEscape: { type: Boolean, attribute: 'clear-on-escape' },
-    showCounts: { type: Boolean, attribute: 'show-counts' },
-    countFormat: { attribute: false },
-    sortable: { type: Boolean },
-    sortFields: { attribute: false },
-    sortBy: { attribute: 'sort-by' },
-    sortDirection: { attribute: 'sort-direction' },
-    sortKeys: { attribute: false },
-    sortComparator: { attribute: false },
-    nullsPosition: { attribute: 'nulls-position' },
-    sortLocale: { attribute: 'sort-locale' },
-    sortCollation: { attribute: false },
-    keepSourceOrder: { type: Boolean, attribute: 'keep-source-order' },
-    orderKey: { attribute: false },
-    filterPredicate: { attribute: false },
-    filterPredicateMode: { attribute: 'filter-predicate-mode' },
-    filterChips: { attribute: false },
-    highlightMatches: { type: Boolean, attribute: 'highlight-matches' },
-    highlightClass: { attribute: 'highlight-class' },
-    renderHighlight: { attribute: false },
-    preserveHiddenSelection: {
-      type: Boolean,
-      attribute: 'preserve-hidden-selection',
-    },
-    transferScope: { attribute: 'transfer-scope' },
-    hiddenSelectionNotice: {
-      type: Boolean,
-      attribute: 'hidden-selection-notice',
-    },
-    onTransferIntoFiltered: { attribute: 'on-transfer-into-filtered' },
-    pinnedDuration: { type: Number, attribute: 'pinned-duration' },
-    filterState: { attribute: false },
-    defaultFilterState: { attribute: false },
-    filterMode: { attribute: 'filter-mode' },
-    dataProvider: { attribute: false },
-    noResultsTemplate: { attribute: false },
-    emptyTemplate: { attribute: false },
-    noResultsActions: { attribute: false },
-    onSearchChange: { attribute: false },
-    onSearchInput: { attribute: false },
-    onSearchClear: { attribute: false },
-    onCountChange: { attribute: false },
-    onSortChange: { attribute: false },
-    onChipFilterChange: { attribute: false },
-    onFilterStateChange: { attribute: false },
-    onTransferFeedback: { attribute: false },
-    transferOnDoubleClick: {
-      type: Boolean,
-      attribute: 'transfer-on-double-click',
-    },
-    doubleClickScope: { attribute: 'double-click-scope' },
-    keyboardShortcuts: { type: Boolean, attribute: 'keyboard-shortcuts' },
-    transferOnEnter: { type: Boolean, attribute: 'transfer-on-enter' },
-    transferDirection: { attribute: 'transfer-direction' },
-    showItemRemove: { type: Boolean, attribute: 'show-item-remove' },
-    buttons: { attribute: false },
-    buttonLabels: { attribute: false },
-    showButtonTooltips: { type: Boolean, attribute: 'show-button-tooltips' },
-    buttonPosition: { attribute: 'button-position', reflect: true },
-    orientation: { reflect: true },
-    disabledReasonField: { attribute: 'disabled-reason-field' },
-    disabledField: { attribute: 'disabled-field' },
-    lockedField: { attribute: 'locked-field' },
-    lockedReasonField: { attribute: 'locked-reason-field' },
-    isItemDisabled: { attribute: false },
-    isItemLocked: { attribute: false },
-    lockedSelectable: { type: Boolean, attribute: 'locked-selectable' },
-    maxTargetItems: { type: Number, attribute: 'max-target-items' },
-    minTargetItems: { type: Number, attribute: 'min-target-items' },
-    serializeMode: { attribute: 'serialize-mode' },
-    delimiter: {},
-    valueKey: { attribute: 'value-key' },
-    serializer: { attribute: false },
-    minItems: { type: Number, attribute: 'min-items' },
-    maxItems: { type: Number, attribute: 'max-items' },
-    maxBehavior: { attribute: 'max-behavior' },
-    showErrors: { type: Boolean, attribute: 'show-errors' },
-    errorPlacement: { attribute: 'error-placement' },
-    errorTemplate: { attribute: false },
-    validators: { attribute: false },
-    asyncValidators: { attribute: false },
-    asyncDebounce: { type: Number, attribute: 'async-debounce' },
-    validateOn: { attribute: 'validate-on' },
-    showErrorsWhen: { attribute: 'show-errors-when' },
-    initialValue: { attribute: false },
-    dirtyCompare: { attribute: false },
-    resetScope: { attribute: 'reset-scope' },
-    readOnly: { type: Boolean, attribute: 'readonly', reflect: true },
-    history: { type: Boolean },
-    maxHistory: { type: Number, attribute: 'max-history' },
-    coalesceMs: { type: Number, attribute: 'coalesce-ms' },
-    showHistoryControls: { type: Boolean, attribute: 'show-history-controls' },
-    undoShortcut: { type: Boolean, attribute: 'undo-shortcut' },
-    stateKey: { attribute: 'state-key' },
-    persist: { type: Boolean },
-    persistFields: { attribute: false },
-    storage: { attribute: false },
-    scrollAnchor: { attribute: 'scroll-anchor' },
-    restoreScroll: { type: Boolean, attribute: 'restore-scroll' },
-    stateVersion: { type: Number, attribute: 'state-version' },
-    migrate: { attribute: false },
-    reconcile: {},
-    restoreValidation: { type: Boolean, attribute: 'restore-validation' },
-    stateTtl: { type: Number, attribute: 'state-ttl' },
-    storeKeysOnly: { type: Boolean, attribute: 'store-keys-only' },
-    stateTransform: { attribute: false },
-    clearOnSubmit: { type: Boolean, attribute: 'clear-on-submit' },
-    stateLoading: { type: Boolean, attribute: 'state-loading', reflect: true },
-    sourceLabel: { attribute: 'source-label' },
-    targetLabel: { attribute: 'target-label' },
-    sourceLabelledBy: { attribute: 'source-labelledby' },
-    targetLabelledBy: { attribute: 'target-labelledby' },
-    buttonLabelTemplate: { attribute: false },
-    showButtonText: { type: Boolean, attribute: 'show-button-text' },
-    focusMemory: { type: Boolean, attribute: 'focus-memory' },
-    initialFocus: { attribute: 'initial-focus' },
-    navPageSize: { type: Number, attribute: 'nav-page-size' },
-    wrapFocus: { type: Boolean, attribute: 'wrap-focus' },
-    selectionFollowsFocus: {
-      type: Boolean,
-      attribute: 'selection-follows-focus',
-    },
-    typeAhead: { type: Boolean, attribute: 'type-ahead' },
-    typeAheadTimeout: { type: Number, attribute: 'type-ahead-timeout' },
-    typeAheadMatcher: { attribute: false },
-    itemTextValue: { attribute: false },
-    focusAfterTransfer: { attribute: 'focus-after-transfer' },
-    announcementPoliteness: { attribute: 'announcement-politeness' },
-    announceCounts: { type: Boolean, attribute: 'announce-counts' },
-    focusVisibleOnly: {
-      type: Boolean,
-      attribute: 'focus-visible-only',
-      reflect: true,
-    },
-    minTargetSize: { type: Number, attribute: 'min-target-size' },
-    focusableWhenDisabled: {
-      type: Boolean,
-      attribute: 'focusable-when-disabled',
-    },
-    prefersContrast: { attribute: 'prefers-contrast', reflect: true },
-    reducedMotion: { attribute: 'reduced-motion', reflect: true },
-    animationDuration: { type: Number, attribute: 'animation-duration' },
-    highlightMoved: { type: Boolean, attribute: 'highlight-moved' },
-    itemMoveButton: { type: Boolean, attribute: 'item-move-button' },
-    doubleClickToMove: { type: Boolean, attribute: 'double-click-to-move' },
-    filterable: { type: Boolean },
-    filterLabel: { attribute: 'filter-label' },
-    filterPlaceholder: { attribute: 'filter-placeholder' },
-    filterAnnouncement: { attribute: 'filter-announcement' },
-    reorderShortcuts: { type: Boolean, attribute: 'reorder-shortcuts' },
-    groupLabel: { attribute: false },
-    locale: { reflect: false },
-    showMessageKeys: { type: Boolean, attribute: 'show-message-keys' },
-    onMissingMessage: { attribute: false },
-    pluralRules: { attribute: false },
-    numberFormatOptions: { attribute: false },
-    numberingSystem: { attribute: 'numbering-system' },
-    compactCounts: { type: Boolean, attribute: 'compact-counts' },
-    messageOverrides: { attribute: false },
-    inheritDir: { type: Boolean, attribute: 'inherit-dir' },
-    icons: { attribute: false },
-    mirrorIcons: { type: Boolean, attribute: 'mirror-icons' },
-    keyboardMap: { attribute: false },
-    searchSensitivity: { attribute: 'search-sensitivity' },
-    searchLocale: { attribute: 'search-locale' },
-    collatorOptions: { attribute: false },
-    itemDir: { attribute: 'item-dir' },
-    isolateItemText: { type: Boolean, attribute: 'isolate-item-text' },
-    stripBidiControls: { type: Boolean, attribute: 'strip-bidi-controls' },
-    itemLang: { attribute: 'item-lang' },
-    getItemLang: { attribute: false },
-    announcementMessages: { attribute: false },
-    announcementVerbosity: { attribute: 'announcement-verbosity' },
-    fallbackLocales: { attribute: false },
-    showFallbackOverlay: { type: Boolean, attribute: 'show-fallback-overlay' },
-    localeLoader: { attribute: false },
-    pseudoOptions: { attribute: false },
-    labelOverflow: { attribute: 'label-overflow' },
-    hyphenate: { type: Boolean },
-    itemOverflow: { attribute: 'item-overflow' },
-    minPanelWidth: { type: Number, attribute: 'min-panel-width' },
-    showSelectionSummary: {
-      type: Boolean,
-      attribute: 'show-selection-summary',
-    },
-    summaryMaxItems: { type: Number, attribute: 'summary-max-items' },
-    listFormatOptions: { attribute: false },
-    panelDir: { attribute: false },
-    dropIndicatorPosition: { attribute: 'drop-indicator-position' },
-    theme: { reflect: true },
-    size: { reflect: true },
-    tokens: { attribute: false },
-    classNames: { attribute: false },
-    unstyled: { type: Boolean, reflect: true },
-    animation: { reflect: true },
-    animationStagger: { type: Number, attribute: 'animation-stagger' },
-    forceState: { attribute: 'force-state', reflect: true },
-    testIdPrefix: { attribute: 'test-id-prefix' },
-    testIds: { attribute: false },
-    testMode: { type: Boolean, attribute: 'test-mode', reflect: true },
-    idPrefix: { attribute: 'id-prefix' },
-    devWarnings: { attribute: 'dev-warnings' },
-    onDevWarning: { attribute: false },
-    onReady: { attribute: false },
-    plugins: { attribute: false },
-    middleware: { attribute: false },
-    transferTimeout: { type: Number, attribute: 'transfer-timeout' },
-    overflowPolicy: { attribute: 'overflow-policy' },
-    showCapacity: { type: Boolean, attribute: 'show-capacity' },
-    transferPending: {
-      type: Boolean,
-      reflect: true,
-      attribute: 'transfer-pending',
-    },
-    pendingIndicator: { type: Boolean, attribute: 'pending-indicator' },
-    preserveSelectionOnFilter: {
-      type: Boolean,
-      attribute: 'preserve-selection-on-filter',
-    },
-    showHiddenSelectionHint: {
-      type: Boolean,
-      attribute: 'show-hidden-selection-hint',
-    },
-    moveHiddenSelected: { type: Boolean, attribute: 'move-hidden-selected' },
-    messages: { attribute: false },
-    beforeTransfer: { attribute: false },
-    onValueChange: { attribute: false },
-    onSelectionChange: { attribute: false },
-    onBeforeTransfer: { attribute: false },
-    onAfterTransfer: { attribute: false },
-    onLimitReached: { attribute: false },
-    onDataError: { attribute: false },
-    onMissingKeys: { attribute: false },
-    onItemDoubleClick: { attribute: false },
-    onItemRemove: { attribute: false },
-    onValidityChange: { attribute: false },
-    onTransferRejected: { attribute: false },
-    onKeyboardTransfer: { attribute: false },
-    onDisabledItemClick: { attribute: false },
-  };
-
-  declare items: readonly unknown[];
-  declare fieldNames: TransferFieldNames | undefined;
-  declare getItemKey: ((item: unknown) => TransferKey) | undefined;
-  declare getItemLabel: ((item: unknown) => string) | undefined;
-  declare keyEquality: TransferKeyEquality;
-  declare sourceTitle: string | undefined;
-  declare targetTitle: string | undefined;
-  declare value: unknown;
-  declare defaultValue: unknown;
-  declare selectedKeys: TransferSelection | undefined;
-  declare defaultSelectedKeys: TransferSelection | undefined;
-  declare valueFormat: 'keys' | 'items';
-  declare targetOrder: 'append' | 'prepend' | 'source';
-  declare insertPosition: 'start' | 'end' | undefined;
-  declare missingKeyPolicy: 'retain' | 'prune';
-  declare renderMissingItem: ((key: TransferKey) => string) | undefined;
-  declare loading: boolean;
-  declare targets: readonly TransferBucket[] | undefined;
-  declare membership: 'exclusive' | 'shared';
-  declare sourceRetainsItems: boolean | undefined;
-  declare name: string;
-  declare required: boolean;
-  declare disabled: boolean;
-  declare selectionMode: 'multiple' | 'single';
-  declare selectOnRowClick: boolean;
-  declare rowClickBehavior: 'toggle' | 'replace';
-  declare rangeSelection: boolean;
-  declare showCheckboxes: boolean;
-  declare showSelectAll: boolean;
-  declare showSelectionCount: boolean;
-  declare selectAllScope: 'all' | 'filtered';
-  declare clearSelectionAfterMove: boolean;
-  declare showMoveAll: boolean;
-  declare showMoveFiltered: boolean;
-  declare filterText: string | Record<string, string> | undefined;
-  declare onFocusChange: ((key: TransferKey) => void) | undefined;
-  declare virtualization: boolean;
-  declare itemHeight: number | 'dynamic';
-  declare listHeight: number;
-  declare overscan: number;
-  declare estimatedItemHeight: number;
-  declare getItemHeight: ((item: unknown) => number) | undefined;
-  declare scrollingPlaceholder: boolean;
-  declare scrollDebounceMs: number;
-  declare onScrollStateChange: ((scrolling: boolean) => void) | undefined;
-  declare onItemMeasured:
-    ((detail: Record<string, unknown>) => void) | undefined;
-  declare focusedKey: unknown;
-  declare transferChunkSize: number;
-  declare transferCommitMode: 'perChunk' | 'atEnd';
-  declare onTransferProgress:
-    ((p: { processed: number; total: number }) => void) | undefined;
-  declare onTransferCancel:
-    ((detail: Record<string, unknown>) => void) | undefined;
-  declare filterFn: ((item: unknown, query: string) => boolean) | undefined;
-  declare filterStrategy: 'main' | 'worker';
-  declare workerFilterFactory: (() => TransferWorkerLike) | undefined;
-  declare workerFallback: boolean;
-  declare onWorkerError: ((error: unknown) => void) | undefined;
-  declare incrementalFilter: boolean;
-  declare dataSource: TransferDataSource | undefined;
-  declare loadingDelay: number;
-  declare loadingContent: (() => WarTransferListTemplateResult | string) | undefined;
-  declare emptyContent: (() => WarTransferListTemplateResult | string) | undefined;
-  declare errorContent:
-    ((error: unknown) => WarTransferListTemplateResult | string) | undefined;
-  declare onLoadStart: ((detail: Record<string, unknown>) => void) | undefined;
-  declare onLoadEnd: ((detail: Record<string, unknown>) => void) | undefined;
-  declare onLoadError: ((detail: Record<string, unknown>) => void) | undefined;
-  declare onLoadAbort: ((detail: Record<string, unknown>) => void) | undefined;
-  declare onLoadMore: ((detail: Record<string, unknown>) => void) | undefined;
-  declare onPageChange: ((page: number) => void) | undefined;
-  declare skeleton: boolean;
-  declare renderSkeleton:
-    ((index: number) => WarTransferListTemplateResult | string) | undefined;
-  declare skeletonCount: number;
-  declare loadMode: 'all' | 'infinite' | 'paged';
-  declare hasMore: boolean;
-  declare loadThreshold: number;
-  declare batchSize: number;
-  declare endContent: (() => WarTransferListTemplateResult | string) | undefined;
-  declare page: number;
-  declare pageSizeOptions: readonly number[] | undefined;
-  declare prefetchAdjacentPages: boolean;
-  declare maxCachedPages: number;
-  declare measurementCacheLimit: number;
-  declare evictionPolicy: 'lru' | 'fifo';
-  declare onEvict: ((detail: Record<string, unknown>) => void) | undefined;
-  declare cancelOnFilterChange: boolean;
-  declare retryPolicy: 'none' | 'auto';
-  declare maxRetries: number;
-  declare minFilterLength: number;
-  declare filterDebounceMs: number | undefined;
-  declare selectAllMode: 'loaded' | 'all-matching';
-  declare scrollAlign: 'start' | 'center' | 'end';
-  declare preserveScrollOnPrepend: boolean;
-  declare onItemsChange: ((items: readonly unknown[]) => void) | undefined;
-  declare perfOverlay: boolean;
-  declare perfSampleRate: number;
-  declare onPerfSample: ((sample: Record<string, unknown>) => void) | undefined;
-  declare textField: string | undefined;
-  declare valueField: string | undefined;
-  declare itemDisabledField: string | undefined;
-  declare itemTemplate:
-    | ((ctx: {
-        item: unknown;
-        checked: boolean;
-        disabled: boolean;
-        panel: string;
-        index: number;
-        highlightText: string;
-      }) => WarTransferListTemplateResult | string)
-    | undefined;
-  declare iconField: string | undefined;
-  declare avatarField: string | undefined;
-  declare avatarFallback: 'initials' | 'none';
-  declare avatarShape: 'circle' | 'square';
-  declare leadingVisualSize: string | undefined;
-  declare secondaryTextField: string | undefined;
-  declare secondaryTextLines: number;
-  declare badgeField: string | undefined;
-  declare badgeVariantField: string | undefined;
-  declare badgeTemplate:
-    | ((ctx: {
-        value: unknown;
-        variant: string;
-        item: unknown;
-      }) => WarTransferListTemplateResult | string)
-    | undefined;
-  declare badgeStyle: 'pill' | 'dot';
-  declare titles: readonly string[] | undefined;
-  declare showCounter: boolean;
-  declare counterFormat:
-    | string
-    | ((c: { checked: number; total: number; visible: number }) => string)
-    | undefined;
-  declare headerTemplate:
-    | ((ctx: {
-        panel: string;
-        checkedCount: number;
-        totalCount: number;
-        filteredCount: number;
-      }) => WarTransferListTemplateResult | string)
-    | undefined;
-  declare footerTemplate:
-    | ((ctx: {
-        panel: string;
-        checkedCount: number;
-        totalCount: number;
-      }) => WarTransferListTemplateResult | string)
-    | Record<
-        string,
-        (ctx: {
-          panel: string;
-          checkedCount: number;
-          totalCount: number;
-        }) => WarTransferListTemplateResult | string
-      >
-    | undefined;
-  declare showFooter: boolean;
-  declare emptyText:
-    string | Record<string, string | Record<string, string>> | undefined;
-  declare buttonTemplate:
-    | ((ctx: {
-        direction: string;
-        disabled: boolean;
-        count: number;
-        execute: () => void;
-      }) => WarTransferListTemplateResult | string)
-    | undefined;
-  declare buttonLayout: 'stacked' | 'inline';
-  declare density: 'compact' | 'standard' | 'comfortable' | 'spacious';
-  declare viewMode: 'list' | 'table';
-  declare columns: readonly TransferColumn[] | undefined;
-  declare showColumnHeaders: boolean;
-  declare groupBy: string | ((item: unknown) => string) | undefined;
-  declare collapsibleGroups: boolean;
-  declare groupsCollapsed: string[] | Record<string, string[]> | undefined;
-  declare groupSort: ((a: string, b: string) => number) | undefined;
-  declare groupHeaderTemplate:
-    | ((ctx: {
-        key: string;
-        items: unknown[];
-        checkedCount: number;
-        collapsed: boolean;
-      }) => WarTransferListTemplateResult | string)
-    | undefined;
-  declare groupSelectable: boolean;
-  declare treeMode: boolean;
-  declare childrenField: string;
-  declare parentField: string | undefined;
-  declare expandedKeys: TransferKey[] | undefined;
-  declare targetTreeDisplay: 'tree' | 'flat';
-  declare cascadeCheck: 'none' | 'down' | 'up' | 'both';
-  declare treeTransferMode: 'leavesOnly' | 'parentsAndLeaves' | 'topMost';
-  declare checkStrictly: boolean;
-  declare responsive: boolean;
-  declare collapseBreakpoint: number;
-  declare collapseMode: 'tabs' | 'stack' | 'none';
-  declare activeTab: 'source' | 'target';
-  declare textOverflow: 'ellipsis' | 'wrap' | 'middle';
-  declare showOverflowTooltip: boolean;
-  declare tooltipTemplate: ((item: unknown) => string) | undefined;
-  declare onGroupToggle:
-    ((detail: Record<string, unknown>) => void) | undefined;
-  declare onTabChange: ((detail: Record<string, unknown>) => void) | undefined;
-  declare onExpand: ((detail: Record<string, unknown>) => void) | undefined;
-  declare onCollapse: ((detail: Record<string, unknown>) => void) | undefined;
-  declare dragDrop:
-    | { enabled?: boolean; pointer?: boolean; keyboardGrab?: boolean }
-    | undefined;
-  declare transferMode: 'move' | 'copy';
-  declare reorderable:
-    | boolean
-    | 'source'
-    | 'target'
-    | 'both'
-    | 'none'
-    | { source?: boolean; target?: boolean }
-    | undefined;
-  declare dropPosition: 'at-pointer' | 'end';
-  declare showMoveButtons: boolean;
-  declare moveButtons:
-    { position?: 'side' | 'bottom'; showEdge?: boolean } | undefined;
-  declare dropIndicator: 'line' | 'placeholder' | 'highlight';
-  declare renderDropIndicator:
-    ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string) | undefined;
-  declare multiDrag: boolean;
-  declare dragBadge:
-    boolean | { format?: (count: number) => string } | undefined;
-  declare dragHandle: boolean;
-  declare renderDragPreview:
-    | ((ctx: { count: number; label: string }) => WarTransferListTemplateResult | string)
-    | undefined;
-  declare autoScroll:
-    boolean | { edgeSize?: number; maxSpeed?: number } | undefined;
-  declare dragThreshold: number;
-  declare cancelOnEscape: boolean;
-  declare revertAnimation: boolean;
-  declare keyboardDrag: { enabled?: boolean; grabKey?: string } | undefined;
-  declare announcements:
-    | Record<
-        string,
-        string | ((vars: Record<string, string | number>) => string)
-      >
-    | undefined;
-  declare touch:
-    | { activationDelay?: number; tolerance?: number; haptics?: boolean }
-    | undefined;
-  declare pointerTypes:
-    { mouse?: boolean; pen?: boolean; touch?: boolean } | undefined;
-  declare canDrop:
-    ((ctx: TransferDropContext) => TransferDropVerdict) | undefined;
-  declare dropRules:
-    | ReadonlyArray<(ctx: TransferDropContext) => TransferDropVerdict>
-    | undefined;
-  declare isItemDraggable: ((item: unknown) => boolean) | undefined;
-  declare pinnedField: string;
-  declare onBeforeDrop:
-    | ((ctx: TransferDropContext) => boolean | void | Promise<boolean | void>)
-    | undefined;
-  declare dropValidation: { mode?: 'blocking' | 'optimistic' } | undefined;
-  declare dragGroup: string | { name: string } | undefined;
-  declare acceptsTypes: readonly unknown[] | undefined;
-  declare itemType: string | ((item: unknown) => unknown) | undefined;
-  declare controlled: boolean;
-  declare onDragStart: ((detail: Record<string, unknown>) => void) | undefined;
-  declare onDragEnd: ((detail: Record<string, unknown>) => void) | undefined;
-  declare onDragCancel: ((detail: Record<string, unknown>) => void) | undefined;
-  declare onReorder: ((detail: Record<string, unknown>) => void) | undefined;
-  declare onDropRejected:
-    ((detail: Record<string, unknown>) => void) | undefined;
-  declare onDrop: ((detail: Record<string, unknown>) => void) | undefined;
-  declare onTransfer: ((detail: Record<string, unknown>) => void) | undefined;
-  declare onExternalDrop:
-    ((detail: Record<string, unknown>) => void) | undefined;
-  declare onExternalDragOut:
-    ((detail: Record<string, unknown>) => void) | undefined;
-  declare onOrderChange:
-    ((detail: Record<string, unknown>) => void) | undefined;
-  declare sourceSearch: TransferSearchOptions | undefined;
-  declare targetSearch: TransferSearchOptions | undefined;
-  declare searchOptions: TransferSearchOptions | undefined;
-  declare searchable: boolean;
-  declare searchDebounce: number;
-  declare clearOnEscape: boolean;
-  declare showCounts: boolean;
-  declare countFormat:
-    | string
-    | ((counts: Record<string, number | boolean | string>) => string)
-    | undefined;
-  declare sortable: boolean;
-  declare sortFields: readonly TransferSortField[] | undefined;
-  declare sortBy: string | undefined;
-  declare sortDirection: 'asc' | 'desc';
-  declare sortKeys: readonly TransferSortKey[] | undefined;
-  declare sortComparator:
-    ((a: TransferEntry, b: TransferEntry) => number) | undefined;
-  declare nullsPosition: 'first' | 'last';
-  declare sortLocale: string | undefined;
-  declare sortCollation: Intl.CollatorOptions | undefined;
-  declare keepSourceOrder: boolean;
-  declare orderKey: string | ((item: unknown) => unknown) | undefined;
-  declare filterPredicate:
-    | ((item: unknown, query: string, ctx: TransferFilterContext) => boolean)
-    | undefined;
-  declare filterPredicateMode: 'replace' | 'and' | 'or';
-  declare filterChips: readonly TransferChip[] | undefined;
-  declare highlightMatches: boolean;
-  declare highlightClass: string;
-  declare renderHighlight:
-    | ((text: string, ranges: TransferRange[]) => WarTransferListTemplateResult | string)
-    | undefined;
-  declare preserveHiddenSelection: boolean | undefined;
-  declare transferScope: 'visibleSelected' | 'allSelected' | undefined;
-  declare hiddenSelectionNotice: boolean | undefined;
-  declare onTransferIntoFiltered: 'hide' | 'pinVisible' | 'clearFilter';
-  declare pinnedDuration: number;
-  declare filterState: TransferFilterState | undefined;
-  declare defaultFilterState: TransferFilterState | undefined;
-  declare filterMode: 'client' | 'server';
-  declare dataProvider: TransferProvider | undefined;
-  declare pageSize: number;
-  declare noResultsTemplate:
-    ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string) | undefined;
-  declare emptyTemplate:
-    ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string) | undefined;
-  declare noResultsActions: readonly string[] | undefined;
-  declare onSearchChange:
-    ((detail: Record<string, unknown>) => void) | undefined;
-  declare onSearchInput:
-    ((detail: Record<string, unknown>) => void) | undefined;
-  declare onSearchClear:
-    ((detail: Record<string, unknown>) => void) | undefined;
-  declare onCountChange:
-    ((detail: Record<string, unknown>) => void) | undefined;
-  declare onSortChange: ((detail: Record<string, unknown>) => void) | undefined;
-  declare onChipFilterChange:
-    ((detail: Record<string, unknown>) => void) | undefined;
-  declare onFilterStateChange:
-    ((state: TransferFilterState) => void) | undefined;
-  declare onTransferFeedback:
-    ((detail: Record<string, unknown>) => void) | undefined;
-  declare transferOnDoubleClick: boolean;
-  declare doubleClickScope: 'item' | 'selection';
-  declare keyboardShortcuts: boolean;
-  declare transferOnEnter: boolean;
-  declare transferDirection: 'both' | TransferDirection;
-  declare showItemRemove: boolean;
-  declare buttons: ReadonlyArray<string | TransferCustomButton> | undefined;
-  declare buttonLabels: Record<string, string> | undefined;
-  declare showButtonTooltips: boolean;
-  declare buttonPosition: 'center' | 'top' | 'bottom';
-  declare orientation: 'horizontal' | 'vertical';
-  declare disabledField: string;
-  declare disabledReasonField: string;
-  declare lockedField: string;
-  declare lockedReasonField: string;
-  declare isItemDisabled: ((item: unknown) => boolean) | undefined;
-  declare isItemLocked: ((item: unknown) => boolean) | undefined;
-  declare lockedSelectable: boolean;
-  declare maxTargetItems: number | undefined;
-  declare minTargetItems: number | undefined;
-  declare serializeMode: 'repeat' | 'delimited' | 'json';
-  declare delimiter: string;
-  declare valueKey: string | undefined;
-  declare serializer:
-    | ((
-        keys: TransferKey[],
-        ctx: { name: string; list: string },
-      ) => Array<[string, string]>)
-    | undefined;
-  declare minItems: number | undefined;
-  declare maxItems: number | undefined;
-  declare maxBehavior: 'block' | 'allow';
-  declare showErrors: boolean;
-  declare errorPlacement: 'top' | 'bottom';
-  declare errorTemplate:
-    | ((e: { type: string; message: string }) => WarTransferListTemplateResult | string)
-    | undefined;
-  declare validators: readonly TransferValidator[] | undefined;
-  declare asyncValidators: readonly TransferAsyncValidator[] | undefined;
-  declare asyncDebounce: number;
-  declare validateOn: 'change' | 'blur' | 'submit' | 'manual';
-  declare showErrorsWhen: 'touched' | 'dirty' | 'submitted' | 'always';
-  declare initialValue: unknown;
-  declare dirtyCompare: ((a: unknown, b: unknown) => boolean) | undefined;
-  declare resetScope: 'value' | 'all';
-  declare readOnly: boolean;
-  declare history: boolean;
-  declare maxHistory: number;
-  declare coalesceMs: number;
-  declare showHistoryControls: boolean;
-  declare undoShortcut: boolean;
-  declare stateKey: string | undefined;
-  declare persist: boolean;
-  declare persistFields: readonly string[] | undefined;
-  declare storage: TransferStorage | undefined;
-  declare scrollAnchor: 'offset' | 'key';
-  declare restoreScroll: boolean;
-  declare stateVersion: number;
-  declare migrate:
-    | ((
-        data: Record<string, unknown>,
-        from: number,
-        to: number,
-      ) => Record<string, unknown> | Promise<Record<string, unknown>>)
-    | undefined;
-  declare reconcile: 'drop' | 'keep';
   declare onStaleItems: ((detail: { keys: TransferKey[] }) => void) | undefined;
-  declare restoreValidation: boolean;
-  declare stateTtl: number | undefined;
-  declare storeKeysOnly: boolean;
-  declare stateTransform:
-    | {
-        serialize?: (text: string) => string;
-        deserialize?: (text: string) => string;
-      }
-    | undefined;
-  declare clearOnSubmit: boolean;
-  declare stateLoading: boolean;
-  declare sourceLabel: string | undefined;
-  declare targetLabel: string | undefined;
-  declare sourceLabelledBy: string | undefined;
-  declare targetLabelledBy: string | undefined;
-  declare buttonLabelTemplate:
-    ((ctx: { id: string; title: string; label: string }) => string) | undefined;
-  declare showButtonText: boolean;
-  declare focusMemory: boolean;
-  declare initialFocus: 'first' | 'selected' | 'none';
-  declare navPageSize: number | undefined;
-  declare wrapFocus: boolean;
-  declare selectionFollowsFocus: boolean;
-  declare typeAhead: boolean;
-  declare typeAheadTimeout: number;
-  declare typeAheadMatcher:
-    ((text: string, buffer: string) => boolean) | undefined;
-  declare itemTextValue: ((item: unknown) => string) | undefined;
-  declare focusAfterTransfer:
-    'origin-next' | 'origin-previous' | 'moved' | 'trigger';
-  declare announcementPoliteness: 'polite' | 'assertive';
-  declare announceCounts: boolean;
-  declare focusVisibleOnly: boolean;
-  declare minTargetSize: number;
-  declare focusableWhenDisabled: boolean;
-  declare prefersContrast: 'auto' | 'more' | 'less';
-  declare reducedMotion: 'system' | 'auto' | 'always' | 'never';
-  declare animationDuration: number;
-  declare highlightMoved: boolean;
-  declare itemMoveButton: boolean;
-  declare doubleClickToMove: boolean;
-  declare filterable: boolean | undefined;
-  declare filterLabel: string | undefined;
-  declare filterPlaceholder: string | undefined;
-  declare filterAnnouncement: string | undefined;
-  declare reorderShortcuts: boolean;
-  declare groupLabel: ((group: string) => string) | undefined;
-  declare locale: string | undefined;
   declare onLocaleChange:
     | ((detail: {
         previous: string | undefined;
@@ -964,70 +148,6 @@ export class WarTransferList extends WarElement {
   declare onKeyAction:
     | ((detail: { action: string; key: string; side: string }) => void)
     | undefined;
-  declare showMessageKeys: boolean;
-  declare onMissingMessage:
-    ((key: string, locale: string | undefined) => void) | undefined;
-  declare pluralRules:
-    ((n: number, locale: string | undefined) => string) | undefined;
-  declare numberFormatOptions: Intl.NumberFormatOptions | undefined;
-  declare numberingSystem: string | undefined;
-  declare compactCounts: boolean;
-  declare messageOverrides:
-    Record<string, Partial<Record<string, string>>> | undefined;
-  declare inheritDir: boolean;
-  declare icons: Partial<Record<string, string | WarTransferListTemplateResult>> | undefined;
-  declare mirrorIcons: boolean;
-  declare keyboardMap: { nextPanel?: string; prevPanel?: string } | undefined;
-  declare searchSensitivity: 'base' | 'accent' | 'case' | 'variant' | undefined;
-  declare searchLocale: string | undefined;
-  declare collatorOptions: Intl.CollatorOptions | undefined;
-  declare itemDir: 'auto' | 'ltr' | 'rtl' | undefined;
-  declare isolateItemText: boolean;
-  declare stripBidiControls: boolean;
-  declare itemLang: string;
-  declare getItemLang: ((item: unknown) => string | undefined) | undefined;
-  declare announcementMessages: WarTransferListAnnouncements;
-  declare announcementVerbosity: 'off' | 'normal' | 'verbose';
-  declare fallbackLocales: readonly string[] | undefined;
-  declare showFallbackOverlay: boolean;
-  declare localeLoader:
-    | ((
-        locale: string,
-      ) => Promise<TransferMessageBundle | { default: TransferMessageBundle }>)
-    | undefined;
-  declare pseudoOptions: { expansion?: number; forceRtl?: boolean } | undefined;
-  declare labelOverflow: 'wrap' | 'ellipsis';
-  declare hyphenate: boolean;
-  declare itemOverflow: 'wrap' | 'ellipsis' | 'middle' | undefined;
-  declare minPanelWidth: number | undefined;
-  declare showSelectionSummary: boolean;
-  declare summaryMaxItems: number;
-  declare listFormatOptions: Intl.ListFormatOptions | undefined;
-  declare panelDir:
-    | { source?: 'ltr' | 'rtl' | 'auto'; target?: 'ltr' | 'rtl' | 'auto' }
-    | undefined;
-  declare dropIndicatorPosition: 'block' | 'inline-start';
-  declare theme: string | undefined;
-  declare size: 'sm' | 'md' | 'lg';
-  declare tokens: WarTransferTokenOverrides | undefined;
-  declare classNames: Partial<Record<string, TransferClassName>> | undefined;
-  declare unstyled: boolean;
-  declare animation: 'none' | 'fade' | 'slide' | 'scale';
-  declare animationStagger: number;
-  declare forceState: string | undefined;
-  declare testIdPrefix: string | undefined;
-  declare testIds: Partial<Record<TransferTestIdPart, string>> | undefined;
-  declare testMode: boolean;
-  declare idPrefix: string | undefined;
-  declare devWarnings: 'console' | 'silent' | 'throw';
-  declare onDevWarning:
-    ((w: { code: string; message: string; url: string }) => void) | undefined;
-  declare onReady: ((api: TransferApi) => void) | undefined;
-  declare plugins: readonly TransferListPlugin[] | undefined;
-  declare middleware:
-    | Partial<Record<'validate' | 'transform' | 'commit', TransferMiddleware[]>>
-    | undefined;
-  declare transferTimeout: number;
   declare onThemeChange:
     | ((detail: {
         theme: string | undefined;
@@ -1036,37 +156,6 @@ export class WarTransferList extends WarElement {
     | undefined;
   declare onTransferAnimationEnd:
     ((detail: { count: number }) => void) | undefined;
-  declare overflowPolicy: 'truncate' | 'reject';
-  declare showCapacity: boolean;
-  declare transferPending: boolean;
-  declare pendingIndicator: boolean;
-  declare preserveSelectionOnFilter: boolean;
-  declare showHiddenSelectionHint: boolean;
-  declare moveHiddenSelected: boolean;
-  declare messages: Partial<TransferMessages> | undefined;
-  declare beforeTransfer: TransferBeforeHook | undefined;
-  declare onValueChange:
-    ((value: unknown, detail: TransferChangeDetail) => void) | undefined;
-  declare onSelectionChange:
-    | ((selection: TransferSelection, detail: Record<string, unknown>) => void)
-    | undefined;
-  declare onBeforeTransfer: TransferBeforeHook | undefined;
-  declare onAfterTransfer: ((detail: TransferChangeDetail) => void) | undefined;
-  declare onLimitReached:
-    ((detail: Record<string, unknown>) => void) | undefined;
-  declare onDataError:
-    ((detail: { issues: TransferIssue[] }) => void) | undefined;
-  declare onMissingKeys: ((keys: TransferKey[]) => void) | undefined;
-  declare onItemDoubleClick:
-    ((key: TransferKey, side: string) => void) | undefined;
-  declare onItemRemove: ((key: TransferKey) => void) | undefined;
-  declare onValidityChange: ((valid: boolean) => void) | undefined;
-  declare onTransferRejected:
-    ((detail: Record<string, unknown>) => void) | undefined;
-  declare onKeyboardTransfer:
-    ((detail: Record<string, unknown>) => void) | undefined;
-  declare onDisabledItemClick:
-    ((key: TransferKey, reason: string | undefined) => void) | undefined;
 
   readonly internals: ElementInternals | undefined;
   #entries: TransferEntry[] = [];
@@ -1100,172 +189,6 @@ export class WarTransferList extends WarElement {
       typeof this.attachInternals === 'function'
         ? this.attachInternals()
         : undefined;
-    this.items = [];
-    this.keyEquality = 'strict';
-    this.valueFormat = 'keys';
-    this.targetOrder = 'append';
-    this.missingKeyPolicy = 'retain';
-    this.membership = 'exclusive';
-    this.name = '';
-    this.selectionMode = 'multiple';
-    this.selectOnRowClick = true;
-    this.rowClickBehavior = 'toggle';
-    this.rangeSelection = true;
-    this.showCheckboxes = true;
-    this.showSelectAll = true;
-    this.showSelectionCount = true;
-    this.selectAllScope = 'filtered';
-    this.clearSelectionAfterMove = true;
-    this.transferOnDoubleClick = true;
-    this.doubleClickScope = 'item';
-    this.keyboardShortcuts = true;
-    this.transferDirection = 'both';
-    this.showButtonTooltips = true;
-    this.buttonPosition = 'center';
-    this.orientation = 'horizontal';
-    this.disabledField = 'disabled';
-    this.disabledReasonField = 'disabledReason';
-    this.lockedField = 'locked';
-    this.lockedReasonField = 'lockedReason';
-    this.overflowPolicy = 'truncate';
-    this.preserveSelectionOnFilter = true;
-    this.disabled = false;
-    this.required = false;
-    this.serializeMode = 'repeat';
-    this.delimiter = ',';
-    this.maxBehavior = 'block';
-    this.showErrors = true;
-    this.errorPlacement = 'bottom';
-    this.asyncDebounce = 0;
-    this.validateOn = 'change';
-    this.showErrorsWhen = 'touched';
-    this.resetScope = 'value';
-    this.readOnly = false;
-    this.history = false;
-    this.maxHistory = 100;
-    this.coalesceMs = 0;
-    this.showHistoryControls = false;
-    this.undoShortcut = true;
-    this.persist = false;
-    this.scrollAnchor = 'offset';
-    this.restoreScroll = true;
-    this.stateVersion = 1;
-    this.reconcile = 'drop';
-    this.restoreValidation = false;
-    this.storeKeysOnly = false;
-    this.clearOnSubmit = false;
-    this.stateLoading = false;
-    this.showButtonText = false;
-    this.focusMemory = true;
-    this.initialFocus = 'first';
-    this.wrapFocus = false;
-    this.selectionFollowsFocus = false;
-    this.typeAhead = true;
-    this.typeAheadTimeout = 700;
-    this.focusAfterTransfer = 'origin-next';
-    this.announcementPoliteness = 'polite';
-    this.announceCounts = false;
-    this.focusVisibleOnly = true;
-    this.minTargetSize = 24;
-    this.focusableWhenDisabled = false;
-    this.prefersContrast = 'auto';
-    this.reducedMotion = 'system';
-    this.animationDuration = 150;
-    this.highlightMoved = false;
-    this.itemMoveButton = false;
-    this.doubleClickToMove = false;
-    this.reorderShortcuts = true;
-    this.showMessageKeys = false;
-    this.compactCounts = false;
-    this.inheritDir = true;
-    this.mirrorIcons = true;
-    this.isolateItemText = true;
-    this.stripBidiControls = false;
-    this.itemLang = 'lang';
-    this.announcementVerbosity = 'normal';
-    this.showFallbackOverlay = false;
-    this.labelOverflow = 'wrap';
-    this.hyphenate = false;
-    this.showSelectionSummary = false;
-    this.summaryMaxItems = 3;
-    this.dropIndicatorPosition = 'block';
-    this.theme = 'inherit';
-    this.transferTimeout = 10000;
-    this.testMode = false;
-    this.devWarnings = 'console';
-    this.size = 'md';
-    this.unstyled = false;
-    this.animation = 'none';
-    this.animationStagger = 20;
-    this.loading = false;
-    this.transferPending = false;
-    this.transferMode = 'move';
-    this.virtualization = false;
-    this.itemHeight = 36;
-    this.listHeight = 256;
-    this.overscan = 3;
-    this.estimatedItemHeight = 36;
-    this.scrollingPlaceholder = false;
-    this.scrollDebounceMs = 150;
-    this.transferChunkSize = 0;
-    this.transferCommitMode = 'perChunk';
-    this.filterStrategy = 'main';
-    this.workerFallback = true;
-    this.incrementalFilter = false;
-    this.loadingDelay = 150;
-    this.skeleton = false;
-    this.skeletonCount = 5;
-    this.loadMode = 'all';
-    this.hasMore = false;
-    this.loadThreshold = 5;
-    this.batchSize = 50;
-    this.page = 1;
-    this.prefetchAdjacentPages = false;
-    this.maxCachedPages = 10;
-    this.measurementCacheLimit = 5000;
-    this.evictionPolicy = 'lru';
-    this.cancelOnFilterChange = true;
-    this.retryPolicy = 'none';
-    this.maxRetries = 2;
-    this.minFilterLength = 0;
-    this.selectAllMode = 'loaded';
-    this.scrollAlign = 'start';
-    this.preserveScrollOnPrepend = false;
-    this.perfOverlay = false;
-    this.perfSampleRate = 1;
-    this.avatarFallback = 'initials';
-    this.avatarShape = 'circle';
-    this.secondaryTextLines = 1;
-    this.badgeStyle = 'pill';
-    this.showCounter = false;
-    this.buttonLayout = 'stacked';
-    this.density = 'standard';
-    this.viewMode = 'list';
-    this.showColumnHeaders = true;
-    this.childrenField = 'children';
-    this.targetTreeDisplay = 'flat';
-    this.cascadeCheck = 'both';
-    this.treeTransferMode = 'leavesOnly';
-    this.collapseBreakpoint = 480;
-    this.collapseMode = 'tabs';
-    this.activeTab = 'source';
-    this.textOverflow = 'ellipsis';
-    this.dropPosition = 'at-pointer';
-    this.dropIndicator = 'line';
-    this.multiDrag = true;
-    this.dragThreshold = 4;
-    this.cancelOnEscape = true;
-    this.pinnedField = 'pinned';
-    this.controlled = false;
-    this.searchDebounce = 0;
-    this.sortDirection = 'asc';
-    this.nullsPosition = 'last';
-    this.filterPredicateMode = 'replace';
-    this.highlightClass = 'highlight';
-    this.onTransferIntoFiltered = 'hide';
-    this.pinnedDuration = 0;
-    this.filterMode = 'client';
-    this.pageSize = 50;
   }
 
   // ---- model -------------------------------------------------------------
@@ -5429,7 +4352,11 @@ export class WarTransferList extends WarElement {
         >${lead}${body}${badge}</span
       >`;
   }
-  #renderItem(side: string, e: TransferEntry, index: number): WarTransferListTemplateResult {
+  #renderItem(
+    side: string,
+    e: TransferEntry,
+    index: number,
+  ): WarTransferListTemplateResult {
     const selected = (this.#sel()[side] ?? []).some(
       (k) => this.#c(k) === e.canon,
     );
@@ -6519,7 +5446,9 @@ export class WarTransferList extends WarElement {
       ${count > 1 && badge !== false ? html`<span class="badge" part="drag-badge">${format}</span>` : nothing}
     </div>`;
   }
-  #renderMoveButtons(side: string): WarTransferListTemplateResult | typeof nothing {
+  #renderMoveButtons(
+    side: string,
+  ): WarTransferListTemplateResult | typeof nothing {
     if (!this.showMoveButtons || !this.#canReorder(side)) return nothing;
     const edge = this.moveButtons?.showEdge === true;
     const list = this.#buckets()[side] ?? [];
@@ -6656,7 +5585,10 @@ export class WarTransferList extends WarElement {
       this.listHeight,
     );
   }
-  #renderRows(side: string, list: TransferEntry[]): WarTransferListTemplateResult {
+  #renderRows(
+    side: string,
+    list: TransferEntry[],
+  ): WarTransferListTemplateResult {
     const t0 = this.perfOverlay || this.onPerfSample ? performance.now() : 0;
     let result: WarTransferListTemplateResult;
     if (this.#loading && this.skeleton && list.length === 0) {
@@ -7047,7 +5979,10 @@ export class WarTransferList extends WarElement {
     }
     return html`<div class="summary" part="summary">${text}</div>`;
   }
-  #renderLabel(side: string, e: TransferEntry): WarTransferListTemplateResult | string {
+  #renderLabel(
+    side: string,
+    e: TransferEntry,
+  ): WarTransferListTemplateResult | string {
     const q = this.#filterOf(side).trim();
     if (!this.highlightMatches || !q)
       return this.stripBidiControls ? transferStripBidi(e.label) : e.label;
@@ -7224,7 +6159,9 @@ export class WarTransferList extends WarElement {
     if (typeof f === 'function') return f(c);
     return transferFormat(f ?? '{checked}/{total}', c);
   }
-  #renderColumnHeaders(side: string): WarTransferListTemplateResult | typeof nothing {
+  #renderColumnHeaders(
+    side: string,
+  ): WarTransferListTemplateResult | typeof nothing {
     if (
       this.viewMode !== 'table' ||
       !this.columns?.length ||
@@ -7235,7 +6172,10 @@ export class WarTransferList extends WarElement {
       ${this.columns.map((c, i) => html`<span class="column-header" role="columnheader" id=${`${this.localName}-${side}-col${i}`} data-align=${c.align ?? nothing}>${c.headerTemplate ? c.headerTemplate(c) : (c.title ?? c.field)}</span>`)}
     </li>`;
   }
-  #renderGrouped(side: string, list: TransferEntry[]): WarTransferListTemplateResult {
+  #renderGrouped(
+    side: string,
+    list: TransferEntry[],
+  ): WarTransferListTemplateResult {
     const base = this.#visibleCore(side);
     const groups: string[] = [];
     for (const e of base)
@@ -7618,10 +6558,6 @@ export class WarTransferList extends WarElement {
   }
 }
 
-export type TransferBeforeHook = (
-  detail: TransferBeforeDetail,
-) => boolean | TransferKey[] | void | Promise<boolean | TransferKey[] | void>;
-
 export {
   type WarTransferListTemplateResult,
   type WarTransferListAnnouncements,
@@ -7643,6 +6579,7 @@ export {
   type TransferFilterState,
   type TransferDropContext,
   type TransferDropVerdict,
+  type TransferBeforeHook,
 } from './transfer-types.js';
 export {
   TRANSFER_API_VERSION,

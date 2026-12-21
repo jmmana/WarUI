@@ -94,3 +94,7 @@ export interface TransferDropContext {
 }
 export type TransferDropVerdict =
   boolean | { allowed: boolean; reason?: string };
+
+export type TransferBeforeHook = (
+  detail: TransferBeforeDetail,
+) => boolean | TransferKey[] | void | Promise<boolean | TransferKey[] | void>;
