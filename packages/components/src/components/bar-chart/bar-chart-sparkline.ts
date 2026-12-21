@@ -19,6 +19,39 @@ export interface WarBarChartSparkline {
   zero?: 'flat' | 'gap';
 }
 
+/** Creates the function that names the highlight class of a bar. */
+function createKindResolver(
+  values: (number | null)[],
+  options: WarBarChartSparkline,
+  found: number[],
+): (v: number, i: number) => string {
+  const wants = options.highlight ?? {};
+  const winloss = options.mode === 'winloss';
+  const min = Math.min(...found);
+  const max = Math.max(...found);
+  return (v, i) =>
+    wants.max && v === max
+      ? 'max'
+      : wants.min && v === min
+        ? 'min'
+        : wants.last && i === values.length - 1
+          ? 'last'
+          : wants.first && i === 0
+            ? 'first'
+            : v < 0
+              ? 'negative'
+              : v === 0 && winloss
+                ? 'draw'
+                : '';
+}
+
+/** Describes the sparkline values for the accessible label. */
+function describeSparkline(found: number[], winloss: boolean): string {
+  if (winloss)
+    return `${found.filter((v) => v > 0).length} wins, ${found.filter((v) => v < 0).length} losses, ${found.filter((v) => v === 0).length} draws`;
+  return `${found.length} values, from ${Math.min(...found)} to ${Math.max(...found)}, last ${found.at(-1)}`;
+}
+
 export function renderSparkline(
   values: (number | null)[],
   options: WarBarChartSparkline,
@@ -37,24 +70,8 @@ export function renderSparkline(
   const base = y(Math.max(low, Math.min(high, 0)));
   const min = Math.min(...found);
   const max = Math.max(...found);
-  const wants = options.highlight ?? {};
-  const kind = (v: number, i: number) =>
-    wants.max && v === max
-      ? 'max'
-      : wants.min && v === min
-        ? 'min'
-        : wants.last && i === values.length - 1
-          ? 'last'
-          : wants.first && i === 0
-            ? 'first'
-            : v < 0
-              ? 'negative'
-              : v === 0 && winloss
-                ? 'draw'
-                : '';
-  const summary = winloss
-    ? `${found.filter((v) => v > 0).length} wins, ${found.filter((v) => v < 0).length} losses, ${found.filter((v) => v === 0).length} draws`
-    : `${found.length} values, from ${min} to ${max}, last ${found.at(-1)}`;
+  const kind = createKindResolver(values, options, found);
+  const summary = describeSparkline(found, winloss);
   return svg`<svg class="sparkline" part="svg" role="img" width=${width} height=${height}
     aria-label="${label}: ${summary}">
     ${
