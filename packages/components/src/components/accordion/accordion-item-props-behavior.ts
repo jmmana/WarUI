@@ -1,7 +1,5 @@
 import type { PropertyDeclarations } from 'lit';
 
-import { html } from 'lit';
-
 import type {
   WarAccordionItemSubtitlePosition,
   WarAccordionItemIconPosition,

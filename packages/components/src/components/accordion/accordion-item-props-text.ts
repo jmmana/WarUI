@@ -5,7 +5,6 @@ import {
   type WarAccordionMessages,
   type WarAccordionMessageLocales,
 } from './accordion-messages.js';
-import { html } from 'lit';
 
 import type { WarAccordionHeaderTextOverflow } from './accordion-intl.js';
 

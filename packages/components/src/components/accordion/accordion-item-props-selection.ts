@@ -1,7 +1,5 @@
 import type { PropertyDeclarations } from 'lit';
 
-import { html } from 'lit';
-
 import { WarAccordionItemBehaviorProps } from './accordion-item-props-behavior.js';
 
 /** Testing, selection and handle properties of an accordion item. */

@@ -1,7 +1,5 @@
 import type { PropertyDeclarations } from 'lit';
 
-import { html } from 'lit';
-
 import { WarElement } from '../../base/war-element.js';
 
 import type {
