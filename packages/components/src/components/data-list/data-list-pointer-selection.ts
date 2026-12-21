@@ -1,7 +1,7 @@
 import type { DataListHost } from './data-list-host.js';
 import type { Row } from './data-list-types.js';
 import { applyClick } from './selection.js';
-import { getCommitSelection, additive } from './data-list-selection-commit.js';
+import { applyCommitSelection, additive } from './data-list-selection-commit.js';
 import { selectableRow } from './data-list-selection-render.js';
 
 /** Executes onItemClick for WarDataList. */
@@ -34,7 +34,7 @@ export function handleItemClick(host: DataListHost, event: MouseEvent, row: Row)
   if (!fromCheckbox && host.checkboxSelection && !host.bodyClickSelects)
     return;
   if (!fromCheckbox && host.selectionMode === 'none') return;
-  getUserSelect(host, row, event, fromCheckbox && !event.shiftKey);
+  applyUserSelect(host, row, event, fromCheckbox && !event.shiftKey);
 }
 
 /** Executes onItemDoubleClick for WarDataList. */
@@ -52,7 +52,7 @@ export function handleItemDoubleClick(host: DataListHost, event: MouseEvent, row
       trigger: 'double-click',
     });
   if (host.doubleClickSelects)
-    getCommitSelection(host, [row.key], 'double-click', 'user');
+    applyCommitSelection(host, [row.key], 'double-click', 'user');
 }
 
 /** Executes onPointerDown for WarDataList. */
@@ -80,7 +80,7 @@ export function handlePointerDown(host: DataListHost, event: PointerEvent, row: 
             host.event('touchSelectionModeChange', { active: true });
           }
           if (!host.isSelected(key))
-            getCommitSelection(host, 
+            applyCommitSelection(host, 
               [...host.selectedKeys, key],
               'long-press',
               'user',
@@ -124,7 +124,7 @@ export function onPointerMove(host: DataListHost, event: PointerEvent): void {
 }
 
 /** Executes userSelect for WarDataList. */
-export function getUserSelect(host: DataListHost, row: Row, event: MouseEvent | KeyboardEvent, forceToggle = false,): void {
+export function applyUserSelect(host: DataListHost, row: Row, event: MouseEvent | KeyboardEvent, forceToggle = false,): void {
   if (!selectableRow(host, row)) return;
   const touch = host.lastPointer === 'touch' || host.lastPointer === 'pen';
   const behavior =
@@ -151,7 +151,7 @@ export function getUserSelect(host: DataListHost, row: Row, event: MouseEvent | 
       if (result.reason === 'toggle') host.exceptions.add(row.key);
     } else host.exceptions.delete(row.key);
   }
-  getCommitSelection(host, result.keys, result.reason, 'user');
+  applyCommitSelection(host, result.keys, result.reason, 'user');
   if (host.touchSelection && host.selectedKeys.length === 0)
     host.exitTouchSelection();
 }

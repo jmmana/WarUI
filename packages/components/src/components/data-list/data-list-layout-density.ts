@@ -3,21 +3,21 @@ import type { Row } from './data-list-types.js';
 import { getLayoutStrategy,navigateIndex,responsiveLayoutFor } from './layout.js';
 import type { WarDataListDensity,WarDataListLayoutName,WarDataListLayoutReason } from './types.js';
 import { emitStates } from './data-list-announcements-help.js';
-import { setSrc, getLayoutUpdated } from './data-list-columns-transitions.js';
-import { getEditorKeys } from './data-list-drag-reorder.js';
-import { getA11yKeys } from './data-list-keyboard-focus.js';
-import { getFollowFocus, focusIndex } from './data-list-observers-focus.js';
+import { setSrc, syncLayoutAfterUpdate } from './data-list-columns-transitions.js';
+import { handleEditorKeys } from './data-list-drag-reorder.js';
+import { handleA11yKeys } from './data-list-keyboard-focus.js';
+import { syncFollowFocus, focusIndex } from './data-list-observers-focus.js';
 import { applyTheme } from './data-list-performance-theme.js';
-import { moveFocusSkipping, getSelectionKeys } from './data-list-pointer-menus.js';
-import { getUserSelect } from './data-list-pointer-selection.js';
+import { moveFocusSkipping, handleSelectionKeys } from './data-list-pointer-menus.js';
+import { applyUserSelect } from './data-list-pointer-selection.js';
 import { listElement, applySnapshot } from './data-list-range-snapshot.js';
 import { followUpdated, warnGrouping } from './data-list-scroll-grouping-persist.js';
-import { getTreeKeys } from './data-list-selection-render.js';
-import { getStateTick } from './data-list-state-undo.js';
-import { getSelectionUpdated } from './data-list-swipe-checkboxes.js';
+import { handleTreeKeys } from './data-list-selection-render.js';
+import { syncStateTick } from './data-list-state-undo.js';
+import { syncSelectionUpdated } from './data-list-swipe-checkboxes.js';
 
 /** Moves focus in grid-like layouts or wrapped lists; true when handled. */
-function getMoveGridFocus(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
+function handleMoveGridFocus(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
   const layout = host.currentLayout();
   if (layout === 'list' && !host.wrapNavigation) return false;
   const columns = layout === 'list' ? 1 : host.columns();
@@ -40,7 +40,7 @@ function getMoveGridFocus(host: DataListHost, event: KeyboardEvent, row: Row): b
 }
 
 /** Moves focus with arrow, Home and End keys in a linear list. */
-function getMoveLinearFocus(host: DataListHost, event: KeyboardEvent, row: Row): void {
+function updateLinearFocus(host: DataListHost, event: KeyboardEvent, row: Row): void {
   const delta =
     event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
   if (!(delta || event.key === 'Home' || event.key === 'End')) return;
@@ -69,7 +69,7 @@ function getMoveLinearFocus(host: DataListHost, event: KeyboardEvent, row: Row):
       0,
       index - Math.floor(host.viewportCount / 2),
     );
-  getFollowFocus(host, index);
+  syncFollowFocus(host, index);
   void host.updateComplete.then(() =>
     host.shadowRoot
       ?.querySelector<HTMLElement>(`[data-index="${index}"]`)
@@ -78,7 +78,7 @@ function getMoveLinearFocus(host: DataListHost, event: KeyboardEvent, row: Row):
 }
 
 /** Activates and selects the row on Space or Enter. */
-function getActivateOnKey(host: DataListHost, event: KeyboardEvent, row: Row): void {
+function handleActivateOnKey(host: DataListHost, event: KeyboardEvent, row: Row): void {
   if (!(event.key === ' ' || event.key === 'Enter')) return;
   event.preventDefault();
   if (host.disabled(row)) return;
@@ -89,7 +89,7 @@ function getActivateOnKey(host: DataListHost, event: KeyboardEvent, row: Row): v
       index: row.index,
       trigger: 'enter',
     });
-  if (host.selectionMode !== 'none') getUserSelect(host, row, event);
+  if (host.selectionMode !== 'none') applyUserSelect(host, row, event);
   host.event('valueChange', {
     value: host.fieldAccessor(row.item, host.valueField, row.index),
     key: row.key,
@@ -97,16 +97,16 @@ function getActivateOnKey(host: DataListHost, event: KeyboardEvent, row: Row): v
 }
 
 /** Executes keyboard for WarDataList. */
-export function getKeyboard(host: DataListHost, event: KeyboardEvent, row: Row): void {
+export function handleKeyboard(host: DataListHost, event: KeyboardEvent, row: Row): void {
   if (!host.keyboardNavigation) return;
   if (event.target !== event.currentTarget) return;
-  if (getEditorKeys(host, event, row)) return;
-  if (getA11yKeys(host, event, row)) return;
-  if (getSelectionKeys(host, event, row)) return;
-  if (getTreeKeys(host, event, row)) return;
-  if (getMoveGridFocus(host, event, row)) return;
-  getMoveLinearFocus(host, event, row);
-  getActivateOnKey(host, event, row);
+  if (handleEditorKeys(host, event, row)) return;
+  if (handleA11yKeys(host, event, row)) return;
+  if (handleSelectionKeys(host, event, row)) return;
+  if (handleTreeKeys(host, event, row)) return;
+  if (handleMoveGridFocus(host, event, row)) return;
+  updateLinearFocus(host, event, row);
+  handleActivateOnKey(host, event, row);
 }
 
 /** Executes currentLayout for WarDataList. */
@@ -174,7 +174,7 @@ export function setDensity(host: DataListHost, density: WarDataListDensity): voi
 export function updated(host: DataListHost): void {
   followUpdated(host);
   applyTheme(host);
-  getStateTick(host);
+  syncStateTick(host);
   emitStates(host);
   if (host.a11yCheck !== 'off' && !host.auditing) {
     host.auditing = true;
@@ -186,8 +186,8 @@ export function updated(host: DataListHost): void {
     host.lastReport = report;
     host.auditing = false;
   }
-  getLayoutUpdated(host);
-  getSelectionUpdated(host);
+  syncLayoutAfterUpdate(host);
+  syncSelectionUpdated(host);
   if (host.snapshot && host.dataState === 'ready' && host.runs.size === 0)
     applySnapshot(host);
   if (

@@ -1,6 +1,6 @@
 import { DataListBaseObserversFocus } from './data-list-base-observers-focus.js';
 import { getDataListHost } from './data-list-host.js';
-import { getPageInfo,getScrollState,getGoToPage,nextPage,previousPage,restoreScrollState,scrollToBottom,scrollToIndex,scrollToItem,scrollToTop,scroller,setPageSize } from './data-list-paging-scroll.js';
+import { getPageInfo,getScrollState,updateGoToPage,nextPage,previousPage,restoreScrollState,scrollToBottom,scrollToIndex,scrollToItem,scrollToTop,scroller,setPageSize } from './data-list-paging-scroll.js';
 import { type WarDataListScrollOptions,type WarDataListScrollState } from './paging.js';
 import type { WarDataListKey } from './types.js';
 
@@ -8,7 +8,7 @@ export class DataListBasePagingScroll extends DataListBaseObserversFocus {
   /** Current 1-based page and derived paging information. */
   getPageInfo(): { page: number; pageSize: number; pageCount: number; total: number; from: number; to: number; } { return getPageInfo(getDataListHost(this)); }
 
-  goToPage(page: number): void { getGoToPage(getDataListHost(this), page); }
+  goToPage(page: number): void { updateGoToPage(getDataListHost(this), page); }
 
   nextPage(): void { nextPage(getDataListHost(this)); }
 

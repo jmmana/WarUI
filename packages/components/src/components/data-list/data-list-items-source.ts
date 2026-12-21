@@ -2,7 +2,7 @@ import { isPlaceholder } from './data-list-constants.js';
 import type { DataListHost } from './data-list-host.js';
 import type { WarDataListAccessor,WarDataListItem,WarDataListKey,WarDataListPreserveState,WarDataListSource } from './types.js';
 import { isMutations } from './data-list-mutations-will-update.js';
-import { getCaptureState } from './data-list-range-snapshot.js';
+import { updateCaptureState } from './data-list-range-snapshot.js';
 import { cancel } from './data-list-server-query.js';
 
 /** Computes items for WarDataList. */
@@ -153,7 +153,7 @@ export function updateSrc(host: DataListHost, options?: { preserve?: WarDataList
     setTimeout(() => host.refresh(options), idle);
     return;
   }
-  getCaptureState(host, options?.preserve);
+  updateCaptureState(host, options?.preserve);
   host.load();
 }
 

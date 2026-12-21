@@ -52,7 +52,7 @@ export function setPeriod(
   return true;
 }
 /** Executes stepPeriod for WarMonthYearPicker. */
-export function getStepPeriod(host: MonthYearPickerHost, delta: number): boolean {
+export function updateStepPeriod(host: MonthYearPickerHost, delta: number): boolean {
   const current = host._activeValue();
   const next = stepPickerValue(
     current,

@@ -7,7 +7,7 @@ import { handleSetItems } from './data-list-items-source.js';
 import { trackBottom } from './data-list-scroll-grouping-persist.js';
 
 /** Executes acceptMore for WarDataList. */
-export function getAcceptMore(host: DataListHost, response: WarDataListResponse, request: WarDataListRequest,): void {
+export function applyAcceptMore(host: DataListHost, response: WarDataListResponse, request: WarDataListRequest,): void {
   const known = new Set(
     host.rawItems.map((item, index) => host.getKey(item, index)),
   );

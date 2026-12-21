@@ -2,8 +2,8 @@ import type { MultiSelectNode, MultiSelectTriState } from './ms-tree.js';
 import type { MultiSelectTreeRow } from './ms-nested.js';
 import { getMultiSelectHost } from './multi-select-host.js';
 import { getGroupState } from './multi-select-groups.js';
-import { getGroupSummary, selectNode, nodeState, expandNode, columns, getJumpGroup, treeRows, treeValue } from './multi-select-groups.js';
-import { toggleGroup, setGroup, getDeselectGroup, getCollapseGroups, getExpandGroups } from './multi-select-groups.js';
+import { getGroupSummary, selectNode, nodeState, expandNode, columns, updateJumpGroup, treeRows, treeValue } from './multi-select-groups.js';
+import { toggleGroup, setGroup, applyDeselectGroup, updateCollapseGroups, updateExpandGroups } from './multi-select-groups.js';
 import { toggleGroupSelection } from './multi-select-groups.js';
 import { MultiSelectBaseForm } from './multi-select-base-form.js';
 
@@ -27,7 +27,7 @@ export class MultiSelectBaseGroups extends MultiSelectBaseForm {
   columns(path: readonly unknown[] = []): MultiSelectNode[][] { return columns(getMultiSelectHost(this), path); }
 
   /** Moves the active option to the first enabled option of the next or previous group (F22). */
-  jumpGroup(direction: 1 | -1): boolean { return getJumpGroup(getMultiSelectHost(this), direction); }
+  jumpGroup(direction: 1 | -1): boolean { return updateJumpGroup(getMultiSelectHost(this), direction); }
 
   /** Tree rows with depth and indent, cut at maxDepth (F16). */
   treeRows(): readonly MultiSelectTreeRow[] { return treeRows(getMultiSelectHost(this)); }
@@ -42,12 +42,12 @@ export class MultiSelectBaseGroups extends MultiSelectBaseForm {
   selectGroup(key: string): boolean { return setGroup(getMultiSelectHost(this), key); }
 
   /** Deselects every option of a group. */
-  deselectGroup(key: string): boolean { return getDeselectGroup(getMultiSelectHost(this), key); }
+  deselectGroup(key: string): boolean { return applyDeselectGroup(getMultiSelectHost(this), key); }
 
   /** Folds every group. */
-  collapseGroups(): void { getCollapseGroups(getMultiSelectHost(this)); }
+  collapseGroups(): void { updateCollapseGroups(getMultiSelectHost(this)); }
 
-  expandGroups(): void { getExpandGroups(getMultiSelectHost(this)); }
+  expandGroups(): void { updateExpandGroups(getMultiSelectHost(this)); }
 
   /** Toggles every enabled option of the group; mixed counts as not all selected (A12-F20). */
   toggleGroupSelection(key: string): boolean { return toggleGroupSelection(getMultiSelectHost(this), key); }

@@ -8,7 +8,7 @@ import { historyEnabled } from './data-list-editing-validation.js';
 import { itemKeyOf, applyList } from './data-list-keyboard-focus.js';
 
 /** Executes moveItem for WarDataList. */
-export function getMoveItem(host: DataListHost, key: WarDataListKey, toIndex: number): boolean {
+export function updateMoveItem(host: DataListHost, key: WarDataListKey, toIndex: number): boolean {
   const list = host.current();
   const from = list.findIndex((item, i) => itemKeyOf(host, item, i) === key);
   if (from < 0) return false;
@@ -43,7 +43,7 @@ export function getMoveItem(host: DataListHost, key: WarDataListKey, toIndex: nu
 }
 
 /** Executes editorKeys for WarDataList. */
-export function getEditorKeys(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
+export function handleEditorKeys(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
   const mod = event.ctrlKey || event.metaKey;
   if (historyEnabled(host) && mod && event.key.toLowerCase() === 'z') {
     event.preventDefault();
@@ -143,12 +143,12 @@ export function dropIndicatorFor(host: DataListHost, row: Row) {
 }
 
 /** Executes moveSelected for WarDataList. */
-export function getMoveSelected(host: DataListHost): number {
+export function updateMoveSelected(host: DataListHost): number {
   return host.handleMoveToPair(host.selectedKeys);
 }
 
 /** Executes moveAll for WarDataList. */
-export function getMoveAll(host: DataListHost): number {
+export function updateMoveAll(host: DataListHost): number {
   return host.handleMoveToPair(
     host.current().map((item, i) => itemKeyOf(host, item, i)),
   );

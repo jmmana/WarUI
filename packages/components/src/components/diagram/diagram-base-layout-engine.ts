@@ -1,7 +1,7 @@
 import type { DiagramLayoutOptions } from '@warlockcode/warui-core/diagram/layout';
 import { DiagramBaseLayers } from './diagram-base-layers.js';
 import { getDiagramHost } from './diagram-host.js';
-import { applyLayoutPositions, getAutoLayout, exportJson, getLayoutPositions, getImportJson, layoutSelection, handleRunLayout, saveToJSON } from './diagram-layout-engine.js';
+import { applyLayoutPositions, applyAutoLayout, exportJson, getLayoutPositions, loadImportJson, layoutSelection, handleRunLayout, saveToJSON } from './diagram-layout-engine.js';
 
 export class DiagramBaseLayoutEngine extends DiagramBaseLayers {
   /**
@@ -22,12 +22,12 @@ export class DiagramBaseLayoutEngine extends DiagramBaseLayers {
   applyLayoutPositions(positions: Record<string, { x: number; y: number }>): number { return applyLayoutPositions(getDiagramHost(this), positions); }
 
   /** Arranges the tables in left-to-right layers following the relationships. */
-  autoLayout(): void { getAutoLayout(getDiagramHost(this)); }
+  autoLayout(): void { applyAutoLayout(getDiagramHost(this)); }
 
   exportJson(): string { return exportJson(getDiagramHost(this)); }
 
   /** Replaces the diagram with a JSON document made by exportJson(); throws on invalid input. */
-  importJson(text: string): void { getImportJson(getDiagramHost(this), text); }
+  importJson(text: string): void { loadImportJson(getDiagramHost(this), text); }
 
   /**
    * JSON text of the diagram. Fires `war-serialize` with the text.

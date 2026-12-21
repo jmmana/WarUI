@@ -44,7 +44,7 @@ export function handleRunHandler(
 ): void {
   const handler = host.actionHandler;
   if (typeof handler !== 'function') {
-    getOfferUndo(host, button);
+    openUndoOffer(host, button);
     return;
   }
   if (host.pending.has(button)) return;
@@ -103,10 +103,10 @@ function handleSettleHandler(
     status,
     ...(failed ? { error } : {}),
   });
-  if (status === 'success') getOfferUndo(host, button);
+  if (status === 'success') openUndoOffer(host, button);
 }
 /** Executes offerUndo for WarButtonGroup. */
-export function getOfferUndo(host: ButtonGroupHost, button: HTMLElement): void {
+export function openUndoOffer(host: ButtonGroupHost, button: HTMLElement): void {
   if (!button.hasAttribute('undo')) return;
   getExpireUndo(host, 'replaced');
   const message =

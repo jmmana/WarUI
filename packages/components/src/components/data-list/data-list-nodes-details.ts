@@ -39,20 +39,20 @@ export function toggleNode(host: DataListHost, key: WarDataListKey, expanded?: b
 }
 
 /** Executes expandAllNodes for WarDataList. */
-export function getExpandAllNodes(host: DataListHost): void {
+export function updateExpandAllNodes(host: DataListHost): void {
   for (const key of allTreeKeys(host.treeRoots ?? []))
     host.expandedNodes.add(key);
   handleMarkGrouping(host);
 }
 
 /** Executes collapseAllNodes for WarDataList. */
-export function getCollapseAllNodes(host: DataListHost): void {
+export function updateCollapseAllNodes(host: DataListHost): void {
   host.expandedNodes.clear();
   handleMarkGrouping(host);
 }
 
 /** Executes revealKey for WarDataList. */
-export function getRevealKey(host: DataListHost, key: WarDataListKey): boolean {
+export function updateRevealKey(host: DataListHost, key: WarDataListKey): boolean {
   const path = ancestorsOf(host.treeRoots ?? [], key);
   if (!path.length && !findNode(host, key)) return false;
   path.forEach((ancestor) => host.expandedNodes.add(ancestor));

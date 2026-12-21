@@ -6,7 +6,7 @@ import { multiSelectAnchorIndex } from './ms-large.js';
 import { multiSelectConnectSource, multiSelectNormalizeOptions } from './ms-options.js';
 import { OptionModel } from '@warlockcode/warui-core/listbox/options';
 import { SearchEngine } from '@warlockcode/warui-core/listbox/search-engine';
-import { createOptions, getSetupSource, teardownSource } from './multi-select-data-source.js';
+import { createOptions, syncSetupSource, teardownSource } from './multi-select-data-source.js';
 import { createModel } from './multi-select-model.js';
 import { computeResults, resultsMessage } from './multi-select-open-state.js';
 import { normalizeAll } from './multi-select-selection.js';
@@ -31,7 +31,7 @@ export function loadLocaleMessages(host: MultiSelectHost, changed: PropertyValue
 /** Starts or stops the async source and reads its latest results. */
 export function syncDataSource(host: MultiSelectHost, changed: PropertyValues<WarMultiSelect>) {
   if (changed.has('dataSource') || changed.has('debounce')) {
-    if (host.dataSource) getSetupSource(host);
+    if (host.dataSource) syncSetupSource(host);
     else teardownSource(host);
   }
   const asyncItems = host.source?.results;
@@ -66,7 +66,7 @@ export function shouldRebuildOptions(changed: PropertyValues<WarMultiSelect>, as
 /** Re-queries or re-subscribes the option sources whose inputs changed. */
 export function syncOptionSources(host: MultiSelectHost, changed: PropertyValues<WarMultiSelect>) {
   if (changed.has('sourceParams') && host.source && host.dataSource)
-    getSetupSource(host);
+    syncSetupSource(host);
   if (changed.has('optionsSource')) {
     host.sourceOff?.();
     host.sourceOff = host.optionsSource

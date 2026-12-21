@@ -36,7 +36,7 @@ export function syncStrip(host: DataViewHost): void {
   if (atEnd !== host.stripAtEnd) host.stripAtEnd = atEnd;
 }
 /** Executes stripScrolled for WarDataView. */
-export function getStripScrolled(host: DataViewHost): void {
+export function handleStripScrolled(host: DataViewHost): void {
   syncStrip(host);
   const strip = host.stripEl();
   host.onStripScroll?.({

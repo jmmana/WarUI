@@ -7,7 +7,7 @@ import { toText } from './text.js';
 import type { WarDataListItem,WarDataListKey } from './types.js';
 import { markDirtyState, handleRunSync } from './data-list-dirty-history.js';
 import { historyEnabled } from './data-list-editing-validation.js';
-import { getFollowFocus } from './data-list-observers-focus.js';
+import { syncFollowFocus } from './data-list-observers-focus.js';
 import { treeActive } from './data-list-scroll-grouping-persist.js';
 
 /** Runs a custom shortcut that matches the event, if any. */
@@ -22,7 +22,7 @@ function runCustomShortcut(host: DataListHost, event: KeyboardEvent): boolean {
 }
 
 /** Moves focus on horizontal arrow keys for horizontal lists and RTL grids. */
-function getMoveHorizontalFocus(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
+function handleMoveHorizontalFocus(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
   const rtl = host.getDirection() === 'rtl';
   const horizontal =
     host.orientation === 'horizontal' && host.currentLayout() === 'list';
@@ -60,7 +60,7 @@ function getMoveHorizontalFocus(host: DataListHost, event: KeyboardEvent, row: R
 }
 
 /** Moves focus by a page on PageUp and PageDown. */
-function getMovePageFocus(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
+function handleMovePageFocus(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
   if (event.key !== 'PageDown' && event.key !== 'PageUp') return false;
   event.preventDefault();
   const step =
@@ -112,7 +112,7 @@ function focusTypeAheadMatch(host: DataListHost, event: KeyboardEvent, row: Row)
 }
 
 /** Executes a11yKeys for WarDataList. */
-export function getA11yKeys(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
+export function handleA11yKeys(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
   if (runCustomShortcut(host, event)) return true;
   if (event.key === '?' && host.keymap?.['help'] !== undefined) {
     event.preventDefault();
@@ -120,8 +120,8 @@ export function getA11yKeys(host: DataListHost, event: KeyboardEvent, row: Row):
     return true;
   }
   return (
-    getMoveHorizontalFocus(host, event, row) ||
-    getMovePageFocus(host, event, row) ||
+    handleMoveHorizontalFocus(host, event, row) ||
+    handleMovePageFocus(host, event, row) ||
     focusTypeAheadMatch(host, event, row)
   );
 }
@@ -138,7 +138,7 @@ export function rowHeightGuess(host: DataListHost): number {
 export function focusRowAt(host: DataListHost, index: number): void {
   const target = host.rows[index];
   if (!target) return;
-  getFollowFocus(host, target.index);
+  syncFollowFocus(host, target.index);
   host.activeKey = target.key;
   host.event('activeItemChange', { key: target.key, index });
   void host.updateComplete.then(() =>

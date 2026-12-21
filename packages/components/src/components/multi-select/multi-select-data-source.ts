@@ -84,7 +84,7 @@ export function handleRunAsync(host: MultiSelectHost): void {
 }
 
 /** Executes setupSource for WarMultiSelect. */
-export function getSetupSource(host: MultiSelectHost): void {
+export function syncSetupSource(host: MultiSelectHost): void {
   teardownSource(host);
   if (!host.dataSource) return;
   const user = host.dataSource;

@@ -38,7 +38,7 @@ export function getErrors(host: MultiSelectHost): MultiSelectIssue[] {
 }
 
 /** Executes revalidate for WarMultiSelect. */
-export function getRevalidate(host: MultiSelectHost): void {
+export function applyRevalidate(host: MultiSelectHost): void {
   syncForm(host);
   afterStateChange(host);
 }

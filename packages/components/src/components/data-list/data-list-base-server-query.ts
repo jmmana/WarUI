@@ -1,6 +1,6 @@
 import { DataListBaseSelectionRender } from './data-list-base-selection-render.js';
 import { getDataListHost } from './data-list-host.js';
-import { getAbortPending, load, handleRetry, handleRetryQuery, setServerError, setServerResult } from './data-list-server-query.js';
+import { applyAbortPending, load, handleRetry, handleRetryQuery, setServerError, setServerResult } from './data-list-server-query.js';
 import type { WarDataListItem } from './types.js';
 
 export class DataListBaseServerQuery extends DataListBaseSelectionRender {
@@ -11,7 +11,7 @@ export class DataListBaseServerQuery extends DataListBaseSelectionRender {
 
   retryQuery(): void { handleRetryQuery(getDataListHost(this)); }
 
-  abortPending(): void { getAbortPending(getDataListHost(this)); }
+  abortPending(): void { applyAbortPending(getDataListHost(this)); }
 
   retry(): void { handleRetry(getDataListHost(this)); }
 

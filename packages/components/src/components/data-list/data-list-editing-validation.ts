@@ -21,7 +21,7 @@ export function draftItem(host: DataListHost): WarDataListItem {
 }
 
 /** Executes beginEdit for WarDataList. */
-export function getBeginEdit(host: DataListHost, key: WarDataListKey, field?: string): boolean {
+export function applyBeginEdit(host: DataListHost, key: WarDataListKey, field?: string): boolean {
   if (!host.editable) return false;
   const item = getByKey(host, key);
   if (item === undefined || typeof item !== 'object') return false;
@@ -61,7 +61,7 @@ export function getBeginEdit(host: DataListHost, key: WarDataListKey, field?: st
 type EditState = NonNullable<DataListHost['editing']>;
 
 /** Emits the commit events and applies the edited item to the list. */
-function getPublishCommittedEdit(host: DataListHost, edit: EditState): void {
+function emitCommittedEdit(host: DataListHost, edit: EditState): void {
   const next = edit.draft as WarDataListItem;
   const index = host.current().findIndex(
     (item, i) => itemKeyOf(host, item, i) === edit.key,
@@ -91,7 +91,7 @@ function getPublishCommittedEdit(host: DataListHost, edit: EditState): void {
 }
 
 /** Executes commitEdit for WarDataList. */
-export async function getCommitEdit(host: DataListHost): Promise<boolean> {
+export async function applyCommitEdit(host: DataListHost): Promise<boolean> {
   const edit = host.editing;
   if (!edit) return false;
   host.validateAbort?.abort();
@@ -114,7 +114,7 @@ export async function getCommitEdit(host: DataListHost): Promise<boolean> {
     host.requestUpdate();
     return false;
   }
-  getPublishCommittedEdit(host, edit);
+  emitCommittedEdit(host, edit);
   host.editAnnouncement = 'Saved';
   host.requestUpdate();
   return true;

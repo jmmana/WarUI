@@ -16,11 +16,11 @@ export function handleTypedKey(
       closeLastOnBackspace(host, event, input);
       break;
     case 'Tab': {
-      getCommitOnTabKey(host);
+      handleCommitOnTabKey(host);
       break;
     }
     default:
-      getTypeAheadOnKey(host, event);
+      handleTypeAheadOnKey(host, event);
   }
 }
 
@@ -44,7 +44,7 @@ export function closeLastOnBackspace(host: MultiSelectHost, event: KeyboardEvent
 }
 
 /** Commits the active option or created text when tab leaves. */
-export function getCommitOnTabKey(host: MultiSelectHost) {
+export function handleCommitOnTabKey(host: MultiSelectHost) {
   const active = host.tracker.active;
   if (host.open && host.tabCommit === 'select' && active) {
     if (!host.model.has(host.optionModel.committedOf(active)))
@@ -59,7 +59,7 @@ export function getCommitOnTabKey(host: MultiSelectHost) {
 }
 
 /** Jumps to the option matching typed characters. */
-export function getTypeAheadOnKey(host: MultiSelectHost, event: KeyboardEvent) {
+export function handleTypeAheadOnKey(host: MultiSelectHost, event: KeyboardEvent) {
   if (
     !host.filterable &&
     event.key.length === 1 &&

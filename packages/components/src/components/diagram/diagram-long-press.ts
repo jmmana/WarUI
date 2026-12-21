@@ -3,7 +3,7 @@ import { resolveDiagramPointerTarget } from './pointer-target.js';
 import { emitPointerEvent } from './diagram-surface-events.js';
 
 /** Executes keyboardPointerEvents for WarDiagram. */
-export function getKeyboardPointerEvents(host: DiagramHost, event: KeyboardEvent): void {
+export function handleKeyboardPointerEvents(host: DiagramHost, event: KeyboardEvent): void {
   if (host.keyHandled.has(event)) return;
   host.keyHandled.add(event);
   const origin = event.target as Element;

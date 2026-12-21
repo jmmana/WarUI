@@ -10,7 +10,7 @@ import { dataViewFeatures as F } from './features.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { computeWindow } from './data-view-virtual-groups-detail.js';
-import { layoutSwitcherTemplate, getStripScrolled } from './data-view-masonry-strip-index.js';
+import { layoutSwitcherTemplate, handleStripScrolled } from './data-view-masonry-strip-index.js';
 import { groupRows } from './data-view-group-paging-polling.js';
 import { remoteModule } from './data-view-remote-mutations.js';
 import { localGroupsTemplate } from './data-view-row-rendering.js';
@@ -133,7 +133,7 @@ function applyRender(showRows: boolean, host: DataViewHost, shown: [WarDataViewK
           }
           : {}
       )}
-                @scroll=${host.layout === 'strip' ? () => getStripScrolled(host) : nothing}
+                @scroll=${host.layout === 'strip' ? () => handleStripScrolled(host) : nothing}
               >
                 ${host.groupBy && !host.grouped
           ? localGroupsTemplate(host)

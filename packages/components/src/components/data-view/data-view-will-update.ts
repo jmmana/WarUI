@@ -1,6 +1,6 @@
 import type { PropertyValues } from 'lit';
 import { willUpdateData } from './data-view-will-update-data.js';
-import { getWillUpdateLayout } from './data-view-will-update-layout.js';
+import { syncWillUpdateLayout } from './data-view-will-update-layout.js';
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataView } from './war-data-view.js';
 import { syncStrip } from './data-view-masonry-strip-index.js';
@@ -56,7 +56,7 @@ export function willUpdate(host: DataViewHost, changes: PropertyValues<WarDataVi
 
 /** Applies will update layout for willUpdate. */
 function applyWillUpdateLayout(host: DataViewHost, changes: PropertyValues<WarDataView>) {
-  getWillUpdateLayout(host, changes);
+  syncWillUpdateLayout(host, changes);
   if (changes.has('responsiveMode') ||
     changes.has('minItemWidth') ||
     changes.has('maxColumns')) {

@@ -176,7 +176,7 @@ export function measureItem(
   return size;
 }
 /** Executes scrollToItem for WarDataView. */
-export function getScrollToItem(host: DataViewHost, index: number): void {
+export function updateScrollToItem(host: DataViewHost, index: number): void {
   const flat = host.visible();
   const at = Math.max(0, Math.min(flat.length - 1, Math.trunc(index)));
   let offset = 0;
@@ -254,10 +254,10 @@ export function toggleLocalGroup(host: DataViewHost, key: string): void {
   if (group) setGroups(host, [group.keyPath], 'toggle', 'user');
 }
 /** Executes expandGroup for WarDataView. */
-export function getExpandGroup(host: DataViewHost, keyPath: string[]): void {
+export function updateExpandGroup(host: DataViewHost, keyPath: string[]): void {
   setGroups(host, [keyPath], true, 'api');
 }
 /** Executes collapseGroup for WarDataView. */
-export function getCollapseGroup(host: DataViewHost, keyPath: string[]): void {
+export function updateCollapseGroup(host: DataViewHost, keyPath: string[]): void {
   setGroups(host, [keyPath], false, 'api');
 }

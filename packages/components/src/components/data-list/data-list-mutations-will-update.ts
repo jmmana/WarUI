@@ -1,7 +1,7 @@
 import type { PropertyValues } from 'lit';
 import type { DataListHost } from './data-list-host.js';
-import { applyGroupingChanges,applyLoadChanges,applyModeChanges,applyModelChanges,applyPresentationChanges,getReconcileWithProfile,resetDataForQuery } from './data-list-will-update-steps.js';
-import { getLayoutWillUpdate } from './data-list-columns-transitions.js';
+import { applyGroupingChanges,applyLoadChanges,applyModeChanges,applyModelChanges,applyPresentationChanges,applyReconcileWithProfile,resetDataForQuery } from './data-list-will-update-steps.js';
+import { syncLayoutBeforeUpdate } from './data-list-columns-transitions.js';
 import { checksum } from './data-list-range-snapshot.js';
 
 /** Executes checkMutations for WarDataList. */
@@ -24,7 +24,7 @@ export function isMutations(host: DataListHost): void {
 
 /** Executes willUpdate for WarDataList. */
 export function willUpdate(host: DataListHost, changes: PropertyValues): void {
-  getLayoutWillUpdate(host, changes);
+  syncLayoutBeforeUpdate(host, changes);
   applyModelChanges(host, changes);
   applyModeChanges(host, changes);
   const query = ['start', 'count', 'sort', 'filter', 'cursor'].some((name) =>
@@ -43,6 +43,6 @@ export function willUpdate(host: DataListHost, changes: PropertyValues): void {
     host.dirty = true;
   applyPresentationChanges(host, changes);
   applyGroupingChanges(host, changes);
-  if (host.dirty) getReconcileWithProfile(host);
+  if (host.dirty) applyReconcileWithProfile(host);
   else isMutations(host);
 }

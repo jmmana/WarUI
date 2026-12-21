@@ -7,7 +7,7 @@ import { _stepViewYear, _stepYearPage, _stepDecadePage } from './month-year-pick
 type GridCells = ReturnType<MonthYearPickerHost['_buildCells']>;
 
 /** Moves grid focus by a delta, paging the view when it runs past either edge. */
-function getMoveGridFocus(host: MonthYearPickerHost, event: KeyboardEvent, delta: number, count: number): void {
+function updateGridFocus(host: MonthYearPickerHost, event: KeyboardEvent, delta: number, count: number): void {
   event.preventDefault();
   let candidate = host._focusedIndex + delta;
   if (candidate < 0) {
@@ -51,7 +51,7 @@ function getMoveGridFocus(host: MonthYearPickerHost, event: KeyboardEvent, delta
 }
 
 /** Re-focuses a valid enabled cell after a page navigation. */
-function getClampFocusAfterPage(host: MonthYearPickerHost): void {
+function syncClampFocusAfterPage(host: MonthYearPickerHost): void {
   const updated = host._buildCells();
   let idx = Math.min(host._focusedIndex, Math.max(0, updated.length - 1));
   if (updated[idx]?.disabled) {
@@ -70,7 +70,7 @@ function handlePageKeys(host: MonthYearPickerHost, event: KeyboardEvent): boolea
   ) {
     event.preventDefault();
     host.navigate('prev', 'fast');
-    getClampFocusAfterPage(host);
+    syncClampFocusAfterPage(host);
     return true;
   }
   if (
@@ -79,7 +79,7 @@ function handlePageKeys(host: MonthYearPickerHost, event: KeyboardEvent): boolea
   ) {
     event.preventDefault();
     host.navigate('next', 'fast');
-    getClampFocusAfterPage(host);
+    syncClampFocusAfterPage(host);
     return true;
   }
   if (
@@ -88,7 +88,7 @@ function handlePageKeys(host: MonthYearPickerHost, event: KeyboardEvent): boolea
   ) {
     event.preventDefault();
     host.navigate('prev', 'step');
-    getClampFocusAfterPage(host);
+    syncClampFocusAfterPage(host);
     return true;
   }
   if (
@@ -97,7 +97,7 @@ function handlePageKeys(host: MonthYearPickerHost, event: KeyboardEvent): boolea
   ) {
     event.preventDefault();
     host.navigate('next', 'step');
-    getClampFocusAfterPage(host);
+    syncClampFocusAfterPage(host);
     return true;
   }
   return false;
@@ -163,10 +163,10 @@ function handleArrowKeys(host: MonthYearPickerHost, event: KeyboardEvent, cells:
   const isRtl = _resolvedDir(host) === 'rtl';
   switch (event.key) {
     case 'ArrowRight':
-      getMoveGridFocus(host, event, isRtl ? -1 : 1, count);
+      updateGridFocus(host, event, isRtl ? -1 : 1, count);
       break;
     case 'ArrowLeft':
-      getMoveGridFocus(host, event, isRtl ? 1 : -1, count);
+      updateGridFocus(host, event, isRtl ? 1 : -1, count);
       break;
     case 'ArrowDown':
       if (event.ctrlKey) {
@@ -176,7 +176,7 @@ function handleArrowKeys(host: MonthYearPickerHost, event: KeyboardEvent, cells:
           void host.drillDown(focused.value.year);
         }
       } else {
-        getMoveGridFocus(host, event, cols, count);
+        updateGridFocus(host, event, cols, count);
       }
       break;
     case 'ArrowUp':
@@ -184,7 +184,7 @@ function handleArrowKeys(host: MonthYearPickerHost, event: KeyboardEvent, cells:
         event.preventDefault();
         void host.drillUp();
       } else {
-        getMoveGridFocus(host, event, -cols, count);
+        updateGridFocus(host, event, -cols, count);
       }
       break;
     default:

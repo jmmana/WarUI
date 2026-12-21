@@ -5,7 +5,7 @@ import type { WarDataListQueryFilterModel } from './query.js';
 import { deserializeQuery,getFilterOperator,validateFilterModel } from './query.js';
 import { toText } from './text.js';
 import type { WarDataList } from './war-data-list.js';
-import { getQueryChanged } from './data-list-query-sort.js';
+import { handleQueryChanged } from './data-list-query-sort.js';
 import { applyRestored } from './data-list-server-query.js';
 
 /** Executes restoreQuery for WarDataList. */
@@ -71,7 +71,7 @@ export function highlighted(host: DataListHost, text: string) {
 export function setFilter(host: DataListHost, model: WarDataListQueryFilterModel | undefined, source = 'api',): void {
   host.filterModel = model;
   host.event('filterChange', { filter: model, source });
-  getQueryChanged(host, source, ['filter']);
+  handleQueryChanged(host, source, ['filter']);
 }
 
 /** Executes clearFilter for WarDataList. */
@@ -86,7 +86,7 @@ export function closeAllFilters(host: DataListHost): void {
   host.searchTerm = '';
   host.draftSearch = '';
   host.event('filterChange', { filter: undefined, source: 'api' });
-  getQueryChanged(host, 'api', ['filter', 'facets']);
+  handleQueryChanged(host, 'api', ['filter', 'facets']);
 }
 
 /** Executes validateFilterModel for WarDataList. */
@@ -112,7 +112,7 @@ export function toggleFacet(host: DataListHost, field: string, value: unknown): 
         : [...current, value],
   };
   host.event('facetChange', { field, values: host.facetSelection[field] });
-  getQueryChanged(host, 'user', ['facets']);
+  handleQueryChanged(host, 'user', ['facets']);
 }
 
 /** Executes chips for WarDataList. */

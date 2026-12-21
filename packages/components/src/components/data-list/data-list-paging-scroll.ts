@@ -22,7 +22,7 @@ export function getPageInfo(host: DataListHost): { page: number; pageSize: numbe
 }
 
 /** Executes goToPage for WarDataList. */
-export function getGoToPage(host: DataListHost, page: number): void {
+export function updateGoToPage(host: DataListHost, page: number): void {
   if (host.pagingMode !== 'pages') return;
   const info = host.getPageInfo();
   const next = clampPage(page, info.total, info.pageSize);

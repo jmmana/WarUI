@@ -13,7 +13,7 @@ type DraggedState = NonNullable<DiagramHost['draggedNode']>;
 type PointerState = NonNullable<DiagramHost['pointer']>;
 
 /** Updates the connection preview line while a connector is dragged. */
-function getPreviewConnection(host: PointerHost, event: PointerEvent, connecting: ConnectingState): void {
+function updatePreviewConnection(host: PointerHost, event: PointerEvent, connecting: ConnectingState): void {
       const point = host.clientToModel({ x: event.clientX, y: event.clientY });
       const source = host.model.getNode(connecting.nodeId);
       if (point && source) {
@@ -92,7 +92,7 @@ function autoPanDrag(host: PointerHost, event: PointerEvent): void {
 }
 
 /** Moves the dragged node and the rest of a multi-selection. */
-function getDragNode(host: PointerHost, event: PointerEvent, dragged: DraggedState): void {
+function updateDragNode(host: PointerHost, event: PointerEvent, dragged: DraggedState): void {
       // A press that barely moves is a click, not a drag.
       if (
         !dragged.moved &&
@@ -157,7 +157,7 @@ export function handlePointerMove(host: DiagramHost, event: PointerEvent): void 
     else if (host.longPress && Math.hypot(event.clientX - (host.pressed?.x ?? event.clientX), event.clientY - (host.pressed?.y ?? event.clientY)) > 4)
       cancelLongPress(host);
     if (host.connecting && host.connecting.pointerId === event.pointerId) {
-      getPreviewConnection(host, event, host.connecting);
+      updatePreviewConnection(host, event, host.connecting);
       return;
     }
     if (host.resizing && host.resizing.pointerId === event.pointerId) {
@@ -168,7 +168,7 @@ export function handlePointerMove(host: DiagramHost, event: PointerEvent): void 
     if (!host.pointer || host.pointer.id !== event.pointerId) return;
     if (host.draggedNode && (host.isLocked(host.draggedNode.id) || !host.can(host.draggedNode.id, 'move'))) return;
     if (host.draggedNode) {
-      getDragNode(host, event, host.draggedNode);
+      updateDragNode(host, event, host.draggedNode);
       return;
     }
     panPointer(host, event, host.pointer);

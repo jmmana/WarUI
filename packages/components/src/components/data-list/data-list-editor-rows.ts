@@ -64,7 +64,7 @@ export function addItem(host: DataListHost, initial?: Partial<Record<string, unk
 }
 
 /** Executes insertItem for WarDataList. */
-export function getInsertItem(host: DataListHost, index: number, initial?: Partial<Record<string, unknown>>,): WarDataListKey | undefined {
+export function updateInsertItem(host: DataListHost, index: number, initial?: Partial<Record<string, unknown>>,): WarDataListKey | undefined {
   if (host.editing && !finishEdit(host)) return undefined;
   const made = {
     ...(host.newItemFactory?.() ?? {}),

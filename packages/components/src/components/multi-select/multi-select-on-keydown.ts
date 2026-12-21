@@ -1,8 +1,8 @@
 import type { MultiSelectHost } from './multi-select-host.js';
 import { handleTypedKey } from './multi-select-typed-keys.js';
-import { closeListOnKey, getExtendRangeToEdgeOnKey, focusTagsOnKey, handleEscapeKey, getJumpActiveOnKey, getMoveActiveOnKey, getPageActiveOnKey, setAllOnKey, setRangeOnKey, stepHistoryOnKey, toggleActiveOnKey } from './multi-select-key-actions.js';
+import { closeListOnKey, handleExtendRangeToEdgeOnKey, focusTagsOnKey, handleEscapeKey, handleJumpActiveOnKey, handleMoveActiveOnKey, handlePageActiveOnKey, setAllOnKey, setRangeOnKey, stepHistoryOnKey, toggleActiveOnKey } from './multi-select-key-actions.js';
 import { setOpen } from './multi-select-open-state.js';
-import { getExtendRange } from './multi-select-selection-range.js';
+import { updateExtendRange } from './multi-select-selection-range.js';
 
 /** Handles onKeydown callback for WarMultiSelect. */
 export function handleKeydown(host: MultiSelectHost, event: KeyboardEvent): void {
@@ -45,15 +45,15 @@ function emitKeyAction(
       return true;
     case 'next':
     case 'prev':
-      getMoveActiveOnKey(host, event, action);
+      handleMoveActiveOnKey(host, event, action);
       return true;
     case 'first':
     case 'last':
-      getJumpActiveOnKey(host, event, action);
+      handleJumpActiveOnKey(host, event, action);
       return true;
     case 'pageUp':
     case 'pageDown': {
-      getPageActiveOnKey(host, event, action);
+      handlePageActiveOnKey(host, event, action);
       return true;
     }
     case 'toggle': {
@@ -88,14 +88,14 @@ function emitSelectionKeyAction(
     case 'rangePrev':
       event.preventDefault();
       if (!host.open) setOpen(host, true);
-      getExtendRange(host, action === 'rangeNext' ? 1 : -1);
+      updateExtendRange(host, action === 'rangeNext' ? 1 : -1);
       return true;
     case 'rangeSelect':
       setRangeOnKey(host, event);
       return true;
     case 'rangeToFirst':
     case 'rangeToLast':
-      getExtendRangeToEdgeOnKey(host, event, action);
+      handleExtendRangeToEdgeOnKey(host, event, action);
       return true;
     case 'tagsFocus':
       focusTagsOnKey(host, event, input);

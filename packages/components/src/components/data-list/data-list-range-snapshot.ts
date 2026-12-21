@@ -93,7 +93,7 @@ export function listElement(host: DataListHost): HTMLElement | null {
 }
 
 /** Executes captureState for WarDataList. */
-export function getCaptureState(host: DataListHost, override?: WarDataListPreserveState): void {
+export function updateCaptureState(host: DataListHost, override?: WarDataListPreserveState): void {
   const preserve = { ...host.preserveState, ...override };
   const list = listElement(host);
   const snapshot: ViewSnapshot = {

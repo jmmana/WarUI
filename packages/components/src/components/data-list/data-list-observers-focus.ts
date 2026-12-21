@@ -1,7 +1,7 @@
 import { ITEM_SELECTOR } from './data-list-constants.js';
 import type { DataListHost } from './data-list-host.js';
 import type { WarDataListKey } from './types.js';
-import { getCommitSelection } from './data-list-selection-commit.js';
+import { applyCommitSelection } from './data-list-selection-commit.js';
 import { selectableRow } from './data-list-selection-render.js';
 
 /** Executes observeItems for WarDataList. */
@@ -56,7 +56,7 @@ export function remeasure(host: DataListHost): void {
 }
 
 /** Executes followFocus for WarDataList. */
-export function getFollowFocus(host: DataListHost, index: number): void {
+export function syncFollowFocus(host: DataListHost, index: number): void {
   const row = host.rows[index];
   if (
     host.selectionFollowsFocus &&
@@ -65,13 +65,13 @@ export function getFollowFocus(host: DataListHost, index: number): void {
     !host.isSelected(row.key)
   ) {
     host.anchorKey = row.key;
-    getCommitSelection(host, [row.key], 'focus', 'user');
+    applyCommitSelection(host, [row.key], 'focus', 'user');
   }
 }
 
 /** Executes focusIndex for WarDataList. */
 export function focusIndex(host: DataListHost, index: number): void {
-  getFollowFocus(host, index);
+  syncFollowFocus(host, index);
   if (host.virtualize && !host.rangeMode)
     host.viewportStart = Math.max(
       0,

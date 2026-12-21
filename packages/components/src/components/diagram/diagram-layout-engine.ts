@@ -81,7 +81,7 @@ export function handleRunLayout(host: DiagramHost, overrides: DiagramLayoutOptio
   );
   const duration = layoutDuration(options);
   const animated = isLayoutAnimated(host, duration);
-  if (animated) getTweenNodes(host, positions, duration);
+  if (animated) applyTweenNodes(host, positions, duration);
   else
     for (const [id, at] of positions)
       host.model.updateNode(id, { x: snap(host, at.x), y: snap(host, at.y) });
@@ -101,7 +101,7 @@ export function handleRunLayout(host: DiagramHost, overrides: DiagramLayoutOptio
 }
 
 /** Executes tweenNodes for WarDiagram. */
-export function getTweenNodes(host: DiagramHost, target: Map<string, { x: number; y: number }>, duration: number): void {
+export function applyTweenNodes(host: DiagramHost, target: Map<string, { x: number; y: number }>, duration: number): void {
   const from = new Map([...target.keys()].map((id) => [id, { x: host.model.getNode(id)!.x, y: host.model.getNode(id)!.y }]));
   const token = ++host.layoutTween;
   const started = performance.now();
@@ -149,7 +149,7 @@ export function applyLayoutPositions(host: DiagramHost, positions: Record<string
 }
 
 /** Executes autoLayout for WarDiagram. */
-export function getAutoLayout(host: DiagramHost): void {
+export function applyAutoLayout(host: DiagramHost): void {
   if (strictBlocked(host)) return;
   host.setSnapshot();
   const positions = layoutErTables(host.model.nodes, host.model.connectors);
@@ -168,7 +168,7 @@ export function exportJson(host: DiagramHost): string {
 }
 
 /** Executes importJson for WarDiagram. */
-export function getImportJson(host: DiagramHost, text: string): void {
+export function loadImportJson(host: DiagramHost, text: string): void {
   const doc = deserializeDiagram(text);
   host.setSnapshot();
   restore(host, doc.model);

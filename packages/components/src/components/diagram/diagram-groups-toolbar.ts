@@ -5,7 +5,7 @@ import type { DiagramHost } from './diagram-host.js';
 import { groupLayout } from './diagram-options-layout.js';
 
 /** Executes collapseGroup for WarDiagram. */
-export function getCollapseGroup(host: DiagramHost, id: string): void {
+export function updateCollapseGroup(host: DiagramHost, id: string): void {
   const node = host.model.getNode(id);
   if (!node?.isGroup || node.collapsed) return;
   host.model.updateNode(id, { collapsed: true });

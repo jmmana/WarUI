@@ -1,6 +1,6 @@
 import type { DiagramLayoutOptions } from '@warlockcode/warui-core/diagram/layout';
 import { WarElement } from '../../base/war-element.js';
-import { can, copySelection, getLayout, getInvertSelection, resolveZOrder, getNudge, getPaste, selectAll, setNodeLockFlags } from './diagram-connect-effects.js';
+import { can, copySelection, getLayout, updateInvertSelection, resolveZOrder, updateNudge, applyPaste, selectAll, setNodeLockFlags } from './diagram-connect-effects.js';
 import { getDiagramHost } from './diagram-host.js';
 
 export class DiagramBaseConnectEffects extends WarElement {
@@ -18,10 +18,10 @@ export class DiagramBaseConnectEffects extends WarElement {
   normalizeZOrder(): boolean { return resolveZOrder(getDiagramHost(this)); }
 
   /** Selects what is not selected and deselects the rest (A07-F04). */
-  invertSelection(): void { getInvertSelection(getDiagramHost(this)); }
+  invertSelection(): void { updateInvertSelection(getDiagramHost(this)); }
 
   /** Moves the selected nodes by a distance; locked or protected nodes stay (A07-F10). */
-  nudge(dx: number, dy: number, ids: readonly string[] = getDiagramHost(this).selectedIds): number { return getNudge(getDiagramHost(this), dx, dy, ids); }
+  nudge(dx: number, dy: number, ids: readonly string[] = getDiagramHost(this).selectedIds): number { return updateNudge(getDiagramHost(this), dx, dy, ids); }
 
   /** Selects every table. */
   selectAll(): void { selectAll(getDiagramHost(this)); }
@@ -30,7 +30,7 @@ export class DiagramBaseConnectEffects extends WarElement {
   copySelection(): boolean { return copySelection(getDiagramHost(this)); }
 
   /** Pastes the copied tables, offset so they do not cover the originals; returns the new ids. */
-  paste(offset = 32): string[] { return getPaste(getDiagramHost(this), offset); }
+  paste(offset = 32): string[] { return applyPaste(getDiagramHost(this), offset); }
 
   /** The layout settings in effect. */
   getLayout(): DiagramLayoutOptions { return getLayout(getDiagramHost(this)); }

@@ -217,15 +217,15 @@ export function handleDocPointerMove(host: MultiSelectHost, event: PointerEvent)
     box.top,
     box.bottom,
   );
-  if (host.autoSpeed !== 0 && !host.autoFrame) getAutoScrollLoop(host);
+  if (host.autoSpeed !== 0 && !host.autoFrame) handleAutoScrollLoop(host);
 }
 
 /** Executes autoScrollLoop for WarMultiSelect. */
-export function getAutoScrollLoop(host: MultiSelectHost): void {
+export function handleAutoScrollLoop(host: MultiSelectHost): void {
   host.autoFrame = requestAnimationFrame(() => {
     host.autoFrame = 0;
     autoScrollStep(host);
-    if (host.drag && host.autoSpeed !== 0) getAutoScrollLoop(host);
+    if (host.drag && host.autoSpeed !== 0) handleAutoScrollLoop(host);
   });
 }
 

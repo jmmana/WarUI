@@ -79,7 +79,7 @@ export function createLayer(host: DiagramHost, id: string, name?: string): boole
 }
 
 /** Executes renameLayer for WarDiagram. */
-export function getRenameLayer(host: DiagramHost, id: string, name: string): boolean {
+export function updateRenameLayer(host: DiagramHost, id: string, name: string): boolean {
   if (!host.layerList.some((l) => l.id === id)) return false;
   return updateLayers(host, 'layer-change', { id, name }, () => renameDiagramLayer(host.layerList, id, name));
 }
@@ -111,12 +111,12 @@ export function setLayerOpacity(host: DiagramHost, id: string, opacity: number):
 }
 
 /** Executes moveLayer for WarDiagram. */
-export function getMoveLayer(host: DiagramHost, id: string, index: number): boolean {
+export function updateMoveLayer(host: DiagramHost, id: string, index: number): boolean {
   return updateLayers(host, 'layer-change', { id, index }, () => reorderDiagramLayer(host.layerList, id, index));
 }
 
 /** Executes moveToLayer for WarDiagram. */
-export function getMoveToLayer(host: DiagramHost, ids: readonly string[], layerId: string): number {
+export function updateMoveToLayer(host: DiagramHost, ids: readonly string[], layerId: string): number {
   if (!host.layerList.some((l) => l.id === layerId)) return 0;
   const nodes = ids.map((id) => host.model.getNode(id)).filter((n) => n !== undefined);
   if (!nodes.length) return 0;
@@ -144,7 +144,7 @@ export function getNodeLayer(host: DiagramHost, id: string): string | undefined 
 }
 
 /** Executes arrange for WarDiagram. */
-export function getArrange(host: DiagramHost, action: DiagramArrange, ids: readonly string[] = host.selectedIds): boolean {
+export function applyArrange(host: DiagramHost, action: DiagramArrange, ids: readonly string[] = host.selectedIds): boolean {
   const movable = ids.filter((id) => host.model.getNode(id) && !host.isLocked(id));
   if (!movable.length) return false;
   const order = host.model.nodes.map((n) => n.id);

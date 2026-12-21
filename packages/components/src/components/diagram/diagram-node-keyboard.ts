@@ -4,7 +4,7 @@ import { snap } from './diagram-connect-effects.js';
 import { userMaySelect } from './diagram-connector-selection.js';
 import { onItemArrow } from './diagram-focus-navigation.js';
 import { focusItem } from './diagram-groups-toolbar.js';
-import { getKeyboardPointerEvents } from './diagram-long-press.js';
+import { handleKeyboardPointerEvents } from './diagram-long-press.js';
 import { setNode } from './diagram-node-render.js';
 import { openEditor } from './diagram-table-editor.js';
 
@@ -101,7 +101,7 @@ export function handleNodeKeyDown(host: DiagramHost, id: string, event: Keyboard
   }
   if (toggleSelectionOnKey(host, id, event)) return;
   if (onItemArrow(host, id, event)) return;
-  getKeyboardPointerEvents(host, event);
+  handleKeyboardPointerEvents(host, event);
   if (host.isLocked(id) && event.key !== 'Enter' && event.key !== ' ') return;
   if (node?.type === ER_NODE_TYPE && handleErNodeKey(host, id, node, event)) return;
   if (event.key !== 'Enter' && event.key !== ' ') return;

@@ -8,7 +8,7 @@ import type { WarDataListLayoutName,WarDataListSkeletonTemplate } from './types.
 import { getItemRoleName } from './data-list-announcements-help.js';
 import { dropIndicatorFor } from './data-list-drag-reorder.js';
 import { renderTreeAffordances } from './data-list-group-headers.js';
-import { getKeyboard } from './data-list-layout-density.js';
+import { handleKeyboard } from './data-list-layout-density.js';
 import { partClass } from './data-list-performance-theme.js';
 import { onPointerEnd, handleContextMenu } from './data-list-pointer-menus.js';
 import { handleItemClick, handleItemDoubleClick, handlePointerDown, onPointerMove } from './data-list-pointer-selection.js';
@@ -158,7 +158,7 @@ export function renderBody(host: DataListHost, row: Row, previous: Row | undefin
       @dragover=${(event: DragEvent) => host.handleDragOverEvent(event)}
       @drop=${(event: DragEvent) => host.onDrop(event)}
       @dragend=${() => host.onDragEnd()}
-      @keydown=${(event: KeyboardEvent) => getKeyboard(host, event, row)}
+      @keydown=${(event: KeyboardEvent) => handleKeyboard(host, event, row)}
     >
       ${renderDragHandle(host, row)}${renderTreeAffordances(host, row)}${host.checkboxPosition === 'start' ? getCheckboxTemplate(host, row) : nothing}${getContent(host, row)}${renderDetailToggle(host, row)}${host.checkboxPosition === 'end' ? getCheckboxTemplate(host, row) : nothing}${host.pendingKeys.has(row.key) && host.pendingTemplate ? html`<span class="pending">${host.pendingTemplate}</span>` : nothing}${renderSwipe(host, row)}
     </div>`;

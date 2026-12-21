@@ -1,6 +1,6 @@
 import type { DiagramHost } from './diagram-host.js';
 import type { WarDiagram } from './war-diagram.js';
-import { getActivateConnector, getPageBounds } from './diagram-connector-interaction.js';
+import { handleActivateConnector, getPageBounds } from './diagram-connector-interaction.js';
 import { userMaySelect } from './diagram-connector-selection.js';
 import { cancelLongPress } from './diagram-long-press.js';
 import { setNode } from './diagram-node-render.js';
@@ -44,7 +44,7 @@ function handleFinishPress(host: DiagramHost, event: PointerEvent): void {
     // surface it clears the selection.
     host.pointerSelectedAt = event.timeStamp;
     if (pressed.connectorId)
-      getActivateConnector(host, pressed.connectorId, event.shiftKey);
+      handleActivateConnector(host, pressed.connectorId, event.shiftKey);
     else if (host.clearOnBackgroundClick && userMaySelect(host))
       host.clearSelection('user');
   }

@@ -1,6 +1,6 @@
 import { DataListBaseMutationsWillUpdate } from './data-list-base-mutations-will-update.js';
 import { getDataListHost } from './data-list-host.js';
-import { getCollapseAllNodes, getExpandAllNodes, getGroupingState, isDetailOpen, isNodeExpanded, loadMoreChildren, handleRetryChildren, getRevealKey, setGroupingState, toggleDetail, toggleNode } from './data-list-nodes-details.js';
+import { updateCollapseAllNodes, updateExpandAllNodes, getGroupingState, isDetailOpen, isNodeExpanded, loadMoreChildren, handleRetryChildren, updateRevealKey, setGroupingState, toggleDetail, toggleNode } from './data-list-nodes-details.js';
 import type { WarDataListKey } from './types.js';
 
 export class DataListBaseNodesDetails extends DataListBaseMutationsWillUpdate {
@@ -9,12 +9,12 @@ export class DataListBaseNodesDetails extends DataListBaseMutationsWillUpdate {
 
   toggleNode(key: WarDataListKey, expanded?: boolean): void { toggleNode(getDataListHost(this), key, expanded); }
 
-  expandAllNodes(): void { getExpandAllNodes(getDataListHost(this)); }
+  expandAllNodes(): void { updateExpandAllNodes(getDataListHost(this)); }
 
-  collapseAllNodes(): void { getCollapseAllNodes(getDataListHost(this)); }
+  collapseAllNodes(): void { updateCollapseAllNodes(getDataListHost(this)); }
 
   /** Expands every ancestor of a key so it becomes visible, then scrolls to it. */
-  revealKey(key: WarDataListKey): boolean { return getRevealKey(getDataListHost(this), key); }
+  revealKey(key: WarDataListKey): boolean { return updateRevealKey(getDataListHost(this), key); }
 
   retryChildren(key: WarDataListKey): void { handleRetryChildren(getDataListHost(this), key); }
 

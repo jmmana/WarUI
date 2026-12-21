@@ -108,7 +108,7 @@ function getSwitchToTypedMode(
 }
 
 /** Executes _commitTypedInput for WarMonthYearPicker. */
-export function getCommitTypedInput(host: MonthYearPickerHost): void {
+export function applyTypedInput(host: MonthYearPickerHost): void {
   const raw = host._inputText.trim();
   if (!raw) {
     if (host.clearable) {
@@ -208,7 +208,7 @@ export function _handleInputKeyDown(
   if (event.key === 'Enter') {
     if (host.editable) {
       event.preventDefault();
-      getCommitTypedInput(host);
+      applyTypedInput(host);
     } else {
       event.preventDefault();
       if (host.open) host.hide('toggle');

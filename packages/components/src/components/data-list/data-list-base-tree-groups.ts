@@ -1,6 +1,6 @@
 import { DataListBaseTemplatesSlots } from './data-list-base-templates-slots.js';
 import { getDataListHost } from './data-list-host.js';
-import { getCollapseAllGroups, getExpandAllGroups, getGroupSelectionState, getGroups, getNodeSelectionState, isGroupCollapsed, toggleGroup, toggleGroupSelection, toggleNodeSelection } from './data-list-tree-groups.js';
+import { updateCollapseAllGroups, updateExpandAllGroups, getGroupSelectionState, getGroups, getNodeSelectionState, isGroupCollapsed, toggleGroup, toggleGroupSelection, toggleNodeSelection } from './data-list-tree-groups.js';
 import type { WarDataListGroup,WarDataListTriState } from './grouping.js';
 import type { WarDataListKey } from './types.js';
 
@@ -13,9 +13,9 @@ export class DataListBaseTreeGroups extends DataListBaseTemplatesSlots {
 
   toggleGroup(id: string, collapsed?: boolean): void { toggleGroup(getDataListHost(this), id, collapsed); }
 
-  collapseAllGroups(): void { getCollapseAllGroups(getDataListHost(this)); }
+  collapseAllGroups(): void { updateCollapseAllGroups(getDataListHost(this)); }
 
-  expandAllGroups(): void { getExpandAllGroups(getDataListHost(this)); }
+  expandAllGroups(): void { updateExpandAllGroups(getDataListHost(this)); }
 
   /** Tri-state of a group's selection. */
   getGroupSelectionState(id: string): WarDataListTriState { return getGroupSelectionState(getDataListHost(this), id); }

@@ -3,7 +3,7 @@ import { type DiagramNodeInput } from '@warlockcode/warui-core/diagram/shapes';
 import { type DiagramViewportState } from '@warlockcode/warui-core/diagram/viewport';
 import { DiagramBaseTableEditor } from './diagram-base-table-editor.js';
 import { getDiagramHost } from './diagram-host.js';
-import { connectors, fitToContent, fitToSelection, nodes, panBy, getRebindData, setConnectors, setData, setNodes, setViewport, zoomAt, zoomIn, zoomOut } from './diagram-viewport-data.js';
+import { connectors, fitToContent, fitToSelection, nodes, panBy, syncRebindData, setConnectors, setData, setNodes, setViewport, zoomAt, zoomIn, zoomOut } from './diagram-viewport-data.js';
 
 export class DiagramBaseViewportData extends DiagramBaseTableEditor {
   setViewport(viewport: DiagramViewportState, options: { recordHistory?: boolean; animate?: boolean; forceMotion?: boolean; } = {},): void { setViewport(getDiagramHost(this), viewport, options); }
@@ -42,5 +42,5 @@ export class DiagramBaseViewportData extends DiagramBaseTableEditor {
   setData(nodes: readonly Record<string, unknown>[], edges: readonly Record<string, unknown>[] = [],): void { setData(getDiagramHost(this), nodes, edges); }
 
   /** Reads the last data given to `setData()` again, for example after `nodeFields` changed. */
-  rebindData(): void { getRebindData(getDiagramHost(this)); }
+  rebindData(): void { syncRebindData(getDiagramHost(this)); }
 }

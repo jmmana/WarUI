@@ -10,7 +10,7 @@ import type {
   WarButtonGroupChangeSource,
   WarButtonGroupChange,
 } from './button-group-types.js';
-import { toggleOwn, handleRunHandler, getOfferUndo } from './button-group-undo-repeat.js';
+import { toggleOwn, handleRunHandler, openUndoOffer } from './button-group-undo-repeat.js';
 import { applySavePersisted, emitRangeChange, applyGoToPage, getRovingElements } from './button-group-options-range.js';
 import { getActiveClock } from './button-group-metrics.js';
 import { getT } from './button-group-locale-formatting.js';
@@ -181,5 +181,5 @@ export function handleClick(host: ButtonGroupHost, event: MouseEvent): void {
   }
   const first = getSelectables(host)
     .find((item) => sameValue(buttonValue(host, item), value));
-  if (first === button && host.toggle(value)) getOfferUndo(host, button);
+  if (first === button && host.toggle(value)) openUndoOffer(host, button);
 }

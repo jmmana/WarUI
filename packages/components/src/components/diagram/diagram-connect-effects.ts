@@ -21,7 +21,7 @@ export function copySelection(host: DiagramHost): boolean {
 }
 
 /** Executes paste for WarDiagram. */
-export function getPaste(host: DiagramHost, offset = 32): string[] {
+export function applyPaste(host: DiagramHost, offset = 32): string[] {
   const clip = host.clipboard;
   if (!clip) return [];
   host.setSnapshot();
@@ -69,7 +69,7 @@ export function getLayout(host: DiagramHost): DiagramLayoutOptions {
 }
 
 /** Executes playConnectEffect for WarDiagram. */
-export function getPlayConnectEffect(host: DiagramHost, connector: DiagramConnector): void {
+export function applyConnectEffect(host: DiagramHost, connector: DiagramConnector): void {
   if (!motionAllowed(host)) return;
   const source = host.model.getNode(connector.source.nodeId);
   const target = host.model.getNode(connector.target.nodeId);
@@ -139,7 +139,7 @@ export function resolveZOrder(host: DiagramHost): boolean {
 }
 
 /** Executes invertSelection for WarDiagram. */
-export function getInvertSelection(host: DiagramHost): void {
+export function updateInvertSelection(host: DiagramHost): void {
   const chosen = new Set(host.selectedIds);
   host.commitSelection(
     host.model.nodes.filter((n) => !chosen.has(n.id) && userMaySelect(host, n.id)).map((n) => n.id),
@@ -149,7 +149,7 @@ export function getInvertSelection(host: DiagramHost): void {
 }
 
 /** Executes nudge for WarDiagram. */
-export function getNudge(host: DiagramHost, dx: number, dy: number, ids: readonly string[] = host.selectedIds): number {
+export function updateNudge(host: DiagramHost, dx: number, dy: number, ids: readonly string[] = host.selectedIds): number {
   const movable = ids.filter((id) => host.can(id, 'move'));
   if (!movable.length || (!dx && !dy)) return 0;
   if (!host.emit('before-node-move', { ids: movable, dx, dy }, { cancelable: true })) return 0;

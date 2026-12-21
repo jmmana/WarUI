@@ -21,11 +21,11 @@ export function clearPersistedExpansion(host: DataViewHost): void {
   F.clearPersistedExpansion?.(host);
 }
 /** Executes expandAll for WarDataView. */
-export function getExpandAll(host: DataViewHost, level?: number): void {
+export function updateExpandAll(host: DataViewHost, level?: number): void {
   setGroups(host, undefined, true, 'api', level);
 }
 /** Executes collapseAll for WarDataView. */
-export function getCollapseAll(host: DataViewHost, level?: number): void {
+export function updateCollapseAll(host: DataViewHost, level?: number): void {
   setGroups(host, undefined, false, 'api', level);
 }
 /** Executes localGroupsTemplate for WarDataView. */

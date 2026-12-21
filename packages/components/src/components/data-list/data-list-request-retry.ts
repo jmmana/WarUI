@@ -1,9 +1,9 @@
 import type { DataListHost } from './data-list-host.js';
 import type { RequestRun } from './data-list-types.js';
 import type { WarDataListProvider,WarDataListSource,WarDataListState } from './types.js';
-import { getAcceptMore, validateResponse, failure } from './data-list-loading-pages.js';
+import { applyAcceptMore, validateResponse, failure } from './data-list-loading-pages.js';
 import { getDecideMode, finish, getCached } from './data-list-requests-mutations.js';
-import { getStream } from './data-list-streaming.js';
+import { loadStream } from './data-list-streaming.js';
 
 /** Tells whether the source is a stream (observable or async iterable). */
 function isStreamSource(run: RequestRun): boolean {
@@ -44,7 +44,7 @@ function loadResult(host: DataListHost, run: RequestRun): unknown {
 }
 
 /** Accepts a settled result; returns true when the mode decision ends the run. */
-function getAcceptResult(host: DataListHost, run: RequestRun, result: unknown, attempt: number): boolean {
+function applyAcceptResult(host: DataListHost, run: RequestRun, result: unknown, attempt: number): boolean {
   const request = run.request!;
   if (run.provider) {
     const response = validateResponse(host, result, request.count);
@@ -52,7 +52,7 @@ function getAcceptResult(host: DataListHost, run: RequestRun, result: unknown, a
     if (getDecideMode(host, response, run)) return true;
     host.nextCursor = response.nextCursor;
     host.hasMore = response.hasMore;
-    if (run.append) getAcceptMore(host, response, request);
+    if (run.append) applyAcceptMore(host, response, request);
     else host.applySource(response.items);
     host.event('dataLoad', { request, response, attempt });
   } else {
@@ -67,17 +67,17 @@ function getAcceptResult(host: DataListHost, run: RequestRun, result: unknown, a
 }
 
 /** Executes attempt for WarDataList. */
-export async function getAttempt(host: DataListHost, run: RequestRun, attempt: number): Promise<void> {
+export async function loadAttempt(host: DataListHost, run: RequestRun, attempt: number): Promise<void> {
   if (!host.runs.has(run)) return;
   try {
     if (isStreamSource(run)) {
-      getStream(host, run, run.source as WarDataListSource, attempt);
+      loadStream(host, run, run.source as WarDataListSource, attempt);
       return;
     }
     host.event('dataRequest', { request: run.request!, attempt });
     const result = await loadResult(host, run);
     if (!host.runs.has(run)) return;
-    if (getAcceptResult(host, run, result, attempt)) return;
+    if (applyAcceptResult(host, run, result, attempt)) return;
     finish(host, run);
   } catch (error) {
     failure(host, run, error, attempt);

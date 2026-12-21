@@ -84,7 +84,7 @@ function computeClamped(minPoint: WarMonthYearPickerRangePoint | null, year: num
 }
 
 /** Executes goToToday for WarMonthYearPicker. */
-export function getGoToToday(host: MonthYearPickerHost): boolean {
+export function updateGoToToday(host: MonthYearPickerHost): boolean {
   const today = _todayDate(host);
   const yr = today.getFullYear();
   const mo = today.getMonth() + 1;
@@ -132,7 +132,7 @@ export function getGoToToday(host: MonthYearPickerHost): boolean {
   return true;
 }
 /** Executes scrollToValue for WarMonthYearPicker. */
-export function getScrollToValue(host: MonthYearPickerHost): void {
+export function updateScrollToValue(host: MonthYearPickerHost): void {
   const val = host._activeValue();
   const parsedInit = host.initialViewDate
     ? mypParseViewDate(

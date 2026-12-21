@@ -1,4 +1,4 @@
-import { measureItem, getScrollToItem, getLocalGroups, getGroups } from './data-view-virtual-groups-detail.js';
+import { measureItem, updateScrollToItem, getLocalGroups, getGroups } from './data-view-virtual-groups-detail.js';
 import type { WarDataViewKey, WarDataViewGroupContext } from './types.js';
 import { getDataViewHost } from './data-view-host.js';
 import type { WarDataViewGroupInfo } from './grouping.js';
@@ -14,7 +14,7 @@ export class DataViewHooksVirtualBase extends DataViewPointerFlipBase {
 
   /** Scrolls so the item at a flat index is within the rendered window. */
   scrollToItem(index: number): void {
-    getScrollToItem(getDataViewHost(this), index);
+    updateScrollToItem(getDataViewHost(this), index);
   }
 
   /** Local groups of the visible items, by groupBy; null keys are Ungrouped. */

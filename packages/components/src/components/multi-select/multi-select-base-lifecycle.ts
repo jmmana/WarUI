@@ -5,7 +5,7 @@ import { onOnline, onOffline } from './multi-select-lifecycle.js';
 import { isDestroyed, closeSrc } from './multi-select-lifecycle.js';
 import { subscribe, mountInto, onResize, isMobileMode, updateViewport, panelModeResolved, lastInputModality, noteModality, snapSheet, nativeUnsupportedFeatures } from './multi-select-lifecycle.js';
 import { MultiSelectBaseKeyboard } from './multi-select-base-keyboard.js';
-import { getSetupSource, teardownSource } from './multi-select-data-source.js';
+import { syncSetupSource, teardownSource } from './multi-select-data-source.js';
 import { endGesture } from './multi-select-pointer.js';
 
 export class MultiSelectBaseLifecycle extends MultiSelectBaseKeyboard {
@@ -76,7 +76,7 @@ export class MultiSelectBaseLifecycle extends MultiSelectBaseKeyboard {
     globalThis.addEventListener?.('resize', this.onResize);
     globalThis.addEventListener?.('online', this.onOnline);
     globalThis.addEventListener?.('offline', this.onOffline);
-    if (getMultiSelectHost(this).dataSource && !getMultiSelectHost(this).source) getSetupSource(getMultiSelectHost(this));
+    if (getMultiSelectHost(this).dataSource && !getMultiSelectHost(this).source) syncSetupSource(getMultiSelectHost(this));
   }
 
   override disconnectedCallback(): void {

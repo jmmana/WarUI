@@ -7,7 +7,7 @@ import type {
   WarMonthYearPickerValueInput,
   WarMonthYearPickerView,
 } from './month-year-picker-model.js';
-import { setPeriod, getStepPeriod, openSrc, hide } from './month-year-picker-value-api.js';
+import { setPeriod, updateStepPeriod, openSrc, hide } from './month-year-picker-value-api.js';
 import { getView } from './month-year-picker-view-api.js';
 import { setView, drillUp, drillDown } from './month-year-picker-view-api.js';
 import { getVisibleRange, navigate } from './month-year-picker-navigate.js';
@@ -16,7 +16,7 @@ import type {
   WarMonthYearPickerNavKind,
   WarMonthYearPickerNavDirection,
 } from './month-year-picker-nav.js';
-import { getGoTo, getGoToToday, getScrollToValue, getNavigateTo } from './month-year-picker-paging.js';
+import { getGoTo, updateGoToToday, updateScrollToValue, getNavigateTo } from './month-year-picker-paging.js';
 import { focusCell } from './month-year-picker-paging.js';
 import { validity } from './month-year-picker-validity.js';
 import type { WarMonthYearPickerMultiValidity } from './month-year-picker-multi.js';
@@ -61,7 +61,7 @@ export abstract class MonthYearPickerApiBase extends MonthYearPickerConstraintsB
 
   /** Steps the current selection by delta periods in the active mode. */
   stepPeriod(delta: number): boolean {
-    return getStepPeriod(getMonthYearPickerHost(this), delta);
+    return updateStepPeriod(getMonthYearPickerHost(this), delta);
   }
 
   /** Opens the picker popup. */
@@ -133,12 +133,12 @@ export abstract class MonthYearPickerApiBase extends MonthYearPickerConstraintsB
 
   /** Navigates to the page containing today (and optionally selects today when todayButtonMode='select'). */
   goToToday(): boolean {
-    return getGoToToday(getMonthYearPickerHost(this));
+    return updateGoToToday(getMonthYearPickerHost(this));
   }
 
   /** Re-centers the active view or scroll list on the currently selected value (or initialViewDate/today). */
   scrollToValue(): void {
-    getScrollToValue(getMonthYearPickerHost(this));
+    updateScrollToValue(getMonthYearPickerHost(this));
   }
 
   /** Navigates the active period to target year/month, clamping to minPeriod/maxPeriod if set. */

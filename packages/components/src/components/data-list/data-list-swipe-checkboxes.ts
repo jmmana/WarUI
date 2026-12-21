@@ -6,7 +6,7 @@ import type { WarDataListQueryCondition } from './query.js';
 import { triState } from './selection.js';
 import type { WarDataListSelectionChange } from './types.js';
 import { focusIndex } from './data-list-observers-focus.js';
-import { getCommitSelection, getUserSelectAll } from './data-list-selection-commit.js';
+import { applyCommitSelection, applyUserSelectAll } from './data-list-selection-commit.js';
 import { selectableRow, getSelectableKeys } from './data-list-selection-render.js';
 
 /** Executes renderMenu for WarDataList. */
@@ -93,7 +93,7 @@ export function pruneMissing(host: DataListHost, reason: 'immediate' | 'refresh'
 }
 
 /** Executes selectionUpdated for WarDataList. */
-export function getSelectionUpdated(host: DataListHost): void {
+export function syncSelectionUpdated(host: DataListHost): void {
   if (host.pruneMissingKeys === 'immediate' && host.dataState !== 'loading')
     pruneMissing(host, 'immediate');
   else if (
@@ -144,11 +144,11 @@ export function renderSelectAll(host: DataListHost) {
         .indeterminate=${state === 'some'}
         @change=${(event: Event) => {
           if ((event.target as HTMLInputElement).checked)
-            getUserSelectAll(host, 'user');
+            applyUserSelectAll(host, 'user');
           else {
             host.allMode = false;
             host.exceptions.clear();
-            getCommitSelection(host, 
+            applyCommitSelection(host, 
               host.selectedKeys.filter((k) => !keys.includes(k)),
               'select-all',
               'user',

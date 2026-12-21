@@ -4,7 +4,7 @@ import type { WarDataListKey,WarDataListSelectionChange,WarDataListSelectionSour
 import { selectableRow, getSelectableKeys } from './data-list-selection-render.js';
 
 /** Executes commitSelection for WarDataList. */
-export function getCommitSelection(host: DataListHost, proposed: WarDataListKey[], reason: string, source: WarDataListSelectionSource,): boolean {
+export function applyCommitSelection(host: DataListHost, proposed: WarDataListKey[], reason: string, source: WarDataListSelectionSource,): boolean {
   const current = host.selectedKeys;
   let keys = [...new Set(proposed)];
   const limited = applyLimits(
@@ -63,7 +63,7 @@ export function setKeys(host: DataListHost, keys: WarDataListKey[], options: { a
   const valid = keys.filter(
     (key) => host.byKey.has(key) && selectableRow(host, host.byKey.get(key)!),
   );
-  getCommitSelection(host, 
+  applyCommitSelection(host, 
     options.additive ? [...host.selectedKeys, ...valid] : valid,
     'api',
     'api',
@@ -71,8 +71,8 @@ export function setKeys(host: DataListHost, keys: WarDataListKey[], options: { a
 }
 
 /** Executes deselectKeys for WarDataList. */
-export function getDeselectKeys(host: DataListHost, keys: WarDataListKey[]): void {
-  getCommitSelection(host, 
+export function applyDeselectKeys(host: DataListHost, keys: WarDataListKey[]): void {
+  applyCommitSelection(host, 
     host.selectedKeys.filter((key) => !keys.includes(key)),
     'api',
     'api',
@@ -88,7 +88,7 @@ export function toggleKey(host: DataListHost, key: WarDataListKey): void {
 /** Executes selectRange for WarDataList. */
 export function setRange(host: DataListHost, from: WarDataListKey, to: WarDataListKey): void {
   const order = host.rows.map((row) => row.key);
-  getCommitSelection(host, 
+  applyCommitSelection(host, 
     [
       ...host.selectedKeys,
       ...rangeBetween(order, from, to, (key) =>
@@ -102,18 +102,18 @@ export function setRange(host: DataListHost, from: WarDataListKey, to: WarDataLi
 
 /** Executes selectAll for WarDataList. */
 export function setAll(host: DataListHost): void {
-  getUserSelectAll(host, 'api');
+  applyUserSelectAll(host, 'api');
 }
 
 /** Executes clearSelection for WarDataList. */
 export function closeSelection(host: DataListHost): void {
   host.allMode = false;
   host.exceptions.clear();
-  getCommitSelection(host, [], 'api', 'api');
+  applyCommitSelection(host, [], 'api', 'api');
 }
 
 /** Executes userSelectAll for WarDataList. */
-export function getUserSelectAll(host: DataListHost, source: WarDataListSelectionSource): void {
+export function applyUserSelectAll(host: DataListHost, source: WarDataListSelectionSource): void {
   if (host.selectionMode !== 'multiple') return;
   const keys = getSelectableKeys(host, host.selectAllScope);
   const all =
@@ -123,7 +123,7 @@ export function getUserSelectAll(host: DataListHost, source: WarDataListSelectio
     host.exceptions.clear();
     host.event('selectAllDataset', { count: host.selectedCount });
   }
-  getCommitSelection(host, keys, 'select-all', source);
+  applyCommitSelection(host, keys, 'select-all', source);
   host.event('selectAllChange', {
     scope: host.selectAllScope,
     count: host.selectedCount,
@@ -135,7 +135,7 @@ export function getUserSelectAll(host: DataListHost, source: WarDataListSelectio
 export function setAllDataset(host: DataListHost): void {
   host.allMode = true;
   host.exceptions.clear();
-  getCommitSelection(host, 
+  applyCommitSelection(host, 
     getSelectableKeys(host, 'loaded'),
     'select-all-dataset',
     'user',

@@ -63,7 +63,7 @@ export function setQuery(host: DataListHost, query: Partial<ReturnType<WarDataLi
   if (query.filter !== undefined) host.filterModel = query.filter;
   if (query.search !== undefined) host.searchTerm = query.search;
   if (query.facets !== undefined) host.facetSelection = { ...query.facets };
-  getQueryChanged(host, source, Object.keys(query));
+  handleQueryChanged(host, source, Object.keys(query));
 }
 
 /** Executes resetQuery for WarDataList. */
@@ -73,11 +73,11 @@ export function updateQuery(host: DataListHost): void {
   host.searchTerm = '';
   host.draftSearch = '';
   host.facetSelection = {};
-  getQueryChanged(host, 'api', ['sort', 'filter', 'search', 'facets']);
+  handleQueryChanged(host, 'api', ['sort', 'filter', 'search', 'facets']);
 }
 
 /** Executes queryChanged for WarDataList. */
-export function getQueryChanged(host: DataListHost, source: string, changed: string[]): void {
+export function handleQueryChanged(host: DataListHost, source: string, changed: string[]): void {
   host.forceAll = true;
   host.dirty = true;
   host.requestUpdate();
@@ -95,7 +95,7 @@ export function setSort(host: DataListHost, model: WarDataListQuerySortEntry[], 
     : model.slice(0, 1);
   host.sortModel = limited;
   host.event('sortChange', { sort: limited, source });
-  getQueryChanged(host, source, ['sort']);
+  handleQueryChanged(host, source, ['sort']);
 }
 
 /** Executes clearSort for WarDataList. */
@@ -164,7 +164,7 @@ export function setSearchTerm(host: DataListHost, term: string, options: { immed
       term: applied,
       source: options.source ?? 'api',
     });
-    getQueryChanged(host, options.source ?? 'api', ['search']);
+    handleQueryChanged(host, options.source ?? 'api', ['search']);
   };
   if (options.immediate || host.searchDebounceMs <= 0) commit();
   else {

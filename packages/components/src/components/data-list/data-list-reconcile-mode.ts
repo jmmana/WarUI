@@ -74,7 +74,7 @@ function announceDiff(host: DataListHost, diff: WarDataListDiff): void {
 }
 
 /** Executes reconcile for WarDataList. */
-export function getReconcile(host: DataListHost): void {
+export function applyReconcile(host: DataListHost): void {
   const previous = host.byKey;
   const next = new Map<WarDataListKey, Row>();
   const diff: WarDataListDiff = {
@@ -190,7 +190,7 @@ export function setMode(host: DataListHost, mode: 'client' | 'server', reason: s
 }
 
 /** Executes switchMode for WarDataList. */
-export function getSwitchMode(host: DataListHost): void {
+export function applySwitchMode(host: DataListHost): void {
   const target = host.mode === 'auto' ? host.activeMode : host.mode;
   if (host.mode === 'auto') host.modeSettled = false;
   setMode(host, target, 'mode');

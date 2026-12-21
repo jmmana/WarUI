@@ -175,7 +175,7 @@ export function cancel(host: DataListHost, reason: 'superseded' | 'manual' | 'un
 }
 
 /** Executes abortPending for WarDataList. */
-export function getAbortPending(host: DataListHost): void {
+export function applyAbortPending(host: DataListHost): void {
   cancel(host, 'manual');
   host.state(host.hasSnapshot ? 'ready' : 'idle');
 }

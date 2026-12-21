@@ -3,7 +3,7 @@ import { createErRelationship,validateErRelationship } from '@warlockcode/warui-
 import type { DiagramNode } from '@warlockcode/warui-core/diagram/model';
 import type { DiagramHost } from './diagram-host.js';
 import type { ErEditor } from './diagram-types.js';
-import { getPlayConnectEffect } from './diagram-connect-effects.js';
+import { applyConnectEffect } from './diagram-connect-effects.js';
 import { selectedEdgeId, strictBlocked } from './diagram-options-layout.js';
 import { editTable } from './diagram-relationships.js';
 
@@ -71,7 +71,7 @@ export function relationshipError(host: DiagramHost, from: { nodeId: string; por
 }
 
 /** Executes connectPorts for WarDiagram. */
-export function getConnectPorts(host: DiagramHost, from: { nodeId: string; portId: string }, to: { nodeId: string; portId: string }, options: Parameters<typeof createErRelationship>[3] = {},): string | undefined {
+export function applyConnectPorts(host: DiagramHost, from: { nodeId: string; portId: string }, to: { nodeId: string; portId: string }, options: Parameters<typeof createErRelationship>[3] = {},): string | undefined {
   const error = relationshipError(host, from, to);
   if (error) {
     host.emit('relationship-rejected', {
@@ -94,7 +94,7 @@ export function getConnectPorts(host: DiagramHost, from: { nodeId: string; portI
   host.setSnapshot();
   host.model.addConnector(connector);
   host.requestUpdate();
-  getPlayConnectEffect(host, connector);
+  applyConnectEffect(host, connector);
   host.emit('relationship-create', { id, connector });
   return id;
 }
@@ -111,7 +111,7 @@ export function motionAllowed(host: DiagramHost): boolean {
 }
 
 /** Executes moveColumn for WarDiagram. */
-export function getMoveColumn(host: DiagramHost, nodeId: string, columnId: string, delta: number): void {
+export function updateMoveColumn(host: DiagramHost, nodeId: string, columnId: string, delta: number): void {
   host.setSnapshot();
   editTable(host, nodeId, (cols, name) => {
     const from = cols.findIndex((c) => c.id === columnId);
@@ -131,7 +131,7 @@ export function updateColumn(host: DiagramHost, nodeId: string, columnId: string
 }
 
 /** Executes renameTable for WarDiagram. */
-export function getRenameTable(host: DiagramHost, nodeId: string, name: string, record = true): void {
+export function updateRenameTable(host: DiagramHost, nodeId: string, name: string, record = true): void {
   if (record) host.setSnapshot();
   editTable(host, nodeId, (cols) => ({ name, columns: cols }));
 }

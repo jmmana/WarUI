@@ -3,7 +3,7 @@ import { normalizeDiagramLayers } from '@warlockcode/warui-core/diagram/layers';
 import type { DiagramModelSnapshot } from '@warlockcode/warui-core/diagram/model';
 import type { DiagramHost } from './diagram-host.js';
 import type { WarDiagram } from './war-diagram.js';
-import { getKeyboardPointerEvents } from './diagram-long-press.js';
+import { handleKeyboardPointerEvents } from './diagram-long-press.js';
 import { selectedEdgeId } from './diagram-options-layout.js';
 
 /** Handles undo, redo and select-all style Ctrl or Meta shortcuts. */
@@ -75,7 +75,7 @@ export function handleKeyDown(host: DiagramHost, event: KeyboardEvent): void {
     event.preventDefault();
     return;
   }
-  getKeyboardPointerEvents(host, event);
+  handleKeyboardPointerEvents(host, event);
   if ((event.ctrlKey || event.metaKey) && handleModifierKey(host, event)) return;
   if (event.key === 'Escape' && !host.findOpen && !host.editor && (host.selectedIds.length || host.selectedConnectorIds.length)) {
     host.clearSelection();

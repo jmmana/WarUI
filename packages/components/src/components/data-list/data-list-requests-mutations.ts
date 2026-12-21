@@ -49,7 +49,7 @@ export function finish(host: DataListHost, run: RequestRun): void {
 }
 
 /** Executes accept for WarDataList. */
-export function getAccept(host: DataListHost, value: unknown): void {
+export function applyAccept(host: DataListHost, value: unknown): void {
   if (!Array.isArray(value))
     throw new TypeError('WarDataList source must return an array.');
   handleSetItems(host, value);
@@ -100,7 +100,7 @@ export async function getCached(host: DataListHost, run: RequestRun, provider: W
 }
 
 /** Executes mutate for WarDataList. */
-export function getMutate(host: DataListHost, mutation: WarDataListMutation): Promise<WarDataListMutationResult> {
+export function applyMutate(host: DataListHost, mutation: WarDataListMutation): Promise<WarDataListMutationResult> {
   const previous = host.mutationQueues.get(mutation.key) ?? Promise.resolve();
   const run = previous.then(() => handleRunMutation(host, mutation));
   host.mutationQueues.set(mutation.key, run);

@@ -1,11 +1,11 @@
 import { type DiagramPoint } from '@warlockcode/warui-core/diagram/model';
 import { DiagramBaseForm } from './diagram-base-form.js';
-import { clientToModel, collapseAllGroups, getCollapseGroup, expandAllGroups, expandGroup, focusedItem, getToken, modelToClient, onFrameFocusIn, handleToolbarFocusIn, handleToolbarKeyDown, setTheme, toggleGroup } from './diagram-groups-toolbar.js';
+import { clientToModel, collapseAllGroups, updateCollapseGroup, expandAllGroups, expandGroup, focusedItem, getToken, modelToClient, onFrameFocusIn, handleToolbarFocusIn, handleToolbarKeyDown, setTheme, toggleGroup } from './diagram-groups-toolbar.js';
 import { getDiagramHost } from './diagram-host.js';
 
 export class DiagramBaseGroupsToolbar extends DiagramBaseForm {
   /** Collapses a group; selected descendants hand the selection to the group. */
-  collapseGroup(id: string): void { getCollapseGroup(getDiagramHost(this), id); }
+  collapseGroup(id: string): void { updateCollapseGroup(getDiagramHost(this), id); }
 
   /** Expands a group; the children return exactly where they were. */
   expandGroup(id: string): void { expandGroup(getDiagramHost(this), id); }

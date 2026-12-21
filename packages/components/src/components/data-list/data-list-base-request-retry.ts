@@ -1,6 +1,6 @@
 import { DataListBaseRenderBody } from './data-list-base-render-body.js';
 import { getDataListHost } from './data-list-host.js';
-import { getAttempt as attemptMethod,state as stateMethod } from './data-list-request-retry.js';
+import { loadAttempt as attemptMethod,state as stateMethod } from './data-list-request-retry.js';
 import type { RequestRun } from './data-list-types.js';
 import type { WarDataListState } from './types.js';
 

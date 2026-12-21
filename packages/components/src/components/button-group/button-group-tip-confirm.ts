@@ -187,7 +187,7 @@ export function handleCapture(host: ButtonGroupHost, event: MouseEvent): void {
   }
 }
 /** Executes ask for WarButtonGroup. */
-export function getAsk(host: ButtonGroupHost, button: HTMLElement): void {
+export function handleAsk(host: ButtonGroupHost, button: HTMLElement): void {
   if (host.confirming?.button === button) return;
   if (
     !host.emit(

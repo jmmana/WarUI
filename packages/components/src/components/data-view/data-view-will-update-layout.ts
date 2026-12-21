@@ -5,7 +5,7 @@ import { syncPointer } from './data-view-persisted-highlight.js';
 import { syncResponsiveObserver } from './data-view-responsive-templates.js';
 
 /** Reacts to changed layout, density and breakpoint properties before an update. */
-export function getWillUpdateLayout(host: DataViewHost, changes: PropertyValues<WarDataView>): void {
+export function syncWillUpdateLayout(host: DataViewHost, changes: PropertyValues<WarDataView>): void {
   if (changes.has('pollingInterval') || changes.has('pauseWhenHidden'))
     host.schedulePoll();
   if (changes.has('rowColumns') || changes.has('tableWidth'))

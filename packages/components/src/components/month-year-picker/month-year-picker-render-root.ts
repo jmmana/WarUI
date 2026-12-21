@@ -6,7 +6,7 @@ import {
 import { html, nothing } from 'lit';
 import { _resolvedDir } from './month-year-picker-nav-announce.js';
 import { _handleInputChange } from './month-year-picker-grid-keyboard.js';
-import { getCommitTypedInput, _handleInputKeyDown } from './month-year-picker-typed-input.js';
+import { applyTypedInput, _handleInputKeyDown } from './month-year-picker-typed-input.js';
 import { _renderMultiControl, _renderMultiPopup } from './month-year-picker-multi-keyboard-render.js';
 import { _renderRangePopup } from './month-year-picker-range-pointer.js';
 import { _renderSwitcher } from './month-year-picker-render-chrome.js';
@@ -36,7 +36,7 @@ function renderInput(host: MonthYearPickerHost, ariaValLabel: string): WarMonthY
     @click=${applyRenderOfRenderEarly(host)}
     @input=${(e: Event) => _handleInputChange(host, e)}
     @blur=${() => {
-      if (host.editable) getCommitTypedInput(host);
+      if (host.editable) applyTypedInput(host);
     }}
     @keydown=${(e: KeyboardEvent) => _handleInputKeyDown(host, e)}
   />

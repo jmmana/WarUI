@@ -125,7 +125,7 @@ export function getKbGroupChecked(host: MultiSelectHost, key: string): 'true' | 
 }
 
 /** Executes activate for WarMultiSelect. */
-export function getActivate(host: MultiSelectHost, index: number): void {
+export function handleActivate(host: MultiSelectHost, index: number): void {
   host.roveFocus = true;
   host.tracker.setActiveIndex(index);
   revealActive(host);

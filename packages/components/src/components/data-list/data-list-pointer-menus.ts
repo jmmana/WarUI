@@ -3,8 +3,8 @@ import type { Row } from './data-list-types.js';
 import { rangeBetween,typeaheadMatch } from './selection.js';
 import type { WarDataListKey } from './types.js';
 import { focusIndex } from './data-list-observers-focus.js';
-import { getUserSelect } from './data-list-pointer-selection.js';
-import { getCommitSelection, getUserSelectAll } from './data-list-selection-commit.js';
+import { applyUserSelect } from './data-list-pointer-selection.js';
+import { applyCommitSelection, applyUserSelectAll } from './data-list-selection-commit.js';
 import { selectableRow } from './data-list-selection-render.js';
 
 /** Selects every row on Ctrl/Cmd+A when allowed. */
@@ -20,12 +20,12 @@ function setAllOnShortcut(host: DataListHost, event: KeyboardEvent): boolean {
   )
     return false;
   event.preventDefault();
-  getUserSelectAll(host, 'user');
+  applyUserSelectAll(host, 'user');
   return true;
 }
 
 /** Closes the menu or clears the selection on Escape. */
-function getEscapeSelection(host: DataListHost, event: KeyboardEvent): boolean {
+function handleEscapeSelection(host: DataListHost, event: KeyboardEvent): boolean {
   if (event.key !== 'Escape') return false;
   if (host.menu) {
     host.closeContextMenu();
@@ -34,7 +34,7 @@ function getEscapeSelection(host: DataListHost, event: KeyboardEvent): boolean {
   if (host.selectedKeys.length) {
     host.allMode = false;
     host.exceptions.clear();
-    getCommitSelection(host, [], 'escape', 'user');
+    applyCommitSelection(host, [], 'escape', 'user');
     return true;
   }
   return false;
@@ -65,7 +65,7 @@ function openKeyboardMenu(host: DataListHost, event: KeyboardEvent, row: Row): b
 }
 
 /** Extends the selection range on Shift+Arrow. */
-function getExtendRangeSelection(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
+function handleExtendRangeSelection(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
   if (
     !(
       event.shiftKey &&
@@ -81,7 +81,7 @@ function getExtendRangeSelection(host: DataListHost, event: KeyboardEvent, row: 
   );
   const targetRow = host.rows[target]!;
   host.anchorKey ??= row.key;
-  getCommitSelection(host, 
+  applyCommitSelection(host, 
     rangeBetween(
       host.rows.map((r) => r.key),
       host.anchorKey,
@@ -99,7 +99,7 @@ function getExtendRangeSelection(host: DataListHost, event: KeyboardEvent, row: 
 function toggleOnSpace(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
   if (!(event.key === ' ' && host.selectionMode !== 'none')) return false;
   event.preventDefault();
-  getUserSelect(host, row, event, true);
+  applyUserSelect(host, row, event, true);
   if (host.isSelected(row.key))
     host.event('valueChange', {
       value: host.fieldAccessor(row.item, host.valueField, row.index),
@@ -126,12 +126,12 @@ function focusTypeahead(host: DataListHost, event: KeyboardEvent, row: Row): boo
 }
 
 /** Executes selectionKeys for WarDataList. */
-export function getSelectionKeys(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
+export function handleSelectionKeys(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
   return (
     setAllOnShortcut(host, event) ||
-    getEscapeSelection(host, event) ||
+    handleEscapeSelection(host, event) ||
     openKeyboardMenu(host, event, row) ||
-    getExtendRangeSelection(host, event, row) ||
+    handleExtendRangeSelection(host, event, row) ||
     toggleOnSpace(host, event, row) ||
     focusTypeahead(host, event, row)
   );
@@ -186,7 +186,7 @@ export function handleContextMenu(host: DataListHost, event: MouseEvent, row: Ro
     targets = selected ? [...host.selectedKeys] : [row.key];
   else if (host.contextMenuSelects === 'always' || !selected) {
     if (selectableRow(host, row))
-      getCommitSelection(host, [row.key], 'context-menu', 'user');
+      applyCommitSelection(host, [row.key], 'context-menu', 'user');
     targets = [row.key];
   } else targets = [...host.selectedKeys];
   const detail = {

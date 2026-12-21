@@ -3,7 +3,7 @@ import { isPlaceholder } from './data-list-constants.js';
 import type { DataListHost } from './data-list-host.js';
 import type { Row } from './data-list-types.js';
 import type { WarDataListItem,WarDataListKey,WarDataListSelectionDescriptor } from './types.js';
-import { getFollowFocus } from './data-list-observers-focus.js';
+import { syncFollowFocus } from './data-list-observers-focus.js';
 
 /** Executes renderAfterRow for WarDataList. */
 export function renderAfterRow(host: DataListHost, row: Row) {
@@ -56,13 +56,13 @@ export function renderAfterRow(host: DataListHost, row: Row) {
 }
 
 /** Executes treeKeys for WarDataList. */
-export function getTreeKeys(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
+export function handleTreeKeys(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
   const node = row.node;
   if (!node) return false;
   const expanded = host.expandedNodes.has(row.key);
   const focusRow = (target?: Row) => {
     if (!target) return;
-    getFollowFocus(host, target.index);
+    syncFollowFocus(host, target.index);
     void host.updateComplete.then(() =>
       host.shadowRoot
         ?.querySelector<HTMLElement>(`[data-index="${target.index}"]`)

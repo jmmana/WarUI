@@ -4,7 +4,7 @@ import type { MultiSelectHost } from './multi-select-host.js';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { multiSelectColumns, multiSelectFlattenTree, multiSelectSetChildren } from './ms-nested.js';
 import { multiSelectFindNode, multiSelectGroupSummary, multiSelectNodeState, multiSelectToggleNode, multiSelectTreeOutput, multiSelectTriState } from './ms-tree.js';
-import { groupKeyOf, kbGroupOptions, kbGroupKeys, getActivate } from './multi-select-keyboard.js';
+import { groupKeyOf, kbGroupOptions, kbGroupKeys, handleActivate } from './multi-select-keyboard.js';
 import { computeResults } from './multi-select-open-state.js';
 
 /** Executes toggleGroup for WarMultiSelect. */
@@ -26,7 +26,7 @@ export function setGroup(host: MultiSelectHost, key: string): boolean {
 }
 
 /** Executes deselectGroup for WarMultiSelect. */
-export function getDeselectGroup(host: MultiSelectHost, key: string): boolean {
+export function applyDeselectGroup(host: MultiSelectHost, key: string): boolean {
   if (isGroupDisabled(host, key)) return false;
   return groupOptions(host, key).reduce(
     (changed, o) =>
@@ -45,14 +45,14 @@ export function groupOptions(host: MultiSelectHost, key: string): OptionItem<unk
 }
 
 /** Executes collapseGroups for WarMultiSelect. */
-export function getCollapseGroups(host: MultiSelectHost): void {
+export function updateCollapseGroups(host: MultiSelectHost): void {
   host.groupModel?.collapseAll();
   host.results = computeResults(host);
   host.requestUpdate();
 }
 
 /** Executes expandGroups for WarMultiSelect. */
-export function getExpandGroups(host: MultiSelectHost): void {
+export function updateExpandGroups(host: MultiSelectHost): void {
   host.groupModel?.expandAll();
   host.results = computeResults(host);
   host.requestUpdate();
@@ -138,7 +138,7 @@ export function columns(host: MultiSelectHost, path: readonly unknown[] = []): M
 }
 
 /** Executes jumpGroup for WarMultiSelect. */
-export function getJumpGroup(host: MultiSelectHost, direction: 1 | -1): boolean {
+export function updateJumpGroup(host: MultiSelectHost, direction: 1 | -1): boolean {
   const keys = kbGroupKeys(host);
   if (!host.groupRows || keys.length === 0) return false;
   const current = host.results[host.tracker.index];
@@ -153,7 +153,7 @@ export function getJumpGroup(host: MultiSelectHost, direction: 1 | -1): boolean 
   ) {
     const first = kbGroupOptions(host, keys[i] ?? '').find((o) => !o.disabled);
     if (first) {
-      getActivate(host, host.results.indexOf(first));
+      handleActivate(host, host.results.indexOf(first));
       return true;
     }
   }
@@ -178,18 +178,18 @@ export function treeValue(host: MultiSelectHost): readonly unknown[] {
 }
 
 /** Executes moveAcrossGroups for WarMultiSelect. */
-export function getMoveAcrossGroups(host: MultiSelectHost, direction: 1 | -1): boolean {
+export function updateMoveAcrossGroups(host: MultiSelectHost, direction: 1 | -1): boolean {
   if (!host.groupKeyboard || !host.groupRows) return false;
   const keys = kbGroupKeys(host);
   if (host.activeGroup !== undefined) {
-    getStepFromGroupHeader(host, keys, direction);
+    updateStepFromGroupHeader(host, keys, direction);
     return true;
   }
   const current = host.results[host.tracker.index];
   if (!current) return false;
   return direction === -1
-    ? getEnterPreviousGroupHeader(host, keys, current)
-    : getEnterNextGroupHeader(host, keys, current);
+    ? handleEnterPreviousGroupHeader(host, keys, current)
+    : handleEnterNextGroupHeader(host, keys, current);
 }
 
 /** Index in the results of the first or last enabled option of a group, or -1. */
@@ -200,24 +200,24 @@ function getEnabledGroupIndex(host: MultiSelectHost, opts: OptionItem<unknown>[]
 }
 
 /** Leaves the focused group header into its options or the neighbouring header. */
-function getStepFromGroupHeader(host: MultiSelectHost, keys: string[], direction: 1 | -1): void {
+function updateStepFromGroupHeader(host: MultiSelectHost, keys: string[], direction: 1 | -1): void {
   const at = keys.indexOf(host.activeGroup ?? '');
   if (direction === 1) {
     const to = getEnabledGroupIndex(host, kbGroupOptions(host, host.activeGroup ?? ''), 'first');
     host.activeGroup = undefined;
-    if (to >= 0) getActivate(host, to);
+    if (to >= 0) handleActivate(host, to);
     else if (keys[at + 1] !== undefined) host.activeGroup = keys[at + 1];
   } else if (at > 0) {
     const to = getEnabledGroupIndex(host, kbGroupOptions(host, keys[at - 1] ?? ''), 'last');
     host.activeGroup = undefined;
-    if (to >= 0) getActivate(host, to);
+    if (to >= 0) handleActivate(host, to);
     else host.activeGroup = keys[at - 1];
   }
   host.requestUpdate();
 }
 
 /** Moves from the first option of a group up onto its header; true when it did. */
-function getEnterPreviousGroupHeader(host: MultiSelectHost, keys: string[], current: OptionItem<unknown>): boolean {
+function handleEnterPreviousGroupHeader(host: MultiSelectHost, keys: string[], current: OptionItem<unknown>): boolean {
   const key = keys.find((k) => kbGroupOptions(host, k).includes(current));
   const firstEnabled =
     key === undefined ? -1 : getEnabledGroupIndex(host, kbGroupOptions(host, key), 'first');
@@ -229,7 +229,7 @@ function getEnterPreviousGroupHeader(host: MultiSelectHost, keys: string[], curr
 }
 
 /** Moves from the last option of a group down onto the next header; true when it did. */
-function getEnterNextGroupHeader(host: MultiSelectHost, keys: string[], current: OptionItem<unknown>): boolean {
+function handleEnterNextGroupHeader(host: MultiSelectHost, keys: string[], current: OptionItem<unknown>): boolean {
   const key = keys.find((k) => kbGroupOptions(host, k).includes(current));
   const opts = key === undefined ? [] : kbGroupOptions(host, key);
   const nextKey = key === undefined ? undefined : keys[keys.indexOf(key) + 1];

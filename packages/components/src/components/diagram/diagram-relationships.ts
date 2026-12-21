@@ -2,11 +2,11 @@ import type { ErCardinality,ErColumn } from '@warlockcode/warui-core/diagram/er'
 import { applyErRelationship,createErTableNode,erColumnsOf as erColumnsOfNode,refreshErTableNode,validateErRelationship } from '@warlockcode/warui-core/diagram/er';
 import type { DiagramConnector,DiagramJsonValue,DiagramPoint } from '@warlockcode/warui-core/diagram/model';
 import type { DiagramHost } from './diagram-host.js';
-import { getPlayConnectEffect } from './diagram-connect-effects.js';
+import { applyConnectEffect } from './diagram-connect-effects.js';
 import { snapshotWithLayers, restore } from './diagram-keyboard-zoom.js';
 
 /** Executes undo for WarDiagram. */
-export function getUndo(host: DiagramHost): boolean {
+export function applyUndo(host: DiagramHost): boolean {
   const previous = host.history.pop();
   if (!previous) return false;
   host.future.push(snapshotWithLayers(host));
@@ -19,7 +19,7 @@ export function getUndo(host: DiagramHost): boolean {
 }
 
 /** Executes redo for WarDiagram. */
-export function getRedo(host: DiagramHost): boolean {
+export function applyRedo(host: DiagramHost): boolean {
   const next = host.future.pop();
   if (!next) return false;
   host.history.push(snapshotWithLayers(host));
@@ -69,7 +69,7 @@ export function closeRelationship(host: DiagramHost, id: string): boolean {
 }
 
 /** Executes reconnect for WarDiagram. */
-export function getReconnect(host: DiagramHost, from: { nodeId: string; portId: string; reconnect?: { id: string; end: 'source' | 'target' }; }, hit: { nodeId: string; portId: string },): void {
+export function updateReconnect(host: DiagramHost, from: { nodeId: string; portId: string; reconnect?: { id: string; end: 'source' | 'target' }; }, hit: { nodeId: string; portId: string },): void {
   if (!from.reconnect) return;
   const connector = host.model.connectors.find(
     (c) => c.id === from.reconnect?.id,
@@ -93,7 +93,7 @@ export function getReconnect(host: DiagramHost, from: { nodeId: string; portId: 
   }
   host.setSnapshot();
   replaceConnector(host, { ...connector, source, target });
-  getPlayConnectEffect(host, { ...connector, source, target });
+  applyConnectEffect(host, { ...connector, source, target });
   host.emit('relationship-change', {
     id: connector.id,
     connector: host.model.connectors.find((c) => c.id === connector.id),

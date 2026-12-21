@@ -76,7 +76,7 @@ export function applyState(host: DataListHost): void {
 }
 
 /** Executes stateTick for WarDataList. */
-export function getStateTick(host: DataListHost): void {
+export function syncStateTick(host: DataListHost): void {
   if (!host.stateKey && !host.stateHistory && !host.crossTabSync) return;
   if (host.applyingState) return;
   const text = encodeState(host.getState());

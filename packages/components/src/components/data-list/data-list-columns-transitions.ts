@@ -72,7 +72,7 @@ export function applyLayoutState(host: DataListHost): void {
 }
 
 /** Executes layoutWillUpdate for WarDataList. */
-export function getLayoutWillUpdate(host: DataListHost, changes: PropertyValues): void {
+export function syncLayoutBeforeUpdate(host: DataListHost, changes: PropertyValues): void {
   if (changes.has('stateStorage')) {
     host.restored = false;
     applyLayoutState(host);
@@ -163,7 +163,7 @@ function syncAppliedDirection(host: DataListHost): void {
 }
 
 /** Executes layoutUpdated for WarDataList. */
-export function getLayoutUpdated(host: DataListHost): void {
+export function syncLayoutAfterUpdate(host: DataListHost): void {
   const layout = host.currentLayout();
   syncAppliedLayout(host, layout);
   syncAppliedDensity(host);

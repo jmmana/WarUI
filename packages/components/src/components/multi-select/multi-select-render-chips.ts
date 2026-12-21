@@ -24,7 +24,7 @@ export function removeChip(host: MultiSelectHost, value: unknown, index: number)
 }
 
 /** Executes editCreated for WarMultiSelect. */
-export function getEditCreated(host: MultiSelectHost, value: unknown): boolean {
+export function handleEditCreated(host: MultiSelectHost, value: unknown): boolean {
   if (!host.createdValues.has(value) || host.model.isLocked(value))
     return false;
   if (!host.model.deselect(value, 'api')) return false;
@@ -212,7 +212,7 @@ export function onClear(host: MultiSelectHost): void {
 }
 
 /** Executes tagAction for WarMultiSelect. */
-export function getTagAction(host: MultiSelectHost, action: MultiSelectTagAction, index: number): boolean {
+export function handleTagAction(host: MultiSelectHost, action: MultiSelectTagAction, index: number): boolean {
   const values = host.model.values;
   const value = values[index];
   host.menuIndex = -1;

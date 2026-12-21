@@ -5,8 +5,8 @@ import { multiSelectStep } from './ms-keys.js';
 import { MultiSelectKeySet } from './ms-large.js';
 import { multiSelectCanReorder } from './ms-pointer.js';
 import { BulkSelection } from '@warlockcode/warui-core/listbox/bulk-selection';
-import { isGroupDisabled, getMoveAcrossGroups } from './multi-select-groups.js';
-import { groupKeyOf, getActivate } from './multi-select-keyboard.js';
+import { isGroupDisabled, updateMoveAcrossGroups } from './multi-select-groups.js';
+import { groupKeyOf, handleActivate } from './multi-select-keyboard.js';
 import { setOpen } from './multi-select-open-state.js';
 
 /** Executes setValueSilently for WarMultiSelect. */
@@ -248,8 +248,8 @@ export function toggle(host: MultiSelectHost, option: OptionItem<unknown>): void
 }
 
 /** Executes move for WarMultiSelect. */
-export function getMove(host: MultiSelectHost, direction: 1 | -1): void {
-  if (getMoveAcrossGroups(host, direction)) return;
+export function updateMove(host: MultiSelectHost, direction: 1 | -1): void {
+  if (updateMoveAcrossGroups(host, direction)) return;
   const next = multiSelectStep(
     host.tracker.index,
     host.results.length,
@@ -258,7 +258,7 @@ export function getMove(host: MultiSelectHost, direction: 1 | -1): void {
     host.wrapNavigation,
   );
   if (next < 0) return;
-  getActivate(host, next);
+  handleActivate(host, next);
 }
 
 /** Executes isLockedValue for WarMultiSelect. */

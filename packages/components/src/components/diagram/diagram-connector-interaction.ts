@@ -128,7 +128,7 @@ export function setHoveredConnector(host: DiagramHost, id: string | undefined): 
 }
 
 /** Executes activateConnector for WarDiagram. */
-export function getActivateConnector(host: DiagramHost, id: string, add: boolean): void {
+export function handleActivateConnector(host: DiagramHost, id: string, add: boolean): void {
   host.emit('connector-click', { id });
   if (host.connectorsSelectable && userMaySelect(host))
     host.selectConnector(id, {
@@ -144,7 +144,7 @@ export function getActivateConnector(host: DiagramHost, id: string, add: boolean
 /** Executes onConnectorClick for WarDiagram. */
 export function handleConnectorClick(host: DiagramHost, id: string, event: MouseEvent): void {
   if (Math.abs(event.timeStamp - host.pointerSelectedAt) < 500) return;
-  getActivateConnector(host, id, event.shiftKey);
+  handleActivateConnector(host, id, event.shiftKey);
 }
 
 /** Executes onConnectorKeyDown for WarDiagram. */
@@ -153,7 +153,7 @@ export function handleConnectorKeyDown(host: DiagramHost, id: string, event: Key
   if (event.key !== 'Enter' && event.key !== ' ') return;
   event.preventDefault();
   event.stopPropagation();
-  getActivateConnector(host, id, event.shiftKey);
+  handleActivateConnector(host, id, event.shiftKey);
 }
 
 /** Executes addNode for WarDiagram. */

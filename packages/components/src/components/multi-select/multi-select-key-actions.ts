@@ -3,10 +3,10 @@ import { multiSelectEdge, multiSelectEscapeStage, multiSelectPageStep, multiSele
 import type { MultiSelectHost } from './multi-select-host.js';
 import { isRtl } from './multi-select-accessibility.js';
 import { focusTag } from './multi-select-focus.js';
-import { getActivate, keySay } from './multi-select-keyboard.js';
+import { handleActivate, keySay } from './multi-select-keyboard.js';
 import { setOpen } from './multi-select-open-state.js';
 import { applyRange } from './multi-select-selection-range.js';
-import { getMove as runMove } from './multi-select-selection.js';
+import { updateMove as runMove } from './multi-select-selection.js';
 
 /** Closes the open list on the close key. */
 export function closeListOnKey(host: MultiSelectHost, event: KeyboardEvent) {
@@ -17,7 +17,7 @@ export function closeListOnKey(host: MultiSelectHost, event: KeyboardEvent) {
 }
 
 /** Moves the active option with the next or previous key. */
-export function getMoveActiveOnKey(host: MultiSelectHost, event: KeyboardEvent, action: MultiSelectKeyAction | undefined) {
+export function handleMoveActiveOnKey(host: MultiSelectHost, event: KeyboardEvent, action: MultiSelectKeyAction | undefined) {
   event.preventDefault();
   if (!host.open) setOpen(host, true);
   host.rangeAnchor = -1;
@@ -25,7 +25,7 @@ export function getMoveActiveOnKey(host: MultiSelectHost, event: KeyboardEvent, 
 }
 
 /** Moves the active option to the first or last result. */
-export function getJumpActiveOnKey(host: MultiSelectHost, event: KeyboardEvent, action: 'first' | 'last') {
+export function handleJumpActiveOnKey(host: MultiSelectHost, event: KeyboardEvent, action: 'first' | 'last') {
   if (host.open && (host.tracker.index >= 0 || host.query === '')) {
     event.preventDefault();
     const to = multiSelectEdge(
@@ -33,12 +33,12 @@ export function getJumpActiveOnKey(host: MultiSelectHost, event: KeyboardEvent, 
       action,
       host.disabledAt,
     );
-    if (to >= 0) getActivate(host, to);
+    if (to >= 0) handleActivate(host, to);
   }
 }
 
 /** Moves the active option one page up or down. */
-export function getPageActiveOnKey(host: MultiSelectHost, event: KeyboardEvent, action: MultiSelectKeyAction | undefined) {
+export function handlePageActiveOnKey(host: MultiSelectHost, event: KeyboardEvent, action: MultiSelectKeyAction | undefined) {
   if (!host.open) return;
   event.preventDefault();
   const step = multiSelectPageStep(
@@ -52,7 +52,7 @@ export function getPageActiveOnKey(host: MultiSelectHost, event: KeyboardEvent, 
     action === 'pageDown' ? 1 : -1,
     host.disabledAt,
   );
-  if (to >= 0) getActivate(host, to);
+  if (to >= 0) handleActivate(host, to);
 }
 
 /** Toggles the active option or opens the list. */
@@ -153,7 +153,7 @@ export function setRangeOnKey(host: MultiSelectHost, event: KeyboardEvent) {
 }
 
 /** Extends the range to the first or last option. */
-export function getExtendRangeToEdgeOnKey(host: MultiSelectHost, event: KeyboardEvent, action: MultiSelectKeyAction | undefined) {
+export function handleExtendRangeToEdgeOnKey(host: MultiSelectHost, event: KeyboardEvent, action: MultiSelectKeyAction | undefined) {
   if (host.open && host.query === '') {
     event.preventDefault();
     if (host.rangeAnchor < 0)
@@ -165,7 +165,7 @@ export function getExtendRangeToEdgeOnKey(host: MultiSelectHost, event: Keyboard
     );
     if (to < 0) return;
     applyRange(host, host.rangeAnchor, to, true);
-    getActivate(host, to);
+    handleActivate(host, to);
     keySay(host, 'range', { n: host.model.size });
   }
 }

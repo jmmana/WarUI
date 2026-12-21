@@ -116,7 +116,7 @@ export function toggleGroup(host: DataListHost, id: string, collapsed?: boolean)
 }
 
 /** Executes collapseAllGroups for WarDataList. */
-export function getCollapseAllGroups(host: DataListHost): void {
+export function updateCollapseAllGroups(host: DataListHost): void {
   for (const group of flatGroups(host.groupTree))
     host.collapsedGroups.add(group.id);
   host.event('groupToggle', { id: undefined, collapsed: true });
@@ -124,7 +124,7 @@ export function getCollapseAllGroups(host: DataListHost): void {
 }
 
 /** Executes expandAllGroups for WarDataList. */
-export function getExpandAllGroups(host: DataListHost): void {
+export function updateExpandAllGroups(host: DataListHost): void {
   host.collapsedGroups.clear();
   host.event('groupToggle', { id: undefined, collapsed: false });
   handleMarkGrouping(host);

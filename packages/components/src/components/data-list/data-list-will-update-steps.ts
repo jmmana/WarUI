@@ -2,8 +2,8 @@ import type { PropertyValues } from 'lit';
 import { WarDataListCache } from './cache.js';
 import type { DataListHost } from './data-list-host.js';
 import { applyGrouping } from './data-list-group-headers.js';
-import { loadRange, handleScheduleRange, getCaptureState } from './data-list-range-snapshot.js';
-import { getReconcile, getSwitchMode } from './data-list-reconcile-mode.js';
+import { loadRange, handleScheduleRange, updateCaptureState } from './data-list-range-snapshot.js';
+import { applyReconcile, applySwitchMode } from './data-list-reconcile-mode.js';
 import { applyState } from './data-list-state-undo.js';
 
 const PRESENTATION_PROPS = [
@@ -74,7 +74,7 @@ export function applyModelChanges(host: DataListHost, changes: PropertyValues): 
 
 /** Applies mode and cache store changes. */
 export function applyModeChanges(host: DataListHost, changes: PropertyValues): void {
-  if (changes.has('mode') && host.hasUpdated) getSwitchMode(host);
+  if (changes.has('mode') && host.hasUpdated) applySwitchMode(host);
   else if (changes.has('mode'))
     host.activeMode = host.mode === 'client' ? 'client' : 'server';
   if (changes.has('cache') || changes.has('dataProvider'))
@@ -126,7 +126,7 @@ export function applyLoadChanges(host: DataListHost, changes: PropertyValues, qu
       !host.snapshot &&
       (changes.has('dataSource') || changes.has('dataProvider'))
     )
-      getCaptureState(host);
+      updateCaptureState(host);
     host.load();
   }
 }
@@ -164,12 +164,12 @@ export function applyGroupingChanges(host: DataListHost, changes: PropertyValues
 }
 
 /** Reconciles the rows and records the reconcile timing marks. */
-export function getReconcileWithProfile(host: DataListHost): void {
+export function applyReconcileWithProfile(host: DataListHost): void {
   const started =
     typeof performance === 'undefined' ? 0 : performance.now();
   if (host.profile && typeof performance !== 'undefined')
     performance.mark('war-data-list:reconcile:start');
-  getReconcile(host);
+  applyReconcile(host);
   host.lastReconcileMs =
     (typeof performance === 'undefined' ? 0 : performance.now()) - started;
   if (host.profile && typeof performance !== 'undefined') {

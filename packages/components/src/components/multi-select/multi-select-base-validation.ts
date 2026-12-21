@@ -1,7 +1,7 @@
 import { type MultiSelectIssue, type MultiSelectServerErrors } from './ms-validation.js';
 import { getMultiSelectHost } from './multi-select-host.js';
 import { guarded } from './multi-select-validation.js';
-import { getErrors, getRevalidate, setErrors, clearErrors, validity, validationMessage, checkValidity, emitValidity, errorsVisible } from './multi-select-validation.js';
+import { getErrors, applyRevalidate, setErrors, clearErrors, validity, validationMessage, checkValidity, emitValidity, errorsVisible } from './multi-select-validation.js';
 import { handleInvalid } from './multi-select-validation.js';
 import { MultiSelectBaseUpdateCycle } from './multi-select-base-update-cycle.js';
 
@@ -13,7 +13,7 @@ export class MultiSelectBaseValidation extends MultiSelectBaseUpdateCycle {
   get errors(): MultiSelectIssue[] { return getErrors(getMultiSelectHost(this)); }
 
   /** Re-runs validation now, for dependencies the component cannot observe (A15-F15). */
-  revalidate(): void { getRevalidate(getMultiSelectHost(this)); }
+  revalidate(): void { applyRevalidate(getMultiSelectHost(this)); }
 
   /** Applies server-side errors; they clear on the next value change. */
   setErrors(errors: MultiSelectServerErrors | null | undefined): void { setErrors(getMultiSelectHost(this), errors); }

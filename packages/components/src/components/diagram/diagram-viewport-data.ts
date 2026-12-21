@@ -132,7 +132,7 @@ export function setData(host: DiagramHost, nodes: readonly Record<string, unknow
 }
 
 /** Executes rebindData for WarDiagram. */
-export function getRebindData(host: DiagramHost): void {
+export function syncRebindData(host: DiagramHost): void {
   if (host.boundNodes) applyBoundData(host);
 }
 

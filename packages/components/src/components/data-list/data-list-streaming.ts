@@ -75,7 +75,7 @@ function attachSource(
 }
 
 /** Executes stream for WarDataList. */
-export function getStream(host: DataListHost, run: RequestRun, source: WarDataListSource, attempt: number,): void {
+export function loadStream(host: DataListHost, run: RequestRun, source: WarDataListSource, attempt: number,): void {
   let completed = false;
   let frame: number | undefined;
   let snapshot: unknown;
