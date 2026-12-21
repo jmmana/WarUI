@@ -1,3 +1,4 @@
+import { defineFeatures } from '../../base/features.js';
 import { type CSSResultGroup, type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -32,6 +33,12 @@ import { AnchorBaseSourceProperties } from './anchor-base-source-properties.js';
  */
 export class WarAnchor extends AnchorBaseSourceProperties {
   static override styles: CSSResultGroup = [WarElement.styles, anchorStyles];
+
+  /** Loaded on the first scroll to a section; `anchor/full` loads all. */
+  static override features = defineFeatures({
+    list: { props: [], load: () => import('./features/list.js') },
+    scroll: { props: [], load: () => import('./features/scroll.js') },
+  });
 
   /** Registers the element under another prefix, for micro frontends. */
   static registerAs(prefix: string, registry?: CustomElementRegistry): string {

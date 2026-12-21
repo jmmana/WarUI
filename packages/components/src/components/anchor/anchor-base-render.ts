@@ -1,115 +1,11 @@
-import type { WarAnchorEntry, WarAnchorItem } from './anchor-model.js';
+import type { WarAnchorEntry } from './anchor-model.js';
+import { loadFeature, renderFeature } from '../../base/features.js';
 import { html, nothing } from 'lit';
-import { VIRTUAL_ROW } from './anchor-constants.js';
 import { getAnchorHost } from './anchor-host.js';
 import { AnchorBaseHandlers } from './anchor-base-handlers.js';
 
 /** Row and list templates of the anchor. */
 export abstract class AnchorBaseRender extends AnchorBaseHandlers {
-  private getRow(entry: WarAnchorEntry, color: string): unknown {
-    const host = getAnchorHost(this);
-    const { item } = entry;
-    const fold = host.collapsible && !!item.children?.length;
-    const closed = host.folded.includes(item.id);
-    return html`<li style=${`--_level:${entry.level}`}>
-      ${fold ? this.renderFoldToggle(item, closed) : nothing}
-      ${this.renderRowLink(entry, color)}
-      ${this.renderRowExtras(item)}
-    </li>`;
-  }
-
-  /** Expand or collapse button of a row with children. */
-  private renderFoldToggle(item: WarAnchorItem, closed: boolean) {
-    const host = getAnchorHost(this);
-    return html`<button
-      type="button"
-      part="toggle"
-      aria-expanded=${String(!closed)}
-      aria-label=${host.getText('expand', { label: item.label })}
-      @click=${() => {
-        host.folded = closed
-          ? host.folded.filter((id) => id !== item.id)
-          : [...host.folded, item.id];
-      }}
-    >
-      ${closed ? '▸' : '▾'}
-    </button>`;
-  }
-
-  /** Link of a row with its icon, label, badge and meta. */
-  private renderRowLink(entry: WarAnchorEntry, color: string) {
-    const host = getAnchorHost(this);
-    const { item } = entry;
-    const href = item.href ?? `#${item.id}`;
-    const safe = /^\s*(javascript|data|vbscript):/i.test(href) ? '#' : href;
-    const active = host.values.includes(item.id) || host.value === item.id;
-    const meta = host.getMeta(item);
-    return html`
-      <a
-        part="link"
-        data-id=${item.id}
-        href=${item.disabled ? nothing : safe}
-        tabindex=${item.disabled ? '0' : nothing}
-        role=${item.disabled ? 'link' : nothing}
-        target=${item.external ? '_blank' : nothing}
-        rel=${item.external ? 'noopener noreferrer' : nothing}
-        aria-current=${active ? 'location' : nothing}
-        aria-disabled=${item.disabled ? 'true' : nothing}
-        aria-posinset=${entry.position}
-        aria-setsize=${entry.size}
-        ?data-read=${host.read.has(item.id)}
-        @click=${(event: MouseEvent) => host.applyFollow(event, item, href)}
-      >
-        ${
-          item.icon
-            ? html`<span aria-hidden="true" style=${color}>${item.icon}</span>`
-            : nothing
-        }
-        <bdi>${item.label}</bdi>
-        ${item.badge ? html`<span part="badge">${item.badge}</span>` : nothing}
-        ${meta ? html`<span part="meta">${meta}</span>` : nothing}
-        ${
-          item.description
-            ? html`<span part="description">${item.description}</span>`
-            : nothing
-        }
-        ${item.external ? html`<span aria-hidden="true">↗</span>` : nothing}
-      </a>
-    `;
-  }
-
-  /** Copy button, tooltip and section progress of a row. */
-  private renderRowExtras(item: WarAnchorItem) {
-    const host = getAnchorHost(this);
-    return html`
-      ${
-        host.copyLink && !item.external
-          ? html`<button
-              type="button"
-              part="copy"
-              aria-label=${host.getText('copy', { label: item.label })}
-              @click=${() => void this.copy(item.id)}
-            >
-              ⧉
-            </button>`
-          : nothing
-      }
-      ${
-        item.tooltip
-          ? html`<span part="tooltip" role="tooltip">${item.tooltip}</span>`
-          : nothing
-      }
-      ${
-        host.sectionProgress && host.value === item.id
-          ? html`<span
-              part="section-progress"
-              style=${`inline-size:calc((100% - var(--war-space-md, 1rem)) * ${host.sectionRatio})`}
-            ></span>`
-          : nothing
-      }
-    `;
-  }
-
   /** Renders the anchor list with its heading and items. @exception default-path */
   override render(): unknown {
     const host = getAnchorHost(this);
@@ -156,22 +52,6 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
     return entries;
   }
 
-  /** Palette color of each entry, by top-level group. */
-  private getColorEntries(entries: WarAnchorEntry[]): Map<string, string> {
-    const host = getAnchorHost(this);
-    const colorOf = new Map<string, string>();
-    let group = -1;
-    for (const entry of entries) {
-      if (entry.level === 1) group++;
-      if (host.palette?.length)
-        colorOf.set(
-          entry.item.id,
-          `color:${host.palette[group % host.palette.length]}`,
-        );
-    }
-    return colorOf;
-  }
-
   /** Error, loading, empty or list state of the anchor. @exception default-path */
   private renderBody(entries: WarAnchorEntry[]) {
     const host = getAnchorHost(this);
@@ -195,44 +75,10 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
     return body;
   }
 
-  /** The list, windowed when `virtual` is set. */
+  /** The list of rows, rendered by the lazy `list` feature. */
   private renderList(entries: WarAnchorEntry[]) {
-    const host = getAnchorHost(this);
-    const colorOf = this.getColorEntries(entries);
-    const total = entries.length;
-    // Only the rows in view of a very long list are in the DOM.
-    const start = host.virtual
-      ? Math.max(0, Math.floor(host.listScroll / VIRTUAL_ROW) - 5)
-      : 0;
-    const shown = host.virtual ? entries.slice(start, start + 30) : entries;
-    return html`<ul
-              part="list"
-              style=${host.virtual ? 'max-block-size:var(--war-anchor-max-height,15rem)' : nothing}
-              @scroll=${(event: Event) => {
-                if (host.virtual)
-                  host.listScroll = (event.target as HTMLElement).scrollTop;
-              }}
-            >
-              ${
-                start
-                  ? html`<li
-                      role="presentation"
-                      style=${`min-block-size:${start * VIRTUAL_ROW}px`}
-                    ></li>`
-                  : nothing
-              }
-              ${shown.map((entry) =>
-                this.getRow(entry, colorOf.get(entry.item.id) ?? ''),
-              )}
-              ${
-                host.virtual && start + shown.length < total
-                  ? html`<li
-                      role="presentation"
-                      style=${`min-block-size:${(total - start - shown.length) * VIRTUAL_ROW}px`}
-                    ></li>`
-                  : nothing
-              }
-            </ul>`;
+    void loadFeature(this as never, 'list');
+    return renderFeature(this, 'list', [entries]);
   }
 
   /** Landmark with heading, progress, body and back-to-top button. @exception default-path */

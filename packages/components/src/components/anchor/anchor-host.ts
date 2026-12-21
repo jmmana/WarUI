@@ -34,7 +34,6 @@ export interface AnchorHostInternals {
   renders: number;
   lastSummary: string;
   applyInteraction: (type: string, id: string) => void;
-  getMeta: (item: WarAnchorItem) => string;
   folded: string[];
   applyFollow: (event: MouseEvent, item: WarAnchorItem, href: string) => void;
   listScroll: number;
