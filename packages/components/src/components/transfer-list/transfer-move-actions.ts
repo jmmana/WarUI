@@ -1,3 +1,4 @@
+import { getValidationSnapshot } from './transfer-validation.js';
 import { type TransferKey } from './transfer-model.js';
 import { type TransferTrigger, type TransferResult } from './transfer-types.js';
 import { type Move } from './transfer-data-types.js';
@@ -113,7 +114,7 @@ export function reset(host: WarTransferListHost): void {
       }
       host.hist.clear();
       host.custom = '';
-      host.base = host.snap();
+      host.base = getValidationSnapshot(host);
       host.touchedInternal = false;
       host.submittedInternal = false;
       host.shown = undefined;

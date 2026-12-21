@@ -1,3 +1,5 @@
+import { syncHistory, getHistoryDetail } from './transfer-history-actions.js';
+import { getValidationSnapshot } from './transfer-validation.js';
 import { type TransferKey, type TransferSkipped } from './transfer-model.js';
 import { type TransferChangeDetail, type TransferBeforeDetail, type TransferResult } from './transfer-types.js';
 import { type Buckets } from './transfer-data-types.js';
@@ -109,14 +111,14 @@ export function applyCommit(host: WarTransferListHost, keys: TransferKey[], skip
     }
     host.requestUpdate();
     if (host.history && !host.replaying) {
-      host.syncHistory();
+      syncHistory(host);
       host.hist.record(
-        host.snap(previous),
-        host.snap(next),
+        getValidationSnapshot(host, previous),
+        getValidationSnapshot(host, next),
         'transfer',
         Date.now(),
       );
-      emitTransferEvent(host, 'historychange', 'onHistoryChange', host.historyDetail());
+      emitTransferEvent(host, 'historychange', 'onHistoryChange', getHistoryDetail(host));
     }
     emitTransferEvent(host, 'input',
       'onInput',

@@ -8,6 +8,7 @@ export interface TransferViewInternals {
   raw: Map<string, string>;
   timers: Map<string, number>;
   pinned: Map<string, Set<unknown>>;
+  lastCounts: Map<string, string>;
   remote: Map<string, TransferEntry[]>;
   remoteTotal: Map<string, number>;
   aborts: Map<string, AbortController>;

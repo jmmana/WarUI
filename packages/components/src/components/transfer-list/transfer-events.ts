@@ -1,3 +1,4 @@
+import { syncPersist } from './transfer-persist.js';
 import { TRANSFER_ALIAS, TRANSFER_STATE_EVENTS, TRANSFER_PERSIST } from './transfer-constants.js';
 import { getSideSelection } from './transfer-selection.js';
 import type { WarTransferListHost } from './transfer-host.js';
@@ -32,6 +33,6 @@ export function emitTransferEvent(host: WarTransferListHost, name: string, callb
       );
     }
     if (host.persist && host.stateKey && TRANSFER_PERSIST.has(name))
-      host.schedulePersist();
+      syncPersist(host);
     return !event.defaultPrevented;
   }

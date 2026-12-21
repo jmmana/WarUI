@@ -4,8 +4,8 @@ import type { TransferViewInternals } from './transfer-host-view.js';
 import type { TransferTreeInternals } from './transfer-host-tree.js';
 import type { TransferMemoInternals } from './transfer-host-memo.js';
 import type { TransferMessagesInternals } from './transfer-host-messages.js';
+import type { TransferLocaleInternals } from './transfer-host-locale.js';
 import type { TransferSelectionInternals } from './transfer-host-selection.js';
-import type { TransferValidationInternals } from './transfer-host-validation.js';
 import type { TransferFocusInternals } from './transfer-host-focus.js';
 import type { TransferApiInternals } from './transfer-host-api.js';
 import type { TransferDiagnosticsInternals } from './transfer-host-diagnostics.js';
@@ -21,8 +21,8 @@ export type WarTransferListHost = Pick<WarTransferList, keyof WarTransferList> &
   TransferTreeInternals &
   TransferMemoInternals &
   TransferMessagesInternals &
+  TransferLocaleInternals &
   TransferSelectionInternals &
-  TransferValidationInternals &
   TransferFocusInternals &
   TransferApiInternals &
   TransferDiagnosticsInternals &

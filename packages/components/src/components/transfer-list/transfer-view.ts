@@ -1,3 +1,4 @@
+import { applyPruneToVisible } from './transfer-lifecycle.js';
 import { emitTransferEvent } from './transfer-events.js';
 import { transferIsRtlLocale } from './transfer-i18n.js';
 import { type TransferSortKey } from './transfer-search.js';
@@ -43,7 +44,7 @@ export function setSideView(host: WarTransferListHost, side: string, patch: Part
   }
 
 export function syncAfterView(host: WarTransferListHost): void {
-    if (!host.preserveSelectionOnFilter) host.pruneToVisible();
+    if (!host.preserveSelectionOnFilter) applyPruneToVisible(host);
     host.requestUpdate();
   }
 

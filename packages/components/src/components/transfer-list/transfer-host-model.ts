@@ -7,12 +7,14 @@ export interface TransferModelInternals {
   entries: TransferEntry[];
   byCanon: Map<unknown, TransferEntry>;
   stale: boolean;
+  inited: boolean;
   uncontrolled: Buckets;
   selection: TransferSelection;
   anchor: Map<string, unknown>;
   focusInternal: Map<string, unknown>;
   pendingFocus: { side: string; canon: unknown; button?: string } | undefined;
   lastIssues: string;
+  lastMissing: string;
   readonly ids: string[];
   readonly multi: boolean;
   readonly shared: boolean;
