@@ -99,7 +99,7 @@ function createReporter(input: BigExportInput, total: number) {
 export async function exportCsvLarge(
   input: BigExportInput,
 ): Promise<{ blob: Blob; worker: boolean }> {
-  const { rows, options, signal, exportId } = input;
+  const { rows, options, signal } = input;
   const size = Math.max(1, options.chunkSize ?? 5000);
   const delimiter = options.delimiter ?? ',';
   const total = rows.length;
