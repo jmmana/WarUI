@@ -13,94 +13,28 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  position?:
-    | 'bottom-end'
-    | 'bottom-start'
-    | 'top-end'
-    | 'top-start'
-    | 'bottom'
-    | 'top'
-    | 'start'
-    | 'end';
-  offset?: number | undefined;
-  avoid?: string | undefined;
-  mode?: 'fixed' | 'inline';
-  icon?: 'arrow' | 'chevron' | 'none';
-  showLabel?: boolean;
-  expandOnHover?: boolean;
-  progress?: boolean;
-  showPercent?: boolean;
-  announceMilestones?: boolean;
-  safeArea?: boolean;
-  zIndex?: number | undefined;
-  elevation?: number;
-  responsive?:
-    | Array<{
-        minWidth?: number;
-        maxWidth?: number;
-        size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-        position?:
-          | 'bottom-end'
-          | 'bottom-start'
-          | 'top-end'
-          | 'top-start'
-          | 'bottom'
-          | 'top'
-          | 'start'
-          | 'end';
-        hidden?: boolean;
-      }>
-    | string
-    | undefined;
-  container?: string | Element | null | undefined;
-  threshold?: string | number;
-  showOnUp?: boolean;
-  upTolerancePx?: number;
-  delayMs?: number;
-  transition?: 'fade' | 'slide' | 'scale' | 'none';
-  visible?: boolean | undefined;
-  minPageRatio?: number;
-  avoidFooter?: string | undefined;
-  footerOffsetPx?: number;
-  footerBehavior?: 'lift' | 'hide';
-  showIn?: string | undefined;
-  showOnJump?: boolean;
-  viewportMode?: 'layout' | 'visual' | 'stable';
-  scrollBehavior?: 'smooth' | 'auto';
-  durationMs?: number;
-  easing?: string;
-  adaptiveDuration?: boolean;
-  speedPxPerMs?: number;
-  minDurationMs?: number;
-  maxDurationMs?: number;
-  interruptible?: boolean;
-  target?: string | Element | null | undefined;
-  offsetPx?: number;
-  focusTarget?: string | undefined;
-  hashMode?: 'keep' | 'clear' | 'set';
-  hashHistory?: 'replace' | 'push';
-  scrollAncestors?: boolean;
-  restoreScroll?: 'auto' | 'off';
-  scrollDirection?: 'up' | 'down';
-  dynamicHeight?: 'fixed' | 'follow';
-  label?: string;
-  tone?:
-    | 'primary'
-    | 'neutral'
-    | 'success'
-    | 'warning'
-    | 'danger'
-    | 'info'
-    | undefined;
-  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  shape?: 'circle' | 'rounded' | 'square' | 'pill';
-  tooltip?: string | undefined;
-  tooltipDelayMs?: number;
-  badge?: number;
-  badgeTarget?: string | undefined;
-  sections?: string | undefined;
-  confirm?: boolean;
+  diagnosticsEnabled?: boolean;
+  lineHeight?: number;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  colorScale?: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
+  nonce?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'cap' | 'compact' | 'round' | 'window';
+  windowOffset?: number;
+  animated?: boolean;
+  lazyParts?: boolean;
+  lazy?: boolean;
+  emptyMessage?: string;
+  invalid?: boolean;
+  invalidMessage?: string;
+  partial?: boolean;
+  resizeMode?: 'none' | 'observe' | 'adapt';
+  minSize?: number;
+  fixedLocale?: string;
+  clock?: WarBackToTopClock | undefined;
+  focusReturn?: HTMLElement | undefined;
   confirmMessage?: string;
   disabled?: boolean;
   loading?: boolean;
@@ -141,88 +75,120 @@ type NativeElement = HTMLElement & {
     | 'vertical-lr'
     | 'sideways-rl'
     | 'sideways-lr';
-  lineHeight?: number;
-  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
-  density?: 'compact' | 'comfortable' | 'spacious';
-  colorScale?: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
-  nonce?: string;
-  renderBudget?: number;
-  maxPoints?: number;
-  sampling?: 'cap' | 'compact' | 'round' | 'window';
-  windowOffset?: number;
-  animated?: boolean;
-  lazyParts?: boolean;
-  lazy?: boolean;
-  emptyMessage?: string;
-  invalid?: boolean;
-  invalidMessage?: string;
-  partial?: boolean;
-  resizeMode?: 'none' | 'observe' | 'adapt';
-  minSize?: number;
-  fixedLocale?: string;
-  diagnosticsEnabled?: boolean;
-  clock?: WarBackToTopClock | undefined;
-  focusReturn?: HTMLElement | undefined;
+  position?:
+    | 'bottom-end'
+    | 'bottom-start'
+    | 'top-end'
+    | 'top-start'
+    | 'bottom'
+    | 'top'
+    | 'start'
+    | 'end';
+  offset?: number | undefined;
+  avoid?: string | undefined;
+  mode?: 'fixed' | 'inline';
+  icon?: 'arrow' | 'chevron' | 'none';
+  showLabel?: boolean;
+  expandOnHover?: boolean;
+  progress?: boolean;
+  showPercent?: boolean;
+  announceMilestones?: boolean;
+  safeArea?: boolean;
+  zIndex?: number | undefined;
+  elevation?: number;
+  responsive?:
+    | Array<{
+        minWidth?: number;
+        maxWidth?: number;
+        size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+        position?:
+          | 'bottom-end'
+          | 'bottom-start'
+          | 'top-end'
+          | 'top-start'
+          | 'bottom'
+          | 'top'
+          | 'start'
+          | 'end';
+        hidden?: boolean;
+      }>
+    | string
+    | undefined;
+  restoreScroll?: 'auto' | 'off';
+  scrollDirection?: 'up' | 'down';
+  dynamicHeight?: 'fixed' | 'follow';
+  label?: string;
+  tone?:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  tooltip?: string | undefined;
+  tooltipDelayMs?: number;
+  badge?: number;
+  badgeTarget?: string | undefined;
+  sections?: string | undefined;
+  confirm?: boolean;
+  container?: string | Element | null | undefined;
+  threshold?: string | number;
+  showOnUp?: boolean;
+  upTolerancePx?: number;
+  delayMs?: number;
+  transition?: 'fade' | 'slide' | 'scale' | 'none';
+  visible?: boolean | undefined;
+  minPageRatio?: number;
+  avoidFooter?: string | undefined;
+  footerOffsetPx?: number;
+  footerBehavior?: 'lift' | 'hide';
+  showIn?: string | undefined;
+  showOnJump?: boolean;
+  viewportMode?: 'layout' | 'visual' | 'stable';
+  scrollBehavior?: 'smooth' | 'auto';
+  durationMs?: number;
+  easing?: string;
+  adaptiveDuration?: boolean;
+  speedPxPerMs?: number;
+  minDurationMs?: number;
+  maxDurationMs?: number;
+  interruptible?: boolean;
+  target?: string | Element | null | undefined;
+  offsetPx?: number;
+  focusTarget?: string | undefined;
+  hashMode?: 'keep' | 'clear' | 'set';
+  hashHistory?: 'replace' | 'push';
+  scrollAncestors?: boolean;
 };
 
 export interface WarBackToTopProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'position'
-  | 'offset'
-  | 'avoid'
-  | 'mode'
-  | 'icon'
-  | 'showLabel'
-  | 'expandOnHover'
-  | 'progress'
-  | 'showPercent'
-  | 'announceMilestones'
-  | 'safeArea'
-  | 'zIndex'
-  | 'elevation'
-  | 'responsive'
-  | 'container'
-  | 'threshold'
-  | 'showOnUp'
-  | 'upTolerancePx'
-  | 'delayMs'
-  | 'transition'
-  | 'visible'
-  | 'minPageRatio'
-  | 'avoidFooter'
-  | 'footerOffsetPx'
-  | 'footerBehavior'
-  | 'showIn'
-  | 'showOnJump'
-  | 'viewportMode'
-  | 'scrollBehavior'
-  | 'durationMs'
-  | 'easing'
-  | 'adaptiveDuration'
-  | 'speedPxPerMs'
-  | 'minDurationMs'
-  | 'maxDurationMs'
-  | 'interruptible'
-  | 'target'
-  | 'offsetPx'
-  | 'focusTarget'
-  | 'hashMode'
-  | 'hashHistory'
-  | 'scrollAncestors'
-  | 'restoreScroll'
-  | 'scrollDirection'
-  | 'dynamicHeight'
-  | 'label'
-  | 'tone'
-  | 'appearance'
-  | 'size'
-  | 'shape'
-  | 'tooltip'
-  | 'tooltipDelayMs'
-  | 'badge'
-  | 'badgeTarget'
-  | 'sections'
-  | 'confirm'
+  | 'diagnosticsEnabled'
+  | 'lineHeight'
+  | 'theme'
+  | 'density'
+  | 'colorScale'
+  | 'nonce'
+  | 'renderBudget'
+  | 'maxPoints'
+  | 'sampling'
+  | 'windowOffset'
+  | 'animated'
+  | 'lazyParts'
+  | 'lazy'
+  | 'emptyMessage'
+  | 'invalid'
+  | 'invalidMessage'
+  | 'partial'
+  | 'resizeMode'
+  | 'minSize'
+  | 'fixedLocale'
+  | 'clock'
+  | 'focusReturn'
   | 'confirmMessage'
   | 'disabled'
   | 'loading'
@@ -251,28 +217,62 @@ export interface WarBackToTopProps extends Omit<
   | 'abbreviate'
   | 'maxChars'
   | 'writingMode'
-  | 'lineHeight'
-  | 'theme'
-  | 'density'
-  | 'colorScale'
-  | 'nonce'
-  | 'renderBudget'
-  | 'maxPoints'
-  | 'sampling'
-  | 'windowOffset'
-  | 'animated'
-  | 'lazyParts'
-  | 'lazy'
-  | 'emptyMessage'
-  | 'invalid'
-  | 'invalidMessage'
-  | 'partial'
-  | 'resizeMode'
-  | 'minSize'
-  | 'fixedLocale'
-  | 'diagnosticsEnabled'
-  | 'clock'
-  | 'focusReturn'
+  | 'position'
+  | 'offset'
+  | 'avoid'
+  | 'mode'
+  | 'icon'
+  | 'showLabel'
+  | 'expandOnHover'
+  | 'progress'
+  | 'showPercent'
+  | 'announceMilestones'
+  | 'safeArea'
+  | 'zIndex'
+  | 'elevation'
+  | 'responsive'
+  | 'restoreScroll'
+  | 'scrollDirection'
+  | 'dynamicHeight'
+  | 'label'
+  | 'tone'
+  | 'appearance'
+  | 'size'
+  | 'shape'
+  | 'tooltip'
+  | 'tooltipDelayMs'
+  | 'badge'
+  | 'badgeTarget'
+  | 'sections'
+  | 'confirm'
+  | 'container'
+  | 'threshold'
+  | 'showOnUp'
+  | 'upTolerancePx'
+  | 'delayMs'
+  | 'transition'
+  | 'visible'
+  | 'minPageRatio'
+  | 'avoidFooter'
+  | 'footerOffsetPx'
+  | 'footerBehavior'
+  | 'showIn'
+  | 'showOnJump'
+  | 'viewportMode'
+  | 'scrollBehavior'
+  | 'durationMs'
+  | 'easing'
+  | 'adaptiveDuration'
+  | 'speedPxPerMs'
+  | 'minDurationMs'
+  | 'maxDurationMs'
+  | 'interruptible'
+  | 'target'
+  | 'offsetPx'
+  | 'focusTarget'
+  | 'hashMode'
+  | 'hashHistory'
+  | 'scrollAncestors'
   | 'onBackToTopError'
   | 'onBackToTopDiagnostics'
   | 'onLocaleChange'
@@ -288,94 +288,28 @@ export interface WarBackToTopProps extends Omit<
   | 'tooltipContent'
   | 'emptyContent'
 > {
-  position?:
-    | 'bottom-end'
-    | 'bottom-start'
-    | 'top-end'
-    | 'top-start'
-    | 'bottom'
-    | 'top'
-    | 'start'
-    | 'end';
-  offset?: number | undefined;
-  avoid?: string | undefined;
-  mode?: 'fixed' | 'inline';
-  icon?: 'arrow' | 'chevron' | 'none';
-  showLabel?: boolean;
-  expandOnHover?: boolean;
-  progress?: boolean;
-  showPercent?: boolean;
-  announceMilestones?: boolean;
-  safeArea?: boolean;
-  zIndex?: number | undefined;
-  elevation?: number;
-  responsive?:
-    | Array<{
-        minWidth?: number;
-        maxWidth?: number;
-        size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-        position?:
-          | 'bottom-end'
-          | 'bottom-start'
-          | 'top-end'
-          | 'top-start'
-          | 'bottom'
-          | 'top'
-          | 'start'
-          | 'end';
-        hidden?: boolean;
-      }>
-    | string
-    | undefined;
-  container?: string | Element | null | undefined;
-  threshold?: string | number;
-  showOnUp?: boolean;
-  upTolerancePx?: number;
-  delayMs?: number;
-  transition?: 'fade' | 'slide' | 'scale' | 'none';
-  visible?: boolean | undefined;
-  minPageRatio?: number;
-  avoidFooter?: string | undefined;
-  footerOffsetPx?: number;
-  footerBehavior?: 'lift' | 'hide';
-  showIn?: string | undefined;
-  showOnJump?: boolean;
-  viewportMode?: 'layout' | 'visual' | 'stable';
-  scrollBehavior?: 'smooth' | 'auto';
-  durationMs?: number;
-  easing?: string;
-  adaptiveDuration?: boolean;
-  speedPxPerMs?: number;
-  minDurationMs?: number;
-  maxDurationMs?: number;
-  interruptible?: boolean;
-  target?: string | Element | null | undefined;
-  offsetPx?: number;
-  focusTarget?: string | undefined;
-  hashMode?: 'keep' | 'clear' | 'set';
-  hashHistory?: 'replace' | 'push';
-  scrollAncestors?: boolean;
-  restoreScroll?: 'auto' | 'off';
-  scrollDirection?: 'up' | 'down';
-  dynamicHeight?: 'fixed' | 'follow';
-  label?: string;
-  tone?:
-    | 'primary'
-    | 'neutral'
-    | 'success'
-    | 'warning'
-    | 'danger'
-    | 'info'
-    | undefined;
-  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  shape?: 'circle' | 'rounded' | 'square' | 'pill';
-  tooltip?: string | undefined;
-  tooltipDelayMs?: number;
-  badge?: number;
-  badgeTarget?: string | undefined;
-  sections?: string | undefined;
-  confirm?: boolean;
+  diagnosticsEnabled?: boolean;
+  lineHeight?: number;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  colorScale?: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
+  nonce?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'cap' | 'compact' | 'round' | 'window';
+  windowOffset?: number;
+  animated?: boolean;
+  lazyParts?: boolean;
+  lazy?: boolean;
+  emptyMessage?: string;
+  invalid?: boolean;
+  invalidMessage?: string;
+  partial?: boolean;
+  resizeMode?: 'none' | 'observe' | 'adapt';
+  minSize?: number;
+  fixedLocale?: string;
+  clock?: WarBackToTopClock | undefined;
+  focusReturn?: HTMLElement | undefined;
   confirmMessage?: string;
   disabled?: boolean;
   loading?: boolean;
@@ -416,28 +350,94 @@ export interface WarBackToTopProps extends Omit<
     | 'vertical-lr'
     | 'sideways-rl'
     | 'sideways-lr';
-  lineHeight?: number;
-  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
-  density?: 'compact' | 'comfortable' | 'spacious';
-  colorScale?: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
-  nonce?: string;
-  renderBudget?: number;
-  maxPoints?: number;
-  sampling?: 'cap' | 'compact' | 'round' | 'window';
-  windowOffset?: number;
-  animated?: boolean;
-  lazyParts?: boolean;
-  lazy?: boolean;
-  emptyMessage?: string;
-  invalid?: boolean;
-  invalidMessage?: string;
-  partial?: boolean;
-  resizeMode?: 'none' | 'observe' | 'adapt';
-  minSize?: number;
-  fixedLocale?: string;
-  diagnosticsEnabled?: boolean;
-  clock?: WarBackToTopClock | undefined;
-  focusReturn?: HTMLElement | undefined;
+  position?:
+    | 'bottom-end'
+    | 'bottom-start'
+    | 'top-end'
+    | 'top-start'
+    | 'bottom'
+    | 'top'
+    | 'start'
+    | 'end';
+  offset?: number | undefined;
+  avoid?: string | undefined;
+  mode?: 'fixed' | 'inline';
+  icon?: 'arrow' | 'chevron' | 'none';
+  showLabel?: boolean;
+  expandOnHover?: boolean;
+  progress?: boolean;
+  showPercent?: boolean;
+  announceMilestones?: boolean;
+  safeArea?: boolean;
+  zIndex?: number | undefined;
+  elevation?: number;
+  responsive?:
+    | Array<{
+        minWidth?: number;
+        maxWidth?: number;
+        size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+        position?:
+          | 'bottom-end'
+          | 'bottom-start'
+          | 'top-end'
+          | 'top-start'
+          | 'bottom'
+          | 'top'
+          | 'start'
+          | 'end';
+        hidden?: boolean;
+      }>
+    | string
+    | undefined;
+  restoreScroll?: 'auto' | 'off';
+  scrollDirection?: 'up' | 'down';
+  dynamicHeight?: 'fixed' | 'follow';
+  label?: string;
+  tone?:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  shape?: 'circle' | 'rounded' | 'square' | 'pill';
+  tooltip?: string | undefined;
+  tooltipDelayMs?: number;
+  badge?: number;
+  badgeTarget?: string | undefined;
+  sections?: string | undefined;
+  confirm?: boolean;
+  container?: string | Element | null | undefined;
+  threshold?: string | number;
+  showOnUp?: boolean;
+  upTolerancePx?: number;
+  delayMs?: number;
+  transition?: 'fade' | 'slide' | 'scale' | 'none';
+  visible?: boolean | undefined;
+  minPageRatio?: number;
+  avoidFooter?: string | undefined;
+  footerOffsetPx?: number;
+  footerBehavior?: 'lift' | 'hide';
+  showIn?: string | undefined;
+  showOnJump?: boolean;
+  viewportMode?: 'layout' | 'visual' | 'stable';
+  scrollBehavior?: 'smooth' | 'auto';
+  durationMs?: number;
+  easing?: string;
+  adaptiveDuration?: boolean;
+  speedPxPerMs?: number;
+  minDurationMs?: number;
+  maxDurationMs?: number;
+  interruptible?: boolean;
+  target?: string | Element | null | undefined;
+  offsetPx?: number;
+  focusTarget?: string | undefined;
+  hashMode?: 'keep' | 'clear' | 'set';
+  hashHistory?: 'replace' | 'push';
+  scrollAncestors?: boolean;
   onBackToTopError?: (
     event: CustomEvent<{
       source: string;
@@ -534,62 +534,28 @@ export interface WarBackToTopProps extends Omit<
 export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
   function WarBackToTop(
     {
-      position,
-      offset,
-      avoid,
-      mode,
-      icon,
-      showLabel,
-      expandOnHover,
-      progress,
-      showPercent,
-      announceMilestones,
-      safeArea,
-      zIndex,
-      elevation,
-      responsive,
-      container,
-      threshold,
-      showOnUp,
-      upTolerancePx,
-      delayMs,
-      transition,
-      visible,
-      minPageRatio,
-      avoidFooter,
-      footerOffsetPx,
-      footerBehavior,
-      showIn,
-      showOnJump,
-      viewportMode,
-      scrollBehavior,
-      durationMs,
-      easing,
-      adaptiveDuration,
-      speedPxPerMs,
-      minDurationMs,
-      maxDurationMs,
-      interruptible,
-      target,
-      offsetPx,
-      focusTarget,
-      hashMode,
-      hashHistory,
-      scrollAncestors,
-      restoreScroll,
-      scrollDirection,
-      dynamicHeight,
-      label,
-      tone,
-      appearance,
-      size,
-      shape,
-      tooltip,
-      tooltipDelayMs,
-      badge,
-      badgeTarget,
-      sections,
-      confirm,
+      diagnosticsEnabled,
+      lineHeight,
+      theme,
+      density,
+      colorScale,
+      nonce,
+      renderBudget,
+      maxPoints,
+      sampling,
+      windowOffset,
+      animated,
+      lazyParts,
+      lazy,
+      emptyMessage,
+      invalid,
+      invalidMessage,
+      partial,
+      resizeMode,
+      minSize,
+      fixedLocale,
+      clock,
+      focusReturn,
       confirmMessage,
       disabled,
       loading,
@@ -618,28 +584,62 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
       abbreviate,
       maxChars,
       writingMode,
-      lineHeight,
-      theme,
-      density,
-      colorScale,
-      nonce,
-      renderBudget,
-      maxPoints,
-      sampling,
-      windowOffset,
-      animated,
-      lazyParts,
-      lazy,
-      emptyMessage,
-      invalid,
-      invalidMessage,
-      partial,
-      resizeMode,
-      minSize,
-      fixedLocale,
-      diagnosticsEnabled,
-      clock,
-      focusReturn,
+      position,
+      offset,
+      avoid,
+      mode,
+      icon,
+      showLabel,
+      expandOnHover,
+      progress,
+      showPercent,
+      announceMilestones,
+      safeArea,
+      zIndex,
+      elevation,
+      responsive,
+      restoreScroll,
+      scrollDirection,
+      dynamicHeight,
+      label,
+      tone,
+      appearance,
+      size,
+      shape,
+      tooltip,
+      tooltipDelayMs,
+      badge,
+      badgeTarget,
+      sections,
+      confirm,
+      container,
+      threshold,
+      showOnUp,
+      upTolerancePx,
+      delayMs,
+      transition,
+      visible,
+      minPageRatio,
+      avoidFooter,
+      footerOffsetPx,
+      footerBehavior,
+      showIn,
+      showOnJump,
+      viewportMode,
+      scrollBehavior,
+      durationMs,
+      easing,
+      adaptiveDuration,
+      speedPxPerMs,
+      minDurationMs,
+      maxDurationMs,
+      interruptible,
+      target,
+      offsetPx,
+      focusTarget,
+      hashMode,
+      hashHistory,
+      scrollAncestors,
       onBackToTopError,
       onBackToTopDiagnostics,
       onLocaleChange,
@@ -665,6 +665,57 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (diagnosticsEnabled !== undefined)
+        node.diagnosticsEnabled = diagnosticsEnabled;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (colorScale !== undefined) node.colorScale = colorScale;
+      if (nonce !== undefined) node.nonce = nonce;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (maxPoints !== undefined) node.maxPoints = maxPoints;
+      if (sampling !== undefined) node.sampling = sampling;
+      if (windowOffset !== undefined) node.windowOffset = windowOffset;
+      if (animated !== undefined) node.animated = animated;
+      if (lazyParts !== undefined) node.lazyParts = lazyParts;
+      if (lazy !== undefined) node.lazy = lazy;
+      if (emptyMessage !== undefined) node.emptyMessage = emptyMessage;
+      if (invalid !== undefined) node.invalid = invalid;
+      if (invalidMessage !== undefined) node.invalidMessage = invalidMessage;
+      if (partial !== undefined) node.partial = partial;
+      if (resizeMode !== undefined) node.resizeMode = resizeMode;
+      if (minSize !== undefined) node.minSize = minSize;
+      if (fixedLocale !== undefined) node.fixedLocale = fixedLocale;
+      if (clock !== undefined) node.clock = clock;
+      if (focusReturn !== undefined) node.focusReturn = focusReturn;
+      if (confirmMessage !== undefined) node.confirmMessage = confirmMessage;
+      if (disabled !== undefined) node.disabled = disabled;
+      if (loading !== undefined) node.loading = loading;
+      if (resetOnRoute !== undefined) node.resetOnRoute = resetOnRoute;
+      if (shortcut !== undefined) node.shortcut = shortcut;
+      if (printHidden !== undefined) node.printHidden = printHidden;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (announceLevel !== undefined) node.announceLevel = announceLevel;
+      if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
+      if (motion !== undefined) node.motion = motion;
+      if (touchTargets !== undefined) node.touchTargets = touchTargets;
+      if (locale !== undefined) node.locale = locale;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (unitSystem !== undefined) node.unitSystem = unitSystem;
+      if (bidi !== undefined) node.bidi = bidi;
+      if (isolate !== undefined) node.isolate = isolate;
+      if (messageFormat !== undefined) node.messageFormat = messageFormat;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (collator !== undefined) node.collator = collator;
+      if (abbreviate !== undefined) node.abbreviate = abbreviate;
+      if (maxChars !== undefined) node.maxChars = maxChars;
+      if (writingMode !== undefined) node.writingMode = writingMode;
       if (position !== undefined) node.position = position;
       if (offset !== undefined) node.offset = offset;
       if (avoid !== undefined) node.avoid = avoid;
@@ -680,6 +731,20 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
       if (zIndex !== undefined) node.zIndex = zIndex;
       if (elevation !== undefined) node.elevation = elevation;
       if (responsive !== undefined) node.responsive = responsive;
+      if (restoreScroll !== undefined) node.restoreScroll = restoreScroll;
+      if (scrollDirection !== undefined) node.scrollDirection = scrollDirection;
+      if (dynamicHeight !== undefined) node.dynamicHeight = dynamicHeight;
+      if (label !== undefined) node.label = label;
+      if (tone !== undefined) node.tone = tone;
+      if (appearance !== undefined) node.appearance = appearance;
+      if (size !== undefined) node.size = size;
+      if (shape !== undefined) node.shape = shape;
+      if (tooltip !== undefined) node.tooltip = tooltip;
+      if (tooltipDelayMs !== undefined) node.tooltipDelayMs = tooltipDelayMs;
+      if (badge !== undefined) node.badge = badge;
+      if (badgeTarget !== undefined) node.badgeTarget = badgeTarget;
+      if (sections !== undefined) node.sections = sections;
+      if (confirm !== undefined) node.confirm = confirm;
       if (container !== undefined) node.container = container;
       if (threshold !== undefined) node.threshold = threshold;
       if (showOnUp !== undefined) node.showOnUp = showOnUp;
@@ -709,71 +774,6 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
       if (hashMode !== undefined) node.hashMode = hashMode;
       if (hashHistory !== undefined) node.hashHistory = hashHistory;
       if (scrollAncestors !== undefined) node.scrollAncestors = scrollAncestors;
-      if (restoreScroll !== undefined) node.restoreScroll = restoreScroll;
-      if (scrollDirection !== undefined) node.scrollDirection = scrollDirection;
-      if (dynamicHeight !== undefined) node.dynamicHeight = dynamicHeight;
-      if (label !== undefined) node.label = label;
-      if (tone !== undefined) node.tone = tone;
-      if (appearance !== undefined) node.appearance = appearance;
-      if (size !== undefined) node.size = size;
-      if (shape !== undefined) node.shape = shape;
-      if (tooltip !== undefined) node.tooltip = tooltip;
-      if (tooltipDelayMs !== undefined) node.tooltipDelayMs = tooltipDelayMs;
-      if (badge !== undefined) node.badge = badge;
-      if (badgeTarget !== undefined) node.badgeTarget = badgeTarget;
-      if (sections !== undefined) node.sections = sections;
-      if (confirm !== undefined) node.confirm = confirm;
-      if (confirmMessage !== undefined) node.confirmMessage = confirmMessage;
-      if (disabled !== undefined) node.disabled = disabled;
-      if (loading !== undefined) node.loading = loading;
-      if (resetOnRoute !== undefined) node.resetOnRoute = resetOnRoute;
-      if (shortcut !== undefined) node.shortcut = shortcut;
-      if (printHidden !== undefined) node.printHidden = printHidden;
-      if (textAlternative !== undefined) node.textAlternative = textAlternative;
-      if (announceLevel !== undefined) node.announceLevel = announceLevel;
-      if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
-      if (motion !== undefined) node.motion = motion;
-      if (touchTargets !== undefined) node.touchTargets = touchTargets;
-      if (locale !== undefined) node.locale = locale;
-      if (numberFormat !== undefined) node.numberFormat = numberFormat;
-      if (dateFormat !== undefined) node.dateFormat = dateFormat;
-      if (calendar !== undefined) node.calendar = calendar;
-      if (timeZone !== undefined) node.timeZone = timeZone;
-      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
-      if (currency !== undefined) node.currency = currency;
-      if (unit !== undefined) node.unit = unit;
-      if (unitSystem !== undefined) node.unitSystem = unitSystem;
-      if (bidi !== undefined) node.bidi = bidi;
-      if (isolate !== undefined) node.isolate = isolate;
-      if (messageFormat !== undefined) node.messageFormat = messageFormat;
-      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
-      if (collator !== undefined) node.collator = collator;
-      if (abbreviate !== undefined) node.abbreviate = abbreviate;
-      if (maxChars !== undefined) node.maxChars = maxChars;
-      if (writingMode !== undefined) node.writingMode = writingMode;
-      if (lineHeight !== undefined) node.lineHeight = lineHeight;
-      if (theme !== undefined) node.theme = theme;
-      if (density !== undefined) node.density = density;
-      if (colorScale !== undefined) node.colorScale = colorScale;
-      if (nonce !== undefined) node.nonce = nonce;
-      if (renderBudget !== undefined) node.renderBudget = renderBudget;
-      if (maxPoints !== undefined) node.maxPoints = maxPoints;
-      if (sampling !== undefined) node.sampling = sampling;
-      if (windowOffset !== undefined) node.windowOffset = windowOffset;
-      if (animated !== undefined) node.animated = animated;
-      if (lazyParts !== undefined) node.lazyParts = lazyParts;
-      if (lazy !== undefined) node.lazy = lazy;
-      if (emptyMessage !== undefined) node.emptyMessage = emptyMessage;
-      if (invalid !== undefined) node.invalid = invalid;
-      if (invalidMessage !== undefined) node.invalidMessage = invalidMessage;
-      if (partial !== undefined) node.partial = partial;
-      if (resizeMode !== undefined) node.resizeMode = resizeMode;
-      if (minSize !== undefined) node.minSize = minSize;
-      if (fixedLocale !== undefined) node.fixedLocale = fixedLocale;
-      if (diagnosticsEnabled !== undefined)
-        node.diagnosticsEnabled = diagnosticsEnabled;
-      if (clock !== undefined) node.clock = clock;
-      if (focusReturn !== undefined) node.focusReturn = focusReturn;
       const handleonBackToTopError = (event: Event) => {
         onBackToTopError?.(
           event as CustomEvent<{

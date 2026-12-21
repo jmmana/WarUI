@@ -72,6 +72,7 @@ export function handlePointerDown(host: DataListHost, event: PointerEvent, row: 
       y: event.clientY,
       timer: setTimeout(() => {
         host.press = undefined;
+        if (!host.isConnected) return;
         host.suppressClick = true;
         host.event('itemLongPress', { item: row.item, key, event });
         if (host.longPressEntersSelection && host.selectionMode !== 'none') {
