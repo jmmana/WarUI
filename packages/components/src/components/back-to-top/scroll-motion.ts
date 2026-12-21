@@ -137,7 +137,7 @@ interface MotionLoop {
 }
 
 /** Drives the scrollers to their targets over the given duration. */
-function runAnimatedMotion(
+function applyAnimatedMotion(
   loop: MotionLoop,
   scrollers: readonly MotionScroller[],
   mode: Extract<MotionMode, { kind: 'animate' }>,
@@ -167,7 +167,7 @@ function runAnimatedMotion(
 }
 
 /** Watches a native smooth scroll until it arrives or stalls. */
-function watchNativeMotion(
+function syncNativeMotion(
   loop: MotionLoop,
   scrollers: readonly MotionScroller[],
   started: number,
@@ -239,8 +239,8 @@ export function createMotion(
   }
 
   const started = now();
-  if (mode.kind === 'animate') runAnimatedMotion(loop, scrollers, mode, started);
-  else watchNativeMotion(loop, scrollers, started);
+  if (mode.kind === 'animate') applyAnimatedMotion(loop, scrollers, mode, started);
+  else syncNativeMotion(loop, scrollers, started);
   return { done, stop };
 }
 

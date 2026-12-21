@@ -1,7 +1,7 @@
 import type { PropertyDeclarations } from 'lit';
 
 
-import { DEFAULT_EASING, adaptiveDuration } from './scroll-motion.js';
+import { DEFAULT_EASING } from './scroll-motion.js';
 
 import { BackToTopBaseRender } from './back-to-top-base-render.js';
 

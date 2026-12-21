@@ -22,9 +22,9 @@ export abstract class BackToTopBaseLifecycle extends BackToTopBaseLocale {
     this.ownerDocument.removeEventListener('war-export-start', host.handleExportStart);
     this.ownerDocument.removeEventListener('war-export-end', host.handleExportEnd);
     host.view?.removeEventListener('popstate', host.handleRouteChange);
-    host.clearTimers();
+    host.closeTimers();
     host.unbind?.();
-    host.unbindObservers();
+    host.closeObservers();
     host.active?.stop('removed');
   }
   protected override shouldUpdate(changed: PropertyValues): boolean {
@@ -43,7 +43,7 @@ export abstract class BackToTopBaseLifecycle extends BackToTopBaseLocale {
       host.stats,
       host.budget,
       () => super.update(changed),
-      (error) => host.recordFault('update', error),
+      (error) => host.handleFault('update', error),
     );
   }
   protected override willUpdate(changed: PropertyValues): void {
@@ -111,13 +111,13 @@ export abstract class BackToTopBaseLifecycle extends BackToTopBaseLocale {
     if (changed.has('sampling')) {
       const resolved = enumOr(host.sampling, BACK_TO_TOP_SAMPLING_METHODS, 'cap');
       if (resolved !== host.sampling)
-        host.warn(`invalid sampling "${String(host.sampling)}" fell back to "cap".`);
+        host.emitWarning(`invalid sampling "${String(host.sampling)}" fell back to "cap".`);
       host.sampling = resolved;
     }
     if (changed.has('resizeMode')) {
       const resolved = enumOr(host.resizeMode, BACK_TO_TOP_RESIZE_MODES, 'none');
       if (resolved !== host.resizeMode)
-        host.warn(`invalid resizeMode "${String(host.resizeMode)}" fell back to "none".`);
+        host.emitWarning(`invalid resizeMode "${String(host.resizeMode)}" fell back to "none".`);
       host.resizeMode = resolved;
     }
     if (changed.has('minSize')) {
@@ -141,14 +141,14 @@ export abstract class BackToTopBaseLifecycle extends BackToTopBaseLocale {
   protected override updated(changed: PropertyValues): void {
     const host = getBackToTopHost(this);
     if (!host.unbind || changed.has('container') || changed.has('showOnJump')) {
-      host.bind();
+      host.syncBindings();
     }
     if (
       changed.has('lazyParts') ||
       changed.has('resizeMode') ||
       changed.has('minSize')
     ) {
-      host.bindObservers();
+      host.syncObservers();
     }
     if (host.animated) this.removeAttribute('data-animate');
     else this.setAttribute('data-animate', 'off');
@@ -156,7 +156,7 @@ export abstract class BackToTopBaseLifecycle extends BackToTopBaseLocale {
     if (changed.has('avoid'))
       host.avoider.watch(this.ownerDocument, host.avoid ?? '', this);
     if (changed.has('tooltip') && !host.tooltip?.trim()) host.closeTooltip();
-    if (changed.has('disabled') && host.disabled) host.confirming = false;
+    if (changed.has('disabled') && host.disabled) host.isConfirming = false;
     this.toggleAttribute('data-exporting', host.exporting);
     if (host.touchTargets) this.removeAttribute('data-touch-targets');
     else this.setAttribute('data-touch-targets', 'off');
@@ -164,18 +164,18 @@ export abstract class BackToTopBaseLifecycle extends BackToTopBaseLocale {
     this.syncVisualState();
     this.applyNonce();
     this.syncLocaleState(changed);
-    if (changed.size > 0) host.evaluate();
+    if (changed.size > 0) host.syncVisibility();
   }
   /** Moves focus into the confirmation dialog when it opens and back to the button when it closes. */
   private syncConfirmFocus(): void {
     const host = getBackToTopHost(this);
-    if (host.confirming && !host.confirmationWasOpen) {
-      host.confirmationWasOpen = true;
+    if (host.isConfirming && !host.hasConfirmationOpened) {
+      host.hasConfirmationOpened = true;
       queueMicrotask(() => {
         this.renderRoot.querySelector<HTMLElement>('[part=confirm]')?.focus();
       });
-    } else if (!host.confirming && host.confirmationWasOpen) {
-      host.confirmationWasOpen = false;
+    } else if (!host.isConfirming && host.hasConfirmationOpened) {
+      host.hasConfirmationOpened = false;
       queueMicrotask(() => this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus());
     }
   }
@@ -216,7 +216,7 @@ export abstract class BackToTopBaseLifecycle extends BackToTopBaseLocale {
       ? 'loading'
       : host.disabled
         ? 'disabled'
-        : host.sections && host.queryAll(host.sections).length === 0
+        : host.sections && host.getAllMatches(host.sections).length === 0
           ? 'empty'
           : this.shown
             ? 'shown'

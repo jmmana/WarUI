@@ -25,7 +25,7 @@ export abstract class BackToTopBaseFeatures extends BackToTopBaseDiagnostics {
     const host = getBackToTopHost(this);
     return {
       health: this.health,
-      shown: host.shownState,
+      shown: host.isShownState,
       reason: host.lastReason,
       label: host.label,
       position: host.position,
@@ -41,8 +41,8 @@ export abstract class BackToTopBaseFeatures extends BackToTopBaseDiagnostics {
       partial: host.partial,
       paused: host.pausedState,
       animated: host.animated,
-      tooltipOpen: host.tooltipOpen,
-      confirming: host.confirming,
+      tooltipOpen: host.isTooltipOpen,
+      confirming: host.isConfirming,
       summarised: this.badgeSummary.summarised,
       compact: host.compact,
       partsReady: host.partsReady,
@@ -74,16 +74,16 @@ export abstract class BackToTopBaseFeatures extends BackToTopBaseDiagnostics {
   }
   private readonly handleFocusIn = (): void => {
     const host = getBackToTopHost(this);
-    host.holdsFocus = true;
+    host.isHoldingFocus = true;
   };
   private readonly handleFocusOut = (): void => {
     const host = getBackToTopHost(this);
-    host.holdsFocus = false;
+    host.isHoldingFocus = false;
   };
-  private bindObservers(): void {
+  private syncObservers(): void {
     const host = getBackToTopHost(this);
     if (!this.isConnected) {
-      this.unbindObservers();
+      this.closeObservers();
       return;
     }
     if (host.lazyParts && !host.partsReady) {
@@ -128,7 +128,7 @@ export abstract class BackToTopBaseFeatures extends BackToTopBaseDiagnostics {
       host.stopSize = undefined;
     }
   }
-  private unbindObservers(): void {
+  private closeObservers(): void {
     const host = getBackToTopHost(this);
     host.stopVisible?.();
     host.stopVisible = undefined;
@@ -138,7 +138,7 @@ export abstract class BackToTopBaseFeatures extends BackToTopBaseDiagnostics {
   /** Read-only: whether the button is currently shown. */
   get shown(): boolean {
     const host = getBackToTopHost(this);
-    return host.shownState;
+    return host.isShownState;
   }
   /** Read-only: why the button is shown or hidden. */
   get reason(): WarBackToTopReason {
@@ -155,9 +155,9 @@ export abstract class BackToTopBaseFeatures extends BackToTopBaseDiagnostics {
     this.ownerDocument.addEventListener('war-export-start', host.handleExportStart);
     this.ownerDocument.addEventListener('war-export-end', host.handleExportEnd);
     host.view?.addEventListener('popstate', host.handleRouteChange);
-    this.setAttribute('data-state', host.shownState ? 'shown' : 'hidden');
+    this.setAttribute('data-state', host.isShownState ? 'shown' : 'hidden');
     if (host.lazyParts) host.partsReady = false;
-    this.bindObservers();
+    this.syncObservers();
     if (this.hasUpdated) this.requestUpdate();
   }
   override click(): void {

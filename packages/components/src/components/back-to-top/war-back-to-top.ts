@@ -1,7 +1,7 @@
 import { backToTopStylesLayout } from './back-to-top-styles-layout.js';
 import { backToTopStylesTones } from './back-to-top-styles-tones.js';
 import { backToTopStylesModes } from './back-to-top-styles-modes.js';
-import { nothing, type CSSResultGroup } from 'lit';
+import { type CSSResultGroup } from 'lit';
 
 import { defineWarElement } from '../../base/registration.js';
 
@@ -15,7 +15,7 @@ import { WAR_BACK_TO_TOP_REFERENCE_STATES, sharedBackToTopObserverStats, warBack
 import { en as backToTopEnglish } from '@warlockcode/warui-core/i18n/messages/back-to-top';
 import { registerMessages } from '../../base/messages.js';
 
-import { type WarBackToTopTransition, type WarBackToTopFooterBehavior, type WarBackToTopViewportMode, type WarBackToTopScrollBehavior, type WarBackToTopDirection, type WarBackToTopHashMode, type WarBackToTopHashHistory, type WarBackToTopRestoreMode, type WarBackToTopDynamicHeight, type WarBackToTopVisibilityDetail, type WarBackToTopScrollDetail, type WarBackToTopScrollResult, type WarBackToTopInteractionDetail, type WarBackToTopSectionDetail } from './back-to-top-types.js';
+import './back-to-top-types.js';
 
 import { BackToTopPropertiesLocale } from './back-to-top-properties-locale.js';
 

@@ -12,11 +12,11 @@ export abstract class BackToTopBaseDiagnostics extends BackToTopBaseState {
     const host = getBackToTopHost(this);
     return host.diagnosticsEnabled || getBackToTopClass(this).diagnosticsEnabled;
   }
-  private warn(message: string): void {
+  private emitWarning(message: string): void {
     const host = getBackToTopHost(this);
     if (this.diagnosticsOn) host.warnings.push(message);
   }
-  private testId(part: WarBackToTopTestPart): string | undefined {
+  private getTestId(part: WarBackToTopTestPart): string | undefined {
     return warBackToTopTestHooks.testId(part);
   }
   protected override emit<T>(
@@ -73,7 +73,7 @@ export abstract class BackToTopBaseDiagnostics extends BackToTopBaseState {
     host.pausedState = false;
     this.removeAttribute('paused');
     this.requestUpdate();
-    if (this.isConnected) host.evaluate();
+    if (this.isConnected) host.syncVisibility();
   }
   /** Applies multiple property changes in one batched render; unknown keys are ignored. */
   updateData(changes: Readonly<Record<string, unknown>>): Promise<boolean> {
@@ -82,7 +82,7 @@ export abstract class BackToTopBaseDiagnostics extends BackToTopBaseState {
       if (known[name] && !known[name].state) {
         (this as unknown as Record<string, unknown>)[name] = value;
       } else {
-        this.warn(`updateData ignored unknown property "${name}".`);
+        this.emitWarning(`updateData ignored unknown property "${name}".`);
       }
     }
     return this.updateComplete;
@@ -90,7 +90,7 @@ export abstract class BackToTopBaseDiagnostics extends BackToTopBaseState {
   /** Removes the element, clears timers/observers/logs and restores focus to `focusReturn`. */
   destroy(): void {
     const host = getBackToTopHost(this);
-    let focused = host.holdsFocus;
+    let focused = host.isHoldingFocus;
     if (!focused) {
       try {
         focused = this.matches(':focus-within');
@@ -98,10 +98,10 @@ export abstract class BackToTopBaseDiagnostics extends BackToTopBaseState {
         focused = false;
       }
     }
-    this.clearTimers();
+    this.closeTimers();
     host.active?.stop('removed');
     host.unbind?.();
-    host.unbindObservers();
+    host.closeObservers();
     host.instanceStyle?.remove();
     host.instanceStyle = undefined;
     host.log.clear();
@@ -109,7 +109,7 @@ export abstract class BackToTopBaseDiagnostics extends BackToTopBaseState {
     this.remove();
     if (focused && host.focusReturn?.isConnected) host.focusReturn.focus();
   }
-  private clearTimers(): void {
+  private closeTimers(): void {
     const host = getBackToTopHost(this);
     if (host.tooltipTimer !== undefined) {
       this.activeClock.clearTimeout(host.tooltipTimer);
@@ -136,7 +136,7 @@ export abstract class BackToTopBaseDiagnostics extends BackToTopBaseState {
   /** Windows or samples matched sections when `maxPoints > 0`. */
   windowedSections(): WarBackToTopWindowResult<Element> {
     const host = getBackToTopHost(this);
-    const all = host.sections ? host.queryAll(host.sections) : [];
+    const all = host.sections ? host.getAllMatches(host.sections) : [];
     return windowBackToTopSections(all, {
       maxPoints: host.maxPoints,
       offset: host.windowOffset,
@@ -152,7 +152,7 @@ export abstract class BackToTopBaseDiagnostics extends BackToTopBaseState {
     if (host.partial) return 'partial';
     if (
       host.emptyMessage.trim() ||
-      (host.sections && host.queryAll(host.sections).length === 0)
+      (host.sections && host.getAllMatches(host.sections).length === 0)
     ) {
       return 'empty';
     }
@@ -163,12 +163,12 @@ export abstract class BackToTopBaseDiagnostics extends BackToTopBaseState {
     const host = getBackToTopHost(this);
     return host.errorInfo;
   }
-  private recordFault(source: string, error: unknown): void {
+  private handleFault(source: string, error: unknown): void {
     const host = getBackToTopHost(this);
     host.pendingFault = { source, error };
-    queueMicrotask(() => this.flushFault());
+    queueMicrotask(() => this.emitFault());
   }
-  private flushFault(): void {
+  private emitFault(): void {
     const host = getBackToTopHost(this);
     const fault = host.pendingFault;
     if (!fault) return;
@@ -184,7 +184,7 @@ export abstract class BackToTopBaseDiagnostics extends BackToTopBaseState {
       message,
       count: host.faultCount,
     };
-    this.warn(`${fault.source} fault: ${message}`);
+    this.emitWarning(`${fault.source} fault: ${message}`);
     host.announce(`Error: ${message}`);
     if (!same) {
       this.emit<WarBackToTopErrorDetail>('back-to-top-error', {
@@ -197,7 +197,7 @@ export abstract class BackToTopBaseDiagnostics extends BackToTopBaseState {
   }
   /** Reports an external/handler fault into the error boundary so the button stays recoverable. */
   reportError(source: string, error: unknown): void {
-    this.recordFault(source, error);
+    this.handleFault(source, error);
   }
   /** Clears the contained error state and re-renders; returns true when an error was cleared. */
   retry(): boolean {
@@ -235,7 +235,7 @@ export abstract class BackToTopBaseDiagnostics extends BackToTopBaseState {
         .catch((error: unknown) => {
           feature.state = 'failed';
           feature.promise = undefined;
-          this.recordFault(`feature:${name}`, error);
+          this.handleFault(`feature:${name}`, error);
         })
         .finally(() => host.syncFeatures());
     }

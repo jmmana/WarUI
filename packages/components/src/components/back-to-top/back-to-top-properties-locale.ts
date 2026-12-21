@@ -36,8 +36,8 @@ export abstract class BackToTopPropertiesLocale extends BackToTopPropertiesAppea
     lift: { state: true },
     ratio: { state: true },
     announcement: { state: true },
-    tooltipOpen: { state: true },
-    confirming: { state: true },
+    isTooltipOpen: { state: true },
+    isConfirming: { state: true },
   };
   declare private ratio: number;
   declare private announcement: string;
@@ -64,8 +64,8 @@ export abstract class BackToTopPropertiesLocale extends BackToTopPropertiesAppea
   declare diagnosticsEnabled: boolean;
   declare clock: WarBackToTopClock | undefined;
   declare focusReturn: HTMLElement | undefined;
-  declare private tooltipOpen: boolean;
-  declare private confirming: boolean;
+  declare private isTooltipOpen: boolean;
+  declare private isConfirming: boolean;
   declare private lift: number;
   constructor() {
     super();
@@ -93,7 +93,7 @@ export abstract class BackToTopPropertiesLocale extends BackToTopPropertiesAppea
     this.lift = 0;
     this.ratio = 0;
     this.announcement = '';
-    this.tooltipOpen = false;
-    this.confirming = false;
+    this.isTooltipOpen = false;
+    this.isConfirming = false;
   }
 }

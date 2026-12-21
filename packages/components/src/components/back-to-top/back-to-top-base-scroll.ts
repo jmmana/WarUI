@@ -43,10 +43,10 @@ export abstract class BackToTopBaseScroll extends BackToTopBaseLayout {
         return;
       if (host.tracked && !host.tracked.contains(origin)) return;
     }
-    host.jumped = true;
-    host.schedule();
+    host.hasJumped = true;
+    host.syncSchedule();
   }
-  private metrics(): Metrics | undefined {
+  private getMetrics(): Metrics | undefined {
     const host = getBackToTopHost(this);
     const target = host.tracked;
     if (target === undefined) return undefined;
@@ -79,11 +79,11 @@ export abstract class BackToTopBaseScroll extends BackToTopBaseLayout {
       viewportBottom: client,
     };
   }
-  private evaluate(skipDelay = false): void {
+  private syncVisibility(skipDelay = false): void {
     const host = getBackToTopHost(this);
     if (!this.isConnected || host.pausedState) return;
     host.syncLayout();
-    const m = this.metrics();
+    const m = this.getMetrics();
     const range = m ? Math.max(0, m.scrollHeight - m.client) : 0;
     const top = m
       ? clamp(m.top, 0, range > 0 ? range : Number.MAX_SAFE_INTEGER)
@@ -95,14 +95,14 @@ export abstract class BackToTopBaseScroll extends BackToTopBaseLayout {
       away,
       clamp(host.upTolerancePx, 0, 200, 8),
     );
-    if (away <= 0) host.jumped = false;
-    host.trackProgress(m ? position : 0, range);
+    if (away <= 0) host.hasJumped = false;
+    host.syncProgress(m ? position : 0, range);
     const behavior = enumOr(host.footerBehavior, FOOTER_BEHAVIORS, 'lift');
     const overlap = this.computeFooterOverlap(m);
     const { want, reason } = this.resolveVisibility(m, range, away, direction, overlap, behavior);
     const footerLift =
       behavior === 'lift' && host.edge === 'bottom' ? Math.round(overlap) : 0;
-    const avoided = host.avoidLift();
+    const avoided = host.computeAvoidLift();
     const lift = avoided < 0 ? avoided : Math.max(footerLift, avoided);
     if (lift !== host.lift) host.lift = lift;
 
@@ -110,7 +110,7 @@ export abstract class BackToTopBaseScroll extends BackToTopBaseLayout {
       host.activeClock.clearTimeout(host.delayTimer);
       host.delayTimer = undefined;
     }
-    if (want === host.shownState) {
+    if (want === host.isShownState) {
       host.lastReason = reason;
       return;
     }
@@ -118,7 +118,7 @@ export abstract class BackToTopBaseScroll extends BackToTopBaseLayout {
     if (want && delay > 0 && reason !== 'manual' && !skipDelay) {
       host.delayTimer = host.activeClock.setTimeout(() => {
         host.delayTimer = undefined;
-        this.evaluate(true);
+        this.syncVisibility(true);
       }, delay);
       return;
     }
@@ -129,7 +129,7 @@ export abstract class BackToTopBaseScroll extends BackToTopBaseLayout {
   private computeFooterOverlap(m: Metrics | undefined): number {
     const host = getBackToTopHost(this);
     let overlap = 0;
-    const footer = m ? host.queryAll(host.avoidFooter)[0] : undefined;
+    const footer = m ? host.getAllMatches(host.avoidFooter)[0] : undefined;
     if (m && footer) {
       const offset = clamp(host.footerOffsetPx, 0, 1000, 16);
       const footerTop = footer.getBoundingClientRect().top;
@@ -150,7 +150,7 @@ export abstract class BackToTopBaseScroll extends BackToTopBaseLayout {
   ) {
     const host = getBackToTopHost(this);
     const sections = host.showIn?.trim()
-      ? host.queryAll(host.showIn)
+      ? host.getAllMatches(host.showIn)
       : undefined;
     return decide({
       containerMissing: !m,
@@ -170,15 +170,15 @@ export abstract class BackToTopBaseScroll extends BackToTopBaseLayout {
               return rect.bottom > m.viewportTop && rect.top < m.viewportBottom;
             })
           : undefined,
-      jumped: host.showOnJump && host.jumped,
-      hiddenByRule: host.ruleHidden,
+      jumped: host.showOnJump && host.hasJumped,
+      hiddenByRule: host.isRuleHidden,
     });
   }
 
   /** Records the new visibility, mirrors it on the host and emits `visibility-change`. */
   private applyVisibility(want: boolean, reason: WarBackToTopReason, position: number): void {
     const host = getBackToTopHost(this);
-    host.shownState = want;
+    host.isShownState = want;
     host.lastReason = reason;
     host.changeSummary = this.formatMessage(
       want ? 'backToTopShown' : 'backToTopHidden',
@@ -190,7 +190,7 @@ export abstract class BackToTopBaseScroll extends BackToTopBaseLayout {
       reason,
       position,
     });
-  }  private readTop(el: Element | null): number {
+  }  private getTop(el: Element | null): number {
     const host = getBackToTopHost(this);
     return el
       ? el.scrollTop
@@ -199,7 +199,7 @@ export abstract class BackToTopBaseScroll extends BackToTopBaseLayout {
           this.ownerDocument.documentElement.scrollTop,
         );
   }
-  private maxTop(el: Element | null): number {
+  private getMaxTop(el: Element | null): number {
     const host = getBackToTopHost(this);
     if (el) return Math.max(0, el.scrollHeight - el.clientHeight);
     const root = this.ownerDocument.documentElement;
@@ -208,10 +208,10 @@ export abstract class BackToTopBaseScroll extends BackToTopBaseLayout {
       root.scrollHeight - (root.clientHeight || host.view?.innerHeight || 0),
     );
   }
-  private scroller(el: Element | null, to: () => number): MotionScroller {
+  private createScroller(el: Element | null, to: () => number): MotionScroller {
     const host = getBackToTopHost(this);
     return {
-      read: () => this.readTop(el),
+      read: () => this.getTop(el),
       write: (top, behavior) => {
         const options = { top, behavior };
         if (!el) host.view?.scrollTo?.(options);
@@ -240,26 +240,26 @@ export abstract class BackToTopBaseScroll extends BackToTopBaseLayout {
       value instanceof Element
         ? value
         : typeof value === 'string'
-          ? host.queryAll(value)[0]
+          ? host.getAllMatches(value)[0]
           : undefined;
     return el?.isConnected && !this.isHidden(el) ? el : null;
   }
   /** The scrolled region first, then (with `scroll-ancestors`) every scrolled ancestor, window last. */
-  private buildScrollers(
+  private createScrollers(
     container: Element | null,
     direction: WarBackToTopDirection,
     target: Element | null,
   ): MotionScroller[] {
     const host = getBackToTopHost(this);
-    const main = (): number => this.readTop(container);
+    const main = (): number => this.getTop(container);
     const frameTop = (): number => container?.getBoundingClientRect().top ?? 0;
     const offset = clamp(host.offsetPx, -10_000, 10_000, 0);
     const scrollers = [
-      this.scroller(container, () => {
-        if (direction === 'down') return this.maxTop(container);
+      this.createScroller(container, () => {
+        if (direction === 'down') return this.getMaxTop(container);
         if (!target) return 0;
         const delta = target.getBoundingClientRect().top - frameTop() - offset;
-        return clamp(main() + delta, 0, this.maxTop(container));
+        return clamp(main() + delta, 0, this.getMaxTop(container));
       }),
     ];
     if (host.scrollAncestors && direction === 'up' && !target && container) {
@@ -274,11 +274,11 @@ export abstract class BackToTopBaseScroll extends BackToTopBaseLayout {
             host.view?.getComputedStyle(parent).overflowY ?? '',
           )
         ) {
-          scrollers.push(this.scroller(parent, () => 0));
+          scrollers.push(this.createScroller(parent, () => 0));
         }
         node = parent;
       }
-      if (this.readTop(null) > 0) scrollers.push(this.scroller(null, () => 0));
+      if (this.getTop(null) > 0) scrollers.push(this.createScroller(null, () => 0));
     }
     return scrollers;
   }

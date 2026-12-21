@@ -10,7 +10,7 @@ export abstract class BackToTopBaseLayout extends BackToTopBaseLifecycle {
     const host = getBackToTopHost(this);
     const width = this.view?.innerWidth ?? 0;
     const rule = resolveResponsive(parseRules(host.responsive), width);
-    host.ruleHidden = rule.hidden;
+    host.isRuleHidden = rule.hidden;
     this.setAttribute('data-size', rule.size ?? host.size);
     this.setAttribute('data-position', rule.position ?? host.position);
     if (host.safeArea) this.removeAttribute('data-safe-area');
@@ -26,10 +26,10 @@ export abstract class BackToTopBaseLayout extends BackToTopBaseLifecycle {
         : undefined;
     if (layer !== undefined) {
       host.layerValue = String(layer);
-      host.layerSet = true;
-    } else if (host.layerSet) {
+      host.isLayerSet = true;
+    } else if (host.isLayerSet) {
       host.layerValue = undefined;
-      host.layerSet = false;
+      host.isLayerSet = false;
     }
     this.toggleAttribute('data-lift', host.lift !== 0);
     host.applyNonce();
@@ -42,7 +42,7 @@ export abstract class BackToTopBaseLayout extends BackToTopBaseLifecycle {
     if (position.startsWith('bottom')) return 'bottom';
     return null;
   }
-  private avoidLift(): number {
+  private computeAvoidLift(): number {
     const host = getBackToTopHost(this);
     const edge = this.edge;
     const view = this.view;
@@ -63,14 +63,14 @@ export abstract class BackToTopBaseLayout extends BackToTopBaseLifecycle {
     );
     return edge === 'bottom' ? shift : -shift;
   }
-  private trackProgress(top: number, range: number): void {
+  private syncProgress(top: number, range: number): void {
     const host = getBackToTopHost(this);
     if (!host.progress && !host.showPercent) return;
     const ratio = progressRatio(top, range);
     if (ratio !== host.ratio) host.ratio = ratio;
     const percent = Math.round(ratio * 100);
     const mark = milestoneFor(percent);
-    const quiet = host.ruleHidden || host.visible === false;
+    const quiet = host.isRuleHidden || host.visible === false;
     if (
       mark > host.milestone &&
       host.showPercent &&
@@ -114,7 +114,7 @@ export abstract class BackToTopBaseLayout extends BackToTopBaseLifecycle {
       return undefined;
     }
   }
-  private queryAll(selector: string | undefined): Element[] {
+  private getAllMatches(selector: string | undefined): Element[] {
     if (!selector?.trim()) return [];
     try {
       return [...this.ownerDocument.querySelectorAll(selector)];
@@ -122,7 +122,7 @@ export abstract class BackToTopBaseLayout extends BackToTopBaseLifecycle {
       return [];
     }
   }
-  private bind(): void {
+  private syncBindings(): void {
     const host = getBackToTopHost(this);
     host.unbind?.();
     const view = this.view;
@@ -131,29 +131,29 @@ export abstract class BackToTopBaseLayout extends BackToTopBaseLifecycle {
     host.tracked = target;
     host.tracker.reset();
     const doc = this.ownerDocument;
-    const schedule = (): void => this.schedule();
+    const syncSchedule = (): void => this.syncSchedule();
     const onKey = (event: KeyboardEvent): void => host.handleKey(event);
     const scrollEmitter: EventTarget = target ?? view;
-    scrollEmitter.addEventListener('scroll', schedule, { passive: true });
-    view.addEventListener('resize', schedule);
+    scrollEmitter.addEventListener('scroll', syncSchedule, { passive: true });
+    view.addEventListener('resize', syncSchedule);
     view.addEventListener('load', this.handleLoad);
     view.addEventListener('popstate', this.handleRestore);
     view.addEventListener('pageshow', this.handleRestore);
-    view.visualViewport?.addEventListener('resize', schedule);
+    view.visualViewport?.addEventListener('resize', syncSchedule);
     doc.addEventListener('keydown', onKey);
     let observer: ResizeObserver | undefined;
     if (typeof ResizeObserver === 'function') {
-      observer = new ResizeObserver(schedule);
+      observer = new ResizeObserver(syncSchedule);
       observer.observe(target ?? doc.documentElement);
       if (!target && doc.body) observer.observe(doc.body);
     }
     host.unbind = () => {
-      scrollEmitter.removeEventListener('scroll', schedule);
-      view.removeEventListener('resize', schedule);
+      scrollEmitter.removeEventListener('scroll', syncSchedule);
+      view.removeEventListener('resize', syncSchedule);
       view.removeEventListener('load', this.handleLoad);
       view.removeEventListener('popstate', this.handleRestore);
       view.removeEventListener('pageshow', this.handleRestore);
-      view.visualViewport?.removeEventListener('resize', schedule);
+      view.visualViewport?.removeEventListener('resize', syncSchedule);
       doc.removeEventListener('keydown', onKey);
       observer?.disconnect();
       if (host.frame !== undefined) view.cancelAnimationFrame?.(host.frame);
@@ -179,16 +179,16 @@ export abstract class BackToTopBaseLayout extends BackToTopBaseLifecycle {
     if (host.restoreScroll === 'off') return;
     host.active?.stop('interrupted');
     host.tracker.reset();
-    this.schedule();
+    this.syncSchedule();
   };
-  private schedule(): void {
+  private syncSchedule(): void {
     const host = getBackToTopHost(this);
     if (host.pausedState || host.frame !== undefined) return;
     const view = this.view;
     if (!view) return;
     const run = (): void => {
       host.frame = undefined;
-      host.evaluate();
+      host.syncVisibility();
     };
     host.frame =
       typeof view.requestAnimationFrame === 'function'

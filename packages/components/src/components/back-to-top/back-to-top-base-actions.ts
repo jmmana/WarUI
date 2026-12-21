@@ -7,7 +7,7 @@ import { BackToTopBaseScroll } from './back-to-top-base-scroll.js';
 
 /** Scrolling, hash, focus and click handling of the back-to-top button. */
 export abstract class BackToTopBaseActions extends BackToTopBaseScroll {
-  private performScroll(
+  private applyScroll(
     trigger: 'user' | 'api',
     direction: WarBackToTopDirection,
   ): Promise<WarBackToTopScrollResult> {
@@ -16,7 +16,7 @@ export abstract class BackToTopBaseActions extends BackToTopBaseScroll {
       status: WarBackToTopScrollStatus,
       top: number,
     ): WarBackToTopScrollResult => ({ status, top, trigger });
-    if (this.isConnected && !host.unbind) host.bind();
+    if (this.isConnected && !host.unbind) host.syncBindings();
     const container = host.tracked;
     const view = host.view;
     if (container === undefined || !view || !this.isConnected)
@@ -25,9 +25,9 @@ export abstract class BackToTopBaseActions extends BackToTopBaseScroll {
     if (direction === 'up' && host.target) {
       target = host.resolveElement(host.target);
       if (!target)
-        return Promise.resolve(outcome('unavailable', host.readTop(container)));
+        return Promise.resolve(outcome('unavailable', host.getTop(container)));
     }
-    const scrollers = host.buildScrollers(container, direction, target);
+    const scrollers = host.createScrollers(container, direction, target);
     const main = scrollers[0]!;
     const behavior = host.reducedMotion
       ? 'auto'
@@ -44,7 +44,7 @@ export abstract class BackToTopBaseActions extends BackToTopBaseScroll {
 
     const done = this.applyScrollMotion(view, scrollers, behavior, animate ? duration : -1, follow);
     if (trigger === 'user') {
-      this.returnFocus(
+      this.applyFocusReturn(
         host.resolveElement(host.focusTarget) ??
           container ??
           this.ownerDocument.body,
@@ -76,7 +76,7 @@ export abstract class BackToTopBaseActions extends BackToTopBaseScroll {
   /** Starts the scroll motion (animated, native or instant) and resolves with how it ended; a negative duration means no animation. */
   private applyScrollMotion(
     view: Window,
-    scrollers: ReturnType<BackToTopHost['buildScrollers']>,
+    scrollers: ReturnType<BackToTopHost['createScrollers']>,
     behavior: string,
     duration: number,
     follow: boolean,
@@ -151,7 +151,7 @@ export abstract class BackToTopBaseActions extends BackToTopBaseScroll {
     }
   }
   /** The button hides after use: hand focus back to the scrolled region. */
-  private returnFocus(region: Element | null): void {
+  private applyFocusReturn(region: Element | null): void {
     const base = this.renderRoot.querySelector('[part=base]');
     if (!region || this.shadowRoot?.activeElement !== base) return;
     const hadTabindex = region.hasAttribute('tabindex');
@@ -168,23 +168,23 @@ export abstract class BackToTopBaseActions extends BackToTopBaseScroll {
   private readonly handleClick = (): void => {
     const host = getBackToTopHost(this);
     if (host.disabled || host.loading) return;
-    host.emit('click', { direction: host.scrollDirection, position: this.currentPosition() });
-    if (host.badge > 0 && host.badgeTarget && host.scrollToBadgeTarget()) {
+    host.emit('click', { direction: host.scrollDirection, position: this.getCurrentPosition() });
+    if (host.badge > 0 && host.badgeTarget && host.applyBadgeScroll()) {
       this.emitInteraction('badge', 'click', host.scrollDirection);
       return;
     }
-    if (host.confirm && !host.confirming) {
-      host.confirming = true;
+    if (host.confirm && !host.isConfirming) {
+      host.isConfirming = true;
       return;
     }
-    host.confirming = false;
+    host.isConfirming = false;
     this.emitInteraction('scroll', 'click', host.scrollDirection);
-    void this.performScroll('user', host.scrollDirection);
+    void this.applyScroll('user', host.scrollDirection);
   };
   private readonly handleShortcut = (event: KeyboardEvent): void => {
     const host = getBackToTopHost(this);
     const shortcut = host.shortcut?.trim();
-    if (!shortcut || host.disabled || host.loading || !this.matchesShortcut(event, shortcut)) return;
+    if (!shortcut || host.disabled || host.loading || !this.isShortcutMatch(event, shortcut)) return;
     const target = event.target;
     if (
       target instanceof HTMLElement &&
@@ -193,27 +193,27 @@ export abstract class BackToTopBaseActions extends BackToTopBaseScroll {
     ) return;
     event.preventDefault();
     if (host.confirm) {
-      host.confirming = true;
+      host.isConfirming = true;
       return;
     }
     this.emitInteraction('scroll', 'shortcut', host.scrollDirection);
-    void this.performScroll('user', host.scrollDirection);
+    void this.applyScroll('user', host.scrollDirection);
   };
   private readonly handleRouteChange = (): void => {
     const host = getBackToTopHost(this);
     if (!host.resetOnRoute || host.disabled || host.loading) return;
     host.visible = undefined;
-    host.confirming = false;
+    host.isConfirming = false;
     host.sectionIndex = -1;
-    host.evaluate();
+    host.syncVisibility();
     queueMicrotask(() => void this.scrollToTop());
   };
   private readonly handleExportStart = (): void => this.setExporting(true);
   private readonly handleExportEnd = (): void => this.setExporting(false);
-  private currentPosition(): number {
+  private getCurrentPosition(): number {
     const host = getBackToTopHost(this);
     return Math.round(
-      host.tracked === undefined ? host.view?.scrollY ?? 0 : host.readTop(host.tracked),
+      host.tracked === undefined ? host.view?.scrollY ?? 0 : host.getTop(host.tracked),
     );
   }
   private emitInteraction(
@@ -226,11 +226,11 @@ export abstract class BackToTopBaseActions extends BackToTopBaseScroll {
       action,
       source,
       direction,
-      position: this.currentPosition(),
+      position: this.getCurrentPosition(),
       badgeCount: host.badge,
     });
   }
-  private matchesShortcut(event: KeyboardEvent, shortcut: string): boolean {
+  private isShortcutMatch(event: KeyboardEvent, shortcut: string): boolean {
     const keys = shortcut.toLowerCase().split('+').map((part) => part.trim());
     const key = keys.at(-1);
     if (!key || event.key.toLowerCase() !== key) return false;
@@ -241,7 +241,7 @@ export abstract class BackToTopBaseActions extends BackToTopBaseScroll {
       event.shiftKey === keys.includes('shift')
     );
   }
-  private moveSection(direction: 'next' | 'previous'): boolean {
+  private handleSectionMove(direction: 'next' | 'previous'): boolean {
     const host = getBackToTopHost(this);
     let sections: Element[] = [];
     try {

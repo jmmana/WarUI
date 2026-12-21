@@ -11,8 +11,8 @@ export abstract class BackToTopBaseLocale extends BackToTopBaseFeatures {
   /** Re-reads the container and the page geometry, for dynamic content. */
   refresh(): void {
     const host = getBackToTopHost(this);
-    host.bind();
-    host.evaluate();
+    host.syncBindings();
+    host.syncVisibility();
   }
   /**
    * Scrolls to the `target` or the top of the tracked container. Resolves when
@@ -21,24 +21,24 @@ export abstract class BackToTopBaseLocale extends BackToTopBaseFeatures {
    */
   scrollToTop(): Promise<WarBackToTopScrollResult> {
     const host = getBackToTopHost(this);
-    return host.performScroll('api', 'up');
+    return host.applyScroll('api', 'up');
   }
   /** Scrolls to the end of the tracked container; same contract as `scrollToTop()`. */
   scrollToBottom(): Promise<WarBackToTopScrollResult> {
     const host = getBackToTopHost(this);
-    return host.performScroll('api', 'down');
+    return host.applyScroll('api', 'down');
   }
   /** Shows the button regardless of the scroll position (sets `visible`). */
   show(): void {
     const host = getBackToTopHost(this);
     host.visible = true;
-    host.evaluate();
+    host.syncVisibility();
   }
   /** Hides the button regardless of the scroll position (sets `visible`). */
   hide(): void {
     const host = getBackToTopHost(this);
     host.visible = false;
-    host.evaluate();
+    host.syncVisibility();
   }
   /** Re-applies route-change behavior when a client router changes views. */
   notifyRouteChange(): void {
@@ -48,12 +48,12 @@ export abstract class BackToTopBaseLocale extends BackToTopBaseFeatures {
   /** Scrolls to the next configured section, if one is available. */
   nextSection(): boolean {
     const host = getBackToTopHost(this);
-    return host.moveSection('next');
+    return host.handleSectionMove('next');
   }
   /** Scrolls to the previous configured section, if one is available. */
   previousSection(): boolean {
     const host = getBackToTopHost(this);
-    return host.moveSection('previous');
+    return host.handleSectionMove('previous');
   }
   /** Marks the component as part of a host-driven export operation. */
   setExporting(exporting: boolean): void {
@@ -191,8 +191,8 @@ export abstract class BackToTopBaseLocale extends BackToTopBaseFeatures {
   }
   describe(): string {
     const host = getBackToTopHost(this);
-    const top = host.currentPosition();
-    const range = host.maxTop(host.tracked ?? null);
+    const top = host.getCurrentPosition();
+    const range = host.getMaxTop(host.tracked ?? null);
     return this.formatMessage('backToTopDescription', {
       position: this.formatNumber(top),
       percent: this.formatNumber(range > 0 ? Math.round((top / range) * 100) : 0),

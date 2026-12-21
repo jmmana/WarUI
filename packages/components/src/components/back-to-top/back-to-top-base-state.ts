@@ -20,21 +20,21 @@ export abstract class BackToTopBaseState extends WarElement {
   private edgeOffset: string | undefined;
   private layerValue: string | undefined;
   private sectionIndex = -1;
-  private confirmationWasOpen = false;
+  private hasConfirmationOpened = false;
   private readonly tracker = new DirectionTracker();
-  private shownState = false;
+  private isShownState = false;
   private lastReason: WarBackToTopReason = 'top';
   private unbind: (() => void) | undefined;
   private tracked: Element | null | undefined;
   private frame: number | undefined;
   private delayTimer: unknown;
-  private jumped = false;
+  private hasJumped = false;
   private stableHeight = 0;
   private active: Motion | undefined;
-  private ruleHidden = false;
+  private isRuleHidden = false;
   private milestone = 0;
-  private layerSet = false;
-  private readonly avoider = new AvoidWatcher(() => getBackToTopHost(this).schedule());
+  private isLayerSet = false;
+  private readonly avoider = new AvoidWatcher(() => getBackToTopHost(this).syncSchedule());
   private readonly log = new BackToTopRingLog<WarBackToTopLogEntry>(
     BACK_TO_TOP_EVENT_LOG_LIMIT,
   );
@@ -65,5 +65,5 @@ export abstract class BackToTopBaseState extends WarElement {
   private stopSize: (() => void) | undefined;
   private stopVisible: (() => void) | undefined;
   private lastSize: { width: number; height: number } | undefined;
-  private holdsFocus = false;
+  private isHoldingFocus = false;
 }
