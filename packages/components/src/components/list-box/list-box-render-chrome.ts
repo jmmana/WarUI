@@ -15,9 +15,8 @@ export function button(host: ListBoxHost, label: string, run: () => unknown, pre
   </button>`;
 }
 
-/** Executes renderTools for WarListBox. */
-export function renderTools(host: ListBoxHost): TemplateResult {
-  const matches = host.findMode ? host.matchedValues : [];
+/** Renders the search box with its history. */
+function renderSearch(host: ListBoxHost) {
   return html`
     ${
       host.searchable
@@ -63,6 +62,12 @@ export function renderTools(host: ListBoxHost): TemplateResult {
             }`
         : nothing
     }
+  `;
+}
+
+/** Renders the match counter and the previous and next match buttons. */
+function renderFindControls(host: ListBoxHost, matches: readonly string[]) {
+  return html`
     ${
       host.findMode && host.query
         ? html`<div class="tools">
@@ -78,6 +83,12 @@ export function renderTools(host: ListBoxHost): TemplateResult {
           </div>`
         : nothing
     }
+  `;
+}
+
+/** Renders the facet filter buttons. */
+function renderFacets(host: ListBoxHost) {
+  return html`
     ${
       host.facets
         ? html`<div class="tools" part="facets">
@@ -100,6 +111,12 @@ export function renderTools(host: ListBoxHost): TemplateResult {
           </div>`
         : nothing
     }
+  `;
+}
+
+/** Renders the select all, clear and invert buttons. */
+function renderBulkActions(host: ListBoxHost) {
+  return html`
     ${
       host.selectAllControl && host.multiple
         ? html`<div class="tools">
@@ -114,147 +131,15 @@ export function renderTools(host: ListBoxHost): TemplateResult {
   `;
 }
 
-/** Executes renderFooter for WarListBox. */
-export function renderFooter(host: ListBoxHost): TemplateResult {
-  const rows = host.shown.filter((e) => !e.separator).length;
-  const more = host.loadMore
-    ? host.totalCount === null || host.items.length < host.totalCount
-    : host.pageSize > 0 && host.entries.length > host.pageSize * host.pages;
-  const active = host.entry(host.tooltipFor);
-  const tip =
-    active && !host.dismissedTooltip
-      ? host.previewTemplate
-        ? host.previewTemplate(active.item, {
-            selected: host.value.includes(active.value),
-            active: true,
-          })
-        : (active.item.tooltip ?? '')
-      : '';
-  const names = host.selectedItems;
+/** Executes renderTools for WarListBox. */
+export function renderTools(host: ListBoxHost): TemplateResult {
+  const matches = host.findMode ? host.matchedValues : [];
   return html`
-    ${
-      tip
-        ? html`<div class="tip" role="tooltip" part="tooltip">
-            <slot name="tooltip">${tip}</slot>
-          </div>`
-        : nothing
-    }
-    ${
-      host.showCount
-        ? html`<div part="count">
-            ${host.text('listBoxResults', {
-              count: rows,
-            })}${
-              host.totalCount !== null
-                ? ` / ${host.digits(host.totalCount)}`
-                : ''
-            }
-          </div>`
-        : nothing
-    }
-    ${
-      more
-        ? html`<div class="tools">
-            ${host.button(
-              host.busy
-                ? host.text('listBoxLoading')
-                : host.text('listBoxMore'),
-              () => host.more(),
-            )}
-          </div>`
-        : nothing
-    }
-    ${
-      host.preset === 'checklist'
-        ? html`<progress
-              max="1"
-              .value=${host.progress}
-              aria-label=${host.text('listBoxProgress')}
-            ></progress
-            ><span
-              >${new Intl.NumberFormat(host.language, {
-                style: 'percent',
-              }).format(host.progress)}</span
-            >`
-        : nothing
-    }
-    ${
-      host.preset === 'activity'
-        ? html`<div class="tools">
-            ${host.button(host.text('listBoxMarkAll'), () => host.markRead())}
-            ${host.button(host.text('listBoxDismiss'), () => {
-              if (host.value[0]) host.removeItem(host.value[0]);
-            })}
-          </div>`
-        : nothing
-    }
-    ${
-      host.creatable &&
-      host.query.trim() &&
-      !host.entries.some((e) => e.text === host.query.trim())
-        ? html`<div class="tools">
-            ${host.button(
-              host.text('listBoxCreate', { name: host.query.trim() }),
-              () => host.create(),
-            )}
-          </div>`
-        : nothing
-    }
-    ${
-      host.keyboardAlternatives && host.reorderable
-        ? html`<div class="tools">
-            ${host.button(host.text('listBoxTop'), () => host.moveToTop())}
-            ${host.button(host.text('listBoxUp'), () => host.moveUp())}
-            ${host.button(host.text('listBoxDown'), () => host.moveDown())}
-            ${host.button(host.text('listBoxBottom'), () =>
-              host.moveToBottom(),
-            )}
-          </div>`
-        : nothing
-    }
-    ${
-      host.transferTo
-        ? html`<div class="tools">
-            ${host.button(host.text('listBoxTransfer'), () => host.transfer())}
-            ${host.button(host.text('listBoxTransferAll'), () =>
-              host.transfer(undefined, true),
-            )}
-          </div>`
-        : nothing
-    }
-    ${
-      host.actions && (host.menuOpen || host.keyboardAlternatives)
-        ? html`<div class="menu" role="menu" part="menu">
-            ${host.actions.map(
-              (action) =>
-                html`<button
-                  type="button"
-                  role="menuitem"
-                  @click=${() => {
-                    host.menuOpen = false;
-                    host.send('action', {
-                      id: action.id,
-                      value: [...host.value],
-                    });
-                    host.requestUpdate();
-                  }}
-                >
-                  ${action.label}
-                </button>`,
-            )}
-          </div>`
-        : nothing
-    }
-    ${
-      host.showSummary
-        ? html`<div part="summary">
-            ${
-              host.summaryTemplate
-                ? host.summaryTemplate(names)
-                : host.text('listBoxSelectedCount', { count: names.length })
-            }
-          </div>`
-        : nothing
-    }
+    ${renderSearch(host)}
+    ${renderFindControls(host, matches)}
+    ${renderFacets(host)}
+    ${renderBulkActions(host)}
   `;
 }
+
+export { renderFooter } from './list-box-render-footer.js';
