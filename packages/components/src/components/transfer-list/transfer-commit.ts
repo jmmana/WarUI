@@ -1,3 +1,4 @@
+import { getFocusPlan, setMovedMark } from './transfer-focus.js';
 import { handleAnimationEnd } from './transfer-theme-sync.js';
 import { syncHistory, getHistoryDetail } from './transfer-history-actions.js';
 import { getValidationSnapshot } from './transfer-validation.js';
@@ -56,10 +57,10 @@ export function applyCommit(host: WarTransferListHost, keys: TransferKey[], skip
       targetKeys: [...(next[to === 'source' ? from : to] ?? [])],
       trigger,
     };
-    const refocus = host.focusPlan(from, to, keys, trigger);
+    const refocus = getFocusPlan(host, from, to, keys, trigger);
     host.rev++;
     if (host.value === undefined && !host.controlled) host.uncontrolled = next;
-    if (host.highlightMoved) host.movedMark(to, keys);
+    if (host.highlightMoved) setMovedMark(host, to, keys);
     if (host.animation !== 'none') {
       for (const k of keys) host.entering.add(getCanonKey(host, k));
       handleAnimationEnd(host, keys.length);

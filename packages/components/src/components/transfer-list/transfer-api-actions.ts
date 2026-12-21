@@ -1,3 +1,4 @@
+import { getActiveElement } from './transfer-focus.js';
 import { type TransferKey } from './transfer-model.js';
 import { type TransferTrigger, type TransferResult } from './transfer-types.js';
 import { getCanonKey } from './transfer-value.js';
@@ -104,7 +105,7 @@ export async function focusItemById(host: WarTransferListHost, id: TransferKey, 
   }
 
 export function getFocusedItem(host: WarTransferListHost): { id: TransferKey; list: string } | undefined {
-    const a = host.active();
+    const a = getActiveElement(host);
     const row = a?.closest<HTMLElement>('.item');
     const side =
       a?.closest('[data-side]')?.getAttribute('data-side') ?? undefined;

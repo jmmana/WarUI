@@ -13,9 +13,12 @@ export interface TransferModelInternals {
   anchor: Map<string, unknown>;
   focusInternal: Map<string, unknown>;
   pendingFocus: { side: string; canon: unknown; button?: string } | undefined;
+  moved: Set<unknown>;
   lastIssues: string;
   lastMissing: string;
   valid: boolean;
+  typed: string;
+  typedAt: number;
   readonly ids: string[];
   readonly multi: boolean;
   readonly shared: boolean;
