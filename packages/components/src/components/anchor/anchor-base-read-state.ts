@@ -11,6 +11,7 @@ export abstract class AnchorBaseReadState extends AnchorBaseScrolling {
     return (await loadFeature<CopyFeature>(this, 'copy'))!.copyLink(this as never, id);
   }
 
+  /** Stays in the core because the public API reads applyMarkRead synchronously. @exception sync-public-contract */
   private applyMarkRead(id: string): void {
     const host = getAnchorHost(this);
     if (host.read.has(id)) return;
@@ -42,7 +43,7 @@ export abstract class AnchorBaseReadState extends AnchorBaseScrolling {
     }
   }
 
-  /** Forgets which sections were read. */
+  /** Forgets which sections were read. @exception sync-public-contract */
   resetRead(): void {
     const host = getAnchorHost(this);
     host.read.clear();
@@ -66,6 +67,7 @@ export abstract class AnchorBaseReadState extends AnchorBaseScrolling {
     return this.emit(name, detail, { cancelable });
   }
 
+  /** Stays in the core because the public API reads applyInteraction synchronously. @exception sync-public-contract */
   private applyInteraction(type: string, id: string): void {
     const host = getAnchorHost(this);
     host.stats.set(id, (host.stats.get(id) ?? 0) + 1);

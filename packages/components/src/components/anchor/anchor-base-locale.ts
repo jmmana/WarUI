@@ -4,6 +4,7 @@ import { AnchorBaseDiagnostics } from './anchor-base-diagnostics.js';
 
 /** Link, locale, text and meta helpers of the anchor. */
 export abstract class AnchorBaseLocale extends AnchorBaseDiagnostics {
+  /** Stays in the core because the public API reads getLink synchronously. @exception sync-public-contract */
   private getLink(id: string): HTMLElement | null {
     return this.renderRoot.querySelector<HTMLElement>(
       `[data-id="${CSS.escape(id)}"]`,

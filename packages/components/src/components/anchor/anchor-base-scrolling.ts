@@ -56,6 +56,7 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
     this.applyActivate(current.id, visible);
   }
 
+  /** Stays in the core because the public API reads applyActivate synchronously. @exception sync-public-contract */
   private applyActivate(id: string, values = [id]): void {
     const host = getAnchorHost(this);
     if (id === host.value && values.join() === host.values.join()) return;
@@ -123,7 +124,7 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
     setTimeout(() => host.waiting?.disconnect(), host.waitForTarget);
   }
 
-  /** Address of a section on this page. */
+  /** Address of a section on this page. @exception sync-public-contract */
   hrefOf(id: string): string {
     const host = getAnchorHost(this);
     const base = host.view?.location.href.replace(/#.*$/, '') ?? '';

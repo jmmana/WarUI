@@ -41,7 +41,7 @@ export class WarAnchor extends AnchorBaseSourceProperties {
     scroll: { props: [], load: () => import('./features/scroll.js') },
   });
 
-  /** Registers the element under another prefix, for micro frontends. */
+  /** Registers the element under another prefix, for micro frontends. @exception sync-public-contract */
   static registerAs(prefix: string, registry?: CustomElementRegistry): string {
     return defineWarElement('anchor', class extends WarAnchor {}, {
       prefix,
@@ -88,6 +88,7 @@ export class WarAnchor extends AnchorBaseSourceProperties {
 
   override scrollTo(id: string): void;
 
+  /** Stays in the core because the public API reads scrollTo synchronously. @exception sync-public-contract */
   override scrollTo(first?: unknown, y?: number): void {
     if (typeof first === 'string') void this.goTo(first);
     else if (typeof first === 'number') super.scrollTo(first, y ?? 0);
@@ -136,6 +137,7 @@ export class WarAnchor extends AnchorBaseSourceProperties {
     }
   }
 
+  /** Stays in the core because the public API reads isValue synchronously. @exception sync-public-contract */
   private isValue(): void {
     const host = getAnchorHost(this);
     const seen = new Set<string>();
