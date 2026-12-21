@@ -1,3 +1,5 @@
+import { applyMiddleware } from './transfer-api-state.js';
+import { emitWarning } from './transfer-api-bus.js';
 import { transferPlanMove, type TransferKey, type TransferSkipped } from './transfer-model.js';
 import { type TransferTrigger, type TransferBeforeDetail, type TransferResult, type TransferBeforeHook } from './transfer-types.js';
 import { type Move } from './transfer-data-types.js';
@@ -20,7 +22,7 @@ export function moveKeys(host: WarTransferListHost, keys: readonly TransferKey[]
         let ks = [...keys];
         const meta: Record<string, unknown> = {};
         for (const stage of ['validate', 'transform']) {
-          const out = await host.runMw(stage, ks, r0.from, r0.to, meta);
+          const out = await applyMiddleware(host, stage, ks, r0.from, r0.to, meta);
           if (out.aborted !== undefined) {
             const b = getBuckets(host);
             emitTransferEvent(host, 'transferrejected', 'onTransferRejected', {
@@ -81,7 +83,7 @@ export function moveKeys(host: WarTransferListHost, keys: readonly TransferKey[]
       (trigger !== 'remove' && !isDirectionAllowed(host, direction))
     ) {
       if (!isDirectionAllowed(host, direction))
-        host.warn(
+        emitWarning(host, 
           'WTL-W001',
           `transfer ${String(direction)} is not allowed in ${host.transferDirection} mode`,
         );
@@ -233,7 +235,7 @@ export function moveKeys(host: WarTransferListHost, keys: readonly TransferKey[]
       });
     }
     return host.mw.commit?.length
-      ? host.runMw('commit', plan.accepted, from, to, {}).then((m) => {
+      ? applyMiddleware(host, 'commit', plan.accepted, from, to, {}).then((m) => {
           if (m.aborted !== undefined) {
             emitTransferEvent(host, 'transferrejected', 'onTransferRejected', {
               ...before,

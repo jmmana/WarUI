@@ -1,3 +1,6 @@
+import { syncValidation, syncFormValue } from './transfer-form-sync.js';
+import { applyPlugin } from './transfer-api-state.js';
+import { syncTheme, syncTokens, syncClasses, syncStyles } from './transfer-theme-sync.js';
 import { type PropertyValues } from 'lit';
 import { type TransferKey } from './transfer-model.js';
 import { MODEL_PROPS } from './transfer-constants.js';
@@ -82,7 +85,7 @@ export function willUpdate(host: WarTransferListHost, changed: PropertyValues): 
       );
     if (changed.has('filterable') && host.filterable !== undefined)
       host.searchable = host.filterable;
-    host.revalidate();
+    syncValidation(host);
     if (
       (changed.has('items') && !host.dataSource) ||
       changed.has('isItemDisabled')
@@ -142,21 +145,21 @@ export function updated(host: WarTransferListHost): void {
     if (!host.ready) {
       host.ready = true;
       for (const p of host.plugins ?? [])
-        if (!host.pluginMap.has(p.name)) host.use(p);
+        if (!host.pluginMap.has(p.name)) applyPlugin(host, p);
       for (const stage of ['validate', 'transform', 'commit'] as const)
         for (const fn of host.middleware?.[stage] ?? [])
           host.getApi().addMiddleware(stage, fn);
       emitTransferEvent(host, 'ready', 'onReady', { api: host.getApi() }, [host.getApi()]);
     }
-    host.themeSync();
-    host.tokenSync();
-    host.classSync();
-    host.styleSync();
+    syncTheme(host);
+    syncTokens(host);
+    syncClasses(host);
+    syncStyles(host);
     host.style.setProperty(
       '--war-transfer-target-size',
       `${host.minTargetSize}px`,
     );
-    host.syncForm();
+    syncFormValue(host);
     getTooltips(host);
     for (const side of ['source', ...host.ids]) {
       const c = getCounts(host, side);

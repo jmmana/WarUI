@@ -11,6 +11,7 @@ export interface TransferSelectionInternals {
   shown: Array<{ type: string; message: string }> | undefined;
   vErr: Array<{ type: string; message: string }>;
   aErr: Array<{ type: string; message: string }>;
+  vSig: string;
   vState: string;
   aSeq: number;
   aTimer: ReturnType<typeof setTimeout> | undefined;

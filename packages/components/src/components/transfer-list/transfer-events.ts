@@ -1,3 +1,4 @@
+import { emitBus, emitStateChanged } from './transfer-api-bus.js';
 import { syncPersist } from './transfer-persist.js';
 import { TRANSFER_ALIAS, TRANSFER_STATE_EVENTS, TRANSFER_PERSIST } from './transfer-constants.js';
 import { getSideSelection } from './transfer-selection.js';
@@ -12,8 +13,8 @@ export function emitTransferEvent(host: WarTransferListHost, name: string, callb
       cancelable,
     });
     host.dispatchEvent(event);
-    host.emitBus(name, detail);
-    if (TRANSFER_STATE_EVENTS.has(name)) host.stateChanged(name);
+    emitBus(host, name, detail);
+    if (TRANSFER_STATE_EVENTS.has(name)) emitStateChanged(host, name);
     const cb = (host as unknown as Record<string, unknown>)[callback];
     if (typeof cb === 'function') (cb as (...a: unknown[]) => void)(...args);
     const alias = TRANSFER_ALIAS[name];

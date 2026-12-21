@@ -1,3 +1,4 @@
+import { syncFormValue } from './transfer-form-sync.js';
 import { transferSerialize, type TransferSnapshot } from './transfer-state.js';
 import { type TransferValidatorContext } from './transfer-types.js';
 import { type Buckets } from './transfer-data-types.js';
@@ -84,7 +85,7 @@ export function getErrors(host: WarTransferListHost): Record<string, unknown> | 
 export function setCustomValidity(host: WarTransferListHost, message: string): void {
     host.custom = message;
     host.shown = getValidationErrors(host);
-    host.syncForm();
+    syncFormValue(host);
     host.requestUpdate();
   }
 
@@ -109,7 +110,7 @@ export async function validate(host: WarTransferListHost): Promise<boolean> {
     computeSyncValidation(host);
     await computeAsyncValidation(host, true);
     host.shown = getValidationErrors(host);
-    host.syncForm();
+    syncFormValue(host);
     host.requestUpdate();
     return host.validity.valid;
   }

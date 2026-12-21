@@ -1,3 +1,4 @@
+import { handleAnimationEnd } from './transfer-theme-sync.js';
 import { syncHistory, getHistoryDetail } from './transfer-history-actions.js';
 import { getValidationSnapshot } from './transfer-validation.js';
 import { type TransferKey, type TransferSkipped } from './transfer-model.js';
@@ -61,7 +62,7 @@ export function applyCommit(host: WarTransferListHost, keys: TransferKey[], skip
     if (host.highlightMoved) host.movedMark(to, keys);
     if (host.animation !== 'none') {
       for (const k of keys) host.entering.add(getCanonKey(host, k));
-      host.animEnd(keys.length);
+      handleAnimationEnd(host, keys.length);
     }
     if (host.clearSelectionAfterMove)
       applySelection(host, from,

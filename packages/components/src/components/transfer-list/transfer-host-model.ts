@@ -15,6 +15,7 @@ export interface TransferModelInternals {
   pendingFocus: { side: string; canon: unknown; button?: string } | undefined;
   lastIssues: string;
   lastMissing: string;
+  valid: boolean;
   readonly ids: string[];
   readonly multi: boolean;
   readonly shared: boolean;
