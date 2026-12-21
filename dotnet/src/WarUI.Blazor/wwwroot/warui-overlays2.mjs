@@ -1,9 +1,10 @@
 import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
 import { t as n } from "./warui-style-map.mjs";
+import { renderButton as r } from "./warui-stage.mjs";
 // packages/components/dist/components/image-viewer/features/overlays.js
-var r = (e) => e;
-function i(t, n, r) {
+var i = (e) => e;
+function a(t, n, r) {
 	return e`<button
     type="button"
     aria-current=${r === t.index}
@@ -15,8 +16,8 @@ function i(t, n, r) {
     <img src=${n.thumb ?? n.src} alt="" loading="lazy" />
   </button>`;
 }
-function a(i, a) {
-	let o = r(i), s = [...a.regions ?? [], ...i.notes[a.src] ?? []];
+function o(r, a) {
+	let o = i(r), s = [...a.regions ?? [], ...r.notes[a.src] ?? []];
 	return s.length ? s.map((t, r) => e`<button
         type="button"
         class="note"
@@ -36,46 +37,46 @@ function a(i, a) {
         @click=${() => o.speak(t.text, "minimal")}
       ></button>`) : t;
 }
-function o(i, a) {
-	let o = r(i), s = o.view;
-	return i.minimap && i.zoom > 1 && a ? e`<div class="map" part="minimap" aria-label=${o.text("viewerMap")}>
+function s(r, a) {
+	let o = i(r), s = o.view;
+	return r.minimap && r.zoom > 1 && a ? e`<div class="map" part="minimap" aria-label=${o.text("viewerMap")}>
         <img src=${a} alt="" />
         <span
           style=${n({
-		width: `${100 / i.zoom}%`,
-		height: `${100 / i.zoom}%`,
-		left: `${50 - 50 / i.zoom - s.x / i.zoom / (o.hostWidth || 600) * 100}%`,
-		top: `${50 - 50 / i.zoom - s.y / i.zoom / 288 * 100}%`
+		width: `${100 / r.zoom}%`,
+		height: `${100 / r.zoom}%`,
+		left: `${50 - 50 / r.zoom - s.x / r.zoom / (o.hostWidth || 600) * 100}%`,
+		top: `${50 - 50 / r.zoom - s.y / r.zoom / 288 * 100}%`
 	})}
         ></span>
       </div>` : t;
 }
-function s(i) {
-	let a = r(i);
-	return a.menu ? e`<div
+function c(a) {
+	let o = i(a);
+	return o.menu ? e`<div
         class="menu"
         part="menu"
         style=${n({
-		left: `${a.menu.x}px`,
-		top: `${a.menu.y}px`
+		left: `${o.menu.x}px`,
+		top: `${o.menu.y}px`
 	})}
         @pointerdown=${(e) => e.stopPropagation()}
-        @click=${() => a.setMenu(null)}
+        @click=${() => o.setMenu(null)}
       >
         ${[
 		"rotate",
 		"flip",
 		"download",
 		"share"
-	].map((e) => a.button(e))}
+	].map((e) => r(a, e))}
       </div>` : t;
 }
-function c(n, c) {
-	let l = r(n), u = l.shown, d = l.current;
-	return c === "grid" ? n.grid ? e`<div class="sheet" part="grid">
-      ${u.map((e, t) => i(n, e, t))}
-    </div>` : t : c === "thumbs" ? n.thumbnails ? e`<div class="thumbs" part="thumbs">
-      ${u.map((e, t) => i(n, e, t))}
-    </div>` : t : d ? c === "notes" ? a(n, d) : c === "stage" ? e`${o(n, d.src)}${s(n)}` : t : t;
+function l(n, r) {
+	let l = i(n), u = l.shown, d = l.current;
+	return r === "grid" ? n.grid ? e`<div class="sheet" part="grid">
+      ${u.map((e, t) => a(n, e, t))}
+    </div>` : t : r === "thumbs" ? n.thumbnails ? e`<div class="thumbs" part="thumbs">
+      ${u.map((e, t) => a(n, e, t))}
+    </div>` : t : d ? r === "notes" ? o(n, d) : r === "stage" ? e`${s(n, d.src)}${c(n)}` : t : t;
 }
-export { c as render };
+export { l as render };

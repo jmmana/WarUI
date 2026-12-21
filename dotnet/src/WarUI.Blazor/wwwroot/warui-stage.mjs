@@ -190,4 +190,4 @@ function m(e, t) {
 function h(e, t, n) {
 	return t === "bar" ? a(e) : o(e, n);
 }
-export { h as render };
+export { h as render, i as renderButton };

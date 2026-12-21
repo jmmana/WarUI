@@ -1,5 +1,5 @@
 import "./warui-lit.mjs";
-import { Gm as e } from "./warui-dist.mjs";
+import { Bm as e } from "./warui-dist.mjs";
 import { a as t, t as n } from "./warui-lit-html.mjs";
 import { n as r, r as i, t as a } from "./warui-progress-util.mjs";
 // packages/components/dist/components/progress-bar/features/overlays.js
