@@ -1,12 +1,5 @@
-import type { WarAnchorEasing } from '../anchor-types.js';
+import { EASINGS } from '../anchor-constants.js';
 import type { AnchorHost } from '../anchor-host.js';
-
-/** The easing curves of the scroll glide, by name. */
-export const EASINGS: Record<WarAnchorEasing, (t: number) => number> = {
-  linear: (t) => t,
-  'ease-out': (t) => 1 - (1 - t) ** 3,
-  'ease-in-out': (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2),
-};
 
 /** Tells whether scrolling should jump instead of glide. */
 function isReduced(host: AnchorHost): boolean {
