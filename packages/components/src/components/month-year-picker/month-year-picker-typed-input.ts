@@ -10,10 +10,10 @@ import { _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
 import { _syncInputTextFromValue, _effectiveMinMaxYm } from './month-year-picker-linked-bounds.js';
 import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
 import { _getAllowedModes } from './month-year-picker-mode-storage.js';
-import { _applyModeTransition, getCommitSelection } from './month-year-picker-view-stepping.js';
+import { _applyModeTransition, applyPeriodSelection } from './month-year-picker-view-stepping.js';
 
 /** Clamps a bound violation to the nearest allowed period; returns true when handled. */
-function getClampBoundViolation(host: MonthYearPickerHost, raw: string, code: string): boolean {
+function applyBoundViolation(host: MonthYearPickerHost, raw: string, code: string): boolean {
   const { minYm, maxYm } = _effectiveMinMaxYm(host);
   const bound = code === 'beforeMin' || code === 'past' ? minYm : maxYm;
   if (!bound) return false;
@@ -58,7 +58,7 @@ function handleBlockedPeriod(host: MonthYearPickerHost, raw: string, year: numbe
     code === 'future';
 
   if (host.outOfRangeBehavior === 'clamp' && isBoundViolation) {
-    if (getClampBoundViolation(host, raw, code)) return true;
+    if (applyBoundViolation(host, raw, code)) return true;
   }
 
   if (host.outOfRangeBehavior === 'reject') {
@@ -78,7 +78,7 @@ function handleBlockedPeriod(host: MonthYearPickerHost, raw: string, year: numbe
 }
 
 /** Switches mode for typed input when allowed; returns false after marking the input invalid. */
-function getSwitchToTypedMode(
+function applyTypedModeSwitch(
   host: MonthYearPickerHost,
   raw: string,
   detectedMode: WarMonthYearPickerMode | undefined,
@@ -126,7 +126,7 @@ export function applyTypedInput(host: MonthYearPickerHost): void {
   }
 
   if (parsed.mode !== host._internalMode) {
-    if (!getSwitchToTypedMode(host, raw, detectedMode, allowed, parsed.mode)) return;
+    if (!applyTypedModeSwitch(host, raw, detectedMode, allowed, parsed.mode)) return;
   }
 
   if (parsed.year !== undefined && parsed.month !== undefined) {
@@ -140,11 +140,11 @@ export function applyTypedInput(host: MonthYearPickerHost): void {
 
   host._validationCode = null;
   host._validationReason = null;
-  getCommitSelection(host, parsed, false);
+  applyPeriodSelection(host, parsed, false);
 }
 /** Computes m name for _commitTypedInput. */
 function computeMName(host: MonthYearPickerHost, clampedVal: WarMonthYearPickerValue, bound: { year: number; month: number; }) {
-  getCommitSelection(host, clampedVal, false);
+  applyPeriodSelection(host, clampedVal, false);
   const mName = formatLocaleMonth(
     bound.year,
     bound.month,

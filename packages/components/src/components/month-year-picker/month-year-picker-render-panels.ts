@@ -20,7 +20,7 @@ import { _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
 import { _handleGridWheel, _handleGridTouchStart, _handleGridTouchEnd } from './month-year-picker-paging.js';
 import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
 import { _handleGridKeyDown } from './month-year-picker-grid-keyboard.js';
-import { getCommitSelection } from './month-year-picker-view-stepping.js';
+import { applyPeriodSelection } from './month-year-picker-view-stepping.js';
 import { _renderTodayFooter } from './month-year-picker-render-chrome.js';
 
 /** Renders one year row of the year list. */
@@ -178,7 +178,7 @@ function applyRenderYearList(yr: number, host: MonthYearPickerHost, selectedVal:
                     aria-selected=${selected ? 'true' : 'false'}
                     aria-disabled=${disabled ? 'true' : 'false'}
                     @click=${() => {
-        if (!disabled) getCommitSelection(host, val, true);
+        if (!disabled) applyPeriodSelection(host, val, true);
       } }
                   >
                     <span class="myp-cell-label">
@@ -265,7 +265,7 @@ function applyRenderMultiPanels(yr: number, host: MonthYearPickerHost, selectedV
                     aria-selected=${selected ? 'true' : 'false'}
                     aria-disabled=${disabled ? 'true' : 'false'}
                     @click=${() => {
-        if (!disabled) getCommitSelection(host, val, true);
+        if (!disabled) applyPeriodSelection(host, val, true);
       } }
                   >
                     <span class="myp-cell-label">

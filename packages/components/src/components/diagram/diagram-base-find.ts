@@ -1,14 +1,14 @@
 import { DiagramBaseExport } from './diagram-base-export.js';
-import { clearHighlights, ensureVisible, getSrc, getNext, getPrevious, navigateBack, navigateForward, onFindInput, handleFindKeyDown, handleFrameKeyDown } from './diagram-find.js';
+import { clearHighlights, ensureVisible, applyDiagramFind, applyDiagramFindNext, applyDiagramFindPrevious, navigateBack, navigateForward, onFindInput, handleFindKeyDown, handleFrameKeyDown } from './diagram-find.js';
 import { getDiagramHost } from './diagram-host.js';
 
 export class DiagramBaseFind extends DiagramBaseExport {
   /** Ids of the elements whose label matches, in reading order. */
-  find(query: string): string[] { return getSrc(getDiagramHost(this), query); }
+  find(query: string): string[] { return applyDiagramFind(getDiagramHost(this), query); }
 
-  findNext(): boolean { return getNext(getDiagramHost(this)); }
+  findNext(): boolean { return applyDiagramFindNext(getDiagramHost(this)); }
 
-  findPrevious(): boolean { return getPrevious(getDiagramHost(this)); }
+  findPrevious(): boolean { return applyDiagramFindPrevious(getDiagramHost(this)); }
 
   /** Removes the search highlights without touching the model. */
   clearHighlights(): void { clearHighlights(getDiagramHost(this)); }

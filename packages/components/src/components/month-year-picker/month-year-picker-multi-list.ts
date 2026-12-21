@@ -110,7 +110,7 @@ export function _orderMultiList(
   return copy;
 }
 /** Executes _commitMultiList for WarMonthYearPicker. */
-export function getCommitMultiList(
+export function applyMultiList(
   host: MonthYearPickerHost,
   nextRaw: WarMonthYearPickerMultiValueItem[],
   source: WarMonthYearPickerMultiSource,

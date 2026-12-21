@@ -221,10 +221,10 @@ export function createItems(
 ): Promise<void> | void {
   const insert = host.writer('insert');
   if (!insert) return host.localAdd(items);
-  return getRemoteAdd(host, items, insert);
+  return applyRemoteAdd(host, items, insert);
 }
 /** Executes remoteAdd for WarDataView. */
-export function getRemoteAdd(
+export function applyRemoteAdd(
   host: DataViewHost,
   items: WarDataViewItem | WarDataViewItem[],
   insert: NonNullable<WarDataViewDataProvider['insert']>,
@@ -242,10 +242,10 @@ export function updateItems(
 ): Promise<void> | void {
   const update = host.writer('update');
   if (!update) return host.localUpdate(items, replace);
-  return getRemoteUpdate(host, items, replace, update);
+  return applyRemoteUpdate(host, items, replace, update);
 }
 /** Executes remoteUpdate for WarDataView. */
-export function getRemoteUpdate(
+export function applyRemoteUpdate(
   host: DataViewHost,
   items: WarDataViewItem | WarDataViewItem[],
   replace: boolean,
@@ -264,10 +264,10 @@ export function closeItems(
 ): Promise<void> | void {
   const remove = host.writer('remove');
   if (!remove) return host.localRemove(input);
-  return getRemoteRemove(host, input, remove);
+  return applyRemoteRemove(host, input, remove);
 }
 /** Executes remoteRemove for WarDataView. */
-export function getRemoteRemove(
+export function applyRemoteRemove(
   host: DataViewHost,
   input:
     WarDataViewKey | WarDataViewItem | (WarDataViewKey | WarDataViewItem)[],

@@ -29,7 +29,7 @@ export function _isYearFullyDisabled(
   return true;
 }
 /** Executes _findNextEnabledYear for WarMonthYearPicker. */
-export function getFindNextEnabledYear(
+export function resolveNextEnabledYear(
   host: MonthYearPickerHost,
   fromYear: number,
   sign: 1 | -1,

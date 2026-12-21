@@ -46,7 +46,7 @@ export function downloadExport(host: DataListHost, options: Parameters<WarDataLi
 }
 
 /** Executes exportAll for WarDataList. */
-export async function getExportAll(host: DataListHost, options: { format?: 'csv' | 'json'; total: number; chunkSize?: number; load: (offset: number, limit: number) => Promise<unknown[]>; signal?: AbortSignal; onProgress?: (done: number, total: number) => void; fields?: string[]; }): Promise<{ text: string; cancelled: boolean }> {
+export async function loadExportAll(host: DataListHost, options: { format?: 'csv' | 'json'; total: number; chunkSize?: number; load: (offset: number, limit: number) => Promise<unknown[]>; signal?: AbortSignal; onProgress?: (done: number, total: number) => void; fields?: string[]; }): Promise<{ text: string; cancelled: boolean }> {
   const { items, cancelled } = await exportChunked(
     options.total,
     options.chunkSize ?? 1000,

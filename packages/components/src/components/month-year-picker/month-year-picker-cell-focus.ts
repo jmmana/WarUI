@@ -6,7 +6,7 @@ import {
 import type { GridCellItem } from './month-year-picker-types.js';
 import { _resolveConstraintBounds } from './month-year-picker-constraint-reconcile.js';
 import { _computePageStart } from './month-year-picker-mode-storage.js';
-import { getCommitSelection } from './month-year-picker-view-stepping.js';
+import { applyPeriodSelection } from './month-year-picker-view-stepping.js';
 
 /** Executes _setView for WarMonthYearPicker. */
 export function _setView(
@@ -141,12 +141,12 @@ export function _handleCellClick(
       host.rangeEndInclusive,
     );
     if (normalized) {
-      getCommitSelection(host, normalized, true);
+      applyPeriodSelection(host, normalized, true);
       return;
     }
   }
 
-  getCommitSelection(host, cell.value, true);
+  applyPeriodSelection(host, cell.value, true);
 }
 
 /** Handles century, decade and year-view clicks that drill down or commit; true when handled. */
@@ -155,7 +155,7 @@ function handleDrillCell(host: MonthYearPickerHost, cell: GridCellItem): boolean
     const startYr = cell.value.year ?? host.viewYear;
     host._decadeStartYear = startYr;
     if (host.deepestView === 'century') {
-      getCommitSelection(host, cell.value, true);
+      applyPeriodSelection(host, cell.value, true);
       return true;
     }
     void host.drillDown(startYr);
@@ -166,7 +166,7 @@ function handleDrillCell(host: MonthYearPickerHost, cell: GridCellItem): boolean
     const startYr = cell.value.year ?? host.viewYear;
     host._pageStartYear = _computePageStart(host, startYr, host.yearsPerPage);
     if (host.deepestView === 'decade') {
-      getCommitSelection(host, cell.value, true);
+      applyPeriodSelection(host, cell.value, true);
       return true;
     }
     void host.drillDown(startYr);

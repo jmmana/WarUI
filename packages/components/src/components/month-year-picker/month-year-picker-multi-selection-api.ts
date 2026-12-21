@@ -9,7 +9,7 @@ import {
   type WarMonthYearPickerMultiApiResult,
   normalizeMultiItem,
 } from './month-year-picker-multi.js';
-import { getCommitMultiList } from './month-year-picker-multi-list.js';
+import { applyMultiList } from './month-year-picker-multi-list.js';
 
 /** Executes getSelection for WarMonthYearPicker. */
 export function getSelection(
@@ -33,7 +33,7 @@ export function updateForm(host: MonthYearPickerHost): void {
     return;
   }
   host._multiDraft = null;
-  getCommitMultiList(host, 
+  applyMultiList(host, 
     host._initialMultiSnapshot.map((i) => ({ ...i })),
     'form-reset',
   );
@@ -48,7 +48,7 @@ export function setValues(
   const keys = new Set(current.map((i) => multiItemKey(i, host.granularity)));
   const rejected: { item: WarMonthYearPickerMultiValueItem; reason: string; }[] = computeRejected(inputs, host, keys, options, current);
 
-  getCommitMultiList(host, current, 'api', options);
+  applyMultiList(host, current, 'api', options);
   return { selection: host._workingMultiList(), rejected };
 }
 /** Computes rejected for selectValues. */
@@ -97,7 +97,7 @@ function computeRejected(inputs: WarMonthYearPickerMultiValueInput[], host: Mont
 }
 
 /** Executes deselectValues for WarMonthYearPicker. */
-export function getDeselectValues(
+export function applyDeselectValues(
   host: MonthYearPickerHost,
   inputs: WarMonthYearPickerMultiValueInput[],
   options: WarMonthYearPickerMultiApiOptions = {},
@@ -131,7 +131,7 @@ export function getDeselectValues(
     current.splice(idx, 1);
   }
 
-  getCommitMultiList(host, current, 'api', options);
+  applyMultiList(host, current, 'api', options);
   return { selection: host._workingMultiList(), rejected };
 }
 /** Executes toggleValues for WarMonthYearPicker. */
@@ -187,7 +187,7 @@ export function closeSelection(
           locked.has(multiItemKey(i, host.granularity)) ||
           host._isMultiItemDateDisabled(i),
       );
-  getCommitMultiList(host, preserved, 'bulk', options);
+  applyMultiList(host, preserved, 'bulk', options);
   host._emit('war-clear', { preserved });
 }
 /** Executes _visibleMultiItems for WarMonthYearPicker. */

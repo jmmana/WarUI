@@ -1,7 +1,7 @@
 import { type WarDataListAriaRole } from './a11y.js';
 import { DataListBaseTreeGroups } from './data-list-base-tree-groups.js';
 import { getDataListHost } from './data-list-host.js';
-import { applyView, createSelected, downloadExport, getExportAll, getExportData, fmt, getAriaRole, getDirection, getItemPosition, getLocale, handleGetMessageKeys, isReducedMotion, listViews, removeView, saveView } from './data-list-views-export.js';
+import { applyView, createSelected, downloadExport, loadExportAll, getExportData, fmt, getAriaRole, getDirection, getItemPosition, getLocale, handleGetMessageKeys, isReducedMotion, listViews, removeView, saveView } from './data-list-views-export.js';
 import { type WarDataListFormatters } from './i18n.js';
 import type { WarDataListKey } from './types.js';
 import type { WarDataList } from './war-data-list.js';
@@ -21,7 +21,7 @@ export class DataListBaseViewsExport extends DataListBaseTreeGroups {
   downloadExport(options: Parameters<WarDataList['exportData']>[0] & { filename?: string; } = {},): void { downloadExport(getDataListHost(this), options); }
 
   /** Exports a large or server-side dataset in chunks with progress and cancellation. */
-  exportAll(options: { format?: 'csv' | 'json'; total: number; chunkSize?: number; load: (offset: number, limit: number) => Promise<unknown[]>; signal?: AbortSignal; onProgress?: (done: number, total: number) => void; fields?: string[]; }): Promise<{ text: string; cancelled: boolean }> { return getExportAll(getDataListHost(this), options); }
+  exportAll(options: { format?: 'csv' | 'json'; total: number; chunkSize?: number; load: (offset: number, limit: number) => Promise<unknown[]>; signal?: AbortSignal; onProgress?: (done: number, total: number) => void; fields?: string[]; }): Promise<{ text: string; cancelled: boolean }> { return loadExportAll(getDataListHost(this), options); }
 
   copySelected(): Promise<string> { return createSelected(getDataListHost(this)); }
 

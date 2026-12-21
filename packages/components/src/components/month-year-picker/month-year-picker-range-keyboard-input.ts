@@ -10,8 +10,8 @@ import {
   type WarMonthYearPickerRangeValue,
 } from './month-year-picker-range.js';
 import { _validateRangeCandidate, _syncRangeInputsFromValue } from './month-year-picker-range-state.js';
-import { getCommitRange } from './month-year-picker-range-commit.js';
-import { getStartNewDraftRange } from './month-year-picker-range-draft.js';
+import { applyPeriodRange } from './month-year-picker-range-commit.js';
+import { applyNewDraftRange } from './month-year-picker-range-draft.js';
 
 /** Executes _handlePanelNav for WarMonthYearPicker. */
 export function _handlePanelNav(
@@ -168,7 +168,7 @@ function computeIdxForHandleRangeGridKeyDown(event: KeyboardEvent, current: WarM
 
   if (event.shiftKey) {
     if (!host._draftRange) {
-      getStartNewDraftRange(host, current);
+      applyNewDraftRange(host, current);
     }
     const preview = host._computePreviewRange(
       host._draftRange!.start!,
@@ -235,11 +235,11 @@ export function _handleRangeInputCommit(
       _setRangeInputError(host, field, raw, check.reason ?? 'Invalid range');
       return;
     }
-    getCommitRange(host, candidate, check.disabledInSpan);
+    applyPeriodRange(host, candidate, check.disabledInSpan);
   } else if (candidate.start && !candidate.end && host.allowOpenEnd) {
-    getCommitRange(host, candidate);
+    applyPeriodRange(host, candidate);
   } else if (!candidate.start && candidate.end && host.allowOpenStart) {
-    getCommitRange(host, candidate);
+    applyPeriodRange(host, candidate);
   } else {
     host._draftRange = candidate;
     _syncRangeInputsFromValue(host);

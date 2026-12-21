@@ -6,13 +6,13 @@ import {
   snapRangeToStep,
 } from './month-year-picker-range.js';
 import { _validateRangeCandidate, _announceRange, _syncRangeInputsFromValue } from './month-year-picker-range-state.js';
-import { getCommitRange } from './month-year-picker-range-commit.js';
+import { applyPeriodRange } from './month-year-picker-range-commit.js';
 
 type RangePoint = WarMonthYearPickerRangePoint;
 type EndpointEdit = { nextStart: RangePoint; nextEnd: RangePoint; swapped: boolean };
 
 /** Snaps, validates and commits a range candidate, emitting rejection or swap events. */
-function getCommitRangeCandidate(
+function applyRangeCandidate(
   host: MonthYearPickerHost,
   start: RangePoint,
   end: RangePoint,
@@ -38,11 +38,11 @@ function getCommitRangeCandidate(
       end: candidate.end,
     });
   }
-  getCommitRange(host, candidate, check.disabledInSpan);
+  applyPeriodRange(host, candidate, check.disabledInSpan);
 }
 
 /** Computes the range after moving the start endpoint; null when handled by reject or reset. */
-function getEditStartEndpoint(
+function applyStartEndpointEdit(
   host: MonthYearPickerHost,
   rawPt: RangePoint,
   curStart: RangePoint,
@@ -61,7 +61,7 @@ function getEditStartEndpoint(
     return null;
   }
   if (host.reverseSelection !== 'swap') {
-    getStartNewDraftRange(host, rawPt);
+    applyNewDraftRange(host, rawPt);
     return null;
   }
   return {
@@ -72,7 +72,7 @@ function getEditStartEndpoint(
 }
 
 /** Computes the range after moving the end endpoint; null when handled by reject or reset. */
-function getEditEndEndpoint(
+function applyEndEndpointEdit(
   host: MonthYearPickerHost,
   rawPt: RangePoint,
   curStart: RangePoint,
@@ -90,7 +90,7 @@ function getEditEndEndpoint(
     return null;
   }
   if (host.reverseSelection !== 'swap') {
-    getStartNewDraftRange(host, rawPt);
+    applyNewDraftRange(host, rawPt);
     return null;
   }
   return {
@@ -106,9 +106,9 @@ function handleEndpointPick(host: MonthYearPickerHost, rawPt: RangePoint): boole
   if (!(cur && cur.start && cur.end)) return false;
   const edit =
     host.activeEndpoint === 'start'
-      ? getEditStartEndpoint(host, rawPt, cur.start, cur.end)
-      : getEditEndEndpoint(host, rawPt, cur.start);
-  if (edit) getCommitRangeCandidate(host, edit.nextStart, edit.nextEnd, edit.swapped);
+      ? applyStartEndpointEdit(host, rawPt, cur.start, cur.end)
+      : applyEndEndpointEdit(host, rawPt, cur.start);
+  if (edit) applyRangeCandidate(host, edit.nextStart, edit.nextEnd, edit.swapped);
   return true;
 }
 
@@ -130,7 +130,7 @@ export function _handleRangeCellPick(
 
   // Standard 2-click flow: idle / committed -> start-picked -> committed
   if (!host._draftRange || host._draftRange.end !== null) {
-    getStartNewDraftRange(host, rawPt);
+    applyNewDraftRange(host, rawPt);
     return;
   }
 
@@ -149,7 +149,7 @@ export function _handleRangeCellPick(
       return;
     }
     if (host.reverseSelection === 'reset') {
-      getStartNewDraftRange(host, rawPt);
+      applyNewDraftRange(host, rawPt);
       return;
     }
     // 'swap'
@@ -158,10 +158,10 @@ export function _handleRangeCellPick(
     swapped = true;
   }
 
-  getCommitRangeCandidate(host, finalStart, finalEnd, swapped);
+  applyRangeCandidate(host, finalStart, finalEnd, swapped);
 }
 /** Executes _startNewDraftRange for WarMonthYearPicker. */
-export function getStartNewDraftRange(
+export function applyNewDraftRange(
   host: MonthYearPickerHost,
   rawPt: WarMonthYearPickerRangePoint,
 ): void {

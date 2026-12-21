@@ -30,7 +30,7 @@ export function _isReducedMotion(host: MonthYearPickerHost): boolean {
   return false;
 }
 /** Executes _announceView for WarMonthYearPicker. */
-export function getAnnounceView(
+export function applyViewAnnouncement(
   host: MonthYearPickerHost,
   view: WarMonthYearPickerView,
 ): void {
@@ -144,7 +144,7 @@ function handleInterrupt(
 }
 
 /** Tells whether a view change should animate. */
-function getShouldAnimateTransition(host: MonthYearPickerHost): boolean {
+function canAnimateTransition(host: MonthYearPickerHost): boolean {
   return (
     host.transition !== 'none' &&
     host.transitionDuration > 0 &&
@@ -193,9 +193,9 @@ export function setView(
   host._internalView = clamped;
   syncPageStart(host, clamped);
 
-  getAnnounceView(host, clamped);
+  applyViewAnnouncement(host, clamped);
 
-  if (!getShouldAnimateTransition(host)) return Promise.resolve(true);
+  if (!canAnimateTransition(host)) return Promise.resolve(true);
 
   return startViewTransition(host, previousView, clamped);
 }

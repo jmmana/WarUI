@@ -2,7 +2,7 @@ import type { DataListHost } from './data-list-host.js';
 import type { RequestRun } from './data-list-types.js';
 import type { WarDataListProvider,WarDataListSource,WarDataListState } from './types.js';
 import { applyAcceptMore, validateResponse, failure } from './data-list-loading-pages.js';
-import { getDecideMode, finish, getCached } from './data-list-requests-mutations.js';
+import { applyAutoMode, finish, loadCachedResponse } from './data-list-requests-mutations.js';
 import { loadStream } from './data-list-streaming.js';
 
 /** Tells whether the source is a stream (observable or async iterable). */
@@ -24,7 +24,7 @@ function loadResult(host: DataListHost, run: RequestRun): unknown {
   if (run.provider) {
     const provider = source as WarDataListProvider;
     result = host.cacheStore
-      ? getCached(host, run, provider, request)
+      ? loadCachedResponse(host, run, provider, request)
       : typeof provider === 'function'
         ? provider(request)
         : provider.getData(request);
@@ -49,7 +49,7 @@ function applyAcceptResult(host: DataListHost, run: RequestRun, result: unknown,
   if (run.provider) {
     const response = validateResponse(host, result, request.count);
     host.total = response.total;
-    if (getDecideMode(host, response, run)) return true;
+    if (applyAutoMode(host, response, run)) return true;
     host.nextCursor = response.nextCursor;
     host.hasMore = response.hasMore;
     if (run.append) applyAcceptMore(host, response, request);

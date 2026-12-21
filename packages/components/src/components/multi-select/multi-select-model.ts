@@ -26,7 +26,7 @@ export function createModel(host: MultiSelectHost): MultiValueModel<unknown> {
     Object.keys(host.groupLimits).length > 0 ||
     host.selectedSort !== 'insertion'
       ? {
-          beforeChange: (change: { value: readonly unknown[]; previousValue: readonly unknown[]; reason: string }) => getVetChange(host, change),
+          beforeChange: (change: { value: readonly unknown[]; previousValue: readonly unknown[]; reason: string }) => resolveChange(host, change),
         }
       : {}),
     ...((host.isOptionEqual ?? host.valueEquals)
@@ -40,7 +40,7 @@ export function createModel(host: MultiSelectHost): MultiValueModel<unknown> {
 }
 
 /** Applies the group limits, the user hook and the sort order to a pending change. */
-function getVetChange(
+function resolveChange(
   host: MultiSelectHost,
   change: { value: readonly unknown[]; previousValue: readonly unknown[]; reason: string },
 ) {

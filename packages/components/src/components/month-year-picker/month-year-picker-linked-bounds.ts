@@ -197,7 +197,7 @@ export function _getCompiledBlackouts(
   return host._compiledBlackouts;
 }
 /** Executes _evalYearCallback for WarMonthYearPicker. */
-export function getEvalYearCallback(
+export function resolveYearCallback(
   host: MonthYearPickerHost,
   year: number,
 ): { disabled: boolean; reason?: string } {

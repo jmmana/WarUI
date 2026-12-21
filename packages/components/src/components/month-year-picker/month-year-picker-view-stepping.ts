@@ -8,7 +8,7 @@ import {
 } from './month-year-picker-model.js';
 import { _syncInputTextFromValue } from './month-year-picker-linked-bounds.js';
 import { _resolveConstraintBounds, _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
-import { _getAllowedModes, getWritePersistedMode, _computePageStart, _defaultViewForMode, _isControlledValue } from './month-year-picker-mode-storage.js';
+import { _getAllowedModes, setPersistedMode, _computePageStart, _defaultViewForMode, _isControlledValue } from './month-year-picker-mode-storage.js';
 
 /** Applies modeSwitchValueStrategy to the current value after a mode change. */
 function applyModeSwitchStrategy(host: MonthYearPickerHost, nextMode: WarMonthYearPickerMode): void {
@@ -23,7 +23,7 @@ function applyModeSwitchStrategy(host: MonthYearPickerHost, nextMode: WarMonthYe
         host.rangeEndInclusive,
       );
       if (converted && !_isDisabledPeriod(host, converted)) {
-        getCommitSelection(host, converted, false);
+        applyPeriodSelection(host, converted, false);
       } else {
         // Converting to a disabled period clears the value (F24)
         host.clear();
@@ -82,7 +82,7 @@ export function _applyModeTransition(
   }
 
   if (source !== 'prop') {
-    getWritePersistedMode(host, nextMode);
+    setPersistedMode(host, nextMode);
   }
 
   host._emit('war-mode-change', {
@@ -97,7 +97,7 @@ export function _applyModeTransition(
   return true;
 }
 /** Executes _commitSelection for WarMonthYearPicker. */
-export function getCommitSelection(
+export function applyPeriodSelection(
   host: MonthYearPickerHost,
   nextValue: WarMonthYearPickerValue,
   closeAfter: boolean,

@@ -1,6 +1,6 @@
 import { mypResolveFastNavStep, mypResolveNavStep } from './month-year-picker-nav.js';
 import type { MonthYearPickerHost } from './month-year-picker-host.js';
-import { getFindNextEnabledYear } from './month-year-picker-nav-announce.js';
+import { resolveNextEnabledYear } from './month-year-picker-nav-announce.js';
 
 /** Works out the navigation steps, target years and disabled state of the header buttons for the current view. */
 export function resolveHeaderNav(host: MonthYearPickerHost, panelCount: number) {
@@ -20,10 +20,10 @@ export function resolveHeaderNav(host: MonthYearPickerHost, panelCount: number) 
 /** Computes prev target year for resolveHeaderNav. */
 function computePrevTargetYear(host: MonthYearPickerHost, stepYears: number, panelCount: number, fastYears: number) {
   const prevTargetYear = host._internalView === 'month'
-    ? getFindNextEnabledYear(host, host.viewYear, -1, stepYears)
+    ? resolveNextEnabledYear(host, host.viewYear, -1, stepYears)
     : null;
   const nextTargetYear = host._internalView === 'month'
-    ? getFindNextEnabledYear(host, host.viewYear, 1, stepYears)
+    ? resolveNextEnabledYear(host, host.viewYear, 1, stepYears)
     : null;
 
   const prevDisabled = host._internalView === 'month'

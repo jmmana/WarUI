@@ -3,7 +3,7 @@ import type { MultiSelectHost } from './multi-select-host.js';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { multiSelectIsTap } from './ms-mobile.js';
 import { multiSelectAutoScrollSpeed, multiSelectExceededSlop, multiSelectIsInsidePress, multiSelectPointerType, multiSelectSupportsHover, multiSelectTouchTarget } from './ms-pointer.js';
-import { getOptionOnTap, getReplaceSelectionOnAltClick, setRangeOnShiftClick, toggleOnModifierClick } from './multi-select-click-modifiers.js';
+import { handleOptionTap, applyAltClickReplace, setRangeOnShiftClick, toggleOnModifierClick } from './multi-select-click-modifiers.js';
 import { setOpen } from './multi-select-open-state.js';
 import { renderTo } from './multi-select-virtual-scroll.js';
 
@@ -95,7 +95,7 @@ export function handleOptionClick(host: MultiSelectHost, event: MouseEvent, opti
   const committed = host.optionModel.committedOf(option);
   const selected = host.model.has(committed);
   if (event.altKey) {
-    getReplaceSelectionOnAltClick(host, option, index, committed);
+    applyAltClickReplace(host, option, index, committed);
     return;
   }
   if (event.shiftKey && host.rangeAnchor >= 0) {
@@ -111,7 +111,7 @@ export function handleOptionClick(host: MultiSelectHost, event: MouseEvent, opti
     host.longPressSelect &&
     !host.selectionMode
   ) {
-    getOptionOnTap(host, option, committed);
+    handleOptionTap(host, option, committed);
     return;
   }
   if (!pointerAllowed(host, option, 'click', !selected)) return;

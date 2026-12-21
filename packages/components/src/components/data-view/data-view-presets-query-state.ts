@@ -33,7 +33,7 @@ export function applyPreset(host: DataViewHost, id: string): boolean {
   return true;
 }
 /** Executes renamePreset for WarDataView. */
-export async function getRenamePreset(
+export async function applyPresetRename(
   host: DataViewHost,
   id: string,
   name: string,

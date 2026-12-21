@@ -2,7 +2,7 @@ import { createYearValue } from './month-year-picker-model.js';
 import { mypFormatLocaleNumber, formatLocaleYearRange } from './month-year-picker-views.js';
 import type { GridCellItem } from './month-year-picker-types.js';
 import type { MonthYearPickerHost } from './month-year-picker-host.js';
-import { getEvalYearCallback } from './month-year-picker-linked-bounds.js';
+import { resolveYearCallback } from './month-year-picker-linked-bounds.js';
 import { _isYearDerivedDisabled } from './month-year-picker-validity.js';
 import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
 import { _isSpanPartial } from './month-year-picker-cell-focus.js';
@@ -170,7 +170,7 @@ function applyBuildYearView(perPage: number, host: MonthYearPickerHost, selYear:
     const val = createYearValue(yr, host.rangeEndInclusive)!;
     const canNavYr = host._canNavigateToYear(yr);
     if (host.hideOutOfRange && !canNavYr) continue;
-    const cbYr = getEvalYearCallback(host, yr);
+    const cbYr = resolveYearCallback(host, yr);
     const derivedDis = _isYearDerivedDisabled(host, yr);
     const isYearDis = cbYr.disabled ||
       derivedDis ||

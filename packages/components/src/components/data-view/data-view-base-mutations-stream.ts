@@ -2,8 +2,8 @@ import { pendingMutations } from './data-view-remote-mutations.js';
 import type { WarDataViewKey, WarDataViewMutation, WarDataViewError, WarDataViewItem } from './types.js';
 import { getDataViewHost } from './data-view-host.js';
 import { settle, writer, createItems, updateItems, closeItems } from './data-view-remote-mutations.js';
-import { insertLocal, getSwapKey } from './data-view-local-mutations.js';
-import { getLocalAdd, getLocalUpdate, getLocalRemove, getUpsertItems } from './data-view-local-mutations.js';
+import { insertLocal, applyKeySwap } from './data-view-local-mutations.js';
+import { applyLocalAdd, applyLocalUpdate, applyLocalRemove, applyItemsUpsert } from './data-view-local-mutations.js';
 import { pauseStream, resumeStream } from './data-view-stream-control.js';
 import { flushStream } from './data-view-stream-control.js';
 import { DataViewRemoteQueryBase } from './data-view-base-remote-query.js';
@@ -57,29 +57,29 @@ export class DataViewMutationsStreamBase extends DataViewRemoteQueryBase {
     item: WarDataViewItem,
     to: WarDataViewKey,
   ): void {
-    getSwapKey(getDataViewHost(this), from, item, to);
+    applyKeySwap(getDataViewHost(this), from, item, to);
   }
 
   protected localAdd(items: WarDataViewItem | WarDataViewItem[]): void {
-    getLocalAdd(getDataViewHost(this), items);
+    applyLocalAdd(getDataViewHost(this), items);
   }
 
   protected localUpdate(
     items: WarDataViewItem | WarDataViewItem[],
     replace = false,
   ): void {
-    getLocalUpdate(getDataViewHost(this), items, replace);
+    applyLocalUpdate(getDataViewHost(this), items, replace);
   }
 
   protected localRemove(
     input:
       WarDataViewKey | WarDataViewItem | (WarDataViewKey | WarDataViewItem)[],
   ): void {
-    getLocalRemove(getDataViewHost(this), input);
+    applyLocalRemove(getDataViewHost(this), input);
   }
 
   upsertItems(items: WarDataViewItem | WarDataViewItem[]): void {
-    getUpsertItems(getDataViewHost(this), items);
+    applyItemsUpsert(getDataViewHost(this), items);
   }
 
   pauseStream(): void {

@@ -8,12 +8,12 @@ import {
 } from './month-year-picker-model.js';
 import type { WarMonthYearPickerValidationResult } from './month-year-picker-constraints-types.js';
 import { _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
-import { _effectiveMinMaxYm, getEvalYearCallback } from './month-year-picker-linked-bounds.js';
+import { _effectiveMinMaxYm, resolveYearCallback } from './month-year-picker-linked-bounds.js';
 import { _isYearDerivedDisabled } from './month-year-picker-validity.js';
-import { getCommitSelection } from './month-year-picker-view-stepping.js';
+import { applyPeriodSelection } from './month-year-picker-view-stepping.js';
 
 /** Executes _reconcileConstraints for WarMonthYearPicker. */
-export function getReconcileConstraints(
+export function syncConstraints(
   host: MonthYearPickerHost,
   fromDependency: boolean,
   fromContext: boolean,
@@ -45,7 +45,7 @@ export function getReconcileConstraints(
       if (target) {
         const shifted = computeShifted(target, host);
         if (shifted) {
-          getCommitSelection(host, shifted, false);
+          applyPeriodSelection(host, shifted, false);
           _scheduleNavAnnouncement(host, `Adjusted to ${shifted.key}`);
           return;
         }
@@ -170,7 +170,7 @@ export function _isDisabledPeriod(
     }).disabled;
   }
   if (candidate.year !== undefined) {
-    if (getEvalYearCallback(host, candidate.year).disabled) return true;
+    if (resolveYearCallback(host, candidate.year).disabled) return true;
     if (_isYearDerivedDisabled(host, candidate.year)) return true;
   }
   if (host.disabledPeriods?.includes(candidate.key)) {

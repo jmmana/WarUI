@@ -1,8 +1,8 @@
 import type { MonthYearPickerHost } from './month-year-picker-host.js';
 import type { PropertyValues } from 'lit';
 import { mypParseYm } from './month-year-picker-constraints.js';
-import { getScheduleAvailabilitySummary } from './month-year-picker-validity.js';
-import { getReconcileConstraints } from './month-year-picker-constraint-reconcile.js';
+import { syncAvailabilitySummary } from './month-year-picker-validity.js';
+import { syncConstraints } from './month-year-picker-constraint-reconcile.js';
 
 /** Reconciles the constraint, validation and open state after a property change. */
 export function syncConstraintProperties(
@@ -39,7 +39,7 @@ export function syncConstraintProperties(
       changed.has('announceAvailability') ||
       (changed.has('open') && host.open))
   ) {
-    getScheduleAvailabilitySummary(host, host.viewYear);
+    syncAvailabilitySummary(host, host.viewYear);
   }
 }
 
@@ -56,7 +56,7 @@ function handleConstraintPropChanged(constraintPropChanged: boolean, changed: Pr
         `[war-month-year-picker] Invalid max string "${host.max}"; ignoring.`
       );
     }
-    getReconcileConstraints(host, 
+    syncConstraints(host, 
       changed.has('linkedMin') || changed.has('linkedMax'),
       changed.has('constraintKey') || changed.has('constraintContext')
     );

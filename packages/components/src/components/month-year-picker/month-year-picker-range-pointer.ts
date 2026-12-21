@@ -4,7 +4,7 @@ import {
   rangePointsEqual,
   rangeValuesEqual,
 } from './month-year-picker-range.js';
-import { getStartNewDraftRange } from './month-year-picker-range-draft.js';
+import { applyNewDraftRange } from './month-year-picker-range-draft.js';
 
 /** Executes _handleRangePointerDown for WarMonthYearPicker. */
 export function _handleRangePointerDown(
@@ -15,7 +15,7 @@ export function _handleRangePointerDown(
   host._dragging = true;
   host._dragMoved = false;
   host._dragOrigin = pt;
-  getStartNewDraftRange(host, pt);
+  applyNewDraftRange(host, pt);
   host._emit('war-range-drag-start', { start: pt });
 }
 /** Executes _handleRangePointerEnter for WarMonthYearPicker. */

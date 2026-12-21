@@ -13,7 +13,7 @@ import {
 import { resolveCellState } from './month-year-picker-cell-state.js';
 import { mypFormatYearMonth } from './month-year-picker-nav.js';
 import { formatLocaleMonth } from './month-year-picker-views.js';
-import { _effectiveMinMaxYm, _getCompiledBlackouts, getEvalYearCallback } from './month-year-picker-linked-bounds.js';
+import { _effectiveMinMaxYm, _getCompiledBlackouts, resolveYearCallback } from './month-year-picker-linked-bounds.js';
 
 /** Executes getPeriodState for WarMonthYearPicker. */
 export function getPeriodState(
@@ -155,7 +155,7 @@ function computeRoReason(host: MonthYearPickerHost, bounds: { minYm: { year: num
 
 /** Computes year cb for getPeriodState. */
 function computeYearCb(host: MonthYearPickerHost, year: number, disabled: boolean, reasons: WarMonthYearPickerConstraintReason[], month: number, lt: WarMonthYearPickerLocaleText | null, isBlackout: boolean, isOutOfRange: boolean, bounds: { minYm: { year: number; month: number; } | null; maxYm: { year: number; month: number; } | null; minSource: "min" | "past" | "linked" | null; maxSource: "max" | "future" | "linked" | null; linkedMinLabel: string | null; linkedMaxLabel: string | null; inverted: boolean; }, key: string) {
-  const yearCb = getEvalYearCallback(host, year);
+  const yearCb = resolveYearCallback(host, year);
   if (yearCb.disabled) {
     disabled = true;
     reasons.push({

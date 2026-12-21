@@ -72,7 +72,7 @@ export function getPersistedMode(
   return null;
 }
 /** Executes _writePersistedMode for WarMonthYearPicker. */
-export function getWritePersistedMode(
+export function setPersistedMode(
   host: MonthYearPickerHost,
   mode: WarMonthYearPickerMode,
 ): void {

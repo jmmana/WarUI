@@ -198,7 +198,7 @@ export function updateResults(host: MultiSelectHost, anchorFrom: { labels: strin
 }
 
 /** Builds the live-region message for the current state. */
-export function getComposeAnnouncement(host: MultiSelectHost) {
+export function createAnnouncement(host: MultiSelectHost) {
   const message = host.bulkMessage
     ? host.bulkMessage
     : host.offline

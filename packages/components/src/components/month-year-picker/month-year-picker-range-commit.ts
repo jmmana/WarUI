@@ -44,11 +44,11 @@ export function setRange(
     });
     return false;
   }
-  getCommitRange(host, snapped, check.disabledInSpan);
+  applyPeriodRange(host, snapped, check.disabledInSpan);
   return true;
 }
 /** Executes commitOpenRange for WarMonthYearPicker. */
-export function getCommitOpenRange(
+export function applyOpenRange(
   host: MonthYearPickerHost,
   side: 'end' | 'start' | 'both' = 'end',
 ): boolean {
@@ -71,7 +71,7 @@ export function getCommitOpenRange(
     });
     return false;
   }
-  getCommitRange(host, candidate, check.disabledInSpan);
+  applyPeriodRange(host, candidate, check.disabledInSpan);
   return true;
 }
 /** Executes focusEndpoint for WarMonthYearPicker. */
@@ -116,7 +116,7 @@ export function applyPreset(
   return ok;
 }
 /** Executes _commitRange for WarMonthYearPicker. */
-export function getCommitRange(
+export function applyPeriodRange(
   host: MonthYearPickerHost,
   range: WarMonthYearPickerRangeValue,
   disabledInSpan?: WarMonthYearPickerRangePoint[],

@@ -16,7 +16,7 @@ import type {
   WarMonthYearPickerNavKind,
   WarMonthYearPickerNavDirection,
 } from './month-year-picker-nav.js';
-import { getGoTo, updateGoToToday, updateScrollToValue, getNavigateTo } from './month-year-picker-paging.js';
+import { applyGoTo, updateGoToToday, updateScrollToValue, applyNavigateTo } from './month-year-picker-paging.js';
 import { focusCell } from './month-year-picker-paging.js';
 import { validity } from './month-year-picker-validity.js';
 import type { WarMonthYearPickerMultiValidity } from './month-year-picker-multi.js';
@@ -128,7 +128,7 @@ export abstract class MonthYearPickerApiBase extends MonthYearPickerConstraintsB
     month: number;
     clamped: boolean;
   } {
-    return getGoTo(getMonthYearPickerHost(this), target);
+    return applyGoTo(getMonthYearPickerHost(this), target);
   }
 
   /** Navigates to the page containing today (and optionally selects today when todayButtonMode='select'). */
@@ -146,7 +146,7 @@ export abstract class MonthYearPickerApiBase extends MonthYearPickerConstraintsB
     year: number;
     month?: number;
   }): Promise<{ year: number; month?: number; clamped: boolean }> {
-    return getNavigateTo(getMonthYearPickerHost(this), target);
+    return applyNavigateTo(getMonthYearPickerHost(this), target);
   }
 
   /** Focuses a cell by index in the current grid and emits war-focus-change. */

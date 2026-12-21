@@ -19,7 +19,7 @@ export function insertLocal(
   host.localAdd(items);
 }
 /** Executes swapKey for WarDataView. */
-export function getSwapKey(
+export function applyKeySwap(
   host: DataViewHost,
   from: WarDataViewKey,
   item: WarDataViewItem,
@@ -165,7 +165,7 @@ export function computeColumns(
   );
 }
 /** Executes localAdd for WarDataView. */
-export function getLocalAdd(
+export function applyLocalAdd(
   host: DataViewHost,
   items: WarDataViewItem | WarDataViewItem[],
 ): void {
@@ -188,7 +188,7 @@ export function getLocalAdd(
   commitItems(host, rows, { added, updated: [], removed: [] });
 }
 /** Executes localUpdate for WarDataView. */
-export function getLocalUpdate(
+export function applyLocalUpdate(
   host: DataViewHost,
   items: WarDataViewItem | WarDataViewItem[],
   replace = false,
@@ -208,7 +208,7 @@ export function getLocalUpdate(
   commitItems(host, rows, { added: [], updated, removed: [] });
 }
 /** Executes localRemove for WarDataView. */
-export function getLocalRemove(
+export function applyLocalRemove(
   host: DataViewHost,
   input:
     WarDataViewKey | WarDataViewItem | (WarDataViewKey | WarDataViewItem)[],
@@ -228,7 +228,7 @@ export function getLocalRemove(
   );
 }
 /** Executes upsertItems for WarDataView. */
-export function getUpsertItems(
+export function applyItemsUpsert(
   host: DataViewHost,
   items: WarDataViewItem | WarDataViewItem[],
 ): void {

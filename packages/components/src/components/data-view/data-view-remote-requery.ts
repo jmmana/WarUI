@@ -172,7 +172,7 @@ function computeOperators(host: DataViewHost, expression: WarDataViewFilterExpre
 }
 
 /** Executes accept for WarDataView. */
-export function getAccept(
+export function applyAcceptedRows(
   host: DataViewHost,
   rows: WarDataViewItem[],
   reason: string,
@@ -262,7 +262,7 @@ export function callProvider(
   });
 }
 /** Executes requery for WarDataView. */
-export function getRequery(
+export function loadRequery(
   host: DataViewHost,
   reason: WarDataViewLoadReason,
   delay = 0,

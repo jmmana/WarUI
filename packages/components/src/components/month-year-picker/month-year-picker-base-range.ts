@@ -5,7 +5,7 @@ import type {
   WarMonthYearPickerRangePoint,
   WarMonthYearPickerRangeEndpoint,
 } from './month-year-picker-range.js';
-import { setRange, getCommitOpenRange, focusEndpoint, applyPreset, _setHoverPoint, _computePreviewRange } from './month-year-picker-range-commit.js';
+import { setRange, applyOpenRange, focusEndpoint, applyPreset, _setHoverPoint, _computePreviewRange } from './month-year-picker-range-commit.js';
 import { _handleRangeCellPick } from './month-year-picker-range-draft.js';
 import { _handlePanelNav, _handleRangeGridKeyDown, _handleRangeInputCommit } from './month-year-picker-range-keyboard-input.js';
 import { _handleRangePointerDown } from './month-year-picker-range-pointer.js';
@@ -52,7 +52,7 @@ export abstract class MonthYearPickerRangeBase extends MonthYearPickerMultiBase 
 
   /** Commits an open-ended, open-start, or fully unbounded range when permitted. */
   commitOpenRange(side: 'end' | 'start' | 'both' = 'end'): boolean {
-    return getCommitOpenRange(getMonthYearPickerHost(this), side);
+    return applyOpenRange(getMonthYearPickerHost(this), side);
   }
 
   /** Moves keyboard focus to the start or end cell of the current range. */

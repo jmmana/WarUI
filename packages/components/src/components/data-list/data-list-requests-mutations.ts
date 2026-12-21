@@ -26,7 +26,7 @@ export function clientCount(host: DataListHost): number {
 }
 
 /** Executes decideMode for WarDataList. */
-export function getDecideMode(host: DataListHost, response: WarDataListResponse, run: RequestRun): boolean {
+export function applyAutoMode(host: DataListHost, response: WarDataListResponse, run: RequestRun): boolean {
   if (host.mode !== 'auto' || host.modeSettled) return false;
   host.modeSettled = true;
   const client =
@@ -61,7 +61,7 @@ export function applyAccept(host: DataListHost, value: unknown): void {
 }
 
 /** Executes cached for WarDataList. */
-export async function getCached(host: DataListHost, run: RequestRun, provider: WarDataListProvider, request: WarDataListRequest,): Promise<WarDataListResponse> {
+export async function loadCachedResponse(host: DataListHost, run: RequestRun, provider: WarDataListProvider, request: WarDataListRequest,): Promise<WarDataListResponse> {
   const store = host.cacheStore!;
   const result = await store.get(provider, request);
   if (result.status !== 'miss')
@@ -133,7 +133,7 @@ function applyOptimisticMutation(host: DataListHost, mutation: WarDataListMutati
 }
 
 /** Reverts an optimistic mutation after its commit failed. */
-function getRollbackMutation(
+function applyMutationRollback(
   host: DataListHost,
   mutation: WarDataListMutation,
   index: number,
@@ -188,7 +188,7 @@ export async function handleRunMutation(host: DataListHost, mutation: WarDataLis
     } else host.requestUpdate();
     return settleMutation(host, { status: 'committed', type, key });
   } catch (error) {
-    return getRollbackMutation(host, mutation, index, before, wasSelected, error);
+    return applyMutationRollback(host, mutation, index, before, wasSelected, error);
   }
 }
 

@@ -108,7 +108,7 @@ function handleSettleHandler(
 /** Executes offerUndo for WarButtonGroup. */
 export function openUndoOffer(host: ButtonGroupHost, button: HTMLElement): void {
   if (!button.hasAttribute('undo')) return;
-  getExpireUndo(host, 'replaced');
+  handleUndoExpire(host, 'replaced');
   const message =
     button.getAttribute('undo')?.trim() ||
     getT(host, 'undoDone', { label: host.text(button) });
@@ -120,12 +120,12 @@ export function openUndoOffer(host: ButtonGroupHost, button: HTMLElement): void 
 export function openUndo(host: ButtonGroupHost): void {
   getActiveClock(host).clearTimeout(host.undoTimer);
   host.undoTimer = getActiveClock(host).setTimeout(
-    () => getExpireUndo(host, 'timeout'),
+    () => handleUndoExpire(host, 'timeout'),
     host.undoDuration,
   );
 }
 /** Executes expireUndo for WarButtonGroup. */
-export function getExpireUndo(
+export function handleUndoExpire(
   host: ButtonGroupHost,
   reason: 'timeout' | 'replaced' | 'dismissed',
 ): void {
@@ -150,7 +150,7 @@ export function handleUndoKey(host: ButtonGroupHost, event: KeyboardEvent): void
   event.preventDefault();
   event.stopPropagation();
   const { button } = host.undoing;
-  getExpireUndo(host, 'dismissed');
+  handleUndoExpire(host, 'dismissed');
   focusButton(host, button);
 }
 /** Executes startRepeat for WarButtonGroup. */

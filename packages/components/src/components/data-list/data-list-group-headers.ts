@@ -47,7 +47,7 @@ export function headerId(host: DataListHost, group: WarDataListGroup): string {
 type HeaderContent = WarDataListTemplateResult | string | undefined;
 
 /** Runs a user header callback and warns when it throws. */
-function getCallHeaderHook(host: DataListHost, name: string, run: () => HeaderContent): HeaderContent {
+function resolveHeaderHook(host: DataListHost, name: string, run: () => HeaderContent): HeaderContent {
   try {
     return run();
   } catch (error) {
@@ -98,12 +98,12 @@ export function renderGroupHeader(host: DataListHost, group: WarDataListGroup, c
     level: group.level,
   };
   const custom = host.groupHeaderTemplate
-    ? getCallHeaderHook(host, 'groupHeaderTemplate', () =>
+    ? resolveHeaderHook(host, 'groupHeaderTemplate', () =>
         host.groupHeaderTemplate!(context),
       )
     : undefined;
   const summary = host.groupSummary
-    ? getCallHeaderHook(host, 'groupSummary', () =>
+    ? resolveHeaderHook(host, 'groupSummary', () =>
         host.groupSummary!({ ...context, items: getGroupItemsOf(host, group) }),
       )
     : undefined;

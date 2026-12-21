@@ -1,7 +1,7 @@
 import { setLoadState, key, getItemByKey } from './data-view-masonry-strip-index.js';
 import type { WarDataViewLoadState, WarDataViewItem, WarDataViewKey, WarDataViewQuery, WarDataViewProvider, WarDataViewError, WarDataViewCallback } from './types.js';
 import { getDataViewHost } from './data-view-host.js';
-import { visible, getAccept, invalidateCache, remoteQuery } from './data-view-remote-requery.js';
+import { visible, applyAcceptedRows, invalidateCache, remoteQuery } from './data-view-remote-requery.js';
 import { willUpdate } from './data-view-will-update.js';
 import type { PropertyValues } from 'lit';
 import { handleRequest, openSrc, fail, cancel, detachSource, notifyChanged, setItemField, batchUpdates } from './data-view-remote-mutations.js';
@@ -30,7 +30,7 @@ export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
   }
 
   protected accept(rows: WarDataViewItem[], reason: string): void {
-    getAccept(getDataViewHost(this), rows, reason);
+    applyAcceptedRows(getDataViewHost(this), rows, reason);
   }
 
   protected override willUpdate(changes: PropertyValues<WarDataView>): void {

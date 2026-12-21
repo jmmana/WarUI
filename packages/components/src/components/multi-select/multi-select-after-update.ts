@@ -52,7 +52,7 @@ export function restorePersistedOnce(host: MultiSelectHost, changed: PropertyVal
 }
 
 /** Mirrors the open, focused and validity state onto host attributes. */
-export function getReflectStateAttributes(host: MultiSelectHost) {
+export function syncSelectAttributes(host: MultiSelectHost) {
   host.toggleAttribute('data-mobile', host.mobileNow);
   host.style.setProperty(
     '--war-ms-panel-duration',

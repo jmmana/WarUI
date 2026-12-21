@@ -1,7 +1,7 @@
 import { getActiveMultiList, _workingMultiList, _lockedKeys, _isMultiItemLocked, _isMultiItemDateDisabled } from './month-year-picker-multi-list.js';
 import { getMonthYearPickerHost } from './month-year-picker-host.js';
 import type { WarMonthYearPickerMultiValueItem, WarMonthYearPickerMultiApiOptions, WarMonthYearPickerMultiValueInput, WarMonthYearPickerMultiApiResult, WarMonthYearPickerMultiPeriodShortcut } from './month-year-picker-multi.js';
-import { getSelection, serializeSelection, updateForm, setValues, getDeselectValues, toggleValues, closeSelection, _visibleMultiItems } from './month-year-picker-multi-selection-api.js';
+import { getSelection, serializeSelection, updateForm, setValues, applyDeselectValues, toggleValues, closeSelection, _visibleMultiItems } from './month-year-picker-multi-selection-api.js';
 import { setAll, applyDraft, cancelDraft, jumpToNextSelectedYear, applyMultiPreset } from './month-year-picker-multi-draft.js';
 import { _togglePeriodShortcut, _handleMultiCellClick, _handleChipDismiss } from './month-year-picker-multi-cell-actions.js';
 import { _handleMultiGridKeyDown } from './month-year-picker-multi-keyboard-render.js';
@@ -62,7 +62,7 @@ export abstract class MonthYearPickerMultiBase extends MonthYearPickerApiBase {
     inputs: WarMonthYearPickerMultiValueInput[],
     options: WarMonthYearPickerMultiApiOptions = {},
   ): WarMonthYearPickerMultiApiResult {
-    return getDeselectValues(getMonthYearPickerHost(this), inputs, options);
+    return applyDeselectValues(getMonthYearPickerHost(this), inputs, options);
   }
 
   /** Programmatically toggles items in multiple mode. */

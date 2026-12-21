@@ -2,7 +2,7 @@ import { _emit } from './month-year-picker-linked-bounds.js';
 import { getMonthYearPickerHost } from './month-year-picker-host.js';
 import type { WarMonthYearPickerPeriodState, WarMonthYearPickerValidationResult } from './month-year-picker-constraints.js';
 import { getPeriodState } from './month-year-picker-period-state.js';
-import { validate, checkValidity, emitValidity, retryAvailability, getTriggerAvailabilityLoad } from './month-year-picker-validity.js';
+import { validate, checkValidity, emitValidity, retryAvailability, loadYearAvailability } from './month-year-picker-validity.js';
 import { MonthYearPickerLifecycleBase } from './month-year-picker-base-lifecycle.js';
 
 /** Holds the emitting, linked bounds, blackout, validation and availability handling of the month-year picker. */
@@ -39,6 +39,6 @@ export abstract class MonthYearPickerConstraintsBase extends MonthYearPickerLife
   }
 
   protected async _triggerAvailabilityLoad(year: number): Promise<void> {
-    return getTriggerAvailabilityLoad(getMonthYearPickerHost(this), year);
+    return loadYearAvailability(getMonthYearPickerHost(this), year);
   }
 }

@@ -14,10 +14,10 @@ import { _resolvedDir, _scheduleNavAnnouncement } from './month-year-picker-nav-
 import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
 import { _focusCell } from './month-year-picker-cell-focus.js';
 import { _computePageStart } from './month-year-picker-mode-storage.js';
-import { getCommitSelection } from './month-year-picker-view-stepping.js';
+import { applyPeriodSelection } from './month-year-picker-view-stepping.js';
 
 /** Executes goTo for WarMonthYearPicker. */
-export function getGoTo(
+export function applyGoTo(
   host: MonthYearPickerHost,
   target: Date | string | { year: number; month?: number },
 ): { year: number; month: number; clamped: boolean } {
@@ -119,7 +119,7 @@ export function updateGoToToday(host: MonthYearPickerHost): boolean {
   if (host.todayButtonMode === 'select') {
     const current = host._activeValue();
     if (!current || current.key !== candidate.key) {
-      getCommitSelection(host, candidate, true);
+      applyPeriodSelection(host, candidate, true);
     }
   }
 
@@ -226,7 +226,7 @@ export function _handleGridTouchEnd(
   host.navigate(nextDir, 'gesture');
 }
 /** Executes navigateTo for WarMonthYearPicker. */
-export function getNavigateTo(
+export function applyNavigateTo(
   host: MonthYearPickerHost,
   target: { year: number; month?: number },
 ): Promise<{ year: number; month?: number; clamped: boolean }> {

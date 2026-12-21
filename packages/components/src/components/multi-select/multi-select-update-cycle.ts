@@ -2,8 +2,8 @@ import { emitVirtualRange } from '../../functions/events/emit-virtual-range.js';
 import type { MultiSelectHost } from './multi-select-host.js';
 import type { WarMultiSelect } from './war-multi-select.js';
 import type { PropertyValues } from 'lit';
-import { announceActiveOption, fireReadyOnFirstUpdate, getReflectStateAttributes, restorePersistedOnce, restoreRovingFocus, syncFormValidity } from './multi-select-after-update.js';
-import { captureScrollAnchor, getComposeAnnouncement, loadLocaleMessages, createOptionModel, updateResults, shouldRebuildOptions, syncDataSource, syncModelRules, syncOptionSources, syncValueFromProperty, updateSearchEngine } from './multi-select-before-update.js';
+import { announceActiveOption, fireReadyOnFirstUpdate, syncSelectAttributes, restorePersistedOnce, restoreRovingFocus, syncFormValidity } from './multi-select-after-update.js';
+import { captureScrollAnchor, createAnnouncement, loadLocaleMessages, createOptionModel, updateResults, shouldRebuildOptions, syncDataSource, syncModelRules, syncOptionSources, syncValueFromProperty, updateSearchEngine } from './multi-select-before-update.js';
 
 /** Executes updated for WarMultiSelect. */
 export function updated(host: MultiSelectHost, changed: PropertyValues<WarMultiSelect>): void {
@@ -14,7 +14,7 @@ export function updated(host: MultiSelectHost, changed: PropertyValues<WarMultiS
   else host.style.removeProperty('--war-ms-tag-max');
   host.storeCache?.notify();
   restorePersistedOnce(host, changed);
-  getReflectStateAttributes(host);
+  syncSelectAttributes(host);
   restoreRovingFocus(host);
   emitVirtualRange(host, () => host.axis());
   syncFormValidity(host, changed);
@@ -32,7 +32,7 @@ export function willUpdate(host: MultiSelectHost, changed: PropertyValues<WarMul
   syncModelRules(host, changed, rebuild);
   syncValueFromProperty(host, changed);
   updateResults(host, anchorFrom);
-  getComposeAnnouncement(host);
+  createAnnouncement(host);
 }
 
 export * from './multi-select-after-update.js';

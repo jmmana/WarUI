@@ -17,7 +17,7 @@ import { _syncInputTextFromValue } from './month-year-picker-linked-bounds.js';
 import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
 import { _syncFocusToSelected } from './month-year-picker-cell-focus.js';
 import { _getAllowedModes, _computePageStart, _defaultViewForMode, _isControlledValue } from './month-year-picker-mode-storage.js';
-import { _applyModeTransition, getCommitSelection } from './month-year-picker-view-stepping.js';
+import { _applyModeTransition, applyPeriodSelection } from './month-year-picker-view-stepping.js';
 
 /** Executes selectPeriod for WarMonthYearPicker. */
 export function setPeriod(
@@ -48,7 +48,7 @@ export function setPeriod(
   if (_isDisabledPeriod(host, res.value)) {
     return false;
   }
-  getCommitSelection(host, res.value, false);
+  applyPeriodSelection(host, res.value, false);
   return true;
 }
 /** Executes stepPeriod for WarMonthYearPicker. */
@@ -65,7 +65,7 @@ export function updateStepPeriod(host: MonthYearPickerHost, delta: number): bool
   if (!next || _isDisabledPeriod(host, next)) {
     return false;
   }
-  getCommitSelection(host, next, false);
+  applyPeriodSelection(host, next, false);
   return true;
 }
 /** Executes show for WarMonthYearPicker. */

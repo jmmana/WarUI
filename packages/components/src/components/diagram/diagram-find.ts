@@ -5,7 +5,7 @@ import { nodeLabel } from './diagram-constants.js';
 import type { DiagramHost } from './diagram-host.js';
 
 /** Executes stepMatch for WarDiagram. */
-export function getStepMatch(host: DiagramHost, direction: 1 | -1): boolean {
+export function applyStepMatch(host: DiagramHost, direction: 1 | -1): boolean {
   const next = stepDiagramMatch(
     host.findIndex,
     host.findIds.length,
@@ -55,7 +55,7 @@ export function handleFindKeyDown(host: DiagramHost, event: KeyboardEvent): void
     clearTimeout(host.findTimer);
     const input = event.target as HTMLInputElement;
     if (input.value !== host.findQuery) host.find(input.value);
-    else getStepMatch(host, event.shiftKey ? -1 : 1);
+    else applyStepMatch(host, event.shiftKey ? -1 : 1);
   }
 }
 
@@ -67,7 +67,7 @@ export function handleFrameKeyDown(host: DiagramHost, event: KeyboardEvent): voi
     host.openFind();
   } else if (event.key === 'F3') {
     event.preventDefault();
-    getStepMatch(host, event.shiftKey ? -1 : 1);
+    applyStepMatch(host, event.shiftKey ? -1 : 1);
   }
 }
 
@@ -124,7 +124,7 @@ export function navigateForward(host: DiagramHost): boolean {
 }
 
 /** Executes find for WarDiagram. */
-export function getSrc(host: DiagramHost, query: string): string[] {
+export function applyDiagramFind(host: DiagramHost, query: string): string[] {
   host.findQuery = query.slice(0, 500);
   host.findIds = findDiagramElements(
     host.model.nodes,
@@ -147,13 +147,13 @@ export function getSrc(host: DiagramHost, query: string): string[] {
 }
 
 /** Executes findNext for WarDiagram. */
-export function getNext(host: DiagramHost): boolean {
-  return getStepMatch(host, 1);
+export function applyDiagramFindNext(host: DiagramHost): boolean {
+  return applyStepMatch(host, 1);
 }
 
 /** Executes findPrevious for WarDiagram. */
-export function getPrevious(host: DiagramHost): boolean {
-  return getStepMatch(host, -1);
+export function applyDiagramFindPrevious(host: DiagramHost): boolean {
+  return applyStepMatch(host, -1);
 }
 
 /** Executes clearHighlights for WarDiagram. */

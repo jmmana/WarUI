@@ -80,7 +80,7 @@ export function retryAvailability(host: MonthYearPickerHost): Promise<void> {
   return host._triggerAvailabilityLoad(host.viewYear);
 }
 /** Executes _triggerAvailabilityLoad for WarMonthYearPicker. */
-export async function getTriggerAvailabilityLoad(
+export async function loadYearAvailability(
   host: MonthYearPickerHost,
   year: number,
 ): Promise<void> {
@@ -150,7 +150,7 @@ function computeMap(result: number[] | Record<number, string | boolean>, host: M
 }
 
 /** Executes _scheduleAvailabilitySummary for WarMonthYearPicker. */
-export function getScheduleAvailabilitySummary(
+export function syncAvailabilitySummary(
   host: MonthYearPickerHost,
   year: number,
 ): void {

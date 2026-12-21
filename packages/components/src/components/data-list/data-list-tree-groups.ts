@@ -36,7 +36,7 @@ function createTreeRoots(host: DataListHost, source: WarDataListItem[]): WarData
 }
 
 /** Filters the tree by the active query and expands matching ancestors. */
-function getFilterTreeByQuery(host: DataListHost, roots: WarDataListTreeNode[], expanded: Set<WarDataListKey>) {
+function applyTreeQueryFilter(host: DataListHost, roots: WarDataListTreeNode[], expanded: Set<WarDataListKey>) {
   const everything: unknown[] = [];
   const collect = (list: WarDataListTreeNode[]) =>
     list.forEach((node) => {
@@ -72,7 +72,7 @@ export function getTreeItems(host: DataListHost, base: WarDataListItem[]): WarDa
       host.expandedNodes.add(key);
   }
   host.matchedKeys = new Set();
-  if (filtered) ({ roots, expanded } = getFilterTreeByQuery(host, roots, expanded));
+  if (filtered) ({ roots, expanded } = applyTreeQueryFilter(host, roots, expanded));
   host.treeRoots = roots;
   const visible = flattenTree(roots, expanded);
   host.treeIndex = new Map(visible.map((node) => [node.key, node]));

@@ -15,7 +15,7 @@ import {
 import { normalizeMultiList, multiItemKey } from './month-year-picker-multi.js';
 import { _syncInputTextFromValue } from './month-year-picker-linked-bounds.js';
 import { _checkMultiMinMaxWarning, _orderMultiList } from './month-year-picker-multi-list.js';
-import { getCommitSelection } from './month-year-picker-view-stepping.js';
+import { applyPeriodSelection } from './month-year-picker-view-stepping.js';
 import { _checkSpanConfigWarning, _validateRangeCandidate, _syncRangeInputsFromValue } from './month-year-picker-range-state.js';
 
 /** Syncs the range end, fiscal, span and single selection state after a property change. */
@@ -62,7 +62,7 @@ function handleHasForSyncRangeSpanProperties(changed: PropertyValues, host: Mont
             host.rangeEndInclusive
           );
         if (singleVal) {
-          getCommitSelection(host, singleVal, false);
+          applyPeriodSelection(host, singleVal, false);
         }
       }
     }

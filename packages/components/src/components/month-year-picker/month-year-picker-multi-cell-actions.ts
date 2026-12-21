@@ -7,7 +7,7 @@ import {
   indexToMultiItem,
 } from './month-year-picker-multi.js';
 import { clampMonth } from './month-year-picker-model.js';
-import { getCommitMultiList } from './month-year-picker-multi-list.js';
+import { applyMultiList } from './month-year-picker-multi-list.js';
 
 /** Executes _togglePeriodShortcut for WarMonthYearPicker. */
 export function _togglePeriodShortcut(
@@ -22,7 +22,7 @@ export function _togglePeriodShortcut(
   const removed = current.filter(
     (i) => !nextKeys.has(multiItemKey(i, host.granularity)),
   );
-  if (getCommitMultiList(host, next, 'bulk')) {
+  if (applyMultiList(host, next, 'bulk')) {
     host._emit('war-bulk-change', {
       action: 'period-shortcut',
       added,
@@ -101,7 +101,7 @@ function handleModifierSelection(
       next.push(item);
     }
     host._multiAnchor = item;
-    getCommitMultiList(host, next, 'click');
+    applyMultiList(host, next, 'click');
     return true;
   }
   return false;
@@ -125,7 +125,7 @@ function toggleSelectedItem(
   }
   current.splice(existingIdx, 1);
   host._multiAnchor = item;
-  getCommitMultiList(host, current, 'click');
+  applyMultiList(host, current, 'click');
 }
 
 /** Makes room for a new item when the maximum is reached; returns false when blocked. */
@@ -184,7 +184,7 @@ export function _handleMultiCellClick(
 
   current.push(item);
   host._multiAnchor = item;
-  getCommitMultiList(host, current, 'click');
+  applyMultiList(host, current, 'click');
 }
 /** Computes b for _handleMultiCellClick. */
 function computeB(item: WarMonthYearPickerMultiValueItem, host: MonthYearPickerHost, a: number, current: { year: number; month?: number; }[]) {
@@ -205,7 +205,7 @@ function computeB(item: WarMonthYearPickerMultiValueItem, host: MonthYearPickerH
     current.push(pt);
     curKeys.add(pk);
   }
-  getCommitMultiList(host, current, 'click');
+  applyMultiList(host, current, 'click');
 }
 
 /** Executes _handleChipDismiss for WarMonthYearPicker. */
@@ -224,7 +224,7 @@ export function _handleChipDismiss(
   }
   const key = multiItemKey(item, host.granularity);
   const next = current.filter((i) => multiItemKey(i, host.granularity) !== key);
-  if (getCommitMultiList(host, next, 'chip')) {
+  if (applyMultiList(host, next, 'chip')) {
     host._emit('war-chip-remove', { item });
     void host.updateComplete.then(() => {
       const nextBtn =

@@ -5,7 +5,7 @@ import { setOpen } from './multi-select-open-state.js';
 import { pointerAllowed } from './multi-select-pointer.js';
 
 /** Makes the clicked option the only selection (alt click). */
-export function getReplaceSelectionOnAltClick(host: MultiSelectHost, option: OptionItem<unknown>, index: number, committed: unknown) {
+export function applyAltClickReplace(host: MultiSelectHost, option: OptionItem<unknown>, index: number, committed: unknown) {
   if (!pointerAllowed(host, option, 'modifier', true)) return;
   host.labelCache.set(committed, option.label);
   host.model.setValue([committed], { reason: 'select' });
@@ -32,7 +32,7 @@ export function toggleOnModifierClick(host: MultiSelectHost, option: OptionItem<
 }
 
 /** Picks the tapped option and closes the list (touch tap). */
-export function getOptionOnTap(host: MultiSelectHost, option: OptionItem<unknown>, committed: unknown) {
+export function handleOptionTap(host: MultiSelectHost, option: OptionItem<unknown>, committed: unknown) {
   if (!pointerAllowed(host, option, 'tap', true)) return;
   host.labelCache.set(committed, option.label);
   host.model.setValue([committed], { reason: 'select' });

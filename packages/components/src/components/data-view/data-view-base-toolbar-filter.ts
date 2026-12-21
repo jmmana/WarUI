@@ -9,7 +9,7 @@ import type {
 import { getActiveFilters, removeFilter, clearAll } from './data-view-slots-filter-expression.js';
 import { getPresets, loadPresets, setPreset } from './data-view-presets-query-state.js';
 import type { WarDataViewPreset } from './presets.js';
-import { applyPreset, getRenamePreset, closePreset, presetModified, getQueryState, setQueryState } from './data-view-presets-query-state.js';
+import { applyPreset, applyPresetRename, closePreset, presetModified, getQueryState, setQueryState } from './data-view-presets-query-state.js';
 import { getFilters, setFacetValue, resultCount } from './data-view-facets-search-layout.js';
 import type { WarDataViewQueryState } from './querystate.js';
 import type { WarDataViewFacetValue } from './facets.js';
@@ -102,7 +102,7 @@ export class DataViewToolbarFilterBase extends DataViewStateSortBase {
   }
 
   renamePreset(id: string, name: string): Promise<boolean> {
-    return getRenamePreset(getDataViewHost(this), id, name);
+    return applyPresetRename(getDataViewHost(this), id, name);
   }
 
   deletePreset(id: string): Promise<boolean> {
