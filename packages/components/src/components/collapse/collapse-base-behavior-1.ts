@@ -101,6 +101,16 @@ export class CollapseBaseBehavior1 extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     const view = this.ownerDocument.defaultView;
+    this.syncHostListeners(view);
+    this.syncDocumentState();
+    this.disposables.add(() => this.closeConnection(view));
+    getCollapseHost(this).updateEmptyState();
+    this.syncEmptyObserver(view);
+    queueMicrotask(getCollapseHost(this).onHash);
+  }
+
+  /** Adds the host listeners and the text observer, and listens for hash changes. */
+  private syncHostListeners(view: Document['defaultView']): void {
     this.addEventListener('pointerenter', getCollapseHost(this).onPointerEnter);
     this.addEventListener('pointerleave', getCollapseHost(this).onPointerLeave);
     this.addEventListener('focusin', getCollapseHost(this).onFocus);
@@ -117,6 +127,10 @@ export class CollapseBaseBehavior1 extends WarElement {
       });
     }
     view?.addEventListener('hashchange', getCollapseHost(this).onHash);
+  }
+
+  /** Syncs the scoped theme, container and lazy parts, and listens on the document. */
+  private syncDocumentState(): void {
     getCollapseHost(this).syncScopedTheme();
     this.disposables.add(() => getCollapseHost(this).unwatchScopes());
     getCollapseHost(this).observeContainer();
@@ -129,34 +143,39 @@ export class CollapseBaseBehavior1 extends WarElement {
     this.ownerDocument.addEventListener('invalid', getCollapseHost(this).onInvalid, true);
     this.ownerDocument.addEventListener('pointerdown', getCollapseHost(this).onPointerDown);
     this.ownerDocument.addEventListener('pointerup', getCollapseHost(this).onPointerUp);
-    this.disposables.add(() => {
-      this.removeEventListener('pointerenter', getCollapseHost(this).onPointerEnter);
-      this.removeEventListener('pointerleave', getCollapseHost(this).onPointerLeave);
-      this.removeEventListener('focusin', getCollapseHost(this).onFocus);
-      this.removeEventListener('keydown', getCollapseHost(this).onKeydown);
-      this.textObserver?.disconnect();
-      getCollapseHost(this).clock.clearTimeout(this.flushTimer);
-      getCollapseHost(this).clock.clearTimeout(this.tooltipTimers.hover);
-      getCollapseHost(this).clock.clearTimeout(this.tooltipTimers.tooltip);
-      this.pending.clear();
-      view?.removeEventListener('hashchange', getCollapseHost(this).onHash);
-      this.stopPreview?.();
-      this.ownerDocument.removeEventListener('invalid', getCollapseHost(this).onInvalid, true);
-      this.ownerDocument.removeEventListener('pointerdown', getCollapseHost(this).onPointerDown);
-      this.ownerDocument.removeEventListener('pointerup', getCollapseHost(this).onPointerUp);
-      getCollapseHost(this).clock.clearTimeout(this.hoverTimer);
-      getCollapseHost(this).clock.clearTimeout(this.tooltipOpenTimer);
-      this.tooltipOpenTimer = undefined;
-      this.tipState = { hover: false, tooltip: false, focus: false };
-      this.tooltipDismissed = false;
-      getCollapseHost(this).tooltipVisible = false;
-      this.outsidePointer = undefined;
-      this.stopMotionWatch?.();
-      this.running?.cancel();
-      this.running = undefined;
-      getCollapseHost(this).revealed = getCollapseHost(this).open === true;
-    });
-    getCollapseHost(this).updateEmptyState();
+  }
+
+  /** Removes every listener and timer added on connect and resets the transient state. */
+  private closeConnection(view: Document['defaultView']): void {
+    this.removeEventListener('pointerenter', getCollapseHost(this).onPointerEnter);
+    this.removeEventListener('pointerleave', getCollapseHost(this).onPointerLeave);
+    this.removeEventListener('focusin', getCollapseHost(this).onFocus);
+    this.removeEventListener('keydown', getCollapseHost(this).onKeydown);
+    this.textObserver?.disconnect();
+    getCollapseHost(this).clock.clearTimeout(this.flushTimer);
+    getCollapseHost(this).clock.clearTimeout(this.tooltipTimers.hover);
+    getCollapseHost(this).clock.clearTimeout(this.tooltipTimers.tooltip);
+    this.pending.clear();
+    view?.removeEventListener('hashchange', getCollapseHost(this).onHash);
+    this.stopPreview?.();
+    this.ownerDocument.removeEventListener('invalid', getCollapseHost(this).onInvalid, true);
+    this.ownerDocument.removeEventListener('pointerdown', getCollapseHost(this).onPointerDown);
+    this.ownerDocument.removeEventListener('pointerup', getCollapseHost(this).onPointerUp);
+    getCollapseHost(this).clock.clearTimeout(this.hoverTimer);
+    getCollapseHost(this).clock.clearTimeout(this.tooltipOpenTimer);
+    this.tooltipOpenTimer = undefined;
+    this.tipState = { hover: false, tooltip: false, focus: false };
+    this.tooltipDismissed = false;
+    getCollapseHost(this).tooltipVisible = false;
+    this.outsidePointer = undefined;
+    this.stopMotionWatch?.();
+    this.running?.cancel();
+    this.running = undefined;
+    getCollapseHost(this).revealed = getCollapseHost(this).open === true;
+  }
+
+  /** Updates the empty state when the slotted content changes. */
+  private syncEmptyObserver(view: Document['defaultView']): void {
     const EmptyObserver = view?.MutationObserver;
     if (EmptyObserver) {
       const observer = new EmptyObserver(getCollapseHost(this).updateEmptyState);
@@ -169,7 +188,6 @@ export class CollapseBaseBehavior1 extends WarElement {
       });
       this.disposables.add(() => observer.disconnect());
     }
-    queueMicrotask(getCollapseHost(this).onHash);
   }
 
   /** Move focus to the trigger, the one stop of the disclosure. */

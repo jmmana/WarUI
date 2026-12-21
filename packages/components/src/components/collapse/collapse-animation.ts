@@ -61,8 +61,8 @@ export function animationDuration(host: CollapseHost): number {
     : clamp(host.duration, 0, 5000, 200);
 }
 
-/** Executes runMotion for WarCollapse. */
-export async function runMotion(host: CollapseHost, detail: WarCollapseToggleDetail): Promise<boolean> {
+/** Animates the panel to its new state and settles it; false when superseded. */
+export async function applyMotion(host: CollapseHost, detail: WarCollapseToggleDetail): Promise<boolean> {
   host.stopMotionWatch?.();
   host.stopMotionWatch = undefined;
   host.running?.cancel();
@@ -104,6 +104,11 @@ export async function runMotion(host: CollapseHost, detail: WarCollapseToggleDet
     host.stopMotionWatch = undefined;
     host.running = undefined;
   }
+  return resolveMotion(host, detail);
+}
+
+/** Settles the open state after a motion and emits the toggle events; false when superseded. */
+async function resolveMotion(host: CollapseHost, detail: WarCollapseToggleDetail): Promise<boolean> {
   if (host.open !== detail.open) return false;
   host.revealed = detail.open;
   if (!detail.open && !host.keepMounted) host.mounted = false;
@@ -142,3 +147,5 @@ export function keyframes(host: CollapseHost, from: number, to: number, open: bo
     { ...geometry[1], opacity: exit, transform: open ? 'none' : transform },
   ];
 }
+
+export { applyMotion as runMotion };

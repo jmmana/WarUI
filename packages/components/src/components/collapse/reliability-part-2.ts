@@ -62,6 +62,16 @@ export class CollapseFeed {
     for (const row of rows) {
       if (!row || typeof row.id !== 'string' || seen.has(row.id)) continue;
       seen.add(row.id);
+      previous = this.syncRow(row, previous, stats);
+    }
+    this.syncRemoved(seen, stats);
+    for (const key of Object.keys(stats) as (keyof WarCollapseFeedStats)[])
+      this.totals[key] += stats[key];
+    return stats;
+  }
+
+  /** Creates or updates the element of one row and puts it in order; returns it. */
+  private syncRow(row: WarCollapseFeedRow, previous: Element | null, stats: WarCollapseFeedStats): Element {
       let element = this.elements.get(row.id);
       let changed = false;
       if (!element) {
@@ -94,10 +104,13 @@ export class CollapseFeed {
       if (element.parentElement !== this.container || expected !== element) {
         this.container.insertBefore(element, expected);
       }
-      previous = element;
-      if (changed && stats.created === 0) stats.updated += 1;
-      else if (!changed) stats.unchanged += 1;
-    }
+    if (changed && stats.created === 0) stats.updated += 1;
+    else if (!changed) stats.unchanged += 1;
+    return element;
+  }
+
+  /** Removes the elements of rows that are no longer listed. */
+  private syncRemoved(seen: Set<string>, stats: WarCollapseFeedStats): void {
     for (const [id, element] of this.elements) {
       if (seen.has(id)) continue;
       element.remove();
@@ -105,9 +118,6 @@ export class CollapseFeed {
       this.texts.delete(id);
       stats.removed += 1;
     }
-    for (const key of Object.keys(stats) as (keyof WarCollapseFeedStats)[])
-      this.totals[key] += stats[key];
-    return stats;
   }
 
   destroy(): void {

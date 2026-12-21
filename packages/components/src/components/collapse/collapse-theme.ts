@@ -138,14 +138,8 @@ function check(
   };
 }
 
-/** Build a complete, contrast-checked theme from a few brand values. */
-export function createTheme(
-  input: WarCollapseBrandInput,
-  selector = 'war-collapse',
-): WarCollapseBrandTheme {
-  const parsed = parseHex(input?.brand);
-  const valid = parsed !== undefined;
-  const original = parsed ?? parseHex(fallbackBrand) ?? black;
+/** Darkens or lightens the brand until its text colour is readable on it. */
+function computeBrandPair(original: Rgb): { brand: Rgb; text: Rgb } {
   let brand = original;
   // Pick the readable text color first, then darken or lighten until it passes.
   const textOn = (fill: Rgb): Rgb =>
@@ -155,18 +149,34 @@ export function createTheme(
     brand = mix(brand, text === white ? black : white, 0.05);
     text = textOn(brand);
   }
-  const panel = mix(brand, white, 0.94);
-  let focus = original;
-  for (let step = 0; step < 20 && contrastRatio(focus, white) < 3; step += 1) {
-    focus = mix(focus, black, 0.05);
-  }
-  const radius =
-    typeof input?.radius === 'number' && Number.isFinite(input.radius)
+  return { brand, text };
+}
+
+/** Returns the radius token value: clamped pixels or a safe CSS length, otherwise undefined. */
+function resolveRadius(input: WarCollapseBrandInput): string | undefined {
+  return typeof input?.radius === 'number' && Number.isFinite(input.radius)
       ? `${Math.min(Math.max(input.radius, 0), 32)}px`
       : typeof input?.radius === 'string' &&
           /^\d+(\.\d+)?(px|rem|em)$/.test(input.radius)
         ? input.radius
         : undefined;
+}
+
+/** Build a complete, contrast-checked theme from a few brand values. */
+export function createTheme(
+  input: WarCollapseBrandInput,
+  selector = 'war-collapse',
+): WarCollapseBrandTheme {
+  const parsed = parseHex(input?.brand);
+  const valid = parsed !== undefined;
+  const original = parsed ?? parseHex(fallbackBrand) ?? black;
+  const { brand, text } = computeBrandPair(original);
+  const panel = mix(brand, white, 0.94);
+  let focus = original;
+  for (let step = 0; step < 20 && contrastRatio(focus, white) < 3; step += 1) {
+    focus = mix(focus, black, 0.05);
+  }
+  const radius = resolveRadius(input);
   const tokens: Record<string, string> = {
     '--war-collapse-fill': toHex(brand),
     '--war-collapse-text': toHex(text),

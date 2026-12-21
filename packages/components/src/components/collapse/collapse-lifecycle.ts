@@ -9,6 +9,14 @@ import type { WarCollapse } from './war-collapse.js';
 
 /** Executes willUpdate for WarCollapse. */
 export function willUpdate(host: CollapseHost, changed: PropertyValues<WarCollapse>): void {
+  applyLookDefaults(host);
+  applyBehaviorDefaults(host, changed);
+  applyLocaleDefaults(host, changed);
+  syncOpenState(host, changed);
+}
+
+/** Pins the locale and normalises the look properties of the collapse. */
+function applyLookDefaults(host: CollapseHost): void {
   const pinned = validLocale(host.fixedLocale);
   if (pinned) {
     host.locale = pinned;
@@ -23,6 +31,10 @@ export function willUpdate(host: CollapseHost, changed: PropertyValues<WarCollap
   host.palette = enumOr(host.palette, collapsePalettes, 'none');
   host.colorScale = Math.round(clamp(host.colorScale, 1, 3, 1));
   host.fontScale = clamp(host.fontScale, 0.75, 2, 1);
+}
+
+/** Normalises the open state and the behavior properties of the collapse. */
+function applyBehaviorDefaults(host: CollapseHost, changed: PropertyValues<WarCollapse>): void {
   if (!host.hasUpdated && host.open === undefined)
     host.open = host.loadOpen() ?? host.defaultOpen === true;
   else if (typeof host.open !== 'boolean')
@@ -70,6 +82,10 @@ export function willUpdate(host: CollapseHost, changed: PropertyValues<WarCollap
     'auto',
   );
   if (typeof host.tooltip !== 'string') host.tooltip = '';
+}
+
+/** Normalises the locale properties and syncs the direction and line height. */
+function applyLocaleDefaults(host: CollapseHost, changed: PropertyValues<WarCollapse>): void {
   host.pseudoLocale = enumOr(
     host.pseudoLocale,
     ['off', 'expand', 'mirror', 'full'] as const,
@@ -100,6 +116,10 @@ export function willUpdate(host: CollapseHost, changed: PropertyValues<WarCollap
   if (height)
     host.style.setProperty('--war-collapse-line-height', String(height));
   else host.style.removeProperty('--war-collapse-line-height');
+}
+
+/** Warns about a missing label and syncs the mounted state and focus when `open` changes. */
+function syncOpenState(host: CollapseHost, changed: PropertyValues<WarCollapse>): void {
   if (!host.warned && !host.triggerName && typeof host.label === 'string') {
     host.warned = true;
     devWarn(
@@ -178,6 +198,12 @@ export function updated(host: CollapseHost, changed: PropertyValues<WarCollapse>
     changed.has('autoToggle')
   )
     host.observePreview();
+  syncStateAttributes(host);
+  applyToggleMotion(host, changed);
+}
+
+/** Mirrors the open, disabled, loading and empty states and the font scale onto the host. */
+function syncStateAttributes(host: CollapseHost): void {
   const states = [host.open ? 'open' : 'closed'];
   if (host.disabled) states.push('disabled');
   if (host.loading) states.push('loading');
@@ -187,6 +213,10 @@ export function updated(host: CollapseHost, changed: PropertyValues<WarCollapse>
     host.style.removeProperty('--collapse-font-scale');
   else
     host.style.setProperty('--collapse-font-scale', String(host.fontScale));
+}
+
+/** Announces and animates an `open` change, reporting the toggle detail. */
+function applyToggleMotion(host: CollapseHost, changed: PropertyValues<WarCollapse>): void {
   const previous = changed.get('open');
   if (typeof previous !== 'boolean' || previous === host.open) return;
   const detail: WarCollapseToggleDetail = {
