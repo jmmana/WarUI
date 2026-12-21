@@ -4,7 +4,7 @@ import { FocusTrapController } from '../focus-trap.js';
 import { type ControllerHost } from '../focus-utils.js';
 import { stackFor } from './stack.js';
 import { lockScroll } from './scroll-lock.js';
-import { positionOverlay } from './overlay-position.js';
+import { updateOverlayPosition } from './overlay-position.js';
 import type {
   OpenLayer,
   OverlayCloseReason,
@@ -72,7 +72,7 @@ export class OverlayController implements ReactiveController {
     this.active = layer;
     panel.hidden = false;
     if (this.options.mode === 'hint') panel.inert = true;
-    this.showLayer(layer, panel, wasHidden);
+    this.openLayer(layer, panel, wasHidden);
 
     const document = panel.ownerDocument;
     stackFor(document).push(this);
@@ -91,7 +91,7 @@ export class OverlayController implements ReactiveController {
   }
 
   /** Shows the panel in the modal, popover or plain layer, undoing everything when that fails. */
-  private showLayer(
+  private openLayer(
     layer: OpenLayer,
     panel: HTMLElement,
     wasHidden: boolean | 'until-found',
@@ -264,7 +264,7 @@ export class OverlayController implements ReactiveController {
     const layer = this.active;
     if (!layer) return;
     const request = ++this.positionRequest;
-    positionOverlay({
+    updateOverlayPosition({
       layer,
       options: this.options,
       placement: this.placement,

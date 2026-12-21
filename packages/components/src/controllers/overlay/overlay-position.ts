@@ -23,7 +23,7 @@ export interface PositionContext {
 }
 
 /** Builds the flip middleware, unless the options turn it off. */
-function buildFlip(options: OverlayOptions) {
+function createFlipMiddleware(options: OverlayOptions) {
   if (options.flip === false) return [];
   return [
     flip({
@@ -42,7 +42,7 @@ function buildFlip(options: OverlayOptions) {
 }
 
 /** Builds the middleware list: offset, flip, shift, size and the arrow. */
-function buildMiddleware({ layer, options, tip, isStale }: PositionContext) {
+function createMiddlewareList({ layer, options, tip, isStale }: PositionContext) {
   const area = {
     padding: options.collisionPadding ?? 4,
     ...(options.boundary ? { boundary: options.boundary } : {}),
@@ -52,7 +52,7 @@ function buildMiddleware({ layer, options, tip, isStale }: PositionContext) {
       mainAxis: options.offset ?? 4,
       crossAxis: options.crossOffset ?? 0,
     }),
-    ...buildFlip(options),
+    ...createFlipMiddleware(options),
     ...(options.shift === false
       ? []
       : [
@@ -117,12 +117,12 @@ function applyPosition(
 }
 
 /** Computes where the panel goes next to its anchor and moves it there. */
-export function positionOverlay(context: PositionContext): void {
+export function updateOverlayPosition(context: PositionContext): void {
   const { layer, options } = context;
   void computePosition(layer.anchor, layer.panel, {
     placement: context.placement,
     strategy: options.strategy ?? 'fixed',
-    middleware: buildMiddleware(context),
+    middleware: createMiddlewareList(context),
   })
     .then((result) => applyPosition(context, result))
     .catch(() => {
