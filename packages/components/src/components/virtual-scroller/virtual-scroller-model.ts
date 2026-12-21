@@ -12,9 +12,7 @@ export {
   virtualScrollerBreakpoint,
   virtualScrollerColumns,
 } from './virtual-scroller-model-masonry.js';
-export {
-  VirtualScrollerFlowAxis,
-} from './virtual-scroller-model-flow.js';
+export { VirtualScrollerFlowAxis } from './virtual-scroller-model-flow.js';
 export {
   type VirtualScrollerPackedRow,
   VirtualScrollerWrapAxis,

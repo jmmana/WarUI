@@ -19,7 +19,7 @@ export interface WarBehaviorResult {
 }
 
 /** Builds the pending result for a statement with no single check. */
-function pendingWarResult(
+function createPendingWarResult(
   id: string,
   statement: string,
   count: number,
@@ -35,7 +35,7 @@ function pendingWarResult(
 }
 
 /** Runs one check and turns its outcome or error into a result. */
-async function runWarCheck<C>(
+async function resolveWarCheck<C>(
   id: string,
   statement: string,
   check: WarBehaviorCheck<C> | undefined,
@@ -67,7 +67,7 @@ async function runWarCheck<C>(
 }
 
 /** Runs each check once; a statement without a check stays pending and is flagged. */
-export async function runWarBehaviorChecks<C>(
+export async function resolveWarBehaviorChecks<C>(
   statements: readonly { id: string; statement: string }[],
   checks: readonly WarBehaviorCheck<C>[],
   context: C,
@@ -84,8 +84,8 @@ export async function runWarBehaviorChecks<C>(
     const found = checks.filter((c) => c.id === id);
     results.push(
       found.length === 1
-        ? await runWarCheck(id, statement, found[0], context)
-        : pendingWarResult(id, statement, found.length),
+        ? await resolveWarCheck(id, statement, found[0], context)
+        : createPendingWarResult(id, statement, found.length),
     );
   }
   return {
@@ -96,3 +96,5 @@ export async function runWarBehaviorChecks<C>(
     extra: checks.filter((c) => !ids.has(c.id)).map((c) => c.id),
   };
 }
+
+export { resolveWarBehaviorChecks as runWarBehaviorChecks };

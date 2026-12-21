@@ -10,7 +10,7 @@ export interface WarConformanceScenario {
 }
 
 /** At least 50 scenarios, built from fixed seeds so every run is the same. */
-export function warConformanceScenarios(): WarConformanceScenario[] {
+export function createWarConformanceScenarios(): WarConformanceScenario[] {
   const out: WarConformanceScenario[] = [];
   const counts = [0, 1, 10, 100, 10000, 1000000];
   const sizes = [24, 32, 48];
@@ -34,7 +34,7 @@ export function warConformanceScenarios(): WarConformanceScenario[] {
 }
 
 /** A range as a comparable string, so any difference stands out. */
-export const warRangeKey = (range: WarRangeChangeDetail): string =>
+export const getWarRangeKey = (range: WarRangeChangeDetail): string =>
   `${range.start}-${range.end}/${range.visibleStart}-${range.visibleEnd}`;
 
 export interface WarParityRow {
@@ -44,17 +44,17 @@ export interface WarParityRow {
 }
 
 /** Runs every adapter on the same input and reports where they differ. */
-export function compareWarAdapters(
+export function computeWarAdapterParity(
   adapters: Record<
     string,
     (scenario: WarConformanceScenario) => WarRangeChangeDetail
   >,
-  scenarios: readonly WarConformanceScenario[] = warConformanceScenarios(),
+  scenarios: readonly WarConformanceScenario[] = createWarConformanceScenarios(),
 ): WarParityRow[] {
   return scenarios.map((scenario) => {
     const keys: Record<string, string> = {};
     for (const [name, run] of Object.entries(adapters))
-      keys[name] = warRangeKey(run(scenario));
+      keys[name] = getWarRangeKey(run(scenario));
     return {
       scenario: scenario.id,
       keys,
@@ -72,3 +72,7 @@ export const warParityMatrix: Record<string, Record<string, string>> = {
   svelte: { events: 'callback props', cleanup: 'action destroy' },
   solid: { events: 'callbacks', cleanup: 'onCleanup' },
 };
+
+export { createWarConformanceScenarios as warConformanceScenarios };
+export { getWarRangeKey as warRangeKey };
+export { computeWarAdapterParity as compareWarAdapters };

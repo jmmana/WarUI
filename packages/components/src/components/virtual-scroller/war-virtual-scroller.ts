@@ -1,4 +1,4 @@
-import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
+import { html, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
@@ -28,7 +28,6 @@ import {
   virtualScrollerIndexStrategy,
   virtualScrollerKanaRows,
   virtualScrollerRegisterIndexStrategy,
-  type VirtualScrollerIndexStrategy,
 } from './virtual-scroller-index.js';
 import {
   virtualScrollerAxis,
@@ -5585,7 +5584,8 @@ export class WarVirtualScroller extends WarKitElement {
         this.press = null;
       }
     }
-    if (this.swipe) this.feature<typeof Swipe>('swipe')?.moveSwipe(this, event);
+    if (this.swipe)
+      this.feature<typeof Swipe>('swipe')?.moveSwipe(this, event);
     if (this.pullState) this.movePull(event);
     if (this.drag) this.moveDrag(event);
   };

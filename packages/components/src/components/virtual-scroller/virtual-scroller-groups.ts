@@ -70,7 +70,7 @@ interface GroupBuildState {
 }
 
 /** Puts every item in the bucket of its group path. */
-function bucketItems(
+function createItemBuckets(
   items: unknown[],
   levels: WarVirtualScrollerGroupBy[],
 ): Bucket {
@@ -92,15 +92,15 @@ function bucketItems(
 }
 
 /** The number of items in a bucket and all of its children. */
-function countBucket(bucket: Bucket): number {
+function getBucketCount(bucket: Bucket): number {
   return (
     bucket.items.length +
-    [...bucket.children.values()].reduce((n, c) => n + countBucket(c), 0)
+    [...bucket.children.values()].reduce((n, c) => n + getBucketCount(c), 0)
   );
 }
 
 /** Appends the item rows of a bucket, sorted when an item sort is set. */
-function pushItemRows(
+function applyItemRows(
   state: GroupBuildState,
   bucket: Bucket,
   level: number,
@@ -122,7 +122,7 @@ function pushItemRows(
 }
 
 /** Appends one group: its header, its items, its children and its footer. */
-function pushGroup(
+function applyGroup(
   state: GroupBuildState,
   child: Bucket,
   path: unknown[],
@@ -131,7 +131,7 @@ function pushGroup(
   const next = [...path, child.key];
   const id = virtualScrollerGroupId(next);
   const collapsed = options.collapsed.has(id);
-  const count = countBucket(child);
+  const count = getBucketCount(child);
   groups.push({ key: id, path: next, count, collapsed, start: rows.length });
   rows.push({
     kind: 'header',
@@ -142,8 +142,8 @@ function pushGroup(
     expanded: !collapsed,
   });
   if (collapsed) return;
-  pushItemRows(state, child, next.length, next);
-  walkBucket(state, child, next);
+  applyItemRows(state, child, next.length, next);
+  applyBucketGroups(state, child, next);
   if (options.footers && child.items.length)
     rows.push({
       kind: 'footer',
@@ -155,29 +155,29 @@ function pushGroup(
 }
 
 /** Walks the child buckets in order, appending their groups. */
-function walkBucket(
+function applyBucketGroups(
   state: GroupBuildState,
   bucket: Bucket,
   path: unknown[],
 ): void {
   const { options } = state;
   if (path.length === 0 && !options.levels.length)
-    pushItemRows(state, bucket, 0, path);
+    applyItemRows(state, bucket, 0, path);
   const kids = sorted(
     [...bucket.children.values()],
     (c) => c.key,
     options.order,
   );
-  for (const child of kids) pushGroup(state, child, path);
+  for (const child of kids) applyGroup(state, child, path);
 }
 
 /** Builds the flat rows of a grouped list: headers, items and footers. */
-export function virtualScrollerBuildGroups(
+export function createVirtualScrollerGroups(
   items: unknown[],
   options: GroupBuildOptions,
 ): { rows: WarVirtualScrollerRow[]; groups: WarVirtualScrollerGroup[] } {
   const state: GroupBuildState = { rows: [], groups: [], options };
-  walkBucket(state, bucketItems(items, options.levels), []);
+  applyBucketGroups(state, createItemBuckets(items, options.levels), []);
   return { rows: state.rows, groups: state.groups };
 }
 
@@ -216,3 +216,5 @@ export function virtualScrollerFlattenTree(
   }
   return rows;
 }
+
+export { createVirtualScrollerGroups as virtualScrollerBuildGroups };

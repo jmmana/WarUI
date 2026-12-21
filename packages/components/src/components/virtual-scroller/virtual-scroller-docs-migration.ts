@@ -73,7 +73,7 @@ export const warHeadlessMigration: WarMigrationConcept[] = [
 ];
 
 /** Checks that every snippet is balanced and talks to the scroller. */
-export function checkWarMigrationSnippets(
+export function resolveWarMigrationSnippets(
   concepts: readonly WarMigrationConcept[],
 ): string[] {
   const pairs: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
@@ -141,7 +141,7 @@ export const warDocsPrivacyStatement = {
 } as const;
 
 /** Lists the assets a built page loads from another origin. */
-export function findWarExternalAssets(html: string, ownOrigin = ''): string[] {
+export function getWarExternalAssets(html: string, ownOrigin = ''): string[] {
   const out: string[] = [];
   const attribute =
     /\b(?:src|href|action|data)\s*=\s*["'](https?:)?\/\/([^"'\s/]+)[^"']*["']/giu;
@@ -157,3 +157,6 @@ export function findWarExternalAssets(html: string, ownOrigin = ''): string[] {
   }
   return [...new Set(out)];
 }
+
+export { resolveWarMigrationSnippets as checkWarMigrationSnippets };
+export { getWarExternalAssets as findWarExternalAssets };

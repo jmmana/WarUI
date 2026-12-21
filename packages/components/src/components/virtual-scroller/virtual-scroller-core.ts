@@ -1,7 +1,7 @@
 import {
-  notifyVirtualizer,
+  emitVirtualizerChange,
   computeRange,
-  listVisibleItems,
+  getVisibleItems,
 } from './virtual-scroller-core-range.js';
 import { applyVirtualizerOptions } from './virtual-scroller-core-options.js';
 import {
@@ -9,14 +9,14 @@ import {
   measureVirtualizerItem,
 } from './virtual-scroller-core-measure.js';
 import {
-  scrollVirtualizerToIndex,
-  scrollVirtualizerToOffset,
+  applyScrollToIndex,
+  applyScrollToOffset,
 } from './virtual-scroller-core-scroll.js';
-import { startVirtualizer } from './virtual-scroller-core-start.js';
+import { handleVirtualizerStart } from './virtual-scroller-core-start.js';
 import {
   createVirtualizerState,
-  keyOf,
-  rebuildAxis,
+  getItemKey,
+  updateAxis,
   type VirtualizerState,
 } from './virtual-scroller-core-state.js';
 import type {
@@ -43,7 +43,7 @@ export type {
 } from './virtual-scroller-core-types.js';
 
 /** The items to mount, each with its position and size. */
-function listVirtualItems<T>(
+function getVirtualItems<T>(
   state: VirtualizerState<T>,
 ): WarVirtualizerItem<T>[] {
   const r = computeRange(state);
@@ -52,7 +52,7 @@ function listVirtualItems<T>(
     const start = state.axis.offset(i);
     out.push({
       index: i,
-      key: keyOf(state, i),
+      key: getItemKey(state, i),
       start,
       size: state.axis.offset(i + 1) - start,
       end: state.axis.offset(i + 1),
@@ -63,7 +63,7 @@ function listVirtualItems<T>(
 }
 
 /** Stops watching, drops the subscribers and releases the element. */
-function destroyVirtualizer<T>(state: VirtualizerState<T>): void {
+function closeVirtualizer<T>(state: VirtualizerState<T>): void {
   state.destroyed = true;
   for (const stop of state.cleanups) stop();
   state.cleanups = [];
@@ -80,35 +80,35 @@ export function createVirtualizer<T = unknown>(
 ): WarVirtualizer<T> {
   const state = createVirtualizerState<T>(initial);
   const api: WarVirtualizer<T> = {
-    getVirtualItems: () => listVirtualItems(state),
+    getVirtualItems: () => getVirtualItems(state),
     getTotalSize: () => state.axis.totalSize,
     getRange: () => computeRange(state),
     getScrollOffset: () => state.offset,
     getViewportSize: () => state.viewport,
-    getVisibleItems: () => listVisibleItems(state),
+    getVisibleItems: () => getVisibleItems(state),
     subscribe(listener) {
       state.subscribers.add(listener);
       return () => state.subscribers.delete(listener);
     },
     setOptions: (next) => applyVirtualizerOptions(state, next),
-    scrollToIndex: (index, o) => scrollVirtualizerToIndex(state, api, index, o),
-    scrollToOffset: (value) => scrollVirtualizerToOffset(state, api, value),
+    scrollToIndex: (index, o) => applyScrollToIndex(state, api, index, o),
+    scrollToOffset: (value) => applyScrollToOffset(state, api, value),
     scrollBy: (delta) => api.scrollToOffset(state.offset + delta),
     measure: (index, size) => measureVirtualizerItem(state, index, size),
     measureElement: (el) => measureVirtualizerElement(state, el),
     resetMeasurements() {
       state.sizes.clear();
-      rebuildAxis(state);
-      notifyVirtualizer(state);
+      updateAxis(state);
+      emitVirtualizerChange(state);
     },
-    flush: () => notifyVirtualizer(state),
+    flush: () => emitVirtualizerChange(state),
     isHydrated: () => state.hydrated,
     getListenerCount: () => state.listeners,
     getMeasurementObserverCount: () => state.observers,
-    destroy: () => destroyVirtualizer(state),
+    destroy: () => closeVirtualizer(state),
   };
   queueMicrotask(() => {
-    if (!state.destroyed) startVirtualizer(state);
+    if (!state.destroyed) handleVirtualizerStart(state);
   });
   return api;
 }

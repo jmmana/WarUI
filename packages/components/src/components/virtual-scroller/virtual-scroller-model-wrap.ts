@@ -7,7 +7,7 @@ export interface VirtualScrollerPackedRow {
 }
 
 /** Packs items of different widths into rows no wider than the container. */
-export function virtualScrollerPackRows(
+export function computeVirtualScrollerPackRows(
   count: number,
   width: (index: number) => number,
   container: number,
@@ -114,3 +114,5 @@ export class VirtualScrollerWrapAxis implements VirtualScrollerAxis {
     return this.inner.toPhysical(scroll, viewport);
   }
 }
+
+export { computeVirtualScrollerPackRows as virtualScrollerPackRows };

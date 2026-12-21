@@ -12,7 +12,7 @@ export interface WarApiEntry {
 }
 
 /** Reads the TSDoc blocks and members of a declaration text. */
-export function extractWarApi(declaration: string): WarApiEntry[] {
+export function parseWarApi(declaration: string): WarApiEntry[] {
   const out: WarApiEntry[] = [];
   const block =
     /\/\*\*([\s\S]*?)\*\/\s*(?:readonly\s+|static\s+|declare\s+)*([A-Za-z_$][\w$]*)(\??)\s*(\(|:)\s*([^;{]*)/gu;
@@ -50,7 +50,7 @@ export function extractWarApi(declaration: string): WarApiEntry[] {
 }
 
 /** The filter of the reference table. */
-export function filterWarApi(
+export function applyWarApiFilter(
   entries: readonly WarApiEntry[],
   filter: { kind?: WarApiEntry['kind']; query?: string; deprecated?: boolean },
 ): WarApiEntry[] {
@@ -72,7 +72,7 @@ export interface WarApiCoverage {
 }
 
 /** The gaps: missing summaries, missing examples and defaults that differ. */
-export function checkWarApi(
+export function computeWarApiCoverage(
   entries: readonly WarApiEntry[],
   defaults: Record<string, unknown> = WAR_VIRTUAL_DEFAULTS,
 ): WarApiCoverage {
@@ -91,3 +91,7 @@ export function checkWarApi(
       .map((e) => e.name),
   };
 }
+
+export { parseWarApi as extractWarApi };
+export { applyWarApiFilter as filterWarApi };
+export { computeWarApiCoverage as checkWarApi };

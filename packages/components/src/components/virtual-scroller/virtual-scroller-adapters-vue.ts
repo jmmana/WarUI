@@ -39,12 +39,12 @@ export function createWarVueAdapter<T = unknown>(
 ): WarVirtualScrollerVueApi<T> {
   const items = { value: config.options.items ?? [] };
   const scrollOffset = { value: config.options.defaultScrollOffset ?? 0 };
-  let paused = false;
-  let disposed = false;
+  let isScrollPaused = false;
+  let isDisposed = false;
   const binding = createWarVirtualScrollerBinding<T>({
     ...config.options,
     onScrollOffsetChange: (offset, reason) => {
-      if (!paused) scrollOffset.value = offset;
+      if (!isScrollPaused) scrollOffset.value = offset;
       config.options.onScrollOffsetChange?.(offset, reason);
     },
   });
@@ -57,18 +57,18 @@ export function createWarVueAdapter<T = unknown>(
       binding.setOptions({ count: next.length, items: next });
     },
     activated(element) {
-      paused = false;
+      isScrollPaused = false;
       binding.attach(element);
       void binding.scrollToOffset(scrollOffset.value);
     },
     deactivated() {
-      paused = true;
+      isScrollPaused = true;
       binding.detach();
     },
-    isPaused: () => paused,
+    isPaused: () => isScrollPaused,
     dispose() {
-      if (disposed) return;
-      disposed = true;
+      if (isDisposed) return;
+      isDisposed = true;
       binding.detach();
     },
     slotProps: (index) => ({

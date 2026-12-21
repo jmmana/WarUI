@@ -14,7 +14,7 @@ export interface VirtualScrollerCacheEntry {
 }
 
 /** Picks the block to drop: the least recent, or the farthest from the centre. */
-export function pickEvictedBlock(
+export function getEvictedBlock(
   loaded: [number, VirtualScrollerBlock][],
   policy: VirtualScrollerSourceOptions['policy'],
   centre: number,
@@ -43,7 +43,7 @@ export function computeRetryDelay(
 }
 
 /** Lists every block with its range, status and last access, in order. */
-export function listCacheState(
+export function getCacheState(
   blocks: Map<number, VirtualScrollerBlock>,
   size: number,
 ): VirtualScrollerCacheEntry[] {
@@ -75,7 +75,7 @@ export function computeWantedBlocks(
 }
 
 /** The start and end row of each block number. */
-export function listBlockRanges(blocks: number[], size: number): number[][] {
+export function getBlockRanges(blocks: number[], size: number): number[][] {
   return blocks.map((n) => [n * size, (n + 1) * size]);
 }
 
@@ -96,7 +96,7 @@ export function createEmptyBlock(): VirtualScrollerBlock {
 }
 
 /** The wanted blocks, those in view first. */
-export function orderWantedBlocks(
+export function getWantedBlockOrder(
   wanted: number[],
   visible: Set<number>,
 ): number[] {

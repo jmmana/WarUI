@@ -3,10 +3,10 @@ import {
   createEmptyBlock,
   computeRetryDelay,
   computeWantedBlocks,
-  listBlockRanges,
-  listCacheState,
-  orderWantedBlocks,
-  pickEvictedBlock,
+  getBlockRanges,
+  getCacheState,
+  getWantedBlockOrder,
+  getEvictedBlock,
   type VirtualScrollerCacheEntry,
 } from './virtual-scroller-source-blocks.js';
 import type {
@@ -15,7 +15,6 @@ import type {
   WarVirtualScrollerBlockStatus,
   WarVirtualScrollerRangeResponse,
 } from './virtual-scroller-source-types.js';
-
 export type {
   VirtualScrollerSourceOptions,
   WarVirtualScrollerBlockStatus,
@@ -23,7 +22,6 @@ export type {
   WarVirtualScrollerRangeRequest,
   WarVirtualScrollerRangeResponse,
 } from './virtual-scroller-source-types.js';
-
 /** Loads a list in blocks: cache, concurrency, cancellation, retry and eviction. */
 export class VirtualScrollerSource {
   total: number | null = null;
@@ -95,18 +93,21 @@ export class VirtualScrollerSource {
       speed > o.velocityThreshold &&
       !first
     ) {
-      this.timer = setTimeout(() => this.pump(), Math.max(50, wait));
+      this.timer = setTimeout(
+        () => this.loadQueuedBlocks(),
+        Math.max(50, wait),
+      );
       return;
     }
     if (wait > 0 && o.debounceMode === 'time')
-      this.timer = setTimeout(() => this.pump(), wait);
-    else this.pump();
+      this.timer = setTimeout(() => this.loadQueuedBlocks(), wait);
+    else this.loadQueuedBlocks();
   }
 
-  private pump(): void {
+  private loadQueuedBlocks(): void {
     const o = this.options();
     if (o.paused) return;
-    for (const n of orderWantedBlocks(this.wanted, this.visible)) {
+    for (const n of getWantedBlockOrder(this.wanted, this.visible)) {
       const block = this.blocks.get(n);
       if (block && block.status !== 'empty' && block.status !== 'stale')
         continue;
@@ -178,9 +179,9 @@ export class VirtualScrollerSource {
     block.attempts = 0;
     block.lastAccessed = ++this.tick;
     this.emit('requestend', { start, end });
-    this.evict();
+    this.applyEviction();
     this.changed();
-    this.pump();
+    this.loadQueuedBlocks();
   }
 
   /** Marks a block failed and schedules a retry while attempts remain. */
@@ -200,7 +201,7 @@ export class VirtualScrollerSource {
       block.timer = setTimeout(() => this.load(n), delay);
     }
     this.changed();
-    this.pump();
+    this.loadQueuedBlocks();
   }
 
   /** Aborts one request; its rows are discarded even if they arrive. */
@@ -225,7 +226,7 @@ export class VirtualScrollerSource {
       if (b.status === 'loading' || b.timer) this.cancel(n, reason);
   }
 
-  private evict(): void {
+  private applyEviction(): void {
     const o = this.options();
     if (o.maxCachedBlocks <= 0) return;
     for (;;) {
@@ -233,7 +234,7 @@ export class VirtualScrollerSource {
         ([n, b]) => b.items.length && !this.visible.has(n),
       );
       if (loaded.length <= o.maxCachedBlocks) return;
-      const pick = pickEvictedBlock(loaded, o.policy, this.centre);
+      const pick = getEvictedBlock(loaded, o.policy, this.centre);
       this.blocks.delete(pick[0]);
       this.emit('blockevicted', { block: pick[0] });
     }
@@ -246,9 +247,9 @@ export class VirtualScrollerSource {
       const b = this.blocks.get(n);
       if (b?.items.length) b.status = 'stale';
     }
-    this.emit('cacheinvalidated', { ranges: listBlockRanges(blocks, size) });
+    this.emit('cacheinvalidated', { ranges: getBlockRanges(blocks, size) });
     this.changed();
-    this.pump();
+    this.loadQueuedBlocks();
   }
 
   /** Marks every block stale and reloads the ones in view. */
@@ -261,7 +262,7 @@ export class VirtualScrollerSource {
     this.cancelAll(reason);
     const size = this.size;
     this.emit('cacheinvalidated', {
-      ranges: listBlockRanges([...this.blocks.keys()], size),
+      ranges: getBlockRanges([...this.blocks.keys()], size),
     });
     this.blocks.clear();
     this.cursors.clear();
@@ -280,17 +281,17 @@ export class VirtualScrollerSource {
         this.wanted.push(n);
         this.visible.add(n);
       }
-    this.pump();
+    this.loadQueuedBlocks();
   }
 
   /** Continues after a pause; only blocks that are missing are requested. */
   resume(): void {
-    this.pump();
+    this.loadQueuedBlocks();
   }
 
   /** Each block with its status and when it was last used. */
   getCacheState(): VirtualScrollerCacheEntry[] {
-    return listCacheState(this.blocks, this.size);
+    return getCacheState(this.blocks, this.size);
   }
 
   statusOf(index: number): WarVirtualScrollerBlockStatus {

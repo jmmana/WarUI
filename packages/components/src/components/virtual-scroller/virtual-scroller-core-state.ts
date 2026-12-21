@@ -41,14 +41,14 @@ export interface VirtualizerState<T> {
 }
 
 /** The distance in pixels of a threshold given as a ratio or as pixels. */
-export const pixelsOf = (
+export const getPixels = (
   value: number | `${number}px` | undefined,
   size: number,
 ): number =>
   typeof value === 'string' ? parseFloat(value) : (value ?? 0) * size;
 
 /** The size every item without a measurement is assumed to have. */
-export function estimateOf<T>(options: WarVirtualizerOptions<T>): number {
+export function getEstimate<T>(options: WarVirtualizerOptions<T>): number {
   return typeof options.estimateSize === 'number'
     ? options.estimateSize
     : options.estimateSize(0);
@@ -58,7 +58,7 @@ export function estimateOf<T>(options: WarVirtualizerOptions<T>): number {
 export function createAxis<T>(options: WarVirtualizerOptions<T>): VirtualAxis {
   return new VirtualAxis({
     count: options.count,
-    estimate: estimateOf(options),
+    estimate: getEstimate(options),
     overscan: 0,
     maxScrollSize: 16_000_000,
   });
@@ -104,7 +104,7 @@ export function createVirtualizerState<T>(
 }
 
 /** Runs a callback through the scheduler option, or on the next tick. */
-export function scheduleVirtualizer<T>(
+export function applySchedule<T>(
   state: VirtualizerState<T>,
   callback: () => void,
 ): void {
@@ -114,12 +114,15 @@ export function scheduleVirtualizer<T>(
 }
 
 /** The key of an item, from the option or the index. */
-export function keyOf<T>(state: VirtualizerState<T>, index: number): unknown {
+export function getItemKey<T>(
+  state: VirtualizerState<T>,
+  index: number,
+): unknown {
   return state.options.getItemKey?.(index) ?? index;
 }
 
 /** Reports a warning through the option, or the console. */
-export function warnVirtualizer<T>(
+export function emitWarning<T>(
   state: VirtualizerState<T>,
   message: string,
 ): void {
@@ -127,30 +130,33 @@ export function warnVirtualizer<T>(
 }
 
 /** Rebuilds the position cache and replays the known sizes into it. */
-export function rebuildAxis<T>(state: VirtualizerState<T>): void {
+export function updateAxis<T>(state: VirtualizerState<T>): void {
   const { options } = state;
   state.axis = createAxis(options);
   for (let i = 0; i < options.count; i++) {
-    const known = state.sizes.get(keyOf(state, i));
+    const known = state.sizes.get(getItemKey(state, i));
     const size =
       known ??
       (typeof options.estimateSize === 'function'
         ? options.estimateSize(i)
         : undefined);
-    if (size !== undefined && size !== estimateOf(options))
+    if (size !== undefined && size !== getEstimate(options))
       state.axis.measure(i, size, 0, 1);
   }
 }
 
 /** The item index at a local scroll offset. */
-export function indexAt<T>(state: VirtualizerState<T>, local: number): number {
+export function getIndexAt<T>(
+  state: VirtualizerState<T>,
+  local: number,
+): number {
   return state.options.count
     ? state.axis.visibleRange(Math.max(0, local), 1).visible.start
     : 0;
 }
 
 /** Writes the scroll offset to the element. */
-export function writeOffset<T>(
+export function setScrollOffset<T>(
   state: VirtualizerState<T>,
   value: number,
 ): void {
@@ -162,7 +168,7 @@ export function writeOffset<T>(
 }
 
 /** Reads the scroll offset from an element. */
-export function readScrollOffset<T>(
+export function getScrollOffset<T>(
   state: VirtualizerState<T>,
   el: WarVirtualizerScrollElement,
 ): number {
@@ -174,7 +180,7 @@ export function readScrollOffset<T>(
 }
 
 /** Reads the viewport size from an element. */
-export function readViewportSize<T>(
+export function getViewportSize<T>(
   state: VirtualizerState<T>,
   el: WarVirtualizerScrollElement,
 ): number {

@@ -4,7 +4,7 @@ import type {
 } from './virtual-scroller-core.js';
 import {
   createWarVirtualScrollerBinding,
-  emptyRange,
+  createEmptyRange,
   type WarVirtualScrollerBinding,
 } from './virtual-scroller-binding.js';
 
@@ -20,7 +20,7 @@ export interface WarVirtualForContext<T> {
 }
 
 /** Builds the context from the absolute index, never the rendered one. */
-export function warVirtualForContext<T>(
+export function createWarVirtualForContext<T>(
   item: T,
   index: number,
   count: number,
@@ -114,8 +114,9 @@ export function createWarAngularAdapter<T = unknown>(
 ): WarVirtualScrollerAngularApi<T> {
   const out = config.runOutsideZone ?? (<R>(fn: () => R): R => fn());
   const inside = config.runInZone ?? (<R>(fn: () => R): R => fn());
-  const visibleRange = createWarSignal<WarRangeChangeDetail>(emptyRange());
-  const rangeChange = createWarSignal<WarRangeChangeDetail>(emptyRange());
+  const visibleRange =
+    createWarSignal<WarRangeChangeDetail>(createEmptyRange());
+  const rangeChange = createWarSignal<WarRangeChangeDetail>(createEmptyRange());
   const scrolledToEnd = createWarSignal<{ count: number }>({ count: -1 });
   let entries = 0;
   const enter = <R>(fn: () => R): R => {
@@ -148,6 +149,8 @@ export function createWarAngularAdapter<T = unknown>(
     viewCache: createWarViewCache<unknown>(config.viewCacheSize ?? 20),
     zoneEntries: () => entries,
     contextFor: (items, index) =>
-      warVirtualForContext(items[index] as T, index, items.length),
+      createWarVirtualForContext(items[index] as T, index, items.length),
   };
 }
+
+export { createWarVirtualForContext as warVirtualForContext };

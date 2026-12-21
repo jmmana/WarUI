@@ -58,7 +58,7 @@ interface GridState {
 }
 
 /** Builds one grid cell with its ARIA indexes. */
-function buildGridCell(
+function createGridCell(
   state: GridState,
   row: number,
   column: number,
@@ -73,7 +73,7 @@ function buildGridCell(
 }
 
 /** The column indexes to mount: pinned, windowed and the focused one. */
-function listColumnsToMount(state: GridState): number[] {
+function getColumnsToMount(state: GridState): number[] {
   const set = new Set<number>();
   for (let c = 0; c < state.pinned; c++) set.add(c);
   if (state.options.virtualColumns === false) {
@@ -86,15 +86,15 @@ function listColumnsToMount(state: GridState): number[] {
 }
 
 /** Every cell to mount: the window, the pinned columns and the focus. */
-function listGridCells(state: GridState): WarVirtualGridCell[] {
+function getGridCells(state: GridState): WarVirtualGridCell[] {
   const rows = new Set(
     state.rowVirtualizer.getVirtualItems().map((v) => v.index),
   );
   rows.add(state.focus.row);
-  const columns = listColumnsToMount(state);
+  const columns = getColumnsToMount(state);
   const out: WarVirtualGridCell[] = [];
   for (const r of [...rows].sort((a, b) => a - b))
-    for (const c of columns) out.push(buildGridCell(state, r, c));
+    for (const c of columns) out.push(createGridCell(state, r, c));
   return out;
 }
 
@@ -139,7 +139,7 @@ function resolveGridKey(
 }
 
 /** Moves the focus by a key and scrolls the right axis. */
-async function navigateGrid(
+async function handleGridNavigate(
   state: GridState,
   key: string,
 ): Promise<{ row: number; column: number }> {
@@ -188,12 +188,12 @@ export function createWarVirtualGrid(
       'aria-rowcount': opts.rows + state.header,
       'aria-colcount': opts.columns,
     }),
-    cells: () => listGridCells(state),
+    cells: () => getGridCells(state),
     cellBudget: () => computeGridCellBudget(state),
     setFocus(row, column) {
       state.focus = { row, column };
     },
-    navigate: (key) => navigateGrid(state, key),
+    navigate: (key) => handleGridNavigate(state, key),
     destroy() {
       state.rowVirtualizer.destroy();
       state.columnVirtualizer.destroy();

@@ -52,7 +52,7 @@ interface ListboxState {
 }
 
 /** Builds the option for an index of the filtered list. */
-function buildListboxOption(
+function createListboxOption(
   state: ListboxState,
   index: number,
 ): WarVirtualListboxOption {
@@ -70,7 +70,7 @@ function buildListboxOption(
 }
 
 /** Keeps the options that contain the text and scrolls back to the top. */
-function filterListbox(state: ListboxState, text: string): void {
+function applyListboxFilter(state: ListboxState, text: string): void {
   const needle = text.trim().toLowerCase();
   state.filtered = [];
   const { options } = state.options;
@@ -83,7 +83,7 @@ function filterListbox(state: ListboxState, text: string): void {
 }
 
 /** Makes an option active and scrolls it into view. */
-async function activateListboxOption(
+async function setListboxActive(
   state: ListboxState,
   index: number,
 ): Promise<void> {
@@ -92,7 +92,10 @@ async function activateListboxOption(
 }
 
 /** Moves the active option by a key and returns its index. */
-async function moveListbox(state: ListboxState, key: string): Promise<number> {
+async function handleListboxMove(
+  state: ListboxState,
+  key: string,
+): Promise<number> {
   const page = Math.max(
     1,
     Math.floor(
@@ -108,19 +111,19 @@ async function moveListbox(state: ListboxState, key: string): Promise<number> {
   let next = state.active + (deltas[key] ?? 0);
   if (key === 'Home') next = 0;
   if (key === 'End') next = state.filtered.length - 1;
-  await activateListboxOption(state, next);
+  await setListboxActive(state, next);
   return state.active;
 }
 
 /** The options to mount; the active one is always among them. */
-function listListboxOptions(state: ListboxState): WarVirtualListboxOption[] {
+function getListboxOptions(state: ListboxState): WarVirtualListboxOption[] {
   const indices = new Set(
     state.virtualizer.getVirtualItems().map((v) => v.index),
   );
   if (state.filtered.length) indices.add(state.active);
   return [...indices]
     .sort((a, b) => a - b)
-    .map((index) => buildListboxOption(state, index));
+    .map((index) => createListboxOption(state, index));
 }
 
 /** Virtualizes a select listbox and keeps the active option mounted. */
@@ -143,7 +146,7 @@ export function createWarVirtualListbox(
   };
   return {
     virtualizer: state.virtualizer,
-    filter: (text) => filterListbox(state, text),
+    filter: (text) => applyListboxFilter(state, text),
     getFilteredCount: () => state.filtered.length,
     setSelected(source) {
       state.selected = source;
@@ -155,11 +158,13 @@ export function createWarVirtualListbox(
       state.active = at;
       await state.virtualizer.scrollToIndex(at, { align: 'center' });
     },
-    setActive: (index) => activateListboxOption(state, index),
-    move: (key) => moveListbox(state, key),
-    options: () => listListboxOptions(state),
+    setActive: (index) => setListboxActive(state, index),
+    move: (key) => handleListboxMove(state, key),
+    options: () => getListboxOptions(state),
     activeDescendant: () =>
-      state.filtered.length ? buildListboxOption(state, state.active).id : null,
+      state.filtered.length
+        ? createListboxOption(state, state.active).id
+        : null,
     destroy: () => state.virtualizer.destroy(),
   };
 }

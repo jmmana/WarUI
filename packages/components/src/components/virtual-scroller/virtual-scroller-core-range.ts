@@ -1,5 +1,5 @@
 import {
-  pixelsOf,
+  getPixels,
   type VirtualizerState,
 } from './virtual-scroller-core-state.js';
 import type { WarRangeChangeDetail } from './virtual-scroller-core-types.js';
@@ -38,7 +38,7 @@ export function computeRange<T>(
 }
 
 /** The indexes of the items shown at least as much as the threshold. */
-export function listVisibleItems<T>(state: VirtualizerState<T>): number[] {
+export function getVisibleItems<T>(state: VirtualizerState<T>): number[] {
   const { options, axis, viewport } = state;
   const r = computeRange(state);
   const threshold = options.visibilityThreshold ?? 0;
@@ -55,11 +55,11 @@ export function listVisibleItems<T>(state: VirtualizerState<T>): number[] {
 }
 
 /** Fires the end and start reached callbacks once per count. */
-export function checkReachedEdges<T>(state: VirtualizerState<T>): void {
+export function handleReachedEdges<T>(state: VirtualizerState<T>): void {
   const { options, viewport, offset, margin } = state;
   const total = state.axis.totalSize;
-  const end = pixelsOf(options.endThreshold, viewport);
-  const start = pixelsOf(options.startThreshold, viewport);
+  const end = getPixels(options.endThreshold, viewport);
+  const start = getPixels(options.startThreshold, viewport);
   const nearEnd = total - viewport - (offset - margin) <= end;
   if (
     nearEnd &&
@@ -84,7 +84,7 @@ export function checkReachedEdges<T>(state: VirtualizerState<T>): void {
 }
 
 /** Tells the options and the subscribers that something changed. */
-export function notifyVirtualizer<T>(state: VirtualizerState<T>): void {
+export function emitVirtualizerChange<T>(state: VirtualizerState<T>): void {
   if (state.destroyed) return;
   const { options } = state;
   const r = computeRange(state);
@@ -93,12 +93,12 @@ export function notifyVirtualizer<T>(state: VirtualizerState<T>): void {
     state.lastRange = key;
     options.onRangeChange?.(r);
   }
-  const visible = listVisibleItems(state);
+  const visible = getVisibleItems(state);
   const vkey = visible.join(',');
   if (vkey !== state.lastVisible) {
     state.lastVisible = vkey;
     options.onVisibleItemsChange?.({ indices: visible });
   }
-  checkReachedEdges(state);
+  handleReachedEdges(state);
   for (const fn of state.subscribers) fn();
 }

@@ -45,7 +45,7 @@ export interface WarVirtualScrollerBinding<T = unknown> {
 }
 
 /** An empty range, shared by snapshots and signals. */
-export const emptyRange = (): WarRangeChangeDetail => ({
+export const createEmptyRange = (): WarRangeChangeDetail => ({
   start: 0,
   end: 0,
   visibleStart: 0,
@@ -72,7 +72,7 @@ function emitBinding<T>(state: BindingState<T>): void {
 }
 
 /** Creates the virtualizer for the current element and subscribes to it. */
-function buildBinding<T>(state: BindingState<T>): void {
+function createBindingVirtualizer<T>(state: BindingState<T>): void {
   state.virtualizer = createVirtualizer<T>({
     ...state.options,
     getScrollElement: () => state.element,
@@ -81,7 +81,7 @@ function buildBinding<T>(state: BindingState<T>): void {
 }
 
 /** Stops the subscription and destroys the virtualizer. */
-function teardownBinding<T>(state: BindingState<T>): void {
+function closeBinding<T>(state: BindingState<T>): void {
   state.stop?.();
   state.stop = null;
   state.virtualizer?.destroy();
@@ -89,14 +89,14 @@ function teardownBinding<T>(state: BindingState<T>): void {
 }
 
 /** Returns the cached snapshot, building it when something changed. */
-function readBindingSnapshot<T>(
+function getBindingSnapshot<T>(
   state: BindingState<T>,
 ): WarVirtualScrollerBindingSnapshot<T> {
   const virtualizer = state.virtualizer;
   state.snapshot ??= {
     items: virtualizer?.getVirtualItems() ?? [],
     totalSize: virtualizer?.getTotalSize() ?? 0,
-    range: virtualizer?.getRange() ?? emptyRange(),
+    range: virtualizer?.getRange() ?? createEmptyRange(),
     offset: virtualizer?.getScrollOffset() ?? 0,
     version: state.version,
   };
@@ -104,21 +104,21 @@ function readBindingSnapshot<T>(
 }
 
 /** Attaches an element: tears down, rebuilds and runs queued calls. */
-function attachBinding<T>(
+function setBindingElement<T>(
   state: BindingState<T>,
   next: WarVirtualizerScrollElement | null,
 ): void {
   if (next === state.element && state.virtualizer) return;
-  teardownBinding(state);
+  closeBinding(state);
   state.element = next;
   if (!next) return emitBinding(state);
-  buildBinding(state);
+  createBindingVirtualizer(state);
   for (const call of state.queued.splice(0)) call();
   emitBinding(state);
 }
 
 /** Scrolls to an index now, or once the element is attached. */
-function scrollBindingToIndex<T>(
+function applyBindingScrollToIndex<T>(
   state: BindingState<T>,
   index: number,
   scrollOptions?: Parameters<WarVirtualizer<T>['scrollToIndex']>[1],
@@ -150,7 +150,7 @@ export function createWarVirtualScrollerBinding<T = unknown>(
   const server: WarVirtualScrollerBindingSnapshot<T> = {
     items: [],
     totalSize: 0,
-    range: emptyRange(),
+    range: createEmptyRange(),
     offset: 0,
     version: 0,
   };
@@ -160,11 +160,11 @@ export function createWarVirtualScrollerBinding<T = unknown>(
       state.listeners.add(listener);
       return () => void state.listeners.delete(listener);
     },
-    getSnapshot: () => readBindingSnapshot(state),
+    getSnapshot: () => getBindingSnapshot(state),
     getServerSnapshot: () => server,
-    attach: (next) => attachBinding(state, next),
+    attach: (next) => setBindingElement(state, next),
     detach() {
-      teardownBinding(state);
+      closeBinding(state);
       state.element = null;
       emitBinding(state);
     },
@@ -173,7 +173,7 @@ export function createWarVirtualScrollerBinding<T = unknown>(
       state.virtualizer?.setOptions(next);
     },
     // A call before mount waits for the element, then resolves.
-    scrollToIndex: (index, o) => scrollBindingToIndex(state, index, o),
+    scrollToIndex: (index, o) => applyBindingScrollToIndex(state, index, o),
     scrollToOffset: (offset, o) =>
       state.virtualizer?.scrollToOffset(offset, o) ?? Promise.resolve(),
     measureElement: (el) => state.virtualizer?.measureElement(el),

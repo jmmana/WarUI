@@ -1,7 +1,7 @@
-import { notifyVirtualizer } from './virtual-scroller-core-range.js';
+import { emitVirtualizerChange } from './virtual-scroller-core-range.js';
 import {
-  scheduleVirtualizer,
-  writeOffset,
+  applySchedule,
+  setScrollOffset,
   type VirtualizerState,
 } from './virtual-scroller-core-state.js';
 import type {
@@ -10,8 +10,8 @@ import type {
 } from './virtual-scroller-core-types.js';
 
 /** Resolves after the scheduler has run once. */
-function settleScroll<T>(state: VirtualizerState<T>): Promise<void> {
-  return new Promise((done) => scheduleVirtualizer(state, () => done()));
+function resolveScrollSettle<T>(state: VirtualizerState<T>): Promise<void> {
+  return new Promise((done) => applySchedule(state, () => done()));
 }
 
 /** The offset that puts an item at the alignment, or null when it is in view. */
@@ -38,7 +38,7 @@ function resolveIndexTarget<T>(
 }
 
 /** Scrolls to an item; before mount the call waits and runs on mount. */
-export async function scrollVirtualizerToIndex<T>(
+export async function applyScrollToIndex<T>(
   state: VirtualizerState<T>,
   api: WarVirtualizer<T>,
   index: number,
@@ -51,15 +51,15 @@ export async function scrollVirtualizerToIndex<T>(
   const clamped = Math.max(0, Math.min(state.options.count - 1, index));
   const target = resolveIndexTarget(state, clamped, o.align ?? 'start');
   if (target === null) return;
-  writeOffset(state, target);
+  setScrollOffset(state, target);
   state.offset = target;
   state.options.onScrollOffsetChange?.(target, 'programmatic');
-  notifyVirtualizer(state);
-  await settleScroll(state);
+  emitVirtualizerChange(state);
+  await resolveScrollSettle(state);
 }
 
 /** Scrolls to an offset; before mount the call waits and runs on mount. */
-export async function scrollVirtualizerToOffset<T>(
+export async function applyScrollToOffset<T>(
   state: VirtualizerState<T>,
   api: WarVirtualizer<T>,
   value: number,
@@ -68,9 +68,9 @@ export async function scrollVirtualizerToOffset<T>(
     state.pendingCalls.push(() => void api.scrollToOffset(value));
     return;
   }
-  writeOffset(state, value);
+  setScrollOffset(state, value);
   state.offset = value;
   state.options.onScrollOffsetChange?.(value, 'programmatic');
-  notifyVirtualizer(state);
-  await settleScroll(state);
+  emitVirtualizerChange(state);
+  await resolveScrollSettle(state);
 }

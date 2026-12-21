@@ -21,7 +21,7 @@ export class VirtualScrollerMasonryAxis implements VirtualScrollerAxis {
   }
 
   /** Lays out items from the first dirty index; earlier items never move. */
-  private layout(): void {
+  private updateLayout(): void {
     if (this.dirty >= this.count && this.bottoms.length) return;
     if (this.dirty === 0 || !this.bottoms.length) {
       this.bottoms = new Array<number>(this.laneCount).fill(0);
@@ -30,13 +30,13 @@ export class VirtualScrollerMasonryAxis implements VirtualScrollerAxis {
     } else {
       this.bottoms = new Array<number>(this.laneCount).fill(0);
       this.laneItems = Array.from({ length: this.laneCount }, () => []);
-      for (let i = 0; i < this.dirty; i++) this.place(i);
+      for (let i = 0; i < this.dirty; i++) this.setPlace(i);
     }
-    for (let i = this.dirty; i < this.count; i++) this.place(i);
+    for (let i = this.dirty; i < this.count; i++) this.setPlace(i);
     this.dirty = this.count;
   }
 
-  private place(i: number): void {
+  private setPlace(i: number): void {
     let lane = 0;
     for (let l = 1; l < this.laneCount; l++)
       if ((this.bottoms[l] ?? 0) < (this.bottoms[lane] ?? 0)) lane = l;
@@ -48,12 +48,12 @@ export class VirtualScrollerMasonryAxis implements VirtualScrollerAxis {
   }
 
   get totalSize(): number {
-    this.layout();
+    this.updateLayout();
     return Math.max(0, ...this.bottoms);
   }
 
   offset(index: number): number {
-    this.layout();
+    this.updateLayout();
     return index >= this.count ? this.totalSize : (this.tops[index] ?? 0);
   }
 
@@ -62,12 +62,12 @@ export class VirtualScrollerMasonryAxis implements VirtualScrollerAxis {
   }
 
   lane(index: number): number {
-    this.layout();
+    this.updateLayout();
     return this.lanes[index] ?? 0;
   }
 
   visibleRange(scroll: number, viewport: number) {
-    this.layout();
+    this.updateLayout();
     let start = this.count;
     let end = 0;
     for (const items of this.laneItems) {
@@ -113,7 +113,7 @@ export class VirtualScrollerMasonryAxis implements VirtualScrollerAxis {
 }
 
 /** The number of columns for a width, from a minimum item width. */
-export function virtualScrollerColumns(
+export function computeVirtualScrollerColumns(
   width: number,
   gap: number,
   minItemWidth: number,
@@ -122,7 +122,7 @@ export function virtualScrollerColumns(
 }
 
 /** The columns of the largest breakpoint that is at most the width. */
-export function virtualScrollerBreakpoint(
+export function resolveVirtualScrollerBreakpoint(
   width: number,
   breakpoints: Record<number, number>,
   fallback: number,
@@ -132,3 +132,6 @@ export function virtualScrollerBreakpoint(
     if (key <= width && key > best) best = key;
   return best < 0 ? fallback : (breakpoints[best] ?? fallback);
 }
+
+export { computeVirtualScrollerColumns as virtualScrollerColumns };
+export { resolveVirtualScrollerBreakpoint as virtualScrollerBreakpoint };

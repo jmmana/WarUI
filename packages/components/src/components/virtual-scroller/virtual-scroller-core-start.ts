@@ -1,21 +1,21 @@
-import { attachScrollElement } from './virtual-scroller-core-attach.js';
+import { syncScrollElement } from './virtual-scroller-core-attach.js';
 import {
   computeRange,
-  notifyVirtualizer,
+  emitVirtualizerChange,
 } from './virtual-scroller-core-range.js';
 import {
-  rebuildAxis,
-  writeOffset,
+  updateAxis,
+  setScrollOffset,
   type VirtualizerState,
 } from './virtual-scroller-core-state.js';
 
 /** Calls onHydrated now or after the first microtask. */
-function hydrateVirtualizer<T>(state: VirtualizerState<T>): void {
+function applyHydration<T>(state: VirtualizerState<T>): void {
   const { options } = state;
   if (!state.hydrated) {
     queueMicrotask(() => {
       state.hydrated = true;
-      notifyVirtualizer(state);
+      emitVirtualizerChange(state);
       options.onHydrated?.({
         range: computeRange(state),
         measuredCount: state.sizes.size,
@@ -29,23 +29,23 @@ function hydrateVirtualizer<T>(state: VirtualizerState<T>): void {
 }
 
 /** Mounts once: attaches, builds the axis, restores the offset, runs queued calls. */
-export function startVirtualizer<T>(state: VirtualizerState<T>): void {
+export function handleVirtualizerStart<T>(state: VirtualizerState<T>): void {
   if (state.mounted) return;
   const { options } = state;
   state.mounted = true;
-  attachScrollElement(state);
-  rebuildAxis(state);
+  syncScrollElement(state);
+  updateAxis(state);
   const wantedIndex = options.defaultScrollIndex;
   if (wantedIndex !== undefined && options.scrollOffset === undefined) {
     state.offset =
       state.axis.offset(Math.min(options.count - 1, wantedIndex)) +
       state.margin;
-    writeOffset(state, state.offset);
+    setScrollOffset(state, state.offset);
   }
   if (options.scrollOffset !== undefined)
-    writeOffset(state, options.scrollOffset);
-  hydrateVirtualizer(state);
+    setScrollOffset(state, options.scrollOffset);
+  applyHydration(state);
   for (const call of state.pendingCalls) call();
   state.pendingCalls = [];
-  notifyVirtualizer(state);
+  emitVirtualizerChange(state);
 }

@@ -1,8 +1,8 @@
-import { notifyVirtualizer } from './virtual-scroller-core-range.js';
+import { emitVirtualizerChange } from './virtual-scroller-core-range.js';
 import {
-  indexAt,
-  keyOf,
-  writeOffset,
+  getIndexAt,
+  getItemKey,
+  setScrollOffset,
   type VirtualizerState,
 } from './virtual-scroller-core-state.js';
 import type {
@@ -22,22 +22,22 @@ export function measureVirtualizerItem<T>(
 ): void {
   const { options } = state;
   if (index < 0 || index >= options.count || !(size > 0)) return;
-  const key = keyOf(state, index);
+  const key = getItemKey(state, index);
   if (state.sizes.get(key) === size) return;
-  const first = indexAt(state, state.offset - state.margin);
+  const first = getIndexAt(state, state.offset - state.margin);
   const before = state.axis.offset(first);
   state.sizes.set(key, size);
   state.axis.measure(index, size, state.offset, state.viewport);
   if (index < first) {
     const delta = state.axis.offset(first) - before;
     if (delta) {
-      writeOffset(state, state.offset + delta);
+      setScrollOffset(state, state.offset + delta);
       state.offset += delta;
       options.onScrollOffsetChange?.(state.offset, 'data');
     }
   }
   options.onItemResize?.(index, size);
-  notifyVirtualizer(state);
+  emitVirtualizerChange(state);
 }
 
 /** The factory for resize observers: the option, the browser one, or none. */
@@ -63,7 +63,7 @@ function resolveObserverFactory<T>(
 }
 
 /** Creates the shared resize observer the first time an element is measured. */
-function ensureWatcher<T>(state: VirtualizerState<T>): void {
+function createMeasureWatcher<T>(state: VirtualizerState<T>): void {
   if (state.watcher) return;
   const make = resolveObserverFactory(state);
   if (!make) return;
@@ -84,7 +84,7 @@ export function measureVirtualizerElement<T>(
   el: Parameters<WarVirtualizer['measureElement']>[0],
 ): void {
   if (!el) return;
-  ensureWatcher(state);
+  createMeasureWatcher(state);
   state.watcher?.observe(el);
   const index = Number(el.dataset?.index);
   const box = el.getBoundingClientRect?.();

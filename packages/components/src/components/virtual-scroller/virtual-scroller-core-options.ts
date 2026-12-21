@@ -1,19 +1,19 @@
-import { attachScrollElement } from './virtual-scroller-core-attach.js';
+import { syncScrollElement } from './virtual-scroller-core-attach.js';
 import {
-  checkReachedEdges,
-  notifyVirtualizer,
+  handleReachedEdges,
+  emitVirtualizerChange,
 } from './virtual-scroller-core-range.js';
 import {
-  indexAt,
-  rebuildAxis,
-  warnVirtualizer,
-  writeOffset,
+  getIndexAt,
+  updateAxis,
+  emitWarning,
+  setScrollOffset,
   type VirtualizerState,
 } from './virtual-scroller-core-state.js';
 import type { WarVirtualizerOptions } from './virtual-scroller-core-types.js';
 
 /** Keeps the scroll position when items were added above the first one in view. */
-function keepPrependedPosition<T>(
+function applyPrependedPosition<T>(
   state: VirtualizerState<T>,
   next: Partial<WarVirtualizerOptions<T>>,
   first: number,
@@ -21,7 +21,7 @@ function keepPrependedPosition<T>(
 ): void {
   const added = (next as { prepended?: number }).prepended ?? 0;
   const target = state.axis.offset(first + added) - firstOffset + state.margin;
-  writeOffset(state, target);
+  setScrollOffset(state, target);
   state.offset = target;
 }
 
@@ -31,7 +31,7 @@ function applyControlledOffset<T>(
   value: number,
 ): void {
   state.applied = value;
-  writeOffset(state, value);
+  setScrollOffset(state, value);
   state.offset = value;
 }
 
@@ -42,28 +42,28 @@ export function applyVirtualizerOptions<T>(
 ): void {
   const wasControlled = state.controlled;
   const prevCount = state.options.count;
-  const first = indexAt(state, state.offset - state.margin);
+  const first = getIndexAt(state, state.offset - state.margin);
   const firstOffset = state.axis.offset(first) - (state.offset - state.margin);
   state.options = { ...state.options, ...next };
   const { options } = state;
   state.controlled =
     options.scrollOffset !== undefined || options.scrollIndex !== undefined;
   if (state.mounted && state.controlled !== wasControlled)
-    warnVirtualizer(
+    emitWarning(
       state,
       'virtualizer switched between controlled and uncontrolled scroll state',
     );
   if (next.count !== undefined || next.estimateSize !== undefined) {
-    rebuildAxis(state);
+    updateAxis(state);
     if (
       options.maintainScrollOnPrepend &&
       next.count !== undefined &&
       next.count > prevCount &&
       (next as { prepended?: number }).prepended
     )
-      keepPrependedPosition(state, next, first, firstOffset);
+      applyPrependedPosition(state, next, first, firstOffset);
   }
-  if (next.getScrollElement && state.mounted) attachScrollElement(state);
+  if (next.getScrollElement && state.mounted) syncScrollElement(state);
   if (next.scrollOffset !== undefined && next.scrollOffset !== state.offset)
     applyControlledOffset(state, next.scrollOffset);
   if (
@@ -71,6 +71,6 @@ export function applyVirtualizerOptions<T>(
     next.hasMore !== undefined ||
     next.isLoading !== undefined
   )
-    checkReachedEdges(state);
-  notifyVirtualizer(state);
+    handleReachedEdges(state);
+  emitVirtualizerChange(state);
 }

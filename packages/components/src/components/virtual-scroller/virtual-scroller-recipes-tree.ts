@@ -24,7 +24,7 @@ export interface WarFlatTreeNode {
 }
 
 /** Flattens the visible nodes; ARIA numbers are relative to the siblings. */
-export function flattenWarTreeVisible(
+export function computeWarTreeFlat(
   roots: readonly WarTreeNode[],
   expanded: ReadonlySet<string>,
 ): WarFlatTreeNode[] {
@@ -82,27 +82,28 @@ export interface WarVirtualTree {
   destroy(): void;
 }
 
-const findPath = (
+const getTreePath = (
   nodes: readonly WarTreeNode[],
   key: string,
   path: WarTreeNode[] = [],
 ): WarTreeNode[] | null => {
   for (const node of nodes) {
     if (node.key === key) return [...path, node];
-    const hit = node.children && findPath(node.children, key, [...path, node]);
+    const hit =
+      node.children && getTreePath(node.children, key, [...path, node]);
     if (hit) return hit;
   }
   return null;
 };
 
-const lazyAncestor = (
+const getLazyAncestor = (
   nodes: readonly WarTreeNode[],
   key: string,
 ): WarTreeNode | null => {
   for (const node of nodes) {
     if (node.lazy && !node.children && key.startsWith(`${node.key}/`))
       return node;
-    const hit = node.children && lazyAncestor(node.children, key);
+    const hit = node.children && getLazyAncestor(node.children, key);
     if (hit) return hit;
   }
   return null;
@@ -122,10 +123,10 @@ interface TreeState extends TreeFlatState {
 }
 
 /** The flattened visible nodes, rebuilt only after a change. */
-function readTreeFlat(state: TreeFlatState): WarFlatTreeNode[] {
+function getTreeFlat(state: TreeFlatState): WarFlatTreeNode[] {
   if (!state.cache) {
     state.flattens++;
-    state.cache = flattenWarTreeVisible(state.options.roots, state.expanded);
+    state.cache = computeWarTreeFlat(state.options.roots, state.expanded);
   }
   return state.cache;
 }
@@ -134,13 +135,13 @@ function readTreeFlat(state: TreeFlatState): WarFlatTreeNode[] {
 function applyTreeChange(state: TreeState, anchorKey?: string): void {
   const { virtualizer } = state;
   const before = anchorKey
-    ? readTreeFlat(state).findIndex((n) => n.key === anchorKey)
+    ? getTreeFlat(state).findIndex((n) => n.key === anchorKey)
     : -1;
   const offset = virtualizer.getScrollOffset();
   state.cache = null;
-  virtualizer.setOptions({ count: readTreeFlat(state).length });
+  virtualizer.setOptions({ count: getTreeFlat(state).length });
   if (before >= 0) {
-    const after = readTreeFlat(state).findIndex((n) => n.key === anchorKey);
+    const after = getTreeFlat(state).findIndex((n) => n.key === anchorKey);
     // The anchor keeps its pixel position when rows appear above it.
     if (after >= 0 && after !== before)
       void virtualizer.scrollToOffset(
@@ -151,33 +152,30 @@ function applyTreeChange(state: TreeState, anchorKey?: string): void {
 }
 
 /** Collects the key of every node that has children. */
-function collectTreeKeys(
-  nodes: readonly WarTreeNode[],
-  into: string[],
-): string[] {
+function getTreeKeys(nodes: readonly WarTreeNode[], into: string[]): string[] {
   for (const node of nodes)
     if (node.children?.length) {
       into.push(node.key);
-      collectTreeKeys(node.children, into);
+      getTreeKeys(node.children, into);
     }
   return into;
 }
 
 /** The key of the first row in view. */
-function findTreeAnchor(state: TreeState): string | undefined {
+function getTreeAnchor(state: TreeState): string | undefined {
   const first = Math.floor(
     state.virtualizer.getScrollOffset() / state.options.rowHeight,
   );
-  return readTreeFlat(state)[first]?.key;
+  return getTreeFlat(state)[first]?.key;
 }
 
 /** Opens or closes a node, loading a lazy node's children first. */
 async function toggleTreeNode(state: TreeState, key: string): Promise<void> {
   const { options, expanded } = state;
-  const path = findPath(options.roots, key);
+  const path = getTreePath(options.roots, key);
   const node = path?.[path.length - 1];
   if (!node) return;
-  const anchor = findTreeAnchor(state);
+  const anchor = getTreeAnchor(state);
   if (expanded.has(key)) expanded.delete(key);
   else {
     if (node.lazy && !node.children && options.loadChildren)
@@ -193,19 +191,19 @@ async function resolveTreePath(
   key: string,
 ): Promise<WarTreeNode[] | null> {
   const { roots, loadChildren } = state.options;
-  let path = findPath(roots, key);
+  let path = getTreePath(roots, key);
   // A lazy ancestor holds the target's key as a prefix; load it, look again.
   for (let guard = 0; !path && guard < 32; guard++) {
-    const lazy = lazyAncestor(roots, key);
+    const lazy = getLazyAncestor(roots, key);
     if (!lazy || !loadChildren) return null;
     lazy.children = await loadChildren(lazy);
-    path = findPath(roots, key);
+    path = getTreePath(roots, key);
   }
   return path;
 }
 
 /** Opens the ancestors, waits for lazy loads, then scrolls to the node. */
-async function scrollTreeToKey(
+async function handleTreeScrollToKey(
   state: TreeState,
   key: string,
 ): Promise<boolean> {
@@ -217,7 +215,7 @@ async function scrollTreeToKey(
     state.expanded.add(node.key);
   }
   applyTreeChange(state);
-  const at = readTreeFlat(state).findIndex((n) => n.key === key);
+  const at = getTreeFlat(state).findIndex((n) => n.key === key);
   if (at < 0) return false;
   await state.virtualizer.scrollToIndex(at, { align: 'center' });
   return true;
@@ -234,31 +232,30 @@ export function createWarVirtualTree(
     flattens: 0,
   };
   const virtualizer = createVirtualizer({
-    count: readTreeFlat(flatState).length,
+    count: getTreeFlat(flatState).length,
     estimateSize: opts.rowHeight,
     overscan: opts.overscan ?? 3,
-    getItemKey: (i) => readTreeFlat(flatState)[i]?.key ?? i,
+    getItemKey: (i) => getTreeFlat(flatState)[i]?.key ?? i,
     getScrollElement: opts.getScrollElement,
   });
   const state: TreeState = Object.assign(flatState, { virtualizer });
   return {
     virtualizer: state.virtualizer,
-    flat: () => readTreeFlat(state),
+    flat: () => getTreeFlat(state),
     flattenCount: () => state.flattens,
     expandedKeys: () => [...state.expanded],
     toggle: (key) => toggleTreeNode(state, key),
     expandAll() {
-      for (const key of collectTreeKeys(opts.roots, []))
-        state.expanded.add(key);
+      for (const key of getTreeKeys(opts.roots, [])) state.expanded.add(key);
       applyTreeChange(state);
     },
     collapseAll() {
       state.expanded.clear();
       applyTreeChange(state);
     },
-    scrollToKey: (key) => scrollTreeToKey(state, key),
+    scrollToKey: (key) => handleTreeScrollToKey(state, key),
     focusAfterCollapse(focused, collapsed) {
-      const path = findPath(opts.roots, focused) ?? [];
+      const path = getTreePath(opts.roots, focused) ?? [];
       return path.slice(0, -1).some((n) => n.key === collapsed)
         ? collapsed
         : focused;
@@ -266,3 +263,5 @@ export function createWarVirtualTree(
     destroy: () => state.virtualizer.destroy(),
   };
 }
+
+export { computeWarTreeFlat as flattenWarTreeVisible };

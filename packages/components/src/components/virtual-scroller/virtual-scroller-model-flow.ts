@@ -15,16 +15,16 @@ export class VirtualScrollerFlowAxis implements VirtualScrollerAxis {
     return this.inner.totalSize;
   }
 
-  private row(index: number): number {
+  private getRow(index: number): number {
     return Math.floor(index / this.laneCount);
   }
 
   offset(index: number): number {
-    return this.inner.offset(this.row(Math.min(index, this.count)));
+    return this.inner.offset(this.getRow(Math.min(index, this.count)));
   }
 
   sizeAt(index: number): number {
-    const row = this.row(index);
+    const row = this.getRow(index);
     return this.inner.offset(row + 1) - this.inner.offset(row);
   }
 
@@ -48,7 +48,7 @@ export class VirtualScrollerFlowAxis implements VirtualScrollerAxis {
     scroll: number,
     viewport: number,
   ): number {
-    const row = this.row(index);
+    const row = this.getRow(index);
     const best = Math.max(size, this.rowMax.get(row) ?? 0);
     this.rowMax.set(row, best);
     if (best === this.rowEstimate) return 0;

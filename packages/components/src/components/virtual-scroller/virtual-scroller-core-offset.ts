@@ -1,14 +1,14 @@
-import { notifyVirtualizer } from './virtual-scroller-core-range.js';
+import { emitVirtualizerChange } from './virtual-scroller-core-range.js';
 import {
-  indexAt,
-  scheduleVirtualizer,
-  writeOffset,
+  getIndexAt,
+  applySchedule,
+  setScrollOffset,
   type VirtualizerState,
 } from './virtual-scroller-core-state.js';
 import type { WarVirtualizerReason } from './virtual-scroller-core-types.js';
 
 /** Calls the offset and index callbacks, at most once per throttle window. */
-function reportOffsetChange<T>(
+function emitOffsetChange<T>(
   state: VirtualizerState<T>,
   previous: number,
   next: number,
@@ -21,24 +21,24 @@ function reportOffsetChange<T>(
   state.lastThrottle = now;
   if (next === previous) return;
   options.onScrollOffsetChange?.(next, reason);
-  const index = indexAt(state, next - margin);
-  if (indexAt(state, previous - margin) !== index)
+  const index = getIndexAt(state, next - margin);
+  if (getIndexAt(state, previous - margin) !== index)
     options.onScrollIndexChange?.(index, reason);
 }
 
 /** Puts a controlled scroll offset back after the user moved away from it. */
-function restoreControlledOffset<T>(state: VirtualizerState<T>): void {
+function syncControlledOffset<T>(state: VirtualizerState<T>): void {
   if (state.destroyed || !state.element) return;
   const wanted = state.options.scrollOffset ?? state.applied;
   if (wanted !== state.offset) {
-    writeOffset(state, wanted);
+    setScrollOffset(state, wanted);
     state.offset = wanted;
-    notifyVirtualizer(state);
+    emitVirtualizerChange(state);
   }
 }
 
 /** Marks the end of a user scroll after a quiet delay. */
-function trackScrollEnd<T>(state: VirtualizerState<T>, next: number): void {
+function handleScrollEnd<T>(state: VirtualizerState<T>, next: number): void {
   const { options } = state;
   clearTimeout(state.endTimer);
   state.endTimer = setTimeout(() => {
@@ -50,7 +50,7 @@ function trackScrollEnd<T>(state: VirtualizerState<T>, next: number): void {
     options.scrollOffset !== undefined &&
     options.scrollOffset !== next
   )
-    scheduleVirtualizer(state, () => restoreControlledOffset(state));
+    applySchedule(state, () => syncControlledOffset(state));
 }
 
 /** Handles a new scroll offset from the element or from code. */
@@ -66,7 +66,7 @@ export function handleScrollOffset<T>(
     state.scrolling = true;
     state.options.onScrollStart?.();
   }
-  reportOffsetChange(state, previous, next, reason);
-  if (reason === 'user') trackScrollEnd(state, next);
-  notifyVirtualizer(state);
+  emitOffsetChange(state, previous, next, reason);
+  if (reason === 'user') handleScrollEnd(state, next);
+  emitVirtualizerChange(state);
 }

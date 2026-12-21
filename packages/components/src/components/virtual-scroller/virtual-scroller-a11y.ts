@@ -158,7 +158,7 @@ export function virtualScrollerLanguageIsRtl(language: string): boolean {
 }
 
 /** The key of the plural form that fits `count`, or the key itself. */
-function pickPluralName(
+function resolvePluralName(
   language: string,
   key: string,
   values: Record<string, string | number>,
@@ -177,7 +177,7 @@ function pickPluralName(
 }
 
 /** Replaces every {placeholder}; numbers use the language's number format. */
-function fillTextValues(
+function formatTextValues(
   text: string,
   language: string,
   values: Record<string, string | number>,
@@ -209,7 +209,7 @@ function fillTextValues(
  * A text with plural forms picks one with Intl.PluralRules from `count`, and
  * numbers use Intl.NumberFormat for the language and numbering system.
  */
-export function virtualScrollerText(
+export function getVirtualScrollerText(
   language: string,
   key: string,
   values: Record<string, string | number> = {},
@@ -230,9 +230,9 @@ export function virtualScrollerText(
     for (const table of tables) if (table?.[name]) return table[name];
     return undefined;
   };
-  const name = pickPluralName(language, key, values, find);
+  const name = resolvePluralName(language, key, values, find);
   const text = find(name) ?? find(key) ?? key;
-  return fillTextValues(text, language, values, numberingSystem) || key;
+  return formatTextValues(text, language, values, numberingSystem) || key;
 }
 
 /** Whether an element takes typed text, so typeahead must stay out of it. */
@@ -242,3 +242,5 @@ export function virtualScrollerEditable(target: EventTarget | null): boolean {
     'input, textarea, select, [contenteditable=""], [contenteditable="true"]',
   );
 }
+
+export { getVirtualScrollerText as virtualScrollerText };

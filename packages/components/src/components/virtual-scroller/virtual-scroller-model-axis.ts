@@ -42,7 +42,7 @@ export class VirtualScrollerPrefixAxis implements VirtualScrollerAxis {
     this.sizes = new Float64Array(count).fill(estimate);
   }
 
-  private table(): Float64Array {
+  private getTable(): Float64Array {
     if (!this.prefix) {
       const table = new Float64Array(this.count + 1);
       for (let i = 0; i < this.count; i++)
@@ -54,16 +54,16 @@ export class VirtualScrollerPrefixAxis implements VirtualScrollerAxis {
   }
 
   get totalSize(): number {
-    return this.table()[this.count] ?? 0;
+    return this.getTable()[this.count] ?? 0;
   }
 
   offset(index: number): number {
-    return this.table()[Math.max(0, Math.min(this.count, index))] ?? 0;
+    return this.getTable()[Math.max(0, Math.min(this.count, index))] ?? 0;
   }
 
   /** The first item whose end is after the position. */
-  private find(position: number): number {
-    const table = this.table();
+  private getFind(position: number): number {
+    const table = this.getTable();
     let low = 0;
     let high = this.count;
     while (low < high) {
@@ -77,12 +77,12 @@ export class VirtualScrollerPrefixAxis implements VirtualScrollerAxis {
   visibleRange(scroll: number, viewport: number) {
     if (!this.count) return { visible: { start: 0, end: 0 } };
     const start = Math.min(
-      this.find(Math.max(0, scroll - this.overscan)),
+      this.getFind(Math.max(0, scroll - this.overscan)),
       this.count - 1,
     );
     const end = Math.min(
       this.count,
-      this.find(scroll + viewport + this.overscan) + 1,
+      this.getFind(scroll + viewport + this.overscan) + 1,
     );
     return { visible: { start, end: Math.max(start, end) } };
   }
@@ -114,7 +114,7 @@ export class VirtualScrollerPrefixAxis implements VirtualScrollerAxis {
 }
 
 /** Builds the position cache for a list. */
-export function virtualScrollerAxis(
+export function createVirtualScrollerAxis(
   cache: WarVirtualScrollerCache,
   count: number,
   estimate: number,
@@ -127,7 +127,7 @@ export function virtualScrollerAxis(
 }
 
 /** Where to scroll so that an item lands at the alignment. */
-export function virtualScrollerTarget(
+export function getVirtualScrollerTarget(
   start: number,
   size: number,
   viewport: number,
@@ -150,10 +150,14 @@ export function virtualScrollerTarget(
 }
 
 /** The number of items that can be mounted at most. */
-export function virtualScrollerMountLimit(
+export function getVirtualScrollerMountLimit(
   viewport: number,
   size: number,
   overscan: number,
 ): number {
   return Math.ceil(viewport / size) + 2 * overscan + 1;
 }
+
+export { createVirtualScrollerAxis as virtualScrollerAxis };
+export { getVirtualScrollerTarget as virtualScrollerTarget };
+export { getVirtualScrollerMountLimit as virtualScrollerMountLimit };
