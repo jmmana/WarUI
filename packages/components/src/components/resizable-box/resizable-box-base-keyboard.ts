@@ -10,14 +10,14 @@ type DragFeature = typeof import('./features/drag.js');
 
 /** Keyboard resizing and handle templates of the resizable box. */
 export abstract class ResizableBoxBaseKeyboard extends ResizableBoxBaseDrag {
-  /** Stays in the core because the public API reads handleKey synchronously. @exception sync-public-contract */
+  /** Passes a key press on a handle to the drag feature, loading it when needed. */
   private handleKey(event: KeyboardEvent, handle: WarResizableBoxHandle): void {
     const feature = featureModule<DragFeature>(this, 'drag');
     if (feature) feature.handleKey(this as never, event, handle);
     else handleFeatureCall<DragFeature>(this, 'drag', (loaded) => loaded.handleKey(this as never, event, handle));
   }
 
-  /** Starts loading the drag feature when a handle is pointed at or focused. @exception sync-public-contract */
+  /** Starts loading the drag feature when a handle is pointed at or focused. */
   private loadDragFeature(): void {
     handleFeatureCall<DragFeature>(this, 'drag', () => undefined);
   }
