@@ -154,6 +154,38 @@ export function willUpdate(host: WarTransferListHost, changed: PropertyValues): 
       for (const side of ['source', ...host.ids]) loadRemoteQuery(host, side);
   }
 
+/** Applies the focus asked for before the last render. */
+function applyPendingFocus(host: WarTransferListHost): void {
+    const pf = host.pendingFocus;
+    if (pf?.button) {
+      host.pendingFocus = undefined;
+      const btn = host.renderRoot.querySelector<HTMLButtonElement>(
+        `[data-button="${pf.button}"]`,
+      );
+      if (btn && !btn.disabled) btn.focus();
+      else {
+        host.pendingFocus = { side: pf.side, canon: pf.canon };
+        host.requestUpdate();
+      }
+    } else if (pf) {
+      host.pendingFocus = undefined;
+      emitTransferEvent(host, 'focuschange',
+        'onFocusChange',
+        { side: pf.side, key: host.byCanon.get(pf.canon)?.key },
+        [host.byCanon.get(pf.canon)?.key],
+      );
+      const idx = getVisibleEntries(host, pf.side).findIndex((e) => e.canon === pf.canon);
+      const row = host.renderRoot.querySelector<HTMLElement>(
+        `[data-side="${pf.side}"] .item[data-index="${idx}"]`,
+      );
+      row?.focus();
+      row?.scrollIntoView?.({
+        block: 'nearest',
+        behavior: host.reducedMotionActive ? 'auto' : 'smooth',
+      });
+    }
+  }
+
 /** Handles updated. */
 export function updated(host: WarTransferListHost): void {
     if (
@@ -188,34 +220,7 @@ export function updated(host: WarTransferListHost): void {
       if (last !== undefined && last !== sig)
         emitTransferEvent(host, 'countchange', 'onCountChange', { list: side, ...c });
     }
-    const pf = host.pendingFocus;
-    if (pf?.button) {
-      host.pendingFocus = undefined;
-      const btn = host.renderRoot.querySelector<HTMLButtonElement>(
-        `[data-button="${pf.button}"]`,
-      );
-      if (btn && !btn.disabled) btn.focus();
-      else {
-        host.pendingFocus = { side: pf.side, canon: pf.canon };
-        host.requestUpdate();
-      }
-    } else if (pf) {
-      host.pendingFocus = undefined;
-      emitTransferEvent(host, 'focuschange',
-        'onFocusChange',
-        { side: pf.side, key: host.byCanon.get(pf.canon)?.key },
-        [host.byCanon.get(pf.canon)?.key],
-      );
-      const idx = getVisibleEntries(host, pf.side).findIndex((e) => e.canon === pf.canon);
-      const row = host.renderRoot.querySelector<HTMLElement>(
-        `[data-side="${pf.side}"] .item[data-index="${idx}"]`,
-      );
-      row?.focus();
-      row?.scrollIntoView?.({
-        block: 'nearest',
-        behavior: host.reducedMotionActive ? 'auto' : 'smooth',
-      });
-    }
+    applyPendingFocus(host);
   }
 
 /** Syncs missing. */

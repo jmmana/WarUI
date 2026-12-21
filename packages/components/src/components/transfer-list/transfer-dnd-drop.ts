@@ -1,3 +1,4 @@
+import type { WarTransferList } from './war-transfer-list.js';
 import { dragHolder } from './transfer-drag-holder.js';
 import { type TransferDropContext } from './transfer-types.js';
 import { type DragState, type DragOver } from './transfer-data-types.js';
@@ -65,6 +66,44 @@ export async function handleDrop(host: WarTransferListHost, hit: DragOver): Prom
     closeDrag(host);
   }
 
+/** Emits the screen reader message of a drop. */
+function emitDropAnnouncement(host: WarTransferListHost, d: DragState, hit: DragOver): void {
+    emitAnnouncement(host, 'drop', {
+      label: d.label,
+      title: getSideTitle(host, hit.side),
+      position: hit.index + 1,
+    });
+  }
+
+/** Adds to the target list the dragged items it does not have yet. */
+function applyForeignItems(target: WarTransferList, shared: NonNullable<typeof dragHolder.current>): void {
+    const known = new Set(getWarTransferListHost(target).entries.map((e) => e.canon));
+    const fresh = shared.items.filter(
+      (it) => !known.has(getCanonKey(getWarTransferListHost(target), resolveItemKey(getWarTransferListHost(target), it))),
+    );
+    if (fresh.length) target.items = [...target.items, ...fresh];
+    getWarTransferListHost(target).isStale = true;
+    syncEntries(getWarTransferListHost(target));
+  }
+
+/** Applies the removal of the moved items from the origin list. */
+function applyOriginRemoval(host: WarTransferListHost, shared: NonNullable<typeof dragHolder.current>, side: string): void {
+      const origin = getBuckets(host);
+      const gone = new Set(shared.keys.map((k) => getCanonKey(host, k)));
+      if (side === 'source') {
+        // source membership is implicit: drop the item from the origin list
+        host.items = host.items.filter(
+          (it) => !gone.has(getCanonKey(host, resolveItemKey(host, it))),
+        );
+        host.isStale = true;
+      } else {
+        origin[side] = (origin[side] ?? []).filter(
+          (k) => !gone.has(getCanonKey(host, k)),
+        );
+        if (host.value === undefined) host.uncontrolled = origin;
+      }
+  }
+
 /** Applies drop. */
 export async function applyDrop(host: WarTransferListHost, d: DragState, hit: DragOver): Promise<void> {
     const target = hit.host;
@@ -77,11 +116,7 @@ export async function applyDrop(host: WarTransferListHost, d: DragState, hit: Dr
     if (getWarTransferListHost(target) === host && d.side === hit.side) {
       applyReorder(host, d.side, d.keys, hit.index, 'pointer');
       emitTransferEvent(host, 'drop', 'onDrop', detail);
-      emitAnnouncement(host, 'drop', {
-        label: d.label,
-        title: getSideTitle(host, hit.side),
-        position: hit.index + 1,
-      });
+      emitDropAnnouncement(host, d, hit);
       return;
     }
     if (getWarTransferListHost(target) === host) {
@@ -101,43 +136,19 @@ export async function applyDrop(host: WarTransferListHost, d: DragState, hit: Dr
         ...detail,
         movedKeys: r.movedKeys,
       });
-      emitAnnouncement(host, 'drop', {
-        label: d.label,
-        title: getSideTitle(host, hit.side),
-        position: hit.index + 1,
-      });
+      emitDropAnnouncement(host, d, hit);
       return;
     }
     const shared = dragHolder.current;
     if (!shared) return;
-    const known = new Set(getWarTransferListHost(target).entries.map((e) => e.canon));
-    const fresh = shared.items.filter(
-      (it) => !known.has(getCanonKey(getWarTransferListHost(target), resolveItemKey(getWarTransferListHost(target), it))),
-    );
-    if (fresh.length) target.items = [...target.items, ...fresh];
-    getWarTransferListHost(target).isStale = true;
-    syncEntries(getWarTransferListHost(target));
+    applyForeignItems(target, shared);
     const r = await applyMoveKeys(getWarTransferListHost(target), shared.keys,
       { from: 'source', to: hit.side },
       'api',
       'externalDrop',
     );
     if (!r.cancelled && host.transferMode !== 'copy') {
-      const origin = getBuckets(host);
-      const gone = new Set(shared.keys.map((k) => getCanonKey(host, k)));
-      const side = getWarTransferListHost(shared.origin) === host ? d.side : d.side;
-      if (side === 'source') {
-        // source membership is implicit: drop the item from the origin list
-        host.items = host.items.filter(
-          (it) => !gone.has(getCanonKey(host, resolveItemKey(host, it))),
-        );
-        host.isStale = true;
-      } else {
-        origin[side] = (origin[side] ?? []).filter(
-          (k) => !gone.has(getCanonKey(host, k)),
-        );
-        if (host.value === undefined) host.uncontrolled = origin;
-      }
+      applyOriginRemoval(host, shared, d.side);
       host.requestUpdate();
     }
     emitTransferEvent(getWarTransferListHost(target), 'externaldrop', 'onExternalDrop', {

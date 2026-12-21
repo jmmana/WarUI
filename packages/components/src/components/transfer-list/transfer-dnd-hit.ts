@@ -55,6 +55,24 @@ export function getDropHit(host: WarTransferListHost, ev: PointerEvent): DragOve
     };
   }
 
+/** Gets the verdict of the drop rules of the target list. */
+function getRuleVerdict(target: WarTransferList, ctx: TransferDropContext): { allowed: boolean; reason?: string } {
+    const rules = [
+      ...(target.dropRules ?? []),
+      ...(target.canDrop ? [target.canDrop] : []),
+    ];
+    for (const rule of rules) {
+      const r = rule(ctx);
+      const ok = typeof r === 'boolean' ? r : r.allowed;
+      if (!ok)
+        return {
+          allowed: false,
+          reason: typeof r === 'object' ? (r.reason ?? 'rule') : 'rule',
+        };
+    }
+    return { allowed: true };
+  }
+
 /** Gets drop verdict. */
 export function getDropVerdict(host: WarTransferListHost, target: WarTransferList, side: string, index: number): { allowed: boolean; reason?: string } {
     const d = host.drag;
@@ -92,20 +110,7 @@ export function getDropVerdict(host: WarTransferListHost, target: WarTransferLis
       if (Array.isArray(lists) && !lists.includes(side) && from !== side)
         return { allowed: false, reason: 'not-allowed-list' };
     }
-    const rules = [
-      ...(target.dropRules ?? []),
-      ...(target.canDrop ? [target.canDrop] : []),
-    ];
-    for (const rule of rules) {
-      const r = rule(ctx);
-      const ok = typeof r === 'boolean' ? r : r.allowed;
-      if (!ok)
-        return {
-          allowed: false,
-          reason: typeof r === 'object' ? (r.reason ?? 'rule') : 'rule',
-        };
-    }
-    return { allowed: true };
+    return getRuleVerdict(target, ctx);
   }
 
 /** Applies drop rejection. */

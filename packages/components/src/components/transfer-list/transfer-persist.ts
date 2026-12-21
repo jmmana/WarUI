@@ -107,14 +107,24 @@ export async function applyClearState(host: WarTransferListHost): Promise<void> 
     }
   }
 
+/** Syncs the flags that mark a state restore in progress. */
+function syncRestoring(host: WarTransferListHost, on: boolean): void {
+    host.isRestoring = on;
+    host.stateLoading = on;
+    host.toggleAttribute('data-state-loading', on);
+  }
+
+/** Emits the event of a saved state that was thrown away. */
+function emitDiscarded(host: WarTransferListHost, key: string, reason: 'expired' | 'version'): void {
+    emitTransferEvent(host, 'statediscarded', 'onStateDiscarded', { key, reason });
+  }
+
 /** Reads the persisted state and applies it; resolves false when none applies. */
 export async function applyRestoreState(host: WarTransferListHost): Promise<boolean> {
     const store = getStore(host);
     const key = host.stateKey;
     if (!store || !key) return false;
-    host.isRestoring = true;
-    host.stateLoading = true;
-    host.toggleAttribute('data-state-loading', true);
+    syncRestoring(host, true);
     try {
       let raw = await store.get(key);
       if (raw === null || raw === undefined) return false;
@@ -127,10 +137,7 @@ export async function applyRestoreState(host: WarTransferListHost): Promise<bool
       }
       if (host.stateTtl && Date.now() - env.savedAt > host.stateTtl) {
         await store.remove(key);
-        emitTransferEvent(host, 'statediscarded', 'onStateDiscarded', {
-          key,
-          reason: 'expired',
-        });
+        emitDiscarded(host, key, 'expired');
         return false;
       }
       const current = host.stateVersion ?? 1;
@@ -138,10 +145,7 @@ export async function applyRestoreState(host: WarTransferListHost): Promise<bool
       if (env.version !== current) {
         if (!host.migrate) {
           await store.remove(key);
-          emitTransferEvent(host, 'statediscarded', 'onStateDiscarded', {
-            key,
-            reason: 'version',
-          });
+          emitDiscarded(host, key, 'version');
           return false;
         }
         data = await host.migrate(data, env.version, current);
@@ -160,9 +164,7 @@ export async function applyRestoreState(host: WarTransferListHost): Promise<bool
       emitTransferEvent(host, 'storageerror', 'onStorageError', { operation: 'get', error });
       return false;
     } finally {
-      host.isRestoring = false;
-      host.stateLoading = false;
-      host.toggleAttribute('data-state-loading', false);
+      syncRestoring(host, false);
     }
   }
 

@@ -14,6 +14,20 @@ import { getDropHit, getDropVerdict } from './transfer-dnd-hit.js';
 import { handleDrop } from './transfer-dnd-drop.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Gets the keys a pointer drag carries: the entry, or the whole selection. */
+function getPointerKeys(host: WarTransferListHost, side: string, entry: TransferEntry): TransferKey[] {
+    const sel = getSideSelection(host)[side] ?? [];
+    const selected = sel.some((k) => getCanonKey(host, k) === entry.canon);
+    let keys: TransferKey[] = [entry.key];
+    if (host.multiDrag && selected && sel.length > 1)
+      keys = getEntriesFor(host, side)
+        .filter(
+          (e) => sel.some((k) => getCanonKey(host, k) === e.canon) && isEntryDraggable(host, e),
+        )
+        .map((e) => e.key);
+    return keys;
+  }
+
 /** Handles pointer down. */
 export function handlePointerDown(host: WarTransferListHost, ev: PointerEvent, side: string, entry: TransferEntry): void {
     if (ev.button !== 0 && ev.button !== undefined) return;
@@ -26,15 +40,7 @@ export function handlePointerDown(host: WarTransferListHost, ev: PointerEvent, s
       path.some((n) => n instanceof HTMLElement && n.matches(sel));
     if (within('input,button,a,select,textarea')) return;
     if (host.dragHandle && !within('.handle')) return;
-    const sel = getSideSelection(host)[side] ?? [];
-    const selected = sel.some((k) => getCanonKey(host, k) === entry.canon);
-    let keys: TransferKey[] = [entry.key];
-    if (host.multiDrag && selected && sel.length > 1)
-      keys = getEntriesFor(host, side)
-        .filter(
-          (e) => sel.some((k) => getCanonKey(host, k) === e.canon) && isEntryDraggable(host, e),
-        )
-        .map((e) => e.key);
+    const keys = getPointerKeys(host, side, entry);
     const it = host.itemType;
     const drag: DragState = {
       side,
