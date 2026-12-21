@@ -1,3 +1,4 @@
+import { renderText, renderLabel } from './transfer-render-status.js';
 import { html, nothing } from 'lit';
 import { transferPath, transferText, type TransferEntry } from './transfer-model.js';
 import { cssomStyle } from '../../base/cssom-style.js';
@@ -26,7 +27,7 @@ export function renderBody(host: WarTransferListHost, side: string, e: TransferE
           data-align=${c.align ?? nothing}
           data-col=${ci}
           aria-describedby=${`${host.localName}-${side}-col${ci}`}
-          >${c.cellTemplate ? c.cellTemplate({ value: raw, item }) : ci === 0 ? html`<span class="text" part="item-label">${host.renderLabel(side, e)}</span>` : text}</span
+          >${c.cellTemplate ? c.cellTemplate({ value: raw, item }) : ci === 0 ? html`<span class="text" part="item-label">${renderLabel(host, side, e)}</span>` : text}</span
         >`;
       })}`;
     const icon = get(host.iconField);
@@ -110,7 +111,7 @@ export function renderBody(host: WarTransferListHost, side: string, e: TransferE
                   ><span class="mid-start">${e.label.slice(0, -6)}</span
                   ><span class="mid-end">${e.label.slice(-6)}</span></span
                 >`
-              : host.renderText(side, e)
+              : renderText(host, side, e)
           }${
             secondary !== undefined && secondary !== null
               ? html`<span
