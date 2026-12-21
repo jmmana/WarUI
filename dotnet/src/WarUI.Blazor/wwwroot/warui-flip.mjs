@@ -1,4 +1,4 @@
-import { i as e } from "./warui-war-badge.mjs";
+import { n as e } from "./warui-war-badge.mjs";
 // packages/components/dist/components/badge/features/flip.js
 var t = (e) => e;
 function n(e) {

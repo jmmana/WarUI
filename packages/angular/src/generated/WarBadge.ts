@@ -10,6 +10,101 @@ import {
 } from '@angular/core';
 
 type NativeElement = HTMLElement & {
+  messages?: Record<string, Record<string, unknown>> | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  collator?: Intl.CollatorOptions | undefined;
+  pluralRules?: Intl.PluralRulesOptions | undefined;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | undefined;
+  value?: number | undefined;
+  clearOn?: 'none' | 'click' | 'focus' | 'visible';
+  tooltip?: string;
+  tooltipDelay?: number;
+  aggregate?: string | undefined;
+  column?: string | number | undefined;
+  persistKey?: string | undefined;
+  showOnFocus?: boolean;
+  textAlternative?: 'sr' | 'visible' | 'hidden';
+  announce?: boolean;
+  announceLevel?: 'off' | 'concise' | 'verbose';
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  forcedPreview?: boolean;
+  changeSummary?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: string;
+  paused?: boolean;
+  lazy?: boolean;
+  lazyParts?: boolean;
+  resizeMode?: string;
+  minSize?: number;
+  fixedLocale?: string | undefined;
+  emptyText?: string;
+  invalidContent?: string;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  formatter?: ((count: number) => string) | undefined;
+  focusReturn?: HTMLElement | undefined;
+  dismissible?: boolean;
+  dismissed?: boolean;
+  dismissLabel?: string;
+  max?: number;
+  count?: unknown;
+  dot?: boolean;
+  showZero?: boolean;
+  format?: string;
+  locale?: string | undefined;
+  numberingSystem?: string;
+  currency?: string;
+  unit?: string;
+  unitSystem?: string;
+  date?: string | number | undefined;
+  relativeDate?: boolean;
+  calendar?: string;
+  timeZone?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  abbreviate?: boolean;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  animateChanges?: boolean;
+  hideWhenEmpty?: boolean;
+  maxChars?: number;
+  suffix?: string | undefined;
+  delta?: unknown;
+  fallback?: string;
+  hideZero?: boolean;
+  items?:
+    | readonly {
+        key?: string | number;
+        text?: string;
+        value?: number;
+        label?: string;
+        variant?: string;
+        selected?: boolean;
+        disabled?: boolean;
+        hidden?: boolean;
+      }[]
+    | undefined;
   variant?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   size?: string | number;
   appearance?: 'filled' | 'outlined' | 'soft';
@@ -51,100 +146,6 @@ type NativeElement = HTMLElement & {
   rel?: string | undefined;
   clickable?: boolean;
   disabled?: boolean;
-  dismissible?: boolean;
-  dismissed?: boolean;
-  dismissLabel?: string;
-  value?: unknown;
-  max?: number;
-  count?: unknown;
-  dot?: boolean;
-  showZero?: boolean;
-  format?: string;
-  locale?: string | undefined;
-  numberingSystem?: string;
-  currency?: string;
-  unit?: string;
-  unitSystem?: string;
-  date?: string | number | undefined;
-  relativeDate?: boolean;
-  calendar?: string;
-  timeZone?: string;
-  bidi?: 'auto' | 'ltr' | 'rtl';
-  isolate?: boolean;
-  abbreviate?: boolean;
-  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
-  writingMode?:
-    | 'horizontal-tb'
-    | 'vertical-rl'
-    | 'vertical-lr'
-    | 'sideways-rl'
-    | 'sideways-lr';
-  lineHeight?: number;
-  messages?: Record<string, Record<string, unknown>>;
-  numberFormat?: Intl.NumberFormatOptions;
-  dateFormat?: Intl.DateTimeFormatOptions;
-  collator?: Intl.CollatorOptions;
-  pluralRules?: Intl.PluralRulesOptions;
-  messageFormat?:
-    | string
-    | {
-        type: 'plural' | 'select';
-        argument: string;
-        variants: Record<string, unknown>;
-      };
-  animateChanges?: boolean;
-  hideWhenEmpty?: boolean;
-  maxChars?: number;
-  suffix?: string | undefined;
-  delta?: unknown;
-  fallback?: string;
-  hideZero?: boolean;
-  clearOn?: 'none' | 'click' | 'focus' | 'visible';
-  tooltip?: string;
-  tooltipDelay?: number;
-  aggregate?: string | undefined;
-  column?: string | number | undefined;
-  persistKey?: string | undefined;
-  showOnFocus?: boolean;
-  textAlternative?: 'sr' | 'visible' | 'hidden';
-  announce?: boolean;
-  announceLevel?: 'off' | 'concise' | 'verbose';
-  motion?: 'auto' | 'reduce' | 'full';
-  touchTargets?: boolean;
-  forcedPreview?: boolean;
-  changeSummary?: string;
-  renderBudget?: number;
-  maxPoints?: number;
-  sampling?: string;
-  paused?: boolean;
-  lazy?: boolean;
-  lazyParts?: boolean;
-  resizeMode?: string;
-  minSize?: number;
-  fixedLocale?: string | undefined;
-  emptyText?: string;
-  invalidContent?: string;
-  clock?:
-    | {
-        now(): number;
-        setTimeout(callback: () => void, delay: number): unknown;
-        clearTimeout(handle: unknown): void;
-      }
-    | undefined;
-  formatter?: ((count: number) => string) | undefined;
-  focusReturn?: HTMLElement | undefined;
-  items?:
-    | readonly {
-        key?: string | number;
-        text?: string;
-        value?: number;
-        label?: string;
-        variant?: string;
-        selected?: boolean;
-        disabled?: boolean;
-        hidden?: boolean;
-      }[]
-    | undefined;
 };
 
 @Component({
@@ -172,6 +173,107 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarBadge {
+  readonly messages = input<
+    Record<string, Record<string, unknown>> | undefined
+  >();
+  readonly numberFormat = input<Intl.NumberFormatOptions | undefined>();
+  readonly dateFormat = input<Intl.DateTimeFormatOptions | undefined>();
+  readonly collator = input<Intl.CollatorOptions | undefined>();
+  readonly pluralRules = input<Intl.PluralRulesOptions | undefined>();
+  readonly messageFormat = input<
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | undefined
+  >();
+  readonly value = input<number | undefined>();
+  readonly clearOn = input<'none' | 'click' | 'focus' | 'visible'>();
+  readonly tooltip = input<string>();
+  readonly tooltipDelay = input<number>();
+  readonly aggregate = input<string | undefined>();
+  readonly column = input<string | number | undefined>();
+  readonly persistKey = input<string | undefined>();
+  readonly showOnFocus = input<boolean>();
+  readonly textAlternative = input<'sr' | 'visible' | 'hidden'>();
+  readonly announce = input<boolean>();
+  readonly announceLevel = input<'off' | 'concise' | 'verbose'>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly touchTargets = input<boolean>();
+  readonly forcedPreview = input<boolean>();
+  readonly changeSummary = input<string>();
+  readonly renderBudget = input<number>();
+  readonly maxPoints = input<number>();
+  readonly sampling = input<string>();
+  readonly paused = input<boolean>();
+  readonly lazy = input<boolean>();
+  readonly lazyParts = input<boolean>();
+  readonly resizeMode = input<string>();
+  readonly minSize = input<number>();
+  readonly fixedLocale = input<string | undefined>();
+  readonly emptyText = input<string>();
+  readonly invalidContent = input<string>();
+  readonly clock = input<
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined
+  >();
+  readonly formatter = input<((count: number) => string) | undefined>();
+  readonly focusReturn = input<HTMLElement | undefined>();
+  readonly dismissible = input<boolean>();
+  readonly dismissed = input<boolean>();
+  readonly dismissLabel = input<string>();
+  readonly max = input<number>();
+  readonly count = input<unknown>();
+  readonly dot = input<boolean>();
+  readonly showZero = input<boolean>();
+  readonly format = input<string>();
+  readonly locale = input<string | undefined>();
+  readonly numberingSystem = input<string>();
+  readonly currency = input<string>();
+  readonly unit = input<string>();
+  readonly unitSystem = input<string>();
+  readonly date = input<string | number | undefined>();
+  readonly relativeDate = input<boolean>();
+  readonly calendar = input<string>();
+  readonly timeZone = input<string>();
+  readonly bidi = input<'auto' | 'ltr' | 'rtl'>();
+  readonly isolate = input<boolean>();
+  readonly abbreviate = input<boolean>();
+  readonly pseudoLocale = input<'off' | 'expand' | 'mirror' | 'full'>();
+  readonly writingMode = input<
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr'
+  >();
+  readonly lineHeight = input<number>();
+  readonly animateChanges = input<boolean>();
+  readonly hideWhenEmpty = input<boolean>();
+  readonly maxChars = input<number>();
+  readonly suffix = input<string | undefined>();
+  readonly delta = input<unknown>();
+  readonly fallback = input<string>();
+  readonly hideZero = input<boolean>();
+  readonly items = input<
+    | readonly {
+        key?: string | number;
+        text?: string;
+        value?: number;
+        label?: string;
+        variant?: string;
+        selected?: boolean;
+        disabled?: boolean;
+        hidden?: boolean;
+      }[]
+    | undefined
+  >();
   readonly variant = input<
     'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'
   >();
@@ -226,104 +328,6 @@ export class WarBadge {
   readonly rel = input<string | undefined>();
   readonly clickable = input<boolean>();
   readonly disabled = input<boolean>();
-  readonly dismissible = input<boolean>();
-  readonly dismissed = input<boolean>();
-  readonly dismissLabel = input<string>();
-  readonly value = input<unknown>();
-  readonly max = input<number>();
-  readonly count = input<unknown>();
-  readonly dot = input<boolean>();
-  readonly showZero = input<boolean>();
-  readonly format = input<string>();
-  readonly locale = input<string | undefined>();
-  readonly numberingSystem = input<string>();
-  readonly currency = input<string>();
-  readonly unit = input<string>();
-  readonly unitSystem = input<string>();
-  readonly date = input<string | number | undefined>();
-  readonly relativeDate = input<boolean>();
-  readonly calendar = input<string>();
-  readonly timeZone = input<string>();
-  readonly bidi = input<'auto' | 'ltr' | 'rtl'>();
-  readonly isolate = input<boolean>();
-  readonly abbreviate = input<boolean>();
-  readonly pseudoLocale = input<'off' | 'expand' | 'mirror' | 'full'>();
-  readonly writingMode = input<
-    | 'horizontal-tb'
-    | 'vertical-rl'
-    | 'vertical-lr'
-    | 'sideways-rl'
-    | 'sideways-lr'
-  >();
-  readonly lineHeight = input<number>();
-  readonly messages = input<Record<string, Record<string, unknown>>>();
-  readonly numberFormat = input<Intl.NumberFormatOptions>();
-  readonly dateFormat = input<Intl.DateTimeFormatOptions>();
-  readonly collator = input<Intl.CollatorOptions>();
-  readonly pluralRules = input<Intl.PluralRulesOptions>();
-  readonly messageFormat = input<
-    | string
-    | {
-        type: 'plural' | 'select';
-        argument: string;
-        variants: Record<string, unknown>;
-      }
-  >();
-  readonly animateChanges = input<boolean>();
-  readonly hideWhenEmpty = input<boolean>();
-  readonly maxChars = input<number>();
-  readonly suffix = input<string | undefined>();
-  readonly delta = input<unknown>();
-  readonly fallback = input<string>();
-  readonly hideZero = input<boolean>();
-  readonly clearOn = input<'none' | 'click' | 'focus' | 'visible'>();
-  readonly tooltip = input<string>();
-  readonly tooltipDelay = input<number>();
-  readonly aggregate = input<string | undefined>();
-  readonly column = input<string | number | undefined>();
-  readonly persistKey = input<string | undefined>();
-  readonly showOnFocus = input<boolean>();
-  readonly textAlternative = input<'sr' | 'visible' | 'hidden'>();
-  readonly announce = input<boolean>();
-  readonly announceLevel = input<'off' | 'concise' | 'verbose'>();
-  readonly motion = input<'auto' | 'reduce' | 'full'>();
-  readonly touchTargets = input<boolean>();
-  readonly forcedPreview = input<boolean>();
-  readonly changeSummary = input<string>();
-  readonly renderBudget = input<number>();
-  readonly maxPoints = input<number>();
-  readonly sampling = input<string>();
-  readonly paused = input<boolean>();
-  readonly lazy = input<boolean>();
-  readonly lazyParts = input<boolean>();
-  readonly resizeMode = input<string>();
-  readonly minSize = input<number>();
-  readonly fixedLocale = input<string | undefined>();
-  readonly emptyText = input<string>();
-  readonly invalidContent = input<string>();
-  readonly clock = input<
-    | {
-        now(): number;
-        setTimeout(callback: () => void, delay: number): unknown;
-        clearTimeout(handle: unknown): void;
-      }
-    | undefined
-  >();
-  readonly formatter = input<((count: number) => string) | undefined>();
-  readonly focusReturn = input<HTMLElement | undefined>();
-  readonly items = input<
-    | readonly {
-        key?: string | number;
-        text?: string;
-        value?: number;
-        label?: string;
-        variant?: string;
-        selected?: boolean;
-        disabled?: boolean;
-        hidden?: boolean;
-      }[]
-    | undefined
-  >();
   readonly localeChange = output<
     CustomEvent<{
       locale: string;
@@ -366,6 +370,140 @@ export class WarBadge {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const collator = this.collator();
+      if (collator !== undefined) control.collator = collator;
+      const pluralRules = this.pluralRules();
+      if (pluralRules !== undefined) control.pluralRules = pluralRules;
+      const messageFormat = this.messageFormat();
+      if (messageFormat !== undefined) control.messageFormat = messageFormat;
+      const value = this.value();
+      if (value !== undefined) control.value = value;
+      const clearOn = this.clearOn();
+      if (clearOn !== undefined) control.clearOn = clearOn;
+      const tooltip = this.tooltip();
+      if (tooltip !== undefined) control.tooltip = tooltip;
+      const tooltipDelay = this.tooltipDelay();
+      if (tooltipDelay !== undefined) control.tooltipDelay = tooltipDelay;
+      const aggregate = this.aggregate();
+      if (aggregate !== undefined) control.aggregate = aggregate;
+      const column = this.column();
+      if (column !== undefined) control.column = column;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const showOnFocus = this.showOnFocus();
+      if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const announce = this.announce();
+      if (announce !== undefined) control.announce = announce;
+      const announceLevel = this.announceLevel();
+      if (announceLevel !== undefined) control.announceLevel = announceLevel;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const touchTargets = this.touchTargets();
+      if (touchTargets !== undefined) control.touchTargets = touchTargets;
+      const forcedPreview = this.forcedPreview();
+      if (forcedPreview !== undefined) control.forcedPreview = forcedPreview;
+      const changeSummary = this.changeSummary();
+      if (changeSummary !== undefined) control.changeSummary = changeSummary;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const maxPoints = this.maxPoints();
+      if (maxPoints !== undefined) control.maxPoints = maxPoints;
+      const sampling = this.sampling();
+      if (sampling !== undefined) control.sampling = sampling;
+      const paused = this.paused();
+      if (paused !== undefined) control.paused = paused;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const fixedLocale = this.fixedLocale();
+      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
+      const emptyText = this.emptyText();
+      if (emptyText !== undefined) control.emptyText = emptyText;
+      const invalidContent = this.invalidContent();
+      if (invalidContent !== undefined) control.invalidContent = invalidContent;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const formatter = this.formatter();
+      if (formatter !== undefined) control.formatter = formatter;
+      const focusReturn = this.focusReturn();
+      if (focusReturn !== undefined) control.focusReturn = focusReturn;
+      const dismissible = this.dismissible();
+      if (dismissible !== undefined) control.dismissible = dismissible;
+      const dismissed = this.dismissed();
+      if (dismissed !== undefined) control.dismissed = dismissed;
+      const dismissLabel = this.dismissLabel();
+      if (dismissLabel !== undefined) control.dismissLabel = dismissLabel;
+      const max = this.max();
+      if (max !== undefined) control.max = max;
+      const count = this.count();
+      if (count !== undefined) control.count = count;
+      const dot = this.dot();
+      if (dot !== undefined) control.dot = dot;
+      const showZero = this.showZero();
+      if (showZero !== undefined) control.showZero = showZero;
+      const format = this.format();
+      if (format !== undefined) control.format = format;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const unitSystem = this.unitSystem();
+      if (unitSystem !== undefined) control.unitSystem = unitSystem;
+      const date = this.date();
+      if (date !== undefined) control.date = date;
+      const relativeDate = this.relativeDate();
+      if (relativeDate !== undefined) control.relativeDate = relativeDate;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const bidi = this.bidi();
+      if (bidi !== undefined) control.bidi = bidi;
+      const isolate = this.isolate();
+      if (isolate !== undefined) control.isolate = isolate;
+      const abbreviate = this.abbreviate();
+      if (abbreviate !== undefined) control.abbreviate = abbreviate;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const lineHeight = this.lineHeight();
+      if (lineHeight !== undefined) control.lineHeight = lineHeight;
+      const animateChanges = this.animateChanges();
+      if (animateChanges !== undefined) control.animateChanges = animateChanges;
+      const hideWhenEmpty = this.hideWhenEmpty();
+      if (hideWhenEmpty !== undefined) control.hideWhenEmpty = hideWhenEmpty;
+      const maxChars = this.maxChars();
+      if (maxChars !== undefined) control.maxChars = maxChars;
+      const suffix = this.suffix();
+      if (suffix !== undefined) control.suffix = suffix;
+      const delta = this.delta();
+      if (delta !== undefined) control.delta = delta;
+      const fallback = this.fallback();
+      if (fallback !== undefined) control.fallback = fallback;
+      const hideZero = this.hideZero();
+      if (hideZero !== undefined) control.hideZero = hideZero;
+      const items = this.items();
+      if (items !== undefined) control.items = items;
       const variant = this.variant();
       if (variant !== undefined) control.variant = variant;
       const size = this.size();
@@ -446,140 +584,6 @@ export class WarBadge {
       if (clickable !== undefined) control.clickable = clickable;
       const disabled = this.disabled();
       if (disabled !== undefined) control.disabled = disabled;
-      const dismissible = this.dismissible();
-      if (dismissible !== undefined) control.dismissible = dismissible;
-      const dismissed = this.dismissed();
-      if (dismissed !== undefined) control.dismissed = dismissed;
-      const dismissLabel = this.dismissLabel();
-      if (dismissLabel !== undefined) control.dismissLabel = dismissLabel;
-      const value = this.value();
-      if (value !== undefined) control.value = value;
-      const max = this.max();
-      if (max !== undefined) control.max = max;
-      const count = this.count();
-      if (count !== undefined) control.count = count;
-      const dot = this.dot();
-      if (dot !== undefined) control.dot = dot;
-      const showZero = this.showZero();
-      if (showZero !== undefined) control.showZero = showZero;
-      const format = this.format();
-      if (format !== undefined) control.format = format;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const numberingSystem = this.numberingSystem();
-      if (numberingSystem !== undefined)
-        control.numberingSystem = numberingSystem;
-      const currency = this.currency();
-      if (currency !== undefined) control.currency = currency;
-      const unit = this.unit();
-      if (unit !== undefined) control.unit = unit;
-      const unitSystem = this.unitSystem();
-      if (unitSystem !== undefined) control.unitSystem = unitSystem;
-      const date = this.date();
-      if (date !== undefined) control.date = date;
-      const relativeDate = this.relativeDate();
-      if (relativeDate !== undefined) control.relativeDate = relativeDate;
-      const calendar = this.calendar();
-      if (calendar !== undefined) control.calendar = calendar;
-      const timeZone = this.timeZone();
-      if (timeZone !== undefined) control.timeZone = timeZone;
-      const bidi = this.bidi();
-      if (bidi !== undefined) control.bidi = bidi;
-      const isolate = this.isolate();
-      if (isolate !== undefined) control.isolate = isolate;
-      const abbreviate = this.abbreviate();
-      if (abbreviate !== undefined) control.abbreviate = abbreviate;
-      const pseudoLocale = this.pseudoLocale();
-      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
-      const writingMode = this.writingMode();
-      if (writingMode !== undefined) control.writingMode = writingMode;
-      const lineHeight = this.lineHeight();
-      if (lineHeight !== undefined) control.lineHeight = lineHeight;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const numberFormat = this.numberFormat();
-      if (numberFormat !== undefined) control.numberFormat = numberFormat;
-      const dateFormat = this.dateFormat();
-      if (dateFormat !== undefined) control.dateFormat = dateFormat;
-      const collator = this.collator();
-      if (collator !== undefined) control.collator = collator;
-      const pluralRules = this.pluralRules();
-      if (pluralRules !== undefined) control.pluralRules = pluralRules;
-      const messageFormat = this.messageFormat();
-      if (messageFormat !== undefined) control.messageFormat = messageFormat;
-      const animateChanges = this.animateChanges();
-      if (animateChanges !== undefined) control.animateChanges = animateChanges;
-      const hideWhenEmpty = this.hideWhenEmpty();
-      if (hideWhenEmpty !== undefined) control.hideWhenEmpty = hideWhenEmpty;
-      const maxChars = this.maxChars();
-      if (maxChars !== undefined) control.maxChars = maxChars;
-      const suffix = this.suffix();
-      if (suffix !== undefined) control.suffix = suffix;
-      const delta = this.delta();
-      if (delta !== undefined) control.delta = delta;
-      const fallback = this.fallback();
-      if (fallback !== undefined) control.fallback = fallback;
-      const hideZero = this.hideZero();
-      if (hideZero !== undefined) control.hideZero = hideZero;
-      const clearOn = this.clearOn();
-      if (clearOn !== undefined) control.clearOn = clearOn;
-      const tooltip = this.tooltip();
-      if (tooltip !== undefined) control.tooltip = tooltip;
-      const tooltipDelay = this.tooltipDelay();
-      if (tooltipDelay !== undefined) control.tooltipDelay = tooltipDelay;
-      const aggregate = this.aggregate();
-      if (aggregate !== undefined) control.aggregate = aggregate;
-      const column = this.column();
-      if (column !== undefined) control.column = column;
-      const persistKey = this.persistKey();
-      if (persistKey !== undefined) control.persistKey = persistKey;
-      const showOnFocus = this.showOnFocus();
-      if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
-      const textAlternative = this.textAlternative();
-      if (textAlternative !== undefined)
-        control.textAlternative = textAlternative;
-      const announce = this.announce();
-      if (announce !== undefined) control.announce = announce;
-      const announceLevel = this.announceLevel();
-      if (announceLevel !== undefined) control.announceLevel = announceLevel;
-      const motion = this.motion();
-      if (motion !== undefined) control.motion = motion;
-      const touchTargets = this.touchTargets();
-      if (touchTargets !== undefined) control.touchTargets = touchTargets;
-      const forcedPreview = this.forcedPreview();
-      if (forcedPreview !== undefined) control.forcedPreview = forcedPreview;
-      const changeSummary = this.changeSummary();
-      if (changeSummary !== undefined) control.changeSummary = changeSummary;
-      const renderBudget = this.renderBudget();
-      if (renderBudget !== undefined) control.renderBudget = renderBudget;
-      const maxPoints = this.maxPoints();
-      if (maxPoints !== undefined) control.maxPoints = maxPoints;
-      const sampling = this.sampling();
-      if (sampling !== undefined) control.sampling = sampling;
-      const paused = this.paused();
-      if (paused !== undefined) control.paused = paused;
-      const lazy = this.lazy();
-      if (lazy !== undefined) control.lazy = lazy;
-      const lazyParts = this.lazyParts();
-      if (lazyParts !== undefined) control.lazyParts = lazyParts;
-      const resizeMode = this.resizeMode();
-      if (resizeMode !== undefined) control.resizeMode = resizeMode;
-      const minSize = this.minSize();
-      if (minSize !== undefined) control.minSize = minSize;
-      const fixedLocale = this.fixedLocale();
-      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
-      const emptyText = this.emptyText();
-      if (emptyText !== undefined) control.emptyText = emptyText;
-      const invalidContent = this.invalidContent();
-      if (invalidContent !== undefined) control.invalidContent = invalidContent;
-      const clock = this.clock();
-      if (clock !== undefined) control.clock = clock;
-      const formatter = this.formatter();
-      if (formatter !== undefined) control.formatter = formatter;
-      const focusReturn = this.focusReturn();
-      if (focusReturn !== undefined) control.focusReturn = focusReturn;
-      const items = this.items();
-      if (items !== undefined) control.items = items;
     });
   }
 

@@ -28,26 +28,26 @@ export abstract class BadgeBaseAccessibility extends BadgeBaseActions {
     const visible = host.visibleText;
     const parts: string[] = [];
     if (!visible && !host.icon && !host.isSlottedIcon)
-      parts.push(host.getMessage('badgeDot'));
+      parts.push(host.i18n.message('badgeDot'));
     else if (NUMERIC.test(visible))
-      parts.push(host.getMessage('badgeCount', { value: visible }));
+      parts.push(host.i18n.message('badgeCount', { value: visible }));
     const status = host.statusName;
     if (
       status &&
       host.getStatusText(status).toLowerCase() !== visible.toLowerCase()
     )
-      parts.push(host.getMessage('badgeStatusIs', { status: host.getStatusText(status) }));
+      parts.push(host.i18n.message('badgeStatusIs', { status: host.getStatusText(status) }));
     if (host.ribbon)
       parts.push(
-        host.getMessage('badgeRibbonAt', { corner: host.getCornerText(host.ribbon) }),
+        host.i18n.message('badgeRibbonAt', { corner: host.getCornerText(host.ribbon) }),
       );
     else if (host.fixed)
       parts.push(
-        host.getMessage('badgeFixedTo', { corner: host.getCornerText(host.fixed) }),
+        host.i18n.message('badgeFixedTo', { corner: host.getCornerText(host.fixed) }),
       );
     else if (host.placed && host.placement)
       parts.push(
-        host.getMessage('badgeAnchoredTo', { corner: host.getCornerText(host.placement) }),
+        host.i18n.message('badgeAnchoredTo', { corner: host.getCornerText(host.placement) }),
       );
     return parts;
   }
@@ -76,12 +76,12 @@ export abstract class BadgeBaseAccessibility extends BadgeBaseActions {
       {
         pointer: 'hover',
         keys: ['Tab', 'Enter', 'Space'],
-        label: host.getMessage('badgeAltHover'),
+        label: host.i18n.message('badgeAltHover'),
       },
       {
         pointer: 'leave',
         keys: ['Escape'],
-        label: host.getMessage('badgeAltLeave'),
+        label: host.i18n.message('badgeAltLeave'),
       },
     ];
   }
@@ -98,7 +98,7 @@ export abstract class BadgeBaseAccessibility extends BadgeBaseActions {
   private getChangeList(before: ChangeSnapshot, now: ChangeSnapshot): string[] {
     const host = getBadgeHost(this);
     const changes: string[] = [];
-    const none = host.getMessage('badgeNone');
+    const none = host.i18n.message('badgeNone');
     const statusName = (status: string): string =>
       status ? host.getStatusText(status as WarBadgeStatus) : none;
     if (before.text !== now.text) {
@@ -107,7 +107,7 @@ export abstract class BadgeBaseAccessibility extends BadgeBaseActions {
           Number(normalizeDigits(now.text)) -
           Number(normalizeDigits(before.text));
         changes.push(
-          host.getMessage(delta > 0 ? 'badgeChangeCountUp' : 'badgeChangeCountDown', {
+          host.i18n.message(delta > 0 ? 'badgeChangeCountUp' : 'badgeChangeCountDown', {
             delta: host.formatDigits(String(Math.abs(delta))),
             from: before.text,
             to: now.text,
@@ -115,25 +115,25 @@ export abstract class BadgeBaseAccessibility extends BadgeBaseActions {
         );
       } else
         changes.push(
-          host.getMessage('badgeChangeText', { from: before.text, to: now.text }),
+          host.i18n.message('badgeChangeText', { from: before.text, to: now.text }),
         );
     }
     if (before.status !== now.status)
       changes.push(
         before.status
-          ? host.getMessage('badgeChangeStatusFrom', {
+          ? host.i18n.message('badgeChangeStatusFrom', {
               from: statusName(before.status),
               to: statusName(now.status),
             })
-          : host.getMessage('badgeChangeStatusSet', { to: statusName(now.status) }),
+          : host.i18n.message('badgeChangeStatusSet', { to: statusName(now.status) }),
       );
     if (before.variant !== now.variant)
       changes.push(
-        host.getMessage('badgeChangeTone', { from: before.variant, to: now.variant }),
+        host.i18n.message('badgeChangeTone', { from: before.variant, to: now.variant }),
       );
     if (before.placement !== now.placement)
       changes.push(
-        host.getMessage('badgeChangeAnchor', {
+        host.i18n.message('badgeChangeAnchor', {
           from: before.placement ? host.getCornerText(before.placement) : none,
           to: now.placement ? host.getCornerText(now.placement) : none,
         }),
@@ -154,11 +154,11 @@ export abstract class BadgeBaseAccessibility extends BadgeBaseActions {
     const listed = changes.slice(0, MAX_LISTED_CHANGES);
     if (changes.length > listed.length)
       listed.push(
-        host.getMessage('badgeChangeMore', { n: changes.length - listed.length }),
+        host.i18n.message('badgeChangeMore', { n: changes.length - listed.length }),
       );
     const summary = listed.length
-      ? host.getMessage('badgeChanged', { changes: listed.join('; ') })
-      : host.getMessage('badgeNoChanges');
+      ? host.i18n.message('badgeChanged', { changes: listed.join('; ') })
+      : host.i18n.message('badgeNoChanges');
     host.baseline = now;
     host.changeSummary = summary;
     this.updateAnnouncement('summary', summary);

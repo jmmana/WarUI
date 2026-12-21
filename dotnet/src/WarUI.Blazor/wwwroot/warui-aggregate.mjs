@@ -5,7 +5,7 @@ function n(e) {
 	if (r) try {
 		return e.getRootNode().querySelector(r) ?? void 0;
 	} catch {
-		n.warn(`invalid aggregate selector "${r}" ignored.`);
+		n.emitWarning(`invalid aggregate selector "${r}" ignored.`);
 		return;
 	}
 }
@@ -40,4 +40,4 @@ function i(e) {
 	};
 	i.unbindAggregate = l, i.disposables.add(l);
 }
-export { i as bindAggregate };
+export { i as bindAggregate, i as syncAggregate };

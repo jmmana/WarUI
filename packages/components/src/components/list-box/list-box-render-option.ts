@@ -2,37 +2,20 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { readText, type WarListBoxEntry } from './list-box-model.js';
 import type { ListBoxHost } from './list-box-host.js';
 
-/** Values of one option that its markup is drawn from. */
-interface OptionState {
-  selected: boolean;
-  checkable: boolean;
-  id: string;
-  role: string | typeof nothing;
-  color: string | undefined;
-  match: boolean;
-  tooltip: string;
-  isDraggable: boolean;
+/** Returns the colour of the group the option belongs to, or an empty string. */
+function computeGroupColor(host: ListBoxHost, entry: WarListBoxEntry, colors: readonly string[]): string {
+  if (!colors.length) return '';
+  const groups = [...new Set(host.entries.map((e) => host.groupOf(e)))];
+  return colors[groups.indexOf(host.groupOf(entry)) % colors.length] ?? '';
 }
 
-/** Computes the selection, id, role, group colour and match state of an option. */
-function computeOptionState(host: ListBoxHost, entry: WarListBoxEntry, colors: readonly string[]): OptionState {
-  const role = host.mode === 'menu' ? 'menuitem' : host.mode === 'navigate' ? nothing : 'option';
-  const groups = [...new Set(host.entries.map((e) => host.groupOf(e)))];
-  return {
-    selected: host.value.includes(entry.value),
-    checkable: host.preset === 'settings' || host.preset === 'checklist',
-    id: `${host.uid}-${CSS.escape(entry.value)}`,
-    role,
-    color: colors.length ? colors[groups.indexOf(host.groupOf(entry)) % colors.length] : '',
-    match: host.findMode && host.matchedValues.includes(entry.value),
-    tooltip: entry.item.tooltip ?? '',
-    isDraggable: host.reorderable || !!host.dragGroup,
-  };
+/** Returns the element id of an option. */
+function getOptionId(host: ListBoxHost, entry: WarListBoxEntry): string {
+  return `${host.uid}-${CSS.escape(entry.value)}`;
 }
 
 /** Renders the check box or check mark of an option, or nothing. */
-function renderOptionMark(host: ListBoxHost, entry: WarListBoxEntry, state: OptionState) {
-  const { selected, checkable } = state;
+function renderOptionMark(host: ListBoxHost, entry: WarListBoxEntry, selected: boolean, checkable: boolean) {
   if (host.mode !== 'select' || checkable || host.itemTemplate) return nothing;
   if (host.checkboxes || host.indicator === 'checkbox') {
     const partial =
@@ -45,28 +28,28 @@ function renderOptionMark(host: ListBoxHost, entry: WarListBoxEntry, state: Opti
 }
 
 /** Renders the drag handle, mark and body of an option. */
-function renderOptionContent(host: ListBoxHost, entry: WarListBoxEntry, state: OptionState) {
+function renderOptionContent(host: ListBoxHost, entry: WarListBoxEntry, selected: boolean, checkable: boolean) {
   return html`
     ${
       host.reorderable && host.dragHandle
         ? html`<span class="box handle" aria-hidden="true">⠿</span>`
         : nothing
     }
-    ${renderOptionMark(host, entry, state)}${host.renderBody(entry, state.selected)}
+    ${renderOptionMark(host, entry, selected, checkable)}${host.renderBody(entry, selected)}
   `;
 }
 
 /** Renders an option as a link when the list navigates. */
-function renderNavigateOption(host: ListBoxHost, entry: WarListBoxEntry, state: OptionState, content: TemplateResult) {
+function renderNavigateOption(host: ListBoxHost, entry: WarListBoxEntry, selected: boolean, content: TemplateResult) {
   return html`<li role="presentation">
     <a
       class="option"
       part="option"
-      id=${state.id}
+      id=${getOptionId(host, entry)}
       href=${entry.item.href ?? '#'}
       data-value=${entry.value}
       ?data-active=${host.activeValue === entry.value}
-      aria-current=${state.selected ? 'page' : nothing}
+      aria-current=${selected ? 'page' : nothing}
       @click=${() => {
         host.activate(entry.value, 'pointer');
         host.apply([entry.value], 'pointer');
@@ -100,16 +83,19 @@ function handleOptionContextMenu(host: ListBoxHost, entry: WarListBoxEntry, even
 }
 
 /** Renders an option as a list item with its state attributes and handlers. */
-function renderListOption(host: ListBoxHost, entry: WarListBoxEntry, position: number, total: number, state: OptionState, content: TemplateResult) {
-  const { selected, checkable, match, tooltip, isDraggable } = state;
+function renderListOption(host: ListBoxHost, entry: WarListBoxEntry, position: number, total: number, colors: readonly string[], selected: boolean, checkable: boolean, content: TemplateResult) {
+  const match = host.findMode && host.matchedValues.includes(entry.value);
+  const tooltip = entry.item.tooltip ?? '';
+  const isDraggable = host.reorderable || !!host.dragGroup;
+  const color = computeGroupColor(host, entry, colors);
   const diff = host.preset === 'diff' ? readText(entry.item, 'change') || nothing : nothing;
   const expanded = entry.childValues.length ? String(!!host.expandedKeys?.includes(entry.value)) : nothing;
-  const style = `--level:${entry.level}${state.color ? `;box-shadow:inset 4px 0 0 ${state.color}` : ''}`;
+  const style = `--level:${entry.level}${color ? `;box-shadow:inset 4px 0 0 ${color}` : ''}`;
   return html`<li
     class="option"
     part="option"
-    id=${state.id}
-    role=${state.role}
+    id=${getOptionId(host, entry)}
+    role=${host.mode === 'menu' ? 'menuitem' : host.mode === 'navigate' ? nothing : 'option'}
     data-value=${entry.value}
     data-testid=${host.testid ? `${host.testid}-${entry.value}` : nothing}
     data-state=${selected ? 'selected' : 'idle'}
@@ -146,8 +132,9 @@ function renderListOption(host: ListBoxHost, entry: WarListBoxEntry, position: n
 export function renderOption(host: ListBoxHost, entry: WarListBoxEntry, position: number, total: number, colors: readonly string[]): TemplateResult {
   if (entry.separator)
     return html`<li class="separator" role="presentation"></li>`;
-  const state = computeOptionState(host, entry, colors);
-  const content = renderOptionContent(host, entry, state);
-  if (host.mode === 'navigate') return renderNavigateOption(host, entry, state, content);
-  return renderListOption(host, entry, position, total, state, content);
+  const selected = host.value.includes(entry.value);
+  const checkable = host.preset === 'settings' || host.preset === 'checklist';
+  const content = renderOptionContent(host, entry, selected, checkable);
+  if (host.mode === 'navigate') return renderNavigateOption(host, entry, selected, content);
+  return renderListOption(host, entry, position, total, colors, selected, checkable, content);
 }

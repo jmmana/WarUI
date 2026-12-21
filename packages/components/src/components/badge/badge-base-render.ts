@@ -102,7 +102,7 @@ export abstract class BadgeBaseRender extends BadgeBaseDiagnostics {
       host.handleFault('render', error);
       return (host.lastGoodView ??
         html`<span part="base" data-error role="status"
-          >${host.getMessage('badgeError')}</span
+          >${host.i18n.message('badgeError')}</span
         >`) as ReturnType<typeof html>;
     }
   }
@@ -112,16 +112,16 @@ export abstract class BadgeBaseRender extends BadgeBaseDiagnostics {
     const health = this.health;
     const features = Object.entries(host.featureStates);
     const parts: string[] = [];
-    if (health === 'loading') parts.push(host.getMessage('badgeLoading'));
+    if (health === 'loading') parts.push(host.i18n.message('badgeLoading'));
     else if (health === 'invalid' && !host.invalidContent.trim())
-      parts.push(host.getMessage('badgeInvalid'));
-    else if (health === 'partial') parts.push(host.getMessage('badgePartial'));
-    else if (health === 'error') parts.push(host.getMessage('badgeError'));
+      parts.push(host.i18n.message('badgeInvalid'));
+    else if (health === 'partial') parts.push(host.i18n.message('badgePartial'));
+    else if (health === 'error') parts.push(host.i18n.message('badgeError'));
     for (const [name, state] of features) {
       if (state === 'loading')
-        parts.push(host.getMessage('badgeFeatureLoading', { name }));
+        parts.push(host.i18n.message('badgeFeatureLoading', { name }));
       if (state === 'failed')
-        parts.push(host.getMessage('badgeFeatureFailed', { name }));
+        parts.push(host.i18n.message('badgeFeatureFailed', { name }));
     }
     return parts.length
       ? html`<span class="sr-only" part="state-message" role="status"

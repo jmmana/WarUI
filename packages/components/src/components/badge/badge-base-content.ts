@@ -10,7 +10,7 @@ import { BadgeBaseLocale } from './badge-base-locale.js';
 export abstract class BadgeBaseContent extends BadgeBaseLocale {
   private getCornerText(corner: string): string {
     const host = getBadgeHost(this);
-    return host.getMessage(
+    return host.i18n.message(
       `badgeCorner${corner
         .split('-')
         .map((part) => `${part[0]?.toUpperCase()}${part.slice(1)}`)
@@ -170,8 +170,8 @@ export abstract class BadgeBaseContent extends BadgeBaseLocale {
       trend === 'up' ? `▲ +${size}` : trend === 'down' ? `▼ −${size}` : '▬ 0';
     const label =
       trend === 'flat'
-        ? host.getMessage('badgeDeltaNone')
-        : host.getMessage(trend === 'up' ? 'badgeDeltaUp' : 'badgeDeltaDown', { size });
+        ? host.i18n.message('badgeDeltaNone')
+        : host.i18n.message(trend === 'up' ? 'badgeDeltaUp' : 'badgeDeltaDown', { size });
     return { trend, text, label };
   }
   /** True when the content features (count, dot, delta, async value) are in use. */
@@ -224,7 +224,7 @@ export abstract class BadgeBaseContent extends BadgeBaseLocale {
     const delta = this.deltaInfo;
     const name = [
       host.dot && info.display === ''
-        ? host.labelText || host.getMessage('badgeNew')
+        ? host.labelText || host.i18n.message('badgeNew')
         : host.labelText,
       info.display === ''
         ? ''

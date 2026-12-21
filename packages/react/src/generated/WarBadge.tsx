@@ -12,6 +12,101 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  messages?: Record<string, Record<string, unknown>> | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  collator?: Intl.CollatorOptions | undefined;
+  pluralRules?: Intl.PluralRulesOptions | undefined;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | undefined;
+  value?: number | undefined;
+  clearOn?: 'none' | 'click' | 'focus' | 'visible';
+  tooltip?: string;
+  tooltipDelay?: number;
+  aggregate?: string | undefined;
+  column?: string | number | undefined;
+  persistKey?: string | undefined;
+  showOnFocus?: boolean;
+  textAlternative?: 'sr' | 'visible' | 'hidden';
+  announce?: boolean;
+  announceLevel?: 'off' | 'concise' | 'verbose';
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  forcedPreview?: boolean;
+  changeSummary?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: string;
+  paused?: boolean;
+  lazy?: boolean;
+  lazyParts?: boolean;
+  resizeMode?: string;
+  minSize?: number;
+  fixedLocale?: string | undefined;
+  emptyText?: string;
+  invalidContent?: string;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  formatter?: ((count: number) => string) | undefined;
+  focusReturn?: HTMLElement | undefined;
+  dismissible?: boolean;
+  dismissed?: boolean;
+  dismissLabel?: string;
+  max?: number;
+  count?: unknown;
+  dot?: boolean;
+  showZero?: boolean;
+  format?: string;
+  locale?: string | undefined;
+  numberingSystem?: string;
+  currency?: string;
+  unit?: string;
+  unitSystem?: string;
+  date?: string | number | undefined;
+  relativeDate?: boolean;
+  calendar?: string;
+  timeZone?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  abbreviate?: boolean;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  animateChanges?: boolean;
+  hideWhenEmpty?: boolean;
+  maxChars?: number;
+  suffix?: string | undefined;
+  delta?: unknown;
+  fallback?: string;
+  hideZero?: boolean;
+  items?:
+    | readonly {
+        key?: string | number;
+        text?: string;
+        value?: number;
+        label?: string;
+        variant?: string;
+        selected?: boolean;
+        disabled?: boolean;
+        hidden?: boolean;
+      }[]
+    | undefined;
   variant?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   size?: string | number;
   appearance?: 'filled' | 'outlined' | 'soft';
@@ -53,104 +148,76 @@ type NativeElement = HTMLElement & {
   rel?: string | undefined;
   clickable?: boolean;
   disabled?: boolean;
-  dismissible?: boolean;
-  dismissed?: boolean;
-  dismissLabel?: string;
-  value?: unknown;
-  max?: number;
-  count?: unknown;
-  dot?: boolean;
-  showZero?: boolean;
-  format?: string;
-  locale?: string | undefined;
-  numberingSystem?: string;
-  currency?: string;
-  unit?: string;
-  unitSystem?: string;
-  date?: string | number | undefined;
-  relativeDate?: boolean;
-  calendar?: string;
-  timeZone?: string;
-  bidi?: 'auto' | 'ltr' | 'rtl';
-  isolate?: boolean;
-  abbreviate?: boolean;
-  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
-  writingMode?:
-    | 'horizontal-tb'
-    | 'vertical-rl'
-    | 'vertical-lr'
-    | 'sideways-rl'
-    | 'sideways-lr';
-  lineHeight?: number;
-  messages?: Record<string, Record<string, unknown>>;
-  numberFormat?: Intl.NumberFormatOptions;
-  dateFormat?: Intl.DateTimeFormatOptions;
-  collator?: Intl.CollatorOptions;
-  pluralRules?: Intl.PluralRulesOptions;
-  messageFormat?:
-    | string
-    | {
-        type: 'plural' | 'select';
-        argument: string;
-        variants: Record<string, unknown>;
-      };
-  animateChanges?: boolean;
-  hideWhenEmpty?: boolean;
-  maxChars?: number;
-  suffix?: string | undefined;
-  delta?: unknown;
-  fallback?: string;
-  hideZero?: boolean;
-  clearOn?: 'none' | 'click' | 'focus' | 'visible';
-  tooltip?: string;
-  tooltipDelay?: number;
-  aggregate?: string | undefined;
-  column?: string | number | undefined;
-  persistKey?: string | undefined;
-  showOnFocus?: boolean;
-  textAlternative?: 'sr' | 'visible' | 'hidden';
-  announce?: boolean;
-  announceLevel?: 'off' | 'concise' | 'verbose';
-  motion?: 'auto' | 'reduce' | 'full';
-  touchTargets?: boolean;
-  forcedPreview?: boolean;
-  changeSummary?: string;
-  renderBudget?: number;
-  maxPoints?: number;
-  sampling?: string;
-  paused?: boolean;
-  lazy?: boolean;
-  lazyParts?: boolean;
-  resizeMode?: string;
-  minSize?: number;
-  fixedLocale?: string | undefined;
-  emptyText?: string;
-  invalidContent?: string;
-  clock?:
-    | {
-        now(): number;
-        setTimeout(callback: () => void, delay: number): unknown;
-        clearTimeout(handle: unknown): void;
-      }
-    | undefined;
-  formatter?: ((count: number) => string) | undefined;
-  focusReturn?: HTMLElement | undefined;
-  items?:
-    | readonly {
-        key?: string | number;
-        text?: string;
-        value?: number;
-        label?: string;
-        variant?: string;
-        selected?: boolean;
-        disabled?: boolean;
-        hidden?: boolean;
-      }[]
-    | undefined;
 };
 
 export interface WarBadgeProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'messages'
+  | 'numberFormat'
+  | 'dateFormat'
+  | 'collator'
+  | 'pluralRules'
+  | 'messageFormat'
+  | 'value'
+  | 'clearOn'
+  | 'tooltip'
+  | 'tooltipDelay'
+  | 'aggregate'
+  | 'column'
+  | 'persistKey'
+  | 'showOnFocus'
+  | 'textAlternative'
+  | 'announce'
+  | 'announceLevel'
+  | 'motion'
+  | 'touchTargets'
+  | 'forcedPreview'
+  | 'changeSummary'
+  | 'renderBudget'
+  | 'maxPoints'
+  | 'sampling'
+  | 'paused'
+  | 'lazy'
+  | 'lazyParts'
+  | 'resizeMode'
+  | 'minSize'
+  | 'fixedLocale'
+  | 'emptyText'
+  | 'invalidContent'
+  | 'clock'
+  | 'formatter'
+  | 'focusReturn'
+  | 'dismissible'
+  | 'dismissed'
+  | 'dismissLabel'
+  | 'max'
+  | 'count'
+  | 'dot'
+  | 'showZero'
+  | 'format'
+  | 'locale'
+  | 'numberingSystem'
+  | 'currency'
+  | 'unit'
+  | 'unitSystem'
+  | 'date'
+  | 'relativeDate'
+  | 'calendar'
+  | 'timeZone'
+  | 'bidi'
+  | 'isolate'
+  | 'abbreviate'
+  | 'pseudoLocale'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'animateChanges'
+  | 'hideWhenEmpty'
+  | 'maxChars'
+  | 'suffix'
+  | 'delta'
+  | 'fallback'
+  | 'hideZero'
+  | 'items'
   | 'variant'
   | 'size'
   | 'appearance'
@@ -191,72 +258,6 @@ export interface WarBadgeProps extends Omit<
   | 'rel'
   | 'clickable'
   | 'disabled'
-  | 'dismissible'
-  | 'dismissed'
-  | 'dismissLabel'
-  | 'value'
-  | 'max'
-  | 'count'
-  | 'dot'
-  | 'showZero'
-  | 'format'
-  | 'locale'
-  | 'numberingSystem'
-  | 'currency'
-  | 'unit'
-  | 'unitSystem'
-  | 'date'
-  | 'relativeDate'
-  | 'calendar'
-  | 'timeZone'
-  | 'bidi'
-  | 'isolate'
-  | 'abbreviate'
-  | 'pseudoLocale'
-  | 'writingMode'
-  | 'lineHeight'
-  | 'messages'
-  | 'numberFormat'
-  | 'dateFormat'
-  | 'collator'
-  | 'pluralRules'
-  | 'messageFormat'
-  | 'animateChanges'
-  | 'hideWhenEmpty'
-  | 'maxChars'
-  | 'suffix'
-  | 'delta'
-  | 'fallback'
-  | 'hideZero'
-  | 'clearOn'
-  | 'tooltip'
-  | 'tooltipDelay'
-  | 'aggregate'
-  | 'column'
-  | 'persistKey'
-  | 'showOnFocus'
-  | 'textAlternative'
-  | 'announce'
-  | 'announceLevel'
-  | 'motion'
-  | 'touchTargets'
-  | 'forcedPreview'
-  | 'changeSummary'
-  | 'renderBudget'
-  | 'maxPoints'
-  | 'sampling'
-  | 'paused'
-  | 'lazy'
-  | 'lazyParts'
-  | 'resizeMode'
-  | 'minSize'
-  | 'fixedLocale'
-  | 'emptyText'
-  | 'invalidContent'
-  | 'clock'
-  | 'formatter'
-  | 'focusReturn'
-  | 'items'
   | 'onLocaleChange'
   | 'onError'
   | 'onClick'
@@ -269,6 +270,101 @@ export interface WarBadgeProps extends Omit<
   | 'tooltipContent'
   | 'emptyContent'
 > {
+  messages?: Record<string, Record<string, unknown>> | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  collator?: Intl.CollatorOptions | undefined;
+  pluralRules?: Intl.PluralRulesOptions | undefined;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | undefined;
+  value?: number | undefined;
+  clearOn?: 'none' | 'click' | 'focus' | 'visible';
+  tooltip?: string;
+  tooltipDelay?: number;
+  aggregate?: string | undefined;
+  column?: string | number | undefined;
+  persistKey?: string | undefined;
+  showOnFocus?: boolean;
+  textAlternative?: 'sr' | 'visible' | 'hidden';
+  announce?: boolean;
+  announceLevel?: 'off' | 'concise' | 'verbose';
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  forcedPreview?: boolean;
+  changeSummary?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: string;
+  paused?: boolean;
+  lazy?: boolean;
+  lazyParts?: boolean;
+  resizeMode?: string;
+  minSize?: number;
+  fixedLocale?: string | undefined;
+  emptyText?: string;
+  invalidContent?: string;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  formatter?: ((count: number) => string) | undefined;
+  focusReturn?: HTMLElement | undefined;
+  dismissible?: boolean;
+  dismissed?: boolean;
+  dismissLabel?: string;
+  max?: number;
+  count?: unknown;
+  dot?: boolean;
+  showZero?: boolean;
+  format?: string;
+  locale?: string | undefined;
+  numberingSystem?: string;
+  currency?: string;
+  unit?: string;
+  unitSystem?: string;
+  date?: string | number | undefined;
+  relativeDate?: boolean;
+  calendar?: string;
+  timeZone?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  abbreviate?: boolean;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  animateChanges?: boolean;
+  hideWhenEmpty?: boolean;
+  maxChars?: number;
+  suffix?: string | undefined;
+  delta?: unknown;
+  fallback?: string;
+  hideZero?: boolean;
+  items?:
+    | readonly {
+        key?: string | number;
+        text?: string;
+        value?: number;
+        label?: string;
+        variant?: string;
+        selected?: boolean;
+        disabled?: boolean;
+        hidden?: boolean;
+      }[]
+    | undefined;
   variant?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   size?: string | number;
   appearance?: 'filled' | 'outlined' | 'soft';
@@ -310,100 +406,6 @@ export interface WarBadgeProps extends Omit<
   rel?: string | undefined;
   clickable?: boolean;
   disabled?: boolean;
-  dismissible?: boolean;
-  dismissed?: boolean;
-  dismissLabel?: string;
-  value?: unknown;
-  max?: number;
-  count?: unknown;
-  dot?: boolean;
-  showZero?: boolean;
-  format?: string;
-  locale?: string | undefined;
-  numberingSystem?: string;
-  currency?: string;
-  unit?: string;
-  unitSystem?: string;
-  date?: string | number | undefined;
-  relativeDate?: boolean;
-  calendar?: string;
-  timeZone?: string;
-  bidi?: 'auto' | 'ltr' | 'rtl';
-  isolate?: boolean;
-  abbreviate?: boolean;
-  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
-  writingMode?:
-    | 'horizontal-tb'
-    | 'vertical-rl'
-    | 'vertical-lr'
-    | 'sideways-rl'
-    | 'sideways-lr';
-  lineHeight?: number;
-  messages?: Record<string, Record<string, unknown>>;
-  numberFormat?: Intl.NumberFormatOptions;
-  dateFormat?: Intl.DateTimeFormatOptions;
-  collator?: Intl.CollatorOptions;
-  pluralRules?: Intl.PluralRulesOptions;
-  messageFormat?:
-    | string
-    | {
-        type: 'plural' | 'select';
-        argument: string;
-        variants: Record<string, unknown>;
-      };
-  animateChanges?: boolean;
-  hideWhenEmpty?: boolean;
-  maxChars?: number;
-  suffix?: string | undefined;
-  delta?: unknown;
-  fallback?: string;
-  hideZero?: boolean;
-  clearOn?: 'none' | 'click' | 'focus' | 'visible';
-  tooltip?: string;
-  tooltipDelay?: number;
-  aggregate?: string | undefined;
-  column?: string | number | undefined;
-  persistKey?: string | undefined;
-  showOnFocus?: boolean;
-  textAlternative?: 'sr' | 'visible' | 'hidden';
-  announce?: boolean;
-  announceLevel?: 'off' | 'concise' | 'verbose';
-  motion?: 'auto' | 'reduce' | 'full';
-  touchTargets?: boolean;
-  forcedPreview?: boolean;
-  changeSummary?: string;
-  renderBudget?: number;
-  maxPoints?: number;
-  sampling?: string;
-  paused?: boolean;
-  lazy?: boolean;
-  lazyParts?: boolean;
-  resizeMode?: string;
-  minSize?: number;
-  fixedLocale?: string | undefined;
-  emptyText?: string;
-  invalidContent?: string;
-  clock?:
-    | {
-        now(): number;
-        setTimeout(callback: () => void, delay: number): unknown;
-        clearTimeout(handle: unknown): void;
-      }
-    | undefined;
-  formatter?: ((count: number) => string) | undefined;
-  focusReturn?: HTMLElement | undefined;
-  items?:
-    | readonly {
-        key?: string | number;
-        text?: string;
-        value?: number;
-        label?: string;
-        variant?: string;
-        selected?: boolean;
-        disabled?: boolean;
-        hidden?: boolean;
-      }[]
-    | undefined;
   onLocaleChange?: (
     event: CustomEvent<{
       locale: string;
@@ -447,6 +449,72 @@ export interface WarBadgeProps extends Omit<
 export const WarBadge = forwardRef<HTMLElement, WarBadgeProps>(
   function WarBadge(
     {
+      messages,
+      numberFormat,
+      dateFormat,
+      collator,
+      pluralRules,
+      messageFormat,
+      value,
+      clearOn,
+      tooltip,
+      tooltipDelay,
+      aggregate,
+      column,
+      persistKey,
+      showOnFocus,
+      textAlternative,
+      announce,
+      announceLevel,
+      motion,
+      touchTargets,
+      forcedPreview,
+      changeSummary,
+      renderBudget,
+      maxPoints,
+      sampling,
+      paused,
+      lazy,
+      lazyParts,
+      resizeMode,
+      minSize,
+      fixedLocale,
+      emptyText,
+      invalidContent,
+      clock,
+      formatter,
+      focusReturn,
+      dismissible,
+      dismissed,
+      dismissLabel,
+      max,
+      count,
+      dot,
+      showZero,
+      format,
+      locale,
+      numberingSystem,
+      currency,
+      unit,
+      unitSystem,
+      date,
+      relativeDate,
+      calendar,
+      timeZone,
+      bidi,
+      isolate,
+      abbreviate,
+      pseudoLocale,
+      writingMode,
+      lineHeight,
+      animateChanges,
+      hideWhenEmpty,
+      maxChars,
+      suffix,
+      delta,
+      fallback,
+      hideZero,
+      items,
       variant,
       size,
       appearance,
@@ -487,72 +555,6 @@ export const WarBadge = forwardRef<HTMLElement, WarBadgeProps>(
       rel,
       clickable,
       disabled,
-      dismissible,
-      dismissed,
-      dismissLabel,
-      value,
-      max,
-      count,
-      dot,
-      showZero,
-      format,
-      locale,
-      numberingSystem,
-      currency,
-      unit,
-      unitSystem,
-      date,
-      relativeDate,
-      calendar,
-      timeZone,
-      bidi,
-      isolate,
-      abbreviate,
-      pseudoLocale,
-      writingMode,
-      lineHeight,
-      messages,
-      numberFormat,
-      dateFormat,
-      collator,
-      pluralRules,
-      messageFormat,
-      animateChanges,
-      hideWhenEmpty,
-      maxChars,
-      suffix,
-      delta,
-      fallback,
-      hideZero,
-      clearOn,
-      tooltip,
-      tooltipDelay,
-      aggregate,
-      column,
-      persistKey,
-      showOnFocus,
-      textAlternative,
-      announce,
-      announceLevel,
-      motion,
-      touchTargets,
-      forcedPreview,
-      changeSummary,
-      renderBudget,
-      maxPoints,
-      sampling,
-      paused,
-      lazy,
-      lazyParts,
-      resizeMode,
-      minSize,
-      fixedLocale,
-      emptyText,
-      invalidContent,
-      clock,
-      formatter,
-      focusReturn,
-      items,
       onLocaleChange,
       onError,
       onClick,
@@ -575,6 +577,72 @@ export const WarBadge = forwardRef<HTMLElement, WarBadgeProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (messages !== undefined) node.messages = messages;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (collator !== undefined) node.collator = collator;
+      if (pluralRules !== undefined) node.pluralRules = pluralRules;
+      if (messageFormat !== undefined) node.messageFormat = messageFormat;
+      if (value !== undefined) node.value = value;
+      if (clearOn !== undefined) node.clearOn = clearOn;
+      if (tooltip !== undefined) node.tooltip = tooltip;
+      if (tooltipDelay !== undefined) node.tooltipDelay = tooltipDelay;
+      if (aggregate !== undefined) node.aggregate = aggregate;
+      if (column !== undefined) node.column = column;
+      if (persistKey !== undefined) node.persistKey = persistKey;
+      if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (announce !== undefined) node.announce = announce;
+      if (announceLevel !== undefined) node.announceLevel = announceLevel;
+      if (motion !== undefined) node.motion = motion;
+      if (touchTargets !== undefined) node.touchTargets = touchTargets;
+      if (forcedPreview !== undefined) node.forcedPreview = forcedPreview;
+      if (changeSummary !== undefined) node.changeSummary = changeSummary;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (maxPoints !== undefined) node.maxPoints = maxPoints;
+      if (sampling !== undefined) node.sampling = sampling;
+      if (paused !== undefined) node.paused = paused;
+      if (lazy !== undefined) node.lazy = lazy;
+      if (lazyParts !== undefined) node.lazyParts = lazyParts;
+      if (resizeMode !== undefined) node.resizeMode = resizeMode;
+      if (minSize !== undefined) node.minSize = minSize;
+      if (fixedLocale !== undefined) node.fixedLocale = fixedLocale;
+      if (emptyText !== undefined) node.emptyText = emptyText;
+      if (invalidContent !== undefined) node.invalidContent = invalidContent;
+      if (clock !== undefined) node.clock = clock;
+      if (formatter !== undefined) node.formatter = formatter;
+      if (focusReturn !== undefined) node.focusReturn = focusReturn;
+      if (dismissible !== undefined) node.dismissible = dismissible;
+      if (dismissed !== undefined) node.dismissed = dismissed;
+      if (dismissLabel !== undefined) node.dismissLabel = dismissLabel;
+      if (max !== undefined) node.max = max;
+      if (count !== undefined) node.count = count;
+      if (dot !== undefined) node.dot = dot;
+      if (showZero !== undefined) node.showZero = showZero;
+      if (format !== undefined) node.format = format;
+      if (locale !== undefined) node.locale = locale;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (unitSystem !== undefined) node.unitSystem = unitSystem;
+      if (date !== undefined) node.date = date;
+      if (relativeDate !== undefined) node.relativeDate = relativeDate;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (bidi !== undefined) node.bidi = bidi;
+      if (isolate !== undefined) node.isolate = isolate;
+      if (abbreviate !== undefined) node.abbreviate = abbreviate;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (animateChanges !== undefined) node.animateChanges = animateChanges;
+      if (hideWhenEmpty !== undefined) node.hideWhenEmpty = hideWhenEmpty;
+      if (maxChars !== undefined) node.maxChars = maxChars;
+      if (suffix !== undefined) node.suffix = suffix;
+      if (delta !== undefined) node.delta = delta;
+      if (fallback !== undefined) node.fallback = fallback;
+      if (hideZero !== undefined) node.hideZero = hideZero;
+      if (items !== undefined) node.items = items;
       if (variant !== undefined) node.variant = variant;
       if (size !== undefined) node.size = size;
       if (appearance !== undefined) node.appearance = appearance;
@@ -615,72 +683,6 @@ export const WarBadge = forwardRef<HTMLElement, WarBadgeProps>(
       if (rel !== undefined) node.rel = rel;
       if (clickable !== undefined) node.clickable = clickable;
       if (disabled !== undefined) node.disabled = disabled;
-      if (dismissible !== undefined) node.dismissible = dismissible;
-      if (dismissed !== undefined) node.dismissed = dismissed;
-      if (dismissLabel !== undefined) node.dismissLabel = dismissLabel;
-      if (value !== undefined) node.value = value;
-      if (max !== undefined) node.max = max;
-      if (count !== undefined) node.count = count;
-      if (dot !== undefined) node.dot = dot;
-      if (showZero !== undefined) node.showZero = showZero;
-      if (format !== undefined) node.format = format;
-      if (locale !== undefined) node.locale = locale;
-      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
-      if (currency !== undefined) node.currency = currency;
-      if (unit !== undefined) node.unit = unit;
-      if (unitSystem !== undefined) node.unitSystem = unitSystem;
-      if (date !== undefined) node.date = date;
-      if (relativeDate !== undefined) node.relativeDate = relativeDate;
-      if (calendar !== undefined) node.calendar = calendar;
-      if (timeZone !== undefined) node.timeZone = timeZone;
-      if (bidi !== undefined) node.bidi = bidi;
-      if (isolate !== undefined) node.isolate = isolate;
-      if (abbreviate !== undefined) node.abbreviate = abbreviate;
-      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
-      if (writingMode !== undefined) node.writingMode = writingMode;
-      if (lineHeight !== undefined) node.lineHeight = lineHeight;
-      if (messages !== undefined) node.messages = messages;
-      if (numberFormat !== undefined) node.numberFormat = numberFormat;
-      if (dateFormat !== undefined) node.dateFormat = dateFormat;
-      if (collator !== undefined) node.collator = collator;
-      if (pluralRules !== undefined) node.pluralRules = pluralRules;
-      if (messageFormat !== undefined) node.messageFormat = messageFormat;
-      if (animateChanges !== undefined) node.animateChanges = animateChanges;
-      if (hideWhenEmpty !== undefined) node.hideWhenEmpty = hideWhenEmpty;
-      if (maxChars !== undefined) node.maxChars = maxChars;
-      if (suffix !== undefined) node.suffix = suffix;
-      if (delta !== undefined) node.delta = delta;
-      if (fallback !== undefined) node.fallback = fallback;
-      if (hideZero !== undefined) node.hideZero = hideZero;
-      if (clearOn !== undefined) node.clearOn = clearOn;
-      if (tooltip !== undefined) node.tooltip = tooltip;
-      if (tooltipDelay !== undefined) node.tooltipDelay = tooltipDelay;
-      if (aggregate !== undefined) node.aggregate = aggregate;
-      if (column !== undefined) node.column = column;
-      if (persistKey !== undefined) node.persistKey = persistKey;
-      if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
-      if (textAlternative !== undefined) node.textAlternative = textAlternative;
-      if (announce !== undefined) node.announce = announce;
-      if (announceLevel !== undefined) node.announceLevel = announceLevel;
-      if (motion !== undefined) node.motion = motion;
-      if (touchTargets !== undefined) node.touchTargets = touchTargets;
-      if (forcedPreview !== undefined) node.forcedPreview = forcedPreview;
-      if (changeSummary !== undefined) node.changeSummary = changeSummary;
-      if (renderBudget !== undefined) node.renderBudget = renderBudget;
-      if (maxPoints !== undefined) node.maxPoints = maxPoints;
-      if (sampling !== undefined) node.sampling = sampling;
-      if (paused !== undefined) node.paused = paused;
-      if (lazy !== undefined) node.lazy = lazy;
-      if (lazyParts !== undefined) node.lazyParts = lazyParts;
-      if (resizeMode !== undefined) node.resizeMode = resizeMode;
-      if (minSize !== undefined) node.minSize = minSize;
-      if (fixedLocale !== undefined) node.fixedLocale = fixedLocale;
-      if (emptyText !== undefined) node.emptyText = emptyText;
-      if (invalidContent !== undefined) node.invalidContent = invalidContent;
-      if (clock !== undefined) node.clock = clock;
-      if (formatter !== undefined) node.formatter = formatter;
-      if (focusReturn !== undefined) node.focusReturn = focusReturn;
-      if (items !== undefined) node.items = items;
       const handleonLocaleChange = (event: Event) => {
         onLocaleChange?.(
           event as CustomEvent<{

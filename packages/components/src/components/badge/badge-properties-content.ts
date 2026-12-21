@@ -91,9 +91,9 @@ export abstract class BadgePropertiesContent extends BadgePropertiesStyle {
   declare writingMode: WarBadgeWritingMode;
   declare lineHeight: number;
   declare messages: Record<string, Record<string, unknown>> | undefined;
-  declare numberFormat: Record<string, string | number | boolean> | undefined;
-  declare dateFormat: Record<string, string | number | boolean> | undefined;
-  declare collator: Record<string, string | number | boolean> | undefined;
+  declare numberFormat: Intl.NumberFormatOptions | undefined;
+  declare dateFormat: Intl.DateTimeFormatOptions | undefined;
+  declare collator: Intl.CollatorOptions | undefined;
   declare pluralRules: Intl.PluralRulesOptions | undefined;
   declare messageFormat: Message | undefined;
   /** Property of the `animate` attribute (`Element.animate` is taken by the DOM). */

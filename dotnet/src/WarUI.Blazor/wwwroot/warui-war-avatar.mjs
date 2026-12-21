@@ -6,7 +6,7 @@ import { r as g } from "./warui-lit.mjs";
 import { t as _ } from "./warui-war-element.mjs";
 import { t as v } from "./warui-registration.mjs";
 import { n as y, r as b, t as ee } from "./warui-dev-warn.mjs";
-import { A as x, C as S, D as te, O as ne, T as re, a as ie, b as ae } from "./warui-war-badge.mjs";
+import { A as x, C as S, D as te, O as ne, T as re, b as ie, i as ae } from "./warui-war-badge.mjs";
 import { t as C } from "./warui-if-defined.mjs";
 import { t as oe } from "./warui-keyed.mjs";
 import { t as w } from "./warui-style-map.mjs";
@@ -1462,7 +1462,7 @@ function dn(e) {
 	}
 }
 function W(e) {
-	ae(e, e.internals, e.states, P);
+	ie(e, e.internals, e.states, P);
 }
 function fn(e) {
 	let t = !e.src?.trim() && !e.srcset?.trim() && !e.cleanName && !e.initials?.trim() && !e.members?.length, n = {
@@ -1784,7 +1784,7 @@ function qn(e) {
 	let t = B(e), n = e.colorFromName && !e.anonymous ? Xe(e.name, xt(e.colorScale, e.palette)) : void 0, r = e.rowMode, i = e.anonymous ? "" : e.alt?.trim(), a = t && n ? {
 		"--war-avatar-fill": n.background,
 		"--war-avatar-text": n.foreground
-	} : {}, o = e.accessibleName || void 0, s = e.interaction, c = r && s === "static", l = !!e.activeSprite, u = e.ringKind, d = String(e.ringColor ?? "").trim(), f = u === "solid" && ie(d) ? d : void 0, p = e.padding ?? (e.fit === "contain" ? "sm" : void 0), m = { "--war-avatar-ring-custom": f }, h = Gn(e, t), g = e.tipText, _ = e.isSlottedTooltip || !!e.querySelector("[slot=\"tooltip\"]");
+	} : {}, o = e.accessibleName || void 0, s = e.interaction, c = r && s === "static", l = !!e.activeSprite, u = e.ringKind, d = String(e.ringColor ?? "").trim(), f = u === "solid" && ae(d) ? d : void 0, p = e.padding ?? (e.fit === "contain" ? "sm" : void 0), m = { "--war-avatar-ring-custom": f }, h = Gn(e, t), g = e.tipText, _ = e.isSlottedTooltip || !!e.querySelector("[slot=\"tooltip\"]");
 	return {
 		tipText: g,
 		hasTooltipSlot: _,
@@ -3595,7 +3595,7 @@ var Di = class n extends _ {
 		t === void 0 ? this.managedScope.delete(e) && this.removeAttribute(e) : (this.setAttribute(e, t), this.managedScope.add(e));
 	}
 	syncStates() {
-		ae(this, this.internals, this.states, li);
+		ie(this, this.internals, this.states, li);
 	}
 	get isSelectable() {
 		return this.selectable || this.groupSelectable || this.variant === "filter" || this.variant === "choice";

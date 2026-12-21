@@ -52,7 +52,6 @@ export interface BadgeInternals {
   handleFault: (source: string, error: unknown) => void;
   slottedText: string;
   content: ContentInfo;
-  getMessage: (key: string, values?: Record<string, string | number>) => string;
   formatDigits: (text: string) => string;
   isAsync: boolean;
   statusName: "error" | "online" | "busy" | "away" | "offline" | undefined;

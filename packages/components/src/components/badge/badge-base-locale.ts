@@ -77,11 +77,6 @@ export abstract class BadgeBaseLocale extends BadgeBaseLifecycle {
     const host = getBadgeHost(this);
     return validLocale(this.language) ?? host.i18n.locale;
   }
-  /** Translated text of a built-in message. */
-  private getMessage(key: string, values?: Record<string, string | number>): string {
-    const host = getBadgeHost(this);
-    return host.i18n.message(key, values);
-  }
   /** Digits of the chosen numbering system; plain text when none is set. */
   private formatDigits(text: string): string {
     const host = getBadgeHost(this);
@@ -103,7 +98,7 @@ export abstract class BadgeBaseLocale extends BadgeBaseLifecycle {
     const host = getBadgeHost(this);
     return formatMeasure(n, {
       locale: this.numberLocale,
-      numberFormat: host.numberFormat ?? {},
+      numberFormat: (host.numberFormat ?? {}) as Record<string, string | number | boolean>,
       numberingSystem: host.numberingSystem,
       currency: host.currency,
       unit: host.unit,
@@ -147,7 +142,7 @@ export abstract class BadgeBaseLocale extends BadgeBaseLifecycle {
     const host = getBadgeHost(this);
     return formatWhen(this.dateValue, {
       locale: this.numberLocale,
-      dateFormat: host.dateFormat ?? (long ? { dateStyle: 'full' } : {}),
+      dateFormat: (host.dateFormat ?? (long ? { dateStyle: 'full' } : {})) as Record<string, string | number | boolean>,
       calendar: host.calendar,
       timeZone: host.timeZone,
       numberingSystem: host.numberingSystem,
@@ -235,6 +230,6 @@ export abstract class BadgeBaseLocale extends BadgeBaseLifecycle {
   }
   /** Translated name of a status. */
   private getStatusText(status: WarBadgeStatus): string {
-    return this.getMessage(`badgeStatus${status[0]?.toUpperCase()}${status.slice(1)}`);
+    return getBadgeHost(this).i18n.message(`badgeStatus${status[0]?.toUpperCase()}${status.slice(1)}`);
   }
 }

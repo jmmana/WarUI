@@ -50,13 +50,13 @@ function computeRenderText(host: CollapseHost) {
   const reason = host.disabled === true ? copy(host.disabledReason) : '';
   const hint = host.usesHeaderTooltip ? copy(host.hint) : '';
   const tooltipText = copy(host.tooltip);
-  return { title, shownTitle, meta, spokenMeta, details, slottedLabel, subtitle, status, reason, hint, tooltipText };
+  return { title, shownTitle, spokenMeta, details, slottedLabel, subtitle, status, reason, hint, tooltipText };
 }
 
 /** Computes every value of the collapse view. */
 export function computeRenderState(host: CollapseHost): RenderState {
   const text = computeRenderText(host);
-  const { title, shownTitle, details, subtitle, status, reason, hint, tooltipText } = text;
+  const { title, shownTitle, subtitle, status, reason, hint, tooltipText } = text;
   const level =
     Number.isInteger(host.headingLevel) &&
     host.headingLevel >= 0 &&
@@ -89,9 +89,6 @@ export function computeRenderState(host: CollapseHost): RenderState {
   const staticPreview = showPreview && host.autoToggle && !host.overflows;
   const validation = Math.floor(clamp(host.validation, 0, 10000));
   return {
-    title, shownTitle, details, slottedLabel: text.slottedLabel, subtitle, status, reason, hint, tooltipText,
-    level, iconOnly, progress, labelCopy, icon, describedBy, showPreview, staticPreview, validation,
-    spokenMeta: text.spokenMeta,
+    ...text, level, iconOnly, progress, labelCopy, icon, describedBy, showPreview, staticPreview, validation,
   };
 }
-

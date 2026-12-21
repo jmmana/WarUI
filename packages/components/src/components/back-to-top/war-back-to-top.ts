@@ -200,6 +200,9 @@ export class WarBackToTop extends BackToTopPropertiesLocale {
   static readonly colorScales = BACK_TO_TOP_COLOR_SCALES;
   static readonly themes = BACK_TO_TOP_THEMES;
 
+  /** Turns local-only diagnostics warnings on for this instance. */
+  declare diagnosticsEnabled: boolean;
+
   /** Turns local-only diagnostics warnings on (`diagnostics()`). Off by default in production. */
   static diagnosticsEnabled = false;
 

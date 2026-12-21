@@ -1,20 +1,20 @@
 import { i as e, r as t } from "./warui-lit.mjs";
 import { a as n, t as r } from "./warui-lit-html.mjs";
-import { t as i } from "./warui-if-defined.mjs";
-import { t as a } from "./warui-repeat.mjs";
-import { n as o, r as s, t as c } from "./warui-catalog.mjs";
-import { t as l } from "./warui-digits.mjs";
-import { Dn as u, En as d, On as f, Sn as ee, ln as te } from "./warui-window.mjs";
-import { n as p, r as m } from "./warui-dev-warn.mjs";
-import { t as h } from "./warui-registration.mjs";
-import { t as g } from "./warui-war-element.mjs";
-import { a as _, i as v, o as y, t as b } from "./warui-variants.mjs";
-import { a as x, i as S, r as ne } from "./warui-formatters.mjs";
-import { t as C } from "./warui-localize-controller.mjs";
-import { t as w } from "./warui-features.mjs";
-import { t as T } from "./warui-inherited-direction.mjs";
+import { a as i, i as a, o, t as s } from "./warui-variants.mjs";
+import { t as c } from "./warui-registration.mjs";
+import { t as l } from "./warui-war-element.mjs";
+import { Dn as u, En as d, On as f, Sn as p, ln as m } from "./warui-window.mjs";
+import { t as ee } from "./warui-features.mjs";
+import { t as h } from "./warui-if-defined.mjs";
+import { t as te } from "./warui-repeat.mjs";
+import { n as g, r as ne, t as _ } from "./warui-catalog.mjs";
+import { a as re, i as v, r as ie } from "./warui-formatters.mjs";
+import { t as ae } from "./warui-localize-controller.mjs";
+import { t as y } from "./warui-digits.mjs";
+import { n as oe, r as se } from "./warui-dev-warn.mjs";
+import { t as ce } from "./warui-inherited-direction.mjs";
 // packages/components/dist/base/reliability-kit.js
-function E(e, t = !1) {
+function le(e, t = !1) {
 	let n = t ? e >>> 0 || 1 : e >>> 0;
 	return () => {
 		n = n + 0x6d2b79f5 >>> 0;
@@ -22,15 +22,15 @@ function E(e, t = !1) {
 		return e = Math.imul(e ^ e >>> 15, e | 1), e ^= e + Math.imul(e ^ e >>> 7, e | 61), ((e ^ e >>> 14) >>> 0) / 4294967296;
 	};
 }
-function D(e, t, n = e.length) {
-	let r = E(t), i = [...e];
+function ue(e, t, n = e.length) {
+	let r = le(t), i = [...e];
 	for (let e = i.length - 1; e > 0; --e) {
 		let t = Math.floor(r() * (e + 1));
 		[i[e], i[t]] = [i[t], i[e]];
 	}
 	return i.slice(0, Math.max(0, Math.min(n, i.length)));
 }
-function O(e = 0) {
+function de(e = 0) {
 	let t = e, n = 1, r = /* @__PURE__ */ new Map();
 	return {
 		now: () => t,
@@ -59,7 +59,7 @@ function O(e = 0) {
 		}
 	};
 }
-function k() {
+function fe() {
 	let e = /* @__PURE__ */ new WeakMap(), t, n = 0, r = 0, i = /* @__PURE__ */ new WeakMap(), a, o = 0, s = 0;
 	return {
 		observeSize(i, a) {
@@ -100,7 +100,7 @@ function k() {
 		})
 	};
 }
-var re = class e {
+var pe = class e {
 	durations = [];
 	over = 0;
 	budget;
@@ -128,7 +128,7 @@ var re = class e {
 			withinBudget: t <= this.budget
 		};
 	}
-}, A = class {
+}, me = class {
 	loader;
 	onState;
 	state = "idle";
@@ -152,7 +152,7 @@ var re = class e {
 		})(), this.pending;
 	}
 };
-function j(e, { loading: t = !1 } = {}) {
+function he(e, { loading: t = !1 } = {}) {
 	if (t) return {
 		state: "loading",
 		valid: [],
@@ -183,7 +183,7 @@ function j(e, { loading: t = !1 } = {}) {
 		next: "Correct the values and try again."
 	};
 }
-function ie() {
+function ge() {
 	let e = /* @__PURE__ */ new WeakMap(), t = /* @__PURE__ */ new WeakMap(), n = 0;
 	function r() {
 		return n;
@@ -231,7 +231,7 @@ function ie() {
 		sharedObserverCount: r
 	};
 }
-function M(e, t, n, r, i) {
+function _e(e, t, n, r, i) {
 	let a = e.now();
 	try {
 		r();
@@ -241,1124 +241,25 @@ function M(e, t, n, r, i) {
 	let o = Math.max(0, e.now() - a);
 	t.renders += 1, t.totalMs += o, t.lastMs = o, t.maxMs = Math.max(t.maxMs, o), o > n && (t.overBudget += 1);
 }
-function N(e, t, n, r) {
+function ve(e, t, n, r) {
 	for (let [i, a] of Object.entries(n)) t[i] && !t[i].state ? e[i] = a : r(`updateData ignored unknown property "${i}".`);
 }
-function ae(e) {
+function ye(e) {
 	return Object.entries(e).reduce((e, [t, n]) => e.flatMap((e) => n.map((n) => ({
 		...e,
 		[t]: n
 	}))), [{}]);
 }
 // packages/components/dist/base/states.js
-function oe(e, t, n, r) {
+function be(e, t, n, r) {
 	n.length ? e.setAttribute("data-state", n.join(" ")) : e.removeAttribute("data-state");
 	let i = t?.states;
 	if (i) for (let e of r) try {
 		n.includes(e) ? i.add(e) : i.delete(e);
 	} catch {}
 }
-// packages/components/dist/components/badge/badge-theme.js
-var se = [
-	"light",
-	"dark",
-	"auto",
-	"high-contrast"
-], ce = [
-	"compact",
-	"comfortable",
-	"spacious"
-], le = [
-	"hovered",
-	"focused",
-	"selected",
-	"disabled",
-	"loading",
-	"empty"
-];
-function ue(e) {
-	let t = e;
-	return e.parentNode ?? t.host ?? null;
-}
-function de(e, t) {
-	for (let n = ue(e); n; n = ue(n)) {
-		if (n.nodeType !== 1) continue;
-		let e = t(n);
-		if (e !== void 0) return e;
-	}
-}
-function fe(e, t, n) {
-	return t === "auto" ? de(e, (e) => {
-		let t = e.getAttribute("data-war-theme");
-		return t === "light" || t === "dark" || t === "high-contrast" ? t : void 0;
-	}) ?? (n ? "dark" : "light") : t;
-}
-function pe(e) {
-	let t = {
-		compact: "compact",
-		normal: "comfortable",
-		comfortable: "spacious"
-	};
-	return de(e, (e) => {
-		let n = e.getAttribute("data-war-density");
-		return n === null ? void 0 : t[n];
-	});
-}
-// packages/components/dist/components/collapse/collapse-locale-part-1.js
-var me = /* @__PURE__ */ new Set(["collapseMoreWords", "collapseFewerWords"]);
-function P(e) {
-	if (typeof e == "string" && e.trim()) try {
-		return Intl.getCanonicalLocales(e.trim())[0];
-	} catch {
-		return;
-	}
-}
-function F(e, t) {
-	if (!t) return e;
-	try {
-		return new Intl.Locale(e, { numberingSystem: t }).toString();
-	} catch {
-		return e;
-	}
-}
-function he(e, t) {
-	if (e === "ArrowDown") return "next";
-	if (e === "ArrowUp") return "previous";
-	if (e === "ArrowRight" || e === "ArrowLeft") return e === "ArrowRight" == (t === "ltr") ? "next" : "previous";
-}
-function ge(e) {
-	return d(e);
-}
-function I(e) {
-	let t = Intl.Segmenter;
-	return t ? Array.from(new t(void 0, { granularity: "grapheme" }).segment(e), (e) => e.segment) : Array.from(e);
-}
-function _e(e, t) {
-	let n = I(e);
-	if (!(t >= 2) || n.length <= t) return e;
-	let r = t - 1, i = Math.ceil(r / 2);
-	return `${n.slice(0, i).join("")}…${n.slice(n.length - (r - i)).join("")}`;
-}
-function ve(e, t, n) {
-	if (!(t >= 2) || I(e).length <= t) return e;
-	let r = e.split(/\s+/).filter(Boolean);
-	return r.length < 2 ? _e(e, t) : r.map((e) => I(e)[0] ?? "").join("").toLocaleUpperCase(n);
-}
-function ye(e) {
-	if (typeof e == "number") return Number.isFinite(e) ? e : void 0;
-	if (typeof e != "string" || !e.trim()) return;
-	let t = l(e.trim()).replace(/[٬  ,\s]/g, "").replace("٫", "."), n = Number(t);
-	return Number.isFinite(n) ? n : void 0;
-}
-function be(e) {
-	if (e == null || e === "") return;
-	let t = typeof e == "string" ? l(e.trim()) : e, n = new Date(typeof t == "string" && /^-?\d+$/.test(t) ? Number(t) : t);
-	return Number.isNaN(n.getTime()) ? void 0 : n;
-}
-var xe = {
-	kilometer: {
-		to: "mile",
-		system: "metric",
-		by: (e) => e * .621371
-	},
-	mile: {
-		to: "kilometer",
-		system: "imperial",
-		by: (e) => e * 1.609344
-	},
-	meter: {
-		to: "foot",
-		system: "metric",
-		by: (e) => e * 3.28084
-	},
-	foot: {
-		to: "meter",
-		system: "imperial",
-		by: (e) => e * .3048
-	},
-	centimeter: {
-		to: "inch",
-		system: "metric",
-		by: (e) => e * .393701
-	},
-	inch: {
-		to: "centimeter",
-		system: "imperial",
-		by: (e) => e * 2.54
-	},
-	kilogram: {
-		to: "pound",
-		system: "metric",
-		by: (e) => e * 2.204623
-	},
-	pound: {
-		to: "kilogram",
-		system: "imperial",
-		by: (e) => e * .453592
-	},
-	celsius: {
-		to: "fahrenheit",
-		system: "metric",
-		by: (e) => e * 9 / 5 + 32
-	},
-	fahrenheit: {
-		to: "celsius",
-		system: "imperial",
-		by: (e) => (e - 32) * 5 / 9
-	}
-};
-function Se(e, t, n) {
-	let r = Object.hasOwn(xe, t) ? xe[t] : void 0;
-	return !r || n !== "metric" && n !== "imperial" || r.system === n ? {
-		value: e,
-		unit: t
-	} : {
-		value: r.by(e),
-		unit: r.to
-	};
-}
-function Ce(e, t) {
-	let n = ye(e);
-	if (n === void 0) return "";
-	let r = t.unit;
-	r && ({value: n, unit: r} = Se(n, r, t.unitSystem));
-	let i = { ...t.numberFormat }, a = [];
-	t.currency && a.push({
-		...i,
-		style: "currency",
-		currency: t.currency,
-		currencyDisplay: t.long ? "name" : "symbol"
-	}), r && a.push({
-		...i,
-		style: "unit",
-		unit: r,
-		unitDisplay: t.long ? "long" : "short"
-	}), a.push(i, {});
-	for (let e of a) for (let r of t.numberingSystem ? [t.numberingSystem, ""] : [""]) try {
-		return S(n, t.locale, r ? {
-			...e,
-			numberingSystem: r
-		} : e);
-	} catch {}
-	return String(n);
-}
-// packages/components/dist/components/collapse/collapse-locale-part-2.js
-function we(e, t) {
-	if (!e) return "";
-	let n = {};
-	if (t.numberingSystem && (n.numberingSystem = t.numberingSystem), t.relative) {
-		let r = Math.round((e.getTime() - t.now.getTime()) / 864e5);
-		try {
-			return x(r, "day", t.locale, {
-				numeric: "auto",
-				...n
-			});
-		} catch {
-			return x(r, "day", t.locale, { numeric: "auto" });
-		}
-	}
-	let r = { ...n };
-	t.calendar && (r.calendar = t.calendar), t.timeZone && (r.timeZone = t.timeZone);
-	let i = Object.keys(t.dateFormat).length ? t.dateFormat : { dateStyle: "medium" }, a = [
-		{
-			...i,
-			...r
-		},
-		{
-			...i,
-			...t.timeZone ? { timeZone: t.timeZone } : {}
-		},
-		i,
-		{ dateStyle: "medium" }
-	];
-	for (let n of a) try {
-		return ne(e, t.locale, n);
-	} catch {}
-	return e.toISOString();
-}
-var Te = {
-	a: "à",
-	e: "é",
-	i: "î",
-	o: "ö",
-	u: "ü",
-	c: "ç",
-	n: "ñ",
-	y: "ý",
-	A: "Å",
-	E: "É",
-	I: "Î",
-	O: "Ö",
-	U: "Ü",
-	C: "Ç",
-	N: "Ñ",
-	Y: "Ý"
-};
-function L(e, t, n) {
-	if (t === "off") return e;
-	let r = e;
-	return t !== "mirror" && (r = `[${e.replace(/[aeioucnyAEIOUCNY]/g, (e) => Te[e] ?? e)}${"~".repeat(Math.ceil(e.length * .4))}]`), n ? `!! ${r}` : r;
-}
-var Ee = /* @__PURE__ */ new Set([
-	"Arab",
-	"Deva",
-	"Beng",
-	"Taml",
-	"Telu",
-	"Knda",
-	"Mlym",
-	"Thai",
-	"Khmr",
-	"Mymr",
-	"Laoo",
-	"Tibt",
-	"Sinh",
-	"Guru",
-	"Gujr"
-]);
-function De(e) {
-	try {
-		let t = new Intl.Locale(e).maximize().script;
-		return t && Ee.has(t) ? 1.7 : void 0;
-	} catch {
-		return;
-	}
-}
-var Oe = class extends C {
-	catalog;
-	options;
-	constructor(e, t, n) {
-		super(e, t), this.catalog = t, this.options = n;
-	}
-	message(e, t) {
-		let { numberingSystem: n } = this.options();
-		if (!n) return super.message(e, t);
-		let r = F(this.locale, n), i = {};
-		for (let [n, a] of Object.entries(t ?? {})) i[n] = typeof a == "number" && !me.has(e) ? S(a, r) : a;
-		return this.catalog.format(e, r, i);
-	}
-	visible(e, t) {
-		let { pseudo: n } = this.options();
-		return L(this.message(e, t), n, !this.catalog.has(e, this.locale) && this.locale.split("-")[0] !== "en");
-	}
-}, ke = [
-	"off",
-	"expand",
-	"mirror",
-	"full"
-], Ae = [
-	"horizontal-tb",
-	"vertical-rl",
-	"vertical-lr",
-	"sideways-rl",
-	"sideways-lr"
-], je = [
-	"auto",
-	"ltr",
-	"rtl"
-];
-function Me(e, t, n) {
-	if (!n) return e;
-	let r = F(t, n), i = [];
-	for (let e = 0; e < 10; e++) i.push(S(e, r, { useGrouping: !1 }));
-	return e.replace(/[0-9]/g, (e) => i[Number(e)] ?? e);
-}
-var Ne = class extends C {
-	catalog;
-	options;
-	constructor(e, t, n) {
-		super(e, t), this.catalog = t, this.options = n;
-	}
-	message(e, t) {
-		let { numberingSystem: n } = this.options(), r = n ? F(this.locale, n) : this.locale;
-		return this.catalog.format(e, r, t);
-	}
-	visible(e, t) {
-		let { pseudo: n } = this.options();
-		return L(this.message(e, t), n, !this.catalog.has(e, this.locale) && this.locale.split("-")[0] !== "en");
-	}
-}, Pe = {
-	now: () => globalThis.performance?.now?.() ?? Date.now(),
-	setTimeout: (e, t) => globalThis.setTimeout(e, t),
-	clearTimeout: (e) => globalThis.clearTimeout(e)
-}, Fe = [
-	"cap",
-	"compact",
-	"round"
-], Ie = /* @__PURE__ */ new Map();
-function R(e) {
-	let t = e ?? "", n = Ie.get(t);
-	if (!n) {
-		try {
-			n = new Intl.NumberFormat(e || void 0);
-		} catch {
-			n = new Intl.NumberFormat();
-		}
-		Ie.set(t, n);
-	}
-	return n;
-}
-function Le(e, t = {}) {
-	let n = Fe.includes(t.sampling ?? "") ? t.sampling : "cap", r = String(e), i = Math.trunc(Number(t.maxPoints));
-	if (!Number.isFinite(e) || !(i > 0) || e <= i) return {
-		summarised: !1,
-		text: r,
-		exact: r,
-		method: n
-	};
-	if (n === "cap") return {
-		summarised: !0,
-		text: `${R(t.locale).format(i)}+`,
-		exact: r,
-		method: n
-	};
-	if (n === "compact") {
-		let t = [
-			"",
-			"k",
-			"M",
-			"B",
-			"T"
-		], i = Math.min(Math.floor(Math.log10(e) / 3), t.length - 1);
-		return {
-			summarised: !0,
-			text: `≈${Math.floor(e / 1e3 ** i * 10) / 10}${t[i]}`,
-			exact: r,
-			method: n
-		};
-	}
-	let a = Math.floor(Math.log10(e)) + 1, o = 10 ** Math.max(0, a - 2);
-	return {
-		summarised: !0,
-		text: `≈${R(t.locale).format(Math.round(e / o) * o)}`,
-		exact: r,
-		method: n
-	};
-}
-function Re(e) {
-	return e == null || e === "" ? !1 : typeof e == "number" ? !Number.isFinite(e) || e < 0 : typeof e != "string" || !/^\s*\d+(?:\.\d+)?\s*$/.test(e);
-}
-var ze = class {
-	capacity;
-	items = [];
-	constructor(e) {
-		this.capacity = e;
-	}
-	push(e) {
-		this.items.push(e), this.items.length > this.capacity && this.items.splice(0, this.items.length - this.capacity);
-	}
-	clear() {
-		this.items = [];
-	}
-	get entries() {
-		return [...this.items];
-	}
-}, z = k(), Be = z.observeSize, Ve = z.observeVisibility, He = z.stats, Ue = [
-	{
-		id: "default",
-		description: "Text only",
-		props: { text: "New" }
-	},
-	{
-		id: "count",
-		description: "A small count",
-		props: { count: 7 }
-	},
-	{
-		id: "overflow",
-		description: "Count above max",
-		props: { count: 150 }
-	},
-	{
-		id: "summarised",
-		description: "Count summarised by maxPoints",
-		props: {
-			count: 25e5,
-			maxPoints: 999,
-			sampling: "compact"
-		}
-	},
-	{
-		id: "dot",
-		description: "Dot only",
-		props: {
-			dot: !0,
-			label: "New"
-		}
-	},
-	{
-		id: "status",
-		description: "Status with glyph",
-		props: { status: "online" }
-	},
-	{
-		id: "loading",
-		description: "Loading",
-		props: {
-			loading: !0,
-			text: "…"
-		}
-	},
-	{
-		id: "empty",
-		description: "No data with empty content",
-		props: { emptyText: "No data" }
-	},
-	{
-		id: "invalid",
-		description: "Invalid count with invalid content",
-		props: {
-			count: "abc",
-			invalidContent: "n/a"
-		}
-	},
-	{
-		id: "disabled",
-		description: "Disabled",
-		props: {
-			text: "Off",
-			disabled: !0
-		}
-	},
-	{
-		id: "selected",
-		description: "Selected",
-		props: {
-			text: "On",
-			selected: !0
-		}
-	}
-];
-// packages/components/dist/components/badge/war-badge.js
-ee("badge", "en", te);
-var We = new c();
-function Ge(e, t) {
-	return e ? t === "off" ? e : L(e, t, !1) : r;
-}
-var B = [
-	"sm",
-	"md",
-	"lg"
-], Ke = /^\+?\p{Nd}[\p{Nd}.,\s٫٬]*[+%kKmM]?$/u, qe = [
-	"circle",
-	"rounded",
-	"pill"
-], Je = [
-	"top-start",
-	"top-end",
-	"bottom-start",
-	"bottom-end"
-], Ye = ["ribbon", "corner"], Xe = ["rectangular", "circular"], Ze = ["interactive", "static"], Qe = 1e3, $e = 200, et = 1e3, tt = 8, nt = 96, rt = 2, it = 10, at = 3, ot = 4.5, st = [
-	"none",
-	"click",
-	"focus",
-	"visible"
-], V = 99, H = 1e9, ct = 300, lt = 5e3, ut = 500, dt = 40, ft = 500, pt = "war-badge:", mt = 200, ht = /^(?:javascript|data|vbscript):/i, gt = [
-	"auto",
-	"reduce",
-	"full"
-], _t = [
-	"sr",
-	"visible",
-	"hidden"
-], vt = [
-	"off",
-	"concise",
-	"verbose"
-], yt = 150, bt = 3, xt = [
-	{
-		key: "Enter",
-		action: "toggle-details",
-		description: "Show or hide the details"
-	},
-	{
-		key: " ",
-		action: "toggle-details",
-		description: "Show or hide the details"
-	},
-	{
-		key: "Escape",
-		action: "dismiss-details",
-		description: "Dismiss the details"
-	}
-], St = 50, U = /^-?\p{Nd}+$/u, Ct = [
-	"cap",
-	"compact",
-	"locale"
-], W = 12, wt = 64, Tt = 250, G = "…", Et = [
-	"",
-	"k",
-	"M",
-	"B",
-	"T"
-], K = {
-	check: "✓",
-	warning: "!",
-	error: "✕",
-	info: "i",
-	star: "★"
-};
-function q(e) {
-	let t;
-	if (typeof e == "number") t = e;
-	else if (typeof e == "string" && /^\s*-?\d+(?:\.\d+)?\s*$/.test(e)) t = Number(e);
-	else return;
-	if (!Number.isNaN(t)) return t === 1e400 ? 2 ** 53 - 1 : t === -1e400 ? 0 : _(Math.trunc(t), 0, 2 ** 53 - 1);
-}
-var Dt;
-function Ot(e) {
-	let t = Intl.Segmenter;
-	return t ? (Dt ??= new t(void 0, { granularity: "grapheme" }), Array.from(Dt.segment(e), (e) => e.segment)) : Array.from(e);
-}
-function J(e, t) {
-	let n = _(Math.trunc(t), 1, wt, W), r = Ot(e);
-	return r.length <= n ? e : r.slice(0, n - 1).join("") + G;
-}
-function kt(e, t = {}) {
-	let n = y(t.format, Ct, "cap");
-	if (n === "compact") {
-		if (e < 1e3) return String(e);
-		let t = Math.min(Math.floor(Math.log10(e) / 3), Et.length - 1);
-		return `${Math.floor(e / 1e3 ** t * 10) / 10}${Et[t]}`;
-	}
-	if (n === "locale") try {
-		return t.locale && Intl.getCanonicalLocales(t.locale), R(t.locale).format(e);
-	} catch {
-		return String(e);
-	}
-	let r = Math.trunc(_(t.max, 1, 2 ** 53 - 1, V));
-	return e > r ? `${r}+` : String(e);
-}
-function At(e) {
-	return typeof e == "object" && !!e && typeof e.then == "function";
-}
-function jt(e) {
-	return typeof e == "object" && !!e && typeof e[Symbol.asyncIterator] == "function";
-}
-function Mt(e) {
-	return typeof e == "object" && !!e && typeof e.subscribe == "function";
-}
-function Nt(e) {
-	return At(e) || jt(e) || Mt(e);
-}
-var Y = {
-	online: {
-		tone: "success",
-		glyph: "●"
-	},
-	busy: {
-		tone: "danger",
-		glyph: "⊘"
-	},
-	away: {
-		tone: "warning",
-		glyph: "◐"
-	},
-	error: {
-		tone: "danger",
-		glyph: "✕"
-	},
-	offline: {
-		tone: "neutral",
-		glyph: "○"
-	}
-}, Pt = Object.keys(Y);
-function X(e) {
-	if (typeof e != "string") return;
-	let t = e.trim(), n = t.replace(/[\u0000-\u0020]/g, "");
-	if (t && !ht.test(n)) return t;
-}
-function Ft(e) {
-	if (typeof e != "string") return;
-	let t = e.trim();
-	return t && t.length <= mt ? pt + t : void 0;
-}
-function Z() {
-	try {
-		return globalThis.localStorage;
-	} catch {
-		return;
-	}
-}
-function It(e) {
-	let t = Ft(e);
-	if (!t) return 0;
-	try {
-		let e = Z()?.getItem(t);
-		if (e == null) return 0;
-		let n = JSON.parse(e), r = n?.seen;
-		if (n?.v === 1 && typeof r == "number" && Number.isFinite(r) && r >= 0) return Math.min(Math.floor(r), H);
-		Z()?.removeItem(t);
-	} catch {}
-	return 0;
-}
-function Lt(e, t) {
-	let n = Ft(e);
-	if (n) try {
-		t === void 0 ? Z()?.removeItem(n) : Z()?.setItem(n, JSON.stringify({
-			v: 1,
-			seen: t
-		}));
-	} catch {}
-}
-function Q(e) {
-	let t = typeof e == "number" ? String(e) : e;
-	if (typeof t != "string") return;
-	let n = /^\s*(-?\d+(?:\.\d+)?)(px|%)?\s*$/.exec(t);
-	if (!n) return;
-	let r = n[2] ?? "px", i = r === "%" ? $e : Qe;
-	return `${_(Number(n[1]), -i, i)}${r}`;
-}
-function Rt(e, t, n, r, i) {
-	return {
-		x: r.endsWith("end") === i ? e.left - t.width / 2 < 0 : e.right + t.width / 2 > n.width,
-		y: r.startsWith("top") ? e.top - t.height / 2 < 0 : e.bottom + t.height / 2 > n.height
-	};
-}
-var zt = /[;{}<>\\]|url\(|var\(|expression|@import|\/\*/i;
-function Bt() {
-	try {
-		return typeof CSS < "u" && typeof CSS.supports == "function" && CSS.supports("color", "currentcolor") && !CSS.supports("color", "not-a-colour");
-	} catch {
-		return !1;
-	}
-}
-function $(e) {
-	if (typeof e != "string") return !1;
-	let t = e.trim();
-	if (!t || t.length > 100 || zt.test(t)) return !1;
-	if (/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(t)) return !0;
-	let n = Bt();
-	return /^(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch|color)\([\d\s.,%/a-z+-]+\)$/i.test(t) ? !n || CSS.supports("color", t) : /^[a-z]+$/i.test(t) && n && CSS.supports("color", t);
-}
-function Vt(e) {
-	if (typeof e != "string") return !1;
-	let t = e.trim();
-	if (!t || t.length > 300 || zt.test(t) || !/^(?:repeating-)?(?:linear|radial|conic)-gradient\(.+\)$/is.test(t)) return !1;
-	let n = 0;
-	for (let e of t) if (e === "(" && (n += 1), e === ")" && --n, n < 0) return !1;
-	return n === 0 ? !Bt() || CSS.supports("background-image", t) : !1;
-}
-function Ht(e) {
-	let t = e.trim(), n = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(t)?.[1];
-	if (n) {
-		let e = n.length <= 4 ? [...n].map((e) => e + e).join("") : n;
-		return [
-			0,
-			2,
-			4
-		].map((t) => parseInt(e.slice(t, t + 2), 16));
-	}
-	let r = /^rgba?\(([^)]+)\)$/i.exec(t)?.[1];
-	if (!r) return;
-	let i = r.split(/[\s,/]+/).filter(Boolean).slice(0, 3).map((e) => e.endsWith("%") ? parseFloat(e) / 100 * 255 : parseFloat(e));
-	return i.length === 3 && i.every((e) => Number.isFinite(e)) ? i.map((e) => _(e, 0, 255)) : void 0;
-}
-function Ut([e, t, n]) {
-	let [r, i, a] = [
-		e,
-		t,
-		n
-	].map((e) => {
-		let t = e / 255;
-		return t <= .03928 ? t / 12.92 : ((t + .055) / 1.055) ** 2.4;
-	});
-	return .2126 * r + .7152 * i + .0722 * a;
-}
-function Wt(e, t) {
-	let n = Ht(e), r = Ht(t);
-	if (!n || !r) return;
-	let [i, a] = [Ut(n), Ut(r)].sort((e, t) => t - e);
-	return (i + .05) / (a + .05);
-}
-function Gt(e) {
-	return e.match(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/gi) ?? [];
-}
-function Kt(e) {
-	let t = typeof e == "number" ? String(e) : e;
-	if (typeof t != "string") return;
-	let n = /^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/.exec(t);
-	if (n) return _(Number(n[1]), tt, nt);
-}
-function qt() {
-	let e = (e) => `var(--war-color-${e})`, t = [];
-	for (let n of v) {
-		let r = {
-			filled: [
-				e(n),
-				e(`on-${n}`),
-				e(n)
-			],
-			outlined: [
-				e("surface"),
-				e(n),
-				e(n)
-			],
-			soft: [
-				e(`${n}-container`),
-				e(`on-${n}-container`),
-				e(`${n}-container`)
-			]
-		};
-		for (let e of b) {
-			let [i, a, o] = r[e];
-			t.push(`[part='base'][data-variant='${n}'][data-appearance='${e}'] { --war-badge-fill: ${i}; --war-badge-text: ${a}; --war-badge-stroke: ${o}; }`);
-		}
-	}
-	return t.join("\n");
-}
-function Jt(e) {
-	return `
-    ${e}[part='base'] {
-      border-color: currentColor;
-      background: Canvas;
-      color: CanvasText;
-      forced-color-adjust: none;
-    }
-    ${e}[part='base'][data-appearance='outlined'] {
-      border-style: dashed;
-    }
-    ${e}[part='base'][data-ring] {
-      outline: calc(var(--war-border-width) * 2) solid Canvas;
-    }
-    ${e}[part='base']:focus-visible {
-      outline: calc(var(--war-border-width) * 2) solid Highlight;
-      outline-offset: 2px;
-    }
-    ${e}[part='tooltip-content'] {
-      border-color: CanvasText;
-      background: Canvas;
-      color: CanvasText;
-      box-shadow: none;
-    }
-  `;
-}
-var Yt = class d extends g {
-	static development = !1;
-	static testHooks = !0;
-	static diagnosticsEnabled = !1;
-	static properties = {
-		variant: { reflect: !0 },
-		size: { reflect: !0 },
-		appearance: { reflect: !0 },
-		shape: { reflect: !0 },
-		status: { reflect: !0 },
-		pulse: {
-			type: Boolean,
-			reflect: !0
-		},
-		pulseCount: {
-			type: Number,
-			attribute: "pulse-count",
-			reflect: !0
-		},
-		ring: {
-			type: Boolean,
-			reflect: !0
-		},
-		ringColor: {
-			attribute: "ring-color",
-			reflect: !0
-		},
-		color: { reflect: !0 },
-		foreground: { reflect: !0 },
-		elevation: {
-			type: Number,
-			reflect: !0
-		},
-		icon: { reflect: !0 },
-		text: { reflect: !0 },
-		ribbon: { reflect: !0 },
-		ribbonStyle: {
-			attribute: "ribbon-style",
-			reflect: !0
-		},
-		placement: { reflect: !0 },
-		overlap: { reflect: !0 },
-		standalone: {
-			type: Boolean,
-			reflect: !0
-		},
-		host: { reflect: !0 },
-		bordered: {
-			type: Boolean,
-			reflect: !0
-		},
-		inline: {
-			type: Boolean,
-			reflect: !0
-		},
-		offsetX: {
-			attribute: "offset-x",
-			reflect: !0
-		},
-		offsetY: {
-			attribute: "offset-y",
-			reflect: !0
-		},
-		autoFlip: {
-			type: Boolean,
-			attribute: "auto-flip",
-			reflect: !0
-		},
-		secondary: {
-			type: Boolean,
-			reflect: !0
-		},
-		zIndex: {
-			type: Number,
-			attribute: "z-index",
-			reflect: !0
-		},
-		clip: {
-			type: Boolean,
-			reflect: !0
-		},
-		fixed: { reflect: !0 },
-		label: { reflect: !0 },
-		live: {
-			type: Boolean,
-			reflect: !0
-		},
-		theme: { reflect: !0 },
-		density: { reflect: !0 },
-		selected: {
-			type: Boolean,
-			reflect: !0
-		},
-		loading: {
-			type: Boolean,
-			reflect: !0
-		},
-		href: { reflect: !0 },
-		target: { reflect: !0 },
-		rel: { reflect: !0 },
-		clickable: {
-			type: Boolean,
-			reflect: !0
-		},
-		disabled: {
-			type: Boolean,
-			reflect: !0
-		},
-		dismissible: {
-			type: Boolean,
-			reflect: !0
-		},
-		dismissed: {
-			type: Boolean,
-			reflect: !0
-		},
-		dismissLabel: {
-			attribute: "dismiss-label",
-			reflect: !0
-		},
-		value: {
-			type: Number,
-			reflect: !0
-		},
-		max: {
-			type: Number,
-			reflect: !0
-		},
-		count: { reflect: !1 },
-		dot: {
-			type: Boolean,
-			reflect: !0
-		},
-		showZero: {
-			type: Boolean,
-			attribute: "show-zero",
-			reflect: !0
-		},
-		format: { reflect: !0 },
-		locale: { reflect: !1 },
-		numberingSystem: {
-			attribute: "numbering-system",
-			reflect: !1
-		},
-		currency: { reflect: !1 },
-		unit: { reflect: !1 },
-		unitSystem: {
-			attribute: "unit-system",
-			reflect: !1
-		},
-		date: { reflect: !1 },
-		relativeDate: {
-			type: Boolean,
-			attribute: "relative-date",
-			reflect: !1
-		},
-		calendar: { reflect: !1 },
-		timeZone: {
-			attribute: "time-zone",
-			reflect: !1
-		},
-		bidi: { reflect: !1 },
-		isolate: {
-			attribute: "isolate",
-			converter: { fromAttribute: (e) => e !== null && e !== "false" }
-		},
-		abbreviate: {
-			type: Boolean,
-			reflect: !1
-		},
-		pseudoLocale: {
-			attribute: "pseudo-locale",
-			reflect: !1
-		},
-		writingMode: {
-			attribute: "writing-mode",
-			reflect: !1
-		},
-		lineHeight: {
-			type: Number,
-			attribute: "line-height",
-			reflect: !1
-		},
-		messages: { attribute: !1 },
-		items: { attribute: !1 },
-		numberFormat: { attribute: !1 },
-		dateFormat: { attribute: !1 },
-		collator: { attribute: !1 },
-		pluralRules: { attribute: !1 },
-		messageFormat: { attribute: !1 },
-		animateChanges: {
-			type: Boolean,
-			attribute: "animate",
-			reflect: !0
-		},
-		hideWhenEmpty: {
-			attribute: "hide-when-empty",
-			converter: { fromAttribute: (e) => e !== null && e !== "false" }
-		},
-		maxChars: {
-			type: Number,
-			attribute: "max-chars"
-		},
-		suffix: { reflect: !1 },
-		delta: { reflect: !1 },
-		fallback: { reflect: !1 },
-		asyncStatus: { state: !0 },
-		resolved: { state: !0 },
-		hideZero: {
-			type: Boolean,
-			attribute: "hide-zero",
-			reflect: !0
-		},
-		clearOn: {
-			attribute: "clear-on",
-			reflect: !0
-		},
-		tooltip: { reflect: !0 },
-		tooltipDelay: {
-			type: Number,
-			attribute: "tooltip-delay",
-			reflect: !0
-		},
-		aggregate: { reflect: !0 },
-		column: { reflect: !0 },
-		persistKey: {
-			attribute: "persist-key",
-			reflect: !0
-		},
-		announced: { state: !0 },
-		showOnFocus: {
-			type: Boolean,
-			attribute: "show-on-focus",
-			reflect: !0
-		},
-		textAlternative: {
-			attribute: "text-alternative",
-			reflect: !0
-		},
-		announce: {
-			type: Boolean,
-			reflect: !0
-		},
-		announceLevel: {
-			attribute: "announce-level",
-			reflect: !0
-		},
-		motion: { reflect: !0 },
-		touchTargets: {
-			type: Boolean,
-			attribute: "touch-targets",
-			reflect: !0
-		},
-		forcedPreview: {
-			type: Boolean,
-			attribute: "forced-preview",
-			reflect: !0
-		},
-		changeSummary: { state: !0 },
-		announcement: { state: !0 },
-		tooltipOpen: { state: !0 },
-		slottedText: { state: !0 },
-		slottedIcon: { state: !0 },
-		slottedTooltip: { state: !0 },
-		slottedEmpty: { state: !0 },
-		renderBudget: {
-			type: Number,
-			attribute: "render-budget"
-		},
-		maxPoints: {
-			type: Number,
-			attribute: "max-points",
-			reflect: !0
-		},
-		sampling: { reflect: !0 },
-		paused: {
-			type: Boolean,
-			reflect: !0
-		},
-		lazy: {
-			type: Boolean,
-			reflect: !0
-		},
-		lazyParts: {
-			type: Boolean,
-			attribute: "lazy-parts",
-			reflect: !0
-		},
-		resizeMode: {
-			attribute: "resize-mode",
-			reflect: !0
-		},
-		minSize: {
-			type: Number,
-			attribute: "min-size",
-			reflect: !0
-		},
-		fixedLocale: {
-			attribute: "fixed-locale",
-			reflect: !0
-		},
-		emptyText: { attribute: "empty-text" },
-		invalidContent: { attribute: "invalid-content" },
-		clock: { attribute: !1 },
-		formatter: { attribute: !1 },
-		focusReturn: { attribute: !1 },
-		errorInfo: { state: !0 },
-		compact: { state: !0 },
-		partsReady: { state: !0 },
-		featureStates: { state: !0 }
-	};
-	static features = w({
-		aggregate: {
-			props: { aggregate: void 0 },
-			load: () => import("./warui-aggregate.mjs")
-		},
-		clear: {
-			props: { clearOn: "none" },
-			load: () => import("./warui-clear.mjs")
-		},
-		flip: {
-			props: { autoFlip: !1 },
-			load: () => import("./warui-flip.mjs")
-		}
-	});
-	static styles = [g.styles, t`
+// packages/components/dist/components/badge/badge-styles-base.js
+var xe = t`
       [part='items'] {
         display: inline-flex;
         flex-wrap: wrap;
@@ -1567,6 +468,63 @@ var Yt = class d extends g {
         --war-badge-text: var(--war-color-on-disabled);
         --war-badge-stroke: var(--war-color-border-subtle);
       }
+`;
+// packages/components/dist/components/badge/badge-css-rules.js
+function Se() {
+	let e = (e) => `var(--war-color-${e})`, t = [];
+	for (let n of a) {
+		let r = {
+			filled: [
+				e(n),
+				e(`on-${n}`),
+				e(n)
+			],
+			outlined: [
+				e("surface"),
+				e(n),
+				e(n)
+			],
+			soft: [
+				e(`${n}-container`),
+				e(`on-${n}-container`),
+				e(`${n}-container`)
+			]
+		};
+		for (let e of s) {
+			let [i, a, o] = r[e];
+			t.push(`[part='base'][data-variant='${n}'][data-appearance='${e}'] { --war-badge-fill: ${i}; --war-badge-text: ${a}; --war-badge-stroke: ${o}; }`);
+		}
+	}
+	return t.join("\n");
+}
+function b(e) {
+	return `
+    ${e}[part='base'] {
+      border-color: currentColor;
+      background: Canvas;
+      color: CanvasText;
+      forced-color-adjust: none;
+    }
+    ${e}[part='base'][data-appearance='outlined'] {
+      border-style: dashed;
+    }
+    ${e}[part='base'][data-ring] {
+      outline: calc(var(--war-border-width) * 2) solid Canvas;
+    }
+    ${e}[part='base']:focus-visible {
+      outline: calc(var(--war-border-width) * 2) solid Highlight;
+      outline-offset: 2px;
+    }
+    ${e}[part='tooltip-content'] {
+      border-color: CanvasText;
+      background: Canvas;
+      color: CanvasText;
+      box-shadow: none;
+    }
+  `;
+}
+// packages/components/dist/components/badge/badge-styles-states.js
+var Ce = t`
       [part='base'][data-loading] {
         cursor: progress;
       }
@@ -1663,7 +621,7 @@ var Yt = class d extends g {
         overflow-wrap: anywhere;
         box-shadow: var(--war-elevation-md);
       }
-      ${e(qt())}
+      ${e(Se())}
       [part='base'][data-custom='gradient'],
       [part='base'][data-custom='solid'][data-appearance='filled'] {
         --war-badge-custom-fill: var(--war-badge-custom-value);
@@ -1757,6 +715,7 @@ var Yt = class d extends g {
       :host([ribbon]) [part='base'] {
         border-radius: var(--war-radius-sm);
       }
+`, we = t`
       :host([ribbon$='start']:not([ribbon-style='corner'])) [part='base'] {
         border-start-start-radius: 0;
         border-end-start-radius: 0;
@@ -1973,16 +932,924 @@ var Yt = class d extends g {
         }
       }
       @media (forced-colors: active) {
-        ${e(Jt(""))}
+        ${e(b(""))}
       }
-      ${e(Jt(":host([forced-preview]) "))}
-    `];
-	catalog = new c();
-	i18n = new Ne(this, this.catalog, () => ({
-		numberingSystem: this.numberingSystem,
-		pseudo: this.pseudoLocale
+      ${e(b(":host([forced-preview]) "))}
+`, Te = [
+	"light",
+	"dark",
+	"auto",
+	"high-contrast"
+], Ee = [
+	"compact",
+	"comfortable",
+	"spacious"
+], x = [
+	"hovered",
+	"focused",
+	"selected",
+	"disabled",
+	"loading",
+	"empty"
+];
+function S(e) {
+	let t = e;
+	return e.parentNode ?? t.host ?? null;
+}
+function C(e, t) {
+	for (let n = S(e); n; n = S(n)) {
+		if (n.nodeType !== 1) continue;
+		let e = t(n);
+		if (e !== void 0) return e;
+	}
+}
+function De(e, t, n) {
+	return t === "auto" ? C(e, (e) => {
+		let t = e.getAttribute("data-war-theme");
+		return t === "light" || t === "dark" || t === "high-contrast" ? t : void 0;
+	}) ?? (n ? "dark" : "light") : t;
+}
+function Oe(e) {
+	let t = {
+		compact: "compact",
+		normal: "comfortable",
+		comfortable: "spacious"
+	};
+	return C(e, (e) => {
+		let n = e.getAttribute("data-war-density");
+		return n === null ? void 0 : t[n];
+	});
+}
+// packages/components/dist/components/collapse/collapse-locale-part-1.js
+var ke = /* @__PURE__ */ new Set(["collapseMoreWords", "collapseFewerWords"]);
+function w(e) {
+	if (typeof e == "string" && e.trim()) try {
+		return Intl.getCanonicalLocales(e.trim())[0];
+	} catch {
+		return;
+	}
+}
+function T(e, t) {
+	if (!t) return e;
+	try {
+		return new Intl.Locale(e, { numberingSystem: t }).toString();
+	} catch {
+		return e;
+	}
+}
+function E(e, t) {
+	if (e === "ArrowDown") return "next";
+	if (e === "ArrowUp") return "previous";
+	if (e === "ArrowRight" || e === "ArrowLeft") return e === "ArrowRight" == (t === "ltr") ? "next" : "previous";
+}
+function D(e) {
+	return d(e);
+}
+function O(e) {
+	let t = Intl.Segmenter;
+	return t ? Array.from(new t(void 0, { granularity: "grapheme" }).segment(e), (e) => e.segment) : Array.from(e);
+}
+function k(e, t) {
+	let n = O(e);
+	if (!(t >= 2) || n.length <= t) return e;
+	let r = t - 1, i = Math.ceil(r / 2);
+	return `${n.slice(0, i).join("")}…${n.slice(n.length - (r - i)).join("")}`;
+}
+function Ae(e, t, n) {
+	if (!(t >= 2) || O(e).length <= t) return e;
+	let r = e.split(/\s+/).filter(Boolean);
+	return r.length < 2 ? k(e, t) : r.map((e) => O(e)[0] ?? "").join("").toLocaleUpperCase(n);
+}
+function A(e) {
+	if (typeof e == "number") return Number.isFinite(e) ? e : void 0;
+	if (typeof e != "string" || !e.trim()) return;
+	let t = y(e.trim()).replace(/[٬  ,\s]/g, "").replace("٫", "."), n = Number(t);
+	return Number.isFinite(n) ? n : void 0;
+}
+function j(e) {
+	if (e == null || e === "") return;
+	let t = typeof e == "string" ? y(e.trim()) : e, n = new Date(typeof t == "string" && /^-?\d+$/.test(t) ? Number(t) : t);
+	return Number.isNaN(n.getTime()) ? void 0 : n;
+}
+var M = {
+	kilometer: {
+		to: "mile",
+		system: "metric",
+		by: (e) => e * .621371
+	},
+	mile: {
+		to: "kilometer",
+		system: "imperial",
+		by: (e) => e * 1.609344
+	},
+	meter: {
+		to: "foot",
+		system: "metric",
+		by: (e) => e * 3.28084
+	},
+	foot: {
+		to: "meter",
+		system: "imperial",
+		by: (e) => e * .3048
+	},
+	centimeter: {
+		to: "inch",
+		system: "metric",
+		by: (e) => e * .393701
+	},
+	inch: {
+		to: "centimeter",
+		system: "imperial",
+		by: (e) => e * 2.54
+	},
+	kilogram: {
+		to: "pound",
+		system: "metric",
+		by: (e) => e * 2.204623
+	},
+	pound: {
+		to: "kilogram",
+		system: "imperial",
+		by: (e) => e * .453592
+	},
+	celsius: {
+		to: "fahrenheit",
+		system: "metric",
+		by: (e) => e * 9 / 5 + 32
+	},
+	fahrenheit: {
+		to: "celsius",
+		system: "imperial",
+		by: (e) => (e - 32) * 5 / 9
+	}
+};
+function je(e, t, n) {
+	let r = Object.hasOwn(M, t) ? M[t] : void 0;
+	return !r || n !== "metric" && n !== "imperial" || r.system === n ? {
+		value: e,
+		unit: t
+	} : {
+		value: r.by(e),
+		unit: r.to
+	};
+}
+function N(e, t) {
+	let n = A(e);
+	if (n === void 0) return "";
+	let r = t.unit;
+	r && ({value: n, unit: r} = je(n, r, t.unitSystem));
+	let i = { ...t.numberFormat }, a = [];
+	t.currency && a.push({
+		...i,
+		style: "currency",
+		currency: t.currency,
+		currencyDisplay: t.long ? "name" : "symbol"
+	}), r && a.push({
+		...i,
+		style: "unit",
+		unit: r,
+		unitDisplay: t.long ? "long" : "short"
+	}), a.push(i, {});
+	for (let e of a) for (let r of t.numberingSystem ? [t.numberingSystem, ""] : [""]) try {
+		return v(n, t.locale, r ? {
+			...e,
+			numberingSystem: r
+		} : e);
+	} catch {}
+	return String(n);
+}
+// packages/components/dist/components/collapse/collapse-locale-part-2.js
+function P(e, t) {
+	if (!e) return "";
+	let n = {};
+	if (t.numberingSystem && (n.numberingSystem = t.numberingSystem), t.relative) {
+		let r = Math.round((e.getTime() - t.now.getTime()) / 864e5);
+		try {
+			return re(r, "day", t.locale, {
+				numeric: "auto",
+				...n
+			});
+		} catch {
+			return re(r, "day", t.locale, { numeric: "auto" });
+		}
+	}
+	let r = { ...n };
+	t.calendar && (r.calendar = t.calendar), t.timeZone && (r.timeZone = t.timeZone);
+	let i = Object.keys(t.dateFormat).length ? t.dateFormat : { dateStyle: "medium" }, a = [
+		{
+			...i,
+			...r
+		},
+		{
+			...i,
+			...t.timeZone ? { timeZone: t.timeZone } : {}
+		},
+		i,
+		{ dateStyle: "medium" }
+	];
+	for (let n of a) try {
+		return ie(e, t.locale, n);
+	} catch {}
+	return e.toISOString();
+}
+var Me = {
+	a: "à",
+	e: "é",
+	i: "î",
+	o: "ö",
+	u: "ü",
+	c: "ç",
+	n: "ñ",
+	y: "ý",
+	A: "Å",
+	E: "É",
+	I: "Î",
+	O: "Ö",
+	U: "Ü",
+	C: "Ç",
+	N: "Ñ",
+	Y: "Ý"
+};
+function F(e, t, n) {
+	if (t === "off") return e;
+	let r = e;
+	return t !== "mirror" && (r = `[${e.replace(/[aeioucnyAEIOUCNY]/g, (e) => Me[e] ?? e)}${"~".repeat(Math.ceil(e.length * .4))}]`), n ? `!! ${r}` : r;
+}
+var Ne = /* @__PURE__ */ new Set([
+	"Arab",
+	"Deva",
+	"Beng",
+	"Taml",
+	"Telu",
+	"Knda",
+	"Mlym",
+	"Thai",
+	"Khmr",
+	"Mymr",
+	"Laoo",
+	"Tibt",
+	"Sinh",
+	"Guru",
+	"Gujr"
+]);
+function Pe(e) {
+	try {
+		let t = new Intl.Locale(e).maximize().script;
+		return t && Ne.has(t) ? 1.7 : void 0;
+	} catch {
+		return;
+	}
+}
+var Fe = class extends ae {
+	catalog;
+	options;
+	constructor(e, t, n) {
+		super(e, t), this.catalog = t, this.options = n;
+	}
+	message(e, t) {
+		let { numberingSystem: n } = this.options();
+		if (!n) return super.message(e, t);
+		let r = T(this.locale, n), i = {};
+		for (let [n, a] of Object.entries(t ?? {})) i[n] = typeof a == "number" && !ke.has(e) ? v(a, r) : a;
+		return this.catalog.format(e, r, i);
+	}
+	visible(e, t) {
+		let { pseudo: n } = this.options();
+		return F(this.message(e, t), n, !this.catalog.has(e, this.locale) && this.locale.split("-")[0] !== "en");
+	}
+}, Ie = [
+	"off",
+	"expand",
+	"mirror",
+	"full"
+], Le = [
+	"horizontal-tb",
+	"vertical-rl",
+	"vertical-lr",
+	"sideways-rl",
+	"sideways-lr"
+], Re = [
+	"auto",
+	"ltr",
+	"rtl"
+];
+function ze(e, t, n) {
+	if (!n) return e;
+	let r = T(t, n), i = [];
+	for (let e = 0; e < 10; e++) i.push(v(e, r, { useGrouping: !1 }));
+	return e.replace(/[0-9]/g, (e) => i[Number(e)] ?? e);
+}
+var Be = class extends ae {
+	catalog;
+	options;
+	constructor(e, t, n) {
+		super(e, t), this.catalog = t, this.options = n;
+	}
+	message(e, t) {
+		let { numberingSystem: n } = this.options(), r = n ? T(this.locale, n) : this.locale;
+		return this.catalog.format(e, r, t);
+	}
+	visible(e, t) {
+		let { pseudo: n } = this.options();
+		return F(this.message(e, t), n, !this.catalog.has(e, this.locale) && this.locale.split("-")[0] !== "en");
+	}
+}, Ve = {
+	now: () => globalThis.performance?.now?.() ?? Date.now(),
+	setTimeout: (e, t) => globalThis.setTimeout(e, t),
+	clearTimeout: (e) => globalThis.clearTimeout(e)
+}, He = [
+	"cap",
+	"compact",
+	"round"
+], Ue = /* @__PURE__ */ new Map();
+function I(e) {
+	let t = e ?? "", n = Ue.get(t);
+	if (!n) {
+		try {
+			n = new Intl.NumberFormat(e || void 0);
+		} catch {
+			n = new Intl.NumberFormat();
+		}
+		Ue.set(t, n);
+	}
+	return n;
+}
+function We(e, t = {}) {
+	let n = He.includes(t.sampling ?? "") ? t.sampling : "cap", r = String(e), i = Math.trunc(Number(t.maxPoints));
+	if (!Number.isFinite(e) || !(i > 0) || e <= i) return {
+		summarised: !1,
+		text: r,
+		exact: r,
+		method: n
+	};
+	if (n === "cap") return {
+		summarised: !0,
+		text: `${I(t.locale).format(i)}+`,
+		exact: r,
+		method: n
+	};
+	if (n === "compact") {
+		let t = [
+			"",
+			"k",
+			"M",
+			"B",
+			"T"
+		], i = Math.min(Math.floor(Math.log10(e) / 3), t.length - 1);
+		return {
+			summarised: !0,
+			text: `≈${Math.floor(e / 1e3 ** i * 10) / 10}${t[i]}`,
+			exact: r,
+			method: n
+		};
+	}
+	let a = Math.floor(Math.log10(e)) + 1, o = 10 ** Math.max(0, a - 2);
+	return {
+		summarised: !0,
+		text: `≈${I(t.locale).format(Math.round(e / o) * o)}`,
+		exact: r,
+		method: n
+	};
+}
+function Ge(e) {
+	return e == null || e === "" ? !1 : typeof e == "number" ? !Number.isFinite(e) || e < 0 : typeof e != "string" || !/^\s*\d+(?:\.\d+)?\s*$/.test(e);
+}
+var Ke = class {
+	capacity;
+	items = [];
+	constructor(e) {
+		this.capacity = e;
+	}
+	push(e) {
+		this.items.push(e), this.items.length > this.capacity && this.items.splice(0, this.items.length - this.capacity);
+	}
+	clear() {
+		this.items = [];
+	}
+	get entries() {
+		return [...this.items];
+	}
+}, L = fe(), qe = L.observeSize, Je = L.observeVisibility, Ye = L.stats, Xe = [
+	{
+		id: "default",
+		description: "Text only",
+		props: { text: "New" }
+	},
+	{
+		id: "count",
+		description: "A small count",
+		props: { count: 7 }
+	},
+	{
+		id: "overflow",
+		description: "Count above max",
+		props: { count: 150 }
+	},
+	{
+		id: "summarised",
+		description: "Count summarised by maxPoints",
+		props: {
+			count: 25e5,
+			maxPoints: 999,
+			sampling: "compact"
+		}
+	},
+	{
+		id: "dot",
+		description: "Dot only",
+		props: {
+			dot: !0,
+			label: "New"
+		}
+	},
+	{
+		id: "status",
+		description: "Status with glyph",
+		props: { status: "online" }
+	},
+	{
+		id: "loading",
+		description: "Loading",
+		props: {
+			loading: !0,
+			text: "…"
+		}
+	},
+	{
+		id: "empty",
+		description: "No data with empty content",
+		props: { emptyText: "No data" }
+	},
+	{
+		id: "invalid",
+		description: "Invalid count with invalid content",
+		props: {
+			count: "abc",
+			invalidContent: "n/a"
+		}
+	},
+	{
+		id: "disabled",
+		description: "Disabled",
+		props: {
+			text: "Off",
+			disabled: !0
+		}
+	},
+	{
+		id: "selected",
+		description: "Selected",
+		props: {
+			text: "On",
+			selected: !0
+		}
+	}
+], R = [
+	"sm",
+	"md",
+	"lg"
+], Ze = /^\+?\p{Nd}[\p{Nd}.,\s٫٬]*[+%kKmM]?$/u, Qe = [
+	"circle",
+	"rounded",
+	"pill"
+], z = [
+	"top-start",
+	"top-end",
+	"bottom-start",
+	"bottom-end"
+], $e = ["ribbon", "corner"], et = ["rectangular", "circular"], tt = ["interactive", "static"], nt = 1e3, rt = 1e3, it = 4.5, at = [
+	"none",
+	"click",
+	"focus",
+	"visible"
+], B = 1e9, ot = 5e3, st = "war-badge:", ct = /^(?:javascript|data|vbscript):/i, lt = [
+	"auto",
+	"reduce",
+	"full"
+], ut = [
+	"sr",
+	"visible",
+	"hidden"
+], dt = [
+	"off",
+	"concise",
+	"verbose"
+], ft = [
+	{
+		key: "Enter",
+		action: "toggle-details",
+		description: "Show or hide the details"
+	},
+	{
+		key: " ",
+		action: "toggle-details",
+		description: "Show or hide the details"
+	},
+	{
+		key: "Escape",
+		action: "dismiss-details",
+		description: "Dismiss the details"
+	}
+], V = /^-?\p{Nd}+$/u, pt = [
+	"cap",
+	"compact",
+	"locale"
+], mt = [
+	"",
+	"k",
+	"M",
+	"B",
+	"T"
+], H = {
+	check: "✓",
+	warning: "!",
+	error: "✕",
+	info: "i",
+	star: "★"
+}, U = {
+	online: {
+		tone: "success",
+		glyph: "●"
+	},
+	busy: {
+		tone: "danger",
+		glyph: "⊘"
+	},
+	away: {
+		tone: "warning",
+		glyph: "◐"
+	},
+	error: {
+		tone: "danger",
+		glyph: "✕"
+	},
+	offline: {
+		tone: "neutral",
+		glyph: "○"
+	}
+}, ht = Object.keys(U), gt = /[;{}<>\\]|url\(|var\(|expression|@import|\/\*/i;
+// packages/components/dist/components/badge/badge-host.js
+function W(e) {
+	return e;
+}
+function G(e) {
+	return e.constructor;
+}
+function K(e) {
+	return e;
+}
+// packages/components/dist/components/badge/badge-count.js
+function q(e) {
+	let t;
+	if (typeof e == "number") t = e;
+	else if (typeof e == "string" && /^\s*-?\d+(?:\.\d+)?\s*$/.test(e)) t = Number(e);
+	else return;
+	if (!Number.isNaN(t)) return t === 1e400 ? 2 ** 53 - 1 : t === -1e400 ? 0 : i(Math.trunc(t), 0, 2 ** 53 - 1);
+}
+var _t;
+function vt(e) {
+	let t = Intl.Segmenter;
+	return t ? (_t ??= new t(void 0, { granularity: "grapheme" }), Array.from(_t.segment(e), (e) => e.segment)) : Array.from(e);
+}
+function J(e, t) {
+	let n = i(Math.trunc(t), 1, 64, 12), r = vt(e);
+	return r.length <= n ? e : r.slice(0, n - 1).join("") + "…";
+}
+function yt(e, t = {}) {
+	let n = o(t.format, pt, "cap");
+	if (n === "compact") {
+		if (e < 1e3) return String(e);
+		let t = Math.min(Math.floor(Math.log10(e) / 3), mt.length - 1);
+		return `${Math.floor(e / 1e3 ** t * 10) / 10}${mt[t]}`;
+	}
+	if (n === "locale") try {
+		return t.locale && Intl.getCanonicalLocales(t.locale), I(t.locale).format(e);
+	} catch {
+		return String(e);
+	}
+	let r = Math.trunc(i(t.max, 1, 2 ** 53 - 1, 99));
+	return e > r ? `${r}+` : String(e);
+}
+// packages/components/dist/components/badge/badge-color.js
+function bt() {
+	try {
+		return typeof CSS < "u" && typeof CSS.supports == "function" && CSS.supports("color", "currentcolor") && !CSS.supports("color", "not-a-colour");
+	} catch {
+		return !1;
+	}
+}
+function Y(e) {
+	if (typeof e != "string") return !1;
+	let t = e.trim();
+	if (!t || t.length > 100 || gt.test(t)) return !1;
+	if (/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(t)) return !0;
+	let n = bt();
+	return /^(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch|color)\([\d\s.,%/a-z+-]+\)$/i.test(t) ? !n || CSS.supports("color", t) : /^[a-z]+$/i.test(t) && n && CSS.supports("color", t);
+}
+function xt(e) {
+	if (typeof e != "string") return !1;
+	let t = e.trim();
+	if (!t || t.length > 300 || gt.test(t) || !/^(?:repeating-)?(?:linear|radial|conic)-gradient\(.+\)$/is.test(t)) return !1;
+	let n = 0;
+	for (let e of t) if (e === "(" && (n += 1), e === ")" && --n, n < 0) return !1;
+	return n === 0 ? !bt() || CSS.supports("background-image", t) : !1;
+}
+function St(e) {
+	let t = e.trim(), n = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(t)?.[1];
+	if (n) {
+		let e = n.length <= 4 ? [...n].map((e) => e + e).join("") : n;
+		return [
+			0,
+			2,
+			4
+		].map((t) => parseInt(e.slice(t, t + 2), 16));
+	}
+	let r = /^rgba?\(([^)]+)\)$/i.exec(t)?.[1];
+	if (!r) return;
+	let a = r.split(/[\s,/]+/).filter(Boolean).slice(0, 3).map((e) => e.endsWith("%") ? parseFloat(e) / 100 * 255 : parseFloat(e));
+	return a.length === 3 && a.every((e) => Number.isFinite(e)) ? a.map((e) => i(e, 0, 255)) : void 0;
+}
+function Ct([e, t, n]) {
+	let [r, i, a] = [
+		e,
+		t,
+		n
+	].map((e) => {
+		let t = e / 255;
+		return t <= .03928 ? t / 12.92 : ((t + .055) / 1.055) ** 2.4;
+	});
+	return .2126 * r + .7152 * i + .0722 * a;
+}
+function wt(e, t) {
+	let n = St(e), r = St(t);
+	if (!n || !r) return;
+	let [i, a] = [Ct(n), Ct(r)].sort((e, t) => t - e);
+	return (i + .05) / (a + .05);
+}
+function Tt(e) {
+	return e.match(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/gi) ?? [];
+}
+function X(e) {
+	let t = typeof e == "number" ? String(e) : e;
+	if (typeof t != "string") return;
+	let n = /^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/.exec(t);
+	if (n) return i(Number(n[1]), 8, 96);
+}
+// packages/components/dist/components/badge/badge-view-state.js
+function Et(e) {
+	let t = e.statusName, n = t ? U[t] : void 0, r = X(e.size), i = o(e.size, R, void 0), a = e.visibleText, s = e.label.trim(), c = s !== "" && s.toLowerCase() !== a.toLowerCase(), l = e.counterText, u = e.suffixText, d = e.content, f = e.slottedText || l || e.text.trim() || t || "", p = `${d.full}${u}`;
+	return {
+		status: t,
+		definition: n,
+		variant: n?.tone ?? e.variant,
+		custom: e.customFill,
+		hasCustomSize: !i && r !== void 0,
+		visible: a,
+		label: s,
+		replaced: c,
+		spokenStatus: t !== void 0 && !c && a.toLowerCase() !== t,
+		showIcon: e.icon !== "" || e.isSlottedIcon,
+		isEmpty: e.isEmpty,
+		hasParts: !e.lazyParts || e.isPartsReady,
+		counter: l,
+		delta: e.deltaInfo,
+		suffix: u,
+		isAsyncLoading: e.isAsync && e.asyncStatus === "loading",
+		fullTitle: e.value == null && d.display !== "" && p !== d.display ? p : void 0,
+		isNumeric: Ze.test(f),
+		stateText: [e.selected ? "selected" : "", e.disabled ? "disabled" : ""].filter(Boolean).join(", ")
+	};
+}
+function Dt(e, t) {
+	let n = e.focusable, r = e.selfFocusable, i = e.isSlottedTooltip && !n, a = e.textAlternative, o = e.getDetails().join("; "), s = a === "hidden" ? "" : a === "visible" ? e.describe() : o, c = [s ? "description" : "", r || i ? "tooltip" : ""];
+	return {
+		control: e.isControl,
+		focusable: n,
+		selfFocusable: r,
+		valueLive: e.live && t !== void 0,
+		slotTip: i,
+		describedby: n || i ? "tooltip" : void 0,
+		mode: a,
+		alternative: s,
+		baseDescribedBy: c.filter(Boolean).join(" ") || void 0
+	};
+}
+function Ot(e) {
+	let t = Et(e);
+	return {
+		...t,
+		...Dt(e, t.counter)
+	};
+}
+// packages/components/dist/components/badge/badge-messages.js
+var kt = new _();
+function At(e, t) {
+	return e ? t === "off" ? e : F(e, t, !1) : r;
+}
+// packages/components/dist/components/badge/badge-storage.js
+function Z(e) {
+	if (typeof e != "string") return;
+	let t = e.trim(), n = t.replace(/[\u0000-\u0020]/g, "");
+	if (t && !ct.test(n)) return t;
+}
+function jt(e) {
+	if (typeof e != "string") return;
+	let t = e.trim();
+	return t && t.length <= 200 ? st + t : void 0;
+}
+function Q() {
+	try {
+		return globalThis.localStorage;
+	} catch {
+		return;
+	}
+}
+function Mt(e) {
+	let t = jt(e);
+	if (!t) return 0;
+	try {
+		let e = Q()?.getItem(t);
+		if (e == null) return 0;
+		let n = JSON.parse(e), r = n?.seen;
+		if (n?.v === 1 && typeof r == "number" && Number.isFinite(r) && r >= 0) return Math.min(Math.floor(r), B);
+		Q()?.removeItem(t);
+	} catch {}
+	return 0;
+}
+function Nt(e, t) {
+	let n = jt(e);
+	if (n) try {
+		t === void 0 ? Q()?.removeItem(n) : Q()?.setItem(n, JSON.stringify({
+			v: 1,
+			seen: t
+		}));
+	} catch {}
+}
+function $(e) {
+	let t = typeof e == "number" ? String(e) : e;
+	if (typeof t != "string") return;
+	let n = /^\s*(-?\d+(?:\.\d+)?)(px|%)?\s*$/.exec(t);
+	if (!n) return;
+	let r = n[2] ?? "px", a = r === "%" ? 200 : nt;
+	return `${i(Number(n[1]), -a, a)}${r}`;
+}
+function Pt(e, t, n, r, i) {
+	return {
+		x: r.endsWith("end") === i ? e.left - t.width / 2 < 0 : e.right + t.width / 2 > n.width,
+		y: r.startsWith("top") ? e.top - t.height / 2 < 0 : e.bottom + t.height / 2 > n.height
+	};
+}
+// packages/components/dist/components/badge/badge-view-render.js
+function Ft(e, t) {
+	let { status: i, definition: a, replaced: o, label: s, stateText: c, spokenStatus: l } = t;
+	return n`${o ? n`<span class="sr-only">${s}</span>` : r}
+    ${c ? n`<span class="sr-only">(${c}) </span>` : r}
+    ${l && !o ? n`<span class="sr-only">${i}: </span>` : r}
+    ${a ? n`<span part="status" aria-hidden="true">${a.glyph}</span>` : r}
+    <span part="icon" aria-hidden="true" ?hidden=${!t.showIcon}
+      ><slot name="icon" @slotchange=${e.handleSlot}>${e.iconGlyph}</slot></span
+    >`;
+}
+function It(e, t, i) {
+	let { counter: a, status: o, suffix: s, delta: c, hasParts: l } = t, u = a ?? At(J(e.text.trim(), e.maxCharsValue) || o, e.pseudoLocale);
+	return n`<span
+      part="label"
+      data-testid=${h(i ? "war-badge-label" : void 0)}
+      aria-hidden=${h(t.replaced || t.valueLive ? "true" : void 0)}
+      ><span part=${h(t.isNumeric ? "count" : void 0)}
+        ><slot @slotchange=${e.handleSlot}>${u}</slot></span
+      ></span
+    >${e.summarisedExact ? n`<span class="sr-only"> (${e.summarisedExact})</span>` : r}${s && !e.isCompact ? n`<span part="suffix">${s}</span>` : r}${c && l && !e.isCompact ? n`<span part="delta" aria-hidden="true">${c.text}</span>` : r}`;
+}
+function Lt(e, t, r) {
+	let { isEmpty: i } = t;
+	return n`${Ft(e, t)}${It(e, t, r)}
+    <span part="dot" aria-hidden="true" ?hidden=${!i || e.isSlottedEmpty}></span>
+    <span part="empty" ?hidden=${!i || !e.isSlottedEmpty}
+      ><slot name="empty" @slotchange=${e.handleSlot}></slot
+    ></span>`;
+}
+function Rt(e, t, r) {
+	let { control: i, describedby: a } = t;
+	return i && e.isLink ? n`<a
+      part="control"
+      href=${h(e.disabled ? void 0 : Z(e.href))}
+      target=${h(e.target || void 0)}
+      rel=${h(e.rel || (e.target === "_blank" ? "noopener" : void 0))}
+      role=${h(e.disabled ? "link" : void 0)}
+      tabindex=${h(e.disabled ? -1 : void 0)}
+      aria-disabled=${h(e.disabled ? "true" : void 0)}
+      aria-describedby=${h(a)}
+      @click=${e.handleControlClick}
+      >${r}</a
+    >` : i ? n`<button
+    part="control"
+    type="button"
+    ?disabled=${e.disabled}
+    aria-describedby=${h(a)}
+    @click=${e.handleControlClick}
+  >
+    ${r}
+  </button>` : r;
+}
+function zt(e, t) {
+	let { control: i, describedby: a, slotTip: o, focusable: s, valueLive: c } = t;
+	return n`${c ? n`<span class="sr-only" role="status">${e.announced}</span>` : r}
+    ${e.dismissible ? n`<button
+          part="dismiss"
+          type="button"
+          aria-label=${e.dismissLabel.trim() || "Dismiss"}
+          aria-describedby=${h(i ? void 0 : a)}
+          ?disabled=${e.disabled}
+          @click=${e.handleDismissClick}
+        >
+          <span aria-hidden="true">✕</span>
+        </button>` : r}
+    <span
+      part=${o ? "tooltip" : "tooltip-slot"}
+      id=${h(o ? "tooltip" : void 0)}
+      role=${h(o ? "tooltip" : void 0)}
+      ?hidden=${!o}
+      ><slot name="tooltip" @slotchange=${e.handleSlot}></slot
+    ></span>
+    ${s ? n`<span id="tooltip" part="tooltip" role="tooltip" ?hidden=${!e.isTooltipOpen}
+          ><span part="tooltip-content">${e.tooltip}</span></span
+        >` : r}`;
+}
+function Bt(e, t) {
+	let { alternative: i, mode: a } = t;
+	return n`${i ? n`<span
+          id="description"
+          part="description"
+          ?data-visible=${a === "visible"}
+          ?hidden=${a !== "visible"}
+          >${i}</span
+        >` : r}
+    <span part="announcer" aria-live="polite" aria-atomic="true">${e.announcement}</span>`;
+}
+function Vt(e, t, r, i) {
+	let { control: a, focusable: o, selfFocusable: s, valueLive: c, slotTip: l, replaced: u, visible: d, isEmpty: f } = t, p = Rt(e, t, Lt(e, t, r)), m = e.loading || t.isAsyncLoading, ee = e.live && !c ? "status" : s ? "group" : void 0, te = t.fullTitle ?? (d && !u && !o && !l ? d : void 0), g = s && e.accessibleName ? e.accessibleName : void 0;
+	return n`<span
+      part="base"
+      role=${h(ee)}
+      tabindex=${h(s ? "0" : void 0)}
+      aria-label=${h(g)}
+      aria-describedby=${h(t.baseDescribedBy)}
+      title=${h(te)}
+      aria-busy=${h(m ? "true" : void 0)}
+      ?data-empty=${f}
+      ?data-selected=${e.selected}
+      ?data-loading=${m}
+      ?data-error=${e.isAsync && e.asyncStatus === "error"}
+      ?data-dot=${e.dot}
+      data-trend=${h(t.delta?.trend)}
+      ?data-interactive=${a || e.dismissible || o}
+      ?data-clickable=${a && !e.disabled}
+      ?data-disabled=${e.disabled}
+      @pointerenter=${e.handlePointerEnter}
+      @pointerleave=${e.handlePointerLeave}
+      @focus=${e.handleFocus}
+      @focusin=${e.handleFocus}
+      @blur=${e.handleBlur}
+      @focusout=${e.handleBlur}
+      @keydown=${e.handleKeydown}
+      data-variant=${t.variant}
+      data-appearance=${e.appearance}
+      data-shape=${e.shape}
+      data-elevation=${e.elevation}
+      data-custom=${h(t.custom?.kind)}
+      ?data-custom-size=${t.hasCustomSize}
+      ?data-ring=${e.ring || e.bordered}
+      ?data-bordered=${e.bordered}
+      ?data-pulse=${e.pulse && t.hasParts}
+      ?data-compact=${e.isCompact}
+      data-testid=${h(r ? "war-badge" : void 0)}
+    >
+      ${p} ${i} ${zt(e, t)}
+    </span>
+    ${Bt(e, t)}`;
+}
+// packages/components/dist/components/badge/badge-source.js
+function Ht(e) {
+	return typeof e == "object" && !!e && typeof e.then == "function";
+}
+function Ut(e) {
+	return typeof e == "object" && !!e && typeof e[Symbol.asyncIterator] == "function";
+}
+function Wt(e) {
+	return typeof e == "object" && !!e && typeof e.subscribe == "function";
+}
+function Gt(e) {
+	return Ht(e) || Ut(e) || Wt(e);
+}
+// packages/components/dist/components/badge/badge-base-state.js
+var Kt = class extends l {
+	catalog = new _();
+	i18n = new Be(this, this.catalog, () => ({
+		numberingSystem: W(this).numberingSystem,
+		pseudo: W(this).pseudoLocale
 	}));
-	langOwned = !1;
+	isLangOwned = !1;
 	seenLocale;
 	asyncSource;
 	asyncToken = 0;
@@ -1992,18 +1859,18 @@ var Yt = class d extends g {
 	lastSignature;
 	reportedCount;
 	popTimer;
-	ownRole = !1;
-	overflow = !1;
+	isOwnRole = !1;
+	isOverflow = !1;
 	hasBoundIntegration = !1;
 	pendingOverflow;
 	seen = 0;
 	tipTimer;
 	announceTimer;
 	unbindAggregate;
-	hovered = !1;
-	focused = !1;
-	pinned = !1;
-	detailsDismissed = !1;
+	isHovered = !1;
+	isFocused = !1;
+	isPinned = !1;
+	isDetailsDismissed = !1;
 	messageTimer;
 	pending = /* @__PURE__ */ new Map();
 	lastDescription;
@@ -2012,18 +1879,18 @@ var Yt = class d extends g {
 	hostVars = /* @__PURE__ */ new Set();
 	baseVars = /* @__PURE__ */ new Set();
 	internals;
-	themeApplied = !1;
-	stateHovered = !1;
-	stateFocused = !1;
-	invalidValue = !1;
+	isThemeApplied = !1;
+	isStateHovered = !1;
+	isStateFocused = !1;
+	isInvalidValue = !1;
 	pendingFault;
 	faultCount = 0;
 	lastGoodView;
 	lastGoodDisplay;
 	lastHealth;
 	heldChanges = /* @__PURE__ */ new Map();
-	log = new ze(St);
-	warnings = new ze(St);
+	log = new Ke(50);
+	warnings = new Ke(50);
 	stats = {
 		renders: 0,
 		totalMs: 0,
@@ -2036,16 +1903,10 @@ var Yt = class d extends g {
 	stopSize;
 	stopVisible;
 	lastSize;
-	constructor() {
-		super(), this.variant = "neutral", this.size = "md", this.appearance = "filled", this.shape = "pill", this.pulse = !1, this.pulseCount = at, this.ring = !1, this.elevation = 0, this.icon = "", this.text = "", this.ribbonStyle = "ribbon", this.overlap = "rectangular", this.standalone = !1, this.host = "interactive", this.bordered = !1, this.inline = !1, this.autoFlip = !1, this.secondary = !1, this.clip = !1, this.label = "", this.live = !1, this.clickable = !1, this.disabled = !1, this.dismissible = !1, this.dismissed = !1, this.dismissLabel = "Dismiss", this.max = V, this.showZero = !1, this.dot = !1, this.format = "cap", this.numberingSystem = "", this.currency = "", this.unit = "", this.unitSystem = "", this.relativeDate = !1, this.calendar = "", this.timeZone = "", this.bidi = "auto", this.isolate = !0, this.abbreviate = !1, this.pseudoLocale = "off", this.writingMode = "horizontal-tb", this.lineHeight = 0, this.animateChanges = !1, this.hideWhenEmpty = !1, this.maxChars = W, this.fallback = "–", this.asyncStatus = "idle", this.hideZero = !1, this.clearOn = "none", this.tooltipDelay = ct, this.announced = "", this.tooltip = "", this.showOnFocus = !0, this.textAlternative = "sr", this.announce = !1, this.announceLevel = "concise", this.motion = "auto", this.touchTargets = !1, this.forcedPreview = !1, this.changeSummary = "", this.announcement = "", this.tooltipOpen = !1, this.slottedText = "", this.slottedIcon = !1, this.slottedTooltip = !1, this.slottedEmpty = !1, this.selected = !1, this.loading = !1, this.renderBudget = 16, this.maxPoints = 0, this.sampling = "cap", this.paused = !1, this.lazy = !0, this.lazyParts = !1, this.resizeMode = "none", this.minSize = 0, this.emptyText = "", this.invalidContent = "", this.compact = !1, this.partsReady = !1, this.featureStates = {};
-		try {
-			this.internals = this.attachInternals();
-		} catch {
-			this.internals = void 0;
-		}
-	}
+}, qt = class extends Kt {
 	emit(e, t, n = {}) {
-		d.testHooks && this.log.push({
+		let r = W(this);
+		G(this).testHooks && r.log.push({
 			type: `war-${e}`,
 			at: this.activeClock.now()
 		});
@@ -2056,57 +1917,74 @@ var Yt = class d extends g {
 			return t ? t(e) : console.error(e), !0;
 		}
 	}
-	warn(e) {
-		this.diagnosticsOn && this.warnings.push(e), p("war-badge", e, d.development || m());
+	emitWarning(e) {
+		let t = W(this);
+		this.diagnosticsOn && t.warnings.push(e), oe("war-badge", e, G(this).development || se());
 	}
 	get diagnosticsOn() {
-		return d.diagnosticsEnabled || m();
+		return G(this).diagnosticsEnabled || se();
 	}
 	get activeClock() {
-		return this.clock ?? Pe;
+		return W(this).clock ?? Ve;
 	}
-	later(e, t) {
+	createTimer(e, t) {
 		return this.activeClock.setTimeout(e, t);
 	}
-	cancel(e) {
+	closeTimer(e) {
 		e !== void 0 && this.activeClock.clearTimeout(e);
 	}
-	say(e, t, n) {
-		let r = f(this.language);
-		r !== "en" && We.load(r);
-		let i = We.format(e, r, n);
-		return i === e ? t : i;
+	getCatalogText(e, t, n) {
+		let r = W(this), i = f(r.language);
+		i !== "en" && kt.load(i);
+		let a = kt.format(e, i, n);
+		return a === e ? t : a;
 	}
 	willUpdate(e) {
-		if (e.has("variant") && (this.variant = y(this.variant, v, "neutral")), e.has("appearance") && (this.appearance = y(this.appearance, b, "filled")), e.has("shape") && (this.shape = y(this.shape, qe, "pill")), e.has("size")) {
-			let e = y(this.size, B, void 0);
-			e ? this.size = e : Kt(this.size) === void 0 && (this.size = "md");
+		this.applyAppearanceRules(e), this.applyOffsetRules(e), this.applyContentRules(e), this.applyLocaleRules(e), this.applyAnnouncementRules(e), W(this).applyInteractionRules(e);
+	}
+	applyAppearanceRules(e) {
+		let t = W(this);
+		if (e.has("variant") && (t.variant = o(t.variant, a, "neutral")), e.has("appearance") && (t.appearance = o(t.appearance, s, "filled")), e.has("shape") && (t.shape = o(t.shape, Qe, "pill")), e.has("size")) {
+			let e = o(t.size, R, void 0);
+			e ? t.size = e : X(t.size) === void 0 && (t.size = "md");
 		}
-		if (e.has("status") && this.status !== void 0) {
-			let e = y(this.status, Pt, void 0);
-			e === void 0 && this.warn(`unknown status "${String(this.status)}" ignored.`), this.status = e;
+		if (e.has("status") && t.status !== void 0) {
+			let e = o(t.status, ht, void 0);
+			e === void 0 && this.emitWarning(`unknown status "${String(t.status)}" ignored.`), t.status = e;
 		}
-		e.has("ribbon") && this.ribbon !== void 0 && (this.ribbon = y(this.ribbon, Je, void 0)), e.has("ribbonStyle") && (this.ribbonStyle = y(this.ribbonStyle, Ye, "ribbon"));
+		e.has("ribbon") && t.ribbon !== void 0 && (t.ribbon = o(t.ribbon, z, void 0)), e.has("ribbonStyle") && (t.ribbonStyle = o(t.ribbonStyle, $e, "ribbon"));
 		for (let t of ["placement", "fixed"]) {
-			let n = this[t];
+			let n = W(this)[t];
 			if (e.has(t) && n != null) {
-				let e = y(n, Je, void 0);
-				e === void 0 && this.warn(`invalid ${t} "${String(n)}" ignored.`), this[t] = e;
+				let e = o(n, z, void 0);
+				e === void 0 && this.emitWarning(`invalid ${t} "${String(n)}" ignored.`), W(this)[t] = e;
 			}
 		}
-		e.has("theme") && this.theme != null && (this.theme = y(this.theme, se, "auto")), e.has("density") && this.density != null && (this.density = y(this.density, ce, void 0)), e.has("overlap") && (this.overlap = y(this.overlap, Xe, "rectangular")), e.has("host") && (this.host = y(this.host, Ze, "interactive"));
-		for (let t of ["offsetX", "offsetY"]) {
-			let n = this[t];
-			e.has(t) && n != null && Q(n) === void 0 && (this.warn(`invalid ${t} "${String(n)}" ignored.`), this[t] = void 0);
-		}
-		if (e.has("zIndex") && this.zIndex != null) {
-			let e = Number(this.zIndex);
-			Number.isFinite(e) ? this.zIndex = Math.round(_(e, 0, et)) : (this.warn(`invalid z-index "${String(this.zIndex)}" ignored.`), this.zIndex = void 0);
-		}
-		e.has("elevation") && (this.elevation = Math.round(_(Number(this.elevation), 0, rt, 0))), e.has("pulseCount") && (this.pulseCount = Math.round(_(Number(this.pulseCount), 1, it, at))), (e.has("text") || e.has("icon") || e.has("label")) && (this.text = typeof this.text == "string" ? this.text : "", this.icon = typeof this.icon == "string" ? this.icon : "", this.label = typeof this.label == "string" ? this.label : ""), e.has("motion") && (this.motion = y(this.motion, gt, "auto")), this.validateLocale(e), e.has("textAlternative") && (this.textAlternative = y(this.textAlternative, _t, "sr")), e.has("announceLevel") && (this.announceLevel = y(this.announceLevel, vt, "concise")), e.has("tooltip") && (this.tooltip = typeof this.tooltip == "string" ? this.tooltip.trim() : ""), e.has("color") && this.color !== void 0 && !this.customFill && this.warn(`invalid color "${String(this.color)}" ignored.`), this.validateInteraction(e);
+		e.has("theme") && t.theme != null && (t.theme = o(t.theme, Te, "auto")), e.has("density") && t.density != null && (t.density = o(t.density, Ee, void 0)), e.has("overlap") && (t.overlap = o(t.overlap, et, "rectangular")), e.has("host") && (t.host = o(t.host, tt, "interactive"));
 	}
-	validateLocale(e) {
-		e.has("pseudoLocale") && (this.pseudoLocale = y(this.pseudoLocale, ke, "off")), e.has("bidi") && (this.bidi = y(this.bidi, je, "auto")), e.has("writingMode") && (this.writingMode = y(this.writingMode, Ae, "horizontal-tb"));
+	applyOffsetRules(e) {
+		let t = W(this);
+		for (let t of ["offsetX", "offsetY"]) {
+			let n = W(this)[t];
+			e.has(t) && n != null && $(n) === void 0 && (this.emitWarning(`invalid ${t} "${String(n)}" ignored.`), W(this)[t] = void 0);
+		}
+		if (e.has("zIndex") && t.zIndex != null) {
+			let e = Number(t.zIndex);
+			Number.isFinite(e) ? t.zIndex = Math.round(i(e, 0, rt)) : (this.emitWarning(`invalid z-index "${String(t.zIndex)}" ignored.`), t.zIndex = void 0);
+		}
+		e.has("elevation") && (t.elevation = Math.round(i(Number(t.elevation), 0, 2, 0))), e.has("pulseCount") && (t.pulseCount = Math.round(i(Number(t.pulseCount), 1, 10, 3)));
+	}
+	applyContentRules(e) {
+		let t = W(this);
+		(e.has("text") || e.has("icon") || e.has("label")) && (t.text = typeof t.text == "string" ? t.text : "", t.icon = typeof t.icon == "string" ? t.icon : "", t.label = typeof t.label == "string" ? t.label : ""), e.has("motion") && (t.motion = o(t.motion, lt, "auto"));
+	}
+	applyAnnouncementRules(e) {
+		let t = W(this);
+		e.has("textAlternative") && (t.textAlternative = o(t.textAlternative, ut, "sr")), e.has("announceLevel") && (t.announceLevel = o(t.announceLevel, dt, "concise")), e.has("tooltip") && (t.tooltip = typeof t.tooltip == "string" ? t.tooltip.trim() : ""), e.has("color") && t.color !== void 0 && !t.customFill && this.emitWarning(`invalid color "${String(t.color)}" ignored.`);
+	}
+	applyLocaleRules(e) {
+		let t = W(this);
+		e.has("pseudoLocale") && (t.pseudoLocale = o(t.pseudoLocale, Ie, "off")), e.has("bidi") && (t.bidi = o(t.bidi, Re, "auto")), e.has("writingMode") && (t.writingMode = o(t.writingMode, Le, "horizontal-tb"));
 		for (let t of [
 			"numberingSystem",
 			"currency",
@@ -2114,486 +1992,543 @@ var Yt = class d extends g {
 			"unitSystem",
 			"calendar",
 			"timeZone"
-		]) e.has(t) && typeof this[t] != "string" && (this[t] = "");
-		if (e.has("messages")) for (let [e, t] of Object.entries(this.messages ?? {})) {
-			let n = this.catalog.register(e, t);
-			for (let [t, r] of Object.entries(n)) this.warn(`invalid message "${t}" for ${e}: ${r.join(", ")}.`);
+		]) e.has(t) && typeof W(this)[t] != "string" && (W(this)[t] = "");
+		if (e.has("messages")) for (let [e, n] of Object.entries(t.messages ?? {})) {
+			let r = t.catalog.register(e, n);
+			for (let [t, n] of Object.entries(r)) this.emitWarning(`invalid message "${t}" for ${e}: ${n.join(", ")}.`);
 		}
-		if (e.has("messageFormat") && this.messageFormat != null) {
-			let e = s(this.messageFormat);
-			e.length && (this.warn(`invalid messageFormat ignored: ${e.join(", ")}.`), this.messageFormat = void 0);
+		if (e.has("messageFormat") && t.messageFormat != null) {
+			let e = ne(t.messageFormat);
+			e.length && (this.emitWarning(`invalid messageFormat ignored: ${e.join(", ")}.`), t.messageFormat = void 0);
 		}
 		if (e.has("locale")) {
-			let e = P(this.locale);
-			this.locale != null && this.locale !== "" && !e && this.warn(`invalid locale "${String(this.locale)}" ignored.`), e ? (this.setAttribute("lang", e), this.langOwned = !0) : this.langOwned &&= (this.removeAttribute("lang"), !1), this.i18n.refresh();
+			let e = w(t.locale);
+			t.locale != null && t.locale !== "" && !e && this.emitWarning(`invalid locale "${String(t.locale)}" ignored.`), e ? (this.setAttribute("lang", e), t.isLangOwned = !0) : t.isLangOwned &&= (this.removeAttribute("lang"), !1), t.i18n.refresh();
 		}
 	}
-	validateInteraction(e) {
-		if (e.has("href") && this.href != null && X(this.href) === void 0 && (this.warn("invalid or unsafe href ignored."), this.href = void 0), e.has("clearOn") && (this.clearOn = y(this.clearOn, st, "none")), e.has("tooltipDelay") && (this.tooltipDelay = Math.round(_(Number(this.tooltipDelay), 0, lt, ct))), e.has("tooltip") && this.tooltip.length > ut && (this.tooltip = this.tooltip.slice(0, ut).trim()), e.has("dismissLabel") && typeof this.dismissLabel != "string" && (this.dismissLabel = "Dismiss"), e.has("column") && this.column != null) {
-			let e = Number(this.column);
-			!Number.isFinite(e) || e < 1 ? (this.warn(`invalid column "${String(this.column)}" ignored.`), this.column = void 0) : this.column = Math.min(Math.round(e), dt);
+}, Jt = class extends qt {
+	applyInteractionRules(e) {
+		let t = W(this);
+		this.applyControlRules(e), this.applyValueRules(e), this.applySeenTotal(e), (e.has("value") || e.has("max") || e.has("live")) && t.live && t.counterText !== void 0 && t.setAnnouncementTimer(!this.hasUpdated), t.syncContent();
+	}
+	applyControlRules(e) {
+		let t = W(this);
+		if (e.has("href") && t.href != null && Z(t.href) === void 0 && (t.emitWarning("invalid or unsafe href ignored."), t.href = void 0), e.has("clearOn") && (t.clearOn = o(t.clearOn, at, "none")), e.has("tooltipDelay") && (t.tooltipDelay = Math.round(i(Number(t.tooltipDelay), 0, ot, 300))), e.has("tooltip") && t.tooltip.length > 500 && (t.tooltip = t.tooltip.slice(0, 500).trim()), e.has("dismissLabel") && typeof t.dismissLabel != "string" && (t.dismissLabel = "Dismiss"), e.has("column") && t.column != null) {
+			let e = Number(t.column);
+			!Number.isFinite(e) || e < 1 ? (t.emitWarning(`invalid column "${String(t.column)}" ignored.`), t.column = void 0) : t.column = Math.min(Math.round(e), 40);
 		}
-		if (e.has("text") && typeof this.text != "string" && (this.text = typeof this.text == "number" ? String(this.text) : ""), e.has("value") && (Nt(this.value) ? (this.asyncSource = this.value, this.value = void 0, this.bindAsync()) : this.asyncSource !== void 0 && (this.asyncSource = void 0, this.unbindAsync(), this.asyncStatus = "idle", this.resolved = void 0)), e.has("max") && (this.max = Math.round(_(Number(this.max), 1, H, V))), this.value === null && (this.value = void 0), (e.has("value") || e.has("max")) && this.value != null) {
-			let t = Number(this.value);
-			if (!Number.isFinite(t)) this.warn(`invalid value "${String(this.value)}" ignored.`), this.value = e.get("value"), this.pendingOverflow = void 0;
+		e.has("text") && typeof t.text != "string" && (t.text = typeof t.text == "number" ? String(t.text) : "");
+	}
+	applyValueRules(e) {
+		let t = W(this);
+		if (e.has("value") && (Gt(t.value) ? (t.asyncSource = t.value, t.value = void 0, t.loadAsyncSource()) : t.asyncSource !== void 0 && (t.asyncSource = void 0, this.closeAsyncSource(), t.asyncStatus = "idle", t.resolved = void 0)), e.has("max") && (t.max = Math.round(i(Number(t.max), 1, B, 99))), t.value === null && (t.value = void 0), (e.has("value") || e.has("max")) && t.value != null) {
+			let n = Number(t.value);
+			if (!Number.isFinite(n)) t.emitWarning(`invalid value "${String(t.value)}" ignored.`), t.value = e.get("value"), t.pendingOverflow = void 0;
 			else {
-				let n = Math.round(t), r = n > this.max;
-				this.value = _(n, 0, this.max), this.overflow = this.pendingOverflow ?? (e.has("value") ? r : this.overflow || r), this.pendingOverflow = void 0;
+				let r = Math.round(n), a = r > t.max;
+				t.value = i(r, 0, t.max), t.isOverflow = t.pendingOverflow ?? (e.has("value") ? a : t.isOverflow || a), t.pendingOverflow = void 0;
 			}
 		}
-		if (e.has("persistKey") && (this.seen = It(this.persistKey), this.seen > 0 && this.value != null)) {
-			let e = this.value, t = Math.max(0, e - this.seen);
-			t !== e && (this.value = t, this.overflow = !1, this.emit("change", {
-				value: t,
+	}
+	applySeenTotal(e) {
+		let t = W(this);
+		if (e.has("persistKey") && (t.seen = Mt(t.persistKey), t.seen > 0 && t.value != null)) {
+			let e = t.value, n = Math.max(0, e - t.seen);
+			n !== e && (t.value = n, t.isOverflow = !1, t.emit("change", {
+				value: n,
 				previous: e,
 				reason: "restore"
 			}));
 		}
-		(e.has("value") || e.has("max") || e.has("live")) && this.live && this.counterText !== void 0 && this.scheduleAnnounce(!this.hasUpdated), this.syncContent();
 	}
 	connectedCallback() {
-		super.connectedCallback(), this.disposables.add(this.clearTimers), this.disposables.add(() => this.unbindAsync()), this.disposables.add(() => {
-			this.cancel(this.popTimer), this.popTimer = void 0, this.removeAttribute("data-pop");
-		}), this.hasUpdated && this.asyncSource !== void 0 && this.bindAsync(), this.hasUpdated && (this.syncAnchoring(), this.syncIntegration()), this.disposables.add(() => this.unbindObservers()), this.bindObservers(), this.bindStateEvents();
+		let e = W(this);
+		super.connectedCallback(), this.disposables.add(this.closeTimers), this.disposables.add(() => this.closeAsyncSource()), this.disposables.add(() => {
+			e.closeTimer(e.popTimer), e.popTimer = void 0, this.removeAttribute("data-pop");
+		}), this.hasUpdated && e.asyncSource !== void 0 && e.loadAsyncSource(), this.hasUpdated && (e.syncAnchoring(), e.syncIntegration()), this.disposables.add(() => e.closeObservers()), e.syncObservers(), this.syncStateListeners();
 	}
-	bindStateEvents() {
-		let e = (e, t) => {
+	syncStateListeners() {
+		let e = W(this), t = (e, t) => {
 			this.addEventListener(e, t), this.disposables.add(() => this.removeEventListener(e, t));
-		}, t = () => this.removeAttribute("data-tooltip-dismissed");
-		e("pointerenter", () => this.setInteraction({ hovered: !0 })), e("pointerleave", () => {
-			t(), this.setInteraction({ hovered: !1 });
-		}), e("focusin", () => this.setInteraction({ focused: !0 })), e("focusout", () => {
-			t(), this.setInteraction({ focused: !1 });
-		}), e("keydown", (e) => {
-			e.key === "Escape" && this.slottedTooltip && this.setAttribute("data-tooltip-dismissed", "");
+		}, n = () => this.removeAttribute("data-tooltip-dismissed");
+		t("pointerenter", () => this.setInteraction({ hovered: !0 })), t("pointerleave", () => {
+			n(), this.setInteraction({ hovered: !1 });
+		}), t("focusin", () => this.setInteraction({ focused: !0 })), t("focusout", () => {
+			n(), this.setInteraction({ focused: !1 });
+		}), t("keydown", (t) => {
+			t.key === "Escape" && e.isSlottedTooltip && this.setAttribute("data-tooltip-dismissed", "");
 		});
 	}
 	setInteraction(e) {
-		this.stateHovered = e.hovered ?? this.stateHovered, this.stateFocused = e.focused ?? this.stateFocused, this.syncStates();
+		let t = W(this);
+		t.isStateHovered = e.hovered ?? t.isStateHovered, t.isStateFocused = e.focused ?? t.isStateFocused, this.syncStates();
 	}
 	get isEmpty() {
-		return this.dot || !this.visibleText && this.icon === "" && !this.slottedIcon;
+		let e = W(this);
+		return e.dot || !e.visibleText && e.icon === "" && !e.isSlottedIcon;
 	}
 	get states() {
-		let e = {
-			hovered: this.stateHovered,
-			focused: this.stateFocused,
-			selected: this.selected,
-			disabled: this.disabled,
-			loading: this.loading,
+		let e = W(this), t = {
+			hovered: e.isStateHovered,
+			focused: e.isStateFocused,
+			selected: e.selected,
+			disabled: e.disabled,
+			loading: e.loading,
 			empty: this.isEmpty
 		};
-		return le.filter((t) => e[t]);
+		return x.filter((e) => t[e]);
 	}
 	syncStates() {
-		oe(this, this.internals, this.states, le);
+		let e = W(this);
+		be(this, e.internals, this.states, x);
 	}
 	get resolvedTheme() {
-		let e = this.ownerDocument.defaultView;
-		return fe(this, this.theme ?? "auto", e?.matchMedia?.("(prefers-color-scheme: dark)").matches ?? !1);
+		let e = W(this), t = this.ownerDocument.defaultView;
+		return De(this, e.theme ?? "auto", t?.matchMedia?.("(prefers-color-scheme: dark)").matches ?? !1);
 	}
 	syncTheme() {
-		this.theme && this.theme !== "auto" ? (this.setAttribute("data-war-theme", this.theme), this.themeApplied = !0) : this.themeApplied &&= (this.removeAttribute("data-war-theme"), !1);
-		let e = this.density ?? pe(this);
-		e ? this.setAttribute("data-density", e) : this.removeAttribute("data-density");
+		let e = W(this);
+		e.theme && e.theme !== "auto" ? (this.setAttribute("data-war-theme", e.theme), e.isThemeApplied = !0) : e.isThemeApplied &&= (this.removeAttribute("data-war-theme"), !1);
+		let t = e.density ?? Oe(this);
+		t ? this.setAttribute("data-density", t) : this.removeAttribute("data-density");
 	}
 	syncBaseVars() {
-		let e = this.renderRoot.querySelector("[part=base]");
-		if (!e) return;
-		let t = this.customFill, n = Kt(this.size), r = String(this.ringColor ?? "").trim(), i = {
-			"--war-badge-custom-size": !y(this.size, B, void 0) && n !== void 0 ? `${n}px` : void 0,
-			"--war-badge-custom-value": t?.value,
-			"--war-badge-custom-foreground": this.customForeground,
-			"--war-badge-ring-custom": $(r) ? r : void 0,
-			"--war-badge-pulse-count": this.pulse ? String(this.pulseCount) : void 0
+		let e = W(this), t = this.renderRoot.querySelector("[part=base]");
+		if (!t) return;
+		let n = e.customFill, r = X(e.size), i = String(e.ringColor ?? "").trim(), a = {
+			"--war-badge-custom-size": !o(e.size, R, void 0) && r !== void 0 ? `${r}px` : void 0,
+			"--war-badge-custom-value": n?.value,
+			"--war-badge-custom-foreground": e.customForeground,
+			"--war-badge-ring-custom": Y(i) ? i : void 0,
+			"--war-badge-pulse-count": e.pulse ? String(e.pulseCount) : void 0
 		};
-		for (let [t, n] of Object.entries(i)) n === void 0 ? this.baseVars.delete(t) && e.style.removeProperty(t) : (e.style.getPropertyValue(t) !== n && e.style.setProperty(t, n), this.baseVars.add(t));
+		for (let [n, r] of Object.entries(a)) r === void 0 ? e.baseVars.delete(n) && t.style.removeProperty(n) : (t.style.getPropertyValue(n) !== r && t.style.setProperty(n, r), e.baseVars.add(n));
 	}
-	clearTimers = () => {
-		this.cancel(this.tipTimer), this.cancel(this.announceTimer), this.cancel(this.messageTimer), this.tipTimer = void 0, this.announceTimer = void 0, this.messageTimer = void 0;
+	closeTimers = () => {
+		let e = W(this);
+		e.closeTimer(e.tipTimer), e.closeTimer(e.announceTimer), e.closeTimer(e.messageTimer), e.tipTimer = void 0, e.announceTimer = void 0, e.messageTimer = void 0;
 	};
-	unbindAsync() {
-		this.asyncToken += 1;
-		let e = this.cancelAsync;
-		this.cancelAsync = void 0, e?.();
+	closeAsyncSource() {
+		let e = W(this);
+		e.asyncToken += 1;
+		let t = e.cancelAsync;
+		e.cancelAsync = void 0, t?.();
 	}
-	bindAsync() {
-		this.unbindAsync();
-		let e = this.asyncSource, t = this.asyncToken, n = () => t === this.asyncToken, r = (e) => {
-			n() && (this.resolved = e, this.asyncStatus = "ready");
-		}, i = (e) => {
-			n() && (this.asyncStatus = "error", this.emit("error", e));
+}, Yt = class extends Jt {
+	loadAsyncSource() {
+		let e = W(this);
+		e.closeAsyncSource();
+		let t = e.asyncSource, n = e.asyncToken, r = () => n === e.asyncToken, i = (t) => {
+			r() && (e.resolved = t, e.asyncStatus = "ready");
+		}, a = (t) => {
+			r() && (e.asyncStatus = "error", e.emit("error", t));
 		};
-		if (this.asyncStatus = "loading", this.resolved = void 0, At(e)) e.then(r, i);
-		else if (jt(e)) {
-			let t = e[Symbol.asyncIterator]();
-			this.cancelAsync = () => {
-				Promise.resolve(t.return?.()).catch(() => void 0);
+		if (e.asyncStatus = "loading", e.resolved = void 0, Ht(t)) t.then(i, a);
+		else if (Ut(t)) {
+			let n = t[Symbol.asyncIterator]();
+			e.cancelAsync = () => {
+				Promise.resolve(n.return?.()).catch(() => void 0);
 			}, (async () => {
 				try {
 					for (;;) {
-						let e = await t.next();
-						if (!n() || e.done) return;
-						r(e.value);
+						let e = await n.next();
+						if (!r() || e.done) return;
+						i(e.value);
 					}
 				} catch (e) {
-					i(e);
+					a(e);
 				}
 			})();
-		} else if (Mt(e)) try {
-			let t = e.subscribe({
-				next: r,
-				error: i
+		} else if (Wt(t)) try {
+			let n = t.subscribe({
+				next: i,
+				error: a
 			});
-			typeof t == "function" ? this.cancelAsync = t : t && typeof t.unsubscribe == "function" && (this.cancelAsync = () => t.unsubscribe());
+			typeof n == "function" ? e.cancelAsync = n : n && typeof n.unsubscribe == "function" && (e.cancelAsync = () => n.unsubscribe());
 		} catch (e) {
-			i(e);
+			a(e);
 		}
-		else this.asyncStatus = "idle";
+		else e.asyncStatus = "idle";
 	}
 	get isAsync() {
-		return this.asyncSource !== void 0;
+		return W(this).asyncSource !== void 0;
 	}
 	get language() {
-		return P(this.fixedLocale) || P(this.locale) || this.lang || this.ownerDocument.documentElement.lang || void 0;
+		let e = W(this);
+		return w(e.fixedLocale) || w(e.locale) || this.lang || this.ownerDocument.documentElement.lang || void 0;
 	}
 	get numberLocale() {
-		return P(this.language) ?? this.i18n.locale;
+		let e = W(this);
+		return w(this.language) ?? e.i18n.locale;
 	}
-	t(e, t) {
-		return this.i18n.message(e, t);
-	}
-	digits(e) {
-		return this.numberingSystem ? Me(e, this.numberLocale, this.numberingSystem) : e;
+	formatDigits(e) {
+		let t = W(this);
+		return t.numberingSystem ? ze(e, this.numberLocale, t.numberingSystem) : e;
 	}
 	get measured() {
-		return this.format === "locale" || this.currency !== "" || this.unit !== "" || Object.keys(this.numberFormat ?? {}).length > 0;
+		let e = W(this);
+		return e.format === "locale" || e.currency !== "" || e.unit !== "" || Object.keys(e.numberFormat ?? {}).length > 0;
 	}
 	measure(e, t) {
-		return Ce(e, {
+		let n = W(this);
+		return N(e, {
 			locale: this.numberLocale,
-			numberFormat: this.numberFormat ?? {},
-			numberingSystem: this.numberingSystem,
-			currency: this.currency,
-			unit: this.unit,
-			unitSystem: this.unitSystem,
+			numberFormat: n.numberFormat ?? {},
+			numberingSystem: n.numberingSystem,
+			currency: n.currency,
+			unit: n.unit,
+			unitSystem: n.unitSystem,
 			long: t
 		});
 	}
-	shownCount(e) {
-		if (this.maxPoints > 0 && e > this.maxPoints) return this.digits(Le(e, {
-			maxPoints: this.maxPoints,
-			sampling: this.sampling,
+	formatShownCount(e) {
+		let t = W(this);
+		if (t.maxPoints > 0 && e > t.maxPoints) return this.formatDigits(We(e, {
+			maxPoints: t.maxPoints,
+			sampling: t.sampling,
 			locale: this.language
 		}).text);
-		if (typeof this.formatter == "function") try {
-			let t = this.formatter(e);
-			if (typeof t == "string") return t;
+		if (typeof t.formatter == "function") try {
+			let n = t.formatter(e);
+			if (typeof n == "string") return n;
 		} catch (e) {
-			this.recordFault("formatter", e);
+			t.handleFault("formatter", e);
 		}
-		return this.measured ? this.measure(e, !1) || String(e) : this.digits(kt(e, {
-			max: this.max,
-			format: this.format,
+		return this.measured ? this.measure(e, !1) || String(e) : this.formatDigits(yt(e, {
+			max: t.max,
+			format: t.format,
 			locale: this.language
 		}));
 	}
 	get dateValue() {
-		return be(this.date);
+		return j(W(this).date);
 	}
-	dateText(e) {
-		return we(this.dateValue, {
+	formatDateText(e) {
+		let t = W(this);
+		return P(this.dateValue, {
 			locale: this.numberLocale,
-			dateFormat: this.dateFormat ?? (e ? { dateStyle: "full" } : {}),
-			calendar: this.calendar,
-			timeZone: this.timeZone,
-			numberingSystem: this.numberingSystem,
-			relative: this.relativeDate,
+			dateFormat: t.dateFormat ?? (e ? { dateStyle: "full" } : {}),
+			calendar: t.calendar,
+			timeZone: t.timeZone,
+			numberingSystem: t.numberingSystem,
+			relative: t.relativeDate,
 			now: /* @__PURE__ */ new Date()
 		});
 	}
 	get direction() {
-		if (this.pseudoLocale === "mirror" || this.pseudoLocale === "full") return "rtl";
-		let e = this.getAttribute("dir")?.trim().toLowerCase();
-		if (e === "ltr" || e === "rtl") return e;
-		if (e === "auto") return ge(this.directionText) ?? this.i18n.direction;
-		let t = P(this.locale);
-		return t ? u(t) : T(this) ?? this.i18n.direction;
+		let e = W(this);
+		if (e.pseudoLocale === "mirror" || e.pseudoLocale === "full") return "rtl";
+		let t = this.getAttribute("dir")?.trim().toLowerCase();
+		if (t === "ltr" || t === "rtl") return t;
+		if (t === "auto") return D(this.directionText) ?? e.i18n.direction;
+		let n = w(e.locale);
+		return n ? u(n) : ce(this) ?? e.i18n.direction;
 	}
 	get directionText() {
-		return this.slottedText || this.text.trim() || this.label.trim();
+		let e = W(this);
+		return e.slottedText || e.text.trim() || e.label.trim();
 	}
 	arrowMove(e) {
-		return he(e, this.direction);
+		return E(e, this.direction);
 	}
 	setMessages(e, t) {
-		let n = this.catalog.register(e, t);
+		let n = W(this).catalog.register(e, t);
 		return this.requestUpdate(), n;
 	}
 	formatMessage(e, t) {
-		return this.i18n.message(e, t);
+		return W(this).i18n.message(e, t);
 	}
 	pluralCategory(e) {
+		let t = W(this);
 		try {
-			return new Intl.PluralRules(this.i18n.locale, this.pluralRules).select(e);
+			return new Intl.PluralRules(t.i18n.locale, t.pluralRules).select(e);
 		} catch {
-			return new Intl.PluralRules(this.i18n.locale).select(e);
+			return new Intl.PluralRules(t.i18n.locale).select(e);
 		}
 	}
 	sortLabels(e) {
-		let t;
+		let t = W(this), n;
 		try {
-			t = new Intl.Collator(this.numberLocale, this.collator);
+			n = new Intl.Collator(this.numberLocale, t.collator);
 		} catch {
-			t = new Intl.Collator(this.numberLocale);
+			n = new Intl.Collator(this.numberLocale);
 		}
-		return e.map((e) => typeof e == "string" ? e : "").sort((e, n) => e && n ? t.compare(e, n) : Number(!e) - Number(!n));
+		return e.map((e) => typeof e == "string" ? e : "").sort((e, t) => e && t ? n.compare(e, t) : Number(!e) - Number(!t));
 	}
 	get templateLabel() {
-		if (this.messageFormat == null) return "";
-		let e = this.content.count ?? 0;
+		let e = W(this);
+		if (e.messageFormat == null) return "";
+		let t = e.content.count ?? 0;
 		try {
-			return o(this.messageFormat, this.i18n.locale, { count: e });
+			return g(e.messageFormat, e.i18n.locale, { count: t });
 		} catch {
 			return "";
 		}
 	}
 	get labelText() {
-		return this.label.trim() || this.templateLabel;
+		return W(this).label.trim() || this.templateLabel;
 	}
-	statusText(e) {
-		return this.t(`badgeStatus${e[0]?.toUpperCase()}${e.slice(1)}`);
+	getStatusText(e) {
+		return W(this).i18n.message(`badgeStatus${e[0]?.toUpperCase()}${e.slice(1)}`);
 	}
-	cornerText(e) {
-		return this.t(`badgeCorner${e.split("-").map((e) => `${e[0]?.toUpperCase()}${e.slice(1)}`).join("")}`);
+}, Xt = class extends Yt {
+	getCornerText(e) {
+		return W(this).i18n.message(`badgeCorner${e.split("-").map((e) => `${e[0]?.toUpperCase()}${e.slice(1)}`).join("")}`);
 	}
 	get maxCharsValue() {
-		return _(Math.trunc(Number(this.maxChars)), 1, wt, W);
+		let e = W(this);
+		return i(Math.trunc(Number(e.maxChars)), 1, 64, 12);
 	}
 	get content() {
-		let e = this.baseContent, t = this.maxCharsValue;
-		if (this.isInvalid && this.invalidContent.trim() !== "") {
-			let e = this.invalidContent.trim();
+		let e = W(this), t = this.baseContent, n = this.maxCharsValue;
+		if (this.isInvalid && e.invalidContent.trim() !== "") {
+			let t = e.invalidContent.trim();
 			return {
-				display: J(e, t),
-				full: e,
+				display: J(t, n),
+				full: t,
 				count: void 0
 			};
 		}
-		if (e.display === "" && this.emptyText.trim() !== "" && this.hasNoContent) {
-			let e = this.emptyText.trim();
+		if (t.display === "" && e.emptyText.trim() !== "" && this.hasNoContent) {
+			let t = e.emptyText.trim();
 			return {
-				display: J(e, t),
-				full: e,
+				display: J(t, n),
+				full: t,
 				count: void 0
 			};
 		}
-		return e;
+		return t;
 	}
 	get summarisedExact() {
-		let e = this.baseContent.count;
-		return this.maxPoints > 0 && e !== void 0 && e > this.maxPoints ? this.digits(String(e)) : void 0;
+		let e = W(this), t = this.baseContent.count;
+		return e.maxPoints > 0 && t !== void 0 && t > e.maxPoints ? e.formatDigits(String(t)) : void 0;
 	}
 	get hasNoContent() {
-		return !this.dot && !this.isAsync && !this.slottedText && !this.text.trim() && !this.statusName && this.icon === "" && !this.slottedIcon;
+		let e = W(this);
+		return !e.dot && !e.isAsync && !e.slottedText && !e.text.trim() && !e.statusName && e.icon === "" && !e.isSlottedIcon;
 	}
 	get isInvalid() {
-		return this.isAsync ? !1 : typeof this.value == "number" && Number.isNaN(this.value) ? !0 : this.count != null && Re(this.count);
+		let e = W(this);
+		return e.isAsync ? !1 : typeof e.value == "number" && Number.isNaN(e.value) ? !0 : e.count != null && Ge(e.count);
 	}
-	get baseContent() {
-		let e = this.maxCharsValue, t = {
-			display: "",
-			full: "",
-			count: void 0
-		}, n = (e) => {
-			let t = this.measured ? this.measure(e, !0) : this.digits(String(e));
-			return t === String(e) ? void 0 : t;
-		};
-		if (this.isAsync) {
-			if (this.asyncStatus === "loading") return {
-				display: G,
-				full: G,
+	getAsyncContent(e) {
+		let t = W(this);
+		if (t.isAsync) {
+			if (t.asyncStatus === "loading") return {
+				display: "…",
+				full: "…",
 				count: void 0
 			};
-			if (this.asyncStatus === "error") {
-				let t = String(this.fallback ?? "");
+			if (t.asyncStatus === "error") {
+				let n = String(t.fallback ?? "");
 				return {
-					display: J(t, e),
-					full: t,
+					display: J(n, e),
+					full: n,
 					count: void 0
 				};
 			}
 		}
-		if (this.value != null && !this.isAsync) {
-			let t = this.value;
+	}
+	get baseContent() {
+		let e = W(this), t = this.maxCharsValue, n = {
+			display: "",
+			full: "",
+			count: void 0
+		}, r = (t) => {
+			let n = e.measured ? e.measure(t, !0) : e.formatDigits(String(t));
+			return n === String(t) ? void 0 : n;
+		}, i = this.getAsyncContent(t);
+		if (i) return i;
+		if (e.value != null && !e.isAsync) {
+			let n = e.value;
 			return {
-				display: J(this.overflow ? `${this.measured ? this.shownCount(this.max) : this.digits(String(this.max))}+` : this.shownCount(t), e),
-				full: String(t),
-				count: t,
-				spoken: n(t)
+				display: J(e.isOverflow ? `${e.measured ? e.formatShownCount(e.max) : e.formatDigits(String(e.max))}+` : e.formatShownCount(n), t),
+				full: String(n),
+				count: n,
+				spoken: r(n)
 			};
 		}
-		if (typeof this.text == "string" && this.text.trim() !== "") return t;
-		let r = q(this.isAsync ? this.resolved : this.count);
-		if (r === void 0 || r === 0 && !this.showZero) {
-			let e = r === void 0 && !this.isAsync ? this.dateText(!1) : "";
-			return e ? {
-				display: e,
-				full: e,
+		if (typeof e.text == "string" && e.text.trim() !== "") return n;
+		let a = q(e.isAsync ? e.resolved : e.count);
+		if (a === void 0 || a === 0 && !e.showZero) {
+			let t = a === void 0 && !e.isAsync ? e.formatDateText(!1) : "";
+			return t ? {
+				display: t,
+				full: t,
 				count: void 0,
-				spoken: this.dateText(!0)
-			} : t;
+				spoken: e.formatDateText(!0)
+			} : n;
 		}
 		return {
-			display: J(this.shownCount(r), e),
-			full: String(r),
-			count: r,
-			spoken: n(r)
+			display: J(e.formatShownCount(a), t),
+			full: String(a),
+			count: a,
+			spoken: r(a)
 		};
 	}
 	get suffixText() {
-		let e = typeof this.suffix == "string" ? this.suffix.trim().slice(0, 8) : "";
-		return e !== "" && this.content.display !== "" ? e : "";
+		let e = W(this), t = typeof e.suffix == "string" ? e.suffix.trim().slice(0, 8) : "";
+		return t !== "" && this.content.display !== "" ? t : "";
 	}
 	get deltaInfo() {
-		let e;
-		if (this.delta === "auto") e = this.autoDelta;
-		else if (this.delta !== void 0 && this.delta !== null && this.delta !== "") {
-			let t = Number(this.delta);
-			e = Number.isFinite(t) ? Math.trunc(t) : void 0;
+		let e = W(this), t;
+		if (e.delta === "auto") t = e.autoDelta;
+		else if (e.delta !== void 0 && e.delta !== null && e.delta !== "") {
+			let n = Number(e.delta);
+			t = Number.isFinite(n) ? Math.trunc(n) : void 0;
 		}
-		if (e === void 0) return;
-		let t = e > 0 ? "up" : e < 0 ? "down" : "flat", n = J(this.digits(kt(Math.min(Math.abs(e), 2 ** 53 - 1), {
-			max: this.max,
-			locale: this.language,
-			format: this.format === "locale" ? "locale" : "compact"
+		if (t === void 0) return;
+		let n = t > 0 ? "up" : t < 0 ? "down" : "flat", r = J(e.formatDigits(yt(Math.min(Math.abs(t), 2 ** 53 - 1), {
+			max: e.max,
+			locale: e.language,
+			format: e.format === "locale" ? "locale" : "compact"
 		})), this.maxCharsValue);
 		return {
-			trend: t,
-			text: t === "up" ? `▲ +${n}` : t === "down" ? `▼ −${n}` : "▬ 0",
-			label: t === "flat" ? this.t("badgeDeltaNone") : this.t(t === "up" ? "badgeDeltaUp" : "badgeDeltaDown", { size: n })
+			trend: n,
+			text: n === "up" ? `▲ +${r}` : n === "down" ? `▼ −${r}` : "▬ 0",
+			label: n === "flat" ? e.i18n.message("badgeDeltaNone") : e.i18n.message(n === "up" ? "badgeDeltaUp" : "badgeDeltaDown", { size: r })
 		};
 	}
 	get contentActive() {
-		return this.dot || this.isAsync || this.count != null || this.dateValue !== void 0 || this.deltaInfo !== void 0;
+		let e = W(this);
+		return e.dot || e.isAsync || e.count != null || e.dateValue !== void 0 || this.deltaInfo !== void 0;
 	}
 	get reducedMotion() {
 		return this.ownerDocument.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)").matches === !0;
 	}
 	syncContent() {
-		let e = this.isAsync ? q(this.resolved) : q(this.value ?? this.count);
-		e !== this.lastCount && (e !== void 0 && this.lastCount !== void 0 && (this.autoDelta = e - this.lastCount), this.lastCount = e);
-		let t = this.hideWhenEmpty && this.isEmpty && !this.dot && this.deltaInfo === void 0;
-		this.toggleAttribute("data-hidden", t), this.isAsync && this.asyncStatus === "loading" ? this.setAttribute("aria-busy", "true") : this.loading || this.removeAttribute("aria-busy");
-		let n = this.contentActive;
-		n && !this.hasAttribute("role") ? (this.setAttribute("role", "status"), this.ownRole = !0) : !n && this.ownRole && (this.removeAttribute("role"), this.ownRole = !1);
-		let r = this.content, i = this.deltaInfo, a = [
-			this.dot && r.display === "" ? this.labelText || this.t("badgeNew") : this.labelText,
-			r.display === "" ? "" : `${r.spoken ?? r.full}${this.suffixText}`,
-			i?.label ?? ""
+		let e = W(this), t = e.isAsync ? q(e.resolved) : q(e.value ?? e.count);
+		t !== e.lastCount && (t !== void 0 && e.lastCount !== void 0 && (e.autoDelta = t - e.lastCount), e.lastCount = t);
+		let n = e.hideWhenEmpty && e.isEmpty && !e.dot && this.deltaInfo === void 0;
+		this.toggleAttribute("data-hidden", n), e.isAsync && e.asyncStatus === "loading" ? this.setAttribute("aria-busy", "true") : e.loading || this.removeAttribute("aria-busy");
+		let r = this.contentActive;
+		r && !this.hasAttribute("role") ? (this.setAttribute("role", "status"), e.isOwnRole = !0) : !r && e.isOwnRole && (this.removeAttribute("role"), e.isOwnRole = !1);
+		let i = this.content, a = this.deltaInfo, o = [
+			e.dot && i.display === "" ? e.labelText || e.i18n.message("badgeNew") : e.labelText,
+			i.display === "" ? "" : `${i.spoken ?? i.full}${this.suffixText}`,
+			a?.label ?? ""
 		].filter((e) => e).join(" ");
-		n && a && !t ? this.setAttribute("aria-label", a) : this.contentLabelSet && this.removeAttribute("aria-label"), this.contentLabelSet = n && a !== "" && !t;
+		r && o && !n ? this.setAttribute("aria-label", o) : this.isContentLabelSet && this.removeAttribute("aria-label"), this.isContentLabelSet = r && o !== "" && !n;
 	}
-	contentLabelSet = !1;
-	reportContentChange() {
-		if (this.value != null) {
-			this.lastSignature = void 0;
+	isContentLabelSet = !1;
+	emitContentChange() {
+		let e = W(this);
+		if (e.value != null) {
+			e.lastSignature = void 0;
 			return;
 		}
-		let e = this.content, t = `${e.display}|${this.deltaInfo?.text ?? ""}`;
-		this.lastSignature !== void 0 && t !== this.lastSignature && (this.emit("change", {
-			value: e.count ?? 0,
-			previous: this.reportedCount ?? 0,
+		let t = this.content, n = `${t.display}|${this.deltaInfo?.text ?? ""}`;
+		e.lastSignature !== void 0 && n !== e.lastSignature && (e.emit("change", {
+			value: t.count ?? 0,
+			previous: e.reportedCount ?? 0,
 			reason: "display",
-			count: e.count,
-			display: e.display,
-			full: e.full
-		}), this.pop()), this.lastSignature = t, this.reportedCount = e.count;
+			count: t.count,
+			display: t.display,
+			full: t.full
+		}), this.applyPop()), e.lastSignature = n, e.reportedCount = t.count;
 	}
-	pop() {
-		this.animateChanges && !this.reducedMotion && this.popTimer === void 0 && (this.setAttribute("data-pop", ""), this.popTimer = this.later(() => {
-			this.popTimer = void 0, this.removeAttribute("data-pop");
-		}, Tt));
+	applyPop() {
+		let e = W(this);
+		e.animateChanges && !this.reducedMotion && e.popTimer === void 0 && (this.setAttribute("data-pop", ""), e.popTimer = e.createTimer(() => {
+			e.popTimer = void 0, this.removeAttribute("data-pop");
+		}, 250));
 	}
+}, Zt = class extends Xt {
 	get counterText() {
-		let e = this.content.display;
+		let e = W(this).content.display;
 		return e === "" ? void 0 : e;
 	}
-	scheduleAnnounce(e) {
-		this.cancel(this.announceTimer), this.announceTimer = void 0;
-		let t = () => {
-			this.announceTimer = void 0, this.announced = [this.counterText ?? "", this.labelText].join(" ").trim();
+	setAnnouncementTimer(e) {
+		let t = W(this);
+		t.closeTimer(t.announceTimer), t.announceTimer = void 0;
+		let n = () => {
+			t.announceTimer = void 0, t.announced = [this.counterText ?? "", t.labelText].join(" ").trim();
 		};
-		e ? t() : this.announceTimer = this.later(t, ft);
+		e ? n() : t.announceTimer = t.createTimer(n, 500);
 	}
 	get isLink() {
-		return this.href != null && X(this.href) !== void 0;
+		let e = W(this);
+		return e.href != null && Z(e.href) !== void 0;
 	}
 	get isControl() {
-		return this.isLink || this.clickable;
+		let e = W(this);
+		return this.isLink || e.clickable;
 	}
-	interact(e) {
-		this.emit("interaction", {
+	handleInteraction(e) {
+		let t = W(this);
+		t.emit("interaction", {
 			action: e,
-			value: this.value ?? null
+			value: t.value ?? null
 		});
 	}
 	setValue(e, t) {
+		let n = W(this);
 		if (!Number.isFinite(e)) return !1;
-		let n = Math.round(e), r = _(n, 0, this.max), i = n > this.max, a = this.value ?? 0;
-		return r === this.value && i === this.overflow ? !1 : (this.pendingOverflow = i, this.overflow = i, this.value = r, this.emit("change", {
-			value: r,
-			previous: a,
+		let r = Math.round(e), a = i(r, 0, n.max), o = r > n.max, s = n.value ?? 0;
+		return a === n.value && o === n.isOverflow ? !1 : (n.pendingOverflow = o, n.isOverflow = o, n.value = a, n.emit("change", {
+			value: a,
+			previous: s,
 			reason: t
 		}), !0);
 	}
 	increment(e = 1) {
-		return typeof e == "number" && Number.isFinite(e) && this.setValue((this.value ?? 0) + e, "increment"), this.value ?? 0;
+		let t = W(this);
+		return typeof e == "number" && Number.isFinite(e) && this.setValue((t.value ?? 0) + e, "increment"), t.value ?? 0;
 	}
 	decrement(e = 1) {
-		return typeof e == "number" && Number.isFinite(e) && this.setValue((this.value ?? 0) - e, "decrement"), this.value ?? 0;
+		let t = W(this);
+		return typeof e == "number" && Number.isFinite(e) && this.setValue((t.value ?? 0) - e, "decrement"), t.value ?? 0;
 	}
 	reset() {
-		return this.setValue(0, "reset"), this.value ?? 0;
+		let e = W(this);
+		return this.setValue(0, "reset"), e.value ?? 0;
 	}
 	clear() {
-		if (this.value == null || this.value === 0) return !1;
-		let e = this.value, t = this.setValue(0, "clear");
-		return t && (this.seen = Math.min(this.seen + e, H), this.persistKey && Lt(this.persistKey, this.seen), this.interact("clear")), t;
+		let e = W(this);
+		if (e.value == null || e.value === 0) return !1;
+		let t = e.value, n = this.setValue(0, "clear");
+		return n && (e.seen = Math.min(e.seen + t, B), e.persistKey && Nt(e.persistKey, e.seen), this.handleInteraction("clear")), n;
 	}
 	resetSeen() {
-		this.seen = 0, Lt(this.persistKey, void 0);
+		let e = W(this);
+		e.seen = 0, Nt(e.persistKey, void 0);
 	}
 	dismiss() {
-		return this.dismissed || this.disabled || !this.emit("dismiss", { value: this.value ?? null }, { cancelable: !0 }) ? !1 : (this.dismissed = !0, this.hideTip(), this.interact("dismiss"), !0);
+		let e = W(this);
+		return e.dismissed || e.disabled || !e.emit("dismiss", { value: e.value ?? null }, { cancelable: !0 }) ? !1 : (e.dismissed = !0, this.closeTip(), this.handleInteraction("dismiss"), !0);
 	}
 	restore() {
-		return this.dismissed ? (this.dismissed = !1, this.interact("restore"), !0) : !1;
+		let e = W(this);
+		return e.dismissed ? (e.dismissed = !1, this.handleInteraction("restore"), !0) : !1;
 	}
-	hideTip() {
-		clearTimeout(this.tipTimer), this.tipTimer = void 0, this.hovered = this.focused = this.pinned = this.detailsDismissed = !1, this.tooltipOpen = !1;
+	closeTip() {
+		let e = W(this);
+		clearTimeout(e.tipTimer), e.tipTimer = void 0, e.isHovered = e.isFocused = e.isPinned = e.isDetailsDismissed = !1, e.isTooltipOpen = !1;
 	}
 	handleControlClick = (e) => {
-		if (this.disabled) {
+		let t = W(this);
+		if (t.disabled) {
 			e.preventDefault(), e.stopImmediatePropagation();
 			return;
 		}
-		let t = this.isLink ? "link" : "button";
-		this.emit("click", { type: t }, { cancelable: !0 }) ? this.interact("click") : e.preventDefault();
+		let n = this.isLink ? "link" : "button";
+		t.emit("click", { type: n }, { cancelable: !0 }) ? this.handleInteraction("click") : e.preventDefault();
 	};
 	handleDismissClick = (e) => {
 		e.stopPropagation(), this.dismiss();
 	};
 	syncIntegration() {
-		this.feature("clear")?.bindClear(this), this.feature("aggregate")?.bindAggregate(this);
+		this.feature("clear")?.bindClear(K(this)), this.feature("aggregate")?.syncAggregate(K(this));
 	}
 	get placed() {
-		return this.placement != null && !this.ribbon && !this.fixed && !this.standalone && !this.inline;
+		let e = W(this);
+		return e.placement != null && !e.ribbon && !e.fixed && !e.standalone && !e.inline;
 	}
 	setHostVar(e, t) {
-		t === void 0 ? this.hostVars.delete(e) && this.style.removeProperty(e) : (this.style.setProperty(e, t), this.hostVars.add(e));
+		let n = W(this);
+		t === void 0 ? n.hostVars.delete(e) && this.style.removeProperty(e) : (this.style.setProperty(e, t), n.hostVars.add(e));
 	}
-	clippedByAncestor() {
+	isClippedByAncestor() {
 		let e = this.ownerDocument.defaultView;
 		if (!e) return !1;
 		for (let t = this.parentElement; t; t = t.parentElement) {
@@ -2608,43 +2543,53 @@ var Yt = class d extends g {
 		return !1;
 	}
 	syncAnchoring() {
-		this.setHostVar("--war-badge-offset-x", Q(this.offsetX)), this.setHostVar("--war-badge-offset-y", Q(this.offsetY)), this.setHostVar("--war-badge-z-index", this.zIndex == null ? void 0 : String(this.zIndex)), this.toggleAttribute("data-contained", this.placed && !this.clip && this.clippedByAncestor()), this.feature("flip")?.syncFlip(this);
+		let e = W(this);
+		this.setHostVar("--war-badge-offset-x", $(e.offsetX)), this.setHostVar("--war-badge-offset-y", $(e.offsetY)), this.setHostVar("--war-badge-z-index", e.zIndex == null ? void 0 : String(e.zIndex)), this.toggleAttribute("data-contained", this.placed && !e.clip && this.isClippedByAncestor()), this.feature("flip")?.syncFlip(K(this));
 	}
 	updated(e) {
-		this.setAttribute("data-health", this.health), (e.has("lazyParts") || e.has("resizeMode") || e.has("minSize")) && this.bindObservers(), this.reportContentChange(), this.syncTheme(), this.syncBaseVars(), this.syncStates(), this.syncAnchoring(), this.checkContrast(), (e.has("clearOn") || !this.hasBoundIntegration) && this.feature("clear")?.bindClear(this), (e.has("aggregate") || !this.hasBoundIntegration) && this.feature("aggregate")?.bindAggregate(this), this.hasBoundIntegration = !0, e.has("column") && this.setHostVar("--war-badge-column-size", this.column == null ? void 0 : String(this.column)), this.toggleAttribute("data-empty", this.hideZero && this.value === 0), (e.has("label") || e.has("text") || e.has("icon") || e.has("status")) && !this.label.trim() && !this.visibleText && !this.icon && this.warn("a badge without visible text needs a label."), !this.focusable && (this.hovered || this.focused || this.pinned) && this.hideTip(), this.baseline ??= this.snapshot();
-		let t = this.describe();
-		if (this.lastDescription === void 0) this.lastDescription = t;
-		else if (t !== this.lastDescription && (this.lastDescription = t, this.announce && this.announceLevel !== "off")) {
-			let e = this.announceLevel === "verbose" ? t : this.accessibleName;
-			e && this.queueAnnouncement("content", e);
+		let t = W(this);
+		this.setAttribute("data-health", t.health), (e.has("lazyParts") || e.has("resizeMode") || e.has("minSize")) && t.syncObservers(), t.emitContentChange(), t.syncTheme(), t.syncBaseVars(), t.syncStates(), this.syncAnchoring(), t.computeContrast(), (e.has("clearOn") || !t.hasBoundIntegration) && this.feature("clear")?.bindClear(K(this)), (e.has("aggregate") || !t.hasBoundIntegration) && this.feature("aggregate")?.syncAggregate(K(this)), t.hasBoundIntegration = !0, e.has("column") && this.setHostVar("--war-badge-column-size", t.column == null ? void 0 : String(t.column)), this.toggleAttribute("data-empty", t.hideZero && t.value === 0), this.syncDescription(e);
+	}
+	syncDescription(e) {
+		let t = W(this);
+		(e.has("label") || e.has("text") || e.has("icon") || e.has("status")) && !t.label.trim() && !t.visibleText && !t.icon && t.emitWarning("a badge without visible text needs a label."), !t.focusable && (t.isHovered || t.isFocused || t.isPinned) && this.closeTip(), t.baseline ??= t.getSnapshot();
+		let n = t.describe();
+		if (t.lastDescription === void 0) t.lastDescription = n;
+		else if (n !== t.lastDescription && (t.lastDescription = n, t.announce && t.announceLevel !== "off")) {
+			let e = t.announceLevel === "verbose" ? n : t.accessibleName;
+			e && t.updateAnnouncement("content", e);
 		}
 	}
+}, Qt = class extends Zt {
 	get focusable() {
-		return this.tooltip !== "";
+		return W(this).tooltip !== "";
 	}
 	get selfFocusable() {
-		return this.focusable && !this.isControl && !this.dismissible;
+		let e = W(this);
+		return this.focusable && !e.isControl && !e.dismissible;
 	}
 	get accessibleName() {
-		return this.labelText || this.visibleText;
+		let e = W(this);
+		return e.labelText || e.visibleText;
 	}
-	details() {
-		let e = this.visibleText, t = [];
-		!e && !this.icon && !this.slottedIcon ? t.push(this.t("badgeDot")) : U.test(e) && t.push(this.t("badgeCount", { value: e }));
-		let n = this.statusName;
-		return n && this.statusText(n).toLowerCase() !== e.toLowerCase() && t.push(this.t("badgeStatusIs", { status: this.statusText(n) })), this.ribbon ? t.push(this.t("badgeRibbonAt", { corner: this.cornerText(this.ribbon) })) : this.fixed ? t.push(this.t("badgeFixedTo", { corner: this.cornerText(this.fixed) })) : this.placed && this.placement && t.push(this.t("badgeAnchoredTo", { corner: this.cornerText(this.placement) })), t;
+	getDetails() {
+		let e = W(this), t = e.visibleText, n = [];
+		!t && !e.icon && !e.isSlottedIcon ? n.push(e.i18n.message("badgeDot")) : V.test(t) && n.push(e.i18n.message("badgeCount", { value: t }));
+		let r = e.statusName;
+		return r && e.getStatusText(r).toLowerCase() !== t.toLowerCase() && n.push(e.i18n.message("badgeStatusIs", { status: e.getStatusText(r) })), e.ribbon ? n.push(e.i18n.message("badgeRibbonAt", { corner: e.getCornerText(e.ribbon) })) : e.fixed ? n.push(e.i18n.message("badgeFixedTo", { corner: e.getCornerText(e.fixed) })) : e.placed && e.placement && n.push(e.i18n.message("badgeAnchoredTo", { corner: e.getCornerText(e.placement) })), n;
 	}
 	describe() {
-		return [this.accessibleName, ...this.details()].filter(Boolean).join("; ");
+		return [this.accessibleName, ...this.getDetails()].filter(Boolean).join("; ");
 	}
 	focus(e) {
 		let t = this.renderRoot?.querySelector("[part=base]");
 		this.selfFocusable && t ? t.focus(e) : super.focus(e);
 	}
 	get keymap() {
-		return xt;
+		return ft;
 	}
 	get keyboardAlternatives() {
+		let e = W(this);
 		return [{
 			pointer: "hover",
 			keys: [
@@ -2652,151 +2597,166 @@ var Yt = class d extends g {
 				"Enter",
 				"Space"
 			],
-			label: this.t("badgeAltHover")
+			label: e.i18n.message("badgeAltHover")
 		}, {
 			pointer: "leave",
 			keys: ["Escape"],
-			label: this.t("badgeAltLeave")
+			label: e.i18n.message("badgeAltLeave")
 		}];
 	}
-	snapshot() {
+	getSnapshot() {
+		let e = W(this);
 		return {
-			text: this.visibleText,
-			status: this.statusName ?? "",
-			variant: this.statusName ? Y[this.statusName].tone : this.variant,
-			placement: this.placement ?? this.ribbon ?? this.fixed ?? ""
+			text: e.visibleText,
+			status: e.statusName ?? "",
+			variant: e.statusName ? U[e.statusName].tone : e.variant,
+			placement: e.placement ?? e.ribbon ?? e.fixed ?? ""
 		};
 	}
-	describeChanges() {
-		let e = this.baseline ?? this.snapshot(), t = this.snapshot(), n = [], r = this.t("badgeNone"), i = (e) => e ? this.statusText(e) : r;
+	getChangeList(e, t) {
+		let n = W(this), r = [], i = n.i18n.message("badgeNone"), a = (e) => e ? n.getStatusText(e) : i;
 		if (e.text !== t.text) {
-			if (U.test(e.text) && U.test(t.text)) {
-				let r = Number(l(t.text)) - Number(l(e.text));
-				n.push(this.t(r > 0 ? "badgeChangeCountUp" : "badgeChangeCountDown", {
-					delta: this.digits(String(Math.abs(r))),
+			if (V.test(e.text) && V.test(t.text)) {
+				let i = Number(y(t.text)) - Number(y(e.text));
+				r.push(n.i18n.message(i > 0 ? "badgeChangeCountUp" : "badgeChangeCountDown", {
+					delta: n.formatDigits(String(Math.abs(i))),
 					from: e.text,
 					to: t.text
 				}));
-			} else n.push(this.t("badgeChangeText", {
+			} else r.push(n.i18n.message("badgeChangeText", {
 				from: e.text,
 				to: t.text
 			}));
 		}
-		e.status !== t.status && n.push(e.status ? this.t("badgeChangeStatusFrom", {
-			from: i(e.status),
-			to: i(t.status)
-		}) : this.t("badgeChangeStatusSet", { to: i(t.status) })), e.variant !== t.variant && n.push(this.t("badgeChangeTone", {
+		return e.status !== t.status && r.push(e.status ? n.i18n.message("badgeChangeStatusFrom", {
+			from: a(e.status),
+			to: a(t.status)
+		}) : n.i18n.message("badgeChangeStatusSet", { to: a(t.status) })), e.variant !== t.variant && r.push(n.i18n.message("badgeChangeTone", {
 			from: e.variant,
 			to: t.variant
-		})), e.placement !== t.placement && n.push(this.t("badgeChangeAnchor", {
-			from: e.placement ? this.cornerText(e.placement) : r,
-			to: t.placement ? this.cornerText(t.placement) : r
-		}));
-		let a = n.slice(0, bt);
-		n.length > a.length && a.push(this.t("badgeChangeMore", { n: n.length - a.length }));
-		let o = a.length ? this.t("badgeChanged", { changes: a.join("; ") }) : this.t("badgeNoChanges");
-		return this.baseline = t, this.changeSummary = o, this.queueAnnouncement("summary", o), o;
+		})), e.placement !== t.placement && r.push(n.i18n.message("badgeChangeAnchor", {
+			from: e.placement ? n.getCornerText(e.placement) : i,
+			to: t.placement ? n.getCornerText(t.placement) : i
+		})), r;
 	}
-	queueAnnouncement(e, t) {
-		this.pending.set(e, t), this.cancel(this.messageTimer), this.messageTimer = this.later(() => {
-			this.messageTimer = void 0;
-			let e = [...this.pending.values()].join(". ");
-			this.pending.clear(), this.announcement = e, e && this.emit("announce", { message: e });
-		}, yt);
+	describeChanges() {
+		let e = W(this), t = e.baseline ?? this.getSnapshot(), n = this.getSnapshot(), r = this.getChangeList(t, n), i = r.slice(0, 3);
+		r.length > i.length && i.push(e.i18n.message("badgeChangeMore", { n: r.length - i.length }));
+		let a = i.length ? e.i18n.message("badgeChanged", { changes: i.join("; ") }) : e.i18n.message("badgeNoChanges");
+		return e.baseline = n, e.changeSummary = a, this.updateAnnouncement("summary", a), a;
+	}
+	updateAnnouncement(e, t) {
+		let n = W(this);
+		n.pending.set(e, t), n.closeTimer(n.messageTimer), n.messageTimer = n.createTimer(() => {
+			n.messageTimer = void 0;
+			let e = [...n.pending.values()].join(". ");
+			n.pending.clear(), n.announcement = e, e && n.emit("announce", { message: e });
+		}, 150);
 	}
 	disconnectedCallback() {
-		clearTimeout(this.messageTimer), this.messageTimer = void 0, this.pending.clear(), super.disconnectedCallback();
+		let e = W(this);
+		clearTimeout(e.messageTimer), e.messageTimer = void 0, e.pending.clear(), super.disconnectedCallback();
 	}
-	refreshTooltip() {
-		let e = this.focusable && !this.dismissed && !this.detailsDismissed && (this.hovered || this.focused && this.showOnFocus || this.pinned), t = e && !this.tooltipOpen;
-		this.tooltipOpen = e, t && this.interact("tooltip");
+	updateTooltip() {
+		let e = W(this), t = this.focusable && !e.dismissed && !e.isDetailsDismissed && (e.isHovered || e.isFocused && e.showOnFocus || e.isPinned), n = t && !e.isTooltipOpen;
+		e.isTooltipOpen = t, n && e.handleInteraction("tooltip");
 	}
-	step(e) {
-		this.announce && this.announceLevel !== "off" && this.queueAnnouncement("step", e);
+	emitStep(e) {
+		let t = W(this);
+		t.announce && t.announceLevel !== "off" && this.updateAnnouncement("step", e);
 	}
 	handleKeydown = (e) => {
-		if (this.dismissible && (e.key === "Delete" || e.key === "Backspace")) {
+		let t = W(this);
+		if (t.dismissible && (e.key === "Delete" || e.key === "Backspace")) {
 			e.preventDefault(), this.dismiss();
 			return;
 		}
 		if (!this.focusable || e.isComposing || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-		let t = xt.find((t) => t.key === e.key);
-		if (t) {
-			if (t.action === "dismiss-details") {
-				if (!this.tooltipOpen) return;
-				this.detailsDismissed = !0, this.pinned = !1, e.stopPropagation(), this.step("Details dismissed");
+		let n = ft.find((t) => t.key === e.key);
+		if (n) {
+			if (n.action === "dismiss-details") {
+				if (!t.isTooltipOpen) return;
+				t.isDetailsDismissed = !0, t.isPinned = !1, e.stopPropagation(), this.emitStep("Details dismissed");
 			} else {
 				if (!this.selfFocusable) return;
-				e.preventDefault(), this.tooltipOpen ? (this.detailsDismissed = !0, this.pinned = !1, this.step("Details hidden")) : (this.detailsDismissed = !1, this.pinned = !0, this.step(`Details shown: ${this.tooltip}`));
+				e.preventDefault(), t.isTooltipOpen ? (t.isDetailsDismissed = !0, t.isPinned = !1, this.emitStep("Details hidden")) : (t.isDetailsDismissed = !1, t.isPinned = !0, this.emitStep(`Details shown: ${t.tooltip}`));
 			}
-			this.refreshTooltip(), this.emit("key-action", {
+			this.updateTooltip(), t.emit("key-action", {
 				key: e.key,
-				action: t.action
+				action: n.action
 			});
 		}
 	};
+}, $t = class extends Qt {
 	handleFocus = () => {
-		this.focused = !0, this.detailsDismissed = !1, this.refreshTooltip();
+		let e = W(this);
+		e.isFocused = !0, e.isDetailsDismissed = !1, e.updateTooltip();
 	};
 	handleBlur = () => {
-		this.focused = this.pinned = this.detailsDismissed = !1, this.refreshTooltip();
+		let e = W(this);
+		e.isFocused = e.isPinned = e.isDetailsDismissed = !1, e.updateTooltip();
 	};
 	handlePointerEnter = (e) => {
+		let t = W(this);
 		if (e.pointerType === "touch") return;
-		this.detailsDismissed = !1, clearTimeout(this.tipTimer);
-		let t = () => {
-			this.tipTimer = void 0, this.hovered = !0, this.refreshTooltip();
+		t.isDetailsDismissed = !1, clearTimeout(t.tipTimer);
+		let n = () => {
+			t.tipTimer = void 0, t.isHovered = !0, t.updateTooltip();
 		};
-		this.tooltipDelay === 0 || !this.focusable ? t() : this.tipTimer = setTimeout(t, this.tooltipDelay);
+		t.tooltipDelay === 0 || !t.focusable ? n() : t.tipTimer = setTimeout(n, t.tooltipDelay);
 	};
 	handlePointerLeave = () => {
-		clearTimeout(this.tipTimer), this.tipTimer = void 0, this.hovered = this.detailsDismissed = !1, this.refreshTooltip();
+		let e = W(this);
+		clearTimeout(e.tipTimer), e.tipTimer = void 0, e.isHovered = e.isDetailsDismissed = !1, e.updateTooltip();
 	};
 	get customFill() {
-		let e = String(this.color ?? "").trim();
-		if ($(e)) return {
-			value: e,
+		let e = W(this), t = String(e.color ?? "").trim();
+		if (Y(t)) return {
+			value: t,
 			kind: "solid"
 		};
-		if (Vt(e)) return {
-			value: e,
+		if (xt(t)) return {
+			value: t,
 			kind: "gradient"
 		};
 	}
 	get customForeground() {
-		let e = String(this.foreground ?? "").trim();
-		return $(e) ? e : void 0;
+		let e = W(this), t = String(e.foreground ?? "").trim();
+		return Y(t) ? t : void 0;
 	}
 	get iconGlyph() {
-		return Object.prototype.hasOwnProperty.call(K, this.icon) ? K[this.icon] : this.icon;
+		let e = W(this);
+		return Object.prototype.hasOwnProperty.call(H, e.icon) ? H[e.icon] : e.icon;
 	}
 	get statusName() {
-		return this.status && this.status in Y ? this.status : void 0;
+		let e = W(this);
+		return e.status && e.status in U ? e.status : void 0;
 	}
 	get visibleText() {
-		return this.slottedText || this.counterText || this.text.trim() || this.statusName || "";
+		let e = W(this);
+		return e.slottedText || e.counterText || e.text.trim() || this.statusName || "";
 	}
-	checkContrast() {
-		let e = this.customFill, t = !1;
-		if (e && (e.kind === "gradient" || this.appearance === "filled")) {
-			let n = this.renderRoot.querySelector("[part=base]"), r = this.customForeground ?? (n ? this.ownerDocument.defaultView?.getComputedStyle(n).color : void 0);
+	computeContrast() {
+		let e = W(this), t = this.customFill, n = !1;
+		if (t && (t.kind === "gradient" || e.appearance === "filled")) {
+			let e = this.renderRoot.querySelector("[part=base]"), r = this.customForeground ?? (e ? this.ownerDocument.defaultView?.getComputedStyle(e).color : void 0);
 			if (r) {
-				let n = (e.kind === "gradient" ? Gt(e.value) : [e.value]).map((e) => Wt(e, r)).filter((e) => e !== void 0);
-				t = n.length > 0 && Math.min(...n) < ot;
+				let e = (t.kind === "gradient" ? Tt(t.value) : [t.value]).map((e) => wt(e, r)).filter((e) => e !== void 0);
+				n = e.length > 0 && Math.min(...e) < 4.5;
 			}
 		}
-		t !== this.hasAttribute("data-contrast-warning") && this.toggleAttribute("data-contrast-warning", t), t && this.warn(`the custom colour has less than ${ot}:1 contrast with its text.`);
+		n !== this.hasAttribute("data-contrast-warning") && this.toggleAttribute("data-contrast-warning", n), n && e.emitWarning(`the custom colour has less than ${it}:1 contrast with its text.`);
 	}
 	handleSlot = (e) => {
-		let t = e.target, n = t.assignedNodes({ flatten: !0 });
-		t.name === "icon" ? this.slottedIcon = n.length > 0 : t.name === "tooltip" ? this.slottedTooltip = n.length > 0 : t.name === "empty" ? this.slottedEmpty = n.length > 0 : this.slottedText = n.map((e) => e.textContent ?? "").join("").trim();
+		let t = W(this), n = e.target, r = n.assignedNodes({ flatten: !0 });
+		n.name === "icon" ? t.isSlottedIcon = r.length > 0 : n.name === "tooltip" ? t.isSlottedTooltip = r.length > 0 : n.name === "empty" ? t.isSlottedEmpty = r.length > 0 : t.slottedText = r.map((e) => e.textContent ?? "").join("").trim();
 	};
 	get budget() {
-		let e = Number(this.renderBudget);
-		return Number.isFinite(e) && e > 0 ? e : 16;
+		let e = W(this), t = Number(e.renderBudget);
+		return Number.isFinite(t) && t > 0 ? t : 16;
 	}
 	get perf() {
-		let { renders: e, totalMs: t, lastMs: n, maxMs: r, overBudget: i, layoutReads: a } = this.stats;
+		let { renders: e, totalMs: t, lastMs: n, maxMs: r, overBudget: i, layoutReads: a } = W(this).stats;
 		return {
 			renders: e,
 			lastMs: n,
@@ -2808,156 +2768,164 @@ var Yt = class d extends g {
 		};
 	}
 	shouldUpdate(e) {
-		if (!this.paused) return this.heldChanges.clear(), !0;
-		for (let t of e.keys()) this.heldChanges.set(t, !0);
+		let t = W(this);
+		if (!t.paused) return t.heldChanges.clear(), !0;
+		for (let n of e.keys()) t.heldChanges.set(n, !0);
 		return !1;
 	}
 	update(e) {
-		M(this.activeClock, this.stats, this.budget, () => super.update(e), (e) => this.recordFault("update", e));
+		let t = W(this);
+		_e(t.activeClock, t.stats, this.budget, () => super.update(e), (e) => t.handleFault("update", e));
 	}
 	pause() {
-		this.paused = !0, this.setAttribute("paused", "");
+		let e = W(this);
+		e.paused = !0, this.setAttribute("paused", "");
 	}
 	resume() {
-		this.paused = !1, this.removeAttribute("paused"), this.requestUpdate();
+		let e = W(this);
+		e.paused = !1, this.removeAttribute("paused"), this.requestUpdate();
 	}
 	updateData(e) {
-		return N(this, d.properties, e, (e) => this.warn(e)), this.updateComplete;
+		let t = W(this);
+		return ve(this, Object.fromEntries(G(this).elementProperties), e, (e) => t.emitWarning(e)), this.updateComplete;
 	}
 	destroy() {
-		let e = !1;
+		let e = W(this), t = !1;
 		try {
-			e = this.matches(":focus-within");
+			t = this.matches(":focus-within");
 		} catch {
-			e = !1;
+			t = !1;
 		}
-		this.remove(), this.unbindObservers(), this.log.clear(), e && this.focusReturn?.focus();
+		this.remove(), this.closeObservers(), e.log.clear(), t && e.focusReturn?.focus();
 	}
-	static observerStats() {
-		return He();
-	}
-	static get referenceStates() {
-		return Ue;
-	}
-	bindObservers() {
-		this.unbindObservers(), this.lazyParts && !this.partsReady && (this.stopVisible = Ve(this, (e) => {
-			e && (this.partsReady = !0);
-		}), this.partsReady && this.unbindObservers()), (this.resizeMode === "observe" || this.resizeMode === "adapt") && (this.stopSize = Be(this, (e) => {
-			this.lastSize = e, this.compact = this.resizeMode === "adapt" && this.minSize > 0 && e.width < this.minSize;
+	syncObservers() {
+		let e = W(this);
+		this.closeObservers(), e.lazyParts && !e.isPartsReady && (e.stopVisible = Je(this, (t) => {
+			t && (e.isPartsReady = !0);
+		}), e.isPartsReady && this.closeObservers()), (e.resizeMode === "observe" || e.resizeMode === "adapt") && (e.stopSize = qe(this, (t) => {
+			e.lastSize = t, e.isCompact = e.resizeMode === "adapt" && e.minSize > 0 && t.width < e.minSize;
 		}));
 	}
-	unbindObservers() {
-		this.stopVisible?.(), this.stopVisible = void 0, this.stopSize?.(), this.stopSize = void 0;
+	closeObservers() {
+		let e = W(this);
+		e.stopVisible?.(), e.stopVisible = void 0, e.stopSize?.(), e.stopSize = void 0;
 	}
 	get health() {
-		return this.errorInfo ? "error" : this.loading || this.isAsync && this.asyncStatus === "loading" ? "loading" : this.isInvalid ? "invalid" : this.isAsync && this.asyncStatus === "error" ? "partial" : this.baseContent.display === "" && this.hasNoContent ? "empty" : "ready";
+		let e = W(this);
+		return e.errorInfo ? "error" : e.loading || e.isAsync && e.asyncStatus === "loading" ? "loading" : e.isInvalid ? "invalid" : e.isAsync && e.asyncStatus === "error" ? "partial" : e.baseContent.display === "" && e.hasNoContent ? "empty" : "ready";
 	}
+}, en = class extends $t {
 	get errorState() {
-		return this.errorInfo;
+		return W(this).errorInfo;
 	}
-	recordFault(e, t) {
-		this.pendingFault = {
+	handleFault(e, t) {
+		let n = W(this);
+		n.pendingFault = {
 			source: e,
 			error: t
-		}, queueMicrotask(() => this.flushFault());
+		}, queueMicrotask(() => this.emitFault());
 	}
-	flushFault() {
-		let e = this.pendingFault;
-		if (!e) return;
-		this.pendingFault = void 0, this.faultCount += 1;
-		let t = e.error instanceof Error ? e.error.message : String(e.error), n = this.errorInfo?.source === e.source && this.errorInfo.message === t;
-		this.errorInfo = {
-			source: e.source,
-			message: t,
-			count: this.faultCount
-		}, this.warn(`${e.source} fault: ${t}`), n || this.emit("error", {
-			source: e.source,
-			error: e.error,
+	emitFault() {
+		let e = W(this), t = e.pendingFault;
+		if (!t) return;
+		e.pendingFault = void 0, e.faultCount += 1;
+		let n = t.error instanceof Error ? t.error.message : String(t.error), r = e.errorInfo?.source === t.source && e.errorInfo.message === n;
+		e.errorInfo = {
+			source: t.source,
+			message: n,
+			count: e.faultCount
+		}, e.emitWarning(`${t.source} fault: ${n}`), r || e.emit("error", {
+			source: t.source,
+			error: t.error,
 			recoverable: !0
 		});
 	}
 	retry() {
-		let e = this.errorInfo !== void 0;
-		return this.errorInfo = void 0, this.pendingFault = void 0, this.faultCount = 0, this.requestUpdate(), e;
+		let e = W(this), t = e.errorInfo !== void 0;
+		return e.errorInfo = void 0, e.pendingFault = void 0, e.faultCount = 0, this.requestUpdate(), t;
 	}
 	registerFeature(e, t) {
-		this.features.set(e, {
+		let n = W(this);
+		n.features.set(e, {
 			loader: t,
 			state: "idle",
 			loads: 0
-		}), this.syncFeatures(), this.lazy || this.loadFeature(e);
+		}), this.syncFeatures(), n.lazy || this.loadFeature(e);
 	}
 	async loadFeature(e) {
-		let t = this.features.get(e);
+		let t = W(this).features.get(e);
 		return t ? t.state === "ready" || (t.promise ||= (t.state = "loading", t.loads += 1, this.syncFeatures(), Promise.resolve().then(() => t.loader()).then((e) => {
 			t.result = e, t.state = "ready";
 		}).catch((n) => {
-			t.state = "failed", t.promise = void 0, this.recordFault(`feature:${e}`, n);
+			t.state = "failed", t.promise = void 0, this.handleFault(`feature:${e}`, n);
 		}).finally(() => this.syncFeatures())), await t.promise, t.state === "ready") : !1;
 	}
 	get featureList() {
-		return [...this.features].map(([e, t]) => ({
+		return [...W(this).features].map(([e, t]) => ({
 			name: e,
 			state: t.state,
 			loads: t.loads
 		}));
 	}
 	syncFeatures() {
-		this.featureStates = Object.fromEntries([...this.features].map(([e, t]) => [e, t.state]));
+		let e = W(this);
+		e.featureStates = Object.fromEntries([...e.features].map(([e, t]) => [e, t.state]));
 	}
 	get eventLog() {
-		return this.log.entries;
+		return W(this).log.entries;
 	}
 	getState() {
-		let e = this.content;
+		let e = W(this), t = e.content;
 		return {
 			health: this.health,
-			display: e.display,
-			full: e.full,
-			value: this.value,
-			count: this.count,
-			text: this.text,
-			status: this.status,
-			variant: this.variant,
-			disabled: this.disabled,
-			dismissed: this.dismissed,
-			loading: this.loading,
-			paused: this.paused,
-			summarised: this.maxPoints > 0 && (e.count ?? 0) > this.maxPoints,
-			compact: this.compact,
-			partsReady: this.partsReady,
+			display: t.display,
+			full: t.full,
+			value: e.value,
+			count: e.count,
+			text: e.text,
+			status: e.status,
+			variant: e.variant,
+			disabled: e.disabled,
+			dismissed: e.dismissed,
+			loading: e.loading,
+			paused: e.paused,
+			summarised: e.maxPoints > 0 && (t.count ?? 0) > e.maxPoints,
+			compact: e.isCompact,
+			partsReady: e.isPartsReady,
 			connected: this.isConnected,
-			error: this.errorInfo,
+			error: e.errorInfo,
 			features: this.featureList,
 			perf: this.perf
 		};
 	}
 	diagnostics() {
+		let e = W(this);
 		return {
 			perf: this.perf,
-			events: this.log.entries,
-			warnings: this.diagnosticsOn ? this.warnings.entries : [],
+			events: e.log.entries,
+			warnings: e.diagnosticsOn ? e.warnings.entries : [],
 			state: this.getState()
 		};
 	}
+}, tn = class extends en {
 	get validItems() {
-		let e = Array.isArray(this.items) ? this.items : [], t = /* @__PURE__ */ new Set(), n = [];
-		return e.forEach((e, r) => {
-			if (typeof e != "object" || !e) {
-				this.warn(`invalid item at ${r} ignored.`);
+		let e = W(this), t = Array.isArray(this.items) ? this.items : [], n = /* @__PURE__ */ new Set(), r = [];
+		return t.forEach((t, i) => {
+			if (typeof t != "object" || !t) {
+				e.emitWarning(`invalid item at ${i} ignored.`);
 				return;
 			}
-			let i = e;
-			if (i.hidden === !0) return;
-			let a = String(i.key ?? r);
-			for (; t.has(a);) a = `${a}~`;
-			t.add(a), n.push({
-				item: i,
-				key: a
+			let a = t;
+			if (a.hidden === !0) return;
+			let o = String(a.key ?? i);
+			for (; n.has(o);) o = `${o}~`;
+			n.add(o), r.push({
+				item: a,
+				key: o
 			});
-		}), n;
+		}), r;
 	}
-	itemText(e) {
+	getItemText(e) {
 		let t = q(e.value);
 		return (typeof e.text == "string" ? e.text.trim() : "") || (t === void 0 ? "" : String(t));
 	}
@@ -2967,7 +2935,7 @@ var Yt = class d extends g {
 			let i = typeof t.label == "string" ? t.label.trim() : "", a = String(t.variant ?? "neutral");
 			return {
 				key: n,
-				name: i || this.itemText(t),
+				name: i || this.getItemText(t),
 				value: q(t.value),
 				position: r + 1,
 				size: e.length,
@@ -2977,172 +2945,418 @@ var Yt = class d extends g {
 		});
 	}
 	renderItems() {
-		let e = this.validItems, t = this.itemStates;
+		let e = W(this), t = this.validItems, r = this.itemStates;
 		return n`<span
       part="items"
       role="list"
-      aria-label=${i(this.label.trim() || void 0)}
-      >${a(t, (e) => e.key, (t, r) => {
-			let a = e[r].item, o = this.itemText(a);
+      aria-label=${h(e.label.trim() || void 0)}
+      >${te(r, (e) => e.key, (e, r) => {
+			let i = t[r].item, a = this.getItemText(i);
 			return n`<span
             part="item"
             role="listitem"
-            aria-posinset=${t.position}
-            aria-setsize=${t.size}
-            aria-label=${i(t.name === o ? void 0 : t.name)}
-            aria-disabled=${i(a.disabled ? "true" : void 0)}
-            aria-current=${i(a.selected ? "true" : void 0)}
-            data-key=${t.key}
-            data-variant=${t.variant}
-            ?data-selected=${a.selected === !0}
-            ?data-disabled=${a.disabled === !0}
-            >${o}</span
+            aria-posinset=${e.position}
+            aria-setsize=${e.size}
+            aria-label=${h(e.name === a ? void 0 : e.name)}
+            aria-disabled=${h(i.disabled ? "true" : void 0)}
+            aria-current=${h(i.selected ? "true" : void 0)}
+            data-key=${e.key}
+            data-variant=${e.variant}
+            ?data-selected=${i.selected === !0}
+            ?data-disabled=${i.disabled === !0}
+            >${a}</span
           >`;
 		})}</span
     >`;
 	}
 	render() {
+		let e = W(this);
 		try {
-			let e = this.renderView();
-			return this.lastGoodView = e, e;
-		} catch (e) {
-			return this.recordFault("render", e), this.lastGoodView ?? n`<span part="base" data-error role="status"
-          >${this.t("badgeError")}</span
+			let t = this.renderView();
+			return e.lastGoodView = t, t;
+		} catch (t) {
+			return e.handleFault("render", t), e.lastGoodView ?? n`<span part="base" data-error role="status"
+          >${e.i18n.message("badgeError")}</span
         >`;
 		}
 	}
 	renderStateMessage() {
-		let e = this.health, t = Object.entries(this.featureStates), i = [];
-		e === "loading" ? i.push(this.t("badgeLoading")) : e === "invalid" && !this.invalidContent.trim() ? i.push(this.t("badgeInvalid")) : e === "partial" ? i.push(this.t("badgePartial")) : e === "error" && i.push(this.t("badgeError"));
-		for (let [e, n] of t) n === "loading" && i.push(this.t("badgeFeatureLoading", { name: e })), n === "failed" && i.push(this.t("badgeFeatureFailed", { name: e }));
-		return i.length ? n`<span class="sr-only" part="state-message" role="status"
-          >${i.join(" ")}</span
+		let e = W(this), t = this.health, i = Object.entries(e.featureStates), a = [];
+		t === "loading" ? a.push(e.i18n.message("badgeLoading")) : t === "invalid" && !e.invalidContent.trim() ? a.push(e.i18n.message("badgeInvalid")) : t === "partial" ? a.push(e.i18n.message("badgePartial")) : t === "error" && a.push(e.i18n.message("badgeError"));
+		for (let [t, n] of i) n === "loading" && a.push(e.i18n.message("badgeFeatureLoading", { name: t })), n === "failed" && a.push(e.i18n.message("badgeFeatureFailed", { name: t }));
+		return a.length ? n`<span class="sr-only" part="state-message" role="status"
+          >${a.join(" ")}</span
         >` : r;
 	}
 	renderView() {
-		if (this.validItems.length > 0) return this.renderItems();
-		let e = this.statusName, t = e ? Y[e] : void 0, a = t?.tone ?? this.variant, o = this.customFill, s = Kt(this.size), c = y(this.size, B, void 0), l = this.visibleText, u = this.label.trim(), f = u !== "" && u.toLowerCase() !== l.toLowerCase(), ee = e !== void 0 && !f && l.toLowerCase() !== e, te = this.icon !== "" || this.slottedIcon, p = this.isEmpty, m = !this.lazyParts || this.partsReady, h = this.counterText, g = this.deltaInfo, _ = this.suffixText, v = this.isAsync && this.asyncStatus === "loading", b = this.content, x = this.value == null && b.display !== "" && `${b.full}${_}` !== b.display ? `${b.full}${_}` : void 0, S = this.slottedText || h || this.text.trim() || e || "", ne = Ke.test(S), C = [this.selected ? "selected" : "", this.disabled ? "disabled" : ""].filter(Boolean).join(", "), w = this.isControl, T = this.focusable, E = this.selfFocusable, D = this.live && h !== void 0, O = this.slottedTooltip && !T, k = T || O ? "tooltip" : void 0, re = this.details().join("; "), A = this.textAlternative, j = A === "hidden" ? "" : A === "visible" ? this.describe() : re, ie = [j ? "description" : "", E || O ? "tooltip" : ""].filter(Boolean).join(" ") || void 0, M = n`${f ? n`<span class="sr-only">${u}</span>` : r}
-      ${C ? n`<span class="sr-only">(${C}) </span>` : r}
-      ${ee && !f ? n`<span class="sr-only">${e}: </span>` : r}
-      ${t ? n`<span part="status" aria-hidden="true"
-              >${t.glyph}</span
-            >` : r}
-      <span part="icon" aria-hidden="true" ?hidden=${!te}
-        ><slot name="icon" @slotchange=${this.handleSlot}
-          >${this.iconGlyph}</slot
-        ></span
-      >
-      <span
-        part="label"
-        data-testid=${i(d.testHooks ? "war-badge-label" : void 0)}
-        aria-hidden=${i(f || D ? "true" : void 0)}
-        ><span part=${i(ne ? "count" : void 0)}
-          ><slot @slotchange=${this.handleSlot}
-            >${h ?? Ge(J(this.text.trim(), this.maxCharsValue) || e, this.pseudoLocale)}</slot
-          ></span
-        ></span
-      >${this.summarisedExact ? n`<span class="sr-only"> (${this.summarisedExact})</span>` : r}${_ && !this.compact ? n`<span part="suffix">${_}</span>` : r}${g && m && !this.compact ? n`<span part="delta" aria-hidden="true">${g.text}</span>` : r}
-      <span
-        part="dot"
-        aria-hidden="true"
-        ?hidden=${!p || this.slottedEmpty}
-      ></span>
-      <span part="empty" ?hidden=${!p || !this.slottedEmpty}
-        ><slot name="empty" @slotchange=${this.handleSlot}></slot
-      ></span>`, N = M;
-		return w && this.isLink ? N = n`<a
-        part="control"
-        href=${i(this.disabled ? void 0 : X(this.href))}
-        target=${i(this.target || void 0)}
-        rel=${i(this.rel || (this.target === "_blank" ? "noopener" : void 0))}
-        role=${i(this.disabled ? "link" : void 0)}
-        tabindex=${i(this.disabled ? -1 : void 0)}
-        aria-disabled=${i(this.disabled ? "true" : void 0)}
-        aria-describedby=${i(k)}
-        @click=${this.handleControlClick}
-        >${M}</a
-      >` : w && (N = n`<button
-        part="control"
-        type="button"
-        ?disabled=${this.disabled}
-        aria-describedby=${i(k)}
-        @click=${this.handleControlClick}
-      >
-        ${M}
-      </button>`), n`<span
-        part="base"
-        role=${i(this.live && !D ? "status" : E ? "group" : void 0)}
-        tabindex=${i(E ? "0" : void 0)}
-        aria-label=${i(E && this.accessibleName ? this.accessibleName : void 0)}
-        aria-describedby=${i(ie)}
-        title=${i(x ?? (l && !f && !T && !O ? l : void 0))}
-        aria-busy=${i(this.loading || v ? "true" : void 0)}
-        ?data-empty=${p}
-        ?data-selected=${this.selected}
-        ?data-loading=${this.loading || v}
-        ?data-error=${this.isAsync && this.asyncStatus === "error"}
-        ?data-dot=${this.dot}
-        data-trend=${i(g?.trend)}
-        ?data-interactive=${w || this.dismissible || T}
-        ?data-clickable=${w && !this.disabled}
-        ?data-disabled=${this.disabled}
-        @pointerenter=${this.handlePointerEnter}
-        @pointerleave=${this.handlePointerLeave}
-        @focus=${this.handleFocus}
-        @focusin=${this.handleFocus}
-        @blur=${this.handleBlur}
-        @focusout=${this.handleBlur}
-        @keydown=${this.handleKeydown}
-        data-variant=${a}
-        data-appearance=${this.appearance}
-        data-shape=${this.shape}
-        data-elevation=${this.elevation}
-        data-custom=${i(o?.kind)}
-        ?data-custom-size=${!c && s !== void 0}
-        ?data-ring=${this.ring || this.bordered}
-        ?data-bordered=${this.bordered}
-        ?data-pulse=${this.pulse && m}
-        ?data-compact=${this.compact}
-        data-testid=${i(d.testHooks ? "war-badge" : void 0)}
-      >
-        ${N} ${this.renderStateMessage()}
-        ${D ? n`<span class="sr-only" role="status">${this.announced}</span>` : r}
-        ${this.dismissible ? n`<button
-                part="dismiss"
-                type="button"
-                aria-label=${this.dismissLabel.trim() || "Dismiss"}
-                aria-describedby=${i(w ? void 0 : k)}
-                ?disabled=${this.disabled}
-                @click=${this.handleDismissClick}
-              >
-                <span aria-hidden="true">✕</span>
-              </button>` : r}
-        <span
-          part=${O ? "tooltip" : "tooltip-slot"}
-          id=${i(O ? "tooltip" : void 0)}
-          role=${i(O ? "tooltip" : void 0)}
-          ?hidden=${!O}
-          ><slot name="tooltip" @slotchange=${this.handleSlot}></slot
-        ></span>
-        ${T ? n`<span
-                id="tooltip"
-                part="tooltip"
-                role="tooltip"
-                ?hidden=${!this.tooltipOpen}
-                ><span part="tooltip-content">${this.tooltip}</span></span
-              >` : r}
-      </span>
-      ${j ? n`<span
-              id="description"
-              part="description"
-              ?data-visible=${A === "visible"}
-              ?hidden=${A !== "visible"}
-              >${j}</span
-            >` : r}
-      <span part="announcer" aria-live="polite" aria-atomic="true"
-        >${this.announcement}</span
-      >`;
+		let e = W(this);
+		return this.validItems.length > 0 ? this.renderItems() : Vt(e, Ot(e), G(this).testHooks, this.renderStateMessage());
+	}
+}, nn = class extends tn {
+	static properties = {
+		variant: { reflect: !0 },
+		size: { reflect: !0 },
+		appearance: { reflect: !0 },
+		shape: { reflect: !0 },
+		status: { reflect: !0 },
+		pulse: {
+			type: Boolean,
+			reflect: !0
+		},
+		pulseCount: {
+			type: Number,
+			attribute: "pulse-count",
+			reflect: !0
+		},
+		ring: {
+			type: Boolean,
+			reflect: !0
+		},
+		ringColor: {
+			attribute: "ring-color",
+			reflect: !0
+		},
+		color: { reflect: !0 },
+		foreground: { reflect: !0 },
+		elevation: {
+			type: Number,
+			reflect: !0
+		},
+		icon: { reflect: !0 },
+		text: { reflect: !0 },
+		ribbon: { reflect: !0 },
+		ribbonStyle: {
+			attribute: "ribbon-style",
+			reflect: !0
+		},
+		placement: { reflect: !0 },
+		overlap: { reflect: !0 },
+		standalone: {
+			type: Boolean,
+			reflect: !0
+		},
+		host: { reflect: !0 },
+		bordered: {
+			type: Boolean,
+			reflect: !0
+		},
+		inline: {
+			type: Boolean,
+			reflect: !0
+		},
+		offsetX: {
+			attribute: "offset-x",
+			reflect: !0
+		},
+		offsetY: {
+			attribute: "offset-y",
+			reflect: !0
+		},
+		autoFlip: {
+			type: Boolean,
+			attribute: "auto-flip",
+			reflect: !0
+		},
+		secondary: {
+			type: Boolean,
+			reflect: !0
+		},
+		zIndex: {
+			type: Number,
+			attribute: "z-index",
+			reflect: !0
+		},
+		clip: {
+			type: Boolean,
+			reflect: !0
+		},
+		fixed: { reflect: !0 },
+		label: { reflect: !0 },
+		live: {
+			type: Boolean,
+			reflect: !0
+		},
+		theme: { reflect: !0 },
+		density: { reflect: !0 },
+		selected: {
+			type: Boolean,
+			reflect: !0
+		},
+		loading: {
+			type: Boolean,
+			reflect: !0
+		},
+		href: { reflect: !0 },
+		target: { reflect: !0 },
+		rel: { reflect: !0 },
+		clickable: {
+			type: Boolean,
+			reflect: !0
+		},
+		disabled: {
+			type: Boolean,
+			reflect: !0
+		}
+	};
+	constructor() {
+		super(), this.variant = "neutral", this.size = "md", this.appearance = "filled", this.shape = "pill", this.pulse = !1, this.pulseCount = 3, this.ring = !1, this.elevation = 0, this.icon = "", this.text = "", this.ribbonStyle = "ribbon", this.overlap = "rectangular", this.standalone = !1, this.host = "interactive", this.bordered = !1, this.inline = !1, this.autoFlip = !1, this.secondary = !1, this.clip = !1, this.label = "", this.live = !1, this.clickable = !1, this.disabled = !1, this.selected = !1, this.loading = !1;
+	}
+}, rn = class extends nn {
+	static properties = {
+		dismissible: {
+			type: Boolean,
+			reflect: !0
+		},
+		dismissed: {
+			type: Boolean,
+			reflect: !0
+		},
+		dismissLabel: {
+			attribute: "dismiss-label",
+			reflect: !0
+		},
+		value: {
+			type: Number,
+			reflect: !0
+		},
+		max: {
+			type: Number,
+			reflect: !0
+		},
+		count: { reflect: !1 },
+		dot: {
+			type: Boolean,
+			reflect: !0
+		},
+		showZero: {
+			type: Boolean,
+			attribute: "show-zero",
+			reflect: !0
+		},
+		format: { reflect: !0 },
+		locale: { reflect: !1 },
+		numberingSystem: {
+			attribute: "numbering-system",
+			reflect: !1
+		},
+		currency: { reflect: !1 },
+		unit: { reflect: !1 },
+		unitSystem: {
+			attribute: "unit-system",
+			reflect: !1
+		},
+		date: { reflect: !1 },
+		relativeDate: {
+			type: Boolean,
+			attribute: "relative-date",
+			reflect: !1
+		},
+		calendar: { reflect: !1 },
+		timeZone: {
+			attribute: "time-zone",
+			reflect: !1
+		},
+		bidi: { reflect: !1 },
+		isolate: {
+			attribute: "isolate",
+			converter: { fromAttribute: (e) => e !== null && e !== "false" }
+		},
+		abbreviate: {
+			type: Boolean,
+			reflect: !1
+		},
+		pseudoLocale: {
+			attribute: "pseudo-locale",
+			reflect: !1
+		},
+		writingMode: {
+			attribute: "writing-mode",
+			reflect: !1
+		},
+		lineHeight: {
+			type: Number,
+			attribute: "line-height",
+			reflect: !1
+		},
+		messages: { attribute: !1 },
+		items: { attribute: !1 },
+		numberFormat: { attribute: !1 },
+		dateFormat: { attribute: !1 },
+		collator: { attribute: !1 },
+		pluralRules: { attribute: !1 },
+		messageFormat: { attribute: !1 },
+		animateChanges: {
+			type: Boolean,
+			attribute: "animate",
+			reflect: !0
+		},
+		hideWhenEmpty: {
+			attribute: "hide-when-empty",
+			converter: { fromAttribute: (e) => e !== null && e !== "false" }
+		},
+		maxChars: {
+			type: Number,
+			attribute: "max-chars"
+		},
+		suffix: { reflect: !1 },
+		delta: { reflect: !1 },
+		fallback: { reflect: !1 },
+		asyncStatus: { state: !0 },
+		resolved: { state: !0 },
+		hideZero: {
+			type: Boolean,
+			attribute: "hide-zero",
+			reflect: !0
+		}
+	};
+	constructor() {
+		super(), this.dismissible = !1, this.dismissed = !1, this.dismissLabel = "Dismiss", this.max = 99, this.showZero = !1, this.dot = !1, this.format = "cap", this.numberingSystem = "", this.currency = "", this.unit = "", this.unitSystem = "", this.relativeDate = !1, this.calendar = "", this.timeZone = "", this.bidi = "auto", this.isolate = !0, this.abbreviate = !1, this.pseudoLocale = "off", this.writingMode = "horizontal-tb", this.lineHeight = 0, this.animateChanges = !1, this.hideWhenEmpty = !1, this.maxChars = 12, this.fallback = "–", this.asyncStatus = "idle", this.hideZero = !1;
+	}
+}, an = class extends rn {
+	static properties = {
+		clearOn: {
+			attribute: "clear-on",
+			reflect: !0
+		},
+		tooltip: { reflect: !0 },
+		tooltipDelay: {
+			type: Number,
+			attribute: "tooltip-delay",
+			reflect: !0
+		},
+		aggregate: { reflect: !0 },
+		column: { reflect: !0 },
+		persistKey: {
+			attribute: "persist-key",
+			reflect: !0
+		},
+		announced: { state: !0 },
+		showOnFocus: {
+			type: Boolean,
+			attribute: "show-on-focus",
+			reflect: !0
+		},
+		textAlternative: {
+			attribute: "text-alternative",
+			reflect: !0
+		},
+		announce: {
+			type: Boolean,
+			reflect: !0
+		},
+		announceLevel: {
+			attribute: "announce-level",
+			reflect: !0
+		},
+		motion: { reflect: !0 },
+		touchTargets: {
+			type: Boolean,
+			attribute: "touch-targets",
+			reflect: !0
+		},
+		forcedPreview: {
+			type: Boolean,
+			attribute: "forced-preview",
+			reflect: !0
+		},
+		changeSummary: { state: !0 },
+		announcement: { state: !0 },
+		isTooltipOpen: { state: !0 },
+		slottedText: { state: !0 },
+		isSlottedIcon: { state: !0 },
+		isSlottedTooltip: { state: !0 },
+		isSlottedEmpty: { state: !0 },
+		renderBudget: {
+			type: Number,
+			attribute: "render-budget"
+		},
+		maxPoints: {
+			type: Number,
+			attribute: "max-points",
+			reflect: !0
+		},
+		sampling: { reflect: !0 },
+		paused: {
+			type: Boolean,
+			reflect: !0
+		},
+		lazy: {
+			type: Boolean,
+			reflect: !0
+		},
+		lazyParts: {
+			type: Boolean,
+			attribute: "lazy-parts",
+			reflect: !0
+		},
+		resizeMode: {
+			attribute: "resize-mode",
+			reflect: !0
+		},
+		minSize: {
+			type: Number,
+			attribute: "min-size",
+			reflect: !0
+		},
+		fixedLocale: {
+			attribute: "fixed-locale",
+			reflect: !0
+		},
+		emptyText: { attribute: "empty-text" },
+		invalidContent: { attribute: "invalid-content" },
+		clock: { attribute: !1 },
+		formatter: { attribute: !1 },
+		focusReturn: { attribute: !1 },
+		errorInfo: { state: !0 },
+		isCompact: { state: !0 },
+		isPartsReady: { state: !0 },
+		featureStates: { state: !0 }
+	};
+	constructor() {
+		super(), this.clearOn = "none", this.tooltipDelay = 300, this.announced = "", this.tooltip = "", this.showOnFocus = !0, this.textAlternative = "sr", this.announce = !1, this.announceLevel = "concise", this.motion = "auto", this.touchTargets = !1, this.forcedPreview = !1, this.changeSummary = "", this.announcement = "", this.isTooltipOpen = !1, this.slottedText = "", this.isSlottedIcon = !1, this.isSlottedTooltip = !1, this.isSlottedEmpty = !1, this.renderBudget = 16, this.maxPoints = 0, this.sampling = "cap", this.paused = !1, this.lazy = !0, this.lazyParts = !1, this.resizeMode = "none", this.minSize = 0, this.emptyText = "", this.invalidContent = "", this.isCompact = !1, this.isPartsReady = !1, this.featureStates = {};
 	}
 };
-h("badge", Yt);
-export { D as A, N as C, k as D, ie as E, M as O, A as S, O as T, _e as _, $ as a, oe as b, we as c, ve as d, he as f, ye as g, be as h, Rt as i, ae as j, E as k, L as l, ge as m, Yt as n, Vt as o, Ce as p, Wt as r, Oe as s, K as t, De as u, P as v, j as w, re as x, F as y };
+// packages/components/dist/components/badge/war-badge.js
+p("badge", "en", m);
+var on = class extends an {
+	static development = !1;
+	static testHooks = !0;
+	static diagnosticsEnabled = !1;
+	static features = ee({
+		aggregate: {
+			props: { aggregate: void 0 },
+			load: () => import("./warui-aggregate.mjs")
+		},
+		clear: {
+			props: { clearOn: "none" },
+			load: () => import("./warui-clear.mjs")
+		},
+		flip: {
+			props: { autoFlip: !1 },
+			load: () => import("./warui-flip.mjs")
+		}
+	});
+	static styles = [
+		l.styles,
+		xe,
+		Ce,
+		we
+	];
+	constructor() {
+		super();
+		let e = W(this);
+		try {
+			e.internals = this.attachInternals();
+		} catch {
+			e.internals = void 0;
+		}
+	}
+	static observerStats() {
+		return Ye();
+	}
+	static get referenceStates() {
+		return Xe;
+	}
+};
+c("badge", on);
+export { ue as A, ve as C, fe as D, ge as E, _e as O, me as S, de as T, k as _, xt as a, be as b, P as c, Ae as d, E as f, A as g, j as h, Y as i, ye as j, le as k, F as l, D as m, Pt as n, H as o, N as p, wt as r, Fe as s, on as t, Pe as u, w as v, he as w, pe as x, T as y };
