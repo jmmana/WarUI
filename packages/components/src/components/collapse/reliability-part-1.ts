@@ -69,8 +69,44 @@ export const accuracyNotes: Record<WarCollapseLimitMethod, string> = {
 };
 
 
+type LimitBase = { total: number; method: WarCollapseLimitMethod; accuracy: string };
+
+/** Returns the window of `max` entries starting at `start`. */
+function getWindowItems<T>(list: readonly T[], max: number, start: number, base: LimitBase): WarCollapseLimited<T> {
+  const total = list.length;
+  const from = Math.min(
+    Math.max(Math.floor(Number.isFinite(start) ? start : 0), 0),
+    total - max,
+  );
+  const items = list.slice(from, from + max);
+  return { ...base, items, shown: items.length, hidden: total - items.length, summarized: false };
+}
+
+/** Returns `max` evenly spaced entries, always keeping the first and last. */
+function getSampleItems<T>(list: readonly T[], max: number, base: LimitBase): WarCollapseLimited<T> {
+  const total = list.length;
+  const items: T[] = [];
+  for (let at = 0; at < max; at += 1) {
+    const index = max === 1 ? 0 : Math.round((at * (total - 1)) / (max - 1));
+    items.push(list[index] as T);
+  }
+  return { ...base, items, shown: items.length, hidden: total - items.length, summarized: true };
+}
+
+/** Returns one bucket per range of entries with the count of each. */
+function getBucketItems<T>(list: readonly T[], max: number, base: LimitBase): WarCollapseLimited<T> {
+  const total = list.length;
+  const size = Math.ceil(total / max);
+  const items: WarCollapseAggregate[] = [];
+  for (let from = 0; from < total; from += size) {
+    const to = Math.min(from + size, total) - 1;
+    items.push({ aggregate: true, from, to, count: to - from + 1 });
+  }
+  return { ...base, items, shown: items.length, hidden: total - items.length, summarized: true };
+}
+
 /** Reduces a long list to at most `maxPoints` entries and reports what is hidden. Never mutates its input. */
-export function limitItems<T>(
+export function resolveLimitedItems<T>(
   data: readonly T[] | null | undefined,
   {
     maxPoints = 100,
@@ -91,56 +127,14 @@ export function limitItems<T>(
     method === 'sampling' || method === 'aggregate' ? method : 'windowing';
   const base = { total, method: chosen, accuracy: accuracyNotes[chosen] };
   if (total <= max) {
-    return {
-      ...base,
-      items: [...list],
-      shown: total,
-      hidden: 0,
-      summarized: false,
-    };
+    return { ...base, items: [...list], shown: total, hidden: 0, summarized: false };
   }
-  if (chosen === 'windowing') {
-    const from = Math.min(
-      Math.max(Math.floor(Number.isFinite(start) ? start : 0), 0),
-      total - max,
-    );
-    const items = list.slice(from, from + max);
-    return {
-      ...base,
-      items,
-      shown: items.length,
-      hidden: total - items.length,
-      summarized: false,
-    };
-  }
-  if (chosen === 'sampling') {
-    const items: T[] = [];
-    for (let at = 0; at < max; at += 1) {
-      const index = max === 1 ? 0 : Math.round((at * (total - 1)) / (max - 1));
-      items.push(list[index] as T);
-    }
-    return {
-      ...base,
-      items,
-      shown: items.length,
-      hidden: total - items.length,
-      summarized: true,
-    };
-  }
-  const size = Math.ceil(total / max);
-  const items: WarCollapseAggregate[] = [];
-  for (let from = 0; from < total; from += size) {
-    const to = Math.min(from + size, total) - 1;
-    items.push({ aggregate: true, from, to, count: to - from + 1 });
-  }
-  return {
-    ...base,
-    items,
-    shown: items.length,
-    hidden: total - items.length,
-    summarized: true,
-  };
+  if (chosen === 'windowing') return getWindowItems(list, max, start, base);
+  if (chosen === 'sampling') return getSampleItems(list, max, base);
+  return getBucketItems(list, max, base);
 }
+
+export { resolveLimitedItems as limitItems };
 
 
 // ----------------------------------------------------------- incremental feed

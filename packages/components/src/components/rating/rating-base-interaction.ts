@@ -111,6 +111,7 @@ export abstract class RatingBaseInteraction extends RatingBaseApi {
   }
 
 
+  /** Returns the spoken text for a rating value. @exception default-path */
   private valueText(value: number, max: number): string {
     const host = getRatingHost(this);
     const custom = value > 0 ? this.customLabel(value, max) : '';
