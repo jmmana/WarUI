@@ -4,6 +4,7 @@ import { PasswordInputBaseEditing } from './password-input-base-editing.js';
 
 /** Copy blocking, status and lock messages of the password input. */
 export abstract class PasswordInputBaseStatus extends PasswordInputBaseEditing {
+  /** Blocks copy, cut and drag of the password while it is hidden. @exception default-path */
   private readonly blockCopy = (event: Event): void => {
     const host = getPasswordInputHost(this);
     if (this.type === 'password' && !host.allowCopy) event.preventDefault();
@@ -21,6 +22,7 @@ export abstract class PasswordInputBaseStatus extends PasswordInputBaseEditing {
   };
 
 
+  /** Builds the view object that the rules and strength parts render from. @exception default-path */
   private view(): PasswordView {
     const host = getPasswordInputHost(this);
     return {
@@ -31,6 +33,7 @@ export abstract class PasswordInputBaseStatus extends PasswordInputBaseEditing {
   }
 
 
+  /** Builds the status message shown below the input. @exception default-path */
   private status() {
     const host = getPasswordInputHost(this);
     const parts: string[] = [];
@@ -49,6 +52,7 @@ export abstract class PasswordInputBaseStatus extends PasswordInputBaseEditing {
   }
 
 
+  /** Returns the message that explains why the input is locked. @exception default-path */
   private lockMessage(): string {
     const host = getPasswordInputHost(this);
     if (host.waiting > 0)
