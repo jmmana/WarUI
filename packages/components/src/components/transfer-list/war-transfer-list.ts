@@ -141,6 +141,10 @@ import { moveGroup, getSinglePointerAlternatives, getTypeAheadBuffer, selectRang
 import { getIcon, getIconSlot, getButtonDefinitions } from './transfer-render-parts.js';
 import { renderBody } from './transfer-render-body.js';
 import { renderItem } from './transfer-render-item.js';
+import { handleScroll, getRowHeight, measureItem, resetMeasurementCache, getRowWindow, renderRows, scrollToIndex, scrollToKey } from './transfer-scroll.js';
+import { emitPerf, getPerfSnapshot } from './transfer-perf.js';
+import { getServerFilter, abortPending, applyPage, applyFinish, reload, retry, loadMore, setPage, getSelectionDescriptor } from './transfer-load-actions.js';
+import { loadItems } from './transfer-load-items.js';
 let sharedDrag: SharedDrag | undefined;
 
 /**
@@ -1851,132 +1855,23 @@ export class WarTransferList extends TransferDataLoadingProps {
   // ---- large data ------------------------------------------------------------
 
   private scrollTopInternal = new Map<string, number>();
-  #scrolling = false;
-  #scrollTimer: ReturnType<typeof setTimeout> | undefined;
-  #heights: TransferCache<number> | undefined;
+  private scrolling = false;
+  private scrollTimer: ReturnType<typeof setTimeout> | undefined;
+  private heights: TransferCache<number> | undefined;
   /** Rows currently mounted in a pane (for tests and instrumentation). */
   mountedCount(side = 'source'): number {
     return this.renderRoot.querySelectorAll(`[data-side="${side}"] .item`)
       .length;
   }
   get isScrolling(): boolean {
-    return this.#scrolling;
-  }
-  #onScroll(side: string, ul: HTMLElement): void {
-    this.scrollTopInternal.set(side, ul.scrollTop);
-    if (!this.#scrolling) {
-      this.#scrolling = true;
-      this.onScrollStateChange?.(true);
-    }
-    clearTimeout(this.#scrollTimer);
-    this.#scrollTimer = setTimeout(() => {
-      this.#scrolling = false;
-      this.onScrollStateChange?.(false);
-      this.requestUpdate();
-    }, this.scrollDebounceMs);
-    if (this.loadMode === 'infinite' && side === 'source') {
-      const h =
-        this.itemHeight === 'dynamic'
-          ? this.estimatedItemHeight
-          : this.itemHeight;
-      const total = getVisibleEntries(getWarTransferListHost(this), side).length * h;
-      if (ul.scrollTop + this.listHeight >= total - this.loadThreshold * h)
-        void this.loadMore();
-    }
-    this.requestUpdate();
-  }
-  #rowHeight(e: TransferEntry): number {
-    if (this.itemHeight !== 'dynamic') return this.itemHeight;
-    this.#heights ??= new TransferCache<number>(
-      this.measurementCacheLimit,
-      this.evictionPolicy,
-    );
-    return (
-      this.#heights.get(e.canon) ??
-      this.getItemHeight?.(e.item) ??
-      this.estimatedItemHeight
-    );
+    return this.scrolling;
   }
   /** Records a measured row height (dynamic mode). */
   measureItem(key: TransferKey, height: number): void {
-    this.#heights ??= new TransferCache<number>(
-      this.measurementCacheLimit,
-      this.evictionPolicy,
-    );
-    if (this.#heights.get(getCanonKey(getWarTransferListHost(this), key)) === height) return;
-    this.#heights.set(getCanonKey(getWarTransferListHost(this), key), height);
-    this.onItemMeasured?.({ key, height });
-    this.requestUpdate();
+    return measureItem(getWarTransferListHost(this), key, height);
   }
   resetMeasurementCache(): void {
-    this.#heights?.clear();
-    this.requestUpdate();
-  }
-  #windowOf(
-    side: string,
-    list: TransferEntry[],
-  ): { start: number; end: number; before: number; after: number } {
-    const top = this.scrollTopInternal.get(side) ?? 0;
-    if (this.itemHeight === 'dynamic')
-      return transferDynamicWindow(
-        list.map((e) => this.#rowHeight(e)),
-        this.overscan,
-        top,
-        this.listHeight,
-      );
-    return transferWindow(
-      list.length,
-      this.itemHeight,
-      this.overscan,
-      top,
-      this.listHeight,
-    );
-  }
-  #renderRows(
-    side: string,
-    list: TransferEntry[],
-  ): WarTransferListTemplateResult {
-    const t0 = this.perfOverlay || this.onPerfSample ? performance.now() : 0;
-    let result: WarTransferListTemplateResult;
-    if (this.#loading && this.skeleton && list.length === 0) {
-      const n = this.skeletonCount;
-      result = html`${Array.from({ length: n }, (_, i) => html`<li class="skeleton" part="skeleton" role="presentation" aria-hidden="true">${this.renderSkeleton ? this.renderSkeleton(i) : ''}</li>`)}`;
-    } else if (!this.virtualization) {
-      result = html`${repeat(
-        list,
-        (e) => e.canon as PropertyKey,
-        (e, i) => renderItem(getWarTransferListHost(this), side, e, i),
-      )}`;
-    } else {
-      const w = this.#windowOf(side, list);
-      const dynamic = this.itemHeight === 'dynamic';
-      const slice = list.slice(w.start, w.end);
-      result = html`<li
-          class="spacer"
-          role="presentation"
-          style=${cssomStyle({ height: `${w.before}px` })}
-        ></li>
-        ${repeat(
-          slice,
-          (e) => e.canon as PropertyKey,
-          (e, i) =>
-            this.#scrolling && this.scrollingPlaceholder
-              ? html`<li
-                  class="item placeholder"
-                  role="presentation"
-                  data-index=${w.start + i}
-                ></li>`
-              : renderItem(getWarTransferListHost(this), side, e, w.start + i),
-        )}
-        <li
-          class="spacer"
-          role="presentation"
-          style=${cssomStyle({ height: `${w.after}px` })}
-        ></li>
-        ${dynamic ? nothing : nothing}`;
-    }
-    if (t0) this.perf('render', performance.now() - t0, list.length);
-    return result;
+    return resetMeasurementCache(getWarTransferListHost(this));
   }
   /** Scrolls a pane so the row at an index is mounted and aligned. */
   async scrollToIndex(
@@ -1984,252 +1879,67 @@ export class WarTransferList extends TransferDataLoadingProps {
     side = 'source',
     align: 'start' | 'center' | 'end' = this.scrollAlign,
   ): Promise<void> {
-    const list = getVisibleEntries(getWarTransferListHost(this), side);
-    const i = Math.max(0, Math.min(list.length - 1, index));
-    const h =
-      this.itemHeight === 'dynamic'
-        ? this.estimatedItemHeight
-        : this.itemHeight;
-    const top =
-      align === 'start'
-        ? i * h
-        : align === 'end'
-          ? (i + 1) * h - this.listHeight
-          : i * h - (this.listHeight - h) / 2;
-    const max = Math.max(0, list.length * h - this.listHeight);
-    const value = Math.max(0, Math.min(max, top));
-    this.scrollTopInternal.set(side, value);
-    this.requestUpdate();
-    await this.updateComplete;
-    const ul = this.renderRoot.querySelector<HTMLElement>(
-      `[data-side="${side}"] .list`,
-    );
-    if (ul) ul.scrollTop = value;
+    return scrollToIndex(getWarTransferListHost(this), index, side, align);
   }
   async scrollToKey(
     key: TransferKey,
     side = 'source',
     align: 'start' | 'center' | 'end' = this.scrollAlign,
   ): Promise<boolean> {
-    const i = getVisibleEntries(getWarTransferListHost(this), side).findIndex((e) => e.canon === getCanonKey(getWarTransferListHost(this), key));
-    if (i < 0) return false;
-    await this.scrollToIndex(i, side, align);
-    return true;
+    return scrollToKey(getWarTransferListHost(this), key, side, align);
   }
-  #perfLog: Array<Record<string, unknown>> = [];
-  #perfN = 0;
-  private perf(type: string, ms: number, count: number): void {
-    if (!this.perfOverlay && !this.onPerfSample) return;
-    if (
-      ++this.#perfN %
-        Math.max(1, Math.round(1 / Math.max(0.0001, this.perfSampleRate))) !==
-      0
-    )
-      return;
-    const sample = {
-      type,
-      ms,
-      count,
-      mounted: this.mountedCount('source'),
-      ts: Date.now(),
-    };
-    this.#perfLog.push(sample);
-    if (this.#perfLog.length > 100) this.#perfLog.shift();
-    this.onPerfSample?.(sample);
-  }
+  private perfLog: Array<Record<string, unknown>> = [];
+  private perfN = 0;
   /** The recorded render, filter and transfer samples. */
   getPerfSnapshot(): {
     samples: Array<Record<string, unknown>>;
     enabled: boolean;
   } {
-    return {
-      samples: [...this.#perfLog],
-      enabled: this.perfOverlay || Boolean(this.onPerfSample),
-    };
+    return getPerfSnapshot(getWarTransferListHost(this));
   }
 
   // ---- async data ----------------------------------------------------------------
 
-  #loading = false;
-  #loadError: unknown;
-  #requestId = 0;
-  #abort: AbortController | undefined;
+  private loadingInternal = false;
+  private loadError: unknown;
+  private requestId = 0;
+  private abort: AbortController | undefined;
   private loadedPage = 0;
-  #pages: TransferCache<readonly unknown[]> | undefined;
-  #lastParams: TransferLoadRequest | undefined;
-  #total: number | undefined;
-  #loadTimer: ReturnType<typeof setTimeout> | undefined;
-  #delayed = false;
+  private pages: TransferCache<readonly unknown[]> | undefined;
+  private lastParams: TransferLoadRequest | undefined;
+  private total: number | undefined;
+  private loadTimer: ReturnType<typeof setTimeout> | undefined;
+  private delayed = false;
   private excluded = new Set<unknown>();
   private allMatching = false;
-  #serverTimer: ReturnType<typeof setTimeout> | undefined;
+  private serverTimer: ReturnType<typeof setTimeout> | undefined;
   get totalCount(): number | undefined {
-    return this.#total;
-  }
-  private serverFilter(q: string): void {
-    clearTimeout(this.#serverTimer);
-    if (q.length > 0 && q.length < this.minFilterLength) return;
-    const wait = this.filterDebounceMs ?? 0;
-    const go = (): void => void this.load('filter');
-    if (wait > 0) this.#serverTimer = setTimeout(go, wait);
-    else go();
+    return this.total;
   }
   /** Aborts the request in flight, if any. */
   abortPending(): void {
-    if (this.#abort) {
-      this.#abort.abort();
-      emitTransferEvent(getWarTransferListHost(this), 'loadabort', 'onLoadAbort', { requestId: this.#requestId });
-      this.#abort = undefined;
-      this.#loading = false;
-    }
-  }
-  private async load(
-    kind: 'initial' | 'page' | 'filter' | 'more' | 'retry',
-    attempt = 1,
-  ): Promise<void> {
-    const ds = this.dataSource;
-    if (!ds) return;
-    const filter = getSideFilter(getWarTransferListHost(this), 'source').trim();
-    const limit = this.loadMode === 'paged' ? this.pageSize : this.batchSize;
-    const page = this.loadMode === 'paged' ? this.page : 1;
-    const params: TransferLoadRequest =
-      kind === 'retry' && this.#lastParams
-        ? this.#lastParams
-        : {
-            signal: new AbortController().signal,
-            offset: kind === 'more' ? this.items.length : (page - 1) * limit,
-            limit,
-            page,
-            filter,
-            requestId: 0,
-          };
-    if (
-      this.loadMode === 'paged' &&
-      kind !== 'filter' &&
-      this.#pages?.has(page) &&
-      kind !== 'retry'
-    ) {
-      this.#applyPage(page, this.#pages.get(page) ?? []);
-      return;
-    }
-    if (this.#abort && (kind !== 'filter' || this.cancelOnFilterChange)) {
-      this.#abort.abort();
-      emitTransferEvent(getWarTransferListHost(this), 'loadabort', 'onLoadAbort', { requestId: this.#requestId });
-    }
-    const ctl = new AbortController();
-    this.#abort = ctl;
-    const id = ++this.#requestId;
-    const req = { ...params, signal: ctl.signal, requestId: id };
-    this.#lastParams = req;
-    this.#loading = true;
-    this.#loadError = undefined;
-    this.#delayed = false;
-    clearTimeout(this.#loadTimer);
-    this.#loadTimer = setTimeout(() => {
-      this.#delayed = true;
-      this.requestUpdate();
-    }, this.loadingDelay);
-    emitTransferEvent(getWarTransferListHost(this), 'loadstart', 'onLoadStart', { requestId: id, kind });
-    this.requestUpdate();
-    try {
-      const r = await ds(req);
-      if (ctl.signal.aborted || id !== this.#requestId) return;
-      const items = Array.isArray(r)
-        ? (r as readonly unknown[])
-        : (r as { items: readonly unknown[] }).items;
-      const meta = Array.isArray(r)
-        ? {}
-        : (r as { total?: number; hasMore?: boolean });
-      this.#total = meta.total ?? this.#total;
-      if (this.loadMode === 'paged') {
-        this.#pages ??= new TransferCache(
-          this.maxCachedPages,
-          this.evictionPolicy,
-          (k, v) => this.onEvict?.({ page: k, items: v }),
-        );
-        this.#pages.set(req.page, items);
-        this.#applyPage(req.page, items);
-        if (this.prefetchAdjacentPages)
-          for (const n of [req.page - 1, req.page + 1])
-            if (n >= 1 && !this.#pages.has(n))
-              void ds({
-                ...req,
-                page: n,
-                offset: (n - 1) * limit,
-                requestId: ++this.#requestId,
-              }).then(
-                (x) =>
-                  this.#pages?.set(
-                    n,
-                    Array.isArray(x)
-                      ? (x as readonly unknown[])
-                      : (x as { items: readonly unknown[] }).items,
-                  ),
-                () => undefined,
-              );
-      } else {
-        this.items = kind === 'more' ? [...this.items, ...items] : items;
-        this.hasMore =
-          meta.hasMore ??
-          (this.#total !== undefined
-            ? this.items.length < this.#total
-            : items.length >= limit);
-      }
-      this.#finish(id, kind, items.length);
-    } catch (error) {
-      if (ctl.signal.aborted || id !== this.#requestId) return;
-      this.#loadError = error;
-      emitTransferEvent(getWarTransferListHost(this), 'loaderror', 'onLoadError', {
-        error,
-        params: {
-          offset: req.offset,
-          limit: req.limit,
-          page: req.page,
-          filter: req.filter,
-        },
-        attempt,
-      });
-      this.#finish(id, kind, 0, true);
-      if (this.retryPolicy === 'auto' && attempt <= this.maxRetries)
-        void this.load('retry', attempt + 1);
-    }
-  }
-  #applyPage(page: number, items: readonly unknown[]): void {
-    this.loadedPage = page;
-    this.items = items;
-  }
-  #finish(id: number, kind: string, count: number, failed = false): void {
-    clearTimeout(this.#loadTimer);
-    this.#loading = false;
-    this.#delayed = false;
-    emitTransferEvent(getWarTransferListHost(this), 'loadend', 'onLoadEnd', { requestId: id, kind, count, failed });
-    this.requestUpdate();
+    return abortPending(getWarTransferListHost(this));
   }
   /** Reloads the data from the first request. */
   reload(): Promise<void> {
-    this.#pages?.clear();
-    return this.load('initial');
+    return reload(getWarTransferListHost(this));
   }
   /** Re-requests the failed request only. */
   retry(): Promise<void> {
-    return this.load('retry');
+    return retry(getWarTransferListHost(this));
   }
   /** Appends the next batch in infinite mode; one request at a time. */
   async loadMore(): Promise<void> {
-    if (!this.dataSource || this.#loading || !this.hasMore) return;
-    emitTransferEvent(getWarTransferListHost(this), 'loadmore', 'onLoadMore', { count: this.items.length });
-    await this.load('more');
+    return loadMore(getWarTransferListHost(this));
   }
   /** Shows another page in paged mode. */
   setPage(n: number): void {
-    if (n === this.page) return;
-    this.page = n;
-    emitTransferEvent(getWarTransferListHost(this), 'pagechange', 'onPageChange', { page: n }, [n]);
+    return setPage(getWarTransferListHost(this), n);
   }
   /** How many items a transfer of the current selection covers. */
   get selectedCount(): number {
     if (this.allMatching)
-      return (this.#total ?? this.items.length) - this.excluded.size;
+      return (this.total ?? this.items.length) - this.excluded.size;
     return (getSideSelection(getWarTransferListHost(this))['source'] ?? []).length;
   }
   /** A payload that describes the selection without listing every key. */
@@ -2238,25 +1948,21 @@ export class WarTransferList extends TransferDataLoadingProps {
     filter: string;
     excludedKeys: TransferKey[];
   } {
-    return {
-      mode: this.allMatching ? 'all-matching' : 'loaded',
-      filter: getSideFilter(getWarTransferListHost(this), 'source'),
-      excludedKeys: [...this.excluded],
-    };
+    return getSelectionDescriptor(getWarTransferListHost(this));
   }
   #renderStatus(side: string): WarTransferListTemplateResult | typeof nothing {
     if (side !== 'source') return nothing;
-    if (this.#loadError !== undefined)
+    if (this.loadError !== undefined)
       return html`<li class="status error" role="alert" part="error">
-        ${this.errorContent ? this.errorContent(this.#loadError) : getTranslation(getWarTransferListHost(this), 'loadError')}<button
+        ${this.errorContent ? this.errorContent(this.loadError) : getTranslation(getWarTransferListHost(this), 'loadError')}<button
           class="retry"
           type="button"
-          @click=${() => void this.retry()}
+          @click=${() => void retry(getWarTransferListHost(this))}
         >
           ${getTranslation(getWarTransferListHost(this), 'retry')}
         </button>
       </li>`;
-    if (this.#loading && this.#delayed && !this.skeleton)
+    if (this.loadingInternal && this.delayed && !this.skeleton)
       return html`<li class="status loading" role="status" part="loading">
         ${this.loadingContent ? this.loadingContent() : getTranslation(getWarTransferListHost(this), 'loading')}
       </li>`;
@@ -2266,14 +1972,14 @@ export class WarTransferList extends TransferDataLoadingProps {
           class="prev"
           type="button"
           ?disabled=${this.page <= 1}
-          @click=${() => this.setPage(this.page - 1)}
+          @click=${() => setPage(getWarTransferListHost(this), this.page - 1)}
         >
           ‹</button
         ><span class="page">${this.page}</span
         ><button
           class="next"
           type="button"
-          @click=${() => this.setPage(this.page + 1)}
+          @click=${() => setPage(getWarTransferListHost(this), this.page + 1)}
         >
           ›
         </button>
@@ -2774,15 +2480,15 @@ export class WarTransferList extends TransferDataLoadingProps {
         data-testid=${getTestId(getWarTransferListHost(this), side === 'source' ? 'list-source' : 'list-target')}
         aria-label=${(side === 'source' ? this.sourceLabel : (this.targetLabel ?? undefined)) ?? nothing}
         aria-labelledby=${(side === 'source' ? this.sourceLabelledBy : this.targetLabelledBy) ?? ((side === 'source' ? this.sourceLabel : this.targetLabel) ? nothing : `${idx}-title`)}
-        aria-busy=${this.#loading || this.transferPending ? 'true' : nothing}
+        aria-busy=${this.loadingInternal || this.transferPending ? 'true' : nothing}
         data-virtual=${this.virtualization ? 'true' : nothing}
         style=${cssomStyle({ '--_pane-height': this.virtualization ? `${this.listHeight}px` : undefined })}
-        @scroll=${(ev: Event) => this.#onScroll(side, ev.target as HTMLElement)}
+        @scroll=${(ev: Event) => handleScroll(getWarTransferListHost(this), side, ev.target as HTMLElement)}
       >
         ${this.#renderColumnHeaders(side)}${this.#renderStatus(side)}${
           this.groupBy
             ? this.#renderGrouped(side, list)
-            : this.#renderRows(side, list)
+            : renderRows(getWarTransferListHost(this), side, list)
         }
       </ul>
       ${this.#renderFooter(side, sel.length, all.length)}

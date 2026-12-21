@@ -1,3 +1,4 @@
+import { loadItems } from './transfer-load-items.js';
 import { syncValidation, syncFormValue } from './transfer-form-sync.js';
 import { applyPlugin } from './transfer-api-state.js';
 import { syncTheme, syncTokens, syncClasses, syncStyles } from './transfer-theme-sync.js';
@@ -45,14 +46,14 @@ export function willUpdate(host: WarTransferListHost, changed: PropertyValues): 
       host.animation = 'none';
     }
     if (changed.has('dataSource') && host.dataSource)
-      void host.load('initial');
+      void loadItems(host, 'initial');
     if (
       changed.has('page') &&
       host.loadMode === 'paged' &&
       host.dataSource &&
       host.loadedPage !== host.page
     )
-      void host.load('page');
+      void loadItems(host, 'page');
     if (changed.has('items') && !host.dataSource)
       host.onItemsChange?.(host.items);
     if (!host.inited) {

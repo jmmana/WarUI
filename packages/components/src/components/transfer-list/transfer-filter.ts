@@ -1,3 +1,4 @@
+import { getServerFilter } from './transfer-load-actions.js';
 import { emitTransferEvent } from './transfer-events.js';
 import { getNormalizeOptions, getSideTitle } from './transfer-locale.js';
 import { transferNormalize, transferPath, type TransferEntry } from './transfer-model.js';
@@ -165,7 +166,7 @@ export function applyQuery(host: WarTransferListHost, side: string, text: string
     });
     syncWorkerFilter(host, side, text.trim());
     if (host.dataSource && host.filterMode === 'server' && side === 'source')
-      host.serverFilter(text.trim());
+      getServerFilter(host, text.trim());
   }
 
 export function handleSearchInput(host: WarTransferListHost, side: string, text: string): void {

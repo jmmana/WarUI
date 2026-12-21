@@ -1,3 +1,4 @@
+import { emitPerf } from './transfer-perf.js';
 import { getValidationSnapshot } from './transfer-validation.js';
 import { type TransferKey } from './transfer-model.js';
 import { type TransferTrigger, type TransferResult } from './transfer-types.js';
@@ -36,7 +37,7 @@ export function moveAll(host: WarTransferListHost, move: Move, trigger: Transfer
       return applyChunked(host, keys, move, trigger);
     const start = performance.now();
     return moveKeys(host, keys, move, trigger, 'moveAll').then((r) => {
-      host.perf('transfer', performance.now() - start, keys.length);
+      emitPerf(host, 'transfer', performance.now() - start, keys.length);
       return r;
     });
   }
