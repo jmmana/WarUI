@@ -16,7 +16,10 @@ function emitHandoffOutcome(host: Host): void {
 }
 
 /** Run the handoff callback until it resolves or the signal aborts. */
-function loadHandoffSignature(host: Host, abort: AbortController): Promise<string> {
+function loadHandoffSignature(
+  host: Host,
+  abort: AbortController,
+): Promise<string> {
   return Promise.race([
     host.handoff({
       id: globalThis.crypto?.randomUUID?.() ?? String(Math.random()),
