@@ -43,6 +43,45 @@ export interface CellMarks {
   position?: 'bottom' | 'top' | 'corner' | undefined;
 }
 
+/** Renders the numeric badge of a day. */
+function renderBadge(badge: WarDateTimePickerBadge | undefined, max: number) {
+  return badge
+    ? html`<span
+        part="badge"
+        class="badge"
+        data-variant=${badge.variant ?? 'neutral'}
+        aria-hidden="true"
+        >${typeof badge.value === 'number' && badge.value > max ? `${max}+` : badge.value}</span
+      >`
+    : nothing;
+}
+
+/** Renders the indicator dots of a day, with the overflow count. */
+function renderDots(found: readonly WarDateTimePickerIndicator[], shown: readonly WarDateTimePickerIndicator[], marks: CellMarks) {
+  const categories = marks.categories;
+  return found.length
+      ? html`<span
+          part="indicators"
+          class="dots"
+          data-position=${marks.position ?? 'bottom'}
+          aria-hidden="true"
+          >${shown.map((i) => {
+            const color =
+              i.color ?? categories?.find((c) => c.id === i.category)?.color;
+            return html`<span
+              part="indicator"
+              class="dot"
+              style=${styleMap(color ? { background: color } : {})}
+            ></span>`;
+          })}${
+            found.length > shown.length
+              ? html`<span class="more">+${found.length - shown.length}</span>`
+              : nothing
+          }</span
+        >`
+      : nothing;
+}
+
 /** Badge and dots of one day, plus the words a screen reader needs for them. */
 export function cellMarks(iso: string, marks: CellMarks) {
   const badge = marks.badges?.find(
@@ -63,39 +102,7 @@ export function cellMarks(iso: string, marks: CellMarks) {
         i.label ?? categories?.find((c) => c.id === i.category)?.label ?? '',
     ),
   ].filter(Boolean);
-  const content = html`${
-    badge
-      ? html`<span
-          part="badge"
-          class="badge"
-          data-variant=${badge.variant ?? 'neutral'}
-          aria-hidden="true"
-          >${typeof badge.value === 'number' && badge.value > max ? `${max}+` : badge.value}</span
-        >`
-      : nothing
-  }${
-    found.length
-      ? html`<span
-          part="indicators"
-          class="dots"
-          data-position=${marks.position ?? 'bottom'}
-          aria-hidden="true"
-          >${shown.map((i) => {
-            const color =
-              i.color ?? categories?.find((c) => c.id === i.category)?.color;
-            return html`<span
-              part="indicator"
-              class="dot"
-              style=${styleMap(color ? { background: color } : {})}
-            ></span>`;
-          })}${
-            found.length > shown.length
-              ? html`<span class="more">+${found.length - shown.length}</span>`
-              : nothing
-          }</span
-        >`
-      : nothing
-  }`;
+  const content = html`${renderBadge(badge, max)}${renderDots(found, shown, marks)}`;
   return { content, words };
 }
 

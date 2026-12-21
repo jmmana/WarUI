@@ -67,14 +67,39 @@ export function handleFormDisabledCallback(host: DateTimePickerHost, disabled: b
   syncForm(host);
 }
 
-/** Executes syncForm for WarDateTimePicker. */
-export function syncForm(host: DateTimePickerHost): void {
-  const internals = host.internals;
-  const model = host.model;
-  if (!internals || !model) return;
-  const range =
-    host.selection === 'range' ? (host.rangeValue ?? EMPTY_RANGE) : undefined;
-  const days = getMultiple(host) ? host.getSelectedDates() : undefined;
+type FormInternals = NonNullable<DateTimePickerHost['internals']>;
+type FormModel = NonNullable<DateTimePickerHost['model']>;
+
+/** Formats the single value as the configured submit text. */
+function formatSubmitText(host: DateTimePickerHost, model: FormModel): string {
+  const ms = model.ms ?? 0;
+  const value = model.value;
+  const text =
+    host.submitFormat === 'epoch'
+      ? String(ms)
+      : host.submitFormat === 'date'
+        ? formatWall(
+            model.plain
+              ? ms
+              : instantToWall(ms, resolveZone(host.timeZone)),
+            'date',
+          )
+        : host.submitFormat === 'iso'
+          ? new Date(ms).toISOString()
+          : value instanceof Date
+            ? value.toISOString()
+            : String(value);
+  return text;
+}
+
+/** Sets the form value for the current selection. */
+function syncFormValue(
+  host: DateTimePickerHost,
+  internals: FormInternals,
+  model: FormModel,
+  range: ReturnType<typeof getFormRange>,
+  days: string[] | undefined,
+): void {
   const empty = days ? !days.length : range ? !range.start : model.isEmpty;
   if (host.off || host.name === '' || (empty && host.emptySubmit === 'omit'))
     internals.setFormValue(null);
@@ -103,28 +128,27 @@ export function syncForm(host: DateTimePickerHost): void {
     }
   } else if (range)
     internals.setFormValue(`${range.start}/${range.end ?? ''}`);
-  else {
-    const ms = model.ms ?? 0;
-    const value = model.value;
-    const text =
-      host.submitFormat === 'epoch'
-        ? String(ms)
-        : host.submitFormat === 'date'
-          ? formatWall(
-              model.plain
-                ? ms
-                : instantToWall(ms, resolveZone(host.timeZone)),
-              'date',
-            )
-          : host.submitFormat === 'iso'
-            ? new Date(ms).toISOString()
-            : value instanceof Date
-              ? value.toISOString()
-              : String(value);
-    internals.setFormValue(text);
-  }
+  else internals.setFormValue(formatSubmitText(host, model));
+}
+
+/** Returns the default message for an invalid model state. */
+function getDefaultValidityMessage(v: FormModel['validity']): string {
+  return v.valueMissing
+    ? 'Please fill in host field.'
+    : v.badInput
+      ? 'Enter a valid date.'
+      : 'The value is out of range.';
+}
+
+/** Sets the form validity from the model and the host problem. */
+function syncFormValidity(
+  host: DateTimePickerHost,
+  internals: FormInternals,
+  model: FormModel,
+  hasSelectionValue: boolean,
+): void {
   const v =
-    range || days
+    hasSelectionValue
       ? {
           valueMissing: false,
           badInput: false,
@@ -159,15 +183,26 @@ export function syncForm(host: DateTimePickerHost): void {
         rangeUnderflow: v.rangeUnderflow,
         rangeOverflow: v.rangeOverflow,
       },
-      host.errorMessages?.[reason] ??
-        (v.valueMissing
-          ? 'Please fill in host field.'
-          : v.badInput
-            ? 'Enter a valid date.'
-            : 'The value is out of range.'),
+      host.errorMessages?.[reason] ?? getDefaultValidityMessage(v),
       anchor,
     );
   }
+}
+
+/** Returns the range value when the picker selects a range. */
+function getFormRange(host: DateTimePickerHost) {
+  return host.selection === 'range' ? (host.rangeValue ?? EMPTY_RANGE) : undefined;
+}
+
+/** Executes syncForm for WarDateTimePicker. */
+export function syncForm(host: DateTimePickerHost): void {
+  const internals = host.internals;
+  const model = host.model;
+  if (!internals || !model) return;
+  const range = getFormRange(host);
+  const days = getMultiple(host) ? host.getSelectedDates() : undefined;
+  syncFormValue(host, internals, model, range, days);
+  syncFormValidity(host, internals, model, !!(range || days));
   handleReportValidation(host);
 }
 

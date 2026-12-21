@@ -75,22 +75,8 @@ export function dayPredicate(
   };
 }
 
-/** Why the time of day of a wall time cannot be chosen. */
-export function timeProblem(
-  wall: number,
-  rules: ConstraintSet,
-): ConstraintProblem | undefined {
-  const date = new Date(wall);
-  const at = date.getUTCHours() * 60 + date.getUTCMinutes();
-  const min = dateTime(rules.minDateTime);
-  const max = dateTime(rules.maxDateTime);
-  if (min !== undefined && wall < min)
-    return {
-      code: 'min-datetime',
-      message: `Not before ${rules.minDateTime}.`,
-    };
-  if (max !== undefined && wall > max)
-    return { code: 'max-datetime', message: `Not after ${rules.maxDateTime}.` };
+/** Why a minute of the day falls outside the allowed time window. */
+function getClockProblem(rules: ConstraintSet, at: number): ConstraintProblem | undefined {
   const overnight =
     rules.allowOvernight &&
     rules.minTime &&
@@ -108,6 +94,27 @@ export function timeProblem(
     if (rules.maxTime && at > minutes(rules.maxTime))
       return { code: 'max-time', message: `Not after ${rules.maxTime}.` };
   }
+  return undefined;
+}
+
+/** Why the time of day of a wall time cannot be chosen. */
+export function timeProblem(
+  wall: number,
+  rules: ConstraintSet,
+): ConstraintProblem | undefined {
+  const date = new Date(wall);
+  const at = date.getUTCHours() * 60 + date.getUTCMinutes();
+  const min = dateTime(rules.minDateTime);
+  const max = dateTime(rules.maxDateTime);
+  if (min !== undefined && wall < min)
+    return {
+      code: 'min-datetime',
+      message: `Not before ${rules.minDateTime}.`,
+    };
+  if (max !== undefined && wall > max)
+    return { code: 'max-datetime', message: `Not after ${rules.maxDateTime}.` };
+  const clock = getClockProblem(rules, at);
+  if (clock) return clock;
   const iso = isoDay(wall);
   const block = rules.disabledTimes?.find(
     (r) =>
