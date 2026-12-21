@@ -80,7 +80,7 @@
     "test": "vitest run --config ../../vitest.config.ts --project components",
     "prebuild": "node ../../tools/gen-barrels.mjs",
     "build": "tsc -b && pnpm run manifest",
-    "manifest": "cem analyze"
+    "manifest": "node ../../scripts/cached-manifest.mjs"
   },
   "dependencies": {
     "@floating-ui/dom": "1.8.0",
