@@ -254,6 +254,7 @@ export function syncInteractionState(host: PivotGridHost): void {
   if (first) return;
   clearTimeout(host.stateTimerI);
   host.stateTimerI = setTimeout(() => {
+    if (!host.isConnected) return;
     const st = host.getInteractionState();
     host.emit('interaction-state-change', { state: st });
     const sync = host.stateSync;
