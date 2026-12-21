@@ -62,6 +62,7 @@ export abstract class PasswordInputBaseActions extends PasswordInputBaseRules {
   }
 
 
+  /** Fires the change event after the value is committed. @exception default-path */
   private readonly committed = (): void => {
     const host = getPasswordInputHost(this);
     this.emit<WarPasswordInputChangeDetail>('change', {

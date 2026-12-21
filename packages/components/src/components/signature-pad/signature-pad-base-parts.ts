@@ -1,13 +1,11 @@
 import { nothing, svg, html } from 'lit';
 import type { WarSignaturePadStroke, WarSignaturePadTool } from './signature-model.js';
-import { defaultStylusButtons, type WarSignaturePadStylusAction } from './signature-extras.js';
-import { getActionKey } from './signature-pad-values.js';
-import { isDevMode } from '../../base/dev-warn.js';
 import { getSignaturePadHost } from './signature-pad-host.js';
 import { SignaturePadBaseForm } from './signature-pad-base-form.js';
 
 /** Ruling, strokes, tool button, hint, assisted and diagnostics templates of the signature pad. */
 export abstract class SignaturePadBaseParts extends SignaturePadBaseForm {
+  /** Renders the ruling lines behind the strokes. @exception default-path */
   private ruled() {
     const host = getSignaturePadHost(this);
     if (!host.ruling) return nothing;
@@ -21,6 +19,7 @@ export abstract class SignaturePadBaseParts extends SignaturePadBaseForm {
   }
 
 
+  /** Returns the strokes to show, limited while a replay runs. @exception default-path */
   private visibleStrokes(): WarSignaturePadStroke[] {
     const host = getSignaturePadHost(this);
     const all = host.current ? [...host.strokes, host.current] : host.strokes;
@@ -36,6 +35,7 @@ export abstract class SignaturePadBaseParts extends SignaturePadBaseForm {
   }
 
 
+  /** Renders one toolbar button for a drawing tool. @exception default-path */
   private toolButton(name: string) {
     const host = getSignaturePadHost(this);
     const label = (key: string) => this.text(`signature${key}`);
@@ -63,161 +63,5 @@ export abstract class SignaturePadBaseParts extends SignaturePadBaseForm {
           ${label(action[0])}
         </button>`
       : nothing;
-  }
-
-
-  private renderStylusHint() {
-    const host = getSignaturePadHost(this);
-    if (!host.stylusHint || host.readonly) return nothing;
-    if (host.noStylusButtons)
-      return html`<p part="stylus-hint" role="note">
-        ${this.text('signatureStylusOff')}
-      </p>`;
-    const map = { ...defaultStylusButtons, ...host.stylusButtons };
-    const name = (action: WarSignaturePadStylusAction) =>
-      this.text(getActionKey(action));
-    return html`<p part="stylus-hint" role="note">
-      ${this.text('signatureStylusHint', {
-        barrel: name(map.barrel),
-        eraser: name(map.eraser),
-        double: name(map.double),
-      })}
-    </p>`;
-  }
-
-
-  private renderAssisted() {
-    const host = getSignaturePadHost(this);
-    if (!host.assisted) return nothing;
-    const note = host.assistedNote;
-    return html`<div part="assisted">
-      <p part="statement" role="note">
-        ${this.text('signatureAssistedStatement')}
-      </p>
-      <div class="toolbar">
-        <button
-          type="button"
-          data-action="type"
-          ?disabled=${host.locked}
-          @click=${() => (host.mode = 'type')}
-        >
-          ${this.text('signatureTyped')}
-        </button>
-        ${
-          this.canListen
-            ? html`<button
-                type="button"
-                data-action="speak"
-                ?disabled=${host.locked}
-                @click=${() => void this.listen().catch(() => undefined)}
-              >
-                ${this.text('signatureSpeak')}
-              </button>`
-            : nothing
-        }
-      </div>
-      ${
-        note
-          ? html`<p part="audit" role="status">
-              ${this.text('signatureAuditNote', {
-                method: this.text(
-                  `signatureMethod${note.method === 'voice' ? 'Voice' : 'Typed'}`,
-                ),
-                time: note.at,
-              })}
-            </p>`
-          : nothing
-      }
-    </div>`;
-  }
-
-
-  private renderDiagnostics() {
-    const host = getSignaturePadHost(this);
-    // Off by default, and off in production, where development mode is off.
-    if (!host.diagnosticsPanel || !isDevMode()) return nothing;
-    const info = this.diagnostics();
-    return html`<details part="diagnostics" open>
-      <summary>${this.text('signatureDiagnostics')}</summary>
-      <dl>
-        <dt>renders</dt>
-        <dd>${info.renders}</dd>
-        <dt>last render</dt>
-        <dd>${info.lastRenderMs} ms</dd>
-        <dt>strokes</dt>
-        <dd>${info.strokes}</dd>
-        <dt>points</dt>
-        <dd>${info.points}</dd>
-        <dt>warnings</dt>
-        <dd>${info.warnings.join(', ') || '–'}</dd>
-      </dl>
-      <button
-        type="button"
-        data-action="replay-seed"
-        @click=${() => this.applySeed(info.seed)}
-      >
-        ${this.text('signatureReplaySeed')}
-      </button>
-    </details>`;
-  }
-
-  private renderHint() {
-    const host = getSignaturePadHost(this);
-    return host.onboarding && !host.hintDismissed
-          ? html`<p part="hint" role="note">
-              <slot name="hint">${this.text('signatureHint')}</slot>
-              <button
-                type="button"
-                @click=${() => {
-                  host.hintDismissed = true;
-                  this.store(true, ':hint');
-                }}
-              >
-                ${this.text('signatureGotIt')}
-              </button>
-            </p>`
-          : nothing;
-  }
-
-  private renderConsent() {
-    const host = getSignaturePadHost(this);
-    return host.consent
-          ? html`<label part="consent"
-              ><input
-                type="checkbox"
-                .checked=${host.consented}
-                ?disabled=${host.readonly || this.effectivelyDisabled}
-                @change=${(e: Event) => (host.consented = (e.target as HTMLInputElement).checked)}
-              />
-              ${host.consent}</label
-            >`
-          : nothing;
-  }
-
-  private renderReview() {
-    const host = getSignaturePadHost(this);
-    return host.review && !this.isEmpty() && !host.accepted
-          ? html`<div class="toolbar" part="review">
-              <button
-                type="button"
-                data-action="accept"
-                @click=${() => this.accept()}
-              >
-                ${this.text('signatureAccept')}
-              </button>
-              <button type="button" @click=${() => this.clear()}>
-                ${this.text('signatureRedoSign')}
-              </button>
-            </div>`
-          : nothing;
-  }
-
-  private renderSigned() {
-    const host = getSignaturePadHost(this);
-    return host.readonly && host.signer && host.signedAt
-          ? html`<p part="signed">
-              ${this.text('signatureSigned', { name: host.signer, date: this.format(new Date(host.signedAt)) })}
-            </p>`
-          : nothing;
   }
 }

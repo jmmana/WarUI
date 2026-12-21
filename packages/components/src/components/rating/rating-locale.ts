@@ -17,6 +17,7 @@ export type WarRatingI18n = Partial<WarRatingStrings> & { locale?: string };
 
 type Dictionary = Readonly<Record<string, string>>;
 
+/** Packs a field, value and requirement into a locale message record. @exception default-path */
 function pack(
   field: string,
   value: string,

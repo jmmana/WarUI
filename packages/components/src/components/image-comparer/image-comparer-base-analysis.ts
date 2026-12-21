@@ -55,6 +55,7 @@ export abstract class ImageComparerBaseAnalysis extends ImageComparerBasePixels 
   }
 
 
+  /** Loads the metadata of both images when metadata is shown. @exception default-path */
   private async loadMetadata(): Promise<void> {
     const host = getImageComparerHost(this);
     if (!host.showMetadata || !host.beforeSrc || !host.afterSrc) return;
@@ -78,6 +79,7 @@ export abstract class ImageComparerBaseAnalysis extends ImageComparerBasePixels 
   }
 
 
+  /** Computes the histograms of both images when the histogram is shown. @exception default-path */
   private async loadHistogram(): Promise<void> {
     const host = getImageComparerHost(this);
     if (!host.showHistogram || !host.beforeSrc || !host.afterSrc) return;
