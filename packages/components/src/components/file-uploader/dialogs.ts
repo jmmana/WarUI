@@ -197,3 +197,6 @@ ${
       }
 </div>`;
 }
+export { renderViewBody as viewBody };
+export { renderEditorBody as editorBody };
+export { renderCaptureBody as captureBody };

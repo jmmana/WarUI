@@ -167,3 +167,5 @@ ${host.renderSlide(a!)}${host.renderSlide(b!)}
   }
   return keyed(host.index, host.renderSlide(host.index));
 }
+export { renderButton as button };
+export { renderTool as tool };

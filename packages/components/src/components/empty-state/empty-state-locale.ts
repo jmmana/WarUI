@@ -132,3 +132,5 @@ export function formattedDate(host: EmptyStateHost): string {
     return formatDate(date, locale, defaults);
   }
 }
+export { getMessageText as message };
+export { formatIsolate as isolate };

@@ -181,3 +181,4 @@ export async function applySendWithRetry(
     }
   }
 }
+export { applySendWithRetry as sendWithRetry };

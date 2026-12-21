@@ -229,3 +229,4 @@ export async function handleUploadRun(host: FileUploaderHost, id: string): Promi
     host.pump();
   }
 }
+export { handleUploadRun as run };

@@ -235,3 +235,4 @@ export function shortenText(
   const end = Math.floor((limit - 1) / 2);
   return `${graphemes.slice(0, start).join('')}…${graphemes.slice(-end).join('')}`;
 }
+export { getEmptyStateMessage as emptyStateMessage };

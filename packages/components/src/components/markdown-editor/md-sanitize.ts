@@ -229,3 +229,5 @@ export function getMdSanitizedTag(
   }
   return `<${name}${out.length ? ` ${out.join(' ')}` : ''}>`;
 }
+export { getMdSanitizedHtml as mdSanitizeHtml };
+export { getMdSanitizedTag as mdSanitizeTag };

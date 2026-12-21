@@ -209,3 +209,5 @@ export function audioPlayerDriver(s: WarAudioPlayer, F: AudioPlayerFake) {
     },
   };
 }
+export { getAudioPlayerFake as audioPlayerFake };
+export { createAudioPlayerBench as audioPlayerMake };

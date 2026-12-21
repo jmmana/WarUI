@@ -266,3 +266,6 @@ ${
 ${renderEditControls(host, item, label)}
 </span>`;
 }
+export { renderButton as button };
+export { renderContent as content };
+export { renderExtras as extras };

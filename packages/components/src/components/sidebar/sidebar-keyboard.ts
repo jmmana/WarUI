@@ -182,3 +182,4 @@ export function hover(host: SidebarHost, inside: boolean): void {
       host.put('peek', false);
     }, host.hoverDelay);
 }
+export { handleShortcut as onShortcut };
