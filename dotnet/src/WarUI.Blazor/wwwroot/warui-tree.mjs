@@ -2,43 +2,53 @@ import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
 import { t as n } from "./warui-style-map.mjs";
 // packages/components/dist/components/combo-box/features/tree.js
-function r(r, i, a) {
-	let o = r.typed ? r.inputValue.trim().toLowerCase() : "";
-	return i.map((s) => {
-		let c = r.treeByOption.get(s.id);
-		if (!c) return t;
-		let l = c.node.parent?.children ?? r.tree?.nodes ?? [], u = a?.id === s.id, d = r.multiple ? r.checkState(c) : "none", f = c.node.label, p = o ? f.toLowerCase().indexOf(o) : -1;
-		return e`<div
-      part=${`option${u ? " option-active" : ""}${c.matched ? " option-matched" : ""}`}
-      role="treeitem"
-      id=${r.optionDomId(s)}
-      aria-level=${c.depth + 1}
-      aria-setsize=${l.length}
-      aria-posinset=${l.indexOf(c.node) + 1}
-      aria-expanded=${c.hasChildren ? String(c.expanded) : t}
-      aria-selected=${r.multiple ? t : String(r.isSelected(s))}
-      aria-checked=${r.multiple && r.checkboxes ? d === "some" ? "mixed" : String(d === "all") : t}
-      aria-disabled=${s.disabled ? "true" : t}
-      style=${n({ paddingInlineStart: `${c.depth * r.indentSize}px` })}
-      @mousedown=${(e) => e.preventDefault()}
-      @click=${() => r.choose(s)}
-      @mousemove=${() => {
-			!u && !s.disabled && (r.tracker.setActiveIndex(i.indexOf(s)), r.requestUpdate());
-		}}
-    >
-      <span
-        part="tree-toggle"
-        aria-hidden="true"
-        @click=${(e) => {
-			e.stopPropagation(), c.hasChildren && r.toggleNode(c);
-		}}
-        >${c.hasChildren ? c.loading ? "…" : c.expanded ? "▾" : "▸" : ""}</span
-      >${r.multiple && r.checkboxes ? e`<span part="checkbox" aria-hidden="true"
-              >${d === "all" ? "☑" : d === "some" ? "▣" : "☐"}</span
-            >` : t}${p >= 0 ? e`${f.slice(0, p)}<mark part="match"
-                >${f.slice(p, p + o.length)}</mark
-              >${f.slice(p + o.length)}` : f}
-    </div>`;
-	});
+function r(t, n) {
+	return e`<span
+    part="tree-toggle"
+    aria-hidden="true"
+    @click=${(e) => {
+		e.stopPropagation(), n.hasChildren && t.toggleNode(n);
+	}}
+    >${n.hasChildren ? n.loading ? "…" : n.expanded ? "▾" : "▸" : ""}</span
+  >`;
 }
-export { r as render };
+function i(n, r) {
+	return n.multiple && n.checkboxes ? e`<span part="checkbox" aria-hidden="true"
+        >${r === "all" ? "☑" : r === "some" ? "▣" : "☐"}</span
+      >` : t;
+}
+function a(t, n, r) {
+	return r >= 0 ? e`${t.slice(0, r)}<mark part="match"
+          >${t.slice(r, r + n.length)}</mark
+        >${t.slice(r + n.length)}` : t;
+}
+function o(o, s, c, l, u) {
+	let d = o.treeByOption.get(s.id);
+	if (!d) return t;
+	let f = d.node.parent?.children ?? o.tree?.nodes ?? [], p = l?.id === s.id, m = o.multiple ? o.checkState(d) : "none", h = d.node.label, g = u ? h.toLowerCase().indexOf(u) : -1;
+	return e`<div
+    part=${`option${p ? " option-active" : ""}${d.matched ? " option-matched" : ""}`}
+    role="treeitem"
+    id=${o.optionDomId(s)}
+    aria-level=${d.depth + 1}
+    aria-setsize=${f.length}
+    aria-posinset=${f.indexOf(d.node) + 1}
+    aria-expanded=${d.hasChildren ? String(d.expanded) : t}
+    aria-selected=${o.multiple ? t : String(o.isSelected(s))}
+    aria-checked=${o.multiple && o.checkboxes ? m === "some" ? "mixed" : String(m === "all") : t}
+    aria-disabled=${s.disabled ? "true" : t}
+    style=${n({ paddingInlineStart: `${d.depth * o.indentSize}px` })}
+    @mousedown=${(e) => e.preventDefault()}
+    @click=${() => o.choose(s)}
+    @mousemove=${() => {
+		!p && !s.disabled && (o.tracker.setActiveIndex(c.indexOf(s)), o.requestUpdate());
+	}}
+  >
+    ${r(o, d)}${i(o, m)}${a(h, u, g)}
+  </div>`;
+}
+function s(e, t, n) {
+	let r = e.typed ? e.inputValue.trim().toLowerCase() : "";
+	return t.map((i) => o(e, i, t, n, r));
+}
+export { s as render };
