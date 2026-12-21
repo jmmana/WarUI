@@ -32,7 +32,7 @@ export interface GridSystemHostInternals {
 /** The element with its private members visible to the base classes. */
 export type GridSystemHost = Pick<WarGridSystem, keyof WarGridSystem> & GridSystemHostInternals;
 
-/** Returns the element typed with its private members, for the base classes only. */
+/** Returns the element typed with its private members, for the base classes only. @exception default-path */
 export function getGridSystemHost(element: WarElement): GridSystemHost {
   return element as unknown as GridSystemHost;
 }

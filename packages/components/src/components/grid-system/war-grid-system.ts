@@ -121,6 +121,7 @@ export class WarGridSystem extends GridSystemBaseColumnProperties {
   }
 
 
+  /** Focuses the first visible cell, which must happen synchronously. @exception sync-public-contract */
   focus(options?: FocusOptions): void {
     const host = getGridSystemHost(this);
     const first = host.cells().find((cell) => !cell.hidden);
