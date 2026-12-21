@@ -114,6 +114,96 @@ export function familiesIn(svgText: string): string[] {
   return [...found].filter(Boolean);
 }
 
+/** Creates the font-face rules of the fonts given as bytes. */
+function createGivenFontRules(
+  used: string[],
+  options: WarBarChartExport,
+): string[] {
+  const rules: string[] = [];
+  for (const [family, data] of Object.entries(options.fonts ?? {})) {
+    if (!used.includes(family)) continue;
+    const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+    rules.push(
+      `@font-face{font-family:"${family}";src:url(data:font/ttf;base64,${toBase64(bytes)}) format("truetype")}`,
+    );
+  }
+  return rules;
+}
+
+/** Creates the font-face rules of the page fonts, with their files inlined. */
+async function createPageFontRules(
+  used: string[],
+  options: WarBarChartExport,
+): Promise<string[]> {
+  const rules: string[] = [];
+  const given = new Set(Object.keys(options.fonts ?? {}));
+  for (const sheet of [...document.styleSheets]) {
+    let list: CSSRuleList;
+    try {
+      list = sheet.cssRules;
+    } catch {
+      continue;
+    }
+    for (const rule of [...list]) {
+      if (!(rule instanceof CSSFontFaceRule)) continue;
+      const family = rule.style
+        .getPropertyValue('font-family')
+        .replace(/^['"]|['"]$/g, '');
+      if (!used.includes(family) || given.has(family)) continue;
+      const source = /url\((['"]?)(.*?)\1\)/.exec(
+        rule.style.getPropertyValue('src'),
+      );
+      if (!source) continue;
+      const url = new URL(source[2]!, sheet.href ?? document.baseURI).href;
+      const { bytes, type } = await fetchData(url, options, 'font');
+      rules.push(
+        rule.cssText.replace(
+          /src:[^;]*;/,
+          `src:url(data:${type};base64,${toBase64(bytes)});`,
+        ),
+      );
+    }
+  }
+  return rules;
+}
+
+/** Inlines the used fonts as a style element. */
+async function embedFonts(
+  root: Element,
+  svgText: string,
+  options: WarBarChartExport,
+): Promise<void> {
+  const used = familiesIn(svgText);
+  const rules = [
+    ...createGivenFontRules(used, options),
+    ...(await createPageFontRules(used, options)),
+  ];
+  if (!rules.length) return;
+  const style = root.ownerDocument.createElementNS(NS, 'style');
+  if (options.nonce) style.setAttribute('nonce', options.nonce);
+  style.textContent = rules.join('\n');
+  root.prepend(style);
+}
+
+/** Inlines the linked images as data URLs. */
+async function embedImages(
+  root: Element,
+  options: WarBarChartExport,
+): Promise<void> {
+  for (const image of root.querySelectorAll('image')) {
+    const url =
+      image.getAttribute('href') ??
+      image.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
+    if (!url || url.startsWith('data:')) continue;
+    const { bytes, type } = await fetchData(
+      new URL(url, document.baseURI).href,
+      options,
+      'image',
+    );
+    image.setAttribute('href', `data:${type};base64,${toBase64(bytes)}`);
+  }
+}
+
 /** Inlines used fonts as @font-face data URLs and images as data URLs. */
 export async function embedAssets(
   svgText: string,
@@ -124,62 +214,7 @@ export async function embedAssets(
     svgText,
     'image/svg+xml',
   ).documentElement;
-  if (options.embedFonts) {
-    const used = familiesIn(svgText);
-    const rules: string[] = [];
-    for (const [family, data] of Object.entries(options.fonts ?? {})) {
-      if (!used.includes(family)) continue;
-      const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
-      rules.push(
-        `@font-face{font-family:"${family}";src:url(data:font/ttf;base64,${toBase64(bytes)}) format("truetype")}`,
-      );
-    }
-    const given = new Set(Object.keys(options.fonts ?? {}));
-    for (const sheet of [...document.styleSheets]) {
-      let list: CSSRuleList;
-      try {
-        list = sheet.cssRules;
-      } catch {
-        continue;
-      }
-      for (const rule of [...list]) {
-        if (!(rule instanceof CSSFontFaceRule)) continue;
-        const family = rule.style
-          .getPropertyValue('font-family')
-          .replace(/^['"]|['"]$/g, '');
-        if (!used.includes(family) || given.has(family)) continue;
-        const source = /url\((['"]?)(.*?)\1\)/.exec(
-          rule.style.getPropertyValue('src'),
-        );
-        if (!source) continue;
-        const url = new URL(source[2]!, sheet.href ?? document.baseURI).href;
-        const { bytes, type } = await fetchData(url, options, 'font');
-        const body = rule.cssText.replace(
-          /src:[^;]*;/,
-          `src:url(data:${type};base64,${toBase64(bytes)});`,
-        );
-        rules.push(body);
-      }
-    }
-    if (rules.length) {
-      const style = root.ownerDocument.createElementNS(NS, 'style');
-      if (options.nonce) style.setAttribute('nonce', options.nonce);
-      style.textContent = rules.join('\n');
-      root.prepend(style);
-    }
-  }
-  if (options.embedImages)
-    for (const image of root.querySelectorAll('image')) {
-      const url =
-        image.getAttribute('href') ??
-        image.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
-      if (!url || url.startsWith('data:')) continue;
-      const { bytes, type } = await fetchData(
-        new URL(url, document.baseURI).href,
-        options,
-        'image',
-      );
-      image.setAttribute('href', `data:${type};base64,${toBase64(bytes)}`);
-    }
+  if (options.embedFonts) await embedFonts(root, svgText, options);
+  if (options.embedImages) await embedImages(root, options);
   return new XMLSerializer().serializeToString(root);
 }
