@@ -36,58 +36,69 @@ export function isOff(host: PaginationHost, item: WarPaginationItem): boolean {
   return count < 2 || (back ? page <= 1 : page >= count);
 }
 
+/** Renders the ellipsis as a select of the omitted pages. */
+function renderEllipsisMenu(host: PaginationHost, from: number, to: number, label: string) {
+  const pages = Array.from(
+    { length: Math.min(to - from + 1, 200) },
+    (_, index) => from + index,
+  );
+  return html`<li>
+    <span part="ellipsis"
+      ><select
+        aria-label=${label}
+        ?disabled=${host.disabled || host.loading}
+        @change=${(event: Event) => {
+          const select = event.target as HTMLSelectElement;
+          host.navigate(Number(select.value), 'click');
+          select.value = '';
+        }}
+      >
+        <option value="" selected>…</option>
+        ${pages.map(
+          (page) =>
+            html`<option value=${page}>${host.pageText(page)}</option>`,
+        )}
+      </select></span
+    >
+  </li>`;
+}
+
+/** Renders the ellipsis as a button that jumps towards the omitted range. */
+function renderEllipsisJump(
+  host: PaginationHost,
+  item: WarPaginationItem,
+  from: number,
+  to: number,
+  label: string,
+) {
+  const page = host.clampPage(host.page);
+  const target = host.jumpStep
+    ? page + (to < page ? -host.jumpStep : host.jumpStep)
+    : Math.floor((from + to) / 2);
+  return html`<li>
+    <button
+      type="button"
+      part="ellipsis"
+      data-type=${item.type}
+      aria-label=${label}
+      title=${label}
+      ?disabled=${host.disabled || host.loading}
+      @click=${() => host.navigate(target, 'click')}
+    >
+      <span aria-hidden="true"><slot name=${item.type}>…</slot></span>
+    </button>
+  </li>`;
+}
+
 /** Executes renderEllipsis for WarPagination. */
 export function renderEllipsis(host: PaginationHost, item: WarPaginationItem) {
   const from = item.fromPage ?? 1;
   const to = item.toPage ?? from;
   const label = host.text('paginationOmitted', { from, to });
-  const mark = html`<slot name=${item.type}>…</slot>`;
-  if (host.ellipsisAction === 'menu') {
-    const pages = Array.from(
-      { length: Math.min(to - from + 1, 200) },
-      (_, index) => from + index,
-    );
-    return html`<li>
-      <span part="ellipsis"
-        ><select
-          aria-label=${label}
-          ?disabled=${host.disabled || host.loading}
-          @change=${(event: Event) => {
-            const select = event.target as HTMLSelectElement;
-            host.navigate(Number(select.value), 'click');
-            select.value = '';
-          }}
-        >
-          <option value="" selected>…</option>
-          ${pages.map(
-            (page) =>
-              html`<option value=${page}>${host.pageText(page)}</option>`,
-          )}
-        </select></span
-      >
-    </li>`;
-  }
-  if (host.ellipsisAction === 'jump') {
-    const page = host.clampPage(host.page);
-    const target = host.jumpStep
-      ? page + (to < page ? -host.jumpStep : host.jumpStep)
-      : Math.floor((from + to) / 2);
-    return html`<li>
-      <button
-        type="button"
-        part="ellipsis"
-        data-type=${item.type}
-        aria-label=${label}
-        title=${label}
-        ?disabled=${host.disabled || host.loading}
-        @click=${() => host.navigate(target, 'click')}
-      >
-        <span aria-hidden="true">${mark}</span>
-      </button>
-    </li>`;
-  }
+  if (host.ellipsisAction === 'menu') return renderEllipsisMenu(host, from, to, label);
+  if (host.ellipsisAction === 'jump') return renderEllipsisJump(host, item, from, to, label);
   return html`<li>
-    <span part="ellipsis" aria-hidden="true">${mark}</span
+    <span part="ellipsis" aria-hidden="true"><slot name=${item.type}>…</slot></span
     ><span class="sr">${label}</span>
   </li>`;
 }
@@ -135,57 +146,82 @@ export function renderContent(host: PaginationHost, item: WarPaginationItem, cur
   return icon;
 }
 
+/** Computes the accessible label of a page or control item. */
+function computeItemLabel(
+  host: PaginationHost,
+  item: WarPaginationItem,
+  target: number,
+  current: boolean,
+): string {
+  if (item.type !== 'page') return host.text(NAMES[item.type as ControlType]);
+  const count = host.pageCount;
+  return (
+    host.getItemLabel?.(target, current) ??
+    host.text(
+      host.variant === 'dots'
+        ? 'paginationDot'
+        : target === count && !host.unknownTotal
+          ? 'paginationLastPage'
+          : 'paginationPage',
+      { page: target, count },
+    )
+  );
+}
+
+/** The values both the link and the button form of an item need. */
+interface ItemParts {
+  target: number;
+  current: boolean;
+  off: boolean;
+  label: string;
+  tab: unknown;
+  name: string;
+  content: unknown;
+}
+
+/** Renders an item as a link (used when getPageHref is set). */
+function renderItemLink(host: PaginationHost, item: WarPaginationItem, p: ItemParts) {
+  const { target, current, off, label, tab, name, content } = p;
+  return html`<li>
+    <a
+      part="item"
+      data-part=${`item-${item.type}`}
+      data-testid=${host.testId ? `${host.testId}-${name}` : nothing}
+      data-type=${item.type}
+      data-key=${name}
+      class=${host.slotClass(item, current)}
+      style=${host.slotStyle(item, current)}
+      href=${off ? nothing : host.getPageHref!(target)}
+      role=${off ? 'link' : nothing}
+      aria-disabled=${off ? 'true' : nothing}
+      aria-label=${label}
+      aria-current=${current ? host.currentValue : nothing}
+      tabindex=${tab}
+      @click=${(event: MouseEvent) => {
+        // Modified clicks keep their browser meaning (new tab).
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+        event.preventDefault();
+        if (!off) host.navigate(target, 'click');
+      }}
+      >${content}</a
+    >
+  </li>`;
+}
+
 /** Executes renderItem for WarPagination. */
 export function renderItem(host: PaginationHost, item: WarPaginationItem) {
   if (item.type === 'start-ellipsis' || item.type === 'end-ellipsis')
     return host.renderEllipsis(item);
   const target = item.page ?? 1;
-  const page = host.clampPage(host.page);
-  const count = host.pageCount;
-  const current = item.type === 'page' && target === page;
+  const current = item.type === 'page' && target === host.clampPage(host.page);
   const off = host.isOff(item);
   const aria = host.disabledStrategy === 'aria';
-  const label =
-    item.type === 'page'
-      ? (host.getItemLabel?.(target, current) ??
-        host.text(
-          host.variant === 'dots'
-            ? 'paginationDot'
-            : target === count && !host.unknownTotal
-              ? 'paginationLastPage'
-              : 'paginationPage',
-          { page: target, count },
-        ))
-      : host.text(NAMES[item.type as ControlType]);
-  const roving = host.focusStrategy === 'roving';
-  const tab = roving ? (current ? '0' : '-1') : nothing;
   const name = item.type === 'page' ? `page-${target}` : item.type;
+  const label = computeItemLabel(host, item, target, current);
+  const tab = host.focusStrategy === 'roving' ? (current ? '0' : '-1') : nothing;
   const content = host.renderContent(item, current);
   if (host.getPageHref)
-    return html`<li>
-      <a
-        part="item"
-        data-part=${`item-${item.type}`}
-        data-testid=${host.testId ? `${host.testId}-${name}` : nothing}
-        data-type=${item.type}
-        data-key=${name}
-        class=${host.slotClass(item, current)}
-        style=${host.slotStyle(item, current)}
-        href=${off ? nothing : host.getPageHref(target)}
-        role=${off ? 'link' : nothing}
-        aria-disabled=${off ? 'true' : nothing}
-        aria-label=${label}
-        aria-current=${current ? host.currentValue : nothing}
-        tabindex=${tab}
-        @click=${(event: MouseEvent) => {
-          // Modified clicks keep their browser meaning (new tab).
-          if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-          event.preventDefault();
-          if (!off) host.navigate(target, 'click');
-        }}
-        >${content}</a
-      >
-    </li>`;
+    return renderItemLink(host, item, { target, current, off, label, tab, name, content });
   return html`<li>
     <button
       type="button"

@@ -51,7 +51,7 @@ export abstract class WarToggleButtonBaseRender extends WarToggleButtonBaseHandl
       >`;
   }
 
-  /** Indicator, icons, label, badge and shortcut content of the button. */
+  /** Indicator, icons, label, badge and shortcut content of the button. @exception default-path */
   private renderBody(
     on: boolean,
     text: string,

@@ -59,6 +59,7 @@ export class WarGridSystem extends GridSystemBaseColumnProperties {
 
 
 
+  /** Emits the measure event with the current layout stats. @exception default-path */
   private requestStats(): void {
     const host = getGridSystemHost(this);
     this.dispatchEvent(
@@ -70,6 +71,7 @@ export class WarGridSystem extends GridSystemBaseColumnProperties {
 
   // ---------------------------------------------------------- lifecycle
 
+  /** Adds the keyboard, pointer, focus and tooltip listeners and starts the size and mutation observers. @exception default-path */
   override connectedCallback(): void {
     const host = getGridSystemHost(this);
     super.connectedCallback();
@@ -96,6 +98,7 @@ export class WarGridSystem extends GridSystemBaseColumnProperties {
   }
 
 
+  /** Removes the listeners and stops the layout watchers. @exception default-path */
   override disconnectedCallback(): void {
     const host = getGridSystemHost(this);
     super.disconnectedCallback();
@@ -113,6 +116,7 @@ export class WarGridSystem extends GridSystemBaseColumnProperties {
   }
 
 
+  /** Restores the saved layout once, binds the cells and schedules a layout pass after each update. @exception default-path */
   protected override updated(changed: PropertyValues): void {
     const host = getGridSystemHost(this);
     super.updated(changed);

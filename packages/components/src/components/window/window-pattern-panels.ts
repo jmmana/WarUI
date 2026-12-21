@@ -135,66 +135,48 @@ export interface WarWindowPanel {
   fields: readonly { name: string; label: string; value: boolean }[];
 }
 
-/** Side list of panels with search, apply, cancel and reset. */
-export function settingsWindow({
-  panels,
-  onApply,
-  ...options
-}: WarWindowPatternOptions & {
-  panels: readonly WarWindowPanel[];
-  onApply: (values: Record<string, boolean>) => void;
-}): WarWindow {
-  const { window, text } = open({ height: '300', ...options });
-  const defaults: Record<string, boolean> = {};
-  for (const panel of panels)
-    for (const field of panel.fields) defaults[field.name] = field.value;
+/** Tells whether a panel's title or any field label contains the query. */
+function isPanelMatch(panel: WarWindowPanel, query: string): boolean {
+  return [panel.title, ...panel.fields.map((f) => f.label)]
+    .join(' ')
+    .toLowerCase()
+    .includes(query);
+}
+
+/** Fills the page with the checkboxes of a panel, writing changes into the draft. */
+function renderPanelFields(
+  window: WarWindow,
+  page: HTMLElement,
+  panel: WarWindowPanel,
+  draft: Record<string, boolean>,
+): void {
+  page.replaceChildren(
+    el('legend', { textContent: panel.title }),
+    ...panel.fields.map((field) => {
+      const box = el('input', {
+        type: 'checkbox',
+        checked: draft[field.name]!,
+      });
+      box.addEventListener('change', () => {
+        draft[field.name] = box.checked;
+        window.dirty = true;
+      });
+      return el('label', {}, box, field.label, el('br'));
+    }),
+  );
+}
+
+/** Builds the Apply, Cancel and Reset footer buttons of the settings window. */
+function createSettingsFooter(
+  window: WarWindow,
+  text: { apply: string; cancel: string; reset: string },
+  values: { draft: Record<string, boolean>; defaults: Record<string, boolean> },
+  onApply: (values: Record<string, boolean>) => void,
+  render: () => void,
+): HTMLElement[] {
+  const { draft, defaults } = values;
   let saved = { ...defaults };
-  const draft = { ...defaults };
-  let current = 0;
-  const search = el('input', { type: 'search', ariaLabel: text.search });
-  const side = el('nav');
-  const page = el('fieldset');
-  const render = (): void => {
-    const query = search.value.toLowerCase();
-    const matches = (panel: WarWindowPanel): boolean =>
-      [panel.title, ...panel.fields.map((f) => f.label)]
-        .join(' ')
-        .toLowerCase()
-        .includes(query);
-    if (!matches(panels[current]!))
-      current = Math.max(0, panels.findIndex(matches));
-    side.replaceChildren(
-      ...panels.filter(matches).map((panel) => {
-        const item = button(panel.title, () => {
-          current = panels.indexOf(panel);
-          render();
-        });
-        item.ariaCurrent = String(panels[current] === panel);
-        return item;
-      }),
-    );
-    const panel = panels[current]!;
-    page.replaceChildren(
-      el('legend', { textContent: panel.title }),
-      ...panel.fields.map((field) => {
-        const box = el('input', {
-          type: 'checkbox',
-          checked: draft[field.name]!,
-        });
-        box.addEventListener('change', () => {
-          draft[field.name] = box.checked;
-          window.dirty = true;
-        });
-        return el('label', {}, box, field.label, el('br'));
-      }),
-    );
-  };
-  search.addEventListener('input', render);
-  render();
-  window.append(
-    search,
-    side,
-    page,
+  return [
     button(
       text.apply,
       () => {
@@ -222,6 +204,51 @@ export function settingsWindow({
       },
       'footer',
     ),
+  ];
+}
+
+/** Side list of panels with search, apply, cancel and reset. */
+export function createSettingsWindow({
+  panels,
+  onApply,
+  ...options
+}: WarWindowPatternOptions & {
+  panels: readonly WarWindowPanel[];
+  onApply: (values: Record<string, boolean>) => void;
+}): WarWindow {
+  const { window, text } = open({ height: '300', ...options });
+  const defaults: Record<string, boolean> = {};
+  for (const panel of panels)
+    for (const field of panel.fields) defaults[field.name] = field.value;
+  const draft = { ...defaults };
+  let current = 0;
+  const search = el('input', { type: 'search', ariaLabel: text.search });
+  const side = el('nav');
+  const page = el('fieldset');
+  const render = (): void => {
+    const query = search.value.toLowerCase();
+    const matches = (panel: WarWindowPanel): boolean => isPanelMatch(panel, query);
+    if (!matches(panels[current]!))
+      current = Math.max(0, panels.findIndex(matches));
+    side.replaceChildren(
+      ...panels.filter(matches).map((panel) => {
+        const item = button(panel.title, () => {
+          current = panels.indexOf(panel);
+          render();
+        });
+        item.ariaCurrent = String(panels[current] === panel);
+        return item;
+      }),
+    );
+    renderPanelFields(window, page, panels[current]!, draft);
+  };
+  search.addEventListener('input', render);
+  render();
+  window.append(
+    search,
+    side,
+    page,
+    ...createSettingsFooter(window, text, { draft, defaults }, onApply, render),
   );
   return window;
 }
@@ -241,3 +268,5 @@ export function titleFrom(
   update();
   return () => source.removeEventListener('input', update);
 }
+
+export { createSettingsWindow as settingsWindow };

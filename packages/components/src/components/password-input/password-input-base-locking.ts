@@ -15,7 +15,7 @@ export abstract class PasswordInputBaseLocking extends PasswordInputBaseState {
   }
 
 
-  /** Whether attempts, a lock time or a rate limit currently stop sign-in. */
+  /** Whether attempts, a lock time or a rate limit currently stop sign-in. @exception default-path */
   get locked(): boolean {
     const host = getPasswordInputHost(this);
     return (

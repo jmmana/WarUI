@@ -5,7 +5,7 @@ import { WarToggleButtonBaseLifecycle } from './toggle-button-base-lifecycle.js'
 
 /** Live announcements and labelling warnings of the toggle button. */
 export abstract class WarToggleButtonBaseAnnounce extends WarToggleButtonBaseLifecycle {
-  /** Speaks the new state politely: the custom pressed/unpressed label, or "pressed" / "not pressed". */
+  /** Speaks the new state politely: the custom pressed/unpressed label, or "pressed" / "not pressed". @exception default-path */
   private announceState(): void {
     const host = getToggleButtonHost(this);
     const now = host.pressedState;
@@ -20,7 +20,7 @@ export abstract class WarToggleButtonBaseAnnounce extends WarToggleButtonBaseLif
       (now ? this.pressedLabel : this.unpressedLabel)?.trim() ||
       toggleStateName(this.effectiveLocale, now, this.i18n);
   }
-  /** Development warning for a toggle that has no accessible name at all. */
+  /** Development warning for a toggle that has no accessible name at all. @exception default-path */
   private warnUnlabelled(): void {
     const host = getToggleButtonHost(this);
     if (host.warned) return;

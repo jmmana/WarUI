@@ -2,16 +2,14 @@ import { html, nothing } from 'lit';
 import type { Tab } from './tabs-types.js';
 import type { TabsHost } from './tabs-host.js';
 
-/** Executes renderPanel for WarTabs. */
-export function renderPanel(host: TabsHost, tab: Tab, index: number, current: string) {
-  const selected = tab.value === current;
-  const render =
-    selected ||
-    (host.seen.has(tab.value) ? true : !host.lazy && host.keepAlive);
-  const panel = host.panel(tab.value);
-  const empty =
-    !tab.content &&
-    (!panel || (!panel.children.length && !panel.textContent?.trim()));
+/** Chooses the panel content: detached notice, loading, error, empty state, the slot, or nothing. */
+function renderPanelBody(
+  host: TabsHost,
+  tab: Tab,
+  selected: boolean,
+  empty: boolean,
+  render: boolean,
+): unknown {
   let body: unknown;
   if (host.detached.includes(tab.value))
     body = html`<p>${host.text('tabsDetached')}</p>
@@ -42,6 +40,20 @@ export function renderPanel(host: TabsHost, tab: Tab, index: number, current: st
   else if (render)
     body = html`<slot name=${tab.value}>${tab.content ?? ''}</slot>`;
   else body = nothing;
+  return body;
+}
+
+/** Executes renderPanel for WarTabs. */
+export function renderPanel(host: TabsHost, tab: Tab, index: number, current: string) {
+  const selected = tab.value === current;
+  const render =
+    selected ||
+    (host.seen.has(tab.value) ? true : !host.lazy && host.keepAlive);
+  const panel = host.panel(tab.value);
+  const empty =
+    !tab.content &&
+    (!panel || (!panel.children.length && !panel.textContent?.trim()));
+  const body = renderPanelBody(host, tab, selected, empty, render);
   return html`<div
       class="header"
       ?hidden=${!selected || !host.querySelector(`:scope > [slot="header-${CSS.escape(tab.value)}"]`)}

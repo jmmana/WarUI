@@ -41,6 +41,7 @@ export class WarAnchor extends AnchorBaseSourceProperties {
     });
   }
 
+  /** Starts the discovery, the observers and the listeners when connected. @exception default-path */
   override connectedCallback(): void {
     super.connectedCallback();
     const host = getAnchorHost(this);
@@ -85,12 +86,14 @@ export class WarAnchor extends AnchorBaseSourceProperties {
     else super.scrollTo(first as ScrollToOptions);
   }
 
+  /** Rediscovers the items when auto-discover or the selector change. @exception default-path */
   protected override willUpdate(changed: PropertyValues): void {
     const host = getAnchorHost(this);
     if (changed.has('autoDiscover') || changed.has('selector'))
       if (this.autoDiscover) host.applyDiscover();
   }
 
+  /** Applies the offset and the value after each update. @exception default-path */
   protected override updated(changed: PropertyValues): void {
     const host = getAnchorHost(this);
     if (changed.has('offsetTop'))
@@ -137,6 +140,7 @@ export class WarAnchor extends AnchorBaseSourceProperties {
       host.emitValue('error', { id, error: 'missing target' });
   }
 
+  /** Starts the discovery one task later, when later sections exist. @exception default-path */
   protected override firstUpdated(): void {
     const host = getAnchorHost(this);
     // Sections that follow the list in the markup exist one task later.

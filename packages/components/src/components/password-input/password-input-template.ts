@@ -3,7 +3,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import type { PasswordInputHost } from './password-input-host.js';
 
-/** Renders the dots or mask characters drawn over the native field. */
+/** Renders the dots or mask characters drawn over the native field. @exception default-path */
 export function renderMask(
   host: PasswordInputHost,
   characters: string[],
@@ -24,7 +24,7 @@ export function renderMask(
   </div>`;
 }
 
-/** Renders the native field with its mask. */
+/** Renders the native field with its mask. @exception default-path */
 export function renderField(
   host: PasswordInputHost,
   description: string,
@@ -73,7 +73,7 @@ export function renderField(
   </div>`;
 }
 
-/** Renders the show and hide button. */
+/** Renders the show and hide button. @exception default-path */
 export function renderRevealButton(host: PasswordInputHost): TemplateResult | typeof nothing {
   if (!(host.revealable && !host.blocked)) return nothing;
   const toggleLabel = host.visible
@@ -104,7 +104,7 @@ export function renderRevealButton(host: PasswordInputHost): TemplateResult | ty
   </button>`;
 }
 
-/** Renders the clear and generate buttons. */
+/** Renders the clear and generate buttons. @exception default-path */
 export function renderEntryButtons(host: PasswordInputHost): TemplateResult {
   const blocked = host.blocked;
   return html`
@@ -137,7 +137,7 @@ export function renderEntryButtons(host: PasswordInputHost): TemplateResult {
   `;
 }
 
-/** Renders the error, hint, reason and Caps Lock messages. */
+/** Renders the error, hint, reason and Caps Lock messages. @exception default-path */
 export function renderMessages(host: PasswordInputHost, warning: boolean): TemplateResult {
   return html`
     ${host.error ? html`<div id="error" part="error" role="alert">${host.error}</div>` : nothing}

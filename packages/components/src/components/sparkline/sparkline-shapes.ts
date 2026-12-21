@@ -137,40 +137,52 @@ export function trendColor(host: SparklineHost, delta: number): string {
     : `var(--war-sparkline-trend-${direction}, var(--war-color-danger))`;
 }
 
-/** Executes drawMarkers for WarSparkline. */
-export function drawMarkers(host: SparklineHost, shapes: Shape[], map: Map<number, { x: number; y: number }>, main: Series, values: (number | null)[],): void {
+type MarkerMap = Map<number, { x: number; y: number }>;
+type MarkerRule = NonNullable<SparklineHost['rules']>[number];
+
+/** Pushes one marker shape for point `i` when that point was drawn. */
+function renderMarker(
+  host: SparklineHost,
+  shapes: Shape[],
+  map: MarkerMap,
+  i: number,
+  kind: string,
+  color: string,
+  shape: WarSparklineShape = host.markerShape,
+  size = 2.5,
+): void {
+  const at = map.get(i);
+  if (at)
+    shapes.push({
+      part: `marker ${kind}`,
+      d: shapePath(shape, at.x, at.y, size),
+      fill: color,
+      index: i,
+    });
+}
+
+/** Draws the first, last, minimum and maximum spot markers. */
+function renderSpotMarkers(
+  host: SparklineHost,
+  shapes: Shape[],
+  map: MarkerMap,
+  values: (number | null)[],
+): void {
   const defined = [...map.keys()];
-  if (!defined.length) return;
-  const first = defined[0]!;
-  const last = defined.at(-1)!;
   const [low, high] = extent(values);
   const extremes = (value: number) => {
     const found = defined.filter((i) => values[i] === value);
     return host.allTies ? found : found.slice(0, 1);
   };
-  const add = (
-    i: number,
-    kind: string,
-    color: string,
-    shape: WarSparklineShape = host.markerShape,
-    size = 2.5,
-  ) => {
-    const at = map.get(i);
-    if (at)
-      shapes.push({
-        part: `marker ${kind}`,
-        d: shapePath(shape, at.x, at.y, size),
-        fill: color,
-        index: i,
-      });
-  };
+  const add = (i: number, kind: string, color: string, shape?: WarSparklineShape) =>
+    renderMarker(host, shapes, map, i, kind, color, shape);
   const spot = host.spotColors ?? {};
   const spots = host.highlightSpots;
   if (host.showStart || spots)
-    add(first, 'start', spot.first ?? 'var(--war-color-secondary)');
+    add(defined[0]!, 'start', spot.first ?? 'var(--war-color-secondary)');
   if (host.showEnd || spots)
     add(
-      last,
+      defined.at(-1)!,
       'end',
       spot.last ?? 'var(--war-color-primary)',
       host.endMarker ?? host.markerShape,
@@ -181,14 +193,27 @@ export function drawMarkers(host: SparklineHost, shapes: Shape[], map: Map<numbe
   if (host.showMax || spots)
     for (const i of extremes(high))
       add(i, 'max', spot.max ?? 'var(--war-color-success)');
+}
+
+/** Draws the user markers that match an index, a value or a predicate. */
+function renderCustomMarkers(
+  host: SparklineHost,
+  shapes: Shape[],
+  map: MarkerMap,
+  main: Series,
+  values: (number | null)[],
+): void {
   for (const marker of host.markers ?? [])
-    for (const i of defined) {
+    for (const i of map.keys()) {
       const match =
         marker.index === i ||
         (marker.value !== undefined && values[i] === marker.value) ||
         marker.when?.(main.points[i]!);
       if (match)
-        add(
+        renderMarker(
+          host,
+          shapes,
+          map,
           i,
           'custom',
           marker.color ?? 'var(--war-color-warning)',
@@ -196,33 +221,62 @@ export function drawMarkers(host: SparklineHost, shapes: Shape[], map: Map<numbe
           marker.size ?? 3,
         );
     }
+}
+
+/** Tells whether a rule matches point `i` of value `v`. */
+function isRuleMatch(
+  rule: MarkerRule,
+  i: number,
+  v: number,
+  bounds: { first: number; last: number; low: number; high: number },
+): boolean {
+  const position =
+    rule.position === 'first'
+      ? i === bounds.first
+      : rule.position === 'last'
+        ? i === bounds.last
+        : rule.position === 'min'
+          ? v === bounds.low
+          : rule.position === 'max'
+            ? v === bounds.high
+            : true;
+  return !(
+    !position ||
+    (rule.above !== undefined && !(v > rule.above)) ||
+    (rule.below !== undefined && !(v < rule.below)) ||
+    (rule.equals !== undefined && v !== rule.equals) ||
+    (rule.index !== undefined && i !== rule.index)
+  );
+}
+
+/** Applies the colour rules: recolours the matching bar or adds a rule marker. */
+function applyMarkerRules(
+  host: SparklineHost,
+  shapes: Shape[],
+  map: MarkerMap,
+  values: (number | null)[],
+): void {
+  const defined = [...map.keys()];
+  const [low, high] = extent(values);
+  const bounds = { first: defined[0]!, last: defined.at(-1)!, low, high };
   const stopped = new Set<number>();
   for (const rule of host.rules ?? [])
     for (const i of defined) {
-      if (stopped.has(i)) continue;
-      const v = values[i]!;
-      const position =
-        rule.position === 'first'
-          ? i === first
-          : rule.position === 'last'
-            ? i === last
-            : rule.position === 'min'
-              ? v === low
-              : rule.position === 'max'
-                ? v === high
-                : true;
-      if (
-        !position ||
-        (rule.above !== undefined && !(v > rule.above)) ||
-        (rule.below !== undefined && !(v < rule.below)) ||
-        (rule.equals !== undefined && v !== rule.equals) ||
-        (rule.index !== undefined && i !== rule.index)
-      )
-        continue;
+      if (stopped.has(i) || !isRuleMatch(rule, i, values[i]!, bounds)) continue;
       const color = rule.color ?? 'var(--war-color-warning)';
       const own = shapes.find((s) => s.part === 'bar' && s.index === i);
       if (own) own.fill = color;
-      else add(i, 'rule', color, rule.shape, rule.size);
+      else renderMarker(host, shapes, map, i, 'rule', color, rule.shape, rule.size);
       if (rule.stop) stopped.add(i);
     }
 }
+
+/** Executes drawMarkers for WarSparkline. */
+export function renderMarkers(host: SparklineHost, shapes: Shape[], map: MarkerMap, main: Series, values: (number | null)[],): void {
+  if (!map.size) return;
+  renderSpotMarkers(host, shapes, map, values);
+  renderCustomMarkers(host, shapes, map, main, values);
+  applyMarkerRules(host, shapes, map, values);
+}
+
+export { renderMarkers as drawMarkers };

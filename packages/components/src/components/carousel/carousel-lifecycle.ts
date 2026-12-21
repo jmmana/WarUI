@@ -46,33 +46,54 @@ export function measure(host: CarouselHost): void {
   } else host.setHostVar('--_h', 'auto');
 }
 
+/** Gives a slide its group role and "n of m" label unless the author set one. */
+function applySlideLabel(host: CarouselHost, slide: HTMLElement, index: number, total: number): void {
+  slide.setAttribute('role', slide.getAttribute('role') ?? 'group');
+  slide.setAttribute('aria-roledescription', host.text('carouselSlide'));
+  // A label written by the author is kept.
+  if (
+    !slide.hasAttribute('aria-labelledby') &&
+    (slide.hasAttribute('data-war-labelled') ||
+      !slide.hasAttribute('aria-label'))
+  ) {
+    slide.setAttribute('data-war-labelled', '');
+    slide.setAttribute(
+      'aria-label',
+      host.text('carouselSlideOf', {
+        index: host.format(index + 1),
+        count: host.format(total),
+      }),
+    );
+  }
+}
+
+/** Sets the parallax factor of nested nodes and the low-quality placeholder of a slide image. */
+function applySlideMedia(slide: HTMLElement): void {
+  for (const node of slide.querySelectorAll<HTMLElement>(
+    '[data-war-parallax]',
+  )) {
+    const factor = Number(node.getAttribute('data-war-parallax')) || 0.5;
+    node.style.setProperty('--war-pf', String(factor));
+  }
+  const img = slide.querySelector<HTMLImageElement>('img[data-placeholder]');
+  if (img && !slide.hasAttribute('data-war-lqip')) {
+    slide.setAttribute('data-war-lqip', '');
+    slide.style.setProperty(
+      '--war-lqip',
+      `url("${img.getAttribute('data-placeholder')}")`,
+    );
+  }
+}
+
 /** Executes decorate for WarCarousel. */
-export function decorate(host: CarouselHost): void {
+export function applySlideDecoration(host: CarouselHost): void {
   const slides = host.slides;
   const total = host.slideTotal;
   const keep = host.virtualize ? host.virtualFrom : 0;
   slides.forEach((slide, i) => {
     const index = i + keep;
     slide.setAttribute('data-war-slide', String(index));
-    if (!host.items.length) {
-      slide.setAttribute('role', slide.getAttribute('role') ?? 'group');
-      slide.setAttribute('aria-roledescription', host.text('carouselSlide'));
-      // A label written by the author is kept.
-      if (
-        !slide.hasAttribute('aria-labelledby') &&
-        (slide.hasAttribute('data-war-labelled') ||
-          !slide.hasAttribute('aria-label'))
-      ) {
-        slide.setAttribute('data-war-labelled', '');
-        slide.setAttribute(
-          'aria-label',
-          host.text('carouselSlideOf', {
-            index: host.format(index + 1),
-            count: host.format(total),
-          }),
-        );
-      }
-    }
+    if (!host.items.length) applySlideLabel(host, slide, index, total);
     slide.toggleAttribute('data-war-active', index === host.activeIndex);
     slide.toggleAttribute('data-war-before', index < host.activeIndex);
     slide.toggleAttribute('data-war-zoomable', host.zoomable);
@@ -81,21 +102,8 @@ export function decorate(host: CarouselHost): void {
       const nearer = Math.abs(index - host.activeIndex);
       slide.style.setProperty('--war-d', String(nearer));
     }
-    for (const node of slide.querySelectorAll<HTMLElement>(
-      '[data-war-parallax]',
-    )) {
-      const factor = Number(node.getAttribute('data-war-parallax')) || 0.5;
-      node.style.setProperty('--war-pf', String(factor));
-    }
-    const img = slide.querySelector<HTMLImageElement>(
-      'img[data-placeholder]',
-    );
-    if (img && !slide.hasAttribute('data-war-lqip')) {
-      slide.setAttribute('data-war-lqip', '');
-      slide.style.setProperty(
-        '--war-lqip',
-        `url("${img.getAttribute('data-placeholder')}")`,
-      );
-    }
+    applySlideMedia(slide);
   });
 }
+
+export { applySlideDecoration as decorate };

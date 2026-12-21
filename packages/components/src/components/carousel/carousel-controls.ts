@@ -1,7 +1,8 @@
-import { html, nothing, type TemplateResult } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
+import { html, nothing, type TemplateResult } from 'lit';
 import { nearestSnap } from './carousel-model.js';
 import { chevron } from './carousel-constants.js';
+import { renderBulletPages, renderStoryPages, renderTabPages } from './carousel-pages.js';
 import type { CarouselHost } from './carousel-host.js';
 
 /** Executes arrow for WarCarousel. */
@@ -45,7 +46,7 @@ export function playButton(host: CarouselHost): TemplateResult | typeof nothing 
 }
 
 /** Executes pagesView for WarCarousel. */
-export function pagesView(host: CarouselHost): TemplateResult | typeof nothing {
+export function renderPagesView(host: CarouselHost): TemplateResult | typeof nothing {
   const kind = host.pagination;
   if (kind === 'none' || host.slideTotal < 2) return nothing;
   const snaps = host.getSnaps();
@@ -68,77 +69,9 @@ export function pagesView(host: CarouselHost): TemplateResult | typeof nothing {
     >
       <span></span>
     </div>`;
-  if (kind === 'story')
-    return html`<div
-      class="story"
-      part="pagination"
-      role="group"
-      aria-label=${host.text('carouselPages')}
-    >
-      ${snaps.map(
-        (index, i) =>
-          html`<button
-            type="button"
-            part="bullet"
-            aria-label=${label(i + 1)}
-            aria-current=${i === page ? 'true' : 'false'}
-            data-state=${i < page ? 'done' : i === page ? 'active' : 'todo'}
-            @click=${() => host.goTo(index, 'pagination')}
-          >
-            <span
-              >${i === page ? keyed(`${host.activeIndex}-${host.userChoice}`, html`<i></i>`) : html`<i></i>`}</span
-            >
-          </button>`,
-      )}
-    </div>`;
-  if (kind === 'tabs')
-    return html`<div
-      class="pages"
-      part="pagination"
-      role="tablist"
-      aria-label=${host.text('carouselPages')}
-    >
-      ${snaps.map(
-        (index, i) =>
-          html`<button
-            type="button"
-            role="tab"
-            class="tab"
-            part="bullet"
-            aria-selected=${i === page ? 'true' : 'false'}
-            tabindex=${i === page ? '0' : '-1'}
-            @keydown=${(event: KeyboardEvent) => host.tabKey(event, i, snaps)}
-            @click=${() => host.goTo(index, 'pagination')}
-          >
-            ${host.tabLabels[i] ?? host.format(i + 1)}
-          </button>`,
-      )}
-    </div>`;
-  const windowed = host.dynamicBullets;
-  return html`<div
-    class="pages"
-    part="pagination"
-    role="group"
-    aria-label=${host.text('carouselPages')}
-    data-style=${kind}
-    ?data-dynamic=${windowed}
-  >
-    ${snaps.map((index, i) => {
-      const far = Math.abs(i - page);
-      if (windowed && far > 4) return nothing;
-      return html`<button
-        type="button"
-        class=${kind === 'numbers' ? 'num' : 'dot'}
-        part="bullet"
-        aria-label=${label(i + 1)}
-        aria-current=${i === page ? 'true' : 'false'}
-        data-far=${windowed && far > 2 ? String(far - 2) : '0'}
-        @click=${() => host.goTo(index, 'pagination')}
-      >
-        ${kind === 'numbers' ? host.format(i + 1) : nothing}
-      </button>`;
-    })}
-  </div>`;
+  if (kind === 'story') return renderStoryPages(host, snaps, page, label);
+  if (kind === 'tabs') return renderTabPages(host, snaps, page);
+  return renderBulletPages(host, snaps, page, label);
 }
 
 /** Executes tabKey for WarCarousel. */
@@ -185,3 +118,5 @@ export function indicator(host: CarouselHost): TemplateResult | typeof nothing {
     ${keyed(key, html`<i></i>`)}
   </div>`;
 }
+
+export { renderPagesView as pagesView };

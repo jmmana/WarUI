@@ -5,6 +5,7 @@ import { GridSystemBaseApi } from './grid-system-base-api.js';
 export abstract class GridSystemBaseInteraction extends GridSystemBaseApi {
   // ----------------------------------------------------------- keyboard
 
+  /** Shows the tooltip of the cell that receives focus. @exception default-path */
   private readonly onFocusIn = (event: FocusEvent): void => {
     const host = getGridSystemHost(this);
     if (!host.tooltips) return;
