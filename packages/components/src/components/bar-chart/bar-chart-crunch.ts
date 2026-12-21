@@ -22,47 +22,59 @@ export interface CrunchResult {
   to: number[];
 }
 
-export function crunch(task: CrunchTask): CrunchResult {
+type DecimateTask = Extract<CrunchTask, { op: 'decimate' }>;
+type GroupTask = Extract<CrunchTask, { op: 'group' }>;
+type BinTask = Extract<CrunchTask, { op: 'bin' }>;
+
+/** Keeps the minimum and maximum of each pixel column. Self-contained for workers. */
+function decimateValues(task: DecimateTask): CrunchResult {
   const out: CrunchResult = { values: [], from: [], to: [] };
   const values = task.values;
-  if (task.op === 'decimate') {
-    // Two bars per pixel column: its minimum and maximum, in data order.
-    const size = Math.max(1, Math.ceil(values.length / task.columns));
-    for (let start = 0; start < values.length; start += size) {
-      let low = start;
-      let high = start;
-      const end = Math.min(values.length, start + size);
-      for (let i = start + 1; i < end; i++) {
-        if (values[i]! < values[low]!) low = i;
-        if (values[i]! > values[high]!) high = i;
-      }
-      const keep =
-        low === high ? [low] : [Math.min(low, high), Math.max(low, high)];
-      for (const i of keep) {
-        out.values.push(values[i]!);
-        out.from.push(i);
-        out.to.push(end - 1);
-      }
+  // Two bars per pixel column: its minimum and maximum, in data order.
+  const size = Math.max(1, Math.ceil(values.length / task.columns));
+  for (let start = 0; start < values.length; start += size) {
+    let low = start;
+    let high = start;
+    const end = Math.min(values.length, start + size);
+    for (let i = start + 1; i < end; i++) {
+      if (values[i]! < values[low]!) low = i;
+      if (values[i]! > values[high]!) high = i;
     }
-    return out;
-  }
-  if (task.op === 'group') {
-    for (let start = 0; start < values.length; start += task.size) {
-      const part = values.slice(start, start + task.size);
-      const sum = part.reduce((a, b) => a + b, 0);
-      out.values.push(
-        task.reducer === 'max'
-          ? part.reduce((a, b) => Math.max(a, b), -Infinity)
-          : task.reducer === 'mean'
-            ? sum / part.length
-            : sum,
-      );
-      out.from.push(start);
-      out.to.push(start + part.length - 1);
+    const keep =
+      low === high ? [low] : [Math.min(low, high), Math.max(low, high)];
+    for (const i of keep) {
+      out.values.push(values[i]!);
+      out.from.push(i);
+      out.to.push(end - 1);
     }
-    return out;
   }
-  const sorted = Float64Array.from(values).sort();
+  return out;
+}
+
+/** Reduces fixed-size groups to one value each. Self-contained for workers. */
+function groupValues(task: GroupTask): CrunchResult {
+  const out: CrunchResult = { values: [], from: [], to: [] };
+  const values = task.values;
+  for (let start = 0; start < values.length; start += task.size) {
+    const part = values.slice(start, start + task.size);
+    const sum = part.reduce((a, b) => a + b, 0);
+    out.values.push(
+      task.reducer === 'max'
+        ? part.reduce((a, b) => Math.max(a, b), -Infinity)
+        : task.reducer === 'mean'
+          ? sum / part.length
+          : sum,
+    );
+    out.from.push(start);
+    out.to.push(start + part.length - 1);
+  }
+  return out;
+}
+
+/** Counts values into histogram bins. Self-contained for workers. */
+function binValues(task: BinTask): CrunchResult {
+  const out: CrunchResult = { values: [], from: [], to: [] };
+  const sorted = Float64Array.from(task.values).sort();
   const n = sorted.length;
   const min = task.domain ? task.domain[0] : (sorted[0] ?? 0);
   const max = task.domain ? task.domain[1] : (sorted[n - 1] ?? 1);
@@ -96,6 +108,18 @@ export function crunch(task: CrunchTask): CrunchResult {
   return out;
 }
 
+/** The reduction of each operation; every one is self-contained for workers. */
+const OPERATIONS = {
+  decimate: decimateValues,
+  group: groupValues,
+  bin: binValues,
+} as const;
+
+/** Reduces data with the operation named by the task. */
+export function crunch(task: CrunchTask): CrunchResult {
+  return (OPERATIONS[task.op] as (task: CrunchTask) => CrunchResult)(task);
+}
+
 /** Runs a task in a worker, or here when that is not possible. */
 export async function runCrunch(
   task: CrunchTask,
@@ -109,7 +133,9 @@ export async function runCrunch(
     if (!options.url)
       blob = URL.createObjectURL(
         new Blob(
-          [`onmessage=(e)=>postMessage((${crunch.toString()})(e.data))`],
+          [
+            `onmessage=(e)=>postMessage((${OPERATIONS[task.op].toString()})(e.data))`,
+          ],
           { type: 'text/javascript' },
         ),
       );
