@@ -1,5 +1,6 @@
+import { n as e } from "./warui-toggle-button-config.mjs";
 // packages/components/dist/components/toggle-button/toggle-button-intl.js
-var e = {
+var t = {
 	en: {
 		pressed: "pressed",
 		notPressed: "not pressed"
@@ -80,36 +81,29 @@ var e = {
 		pressed: "aktif",
 		notPressed: "nonaktif"
 	}
-}, t = /* @__PURE__ */ new Map(), n = Object.keys(e), r = /* @__PURE__ */ new Set([
+}, n = /* @__PURE__ */ new Map(), r = Object.keys(t), i = /* @__PURE__ */ new Set([
 	"ar",
 	"he",
 	"fa",
 	"ur"
 ]);
-function i(e, n) {
-	t.set(e.toLowerCase(), {
-		...t.get(e.toLowerCase()),
-		...n
+function a(e, t) {
+	n.set(e.toLowerCase(), {
+		...n.get(e.toLowerCase()),
+		...t
 	});
 }
-function a(e) {
-	if (typeof e == "string" && e.trim()) try {
-		return Intl.getCanonicalLocales(e.trim())[0];
-	} catch {
-		return;
-	}
-}
-function o(n) {
-	let r = n.toLowerCase();
-	if (e[r] || t.has(r)) return r;
+function o(e) {
+	let r = e.toLowerCase();
+	if (t[r] || n.has(r)) return r;
 	let i = r.split("-")[0] ?? "en";
-	return i === "zh" ? r.includes("hant") || /-(tw|hk|mo)\b/.test(r) ? "zh-tw" : "zh-cn" : e[i] || t.has(i) ? i : "en";
+	return i === "zh" ? r.includes("hant") || /-(tw|hk|mo)\b/.test(r) ? "zh-tw" : "zh-cn" : t[i] || n.has(i) ? i : "en";
 }
 function s(e) {
-	return r.has(e.toLowerCase().split("-")[0] ?? "");
+	return i.has(e.toLowerCase().split("-")[0] ?? "");
 }
-function c(n, r) {
-	let i = o(n), a = e.en, s = e[i] ?? a, c = t.get(i) ?? {}, l = (e) => [
+function c(e, r) {
+	let i = o(e), a = t.en, s = t[i] ?? a, c = n.get(i) ?? {}, l = (e) => [
 		r?.[e],
 		c[e],
 		s[e]
@@ -123,29 +117,14 @@ function l(e, t, n) {
 	let r = c(e, n);
 	return t ? r.pressed : r.notPressed;
 }
-function u(e, t) {
-	let n = String(e ?? "").trim();
-	if (!/^-?\d+(\.\d+)?$/.test(n)) return n;
-	let r = a(t) ?? "en";
+function u(t, n) {
+	let r = String(t ?? "").trim();
+	if (!/^-?\d+(\.\d+)?$/.test(r)) return r;
+	let i = e(n) ?? "en";
 	try {
-		return new Intl.NumberFormat(r).format(Number(n));
+		return new Intl.NumberFormat(i).format(Number(r));
 	} catch {
-		return n;
+		return r;
 	}
 }
-function d(e, t, n) {
-	return typeof e == "string" && t.includes(e) ? e : n;
-}
-function f(e, t) {
-	let n = e.closest("war-ui-config")?.getAttribute(t);
-	if (n) return n;
-	let r = globalThis.WarUIConfig?.[t];
-	return typeof r == "string" && r ? r : void 0;
-}
-function p() {
-	return globalThis.WarUITestMode === !0;
-}
-function m(e, t, n) {
-	return a(e) ?? a(t) ?? a(n) ?? "en";
-}
-export { d as a, c, p as i, f as l, u as n, m as o, s as r, i as s, n as t, l as u };
+export { c as a, a as i, u as n, l as o, s as r, r as t };

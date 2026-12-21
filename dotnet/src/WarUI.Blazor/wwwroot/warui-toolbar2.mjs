@@ -1,7 +1,7 @@
 import { r as e } from "./warui-lit.mjs";
 import { t } from "./warui-if-defined.mjs";
 import { a as n, t as r } from "./warui-lit-html.mjs";
-import { jb as i } from "./warui-dist.mjs";
+import { Mb as i } from "./warui-dist.mjs";
 // packages/components/dist/components/multi-select/features/toolbar.js
 var a = e`
   [part='toolbar'] {

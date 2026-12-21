@@ -19,13 +19,5 @@ function a(e) {
 function o(e, t) {
 	return t > 0 ? e[Math.ceil(t) - 1] ?? "" : "";
 }
-function s(e, t, n) {
-	try {
-		let r = typeof e == "function" ? e(t, n) : typeof e == "string" ? e.replaceAll("{value}", String(t)).replaceAll("{max}", String(n)) : "";
-		return typeof r == "string" ? r.trim() : "";
-	} catch {
-		return "";
-	}
-}
-var c = (e) => e !== null && e !== "false", l = (e) => e !== "false";
-export { a, o as c, n as i, l as n, i as o, s as r, r as s, c as t };
+var s = (e) => e !== null && e !== "false", c = (e) => e !== "false";
+export { n as a, c as i, o as n, a as o, s as r, i as s, r as t };

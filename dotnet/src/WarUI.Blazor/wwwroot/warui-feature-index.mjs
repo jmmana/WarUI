@@ -4,7 +4,7 @@ var t = {
 	configProvider: {
 		props: [],
 		context: "war-config-provider,war-ui-config,[data-war-density]",
-		load: () => import("./warui-dist.mjs").then((e) => e.XY)
+		load: () => import("./warui-dist.mjs").then((e) => e.ZY)
 	},
 	state: {
 		props: ["requestedState"],

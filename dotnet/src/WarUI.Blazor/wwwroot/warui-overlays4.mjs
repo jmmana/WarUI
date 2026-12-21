@@ -78,4 +78,7 @@ function l(e) {
 	})}
   `;
 }
-export { l as after, s as before, c as range, o as segments };
+function u(t) {
+	return e(t);
+}
+export { l as after, s as before, c as range, u as resolveFillColor, o as segments };
