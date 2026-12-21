@@ -3,9 +3,10 @@ import type { MultiSelectHost } from './multi-select-host.js';
 import { multiSelectGroupOffsets } from './ms-nested.js';
 import { multiSelectRange } from './ms-scroll.js';
 import { VirtualAxis } from '@warlockcode/warui-core/virtualizer/axis';
+import { pointerAllowed } from './multi-select-pointer.js';
 
 /** Executes paintTo for WarMultiSelect. */
-export function paintTo(host: MultiSelectHost, to: number): void {
+export function renderTo(host: MultiSelectHost, to: number): void {
   const drag = host.drag;
   if (!drag) return;
   const wanted = new Set(
@@ -25,7 +26,7 @@ export function paintTo(host: MultiSelectHost, to: number): void {
   }
   const fresh = [...wanted].filter((i) => !drag.painted.has(i));
   const first = host.results[drag.start];
-  if (first && !host.pointerAllowed(first, 'drag', drag.state, [...wanted]))
+  if (first && !pointerAllowed(host, first, 'drag', drag.state, [...wanted]))
     return;
   for (const i of fresh) {
     const o = host.results[i];
@@ -113,8 +114,8 @@ export function measureRendered(host: MultiSelectHost): void {
 }
 
 /** Handles onScroll callback for WarMultiSelect. */
-export function onScroll(host: MultiSelectHost, event: Event): void {
-  host.checkScrollEnd();
+export function handleScroll(host: MultiSelectHost, event: Event): void {
+  checkScrollEnd(host);
   if (!host.virtualActive && !host.virtualGroups) return;
   host.listScroll = (event.target as HTMLElement).scrollTop;
   if (host.hasMore) {

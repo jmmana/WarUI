@@ -6,7 +6,7 @@ import { sanitizeMs } from './spinner-overlay.js';
 
 /** Executes setTimer for WarSpinner. */
 export function setTimer(host: SpinnerHost, name: string, delay: number, run: () => void): void {
-  host.clearTimer(name);
+  clearTimer(host, name);
   host.timers.set(
     name,
     setTimeout(() => {
@@ -44,8 +44,8 @@ export function resolvedSteps(host: SpinnerHost): WarSpinnerEscalationStep[] {
 }
 
 /** Computes escalationMessage for WarSpinner. */
-export function escalationMessage(host: SpinnerHost): string {
-  const steps = host.resolvedSteps;
+export function getEscalationMessage(host: SpinnerHost): string {
+  const steps = resolvedSteps(host);
   for (let index = Math.min(host.escalationIndex, steps.length - 1); index >= 0; index -= 1) {
     const message = steps[index]?.message;
     if (message) return message;
@@ -56,7 +56,7 @@ export function escalationMessage(host: SpinnerHost): string {
 /** Executes syncSchedule for WarSpinner. */
 export function syncSchedule(host: SpinnerHost): void {
   for (const name of [...host.timers.keys()])
-    if (name === 'timeout' || name.startsWith('esc:')) host.clearTimer(name);
+    if (name === 'timeout' || name.startsWith('esc:')) clearTimer(host, name);
   if (
     !host.presented ||
     !host.isConnected ||
@@ -72,14 +72,14 @@ export function syncSchedule(host: SpinnerHost): void {
     Number.isFinite(host.timeout) &&
     !host.timeoutFired
   ) {
-    host.setTimer('timeout', Math.max(0, host.timeout - elapsed()), () => {
+    setTimer(host, 'timeout', Math.max(0, host.timeout - elapsed()), () => {
       host.timeoutFired = true;
       host.emit('timeout', { reason: 'timeout', elapsed: elapsed() });
     });
   }
-  host.resolvedSteps.forEach((step, index) => {
+  resolvedSteps(host).forEach((step, index) => {
     if (host.firedSteps.has(step)) return;
-    host.setTimer(`esc:${index}`, Math.max(0, step.after - elapsed()), () => {
+    setTimer(host, `esc:${index}`, Math.max(0, step.after - elapsed()), () => {
       host.firedSteps.add(step);
       host.escalationIndex = Math.max(host.escalationIndex, index);
       host.emit('escalate', {
@@ -116,12 +116,12 @@ export function syncCancel(host: SpinnerHost, changed: PropertyValues): void {
     !changed.has('cancelDelay')
   )
     return;
-  host.clearTimer('cancel');
+  clearTimer(host, 'cancel');
   if (host.cancelReady) host.cancelReady = false;
   if (!host.presented && host.cancelSent) host.cancelSent = false;
   const delay = sanitizeMs(host.cancelDelay);
   if (host.presented && host.cancelable && delay > 0)
-    host.setTimer('cancel', delay, () => {
+    setTimer(host, 'cancel', delay, () => {
       host.cancelReady = true;
     });
 }
@@ -137,7 +137,7 @@ export function syncSlowHint(host: SpinnerHost, changed?: PropertyValues): void 
     host.presented &&
     host.isConnected;
   if (!enabled) {
-    host.clearTimer('slow-hint');
+    clearTimer(host, 'slow-hint');
     host.slowHintStartedAt = undefined;
     host.slowHintRemainingMs = undefined;
     if (host.slowHintShown) host.slowHintShown = false;
@@ -158,19 +158,19 @@ export function syncSlowHint(host: SpinnerHost, changed?: PropertyValues): void 
         0,
         base - (Date.now() - host.slowHintStartedAt),
       );
-      host.clearTimer('slow-hint');
+      clearTimer(host, 'slow-hint');
     }
     return;
   }
   if (changed?.has('showElapsedAfterMs')) {
     host.slowHintRemainingMs = undefined;
-    host.clearTimer('slow-hint');
+    clearTimer(host, 'slow-hint');
   }
   if (!host.timers.has('slow-hint')) {
     const delay = host.slowHintRemainingMs ?? after;
     host.slowHintStartedAt = Date.now();
     host.slowHintRemainingMs = delay;
-    host.setTimer('slow-hint', delay, () => {
+    setTimer(host, 'slow-hint', delay, () => {
       host.slowHintStartedAt = undefined;
       host.slowHintRemainingMs = undefined;
       host.slowHintShown = true;

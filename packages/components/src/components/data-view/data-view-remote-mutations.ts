@@ -11,9 +11,11 @@ import type {
 } from './types.js';
 import { loadFeature } from '../../base/features.js';
 import { dev } from './data-view-constants.js';
+import { applyStream } from './data-view-stream-control.js';
+import { reindex } from './data-view-masonry-strip-index.js';
 
 /** Executes start for WarDataView. */
-export function start(
+export function openSrc(
   host: DataViewHost,
   refresh: boolean,
   query: WarDataViewQuery,
@@ -28,7 +30,7 @@ export function start(
     typeof source === 'object' &&
     ('subscribe' in source || Symbol.asyncIterator in source)
   ) {
-    host.bindStream(source);
+    applyStream(host, source);
     return Promise.resolve();
   }
   const savedQuery = { ...query };
@@ -63,21 +65,21 @@ export function remoteLoaded(host: DataViewHost) {
   return host.feature<typeof import('./features/remote.js')>('remote');
 }
 /** Executes request for WarDataView. */
-export function request(
+export function handleRequest(
   host: DataViewHost,
   source: Promise<WarDataViewItem[]> | WarDataViewProvider,
   refresh: boolean,
   query: WarDataViewQuery,
   revalidate = false,
 ): Promise<void> {
-  const loaded = host.remoteLoaded();
+  const loaded = remoteLoaded(host);
   const run = (m: typeof import('./features/remote.js')) => {
     host.loadQueued = false;
     return m.request.call(host, source, refresh, query, revalidate);
   };
   if (loaded) return run(loaded);
   host.loadQueued = true;
-  return host.remoteModule().then(run);
+  return remoteModule(host).then(run);
 }
 /** Executes fail for WarDataView. */
 export function fail(host: DataViewHost, error: WarDataViewError): void {
@@ -154,7 +156,7 @@ export function setItemField(
   }
   item[field] = value;
   host.notifyChanged(key);
-  host.reindex();
+  reindex(host);
 }
 /** Executes batchUpdates for WarDataView. */
 export function batchUpdates(
@@ -213,24 +215,24 @@ export function writer<K extends 'insert' | 'update' | 'remove'>(
   return host.dataProvider?.[kind];
 }
 /** Executes addItems for WarDataView. */
-export function addItems(
+export function createItems(
   host: DataViewHost,
   items: WarDataViewItem | WarDataViewItem[],
 ): Promise<void> | void {
   const insert = host.writer('insert');
   if (!insert) return host.localAdd(items);
-  return host.remoteAdd(items, insert);
+  return applyRemoteAdd(host, items, insert);
 }
 /** Executes remoteAdd for WarDataView. */
-export function remoteAdd(
+export function applyRemoteAdd(
   host: DataViewHost,
   items: WarDataViewItem | WarDataViewItem[],
   insert: NonNullable<WarDataViewDataProvider['insert']>,
 ): Promise<void> {
   const run = (m: typeof import('./features/remote.js')) =>
     m.remoteAdd.call(host, items, insert);
-  const loaded = host.remoteLoaded();
-  return loaded ? run(loaded) : host.remoteModule().then(run);
+  const loaded = remoteLoaded(host);
+  return loaded ? run(loaded) : remoteModule(host).then(run);
 }
 /** Executes updateItems for WarDataView. */
 export function updateItems(
@@ -240,10 +242,10 @@ export function updateItems(
 ): Promise<void> | void {
   const update = host.writer('update');
   if (!update) return host.localUpdate(items, replace);
-  return host.remoteUpdate(items, replace, update);
+  return applyRemoteUpdate(host, items, replace, update);
 }
 /** Executes remoteUpdate for WarDataView. */
-export function remoteUpdate(
+export function applyRemoteUpdate(
   host: DataViewHost,
   items: WarDataViewItem | WarDataViewItem[],
   replace: boolean,
@@ -251,21 +253,21 @@ export function remoteUpdate(
 ): Promise<void> {
   const run = (m: typeof import('./features/remote.js')) =>
     m.remoteUpdate.call(host, items, replace, update);
-  const loaded = host.remoteLoaded();
-  return loaded ? run(loaded) : host.remoteModule().then(run);
+  const loaded = remoteLoaded(host);
+  return loaded ? run(loaded) : remoteModule(host).then(run);
 }
 /** Executes removeItems for WarDataView. */
-export function removeItems(
+export function closeItems(
   host: DataViewHost,
   input:
     WarDataViewKey | WarDataViewItem | (WarDataViewKey | WarDataViewItem)[],
 ): Promise<void> | void {
   const remove = host.writer('remove');
   if (!remove) return host.localRemove(input);
-  return host.remoteRemove(input, remove);
+  return applyRemoteRemove(host, input, remove);
 }
 /** Executes remoteRemove for WarDataView. */
-export function remoteRemove(
+export function applyRemoteRemove(
   host: DataViewHost,
   input:
     WarDataViewKey | WarDataViewItem | (WarDataViewKey | WarDataViewItem)[],
@@ -273,6 +275,6 @@ export function remoteRemove(
 ): Promise<void> {
   const run = (m: typeof import('./features/remote.js')) =>
     m.remoteRemove.call(host, input, remove);
-  const loaded = host.remoteLoaded();
-  return loaded ? run(loaded) : host.remoteModule().then(run);
+  const loaded = remoteLoaded(host);
+  return loaded ? run(loaded) : remoteModule(host).then(run);
 }

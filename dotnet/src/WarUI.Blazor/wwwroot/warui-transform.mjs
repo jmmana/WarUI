@@ -471,7 +471,7 @@ var B = class {
 	pointerUp(e) {
 		let t = this.connect;
 		if (!t || t.pointerId !== e.pointerId) return !1;
-		if (this.connect = void 0, t.reconnect) this.finishReconnect(t);
+		if (this.connect = void 0, t.reconnect) this.handleFinishReconnect(t);
 		else if (!t.moved) this.host.emitTransform("port-click", {
 			nodeId: t.from.node.id,
 			portId: t.from.port.id
@@ -481,7 +481,7 @@ var B = class {
 			this.createConnector(e, n);
 		} else if (t.dynamicNode) {
 			let e = t.to, n = M(t.dynamicNode, e, `dyn-${this.host.model.connectors.length + 1}-${Math.round(e.x)}-${Math.round(e.y)}`);
-			this.host.record(), this.host.model.updateNode(t.dynamicNode.id, { ports: [...t.dynamicNode.ports ?? [], n] });
+			this.host.setSnapshot(), this.host.model.updateNode(t.dynamicNode.id, { ports: [...t.dynamicNode.ports ?? [], n] });
 			let r = this.host.model.getNode(t.dynamicNode.id), i = r && this.ref(r.id, n.id);
 			if (i) {
 				let [e, a] = this.oriented(t.from, i);
@@ -497,7 +497,7 @@ var B = class {
 		}), this.host.announce(t.reason ?? "Connection not allowed"));
 		return this.host.requestUpdate(), !0;
 	}
-	finishReconnect(e) {
+	handleFinishReconnect(e) {
 		let t = e.reconnect, n = e.target && !e.reason ? P(this.host.model.connectors, t.connector.id, t.end, {
 			nodeId: e.target.node.id,
 			portId: e.target.port.id
@@ -508,7 +508,7 @@ var B = class {
 		!n.ok || !n.connector ? this.host.emitTransform("reconnect-cancel", {
 			id: t.connector.id,
 			reason: n.reason
-		}) : (this.host.record(), this.host.model.removeConnector(t.connector.id), this.host.model.addConnector(n.connector), this.pruneDynamic(), this.host.emitTransform("reconnect", {
+		}) : (this.host.setSnapshot(), this.host.model.removeConnector(t.connector.id), this.host.model.addConnector(n.connector), this.pruneDynamic(), this.host.emitTransform("reconnect", {
 			id: t.connector.id,
 			end: t.end,
 			connector: n.connector,
@@ -524,7 +524,7 @@ var B = class {
 	}
 	createConnector(e, t) {
 		let n = `${e.node.id}.${e.port.id}->${t.node.id}.${t.port.id}`;
-		this.host.record(), this.host.model.addConnector({
+		this.host.setSnapshot(), this.host.model.addConnector({
 			id: n,
 			source: {
 				nodeId: e.node.id,
@@ -577,14 +577,14 @@ var B = class {
 	}
 	addPort(e, t) {
 		let n = this.host.model.getNode(e);
-		return !n || n.ports?.some((e) => e.id === t.id) ? !1 : (this.host.record(), this.host.model.updateNode(e, { ports: [...n.ports ?? [], t] }), this.host.emitTransform("port-add", {
+		return !n || n.ports?.some((e) => e.id === t.id) ? !1 : (this.host.setSnapshot(), this.host.model.updateNode(e, { ports: [...n.ports ?? [], t] }), this.host.emitTransform("port-add", {
 			nodeId: e,
 			port: t
 		}), this.host.requestUpdate(), !0);
 	}
 	updatePort(e, t, n) {
 		let r = this.host.model.getNode(e);
-		return r?.ports?.some((e) => e.id === t) ? (this.host.record(), this.host.model.updateNode(e, { ports: r.ports.map((e) => e.id === t ? {
+		return r?.ports?.some((e) => e.id === t) ? (this.host.setSnapshot(), this.host.model.updateNode(e, { ports: r.ports.map((e) => e.id === t ? {
 			...e,
 			...n
 		} : e) }), this.host.emitTransform("port-update", {
@@ -598,7 +598,7 @@ var B = class {
 		if (!n?.ports?.some((e) => e.id === t)) return !1;
 		let r = this.host.model.connectors.filter((n) => n.source.nodeId === e && n.source.portId === t || n.target.nodeId === e && n.target.portId === t);
 		if (r.length && this.options?.removePolicy === "block") return !1;
-		this.host.record();
+		this.host.setSnapshot();
 		for (let e of r) this.host.model.removeConnector(e.id);
 		return this.host.model.updateNode(e, { ports: n.ports.filter((e) => e.id !== t) }), this.host.emitTransform("port-remove", {
 			nodeId: e,
@@ -768,7 +768,7 @@ var B = class {
 			rect: c,
 			rotation: 0
 		})) {
-			e.recorded ||= (this.host.record(), !0);
+			e.recorded ||= (this.host.setSnapshot(), !0);
 			for (let e of u) this.host.model.updateNode(e.id, {
 				x: e.x,
 				y: e.y,
@@ -786,7 +786,7 @@ var B = class {
 			kind: "rotate",
 			rect: V(r),
 			rotation: a
-		})) && (e.recorded ||= (this.host.record(), !0), this.host.model.updateNode(r.id, { rotation: a }));
+		})) && (e.recorded ||= (this.host.setSnapshot(), !0), this.host.model.updateNode(r.id, { rotation: a }));
 	}
 	pointerUp(e) {
 		if (this.portController.pointerUp(e)) return !0;
@@ -820,7 +820,7 @@ var B = class {
 			ArrowUp: [0, -n]
 		}[e.key];
 		if (!t.length || !r && e.key.toLowerCase() !== "r") return !1;
-		this.host.record();
+		this.host.setSnapshot();
 		for (let n of t) if (r) {
 			let e = v(V(n), r[0] ? "e" : "s", r[0], r[1], this.limits(n));
 			this.host.model.updateNode(n.id, {

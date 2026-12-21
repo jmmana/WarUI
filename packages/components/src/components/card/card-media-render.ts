@@ -8,11 +8,15 @@ import {
 import { type TemplateResult, html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { renderTrackList } from './card-constants.js';
+import { handleFailure, getFallbackRegion } from './card-content-phase-tabs.js';
+import { getVideos, applyVideosPlay } from './card-resize-print-hover.js';
+import { getLoud } from './card-input-events.js';
+import { setExpanded } from './card-theme-expansion.js';
 
 /** Executes syncVideos for WarCard. */
 export function syncVideos(host: CardHost): void {
   const sound = !(host.muted || host.autoplay || host.playOnHover);
-  for (const video of host.videos()) {
+  for (const video of getVideos(host)) {
     // Author-slotted videos are never unmuted by the card.
     if (video.getAttribute('slot') === 'media') {
       if (!sound) video.muted = true;
@@ -23,7 +27,7 @@ export function syncVideos(host: CardHost): void {
       video.getAttribute('slot') === 'media'
     ) {
       host.started.add(video);
-      host.playVideos();
+      applyVideosPlay(host);
     }
   }
 }
@@ -57,7 +61,7 @@ export function syncLazy(host: CardHost): void {
         { rootMargin: '200px' },
       ),
     ['observe', 'disconnect'],
-    host.loud,
+    getLoud(host),
   );
   if (
     observer &&
@@ -65,7 +69,7 @@ export function syncLazy(host: CardHost): void {
       'intersectionObserver',
       observer,
       () => observer.observe(target),
-      host.loud,
+      getLoud(host),
     )
   )
     host.lazyObserver = observer;
@@ -94,7 +98,7 @@ export function applyMeasureSchedule(host: CardHost): void {
   host.measureQueued = true;
   queueMicrotask(() => {
     host.measureQueued = false;
-    host.measure();
+    measure(host);
   });
 }
 /** Executes measure for WarCard. */
@@ -174,8 +178,8 @@ export function getMediaItem(
       ?autoplay=${host.autoplay && !prefersReducedMotion()}
       .muted=${host.muted || host.autoplay || host.playOnHover}
       playsinline
-      @loadeddata=${() => host.mediaSettled('loaded', src)}
-      @error=${() => url && host.mediaSettled('error', src)}
+      @loadeddata=${() => handleMediaSettled(host, 'loaded', src)}
+      @error=${() => url && handleMediaSettled(host, 'error', src)}
       @play=${host.onMediaPlay}
     >
       ${renderTrackList(tracks)}
@@ -189,8 +193,8 @@ export function getMediaItem(
     sizes=${ifDefined(host.mediaSizes || undefined)}
     loading=${host.lazyMedia ? 'lazy' : 'eager'}
     decoding="async"
-    @load=${() => host.mediaSettled('loaded', src)}
-    @error=${() => url && host.mediaSettled('error', src)}
+    @load=${() => handleMediaSettled(host, 'loaded', src)}
+    @error=${() => url && handleMediaSettled(host, 'error', src)}
   />`;
 }
 /** Executes renderValidation for WarCard. */
@@ -225,7 +229,7 @@ export function toggle(host: CardHost): void {
     return;
   }
   if (host.queued && next) return;
-  host.setExpanded(next);
+  setExpanded(host, next);
 }
 /** Executes region for WarCard. */
 export function getRegion(
@@ -248,11 +252,11 @@ export function getRegion(
 export function render(host: CardHost): TemplateResult {
   host.stats.renders += 1;
   if (host.fault?.source === 'render')
-    return html`<article part="base">${host.fallbackRegion()}</article>`;
+    return html`<article part="base">${getFallbackRegion(host)}</article>`;
   try {
     return host.renderCard();
   } catch (error) {
-    host.fail('render', error);
-    return html`<article part="base">${host.fallbackRegion()}</article>`;
+    handleFailure(host, 'render', error);
+    return html`<article part="base">${getFallbackRegion(host)}</article>`;
   }
 }

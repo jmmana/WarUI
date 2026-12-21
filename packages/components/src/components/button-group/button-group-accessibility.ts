@@ -12,6 +12,9 @@ import {
   type ButtonGroupA11ySnapshot,
 } from './button-group-a11y.js';
 import { serialize, sameValue } from './group-selection.js';
+import { formatBadge } from './button-group-button-lookup.js';
+import { getAxis, getVisibleButtons, hasMenuContent } from './button-group-layout-state.js';
+import { buttonValue, isLink } from './button-group-value-queries.js';
 
 /** Computes getAccessibleName for WarButtonGroup. */
 export function getAccessibleName(host: ButtonGroupHost): string {
@@ -33,12 +36,12 @@ export function getButtonGroupKeymap(
   const buttons = host.buttons();
   return getKeymap(
     {
-      orientation: host.axis === 'y' ? 'vertical' : 'horizontal',
-      hasMenu: host.hasMenuContent || host.overflow === 'menu',
+      orientation: getAxis(host) === 'y' ? 'vertical' : 'horizontal',
+      hasMenu: hasMenuContent(host) || host.overflow === 'menu',
       hasTooltip: buttons.some((button) => button.hasAttribute('tooltip')),
       hasRepeat: buttons.some((button) => button.hasAttribute('repeat')),
     },
-    host.a11yMessages(),
+    getA11yMessages(host),
   );
 }
 /** Computes getButtonGroupKeyboardAlternatives for WarButtonGroup. */
@@ -50,15 +53,15 @@ export function getButtonGroupKeyboardAlternatives(
     hasTooltip:
       buttons.some((button) => button.hasAttribute('tooltip')) || host.iconOnly,
     hasRepeat: buttons.some((button) => button.hasAttribute('repeat')),
-    hasMenu: host.hasMenuContent || host.overflow === 'menu',
+    hasMenu: hasMenuContent(host) || host.overflow === 'menu',
     hasConfirm: buttons.some((button) => button.hasAttribute('confirm')),
   });
 }
 /** Computes getChangeSummary for WarButtonGroup. */
 export function getChangeSummary(host: ButtonGroupHost): string {
-  const current = host.captureA11ySnapshot();
+  const current = computeCaptureA11ySnapshot(host);
   const base = host.baselineSnapshot ?? current;
-  return computeChangeSummary(base, current, host.a11yMessages());
+  return computeChangeSummary(base, current, getA11yMessages(host));
 }
 /** Executes getDescribe for WarButtonGroup. */
 export function getDescribe(
@@ -66,9 +69,9 @@ export function getDescribe(
   format: ButtonGroupTextFormat = 'summary',
 ): string {
   return describeSnapshot(
-    host.captureA11ySnapshot(),
+    computeCaptureA11ySnapshot(host),
     format,
-    host.a11yMessages(),
+    getA11yMessages(host),
   );
 }
 /** Executes computeDescribeChanges for WarButtonGroup. */
@@ -76,9 +79,9 @@ export function computeDescribeChanges(
   host: ButtonGroupHost,
   announce = true,
 ): string {
-  const current = host.captureA11ySnapshot();
+  const current = computeCaptureA11ySnapshot(host);
   const base = host.baselineSnapshot ?? current;
-  const summary = computeChangeSummary(base, current, host.a11yMessages());
+  const summary = computeChangeSummary(base, current, getA11yMessages(host));
   host.baselineSnapshot = current;
   if (announce) host.announce(summary, { level: 'minimal' });
   host.emit('button-group-change-summary', { summary });
@@ -103,11 +106,11 @@ export function emitAnnounce(
   }
   if (options.immediate) {
     clearTimeout(host.announcementTimer);
-    host.flushAnnouncements();
+    emitAnnouncements(host);
     return;
   }
   clearTimeout(host.announcementTimer);
-  host.announcementTimer = setTimeout(() => host.flushAnnouncements(), 150);
+  host.announcementTimer = setTimeout(() => emitAnnouncements(host), 150);
 }
 /** Executes emitAnnouncements for WarButtonGroup. */
 export function emitAnnouncements(host: ButtonGroupHost): void {
@@ -154,7 +157,7 @@ export function getA11yMessages(
 export function computeCaptureA11ySnapshot(
   host: ButtonGroupHost,
 ): ButtonGroupA11ySnapshot {
-  const visible = host.visibleButtons();
+  const visible = getVisibleButtons(host);
   const picked = host.mode === 'action' ? [] : host.current();
   return {
     label: host.accessibleName,
@@ -162,14 +165,14 @@ export function computeCaptureA11ySnapshot(
     disabled: host.disabled || host.disabledByForm,
     readOnly: host.readOnly,
     items: visible.map((button, index) => {
-      const value = host.buttonValue(button);
+      const value = buttonValue(host, button);
       const pressedAttr = button.getAttribute('pressed');
       return {
         label: host.text(button),
         value: serialize(value),
         selected:
           host.mode !== 'action' &&
-          !host.isLink(button) &&
+          !isLink(host, button) &&
           picked.some((item) => sameValue(item, value)),
         ...(host.mode === 'action' && pressedAttr !== null
           ? { pressed: pressedAttr !== 'false' }
@@ -180,7 +183,7 @@ export function computeCaptureA11ySnapshot(
           button.hasAttribute('disabled') ||
           button.hasAttribute('soft-disabled'),
         loading: host.loading || button.hasAttribute('loading'),
-        badge: host.formatBadge(button),
+        badge: formatBadge(host, button),
         position: index + 1,
         size: visible.length,
         section: button.hasAttribute('data-group-section'),

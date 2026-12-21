@@ -3,6 +3,8 @@ import { normalizeDiagramLayers } from '@warlockcode/warui-core/diagram/layers';
 import type { DiagramModelSnapshot } from '@warlockcode/warui-core/diagram/model';
 import type { DiagramHost } from './diagram-host.js';
 import type { WarDiagram } from './war-diagram.js';
+import { handleKeyboardPointerEvents } from './diagram-long-press.js';
+import { selectedEdgeId } from './diagram-options-layout.js';
 
 /** Handles undo, redo and select-all style Ctrl or Meta shortcuts. */
 function handleModifierKey(host: DiagramHost, event: KeyboardEvent): boolean {
@@ -68,12 +70,12 @@ function handleNavigationKey(host: DiagramHost, event: KeyboardEvent): void {
 }
 
 /** Handles onKeyDown for WarDiagram. */
-export function onKeyDown(host: DiagramHost, event: KeyboardEvent): void {
+export function handleKeyDown(host: DiagramHost, event: KeyboardEvent): void {
   if (host.feature<typeof import('./features/transform.js')>('transform')?.keyDown(host as unknown as WarDiagram, event)) {
     event.preventDefault();
     return;
   }
-  host.keyboardPointerEvents(event);
+  handleKeyboardPointerEvents(host, event);
   if ((event.ctrlKey || event.metaKey) && handleModifierKey(host, event)) return;
   if (event.key === 'Escape' && !host.findOpen && !host.editor && (host.selectedIds.length || host.selectedConnectorIds.length)) {
     host.clearSelection();
@@ -81,7 +83,7 @@ export function onKeyDown(host: DiagramHost, event: KeyboardEvent): void {
   }
   if (event.key === 'Delete' || event.key === 'Backspace') {
     if (host.readOnly) return;
-    if (host.selectedEdgeId || host.selectedIds.length) {
+    if (selectedEdgeId(host) || host.selectedIds.length) {
       event.preventDefault();
       host.removeSelection();
       return;
@@ -163,7 +165,7 @@ export function announce(host: DiagramHost, text: string): void {
 }
 
 /** Executes record for WarDiagram. */
-export function record(host: DiagramHost, snapshot: DiagramModelSnapshot = host.snapshotWithLayers(),): void {
+export function setSrc(host: DiagramHost, snapshot: DiagramModelSnapshot = snapshotWithLayers(host),): void {
   host.history.push(snapshot);
   if (host.history.length > 100) host.history.shift();
   host.future = [];

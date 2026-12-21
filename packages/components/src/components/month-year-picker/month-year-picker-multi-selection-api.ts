@@ -9,6 +9,7 @@ import {
   type WarMonthYearPickerMultiApiResult,
   normalizeMultiItem,
 } from './month-year-picker-multi.js';
+import { applyMultiList } from './month-year-picker-multi-list.js';
 
 /** Executes getSelection for WarMonthYearPicker. */
 export function getSelection(
@@ -26,19 +27,19 @@ export function serializeSelection(host: MonthYearPickerHost): string[] {
   return items.map((i) => multiItemKey(i, host.granularity));
 }
 /** Executes resetForm for WarMonthYearPicker. */
-export function resetForm(host: MonthYearPickerHost): void {
+export function updateForm(host: MonthYearPickerHost): void {
   const prev = host._activeMultiList();
   if (multiListEquals(prev, host._initialMultiSnapshot, host.granularity)) {
     return;
   }
   host._multiDraft = null;
-  host._commitMultiList(
+  applyMultiList(host, 
     host._initialMultiSnapshot.map((i) => ({ ...i })),
     'form-reset',
   );
 }
 /** Executes selectValues for WarMonthYearPicker. */
-export function selectValues(
+export function setValues(
   host: MonthYearPickerHost,
   inputs: WarMonthYearPickerMultiValueInput[],
   options: WarMonthYearPickerMultiApiOptions = {},
@@ -47,7 +48,7 @@ export function selectValues(
   const keys = new Set(current.map((i) => multiItemKey(i, host.granularity)));
   const rejected: { item: WarMonthYearPickerMultiValueItem; reason: string; }[] = computeRejected(inputs, host, keys, options, current);
 
-  host._commitMultiList(current, 'api', options);
+  applyMultiList(host, current, 'api', options);
   return { selection: host._workingMultiList(), rejected };
 }
 /** Computes rejected for selectValues. */
@@ -96,7 +97,7 @@ function computeRejected(inputs: WarMonthYearPickerMultiValueInput[], host: Mont
 }
 
 /** Executes deselectValues for WarMonthYearPicker. */
-export function deselectValues(
+export function applyDeselectValues(
   host: MonthYearPickerHost,
   inputs: WarMonthYearPickerMultiValueInput[],
   options: WarMonthYearPickerMultiApiOptions = {},
@@ -130,7 +131,7 @@ export function deselectValues(
     current.splice(idx, 1);
   }
 
-  host._commitMultiList(current, 'api', options);
+  applyMultiList(host, current, 'api', options);
   return { selection: host._workingMultiList(), rejected };
 }
 /** Executes toggleValues for WarMonthYearPicker. */
@@ -165,7 +166,7 @@ export function toggleValues(
   };
 }
 /** Executes clearSelection for WarMonthYearPicker. */
-export function clearSelection(
+export function closeSelection(
   host: MonthYearPickerHost,
   options: WarMonthYearPickerMultiApiOptions = {},
 ): void {
@@ -186,7 +187,7 @@ export function clearSelection(
           locked.has(multiItemKey(i, host.granularity)) ||
           host._isMultiItemDateDisabled(i),
       );
-  host._commitMultiList(preserved, 'bulk', options);
+  applyMultiList(host, preserved, 'bulk', options);
   host._emit('war-clear', { preserved });
 }
 /** Executes _visibleMultiItems for WarMonthYearPicker. */

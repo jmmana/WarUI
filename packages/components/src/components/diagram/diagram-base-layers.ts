@@ -2,7 +2,7 @@ import { type DiagramArrange,type DiagramLayer } from '@warlockcode/warui-core/d
 import type { DiagramValidationIssue } from '@warlockcode/warui-core/diagram/serialization';
 import { DiagramBaseKeyboardZoom } from './diagram-base-keyboard-zoom.js';
 import { getDiagramHost } from './diagram-host.js';
-import { addLayer,arrange,bringForward,bringToFront,changeLayers,exportSql,getNodeLayer,layers,loadFromJSON,moveLayer,moveToLayer,removeLayer,renameLayer,sendBackward,sendToBack,setLayerLocked,setLayerOpacity,setLayerVisible,setLayers,setNodeLocked } from './diagram-layers.js';
+import { createLayer, applyArrange, bringForward, bringToFront, exportSql, getNodeLayer, layers, loadFromJSON, updateMoveLayer, updateMoveToLayer, closeLayer, updateRenameLayer, sendBackward, sendToBack, setLayerLocked, setLayerOpacity, setLayerVisible, setLayers, setNodeLocked } from './diagram-layers.js';
 
 export class DiagramBaseLayers extends DiagramBaseKeyboardZoom {
   /**
@@ -18,15 +18,13 @@ export class DiagramBaseLayers extends DiagramBaseKeyboardZoom {
 
   set layers(value: readonly Partial<DiagramLayer>[] | undefined) { setLayers(getDiagramHost(this), value); }
 
-  private changeLayers(event: string, detail: Record<string, unknown>, next: () => DiagramLayer[],): boolean { return changeLayers(getDiagramHost(this), event, detail, next); }
-
   /** Adds a named layer on top (A11-F02). */
-  addLayer(id: string, name?: string): boolean { return addLayer(getDiagramHost(this), id, name); }
+  addLayer(id: string, name?: string): boolean { return createLayer(getDiagramHost(this), id, name); }
 
-  renameLayer(id: string, name: string): boolean { return renameLayer(getDiagramHost(this), id, name); }
+  renameLayer(id: string, name: string): boolean { return updateRenameLayer(getDiagramHost(this), id, name); }
 
   /** Deletes a layer; its nodes move to the default layer. */
-  removeLayer(id: string): boolean { return removeLayer(getDiagramHost(this), id); }
+  removeLayer(id: string): boolean { return closeLayer(getDiagramHost(this), id); }
 
   setLayerVisible(id: string, visible: boolean): boolean { return setLayerVisible(getDiagramHost(this), id, visible); }
 
@@ -35,10 +33,10 @@ export class DiagramBaseLayers extends DiagramBaseKeyboardZoom {
   setLayerOpacity(id: string, opacity: number): boolean { return setLayerOpacity(getDiagramHost(this), id, opacity); }
 
   /** Moves a layer in the stack; index 0 is the bottom (A11-F08). */
-  moveLayer(id: string, index: number): boolean { return moveLayer(getDiagramHost(this), id, index); }
+  moveLayer(id: string, index: number): boolean { return updateMoveLayer(getDiagramHost(this), id, index); }
 
   /** Assigns nodes to a layer (A11-F06). */
-  moveToLayer(ids: readonly string[], layerId: string): number { return moveToLayer(getDiagramHost(this), ids, layerId); }
+  moveToLayer(ids: readonly string[], layerId: string): number { return updateMoveToLayer(getDiagramHost(this), ids, layerId); }
 
   /** Locks or unlocks single nodes (A11-F13). */
   setNodeLocked(ids: readonly string[], locked: boolean): void { setNodeLocked(getDiagramHost(this), ids, locked); }
@@ -50,7 +48,7 @@ export class DiagramBaseLayers extends DiagramBaseKeyboardZoom {
    * Changes the stacking of the selection, or of `ids` (A11-F09 to F11, F20).
    * Nodes of a container (`data.parent`) only move among their siblings.
    */
-  arrange(action: DiagramArrange, ids: readonly string[] = getDiagramHost(this).selectedIds): boolean { return arrange(getDiagramHost(this), action, ids); }
+  arrange(action: DiagramArrange, ids: readonly string[] = getDiagramHost(this).selectedIds): boolean { return applyArrange(getDiagramHost(this), action, ids); }
 
   bringForward(ids?: readonly string[]): boolean { return bringForward(getDiagramHost(this), ids); }
 

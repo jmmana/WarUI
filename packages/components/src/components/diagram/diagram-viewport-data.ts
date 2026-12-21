@@ -5,6 +5,7 @@ import type { DiagramNodeInput } from '@warlockcode/warui-core/diagram/shapes';
 import type { DiagramViewportState } from '@warlockcode/warui-core/diagram/viewport';
 import { assertDiagramViewport,constrainDiagramViewport,fitDiagramViewportToRect,fitDiagramViewportToSelection,panDiagramViewport,zoomDiagramViewportAt } from '@warlockcode/warui-core/diagram/viewport';
 import type { DiagramHost } from './diagram-host.js';
+import { completeNode } from './diagram-node-styles.js';
 
 /** Executes setViewport for WarDiagram. */
 export function setViewport(host: DiagramHost, viewport: DiagramViewportState, options: { recordHistory?: boolean; animate?: boolean; forceMotion?: boolean; } = {},): void {
@@ -109,7 +110,7 @@ export function nodes(host: DiagramHost): DiagramNode[] {
 /** Updates nodes on WarDiagram. */
 export function setNodes(host: DiagramHost, value: readonly DiagramNodeInput[]): void {
   host.declaredNodes = value ?? [];
-  host.rebuildModel();
+  createModel(host);
 }
 
 /** Computes connectors for WarDiagram. */
@@ -120,19 +121,19 @@ export function connectors(host: DiagramHost): DiagramConnector[] {
 /** Updates connectors on WarDiagram. */
 export function setConnectors(host: DiagramHost, value: readonly DiagramConnector[]): void {
   host.declaredConnectors = value ?? [];
-  host.rebuildModel();
+  createModel(host);
 }
 
 /** Executes setData for WarDiagram. */
 export function setData(host: DiagramHost, nodes: readonly Record<string, unknown>[], edges: readonly Record<string, unknown>[] = [],): void {
   host.boundNodes = nodes ?? [];
   host.boundEdges = edges ?? [];
-  host.applyBoundData();
+  applyBoundData(host);
 }
 
 /** Executes rebindData for WarDiagram. */
-export function rebindData(host: DiagramHost): void {
-  if (host.boundNodes) host.applyBoundData();
+export function syncRebindData(host: DiagramHost): void {
+  if (host.boundNodes) applyBoundData(host);
 }
 
 /** Executes applyBoundData for WarDiagram. */
@@ -151,7 +152,7 @@ export function applyBoundData(host: DiagramHost): void {
   });
   host.declaredNodes = result.nodes;
   host.declaredConnectors = result.connectors;
-  host.rebuildModel();
+  createModel(host);
   host.selectedIds = host.selectedIds.filter((id) => host.model.getNode(id));
   host.selectedConnectorIds = host.selectedConnectorIds.filter((id) =>
     host.model.connectors.some((c) => c.id === id),
@@ -180,9 +181,9 @@ export function applyBoundData(host: DiagramHost): void {
 }
 
 /** Executes rebuildModel for WarDiagram. */
-export function rebuildModel(host: DiagramHost): void {
+export function createModel(host: DiagramHost): void {
   const nodes = (host.declaredNodes ?? host.model.nodes).map((node) =>
-    host.completeNode(node),
+    completeNode(host, node),
   );
   const ids = new Set(nodes.map((node) => node.id));
   host.model = createDiagramModel({

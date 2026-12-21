@@ -7,6 +7,8 @@ import { multiSelectSelectedFirst } from './ms-option-view.js';
 import { multiSelectLockScroll } from './ms-pointer.js';
 import { multiSelectTime } from './ms-scroll.js';
 import { GroupModel } from '@warlockcode/warui-core/listbox/group-model';
+import { ensureLoaded, resolveVariant } from './multi-select-data-source.js';
+import { afterOpenScroll } from './multi-select-virtual-scroll.js';
 
 /** Executes requestChange for WarMultiSelect. */
 export async function requestChange(host: MultiSelectHost, values: readonly unknown[], confirm: (proposed: readonly unknown[]) => Promise<boolean>,): Promise<boolean> {
@@ -36,7 +38,7 @@ export function computeResults(host: MultiSelectHost): readonly OptionItem<unkno
     'filter',
     host.optionModel.options.length,
     host.onTiming,
-    () => host.computeResultsInner(),
+    () => computeResultsInner(host),
   );
 }
 
@@ -176,13 +178,13 @@ export function setOpen(host: MultiSelectHost, open: boolean): void {
     return;
   host.openSnapshot = open ? new Set(host.model.values) : undefined;
   if (host.selectedFirst) {
-    host.results = host.computeResults();
+    host.results = computeResults(host);
     host.tracker.update(host.results);
   }
   if (open) {
     host.draftBase =
       host.applyMode === 'deferred' ? host.model.values : undefined;
-    host.resolveVariant();
+    resolveVariant(host);
   } else if (host.draftBase) {
     const base = host.draftBase;
     host.draftBase = undefined;
@@ -203,8 +205,8 @@ export function setOpen(host: MultiSelectHost, open: boolean): void {
     host.unlockScroll = undefined;
     host.selectionMode = false;
   }
-  if (open) host.afterOpenScroll();
-  if (open) host.ensureLoaded('open');
+  if (open) afterOpenScroll(host);
+  if (open) ensureLoaded(host, 'open');
   if (open && host.fetchOn === 'open') host.source?.input(host.query);
   if (!open) {
     host.tracker.setActiveIndex(-1);

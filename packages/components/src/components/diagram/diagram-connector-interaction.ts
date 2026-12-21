@@ -9,6 +9,12 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { nodeLabel } from './diagram-constants.js';
 import type { DiagramHost } from './diagram-host.js';
 import type { DiagramPointerTarget } from './pointer-target.js';
+import { userMaySelect, layoutConnector } from './diagram-connector-selection.js';
+import { findLinkClass } from './diagram-find.js';
+import { onItemArrow, itemName } from './diagram-focus-navigation.js';
+import { tabStop } from './diagram-groups-toolbar.js';
+import { completeNode } from './diagram-node-styles.js';
+import { openEditor, motionAllowed } from './diagram-table-editor.js';
 
 /** Renders one end decorator (arrow, diamond...) of a connector. */
 function renderConnectorDecorator(
@@ -76,7 +82,7 @@ function connectorStyles(
 
 /** Executes renderConnector for WarDiagram. */
 export function renderConnector(host: DiagramHost, connector: DiagramConnector, nodes: Map<string, DiagramNode>, parallel: Map<string, { index: number; count: number }>,) {
-  const layout = host.layoutConnector(connector, nodes, parallel);
+  const layout = layoutConnector(host, connector, nodes, parallel);
   if (!layout) return nothing;
   const { merged, width, route, source, target } = layout;
   const style = merged.style ?? {};
@@ -90,20 +96,20 @@ export function renderConnector(host: DiagramHost, connector: DiagramConnector, 
   const selectable = host.connectorsSelectable;
   return svg`
     <g
-      class=${`diagram-connector${host.effect?.id === connector.id ? ' drawing' : ''}${host.animatedEdges && connector.data?.er === true && host.motionAllowed() ? ' flow' : ''}${host.findLinkClass(connector)}${selected ? ' selected' : ''}${hover ? ' hover' : ''}${selectable ? ' selectable' : ''}`}
+      class=${`diagram-connector${host.effect?.id === connector.id ? ' drawing' : ''}${host.animatedEdges && connector.data?.er === true && motionAllowed(host) ? ' flow' : ''}${findLinkClass(host, connector)}${selected ? ' selected' : ''}${hover ? ' hover' : ''}${selectable ? ' selectable' : ''}`}
       data-connector-id=${connector.id}
       data-route=${route.type}
       style=${styleMap(group)}
       role=${selectable ? 'button' : 'img'}
-      tabindex=${selectable ? host.tabStop(connector.id) : nothing}
-      aria-label=${host.a11yEnabled ? host.itemName('edge', connector.id, connector).name : name}
+      tabindex=${selectable ? tabStop(host, connector.id) : nothing}
+      aria-label=${host.a11yEnabled ? itemName(host, 'edge', connector.id, connector).name : name}
       aria-roledescription=${host.a11yEdgeRoleDescription || 'connector'}
       aria-describedby=${host.tooltip?.connectorId === connector.id ? 'war-diagram-tooltip' : nothing}
       aria-pressed=${selectable ? (selected ? 'true' : 'false') : nothing}
-      @click=${(event: MouseEvent) => host.onConnectorClick(connector.id, event)}
-      @keydown=${(event: KeyboardEvent) => host.onConnectorKeyDown(connector.id, event)}
-      @pointerenter=${() => host.setHoveredConnector(connector.id)}
-      @pointerleave=${() => host.setHoveredConnector(undefined)}
+      @click=${(event: MouseEvent) => handleConnectorClick(host, connector.id, event)}
+      @keydown=${(event: KeyboardEvent) => handleConnectorKeyDown(host, connector.id, event)}
+      @pointerenter=${() => setHoveredConnector(host, connector.id)}
+      @pointerleave=${() => setHoveredConnector(host, undefined)}
     >
       <path class="connector-hit" aria-hidden="true" d=${route.path} stroke-width=${Math.max(width, host.connectorHitWidth)}></path>
       <path part="connector" class="connector" pathLength="1" d=${route.path} style=${styleMap(line)}></path>
@@ -122,37 +128,37 @@ export function setHoveredConnector(host: DiagramHost, id: string | undefined): 
 }
 
 /** Executes activateConnector for WarDiagram. */
-export function activateConnector(host: DiagramHost, id: string, add: boolean): void {
+export function handleActivateConnector(host: DiagramHost, id: string, add: boolean): void {
   host.emit('connector-click', { id });
-  if (host.connectorsSelectable && host.userMaySelect())
+  if (host.connectorsSelectable && userMaySelect(host))
     host.selectConnector(id, {
       add: add && host.selectionMode === 'multiple',
       source: 'user',
     });
   if (host.getConnector(id)?.data?.er === true && !add) {
     const at = host.lastPointerModel ?? { x: 0, y: 0 };
-    host.openEditor({ kind: 'edge', id, x: at.x, y: at.y });
+    openEditor(host, { kind: 'edge', id, x: at.x, y: at.y });
   }
 }
 
 /** Executes onConnectorClick for WarDiagram. */
-export function onConnectorClick(host: DiagramHost, id: string, event: MouseEvent): void {
+export function handleConnectorClick(host: DiagramHost, id: string, event: MouseEvent): void {
   if (Math.abs(event.timeStamp - host.pointerSelectedAt) < 500) return;
-  host.activateConnector(id, event.shiftKey);
+  handleActivateConnector(host, id, event.shiftKey);
 }
 
 /** Executes onConnectorKeyDown for WarDiagram. */
-export function onConnectorKeyDown(host: DiagramHost, id: string, event: KeyboardEvent): void {
-  if (host.onItemArrow(id, event)) return;
+export function handleConnectorKeyDown(host: DiagramHost, id: string, event: KeyboardEvent): void {
+  if (onItemArrow(host, id, event)) return;
   if (event.key !== 'Enter' && event.key !== ' ') return;
   event.preventDefault();
   event.stopPropagation();
-  host.activateConnector(id, event.shiftKey);
+  handleActivateConnector(host, id, event.shiftKey);
 }
 
 /** Executes addNode for WarDiagram. */
-export function addNode(host: DiagramHost, node: DiagramNodeInput): void {
-  const complete = host.completeNode(node);
+export function createNode(host: DiagramHost, node: DiagramNodeInput): void {
+  const complete = completeNode(host, node);
   if (host.activeLayer !== DEFAULT_DIAGRAM_LAYER && complete.data?.layer === undefined)
     complete.data = { ...complete.data, layer: host.activeLayer };
   host.model.addNode(complete);

@@ -3,6 +3,9 @@ import { isDiagramNodeLocked,sortDiagramNodesByLayer } from '@warlockcode/warui-
 import type { DiagramLayoutOptions } from '@warlockcode/warui-core/diagram/layout';
 import type { DiagramConnector } from '@warlockcode/warui-core/diagram/model';
 import type { DiagramHost } from './diagram-host.js';
+import { userMaySelect } from './diagram-connector-selection.js';
+import { restore } from './diagram-keyboard-zoom.js';
+import { motionAllowed } from './diagram-table-editor.js';
 
 /** Executes copySelection for WarDiagram. */
 export function copySelection(host: DiagramHost): boolean {
@@ -18,10 +21,10 @@ export function copySelection(host: DiagramHost): boolean {
 }
 
 /** Executes paste for WarDiagram. */
-export function paste(host: DiagramHost, offset = 32): string[] {
+export function applyPaste(host: DiagramHost, offset = 32): string[] {
   const clip = host.clipboard;
   if (!clip) return [];
-  host.record();
+  host.setSnapshot();
   const map = new Map<string, string>();
   for (const node of clip.nodes) {
     let id: string;
@@ -66,8 +69,8 @@ export function getLayout(host: DiagramHost): DiagramLayoutOptions {
 }
 
 /** Executes playConnectEffect for WarDiagram. */
-export function playConnectEffect(host: DiagramHost, connector: DiagramConnector): void {
-  if (!host.motionAllowed()) return;
+export function applyConnectEffect(host: DiagramHost, connector: DiagramConnector): void {
+  if (!motionAllowed(host)) return;
   const source = host.model.getNode(connector.source.nodeId);
   const target = host.model.getNode(connector.target.nodeId);
   if (!source || !target) return;
@@ -114,7 +117,7 @@ export function can(host: DiagramHost, id: string, action: 'select' | 'move' | '
 
 /** Executes setNodeLockFlags for WarDiagram. */
 export function setNodeLockFlags(host: DiagramHost, ids: readonly string[], flags: Partial<Record<'move' | 'resize' | 'delete' | 'edit' | 'connect', boolean>>): void {
-  host.record();
+  host.setSnapshot();
   for (const id of ids) {
     const n = host.model.getNode(id);
     if (n) host.model.updateNode(id, { data: { ...n.data, lockFlags: { ...(n.data?.lockFlags as object | undefined), ...flags } } });
@@ -123,37 +126,37 @@ export function setNodeLockFlags(host: DiagramHost, ids: readonly string[], flag
 }
 
 /** Executes normalizeZOrder for WarDiagram. */
-export function normalizeZOrder(host: DiagramHost): boolean {
+export function resolveZOrder(host: DiagramHost): boolean {
   const nodes = host.model.nodes;
   const sorted = sortDiagramNodesByLayer(nodes, host.layerList);
   if (sorted.every((n, i) => n.id === nodes[i]!.id)) return false;
-  host.record();
+  host.setSnapshot();
   const layers = host.layerList;
   const connectors = host.model.getSnapshot().connectors;
-  host.restore({ nodes: sorted.map((n) => ({ ...n })), connectors });
+  restore(host, { nodes: sorted.map((n) => ({ ...n })), connectors });
   host.layerList = layers;
   return true;
 }
 
 /** Executes invertSelection for WarDiagram. */
-export function invertSelection(host: DiagramHost): void {
+export function updateInvertSelection(host: DiagramHost): void {
   const chosen = new Set(host.selectedIds);
   host.commitSelection(
-    host.model.nodes.filter((n) => !chosen.has(n.id) && host.userMaySelect(n.id)).map((n) => n.id),
+    host.model.nodes.filter((n) => !chosen.has(n.id) && userMaySelect(host, n.id)).map((n) => n.id),
     [],
     'api',
   );
 }
 
 /** Executes nudge for WarDiagram. */
-export function nudge(host: DiagramHost, dx: number, dy: number, ids: readonly string[] = host.selectedIds): number {
+export function updateNudge(host: DiagramHost, dx: number, dy: number, ids: readonly string[] = host.selectedIds): number {
   const movable = ids.filter((id) => host.can(id, 'move'));
   if (!movable.length || (!dx && !dy)) return 0;
   if (!host.emit('before-node-move', { ids: movable, dx, dy }, { cancelable: true })) return 0;
-  host.record();
+  host.setSnapshot();
   for (const id of movable) {
     const n = host.model.getNode(id)!;
-    host.model.updateNode(id, { x: host.snap(n.x + dx), y: host.snap(n.y + dy) });
+    host.model.updateNode(id, { x: snap(host, n.x + dx), y: snap(host, n.y + dy) });
     host.emit('node-move', { id, node: host.model.getNode(id) });
   }
   host.requestUpdate();

@@ -1,4 +1,5 @@
 import type { AutocompleteHost } from './autocomplete-host.js';
+import { applyJumpTo, getEffectiveAutofill, canAcceptGhostKey } from './autocomplete-multi-overflow.js';
 
 /** Handles keys while a completion is pending; true when the key was consumed. */
 export function handleCompletionKey(
@@ -8,15 +9,15 @@ export function handleCompletionKey(
   if (!host.pendingCompletion) return false;
   const caretEnd =
     host.input?.selectionStart === host.input?.value.length ||
-    host.effectiveAutofill === 'ghost';
+    getEffectiveAutofill(host) === 'ghost';
   if (event.key === 'Escape') {
     event.preventDefault();
     host.dismissCompletion();
     return true;
   }
   if (
-    host.effectiveAutofill === 'ghost' &&
-    host.canAcceptGhostKey(event.key) &&
+    getEffectiveAutofill(host) === 'ghost' &&
+    canAcceptGhostKey(host, event.key) &&
     caretEnd
   ) {
     event.preventDefault();
@@ -24,7 +25,7 @@ export function handleCompletionKey(
     return true;
   }
   if (
-    host.effectiveAutofill === 'inline' &&
+    getEffectiveAutofill(host) === 'inline' &&
     (event.key === 'Enter' || event.key === 'Tab')
   ) {
     host.acceptCompletion();
@@ -46,7 +47,7 @@ export function handleTypeaheadKey(
     event.key === ' '
   )
     return false;
-  host.applyJumpTo(event.key);
+  applyJumpTo(host, event.key);
   event.preventDefault();
   return true;
 }

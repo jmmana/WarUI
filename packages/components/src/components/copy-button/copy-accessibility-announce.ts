@@ -11,6 +11,9 @@ import {
 } from './copy-a11y.js';
 import { previewText } from './copy-feedback.js';
 import { isThenable, CopyFailure } from './copy-button-constants.js';
+import { getElement, getValues } from './copy-read-source.js';
+import { getReasonText } from './copy-manual-fallback.js';
+import { isSensitive } from './copy-start.js';
 
 /** Computes keyboardAlternatives for WarCopyButton. */
 export function getKeyboardAlternatives(
@@ -65,30 +68,30 @@ export function resolveComputedLabel(
   if (hostAriaLabel) {
     return { ariaLabel: hostAriaLabel, accessibleName: hostAriaLabel };
   }
-  const visibleText = host.hasVisibleContent();
+  const visibleText = hasVisibleContent(host);
   if (host.iconOnly || !visibleText) {
     const name = host.label.trim() || defaultText;
     return { ariaLabel: name, accessibleName: name };
   }
   const accessibleName =
-    host.visibleSlottedText() || host.label.trim() || defaultText;
+    getVisibleSlottedText(host) || host.label.trim() || defaultText;
   return { ariaLabel: undefined, accessibleName };
 }
 /** Computes accessibleName for WarCopyButton. */
 export function getAccessibleName(host: CopyButtonHost): string {
-  return host.resolveComputedLabel(host.i18n.message('copy')).accessibleName;
+  return resolveComputedLabel(host, host.i18n.message('copy')).accessibleName;
 }
 /** Executes previewSourceText for WarCopyButton. */
 export function getPreviewSourceText(host: CopyButtonHost): string {
   if (host.format === 'image') return '';
   if (host.value) return host.value;
   if (host.url) return host.url;
-  if (host.values?.length) return host.readValues();
+  if (host.values?.length) return getValues(host);
   if (host.html) return host.html;
   if (host.for) {
     try {
       const el = host.resolve(host.for);
-      return host.readElement(el, false, false);
+      return getElement(host, el, false, false);
     } catch {
       return '';
     }
@@ -103,8 +106,8 @@ export function getDescribe(host: CopyButtonHost): string {
     host.itemPosition,
     host.itemCount,
   );
-  const sensitive = host.isSensitive();
-  const raw = sensitive ? '' : host.previewSourceText();
+  const sensitive = isSensitive(host);
+  const raw = sensitive ? '' : getPreviewSourceText(host);
   return computeTextAlternative(
     {
       name: host.accessibleName,
@@ -114,7 +117,7 @@ export function getDescribe(host: CopyButtonHost): string {
       state: host.current,
       blocked: host.blocked,
       loading: host.loading || host.working,
-      reasonText: host.reasonText,
+      reasonText: getReasonText(host),
       count: host.count,
       showCount: host.showCount,
       position,
@@ -134,7 +137,7 @@ export function getItemState(host: CopyButtonHost): WarCopyItemState {
   const role = host.itemRole ?? (host.getAttribute('role')?.trim() || 'button');
   return {
     name: host.accessibleName,
-    value: host.isSensitive() ? '' : host.previewSourceText(),
+    value: isSensitive(host) ? '' : getPreviewSourceText(host),
     state: host.current,
     disabled: host.blocked,
     busy: host.loading || host.working,
@@ -145,7 +148,7 @@ export function getItemState(host: CopyButtonHost): WarCopyItemState {
 }
 /** Creates a snapshot of the accessibility state. */
 export function createA11ySnapshot(host: CopyButtonHost): WarCopyA11ySnapshot {
-  const valueText = host.isSensitive() ? '' : host.previewSourceText();
+  const valueText = isSensitive(host) ? '' : getPreviewSourceText(host);
   return {
     name: host.accessibleName,
     valueText,
@@ -162,13 +165,13 @@ export function updateSummary(host: CopyButtonHost): string {
 }
 /** Executes describeChanges for WarCopyButton. */
 export function getDescribeChanges(host: CopyButtonHost): string {
-  const now = host.takeSnapshot();
+  const now = createA11ySnapshot(host);
   const before = host.a11yBaseline ?? now;
   host.a11yBaseline = now;
   const summary = computeChangeSummary(
     before,
     now,
-    host.isSensitive(),
+    isSensitive(host),
     (key, values) => host.i18n.message(key, values),
   );
   host.lastChangeSummary = summary;

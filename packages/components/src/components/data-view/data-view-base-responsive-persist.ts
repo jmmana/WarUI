@@ -1,16 +1,7 @@
-import { updateBreakpoints, measureTable, syncResponsiveObserver, isStacked, shownColumns, onHostScroll, selectTemplate, templateContext, safeHtml, formatHelpers, storage } from './data-view-responsive-templates.js';
+import { updateBreakpoints, measureTable, isStacked, shownColumns, onHostScroll, getTemplateContext, safeHtml } from './data-view-responsive-templates.js';
 import { getDataViewHost, getDataViewElement } from './data-view-host.js';
-import type {
-  WarDataViewRowColumn,
-  WarDataViewItem,
-  WarDataViewItemTemplate,
-  WarDataViewTemplateContext,
-  WarDataViewTemplateResult,
-  WarDataViewFormatHelpers,
-  WarDataViewStorageAdapter,
-} from './types.js';
-import { storageName } from './data-view-responsive-templates.js';
-import { restorePersisted, savePersisted, clearPersistedLayout } from './data-view-persisted-highlight.js';
+import type { WarDataViewRowColumn, WarDataViewItem, WarDataViewTemplateContext, WarDataViewTemplateResult } from './types.js';
+import { closePersistedLayout } from './data-view-persisted-highlight.js';
 import { DataViewTemplatesUpdateBase } from './data-view-base-templates-update.js';
 
 /** Holds the responsive columns, breakpoints, table measuring, templates and layout persistence of the data view. */
@@ -22,10 +13,6 @@ export class DataViewResponsivePersistBase extends DataViewTemplatesUpdateBase {
 
   measureTable(): void {
     measureTable(getDataViewHost(this));
-  }
-
-  protected syncResponsiveObserver(): void {
-    syncResponsiveObserver(getDataViewHost(this));
   }
 
   /** True when the stack strategy applies at the measured width. */
@@ -47,20 +34,12 @@ export class DataViewResponsivePersistBase extends DataViewTemplatesUpdateBase {
     )?.warn(getDataViewElement(this));
   }
 
-  /** Resolves templateSelector against the named templates registry. */
-  protected selectTemplate(
-    item: WarDataViewItem,
-    index: number,
-  ): { key: string; template: WarDataViewItemTemplate } | undefined {
-    return selectTemplate(getDataViewHost(this), item, index);
-  }
-
   /** Context handed to every item template as its third argument. */
   templateContext(
     item: WarDataViewItem,
     index: number,
   ): WarDataViewTemplateContext {
-    return templateContext(getDataViewHost(this), item, index);
+    return getTemplateContext(getDataViewHost(this), item, index);
   }
 
   /** Opt-in raw HTML: sanitized by default, unsanitized only with allowUnsafeHtml. */
@@ -68,28 +47,7 @@ export class DataViewResponsivePersistBase extends DataViewTemplatesUpdateBase {
     return safeHtml(getDataViewHost(this), markup);
   }
 
-  protected formatHelpers(): WarDataViewFormatHelpers {
-    return formatHelpers(getDataViewHost(this));
-  }
-
-  protected storage(): WarDataViewStorageAdapter | undefined {
-    return storage(getDataViewHost(this));
-  }
-
-  protected storageName(): string {
-    return storageName(getDataViewHost(this));
-  }
-
-  /** Restores persisted fields once; corrupt, unavailable or disallowed values are ignored. Local only. */
-  protected restorePersisted(): void {
-    restorePersisted(getDataViewHost(this));
-  }
-
-  protected savePersisted(): void {
-    savePersisted(getDataViewHost(this));
-  }
-
   clearPersistedLayout(): void {
-    clearPersistedLayout(getDataViewHost(this));
+    closePersistedLayout(getDataViewHost(this));
   }
 }

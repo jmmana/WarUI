@@ -23,7 +23,7 @@ export function getConnectorRoute(host: DiagramHost, id: string): DiagramRoute |
   const connector = connectors.find((item) => item.id === id);
   if (!connector) return undefined;
   const nodes = new Map(host.model.nodes.map((node) => [node.id, node]));
-  return host.layoutConnector(
+  return layoutConnector(host, 
     connector,
     nodes,
     groupDiagramParallelConnectors(connectors),

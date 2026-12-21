@@ -5,6 +5,9 @@ import type { Row } from './data-list-types.js';
 import type { WarDataListQueryCondition } from './query.js';
 import { triState } from './selection.js';
 import type { WarDataListSelectionChange } from './types.js';
+import { focusIndex } from './data-list-observers-focus.js';
+import { applyCommitSelection, applyUserSelectAll } from './data-list-selection-commit.js';
+import { selectableRow, getSelectableKeys } from './data-list-selection-render.js';
 
 /** Executes renderMenu for WarDataList. */
 export function renderMenu(host: DataListHost) {
@@ -90,16 +93,16 @@ export function pruneMissing(host: DataListHost, reason: 'immediate' | 'refresh'
 }
 
 /** Executes selectionUpdated for WarDataList. */
-export function selectionUpdated(host: DataListHost): void {
+export function syncSelectionUpdated(host: DataListHost): void {
   if (host.pruneMissingKeys === 'immediate' && host.dataState !== 'loading')
-    host.pruneMissing('immediate');
+    pruneMissing(host, 'immediate');
   else if (
     host.pruneNext &&
     host.pruneMissingKeys === 'onRefresh' &&
     host.dataState === 'ready'
   ) {
     host.pruneNext = false;
-    host.pruneMissing('refresh');
+    pruneMissing(host, 'refresh');
   }
   if (!host.preserveSelectionOnDataChange && host.selectedKeys.length) {
     /* selection does not survive data changes */
@@ -107,9 +110,9 @@ export function selectionUpdated(host: DataListHost): void {
 }
 
 /** Executes checkboxTemplate for WarDataList. */
-export function checkboxTemplate(host: DataListHost, row: Row) {
+export function getCheckboxTemplate(host: DataListHost, row: Row) {
   if (!host.checkboxSelection) return nothing;
-  const selectable = host.selectableRow(row);
+  const selectable = selectableRow(host, row);
   if (!selectable && !host.checkboxPlaceholder) return nothing;
   if (host.renderCheckbox)
     return host.renderCheckbox(row.item, host.isSelected(row.key));
@@ -127,7 +130,7 @@ export function checkboxTemplate(host: DataListHost, row: Row) {
 
 /** Executes renderSelectAll for WarDataList. */
 export function renderSelectAll(host: DataListHost) {
-  const keys = host.selectableKeys(
+  const keys = getSelectableKeys(host, 
     host.selectAllScope === 'page' ? 'page' : 'loaded',
   );
   const state = triState(keys, host.selectedKeys);
@@ -141,11 +144,11 @@ export function renderSelectAll(host: DataListHost) {
         .indeterminate=${state === 'some'}
         @change=${(event: Event) => {
           if ((event.target as HTMLInputElement).checked)
-            host.userSelectAll('user');
+            applyUserSelectAll(host, 'user');
           else {
             host.allMode = false;
             host.exceptions.clear();
-            host.commitSelection(
+            applyCommitSelection(host, 
               host.selectedKeys.filter((k) => !keys.includes(k)),
               'select-all',
               'user',
@@ -164,7 +167,7 @@ export function renderSelectAll(host: DataListHost) {
 }
 
 /** Executes selectionBarTemplate for WarDataList. */
-export function selectionBarTemplate(host: DataListHost) {
+export function getSelectionBarTemplate(host: DataListHost) {
   if (!host.selectedCount) return nothing;
   const total = host.totalCount ?? host.total ?? host.rows.length;
   const context = {
@@ -186,7 +189,7 @@ export function selectionBarTemplate(host: DataListHost) {
               type="button"
               @click=${() => {
                 host.clearSelection();
-                host.focusIndex(0);
+                focusIndex(host, 0);
               }}
             >
               Clear

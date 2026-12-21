@@ -46,7 +46,7 @@ export function renderCreateRow(host: AutocompleteHost): unknown {
     role="option"
     aria-selected="false"
     @mousedown=${(e: Event) => e.preventDefault()}
-    @click=${() => host.applyCommitCreate(text)}
+    @click=${() => applyCommitCreate(host, text)}
   >
     ${host.createOptionLabel?.(text) ?? `Create "${text}"`}
   </div>`;

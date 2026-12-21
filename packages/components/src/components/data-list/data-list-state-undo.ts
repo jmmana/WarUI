@@ -65,10 +65,10 @@ export function stateStore(host: DataListHost) {
 }
 
 /** Executes restoreState for WarDataList. */
-export function restoreState(host: DataListHost): void {
+export function applyState(host: DataListHost): void {
   if (!host.stateKey) return;
   try {
-    const stored = decodeState(host.stateStore()?.getItem(host.stateKey));
+    const stored = decodeState(stateStore(host)?.getItem(host.stateKey));
     if (stored) host.setState(stored);
   } catch {
     /* storage unavailable */
@@ -76,7 +76,7 @@ export function restoreState(host: DataListHost): void {
 }
 
 /** Executes stateTick for WarDataList. */
-export function stateTick(host: DataListHost): void {
+export function syncStateTick(host: DataListHost): void {
   if (!host.stateKey && !host.stateHistory && !host.crossTabSync) return;
   if (host.applyingState) return;
   const text = encodeState(host.getState());
@@ -88,7 +88,7 @@ export function stateTick(host: DataListHost): void {
   host.stateTimer.run(() => {
     if (host.stateKey) {
       try {
-        host.stateStore()?.setItem(host.stateKey, text);
+        stateStore(host)?.setItem(host.stateKey, text);
       } catch {
         /* storage may be full */
       }
@@ -99,8 +99,8 @@ export function stateTick(host: DataListHost): void {
       if (before && after)
         host.stateTrail.push({
           label: 'State',
-          undo: () => host.replayState(before),
-          redo: () => host.replayState(after),
+          undo: () => replayState(host, before),
+          redo: () => replayState(host, after),
         });
     }
     if (
@@ -116,7 +116,7 @@ export function stateTick(host: DataListHost): void {
           encodeState(incoming as WarDataListStateSnapshot) !==
             host.lastStateText
         )
-          host.replayState(incoming);
+          replayState(host, incoming);
       };
       host.channel.postMessage(text);
     }
@@ -160,11 +160,11 @@ export function resetState(host: DataListHost): void {
 }
 
 /** Executes clearPersistedState for WarDataList. */
-export function clearPersistedState(host: DataListHost): void {
+export function closePersistedState(host: DataListHost): void {
   host.clearStoredState();
   if (!host.stateKey) return;
   try {
-    host.stateStore()?.setItem(host.stateKey, '');
+    stateStore(host)?.setItem(host.stateKey, '');
   } catch {
     /* ignore */
   }

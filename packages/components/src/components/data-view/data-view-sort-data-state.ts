@@ -77,7 +77,7 @@ export function collatorFor(
   return collator ?? undefined;
 }
 /** Executes compareField for WarDataView. */
-export function compareField(
+export function getCompareField(
   host: DataViewHost,
   field: string,
   direction: 'asc' | 'desc',
@@ -105,7 +105,7 @@ export function compareField(
   if (typeof x === 'number' && typeof y === 'number') return x - y;
   if (typeof x === 'number') return -1;
   if (typeof y === 'number') return 1;
-  const collator = host.collatorFor(option?.collation);
+  const collator = collatorFor(host, option?.collation);
   return collator
     ? collator.compare(display(x), display(y))
     : display(x).localeCompare(display(y));
@@ -239,9 +239,9 @@ export function getMatchRanges(
   return ranges;
 }
 /** Executes sortLabel for WarDataView. */
-export function sortLabel(host: DataViewHost): string {
+export function getSortLabel(host: DataViewHost): string {
   const first = host.sortDescriptors[0];
-  if (!first && host.rankingActive())
+  if (!first && rankingActive(host))
     return `${host.sortDropdownLabel}: Relevance`;
   if (!first) return `${host.sortDropdownLabel}: Unsorted`;
   const label =

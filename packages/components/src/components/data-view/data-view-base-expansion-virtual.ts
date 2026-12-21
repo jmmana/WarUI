@@ -1,4 +1,4 @@
-import { notifyGroups, setGroups, toggleLocalGroup, expandGroup, collapseGroup } from './data-view-virtual-groups-detail.js';
+import { toggleLocalGroup, updateExpandGroup, updateCollapseGroup } from './data-view-virtual-groups-detail.js';
 import { getDataViewHost } from './data-view-host.js';
 import { openDetail, closeDetail, expandItem, collapseItem, reloadChildren, expandToItem, visibleKeys, selectGroup, deselectGroup, getSelection } from './data-view-virtual-groups-detail.js';
 import { getPageInfo, scrollToItemKey, getScrollState, restoreScrollState, remeasure, measureVirtualItem, getItemOffset, resetItemSizes, getVisibleRange, hasMoreBefore, hasMoreAfter } from './data-view-scroll-state-export.js';
@@ -12,29 +12,17 @@ import { DataViewHooksVirtualBase } from './data-view-base-hooks-virtual.js';
 
 /** Holds the group and detail expansion, scroll state and virtual item sizing of the data view. */
 export class DataViewExpansionVirtualBase extends DataViewHooksVirtualBase {
-  protected notifyGroups(): void {
-    notifyGroups(getDataViewHost(this));
-  }
-
-  protected setGroups(
-    keyPaths: string[][] | undefined,
-    mode: boolean | 'toggle',
-    source: 'user' | 'api',
-    level?: number,
-  ): void {
-    setGroups(getDataViewHost(this), keyPaths, mode, source, level);
-  }
 
   toggleLocalGroup(key: string): void {
     toggleLocalGroup(getDataViewHost(this), key);
   }
 
   expandGroup(keyPath: string[]): void {
-    expandGroup(getDataViewHost(this), keyPath);
+    updateExpandGroup(getDataViewHost(this), keyPath);
   }
 
   collapseGroup(keyPath: string[]): void {
-    collapseGroup(getDataViewHost(this), keyPath);
+    updateCollapseGroup(getDataViewHost(this), keyPath);
   }
 
   openDetail(key: WarDataViewKey): void {

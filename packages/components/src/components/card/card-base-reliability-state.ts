@@ -4,7 +4,7 @@ import type {
   CardResourceReport,
   CardTestPart,
 } from './card-reliability.js';
-import { getLoud, createListener, isDeterministic, getTime, getMetricsOn, getPerf } from './card-input-events.js';
+import { isDeterministic, getTime, getMetricsOn, getPerf } from './card-input-events.js';
 import { getResources, getQueued, getSize, getContentState, getLastMetricsReport, getTestPart } from './card-theme-expansion.js';
 import { getCardHost } from './card-host.js';
 import { CardActionsPointerBase } from './card-base-actions-pointer.js';
@@ -75,20 +75,6 @@ export class CardReliabilityStateBase extends CardActionsPointerBase {
   protected readonly retriesByError = new Map<string, number>();
 
   protected lastMetrics: CardMetrics | undefined;
-
-  protected get loud(): boolean {
-    return getLoud(getCardHost(this));
-  }
-
-  /** Adds a listener that `disconnectedCallback` removes again; returns its remover. */
-  protected listen(
-    target: EventTarget,
-    type: string,
-    handler: EventListenerOrEventListenerObject,
-    options?: boolean | AddEventListenerOptions,
-  ): () => void {
-    return createListener(getCardHost(this), target, type, handler, options);
-  }
 
   /** Snapshot mode: this card or the page is in test mode. */
   get isDeterministic(): boolean {

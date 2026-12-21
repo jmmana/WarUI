@@ -2,6 +2,8 @@ import type { DataListHost } from './data-list-host.js';
 import type { WarDataListValidationErrors } from './editing.js';
 import { validateAll,validateSync,writePath } from './editing.js';
 import type { WarDataListItem,WarDataListKey } from './types.js';
+import { getByKey } from './data-list-dirty-history.js';
+import { itemKeyOf, applyList } from './data-list-keyboard-focus.js';
 
 /** Computes historyEnabled for WarDataList. */
 export function historyEnabled(host: DataListHost): boolean {
@@ -19,11 +21,11 @@ export function draftItem(host: DataListHost): WarDataListItem {
 }
 
 /** Executes beginEdit for WarDataList. */
-export function beginEdit(host: DataListHost, key: WarDataListKey, field?: string): boolean {
+export function applyBeginEdit(host: DataListHost, key: WarDataListKey, field?: string): boolean {
   if (!host.editable) return false;
-  const item = host.findByKey(key);
+  const item = getByKey(host, key);
   if (item === undefined || typeof item !== 'object') return false;
-  if (host.editing && host.editing.key !== key && !host.finishEdit())
+  if (host.editing && host.editing.key !== key && !finishEdit(host))
     return false;
   const detail = {
     key,
@@ -59,16 +61,16 @@ export function beginEdit(host: DataListHost, key: WarDataListKey, field?: strin
 type EditState = NonNullable<DataListHost['editing']>;
 
 /** Emits the commit events and applies the edited item to the list. */
-function publishCommittedEdit(host: DataListHost, edit: EditState): void {
+function emitCommittedEdit(host: DataListHost, edit: EditState): void {
   const next = edit.draft as WarDataListItem;
   const index = host.current().findIndex(
-    (item, i) => host.itemKeyOf(item, i) === edit.key,
+    (item, i) => itemKeyOf(host, item, i) === edit.key,
   );
   host.editing = undefined;
   if (edit.isNew) {
     host.event('itemEditCommit', { key: edit.key, item: next, isNew: true });
     host.event('itemAdded', { key: edit.key, item: next, index });
-    host.applyList(
+    applyList(host, 
       host.current().map((item, i) => (i === index ? next : item)),
       'Add item',
       { type: 'add', key: edit.key, item: next },
@@ -80,7 +82,7 @@ function publishCommittedEdit(host: DataListHost, edit: EditState): void {
       previous: edit.original,
       isNew: false,
     });
-    host.applyList(
+    applyList(host, 
       host.current().map((item, i) => (i === index ? next : item)),
       'Edit item',
       { type: 'update', key: edit.key, item: next },
@@ -89,7 +91,7 @@ function publishCommittedEdit(host: DataListHost, edit: EditState): void {
 }
 
 /** Executes commitEdit for WarDataList. */
-export async function commitEdit(host: DataListHost): Promise<boolean> {
+export async function applyCommitEdit(host: DataListHost): Promise<boolean> {
   const edit = host.editing;
   if (!edit) return false;
   host.validateAbort?.abort();
@@ -112,7 +114,7 @@ export async function commitEdit(host: DataListHost): Promise<boolean> {
     host.requestUpdate();
     return false;
   }
-  publishCommittedEdit(host, edit);
+  emitCommittedEdit(host, edit);
   host.editAnnouncement = 'Saved';
   host.requestUpdate();
   return true;
@@ -129,14 +131,14 @@ export function finishEdit(host: DataListHost): boolean {
 }
 
 /** Executes cancelEdit for WarDataList. */
-export function cancelEdit(host: DataListHost): void {
+export function closeEdit(host: DataListHost): void {
   const edit = host.editing;
   if (!edit) return;
   host.validateAbort?.abort();
   host.editing = undefined;
   if (edit.isNew && host.removeOnCancelIfNew)
     host.items = host.current().filter(
-      (item, i) => host.itemKeyOf(item, i) !== edit.key,
+      (item, i) => itemKeyOf(host, item, i) !== edit.key,
     );
   host.event('itemEditCancel', { key: edit.key, isNew: edit.isNew });
   host.requestUpdate();
@@ -153,7 +155,7 @@ export function setDraftField(host: DataListHost, field: string, value: unknown)
   const edit = host.editing;
   if (!edit) return;
   edit.draft = writePath(edit.draft, field, value);
-  if (host.validateOn === 'input') host.liveValidate(field);
+  if (host.validateOn === 'input') liveValidate(host, field);
   host.requestUpdate();
 }
 

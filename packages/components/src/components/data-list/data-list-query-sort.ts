@@ -3,14 +3,17 @@ import type { WarDataListQueryDirection,WarDataListQueryFilterModel,WarDataListQ
 import { facetCounts,filterItems,highlightRanges,searchItems,sortItems } from './query.js';
 import type { WarDataListItem } from './types.js';
 import type { WarDataList } from './war-data-list.js';
+import { persistQuery } from './data-list-filters-chips.js';
+import { syncUrl, requestServer } from './data-list-server-query.js';
+import { facetModel } from './data-list-swipe-checkboxes.js';
 
 /** Executes runQuery for WarDataList. */
-export function runQuery(host: DataListHost, items: WarDataListItem[]): WarDataListItem[] {
+export function handleRunQuery(host: DataListHost, items: WarDataListItem[]): WarDataListItem[] {
   let result = items;
   const fields = host.filterFields ?? [];
   if (host.filterModel)
     result = filterItems(result, host.filterModel, fields);
-  const facet = host.facetModel();
+  const facet = facetModel(host);
   if (facet.length) result = filterItems(result, facet);
   if (host.searchTerm && host.searchTerm.length >= host.searchMinLength) {
     const names =
@@ -60,28 +63,28 @@ export function setQuery(host: DataListHost, query: Partial<ReturnType<WarDataLi
   if (query.filter !== undefined) host.filterModel = query.filter;
   if (query.search !== undefined) host.searchTerm = query.search;
   if (query.facets !== undefined) host.facetSelection = { ...query.facets };
-  host.queryChanged(source, Object.keys(query));
+  handleQueryChanged(host, source, Object.keys(query));
 }
 
 /** Executes resetQuery for WarDataList. */
-export function resetQuery(host: DataListHost): void {
+export function updateQuery(host: DataListHost): void {
   host.sortModel = host.defaultSort ? [...host.defaultSort] : [];
   host.filterModel = undefined;
   host.searchTerm = '';
   host.draftSearch = '';
   host.facetSelection = {};
-  host.queryChanged('api', ['sort', 'filter', 'search', 'facets']);
+  handleQueryChanged(host, 'api', ['sort', 'filter', 'search', 'facets']);
 }
 
 /** Executes queryChanged for WarDataList. */
-export function queryChanged(host: DataListHost, source: string, changed: string[]): void {
+export function handleQueryChanged(host: DataListHost, source: string, changed: string[]): void {
   host.forceAll = true;
   host.dirty = true;
   host.requestUpdate();
   host.event('queryChange', { query: host.getQuery(), source, changed });
-  host.persistQuery();
-  host.syncUrl();
-  if (host.executionMode === 'server') host.requestServer();
+  persistQuery(host);
+  syncUrl(host);
+  if (host.executionMode === 'server') requestServer(host);
   else host.forceAll = true;
 }
 
@@ -92,7 +95,7 @@ export function setSort(host: DataListHost, model: WarDataListQuerySortEntry[], 
     : model.slice(0, 1);
   host.sortModel = limited;
   host.event('sortChange', { sort: limited, source });
-  host.queryChanged(source, ['sort']);
+  handleQueryChanged(host, source, ['sort']);
 }
 
 /** Executes clearSort for WarDataList. */
@@ -161,7 +164,7 @@ export function setSearchTerm(host: DataListHost, term: string, options: { immed
       term: applied,
       source: options.source ?? 'api',
     });
-    host.queryChanged(options.source ?? 'api', ['search']);
+    handleQueryChanged(host, options.source ?? 'api', ['search']);
   };
   if (options.immediate || host.searchDebounceMs <= 0) commit();
   else {

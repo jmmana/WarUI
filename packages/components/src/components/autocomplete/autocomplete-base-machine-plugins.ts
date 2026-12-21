@@ -1,7 +1,7 @@
 import { AutocompleteBaseLocaleInput } from './autocomplete-base-locale-input.js';
-import { type AutoCompleteListener,type AutoCompletePlugin,type AutoCompleteQueryMiddleware,type AutoCompleteSelectionMiddleware } from './autocomplete-extend.js';
+import { type AutoCompleteListener, type AutoCompletePlugin } from './autocomplete-extend.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
-import { getAllQuery,getAllSelection,emitEmptyPanelAnnouncement,canSend,getDebugTimeline,getEmptyPanelSummary,getEventLog,getKeyboardMap,getMachineState,applyBusUnsubscription,createBusSubscription,getOverlayAncestor,getOverlayFrom,getPluginErrors,applyScrollToOption,emitSend,setHighlight,syncPlugins,updatePluginList } from './autocomplete-machine-plugins.js';
+import { emitEmptyPanelAnnouncement, canSend, getDebugTimeline, getEmptyPanelSummary, getEventLog, getKeyboardMap, getMachineState, applyBusUnsubscription, createBusSubscription, getPluginErrors, applyScrollToOption, emitSend, setHighlight, updatePluginList } from './autocomplete-machine-plugins.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
 
 export class AutocompleteBaseMachinePlugins extends AutocompleteBaseLocaleInput {
@@ -40,20 +40,9 @@ export class AutocompleteBaseMachinePlugins extends AutocompleteBaseLocaleInput 
   /** Errors found when ordering the plugins (missing requires, conflicts, cycles). */
   get pluginErrors(): readonly string[] { return getPluginErrors(getAutocompleteHost(this)); }
 
-  private syncPlugins(): void { syncPlugins(getAutocompleteHost(this)); }
-
-  private getAllQuery(): readonly AutoCompleteQueryMiddleware[] { return getAllQuery(getAutocompleteHost(this)); }
-
-  private getAllSelection(): readonly AutoCompleteSelectionMiddleware<unknown>[] { return getAllSelection(getAutocompleteHost(this)); }
-
   /** Moves the active option to an index or key and fires `highlight-change`. */
   setHighlight(keyOrIndex: number | string): boolean { return setHighlight(getAutocompleteHost(this), keyOrIndex); }
 
   /** Brings an option into view (and highlights it). */
   scrollToOption(key: number | string): boolean { return applyScrollToOption(getAutocompleteHost(this), key); }
-
-  /** The closest dialog, drawer or modal overlay that contains the field (looking through shadow roots), if any. */
-  protected overlayAncestor(): Element | undefined { return getOverlayAncestor(getAutocompleteHost(this)); }
-
-  private getOverlayFrom(start: Node): Element | undefined { return getOverlayFrom(getAutocompleteHost(this), start); }
 }

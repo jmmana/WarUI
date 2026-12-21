@@ -2,6 +2,9 @@ import { erPortPoint,refreshErTableNode } from '@warlockcode/warui-core/diagram/
 import { calculateDiagramEdgePan } from '@warlockcode/warui-core/diagram/viewport';
 import type { DiagramHost } from './diagram-host.js';
 import { WarDiagram } from './war-diagram.js';
+import { snap } from './diagram-connect-effects.js';
+import { cancelLongPress } from './diagram-long-press.js';
+import { portAt, relationshipError } from './diagram-table-editor.js';
 
 type PointerHost = DiagramHost;
 type ConnectingState = NonNullable<DiagramHost['connecting']>;
@@ -10,15 +13,15 @@ type DraggedState = NonNullable<DiagramHost['draggedNode']>;
 type PointerState = NonNullable<DiagramHost['pointer']>;
 
 /** Updates the connection preview line while a connector is dragged. */
-function previewConnection(host: PointerHost, event: PointerEvent, connecting: ConnectingState): void {
+function updatePreviewConnection(host: PointerHost, event: PointerEvent, connecting: ConnectingState): void {
       const point = host.clientToModel({ x: event.clientX, y: event.clientY });
       const source = host.model.getNode(connecting.nodeId);
       if (point && source) {
-        const hit = host.portAt(event);
+        const hit = portAt(host, event);
         host.connectPreview = {
           from: erPortPoint(source, connecting.portId),
           to: hit ? erPortPoint(hit.node, hit.portId) : point,
-          valid: !hit || !host.relationshipError(connecting, hit),
+          valid: !hit || !relationshipError(host, connecting, hit),
         };
       }
 }
@@ -89,7 +92,7 @@ function autoPanDrag(host: PointerHost, event: PointerEvent): void {
 }
 
 /** Moves the dragged node and the rest of a multi-selection. */
-function dragNode(host: PointerHost, event: PointerEvent, dragged: DraggedState): void {
+function updateDragNode(host: PointerHost, event: PointerEvent, dragged: DraggedState): void {
       // A press that barely moves is a click, not a drag.
       if (
         !dragged.moved &&
@@ -100,15 +103,15 @@ function dragNode(host: PointerHost, event: PointerEvent, dragged: DraggedState)
       )
         return;
       if (!dragged.moved && host.dragSnapshot)
-        host.record(host.dragSnapshot);
+        host.setSnapshot(host.dragSnapshot);
       dragged.moved = true;
       if (host.autoPanEnabled) autoPanDrag(host, event);
       const point = host.clientToModel({ x: event.clientX, y: event.clientY });
       if (!point) return;
       const node = host.model.getNode(dragged.id);
       if (!node) return;
-      const nextX = host.dragAxis === 'y' ? node.x : host.snap(point.x - dragged.offset.x);
-      const nextY = host.dragAxis === 'x' ? node.y : host.snap(point.y - dragged.offset.y);
+      const nextX = host.dragAxis === 'y' ? node.x : snap(host, point.x - dragged.offset.x);
+      const nextY = host.dragAxis === 'x' ? node.y : snap(host, point.y - dragged.offset.y);
       // The rest of a multi-selection follows the dragged node (A07-F08).
       if (host.selectedIds.includes(node.id))
         for (const other of host.selectedIds)
@@ -148,13 +151,13 @@ function panPointer(host: PointerHost, event: PointerEvent, pointer: PointerStat
 }
 
 /** Handles onPointerMove for WarDiagram. */
-export function onPointerMove(host: DiagramHost, event: PointerEvent): void {
+export function handlePointerMove(host: DiagramHost, event: PointerEvent): void {
     if (host.feature<typeof import('./features/transform.js')>('transform')?.pointerMove(host as unknown as WarDiagram, event)) return;
-    if (host.longPress && host.pressed === undefined) host.cancelLongPress();
+    if (host.longPress && host.pressed === undefined) cancelLongPress(host);
     else if (host.longPress && Math.hypot(event.clientX - (host.pressed?.x ?? event.clientX), event.clientY - (host.pressed?.y ?? event.clientY)) > 4)
-      host.cancelLongPress();
+      cancelLongPress(host);
     if (host.connecting && host.connecting.pointerId === event.pointerId) {
-      previewConnection(host, event, host.connecting);
+      updatePreviewConnection(host, event, host.connecting);
       return;
     }
     if (host.resizing && host.resizing.pointerId === event.pointerId) {
@@ -165,7 +168,7 @@ export function onPointerMove(host: DiagramHost, event: PointerEvent): void {
     if (!host.pointer || host.pointer.id !== event.pointerId) return;
     if (host.draggedNode && (host.isLocked(host.draggedNode.id) || !host.can(host.draggedNode.id, 'move'))) return;
     if (host.draggedNode) {
-      dragNode(host, event, host.draggedNode);
+      updateDragNode(host, event, host.draggedNode);
       return;
     }
     panPointer(host, event, host.pointer);

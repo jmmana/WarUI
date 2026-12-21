@@ -7,6 +7,8 @@ import { CompositionGuard, resolveActionOrder } from './card-format.js';
 import { CardActions } from './card-actions.js';
 import { CardValidation } from './card-integration.js';
 import { CardSurfacePropertiesBase } from './card-base-surface-properties.js';
+import { renderName } from './card-announce-format-menu.js';
+import { getWorking, resolveCardId, syncValidationMessages } from './card-input-events.js';
 
 let counter = 0;
 
@@ -65,8 +67,8 @@ export class CardInternalStateBase extends CardSurfacePropertiesBase {
     announce: (text) => {
       this.announcement = text;
     },
-    name: () => getCardHost(this).displayName(),
-    blocked: () => getCardHost(this).working,
+    name: () => renderName(getCardHost(this)),
+    blocked: () => getWorking(getCardHost(this)),
     uid: () => this.uid,
   });
 
@@ -79,9 +81,9 @@ export class CardInternalStateBase extends CardSurfacePropertiesBase {
 
   protected readonly validation = new CardValidation(
     this,
-    () => getCardHost(this).ensureId(),
+    () => resolveCardId(getCardHost(this)),
     () => this.i18n.message('cardValidationInvalid'),
-    () => getCardHost(this).syncValidationMessages(),
+    () => syncValidationMessages(getCardHost(this)),
   );
 
   protected hydration: { expanded: boolean; mismatch: boolean } | undefined;

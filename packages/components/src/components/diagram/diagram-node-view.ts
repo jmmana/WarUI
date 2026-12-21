@@ -9,18 +9,25 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { nodeLabel } from './diagram-constants.js';
 import type { DiagramHost } from './diagram-host.js';
 import type { WarDiagram } from './war-diagram.js';
+import { findClass } from './diagram-find.js';
+import { itemName, itemDescription } from './diagram-focus-navigation.js';
+import { tabStop } from './diagram-groups-toolbar.js';
+import { handleNodeKeyDown } from './diagram-node-keyboard.js';
+import { renderNodeMedia } from './diagram-node-paint.js';
+import { renderNodeLabels, renderErTable, handleNodeClick } from './diagram-node-render.js';
+import { setNodeState, loadShapeSet } from './diagram-node-styles.js';
 
 /** Resolves the accessible name of a node. */
-function nodeAriaLabel(host: DiagramHost, node: DiagramNode): string | undefined {
-  if (host.a11yEnabled) return host.itemName('node', node.id, node).name;
+function getNodeAriaLabel(host: DiagramHost, node: DiagramNode): string | undefined {
+  if (host.a11yEnabled) return itemName(host, 'node', node.id, node).name;
   return (node.labels?.length ? diagramLabelAccessibility(node).name : undefined) ?? (nodeLabel(node) || node.id);
 }
 
 /** Resolves the accessible description of a node. */
-function nodeAriaDescription(host: DiagramHost, node: DiagramNode) {
+function getNodeAriaDescription(host: DiagramHost, node: DiagramNode) {
   if (!host.a11yEnabled) return diagramLabelAccessibility(node).description ?? nothing;
-  const named = host.itemName('node', node.id, node);
-  return host.itemDescription('node', node.id, named.full, named.name) ?? nothing;
+  const named = itemName(host, 'node', node.id, node);
+  return itemDescription(host, 'node', node.id, named.full, named.name) ?? nothing;
 }
 
 /** Renders the title, toggle and hidden count of a group node. */
@@ -46,12 +53,12 @@ function renderNodeDecoration(decoration: string, stroke: Record<string, string>
 }
 
 /** Builds the class list of a node element. */
-function nodeClassName(host: DiagramHost, node: DiagramNode, collapsed: boolean): string {
+function getNodeClassName(host: DiagramHost, node: DiagramNode, collapsed: boolean): string {
   const group = node.isGroup === true ? ` group-node${collapsed ? ' collapsed' : ''}${host.showGroupBorder ? '' : ' no-border'}` : '';
-  return `diagram-node${group}${host.findClass(node.id)}`;
+  return `diagram-node${group}${findClass(host, node.id)}`;
 }
 
-type NodePaint = ReturnType<DiagramHost['paintNode']>;
+type NodePaint = ReturnType<DiagramHost['renderPaintedNode']>;
 
 /** Renders the node outline path and, for offset strokes, its stroke path. */
 function renderNodeShape(path: string, paint: NodePaint, selected: boolean) {
@@ -63,43 +70,43 @@ function renderNodeShape(path: string, paint: NodePaint, selected: boolean) {
 
 /** Executes renderNode for WarDiagram. */
 export function renderNode(host: DiagramHost, node: DiagramNode, index: number, defs: Map<string, { id: string; template: TemplateResult }>,) {
-  if (node.type === ER_NODE_TYPE) return host.renderErTable(node);
+  if (node.type === ER_NODE_TYPE) return renderErTable(host, node);
   const geometry = getDiagramNodeGeometry(node, (host.constructor as unknown as typeof WarDiagram).shapes);
-  if (geometry.pending) host.loadShapeSet(geometry.pending);
+  if (geometry.pending) loadShapeSet(host, geometry.pending);
   const region = geometry.textRegion;
   const selected = host.selectedIds.includes(node.id);
-  const paint = host.paintNode(node, geometry.path, index, defs);
+  const paint = host.renderPaintedNode(node, geometry.path, index, defs);
   const isGroup = node.isGroup === true;
   const collapsed = isGroup && node.collapsed === true;
   const hiddenCount = host.groupCounts.get(node.id) ?? 0;
   return svg`
     <g
-      class=${nodeClassName(host, node, collapsed)}
+      class=${getNodeClassName(host, node, collapsed)}
       data-node-id=${node.id}
       data-shape=${geometry.shape}
       transform=${`translate(${node.x} ${node.y})${node.rotation ? ` rotate(${node.rotation} ${node.width / 2} ${node.height / 2})` : ''}`}
       style=${styleMap(paint.group)}
       role="option"
-      tabindex=${host.tabStop(node.id)}
-      aria-label=${nodeAriaLabel(host, node)}
-      aria-description=${nodeAriaDescription(host, node)}
+      tabindex=${tabStop(host, node.id)}
+      aria-label=${getNodeAriaLabel(host, node)}
+      aria-description=${getNodeAriaDescription(host, node)}
       aria-roledescription=${host.a11yNodeRoleDescription || (isGroup ? 'group' : `${geometry.shape} node`)}
       aria-expanded=${isGroup ? (collapsed ? 'false' : 'true') : nothing}
       aria-describedby=${host.tooltip?.nodeId === node.id && !host.tooltip.connectorId ? 'war-diagram-tooltip' : nothing}
       aria-selected=${selected ? 'true' : 'false'}
       aria-disabled=${node.disabled ? 'true' : nothing}
-      @click=${(event: MouseEvent) => host.onNodeClick(node.id, event)}
-      @keydown=${(event: KeyboardEvent) => host.onNodeKeyDown(node.id, event)}
-      @pointerenter=${() => host.setNodeState('hoveredId', node.id)}
-      @pointerleave=${() => host.setNodeState('hoveredId', undefined)}
-      @focus=${() => host.setNodeState('focusedId', node.id)}
-      @blur=${() => host.setNodeState('focusedId', undefined)}
+      @click=${(event: MouseEvent) => handleNodeClick(host, node.id, event)}
+      @keydown=${(event: KeyboardEvent) => handleNodeKeyDown(host, node.id, event)}
+      @pointerenter=${() => setNodeState(host, 'hoveredId', node.id)}
+      @pointerleave=${() => setNodeState(host, 'hoveredId', undefined)}
+      @focus=${() => setNodeState(host, 'focusedId', node.id)}
+      @blur=${() => setNodeState(host, 'focusedId', undefined)}
     >
       ${renderNodeShape(geometry.path, paint, selected)}
       ${geometry.decoration ? renderNodeDecoration(geometry.decoration, paint.stroke) : nothing}
       ${isGroup ? renderGroupContent(host, node, collapsed, hiddenCount) : renderNodeText(node, region, paint.label)}
-      ${host.renderNodeMedia(node)}
-      ${host.renderNodeLabels(node, true)}
+      ${renderNodeMedia(host, node)}
+      ${renderNodeLabels(host, node, true)}
       ${
         host.showAnchors
           ? geometry.anchors.map(

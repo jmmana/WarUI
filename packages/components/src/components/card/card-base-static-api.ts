@@ -19,6 +19,7 @@ import {
 } from './card-reliability.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import type { WarCard } from './war-card.js';
+import { syncApiChecks } from './card-resize-print-hover.js';
 
 registerMessages('card', 'en', cardEnglish);
 
@@ -108,7 +109,7 @@ export class CardStaticApiBase extends WarElement {
   /** Checks the browser APIs again, for example after a polyfill loaded; cards use what is now available. */
   static refreshCapabilities(): void {
     resetCapabilities();
-    for (const card of this.connectedCards) getCardHost(card).recheckApis();
+    for (const card of this.connectedCards) syncApiChecks(getCardHost(card));
   }
 
   /** Restarts the sequence of deterministic ids. */

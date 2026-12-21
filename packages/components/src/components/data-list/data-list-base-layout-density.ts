@@ -1,13 +1,10 @@
 import { DataListBaseKeyboardFocus } from './data-list-base-keyboard-focus.js';
 import { getDataListHost } from './data-list-host.js';
-import { currentDensity,currentLayout,getLayout,keyboard,setDensity,setLayout,updated } from './data-list-layout-density.js';
-import type { Row } from './data-list-types.js';
+import { currentDensity, currentLayout, getLayout, setDensity, setLayout, updated } from './data-list-layout-density.js';
 import type { WarDataListDensity,WarDataListLayoutName,WarDataListLayoutReason } from './types.js';
 
 export class DataListBaseLayoutDensity extends DataListBaseKeyboardFocus {
   protected override updated(): void { updated(getDataListHost(this)); }
-
-  private keyboard(event: KeyboardEvent, row: Row): void { keyboard(getDataListHost(this), event, row); }
 
   /** The layout in effect after controlled, user and responsive sources. */
   currentLayout(): WarDataListLayoutName { return currentLayout(getDataListHost(this)); }

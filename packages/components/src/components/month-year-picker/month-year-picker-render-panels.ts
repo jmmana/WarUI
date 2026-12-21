@@ -15,6 +15,13 @@ import {
   mypFormatLocaleNumber,
   formatLocaleMonth,
 } from './month-year-picker-views.js';
+import { _todayDate } from './month-year-picker-view-api.js';
+import { _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
+import { _handleGridWheel, _handleGridTouchStart, _handleGridTouchEnd } from './month-year-picker-paging.js';
+import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
+import { _handleGridKeyDown } from './month-year-picker-grid-keyboard.js';
+import { applyPeriodSelection } from './month-year-picker-view-stepping.js';
+import { _renderTodayFooter } from './month-year-picker-render-chrome.js';
 
 /** Renders one year row of the year list. */
 function renderYearBlock(
@@ -61,7 +68,7 @@ export function _renderYearList(
 
   const cols = host._gridColumns();
   const selectedVal = host._activeValue();
-  const todayDate = host._todayDate();
+  const todayDate = _todayDate(host);
   const todayY = todayDate.getFullYear();
   const todayM = todayDate.getMonth() + 1;
 
@@ -81,7 +88,7 @@ export function _renderYearList(
       ${years.map((yr) => renderYearBlock(host, yr, minY, cols, selectedVal, todayY, todayM))}
       ${renderEndMarker('end', startY, endY, maxPoint)}
     </div>
-    ${host._renderTodayFooter()}
+    ${_renderTodayFooter(host)}
     <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">
       ${host._liveAnnouncement}
     </div>
@@ -139,7 +146,7 @@ function computePageSize(host: MonthYearPickerHost, el: HTMLElement, years: numb
     };
     if (host._emit('war-navigate', navDetail, true)) {
       host.viewYear = settledYear;
-      host._scheduleNavAnnouncement(`Showing ${settledYear}`);
+      _scheduleNavAnnouncement(host, `Showing ${settledYear}`);
       void host.updateComplete.then(() => {
         if (!host._destroyed) host._emit('war-navigated', navDetail);
       });
@@ -156,7 +163,7 @@ function applyRenderYearList(yr: number, host: MonthYearPickerHost, selectedVal:
       m,
       host.rangeEndInclusive
     )!;
-    const disabled = host._isDisabledPeriod(val);
+    const disabled = _isDisabledPeriod(host, val);
     const selected = selectedVal?.year === yr && selectedVal?.month === m;
     const isToday = host.showToday && todayY === yr && todayM === m;
     return html`
@@ -171,7 +178,7 @@ function applyRenderYearList(yr: number, host: MonthYearPickerHost, selectedVal:
                     aria-selected=${selected ? 'true' : 'false'}
                     aria-disabled=${disabled ? 'true' : 'false'}
                     @click=${() => {
-        if (!disabled) host._commitSelection(val, true);
+        if (!disabled) applyPeriodSelection(host, val, true);
       } }
                   >
                     <span class="myp-cell-label">
@@ -189,7 +196,7 @@ export function _renderMultiPanels(
 ): WarMonthYearPickerTemplateResult {
   const cols = host._gridColumns();
   const selectedVal = host._activeValue();
-  const todayDate = host._todayDate();
+  const todayDate = _todayDate(host);
   const todayY = todayDate.getFullYear();
   const todayM = todayDate.getMonth() + 1;
   const panelYears = Array.from(
@@ -216,10 +223,10 @@ export function _renderMultiPanels(
               aria-label=${String(yr)}
               data-cols=${String(cols)}
               data-view="month"
-              @keydown=${(e: KeyboardEvent) => host._handleGridKeyDown(e)}
-              @wheel=${(e: WheelEvent) => host._handleGridWheel(e)}
-              @touchstart=${(e: TouchEvent) => host._handleGridTouchStart(e)}
-              @touchend=${(e: TouchEvent) => host._handleGridTouchEnd(e)}
+              @keydown=${(e: KeyboardEvent) => _handleGridKeyDown(host, e)}
+              @wheel=${(e: WheelEvent) => _handleGridWheel(host, e)}
+              @touchstart=${(e: TouchEvent) => _handleGridTouchStart(host, e)}
+              @touchend=${(e: TouchEvent) => _handleGridTouchEnd(host, e)}
             >
               ${applyRenderMultiPanels(yr, host, selectedVal, todayY, todayM)}
             </div>
@@ -227,7 +234,7 @@ export function _renderMultiPanels(
         `,
       )}
     </div>
-    ${host._renderTodayFooter()}
+    ${_renderTodayFooter(host)}
     <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">
       ${host._liveAnnouncement}
     </div>
@@ -243,7 +250,7 @@ function applyRenderMultiPanels(yr: number, host: MonthYearPickerHost, selectedV
       m,
       host.rangeEndInclusive
     )!;
-    const disabled = host._isDisabledPeriod(val);
+    const disabled = _isDisabledPeriod(host, val);
     const selected = selectedVal?.year === yr && selectedVal?.month === m;
     const isToday = host.showToday && todayY === yr && todayM === m;
     return html`
@@ -258,7 +265,7 @@ function applyRenderMultiPanels(yr: number, host: MonthYearPickerHost, selectedV
                     aria-selected=${selected ? 'true' : 'false'}
                     aria-disabled=${disabled ? 'true' : 'false'}
                     @click=${() => {
-        if (!disabled) host._commitSelection(val, true);
+        if (!disabled) applyPeriodSelection(host, val, true);
       } }
                   >
                     <span class="myp-cell-label">

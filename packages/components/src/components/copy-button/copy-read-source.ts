@@ -19,6 +19,8 @@ import {
 } from './copy-button-constants.js';
 import { summarizeLargeText, summarizeLargeData } from './copy-reliability.js';
 import { sortCopyItemsByLocale } from './copy-i18n.js';
+import { getUrl, getSelection, getCleanCode } from './copy-read-page-source.js';
+import { getCharLimit } from './copy-plan.js';
 
 /** Executes finish for WarCopyButton. */
 export function getFinish(
@@ -32,7 +34,7 @@ export function getFinish(
   if (fmt === 'html') {
     ({ text, htmlOut } = getSanitizeFinishHtml(host, raw));
   } else if (fmt === 'text') {
-    text = host.cleanCode(text);
+    text = getCleanCode(host, text);
   }
   if (
     !alreadySummarized &&
@@ -45,7 +47,7 @@ export function getFinish(
     if (typeof result !== 'string') throw new CopyFailure('transform');
     const size = Math.max(result.length, htmlOut?.length ?? 0);
     if (!size && !host.allowEmpty) throw new CopyFailure('empty');
-    if (size > host.charLimit) throw new CopyFailure('too-large');
+    if (size > getCharLimit(host)) throw new CopyFailure('too-large');
     return { text: result, html: htmlOut };
   };
   if (!host.transform) return done(text);
@@ -103,18 +105,18 @@ export function getValue(host: CopyButtonHost): {
   const rich = host.format === 'html';
   const tabular = host.format === 'tsv' || host.format === 'csv';
   if (host.copySelection)
-    return { raw: host.readSelection(), source: 'selection' };
+    return { raw: getSelection(host), source: 'selection' };
   if (host.getValue)
-    return { raw: host.readFunction(host.getValue), source: 'function' };
+    return { raw: getFunction(host, host.getValue), source: 'function' };
   if (host.currentUrl || host.url)
-    return { raw: host.readUrl(), source: 'url' };
-  if (host.values) return { raw: host.readValues(), source: 'values' };
+    return { raw: getUrl(host), source: 'url' };
+  if (host.values) return { raw: getValues(host), source: 'values' };
   if (host.for) {
     const element = host.resolve(host.for);
-    return { raw: host.readElement(element, rich, tabular), source: 'for' };
+    return { raw: getElement(host, element, rich, tabular), source: 'for' };
   }
   if (tabular && host.rows)
-    return { raw: host.serialize(host.rows), source: 'rows' };
+    return { raw: getSerialize(host, host.rows), source: 'rows' };
   if (rich && host.html) return { raw: host.html, source: 'html' };
   if (
     host.currency ||
@@ -165,7 +167,7 @@ export function getElement(
   if (!host.allowPassword && isPasswordField(element))
     throw new CopyFailure('blocked');
   if (tabular && !/^(attribute|property):/.test(host.from))
-    return host.serialize(getTableRows(element));
+    return getSerialize(host, getTableRows(element));
   const [kind, name = ''] = (
     rich && host.from === 'auto' ? 'html' : host.from
   ).split(/:(.*)/s);

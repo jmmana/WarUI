@@ -3,6 +3,7 @@ import { ITEM_SELECTOR,isPlaceholder } from './data-list-constants.js';
 import type { DataListHost } from './data-list-host.js';
 import { getLayoutStrategy,gridColumns,masonryColumns } from './layout.js';
 import type { WarDataListDensity,WarDataListLayoutChange,WarDataListLayoutName,WarDataListLayoutReason } from './types.js';
+import { observeItems } from './data-list-observers-focus.js';
 
 /** Executes columns for WarDataList. */
 export function columns(host: DataListHost): number {
@@ -27,8 +28,8 @@ export function storage(host: DataListHost): | { getItem(key: string): string | 
 }
 
 /** Executes persist for WarDataList. */
-export function persist(host: DataListHost): void {
-  const store = host.storage();
+export function setSrc(host: DataListHost): void {
+  const store = storage(host);
   if (!store || !host.stateStorage) return;
   try {
     store.setItem(
@@ -41,8 +42,8 @@ export function persist(host: DataListHost): void {
 }
 
 /** Executes restoreLayoutState for WarDataList. */
-export function restoreLayoutState(host: DataListHost): void {
-  const store = host.storage();
+export function applyLayoutState(host: DataListHost): void {
+  const store = storage(host);
   if (!store || !host.stateStorage || host.restored) return;
   host.restored = true;
   let saved: { layout?: string; density?: WarDataListDensity } = {};
@@ -71,10 +72,10 @@ export function restoreLayoutState(host: DataListHost): void {
 }
 
 /** Executes layoutWillUpdate for WarDataList. */
-export function layoutWillUpdate(host: DataListHost, changes: PropertyValues): void {
+export function syncLayoutBeforeUpdate(host: DataListHost, changes: PropertyValues): void {
   if (changes.has('stateStorage')) {
     host.restored = false;
-    host.restoreLayoutState();
+    applyLayoutState(host);
   }
   if (changes.has('layout') && host.hasUpdated)
     host.layoutReason = 'property';
@@ -118,7 +119,7 @@ function syncAppliedLayout(host: DataListHost, layout: WarDataListLayoutName): v
     layout,
     reason,
   } satisfies WarDataListLayoutChange);
-  host.runTransition(layout);
+  runTransition(host, layout);
 }
 
 /** Emits densityChange when the applied density differs from the current one. */
@@ -162,14 +163,14 @@ function syncAppliedDirection(host: DataListHost): void {
 }
 
 /** Executes layoutUpdated for WarDataList. */
-export function layoutUpdated(host: DataListHost): void {
+export function syncLayoutAfterUpdate(host: DataListHost): void {
   const layout = host.currentLayout();
   syncAppliedLayout(host, layout);
   syncAppliedDensity(host);
   syncColumns(host, layout);
   syncAppliedDirection(host);
-  host.applyItemAttributes();
-  host.observeItems();
+  applyItemAttributes(host);
+  observeItems(host);
 }
 
 /** Executes runTransition for WarDataList. */

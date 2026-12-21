@@ -6,9 +6,10 @@ import { msChooseVariant } from './ms-placement.js';
 import { multiSelectResolve, multiSelectUnresolvedDrops } from './ms-resolve.js';
 import { multiSelectCleanOptions } from './ms-safety.js';
 import { multiSelectOrderGroups } from './ms-tree.js';
+import { keyOfValue, groupKeyOf } from './multi-select-keyboard.js';
 
 /** Executes prepareOptions for WarMultiSelect. */
-export function prepareOptions(host: MultiSelectHost, raw: readonly unknown[]): readonly unknown[] {
+export function createOptions(host: MultiSelectHost, raw: readonly unknown[]): readonly unknown[] {
   const key = host.optionKey;
   const keyOf = (o: unknown): unknown =>
     typeof key === 'function'
@@ -24,7 +25,7 @@ export function prepareOptions(host: MultiSelectHost, raw: readonly unknown[]): 
   host.duplicateKeys = r.duplicates;
   if (!host.groupBy) return r.options;
   const groupOf = (o: unknown): string | null | undefined =>
-    host.groupKeyOf(o);
+    groupKeyOf(host, o);
   let list = r.options;
   if (host.groups.length > 0)
     list = multiSelectApplyGroups(list, host.groups, groupOf).options;
@@ -39,7 +40,7 @@ export function prepareOptions(host: MultiSelectHost, raw: readonly unknown[]): 
   const cmp = host.optionSort;
   if (cmp || host.selectedFirst) {
     const selected = new Set(
-      host.model.values.map((v) => host.keyOfValue(v)),
+      host.model.values.map((v) => keyOfValue(host, v)),
     );
     list = [...list].sort((x, y) => {
       if (groupOf(x) !== groupOf(y)) return 0;

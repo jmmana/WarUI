@@ -2,6 +2,10 @@ import { createYearValue } from './month-year-picker-model.js';
 import { mypFormatLocaleNumber, formatLocaleYearRange } from './month-year-picker-views.js';
 import type { GridCellItem } from './month-year-picker-types.js';
 import type { MonthYearPickerHost } from './month-year-picker-host.js';
+import { resolveYearCallback } from './month-year-picker-linked-bounds.js';
+import { _isYearDerivedDisabled } from './month-year-picker-validity.js';
+import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
+import { _isSpanPartial } from './month-year-picker-cell-focus.js';
 
 /** Values shared by every view of the grid builder. */
 export interface CellsContext {
@@ -14,7 +18,7 @@ export interface CellsContext {
 }
 
 /** Builds the grid cells of the century view. */
-export function buildCenturyViewCells(host: MonthYearPickerHost, context: CellsContext): GridCellItem[] {
+export function createCenturyViewCells(host: MonthYearPickerHost, context: CellsContext): GridCellItem[] {
   const { todayYear, selYear } = context;
   const items: GridCellItem[] = [];
   for (let i = 0; i < 10; i++) {
@@ -34,7 +38,7 @@ export function buildCenturyViewCells(host: MonthYearPickerHost, context: CellsC
         selYear !== undefined && selYear >= cStart && selYear <= cEnd,
       isToday:
         host.showToday && todayYear >= cStart && todayYear <= cEnd,
-      isPartial: host._isSpanPartial(cStart, cEnd),
+      isPartial: _isSpanPartial(host, cStart, cEnd),
       disabled: !host._canNavigateToYearRange(cStart, cEnd),
     });
   }
@@ -42,7 +46,7 @@ export function buildCenturyViewCells(host: MonthYearPickerHost, context: CellsC
 }
 
 /** Builds the grid cells of the decade view. */
-export function buildDecadeViewCells(host: MonthYearPickerHost, context: CellsContext): GridCellItem[] {
+export function createDecadeViewCells(host: MonthYearPickerHost, context: CellsContext): GridCellItem[] {
   const { todayYear, selYear } = context;
   const items: GridCellItem[] = [];
   if (host.showAdjacentPeriods) {
@@ -61,7 +65,7 @@ export function buildDecadeViewCells(host: MonthYearPickerHost, context: CellsCo
         selYear !== undefined && selYear >= prevStart && selYear <= prevEnd,
       isToday:
         host.showToday && todayYear >= prevStart && todayYear <= prevEnd,
-      isPartial: host._isSpanPartial(prevStart, prevEnd),
+      isPartial: _isSpanPartial(host, prevStart, prevEnd),
       isAdjacent: true,
       disabled: !host._canNavigateToYearRange(prevStart, prevEnd),
     });
@@ -83,7 +87,7 @@ export function buildDecadeViewCells(host: MonthYearPickerHost, context: CellsCo
         selYear !== undefined && selYear >= nextStart && selYear <= nextEnd,
       isToday:
         host.showToday && todayYear >= nextStart && todayYear <= nextEnd,
-      isPartial: host._isSpanPartial(nextStart, nextEnd),
+      isPartial: _isSpanPartial(host, nextStart, nextEnd),
       isAdjacent: true,
       disabled: !host._canNavigateToYearRange(nextStart, nextEnd),
     });
@@ -112,14 +116,14 @@ function applyBuildDecadeView(host: MonthYearPickerHost, items: GridCellItem[], 
       isToday: host.showToday &&
         todayYear >= decadeStart &&
         todayYear <= decadeEnd,
-      isPartial: host._isSpanPartial(decadeStart, decadeEnd),
+      isPartial: _isSpanPartial(host, decadeStart, decadeEnd),
       disabled: !host._canNavigateToYearRange(decadeStart, decadeEnd),
     });
   }
 }
 
 /** Builds the grid cells of the year view. */
-export function buildYearViewCells(host: MonthYearPickerHost, context: CellsContext): GridCellItem[] {
+export function createYearViewCells(host: MonthYearPickerHost, context: CellsContext): GridCellItem[] {
   const { todayYear, selYear } = context;
   const perPage = Math.max(1, host.yearsPerPage);
   const items: GridCellItem[] = [];
@@ -131,11 +135,11 @@ export function buildYearViewCells(host: MonthYearPickerHost, context: CellsCont
       value: val,
       selected: selYear === prevYr,
       isToday: host.showToday && todayYear === prevYr,
-      isPartial: host._isSpanPartial(prevYr, prevYr),
+      isPartial: _isSpanPartial(host, prevYr, prevYr),
       isAdjacent: true,
       disabled:
         host._internalMode === 'year' || host.deepestView === 'year'
-          ? host._isDisabledPeriod(val)
+          ? _isDisabledPeriod(host, val)
           : !host._canNavigateToYear(prevYr),
     });
   }
@@ -148,11 +152,11 @@ export function buildYearViewCells(host: MonthYearPickerHost, context: CellsCont
       value: val,
       selected: selYear === nextYr,
       isToday: host.showToday && todayYear === nextYr,
-      isPartial: host._isSpanPartial(nextYr, nextYr),
+      isPartial: _isSpanPartial(host, nextYr, nextYr),
       isAdjacent: true,
       disabled:
         host._internalMode === 'year' || host.deepestView === 'year'
-          ? host._isDisabledPeriod(val)
+          ? _isDisabledPeriod(host, val)
           : !host._canNavigateToYear(nextYr),
     });
   }
@@ -166,12 +170,12 @@ function applyBuildYearView(perPage: number, host: MonthYearPickerHost, selYear:
     const val = createYearValue(yr, host.rangeEndInclusive)!;
     const canNavYr = host._canNavigateToYear(yr);
     if (host.hideOutOfRange && !canNavYr) continue;
-    const cbYr = host._evalYearCallback(yr);
-    const derivedDis = host._isYearDerivedDisabled(yr);
+    const cbYr = resolveYearCallback(host, yr);
+    const derivedDis = _isYearDerivedDisabled(host, yr);
     const isYearDis = cbYr.disabled ||
       derivedDis ||
       (host._internalMode === 'year' || host.deepestView === 'year'
-        ? host._isDisabledPeriod(val)
+        ? _isDisabledPeriod(host, val)
         : !canNavYr);
     const isSelected = selYear !== undefined
       ? selYear === yr
@@ -181,7 +185,7 @@ function applyBuildYearView(perPage: number, host: MonthYearPickerHost, selYear:
       value: val,
       selected: isSelected,
       isToday: host.showToday && todayYear === yr,
-      isPartial: host._isSpanPartial(yr, yr),
+      isPartial: _isSpanPartial(host, yr, yr),
       disabled: isYearDis,
       cellState: isYearDis
         ? !canNavYr

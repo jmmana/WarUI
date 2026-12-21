@@ -5,6 +5,7 @@ import { handleDragLeave, handleDragEnd } from './card-input-events.js';
 import { dropIndex } from './card-interaction.js';
 import type { PropertyDeclaration } from 'lit';
 import { CardPointerStateBase } from './card-base-pointer-state.js';
+import { renderName, getEdgeOf } from './card-announce-format-menu.js';
 
 /** Holds the action, keyboard, click, pointer, context menu and drag handling of the card. */
 export class CardActionsPointerBase extends CardPointerStateBase {
@@ -59,7 +60,7 @@ export class CardActionsPointerBase extends CardPointerStateBase {
     const list = getCardHost(this).siblings();
     this.emit('drag-start', { index: list.indexOf(getCardElement(this)) });
     this.announcement = this.i18n.message('cardPickedUp', {
-      title: getCardHost(this).displayName(),
+      title: renderName(getCardHost(this)),
       position: list.indexOf(getCardElement(this)) + 1,
       total: list.length,
     });
@@ -70,7 +71,7 @@ export class CardActionsPointerBase extends CardPointerStateBase {
     if (!source || !getCardHost(this).canDropOn(source)) return;
     event.preventDefault();
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
-    this.dropEdge = getCardHost(this).edgeOf(event);
+    this.dropEdge = getEdgeOf(getCardHost(this), event);
   };
 
   protected readonly onDragLeave = (): void => handleDragLeave(getCardHost(this));
@@ -79,7 +80,7 @@ export class CardActionsPointerBase extends CardPointerStateBase {
     const source = CardStaticApiBase.dragSource;
     if (!source || !getCardHost(this).canDropOn(source)) return;
     event.preventDefault();
-    const edge = this.dropEdge || getCardHost(this).edgeOf(event);
+    const edge = this.dropEdge || getEdgeOf(getCardHost(this), event);
     this.dropEdge = '';
     const list = getCardHost(this).siblings();
     const others = list.filter((card) => card !== source);

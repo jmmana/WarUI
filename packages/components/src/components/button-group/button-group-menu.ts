@@ -1,6 +1,7 @@
 import type { ButtonGroupHost } from './button-group-host.js';
 import type { WarButtonGroupMenu } from './button-group-types.js';
 import { MENU_ITEM } from './button-group-constants.js';
+import { computeSplitItems } from './button-group-layout-state.js';
 
 /** Computes getOpenedMenu for WarButtonGroup. */
 export function getOpenedMenu(host: ButtonGroupHost): WarButtonGroupMenu | null {
@@ -17,11 +18,11 @@ export function openMenuSource(
   host: ButtonGroupHost,
   source: WarButtonGroupMenu,
 ): boolean {
-  return host.toggleMenu(source, true);
+  return toggleMenu(host, source, true);
 }
 /** Executes closeMenu for WarButtonGroup. */
 export function closeMenu(host: ButtonGroupHost): void {
-  host.toggleMenu(null, false);
+  toggleMenu(host, null, false);
 }
 /** Executes getTrigger for WarButtonGroup. */
 export function getTrigger(
@@ -57,7 +58,7 @@ export function getMenuItems(
         ?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []),
     ];
   }
-  if (host.splitItems.length > 0) {
+  if (computeSplitItems(host).length > 0) {
     return [
       ...(host
         .panel('menu')
@@ -80,7 +81,7 @@ export function focusItem(
   kind: WarButtonGroupMenu,
   which: 'first' | 'last' | HTMLElement,
 ): void {
-  const items = host.menuItems(kind);
+  const items = getMenuItems(host, kind);
   const item =
     typeof which === 'string'
       ? which === 'first'
@@ -148,7 +149,7 @@ export function handleTriggerKey(
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
   event.preventDefault();
   if (host.openMenu === kind)
-    host.focusItem(kind, event.key === 'ArrowDown' ? 'first' : 'last');
+    focusItem(host, kind, event.key === 'ArrowDown' ? 'first' : 'last');
   else {
     host.focusOnOpen = event.key === 'ArrowDown' ? 'first' : 'last';
     if (!host.showMenu(kind)) host.focusOnOpen = false;
@@ -158,7 +159,7 @@ export function handleTriggerKey(
 export function handlePanelKey(host: ButtonGroupHost, event: KeyboardEvent): void {
   const kind = host.openMenu;
   if (!kind) return;
-  const items = host.menuItems(kind);
+  const items = getMenuItems(host, kind);
   const path = event.composedPath();
   const active = path.find((node) => items.includes(node as HTMLElement)) as
     HTMLElement | undefined;
@@ -170,7 +171,7 @@ export function handlePanelKey(host: ButtonGroupHost, event: KeyboardEvent): voi
   const at = active ? items.indexOf(active) : -1;
   const move = (target: HTMLElement | undefined): void => {
     event.preventDefault();
-    if (target) host.focusItem(kind, target);
+    if (target) focusItem(host, kind, target);
   };
   if (event.key === 'ArrowDown') move(items[(at + 1) % items.length]);
   else if (event.key === 'ArrowUp')

@@ -5,15 +5,18 @@ import { DEFAULT_DURATION_MS } from './spinner-constants.js';
 import { normalizeStages,taskSummaryText } from './spinner-control.js';
 import type { SpinnerHost } from './spinner-host.js';
 import { joinSyncGroup,leaveSyncGroup,parseMessages } from './spinner-shared.js';
+import { viewRoot } from './spinner-portal-service.js';
+import { getResolvedTransition } from './spinner-progress-state.js';
+import { getEscalationMessage } from './spinner-timers-escalation.js';
 
 /** Executes settle for WarSpinner. */
-export function settle(host: SpinnerHost, from: number): void {
-  const ring = host.viewRoot.querySelector('.ring');
-  const duration = host.resolvedTransition;
+export function handleSettle(host: SpinnerHost, from: number): void {
+  const ring = viewRoot(host).querySelector('.ring');
+  const duration = getResolvedTransition(host);
   if (
     !ring ||
     !duration ||
-    host.reducedMotion ||
+    reducedMotion(host) ||
     WarUITestMode.instantTransitions
   )
     return;
@@ -59,7 +62,7 @@ export function syncGroupClock(host: SpinnerHost): void {
   if (host.activeSyncGroup !== next) {
     host.activeSyncGroup = next;
     const elapsed = joinSyncGroup(host, next);
-    const cycle = host.resolvedCycleMs;
+    const cycle = resolvedCycleMs(host);
     host.syncOffsetMs = cycle > 0 ? elapsed % cycle : 0;
   }
 }
@@ -70,8 +73,8 @@ export function resolvedMessages(host: SpinnerHost): string[] {
 }
 
 /** Computes currentMessage for WarSpinner. */
-export function currentMessage(host: SpinnerHost): string | undefined {
-  const list = host.resolvedMessages;
+export function getCurrentMessage(host: SpinnerHost): string | undefined {
+  const list = resolvedMessages(host);
   if (list.length === 0 || !host.presented || host.resolvedOutcome !== undefined)
     return undefined;
   return list[host.messageIndex % list.length];
@@ -92,23 +95,23 @@ export function labelText(host: SpinnerHost): string {
 }
 
 /** Computes progressName for WarSpinner. */
-export function progressName(host: SpinnerHost): string {
+export function getProgressName(host: SpinnerHost): string {
   const raw = (host.label ?? '').trim();
-  if (raw !== 'Loading') return host.labelText || host.strings.progressLabel;
+  if (raw !== 'Loading') return labelText(host) || host.strings.progressLabel;
   const state = host.paused ? (host.pausedText ?? '').trim() : '';
   const label = host.strings.progressLabel;
   return state ? `${label} (${state})` : label;
 }
 
 /** Computes statusMessages for WarSpinner. */
-export function statusMessages(host: SpinnerHost): { polite: string; assertive: string } {
+export function getStatusMessages(host: SpinnerHost): { polite: string; assertive: string } {
   const outcome = host.resolvedOutcome;
   if (outcome === 'error')
     return { polite: '', assertive: host.outcomeMessage ?? host.errorMessage };
   if (outcome === 'success')
     return { polite: host.outcomeMessage ?? host.successMessage, assertive: '' };
   const parts = [
-    host.escalationMessage,
+    getEscalationMessage(host),
     host.stageInfo?.text ?? '',
     taskSummaryText(host.taskSummary),
     host.restored ? 'Loading restored' : '',
@@ -153,8 +156,8 @@ export function reducedMotion(host: SpinnerHost): boolean {
 }
 
 /** Executes currentAngle for WarSpinner. */
-export function currentAngle(host: SpinnerHost): number | undefined {
-  const ring = host.viewRoot.querySelector('.ring.turning');
+export function getCurrentAngle(host: SpinnerHost): number | undefined {
+  const ring = viewRoot(host).querySelector('.ring.turning');
   if (!ring) return undefined;
   const transform = host.ownerDocument.defaultView?.getComputedStyle(ring)
     .transform;

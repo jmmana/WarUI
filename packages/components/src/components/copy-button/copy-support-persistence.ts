@@ -41,13 +41,17 @@ import {
   COPY_WRITING_MODES,
   COPY_UNIT_SYSTEMS,
 } from './copy-i18n.js';
+import { getActiveClock } from './copy-diagnostics-control.js';
+import { handleFeedbackExpire } from './copy-feedback-state.js';
+import { syncLocale } from './copy-locale-formatting.js';
+import { isEmpty } from './copy-accessibility-announce.js';
 
 /** Executes willUpdate for WarCopyButton. */
 export function willUpdate(
   host: CopyButtonHost,
   changed: PropertyValues<WarCopyButton>,
 ): void {
-  host.perfTracker.beginRender(host.activeClock.now());
+  host.perfTracker.beginRender(getActiveClock(host).now());
   if (changed.has('sampling'))
     host.sampling = enumOr(host.sampling, COPY_SAMPLING_METHODS, 'none');
   if (changed.has('size')) host.size = enumOr(host.size, COPY_SIZES, 'md');
@@ -83,7 +87,7 @@ export function willUpdate(
     );
   if (changed.has('unitSystem') && host.unitSystem !== undefined)
     host.unitSystem = enumOr(host.unitSystem, COPY_UNIT_SYSTEMS, undefined);
-  host.syncLocale();
+  syncLocale(host);
 }
 /** Handles has for willUpdate. */
 function handleHas(changed: PropertyValues<WarCopyButton>, host: CopyButtonHost) {
@@ -97,18 +101,18 @@ function handleHas(changed: PropertyValues<WarCopyButton>, host: CopyButtonHost)
     host.parsedShortcut = parseShortcut(host.shortcut);
   if (changed.has('persistKey')) {
     host.persistedHydrated = false;
-    host.hydratePersisted();
+    applyPersistedHydration(host);
   } else if (host.persistedHydrated &&
     !host.hydratingPersist &&
     host.persistKey.trim() &&
     (['format', 'delimiter', 'trim', 'keepHash'] as const).some((k) => changed.has(k)
     )) {
-    host.persistSettings();
+    applySettingsPersist(host);
   }
   if (changed.has('disabled') && host.disabled) host.reset();
   if (host.state !== 'idle' && SOURCE_PROPERTIES.some((k) => changed.has(k)))
-    host.expireFeedback(); // the value changed: re-arm without killing clear timer
-  if (host.disableWhenEmpty || host.isEmpty) host.checkEmpty();
+    handleFeedbackExpire(host); // the value changed: re-arm without killing clear timer
+  if (host.disableWhenEmpty || host.isEmpty) isEmpty(host);
   if (changed.has('tone') && host.tone !== undefined)
     host.tone = enumOr(host.tone, WAR_TONES, undefined);
   if (changed.has('appearance') && host.appearance !== undefined)
@@ -132,7 +136,7 @@ function handleHas(changed: PropertyValues<WarCopyButton>, host: CopyButtonHost)
 
 /** Computes supported for WarCopyButton. */
 export function getSupported(host: CopyButtonHost): boolean {
-  return host.computeSupportStatus().supported;
+  return computeSupportStatus(host).supported;
 }
 /** Executes checkSupport for WarCopyButton. */
 export async function isSupport(
@@ -158,7 +162,7 @@ export async function isSupport(
       };
     }
   }
-  return host.computeSupportStatus();
+  return computeSupportStatus(host);
 }
 /** Executes computeSupportStatus for WarCopyButton. */
 export function computeSupportStatus(

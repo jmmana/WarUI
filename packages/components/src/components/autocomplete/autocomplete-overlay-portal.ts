@@ -1,4 +1,5 @@
 import type { AutocompleteHost } from './autocomplete-host.js';
+import { getOverlayAncestor } from './autocomplete-machine-plugins.js';
 
 /** Executes isOverlay for WarAutocomplete. */
 export function isOverlay(host: AutocompleteHost, el: Element): boolean {
@@ -20,7 +21,7 @@ export function getPortalContext(host: AutocompleteHost): { kind: 'document' | '
 export function isPortalActive(host: AutocompleteHost): boolean {
   if (host.portal === 'body') return true;
   if (host.portal !== 'auto') return false;
-  return Boolean(host.overlayAncestor()) || host.hasTransformedAncestor();
+  return Boolean(getOverlayAncestor(host)) || hasTransformedAncestor(host);
 }
 
 /** Executes syncTopLayer for WarAutocomplete. */

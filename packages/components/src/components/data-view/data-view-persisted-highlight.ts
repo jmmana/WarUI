@@ -8,13 +8,14 @@ import type {
 } from './types.js';
 import { html } from 'lit';
 import { dataViewFeatures as F } from './features.js';
+import { storage, storageName } from './data-view-responsive-templates.js';
 
 /** Executes restorePersisted for WarDataView. */
-export function restorePersisted(host: DataViewHost): void {
+export function applyPersisted(host: DataViewHost): void {
   if (!host.persistLayout || host.persistRestored) return;
   host.persistRestored = true;
   try {
-    const raw = host.storage()?.getItem(host.storageName());
+    const raw = storage(host)?.getItem(storageName(host));
     if (!raw) return;
     const saved = JSON.parse(raw) as Record<string, unknown>;
     const before = host.layout;
@@ -38,14 +39,14 @@ export function restorePersisted(host: DataViewHost): void {
   } catch {
     if (dev()) console.warn('WarDataView: persisted layout is unreadable');
     try {
-      host.storage()?.removeItem(host.storageName());
+      storage(host)?.removeItem(storageName(host));
     } catch {
       /* storage unavailable */
     }
   }
 }
 /** Executes savePersisted for WarDataView. */
-export function savePersisted(host: DataViewHost): void {
+export function setPersisted(host: DataViewHost): void {
   if (!host.persistLayout || !host.persistRestored) return;
   const all = {
     layout: host.layout,
@@ -56,15 +57,15 @@ export function savePersisted(host: DataViewHost): void {
     host.persistFields.map((field) => [field, all[field]]),
   );
   try {
-    host.storage()?.setItem(host.storageName(), JSON.stringify(value));
+    storage(host)?.setItem(storageName(host), JSON.stringify(value));
   } catch {
     if (dev()) console.warn('WarDataView: storage unavailable, not persisting');
   }
 }
 /** Executes clearPersistedLayout for WarDataView. */
-export function clearPersistedLayout(host: DataViewHost): void {
+export function closePersistedLayout(host: DataViewHost): void {
   try {
-    host.storage()?.removeItem(host.storageName());
+    storage(host)?.removeItem(storageName(host));
   } catch {
     /* storage unavailable */
   }

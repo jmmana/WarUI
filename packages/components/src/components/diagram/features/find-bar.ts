@@ -65,7 +65,7 @@ function renderFindBar(host: WarDiagram, self: DiagramInternals) {
         type="search"
         .value=${self.findQuery}
         @input=${(e: Event) => self.onFindInput(e)}
-        @keydown=${(e: KeyboardEvent) => self.onFindKeyDown(e)}
+        @keydown=${(e: KeyboardEvent) => self.handleFindKeyDownEvent(e)}
       />
     </label>
     <span class="find-count" aria-live="polite"

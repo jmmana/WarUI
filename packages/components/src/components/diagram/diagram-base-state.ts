@@ -3,6 +3,7 @@ import { type DiagramNodeInput } from '@warlockcode/warui-core/diagram/shapes';
 import { DiagramBaseRender } from './diagram-base-render.js';
 import { getDiagramHost } from './diagram-host.js';
 import type { WarDiagram } from './war-diagram.js';
+import { setHoverTarget } from './diagram-surface-events.js';
 
 export class DiagramBaseState extends DiagramBaseRender {
   override attributeChangedCallback(
@@ -38,8 +39,8 @@ export class DiagramBaseState extends DiagramBaseRender {
     (getDiagramHost(this) as unknown as WarDiagram).connectors = value;
   }
 
-  private onSurfaceOver = (event: PointerEvent): void =>
-    getDiagramHost(this).setHoverTarget(event.target as Element, event, 'pointer');
+  private handleSurfaceOverEvent = (event: PointerEvent): void =>
+    setHoverTarget(getDiagramHost(this), event.target as Element, event, 'pointer');
 
   /** Adds a port to a node (see `transformOptions.ports`). */
   addPort(nodeId: string, port: DiagramPort): boolean {

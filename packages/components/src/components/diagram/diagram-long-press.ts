@@ -1,8 +1,9 @@
 import type { DiagramHost } from './diagram-host.js';
 import { resolveDiagramPointerTarget } from './pointer-target.js';
+import { emitPointerEvent } from './diagram-surface-events.js';
 
 /** Executes keyboardPointerEvents for WarDiagram. */
-export function keyboardPointerEvents(host: DiagramHost, event: KeyboardEvent): void {
+export function handleKeyboardPointerEvents(host: DiagramHost, event: KeyboardEvent): void {
   if (host.keyHandled.has(event)) return;
   host.keyHandled.add(event);
   const origin = event.target as Element;
@@ -13,7 +14,7 @@ export function keyboardPointerEvents(host: DiagramHost, event: KeyboardEvent): 
     ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
     : undefined;
   if (event.key === 'Enter')
-    host.emitPointerEvent('item-click', event, {
+    emitPointerEvent(host, 'item-click', event, {
       target,
       source: 'keyboard',
       client,
@@ -23,7 +24,7 @@ export function keyboardPointerEvents(host: DiagramHost, event: KeyboardEvent): 
     (event.key === 'F10' && event.shiftKey)
   ) {
     if (
-      !host.emitPointerEvent('item-context-menu', event, {
+      !emitPointerEvent(host, 'item-context-menu', event, {
         target,
         source: 'keyboard',
         client,
@@ -35,13 +36,13 @@ export function keyboardPointerEvents(host: DiagramHost, event: KeyboardEvent): 
 }
 
 /** Executes startLongPress for WarDiagram. */
-export function startLongPress(host: DiagramHost, event: PointerEvent): void {
-  host.cancelLongPress();
+export function openLongPress(host: DiagramHost, event: PointerEvent): void {
+  cancelLongPress(host);
   if (event.pointerType !== 'touch') return;
   const target = resolveDiagramPointerTarget(event.target as Element);
   host.longPress = setTimeout(() => {
     host.longPress = undefined;
-    host.emitPointerEvent(
+    emitPointerEvent(host, 
       target.targetType === 'canvas' ? 'canvas-context-menu' : 'item-context-menu',
       event,
       { target, source: 'touch', cancelable: true },

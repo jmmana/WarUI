@@ -1,14 +1,12 @@
-import { applyTab, handleCardActivate, handleNavigate } from './card-content-phase-tabs.js';
+import { applyTab, handleNavigate } from './card-content-phase-tabs.js';
 import { getCardHost, getCardElement } from './card-host.js';
 import { groupOf } from './card-interaction.js';
 import type { WarCard } from './war-card.js';
 import { CardContentLoadingBase } from './card-base-content-loading.js';
+import { applyUserSelect } from './card-selection-announce.js';
 
 /** Holds the tab syncing, roving focus, activation and navigation handling of the card. */
 export class CardRovingTabsBase extends CardContentLoadingBase {
-  protected applyTab(): void {
-    applyTab(getCardHost(this));
-  }
 
   protected rovers(): WarCard[] {
     return groupOf(getCardElement(this)).filter(
@@ -31,7 +29,7 @@ export class CardRovingTabsBase extends CardContentLoadingBase {
 
   protected refreshGroup(): void {
     this.peers = groupOf(getCardElement(this));
-    for (const peer of this.peers) peer.applyTab();
+    for (const peer of this.peers) applyTab(getCardHost(peer));
   }
 
   protected rove(event: KeyboardEvent): void {
@@ -75,14 +73,7 @@ export class CardRovingTabsBase extends CardContentLoadingBase {
           : list[(index + step + list.length) % list.length];
     if (!next || next === getCardElement(this)) return;
     this.composition.defer(() => next.focus());
-    if (next.selectable && next.name) getCardHost(next).userSelect(true);
-  }
-
-  protected activateCard(
-    source: 'pointer' | 'keyboard',
-    newTab: boolean,
-  ): void {
-    handleCardActivate(getCardHost(this), source, newTab);
+    if (next.selectable && next.name) applyUserSelect(getCardHost(next), true);
   }
 
   /** Navigates to a link card's URL; separated so applications and tests can intercept it. */

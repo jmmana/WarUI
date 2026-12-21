@@ -51,7 +51,7 @@ function o(t, n) {
         type="search"
         .value=${n.findQuery}
         @input=${(e) => n.onFindInput(e)}
-        @keydown=${(e) => n.onFindKeyDown(e)}
+        @keydown=${(e) => n.handleFindKeyDownEvent(e)}
       />
     </label>
     <span class="find-count" aria-live="polite"

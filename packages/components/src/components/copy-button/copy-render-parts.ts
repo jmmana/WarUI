@@ -5,6 +5,8 @@ import { normalizeCopyItems, maskValue } from './copy-security.js';
 import type { NormalizedCopyItem, WarCopyItem } from './copy-security.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { getToText } from './copy-button-constants.js';
+import { getSide, getTestId } from './copy-manual-fallback.js';
+import { getActiveMask } from './copy-start.js';
 
 /** Executes renderPop for WarCopyButton. */
 export function renderPop(
@@ -26,11 +28,11 @@ export function renderPop(
     host.nameTip &&
     (host.iconOnly || hasTooltipSlot)
   )
-    return html`<div class="pop ${host.side}" dir=${dir}>
+    return html`<div class="pop ${getSide(host)}" dir=${dir}>
       <span
         part="tooltip"
         id="tip"
-        data-testid=${ifDefined(host.testId('tooltip'))}
+        data-testid=${ifDefined(getTestId(host, 'tooltip'))}
         role=${hasTooltipSlot ? 'tooltip' : nothing}
         aria-hidden=${hasTooltipSlot ? nothing : 'true'}
         ><slot name="tooltip" @slotchange=${host.refreshSlot}
@@ -47,7 +49,7 @@ export function renderPop(
 /** Applies render pop of render pop early for renderPop. */
 function applyRenderPopOfRenderPopEarly(host: CopyButtonHost, dir: string) {
   return html`<div
-      class="pop interactive ${host.side}"
+      class="pop interactive ${getSide(host)}"
       dir=${dir}
       @pointerenter=${host.handlePopPointerEnter}
       @pointerleave=${host.handlePopPointerLeave}
@@ -55,7 +57,7 @@ function applyRenderPopOfRenderPopEarly(host: CopyButtonHost, dir: string) {
       <span
         part="tooltip"
         id="tip"
-        data-testid=${ifDefined(host.testId('tooltip'))}
+        data-testid=${ifDefined(getTestId(host, 'tooltip'))}
         role="tooltip"
         ?hidden=${!host.tooltipOpen}
         >${host.tooltip.trim()}</span
@@ -65,7 +67,7 @@ function applyRenderPopOfRenderPopEarly(host: CopyButtonHost, dir: string) {
 
 /** Applies render pop for render pop for renderPop. */
 function applyRenderPopForRenderPop(host: CopyButtonHost, dir: string) {
-  return html`<div class="pop ${host.side}" dir=${dir}>
+  return html`<div class="pop ${getSide(host)}" dir=${dir}>
       <div
         part="confirm"
         role="alertdialog"
@@ -97,11 +99,11 @@ function applyRenderPopForRenderPop(host: CopyButtonHost, dir: string) {
 
 /** Applies render pop for renderPop. */
 function applyRenderPop(host: CopyButtonHost, dir: string, bidiDir: string | undefined) {
-  return html`<div class="pop ${host.side}" dir=${dir}>
+  return html`<div class="pop ${getSide(host)}" dir=${dir}>
     <span
       part="tooltip"
       id="tip"
-      data-testid=${ifDefined(host.testId('tooltip'))}
+      data-testid=${ifDefined(getTestId(host, 'tooltip'))}
       aria-hidden="true"
       ><slot name="tooltip" @slotchange=${host.refreshSlot}
         >${host.tip}${host.previewShown
@@ -157,7 +159,7 @@ export function renderItemList(host: CopyButtonHost) {
         (entry) => {
           const { item, key } = entry;
           const rowState = host.itemStates[key] ?? 'idle';
-          const rowMask = host.activeMask(item);
+          const rowMask = getActiveMask(host, item);
           const displayVal = rowMask
             ? maskValue(getToText(item.value), rowMask)
             : item.sensitive || host.sensitive
@@ -171,7 +173,7 @@ export function renderItemList(host: CopyButtonHost) {
         },
       )}
     </ul>
-    ${host.renderCountdown()} ${host.confirmOpen ? host.renderPop('') : nothing}
+    ${renderCountdown(host)} ${host.confirmOpen ? renderPop(host, '') : nothing}
     <span class="visually-hidden" role="status" aria-live="polite"
       >${host.announcement}</span
     >`;

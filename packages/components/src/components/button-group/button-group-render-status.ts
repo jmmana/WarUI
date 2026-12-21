@@ -4,6 +4,12 @@ import { toPseudoLocale } from './button-group-i18n.js';
 import { warButtonGroupTestHooks, type WarButtonGroupWindowResult } from './button-group-reliability.js';
 import type { GroupRenderScope } from './button-group-render-scope.js';
 import type { ButtonGroupHost } from './button-group-host.js';
+import { handleCancelConfirm } from './button-group-tip-confirm.js';
+import { openUndo } from './button-group-undo-repeat.js';
+import { applyChooseSplitItem } from './button-group-options-range.js';
+import { getActiveClock } from './button-group-metrics.js';
+import { hasMenuContent, computeSplitItems } from './button-group-layout-state.js';
+import { getTRaw, getT } from './button-group-locale-formatting.js';
 
 /** Renders the status area of the group: summaries, guidance, loading, errors, notes and confirmation. */
 export function renderGroupStatus(host: ButtonGroupHost, scope: GroupRenderScope) {
@@ -19,8 +25,8 @@ function renderGroupStatusLead(host: ButtonGroupHost, scope: GroupRenderScope) {
       role="status"
       dir=${ifDefined(host.bidi === 'none' ? undefined : 'auto')}
       data-bidi=${host.bidi}
-      ?hidden=${!isEmpty || host.hasMenuContent}
-    ><slot name="empty" @slotchange=${host.onContent}>${host.t('buttonGroupEmpty')}</slot></div>
+      ?hidden=${!isEmpty || hasMenuContent(host)}
+    ><slot name="empty" @slotchange=${host.onContent}>${getT(host, 'buttonGroupEmpty')}</slot></div>
     ${applyRenderGroupStatusOfRenderGroupStatusRest(windowResult)}
     ${applyRenderGroupStatusOfRenderGroupStatusTail(guidance)}
     ${applyRenderGroupStatusOfRenderGroupStatusHead(host)}
@@ -42,7 +48,7 @@ function renderGroupStatusTrail(host: ButtonGroupHost, scope: GroupRenderScope) 
   return html`
     <span part="reason" id="reason" data-bidi=${host.bidi} ?hidden=${!reason}>${reason}</span>
     <span id="readonly-note" class="sr-only" ?hidden=${!host.readOnly}
-      >${host.tRaw('readOnly')}</span
+      >${getTRaw(host, 'readOnly')}</span
     >
     <span id="locale-status" class="sr-only" role="status" aria-live="off"
       ></span
@@ -54,10 +60,10 @@ function renderGroupStatusTrail(host: ButtonGroupHost, scope: GroupRenderScope) 
       role="status"
       aria-live="off"
       ?data-empty=${!host.undoing}
-      @mouseenter=${() => host.activeClock.clearTimeout(host.undoTimer)}
-      @focusin=${() => host.activeClock.clearTimeout(host.undoTimer)}
-      @mouseleave=${() => host.undoing && host.startUndo()}
-      @focusout=${() => host.undoing && host.startUndo()}
+      @mouseenter=${() => getActiveClock(host).clearTimeout(host.undoTimer)}
+      @focusin=${() => getActiveClock(host).clearTimeout(host.undoTimer)}
+      @mouseleave=${() => host.undoing && openUndo(host)}
+      @focusout=${() => host.undoing && openUndo(host)}
       @keydown=${host.onUndoKey}
     >
       ${applyRenderGroupStatusOfRenderGroupStatusMain(host)}
@@ -141,7 +147,7 @@ function applyRenderGroupStatusOfRenderGroupStatusMain(host: ButtonGroupHost): T
               type="button"
               @click=${host.onUndo}
             >
-              ${host.t('undoAction')}
+              ${getT(host, 'undoAction')}
             </button>`
     : nothing;
 }
@@ -191,7 +197,7 @@ function applyRenderGroupStatusForRenderGroupStatus(host: ButtonGroupHost): Temp
             id="panel-overflow"
             data-kind="overflow"
             role="menu"
-            aria-label=${host.overflowLabel?.trim() || host.tRaw('moreActions')}
+            aria-label=${host.overflowLabel?.trim() || getTRaw(host, 'moreActions')}
             ?hidden=${host.openMenu !== 'overflow'}
           >
             ${applyButtons(host)}
@@ -200,22 +206,22 @@ function applyRenderGroupStatusForRenderGroupStatus(host: ButtonGroupHost): Temp
             part="panel"
             id="panel-menu"
             data-kind="menu"
-            role=${ifDefined(host.splitItems.length > 0 ? 'menu' : undefined)}
+            role=${ifDefined(computeSplitItems(host).length > 0 ? 'menu' : undefined)}
             aria-label=${ifDefined(
-      host.splitItems.length > 0
-        ? host.menuLabel?.trim() || host.tRaw('moreActions')
+      computeSplitItems(host).length > 0
+        ? host.menuLabel?.trim() || getTRaw(host, 'moreActions')
         : undefined
     )}
             ?hidden=${host.openMenu !== 'menu'}
           >
-            ${host.splitItems.map(
+            ${computeSplitItems(host).map(
       (item) => html`<button
                 class="item"
                 role="menuitem"
                 type="button"
                 tabindex="-1"
                 aria-disabled=${String(Boolean(item.disabled))}
-                @click=${() => host.chooseSplitItem(item)}
+                @click=${() => applyChooseSplitItem(host, item)}
               >
                 ${item.label}
               </button>`
@@ -277,9 +283,9 @@ function applyRenderGroupStatus(host: ButtonGroupHost): TemplateResult | typeof 
             part="confirm-cancel button"
             type="button"
             data-cancel
-            @click=${() => host.cancelConfirm()}
+            @click=${() => handleCancelConfirm(host)}
           >
-            ${host.t('confirmNo')}
+            ${getT(host, 'confirmNo')}
           </button>
         </div>`
     : nothing;

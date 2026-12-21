@@ -57,11 +57,11 @@ export function _storage(
   }
 }
 /** Executes _readPersistedMode for WarMonthYearPicker. */
-export function _readPersistedMode(
+export function getPersistedMode(
   host: MonthYearPickerHost,
 ): WarMonthYearPickerMode | null {
   if (!host.persistMode || !host.persistKey) return null;
-  const store = host._storage();
+  const store = _storage(host);
   if (!store) return null;
   try {
     const saved = store.getItem(host.persistKey);
@@ -72,12 +72,12 @@ export function _readPersistedMode(
   return null;
 }
 /** Executes _writePersistedMode for WarMonthYearPicker. */
-export function _writePersistedMode(
+export function setPersistedMode(
   host: MonthYearPickerHost,
   mode: WarMonthYearPickerMode,
 ): void {
   if (!host.persistMode || !host.persistKey) return;
-  const store = host._storage();
+  const store = _storage(host);
   if (!store) return;
   try {
     store.setItem(host.persistKey, mode);
@@ -106,10 +106,10 @@ export function _isControlledValue(host: MonthYearPickerHost): boolean {
   return host.value !== undefined;
 }
 /** Executes _activeValue for WarMonthYearPicker. */
-export function _activeValue(
+export function getActiveValue(
   host: MonthYearPickerHost,
 ): WarMonthYearPickerValue | null {
-  if (host._isControlledValue()) {
+  if (_isControlledValue(host)) {
     const normalized = normalizeValueInput(
       host.value ?? null,
       host._internalMode,

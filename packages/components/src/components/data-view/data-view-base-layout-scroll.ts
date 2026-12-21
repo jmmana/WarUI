@@ -1,13 +1,8 @@
-import { resolveGap, parseRatio, mediaBox, getLayout, setLayout } from './data-view-facets-search-layout.js';
-import { layoutSwitcherTemplate, scheduleMasonry } from './data-view-masonry-strip-index.js';
+import { resolveGap, parseRatio, getLayout, setLayout } from './data-view-facets-search-layout.js';
+import { scheduleMasonry } from './data-view-masonry-strip-index.js';
 import { getDataViewHost } from './data-view-host.js';
-import type {
-  WarDataViewItem,
-  WarDataViewTemplateResult,
-  WarDataViewLayout,
-} from './types.js';
-import { nothing } from 'lit';
-import { packMasonry, stripEl, syncStrip, stripScrolled, stripBehavior, stripPage } from './data-view-masonry-strip-index.js';
+import type { WarDataViewLayout } from './types.js';
+import { packMasonry, stripEl, stripBehavior, stripPage } from './data-view-masonry-strip-index.js';
 import { DataViewSearchEmptyBase } from './data-view-base-search-empty.js';
 
 /** Holds the gap, media box, layout switching, masonry, strip and scroll handling of the data view. */
@@ -22,12 +17,6 @@ export class DataViewLayoutScrollBase extends DataViewSearchEmptyBase {
     return parseRatio(getDataViewHost(this), value);
   }
 
-  protected mediaBox(
-    item: WarDataViewItem,
-  ): WarDataViewTemplateResult | typeof nothing {
-    return mediaBox(getDataViewHost(this), item);
-  }
-
   getLayout(): WarDataViewLayout {
     return getLayout(getDataViewHost(this));
   }
@@ -35,11 +24,6 @@ export class DataViewLayoutScrollBase extends DataViewSearchEmptyBase {
   /** Changes the layout when allowed; returns whether the mode was applied. */
   setLayout(next: WarDataViewLayout, source: 'user' | 'api' = 'api'): boolean {
     return setLayout(getDataViewHost(this), next, source);
-  }
-
-  protected layoutSwitcherTemplate():
-    WarDataViewTemplateResult | typeof nothing {
-    return layoutSwitcherTemplate(getDataViewHost(this));
   }
 
   protected scheduleMasonry(): void {
@@ -53,14 +37,6 @@ export class DataViewLayoutScrollBase extends DataViewSearchEmptyBase {
 
   protected stripEl(): HTMLElement | null {
     return stripEl(getDataViewHost(this));
-  }
-
-  protected syncStrip(): void {
-    syncStrip(getDataViewHost(this));
-  }
-
-  protected stripScrolled(): void {
-    stripScrolled(getDataViewHost(this));
   }
 
   protected stripBehavior(): ScrollBehavior {

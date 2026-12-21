@@ -2,6 +2,7 @@ import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { html,nothing } from 'lit';
 import type { AutocompleteHost } from './autocomplete-host.js';
 import { autoCompleteAvatar,autoCompleteSelectedMark } from './autocomplete-templates.js';
+import { getVisibleErrors } from './autocomplete-values-validation.js';
 
 /** Executes getOptionConfig for WarAutocomplete. */
 export function getOptionConfig(host: AutocompleteHost): import('@warlockcode/warui-core').OptionModelConfig<unknown> {
@@ -212,12 +213,12 @@ export function isInputReadOnly(host: AutocompleteHost): boolean {
 /** Computes getShownError for WarAutocomplete. */
 export function getShownError(host: AutocompleteHost): string {
   if (host.invalidState && host.errorMessage) return host.errorMessage;
-  return host.visibleErrors[0]?.message ?? '';
+  return getVisibleErrors(host)[0]?.message ?? '';
 }
 
 /** Computes isInputInvalid for WarAutocomplete. */
 export function isInputInvalid(host: AutocompleteHost): boolean {
-  return host.invalidState || host.visibleErrors.length > 0;
+  return host.invalidState || getVisibleErrors(host).length > 0;
 }
 
 /** Computes getInputDescription for WarAutocomplete. */

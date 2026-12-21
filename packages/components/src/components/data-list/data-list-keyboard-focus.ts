@@ -5,6 +5,10 @@ import type { Row } from './data-list-types.js';
 import { WarDataListHistory,isDirtySet } from './editing.js';
 import { toText } from './text.js';
 import type { WarDataListItem,WarDataListKey } from './types.js';
+import { markDirtyState, handleRunSync } from './data-list-dirty-history.js';
+import { historyEnabled } from './data-list-editing-validation.js';
+import { syncFollowFocus } from './data-list-observers-focus.js';
+import { treeActive } from './data-list-scroll-grouping-persist.js';
 
 /** Runs a custom shortcut that matches the event, if any. */
 function runCustomShortcut(host: DataListHost, event: KeyboardEvent): boolean {
@@ -18,7 +22,7 @@ function runCustomShortcut(host: DataListHost, event: KeyboardEvent): boolean {
 }
 
 /** Moves focus on horizontal arrow keys for horizontal lists and RTL grids. */
-function moveHorizontalFocus(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
+function handleMoveHorizontalFocus(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
   const rtl = host.getDirection() === 'rtl';
   const horizontal =
     host.orientation === 'horizontal' && host.currentLayout() === 'list';
@@ -26,7 +30,7 @@ function moveHorizontalFocus(host: DataListHost, event: KeyboardEvent, row: Row)
     !(
       (horizontal || (rtl && host.currentLayout() !== 'list')) &&
       (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
-      !host.treeActive()
+      !treeActive(host)
     )
   )
     return false;
@@ -51,22 +55,22 @@ function moveHorizontalFocus(host: DataListHost, event: KeyboardEvent, row: Row)
           wrap: host.wrapNavigation,
         },
       );
-  host.focusRowAt(target);
+  focusRowAt(host, target);
   return true;
 }
 
 /** Moves focus by a page on PageUp and PageDown. */
-function movePageFocus(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
+function handleMovePageFocus(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
   if (event.key !== 'PageDown' && event.key !== 'PageUp') return false;
   event.preventDefault();
   const step =
     host.pageStep === 'viewport'
       ? viewportPageStep(
           host.scroller()?.clientHeight ?? 0,
-          host.rowHeightGuess(),
+          rowHeightGuess(host),
         )
       : host.pageStep;
-  host.focusRowAt(
+  focusRowAt(host, 
     navigate(row.index, event.key, {
       count: host.rows.length,
       pageStep: step,
@@ -102,13 +106,13 @@ function focusTypeAheadMatch(host: DataListHost, event: KeyboardEvent, row: Row)
   );
   const at = host.typeAheadBuffer.match(texts, row.index, host.typeAheadMatcher);
   if (at < 0) return false;
-  host.focusRowAt(at);
+  focusRowAt(host, at);
   host.event('typeAheadMatch', { index: at, key: host.rows[at]?.key });
   return true;
 }
 
 /** Executes a11yKeys for WarDataList. */
-export function a11yKeys(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
+export function handleA11yKeys(host: DataListHost, event: KeyboardEvent, row: Row): boolean {
   if (runCustomShortcut(host, event)) return true;
   if (event.key === '?' && host.keymap?.['help'] !== undefined) {
     event.preventDefault();
@@ -116,8 +120,8 @@ export function a11yKeys(host: DataListHost, event: KeyboardEvent, row: Row): bo
     return true;
   }
   return (
-    moveHorizontalFocus(host, event, row) ||
-    movePageFocus(host, event, row) ||
+    handleMoveHorizontalFocus(host, event, row) ||
+    handleMovePageFocus(host, event, row) ||
     focusTypeAheadMatch(host, event, row)
   );
 }
@@ -134,7 +138,7 @@ export function rowHeightGuess(host: DataListHost): number {
 export function focusRowAt(host: DataListHost, index: number): void {
   const target = host.rows[index];
   if (!target) return;
-  host.followFocus(target.index);
+  syncFollowFocus(host, target.index);
   host.activeKey = target.key;
   host.event('activeItemChange', { key: target.key, index });
   void host.updateComplete.then(() =>
@@ -146,12 +150,12 @@ export function focusRowAt(host: DataListHost, index: number): void {
 
 /** Executes focusFirst for WarDataList. */
 export function focusFirst(host: DataListHost): void {
-  host.focusRowAt(0);
+  focusRowAt(host, 0);
 }
 
 /** Executes focusLast for WarDataList. */
 export function focusLast(host: DataListHost): void {
-  host.focusRowAt(host.rows.length - 1);
+  focusRowAt(host, host.rows.length - 1);
 }
 
 /** Executes ensureHistory for WarDataList. */
@@ -196,21 +200,21 @@ export function applyList(host: DataListHost, next: WarDataListItem[], label: st
   if (host.commitMode === 'batch') host.baseline ??= previous;
   const restore = (list: WarDataListItem[]) => {
     host.items = list;
-    host.markDirtyState();
+    markDirtyState(host);
   };
   host.items = next;
-  if (host.history || host.historyEnabled)
-    host.ensureHistory().push({
+  if (host.history || historyEnabled(host))
+    ensureHistory(host).push({
       label,
       undo: () => restore(previous),
       redo: () => restore(next),
     });
-  host.markDirtyState();
+  markDirtyState(host);
   host.event('historyChange', {
     canUndo: host.canUndo,
     canRedo: host.canRedo,
     label,
   });
   if (sync && host.commitMode === 'immediate' && host.syncHandler)
-    void host.runSync(sync, previous);
+    void handleRunSync(host, sync, previous);
 }

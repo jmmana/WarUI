@@ -1,5 +1,8 @@
 import { DataListBaseLayoutDensity } from './data-list-base-layout-density.js';
 import { getDataListHost } from './data-list-host.js';
+import { applyLayoutState } from './data-list-columns-transitions.js';
+import { applyQuery } from './data-list-filters-chips.js';
+import { cancel } from './data-list-server-query.js';
 
 export class DataListBaseLifecycle extends DataListBaseLayoutDensity {
   override disconnectedCallback(): void {
@@ -12,17 +15,17 @@ export class DataListBaseLifecycle extends DataListBaseLayoutDensity {
     host.hostWatch = undefined;
     clearTimeout(host.transitionTimer);
     clearTimeout(host.liveTimer);
-    host.cancel('unmount');
+    cancel(host, 'unmount');
     super.disconnectedCallback();
   }
 
   override connectedCallback(): void {
     const host = getDataListHost(this);
     super.connectedCallback();
-    host.restoreLayoutState();
+    applyLayoutState(host);
     if (!host.queryInit) {
       host.queryInit = true;
-      host.restoreQuery();
+      applyQuery(host);
     }
     host.hostWidth = this.getBoundingClientRect?.().width ?? 0;
     if (typeof ResizeObserver !== 'undefined') {

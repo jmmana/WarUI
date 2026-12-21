@@ -3,6 +3,7 @@ import { GENERATED } from './button-group-constants.js';
 import type { WarButtonGroupMenu } from './button-group-types.js';
 import { html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { getTRaw } from './button-group-locale-formatting.js';
 
 /** Handles onMenuSlot callback for WarButtonGroup. */
 export function onMenuSlot(host: ButtonGroupHost): void {
@@ -14,12 +15,12 @@ export function onContent(host: ButtonGroupHost): void {
   host.contentVersion++;
 }
 /** Executes text for WarButtonGroup. */
-export function text(host: ButtonGroupHost, button: HTMLElement): string {
+export function getText(host: ButtonGroupHost, button: HTMLElement): string {
   return (
     host.originalLabelAttr.get(button) ||
     button.getAttribute('label')?.trim() ||
     host.originalText.get(button) ||
-    host.ownText(button)
+    ownText(host, button)
   );
 }
 /** Executes ownText for WarButtonGroup. */
@@ -41,7 +42,7 @@ export function renderTrigger(
 ) {
   const name =
     (kind === 'menu' ? host.menuLabel : host.overflowLabel)?.trim() ||
-    host.tRaw('moreActions');
+    getTRaw(host, 'moreActions');
   const open = host.openMenu === kind;
   return html`<button
     class="trigger"

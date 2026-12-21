@@ -6,6 +6,7 @@ import { buildDiagramSpatialIndex,queryDiagramVisible } from '@warlockcode/warui
 import { getDiagramVisibleRect } from '@warlockcode/warui-core/diagram/viewport';
 import { nodeLabel } from './diagram-constants.js';
 import type { DiagramHost } from './diagram-host.js';
+import { focusItem } from './diagram-groups-toolbar.js';
 
 /** Handles onFrameFocusOut callback for WarDiagram. */
 export function onFrameFocusOut(host: DiagramHost, event: FocusEvent): void {
@@ -21,7 +22,7 @@ export function onFrameFocusOut(host: DiagramHost, event: FocusEvent): void {
 }
 
 /** Executes navigateDirection for WarDiagram. */
-export function navigateDirection(host: DiagramHost, fromId: string, direction: DiagramDirection): string | undefined {
+export function getNavigateDirection(host: DiagramHost, fromId: string, direction: DiagramDirection): string | undefined {
   const nodes = host.model.nodes.map((n) => ({
     id: n.id, x: n.x, y: n.y, width: n.width, height: n.height,
   }));
@@ -53,7 +54,7 @@ export function navigateDirection(host: DiagramHost, fromId: string, direction: 
     return undefined;
   }
   host.a11yAnnouncement = '';
-  host.focusItem(to);
+  focusItem(host, to);
   return to;
 }
 

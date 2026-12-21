@@ -1,6 +1,8 @@
 import type { CopyButtonHost } from './copy-button-host.js';
 import { CopyFailure } from './copy-button-constants.js';
 import type { WarCopyResult } from './copy-button-types.js';
+import { emitInteraction } from './copy-shortcut-clear.js';
+import { getFail } from './copy-outcome.js';
 
 /** Closes the confirmation and optionally restores focus. */
 export function handleConfirmDismiss(host: CopyButtonHost, returnFocus = true): void {
@@ -15,13 +17,13 @@ export function handleConfirmDismiss(host: CopyButtonHost, returnFocus = true): 
   const resolver = host.confirmResolver;
   host.confirmResolver = undefined;
   if (exec) {
-    host.emitInteraction({
+    emitInteraction(host, {
       action: 'confirm-cancel',
       result: 'canceled',
       reason: 'canceled',
       trigger: host.activeTrigger,
     });
-    exec.resolve(host.fail(new CopyFailure('canceled')));
+    exec.resolve(getFail(host, new CopyFailure('canceled')));
   } else if (resolver) {
     resolver(false);
   }
@@ -33,7 +35,7 @@ export function handleConfirmDismiss(host: CopyButtonHost, returnFocus = true): 
 }
 /** Cancels the confirmation without copying. */
 export function handleConfirmCancel(host: CopyButtonHost): void {
-  host.dismissConfirm(true);
+  handleConfirmDismiss(host, true);
 }
 /** Accepts the confirmation and continues the copy. */
 export function handleConfirmAccept(host: CopyButtonHost): void {
@@ -44,7 +46,7 @@ export function handleConfirmAccept(host: CopyButtonHost): void {
   host.confirmOpen = false;
   host.confirmPromptText = '';
   if (!exec) return;
-  host.emitInteraction({
+  emitInteraction(host, {
     action: 'confirm-accept',
     trigger: host.activeTrigger,
   });
@@ -59,7 +61,7 @@ export function handleConfirmKey(
   if (event.key === 'Escape') {
     event.preventDefault();
     event.stopPropagation();
-    host.dismissConfirm(true);
+    handleConfirmDismiss(host, true);
   }
 }
 /** Executes openConfirmDialog for WarCopyButton. */
@@ -70,7 +72,7 @@ export function openConfirmDialog(
 ): Promise<WarCopyResult> {
   host.confirmPromptText = prompt;
   host.confirmOpen = true;
-  host.emitInteraction({
+  emitInteraction(host, {
     action: 'confirm-open',
     trigger: host.activeTrigger,
   });
@@ -79,7 +81,7 @@ export function openConfirmDialog(
     const onPointerDown = (event: Event): void => {
       const path =
         typeof event.composedPath === 'function' ? event.composedPath() : [];
-      if (!path.includes(host)) host.dismissConfirm(false);
+      if (!path.includes(host)) handleConfirmDismiss(host, false);
     };
     doc.addEventListener('pointerdown', onPointerDown, true);
     host.stopOutsideConfirm = () =>

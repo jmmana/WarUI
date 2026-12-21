@@ -7,6 +7,7 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 import type { DiagramHost } from './diagram-host.js';
 import type { WarDiagram } from './war-diagram.js';
+import { statesOf } from './diagram-node-styles.js';
 
 type PaintStyle = ReturnType<DiagramHost['resolveStyle']>['style'];
 type PaintDefine = (key: string, build: (id: string) => TemplateResult) => string;
@@ -165,8 +166,8 @@ function applyStrokeBasics(stroke: Record<string, string>, style: PaintStyle, co
 }
 
 /** Executes paintNode for WarDiagram. */
-export function paintNode(host: DiagramHost, node: DiagramNode, path: string, index: number, defs: Map<string, { id: string; template: TemplateResult }>,) {
-  const { style, sources } = host.resolveStyle(node, host.statesOf(node));
+export function renderNode(host: DiagramHost, node: DiagramNode, path: string, index: number, defs: Map<string, { id: string; template: TemplateResult }>,) {
+  const { style, sources } = host.resolveStyle(node, statesOf(host, node));
   const highContrast = host.highContrastActive;
   // In high contrast only state colours, such as the selection, are kept:
   // authored colours give way to the surface and text colours.

@@ -3,6 +3,7 @@ import { autoCompleteResolvePlugins } from './autocomplete-extend.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
 import { autoCompleteDefaultKeys } from './autocomplete-keys.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
+import { isOverlay } from './autocomplete-overlay-portal.js';
 
 /** Executes getEmptyPanelSummary for WarAutocomplete. */
 export function getEmptyPanelSummary(host: AutocompleteHost): string {
@@ -109,7 +110,7 @@ export function applyScrollToOption(host: AutocompleteHost, key: number | string
 
 /** Executes getOverlayAncestor for WarAutocomplete. */
 export function getOverlayAncestor(host: AutocompleteHost): Element | undefined {
-  return host.getOverlayFrom(host);
+  return getOverlayFrom(host, host);
 }
 
 /** Executes getOverlayFrom for WarAutocomplete. */
@@ -123,11 +124,11 @@ export function getOverlayFrom(host: AutocompleteHost, start: Node): Element | u
     if (!el) {
       const root = node.getRootNode();
       node = root instanceof ShadowRoot ? root.host : null;
-      if (node && node.nodeType === 1 && host.isOverlay(node as Element))
+      if (node && node.nodeType === 1 && isOverlay(host, node as Element))
         return node as Element;
       continue;
     }
-    if (host.isOverlay(el)) return el;
+    if (isOverlay(host, el)) return el;
     node = el;
   }
   return undefined;

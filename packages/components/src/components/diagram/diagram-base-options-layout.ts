@@ -1,12 +1,9 @@
-import type { DiagramGroupLayout } from '@warlockcode/warui-core/diagram/groups';
 import { type DiagramRect } from '@warlockcode/warui-core/diagram/model';
 import { DiagramBaseNodeView } from './diagram-base-node-view.js';
 import { getDiagramHost } from './diagram-host.js';
-import { canNavigateBack,canNavigateForward,fitView,getChildren,getContentBounds,getParent,groupLayout,isLocked,observeSurface,options,selectedEdgeId,setOptions,setParent,strictBlocked,updated } from './diagram-options-layout.js';
+import { canNavigateBack, canNavigateForward, fitView, getChildren, getContentBounds, getParent, isLocked, options, setOptions, setParent, updated } from './diagram-options-layout.js';
 
 export class DiagramBaseOptionsLayout extends DiagramBaseNodeView {
-  /** The selected relationship, when the selected connector is one. */
-  private get selectedEdgeId(): string | undefined { return selectedEdgeId(getDiagramHost(this)); }
 
   /**
    * Configuration in one object. Every key names a public property; unknown
@@ -19,17 +16,8 @@ export class DiagramBaseOptionsLayout extends DiagramBaseNodeView {
   /** Fits the whole diagram in view. */
   fitView(): void { fitView(getDiagramHost(this)); }
 
-  /**
-   * Keeps the viewport size equal to the drawn surface, so pointer positions
-   * map to model coordinates exactly. The first measurement only sets the
-   * size; later ones keep the model point at the centre in place.
-   */
-  private observeSurface(): void { observeSurface(getDiagramHost(this)); }
-
   /** Whether read-only mode blocks edits of this node (or of the canvas with no id). */
   isLocked(nodeId?: string): boolean { return isLocked(getDiagramHost(this), nodeId); }
-
-  private strictBlocked(): boolean { return strictBlocked(getDiagramHost(this)); }
 
   protected override updated(changed: Map<PropertyKey, unknown>): void { updated(getDiagramHost(this), changed); }
 
@@ -38,9 +26,6 @@ export class DiagramBaseOptionsLayout extends DiagramBaseNodeView {
   get canNavigateForward(): boolean { return canNavigateForward(getDiagramHost(this)); }
 
   getContentBounds(): DiagramRect | null { return getContentBounds(getDiagramHost(this)); }
-
-  /** Group frames fitted around their children, and what collapsed groups hide. */
-  private groupLayout(): DiagramGroupLayout { return groupLayout(getDiagramHost(this)); }
 
   /** Ids of the nodes whose `parentId` is `groupId`. */
   getChildren(groupId: string): string[] { return getChildren(getDiagramHost(this), groupId); }

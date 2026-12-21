@@ -13,6 +13,10 @@ import {
   normalizePointForGranularity,
 } from './month-year-picker-range.js';
 import { normalizeMultiList, multiItemKey } from './month-year-picker-multi.js';
+import { _syncInputTextFromValue } from './month-year-picker-linked-bounds.js';
+import { _checkMultiMinMaxWarning, _orderMultiList } from './month-year-picker-multi-list.js';
+import { applyPeriodSelection } from './month-year-picker-view-stepping.js';
+import { _checkSpanConfigWarning, _validateRangeCandidate, _syncRangeInputsFromValue } from './month-year-picker-range-state.js';
 
 /** Syncs the range end, fiscal, span and single selection state after a property change. */
 export function syncRangeSpanProperties(
@@ -58,7 +62,7 @@ function handleHasForSyncRangeSpanProperties(changed: PropertyValues, host: Mont
             host.rangeEndInclusive
           );
         if (singleVal) {
-          host._commitSelection(singleVal, false);
+          applyPeriodSelection(host, singleVal, false);
         }
       }
     }
@@ -66,7 +70,7 @@ function handleHasForSyncRangeSpanProperties(changed: PropertyValues, host: Mont
     host._draftRange = null;
     host._hoverPoint = null;
     host._rangeInvalid = false;
-    host._syncRangeInputsFromValue();
+    _syncRangeInputsFromValue(host);
   }
 }
 
@@ -98,17 +102,17 @@ function handleHas(changed: PropertyValues, host: MonthYearPickerHost) {
       );
       if (rebuilt) {
         host._internalValue = rebuilt;
-        host._syncInputTextFromValue();
+        _syncInputTextFromValue(host);
       }
     }
   }
 
   if (changed.has('fiscalYearLabelFormatter')) {
-    host._syncInputTextFromValue();
+    _syncInputTextFromValue(host);
   }
 
   if (changed.has('minSpan') || changed.has('maxSpan')) {
-    host._checkSpanConfigWarning();
+    _checkSpanConfigWarning(host);
   }
 }
 
@@ -138,14 +142,14 @@ export function syncMultiRangeProperties(
       host._internalRange = null;
       host._rangeInvalid = false;
     } else {
-      const check = host._validateRangeCandidate(host.rangeValue);
+      const check = _validateRangeCandidate(host, host.rangeValue);
       host._rangeInvalid = !check.ok;
       host._internalRange = {
         start: host.rangeValue.start ? { ...host.rangeValue.start } : null,
         end: host.rangeValue.end ? { ...host.rangeValue.end } : null,
       };
     }
-    host._syncRangeInputsFromValue();
+    _syncRangeInputsFromValue(host);
   }
 
   if (changed.has('disabledFocusMode')) {
@@ -156,7 +160,7 @@ export function syncMultiRangeProperties(
 /** Emits war validate for syncMultiRangeProperties. */
 function emitWarValidate(changed: PropertyValues, host: MonthYearPickerHost) {
   if (changed.has('minSelections') || changed.has('maxSelections')) {
-    host._checkMultiMinMaxWarning();
+    _checkMultiMinMaxWarning(host);
     host._emit('war-validate', { validity: host.validity });
   }
 
@@ -171,7 +175,7 @@ function emitWarValidate(changed: PropertyValues, host: MonthYearPickerHost) {
   }
 
   if (changed.has('valueOrder') && host.selectionMode === 'multiple') {
-    host._internalMulti = host._orderMultiList(host._internalMulti);
+    host._internalMulti = _orderMultiList(host, host._internalMulti);
   }
 
   if (changed.has('open') && host.open && host.selectionMode === 'multiple') {
@@ -196,6 +200,6 @@ function emitWarValidate(changed: PropertyValues, host: MonthYearPickerHost) {
     } else if (host.rangeValue === undefined) {
       host._internalRange = null;
     }
-    host._syncRangeInputsFromValue();
+    _syncRangeInputsFromValue(host);
   }
 }

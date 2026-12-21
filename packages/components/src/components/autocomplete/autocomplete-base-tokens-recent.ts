@@ -1,12 +1,9 @@
 import { AutocompleteBaseTagsValues } from './autocomplete-base-tags-values.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
-import { applyAddRecent,applyClearRecent,computeExportRecent,getRecent,getThemeTokens,applyImportRecent,handleSheetPointerDown,applyPinRecent,emitRecent,applyRedo,applyRemoveRecent,applyReplay,setConsent,setRecent,setTokens,applyStartEdit,applyUndo,updateCompletion } from './autocomplete-tokens-recent.js';
+import { applyAddRecent, applyClearRecent, computeExportRecent, getRecent, getThemeTokens, applyImportRecent, handleSheetPointerDown, applyPinRecent, emitRecent, applyRedo, applyRemoveRecent, setConsent, setRecent, setTokens, applyStartEdit, applyUndo } from './autocomplete-tokens-recent.js';
 
 export class AutocompleteBaseTokensRecent extends AutocompleteBaseTagsValues {
   private readonly handleSheetPointerDown = (event: PointerEvent): void => handleSheetPointerDown(getAutocompleteHost(this), event);
-
-  /** Computes the inline/ghost completion for the text just typed. */
-  private updateCompletion(text: string, event: InputEvent): void { updateCompletion(getAutocompleteHost(this), text, event); }
 
   /** Sets design tokens (CSS custom properties) on this field only; fires `war-theme-change`. */
   setTokens(tokens: Readonly<Record<string, string>>): void { setTokens(getAutocompleteHost(this), tokens); }
@@ -38,8 +35,6 @@ export class AutocompleteBaseTokensRecent extends AutocompleteBaseTagsValues {
 
   /** Re-applies a value that `undo()` stepped back from. */
   redo(): boolean { return applyRedo(getAutocompleteHost(this)); }
-
-  private applyReplay(value: string): boolean { return applyReplay(getAutocompleteHost(this), value); }
 
   /** Allows or blocks writing the history to persistent storage (memory is always kept). */
   setConsent(granted: boolean): void { setConsent(getAutocompleteHost(this), granted); }

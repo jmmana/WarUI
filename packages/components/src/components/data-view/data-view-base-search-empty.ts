@@ -1,14 +1,11 @@
-import { setSearch, clearSearch, flushSearch, setSearchScope, searchFieldList, searchInput, searchTemplate, clearFilters, loadingResult, emptyTemplateResult, showEmpty, emptyReason } from './data-view-facets-search-layout.js';
+import { setSearch, clearSearch, flushSearch, setSearchScope, searchFieldList, searchInput, clearFilters, emptyReason } from './data-view-facets-search-layout.js';
 import { getDataViewHost, getDataViewElement } from './data-view-host.js';
-import type {
-  WarDataViewSearchField,
-  WarDataViewTemplateResult,
-  WarDataViewEmptyReason,
-} from './types.js';
-import { nothing } from 'lit';
+import type { WarDataViewSearchField, WarDataViewEmptyReason } from './types.js';
 import { dataViewFeatures as F } from './features.js';
 import type { WarDataView } from './war-data-view.js';
 import { DataViewToolbarFilterBase } from './data-view-base-toolbar-filter.js';
+import { handleRunHooks } from './data-view-virtual-groups-detail.js';
+import { clearPoll } from './data-view-group-paging-polling.js';
 
 /** Holds the search, empty state, connect and disconnect handling of the data view. */
 export class DataViewSearchEmptyBase extends DataViewToolbarFilterBase {
@@ -40,25 +37,9 @@ export class DataViewSearchEmptyBase extends DataViewToolbarFilterBase {
     searchInput(getDataViewHost(this), value);
   }
 
-  protected searchTemplate(): WarDataViewTemplateResult | typeof nothing {
-    return searchTemplate(getDataViewHost(this));
-  }
-
   /** Clears search text and filters, then moves focus to the first item. */
   clearFilters(): void {
     clearFilters(getDataViewHost(this));
-  }
-
-  protected loadingResult(): WarDataViewTemplateResult {
-    return loadingResult(getDataViewHost(this));
-  }
-
-  protected emptyTemplateResult(): WarDataViewTemplateResult {
-    return emptyTemplateResult(getDataViewHost(this));
-  }
-
-  protected get showEmpty(): boolean {
-    return showEmpty(getDataViewHost(this));
   }
 
   get emptyReason(): WarDataViewEmptyReason {
@@ -87,11 +68,11 @@ export class DataViewSearchEmptyBase extends DataViewToolbarFilterBase {
     this.responsiveObserver?.disconnect();
     DataViewSearchEmptyBase.liveViews.delete(getDataViewElement(this));
     this.removeEventListener('scroll', getDataViewHost(this).onHostScroll);
-    getDataViewHost(this).clearPoll();
+    clearPoll(getDataViewHost(this));
     getDataViewHost(this).detachSource();
     this.mediaObserver?.disconnect();
     this.mediaObserver = undefined;
-    getDataViewHost(this).runHooks(true);
+    handleRunHooks(getDataViewHost(this), true);
     super.disconnectedCallback();
   }
 }

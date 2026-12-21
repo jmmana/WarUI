@@ -1,4 +1,6 @@
 import type { SpinnerHost } from './spinner-host.js';
+import { labelText } from './spinner-messages-render-state.js';
+import { setHostVar } from './spinner-updated-layout.js';
 
 /** Executes setPositioned for WarSpinner. */
 export function setPositioned(host: SpinnerHost, element: HTMLElement | undefined): void {
@@ -13,7 +15,7 @@ export function setPositioned(host: SpinnerHost, element: HTMLElement | undefine
 }
 
 /** Executes trackRect for WarSpinner. */
-export function trackRect(host: SpinnerHost, container: Element | undefined): void {
+export function syncRect(host: SpinnerHost, container: Element | undefined): void {
   host.rectCleanup?.();
   host.rectCleanup = undefined;
   if (!container) return;
@@ -23,14 +25,14 @@ export function trackRect(host: SpinnerHost, container: Element | undefined): vo
     const rect = container.getBoundingClientRect();
     const rtl = view.getComputedStyle(host).direction === 'rtl';
     const width = host.ownerDocument.documentElement.clientWidth || view.innerWidth;
-    host.setHostVar('--war-spinner-rect-top', `${rect.top}px`);
-    host.setHostVar(
+    setHostVar(host, '--war-spinner-rect-top', `${rect.top}px`);
+    setHostVar(host, 
       '--war-spinner-rect-start',
       `${rtl ? width - rect.right : rect.left}px`,
     );
-    host.setHostVar('--war-spinner-rect-inline', `${rect.width}px`);
-    host.setHostVar('--war-spinner-rect-block', `${rect.height}px`);
-    host.setHostVar(
+    setHostVar(host, '--war-spinner-rect-inline', `${rect.width}px`);
+    setHostVar(host, '--war-spinner-rect-block', `${rect.height}px`);
+    setHostVar(host, 
       '--war-spinner-rect-radius',
       view.getComputedStyle(container).borderRadius || undefined,
     );
@@ -52,7 +54,7 @@ export function trackRect(host: SpinnerHost, container: Element | undefined): vo
       '--war-spinner-rect-block',
       '--war-spinner-rect-radius',
     ])
-      host.setHostVar(name, undefined);
+      setHostVar(host, name, undefined);
   };
 }
 
@@ -84,10 +86,10 @@ export function resolvedButtonLabelMode(host: SpinnerHost): 'keep' | 'hide' | 'r
 }
 
 /** Computes resolvedButtonLoadingText for WarSpinner. */
-export function resolvedButtonLoadingText(host: SpinnerHost): string {
+export function getResolvedButtonLoadingText(host: SpinnerHost): string {
   const raw = (host.labelWhileLoading ?? '').trim();
   if (raw === '' || raw === 'keep' || raw === 'hide') return '';
-  if (raw === 'replace' || raw === 'change') return host.labelText;
+  if (raw === 'replace' || raw === 'change') return labelText(host);
   return raw;
 }
 
@@ -98,13 +100,13 @@ export function syncButton(host: SpinnerHost): void {
     host.buttonScope.release();
     return;
   }
-  const button = host.resolveButton();
+  const button = resolveButton(host);
   if (!button || button === host) {
     host.pendingButtonWidth = undefined;
     host.buttonScope.release();
     return;
   }
-  const mode = host.resolvedButtonLabelMode;
+  const mode = resolvedButtonLabelMode(host);
   host.buttonScope.apply(button, {
     preserveWidth: host.preserveWidth !== false,
     lockInlineSize: mode !== 'keep',

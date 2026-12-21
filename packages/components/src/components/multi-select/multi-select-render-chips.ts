@@ -6,10 +6,13 @@ import { multiSelectTagActions } from './ms-pointer.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { handleChipDragEnd, handleChipDragLeave, handleChipDragOver, handleChipDragStart, handleChipDrop, handleChipPointerDown } from './multi-select-chip-gestures.js';
+import { labelOf } from './multi-select-accessibility.js';
+import { touchMove, touchEnd } from './multi-select-pointer.js';
+import { unresolvedMark } from './multi-select-render-options.js';
 
 /** Executes chipText for WarMultiSelect. */
-export function chipText(host: MultiSelectHost, value: unknown) {
-  const label = host.labelOf(value);
+export function getChipText(host: MultiSelectHost, value: unknown) {
+  const label = labelOf(host, value);
   return host.tagTemplate ? host.tagTemplate(value, label) : label;
 }
 
@@ -21,14 +24,14 @@ export function removeChip(host: MultiSelectHost, value: unknown, index: number)
 }
 
 /** Executes editCreated for WarMultiSelect. */
-export function editCreated(host: MultiSelectHost, value: unknown): boolean {
+export function handleEditCreated(host: MultiSelectHost, value: unknown): boolean {
   if (!host.createdValues.has(value) || host.model.isLocked(value))
     return false;
   if (!host.model.deselect(value, 'api')) return false;
   host.createdValues = new Set(
     [...host.createdValues].filter((v) => v !== value),
   );
-  host.setFilter(host.labelOf(value));
+  host.setFilter(labelOf(host, value));
   host.input?.focus();
   return true;
 }
@@ -56,7 +59,7 @@ export function renderChips(host: MultiSelectHost, values: readonly unknown[]) {
     return values.length === 0
       ? nothing
       : html`<span part="summary"
-          >${values.map((v) => host.labelOf(v)).join(', ')}</span
+          >${values.map((v) => labelOf(host, v)).join(', ')}</span
         >`;
   if (host.displayMode === 'count')
     return values.length === 0
@@ -89,13 +92,13 @@ function renderChip(host: MultiSelectHost, value: unknown, index: number, locked
     const drag = host.reorderable && !locked && !pinned;
   return html`<span
     part=${fixed && !locked ? 'chip chip-locked' : 'chip'}
-    data-unresolved=${ifDefined(host.unresolvedMark(value))}
+    data-unresolved=${ifDefined(unresolvedMark(host, value))}
     data-pinned=${ifDefined(pinned ? '' : undefined)}
-    @contextmenu=${(e: Event) => host.onTagContextMenu(e, index)}
+    @contextmenu=${(e: Event) => onTagContextMenu(host, e, index)}
     data-lifted=${ifDefined(host.touchLift === index ? '' : undefined)}
-    @pointermove=${(e: PointerEvent) => host.touchMove(e)}
-    @pointerup=${() => host.touchEnd(true)}
-    @pointercancel=${() => host.touchEnd(false)}
+    @pointermove=${(e: PointerEvent) => touchMove(host, e)}
+    @pointerup=${() => touchEnd(host, true)}
+    @pointercancel=${() => touchEnd(host, false)}
     @touchmove=${(e: TouchEvent) => {
       if (host.touchLift >= 0 && e.cancelable) e.preventDefault();
     }}
@@ -105,7 +108,7 @@ function renderChip(host: MultiSelectHost, value: unknown, index: number, locked
     @click=${() => host.emit('tag-click', { value, index })}
     @dblclick=${() => host.editCreated(value)}
     tabindex="-1"
-    @keydown=${(e: KeyboardEvent) => host.onChipKeydown(e, value, index)}
+    @keydown=${(e: KeyboardEvent) => host.handleChipKeydownEvent(e, value, index)}
     @dragstart=${(e: DragEvent) => handleChipDragStart(host, e, index)}
     @dragover=${(e: DragEvent) => handleChipDragOver(host, e, index)}
     @dragleave=${(e: DragEvent) => handleChipDragLeave(e)}
@@ -130,12 +133,12 @@ function renderChipContent(host: MultiSelectHost, value: unknown, index: number,
     }
     <span
       part="chip-label"
-      title=${host.labelOf(value)}
+      title=${labelOf(host, value)}
       data-truncate=${ifDefined(host.tagMaxWidth > 0 && host.truncate !== 'none' ? host.truncate : undefined)}
       >${
         host.bidiIsolation
-          ? html`<bdi>${host.chipText(value)}</bdi>`
-          : host.chipText(value)
+          ? html`<bdi>${getChipText(host, value)}</bdi>`
+          : getChipText(host, value)
       }</span
     >
     ${
@@ -150,10 +153,10 @@ function renderChipContent(host: MultiSelectHost, value: unknown, index: number,
             part="chip-remove"
             type="button"
             tabindex="-1"
-            aria-label="Remove ${host.labelOf(value)}"
+            aria-label="Remove ${labelOf(host, value)}"
             @click=${(e: Event) => {
               e.stopPropagation();
-              host.removeChip(value, index);
+              removeChip(host, value, index);
             }}
           >
             ×
@@ -209,13 +212,13 @@ export function onClear(host: MultiSelectHost): void {
 }
 
 /** Executes tagAction for WarMultiSelect. */
-export function tagAction(host: MultiSelectHost, action: MultiSelectTagAction, index: number): boolean {
+export function handleTagAction(host: MultiSelectHost, action: MultiSelectTagAction, index: number): boolean {
   const values = host.model.values;
   const value = values[index];
   host.menuIndex = -1;
   if (index < 0 || index >= values.length) return false;
   if (action === 'remove') {
-    host.removeChip(value, index);
+    removeChip(host, value, index);
     return true;
   }
   if (action === 'pin') {

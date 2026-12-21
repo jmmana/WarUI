@@ -7,6 +7,8 @@ import type { CardMediaScope } from './card-render-media.js';
 import type { CardTextScope } from './card-render-text.js';
 import type { CardHeaderScope } from './card-render-header.js';
 import type { CardSlotName } from './card-regions.js';
+import { getFallbackRegion } from './card-content-phase-tabs.js';
+import { getBodyText } from './card-media-render.js';
 
 /** Skeleton, body, footer and actions regions of the card. */
 export function createCardBodyScope(host: CardHost, scope: CardStateScope & CardMediaScope & CardTextScope & CardHeaderScope) {
@@ -94,7 +96,7 @@ function computeBodyContent(host: CardHost, hasBodyContent: boolean, loading: bo
   let bodyContent: TemplateResult;
   const deferred = host.contentPhase === 'deferred' && hasBodyContent;
   if (host.fault?.source === 'content' && hasBodyContent)
-    bodyContent = host.fallbackRegion();
+    bodyContent = getFallbackRegion(host);
   else if (deferred && !loading)
     bodyContent = html`<div part="deferred" aria-hidden="true"></div>`;
   else if (loading)
@@ -117,7 +119,7 @@ function computeBodyContent(host: CardHost, hasBodyContent: boolean, loading: bo
         style=${ifDefined(textStyle || undefined)}
         ?data-columns=${columned}
         title=${ifDefined(
-      host.clampTitle && clampOn(bLines) ? host.bodyText() : undefined
+      host.clampTitle && clampOn(bLines) ? getBodyText(host) : undefined
     )}
       >
         <slot name="body"></slot>${has('body') ? nothing : html`<slot></slot>`}${has('body') || has('default') ? nothing : host.body}

@@ -4,6 +4,7 @@ import { multiSelectEdge } from './ms-keys.js';
 import { multiSelectFilterChunked } from './ms-large.js';
 import { multiSelectShouldAutofocus } from './ms-mobile.js';
 import { multiSelectClamp } from './ms-safety.js';
+import { computeResults, setOpen } from './multi-select-open-state.js';
 
 /** Executes filterOffThread for WarMultiSelect. */
 export async function filterOffThread(host: MultiSelectHost, query: string): Promise<number[]> {
@@ -32,8 +33,8 @@ export function fireSearch(host: MultiSelectHost, query: string): void {
 }
 
 /** Executes prepareSearchIndex for WarMultiSelect. */
-export function prepareSearchIndex(host: MultiSelectHost): void {
-  host.computeResults();
+export function createSearchIndex(host: MultiSelectHost): void {
+  computeResults(host);
   if (host.indexReadyFired) return;
   host.indexReadyFired = true;
   host.emit('indexready', { optionCount: host.results.length });
@@ -53,7 +54,7 @@ export function shouldAutofocusSearch(host: MultiSelectHost): boolean {
 export function setFilter(host: MultiSelectHost, query: string): void {
   host.query = query;
   host.source?.input(query);
-  host.results = host.computeResults();
+  host.results = computeResults(host);
   host.tracker.update(host.results);
   host.tracker.setActiveIndex(-1);
   host.requestUpdate();
@@ -111,7 +112,7 @@ export function setSearchQuery(host: MultiSelectHost, text: string, options: { i
       requestId: ++host.requestId,
     });
     host.lastQuery = text;
-  } else host.fireSearch(text);
+  } else fireSearch(host, text);
   if (options.openOnQuery) host.show();
 }
 
@@ -121,7 +122,7 @@ export function getSearchQuery(host: MultiSelectHost): string {
 }
 
 /** Handles onInput callback for WarMultiSelect. */
-export function onInput(host: MultiSelectHost, event: Event): void {
+export function handleInput(host: MultiSelectHost, event: Event): void {
   const clamped = multiSelectClamp(
     (event.target as HTMLInputElement).value,
     host.maxSearchLength,
@@ -142,12 +143,12 @@ export function onInput(host: MultiSelectHost, event: Event): void {
   }
   host.mark('filter');
   host.query = typed;
-  host.fireSearch(typed);
+  fireSearch(host, typed);
   if (composing && !host.filterDuringComposition) return;
   host.source?.input(host.query);
   host.bulkMessage = '';
-  if (host.openOn.includes('type')) host.setOpen(true);
-  host.results = host.computeResults();
+  if (host.openOn.includes('type')) setOpen(host, true);
+  host.results = computeResults(host);
   host.tracker.update(host.results);
   host.tracker.setActiveIndex(-1);
   host.activeGroup = undefined;

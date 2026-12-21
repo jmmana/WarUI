@@ -15,6 +15,7 @@ import { MultiSelectPropsKeyboardLimits } from './multi-select-props-keyboard-li
 import { MultiSelectPropsCreateGroupsTree } from './multi-select-props-create-groups-tree.js';
 import { MultiSelectPropsTemplatesGestures } from './multi-select-props-templates-gestures.js';
 import { MultiSelectPropsRuntimeState } from './multi-select-props-runtime-state.js';
+import { ensureLoaded } from './multi-select-data-source.js';
 
 
 /**
@@ -141,7 +142,7 @@ export class WarMultiSelect extends MultiSelectPropsRuntimeState {
 
   constructor() {
     super();
-    this.addEventListener('focusin', () => getMultiSelectHost(this).ensureLoaded('focus'));
+    this.addEventListener('focusin', () => ensureLoaded(getMultiSelectHost(this), 'focus'));
   }
 }
 

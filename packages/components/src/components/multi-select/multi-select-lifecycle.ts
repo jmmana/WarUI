@@ -4,6 +4,7 @@ import type { MultiSelectHost } from './multi-select-host.js';
 import { MultiSelectStore } from './ms-api.js';
 import { createMultiSelect } from './ms-factory.js';
 import { multiSelectIsMobile, multiSelectNativeUnsupported, multiSelectResolvePanelMode } from './ms-mobile.js';
+import { teardownSource } from './multi-select-data-source.js';
 
 /** Executes subscribe for WarMultiSelect. */
 export function subscribe<T>(host: MultiSelectHost, listener: (slice: T) => void, selector?: (state: { count: number; query: string; open: boolean }) => T, equal?: (a: T, b: T) => boolean,): () => void {
@@ -104,7 +105,7 @@ export function isDestroyed(host: MultiSelectHost): boolean {
 }
 
 /** Executes destroy for WarMultiSelect. */
-export function destroy(host: MultiSelectHost, options: { flush?: boolean } = {}): void {
+export function closeSrc(host: MultiSelectHost, options: { flush?: boolean } = {}): void {
   if (host.destroyed) return;
   host.destroyed = true;
   if (options.flush) host.persistNow();
@@ -112,5 +113,5 @@ export function destroy(host: MultiSelectHost, options: { flush?: boolean } = {}
   clearTimeout(host.searchTimer);
   for (const c of host.pendingControllers.values()) c.abort();
   host.emit('destroy', { flushed: options.flush === true });
-  host.teardownSource();
+  teardownSource(host);
 }

@@ -4,16 +4,22 @@ import {
   type WarButtonGroupDateRange,
   resolveDateRange,
 } from './button-group-toolbar.js';
+import { syncManagedOptions, applyGoToPage, getRovingElements } from './button-group-options-range.js';
+import { getT } from './button-group-locale-formatting.js';
+import { limits, buttonValue, getSelectables, getOrdered } from './button-group-value-queries.js';
+import { getFromProps, getDefaultList, isBlocked } from './button-group-mixed-selection.js';
+import { emitSay, applyRefuse } from './button-group-selection-actions.js';
+import { isElementDisabled, focusElement, syncRoving } from './button-group-roving-keyboard.js';
 
 /** Executes applyClear for WarButtonGroup. */
 export function applyClear(host: ButtonGroupHost): boolean {
   if (host.mode === 'action' || host.current().length === 0) return false;
-  if (host.limits().min > 0) {
-    host.refuse('min', undefined);
+  if (limits(host).min > 0) {
+    applyRefuse(host, 'min', undefined);
     return false;
   }
   const done = host.request([], 'clear');
-  if (done && !host.controlled) host.say(host.t('selectionCleared'));
+  if (done && !host.controlled) emitSay(host, getT(host, 'selectionCleared'));
   return done;
 }
 /** Executes applySelectAll for WarButtonGroup. */
@@ -21,11 +27,11 @@ export function applySelectAll(host: ButtonGroupHost): boolean {
   if (host.mode !== 'multiple') return false;
   const current = host.current();
   const next = [...current];
-  const { max } = host.limits();
+  const { max } = limits(host);
   let isTruncated = false;
-  for (const button of host.selectables()) {
-    const value = host.buttonValue(button);
-    if (host.isBlocked(button) || next.some((item) => sameValue(item, value)))
+  for (const button of getSelectables(host)) {
+    const value = buttonValue(host, button);
+    if (isBlocked(host, button) || next.some((item) => sameValue(item, value)))
       continue;
     if (max > 0 && next.length >= max) {
       isTruncated = true;
@@ -34,7 +40,7 @@ export function applySelectAll(host: ButtonGroupHost): boolean {
     next.push(value);
   }
   const done = host.request(next, 'select-all');
-  if (isTruncated) host.refuse('max', undefined);
+  if (isTruncated) applyRefuse(host, 'max', undefined);
   return done;
 }
 /** Executes applyInvert for WarButtonGroup. */
@@ -42,15 +48,15 @@ export function applyInvert(host: ButtonGroupHost): boolean {
   if (host.mode !== 'multiple') return false;
   const current = host.current();
   const next: unknown[] = [];
-  for (const button of host.selectables()) {
-    const value = host.buttonValue(button);
+  for (const button of getSelectables(host)) {
+    const value = buttonValue(host, button);
     const on = current.some((item) => sameValue(item, value));
     if (next.some((item) => sameValue(item, value))) continue;
-    if (host.isBlocked(button) ? on : !on) next.push(value);
+    if (isBlocked(host, button) ? on : !on) next.push(value);
   }
-  const { min, max } = host.limits();
+  const { min, max } = limits(host);
   if (next.length < min || (max > 0 && next.length > max)) {
-    host.refuse(next.length < min ? 'min' : 'max', undefined);
+    applyRefuse(host, next.length < min ? 'min' : 'max', undefined);
     return false;
   }
   return host.request(next, 'invert');
@@ -59,38 +65,38 @@ export function applyInvert(host: ButtonGroupHost): boolean {
 export function applyReset(host: ButtonGroupHost): boolean {
   host.clearPersisted();
   if (host.mode === 'action') return false;
-  return host.request(host.defaultList(), 'reset', 'api');
+  return host.request(getDefaultList(host), 'reset', 'api');
 }
 /** Executes applySelect for WarButtonGroup. */
 export function applySelect(host: ButtonGroupHost, target: unknown): boolean {
   if (host.disabled || host.disabledByForm) return false;
   if (host.options !== undefined || host.pattern !== 'none') {
-    host.syncManagedOptions();
+    syncManagedOptions(host);
   }
   if (host.pattern === 'pager' && typeof target === 'number') {
-    return host.goToPage(target, 'api');
+    return applyGoToPage(host, target, 'api');
   }
   if (host.mode === 'action') return false;
   if (!host.defaultsApplied) {
     host.defaultsApplied = true;
     const given = host.value !== undefined || host.values !== undefined;
-    host.initial = given ? host.fromProps() : [];
-    host.selected = given ? host.initial : host.defaultList();
+    host.initial = given ? getFromProps(host) : [];
+    host.selected = given ? host.initial : getDefaultList(host);
   }
   const wanted = Array.isArray(target)
     ? target
     : target === undefined || target === null
       ? []
       : [target];
-  const valid = host.ordered(wanted);
+  const valid = getOrdered(host, wanted);
   if (wanted.length > 0 && valid.length === 0) return false;
-  const { min, max } = host.limits();
+  const { min, max } = limits(host);
   if (valid.length < min) {
-    host.refuse('min', valid[0]);
+    applyRefuse(host, 'min', valid[0]);
     return false;
   }
   if (max > 0 && valid.length > max) {
-    host.refuse('max', valid[0]);
+    applyRefuse(host, 'max', valid[0]);
     return false;
   }
   return host.request(valid, 'api', 'api');
@@ -101,9 +107,8 @@ export function focus(
   options?: FocusOptions & { index?: number; value?: unknown },
 ): void {
   if (!host.isConnected) return;
-  const focusables = host
-    .rovingElements()
-    .filter((el) => !host.isElementDisabled(el));
+  const focusables = getRovingElements(host)
+    .filter((el) => !isElementDisabled(host, el));
   if (focusables.length === 0) return;
 
   let target: HTMLElement | undefined;
@@ -111,7 +116,7 @@ export function focus(
     target = focusables.find(
       (el) =>
         el.localName === 'war-button' &&
-        sameValue(host.buttonValue(el), options.value),
+        sameValue(buttonValue(host, el), options.value),
     );
   } else if (typeof options?.index === 'number') {
     const idx = Math.floor(options.index);
@@ -127,13 +132,13 @@ export function focus(
   }
   if (!target || !target.isConnected) return;
   if (host.isRoving) {
-    const idx = host.rovingElements().indexOf(target);
+    const idx = getRovingElements(host).indexOf(target);
     if (idx >= 0) {
       host.rovingIndex = idx;
-      host.syncRoving();
+      syncRoving(host);
     }
   }
-  host.focusElement(target, options);
+  focusElement(host, target, options);
 }
 /** Computes getSelectedRange for WarButtonGroup. */
 export function getSelectedRange(
@@ -144,7 +149,7 @@ export function getSelectedRange(
   const preset = typeof active === 'string' ? active : null;
   const button = host
     .buttons()
-    .find((b) => sameValue(host.buttonValue(b), active));
+    .find((b) => sameValue(buttonValue(host, b), active));
   return resolveDateRange(
     preset,
     host.rangeStart,
