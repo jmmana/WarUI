@@ -1,5 +1,5 @@
-import { i as e, r as t } from "./warui-grid-geometry.mjs";
-// packages/core/dist/dashboard/drag-policy.js
+import { i as e, r as t } from "./warui-grid-geometry-pixels.mjs";
+// packages/core/dist/dashboard/drag-policy-start.js
 var n = "button, input, select, textarea, a[href], [contenteditable=\"true\"], [data-no-drag]";
 function r(e, t, r = {}) {
 	let i = r.cancel ? `${n}, ${r.cancel}` : n, a = e.closest(i);
@@ -15,6 +15,7 @@ function i(e, t = [
 function a(e, t, n = 4) {
 	return Math.hypot(e, t) >= n;
 }
+// packages/core/dist/dashboard/drag-policy-geometry.js
 function o(e, t, n, r = e, i = t) {
 	let a = n === "x" || n === "y" ? n : null;
 	return n === "auto" && (a = Math.abs(r) >= Math.abs(i) ? "x" : "y"), a === "x" ? {
