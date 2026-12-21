@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import './war-audio-player.js';
 import {
-  audioPlayerMake,
+  createAudioPlayerBench,
   audioPlayerSettle,
   audioPlayerQuery,
   audioPlayerQueryAll,
@@ -15,7 +15,7 @@ afterEach(() => {
 
 describe('A09 features', () => {
   it('AUDI-A09-F01 RTL mirroring with a left-to-right timeline', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s, F } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -43,7 +43,7 @@ describe('A09 features', () => {
   });
 
   it('AUDI-A09-F02 Built-in localized labels', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -61,7 +61,7 @@ describe('A09 features', () => {
   });
 
   it('AUDI-A09-F03 Bidirectional text isolation', async () => {
-    const bench = await audioPlayerMake({ trackTitle: 'مرحبا Episode 1', artist: 'Ada' });
+    const bench = await createAudioPlayerBench({ trackTitle: 'مرحبا Episode 1', artist: 'Ada' });
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -74,7 +74,7 @@ describe('A09 features', () => {
   });
 
   it('AUDI-A09-F04 Locale-aware timecode and speed', async () => {
-    const bench = await audioPlayerMake({ showSpeed: true });
+    const bench = await createAudioPlayerBench({ showSpeed: true });
     const { s, F } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -90,7 +90,7 @@ describe('A09 features', () => {
   });
 
   it('AUDI-A09-F05 Non-Latin numeral scripts', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s, F } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -103,7 +103,7 @@ describe('A09 features', () => {
   });
 
   it('AUDI-A09-F06 Locale-aware release date', async () => {
-    const bench = await audioPlayerMake({ publishedAt: '2026-12-01', timeZone: 'UTC', trackTitle: 'Ep' });
+    const bench = await createAudioPlayerBench({ publishedAt: '2026-12-01', timeZone: 'UTC', trackTitle: 'Ep' });
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -115,7 +115,7 @@ describe('A09 features', () => {
   });
 
   it('AUDI-A09-F07 Per-language transcript switching', async () => {
-    const bench = await audioPlayerMake({ showTranscript: true, tracks: [{ srclang: 'en', src: 'en.vtt' }, { srclang: 'ar', src: 'ar.vtt' }] });
+    const bench = await createAudioPlayerBench({ showTranscript: true, tracks: [{ srclang: 'en', src: 'en.vtt' }, { srclang: 'ar', src: 'ar.vtt' }] });
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -136,7 +136,7 @@ describe('A09 features', () => {
   });
 
   it('AUDI-A09-F08 Accent-insensitive normalized search', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s } = bench;
     s.cues = [{ start: 0, end: 5, text: 'Cafe\u0301 con leche' }];
     expect(s.searchTranscript('caf\u00e9')).toEqual([0]);
@@ -151,7 +151,7 @@ describe('A09 features', () => {
   });
 
   it('AUDI-A09-F09 Runtime language and direction changes', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s, F, log } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -173,7 +173,7 @@ describe('A09 features', () => {
   });
 
   it('AUDI-A09-F10 CJK and Arabic typography', async () => {
-    await audioPlayerMake({});
+    await createAudioPlayerBench({});
 
     const css = (customElements.get('war-audio-player') as unknown as { styles: { cssText?: string }[] }).styles
       .flat(3)
@@ -185,7 +185,7 @@ describe('A09 features', () => {
   });
 
   it('AUDI-A09-F11 Localized shortcut sheet', async () => {
-    const bench = await audioPlayerMake({ showShortcutsHelp: true });
+    const bench = await createAudioPlayerBench({ showShortcutsHelp: true });
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -207,7 +207,7 @@ describe('A09 features', () => {
   });
 
   it('AUDI-A09-F12 Localized metadata fallback and safe filenames', async () => {
-    const bench = await audioPlayerMake({ showDownloadButton: true });
+    const bench = await createAudioPlayerBench({ showDownloadButton: true });
     const { s, log } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);

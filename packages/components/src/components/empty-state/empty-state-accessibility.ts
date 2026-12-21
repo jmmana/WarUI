@@ -1,4 +1,9 @@
-import { a11yControl, normalize, readableText, text } from './empty-state-constants.js';
+import {
+  a11yControl,
+  normalize,
+  readableText,
+  text,
+} from './empty-state-constants.js';
 import type { EmptyStateHost } from './empty-state-host.js';
 
 /** Computes changeSummary for WarEmptyState. */
@@ -46,13 +51,12 @@ export function announce(host: EmptyStateHost, message: string): void {
   }, 120);
 }
 
-/** Handles syncAccessibility callback for WarEmptyState. */
-export function syncAccessibility(host: EmptyStateHost): void {
-  const section = host.renderRoot.querySelector('section');
-  const alternative = host.renderRoot.querySelector('#text-alternative');
-  const root = host.getRootNode() as Document | ShadowRoot;
-  host.referenceObserver?.disconnect();
-  const referenceText = (attribute: string): string => {
+/** Creates a reader of the text referenced by an ARIA id-list attribute, observing the referenced elements. */
+function createReferenceReader(
+  host: EmptyStateHost,
+  root: Document | ShadowRoot,
+) {
+  return (attribute: string): string => {
     const ids = (host.getAttribute(attribute) ?? '')
       .split(/\s+/)
       .filter(Boolean);
@@ -72,16 +76,12 @@ export function syncAccessibility(host: EmptyStateHost): void {
         .join(' '),
     );
   };
-  const title = normalize(
-    readableText(
-      section?.querySelector('slot[name=title]') ??
-        section?.querySelector('.message') ??
-        host.ownerDocument.createTextNode(''),
-      false,
-    ),
-  );
+}
+
+/** Reads the visible message copy of the view. */
+function getCopy(section: Element | null): string {
   const message = section?.querySelector('.message');
-  const copy = normalize(
+  return normalize(
     [
       ...[...(message?.children ?? [])].filter(
         (node) => node.getAttribute('name') !== 'title',
@@ -102,10 +102,13 @@ export function syncAccessibility(host: EmptyStateHost): void {
       )
       .join(' '),
   );
-  const art = section?.querySelector('slot[name=image]');
+}
+
+/** Lists the visible interactive controls of the view, including slotted actions. */
+function getControls(section: Element | null): Element[] {
   const actionSlot =
     section?.querySelector<HTMLSlotElement>('slot[name=actions]');
-  const controls = [
+  return [
     ...[...(section?.querySelectorAll(a11yControl) ?? [])].filter(
       (node) =>
         !actionSlot?.assignedElements().length || !actionSlot.contains(node),
@@ -116,14 +119,26 @@ export function syncAccessibility(host: EmptyStateHost): void {
       ),
     ),
   ].filter(
-    (node) =>
-      node !== section && !node.closest('[hidden], [aria-hidden=true]'),
+    (node) => node !== section && !node.closest('[hidden], [aria-hidden=true]'),
   );
-  const next = {
+}
+
+/** Builds the accessibility snapshot (title, message, illustration, actions) of the view. */
+function getSnapshot(host: EmptyStateHost, section: Element | null) {
+  const title = normalize(
+    readableText(
+      section?.querySelector('slot[name=title]') ??
+        section?.querySelector('.message') ??
+        host.ownerDocument.createTextNode(''),
+      false,
+    ),
+  );
+  const art = section?.querySelector('slot[name=image]');
+  return {
     title,
-    message: copy,
+    message: getCopy(section),
     illustration: art ? normalize(readableText(art)) : '',
-    actions: controls
+    actions: getControls(section)
       .map((node) => {
         const label = node.matches('input[type=file]')
           ? host.message('importFiles')
@@ -135,33 +150,49 @@ export function syncAccessibility(host: EmptyStateHost): void {
       .filter(Boolean)
       .join(', '),
   };
+}
+
+/** Announces what changed between two snapshots and stores the summary. */
+function emitChanges(
+  host: EmptyStateHost,
+  previous: NonNullable<EmptyStateHost['snapshot']>,
+  next: NonNullable<EmptyStateHost['snapshot']>,
+): void {
+  const changes = [
+    previous.title !== next.title
+      ? next.title
+        ? host.message('changed', { message: next.title })
+        : host.message('messageRemoved')
+      : '',
+    previous.message !== next.message ? host.message('bodyChanged') : '',
+    previous.illustration !== next.illustration
+      ? host.message('illustrationChanged')
+      : '',
+    previous.actions !== next.actions ? host.message('actionsChanged') : '',
+  ].filter(Boolean);
+  if (!changes.length) return;
+  host.summary = changes.join(' ');
+  host.announce(host.announceLevel === 'detailed' ? host.summary : changes[0]!);
+}
+
+/** Handles syncAccessibility callback for WarEmptyState. */
+export function syncAccessibility(host: EmptyStateHost): void {
+  const section = host.renderRoot.querySelector('section');
+  const alternative = host.renderRoot.querySelector('#text-alternative');
+  host.referenceObserver?.disconnect();
+  const referenceText = createReferenceReader(
+    host,
+    host.getRootNode() as Document | ShadowRoot,
+  );
+  const next = getSnapshot(host, section);
   const previous = host.snapshot;
   host.snapshot = next;
-  if (previous) {
-    const changes = [
-      previous.title !== next.title
-        ? next.title
-          ? host.message('changed', { message: next.title })
-          : host.message('messageRemoved')
-        : '',
-      previous.message !== next.message ? host.message('bodyChanged') : '',
-      previous.illustration !== next.illustration
-        ? host.message('illustrationChanged')
-        : '',
-      previous.actions !== next.actions ? host.message('actionsChanged') : '',
-    ].filter(Boolean);
-    if (changes.length) {
-      host.summary = changes.join(' ');
-      host.announce(
-        host.announceLevel === 'detailed' ? host.summary : changes[0]!,
-      );
-    }
-  }
+  if (previous) emitChanges(host, previous, next);
   if (!section || !alternative) return;
   const name =
     referenceText('aria-labelledby') ||
     host.getAttribute('aria-label')?.trim() ||
-    title;
+    next.title;
   if (!name && !host.filled && !host.missingNameReported) {
     host.missingNameReported = true;
     if ((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV)

@@ -73,69 +73,88 @@ export function onShortcut(host: TabsHost, event: KeyboardEvent): void {
   if (handled) event.preventDefault();
 }
 
-/** Handles onKeyDown callback for WarTabs. */
-export function onKeyDown(host: TabsHost, event: KeyboardEvent): void {
-  const target = event.target as HTMLElement;
-  if (!target.classList.contains('tab')) return;
-  const value = target.dataset.value ?? '';
+/** Handles the Escape, F2, Delete and Shift+F10 tab keys; returns true when the key was used. */
+function handleTabAction(host: TabsHost, event: KeyboardEvent, value: string): boolean {
   if (event.key === 'Escape') {
     host.tip = '';
     host.menu = null;
-    return;
+    return true;
   }
   if (event.key === 'F2' && host.renamable) {
     event.preventDefault();
     host.editing = value;
-    return;
+    return true;
   }
   if (event.key === 'Delete' && (host.closable || host.workspace)) {
     event.preventDefault();
     void host.close(value);
-    return;
+    return true;
   }
   if (host.contextMenu && event.key === 'F10' && event.shiftKey) {
     event.preventDefault();
     host.openMenu(value);
-    return;
+    return true;
   }
+  return false;
+}
+
+/** Resolves the keys that move to the next, previous, first and last tab, honouring RTL and the keymap. */
+function resolveNavKeys(host: TabsHost): { next: string; previous: string; first: string; last: string } {
   const vertical = host.vertical;
   const rtl = !vertical && host.direction === 'rtl';
-  const next =
-    host.keymap.next ??
-    (vertical ? 'ArrowDown' : rtl ? 'ArrowLeft' : 'ArrowRight');
-  const previous =
-    host.keymap.previous ??
-    (vertical ? 'ArrowUp' : rtl ? 'ArrowRight' : 'ArrowLeft');
-  const first = host.keymap.first ?? 'Home';
-  const last = host.keymap.last ?? 'End';
-  if (![next, previous, first, last].includes(event.key)) return;
-  event.preventDefault();
-  if (
-    event.altKey &&
-    event.shiftKey &&
-    (host.reorderable || host.workspace)
-  ) {
-    const at = host.indexIn(host.raw(), value);
-    host.move(value, at + (event.key === next ? 1 : -1));
-    void host.updateComplete.then(() => host.focusTab(value));
-    return;
-  }
+  return {
+    next:
+      host.keymap.next ??
+      (vertical ? 'ArrowDown' : rtl ? 'ArrowLeft' : 'ArrowRight'),
+    previous:
+      host.keymap.previous ??
+      (vertical ? 'ArrowUp' : rtl ? 'ArrowRight' : 'ArrowLeft'),
+    first: host.keymap.first ?? 'Home',
+    last: host.keymap.last ?? 'End',
+  };
+}
+
+/** Moves focus to the tab the key points at, selecting it when activation is automatic. */
+function focusTabByKey(
+  host: TabsHost,
+  event: KeyboardEvent,
+  target: HTMLElement,
+  keysMap: ReturnType<typeof resolveNavKeys>,
+): void {
   const enabled = host.buttons().filter(
     (node) => !(node as HTMLButtonElement).disabled,
   );
   const index = enabled.indexOf(target);
-  let to = index + (event.key === next ? 1 : -1);
+  let to = index + (event.key === keysMap.next ? 1 : -1);
   if (host.wrap) to = (to + enabled.length) % enabled.length;
   const found =
-    event.key === first
+    event.key === keysMap.first
       ? enabled[0]
-      : event.key === last
+      : event.key === keysMap.last
         ? enabled.at(-1)
         : enabled[to];
   if (!found) return;
   host.focused = found.dataset.value ?? '';
   found.focus();
   if (host.activation === 'automatic') host.choose(host.focused, 'keyboard');
+}
+
+/** Handles onKeyDown callback for WarTabs. */
+export function handleKeyDown(host: TabsHost, event: KeyboardEvent): void {
+  const target = event.target as HTMLElement;
+  if (!target.classList.contains('tab')) return;
+  const value = target.dataset.value ?? '';
+  if (handleTabAction(host, event, value)) return;
+  const keysMap = resolveNavKeys(host);
+  if (!Object.values(keysMap).includes(event.key)) return;
+  event.preventDefault();
+  if (event.altKey && event.shiftKey && (host.reorderable || host.workspace)) {
+    const at = host.indexIn(host.raw(), value);
+    host.move(value, at + (event.key === keysMap.next ? 1 : -1));
+    void host.updateComplete.then(() => host.focusTab(value));
+    return;
+  }
+  focusTabByKey(host, event, target, keysMap);
 }
 
 /** Handles onFocusOut callback for WarTabs. */
@@ -178,3 +197,5 @@ export function press(host: TabsHost, value: string, event: PointerEvent): void 
   if (!host.longPress || event.pointerType === 'mouse') return;
   host.pressTimer = setTimeout(() => host.openMenu(value), host.longPress);
 }
+
+export { handleKeyDown as onKeyDown };

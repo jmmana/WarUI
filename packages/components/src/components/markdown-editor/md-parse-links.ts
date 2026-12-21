@@ -87,6 +87,25 @@ export const resolveUrlEscapes = (u: string): string =>
   u.replace(/\\([!-/:-@[-`{-~])/g, '$1');
 
 // prettier-ignore
+/** Finds the nearest delimiter before `ci` that can open the emphasis closed by `closer`, or -1. */
+function getOpener(live: Delim[], ci: number, closer: Delim): number {
+  let oi = ci - 1;
+  for (; oi >= 0; oi--) {
+    const o = live[oi]!;
+    if (o.ch !== closer.ch || !o.open || o.count <= 0) continue;
+    if (closer.ch === '~' && o.count !== closer.count) continue;
+    if (
+      closer.ch !== '~' &&
+      (o.close || closer.open) &&
+      (o.orig + closer.orig) % 3 === 0 &&
+      (o.orig % 3 !== 0 || closer.orig % 3 !== 0)
+    )
+      continue;
+    break;
+  }
+  return oi;
+}
+
 /** Resolves emphasis delimiters into strong and emphasis nodes. */
 export function resolveEmphasis(nodes: MdInline[], delims: Delim[]): MdInline[] {
   const list = nodes;
@@ -97,20 +116,7 @@ export function resolveEmphasis(nodes: MdInline[], delims: Delim[]): MdInline[] 
     const closer = live[ci]!;
     if (!closer.close) continue;
     while (closer.count > 0) {
-      let oi = ci - 1;
-      for (; oi >= 0; oi--) {
-        const o = live[oi]!;
-        if (o.ch !== closer.ch || !o.open || o.count <= 0) continue;
-        if (closer.ch === '~' && o.count !== closer.count) continue;
-        if (
-          closer.ch !== '~' &&
-          (o.close || closer.open) &&
-          (o.orig + closer.orig) % 3 === 0 &&
-          (o.orig % 3 !== 0 || closer.orig % 3 !== 0)
-        )
-          continue;
-        break;
-      }
+      const oi = getOpener(live, ci, closer);
       if (oi < 0) break;
       const opener = live[oi]!;
       const use =

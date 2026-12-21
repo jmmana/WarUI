@@ -125,8 +125,15 @@ export interface AttemptOptions {
   onRetry?(attempt: number, error: UploadError): void;
 }
 
+/** Converts a transport error into an UploadError, reporting timeouts as status 0. */
+function getUploadError(error: unknown, timedOut: boolean): UploadError {
+  if (error instanceof UploadError)
+    return timedOut ? new UploadError('Timed out', 0) : error;
+  return new UploadError(error instanceof Error ? error.message : 'Failed', 0);
+}
+
 /** Sends one request with timeout, stall detection and retries. */
-export async function sendWithRetry(
+export async function applySendWithRetry(
   transport: Transport,
   make: (
     signal: AbortSignal,
@@ -136,27 +143,20 @@ export async function sendWithRetry(
 ): Promise<UploadResponse> {
   for (let attempt = 0; ; attempt += 1) {
     const ctrl = new AbortController();
-    const outer = () => {
-      ctrl.abort();
-    };
+    const outer = () => ctrl.abort();
     options.signal.addEventListener('abort', outer);
     let timedOut = false;
     let stall: ReturnType<typeof setTimeout> | undefined;
+    const onTimeout = (): void => {
+      timedOut = true;
+      ctrl.abort();
+    };
     const arm = (): void => {
       if (options.stallTimeout <= 0) return;
       clearTimeout(stall);
-      stall = setTimeout(() => {
-        timedOut = true;
-        ctrl.abort();
-      }, options.stallTimeout);
+      stall = setTimeout(onTimeout, options.stallTimeout);
     };
-    const total =
-      options.timeout > 0
-        ? setTimeout(() => {
-            timedOut = true;
-            ctrl.abort();
-          }, options.timeout)
-        : undefined;
+    const total = options.timeout > 0 ? setTimeout(onTimeout, options.timeout) : undefined;
     arm();
     try {
       return await transport(
@@ -166,15 +166,7 @@ export async function sendWithRetry(
       );
     } catch (error) {
       if (options.signal.aborted) throw new UploadError('Cancelled', -1);
-      const failure =
-        error instanceof UploadError
-          ? timedOut
-            ? new UploadError('Timed out', 0)
-            : error
-          : new UploadError(
-              error instanceof Error ? error.message : 'Failed',
-              0,
-            );
+      const failure = getUploadError(error, timedOut);
       if (
         attempt >= options.retries ||
         !options.retryOn.includes(failure.status)
@@ -189,3 +181,4 @@ export async function sendWithRetry(
     }
   }
 }
+export { applySendWithRetry as sendWithRetry };

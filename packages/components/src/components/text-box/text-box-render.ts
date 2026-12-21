@@ -41,37 +41,9 @@ export function renderInput(host: TextBoxHost, id: string, name: string | null, 
   />`;
 }
 
-/** Executes render for WarTextBox. */
-export function render(host: TextBoxHost) {
-  const id = host.inputId || host.uid;
-  // aria-labelledby and aria-describedby cannot cross the shadow root.
-  const name = host.referencedText(host.hostLabelledBy) || host.hostLabel;
-  const external = host.referencedText(host.hostDescribedBy);
-  if (!name && !host.label && !host.warnedName) {
-    host.warnedName = true;
-    warn('needs a label or aria-label; a placeholder is not a name.');
-  }
-  const invalid = host.showsInvalid;
-  const message = invalid ? host.validationMessage : '';
-  const describedBy = [
-    message && `${id}-error`,
-    host.helperText && `${id}-helper`,
-    external && `${id}-external`,
-  ]
-    .filter(Boolean)
-    .join(' ');
-  const hidden = host.labelPlacement === 'hidden' || host.visuallyHiddenLabel;
-  const placement = resolvePlacement(host.labelPlacement, host.narrow);
-  const floated =
-    placement === 'floating' && (host.focused || Boolean(host.text));
-  return html`<div
-    class="root"
-    data-placement=${placement}
-    ?data-floated=${floated}
-    style=${ifDefined(host.labelWidth ? `--war-textbox-label-width:${host.labelWidth}` : undefined)}
-  >
-    ${
-      host.label
+/** Renders the label row (label, required or optional mark, info hint) and the open hint text. */
+function renderLabelRow(host: TextBoxHost, id: string, hidden: boolean) {
+  return host.label
         ? html`<div class="label-row">
               <label
                 class=${hidden ? 'hidden' : ''}
@@ -109,8 +81,34 @@ export function render(host: TextBoxHost) {
               }
             </div>
             ${host.hintOpen ? html`<div class="hint-text" part="info-text" role="note">${host.infoHint}</div>` : nothing}`
-        : nothing
-    }
+        : nothing;
+}
+
+/** Renders the error live region with one message or the full error list. */
+function renderErrorBox(host: TextBoxHost, id: string, message: string) {
+  return html`<div id=${`${id}-error`} class="error" part="error" role="alert">
+      ${
+        message && host.messageDisplay === 'all' && host.errors.length > 1
+          ? html`<ul role="list">
+              ${host.errors.map((item) => html`<li>${item}</li>`)}
+            </ul>`
+          : message
+            ? html`<span aria-hidden="true">⚠ </span>${message}`
+            : nothing
+      }
+    </div>`;
+}
+
+/** Renders the field group: prefix and suffix, the input or textarea, spinner and actions. */
+function renderFieldGroup(
+  host: TextBoxHost,
+  id: string,
+  name: string | null,
+  invalid: boolean,
+  message: string,
+  describedBy: string,
+) {
+  return html`
     <div class="group" part="group">
       <slot name="before"></slot>
       <div
@@ -132,20 +130,54 @@ export function render(host: TextBoxHost) {
       </div>
       <slot name="after"></slot>
     </div>
+  `;
+}
+
+/** Joins the ids of the error, helper and external description nodes. */
+function formatDescribedBy(
+  host: TextBoxHost,
+  id: string,
+  message: string,
+  external: string,
+): string {
+  return [
+    message && `${id}-error`,
+    host.helperText && `${id}-helper`,
+    external && `${id}-external`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+/** Executes render for WarTextBox. */
+export function render(host: TextBoxHost) {
+  const id = host.inputId || host.uid;
+  // aria-labelledby and aria-describedby cannot cross the shadow root.
+  const name = host.referencedText(host.hostLabelledBy) || host.hostLabel;
+  const external = host.referencedText(host.hostDescribedBy);
+  if (!name && !host.label && !host.warnedName) {
+    host.warnedName = true;
+    warn('needs a label or aria-label; a placeholder is not a name.');
+  }
+  const invalid = host.showsInvalid;
+  const message = invalid ? host.validationMessage : '';
+  const describedBy = formatDescribedBy(host, id, message, external);
+  const hidden = host.labelPlacement === 'hidden' || host.visuallyHiddenLabel;
+  const placement = resolvePlacement(host.labelPlacement, host.narrow);
+  const floated =
+    placement === 'floating' && (host.focused || Boolean(host.text));
+  return html`<div
+    class="root"
+    data-placement=${placement}
+    ?data-floated=${floated}
+    style=${ifDefined(host.labelWidth ? `--war-textbox-label-width:${host.labelWidth}` : undefined)}
+  >
+    ${renderLabelRow(host, id, hidden)}
+    ${renderFieldGroup(host, id, name, invalid, message, describedBy)}
     <span class="hidden" part="announcer" role="status"
       >${host.announcement}</span
     >
-    <div id=${`${id}-error`} class="error" part="error" role="alert">
-      ${
-        message && host.messageDisplay === 'all' && host.errors.length > 1
-          ? html`<ul role="list">
-              ${host.errors.map((item) => html`<li>${item}</li>`)}
-            </ul>`
-          : message
-            ? html`<span aria-hidden="true">⚠ </span>${message}`
-            : nothing
-      }
-    </div>
+    ${renderErrorBox(host, id, message)}
     ${host.renderFeature('validation')}
     ${host.renderFeature('suggestions', 'hint', id)}
     ${host.renderFeature('autofill')}

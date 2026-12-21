@@ -8,7 +8,7 @@ import { type PropertyValues, type TemplateResult } from 'lit';
 import { willUpdate, updated } from './sidebar-lifecycle.js';
 import { links, stops } from './sidebar-items.js';
 import { move, drop, handleKey, hover } from './sidebar-keyboard.js';
-import { button, content } from './sidebar-render-items.js';
+import { renderButton, renderContent } from './sidebar-render-items.js';
 import { SidebarLifecycleBase } from './sidebar-base-lifecycle.js';
 
 /** Holds the expansion, history, diagnostics and navigation members of the sidebar. */
@@ -80,7 +80,7 @@ export class SidebarActionsBase extends SidebarLifecycleBase {
 
   protected resizeKey(event: KeyboardEvent): void { resizeKey(getSidebarHost(this), event); }
 
-  protected button(label: string, glyph: unknown, action: () => void, pressed?: boolean,): TemplateResult { return button(getSidebarHost(this), label, glyph, action, pressed); }
+  protected button(label: string, glyph: unknown, action: () => void, pressed?: boolean,): TemplateResult { return renderButton(getSidebarHost(this), label, glyph, action, pressed); }
 
-  protected content(item: WarSidebarItem, current: boolean): unknown { return content(getSidebarHost(this), item, current); }
+  protected content(item: WarSidebarItem, current: boolean): unknown { return renderContent(getSidebarHost(this), item, current); }
 }

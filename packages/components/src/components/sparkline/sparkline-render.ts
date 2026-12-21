@@ -1,6 +1,13 @@
 import { html, nothing, svg } from 'lit';
 import { shapePath, stats } from './sparkline-core.js';
-import { PALETTE, SYMBOLS } from './sparkline-constants.js';
+import { SYMBOLS } from './sparkline-constants.js';
+import {
+  computeDescription,
+  renderControls,
+  renderEmptyState,
+  renderLegend,
+  renderTooltip,
+} from './sparkline-render-parts.js';
 import type { SparklineHost } from './sparkline-host.js';
 
 /** Computes usesCanvas for WarSparkline. */
@@ -143,35 +150,34 @@ export function renderTrend(host: SparklineHost) {
   >`;
 }
 
+/** Renders the SVG layer (shapes and active marker) and the canvas layer when the canvas renderer is on. */
+function renderPlotGraphic(host: SparklineHost, canvas: boolean) {
+  return html`
+        <svg
+          viewBox="0 0 ${host.boxWidth} ${host.boxHeight}"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <g part="data">${canvas ? nothing : host.renderShapes()}</g>
+          <g>${host.renderActive()}</g>
+        </svg>
+        ${
+          canvas
+            ? html`<canvas aria-hidden="true"></canvas
+                ><span class="probe" hidden></span>`
+            : nothing
+        }
+  `;
+}
+
 /** Executes render for WarSparkline. */
 export function render(host: SparklineHost) {
   const text = host.text;
   const problem = host.visible ? host.problem() : '';
   const name = host.label || text.sparkline;
-  const series = host.model.map((s) => s.name).filter(Boolean);
-  const description = [
-    host.description,
-    host.summary ? host.summaryText() : '',
-    series.join(', '),
-    problem
-      ? problem === 'invalid'
-        ? host.error || text.error
-        : text.empty
-      : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const description = computeDescription(host, problem);
   const canvas = host.usesCanvas;
-  const legend = [
-    ...(host.bands ?? []).map((b, i) => ({
-      label: b.label,
-      color: b.color ?? PALETTE[(i + 2) % PALETTE.length]!,
-    })),
-    ...host.thresholdList().map((t) => ({
-      label: t.label,
-      color: t.color ?? 'var(--war-color-warning)',
-    })),
-  ].filter((item) => item.label);
   return html`
     <div class="row">
       <slot name="start"></slot>
@@ -195,86 +201,19 @@ export function render(host: SparklineHost) {
         }}
         @click=${host.onClick}
       >
-        <svg
-          viewBox="0 0 ${host.boxWidth} ${host.boxHeight}"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <g part="data">${canvas ? nothing : host.renderShapes()}</g>
-          <g>${host.renderActive()}</g>
-        </svg>
-        ${
-          canvas
-            ? html`<canvas aria-hidden="true"></canvas
-                ><span class="probe" hidden></span>`
-            : nothing
-        }
-        ${
-          problem
-            ? html`<span part="empty" data-cause=${problem}>
-                <slot name="empty"
-                  >${
-                    host.emptyTemplate ??
-                    (problem === 'invalid'
-                      ? host.error || text.error
-                      : host.empty || text.empty)
-                  }</slot
-                >
-              </span>`
-            : !host.visible && host.placeholder
-              ? html`<span part="empty">${host.placeholder}</span>`
-              : nothing
-        }
+        ${renderPlotGraphic(host, canvas)}
+        ${renderEmptyState(host, problem)}
       </div>
       ${host.tableView ? host.renderFeature('table') : nothing}
       ${host.labelFor('end')} ${host.renderTrend()}
       <slot name="end"></slot>
     </div>
-    ${
-      host.showBandLegend && legend.length && host.boxWidth >= 60
-        ? html`<ul part="legend">
-            ${legend.map(
-              (item) =>
-                html`<li>
-                  <span class="swatch" style="background:${item.color}"></span
-                  >${item.label}
-                </li>`,
-            )}
-          </ul>`
-        : nothing
-    }
-    ${
-      host.tableToggle
-        ? html`<button
-            type="button"
-            aria-pressed=${host.tableView}
-            @click=${() => host.showTable(!host.tableView)}
-          >
-            ${host.tableView ? text.chart : text.table}
-          </button>`
-        : nothing
-    }
-    ${
-      host.sonify
-        ? html`<button type="button" part="play" @click=${() => host.play()}>
-              ▶ <span class="sr">Play</span></button
-            ><button type="button" part="stop" @click=${() => host.stop()}>
-              ■ <span class="sr">Stop</span>
-            </button>`
-        : nothing
-    }
+    ${renderLegend(host)}
+    ${renderControls(host)}
     <span class="sr" id="${host.uid}-d">${description}</span>
     <span class="sr" aria-live="polite" part="announcer"
       >${host.announcement}</span
     >
-    ${
-      host.tip
-        ? html`<div part="tooltip" role="tooltip">
-            <span class="tip">${host.tip.text}</span
-            ><slot name="tooltip"></slot>
-          </div>`
-        : nothing
-    }
+    ${renderTooltip(host)}
   `;
 }
