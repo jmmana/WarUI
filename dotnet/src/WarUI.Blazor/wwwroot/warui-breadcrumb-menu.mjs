@@ -1,32 +1,7 @@
 import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
-// packages/components/dist/components/breadcrumb/breadcrumb-menu.js
-function n(t, n) {
-	let r = n ? t.toLowerCase().indexOf(n.toLowerCase()) : -1;
-	return r < 0 ? t : e`${t.slice(0, r)}<mark>${t.slice(r, r + n.length)}</mark>${t.slice(r + n.length)}`;
-}
-function r(e, t) {
-	let n = t.trim().toLowerCase();
-	return n ? e.filter((e) => e.label.toLowerCase().includes(n)) : [...e];
-}
-function i(e, t, n) {
-	return t === "markdown" ? e.map((e) => e.href ? `[${e.label}](${e.href})` : e.label).join(` ${n} `) : t === "url" ? e.map((e) => e.href ?? "").filter(Boolean).at(-1) ?? "" : e.map((e) => e.label).join(n);
-}
-var a = [
-	["F2", "Edit path"],
-	["Alt+ArrowUp", "Go to parent"],
-	["Alt+ArrowDown", "Open menu of the focused step"],
-	["Alt+C", "Copy path"],
-	["?", "Show shortcuts"]
-];
-function o(n) {
-	return n ? e`<dl part="shortcut-help">
-        ${a.map(([t, n]) => e`<dt><kbd>${t}</kbd></dt>
-              <dd>${n}</dd>`)}
-      </dl>` : t;
-}
 // packages/components/dist/components/icon-button/icon-sanitizer.js
-var s = "http://www.w3.org/2000/svg", c = 2e4, l = 400, u = 4e3, d = /* @__PURE__ */ new Set([
+var n = "http://www.w3.org/2000/svg", r = 2e4, i = 400, a = 4e3, o = /* @__PURE__ */ new Set([
 	"svg",
 	"g",
 	"path",
@@ -44,66 +19,66 @@ var s = "http://www.w3.org/2000/svg", c = 2e4, l = 400, u = 4e3, d = /* @__PURE_
 	"mask",
 	"title",
 	"desc"
-]), f = /* @__PURE__ */ new Set(/* @__PURE__ */ "viewbox.preserveaspectratio.width.height.d.points.cx.cy.r.rx.ry.x.y.x1.y1.x2.y2.fill.stroke.stroke-width.stroke-linecap.stroke-linejoin.stroke-miterlimit.stroke-dasharray.stroke-dashoffset.fill-rule.clip-rule.opacity.fill-opacity.stroke-opacity.transform.offset.stop-color.stop-opacity.gradientunits.gradienttransform.clippathunits.maskunits.id.clip-path.mask".split(".")), p = /* @__PURE__ */ new Set([
+]), s = /* @__PURE__ */ new Set(/* @__PURE__ */ "viewbox.preserveaspectratio.width.height.d.points.cx.cy.r.rx.ry.x.y.x1.y1.x2.y2.fill.stroke.stroke-width.stroke-linecap.stroke-linejoin.stroke-miterlimit.stroke-dasharray.stroke-dashoffset.fill-rule.clip-rule.opacity.fill-opacity.stroke-opacity.transform.offset.stop-color.stop-opacity.gradientunits.gradienttransform.clippathunits.maskunits.id.clip-path.mask".split(".")), c = /* @__PURE__ */ new Set([
 	"fill",
 	"stroke",
 	"clip-path",
 	"mask"
 ]);
-function m(e, t) {
-	if (t.length > u) return !1;
+function l(e, t) {
+	if (t.length > a) return !1;
 	let n = t.replace(/[\u0000-\u001f\u007f\s]+/g, "").toLowerCase();
-	return /[<>&\\]/.test(n) || /(javascript|data|vbscript|file|blob|https?):/.test(n) ? !1 : n.includes("url(") ? p.has(e) && /^url\(#[\w-]+\)$/.test(n) : !/expression\(|@import/.test(n);
+	return /[<>&\\]/.test(n) || /(javascript|data|vbscript|file|blob|https?):/.test(n) ? !1 : n.includes("url(") ? c.has(e) && /^url\(#[\w-]+\)$/.test(n) : !/expression\(|@import/.test(n);
 }
-function h(e, t, n) {
-	if (n.left-- <= 0) return null;
-	let r = t.createElementNS(s, e.localName.toLowerCase() === "svg" ? "svg" : e.localName);
+function u(e, t, r) {
+	if (r.left-- <= 0) return null;
+	let i = t.createElementNS(n, e.localName.toLowerCase() === "svg" ? "svg" : e.localName);
 	for (let t of Array.from(e.attributes)) {
 		let e = t.name.toLowerCase();
-		t.namespaceURI === null && f.has(e) && m(e, t.value) && r.setAttribute(t.name, t.value);
+		t.namespaceURI === null && s.has(e) && l(e, t.value) && i.setAttribute(t.name, t.value);
 	}
-	for (let i of Array.from(e.childNodes)) if (i.nodeType === 3) (e.localName === "title" || e.localName === "desc") && r.append(t.createTextNode(i.textContent ?? ""));
-	else if (i.nodeType === 1 && i.namespaceURI === s && d.has(i.localName.toLowerCase())) {
-		let e = h(i, t, n);
+	for (let a of Array.from(e.childNodes)) if (a.nodeType === 3) (e.localName === "title" || e.localName === "desc") && i.append(t.createTextNode(a.textContent ?? ""));
+	else if (a.nodeType === 1 && a.namespaceURI === n && o.has(a.localName.toLowerCase())) {
+		let e = u(a, t, r);
 		if (!e) return null;
-		r.append(e);
+		i.append(e);
 	}
-	return r;
+	return i;
 }
-function g(e, t = document) {
+function d(e, t = document) {
 	if (typeof e != "string") return null;
-	let n = e.trim();
-	if (!n || n.length > c) return null;
-	let r = t.defaultView?.DOMParser ?? globalThis.DOMParser;
-	if (!r) return null;
-	let i;
+	let a = e.trim();
+	if (!a || a.length > r) return null;
+	let o = t.defaultView?.DOMParser ?? globalThis.DOMParser;
+	if (!o) return null;
+	let s;
 	try {
-		i = new r().parseFromString(n, "text/html").body.firstElementChild;
+		s = new o().parseFromString(a, "text/html").body.firstElementChild;
 	} catch {
 		return null;
 	}
-	if (!i || i.localName !== "svg" || i.namespaceURI !== s || i.nextElementSibling) return null;
-	let a = h(i, t, { left: l });
-	return a ? (a.setAttribute("aria-hidden", "true"), a.setAttribute("focusable", "false"), a) : null;
+	if (!s || s.localName !== "svg" || s.namespaceURI !== n || s.nextElementSibling) return null;
+	let c = u(s, t, { left: i });
+	return c ? (c.setAttribute("aria-hidden", "true"), c.setAttribute("focusable", "false"), c) : null;
 }
-var _ = /^data:image\/(png|jpe?g|gif|webp|avif|svg\+xml)[;,]/i;
-function v(e) {
+var f = /^data:image\/(png|jpe?g|gif|webp|avif|svg\+xml)[;,]/i;
+function p(e) {
 	try {
 		return new URL(e, "http://war.invalid/");
 	} catch {
 		return;
 	}
 }
-function y(e) {
+function m(e) {
 	if (typeof e != "string") return;
 	let t = e.trim();
 	if (!t || t.length > 1e5) return;
-	let n = v(t);
-	if (n) return n.protocol === "data:" ? _.test(t) ? t : void 0 : n.protocol === "http:" || n.protocol === "https:" ? t : void 0;
+	let n = p(t);
+	if (n) return n.protocol === "data:" ? f.test(t) ? t : void 0 : n.protocol === "http:" || n.protocol === "https:" ? t : void 0;
 }
-function b(e) {
+function h(e) {
 	if (typeof e != "string") return;
-	let t = e.trim(), n = t ? v(t) : void 0;
+	let t = e.trim(), n = t ? p(t) : void 0;
 	return n && [
 		"http:",
 		"https:",
@@ -112,7 +87,7 @@ function b(e) {
 	].includes(n.protocol) ? t : void 0;
 }
 // packages/components/dist/components/breadcrumb/breadcrumb-extras.js
-var x = {
+var g = {
 	"link-color": "var(--war-color-link)",
 	"link-hover-color": "var(--war-color-link)",
 	"link-visited-color": "var(--war-color-link)",
@@ -132,7 +107,7 @@ var x = {
 	duration: "200ms",
 	"density-gap": "0.5em",
 	"density-padding": "0.25em"
-}, S = {
+}, _ = {
 	compact: {
 		"density-gap": "0.25em",
 		"density-padding": "0.125em"
@@ -146,15 +121,15 @@ var x = {
 		"density-padding": "0.5em"
 	}
 };
-function C(e) {
+function v(e) {
 	let t = {};
 	for (let [n, r] of Object.entries(e ?? {})) {
 		let e = n.replace(/^--war-breadcrumb-/, "");
-		e in x && typeof r == "string" && r.trim() && (t[e] = r.trim());
+		e in g && typeof r == "string" && r.trim() && (t[e] = r.trim());
 	}
 	return t;
 }
-function w(e) {
+function y(e) {
 	if (!e || /[;{}]/.test(e)) return {};
 	let t = (t, n) => `color-mix(in srgb, ${e} ${t}%, ${n})`;
 	return {
@@ -166,26 +141,26 @@ function w(e) {
 		"separator-color": t(35, "var(--war-color-text-muted)")
 	};
 }
-function T(e) {
+function b(e) {
 	try {
 		let t = JSON.parse(e);
 		return !t || typeof t != "object" || t.themeVersion !== 1 ? void 0 : {
 			themeVersion: 1,
 			theme: typeof t.theme == "string" ? t.theme : "auto",
-			tokens: C(t.tokens)
+			tokens: v(t.tokens)
 		};
 	} catch {
 		return;
 	}
 }
-var E = /[֐-ࣿיִ-﷿ﹰ-ﻼ]/, D = /[A-Za-zÀ-ɏͰ-ϿЀ-ӿ]/;
-function O(e) {
+var x = /[֐-ࣿיִ-﷿ﹰ-ﻼ]/, S = /[A-Za-zÀ-ɏͰ-ϿЀ-ӿ]/;
+function C(e) {
 	for (let t of e) {
-		if (E.test(t)) return "rtl";
-		if (D.test(t)) return "ltr";
+		if (x.test(t)) return "rtl";
+		if (S.test(t)) return "ltr";
 	}
 }
-var k = {
+var w = {
 	">": "<",
 	"<": ">",
 	"›": "‹",
@@ -199,10 +174,10 @@ var k = {
 	"▶": "◀",
 	"◀": "▶"
 };
-function A(e, t) {
-	return t ? k[e] ?? e : e;
+function T(e, t) {
+	return t ? w[e] ?? e : e;
 }
-function j(e, t, n) {
+function E(e, t, n) {
 	if (!e) return;
 	let r = t.split("-")[0] ?? t;
 	for (let i of [
@@ -211,14 +186,14 @@ function j(e, t, n) {
 		...n
 	]) if (i && i in e) return e[i];
 }
-function M(e, t, n) {
+function D(e, t, n) {
 	let r = e;
 	if (t) try {
 		r = decodeURIComponent(r);
 	} catch {}
 	return r = r.replace(/[-_]+/g, " ").trim(), n ? r.replace(/\p{L}[\p{L}\p{M}'’]*/gu, (e) => e.charAt(0).toLocaleUpperCase() + e.slice(1)) : r;
 }
-function N(e, t, n, r) {
+function O(e, t, n, r) {
 	if (!r && !n) return e;
 	let i;
 	try {
@@ -231,7 +206,7 @@ function N(e, t, n, r) {
 	}
 	return [...e].sort((e, t) => i.compare(e.label, t.label));
 }
-function P(e, t, n) {
+function k(e, t, n) {
 	if (!n || typeof e != "number") return String(e);
 	try {
 		return new Intl.NumberFormat(t || void 0, { numberingSystem: n }).format(e);
@@ -239,7 +214,7 @@ function P(e, t, n) {
 		return String(e);
 	}
 }
-function F(e, t, n) {
+function A(e, t, n) {
 	let r = e;
 	return r = r.replace(/\{(\w+),\s*plural,\s*((?:\w+\s*\{[^{}]*\}\s*)+)\}/g, (e, r, i) => {
 		let a = Number(t[r] ?? 0), o = /* @__PURE__ */ new Map();
@@ -251,7 +226,7 @@ function F(e, t, n) {
 		return (o.get(`=${a}`) ?? o.get(s) ?? o.get("other") ?? "").replaceAll("#", String(a));
 	}), r.replace(/\{(\w+)\}/g, (e, n) => n in t ? String(t[n]) : e);
 }
-function I(e, t) {
+function j(e, t) {
 	let n = (t.split(/[?#]/)[0] ?? "").split("/").filter(Boolean), r = [], i = e.find((e) => e.path === "/");
 	i && r.push({
 		label: i.label,
@@ -269,21 +244,21 @@ function I(e, t) {
 	let o = r.at(-1);
 	return o && (delete o.href, o.current = !0), r;
 }
-var L = {
+var M = {
 	"&": "&amp;",
 	"<": "&lt;",
 	">": "&gt;",
 	"\"": "&quot;",
 	"'": "&#39;"
-}, R = (e) => e.replace(/[&<>"']/g, (e) => L[e] ?? e);
-function z(e, t = "Breadcrumb") {
+}, N = (e) => e.replace(/[&<>"']/g, (e) => M[e] ?? e);
+function P(e, t = "Breadcrumb") {
 	let n = e.map((t, n) => {
 		let r = n === e.length - 1;
-		return `<li>${t.href && !r ? `<a href="${R(t.href)}">${R(t.label)}</a>` : `<span aria-current="page">${R(t.label)}</span>`}</li>`;
+		return `<li>${t.href && !r ? `<a href="${N(t.href)}">${N(t.label)}</a>` : `<span aria-current="page">${N(t.label)}</span>`}</li>`;
 	}).join("");
-	return `<nav aria-label="${R(t)}"><ol>${n}</ol></nav>`;
+	return `<nav aria-label="${N(t)}"><ol>${n}</ol></nav>`;
 }
-function B(e) {
+function F(e) {
 	return Array.from(e.querySelectorAll("li")).map((e) => {
 		let t = e.querySelector("a"), n = t?.getAttribute("href") ?? void 0;
 		return {
@@ -292,4 +267,29 @@ function B(e) {
 		};
 	});
 }
-export { o as S, y as _, O as a, i as b, w as c, T as d, M as f, b as g, z as h, C as i, j as l, N as m, S as n, F as o, I as p, B as r, P as s, x as t, A as u, g as v, n as x, r as y };
+// packages/components/dist/components/breadcrumb/breadcrumb-menu.js
+function I(t, n) {
+	let r = n ? t.toLowerCase().indexOf(n.toLowerCase()) : -1;
+	return r < 0 ? t : e`${t.slice(0, r)}<mark>${t.slice(r, r + n.length)}</mark>${t.slice(r + n.length)}`;
+}
+function L(e, t) {
+	let n = t.trim().toLowerCase();
+	return n ? e.filter((e) => e.label.toLowerCase().includes(n)) : [...e];
+}
+function R(e, t, n) {
+	return t === "markdown" ? e.map((e) => e.href ? `[${e.label}](${e.href})` : e.label).join(` ${n} `) : t === "url" ? e.map((e) => e.href ?? "").filter(Boolean).at(-1) ?? "" : e.map((e) => e.label).join(n);
+}
+var z = [
+	["F2", "Edit path"],
+	["Alt+ArrowUp", "Go to parent"],
+	["Alt+ArrowDown", "Open menu of the focused step"],
+	["Alt+C", "Copy path"],
+	["?", "Show shortcuts"]
+];
+function B(n) {
+	return n ? e`<dl part="shortcut-help">
+        ${z.map(([t, n]) => e`<dt><kbd>${t}</kbd></dt>
+              <dd>${n}</dd>`)}
+      </dl>` : t;
+}
+export { d as S, j as _, g as a, h as b, v as c, k as d, y as f, D as g, b as h, B as i, C as l, T as m, R as n, _ as o, E as p, I as r, F as s, L as t, A as u, O as v, m as x, P as y };
