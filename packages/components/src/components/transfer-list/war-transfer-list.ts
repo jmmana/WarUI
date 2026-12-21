@@ -55,7 +55,7 @@ import { moveKeys } from './transfer-move-keys.js';
 import { getSelectedMovable } from './transfer-commit.js';
 import { moveSelected, moveAll, cancelTransfer, moveFiltered, moveToTarget, moveToSource, reset } from './transfer-move-actions.js';
 import { setActiveTab, willUpdate, updated } from './transfer-lifecycle.js';
-import { getValidationSnapshot, getSideCount, getFormEntries, getValidationErrors, getErrors, setCustomValidity, checkValidity, reportValidity, validate } from './transfer-validation.js';
+import { getValidationSnapshot, getSideCount, getFormEntries, getValidationErrors, getErrors, setCustomValidity, reportValidity, validate } from './transfer-validation.js';
 import { syncShownErrors, renderErrors } from './transfer-validation-run.js';
 import { markAsTouched, markAsPristine, markSubmitted } from './transfer-form-state.js';
 import { undo, redo, beginTransaction, commitTransaction, transaction, getHistory, clearHistory, renderHistory } from './transfer-history-actions.js';
@@ -506,7 +506,9 @@ export class WarTransferList extends TransferDataLoadingProps {
     return setCustomValidity(getWarTransferListHost(this), message);
   }
   checkValidity(): boolean {
-    return checkValidity(getWarTransferListHost(this));
+    const ok = this.validity.valid;
+    if (!ok) this.dispatchEvent(new Event('invalid', { cancelable: true }));
+    return ok;
   }
   reportValidity(): boolean {
     return reportValidity(getWarTransferListHost(this));

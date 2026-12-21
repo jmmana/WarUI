@@ -89,14 +89,8 @@ export function setCustomValidity(host: WarTransferListHost, message: string): v
     host.requestUpdate();
   }
 
-export function checkValidity(host: WarTransferListHost): boolean {
-    const ok = host.validity.valid;
-    if (!ok) host.dispatchEvent(new Event('invalid', { cancelable: true }));
-    return ok;
-  }
-
 export function reportValidity(host: WarTransferListHost): boolean {
-    const ok = checkValidity(host);
+    const ok = host.checkValidity();
     host.shown = getValidationErrors(host);
     host.touchedInternal = true;
     host.requestUpdate();
