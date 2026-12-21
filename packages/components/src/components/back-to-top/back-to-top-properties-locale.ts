@@ -30,7 +30,6 @@ export abstract class BackToTopPropertiesLocale extends BackToTopPropertiesAppea
     resizeMode: { attribute: 'resize-mode', reflect: true },
     minSize: { type: Number, attribute: 'min-size' },
     fixedLocale: { attribute: 'fixed-locale', reflect: true },
-    diagnosticsEnabled: { type: Boolean, attribute: 'diagnostics-enabled' },
     clock: { attribute: false },
     focusReturn: { attribute: false },
     lift: { state: true },
@@ -61,7 +60,6 @@ export abstract class BackToTopPropertiesLocale extends BackToTopPropertiesAppea
   declare resizeMode: 'none' | 'observe' | 'adapt';
   declare minSize: number;
   declare fixedLocale: string;
-  declare diagnosticsEnabled: boolean;
   declare clock: WarBackToTopClock | undefined;
   declare focusReturn: HTMLElement | undefined;
   declare private isTooltipOpen: boolean;
@@ -89,7 +87,6 @@ export abstract class BackToTopPropertiesLocale extends BackToTopPropertiesAppea
     this.resizeMode = 'none';
     this.minSize = 0;
     this.fixedLocale = '';
-    this.diagnosticsEnabled = false;
     this.lift = 0;
     this.ratio = 0;
     this.announcement = '';

@@ -19,7 +19,6 @@ public partial class WarBackToTop : IAsyncDisposable
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
     [Parameter] public bool? DiagnosticsEnabled { get; set; }
-    [Parameter] public bool? DiagnosticsEnabled { get; set; }
     [Parameter] public double? LineHeight { get; set; }
     [Parameter] public string? Theme { get; set; }
     [Parameter] public string? Density { get; set; }
@@ -144,7 +143,6 @@ public partial class WarBackToTop : IAsyncDisposable
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["diagnostics-enabled"] = DiagnosticsEnabled,
-        ["diagnostics-enabled"] = DiagnosticsEnabled,
         ["line-height"] = LineHeight,
         ["theme"] = Theme,
         ["density"] = Density,
@@ -260,7 +258,6 @@ public partial class WarBackToTop : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["diagnosticsEnabled"] = DiagnosticsEnabled,
             ["diagnosticsEnabled"] = DiagnosticsEnabled,
             ["lineHeight"] = LineHeight,
             ["theme"] = Theme,

@@ -14,7 +14,6 @@ import {
 
 type NativeElement = HTMLElement & {
   diagnosticsEnabled?: boolean;
-  diagnosticsEnabled?: boolean;
   lineHeight?: number;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
   density?: 'compact' | 'comfortable' | 'spacious';
@@ -289,7 +288,6 @@ export interface WarBackToTopProps extends Omit<
   | 'tooltipContent'
   | 'emptyContent'
 > {
-  diagnosticsEnabled?: boolean;
   diagnosticsEnabled?: boolean;
   lineHeight?: number;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
@@ -667,8 +665,6 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (diagnosticsEnabled !== undefined)
-        node.diagnosticsEnabled = diagnosticsEnabled;
       if (diagnosticsEnabled !== undefined)
         node.diagnosticsEnabled = diagnosticsEnabled;
       if (lineHeight !== undefined) node.lineHeight = lineHeight;

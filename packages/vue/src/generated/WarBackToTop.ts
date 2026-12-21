@@ -10,7 +10,6 @@ import {
 
 type NativeElement = HTMLElement & {
   diagnosticsEnabled?: boolean;
-  diagnosticsEnabled?: boolean;
   lineHeight?: number;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
   density?: 'compact' | 'comfortable' | 'spacious';
@@ -166,7 +165,6 @@ export const WarBackToTop = defineComponent({
   name: 'WarBackToTop',
   inheritAttrs: false,
   props: {
-    diagnosticsEnabled: { type: Boolean, default: undefined },
     diagnosticsEnabled: { type: Boolean, default: undefined },
     lineHeight: Number,
     theme: {
@@ -473,8 +471,6 @@ export const WarBackToTop = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.diagnosticsEnabled !== undefined)
-          node.diagnosticsEnabled = props.diagnosticsEnabled;
         if (props.diagnosticsEnabled !== undefined)
           node.diagnosticsEnabled = props.diagnosticsEnabled;
         if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;

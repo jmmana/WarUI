@@ -12,7 +12,6 @@ import type { WarBackToTopClock } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   diagnosticsEnabled?: boolean;
-  diagnosticsEnabled?: boolean;
   lineHeight?: number;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
   density?: 'compact' | 'comfortable' | 'spacious';
@@ -192,7 +191,6 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarBackToTop {
-  readonly diagnosticsEnabled = input<boolean>();
   readonly diagnosticsEnabled = input<boolean>();
   readonly lineHeight = input<number>();
   readonly theme = input<'light' | 'dark' | 'auto' | 'high-contrast'>();
@@ -443,9 +441,6 @@ export class WarBackToTop {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const diagnosticsEnabled = this.diagnosticsEnabled();
-      if (diagnosticsEnabled !== undefined)
-        control.diagnosticsEnabled = diagnosticsEnabled;
       const diagnosticsEnabled = this.diagnosticsEnabled();
       if (diagnosticsEnabled !== undefined)
         control.diagnosticsEnabled = diagnosticsEnabled;

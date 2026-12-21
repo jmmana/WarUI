@@ -233,6 +233,7 @@ export class WarBackToTop extends BackToTopPropertiesLocale {
     featureStates: { state: true },
     invalidValue: { state: true },
     pausedState: { state: true },
+    diagnosticsEnabled: { type: Boolean, attribute: 'diagnostics-enabled' },
   };
 
   static override styles: CSSResultGroup = [
@@ -251,6 +252,7 @@ export class WarBackToTop extends BackToTopPropertiesLocale {
 
   constructor() {
     super();
+    this.diagnosticsEnabled = false;
     this.exporting = false;
     this.errorInfo = undefined;
     this.partsReady = true;

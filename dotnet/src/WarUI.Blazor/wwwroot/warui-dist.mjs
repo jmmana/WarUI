@@ -49905,10 +49905,6 @@ var WFe = class extends u {
 			attribute: "fixed-locale",
 			reflect: !0
 		},
-		diagnosticsEnabled: {
-			type: Boolean,
-			attribute: "diagnostics-enabled"
-		},
 		clock: { attribute: !1 },
 		focusReturn: { attribute: !1 },
 		lift: { state: !0 },
@@ -49918,7 +49914,7 @@ var WFe = class extends u {
 		isConfirming: { state: !0 }
 	};
 	constructor() {
-		super(), this.lineHeight = 0, this.changeSummary = "", this.theme = "auto", this.density = "comfortable", this.colorScale = "accessible", this.nonce = "", this.renderBudget = 16, this.maxPoints = 0, this.sampling = "cap", this.windowOffset = 0, this.animated = !0, this.lazyParts = !1, this.lazy = !0, this.emptyMessage = "", this.invalid = !1, this.invalidMessage = "", this.partial = !1, this.resizeMode = "none", this.minSize = 0, this.fixedLocale = "", this.diagnosticsEnabled = !1, this.lift = 0, this.ratio = 0, this.announcement = "", this.isTooltipOpen = !1, this.isConfirming = !1;
+		super(), this.lineHeight = 0, this.changeSummary = "", this.theme = "auto", this.density = "comfortable", this.colorScale = "accessible", this.nonce = "", this.renderBudget = 16, this.maxPoints = 0, this.sampling = "cap", this.windowOffset = 0, this.animated = !0, this.lazyParts = !1, this.lazy = !0, this.emptyMessage = "", this.invalid = !1, this.invalidMessage = "", this.partial = !1, this.resizeMode = "none", this.minSize = 0, this.fixedLocale = "", this.lift = 0, this.ratio = 0, this.announcement = "", this.isTooltipOpen = !1, this.isConfirming = !1;
 	}
 };
 // packages/components/dist/components/back-to-top/war-back-to-top.js
@@ -49961,7 +49957,11 @@ var $m = class extends nIe {
 		compact: { state: !0 },
 		featureStates: { state: !0 },
 		invalidValue: { state: !0 },
-		pausedState: { state: !0 }
+		pausedState: { state: !0 },
+		diagnosticsEnabled: {
+			type: Boolean,
+			attribute: "diagnostics-enabled"
+		}
 	};
 	static styles = [
 		u.styles,
@@ -49970,7 +49970,7 @@ var $m = class extends nIe {
 		GPe
 	];
 	constructor() {
-		super(), this.exporting = !1, this.errorInfo = void 0, this.partsReady = !0, this.compact = !1, this.featureStates = {}, this.invalidValue = !1, this.pausedState = !1;
+		super(), this.diagnosticsEnabled = !1, this.exporting = !1, this.errorInfo = void 0, this.partsReady = !0, this.compact = !1, this.featureStates = {}, this.invalidValue = !1, this.pausedState = !1;
 	}
 };
 m("back-to-top", $m);
