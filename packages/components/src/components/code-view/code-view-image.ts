@@ -39,6 +39,39 @@ export interface ImageLine {
   tokens: readonly Token[];
 }
 
+/** Draws one code line (optional number plus coloured token runs) at the given y. */
+function drawImageLine(
+  ctx: Ctx2D,
+  line: ImageLine,
+  theme: ImageTheme,
+  y: number,
+  startX: number,
+  cw: number,
+  number: string,
+  pad: number,
+): void {
+  if (number) {
+    ctx.fillStyle = theme.lineNumber;
+    ctx.fillText(number, pad, y);
+  }
+  let x = startX;
+  let at = 0;
+  const draw = (end: number, color: string): void => {
+    if (end <= at) return;
+    const part = line.text.slice(at, end).replace(/\t/g, '    ');
+    ctx.fillStyle = color;
+    ctx.fillText(part, x, y);
+    x += part.length * cw;
+    at = end;
+  };
+  for (const t of line.tokens) {
+    if (t.start >= line.text.length) break;
+    draw(t.start, theme.text);
+    draw(Math.min(t.end, line.text.length), theme.categories[t.category] ?? theme.text);
+  }
+  draw(line.text.length, theme.text);
+}
+
 /** Draws lines of code; returns the size of the drawing in CSS pixels. Pure with respect to the DOM. */
 export function drawCodeImage(
   ctx: Ctx2D,
@@ -68,29 +101,7 @@ export function drawCodeImage(
   }
   ctx.textBaseline = 'top';
   ctx.font = `${fontSize}px ${options.fontFamily ?? 'monospace'}`;
-  shown.forEach((line, i) => {
-    const y = pad + i * lh;
-    if (options.lineNumbers) {
-      ctx.fillStyle = theme.lineNumber;
-      ctx.fillText(String(first + i), pad, y);
-    }
-    let x = pad + gutter;
-    let at = 0;
-    const draw = (end: number, color: string): void => {
-      if (end <= at) return;
-      const part = line.text.slice(at, end).replace(/\t/g, '    ');
-      ctx.fillStyle = color;
-      ctx.fillText(part, x, y);
-      x += part.length * cw;
-      at = end;
-    };
-    for (const t of line.tokens) {
-      if (t.start >= line.text.length) break;
-      draw(t.start, theme.text);
-      draw(Math.min(t.end, line.text.length), theme.categories[t.category] ?? theme.text);
-    }
-    draw(line.text.length, theme.text);
-  });
+  shown.forEach((line, i) => drawImageLine(ctx, line, theme, pad + i * lh, pad + gutter, cw, options.lineNumbers ? String(first + i) : '', pad));
   return { width, height };
 }
 

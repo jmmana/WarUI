@@ -1,7 +1,8 @@
 import type { CodeViewHost } from './code-view-host.js';
 import type { Seg } from './code-view-types.js';
 import type { CodeDiagnostic } from '@warlockcode/warui-core/code-view';
-import { type TemplateResult, html, nothing } from 'lit';
+import { type TemplateResult, html } from 'lit';
+import { renderTokenSpan } from './code-view-token-span.js';
 import { computeElidedLines } from './code-view-fold.js';
 import { formatCodeView } from './code-view-messages.js';
 import { getBrackets, getTokensFor } from './code-view-tokens.js';
@@ -245,35 +246,7 @@ export function renderSeg(host: CodeViewHost, s: Seg): SegmentView {
     (s.cat === 'string' || s.cat === 'comment') && rtlChars.test(s.text)
       ? html`<bdi>${body}</bdi>`
       : body;
-  const schema = s.mods?.find((m) => m === 'known' || m === 'unknown');
-  let out: SegmentView;
-  if (s.diag)
-    out = html`<span
-      class=${`t-${s.cat} d d-${s.diag.severity}`}
-      part=${`token token-${s.cat} squiggle`}
-      data-s=${s.start}
-      title=${`${s.diag.message}${s.diag.code || s.diag.source ? ` (${[s.diag.code, s.diag.source].filter(Boolean).join(', ')})` : ''}`}
-      >${shown}</span
-    >`;
-  else if (s.cat === 'text') out = shown;
-  else if (s.br)
-    out = html`<span
-      class=${`t-${s.cat} br br-${s.br.depth % 4}${s.br.invalid ? ' br-invalid' : ''}`}
-      part=${`token token-${s.cat} bracket`}
-      data-s=${s.start}
-      data-br=${s.br.id}
-      ?data-br-active=${host._brActive === s.br.id}
-      >${shown}</span
-    >`;
-  else
-    out = html`<span
-      class=${`t-${s.cat}`}
-      part=${`token token-${s.cat}`}
-      data-s=${s.start}
-      data-m=${schema ?? nothing}
-      data-mods=${host.inspect && s.mods?.length ? s.mods.join(' ') : nothing}
-      >${shown}</span
-    >`;
+  let out = renderTokenSpan(host, s, shown);
   if (s.ann)
     out = html`<span
       class=${`ann ann-${s.ann.kind}`}
