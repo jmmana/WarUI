@@ -20,7 +20,7 @@ describe('lazy signature-pad parts', () => {
     expect(part(await mountLazy({ onboarding: true }), 'hint')).not.toBeNull();
   });
   it('renders the consent checkbox', async () => {
-    expect(part(await mountLazy({ consent: true }), 'consent')).not.toBeNull();
+    expect(part(await mountLazy({ consent: 'I agree to sign' }), 'consent')).not.toBeNull();
   });
   it('renders the review buttons once there is a stroke', async () => {
     const pad = await mountLazy({ review: true });
