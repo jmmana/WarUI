@@ -159,6 +159,7 @@ export class ProgressBaseValueProperties extends ProgressBaseLifecycle {
 
   declare textPosition: 'outside' | 'inside';
 
+  /** Sets the default values of the value properties. @exception default-path */
   constructor() {
     super();
     this.value = 0;

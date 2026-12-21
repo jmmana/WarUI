@@ -13,6 +13,7 @@ export abstract class PasswordInputBaseEditing extends PasswordInputBaseForm {
   }
 
 
+  /** Clears the last-character preview and its timer. @exception default-path */
   private resetPreview(): void {
     const host = getPasswordInputHost(this);
     clearTimeout(host.characterTimer);
@@ -20,6 +21,7 @@ export abstract class PasswordInputBaseEditing extends PasswordInputBaseForm {
   }
 
 
+  /** Handles input events by updating the value and the preview. @exception default-path */
   private readonly handleInput = (event: InputEvent): void => {
     const host = getPasswordInputHost(this);
     if (host.blocked) return;
@@ -164,6 +166,7 @@ export abstract class PasswordInputBaseEditing extends PasswordInputBaseForm {
   }
 
 
+  /** Keeps the mask scroll position in step with the input. @exception default-path */
   private readonly syncMaskScroll = (): void => {
     const input = this.renderRoot.querySelector('input');
     const mask = this.renderRoot.querySelector<HTMLElement>('.mask');

@@ -1,5 +1,6 @@
 import { type WarRatingDensity } from './rating-types.js';
 
+/** Returns the parent of a node, crossing shadow roots to the host. @exception default-path */
 export function parentOf(node: Node): Node | null {
   const root = node as Partial<ShadowRoot>;
   return node.parentNode ?? root.host ?? null;

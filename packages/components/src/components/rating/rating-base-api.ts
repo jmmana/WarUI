@@ -55,12 +55,14 @@ export abstract class RatingBaseApi extends RatingBaseIcon {
   }
 
 
+  /** Returns the normalized maximum of the scale. @exception default-path */
   private get scale(): number {
     const host = getRatingHost(this);
     return normalizeMax(host.max);
   }
 
 
+  /** Tells whether the rating accepts user input. @exception default-path */
   private get interactive(): boolean {
     const host = getRatingHost(this);
     return !host.disabled && !host.readonly;
