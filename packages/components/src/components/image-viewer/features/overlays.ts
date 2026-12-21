@@ -10,6 +10,8 @@ import type {
   WarImageViewerItem,
 } from '../war-image-viewer.js';
 import type { ImageViewerInternals } from './internals.js';
+import type { ImageViewerHost } from '../image-viewer-host.js';
+import { renderButton } from './stage.js';
 
 const internal = (host: WarImageViewer) =>
   host as unknown as ImageViewerInternals;
@@ -90,7 +92,9 @@ function renderContextMenu(host: WarImageViewer) {
         @pointerdown=${(e: Event) => e.stopPropagation()}
         @click=${() => self.setMenu(null)}
       >
-        ${['rotate', 'flip', 'download', 'share'].map((n) => self.button(n))}
+        ${['rotate', 'flip', 'download', 'share'].map((n) =>
+          renderButton(host as unknown as ImageViewerHost, n),
+        )}
       </div>`
     : nothing;
 }

@@ -5,7 +5,7 @@ import type { WarImageViewerItem } from '../image-viewer-types.js';
 import type { ImageViewerHost } from '../image-viewer-host.js';
 
 /** Renders one toolbar button, or the slot of a custom tool. */
-function renderButton(host: ImageViewerHost, name: string) {
+export function renderButton(host: ImageViewerHost, name: string) {
   const actions: Record<string, [string, () => unknown]> = {
     previous: ['viewerPrevious', () => host.previous()],
     next: ['viewerNext', () => host.next()],
