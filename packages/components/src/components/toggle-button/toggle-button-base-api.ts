@@ -1,5 +1,5 @@
 import type { WarToggleHistoryEntry } from './toggle-button-types.js';
-import { pickToggleLocale, toggleConfigValue } from './toggle-button-config.js';
+import { resolveToggleLocale, toggleConfigValue } from './toggle-button-config.js';
 import { getToggleButtonHost } from './toggle-button-host.js';
 import { WarToggleButtonBaseState } from './toggle-button-base-state.js';
 
@@ -11,7 +11,7 @@ export abstract class WarToggleButtonBaseApi extends WarToggleButtonBaseState {
    */
   get effectiveLocale(): string {
     const host = getToggleButtonHost(this);
-    return pickToggleLocale(
+    return resolveToggleLocale(
       this.locale,
       toggleConfigValue(this, 'locale'),
       host.localizer.locale,

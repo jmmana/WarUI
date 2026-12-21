@@ -6,7 +6,7 @@ import { subscribeRatingConfig } from './rating-config.js';
 import { WarElement } from '../../base/war-element.js';
 import { registerLocale, subscribeLocales } from './rating-locale.js';
 import { watchTheme } from '../spinner/spinner-theme.js';
-import { normalizeValue } from './rating-normalize.js';
+import { resolveValue } from './rating-normalize.js';
 import { en as ratingEnglish } from '@warlockcode/warui-core/i18n/messages/rating';
 import { registerMessages } from '../../base/messages.js';
 import { ratingStyles } from './rating-styles.js';
@@ -156,7 +156,7 @@ export class WarRating extends RatingBaseValueProperties {
     const unset = this.value == null;
     if (unset || (changed.has('defaultValue') && host.fromDefault)) {
       host.fromDefault = true;
-      host.derived = normalizeValue(
+      host.derived = resolveValue(
         this.defaultValue,
         host.scale,
         this.allowHalf,

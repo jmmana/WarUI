@@ -1,4 +1,4 @@
-import { booleanAttribute, defaultOnAttribute } from './rating-normalize.js';
+import { parseBooleanAttribute, parseDefaultOnAttribute } from './rating-normalize.js';
 import type { PropertyDeclarations } from 'lit';
 import { RatingBaseLookProperties } from './rating-base-look-properties.js';
 
@@ -13,12 +13,12 @@ export abstract class RatingBaseValueProperties extends RatingBaseLookProperties
 
     allowHalf: {
       attribute: 'allow-half',
-      converter: booleanAttribute,
+      converter: parseBooleanAttribute,
     },
 
     allowClear: {
       attribute: 'allow-clear',
-      converter: defaultOnAttribute,
+      converter: parseDefaultOnAttribute,
     },
 
     readonly: { type: Boolean, reflect: true },

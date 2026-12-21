@@ -1,4 +1,9 @@
-import { normalizeValue, stepOf, tooltipFor, normalizeTooltips } from './rating-normalize.js';
+import {
+  resolveValue as normalizeValue,
+  getStep as stepOf,
+  getTooltip as tooltipFor,
+  resolveTooltips as normalizeTooltips,
+} from './rating-normalize.js';
 import { keyboardSteps } from './rating-constants.js';
 import { getRatingHost } from './rating-host.js';
 import { RatingBaseApi } from './rating-base-api.js';

@@ -4,7 +4,7 @@
  * A valid BCP 47 tag, or `undefined` when the input is empty or malformed.
  * @exception sync-public-contract: called only by the public getter effectiveLocale and formatToggleCount, which are synchronous.
  */
-export function validLocale(input: unknown): string | undefined {
+export function resolveLocaleTag(input: unknown): string | undefined {
   if (typeof input !== 'string' || !input.trim()) return undefined;
   try {
     return Intl.getCanonicalLocales(input.trim())[0];
@@ -38,15 +38,15 @@ export function isWarUITestMode(): boolean {
  * Locale to use: explicit prop, configuration, then the language resolved from `lang`.
  * @exception sync-public-contract: called only by the public getter WarToggleButton.effectiveLocale, which is synchronous.
  */
-export function pickToggleLocale(
+export function resolveToggleLocale(
   explicit: unknown,
   configured: unknown,
   fromLang: string,
 ): string {
   return (
-    validLocale(explicit) ??
-    validLocale(configured) ??
-    validLocale(fromLang) ??
+    resolveLocaleTag(explicit) ??
+    resolveLocaleTag(configured) ??
+    resolveLocaleTag(fromLang) ??
     'en'
   );
 }

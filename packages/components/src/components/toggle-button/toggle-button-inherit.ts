@@ -1,7 +1,7 @@
 /** Settings a toggle button inherits from its ancestors. */
 
 /** Closest ancestor (crossing shadow roots) matching `selector`. @exception default-path */
-export function closestAcross(
+export function getClosestAcross(
   start: Element,
   selector: string,
 ): Element | null {
@@ -14,9 +14,9 @@ export function closestAcross(
 }
 
 /** Density inherited from the nearest `[density]` ancestor. @exception default-path */
-export function inheritedDensity(el: Element): string | undefined {
+export function getInheritedDensity(el: Element): string | undefined {
   const found = el.parentNode
-    ? closestAcross(el.parentElement ?? el, '[density]')
+    ? getClosestAcross(el.parentElement ?? el, '[density]')
     : null;
   const value = found?.getAttribute('density');
   return value === 'compact' || value === 'spacious' ? value : undefined;

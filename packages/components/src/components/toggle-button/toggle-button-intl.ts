@@ -1,12 +1,12 @@
 /** Localization, configuration and robustness helpers for WarToggleButton. */
 
-import { validLocale } from './toggle-button-config.js';
+import { resolveLocaleTag } from './toggle-button-config.js';
 
 export {
-  validLocale,
+  resolveLocaleTag as validLocale,
   toggleConfigValue,
   isWarUITestMode,
-  pickToggleLocale,
+  resolveToggleLocale as pickToggleLocale,
 } from './toggle-button-config.js';
 export { enumOr as normalizeToggleEnum } from '../../base/variants.js';
 
@@ -124,7 +124,7 @@ export function formatToggleCount(badge: unknown, locale: string): string {
   // eslint-disable-next-line @typescript-eslint/no-base-to-string
   const text = String(badge ?? '').trim();
   if (!/^-?\d+(\.\d+)?$/.test(text)) return text;
-  const tag = validLocale(locale) ?? 'en';
+  const tag = resolveLocaleTag(locale) ?? 'en';
   try {
     return new Intl.NumberFormat(tag).format(Number(text));
   } catch {

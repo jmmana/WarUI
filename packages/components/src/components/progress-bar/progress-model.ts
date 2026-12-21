@@ -33,7 +33,7 @@ export function progressColor(color: string | undefined, index = 0): string {
   return `var(--war-color-${name})`;
 }
 
-export { progressPercent } from './progress-percent.js';
+export { getProgressPercent as progressPercent } from './progress-percent.js';
 
 /**
  * `m:ss` or `h:mm:ss` with locale digits.

@@ -1,4 +1,4 @@
-import { normalizeValue, normalizeMax } from './rating-normalize.js';
+import { resolveValue, resolveMax } from './rating-normalize.js';
 import { getRatingHost } from './rating-host.js';
 import { RatingBaseIcon } from './rating-base-icon.js';
 
@@ -7,7 +7,7 @@ export abstract class RatingBaseApi extends RatingBaseIcon {
   /** The current rating, clamped into `0..max` and snapped to the step. @exception default-path */
   getValue(): number {
     const host = getRatingHost(this);
-    return normalizeValue(host.value, this.scale, host.allowHalf);
+    return resolveValue(host.value, this.scale, host.allowHalf);
   }
 
 
@@ -50,7 +50,7 @@ export abstract class RatingBaseApi extends RatingBaseIcon {
     const host = getRatingHost(this);
     const previousValue = this.getValue();
     host.value = null;
-    const value = normalizeValue(host.defaultValue, this.scale, host.allowHalf);
+    const value = resolveValue(host.defaultValue, this.scale, host.allowHalf);
     host.invalid = false;
     host.setHover(null);
     if (value !== previousValue) this.emit('change', { value, previousValue });
@@ -80,7 +80,7 @@ export abstract class RatingBaseApi extends RatingBaseIcon {
   /** Returns the normalized maximum of the scale. @exception default-path */
   private get scale(): number {
     const host = getRatingHost(this);
-    return normalizeMax(host.max);
+    return resolveMax(host.max);
   }
 
 

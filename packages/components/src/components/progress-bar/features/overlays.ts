@@ -104,6 +104,6 @@ export function after(host: WarProgressBar) {
 }
 
 /** Resolves the fill colour name of the host to a theme token. */
-export function fillColor(color: string): string {
+export function resolveFillColor(color: string): string {
   return progressColor(color);
 }

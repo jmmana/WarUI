@@ -1,7 +1,7 @@
 import type { PropertyValues } from 'lit';
 import { enumOr, WAR_SIZES, WAR_TONES, WAR_APPEARANCES, WAR_SHAPES } from '../../base/variants.js';
 import { TOGGLE_THEMES, TOGGLE_VARIANTS, TOGGLE_COLORS, TOGGLE_ALIGNS } from './toggle-button-visual-styles.js';
-import { inheritedDensity } from './toggle-button-inherit.js';
+import { getInheritedDensity } from './toggle-button-inherit.js';
 import { getToggleButtonHost } from './toggle-button-host.js';
 import { WarToggleButtonBaseCommit } from './toggle-button-base-commit.js';
 
@@ -39,7 +39,7 @@ export abstract class WarToggleButtonBaseLifecycle extends WarToggleButtonBaseCo
       this.color = enumOr(this.color, TOGGLE_COLORS, undefined);
     if (changed.has('align') && this.align !== undefined)
       this.align = enumOr(this.align, TOGGLE_ALIGNS, undefined);
-    const density = this.density ?? inheritedDensity(this);
+    const density = this.density ?? getInheritedDensity(this);
     if (density) this.setAttribute('data-density', density);
     else this.removeAttribute('data-density');
     if (changed.has('shape') && this.shape !== undefined)
@@ -50,7 +50,7 @@ export abstract class WarToggleButtonBaseLifecycle extends WarToggleButtonBaseCo
     const host = getToggleButtonHost(this);
     host.syncFlags();
     host.syncForm();
-    host.announceState();
+    host.emitStateAnnouncement();
     host.warnUnlabelled();
     const base = this.renderRoot.querySelector<HTMLElement>('[part~=base]');
     if (host.refocus && base && this.shadowRoot?.activeElement !== base)

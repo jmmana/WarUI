@@ -34,7 +34,7 @@ export function renderTrack(host: ProgressBarHost) {
               ...(host.indeterminate
                 ? {}
                 : { 'inline-size': `${ratio * 100}%` }),
-              ...(fill ? { 'background-color': host.feature<typeof Overlays>('overlays')?.fillColor(fill) } : {}),
+              ...(fill ? { 'background-color': host.feature<typeof Overlays>('overlays')?.resolveFillColor(fill) } : {}),
             })}
           ></span>`
     }

@@ -29,7 +29,7 @@ const tonesOf: Record<string, string> = {
 };
 
 /** Builds the CSS custom-property declarations for a tone and variant. @exception default-path */
-function vars(tone: string, variant: string): string {
+function getToneDeclarations(tone: string, variant: string): string {
   const c = (n: string) => `var(--war-color-${n})`;
   const set = (f: string, t: string, s: string) =>
     `--war-toggle-button-fill: ${f}; --war-toggle-button-text: ${t}; --war-toggle-button-stroke: ${s};`;
@@ -100,18 +100,18 @@ const VISUAL_STATE_STYLES = `
 `;
 
 /** Variant, colour preset, theme, layout, print and state styles. @exception default-path */
-export function visualStyles(): CSSResult {
+export function getVisualStyles(): CSSResult {
   const rules: string[] = [];
   for (const variant of TOGGLE_VARIANTS)
-    rules.push(`:host([variant='${variant}']) { ${vars('primary', variant)} }`);
+    rules.push(`:host([variant='${variant}']) { ${getToneDeclarations('primary', variant)} }`);
   for (const color of TOGGLE_COLORS)
     rules.push(
-      `:host([color='${color}']) { ${vars(tonesOf[color] ?? 'neutral', 'filled')} }`,
+      `:host([color='${color}']) { ${getToneDeclarations(tonesOf[color] ?? 'neutral', 'filled')} }`,
     );
   for (const color of TOGGLE_COLORS)
     for (const variant of TOGGLE_VARIANTS)
       rules.push(
-        `:host([color='${color}'][variant='${variant}']) { ${vars(tonesOf[color] ?? 'neutral', variant)} }`,
+        `:host([color='${color}'][variant='${variant}']) { ${getToneDeclarations(tonesOf[color] ?? 'neutral', variant)} }`,
       );
   rules.push(VISUAL_STATE_STYLES);
   return unsafeCSS(rules.join('\n'));

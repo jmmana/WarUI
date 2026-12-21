@@ -103,7 +103,7 @@ if (
   globalThis.customElements.define('war-ui-config', WarUIConfigElement);
 
 /** Merges the `<war-ui-config>` ancestors of `host`, the nearest one winning key by key. @exception default-path */
-export function ratingProviderValues(host: Element): WarRatingProviderValues {
+export function getRatingProviderValues(host: Element): WarRatingProviderValues {
   const found: Element[] = [];
   let node: Node | null = host;
   while (node) {
@@ -127,3 +127,5 @@ export function ratingProviderValues(host: Element): WarRatingProviderValues {
   }
   return { ...merged, i18n };
 }
+
+export { getRatingProviderValues as ratingProviderValues };

@@ -2,7 +2,7 @@
  * Percentage that never reads 100 before completion nor 0 once started.
  * @exception default-path
  */
-export function progressPercent(
+export function getProgressPercent(
   ratio: number,
   precision = 0,
   mode: 'floor' | 'round' | 'ceil' = 'floor',
