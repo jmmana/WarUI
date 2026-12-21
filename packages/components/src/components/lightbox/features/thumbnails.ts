@@ -53,6 +53,7 @@ export const styles = css`
   }
 `;
 
+/** Renders the thumbnail strip. */
 export function render(host: WarLightbox, side: boolean) {
   const self = internal(host);
   const total = self.slides.length;

@@ -88,7 +88,7 @@ export const resolveUrlEscapes = (u: string): string =>
 
 // prettier-ignore
 /** Finds the nearest delimiter before `ci` that can open the emphasis closed by `closer`, or -1. */
-function findOpener(live: Delim[], ci: number, closer: Delim): number {
+function getOpener(live: Delim[], ci: number, closer: Delim): number {
   let oi = ci - 1;
   for (; oi >= 0; oi--) {
     const o = live[oi]!;
@@ -116,7 +116,7 @@ export function resolveEmphasis(nodes: MdInline[], delims: Delim[]): MdInline[] 
     const closer = live[ci]!;
     if (!closer.close) continue;
     while (closer.count > 0) {
-      const oi = findOpener(live, ci, closer);
+      const oi = getOpener(live, ci, closer);
       if (oi < 0) break;
       const opener = live[oi]!;
       const use =

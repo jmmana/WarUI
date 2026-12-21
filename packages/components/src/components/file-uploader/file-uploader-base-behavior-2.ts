@@ -1,11 +1,11 @@
-import { addFiles } from './file-uploader-add.js';
+import { handleFilesAdd } from './file-uploader-add.js';
 import { browse } from './file-uploader-interaction.js';
 import { getFileUploaderHost } from './file-uploader-host.js';
 import { type WarFileUploaderReject, type WarFileUploaderItem } from './file-uploader-types.js';
 import { willUpdate, announceChange } from './file-uploader-lifecycle.js';
 import { uploads, pump, startPending, start, uploadAll, pause, resume, cancel } from './file-uploader-queue-control.js';
-import { resumeStorageKey, run } from './file-uploader-runner.js';
-import { limitFor, asyncChecks } from './file-uploader-validation.js';
+import { resumeStorageKey, handleUploadRun } from './file-uploader-runner.js';
+import { limitFor, getAsyncChecks } from './file-uploader-validation.js';
 import { addFromUrl, replace, summaryData, selection, sort, moveUp, moveDown, move } from './file-uploader-items.js';
 import { type QueueSummary, type SortKey } from './queue.js';
 import { FileUploaderBaseBehavior1 } from './file-uploader-base-behavior-1.js';
@@ -17,7 +17,7 @@ export class FileUploaderBaseBehavior2 extends FileUploaderBaseBehavior1 {
 
   /** Validates and adds files, as the picker and the drop zone do. */
   addFiles(files: readonly File[], group?: string): void {
-    addFiles(getFileUploaderHost(this), files, group);
+    handleFilesAdd(getFileUploaderHost(this), files, group);
   }
 
   override willUpdate(changed: Map<string, unknown>): void { willUpdate(getFileUploaderHost(this), changed); }
@@ -47,12 +47,12 @@ export class FileUploaderBaseBehavior2 extends FileUploaderBaseBehavior1 {
 
   protected resumeStorageKey(item: WarFileUploaderItem): string { return resumeStorageKey(getFileUploaderHost(this), item); }
 
-  protected async run(id: string): Promise<void> { return run(getFileUploaderHost(this), id); }
+  protected async run(id: string): Promise<void> { return handleUploadRun(getFileUploaderHost(this), id); }
 
   protected limitFor(file: File): number { return limitFor(getFileUploaderHost(this), file); }
 
   /** Asynchronous checks; undefined when the file needs none. */
-  protected asyncChecks(file: File,): Promise<Omit<WarFileUploaderReject, 'file'> | undefined> | undefined { return asyncChecks(getFileUploaderHost(this), file); }
+  protected asyncChecks(file: File,): Promise<Omit<WarFileUploaderReject, 'file'> | undefined> | undefined { return getAsyncChecks(getFileUploaderHost(this), file); }
 
   /** Fetches a file from a URL and adds it. */
   async addFromUrl(url: string): Promise<void> { return addFromUrl(getFileUploaderHost(this), url); }

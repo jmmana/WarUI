@@ -5,7 +5,7 @@ import {
   resolvePreset,
   resolveStyles,
   resolveCopy,
-  testIdOf,
+  getTestId,
 } from './empty-state-render-view.js';
 import type { EmptyStateHost } from './empty-state-host.js';
 
@@ -44,7 +44,7 @@ lang=${host.activeLocale}
 dir=${host.messageDirection}
 part="base"
 class=${host.compact ? 'compact' : nothing}
-data-testid=${testIdOf(host, 'base')}
+data-testid=${getTestId(host, 'base')}
 role="region"
 tabindex="-1"
 aria-describedby="text-alternative"
@@ -62,7 +62,7 @@ ${
 class="message"
 role="status"
 aria-live="off"
-data-testid=${testIdOf(host, 'status')}
+data-testid=${getTestId(host, 'status')}
 >
 ${loadingTitle} ${text(preset.customMessage?.description)}
 </p>

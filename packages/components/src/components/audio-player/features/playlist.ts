@@ -49,6 +49,7 @@ aria-label="Favorite"
 </li>`;
 }
 
+/** Renders the playlist queue. */
 export function render(host: WarAudioPlayer) {
   if (host.playlist.length <= 1) return nothing;
   const self = internal(host);

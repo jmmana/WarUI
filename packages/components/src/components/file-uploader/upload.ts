@@ -126,14 +126,14 @@ export interface AttemptOptions {
 }
 
 /** Converts a transport error into an UploadError, reporting timeouts as status 0. */
-function toUploadError(error: unknown, timedOut: boolean): UploadError {
+function getUploadError(error: unknown, timedOut: boolean): UploadError {
   if (error instanceof UploadError)
     return timedOut ? new UploadError('Timed out', 0) : error;
   return new UploadError(error instanceof Error ? error.message : 'Failed', 0);
 }
 
 /** Sends one request with timeout, stall detection and retries. */
-export async function sendWithRetry(
+export async function applySendWithRetry(
   transport: Transport,
   make: (
     signal: AbortSignal,
@@ -166,7 +166,7 @@ export async function sendWithRetry(
       );
     } catch (error) {
       if (options.signal.aborted) throw new UploadError('Cancelled', -1);
-      const failure = toUploadError(error, timedOut);
+      const failure = getUploadError(error, timedOut);
       if (
         attempt >= options.retries ||
         !options.retryOn.includes(failure.status)

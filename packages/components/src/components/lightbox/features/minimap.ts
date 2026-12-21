@@ -51,6 +51,7 @@ export const styles = css`
   }
 `;
 
+/** Renders the ambient backdrop, watermark or minimap. */
 export function render(
   host: WarLightbox,
   where: 'minimap' | 'ambient' | 'watermark',

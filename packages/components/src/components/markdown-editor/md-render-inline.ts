@@ -2,7 +2,7 @@ import { type MdInline } from './md-parse.js';
 import { type Ctx } from './md-render-types.js';
 import { mdUrl } from './md-render-url.js';
 import { resolveLocation, getUserList } from './md-render-block.js';
-import { mdEscape, mdSanitizeTag } from './md-sanitize.js';
+import { mdEscape, getMdSanitizedTag } from './md-sanitize.js';
 
 /** Renders a list of inline nodes to HTML. */
 export function renderInlines(list: MdInline[], ctx: Ctx): string {
@@ -38,7 +38,7 @@ export function renderInline(n: MdInline, ctx: Ctx): string {
         case 'sanitize':
         case 'allowlist':
           resolveLocation(ctx, n.v);
-          return mdSanitizeTag(n.v, getUserList(ctx.opts), ctx.report);
+          return getMdSanitizedTag(n.v, getUserList(ctx.opts), ctx.report);
         case 'strip':
           return '';
         default:

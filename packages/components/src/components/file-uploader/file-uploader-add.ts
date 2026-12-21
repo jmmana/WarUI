@@ -13,7 +13,7 @@ interface AddState {
 }
 
 /** Returns the first rule the file breaks, or undefined when it can be added. */
-function findRejection(host: FileUploaderHost, file: File, group: string | undefined, state: AddState): Rejection | undefined {
+function getRejection(host: FileUploaderHost, file: File, group: string | undefined, state: AddState): Rejection | undefined {
   const limit = host.limitFor(file);
   const accept = host.groups.find((g) => g.id === group)?.accept ?? host.accept;
   if (host.security === 'strict' && isDangerousName(file.name)) return ['name', 'fileBadName'];
@@ -35,7 +35,7 @@ function findRejection(host: FileUploaderHost, file: File, group: string | undef
 }
 
 /** Splits the picked files into the ones to add and the ones rejected, applying the duplicate policy. */
-function selectFiles(host: FileUploaderHost, files: readonly File[], group: string | undefined, base: readonly WarFileUploaderItem[]) {
+function getFilesToAdd(host: FileUploaderHost, files: readonly File[], group: string | undefined, base: readonly WarFileUploaderItem[]) {
   const rejected: WarFileUploaderReject[] = [];
   const state: AddState = { base, added: [], total: base.reduce((sum, i) => sum + (i.size ?? 0), 0) };
   const taken = new Set(base.map((i) => i.name));
@@ -46,7 +46,7 @@ function selectFiles(host: FileUploaderHost, files: readonly File[], group: stri
   for (const original of files) {
     if (host.directory && matchesPattern(original.name, host.ignorePatterns)) continue;
     let file = host.sanitizeNames ? renameFile(original, sanitizeName(original.name)) : original;
-    const rejection = findRejection(host, file, group, state);
+    const rejection = getRejection(host, file, group, state);
     if (rejection) {
       reject(file, rejection);
       continue;
@@ -67,7 +67,7 @@ function selectFiles(host: FileUploaderHost, files: readonly File[], group: stri
 }
 
 /** Runs the optional processing step (resize, compress) on a file once its row exists. */
-async function processAddedFile(host: FileUploaderHost, file: File, options: NonNullable<FileUploaderHost['processing']>): Promise<void> {
+async function applyProcessing(host: FileUploaderHost, file: File, options: NonNullable<FileUploaderHost['processing']>): Promise<void> {
   // Rows exist by now: the check is awaited after they are added.
   await Promise.resolve();
   try {
@@ -85,20 +85,20 @@ async function processAddedFile(host: FileUploaderHost, file: File, options: Non
 }
 
 /** Builds the async check of a file: custom checks first, then optional processing. */
-function buildCheck(host: FileUploaderHost, file: File) {
+function createCheck(host: FileUploaderHost, file: File) {
   const check = host.asyncChecks(file);
   const options = host.processing;
   if (!options || !host.readable(file)) return check;
   return (async () => {
     const failure = await check;
     if (failure) return failure;
-    await processAddedFile(host, file, options);
+    await applyProcessing(host, file, options);
     return undefined;
   })();
 }
 
 /** Creates the queue rows for the added files. */
-function buildItems(host: FileUploaderHost, added: File[], checks: unknown[], group: string | undefined): WarFileUploaderItem[] {
+function createItems(host: FileUploaderHost, added: File[], checks: unknown[], group: string | undefined): WarFileUploaderItem[] {
   return added.map((file, i) => {
     const item: WarFileUploaderItem = {
       id: host.generateId?.() ?? `${host.uid}-${++shared.nextId}`,
@@ -115,7 +115,7 @@ function buildItems(host: FileUploaderHost, added: File[], checks: unknown[], gr
 }
 
 /** Applies the result of a row's async check: drops and rejects it on failure, otherwise queues it. */
-function settleCheck(host: FileUploaderHost, item: WarFileUploaderItem, file: File, check: Promise<Omit<WarFileUploaderReject, 'file'> | undefined>): void {
+function applyCheckResult(host: FileUploaderHost, item: WarFileUploaderItem, file: File, check: Promise<Omit<WarFileUploaderReject, 'file'> | undefined>): void {
   void check.then((failure) => {
     // The row may have been removed while it was being checked.
     if (!host.items.find((x) => x.id === item.id)) return;
@@ -132,21 +132,21 @@ function settleCheck(host: FileUploaderHost, item: WarFileUploaderItem, file: Fi
 }
 
 /** Validates and adds files, as the picker and the drop zone do. */
-export function addFiles(host: FileUploaderHost, files: readonly File[], group?: string): void {
+export function handleFilesAdd(host: FileUploaderHost, files: readonly File[], group?: string): void {
   if (host.disabled || files.length === 0) return;
   if (!host.emit('beforeadd', { files }, { cancelable: true })) return;
   const base = host.multiple ? host.items : [];
-  const { added, rejected } = selectFiles(host, files, group, base);
+  const { added, rejected } = getFilesToAdd(host, files, group, base);
   host.rejected = rejected;
   if (rejected.length > 0) host.emit('files-reject', { rejected });
   if (added.length === 0) return;
-  const checks = added.map((file) => buildCheck(host, file));
-  const items = buildItems(host, added, checks, group);
+  const checks = added.map((file) => createCheck(host, file));
+  const items = createItems(host, added, checks, group);
   host.items = host.multiple ? [...host.items, ...items] : items;
   host.emit('files-add', { files: added, items });
   items.forEach((item, i) => {
     const check = checks[i];
-    if (check) settleCheck(host, item, added[i]!, check);
+    if (check) applyCheckResult(host, item, added[i]!, check);
   });
   host.pump();
 }

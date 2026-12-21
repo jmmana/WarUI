@@ -5,42 +5,42 @@ import {
 } from './md-parse-text.js';
 import { type MdDocument, type MdInline } from './md-parse-types.js';
 import {
-  flush,
-  readCodeSpan,
-  readDelimiters,
-  readEmoji,
-  readEntity,
-  readEscape,
-  readMath,
-  readNewline,
-  stamp,
+  applyBufferedText,
+  getCodeSpan,
+  getDelimiters,
+  getEmoji,
+  getEntity,
+  getEscape,
+  getMath,
+  getNewline,
+  applyNodeSpans,
   type Scan,
 } from './md-parse-inline-scan.js';
 import {
-  readAngle,
-  readBareUrl,
-  readBracket,
-  readEmail,
-  readImage,
+  getAngle,
+  getBareUrl,
+  getBracket,
+  getEmail,
+  getImage,
 } from './md-parse-inline-links.js';
 
 /** Tries the construct that starts at the current character; returns whether one was consumed. */
-function readConstruct(scan: Scan): boolean {
+function getConstruct(scan: Scan): boolean {
   const { src, doc, i } = scan;
   const ch = src[i]!;
-  if (ch === '\\' && i + 1 < src.length && readEscape(scan)) return true;
-  if (ch === '`') return readCodeSpan(scan);
-  if (ch === '!' && src[i + 1] === '[' && readImage(scan)) return true;
-  if (ch === '[' && readBracket(scan)) return true;
-  if (ch === '<' && readAngle(scan)) return true;
-  if (ch === '&' && readEntity(scan)) return true;
-  if (ch === '\n') return readNewline(scan);
-  if (doc.dialect.math && ch === '$' && readMath(scan)) return true;
-  if (doc.dialect.emoji && ch === ':' && readEmoji(scan)) return true;
-  if (readBareUrl(scan)) return true;
-  if (ch === '@' && readEmail(scan)) return true;
+  if (ch === '\\' && i + 1 < src.length && getEscape(scan)) return true;
+  if (ch === '`') return getCodeSpan(scan);
+  if (ch === '!' && src[i + 1] === '[' && getImage(scan)) return true;
+  if (ch === '[' && getBracket(scan)) return true;
+  if (ch === '<' && getAngle(scan)) return true;
+  if (ch === '&' && getEntity(scan)) return true;
+  if (ch === '\n') return getNewline(scan);
+  if (doc.dialect.math && ch === '$' && getMath(scan)) return true;
+  if (doc.dialect.emoji && ch === ':' && getEmoji(scan)) return true;
+  if (getBareUrl(scan)) return true;
+  if (ch === '@' && getEmail(scan)) return true;
   if (ch === '*' || ch === '_' || (ch === '~' && doc.dialect.strikethrough))
-    return readDelimiters(scan);
+    return getDelimiters(scan);
   return false;
 }
 
@@ -67,16 +67,16 @@ export function parseInlineRun(
     parse: parseInlineRun,
   };
   while (scan.i < src.length) {
-    stamp(scan);
+    applyNodeSpans(scan);
     if (scan.buf === '') scan.segStart = scan.i;
     scan.iterStart = scan.i;
-    if (readConstruct(scan)) continue;
+    if (getConstruct(scan)) continue;
     scan.buf += src[scan.i]!;
     scan.i++;
   }
-  stamp(scan);
-  flush(scan);
-  stamp(scan);
+  applyNodeSpans(scan);
+  applyBufferedText(scan);
+  applyNodeSpans(scan);
   for (const d of scan.delims) d.start = d.node.pos?.[0] ?? 0;
   const resolved = resolveEmphasis(scan.nodes, scan.delims);
   return applyAbbreviations(mergeText(resolved), doc);

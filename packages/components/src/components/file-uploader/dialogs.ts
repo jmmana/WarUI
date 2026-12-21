@@ -60,7 +60,8 @@ export function mediaKind(
   return 'other';
 }
 
-export function viewBody(
+/** Renders the preview dialog body. */
+export function renderViewBody(
   t: T,
   name: string,
   type: string,
@@ -102,11 +103,12 @@ const SLIDERS = [
 ] as const;
 
 /** Renders one rotate button of the image editor. */
-function rotateButton(t: T, action: string, label: string, onClick: () => void) {
+function renderRotateButton(t: T, action: string, label: string, onClick: () => void) {
   return html`<button type="button" data-action=${action} @click=${onClick}>${t(label)}</button>`;
 }
 
-export function editorBody(
+/** Renders the image editor dialog body. */
+export function renderEditorBody(
   t: T,
   name: string,
   url: string,
@@ -123,8 +125,8 @@ style="filter:${filter};clip-path:${clip};transform:rotate(${ops.rotate}deg)"
 />
 </div>
 <div class="tools">
-${rotateButton(t, 'rotate-left', 'fileRotateLeft', () => change({ rotate: (ops.rotate + 270) % 360 }))}
-${rotateButton(t, 'rotate-right', 'fileRotateRight', () => change({ rotate: (ops.rotate + 90) % 360 }))}
+${renderRotateButton(t, 'rotate-left', 'fileRotateLeft', () => change({ rotate: (ops.rotate + 270) % 360 }))}
+${renderRotateButton(t, 'rotate-right', 'fileRotateRight', () => change({ rotate: (ops.rotate + 90) % 360 }))}
 ${SLIDERS.map(
         ([key, label, min, max]) =>
           html`<label
@@ -146,7 +148,8 @@ aria-valuetext="${ops[key]}%"
 </div>`;
 }
 
-export function captureBody(
+/** Renders the capture dialog body. */
+export function renderCaptureBody(
   t: T,
   state: Extract<WarFileUploaderDialog, { type: 'capture' }>,
   act: (action: 'shot' | 'record' | 'stop' | 'retake' | 'use') => void,
@@ -168,7 +171,7 @@ ${t(key)}
   if (phase === 'asking') return html`<p>${t('filePermission')}</p>`;
   if (phase === 'denied') return html`<p part="error">${t('fileDenied')}</p>`;
   if (phase === 'review')
-    return html`${viewBody(t, state.file?.name ?? '', state.file?.type ?? '', state.url ?? '', undefined, false, () => undefined)}
+    return html`${renderViewBody(t, state.file?.name ?? '', state.file?.type ?? '', state.url ?? '', undefined, false, () => undefined)}
 <div class="tools">
 ${button('retake', 'fileRetake')} ${button('use', 'fileUse')}
 </div>`;

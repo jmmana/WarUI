@@ -10,7 +10,7 @@ import { text } from './empty-state-constants.js';
 import type { EmptyStateHost } from './empty-state-host.js';
 
 /** Fades the title and description when they change and motion is allowed. */
-function animateFeedChanges(
+function applyFeedAnimation(
   host: EmptyStateHost,
   changed: Map<PropertyKey, unknown>,
 ): void {
@@ -51,7 +51,7 @@ function animateFeedChanges(
 }
 
 /** Resets enumerated layout and appearance properties that hold unsupported values. */
-function normalizeLayoutEnums(host: EmptyStateHost): void {
+function applyLayoutEnums(host: EmptyStateHost): void {
   host.writingMode = enumOr(
     host.writingMode,
     ['horizontal-tb', 'vertical-rl', 'vertical-lr'] as const,
@@ -96,7 +96,7 @@ function normalizeLayoutEnums(host: EmptyStateHost): void {
 }
 
 /** Retries the offline action once the connection comes back. */
-function retryWhenBackOnline(
+function handleBackOnline(
   host: EmptyStateHost,
   changed: Map<PropertyKey, unknown>,
 ): void {
@@ -169,7 +169,7 @@ export function updated(
     const budget = clamp(host.renderBudget ?? 8, 1, 1000, 8);
     host.latestPerf = { duration, budget, overBudget: duration > budget };
   }
-  animateFeedChanges(host, changed);
+  applyFeedAnimation(host, changed);
   if (!host.hasAttribute('tabindex')) host.tabIndex = -1;
   host.syncAccessibility();
   host.restoreFocus(host.focusBeforeUpdate);
@@ -214,7 +214,7 @@ export function willUpdate(
   )
     host.startActionTimers();
   syncMedia(host, changed);
-  normalizeLayoutEnums(host);
+  applyLayoutEnums(host);
   if (changed.has('for')) {
     const target = text(host.for).trim();
     host.for = target && !/\s/.test(target) ? target : undefined;
@@ -233,5 +233,5 @@ export function willUpdate(
   host.appearance = enumOr(host.appearance, WAR_APPEARANCES, undefined);
   host.size = enumOr(host.size, WAR_SIZES, undefined);
   host.shape = enumOr(host.shape, WAR_SHAPES, undefined);
-  retryWhenBackOnline(host, changed);
+  handleBackOnline(host, changed);
 }

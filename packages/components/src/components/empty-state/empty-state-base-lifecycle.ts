@@ -4,7 +4,7 @@ import { EmptyStateBaseContent } from './empty-state-base-content.js';
 type Element_ = EmptyStateBaseLifecycle;
 
 /** Reads the connection and restarts timers, target binding, visibility and resize observers. */
-function startConnection(element: Element_, host: EmptyStateHost): void {
+function openConnection(element: Element_, host: EmptyStateHost): void {
   host.readConnection();
   if (host.dataState === 'loading') host.updateSkeleton();
   if (element.hasUpdated) {
@@ -16,7 +16,7 @@ function startConnection(element: Element_, host: EmptyStateHost): void {
 }
 
 /** Adds the focus, click and keyboard listeners of the empty state. */
-function addListeners(element: Element_, host: EmptyStateHost): void {
+function applyListeners(element: Element_, host: EmptyStateHost): void {
   element.addEventListener('focusin', host.onFocusIn);
   element.addEventListener('focusout', host.onFocusOut);
   element.addEventListener('click', host.onSlotClick);
@@ -26,7 +26,7 @@ function addListeners(element: Element_, host: EmptyStateHost): void {
 }
 
 /** Observes content and attribute changes to keep the accessibility snapshot current. */
-function observeContent(element: Element_, host: EmptyStateHost): void {
+function syncContent(element: Element_, host: EmptyStateHost): void {
   host.syncObserver = new MutationObserver(() => {
     host.syncAccessibility();
     host.restoreFocus(host.focusedControl);
@@ -53,7 +53,7 @@ function observeContent(element: Element_, host: EmptyStateHost): void {
 }
 
 /** Moves focus back to the element focused before the empty state left the page. */
-function restoreFocusAfterRemoval(
+function applyFocusAfterRemoval(
   element: Element_,
   host: EmptyStateHost,
 ): void {
@@ -73,7 +73,7 @@ function restoreFocusAfterRemoval(
 }
 
 /** Stops observers, timers and listeners when the empty state disconnects. */
-function stopConnection(
+function closeConnection(
   element: Element_,
   host: EmptyStateHost,
   view: Window | null,
@@ -88,7 +88,7 @@ function stopConnection(
   host.recovery?.abort();
   element.removeEventListener('focusin', host.onFocusIn);
   element.removeEventListener('focusout', host.onFocusOut);
-  restoreFocusAfterRemoval(element, host);
+  applyFocusAfterRemoval(element, host);
   host.bindingTarget?.removeEventListener(
     'war-empty-state-data',
     host.onBinding,
@@ -114,11 +114,11 @@ export class EmptyStateBaseLifecycle extends EmptyStateBaseContent {
     super.connectedCallback();
     const view = this.ownerDocument.defaultView;
     const host = getEmptyStateHost(this);
-    startConnection(this, host);
-    addListeners(this, host);
-    observeContent(this, host);
+    openConnection(this, host);
+    applyListeners(this, host);
+    syncContent(this, host);
     view?.addEventListener('online', host.readConnection);
     view?.addEventListener('offline', host.readConnection);
-    this.disposables.add(() => stopConnection(this, host, view));
+    this.disposables.add(() => closeConnection(this, host, view));
   }
 }

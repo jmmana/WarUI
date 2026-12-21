@@ -1,5 +1,5 @@
 import { fingerprint } from './logic.js';
-import { UploadError, checksum as digest, planChunks, sendWithRetry, sleep, xhrTransport, type Transport, type UploadRequest } from './upload.js';
+import { UploadError, checksum as digest, planChunks, applySendWithRetry, sleep, xhrTransport, type Transport, type UploadRequest } from './upload.js';
 import { mapResponse, withToken, type MappedResult } from './server.js';
 import type { WarFileUploaderItem } from './file-uploader-types.js';
 import { BACKGROUND_PREFIX } from './file-uploader-constants.js';
@@ -29,7 +29,7 @@ interface UploadTarget {
 }
 
 /** Builds the form fields of an upload, computing the checksum when enabled. */
-async function buildFields(host: FileUploaderHost, item: WarFileUploaderItem, file: File, id: string): Promise<Record<string, string>> {
+async function createFields(host: FileUploaderHost, item: WarFileUploaderItem, file: File, id: string): Promise<Record<string, string>> {
   const fields: Record<string, string> = { ...host.fields };
   for (const [k, v] of Object.entries(item.meta ?? {})) fields[`meta.${k}`] = v;
   if (item.group) fields.group = item.group;
@@ -53,7 +53,7 @@ async function resolveTarget(host: FileUploaderHost, file: File): Promise<Upload
 }
 
 /** Hands the upload to the browser's background fetch and follows it until it settles. */
-async function uploadInBackground(host: FileUploaderHost, manager: BackgroundManager, request: { id: string; file: File; fields: Record<string, string>; target: UploadTarget; ctrl: AbortController }): Promise<void> {
+async function applyBackgroundUpload(host: FileUploaderHost, manager: BackgroundManager, request: { id: string; file: File; fields: Record<string, string>; target: UploadTarget; ctrl: AbortController }): Promise<void> {
   const { id, file, fields, target, ctrl } = request;
   const form = new FormData();
   for (const [k, v] of Object.entries(fields)) form.append(k, v);
@@ -92,10 +92,10 @@ interface ChunkRun {
 }
 
 /** Sends one chunk, retrying as configured, and records the new offset. */
-async function sendChunk(host: FileUploaderHost, run: ChunkRun, chunk: ReturnType<typeof planChunks>[number], count: number): Promise<unknown> {
+async function applyChunk(host: FileUploaderHost, run: ChunkRun, chunk: ReturnType<typeof planChunks>[number], count: number): Promise<unknown> {
   const { id, file, fields, target, transport, state, key } = run;
   const began = host.now();
-  const result = await sendWithRetry(
+  const result = await applySendWithRetry(
     transport,
     (signal, progress): UploadRequest => ({
       url: target.url,
@@ -142,7 +142,7 @@ async function sendChunk(host: FileUploaderHost, run: ChunkRun, chunk: ReturnTyp
 }
 
 /** Marks the upload as done after the last chunk and emits the result events. */
-function finishUpload(host: FileUploaderHost, id: string, key: string, response: unknown): void {
+function applyUploadDone(host: FileUploaderHost, id: string, key: string, response: unknown): void {
   host.offsets.delete(id);
   if (host.resumable) localStorage.removeItem(key);
   let result: MappedResult;
@@ -168,7 +168,7 @@ function finishUpload(host: FileUploaderHost, id: string, key: string, response:
 }
 
 /** Applies the outcome of a failed or interrupted upload: pause, offline retry or error. */
-function failUpload(host: FileUploaderHost, id: string, stop: RunState['stop'], error: unknown): void {
+function handleUploadFailure(host: FileUploaderHost, id: string, stop: RunState['stop'], error: unknown): void {
   if (stop === 'pause') host.updateItem(id, { status: 'paused' });
   else if (stop === 'offline') host.updateItem(id, { status: 'pending' });
   else {
@@ -181,23 +181,23 @@ function failUpload(host: FileUploaderHost, id: string, stop: RunState['stop'], 
 }
 
 /** Uploads a file in one or more chunks and returns the last response, or undefined when finished in the background. */
-async function uploadFile(host: FileUploaderHost, run: ChunkRun, manager: BackgroundManager | undefined): Promise<{ done: boolean; response?: unknown }> {
+async function applyUploadFile(host: FileUploaderHost, run: ChunkRun, manager: BackgroundManager | undefined): Promise<{ done: boolean; response?: unknown }> {
   const { id, file, fields, target, state } = run;
   if (manager) {
-    await uploadInBackground(host, manager, { id, file, fields, target, ctrl: state.ctrl });
+    await applyBackgroundUpload(host, manager, { id, file, fields, target, ctrl: state.ctrl });
     return { done: false };
   }
   const chunks = planChunks(file.size, host.chunked ? host.chunkSize : 0);
   let response: unknown;
   for (const chunk of chunks) {
     if (chunk.end <= state.offset && chunks.length > 1) continue;
-    response = await sendChunk(host, run, chunk, chunks.length);
+    response = await applyChunk(host, run, chunk, chunks.length);
   }
   return { done: true, response };
 }
 
 /** Executes run for WarFileUploader. */
-export async function run(host: FileUploaderHost, id: string): Promise<void> {
+export async function handleUploadRun(host: FileUploaderHost, id: string): Promise<void> {
   const first = host.items.find((i) => i.id === id);
   const file = first?.file;
   if (!first || !file) return;
@@ -215,15 +215,15 @@ export async function run(host: FileUploaderHost, id: string): Promise<void> {
   const build = host.buildRequest;
   const transport: Transport = build ? (r) => authed(build(r)) : authed;
   try {
-    const fields = await buildFields(host, first, file, id);
+    const fields = await createFields(host, first, file, id);
     const target = await resolveTarget(host, file);
     const manager = host.background ? (await host.backgroundRegistration())?.backgroundFetch : undefined;
-    const outcome = await uploadFile(host, { id, file, fields, target, transport, state, key }, manager);
+    const outcome = await applyUploadFile(host, { id, file, fields, target, transport, state, key }, manager);
     if (!outcome.done || host.runs.get(id) !== state) return;
-    finishUpload(host, id, key, outcome.response);
+    applyUploadDone(host, id, key, outcome.response);
   } catch (error) {
     if (host.runs.get(id) !== state) return;
-    failUpload(host, id, state.stop, error);
+    handleUploadFailure(host, id, state.stop, error);
   } finally {
     if (host.runs.get(id) === state) host.runs.delete(id);
     host.pump();

@@ -1,6 +1,6 @@
 import { html, nothing } from 'lit';
 import { text } from './empty-state-constants.js';
-import { resolveArt, testIdOf, type Copy, type Preset } from './empty-state-render-view.js';
+import { resolveArt, getTestId, type Copy, type Preset } from './empty-state-render-view.js';
 import type { EmptyStateHost } from './empty-state-host.js';
 
 /** Renders the SVG icon or illustration. */
@@ -74,7 +74,7 @@ function renderMessage(host: EmptyStateHost, preset: Preset, copy: Copy) {
 class="message"
 role="status"
 aria-live="off"
-data-testid=${testIdOf(host, 'status')}
+data-testid=${getTestId(host, 'status')}
 >
 <slot name="title"
 >${title ? html`<h2 part="title">${title}</h2>` : nothing}</slot
@@ -98,7 +98,7 @@ function renderActions(host: EmptyStateHost, preset: Preset, copy: Copy) {
   return html`<div
 part="actions action"
 class="actions"
-data-testid=${testIdOf(host, 'actions')}
+data-testid=${getTestId(host, 'actions')}
 >
 <slot name="actions">
 ${

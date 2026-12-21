@@ -129,7 +129,7 @@ export function resolveStyles(host: EmptyStateHost) {
 }
 
 /** Returns the test id of a part while test hooks are on. */
-export function testIdOf(host: EmptyStateHost, part: string) {
+export function getTestId(host: EmptyStateHost, part: string) {
   return host.testHooks ? `war-empty-state-${part}` : nothing;
 }
 

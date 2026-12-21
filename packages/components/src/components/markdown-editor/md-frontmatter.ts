@@ -1,6 +1,6 @@
 /** Small YAML and TOML readers for front matter. They cover the subset used for page metadata. */
-import { flow, scalar, stripComment } from './md-frontmatter-flow.js';
-import { mdParseYaml } from './md-frontmatter-yaml.js';
+import { parseFlow, parseScalar, getComment } from './md-frontmatter-flow.js';
+import { parseMdYaml } from './md-frontmatter-yaml.js';
 
 export type MdFrontMatterFormat = 'yaml' | 'toml';
 
@@ -16,9 +16,10 @@ export type MdFrontMatterParser = (
   format: MdFrontMatterFormat,
 ) => unknown;
 
-export { mdParseYaml };
+export { parseMdYaml };
 
-export function mdParseToml(raw: string): unknown {
+/** Parses TOML front matter into plain data. */
+export function parseMdToml(raw: string): unknown {
   const root: Record<string, unknown> = {};
   let table = root;
   const dive = (
@@ -36,9 +37,9 @@ export function mdParseToml(raw: string): unknown {
     return cur;
   };
   const keyPath = (k: string): string[] =>
-    k.split('.').map((p) => String(scalar(p.trim())));
+    k.split('.').map((p) => String(parseScalar(p.trim())));
   for (const [n, line] of raw.split('\n').entries()) {
-    const t = stripComment(line).trim();
+    const t = getComment(line).trim();
     if (!t) continue;
     const head = /^\[\[?([^\]]+)\]\]?$/.exec(t);
     if (head) {
@@ -57,7 +58,7 @@ export function mdParseToml(raw: string): unknown {
     if (!eq) throw new Error(`Line ${n + 1}: expected key = value`);
     const path = keyPath(eq[1]!);
     const target = dive(path.slice(0, -1), table);
-    const [v, end] = flow(eq[2]!, 0, true);
+    const [v, end] = parseFlow(eq[2]!, 0, true);
     if (eq[2]!.slice(end).trim())
       throw new Error(`Line ${n + 1}: unexpected text after value`);
     target[path[path.length - 1]!] = v;
@@ -65,7 +66,8 @@ export function mdParseToml(raw: string): unknown {
   return root;
 }
 
-export function mdReadFrontMatter(
+/** Reads and parses the front matter block of a document. */
+export function getMdFrontMatter(
   raw: string,
   format: MdFrontMatterFormat,
   custom?: MdFrontMatterParser,
@@ -74,8 +76,8 @@ export function mdReadFrontMatter(
     const data = custom
       ? custom(raw, format)
       : format === 'yaml'
-        ? mdParseYaml(raw)
-        : mdParseToml(raw);
+        ? parseMdYaml(raw)
+        : parseMdToml(raw);
     return { format, raw, data, error: null };
   } catch (error) {
     return {

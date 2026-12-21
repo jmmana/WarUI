@@ -9,7 +9,7 @@ export function onEscape(host: SidebarHost, event: KeyboardEvent): void {
 }
 
 /** Handles onShortcut callback for WarSidebar. */
-export function onShortcut(host: SidebarHost, event: KeyboardEvent): void {
+export function handleShortcut(host: SidebarHost, event: KeyboardEvent): void {
   if (!host.shortcut || event.defaultPrevented) return;
   const target = event.composedPath()[0] as HTMLElement | undefined;
   if (target?.isContentEditable || target?.matches?.('input, textarea, select'))
@@ -104,7 +104,7 @@ function handleTreeArrow(
 }
 
 /** Finds the next link whose text starts with the typed characters. */
-function findTypeaheadMatch(
+function getTypeaheadMatch(
   host: SidebarHost,
   key: string,
   links: HTMLElement[],
@@ -164,7 +164,7 @@ export function handleKey(host: SidebarHost, event: KeyboardEvent): void {
     !event.ctrlKey &&
     !event.altKey
   ) {
-    const match = findTypeaheadMatch(host, event.key, links, at);
+    const match = getTypeaheadMatch(host, event.key, links, at);
     if (match) index = links.indexOf(match);
   }
   if (index === undefined) return;

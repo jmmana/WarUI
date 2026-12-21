@@ -1,5 +1,5 @@
 import { html, nothing } from 'lit';
-import { captureBody, editOps, editorBody, viewBody } from './dialogs.js';
+import { renderCaptureBody, editOps, renderEditorBody, renderViewBody } from './dialogs.js';
 import { CAPTURE_KEYS } from './file-uploader-constants.js';
 import type { FileUploaderHost } from './file-uploader-host.js';
 import type { WarFileUploaderItem } from './file-uploader-types.js';
@@ -22,9 +22,9 @@ ${mark}
 function renderDialogBody(host: FileUploaderHost, dialog: NonNullable<FileUploaderHost['dialog']>, item: WarFileUploaderItem | undefined, url: string) {
   const t = (key: string, params?: Record<string, string>) => host.t(key, params);
   return dialog.type === 'capture'
-        ? captureBody(t, dialog, (a) => void host.captureAction(a))
+        ? renderCaptureBody(t, dialog, (a) => void host.captureAction(a))
         : dialog.type === 'view'
-          ? html`${viewBody(
+          ? html`${renderViewBody(
                 t,
                 item?.name ?? '',
                 item?.file?.type ?? '',
@@ -38,7 +38,7 @@ function renderDialogBody(host: FileUploaderHost, dialog: NonNullable<FileUpload
 <div class="tools">
 ${renderNav(host, t, -1, 'filePrevious', '‹')} ${renderNav(host, t, 1, 'fileNext', '›')}
 </div>`
-          : html`${editorBody(
+          : html`${renderEditorBody(
                 t,
                 item?.name ?? '',
                 url,

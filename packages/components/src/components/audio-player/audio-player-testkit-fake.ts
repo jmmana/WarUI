@@ -59,7 +59,7 @@ function createFakeState(): FakeState {
 }
 
 /** Defines the readable and writable properties of the fake audio element. */
-function defineFakeProperties(def: Define, state: FakeState, emit: (type: string) => void): void {
+function applyFakeProperties(def: Define, state: FakeState, emit: (type: string) => void): void {
   def('paused', () => state.paused);
   def('ended', () => state.ended);
   def('duration', () => state.duration);
@@ -94,7 +94,7 @@ function defineFakeProperties(def: Define, state: FakeState, emit: (type: string
 }
 
 /** Replaces play, pause, load and canPlayType on the fake audio element. */
-function defineFakeMethods(media: FakeMedia, fake: AudioPlayerFake, state: FakeState, emit: (type: string) => void): void {
+function applyFakeMethods(media: FakeMedia, fake: AudioPlayerFake, state: FakeState, emit: (type: string) => void): void {
   media.play = () => {
     fake.plays++;
     if (state.deny) {
@@ -121,7 +121,7 @@ function defineFakeMethods(media: FakeMedia, fake: AudioPlayerFake, state: FakeS
 }
 
 /** Adds the test controls (meta, tick, end, fail, buffer, deny, accepts, emit) to the fake. */
-function defineFakeControls(fake: AudioPlayerFake, def: Define, state: FakeState, emit: (type: string) => void): void {
+function applyFakeControls(fake: AudioPlayerFake, def: Define, state: FakeState, emit: (type: string) => void): void {
   Object.assign(fake, {
     meta(duration: number) {
       state.duration = duration;
@@ -156,7 +156,7 @@ function defineFakeControls(fake: AudioPlayerFake, def: Define, state: FakeState
 }
 
 /** Replaces the playback parts of the real audio element with a fake. */
-export function audioPlayerFake(s: WarAudioPlayer): AudioPlayerFake {
+export function getAudioPlayerFake(s: WarAudioPlayer): AudioPlayerFake {
   (s.constructor as unknown as { testMode: boolean }).testMode = true;
   const media = s.media as unknown as FakeMedia;
   const state = createFakeState();
@@ -171,8 +171,8 @@ export function audioPlayerFake(s: WarAudioPlayer): AudioPlayerFake {
   const emit = (type: string) => media.dispatchEvent(new Event(type));
   const def: Define = (name, get, set) =>
     Object.defineProperty(media, name, { configurable: true, get, set });
-  defineFakeProperties(def, state, emit);
-  defineFakeMethods(media, fake, state, emit);
-  defineFakeControls(fake, def, state, emit);
+  applyFakeProperties(def, state, emit);
+  applyFakeMethods(media, fake, state, emit);
+  applyFakeControls(fake, def, state, emit);
   return fake;
 }

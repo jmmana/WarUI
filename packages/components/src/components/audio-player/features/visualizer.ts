@@ -68,6 +68,7 @@ rx=${host.barRadius}
 </svg>`;
 }
 
+/** Renders the level meter or the waveform. */
 export function render(host: WarAudioPlayer, where: 'wave' | 'meter') {
   const self = internal(host);
   if (where === 'meter') return renderMeter(host, self);

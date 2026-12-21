@@ -1,4 +1,4 @@
-import { mdSafeUrl, note, type MdSanitizeReport } from './md-sanitize.js';
+import { mdSafeUrl, applyRemovalNote, type MdSanitizeReport } from './md-sanitize.js';
 
 export interface SanitizeContext {
   tags: Set<string>;
@@ -8,9 +8,9 @@ export interface SanitizeContext {
 }
 
 /** Removes a disallowed element, keeping its children unless it is a dangerous container. */
-function removeDisallowedElement(parent: Node, el: Element, tag: string, context: SanitizeContext): void {
+function applyDisallowedElement(parent: Node, el: Element, tag: string, context: SanitizeContext): void {
   context.report.removedTags.push(tag);
-  note(context.report, 'tag', tag);
+  applyRemovalNote(context.report, 'tag', tag);
   if (
     /^(script|style|iframe|object|embed|svg|math|template|noscript|form|input|textarea|select|button|link|meta|base)$/.test(
       tag,
@@ -18,14 +18,14 @@ function removeDisallowedElement(parent: Node, el: Element, tag: string, context
   ) {
     parent.removeChild(el);
   } else {
-    walkNodes(el, context);
+    applyNodes(el, context);
     while (el.firstChild) parent.insertBefore(el.firstChild, el);
     parent.removeChild(el);
   }
 }
 
 /** Removes attributes that are not allowed, unsafe URLs and reserved ids or names. */
-function cleanAttributes(el: Element, tag: string, context: SanitizeContext): void {
+function applyCleanedAttributes(el: Element, tag: string, context: SanitizeContext): void {
   const { report } = context;
   const allowed = new Set([
     ...(context.attrs['*'] ?? []),
@@ -35,7 +35,7 @@ function cleanAttributes(el: Element, tag: string, context: SanitizeContext): vo
     const name = attr.name.toLowerCase();
     if (!allowed.has(name) || name.startsWith('on')) {
       report.removedAttributes.push(`${tag}[${name}]`);
-      note(report, 'attribute', `${tag}[${name}]`);
+      applyRemovalNote(report, 'attribute', `${tag}[${name}]`);
       el.removeAttribute(attr.name);
       continue;
     }
@@ -45,7 +45,7 @@ function cleanAttributes(el: Element, tag: string, context: SanitizeContext): vo
       });
       if (ok === null) {
         report.blockedUrls.push(attr.value);
-        note(report, 'url', attr.value);
+        applyRemovalNote(report, 'url', attr.value);
         el.removeAttribute(attr.name);
       }
     }
@@ -56,14 +56,14 @@ function cleanAttributes(el: Element, tag: string, context: SanitizeContext): vo
       )
     ) {
       report.removedAttributes.push(`${tag}[${name}]`);
-      note(report, 'attribute', `${tag}[${name}]`);
+      applyRemovalNote(report, 'attribute', `${tag}[${name}]`);
       el.removeAttribute(attr.name);
     }
   }
 }
 
 /** Walks the children of a node, removing comments and cleaning or unwrapping elements. */
-export function walkNodes(parent: Node, context: SanitizeContext): void {
+export function applyNodes(parent: Node, context: SanitizeContext): void {
   for (const child of [...parent.childNodes]) {
     if (child.nodeType === 8) {
       parent.removeChild(child);
@@ -73,12 +73,12 @@ export function walkNodes(parent: Node, context: SanitizeContext): void {
     const el = child as Element;
     const tag = el.tagName.toLowerCase();
     if (!context.tags.has(tag)) {
-      removeDisallowedElement(parent, el, tag, context);
+      applyDisallowedElement(parent, el, tag, context);
       continue;
     }
-    cleanAttributes(el, tag, context);
+    applyCleanedAttributes(el, tag, context);
     if (tag === 'a' && el.getAttribute('target') === '_blank')
       el.setAttribute('rel', 'noopener noreferrer');
-    walkNodes(el, context);
+    applyNodes(el, context);
   }
 }

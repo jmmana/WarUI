@@ -25,7 +25,7 @@ export interface Scan {
 }
 
 /** Moves the buffered text into a text node ending at `end`. */
-export function flush(scan: Scan, end = scan.i): void {
+export function applyBufferedText(scan: Scan, end = scan.i): void {
   if (scan.buf) {
     scan.nodes.push({ t: 'text', v: scan.buf, pos: [scan.segStart, end] });
     scan.buf = '';
@@ -33,17 +33,17 @@ export function flush(scan: Scan, end = scan.i): void {
 }
 
 /** Gives the nodes made by the last construct the span it covered. */
-export function stamp(scan: Scan): void {
+export function applyNodeSpans(scan: Scan): void {
   for (; scan.stamped < scan.nodes.length; scan.stamped++)
     scan.nodes[scan.stamped]!.pos ??= [scan.iterStart, scan.i];
 }
 
 /** Handles a backslash escape or hard line break. */
-export function readEscape(scan: Scan): boolean {
+export function getEscape(scan: Scan): boolean {
   const { src } = scan;
   const next = src[scan.i + 1]!;
   if (next === '\n') {
-    flush(scan);
+    applyBufferedText(scan);
     scan.nodes.push({ t: 'br' });
     scan.i += 2;
     return true;
@@ -55,7 +55,7 @@ export function readEscape(scan: Scan): boolean {
 }
 
 /** Handles a code span or a literal run of backticks. */
-export function readCodeSpan(scan: Scan): boolean {
+export function getCodeSpan(scan: Scan): boolean {
   const { src, i } = scan;
   let run = 1;
   while (src[i + run] === '`') run++;
@@ -65,7 +65,7 @@ export function readCodeSpan(scan: Scan): boolean {
     scan.i += run;
     return true;
   }
-  flush(scan);
+  applyBufferedText(scan);
   let code = src.slice(i + run, close).replace(/\n/g, ' ');
   if (/^ .* $/.test(code) && code.trim() !== '') code = code.slice(1, -1);
   scan.nodes.push({ t: 'code', v: code });
@@ -74,7 +74,7 @@ export function readCodeSpan(scan: Scan): boolean {
 }
 
 /** Handles a character or numeric entity. */
-export function readEntity(scan: Scan): boolean {
+export function getEntity(scan: Scan): boolean {
   const ent = /^&(?:#x[0-9a-f]{1,6}|#\d{1,7}|[a-z]+);/i.exec(
     scan.src.slice(scan.i),
   );
@@ -85,10 +85,10 @@ export function readEntity(scan: Scan): boolean {
 }
 
 /** Handles a soft or hard line break. */
-export function readNewline(scan: Scan): boolean {
+export function getNewline(scan: Scan): boolean {
   const hard = / {2,}$/.test(scan.buf);
   scan.buf = scan.buf.replace(/ +$/, '');
-  flush(scan);
+  applyBufferedText(scan);
   if (hard) scan.nodes.push({ t: 'br' });
   else scan.buf += '\n';
   scan.i++;
@@ -97,27 +97,27 @@ export function readNewline(scan: Scan): boolean {
 }
 
 /** Handles inline math between dollar signs. */
-export function readMath(scan: Scan): boolean {
+export function getMath(scan: Scan): boolean {
   const m = /^\$(?!\s)([^$\n]*?[^\s$\\])\$(?!\d)/.exec(scan.src.slice(scan.i));
   if (!m) return false;
-  flush(scan);
+  applyBufferedText(scan);
   scan.nodes.push({ t: 'math', v: m[1]! });
   scan.i += m[0].length;
   return true;
 }
 
 /** Handles an emoji shortcode. */
-export function readEmoji(scan: Scan): boolean {
+export function getEmoji(scan: Scan): boolean {
   const m = /^:([a-z0-9_+-]+):/.exec(scan.src.slice(scan.i));
   if (!m || !mdEmoji[m[1]!]) return false;
-  flush(scan);
+  applyBufferedText(scan);
   scan.nodes.push({ t: 'emoji', name: m[1]!, v: mdEmoji[m[1]!]! });
   scan.i += m[0].length;
   return true;
 }
 
 /** Handles a run of emphasis delimiters (*, _ or ~). */
-export function readDelimiters(scan: Scan): boolean {
+export function getDelimiters(scan: Scan): boolean {
   const { src, doc, i } = scan;
   const ch = src[i]!;
   let run = 1;
@@ -140,7 +140,7 @@ export function readDelimiters(scan: Scan): boolean {
     ch === '_' ? leftFlank && (!rightFlank || isPunct(before)) : leftFlank;
   const close =
     ch === '_' ? rightFlank && (!leftFlank || isPunct(after)) : rightFlank;
-  flush(scan);
+  applyBufferedText(scan);
   const node: MdInline = { t: 'text', v: ch.repeat(run) };
   scan.nodes.push(node);
   scan.delims.push({ ch, count: run, orig: run, open, close, node });

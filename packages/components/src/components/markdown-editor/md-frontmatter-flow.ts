@@ -2,7 +2,8 @@
 
 const NUM = /^[-+]?(?:\d[\d_]*)(?:\.\d+)?(?:[eE][-+]?\d+)?$/;
 
-export function scalar(text: string): unknown {
+/** Parses a YAML or TOML scalar into null, boolean, number or string. */
+export function parseScalar(text: string): unknown {
   const t = text.trim();
   if (t === '' || t === '~' || /^null$/i.test(t)) return null;
   if (/^(true|false)$/i.test(t)) return t.toLowerCase() === 'true';
@@ -25,14 +26,14 @@ interface FlowState {
 }
 
 /** Skips whitespace at the cursor. */
-function skipSpace(state: FlowState): void {
+function applySkippedSpace(state: FlowState): void {
   while (state.i < state.src.length && /\s/.test(state.src[state.i]!)) state.i++;
 }
 
 /** Reads one raw token: a quoted string or text up to a delimiter. */
-function readToken(state: FlowState, stop: string): string {
+function getToken(state: FlowState, stop: string): string {
   const { src } = state;
-  skipSpace(state);
+  applySkippedSpace(state);
   const q = src[state.i];
   if (q === '"' || q === "'") {
     let j = state.i + 1;
@@ -55,64 +56,65 @@ function readToken(state: FlowState, stop: string): string {
 }
 
 /** Reads a [a, b] list at the cursor. */
-function readList(state: FlowState): unknown[] {
+function getList(state: FlowState): unknown[] {
   state.i++;
   const list: unknown[] = [];
   for (;;) {
-    skipSpace(state);
+    applySkippedSpace(state);
     if (state.src[state.i] === ']') {
       state.i++;
       return list;
     }
     if (state.i >= state.src.length) throw new Error('Unclosed [ in value');
-    list.push(readValue(state));
-    skipSpace(state);
+    list.push(getValue(state));
+    applySkippedSpace(state);
     if (state.src[state.i] === ',') state.i++;
     else if (state.src[state.i] !== ']') throw new Error('Expected , or ] in list');
   }
 }
 
 /** Reads a {a: 1} map (or {a = 1} in TOML) at the cursor. */
-function readMap(state: FlowState): Record<string, unknown> {
+function getMap(state: FlowState): Record<string, unknown> {
   const separator = state.toml ? '=' : ':';
   state.i++;
   const map: Record<string, unknown> = {};
   for (;;) {
-    skipSpace(state);
+    applySkippedSpace(state);
     if (state.src[state.i] === '}') {
       state.i++;
       return map;
     }
     if (state.i >= state.src.length) throw new Error('Unclosed { in value');
-    const key = readToken(state, separator);
-    skipSpace(state);
+    const key = getToken(state, separator);
+    applySkippedSpace(state);
     if (state.src[state.i] !== separator)
       throw new Error('Expected key separator');
     state.i++;
-    map[String(scalar(key))] = readValue(state);
-    skipSpace(state);
+    map[String(parseScalar(key))] = getValue(state);
+    applySkippedSpace(state);
     if (state.src[state.i] === ',') state.i++;
     else if (state.src[state.i] !== '}') throw new Error('Expected , or } in map');
   }
 }
 
 /** Reads a list, a map or a scalar at the cursor. */
-function readValue(state: FlowState): unknown {
-  skipSpace(state);
+function getValue(state: FlowState): unknown {
+  applySkippedSpace(state);
   const ch = state.src[state.i];
-  if (ch === '[') return readList(state);
-  if (ch === '{') return readMap(state);
-  return scalar(readToken(state, ''));
+  if (ch === '[') return getList(state);
+  if (ch === '{') return getMap(state);
+  return parseScalar(getToken(state, ''));
 }
 
 /** Reads a flow collection ([a, b] or {a: 1}) or a scalar starting at index i. */
-export function flow(src: string, start: number, toml = false): [unknown, number] {
+export function parseFlow(src: string, start: number, toml = false): [unknown, number] {
   const state: FlowState = { src, i: start, toml };
-  const value = readValue(state);
+  const value = getValue(state);
   return [value, state.i];
 }
 
-export function stripComment(line: string): string {
+/** Returns the line without its trailing comment. */
+export function getComment(line: string): string {
   let q = '';
   for (let i = 0; i < line.length; i++) {
     const c = line[i]!;

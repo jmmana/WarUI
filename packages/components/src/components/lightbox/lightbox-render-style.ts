@@ -2,7 +2,7 @@ import type { LightboxHost } from './lightbox-host.js';
 import type { WarLightbox } from './war-lightbox.js';
 
 /** Builds the inline style string of CSS custom properties for the dialog. */
-export function buildDialogStyle(host: LightboxHost): string {
+export function createDialogStyle(host: LightboxHost): string {
   const brand = host.brand
     ? (host.constructor as unknown as typeof WarLightbox).createTheme({
         color: host.brand,

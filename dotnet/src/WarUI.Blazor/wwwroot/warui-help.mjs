@@ -14,8 +14,8 @@ var t = {
 };
 function n(n, r, i, a) {
 	return e`<dl class="help" part="help" role="region" aria-label=${a}>
-    ${Object.entries(r).map(([n, r]) => e`<dt>${t[n] ?? n}</dt>
-          <dd><kbd>${i(r)}</kbd></dd>`)}
-  </dl>`;
+${Object.entries(r).map(([n, r]) => e`<dt>${t[n] ?? n}</dt>
+<dd><kbd>${i(r)}</kbd></dd>`)}
+</dl>`;
 }
 export { n as render };

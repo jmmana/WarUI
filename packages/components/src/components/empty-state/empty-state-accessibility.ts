@@ -79,7 +79,7 @@ function createReferenceReader(
 }
 
 /** Reads the visible message copy of the view. */
-function readCopy(section: Element | null): string {
+function getCopy(section: Element | null): string {
   const message = section?.querySelector('.message');
   return normalize(
     [
@@ -105,7 +105,7 @@ function readCopy(section: Element | null): string {
 }
 
 /** Lists the visible interactive controls of the view, including slotted actions. */
-function readControls(section: Element | null): Element[] {
+function getControls(section: Element | null): Element[] {
   const actionSlot =
     section?.querySelector<HTMLSlotElement>('slot[name=actions]');
   return [
@@ -124,7 +124,7 @@ function readControls(section: Element | null): Element[] {
 }
 
 /** Builds the accessibility snapshot (title, message, illustration, actions) of the view. */
-function readSnapshot(host: EmptyStateHost, section: Element | null) {
+function getSnapshot(host: EmptyStateHost, section: Element | null) {
   const title = normalize(
     readableText(
       section?.querySelector('slot[name=title]') ??
@@ -136,9 +136,9 @@ function readSnapshot(host: EmptyStateHost, section: Element | null) {
   const art = section?.querySelector('slot[name=image]');
   return {
     title,
-    message: readCopy(section),
+    message: getCopy(section),
     illustration: art ? normalize(readableText(art)) : '',
-    actions: readControls(section)
+    actions: getControls(section)
       .map((node) => {
         const label = node.matches('input[type=file]')
           ? host.message('importFiles')
@@ -153,7 +153,7 @@ function readSnapshot(host: EmptyStateHost, section: Element | null) {
 }
 
 /** Announces what changed between two snapshots and stores the summary. */
-function announceChanges(
+function emitChanges(
   host: EmptyStateHost,
   previous: NonNullable<EmptyStateHost['snapshot']>,
   next: NonNullable<EmptyStateHost['snapshot']>,
@@ -184,10 +184,10 @@ export function syncAccessibility(host: EmptyStateHost): void {
     host,
     host.getRootNode() as Document | ShadowRoot,
   );
-  const next = readSnapshot(host, section);
+  const next = getSnapshot(host, section);
   const previous = host.snapshot;
   host.snapshot = next;
-  if (previous) announceChanges(host, previous, next);
+  if (previous) emitChanges(host, previous, next);
   if (!section || !alternative) return;
   const name =
     referenceText('aria-labelledby') ||

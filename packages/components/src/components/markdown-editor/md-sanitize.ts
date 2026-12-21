@@ -1,6 +1,6 @@
 /** URL and HTML sanitising for WarMarkdownEditor. Every markdown-to-HTML path goes through here. */
 
-import { walkNodes, type SanitizeContext } from './md-sanitize-walk.js';
+import { applyNodes, type SanitizeContext } from './md-sanitize-walk.js';
 
 export interface MdRemoval {
   kind: 'tag' | 'attribute' | 'url';
@@ -21,7 +21,8 @@ export interface MdSanitizeReport {
   at?: { line: number; column: number };
 }
 
-export const note = (
+/** Records a removed tag, attribute or URL in the sanitizer report. */
+export const applyRemovalNote = (
   report: MdSanitizeReport,
   kind: MdRemoval['kind'],
   name: string,
@@ -158,7 +159,7 @@ export const mdEscape = (s: string): string =>
     .replace(/"/g, '&quot;');
 
 /** Sanitises an HTML fragment against an allowlist. Falls back to escaping when no DOM exists. */
-export function mdSanitizeHtml(
+export function getMdSanitizedHtml(
   html: string,
   options: MdSanitizeOptions = {},
   report: MdSanitizeReport = {
@@ -180,12 +181,12 @@ export function mdSanitizeHtml(
   };
   const template = document.createElement('template');
   template.innerHTML = html;
-  walkNodes(template.content, context);
+  applyNodes(template.content, context);
   return template.innerHTML;
 }
 
 /** Rebuilds one raw tag from the allowlist: unknown tags vanish, unknown attributes are dropped. */
-export function mdSanitizeTag(
+export function getMdSanitizedTag(
   tag: string,
   options: MdSanitizeOptions = {},
   report: MdSanitizeReport = {
@@ -199,7 +200,7 @@ export function mdSanitizeTag(
   const name = m[2]!.toLowerCase();
   if (NEVER_TAGS.has(name) || !new Set(options.tags ?? mdSafeTags).has(name)) {
     report.removedTags.push(name);
-    note(report, 'tag', name);
+    applyRemovalNote(report, 'tag', name);
     return '';
   }
   if (m[1]) return `</${name}>`;
@@ -214,13 +215,13 @@ export function mdSanitizeTag(
     value = value.replace(/^["']|["']$/g, '');
     if (!allowed.has(key) || key.startsWith('on')) {
       report.removedAttributes.push(`${name}[${key}]`);
-      note(report, 'attribute', `${name}[${key}]`);
+      applyRemovalNote(report, 'attribute', `${name}[${key}]`);
       continue;
     }
     if (key === 'href' || key === 'src') {
       if (mdSafeUrl(value, options.protocols ?? mdDefaultProtocols) === null) {
         report.blockedUrls.push(value);
-        note(report, 'url', value);
+        applyRemovalNote(report, 'url', value);
         continue;
       }
     }

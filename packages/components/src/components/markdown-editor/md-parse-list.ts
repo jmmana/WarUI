@@ -15,7 +15,7 @@ function isSameKind(match: RegExpExecArray, ordered: boolean, delim: string): bo
 }
 
 /** Collects the lines that belong to one list item and returns them with the index after the item. */
-function collectItemBody(
+function getItemBody(
   lines: string[],
   start: number,
   contentOffset: number,
@@ -61,7 +61,7 @@ function collectItemBody(
 }
 
 /** Strips a task checkbox from the first line and returns whether it is checked, or null when absent. */
-function readTaskMarker(body: string[], doc: MdDocument): boolean | null {
+function getTaskMarker(body: string[], doc: MdDocument): boolean | null {
   if (!doc.dialect.taskLists) return null;
   const t = /^\[([ xX])\](?:\s+|$)/.exec(body[0]!);
   if (!t) return null;
@@ -78,7 +78,7 @@ function hasInnerBlank(body: string[]): boolean {
 }
 
 /** Returns the line of the next item of the same list after blank lines (which make the list loose), or -1 when there is none. */
-function findNextItem(lines: string[], from: number, ordered: boolean, delim: string): number {
+function getNextItem(lines: string[], from: number, ordered: boolean, delim: string): number {
   let k = from;
   while (k < lines.length && isBlank(lines[k]!)) k++;
   if (k === from || k >= lines.length || !ITEM.test(lines[k]!)) return -1;
@@ -109,8 +109,8 @@ export function parseList(
     const gap = m[3]!.length;
     const contentOffset = width + (m[4]!.trim() === '' || gap > 4 ? 1 : gap);
     const first0 = m[4]!.length ? lines[i]!.slice(contentOffset) : '';
-    const { body, end } = collectItemBody(lines, i, contentOffset, first0, doc);
-    const task = readTaskMarker(body, doc);
+    const { body, end } = getItemBody(lines, i, contentOffset, first0, doc);
+    const task = getTaskMarker(body, doc);
     if (hasInnerBlank(body)) isTight = false;
     items.push({
       task,
@@ -118,7 +118,7 @@ export function parseList(
       line: base + i,
     });
     i = end;
-    const next = findNextItem(lines, i, ordered, delim);
+    const next = getNextItem(lines, i, ordered, delim);
     if (next >= 0) {
       isTight = false;
       i = next;

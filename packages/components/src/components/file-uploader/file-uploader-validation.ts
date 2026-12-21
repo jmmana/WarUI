@@ -51,22 +51,22 @@ type Failure = Omit<WarFileUploaderReject, 'file'>;
 type Step = () => Promise<Failure | undefined>;
 
 /** Builds a rejection for a file with a translated message. */
-function failWith(host: FileUploaderHost, file: File, reason: WarFileUploaderReject['reason'], key: string): Failure {
+function createFailure(host: FileUploaderHost, file: File, reason: WarFileUploaderReject['reason'], key: string): Failure {
   return { reason, message: host.t(key, { name: file.name }) };
 }
 
 /** Asks the user to confirm files over the warning size. */
-function confirmStep(host: FileUploaderHost, file: File): Step | undefined {
+function getConfirmStep(host: FileUploaderHost, file: File): Step | undefined {
   const confirm = host.confirm;
   if (!(host.warnSize > 0 && file.size > host.warnSize && confirm)) return undefined;
   return async () =>
     (await confirm(host.t('fileWarn', { name: file.name }), file))
       ? undefined
-      : failWith(host, file, 'custom', 'fileInvalid');
+      : createFailure(host, file, 'custom', 'fileInvalid');
 }
 
 /** Compares the real file type with the one its extension promises. */
-function sniffStep(host: FileUploaderHost, file: File): Step | undefined {
+function getSniffStep(host: FileUploaderHost, file: File): Step | undefined {
   if (!host.sniffType) return undefined;
   return async () => {
     const real = await sniffType(file);
@@ -81,18 +81,18 @@ function sniffStep(host: FileUploaderHost, file: File): Step | undefined {
     };
     const want = expected[ext];
     return real !== undefined && want !== undefined && real !== want
-      ? failWith(host, file, 'mismatch', 'fileMismatch')
+      ? createFailure(host, file, 'mismatch', 'fileMismatch')
       : undefined;
   };
 }
 
 /** Checks image dimensions and aspect ratio. */
-function imageStep(host: FileUploaderHost, file: File): Step | undefined {
+function getImageStep(host: FileUploaderHost, file: File): Step | undefined {
   const img = host.imageRules;
   if (!(Object.keys(img).length > 0 && file.type.startsWith('image/'))) return undefined;
   return async () => {
     const bmp = await createImageBitmap(file).catch(() => undefined);
-    if (!bmp) return failWith(host, file, 'image', 'fileInvalid');
+    if (!bmp) return createFailure(host, file, 'image', 'fileInvalid');
     const { width: w, height: h } = bmp;
     bmp.close();
     const ratioOff =
@@ -102,13 +102,13 @@ function imageStep(host: FileUploaderHost, file: File): Step | undefined {
       (img.minHeight !== undefined && h < img.minHeight) ||
       (img.maxHeight !== undefined && h > img.maxHeight) ||
       ratioOff
-      ? failWith(host, file, 'image', 'fileInvalid')
+      ? createFailure(host, file, 'image', 'fileInvalid')
       : undefined;
   };
 }
 
 /** Checks the duration of audio and video files. */
-function mediaStep(host: FileUploaderHost, file: File): Step | undefined {
+function getMediaStep(host: FileUploaderHost, file: File): Step | undefined {
   const max = host.mediaRules.maxDuration;
   if (!(max !== undefined && /^(video|audio)\//.test(file.type))) return undefined;
   return async () => {
@@ -124,12 +124,12 @@ function mediaStep(host: FileUploaderHost, file: File): Step | undefined {
       media.src = url;
     });
     URL.revokeObjectURL(url);
-    return duration > max ? failWith(host, file, 'media', 'fileInvalid') : undefined;
+    return duration > max ? createFailure(host, file, 'media', 'fileInvalid') : undefined;
   };
 }
 
 /** Checks the page count and protection of PDF files. */
-function documentStep(host: FileUploaderHost, file: File): Step | undefined {
+function getDocumentStep(host: FileUploaderHost, file: File): Step | undefined {
   const doc = host.documentRules;
   if (!((doc.maxPages !== undefined || doc.blockProtected) && file.type === 'application/pdf'))
     return undefined;
@@ -137,45 +137,45 @@ function documentStep(host: FileUploaderHost, file: File): Step | undefined {
     const info = await inspectPdf(file);
     return (doc.maxPages !== undefined && info.pages > doc.maxPages) ||
       (doc.blockProtected && info.protected)
-      ? failWith(host, file, 'document', 'fileInvalid')
+      ? createFailure(host, file, 'document', 'fileInvalid')
       : undefined;
   };
 }
 
 /** Wraps the custom validator functions as steps. */
-function validatorSteps(host: FileUploaderHost, file: File): Step[] {
+function getSteps(host: FileUploaderHost, file: File): Step[] {
   return host.validators.map((validator) => async () => {
     let message: string | undefined;
     try {
       message = await validator(file);
     } catch (error) {
       host.report('validator', error);
-      return failWith(host, file, 'custom', 'fileInvalid');
+      return createFailure(host, file, 'custom', 'fileInvalid');
     }
     return message === undefined ? undefined : { reason: 'custom' as const, message };
   });
 }
 
 /** Executes asyncChecks for WarFileUploader. */
-export function asyncChecks(host: FileUploaderHost, file: File,): Promise<Failure | undefined> | undefined {
+export function getAsyncChecks(host: FileUploaderHost, file: File,): Promise<Failure | undefined> | undefined {
   const scan = host.scanHook;
   const steps = [
-    confirmStep(host, file),
-    sniffStep(host, file),
-    imageStep(host, file),
-    mediaStep(host, file),
-    documentStep(host, file),
+    getConfirmStep(host, file),
+    getSniffStep(host, file),
+    getImageStep(host, file),
+    getMediaStep(host, file),
+    getDocumentStep(host, file),
     scan
-      ? async () => ((await scan(file)) ? undefined : failWith(host, file, 'custom', 'fileInvalid'))
+      ? async () => ((await scan(file)) ? undefined : createFailure(host, file, 'custom', 'fileInvalid'))
       : undefined,
-    ...validatorSteps(host, file),
+    ...getSteps(host, file),
   ].filter((step): step is Step => step !== undefined);
   if (steps.length === 0) return undefined;
   return (async () => {
     for (const step of steps) {
       const failure = await step().catch((error: unknown) => {
         host.report('check', error);
-        return failWith(host, file, 'custom', 'fileInvalid');
+        return createFailure(host, file, 'custom', 'fileInvalid');
       });
       if (failure) return failure;
     }

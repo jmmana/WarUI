@@ -28,6 +28,7 @@ export function pseudoLocalize(text: string): string {
   return pseudoLocalizeText(text, { expand: true, accent: true });
 }
 
+/** Renders the info panel. */
 export function render(host: WarLightbox) {
   const self = internal(host);
   const item = self.current;

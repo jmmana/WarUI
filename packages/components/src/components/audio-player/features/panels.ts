@@ -33,6 +33,7 @@ ${audioPlayerShortcuts.map(
       : nothing;
 }
 
+/** Renders the chapter list, shortcuts help and inspector panels. */
 export function render(host: WarAudioPlayer): TemplateResult {
   const self = host as unknown as AudioPlayerInternals;
   return html`${

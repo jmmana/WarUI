@@ -13,6 +13,7 @@ const names: Record<string, string> = {
   help: 'Show shortcuts',
 };
 
+/** Renders the help panel. */
 export function render(
   _host: unknown,
   bindings: Record<string, string>,

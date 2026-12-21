@@ -4,14 +4,14 @@ import {
   plainOf,
   applySpanShift as shiftSpans,
 } from './md-parse-text.js';
-import { flush, type Scan } from './md-parse-inline-scan.js';
+import { applyBufferedText, type Scan } from './md-parse-inline-scan.js';
 
 /** Handles an image reference. */
-export function readImage(scan: Scan): boolean {
+export function getImage(scan: Scan): boolean {
   const { src, doc, depth } = scan;
   const l = readLink(src, scan.i + 1, doc, true);
   if (!l) return false;
-  flush(scan);
+  applyBufferedText(scan);
   scan.nodes.push({
     t: 'image',
     src: l.href,
@@ -23,12 +23,12 @@ export function readImage(scan: Scan): boolean {
 }
 
 /** Handles a footnote reference or a link. */
-export function readBracket(scan: Scan): boolean {
+export function getBracket(scan: Scan): boolean {
   const { src, doc, depth, i } = scan;
   if (doc.dialect.footnotes) {
     const f = /^\[\^([^\]\s]+)\]/.exec(src.slice(i));
     if (f) {
-      flush(scan);
+      applyBufferedText(scan);
       scan.nodes.push({ t: 'footref', id: f[1]! });
       scan.i += f[0].length;
       return true;
@@ -36,7 +36,7 @@ export function readBracket(scan: Scan): boolean {
   }
   const l = readLink(src, i, doc, false);
   if (!l) return false;
-  flush(scan);
+  applyBufferedText(scan);
   scan.nodes.push({
     t: 'link',
     href: l.href,
@@ -48,14 +48,14 @@ export function readBracket(scan: Scan): boolean {
 }
 
 /** Handles an angle-bracket autolink, raw HTML tag or comment. */
-export function readAngle(scan: Scan): boolean {
+export function getAngle(scan: Scan): boolean {
   const { src, i } = scan;
   const auto =
     /^<([a-zA-Z][a-zA-Z0-9+.-]{1,31}:[^\s<>]*|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)>/.exec(
       src.slice(i),
     );
   if (auto) {
-    flush(scan);
+    applyBufferedText(scan);
     const target = auto[1]!;
     scan.nodes.push({
       t: 'link',
@@ -71,14 +71,14 @@ export function readAngle(scan: Scan): boolean {
       src.slice(i),
     );
   if (!tag) return false;
-  flush(scan);
+  applyBufferedText(scan);
   scan.nodes.push({ t: 'html', v: tag[0] });
   scan.i += tag[0].length;
   return true;
 }
 
 /** Drops trailing punctuation from a bare URL, keeping a closing parenthesis that balances an opening one. */
-export function trimUrlTrail(match: string): string {
+export function getUrlTrail(match: string): string {
   let url = match;
   const trail = /[?!.,:*_~'";)]+$/.exec(url);
   if (!trail) return url;
@@ -94,7 +94,7 @@ export function trimUrlTrail(match: string): string {
 }
 
 /** Handles a bare URL such as https://example.com or www.example.com. */
-export function readBareUrl(scan: Scan): boolean {
+export function getBareUrl(scan: Scan): boolean {
   const { src, doc, i } = scan;
   const pattern = bareUrlPattern(doc.dialect.options.autolinks.protocols);
   if (
@@ -105,9 +105,9 @@ export function readBareUrl(scan: Scan): boolean {
     !pattern.test(src.slice(i, i + 40))
   )
     return false;
-  const url = trimUrlTrail(pattern.exec(src.slice(i))![0]);
+  const url = getUrlTrail(pattern.exec(src.slice(i))![0]);
   if (url.length <= 4) return false;
-  flush(scan);
+  applyBufferedText(scan);
   const www = /^www\./i.test(url);
   doc.autolinks.push({
     href: www ? `http://${url}` : url,
@@ -125,7 +125,7 @@ export function readBareUrl(scan: Scan): boolean {
 }
 
 /** Handles an email address, using the buffered text as its local part. */
-export function readEmail(scan: Scan): boolean {
+export function getEmail(scan: Scan): boolean {
   const { src, doc, i } = scan;
   if (!doc.dialect.autolinks || scan.inLink) return false;
   const local = /[A-Za-z0-9._+-]+$/.exec(scan.buf);
@@ -134,7 +134,7 @@ export function readEmail(scan: Scan): boolean {
   );
   if (!local || !dom) return false;
   scan.buf = scan.buf.slice(0, scan.buf.length - local[0].length);
-  flush(scan, i - local[0].length);
+  applyBufferedText(scan, i - local[0].length);
   scan.iterStart = i - local[0].length;
   const addr = `${local[0]}@${dom[1]}`;
   doc.autolinks.push({ href: `mailto:${addr}`, text: addr, kind: 'email' });

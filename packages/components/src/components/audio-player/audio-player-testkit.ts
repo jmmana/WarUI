@@ -4,9 +4,9 @@ import * as audioPlayerModel from './audio-player-model.js';
 import { createAudioController as audioPlayerHeadless } from './audio-player-controller.js';
 
 export { audioPlayerHeadless, audioPlayerModel };
-import { audioPlayerFake, type AudioPlayerFake } from './audio-player-testkit-fake.js';
+import { getAudioPlayerFake, type AudioPlayerFake } from './audio-player-testkit-fake.js';
 
-export { audioPlayerFake, type AudioPlayerFake };
+export { getAudioPlayerFake, type AudioPlayerFake };
 
 export interface AudioPlayerLog {
   n(name: string): number;
@@ -69,9 +69,9 @@ export interface AudioPlayerBench {
 }
 
 /** Creates a player with a fake audio element, 100 seconds long. */
-export async function audioPlayerMake(props: Record<string, unknown> = {}): Promise<AudioPlayerBench> {
+export async function createAudioPlayerBench(props: Record<string, unknown> = {}): Promise<AudioPlayerBench> {
   const s = document.createElement('war-audio-player');
-  const F = audioPlayerFake(s);
+  const F = getAudioPlayerFake(s);
   const log = audioPlayerLog(s);
   Object.assign(s, { src: 'a.mp3', label: 'Player', autoGeneratePeaks: false }, props);
   document.body.append(s);

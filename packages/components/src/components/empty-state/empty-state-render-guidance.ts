@@ -9,7 +9,7 @@ import { text } from './empty-state-constants.js';
 import type { EmptyStateHost } from './empty-state-host.js';
 
 /** Reads, limits, sorts and validates the suggestions, steps and help links of the view. */
-function collectGuidance(host: EmptyStateHost) {
+function getGuidance(host: EmptyStateHost) {
   const max =
     host.maxPoints === undefined
       ? Number.MAX_SAFE_INTEGER
@@ -203,7 +203,7 @@ ${host.message('undo')}
 
 /** Executes renderGuidance for WarEmptyState. */
 export function renderGuidance(host: EmptyStateHost) {
-  const { omitted, suggestions, steps, links } = collectGuidance(host);
+  const { omitted, suggestions, steps, links } = getGuidance(host);
   const support = text(host.support);
   return html`
 ${omitted ? html`<p>${omitted} guidance entries omitted (${host.sampling === 'uniform' ? 'sampled positions' : 'first entries shown'}).</p>` : nothing}

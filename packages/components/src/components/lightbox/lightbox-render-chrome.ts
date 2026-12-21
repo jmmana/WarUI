@@ -5,7 +5,7 @@ import type { WarLightboxToolbarItem } from './lightbox-types.js';
 import type { LightboxHost } from './lightbox-host.js';
 
 /** Executes button for WarLightbox. */
-export function button(
+export function renderButton(
   host: LightboxHost,
   label: string,
   content: string,
@@ -26,7 +26,7 @@ ${content}
 }
 
 /** Executes tool for WarLightbox. */
-export function tool(
+export function renderTool(
   host: LightboxHost,
   name: WarLightboxToolbarItem,
 ): unknown {
@@ -63,12 +63,12 @@ export function tool(
       host.playing ? '⏸' : '▶',
       () => host.run('play', 'button'),
     );
-  if (name === 'download') return toolDownload(host);
-  return toolPanel(host, name);
+  if (name === 'download') return getToolDownload(host);
+  return getToolPanel(host, name);
 }
 
 /** Renders the download link for the current slide. */
-function toolDownload(host: LightboxHost): unknown {
+function getToolDownload(host: LightboxHost): unknown {
   const item = host.current;
   const url = host.source(host.index);
   return url
@@ -85,7 +85,7 @@ title=${host.text('lightboxDownload')}
 }
 
 /** Renders the toolbar button for the panel and action tools. */
-function toolPanel(host: LightboxHost, name: WarLightboxToolbarItem): unknown {
+function getToolPanel(host: LightboxHost, name: WarLightboxToolbarItem): unknown {
   if (name === 'original')
     return host.button(host.text('lightboxOriginal'), '↗', () =>
       host.openOriginal(),

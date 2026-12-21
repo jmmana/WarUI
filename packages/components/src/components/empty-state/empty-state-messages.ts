@@ -141,7 +141,7 @@ type MessageDefinition = Exclude<
 >;
 
 /** Picks the plural or select variant of a message definition, or undefined when none applies. */
-function pickVariant(
+function resolveVariant(
   input: MessageDefinition | string | undefined,
   values: Values,
   locale: string,
@@ -171,7 +171,7 @@ function pickVariant(
 }
 
 /** Wraps a template in brackets and doubles its vowels to expose untranslated text. */
-function pseudoLocalize(template: string): string {
+function formatPseudoLocale(template: string): string {
   return `［${template
     .split(/(\{[\w-]+\})/)
     .map((part, index) =>
@@ -180,7 +180,8 @@ function pseudoLocalize(template: string): string {
     .join('')}］`;
 }
 
-export function emptyStateMessage(
+/** Returns the localized text of a message key. */
+export function getEmptyStateMessage(
   key: WarEmptyStateMessageKey,
   locale: string,
   catalog: WarEmptyStateMessages | undefined,
@@ -196,9 +197,9 @@ export function emptyStateMessage(
     catalog && Object.hasOwn(catalog, key) ? catalog[key] : undefined;
   const fallback = translation ?? english[key];
   let template = typeof input === 'string' ? input : fallback;
-  const variant = pickVariant(input, values, locale);
+  const variant = resolveVariant(input, values, locale);
   if (variant !== undefined) template = variant;
-  if (pseudo) template = pseudoLocalize(template);
+  if (pseudo) template = formatPseudoLocale(template);
   return template.replace(
     /\{([\w-]+)\}|#/g,
     (match, name: string | undefined) => {

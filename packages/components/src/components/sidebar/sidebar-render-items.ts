@@ -5,7 +5,7 @@ import type { Row } from './sidebar-types.js';
 import type { SidebarHost } from './sidebar-host.js';
 
 /** Executes button for WarSidebar. */
-export function button(host: SidebarHost, label: string, glyph: unknown, action: () => void, pressed?: boolean,): TemplateResult {
+export function renderButton(host: SidebarHost, label: string, glyph: unknown, action: () => void, pressed?: boolean,): TemplateResult {
   return html`<button
 class="tool"
 type="button"
@@ -19,7 +19,7 @@ aria-pressed=${pressed === undefined ? nothing : String(pressed)}
 }
 
 /** Executes content for WarSidebar. */
-export function content(host: SidebarHost, item: WarSidebarItem, current: boolean): unknown {
+export function renderContent(host: SidebarHost, item: WarSidebarItem, current: boolean): unknown {
   const rail = host.rail;
   const label = host.name(item);
   if (host.itemTemplate) {
@@ -133,7 +133,7 @@ export function renderLink(host: SidebarHost, row: Row) {
   const expands = parent && !href ? String(host.isOpen(item)) : nothing;
   const described = item.tooltip ?? nothing;
   const click = (event: MouseEvent) => host.activate(event, item);
-  const content = host.content(item, current);
+  const renderContent = host.content(item, current);
   const badged = Boolean(item.badge || item.dot);
   return href
     ? html`<a
@@ -148,7 +148,7 @@ aria-label=${name}
 aria-description=${described}
 aria-current=${current ? 'page' : nothing}
 @click=${click}
->${content}</a
+>${renderContent}</a
 >`
     : html`<button
 class="item"
@@ -165,7 +165,7 @@ aria-expanded=${expands}
 aria-disabled=${item.disabled ? 'true' : nothing}
 @click=${click}
 >
-${content}
+${renderContent}
 </button>`;
 }
 
@@ -250,7 +250,7 @@ aria-label=${host.text('sidebarRename', { label })}
 }
 
 /** Executes extras for WarSidebar. */
-export function extras(host: SidebarHost, row: Row) {
+export function renderExtras(host: SidebarHost, row: Row) {
   const { item } = row;
   const label = host.name(item);
   const actions = item.actions ?? host.itemActions;

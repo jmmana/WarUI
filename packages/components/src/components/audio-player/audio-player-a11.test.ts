@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import './war-audio-player.js';
 import {
-  audioPlayerMake,
+  createAudioPlayerBench,
   audioPlayerSettle,
   audioPlayerQuery,
   audioPlayerQueryAll,
@@ -17,7 +17,7 @@ afterEach(() => {
 
 describe('A11 features', () => {
   it('AUDI-A11-F01 Zero idle CPU and battery use', async () => {
-    const bench = await audioPlayerMake({ visualizer: 'spectrum', audioContextFactory: () => audioPlayerFakeContext() });
+    const bench = await createAudioPlayerBench({ visualizer: 'spectrum', audioContextFactory: () => audioPlayerFakeContext() });
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     expect(s.frameRunning).toBe(false);
@@ -39,7 +39,7 @@ describe('A11 features', () => {
   });
 
   it('AUDI-A11-F02 Logarithmic cue lookup for long transcripts', async () => {
-    await audioPlayerMake({});
+    await createAudioPlayerBench({});
     const model = audioPlayerModel;
     let reads = 0;
     const cues = Array.from({ length: 100000 }, (_, i) => ({
@@ -55,8 +55,8 @@ describe('A11 features', () => {
   });
 
   it('AUDI-A11-F03 Shared resize observation', async () => {
-    await audioPlayerMake({});
-    const make = audioPlayerMake;
+    await createAudioPlayerBench({});
+    const make = createAudioPlayerBench;
     const extra = [await make({}), await make({})];
     const stats = (customElements.get('war-audio-player') as unknown as { getSharedObserverStats: () => { observers: number; targets: number } }).getSharedObserverStats();
     expect(stats.observers).toBeLessThanOrEqual(1);
@@ -66,7 +66,7 @@ describe('A11 features', () => {
   });
 
   it('AUDI-A11-F04 Deterministic lifecycle cleanup', async () => {
-    const bench = await audioPlayerMake({ visualizer: 'spectrum', audioContextFactory: () => audioPlayerFakeContext() });
+    const bench = await createAudioPlayerBench({ visualizer: 'spectrum', audioContextFactory: () => audioPlayerFakeContext() });
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const original = URL.revokeObjectURL.bind(URL);
@@ -93,9 +93,9 @@ describe('A11 features', () => {
   });
 
   it('AUDI-A11-F05 Shared AudioContext', async () => {
-    const bench = await audioPlayerMake({ audioContextFactory: undefined });
+    const bench = await createAudioPlayerBench({ audioContextFactory: undefined });
     const { s } = bench;
-    const make = audioPlayerMake;
+    const make = createAudioPlayerBench;
     let created = 0;
     const factory = () => {
       created++;
@@ -115,7 +115,7 @@ describe('A11 features', () => {
   });
 
   it('AUDI-A11-F06 Fault-tolerant errors with exponential backoff', async () => {
-    const bench = await audioPlayerMake({ autoRetryCount: 2 });
+    const bench = await createAudioPlayerBench({ autoRetryCount: 2 });
     const { s, F, log } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -140,7 +140,7 @@ describe('A11 features', () => {
   });
 
   it('AUDI-A11-F07 Deterministic test hooks', async () => {
-    const bench = await audioPlayerMake({ variant: 'card' });
+    const bench = await createAudioPlayerBench({ variant: 'card' });
     const { s, F } = bench;
     const u = () => audioPlayerSettle(s);
     expect(s.getAttribute('data-war-state')).toBe('idle');
@@ -162,7 +162,7 @@ describe('A11 features', () => {
   });
 
   it('AUDI-A11-F08 Test driver and synthetic media', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s, F, log } = bench;
     const u = () => audioPlayerSettle(s);
     const driver = (): ReturnType<typeof audioPlayerDriver> => audioPlayerDriver(s, F);
@@ -185,7 +185,7 @@ describe('A11 features', () => {
   });
 
   it('AUDI-A11-F09 Warning before leaving a live recording', async () => {
-    const bench = await audioPlayerMake({ warnOnUnloadWhileLive: true });
+    const bench = await createAudioPlayerBench({ warnOnUnloadWhileLive: true });
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const leave = () => {
@@ -203,7 +203,7 @@ describe('A11 features', () => {
   });
 
   it('AUDI-A11-F10 Strict CSP compliance', async () => {
-    const bench = await audioPlayerMake({ artwork: 'c.jpg', showSkipButtons: true, showTranscript: true, cues: [{ start: 0, end: 5, text: 'Hi' }] });
+    const bench = await createAudioPlayerBench({ artwork: 'c.jpg', showSkipButtons: true, showTranscript: true, cues: [{ start: 0, end: 5, text: 'Hi' }] });
     const { s } = bench;
     const root = s.shadowRoot!;
     expect([...root.querySelectorAll('[style]')].every((e) => e.classList.contains('root'))).toBe(true);
@@ -213,9 +213,9 @@ describe('A11 features', () => {
   });
 
   it('AUDI-A11-F11 Cross-tab playback sync', async () => {
-    const bench = await audioPlayerMake({ crossTabSync: true, exclusivePlayback: false, syncChannel: 'test-audio-sync' });
+    const bench = await createAudioPlayerBench({ crossTabSync: true, exclusivePlayback: false, syncChannel: 'test-audio-sync' });
     const { s } = bench;
-    const make = audioPlayerMake;
+    const make = createAudioPlayerBench;
     const other = await make({ crossTabSync: true, exclusivePlayback: false, syncChannel: 'test-audio-sync' });
     await s.play();
     await other.s.play();
@@ -225,7 +225,7 @@ describe('A11 features', () => {
   });
 
   it('AUDI-A11-F12 Developer inspector warnings', async () => {
-    const bench = await audioPlayerMake({ devInspector: true, src: 'https://cdn.example/x.mp3', visualizer: 'spectrum' });
+    const bench = await createAudioPlayerBench({ devInspector: true, src: 'https://cdn.example/x.mp3', visualizer: 'spectrum' });
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);

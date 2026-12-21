@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import '@warlockcode/warui-themes';
 import { resolveTheme } from '../../base/theme-scope.js';
-import { buildDialogStyle } from './lightbox-render-style.js';
+import { createDialogStyle } from './lightbox-render-style.js';
 import {
   renderBar,
   renderFoot,
@@ -85,7 +85,7 @@ export function render(host: LightboxHost): TemplateResult {
   const prefersDark =
     host.ownerDocument.defaultView?.matchMedia?.('(prefers-color-scheme: dark)')
       .matches ?? false;
-  const style = buildDialogStyle(host);
+  const style = createDialogStyle(host);
   return html`<dialog
 part="dialog"
 aria-label=${host.getAttribute('aria-label') ?? label}

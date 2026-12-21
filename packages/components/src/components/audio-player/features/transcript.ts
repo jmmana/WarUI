@@ -58,6 +58,7 @@ class=${
 </ol>`;
 }
 
+/** Renders the captions and the transcript. */
 export function render(host: WarAudioPlayer) {
   const self = internal(host);
   const captions =
