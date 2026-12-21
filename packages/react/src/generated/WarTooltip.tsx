@@ -53,6 +53,11 @@ type NativeElement = HTMLElement & {
   autoUpdate?: boolean;
   touch?: 'tap' | 'none';
   title?: string;
+  open?: boolean;
+  openDelay?: number;
+  closeDelay?: number;
+  placement?: string;
+  maxWidth?: string | number | null;
   shortcut?: string;
   type?: 'default' | 'info' | 'success' | 'warning' | 'error';
   icon?: string;
@@ -173,11 +178,6 @@ type NativeElement = HTMLElement & {
   textAlternative?: 'hidden' | 'visible' | 'assistive';
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: 'comfortable' | 'compact';
-  openDelay?: number;
-  closeDelay?: number;
-  placement?: string;
-  maxWidth?: string | number | null;
-  open?: boolean;
 };
 
 export interface WarTooltipProps extends Omit<
@@ -219,6 +219,11 @@ export interface WarTooltipProps extends Omit<
   | 'autoUpdate'
   | 'touch'
   | 'title'
+  | 'open'
+  | 'openDelay'
+  | 'closeDelay'
+  | 'placement'
+  | 'maxWidth'
   | 'shortcut'
   | 'type'
   | 'icon'
@@ -310,11 +315,6 @@ export interface WarTooltipProps extends Omit<
   | 'textAlternative'
   | 'motion'
   | 'touchTargets'
-  | 'openDelay'
-  | 'closeDelay'
-  | 'placement'
-  | 'maxWidth'
-  | 'open'
   | 'onBeforeShow'
   | 'onPosition'
   | 'onContentChange'
@@ -372,6 +372,11 @@ export interface WarTooltipProps extends Omit<
   autoUpdate?: boolean;
   touch?: 'tap' | 'none';
   title?: string;
+  open?: boolean;
+  openDelay?: number;
+  closeDelay?: number;
+  placement?: string;
+  maxWidth?: string | number | null;
   shortcut?: string;
   type?: 'default' | 'info' | 'success' | 'warning' | 'error';
   icon?: string;
@@ -492,11 +497,6 @@ export interface WarTooltipProps extends Omit<
   textAlternative?: 'hidden' | 'visible' | 'assistive';
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: 'comfortable' | 'compact';
-  openDelay?: number;
-  closeDelay?: number;
-  placement?: string;
-  maxWidth?: string | number | null;
-  open?: boolean;
   onBeforeShow?: (
     event: CustomEvent<{
       open: boolean;
@@ -601,6 +601,11 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       autoUpdate,
       touch,
       title,
+      open,
+      openDelay,
+      closeDelay,
+      placement,
+      maxWidth,
       shortcut,
       type,
       icon,
@@ -692,11 +697,6 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       textAlternative,
       motion,
       touchTargets,
-      openDelay,
-      closeDelay,
-      placement,
-      maxWidth,
-      open,
       onBeforeShow,
       onPosition,
       onContentChange,
@@ -763,6 +763,11 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       if (autoUpdate !== undefined) node.autoUpdate = autoUpdate;
       if (touch !== undefined) node.touch = touch;
       if (title !== undefined) node.title = title;
+      if (open !== undefined) node.open = open;
+      if (openDelay !== undefined) node.openDelay = openDelay;
+      if (closeDelay !== undefined) node.closeDelay = closeDelay;
+      if (placement !== undefined) node.placement = placement;
+      if (maxWidth !== undefined) node.maxWidth = maxWidth;
       if (shortcut !== undefined) node.shortcut = shortcut;
       if (type !== undefined) node.type = type;
       if (icon !== undefined) node.icon = icon;
@@ -857,11 +862,6 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       if (textAlternative !== undefined) node.textAlternative = textAlternative;
       if (motion !== undefined) node.motion = motion;
       if (touchTargets !== undefined) node.touchTargets = touchTargets;
-      if (openDelay !== undefined) node.openDelay = openDelay;
-      if (closeDelay !== undefined) node.closeDelay = closeDelay;
-      if (placement !== undefined) node.placement = placement;
-      if (maxWidth !== undefined) node.maxWidth = maxWidth;
-      if (open !== undefined) node.open = open;
       const handleonBeforeShow = (event: Event) => {
         onBeforeShow?.(
           event as CustomEvent<{

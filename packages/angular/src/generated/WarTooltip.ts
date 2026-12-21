@@ -51,6 +51,11 @@ type NativeElement = HTMLElement & {
   autoUpdate?: boolean;
   touch?: 'tap' | 'none';
   title?: string;
+  open?: boolean;
+  openDelay?: number;
+  closeDelay?: number;
+  placement?: string;
+  maxWidth?: string | number | null;
   shortcut?: string;
   type?: 'default' | 'info' | 'success' | 'warning' | 'error';
   icon?: string;
@@ -171,11 +176,6 @@ type NativeElement = HTMLElement & {
   textAlternative?: 'hidden' | 'visible' | 'assistive';
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: 'comfortable' | 'compact';
-  openDelay?: number;
-  closeDelay?: number;
-  placement?: string;
-  maxWidth?: string | number | null;
-  open?: boolean;
 };
 
 @Component({
@@ -249,6 +249,11 @@ export class WarTooltip {
   readonly autoUpdate = input<boolean>();
   readonly touch = input<'tap' | 'none'>();
   readonly title = input<string>();
+  readonly open = input<boolean>();
+  readonly openDelay = input<number>();
+  readonly closeDelay = input<number>();
+  readonly placement = input<string>();
+  readonly maxWidth = input<string | number | null>();
   readonly shortcut = input<string>();
   readonly type = input<'default' | 'info' | 'success' | 'warning' | 'error'>();
   readonly icon = input<string>();
@@ -388,11 +393,6 @@ export class WarTooltip {
   readonly textAlternative = input<'hidden' | 'visible' | 'assistive'>();
   readonly motion = input<'auto' | 'reduce' | 'full'>();
   readonly touchTargets = input<'comfortable' | 'compact'>();
-  readonly openDelay = input<number>();
-  readonly closeDelay = input<number>();
-  readonly placement = input<string>();
-  readonly maxWidth = input<string | number | null>();
-  readonly open = input<boolean>();
   readonly beforeShow =
     output<
       CustomEvent<{ open: boolean; cause: string; target: HTMLElement | null }>
@@ -517,6 +517,16 @@ export class WarTooltip {
       if (touch !== undefined) control.touch = touch;
       const title = this.title();
       if (title !== undefined) control.title = title;
+      const open = this.open();
+      if (open !== undefined) control.open = open;
+      const openDelay = this.openDelay();
+      if (openDelay !== undefined) control.openDelay = openDelay;
+      const closeDelay = this.closeDelay();
+      if (closeDelay !== undefined) control.closeDelay = closeDelay;
+      const placement = this.placement();
+      if (placement !== undefined) control.placement = placement;
+      const maxWidth = this.maxWidth();
+      if (maxWidth !== undefined) control.maxWidth = maxWidth;
       const shortcut = this.shortcut();
       if (shortcut !== undefined) control.shortcut = shortcut;
       const type = this.type();
@@ -706,16 +716,6 @@ export class WarTooltip {
       if (motion !== undefined) control.motion = motion;
       const touchTargets = this.touchTargets();
       if (touchTargets !== undefined) control.touchTargets = touchTargets;
-      const openDelay = this.openDelay();
-      if (openDelay !== undefined) control.openDelay = openDelay;
-      const closeDelay = this.closeDelay();
-      if (closeDelay !== undefined) control.closeDelay = closeDelay;
-      const placement = this.placement();
-      if (placement !== undefined) control.placement = placement;
-      const maxWidth = this.maxWidth();
-      if (maxWidth !== undefined) control.maxWidth = maxWidth;
-      const open = this.open();
-      if (open !== undefined) control.open = open;
     });
   }
 

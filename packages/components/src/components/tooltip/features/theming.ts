@@ -7,11 +7,11 @@ import {
   tooltipPaletteReport,
   tooltipPaletteTokens,
 } from '../tooltip-custom-theme.js';
-import { exportTooltipTokens, safeTooltipTokens } from '../tooltip-theme.js';
+import { getTooltipTokens, parseTooltipTokens } from '../tooltip-theme.js';
 
 type Host = Record<string, any>;
-
-export function collect(host: Host, scheme: any) {
+/** Collects the token overrides and brand theme in effect for a tooltip host. */
+export function getThemeTokens(host: Host, scheme: any) {
   const tokens: Record<string, string> = {};
   let brand: ReturnType<typeof createTooltipTheme> | undefined;
   let error: string | undefined;
@@ -35,7 +35,7 @@ export function collect(host: Host, scheme: any) {
   }
   if (typeof host.fontScale === 'number' && Number.isFinite(host.fontScale))
     Object.assign(tokens, scaleFonts(host.fontScale));
-  Object.assign(tokens, safeTooltipTokens(host.tokens));
+  Object.assign(tokens, parseTooltipTokens(host.tokens));
   return { tokens, brand, error };
 }
 
@@ -44,12 +44,12 @@ export function paletteReport(source: any, scheme: any) {
 }
 
 /** Every token in effect as plain CSS for design tools, with contrast data. */
-export function exportTokens(
+export function getThemeExport(
   scheme: any,
   applied: Record<string, string>,
   scope: string,
 ): string {
-  return exportTooltipTokens(scheme, scope, {
+  return getTooltipTokens(scheme, scope, {
     contrast: true,
     overrides: applied,
   });
