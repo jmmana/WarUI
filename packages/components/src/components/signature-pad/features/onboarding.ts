@@ -1,7 +1,6 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-call */
 import { html, nothing } from 'lit';
 
-type Host = Record<string, any>;
+import type { SignaturePadHost as Host } from '../signature-pad-host.js';
 
 /** Renders the onboarding hint with its dismiss button until it is dismissed. */
 export function render(host: Host) {

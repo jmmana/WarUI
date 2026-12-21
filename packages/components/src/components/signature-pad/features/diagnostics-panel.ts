@@ -1,9 +1,7 @@
-/* eslint-disable @typescript-eslint/no-unsafe-return */
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment */
 import { html, nothing } from 'lit';
 import { isDevMode } from '../../../base/dev-warn.js';
 
-type Host = Record<string, any>;
+import type { SignaturePadHost as Host } from '../signature-pad-host.js';
 
 /** Renders the diagnostics panel; shows nothing outside development mode. */
 export function render(host: Host) {

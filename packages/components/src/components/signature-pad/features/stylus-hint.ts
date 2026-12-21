@@ -1,10 +1,8 @@
-/* eslint-disable @typescript-eslint/no-unsafe-return */
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument */
 import { html, nothing } from 'lit';
 import { defaultStylusButtons } from '../signature-extras.js';
 import { getActionKey } from '../signature-pad-values.js';
 
-type Host = Record<string, any>;
+import type { SignaturePadHost as Host } from '../signature-pad-host.js';
 
 /** Renders the stylus hint, or the note that stylus buttons are off. */
 export function render(host: Host) {

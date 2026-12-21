@@ -1,8 +1,6 @@
-/* eslint-disable @typescript-eslint/no-unsafe-return */
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-call */
 import { html, nothing } from 'lit';
 
-type Host = Record<string, any>;
+import type { SignaturePadHost as Host } from '../signature-pad-host.js';
 
 /** Renders the accept and redo buttons shown before the signature is accepted. */
 export function render(host: Host) {

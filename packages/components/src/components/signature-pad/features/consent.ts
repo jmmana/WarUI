@@ -1,7 +1,6 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { html } from 'lit';
 
-type Host = Record<string, any>;
+import type { SignaturePadHost as Host } from '../signature-pad-host.js';
 
 /** Renders the consent checkbox that must be ticked before signing. */
 export function render(host: Host) {

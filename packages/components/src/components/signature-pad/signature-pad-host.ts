@@ -42,15 +42,9 @@ export interface SignaturePadHostInternals {
   visibleStrokes: () => WarSignaturePadStroke[];
   ink: WarSignaturePadInk;
   hintDismissed: boolean;
-  renderAssisted: () => TemplateResult<1> | typeof nothing;
+  store: (value: unknown, suffix?: string) => void;
   renderToolbar: () => TemplateResult<1> | typeof nothing;
   renderSurface: () => TemplateResult<1>;
-  renderHint: () => TemplateResult<1> | typeof nothing;
-  renderConsent: () => TemplateResult<1> | typeof nothing;
-  renderReview: () => TemplateResult<1> | typeof nothing;
-  renderSigned: () => TemplateResult<1> | typeof nothing;
-  renderStylusHint: () => TemplateResult<1> | typeof nothing;
-  renderDiagnostics: () => TemplateResult<1> | typeof nothing;
 }
 
 /** The element with its private members visible to the base classes. */
