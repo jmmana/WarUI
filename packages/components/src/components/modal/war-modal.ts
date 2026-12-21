@@ -211,6 +211,7 @@ export class WarModal extends ModalBaseInteractionProperties {
     },
   });
 
+  /** Handles run. @exception default-path */
   constructor() {
     super();
     this.addEventListener('input', getModalHost(this).onInput);

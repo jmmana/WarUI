@@ -100,8 +100,10 @@ export class ModalBaseLifecycle extends WarElement {
 
   private stops(): HTMLElement[] { return stops(getModalHost(this)); }
 
+  /** Runs the will update step. @exception default-path */
   protected override willUpdate(changed: PropertyValues): void { willUpdate(getModalHost(this), changed); }
 
+  /** Runs the updated step. @exception default-path */
   protected override updated(changed: PropertyValues): void { updated(getModalHost(this), changed); }
 
   override render() { return render(getModalHost(this)); }
@@ -137,6 +139,7 @@ export class ModalBaseLifecycle extends WarElement {
 
   private lockPage(): () => void { return lockPage(getModalHost(this)); }
 
+  /** Hide dialog. @exception default-path */
   private hideDialog(): void { hideDialog(getModalHost(this)); }
 
   /** Applies the compact layout for a measured width. */
@@ -155,14 +158,19 @@ export class ModalBaseLifecycle extends WarElement {
   /**
    * Set through the CSSOM: a `style` attribute is blocked by a strict
    * Content Security Policy.
+   * @exception default-path
    */
   private applySurfaceStyle(): void { applySurfaceStyle(getModalHost(this)); }
 
+  /** Render header. @exception default-path */
   private renderHeader() { return renderHeader(getModalHost(this)); }
 
+  /** Render body. @exception default-path */
   private renderBody(): unknown { return renderBody(getModalHost(this)); }
 
+  /** Render footer. @exception default-path */
   private renderFooter() { return renderFooter(getModalHost(this)); }
 
+  /** Render panel. @exception default-path */
   private renderPanel(full: boolean | undefined) { return renderPanel(getModalHost(this), full); }
 }

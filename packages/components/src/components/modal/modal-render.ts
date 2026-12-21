@@ -4,7 +4,7 @@ import { html, nothing } from 'lit';
 import type { ModalHost } from './modal-host.js';
 import type { WarModal } from './war-modal.js';
 
-/** Executes renderHeader for WarModal. */
+/** Executes renderHeader for WarModal. @exception default-path */
 export function renderHeader(host: ModalHost) {
   const draggable = host.movable && host.view !== 'maximized';
   return html`<header
@@ -52,7 +52,7 @@ export function renderHeader(host: ModalHost) {
   </header>`;
 }
 
-/** Renders the modal validation error summary list when errors exist. */
+/** Renders the modal validation error summary list when errors exist. @exception default-path */
 function renderBodyErrors(host: ModalHost): unknown {
   return host.errors.length
     ? html`<div class="errors" part="errors" role="alert">
@@ -71,7 +71,7 @@ function renderBodyErrors(host: ModalHost): unknown {
     : nothing;
 }
 
-/** Renders the modal loader failure banner and retry button when failed. */
+/** Renders the modal loader failure banner and retry button when failed. @exception default-path */
 function renderBodyFailure(host: ModalHost): unknown {
   return host.failure !== undefined
     ? html`<div class="failure" part="failure" role="alert">
@@ -116,7 +116,7 @@ export function renderBody(host: ModalHost): unknown {
   ${host.renderFeature('frame')}`;
 }
 
-/** Executes renderFooter for WarModal. */
+/** Executes renderFooter for WarModal. @exception default-path */
 export function renderFooter(host: ModalHost) {
   const filled =
     host.buttons.length ||

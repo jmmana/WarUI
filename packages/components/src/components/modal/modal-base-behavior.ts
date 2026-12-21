@@ -16,10 +16,12 @@ export class ModalBaseBehavior extends ModalBaseLifecycle {
 
   private announce(open: boolean, reason: WarModalReason, returnValue: string,): void { announce(getModalHost(this), open, reason, returnValue); }
 
+  /** Returns the passive. @exception default-path */
   private get passive(): boolean { return passive(getModalHost(this)); }
 
   private get dialog(): HTMLDialogElement | null { return dialog(getModalHost(this)); }
 
+  /** Runs the connected callback step. @exception default-path */
   override connectedCallback(): void {
     super.connectedCallback();
     const view = this.ownerDocument.defaultView;
@@ -33,6 +35,7 @@ export class ModalBaseBehavior extends ModalBaseLifecycle {
     else this.onHistory();
   }
 
+  /** Runs the disconnected callback step. @exception default-path */
   override disconnectedCallback(): void {
     const view = this.ownerDocument.defaultView;
     view?.removeEventListener('message', this.onMessage);
@@ -45,8 +48,10 @@ export class ModalBaseBehavior extends ModalBaseLifecycle {
     super.disconnectedCallback();
   }
 
+  /** Handles run. @exception default-path */
   private readonly onHistory = (): void => onHistory(getModalHost(this));
 
+  /** Handles run. @exception default-path */
   private readonly onViewport = (update: boolean | Event = true): void => onViewport(getModalHost(this), update);
 
   private startTimer(): void { startTimer(getModalHost(this)); }
@@ -167,9 +172,11 @@ export class ModalBaseBehavior extends ModalBaseLifecycle {
 
   private readonly onAction = (event: Event): void => onAction(getModalHost(this), event);
 
+  /** Handles text. @exception default-path */
   private text(key: string, values: Record<string, string | number> = {}) { return text(getModalHost(this), key, values); }
 
   private showTip(value: string): void { showTip(getModalHost(this), value); }
 
+  /** Surface style. @exception default-path */
   private surfaceStyle(): Record<string, string> { return surfaceStyle(getModalHost(this)); }
 }
