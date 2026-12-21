@@ -14,7 +14,7 @@ interface AggregateHost {
 
 const internals = (host: WarBadge) => host as unknown as AggregateHost;
 
-function container(host: WarBadge): Element | undefined {
+function resolveContainer(host: WarBadge): Element | undefined {
   const h = internals(host);
   const selector = String(h.aggregate ?? '').trim();
   if (!selector) return undefined;
@@ -44,11 +44,11 @@ export function bindAggregate(host: WarBadge): void {
   h.unbindAggregate = undefined;
   if (!h.aggregate) return;
   const update = (): void => {
-    const box = container(host);
+    const box = resolveContainer(host);
     h.setValue(box ? sumChildren(host, box) : 0, 'aggregate');
   };
   update();
-  const box = container(host);
+  const box = resolveContainer(host);
   const View = host.ownerDocument.defaultView?.MutationObserver;
   if (!box || !View) return;
   const observer = new View(update);
