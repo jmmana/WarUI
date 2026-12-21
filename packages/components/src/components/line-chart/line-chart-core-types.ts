@@ -1,4 +1,5 @@
-import { type LineArea, type LineBand } from './line-chart-area.js';
+type LineArea = import('./features/line-chart-area.js').LineArea;
+type LineBand = import('./features/line-chart-area.js').LineBand;
 import {
   type LineMarkerContext,
   type LineMarkerRender,
