@@ -20,15 +20,15 @@ export interface ResizableBoxHostInternals {
   commit: (next: WarResizableBoxSize, source: Source, delta: { x: number; y: number; }, final: boolean, handle?: string) => WarResizableBoxSize;
   persist: () => void;
   announceTimer: number;
-  begin: (event: PointerEvent, handle: "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw") => void;
-  move: (event: PointerEvent) => void;
-  finish: (event: PointerEvent) => void;
+  handleDragStart: (event: PointerEvent, handle: "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw", target: HTMLElement) => void;
+  handleDragMove: (event: PointerEvent) => void;
+  handleDragEnd: (event: PointerEvent) => void;
   constructed: boolean;
   readonly applyProvider: () => void;
   restored: boolean;
   sizes: ResizeObserver | undefined;
   readonly onWindow: () => void;
-  endDrag: (emit: boolean) => void;
+  handleDragStop: (emit: boolean) => void;
   warnedDiagnostics: boolean;
 }
 

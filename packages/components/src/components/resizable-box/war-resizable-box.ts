@@ -1,5 +1,6 @@
 import { type PropertyValues } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
+import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { subscribeRatingConfig } from '../rating/rating-config.js';
@@ -45,6 +46,11 @@ export class WarResizableBox extends ResizableBoxBaseProperties {
 
 
   static override styles = [WarKitElement.styles as never, resizableBoxStyles];
+
+  /** Loaded on the first pointer drag; `resizable-box/full` loads all. */
+  static override features = defineFeatures({
+    drag: { props: [], load: () => import('./features/drag.js') },
+  });
 
 
 
@@ -116,7 +122,7 @@ export class WarResizableBox extends ResizableBoxBaseProperties {
     host.sizes = undefined;
     globalThis.removeEventListener?.('resize', host.onWindow);
     clearTimeout(host.announceTimer);
-    host.endDrag(false);
+    host.handleDragStop(false);
   }
 
 
