@@ -34,7 +34,7 @@ export abstract class ResizableBoxBaseSizing extends ResizableBoxBaseGeometry {
     handle = '',
   ): WarResizableBoxSize {
     const host = getResizableBoxHost(this);
-    host.chosen = { width: next.width, height: next.height };
+    host.chosen = { ...next };
     host.sync();
     host.requestUpdate();
     this.send('resize', {
@@ -102,7 +102,7 @@ export abstract class ResizableBoxBaseSizing extends ResizableBoxBaseGeometry {
   }
 
 
-  /** Saves the size for the public `setSize()` and `clearSavedSize()` methods. @exception sync-public-contract */
+  /** Saves the size for the public `setSize()` and `resetSize()` methods. @exception sync-public-contract */
   private persist(): void {
     const host = getResizableBoxHost(this);
     if (!host.storageKey) return;

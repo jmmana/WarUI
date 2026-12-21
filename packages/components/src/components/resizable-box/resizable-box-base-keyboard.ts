@@ -1,5 +1,4 @@
 import type { WarResizableBoxHandle } from './resizable-box-model.js';
-import { featureModule } from '../../base/features.js';
 import { handleFeatureCall } from '../../base/handle-feature-call.js';
 import { type TemplateResult, html, nothing } from 'lit';
 import { NAMES } from './resizable-box-values.js';
@@ -12,7 +11,7 @@ type DragFeature = typeof import('./features/drag.js');
 export abstract class ResizableBoxBaseKeyboard extends ResizableBoxBaseDrag {
   /** Passes a key press on a handle to the drag feature, loading it when needed. */
   private handleKey(event: KeyboardEvent, handle: WarResizableBoxHandle): void {
-    if (!featureModule<DragFeature>(this, 'drag') && !this.disabled && /^(Arrow|Home$|End$)/.test(event.key)) event.preventDefault();
+    if (/^(Arrow|Home|End)/.test(event.key)) event.preventDefault();
     handleFeatureCall<DragFeature>(this, 'drag', (loaded) => loaded.handleKey(this as never, event, handle));
   }
 
@@ -58,7 +57,7 @@ export abstract class ResizableBoxBaseKeyboard extends ResizableBoxBaseDrag {
       role="separator"
       aria-orientation=${horizontal && name.length === 1 ? 'vertical' : 'horizontal'}
       aria-label=${this.text('resiHandle', { edge: this.text(NAMES[name]!) })}
-      aria-valuetext=${this.text('resiSize', { width: this.format(Math.round(size.width)), height: this.format(Math.round(size.height)) })}
+      aria-valuetext=${this.asText()[0]}
       aria-valuenow=${Math.round(horizontal ? size.width : size.height)}
       ?data-active=${host.drag?.handle === name}
       ?disabled=${host.disabled}

@@ -11,22 +11,10 @@ export abstract class ResizableBoxBaseDrag extends ResizableBoxBaseSizing {
   /** Requests a re-render when the window changes. @exception default-path */
   private readonly onWindow = (): void => getResizableBoxHost(this).requestUpdate();
 
-  declare private pendingPointer?: number;
-
-  /** Starts a handle drag, loading the drag feature on first use and skipping it when the pointer lifted meanwhile. */
+  /** Starts a handle drag, loading the drag feature on first use. */
   private handleDragStart(event: PointerEvent, handle: WarResizableBoxHandle, target: HTMLElement): void {
-    const isDeferred = !featureModule<DragFeature>(this, 'drag');
-    if (isDeferred && !this.disabled) {
-      event.preventDefault();
-      this.pendingPointer = event.pointerId;
-    }
-    handleFeatureCall<DragFeature>(this, 'drag', (feature) => {
-      if (isDeferred) {
-        if (this.pendingPointer !== event.pointerId) return;
-        this.pendingPointer = undefined;
-      }
-      feature.handleDragStart(this as never, event, handle, target);
-    });
+    if (!event.button) event.preventDefault();
+    handleFeatureCall<DragFeature>(this, 'drag', (feature) => feature.handleDragStart(this as never, event, handle, target));
   }
 
   /** Passes a pointer move to the loaded drag feature. */
@@ -34,10 +22,9 @@ export abstract class ResizableBoxBaseDrag extends ResizableBoxBaseSizing {
     featureModule<DragFeature>(this, 'drag')?.handleDragMove(this as never, event);
   }
 
-  /** Passes a pointer release to the loaded drag feature. */
+  /** Ends the drag after its deferred start, so a tap that ends before the feature loads still finishes. */
   private handleDragEnd(event: PointerEvent): void {
-    if (this.pendingPointer === event.pointerId) this.pendingPointer = undefined;
-    featureModule<DragFeature>(this, 'drag')?.handleDragEnd(this as never, event);
+    handleFeatureCall<DragFeature>(this, 'drag', (feature) => feature.handleDragEnd(this as never, event));
   }
 
   /** Stops a running drag when the box disconnects. */

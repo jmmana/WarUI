@@ -32,13 +32,6 @@ export abstract class ResizableBoxBaseGeometry extends ResizableBoxBaseProvider 
   }
 
 
-  /** Reads the aspect ratio for the public `setSize()` method. @exception sync-public-contract */
-  private get ratio(): number {
-    const host = getResizableBoxHost(this);
-    return boxParseRatio(host.aspectRatio);
-  }
-
-
   /** Collects the size limits for the public `setSize()` method. @exception sync-public-contract */
   private bounds(): WarResizableBoxSizeOptions {
     const host = getResizableBoxHost(this);
@@ -48,14 +41,13 @@ export abstract class ResizableBoxBaseGeometry extends ResizableBoxBaseProvider 
       const parent = this.parentElement;
       const box = this.getBoundingClientRect();
       const outer = parent.getBoundingClientRect();
-      const room = (edge: number, size: number) => Math.max(size, edge);
       maxWidth = Math.min(
         maxWidth,
-        room(outer.right - box.left - host.shift.x, 0),
+        Math.max(0, outer.right - box.left - host.shift.x),
       );
       maxHeight = Math.min(
         maxHeight,
-        room(outer.bottom - box.top - host.shift.y, 0),
+        Math.max(0, outer.bottom - box.top - host.shift.y),
       );
       if (!this.parentElement.clientHeight)
         maxHeight = this.px(host.maxHeight, 'y') ?? Infinity;
@@ -65,7 +57,7 @@ export abstract class ResizableBoxBaseGeometry extends ResizableBoxBaseProvider 
       maxWidth,
       minHeight: this.px(host.minHeight, 'y') ?? 0,
       maxHeight,
-      ratio: this.ratio,
+      ratio: boxParseRatio(host.aspectRatio),
       stepSize: 0,
       snapPoints: host.snapPoints,
       snapThreshold: host.snapThreshold,
@@ -127,7 +119,6 @@ export abstract class ResizableBoxBaseGeometry extends ResizableBoxBaseProvider 
 
   /** Stays in the core because the public API reads isResizing synchronously. @exception sync-public-contract */
   isResizing(): boolean {
-    const host = getResizableBoxHost(this);
-    return host.resizing;
+    return getResizableBoxHost(this).resizing;
   }
 }
