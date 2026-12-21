@@ -48,30 +48,30 @@ function o(e, a) {
 	if (a === "ambient") {
 		let i = e.ambient && s ? o.thumb(s) : "";
 		return i ? t`<div
-          class="ambient"
-          aria-hidden="true"
-          style=${r({ "background-image": `url("${i}")` })}
-        ></div>` : n;
+class="ambient"
+aria-hidden="true"
+style=${r({ "background-image": `url("${i}")` })}
+></div>` : n;
 	}
 	if (a === "watermark") return e.watermark ? t`<span class="watermark" aria-hidden="true"
-          >${e.watermark}</span
-        >` : n;
+>${e.watermark}</span
+>` : n;
 	if (!e.minimap || !s || o.view.zoom <= 1) return n;
 	let c = o.stageBox, l = 100 / o.view.zoom, u = 50 - l / 2 - o.view.x / (c?.width || 1) / o.view.zoom * 100, d = 50 - l / 2 - o.view.y / (c?.height || 1) / o.view.zoom * 100;
 	return t`<div
-    class="minimap"
-    data-position=${e.minimapPosition}
-    aria-hidden="true"
-  >
-    <img src=${o.source(e.index)} alt="" />
-    <span
-      style=${r({
+class="minimap"
+data-position=${e.minimapPosition}
+aria-hidden="true"
+>
+<img src=${o.source(e.index)} alt="" />
+<span
+style=${r({
 		left: `${u}%`,
 		top: `${d}%`,
 		width: `${l}%`,
 		height: `${l}%`
 	})}
-    ></span>
-  </div>`;
+></span>
+</div>`;
 }
 export { o as render, a as styles };

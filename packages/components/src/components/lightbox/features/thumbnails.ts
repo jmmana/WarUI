@@ -53,6 +53,7 @@ export const styles = css`
   }
 `;
 
+/** Renders the thumbnail strip. */
 export function render(host: WarLightbox, side: boolean) {
   const self = internal(host);
   const total = self.slides.length;
@@ -62,37 +63,37 @@ export function render(host: WarLightbox, side: boolean) {
   const colors = host.palette ? colorScale(host.palette, 5) : [];
   const groups = [...new Set(host.items.map((i) => i.group ?? ''))];
   return html`<div class="thumbs" part="thumbnails" ?data-side=${side}>
-    ${
+${
       total > 60
         ? html`<small
-            >${self.digits(start + 1)}–${self.digits(end)} /
-            ${self.digits(total)}</small
-          >`
+>${self.digits(start + 1)}–${self.digits(end)} /
+${self.digits(total)}</small
+>`
         : nothing
     }
-    ${self.slides.slice(start, end).map((item, i) => {
+${self.slides.slice(start, end).map((item, i) => {
       const at = start + i;
       const src = self.thumb(item);
       const color = colors.length
         ? colors[groups.indexOf(item.group ?? '') % colors.length]
         : '';
       return html`<button
-        type="button"
-        aria-label=${self.name(at)}
-        aria-current=${String(at === host.index)}
-        style=${styleMap(color ? { border: `3px solid ${color}` } : {})}
-        @click=${() => {
+type="button"
+aria-label=${self.name(at)}
+aria-current=${String(at === host.index)}
+style=${styleMap(color ? { border: `3px solid ${color}` } : {})}
+@click=${() => {
           self.panel = null;
           self.goTo(at, 'thumbnail');
           self.requestUpdate();
         }}
-      >
-        ${
+>
+${
           src
             ? html`<img src=${src} alt="" loading="lazy" />`
             : host.typeOf(item)
         }
-      </button>`;
+</button>`;
     })}
-  </div>`;
+</div>`;
 }

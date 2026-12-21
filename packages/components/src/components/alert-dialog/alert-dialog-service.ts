@@ -37,6 +37,25 @@ async function pump(): Promise<void> {
   void pump();
 }
 
+/** Insert an entry behind the urgent entries and ahead of the rest. */
+function updateQueueBehindUrgent(entry: Entry): void {
+  const at = queue.findIndex((other) => !other.urgent);
+  queue.splice(at < 0 ? queue.length : at, 0, entry);
+}
+
+/** Start an entry now (stack), jump the queue (urgent) or wait its turn. */
+function applyQueueMode(entry: Entry, queueMode: string): void {
+  if (queueMode === 'stack') void entry.run();
+  else if (entry.urgent) {
+    updateQueueBehindUrgent(entry);
+    if (current && !current.urgent) current.preempt();
+    void pump();
+  } else {
+    queue.push(entry);
+    void pump();
+  }
+}
+
 function open(options: WarAlertDialogOptions): Promise<WarAlertDialogResult> {
   const {
     queueMode = 'fifo',
@@ -69,9 +88,7 @@ function open(options: WarAlertDialogOptions): Promise<WarAlertDialogResult> {
       dialog.remove();
       if (entry.requeue) {
         entry.requeue = false;
-        // Behind the urgent entries, ahead of the rest.
-        const at = queue.findIndex((other) => !other.urgent);
-        queue.splice(at < 0 ? queue.length : at, 0, entry);
+        updateQueueBehindUrgent(entry);
         return;
       }
       if (dedupeKey) keys.delete(dedupeKey);
@@ -79,16 +96,7 @@ function open(options: WarAlertDialogOptions): Promise<WarAlertDialogResult> {
     },
   };
   if (dedupeKey) keys.set(dedupeKey, promise);
-  if (queueMode === 'stack') void entry.run();
-  else if (entry.urgent) {
-    const at = queue.findIndex((other) => !other.urgent);
-    queue.splice(at < 0 ? queue.length : at, 0, entry);
-    if (current && !current.urgent) current.preempt();
-    void pump();
-  } else {
-    queue.push(entry);
-    void pump();
-  }
+  applyQueueMode(entry, queueMode);
   return promise;
 }
 

@@ -8,55 +8,59 @@ import { audioPlayerShortcuts } from '../audio-player-model.js';
 import type { WarAudioPlayer } from '../war-audio-player.js';
 import type { AudioPlayerInternals } from './internals.js';
 
+/** Renders the keyboard shortcuts help dialog. */
+function renderHelp(host: WarAudioPlayer, self: AudioPlayerInternals) {
+  return host.showShortcutsHelp
+      ? html`<div
+class="help"
+part="help"
+role="dialog"
+aria-label=${self.lbl('shortcuts')}
+>
+<dl>
+${audioPlayerShortcuts.map(
+              ([k, v]) =>
+                html`<dt>${k === ' ' ? self.lbl('space') : k}</dt>
+<dd>${self.lbl(v)}</dd>`,
+            )}
+</dl>
+<span class="mod"
+>${self.lbl(
+              /Mac/i.test(navigator.platform ?? '') ? 'cmd' : 'ctrl',
+            )}</span
+>
+</div>`
+      : nothing;
+}
+
+/** Renders the chapter list, shortcuts help and inspector panels. */
 export function render(host: WarAudioPlayer): TemplateResult {
   const self = host as unknown as AudioPlayerInternals;
   return html`${
     self.menu === 'chapters'
       ? html`<ul class="menu" part="chapter-list" role="menu">
-          ${host.chapters.map(
+${host.chapters.map(
             (c, i) =>
               html`<li role="none">
-                <button
-                  type="button"
-                  role="menuitem"
-                  ?aria-current=${i === self.chapterIndex}
-                  @click=${() => (host.goToChapter(i), (self.menu = ''))}
-                >
-                  ${c.title}
-                </button>
-              </li>`,
+<button
+type="button"
+role="menuitem"
+?aria-current=${i === self.chapterIndex}
+@click=${() => (host.goToChapter(i), (self.menu = ''))}
+>
+${c.title}
+</button>
+</li>`,
           )}
-        </ul>`
+</ul>`
       : nothing
   }
-  ${
-    host.showShortcutsHelp
-      ? html`<div
-          class="help"
-          part="help"
-          role="dialog"
-          aria-label=${self.lbl('shortcuts')}
-        >
-          <dl>
-            ${audioPlayerShortcuts.map(
-              ([k, v]) =>
-                html`<dt>${k === ' ' ? self.lbl('space') : k}</dt>
-                  <dd>${self.lbl(v)}</dd>`,
-            )}
-          </dl>
-          <span class="mod"
-            >${self.lbl(
-              /Mac/i.test(navigator.platform ?? '') ? 'cmd' : 'ctrl',
-            )}</span
-          >
-        </div>`
-      : nothing
-  }
-  ${
+${renderHelp(host, self)}
+${
     host.devInspector
       ? html`<ul class="inspector" part="inspector">
-          ${self.inspect().map((m) => html`<li>${m}</li>`)}
-        </ul>`
+${self.inspect().map((m) => html`<li>${m}</li>`)}
+</ul>`
       : nothing
   }`;
 }

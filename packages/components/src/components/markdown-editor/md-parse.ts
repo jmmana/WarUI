@@ -3,7 +3,7 @@
  * Every block carries its source line range so previews can map back to the source.
  */
 
-import { mdReadFrontMatter } from './md-frontmatter.js';
+import { getMdFrontMatter } from './md-frontmatter.js';
 import { mdPresets, type MdDialect } from './md-dialect.js';
 import { type MdBlock, type MdDocument } from './md-parse-types.js';
 import { formatTabs } from './md-parse-lines.js';
@@ -75,7 +75,7 @@ export function parseMarkdown(
     if (fm) {
       doc.blocks.push(fm.block);
       const b = fm.block as Extract<MdBlock, { t: 'frontmatter' }>;
-      doc.frontMatter = mdReadFrontMatter(
+      doc.frontMatter = getMdFrontMatter(
         b.v,
         b.format,
         dialect.options.frontMatter.parser,

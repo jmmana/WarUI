@@ -10,7 +10,7 @@ import {
   mdEscape,
   mdSafeAttributes,
   mdSafeTags,
-  mdSanitizeHtml,
+  getMdSanitizedHtml,
 } from './md-sanitize.js';
 
 import {
@@ -145,7 +145,7 @@ export function renderHtmlBlock(raw: string, ctx: Ctx): string {
       return raw;
     case 'sanitize':
     case 'allowlist':
-      return mdSanitizeHtml(raw, getUserList(ctx.opts), ctx.report);
+      return getMdSanitizedHtml(raw, getUserList(ctx.opts), ctx.report);
     case 'strip':
       return '';
     default:

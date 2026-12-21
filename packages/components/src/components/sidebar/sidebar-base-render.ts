@@ -1,5 +1,5 @@
 import { type Row, type Section } from './sidebar-types.js';
-import { renderLink, extras } from './sidebar-render-items.js';
+import { renderLink, renderExtras } from './sidebar-render-items.js';
 import { getSidebarHost } from './sidebar-host.js';
 import { type TemplateResult } from 'lit';
 import { renderRow, renderSections, renderTools, renderBar, renderNotifications, renderHint, renderBody } from './sidebar-render-sections.js';
@@ -11,7 +11,7 @@ import { SidebarActionsBase } from './sidebar-base-actions.js';
 export class SidebarRenderBase extends SidebarActionsBase {
   protected renderLink(row: Row) { return renderLink(getSidebarHost(this), row); }
 
-  protected extras(row: Row) { return extras(getSidebarHost(this), row); }
+  protected extras(row: Row) { return renderExtras(getSidebarHost(this), row); }
 
   protected renderRow(row: Row, flat: boolean): TemplateResult { return renderRow(getSidebarHost(this), row, flat); }
 

@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import './war-audio-player.js';
 import {
-  audioPlayerMake,
+  createAudioPlayerBench,
   audioPlayerSettle,
   audioPlayerQuery,
   audioPlayerHeadless,
   audioPlayerModel,
-  audioPlayerFake,
+  getAudioPlayerFake,
   audioPlayerWrapper,
 } from './audio-player-testkit.js';
 
@@ -17,8 +17,8 @@ afterEach(() => {
 
 describe('A10 features', () => {
   it('AUDI-A10-F01 Plain JavaScript custom element', async () => {
-    await audioPlayerMake({});
-    const fake = audioPlayerFake;
+    await createAudioPlayerBench({});
+    const fake = getAudioPlayerFake;
     const el = document.createElement('war-audio-player');
     fake(el);
     el.setAttribute('skip-forward-seconds', '10');
@@ -37,7 +37,7 @@ describe('A10 features', () => {
   });
 
   it('AUDI-A10-F02 React component', async () => {
-    await audioPlayerMake({});
+    await createAudioPlayerBench({});
     const wrapper = audioPlayerWrapper;
     const react = wrapper('react');
     expect(react).toContain('export const WarAudioPlayer = forwardRef');
@@ -46,7 +46,7 @@ describe('A10 features', () => {
   });
 
   it('AUDI-A10-F03 React slot projection', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s } = bench;
     const q = (sel: string) => audioPlayerQuery(s, sel);
     const wrapper = audioPlayerWrapper;
@@ -58,7 +58,7 @@ describe('A10 features', () => {
   });
 
   it('AUDI-A10-F04 Angular component', async () => {
-    await audioPlayerMake({});
+    await createAudioPlayerBench({});
     const wrapper = audioPlayerWrapper;
     const angular = wrapper('angular');
     expect(angular).toContain('export class WarAudioPlayer');
@@ -67,7 +67,7 @@ describe('A10 features', () => {
   });
 
   it('AUDI-A10-F05 Angular imperative control', async () => {
-    const bench = await audioPlayerMake({ playlist: [{ src: '1.mp3', title: 'One' }, { src: '2.mp3', title: 'Two' }] });
+    const bench = await createAudioPlayerBench({ playlist: [{ src: '1.mp3', title: 'One' }, { src: '2.mp3', title: 'Two' }] });
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const wrapper = audioPlayerWrapper;
@@ -82,7 +82,7 @@ describe('A10 features', () => {
   });
 
   it('AUDI-A10-F06 Vue component', async () => {
-    await audioPlayerMake({});
+    await createAudioPlayerBench({});
     const wrapper = audioPlayerWrapper;
     const vue = wrapper('vue');
     expect(vue).toContain('export const WarAudioPlayer = defineComponent');
@@ -91,7 +91,7 @@ describe('A10 features', () => {
   });
 
   it('AUDI-A10-F07 Blazor component', async () => {
-    await audioPlayerMake({});
+    await createAudioPlayerBench({});
     const wrapper = audioPlayerWrapper;
     const blazor = wrapper('blazor');
     expect(blazor).toContain('public partial class WarAudioPlayer');
@@ -100,7 +100,7 @@ describe('A10 features', () => {
   });
 
   it('AUDI-A10-F08 SSR with declarative shadow DOM', async () => {
-    await audioPlayerMake({});
+    await createAudioPlayerBench({});
     const model = audioPlayerModel;
     const html = model.audioPlayerRenderToString({ src: 'a.mp3', variant: 'card', loading: true });
     expect(html).toContain('<war-audio-player src="a.mp3" variant="card" loading>');
@@ -110,7 +110,7 @@ describe('A10 features', () => {
   });
 
   it('AUDI-A10-F09 Tree-shakeable modules', async () => {
-    await audioPlayerMake({});
+    await createAudioPlayerBench({});
     const model = audioPlayerModel;
     expect(Object.keys(model)).toContain('audioPlayerParseCues');
     expect(Object.keys(model)).toContain('audioPlayerFormatTime');
@@ -119,7 +119,7 @@ describe('A10 features', () => {
   });
 
   it('AUDI-A10-F10 Scoped element registration', async () => {
-    await audioPlayerMake({});
+    await createAudioPlayerBench({});
 
     const Player = customElements.get('war-audio-player') as unknown as { registerAs: (prefix: string) => string };
     const tag = Player.registerAs('acme');
@@ -131,9 +131,9 @@ describe('A10 features', () => {
   });
 
   it('AUDI-A10-F11 Global defaults provider', async () => {
-    await audioPlayerMake({});
+    await createAudioPlayerBench({});
     const model = audioPlayerModel;
-    const make = audioPlayerMake;
+    const make = createAudioPlayerBench;
     model.audioPlayerConfigure({ volume: 0.3, skipForwardSeconds: 45 });
     const other = await make({});
     expect(other.s.volume).toBe(0.3);
@@ -144,7 +144,7 @@ describe('A10 features', () => {
   });
 
   it('AUDI-A10-F12 Headless audio engine', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { F } = bench;
     const headless = audioPlayerHeadless;
     let changes = 0;
