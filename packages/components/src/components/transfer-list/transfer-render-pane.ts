@@ -1,3 +1,5 @@
+import type { TransferKey } from './transfer-model.js';
+import type { TransferEntry } from './transfer-model.js';
 import type { WarTransferList } from './war-transfer-list.js';
 import { html, nothing } from 'lit';
 import { cssomStyle } from '../../base/cssom-style.js';
@@ -23,66 +25,44 @@ import { renderToolbar } from './transfer-render-toolbar.js';
 import { renderColumnHeaders, renderGrouped, renderFooter, renderEmpty } from './transfer-render-groups.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
-/** Renders pane. */
-export function renderPane(host: WarTransferListHost, side: string): WarTransferListTemplateResult {
-    const title = getSideTitle(host, side);
-    const list = getVisibleEntries(host, side);
-    const all = getEntriesFor(host, side);
-    const sel = getSideSelection(host)[side] ?? [];
+/** Renders the two move buttons of one target list of several. */
+function renderBucketButtons(host: WarTransferListHost, side: string, title: string): WarTransferListTemplateResult | typeof nothing {
+    const button = (act: string, label: string, off: boolean, spec: { from: string; to: string }, icon: string) => html`<button
+              class="button"
+              part="button bucket-button"
+              type="button"
+              data-act=${act}
+              aria-label=${label}
+              ?disabled=${off}
+              @click=${() => void applyMoveSelected(host, spec, 'button')}
+            >
+              ${icon}
+            </button>`;
+    return host.multi && side !== 'source'
+        ? html`<div class="buttons" part="buttons">
+            ${button(`to:${side}`, getTranslation(host, 'moveToTarget', { title }), host.disabled || getSelectedMovable(host, 'source').length === 0, { from: 'source', to: side }, '›')}
+            ${button(`from:${side}`, getTranslation(host, 'moveToSource', { title: getSideTitle(host, 'source') }), host.disabled || getSelectedMovable(host, side).length === 0, { from: side, to: 'source' }, '‹')}
+          </div>`
+        : nothing;
+  }
+
+/** Renders the header of one pane. */
+function renderPaneHeader(host: WarTransferListHost, side: string, idx: string, title: string, list: TransferEntry[], all: TransferEntry[], sel: TransferKey[]): WarTransferListTemplateResult {
+    const src = side === 'source';
+    const max = side !== 'source' ? host.maxTargetItems : undefined;
     const selectable = (host.selectAllScope === 'all' ? all : list).filter(
       (e) => isSelectable(host, e),
     );
     const picked = selectable.filter((e) =>
       sel.some((k) => getCanonKey(host, k) === e.canon),
     ).length;
-    const hidden = sel.filter(
-      (k) => !list.some((e) => e.canon === getCanonKey(host, k)),
-    ).length;
-    const idx = `${host.idPrefix ?? host.localName}-${side}`;
-    const max = side !== 'source' ? host.maxTargetItems : undefined;
-    const bucketButtons =
-      host.multi && side !== 'source'
-        ? html`<div class="buttons" part="buttons">
-            <button
-              class="button"
-              part="button bucket-button"
-              type="button"
-              data-act=${`to:${side}`}
-              aria-label=${getTranslation(host, 'moveToTarget', { title })}
-              ?disabled=${host.disabled || getSelectedMovable(host, 'source').length === 0}
-              @click=${() => void applyMoveSelected(host, { from: 'source', to: side }, 'button')}
-            >
-              ›
-            </button>
-            <button
-              class="button"
-              part="button bucket-button"
-              type="button"
-              data-act=${`from:${side}`}
-              aria-label=${getTranslation(host, 'moveToSource', { title: getSideTitle(host, 'source') })}
-              ?disabled=${host.disabled || getSelectedMovable(host, side).length === 0}
-              @click=${() => void applyMoveSelected(host, { from: side, to: 'source' }, 'button')}
-            >
-              ‹
-            </button>
-          </div>`
-        : nothing;
-    return html`<section
-      class="pane"
-      data-testid=${getTestId(host, side === 'source' ? 'pane-source' : 'pane-target')}
-      part=${`pane pane-${side} panel panel-${side === 'source' ? 'source' : 'target'}`}
-      data-side=${side}
-      ?data-empty=${getVisibleEntries(host, side).length === 0}
-      ?data-drop-target=${host.over?.host === (host as unknown as WarTransferList) && host.over?.side === side}
-      dir=${(side === 'source' ? host.panelDir?.source : host.panelDir?.target) ?? nothing}
-    >
-      <div class="header" part="header">
+    return html`<div class="header" part="header">
         ${
           host.showSelectAll && host.selectionMode === 'multiple'
             ? html`<input
                 type="checkbox"
                 class="all"
-                data-testid=${getTestId(host, side === 'source' ? 'select-all-source' : 'select-all-target')}
+                data-testid=${getTestId(host, src ? 'select-all-source' : 'select-all-target')}
                 part="select-all"
                 aria-label=${getTranslation(host, 'selectAll', { title })}
                 .checked=${selectable.length > 0 && picked === selectable.length}
@@ -110,11 +90,12 @@ export function renderPane(host: WarTransferListHost, side: string): WarTransfer
               >`
             : nothing
         }
-      </div>
-      ${renderToolbar(host, side)}
-      ${
-        host.showHiddenSelectionHint && hidden > 0
-          ? html`<div class="hint" part="hint" role="status">
+      </div>`;
+  }
+
+/** Renders the hint about selected items the filter hides. */
+function renderHiddenHint(host: WarTransferListHost, side: string, hidden: number): WarTransferListTemplateResult {
+    return html`<div class="hint" part="hint" role="status">
               ${getTranslation(host, 'hiddenSelected', { count: hidden })}
               <button
                 type="button"
@@ -123,18 +104,43 @@ export function renderPane(host: WarTransferListHost, side: string): WarTransfer
               >
                 ${getTranslation(host, 'showHidden')}
               </button>
-            </div>`
-          : nothing
-      }
+            </div>`;
+  }
+
+/** Renders pane. */
+export function renderPane(host: WarTransferListHost, side: string): WarTransferListTemplateResult {
+    const src = side === 'source';
+    const title = getSideTitle(host, side);
+    const list = getVisibleEntries(host, side);
+    const all = getEntriesFor(host, side);
+    const sel = getSideSelection(host)[side] ?? [];
+    const hidden = sel.filter(
+      (k) => !list.some((e) => e.canon === getCanonKey(host, k)),
+    ).length;
+    const idx = `${host.idPrefix ?? host.localName}-${side}`;
+    const bucketButtons = renderBucketButtons(host, side, title);
+    const label = src ? host.sourceLabel : host.targetLabel;
+    return html`<section
+      class="pane"
+      data-testid=${getTestId(host, src ? 'pane-source' : 'pane-target')}
+      part=${`pane pane-${side} panel panel-${src ? 'source' : 'target'}`}
+      data-side=${side}
+      ?data-empty=${getVisibleEntries(host, side).length === 0}
+      ?data-drop-target=${host.over?.host === (host as unknown as WarTransferList) && host.over?.side === side}
+      dir=${(src ? host.panelDir?.source : host.panelDir?.target) ?? nothing}
+    >
+      ${renderPaneHeader(host, side, idx, title, list, all, sel)}
+      ${renderToolbar(host, side)}
+      ${host.showHiddenSelectionHint && hidden > 0 ? renderHiddenHint(host, side, hidden) : nothing}
       <ul
         class="list"
         part="list"
         role=${host.viewMode === 'table' ? 'grid' : 'listbox'}
         aria-multiselectable=${host.selectionMode === 'multiple' ? 'true' : 'false'}
         id=${`${idx}-list`}
-        data-testid=${getTestId(host, side === 'source' ? 'list-source' : 'list-target')}
-        aria-label=${(side === 'source' ? host.sourceLabel : (host.targetLabel ?? undefined)) ?? nothing}
-        aria-labelledby=${(side === 'source' ? host.sourceLabelledBy : host.targetLabelledBy) ?? ((side === 'source' ? host.sourceLabel : host.targetLabel) ? nothing : `${idx}-title`)}
+        data-testid=${getTestId(host, src ? 'list-source' : 'list-target')}
+        aria-label=${label ?? nothing}
+        aria-labelledby=${(src ? host.sourceLabelledBy : host.targetLabelledBy) ?? (label ? nothing : `${idx}-title`)}
         aria-busy=${host.isLoadingInternal || host.transferPending ? 'true' : nothing}
         data-virtual=${host.virtualization ? 'true' : nothing}
         style=${cssomStyle({ '--_pane-height': host.virtualization ? `${host.listHeight}px` : undefined })}
@@ -153,12 +159,10 @@ export function renderPane(host: WarTransferListHost, side: string): WarTransfer
     </section>`;
   }
 
-/** Renders transfer list. */
-export function renderTransferList(host: WarTransferListHost): WarTransferListTemplateResult {
-    syncEntries(host);
-    const buttons = host.multi ? [] : getButtonDefinitions(host);
+/** Renders the move buttons between the lists. */
+function renderButtonGroup(host: WarTransferListHost, buttons: ReturnType<typeof getButtonDefinitions>): WarTransferListTemplateResult {
     const pos = host.buttonPosition;
-    const group = html`<div
+    return html`<div
       class="buttons"
       part="buttons"
       role="group"
@@ -202,6 +206,33 @@ export function renderTransferList(host: WarTransferListHost): WarTransferListTe
       )}
       ${host.pendingIndicator && host.transferPending ? html`<span class="pending" role="status">${getTranslation(host, 'pending')}</span>` : nothing}
     </div>`;
+  }
+
+/** Renders the tabs of the narrow layout. */
+function renderTabs(host: WarTransferListHost): WarTransferListTemplateResult {
+    return html`<div class="tabs" role="tablist" part="tabs">
+              ${['source', ...host.ids.slice(0, 1)].map(
+                (id, i) =>
+                  html`<button
+                    class="tab"
+                    role="tab"
+                    type="button"
+                    data-tab=${i === 0 ? 'source' : 'target'}
+                    aria-selected=${(i === 0 ? 'source' : 'target') === host.activeTab ? 'true' : 'false'}
+                    @click=${() => setActiveTab(host, i === 0 ? 'source' : 'target')}
+                  >
+                    ${getSideTitle(host, id)}
+                  </button>`,
+              )}
+            </div>`;
+  }
+
+/** Renders transfer list. */
+export function renderTransferList(host: WarTransferListHost): WarTransferListTemplateResult {
+    syncEntries(host);
+    const buttons = host.multi ? [] : getButtonDefinitions(host);
+    const pos = host.buttonPosition;
+    const group = renderButtonGroup(host, buttons);
     const tabs =
       host.responsive && host.isNarrow && host.collapseMode === 'tabs';
     const stack =
@@ -225,25 +256,7 @@ export function renderTransferList(host: WarTransferListHost): WarTransferListTe
       aria-readonly=${host.readOnly ? 'true' : nothing}
     >
       ${renderHistory(host)}${renderErrors(host, 'top')}
-      ${
-        tabs
-          ? html`<div class="tabs" role="tablist" part="tabs">
-              ${['source', ...host.ids.slice(0, 1)].map(
-                (id, i) =>
-                  html`<button
-                    class="tab"
-                    role="tab"
-                    type="button"
-                    data-tab=${i === 0 ? 'source' : 'target'}
-                    aria-selected=${(i === 0 ? 'source' : 'target') === host.activeTab ? 'true' : 'false'}
-                    @click=${() => setActiveTab(host, i === 0 ? 'source' : 'target')}
-                  >
-                    ${getSideTitle(host, id)}
-                  </button>`,
-              )}
-            </div>`
-          : nothing
-      }
+      ${tabs ? renderTabs(host) : nothing}
       ${pos === 'top' && !host.multi ? group : nothing}
       ${tabs && host.activeTab === 'target' ? nothing : renderPane(host, 'source')}
       ${pos === 'center' && !host.multi && !tabs ? group : nothing}

@@ -49,7 +49,7 @@ export function renderBody(host: WarTransferListHost, side: string, e: TransferE
             data-shape=${host.avatarShape}
             style=${cssomStyle({ '--_lead': size })}
             >${
-              failed || (host.avatarFallback === 'none' && failed)
+              failed
                 ? host.avatarFallback === 'initials'
                   ? html`<span class="initials">${initials}</span>`
                   : nothing

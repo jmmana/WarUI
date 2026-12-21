@@ -1,3 +1,4 @@
+import type { TransferKey } from './transfer-model.js';
 import type { WarTransferList } from './war-transfer-list.js';
 import { dragHolder } from './transfer-drag-holder.js';
 import { type TransferDropContext } from './transfer-types.js';
@@ -104,6 +105,12 @@ function applyOriginRemoval(host: WarTransferListHost, shared: NonNullable<typeo
       }
   }
 
+/** Applies the pointer position to items just moved to a target list. */
+function applyPointerPosition(host: WarTransferListHost, r: { cancelled: boolean; movedKeys: TransferKey[] }, hit: DragOver): void {
+    if (!r.cancelled && hit.side !== 'source' && host.dropPosition === 'at-pointer')
+      applyReorder(host, hit.side, r.movedKeys, hit.index, 'pointer');
+  }
+
 /** Applies drop. */
 export async function applyDrop(host: WarTransferListHost, d: DragState, hit: DragOver): Promise<void> {
     const target = hit.host;
@@ -125,12 +132,7 @@ export async function applyDrop(host: WarTransferListHost, d: DragState, hit: Dr
         'button',
         'drop',
       );
-      if (
-        !r.cancelled &&
-        hit.side !== 'source' &&
-        host.dropPosition === 'at-pointer'
-      )
-        applyReorder(host, hit.side, r.movedKeys, hit.index, 'pointer');
+      applyPointerPosition(host, r, hit);
       emitTransferEvent(host, 'drop', 'onDrop', detail);
       emitTransferEvent(host, 'transfer', 'onTransfer', {
         ...detail,

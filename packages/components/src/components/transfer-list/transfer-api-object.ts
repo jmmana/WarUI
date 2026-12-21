@@ -80,6 +80,17 @@ function addApiMiddleware(host: WarTransferListHost, stage: Parameters<TransferA
     };
   }
 
+/** Applies an empty selection to the sides the API scope names. */
+function applyApiClear(host: WarTransferListHost, scope: Parameters<TransferApi['clear']>[0]): void {
+          const sides =
+            scope === 'left'
+              ? ['source']
+              : scope === 'right'
+                ? host.ids
+                : ['source', ...host.ids];
+          for (const side of sides) applySelection(host, side, [], 'api');
+  }
+
 /** The imperative handle: one stable object per element. */
 export function getApi(host: WarTransferListHost): TransferApi {
     if (host.api) return host.api;
@@ -95,15 +106,7 @@ export function getApi(host: WarTransferListHost): TransferApi {
         getApiGuard(host, Promise.resolve(getEmptyResult(host)), () => applyApiMoveAll(host, direction, o)),
       select: (ids, o) => getApiGuard(host, [], () => applySelectBy(host, ids, o)),
       clear: (scope = 'all') =>
-        getApiGuard(host, undefined, () => {
-          const sides =
-            scope === 'left'
-              ? ['source']
-              : scope === 'right'
-                ? host.ids
-                : ['source', ...host.ids];
-          for (const side of sides) applySelection(host, side, [], 'api');
-        }),
+        getApiGuard(host, undefined, () => applyApiClear(host, scope)),
       getSelection: () =>
         getApiGuard(host, { left: [], right: [] }, () => getApiSelection(host)),
       scrollToItem: (id, o) =>
