@@ -41,68 +41,83 @@ const list = (value: WarAccordionCoreValue | undefined): string[] =>
       ? [...value]
       : [value];
 
+interface CoreStore {
+  mode: WarAccordionCoreMode;
+  collapsible: boolean;
+  expanded: string[];
+  items: Set<string>;
+  disabled: Set<string>;
+  listeners: Set<(change: WarAccordionCoreChange) => void>;
+}
+
+/** Returns a plain snapshot of the core store. */
+function getCoreState(store: CoreStore): WarAccordionCoreState {
+  return {
+    mode: store.mode,
+    value: store.mode === 'single' ? (store.expanded[0] ?? null) : [...store.expanded],
+    expanded: [...store.expanded],
+    disabled: [...store.disabled],
+    items: [...store.items],
+  };
+}
+
+/** Opens or closes one item and notifies the listeners. */
+function setCoreItem(store: CoreStore, id: string, open: boolean, source: 'user' | 'api'): boolean {
+  const { expanded } = store;
+  if (store.disabled.has(id) || expanded.includes(id) === open) return false;
+  if (!open && !store.collapsible && expanded.length === 1) return false;
+  store.expanded = open
+    ? store.mode === 'single'
+      ? [id]
+      : [...expanded, id]
+    : expanded.filter((entry) => entry !== id);
+  const change = { state: getCoreState(store), itemId: id, source };
+  for (const listener of [...store.listeners]) listener(change);
+  return true;
+}
+
 export function createAccordionCore(
   options: WarAccordionCoreOptions = {},
 ): WarAccordionCore {
   const mode = options.mode ?? 'single';
-  const collapsible = options.collapsible ?? true;
-  let expanded = list(options.value ?? options.defaultValue);
-  if (mode === 'single') expanded = expanded.slice(0, 1);
-  const items = new Set<string>();
-  let disabled = new Set(options.disabledItems ?? []);
-  const listeners = new Set<(change: WarAccordionCoreChange) => void>();
-
-  const state = (): WarAccordionCoreState => ({
+  const expanded = list(options.value ?? options.defaultValue);
+  const store: CoreStore = {
     mode,
-    value: mode === 'single' ? (expanded[0] ?? null) : [...expanded],
-    expanded: [...expanded],
-    disabled: [...disabled],
-    items: [...items],
-  });
-  const notify = (itemId: string, source: 'user' | 'api'): void => {
-    const change = { state: state(), itemId, source };
-    for (const listener of [...listeners]) listener(change);
-  };
-  const set = (id: string, open: boolean, source: 'user' | 'api'): boolean => {
-    if (disabled.has(id) || expanded.includes(id) === open) return false;
-    if (!open && !collapsible && expanded.length === 1) return false;
-    expanded = open
-      ? mode === 'single'
-        ? [id]
-        : [...expanded, id]
-      : expanded.filter((entry) => entry !== id);
-    notify(id, source);
-    return true;
+    collapsible: options.collapsible ?? true,
+    expanded: mode === 'single' ? expanded.slice(0, 1) : expanded,
+    items: new Set<string>(),
+    disabled: new Set(options.disabledItems ?? []),
+    listeners: new Set<(change: WarAccordionCoreChange) => void>(),
   };
   return {
     registerItem(id, itemOptions = {}) {
-      items.add(id);
-      if (itemOptions.disabled) disabled = new Set([...disabled, id]);
+      store.items.add(id);
+      if (itemOptions.disabled) store.disabled = new Set([...store.disabled, id]);
     },
     unregisterItem(id) {
-      items.delete(id);
-      expanded = expanded.filter((entry) => entry !== id);
+      store.items.delete(id);
+      store.expanded = store.expanded.filter((entry) => entry !== id);
     },
-    toggle: (id, source = 'api') => set(id, !expanded.includes(id), source),
-    expand: (id, source = 'api') => set(id, true, source),
-    collapse: (id, source = 'api') => set(id, false, source),
+    toggle: (id, source = 'api') => setCoreItem(store, id, !store.expanded.includes(id), source),
+    expand: (id, source = 'api') => setCoreItem(store, id, true, source),
+    collapse: (id, source = 'api') => setCoreItem(store, id, false, source),
     setDisabled(ids) {
-      disabled = new Set(ids);
+      store.disabled = new Set(ids);
     },
     setValue(value) {
-      expanded = list(value);
-      if (mode === 'single') expanded = expanded.slice(0, 1);
+      store.expanded = list(value);
+      if (mode === 'single') store.expanded = store.expanded.slice(0, 1);
     },
-    getState: state,
+    getState: () => getCoreState(store),
     subscribe(listener) {
-      listeners.add(listener);
+      store.listeners.add(listener);
       return () => {
-        listeners.delete(listener);
+        store.listeners.delete(listener);
       };
     },
     destroy() {
-      listeners.clear();
-      items.clear();
+      store.listeners.clear();
+      store.items.clear();
     },
   };
 }
