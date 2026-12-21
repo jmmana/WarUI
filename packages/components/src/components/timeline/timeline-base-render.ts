@@ -2,9 +2,11 @@ import { remind } from './timeline-data.js';
 import { getTimelineHost } from './timeline-host.js';
 import { type PropertyValues } from 'lit';
 import { willUpdate, updated, applyStyles } from './timeline-lifecycle.js';
-import { drawLinks, flags, card, typeIndex, actions } from './timeline-render-card.js';
+import { drawLinks, flags, renderCard, typeIndex } from './timeline-render-card.js';
+import { renderActions } from './timeline-render-actions.js';
 import { type WarTimelineItem, type WarTimelineAction } from './timeline-core.js';
-import { row, evenList, scaledList, axisRow, canvas, details } from './timeline-render-layout.js';
+import { row, evenList, axisRow, renderCanvas, details } from './timeline-render-layout.js';
+import { renderScaledList } from './timeline-render-scaled.js';
 import { render } from './timeline-render.js';
 import { contextActions } from './timeline-interaction.js';
 import { TimelineNavigationBase } from './timeline-base-navigation.js';
@@ -23,7 +25,7 @@ export class TimelineRenderBase extends TimelineNavigationBase {
 
   protected drawLinks(): void { drawLinks(getTimelineHost(this)); }
 
-  protected card(item: WarTimelineItem, flags: string[]) { return card(getTimelineHost(this), item, flags); }
+  protected card(item: WarTimelineItem, flags: string[]) { return renderCard(getTimelineHost(this), item, flags); }
 
   protected typeList: string[] = [];
 
@@ -31,17 +33,17 @@ export class TimelineRenderBase extends TimelineNavigationBase {
 
   protected flags(items: WarTimelineItem[]) { return flags(getTimelineHost(this), items); }
 
-  protected actions(item: WarTimelineItem) { return actions(getTimelineHost(this), item); }
+  protected actions(item: WarTimelineItem) { return renderActions(getTimelineHost(this), item); }
 
   protected row(item: WarTimelineItem, flags: string[]) { return row(getTimelineHost(this), item, flags); }
 
   protected evenList(items: WarTimelineItem[], flag: (i: WarTimelineItem) => string[],) { return evenList(getTimelineHost(this), items, flag); }
 
-  protected scaledList(items: WarTimelineItem[], [from, to]: [number, number], flag: (i: WarTimelineItem) => string[],) { return scaledList(getTimelineHost(this), items, [from, to], flag); }
+  protected scaledList(items: WarTimelineItem[], [from, to]: [number, number], flag: (i: WarTimelineItem) => string[],) { return renderScaledList(getTimelineHost(this), items, [from, to], flag); }
 
   protected axisRow([from, to]: [number, number]) { return axisRow(getTimelineHost(this), [from, to]); }
 
-  protected canvas(items: WarTimelineItem[]) { return canvas(getTimelineHost(this), items); }
+  protected canvas(items: WarTimelineItem[]) { return renderCanvas(getTimelineHost(this), items); }
 
   protected details(id: string, part: string) { return details(getTimelineHost(this), id, part); }
 

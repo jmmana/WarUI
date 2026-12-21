@@ -49,26 +49,21 @@ export function updated(host: TimelineHost, changed: PropertyValues): void {
     host.emit('over-budget', { ms: host.renderTime });
 }
 
-/** Executes applyStyles for WarTimeline. */
-export function applyStyles(host: TimelineHost): void {
-  host.setAttribute('data-variant', host.variant);
-  host.setAttribute(
-    'data-density',
-    host.density ?? WarUIConfig.get().density ?? 'comfortable',
-  );
-  host.toggleAttribute('data-pan', host.pan);
-  host.toggleAttribute('data-touch', host.touchTargets);
-  const set = (node: HTMLElement, name: string, value: string) => {
-    if (value) node.style.setProperty(name, value);
-    else node.style.removeProperty(name);
-  };
+/** Sets or clears one style property on a node. */
+function setStyle(node: HTMLElement, name: string, value: string): void {
+  if (value) node.style.setProperty(name, value);
+  else node.style.removeProperty(name);
+}
+
+/** Applies the `data-css` rules and the scroller height through the CSSOM. */
+function applyPositions(host: TimelineHost): void {
   // Positions go through the CSSOM so a strict style policy is satisfied.
   for (const node of host.renderRoot.querySelectorAll<HTMLElement>(
     '[data-css]',
   )) {
     for (const rule of node.dataset['css']!.split(';')) {
       const [name, value] = rule.split(':');
-      if (name) set(node, name, value ?? '');
+      if (name) setStyle(node, name, value ?? '');
     }
   }
   const scroller = host.scroller;
@@ -79,10 +74,12 @@ export function applyStyles(host: TimelineHost): void {
         : /^[\d.]+$/.test(String(host.height))
           ? `${host.height}px`
           : String(host.height);
-    set(scroller, 'block-size', size);
+    setStyle(scroller, 'block-size', size);
   }
-  for (const name of host.themed) host.style.removeProperty(name);
-  host.themed = [];
+}
+
+/** Colour tokens of the chosen theme and of the `brand` colour. */
+function getThemeTokens(host: TimelineHost): Record<string, string> {
   const dark = host.ownerDocument.defaultView?.matchMedia?.(
     '(prefers-color-scheme: dark)',
   ).matches;
@@ -114,7 +111,22 @@ export function applyStyles(host: TimelineHost): void {
       devWarn('war-timeline', `invalid brand colour "${host.brand}".`);
     }
   }
-  for (const [name, value] of Object.entries(tokens)) {
+  return tokens;
+}
+
+/** Executes applyStyles for WarTimeline. */
+export function applyStyles(host: TimelineHost): void {
+  host.setAttribute('data-variant', host.variant);
+  host.setAttribute(
+    'data-density',
+    host.density ?? WarUIConfig.get().density ?? 'comfortable',
+  );
+  host.toggleAttribute('data-pan', host.pan);
+  host.toggleAttribute('data-touch', host.touchTargets);
+  applyPositions(host);
+  for (const name of host.themed) host.style.removeProperty(name);
+  host.themed = [];
+  for (const [name, value] of Object.entries(getThemeTokens(host))) {
     host.style.setProperty(name, value);
     host.themed.push(name);
   }
