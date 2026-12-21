@@ -71,65 +71,31 @@ import {
 } from './virtual-scroller-groups.js';
 import { defineFeatures } from '../../base/features.js';
 
-/** The mounted and visible index ranges, end exclusive. */
-export type WarVirtualScrollerTemplateResult = TemplateResult;
-export type WarVirtualScrollerIndexStrategy = VirtualScrollerIndexStrategy;
-export type WarVirtualScrollerDevWarning = devKit.WarDevWarning;
-export type WarVirtualScrollerMeasurementProvider =
-  devKit.WarMeasurementProvider;
-
-export interface WarVirtualScrollerRange {
-  start: number;
-  end: number;
-  visibleStart: number;
-  visibleEnd: number;
-}
-
-/** What an item template receives on every render. */
-export interface WarVirtualScrollerItemContext {
-  item: unknown;
-  index: number;
-  isFocused: boolean;
-  isSelected: boolean;
-  isScrolling: boolean;
-}
-
-/** One rendered item as a headless consumer sees it. */
-export interface WarVirtualScrollerVirtualItem {
-  index: number;
-  start: number;
-  size: number;
-  key: unknown;
-}
-
-/** A saved scroll position that survives remounts and data changes. */
-export interface WarVirtualScrollerState {
-  offset: number;
-  index: number;
-  key: unknown;
-  within: number;
-}
-
-export type WarVirtualScrollerSizes = number[] | ((index: number) => number);
-
-/** A saved position; plain data that survives JSON. */
-export interface WarVirtualScrollerSnapshot {
-  version: 1;
-  anchorKey: unknown;
-  anchorOffset: number;
-  offset: number;
-  sizes?: [unknown, number][];
-}
-
-/** A scroll target: where to go, and for a grid the cross offset too. */
-interface ScrollTarget {
-  index: number;
-  offset: number;
-  cross?: number;
-  physical?: boolean;
-  /** A pixel target: nothing to correct afterwards. */
-  fixed?: boolean;
-}
+import type {
+  VirtualScrollerScrollTarget as ScrollTarget,
+  WarVirtualScrollerTemplateResult,
+  WarVirtualScrollerIndexStrategy,
+  WarVirtualScrollerDevWarning,
+  WarVirtualScrollerMeasurementProvider,
+  WarVirtualScrollerRange,
+  WarVirtualScrollerItemContext,
+  WarVirtualScrollerVirtualItem,
+  WarVirtualScrollerState,
+  WarVirtualScrollerSizes,
+  WarVirtualScrollerSnapshot,
+} from './virtual-scroller-api-types.js';
+export type {
+  WarVirtualScrollerTemplateResult,
+  WarVirtualScrollerIndexStrategy,
+  WarVirtualScrollerDevWarning,
+  WarVirtualScrollerMeasurementProvider,
+  WarVirtualScrollerRange,
+  WarVirtualScrollerItemContext,
+  WarVirtualScrollerVirtualItem,
+  WarVirtualScrollerState,
+  WarVirtualScrollerSizes,
+  WarVirtualScrollerSnapshot,
+} from './virtual-scroller-api-types.js';
 
 const defaultStore = virtualScrollerMemoryStore(50);
 let nextId = 0;
@@ -880,7 +846,8 @@ export class WarVirtualScroller extends WarKitElement {
     'none' | 'invalidate-all' | 'scale-by-width-ratio';
   declare animatedResizeMode: 'follow-frames' | 'settle-on-transitionend';
   declare transitionTimeout: number;
-  declare onDevWarning: ((warning: WarVirtualScrollerDevWarning) => void) | null;
+  declare onDevWarning:
+    ((warning: WarVirtualScrollerDevWarning) => void) | null;
   declare devSafetyCap: number;
   declare sizeStabilityThreshold: number;
   declare debugOverlay: boolean;
@@ -5618,8 +5585,7 @@ export class WarVirtualScroller extends WarKitElement {
         this.press = null;
       }
     }
-    if (this.swipe)
-      this.feature<typeof Swipe>('swipe')?.moveSwipe(this, event);
+    if (this.swipe) this.feature<typeof Swipe>('swipe')?.moveSwipe(this, event);
     if (this.pullState) this.movePull(event);
     if (this.drag) this.moveDrag(event);
   };
@@ -6848,7 +6814,6 @@ export class WarVirtualScroller extends WarKitElement {
     this.onClick(event);
     if (this.selectionMode !== 'none') this.onItemClick(event);
   };
-
 
   private renderRefresh(): WarVirtualScrollerTemplateResult | typeof nothing {
     if (!this.pullToRefresh || (!this.pullState?.dy && !this.refreshing))
