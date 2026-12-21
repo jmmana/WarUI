@@ -1,4 +1,4 @@
-import { normalizeValue, normalizeMax } from './rating-value.js';
+import { normalizeValue, normalizeMax } from './rating-normalize.js';
 import { getRatingHost } from './rating-host.js';
 import { RatingBaseIcon } from './rating-base-icon.js';
 

@@ -1,4 +1,4 @@
-import { booleanAttribute, defaultOnAttribute } from './rating-value.js';
+import { booleanAttribute, defaultOnAttribute } from './rating-normalize.js';
 import type { PropertyDeclarations } from 'lit';
 import { RatingBaseLookProperties } from './rating-base-look-properties.js';
 

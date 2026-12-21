@@ -1,4 +1,4 @@
-import { booleanAttribute, defaultOnAttribute } from './rating-value.js';
+import { booleanAttribute, defaultOnAttribute } from './rating-normalize.js';
 import type { WarRatingI18n } from './rating-locale.js';
 import type { PropertyDeclarations } from 'lit';
 import { RatingBaseRender } from './rating-base-render.js';

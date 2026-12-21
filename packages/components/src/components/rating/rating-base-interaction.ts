@@ -1,4 +1,4 @@
-import { normalizeValue, stepOf, tooltipFor, normalizeTooltips } from './rating-value.js';
+import { normalizeValue, stepOf, tooltipFor, normalizeTooltips } from './rating-normalize.js';
 import { keyboardSteps } from './rating-constants.js';
 import { getRatingHost } from './rating-host.js';
 import { RatingBaseApi } from './rating-base-api.js';
@@ -7,7 +7,7 @@ import { RatingBaseApi } from './rating-base-api.js';
 export abstract class RatingBaseInteraction extends RatingBaseApi {
   /**
    * Writes a new rating and emits the change event.
-   * @exception sync-public-contract: called by the public setValue(), clear() and the pointer and key handlers; callers read the result right after.
+   * @exception sync-public-contract: called by the public setValue() and clear(), and the pointer click and key handlers; callers read the result right after.
    */
   private commit(next: unknown): void {
     const host = getRatingHost(this);
@@ -30,7 +30,7 @@ export abstract class RatingBaseInteraction extends RatingBaseApi {
 
   /**
    * Sets the hovered star preview.
-   * @exception sync-public-contract: called by the public setValue() and clear(), which are synchronous.
+   * @exception sync-public-contract: called by the public setValue() and clear(), the pointer move, click and key handlers, formResetCallback, willUpdate and the pointerleave template handler; callers read the result right after.
    */
   private setHover(hoverValue: number | null): void {
     const host = getRatingHost(this);

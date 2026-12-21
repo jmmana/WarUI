@@ -6,7 +6,7 @@ import { subscribeRatingConfig } from './rating-config.js';
 import { WarElement } from '../../base/war-element.js';
 import { registerLocale, subscribeLocales } from './rating-locale.js';
 import { watchTheme } from '../spinner/spinner-theme.js';
-import { normalizeValue } from './rating-value.js';
+import { normalizeValue } from './rating-normalize.js';
 import { en as ratingEnglish } from '@warlockcode/warui-core/i18n/messages/rating';
 import { registerMessages } from '../../base/messages.js';
 import { ratingStyles } from './rating-styles.js';

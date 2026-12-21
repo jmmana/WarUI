@@ -16,7 +16,7 @@ const listeners = new Set<() => void>();
 
 /**
  * Tells the subscribers that a setting changed.
- * @exception sync-public-contract: called only by the public i18n setter and attributeChangedCallback of war-ui-config, which are synchronous.
+ * @exception sync-public-contract: called only by the WarUIConfigElement i18n setter, attributeChangedCallback, connectedCallback and disconnectedCallback, which the browser and apps run synchronously.
  */
 function notify(): void {
   for (const listener of [...listeners]) listener();
@@ -102,14 +102,6 @@ if (
 )
   globalThis.customElements.define('war-ui-config', WarUIConfigElement);
 
-/**
- * Reads a trimmed attribute of the config element.
- * @exception sync-public-contract: called only by the config reader that ratings call synchronously at render.
- */
-function text(element: Element, name: string): string | undefined {
-  return element.getAttribute(name)?.trim() || undefined;
-}
-
 /** Merges the `<war-ui-config>` ancestors of `host`, the nearest one winning key by key. @exception default-path */
 export function ratingProviderValues(host: Element): WarRatingProviderValues {
   const found: Element[] = [];
@@ -122,10 +114,11 @@ export function ratingProviderValues(host: Element): WarRatingProviderValues {
   const merged: WarRatingProviderValues = { i18n: {} };
   const i18n: Record<string, string> = {};
   for (const element of [...found].reverse()) {
-    merged.theme = text(element, 'theme') ?? merged.theme;
-    merged.density = text(element, 'density') ?? merged.density;
-    merged.locale = text(element, 'locale') ?? merged.locale;
-    const motion = text(element, 'respect-reduced-motion');
+    merged.theme = element.getAttribute('theme')?.trim() || merged.theme;
+    merged.density = element.getAttribute('density')?.trim() || merged.density;
+    merged.locale = element.getAttribute('locale')?.trim() || merged.locale;
+    const motion =
+      element.getAttribute('respect-reduced-motion')?.trim() || undefined;
     if (motion !== undefined) merged.respectReducedMotion = motion !== 'false';
     const own = (element as WarUIConfigElement).i18n;
     if (own && typeof own === 'object')

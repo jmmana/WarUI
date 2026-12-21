@@ -1,4 +1,4 @@
-import { normalizeValue, normalizeMax, stepOf } from './rating-value.js';
+import { normalizeValue, normalizeMax, stepOf } from './rating-normalize.js';
 import type { WarRating } from './war-rating.js';
 
 /** Test driver for a `<war-rating>`; reads `data-war-*`, writes through the keyboard. */
