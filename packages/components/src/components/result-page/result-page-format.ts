@@ -17,6 +17,3 @@ export function formatDetails(value: unknown): string {
     return '[unserializable]';
   }
 }
-
-export const safeHref = (href: string): boolean =>
-  !/^(javascript|data|vbscript):/i.test(href.replace(/[\u0000- ]/g, ''));

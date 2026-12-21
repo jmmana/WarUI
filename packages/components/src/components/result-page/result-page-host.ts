@@ -8,6 +8,7 @@ import type { WarResultPage } from './war-result-page.js';
 /** Every private member the chain classes of the result-page share. */
 export interface ResultPageHostInternals {
   defaults: () => void;
+  emit: <T>(name: string, detail: T, options?: { cancelable?: boolean }) => boolean;
   actionList: (WarResultPageAction & { id: string; })[];
   presetConfig: { status: "success" | "error" | "warning" | "info"; code: string; key: keyof WarResultPageMessages; } | undefined;
   copied: boolean;
@@ -15,12 +16,9 @@ export interface ResultPageHostInternals {
   renderFeature: (name: string, ...args: unknown[]) => unknown;
   applied: string[];
   strings: WarResultPageMessages;
-  onAction: (event: Event, action: WarResultPageAction & { id: string; }, index: number) => void;
-  restyle: (root: ShadowRoot) => void;
   applyStyles: () => void;
   resolvedLocale: string;
   renderIcon: (status: "success" | "error" | "warning" | "info") => typeof nothing | TemplateResult<1>;
-  renderAction: (action: WarResultPageAction & { id: string; }, index: number) => TemplateResult<1>;
 }
 
 /** The element with its private members visible to the base classes. */

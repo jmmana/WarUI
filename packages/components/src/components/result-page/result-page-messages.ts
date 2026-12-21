@@ -67,7 +67,10 @@ const rows: Readonly<Record<string, string>> = {
 
 const registered = new Map<string, Partial<WarResultPageMessages>>();
 
-/** Adds or overrides the strings of one language, for every instance created or re-rendered later. */
+/**
+ * Adds or overrides the strings of one language, for every instance created or re-rendered later.
+ * @exception sync-public-contract: callers register before the page renders, so it cannot wait for a lazy module.
+ */
 export function registerResultPageLocale(
   tag: string,
   messages: Partial<WarResultPageMessages>,

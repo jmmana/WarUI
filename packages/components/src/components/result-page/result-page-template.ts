@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { formatDetails, text } from './result-page-format.js';
 import type { ResultPageHost } from './result-page-host.js';
 import type { WarResultPageMessages } from './result-page-messages.js';
-import type { WarResultPageAction, WarResultPageMeta, WarResultPageStatus } from './result-page-types.js';
+import type { WarResultPageMeta, WarResultPageStatus } from './result-page-types.js';
 
 /** What the page template shows, resolved from the element state. */
 export interface ResultPageView {
@@ -38,16 +38,6 @@ export function resolveResultPageView(host: ResultPageHost): ResultPageView {
     level,
     meta,
   };
-}
-
-/** Formats a meta value; numbers follow the resolved locale. */
-export function formatMetaValue(host: ResultPageHost, value: string | number): string {
-  if (typeof value !== 'number') return text(value);
-  try {
-    return new Intl.NumberFormat(host.resolvedLocale).format(value);
-  } catch {
-    return String(value);
-  }
 }
 
 /** Renders the reference code and its optional copy button. @exception default-path */
@@ -106,18 +96,6 @@ export function renderMessage(host: ResultPageHost, view: ResultPageView): Templ
   </div>`;
 }
 
-/** Renders the key and value list. @exception default-path */
-export function renderMetaList(host: ResultPageHost, meta: readonly WarResultPageMeta[]): TemplateResult | typeof nothing {
-  if (!meta.length) return nothing;
-  return html`<dl part="meta">
-    ${meta.map(
-      (row) =>
-        html`<dt dir="auto">${row.label}</dt>
-          <dd dir="auto">${formatMetaValue(host, row.value)}</dd>`,
-    )}
-  </dl>`;
-}
-
 /** Renders the whole page section around the slots. @exception default-path */
 export function renderResultPage(host: ResultPageHost): TemplateResult {
   const view = resolveResultPageView(host);
@@ -133,28 +111,14 @@ export function renderResultPage(host: ResultPageHost): TemplateResult {
     <div class="content">
       ${renderMessage(host, view)}
       <slot></slot>
-      ${renderMetaList(host, view.meta)}
+      ${host.renderFeature('meta', view.meta)}
       <slot name="extra"></slot>
       <div class="actions" part="actions">
-        ${host.actionList.map((action, index) =>
-          host.renderAction(action, index),
-        )}
+        ${host.renderFeature('actions', host.actionList)}
         <slot name="actions"></slot>
       </div>
       ${host.renderFeature('details', view.details, host.uid, strings.details)}
     </div>
     <span class="sr" role="status">${host.copied ? strings.copied : ''}</span>
   </section>`;
-}
-
-/** Renders the spinner or icon and the label of one action. */
-export function renderActionContent(host: ResultPageHost, action: WarResultPageAction): TemplateResult {
-  return html`${
-      action.loading
-        ? html`<span class="spinner" aria-hidden="true"></span
-            ><span class="sr">${host.strings.loading}</span>`
-        : action.icon
-          ? html`<span aria-hidden="true">${action.icon}</span>`
-          : nothing
-    }<span dir="auto">${action.label}</span>`;
 }
