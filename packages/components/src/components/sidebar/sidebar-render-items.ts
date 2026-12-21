@@ -33,13 +33,12 @@ export function content(host: SidebarHost, item: WarSidebarItem, current: boolea
       queueMicrotask(() => host.fail('item-template', error));
     }
   }
+  return html`${renderIcon(host, item, label)}${renderBody(host, item, label)}${renderTrailing(host, item, label)}${renderTooltip(host, item, label)}`;
+}
+
+/** Renders the icon slot with the item image, icon or rail initial. */
+function renderIcon(host: SidebarHost, item: WarSidebarItem, label: string): unknown {
   const image = safeUrl(item.image);
-  const badge = host.badge(item);
-  const details = [item.description, host.details(item)]
-    .filter(Boolean)
-    .join(' · ');
-  const locked =
-    item.requires && host.permissions?.includes(item.requires) === false;
   return html`<span
       class="icon"
       part="icon"
@@ -54,16 +53,32 @@ export function content(host: SidebarHost, item: WarSidebarItem, current: boolea
                 loading="lazy"
                 ?data-avatar=${item.avatar}
               />`
-            : (item.icon ?? (rail ? label.slice(0, 1) : nothing))
+            : (item.icon ?? (host.rail ? label.slice(0, 1) : nothing))
         }</slot
       ></span
-    ><span class="body"
+    >`;
+}
+
+/** Renders the label and description of an item. */
+function renderBody(host: SidebarHost, item: WarSidebarItem, label: string): unknown {
+  const details = [item.description, host.details(item)]
+    .filter(Boolean)
+    .join(' · ');
+  return html`<span class="body"
       ><bdi class="text" part="label"
         >${abbreviate(label, host.maxLabel, host.localize.locale)}</bdi
       >${
         details ? html`<bdi class="description">${details}</bdi>` : nothing
       }</span
-    ><span class="trailing" part="badge"
+    >`;
+}
+
+/** Renders the badge, dot, lock, spinner and progress indicators of an item. */
+function renderTrailing(host: SidebarHost, item: WarSidebarItem, label: string): unknown {
+  const badge = host.badge(item);
+  const locked =
+    item.requires && host.permissions?.includes(item.requires) === false;
+  return html`<span class="trailing" part="badge"
       >${badge ? html`<span class="badge">${badge}</span>` : nothing}${
         item.dot
           ? html`<span
@@ -96,13 +111,16 @@ export function content(host: SidebarHost, item: WarSidebarItem, current: boolea
               aria-label=${label}
             ></progress>`
       }</span
-    >${
-      rail || item.tooltip || (host.maxLabel && label.length > host.maxLabel)
-        ? html`<span class="tooltip" aria-hidden="true"
-            >${item.tooltip ?? label}</span
-          >`
-        : html`<span class="tooltip" aria-hidden="true" hidden></span>`
-    }`;
+    >`;
+}
+
+/** Renders the tooltip, hidden when the label fits. */
+function renderTooltip(host: SidebarHost, item: WarSidebarItem, label: string): unknown {
+  return host.rail || item.tooltip || (host.maxLabel && label.length > host.maxLabel)
+    ? html`<span class="tooltip" aria-hidden="true"
+        >${item.tooltip ?? label}</span
+      >`
+    : html`<span class="tooltip" aria-hidden="true" hidden></span>`;
 }
 
 /** Executes renderLink for WarSidebar. */
@@ -151,15 +169,10 @@ export function renderLink(host: SidebarHost, row: Row) {
       </button>`;
 }
 
-/** Executes extras for WarSidebar. */
-export function extras(host: SidebarHost, row: Row) {
-  const { item } = row;
-  const label = host.name(item);
-  const actions = item.actions ?? host.itemActions;
-  const favorite = host.saved.favorites?.includes(item.id) ?? false;
+/** Renders the expander button of a parent item. */
+function renderExpander(host: SidebarHost, item: WarSidebarItem, label: string): unknown {
   const parent = Boolean(item.children || item.lazy);
-  return html`${
-      parent && (item.href || !host.rail)
+  return parent && (item.href || !host.rail)
         ? html`<button
             class="tool extra expander"
             type="button"
@@ -169,10 +182,13 @@ export function extras(host: SidebarHost, row: Row) {
           >
             <span aria-hidden="true">${host.isOpen(item) ? '▾' : '▸'}</span>
           </button>`
-        : nothing
-    }<span class="extra">
-      ${
-        host.favorites
+        : nothing;
+}
+
+/** Renders the favorite toggle when favorites are enabled. */
+function renderFavorite(host: SidebarHost, item: WarSidebarItem, label: string): unknown {
+  const favorite = host.saved.favorites?.includes(item.id) ?? false;
+  return host.favorites
           ? host.button(
               host.text('sidebarFavorite', { label }),
               favorite ? '★' : '☆',
@@ -190,17 +206,12 @@ export function extras(host: SidebarHost, row: Row) {
               },
               favorite,
             )
-          : nothing
-      }
-      ${
-        actions?.length
-          ? host.button(host.text('sidebarActions', { label }), '⋯', () => {
-              host.put('menuFor', host.ui.menuFor === item.id ? '' : item.id);
-            })
-          : nothing
-      }
-      ${
-        host.editing
+          : nothing;
+}
+
+/** Renders the move, hide and rename controls while editing. */
+function renderEditControls(host: SidebarHost, item: WarSidebarItem, label: string): unknown {
+  return host.editing
           ? html`${host.button(
                 host.text('sidebarMoveUp', { label }),
                 '↑',
@@ -235,7 +246,23 @@ export function extras(host: SidebarHost, row: Row) {
                     );
                 }}
               />`
+          : nothing;
+}
+
+/** Executes extras for WarSidebar. */
+export function extras(host: SidebarHost, row: Row) {
+  const { item } = row;
+  const label = host.name(item);
+  const actions = item.actions ?? host.itemActions;
+  return html`${renderExpander(host, item, label)}<span class="extra">
+      ${renderFavorite(host, item, label)}
+      ${
+        actions?.length
+          ? host.button(host.text('sidebarActions', { label }), '⋯', () => {
+              host.put('menuFor', host.ui.menuFor === item.id ? '' : item.id);
+            })
           : nothing
       }
+      ${renderEditControls(host, item, label)}
     </span>`;
 }

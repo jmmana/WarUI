@@ -3,6 +3,7 @@ import { flatten } from './sidebar-model.js';
 import { safeUrl } from './sidebar-url.js';
 import type { Row, Section } from './sidebar-types.js';
 import { ROW_HEIGHT } from './sidebar-constants.js';
+import { renderRowChildren, renderRowError, renderRowMenu } from './sidebar-render-row-parts.js';
 import type { SidebarHost } from './sidebar-host.js';
 
 /** Executes renderRow for WarSidebar. */
@@ -14,7 +15,6 @@ export function renderRow(host: SidebarHost, row: Row, flat: boolean): TemplateR
     return html`<li class="spacer" role="presentation"></li>`;
   const actions = item.actions ?? host.itemActions ?? [];
   const nested = !flat && item.children && host.isOpen(item);
-  const real = item.children?.filter((child) => !child.type) ?? [];
   return html`<li
     aria-posinset=${row.position}
     aria-setsize=${row.size}
@@ -47,67 +47,14 @@ export function renderRow(host: SidebarHost, row: Row, flat: boolean): TemplateR
     >
       ${host.renderLink(row)}${host.extras(row)}
     </div>
-    ${
-      host.ui.menuFor === item.id
-        ? html`<div class="menu" role="group">
-            ${actions.map(
-              (action) =>
-                html`<button
-                  class="tool"
-                  type="button"
-                  @click=${() => {
-                    host.put('menuFor', '');
-                    host.change('action', item.id, { action: action.id });
-                    host.focus({ id: item.id });
-                  }}
-                >
-                  ${action.label}
-                </button>`,
-            )}
-          </div>`
-        : nothing
-    }
-    ${
-      item.error || host.failed.has(item.id)
-        ? html`<div class="state extra" role="alert">
-            ${item.error ?? ''}
-            <button
-              class="tool"
-              type="button"
-              @click=${() => {
-                host.change('retry', item.id);
-                if (host.failed.has(item.id)) void host.loadInto(item);
-              }}
-            >
-              ${host.text('sidebarRetry')}
-            </button>
-          </div>`
-        : nothing
-    }
-    ${
-      nested
-        ? html`<ul>
-            ${(item.children ?? []).map((child) =>
-              host.renderRow(
-                {
-                  item: child,
-                  depth: row.depth + 1,
-                  section: row.section,
-                  position: real.indexOf(child) + 1,
-                  size: real.length,
-                },
-                false,
-              ),
-            )}
-          </ul>`
-        : nothing
-    }
+    ${renderRowMenu(host, item, actions)}
+    ${renderRowError(host, item)}
+    ${renderRowChildren(host, row, nested)}
   </li>`;
 }
 
-/** Executes renderSections for WarSidebar. */
-export function renderSections(host: SidebarHost, sections: Section[]) {
-  if (host.virtual) {
+/** Renders the window of rows of a virtualized list between two spacers. */
+function renderVirtualRows(host: SidebarHost) {
     const height =
       host.renderRoot.querySelector('.list')?.clientHeight || 440;
     const count = Math.ceil(height / ROW_HEIGHT) + 10;
@@ -121,13 +68,11 @@ export function renderSections(host: SidebarHost, sections: Section[]) {
       ${rows.map((row) => host.renderRow(row, true))}
       <li role="presentation" style=${`height:${after * ROW_HEIGHT}px`}></li>
     </ul>`;
-  }
-  return sections.map((section, index) => {
-    const closed = host.saved.closedGroups?.includes(section.key) ?? false;
-    const id = `g-${index}`;
-    const real = section.items.filter((item) => !item.type);
-    return html`${
-        section.title
+}
+
+/** Renders a section heading with its collapse toggle and clear-recent button. */
+function renderSectionHeading(host: SidebarHost, section: Section, id: string, closed: boolean) {
+  return section.title
           ? html`<div class="heading" part="heading" id=${id}>
               ${
                 host.collapsibleGroups
@@ -159,8 +104,15 @@ export function renderSections(host: SidebarHost, sections: Section[]) {
                   : nothing
               }
             </div>`
-          : nothing
-      }
+          : nothing;
+}
+
+/** Renders one section with its heading and list of rows. */
+function renderSection(host: SidebarHost, section: Section, index: number) {
+  const closed = host.saved.closedGroups?.includes(section.key) ?? false;
+  const id = `g-${index}`;
+  const real = section.items.filter((item) => !item.type);
+  return html`${renderSectionHeading(host, section, id, closed)}
       <ul
         part="section"
         aria-labelledby=${section.title ? id : nothing}
@@ -179,7 +131,13 @@ export function renderSections(host: SidebarHost, sections: Section[]) {
           ),
         )}
       </ul>`;
-  });
+
+}
+
+/** Executes renderSections for WarSidebar. */
+export function renderSections(host: SidebarHost, sections: Section[]) {
+  if (host.virtual) return renderVirtualRows(host);
+  return sections.map((section, index) => renderSection(host, section, index));
 }
 
 /** Executes renderTools for WarSidebar. */
