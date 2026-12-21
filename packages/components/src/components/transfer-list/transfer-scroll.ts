@@ -11,15 +11,16 @@ import { emitPerf } from './transfer-perf.js';
 import { loadMore } from './transfer-load-actions.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Handles scroll. */
 export function handleScroll(host: WarTransferListHost, side: string, ul: HTMLElement): void {
     host.scrollTopInternal.set(side, ul.scrollTop);
-    if (!host.scrolling) {
-      host.scrolling = true;
+    if (!host.isListScrolling) {
+      host.isListScrolling = true;
       host.onScrollStateChange?.(true);
     }
     clearTimeout(host.scrollTimer);
     host.scrollTimer = setTimeout(() => {
-      host.scrolling = false;
+      host.isListScrolling = false;
       host.onScrollStateChange?.(false);
       host.requestUpdate();
     }, host.scrollDebounceMs);
@@ -35,6 +36,7 @@ export function handleScroll(host: WarTransferListHost, side: string, ul: HTMLEl
     host.requestUpdate();
   }
 
+/** Gets row height. */
 export function getRowHeight(host: WarTransferListHost, e: TransferEntry): number {
     if (host.itemHeight !== 'dynamic') return host.itemHeight;
     host.heights ??= new TransferCache<number>(
@@ -60,11 +62,13 @@ export function measureItem(host: WarTransferListHost, key: TransferKey, height:
     host.requestUpdate();
   }
 
-export function resetMeasurementCache(host: WarTransferListHost): void {
+/** Handles reset measurement cache. */
+export function applyResetMeasurementCache(host: WarTransferListHost): void {
     host.heights?.clear();
     host.requestUpdate();
   }
 
+/** Gets row window. */
 export function getRowWindow(host: WarTransferListHost, side: string, list: TransferEntry[]): { start: number; end: number; before: number; after: number } {
     const top = host.scrollTopInternal.get(side) ?? 0;
     if (host.itemHeight === 'dynamic')
@@ -83,10 +87,11 @@ export function getRowWindow(host: WarTransferListHost, side: string, list: Tran
     );
   }
 
+/** Renders rows. */
 export function renderRows(host: WarTransferListHost, side: string, list: TransferEntry[]): WarTransferListTemplateResult {
     const t0 = host.perfOverlay || host.onPerfSample ? performance.now() : 0;
     let result: WarTransferListTemplateResult;
-    if (host.loadingInternal && host.skeleton && list.length === 0) {
+    if (host.isLoadingInternal && host.skeleton && list.length === 0) {
       const n = host.skeletonCount;
       result = html`${Array.from({ length: n }, (_, i) => html`<li class="skeleton" part="skeleton" role="presentation" aria-hidden="true">${host.renderSkeleton ? host.renderSkeleton(i) : ''}</li>`)}`;
     } else if (!host.virtualization) {
@@ -108,7 +113,7 @@ export function renderRows(host: WarTransferListHost, side: string, list: Transf
           slice,
           (e) => e.canon as PropertyKey,
           (e, i) =>
-            host.scrolling && host.scrollingPlaceholder
+            host.isListScrolling && host.scrollingPlaceholder
               ? html`<li
                   class="item placeholder"
                   role="presentation"
@@ -128,7 +133,7 @@ export function renderRows(host: WarTransferListHost, side: string, list: Transf
   }
 
 /** Scrolls a pane so the row at an index is mounted and aligned. */
-export async function scrollToIndex(host: WarTransferListHost, index: number, side = 'source', align: 'start' | 'center' | 'end' = host.scrollAlign): Promise<void> {
+export async function applyScrollToIndex(host: WarTransferListHost, index: number, side = 'source', align: 'start' | 'center' | 'end' = host.scrollAlign): Promise<void> {
     const list = getVisibleEntries(host, side);
     const i = Math.max(0, Math.min(list.length - 1, index));
     const h =
@@ -152,9 +157,10 @@ export async function scrollToIndex(host: WarTransferListHost, index: number, si
     if (ul) ul.scrollTop = value;
   }
 
-export async function scrollToKey(host: WarTransferListHost, key: TransferKey, side = 'source', align: 'start' | 'center' | 'end' = host.scrollAlign): Promise<boolean> {
+/** Handles scroll to key. */
+export async function applyScrollToKey(host: WarTransferListHost, key: TransferKey, side = 'source', align: 'start' | 'center' | 'end' = host.scrollAlign): Promise<boolean> {
     const i = getVisibleEntries(host, side).findIndex((e) => e.canon === getCanonKey(host, key));
     if (i < 0) return false;
-    await scrollToIndex(host, i, side, align);
+    await applyScrollToIndex(host, i, side, align);
     return true;
   }

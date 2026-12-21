@@ -4,8 +4,9 @@ import { transferNormalize, type TransferEntry, type TransferFieldNames } from '
 import { getCanonKey, getBuckets } from './transfer-value.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Syncs entries. */
 export function syncEntries(host: WarTransferListHost): void {
-    if (!host.stale) return;
+    if (!host.isStale) return;
     const fn: TransferFieldNames = { ...host.fieldNames };
     if (host.valueField && !fn.key) fn.key = host.valueField;
     if (host.textField && !fn.label) fn.label = host.textField;
@@ -27,7 +28,7 @@ export function syncEntries(host: WarTransferListHost): void {
     });
     host.entries = r.entries;
     host.byCanon = new Map(r.entries.map((e) => [e.canon, e]));
-    host.stale = false;
+    host.isStale = false;
     const sig = JSON.stringify(
       r.issues.map((i) => [i.type, i.keys.map(String)]),
     );
@@ -38,6 +39,7 @@ export function syncEntries(host: WarTransferListHost): void {
     }
   }
 
+/** Gets entries for. */
 export function getEntriesFor(host: WarTransferListHost, side: string): TransferEntry[] {
     const list = getRawEntries(host, side);
     if (
@@ -62,6 +64,7 @@ export function getEntriesFor(host: WarTransferListHost, side: string): Transfer
     );
   }
 
+/** Gets raw entries. */
 export function getRawEntries(host: WarTransferListHost, side: string): TransferEntry[] {
     syncEntries(host);
     const buckets = getBuckets(host);

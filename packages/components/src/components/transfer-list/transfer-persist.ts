@@ -8,17 +8,20 @@ import { getFilterState, setFilterState } from './transfer-filter.js';
 import { getVisibleEntries } from './transfer-visible.js';
 import { emitTransferEvent } from './transfer-events.js';
 import { getSelection } from './transfer-selection.js';
-import { getValidationSnapshot, validate } from './transfer-validation.js';
+import { getValidationSnapshot, applyValidate } from './transfer-validation.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Gets store. */
 export function getStore(host: WarTransferListHost): TransferStorage | undefined {
     return host.storage ?? transferDefaultStorage();
   }
 
+/** Measures side size. */
 export function measureSideSize(host: WarTransferListHost): number {
     return typeof host.itemHeight === 'number' ? host.itemHeight : 36;
   }
 
+/** Gets state data. */
 export function getStateData(host: WarTransferListHost): Record<string, unknown> {
     syncEntries(host);
     const fields = host.storeKeysOnly
@@ -66,7 +69,7 @@ export function getStateData(host: WarTransferListHost): Record<string, unknown>
   }
 
 /** Writes the persisted state to the storage adapter. */
-export async function saveState(host: WarTransferListHost): Promise<boolean> {
+export async function applySaveState(host: WarTransferListHost): Promise<boolean> {
     const store = getStore(host);
     if (!store || !host.stateKey) return false;
     try {
@@ -89,7 +92,8 @@ export async function saveState(host: WarTransferListHost): Promise<boolean> {
     }
   }
 
-export async function clearState(host: WarTransferListHost): Promise<void> {
+/** Handles clear state. */
+export async function applyClearState(host: WarTransferListHost): Promise<void> {
     const store = getStore(host);
     if (!store || !host.stateKey) return;
     try {
@@ -104,11 +108,11 @@ export async function clearState(host: WarTransferListHost): Promise<void> {
   }
 
 /** Reads the persisted state and applies it; resolves false when none applies. */
-export async function restoreState(host: WarTransferListHost): Promise<boolean> {
+export async function applyRestoreState(host: WarTransferListHost): Promise<boolean> {
     const store = getStore(host);
     const key = host.stateKey;
     if (!store || !key) return false;
-    host.restoring = true;
+    host.isRestoring = true;
     host.stateLoading = true;
     host.toggleAttribute('data-state-loading', true);
     try {
@@ -150,18 +154,19 @@ export async function restoreState(host: WarTransferListHost): Promise<boolean> 
       });
       await host.updateComplete;
       applyScroll(host);
-      if (host.restoreValidation) await validate(host);
+      if (host.restoreValidation) await applyValidate(host);
       return true;
     } catch (error) {
       emitTransferEvent(host, 'storageerror', 'onStorageError', { operation: 'get', error });
       return false;
     } finally {
-      host.restoring = false;
+      host.isRestoring = false;
       host.stateLoading = false;
       host.toggleAttribute('data-state-loading', false);
     }
   }
 
+/** Applies state. */
 export function applyState(host: WarTransferListHost, data: Record<string, unknown>): TransferKey[] {
     syncEntries(host);
     const stale: TransferKey[] = [];
@@ -208,6 +213,7 @@ export function applyState(host: WarTransferListHost, data: Record<string, unkno
     return stale;
   }
 
+/** Applies scroll. */
 export function applyScroll(host: WarTransferListHost): void {
     const sc = host.pendingScroll;
     host.pendingScroll = undefined;
@@ -232,7 +238,8 @@ export function applyScroll(host: WarTransferListHost): void {
     emitTransferEvent(host, 'scrollrestored', 'onScrollRestored', { positions });
   }
 
+/** Syncs persist. */
 export function syncPersist(host: WarTransferListHost): void {
-    if (host.restoring) return;
-    queueMicrotask(() => void saveState(host));
+    if (host.isRestoring) return;
+    queueMicrotask(() => void applySaveState(host));
   }

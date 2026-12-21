@@ -1,20 +1,23 @@
 import { transferSignature } from './transfer-state.js';
 import { syncEntries } from './transfer-entries.js';
 import { emitTransferEvent } from './transfer-events.js';
-import { reset } from './transfer-move-actions.js';
+import { applyReset } from './transfer-move-actions.js';
 import { getValidationSnapshot, getFormEntries, getValidationErrors } from './transfer-validation.js';
 import { computeSyncValidation, computeAsyncValidation, emitValidation, syncShownErrors } from './transfer-validation-run.js';
 import { emitState } from './transfer-form-state.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Handles form reset callback. */
 export function formResetCallback(host: WarTransferListHost): void {
-    reset(host);
+    applyReset(host);
   }
 
+/** Handles form disabled callback. */
 export function formDisabledCallback(host: WarTransferListHost, disabled: boolean): void {
     host.disabled = disabled;
   }
 
+/** Syncs validation. */
 export function syncValidation(host: WarTransferListHost): void {
     syncEntries(host);
     if (host.base === undefined) host.base = getValidationSnapshot(host);
@@ -26,6 +29,7 @@ export function syncValidation(host: WarTransferListHost): void {
     syncShownErrors(host, 'change');
   }
 
+/** Syncs form value. */
 export function syncFormValue(host: WarTransferListHost): void {
     const internals = host.internals;
     syncEntries(host);
@@ -48,8 +52,8 @@ export function syncFormValue(host: WarTransferListHost): void {
           host.validationMessage || 'Invalid',
         );
     }
-    if (v.valid !== host.valid) {
-      host.valid = v.valid;
+    if (v.valid !== host.isCountValid) {
+      host.isCountValid = v.valid;
       emitTransferEvent(host, 'validitychange', 'onValidityChange', { valid: v.valid }, [
         v.valid,
       ]);

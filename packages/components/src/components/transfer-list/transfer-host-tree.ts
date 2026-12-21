@@ -4,6 +4,6 @@ export interface TransferTreeInternals {
   tree: Map<unknown, { depth: number; parent: unknown; children: unknown[]; }>;
   expandedInternal: Set<unknown> | undefined;
   collapsedInternal: Map<string, Set<string>>;
-  narrow: boolean;
+  isNarrow: boolean;
   failedImages: Set<unknown>;
 }

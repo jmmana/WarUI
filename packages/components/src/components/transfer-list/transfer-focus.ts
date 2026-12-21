@@ -6,10 +6,11 @@ import { getVisibleEntries } from './transfer-visible.js';
 import { isSelectable } from './transfer-locale.js';
 import { emitTransferEvent } from './transfer-events.js';
 import { getSideSelection, applySelection } from './transfer-selection.js';
-import { moveKeys } from './transfer-move-keys.js';
+import { applyMoveKeys } from './transfer-move-keys.js';
 import { getSelectedMovable } from './transfer-commit.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Emits item double click. */
 export function emitItemDoubleClick(host: WarTransferListHost, side: string, entry: TransferEntry): void {
     emitTransferEvent(host, 'itemdoubleclick',
       'onItemDoubleClick',
@@ -33,9 +34,10 @@ export function emitItemDoubleClick(host: WarTransferListHost, side: string, ent
       host.doubleClickScope === 'selection' && inSel
         ? getSelectedMovable(host, side)
         : [entry.key];
-    void moveKeys(host, keys, move, 'doubleClick', 'doubleClick');
+    void applyMoveKeys(host, keys, move, 'doubleClick', 'doubleClick');
   }
 
+/** Applies focus move. */
 export function applyFocusMove(host: WarTransferListHost, side: string, list: TransferEntry[], from: number, delta: number, extend: boolean): void {
     const ok = (e: TransferEntry | undefined): boolean =>
       Boolean(e) && (host.focusableWhenDisabled || !e?.disabled);
@@ -78,6 +80,7 @@ export function applyFocusMove(host: WarTransferListHost, side: string, list: Tr
     host.requestUpdate();
   }
 
+/** Gets active element. */
 export function getActiveElement(host: WarTransferListHost): Element | null {
     try {
       return host.shadowRoot?.activeElement ?? null;
@@ -96,6 +99,7 @@ export function focusItem(host: WarTransferListHost, side: string, key: Transfer
     return true;
   }
 
+/** Gets focus plan. */
 export function getFocusPlan(host: WarTransferListHost, from: string, to: string, keys: readonly TransferKey[], trigger: string): { side: string; canon: unknown; button?: string } | undefined {
     const active = getActiveElement(host);
     if (!active && trigger === 'api') return undefined;
@@ -131,6 +135,7 @@ export function getFocusPlan(host: WarTransferListHost, from: string, to: string
     return pick(mode === 'origin-previous' ? 'previous' : 'next');
   }
 
+/** Sets moved mark. */
 export function setMovedMark(host: WarTransferListHost, to: string, keys: readonly TransferKey[]): void {
     void to;
     for (const k of keys) host.moved.add(getCanonKey(host, k));

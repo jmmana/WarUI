@@ -2,36 +2,39 @@ import { syncEntries } from './transfer-entries.js';
 import { emitTransferEvent } from './transfer-events.js';
 import { getValidationSnapshot } from './transfer-validation.js';
 import { syncShownErrors } from './transfer-validation-run.js';
-import { clearState } from './transfer-persist.js';
+import { applyClearState } from './transfer-persist.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
-export function markAsTouched(host: WarTransferListHost): void {
-    host.touchedInternal = true;
+/** Handles mark as touched. */
+export function applyMarkTouched(host: WarTransferListHost): void {
+    host.isTouchedInternal = true;
     host.requestUpdate();
   }
 
-export function markAsPristine(host: WarTransferListHost): void {
+/** Handles mark as pristine. */
+export function applyMarkPristine(host: WarTransferListHost): void {
     syncEntries(host);
     host.base = getValidationSnapshot(host);
-    host.touchedInternal = false;
-    host.submittedInternal = false;
+    host.isTouchedInternal = false;
+    host.isSubmittedInternal = false;
     host.requestUpdate();
   }
 
 /** Marks the form as submitted: shows errors and honours clearOnSubmit. */
-export function markSubmitted(host: WarTransferListHost): void {
-    host.submittedInternal = true;
+export function applyMarkSubmitted(host: WarTransferListHost): void {
+    host.isSubmittedInternal = true;
     syncShownErrors(host, 'submit');
     host.requestUpdate();
-    if (host.clearOnSubmit) void clearState(host);
+    if (host.clearOnSubmit) void applyClearState(host);
   }
 
+/** Emits state. */
 export function emitState(host: WarTransferListHost): void {
     const s = {
       dirty: host.dirty,
-      touched: host.touchedInternal,
+      touched: host.isTouchedInternal,
       pristine: !host.dirty,
-      submitted: host.submittedInternal,
+      submitted: host.isSubmittedInternal,
       valid: host.validity.valid,
     };
     const sig = JSON.stringify(s);

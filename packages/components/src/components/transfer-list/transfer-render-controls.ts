@@ -9,6 +9,7 @@ import { canReorder } from './transfer-dnd-rules.js';
 import { applyMoveUp, applyMoveDown, applyMoveToTop, applyMoveToBottom } from './transfer-reorder.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Renders ghost. */
 export function renderGhost(host: WarTransferListHost): WarTransferListTemplateResult | typeof nothing {
     const d = host.drag;
     if (!d?.active) return nothing;
@@ -32,11 +33,12 @@ export function renderGhost(host: WarTransferListHost): WarTransferListTemplateR
     </div>`;
   }
 
+/** Renders move buttons. */
 export function renderMoveButtons(host: WarTransferListHost, side: string): WarTransferListTemplateResult | typeof nothing {
     if (!host.showMoveButtons || !canReorder(host, side)) return nothing;
     const edge = host.moveButtons?.showEdge === true;
     const list = getBuckets(host)[side] ?? [];
-    const chosen = (getSideSelection(host)[side] ?? []).filter((k) => !host.pinnedKey(k));
+    const chosen = (getSideSelection(host)[side] ?? []).filter((k) => !host.getPinnedKey(k));
     const probe = (step: 'up' | 'down' | 'top' | 'bottom'): boolean => {
       if (!chosen.length) return false;
       const next = transferShift(
@@ -44,7 +46,7 @@ export function renderMoveButtons(host: WarTransferListHost, side: string): WarT
         chosen,
         step,
         (k) => getCanonKey(host, k),
-        host.pinnedKey,
+        host.getPinnedKey,
       );
       return next.some((k, i) => getCanonKey(host, k) !== getCanonKey(host, list[i]));
     };

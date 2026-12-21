@@ -10,6 +10,7 @@ import { applyPage, applyFinish } from './transfer-load-actions.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
 
+/** Loads items. */
 export async function loadItems(host: WarTransferListHost, kind: 'initial' | 'page' | 'filter' | 'more' | 'retry', attempt = 1): Promise<void> {
     const ds = host.dataSource;
     if (!ds) return;
@@ -45,12 +46,12 @@ export async function loadItems(host: WarTransferListHost, kind: 'initial' | 'pa
     const id = ++host.requestId;
     const req = { ...params, signal: ctl.signal, requestId: id };
     host.lastParams = req;
-    host.loadingInternal = true;
+    host.isLoadingInternal = true;
     host.loadError = undefined;
-    host.delayed = false;
+    host.isDelayed = false;
     clearTimeout(host.loadTimer);
     host.loadTimer = setTimeout(() => {
-      host.delayed = true;
+      host.isDelayed = true;
       host.requestUpdate();
     }, host.loadingDelay);
     emitTransferEvent(host, 'loadstart', 'onLoadStart', { requestId: id, kind });

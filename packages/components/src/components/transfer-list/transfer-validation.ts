@@ -8,17 +8,20 @@ import { getTranslation } from './transfer-locale.js';
 import { computeSyncValidation, computeAsyncValidation } from './transfer-validation-run.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Gets validation snapshot. */
 export function getValidationSnapshot(host: WarTransferListHost, b: Buckets = getBuckets(host)): TransferSnapshot {
     const out: TransferSnapshot = {};
     for (const id of host.ids) out[id] = [...(b[id] ?? [])];
     return out;
   }
 
+/** Gets side count. */
 export function getSideCount(host: WarTransferListHost): number {
     const b = getBuckets(host);
     return host.ids.reduce((a, id) => a + (b[id]?.length ?? 0), 0);
   }
 
+/** Formats limit text. */
 export function formatLimitText(host: WarTransferListHost, key: string): string {
     return getTranslation(host, key, {
       min: host.minN ?? '',
@@ -54,6 +57,7 @@ export function getFormEntries(host: WarTransferListHost): Array<[string, string
     return out;
   }
 
+/** Gets validation errors. */
 export function getValidationErrors(host: WarTransferListHost): Array<{ type: string; message: string }> {
     const v = host.validity;
     const out: Array<{ type: string; message: string }> = [];
@@ -82,6 +86,7 @@ export function getErrors(host: WarTransferListHost): Record<string, unknown> | 
     return out;
   }
 
+/** Sets custom validity. */
 export function setCustomValidity(host: WarTransferListHost, message: string): void {
     host.custom = message;
     host.shown = getValidationErrors(host);
@@ -89,17 +94,18 @@ export function setCustomValidity(host: WarTransferListHost, message: string): v
     host.requestUpdate();
   }
 
-export function reportValidity(host: WarTransferListHost): boolean {
+/** Handles report validity. */
+export function applyReportValidity(host: WarTransferListHost): boolean {
     const ok = host.checkValidity();
     host.shown = getValidationErrors(host);
-    host.touchedInternal = true;
+    host.isTouchedInternal = true;
     host.requestUpdate();
     if (!ok) host.focus();
     return ok;
   }
 
 /** Runs every validator now and resolves with the validity. */
-export async function validate(host: WarTransferListHost): Promise<boolean> {
+export async function applyValidate(host: WarTransferListHost): Promise<boolean> {
     syncEntries(host);
     computeSyncValidation(host);
     await computeAsyncValidation(host, true);
@@ -109,6 +115,7 @@ export async function validate(host: WarTransferListHost): Promise<boolean> {
     return host.validity.valid;
   }
 
+/** Gets validator context. */
 export function getValidatorContext(host: WarTransferListHost): TransferValidatorContext {
     const value = getValue(host);
     return { value, keys: getValidationSnapshot(host), count: getSideCount(host), name: host.name };

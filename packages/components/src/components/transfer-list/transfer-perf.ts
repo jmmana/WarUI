@@ -1,5 +1,6 @@
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Emits perf. */
 export function emitPerf(host: WarTransferListHost, type: string, ms: number, count: number): void {
     if (!host.perfOverlay && !host.onPerfSample) return;
     if (

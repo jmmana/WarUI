@@ -14,10 +14,11 @@ import { isDirectionAllowed } from './transfer-selection.js';
 
 import { getSelectedMovable } from './transfer-commit.js';
 
-import { moveSelected, moveAll, moveFiltered } from './transfer-move-actions.js';
+import { applyMoveSelected, applyMoveAll, applyMoveFiltered } from './transfer-move-actions.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
 
+/** Gets icon. */
 export function getIcon(host: WarTransferListHost, id: string): string | WarTransferListTemplateResult | undefined {
     const alias: Record<string, string> = {
       moveToTarget: 'moveRight',
@@ -28,6 +29,7 @@ export function getIcon(host: WarTransferListHost, id: string): string | WarTran
     return host.icons?.[id] ?? host.icons?.[alias[id] ?? ''];
   }
 
+/** Gets icon slot. */
 export function getIconSlot(host: WarTransferListHost, id: string): string {
     const slots: Record<string, string> = {
       moveToTarget: 'move-right',
@@ -38,6 +40,7 @@ export function getIconSlot(host: WarTransferListHost, id: string): string {
     return slots[id] ?? id.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
   }
 
+/** Gets button definitions. */
 export function getButtonDefinitions(host: WarTransferListHost): Array<{
     id: string;
     label: string;
@@ -82,21 +85,21 @@ export function getButtonDefinitions(host: WarTransferListHost): Array<{
           label,
           icon: getIcon(host, id) ?? (to ? fwd + fwd : back + back),
           disabled: blocked || !movable(from, false),
-          run: () => void moveAll(host, dir, 'button'),
+          run: () => void applyMoveAll(host, dir, 'button'),
         };
       if (id.startsWith('moveFiltered'))
         return {
           label,
           icon: getIcon(host, id) ?? (to ? fwd : back),
           disabled: blocked || !filtered(from) || !movable(from, true),
-          run: () => void moveFiltered(host, dir, 'button'),
+          run: () => void applyMoveFiltered(host, dir, 'button'),
         };
       if (id === 'moveToTarget' || id === 'moveToSource')
         return {
           label,
           icon: getIcon(host, id) ?? (to ? fwd : back),
           disabled: blocked || !(to ? sourceSel : targetSel),
-          run: () => void moveSelected(host, dir, 'button'),
+          run: () => void applyMoveSelected(host, dir, 'button'),
         };
       return undefined;
     };

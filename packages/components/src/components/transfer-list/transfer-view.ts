@@ -3,9 +3,10 @@ import { emitTransferEvent } from './transfer-events.js';
 import { transferIsRtlLocale } from './transfer-i18n.js';
 import { type TransferSortKey } from './transfer-search.js';
 import { type TransferViewState } from './transfer-types.js';
-import { getFilterState, clearSearch, loadRemoteQuery } from './transfer-filter.js';
+import { getFilterState, applyClearSearch, loadRemoteQuery } from './transfer-filter.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Gets side view. */
 export function getSideView(host: WarTransferListHost, side: string): TransferViewState {
     const src = host.filterState ?? undefined;
     const fromState = src?.[side];
@@ -20,6 +21,7 @@ export function getSideView(host: WarTransferListHost, side: string): TransferVi
     };
   }
 
+/** Gets side filter. */
 export function getSideFilter(host: WarTransferListHost, side: string): string {
     const q = getSideView(host, side).query;
     if (q) return q;
@@ -29,6 +31,7 @@ export function getSideFilter(host: WarTransferListHost, side: string): string {
     return f?.[side] ?? (side !== 'source' ? f?.['target'] : undefined) ?? '';
   }
 
+/** Sets side view. */
 export function setSideView(host: WarTransferListHost, side: string, patch: Partial<TransferViewState>): void {
     const cur = { ...getSideView(host, side), query: getSideFilter(host, side) };
     const next = { ...cur, ...patch };
@@ -43,11 +46,13 @@ export function setSideView(host: WarTransferListHost, side: string, patch: Part
     loadRemoteQuery(host, side);
   }
 
+/** Syncs after view. */
 export function syncAfterView(host: WarTransferListHost): void {
     if (!host.preserveSelectionOnFilter) applyPruneToVisible(host);
     host.requestUpdate();
   }
 
+/** Tells whether it has side filter. */
 export function hasSideFilter(host: WarTransferListHost, side: string): boolean {
     const v = getSideView(host, side);
     return (
@@ -56,6 +61,7 @@ export function hasSideFilter(host: WarTransferListHost, side: string): boolean 
     );
   }
 
+/** Gets sort keys. */
 export function getSortKeys(host: WarTransferListHost, side: string): TransferSortKey[] {
     const v = getSideView(host, side).sort;
     const type = (field?: string) =>
@@ -74,6 +80,7 @@ export function getSortKeys(host: WarTransferListHost, side: string): TransferSo
     return [];
   }
 
+/** Tells whether rtl list. */
 export function isRtlList(host: WarTransferListHost): boolean {
     if (host.direction === 'rtl') return true;
     if (host.pseudoOptions?.forceRtl && host.locale?.startsWith('qps'))
@@ -114,7 +121,8 @@ export function setChipFilter(host: WarTransferListHost, side: string, field: st
     });
   }
 
+/** Sets filters reset. */
 export function setFiltersReset(host: WarTransferListHost, side: string): void {
-    clearSearch(host, side);
+    applyClearSearch(host, side);
     setSideView(host, side, { chips: {}, sort: undefined });
   }

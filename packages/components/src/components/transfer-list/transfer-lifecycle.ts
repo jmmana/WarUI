@@ -29,12 +29,14 @@ import { getSideSelection, applySelection } from './transfer-selection.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
 
+/** Sets active tab. */
 export function setActiveTab(host: WarTransferListHost, tab: 'source' | 'target'): void {
     if (tab === host.activeTab) return;
     host.activeTab = tab;
     emitTransferEvent(host, 'tabchange', 'onTabChange', { tab });
   }
 
+/** Gets tooltips. */
 export function getTooltips(host: WarTransferListHost): void {
     if (!host.showOverflowTooltip && host.itemOverflow !== 'ellipsis') return;
     for (const text of host.renderRoot.querySelectorAll<HTMLElement>(
@@ -49,6 +51,7 @@ export function getTooltips(host: WarTransferListHost): void {
     }
   }
 
+/** Handles will update. */
 export function willUpdate(host: WarTransferListHost, changed: PropertyValues): void {
     if (changed.size) host.rev++;
     if (
@@ -70,20 +73,20 @@ export function willUpdate(host: WarTransferListHost, changed: PropertyValues): 
       void loadItems(host, 'page');
     if (changed.has('items') && !host.dataSource)
       host.onItemsChange?.(host.items);
-    if (!host.inited) {
-      host.inited = true;
-      host.stale = true;
+    if (!host.isInited) {
+      host.isInited = true;
+      host.isStale = true;
       host.uncontrolled = parseBuckets(host, host.defaultValue ?? []);
       host.selection = { ...(host.defaultSelectedKeys ?? {}) };
     }
-    if (MODEL_PROPS.some((p) => changed.has(p))) host.stale = true;
+    if (MODEL_PROPS.some((p) => changed.has(p))) host.isStale = true;
     syncEntries(host);
     if (changed.has('targets') && !host.multi)
       host.uncontrolled = parseBuckets(host, host.uncontrolled['target'] ?? []);
     if (changed.has('items') || changed.has('loading') || changed.has('value'))
       syncMissing(host);
     if (changed.has('locale')) {
-      if (host.localeInit && host.locale !== host.lastLocale) {
+      if (host.isLocaleInit && host.locale !== host.lastLocale) {
         host.fallbacks.clear();
         emitTransferEvent(host, 'localechange', 'onLocaleChange', {
           previous: host.lastLocale,
@@ -91,7 +94,7 @@ export function willUpdate(host: WarTransferListHost, changed: PropertyValues): 
         });
       }
       host.lastLocale = host.locale;
-      host.localeInit = true;
+      host.isLocaleInit = true;
     }
     if (changed.has('minPanelWidth'))
       host.style.setProperty(
@@ -126,9 +129,9 @@ export function willUpdate(host: WarTransferListHost, changed: PropertyValues): 
     if (
       changed.has('defaultFilterState') &&
       host.defaultFilterState &&
-      !host.filterInited
+      !host.isFilterInited
     ) {
-      host.filterInited = true;
+      host.isFilterInited = true;
       for (const side of Object.keys(host.defaultFilterState)) {
         const v = host.defaultFilterState[side];
         if (v && typeof v === 'object') {
@@ -151,14 +154,15 @@ export function willUpdate(host: WarTransferListHost, changed: PropertyValues): 
       for (const side of ['source', ...host.ids]) loadRemoteQuery(host, side);
   }
 
+/** Handles updated. */
 export function updated(host: WarTransferListHost): void {
     if (
       !host.hasAttribute('data-testid') ||
       host.getAttribute('data-testid') === host.rootId
     )
       host.setAttribute('data-testid', (host.rootId = host.getTestId('root')));
-    if (!host.ready) {
-      host.ready = true;
+    if (!host.isReady) {
+      host.isReady = true;
       for (const p of host.plugins ?? [])
         if (!host.pluginMap.has(p.name)) applyPlugin(host, p);
       for (const stage of ['validate', 'transform', 'commit'] as const)
@@ -214,6 +218,7 @@ export function updated(host: WarTransferListHost): void {
     }
   }
 
+/** Syncs missing. */
 export function syncMissing(host: WarTransferListHost): void {
     if (host.loading) return;
     const missing: TransferKey[] = [];
@@ -239,6 +244,7 @@ export function syncMissing(host: WarTransferListHost): void {
     }
   }
 
+/** Applies prune selection. */
 export function applyPruneSelection(host: WarTransferListHost): void {
     for (const side of ['source', ...host.ids]) {
       const cur = getSideSelection(host)[side] ?? [];
@@ -252,6 +258,7 @@ export function applyPruneSelection(host: WarTransferListHost): void {
     }
   }
 
+/** Applies prune to visible. */
 export function applyPruneToVisible(host: WarTransferListHost): void {
     for (const side of ['source', ...host.ids]) {
       const vis = new Set(getVisibleEntries(host, side).map((e) => e.canon));

@@ -11,9 +11,10 @@ import { getSearchOptions } from './transfer-filter.js';
 import { getVisibleEntries } from './transfer-visible.js';
 import { getTranslation } from './transfer-locale.js';
 import { getSideSelection } from './transfer-selection.js';
-import { retry, setPage } from './transfer-load-actions.js';
+import { applyRetry, setPage } from './transfer-load-actions.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Renders status. */
 export function renderStatus(host: WarTransferListHost, side: string): WarTransferListTemplateResult | typeof nothing {
     if (side !== 'source') return nothing;
     if (host.loadError !== undefined)
@@ -21,12 +22,12 @@ export function renderStatus(host: WarTransferListHost, side: string): WarTransf
         ${host.errorContent ? host.errorContent(host.loadError) : getTranslation(host, 'loadError')}<button
           class="retry"
           type="button"
-          @click=${() => void retry(host)}
+          @click=${() => void applyRetry(host)}
         >
           ${getTranslation(host, 'retry')}
         </button>
       </li>`;
-    if (host.loadingInternal && host.delayed && !host.skeleton)
+    if (host.isLoadingInternal && host.isDelayed && !host.skeleton)
       return html`<li class="status loading" role="status" part="loading">
         ${host.loadingContent ? host.loadingContent() : getTranslation(host, 'loading')}
       </li>`;
@@ -60,6 +61,7 @@ export function renderStatus(host: WarTransferListHost, side: string): WarTransf
     return nothing;
   }
 
+/** Renders text. */
 export function renderText(host: WarTransferListHost, side: string, e: TransferEntry): WarTransferListTemplateResult {
     const lang = host.getItemLang
       ? host.getItemLang(e.item)
@@ -76,6 +78,7 @@ export function renderText(host: WarTransferListHost, side: string, e: TransferE
     >`;
   }
 
+/** Renders summary. */
 export function renderSummary(host: WarTransferListHost, side: string): WarTransferListTemplateResult | typeof nothing {
     if (!host.showSelectionSummary) return nothing;
     const sel = (getSideSelection(host)[side] ?? [])
@@ -98,6 +101,7 @@ export function renderSummary(host: WarTransferListHost, side: string): WarTrans
     return html`<div class="summary" part="summary">${text}</div>`;
   }
 
+/** Renders label. */
 export function renderLabel(host: WarTransferListHost, side: string, e: TransferEntry): WarTransferListTemplateResult | string {
     const q = getSideFilter(host, side).trim();
     if (!host.highlightMatches || !q)
@@ -118,11 +122,13 @@ export function renderLabel(host: WarTransferListHost, side: string, e: Transfer
     return html`${parts}`;
   }
 
+/** Tells whether search enabled. */
 export function isSearchEnabled(host: WarTransferListHost, side: string): boolean {
     const own = side === 'source' ? host.sourceSearch : host.targetSearch;
     return own?.enabled ?? host.searchOptions?.enabled ?? host.searchable;
   }
 
+/** Gets empty reason. */
 export function getEmptyReason(host: WarTransferListHost, side: string, total: number): string {
     if (total > 0) return 'noMatches';
     return side === 'source' && host.items.length > 0
@@ -130,6 +136,7 @@ export function getEmptyReason(host: WarTransferListHost, side: string, total: n
       : 'noData';
   }
 
+/** Gets empty label. */
 export function getEmptyLabel(host: WarTransferListHost, side: string, reason: string): string {
     const e = host.emptyText;
     if (typeof e === 'string') return e;
@@ -145,6 +152,7 @@ export function getEmptyLabel(host: WarTransferListHost, side: string, reason: s
       : getTranslation(host, reason === 'noMatches' ? 'noResults' : 'empty');
   }
 
+/** Gets counter text. */
 export function getCounterText(host: WarTransferListHost, side: string): string {
     const c = {
       checked: (getSideSelection(host)[side] ?? []).length,
@@ -156,6 +164,7 @@ export function getCounterText(host: WarTransferListHost, side: string): string 
     return transferFormat(f ?? '{checked}/{total}', c);
   }
 
+/** Applies chip removal. */
 export function applyChipRemoval(host: WarTransferListHost, side: string): void {
     const chips = getSideView(host, side).chips;
     const field = Object.keys(chips)

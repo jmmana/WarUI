@@ -4,6 +4,7 @@ import { emitTransferEvent } from './transfer-events.js';
 import { loadItems } from './transfer-load-items.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Gets server filter. */
 export function getServerFilter(host: WarTransferListHost, q: string): void {
     clearTimeout(host.serverTimer);
     if (q.length > 0 && q.length < host.minFilterLength) return;
@@ -14,42 +15,44 @@ export function getServerFilter(host: WarTransferListHost, q: string): void {
   }
 
 /** Aborts the request in flight, if any. */
-export function abortPending(host: WarTransferListHost): void {
+export function applyAbortPending(host: WarTransferListHost): void {
     if (host.abort) {
       host.abort.abort();
       emitTransferEvent(host, 'loadabort', 'onLoadAbort', { requestId: host.requestId });
       host.abort = undefined;
-      host.loadingInternal = false;
+      host.isLoadingInternal = false;
     }
   }
 
+/** Applies page. */
 export function applyPage(host: WarTransferListHost, page: number, items: readonly unknown[]): void {
     host.loadedPage = page;
     host.items = items;
   }
 
+/** Applies finish. */
 export function applyFinish(host: WarTransferListHost, id: number, kind: string, count: number, failed = false): void {
     clearTimeout(host.loadTimer);
-    host.loadingInternal = false;
-    host.delayed = false;
+    host.isLoadingInternal = false;
+    host.isDelayed = false;
     emitTransferEvent(host, 'loadend', 'onLoadEnd', { requestId: id, kind, count, failed });
     host.requestUpdate();
   }
 
 /** Reloads the data from the first request. */
-export function reload(host: WarTransferListHost): Promise<void> {
+export function applyReload(host: WarTransferListHost): Promise<void> {
     host.pages?.clear();
     return loadItems(host, 'initial');
   }
 
 /** Re-requests the failed request only. */
-export function retry(host: WarTransferListHost): Promise<void> {
+export function applyRetry(host: WarTransferListHost): Promise<void> {
     return loadItems(host, 'retry');
   }
 
 /** Appends the next batch in infinite mode; one request at a time. */
 export async function loadMore(host: WarTransferListHost): Promise<void> {
-    if (!host.dataSource || host.loadingInternal || !host.hasMore) return;
+    if (!host.dataSource || host.isLoadingInternal || !host.hasMore) return;
     emitTransferEvent(host, 'loadmore', 'onLoadMore', { count: host.items.length });
     await loadItems(host, 'more');
   }
@@ -68,7 +71,7 @@ export function getSelectionDescriptor(host: WarTransferListHost): {
     excludedKeys: TransferKey[];
   } {
     return {
-      mode: host.allMatching ? 'all-matching' : 'loaded',
+      mode: host.isAllMatching ? 'all-matching' : 'loaded',
       filter: getSideFilter(host, 'source'),
       excludedKeys: [...host.excluded],
     };

@@ -6,18 +6,19 @@ import { getCanonKey } from './transfer-value.js';
 import { syncEntries } from './transfer-entries.js';
 import { getVisibleEntries } from './transfer-visible.js';
 import { getSideSelection, setSelection } from './transfer-selection.js';
-import { moveKeys } from './transfer-move-keys.js';
+import { applyMoveKeys } from './transfer-move-keys.js';
 import { getSideOf, getSideForKey, getMoveSpec } from './transfer-api-bus.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
 /** Reorders keys inside their list. */
-export function moveWithin(host: WarTransferListHost, ids: readonly TransferKey[], index: number): boolean {
+export function applyMoveWithin(host: WarTransferListHost, ids: readonly TransferKey[], index: number): boolean {
     const first = ids[0];
     if (first === undefined) return false;
     const side = getSideForKey(host, first);
     return side ? applyReorder(host, side, ids, index, 'api') : false;
   }
 
+/** Applies move to. */
 export async function applyMoveTo(host: WarTransferListHost, ids: readonly TransferKey[], target: string, o: { index?: number; silent?: boolean; source?: string } = {}): Promise<TransferResult> {
     const to = getSideOf(host, target);
     const first = ids[0];
@@ -26,7 +27,7 @@ export async function applyMoveTo(host: WarTransferListHost, ids: readonly Trans
       (to === 'source' ? (host.ids[0] ?? 'target') : 'source');
     if (o.silent) host.silent++;
     try {
-      const r = await moveKeys(host, ids,
+      const r = await applyMoveKeys(host, ids,
         getMoveSpec(host, from, to),
         (o.source ?? 'api') as TransferTrigger,
         'moveTo',
@@ -39,6 +40,7 @@ export async function applyMoveTo(host: WarTransferListHost, ids: readonly Trans
     }
   }
 
+/** Applies select by. */
 export function applySelectBy(host: WarTransferListHost, ids: readonly TransferKey[], o: { list?: string; mode?: 'replace' | 'add' | 'toggle' } = {}): TransferKey[] {
     syncEntries(host);
     const first = ids[0];
@@ -61,6 +63,7 @@ export function applySelectBy(host: WarTransferListHost, ids: readonly TransferK
     return accepted;
   }
 
+/** Applies scroll to. */
 export async function applyScrollTo(host: WarTransferListHost, id: TransferKey, o: {
       align?: 'start' | 'center' | 'end' | 'nearest';
       behavior?: 'auto' | 'smooth';
@@ -96,6 +99,7 @@ export async function applyScrollTo(host: WarTransferListHost, id: TransferKey, 
     return Boolean(rowEl);
   }
 
+/** Focuses item by id. */
 export async function focusItemById(host: WarTransferListHost, id: TransferKey, o: { preventScroll?: boolean; select?: boolean } = {}): Promise<boolean> {
     const side = getSideForKey(host, id);
     if (!side || !host.focusItem(side, id)) return false;
@@ -105,6 +109,7 @@ export async function focusItemById(host: WarTransferListHost, id: TransferKey, 
     return true;
   }
 
+/** Gets focused item. */
 export function getFocusedItem(host: WarTransferListHost): { id: TransferKey; list: string } | undefined {
     const a = getActiveElement(host);
     const row = a?.closest<HTMLElement>('.item');

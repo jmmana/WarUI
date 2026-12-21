@@ -3,7 +3,7 @@ import { type TransferEntry } from './transfer-model.js';
 import { type WarTransferListTemplateResult } from './transfer-types.js';
 import { getCanonKey } from './transfer-value.js';
 import { setFiltersReset } from './transfer-view.js';
-import { clearSearch } from './transfer-filter.js';
+import { applyClearSearch } from './transfer-filter.js';
 import { getVisibleCore } from './transfer-visible.js';
 import { getGroupOf, getCollapsedGroups, toggleGroup } from './transfer-tree.js';
 import { isSelectable, getTranslation } from './transfer-locale.js';
@@ -12,6 +12,7 @@ import { renderItem } from './transfer-render-item.js';
 import { getEmptyReason, getEmptyLabel, applyChipRemoval } from './transfer-render-status.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Renders column headers. */
 export function renderColumnHeaders(host: WarTransferListHost, side: string): WarTransferListTemplateResult | typeof nothing {
     if (
       host.viewMode !== 'table' ||
@@ -24,6 +25,7 @@ export function renderColumnHeaders(host: WarTransferListHost, side: string): Wa
     </li>`;
   }
 
+/** Renders grouped. */
 export function renderGrouped(host: WarTransferListHost, side: string, list: TransferEntry[]): WarTransferListTemplateResult {
     const base = getVisibleCore(host, side);
     const groups: string[] = [];
@@ -107,6 +109,7 @@ export function renderGrouped(host: WarTransferListHost, side: string, list: Tra
     })}`;
   }
 
+/** Renders footer. */
 export function renderFooter(host: WarTransferListHost, side: string, checked: number, total: number): WarTransferListTemplateResult | typeof nothing {
     const f = host.footerTemplate;
     if (!f && !host.showFooter) return nothing;
@@ -121,6 +124,7 @@ export function renderFooter(host: WarTransferListHost, side: string, checked: n
     return nothing;
   }
 
+/** Renders empty. */
 export function renderEmpty(host: WarTransferListHost, side: string, total: number): WarTransferListTemplateResult {
     const ctx = {
       list: side,
@@ -145,7 +149,7 @@ export function renderEmpty(host: WarTransferListHost, side: string, total: numb
             type="button"
             data-action=${a}
             @click=${() => {
-              if (a === 'clearSearch') clearSearch(host, side);
+              if (a === 'clearSearch') applyClearSearch(host, side);
               else if (a === 'removeLastChip') applyChipRemoval(host, side);
               else setFiltersReset(host, side);
             }}

@@ -5,6 +5,7 @@ import { getCanonKey } from './transfer-value.js';
 import { getVisibleCore } from './transfer-visible.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Gets flat items. */
 export function getFlatItems(host: WarTransferListHost, items: readonly unknown[], fn: TransferFieldNames): unknown[] {
     const out: unknown[] = [];
     const keyOf = (it: unknown): unknown =>
@@ -57,6 +58,7 @@ export function getFlatItems(host: WarTransferListHost, items: readonly unknown[
     return out;
   }
 
+/** Gets descendants. */
 export function getDescendants(host: WarTransferListHost, canon: unknown): unknown[] {
     const out: unknown[] = [];
     for (const c of host.tree.get(canon)?.children ?? [])
@@ -64,6 +66,7 @@ export function getDescendants(host: WarTransferListHost, canon: unknown): unkno
     return out;
   }
 
+/** Gets expanded keys. */
 export function getExpandedKeys(host: WarTransferListHost): Set<unknown> {
     if (host.expandedKeys)
       return new Set(host.expandedKeys.map((k) => getCanonKey(host, k)));
@@ -73,6 +76,7 @@ export function getExpandedKeys(host: WarTransferListHost): Set<unknown> {
     return host.expandedInternal;
   }
 
+/** Tells whether hidden by tree. */
 export function isHiddenByTree(host: WarTransferListHost, _side: string, canon: unknown): boolean {
     const open = getExpandedKeys(host);
     for (
@@ -100,6 +104,7 @@ export function toggleExpanded(host: WarTransferListHost, key: TransferKey, open
     });
   }
 
+/** Gets group of. */
 export function getGroupOf(host: WarTransferListHost, e: TransferEntry): string {
     const g = host.groupBy;
     const v =
@@ -107,6 +112,7 @@ export function getGroupOf(host: WarTransferListHost, e: TransferEntry): string 
     return v === undefined || v === null || v === '' ? '' : transferText(v);
   }
 
+/** Gets collapsed groups. */
 export function getCollapsedGroups(host: WarTransferListHost, side: string): Set<string> {
     const g = host.groupsCollapsed;
     if (g) return new Set(Array.isArray(g) ? g : (g[side] ?? []));
@@ -128,13 +134,15 @@ export function toggleGroup(host: WarTransferListHost, side: string, group: stri
     });
   }
 
-export function expandAllGroups(host: WarTransferListHost, side?: string): void {
+/** Handles expand all groups. */
+export function applyExpandAllGroups(host: WarTransferListHost, side?: string): void {
     for (const s of side ? [side] : ['source', ...host.ids])
       host.collapsedInternal.set(s, new Set());
     host.requestUpdate();
   }
 
-export function collapseAllGroups(host: WarTransferListHost, side?: string): void {
+/** Handles collapse all groups. */
+export function applyCollapseAllGroups(host: WarTransferListHost, side?: string): void {
     for (const s of side ? [side] : ['source', ...host.ids])
       host.collapsedInternal.set(
         s,

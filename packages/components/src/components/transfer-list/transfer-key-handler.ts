@@ -6,13 +6,14 @@ import { type Move } from './transfer-data-types.js';
 import { isRtlList } from './transfer-view.js';
 import { getVisibleEntries } from './transfer-visible.js';
 import { emitTransferEvent } from './transfer-events.js';
-import { selectAll, applyPick } from './transfer-selection.js';
-import { moveKeys } from './transfer-move-keys.js';
+import { applySelectAll, applyPick } from './transfer-selection.js';
+import { applyMoveKeys } from './transfer-move-keys.js';
 import { getSelectedMovable } from './transfer-commit.js';
-import { moveAll } from './transfer-move-actions.js';
+import { applyMoveAll } from './transfer-move-actions.js';
 import { applyFocusMove } from './transfer-focus.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Handles item key. */
 export function handleItemKey(host: WarTransferListHost, e: KeyboardEvent, side: string, index: number): void {
     if (handleGrabKey(host, e, side, index)) return;
     const list = getVisibleEntries(host, side);
@@ -61,7 +62,7 @@ export function handleItemKey(host: WarTransferListHost, e: KeyboardEvent, side:
           : toSource
             ? 'toSource'
             : 'toTarget';
-        if (e.shiftKey) void moveAll(host, move, 'keyboard');
+        if (e.shiftKey) void applyMoveAll(host, move, 'keyboard');
         else {
           const sel = getSelectedMovable(host, side);
           emitTransferEvent(host, 'keyaction', 'onKeyAction', {
@@ -69,7 +70,7 @@ export function handleItemKey(host: WarTransferListHost, e: KeyboardEvent, side:
             key: k,
             side,
           });
-          void moveKeys(host, sel.length ? sel : [entry.key],
+          void applyMoveKeys(host, sel.length ? sel : [entry.key],
             move,
             'keyboard',
             'shortcut',
@@ -126,7 +127,7 @@ export function handleItemKey(host: WarTransferListHost, e: KeyboardEvent, side:
       applyPick(host, side, entry, { shift: false, additive: true, toggle: true });
     } else if ((k === 'a' || k === 'A') && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
-      selectAll(host, side);
+      applySelectAll(host, side);
     } else if (k === 'Enter' && host.transferOnEnter) {
       e.preventDefault();
       const toSource = side !== 'source';
@@ -138,7 +139,7 @@ export function handleItemKey(host: WarTransferListHost, e: KeyboardEvent, side:
       const sel = getSelectedMovable(host, side);
       const keys = sel.length ? sel : [entry.key];
       emitTransferEvent(host, 'keyboardtransfer', 'onKeyboardTransfer', { keys, side });
-      void moveKeys(host, keys, move, 'keyboard', 'enter');
+      void applyMoveKeys(host, keys, move, 'keyboard', 'enter');
     } else if (
       host.typeAhead &&
       k.length === 1 &&

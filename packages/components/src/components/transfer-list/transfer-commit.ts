@@ -8,13 +8,14 @@ import { type Buckets } from './transfer-data-types.js';
 import { getCanonKey, formatBuckets } from './transfer-value.js';
 import { getEntriesFor } from './transfer-entries.js';
 import { setSideView, hasSideFilter } from './transfer-view.js';
-import { isEntryPassing, clearSearch } from './transfer-filter.js';
+import { isEntryPassing, applyClearSearch } from './transfer-filter.js';
 import { getVisibleEntries } from './transfer-visible.js';
 import { getSideTitle, getTranslation } from './transfer-locale.js';
 import { emitTransferEvent } from './transfer-events.js';
 import { getSideSelection, applySelection } from './transfer-selection.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Applies commit. */
 export function applyCommit(host: WarTransferListHost, keys: TransferKey[], skipped: TransferSkipped[], before: TransferBeforeDetail, previous: Buckets): TransferResult {
     const { from, to, direction, source: trigger } = before;
     const next: Buckets = {};
@@ -86,7 +87,7 @@ export function applyCommit(host: WarTransferListHost, keys: TransferKey[], skip
             host.requestUpdate();
           }, host.pinnedDuration);
       } else if (hiddenIds.length && mode === 'clearFilter') {
-        clearSearch(host, to);
+        applyClearSearch(host, to);
         setSideView(host, to, { chips: {} });
       }
       emitTransferEvent(host, 'transferfeedback', 'onTransferFeedback', {
@@ -112,7 +113,7 @@ export function applyCommit(host: WarTransferListHost, keys: TransferKey[], skip
       if (!refocus.button) host.focusInternal.set(refocus.side, refocus.canon);
     }
     host.requestUpdate();
-    if (host.history && !host.replaying) {
+    if (host.history && !host.isReplaying) {
       syncHistory(host);
       host.hist.record(
         getValidationSnapshot(host, previous),
@@ -156,6 +157,7 @@ export function applyCommit(host: WarTransferListHost, keys: TransferKey[], skip
     return { ...detail, cancelled: false };
   }
 
+/** Gets selected movable. */
 export function getSelectedMovable(host: WarTransferListHost, from: string): TransferKey[] {
     const pool = host.moveHiddenSelected
       ? getEntriesFor(host, from)
@@ -166,6 +168,7 @@ export function getSelectedMovable(host: WarTransferListHost, from: string): Tra
     );
   }
 
+/** Gets tree keys. */
 export function getTreeKeys(host: WarTransferListHost, side: string, keys: TransferKey[]): TransferKey[] {
     if (!host.treeMode) return keys;
     const here = new Map(getEntriesFor(host, side).map((e) => [e.canon, e]));

@@ -8,9 +8,9 @@ import { syncEntries, getEntriesFor } from './transfer-entries.js';
 import { isRtlList, setFiltersReset } from './transfer-view.js';
 import { getVisibleEntries, formatCountText } from './transfer-visible.js';
 import { isSelectable, getSideTitle, getTranslation } from './transfer-locale.js';
-import { getSideSelection, clearSelection, selectAll } from './transfer-selection.js';
+import { getSideSelection, applyClearSelection, applySelectAll } from './transfer-selection.js';
 import { getSelectedMovable } from './transfer-commit.js';
-import { moveSelected, moveToTarget, moveToSource } from './transfer-move-actions.js';
+import { applyMoveSelected } from './transfer-move-actions.js';
 import { setActiveTab } from './transfer-lifecycle.js';
 import { renderErrors } from './transfer-validation-run.js';
 import { renderHistory } from './transfer-history-actions.js';
@@ -23,6 +23,7 @@ import { renderToolbar } from './transfer-render-toolbar.js';
 import { renderColumnHeaders, renderGrouped, renderFooter, renderEmpty } from './transfer-render-groups.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Renders pane. */
 export function renderPane(host: WarTransferListHost, side: string): WarTransferListTemplateResult {
     const title = getSideTitle(host, side);
     const list = getVisibleEntries(host, side);
@@ -49,7 +50,7 @@ export function renderPane(host: WarTransferListHost, side: string): WarTransfer
               data-act=${`to:${side}`}
               aria-label=${getTranslation(host, 'moveToTarget', { title })}
               ?disabled=${host.disabled || getSelectedMovable(host, 'source').length === 0}
-              @click=${() => void moveSelected(host, { from: 'source', to: side }, 'button')}
+              @click=${() => void applyMoveSelected(host, { from: 'source', to: side }, 'button')}
             >
               ›
             </button>
@@ -60,7 +61,7 @@ export function renderPane(host: WarTransferListHost, side: string): WarTransfer
               data-act=${`from:${side}`}
               aria-label=${getTranslation(host, 'moveToSource', { title: getSideTitle(host, 'source') })}
               ?disabled=${host.disabled || getSelectedMovable(host, side).length === 0}
-              @click=${() => void moveSelected(host, { from: side, to: 'source' }, 'button')}
+              @click=${() => void applyMoveSelected(host, { from: side, to: 'source' }, 'button')}
             >
               ‹
             </button>
@@ -87,7 +88,7 @@ export function renderPane(host: WarTransferListHost, side: string): WarTransfer
                 .checked=${selectable.length > 0 && picked === selectable.length}
                 .indeterminate=${picked > 0 && picked < selectable.length}
                 ?disabled=${host.disabled || selectable.length === 0}
-                @click=${() => (picked === selectable.length ? clearSelection(host, side) : selectAll(host, side))}
+                @click=${() => (picked === selectable.length ? applyClearSelection(host, side) : applySelectAll(host, side))}
               />`
             : nothing
         }
@@ -134,7 +135,7 @@ export function renderPane(host: WarTransferListHost, side: string): WarTransfer
         data-testid=${getTestId(host, side === 'source' ? 'list-source' : 'list-target')}
         aria-label=${(side === 'source' ? host.sourceLabel : (host.targetLabel ?? undefined)) ?? nothing}
         aria-labelledby=${(side === 'source' ? host.sourceLabelledBy : host.targetLabelledBy) ?? ((side === 'source' ? host.sourceLabel : host.targetLabel) ? nothing : `${idx}-title`)}
-        aria-busy=${host.loadingInternal || host.transferPending ? 'true' : nothing}
+        aria-busy=${host.isLoadingInternal || host.transferPending ? 'true' : nothing}
         data-virtual=${host.virtualization ? 'true' : nothing}
         style=${cssomStyle({ '--_pane-height': host.virtualization ? `${host.listHeight}px` : undefined })}
         @scroll=${(ev: Event) => handleScroll(host, side, ev.target as HTMLElement)}
@@ -152,6 +153,7 @@ export function renderPane(host: WarTransferListHost, side: string): WarTransfer
     </section>`;
   }
 
+/** Renders transfer list. */
 export function renderTransferList(host: WarTransferListHost): WarTransferListTemplateResult {
     syncEntries(host);
     const buttons = host.multi ? [] : getButtonDefinitions(host);
@@ -201,9 +203,9 @@ export function renderTransferList(host: WarTransferListHost): WarTransferListTe
       ${host.pendingIndicator && host.transferPending ? html`<span class="pending" role="status">${getTranslation(host, 'pending')}</span>` : nothing}
     </div>`;
     const tabs =
-      host.responsive && host.narrow && host.collapseMode === 'tabs';
+      host.responsive && host.isNarrow && host.collapseMode === 'tabs';
     const stack =
-      host.responsive && host.narrow && host.collapseMode === 'stack';
+      host.responsive && host.isNarrow && host.collapseMode === 'stack';
     const dir = isRtlList(host) ? 'rtl' : host.dir === 'ltr' ? 'ltr' : undefined;
     return html`<div
       class="root"

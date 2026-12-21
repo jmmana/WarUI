@@ -3,12 +3,13 @@ import { transferFormat } from './transfer-messages.js';
 import { type WarTransferListTemplateResult } from './transfer-types.js';
 import { getCanonKey } from './transfer-value.js';
 import { getSideView, getSideFilter, setSort, setChipFilter } from './transfer-view.js';
-import { getSearchOptions, handleSearchInput, flushSearch, clearSearch } from './transfer-filter.js';
+import { getSearchOptions, handleSearchInput, applyFlushSearch, applyClearSearch } from './transfer-filter.js';
 import { getSideTitle, getTranslation } from './transfer-locale.js';
 import { getTestId } from './transfer-api-object.js';
 import { isSearchEnabled } from './transfer-render-status.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Renders toolbar. */
 export function renderToolbar(host: WarTransferListHost, side: string): WarTransferListTemplateResult | typeof nothing {
     const opts = getSearchOptions(host, side);
     const raw = host.raw.get(side) ?? getSideFilter(host, side);
@@ -33,8 +34,8 @@ export function renderToolbar(host: WarTransferListHost, side: string): WarTrans
             @keydown=${(ev: KeyboardEvent) => {
               if (ev.key === 'Escape' && host.clearOnEscape && raw) {
                 ev.stopPropagation();
-                clearSearch(host, side);
-              } else if (ev.key === 'Enter') flushSearch(host, side);
+                applyClearSearch(host, side);
+              } else if (ev.key === 'Enter') applyFlushSearch(host, side);
             }}
           />
           ${
@@ -44,7 +45,7 @@ export function renderToolbar(host: WarTransferListHost, side: string): WarTrans
                   part="clear"
                   type="button"
                   aria-label=${getTranslation(host, 'clearSearch')}
-                  @click=${() => clearSearch(host, side)}
+                  @click=${() => applyClearSearch(host, side)}
                 >
                   ×
                 </button>`

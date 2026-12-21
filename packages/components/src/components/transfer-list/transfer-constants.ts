@@ -17,6 +17,7 @@ export const MODEL_PROPS = [
   'disabledReasonField',
   'lockedReasonField',
 ];
+/** Tells whether object. */
 export const isObject = (v: unknown): v is Record<string, unknown> =>
   v !== null && typeof v === 'object';
 export const TRANSFER_ALIAS: Record<string, string> = {

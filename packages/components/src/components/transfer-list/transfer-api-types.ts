@@ -1,11 +1,7 @@
 
 import { type TransferKey } from './transfer-model.js';
 
-import {
-  type WarTransferListTemplateResult,
-  type TransferDirection,
-  type TransferResult,
-} from './transfer-types.js';
+import { type WarTransferListTemplateResult, type TransferDirection, type TransferResult } from './transfer-types.js';
 
 export const TRANSFER_API_VERSION = '1.0.0';
 export const TRANSFER_TEST_ID_PARTS = [
@@ -32,8 +28,10 @@ export const TRANSFER_WARNING_CODES: Readonly<Record<string, string>> = {
   'WTL-W004': 'A middleware stage did not call next().',
   'WTL-W005': 'Duplicate or missing item keys were found.',
 };
-export const transferWarningUrl = (code: string): string =>
+/** Gets the documentation URL of a warning code. */
+export const getTransferWarningUrl = (code: string): string =>
   `https://ui.warlockcode.com/components/transfer-list/warnings#${code.toLowerCase()}`;
+export { getTransferWarningUrl as transferWarningUrl };
 export interface TransferMiddlewareContext {
   items: TransferKey[];
   from: string;

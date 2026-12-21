@@ -11,13 +11,13 @@ import { getEntriesFor } from './transfer-entries.js';
 import { getVisibleEntries } from './transfer-visible.js';
 
 import { getSideSelection, applySelection } from './transfer-selection.js';
-import { moveKeys } from './transfer-move-keys.js';
+import { applyMoveKeys } from './transfer-move-keys.js';
 
 import { getEventName, getApiGuard, getSideOf, getMoveSpec } from './transfer-api-bus.js';
 
-import { moveWithin, applyMoveTo, applySelectBy, applyScrollTo, focusItemById, getFocusedItem } from './transfer-api-actions.js';
+import { applyMoveWithin, applyMoveTo, applySelectBy, applyScrollTo, focusItemById, getFocusedItem } from './transfer-api-actions.js';
 
-import { refresh, getState, setState, applyTransaction, applyPlugin, applyUnuse } from './transfer-api-state.js';
+import { applyRefresh, getState, setState, applyTransaction, applyPlugin, applyUnuse } from './transfer-api-state.js';
 
 import type { WarTransferListHost } from './transfer-host.js';
 
@@ -34,7 +34,7 @@ export function getApi(host: WarTransferListHost): TransferApi {
     };
     const api: TransferApi = {
       version: TRANSFER_API_VERSION,
-      isReady: () => host.ready && host.isConnected,
+      isReady: () => host.isReady && host.isConnected,
       moveTo: (ids, target, o) =>
         getApiGuard(host, Promise.resolve(getEmptyResult(host)), () =>
           applyMoveTo(host, ids, target, o),
@@ -52,7 +52,7 @@ export function getApi(host: WarTransferListHost): TransferApi {
           const keys = pool
             .filter((e) => o.includeDisabled || !e.disabled)
             .map((e) => e.key);
-          return moveKeys(host, keys,
+          return applyMoveKeys(host, keys,
             getMoveSpec(host, from, to),
             'api',
             'moveAll',
@@ -92,11 +92,11 @@ export function getApi(host: WarTransferListHost): TransferApi {
         }),
       getFocusedItem: () =>
         getApiGuard(host, undefined, () => getFocusedItem(host)),
-      refresh: (o) => getApiGuard(host, Promise.resolve(), () => refresh(host, o)),
+      refresh: (o) => getApiGuard(host, Promise.resolve(), () => applyRefresh(host, o)),
       getState: () => getApiGuard(host, {}, () => getState(host)),
       setState: (p, o) => getApiGuard(host, undefined, () => setState(host, p, o)),
       moveWithin: (ids, index) =>
-        getApiGuard(host, false, () => moveWithin(host, ids, index)),
+        getApiGuard(host, false, () => applyMoveWithin(host, ids, index)),
       on,
       off: (event, fn) => {
         host.bus.get(getEventName(host, event))?.delete(fn);
@@ -124,6 +124,7 @@ export function getApi(host: WarTransferListHost): TransferApi {
     return api;
   }
 
+/** Gets empty result. */
 export function getEmptyResult(host: WarTransferListHost): TransferResult {
     const b = getBuckets(host);
     return {

@@ -12,13 +12,14 @@ import { getExpandedKeys } from './transfer-tree.js';
 import { getSideTitle, getTranslation } from './transfer-locale.js';
 import { emitTransferEvent } from './transfer-events.js';
 import { getSideSelection, applyPick, getCheckState } from './transfer-selection.js';
-import { moveKeys } from './transfer-move-keys.js';
+import { applyMoveKeys } from './transfer-move-keys.js';
 import { getTestId } from './transfer-api-object.js';
 import { handleItemKey } from './transfer-key-handler.js';
 import { emitItemDoubleClick } from './transfer-focus.js';
 import { renderBody } from './transfer-render-body.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Renders item. */
 export function renderItem(host: WarTransferListHost, side: string, e: TransferEntry, index: number): WarTransferListTemplateResult {
     const selected = (getSideSelection(host)[side] ?? []).some(
       (k) => getCanonKey(host, k) === e.canon,
@@ -46,7 +47,7 @@ export function renderItem(host: WarTransferListHost, side: string, e: TransferE
       ?data-disabled=${e.disabled}
       ?data-focus-visible=${host.fvCanon === e.canon && host.fvSide === side}
       @focus=${() => {
-        if (host.kbd) {
+        if (host.isKeyboard) {
           host.fvCanon = e.canon;
           host.fvSide = side;
           host.requestUpdate();
@@ -147,7 +148,7 @@ export function renderItem(host: WarTransferListHost, side: string, e: TransferE
                   : toSource
                     ? 'toSource'
                     : 'toTarget';
-                void moveKeys(host, [e.key], move, 'button', 'itemMove');
+                void applyMoveKeys(host, [e.key], move, 'button', 'itemMove');
               }}
             >
               ${side === 'source' ? '›' : '‹'}
@@ -166,7 +167,7 @@ export function renderItem(host: WarTransferListHost, side: string, e: TransferE
                 emitTransferEvent(host, 'itemremove', 'onItemRemove', { key: e.key }, [
                   e.key,
                 ]);
-                void moveKeys(host, [e.key],
+                void applyMoveKeys(host, [e.key],
                   { from: side, to: 'source' },
                   'remove',
                   'remove',

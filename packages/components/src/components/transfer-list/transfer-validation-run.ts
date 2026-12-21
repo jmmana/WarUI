@@ -4,6 +4,7 @@ import { emitTransferEvent } from './transfer-events.js';
 import { getValidationErrors, getValidatorContext } from './transfer-validation.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Computes sync validation. */
 export function computeSyncValidation(host: WarTransferListHost): void {
     const ctx = getValidatorContext(host);
     host.vErr = [];
@@ -19,16 +20,17 @@ export function computeSyncValidation(host: WarTransferListHost): void {
     }
   }
 
+/** Computes async validation. */
 export function computeAsyncValidation(host: WarTransferListHost, immediate: boolean): Promise<void> {
     const fns = host.asyncValidators ?? [];
     clearTimeout(host.aTimer);
     if (!fns.length) {
-      host.aPending = false;
+      host.isAsyncPending = false;
       host.aErr = [];
       return Promise.resolve();
     }
     const seq = ++host.aSeq;
-    host.aPending = true;
+    host.isAsyncPending = true;
     return new Promise<void>((resolve) => {
       const run = (): void => {
         const ctx = getValidatorContext(host);
@@ -52,7 +54,7 @@ export function computeAsyncValidation(host: WarTransferListHost, immediate: boo
                   ]
                 : [];
             });
-            host.aPending = false;
+            host.isAsyncPending = false;
             host.shown = getValidationErrors(host);
             emitValidation(host);
             host.requestUpdate();
@@ -65,6 +67,7 @@ export function computeAsyncValidation(host: WarTransferListHost, immediate: boo
     });
   }
 
+/** Emits validation. */
 export function emitValidation(host: WarTransferListHost): void {
     const sig = `${host.validationState}|${getValidationErrors(host)
       .map((e) => e.message)
@@ -79,6 +82,7 @@ export function emitValidation(host: WarTransferListHost): void {
     });
   }
 
+/** Syncs shown errors. */
 export function syncShownErrors(host: WarTransferListHost, trigger: 'change' | 'blur' | 'submit'): void {
     const on = host.validateOn;
     if (
@@ -89,17 +93,19 @@ export function syncShownErrors(host: WarTransferListHost, trigger: 'change' | '
       host.shown = getValidationErrors(host);
   }
 
+/** Gets visible errors. */
 export function getVisibleErrors(host: WarTransferListHost): Array<{ type: string; message: string }> {
     if (!host.showErrors || !host.shown?.length) return [];
     const when = host.showErrorsWhen;
     const ok =
       when === 'always' ||
       (when === 'dirty' && host.dirty) ||
-      (when === 'submitted' && host.submittedInternal) ||
-      (when === 'touched' && (host.touchedInternal || host.submittedInternal));
+      (when === 'submitted' && host.isSubmittedInternal) ||
+      (when === 'touched' && (host.isTouchedInternal || host.isSubmittedInternal));
     return ok ? host.shown : [];
   }
 
+/** Renders errors. */
 export function renderErrors(host: WarTransferListHost, place: string): WarTransferListTemplateResult | typeof nothing {
     const errs = getVisibleErrors(host);
     if (!errs.length || host.errorPlacement !== place) return nothing;

@@ -12,6 +12,7 @@ import { closeDrag } from './transfer-dnd-pointer.js';
 import { WarTransferList } from './war-transfer-list.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Gets drop hit. */
 export function getDropHit(host: WarTransferListHost, ev: PointerEvent): DragOver | undefined {
     let target: WarTransferList | undefined;
     let row: HTMLElement | undefined;
@@ -54,6 +55,7 @@ export function getDropHit(host: WarTransferListHost, ev: PointerEvent): DragOve
     };
   }
 
+/** Gets drop verdict. */
 export function getDropVerdict(host: WarTransferListHost, target: WarTransferList, side: string, index: number): { allowed: boolean; reason?: string } {
     const d = host.drag;
     const shared = dragHolder.current;
@@ -106,6 +108,7 @@ export function getDropVerdict(host: WarTransferListHost, target: WarTransferLis
     return { allowed: true };
   }
 
+/** Applies drop rejection. */
 export function applyDropRejection(host: WarTransferListHost, d: DragState, reason: string, hit: DragOver): void {
     emitTransferEvent(host, 'droprejected', 'onDropRejected', {
       reason,
@@ -129,6 +132,7 @@ export function applyDropRejection(host: WarTransferListHost, d: DragState, reas
     closeDrag(host);
   }
 
+/** Gets drop guard. */
 export async function getDropGuard(host: WarTransferListHost, ctx: TransferDropContext): Promise<boolean | void> {
     try {
       return await host.onBeforeDrop?.(ctx);

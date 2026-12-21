@@ -9,6 +9,7 @@ import { emitTransferEvent } from './transfer-events.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
 
+/** Gets normalize options. */
 export function getNormalizeOptions(host: WarTransferListHost) {
     return {
       fieldNames: host.fieldNames,
@@ -20,16 +21,19 @@ export function getNormalizeOptions(host: WarTransferListHost) {
     };
   }
 
+/** Tells whether selectable. */
 export function isSelectable(host: WarTransferListHost, e: TransferEntry): boolean {
     return (
       !e.disabled && !host.disabled && (!e.locked || host.lockedSelectable)
     );
   }
 
+/** Tells whether movable. */
 export function isMovable(host: WarTransferListHost, e: TransferEntry): boolean {
     return !e.disabled && !e.locked;
   }
 
+/** Gets side title. */
 export function getSideTitle(host: WarTransferListHost, side: string): string {
     if (host.titles?.length) {
       if (side === 'source') return host.titles[0] ?? getTranslation(host, 'sourceTitle');
@@ -41,6 +45,7 @@ export function getSideTitle(host: WarTransferListHost, side: string): string {
     return t?.title ?? host.targetTitle ?? getTranslation(host, 'targetTitle');
   }
 
+/** Formats number. */
 export function formatNumber(host: WarTransferListHost, n: number): string {
     const loc = host.loc;
     const tag =
@@ -62,6 +67,7 @@ export function formatNumber(host: WarTransferListHost, n: number): string {
     return nf.format(n);
   }
 
+/** Gets message lookup. */
 export function getMessageLookup(host: WarTransferListHost, key: string): { text: string; from: string } | undefined {
     const loc = host.loc;
     const ov = host.messageOverrides;
@@ -79,6 +85,7 @@ export function getMessageLookup(host: WarTransferListHost, key: string): { text
     return base === undefined ? undefined : { text: base, from: 'en' };
   }
 
+/** Gets translation. */
 export function getTranslation(host: WarTransferListHost, key: string, values: Record<string, string | number> = {}): string {
     if (host.showMessageKeys) return `⟦${key}⟧`;
     const hit = getMessageLookup(host, key);
@@ -140,7 +147,7 @@ export function getFallbackReport(host: WarTransferListHost): Array<{ key: strin
 
 /** Loads a locale pack on demand; resolves false when it cannot load. */
 export async function loadLocale(host: WarTransferListHost, locale: string): Promise<boolean> {
-    let ok = true;
+    let isComplete = true;
     for (const l of transferLocaleChain(locale, [])) {
       if (transferLocaleLoaded(l) || l.toLowerCase().startsWith('qps'))
         continue;
@@ -156,14 +163,14 @@ export async function loadLocale(host: WarTransferListHost, locale: string): Pro
             : (pack as TransferMessageBundle),
         );
       } catch (error) {
-        ok = false;
+        isComplete = false;
         emitTransferEvent(host, 'localeloaderror', 'onLocaleLoadError', {
           locale: l,
           error,
         });
       }
     }
-    return ok;
+    return isComplete;
   }
 
 /** Loads the pack, then switches the locale. */

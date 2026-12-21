@@ -26,13 +26,13 @@ import type { WarTransferListHost } from './transfer-host.js';
 
 
 /** Reloads derived state after the data changed outside the element. */
-export async function refresh(host: WarTransferListHost, o: {
+export async function applyRefresh(host: WarTransferListHost, o: {
       preserveSelection?: boolean;
       preserveScroll?: boolean;
       reload?: boolean;
     } = {}): Promise<void> {
     host.rev++;
-    host.stale = true;
+    host.isStale = true;
     syncEntries(host);
     const b = getBuckets(host);
     const known = host.byCanon;
@@ -105,6 +105,7 @@ export function setState(host: WarTransferListHost, partial: Record<string, unkn
     emitStateChanged(host, 'setState');
   }
 
+/** Applies transaction. */
 export async function applyTransaction<T>(host: WarTransferListHost, fn: (api: TransferApi) => T | Promise<T>): Promise<T> {
     const outer = host.tx === 0;
     let snap: { value: Buckets; sel: TransferSelection } | undefined;
@@ -115,17 +116,17 @@ export async function applyTransaction<T>(host: WarTransferListHost, fn: (api: T
         sel: getSelection(host) as TransferSelection,
       };
       host.txId++;
-      host.txDirty = false;
+      host.isTxDirty = false;
       host.txGate = new Promise<void>((r) => (host.txRelease = r));
       emitTransferEvent(host, 'transactionstart', '__none', { id: host.txId });
     }
     host.tx++;
-    let failed = false;
+    let isFailed = false;
     try {
       return await fn(getApi(host));
     } catch (error) {
       if (outer && snap) {
-        failed = true;
+        isFailed = true;
         host.rev++;
         if (host.value === undefined && !host.controlled)
           host.uncontrolled = { ...snap.value };
@@ -135,13 +136,13 @@ export async function applyTransaction<T>(host: WarTransferListHost, fn: (api: T
     } finally {
       host.tx--;
       if (outer) {
-        const changed = host.txDirty && !failed;
+        const changed = host.isTxDirty && !isFailed;
         host.txRelease?.();
         host.txGate = undefined;
         host.requestUpdate();
         emitTransferEvent(host, 'transactionend', '__none', {
           id: host.txId,
-          rolledBack: failed,
+          rolledBack: isFailed,
           changed,
         });
         if (changed)
@@ -153,6 +154,7 @@ export async function applyTransaction<T>(host: WarTransferListHost, fn: (api: T
     }
   }
 
+/** Applies middleware. */
 export async function applyMiddleware(host: WarTransferListHost, stage: string, items: TransferKey[], from: string, to: string, meta: Record<string, unknown>): Promise<{ aborted?: string; items: TransferKey[] }> {
     const known = new Set(items.map((k) => getCanonKey(host, k)));
     const ctx: TransferMiddlewareContext = {
@@ -166,9 +168,9 @@ export async function applyMiddleware(host: WarTransferListHost, stage: string, 
       },
     };
     for (const fn of host.mw[stage] ?? []) {
-      let advanced = false;
+      let isAdvanced = false;
       ctx.next = () => {
-        advanced = true;
+        isAdvanced = true;
       };
       const timeout = host.transferTimeout;
       const run = Promise.resolve(fn(ctx));
@@ -180,12 +182,13 @@ export async function applyMiddleware(host: WarTransferListHost, stage: string, 
         if (hit === 'timeout') return { aborted: 'timeout', items };
       } else await run;
       if (ctx.aborted !== undefined) return { aborted: ctx.aborted, items };
-      if (!advanced)
+      if (!isAdvanced)
         emitWarning(host, 'WTL-W004', `the ${stage} middleware did not call next()`);
     }
     return { items: ctx.items.filter((k) => known.has(getCanonKey(host, k))) };
   }
 
+/** Applies plugin. */
 export function applyPlugin(host: WarTransferListHost, plugin: TransferListPlugin): void {
     if (host.pluginMap.has(plugin.name))
       throw new Error(`Duplicate plugin "${plugin.name}"`);
@@ -224,6 +227,7 @@ export function applyPlugin(host: WarTransferListHost, plugin: TransferListPlugi
     }
   }
 
+/** Applies unuse. */
 export function applyUnuse(host: WarTransferListHost, name: string): boolean {
     const entry = host.pluginMap.get(name);
     if (!entry) return false;

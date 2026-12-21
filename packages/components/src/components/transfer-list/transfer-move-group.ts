@@ -7,11 +7,11 @@ import { getVisibleEntries } from './transfer-visible.js';
 import { getGroupOf } from './transfer-tree.js';
 import { isSelectable, isMovable } from './transfer-locale.js';
 import { applySelection } from './transfer-selection.js';
-import { moveKeys } from './transfer-move-keys.js';
+import { applyMoveKeys } from './transfer-move-keys.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
 /** Moves every movable member of one group out of a list. */
-export function moveGroup(host: WarTransferListHost, side: string, group: string): Promise<TransferResult> {
+export function applyMoveGroup(host: WarTransferListHost, side: string, group: string): Promise<TransferResult> {
     syncEntries(host);
     const keys = getEntriesFor(host, side)
       .filter((e) => getGroupOf(host, e) === group && isMovable(host, e))
@@ -22,7 +22,7 @@ export function moveGroup(host: WarTransferListHost, side: string, group: string
       : toSource
         ? 'toSource'
         : 'toTarget';
-    return moveKeys(host, keys, move, 'api', 'moveGroup');
+    return applyMoveKeys(host, keys, move, 'api', 'moveGroup');
   }
 
 /** The documented single-pointer equivalents of drag and drop. */
@@ -45,7 +45,7 @@ export function getTypeAheadBuffer(host: WarTransferListHost): string {
   }
 
 /** Checks a range of keys between two items (inclusive). */
-export function selectRange(host: WarTransferListHost, side: string, fromKey: TransferKey, toKey: TransferKey): TransferKey[] {
+export function applySelectRange(host: WarTransferListHost, side: string, fromKey: TransferKey, toKey: TransferKey): TransferKey[] {
     syncEntries(host);
     const list = getVisibleEntries(host, side);
     const keys = transferRange(list, getCanonKey(host, fromKey), getCanonKey(host, toKey), (e) =>

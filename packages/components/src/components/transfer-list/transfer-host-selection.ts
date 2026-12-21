@@ -2,10 +2,10 @@ import { TransferHistory, type TransferSnapshot } from './transfer-state.js';
 
 /** Private members of WarTransferList in this purpose group, used by the extracted functions. */
 export interface TransferSelectionInternals {
-  cancelled: boolean;
-  filterInited: boolean;
-  touchedInternal: boolean;
-  submittedInternal: boolean;
+  isCancelled: boolean;
+  isFilterInited: boolean;
+  isTouchedInternal: boolean;
+  isSubmittedInternal: boolean;
   custom: string;
   base: TransferSnapshot | undefined;
   shown: Array<{ type: string; message: string }> | undefined;
@@ -15,11 +15,11 @@ export interface TransferSelectionInternals {
   vState: string;
   aSeq: number;
   aTimer: ReturnType<typeof setTimeout> | undefined;
-  aPending: boolean;
+  isAsyncPending: boolean;
   stateSig: string;
   hist: TransferHistory;
-  replaying: boolean;
-  restoring: boolean;
+  isReplaying: boolean;
+  isRestoring: boolean;
   pendingScroll: Record<string, unknown> | undefined;
   readonly minN: number | undefined;
   readonly maxN: number | undefined;

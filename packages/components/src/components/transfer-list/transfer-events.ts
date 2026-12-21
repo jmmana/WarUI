@@ -4,6 +4,7 @@ import { TRANSFER_ALIAS, TRANSFER_STATE_EVENTS, TRANSFER_PERSIST } from './trans
 import { getSideSelection } from './transfer-selection.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Emits transfer event. */
 export function emitTransferEvent(host: WarTransferListHost, name: string, callback: string, detail: Record<string, unknown>, args: unknown[] = [detail], cancelable = false): boolean {
     if (host.silent > 0) return true;
     const event = new CustomEvent(`war-${name}`, {

@@ -6,19 +6,19 @@ import { type Move } from './transfer-data-types.js';
 import { parseBuckets, getValue } from './transfer-value.js';
 import { syncEntries, getEntriesFor } from './transfer-entries.js';
 import { setSideView } from './transfer-view.js';
-import { clearSearch } from './transfer-filter.js';
+import { applyClearSearch } from './transfer-filter.js';
 import { getVisibleEntries } from './transfer-visible.js';
 import { isMovable } from './transfer-locale.js';
 import { emitTransferEvent } from './transfer-events.js';
 import { resolveMove } from './transfer-selection.js';
-import { moveKeys } from './transfer-move-keys.js';
+import { applyMoveKeys } from './transfer-move-keys.js';
 import { getSelectedMovable, getTreeKeys } from './transfer-commit.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
 /** Moves the checked items of the origin list. */
-export function moveSelected(host: WarTransferListHost, move: Move, trigger: TransferTrigger = 'api'): Promise<TransferResult> {
+export function applyMoveSelected(host: WarTransferListHost, move: Move, trigger: TransferTrigger = 'api'): Promise<TransferResult> {
     const { from } = resolveMove(host, move);
-    return moveKeys(host, getSelectedMovable(host, from),
+    return applyMoveKeys(host, getSelectedMovable(host, from),
       move,
       trigger,
       'moveSelected',
@@ -26,7 +26,7 @@ export function moveSelected(host: WarTransferListHost, move: Move, trigger: Tra
   }
 
 /** Moves every item that is neither disabled nor locked. */
-export function moveAll(host: WarTransferListHost, move: Move, trigger: TransferTrigger = 'api'): Promise<TransferResult> {
+export function applyMoveAll(host: WarTransferListHost, move: Move, trigger: TransferTrigger = 'api'): Promise<TransferResult> {
     const { from } = resolveMove(host, move);
     const keys = getTreeKeys(host, from,
       getEntriesFor(host, from)
@@ -36,25 +36,26 @@ export function moveAll(host: WarTransferListHost, move: Move, trigger: Transfer
     if (host.transferChunkSize > 0 && keys.length > host.transferChunkSize)
       return applyChunked(host, keys, move, trigger);
     const start = performance.now();
-    return moveKeys(host, keys, move, trigger, 'moveAll').then((r) => {
+    return applyMoveKeys(host, keys, move, trigger, 'moveAll').then((r) => {
       emitPerf(host, 'transfer', performance.now() - start, keys.length);
       return r;
     });
   }
 
 /** Stops a chunked move after the chunk in flight. */
-export function cancelTransfer(host: WarTransferListHost): void {
-    host.cancelled = true;
+export function applyCancelTransfer(host: WarTransferListHost): void {
+    host.isCancelled = true;
   }
 
+/** Applies chunked. */
 export async function applyChunked(host: WarTransferListHost, keys: TransferKey[], move: Move, trigger: TransferTrigger): Promise<TransferResult> {
-    host.cancelled = false;
+    host.isCancelled = false;
     const size = host.transferChunkSize;
     const moved: TransferKey[] = [];
     let last: TransferResult | undefined;
     const atEnd = host.transferCommitMode === 'atEnd';
     for (let i = 0; i < keys.length; i += size) {
-      if (host.cancelled) {
+      if (host.isCancelled) {
         emitTransferEvent(host, 'transfercancel', 'onTransferCancel', {
           processed: i,
           total: keys.length,
@@ -64,7 +65,7 @@ export async function applyChunked(host: WarTransferListHost, keys: TransferKey[
       const chunk = keys.slice(i, i + size);
       if (atEnd) moved.push(...chunk);
       else {
-        last = await moveKeys(host, chunk, move, trigger, 'moveAll');
+        last = await applyMoveKeys(host, chunk, move, trigger, 'moveAll');
         moved.push(...last.movedKeys);
       }
       const processed = Math.min(keys.length, i + size);
@@ -75,15 +76,15 @@ export async function applyChunked(host: WarTransferListHost, keys: TransferKey[
       );
       await new Promise<void>((r) => setTimeout(r, 0));
     }
-    if (atEnd && !host.cancelled)
-      last = await moveKeys(host, moved, move, trigger, 'moveAll');
-    return last ?? (await moveKeys(host, [], move, trigger, 'moveAll'));
+    if (atEnd && !host.isCancelled)
+      last = await applyMoveKeys(host, moved, move, trigger, 'moveAll');
+    return last ?? (await applyMoveKeys(host, [], move, trigger, 'moveAll'));
   }
 
 /** Moves the items that match the origin list's filter. */
-export function moveFiltered(host: WarTransferListHost, move: Move, trigger: TransferTrigger = 'api'): Promise<TransferResult> {
+export function applyMoveFiltered(host: WarTransferListHost, move: Move, trigger: TransferTrigger = 'api'): Promise<TransferResult> {
     const { from } = resolveMove(host, move);
-    return moveKeys(host, getVisibleEntries(host, from)
+    return applyMoveKeys(host, getVisibleEntries(host, from)
         .filter((e) => isMovable(host, e))
         .map((e) => e.key),
       move,
@@ -92,16 +93,18 @@ export function moveFiltered(host: WarTransferListHost, move: Move, trigger: Tra
     );
   }
 
-export function moveToTarget(host: WarTransferListHost): Promise<TransferResult> {
-    return moveSelected(host, 'toTarget');
+/** Handles move to target. */
+export function applyMoveToTarget(host: WarTransferListHost): Promise<TransferResult> {
+    return applyMoveSelected(host, 'toTarget');
   }
 
-export function moveToSource(host: WarTransferListHost): Promise<TransferResult> {
-    return moveSelected(host, 'toSource');
+/** Handles move to source. */
+export function applyMoveToSource(host: WarTransferListHost): Promise<TransferResult> {
+    return applyMoveSelected(host, 'toSource');
   }
 
 /** Restores the default value and clears the checked keys. */
-export function reset(host: WarTransferListHost): void {
+export function applyReset(host: WarTransferListHost): void {
     syncEntries(host);
     const scope = host.resetScope;
     if (!emitTransferEvent(host, 'beforereset', '__none', { scope }, [], true)) return;
@@ -110,14 +113,14 @@ export function reset(host: WarTransferListHost): void {
     host.selection = { ...(host.defaultSelectedKeys ?? {}) };
     if (scope === 'all') {
       for (const id of ['source', ...host.ids]) {
-        clearSearch(host, id);
+        applyClearSearch(host, id);
         setSideView(host, id, { chips: {}, sort: undefined });
       }
       host.hist.clear();
       host.custom = '';
       host.base = getValidationSnapshot(host);
-      host.touchedInternal = false;
-      host.submittedInternal = false;
+      host.isTouchedInternal = false;
+      host.isSubmittedInternal = false;
       host.shown = undefined;
     }
     host.requestUpdate();

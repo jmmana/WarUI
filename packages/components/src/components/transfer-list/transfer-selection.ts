@@ -9,6 +9,7 @@ import { isSelectable, getTranslation } from './transfer-locale.js';
 import { emitTransferEvent } from './transfer-events.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Gets side selection. */
 export function getSideSelection(host: WarTransferListHost): TransferSelection {
     return host.selectedKeys ?? host.selection;
   }
@@ -22,6 +23,7 @@ export function getSelection(host: WarTransferListHost, side?: string): Transfer
     return out;
   }
 
+/** Applies selection. */
 export function applySelection(host: WarTransferListHost, side: string, keys: TransferKey[], trigger: string): boolean {
     const prev = getSideSelection(host)[side] ?? [];
     if (
@@ -81,16 +83,17 @@ export function setSelection(host: WarTransferListHost, side: string, keys: read
     return { accepted: next, ignored };
   }
 
-export function clearSelection(host: WarTransferListHost, side?: string): void {
+/** Handles clear selection. */
+export function applyClearSelection(host: WarTransferListHost, side?: string): void {
     for (const id of side ? [side] : ['source', ...host.ids])
       applySelection(host, id, [], 'api');
   }
 
 /** Checks every selectable item of a list (the visible ones by default). */
-export function selectAll(host: WarTransferListHost, side = 'source'): void {
+export function applySelectAll(host: WarTransferListHost, side = 'source'): void {
     if (host.selectionMode === 'single') return;
     if (host.selectAllMode === 'all-matching' && side === 'source') {
-      host.allMatching = true;
+      host.isAllMatching = true;
       host.excluded.clear();
     }
     const pool =
@@ -107,6 +110,7 @@ export function selectAll(host: WarTransferListHost, side = 'source'): void {
     applySelection(host, side, keys, 'api');
   }
 
+/** Applies pick. */
 export function applyPick(host: WarTransferListHost, side: string, entry: TransferEntry, mods: { shift: boolean; additive: boolean; toggle: boolean }): void {
     host.lastPick = entry.key;
     if (entry.disabled) {
@@ -153,6 +157,7 @@ export function applyPick(host: WarTransferListHost, side: string, entry: Transf
     applySelection(host, side, next, 'user');
   }
 
+/** Applies cascade. */
 export function applyCascade(host: WarTransferListHost, side: string, next: TransferKey[], entry: TransferEntry): TransferKey[] {
     if (host.checkStrictly || host.cascadeCheck === 'none') return next;
     const here = new Map(getEntriesFor(host, side).map((e) => [e.canon, e]));
@@ -182,6 +187,7 @@ export function applyCascade(host: WarTransferListHost, side: string, next: Tran
     return [...here.values()].filter((e) => on.has(e.canon)).map((e) => e.key);
   }
 
+/** Gets check state. */
 export function getCheckState(host: WarTransferListHost, side: string, e: TransferEntry): 'all' | 'some' | 'none' {
     const kids = getDescendants(host, e.canon);
     if (!kids.length) return 'none';
@@ -194,6 +200,7 @@ export function getCheckState(host: WarTransferListHost, side: string, e: Transf
     return n === 0 ? 'none' : n === leaves.length ? 'all' : 'some';
   }
 
+/** Resolves move. */
 export function resolveMove(host: WarTransferListHost, move: Move): {
     from: string;
     to: string;
@@ -215,6 +222,7 @@ export function resolveMove(host: WarTransferListHost, move: Move): {
       : { from: t, to: 'source', direction: move };
   }
 
+/** Tells whether direction allowed. */
 export function isDirectionAllowed(host: WarTransferListHost, direction: TransferDirection | undefined): boolean {
     return (
       host.transferDirection === 'both' ||

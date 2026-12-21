@@ -14,6 +14,6 @@ export interface TransferViewInternals {
   aborts: Map<string, AbortController>;
   viewTouched: Set<string>;
   worker: TransferWorkerLike | undefined;
-  workerFailed: boolean;
+  isWorkerFailed: boolean;
   workerId: number;
 }

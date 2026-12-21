@@ -6,13 +6,14 @@ import { getCanonKey, resolveItemKey, getBuckets } from './transfer-value.js';
 import { syncEntries } from './transfer-entries.js';
 import { getSideTitle } from './transfer-locale.js';
 import { emitTransferEvent } from './transfer-events.js';
-import { moveKeys } from './transfer-move-keys.js';
+import { applyMoveKeys } from './transfer-move-keys.js';
 import { emitAnnouncement } from './transfer-dnd-rules.js';
 import { closeDrag } from './transfer-dnd-pointer.js';
 import { getDropVerdict, applyDropRejection, getDropGuard } from './transfer-dnd-hit.js';
 import { applyReorder } from './transfer-reorder.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Handles drop. */
 export async function handleDrop(host: WarTransferListHost, hit: DragOver): Promise<void> {
     const d = host.drag;
     if (!d) return;
@@ -28,15 +29,15 @@ export async function handleDrop(host: WarTransferListHost, hit: DragOver): Prom
       index: hit.index,
     };
     emitTransferEvent(host, 'beforedrop', '__none', { ...ctx });
-    let ok: boolean | void = true;
+    let isAllowed: boolean | void = true;
     const mode = host.dropValidation?.mode ?? 'blocking';
     const pending = host.onBeforeDrop ? getDropGuard(host, ctx) : undefined;
     if (pending && mode === 'blocking') {
       host.transferPending = true;
-      ok = await pending;
+      isAllowed = await pending;
       host.transferPending = false;
     }
-    if (ok === false) {
+    if (isAllowed === false) {
       applyDropRejection(host, d, 'vetoed', hit);
       return;
     }
@@ -64,6 +65,7 @@ export async function handleDrop(host: WarTransferListHost, hit: DragOver): Prom
     closeDrag(host);
   }
 
+/** Applies drop. */
 export async function applyDrop(host: WarTransferListHost, d: DragState, hit: DragOver): Promise<void> {
     const target = hit.host;
     const detail = {
@@ -83,7 +85,7 @@ export async function applyDrop(host: WarTransferListHost, d: DragState, hit: Dr
       return;
     }
     if (getWarTransferListHost(target) === host) {
-      const r = await moveKeys(host, d.keys,
+      const r = await applyMoveKeys(host, d.keys,
         { from: d.side, to: hit.side },
         'button',
         'drop',
@@ -113,9 +115,9 @@ export async function applyDrop(host: WarTransferListHost, d: DragState, hit: Dr
       (it) => !known.has(getCanonKey(getWarTransferListHost(target), resolveItemKey(getWarTransferListHost(target), it))),
     );
     if (fresh.length) target.items = [...target.items, ...fresh];
-    getWarTransferListHost(target).stale = true;
+    getWarTransferListHost(target).isStale = true;
     syncEntries(getWarTransferListHost(target));
-    const r = await moveKeys(getWarTransferListHost(target), shared.keys,
+    const r = await applyMoveKeys(getWarTransferListHost(target), shared.keys,
       { from: 'source', to: hit.side },
       'api',
       'externalDrop',
@@ -129,7 +131,7 @@ export async function applyDrop(host: WarTransferListHost, d: DragState, hit: Dr
         host.items = host.items.filter(
           (it) => !gone.has(getCanonKey(host, resolveItemKey(host, it))),
         );
-        host.stale = true;
+        host.isStale = true;
       } else {
         origin[side] = (origin[side] ?? []).filter(
           (k) => !gone.has(getCanonKey(host, k)),

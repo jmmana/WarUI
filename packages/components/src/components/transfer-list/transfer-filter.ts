@@ -38,6 +38,7 @@ export function setFilterState(host: WarTransferListHost, state: TransferFilterS
     emitTransferEvent(host, 'filterstatechange', 'onFilterStateChange', { state }, [state]);
   }
 
+/** Gets search options. */
 export function getSearchOptions(host: WarTransferListHost, side: string): TransferSearchOptions {
     const own = side === 'source' ? host.sourceSearch : host.targetSearch;
     const sens = host.searchSensitivity;
@@ -55,6 +56,7 @@ export function getSearchOptions(host: WarTransferListHost, side: string): Trans
     };
   }
 
+/** Tells whether entry passing. */
 export function isEntryPassing(host: WarTransferListHost, side: string, e: TransferEntry): boolean {
     const q = getSideFilter(host, side).trim();
     const opts = getSearchOptions(host, side);
@@ -62,7 +64,7 @@ export function isEntryPassing(host: WarTransferListHost, side: string, e: Trans
       const w = host.workerResult.get(side);
       if (w && w.query === q)
         return w.keys.has(e.canon) && isChipPassing(host, side, e);
-      if (!host.workerFailed) return true;
+      if (!host.isWorkerFailed) return true;
     }
     if (q && host.filterFn) {
       host.filterCalls++;
@@ -95,6 +97,7 @@ export function isEntryPassing(host: WarTransferListHost, side: string, e: Trans
     return true;
   }
 
+/** Tells whether chip passing. */
 export function isChipPassing(host: WarTransferListHost, side: string, e: TransferEntry): boolean {
     for (const [field, values] of Object.entries(getSideView(host, side).chips)) {
       if (!values.length) continue;
@@ -104,6 +107,7 @@ export function isChipPassing(host: WarTransferListHost, side: string, e: Transf
     return true;
   }
 
+/** Syncs worker filter. */
 export function syncWorkerFilter(host: WarTransferListHost, side: string, q: string): void {
     if (host.filterStrategy !== 'worker' || !host.workerFilterFactory || !q)
       return;
@@ -122,23 +126,25 @@ export function syncWorkerFilter(host: WarTransferListHost, side: string, q: str
         host.requestUpdate();
       };
       w.onerror = (err) => {
-        host.workerFailed = host.workerFallback;
+        host.isWorkerFailed = host.workerFallback;
         host.onWorkerError?.(err);
         host.rev++;
         host.requestUpdate();
       };
       w.postMessage({ id, query: q, labels: entries.map((e) => e.label) });
     } catch (err) {
-      host.workerFailed = host.workerFallback;
+      host.isWorkerFailed = host.workerFallback;
       host.onWorkerError?.(err);
     }
   }
 
+/** Gets worker signature. */
 export function getWorkerSignature(host: WarTransferListHost, side: string): string {
     const r = host.workerResult.get(side);
     return r ? `${r.query}:${r.keys.size}` : '';
   }
 
+/** Applies query. */
 export function applyQuery(host: WarTransferListHost, side: string, text: string): void {
     host.timers.delete(side);
     setSideView(host, side, { query: text });
@@ -170,6 +176,7 @@ export function applyQuery(host: WarTransferListHost, side: string, text: string
       getServerFilter(host, text.trim());
   }
 
+/** Handles search input. */
 export function handleSearchInput(host: WarTransferListHost, side: string, text: string): void {
     host.raw.set(side, text);
     emitTransferEvent(host, 'searchinput', 'onSearchInput', { list: side, query: text });
@@ -186,7 +193,7 @@ export function handleSearchInput(host: WarTransferListHost, side: string, text:
   }
 
 /** Applies a pending debounced query now. */
-export function flushSearch(host: WarTransferListHost, side = 'source'): void {
+export function applyFlushSearch(host: WarTransferListHost, side = 'source'): void {
     const timer = host.timers.get(side);
     if (!timer) return;
     clearTimeout(timer);
@@ -194,7 +201,7 @@ export function flushSearch(host: WarTransferListHost, side = 'source'): void {
   }
 
 /** Empties the search of one list, or of all of them. */
-export function clearSearch(host: WarTransferListHost, side?: string): void {
+export function applyClearSearch(host: WarTransferListHost, side?: string): void {
     for (const id of side ? [side] : ['source', ...host.ids]) {
       const timer = host.timers.get(id);
       if (timer) clearTimeout(timer);
@@ -210,6 +217,7 @@ export function clearSearch(host: WarTransferListHost, side?: string): void {
     });
   }
 
+/** Loads remote query. */
 export function loadRemoteQuery(host: WarTransferListHost, side: string): void {
     if (host.filterMode !== 'server' || !host.dataProvider) return;
     host.aborts.get(side)?.abort();
@@ -240,7 +248,7 @@ export function loadRemoteQuery(host: WarTransferListHost, side: string): void {
   }
 
 /** Re-runs the filters of one list or of all lists. */
-export function refilter(host: WarTransferListHost, side?: string): void {
+export function applyRefilter(host: WarTransferListHost, side?: string): void {
     void side;
     host.requestUpdate();
   }

@@ -7,18 +7,20 @@ import { emitTransferEvent } from './transfer-events.js';
 import { getValidationSnapshot } from './transfer-validation.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Syncs history. */
 export function syncHistory(host: WarTransferListHost): void {
     host.hist.max = host.maxHistory ?? 100;
     host.hist.coalesceMs = host.coalesceMs ?? 0;
   }
 
+/** Applies history. */
 export function applyHistory(host: WarTransferListHost, snap: TransferSnapshot, trigger: string): void {
     const previous = getBuckets(host);
-    host.replaying = true;
+    host.isReplaying = true;
     host.rev++;
     if (!host.controlled && host.value === undefined)
       host.uncontrolled = { ...snap };
-    host.replaying = false;
+    host.isReplaying = false;
     const detail = {
       value: formatBuckets(host, snap),
       previousValue: formatBuckets(host, previous),
@@ -30,6 +32,7 @@ export function applyHistory(host: WarTransferListHost, snap: TransferSnapshot, 
     emitTransferEvent(host, 'historychange', 'onHistoryChange', getHistoryDetail(host));
   }
 
+/** Gets history detail. */
 export function getHistoryDetail(host: WarTransferListHost): Record<string, unknown> {
     return {
       canUndo: host.hist.canUndo,
@@ -39,7 +42,8 @@ export function getHistoryDetail(host: WarTransferListHost): Record<string, unkn
     };
   }
 
-export function undo(host: WarTransferListHost): boolean {
+/** Handles undo. */
+export function applyUndo(host: WarTransferListHost): boolean {
     if (!host.history || host.readOnly || host.disabled) return false;
     syncHistory(host);
     const e = host.hist.undo();
@@ -48,7 +52,8 @@ export function undo(host: WarTransferListHost): boolean {
     return true;
   }
 
-export function redo(host: WarTransferListHost): boolean {
+/** Handles redo. */
+export function applyRedo(host: WarTransferListHost): boolean {
     if (!host.history || host.readOnly || host.disabled) return false;
     syncHistory(host);
     const e = host.hist.redo();
@@ -57,28 +62,31 @@ export function redo(host: WarTransferListHost): boolean {
     return true;
   }
 
-export function beginTransaction(host: WarTransferListHost): void {
+/** Handles begin transaction. */
+export function applyBeginTransaction(host: WarTransferListHost): void {
     syncEntries(host);
     syncHistory(host);
     host.hist.begin(getValidationSnapshot(host));
   }
 
-export function commitTransaction(host: WarTransferListHost, label = 'transaction'): void {
+/** Handles commit transaction. */
+export function applyCommitTransaction(host: WarTransferListHost, label = 'transaction'): void {
     if (host.hist.commit(getValidationSnapshot(host), label, Date.now()))
       emitTransferEvent(host, 'historychange', 'onHistoryChange', getHistoryDetail(host));
     host.requestUpdate();
   }
 
 /** Runs `fn` as one undo step. */
-export function transaction(host: WarTransferListHost, fn: () => void, label = 'transaction'): void {
-    beginTransaction(host);
+export function applyBatchTransaction(host: WarTransferListHost, fn: () => void, label = 'transaction'): void {
+    applyBeginTransaction(host);
     try {
       fn();
     } finally {
-      commitTransaction(host, label);
+      applyCommitTransaction(host, label);
     }
   }
 
+/** Gets history. */
 export function getHistory(host: WarTransferListHost): {
     past: Array<{ label: string; time: number }>;
     future: Array<{ label: string; time: number }>;
@@ -94,12 +102,14 @@ export function getHistory(host: WarTransferListHost): {
     };
   }
 
-export function clearHistory(host: WarTransferListHost): void {
+/** Handles clear history. */
+export function applyClearHistory(host: WarTransferListHost): void {
     host.hist.clear();
     emitTransferEvent(host, 'historychange', 'onHistoryChange', getHistoryDetail(host));
     host.requestUpdate();
   }
 
+/** Renders history. */
 export function renderHistory(host: WarTransferListHost): unknown {
     if (!host.history || !host.showHistoryControls) return nothing;
     return host.renderFeature('history', {
@@ -108,7 +118,7 @@ export function renderHistory(host: WarTransferListHost): unknown {
       disabled: host.readOnly || host.disabled,
       undoLabel: getTranslation(host, 'undo'),
       redoLabel: getTranslation(host, 'redo'),
-      undo: () => undo(host),
-      redo: () => redo(host),
+      undo: () => applyUndo(host),
+      redo: () => applyRedo(host),
     });
   }

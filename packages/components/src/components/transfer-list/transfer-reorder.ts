@@ -7,8 +7,7 @@ import { syncEntries, getEntriesFor } from './transfer-entries.js';
 import { getVisibleEntries } from './transfer-visible.js';
 import { emitTransferEvent } from './transfer-events.js';
 import { getSideSelection } from './transfer-selection.js';
-import { moveKeys } from './transfer-move-keys.js';
-import { validate } from './transfer-validation.js';
+import { applyMoveKeys } from './transfer-move-keys.js';
 import { getActiveElement } from './transfer-focus.js';
 import { canReorder, emitAnnouncement } from './transfer-dnd-rules.js';
 import { getDropVerdict } from './transfer-dnd-hit.js';
@@ -32,12 +31,13 @@ export function applyReorder(host: WarTransferListHost, side: string, keys: read
       keys,
       before,
       (k) => getCanonKey(host, k),
-      host.pinnedKey,
+      host.getPinnedKey,
     );
     if (next.every((k, i) => getCanonKey(host, k) === getCanonKey(host, current[i]))) return false;
     return applyOrderCommit(host, side, current, next, keys, from, trigger);
   }
 
+/** Applies order commit. */
 export function applyOrderCommit(host: WarTransferListHost, side: string, current: TransferKey[], next: TransferKey[], keys: readonly TransferKey[], from: number, trigger: string): boolean {
     const to = next.findIndex((k) =>
       keys.some((m) => getCanonKey(host, m) === getCanonKey(host, k)),
@@ -103,20 +103,21 @@ export function applyOrderCommit(host: WarTransferListHost, side: string, curren
     return true;
   }
 
+/** Applies shift. */
 export function applyShift(host: WarTransferListHost, side: string, step: 'up' | 'down' | 'top' | 'bottom'): boolean {
     syncEntries(host);
     const current =
       side === 'source'
         ? getEntriesFor(host, 'source').map((e) => e.key)
         : [...(getBuckets(host)[side] ?? [])];
-    const chosen = (getSideSelection(host)[side] ?? []).filter((k) => !host.pinnedKey(k));
+    const chosen = (getSideSelection(host)[side] ?? []).filter((k) => !host.getPinnedKey(k));
     if (!chosen.length || !canReorder(host, side)) return false;
     const next = transferShift(
       current,
       chosen,
       step,
       (k) => getCanonKey(host, k),
-      host.pinnedKey,
+      host.getPinnedKey,
     );
     if (next.every((k, i) => getCanonKey(host, k) === getCanonKey(host, current[i]))) return false;
     const from = current.findIndex((k) =>
@@ -125,18 +126,22 @@ export function applyShift(host: WarTransferListHost, side: string, step: 'up' |
     return applyOrderCommit(host, side, current, next, chosen, from, 'button');
   }
 
+/** Applies move up. */
 export function applyMoveUp(host: WarTransferListHost, side = 'target'): boolean {
     return applyShift(host, side, 'up');
   }
 
+/** Applies move down. */
 export function applyMoveDown(host: WarTransferListHost, side = 'target'): boolean {
     return applyShift(host, side, 'down');
   }
 
+/** Applies move to top. */
 export function applyMoveToTop(host: WarTransferListHost, side = 'target'): boolean {
     return applyShift(host, side, 'top');
   }
 
+/** Applies move to bottom. */
 export function applyMoveToBottom(host: WarTransferListHost, side = 'target'): boolean {
     return applyShift(host, side, 'bottom');
   }
@@ -185,7 +190,7 @@ export async function applyMoveItems(host: WarTransferListHost, request: { ids: 
       const ok = applyReorder(host, from, request.ids, index, 'api');
       return { applied: ok ? [...request.ids] : [], rejected: [] };
     }
-    const r = await moveKeys(host, request.ids,
+    const r = await applyMoveKeys(host, request.ids,
       { from, to: request.to },
       'api',
       'moveItems',

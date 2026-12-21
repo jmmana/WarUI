@@ -14,6 +14,7 @@ import { getDropHit, getDropVerdict } from './transfer-dnd-hit.js';
 import { handleDrop } from './transfer-dnd-drop.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Handles pointer down. */
 export function handlePointerDown(host: WarTransferListHost, ev: PointerEvent, side: string, entry: TransferEntry): void {
     if (ev.button !== 0 && ev.button !== undefined) return;
     const type = ev.pointerType || 'mouse';
@@ -73,6 +74,7 @@ export function handlePointerDown(host: WarTransferListHost, ev: PointerEvent, s
     }
   }
 
+/** Applies drag activation. */
 export function applyDragActivation(host: WarTransferListHost): void {
     const d = host.drag;
     if (!d || d.active) return;
@@ -122,6 +124,7 @@ export function applyDragActivation(host: WarTransferListHost): void {
     host.requestUpdate();
   }
 
+/** Handles pointer move. */
 export function handlePointerMove(host: WarTransferListHost, ev: PointerEvent): void {
     const d = host.drag;
     if (!d) return;
@@ -167,6 +170,7 @@ export function handlePointerMove(host: WarTransferListHost, ev: PointerEvent): 
     host.requestUpdate();
   }
 
+/** Applies auto scroll. */
 export function applyAutoScroll(host: WarTransferListHost, ev: PointerEvent): void {
     if (host.autoScroll === false) return;
     const opts = typeof host.autoScroll === 'object' ? host.autoScroll : {};
@@ -184,6 +188,7 @@ export function applyAutoScroll(host: WarTransferListHost, ev: PointerEvent): vo
     if (speed !== 0) list.scrollTop += speed;
   }
 
+/** Handles pointer up. */
 export function handlePointerUp(host: WarTransferListHost, ev: PointerEvent): void {
     const d = host.drag;
     if (!d) return;
@@ -200,6 +205,7 @@ export function handlePointerUp(host: WarTransferListHost, ev: PointerEvent): vo
     void handleDrop(host, hit);
   }
 
+/** Applies click suppression. */
 export function applyClickSuppression(host: WarTransferListHost): void {
     const stop = (e: Event): void => {
       if (e.composedPath().includes(host)) e.stopPropagation();
@@ -211,6 +217,7 @@ export function applyClickSuppression(host: WarTransferListHost): void {
     );
   }
 
+/** Closes drag. */
 export function closeDrag(host: WarTransferListHost): void {
     const d = host.drag;
     if (d?.timer) clearTimeout(d.timer);

@@ -5,16 +5,19 @@ import { isObject } from './transfer-constants.js';
 import { syncEntries } from './transfer-entries.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Gets canon key. */
 export function getCanonKey(host: WarTransferListHost, key: TransferKey): unknown {
     return transferCanon(key, host.keyEquality);
   }
 
+/** Resolves item key. */
 export function resolveItemKey(host: WarTransferListHost, v: unknown): TransferKey {
     if (host.getItemKey) return host.getItemKey(v);
     if (isObject(v)) return transferPath(v, host.fieldNames?.key ?? 'key');
     return v;
   }
 
+/** Parses buckets. */
 export function parseBuckets(host: WarTransferListHost, raw: unknown): Buckets {
     const out: Buckets = {};
     for (const id of host.ids) out[id] = [];
@@ -36,11 +39,13 @@ export function parseBuckets(host: WarTransferListHost, raw: unknown): Buckets {
     return out;
   }
 
+/** Gets buckets. */
 export function getBuckets(host: WarTransferListHost): Buckets {
     return parseBuckets(host, host.value !== undefined ? host.value : host.uncontrolled,
     );
   }
 
+/** Formats buckets. */
 export function formatBuckets(host: WarTransferListHost, buckets: Buckets): unknown {
     const conv = (keys: TransferKey[]): unknown[] =>
       host.valueFormat === 'items'

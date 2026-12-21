@@ -6,18 +6,18 @@ import { type TransferMiddleware, type TransferListPlugin, type TransferApi } fr
 export interface TransferApiInternals {
   bus: Map<string, Set<(...a: unknown[]) => void>>;
   api: TransferApi | undefined;
-  ready: boolean;
+  isReady: boolean;
   silent: number;
   tx: number;
   txId: number;
-  txDirty: boolean;
+  isTxDirty: boolean;
   txGate: Promise<void> | undefined;
   txRelease: (() => void) | undefined;
   pluginMap: Map<string, { plugin: TransferListPlugin; offs: (() => void)[]; slots: string[]; teardown?: (() => void) | undefined; }>;
   slots: Map<string, () => string | WarTransferListTemplateResult>;
-  inMw: boolean;
+  isInMiddleware: boolean;
   mw: Record<string, TransferMiddleware[]>;
-  warned: boolean;
+  isWarned: boolean;
   lastQuery: Map<string, string>;
   lastPick?: TransferKey;
   searchSource: 'user' | 'api';

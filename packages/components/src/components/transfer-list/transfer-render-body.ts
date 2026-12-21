@@ -8,6 +8,7 @@ import { getSideFilter } from './transfer-view.js';
 import { getExpandedKeys, toggleExpanded } from './transfer-tree.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Renders body. */
 export function renderBody(host: WarTransferListHost, side: string, e: TransferEntry, index: number, selected: boolean): WarTransferListTemplateResult {
     const item = e.item;
     const get = (f: string | undefined): unknown =>

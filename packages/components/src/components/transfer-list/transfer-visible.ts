@@ -8,6 +8,7 @@ import { getSearchOptions, isEntryPassing, getWorkerSignature } from './transfer
 import { isHiddenByTree, getGroupOf, getCollapsedGroups } from './transfer-tree.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Gets visible entries. */
 export function getVisibleEntries(host: WarTransferListHost, side: string): TransferEntry[] {
     const core = getVisibleCore(host, side);
     if (!host.treeMode && !(host.groupBy && host.collapsibleGroups))
@@ -19,6 +20,7 @@ export function getVisibleEntries(host: WarTransferListHost, side: string): Tran
     });
   }
 
+/** Gets visible core. */
 export function getVisibleCore(host: WarTransferListHost, side: string): TransferEntry[] {
     const list = getVisibleBase(host, side);
     if (!host.groupBy) return list;
@@ -32,6 +34,7 @@ export function getVisibleCore(host: WarTransferListHost, side: string): Transfe
       .map((x) => x[0]);
   }
 
+/** Gets visible base. */
 export function getVisibleBase(host: WarTransferListHost, side: string): TransferEntry[] {
     const q = getSideFilter(host, side).trim();
     const view = getSideView(host, side);
@@ -52,12 +55,14 @@ export function getVisibleBase(host: WarTransferListHost, side: string): Transfe
     return result;
   }
 
+/** Tells whether memo input same. */
 export function isMemoInputSame(host: WarTransferListHost, a: string, b: string): boolean {
     const pa = a.split('|');
     const pb = b.split('|');
     return pa.slice(2).join('|') === pb.slice(2).join('|');
   }
 
+/** Computes visible. */
 export function computeVisible(host: WarTransferListHost, side: string, seed?: TransferEntry[]): TransferEntry[] {
     const all = seed ?? getEntriesFor(host, side);
     const pinned = host.pinned.get(side);
@@ -113,6 +118,7 @@ export function getCounts(host: WarTransferListHost, side: string): Record<strin
     };
   }
 
+/** Formats count text. */
 export function formatCountText(host: WarTransferListHost, side: string): string {
     const c = getCounts(host, side);
     const f = host.countFormat;

@@ -6,18 +6,19 @@ import { emitWarning } from './transfer-api-bus.js';
 import type { WarTransferList } from './war-transfer-list.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Syncs theme. */
 export function syncTheme(host: WarTransferListHost): void {
     const resolved = host.resolvedTheme;
     if (resolved === undefined) host.removeAttribute('data-war-theme');
     else if (host.getAttribute('data-war-theme') !== resolved)
       host.setAttribute('data-war-theme', resolved);
-    if (host.themeInit && resolved !== host.resolvedThemeInternal)
+    if (host.isThemeInit && resolved !== host.resolvedThemeInternal)
       emitTransferEvent(host, 'themechange', 'onThemeChange', {
         theme: host.theme,
         resolved,
       });
     host.resolvedThemeInternal = resolved;
-    host.themeInit = true;
+    host.isThemeInit = true;
   }
 
 /** The documented tokens with their current computed values. */
@@ -47,10 +48,12 @@ export function setTokens(host: WarTransferListHost, tokens: WarTransferTokenOve
     host.tokens = { ...host.tokens, ...tokens };
   }
 
-export function resetTokens(host: WarTransferListHost): void {
+/** Handles reset tokens. */
+export function applyResetTokens(host: WarTransferListHost): void {
     host.tokens = undefined;
   }
 
+/** Syncs tokens. */
 export function syncTokens(host: WarTransferListHost): void {
     const next = new Set<string>();
     for (const [k, v] of Object.entries(host.tokens ?? {})) {
@@ -64,6 +67,7 @@ export function syncTokens(host: WarTransferListHost): void {
     host.appliedTokens = next;
   }
 
+/** Gets part state. */
 export function getPartState(host: WarTransferListHost, el: Element): TransferPartState {
     const row = el.closest('.item');
     const holder = row ?? el;
@@ -77,6 +81,7 @@ export function getPartState(host: WarTransferListHost, el: Element): TransferPa
     };
   }
 
+/** Syncs classes. */
 export function syncClasses(host: WarTransferListHost): void {
     const map = host.classNames;
     const root = host.renderRoot;
@@ -110,6 +115,7 @@ export function getActiveStyles(host: WarTransferListHost): string[] {
       .map((x) => ('cssText' in x ? x.cssText : ''));
   }
 
+/** Syncs styles. */
 export function syncStyles(host: WarTransferListHost): void {
     const root = host.renderRoot as ShadowRoot;
     const own = (host.constructor as typeof WarTransferList).elementStyles;
@@ -134,6 +140,7 @@ export function syncStyles(host: WarTransferListHost): void {
     });
   }
 
+/** Handles animation end. */
 export function handleAnimationEnd(host: WarTransferListHost, count: number): void {
     const ms =
       host.animation === 'none' || host.reducedMotionActive

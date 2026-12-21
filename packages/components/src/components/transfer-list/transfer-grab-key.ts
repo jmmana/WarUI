@@ -4,11 +4,12 @@ import { isRtlList } from './transfer-view.js';
 import { getVisibleEntries } from './transfer-visible.js';
 import { getSideTitle } from './transfer-locale.js';
 import { emitTransferEvent } from './transfer-events.js';
-import { moveKeys } from './transfer-move-keys.js';
+import { applyMoveKeys } from './transfer-move-keys.js';
 import { canReorder, isEntryDraggable, emitAnnouncement } from './transfer-dnd-rules.js';
 import { applyReorder } from './transfer-reorder.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
+/** Handles grab key. */
 export function handleGrabKey(host: WarTransferListHost, e: KeyboardEvent, side: string, index: number): boolean {
     const kd = host.keyboardDrag;
     if (
@@ -88,7 +89,7 @@ export function handleGrabKey(host: WarTransferListHost, e: KeyboardEvent, side:
           : 'source';
       if (to === undefined) return true;
       const from = g.side;
-      void moveKeys(host, [g.key],
+      void applyMoveKeys(host, [g.key],
         { from, to },
         'keyboard',
         'keyboardDrag',

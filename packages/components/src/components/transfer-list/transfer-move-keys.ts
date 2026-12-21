@@ -11,10 +11,10 @@ import { applyCommit } from './transfer-commit.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
 /** Moves specific keys; resolves once the hooks have run. */
-export function moveKeys(host: WarTransferListHost, keys: readonly TransferKey[], move: Move, trigger: TransferTrigger = 'api', action = 'moveKeys'): Promise<TransferResult> {
+export function applyMoveKeys(host: WarTransferListHost, keys: readonly TransferKey[], move: Move, trigger: TransferTrigger = 'api', action = 'moveKeys'): Promise<TransferResult> {
     syncEntries(host);
     if (
-      !host.inMw &&
+      !host.isInMiddleware &&
       (host.mw.validate?.length ?? 0) + (host.mw.transform?.length ?? 0) > 0
     ) {
       const r0 = resolveMove(host, move);
@@ -51,11 +51,11 @@ export function moveKeys(host: WarTransferListHost, keys: readonly TransferKey[]
           }
           ks = out.items;
         }
-        host.inMw = true;
+        host.isInMiddleware = true;
         try {
-          return await moveKeys(host, ks, move, trigger, action);
+          return await applyMoveKeys(host, ks, move, trigger, action);
         } finally {
-          host.inMw = false;
+          host.isInMiddleware = false;
         }
       })();
     }
@@ -164,7 +164,7 @@ export function moveKeys(host: WarTransferListHost, keys: readonly TransferKey[]
     const finish = (): Promise<TransferResult> => {
       const commit = (allowed: TransferKey[]): TransferResult =>
         applyCommit(host, allowed, plan.skipped, before, buckets);
-      let verdict: ReturnType<TransferBeforeHook> = true;
+      let verdict = DEFAULT_VERDICT;
       if (hook) {
         try {
           verdict = hook(before);
@@ -247,3 +247,6 @@ export function moveKeys(host: WarTransferListHost, keys: readonly TransferKey[]
         })
       : finish();
   }
+
+/** The verdict used when no before hook vetoes the move. */
+const DEFAULT_VERDICT: ReturnType<TransferBeforeHook> = true;

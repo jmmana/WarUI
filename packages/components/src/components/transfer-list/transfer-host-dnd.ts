@@ -18,6 +18,6 @@ export interface TransferDndInternals {
   ghostX: number;
   ghostY: number;
   listeners: Array<[string, EventListener]>;
-  pinnedKey: (k: unknown) => boolean;
+  getPinnedKey: (k: unknown) => boolean;
   log: string[];
 }

@@ -6,8 +6,8 @@ import { type Buckets } from './transfer-data-types.js';
 export interface TransferModelInternals {
   entries: TransferEntry[];
   byCanon: Map<unknown, TransferEntry>;
-  stale: boolean;
-  inited: boolean;
+  isStale: boolean;
+  isInited: boolean;
   uncontrolled: Buckets;
   selection: TransferSelection;
   anchor: Map<string, unknown>;
@@ -16,7 +16,7 @@ export interface TransferModelInternals {
   moved: Set<unknown>;
   lastIssues: string;
   lastMissing: string;
-  valid: boolean;
+  isCountValid: boolean;
   live: string;
   typed: string;
   typedAt: number;
