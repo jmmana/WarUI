@@ -131,7 +131,7 @@ export class DiagramPortController {
     } else if (c.dynamicNode) {
       const at = c.to;
       const port = diagramDynamicPort(c.dynamicNode, at, `dyn-${this.host.model.connectors.length + 1}-${Math.round(at.x)}-${Math.round(at.y)}`);
-      this.host.record();
+      this.host.setSnapshot();
       this.host.model.updateNode(c.dynamicNode.id, { ports: [...(c.dynamicNode.ports ?? []), port] });
       const node = this.host.model.getNode(c.dynamicNode.id);
       const to = node && this.ref(node.id, port.id);
@@ -159,7 +159,7 @@ export class DiagramPortController {
       this.host.emitTransform('reconnect-cancel', { id: r.connector.id, reason: plan.reason });
       return;
     }
-    this.host.record();
+    this.host.setSnapshot();
     this.host.model.removeConnector(r.connector.id);
     this.host.model.addConnector(plan.connector);
     this.pruneDynamic();
@@ -179,7 +179,7 @@ export class DiagramPortController {
 
   private createConnector(s: PortRef, t: PortRef): void {
     const id = `${s.node.id}.${s.port.id}->${t.node.id}.${t.port.id}`;
-    this.host.record();
+    this.host.setSnapshot();
     this.host.model.addConnector({ id, source: { nodeId: s.node.id, portId: s.port.id }, target: { nodeId: t.node.id, portId: t.port.id } });
     this.host.emitTransform('port-connect', { id, source: { nodeId: s.node.id, portId: s.port.id }, target: { nodeId: t.node.id, portId: t.port.id } });
     this.host.announce(`Connected ${portAccessibleName(s.node, s.port, this.host.model.connectors)} to ${t.port.label ?? t.port.id}`);
@@ -221,7 +221,7 @@ export class DiagramPortController {
   addPort(nodeId: string, port: DiagramPort): boolean {
     const node = this.host.model.getNode(nodeId);
     if (!node || node.ports?.some((p) => p.id === port.id)) return false;
-    this.host.record();
+    this.host.setSnapshot();
     this.host.model.updateNode(nodeId, { ports: [...(node.ports ?? []), port] });
     this.host.emitTransform('port-add', { nodeId, port });
     this.host.requestUpdate();
@@ -231,7 +231,7 @@ export class DiagramPortController {
   updatePort(nodeId: string, portId: string, patch: Partial<Omit<DiagramPort, 'id'>>): boolean {
     const node = this.host.model.getNode(nodeId);
     if (!node?.ports?.some((p) => p.id === portId)) return false;
-    this.host.record();
+    this.host.setSnapshot();
     this.host.model.updateNode(nodeId, { ports: node.ports.map((p) => (p.id === portId ? { ...p, ...patch } : p)) });
     this.host.emitTransform('port-update', { nodeId, portId, patch });
     this.host.requestUpdate();
@@ -244,7 +244,7 @@ export class DiagramPortController {
     if (!node?.ports?.some((p) => p.id === portId)) return false;
     const attached = this.host.model.connectors.filter((c) => (c.source.nodeId === nodeId && c.source.portId === portId) || (c.target.nodeId === nodeId && c.target.portId === portId));
     if (attached.length && this.options?.removePolicy === 'block') return false;
-    this.host.record();
+    this.host.setSnapshot();
     for (const c of attached) this.host.model.removeConnector(c.id);
     this.host.model.updateNode(nodeId, { ports: node.ports.filter((p) => p.id !== portId) });
     this.host.emitTransform('port-remove', { nodeId, portId, removedConnectors: attached.map((c) => c.id) });
