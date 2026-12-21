@@ -46,7 +46,16 @@ function r(e, t, n, r, i = !1) {
 	].find((e) => s[e]) ?? e;
 }
 // packages/components/dist/components/alert/alert-placement-controller.js
-var i = class {
+function i(e, t, n, r) {
+	let i = `${e.offset}px`, a = e.position.split("-")[1];
+	t.position = "fixed", t[n] = r, t["max-inline-size"] = `calc(100% - ${e.offset * 2}px)`, t["inline-size"] = "22rem", a === "start" ? t["inset-inline-start"] = i : a === "end" ? t["inset-inline-end"] = i : (t["inset-inline-start"] = "50%", t.translate = e.matches(":dir(rtl)") ? "50%" : "-50%");
+}
+function a(e, t) {
+	if (!e.safeArea) return;
+	let n = `${e.safeAreaPadding}px`;
+	t["padding-block"] = `calc(env(safe-area-inset-top, 0px) + ${n}) calc(env(safe-area-inset-bottom, 0px) + ${n})`, t["padding-inline"] = `calc(env(safe-area-inset-left, 0px) + ${n}) calc(env(safe-area-inset-right, 0px) + ${n})`;
+}
+var o = class {
 	host;
 	stackName = "";
 	isTouched = !1;
@@ -120,16 +129,8 @@ var i = class {
 		}, 0);
 	}
 	apply() {
-		let e = this.host, n = this.effective, r = {}, i = `${e.offset}px`, a = this.getStackedOffset(), o = e.position.startsWith("bottom") ? "bottom" : "top", s = o === "top" ? "inset-block-start" : "inset-block-end", c = `${Math.max(e.offset, this.getCollisionOffset(o)) + a}px`;
-		if (e.sticky && (r.position = "sticky", r["inset-block-start"] = i), e.fixed && (r.position = "fixed", r[s] = c, r["inset-inline-start"] = i, r["inset-inline-end"] = i), n === "banner" && (r["inline-size"] = "100%"), n === "toast") {
-			let t = e.position.split("-")[1];
-			r.position = "fixed", r[s] = c, r["max-inline-size"] = `calc(100% - ${e.offset * 2}px)`, r["inline-size"] = "22rem", t === "start" ? r["inset-inline-start"] = i : t === "end" ? r["inset-inline-end"] = i : (r["inset-inline-start"] = "50%", r.translate = e.matches(":dir(rtl)") ? "50%" : "-50%");
-		}
-		if ((r.position === "fixed" || r.position === "sticky") && (r["z-index"] = "var(--war-z-toast, 1000)"), e.maxWidth ? r["max-inline-size"] = e.maxWidth : e.measure > 0 && (r["max-inline-size"] = `${e.measure}ch`), e.align !== "start" && r["max-inline-size"] && !r.position && (r["margin-inline"] = e.align === "center" ? "auto" : "auto 0"), e.safeArea) {
-			let t = `${e.safeAreaPadding}px`;
-			r["padding-block"] = `calc(env(safe-area-inset-top, 0px) + ${t}) calc(env(safe-area-inset-bottom, 0px) + ${t})`, r["padding-inline"] = `calc(env(safe-area-inset-left, 0px) + ${t}) calc(env(safe-area-inset-right, 0px) + ${t})`;
-		}
-		if (n === "contextual" && this.applyContextual(r), e.dataset.placement !== n && this.isTouched && (e.dataset.placement = n), t.filter((e) => r[e] !== void 0).length || this.isTouched) {
+		let e = this.host, n = this.effective, r = {}, o = `${e.offset}px`, s = this.getStackedOffset(), c = e.position.startsWith("bottom") ? "bottom" : "top", l = c === "top" ? "inset-block-start" : "inset-block-end", u = `${Math.max(e.offset, this.getCollisionOffset(c)) + s}px`;
+		if (e.sticky && (r.position = "sticky", r["inset-block-start"] = o), e.fixed && (r.position = "fixed", r[l] = u, r["inset-inline-start"] = o, r["inset-inline-end"] = o), n === "banner" && (r["inline-size"] = "100%"), n === "toast" && i(e, r, l, u), (r.position === "fixed" || r.position === "sticky") && (r["z-index"] = "var(--war-z-toast, 1000)"), e.maxWidth ? r["max-inline-size"] = e.maxWidth : e.measure > 0 && (r["max-inline-size"] = `${e.measure}ch`), e.align !== "start" && r["max-inline-size"] && !r.position && (r["margin-inline"] = e.align === "center" ? "auto" : "auto 0"), a(e, r), n === "contextual" && this.applyContextual(r), e.dataset.placement !== n && this.isTouched && (e.dataset.placement = n), t.filter((e) => r[e] !== void 0).length || this.isTouched) {
 			this.isTouched = !0, e.dataset.placement = n;
 			for (let n of t) {
 				let t = r[n];
@@ -148,9 +149,9 @@ var i = class {
 		let u = l === "start" ? c ? "end" : "start" : l === "end" ? c ? "start" : "end" : l, d = t.offset;
 		e.position = "fixed", e["inline-size"] = "max-content", e.top = `${u === "top" ? o.top - s.height - d : u === "bottom" ? o.bottom + d : o.top}px`, e.left = `${u === "start" ? o.left - s.width - d : u === "end" ? o.right + d : o.left}px`;
 	}
-}, a = /* @__PURE__ */ new WeakMap();
-function o(e) {
-	let t = a.get(e);
-	return t || (t = new i(e), a.set(e, t)), t;
+}, s = /* @__PURE__ */ new WeakMap();
+function c(e) {
+	let t = s.get(e);
+	return t || (t = new o(e), s.set(e, t)), t;
 }
-export { o as controller };
+export { c as controller };

@@ -23,21 +23,24 @@ function r(t, r, i, a) {
 	};
 }
 // packages/components/dist/components/context-menu/features/diagnostics.js
-function i(e) {
+var i = [
+	["[part=\"shortcut\"]", "shortcut hint on surface"],
+	["[part=\"group-label\"]", "group label on surface"],
+	["[data-item-tone=\"danger\"]", "destructive item on surface"]
+];
+function a(e) {
 	let t = e.shadowRoot, n = t?.querySelector("[part=\"panel\"]");
 	if (!n) return [];
-	let i = (e) => e ? getComputedStyle(e) : void 0, a = i(n)?.backgroundColor ?? "", o = i(e.ownerDocument.body)?.backgroundColor ?? "rgb(255,255,255)", s = [], c = t?.querySelector("[part~=\"item\"]");
-	s.push(r("item label on surface", i(c)?.color ?? "", a, 4.5));
-	let l = t?.querySelector("[part=\"shortcut\"]");
-	l && s.push(r("shortcut hint on surface", i(l)?.color ?? "", a, 4.5));
-	let u = t?.querySelector("[part=\"group-label\"]");
-	u && s.push(r("group label on surface", i(u)?.color ?? "", a, 4.5));
-	let d = t?.querySelector("[data-item-tone=\"danger\"]");
-	d && s.push(r("destructive item on surface", i(d)?.color ?? "", a, 4.5)), s.push(r("border on page", i(n)?.borderTopColor ?? "", o, 3));
-	let f = t?.querySelector("[role=\"separator\"]");
-	return f && s.push(r("divider on surface", i(f)?.borderTopColor ?? "", a, 3)), s.filter((e) => !!e);
+	let a = (e) => e ? getComputedStyle(e) : void 0, o = a(n)?.backgroundColor ?? "", s = a(e.ownerDocument.body)?.backgroundColor ?? "rgb(255,255,255)", c = [r("item label on surface", a(t?.querySelector("[part~=\"item\"]"))?.color ?? "", o, 4.5)];
+	for (let [e, n] of i) {
+		let i = t?.querySelector(e);
+		i && c.push(r(n, a(i)?.color ?? "", o, 4.5));
+	}
+	c.push(r("border on page", a(n)?.borderTopColor ?? "", s, 3));
+	let l = t?.querySelector("[role=\"separator\"]");
+	return l && c.push(r("divider on surface", a(l)?.borderTopColor ?? "", o, 3)), c.filter((e) => !!e);
 }
-function a(e) {
+function o(e) {
 	let t = [], n = /* @__PURE__ */ new Set(), r = (e) => {
 		for (let i of e) {
 			let e = i;
@@ -46,4 +49,4 @@ function a(e) {
 	};
 	return r(e.items ?? []), t;
 }
-export { i as contrastReport, a as validate };
+export { a as contrastReport, a as getContrastReport, o as validate };
