@@ -86,6 +86,7 @@ export abstract class CheckboxBaseGroup extends CheckboxBaseValidation {
     this.feature<typeof Group>('group')?.rollback(this as unknown as WarCheckbox);
   }
 
+  /** Returns the checkboxes that share this one's name in the same root, or only this one when it has no name. @exception default-path */
   private getGroupMembers(): WarCheckbox[] {
     const host = getCheckboxHost(this);
     if (!host.name) return [this as unknown as WarCheckbox];
@@ -116,6 +117,7 @@ export abstract class CheckboxBaseGroup extends CheckboxBaseValidation {
     } satisfies WarCheckboxGroupChangeDetail);
   }
 
+  /** Returns whether the checkbox is disabled by itself, the form, loading or its group. @exception default-path */
   private isDisabled(): boolean {
     const host = getCheckboxHost(this);
     const groupIsDisabled = this.getGroupMembers().some(
@@ -130,6 +132,7 @@ export abstract class CheckboxBaseGroup extends CheckboxBaseValidation {
     );
   }
 
+  /** Returns the value to submit, or null when the checkbox is disabled or unchecked. @exception default-path */
   private currentFormValue(): string | null {
     const host = getCheckboxHost(this);
     return !this.isDisabled() && host.checked ? host.value : null;

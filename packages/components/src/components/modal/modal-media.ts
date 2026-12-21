@@ -7,7 +7,7 @@ import { coreMessages } from './modal-constants.js';
 import type { ModalHost } from './modal-host.js';
 import type { WarModal } from './war-modal.js';
 
-/** Executes applySurfaceStyle for WarModal. */
+/** Executes applySurfaceStyle for WarModal. @exception default-path */
 export function applySurfaceStyle(host: ModalHost): void {
   const dialog = host.renderRoot.querySelector('dialog');
   if (!dialog) return;
@@ -113,7 +113,7 @@ export function resizeBy(host: ModalHost, width: number, height: number): void {
   host.requestUpdate();
 }
 
-/** Executes text for WarModal. */
+/** Executes text for WarModal. @exception default-path */
 export function text(host: ModalHost, key: string, values: Record<string, string | number> = {}) {
   const i18n = host.feature<typeof I18n>('i18n');
   if (i18n) return i18n.text(host as unknown as WarModal, key, values);
@@ -139,7 +139,7 @@ export function showTip(host: ModalHost, value: string): void {
   host.requestUpdate();
 }
 
-/** Executes surfaceStyle for WarModal. */
+/** Executes surfaceStyle for WarModal. @exception default-path */
 export function surfaceStyle(host: ModalHost): Record<string, string> {
   const vars: [string, string][] = [
     ['--war-modal-width', host.width],

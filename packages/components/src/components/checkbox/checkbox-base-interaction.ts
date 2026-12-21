@@ -43,6 +43,7 @@ export abstract class CheckboxBaseInteraction extends CheckboxBaseGroup {
     ]?.focus();
   }
 
+  /** Returns the text direction from the dir attribute, the computed style or the locale. @exception default-path */
   private effectiveDirection(): 'ltr' | 'rtl' {
     const host = getCheckboxHost(this);
     const explicit = this.getAttribute('dir');

@@ -90,7 +90,7 @@ export function finishDismiss(host: ModalHost, reason: WarModalReason, returnVal
   host.announce(false, reason, returnValue);
 }
 
-/** Computes passive for WarModal. */
+/** Computes passive for WarModal. @exception default-path */
 export function passive(host: ModalHost): boolean {
   return host.nonModal || host.mode !== 'dialog';
 }
@@ -182,7 +182,7 @@ export function lockPage(host: ModalHost): () => void {
   };
 }
 
-/** Executes hideDialog for WarModal. */
+/** Executes hideDialog for WarModal. @exception default-path */
 export function hideDialog(host: ModalHost): void {
   if (!host.unlock) return;
   const index = openModals.indexOf(host as unknown as WarModal);
