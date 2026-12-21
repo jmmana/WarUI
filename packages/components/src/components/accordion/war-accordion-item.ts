@@ -19,29 +19,34 @@ import { accordionItemStyles } from './accordion-styles.js';
 import { sanitizeHtml } from './sanitize.js';
 import type { WarAccordionHeaderTextOverflow } from './accordion-intl.js';
 
-export type WarAccordionItemSubtitlePosition = 'below' | 'inline';
-export type WarAccordionItemIconPosition = 'start' | 'end';
-export type WarAccordionItemIndicatorPosition = 'start' | 'end' | 'none';
-export type WarAccordionTrigger = 'click' | 'dblclick' | 'hover';
-export type WarAccordionTriggerZone = 'header' | 'indicator' | 'custom';
-export type WarAccordionItemFooterAlign =
-  'start' | 'center' | 'end' | 'space-between';
-
-export interface WarAccordionSlotContext {
-  expanded: boolean;
-  disabled: boolean;
-  itemValue: string;
-}
-export type WarAccordionSlotRenderer = (
-  context: WarAccordionSlotContext,
-) => unknown;
-export type WarAccordionItemMount = 'eager' | 'lazy' | 'unmount';
-export type WarAccordionLoadState = 'idle' | 'loading' | 'error' | 'ready';
-/** Loads panel text; abort the signal to stop work when the item closes. */
-export type WarAccordionLoader = (signal: AbortSignal) => Promise<string>;
-export type WarAccordionContentRenderer = (
-  item: WarAccordionItem,
-) => WarAccordionTemplateResult | Node | string;
+export type {
+  WarAccordionItemSubtitlePosition,
+  WarAccordionItemIconPosition,
+  WarAccordionItemIndicatorPosition,
+  WarAccordionTrigger,
+  WarAccordionTriggerZone,
+  WarAccordionItemFooterAlign,
+  WarAccordionSlotContext,
+  WarAccordionSlotRenderer,
+  WarAccordionItemMount,
+  WarAccordionLoadState,
+  WarAccordionLoader,
+  WarAccordionContentRenderer,
+} from './accordion-item-types.js';
+import type {
+  WarAccordionItemSubtitlePosition,
+  WarAccordionItemIconPosition,
+  WarAccordionItemIndicatorPosition,
+  WarAccordionTrigger,
+  WarAccordionTriggerZone,
+  WarAccordionItemFooterAlign,
+  WarAccordionSlotContext,
+  WarAccordionSlotRenderer,
+  WarAccordionItemMount,
+  WarAccordionLoadState,
+  WarAccordionLoader,
+  WarAccordionContentRenderer,
+} from './accordion-item-types.js';
 
 let sequence = 0;
 const ownSlots = new Set([
