@@ -66,55 +66,66 @@ export const styles = css`
   }
 `;
 
+/** Renders the custom badge and the unsaved-changes asterisk. */
+function renderBadges(host: WarWindow) {
+  return html`${
+    host.badge
+      ? html`<span class="badge" part="badge">${host.badge}</span>`
+      : nothing
+  }${
+    host.dirty
+      ? html`<span class="badge" part="dirty" title="*">*</span>`
+      : nothing
+  }`;
+}
+
+/** Renders the discard-changes prompt while the window is asking. */
+function renderAsk(host: WarWindow, name?: string) {
+  const self = internal(host);
+  return self.asking
+    ? html`<div class="ask" role="alertdialog" aria-label=${name ?? ''}>
+        <span>${host.dirtyMessage || self.text('windowDiscard')}</span>
+        <button type="button" @click=${() => self.answer?.(true)}>
+          ${self.text('windowDiscardYes')}
+        </button>
+        <button type="button" @click=${() => self.answer?.(false)}>
+          ${self.text('windowKeep')}
+        </button>
+      </div>`
+    : nothing;
+}
+
+/** Renders the busy overlay with its cancel button. */
+function renderBusy(host: WarWindow) {
+  const self = internal(host);
+  return host.busy
+    ? html`<div class="busy" part="busy" role="status">
+        <progress></progress>
+        <span>${host.busyMessage || self.text('windowLoading')}</span>
+        <button
+          type="button"
+          @click=${() => {
+            host.busy = false;
+            self.emit<WarWindowLifecycleDetail>('busy-cancel', {
+              cause: 'user',
+            });
+          }}
+        >
+          ${self.text('windowCancel')}
+        </button>
+      </div>`
+    : nothing;
+}
+
+/** Renders the badges, discard prompt, busy overlay or diagnostics panel for the chosen slot. */
 export function render(
   host: WarWindow,
   where: 'badges' | 'ask' | 'busy' | 'diagnostics',
   name?: string,
 ) {
-  const self = internal(host);
-  if (where === 'badges') {
-    return html`${
-      host.badge
-        ? html`<span class="badge" part="badge">${host.badge}</span>`
-        : nothing
-    }${
-      host.dirty
-        ? html`<span class="badge" part="dirty" title="*">*</span>`
-        : nothing
-    }`;
-  }
-  if (where === 'ask') {
-    return self.asking
-      ? html`<div class="ask" role="alertdialog" aria-label=${name ?? ''}>
-          <span>${host.dirtyMessage || self.text('windowDiscard')}</span>
-          <button type="button" @click=${() => self.answer?.(true)}>
-            ${self.text('windowDiscardYes')}
-          </button>
-          <button type="button" @click=${() => self.answer?.(false)}>
-            ${self.text('windowKeep')}
-          </button>
-        </div>`
-      : nothing;
-  }
-  if (where === 'busy') {
-    return host.busy
-      ? html`<div class="busy" part="busy" role="status">
-          <progress></progress>
-          <span>${host.busyMessage || self.text('windowLoading')}</span>
-          <button
-            type="button"
-            @click=${() => {
-              host.busy = false;
-              self.emit<WarWindowLifecycleDetail>('busy-cancel', {
-                cause: 'user',
-              });
-            }}
-          >
-            ${self.text('windowCancel')}
-          </button>
-        </div>`
-      : nothing;
-  }
+  if (where === 'badges') return renderBadges(host);
+  if (where === 'ask') return renderAsk(host, name);
+  if (where === 'busy') return renderBusy(host);
   return host.diagnosticsPanel
     ? html`<pre part="diagnostics" class="alt">
 ${JSON.stringify(host.diagnostics())}</pre>`

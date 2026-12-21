@@ -2,49 +2,56 @@ import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
 // packages/components/dist/components/audio-player/features/transcript.js
 var n = (e) => e;
-function r(r) {
-	let i = n(r), a = i.visibleCues, o = r.showCaptions && i.caption ? e`<div class="captions" part="captions" lang=${r.activeTrackLang || t}>${i.caption}</div>` : t;
-	return e`${o}${r.showTranscript ? e`<div
-          class="transcript"
-          part="transcript"
-          lang=${r.activeTrackLang || t}
-          role="region"
-          aria-label=${i.lbl("transcript")}
-        >
-          ${r.searchableTranscript ? e`<input
-                  type="search"
-                  aria-label="Search transcript"
-                  .value=${i.searchQuery}
-                  @input=${(e) => r.searchTranscript(e.target.value)}
-                />` : t}
-          ${r.showTranscriptExport ? e`<button
-                  type="button"
-                  class="export"
-                  @click=${() => void r.copyTranscript()}
-                >
-                  Copy
-                </button>` : t}
-          ${r.showSpeakers && i.speakers.length ? e`<select
-                  class="speakers"
-                  aria-label="Speaker"
-                  @change=${(e) => r.setSpeakerFilter(e.target.value)}
-                >
-                  <option value="">All</option>
-                  ${i.speakers.map((t) => e`<option value=${t}>${t}</option>`)}
-                </select>` : t}
-          <ol>
-            ${a.map((n) => e`<li
-                  data-active=${r.cues.indexOf(n) === i.cueIndex}
-                  data-hit=${i.searchHits.includes(r.cues.indexOf(n))}
-                >
-                  <button type="button" @click=${() => r.seek(n.start)}>
-                    ${r.showSpeakers && n.speaker ? e`<b>${n.speaker}</b> ` : t}${r.wordHighlight && n.words && r.cues.indexOf(n) === i.cueIndex ? n.words.map((t, n) => e`<span
-                                class=${n === i.activeWord ? "word on" : "word"}
-                                >${t.text}
-                              </span>`) : i.bdi(n.text)}
-                  </button>
-                </li>`)}
-          </ol>
-        </div>` : t}`;
+function r(n, r) {
+	return n.searchableTranscript ? e`<input
+type="search"
+aria-label="Search transcript"
+.value=${r.searchQuery}
+@input=${(e) => n.searchTranscript(e.target.value)}
+/>` : t;
 }
-export { r as render };
+function i(n, r) {
+	let i = r.visibleCues;
+	return e`          <ol>
+${i.map((i) => e`<li
+data-active=${n.cues.indexOf(i) === r.cueIndex}
+data-hit=${r.searchHits.includes(n.cues.indexOf(i))}
+>
+<button type="button" @click=${() => n.seek(i.start)}>
+${n.showSpeakers && i.speaker ? e`<b>${i.speaker}</b> ` : t}${n.wordHighlight && i.words && n.cues.indexOf(i) === r.cueIndex ? i.words.map((t, n) => e`<span
+class=${n === r.activeWord ? "word on" : "word"}
+>${t.text}
+</span>`) : r.bdi(i.text)}
+</button>
+</li>`)}
+</ol>`;
+}
+function a(a) {
+	let o = n(a), s = a.showCaptions && o.caption ? e`<div class="captions" part="captions" lang=${a.activeTrackLang || t}>${o.caption}</div>` : t;
+	return e`${s}${a.showTranscript ? e`<div
+class="transcript"
+part="transcript"
+lang=${a.activeTrackLang || t}
+role="region"
+aria-label=${o.lbl("transcript")}
+>
+${r(a, o)}
+${a.showTranscriptExport ? e`<button
+type="button"
+class="export"
+@click=${() => void a.copyTranscript()}
+>
+Copy
+</button>` : t}
+${a.showSpeakers && o.speakers.length ? e`<select
+class="speakers"
+aria-label="Speaker"
+@change=${(e) => a.setSpeakerFilter(e.target.value)}
+>
+<option value="">All</option>
+${o.speakers.map((t) => e`<option value=${t}>${t}</option>`)}
+</select>` : t}
+${i(a, o)}
+</div>` : t}`;
+}
+export { a as render };

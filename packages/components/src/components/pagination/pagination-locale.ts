@@ -78,17 +78,59 @@ export function noun(host: PaginationHost, count: number | undefined): string {
           : host.text('paginationItems')));
 }
 
+/** Isolates a text so numbers keep their order inside right-to-left text. */
+function formatIsolated(text: string): string {
+  return `\u2068${text}\u2069`;
+}
+
+/** Picks the range sentence for the current preset, size and total mode. */
+function formatRangeText(
+  host: PaginationHost,
+  info: ReturnType<PaginationHost['getRangeInfo']>,
+  values: Record<string, string>,
+  noun: string,
+): string {
+  const message = (key: string, extra?: Record<string, string | number>) =>
+    host.text(key, extra);
+  const total = info.totalItems;
+  const range = formatIsolated(
+    info.start === info.end
+      ? values.start!
+      : `${values.start}${host.rangeSeparator}${values.end}`,
+  );
+  if (host.unknownTotal) return message('paginationRangeUnknown', { range });
+  if (host.infoPreset === 'page' || total === undefined)
+    return message('paginationPageOf', {
+      page: values.page!,
+      count: values.pageCount!,
+    });
+  if (host.infoPreset === 'total')
+    return message('paginationTotal', {
+      total: values.total!,
+      noun,
+      count: total ?? 0,
+    });
+  if (host.narrow) return `${values.page} / ${values.pageCount}`;
+  if (total === 1) return message('paginationRangeSingle', { noun });
+  return message(
+    host.totalMode === 'approximate'
+      ? 'paginationRangeApproximate'
+      : host.totalMode === 'lower-bound'
+        ? 'paginationRangeLowerBound'
+        : 'paginationRange',
+    { range, total: formatIsolated(values.total!) },
+  );
+}
+
 /** Computes infoText for WarPagination. */
-export function infoText(host: PaginationHost): string {
+export function formatInfoText(host: PaginationHost): string {
   const info = host.getRangeInfo();
-  const message = (key: string, values?: Record<string, string | number>) =>
-    host.text(key, values);
+  const message = (key: string, extra?: Record<string, string | number>) =>
+    host.text(key, extra);
   if (host.loading) return message('paginationLoading');
   if (host.infoFormatter) return host.infoFormatter(info);
   const total = info.totalItems;
   const noun = host.noun(total);
-  // Isolates keep the numbers in order inside right-to-left text.
-  const isolate = (text: string) => `\u2068${text}\u2069`;
   const values: Record<string, string> = {
     start: host.number(info.start),
     end: host.number(info.end),
@@ -103,36 +145,7 @@ export function infoText(host: PaginationHost): string {
       (token, key: string) => values[key] ?? token,
     );
   if (info.isEmpty) return message('paginationRangeEmpty', { noun });
-  const range = isolate(
-    info.start === info.end
-      ? values.start!
-      : `${values.start}${host.rangeSeparator}${values.end}`,
-  );
-  const pageOf = () =>
-    message('paginationPageOf', {
-      page: values.page!,
-      count: values.pageCount!,
-    });
-  let text: string;
-  if (host.unknownTotal) text = message('paginationRangeUnknown', { range });
-  else if (host.infoPreset === 'page' || total === undefined) text = pageOf();
-  else if (host.infoPreset === 'total')
-    text = message('paginationTotal', {
-      total: values.total!,
-      noun,
-      count: total ?? 0,
-    });
-  else if (host.narrow) text = `${values.page} / ${values.pageCount}`;
-  else if (total === 1) text = message('paginationRangeSingle', { noun });
-  else
-    text = message(
-      host.totalMode === 'approximate'
-        ? 'paginationRangeApproximate'
-        : host.totalMode === 'lower-bound'
-          ? 'paginationRangeLowerBound'
-          : 'paginationRange',
-      { range, total: isolate(values.total!) },
-    );
+  let text = formatRangeText(host, info, values, noun);
   if (
     host.unfilteredTotalItems !== undefined &&
     host.unfilteredTotalItems !== total
@@ -168,3 +181,5 @@ export function announce(host: PaginationHost): void {
     host.announceTimer = setTimeout(say, host.announceDebounce);
   else queueMicrotask(say);
 }
+
+export { formatInfoText as infoText };

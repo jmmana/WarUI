@@ -1,7 +1,7 @@
 import { mediaBelow, onMedia, watchBreakpoint, onAuto, applyAuto, watchAutoCollapse, onResize } from './sidebar-responsive.js';
 import { getSidebarHost } from './sidebar-host.js';
 import { fitPanels, type WarSidebarItem, type WarSidebarState } from './sidebar-model.js';
-import { onEscape, onShortcut } from './sidebar-keyboard.js';
+import { onEscape, handleShortcut } from './sidebar-keyboard.js';
 import { text, number, date, name, details, badge } from './sidebar-format.js';
 import { slotted, source, personal, sections, isOpen, rows, isCurrent } from './sidebar-items.js';
 import { type Section, type Row, type WarSidebarChangeDetail } from './sidebar-types.js';
@@ -81,7 +81,7 @@ export class SidebarLifecycleBase extends SidebarStateBase {
 
   protected readonly onEscape = (event: KeyboardEvent): void => onEscape(getSidebarHost(this), event);
 
-  protected readonly onShortcut = (event: KeyboardEvent): void => onShortcut(getSidebarHost(this), event);
+  protected readonly onShortcut = (event: KeyboardEvent): void => handleShortcut(getSidebarHost(this), event);
 
   protected text(key: string, values?: Record<string, string | number>): string { return text(getSidebarHost(this), key, values); }
 

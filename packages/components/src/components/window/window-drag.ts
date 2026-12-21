@@ -52,69 +52,92 @@ export function track(host: WindowHost, event: PointerEvent, move: (dx: number, 
   target.addEventListener('pointercancel', stop);
 }
 
-/** Handles onDragPointer callback for WarWindow. */
-export function onDragPointer(host: WindowHost, event: PointerEvent): void {
+/** Tells whether the pointer-down starts a drag: not cancelled, on the handle or header. */
+function canStartDrag(host: WindowHost, event: PointerEvent): boolean {
   if (host.noDrag || event.button > 0 || host.windowState === 'fullscreen')
-    return;
+    return false;
   const path = event.composedPath().filter((n) => n instanceof Element);
   const inside = path.slice(0, path.indexOf(host) + 1);
   const matches = (selector: string): boolean =>
     !!selector && inside.some((node) => node.matches(selector));
-  if (matches(host.cancel)) return;
+  if (matches(host.cancel)) return false;
   const onHeader = inside.some((node) => node.tagName === 'HEADER');
-  if (host.handle ? !matches(host.handle) : !onHeader) return;
-  let start = host.getBounds();
-  let last = { x: 0, y: 0, vx: 0, vy: 0 };
+  return host.handle ? matches(host.handle) : onHeader;
+}
+
+/** The start box and last movement of the window being dragged. */
+interface DragState {
+  start: ReturnType<WindowHost['getBounds']>;
+  last: { x: number; y: number; vx: number; vy: number };
+}
+
+/** Moves the dragged window, applying snapping, the zone preview and the drop target mark. */
+function handleDragMove(
+  host: WindowHost,
+  state: DragState,
+  physical: number,
+  dy: number,
+  move: PointerEvent,
+): void {
+  const dx = host.rtl ? -physical : physical;
+  if (host.windowState === 'maximized') {
+    // Dragging a maximized window restores it under the pointer.
+    if (Math.abs(dx) + Math.abs(dy) < 5) return;
+    host.restore('user');
+    const box = host.getBounds();
+    const px = host.rtl ? host.area().width - move.clientX : move.clientX;
+    state.start = { ...box, x: px - box.width / 2 - dx, y: -dy };
+  }
+  state.last = { x: dx, y: dy, vx: dx - state.last.x, vy: dy - state.last.y };
+  const area = host.area();
+  const snapped = snapMove(
+    { ...state.start, x: state.start.x + dx, y: state.start.y + dy },
+    host.snapToWindows ? host.others() : [],
+    host.grid,
+    host.snapToWindows ? host.snapDistance : -1,
+  );
+  host.guides = snapped.guides;
+  const origin = host.origin();
+  const local = move.clientX - origin.x;
+  const zone = host.snap
+    ? zoneAt(
+        host.rtl ? area.width - local : local,
+        move.clientY - origin.y,
+        area,
+        host.snapDistance,
+        host.zoneList(),
+      )
+    : null;
+  host.previewBox = zone ? zoneBounds(zone, area) : null;
+  host.setBounds(snapped.bounds, 'user');
+  host.markDropTarget(move.clientX, move.clientY);
+  host.requestUpdate();
+}
+
+/** Ends a drag: transfers to a drop container, snaps to the previewed zone, or glides with inertia. */
+function handleDragEnd(host: WindowHost, state: DragState): void {
+  const snapTo = host.previewBox;
+  host.previewBox = null;
+  host.guides = [];
+  host.requestUpdate();
+  const target = host.dropContainer;
+  host.markDropTarget(-1, -1);
+  if (target && host.transfer(target)) return;
+  if (snapTo) host.setBounds(snapTo, 'user');
+  else if (host.inertia) host.glide(state.last.vx, state.last.vy);
+}
+
+/** Handles onDragPointer callback for WarWindow. */
+export function handleDragPointer(host: WindowHost, event: PointerEvent): void {
+  if (!canStartDrag(host, event)) return;
+  const state: DragState = {
+    start: host.getBounds(),
+    last: { x: 0, y: 0, vx: 0, vy: 0 },
+  };
   host.track(
     event,
-    (physical, dy, move) => {
-      const dx = host.rtl ? -physical : physical;
-      if (host.windowState === 'maximized') {
-        // Dragging a maximized window restores it under the pointer.
-        if (Math.abs(dx) + Math.abs(dy) < 5) return;
-        host.restore('user');
-        const box = host.getBounds();
-        const px = host.rtl ? host.area().width - move.clientX : move.clientX;
-        start = { ...box, x: px - box.width / 2 - dx, y: -dy };
-      }
-      last = { x: dx, y: dy, vx: dx - last.x, vy: dy - last.y };
-      const area = host.area();
-      let next = { ...start, x: start.x + dx, y: start.y + dy };
-      const snapped = snapMove(
-        next,
-        host.snapToWindows ? host.others() : [],
-        host.grid,
-        host.snapToWindows ? host.snapDistance : -1,
-      );
-      next = snapped.bounds;
-      host.guides = snapped.guides;
-      const origin = host.origin();
-      const local = move.clientX - origin.x;
-      const zone = host.snap
-        ? zoneAt(
-            host.rtl ? area.width - local : local,
-            move.clientY - origin.y,
-            area,
-            host.snapDistance,
-            host.zoneList(),
-          )
-        : null;
-      host.previewBox = zone ? zoneBounds(zone, area) : null;
-      host.setBounds(next, 'user');
-      host.markDropTarget(move.clientX, move.clientY);
-      host.requestUpdate();
-    },
-    () => {
-      const snapTo = host.previewBox;
-      host.previewBox = null;
-      host.guides = [];
-      host.requestUpdate();
-      const target = host.dropContainer;
-      host.markDropTarget(-1, -1);
-      if (target && host.transfer(target)) return;
-      if (snapTo) host.setBounds(snapTo, 'user');
-      else if (host.inertia) host.glide(last.vx, last.vy);
-    },
+    (physical, dy, move) => handleDragMove(host, state, physical, dy, move),
+    () => handleDragEnd(host, state),
   );
 }
 
@@ -191,3 +214,5 @@ export function onDragLeave(host: WindowHost, event: DragEvent): void {
 export function onDrop(host: WindowHost, event: DragEvent): void {
   host.feature<typeof Drop>('drop')?.onDrop(host as unknown as WarWindow, event);
 }
+
+export { handleDragPointer as onDragPointer };

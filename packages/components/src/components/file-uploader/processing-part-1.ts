@@ -60,11 +60,7 @@ export async function renderImage(
   const side = turn === 90 || turn === 270;
   const rw = side ? sh : sw;
   const rh = side ? sw : sh;
-  const scale = Math.min(
-    1,
-    (ops.maxWidth || rw) / rw,
-    (ops.maxHeight || rh) / rh,
-  );
+  const scale = Math.min(1, (ops.maxWidth || rw) / rw, (ops.maxHeight || rh) / rh);
   const w = Math.max(1, Math.round(rw * scale));
   const h = Math.max(1, Math.round(rh * scale));
   const canvas =
@@ -75,16 +71,7 @@ export async function renderImage(
           height: h,
         });
   const g = canvas.getContext('2d') as OffscreenCanvasRenderingContext2D;
-  g.filter =
-    'brightness(' +
-    (ops.brightness ?? 100) +
-    '%) contrast(' +
-    (ops.contrast ?? 100) +
-    '%) saturate(' +
-    (ops.saturation ?? 100) +
-    '%) grayscale(' +
-    (ops.grayscale ?? 0) +
-    '%)';
+  g.filter = `brightness(${ops.brightness ?? 100}%) contrast(${ops.contrast ?? 100}%) saturate(${ops.saturation ?? 100}%) grayscale(${ops.grayscale ?? 0}%)`;
   g.translate(w / 2, h / 2);
   g.rotate((turn * Math.PI) / 180);
   const dw = side ? h : w;
