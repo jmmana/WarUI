@@ -1,137 +1,25 @@
 import { backToTopStylesLayout } from './back-to-top-styles-layout.js';
 import { backToTopStylesTones } from './back-to-top-styles-tones.js';
 import { backToTopStylesModes } from './back-to-top-styles-modes.js';
-import {
-  css,
-  html,
-  nothing,
-  type CSSResultGroup,
-  type PropertyValues,
-} from 'lit';
-import { ifDefined } from 'lit/directives/if-defined.js';
-import {
-  Messages,
-  formatMessage as intlFormatMessage,
-  type Message,
-  type MessageValues,
-} from '@warlockcode/warui-core';
-import {
-  formatNumber as intlFormatNumber,
-  formatRelativeTime as intlFormatRelativeTime,
-} from '@warlockcode/warui-core/i18n/formatters';
-import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
+import { nothing, type CSSResultGroup } from 'lit';
+
 import { defineWarElement } from '../../base/registration.js';
-import {
-  WAR_APPEARANCES,
-  WAR_SHAPES,
-  WAR_SIZES,
-  WAR_TONES,
-  clamp,
-  enumOr,
-  toneStyles,
-} from '../../base/variants.js';
+
 import { WarElement } from '../../base/war-element.js';
-import { LocalizeController } from '../../controllers/localize-controller.js';
-import {
-  abbreviateLabel,
-  arrowMove,
-  formatMeasure,
-  formatWhen,
-  inheritedDirection,
-  labelDirection,
-  pluralCategory,
-  pseudoText,
-  resolvedDirection,
-  resolvedLocale,
-  scriptLineHeight,
-  validLocale,
-  BACK_TO_TOP_BIDI,
-  BACK_TO_TOP_PSEUDO_LOCALES,
-  BACK_TO_TOP_WRITING_MODES,
-  type WarBackToTopLocaleChangeDetail,
-} from './back-to-top-locale.js';
-import {
-  DirectionTracker,
-  decide,
-  thresholdPx,
-  type WarBackToTopReason,
-} from './appearance.js';
-import {
-  DEFAULT_EASING,
-  adaptiveDuration,
-  easingFunction,
-  normalizeEasing,
-  startMotion,
-  type Motion,
-  type MotionScroller,
-  type WarBackToTopScrollStatus,
-} from './scroll-motion.js';
-import {
-  AvoidWatcher,
-  ICONS,
-  MODES,
-  POSITIONS,
-  avoidShift,
-  milestoneFor,
-  parseRules,
-  progressRatio,
-  resolveResponsive,
-  type WarBackToTopIcon,
-  type WarBackToTopMode,
-  type WarBackToTopPosition,
-  type WarBackToTopResponsiveRule,
-} from './placement.js';
-import {
-  BACK_TO_TOP_COLOR_SCALES,
-  BACK_TO_TOP_DENSITIES,
-  BACK_TO_TOP_PARTS,
-  BACK_TO_TOP_STATES,
-  BACK_TO_TOP_THEMES,
-  backToTopTokenDefaults,
-  createWarBackToTopTheme,
-  exportWarBackToTopTokens,
-  type WarBackToTopBrand,
-  type WarBackToTopBrandTheme,
-} from './theming.js';
-import {
-  BACK_TO_TOP_EVENT_LOG_LIMIT,
-  BACK_TO_TOP_RESIZE_MODES,
-  BACK_TO_TOP_SAMPLING_METHODS,
-  BackToTopRingLog,
-  DEFAULT_BACK_TO_TOP_RENDER_BUDGET_MS,
-  WAR_BACK_TO_TOP_REFERENCE_STATES,
-  isInvalidBackToTopValue,
-  observeBackToTopSize,
-  observeBackToTopVisibility,
-  sharedBackToTopObserverStats,
-  summariseBackToTopCount,
-  systemBackToTopClock,
-  warBackToTopTestHooks,
-  windowBackToTopSections,
-  type WarBackToTopClock,
-  type WarBackToTopCountSummary,
-  type WarBackToTopDiagnostics,
-  type WarBackToTopErrorDetail,
-  type WarBackToTopErrorState,
-  type WarBackToTopFeature,
-  type WarBackToTopFeatureState,
-  type WarBackToTopHealth,
-  type WarBackToTopLogEntry,
-  type WarBackToTopPerf,
-  type WarBackToTopReferenceState,
-  type WarBackToTopSnapshot,
-  type WarBackToTopTestPart,
-  type WarBackToTopWindowResult,
-} from './back-to-top-reliability.js';
+
+import { type WarBackToTopReason } from './appearance.js';
+import { type WarBackToTopScrollStatus } from './scroll-motion.js';
+import { type WarBackToTopIcon, type WarBackToTopMode, type WarBackToTopPosition, type WarBackToTopResponsiveRule } from './placement.js';
+import { BACK_TO_TOP_COLOR_SCALES, BACK_TO_TOP_PARTS, BACK_TO_TOP_STATES, BACK_TO_TOP_THEMES, backToTopTokenDefaults, createWarBackToTopTheme, exportWarBackToTopTokens, type WarBackToTopBrand, type WarBackToTopBrandTheme } from './theming.js';
+import { WAR_BACK_TO_TOP_REFERENCE_STATES, sharedBackToTopObserverStats, warBackToTopTestHooks, type WarBackToTopErrorState, type WarBackToTopFeatureState, type WarBackToTopReferenceState } from './back-to-top-reliability.js';
 import { en as backToTopEnglish } from '@warlockcode/warui-core/i18n/messages/back-to-top';
 import { registerMessages } from '../../base/messages.js';
-import { measureUpdate } from '../../base/reliability-kit.js';
-import { TRANSITIONS, FOOTER_BEHAVIORS, VIEWPORT_MODES, SCROLL_BEHAVIORS, DIRECTIONS, HASH_MODES, HASH_HISTORIES, RESTORE_MODES, DYNAMIC_HEIGHTS, MOTIONS, ANNOUNCE_LEVELS, JUMP_KEYS, FOLLOW_DURATION_MS, enabledAttribute } from './back-to-top-constants.js';
-import { type WarBackToTopTransition, type WarBackToTopFooterBehavior, type WarBackToTopViewportMode, type WarBackToTopScrollBehavior, type WarBackToTopDirection, type WarBackToTopHashMode, type WarBackToTopHashHistory, type WarBackToTopRestoreMode, type WarBackToTopDynamicHeight, type WarBackToTopVisibilityDetail, type WarBackToTopScrollDetail, type WarBackToTopScrollResult, type WarBackToTopInteractionDetail, type WarBackToTopSectionDetail, type Metrics } from './back-to-top-types.js';
-import { BackToTopBaseRender } from './back-to-top-base-render.js';
+
+import { type WarBackToTopTransition, type WarBackToTopFooterBehavior, type WarBackToTopViewportMode, type WarBackToTopScrollBehavior, type WarBackToTopDirection, type WarBackToTopHashMode, type WarBackToTopHashHistory, type WarBackToTopRestoreMode, type WarBackToTopDynamicHeight, type WarBackToTopVisibilityDetail, type WarBackToTopScrollDetail, type WarBackToTopScrollResult, type WarBackToTopInteractionDetail, type WarBackToTopSectionDetail } from './back-to-top-types.js';
+
+import { BackToTopPropertiesLocale } from './back-to-top-properties-locale.js';
 
 registerMessages('back-to-top', 'en', backToTopEnglish);
-
 
 export type {
   WarBackToTopIcon,
@@ -289,7 +177,7 @@ export type {
  * @cssprop --war-back-to-top-shadow - Custom shadow overriding `elevation`.
  * @cssprop --war-back-to-top-blur - Backdrop blur radius (default 0px).
  */
-export class WarBackToTop extends BackToTopBaseRender {
+export class WarBackToTop extends BackToTopPropertiesLocale {
   static readonly keyboardMap = Object.freeze({
     activation: ['Enter', 'Space'],
     navigation: ['Tab', 'Shift+Tab'],
@@ -335,140 +223,6 @@ export class WarBackToTop extends BackToTopBaseRender {
   }
 
   static override properties = {
-    container: { reflect: true },
-    threshold: {},
-    showOnUp: { type: Boolean, attribute: 'show-on-up' },
-    upTolerancePx: { type: Number, attribute: 'up-tolerance-px' },
-    delayMs: { type: Number, attribute: 'delay-ms' },
-    transition: { reflect: true },
-    visible: {
-      converter: {
-        fromAttribute: (value: string | null) =>
-          value === null ? undefined : value !== 'false',
-      },
-    },
-    minPageRatio: { type: Number, attribute: 'min-page-ratio' },
-    avoidFooter: { attribute: 'avoid-footer' },
-    footerOffsetPx: { type: Number, attribute: 'footer-offset-px' },
-    footerBehavior: { attribute: 'footer-behavior' },
-    showIn: { attribute: 'show-in' },
-    showOnJump: { type: Boolean, attribute: 'show-on-jump' },
-    viewportMode: { attribute: 'viewport-mode' },
-    scrollBehavior: { attribute: 'scroll-behavior' },
-    durationMs: { type: Number, attribute: 'duration-ms' },
-    easing: {},
-    adaptiveDuration: { type: Boolean, attribute: 'adaptive-duration' },
-    speedPxPerMs: { type: Number, attribute: 'speed-px-per-ms' },
-    minDurationMs: { type: Number, attribute: 'min-duration-ms' },
-    maxDurationMs: { type: Number, attribute: 'max-duration-ms' },
-    interruptible: {
-      converter: { fromAttribute: (value: string | null) => value !== 'false' },
-    },
-    target: {},
-    offsetPx: { type: Number, attribute: 'offset-px' },
-    focusTarget: { attribute: 'focus-target' },
-    hashMode: { attribute: 'hash-mode' },
-    hashHistory: { attribute: 'hash-history' },
-    scrollAncestors: { type: Boolean, attribute: 'scroll-ancestors' },
-    restoreScroll: { attribute: 'restore-scroll' },
-    scrollDirection: { attribute: 'scroll-direction', reflect: true },
-    dynamicHeight: { attribute: 'dynamic-height' },
-    position: { reflect: true },
-    offset: { type: Number },
-    avoid: {},
-    mode: { reflect: true },
-    icon: { reflect: true },
-    showLabel: { type: Boolean, attribute: 'show-label', reflect: true },
-    expandOnHover: {
-      type: Boolean,
-      attribute: 'expand-on-hover',
-      reflect: true,
-    },
-    progress: { type: Boolean, reflect: true },
-    showPercent: { type: Boolean, attribute: 'show-percent' },
-    announceMilestones: {
-      attribute: 'announce-milestones',
-      converter: { fromAttribute: (value: string | null) => value !== 'false' },
-    },
-    safeArea: {
-      attribute: 'safe-area',
-      converter: { fromAttribute: (value: string | null) => value !== 'false' },
-    },
-    zIndex: { type: Number, attribute: 'z-index' },
-    elevation: { type: Number, reflect: true },
-    responsive: {
-      converter: {
-        fromAttribute: (value: string | null) => parseRules(value),
-      },
-    },
-    label: { reflect: true },
-    tone: { reflect: true },
-    appearance: { reflect: true },
-    size: { reflect: true },
-    shape: { reflect: true },
-    tooltip: {},
-    tooltipDelayMs: { type: Number, attribute: 'tooltip-delay-ms' },
-    badge: { type: Number },
-    badgeTarget: { attribute: 'badge-target' },
-    sections: {},
-    confirm: { converter: enabledAttribute, reflect: true },
-    confirmMessage: { attribute: 'confirm-message' },
-    disabled: { converter: enabledAttribute, reflect: true },
-    loading: { converter: enabledAttribute, reflect: true },
-    resetOnRoute: { converter: enabledAttribute, attribute: 'reset-on-route' },
-    shortcut: {},
-    printHidden: { converter: enabledAttribute, attribute: 'print-hidden', reflect: true },
-    textAlternative: { attribute: 'text-alternative' },
-    announceLevel: { attribute: 'announce-level', reflect: true },
-    showOnFocus: { converter: enabledAttribute, attribute: 'show-on-focus', reflect: true },
-    motion: { reflect: true },
-    touchTargets: { converter: enabledAttribute, attribute: 'touch-targets', reflect: true },
-    locale: { reflect: true },
-    numberFormat: { attribute: false },
-    dateFormat: { attribute: false },
-    calendar: {},
-    timeZone: { attribute: 'time-zone' },
-    numberingSystem: { attribute: 'numbering-system' },
-    currency: {},
-    unit: {},
-    unitSystem: { attribute: 'unit-system' },
-    bidi: { reflect: true },
-    isolate: { type: Boolean, reflect: true },
-    messageFormat: { attribute: false },
-    pseudoLocale: { attribute: 'pseudo-locale', reflect: true },
-    collator: { attribute: false },
-    abbreviate: { type: Boolean, reflect: true },
-    maxChars: { type: Number, attribute: 'max-chars' },
-    writingMode: { attribute: 'writing-mode', reflect: true },
-    lineHeight: { type: Number, attribute: 'line-height' },
-    changeSummary: { state: true },
-
-    theme: { reflect: true },
-    density: { reflect: true },
-    colorScale: { attribute: 'color-scale', reflect: true },
-    nonce: {},
-    renderBudget: { type: Number, attribute: 'render-budget' },
-    maxPoints: { type: Number, attribute: 'max-points', reflect: true },
-    sampling: { reflect: true },
-    windowOffset: { type: Number, attribute: 'window-offset' },
-    animated: { converter: enabledAttribute, reflect: true },
-    lazyParts: { type: Boolean, attribute: 'lazy-parts', reflect: true },
-    lazy: { converter: enabledAttribute },
-    emptyMessage: { attribute: 'empty-message' },
-    invalid: { converter: enabledAttribute, reflect: true },
-    invalidMessage: { attribute: 'invalid-message' },
-    partial: { type: Boolean, reflect: true },
-    resizeMode: { attribute: 'resize-mode', reflect: true },
-    minSize: { type: Number, attribute: 'min-size' },
-    fixedLocale: { attribute: 'fixed-locale', reflect: true },
-    diagnosticsEnabled: { type: Boolean, attribute: 'diagnostics-enabled' },
-    clock: { attribute: false },
-    focusReturn: { attribute: false },
-    lift: { state: true },
-    ratio: { state: true },
-    announcement: { state: true },
-    tooltipOpen: { state: true },
-    confirming: { state: true },
     exporting: { state: true },
     errorInfo: { state: true },
     partsReady: { state: true },
@@ -484,153 +238,7 @@ export class WarBackToTop extends BackToTopBaseRender {
     backToTopStylesTones,
     backToTopStylesModes,
   ];
-
-  declare position:
-    | 'bottom-end'
-    | 'bottom-start'
-    | 'top-end'
-    | 'top-start'
-    | 'bottom'
-    | 'top'
-    | 'start'
-    | 'end';
-  declare offset: number | undefined;
-  declare avoid: string | undefined;
-  declare mode: 'fixed' | 'inline';
-  declare icon: 'arrow' | 'chevron' | 'none';
-  declare showLabel: boolean;
-  declare expandOnHover: boolean;
-  declare progress: boolean;
-  declare showPercent: boolean;
-  declare announceMilestones: boolean;
-  declare safeArea: boolean;
-  declare zIndex: number | undefined;
-  declare elevation: number;
-  declare responsive:
-    | Array<{
-        minWidth?: number;
-        maxWidth?: number;
-        size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-        position?:
-          | 'bottom-end'
-          | 'bottom-start'
-          | 'top-end'
-          | 'top-start'
-          | 'bottom'
-          | 'top'
-          | 'start'
-          | 'end';
-        hidden?: boolean;
-      }>
-    | string
-    | undefined;
-  declare private ratio: number;
-  declare private announcement: string;
-  declare container: string | Element | null | undefined;
-  declare threshold: string | number;
-  declare showOnUp: boolean;
-  declare upTolerancePx: number;
-  declare delayMs: number;
-  declare transition: 'fade' | 'slide' | 'scale' | 'none';
-  declare visible: boolean | undefined;
-  declare minPageRatio: number;
-  declare avoidFooter: string | undefined;
-  declare footerOffsetPx: number;
-  declare footerBehavior: 'lift' | 'hide';
-  declare showIn: string | undefined;
-  declare showOnJump: boolean;
-  declare viewportMode: 'layout' | 'visual' | 'stable';
-  declare scrollBehavior: 'smooth' | 'auto';
-  declare durationMs: number;
-  declare easing: string;
-  declare adaptiveDuration: boolean;
-  declare speedPxPerMs: number;
-  declare minDurationMs: number;
-  declare maxDurationMs: number;
-  declare interruptible: boolean;
-  declare target: string | Element | null | undefined;
-  declare offsetPx: number;
-  declare focusTarget: string | undefined;
-  declare hashMode: 'keep' | 'clear' | 'set';
-  declare hashHistory: 'replace' | 'push';
-  declare scrollAncestors: boolean;
-  declare restoreScroll: 'auto' | 'off';
-  declare scrollDirection: 'up' | 'down';
-  declare dynamicHeight: 'fixed' | 'follow';
-  declare label: string;
-  declare tone:
-    | 'primary'
-    | 'neutral'
-    | 'success'
-    | 'warning'
-    | 'danger'
-    | 'info'
-    | undefined;
-  declare appearance: 'filled' | 'outlined' | 'soft' | undefined;
-  declare size: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  declare shape: 'circle' | 'rounded' | 'square' | 'pill';
-  declare tooltip: string | undefined;
-  declare tooltipDelayMs: number;
-  declare badge: number;
-  declare badgeTarget: string | undefined;
-  declare sections: string | undefined;
-  declare confirm: boolean;
-  declare confirmMessage: string;
-  declare disabled: boolean;
-  declare loading: boolean;
-  declare resetOnRoute: boolean;
-  declare shortcut: string | undefined;
-  declare printHidden: boolean;
-  declare textAlternative: string | undefined;
-  declare announceLevel: 'off' | 'polite' | 'assertive';
-  declare showOnFocus: boolean;
-  declare motion: 'auto' | 'reduce' | 'full';
-  declare touchTargets: boolean;
-  declare locale: string;
-  declare numberFormat: Intl.NumberFormatOptions | undefined;
-  declare dateFormat: Intl.DateTimeFormatOptions | undefined;
-  declare calendar: string;
-  declare timeZone: string;
-  declare numberingSystem: string;
-  declare currency: string;
-  declare unit: string;
-  declare unitSystem: 'metric' | 'imperial' | '';
-  declare bidi: 'auto' | 'ltr' | 'rtl';
-  declare isolate: boolean;
-  declare messageFormat: Message | undefined;
-  declare pseudoLocale: 'off' | 'expand' | 'mirror' | 'full';
-  declare collator: Intl.CollatorOptions | undefined;
-  declare abbreviate: boolean;
-  declare maxChars: number;
-  declare writingMode: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | 'sideways-rl' | 'sideways-lr';
-  declare lineHeight: number;
-  declare private changeSummary: string;
-
-  declare theme: 'light' | 'dark' | 'auto' | 'high-contrast';
-  declare density: 'compact' | 'comfortable' | 'spacious';
-  declare colorScale: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
-  declare nonce: string;
-  declare renderBudget: number;
-  declare maxPoints: number;
-  declare sampling: 'cap' | 'compact' | 'round' | 'window';
-  declare windowOffset: number;
-  declare animated: boolean;
-  declare lazyParts: boolean;
-  declare lazy: boolean;
-  declare emptyMessage: string;
-  declare invalid: boolean;
-  declare invalidMessage: string;
-  declare partial: boolean;
-  declare resizeMode: 'none' | 'observe' | 'adapt';
-  declare minSize: number;
-  declare fixedLocale: string;
-  declare diagnosticsEnabled: boolean;
-  declare clock: WarBackToTopClock | undefined;
-  declare focusReturn: HTMLElement | undefined;
-  declare private tooltipOpen: boolean;
-  declare private confirming: boolean;
   declare private exporting: boolean;
-  declare private lift: number;
   declare private errorInfo: WarBackToTopErrorState | undefined;
   declare private partsReady: boolean;
   declare private compact: boolean;
@@ -640,97 +248,6 @@ export class WarBackToTop extends BackToTopBaseRender {
 
   constructor() {
     super();
-    this.threshold = 300;
-    this.showOnUp = false;
-    this.upTolerancePx = 8;
-    this.delayMs = 0;
-    this.transition = 'fade';
-    this.minPageRatio = 0;
-    this.footerOffsetPx = 16;
-    this.footerBehavior = 'lift';
-    this.showOnJump = false;
-    this.viewportMode = 'layout';
-    this.scrollBehavior = 'smooth';
-    this.durationMs = 0;
-    this.easing = DEFAULT_EASING;
-    this.adaptiveDuration = false;
-    this.speedPxPerMs = 2;
-    this.minDurationMs = 200;
-    this.maxDurationMs = 1000;
-    this.interruptible = true;
-    this.offsetPx = 0;
-    this.hashMode = 'keep';
-    this.hashHistory = 'replace';
-    this.scrollAncestors = false;
-    this.restoreScroll = 'auto';
-    this.scrollDirection = 'up';
-    this.dynamicHeight = 'fixed';
-    this.label = '';
-    this.size = 'md';
-    this.shape = 'circle';
-    this.tooltipDelayMs = 500;
-    this.badge = 0;
-    this.confirm = false;
-    this.confirmMessage = '';
-    this.disabled = false;
-    this.loading = false;
-    this.resetOnRoute = false;
-    this.printHidden = true;
-    this.textAlternative = '';
-    this.announceLevel = 'polite';
-    this.showOnFocus = true;
-    this.motion = 'auto';
-    this.touchTargets = true;
-    this.locale = '';
-    this.calendar = '';
-    this.timeZone = '';
-    this.numberingSystem = '';
-    this.currency = '';
-    this.unit = '';
-    this.unitSystem = '';
-    this.bidi = 'auto';
-    this.isolate = true;
-    this.pseudoLocale = 'off';
-    this.abbreviate = false;
-    this.maxChars = 24;
-    this.writingMode = 'horizontal-tb';
-    this.lineHeight = 0;
-    this.changeSummary = '';
-
-    this.theme = 'auto';
-    this.density = 'comfortable';
-    this.colorScale = 'accessible';
-    this.nonce = '';
-    this.renderBudget = DEFAULT_BACK_TO_TOP_RENDER_BUDGET_MS;
-    this.maxPoints = 0;
-    this.sampling = 'cap';
-    this.windowOffset = 0;
-    this.animated = true;
-    this.lazyParts = false;
-    this.lazy = true;
-    this.emptyMessage = '';
-    this.invalid = false;
-    this.invalidMessage = '';
-    this.partial = false;
-    this.resizeMode = 'none';
-    this.minSize = 0;
-    this.fixedLocale = '';
-    this.diagnosticsEnabled = false;
-    this.lift = 0;
-    this.position = 'bottom-end';
-    this.mode = 'fixed';
-    this.icon = 'arrow';
-    this.showLabel = false;
-    this.expandOnHover = false;
-    this.progress = false;
-    this.showPercent = false;
-    this.announceMilestones = true;
-    this.safeArea = true;
-    this.elevation = 0;
-    this.ratio = 0;
-    this.announcement = '';
-    this.tooltipOpen = false;
-    this.confirming = false;
     this.exporting = false;
     this.errorInfo = undefined;
     this.partsReady = true;
