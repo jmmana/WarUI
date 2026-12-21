@@ -1,16 +1,8 @@
-import {
-  monthNames,
-  dayPeriods,
-  matchMeridiem,
-  type MeridiemLabels,
-} from './format.js';
-import { DAY_MS, addUnits } from './period.js';
-import { partsToWall, wallParts } from './zone.js';
-import { type SegmentKind, type SegmentDef, segmentPattern, type SegmentEditorOptions, type SegmentValues, pad } from './segments-pattern.js';
 import { getSegmentEditorHost } from './segments-host.js';
-import { type, twoDigit, typePeriod, typeName, backspace } from './segments-typing.js';
-import { stepSize, pageSize, toWall, step, seed, roll, outOfBounds } from './segments-stepping.js';
-import { load, hour24, parts, partial, segmentText } from './segments-format.js';
+import { type SegmentKind, type SegmentDef, segmentPattern, type SegmentEditorOptions, type SegmentValues } from './segments-pattern.js';
+import { type, backspace } from './segments-typing.js';
+import { pageSize, toWall, step } from './segments-stepping.js';
+import { load, parts, partial, segmentText } from './segments-format.js';
 
 /**
  * Headless editor for segment-based entry: it owns the raw value of each segment, the active
