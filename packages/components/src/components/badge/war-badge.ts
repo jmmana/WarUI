@@ -1,37 +1,35 @@
-import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
+import { nothing, type CSSResultGroup } from 'lit';
 import { badgeStylesBase } from './badge-styles-base.js';
 import { badgeStylesStates } from './badge-styles-states.js';
 import { badgeStylesModes } from './badge-styles-modes.js';
-import { ifDefined } from 'lit/directives/if-defined.js';
-import { repeat } from 'lit/directives/repeat.js';
-import { Messages, formatMessage, validateMessage, type Message } from '@warlockcode/warui-core';
-import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
-import { resolveDirection, resolveLocale } from '@warlockcode/warui-core/i18n/locale';
-import { devWarn, isDevMode } from '../../base/dev-warn.js';
+
+import { type Message } from '@warlockcode/warui-core';
+
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import type * as Flip from './features/flip.js';
 import type * as Clear from './features/clear.js';
 import type * as Aggregate from './features/aggregate.js';
-import { WAR_APPEARANCES, WAR_TONES, clamp, enumOr, type WarAppearance } from '../../base/variants.js';
+import { type WarAppearance } from '../../base/variants.js';
 
-import { BADGE_DENSITIES, BADGE_STATES, BADGE_THEMES, inheritedDensity, resolveBadgeTheme, type WarBadgeDensity, type WarBadgeState, type WarBadgeTheme } from './badge-theme.js';
-import { BADGE_BIDI, BADGE_PSEUDO, BADGE_WRITING_MODES, BadgeText, arrowMove, formatMeasure, formatWhen, inheritedDirection, labelDirection, localizeDigits, parseDate, pseudoText, validLocale, type WarBadgeBidi, type WarBadgePseudo, type WarBadgeWritingMode } from './badge-locale.js';
+import { BADGE_DENSITIES, BADGE_STATES, BADGE_THEMES, type WarBadgeDensity, type WarBadgeState, type WarBadgeTheme } from './badge-theme.js';
+import { type WarBadgeBidi, type WarBadgePseudo, type WarBadgeWritingMode } from './badge-locale.js';
 
-import { DEFAULT_RENDER_BUDGET_MS, RingLog, WAR_BADGE_REFERENCE_STATES, isInvalidCount, observeSize, observeVisibility, sharedObserverStats, summariseCount, systemClock, type WarBadgeClock, type WarBadgeReferenceState, type WarBadgeFeature, type WarBadgeFeatureState, type WarBadgeHealth } from './reliability.js';
+import { WAR_BADGE_REFERENCE_STATES, sharedObserverStats, type WarBadgeReferenceState } from './reliability.js';
 import { en as badgeEnglish } from '@warlockcode/warui-core/i18n/messages/badge';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import { applyUpdateData, measureUpdate } from '../../base/reliability-kit.js';
-import { syncStateAttributes } from '../../base/states.js';
-import { BADGE_SIZES, NUMERIC_TEXT, BADGE_SHAPES, BADGE_RIBBONS, BADGE_RIBBON_STYLES, BADGE_OVERLAPS, BADGE_HOSTS, MAX_Z_INDEX, MAX_ELEVATION, MAX_PULSE_COUNT, DEFAULT_PULSE_COUNT, MIN_CONTRAST, BADGE_CLEAR_ON, DEFAULT_MAX, MAX_COUNT, DEFAULT_TOOLTIP_DELAY, MAX_TOOLTIP_DELAY, MAX_TOOLTIP_LENGTH, MAX_COLUMN, ANNOUNCE_DELAY, MOTIONS, TEXT_ALTERNATIVES, ANNOUNCE_LEVELS, ANNOUNCE_DELAY_MS, MAX_LISTED_CHANGES, BADGE_KEYMAP, EVENT_LOG_SIZE, NUMERIC, DEFAULT_MAX_CHARS, MAX_CHARS_LIMIT, POP_MS, ELLIPSIS, WAR_BADGE_ICONS, STATUSES, STATUS_NAMES } from './badge-constants.js';
-import { type WarBadgeMotion, type WarBadgeTextAlternative, type WarBadgeAnnounceLevel, type WarBadgeErrorState, type WarBadgeErrorDetail, type WarBadgeLogEntry, type WarBadgePerf, type WarBadgeSnapshot, type WarBadgeDiagnostics, type ChangeSnapshot, type WarBadgeIcon, type WarBadgeTrend, type WarBadgeItem, type WarBadgeItemState, type ContentInfo, type WarBadgeVariant, type WarBadgeShape, type WarBadgeStatus, type WarBadgeRibbon, type WarBadgeRibbonStyle, type WarBadgePlacement, type WarBadgeOverlap, type WarBadgeHost, type WarBadgeClearOn, type WarBadgeChangeReason, type WarBadgeChangeDetail, type WarBadgeClickDetail, type WarBadgeDismissDetail, type WarBadgeInteractionDetail } from './badge-types.js';
+
+import { BADGE_KEYMAP, WAR_BADGE_ICONS } from './badge-constants.js';
+import { type WarBadgeMotion, type WarBadgeTextAlternative, type WarBadgeAnnounceLevel, type WarBadgeErrorState, type WarBadgeErrorDetail, type WarBadgeLogEntry, type WarBadgePerf, type WarBadgeSnapshot, type WarBadgeDiagnostics, type WarBadgeIcon, type WarBadgeTrend, type WarBadgeItem, type WarBadgeItemState, type WarBadgeVariant, type WarBadgeShape, type WarBadgeStatus, type WarBadgeRibbon, type WarBadgeRibbonStyle, type WarBadgePlacement, type WarBadgeOverlap, type WarBadgeHost, type WarBadgeClearOn, type WarBadgeChangeReason, type WarBadgeChangeDetail, type WarBadgeClickDetail, type WarBadgeDismissDetail, type WarBadgeInteractionDetail } from './badge-types.js';
 import { parseCount, truncate, formatCount } from './badge-count.js';
-import { isThenable, isAsyncIterable, isSubscribable, isAsyncSource } from './badge-source.js';
-import { safeHref, readSeen, writeSeen, parseOffset } from './badge-storage.js';
-import { isValidColor, isValidGradient, contrastRatio, colorStops, parseCustomSize } from './badge-color.js';
-import { BadgeBaseRender } from './badge-base-render.js';
+
+import { safeHref, readSeen, parseOffset } from './badge-storage.js';
+import { isValidColor, isValidGradient, contrastRatio } from './badge-color.js';
+
 import { getBadgeHost } from './badge-host.js';
+
+import { BadgePropertiesLocale } from './badge-properties-locale.js';
 
 registerMessages('badge', 'en', badgeEnglish);
 
@@ -200,7 +198,7 @@ export {
  * @cssprop --war-badge-offset-x - Inward inline offset (set by `offset-x`).
  * @cssprop --war-badge-offset-y - Inward block offset (set by `offset-y`).
  */
-export class WarBadge extends BadgeBaseRender {
+export class WarBadge extends BadgePropertiesLocale {
   static development = false;
   /**
    * Stable `data-testid` attributes and the event log. Set to `false` in
@@ -209,143 +207,7 @@ export class WarBadge extends BadgeBaseRender {
   static testHooks = true;
   /** Turns the local diagnostics on (`diagnostics()`); also on in development mode. */
   static diagnosticsEnabled = false;
-  static override properties = {
-    variant: { reflect: true },
-    size: { reflect: true },
-    appearance: { reflect: true },
-    shape: { reflect: true },
-    status: { reflect: true },
-    pulse: { type: Boolean, reflect: true },
-    pulseCount: { type: Number, attribute: 'pulse-count', reflect: true },
-    ring: { type: Boolean, reflect: true },
-    ringColor: { attribute: 'ring-color', reflect: true },
-    color: { reflect: true },
-    foreground: { reflect: true },
-    elevation: { type: Number, reflect: true },
-    icon: { reflect: true },
-    text: { reflect: true },
-    ribbon: { reflect: true },
-    ribbonStyle: { attribute: 'ribbon-style', reflect: true },
-    placement: { reflect: true },
-    overlap: { reflect: true },
-    standalone: { type: Boolean, reflect: true },
-    host: { reflect: true },
-    bordered: { type: Boolean, reflect: true },
-    inline: { type: Boolean, reflect: true },
-    offsetX: { attribute: 'offset-x', reflect: true },
-    offsetY: { attribute: 'offset-y', reflect: true },
-    autoFlip: { type: Boolean, attribute: 'auto-flip', reflect: true },
-    secondary: { type: Boolean, reflect: true },
-    zIndex: { type: Number, attribute: 'z-index', reflect: true },
-    clip: { type: Boolean, reflect: true },
-    fixed: { reflect: true },
-    label: { reflect: true },
-    live: { type: Boolean, reflect: true },
-    theme: { reflect: true },
-    density: { reflect: true },
-    selected: { type: Boolean, reflect: true },
-    loading: { type: Boolean, reflect: true },
-    href: { reflect: true },
-    target: { reflect: true },
-    rel: { reflect: true },
-    clickable: { type: Boolean, reflect: true },
-    disabled: { type: Boolean, reflect: true },
-    dismissible: { type: Boolean, reflect: true },
-    dismissed: { type: Boolean, reflect: true },
-    dismissLabel: { attribute: 'dismiss-label', reflect: true },
-    value: { type: Number, reflect: true },
-    max: { type: Number, reflect: true },
-    count: { reflect: false },
-    dot: { type: Boolean, reflect: true },
-    showZero: { type: Boolean, attribute: 'show-zero', reflect: true },
-    format: { reflect: true },
-    locale: { reflect: false },
-    numberingSystem: { attribute: 'numbering-system', reflect: false },
-    currency: { reflect: false },
-    unit: { reflect: false },
-    unitSystem: { attribute: 'unit-system', reflect: false },
-    date: { reflect: false },
-    relativeDate: { type: Boolean, attribute: 'relative-date', reflect: false },
-    calendar: { reflect: false },
-    timeZone: { attribute: 'time-zone', reflect: false },
-    bidi: { reflect: false },
-    isolate: {
-      attribute: 'isolate',
-      converter: {
-        fromAttribute: (value: string | null) =>
-          value !== null && value !== 'false',
-      },
-    },
-    abbreviate: { type: Boolean, reflect: false },
-    pseudoLocale: { attribute: 'pseudo-locale', reflect: false },
-    writingMode: { attribute: 'writing-mode', reflect: false },
-    lineHeight: { type: Number, attribute: 'line-height', reflect: false },
-    messages: { attribute: false },
-    items: { attribute: false },
-    numberFormat: { attribute: false },
-    dateFormat: { attribute: false },
-    collator: { attribute: false },
-    pluralRules: { attribute: false },
-    messageFormat: { attribute: false },
-    animateChanges: { type: Boolean, attribute: 'animate', reflect: true },
-    hideWhenEmpty: {
-      attribute: 'hide-when-empty',
-      converter: {
-        fromAttribute: (value: string | null) =>
-          value !== null && value !== 'false',
-      },
-    },
-    maxChars: { type: Number, attribute: 'max-chars' },
-    suffix: { reflect: false },
-    delta: { reflect: false },
-    fallback: { reflect: false },
-    asyncStatus: { state: true },
-    resolved: { state: true },
-    hideZero: { type: Boolean, attribute: 'hide-zero', reflect: true },
-    clearOn: { attribute: 'clear-on', reflect: true },
-    tooltip: { reflect: true },
-    tooltipDelay: { type: Number, attribute: 'tooltip-delay', reflect: true },
-    aggregate: { reflect: true },
-    column: { reflect: true },
-    persistKey: { attribute: 'persist-key', reflect: true },
-    announced: { state: true },
-    showOnFocus: { type: Boolean, attribute: 'show-on-focus', reflect: true },
-    textAlternative: { attribute: 'text-alternative', reflect: true },
-    announce: { type: Boolean, reflect: true },
-    announceLevel: { attribute: 'announce-level', reflect: true },
-    motion: { reflect: true },
-    touchTargets: { type: Boolean, attribute: 'touch-targets', reflect: true },
-    forcedPreview: {
-      type: Boolean,
-      attribute: 'forced-preview',
-      reflect: true,
-    },
-    changeSummary: { state: true },
-    announcement: { state: true },
-    tooltipOpen: { state: true },
-    slottedText: { state: true },
-    slottedIcon: { state: true },
-    slottedTooltip: { state: true },
-    slottedEmpty: { state: true },
-    renderBudget: { type: Number, attribute: 'render-budget' },
-    maxPoints: { type: Number, attribute: 'max-points', reflect: true },
-    sampling: { reflect: true },
-    paused: { type: Boolean, reflect: true },
-    lazy: { type: Boolean, reflect: true },
-    lazyParts: { type: Boolean, attribute: 'lazy-parts', reflect: true },
-    resizeMode: { attribute: 'resize-mode', reflect: true },
-    minSize: { type: Number, attribute: 'min-size', reflect: true },
-    fixedLocale: { attribute: 'fixed-locale', reflect: true },
-    emptyText: { attribute: 'empty-text' },
-    invalidContent: { attribute: 'invalid-content' },
-    clock: { attribute: false },
-    formatter: { attribute: false },
-    focusReturn: { attribute: false },
-    errorInfo: { state: true },
-    compact: { state: true },
-    partsReady: { state: true },
-    featureStates: { state: true },
-  };
+  
 
   /** Loaded when one of their properties is set; `badge/full` loads all. */
   static override features = defineFeatures({
@@ -370,226 +232,9 @@ export class WarBadge extends BadgeBaseRender {
     badgeStylesModes,
   ];
 
-  declare variant: WarBadgeVariant;
-  declare size: string | number;
-  declare appearance: WarAppearance;
-  declare shape: WarBadgeShape;
-  declare status: WarBadgeStatus | undefined;
-  declare pulse: boolean;
-  declare pulseCount: number;
-  declare ring: boolean;
-  declare ringColor: string | undefined;
-  declare color: string | undefined;
-  declare foreground: string | undefined;
-  declare elevation: number;
-  declare icon: string;
-  declare text: string;
-  declare ribbon: WarBadgeRibbon | undefined;
-  declare ribbonStyle: WarBadgeRibbonStyle;
-  declare placement: WarBadgePlacement | undefined;
-  declare overlap: WarBadgeOverlap;
-  declare standalone: boolean;
-  declare host: WarBadgeHost;
-  declare bordered: boolean;
-  declare inline: boolean;
-  declare offsetX: string | number | undefined;
-  declare offsetY: string | number | undefined;
-  declare autoFlip: boolean;
-  declare secondary: boolean;
-  declare zIndex: number | undefined;
-  declare clip: boolean;
-  declare fixed: WarBadgePlacement | undefined;
-  declare label: string;
-  declare live: boolean;
-  declare theme: WarBadgeTheme | undefined;
-  declare density: WarBadgeDensity | undefined;
-  declare selected: boolean;
-  declare loading: boolean;
-  declare href: string | undefined;
-  declare target: string | undefined;
-  declare rel: string | undefined;
-  declare clickable: boolean;
-  declare disabled: boolean;
-  declare dismissible: boolean;
-  declare dismissed: boolean;
-  declare dismissLabel: string;
-  declare value: number | undefined;
-  declare max: number;
-  declare count: unknown;
-  declare dot: boolean;
-  declare showZero: boolean;
-  declare format: string;
-  declare locale: string | undefined;
-  declare numberingSystem: string;
-  declare currency: string;
-  declare unit: string;
-  declare unitSystem: string;
-  declare date: string | number | undefined;
-  declare relativeDate: boolean;
-  declare calendar: string;
-  declare timeZone: string;
-  declare bidi: WarBadgeBidi;
-  declare isolate: boolean;
-  declare abbreviate: boolean;
-  declare pseudoLocale: WarBadgePseudo;
-  declare writingMode: WarBadgeWritingMode;
-  declare lineHeight: number;
-  declare messages: Record<string, Record<string, unknown>> | undefined;
-  declare numberFormat: Record<string, string | number | boolean> | undefined;
-  declare dateFormat: Record<string, string | number | boolean> | undefined;
-  declare collator: Record<string, string | number | boolean> | undefined;
-  declare pluralRules: Intl.PluralRulesOptions | undefined;
-  declare messageFormat: Message | undefined;
-  /** Property of the `animate` attribute (`Element.animate` is taken by the DOM). */
-  declare animateChanges: boolean;
-  declare hideWhenEmpty: boolean;
-  declare maxChars: number;
-  declare suffix: string | undefined;
-  declare delta: unknown;
-  declare fallback: string;
-  declare private asyncStatus: 'idle' | 'loading' | 'ready' | 'error';
-  declare private resolved: unknown;
-  declare hideZero: boolean;
-  declare clearOn: WarBadgeClearOn;
-  declare tooltip: string;
-  declare tooltipDelay: number;
-  declare aggregate: string | undefined;
-  declare column: string | number | undefined;
-  declare persistKey: string | undefined;
-  declare private announced: string;
-  declare showOnFocus: boolean;
-  declare textAlternative: WarBadgeTextAlternative;
-  declare announce: boolean;
-  declare announceLevel: WarBadgeAnnounceLevel;
-  declare motion: WarBadgeMotion;
-  declare touchTargets: boolean;
-  declare forcedPreview: boolean;
-  /** Summary produced by the last `describeChanges()` call. */
-  declare changeSummary: string;
-  declare private announcement: string;
-  declare private tooltipOpen: boolean;
-  declare private slottedText: string;
-  declare private slottedIcon: boolean;
-  declare private slottedTooltip: boolean;
-  declare private slottedEmpty: boolean;
-  /** Time budget of one render in milliseconds; renders above it are counted. */
-  declare renderBudget: number;
-  /** Counts above this are summarised (see `sampling`); 0 shows every count in full. */
-  declare maxPoints: number;
-  /** How a count above `maxPoints` is summarised: `cap`, `compact` or `round`. */
-  declare sampling: string;
-  /** While true the badge does no rendering work; changes are applied on `resume()`. */
-  declare paused: boolean;
-  /** When true, registered features load on first use; when false they load at once. */
-  declare lazy: boolean;
-  /** Creates the decorative heavy parts (delta, pulse) only once the badge is visible. */
-  declare lazyParts: boolean;
-  /** `none` (default), `observe` (track the container size) or `adapt` (also drop detail when narrow). */
-  declare resizeMode: string;
-  /** Container width in pixels below which `resizeMode="adapt"` drops detail. */
-  declare minSize: number;
-  /** A locale that wins over every other source so output is identical everywhere. */
-  declare fixedLocale: string | undefined;
-  /** Shown when there is no data at all. */
-  declare emptyText: string;
-  /** Shown when the data is invalid (NaN, negative, text). */
-  declare invalidContent: string;
-  /** Replaces the time source and timers of the badge (tests, demos). */
-  declare clock: WarBadgeClock | undefined;
-  /** Optional custom text for a count; a throwing formatter is contained. */
-  declare formatter: ((count: number) => string) | undefined;
-  /** Where focus goes when `destroy()` removes a focused badge. */
-  declare focusReturn: HTMLElement | undefined;
-  declare private errorInfo: WarBadgeErrorState | undefined;
-  declare private compact: boolean;
-  declare private partsReady: boolean;
-  declare private featureStates: Record<string, WarBadgeFeatureState>;
-
   constructor() {
     super();
     const host = getBadgeHost(this);
-    this.variant = 'neutral';
-    this.size = 'md';
-    this.appearance = 'filled';
-    this.shape = 'pill';
-    this.pulse = false;
-    this.pulseCount = DEFAULT_PULSE_COUNT;
-    this.ring = false;
-    this.elevation = 0;
-    this.icon = '';
-    this.text = '';
-    this.ribbonStyle = 'ribbon';
-    this.overlap = 'rectangular';
-    this.standalone = false;
-    this.host = 'interactive';
-    this.bordered = false;
-    this.inline = false;
-    this.autoFlip = false;
-    this.secondary = false;
-    this.clip = false;
-    this.label = '';
-    this.live = false;
-    this.clickable = false;
-    this.disabled = false;
-    this.dismissible = false;
-    this.dismissed = false;
-    this.dismissLabel = 'Dismiss';
-    this.max = DEFAULT_MAX;
-    this.showZero = false;
-    this.dot = false;
-    this.format = 'cap';
-    this.numberingSystem = '';
-    this.currency = '';
-    this.unit = '';
-    this.unitSystem = '';
-    this.relativeDate = false;
-    this.calendar = '';
-    this.timeZone = '';
-    this.bidi = 'auto';
-    this.isolate = true;
-    this.abbreviate = false;
-    this.pseudoLocale = 'off';
-    this.writingMode = 'horizontal-tb';
-    this.lineHeight = 0;
-    this.animateChanges = false;
-    this.hideWhenEmpty = false;
-    this.maxChars = DEFAULT_MAX_CHARS;
-    this.fallback = '\u2013';
-    this.asyncStatus = 'idle';
-    this.hideZero = false;
-    this.clearOn = 'none';
-    this.tooltipDelay = DEFAULT_TOOLTIP_DELAY;
-    this.announced = '';
-    this.tooltip = '';
-    this.showOnFocus = true;
-    this.textAlternative = 'sr';
-    this.announce = false;
-    this.announceLevel = 'concise';
-    this.motion = 'auto';
-    this.touchTargets = false;
-    this.forcedPreview = false;
-    this.changeSummary = '';
-    this.announcement = '';
-    this.tooltipOpen = false;
-    this.slottedText = '';
-    this.slottedIcon = false;
-    this.slottedTooltip = false;
-    this.slottedEmpty = false;
-    this.selected = false;
-    this.loading = false;
-    this.renderBudget = DEFAULT_RENDER_BUDGET_MS;
-    this.maxPoints = 0;
-    this.sampling = 'cap';
-    this.paused = false;
-    this.lazy = true;
-    this.lazyParts = false;
-    this.resizeMode = 'none';
-    this.minSize = 0;
-    this.emptyText = '';
-    this.invalidContent = '';
-    this.compact = false;
-    this.partsReady = false;
-    this.featureStates = {};
     try {
       host.internals = this.attachInternals();
     } catch {

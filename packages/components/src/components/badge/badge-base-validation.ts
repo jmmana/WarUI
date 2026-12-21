@@ -70,6 +70,15 @@ export abstract class BadgeBaseValidation extends BadgeBaseState {
     return text === key ? fallback : text;
   }
   protected override willUpdate(changed: PropertyValues): void {
+    this.validateAppearance(changed);
+    this.validateOffsets(changed);
+    this.validateContent(changed);
+    this.validateLocale(changed);
+    this.validateAnnouncement(changed);
+    getBadgeHost(this).validateInteraction(changed);
+  }
+  /** Validates the variant, shape, size, status, placement and theme properties. */
+  private validateAppearance(changed: PropertyValues): void {
     const host = getBadgeHost(this);
     if (changed.has('variant'))
       host.variant = enumOr(host.variant, WAR_TONES, 'neutral');
@@ -113,6 +122,10 @@ export abstract class BadgeBaseValidation extends BadgeBaseState {
       host.overlap = enumOr(host.overlap, BADGE_OVERLAPS, 'rectangular');
     if (changed.has('host'))
       host.host = enumOr(host.host, BADGE_HOSTS, 'interactive');
+  }
+  /** Validates the offset, z-index, elevation and pulse count properties. */
+  private validateOffsets(changed: PropertyValues): void {
+    const host = getBadgeHost(this);
     for (const name of ['offsetX', 'offsetY'] as const) {
       const value = getBadgeHost(this)[name];
       if (
@@ -139,6 +152,10 @@ export abstract class BadgeBaseValidation extends BadgeBaseState {
       host.pulseCount = Math.round(
         clamp(Number(host.pulseCount), 1, MAX_PULSE_COUNT, DEFAULT_PULSE_COUNT),
       );
+  }
+  /** Validates the text, icon, label and motion properties. */
+  private validateContent(changed: PropertyValues): void {
+    const host = getBadgeHost(this);
     if (changed.has('text') || changed.has('icon') || changed.has('label')) {
       host.text = typeof host.text === 'string' ? host.text : '';
       host.icon = typeof host.icon === 'string' ? host.icon : '';
@@ -146,7 +163,10 @@ export abstract class BadgeBaseValidation extends BadgeBaseState {
     }
     if (changed.has('motion'))
       host.motion = enumOr(host.motion, MOTIONS, 'auto');
-    this.validateLocale(changed);
+  }
+  /** Validates the text alternative, announcement, tooltip and colour properties. */
+  private validateAnnouncement(changed: PropertyValues): void {
+    const host = getBadgeHost(this);
     if (changed.has('textAlternative'))
       host.textAlternative = enumOr(
         host.textAlternative,
@@ -164,7 +184,6 @@ export abstract class BadgeBaseValidation extends BadgeBaseState {
         typeof host.tooltip === 'string' ? host.tooltip.trim() : '';
     if (changed.has('color') && host.color !== undefined && !host.customFill)
       this.warn(`invalid color "${String(host.color)}" ignored.`);
-    host.validateInteraction(changed);
   }
   /** Validates the localisation properties and mirrors `locale` onto `lang`. */
   private validateLocale(changed: PropertyValues): void {

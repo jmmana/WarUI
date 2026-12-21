@@ -94,15 +94,9 @@ export abstract class BadgeBaseAccessibility extends BadgeBaseActions {
       placement: host.placement ?? host.ribbon ?? host.fixed ?? '',
     };
   }
-  /**
-   * Summarises, in words, what changed since the last call (or since the badge
-   * was first rendered), stores it in `changeSummary` and sends it to the
-   * polite live region.
-   */
-  describeChanges(): string {
+  /** Lists what changed between two snapshots: text or count, status, tone and anchor. */
+  private listChanges(before: ChangeSnapshot, now: ChangeSnapshot): string[] {
     const host = getBadgeHost(this);
-    const before = host.baseline ?? this.snapshot();
-    const now = this.snapshot();
     const changes: string[] = [];
     const none = host.t('badgeNone');
     const statusName = (status: string): string =>
@@ -144,6 +138,19 @@ export abstract class BadgeBaseAccessibility extends BadgeBaseActions {
           to: now.placement ? host.cornerText(now.placement) : none,
         }),
       );
+    return changes;
+  }
+
+  /**
+   * Summarises, in words, what changed since the last call (or since the badge
+   * was first rendered), stores it in `changeSummary` and sends it to the
+   * polite live region.
+   */
+  describeChanges(): string {
+    const host = getBadgeHost(this);
+    const before = host.baseline ?? this.snapshot();
+    const now = this.snapshot();
+    const changes = this.listChanges(before, now);
     const listed = changes.slice(0, MAX_LISTED_CHANGES);
     if (changes.length > listed.length)
       listed.push(

@@ -74,16 +74,9 @@ export abstract class BadgeBaseContent extends BadgeBaseLocale {
     if (typeof host.value === 'number' && Number.isNaN(host.value)) return true;
     return host.count != null && isInvalidCount(host.count);
   }
-  private get baseContent(): ContentInfo {
+  /** Content of a badge fed by an async source while it loads or fails; undefined otherwise. */
+  private asyncContent(maxChars: number): ContentInfo | undefined {
     const host = getBadgeHost(this);
-    const maxChars = this.maxCharsValue;
-    const none: ContentInfo = { display: '', full: '', count: undefined };
-    const spokenOf = (n: number): string | undefined => {
-      const spoken = host.measured
-        ? host.measure(n, true)
-        : host.digits(String(n));
-      return spoken !== String(n) ? spoken : undefined;
-    };
     if (host.isAsync) {
       if (host.asyncStatus === 'loading')
         return { display: ELLIPSIS, full: ELLIPSIS, count: undefined };
@@ -96,6 +89,20 @@ export abstract class BadgeBaseContent extends BadgeBaseLocale {
         };
       }
     }
+    return undefined;
+  }
+  private get baseContent(): ContentInfo {
+    const host = getBadgeHost(this);
+    const maxChars = this.maxCharsValue;
+    const none: ContentInfo = { display: '', full: '', count: undefined };
+    const spokenOf = (n: number): string | undefined => {
+      const spoken = host.measured
+        ? host.measure(n, true)
+        : host.digits(String(n));
+      return spoken !== String(n) ? spoken : undefined;
+    };
+    const asyncInfo = this.asyncContent(maxChars);
+    if (asyncInfo) return asyncInfo;
     if (host.value != null && !host.isAsync) {
       const n = host.value;
       const shown = host.overflow

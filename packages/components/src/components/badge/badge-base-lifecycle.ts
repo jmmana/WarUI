@@ -15,6 +15,20 @@ export abstract class BadgeBaseLifecycle extends BadgeBaseValidation {
   /** Validates the interaction and integration attributes (links, counter, tooltip, column, persistence). */
   private validateInteraction(changed: PropertyValues): void {
     const host = getBadgeHost(this);
+    this.validateControls(changed);
+    this.validateValue(changed);
+    this.restoreSeen(changed);
+    if (
+      (changed.has('value') || changed.has('max') || changed.has('live')) &&
+      host.live &&
+      host.counterText !== undefined
+    )
+      host.scheduleAnnounce(!this.hasUpdated);
+    host.syncContent();
+  }
+  /** Validates the link, counter-clearing, tooltip, dismiss, column and text properties. */
+  private validateControls(changed: PropertyValues): void {
+    const host = getBadgeHost(this);
     if (
       changed.has('href') &&
       host.href != null &&
@@ -47,6 +61,10 @@ export abstract class BadgeBaseLifecycle extends BadgeBaseValidation {
     }
     if (changed.has('text') && typeof host.text !== 'string')
       host.text = typeof host.text === 'number' ? String(host.text) : '';
+  }
+  /** Validates the async source, maximum and value, and tracks overflow. */
+  private validateValue(changed: PropertyValues): void {
+    const host = getBadgeHost(this);
     if (changed.has('value')) {
       if (isAsyncSource(host.value)) {
         host.asyncSource = host.value;
@@ -78,6 +96,10 @@ export abstract class BadgeBaseLifecycle extends BadgeBaseValidation {
         host.pendingOverflow = undefined;
       }
     }
+  }
+  /** Subtracts the persisted seen total from the value when the persist key changes. */
+  private restoreSeen(changed: PropertyValues): void {
+    const host = getBadgeHost(this);
     if (changed.has('persistKey')) {
       host.seen = readSeen(host.persistKey);
       if (host.seen > 0 && host.value != null) {
@@ -94,13 +116,6 @@ export abstract class BadgeBaseLifecycle extends BadgeBaseValidation {
         }
       }
     }
-    if (
-      (changed.has('value') || changed.has('max') || changed.has('live')) &&
-      host.live &&
-      host.counterText !== undefined
-    )
-      host.scheduleAnnounce(!this.hasUpdated);
-    host.syncContent();
   }
   override connectedCallback(): void {
     const host = getBadgeHost(this);

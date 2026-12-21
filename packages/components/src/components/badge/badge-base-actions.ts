@@ -241,6 +241,11 @@ export abstract class BadgeBaseActions extends BadgeBaseContent {
         host.column != null ? String(host.column) : undefined,
       );
     this.toggleAttribute('data-empty', host.hideZero && host.value === 0);
+    this.reportDescription(changed);
+  }
+  /** Warns about a nameless badge, hides a stale tooltip and announces a changed description. */
+  private reportDescription(changed: PropertyValues): void {
+    const host = getBadgeHost(this);
     if (
       (changed.has('label') ||
         changed.has('text') ||

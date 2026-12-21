@@ -181,7 +181,7 @@ export abstract class BadgeBaseHandlers extends BadgeBaseAccessibility {
     const host = getBadgeHost(this);
     applyUpdateData(
       this,
-      getBadgeClass(this).properties as Record<string, { state?: boolean }>,
+      Object.fromEntries(getBadgeClass(this).elementProperties) as Record<string, { state?: boolean }>,
       changes,
       (message) => host.warn(message),
     );
