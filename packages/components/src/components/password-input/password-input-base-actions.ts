@@ -77,7 +77,7 @@ export abstract class PasswordInputBaseActions extends PasswordInputBaseRules {
 
   /**
    * Emits the action event for a built-in control.
-   * @exception sync-public-contract: called only by the public clear() and generate(), which are synchronous.
+   * @exception sync-public-contract: called by the public clear() and generate(), which are synchronous, and by the paste handler.
    */
   private action(action: string): void {
     this.emit('action', { action });

@@ -6,7 +6,7 @@ import { PasswordInputBaseForm } from './password-input-base-form.js';
 export abstract class PasswordInputBaseEditing extends PasswordInputBaseForm {
   /**
    * Changes the visibility and announces it.
-   * @exception sync-public-contract: called only by the public show() and hide(), which are synchronous.
+   * @exception sync-public-contract: called by the public show(), hide(), clear() and generate(), which are synchronous; also by the key, toggle and hold handlers, formSubmitted, pageHidden and the template.
    */
   private setVisibility(visible: boolean): void {
     const host = getPasswordInputHost(this);

@@ -82,7 +82,7 @@ export function classCheck(
 
 /**
  * Tests the password against the common list.
- * @exception sync-public-contract: called only by the public getter WarPasswordInput.rules, which is synchronous.
+ * @exception default-path: the public getter rules and estimatePassword run it while the default mount renders.
  */
 export function isCommon(
   value: string,
@@ -98,7 +98,7 @@ export function isCommon(
 
 /**
  * Tests the password for repeated characters.
- * @exception sync-public-contract: called only by the public getter WarPasswordInput.rules, which is synchronous.
+ * @exception default-path: the public getter rules and estimatePassword run it while the default mount renders.
  */
 export function hasRepeat(value: string): boolean {
   return /(.)\1{2}|(.{2,8})\2{2}/su.test(value.slice(0, analysed));
@@ -106,7 +106,7 @@ export function hasRepeat(value: string): boolean {
 
 /**
  * Tests the password for character sequences.
- * @exception sync-public-contract: called only by the public getter WarPasswordInput.rules, which is synchronous.
+ * @exception default-path: the public getter rules and estimatePassword run it while the default mount renders.
  */
 export function hasSequence(value: string): boolean {
   const text = value.slice(0, analysed).toLowerCase();
