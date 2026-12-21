@@ -30,7 +30,6 @@ export abstract class WarStackBaseRender extends WarStackBaseLayout {
       .join(' ');
     const { role, label } = this.getAccessibility();
     const styles = this.buildBaseStyles(axis, gaps, wrapping);
-    const orientation = horizontal ? 'v' : 'h';
     return html`<div
       part="container"
       class=${this.containerClasses()}
@@ -50,7 +49,7 @@ export abstract class WarStackBaseRender extends WarStackBaseLayout {
         lang=${this.locale?.trim() || nothing}
       >
         <slot @slotchange=${() => host.refreshItems()}></slot>
-        ${this.renderDividers(orientation)}
+        ${this.renderDividers(horizontal ? 'v' : 'h')}
       </div>
       <div part="footer" class="footer" ?hidden=${!host.hasSlotted('footer')}>
         <slot name="footer" @slotchange=${() => host.refreshItems()}></slot>

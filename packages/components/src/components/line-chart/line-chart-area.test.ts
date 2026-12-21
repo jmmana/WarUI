@@ -6,8 +6,8 @@ import {
   areaPath,
   bandEdges,
   lineChartDecimate,
-  signedPolygons,
-} from './line-chart-area.js';
+  getSignedPolygons,
+} from './features/line-chart-area.js';
 
 const rows = [
   { m: 'a', v: 10, w: 20, lo: 5, hi: 15, sd: 2 },
@@ -170,7 +170,7 @@ describe('areas and bands (A04)', () => {
       { x: 0, y: 10 },
       { x: 10, y: 10 },
     ];
-    const p = signedPolygons(a, b);
+    const p = getSignedPolygons(a, b);
     expect(p.above).not.toBe('');
     expect(p.below).not.toBe('');
     expect(p.above).toContain('5 10');
