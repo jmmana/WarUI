@@ -113,6 +113,7 @@ export function clearWarIconCache(setName?: string): void {
   }
 }
 
+/** Resolves an icon from the default, font, sprite or async set. */
 function lookup(setName: string, name: string): Looked | Promise<Looked> {
   if (setName === DEFAULT_ICON_SET) {
     const markup = defaults.get(name);
@@ -136,6 +137,15 @@ function lookup(setName: string, name: string): Looked | Promise<Looked> {
       ? undefined
       : { kind: 'sprite', href: set.href, id: name };
   }
+  return lookupAsync(setName, name, set);
+}
+
+/** Resolves an icon from an async SVG set, using the cache, the pending map and a timeout. */
+function lookupAsync(
+  setName: string,
+  name: string,
+  set: WarSvgIconSet,
+): Looked | Promise<Looked> {
   const key = `${setName}\0${name}`;
   const hit = cache.get(key);
   if (hit && Date.now() < hit.expires) {
