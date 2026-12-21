@@ -4,71 +4,78 @@ import { t as n } from "./warui-radar-math.mjs";
 // packages/components/dist/components/radar-chart/features/zoomcontrols.js
 function r(r) {
 	if (!r.zoomControls) return t;
-	let i = r.text, [a, o] = r.plot, { zoom: s, pan: c } = n(r.zoom, r.pan, a, o), l = 64 / (a || 1), u = {
-		x: (a * (s - 1) / 2 - c[0]) / s,
-		y: (o * (s - 1) / 2 - c[1]) / s,
-		width: a / s,
-		height: o / s
-	};
+	let o = r.text, [s, c] = r.plot, { zoom: l, pan: u } = n(r.zoom, r.pan, s, c), d = i(s, c, l, u);
 	return e`<div
     class="zoom"
     part="zoom-controls"
     role="group"
-    aria-label=${i.zoomIn + " / " + i.zoomOut}
+    aria-label=${o.zoomIn + " / " + o.zoomOut}
   >
     <button
       type="button"
       data-action="zoom-in"
       @click=${() => r.zoomTo(r.zoom * 1.5)}
     >
-      ${i.zoomIn}
+      ${o.zoomIn}
     </button>
     <button
       type="button"
       data-action="zoom-out"
-      ?disabled=${s === 1}
+      ?disabled=${l === 1}
       @click=${() => r.zoomTo(r.zoom / 1.5)}
     >
-      ${i.zoomOut}
+      ${o.zoomOut}
     </button>
     <button
       type="button"
       data-action="zoom-reset"
-      ?disabled=${s === 1}
+      ?disabled=${l === 1}
       @click=${() => r.resetView()}
     >
-      ${i.resetView}
+      ${o.resetView}
     </button>
-    <svg
-      part="overview"
-      role="img"
-      aria-label=${i.overview}
-      width=${64}
-      height=${Math.round(o * l)}
-      viewBox="0 0 ${a} ${o}"
-    >
-      <rect
-        width=${a}
-        height=${o}
-        fill="none"
-        stroke="currentColor"
-        opacity="0.4"
-      ></rect>
-      <rect
-        part="overview-window"
-        x=${u.x}
-        y=${u.y}
-        width=${u.width}
-        height=${u.height}
-        fill="currentColor"
-        fill-opacity="0.2"
-        stroke="currentColor"
-        stroke-width="4"
-      ></rect>
-    </svg>
+    ${a(o, s, c, d)}
     <output aria-live="polite"
-      >${s === 1 ? "" : `${Math.round(s * 100)}%`}</output
+      >${l === 1 ? "" : `${Math.round(l * 100)}%`}</output
     >
   </div>`;
+}
+function i(e, t, n, r) {
+	return {
+		x: (e * (n - 1) / 2 - r[0]) / n,
+		y: (t * (n - 1) / 2 - r[1]) / n,
+		width: e / n,
+		height: t / n
+	};
+}
+function a(t, n, r, i) {
+	let a = 64 / (n || 1);
+	return e`<svg
+    part="overview"
+    role="img"
+    aria-label=${t.overview}
+    width=${64}
+    height=${Math.round(r * a)}
+    viewBox="0 0 ${n} ${r}"
+  >
+    <rect
+      width=${n}
+      height=${r}
+      fill="none"
+      stroke="currentColor"
+      opacity="0.4"
+    ></rect>
+    <rect
+      part="overview-window"
+      x=${i.x}
+      y=${i.y}
+      width=${i.width}
+      height=${i.height}
+      fill="currentColor"
+      fill-opacity="0.2"
+      stroke="currentColor"
+      stroke-width="4"
+    ></rect>
+  </svg>`;
 }
 export { r as render };

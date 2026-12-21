@@ -118,7 +118,7 @@ function S(e, t) {
 	let n = 0;
 	return t.numFmt && (y(t.numFmt) ? t.numFmt !== "General" && (e.fmts.has(t.numFmt) || e.fmts.set(t.numFmt, 164 + e.fmts.size), n = e.fmts.get(t.numFmt)) : e.warnings.push(`invalid number format "${t.numFmt}", using General`)), n;
 }
-function C(e, t) {
+function ee(e, t) {
 	let n = JSON.stringify([
 		t.bold,
 		t.italic,
@@ -126,7 +126,7 @@ function C(e, t) {
 	]), r = e.fontKey.get(n);
 	return r === void 0 && (r = e.fonts.length, e.fontKey.set(n, r), e.fonts.push(`<font>${t.bold ? "<b/>" : ""}${t.italic ? "<i/>" : ""}<sz val="11"/>${t.fontColor ? `<color rgb="${m(t.fontColor)}"/>` : ""}<name val="Calibri"/></font>`)), r;
 }
-function w(e, t) {
+function te(e, t) {
 	let n = 0;
 	if (t.fill) {
 		let r = e.fillKey.get(t.fill);
@@ -134,30 +134,30 @@ function w(e, t) {
 	}
 	return n;
 }
-function T(e) {
+function ne(e) {
 	return e.indent || e.align || e.wrap ? `<alignment${e.align ? ` horizontal="${e.align}"` : e.indent ? " horizontal=\"left\"" : ""}${e.indent ? ` indent="${e.indent}"` : ""}${e.wrap ? " wrapText=\"1\"" : ""}/>` : "";
 }
-function E(e, t) {
+function C(e, t) {
 	if (!t) return 0;
 	let n = {};
 	for (let e of Object.keys(t).sort()) t[e] !== void 0 && (n[e] = t[e]);
 	let r = JSON.stringify(n), i = e.xfKey.get(r);
 	if (i !== void 0) return i;
-	let a = S(e, n), o = C(e, n), s = w(e, n), c = T(n), l = e.xfs.length;
+	let a = S(e, n), o = ee(e, n), s = te(e, n), c = ne(n), l = e.xfs.length;
 	return e.xfs.push(`<xf numFmtId="${a}" fontId="${o}" fillId="${s}" borderId="0"${a ? " applyNumberFormat=\"1\"" : ""}${o ? " applyFont=\"1\"" : ""}${s ? " applyFill=\"1\"" : ""}${c ? " applyAlignment=\"1\">" + c + "</xf>" : "/>"}`), e.xfKey.set(r, l), l;
 }
-function ee(e, t) {
+function w(e, t) {
 	return e && t ? {
 		...e,
 		...t
 	} : t ?? e;
 }
-function D(e, t, n) {
+function T(e, t, n) {
 	let { fmts: r, fonts: i, fills: a, xfs: o } = e;
 	return `${t}<styleSheet xmlns="${n}">${r.size ? `<numFmts count="${r.size}">${[...r].map(([e, t]) => `<numFmt numFmtId="${t}" formatCode="${m(e)}"/>`).join("")}</numFmts>` : ""}<fonts count="${i.length}">${i.join("")}</fonts><fills count="${a.length}">${a.join("")}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${o.length}">${o.join("")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 }
 // packages/components/dist/components/tree-grid/tree-xlsx.js
-function te(e, t, n, r) {
+function E(e, t, n, r) {
 	let a = n ? ` s="${n}"` : "", o = e.v;
 	if (e.t === "f") {
 		let n = typeof e.cached == "number" && Number.isFinite(e.cached) ? `<v>${e.cached}</v>` : "";
@@ -175,10 +175,10 @@ function te(e, t, n, r) {
 	let s = h(i(o));
 	return s.length > 32767 && (r.push(`cell ${t} truncated to ${p} characters`), s = s.slice(0, p)), `<c r="${t}"${a} t="inlineStr"><is><t xml:space="preserve">${m(s)}</t></is></c>`;
 }
-function ne(e, t, n, r) {
+function D(e, t, n, r) {
 	let i = [];
 	n.cells.forEach((e, a) => {
-		let o = te(e, _(a) + String(r + 1), E(t, ee(n.style, e.style)), t.warnings);
+		let o = E(e, _(a) + String(r + 1), C(t, w(n.style, e.style)), t.warnings);
 		o !== void 0 && i.push(o);
 	});
 	let a = e.outline ? Math.min(7, n.outline ?? 0) : 0;
@@ -187,17 +187,17 @@ function ne(e, t, n, r) {
 		xml: `<row r="${r + 1}"${a ? ` outlineLevel="${a}"` : ""}${n.hidden ? " hidden=\"1\"" : ""}${n.collapsed ? " collapsed=\"1\"" : ""}>${i.join("")}</row>`
 	};
 }
-function re(e, t, n, r) {
+function O(e, t, n, r) {
 	let i = [], a = 0;
 	e.rows.forEach((n, r) => {
-		let o = ne(e, t, n, r);
+		let o = D(e, t, n, r);
 		a = Math.max(a, o.outline), i.push(o.xml);
 	});
 	let o = e.widths?.length ? `<cols>${e.widths.map((e, t) => `<col min="${t + 1}" max="${t + 1}" width="${e}" customWidth="1"/>`).join("")}</cols>` : "", s = e.freezeHeader ? "<sheetViews><sheetView workbookViewId=\"0\"><pane ySplit=\"1\" topLeftCell=\"A2\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews>" : "<sheetViews><sheetView workbookViewId=\"0\"/></sheetViews>";
 	return `${n}<worksheet xmlns="${r}"><sheetPr><outlinePr summaryBelow="${e.summaryBelow === !1 ? 0 : 1}" summaryRight="1"/></sheetPr>${a ? `<sheetFormatPr defaultRowHeight="15" outlineLevelRow="${a}"/>` : ""}${s}${o}<sheetData>${i.join("")}</sheetData></worksheet>`;
 }
-function O(e) {
-	let t = [], n = x(t), r = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n", i = "http://schemas.openxmlformats.org/spreadsheetml/2006/main", a = re(e, n, r, i), o = D(n, r, i), s = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+function k(e) {
+	let t = [], n = x(t), r = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n", i = "http://schemas.openxmlformats.org/spreadsheetml/2006/main", a = O(e, n, r, i), o = T(n, r, i), s = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 	return {
 		bytes: u({
 			"[Content_Types].xml": `${r}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
@@ -212,15 +212,15 @@ function O(e) {
 	};
 }
 // packages/components/dist/components/tree-grid/features/exporting/export-constants.js
-var k = {
+var A = {
 	csv: "text/csv;charset=utf-8",
 	json: "application/json",
 	txt: "text/plain;charset=utf-8",
 	xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 	pdf: "application/pdf"
-}, A = () => new Promise((e) => setTimeout(e, 0));
+}, re = () => new Promise((e) => setTimeout(e, 0));
 // packages/components/dist/components/tree-grid/features/exporting/export-json-items.js
-function j(e, t, n, r) {
+function ie(e, t, n, r) {
 	let i = t.childrenKey ?? "children", a = n.cols.map((e) => e.field);
 	a.includes(i) && r.push(`column "${i}" collides with the children key; the children win`);
 	let o = (e) => typeof e == "bigint" ? (r.push("BigInt value converted to a string"), e.toString()) : e;
@@ -235,7 +235,7 @@ function j(e, t, n, r) {
 		}), c;
 	});
 }
-function ie(e, t, n) {
+function ae(e, t, n) {
 	let r = e.childrenKey ?? "children", i = new Map(t.rows.map((e, t) => [e.id, n[t]])), a = [];
 	if (t.rows.forEach((e, t) => {
 		let o = n[t], s = e.parentId ? i.get(e.parentId) : void 0;
@@ -244,7 +244,7 @@ function ie(e, t, n) {
 	return a;
 }
 // packages/components/dist/components/tree-grid/features/exporting/export-aggregates.js
-var M = (e, t) => {
+var j = (e, t) => {
 	if (e === "count") return t.length;
 	if (t.length) {
 		if (e === "sum") return t.reduce((e, t) => e + t, 0);
@@ -252,14 +252,14 @@ var M = (e, t) => {
 		if (e === "min") return Math.min(...t);
 		if (e === "max") return Math.max(...t);
 	}
-}, N = {
+}, M = {
 	avg: 1,
 	count: 2,
 	max: 4,
 	min: 5,
 	sum: 9
 };
-function ae(e, t, n, r, i, a, o) {
+function N(e, t, n, r, i, a, o) {
 	let s = r.exportAggregates ?? "none", c = n.map((e, t) => ({
 		c: e,
 		i: t
@@ -287,8 +287,8 @@ var P = (e) => typeof e.def.aggregate == "string" ? e.def.aggregate : void 0;
 function F(e, t, n) {
 	let i = t.def.aggregate, a = n.map((t) => e.getNodeById(t).row), o = a.map((e) => t.def.valueGetter ? t.def.valueGetter(e) : r(e, t.field)).filter((e) => typeof e == "number" && Number.isFinite(e));
 	if (typeof i == "function") return i(a);
-	if (typeof i == "string") return M(i, o);
-	if (Array.isArray(i)) return M(String(i[0]), o);
+	if (typeof i == "string") return j(i, o);
+	if (Array.isArray(i)) return j(String(i[0]), o);
 }
 function I(e, t) {
 	let n = [];
@@ -296,7 +296,7 @@ function I(e, t) {
 		e.index.has(t.id) && !t.children.some((t) => e.index.has(t.id)) && n.push(t.id);
 	}), n;
 }
-var L = (e, t) => String.fromCharCode(65 + e + t), R = (e, t, n, r) => `SUBTOTAL(${N[e]},${t}${n}:${t}${r})`;
+var L = (e, t) => String.fromCharCode(65 + e + t), R = (e, t, n, r) => `SUBTOTAL(${M[e]},${t}${n}:${t}${r})`;
 function z(e, t) {
 	let n = /* @__PURE__ */ new Map();
 	if (!e.aggCols.length) return n;
@@ -304,7 +304,7 @@ function z(e, t) {
 	return e.rows.forEach((o, s) => {
 		if (e.lastDesc(s) > s) for (let { c, i: l } of e.aggCols) {
 			let u = r.getAggregateValue(o.id, c.field) ?? F(r, c, I(e, s)), d = P(c), f = { value: u };
-			i && d && N[d] ? f.formula = R(d, L(e.leadCount, l), s + a + 1, e.lastDesc(s) + a) : i && !d && t(`aggregate of "${c.field}" has no formula form; value used`), n.set(`${s}:${l}`, f);
+			i && d && M[d] ? f.formula = R(d, L(e.leadCount, l), s + a + 1, e.lastDesc(s) + a) : i && !d && t(`aggregate of "${c.field}" has no formula form; value used`), n.set(`${s}:${l}`, f);
 		}
 	}), n;
 }
@@ -316,7 +316,7 @@ function V(e, t, n) {
 	let r = e.aggCols.find((e) => e.c === t);
 	if (!r) return;
 	let { rows: i, lastDesc: a, rowOff: o } = e, s = i.map((e, t) => t).filter((e) => a(e) === e).map((e) => i[e].id), c = P(t), l = L(e.leadCount, r.i);
-	return e.formulas && c && N[c] ? {
+	return e.formulas && c && M[c] ? {
 		value: F(e.grid, t, s),
 		formula: R(c, l, o, i.length + n + o - 1)
 	} : { value: F(e.grid, t, s) };
@@ -374,7 +374,7 @@ function K(e, t) {
 			let l = r.get(`${t}:${c}`);
 			if (!l) continue;
 			let u = P(i), d = L(n.leadCount, c);
-			o.set(`${e}:${c}`, n.formulas && u && N[u] ? {
+			o.set(`${e}:${c}`, n.formulas && u && M[u] ? {
 				value: l.value,
 				formula: R(u, d, a + n.rowOff + 1, s + n.rowOff)
 			} : { value: l.value });
@@ -460,55 +460,82 @@ var oe = class extends t {
 		for (let n = 0; n < a.length; n++) {
 			r() && J("cancelled", "export cancelled"), this.state.epoch !== l && J("destroyed", "the grid was removed");
 			let p = a[n], m = o.map((n) => this.readCell(n, p, e, t, c));
-			f.set(p.id, this.cellText(m[s])), d.push(m), (n + 1) % u === 0 && (i(n + 1, a.length), await A());
+			f.set(p.id, this.cellText(m[s])), d.push(m), (n + 1) % u === 0 && (i(n + 1, a.length), await re());
 		}
 		return i(a.length, a.length), {
 			values: d,
 			labels: f
 		};
 	}
-}, se = class extends oe {
+};
+// packages/components/dist/components/tree-grid/features/exporting/export-build.js
+function se(e) {
+	return (t) => {
+		e.push(t), s("war-tree-grid", t, !0);
+	};
+}
+function ce(e, t) {
+	return {
+		sanitize: e.sanitizeFormulas !== !1 && (t === "csv" || t === "txt"),
+		prefix: e.sanitizePrefix ?? "'",
+		exempt: new Set(e.sanitizeExemptColumns ?? [])
+	};
+}
+function le(e, t) {
+	let { ctx: n, cols: r, o: i, format: a, values: o, labels: s, treeIdx: c, rows: l } = e, u = z(n, t), d = B(n, i, a, t);
+	return {
+		parentAgg: u,
+		total: H(n, r, i, d),
+		out: d ? q({
+			ctx: n,
+			cols: r,
+			o: i,
+			values: o,
+			labels: s,
+			treeIdx: c,
+			parentAgg: u
+		}) : {
+			rows: l,
+			values: o,
+			agg: u,
+			lastDesc: n.lastDesc
+		}
+	};
+}
+var ue = class extends oe {
 	async build(e, t, n, r, i) {
-		let a = (e) => {
-			i.push(e), s("war-tree-grid", e, !0);
-		}, o = this.prepareExport(e, t, a), { rows: c, cols: l, modes: u, treeIdx: d, raw: f } = o, p = e !== "json", m = t.sanitizeFormulas !== !1 && (e === "csv" || e === "txt"), h = new Set(e === "json" && t.includeRowMeta ? this.grid.getSelectedKeys({ includeHidden: !0 }) : []), { values: g, labels: _ } = await this.collectValues(e, t, o, n, r), v = (e) => _.get(e) ?? e, y = U(_, t.pathSeparator ?? "/"), { lead: b, leadVals: x } = p ? W(u, t, y) : {
+		let a = se(i), o = this.prepareExport(e, t, a), { rows: s, cols: c, modes: l, treeIdx: u, raw: d } = o, f = e !== "json", p = new Set(e === "json" && t.includeRowMeta ? this.grid.getSelectedKeys({ includeHidden: !0 }) : []), { values: m, labels: h } = await this.collectValues(e, t, o, n, r), g = (e) => h.get(e) ?? e, _ = U(h, t.pathSeparator ?? "/"), { lead: v, leadVals: y } = f ? W(l, t, _) : {
 			lead: [],
 			leadVals: []
-		}, S = ae(this.grid, c, l, t, e, b.length, a), C = z(S, a), w = B(S, t, e, a), T = H(S, l, t, w), E = w ? q({
-			ctx: S,
-			cols: l,
+		}, b = N(this.grid, s, c, t, e, v.length, a), { total: x, out: S } = le({
+			ctx: b,
+			cols: c,
 			o: t,
-			values: g,
-			labels: _,
-			treeIdx: d,
-			parentAgg: C
-		}) : {
-			rows: c,
-			values: g,
-			agg: C,
-			lastDesc: S.lastDesc
-		};
+			format: e,
+			values: m,
+			labels: h,
+			treeIdx: u,
+			rows: s
+		}, a);
 		return {
-			rows: E.rows,
-			cols: l,
-			values: E.values,
-			headers: [...b, ...l.map((e) => e.header)],
-			lead: b,
-			leadVals: x,
-			indent: p && u.includes("indent"),
+			rows: S.rows,
+			cols: c,
+			values: S.values,
+			headers: [...v, ...c.map((e) => e.header)],
+			lead: v,
+			leadVals: y,
+			indent: f && l.includes("indent"),
 			indentStr: t.indentString ?? "  ",
-			treeIdx: d,
-			parentAgg: E.agg,
-			total: T,
-			formulas: S.formulas,
-			sanitize: m,
-			prefix: t.sanitizePrefix ?? "'",
-			exempt: new Set(t.sanitizeExemptColumns ?? []),
-			selected: h,
-			labelOf: v,
-			pathOf: y,
-			raw: f,
-			lastDesc: E.lastDesc
+			treeIdx: u,
+			parentAgg: S.agg,
+			total: x,
+			formulas: b.formulas,
+			...ce(t, e),
+			selected: p,
+			labelOf: g,
+			pathOf: _,
+			raw: d,
+			lastDesc: S.lastDesc
 		};
 	}
 };
@@ -529,7 +556,7 @@ function Y(e) {
 				text: JSON.stringify(e.data, null, e.indent)
 			};
 			case "xlsx": {
-				let t = O(e.sheet);
+				let t = k(e.sheet);
 				return {
 					id: e.id,
 					ok: !0,
@@ -553,7 +580,7 @@ X.WorkerGlobalScope !== void 0 && (X.onmessage = (e) => {
 	X.postMessage(t, t.ok && t.kind === "xlsx" ? [t.bytes.buffer] : []);
 });
 // packages/components/dist/components/tree-grid/features/exporting/export-worker-run.js
-function ce(t, n) {
+function de(t, n) {
 	return (r) => {
 		r && n.push(r);
 		let i = Y(t);
@@ -564,10 +591,10 @@ function ce(t, n) {
 		};
 	};
 }
-function le(e, t) {
+function fe(e, t) {
 	return e.exportWorkerFactory?.() ?? new t(new URL("../tree-io-worker.js", "" + import.meta.url), { type: "module" });
 }
-function ue(t, n, r, i, a) {
+function pe(t, n, r, i, a) {
 	let { resolve: o, reject: s } = a, c = (e) => {
 		t.terminate(), s(e instanceof Error ? e : Error(String(e)));
 	}, l = () => c(new e("cancelled", "export cancelled"));
@@ -590,7 +617,7 @@ function ue(t, n, r, i, a) {
 	}, r.signal?.aborted ? l() : t.postMessage(n);
 }
 // packages/components/dist/components/tree-grid/features/exporting/export-worker.js
-var de = class extends se {
+var me = class extends ue {
 	wantsWorker(e, t) {
 		return e.exportInWorker === !0 || e.exportInWorker === "auto" && t >= (e.workerThreshold ?? 5e4);
 	}
@@ -599,16 +626,16 @@ var de = class extends se {
 		let r = ++this.workerSeq, i = {
 			...e,
 			id: r
-		}, a = ce(i, n), o = globalThis.Worker;
+		}, a = de(i, n), o = globalThis.Worker;
 		return !t.exportWorkerFactory && !o ? Promise.resolve(a("worker unavailable; exported on the main thread")) : new Promise((e, n) => {
 			let r;
 			try {
-				r = le(t, o);
+				r = fe(t, o);
 			} catch {
 				e(a("worker blocked (CSP?); exported on the main thread"));
 				return;
 			}
-			ue(r, i, t, a, {
+			pe(r, i, t, a, {
 				resolve: e,
 				reject: n
 			});
@@ -641,7 +668,7 @@ var de = class extends se {
 	}
 };
 // packages/components/dist/components/tree-grid/features/exporting/export-render-text.js
-function fe(e, t, n, r) {
+function he(e, t, n, r) {
 	let i = e.includeHeader !== !1;
 	return {
 		version: 1,
@@ -672,7 +699,7 @@ function fe(e, t, n, r) {
 		}
 	};
 }
-var pe = class extends de {
+var ge = class extends me {
 	isFormulaTarget(e) {
 		return typeof e == "string" && n(e);
 	}
@@ -729,7 +756,7 @@ var pe = class extends de {
 		let i = this.state.adapters.get(t);
 		if (!i) throw new e("adapter-missing", `no export adapter registered for "${t}"`);
 		if (i.modelVersion !== void 0 && i.modelVersion !== 1) throw new e("adapter-version", `adapter expects model version ${i.modelVersion}`);
-		let a = fe(n, r, this.matrix(n, r), (e) => this.cellText(e));
+		let a = he(n, r, this.matrix(n, r), (e) => this.cellText(e));
 		try {
 			return {
 				data: await i.render(a, a.options),
@@ -739,9 +766,9 @@ var pe = class extends de {
 			throw new e("adapter-error", String(t?.message ?? t));
 		}
 	}
-}, me = class extends pe {
+}, _e = class extends ge {
 	async renderJson(t, n, r) {
-		let i = j(this.grid, t, n, r), a = t.jsonShape === "flat" ? i : ie(t, n, i), o, s = !1;
+		let i = ie(this.grid, t, n, r), a = t.jsonShape === "flat" ? i : ae(t, n, i), o, s = !1;
 		try {
 			if (this.wantsWorker(t, n.rows.length)) {
 				let e = await this.runInWorker({
@@ -762,21 +789,21 @@ var pe = class extends de {
 	}
 };
 // packages/components/dist/components/tree-grid/features/exporting/export-xlsx-rows.js
-function he(e, t) {
+function ve(e, t) {
 	return { cells: t.headers.map((t) => ({
 		v: t,
 		t: "s",
 		style: e.excelHeaderStyle ?? { bold: !0 }
 	})) };
 }
-function ge(e, t, n, r) {
+function Z(e, t, n, r) {
 	let i, a = e.def.excelType;
 	return t instanceof Date ? (i = "d", r.numFmt ??= n.excelDateFormat ?? "yyyy-mm-dd") : i = typeof t == "number" ? Number.isFinite(t) ? "n" : "s" : typeof t == "boolean" ? "b" : "s", a === "string" && (i = "s"), a === "number" && typeof t == "string" && t.trim() !== "" && !Number.isNaN(Number(t)) && (i = "n", t = Number(t)), typeof t == "number" && !Number.isFinite(t) && (t = null), {
 		t: i,
 		v: t
 	};
 }
-function _e(e, t, n, r, i, a) {
+function ye(e, t, n, r, i, a) {
 	let { t: o, v: s } = r, c = e.parentAgg.get(`${t}:${n}`);
 	return c?.formula ? {
 		v: c.formula,
@@ -793,21 +820,21 @@ function _e(e, t, n, r, i, a) {
 		style: i
 	};
 }
-function ve(e, t, n, r, a, o, s) {
+function be(e, t, n, r, a, o, s) {
 	let c = t.cols[a], l = {};
 	c.def.excelNumberFormat && (l.numFmt = c.def.excelNumberFormat);
-	let u = _e(t, r, a, ge(c, t.values[r][a], e, l), l, s);
+	let u = ye(t, r, a, Z(c, t.values[r][a], e, l), l, s);
 	a === t.treeIdx && e.excelIndentTreeColumn ? l.indent = n.level : a === t.treeIdx && t.indent && !e.excelIndentTreeColumn && (u.v = typeof u.v == "string" ? t.indentStr.repeat(n.level) + u.v : u.v), Object.keys(l).length || delete u.style;
 	let d = i(u.v).length;
 	return o[t.lead.length + a] = Math.max(o[t.lead.length + a] ?? 0, d), u;
 }
-function ye(e, t, n, r, i, a) {
+function xe(e, t, n, r, i, a) {
 	if (i.outline = Math.min(n.level, Math.min(7, e.excelMaxOutlineLevel ?? 7)), !e.excelOutlineMirrorCollapse) return;
 	let o = !1;
 	for (let e = n.node.parent; e; e = e.parent) t.rows.some((t) => t.id === e.id) && !a.get(e.id) && (o = !0);
 	i.hidden = o, t.lastDesc(r) > r && !a.get(n.id) && (i.collapsed = !0);
 }
-function Z(e, t, n, r, i) {
+function Se(e, t, n, r, i) {
 	let { widths: a } = i, o = t.leadVals.map((e, t) => {
 		let r = e(n);
 		return a[t] = Math.max(a[t] ?? 0, String(r).length), {
@@ -815,14 +842,14 @@ function Z(e, t, n, r, i) {
 			t: typeof r == "number" ? "n" : "s"
 		};
 	});
-	t.values[r].forEach((s, c) => o.push(ve(e, t, n, r, c, a, i.toText)));
+	t.values[r].forEach((s, c) => o.push(be(e, t, n, r, c, a, i.toText)));
 	let s = e.excelRowStyle?.(n.node.row, n.level), c = {
 		cells: o,
 		...s ? { style: s } : {}
 	};
-	return i.outline && ye(e, t, n, r, c, i.expanded), c;
+	return i.outline && xe(e, t, n, r, c, i.expanded), c;
 }
-function be(e) {
+function Ce(e) {
 	let t = e.total;
 	if (!t) return;
 	let n = [...Array(e.lead.length).fill({
@@ -853,7 +880,7 @@ function be(e) {
 	}, { cells: n };
 }
 // packages/components/dist/components/tree-grid/features/exporting/export-render-xlsx.js
-var xe = class extends me {
+var we = class extends _e {
 	resolveOutline(e, t) {
 		let n = !!e.excelOutline;
 		return n && (e.scope ?? "all") === "selected" && !e.includeAncestorsOfSelected && (n = !1, t.push("outline needs ancestors of the selection; flat output used")), n;
@@ -862,7 +889,7 @@ var xe = class extends me {
 		let r = g(e.sheetName ?? "Sheet1");
 		r.changed && n.push(`sheet name sanitized to "${r.name}"`);
 		let i = this.resolveOutline(e, n), a = [], o = e.includeHeader !== !1;
-		o && a.push(he(e, t));
+		o && a.push(ve(e, t));
 		let s = t.headers.map((e) => e.length), c = /* @__PURE__ */ new Map();
 		for (let e of t.rows) c.set(e.id, this.grid.isExpanded(e.id));
 		let l = {
@@ -871,8 +898,8 @@ var xe = class extends me {
 			outline: i,
 			toText: (e) => this.cellText(e)
 		};
-		t.rows.forEach((n, r) => a.push(Z(e, t, n, r, l)));
-		let u = be(t);
+		t.rows.forEach((n, r) => a.push(Se(e, t, n, r, l)));
+		let u = Ce(t);
 		return u && a.push(u), {
 			name: r.name,
 			rows: a,
@@ -894,17 +921,17 @@ var xe = class extends me {
 				worker: t.worker
 			};
 		}
-		let i = O(r);
+		let i = k(r);
 		return n.push(...i.warnings), {
 			data: i.bytes,
 			worker: !1
 		};
 	}
-}, Se = class extends xe {
+}, Te = class extends we {
 	async render(e, t, n, r) {
 		return e === "csv" || e === "txt" ? this.renderDelimited(e, t, n, r) : e === "json" ? this.renderJson(t, n, r) : e === "xlsx" ? this.renderXlsx(t, n, r) : this.renderAdapter(e, t, n);
 	}
-}, Q = class extends Se {
+}, Q = class extends Te {
 	export(e, t) {
 		let n = !1, r = { cancel: () => n = !0 }, i = this.opts(t), a = this.runExport(e, i, () => n);
 		return a.cancel = r.cancel, a;
@@ -919,7 +946,7 @@ var xe = class extends me {
 	}
 	async buildAndRender(t, n, r, i) {
 		let a = (e) => this.failExport(e);
-		t in k || this.state.adapters.has(t) || a(new e("unknown-format", `unknown format "${t}"`)), this.fire("before-export", {
+		t in A || this.state.adapters.has(t) || a(new e("unknown-format", `unknown format "${t}"`)), this.fire("before-export", {
 			format: t,
 			options: n
 		}, !0) || a(new e("cancelled", "cancelled by before-export"));
@@ -937,7 +964,7 @@ var xe = class extends me {
 	packResult(e, t, n, r) {
 		let { built: i, out: a } = n, o = e === "txt" ? "txt" : e, s = t.fileName ?? "export";
 		s.toLowerCase().endsWith("." + o) || (s += "." + o);
-		let c = new Blob([a.data], { type: k[e] ?? "application/octet-stream" });
+		let c = new Blob([a.data], { type: A[e] ?? "application/octet-stream" });
 		return {
 			result: {
 				format: e,
@@ -990,8 +1017,8 @@ var xe = class extends me {
 		r.href = n, r.download = t, r.rel = "noopener", document.body.append(r), r.click(), r.remove(), setTimeout(() => URL.revokeObjectURL(n), 0);
 	}
 }, $ = /* @__PURE__ */ new WeakMap();
-function Ce(e, t) {
+function Ee(e, t) {
 	let n = $.get(e);
 	return n || (n = new Q(e, t), $.set(e, n)), n;
 }
-export { Q as TreeExport, Ce as get };
+export { Q as TreeExport, Ee as get };
