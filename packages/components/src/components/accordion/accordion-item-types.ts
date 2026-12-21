@@ -24,4 +24,3 @@ export type WarAccordionLoader = (signal: AbortSignal) => Promise<string>;
 export type WarAccordionContentRenderer = (
   item: WarAccordionItem,
 ) => WarAccordionTemplateResult | Node | string;
-
