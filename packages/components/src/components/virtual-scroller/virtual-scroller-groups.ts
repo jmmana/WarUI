@@ -53,22 +53,32 @@ function sorted<T>(list: T[], key: (entry: T) => unknown, order: string): T[] {
   });
 }
 
-/** Builds the flat rows of a grouped list: headers, items and footers. */
-export function virtualScrollerBuildGroups(
+/** What the grouping reads from its owner. */
+interface GroupBuildOptions {
+  levels: WarVirtualScrollerGroupBy[];
+  order: 'asc' | 'desc' | 'none';
+  itemSort: ((a: unknown, b: unknown) => number) | null;
+  collapsed: Set<unknown>;
+  footers: boolean;
+}
+
+/** The rows and groups being built, with the options that shape them. */
+interface GroupBuildState {
+  rows: WarVirtualScrollerRow[];
+  groups: WarVirtualScrollerGroup[];
+  options: GroupBuildOptions;
+}
+
+/** Puts every item in the bucket of its group path. */
+function bucketItems(
   items: unknown[],
-  options: {
-    levels: WarVirtualScrollerGroupBy[];
-    order: 'asc' | 'desc' | 'none';
-    itemSort: ((a: unknown, b: unknown) => number) | null;
-    collapsed: Set<unknown>;
-    footers: boolean;
-  },
-): { rows: WarVirtualScrollerRow[]; groups: WarVirtualScrollerGroup[] } {
+  levels: WarVirtualScrollerGroupBy[],
+): Bucket {
   const root: Bucket = { key: undefined, items: [], children: new Map() };
   items.forEach((item, source) => {
     let bucket = root;
-    for (let l = 0; l < options.levels.length; l++) {
-      const key = options.levels[l]!(item, source);
+    for (let l = 0; l < levels.length; l++) {
+      const key = levels[l]!(item, source);
       let next = bucket.children.get(key);
       if (!next) {
         next = { key, items: [], children: new Map() };
@@ -78,75 +88,97 @@ export function virtualScrollerBuildGroups(
     }
     bucket.items.push({ item, source });
   });
-  const rows: WarVirtualScrollerRow[] = [];
-  const groups: WarVirtualScrollerGroup[] = [];
-  const total = (b: Bucket): number =>
-    b.items.length + [...b.children.values()].reduce((n, c) => n + total(c), 0);
-  const walk = (bucket: Bucket, path: unknown[]) => {
-    const list = options.itemSort
-      ? [...bucket.items].sort((a, b) => options.itemSort!(a.item, b.item))
-      : bucket.items;
-    if (path.length === 0 && !options.levels.length)
-      for (const entry of list)
-        rows.push({
-          kind: 'item',
-          key: entry.source,
-          item: entry.item,
-          source: entry.source,
-          level: 0,
-          path,
-        });
-    const kids = sorted(
-      [...bucket.children.values()],
-      (c) => c.key,
-      options.order,
-    );
-    for (const child of kids) {
-      const next = [...path, child.key];
-      const id = virtualScrollerGroupId(next);
-      const collapsed = options.collapsed.has(id);
-      const count = total(child);
-      groups.push({
-        key: id,
-        path: next,
-        count,
-        collapsed,
-        start: rows.length,
-      });
-      rows.push({
-        kind: 'header',
-        key: `h:${String(id)}`,
-        level: path.length,
-        path: next,
-        count,
-        expanded: !collapsed,
-      });
-      if (!collapsed) {
-        for (const entry of options.itemSort
-          ? [...child.items].sort((a, b) => options.itemSort!(a.item, b.item))
-          : child.items)
-          rows.push({
-            kind: 'item',
-            key: entry.source,
-            item: entry.item,
-            source: entry.source,
-            level: next.length,
-            path: next,
-          });
-        walk(child, next);
-        if (options.footers && child.items.length)
-          rows.push({
-            kind: 'footer',
-            key: `f:${String(id)}`,
-            level: path.length,
-            path: next,
-            count,
-          });
-      }
-    }
-  };
-  walk(root, []);
-  return { rows, groups };
+  return root;
+}
+
+/** The number of items in a bucket and all of its children. */
+function countBucket(bucket: Bucket): number {
+  return (
+    bucket.items.length +
+    [...bucket.children.values()].reduce((n, c) => n + countBucket(c), 0)
+  );
+}
+
+/** Appends the item rows of a bucket, sorted when an item sort is set. */
+function pushItemRows(
+  state: GroupBuildState,
+  bucket: Bucket,
+  level: number,
+  path: unknown[],
+): void {
+  const { itemSort } = state.options;
+  const list = itemSort
+    ? [...bucket.items].sort((a, b) => itemSort(a.item, b.item))
+    : bucket.items;
+  for (const entry of list)
+    state.rows.push({
+      kind: 'item',
+      key: entry.source,
+      item: entry.item,
+      source: entry.source,
+      level,
+      path,
+    });
+}
+
+/** Appends one group: its header, its items, its children and its footer. */
+function pushGroup(
+  state: GroupBuildState,
+  child: Bucket,
+  path: unknown[],
+): void {
+  const { rows, groups, options } = state;
+  const next = [...path, child.key];
+  const id = virtualScrollerGroupId(next);
+  const collapsed = options.collapsed.has(id);
+  const count = countBucket(child);
+  groups.push({ key: id, path: next, count, collapsed, start: rows.length });
+  rows.push({
+    kind: 'header',
+    key: `h:${String(id)}`,
+    level: path.length,
+    path: next,
+    count,
+    expanded: !collapsed,
+  });
+  if (collapsed) return;
+  pushItemRows(state, child, next.length, next);
+  walkBucket(state, child, next);
+  if (options.footers && child.items.length)
+    rows.push({
+      kind: 'footer',
+      key: `f:${String(id)}`,
+      level: path.length,
+      path: next,
+      count,
+    });
+}
+
+/** Walks the child buckets in order, appending their groups. */
+function walkBucket(
+  state: GroupBuildState,
+  bucket: Bucket,
+  path: unknown[],
+): void {
+  const { options } = state;
+  if (path.length === 0 && !options.levels.length)
+    pushItemRows(state, bucket, 0, path);
+  const kids = sorted(
+    [...bucket.children.values()],
+    (c) => c.key,
+    options.order,
+  );
+  for (const child of kids) pushGroup(state, child, path);
+}
+
+/** Builds the flat rows of a grouped list: headers, items and footers. */
+export function virtualScrollerBuildGroups(
+  items: unknown[],
+  options: GroupBuildOptions,
+): { rows: WarVirtualScrollerRow[]; groups: WarVirtualScrollerGroup[] } {
+  const state: GroupBuildState = { rows: [], groups: [], options };
+  walkBucket(state, bucketItems(items, options.levels), []);
+  return { rows: state.rows, groups: state.groups };
 }
 
 /** Flattens a tree depth first; the root nodes are level 1. */
