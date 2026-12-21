@@ -164,7 +164,7 @@ export abstract class BadgeBaseActions extends BadgeBaseContent {
   /** Binds `clear-on` and `aggregate` to the current host and attributes. */
   private syncIntegration(): void {
     this.feature<typeof Clear>('clear')?.bindClear(getBadgeElement(this));
-    this.feature<typeof Aggregate>('aggregate')?.bindAggregate(getBadgeElement(this));
+    this.feature<typeof Aggregate>('aggregate')?.syncAggregate(getBadgeElement(this));
   }
   /** True when the badge is anchored to a corner of its host. */
   private get placed(): boolean {
@@ -233,7 +233,7 @@ export abstract class BadgeBaseActions extends BadgeBaseContent {
     if (changed.has('clearOn') || !host.hasBoundIntegration)
       this.feature<typeof Clear>('clear')?.bindClear(getBadgeElement(this));
     if (changed.has('aggregate') || !host.hasBoundIntegration)
-      this.feature<typeof Aggregate>('aggregate')?.bindAggregate(getBadgeElement(this));
+      this.feature<typeof Aggregate>('aggregate')?.syncAggregate(getBadgeElement(this));
     host.hasBoundIntegration = true;
     if (changed.has('column'))
       this.setHostVar(

@@ -38,7 +38,8 @@ function sumChildren(host: WarBadge, box: Element): number {
   return sum;
 }
 
-export function bindAggregate(host: WarBadge): void {
+/** Binds the summed value of the badges inside a container to this badge. */
+export function syncAggregate(host: WarBadge): void {
   const h = internals(host);
   h.unbindAggregate?.();
   h.unbindAggregate = undefined;
