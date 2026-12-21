@@ -79,13 +79,14 @@ export function registerResultPageLocale(
 /** Languages that ship with the component. */
 export const warResultPageLocales: readonly string[] = Object.keys(rows);
 
+/** Built in. @exception default-path */
 function builtIn(language: string): Partial<WarResultPageMessages> {
   const row = rows[language]?.split('|');
   if (!row) return {};
   return Object.fromEntries(keys.map((key, index) => [key, row[index]!]));
 }
 
-/** Strings for a BCP 47 tag: English, then the language, then registrations. */
+/** Strings for a BCP 47 tag: English, then the language, then registrations. @exception default-path */
 export function resultPageMessages(tag: string): WarResultPageMessages {
   const full = tag.toLowerCase();
   const language = full.split('-')[0]!;

@@ -57,6 +57,7 @@ export abstract class ResultPageBaseRender extends ResultPageBaseStyling {
   }
 
 
+  /** Render icon. @exception default-path */
   private renderIcon(status: WarResultPageStatus) {
     const host = getResultPageHost(this);
     if (!host.showIcon) return nothing;

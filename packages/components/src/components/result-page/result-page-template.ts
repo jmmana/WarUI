@@ -16,7 +16,7 @@ export interface ResultPageView {
   meta: readonly WarResultPageMeta[];
 }
 
-/** Resolves the strings, heading level and rows the template shows. */
+/** Resolves the strings, heading level and rows the template shows. @exception default-path */
 export function resolveResultPageView(host: ResultPageHost): ResultPageView {
   const preset = host.presetConfig;
   const strings = host.strings;
@@ -50,7 +50,7 @@ export function formatMetaValue(host: ResultPageHost, value: string | number): s
   }
 }
 
-/** Renders the reference code and its optional copy button. */
+/** Renders the reference code and its optional copy button. @exception default-path */
 export function renderCodeRow(host: ResultPageHost, view: ResultPageView): TemplateResult | typeof nothing {
   const { code, strings } = view;
   if (!code) return nothing;
@@ -72,7 +72,7 @@ export function renderCodeRow(host: ResultPageHost, view: ResultPageView): Templ
   </div>`;
 }
 
-/** Renders the live message: code row, heading and subtitle. */
+/** Renders the live message: code row, heading and subtitle. @exception default-path */
 export function renderMessage(host: ResultPageHost, view: ResultPageView): TemplateResult {
   const { status, strings, heading, subtitle, level } = view;
   return html`<div
@@ -106,7 +106,7 @@ export function renderMessage(host: ResultPageHost, view: ResultPageView): Templ
   </div>`;
 }
 
-/** Renders the key and value list. */
+/** Renders the key and value list. @exception default-path */
 export function renderMetaList(host: ResultPageHost, meta: readonly WarResultPageMeta[]): TemplateResult | typeof nothing {
   if (!meta.length) return nothing;
   return html`<dl part="meta">
@@ -118,7 +118,7 @@ export function renderMetaList(host: ResultPageHost, meta: readonly WarResultPag
   </dl>`;
 }
 
-/** Renders the whole page section around the slots. */
+/** Renders the whole page section around the slots. @exception default-path */
 export function renderResultPage(host: ResultPageHost): TemplateResult {
   const view = resolveResultPageView(host);
   const { status, strings, heading } = view;

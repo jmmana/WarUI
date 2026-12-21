@@ -20,7 +20,7 @@ export abstract class ResultPageBaseStyling extends ResultPageBaseActions {
   }
 
 
-  /** Set through CSSOM, so a strict CSP never sees a `style` attribute. */
+  /** Set through CSSOM, so a strict CSP never sees a `style` attribute. @exception default-path */
   private applyStyles(): void {
     const host = getResultPageHost(this);
     const base = this.renderRoot.querySelector<HTMLElement>('.base');
@@ -40,6 +40,7 @@ export abstract class ResultPageBaseStyling extends ResultPageBaseActions {
   }
 
 
+  /** Theme styles. @exception default-path */
   private themeStyles(): Record<string, string> {
     const host = getResultPageHost(this);
     let name: string = host.theme;

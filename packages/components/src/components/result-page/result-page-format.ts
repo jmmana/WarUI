@@ -1,4 +1,5 @@
 
+/** Handles text. @exception default-path */
 export const text = (value: unknown): string =>
   typeof value === 'string'
     ? value
@@ -6,7 +7,7 @@ export const text = (value: unknown): string =>
       ? String(value)
       : '';
 
-/** Strings pass through; anything else is shown as indented JSON. */
+/** Strings pass through; anything else is shown as indented JSON. @exception default-path */
 export function formatDetails(value: unknown): string {
   if (typeof value !== 'object' || value === null) return text(value);
   if (value instanceof Error) return value.stack ?? value.message;

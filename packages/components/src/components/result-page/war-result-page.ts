@@ -45,6 +45,7 @@ import { ResultPageBaseRender } from './result-page-base-render.js';
  * @fires {CustomEvent<WarResultPageWarningDetail>} war-a11y-warning - Development mode found no accessible title.
  */
 export class WarResultPage extends ResultPageBaseRender {
+  /** Handles run. @exception default-path */
   constructor() {
     super();
     this.defaults();
@@ -211,6 +212,7 @@ export class WarResultPage extends ResultPageBaseRender {
   }
 
 
+  /** Runs the connected callback step. @exception default-path */
   override connectedCallback(): void {
     super.connectedCallback();
     const update = () => this.requestUpdate();
@@ -227,7 +229,7 @@ export class WarResultPage extends ResultPageBaseRender {
   }
 
 
-  /** The stylesheets Lit shares only work in the document that created them. */
+  /** The stylesheets Lit shares only work in the document that created them. @exception default-path */
   protected override createRenderRoot(): HTMLElement | DocumentFragment {
     const host = getResultPageHost(this);
     if (this.ownerDocument === document) return super.createRenderRoot();
@@ -248,11 +250,13 @@ export class WarResultPage extends ResultPageBaseRender {
   }
 
 
+  /** Runs the will update step. @exception default-path */
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has('code') || changed.has('preset')) this.copied = false;
   }
 
 
+  /** Runs the updated step. @exception default-path */
   protected override updated(): void {
     const host = getResultPageHost(this);
     host.applyStyles();
