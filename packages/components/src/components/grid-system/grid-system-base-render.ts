@@ -59,7 +59,7 @@ export abstract class GridSystemBaseRender extends GridSystemBaseInteraction {
   }
 
 
-  /** Stays in the core because the public API reads cell synchronously. @exception sync-public-contract */
+  /** Renders one data driven cell. */
   private cell(item: WarGridSystemCell): TemplateResult {
     return html`<div
       class="cell"

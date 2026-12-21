@@ -37,7 +37,7 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
   }
 
 
-  /** Stays in the core because the public API reads detail synchronously. @exception sync-public-contract */
+  /** Builds the change detail that the public `setState()` and `reset()` methods emit. @exception sync-public-contract */
   private detail(
     state: WarTriState,
     previousState: WarTriState,
@@ -118,7 +118,7 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
   }
 
 
-  /** Name from aria-label, aria-labelledby, an associated <label>, then `label`. @exception sync-public-contract */
+  /** Computes the accessible name that the public state methods write to the form internals. @exception sync-public-contract */
   private accessibleName(): string {
     const host = getTriStateHost(this);
     const direct = this.getAttribute('aria-label');
@@ -143,7 +143,7 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
   }
 
 
-  /** Stays in the core because the public API reads updateIndicator synchronously. @exception sync-public-contract */
+  /** Updates the form value and internals for the public `setState()`, `toggle()` and `reset()` methods. @exception sync-public-contract */
   private updateIndicator(source = 'change'): void {
     const host = getTriStateHost(this);
     const now = this.getState();
@@ -165,7 +165,7 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
   }
 
 
-  /** Stays in the core because the public API reads notifyProgrammatic synchronously. @exception sync-public-contract */
+  /** Emits the change after the public `state` setter, which reports synchronously. @exception sync-public-contract */
   private notifyProgrammatic(previous: WarTriState): void {
     const host = getTriStateHost(this);
     const next = this.getState();
@@ -176,7 +176,7 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
   }
 
 
-  /** Stays in the core because the public API reads commit synchronously. @exception sync-public-contract */
+  /** Commits a state change for the public `setState()` and `reset()` methods. @exception sync-public-contract */
   private commit(next: WarTriState, source: Source): void {
     const host = getTriStateHost(this);
     const previous = this.getState();

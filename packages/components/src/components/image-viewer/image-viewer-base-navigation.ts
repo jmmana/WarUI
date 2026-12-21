@@ -95,7 +95,7 @@ export abstract class ImageViewerBaseNavigation extends ImageViewerBaseState {
   }
 
 
-  /** Stays in the core because the public API reads save synchronously. @exception sync-public-contract */
+  /** Stores the view state for the public zoom, pan and navigation methods. @exception sync-public-contract */
   private save(): void {
     const host = getImageViewerHost(this);
     this.store({ index: host.index, marks: host.marks });

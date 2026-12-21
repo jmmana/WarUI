@@ -67,7 +67,7 @@ export abstract class GridSystemBaseApi extends GridSystemBaseLayout {
   }
 
 
-  /** Stays in the core because the public API reads changed synchronously. @exception sync-public-contract */
+  /** Emits the layout change and stores the layout for the public `move()` and `resizeCell()` methods. @exception sync-public-contract */
   private changed(cause: string): void {
     const host = getGridSystemHost(this);
     this.remember(cause);

@@ -137,7 +137,7 @@ export class WarAnchor extends AnchorBaseSourceProperties {
     }
   }
 
-  /** Stays in the core because the public API reads isValue synchronously. @exception sync-public-contract */
+  /** Reports an unknown value for the `updated` lifecycle callback in strict mode. @exception sync-public-contract */
   private isValue(): void {
     const host = getAnchorHost(this);
     const seen = new Set<string>();

@@ -25,7 +25,7 @@ export abstract class ResizableBoxBaseSizing extends ResizableBoxBaseGeometry {
   }
 
 
-  /** Stays in the core because the public API reads commit synchronously. @exception sync-public-contract */
+  /** Applies a size and emits its events for the public `setSize()` and `resetSize()` methods. @exception sync-public-contract */
   private commit(
     next: WarResizableBoxSize,
     source: Source,
@@ -102,7 +102,7 @@ export abstract class ResizableBoxBaseSizing extends ResizableBoxBaseGeometry {
   }
 
 
-  /** Stays in the core because the public API reads persist synchronously. @exception sync-public-contract */
+  /** Saves the size for the public `setSize()` and `clearSavedSize()` methods. @exception sync-public-contract */
   private persist(): void {
     const host = getResizableBoxHost(this);
     if (!host.storageKey) return;

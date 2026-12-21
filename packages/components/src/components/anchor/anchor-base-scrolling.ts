@@ -56,7 +56,7 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
     this.applyActivate(current.id, visible);
   }
 
-  /** Stays in the core because the public API reads applyActivate synchronously. @exception sync-public-contract */
+  /** Activates a section for the public `goTo()` method. @exception sync-public-contract */
   private applyActivate(id: string, values = [id]): void {
     const host = getAnchorHost(this);
     if (id === host.value && values.join() === host.values.join()) return;

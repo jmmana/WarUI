@@ -73,7 +73,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
     void this.updateComplete.then(() => host.measure());
   }
 
-  /** Stays in the core because the public API reads applyDiscover synchronously. @exception sync-public-contract */
+  /** Rediscovers the items for the `willUpdate` lifecycle callback and the public `refresh()` method. @exception sync-public-contract */
   private applyDiscover(): void {
     const host = getAnchorHost(this);
     const root = this.scroller ?? this.ownerDocument.body;
@@ -161,7 +161,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
     return header?.getBoundingClientRect().height ?? 0;
   }
 
-  /** Stays in the core because the public API reads applySchedule synchronously. @exception sync-public-contract */
+  /** Schedules a measure pass for the `updated` lifecycle callback. @exception sync-public-contract */
   private applySchedule(): void {
     const host = getAnchorHost(this);
     if (host.timer) return;

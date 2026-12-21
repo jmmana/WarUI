@@ -83,11 +83,11 @@ export function queryDeep(
   return found;
 }
 
-/** Stays in the core because the public API reads escape synchronously. @exception sync-public-contract */
+/** Escapes text for the markup built by the public `renderWarAnchorSsr()` helper. @exception sync-public-contract */
 const escape = (text: string) =>
   text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
-/** Stays in the core because the public API reads safeHref synchronously. @exception sync-public-contract */
+/** Drops unsafe link targets for the public `renderWarAnchorSsr()` helper. @exception sync-public-contract */
 const safeHref = (href: string) =>
   /^\s*(javascript|data|vbscript):/i.test(href) ? '#' : href;
 

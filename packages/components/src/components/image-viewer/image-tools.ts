@@ -66,7 +66,7 @@ export function cropRect(
   };
 }
 
-/** Stays in the core because the public API reads escapeHtml synchronously. @exception sync-public-contract */
+/** Escapes text for the markup that the public `print()` method writes. @exception sync-public-contract */
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 

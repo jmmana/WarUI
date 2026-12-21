@@ -1,9 +1,6 @@
 import type { WarImageViewerNote } from './image-viewer-types.js';
-import { loadFeature } from '../../base/features.js';
 import { getImageViewerHost } from './image-viewer-host.js';
 import { ImageViewerBaseTransform } from './image-viewer-base-transform.js';
-
-type ActionsFeature = typeof import('./features/actions.js');
 
 /** Adding files and notes, download, print, share and fullscreen of the image viewer. */
 export abstract class ImageViewerBaseActions extends ImageViewerBaseTransform {
@@ -27,7 +24,7 @@ export abstract class ImageViewerBaseActions extends ImageViewerBaseTransform {
   }
 
 
-  /** Stays in the core because the public API reads action synchronously. @exception sync-public-contract */
+  /** Checks permission and emits the cancellable action event for the public `download()`, `print()` and `share()` methods. @exception sync-public-contract */
   private action(name: 'download' | 'print' | 'share'): boolean {
     const host = getImageViewerHost(this);
     const item = this.current;
@@ -69,14 +66,21 @@ export abstract class ImageViewerBaseActions extends ImageViewerBaseTransform {
   }
 
 
-  /** Shares the link of the shown image. */
+  /** Shares the link of the shown image; needs the user's click to call the browser API synchronously. @exception sync-public-contract */
   async share(): Promise<string> {
-    return (await loadFeature<ActionsFeature>(this, 'actions'))!.handleShare(this as never);
+    const item = this.current;
+    if (!item || !this.action('share')) return '';
+    const url = new URL(item.src, this.ownerDocument.baseURI).href;
+    const nav = this.ownerDocument.defaultView?.navigator;
+    if (nav?.share) await nav.share({ url }).catch(() => {});
+    else await nav?.clipboard?.writeText(url).catch(() => {});
+    return url;
   }
 
 
-  /** Enters or leaves fullscreen. */
+  /** Enters or leaves fullscreen; needs the user's click to call the browser API synchronously. @exception sync-public-contract */
   async toggleFullscreen(): Promise<void> {
-    await (await loadFeature<ActionsFeature>(this, 'actions'))!.toggleFullscreen(this as never);
+    if (this.ownerDocument.fullscreenElement) await this.ownerDocument.exitFullscreen();
+    else await this.requestFullscreen?.().catch(() => {});
   }
 }

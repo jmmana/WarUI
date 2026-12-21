@@ -92,7 +92,7 @@ export abstract class TriStateBaseValidity extends TriStateBaseState {
     this.requestUpdate();
   }
 
-  /** Stays in the core because the public API reads emitInvalid synchronously. @exception sync-public-contract */
+  /** Emits the invalid event for the public `checkValidity()` and `reportValidity()` methods. @exception sync-public-contract */
   private emitInvalid(source: string): void {
     const host = getTriStateHost(this);
     this.emit('invalid', {

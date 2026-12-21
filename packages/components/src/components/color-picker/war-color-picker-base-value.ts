@@ -26,7 +26,7 @@ export abstract class WarColorPickerBaseValue extends WarColorPickerBaseInternal
     return normalize(this.color);
   }
 
-  /** Stays in the core because the public API or its teardown runs formatAs synchronously. @exception sync-public-contract */
+  /** Formats the color for the public `value` getter. @exception sync-public-contract */
   protected formatAs(format: WarColorPickerFormat): string {
     const name = this.preferNamedOutput && format === 'hex' ? 'name' : format;
     return features.format

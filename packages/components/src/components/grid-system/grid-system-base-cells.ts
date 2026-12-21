@@ -70,7 +70,7 @@ export abstract class GridSystemBaseCells extends WarKitElement {
   }
 
 
-  /** Stays in the core because the public API reads keyOf synchronously. @exception sync-public-contract */
+  /** Reads the key of a cell for the public `getLayout()` and `move()` methods. @exception sync-public-contract */
   private keyOf(element: HTMLElement): string {
     const data = this.payload.get(element);
     if (data) return String(data.id);
@@ -80,7 +80,7 @@ export abstract class GridSystemBaseCells extends WarKitElement {
   }
 
 
-  /** Stays in the core because the public API reads read synchronously. @exception sync-public-contract */
+  /** Reads one cell setting from its attribute or data for the public `getLayout()` method. @exception sync-public-contract */
   private read(element: HTMLElement, name: string): string | undefined {
     const data = this.payload.get(element);
     if (data) {
@@ -106,7 +106,7 @@ export abstract class GridSystemBaseCells extends WarKitElement {
   }
 
 
-  /** Stays in the core because the public API reads num synchronously. @exception sync-public-contract */
+  /** Parses a cell number for the public `getLayout()` method. @exception sync-public-contract */
   private num(value: string | undefined): number | undefined {
     if (value === undefined || value === '') return undefined;
     const parsed = Number(value);
@@ -114,7 +114,7 @@ export abstract class GridSystemBaseCells extends WarKitElement {
   }
 
 
-  /** Stays in the core because the public API reads rank synchronously. @exception sync-public-contract */
+  /** Ranks a breakpoint name to compare it with the current one. */
   private rank(name: string): number {
     const host = getGridSystemHost(this);
     if (name === 'base') return 0;

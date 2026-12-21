@@ -78,7 +78,7 @@ export function boxClamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max));
 }
 
-/** Stays in the core because the public API reads snap synchronously. @exception sync-public-contract */
+/** Snaps a value to the nearest snap point for the public `boxConstrain()` helper. @exception sync-public-contract */
 function snap(
   value: number,
   stepSize: number,

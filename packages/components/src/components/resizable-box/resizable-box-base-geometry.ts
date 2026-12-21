@@ -7,7 +7,7 @@ import { ResizableBoxBaseProvider } from './resizable-box-base-provider.js';
 export abstract class ResizableBoxBaseGeometry extends ResizableBoxBaseProvider {
   // ------------------------------------------------------------ sizes
 
-  /** Stays in the core because the public API reads context synchronously. @exception sync-public-contract */
+  /** Reads the unit context of an axis for the public `setSize()` method. @exception sync-public-contract */
   private context(axis: 'x' | 'y'): WarResizableBoxContext {
     const view = this.ownerDocument.defaultView;
     const root = view?.getComputedStyle(this.ownerDocument.documentElement);
@@ -23,7 +23,7 @@ export abstract class ResizableBoxBaseGeometry extends ResizableBoxBaseProvider 
   }
 
 
-  /** Stays in the core because the public API reads px synchronously. @exception sync-public-contract */
+  /** Converts a length to pixels for the public `setSize()` method. @exception sync-public-contract */
   private px(
     value: string | number | null,
     axis: 'x' | 'y',
@@ -32,14 +32,14 @@ export abstract class ResizableBoxBaseGeometry extends ResizableBoxBaseProvider 
   }
 
 
-  /** Stays in the core because the public API reads ratio synchronously. @exception sync-public-contract */
+  /** Reads the aspect ratio for the public `setSize()` method. @exception sync-public-contract */
   private get ratio(): number {
     const host = getResizableBoxHost(this);
     return boxParseRatio(host.aspectRatio);
   }
 
 
-  /** Stays in the core because the public API reads bounds synchronously. @exception sync-public-contract */
+  /** Collects the size limits for the public `setSize()` method. @exception sync-public-contract */
   private bounds(): WarResizableBoxSizeOptions {
     const host = getResizableBoxHost(this);
     let maxWidth = this.px(host.maxWidth, 'x') ?? Infinity;

@@ -34,7 +34,7 @@ export function channels(c: WarColorPickerColor): number[] {
   };
   return [f(5), f(3), f(1)];
 }
-/** Stays in the core because the public API or its teardown runs fromChannels synchronously. @exception sync-public-contract */
+/** Builds a color from channels for the public color parsers. @exception sync-public-contract */
 function fromChannels(
   r: number,
   g: number,
