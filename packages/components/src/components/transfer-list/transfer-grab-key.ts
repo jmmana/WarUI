@@ -1,3 +1,4 @@
+import { type TransferEntry } from './transfer-model.js';
 import { getBuckets } from './transfer-value.js';
 import { getEntriesFor } from './transfer-entries.js';
 import { isRtlList } from './transfer-view.js';
@@ -9,137 +10,152 @@ import { canReorder, isEntryDraggable, emitAnnouncement } from './transfer-dnd-r
 import { applyReorder } from './transfer-reorder.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
-/** Handles grab key. */
-export function handleGrabKey(host: WarTransferListHost, e: KeyboardEvent, side: string, index: number): boolean {
-    const kd = host.keyboardDrag;
-    if (
-      kd?.enabled === false ||
-      host.dragDrop?.enabled === false ||
-      host.dragDrop?.keyboardGrab === false
-    )
-      return false;
-    const list = getVisibleEntries(host, side);
-    const entry = list[index];
-    if (!entry) return false;
-    const grabKey = kd?.grabKey ?? 'Alt+Space';
-    const pressed = `${e.altKey ? 'Alt+' : ''}${e.ctrlKey ? 'Ctrl+' : ''}${e.shiftKey ? 'Shift+' : ''}${e.key === ' ' ? 'Space' : e.key}`;
-    const g = host.grab;
-    if (!g) {
-      if (pressed !== grabKey || !isEntryDraggable(host, entry)) return false;
-      e.preventDefault();
-      host.grab = {
-        side,
-        canon: entry.canon,
-        key: entry.key,
-        snapshot: getBuckets(host),
-        start: index,
-      };
-      emitAnnouncement(host, 'dragStart', { label: entry.label, count: 1 });
-      emitTransferEvent(host, 'dragstart', 'onDragStart', {
-        list: side,
-        keys: [entry.key],
-        pointerType: 'keyboard',
-        items: [entry.key],
-        from: side,
-        source: 'keyboard',
-      });
-      host.requestUpdate();
-      return true;
-    }
-    const rtl = isRtlList(host);
-    const done = (): void => {
-      host.grab = undefined;
-      host.requestUpdate();
-    };
-    const focus = (s: string, canon: unknown): void => {
-      host.pendingFocus = { side: s, canon };
-      host.focusInternal.set(s, canon);
-    };
-    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-      e.preventDefault();
-      const delta = e.key === 'ArrowDown' ? 1 : -1;
-      const keys = [g.key];
-      const cur = getVisibleEntries(host, g.side);
-      const at = cur.findIndex((x) => x.canon === g.canon);
-      const target = Math.max(0, Math.min(cur.length - 1, at + delta));
-      if (canReorder(host, g.side) && target !== at) {
-        applyReorder(host, g.side,
-          keys,
-          delta > 0 ? target + 1 : target,
-          'keyboard',
-        );
-        emitAnnouncement(host, 'dragOver', {
-          title: getSideTitle(host, g.side),
-          position: target + 1,
-          label: entry.label,
-        });
-      }
-      focus(g.side, g.canon);
-      return true;
-    }
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      e.preventDefault();
-      const forward = (e.key === 'ArrowRight') !== rtl;
-      const to = forward
-        ? g.side === 'source'
-          ? (host.ids[0] ?? 'target')
-          : undefined
-        : g.side === 'source'
-          ? undefined
-          : 'source';
-      if (to === undefined) return true;
-      const from = g.side;
-      void applyMoveKeys(host, [g.key],
-        { from, to },
-        'keyboard',
-        'keyboardDrag',
-      ).then((r) => {
-        if (r.cancelled || !r.movedKeys.length) return;
-        host.grab = { ...g, side: to };
-        emitAnnouncement(host, 'dragOver', {
-          title: getSideTitle(host, to),
-          position: getEntriesFor(host, to).length,
-          label: entry.label,
-        });
-        focus(to, g.canon);
-        host.requestUpdate();
-      });
-      return true;
-    }
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      emitAnnouncement(host, 'drop', {
-        label: entry.label,
-        title: getSideTitle(host, g.side),
-        position:
-          getVisibleEntries(host, g.side).findIndex((x) => x.canon === g.canon) + 1,
-      });
-      emitTransferEvent(host, 'dragend', 'onDragEnd', {
-        list: g.side,
-        keys: [g.key],
-        items: [g.key],
-        from: g.side,
-        to: g.side,
-        outcome: 'dropped',
-        cancelled: false,
-        source: 'keyboard',
-      });
-      done();
-      return true;
-    }
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      if (host.value === undefined && !host.controlled)
-        host.uncontrolled = g.snapshot;
-      emitAnnouncement(host, 'cancel');
-      emitTransferEvent(host, 'dragcancel', 'onDragCancel', {
-        reason: 'escape',
-        list: g.side,
-        keys: [g.key],
-      });
-      focus(g.side, g.canon);
-      done();
-      return true;
-    }
-    return false;
+type GrabState = NonNullable<WarTransferListHost['grab']>;
+
+/** Sets the roving focus to one item after a grab step. */
+function setGrabFocus(host: WarTransferListHost, side: string, canon: unknown): void {
+  host.pendingFocus = { side, canon };
+  host.focusInternal.set(side, canon);
+}
+
+/** Ends the grab and renders again. */
+function endGrab(host: WarTransferListHost): void {
+  host.grab = undefined;
+  host.requestUpdate();
+}
+
+/** Picks the item up when the grab key is pressed; true when handled. */
+function startGrab(host: WarTransferListHost, e: KeyboardEvent, side: string, index: number, entry: TransferEntry, grabKey: string): boolean {
+  const pressed = `${e.altKey ? 'Alt+' : ''}${e.ctrlKey ? 'Ctrl+' : ''}${e.shiftKey ? 'Shift+' : ''}${e.key === ' ' ? 'Space' : e.key}`;
+  if (pressed !== grabKey || !isEntryDraggable(host, entry)) return false;
+  e.preventDefault();
+  host.grab = {
+    side,
+    canon: entry.canon,
+    key: entry.key,
+    snapshot: getBuckets(host),
+    start: index,
+  };
+  emitAnnouncement(host, 'dragStart', { label: entry.label, count: 1 });
+  emitTransferEvent(host, 'dragstart', 'onDragStart', {
+    list: side,
+    keys: [entry.key],
+    pointerType: 'keyboard',
+    items: [entry.key],
+    from: side,
+    source: 'keyboard',
+  });
+  host.requestUpdate();
+  return true;
+}
+
+/** Moves the grabbed item up or down inside its list. */
+function moveGrabWithin(host: WarTransferListHost, e: KeyboardEvent, g: GrabState, entry: TransferEntry): void {
+  e.preventDefault();
+  const delta = e.key === 'ArrowDown' ? 1 : -1;
+  const keys = [g.key];
+  const cur = getVisibleEntries(host, g.side);
+  const at = cur.findIndex((x) => x.canon === g.canon);
+  const target = Math.max(0, Math.min(cur.length - 1, at + delta));
+  if (canReorder(host, g.side) && target !== at) {
+    applyReorder(host, g.side,
+      keys,
+      delta > 0 ? target + 1 : target,
+      'keyboard',
+    );
+    emitAnnouncement(host, 'dragOver', {
+      title: getSideTitle(host, g.side),
+      position: target + 1,
+      label: entry.label,
+    });
   }
+  setGrabFocus(host, g.side, g.canon);
+}
+
+/** Moves the grabbed item to the neighbouring list. */
+function moveGrabAcross(host: WarTransferListHost, e: KeyboardEvent, g: GrabState, entry: TransferEntry): void {
+  e.preventDefault();
+  const forward = (e.key === 'ArrowRight') !== isRtlList(host);
+  const to = forward
+    ? g.side === 'source'
+      ? (host.ids[0] ?? 'target')
+      : undefined
+    : g.side === 'source'
+      ? undefined
+      : 'source';
+  if (to === undefined) return;
+  const from = g.side;
+  void applyMoveKeys(host, [g.key],
+    { from, to },
+    'keyboard',
+    'keyboardDrag',
+  ).then((r) => {
+    if (r.cancelled || !r.movedKeys.length) return;
+    host.grab = { ...g, side: to };
+    emitAnnouncement(host, 'dragOver', {
+      title: getSideTitle(host, to),
+      position: getEntriesFor(host, to).length,
+      label: entry.label,
+    });
+    setGrabFocus(host, to, g.canon);
+    host.requestUpdate();
+  });
+}
+
+/** Drops the grabbed item where it is. */
+function dropGrab(host: WarTransferListHost, e: KeyboardEvent, g: GrabState, entry: TransferEntry): void {
+  e.preventDefault();
+  emitAnnouncement(host, 'drop', {
+    label: entry.label,
+    title: getSideTitle(host, g.side),
+    position:
+      getVisibleEntries(host, g.side).findIndex((x) => x.canon === g.canon) + 1,
+  });
+  emitTransferEvent(host, 'dragend', 'onDragEnd', {
+    list: g.side,
+    keys: [g.key],
+    items: [g.key],
+    from: g.side,
+    to: g.side,
+    outcome: 'dropped',
+    cancelled: false,
+    source: 'keyboard',
+  });
+  endGrab(host);
+}
+
+/** Puts the grabbed item back and cancels the grab. */
+function cancelGrab(host: WarTransferListHost, e: KeyboardEvent, g: GrabState): void {
+  e.preventDefault();
+  if (host.value === undefined && !host.controlled)
+    host.uncontrolled = g.snapshot;
+  emitAnnouncement(host, 'cancel');
+  emitTransferEvent(host, 'dragcancel', 'onDragCancel', {
+    reason: 'escape',
+    list: g.side,
+    keys: [g.key],
+  });
+  setGrabFocus(host, g.side, g.canon);
+  endGrab(host);
+}
+
+/** Handles the keyboard grab keys of one item; true when the key was used. */
+export function handleGrabKey(host: WarTransferListHost, e: KeyboardEvent, side: string, index: number): boolean {
+  const kd = host.keyboardDrag;
+  if (
+    kd?.enabled === false ||
+    host.dragDrop?.enabled === false ||
+    host.dragDrop?.keyboardGrab === false
+  )
+    return false;
+  const entry = getVisibleEntries(host, side)[index];
+  if (!entry) return false;
+  const g = host.grab;
+  if (!g) return startGrab(host, e, side, index, entry, kd?.grabKey ?? 'Alt+Space');
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') moveGrabWithin(host, e, g, entry);
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') moveGrabAcross(host, e, g, entry);
+  else if (e.key === 'Enter' || e.key === ' ') dropGrab(host, e, g, entry);
+  else if (e.key === 'Escape') cancelGrab(host, e, g);
+  else return false;
+  return true;
+}
