@@ -17,11 +17,8 @@ export function handleColumnIndexOf(host: PivotGridHost, level: number): number 
   return Math.max(0, n);
 }
 
-/** Executes colItems for WarPivotGrid. */
-export function handleColItems(host: PivotGridHost): Col[] {
-  const result = host.result;
-  if (!result) return [];
-  const tree = result.colTree;
+/** Builds the column nodes: leaves, subtotals and the grand total. */
+function createColumnNodes(host: PivotGridHost, tree: PivotAxisNode): Omit<Col, 'vi'>[] {
   const out: Omit<Col, 'vi'>[] = [];
   const fieldSub = (node: PivotAxisNode) =>
     host.fieldOptions?.[node.level]?.subtotals;
@@ -65,6 +62,32 @@ export function handleColItems(host: PivotGridHost): Col[] {
   const gp = host.columns.length ? host.columnGrandTotal : 'bottom';
   if (gp === 'top') out.unshift(grand);
   else if (gp === 'bottom') out.push(grand);
+  return out;
+}
+
+/** Groups the columns by their outer labels when the value level is inside the axis. */
+function getColumnsByOuterLabels(columns: Col[], pos: number): Col[] {
+  const groups = new Map<string, Col[]>();
+  for (const c of columns) {
+    const key = c.labels.slice(0, pos).join('\u0001');
+    const list = groups.get(key) ?? [];
+    list.push(c);
+    groups.set(key, list);
+  }
+  const flat: Col[] = [];
+  for (const list of groups.values()) {
+    const byVi = new Map<number, Col[]>();
+    for (const c of list) byVi.set(c.vi, [...(byVi.get(c.vi) ?? []), c]);
+    for (const cols of byVi.values()) flat.push(...cols);
+  }
+  return flat;
+}
+
+/** Executes colItems for WarPivotGrid. */
+export function handleColItems(host: PivotGridHost): Col[] {
+  const result = host.result;
+  if (!result) return [];
+  const out = createColumnNodes(host, result.colTree);
   const inRows = host.valuesPlacement === 'rows';
   const defs =
     inRows || !result.values.length
@@ -88,21 +111,7 @@ export function handleColItems(host: PivotGridHost): Col[] {
   );
   if (!showCaption || pos === undefined || pos >= host.columns.length)
     return placed.flat();
-  // value level inside the axis: group the columns by their outer labels
-  const groups = new Map<string, Col[]>();
-  for (const c of placed.flat()) {
-    const key = c.labels.slice(0, pos).join('\u0001');
-    const list = groups.get(key) ?? [];
-    list.push(c);
-    groups.set(key, list);
-  }
-  const flat: Col[] = [];
-  for (const list of groups.values()) {
-    const byVi = new Map<number, Col[]>();
-    for (const c of list) byVi.set(c.vi, [...(byVi.get(c.vi) ?? []), c]);
-    for (const cols of byVi.values()) flat.push(...cols);
-  }
-  return flat;
+  return getColumnsByOuterLabels(placed.flat(), pos);
 }
 
 /** Executes rowItems for WarPivotGrid. */

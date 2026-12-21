@@ -9,6 +9,57 @@ import { handleSegmentName, handleSpokenSegment } from './date-time-picker-segme
 import { handleApi } from './date-time-picker-api-events.js';
 import { syncRefresh } from './date-time-picker-form-state.js';
 
+/** Renders one segment, or a separator, of the typed date. */
+function renderSegment(
+  host: DateTimePickerHost,
+  e: NonNullable<ReturnType<typeof handleEnsureEditor>>,
+  s: NonNullable<ReturnType<typeof handleEnsureEditor>>['segments'][number],
+  i: number,
+  activeIndex: number,
+  editable: boolean,
+) {
+  if (s.literal)
+    return html`<span part="separator" aria-hidden="true"
+      >${s.token}</span
+    >`;
+  const value = s.kind ? e.values[s.kind] : undefined;
+  const text = e.segmentText(i);
+  const active = i === activeIndex;
+  const tabbable = host.tabNavigatesSegments || active;
+  const month = s.kind === 'month' || s.kind === 'monthName';
+  const aria = handleSpokenSegment(host, s.kind, value, text, e.segments, (k) =>
+    e.segmentText(k));
+  return html`<span
+    part="segment"
+    data-select-on-focus=${ifDefined(host.selectOnFocus ? 'true' : undefined)}
+    role="spinbutton"
+    data-index=${i}
+    data-kind=${ifDefined(s.kind)}
+    ?data-active=${active}
+    ?data-empty=${value === undefined}
+    tabindex=${tabbable && !host.off ? '0' : '-1'}
+    aria-label=${handleSegmentName(host, s.kind)}
+    aria-valuemin=${s.min}
+    aria-valuemax=${s.max}
+    aria-valuenow=${ifDefined(value)}
+    aria-valuetext=${aria}
+    aria-readonly=${ifDefined(editable ? undefined : 'true')}
+    aria-disabled=${ifDefined(host.off ? 'true' : undefined)}
+    @keydown=${host.onSegmentKey}
+    @focus=${(focusEvent: FocusEvent) => {
+      if (host.selectOnFocus) host.selectSegmentText(focusEvent);
+      if (e.active !== i) {
+        e.focus(i);
+        host.segTick++;
+      }
+    }}
+    @mousedown=${() => {
+      e.focus(i);
+    }}
+    >${month && s.kind === 'month' ? text : text}</span
+  >`;
+}
+
 /** Executes renderSegments for WarDateTimePicker. */
 export function renderSegments(host: DateTimePickerHost, invalid: boolean, describedBy: string | undefined) {
   const e = handleEnsureEditor(host);
@@ -29,48 +80,7 @@ export function renderSegments(host: DateTimePickerHost, invalid: boolean, descr
     @focusout=${host.onSegmentBlur}
     @click=${host.onInputClick}
   >
-    ${e.segments.map((s, i) => {
-      if (s.literal)
-        return html`<span part="separator" aria-hidden="true"
-          >${s.token}</span
-        >`;
-      const value = s.kind ? e.values[s.kind] : undefined;
-      const text = e.segmentText(i);
-      const active = i === activeIndex;
-      const tabbable = host.tabNavigatesSegments || active;
-      const month = s.kind === 'month' || s.kind === 'monthName';
-      const aria = handleSpokenSegment(host, s.kind, value, text, e.segments, (k) =>
-        e.segmentText(k));
-      return html`<span
-        part="segment"
-        data-select-on-focus=${ifDefined(host.selectOnFocus ? 'true' : undefined)}
-        role="spinbutton"
-        data-index=${i}
-        data-kind=${ifDefined(s.kind)}
-        ?data-active=${active}
-        ?data-empty=${value === undefined}
-        tabindex=${tabbable && !host.off ? '0' : '-1'}
-        aria-label=${handleSegmentName(host, s.kind)}
-        aria-valuemin=${s.min}
-        aria-valuemax=${s.max}
-        aria-valuenow=${ifDefined(value)}
-        aria-valuetext=${aria}
-        aria-readonly=${ifDefined(editable ? undefined : 'true')}
-        aria-disabled=${ifDefined(host.off ? 'true' : undefined)}
-        @keydown=${host.onSegmentKey}
-        @focus=${(focusEvent: FocusEvent) => {
-          if (host.selectOnFocus) host.selectSegmentText(focusEvent);
-          if (e.active !== i) {
-            e.focus(i);
-            host.segTick++;
-          }
-        }}
-        @mousedown=${() => {
-          e.focus(i);
-        }}
-        >${month && s.kind === 'month' ? text : text}</span
-      >`;
-    })}
+    ${e.segments.map((s, i) => renderSegment(host, e, s, i, activeIndex, editable))}
   </div>`;
 }
 
