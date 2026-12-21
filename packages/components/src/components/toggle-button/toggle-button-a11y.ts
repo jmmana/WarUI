@@ -1,6 +1,6 @@
 /** Accessibility helpers for WarToggleButton: referenced text and WCAG contrast. */
 
-export { textOfIds } from './toggle-button-text-of-ids.js';
+export { getTextOfIds as textOfIds } from '../../functions/dom/get-text-of-ids.js';
 
 export type Rgb = readonly [number, number, number];
 
