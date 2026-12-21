@@ -32,6 +32,6 @@ export type WarTransferListHost = Pick<WarTransferList, keyof WarTransferList> &
   TransferBaseInternals;
 
 /** Returns the instance typed with its private members. */
-export function getWarTransferListHost(element: WarTransferList): WarTransferListHost {
+export function getWarTransferListHost(element: object): WarTransferListHost {
   return element as unknown as WarTransferListHost;
 }
