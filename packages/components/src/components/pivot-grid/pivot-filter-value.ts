@@ -1,7 +1,7 @@
 import type { WarPivotGridFilter } from './pivot-filter-types.js';
 
 /** True when a range filter has its bounds the wrong way round. */
-export const boundsSwapped = (
+export const isBoundsSwapped = (
   f: Extract<WarPivotGridFilter, { type: 'label' }>,
   locale?: string,
 ): boolean =>
@@ -15,7 +15,8 @@ export const boundsSwapped = (
 
 // ------------------------------------------------------------------- values
 
-export function valueMatches(
+/** Tells whether a value matches a value filter. */
+export function isValueMatch(
   f: Extract<WarPivotGridFilter, { type: 'value' }>,
   v: unknown,
   decimals?: number,

@@ -1,4 +1,4 @@
-import { type PivotAxisNode, pivotPathKey } from './pivot-engine.js';
+import { type PivotAxisNode, getMemberPathKey } from './pivot-engine.js';
 
 /** Header tree for the API. */
 export interface WarPivotGridHeaderTreeNode {
@@ -50,4 +50,4 @@ export const pathOfKey = (key: string): string[] =>
   key ? key.split('\u0000').slice(1) : [];
 
 
-export const keyOfPath = pivotPathKey;
+export const keyOfPath = getMemberPathKey;

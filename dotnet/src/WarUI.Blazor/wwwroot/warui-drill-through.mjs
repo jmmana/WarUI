@@ -1,6 +1,6 @@
 import { r as e } from "./warui-lit.mjs";
 import { a as t, t as n } from "./warui-lit-html.mjs";
-import { r } from "./warui-pivot-aggregators.mjs";
+import { n as r } from "./warui-pivot-aggregators-values.mjs";
 // packages/components/dist/components/pivot-grid/features/drill-through.js
 function i(e, i, a, o, s, c) {
 	let l = e.drillThroughOptions;

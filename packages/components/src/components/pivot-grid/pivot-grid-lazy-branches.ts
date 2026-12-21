@@ -1,6 +1,6 @@
 import { html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
-import { pivotPathKey } from './pivot-engine.js';
+import { getMemberPathKey } from './pivot-engine.js';
 import type { WarPivotGridResult } from './pivot-engine.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
 import type { Col, RowItem } from './pivot-grid-row-columns.js';
@@ -8,12 +8,12 @@ import type { WarPivotGridBranch, WarPivotGridLoadChildren } from './pivot-grid-
 
 /** Executes getBranch for WarPivotGrid. */
 export function getBranch(host: PivotGridHost, path: readonly string[],): readonly WarPivotGridBranch[] | undefined {
-  return host.lazyCache.get(pivotPathKey(path));
+  return host.lazyCache.get(getMemberPathKey(path));
 }
 
 /** Executes expandBranch for WarPivotGrid. */
 export async function handleExpandBranch(host: PivotGridHost, path: readonly string[]): Promise<void> {
-  const key = pivotPathKey(path);
+  const key = getMemberPathKey(path);
   host.lazyOpen.add(key);
   host.requestUpdate();
   if (host.lazyCache.has(key) || !host.loadChildren) return;
@@ -22,7 +22,7 @@ export async function handleExpandBranch(host: PivotGridHost, path: readonly str
   host.requestUpdate();
   const priority =
     host.loadPriority === 'viewportFirst' &&
-    host.drawnRows.some((r) => r && pivotPathKey(r.path) === key)
+    host.drawnRows.some((r) => r && getMemberPathKey(r.path) === key)
       ? 10
       : 0;
   try {
@@ -51,13 +51,13 @@ export async function handleExpandBranch(host: PivotGridHost, path: readonly str
 
 /** Executes collapseBranch for WarPivotGrid. */
 export function handleCollapseBranch(host: PivotGridHost, path: readonly string[]): void {
-  host.lazyOpen.delete(pivotPathKey(path));
+  host.lazyOpen.delete(getMemberPathKey(path));
   host.requestUpdate();
 }
 
 /** Executes cancelBranchLoad for WarPivotGrid. */
 export function handleCancelBranchLoad(host: PivotGridHost, path: readonly string[]): boolean {
-  const key = pivotPathKey(path);
+  const key = getMemberPathKey(path);
   host.lazyOpen.delete(key);
   host.lazyState.delete(key);
   const ok = host.loadQueue.cancel(key);
@@ -76,7 +76,7 @@ export function renderBranch(host: PivotGridHost, r: RowItem, cols: readonly Col
   if (!host.lazyBranches || r.kind !== 'leaf' || r.line.kind === 'grand')
     return nothing;
   const path = r.node.path;
-  const key = pivotPathKey(path);
+  const key = getMemberPathKey(path);
   const hint = host.childCountHint?.(path);
   const open = host.lazyOpen.has(key);
   const loaded = host.lazyCache.get(key);
@@ -121,5 +121,5 @@ export function renderBranch(host: PivotGridHost, r: RowItem, cols: readonly Col
 
 /** Executes pinBranch for WarPivotGrid. */
 export function handlePinBranch(host: PivotGridHost, path: readonly string[]): void {
-  host.pinnedBranches.add(pivotPathKey(path));
+  host.pinnedBranches.add(getMemberPathKey(path));
 }

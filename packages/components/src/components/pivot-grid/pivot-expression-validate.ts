@@ -20,7 +20,7 @@ type ValidateOptions = {
 };
 
 /** Checks one call node: scope, existence and arity. */
-function checkCall(
+function updateCallDiagnostics(
   n: Extract<PivotExprNode, { type: 'call' }>,
   options: ValidateOptions,
   diagnostics: PivotExprDiagnostic[],
@@ -53,7 +53,7 @@ function checkCall(
 }
 
 /** Collects references and call diagnostics of a tree. */
-function walkTree(
+function updateTreeDiagnostics(
   n: PivotExprNode,
   options: ValidateOptions,
   diagnostics: PivotExprDiagnostic[],
@@ -61,18 +61,18 @@ function walkTree(
 ): void {
   if (n.type === 'ref') {
     if (!references.includes(n.name)) references.push(n.name);
-  } else if (n.type === 'unary') walkTree(n.arg, options, diagnostics, references);
+  } else if (n.type === 'unary') updateTreeDiagnostics(n.arg, options, diagnostics, references);
   else if (n.type === 'bin') {
-    walkTree(n.left, options, diagnostics, references);
-    walkTree(n.right, options, diagnostics, references);
+    updateTreeDiagnostics(n.left, options, diagnostics, references);
+    updateTreeDiagnostics(n.right, options, diagnostics, references);
   } else if (n.type === 'call') {
-    checkCall(n, options, diagnostics);
-    for (const arg of n.args) walkTree(arg, options, diagnostics, references);
+    updateCallDiagnostics(n, options, diagnostics);
+    for (const arg of n.args) updateTreeDiagnostics(arg, options, diagnostics, references);
   }
 }
 
 /** Type of the value a tree produces. */
-function valueTypeOf(ast: PivotExprNode): PivotExprValidation['valueType'] {
+function getValueType(ast: PivotExprNode): PivotExprValidation['valueType'] {
   if (ast.type === 'num') return 'number';
   if (ast.type === 'str') return 'string';
   if (ast.type === 'bool') return 'boolean';
@@ -86,7 +86,7 @@ function valueTypeOf(ast: PivotExprNode): PivotExprValidation['valueType'] {
 }
 
 /** Parses and checks an expression. No side effects. */
-export function validateExpression(
+export function getExpressionValidation(
   src: string,
   options: ValidateOptions = {},
 ): PivotExprValidation {
@@ -95,8 +95,8 @@ export function validateExpression(
   let valueType: PivotExprValidation['valueType'] = 'any';
   try {
     const ast = parseExpression(src, options.limits);
-    walkTree(ast, options, diagnostics, references);
-    valueType = valueTypeOf(ast);
+    updateTreeDiagnostics(ast, options, diagnostics, references);
+    valueType = getValueType(ast);
   } catch (error) {
     if (error instanceof PivotExprError)
       diagnostics.push({

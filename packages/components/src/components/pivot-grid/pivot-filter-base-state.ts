@@ -1,7 +1,6 @@
-import { type WarPivotGridFilter, type WarPivotGridSortConfig, validateFilter, memberText } from './pivot-filter-sort.js';
-import type { WarPivotGridResult } from './pivot-engine.js';
+import { type WarPivotGridFilter, type WarPivotGridSortConfig, getFilterError } from './pivot-filter-sort.js';
 import type { WarPivotGridFilterStep, PivotFilterHost, WarPivotGridClearOptions } from './pivot-filter-model-types.js';
-import { clone } from './pivot-filter-model-functions.js';
+import { createClone } from './pivot-filter-model-functions.js';
 
 /** Filter, sort and report state with its queries and undo. */
 export class PivotFilterStateBase {
@@ -57,7 +56,7 @@ export class PivotFilterStateBase {
           ...(f.comparator ? { comparator: f.comparator } : {}),
           ...(f.customOrder ? { customOrder: f.customOrder.map(String) } : {}),
         });
-      if (f.filter && !validateFilter(f.filter))
+      if (f.filter && !getFilterError(f.filter))
         this.filters.set(f.name, [f.filter as WarPivotGridFilter]);
     }
   }
@@ -124,7 +123,7 @@ export class PivotFilterStateBase {
 
   protected snapshot(): void {
     this.undo.push({
-      filters: new Map([...this.filters].map(([k, v]) => [k, clone(v)])),
+      filters: new Map([...this.filters].map(([k, v]) => [k, createClone(v)])),
       sorts: new Map(this.sorts),
       report: new Map([...this.report].map(([k, v]) => [k, [...v]])),
       members: [...this.host.memberFilters()].map(([k, v]) => [

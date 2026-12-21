@@ -1,4 +1,4 @@
-import { type WarPivotGridResult, type PivotAxisNode, pivotCellKey } from './pivot-engine.js';
+import { type WarPivotGridResult, type PivotAxisNode, getCellKey } from './pivot-engine.js';
 import { sortNodes, type WarPivotGridSortConfig } from './pivot-filter-sort.js';
 import { PivotFilterPredicateBase } from './pivot-filter-base-predicate.js';
 
@@ -61,9 +61,9 @@ export class PivotFilterModel extends PivotFilterPredicateBase {
         measure: (node) => {
           if (axis === 'rows') {
             const col = cfg.columnPath ?? [];
-            return result.cells[pivotCellKey(node.path, [...col])]?.[vi];
+            return result.cells[getCellKey(node.path, [...col])]?.[vi];
           }
-          return result.cells[pivotCellKey([], node.path)]?.[vi];
+          return result.cells[getCellKey([], node.path)]?.[vi];
         },
         firstIndex: (node) => firstIndex(field, node.key, node.label),
         onError: (e) => onError(field, e),

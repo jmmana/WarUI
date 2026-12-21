@@ -1,5 +1,5 @@
 import type { WarPivotGridClearOptions } from './pivot-filter-model-types.js';
-import { type WarPivotGridFilter, boundsSwapped, validateFilter } from './pivot-filter-sort.js';
+import { type WarPivotGridFilter, isBoundsSwapped, getFilterError } from './pivot-filter-sort.js';
 import { PivotFilterStateBase } from './pivot-filter-base-state.js';
 
 
@@ -25,7 +25,7 @@ export class PivotFilterApplyBase extends PivotFilterStateBase {
       ? `The previous filter on ${this.host.fieldCaption(field)} was replaced.`
       : '';
     const first = rest.find((f) => f.type === 'label');
-    if (first?.type === 'label' && boundsSwapped(first, this.host.locale())) {
+    if (first?.type === 'label' && isBoundsSwapped(first, this.host.locale())) {
       this.notice = 'The bounds were swapped because From was greater than To.';
       this.host.emit('filter-notice', { field, notice: this.notice });
     }
@@ -48,7 +48,7 @@ export class PivotFilterApplyBase extends PivotFilterStateBase {
     options: { force?: boolean },
   ): readonly WarPivotGridFilter[] | undefined {
     for (const f of list) {
-      const error = validateFilter(f);
+      const error = getFilterError(f);
       if (error) {
         this.host.emit('filter-rejected', { field, reason: error });
         this.notice = error;
@@ -75,7 +75,7 @@ export class PivotFilterApplyBase extends PivotFilterStateBase {
     list: WarPivotGridFilter[],
     previous: readonly WarPivotGridFilter[],
   ): boolean {
-    let replaced = false;
+    let isReplaced = false;
     const members = list.filter((f) => f.type === 'members');
     const rest = list.filter((f) => f.type !== 'members');
     if (!this.host.allowMultiple()) {
@@ -83,7 +83,7 @@ export class PivotFilterApplyBase extends PivotFilterStateBase {
       const sameKind =
         previous.length === list.length &&
         previous.every((p, i) => p.type === list[i]?.type);
-      replaced = hadOther && !sameKind;
+      isReplaced = hadOther && !sameKind;
       this.filters.delete(field);
       this.host.setMemberFilter(field, undefined);
     } else if (rest.length) {
@@ -109,7 +109,7 @@ export class PivotFilterApplyBase extends PivotFilterStateBase {
     if (rest.length)
       this.filters.set(field, [...(this.filters.get(field) ?? []), ...rest]);
     if (!this.filters.get(field)?.length) this.filters.delete(field);
-    return replaced;
+    return isReplaced;
   }
 
 

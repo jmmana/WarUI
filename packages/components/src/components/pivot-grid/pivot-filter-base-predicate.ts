@@ -1,7 +1,7 @@
 import type { Ctx, StageTests, AggregateEntry, WarPivotGridEvaluationStage } from './pivot-filter-model-types.js';
-import { groupsAtLevel } from './pivot-filter-model-functions.js';
-import { type WarPivotGridFilter, labelMatches, dateMatches, memberText, isAggregateFilter, type PivotCandidate, valueMatches, pickRanked } from './pivot-filter-sort.js';
-import { type WarPivotGridResult, PivotEngine, type WarPivotGridLayout, type PivotAxisNode, pivotCellKey } from './pivot-engine.js';
+import { getGroupsAtLevel } from './pivot-filter-model-functions.js';
+import { type WarPivotGridFilter, isLabelMatch, isDateMatch, memberText, isAggregateFilter, type PivotCandidate, isValueMatch, getRankedCandidates } from './pivot-filter-sort.js';
+import { type WarPivotGridResult, PivotEngine, type WarPivotGridLayout, type PivotAxisNode, getCellKey } from './pivot-engine.js';
 import { PivotFilterDescribeBase } from './pivot-filter-base-describe.js';
 
 
@@ -21,10 +21,10 @@ export class PivotFilterPredicateBase extends PivotFilterDescribeBase {
           const raw = c.value(field);
           const label =
             raw === null || raw === undefined ? null : c.label(field);
-          return labelMatches(f, label, locale);
+          return isLabelMatch(f, label, locale);
         };
       case 'date':
-        return (c) => dateMatches(f, c.value(field), now);
+        return (c) => isDateMatch(f, c.value(field), now);
       case 'members': {
         const inc = f.include?.map(String);
         const exc = f.exclude?.map(String);
@@ -203,11 +203,11 @@ export class PivotFilterPredicateBase extends PivotFilterDescribeBase {
     const tree = onRows ? result.rowTree : result.colTree;
     const vi = this.measureIndex('measure' in f ? f.measure : undefined);
     const valueAt = (n: PivotAxisNode): number | null => {
-      const key = onRows ? pivotCellKey(n.path, []) : pivotCellKey([], n.path);
+      const key = onRows ? getCellKey(n.path, []) : getCellKey([], n.path);
       const v = result.cells[key]?.[vi];
       return typeof v === 'number' ? v : null;
     };
-    const groups = groupsAtLevel(tree, level);
+    const groups = getGroupsAtLevel(tree, level);
     const scope = 'scope' in f && f.scope ? f.scope : 'perParent';
     const groupsToUse = scope === 'global' ? [groups.flat()] : groups;
     const decimals = this.host.values()[vi]?.decimalScale;
@@ -239,14 +239,14 @@ export class PivotFilterPredicateBase extends PivotFilterDescribeBase {
       before += g.length;
       if (f.type === 'value') {
         for (const n of g)
-          if (valueMatches(f, valueAt(n), decimals))
+          if (isValueMatch(f, valueAt(n), decimals))
             keys.add(n.path.join('\u0001'));
       } else if (
         f.type === 'topN' ||
         f.type === 'topPercent' ||
         f.type === 'topSum'
       ) {
-        for (const c of pickRanked(f, g.map(cand)))
+        for (const c of getRankedCandidates(f, g.map(cand)))
           keys.add(c.path.join('\u0001'));
       }
     }

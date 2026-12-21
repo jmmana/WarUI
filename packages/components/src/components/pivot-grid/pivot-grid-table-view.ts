@@ -1,4 +1,4 @@
-import type { PivotHeaderCell } from './pivot-view.js';
+
 import type { WarPivotGridResult } from './pivot-engine.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
 import type { Col, RowItem } from './pivot-grid-row-columns.js';

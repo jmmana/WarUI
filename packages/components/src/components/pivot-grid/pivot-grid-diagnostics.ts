@@ -1,4 +1,4 @@
-import { buildBugReport, diagnoseConfig, pivotEventNames, pivotLicenseInfo, readPivotTable } from './pivot-dev.js';
+import { createBugReport, getConfigDiagnostics, pivotEventNames, pivotLicenseInfo, getPivotTableText } from './pivot-dev.js';
 import type { WarPivotGridDiagnostic, WarPivotGridLicenseInfo } from './pivot-dev.js';
 import type { WarPivotGridMemberFilter } from './pivot-engine.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
@@ -52,7 +52,7 @@ export function getHandle(host: PivotGridHost) {
 
 /** Executes toSnapshot for WarPivotGrid. */
 export function formatToSnapshot(host: PivotGridHost): string {
-  return readPivotTable(host)
+  return getPivotTableText(host)
     .map((r) => r.join(' | '))
     .join('\n');
 }
@@ -114,7 +114,7 @@ export function handleCallApi(host: PivotGridHost, name: string, ...args: unknow
 
 /** Executes diagnose for WarPivotGrid. */
 export function handleDiagnose(host: PivotGridHost): WarPivotGridDiagnostic[] {
-  return diagnoseConfig({
+  return getConfigDiagnostics({
     rows: host.rows,
     columns: host.columns,
     values: host.values,
@@ -124,7 +124,7 @@ export function handleDiagnose(host: PivotGridHost): WarPivotGridDiagnostic[] {
 
 /** Executes exportBugReport for WarPivotGrid. */
 export function formatExportBugReport(host: PivotGridHost, options: { redact?: boolean; sample?: number } = {}) {
-  return buildBugReport({
+  return createBugReport({
     props: {
       rows: host.rows,
       columns: host.columns,

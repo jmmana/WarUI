@@ -1,4 +1,4 @@
-import { pivotCellKey } from './pivot-engine.js';
+import { getCellKey } from './pivot-engine.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
 import { formAt, headerColumns } from './pivot-view.js';
 import type { WarPivotGrid } from './war-pivot-grid.js';
@@ -69,7 +69,7 @@ export function measure(host: PivotGridHost, only?: string, keepManual = false):
     if (mode === 'content' || mode === 'both')
       for (const r of rows) {
         const vi = host.valuesPlacement === 'rows' ? r.vi : c.vi;
-        const v = result.cells[pivotCellKey(r.node.path, c.node.path)]?.[vi];
+        const v = result.cells[getCellKey(r.node.path, c.node.path)]?.[vi];
         chars = Math.max(chars, host.fmt(v, vi).length);
       }
     next.set(key, px(chars));

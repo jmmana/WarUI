@@ -1,5 +1,5 @@
 import type { WarPivotGridA11yHost } from './pivot-a11-base-state.js';
-import { resolveGridRole, hasAccessibleName, ariaCounts, hierarchyAria, type WarPivotGridAriaNode, reducedMotion } from './pivot-a11.js';
+import { resolveGridRole, hasAccessibleName, getAriaCounts, getHierarchyAria, type WarPivotGridAriaNode, isReducedMotion } from './pivot-a11.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { PivotA11yCellsBase } from './pivot-a11-base-cells.js';
 
@@ -71,7 +71,7 @@ export class PivotA11yAriaBase extends PivotA11yCellsBase {
 
   /** Row count of the table. */
   protected applyCounts(table: HTMLElement, bodyRows: number) {
-    const counts = ariaCounts({
+    const counts = getAriaCounts({
       headerRows: this.h.headerRowCount(),
       bodyRows,
       headerColumns: 0,
@@ -97,7 +97,7 @@ export class PivotA11yAriaBase extends PivotA11yCellsBase {
     }
     const aria =
       tree && this.h.rowTree()
-        ? hierarchyAria(
+        ? getHierarchyAria(
             this.h.rowTree() as WarPivotGridAriaNode,
             rows,
             this.h.hasSubtotals(),
@@ -144,7 +144,7 @@ export class PivotA11yAriaBase extends PivotA11yCellsBase {
       host.setAttribute('dir', o.direction);
     if (o.density) host.setAttribute('data-density', o.density);
     else host.removeAttribute('data-density');
-    const reduce = reducedMotion(
+    const reduce = isReducedMotion(
       o.animations,
       host.ownerDocument.defaultView?.matchMedia?.(
         '(prefers-reduced-motion: reduce)',

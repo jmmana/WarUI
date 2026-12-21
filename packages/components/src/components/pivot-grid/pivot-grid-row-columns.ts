@@ -1,6 +1,6 @@
 import { nothing } from 'lit';
 import type { TemplateResult } from 'lit';
-import { pivotText } from './pivot-aggregators.js';
+import { formatCellText } from './pivot-aggregators.js';
 import type { PivotAxisNode } from './pivot-engine.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
 import { buildRowLines, formAt } from './pivot-view.js';
@@ -196,7 +196,7 @@ export function handleMatrix(host: PivotGridHost, mode: 'formatted' | 'raw'): (s
             ? ''
             : typeof c.raw === 'number'
               ? c.raw
-              : pivotText(c.raw)
+              : formatCellText(c.raw)
           : c.text,
       ),
     ]);

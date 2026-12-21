@@ -1,9 +1,9 @@
 import type { WarPivotGridExportRow, WarPivotGridExportTable, WarPivotGridPdfOptions } from './pivot-export-types.js';
-import { latin } from './pivot-export-pdf-draw.js';
+import { formatLatinText } from './pivot-export-pdf-draw.js';
 import type { PdfGeometry } from './pivot-export-pdf-layout.js';
 
 /** Font names of the two faces a PDF export uses. */
-function fontNames(fam: string) {
+function getFontNames(fam: string) {
   const fontName =
     fam === 'courier' ? 'Courier' : fam === 'times' ? 'Times' : 'Helvetica';
   const regular = fam === 'times' ? 'Times-Roman' : fontName;
@@ -12,7 +12,7 @@ function fontNames(fam: string) {
 }
 
 /** Structure tree objects of a tagged PDF. */
-function addStructure(
+function updateStructure(
   objs: string[],
   structBase: number,
   t: WarPivotGridExportTable,
@@ -28,7 +28,7 @@ function addStructure(
   ).join(' ');
   objs[structBase] = `<< /Type /StructTreeRoot /K ${structBase + 1} 0 R >>`;
   objs[structBase + 1] =
-    `<< /Type /StructElem /S /Table /P ${structBase} 0 R /K [${kids}] /Alt (${latin(o.chartAltText ?? t.title)}) >>`;
+    `<< /Type /StructElem /S /Table /P ${structBase} 0 R /K [${kids}] /Alt (${formatLatinText(o.chartAltText ?? t.title)}) >>`;
   for (let i = 0; i < hdrN + dataRows; i++) {
     const hdrRow = i < hdrN;
     objs[structBase + 2 + i] =
@@ -37,7 +37,7 @@ function addStructure(
 }
 
 /** Serializes numbered objects with their cross-reference table. */
-function serializePdf(objs: string[]): Uint8Array {
+function formatPdf(objs: string[]): Uint8Array {
   let out = '%PDF-1.4\n';
   const offsets: number[] = [];
   for (let i = 1; i < objs.length; i++) {
@@ -56,14 +56,14 @@ function serializePdf(objs: string[]): Uint8Array {
 }
 
 /** Assembles the PDF objects (catalog, pages, fonts, page streams) into bytes. */
-export function assemblePdf(
+export function createPdfBytes(
   streams: string[],
   t: WarPivotGridExportTable,
   o: WarPivotGridPdfOptions,
   rows: readonly WarPivotGridExportRow[],
   g: PdfGeometry,
 ): Uint8Array {
-  const { regular, bold } = fontNames(g.fam);
+  const { regular, bold } = getFontNames(g.fam);
   // Objects: 1 catalog, 2 pages, 3 F1, 4 F2, then page+content pairs, then structure.
   const objs: string[] = [];
   const kids = streams.map((_s, i) => `${5 + i * 2} 0 R`);
@@ -77,6 +77,6 @@ export function assemblePdf(
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${g.W} ${g.H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + i * 2} 0 R${o.tagged ? ' /StructParents 0' : ''} >>`;
     objs[6 + i * 2] = `<< /Length ${s.length} >>\nstream\n${s}\nendstream`;
   });
-  if (o.tagged) addStructure(objs, structBase, t, o, rows, g.nCols);
-  return serializePdf(objs);
+  if (o.tagged) updateStructure(objs, structBase, t, o, rows, g.nCols);
+  return formatPdf(objs);
 }

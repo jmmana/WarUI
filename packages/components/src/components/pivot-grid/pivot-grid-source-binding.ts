@@ -1,5 +1,5 @@
 import { devWarn } from '../../base/dev-warn.js';
-import { PivotEngine, pivotPathKey } from './pivot-engine.js';
+import { PivotEngine, getMemberPathKey } from './pivot-engine.js';
 import type { PivotAxisNode, WarPivotGridChangeResult, WarPivotGridChanges } from './pivot-engine.js';
 import type { Snapshot } from './pivot-grid-diagnostics.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
@@ -92,7 +92,7 @@ export function closeDetachSource(host: PivotGridHost): void {
 }
 
 /** Creates the loader that fetches records and starts the first load. */
-function attachLoader(host: PivotGridHost, ds: NonNullable<PivotGridHost['dataSource']>): void {
+function createLoader(host: PivotGridHost, ds: NonNullable<PivotGridHost['dataSource']>): void {
   if (ds.load) {
     host.loader = new PivotLoader({
       load: ds.load,
@@ -116,7 +116,7 @@ function attachLoader(host: PivotGridHost, ds: NonNullable<PivotGridHost['dataSo
 }
 
 /** Creates the record stream and subscribes it to the source. */
-function attachStream(host: PivotGridHost, ds: NonNullable<PivotGridHost['dataSource']>): void {
+function createStream(host: PivotGridHost, ds: NonNullable<PivotGridHost['dataSource']>): void {
   if (ds.stream && host.recordKey) {
     const s = ds.stream;
     host.stream = new PivotStream({
@@ -154,8 +154,8 @@ export function syncAttachSource(host: PivotGridHost): void {
   host.detachSource();
   const ds = host.dataSource;
   if (!ds) return;
-  attachLoader(host, ds);
-  attachStream(host, ds);
+  createLoader(host, ds);
+  createStream(host, ds);
   if (ds.provider) void host.providerConnect();
 }
 
@@ -258,7 +258,7 @@ export function syncReconcile(host: PivotGridHost, s: Snapshot): void {
       const tree = axis === 'rows' ? result?.rowTree : result?.colTree;
       const exists = new Set<string>();
       const walk = (n: PivotAxisNode) => {
-        exists.add(pivotPathKey(n.path));
+        exists.add(getMemberPathKey(n.path));
         n.children.forEach(walk);
       };
       if (tree) walk(tree);

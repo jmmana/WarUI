@@ -2,7 +2,7 @@ import type { PivotGridHost } from './pivot-grid-host.js';
 import type { WarPivotGridLayoutStateSnapshot, WarPivotGridPreserveState } from './pivot-grid-render-types.js';
 import { LAYOUT_STATE_VERSION } from './pivot-grid-state-read.js';
 import { devWarn } from '../../base/dev-warn.js';
-import { pivotPathKey, type PivotAxisNode } from './pivot-engine.js';
+import { getMemberPathKey, type PivotAxisNode } from './pivot-engine.js';
 import type { WarPivotGridExpansionState, WarPivotGridPivotState } from './pivot-grid-state-types.js';
 import type { WarPivotGridStateDiagnostic } from './pivot-state.js';
 import type { Snapshot } from './pivot-grid-diagnostics.js';
@@ -44,7 +44,7 @@ export function setLayoutState(host: PivotGridHost, state: unknown): void {
     host.overrides = { rows: new Map(), columns: new Map() };
     for (const axis of ['rows', 'columns'] as const)
       for (const e of s.expansion[axis] ?? [])
-        host.overrides[axis].set(pivotPathKey(e.path), !!e.expanded);
+        host.overrides[axis].set(getMemberPathKey(e.path), !!e.expanded);
   }
   if (s.columnWidths) {
     host.manualWidths.clear();
@@ -99,7 +99,7 @@ export function setExpansionState(host: PivotGridHost, state: WarPivotGridExpans
         });
         continue;
       }
-      next[axis].set(pivotPathKey(actual ?? e.path), e.expanded);
+      next[axis].set(getMemberPathKey(actual ?? e.path), e.expanded);
     }
   }
   if (state.level !== undefined) host.defaultExpandDepth = state.level;

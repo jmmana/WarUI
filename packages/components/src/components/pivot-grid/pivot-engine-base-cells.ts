@@ -1,8 +1,8 @@
 import { type ValueDef, type Cell, type CalcItemContext, NON_ADDITIVE_AGGREGATES, type LiveNode, type Member } from './pivot-engine-nodes.js';
-import { type PivotExprNode, evaluateExpression, PivotExprError, parseExpression } from './pivot-expression.js';
+import { type PivotExprNode, computeExpression, PivotExprError, parseExpression } from './pivot-expression.js';
 import type { WarPivotGridCalculatedItem, PivotAxisNode, WarPivotGridResult } from './pivot-engine-types.js';
-import { pivotCellKey } from './pivot-engine-keys.js';
-import { addToTotal } from './pivot-engine-totals.js';
+import { getCellKey } from './pivot-engine-keys.js';
+import { updateTotal } from './pivot-engine-totals.js';
 import { PivotEngineLayoutBase } from './pivot-engine-base-layout.js';
 
 
@@ -57,7 +57,7 @@ export class PivotEngineCellsBase extends PivotEngineLayoutBase {
       return out;
     };
     try {
-      return evaluateExpression(ast, {
+      return computeExpression(ast, {
         ref: () => null,
         aggregate: (fn, field) => {
           if (fn === 'COUNT') {
@@ -178,7 +178,7 @@ export class PivotEngineCellsBase extends PivotEngineLayoutBase {
   ) {
     const { item, eff, defs, errors, diagnostics, onRows } = ctx;
     const keyOf = (np: readonly string[], op: readonly string[]) =>
-      onRows ? pivotCellKey(np, op) : pivotCellKey(op, np);
+      onRows ? getCellKey(np, op) : getCellKey(op, np);
     const vals = defs.map((d, vi) => {
       if (NON_ADDITIVE_AGGREGATES.has(d.aggregate)) {
         (errors[keyOf(node.path, o.path)] ??= {})[vi] = {
@@ -187,14 +187,14 @@ export class PivotEngineCellsBase extends PivotEngineLayoutBase {
         };
         return undefined;
       }
-      let missing = false;
-      const v = evaluateExpression(ctx.ast, {
+      let isMissing = false;
+      const v = computeExpression(ctx.ast, {
         ref: (name) => {
           const m = parent.children.find(
             (c) => c.key === name || c.label === name,
           );
           if (!m) {
-            missing = true;
+            isMissing = true;
             return null;
           }
           used.add(m.key);
@@ -204,7 +204,7 @@ export class PivotEngineCellsBase extends PivotEngineLayoutBase {
         functions: this.exprFunctions,
         limits: this.layout.expressionLimits ?? this.calcLimits,
       });
-      if (missing) {
+      if (isMissing) {
         const msg = `Calculated item "${item.name}" references a missing member`;
         if (!diagnostics.includes(msg)) diagnostics.push(msg);
         return undefined;
@@ -213,7 +213,7 @@ export class PivotEngineCellsBase extends PivotEngineLayoutBase {
     });
     if (!vals.some((x) => x !== undefined)) return;
     eff.set(keyOf(node.path, o.path), vals);
-    if (item.includeInTotals) addToTotal(eff.get(keyOf(parent.path, o.path)), vals);
+    if (item.includeInTotals) updateTotal(eff.get(keyOf(parent.path, o.path)), vals);
   }
 
 

@@ -19,7 +19,7 @@ export function createDeterministicSource(seed = 1): {
 
 
 /** The drawn table as plain rows of text, for assertions. */
-export function readPivotTable(el: Element): string[][] {
+export function getPivotTableText(el: Element): string[][] {
   return [...(el.shadowRoot?.querySelectorAll('tr:not(.vspacer)') ?? [])].map(
     (tr) =>
       [...tr.querySelectorAll('th, td')].map(
@@ -30,7 +30,7 @@ export function readPivotTable(el: Element): string[][] {
 
 
 /** A value cell found by its row and column header text. */
-export function findPivotCell(
+export function getPivotCell(
   el: Element,
   rowLabel: string,
   columnLabel: string,
@@ -97,7 +97,7 @@ export class WarPivotGridPage {
 
 
 /** Click a cell like a user: pointer events in order, then click. */
-export function clickPivotCell(cell: Element): void {
+export function handlePivotCellClick(cell: Element): void {
   for (const t of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'])
     cell.dispatchEvent(
       new MouseEvent(t, { bubbles: true, composed: true, cancelable: true }),

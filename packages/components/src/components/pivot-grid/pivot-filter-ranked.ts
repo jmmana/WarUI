@@ -7,7 +7,7 @@ export interface PivotCandidate {
 }
 
 
-const byRank =
+const createRankComparator =
   (direction: 'top' | 'bottom') => (a: PivotCandidate, b: PivotCandidate) => {
     const d = (a.value as number) - (b.value as number);
     if (d !== 0) return direction === 'top' ? -d : d;
@@ -18,7 +18,7 @@ const byRank =
 type TopSumFilter = Extract<WarPivotGridFilter, { type: 'topSum' }>;
 
 /** Members ranked until their running sum reaches the threshold. */
-function pickTopSum(
+function getTopSumCandidates(
   f: TopSumFilter,
   eligible: readonly PivotCandidate[],
   direction: 'top' | 'bottom',
@@ -27,7 +27,7 @@ function pickTopSum(
   const pool = eligible.filter(
     (c) => negatives === 'include' || (c.value as number) >= 0,
   );
-  const sorted = [...pool].sort(byRank(direction));
+  const sorted = [...pool].sort(createRankComparator(direction));
   const total = pool.reduce((a, c) => a + (c.value as number), 0);
   const limit =
     f.thresholdKind === 'percentOfTotal'
@@ -51,7 +51,7 @@ function pickTopSum(
 }
 
 /** The members that survive a top/bottom filter among `group`. */
-export function pickRanked(
+export function getRankedCandidates(
   f: Extract<WarPivotGridFilter, { type: 'topN' | 'topPercent' | 'topSum' }>,
   group: readonly PivotCandidate[],
 ): PivotCandidate[] {
@@ -59,7 +59,7 @@ export function pickRanked(
   const eligible = group.filter(
     (c) => typeof c.value === 'number' && !Number.isNaN(c.value),
   );
-  if (f.type === 'topSum') return pickTopSum(f, eligible, direction);
+  if (f.type === 'topSum') return getTopSumCandidates(f, eligible, direction);
   let count: number;
   if (f.type === 'topN') count = Math.floor(f.count);
   else {
@@ -68,7 +68,7 @@ export function pickRanked(
     count = Math[round](exact);
     count = Math.max(count, f.minCount ?? 0);
   }
-  const sorted = [...eligible].sort(byRank(direction));
+  const sorted = [...eligible].sort(createRankComparator(direction));
   if (f.type === 'topN' && f.tiePolicy === 'includeTies' && count > 0) {
     const cut = sorted[Math.min(count, sorted.length) - 1];
     return sorted.filter((c) =>

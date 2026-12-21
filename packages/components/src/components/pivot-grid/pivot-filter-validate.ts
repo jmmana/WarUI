@@ -8,12 +8,13 @@ export const AGGREGATE_FILTERS: readonly PivotFilterKind[] = [
   'topSum',
 ];
 
+/** Tells whether a filter works on aggregated values. */
 export const isAggregateFilter = (f: WarPivotGridFilter): boolean =>
   AGGREGATE_FILTERS.includes(f.type);
 
 
 /** An error message when the filter is malformed. */
-export function validateFilter(f: unknown): string | undefined {
+export function getFilterError(f: unknown): string | undefined {
   if (!f || typeof f !== 'object') return 'a filter must be an object';
   const x = f as Record<string, unknown>;
   switch (x['type']) {

@@ -1,4 +1,4 @@
-import { pivotPathKey } from './pivot-engine.js';
+import { getMemberPathKey } from './pivot-engine.js';
 import type { PivotAxisNode } from './pivot-engine.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
 import type { WarPivotGridMemberAxis } from './pivot-grid-state-types.js';
@@ -16,7 +16,7 @@ export function syncRefreshExpansion(host: PivotGridHost): void {
     const tree = axis === 'rows' ? result?.rowTree : result?.colTree;
     const exists = new Set<string>();
     const walk = (n: PivotAxisNode) => {
-      exists.add(pivotPathKey(n.path));
+      exists.add(getMemberPathKey(n.path));
       n.children.forEach(walk);
     };
     if (tree) walk(tree);
@@ -54,7 +54,7 @@ export function handleAxisOf(host: PivotGridHost, path: readonly string[]): 'row
 /** Executes isExpanded for WarPivotGrid. */
 export function isExpanded(host: PivotGridHost, axis: 'rows' | 'columns', path: readonly string[]): boolean {
   return (
-    host.overrides[axis].get(pivotPathKey(path)) ??
+    host.overrides[axis].get(getMemberPathKey(path)) ??
     (host.defaultExpandDepth < 0 || path.length < host.defaultExpandDepth)
   );
 }
@@ -73,7 +73,7 @@ export function toggleMember(host: PivotGridHost, axis: WarPivotGridMemberAxis, 
 export function setMember(host: PivotGridHost, axis: WarPivotGridMemberAxis, path: readonly string[], open: boolean,): void {
   if (
     host.isExpanded(axis, path) === open &&
-    host.overrides[axis].has(pivotPathKey(path))
+    host.overrides[axis].has(getMemberPathKey(path))
   )
     return;
   if (
@@ -101,7 +101,7 @@ export function handleMemberArgs(host: PivotGridHost, a: unknown, b: unknown,): 
 
 /** Executes setExpanded for WarPivotGrid. */
 export function setExpanded(host: PivotGridHost, axis: 'rows' | 'columns', path: readonly string[], value: boolean,): void {
-  host.overrides[axis].set(pivotPathKey(path), value);
+  host.overrides[axis].set(getMemberPathKey(path), value);
   host.requestUpdate();
   host.autoSizeFor('expand');
   if (host.dataSource?.provider) void host.providerLoad();
@@ -127,7 +127,7 @@ export function setLevel(host: PivotGridHost, axis: WarPivotGridMemberAxis, leve
   const tree = host.tree(axis);
   const members = tree ? membersAtLevel(tree, level) : [];
   for (const m of members)
-    host.overrides[axis].set(pivotPathKey(m.path), expanded);
+    host.overrides[axis].set(getMemberPathKey(m.path), expanded);
   host.requestUpdate();
   host.autoSizeFor('expand');
   host.emit('level-expand-change', {
@@ -158,7 +158,7 @@ export function setAll(host: PivotGridHost, axis: WarPivotGridMemberAxis | undef
     const walk = (n: PivotAxisNode) => {
       for (const c of n.children) {
         if (c.children.length)
-          host.overrides[axis].set(pivotPathKey(c.path), open);
+          host.overrides[axis].set(getMemberPathKey(c.path), open);
         walk(c);
       }
     };

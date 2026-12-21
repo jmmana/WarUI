@@ -49,7 +49,8 @@ export const A11Y_EN: WarPivotGridA11yBundle = {
 const A11Y_BUNDLES = new Map<string, WarPivotGridA11yBundle>([['en', A11Y_EN]]);
 
 
-export function registerA11yLocale(
+/** Registers an accessibility text bundle for a locale. */
+export function setA11yLocale(
   code: string,
   bundle: Partial<WarPivotGridA11yBundle>,
 ): void {
@@ -60,7 +61,8 @@ export function registerA11yLocale(
 }
 
 
-export function a11yBundleFor(
+/** Returns the accessibility text bundle for a locale. */
+export function getA11yBundle(
   locale: string | undefined,
   overrides?: Partial<WarPivotGridA11yBundle>,
 ): WarPivotGridA11yBundle {
@@ -74,7 +76,7 @@ export function a11yBundleFor(
 
 
 /** Keys that are used in templates but missing in a bundle. */
-export function missingA11yKeys(
+export function getMissingA11yKeys(
   bundle: Partial<WarPivotGridA11yBundle>,
 ): string[] {
   return Object.keys(A11Y_EN).filter((k) => !(k in bundle));
@@ -135,7 +137,8 @@ export function formatA11y(
 }
 
 
-export function a11yText(
+/** Returns one localized accessibility text with its parameters filled in. */
+export function getA11yText(
   bundle: WarPivotGridA11yBundle,
   key: string,
   params?: Record<string, string | number>,

@@ -16,7 +16,7 @@ export class WarPivotGridAnnouncer {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private progress: ReturnType<typeof setTimeout> | undefined;
   private pending: WarPivotGridAnnouncement | undefined;
-  private progressSent = false;
+  private isProgressSent = false;
   readonly log: WarPivotGridAnnouncement[] = [];
   enabled = true;
   debounceMs = 150;
@@ -35,7 +35,7 @@ export class WarPivotGridAnnouncer {
     if (politeness === 'assertive' || immediate) {
       clearTimeout(this.timer);
       this.pending = undefined;
-      this.flushOne({ message, politeness });
+      this.handleAnnouncement({ message, politeness });
       return;
     }
     this.pending = { message, politeness };
@@ -43,11 +43,11 @@ export class WarPivotGridAnnouncer {
     this.timer = setTimeout(() => {
       const p = this.pending;
       this.pending = undefined;
-      if (p) this.flushOne(p);
+      if (p) this.handleAnnouncement(p);
     }, this.debounceMs);
   }
 
-  private flushOne(a: WarPivotGridAnnouncement): void {
+  private handleAnnouncement(a: WarPivotGridAnnouncement): void {
     let out: WarPivotGridAnnouncement = a;
     if (this.before) {
       const r = this.before({ ...a });
@@ -61,11 +61,11 @@ export class WarPivotGridAnnouncer {
 
   /** A calculation started: at most one still-working message after the threshold. */
   startWork(message: string): void {
-    this.progressSent = false;
+    this.isProgressSent = false;
     clearTimeout(this.progress);
     this.progress = setTimeout(() => {
-      if (!this.progressSent) {
-        this.progressSent = true;
+      if (!this.isProgressSent) {
+        this.isProgressSent = true;
         this.announce(message, 'polite', true);
       }
     }, this.progressMs);

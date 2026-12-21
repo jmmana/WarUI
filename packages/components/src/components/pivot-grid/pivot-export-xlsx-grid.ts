@@ -1,6 +1,6 @@
 import type { WarPivotGridExportRow, WarPivotGridExportTable, WarPivotGridXlsxOptions } from './pivot-export-types.js';
 import { isNumber } from './pivot-export-csv.js';
-import { ISO_DATE, compress, dateSerial, ref } from './pivot-export-cells.js';
+import { ISO_DATE, formatReferenceList, computeDateSerial, getCellReference } from './pivot-export-cells.js';
 import type { Styles } from './pivot-export-xlsx-styles.js';
 
 /** One cell of the sheet before it is written as XML. */
@@ -32,7 +32,7 @@ const AGGREGATE_FUNCTIONS: Record<string, string> = {
 };
 
 /** Header rows as cells, and the merge ranges of spanning headers. */
-export function buildHeaderGrid(
+export function createHeaderGrid(
   t: WarPivotGridExportTable,
   o: WarPivotGridXlsxOptions,
   hdr: number,
@@ -45,7 +45,7 @@ export function buildHeaderGrid(
   if (o.mergeHeaders ?? true)
     for (const s of t.spans)
       if (s.rs > 1 || s.cs > 1) {
-        merges.push(`${ref(s.r, s.c)}:${ref(s.r + s.rs - 1, s.c + s.cs - 1)}`);
+        merges.push(`${getCellReference(s.r, s.c)}:${getCellReference(s.r + s.rs - 1, s.c + s.cs - 1)}`);
         for (let r = s.r; r < s.r + s.rs; r++)
           for (let c = s.c; c < s.c + s.cs; c++)
             if (r !== s.r || c !== s.c)
@@ -55,14 +55,14 @@ export function buildHeaderGrid(
 }
 
 /** Label cells of a row: dates as serials, other labels indented. */
-function labelCells(ctx: BodyContext, r: WarPivotGridExportRow): SheetCell[] {
+function getLabelCells(ctx: BodyContext, r: WarPivotGridExportRow): SheetCell[] {
   const { t, o, st } = ctx;
   const bold = r.kind !== 'value' && (o.styles ?? true);
   return r.labels.map((l, c): SheetCell => {
     const iso = ISO_DATE.exec(l);
     if (iso)
       return {
-        v: dateSerial(new Date(Date.UTC(+iso[1]!, +iso[2]! - 1, +iso[3]!))),
+        v: computeDateSerial(new Date(Date.UTC(+iso[1]!, +iso[2]! - 1, +iso[3]!))),
         s: st.id({ numFmt: 'yyyy-mm-dd', bold }),
         date: true,
       };
@@ -86,10 +86,10 @@ function applyFormula(
   const refs: string[] = [];
   rows.forEach((d, j) => {
     if (d.kind === 'value' && r.path.every((x, k) => d.path[k] === x))
-      refs.push(ref(hdrRows + j, col));
+      refs.push(getCellReference(hdrRows + j, col));
   });
   let f: string | undefined =
-    fn && refs.length ? `${fn}(${compress(refs)})` : undefined;
+    fn && refs.length ? `${fn}(${formatReferenceList(refs)})` : undefined;
   if (!f && (o.formulaFallback ?? 'value') === 'omit') cell.v = null;
   const hook = o.exportFormula?.({
     row: hdrRows + i,
@@ -108,7 +108,7 @@ function applyFormula(
 }
 
 /** Value cells of a row, with formats, fills and optional formulas. */
-function valueCells(
+function getValueCells(
   ctx: BodyContext,
   r: WarPivotGridExportRow,
   i: number,
@@ -131,8 +131,8 @@ function valueCells(
 }
 
 /** Writes the body rows of the sheet into `grid`. */
-export function buildBodyGrid(ctx: BodyContext, grid: SheetCell[][]) {
+export function updateBodyGrid(ctx: BodyContext, grid: SheetCell[][]) {
   ctx.rows.forEach((r, i) => {
-    grid[ctx.hdrRows + i] = [...labelCells(ctx, r), ...valueCells(ctx, r, i)];
+    grid[ctx.hdrRows + i] = [...getLabelCells(ctx, r), ...getValueCells(ctx, r, i)];
   });
 }

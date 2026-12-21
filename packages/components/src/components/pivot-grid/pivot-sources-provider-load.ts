@@ -1,4 +1,4 @@
-import { type WarPivotGridLayout, type WarPivotGridResult, type PivotAxisNode, pivotPathKey, pivotCellKey, PIVOT_RESULT_VERSION } from './pivot-engine.js';
+import { type WarPivotGridLayout, type WarPivotGridResult, type PivotAxisNode, getMemberPathKey, getCellKey, PIVOT_RESULT_VERSION } from './pivot-engine.js';
 import { PivotProviderSession } from './pivot-sources-provider-session.js';
 import type { PivotProvider } from './pivot-sources-provider-types.js';
 
@@ -33,7 +33,7 @@ async function buildMemberTree(
     }));
     await Promise.all(
       node.children
-        .filter((c) => expanded[axis].has(pivotPathKey(c.path)))
+        .filter((c) => expanded[axis].has(getMemberPathKey(c.path)))
         .map(fill),
     );
   };
@@ -64,7 +64,7 @@ export async function loadProviderResult(
     })),
   });
   const cells: Record<string, unknown[]> = {};
-  for (const c of res.cells) cells[pivotCellKey(c.row, c.column)] = c.values;
+  for (const c of res.cells) cells[getCellKey(c.row, c.column)] = c.values;
   return {
     schemaVersion: PIVOT_RESULT_VERSION,
     rowTree,

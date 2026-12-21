@@ -5,7 +5,7 @@ import type { WarPivotGridFilter } from './pivot-filter-types.js';
 type LabelFilter = Extract<WarPivotGridFilter, { type: 'label' }>;
 
 /** Between and not-between of a label under a collator. */
-function betweenLabel(
+function isBetweenLabel(
   f: LabelFilter,
   collator: Intl.Collator,
   text: string,
@@ -22,7 +22,8 @@ function betweenLabel(
   return !empty && !inside;
 }
 
-export function labelMatches(
+/** Tells whether a member label matches a label filter. */
+export function isLabelMatch(
   f: LabelFilter,
   label: string | null,
   locale?: string,
@@ -61,6 +62,6 @@ export function labelMatches(
       return !empty && collator.compare(text, f.value) < 0;
     case 'between':
     case 'notBetween':
-      return betweenLabel(f, collator, text, empty);
+      return isBetweenLabel(f, collator, text, empty);
   }
 }

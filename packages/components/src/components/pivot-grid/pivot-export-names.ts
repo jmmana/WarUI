@@ -15,27 +15,27 @@ const EXT: Record<WarPivotGridExportFormat, string> = {
 };
 
 
-const pad = (n: number, w = 2): string => String(n).padStart(w, '0');
+const formatPaddedNumber = (n: number, w = 2): string => String(n).padStart(w, '0');
 
 
 /** Formats a date with the tokens `yyyy`, `MM`, `dd`, `HH`, `mm`, `ss`. */
 export function formatDate(d: Date, pattern = 'yyyy-MM-dd'): string {
   return pattern
-    .replace('yyyy', pad(d.getUTCFullYear(), 4))
-    .replace('MM', pad(d.getUTCMonth() + 1))
-    .replace('dd', pad(d.getUTCDate()))
-    .replace('HH', pad(d.getUTCHours()))
-    .replace('mm', pad(d.getUTCMinutes()))
-    .replace('ss', pad(d.getUTCSeconds()));
+    .replace('yyyy', formatPaddedNumber(d.getUTCFullYear(), 4))
+    .replace('MM', formatPaddedNumber(d.getUTCMonth() + 1))
+    .replace('dd', formatPaddedNumber(d.getUTCDate()))
+    .replace('HH', formatPaddedNumber(d.getUTCHours()))
+    .replace('mm', formatPaddedNumber(d.getUTCMinutes()))
+    .replace('ss', formatPaddedNumber(d.getUTCSeconds()));
 }
 
 
-const safeName = (s: string): string =>
+const formatSafeName = (s: string): string =>
   s.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim() || 'pivot';
 
 
 /** Resolves `{title}`, `{date}`, `{format}` and `{scope}` in a name template. */
-export function fileNameFor(
+export function getFileName(
   format: WarPivotGridExportFormat,
   o: WarPivotGridExportOptions2,
   title: string,
@@ -47,11 +47,12 @@ export function fileNameFor(
     .replace(/\{date\}/g, formatDate(now, o.dateFormat))
     .replace(/\{format\}/g, format)
     .replace(/\{scope\}/g, scope);
-  const name = safeName(base);
+  const name = formatSafeName(base);
   return name.toLowerCase().endsWith(`.${EXT[format]}`)
     ? name
     : `${name}.${EXT[format]}`;
 }
 
 
-export const utf8 = (s: string): Uint8Array => new TextEncoder().encode(s);
+/** Encodes text as UTF-8 bytes. */
+export const formatUtf8Bytes = (s: string): Uint8Array => new TextEncoder().encode(s);

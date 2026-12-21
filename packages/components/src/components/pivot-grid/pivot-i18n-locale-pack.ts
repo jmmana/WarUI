@@ -1,4 +1,4 @@
-import { A11Y_EN, registerA11yLocale } from './pivot-a11.js';
+import { A11Y_EN, setA11yLocale } from './pivot-a11.js';
 
 export type WarPivotGridLocalePack = Record<string, string>;
 
@@ -39,7 +39,7 @@ export function registerLocalePack(
     ...(PACKS.get(key) ?? {}),
     ...(pack as WarPivotGridLocalePack),
   });
-  registerA11yLocale(code, pack);
+  setA11yLocale(code, pack);
 }
 
 

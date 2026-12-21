@@ -1,6 +1,6 @@
 import { FILTER_STATE_VERSION } from './pivot-filter-model-types.js';
 import type { WarPivotGridFilterState } from './pivot-filter-model-types.js';
-import { validateFilter, type WarPivotGridFilter } from './pivot-filter-sort.js';
+import { getFilterError, type WarPivotGridFilter } from './pivot-filter-sort.js';
 import { PivotFilterSortStateBase } from './pivot-filter-base-sorts.js';
 
 
@@ -58,7 +58,7 @@ export class PivotFilterRestoreBase extends PivotFilterSortStateBase {
         errors.push(`filters of "${f}" must be an array`);
       else
         for (const x of list) {
-          const e = validateFilter(x);
+          const e = getFilterError(x);
           if (e) errors.push(`${f}: ${e}`);
         }
     }

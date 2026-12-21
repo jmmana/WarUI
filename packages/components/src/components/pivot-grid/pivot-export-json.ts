@@ -11,7 +11,7 @@ interface JsonTreeNode {
 }
 
 /** One cell per value, with its row path, column path and field. */
-function buildFlatCells(
+function createFlatCells(
   t: WarPivotGridExportTable,
   rows: readonly WarPivotGridExportRow[],
 ): object {
@@ -36,7 +36,7 @@ function buildFlatCells(
 }
 
 /** Rows nested by their path, parents created on demand. */
-function buildTreeRows(rows: readonly WarPivotGridExportRow[]): object {
+function createTreeRows(rows: readonly WarPivotGridExportRow[]): object {
   const roots: JsonTreeNode[] = [];
   const byPath = new Map<string, JsonTreeNode>();
   const ensure = (path: readonly string[]): JsonTreeNode => {
@@ -72,7 +72,7 @@ function buildTreeRows(rows: readonly WarPivotGridExportRow[]): object {
 }
 
 /** Builds the JSON export in the requested shape. */
-export function buildJson(
+export function createJson(
   t: WarPivotGridExportTable,
   o: WarPivotGridJsonOptions,
   config: unknown,
@@ -82,9 +82,9 @@ export function buildJson(
   if (shape === 'state') return config as object;
   const out =
     shape === 'flat'
-      ? buildFlatCells(t, rows)
+      ? createFlatCells(t, rows)
       : shape === 'tree'
-        ? buildTreeRows(rows)
+        ? createTreeRows(rows)
         : {};
   return o.includeConfig ? { config, ...out } : out;
 }

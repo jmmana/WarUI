@@ -1,7 +1,7 @@
 import type { WarPivotGridAggregator } from './pivot-aggregators-types.js';
 import { sumAgg, avgAgg } from './pivot-aggregators-sum.js';
 import { countAgg, countNonEmptyAgg, distinctAgg, countRowsAgg } from './pivot-aggregators-count.js';
-import { extreme, collector, median, sampleVariance, populationVariance, root, orderedPick, weightedAgg } from './pivot-aggregators-statistics.js';
+import { createExtremeAggregator, createCollectorAggregator, computeMedian, computeSampleVariance, computePopulationVariance, computeSquareRoot, createOrderedPickAggregator, weightedAgg } from './pivot-aggregators-statistics.js';
 
 export const builtIns: Record<string, WarPivotGridAggregator> = {
   sum: sumAgg,
@@ -9,18 +9,18 @@ export const builtIns: Record<string, WarPivotGridAggregator> = {
   countNonEmpty: countNonEmptyAgg,
   distinctCount: distinctAgg,
   average: avgAgg,
-  min: extreme(1),
-  max: extreme(-1),
-  median: collector(median),
-  variance: collector(sampleVariance),
-  stdev: collector((xs) => {
-    const v = sampleVariance(xs);
+  min: createExtremeAggregator(1),
+  max: createExtremeAggregator(-1),
+  median: createCollectorAggregator(computeMedian),
+  variance: createCollectorAggregator(computeSampleVariance),
+  stdev: createCollectorAggregator((xs) => {
+    const v = computeSampleVariance(xs);
     return v === null ? null : Math.sqrt(v);
   }),
-  varp: collector(populationVariance),
-  stdevp: collector((xs) => root(populationVariance(xs))),
-  first: orderedPick(false),
-  last: orderedPick(true),
+  varp: createCollectorAggregator(computePopulationVariance),
+  stdevp: createCollectorAggregator((xs) => computeSquareRoot(computePopulationVariance(xs))),
+  first: createOrderedPickAggregator(false),
+  last: createOrderedPickAggregator(true),
   weightedAvg: weightedAgg,
   countRows: countRowsAgg,
 };

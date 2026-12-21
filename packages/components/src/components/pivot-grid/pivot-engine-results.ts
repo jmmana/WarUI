@@ -1,6 +1,6 @@
 import type { WarPivotGridResult, WarPivotGridCellRecordsOptions, WarPivotGridPerformanceReport } from './pivot-engine-types.js';
 import type { WarPivotGridRecord } from './pivot-schema.js';
-import { pivotCellKey } from './pivot-engine-keys.js';
+import { getCellKey } from './pivot-engine-keys.js';
 import type { Member, LiveNode } from './pivot-engine-nodes.js';
 import { PivotEngineComputeBase } from './pivot-engine-base-compute.js';
 
@@ -25,7 +25,7 @@ export class PivotEngine extends PivotEngineComputeBase {
     valueIndex = 0,
   ): unknown {
     this.live();
-    return this.compute().cells[pivotCellKey(rowPath, colPath)]?.[valueIndex];
+    return this.compute().cells[getCellKey(rowPath, colPath)]?.[valueIndex];
   }
 
 
@@ -36,7 +36,7 @@ export class PivotEngine extends PivotEngineComputeBase {
     options: WarPivotGridCellRecordsOptions = {},
   ): WarPivotGridRecord[] {
     this.live();
-    const cell = this.cells.get(pivotCellKey(rowPath, colPath));
+    const cell = this.cells.get(getCellKey(rowPath, colPath));
     if (!cell) return [];
     const ids = [...cell.recs].sort((a, b) => a - b);
     const page = ids.slice(

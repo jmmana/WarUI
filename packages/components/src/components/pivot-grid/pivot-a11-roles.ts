@@ -22,7 +22,8 @@ export interface WarPivotGridCountInput {
 }
 
 
-export function ariaCounts(i: WarPivotGridCountInput): {
+/** Returns the aria row and column counts of a pivot table. */
+export function getAriaCounts(i: WarPivotGridCountInput): {
   rowcount: number;
   colcount: number;
 } {
@@ -73,7 +74,7 @@ export interface WarPivotGridAriaSnapshot {
 
 
 /** Valid owned-element check: rows may own only cell-like roles. */
-export function invalidRowChildren(table: Element): Element[] {
+export function getInvalidRowChildren(table: Element): Element[] {
   const ok = new Set(['gridcell', 'rowheader', 'columnheader', 'cell']);
   const bad: Element[] = [];
   for (const tr of table.querySelectorAll('tr[role="row"]')) {

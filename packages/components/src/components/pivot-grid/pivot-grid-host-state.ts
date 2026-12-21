@@ -11,7 +11,7 @@ import { FormatterCache } from './pivot-format.js';
 import { PivotEngine } from './pivot-engine.js';
 import type { WarPivotGridRecord } from './pivot-schema.js';
 import { PivotLoader, PivotProviderSession, PivotStream, PivotWorkerClient } from './pivot-sources.js';
-import { compileCalculatedFields, type WarPivotGridExpressionFunction, type WarPivotGridExpressionFunctionSignature } from './pivot-calc.js';
+import { createCalculatedFields, type WarPivotGridExpressionFunction, type WarPivotGridExpressionFunctionSignature } from './pivot-calc.js';
 import { PivotFilterModel } from './pivot-filter-model.js';
 import type { WarPivotGridBranch } from './pivot-grid-state-types.js';
 import type { WarPivotGridCellRenderContext } from './pivot-grid-render-types.js';
@@ -45,7 +45,7 @@ export interface PivotGridHostState {
   onHostKey: (event: KeyboardEvent) => void;
   lazyLoading: Set<string>;
   calcStartedAt: number;
-  calcCache: { key: string; out: ReturnType<typeof compileCalculatedFields>; } | undefined;
+  calcCache: { key: string; out: ReturnType<typeof createCalculatedFields>; } | undefined;
   customAggregates: Map<string, { def: WarPivotGridAggregator; override: boolean; }>;
   expressionFns: Map<string, { fn: WarPivotGridExpressionFunction; sig: WarPivotGridExpressionFunctionSignature; }>;
   defsCache: { fields: unknown; engine: unknown; version: number; list: FieldDef[]; map: Map<string, FieldDef>; } | undefined;

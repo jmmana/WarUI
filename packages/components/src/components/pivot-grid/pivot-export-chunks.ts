@@ -1,5 +1,5 @@
 /** Splits `count` work items into chunks and reports progress; aborts on the signal. */
-export async function chunked(
+export async function handleChunks(
   count: number,
   chunk: number,
   signal: AbortSignal | undefined,

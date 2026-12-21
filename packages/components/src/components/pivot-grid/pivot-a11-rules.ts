@@ -10,7 +10,7 @@ export interface WarPivotGridA11yViolation {
 type Violation = WarPivotGridA11yViolation;
 
 /** Flags the first data cell that lacks a row or a column header. */
-function checkHeaderAssociation(table: Element): Violation[] {
+function getHeaderAssociationViolations(table: Element): Violation[] {
   const hasColHeader = !!table.querySelector('[role="columnheader"]');
   for (const td of table.querySelectorAll('[role="gridcell"]')) {
     const tr = td.closest('tr');
@@ -28,7 +28,7 @@ function checkHeaderAssociation(table: Element): Violation[] {
 }
 
 /** Flags treegrid rows without a level and grid rows with treegrid attributes. */
-function checkTreegridAttributes(table: Element): Violation[] {
+function getTreegridViolations(table: Element): Violation[] {
   const out: Violation[] = [];
   const tree = table.getAttribute('role') === 'treegrid';
   for (const tr of table.querySelectorAll('tbody tr[role="row"]')) {
@@ -55,7 +55,7 @@ function checkTreegridAttributes(table: Element): Violation[] {
 }
 
 /** Custom pivot rules: header association, treegrid consistency, live region. */
-export function runPivotA11yRules(
+export function getPivotA11yViolations(
   root: ParentNode,
   rootHost?: ParentNode,
 ): WarPivotGridA11yViolation[] {
@@ -64,8 +64,8 @@ export function runPivotA11yRules(
     'table[role="grid"], table[role="treegrid"]',
   );
   if (!table) return out;
-  out.push(...checkHeaderAssociation(table));
-  out.push(...checkTreegridAttributes(table));
+  out.push(...getHeaderAssociationViolations(table));
+  out.push(...getTreegridViolations(table));
   const live = (rootHost ?? root).querySelectorAll('[data-a11y-live]');
   if (live.length !== 1)
     out.push({

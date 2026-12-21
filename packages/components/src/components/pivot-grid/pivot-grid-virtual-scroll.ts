@@ -1,4 +1,4 @@
-import { pivotPathKey } from './pivot-engine.js';
+import { getMemberPathKey } from './pivot-engine.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
 import type { Col, RowItem } from './pivot-grid-row-columns.js';
 import { HeightIndex, windowFor } from './pivot-perf.js';
@@ -185,7 +185,7 @@ export function handleWindows(host: PivotGridHost, rows: readonly RowItem[], col
     leftPx: 0,
     rightPx: 0,
   };
-  host.rowKeys = rows.map((r) => `${pivotPathKey(r.node.path)}\u0001${r.vi}`);
+  host.rowKeys = rows.map((r) => `${getMemberPathKey(r.node.path)}\u0001${r.vi}`);
   host.hIndex = new HeightIndex(
     rows.length,
     host.rowHeightMode === 'fixed' ? host.rowHeight : host.estimatedRowHeight,

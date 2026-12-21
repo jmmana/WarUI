@@ -1,6 +1,6 @@
-import { esc } from './pivot-export-cells.js';
-import { utf8 } from './pivot-export-names.js';
-import { buildPlainSheetXml } from './pivot-export-xlsx-sheet.js';
+import { formatEscapedXml } from './pivot-export-cells.js';
+import { formatUtf8Bytes } from './pivot-export-names.js';
+import { createPlainSheetXml } from './pivot-export-xlsx-sheet.js';
 
 /** An extra sheet of plain rows. */
 export interface ExtraSheet {
@@ -11,7 +11,7 @@ export interface ExtraSheet {
 const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 
 /** The content types part. */
-function contentTypesXml(names: string[]): string {
+function createContentTypesXml(names: string[]): string {
   return (
     `${XML_HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>` +
     names
@@ -25,7 +25,7 @@ function contentTypesXml(names: string[]): string {
 }
 
 /** The workbook part that lists the sheets. */
-function workbookXml(names: string[]): string {
+function createWorkbookXml(names: string[]): string {
   return (
     `${XML_HEAD}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>` +
     names
@@ -38,7 +38,7 @@ function workbookXml(names: string[]): string {
 }
 
 /** The workbook relationships: one per sheet, then the styles. */
-function workbookRelsXml(names: string[]): string {
+function createWorkbookRelsXml(names: string[]): string {
   return (
     `${XML_HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
     names
@@ -52,7 +52,7 @@ function workbookRelsXml(names: string[]): string {
 }
 
 /** The files of the workbook package, ready to be zipped. */
-export function workbookFiles(
+export function createWorkbookFiles(
   sheetXml: string,
   stylesXml: string,
   sheetName: string | undefined,
@@ -60,23 +60,23 @@ export function workbookFiles(
 ): { name: string; data: Uint8Array }[] {
   const names = [sheetName ?? 'Pivot', ...extra.map((e) => e.name)].map(
     (n, i) =>
-      esc(n.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31) || `Sheet${i + 1}`),
+      formatEscapedXml(n.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31) || `Sheet${i + 1}`),
   );
   return [
-    { name: '[Content_Types].xml', data: utf8(contentTypesXml(names)) },
+    { name: '[Content_Types].xml', data: formatUtf8Bytes(createContentTypesXml(names)) },
     {
       name: '_rels/.rels',
-      data: utf8(
+      data: formatUtf8Bytes(
         `${XML_HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
       ),
     },
-    { name: 'xl/workbook.xml', data: utf8(workbookXml(names)) },
-    { name: 'xl/_rels/workbook.xml.rels', data: utf8(workbookRelsXml(names)) },
-    { name: 'xl/styles.xml', data: utf8(stylesXml) },
-    { name: 'xl/worksheets/sheet1.xml', data: utf8(sheetXml) },
+    { name: 'xl/workbook.xml', data: formatUtf8Bytes(createWorkbookXml(names)) },
+    { name: 'xl/_rels/workbook.xml.rels', data: formatUtf8Bytes(createWorkbookRelsXml(names)) },
+    { name: 'xl/styles.xml', data: formatUtf8Bytes(stylesXml) },
+    { name: 'xl/worksheets/sheet1.xml', data: formatUtf8Bytes(sheetXml) },
     ...extra.map((e, i) => ({
       name: `xl/worksheets/sheet${i + 2}.xml`,
-      data: utf8(buildPlainSheetXml(e.rows)),
+      data: formatUtf8Bytes(createPlainSheetXml(e.rows)),
     })),
   ];
 }

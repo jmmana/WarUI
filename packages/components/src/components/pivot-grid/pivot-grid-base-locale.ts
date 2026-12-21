@@ -10,7 +10,7 @@ import { handleWillUpdate } from './pivot-grid-lifecycle.js';
 import { getPivotGridHost } from './pivot-grid-host.js';
 import { handleHostKey, getShortcuts, handleRemapShortcut } from './pivot-grid-keyboard.js';
 import { handleA11yRows, handleA11yHost, handleA11yRowCount, handleA11yText, handleAuditContrast, handleRunA11yAudit, getAriaSnapshot, getCellHeaders, focusCellA11y, handleAnnounceMessage, handleA11yCalcStart, handleA11yCalcEnd, handleA11yCalcFail } from './pivot-grid-accessibility.js';
-import { registerA11yLocale, type WarPivotGridContrastPair, type WarPivotGridContrastIssue, type WarPivotGridA11yViolation, type WarPivotGridAriaSnapshot, type WarPivotGridCellHeaders, type WarPivotGridNavPos } from './pivot-a11.js';
+import { setA11yLocale, type WarPivotGridContrastPair, type WarPivotGridContrastIssue, type WarPivotGridA11yViolation, type WarPivotGridAriaSnapshot, type WarPivotGridCellHeaders, type WarPivotGridNavPos } from './pivot-a11.js';
 import { openCellMenu } from './pivot-grid-menus.js';
 import { openFilter } from './pivot-grid-filter-popup.js';
 import { handleI18nTexts, getLocalizedText, getMissingKeys, handleSwitchLocale, formatLocaleValue, getDateGroupLabel, getLocaleExportDefaults, formatToLocaleCsvLine } from './pivot-grid-locale.js';
@@ -146,7 +146,7 @@ export abstract class PivotGridLocaleBase extends PivotGridLayoutProps {
     code: string,
     bundle: Partial<Record<string, string>>,
   ): void {
-    registerA11yLocale(code, bundle);
+    setA11yLocale(code, bundle);
   }
 
 

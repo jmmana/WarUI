@@ -78,39 +78,105 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
-  data?: readonly WarPivotGridRecord[] | null | undefined;
-  dataSource?: WarPivotGridDataSource | undefined;
-  fields?: readonly WarPivotGridField[] | undefined;
-  hierarchies?: readonly WarPivotGridHierarchy[] | undefined;
-  rows?: readonly string[];
-  columns?: readonly string[];
-  values?: readonly WarPivotGridValue[];
-  filters?: Readonly<Record<string, WarPivotGridMemberFilter>> | undefined;
-  inferTypes?: boolean | WarPivotGridInferOptions | undefined;
-  blankMember?: WarPivotGridBlankMember | undefined;
-  treatEmptyStringAsNull?: boolean | undefined;
-  invalidValuePolicy?: 'null' | 'exclude' | 'keep' | undefined;
-  recordKey?: string | undefined;
-  recalcStrategy?: 'incremental' | 'full' | undefined;
-  instrumentation?: { enabled?: boolean } | undefined;
-  sortLocale?: string | undefined;
-  worker?: WarPivotGridWorkerOptions | undefined;
-  preserveState?: WarPivotGridPreserveState | undefined;
-  defaultExpandDepth?: number;
-  filterFields?: readonly string[] | undefined;
-  fieldList?: WarPivotGridFieldListOptions | undefined;
-  groupingBar?: WarPivotGridGroupingBarOptions | undefined;
-  layoutPresets?: readonly WarPivotGridLayoutPreset[] | undefined;
-  activePreset?: string | undefined;
-  layoutHistory?: WarPivotGridLayoutHistoryOptions | undefined;
-  layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
+  layoutForm?: WarPivotGridLayoutForm;
+  compactIndent?: number;
+  compactHeaderCaption?: string | undefined;
+  fieldHeaderCaptions?: Readonly<Record<string, string>> | undefined;
+  mergeRepeatedHeaderCells?: boolean;
+  repeatItemLabels?: boolean;
+  repeatItemLabelsStyle?: 'repeat' | 'muted';
+  rowSubtotals?: WarPivotGridTotalPlacement | undefined;
+  rowGrandTotal?: WarPivotGridTotalPlacement;
+  pinGrandTotal?: boolean;
+  grandTotalLabel?: string;
+  subtotalLabelFormat?: string;
+  columnSubtotals?: WarPivotGridTotalPlacement | undefined;
+  columnGrandTotal?: WarPivotGridTotalPlacement;
+  fieldOptions?: Readonly<Record<string, WarPivotGridFieldOption>> | undefined;
+  suppressEmptyRows?: boolean;
+  suppressEmptyColumns?: boolean;
+  treatZeroAsEmpty?: boolean;
+  autoSizeColumns?: WarPivotGridAutoSize;
+  autoSizeOn?: readonly ('load' | 'expand' | 'dataChange')[] | undefined;
+  minColumnWidth?: number;
+  maxColumnWidth?: number;
+  resizableColumns?: boolean;
+  resizeGroupMode?: 'leaf' | 'proportional';
+  freezeColumnHeaders?: boolean;
+  stickyOffsetTop?: number;
+  freezeRowHeaders?: boolean | number | undefined;
+  frozenShadow?: boolean;
+  wrapHeaderText?: boolean;
+  headerMaxLines?: number;
+  autoHeaderHeight?: boolean;
+  viewMode?: WarPivotGridViewMode;
+  flatIncludeTotals?: boolean;
+  preserveExpandOnRefresh?: boolean;
+  initialExpandDepth?: number | undefined;
+  headerContextMenu?: boolean;
+  rowHeaderTemplate?: WarPivotGridHeaderTemplate | undefined;
+  columnHeaderTemplate?: WarPivotGridHeaderTemplate | undefined;
+  expandToggleTemplate?: WarPivotGridHeaderTemplate | undefined;
+  subtotalRowTemplate?: WarPivotGridHeaderTemplate | undefined;
+  label?: string;
+  emptyText?: string;
+  loading?: boolean;
+  result?: WarPivotGridResult | undefined;
+  widthsTick?: number;
+  layoutController?: unknown;
+  levelMenu?: unknown;
+  dialog?: unknown;
+  calculatedFields?: readonly WarPivotGridCalculatedField[];
+  calculatedItems?: readonly WarPivotGridCalculatedItem[];
+  expressionLimits?: WarPivotGridExpressionLimits | undefined;
+  allowValueFieldConfig?: boolean;
+  allowedAggregates?: readonly string[] | undefined;
+  headerSortEnabled?: boolean;
+  reportFilters?: readonly WarPivotGridReportFilter[] | undefined;
+  totalsMode?: 'visible' | 'all';
+  allowMultipleFiltersPerField?: boolean;
+  filterEvaluationOrder?: readonly WarPivotGridEvaluationStage[] | undefined;
+  filterIndicator?: { enabled?: boolean; position?: 'bar' } | undefined;
+  filterSummaryBar?: { enabled?: boolean } | undefined;
+  filterDescriptions?: Readonly<Record<string, string>> | undefined;
+  stateStorage?: WarPivotGridStateStorage | undefined;
+  stateStorageKey?: string;
+  requestDebounceMs?: number;
+  slicerContainer?: HTMLElement | undefined;
+  filterTick?: number;
+  requestError?: unknown;
   a11y?: WarPivotGridA11yOptions | undefined;
   i18n?: WarPivotGridI18nOptions | undefined;
   deterministic?: boolean | undefined;
   theme?: string | undefined;
   density?: WarPivotGridDensity | undefined;
   styling?: WarPivotGridStylingOptions | undefined;
-  messages?: WarPivotGridMessages | undefined;
+  labelledBy?: string | undefined;
+  computeMode?: 'main' | 'worker' | 'auto' | undefined;
+  exportOptions?: WarPivotGridExportOptions | undefined;
+  exportTitle?: string | undefined;
+  stateOptions?: WarPivotGridStateOptions | undefined;
+  csvOptions?: WarPivotGridCsvOptions | undefined;
+  xlsxOptions?: WarPivotGridXlsxOptions | undefined;
+  jsonOptions?: WarPivotGridJsonOptions | undefined;
+  pdfOptions?: WarPivotGridPdfOptions | undefined;
+  printOptions?: WarPivotGridPrintOptions | undefined;
+  exportMenuItems?: WarPivotGridExportMenuItem[] | undefined;
+  showExportMenu?: boolean | undefined;
+  exportMenuPosition?: 'start' | 'end' | undefined;
+  enableCsvExport?: boolean | undefined;
+  enableXlsxExport?: boolean | undefined;
+  chartDataOptions?: WarPivotGridChartDataOptions | undefined;
+  chartTypeOptions?: WarPivotGridChartTypeOptions | undefined;
+  showChartTypePicker?: boolean | undefined;
+  defaultFormat?: WarPivotGridNumberFormat | undefined;
+  emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
+  formatOverrides?: readonly WarPivotGridFormatOverride[];
+  totalCellClass?: string | undefined;
+  grandTotalCellClass?: string | undefined;
+  errorCellText?: string;
+  numericMode?: 'float' | 'compensated' | 'decimal' | undefined;
+  decimalScale?: number | undefined;
   valuesPlacement?: WarPivotGridValuesPlacement;
   valuesPosition?: number | undefined;
   showValueHeader?: boolean;
@@ -184,99 +250,33 @@ type NativeElement = HTMLElement & {
   fastScrollThreshold?: number;
   placeholderRenderer?: ((cell: WarPivotGridCellTarget) => string) | undefined;
   memoryBudgetMB?: number | undefined;
-  labelledBy?: string | undefined;
-  computeMode?: 'main' | 'worker' | 'auto' | undefined;
-  exportOptions?: WarPivotGridExportOptions | undefined;
-  exportTitle?: string | undefined;
-  stateOptions?: WarPivotGridStateOptions | undefined;
-  csvOptions?: WarPivotGridCsvOptions | undefined;
-  xlsxOptions?: WarPivotGridXlsxOptions | undefined;
-  jsonOptions?: WarPivotGridJsonOptions | undefined;
-  pdfOptions?: WarPivotGridPdfOptions | undefined;
-  printOptions?: WarPivotGridPrintOptions | undefined;
-  exportMenuItems?: WarPivotGridExportMenuItem[] | undefined;
-  showExportMenu?: boolean | undefined;
-  exportMenuPosition?: 'start' | 'end' | undefined;
-  enableCsvExport?: boolean | undefined;
-  enableXlsxExport?: boolean | undefined;
-  chartDataOptions?: WarPivotGridChartDataOptions | undefined;
-  chartTypeOptions?: WarPivotGridChartTypeOptions | undefined;
-  showChartTypePicker?: boolean | undefined;
-  defaultFormat?: WarPivotGridNumberFormat | undefined;
-  emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
-  formatOverrides?: readonly WarPivotGridFormatOverride[];
-  totalCellClass?: string | undefined;
-  grandTotalCellClass?: string | undefined;
-  errorCellText?: string;
-  numericMode?: 'float' | 'compensated' | 'decimal' | undefined;
-  decimalScale?: number | undefined;
-  calculatedFields?: readonly WarPivotGridCalculatedField[];
-  calculatedItems?: readonly WarPivotGridCalculatedItem[];
-  expressionLimits?: WarPivotGridExpressionLimits | undefined;
-  allowValueFieldConfig?: boolean;
-  allowedAggregates?: readonly string[] | undefined;
-  headerSortEnabled?: boolean;
-  reportFilters?: readonly WarPivotGridReportFilter[] | undefined;
-  totalsMode?: 'visible' | 'all';
-  allowMultipleFiltersPerField?: boolean;
-  filterEvaluationOrder?: readonly WarPivotGridEvaluationStage[] | undefined;
-  filterIndicator?: { enabled?: boolean; position?: 'bar' } | undefined;
-  filterSummaryBar?: { enabled?: boolean } | undefined;
-  filterDescriptions?: Readonly<Record<string, string>> | undefined;
-  stateStorage?: WarPivotGridStateStorage | undefined;
-  stateStorageKey?: string;
-  requestDebounceMs?: number;
-  slicerContainer?: HTMLElement | undefined;
-  layoutForm?: WarPivotGridLayoutForm;
-  compactIndent?: number;
-  compactHeaderCaption?: string | undefined;
-  fieldHeaderCaptions?: Readonly<Record<string, string>> | undefined;
-  mergeRepeatedHeaderCells?: boolean;
-  repeatItemLabels?: boolean;
-  repeatItemLabelsStyle?: 'repeat' | 'muted';
-  rowSubtotals?: WarPivotGridTotalPlacement | undefined;
-  rowGrandTotal?: WarPivotGridTotalPlacement;
-  pinGrandTotal?: boolean;
-  grandTotalLabel?: string;
-  subtotalLabelFormat?: string;
-  columnSubtotals?: WarPivotGridTotalPlacement | undefined;
-  columnGrandTotal?: WarPivotGridTotalPlacement;
-  fieldOptions?: Readonly<Record<string, WarPivotGridFieldOption>> | undefined;
-  suppressEmptyRows?: boolean;
-  suppressEmptyColumns?: boolean;
-  treatZeroAsEmpty?: boolean;
-  autoSizeColumns?: WarPivotGridAutoSize;
-  autoSizeOn?: readonly ('load' | 'expand' | 'dataChange')[] | undefined;
-  minColumnWidth?: number;
-  maxColumnWidth?: number;
-  resizableColumns?: boolean;
-  resizeGroupMode?: 'leaf' | 'proportional';
-  freezeColumnHeaders?: boolean;
-  stickyOffsetTop?: number;
-  freezeRowHeaders?: boolean | number | undefined;
-  frozenShadow?: boolean;
-  wrapHeaderText?: boolean;
-  headerMaxLines?: number;
-  autoHeaderHeight?: boolean;
-  viewMode?: WarPivotGridViewMode;
-  flatIncludeTotals?: boolean;
-  preserveExpandOnRefresh?: boolean;
-  initialExpandDepth?: number | undefined;
-  headerContextMenu?: boolean;
-  rowHeaderTemplate?: WarPivotGridHeaderTemplate | undefined;
-  columnHeaderTemplate?: WarPivotGridHeaderTemplate | undefined;
-  expandToggleTemplate?: WarPivotGridHeaderTemplate | undefined;
-  subtotalRowTemplate?: WarPivotGridHeaderTemplate | undefined;
-  label?: string;
-  emptyText?: string;
-  loading?: boolean;
-  result?: WarPivotGridResult | undefined;
-  filterTick?: number;
-  widthsTick?: number;
-  layoutController?: unknown;
-  requestError?: unknown;
-  levelMenu?: unknown;
-  dialog?: unknown;
+  data?: readonly WarPivotGridRecord[] | null | undefined;
+  dataSource?: WarPivotGridDataSource | undefined;
+  fields?: readonly WarPivotGridField[] | undefined;
+  hierarchies?: readonly WarPivotGridHierarchy[] | undefined;
+  rows?: readonly string[];
+  columns?: readonly string[];
+  values?: readonly WarPivotGridValue[];
+  filters?: Readonly<Record<string, WarPivotGridMemberFilter>> | undefined;
+  inferTypes?: boolean | WarPivotGridInferOptions | undefined;
+  blankMember?: WarPivotGridBlankMember | undefined;
+  treatEmptyStringAsNull?: boolean | undefined;
+  invalidValuePolicy?: 'null' | 'exclude' | 'keep' | undefined;
+  recordKey?: string | undefined;
+  recalcStrategy?: 'incremental' | 'full' | undefined;
+  instrumentation?: { enabled?: boolean } | undefined;
+  sortLocale?: string | undefined;
+  worker?: WarPivotGridWorkerOptions | undefined;
+  preserveState?: WarPivotGridPreserveState | undefined;
+  defaultExpandDepth?: number;
+  filterFields?: readonly string[] | undefined;
+  fieldList?: WarPivotGridFieldListOptions | undefined;
+  groupingBar?: WarPivotGridGroupingBarOptions | undefined;
+  layoutPresets?: readonly WarPivotGridLayoutPreset[] | undefined;
+  activePreset?: string | undefined;
+  layoutHistory?: WarPivotGridLayoutHistoryOptions | undefined;
+  layoutPersistence?: WarPivotGridLayoutPersistenceOptions | undefined;
+  messages?: WarPivotGridMessages | undefined;
 };
 
 @Component({
@@ -307,49 +307,127 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarPivotGrid {
-  readonly data = input<readonly WarPivotGridRecord[] | null | undefined>();
-  readonly dataSource = input<WarPivotGridDataSource | undefined>();
-  readonly fields = input<readonly WarPivotGridField[] | undefined>();
-  readonly hierarchies = input<readonly WarPivotGridHierarchy[] | undefined>();
-  readonly rows = input<readonly string[]>();
-  readonly columns = input<readonly string[]>();
-  readonly values = input<readonly WarPivotGridValue[]>();
-  readonly filters = input<
-    Readonly<Record<string, WarPivotGridMemberFilter>> | undefined
+  readonly layoutForm = input<WarPivotGridLayoutForm>();
+  readonly compactIndent = input<number>();
+  readonly compactHeaderCaption = input<string | undefined>();
+  readonly fieldHeaderCaptions = input<
+    Readonly<Record<string, string>> | undefined
   >();
-  readonly inferTypes = input<boolean | WarPivotGridInferOptions | undefined>();
-  readonly blankMember = input<WarPivotGridBlankMember | undefined>();
-  readonly treatEmptyStringAsNull = input<boolean | undefined>();
-  readonly invalidValuePolicy = input<
-    'null' | 'exclude' | 'keep' | undefined
+  readonly mergeRepeatedHeaderCells = input<boolean>();
+  readonly repeatItemLabels = input<boolean>();
+  readonly repeatItemLabelsStyle = input<'repeat' | 'muted'>();
+  readonly rowSubtotals = input<WarPivotGridTotalPlacement | undefined>();
+  readonly rowGrandTotal = input<WarPivotGridTotalPlacement>();
+  readonly pinGrandTotal = input<boolean>();
+  readonly grandTotalLabel = input<string>();
+  readonly subtotalLabelFormat = input<string>();
+  readonly columnSubtotals = input<WarPivotGridTotalPlacement | undefined>();
+  readonly columnGrandTotal = input<WarPivotGridTotalPlacement>();
+  readonly fieldOptions = input<
+    Readonly<Record<string, WarPivotGridFieldOption>> | undefined
   >();
-  readonly recordKey = input<string | undefined>();
-  readonly recalcStrategy = input<'incremental' | 'full' | undefined>();
-  readonly instrumentation = input<{ enabled?: boolean } | undefined>();
-  readonly sortLocale = input<string | undefined>();
-  readonly worker = input<WarPivotGridWorkerOptions | undefined>();
-  readonly preserveState = input<WarPivotGridPreserveState | undefined>();
-  readonly defaultExpandDepth = input<number>();
-  readonly filterFields = input<readonly string[] | undefined>();
-  readonly fieldList = input<WarPivotGridFieldListOptions | undefined>();
-  readonly groupingBar = input<WarPivotGridGroupingBarOptions | undefined>();
-  readonly layoutPresets = input<
-    readonly WarPivotGridLayoutPreset[] | undefined
+  readonly suppressEmptyRows = input<boolean>();
+  readonly suppressEmptyColumns = input<boolean>();
+  readonly treatZeroAsEmpty = input<boolean>();
+  readonly autoSizeColumns = input<WarPivotGridAutoSize>();
+  readonly autoSizeOn = input<
+    readonly ('load' | 'expand' | 'dataChange')[] | undefined
   >();
-  readonly activePreset = input<string | undefined>();
-  readonly layoutHistory = input<
-    WarPivotGridLayoutHistoryOptions | undefined
+  readonly minColumnWidth = input<number>();
+  readonly maxColumnWidth = input<number>();
+  readonly resizableColumns = input<boolean>();
+  readonly resizeGroupMode = input<'leaf' | 'proportional'>();
+  readonly freezeColumnHeaders = input<boolean>();
+  readonly stickyOffsetTop = input<number>();
+  readonly freezeRowHeaders = input<boolean | number | undefined>();
+  readonly frozenShadow = input<boolean>();
+  readonly wrapHeaderText = input<boolean>();
+  readonly headerMaxLines = input<number>();
+  readonly autoHeaderHeight = input<boolean>();
+  readonly viewMode = input<WarPivotGridViewMode>();
+  readonly flatIncludeTotals = input<boolean>();
+  readonly preserveExpandOnRefresh = input<boolean>();
+  readonly initialExpandDepth = input<number | undefined>();
+  readonly headerContextMenu = input<boolean>();
+  readonly rowHeaderTemplate = input<WarPivotGridHeaderTemplate | undefined>();
+  readonly columnHeaderTemplate = input<
+    WarPivotGridHeaderTemplate | undefined
   >();
-  readonly layoutPersistence = input<
-    WarPivotGridLayoutPersistenceOptions | undefined
+  readonly expandToggleTemplate = input<
+    WarPivotGridHeaderTemplate | undefined
   >();
+  readonly subtotalRowTemplate = input<
+    WarPivotGridHeaderTemplate | undefined
+  >();
+  readonly label = input<string>();
+  readonly emptyText = input<string>();
+  readonly loading = input<boolean>();
+  readonly result = input<WarPivotGridResult | undefined>();
+  readonly widthsTick = input<number>();
+  readonly layoutController = input<unknown>();
+  readonly levelMenu = input<unknown>();
+  readonly dialog = input<unknown>();
+  readonly calculatedFields = input<readonly WarPivotGridCalculatedField[]>();
+  readonly calculatedItems = input<readonly WarPivotGridCalculatedItem[]>();
+  readonly expressionLimits = input<WarPivotGridExpressionLimits | undefined>();
+  readonly allowValueFieldConfig = input<boolean>();
+  readonly allowedAggregates = input<readonly string[] | undefined>();
+  readonly headerSortEnabled = input<boolean>();
+  readonly reportFilters = input<
+    readonly WarPivotGridReportFilter[] | undefined
+  >();
+  readonly totalsMode = input<'visible' | 'all'>();
+  readonly allowMultipleFiltersPerField = input<boolean>();
+  readonly filterEvaluationOrder = input<
+    readonly WarPivotGridEvaluationStage[] | undefined
+  >();
+  readonly filterIndicator = input<
+    { enabled?: boolean; position?: 'bar' } | undefined
+  >();
+  readonly filterSummaryBar = input<{ enabled?: boolean } | undefined>();
+  readonly filterDescriptions = input<
+    Readonly<Record<string, string>> | undefined
+  >();
+  readonly stateStorage = input<WarPivotGridStateStorage | undefined>();
+  readonly stateStorageKey = input<string>();
+  readonly requestDebounceMs = input<number>();
+  readonly slicerContainer = input<HTMLElement | undefined>();
+  readonly filterTick = input<number>();
+  readonly requestError = input<unknown>();
   readonly a11y = input<WarPivotGridA11yOptions | undefined>();
   readonly i18n = input<WarPivotGridI18nOptions | undefined>();
   readonly deterministic = input<boolean | undefined>();
   readonly theme = input<string | undefined>();
   readonly density = input<WarPivotGridDensity | undefined>();
   readonly styling = input<WarPivotGridStylingOptions | undefined>();
-  readonly messages = input<WarPivotGridMessages | undefined>();
+  readonly labelledBy = input<string | undefined>();
+  readonly computeMode = input<'main' | 'worker' | 'auto' | undefined>();
+  readonly exportOptions = input<WarPivotGridExportOptions | undefined>();
+  readonly exportTitle = input<string | undefined>();
+  readonly stateOptions = input<WarPivotGridStateOptions | undefined>();
+  readonly csvOptions = input<WarPivotGridCsvOptions | undefined>();
+  readonly xlsxOptions = input<WarPivotGridXlsxOptions | undefined>();
+  readonly jsonOptions = input<WarPivotGridJsonOptions | undefined>();
+  readonly pdfOptions = input<WarPivotGridPdfOptions | undefined>();
+  readonly printOptions = input<WarPivotGridPrintOptions | undefined>();
+  readonly exportMenuItems = input<WarPivotGridExportMenuItem[] | undefined>();
+  readonly showExportMenu = input<boolean | undefined>();
+  readonly exportMenuPosition = input<'start' | 'end' | undefined>();
+  readonly enableCsvExport = input<boolean | undefined>();
+  readonly enableXlsxExport = input<boolean | undefined>();
+  readonly chartDataOptions = input<WarPivotGridChartDataOptions | undefined>();
+  readonly chartTypeOptions = input<WarPivotGridChartTypeOptions | undefined>();
+  readonly showChartTypePicker = input<boolean | undefined>();
+  readonly defaultFormat = input<WarPivotGridNumberFormat | undefined>();
+  readonly emptyCellDisplay = input<WarPivotGridEmptyDisplay | undefined>();
+  readonly formatOverrides = input<readonly WarPivotGridFormatOverride[]>();
+  readonly totalCellClass = input<string | undefined>();
+  readonly grandTotalCellClass = input<string | undefined>();
+  readonly errorCellText = input<string>();
+  readonly numericMode = input<
+    'float' | 'compensated' | 'decimal' | undefined
+  >();
+  readonly decimalScale = input<number | undefined>();
   readonly valuesPlacement = input<WarPivotGridValuesPlacement>();
   readonly valuesPosition = input<number | undefined>();
   readonly showValueHeader = input<boolean>();
@@ -438,121 +516,43 @@ export class WarPivotGrid {
     ((cell: WarPivotGridCellTarget) => string) | undefined
   >();
   readonly memoryBudgetMB = input<number | undefined>();
-  readonly labelledBy = input<string | undefined>();
-  readonly computeMode = input<'main' | 'worker' | 'auto' | undefined>();
-  readonly exportOptions = input<WarPivotGridExportOptions | undefined>();
-  readonly exportTitle = input<string | undefined>();
-  readonly stateOptions = input<WarPivotGridStateOptions | undefined>();
-  readonly csvOptions = input<WarPivotGridCsvOptions | undefined>();
-  readonly xlsxOptions = input<WarPivotGridXlsxOptions | undefined>();
-  readonly jsonOptions = input<WarPivotGridJsonOptions | undefined>();
-  readonly pdfOptions = input<WarPivotGridPdfOptions | undefined>();
-  readonly printOptions = input<WarPivotGridPrintOptions | undefined>();
-  readonly exportMenuItems = input<WarPivotGridExportMenuItem[] | undefined>();
-  readonly showExportMenu = input<boolean | undefined>();
-  readonly exportMenuPosition = input<'start' | 'end' | undefined>();
-  readonly enableCsvExport = input<boolean | undefined>();
-  readonly enableXlsxExport = input<boolean | undefined>();
-  readonly chartDataOptions = input<WarPivotGridChartDataOptions | undefined>();
-  readonly chartTypeOptions = input<WarPivotGridChartTypeOptions | undefined>();
-  readonly showChartTypePicker = input<boolean | undefined>();
-  readonly defaultFormat = input<WarPivotGridNumberFormat | undefined>();
-  readonly emptyCellDisplay = input<WarPivotGridEmptyDisplay | undefined>();
-  readonly formatOverrides = input<readonly WarPivotGridFormatOverride[]>();
-  readonly totalCellClass = input<string | undefined>();
-  readonly grandTotalCellClass = input<string | undefined>();
-  readonly errorCellText = input<string>();
-  readonly numericMode = input<
-    'float' | 'compensated' | 'decimal' | undefined
+  readonly data = input<readonly WarPivotGridRecord[] | null | undefined>();
+  readonly dataSource = input<WarPivotGridDataSource | undefined>();
+  readonly fields = input<readonly WarPivotGridField[] | undefined>();
+  readonly hierarchies = input<readonly WarPivotGridHierarchy[] | undefined>();
+  readonly rows = input<readonly string[]>();
+  readonly columns = input<readonly string[]>();
+  readonly values = input<readonly WarPivotGridValue[]>();
+  readonly filters = input<
+    Readonly<Record<string, WarPivotGridMemberFilter>> | undefined
   >();
-  readonly decimalScale = input<number | undefined>();
-  readonly calculatedFields = input<readonly WarPivotGridCalculatedField[]>();
-  readonly calculatedItems = input<readonly WarPivotGridCalculatedItem[]>();
-  readonly expressionLimits = input<WarPivotGridExpressionLimits | undefined>();
-  readonly allowValueFieldConfig = input<boolean>();
-  readonly allowedAggregates = input<readonly string[] | undefined>();
-  readonly headerSortEnabled = input<boolean>();
-  readonly reportFilters = input<
-    readonly WarPivotGridReportFilter[] | undefined
+  readonly inferTypes = input<boolean | WarPivotGridInferOptions | undefined>();
+  readonly blankMember = input<WarPivotGridBlankMember | undefined>();
+  readonly treatEmptyStringAsNull = input<boolean | undefined>();
+  readonly invalidValuePolicy = input<
+    'null' | 'exclude' | 'keep' | undefined
   >();
-  readonly totalsMode = input<'visible' | 'all'>();
-  readonly allowMultipleFiltersPerField = input<boolean>();
-  readonly filterEvaluationOrder = input<
-    readonly WarPivotGridEvaluationStage[] | undefined
+  readonly recordKey = input<string | undefined>();
+  readonly recalcStrategy = input<'incremental' | 'full' | undefined>();
+  readonly instrumentation = input<{ enabled?: boolean } | undefined>();
+  readonly sortLocale = input<string | undefined>();
+  readonly worker = input<WarPivotGridWorkerOptions | undefined>();
+  readonly preserveState = input<WarPivotGridPreserveState | undefined>();
+  readonly defaultExpandDepth = input<number>();
+  readonly filterFields = input<readonly string[] | undefined>();
+  readonly fieldList = input<WarPivotGridFieldListOptions | undefined>();
+  readonly groupingBar = input<WarPivotGridGroupingBarOptions | undefined>();
+  readonly layoutPresets = input<
+    readonly WarPivotGridLayoutPreset[] | undefined
   >();
-  readonly filterIndicator = input<
-    { enabled?: boolean; position?: 'bar' } | undefined
+  readonly activePreset = input<string | undefined>();
+  readonly layoutHistory = input<
+    WarPivotGridLayoutHistoryOptions | undefined
   >();
-  readonly filterSummaryBar = input<{ enabled?: boolean } | undefined>();
-  readonly filterDescriptions = input<
-    Readonly<Record<string, string>> | undefined
+  readonly layoutPersistence = input<
+    WarPivotGridLayoutPersistenceOptions | undefined
   >();
-  readonly stateStorage = input<WarPivotGridStateStorage | undefined>();
-  readonly stateStorageKey = input<string>();
-  readonly requestDebounceMs = input<number>();
-  readonly slicerContainer = input<HTMLElement | undefined>();
-  readonly layoutForm = input<WarPivotGridLayoutForm>();
-  readonly compactIndent = input<number>();
-  readonly compactHeaderCaption = input<string | undefined>();
-  readonly fieldHeaderCaptions = input<
-    Readonly<Record<string, string>> | undefined
-  >();
-  readonly mergeRepeatedHeaderCells = input<boolean>();
-  readonly repeatItemLabels = input<boolean>();
-  readonly repeatItemLabelsStyle = input<'repeat' | 'muted'>();
-  readonly rowSubtotals = input<WarPivotGridTotalPlacement | undefined>();
-  readonly rowGrandTotal = input<WarPivotGridTotalPlacement>();
-  readonly pinGrandTotal = input<boolean>();
-  readonly grandTotalLabel = input<string>();
-  readonly subtotalLabelFormat = input<string>();
-  readonly columnSubtotals = input<WarPivotGridTotalPlacement | undefined>();
-  readonly columnGrandTotal = input<WarPivotGridTotalPlacement>();
-  readonly fieldOptions = input<
-    Readonly<Record<string, WarPivotGridFieldOption>> | undefined
-  >();
-  readonly suppressEmptyRows = input<boolean>();
-  readonly suppressEmptyColumns = input<boolean>();
-  readonly treatZeroAsEmpty = input<boolean>();
-  readonly autoSizeColumns = input<WarPivotGridAutoSize>();
-  readonly autoSizeOn = input<
-    readonly ('load' | 'expand' | 'dataChange')[] | undefined
-  >();
-  readonly minColumnWidth = input<number>();
-  readonly maxColumnWidth = input<number>();
-  readonly resizableColumns = input<boolean>();
-  readonly resizeGroupMode = input<'leaf' | 'proportional'>();
-  readonly freezeColumnHeaders = input<boolean>();
-  readonly stickyOffsetTop = input<number>();
-  readonly freezeRowHeaders = input<boolean | number | undefined>();
-  readonly frozenShadow = input<boolean>();
-  readonly wrapHeaderText = input<boolean>();
-  readonly headerMaxLines = input<number>();
-  readonly autoHeaderHeight = input<boolean>();
-  readonly viewMode = input<WarPivotGridViewMode>();
-  readonly flatIncludeTotals = input<boolean>();
-  readonly preserveExpandOnRefresh = input<boolean>();
-  readonly initialExpandDepth = input<number | undefined>();
-  readonly headerContextMenu = input<boolean>();
-  readonly rowHeaderTemplate = input<WarPivotGridHeaderTemplate | undefined>();
-  readonly columnHeaderTemplate = input<
-    WarPivotGridHeaderTemplate | undefined
-  >();
-  readonly expandToggleTemplate = input<
-    WarPivotGridHeaderTemplate | undefined
-  >();
-  readonly subtotalRowTemplate = input<
-    WarPivotGridHeaderTemplate | undefined
-  >();
-  readonly label = input<string>();
-  readonly emptyText = input<string>();
-  readonly loading = input<boolean>();
-  readonly result = input<WarPivotGridResult | undefined>();
-  readonly filterTick = input<number>();
-  readonly widthsTick = input<number>();
-  readonly layoutController = input<unknown>();
-  readonly requestError = input<unknown>();
-  readonly levelMenu = input<unknown>();
-  readonly dialog = input<unknown>();
+  readonly messages = input<WarPivotGridMessages | undefined>();
   readonly dataLoaded = output<CustomEvent>();
   readonly schemaInferred = output<CustomEvent>();
   readonly dataQualityIssues = output<CustomEvent>();
@@ -575,63 +575,182 @@ export class WarPivotGrid {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const data = this.data();
-      if (data !== undefined) control.data = data;
-      const dataSource = this.dataSource();
-      if (dataSource !== undefined) control.dataSource = dataSource;
-      const fields = this.fields();
-      if (fields !== undefined) control.fields = fields;
-      const hierarchies = this.hierarchies();
-      if (hierarchies !== undefined) control.hierarchies = hierarchies;
-      const rows = this.rows();
-      if (rows !== undefined) control.rows = rows;
-      const columns = this.columns();
-      if (columns !== undefined) control.columns = columns;
-      const values = this.values();
-      if (values !== undefined) control.values = values;
-      const filters = this.filters();
-      if (filters !== undefined) control.filters = filters;
-      const inferTypes = this.inferTypes();
-      if (inferTypes !== undefined) control.inferTypes = inferTypes;
-      const blankMember = this.blankMember();
-      if (blankMember !== undefined) control.blankMember = blankMember;
-      const treatEmptyStringAsNull = this.treatEmptyStringAsNull();
-      if (treatEmptyStringAsNull !== undefined)
-        control.treatEmptyStringAsNull = treatEmptyStringAsNull;
-      const invalidValuePolicy = this.invalidValuePolicy();
-      if (invalidValuePolicy !== undefined)
-        control.invalidValuePolicy = invalidValuePolicy;
-      const recordKey = this.recordKey();
-      if (recordKey !== undefined) control.recordKey = recordKey;
-      const recalcStrategy = this.recalcStrategy();
-      if (recalcStrategy !== undefined) control.recalcStrategy = recalcStrategy;
-      const instrumentation = this.instrumentation();
-      if (instrumentation !== undefined)
-        control.instrumentation = instrumentation;
-      const sortLocale = this.sortLocale();
-      if (sortLocale !== undefined) control.sortLocale = sortLocale;
-      const worker = this.worker();
-      if (worker !== undefined) control.worker = worker;
-      const preserveState = this.preserveState();
-      if (preserveState !== undefined) control.preserveState = preserveState;
-      const defaultExpandDepth = this.defaultExpandDepth();
-      if (defaultExpandDepth !== undefined)
-        control.defaultExpandDepth = defaultExpandDepth;
-      const filterFields = this.filterFields();
-      if (filterFields !== undefined) control.filterFields = filterFields;
-      const fieldList = this.fieldList();
-      if (fieldList !== undefined) control.fieldList = fieldList;
-      const groupingBar = this.groupingBar();
-      if (groupingBar !== undefined) control.groupingBar = groupingBar;
-      const layoutPresets = this.layoutPresets();
-      if (layoutPresets !== undefined) control.layoutPresets = layoutPresets;
-      const activePreset = this.activePreset();
-      if (activePreset !== undefined) control.activePreset = activePreset;
-      const layoutHistory = this.layoutHistory();
-      if (layoutHistory !== undefined) control.layoutHistory = layoutHistory;
-      const layoutPersistence = this.layoutPersistence();
-      if (layoutPersistence !== undefined)
-        control.layoutPersistence = layoutPersistence;
+      const layoutForm = this.layoutForm();
+      if (layoutForm !== undefined) control.layoutForm = layoutForm;
+      const compactIndent = this.compactIndent();
+      if (compactIndent !== undefined) control.compactIndent = compactIndent;
+      const compactHeaderCaption = this.compactHeaderCaption();
+      if (compactHeaderCaption !== undefined)
+        control.compactHeaderCaption = compactHeaderCaption;
+      const fieldHeaderCaptions = this.fieldHeaderCaptions();
+      if (fieldHeaderCaptions !== undefined)
+        control.fieldHeaderCaptions = fieldHeaderCaptions;
+      const mergeRepeatedHeaderCells = this.mergeRepeatedHeaderCells();
+      if (mergeRepeatedHeaderCells !== undefined)
+        control.mergeRepeatedHeaderCells = mergeRepeatedHeaderCells;
+      const repeatItemLabels = this.repeatItemLabels();
+      if (repeatItemLabels !== undefined)
+        control.repeatItemLabels = repeatItemLabels;
+      const repeatItemLabelsStyle = this.repeatItemLabelsStyle();
+      if (repeatItemLabelsStyle !== undefined)
+        control.repeatItemLabelsStyle = repeatItemLabelsStyle;
+      const rowSubtotals = this.rowSubtotals();
+      if (rowSubtotals !== undefined) control.rowSubtotals = rowSubtotals;
+      const rowGrandTotal = this.rowGrandTotal();
+      if (rowGrandTotal !== undefined) control.rowGrandTotal = rowGrandTotal;
+      const pinGrandTotal = this.pinGrandTotal();
+      if (pinGrandTotal !== undefined) control.pinGrandTotal = pinGrandTotal;
+      const grandTotalLabel = this.grandTotalLabel();
+      if (grandTotalLabel !== undefined)
+        control.grandTotalLabel = grandTotalLabel;
+      const subtotalLabelFormat = this.subtotalLabelFormat();
+      if (subtotalLabelFormat !== undefined)
+        control.subtotalLabelFormat = subtotalLabelFormat;
+      const columnSubtotals = this.columnSubtotals();
+      if (columnSubtotals !== undefined)
+        control.columnSubtotals = columnSubtotals;
+      const columnGrandTotal = this.columnGrandTotal();
+      if (columnGrandTotal !== undefined)
+        control.columnGrandTotal = columnGrandTotal;
+      const fieldOptions = this.fieldOptions();
+      if (fieldOptions !== undefined) control.fieldOptions = fieldOptions;
+      const suppressEmptyRows = this.suppressEmptyRows();
+      if (suppressEmptyRows !== undefined)
+        control.suppressEmptyRows = suppressEmptyRows;
+      const suppressEmptyColumns = this.suppressEmptyColumns();
+      if (suppressEmptyColumns !== undefined)
+        control.suppressEmptyColumns = suppressEmptyColumns;
+      const treatZeroAsEmpty = this.treatZeroAsEmpty();
+      if (treatZeroAsEmpty !== undefined)
+        control.treatZeroAsEmpty = treatZeroAsEmpty;
+      const autoSizeColumns = this.autoSizeColumns();
+      if (autoSizeColumns !== undefined)
+        control.autoSizeColumns = autoSizeColumns;
+      const autoSizeOn = this.autoSizeOn();
+      if (autoSizeOn !== undefined) control.autoSizeOn = autoSizeOn;
+      const minColumnWidth = this.minColumnWidth();
+      if (minColumnWidth !== undefined) control.minColumnWidth = minColumnWidth;
+      const maxColumnWidth = this.maxColumnWidth();
+      if (maxColumnWidth !== undefined) control.maxColumnWidth = maxColumnWidth;
+      const resizableColumns = this.resizableColumns();
+      if (resizableColumns !== undefined)
+        control.resizableColumns = resizableColumns;
+      const resizeGroupMode = this.resizeGroupMode();
+      if (resizeGroupMode !== undefined)
+        control.resizeGroupMode = resizeGroupMode;
+      const freezeColumnHeaders = this.freezeColumnHeaders();
+      if (freezeColumnHeaders !== undefined)
+        control.freezeColumnHeaders = freezeColumnHeaders;
+      const stickyOffsetTop = this.stickyOffsetTop();
+      if (stickyOffsetTop !== undefined)
+        control.stickyOffsetTop = stickyOffsetTop;
+      const freezeRowHeaders = this.freezeRowHeaders();
+      if (freezeRowHeaders !== undefined)
+        control.freezeRowHeaders = freezeRowHeaders;
+      const frozenShadow = this.frozenShadow();
+      if (frozenShadow !== undefined) control.frozenShadow = frozenShadow;
+      const wrapHeaderText = this.wrapHeaderText();
+      if (wrapHeaderText !== undefined) control.wrapHeaderText = wrapHeaderText;
+      const headerMaxLines = this.headerMaxLines();
+      if (headerMaxLines !== undefined) control.headerMaxLines = headerMaxLines;
+      const autoHeaderHeight = this.autoHeaderHeight();
+      if (autoHeaderHeight !== undefined)
+        control.autoHeaderHeight = autoHeaderHeight;
+      const viewMode = this.viewMode();
+      if (viewMode !== undefined) control.viewMode = viewMode;
+      const flatIncludeTotals = this.flatIncludeTotals();
+      if (flatIncludeTotals !== undefined)
+        control.flatIncludeTotals = flatIncludeTotals;
+      const preserveExpandOnRefresh = this.preserveExpandOnRefresh();
+      if (preserveExpandOnRefresh !== undefined)
+        control.preserveExpandOnRefresh = preserveExpandOnRefresh;
+      const initialExpandDepth = this.initialExpandDepth();
+      if (initialExpandDepth !== undefined)
+        control.initialExpandDepth = initialExpandDepth;
+      const headerContextMenu = this.headerContextMenu();
+      if (headerContextMenu !== undefined)
+        control.headerContextMenu = headerContextMenu;
+      const rowHeaderTemplate = this.rowHeaderTemplate();
+      if (rowHeaderTemplate !== undefined)
+        control.rowHeaderTemplate = rowHeaderTemplate;
+      const columnHeaderTemplate = this.columnHeaderTemplate();
+      if (columnHeaderTemplate !== undefined)
+        control.columnHeaderTemplate = columnHeaderTemplate;
+      const expandToggleTemplate = this.expandToggleTemplate();
+      if (expandToggleTemplate !== undefined)
+        control.expandToggleTemplate = expandToggleTemplate;
+      const subtotalRowTemplate = this.subtotalRowTemplate();
+      if (subtotalRowTemplate !== undefined)
+        control.subtotalRowTemplate = subtotalRowTemplate;
+      const label = this.label();
+      if (label !== undefined) control.label = label;
+      const emptyText = this.emptyText();
+      if (emptyText !== undefined) control.emptyText = emptyText;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const result = this.result();
+      if (result !== undefined) control.result = result;
+      const widthsTick = this.widthsTick();
+      if (widthsTick !== undefined) control.widthsTick = widthsTick;
+      const layoutController = this.layoutController();
+      if (layoutController !== undefined)
+        control.layoutController = layoutController;
+      const levelMenu = this.levelMenu();
+      if (levelMenu !== undefined) control.levelMenu = levelMenu;
+      const dialog = this.dialog();
+      if (dialog !== undefined) control.dialog = dialog;
+      const calculatedFields = this.calculatedFields();
+      if (calculatedFields !== undefined)
+        control.calculatedFields = calculatedFields;
+      const calculatedItems = this.calculatedItems();
+      if (calculatedItems !== undefined)
+        control.calculatedItems = calculatedItems;
+      const expressionLimits = this.expressionLimits();
+      if (expressionLimits !== undefined)
+        control.expressionLimits = expressionLimits;
+      const allowValueFieldConfig = this.allowValueFieldConfig();
+      if (allowValueFieldConfig !== undefined)
+        control.allowValueFieldConfig = allowValueFieldConfig;
+      const allowedAggregates = this.allowedAggregates();
+      if (allowedAggregates !== undefined)
+        control.allowedAggregates = allowedAggregates;
+      const headerSortEnabled = this.headerSortEnabled();
+      if (headerSortEnabled !== undefined)
+        control.headerSortEnabled = headerSortEnabled;
+      const reportFilters = this.reportFilters();
+      if (reportFilters !== undefined) control.reportFilters = reportFilters;
+      const totalsMode = this.totalsMode();
+      if (totalsMode !== undefined) control.totalsMode = totalsMode;
+      const allowMultipleFiltersPerField = this.allowMultipleFiltersPerField();
+      if (allowMultipleFiltersPerField !== undefined)
+        control.allowMultipleFiltersPerField = allowMultipleFiltersPerField;
+      const filterEvaluationOrder = this.filterEvaluationOrder();
+      if (filterEvaluationOrder !== undefined)
+        control.filterEvaluationOrder = filterEvaluationOrder;
+      const filterIndicator = this.filterIndicator();
+      if (filterIndicator !== undefined)
+        control.filterIndicator = filterIndicator;
+      const filterSummaryBar = this.filterSummaryBar();
+      if (filterSummaryBar !== undefined)
+        control.filterSummaryBar = filterSummaryBar;
+      const filterDescriptions = this.filterDescriptions();
+      if (filterDescriptions !== undefined)
+        control.filterDescriptions = filterDescriptions;
+      const stateStorage = this.stateStorage();
+      if (stateStorage !== undefined) control.stateStorage = stateStorage;
+      const stateStorageKey = this.stateStorageKey();
+      if (stateStorageKey !== undefined)
+        control.stateStorageKey = stateStorageKey;
+      const requestDebounceMs = this.requestDebounceMs();
+      if (requestDebounceMs !== undefined)
+        control.requestDebounceMs = requestDebounceMs;
+      const slicerContainer = this.slicerContainer();
+      if (slicerContainer !== undefined)
+        control.slicerContainer = slicerContainer;
+      const filterTick = this.filterTick();
+      if (filterTick !== undefined) control.filterTick = filterTick;
+      const requestError = this.requestError();
+      if (requestError !== undefined) control.requestError = requestError;
       const a11y = this.a11y();
       if (a11y !== undefined) control.a11y = a11y;
       const i18n = this.i18n();
@@ -644,8 +763,68 @@ export class WarPivotGrid {
       if (density !== undefined) control.density = density;
       const styling = this.styling();
       if (styling !== undefined) control.styling = styling;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
+      const labelledBy = this.labelledBy();
+      if (labelledBy !== undefined) control.labelledBy = labelledBy;
+      const computeMode = this.computeMode();
+      if (computeMode !== undefined) control.computeMode = computeMode;
+      const exportOptions = this.exportOptions();
+      if (exportOptions !== undefined) control.exportOptions = exportOptions;
+      const exportTitle = this.exportTitle();
+      if (exportTitle !== undefined) control.exportTitle = exportTitle;
+      const stateOptions = this.stateOptions();
+      if (stateOptions !== undefined) control.stateOptions = stateOptions;
+      const csvOptions = this.csvOptions();
+      if (csvOptions !== undefined) control.csvOptions = csvOptions;
+      const xlsxOptions = this.xlsxOptions();
+      if (xlsxOptions !== undefined) control.xlsxOptions = xlsxOptions;
+      const jsonOptions = this.jsonOptions();
+      if (jsonOptions !== undefined) control.jsonOptions = jsonOptions;
+      const pdfOptions = this.pdfOptions();
+      if (pdfOptions !== undefined) control.pdfOptions = pdfOptions;
+      const printOptions = this.printOptions();
+      if (printOptions !== undefined) control.printOptions = printOptions;
+      const exportMenuItems = this.exportMenuItems();
+      if (exportMenuItems !== undefined)
+        control.exportMenuItems = exportMenuItems;
+      const showExportMenu = this.showExportMenu();
+      if (showExportMenu !== undefined) control.showExportMenu = showExportMenu;
+      const exportMenuPosition = this.exportMenuPosition();
+      if (exportMenuPosition !== undefined)
+        control.exportMenuPosition = exportMenuPosition;
+      const enableCsvExport = this.enableCsvExport();
+      if (enableCsvExport !== undefined)
+        control.enableCsvExport = enableCsvExport;
+      const enableXlsxExport = this.enableXlsxExport();
+      if (enableXlsxExport !== undefined)
+        control.enableXlsxExport = enableXlsxExport;
+      const chartDataOptions = this.chartDataOptions();
+      if (chartDataOptions !== undefined)
+        control.chartDataOptions = chartDataOptions;
+      const chartTypeOptions = this.chartTypeOptions();
+      if (chartTypeOptions !== undefined)
+        control.chartTypeOptions = chartTypeOptions;
+      const showChartTypePicker = this.showChartTypePicker();
+      if (showChartTypePicker !== undefined)
+        control.showChartTypePicker = showChartTypePicker;
+      const defaultFormat = this.defaultFormat();
+      if (defaultFormat !== undefined) control.defaultFormat = defaultFormat;
+      const emptyCellDisplay = this.emptyCellDisplay();
+      if (emptyCellDisplay !== undefined)
+        control.emptyCellDisplay = emptyCellDisplay;
+      const formatOverrides = this.formatOverrides();
+      if (formatOverrides !== undefined)
+        control.formatOverrides = formatOverrides;
+      const totalCellClass = this.totalCellClass();
+      if (totalCellClass !== undefined) control.totalCellClass = totalCellClass;
+      const grandTotalCellClass = this.grandTotalCellClass();
+      if (grandTotalCellClass !== undefined)
+        control.grandTotalCellClass = grandTotalCellClass;
+      const errorCellText = this.errorCellText();
+      if (errorCellText !== undefined) control.errorCellText = errorCellText;
+      const numericMode = this.numericMode();
+      if (numericMode !== undefined) control.numericMode = numericMode;
+      const decimalScale = this.decimalScale();
+      if (decimalScale !== undefined) control.decimalScale = decimalScale;
       const valuesPlacement = this.valuesPlacement();
       if (valuesPlacement !== undefined)
         control.valuesPlacement = valuesPlacement;
@@ -778,244 +957,65 @@ export class WarPivotGrid {
         control.placeholderRenderer = placeholderRenderer;
       const memoryBudgetMB = this.memoryBudgetMB();
       if (memoryBudgetMB !== undefined) control.memoryBudgetMB = memoryBudgetMB;
-      const labelledBy = this.labelledBy();
-      if (labelledBy !== undefined) control.labelledBy = labelledBy;
-      const computeMode = this.computeMode();
-      if (computeMode !== undefined) control.computeMode = computeMode;
-      const exportOptions = this.exportOptions();
-      if (exportOptions !== undefined) control.exportOptions = exportOptions;
-      const exportTitle = this.exportTitle();
-      if (exportTitle !== undefined) control.exportTitle = exportTitle;
-      const stateOptions = this.stateOptions();
-      if (stateOptions !== undefined) control.stateOptions = stateOptions;
-      const csvOptions = this.csvOptions();
-      if (csvOptions !== undefined) control.csvOptions = csvOptions;
-      const xlsxOptions = this.xlsxOptions();
-      if (xlsxOptions !== undefined) control.xlsxOptions = xlsxOptions;
-      const jsonOptions = this.jsonOptions();
-      if (jsonOptions !== undefined) control.jsonOptions = jsonOptions;
-      const pdfOptions = this.pdfOptions();
-      if (pdfOptions !== undefined) control.pdfOptions = pdfOptions;
-      const printOptions = this.printOptions();
-      if (printOptions !== undefined) control.printOptions = printOptions;
-      const exportMenuItems = this.exportMenuItems();
-      if (exportMenuItems !== undefined)
-        control.exportMenuItems = exportMenuItems;
-      const showExportMenu = this.showExportMenu();
-      if (showExportMenu !== undefined) control.showExportMenu = showExportMenu;
-      const exportMenuPosition = this.exportMenuPosition();
-      if (exportMenuPosition !== undefined)
-        control.exportMenuPosition = exportMenuPosition;
-      const enableCsvExport = this.enableCsvExport();
-      if (enableCsvExport !== undefined)
-        control.enableCsvExport = enableCsvExport;
-      const enableXlsxExport = this.enableXlsxExport();
-      if (enableXlsxExport !== undefined)
-        control.enableXlsxExport = enableXlsxExport;
-      const chartDataOptions = this.chartDataOptions();
-      if (chartDataOptions !== undefined)
-        control.chartDataOptions = chartDataOptions;
-      const chartTypeOptions = this.chartTypeOptions();
-      if (chartTypeOptions !== undefined)
-        control.chartTypeOptions = chartTypeOptions;
-      const showChartTypePicker = this.showChartTypePicker();
-      if (showChartTypePicker !== undefined)
-        control.showChartTypePicker = showChartTypePicker;
-      const defaultFormat = this.defaultFormat();
-      if (defaultFormat !== undefined) control.defaultFormat = defaultFormat;
-      const emptyCellDisplay = this.emptyCellDisplay();
-      if (emptyCellDisplay !== undefined)
-        control.emptyCellDisplay = emptyCellDisplay;
-      const formatOverrides = this.formatOverrides();
-      if (formatOverrides !== undefined)
-        control.formatOverrides = formatOverrides;
-      const totalCellClass = this.totalCellClass();
-      if (totalCellClass !== undefined) control.totalCellClass = totalCellClass;
-      const grandTotalCellClass = this.grandTotalCellClass();
-      if (grandTotalCellClass !== undefined)
-        control.grandTotalCellClass = grandTotalCellClass;
-      const errorCellText = this.errorCellText();
-      if (errorCellText !== undefined) control.errorCellText = errorCellText;
-      const numericMode = this.numericMode();
-      if (numericMode !== undefined) control.numericMode = numericMode;
-      const decimalScale = this.decimalScale();
-      if (decimalScale !== undefined) control.decimalScale = decimalScale;
-      const calculatedFields = this.calculatedFields();
-      if (calculatedFields !== undefined)
-        control.calculatedFields = calculatedFields;
-      const calculatedItems = this.calculatedItems();
-      if (calculatedItems !== undefined)
-        control.calculatedItems = calculatedItems;
-      const expressionLimits = this.expressionLimits();
-      if (expressionLimits !== undefined)
-        control.expressionLimits = expressionLimits;
-      const allowValueFieldConfig = this.allowValueFieldConfig();
-      if (allowValueFieldConfig !== undefined)
-        control.allowValueFieldConfig = allowValueFieldConfig;
-      const allowedAggregates = this.allowedAggregates();
-      if (allowedAggregates !== undefined)
-        control.allowedAggregates = allowedAggregates;
-      const headerSortEnabled = this.headerSortEnabled();
-      if (headerSortEnabled !== undefined)
-        control.headerSortEnabled = headerSortEnabled;
-      const reportFilters = this.reportFilters();
-      if (reportFilters !== undefined) control.reportFilters = reportFilters;
-      const totalsMode = this.totalsMode();
-      if (totalsMode !== undefined) control.totalsMode = totalsMode;
-      const allowMultipleFiltersPerField = this.allowMultipleFiltersPerField();
-      if (allowMultipleFiltersPerField !== undefined)
-        control.allowMultipleFiltersPerField = allowMultipleFiltersPerField;
-      const filterEvaluationOrder = this.filterEvaluationOrder();
-      if (filterEvaluationOrder !== undefined)
-        control.filterEvaluationOrder = filterEvaluationOrder;
-      const filterIndicator = this.filterIndicator();
-      if (filterIndicator !== undefined)
-        control.filterIndicator = filterIndicator;
-      const filterSummaryBar = this.filterSummaryBar();
-      if (filterSummaryBar !== undefined)
-        control.filterSummaryBar = filterSummaryBar;
-      const filterDescriptions = this.filterDescriptions();
-      if (filterDescriptions !== undefined)
-        control.filterDescriptions = filterDescriptions;
-      const stateStorage = this.stateStorage();
-      if (stateStorage !== undefined) control.stateStorage = stateStorage;
-      const stateStorageKey = this.stateStorageKey();
-      if (stateStorageKey !== undefined)
-        control.stateStorageKey = stateStorageKey;
-      const requestDebounceMs = this.requestDebounceMs();
-      if (requestDebounceMs !== undefined)
-        control.requestDebounceMs = requestDebounceMs;
-      const slicerContainer = this.slicerContainer();
-      if (slicerContainer !== undefined)
-        control.slicerContainer = slicerContainer;
-      const layoutForm = this.layoutForm();
-      if (layoutForm !== undefined) control.layoutForm = layoutForm;
-      const compactIndent = this.compactIndent();
-      if (compactIndent !== undefined) control.compactIndent = compactIndent;
-      const compactHeaderCaption = this.compactHeaderCaption();
-      if (compactHeaderCaption !== undefined)
-        control.compactHeaderCaption = compactHeaderCaption;
-      const fieldHeaderCaptions = this.fieldHeaderCaptions();
-      if (fieldHeaderCaptions !== undefined)
-        control.fieldHeaderCaptions = fieldHeaderCaptions;
-      const mergeRepeatedHeaderCells = this.mergeRepeatedHeaderCells();
-      if (mergeRepeatedHeaderCells !== undefined)
-        control.mergeRepeatedHeaderCells = mergeRepeatedHeaderCells;
-      const repeatItemLabels = this.repeatItemLabels();
-      if (repeatItemLabels !== undefined)
-        control.repeatItemLabels = repeatItemLabels;
-      const repeatItemLabelsStyle = this.repeatItemLabelsStyle();
-      if (repeatItemLabelsStyle !== undefined)
-        control.repeatItemLabelsStyle = repeatItemLabelsStyle;
-      const rowSubtotals = this.rowSubtotals();
-      if (rowSubtotals !== undefined) control.rowSubtotals = rowSubtotals;
-      const rowGrandTotal = this.rowGrandTotal();
-      if (rowGrandTotal !== undefined) control.rowGrandTotal = rowGrandTotal;
-      const pinGrandTotal = this.pinGrandTotal();
-      if (pinGrandTotal !== undefined) control.pinGrandTotal = pinGrandTotal;
-      const grandTotalLabel = this.grandTotalLabel();
-      if (grandTotalLabel !== undefined)
-        control.grandTotalLabel = grandTotalLabel;
-      const subtotalLabelFormat = this.subtotalLabelFormat();
-      if (subtotalLabelFormat !== undefined)
-        control.subtotalLabelFormat = subtotalLabelFormat;
-      const columnSubtotals = this.columnSubtotals();
-      if (columnSubtotals !== undefined)
-        control.columnSubtotals = columnSubtotals;
-      const columnGrandTotal = this.columnGrandTotal();
-      if (columnGrandTotal !== undefined)
-        control.columnGrandTotal = columnGrandTotal;
-      const fieldOptions = this.fieldOptions();
-      if (fieldOptions !== undefined) control.fieldOptions = fieldOptions;
-      const suppressEmptyRows = this.suppressEmptyRows();
-      if (suppressEmptyRows !== undefined)
-        control.suppressEmptyRows = suppressEmptyRows;
-      const suppressEmptyColumns = this.suppressEmptyColumns();
-      if (suppressEmptyColumns !== undefined)
-        control.suppressEmptyColumns = suppressEmptyColumns;
-      const treatZeroAsEmpty = this.treatZeroAsEmpty();
-      if (treatZeroAsEmpty !== undefined)
-        control.treatZeroAsEmpty = treatZeroAsEmpty;
-      const autoSizeColumns = this.autoSizeColumns();
-      if (autoSizeColumns !== undefined)
-        control.autoSizeColumns = autoSizeColumns;
-      const autoSizeOn = this.autoSizeOn();
-      if (autoSizeOn !== undefined) control.autoSizeOn = autoSizeOn;
-      const minColumnWidth = this.minColumnWidth();
-      if (minColumnWidth !== undefined) control.minColumnWidth = minColumnWidth;
-      const maxColumnWidth = this.maxColumnWidth();
-      if (maxColumnWidth !== undefined) control.maxColumnWidth = maxColumnWidth;
-      const resizableColumns = this.resizableColumns();
-      if (resizableColumns !== undefined)
-        control.resizableColumns = resizableColumns;
-      const resizeGroupMode = this.resizeGroupMode();
-      if (resizeGroupMode !== undefined)
-        control.resizeGroupMode = resizeGroupMode;
-      const freezeColumnHeaders = this.freezeColumnHeaders();
-      if (freezeColumnHeaders !== undefined)
-        control.freezeColumnHeaders = freezeColumnHeaders;
-      const stickyOffsetTop = this.stickyOffsetTop();
-      if (stickyOffsetTop !== undefined)
-        control.stickyOffsetTop = stickyOffsetTop;
-      const freezeRowHeaders = this.freezeRowHeaders();
-      if (freezeRowHeaders !== undefined)
-        control.freezeRowHeaders = freezeRowHeaders;
-      const frozenShadow = this.frozenShadow();
-      if (frozenShadow !== undefined) control.frozenShadow = frozenShadow;
-      const wrapHeaderText = this.wrapHeaderText();
-      if (wrapHeaderText !== undefined) control.wrapHeaderText = wrapHeaderText;
-      const headerMaxLines = this.headerMaxLines();
-      if (headerMaxLines !== undefined) control.headerMaxLines = headerMaxLines;
-      const autoHeaderHeight = this.autoHeaderHeight();
-      if (autoHeaderHeight !== undefined)
-        control.autoHeaderHeight = autoHeaderHeight;
-      const viewMode = this.viewMode();
-      if (viewMode !== undefined) control.viewMode = viewMode;
-      const flatIncludeTotals = this.flatIncludeTotals();
-      if (flatIncludeTotals !== undefined)
-        control.flatIncludeTotals = flatIncludeTotals;
-      const preserveExpandOnRefresh = this.preserveExpandOnRefresh();
-      if (preserveExpandOnRefresh !== undefined)
-        control.preserveExpandOnRefresh = preserveExpandOnRefresh;
-      const initialExpandDepth = this.initialExpandDepth();
-      if (initialExpandDepth !== undefined)
-        control.initialExpandDepth = initialExpandDepth;
-      const headerContextMenu = this.headerContextMenu();
-      if (headerContextMenu !== undefined)
-        control.headerContextMenu = headerContextMenu;
-      const rowHeaderTemplate = this.rowHeaderTemplate();
-      if (rowHeaderTemplate !== undefined)
-        control.rowHeaderTemplate = rowHeaderTemplate;
-      const columnHeaderTemplate = this.columnHeaderTemplate();
-      if (columnHeaderTemplate !== undefined)
-        control.columnHeaderTemplate = columnHeaderTemplate;
-      const expandToggleTemplate = this.expandToggleTemplate();
-      if (expandToggleTemplate !== undefined)
-        control.expandToggleTemplate = expandToggleTemplate;
-      const subtotalRowTemplate = this.subtotalRowTemplate();
-      if (subtotalRowTemplate !== undefined)
-        control.subtotalRowTemplate = subtotalRowTemplate;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const emptyText = this.emptyText();
-      if (emptyText !== undefined) control.emptyText = emptyText;
-      const loading = this.loading();
-      if (loading !== undefined) control.loading = loading;
-      const result = this.result();
-      if (result !== undefined) control.result = result;
-      const filterTick = this.filterTick();
-      if (filterTick !== undefined) control.filterTick = filterTick;
-      const widthsTick = this.widthsTick();
-      if (widthsTick !== undefined) control.widthsTick = widthsTick;
-      const layoutController = this.layoutController();
-      if (layoutController !== undefined)
-        control.layoutController = layoutController;
-      const requestError = this.requestError();
-      if (requestError !== undefined) control.requestError = requestError;
-      const levelMenu = this.levelMenu();
-      if (levelMenu !== undefined) control.levelMenu = levelMenu;
-      const dialog = this.dialog();
-      if (dialog !== undefined) control.dialog = dialog;
+      const data = this.data();
+      if (data !== undefined) control.data = data;
+      const dataSource = this.dataSource();
+      if (dataSource !== undefined) control.dataSource = dataSource;
+      const fields = this.fields();
+      if (fields !== undefined) control.fields = fields;
+      const hierarchies = this.hierarchies();
+      if (hierarchies !== undefined) control.hierarchies = hierarchies;
+      const rows = this.rows();
+      if (rows !== undefined) control.rows = rows;
+      const columns = this.columns();
+      if (columns !== undefined) control.columns = columns;
+      const values = this.values();
+      if (values !== undefined) control.values = values;
+      const filters = this.filters();
+      if (filters !== undefined) control.filters = filters;
+      const inferTypes = this.inferTypes();
+      if (inferTypes !== undefined) control.inferTypes = inferTypes;
+      const blankMember = this.blankMember();
+      if (blankMember !== undefined) control.blankMember = blankMember;
+      const treatEmptyStringAsNull = this.treatEmptyStringAsNull();
+      if (treatEmptyStringAsNull !== undefined)
+        control.treatEmptyStringAsNull = treatEmptyStringAsNull;
+      const invalidValuePolicy = this.invalidValuePolicy();
+      if (invalidValuePolicy !== undefined)
+        control.invalidValuePolicy = invalidValuePolicy;
+      const recordKey = this.recordKey();
+      if (recordKey !== undefined) control.recordKey = recordKey;
+      const recalcStrategy = this.recalcStrategy();
+      if (recalcStrategy !== undefined) control.recalcStrategy = recalcStrategy;
+      const instrumentation = this.instrumentation();
+      if (instrumentation !== undefined)
+        control.instrumentation = instrumentation;
+      const sortLocale = this.sortLocale();
+      if (sortLocale !== undefined) control.sortLocale = sortLocale;
+      const worker = this.worker();
+      if (worker !== undefined) control.worker = worker;
+      const preserveState = this.preserveState();
+      if (preserveState !== undefined) control.preserveState = preserveState;
+      const defaultExpandDepth = this.defaultExpandDepth();
+      if (defaultExpandDepth !== undefined)
+        control.defaultExpandDepth = defaultExpandDepth;
+      const filterFields = this.filterFields();
+      if (filterFields !== undefined) control.filterFields = filterFields;
+      const fieldList = this.fieldList();
+      if (fieldList !== undefined) control.fieldList = fieldList;
+      const groupingBar = this.groupingBar();
+      if (groupingBar !== undefined) control.groupingBar = groupingBar;
+      const layoutPresets = this.layoutPresets();
+      if (layoutPresets !== undefined) control.layoutPresets = layoutPresets;
+      const activePreset = this.activePreset();
+      if (activePreset !== undefined) control.activePreset = activePreset;
+      const layoutHistory = this.layoutHistory();
+      if (layoutHistory !== undefined) control.layoutHistory = layoutHistory;
+      const layoutPersistence = this.layoutPersistence();
+      if (layoutPersistence !== undefined)
+        control.layoutPersistence = layoutPersistence;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
     });
   }
 

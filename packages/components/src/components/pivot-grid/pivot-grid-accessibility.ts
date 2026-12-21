@@ -1,7 +1,7 @@
 import type { WarPivotGridA11yHost } from './pivot-a11-dom.js';
-import { auditContrast, runPivotA11yRules, themeContrastPairs } from './pivot-a11.js';
+import { getContrastIssues, getPivotA11yViolations, getThemeContrastPairs } from './pivot-a11.js';
 import type { WarPivotGridA11yViolation, WarPivotGridAriaSnapshot, WarPivotGridCellHeaders, WarPivotGridContrastIssue, WarPivotGridContrastPair } from './pivot-a11.js';
-import { pivotPathKey } from './pivot-engine.js';
+import { getMemberPathKey } from './pivot-engine.js';
 import type { PivotAxisNode, WarPivotGridResult } from './pivot-engine.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
 import type { Col } from './pivot-grid-row-columns.js';
@@ -31,7 +31,7 @@ export function handleA11yRows(host: PivotGridHost): { kind: 'leaf' | 'subtotal'
           : 'leaf',
     node: r.node,
     expanded: r.kind !== 'grand' && host.isExpanded('rows', r.node.path),
-    loading: host.lazyLoading.has(pivotPathKey(r.node.path)),
+    loading: host.lazyLoading.has(getMemberPathKey(r.node.path)),
   }));
 }
 
@@ -87,14 +87,14 @@ export function handleA11yText(host: PivotGridHost, key: string, params?: Record
 
 /** Executes auditContrast for WarPivotGrid. */
 export function handleAuditContrast(host: PivotGridHost, extra: readonly WarPivotGridContrastPair[] = [],): WarPivotGridContrastIssue[] {
-  const issues = auditContrast([...themeContrastPairs(host), ...extra]);
+  const issues = getContrastIssues([...getThemeContrastPairs(host), ...extra]);
   if (issues.length) host.emit('contrast-warning', { issues });
   return issues;
 }
 
 /** Executes runA11yAudit for WarPivotGrid. */
 export function handleRunA11yAudit(host: PivotGridHost): WarPivotGridA11yViolation[] {
-  return runPivotA11yRules(host.shadowRoot as ShadowRoot);
+  return getPivotA11yViolations(host.shadowRoot as ShadowRoot);
 }
 
 /** Executes getAriaSnapshot for WarPivotGrid. */

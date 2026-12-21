@@ -1,4 +1,4 @@
-import { PivotEngine, pivotCellKey } from './pivot-engine.js';
+import { PivotEngine, getCellKey } from './pivot-engine.js';
 import type { WarPivotGridCellRecordsOptions, WarPivotGridResult } from './pivot-engine.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
 import type { WarPivotGridRecord } from './pivot-schema.js';
@@ -27,7 +27,7 @@ export function getCellValue(host: PivotGridHost, rowPath: readonly string[] = [
       ? valueField
       : result.values.findIndex((v) => v.id === valueField);
   if (vi < 0) return undefined;
-  const key = pivotCellKey(rowPath, colPath);
+  const key = getCellKey(rowPath, colPath);
   if (options.raw && result.raw) return result.raw[key]?.[vi];
   return result.cells[key]?.[vi];
 }

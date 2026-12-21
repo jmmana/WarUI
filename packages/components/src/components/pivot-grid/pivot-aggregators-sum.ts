@@ -1,5 +1,5 @@
 import type { PivotAggregatorOptions, WarPivotGridAggregator } from './pivot-aggregators-types.js';
-import { numeric } from './pivot-aggregators-values.js';
+import { parseNumeric } from './pivot-aggregators-values.js';
 
 /** Neumaier compensated summation state. */
 interface Sum {
@@ -8,14 +8,14 @@ interface Sum {
   n: number;
 }
 
-function sumAdd(s: Sum, x: number): void {
+function updateSum(s: Sum, x: number): void {
   const t = s.sum + x;
   s.c += Math.abs(s.sum) >= Math.abs(x) ? s.sum - t + x : x - t + s.sum;
   s.sum = t;
   s.n += 1;
 }
 
-const sumOf = (s: Sum): number => s.sum + s.c;
+const getSumTotal = (s: Sum): number => s.sum + s.c;
 
 
 /** Decimal accumulation in scaled integers, half-even rounding of the inputs. */
@@ -25,7 +25,7 @@ interface Dec {
   scale: number;
 }
 
-function toScaled(x: number, scale: number): bigint {
+function computeScaledValue(x: number, scale: number): bigint {
   const text = Math.abs(x).toFixed(Math.min(100, scale + 15));
   const [int = '0', frac = ''] = text.split('.');
   const keep = frac.slice(0, scale).padEnd(scale, '0');
@@ -36,7 +36,7 @@ function toScaled(x: number, scale: number): bigint {
   return x < 0 ? -v : v;
 }
 
-function fromScaled(v: bigint, scale: number): number {
+function computeUnscaledValue(v: bigint, scale: number): number {
   const neg = v < 0n;
   const digits = (neg ? -v : v).toString().padStart(scale + 1, '0');
   const text = scale
@@ -50,47 +50,47 @@ type SumState = Sum | Dec;
 
 const isDec = (s: SumState): s is Dec => 'big' in s;
 
-const sumStateFor = (o: PivotAggregatorOptions): SumState =>
+const createSumState = (o: PivotAggregatorOptions): SumState =>
   o.numericMode === 'decimal'
     ? { big: 0n, n: 0, scale: o.decimalScale ?? 2 }
     : { sum: 0, c: 0, n: 0 };
 
-function sumPlus(
+function updateSumState(
   s: SumState,
   x: number,
   sign: 1 | -1,
   o: PivotAggregatorOptions,
 ): void {
   if (isDec(s)) {
-    s.big += BigInt(sign) * toScaled(x, s.scale);
+    s.big += BigInt(sign) * computeScaledValue(x, s.scale);
     s.n += sign;
   } else if (o.numericMode === 'float') {
     s.sum += sign * x;
     s.n += sign;
   } else {
-    sumAdd(s, sign * x);
+    updateSum(s, sign * x);
     if (sign < 0) s.n -= 2;
   }
 }
 
-const sumValue = (s: SumState, o: PivotAggregatorOptions): number =>
+const getSumValue = (s: SumState, o: PivotAggregatorOptions): number =>
   isDec(s)
-    ? fromScaled(s.big, s.scale)
+    ? computeUnscaledValue(s.big, s.scale)
     : o.numericMode === 'float'
       ? s.sum
-      : sumOf(s);
+      : getSumTotal(s);
 
 
 export const sumAgg: WarPivotGridAggregator<SumState> = {
-  init: sumStateFor,
+  init: createSumState,
   add(s, v, o) {
-    const x = numeric(v, o);
-    if (x !== undefined) sumPlus(s, x, 1, o);
+    const x = parseNumeric(v, o);
+    if (x !== undefined) updateSumState(s, x, 1, o);
     return s;
   },
   remove(s, v, o) {
-    const x = numeric(v, o);
-    if (x !== undefined) sumPlus(s, x, -1, o);
+    const x = parseNumeric(v, o);
+    if (x !== undefined) updateSumState(s, x, -1, o);
     return s;
   },
   merge(a, b) {
@@ -98,18 +98,18 @@ export const sumAgg: WarPivotGridAggregator<SumState> = {
       a.big += b.big;
       a.n += b.n;
     } else if (!isDec(a) && !isDec(b)) {
-      sumAdd(a, b.sum);
-      sumAdd(a, b.c);
+      updateSum(a, b.sum);
+      updateSum(a, b.c);
       a.n += b.n - 2;
     }
     return a;
   },
-  result: (s, o) => (s.n > 0 ? sumValue(s, o) : null),
+  result: (s, o) => (s.n > 0 ? getSumValue(s, o) : null),
   capabilities: { remove: true, merge: true },
 };
 
 
 export const avgAgg: WarPivotGridAggregator<SumState> = {
   ...sumAgg,
-  result: (s, o) => (s.n > 0 ? sumValue(s, o) / s.n : null),
+  result: (s, o) => (s.n > 0 ? getSumValue(s, o) / s.n : null),
 };

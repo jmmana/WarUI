@@ -7,7 +7,7 @@ function applyBootState(host: PivotGridHost, state: unknown, source: string): bo
 }
 
 /** Restores the state from the URL, falling through on a bad link. */
-function bootFromUrl(host: PivotGridHost, next: () => void): void {
+function loadUrlState(host: PivotGridHost, next: () => void): void {
   const v = host.readUrl();
   if (v) {
     try {
@@ -21,7 +21,7 @@ function bootFromUrl(host: PivotGridHost, next: () => void): void {
 }
 
 /** Restores the state from the storage adapter, sync or async. */
-function bootFromStorage(host: PivotGridHost, adapter: NonNullable<ReturnType<PivotGridHost['storage']>>, next: () => void): void {
+function loadStorageState(host: PivotGridHost, adapter: NonNullable<ReturnType<PivotGridHost['storage']>>, next: () => void): void {
   host.setPersistStatus('loading');
   const done = (value: unknown) => {
     host.setPersistStatus('idle');
@@ -46,7 +46,7 @@ function bootFromStorage(host: PivotGridHost, adapter: NonNullable<ReturnType<Pi
 }
 
 /** Restores the state from the default saved view. */
-function bootFromDefaultView(host: PivotGridHost, next: () => void): void {
+function loadDefaultViewState(host: PivotGridHost, next: () => void): void {
   const v = host.viewList.find((x) => x.id === host.defaultViewId);
   if (v) {
     host.stateLast = host.getStatePayload();
@@ -57,22 +57,22 @@ function bootFromDefaultView(host: PivotGridHost, next: () => void): void {
 }
 
 /** Runs one startup step and moves to the next when it does not apply. */
-function runBootStep(host: PivotGridHost, order: readonly string[], index: number): void {
+function handleBootStep(host: PivotGridHost, order: readonly string[], index: number): void {
   const step = order[index];
   if (step === undefined) {
     host.stateLast = host.getStatePayload();
     host.dirtyNow = host.isDirty();
     return;
   }
-  const next = () => runBootStep(host, order, index + 1);
+  const next = () => handleBootStep(host, order, index + 1);
   const adapter = host.storage();
   const p = host.stateOptions?.persistence;
   if (step === 'url' && host.stateOptions?.urlSync?.enabled)
-    return bootFromUrl(host, next);
+    return loadUrlState(host, next);
   if (step === 'storage' && adapter && p?.autoRestore)
-    return bootFromStorage(host, adapter, next);
+    return loadStorageState(host, adapter, next);
   if (step === 'defaultView' && host.defaultViewId)
-    return bootFromDefaultView(host, next);
+    return loadDefaultViewState(host, next);
   if (step === 'initialState' && host.stateOptions?.initialState) {
     host.stateLast = host.getStatePayload();
     if (applyBootState(host, host.stateOptions.initialState, 'restore'))
@@ -94,7 +94,7 @@ export function handleBootState(host: PivotGridHost): void {
     'defaultView',
     'initialState',
   ];
-  runBootStep(host, order, 0);
+  handleBootStep(host, order, 0);
   host.setupUrlAndTabs();
 }
 

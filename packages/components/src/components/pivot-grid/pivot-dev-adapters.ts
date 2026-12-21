@@ -1,8 +1,8 @@
 import type { WarPivotGridFramework } from './pivot-dev-events.js';
 
-const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
+const formatKebabCase = (s: string) => s.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
 
-const pascal = (s: string) =>
+const formatPascalCase = (s: string) =>
   s
     .split('-')
     .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
@@ -10,16 +10,16 @@ const pascal = (s: string) =>
 
 
 /** How a framework binds the event and the property of the grid. */
-export function adapterBindings(
+export function getAdapterBindings(
   framework: WarPivotGridFramework,
   event: string,
   prop: string,
 ): { event: string; prop: string; import: string } {
-  const ev = kebab(event);
+  const ev = formatKebabCase(event);
   switch (framework) {
     case 'react':
       return {
-        event: 'on' + pascal(ev),
+        event: 'on' + formatPascalCase(ev),
         prop,
         import: "import { WarPivotGrid } from '@warlockcode/warui-react';",
       };
@@ -33,7 +33,7 @@ export function adapterBindings(
     case 'vue':
       return {
         event: `@war-${ev}`,
-        prop: `:${kebab(prop)}`,
+        prop: `:${formatKebabCase(prop)}`,
         import: "import { WarPivotGrid } from '@warlockcode/warui-vue';",
       };
     case 'svelte':
@@ -67,7 +67,7 @@ export function createPivotGrid(
 
 
 /** Svelte action: binds options and cleans up. */
-export function pivotGridAction(
+export function createPivotGridAction(
   node: HTMLElement,
   options: Record<string, unknown>,
 ): { update(next: Record<string, unknown>): void; destroy(): void } {
@@ -85,7 +85,7 @@ export const isServerEnvironment = (): boolean =>
 
 
 /** Registers the element under another tag name (custom element scoping). */
-export function definePivotGridAs(
+export function createPivotGridAlias(
   tag: string,
   ctor: CustomElementConstructor,
 ): boolean {

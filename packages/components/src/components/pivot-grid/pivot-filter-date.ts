@@ -5,7 +5,7 @@ import type { WarPivotGridPeriodUnit, WarPivotGridFilter } from './pivot-filter-
 const DAY = 86_400_000;
 
 
-function dayOf(d: Date, timeZone?: string): number {
+function getDay(d: Date, timeZone?: string): number {
   if (!timeZone) return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,
@@ -18,12 +18,12 @@ function dayOf(d: Date, timeZone?: string): number {
 }
 
 
-const asDate = (v: Date | string | undefined): Date | undefined =>
+const parseFilterDate = (v: Date | string | undefined): Date | undefined =>
   v === undefined ? undefined : v instanceof Date ? v : new Date(v);
 
 
 /** First and last calendar day (UTC midnight ms) of the period `shift` away. */
-export function periodRange(
+export function getPeriodRange(
   day: number,
   unit: WarPivotGridPeriodUnit,
   shift: number,
@@ -63,39 +63,40 @@ export function periodRange(
 }
 
 
-export function dateMatches(
+/** Tells whether a date value matches a date filter. */
+export function isDateMatch(
   f: Extract<WarPivotGridFilter, { type: 'date' }>,
   value: unknown,
   now: Date = new Date(),
 ): boolean {
   if (!(value instanceof Date) || Number.isNaN(value.getTime())) return false;
-  const d = dayOf(value, f.timeZone);
+  const d = getDay(value, f.timeZone);
   const op = f.operator ?? (f.relative ? 'relative' : 'between');
   if (op === 'relative' && f.relative) {
-    const ref = dayOf(asDate(f.referenceDate) ?? now, f.timeZone);
+    const ref = getDay(parseFilterDate(f.referenceDate) ?? now, f.timeZone);
     const { unit, direction } = f.relative;
     const n = Math.max(1, f.relative.count ?? 1);
     const fy = f.fiscalYearStartMonth ?? 1;
     const ws = f.weekStartDay ?? 0;
-    const cur = periodRange(ref, unit, 0, fy, ws);
+    const cur = getPeriodRange(ref, unit, 0, fy, ws);
     if (direction === 'this') return d >= cur[0] && d <= cur[1];
     if (direction === 'last') {
-      const first = periodRange(ref, unit, -n, fy, ws)[0];
+      const first = getPeriodRange(ref, unit, -n, fy, ws)[0];
       const last = f.relative.includeCurrent
         ? cur[1]
-        : periodRange(ref, unit, -1, fy, ws)[1];
+        : getPeriodRange(ref, unit, -1, fy, ws)[1];
       return d >= first && d <= last;
     }
     const first = f.relative.includeCurrent
       ? cur[0]
-      : periodRange(ref, unit, 1, fy, ws)[0];
-    const last = periodRange(ref, unit, n, fy, ws)[1];
+      : getPeriodRange(ref, unit, 1, fy, ws)[0];
+    const last = getPeriodRange(ref, unit, n, fy, ws)[1];
     return d >= first && d <= last;
   }
-  const from = asDate(f.from);
-  const to = asDate(f.to);
-  const lo = from ? dayOf(from, f.timeZone) : undefined;
-  const hi = to ? dayOf(to, f.timeZone) : undefined;
+  const from = parseFilterDate(f.from);
+  const to = parseFilterDate(f.to);
+  const lo = from ? getDay(from, f.timeZone) : undefined;
+  const hi = to ? getDay(to, f.timeZone) : undefined;
   if (op === 'before') return hi !== undefined && d < hi;
   if (op === 'after') return lo !== undefined && d > lo;
   if (op === 'equals') return lo !== undefined && d === lo;

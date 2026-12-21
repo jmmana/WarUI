@@ -1,6 +1,6 @@
 import { nothing } from 'lit';
 import type { TemplateResult } from 'lit';
-import { pivotText } from './pivot-aggregators.js';
+import { formatCellText } from './pivot-aggregators.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
 import type { WarPivotGridCellTarget, WarPivotGridDrillState, WarPivotGridRecordQuery } from './pivot-interact.js';
 import type { WarPivotGridRecord } from './pivot-schema.js';
@@ -14,7 +14,7 @@ export function handleDrillRows(host: PivotGridHost, st: WarPivotGridDrillState)
     if (st.search) {
       const q = st.search.toLowerCase();
       rows = rows.filter((r) =>
-        cols.some((c) => pivotText(r[c.field]).toLowerCase().includes(q)),
+        cols.some((c) => formatCellText(r[c.field]).toLowerCase().includes(q)),
       );
     }
     if (st.sort) {
@@ -25,7 +25,7 @@ export function handleDrillRows(host: PivotGridHost, st: WarPivotGridDrillState)
         const c =
           typeof x === 'number' && typeof y === 'number'
             ? x - y
-            : pivotText(x).localeCompare(pivotText(y), host.locale);
+            : formatCellText(x).localeCompare(formatCellText(y), host.locale);
         return direction === 'desc' ? -c : c;
       });
     }
@@ -45,7 +45,7 @@ export function formatExportDrillThroughCsv(host: PivotGridHost): string {
     ...host.drillRows(st).map((r) =>
       cols
         .map((c) =>
-          q(c.formatter ? c.formatter(r[c.field], r) : pivotText(r[c.field])),
+          q(c.formatter ? c.formatter(r[c.field], r) : formatCellText(r[c.field])),
         )
         .join(','),
     ),

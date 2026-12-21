@@ -1,4 +1,4 @@
-import { now } from './pivot-engine-keys.js';
+import { getNow } from './pivot-engine-keys.js';
 import type { WarPivotGridChanges, WarPivotGridChangeResult } from './pivot-engine-types.js';
 import type { WarPivotGridRecord } from './pivot-schema.js';
 import { PivotEngineAxesBase } from './pivot-engine-base-axes.js';
@@ -16,12 +16,12 @@ export class PivotEnginePlacementBase extends PivotEngineAxesBase {
     this.parentChildCache.clear();
     this.rowAxis = this.axisFor(this.layout.rows);
     this.colAxis = this.axisFor(this.layout.columns);
-    const t = now();
+    const t = getNow();
     this.records.forEach((r, i) => r && this.place(i));
     this.stage('aggregate', t);
     this.perf.computes += 1;
     this.emit('aggregated', {
-      durationMs: now() - t,
+      durationMs: getNow() - t,
       recordCount: this.placements.size,
     });
   }
@@ -116,14 +116,14 @@ export class PivotEnginePlacementBase extends PivotEngineAxesBase {
   /** Applies a change set atomically. */
   applyChanges(changes: WarPivotGridChanges): WarPivotGridChangeResult {
     this.live();
-    const t = now();
+    const t = getNow();
     const key = this.cfg.recordKey;
     const issues: string[] = [];
     const fail = (): WarPivotGridChangeResult => ({
       applied: false,
       issues,
       affectedCells: 0,
-      durationMs: now() - t,
+      durationMs: getNow() - t,
       strategy: 'incremental',
     });
     if (!key) {
@@ -141,14 +141,14 @@ export class PivotEnginePlacementBase extends PivotEngineAxesBase {
     if (full) this.rebuild();
     else
       this.emit('aggregated', {
-        durationMs: now() - t,
+        durationMs: getNow() - t,
         recordCount: this.placements.size,
       });
     const result: WarPivotGridChangeResult = {
       applied: true,
       issues,
       affectedCells: touched.size,
-      durationMs: now() - t,
+      durationMs: getNow() - t,
       strategy: full ? 'full' : 'incremental',
     };
     this.emit('changesApplied', result);

@@ -2,8 +2,8 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import {
   createPivotEngine,
-  benchmarkPivot,
-  pivotResultCell,
+  measurePivot,
+  getResultCell,
   type WarPivotGridLayout,
 } from './pivot-engine.js';
 import {
@@ -1102,7 +1102,7 @@ test('PIVO-A01-F16 worker mode equals main thread mode and falls back when unava
     lay,
     () => main,
   );
-  expect(pivotResultCell(r, [], [], 0)).toBe(total(data) * 2);
+  expect(getResultCell(r, [], [], 0)).toBe(total(data) * 2);
   // the element reports the worker state
   const el = document.createElement('war-pivot-grid');
   const states = record(el, 'war-worker-status');
@@ -1391,7 +1391,7 @@ test('PIVO-A01-F20 instrumentation: per-stage durations, counts, no network, ben
   expect(off.getPerformanceReport().stages).toEqual({});
   on.clearCaches();
   expect(on.getPerformanceReport().cache).toEqual({ hits: 0, misses: 0 });
-  const bench = benchmarkPivot(data, {}, 7);
+  const bench = measurePivot(data, {}, 7);
   expect(bench.iterations).toBe(7);
   expect(bench.median).toBeLessThanOrEqual(bench.p95);
   expect(bench.samples).toHaveLength(7);

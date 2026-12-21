@@ -1,4 +1,4 @@
-import { inferFieldTypes } from './pivot-dev-config.js';
+import { getFieldTypes } from './pivot-dev-config.js';
 
 export interface WarPivotGridDiagnostic {
   code: string;
@@ -8,7 +8,7 @@ export interface WarPivotGridDiagnostic {
 
 
 /** Dev-mode checks of a configuration against the data. */
-export function diagnoseConfig(
+export function getConfigDiagnostics(
   props: {
     rows?: readonly string[];
     columns?: readonly string[];
@@ -18,21 +18,21 @@ export function diagnoseConfig(
   recordCount = props.data?.length ?? 0,
 ): WarPivotGridDiagnostic[] {
   const out: WarPivotGridDiagnostic[] = [];
-  const types = props.data ? inferFieldTypes(props.data) : {};
+  const types = props.data ? getFieldTypes(props.data) : {};
   const known = Object.keys(types);
   for (const f of [...(props.rows ?? []), ...(props.columns ?? [])])
     if (known.length && !known.includes(f))
       out.push({
         code: 'unknown-field',
         severity: 'warning',
-        message: `Field "${f}" is not in the data. Did you mean "${closest(f, known)}"?`,
+        message: `Field "${f}" is not in the data. Did you mean "${getClosestWord(f, known)}"?`,
       });
   for (const v of props.values ?? []) {
     if (known.length && !known.includes(v.field))
       out.push({
         code: 'unknown-field',
         severity: 'warning',
-        message: `Value field "${v.field}" is not in the data. Did you mean "${closest(v.field, known)}"?`,
+        message: `Value field "${v.field}" is not in the data. Did you mean "${getClosestWord(v.field, known)}"?`,
       });
     else if (types[v.field] === 'string' && (v.aggregate ?? 'sum') === 'sum')
       out.push({
@@ -57,7 +57,7 @@ export function diagnoseConfig(
 }
 
 
-function closest(word: string, list: readonly string[]): string {
+function getClosestWord(word: string, list: readonly string[]): string {
   const d = (a: string, b: string) => {
     const m = Array.from({ length: a.length + 1 }, (_, i) => [
       i,
@@ -78,7 +78,7 @@ function closest(word: string, list: readonly string[]): string {
 
 
 /** Bug report: configuration, environment and a redacted data sample. */
-export function buildBugReport(input: {
+export function createBugReport(input: {
   props: Record<string, unknown>;
   data: readonly Record<string, unknown>[];
   sample?: number;
@@ -106,7 +106,7 @@ export function buildBugReport(input: {
     );
   const config = Object.fromEntries(
     Object.entries(input.props).filter(
-      ([, v]) => typeof v !== 'function' && k(v),
+      ([, v]) => typeof v !== 'function' && isDefined(v),
     ),
   );
   return {
@@ -118,7 +118,8 @@ export function buildBugReport(input: {
   };
 }
 
-export const k = (v: unknown) => v !== undefined;
+/** Tells whether a value is not undefined. */
+export const isDefined = (v: unknown) => v !== undefined;
 
 
 export interface WarPivotGridLicenseInfo {

@@ -19,7 +19,7 @@ async function parseViewSource(source: unknown): Promise<unknown> {
 }
 
 /** Merges one imported view into the list following the conflict policy. */
-function mergeImportedView(host: PivotGridHost, v: WarPivotGridView, policy: 'rename' | 'skip' | 'overwrite', counts: ImportCounts): void {
+function applyImportedView(host: PivotGridHost, v: WarPivotGridView, policy: 'rename' | 'skip' | 'overwrite', counts: ImportCounts): void {
   if (!v?.name || !isStateEnvelope(v.state)) throw new Error('bad view');
   const migrated = migrateState(v.state).envelope;
   const same = host.viewList.find((x) => x.name === v.name);
@@ -63,7 +63,7 @@ export async function handleImportViews(host: PivotGridHost, source: unknown, op
   const list = (raw as WarPivotGridViewBundle | undefined)?.views ?? [];
   for (const v of list) {
     try {
-      mergeImportedView(host, v, options.onConflict ?? 'rename', counts);
+      applyImportedView(host, v, options.onConflict ?? 'rename', counts);
     } catch {
       counts.failed++;
     }

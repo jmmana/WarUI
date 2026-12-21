@@ -1,7 +1,7 @@
 import { ChartBinding, chartDataOf, chartTypeReason, suggestChartType } from './pivot-chart.js';
 import type { WarPivotGridChartData, WarPivotGridChartDataOptions, WarPivotGridChartPoint } from './pivot-chart.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
-import { elementAdapter } from './pivot-grid-render.js';
+import { createElementAdapter } from './pivot-grid-render.js';
 import type { WarPivotGridChartBindSpec } from './pivot-grid-state-types.js';
 
 /** Emits the data change and applies the suggested chart type when allowed. */
@@ -23,7 +23,7 @@ function applyChartData(host: PivotGridHost, binding: ChartBinding, data: WarPiv
 
 /** Executes bindChart for WarPivotGrid. */
 export function syncBindChart(host: PivotGridHost, spec: WarPivotGridChartBindSpec): { dispose(): void; readonly binding: ChartBinding; } {
-  const adapter = spec.adapter ?? elementAdapter(spec.element);
+  const adapter = spec.adapter ?? createElementAdapter(spec.element);
   const listeners: {
     target: EventTarget;
     type: string;

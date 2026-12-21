@@ -11,15 +11,11 @@ import { handleActivePayload, getDirtySlices, isDirty, formatDescribeState, rend
 import { type TemplateResult, nothing } from 'lit';
 import { ChartBinding } from './pivot-chart.js';
 import type { WarPivotGridExportTable, WarPivotGridExportFormat, WarPivotGridExportResult, WarPivotGridXlsxBuild, WarPivotGridPdfBuild } from './pivot-export.js';
-import type { WarPivotGridExportOptions, WarPivotGridExportReport, WarPivotGridSheetModel, WarPivotGridCellRenderContext } from './pivot-grid-render-types.js';
+import type { WarPivotGridExportOptions, WarPivotGridExportReport, WarPivotGridSheetModel } from './pivot-grid-render-types.js';
 import { handleReadTable, handleShapeTable } from './pivot-grid-table-source.js';
 import { formatExportTable, handleDownload, handleRunExport, handleConfigRows, handleSourceRows, handleLegacy, formatExportToCsv, formatExportToXlsx, formatExportToJson, formatExportToPdf, formatExportAs } from './pivot-grid-export-formats.js';
 import { getSelectedRange } from './pivot-grid-selection-range.js';
 import type { WarPivotGridRangeInfo } from './pivot-interact.js';
-import { PivotFilterModel } from './pivot-filter-model.js';
-import type { TableView } from './pivot-grid-table-view.js';
-import type { RowItem } from './pivot-grid-row-columns.js';
-import { evaluateRules } from './pivot-rules.js';
 import { PivotGridConditionalBase } from './pivot-grid-base-conditional.js';
 
 /** Holds the undo history, saved views and export model behavior of the pivot grid. */

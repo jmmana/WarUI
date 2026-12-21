@@ -15,7 +15,7 @@ type StateSecurity = NonNullable<
 >['security'];
 
 /** Parses, size-checks and sanitizes the raw input of a state. */
-export function readRawState(
+export function parseRawState(
   input: unknown,
   sec: NonNullable<StateSecurity>,
   diagnostics: WarPivotGridStateDiagnostic[],
@@ -82,7 +82,7 @@ export function openStateEnvelope(
 }
 
 /** Validates the body and reduces it to the slices that may be applied. */
-export function preparePayload(
+export function parseStatePayload(
   host: PivotGridHost,
   body: Record<string, unknown>,
   options: WarPivotGridSetStateOptions,

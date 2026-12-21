@@ -1,6 +1,6 @@
 import type { PivotExprFunction, PivotExprFunctionSignature, PivotExprLimits, PivotExprNode } from './pivot-expression-types.js';
 import { DEFAULT_LIMITS, PivotExprError } from './pivot-expression-types.js';
-import { PIVOT_EXPRESSION_FUNCTIONS, PIVOT_MEASURE_FUNCTIONS, num, text } from './pivot-expression-functions.js';
+import { PIVOT_EXPRESSION_FUNCTIONS, PIVOT_MEASURE_FUNCTIONS, parseNumber, formatText } from './pivot-expression-functions.js';
 
 export interface PivotExprEnv {
   /** Value of a field reference. */
@@ -18,7 +18,7 @@ type Node<T extends PivotExprNode['type']> = Extract<PivotExprNode, { type: T }>
 type Run = (n: PivotExprNode) => unknown;
 
 /** Comparison operators; undefined when `op` is not one. */
-function compareValues(op: string, a: unknown, b: unknown): unknown {
+function computeComparison(op: string, a: unknown, b: unknown): unknown {
   switch (op) {
     case '=':
     case '==':
@@ -42,13 +42,13 @@ function compareValues(op: string, a: unknown, b: unknown): unknown {
 }
 
 /** Arithmetic on two present operands. */
-function arithmetic(op: string, a: unknown, b: unknown): unknown {
-  const x = num(a);
-  const y = num(b);
+function computeArithmetic(op: string, a: unknown, b: unknown): unknown {
+  const x = parseNumber(a);
+  const y = parseNumber(b);
   switch (op) {
     case '+':
       return typeof a === 'string' || typeof b === 'string'
-        ? text(a) + text(b)
+        ? formatText(a) + formatText(b)
         : x + y;
     case '-':
       return x - y;
@@ -64,22 +64,22 @@ function arithmetic(op: string, a: unknown, b: unknown): unknown {
 }
 
 /** Evaluates a binary node. */
-function evaluateBinary(n: Node<'bin'>, run: Run): unknown {
+function computeBinary(n: Node<'bin'>, run: Run): unknown {
   if (n.op === 'and' || n.op === '&&')
     return Boolean(run(n.left)) && Boolean(run(n.right));
   if (n.op === 'or' || n.op === '||')
     return Boolean(run(n.left)) || Boolean(run(n.right));
   const a = run(n.left);
   const b = run(n.right);
-  const compared = compareValues(n.op, a, b);
+  const compared = computeComparison(n.op, a, b);
   if (compared !== undefined) return compared;
   if (a === null || a === undefined || b === null || b === undefined)
     return null;
-  return arithmetic(n.op, a, b);
+  return computeArithmetic(n.op, a, b);
 }
 
 /** Evaluates a call node: aggregate, `IF`, or a registered function. */
-function evaluateCall(n: Node<'call'>, env: PivotExprEnv, run: Run): unknown {
+function computeCall(n: Node<'call'>, env: PivotExprEnv, run: Run): unknown {
   const upper = n.name.toUpperCase();
   if ((PIVOT_MEASURE_FUNCTIONS as readonly string[]).includes(upper)) {
     const arg = n.args[0];
@@ -106,7 +106,7 @@ function evaluateCall(n: Node<'call'>, env: PivotExprEnv, run: Run): unknown {
 }
 
 /** Evaluates an expression tree against an environment. */
-export function evaluateExpression(
+export function computeExpression(
   node: PivotExprNode,
   env: PivotExprEnv,
 ): unknown {
@@ -130,14 +130,14 @@ export function evaluateExpression(
         return env.ref(n.name);
       case 'unary': {
         const v = run(n.arg);
-        if (n.op === '-') return v === null ? null : -num(v);
-        if (n.op === '+') return v === null ? null : num(v);
+        if (n.op === '-') return v === null ? null : -parseNumber(v);
+        if (n.op === '+') return v === null ? null : parseNumber(v);
         return !v;
       }
       case 'bin':
-        return evaluateBinary(n, run);
+        return computeBinary(n, run);
       case 'call':
-        return evaluateCall(n, env, run);
+        return computeCall(n, env, run);
     }
   };
   return run(node);

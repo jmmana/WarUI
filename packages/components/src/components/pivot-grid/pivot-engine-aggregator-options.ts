@@ -2,7 +2,7 @@ import type { PivotAggregatorOptions } from './pivot-aggregators.js';
 import type { WarPivotGridValue } from './pivot-engine-types.js';
 
 /** Aggregator options of a value field, with the layout defaults applied. */
-export function aggregatorOptions(
+export function getAggregatorOptions(
   v: WarPivotGridValue,
   mode: PivotAggregatorOptions['numericMode'],
   scale: number | undefined,

@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { PivotEngine } from './pivot-engine.js';
-import { parseExpression, validateExpression } from './pivot-expression.js';
+import { parseExpression, getExpressionValidation } from './pivot-expression.js';
 import { make, q, qa, record, sales, key } from './pivot-grid-test-kit.js';
 
 afterEach(() => {
@@ -364,15 +364,15 @@ test('PIVO-A03-F11 calculated fields: row and measure scope, no eval', async () 
 
 test('PIVO-A03-F12 expression functions, diagnostics and limits', () => {
   expect(
-    validateExpression('IF(ISBLANK([Discount]), 0, [Discount]) * [Units]')
+    getExpressionValidation('IF(ISBLANK([Discount]), 0, [Discount]) * [Units]')
       .valid,
   ).toBe(true);
-  const typo = validateExpression('IFF(1, 2, 3)');
+  const typo = getExpressionValidation('IFF(1, 2, 3)');
   expect(typo.diagnostics[0]?.code).toBe('EXPR_UNKNOWN_FUNCTION');
   expect(typo.diagnostics[0]?.range.end).toBeGreaterThan(0);
-  const deep = validateExpression('('.repeat(1000) + '1' + ')'.repeat(1000));
+  const deep = getExpressionValidation('('.repeat(1000) + '1' + ')'.repeat(1000));
   expect(deep.valid).toBe(false);
-  const long = validateExpression('1+'.repeat(2000) + '1', {
+  const long = getExpressionValidation('1+'.repeat(2000) + '1', {
     limits: { maxLength: 100 },
   });
   expect(long.diagnostics[0]?.code).toBeDefined();

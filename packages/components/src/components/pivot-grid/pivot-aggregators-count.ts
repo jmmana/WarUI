@@ -1,5 +1,5 @@
 import type { WarPivotGridAggregator, PivotAggregatorOptions } from './pivot-aggregators-types.js';
-import { isNil, isEmpty, pivotText } from './pivot-aggregators-values.js';
+import { isNil, isEmpty, formatCellText } from './pivot-aggregators-values.js';
 
 export const countRowsAgg: WarPivotGridAggregator<{ n: number }> = {
   init: () => ({ n: 0 }),
@@ -28,27 +28,27 @@ export const countNonEmptyAgg: WarPivotGridAggregator<{ n: number }> = {
 };
 
 
-function distinctKeyOf(v: unknown, o: PivotAggregatorOptions): unknown {
+function getDistinctKey(v: unknown, o: PivotAggregatorOptions): unknown {
   const raw = o.distinctKey ? o.distinctKey(v) : v;
   if (raw instanceof Date) return `d:${raw.getTime()}`;
   if (raw !== null && typeof raw === 'object') return raw; // by reference
   return o.caseSensitive === false && typeof raw === 'string'
     ? `string:${raw.toLocaleLowerCase()}`
-    : `${typeof raw}:${pivotText(raw)}`;
+    : `${typeof raw}:${formatCellText(raw)}`;
 }
 
 export const distinctAgg: WarPivotGridAggregator<Map<unknown, number>> = {
   init: () => new Map(),
   add(s, v, o) {
     if (!isNil(v)) {
-      const k = distinctKeyOf(v, o);
+      const k = getDistinctKey(v, o);
       s.set(k, (s.get(k) ?? 0) + 1);
     }
     return s;
   },
   remove(s, v, o) {
     if (!isNil(v)) {
-      const k = distinctKeyOf(v, o);
+      const k = getDistinctKey(v, o);
       const n = (s.get(k) ?? 0) - 1;
       if (n > 0) s.set(k, n);
       else s.delete(k);

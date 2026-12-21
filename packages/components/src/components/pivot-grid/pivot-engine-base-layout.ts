@@ -1,5 +1,5 @@
 import { type WarPivotGridRecord, inferSchema, orderCalculated, type PivotArea, type PivotDataType } from './pivot-schema.js';
-import { now } from './pivot-engine-keys.js';
+import { getNow } from './pivot-engine-keys.js';
 import type { WarPivotGridLayout, WarPivotGridValue } from './pivot-engine-types.js';
 import { sliced } from './pivot-perf.js';
 import { PivotEnginePlacementBase } from './pivot-engine-base-placement.js';
@@ -20,7 +20,7 @@ export class PivotEngineLayoutBase extends PivotEnginePlacementBase {
     this.quality.clear();
     this.memberCache.clear();
     this.parentChildCache.clear();
-    const t = now();
+    const t = getNow();
     const infer = this.cfg.inferTypes;
     this.schema = inferSchema(
       this.source,
@@ -206,7 +206,7 @@ export class PivotEngineLayoutBase extends PivotEnginePlacementBase {
     this.parentChildCache.clear();
     this.rowAxis = this.axisFor(this.layout.rows);
     this.colAxis = this.axisFor(this.layout.columns);
-    const t = now();
+    const t = getNow();
     const res = await sliced(
       this.records.length,
       (i) => {

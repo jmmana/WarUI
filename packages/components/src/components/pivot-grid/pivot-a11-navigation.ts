@@ -18,11 +18,12 @@ export interface WarPivotGridNavPos {
 }
 
 
-const clamp = (v: number, lo: number, hi: number): number =>
+const getClampedValue = (v: number, lo: number, hi: number): number =>
   Math.max(lo, Math.min(hi, v));
 
 
-export function navigate(
+/** Returns the cell a navigation key moves to, if any. */
+export function getNavigationTarget(
   key: string,
   pos: WarPivotGridNavPos,
   d: WarPivotGridNavDims,
@@ -35,8 +36,8 @@ export function navigate(
   const big = !!(mods.ctrl || mods.meta);
   const step = d.rtl ? -1 : 1;
   const mk = (row: number, col: number): WarPivotGridNavPos => ({
-    row: clamp(row, minRow, lastRow),
-    col: clamp(col, minCol, lastCol),
+    row: getClampedValue(row, minRow, lastRow),
+    col: getClampedValue(col, minCol, lastCol),
   });
   switch (key) {
     case 'ArrowUp':
@@ -61,7 +62,8 @@ export function navigate(
 }
 
 
-export function pageRowCount(
+/** Returns how many rows a page-up or page-down key moves. */
+export function getPageRowCount(
   mode: 'viewport' | 'fixed' | undefined,
   pageSize: number | undefined,
   visibleRows: number,
@@ -96,7 +98,7 @@ export class WarPivotGridFocusMemory {
 
 
 /** True when the cell box lies fully inside the visible area below sticky edges. */
-export function fullyVisible(
+export function isFullyVisible(
   cell: { top: number; bottom: number; left: number; right: number },
   view: { top: number; bottom: number; left: number; right: number },
   sticky: { top: number; left: number } = { top: 0, left: 0 },
@@ -111,7 +113,7 @@ export function fullyVisible(
 
 
 /** Scroll delta needed to reveal a cell below sticky headers. */
-export function scrollDelta(
+export function computeScrollDelta(
   cell: { top: number; bottom: number; left: number; right: number },
   view: { top: number; bottom: number; left: number; right: number },
   sticky: { top: number; left: number } = { top: 0, left: 0 },
@@ -139,7 +141,8 @@ export type WarPivotGridExpandAction =
   | undefined;
 
 
-export function expandKeyAction(
+/** Returns the expand or collapse action a key triggers on a row. */
+export function getExpandKeyAction(
   key: string,
   state: { expandable: boolean; expanded: boolean; hasParent: boolean },
   mode: 'apg' | 'enter-only' = 'apg',

@@ -25,7 +25,7 @@ export const pivotModules: readonly WarPivotGridModuleInfo[] = [
 
 
 /** Bundle report for the modules a project imports, given byte sizes per module. */
-export function inspectBundle(
+export function getBundleInspection(
   imported: readonly string[],
   sizes: Record<string, number>,
 ): { included: string[]; excluded: string[]; bytes: number } {

@@ -1,7 +1,7 @@
 import type { WarPivotGridFramework } from './pivot-dev-events.js';
 
 /** Code for the current configuration in the chosen framework. */
-export function exportConfigCode(
+export function createConfigCode(
   props: Record<string, unknown>,
   framework: WarPivotGridFramework = 'web-component',
 ): string {
@@ -31,7 +31,7 @@ const AGGREGATE_NAMES: Record<string, string> = {
 };
 
 /** Field name of a legacy field entry. */
-function legacyName(x: unknown): string {
+function getLegacyName(x: unknown): string {
   return typeof x === 'string'
     ? x
     : String(
@@ -42,7 +42,7 @@ function legacyName(x: unknown): string {
 }
 
 /** Converts the legacy value entries, noting aggregators without an equivalent. */
-function convertLegacyValues(
+function parseLegacyValues(
   legacy: Record<string, unknown>,
   notes: string[],
 ) {
@@ -66,14 +66,14 @@ function convertLegacyValues(
         `Aggregator "${raw}" has no direct equivalent; kept as "${agg}".`,
       );
     return {
-      field: o['field'] ?? o['uniqueName'] ?? legacyName(v),
+      field: o['field'] ?? o['uniqueName'] ?? getLegacyName(v),
       aggregate: agg,
     };
   });
 }
 
 /** Converts a legacy pivot configuration to the grid config. */
-export function convertLegacyConfig(
+export function parseLegacyConfig(
   legacy: Record<string, unknown>,
   from: 'pivottable' | 'flexmonster' | 'generic' = 'generic',
 ): { config: Record<string, unknown>; notes: string[] } {
@@ -84,9 +84,9 @@ export function convertLegacyConfig(
     legacy['columns'] ??
     legacy['colFields'] ??
     []) as unknown[];
-  cfg['rows'] = rows.map(legacyName).filter(Boolean);
-  cfg['columns'] = cols.map(legacyName).filter(Boolean);
-  cfg['values'] = convertLegacyValues(legacy, notes);
+  cfg['rows'] = rows.map(getLegacyName).filter(Boolean);
+  cfg['columns'] = cols.map(getLegacyName).filter(Boolean);
+  cfg['values'] = parseLegacyValues(legacy, notes);
   if (legacy['inclusions'] || legacy['exclusions'])
     notes.push('Filters are not converted; recreate them with filters.');
   notes.push(`Converted from ${from}.`);

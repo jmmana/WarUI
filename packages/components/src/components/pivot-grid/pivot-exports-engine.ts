@@ -25,11 +25,11 @@ export type {
 export {
   PivotEngine,
   PIVOT_RESULT_VERSION,
-  benchmarkPivot,
+  measurePivot as benchmarkPivot,
   createPivotEngine,
-  pivotCellKey,
-  pivotPathKey,
-  pivotResultCell,
+  getCellKey as pivotCellKey,
+  getMemberPathKey as pivotPathKey,
+  getResultCell as pivotResultCell,
 } from './pivot-engine.js';
 export {
   PivotAggregatorRegistry,
@@ -67,12 +67,12 @@ export type { WarPivotGridNullHandling } from './pivot-values.js';
 export type { WarPivotGridShowValuesAs } from './pivot-show-as.js';
 export {
   PIVOT_EXPRESSION_FUNCTIONS,
-  evaluateExpression as evaluatePivotExpression,
+  computeExpression as evaluatePivotExpression,
   parseExpression as parsePivotExpression,
-  validateExpression as validatePivotExpression,
+  getExpressionValidation as validatePivotExpression,
 } from './pivot-expression.js';
 export { applyShowValuesAs as applyPivotShowValuesAs } from './pivot-show-as.js';
-export { compileCalculatedFields as compilePivotCalculatedFields } from './pivot-calc.js';
+export { createCalculatedFields as compilePivotCalculatedFields } from './pivot-calc.js';
 export type {
   WarPivotGridClearOptions,
   WarPivotGridEvaluationStage,

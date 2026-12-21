@@ -1,5 +1,5 @@
 import type { WarPivotGridA11yHost } from './pivot-a11-base-state.js';
-import { keyName, reorderKey, navigate, expandKeyAction } from './pivot-a11.js';
+import { getKeyName, getReorderKey, getNavigationTarget, getExpandKeyAction } from './pivot-a11.js';
 import { PivotA11yMenuBase } from './pivot-a11-base-menu.js';
 
 
@@ -47,7 +47,7 @@ export class WarPivotGridA11yController extends PivotA11yMenuBase {
 
   /** Context menu and help shortcuts. */
   protected shortcutKey(e: KeyboardEvent, cell: HTMLElement): boolean {
-    const name = keyName(e);
+    const name = getKeyName(e);
     const act = this.shortcuts.actionFor(name);
     if (act === 'contextMenu' || act === 'contextMenuKey') {
       e.preventDefault();
@@ -112,7 +112,7 @@ export class WarPivotGridA11yController extends PivotA11yMenuBase {
 
   /** Moves a column member with the reorder modifier and an arrow. */
   protected reorderColumnKey(e: KeyboardEvent, cell: HTMLElement): boolean {
-    const rk = reorderKey(
+    const rk = getReorderKey(
       e.key,
       this.opts.reorderModifier ?? 'Alt',
       e,
@@ -144,7 +144,7 @@ export class WarPivotGridA11yController extends PivotA11yMenuBase {
     pos: { row: number; col: number },
   ): boolean {
     const dims = { ...this.dims(), rtl: this.rtl };
-    const next = navigate(e.key, pos, dims, {
+    const next = getNavigationTarget(e.key, pos, dims, {
       ctrl: e.ctrlKey,
       meta: e.metaKey,
     });
@@ -173,7 +173,7 @@ export class WarPivotGridA11yController extends PivotA11yMenuBase {
     if (!row || row.kind === 'grand') return false;
     const expandable = row.node.children.length > 0 && row.kind === 'leaf';
     const parent = row.node.path.length > 1;
-    const act = expandKeyAction(
+    const act = getExpandKeyAction(
       e.key,
       { expandable, expanded: row.expanded, hasParent: parent },
       this.opts.expandOnKeys ?? 'apg',
@@ -188,7 +188,7 @@ export class WarPivotGridA11yController extends PivotA11yMenuBase {
 
   /** Runs a row expand or focus action and announces the change. */
   protected runExpandAction(
-    act: NonNullable<ReturnType<typeof expandKeyAction>>,
+    act: NonNullable<ReturnType<typeof getExpandKeyAction>>,
     row: ReturnType<WarPivotGridA11yHost['rows']>[number],
     cell: HTMLElement,
   ) {

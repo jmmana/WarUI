@@ -1,4 +1,4 @@
-import { type WarPivotGridA11yExtended as WarPivotGridA11yOptions, type WarPivotGridAriaNode, type WarPivotGridAriaRowInput, WarPivotGridFocusMemory, type WarPivotGridNavPos, WarPivotGridAnnouncer, WarPivotGridShortcuts, type WarPivotGridA11yBundle, a11yBundleFor, a11yText, isRtlLocale } from './pivot-a11.js';
+import { type WarPivotGridA11yExtended as WarPivotGridA11yOptions, type WarPivotGridAriaNode, type WarPivotGridAriaRowInput, WarPivotGridFocusMemory, type WarPivotGridNavPos, WarPivotGridAnnouncer, WarPivotGridShortcuts, type WarPivotGridA11yBundle, getA11yBundle, getA11yText, isRtlLocale } from './pivot-a11.js';
 
 /** What the controller needs from the element. */
 export interface WarPivotGridA11yHost {
@@ -67,11 +67,11 @@ export class PivotA11yStateBase {
   }
 
   get bundle(): WarPivotGridA11yBundle {
-    return a11yBundleFor(this.h.locale(), this.opts.a11yStrings);
+    return getA11yBundle(this.h.locale(), this.opts.a11yStrings);
   }
 
   t(key: string, p?: Record<string, string | number>): string {
-    return a11yText(this.bundle, key, p, this.h.locale() || 'en');
+    return getA11yText(this.bundle, key, p, this.h.locale() || 'en');
   }
 
   get rtl(): boolean {
@@ -109,7 +109,7 @@ export class PivotA11yStateBase {
   summary(rows: number, cols: number): string {
     const tpl = this.opts.announcementTemplates?.recalculated;
     const b = tpl ? { ...this.bundle, recalculated: tpl } : this.bundle;
-    return a11yText(b, 'recalculated', { rows, cols }, this.h.locale() || 'en');
+    return getA11yText(b, 'recalculated', { rows, cols }, this.h.locale() || 'en');
   }
 
 

@@ -11,11 +11,6 @@ import type { WarPivotGridBranch } from './pivot-grid-state-types.js';
 import { getBranch, handleExpandBranch, handleCollapseBranch, handleCancelBranchLoad, handleInvalidateBranches, renderBranch, handlePinBranch } from './pivot-grid-lazy-branches.js';
 import { type TemplateResult, nothing } from 'lit';
 import type { WarPivotGridRange } from './pivot-interact.js';
-import type { WarPivotGridCellRenderContext } from './pivot-grid-render-types.js';
-import { PivotFilterModel } from './pivot-filter-model.js';
-import { ChartBinding } from './pivot-chart.js';
-import type { TableView } from './pivot-grid-table-view.js';
-import { evaluateRules } from './pivot-rules.js';
 import { PivotGridThemeBase } from './pivot-grid-base-theme.js';
 
 /** Holds the virtual scroll, performance and lazy branch behavior of the pivot grid. */

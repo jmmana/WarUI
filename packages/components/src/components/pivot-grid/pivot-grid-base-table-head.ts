@@ -1,11 +1,9 @@
 import type { TableView } from './pivot-grid-table-view.js';
 import { type TemplateResult, html, nothing } from 'lit';
-import type { Col, RowItem } from './pivot-grid-row-columns.js';
+import type { Col } from './pivot-grid-row-columns.js';
 import type { WarPivotGridHeaderContext } from './pivot-grid-state-types.js';
 import { evaluateRules } from './pivot-rules.js';
 import type { WarPivotGridCellRenderContext } from './pivot-grid-render-types.js';
-import { PivotFilterModel } from './pivot-filter-model.js';
-import { ChartBinding } from './pivot-chart.js';
 import { PivotGridExportBase } from './pivot-grid-base-export.js';
 
 /** Renders the column header, corner and body rows of the pivot table. */
@@ -99,7 +97,7 @@ export abstract class PivotGridTableHeadBase extends PivotGridExportBase {
 
 
   protected renderCornerCells(view: TableView): TemplateResult {
-    const { result, rows, depth, frozen, captions } = view;
+    const { result, depth, frozen, captions } = view;
               return html`${captions.map(
                   (cap, ci) =>
                     html`<th
@@ -182,7 +180,7 @@ export abstract class PivotGridTableHeadBase extends PivotGridExportBase {
 
 
   protected renderColgroup(view: TableView): TemplateResult {
-    const { result, cols, rows, K } = view;
+    const { result, cols, K } = view;
         return html`<colgroup>
           ${Array.from({ length: K }, (_u, i) => {
             const w = this.widthOf(`rowheader:${i}`);

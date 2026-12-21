@@ -1,4 +1,4 @@
-import { pivotPathKey } from './pivot-engine.js';
+import { getMemberPathKey } from './pivot-engine.js';
 import type { PivotAxisNode } from './pivot-engine.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
 import type { WarPivotGridMember, WarPivotGridMemberAxis } from './pivot-grid-state-types.js';
@@ -93,7 +93,7 @@ export function handleMemberHandle(host: PivotGridHost, axis: WarPivotGridMember
     return !!n;
   };
   const pinned = () =>
-    host.pins.some((p) => pivotPathKey(p) === pivotPathKey(path));
+    host.pins.some((p) => getMemberPathKey(p) === getMemberPathKey(path));
   const parent = () =>
     path.length > 1 ? host.memberHandle(axis, path.slice(0, -1)) : null;
   const children = () =>
@@ -103,7 +103,7 @@ export function handleMemberHandle(host: PivotGridHost, axis: WarPivotGridMember
   const handle: WarPivotGridMember = {
     axis,
     path,
-    key: pivotPathKey(path),
+    key: getMemberPathKey(path),
     label: node.label,
     level: path.length - 1,
     childCount: node.children.length,
@@ -160,7 +160,7 @@ export function getVisibleMembers(host: PivotGridHost, axis: WarPivotGridMemberA
   else for (const c of host.colPaths.values()) paths.push(c.path);
   const out: (WarPivotGridMember & { pinnedPosition?: boolean })[] = [];
   for (const p of paths) {
-    const k = pivotPathKey(p);
+    const k = getMemberPathKey(p);
     if (!p.length || seen.has(k)) continue;
     seen.add(k);
     const h = host.memberHandle(axis, p);
@@ -177,7 +177,7 @@ export function handleScrollToMember(host: PivotGridHost, path: readonly string[
   void host.updateComplete.then(() => {
     const tr = [
       ...(host.shadowRoot?.querySelectorAll('tbody tr') ?? []),
-    ].find((x) => (x as HTMLElement).dataset['key'] === pivotPathKey(path));
+    ].find((x) => (x as HTMLElement).dataset['key'] === getMemberPathKey(path));
     (tr as HTMLElement | undefined)?.scrollIntoView?.({ block: 'nearest' });
   });
 }
@@ -197,7 +197,7 @@ export function handleEffectivePins(host: PivotGridHost): (readonly string[])[] 
 export function handlePinMember(host: PivotGridHost, path: readonly string[]): void {
   host.pins = [
     ...host.effectivePins().filter(
-      (p) => pivotPathKey(p) !== pivotPathKey(path),
+      (p) => getMemberPathKey(p) !== getMemberPathKey(path),
     ),
     path,
   ];
@@ -209,7 +209,7 @@ export function handlePinMember(host: PivotGridHost, path: readonly string[]): v
 /** Executes unpinMember for WarPivotGrid. */
 export function handleUnpinMember(host: PivotGridHost, path: readonly string[]): void {
   host.pins = host.effectivePins().filter(
-    (p) => pivotPathKey(p) !== pivotPathKey(path),
+    (p) => getMemberPathKey(p) !== getMemberPathKey(path),
   );
   host.pinsTouched = true;
   host.emit('member-unpinned', { path });

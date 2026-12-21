@@ -17,39 +17,105 @@ public partial class WarPivotGrid : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public JsonElement? Data { get; set; }
-    [Parameter] public JsonElement? DataSource { get; set; }
-    [Parameter] public JsonElement? Fields { get; set; }
-    [Parameter] public JsonElement? Hierarchies { get; set; }
-    [Parameter] public JsonElement? Rows { get; set; }
-    [Parameter] public JsonElement? Columns { get; set; }
-    [Parameter] public JsonElement? Values { get; set; }
-    [Parameter] public JsonElement? Filters { get; set; }
-    [Parameter] public JsonElement? InferTypes { get; set; }
-    [Parameter] public JsonElement? BlankMember { get; set; }
-    [Parameter] public JsonElement? TreatEmptyStringAsNull { get; set; }
-    [Parameter] public string? InvalidValuePolicy { get; set; }
-    [Parameter] public string? RecordKey { get; set; }
-    [Parameter] public string? RecalcStrategy { get; set; }
-    [Parameter] public JsonElement? Instrumentation { get; set; }
-    [Parameter] public string? SortLocale { get; set; }
-    [Parameter] public JsonElement? Worker { get; set; }
-    [Parameter] public JsonElement? PreserveState { get; set; }
-    [Parameter] public double? DefaultExpandDepth { get; set; }
-    [Parameter] public JsonElement? FilterFields { get; set; }
-    [Parameter] public JsonElement? FieldList { get; set; }
-    [Parameter] public JsonElement? GroupingBar { get; set; }
-    [Parameter] public JsonElement? LayoutPresets { get; set; }
-    [Parameter] public string? ActivePreset { get; set; }
-    [Parameter] public JsonElement? LayoutHistory { get; set; }
-    [Parameter] public JsonElement? LayoutPersistence { get; set; }
+    [Parameter] public JsonElement? LayoutForm { get; set; }
+    [Parameter] public double? CompactIndent { get; set; }
+    [Parameter] public string? CompactHeaderCaption { get; set; }
+    [Parameter] public JsonElement? FieldHeaderCaptions { get; set; }
+    [Parameter] public bool? MergeRepeatedHeaderCells { get; set; }
+    [Parameter] public bool? RepeatItemLabels { get; set; }
+    [Parameter] public string? RepeatItemLabelsStyle { get; set; }
+    [Parameter] public JsonElement? RowSubtotals { get; set; }
+    [Parameter] public JsonElement? RowGrandTotal { get; set; }
+    [Parameter] public bool? PinGrandTotal { get; set; }
+    [Parameter] public string? GrandTotalLabel { get; set; }
+    [Parameter] public string? SubtotalLabelFormat { get; set; }
+    [Parameter] public JsonElement? ColumnSubtotals { get; set; }
+    [Parameter] public JsonElement? ColumnGrandTotal { get; set; }
+    [Parameter] public JsonElement? FieldOptions { get; set; }
+    [Parameter] public bool? SuppressEmptyRows { get; set; }
+    [Parameter] public bool? SuppressEmptyColumns { get; set; }
+    [Parameter] public bool? TreatZeroAsEmpty { get; set; }
+    [Parameter] public JsonElement? AutoSizeColumns { get; set; }
+    [Parameter] public JsonElement? AutoSizeOn { get; set; }
+    [Parameter] public double? MinColumnWidth { get; set; }
+    [Parameter] public double? MaxColumnWidth { get; set; }
+    [Parameter] public bool? ResizableColumns { get; set; }
+    [Parameter] public string? ResizeGroupMode { get; set; }
+    [Parameter] public bool? FreezeColumnHeaders { get; set; }
+    [Parameter] public double? StickyOffsetTop { get; set; }
+    [Parameter] public JsonElement? FreezeRowHeaders { get; set; }
+    [Parameter] public bool? FrozenShadow { get; set; }
+    [Parameter] public bool? WrapHeaderText { get; set; }
+    [Parameter] public double? HeaderMaxLines { get; set; }
+    [Parameter] public bool? AutoHeaderHeight { get; set; }
+    [Parameter] public JsonElement? ViewMode { get; set; }
+    [Parameter] public bool? FlatIncludeTotals { get; set; }
+    [Parameter] public bool? PreserveExpandOnRefresh { get; set; }
+    [Parameter] public JsonElement? InitialExpandDepth { get; set; }
+    [Parameter] public bool? HeaderContextMenu { get; set; }
+    [Parameter] public JsonElement? RowHeaderTemplate { get; set; }
+    [Parameter] public JsonElement? ColumnHeaderTemplate { get; set; }
+    [Parameter] public JsonElement? ExpandToggleTemplate { get; set; }
+    [Parameter] public JsonElement? SubtotalRowTemplate { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? EmptyText { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public JsonElement? Result { get; set; }
+    [Parameter] public double? WidthsTick { get; set; }
+    [Parameter] public JsonElement? LayoutController { get; set; }
+    [Parameter] public JsonElement? LevelMenu { get; set; }
+    [Parameter] public JsonElement? Dialog { get; set; }
+    [Parameter] public JsonElement? CalculatedFields { get; set; }
+    [Parameter] public JsonElement? CalculatedItems { get; set; }
+    [Parameter] public JsonElement? ExpressionLimits { get; set; }
+    [Parameter] public bool? AllowValueFieldConfig { get; set; }
+    [Parameter] public JsonElement? AllowedAggregates { get; set; }
+    [Parameter] public bool? HeaderSortEnabled { get; set; }
+    [Parameter] public JsonElement? ReportFilters { get; set; }
+    [Parameter] public string? TotalsMode { get; set; }
+    [Parameter] public bool? AllowMultipleFiltersPerField { get; set; }
+    [Parameter] public JsonElement? FilterEvaluationOrder { get; set; }
+    [Parameter] public JsonElement? FilterIndicator { get; set; }
+    [Parameter] public JsonElement? FilterSummaryBar { get; set; }
+    [Parameter] public JsonElement? FilterDescriptions { get; set; }
+    [Parameter] public JsonElement? StateStorage { get; set; }
+    [Parameter] public string? StateStorageKey { get; set; }
+    [Parameter] public double? RequestDebounceMs { get; set; }
+    [Parameter] public JsonElement? SlicerContainer { get; set; }
+    [Parameter] public double? FilterTick { get; set; }
+    [Parameter] public JsonElement? RequestError { get; set; }
     [Parameter] public JsonElement? A11y { get; set; }
     [Parameter] public JsonElement? I18n { get; set; }
     [Parameter] public JsonElement? Deterministic { get; set; }
     [Parameter] public string? Theme { get; set; }
     [Parameter] public JsonElement? Density { get; set; }
     [Parameter] public JsonElement? Styling { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public string? LabelledBy { get; set; }
+    [Parameter] public string? ComputeMode { get; set; }
+    [Parameter] public JsonElement? ExportOptions { get; set; }
+    [Parameter] public string? ExportTitle { get; set; }
+    [Parameter] public JsonElement? StateOptions { get; set; }
+    [Parameter] public JsonElement? CsvOptions { get; set; }
+    [Parameter] public JsonElement? XlsxOptions { get; set; }
+    [Parameter] public JsonElement? JsonOptions { get; set; }
+    [Parameter] public JsonElement? PdfOptions { get; set; }
+    [Parameter] public JsonElement? PrintOptions { get; set; }
+    [Parameter] public JsonElement? ExportMenuItems { get; set; }
+    [Parameter] public JsonElement? ShowExportMenu { get; set; }
+    [Parameter] public string? ExportMenuPosition { get; set; }
+    [Parameter] public JsonElement? EnableCsvExport { get; set; }
+    [Parameter] public JsonElement? EnableXlsxExport { get; set; }
+    [Parameter] public JsonElement? ChartDataOptions { get; set; }
+    [Parameter] public JsonElement? ChartTypeOptions { get; set; }
+    [Parameter] public JsonElement? ShowChartTypePicker { get; set; }
+    [Parameter] public JsonElement? DefaultFormat { get; set; }
+    [Parameter] public JsonElement? EmptyCellDisplay { get; set; }
+    [Parameter] public JsonElement? FormatOverrides { get; set; }
+    [Parameter] public string? TotalCellClass { get; set; }
+    [Parameter] public string? GrandTotalCellClass { get; set; }
+    [Parameter] public string? ErrorCellText { get; set; }
+    [Parameter] public string? NumericMode { get; set; }
+    [Parameter] public JsonElement? DecimalScale { get; set; }
     [Parameter] public JsonElement? ValuesPlacement { get; set; }
     [Parameter] public JsonElement? ValuesPosition { get; set; }
     [Parameter] public bool? ShowValueHeader { get; set; }
@@ -105,99 +171,33 @@ public partial class WarPivotGrid : IAsyncDisposable
     [Parameter] public double? FastScrollThreshold { get; set; }
     [Parameter] public JsonElement? PlaceholderRenderer { get; set; }
     [Parameter] public JsonElement? MemoryBudgetMB { get; set; }
-    [Parameter] public string? LabelledBy { get; set; }
-    [Parameter] public string? ComputeMode { get; set; }
-    [Parameter] public JsonElement? ExportOptions { get; set; }
-    [Parameter] public string? ExportTitle { get; set; }
-    [Parameter] public JsonElement? StateOptions { get; set; }
-    [Parameter] public JsonElement? CsvOptions { get; set; }
-    [Parameter] public JsonElement? XlsxOptions { get; set; }
-    [Parameter] public JsonElement? JsonOptions { get; set; }
-    [Parameter] public JsonElement? PdfOptions { get; set; }
-    [Parameter] public JsonElement? PrintOptions { get; set; }
-    [Parameter] public JsonElement? ExportMenuItems { get; set; }
-    [Parameter] public JsonElement? ShowExportMenu { get; set; }
-    [Parameter] public string? ExportMenuPosition { get; set; }
-    [Parameter] public JsonElement? EnableCsvExport { get; set; }
-    [Parameter] public JsonElement? EnableXlsxExport { get; set; }
-    [Parameter] public JsonElement? ChartDataOptions { get; set; }
-    [Parameter] public JsonElement? ChartTypeOptions { get; set; }
-    [Parameter] public JsonElement? ShowChartTypePicker { get; set; }
-    [Parameter] public JsonElement? DefaultFormat { get; set; }
-    [Parameter] public JsonElement? EmptyCellDisplay { get; set; }
-    [Parameter] public JsonElement? FormatOverrides { get; set; }
-    [Parameter] public string? TotalCellClass { get; set; }
-    [Parameter] public string? GrandTotalCellClass { get; set; }
-    [Parameter] public string? ErrorCellText { get; set; }
-    [Parameter] public string? NumericMode { get; set; }
-    [Parameter] public JsonElement? DecimalScale { get; set; }
-    [Parameter] public JsonElement? CalculatedFields { get; set; }
-    [Parameter] public JsonElement? CalculatedItems { get; set; }
-    [Parameter] public JsonElement? ExpressionLimits { get; set; }
-    [Parameter] public bool? AllowValueFieldConfig { get; set; }
-    [Parameter] public JsonElement? AllowedAggregates { get; set; }
-    [Parameter] public bool? HeaderSortEnabled { get; set; }
-    [Parameter] public JsonElement? ReportFilters { get; set; }
-    [Parameter] public string? TotalsMode { get; set; }
-    [Parameter] public bool? AllowMultipleFiltersPerField { get; set; }
-    [Parameter] public JsonElement? FilterEvaluationOrder { get; set; }
-    [Parameter] public JsonElement? FilterIndicator { get; set; }
-    [Parameter] public JsonElement? FilterSummaryBar { get; set; }
-    [Parameter] public JsonElement? FilterDescriptions { get; set; }
-    [Parameter] public JsonElement? StateStorage { get; set; }
-    [Parameter] public string? StateStorageKey { get; set; }
-    [Parameter] public double? RequestDebounceMs { get; set; }
-    [Parameter] public JsonElement? SlicerContainer { get; set; }
-    [Parameter] public JsonElement? LayoutForm { get; set; }
-    [Parameter] public double? CompactIndent { get; set; }
-    [Parameter] public string? CompactHeaderCaption { get; set; }
-    [Parameter] public JsonElement? FieldHeaderCaptions { get; set; }
-    [Parameter] public bool? MergeRepeatedHeaderCells { get; set; }
-    [Parameter] public bool? RepeatItemLabels { get; set; }
-    [Parameter] public string? RepeatItemLabelsStyle { get; set; }
-    [Parameter] public JsonElement? RowSubtotals { get; set; }
-    [Parameter] public JsonElement? RowGrandTotal { get; set; }
-    [Parameter] public bool? PinGrandTotal { get; set; }
-    [Parameter] public string? GrandTotalLabel { get; set; }
-    [Parameter] public string? SubtotalLabelFormat { get; set; }
-    [Parameter] public JsonElement? ColumnSubtotals { get; set; }
-    [Parameter] public JsonElement? ColumnGrandTotal { get; set; }
-    [Parameter] public JsonElement? FieldOptions { get; set; }
-    [Parameter] public bool? SuppressEmptyRows { get; set; }
-    [Parameter] public bool? SuppressEmptyColumns { get; set; }
-    [Parameter] public bool? TreatZeroAsEmpty { get; set; }
-    [Parameter] public JsonElement? AutoSizeColumns { get; set; }
-    [Parameter] public JsonElement? AutoSizeOn { get; set; }
-    [Parameter] public double? MinColumnWidth { get; set; }
-    [Parameter] public double? MaxColumnWidth { get; set; }
-    [Parameter] public bool? ResizableColumns { get; set; }
-    [Parameter] public string? ResizeGroupMode { get; set; }
-    [Parameter] public bool? FreezeColumnHeaders { get; set; }
-    [Parameter] public double? StickyOffsetTop { get; set; }
-    [Parameter] public JsonElement? FreezeRowHeaders { get; set; }
-    [Parameter] public bool? FrozenShadow { get; set; }
-    [Parameter] public bool? WrapHeaderText { get; set; }
-    [Parameter] public double? HeaderMaxLines { get; set; }
-    [Parameter] public bool? AutoHeaderHeight { get; set; }
-    [Parameter] public JsonElement? ViewMode { get; set; }
-    [Parameter] public bool? FlatIncludeTotals { get; set; }
-    [Parameter] public bool? PreserveExpandOnRefresh { get; set; }
-    [Parameter] public JsonElement? InitialExpandDepth { get; set; }
-    [Parameter] public bool? HeaderContextMenu { get; set; }
-    [Parameter] public JsonElement? RowHeaderTemplate { get; set; }
-    [Parameter] public JsonElement? ColumnHeaderTemplate { get; set; }
-    [Parameter] public JsonElement? ExpandToggleTemplate { get; set; }
-    [Parameter] public JsonElement? SubtotalRowTemplate { get; set; }
-    [Parameter] public string? Label { get; set; }
-    [Parameter] public string? EmptyText { get; set; }
-    [Parameter] public bool? Loading { get; set; }
-    [Parameter] public JsonElement? Result { get; set; }
-    [Parameter] public double? FilterTick { get; set; }
-    [Parameter] public double? WidthsTick { get; set; }
-    [Parameter] public JsonElement? LayoutController { get; set; }
-    [Parameter] public JsonElement? RequestError { get; set; }
-    [Parameter] public JsonElement? LevelMenu { get; set; }
-    [Parameter] public JsonElement? Dialog { get; set; }
+    [Parameter] public JsonElement? Data { get; set; }
+    [Parameter] public JsonElement? DataSource { get; set; }
+    [Parameter] public JsonElement? Fields { get; set; }
+    [Parameter] public JsonElement? Hierarchies { get; set; }
+    [Parameter] public JsonElement? Rows { get; set; }
+    [Parameter] public JsonElement? Columns { get; set; }
+    [Parameter] public JsonElement? Values { get; set; }
+    [Parameter] public JsonElement? Filters { get; set; }
+    [Parameter] public JsonElement? InferTypes { get; set; }
+    [Parameter] public JsonElement? BlankMember { get; set; }
+    [Parameter] public JsonElement? TreatEmptyStringAsNull { get; set; }
+    [Parameter] public string? InvalidValuePolicy { get; set; }
+    [Parameter] public string? RecordKey { get; set; }
+    [Parameter] public string? RecalcStrategy { get; set; }
+    [Parameter] public JsonElement? Instrumentation { get; set; }
+    [Parameter] public string? SortLocale { get; set; }
+    [Parameter] public JsonElement? Worker { get; set; }
+    [Parameter] public JsonElement? PreserveState { get; set; }
+    [Parameter] public double? DefaultExpandDepth { get; set; }
+    [Parameter] public JsonElement? FilterFields { get; set; }
+    [Parameter] public JsonElement? FieldList { get; set; }
+    [Parameter] public JsonElement? GroupingBar { get; set; }
+    [Parameter] public JsonElement? LayoutPresets { get; set; }
+    [Parameter] public string? ActivePreset { get; set; }
+    [Parameter] public JsonElement? LayoutHistory { get; set; }
+    [Parameter] public JsonElement? LayoutPersistence { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataLoaded { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSchemaInferred { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataQualityIssues { get; set; }
@@ -217,52 +217,6 @@ public partial class WarPivotGrid : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["invalid-value-policy"] = InvalidValuePolicy,
-        ["record-key"] = RecordKey,
-        ["recalc-strategy"] = RecalcStrategy,
-        ["sort-locale"] = SortLocale,
-        ["default-expand-depth"] = DefaultExpandDepth,
-        ["active-preset"] = ActivePreset,
-        ["theme"] = Theme,
-        ["show-value-header"] = ShowValueHeader,
-        ["empty-cell-text"] = EmptyCellText,
-        ["locale"] = Locale,
-        ["hover-throttle-ms"] = HoverThrottleMs,
-        ["row-virtualization"] = RowVirtualization,
-        ["column-virtualization"] = ColumnVirtualization,
-        ["row-height"] = RowHeight,
-        ["column-width"] = ColumnWidth,
-        ["row-buffer"] = RowBuffer,
-        ["column-buffer"] = ColumnBuffer,
-        ["adaptive-buffer"] = AdaptiveBuffer,
-        ["viewport-height"] = ViewportHeight,
-        ["viewport-width"] = ViewportWidth,
-        ["estimated-row-height"] = EstimatedRowHeight,
-        ["row-height-mode"] = RowHeightMode,
-        ["aggregation-cache"] = AggregationCache,
-        ["time-slice-ms"] = TimeSliceMs,
-        ["lazy-branches"] = LazyBranches,
-        ["max-concurrent-loads"] = MaxConcurrentLoads,
-        ["load-priority"] = LoadPriority,
-        ["result-guard-mode"] = ResultGuardMode,
-        ["budget-profile"] = BudgetProfile,
-        ["perf-instrumentation"] = PerfInstrumentation,
-        ["defer-render-on-fast-scroll"] = DeferRenderOnFastScroll,
-        ["fast-scroll-threshold"] = FastScrollThreshold,
-        ["labelled-by"] = LabelledBy,
-        ["compute-mode"] = ComputeMode,
-        ["export-title"] = ExportTitle,
-        ["export-menu-position"] = ExportMenuPosition,
-        ["total-cell-class"] = TotalCellClass,
-        ["grand-total-cell-class"] = GrandTotalCellClass,
-        ["error-cell-text"] = ErrorCellText,
-        ["numeric-mode"] = NumericMode,
-        ["allow-value-field-config"] = AllowValueFieldConfig,
-        ["header-sort-enabled"] = HeaderSortEnabled,
-        ["totals-mode"] = TotalsMode,
-        ["allow-multiple-filters-per-field"] = AllowMultipleFiltersPerField,
-        ["state-storage-key"] = StateStorageKey,
-        ["request-debounce-ms"] = RequestDebounceMs,
         ["compact-indent"] = CompactIndent,
         ["compact-header-caption"] = CompactHeaderCaption,
         ["merge-repeated-header-cells"] = MergeRepeatedHeaderCells,
@@ -290,8 +244,54 @@ public partial class WarPivotGrid : IAsyncDisposable
         ["label"] = Label,
         ["empty-text"] = EmptyText,
         ["loading"] = Loading,
-        ["filterTick"] = FilterTick,
         ["widthsTick"] = WidthsTick,
+        ["allow-value-field-config"] = AllowValueFieldConfig,
+        ["header-sort-enabled"] = HeaderSortEnabled,
+        ["totals-mode"] = TotalsMode,
+        ["allow-multiple-filters-per-field"] = AllowMultipleFiltersPerField,
+        ["state-storage-key"] = StateStorageKey,
+        ["request-debounce-ms"] = RequestDebounceMs,
+        ["filterTick"] = FilterTick,
+        ["theme"] = Theme,
+        ["labelled-by"] = LabelledBy,
+        ["compute-mode"] = ComputeMode,
+        ["export-title"] = ExportTitle,
+        ["export-menu-position"] = ExportMenuPosition,
+        ["total-cell-class"] = TotalCellClass,
+        ["grand-total-cell-class"] = GrandTotalCellClass,
+        ["error-cell-text"] = ErrorCellText,
+        ["numeric-mode"] = NumericMode,
+        ["show-value-header"] = ShowValueHeader,
+        ["empty-cell-text"] = EmptyCellText,
+        ["locale"] = Locale,
+        ["hover-throttle-ms"] = HoverThrottleMs,
+        ["row-virtualization"] = RowVirtualization,
+        ["column-virtualization"] = ColumnVirtualization,
+        ["row-height"] = RowHeight,
+        ["column-width"] = ColumnWidth,
+        ["row-buffer"] = RowBuffer,
+        ["column-buffer"] = ColumnBuffer,
+        ["adaptive-buffer"] = AdaptiveBuffer,
+        ["viewport-height"] = ViewportHeight,
+        ["viewport-width"] = ViewportWidth,
+        ["estimated-row-height"] = EstimatedRowHeight,
+        ["row-height-mode"] = RowHeightMode,
+        ["aggregation-cache"] = AggregationCache,
+        ["time-slice-ms"] = TimeSliceMs,
+        ["lazy-branches"] = LazyBranches,
+        ["max-concurrent-loads"] = MaxConcurrentLoads,
+        ["load-priority"] = LoadPriority,
+        ["result-guard-mode"] = ResultGuardMode,
+        ["budget-profile"] = BudgetProfile,
+        ["perf-instrumentation"] = PerfInstrumentation,
+        ["defer-render-on-fast-scroll"] = DeferRenderOnFastScroll,
+        ["fast-scroll-threshold"] = FastScrollThreshold,
+        ["invalid-value-policy"] = InvalidValuePolicy,
+        ["record-key"] = RecordKey,
+        ["recalc-strategy"] = RecalcStrategy,
+        ["sort-locale"] = SortLocale,
+        ["default-expand-depth"] = DefaultExpandDepth,
+        ["active-preset"] = ActivePreset,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -323,39 +323,105 @@ public partial class WarPivotGrid : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["data"] = Data,
-            ["dataSource"] = DataSource,
-            ["fields"] = Fields,
-            ["hierarchies"] = Hierarchies,
-            ["rows"] = Rows,
-            ["columns"] = Columns,
-            ["values"] = Values,
-            ["filters"] = Filters,
-            ["inferTypes"] = InferTypes,
-            ["blankMember"] = BlankMember,
-            ["treatEmptyStringAsNull"] = TreatEmptyStringAsNull,
-            ["invalidValuePolicy"] = InvalidValuePolicy,
-            ["recordKey"] = RecordKey,
-            ["recalcStrategy"] = RecalcStrategy,
-            ["instrumentation"] = Instrumentation,
-            ["sortLocale"] = SortLocale,
-            ["worker"] = Worker,
-            ["preserveState"] = PreserveState,
-            ["defaultExpandDepth"] = DefaultExpandDepth,
-            ["filterFields"] = FilterFields,
-            ["fieldList"] = FieldList,
-            ["groupingBar"] = GroupingBar,
-            ["layoutPresets"] = LayoutPresets,
-            ["activePreset"] = ActivePreset,
-            ["layoutHistory"] = LayoutHistory,
-            ["layoutPersistence"] = LayoutPersistence,
+            ["layoutForm"] = LayoutForm,
+            ["compactIndent"] = CompactIndent,
+            ["compactHeaderCaption"] = CompactHeaderCaption,
+            ["fieldHeaderCaptions"] = FieldHeaderCaptions,
+            ["mergeRepeatedHeaderCells"] = MergeRepeatedHeaderCells,
+            ["repeatItemLabels"] = RepeatItemLabels,
+            ["repeatItemLabelsStyle"] = RepeatItemLabelsStyle,
+            ["rowSubtotals"] = RowSubtotals,
+            ["rowGrandTotal"] = RowGrandTotal,
+            ["pinGrandTotal"] = PinGrandTotal,
+            ["grandTotalLabel"] = GrandTotalLabel,
+            ["subtotalLabelFormat"] = SubtotalLabelFormat,
+            ["columnSubtotals"] = ColumnSubtotals,
+            ["columnGrandTotal"] = ColumnGrandTotal,
+            ["fieldOptions"] = FieldOptions,
+            ["suppressEmptyRows"] = SuppressEmptyRows,
+            ["suppressEmptyColumns"] = SuppressEmptyColumns,
+            ["treatZeroAsEmpty"] = TreatZeroAsEmpty,
+            ["autoSizeColumns"] = AutoSizeColumns,
+            ["autoSizeOn"] = AutoSizeOn,
+            ["minColumnWidth"] = MinColumnWidth,
+            ["maxColumnWidth"] = MaxColumnWidth,
+            ["resizableColumns"] = ResizableColumns,
+            ["resizeGroupMode"] = ResizeGroupMode,
+            ["freezeColumnHeaders"] = FreezeColumnHeaders,
+            ["stickyOffsetTop"] = StickyOffsetTop,
+            ["freezeRowHeaders"] = FreezeRowHeaders,
+            ["frozenShadow"] = FrozenShadow,
+            ["wrapHeaderText"] = WrapHeaderText,
+            ["headerMaxLines"] = HeaderMaxLines,
+            ["autoHeaderHeight"] = AutoHeaderHeight,
+            ["viewMode"] = ViewMode,
+            ["flatIncludeTotals"] = FlatIncludeTotals,
+            ["preserveExpandOnRefresh"] = PreserveExpandOnRefresh,
+            ["initialExpandDepth"] = InitialExpandDepth,
+            ["headerContextMenu"] = HeaderContextMenu,
+            ["rowHeaderTemplate"] = RowHeaderTemplate,
+            ["columnHeaderTemplate"] = ColumnHeaderTemplate,
+            ["expandToggleTemplate"] = ExpandToggleTemplate,
+            ["subtotalRowTemplate"] = SubtotalRowTemplate,
+            ["label"] = Label,
+            ["emptyText"] = EmptyText,
+            ["loading"] = Loading,
+            ["result"] = Result,
+            ["widthsTick"] = WidthsTick,
+            ["layoutController"] = LayoutController,
+            ["levelMenu"] = LevelMenu,
+            ["dialog"] = Dialog,
+            ["calculatedFields"] = CalculatedFields,
+            ["calculatedItems"] = CalculatedItems,
+            ["expressionLimits"] = ExpressionLimits,
+            ["allowValueFieldConfig"] = AllowValueFieldConfig,
+            ["allowedAggregates"] = AllowedAggregates,
+            ["headerSortEnabled"] = HeaderSortEnabled,
+            ["reportFilters"] = ReportFilters,
+            ["totalsMode"] = TotalsMode,
+            ["allowMultipleFiltersPerField"] = AllowMultipleFiltersPerField,
+            ["filterEvaluationOrder"] = FilterEvaluationOrder,
+            ["filterIndicator"] = FilterIndicator,
+            ["filterSummaryBar"] = FilterSummaryBar,
+            ["filterDescriptions"] = FilterDescriptions,
+            ["stateStorage"] = StateStorage,
+            ["stateStorageKey"] = StateStorageKey,
+            ["requestDebounceMs"] = RequestDebounceMs,
+            ["slicerContainer"] = SlicerContainer,
+            ["filterTick"] = FilterTick,
+            ["requestError"] = RequestError,
             ["a11y"] = A11y,
             ["i18n"] = I18n,
             ["deterministic"] = Deterministic,
             ["theme"] = Theme,
             ["density"] = Density,
             ["styling"] = Styling,
-            ["messages"] = Messages,
+            ["labelledBy"] = LabelledBy,
+            ["computeMode"] = ComputeMode,
+            ["exportOptions"] = ExportOptions,
+            ["exportTitle"] = ExportTitle,
+            ["stateOptions"] = StateOptions,
+            ["csvOptions"] = CsvOptions,
+            ["xlsxOptions"] = XlsxOptions,
+            ["jsonOptions"] = JsonOptions,
+            ["pdfOptions"] = PdfOptions,
+            ["printOptions"] = PrintOptions,
+            ["exportMenuItems"] = ExportMenuItems,
+            ["showExportMenu"] = ShowExportMenu,
+            ["exportMenuPosition"] = ExportMenuPosition,
+            ["enableCsvExport"] = EnableCsvExport,
+            ["enableXlsxExport"] = EnableXlsxExport,
+            ["chartDataOptions"] = ChartDataOptions,
+            ["chartTypeOptions"] = ChartTypeOptions,
+            ["showChartTypePicker"] = ShowChartTypePicker,
+            ["defaultFormat"] = DefaultFormat,
+            ["emptyCellDisplay"] = EmptyCellDisplay,
+            ["formatOverrides"] = FormatOverrides,
+            ["totalCellClass"] = TotalCellClass,
+            ["grandTotalCellClass"] = GrandTotalCellClass,
+            ["errorCellText"] = ErrorCellText,
+            ["numericMode"] = NumericMode,
+            ["decimalScale"] = DecimalScale,
             ["valuesPlacement"] = ValuesPlacement,
             ["valuesPosition"] = ValuesPosition,
             ["showValueHeader"] = ShowValueHeader,
@@ -411,99 +477,33 @@ public partial class WarPivotGrid : IAsyncDisposable
             ["fastScrollThreshold"] = FastScrollThreshold,
             ["placeholderRenderer"] = PlaceholderRenderer,
             ["memoryBudgetMB"] = MemoryBudgetMB,
-            ["labelledBy"] = LabelledBy,
-            ["computeMode"] = ComputeMode,
-            ["exportOptions"] = ExportOptions,
-            ["exportTitle"] = ExportTitle,
-            ["stateOptions"] = StateOptions,
-            ["csvOptions"] = CsvOptions,
-            ["xlsxOptions"] = XlsxOptions,
-            ["jsonOptions"] = JsonOptions,
-            ["pdfOptions"] = PdfOptions,
-            ["printOptions"] = PrintOptions,
-            ["exportMenuItems"] = ExportMenuItems,
-            ["showExportMenu"] = ShowExportMenu,
-            ["exportMenuPosition"] = ExportMenuPosition,
-            ["enableCsvExport"] = EnableCsvExport,
-            ["enableXlsxExport"] = EnableXlsxExport,
-            ["chartDataOptions"] = ChartDataOptions,
-            ["chartTypeOptions"] = ChartTypeOptions,
-            ["showChartTypePicker"] = ShowChartTypePicker,
-            ["defaultFormat"] = DefaultFormat,
-            ["emptyCellDisplay"] = EmptyCellDisplay,
-            ["formatOverrides"] = FormatOverrides,
-            ["totalCellClass"] = TotalCellClass,
-            ["grandTotalCellClass"] = GrandTotalCellClass,
-            ["errorCellText"] = ErrorCellText,
-            ["numericMode"] = NumericMode,
-            ["decimalScale"] = DecimalScale,
-            ["calculatedFields"] = CalculatedFields,
-            ["calculatedItems"] = CalculatedItems,
-            ["expressionLimits"] = ExpressionLimits,
-            ["allowValueFieldConfig"] = AllowValueFieldConfig,
-            ["allowedAggregates"] = AllowedAggregates,
-            ["headerSortEnabled"] = HeaderSortEnabled,
-            ["reportFilters"] = ReportFilters,
-            ["totalsMode"] = TotalsMode,
-            ["allowMultipleFiltersPerField"] = AllowMultipleFiltersPerField,
-            ["filterEvaluationOrder"] = FilterEvaluationOrder,
-            ["filterIndicator"] = FilterIndicator,
-            ["filterSummaryBar"] = FilterSummaryBar,
-            ["filterDescriptions"] = FilterDescriptions,
-            ["stateStorage"] = StateStorage,
-            ["stateStorageKey"] = StateStorageKey,
-            ["requestDebounceMs"] = RequestDebounceMs,
-            ["slicerContainer"] = SlicerContainer,
-            ["layoutForm"] = LayoutForm,
-            ["compactIndent"] = CompactIndent,
-            ["compactHeaderCaption"] = CompactHeaderCaption,
-            ["fieldHeaderCaptions"] = FieldHeaderCaptions,
-            ["mergeRepeatedHeaderCells"] = MergeRepeatedHeaderCells,
-            ["repeatItemLabels"] = RepeatItemLabels,
-            ["repeatItemLabelsStyle"] = RepeatItemLabelsStyle,
-            ["rowSubtotals"] = RowSubtotals,
-            ["rowGrandTotal"] = RowGrandTotal,
-            ["pinGrandTotal"] = PinGrandTotal,
-            ["grandTotalLabel"] = GrandTotalLabel,
-            ["subtotalLabelFormat"] = SubtotalLabelFormat,
-            ["columnSubtotals"] = ColumnSubtotals,
-            ["columnGrandTotal"] = ColumnGrandTotal,
-            ["fieldOptions"] = FieldOptions,
-            ["suppressEmptyRows"] = SuppressEmptyRows,
-            ["suppressEmptyColumns"] = SuppressEmptyColumns,
-            ["treatZeroAsEmpty"] = TreatZeroAsEmpty,
-            ["autoSizeColumns"] = AutoSizeColumns,
-            ["autoSizeOn"] = AutoSizeOn,
-            ["minColumnWidth"] = MinColumnWidth,
-            ["maxColumnWidth"] = MaxColumnWidth,
-            ["resizableColumns"] = ResizableColumns,
-            ["resizeGroupMode"] = ResizeGroupMode,
-            ["freezeColumnHeaders"] = FreezeColumnHeaders,
-            ["stickyOffsetTop"] = StickyOffsetTop,
-            ["freezeRowHeaders"] = FreezeRowHeaders,
-            ["frozenShadow"] = FrozenShadow,
-            ["wrapHeaderText"] = WrapHeaderText,
-            ["headerMaxLines"] = HeaderMaxLines,
-            ["autoHeaderHeight"] = AutoHeaderHeight,
-            ["viewMode"] = ViewMode,
-            ["flatIncludeTotals"] = FlatIncludeTotals,
-            ["preserveExpandOnRefresh"] = PreserveExpandOnRefresh,
-            ["initialExpandDepth"] = InitialExpandDepth,
-            ["headerContextMenu"] = HeaderContextMenu,
-            ["rowHeaderTemplate"] = RowHeaderTemplate,
-            ["columnHeaderTemplate"] = ColumnHeaderTemplate,
-            ["expandToggleTemplate"] = ExpandToggleTemplate,
-            ["subtotalRowTemplate"] = SubtotalRowTemplate,
-            ["label"] = Label,
-            ["emptyText"] = EmptyText,
-            ["loading"] = Loading,
-            ["result"] = Result,
-            ["filterTick"] = FilterTick,
-            ["widthsTick"] = WidthsTick,
-            ["layoutController"] = LayoutController,
-            ["requestError"] = RequestError,
-            ["levelMenu"] = LevelMenu,
-            ["dialog"] = Dialog,
+            ["data"] = Data,
+            ["dataSource"] = DataSource,
+            ["fields"] = Fields,
+            ["hierarchies"] = Hierarchies,
+            ["rows"] = Rows,
+            ["columns"] = Columns,
+            ["values"] = Values,
+            ["filters"] = Filters,
+            ["inferTypes"] = InferTypes,
+            ["blankMember"] = BlankMember,
+            ["treatEmptyStringAsNull"] = TreatEmptyStringAsNull,
+            ["invalidValuePolicy"] = InvalidValuePolicy,
+            ["recordKey"] = RecordKey,
+            ["recalcStrategy"] = RecalcStrategy,
+            ["instrumentation"] = Instrumentation,
+            ["sortLocale"] = SortLocale,
+            ["worker"] = Worker,
+            ["preserveState"] = PreserveState,
+            ["defaultExpandDepth"] = DefaultExpandDepth,
+            ["filterFields"] = FilterFields,
+            ["fieldList"] = FieldList,
+            ["groupingBar"] = GroupingBar,
+            ["layoutPresets"] = LayoutPresets,
+            ["activePreset"] = ActivePreset,
+            ["layoutHistory"] = LayoutHistory,
+            ["layoutPersistence"] = LayoutPersistence,
+            ["messages"] = Messages,
         });
     }
 

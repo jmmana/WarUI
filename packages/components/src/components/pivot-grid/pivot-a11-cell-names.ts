@@ -1,9 +1,10 @@
 import type { WarPivotGridCellAriaContext, WarPivotGridA11yExtended, WarPivotGridSortCycle } from './pivot-a11-types.js';
-import { type WarPivotGridA11yBundle, a11yText } from './pivot-a11-locale.js';
+import { type WarPivotGridA11yBundle, getA11yText } from './pivot-a11-locale.js';
 
 /* --------------------------- F08/F15 cell names --------------------- */
 
-export function cellAccessibleName(
+/** Builds the accessible name of a pivot cell from its context. */
+export function getCellAccessibleName(
   ctx: WarPivotGridCellAriaContext,
   o: Pick<
     WarPivotGridA11yExtended,
@@ -24,13 +25,13 @@ export function cellAccessibleName(
   const v = o.cellAriaVerbosity ?? 'standard';
   let name = ctx.formatted;
   if (v !== 'minimal' && abbreviatedUnit) {
-    name = a11yText(bundle, 'unitSpelled', {
+    name = getA11yText(bundle, 'unitSpelled', {
       value: name,
       unit: abbreviatedUnit,
     });
   }
   if (v === 'detailed') {
-    name = `${name}, ${a11yText(bundle, 'measureLabel', { measure: ctx.measure, aggregate: ctx.aggregate })}`;
+    name = `${name}, ${getA11yText(bundle, 'measureLabel', { measure: ctx.measure, aggregate: ctx.aggregate })}`;
     if (ctx.showAs) name += `, ${ctx.showAs}`;
   }
   return { name };
@@ -38,7 +39,7 @@ export function cellAccessibleName(
 
 
 /** A sign or parentheses so negatives never rely on colour alone. */
-export function negativeCue(
+export function getNegativeCue(
   value: number,
   formatted: string,
   style: 'minus' | 'parentheses' = 'minus',
@@ -54,7 +55,8 @@ export function negativeCue(
 export type WarPivotGridSortState = 'ascending' | 'descending' | 'none';
 
 
-export function nextSortState(
+/** Returns the sort state that follows the current one in the sort cycle. */
+export function getNextSortState(
   cycle: WarPivotGridSortCycle | undefined,
   current: WarPivotGridSortState,
 ): WarPivotGridSortState {
@@ -65,7 +67,7 @@ export function nextSortState(
 
 
 /** Exactly one column header carries aria-sort; others have none. */
-export function sortAriaFor(
+export function getSortAria(
   active: { key: string; direction: 'asc' | 'desc' } | undefined,
   key: string,
 ): 'ascending' | 'descending' | undefined {

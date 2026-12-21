@@ -70,7 +70,7 @@ function focusValueDialog(host: PivotGridHost): void {
 }
 
 /** Restores the scroll position saved before a re-render. */
-function restorePendingScroll(host: PivotGridHost): void {
+function applyPendingScroll(host: PivotGridHost): void {
   const p = host.pendingScroll;
   if (!p) return;
   host.pendingScroll = undefined;
@@ -107,11 +107,11 @@ export function handleUpdated(host: PivotGridHost, changed: PropertyValues): voi
   focusRuleEditor(host);
   host.watchState();
   focusValueDialog(host);
-  restorePendingScroll(host);
+  applyPendingScroll(host);
 }
 
 /** Drops the engine when its configuration changed. */
-function resetEngineOnConfig(host: PivotGridHost, changed: PropertyValues): void {
+function syncEngineConfig(host: PivotGridHost, changed: PropertyValues): void {
   const key = ENGINE_KEYS.map((k) =>
     k === 'fields' || k === 'hierarchies'
       ? String(
@@ -146,7 +146,7 @@ function resetEngineOnConfig(host: PivotGridHost, changed: PropertyValues): void
 }
 
 /** Binds the current records or recomputes when a query option changed. */
-function bindRecords(host: PivotGridHost, changed: PropertyValues): void {
+function syncRecords(host: PivotGridHost, changed: PropertyValues): void {
   const data =
     host.serverMode() && host.serverRecords
       ? host.serverRecords
@@ -197,8 +197,8 @@ export function handleWillUpdate(host: PivotGridHost, changed: PropertyValues): 
     changed.has('filterFields')
   )
     host.syncModel();
-  resetEngineOnConfig(host, changed);
-  bindRecords(host, changed);
+  syncEngineConfig(host, changed);
+  syncRecords(host, changed);
   host.toggleAttribute('aria-busy', false);
   host.setAttribute('aria-busy', String(host.loading));
 }

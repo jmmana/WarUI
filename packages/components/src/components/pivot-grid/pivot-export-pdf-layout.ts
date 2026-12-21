@@ -57,11 +57,11 @@ export function measurePdf(
 }
 
 /** Width in points of a column. */
-export const columnWidth = (g: PdfGeometry, c: number): number =>
+export const computeColumnWidth = (g: PdfGeometry, c: number): number =>
   ((g.colW[c] ?? 3) + 0.8) * g.fs;
 
 /** Splits the value columns into pages that fit the page width. */
-export function paginateColumns(
+export function getColumnPages(
   t: WarPivotGridExportTable,
   o: WarPivotGridPdfOptions,
   g: PdfGeometry,
@@ -77,20 +77,20 @@ export function paginateColumns(
   let acc = g.labelEm * g.fs + t.labelCols * 0.8 * g.fs;
   const labelW = acc;
   for (const c of bodyCols) {
-    if (cur.length && acc + columnWidth(g, c) > usable) {
+    if (cur.length && acc + computeColumnWidth(g, c) > usable) {
       colPages.push(cur);
       cur = [];
       acc = repeatLabels ? labelW : 0;
     }
     cur.push(c);
-    acc += columnWidth(g, c);
+    acc += computeColumnWidth(g, c);
   }
   if (cur.length || !colPages.length) colPages.push(cur);
   return colPages;
 }
 
 /** Splits the rows into pages, keeping groups together on request. */
-export function paginateRows(
+export function getRowPages(
   t: WarPivotGridExportTable,
   o: WarPivotGridPdfOptions,
   rows: readonly WarPivotGridExportRow[],
@@ -138,7 +138,7 @@ export function paginateRows(
 }
 
 /** Order in which the row and column pages are printed. */
-export function orderPages(
+export function getPageOrder(
   o: WarPivotGridPdfOptions,
   colPages: number[][],
   rowPages: number[][],

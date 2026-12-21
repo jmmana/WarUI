@@ -1,5 +1,5 @@
 import { CELLS } from './pivot-a11-base-state.js';
-import { cellAccessibleName, type WarPivotGridNavPos, pageRowCount, scrollDelta, type WarPivotGridCellHeaders, type WarPivotGridAriaSnapshot } from './pivot-a11.js';
+import { getCellAccessibleName, type WarPivotGridNavPos, getPageRowCount, computeScrollDelta, type WarPivotGridCellHeaders, type WarPivotGridAriaSnapshot } from './pivot-a11.js';
 import { PivotA11yStateBase } from './pivot-a11-base-state.js';
 
 
@@ -32,7 +32,7 @@ export class PivotA11yCellsBase extends PivotA11yStateBase {
       const full = td.getAttribute('title');
       const empty = td.hasAttribute('data-empty') || formatted === '';
       const errored = td.getAttribute('aria-invalid') === 'true';
-      const named = cellAccessibleName(
+      const named = getCellAccessibleName(
         {
           value: formatted,
           formatted:
@@ -140,7 +140,7 @@ export class PivotA11yCellsBase extends PivotA11yStateBase {
       firstBodyRow: hr,
       firstDataCol: headers,
       navigableHeaders: this.opts.navigableHeaders !== false,
-      pageRows: pageRowCount(
+      pageRows: getPageRowCount(
         this.opts.pageSizeMode,
         this.opts.pageSize,
         vis > 0 ? vis : 10,
@@ -204,7 +204,7 @@ export class PivotA11yCellsBase extends PivotA11yStateBase {
         ?.querySelector<HTMLElement>('[data-frozen]')
         ?.getBoundingClientRect().width ?? 0;
     const inBody = !!cell.closest('tbody');
-    const { dx, dy } = scrollDelta(
+    const { dx, dy } = computeScrollDelta(
       { top: c.top, bottom: c.bottom, left: c.left, right: c.right },
       { top: v.top, bottom: v.bottom, left: v.left, right: v.right },
       {

@@ -24,7 +24,7 @@ export interface WarPivotGridRowAria {
 }
 
 
-const pk = (p: readonly string[]): string => p.join('\u0001');
+const getPathKey = (p: readonly string[]): string => p.join('\u0001');
 
 
 /**
@@ -33,7 +33,7 @@ const pk = (p: readonly string[]): string => p.join('\u0001');
  * counted in the top-level set. Values come from the logical tree so they stay
  * right for rows rendered after virtual scrolling.
  */
-export function hierarchyAria(
+export function getHierarchyAria(
   root: WarPivotGridAriaNode,
   rows: readonly WarPivotGridAriaRowInput[],
   subtotals: boolean,
@@ -45,7 +45,7 @@ export function hierarchyAria(
   >();
   const walk = (n: WarPivotGridAriaNode): void => {
     n.children.forEach((c, i) => {
-      parents.set(pk(c.path), { children: n.children, idx: i });
+      parents.set(getPathKey(c.path), { children: n.children, idx: i });
       walk(c);
     });
   };
@@ -63,7 +63,7 @@ export function hierarchyAria(
         posinset: n + 1,
       };
     }
-    const info = parents.get(pk(r.node.path));
+    const info = parents.get(getPathKey(r.node.path));
     const sibs = info?.children.length ?? 1;
     const isTop = r.node.path.length === 1;
     const extra = isTop && grandTotal ? 1 : 0;
@@ -90,18 +90,19 @@ export interface WarPivotGridCellHeaders {
 }
 
 
-export function headerId(
+/** Builds the element id of a header from its path. */
+export function getHeaderId(
   scope: string,
   axis: 'r' | 'c',
   path: readonly string[],
   level: number,
 ): string {
-  return `${scope}-${axis}${level}-${pk(path.slice(0, level + 1)).replace(/\W+/g, '_')}`;
+  return `${scope}-${axis}${level}-${getPathKey(path.slice(0, level + 1)).replace(/\W+/g, '_')}`;
 }
 
 
 /** Accessible name of a header: totals say Total; truncated text keeps full text. */
-export function headerAccessibleName(
+export function getHeaderAccessibleName(
   label: string,
   total: 'subtotal' | 'grand' | undefined,
   strings: (key: string, p?: Record<string, string | number>) => string,
@@ -114,7 +115,7 @@ export function headerAccessibleName(
 
 
 /** Corner cell description: the row field names. */
-export function cornerName(
+export function getCornerName(
   rowFields: readonly string[],
   strings: (key: string) => string,
 ): string {

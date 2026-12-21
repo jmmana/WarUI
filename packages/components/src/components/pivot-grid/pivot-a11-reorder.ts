@@ -8,7 +8,7 @@ export interface WarPivotGridMoveTarget {
 
 
 /** Valid targets for a chip, with a reason when one is disallowed. */
-export function moveTargets(
+export function getMoveTargets(
   isMeasure: boolean,
   areas: readonly string[] = ['rows', 'columns', 'values', 'filters'],
 ): WarPivotGridMoveTarget[] {
@@ -49,7 +49,8 @@ export class WarPivotGridPickup {
 }
 
 
-export function reorderIndex(
+/** Returns the new index of an item after a keyboard reorder. */
+export function getReorderIndex(
   index: number,
   size: number,
   command: 'first' | 'left' | 'right' | 'last',
@@ -74,7 +75,8 @@ export function reorderIndex(
 }
 
 
-export function reorderKey(
+/** Returns the reorder direction a key stands for, if any. */
+export function getReorderKey(
   key: string,
   modifier: 'Alt' | 'Ctrl+Shift',
   e: { altKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean },

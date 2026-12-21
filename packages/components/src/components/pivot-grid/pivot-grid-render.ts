@@ -1,7 +1,7 @@
 import { html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
 import type { WarPivotGridChartAdapter } from './pivot-chart.js';
-import { pivotCellKey } from './pivot-engine.js';
+import { getCellKey } from './pivot-engine.js';
 import type { PivotAxisNode, WarPivotGridResult } from './pivot-engine.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
 
@@ -37,7 +37,7 @@ export function renderFlat(host: PivotGridHost, result: WarPivotGridResult): Tem
   };
   for (const r of rowLeaves)
     for (const c of colLeaves)
-      if (pivotCellKey(r.path, c.path) in result.cells)
+      if (getCellKey(r.path, c.path) in result.cells)
         lines.push({
           kind: 'leaf',
           labels: [
@@ -103,7 +103,7 @@ export function renderFlat(host: PivotGridHost, result: WarPivotGridResult): Tem
                     </th>`
                   : html`<th role="rowheader" scope="row"></th>`,
               )}${vals.map((_v, vi) => {
-                const v = result.cells[pivotCellKey(l.path, l.cpath)]?.[vi];
+                const v = result.cells[getCellKey(l.path, l.cpath)]?.[vi];
                 return html`<td
                   role="gridcell"
                   part="cell"
@@ -135,7 +135,8 @@ export function renderPrecisionNotice(host: PivotGridHost): TemplateResult | typ
   </div>`;
 }
 
-export function elementAdapter(el: Element | undefined): WarPivotGridChartAdapter {
+/** Creates a chart adapter bound to a chart element. */
+export function createElementAdapter(el: Element | undefined): WarPivotGridChartAdapter {
   const t = el as unknown as { data?: unknown; type?: string } | undefined;
   return {
     supportedTypes: ['bar', 'column', 'line', 'area', 'pie', 'scatter'],

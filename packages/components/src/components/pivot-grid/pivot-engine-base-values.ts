@@ -1,12 +1,12 @@
 import type { ValueDef, Member } from './pivot-engine-nodes.js';
 import type { WarPivotGridValue } from './pivot-engine-types.js';
-import { aggregatorOptions } from './pivot-engine-aggregator-options.js';
-import { type WarPivotGridAggregator, type PivotAddContext, pivotText } from './pivot-aggregators.js';
+import { getAggregatorOptions } from './pivot-engine-aggregator-options.js';
+import { type WarPivotGridAggregator, type PivotAddContext, formatCellText } from './pivot-aggregators.js';
 import { PIVOT_NUMERIC_AGGREGATES, classifyValue } from './pivot-values.js';
 import { type PivotExprNode, parseExpression } from './pivot-expression.js';
 import { BLANK_KEY } from './pivot-engine-keys.js';
 import { type PivotDateLevel, dateMember, dateLevelInfo, type WarPivotGridField, type PivotDateMember } from './pivot-schema.js';
-import { groupKey, groupSort, groupLabel } from './pivot-engine-date-groups.js';
+import { getGroupKey, getGroupSort, getGroupLabel } from './pivot-engine-date-groups.js';
 import { PivotEngineRecordsBase } from './pivot-engine-base-records.js';
 
 
@@ -48,7 +48,7 @@ export class PivotEngineValuesBase extends PivotEngineRecordsBase {
     for (let n = 2; ids.has(id); n += 1) id = `${v.id ?? v.field}#${n}`;
     ids.add(id);
     const nh = v.nullHandling ?? this.layout.nullHandling;
-    const opts = aggregatorOptions(
+    const opts = getAggregatorOptions(
       v,
       v.numericMode ?? this.layout.numericMode,
       v.decimalScale ?? this.layout.decimalScale,
@@ -154,10 +154,10 @@ export class PivotEngineValuesBase extends PivotEngineRecordsBase {
 
   protected fieldMember(name: string, v: unknown): Member {
     if (v === null || v === undefined) return this.blank(name);
-    const key = v instanceof Date ? String(v.getTime()) : pivotText(v);
+    const key = v instanceof Date ? String(v.getTime()) : formatCellText(v);
     return this.cached(`${name}\u0001${key}`, () => ({
       key,
-      label: v instanceof Date ? v.toISOString().slice(0, 10) : pivotText(v),
+      label: v instanceof Date ? v.toISOString().slice(0, 10) : formatCellText(v),
       sort: v instanceof Date ? v.getTime() : v,
       raw: v,
       blank: false,
@@ -206,9 +206,9 @@ export class PivotEngineValuesBase extends PivotEngineRecordsBase {
     m: PivotDateMember,
   ): Member {
     const l = def.groupBy as PivotDateLevel;
-    const key = groupKey(l, m);
-    const sort = groupSort(l, m);
-    const label = groupLabel(l, m, key, def.dateFormat, this.cfg.locale);
+    const key = getGroupKey(l, m);
+    const sort = getGroupSort(l, m);
+    const label = getGroupLabel(l, m, key, def.dateFormat, this.cfg.locale);
     return this.cached(`${name}.${l}\u0001${key}`, () => ({
       key,
       label,

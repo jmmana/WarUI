@@ -1,4 +1,4 @@
-import { esc } from './pivot-export-cells.js';
+import { formatEscapedXml } from './pivot-export-cells.js';
 
 interface Xf {
   numFmt: string;
@@ -35,7 +35,7 @@ export class Styles {
   }
 
   /** Number format id: built in, or custom from 164. */
-  private numFmtId(f: string): number {
+  private resolveNumberFormatId(f: string): number {
     const b = BUILTIN_FORMATS[f];
     if (b !== undefined) return b;
     if (/^yyyy-mm-dd$/.test(f) && !this.fmts.includes(f)) this.fmts.push(f);
@@ -48,7 +48,7 @@ export class Styles {
   }
 
   /** Fill id of a solid colour, added when new. */
-  private fillId(color: string | undefined): number {
+  private resolveFillId(color: string | undefined): number {
     if (!color) return 0;
     let at = this.fills.indexOf(color);
     if (at < 0) {
@@ -59,9 +59,9 @@ export class Styles {
   }
 
   /** The `xf` element of a cell format. */
-  private xfXml(x: Xf): string {
-    const nf = this.numFmtId(x.numFmt);
-    const fill = this.fillId(x.fill);
+  private createXfXml(x: Xf): string {
+    const nf = this.resolveNumberFormatId(x.numFmt);
+    const fill = this.resolveFillId(x.fill);
     const align =
       x.indent || x.halign
         ? `<alignment${x.halign ? ` horizontal="${x.halign}"` : ''}${x.indent ? ` indent="${x.indent}"` : ''}/>`
@@ -71,13 +71,13 @@ export class Styles {
 
   /** The styles.xml part. */
   xml(): string {
-    const xfXml = this.xfs.map((x) => this.xfXml(x));
+    const xfXml = this.xfs.map((x) => this.createXfXml(x));
     const custom = [...this.fmts];
     return (
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
       (custom.length
-        ? `<numFmts count="${custom.length}">${custom.map((f, i) => `<numFmt numFmtId="${164 + i}" formatCode="${esc(f)}"/>`).join('')}</numFmts>`
+        ? `<numFmts count="${custom.length}">${custom.map((f, i) => `<numFmt numFmtId="${164 + i}" formatCode="${formatEscapedXml(f)}"/>`).join('')}</numFmts>`
         : '') +
       '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
       `<fills count="${this.fills.length + 2}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${this.fills.map((c) => `<fill><patternFill patternType="solid"><fgColor rgb="${c}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills>` +

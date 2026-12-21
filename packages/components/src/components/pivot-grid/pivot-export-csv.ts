@@ -1,5 +1,6 @@
 import type { WarPivotGridExportTable, WarPivotGridCsvOptions, WarPivotGridExportRow } from './pivot-export-types.js';
 
+/** Tells whether a value is a number. */
 export function isNumber(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v);
 }
@@ -7,7 +8,8 @@ export function isNumber(v: unknown): v is number {
 
 // CSV
 
-export function buildCsv(
+/** Creates the CSV text of a pivot export. */
+export function createCsv(
   t: WarPivotGridExportTable,
   o: WarPivotGridCsvOptions,
   rows: readonly WarPivotGridExportRow[] = t.rows,

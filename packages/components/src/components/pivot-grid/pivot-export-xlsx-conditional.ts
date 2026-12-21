@@ -1,6 +1,6 @@
 import type { WarPivotGridExportRow, WarPivotGridExportTable, WarPivotGridSheetRule, WarPivotGridXlsxOptions } from './pivot-export-types.js';
-import { argb } from './pivot-export-color.js';
-import { ref } from './pivot-export-cells.js';
+import { formatArgb } from './pivot-export-color.js';
+import { getCellReference } from './pivot-export-cells.js';
 
 const CELL_IS_OPERATORS: Record<string, string> = {
   gt: 'greaterThan',
@@ -13,15 +13,15 @@ const CELL_IS_OPERATORS: Record<string, string> = {
 };
 
 /** The conditional formatting element of a rule, when Excel can run it natively. */
-function ruleXml(
+function createRuleXml(
   rule: WarPivotGridSheetRule,
   range: string,
   priority: number,
 ): string | undefined {
   if (rule.type === 'colorScale')
-    return `<conditionalFormatting sqref="${range}"><cfRule type="colorScale" priority="${priority}"><colorScale><cfvo type="min"/><cfvo type="max"/><color rgb="${argb(255, 255, 255)}"/><color rgb="${argb(99, 190, 123)}"/></colorScale></cfRule></conditionalFormatting>`;
+    return `<conditionalFormatting sqref="${range}"><cfRule type="colorScale" priority="${priority}"><colorScale><cfvo type="min"/><cfvo type="max"/><color rgb="${formatArgb(255, 255, 255)}"/><color rgb="${formatArgb(99, 190, 123)}"/></colorScale></cfRule></conditionalFormatting>`;
   if (rule.type === 'dataBar')
-    return `<conditionalFormatting sqref="${range}"><cfRule type="dataBar" priority="${priority}"><dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="${argb(99, 142, 198)}"/></dataBar></cfRule></conditionalFormatting>`;
+    return `<conditionalFormatting sqref="${range}"><cfRule type="dataBar" priority="${priority}"><dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="${formatArgb(99, 142, 198)}"/></dataBar></cfRule></conditionalFormatting>`;
   if (
     rule.type === 'threshold' &&
     ['gt', 'gte', 'lt', 'lte', 'eq', 'neq', 'between'].includes(
@@ -35,7 +35,7 @@ function ruleXml(
 }
 
 /** Native conditional formats of the sheet; the rest are reported as flattened. */
-export function buildConditionalFormats(
+export function createConditionalFormats(
   t: WarPivotGridExportTable,
   o: WarPivotGridXlsxOptions,
   rules: readonly WarPivotGridSheetRule[],
@@ -53,8 +53,8 @@ export function buildConditionalFormats(
   let prio = 1;
   if (o.exportConditionalFormats && rows.length)
     for (const rule of rules) {
-      const range = `${ref(hdrRows, t.labelCols)}:${ref(hdrRows + rows.length - 1, lastCol)}`;
-      const xml = ruleXml(rule, range, prio);
+      const range = `${getCellReference(hdrRows, t.labelCols)}:${getCellReference(hdrRows + rows.length - 1, lastCol)}`;
+      const xml = createRuleXml(rule, range, prio);
       if (xml === undefined) {
         flattened.push(rule.id);
         continue;

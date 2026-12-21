@@ -1,5 +1,5 @@
 import { FILTER_STATE_VERSION, type WarPivotGridSortState, type WarPivotGridFilterState } from './pivot-filter-model-types.js';
-import { clone } from './pivot-filter-model-functions.js';
+import { createClone } from './pivot-filter-model-functions.js';
 import type { WarPivotGridSortConfig, WarPivotGridFilter } from './pivot-filter-sort.js';
 import { PivotFilterApplyBase } from './pivot-filter-base-filters.js';
 
@@ -40,7 +40,7 @@ export class PivotFilterSortStateBase extends PivotFilterApplyBase {
     for (const [f, c] of this.sorts) {
       const { comparator, ...rest } = c;
       void comparator;
-      fields[f] = clone(rest);
+      fields[f] = createClone(rest);
     }
     return { version: FILTER_STATE_VERSION, fields };
   }
@@ -91,7 +91,7 @@ export class PivotFilterSortStateBase extends PivotFilterApplyBase {
       ...this.host.memberFilters().keys(),
     ])) {
       const list = this.getFilters(f);
-      if (list.length) filters[f] = clone([...list]);
+      if (list.length) filters[f] = createClone([...list]);
     }
     const report: Record<string, unknown[]> = {};
     for (const [f, v] of this.report) report[f] = [...v];

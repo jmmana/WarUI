@@ -1,5 +1,6 @@
 /* ----------------------------- F15 contrast ------------------------- */
 
+/** Parses a CSS colour into red, green and blue channels. */
 export function parseColor(c: string): [number, number, number] | undefined {
   const s = c.trim().toLowerCase();
   let m = /^#([0-9a-f]{3})$/.exec(s);
@@ -26,7 +27,8 @@ export function parseColor(c: string): [number, number, number] | undefined {
 }
 
 
-export function luminance([r, g, b]: [number, number, number]): number {
+/** Computes the relative luminance of a colour. */
+export function computeLuminance([r, g, b]: [number, number, number]): number {
   const f = (v: number): number => {
     const x = v / 255;
     return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
@@ -35,12 +37,13 @@ export function luminance([r, g, b]: [number, number, number]): number {
 }
 
 
-export function contrastRatio(a: string, b: string): number | undefined {
+/** Computes the WCAG contrast ratio between two colours. */
+export function computeContrastRatio(a: string, b: string): number | undefined {
   const ca = parseColor(a);
   const cb = parseColor(b);
   if (!ca || !cb) return undefined;
-  const la = luminance(ca);
-  const lb = luminance(cb);
+  const la = computeLuminance(ca);
+  const lb = computeLuminance(cb);
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
@@ -61,12 +64,13 @@ export interface WarPivotGridContrastIssue {
 }
 
 
-export function auditContrast(
+/** Lists the colour pairs that fall below the required contrast ratio. */
+export function getContrastIssues(
   pairs: readonly WarPivotGridContrastPair[],
 ): WarPivotGridContrastIssue[] {
   const out: WarPivotGridContrastIssue[] = [];
   for (const p of pairs) {
-    const ratio = contrastRatio(p.foreground, p.background);
+    const ratio = computeContrastRatio(p.foreground, p.background);
     const required = p.threshold ?? 4.5;
     if (ratio !== undefined && ratio < required)
       out.push({ id: p.id, ratio: Math.round(ratio * 100) / 100, required });
@@ -76,7 +80,7 @@ export function auditContrast(
 
 
 /** Foreground and background of the rendered theme, read from computed style. */
-export function themeContrastPairs(
+export function getThemeContrastPairs(
   host: Element,
   view: Window | null = host.ownerDocument.defaultView,
 ): WarPivotGridContrastPair[] {

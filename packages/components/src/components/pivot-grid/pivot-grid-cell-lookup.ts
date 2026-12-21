@@ -1,5 +1,5 @@
 import type { WarPivotGridNavPos } from './pivot-a11.js';
-import { pivotCellKey, pivotPathKey } from './pivot-engine.js';
+import { getCellKey, getMemberPathKey } from './pivot-engine.js';
 import type { WarPivotGridResult } from './pivot-engine.js';
 import type { WarPivotGridCellContext, WarPivotGridCellKind } from './pivot-format.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
@@ -14,15 +14,15 @@ export function getFocusedCell(host: PivotGridHost): WarPivotGridNavPos | undefi
 
 /** Executes getCell for WarPivotGrid. */
 export function getCell(host: PivotGridHost, rowPath: readonly string[], colPath: readonly string[], options: { aggregateCollapsed?: boolean; measure?: string } = {},): WarPivotGridCell | null {
-  const key = pivotPathKey(rowPath);
+  const key = getMemberPathKey(rowPath);
   for (let r = 0; r < host.drawn.length; r++) {
     const line = host.drawn[r] ?? [];
     for (let c = 0; c < line.length; c++) {
       const x = line[c];
       if (
         !x ||
-        pivotPathKey(x.rowPath) !== key ||
-        pivotPathKey(x.colPath) !== pivotPathKey(colPath)
+        getMemberPathKey(x.rowPath) !== key ||
+        getMemberPathKey(x.colPath) !== getMemberPathKey(colPath)
       )
         continue;
       if (
@@ -41,7 +41,7 @@ export function getCell(host: PivotGridHost, rowPath: readonly string[], colPath
       0,
       host.values.findIndex((v) => (v.id ?? v.field) === options.measure),
     );
-    const raw = host.result.cells[pivotCellKey(rowPath, colPath)]?.[vi];
+    const raw = host.result.cells[getCellKey(rowPath, colPath)]?.[vi];
     if (raw === undefined) return null;
     return host.cellFrom({
       area: 'data',
@@ -118,7 +118,7 @@ export function isEmptyValue(host: PivotGridHost, v: unknown): boolean {
 /** Executes emptyAt for WarPivotGrid. */
 export function handleEmptyAt(host: PivotGridHost, rowPath: string[], colPath: string[]): boolean {
   const result = host.result;
-  const cells = result?.cells[pivotCellKey(rowPath, colPath)];
+  const cells = result?.cells[getCellKey(rowPath, colPath)];
   const n = Math.max(1, result?.values.length ?? 0);
   for (let i = 0; i < n; i += 1)
     if (!host.isEmptyValue(cells?.[i])) return false;

@@ -1,4 +1,4 @@
-import { pivotText } from './pivot-aggregators.js';
+import { formatCellText } from './pivot-aggregators.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
 import { normalizeRange, toHtmlTable, toTsv } from './pivot-interact.js';
 import type { WarPivotGridCellTarget, WarPivotGridRange, WarPivotGridRangeInfo } from './pivot-interact.js';
@@ -58,7 +58,7 @@ export function handlePaintSelection(host: PivotGridHost): void {
   }
 }
 
-/** Executes selectionMatrix for WarPivotGrid. */
+/** Builds the matrix of text lines for the selected ranges. */
 export function handleSelectionMatrix(host: PivotGridHost): string[][] {
   const o = host.clipboard ?? {};
   const mode = o.valueFormat ?? o.valueMode ?? 'formatted';
@@ -72,69 +72,37 @@ export function handleSelectionMatrix(host: PivotGridHost): string[][] {
   const keepRows: number[] = [];
   for (let r = r1; r <= r2; r++) {
     const line = host.drawn[r] ?? [];
-    if (
-      !incl &&
-      line.some((c, i) => i >= c1 && i <= c2 && c.kind !== 'value')
-    )
-      continue;
+    if (!incl && line.some((c, i) => i >= c1 && i <= c2 && c.kind !== 'value')) continue;
     keepRows.push(r);
   }
   const cols: number[] = [];
   for (let c = c1; c <= c2; c++) {
-    const first = host.drawn[r1]?.[c];
-    if (!incl && keepRows.every((r) => host.drawn[r]?.[c]?.kind !== 'value'))
-      continue;
-    if (first) cols.push(c);
+    if (!incl && keepRows.every((r) => host.drawn[r]?.[c]?.kind !== 'value')) continue;
+    if (host.drawn[r1]?.[c]) cols.push(c);
   }
   const rowHead = (r: number) => host.drawn[r]?.[0]?.rowPath ?? [];
+  const top = (c: number) => host.drawn[r1]?.[c];
   const out: string[][] = [];
-  const depth = Math.max(
-    1,
-    ...cols.map((c) => host.drawn[r1]?.[c]?.colPath.length ?? 0),
-  );
+  const depth = Math.max(1, ...cols.map((c) => top(c)?.colPath.length ?? 0));
   const layout = o.headerLayout ?? 'multiRow';
+  const rh = Math.max(1, ...keepRows.map((r) => rowHead(r).length));
   if (o.includeHeaders !== false && layout !== 'none') {
-    const rh = Math.max(1, ...keepRows.map((r) => rowHead(r).length));
+    const pad = Array<string>(rh).fill('');
     if (layout === 'flat')
-      out.push([
-        ...Array<string>(rh).fill(''),
-        ...cols.map((c) =>
-          [
-            ...(host.drawn[r1]?.[c]?.colPath ?? []),
-            host.measureCaption(host.drawn[r1]?.[c]?.vi ?? 0),
-          ]
-            .filter(Boolean)
-            .join(sep),
-        ),
-      ]);
-    else
-      for (let d = 0; d < depth; d++)
-        out.push([
-          ...Array<string>(rh).fill(''),
-          ...cols.map((c) => host.drawn[r1]?.[c]?.colPath[d] ?? ''),
-        ]);
+      out.push([...pad, ...cols.map((c) => [...(top(c)?.colPath ?? []), host.measureCaption(top(c)?.vi ?? 0)].filter(Boolean).join(sep))]);
+    else for (let d = 0; d < depth; d++) out.push([...pad, ...cols.map((c) => top(c)?.colPath[d] ?? '')]);
   }
   for (const r of keepRows) {
     const head = rowHead(r);
-    const rh = Math.max(1, ...keepRows.map((x) => rowHead(x).length));
-    const hcells =
-      o.headerLayout === 'flat'
-        ? [head.join(sep), ...Array<string>(Math.max(0, rh - 1)).fill('')]
-        : [...head, ...Array<string>(Math.max(0, rh - head.length)).fill('')];
-    out.push([
-      ...hcells,
-      ...cols.map((c) => {
-        const cell = host.drawn[r]?.[c];
-        if (!cell) return '';
-        if (mode === 'raw')
-          return cell.raw === null || cell.raw === undefined
-            ? ''
-            : typeof cell.raw === 'number'
-              ? String(cell.raw)
-              : pivotText(cell.raw);
-        return cell.text;
-      }),
-    ]);
+    const fill = (n: number) => Array<string>(Math.max(0, n)).fill('');
+    const hcells = o.headerLayout === 'flat' ? [head.join(sep), ...fill(rh - 1)] : [...head, ...fill(rh - head.length)];
+    out.push([...hcells, ...cols.map((c) => {
+      const cell = host.drawn[r]?.[c];
+      if (!cell) return '';
+      if (mode !== 'raw') return cell.text;
+      if (cell.raw === null || cell.raw === undefined) return '';
+      return typeof cell.raw === 'number' ? String(cell.raw) : formatCellText(cell.raw);
+    })]);
   }
   return out;
 }

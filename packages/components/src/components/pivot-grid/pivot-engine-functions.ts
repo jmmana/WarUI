@@ -1,26 +1,27 @@
 import type { WarPivotGridRecord } from './pivot-schema.js';
 import type { PivotEngineConfig, WarPivotGridResult } from './pivot-engine-types.js';
 import { PivotEngine } from './pivot-engine-results.js';
-import { pivotCellKey, now } from './pivot-engine-keys.js';
+import { getCellKey, getNow } from './pivot-engine-keys.js';
 
+/** Creates a pivot engine for a set of records and a layout. */
 export function createPivotEngine(config: PivotEngineConfig = {}): PivotEngine {
   return new PivotEngine(config);
 }
 
 
 /** Reads one cell from a plain result (also one made by a worker or provider). */
-export function pivotResultCell(
+export function getResultCell(
   result: WarPivotGridResult,
   rowPath: readonly string[],
   colPath: readonly string[],
   valueIndex = 0,
 ): unknown {
-  return result.cells[pivotCellKey(rowPath, colPath)]?.[valueIndex];
+  return result.cells[getCellKey(rowPath, colPath)]?.[valueIndex];
 }
 
 
 /** Median and p95 compute time over `iterations` full computations. */
-export function benchmarkPivot(
+export function measurePivot(
   records: readonly WarPivotGridRecord[],
   config: PivotEngineConfig,
   iterations = 5,
@@ -28,10 +29,10 @@ export function benchmarkPivot(
   const samples: number[] = [];
   for (let i = 0; i < iterations; i += 1) {
     const e = createPivotEngine(config);
-    const t = now();
+    const t = getNow();
     e.setData(records);
     e.compute();
-    samples.push(now() - t);
+    samples.push(getNow() - t);
     e.dispose();
   }
   const s = [...samples].sort((a, b) => a - b);

@@ -1,7 +1,7 @@
-import { pivotText } from './pivot-aggregators.js';
-import { exportConfigCode } from './pivot-dev.js';
+import { formatCellText } from './pivot-aggregators.js';
+import { createConfigCode } from './pivot-dev.js';
 import type { WarPivotGridFramework } from './pivot-dev.js';
-import { MIME, buildCsv, fileNameFor } from './pivot-export.js';
+import { MIME, createCsv, getFileName } from './pivot-export.js';
 import type { WarPivotGridExportFormat, WarPivotGridExportResult, WarPivotGridExportRow, WarPivotGridExportTable } from './pivot-export.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
 import type { WarPivotGridExportOptions, WarPivotGridExportReport, WarPivotGridSheetModel } from './pivot-grid-render-types.js';
@@ -52,7 +52,7 @@ export async function formatExportTable(host: PivotGridHost, o: WarPivotGridExpo
 
 /** Executes exportCode for WarPivotGrid. */
 export function formatExportCode(host: PivotGridHost, framework: WarPivotGridFramework = 'web-component'): string {
-  return exportConfigCode(
+  return createConfigCode(
     {
       rows: host.rows,
       columns: host.columns,
@@ -117,7 +117,7 @@ export async function handleRunExport(host: PivotGridHost, format: WarPivotGridE
   const go = host.emit('before-export', detail, { cancelable: true });
   const o = detail.options;
   const warnings: string[] = [];
-  const fileName = fileNameFor(format, o, host.exportTitle ?? 'pivot');
+  const fileName = getFileName(format, o, host.exportTitle ?? 'pivot');
   if (!go || detail.cancelled)
     return {
       data: '',
@@ -129,7 +129,7 @@ export async function handleRunExport(host: PivotGridHost, format: WarPivotGridE
       warnings,
       cancelled: true,
     };
-  const { finishExport } = await import('./features/exporting.js');
+  const { createExportResult: finishExport } = await import('./features/exporting.js');
   return finishExport(
     host as unknown as WarPivotGrid,
     {
@@ -175,7 +175,7 @@ export function handleSourceRows(host: PivotGridHost): (string | number | null)[
     ...data.map((d) =>
       keys.map((k) => {
         const v = d[k];
-        return typeof v === 'number' ? v : v == null ? null : pivotText(v);
+        return typeof v === 'number' ? v : v == null ? null : formatCellText(v);
       }),
     ),
   ];
@@ -193,7 +193,7 @@ export function formatExportToCsv(host: PivotGridHost, options: WarPivotGridExpo
   const o = { ...host.exportOptions, ...options };
   const c = host.csvOptions ?? {};
   const table = host.shapeTable(host.readTable(o), o, 'visible');
-  const csv = buildCsv(table, {
+  const csv = createCsv(table, {
     ...c,
     valueMode: c.valueMode ?? o.valueMode ?? 'formatted',
   });

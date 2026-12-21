@@ -1,7 +1,7 @@
 import type { WarPivotGridExportRow } from './pivot-export-types.js';
 
 /** Rows with their summary rows moved above or below their details. */
-export function placeSummaries(
+export function getPlacedSummaryRows(
   rows: readonly WarPivotGridExportRow[],
   position: 'above' | 'below',
 ): WarPivotGridExportRow[] {

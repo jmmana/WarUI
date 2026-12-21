@@ -23,6 +23,7 @@ export const DEFAULT_SHORTCUTS: readonly WarPivotGridShortcutBinding[] = [
 ];
 
 
+/** Tells whether a key event is a printable character key. */
 export function isCharacterKey(key: string): boolean {
   const last = key.split('+').pop() as string;
   return !/\+/.test(key) && last.length === 1;
@@ -76,7 +77,8 @@ export class WarPivotGridShortcuts {
 }
 
 
-export function keyName(e: {
+/** Returns the readable name of a keyboard shortcut. */
+export function getKeyName(e: {
   key: string;
   ctrlKey?: boolean;
   metaKey?: boolean;

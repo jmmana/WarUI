@@ -1,22 +1,22 @@
 import type { PivotDateLevel, PivotDateMember, WarPivotGridDateFormat } from './pivot-schema.js';
 
-const pad = (n: number) => String(n).padStart(2, '0');
+const formatPaddedNumber = (n: number) => String(n).padStart(2, '0');
 
 /** Member key of a date period. */
-export function groupKey(l: PivotDateLevel, m: PivotDateMember): string {
+export function getGroupKey(l: PivotDateLevel, m: PivotDateMember): string {
   return l === 'year'
     ? `${m.year}`
     : l === 'quarter'
       ? `${m.year}-Q${m.quarter}`
       : l === 'month'
-        ? `${m.year}-${pad(m.month)}`
+        ? `${m.year}-${formatPaddedNumber(m.month)}`
         : l === 'week'
-          ? `${m.year}-W${pad(m.week)}`
-          : `${m.year}-${pad(m.month)}-${pad(m.day)}`;
+          ? `${m.year}-W${formatPaddedNumber(m.week)}`
+          : `${m.year}-${formatPaddedNumber(m.month)}-${formatPaddedNumber(m.day)}`;
 }
 
 /** Sort value of a date period. */
-export function groupSort(l: PivotDateLevel, m: PivotDateMember): number {
+export function getGroupSort(l: PivotDateLevel, m: PivotDateMember): number {
   return (
     m.year * 10000 +
     (l === 'quarter'
@@ -32,7 +32,7 @@ export function groupSort(l: PivotDateLevel, m: PivotDateMember): number {
 }
 
 /** Label of a date period: the key, or the formatted date when a format is set. */
-export function groupLabel(
+export function getGroupLabel(
   l: PivotDateLevel,
   m: PivotDateMember,
   key: string,

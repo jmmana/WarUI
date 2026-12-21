@@ -8,7 +8,7 @@ export interface Token {
 }
 
 /** Reads a number literal starting at `start`; returns the token and the next index. */
-function readNumber(src: string, start: number): [Token, number] {
+function parseNumberToken(src: string, start: number): [Token, number] {
   let i = start;
   while (i < src.length && /[0-9.eE]/.test(src.charAt(i))) {
     if (/[eE]/.test(src.charAt(i)) && /[+-]/.test(src.charAt(i + 1))) i += 1;
@@ -18,7 +18,7 @@ function readNumber(src: string, start: number): [Token, number] {
 }
 
 /** Reads a quoted string starting at the quote; returns the token and the next index. */
-function readString(src: string, start: number): [Token, number] {
+function parseStringToken(src: string, start: number): [Token, number] {
   const quote = src.charAt(start);
   let i = start + 1;
   let text = '';
@@ -37,7 +37,7 @@ function readString(src: string, start: number): [Token, number] {
 }
 
 /** Reads a [reference] starting at the bracket; returns the token and the next index. */
-function readReference(src: string, start: number): [Token, number] {
+function parseReferenceToken(src: string, start: number): [Token, number] {
   const close = src.indexOf(']', start);
   if (close < 0)
     throw new PivotExprError(
@@ -55,7 +55,7 @@ function readReference(src: string, start: number): [Token, number] {
 }
 
 /** Reads an operator or punctuation character; returns the token and the next index. */
-function readOperator(src: string, start: number): [Token, number] {
+function parseOperatorToken(src: string, start: number): [Token, number] {
   const c = src.charAt(start);
   const two = src.slice(start, start + 2);
   const op = ['<=', '>=', '<>', '!=', '==', '&&', '||'].includes(two) ? two : c;
@@ -70,7 +70,7 @@ function readOperator(src: string, start: number): [Token, number] {
 }
 
 /** Splits an expression into tokens. */
-export function tokenize(src: string): Token[] {
+export function parseTokens(src: string): Token[] {
   const out: Token[] = [];
   let i = 0;
   while (i < src.length) {
@@ -80,14 +80,14 @@ export function tokenize(src: string): Token[] {
       continue;
     }
     let token: Token;
-    if (/[0-9.]/.test(c)) [token, i] = readNumber(src, i);
-    else if (c === '"' || c === "'") [token, i] = readString(src, i);
-    else if (c === '[') [token, i] = readReference(src, i);
+    if (/[0-9.]/.test(c)) [token, i] = parseNumberToken(src, i);
+    else if (c === '"' || c === "'") [token, i] = parseStringToken(src, i);
+    else if (c === '[') [token, i] = parseReferenceToken(src, i);
     else if (/[A-Za-z_]/.test(c)) {
       const start = i;
       while (i < src.length && /[A-Za-z0-9_]/.test(src.charAt(i))) i += 1;
       token = { kind: 'id', text: src.slice(start, i), start, end: i };
-    } else [token, i] = readOperator(src, i);
+    } else [token, i] = parseOperatorToken(src, i);
     out.push(token);
   }
   out.push({ kind: 'eof', text: '', start: src.length, end: src.length });

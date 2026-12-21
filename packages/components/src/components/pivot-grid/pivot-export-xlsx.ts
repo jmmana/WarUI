@@ -1,18 +1,18 @@
 import type { WarPivotGridExportRow, WarPivotGridExportTable, WarPivotGridSheetRule, WarPivotGridXlsxBuild, WarPivotGridXlsxOptions } from './pivot-export-types.js';
-import { zip } from './pivot-export-zip.js';
+import { createZip } from './pivot-export-zip.js';
 import { Styles } from './pivot-export-xlsx-styles.js';
-import { placeSummaries } from './pivot-export-xlsx-summaries.js';
-import { buildBodyGrid, buildHeaderGrid, type BodyContext } from './pivot-export-xlsx-grid.js';
-import { buildConditionalFormats } from './pivot-export-xlsx-conditional.js';
-import { buildSheetXml } from './pivot-export-xlsx-sheet.js';
-import { workbookFiles, type ExtraSheet } from './pivot-export-xlsx-package.js';
+import { getPlacedSummaryRows } from './pivot-export-xlsx-summaries.js';
+import { updateBodyGrid, createHeaderGrid, type BodyContext } from './pivot-export-xlsx-grid.js';
+import { createConditionalFormats } from './pivot-export-xlsx-conditional.js';
+import { createSheetXml } from './pivot-export-xlsx-sheet.js';
+import { createWorkbookFiles, type ExtraSheet } from './pivot-export-xlsx-package.js';
 
 // ZIP (stored) and XLSX
 
 type SheetRows = readonly (readonly (string | number | null)[])[];
 
 /** Data, configuration and user sheets that follow the pivot sheet. */
-function extraSheets(
+function createExtraSheets(
   o: WarPivotGridXlsxOptions,
   extras: { config?: SheetRows; source?: SheetRows },
 ): ExtraSheet[] {
@@ -28,7 +28,7 @@ function extraSheets(
 }
 
 /** Builds an XLSX workbook of the table without dependencies. */
-export function buildXlsx(
+export function createXlsx(
   t: WarPivotGridExportTable,
   o: WarPivotGridXlsxOptions,
   extras: {
@@ -41,14 +41,14 @@ export function buildXlsx(
   const st = new Styles();
   const rows =
     (o.outline ?? false) && o.outlineSummaryPosition
-      ? placeSummaries(rowsIn, o.outlineSummaryPosition)
+      ? getPlacedSummaryRows(rowsIn, o.outlineSummaryPosition)
       : [...rowsIn];
   const hdr = st.id({
     bold: o.headerStyle?.bold ?? true,
     ...(o.headerStyle?.fill ? { fill: o.headerStyle.fill } : {}),
     halign: 'center',
   });
-  const { grid, merges } = buildHeaderGrid(t, o, hdr);
+  const { grid, merges } = createHeaderGrid(t, o, hdr);
   const ctx: BodyContext = {
     t,
     o,
@@ -57,19 +57,19 @@ export function buildXlsx(
     hdrRows: t.headers.length,
     formulaCount: 0,
   };
-  buildBodyGrid(ctx, grid);
+  updateBodyGrid(ctx, grid);
   const nCols = t.labelCols + (t.headers[0]?.length ?? t.labelCols) - t.labelCols;
-  const { cf, native, flattened } = buildConditionalFormats(
+  const { cf, native, flattened } = createConditionalFormats(
     t,
     o,
     extras.rules ?? [],
     rows,
     nCols,
   );
-  const { sheetXml, freeze } = buildSheetXml(t, o, grid, rows, merges, cf);
-  const extra = extraSheets(o, extras);
+  const { sheetXml, freeze } = createSheetXml(t, o, grid, rows, merges, cf);
+  const extra = createExtraSheets(o, extras);
   return {
-    bytes: zip(workbookFiles(sheetXml, st.xml(), o.sheetName, extra)),
+    bytes: createZip(createWorkbookFiles(sheetXml, st.xml(), o.sheetName, extra)),
     sheetXml,
     merges,
     freeze,

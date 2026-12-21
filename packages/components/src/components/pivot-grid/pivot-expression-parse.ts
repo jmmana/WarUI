@@ -1,6 +1,6 @@
 import type { PivotExprLimits, PivotExprNode, PivotExprRange } from './pivot-expression-types.js';
 import { DEFAULT_LIMITS, PivotExprError } from './pivot-expression-types.js';
-import { type Token, tokenize } from './pivot-expression-tokenize.js';
+import { type Token, parseTokens } from './pivot-expression-tokenize.js';
 
 /** Binary operators: higher binds tighter. `^` is right associative. */
 const PRECEDENCE: Record<string, number> = {
@@ -24,7 +24,7 @@ const PRECEDENCE: Record<string, number> = {
   '^': 8,
 };
 
-const span = (a: PivotExprRange, b: PivotExprRange) => ({
+const getRangeSpan = (a: PivotExprRange, b: PivotExprRange) => ({
   start: a.start,
   end: b.end,
 });
@@ -70,7 +70,7 @@ class ExprParser {
         op,
         left,
         right,
-        range: span(left.range, right.range),
+        range: getRangeSpan(left.range, right.range),
       };
     }
   }
@@ -84,12 +84,12 @@ class ExprParser {
     ) {
       this.next();
       const arg = this.parse(7, depth + 1);
-      return { type: 'unary', op: t.text, arg, range: span(t, arg.range) };
+      return { type: 'unary', op: t.text, arg, range: getRangeSpan(t, arg.range) };
     }
     if (t.kind === 'id' && t.text.toLowerCase() === 'not') {
       this.next();
       const arg = this.parse(3, depth + 1);
-      return { type: 'unary', op: 'not', arg, range: span(t, arg.range) };
+      return { type: 'unary', op: 'not', arg, range: getRangeSpan(t, arg.range) };
     }
     return this.primary(depth);
   }
@@ -171,7 +171,7 @@ export function parseExpression(
       `Expression longer than ${lim.maxLength} characters`,
       { start: 0, end: src.length },
     );
-  const parser = new ExprParser(tokenize(src), lim.maxDepth);
+  const parser = new ExprParser(parseTokens(src), lim.maxDepth);
   const root = parser.parse(1, 0);
   const rest = parser.peek();
   if (rest.kind !== 'eof')

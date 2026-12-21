@@ -1,6 +1,6 @@
 import type { Axis, Member, LiveNode } from './pivot-engine-nodes.js';
 import type { WarPivotGridHierarchy, WarPivotGridRecord } from './pivot-schema.js';
-import { pivotText, pivotValueKey } from './pivot-aggregators.js';
+import { formatCellText, getValueKey } from './pivot-aggregators.js';
 import { PivotEngineValuesBase } from './pivot-engine-base-values.js';
 
 
@@ -97,14 +97,14 @@ export class PivotEngineAxesBase extends PivotEngineValuesBase {
     const chain: number[] = [i];
     const seen = new Set<number>([i]);
     let cur = i;
-    let drop = false;
+    let shouldDrop = false;
     for (;;) {
       const pk = this.records[cur]?.[h.parentKey as string];
       if (pk === null || pk === undefined || pk === '') break;
-      const next = byKey.get(pivotText(pk));
+      const next = byKey.get(formatCellText(pk));
       if (next === undefined) {
         const policy = h.orphanPolicy ?? 'root';
-        if (policy !== 'root') drop = true;
+        if (policy !== 'root') shouldDrop = true;
         if (policy === 'error')
           this.diagnostics.push({
             code: 'orphan',
@@ -127,7 +127,7 @@ export class PivotEngineAxesBase extends PivotEngineValuesBase {
       chain.unshift(next);
       cur = next;
     }
-    return { chain, drop };
+    return { chain, drop: shouldDrop };
   }
 
 
@@ -200,16 +200,16 @@ export class PivotEngineAxesBase extends PivotEngineValuesBase {
       sets = Object.entries(filters).map(([field, f]) => ({
         field,
         inc: f.include
-          ? new Set(f.include.map((x) => pivotValueKey(x ?? null)))
+          ? new Set(f.include.map((x) => getValueKey(x ?? null)))
           : undefined,
         exc: f.exclude
-          ? new Set(f.exclude.map((x) => pivotValueKey(x ?? null)))
+          ? new Set(f.exclude.map((x) => getValueKey(x ?? null)))
           : undefined,
       }));
       this.filterSets.set(filters, sets);
     }
     for (const f of sets) {
-      const k = pivotValueKey(this.norm[i]?.[f.field] ?? null);
+      const k = getValueKey(this.norm[i]?.[f.field] ?? null);
       if (f.inc && !f.inc.has(k)) return false;
       if (f.exc?.has(k)) return false;
     }

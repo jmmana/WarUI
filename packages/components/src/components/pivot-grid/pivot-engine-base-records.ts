@@ -1,5 +1,5 @@
 import { type WarPivotGridRecord, parseNumeric, parseDate } from './pivot-schema.js';
-import { pivotText } from './pivot-aggregators.js';
+import { formatCellText } from './pivot-aggregators.js';
 import { PivotEngineStateBase } from './pivot-engine-base-state.js';
 
 
@@ -56,7 +56,7 @@ export class PivotEngineRecordsBase extends PivotEngineStateBase {
       }
       case 'boolean': {
         if (typeof v === 'boolean') return v;
-        const s = pivotText(v).toLowerCase();
+        const s = formatCellText(v).toLowerCase();
         if (s !== 'true' && s !== 'false')
           return this.invalid(name, v, policy, index);
         this.q(name).coerced += 1;

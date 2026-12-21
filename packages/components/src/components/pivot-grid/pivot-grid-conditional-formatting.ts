@@ -1,4 +1,4 @@
-import { pivotCellKey, pivotPathKey } from './pivot-engine.js';
+import { getCellKey, getMemberPathKey } from './pivot-engine.js';
 import type { WarPivotGridResult } from './pivot-engine.js';
 import { FORMAT_STATE_VERSION, migrateFormatState, stripFunctions, validateFormatState } from './pivot-format-state.js';
 import type { WarPivotGridFormatState, WarPivotGridFormatStateResult } from './pivot-format-state.js';
@@ -27,7 +27,7 @@ export function computeEffects(host: PivotGridHost, rows: readonly RowItem[], co
     if (!r.line.values) continue;
     for (const c of cols) {
       const vi = host.valuesPlacement === 'rows' ? r.vi : c.vi;
-      const key = pivotCellKey(r.node.path, c.node.path);
+      const key = getCellKey(r.node.path, c.node.path);
       const v = result.cells[key]?.[vi];
       const kind: WarPivotGridCellKind =
         r.kind === 'grand' || (hasCols && c.kind === 'grand')
@@ -36,13 +36,13 @@ export function computeEffects(host: PivotGridHost, rows: readonly RowItem[], co
             ? 'subtotal'
             : 'value';
       cells.push({
-        key: `${pivotPathKey(r.node.path)}\u0001${host.colKey(c)}\u0001${vi}`,
+        key: `${getMemberPathKey(r.node.path)}\u0001${host.colKey(c)}\u0001${vi}`,
         rawValue: v,
         field: host.values[vi]?.id ?? host.values[vi]?.field ?? '',
         cellKind: kind,
         rowPath: r.node.path,
         columnPath: c.node.path,
-        rowKey: pivotPathKey(r.node.path),
+        rowKey: getMemberPathKey(r.node.path),
         columnKey: host.colKey(c),
         level: r.node.path.length - 1,
       });

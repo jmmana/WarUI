@@ -2,7 +2,7 @@ import type { PivotGridHost } from './pivot-grid-host.js';
 import type { WarPivotGridSetStateOptions, WarPivotGridSetStateResult } from './pivot-grid-state-types.js';
 import { WarPivotGridStateError, clone } from './pivot-state.js';
 import type { WarPivotGridStateDiagnostic } from './pivot-state.js';
-import { openStateEnvelope, preparePayload, readRawState } from './pivot-grid-state-intake.js';
+import { openStateEnvelope, parseStatePayload, parseRawState } from './pivot-grid-state-intake.js';
 import type { StateRejection } from './pivot-grid-state-intake.js';
 import { applyStateSlices } from './pivot-grid-state-slices.js';
 
@@ -19,11 +19,11 @@ export function setState(host: PivotGridHost, input: unknown, options: WarPivotG
     host.emit('state-rejected', { code, message, diagnostics });
     return { ok: false, code, applied: [], diagnostics } as WarPivotGridSetStateResult;
   };
-  const read = readRawState(input, sec, diagnostics);
+  const read = parseRawState(input, sec, diagnostics);
   if ('code' in read) return reject(read);
   const opened = openStateEnvelope(host, read.raw);
   if ('code' in opened) return reject(opened);
-  const prepared = preparePayload(host, opened.body, options, sec, diagnostics);
+  const prepared = parseStatePayload(host, opened.body, options, sec, diagnostics);
   if ('code' in prepared) return reject(prepared);
   const { payload } = prepared;
   const current = host.getStatePayload();

@@ -11,7 +11,7 @@ export const DENSITY_TARGET_PX: Record<
 
 
 /** SC 2.5.8: 24x24, or a smaller target whose 24px circle has no neighbour overlap. */
-export function targetSizeOk(
+export function isTargetSizeOk(
   w: number,
   h: number,
   spacingToNeighbour: number,
@@ -22,7 +22,8 @@ export function targetSizeOk(
 }
 
 
-export function reducedMotion(
+/** Tells whether the user prefers reduced motion. */
+export function isReducedMotion(
   animations: 'auto' | 'on' | 'off' | undefined,
   prefersReduced: boolean,
 ): boolean {

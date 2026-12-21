@@ -1,4 +1,4 @@
-import { pivotText } from './pivot-aggregators.js';
+import { formatCellText } from './pivot-aggregators.js';
 import { formatFull, formatNumber, matchingOverride } from './pivot-format.js';
 import type { WarPivotGridCellContext, WarPivotGridCellKind, WarPivotGridNumberFormat } from './pivot-format.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
@@ -101,7 +101,7 @@ export function handleFmt(host: PivotGridHost, v: unknown, vi = 0, kind: WarPivo
     return formatNumeric(host, v, vi, kind, ctx);
   }
   if (v instanceof Date) return v.toISOString().slice(0, 10);
-  return pivotText(v);
+  return formatCellText(v);
 }
 
 /** Executes sheetFormat for WarPivotGrid. */

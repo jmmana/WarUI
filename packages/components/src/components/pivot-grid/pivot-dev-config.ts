@@ -1,4 +1,4 @@
-import { k } from './pivot-dev-diagnostics.js';
+
 
 export interface WarPivotGridConfigIssue {
   path: string;
@@ -7,7 +7,7 @@ export interface WarPivotGridConfigIssue {
 
 
 /** Typed identity helper: the config is checked against the data fields. */
-export function definePivotConfig<
+export function createPivotConfig<
   const C extends {
     rows?: readonly string[];
     columns?: readonly string[];
@@ -19,7 +19,7 @@ export function definePivotConfig<
 
 
 /** Validates a config against known field names; returns every issue. */
-export function validatePivotConfig(
+export function getPivotConfigIssues(
   config: {
     rows?: readonly string[];
     columns?: readonly string[];
@@ -50,7 +50,7 @@ export function validatePivotConfig(
 
 
 /** Infers the field names and primitive types of a record set. */
-export function inferFieldTypes(
+export function getFieldTypes(
   data: readonly Record<string, unknown>[],
 ): Record<string, 'number' | 'string' | 'boolean' | 'date' | 'mixed'> {
   const out: Record<

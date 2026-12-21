@@ -1,6 +1,6 @@
 import { type WarPivotGridArea, PIVOT_AREAS } from './pivot-layout.js';
 import type { GrabState } from './pivot-layout-aliases.js';
-import { reorderKey, reorderIndex } from './pivot-a11.js';
+import { getReorderKey, getReorderIndex } from './pivot-a11.js';
 import { PivotLayoutMoveBase } from './pivot-layout-ui-base-move.js';
 
 /** Holds the chip keyboard handling and the move menu actions of the field list controller. */
@@ -121,7 +121,7 @@ export abstract class PivotLayoutKeyboardBase extends PivotLayoutMoveBase {
 
   /** Alt+Arrow (or the configured modifier) moves a chip one place in its area. */
   protected reorderByKey(event: KeyboardEvent, id: string): boolean {
-    const dir = reorderKey(
+    const dir = getReorderKey(
       event.key,
       this.host.a11y?.reorderModifier ?? 'Alt',
       event,
@@ -131,7 +131,7 @@ export abstract class PivotLayoutKeyboardBase extends PivotLayoutMoveBase {
     if (!dir || !info?.area) return false;
     event.preventDefault();
     const size = this.model.areaIds(info.area).length;
-    const to = reorderIndex(info.areaIndex, size, dir);
+    const to = getReorderIndex(info.areaIndex, size, dir);
     if (to.disabled) return true;
     this.moveWithEvents(id, info.area, to.index, 'keyboard');
     this.announce(`${this.chipLabel(id)} moved, ${to.index + 1} of ${size}`);

@@ -1,9 +1,9 @@
 import type { WarPivotGridAggregator } from './pivot-aggregators.js';
-import { compileCalculatedFields } from './pivot-calc.js';
+import { createCalculatedFields } from './pivot-calc.js';
 import type { WarPivotGridCalculatedField, WarPivotGridExpressionDiagnostic, WarPivotGridExpressionFunction, WarPivotGridExpressionFunctionSignature } from './pivot-calc.js';
 import { PivotEngine } from './pivot-engine.js';
 import type { WarPivotGridCalculatedItem } from './pivot-engine.js';
-import { validateExpression as validatePivotExpression } from './pivot-expression.js';
+import { getExpressionValidation as validatePivotExpression } from './pivot-expression.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
 import type { WarPivotGridExpressionValidation } from './pivot-grid-render-types.js';
 
@@ -18,7 +18,7 @@ export function handleCompiledCalc(host: PivotGridHost) {
   const known = host.engine
     ? new Set(Object.keys(host.engine.getInferredSchema()))
     : undefined;
-  const out = compileCalculatedFields(host.calculatedFields, {
+  const out = createCalculatedFields(host.calculatedFields, {
     ...(known ? { known } : {}),
     ...(host.expressionLimits ? { limits: host.expressionLimits } : {}),
     functions: Object.fromEntries(

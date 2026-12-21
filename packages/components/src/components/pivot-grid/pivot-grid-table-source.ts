@@ -1,5 +1,5 @@
-import { pivotText } from './pivot-aggregators.js';
-import { argb } from './pivot-export.js';
+import { formatCellText } from './pivot-aggregators.js';
+import { formatArgb } from './pivot-export.js';
 import type { WarPivotGridExportRow, WarPivotGridExportTable, WarPivotGridRowKind } from './pivot-export.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
 import type { WarPivotGridExportOptions } from './pivot-grid-render-types.js';
@@ -58,7 +58,7 @@ function readRowFills(tr: Element, count: number): (string | undefined)[] {
   return Array.from({ length: count }, (_c, i) => {
     const bg = (tds[i] as HTMLElement | undefined)?.style.getPropertyValue('background-color');
     const rgb = bg ? parseColor(bg) : undefined;
-    return rgb ? argb(rgb[0], rgb[1], rgb[2]) : undefined;
+    return rgb ? formatArgb(rgb[0], rgb[1], rgb[2]) : undefined;
   });
 }
 
@@ -80,7 +80,7 @@ function readExportRow(host: PivotGridHost, tr: Element, li: number, labelCols: 
         ? null
         : typeof c.raw === 'number'
           ? c.raw
-          : pivotText(c.raw),
+          : formatCellText(c.raw),
     ),
     formatted: line.map((c) => c.text),
     kind,

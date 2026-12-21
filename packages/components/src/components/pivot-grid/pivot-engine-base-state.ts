@@ -1,6 +1,6 @@
 import type { PivotDiagnostic, WarPivotGridRecord, PivotInferredField, WarPivotGridField, PivotFieldQuality } from './pivot-schema.js';
 import type { Handler, Cell, Placement, Member, ValueDef, Axis, LiveNode } from './pivot-engine-nodes.js';
-import { now } from './pivot-engine-keys.js';
+import { getNow } from './pivot-engine-keys.js';
 import { PivotAggregatorRegistry, type WarPivotGridAggregator } from './pivot-aggregators.js';
 import type { PivotEngineConfig, WarPivotGridLayout, WarPivotGridResult } from './pivot-engine-types.js';
 import type { PivotExprFunction, PivotExprFunctionSignature, PivotExprLimits } from './pivot-expression.js';
@@ -260,7 +260,7 @@ export class PivotEngineStateBase {
 
   protected stage(name: string, since: number): void {
     if (this.cfg.instrumentation?.enabled)
-      this.perf.stages[name] = (this.perf.stages[name] ?? 0) + (now() - since);
+      this.perf.stages[name] = (this.perf.stages[name] ?? 0) + (getNow() - since);
   }
 
   protected makeRoot(): LiveNode {

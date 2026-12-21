@@ -1,4 +1,4 @@
-import { now } from './pivot-engine-keys.js';
+import { getNow } from './pivot-engine-keys.js';
 import { type WarPivotGridResult, PIVOT_RESULT_VERSION, type PivotAxisNode } from './pivot-engine-types.js';
 import type { Cell, ValueDef, LiveNode } from './pivot-engine-nodes.js';
 import type { WarPivotGridAggregator, PivotAggregatorOptions } from './pivot-aggregators.js';
@@ -15,7 +15,7 @@ export class PivotEngineComputeBase extends PivotEngineCellsBase {
   compute(): WarPivotGridResult {
     this.live();
     if (this.snapshot) return this.snapshot;
-    const t = now();
+    const t = getNow();
     const defs = this.valueDefs();
     const diagnostics: string[] = [...this.layoutDiag];
     const errors: NonNullable<WarPivotGridResult['errors']> = {};
@@ -37,7 +37,7 @@ export class PivotEngineComputeBase extends PivotEngineCellsBase {
       );
     const { eff, blank } = this.effectiveValues(defs, raw);
     this.stage('snapshot', t);
-    const t2 = now();
+    const t2 = getNow();
     const rowTree = this.plainTree(this.rowRoot, this.layout.rows);
     const colTree = this.plainTree(this.colRoot, this.layout.columns);
     for (const item of this.layout.calculatedItems ?? [])
@@ -135,7 +135,7 @@ export class PivotEngineComputeBase extends PivotEngineCellsBase {
     ) as WarPivotGridAggregator;
     const o: PivotAggregatorOptions = { ignoreNulls: true };
     let st = agg.init(o);
-    let any = false;
+    let hasAny = false;
     for (const [r, cn] of kids) {
       const ck = `${r.pk}\u0001${cn.pk}`;
       const cc = this.cells.get(ck);
@@ -143,9 +143,9 @@ export class PivotEngineComputeBase extends PivotEngineCellsBase {
       const v = effective(cc, ck, vi);
       if (v === null || v === undefined) continue;
       st = agg.add(st, v, o);
-      any = true;
+      hasAny = true;
     }
-    return any ? agg.result(st, o) : null;
+    return hasAny ? agg.result(st, o) : null;
   }
 
 

@@ -1,6 +1,6 @@
 import { html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
-import { pivotPathKey } from './pivot-engine.js';
+import { getMemberPathKey } from './pivot-engine.js';
 import type { PivotAxisNode } from './pivot-engine.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
 import type { WarPivotGridInteractionState, WarPivotGridMemberAxis } from './pivot-grid-state-types.js';
@@ -110,7 +110,7 @@ function handleContextPointer(host: PivotGridHost, t: PointerTarget, e: MouseEve
 }
 
 /** Selects the clicked cell or header member and closes the context menu. */
-function selectFromClick(host: PivotGridHost, t: PointerTarget, e: MouseEvent, isHeader: boolean): void {
+function handleClickSelection(host: PivotGridHost, t: PointerTarget, e: MouseEvent, isHeader: boolean): void {
   if (
     t.row !== undefined &&
     t.col !== undefined &&
@@ -164,7 +164,7 @@ export function handlePointer(host: PivotGridHost, e: MouseEvent, kind: 'click' 
     handleContextPointer(host, t, e, go);
     return;
   }
-  if (kind === 'click') selectFromClick(host, t, e, header);
+  if (kind === 'click') handleClickSelection(host, t, e, header);
   applyDrillTrigger(host, t, kind, go, header);
 }
 
@@ -193,7 +193,7 @@ export function getInteractionState(host: PivotGridHost): WarPivotGridInteractio
     const out: (readonly string[])[] = [];
     const walk = (n: PivotAxisNode) => {
       for (const c of n.children) {
-        const o = host.overrides[axis].get(pivotPathKey(c.path));
+        const o = host.overrides[axis].get(getMemberPathKey(c.path));
         if (o === open) out.push(c.path);
         walk(c);
       }
@@ -227,7 +227,7 @@ export function setInteractionState(host: PivotGridHost, state: unknown): { ok: 
   ) => {
     for (const p of paths ?? []) {
       if (host.memberHandle(axis, p))
-        host.overrides[axis].set(pivotPathKey(p), open);
+        host.overrides[axis].set(getMemberPathKey(p), open);
       else ignored.push(p);
     }
   };
