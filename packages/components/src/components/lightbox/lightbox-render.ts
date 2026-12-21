@@ -14,12 +14,12 @@ function renderCaption(host: LightboxHost): unknown {
   const item = host.current;
   if (!item?.caption || host.captionPosition === 'hidden') return nothing;
   return html`<div
-    class="caption"
-    part="caption"
-    data-position=${host.captionPosition}
-  >
-    ${host.bidi === 'off' ? item.caption : html`<bdi>${item.caption}</bdi>`}
-  </div>`;
+class="caption"
+part="caption"
+data-position=${host.captionPosition}
+>
+${host.bidi === 'off' ? item.caption : html`<bdi>${item.caption}</bdi>`}
+</div>`;
 }
 
 /** Closes on backdrop clicks and dismisses the context menu on other clicks. */
@@ -44,10 +44,10 @@ function handleDialogCancel(host: LightboxHost, event: Event) {
 function renderNonceStyle(host: LightboxHost): unknown {
   return host.nonce
     ? html`<style nonce=${host.nonce}>
-        :host {
-          --war-lightbox-nonce: 1;
-        }
-      </style>`
+:host {
+--war-lightbox-nonce: 1;
+}
+</style>`
     : nothing;
 }
 
@@ -60,23 +60,23 @@ function renderFrame(host: LightboxHost, label: string): unknown {
       : nothing;
   const caption = renderCaption(host);
   return html`
-    <div class="frame">
-      ${host.renderFeature('minimap', 'ambient')} ${renderBar(host, label)}
-      <div class="main">
-        ${side && host.thumbPosition === 'start' ? thumbs : nothing}
-        ${renderStageArea(host)}
-        ${side && host.thumbPosition === 'end' ? thumbs : nothing}
-        ${host.renderFeature('infoPanel')}
-      </div>
-      ${renderFoot(host, caption, thumbs, side)}
-      ${host.renderFeature('overlays', 'panels')}
-      ${
+<div class="frame">
+${host.renderFeature('minimap', 'ambient')} ${renderBar(host, label)}
+<div class="main">
+${side && host.thumbPosition === 'start' ? thumbs : nothing}
+${renderStageArea(host)}
+${side && host.thumbPosition === 'end' ? thumbs : nothing}
+${host.renderFeature('infoPanel')}
+</div>
+${renderFoot(host, caption, thumbs, side)}
+${host.renderFeature('overlays', 'panels')}
+${
         host.popup
           ? html`<div class="popup" role="status">${host.popup}</div>`
           : nothing
       }
-    </div>
-  `;
+</div>
+`;
 }
 
 /** Executes render for WarLightbox. */
@@ -87,28 +87,28 @@ export function render(host: LightboxHost): TemplateResult {
       .matches ?? false;
   const style = buildDialogStyle(host);
   return html`<dialog
-    part="dialog"
-    aria-label=${host.getAttribute('aria-label') ?? label}
-    aria-describedby="description"
-    data-testid=${host.testid ?? nothing}
-    data-theme=${resolveTheme(host, host.theme, prefersDark)}
-    data-mode=${host.mode}
-    data-transition=${host.zoomFromThumb ? 'zoom' : host.transition}
-    data-size=${host.size}
-    data-density=${host.density}
-    data-touch=${host.touchTargets}
-    data-motion=${host.motion}
-    data-forced=${host.forcedColors}
-    data-state=${host.view.zoom > 1 ? 'zoomed' : 'fit'}
-    data-tier=${host.narrow && host.responsive ? 'compact' : 'full'}
-    ?data-expanded=${host.expanded}
-    ?data-autohide=${host.autoHide}
-    ?data-printing=${host.printing}
-    style=${style}
-    @cancel=${(e: Event) => handleDialogCancel(host, e)}
-    @keydown=${(e: KeyboardEvent) => host.onKeyDown(e)}
-    @click=${(e: MouseEvent) => handleDialogClick(host, e)}
-  >
-    ${renderNonceStyle(host)} ${renderFrame(host, label)}
-  </dialog>`;
+part="dialog"
+aria-label=${host.getAttribute('aria-label') ?? label}
+aria-describedby="description"
+data-testid=${host.testid ?? nothing}
+data-theme=${resolveTheme(host, host.theme, prefersDark)}
+data-mode=${host.mode}
+data-transition=${host.zoomFromThumb ? 'zoom' : host.transition}
+data-size=${host.size}
+data-density=${host.density}
+data-touch=${host.touchTargets}
+data-motion=${host.motion}
+data-forced=${host.forcedColors}
+data-state=${host.view.zoom > 1 ? 'zoomed' : 'fit'}
+data-tier=${host.narrow && host.responsive ? 'compact' : 'full'}
+?data-expanded=${host.expanded}
+?data-autohide=${host.autoHide}
+?data-printing=${host.printing}
+style=${style}
+@cancel=${(e: Event) => handleDialogCancel(host, e)}
+@keydown=${(e: KeyboardEvent) => host.onKeyDown(e)}
+@click=${(e: MouseEvent) => handleDialogClick(host, e)}
+>
+${renderNonceStyle(host)} ${renderFrame(host, label)}
+</dialog>`;
 }

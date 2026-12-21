@@ -135,6 +135,51 @@ export function localizedNumber(
   }
 }
 
+type MessageDefinition = Exclude<
+  NonNullable<WarEmptyStateMessages[WarEmptyStateMessageKey]>,
+  string
+>;
+
+/** Picks the plural or select variant of a message definition, or undefined when none applies. */
+function pickVariant(
+  input: MessageDefinition | string | undefined,
+  values: Values,
+  locale: string,
+): string | undefined {
+  if (
+    !input ||
+    typeof input !== 'object' ||
+    !input.variants ||
+    typeof input.variants.other !== 'string'
+  )
+    return undefined;
+  const value = values[input.argument];
+  const name =
+    input.type === 'plural' && typeof value === 'number'
+      ? new Intl.PluralRules(locale).select(value)
+      : input.type === 'select' && typeof value === 'string'
+        ? value
+        : 'other';
+  const exact =
+    typeof value === 'number' ? input.variants[`=${value}`] : undefined;
+  const variant =
+    exact ??
+    (Object.hasOwn(input.variants, name)
+      ? input.variants[name]
+      : input.variants.other);
+  return typeof variant === 'string' ? variant : undefined;
+}
+
+/** Wraps a template in brackets and doubles its vowels to expose untranslated text. */
+function pseudoLocalize(template: string): string {
+  return `［${template
+    .split(/(\{[\w-]+\})/)
+    .map((part, index) =>
+      index % 2 ? part : part.replace(/[aeiou]/gi, (char) => `${char}${char}`),
+    )
+    .join('')}］`;
+}
+
 export function emptyStateMessage(
   key: WarEmptyStateMessageKey,
   locale: string,
@@ -151,38 +196,9 @@ export function emptyStateMessage(
     catalog && Object.hasOwn(catalog, key) ? catalog[key] : undefined;
   const fallback = translation ?? english[key];
   let template = typeof input === 'string' ? input : fallback;
-  if (
-    input &&
-    typeof input === 'object' &&
-    input.variants &&
-    typeof input.variants.other === 'string'
-  ) {
-    const value = values[input.argument];
-    const name =
-      input.type === 'plural' && typeof value === 'number'
-        ? new Intl.PluralRules(locale).select(value)
-        : input.type === 'select' && typeof value === 'string'
-          ? value
-          : 'other';
-    const exact =
-      typeof value === 'number' ? input.variants[`=${value}`] : undefined;
-    const variant =
-      exact ??
-      (Object.hasOwn(input.variants, name)
-        ? input.variants[name]
-        : input.variants.other);
-    if (typeof variant === 'string') template = variant;
-  }
-  if (pseudo) {
-    template = `［${template
-      .split(/(\{[\w-]+\})/)
-      .map((part, index) =>
-        index % 2
-          ? part
-          : part.replace(/[aeiou]/gi, (char) => `${char}${char}`),
-      )
-      .join('')}］`;
-  }
+  const variant = pickVariant(input, values, locale);
+  if (variant !== undefined) template = variant;
+  if (pseudo) template = pseudoLocalize(template);
   return template.replace(
     /\{([\w-]+)\}|#/g,
     (match, name: string | undefined) => {

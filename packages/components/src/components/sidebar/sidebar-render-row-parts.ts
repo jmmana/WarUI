@@ -7,21 +7,21 @@ import type { SidebarHost } from './sidebar-host.js';
 export function renderRowMenu(host: SidebarHost, item: WarSidebarItem, actions: NonNullable<WarSidebarItem['actions']>) {
   return host.ui.menuFor === item.id
         ? html`<div class="menu" role="group">
-            ${actions.map(
+${actions.map(
               (action) =>
                 html`<button
-                  class="tool"
-                  type="button"
-                  @click=${() => {
+class="tool"
+type="button"
+@click=${() => {
                     host.put('menuFor', '');
                     host.change('action', item.id, { action: action.id });
                     host.focus({ id: item.id });
                   }}
-                >
-                  ${action.label}
-                </button>`,
+>
+${action.label}
+</button>`,
             )}
-          </div>`
+</div>`
         : nothing;
 }
 
@@ -29,18 +29,18 @@ export function renderRowMenu(host: SidebarHost, item: WarSidebarItem, actions: 
 export function renderRowError(host: SidebarHost, item: WarSidebarItem) {
   return item.error || host.failed.has(item.id)
         ? html`<div class="state extra" role="alert">
-            ${item.error ?? ''}
-            <button
-              class="tool"
-              type="button"
-              @click=${() => {
+${item.error ?? ''}
+<button
+class="tool"
+type="button"
+@click=${() => {
                 host.change('retry', item.id);
                 if (host.failed.has(item.id)) void host.loadInto(item);
               }}
-            >
-              ${host.text('sidebarRetry')}
-            </button>
-          </div>`
+>
+${host.text('sidebarRetry')}
+</button>
+</div>`
         : nothing;
 }
 
@@ -50,7 +50,7 @@ export function renderRowChildren(host: SidebarHost, row: Row, nested: unknown) 
   const real = item.children?.filter((child) => !child.type) ?? [];
   return nested
         ? html`<ul>
-            ${(item.children ?? []).map((child) =>
+${(item.children ?? []).map((child) =>
               host.renderRow(
                 {
                   item: child,
@@ -62,6 +62,6 @@ export function renderRowChildren(host: SidebarHost, row: Row, nested: unknown) 
                 false,
               ),
             )}
-          </ul>`
+</ul>`
         : nothing;
 }

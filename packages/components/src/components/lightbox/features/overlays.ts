@@ -144,26 +144,26 @@ function renderIndicator(host: WarLightbox, self: Self) {
   if (host.indicator === 'none' || !total) return nothing;
   if (host.indicator === 'bar')
     return html`<progress
-      max=${total}
-      .value=${host.index + 1}
-      aria-label=${self.counterText}
-    ></progress>`;
+max=${total}
+.value=${host.index + 1}
+aria-label=${self.counterText}
+></progress>`;
   if (host.indicator === 'dots') {
     const start = Math.max(0, Math.min(host.index - 4, total - 9));
     return html`<span>
-      ${self.slides
+${self.slides
         .slice(start, start + 9)
         .map(
           (_, i) =>
             html`<button
-              type="button"
-              class="dot"
-              aria-label=${self.name(start + i)}
-              aria-current=${String(start + i === host.index)}
-              @click=${() => self.goTo(start + i, 'button')}
-            ></button>`,
+type="button"
+class="dot"
+aria-label=${self.name(start + i)}
+aria-current=${String(start + i === host.index)}
+@click=${() => self.goTo(start + i, 'button')}
+></button>`,
         )}
-    </span>`;
+</span>`;
   }
   return html`<span class="counter" part="counter">${self.counterText}</span>`;
 }
@@ -173,7 +173,7 @@ function renderPrintSheet(host: WarLightbox, self: Self) {
   const item = self.current;
   return self.printing
     ? html`<div class="sheet" aria-hidden="true">
-          ${(host.printLayout === 'sheet'
+${(host.printLayout === 'sheet'
             ? self.slides
             : item
               ? [item]
@@ -181,21 +181,21 @@ function renderPrintSheet(host: WarLightbox, self: Self) {
           ).map(
             (entry) =>
               html`<figure>
-                <img src=${self.thumb(entry)} alt="" />
-                <figcaption>${entry.title ?? entry.alt}</figcaption>
-              </figure>`,
+<img src=${self.thumb(entry)} alt="" />
+<figcaption>${entry.title ?? entry.alt}</figcaption>
+</figure>`,
           )}
-        </div>
-        <button
-          type="button"
-          class="sheet-close"
-          @click=${() => {
+</div>
+<button
+type="button"
+class="sheet-close"
+@click=${() => {
             self.printing = false;
             self.requestUpdate();
           }}
-        >
-          ${self.text('lightboxClose')} ⎙
-        </button>`
+>
+${self.text('lightboxClose')} ⎙
+</button>`
     : nothing;
 }
 
@@ -205,22 +205,22 @@ function renderPanels(host: WarLightbox, self: Self) {
   return html`${
     self.panel === 'help'
       ? html`<div class="help" role="note">
-          <strong>${self.text('lightboxHelp')}</strong>
-          <span>${self.text('lightboxKeys')}</span>
-          ${Object.entries(host.keymap ?? {}).map(
+<strong>${self.text('lightboxHelp')}</strong>
+<span>${self.text('lightboxKeys')}</span>
+${Object.entries(host.keymap ?? {}).map(
             ([key, action]) => html`<span>${key}: ${action}</span>`,
           )}
-        </div>`
+</div>`
       : nothing
   }${
     self.panel === 'menu'
       ? html`<div class="menu" role="menu">
-          ${(host.contextMenuItems ?? []).map(
+${(host.contextMenuItems ?? []).map(
             (entry) =>
               html`<button
-                type="button"
-                role="menuitem"
-                @click=${() => {
+type="button"
+role="menuitem"
+@click=${() => {
                   self.send('action', {
                     id: entry.id,
                     index: host.index,
@@ -229,11 +229,11 @@ function renderPanels(host: WarLightbox, self: Self) {
                   self.panel = null;
                   self.requestUpdate();
                 }}
-              >
-                ${entry.label}
-              </button>`,
+>
+${entry.label}
+</button>`,
           )}
-        </div>`
+</div>`
       : nothing
   }${renderPrintSheet(host, self)}`;
 }

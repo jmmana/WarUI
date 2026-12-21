@@ -42,14 +42,14 @@ export function render(host: WarLightbox) {
       new Intl.Collator(self.language).compare(a, b),
     );
   return html`<dl class="panel" part="info">
-    ${fields.map((field) => {
+${fields.map((field) => {
       let value = item[field];
       if (field === 'date' && typeof value === 'string')
         value = new Date(value);
       return value === undefined
         ? nothing
         : html`<dt>${field}</dt>
-            <dd><bdi>${self.format(value)}</bdi></dd>`;
+<dd><bdi>${self.format(value)}</bdi></dd>`;
     })}
-  </dl>`;
+</dl>`;
 }

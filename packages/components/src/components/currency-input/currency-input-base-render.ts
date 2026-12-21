@@ -15,15 +15,15 @@ export abstract class CurrencyInputBaseRender extends CurrencyInputBaseDisplay {
       host.calculator ||
       host.asOf !== undefined
         ? html`<div class="money">
-            ${this.renderCurrencySelect()}${this.renderSignToggle()}
-            ${this.renderFeature('calculator')}
-            ${
+${this.renderCurrencySelect()}${this.renderSignToggle()}
+${this.renderFeature('calculator')}
+${
               host.asOf !== undefined
                 ? html`<span part="as-of" id="as-of">${this.asOfText()}</span>`
                 : nothing
             }
-            ${this.renderPresets(presets)}
-          </div>`
+${this.renderPresets(presets)}
+</div>`
         : nothing
     }`;
   }
@@ -33,22 +33,22 @@ export abstract class CurrencyInputBaseRender extends CurrencyInputBaseDisplay {
     const host = getCurrencyInputHost(this);
     if (!host.currencySelector) return nothing;
     return html`<select
-      part="currency"
-      aria-label=${`${this.label || 'Amount'}: currency`}
-      ?disabled=${this.disabled || this.readonly}
-      @change=${(event: Event) => {
+part="currency"
+aria-label=${`${this.label || 'Amount'}: currency`}
+?disabled=${this.disabled || this.readonly}
+@change=${(event: Event) => {
         const select = event.target as HTMLSelectElement;
         this.changeCurrency(select.value);
         select.value = this.currency;
       }}
-    >
-      ${this.currencies.map(
+>
+${this.currencies.map(
         (code) =>
           html`<option value=${code} ?selected=${code === this.currency}>
-            ${code} ${host.rules?.[code]?.symbol ?? ''}
-          </option>`,
+${code} ${host.rules?.[code]?.symbol ?? ''}
+</option>`,
       )}
-    </select>`;
+</select>`;
   }
 
   /** Sign toggle button, when `sign-toggle` is set. */
@@ -56,14 +56,14 @@ export abstract class CurrencyInputBaseRender extends CurrencyInputBaseDisplay {
     const host = getCurrencyInputHost(this);
     if (!host.signToggle) return nothing;
     return html`<button
-      type="button"
-      part="sign"
-      aria-label="Change sign"
-      ?disabled=${this.disabled || this.readonly || !this.allowNegative}
-      @click=${() => this.toggleSign()}
-    >
-      ±
-    </button>`;
+type="button"
+part="sign"
+aria-label="Change sign"
+?disabled=${this.disabled || this.readonly || !this.allowNegative}
+@click=${() => this.toggleSign()}
+>
+±
+</button>`;
   }
 
   /** Quick amount buttons of `amount-presets`. */
@@ -72,19 +72,19 @@ export abstract class CurrencyInputBaseRender extends CurrencyInputBaseDisplay {
     if (!presets.length) return nothing;
     const locked = this.disabled || this.readonly;
     return html`<span part="presets" role="group" aria-label="Quick amounts">
-      ${presets.map(
+${presets.map(
         (amount) =>
           html`<button
-            type="button"
-            ?disabled=${locked}
-            @click=${() =>
+type="button"
+?disabled=${locked}
+@click=${() =>
               host.presetMode === 'add'
                 ? this.addAmount(amount)
                 : this.setValue(amount)}
-          >
-            ${host.presetMode === 'add' ? '+' : ''}${this.display(amount)}
-          </button>`,
+>
+${host.presetMode === 'add' ? '+' : ''}${this.display(amount)}
+</button>`,
       )}
-    </span>`;
+</span>`;
   }
 }

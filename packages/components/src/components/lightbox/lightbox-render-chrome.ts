@@ -14,15 +14,15 @@ export function button(
   className = '',
 ): TemplateResult {
   return html`<button
-    type="button"
-    class=${className || nothing}
-    aria-label=${label}
-    title=${label}
-    aria-pressed=${pressed === undefined ? nothing : String(pressed)}
-    @click=${() => void run()}
-  >
-    ${content}
-  </button>`;
+type="button"
+class=${className || nothing}
+aria-label=${label}
+title=${label}
+aria-pressed=${pressed === undefined ? nothing : String(pressed)}
+@click=${() => void run()}
+>
+${content}
+</button>`;
 }
 
 /** Executes tool for WarLightbox. */
@@ -73,14 +73,14 @@ function toolDownload(host: LightboxHost): unknown {
   const url = host.source(host.index);
   return url
     ? html`<a
-        class="button"
-        href=${url}
-        download=${(item?.title ?? 'media').replace(/[^\w.-]+/g, '-')}
-        aria-label=${host.text('lightboxDownload')}
-        title=${host.text('lightboxDownload')}
-        @click=${() => host.count('download')}
-        >⭳</a
-      >`
+class="button"
+href=${url}
+download=${(item?.title ?? 'media').replace(/[^\w.-]+/g, '-')}
+aria-label=${host.text('lightboxDownload')}
+title=${host.text('lightboxDownload')}
+@click=${() => host.count('download')}
+>⭳</a
+>`
     : nothing;
 }
 
@@ -139,31 +139,31 @@ export function renderIndicator(host: LightboxHost) {
 export function renderStage(host: LightboxHost): unknown {
   if (host.thrown || host.error)
     return html`<div class="fallback" role="alert">
-      ${host.error || host.thrown}
-      <button type="button" @click=${() => host.retry()}>
-        ${host.text('lightboxRetry')}
-      </button>
-    </div>`;
+${host.error || host.thrown}
+<button type="button" @click=${() => host.retry()}>
+${host.text('lightboxRetry')}
+</button>
+</div>`;
   if (host.loading)
     return html`<div role="status">${host.text('lightboxLoading')}</div>`;
   if (host.invalid)
     return html`<div class="fallback" role="alert">
-      ${host.text('lightboxFailed')}
-    </div>`;
+${host.text('lightboxFailed')}
+</div>`;
   if (!host.current)
     return html`<div role="status">
-      <slot name="empty"
-        >${host.emptyContent || host.text('lightboxEmpty')}</slot
-      >
-    </div>`;
+<slot name="empty"
+>${host.emptyContent || host.text('lightboxEmpty')}</slot
+>
+</div>`;
   if (host.compare) {
     const [a, b] = host.comparePair ?? [
       host.index,
       stepIndex(host.index, 1, host.slides.length, true),
     ];
     return html`<div class="pair">
-      ${host.renderSlide(a!)}${host.renderSlide(b!)}
-    </div>`;
+${host.renderSlide(a!)}${host.renderSlide(b!)}
+</div>`;
   }
   return keyed(host.index, host.renderSlide(host.index));
 }

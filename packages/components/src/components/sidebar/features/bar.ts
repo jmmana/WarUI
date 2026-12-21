@@ -64,14 +64,14 @@ export function render(host: Host) {
     (note: any) => !note.read && !host.saved.read?.includes(note.id),
   ).length;
   return html`<div class="bar">
-    ${(host.quickActions ?? []).map((action: any) =>
+${(host.quickActions ?? []).map((action: any) =>
       host.button(
         action.shortcut ? `${action.label} (${action.shortcut})` : action.label,
         action.icon ?? action.label.slice(0, 1),
         () => host.change('action', action.id, { action: 'quick' }),
       ),
     )}
-    ${
+${
       host.notifications
         ? host.button(
             `${host.text('sidebarNotifications')} (${host.number(unread)})`,
@@ -82,17 +82,17 @@ export function render(host: Host) {
           )
         : nothing
     }
-    ${
+${
       safeUrl(host.helpHref as string | undefined)
         ? html`<a
-            class="tool"
-            href=${host.helpHref}
-            aria-label=${host.text('sidebarHelp')}
-            >?</a
-          >`
+class="tool"
+href=${host.helpHref}
+aria-label=${host.text('sidebarHelp')}
+>?</a
+>`
         : nothing
     }
-    ${renderCustomize(host)} ${renderPinButton(host)}
-    ${renderCloseControl(host)}
-  </div>`;
+${renderCustomize(host)} ${renderPinButton(host)}
+${renderCloseControl(host)}
+</div>`;
 }

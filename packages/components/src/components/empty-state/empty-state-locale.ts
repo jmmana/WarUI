@@ -85,8 +85,8 @@ export function isolate(host: EmptyStateHost, value: string) {
   return host.bidi === false
     ? preview
     : html`<bdi title=${preview === value ? nothing : value}
-        >${preview}</bdi
-      >`;
+>${preview}</bdi
+>`;
 }
 
 /** Computes formattedDate for WarEmptyState. */
