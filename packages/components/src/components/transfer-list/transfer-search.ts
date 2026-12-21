@@ -4,8 +4,10 @@ import {
   type TransferEntry,
 } from './transfer-model.js';
 
+
 export type TransferMatchMode =
   'contains' | 'startsWith' | 'wordStart' | 'exact';
+
 export type TransferSensitivity = 'base' | 'accent' | 'case' | 'variant';
 
 export interface TransferSearchOptions {
@@ -70,6 +72,7 @@ export function transferNormalizeText(
 }
 
 const collators = new Map<string, Intl.Collator>();
+
 /** One cached collator per locale and options. */
 export function transferCollator(
   locale: string | undefined,
@@ -85,6 +88,7 @@ export function transferCollator(
 }
 
 const wordChar = /[\p{L}\p{N}]/u;
+
 function wordStarts(text: string): Set<number> {
   const out = new Set<number>();
   const Segmenter = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter;
@@ -221,75 +225,4 @@ export function transferMatchRanges(
   return merged;
 }
 
-export interface TransferSortKey {
-  field?: string;
-  direction?: 'asc' | 'desc';
-  type?: 'string' | 'number' | 'date' | 'natural';
-  comparator?: (a: TransferEntry, b: TransferEntry) => number;
-}
-
-export interface TransferSortOptions {
-  locale?: string;
-  collation?: Intl.CollatorOptions;
-  nullsPosition?: 'first' | 'last';
-  comparator?: (a: TransferEntry, b: TransferEntry) => number;
-}
-
-function sortValue(e: TransferEntry, field: string | undefined): unknown {
-  if (!field || field === 'label') return e.label;
-  return transferPath(e.item, field);
-}
-
-/** A stable sorted copy of the entries. */
-export function transferSortEntries(
-  entries: readonly TransferEntry[],
-  keys: readonly TransferSortKey[],
-  o: TransferSortOptions = {},
-): TransferEntry[] {
-  if (!keys.length && !o.comparator) return [...entries];
-  const list = keys.length ? keys : [{}];
-  const compare = (a: TransferEntry, b: TransferEntry): number => {
-    for (const key of list) {
-      const sign = key.direction === 'desc' ? -1 : 1;
-      const cmp =
-        key.comparator ??
-        (key.field === undefined && o.comparator ? o.comparator : undefined);
-      if (cmp) {
-        const r = cmp(a, b) * sign;
-        if (r) return r;
-        continue;
-      }
-      const va = sortValue(a, key.field);
-      const vb = sortValue(b, key.field);
-      const na = va === undefined || va === null || va === '';
-      const nb = vb === undefined || vb === null || vb === '';
-      if (na || nb) {
-        if (na && nb) continue;
-        const first = o.nullsPosition === 'first';
-        return na === first ? -1 : 1;
-      }
-      let r = 0;
-      if (key.type === 'number') r = Number(va) - Number(vb);
-      else if (key.type === 'date')
-        r =
-          new Date(va as string | number).getTime() -
-          new Date(vb as string | number).getTime();
-      else {
-        const options: Intl.CollatorOptions = {
-          ...o.collation,
-          ...(key.type === 'natural' ? { numeric: true } : {}),
-        };
-        r = transferCollator(o.locale, options).compare(
-          transferText(va),
-          transferText(vb),
-        );
-      }
-      if (r) return r * sign;
-    }
-    return 0;
-  };
-  return entries
-    .map((e, i) => [e, i] as const)
-    .sort((x, y) => compare(x[0], y[0]) || x[1] - y[1])
-    .map((x) => x[0]);
-}
+export { type TransferSortKey, type TransferSortOptions, transferSortEntries } from './transfer-search-sort.js';
