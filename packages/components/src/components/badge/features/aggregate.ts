@@ -67,3 +67,5 @@ export function syncAggregate(host: WarBadge): void {
   h.unbindAggregate = cleanup;
   h.disposables.add(cleanup);
 }
+
+export { syncAggregate as bindAggregate };
