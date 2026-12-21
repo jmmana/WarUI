@@ -81,6 +81,7 @@ export abstract class TriStateBaseStateProperties extends TriStateBaseFormProper
   }
 
 
+  /** Tells whether the state is indeterminate. @exception default-path */
   get indeterminate(): boolean {
     return this.isIndeterminate();
   }

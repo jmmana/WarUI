@@ -33,6 +33,7 @@ export abstract class AnchorBaseStateProperties extends AnchorBaseRender {
 
   declare private listScroll: number;
 
+  /** Sets the default values of the state properties. @exception default-path */
   constructor() {
     super();
     Object.assign(this, {

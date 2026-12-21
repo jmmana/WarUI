@@ -112,6 +112,7 @@ export abstract class ResizableBoxBaseSizing extends ResizableBoxBaseGeometry {
   }
 
 
+  /** Lists the handles to render, mirrored in right-to-left layouts. @exception default-path */
   private get activeHandles(): WarResizableBoxHandle[] {
     const host = getResizableBoxHost(this);
     const rtl = this.direction === 'rtl';

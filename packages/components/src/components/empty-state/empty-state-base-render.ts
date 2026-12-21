@@ -5,7 +5,7 @@ import { type Persist, type WarEmptyStatePreset, type WarEmptyStateDataState, ty
 import { startActionTimers, onDrop, importFiles, onBinding, bindTarget, dataState, action as actionMethod, onSlotClick, safeUrl } from './empty-state-actions.js';
 import { updated, willUpdate } from './empty-state-lifecycle.js';
 import { type WarEmptyStateMessages, type WarEmptyStateMessageKey } from './empty-state-messages.js';
-import { setMessages, activeLocale, messageDirection, numberOptions, message, formattedMetric, isolate, formattedDate } from './empty-state-locale.js';
+import { setMessages, activeLocale, messageDirection, numberOptions, getMessageText, formattedMetric, formatIsolate, formattedDate } from './empty-state-locale.js';
 import { renderGuidance } from './empty-state-render-guidance.js';
 import { render, renderView } from './empty-state-render.js';
 import { EmptyStateBaseLifecycle } from './empty-state-base-lifecycle.js';
@@ -80,11 +80,11 @@ export class EmptyStateBaseRender extends EmptyStateBaseLifecycle {
 
   protected get numberOptions(): Intl.NumberFormatOptions { return numberOptions(getEmptyStateHost(this)); }
 
-  protected message(key: WarEmptyStateMessageKey, values: Readonly<Record<string, string | number>> = {},): string { return message(getEmptyStateHost(this), key, values); }
+  protected message(key: WarEmptyStateMessageKey, values: Readonly<Record<string, string | number>> = {},): string { return getMessageText(getEmptyStateHost(this), key, values); }
 
   protected get formattedMetric(): string { return formattedMetric(getEmptyStateHost(this)); }
 
-  protected isolate(value: string) { return isolate(getEmptyStateHost(this), value); }
+  protected isolate(value: string) { return formatIsolate(getEmptyStateHost(this), value); }
 
   protected get formattedDate(): string { return formattedDate(getEmptyStateHost(this)); }
 

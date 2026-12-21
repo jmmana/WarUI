@@ -19,6 +19,7 @@ export abstract class GridSystemBaseLayout extends GridSystemBaseCells {
   }
 
 
+  /** Resolves the number of columns for the current width. @exception default-path */
   private resolveColumns(): number {
     const host = getGridSystemHost(this);
     if (host.stackBelow > 0 && host.width < host.stackBelow) return 1;
@@ -40,6 +41,7 @@ export abstract class GridSystemBaseLayout extends GridSystemBaseCells {
   }
 
 
+  /** Measures the grid, resolves the columns and writes the layout to the grid element. @exception default-path */
   private apply(): void {
     const host = getGridSystemHost(this);
     if (!this.isConnected) return;

@@ -6,6 +6,7 @@ import { WarColorPickerBasePanel } from './war-color-picker-base-panel.js';
 
 /** Style, panel body and canvas painting of the color picker. */
 export abstract class WarColorPickerBaseRender extends WarColorPickerBasePanel {
+  /** Parses the aspect ratio of the area as width over height, falling back to 1.5. @exception default-path */
   protected get ratio(): number {
     const [w, h] = this.aspectRatio.split(':').map(Number);
     return w && h && w > 0 && h > 0 ? w / h : 1.5;
@@ -114,6 +115,7 @@ export abstract class WarColorPickerBaseRender extends WarColorPickerBasePanel {
         : nothing;
   }
 
+  /** Repaints every canvas of the picker. @exception default-path */
   protected paint(): void {
     for (const canvas of this.shadowRoot?.querySelectorAll<HTMLCanvasElement>(
       'canvas',

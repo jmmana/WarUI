@@ -99,6 +99,7 @@ export abstract class ResizableBoxBaseGeometry extends ResizableBoxBaseProvider 
   }
 
 
+  /** Returns the rounded width and height of the box. @exception default-path */
   getSize(): WarResizableBoxSize {
     const rect = this.getBoundingClientRect();
     return {
