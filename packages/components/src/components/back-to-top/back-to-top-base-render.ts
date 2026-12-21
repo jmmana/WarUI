@@ -1,0 +1,231 @@
+import { html, nothing } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { getBackToTopHost } from './back-to-top-host.js';
+import { BackToTopBaseActions } from './back-to-top-base-actions.js';
+
+/** Badge target, tooltip handling and rendering of the back-to-top button. */
+export abstract class BackToTopBaseRender extends BackToTopBaseActions {
+  private scrollToBadgeTarget(): boolean {
+    const host = getBackToTopHost(this);
+    try {
+      const target = host.resolveElement(host.badgeTarget);
+      if (!target) return false;
+      (target as HTMLElement).scrollIntoView?.({
+        behavior: host.reducedMotion ? 'auto' : host.scrollBehavior,
+        block: 'start',
+      });
+      host.emit('badge-activate', { count: host.badge, target });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  private openTooltip = (): void => {
+    const host = getBackToTopHost(this);
+    if ((!host.tooltip?.trim() && !this.hasSlottedTooltip()) || host.disabled || host.loading) return;
+    if (host.tooltipTimer !== undefined) host.activeClock.clearTimeout(host.tooltipTimer);
+    host.tooltipTimer = host.activeClock.setTimeout(() => {
+      host.tooltipTimer = undefined;
+      host.tooltipOpen = true;
+    }, host.tooltipDelayMs);
+  };
+  private hasSlottedTooltip(): boolean {
+    const slot = this.renderRoot.querySelector<HTMLSlotElement>('slot[name="tooltip"]');
+    return slot ? slot.assignedNodes().length > 0 : false;
+  }
+  private closeTooltip = (): void => {
+    const host = getBackToTopHost(this);
+    if (host.tooltipTimer !== undefined) host.activeClock.clearTimeout(host.tooltipTimer);
+    host.tooltipTimer = undefined;
+    host.tooltipOpen = false;
+  };
+  private readonly handleFocus = (): void => {
+    const host = getBackToTopHost(this);
+    if (host.showOnFocus) this.openTooltip();
+  };
+  private readonly keepTooltipOpen = (): void => {
+    const host = getBackToTopHost(this);
+    if (host.tooltipTimer !== undefined) host.activeClock.clearTimeout(host.tooltipTimer);
+    host.tooltipTimer = undefined;
+    host.tooltipOpen = true;
+  };
+  private readonly handleEscape = (event: KeyboardEvent): void => {
+    const host = getBackToTopHost(this);
+    if (event.key !== 'Escape') return;
+    if (host.confirming) {
+      event.preventDefault();
+      this.handleCancel();
+      return;
+    }
+    if (host.tooltipOpen || host.tooltipTimer !== undefined) {
+      event.preventDefault();
+      this.closeTooltip();
+    }
+  };
+  private readonly handleConfirm = (): void => {
+    const host = getBackToTopHost(this);
+    if (host.disabled || host.loading) return;
+    host.confirming = false;
+    host.emitInteraction('scroll', 'click', host.scrollDirection);
+    void host.performScroll('user', host.scrollDirection);
+  };
+  private readonly handleCancel = (): void => {
+    const host = getBackToTopHost(this);
+    host.confirming = false;
+  };
+  override render() {
+    const host = getBackToTopHost(this);
+    const slottedLabel = Array.from(
+      this.renderRoot.querySelector<HTMLSlotElement>('slot[name="label"]')?.assignedNodes() ?? [],
+    ).map((node) => node.textContent ?? '').join(' ').trim();
+    const baseName =
+      host.label.trim() ||
+      this.getAttribute('aria-label')?.trim() ||
+      this.getAttribute('title')?.trim() ||
+      slottedLabel ||
+      this.formatMessage(
+        host.scrollDirection === 'down' ? 'backToBottom' : 'backToTop',
+      );
+    const badgeSummary = host.badge > 0 ? this.badgeSummary : undefined;
+    const badgeDisplay =
+      host.badge > 0
+        ? badgeSummary?.summarised
+          ? badgeSummary.text
+          : host.badge > 99
+            ? `${this.formatNumber(99)}+`
+            : this.formatNumber(host.badge)
+        : '';
+    const badgeDescription =
+      host.badge > 0
+        ? badgeSummary?.summarised
+          ? `${this.formatMessage('backToTopNewItems', { count: badgeSummary.text })} (${badgeSummary.hidden} summarised)`
+          : this.formatMessage('backToTopNewItems', {
+              count: this.formatNumber(host.badge),
+            })
+        : '';
+    const name = badgeDescription ? `${baseName}, ${badgeDescription}` : baseName;
+    const labelledBy = this.getAttribute('aria-labelledby')?.trim();
+    const describedBy = [
+      this.getAttribute('aria-describedby')?.trim(),
+      host.tooltip?.trim() ? host.instanceTooltipId : undefined,
+      `${host.instanceTooltipId}-description`,
+    ].filter(Boolean).join(' ');
+    const sectionCount = host.sections ? host.queryAll(host.sections).length : 0;
+    const sectionPosition = host.sectionIndex >= 0 ? host.sectionIndex + 1 : undefined;
+    const description = host.textAlternative?.trim() || this.describe();
+    const text = (host.showLabel || host.expandOnHover) && !host.compact;
+    const percent = Math.round(host.ratio * 100);
+    const iconless = host.icon === 'none' && host.showLabel && !host.compact;
+    const arrow =
+      host.icon === 'chevron' ? 'M6 15l6-6 6 6' : 'M12 19V5M5 12l7-7 7 7';
+    const heavyReady = !host.lazyParts || host.partsReady;
+    const health = this.health;
+    const stateMessage =
+      health === 'error'
+        ? `Error: ${host.errorInfo?.message ?? 'Unexpected error'}`
+        : health === 'invalid'
+          ? host.invalidMessage.trim() || 'Invalid value; check scroll settings.'
+          : health === 'partial'
+            ? 'Showing partial scroll data.'
+            : health === 'empty' && host.emptyMessage.trim()
+              ? host.emptyMessage.trim()
+              : '';
+    return html`<button
+        part="base"
+        data-testid=${ifDefined(host.testId('base'))}
+        type="button"
+        dir=${this.direction}
+        aria-label=${ifDefined(labelledBy ? undefined : name)}
+        aria-labelledby=${ifDefined(labelledBy)}
+        aria-describedby=${describedBy}
+        aria-invalid=${host.invalid || host.invalidValue ? 'true' : nothing}
+        aria-busy=${host.loading ? 'true' : 'false'}
+        aria-controls=${ifDefined(host.tooltip?.trim() ? host.instanceTooltipId : undefined)}
+        aria-expanded=${host.tooltip?.trim() ? String(host.tooltipOpen) : nothing}
+        ?disabled=${host.disabled || host.loading}
+        @pointerenter=${host.handlePointerEnter}
+        @pointerleave=${host.handlePointerLeave}
+        @focus=${host.handleVisualFocus}
+        @blur=${host.handleVisualBlur}
+        @click=${host.handleClick}
+        @keydown=${this.handleEscape}
+      >
+        <span part="content" data-testid=${ifDefined(host.testId('content'))}><slot name="content"></slot></span>
+        ${host.loading ? html`<span part="spinner" data-testid=${ifDefined(host.testId('spinner'))} aria-hidden="true"></span>` : nothing}
+        ${
+          host.progress && heavyReady
+            ? html`<svg part="ring" data-testid=${ifDefined(host.testId('ring'))} viewBox="0 0 36 36" aria-hidden="true">
+                <circle class="track" cx="18" cy="18" r="17" />
+                <circle
+                  class="bar"
+                  cx="18"
+                  cy="18"
+                  r="17"
+                  pathLength="100"
+                  stroke-dashoffset=${100 - host.ratio * 100}
+                />
+              </svg>`
+            : nothing
+        }
+        ${
+          host.showPercent
+            ? html`<span part="percent" data-testid=${ifDefined(host.testId('percent'))} aria-hidden="true">${percent}%</span>`
+            : iconless
+              ? nothing
+              : html`<span part="icon" data-testid=${ifDefined(host.testId('icon'))} aria-hidden="true"
+                  ><slot
+                    ><svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d=${arrow} /></svg></slot
+                ></span>`
+        }
+        ${
+          text
+            ? html`<span part="label" data-testid=${ifDefined(host.testId('label'))} aria-hidden="true" dir=${host.bidi === 'auto' ? 'auto' : this.direction}><slot name="label" @slotchange=${() => this.requestUpdate()}>${this.formatLabel(name)}</slot></span>`
+            : nothing
+        }
+        ${host.badge > 0
+          ? html`<span part="badge" data-testid=${ifDefined(host.testId('badge'))} aria-hidden="true" dir="ltr">${badgeDisplay}</span>`
+          : nothing}
+      </button>
+      ${host.tooltip && heavyReady ? html`<span
+        part="tooltip"
+        data-testid=${ifDefined(host.testId('tooltip'))}
+        id=${host.instanceTooltipId}
+        role="tooltip"
+        @pointerenter=${this.keepTooltipOpen}
+        @pointerleave=${this.closeTooltip}
+        ?hidden=${!host.tooltipOpen}
+      ><slot name="tooltip">${host.tooltip}</slot></span>` : nothing}
+      <span part="description" id="${host.instanceTooltipId}-description" class="sr">${description}</span>
+      ${host.confirming
+        ? html`<div part="confirmation" data-testid=${ifDefined(host.testId('confirmation'))} role="alertdialog" aria-modal="false" aria-labelledby="${host.instanceTooltipId}-confirm">
+            <p id="${host.instanceTooltipId}-confirm">${host.confirmMessage || this.formatMessage('backToTopConfirm')}</p>
+            <div>
+              <button part="confirm" data-testid=${ifDefined(host.testId('confirm'))} type="button" @click=${this.handleConfirm}>${this.formatMessage('backToTopContinue')}</button>
+              <button part="cancel" data-testid=${ifDefined(host.testId('cancel'))} type="button" @click=${this.handleCancel}>${this.formatMessage('backToTopCancel')}</button>
+            </div>
+          </div>`
+        : nothing}
+      ${host.sections && heavyReady
+        ? html`<div part="section-controls" data-testid=${ifDefined(host.testId('sectionControls'))} role="group" aria-label=${this.formatMessage('backToTopSectionNavigation')} ?hidden=${!this.shown}>
+            <button part="previous-section" data-testid=${ifDefined(host.testId('previousSection'))} type="button" aria-posinset=${ifDefined(sectionPosition)} aria-setsize=${ifDefined(sectionCount || undefined)} @click=${() => this.previousSection()}>${this.formatMessage('backToTopPreviousSection')}</button>
+            <button part="next-section" data-testid=${ifDefined(host.testId('nextSection'))} type="button" aria-posinset=${ifDefined(sectionPosition)} aria-setsize=${ifDefined(sectionCount || undefined)} @click=${() => this.nextSection()}>${this.formatMessage('backToTopNextSection')}</button>
+          </div>`
+        : nothing}
+      ${host.hasLoadingFeature
+        ? html`<span part="feature-placeholder" data-testid=${ifDefined(host.testId('featurePlaceholder'))} role="status" aria-live="polite">Loading feature…</span>`
+        : nothing}
+      ${stateMessage
+        ? html`<span part="state-message" data-testid=${ifDefined(host.testId('stateMessage'))} role=${health === 'error' ? 'alert' : 'status'}>${stateMessage}</span>`
+        : nothing}
+      ${health === 'error'
+        ? html`<button part="retry" data-testid=${ifDefined(host.testId('retry'))} type="button" @click=${() => this.retry()}>Retry</button>`
+        : nothing}
+      <span part="empty" data-testid=${ifDefined(host.testId('empty'))}><slot name="empty">${host.emptyMessage || nothing}</slot></span>
+      <span part="status" data-testid=${ifDefined(host.testId('status'))} class="sr" role="status" aria-live=${host.announceLevel}
+        >${host.loading
+          ? this.formatMessage('backToTopLoading')
+          : stateMessage || host.announcement || (host.showPercent && !host.announceMilestones ? '' : host.changeSummary)}</span
+      >`;
+  }
+}
