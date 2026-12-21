@@ -13,12 +13,12 @@ interface PathState {
 }
 
 /** Reads the next number token of a path. */
-const readNext = (state: PathState) => Number(state.tokens[state.index++]);
+const getNext = (state: PathState) => Number(state.tokens[state.index++]);
 
 /** Moves to a point and starts a sub-path. */
 function applyMove(state: PathState, isRelative: boolean): void {
-  const nx = readNext(state) + (isRelative ? state.x : 0);
-  const ny = readNext(state) + (isRelative ? state.y : 0);
+  const nx = getNext(state) + (isRelative ? state.x : 0);
+  const ny = getNext(state) + (isRelative ? state.y : 0);
   state.out.push(`${formatNumber(nx)} ${formatNumber(ny)} m`);
   [state.x, state.y, state.startX, state.startY] = [nx, ny, nx, ny];
   state.command = isRelative ? 'l' : 'L';
@@ -26,21 +26,21 @@ function applyMove(state: PathState, isRelative: boolean): void {
 
 /** Draws a line to a point. */
 function applyLine(state: PathState, isRelative: boolean): void {
-  state.x = readNext(state) + (isRelative ? state.x : 0);
-  state.y = readNext(state) + (isRelative ? state.y : 0);
+  state.x = getNext(state) + (isRelative ? state.x : 0);
+  state.y = getNext(state) + (isRelative ? state.y : 0);
   state.out.push(`${formatNumber(state.x)} ${formatNumber(state.y)} l`);
 }
 
 /** Draws a horizontal or vertical line. */
 function applyAxisLine(state: PathState, isRelative: boolean, axis: 'x' | 'y') {
-  state[axis] = readNext(state) + (isRelative ? state[axis] : 0);
+  state[axis] = getNext(state) + (isRelative ? state[axis] : 0);
   state.out.push(`${formatNumber(state.x)} ${formatNumber(state.y)} l`);
 }
 
 /** Draws a cubic curve. */
 function applyCubic(state: PathState, isRelative: boolean): void {
   const p = [0, 1, 2, 3, 4, 5].map(
-    (k) => readNext(state) + (isRelative ? (k % 2 ? state.y : state.x) : 0),
+    (k) => getNext(state) + (isRelative ? (k % 2 ? state.y : state.x) : 0),
   );
   state.out.push(`${p.map(formatNumber).join(' ')} c`);
   [state.x, state.y] = [p[4]!, p[5]!];
@@ -49,10 +49,10 @@ function applyCubic(state: PathState, isRelative: boolean): void {
 /** Draws a quadratic curve as the equivalent cubic. */
 function applyQuadratic(state: PathState, isRelative: boolean): void {
   const { x, y } = state;
-  const cx = readNext(state) + (isRelative ? x : 0);
-  const cy = readNext(state) + (isRelative ? y : 0);
-  const ex = readNext(state) + (isRelative ? x : 0);
-  const ey = readNext(state) + (isRelative ? y : 0);
+  const cx = getNext(state) + (isRelative ? x : 0);
+  const cy = getNext(state) + (isRelative ? y : 0);
+  const ex = getNext(state) + (isRelative ? x : 0);
+  const ey = getNext(state) + (isRelative ? y : 0);
   const n = formatNumber;
   state.out.push(
     `${n(x + (2 / 3) * (cx - x))} ${n(y + (2 / 3) * (cy - y))} ${n(ex + (2 / 3) * (cx - ex))} ${n(ey + (2 / 3) * (cy - ey))} ${n(ex)} ${n(ey)} c`,
@@ -62,12 +62,12 @@ function applyQuadratic(state: PathState, isRelative: boolean): void {
 
 /** Draws an arc as a line to its end point. */
 function applyArc(state: PathState, isRelative: boolean): void {
-  for (let skip = 0; skip < 5; skip++) readNext(state);
+  for (let skip = 0; skip < 5; skip++) getNext(state);
   applyLine(state, isRelative);
 }
 
 /** `d` of a path as PDF operators; supports M L H V C Q A(as lines) Z in both cases. */
-export function pathOps(d: string): string {
+export function parseOps(d: string): string {
   const state: PathState = {
     index: 0,
     x: 0,

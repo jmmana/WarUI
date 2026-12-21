@@ -117,6 +117,7 @@ function renderParts(
   return parts;
 }
 
+/** Renders the to svg. */
 export function renderToSVG(options: SsrOptions): SsrResult {
   const warnings: string[] = [];
   for (const key of Object.keys(options))

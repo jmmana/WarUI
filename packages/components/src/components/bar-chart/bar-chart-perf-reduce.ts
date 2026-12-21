@@ -1,18 +1,23 @@
 /** Data reduction of `war-bar-chart` large data: top N, crunching, virtual window. */
-import { runCrunch, crunch, type CrunchResult } from './bar-chart-crunch.js';
+import {
+  handleCrunch,
+  computeCrunch,
+  type CrunchResult,
+} from './bar-chart-crunch.js';
 import type { PerfController } from './bar-chart-perf.js';
-import { reduceTopN, rowsFrom, taskFor } from './bar-chart-perf-rules.js';
+import { computeTopN, rowsFrom, taskFor } from './bar-chart-perf-rules.js';
 
 type Row = Record<string, unknown>;
 
 /** Runs a crunch task here, or in a worker for large inputs. */
 function computeTask(
   c: PerfController,
-  task: Parameters<typeof crunch>[0],
+  task: Parameters<typeof computeCrunch>[0],
   count: number,
 ): CrunchResult | undefined {
   const worker = c.host.pipeline?.worker;
-  if (!worker?.enabled || count < (worker.minRows ?? 5000)) return crunch(task);
+  if (!worker?.enabled || count < (worker.minRows ?? 5000))
+    return computeCrunch(task);
   const key = JSON.stringify([
     task.op,
     count,
@@ -23,7 +28,7 @@ function computeTask(
   if (c.requested !== key) {
     c.requested = key;
     const started = performance.now();
-    void runCrunch(task, worker).then((result) => {
+    void handleCrunch(task, worker).then((result) => {
       c.worked = { key, result };
       c.cache = undefined;
       c.report('worker-task', {
@@ -66,7 +71,7 @@ function applyCrunch(c: PerfController, source: Row[]): Row[] {
 }
 
 /** Keeps only the rows inside the virtual scroll window. */
-function sliceWindow(c: PerfController, rows: Row[]): Row[] {
+function computeSliceWindow(c: PerfController, rows: Row[]): Row[] {
   const virtual = c.host.pipeline?.virtualization;
   if (!virtual?.enabled) return rows;
   const size = Math.max(
@@ -89,16 +94,16 @@ function sliceWindow(c: PerfController, rows: Row[]): Row[] {
 }
 
 /** Reduces the source rows for the current width and pipeline options. */
-export function reduceRows(c: PerfController, source: Row[]): Row[] {
+export function computeRows(c: PerfController, source: Row[]): Row[] {
   const { categoryKey: category, valueKey: value } = c.host;
   let rows = source;
   const topN = c.host.pipeline?.topN;
   if (topN) {
-    const result = reduceTopN(rows, topN, category, value);
+    const result = computeTopN(rows, topN, category, value);
     rows = result.rows;
     if (result.merged) c.report('aggregate', { merged: result.merged });
   }
   rows = applyCrunch(c, rows);
   c.total = rows.length;
-  return sliceWindow(c, rows);
+  return computeSliceWindow(c, rows);
 }

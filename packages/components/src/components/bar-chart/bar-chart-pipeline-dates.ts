@@ -63,7 +63,8 @@ function parseCategoryValue(
   );
 }
 
-export function typeCategories(
+/** Computes the type categories. */
+export function computeTypeCategories(
   data: Rec[],
   field: string,
   options: TypedCategories,

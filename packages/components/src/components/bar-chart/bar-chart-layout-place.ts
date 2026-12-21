@@ -4,7 +4,10 @@ import type { LayoutSpans } from './bar-chart-layout-spans.js';
 import type { BarLayoutInput } from './bar-chart-layout.js';
 
 type Plot = { x: number; y: number; width: number; height: number };
-type Place = (category: number, slot: number) => { offset: number; thickness: number };
+type Place = (
+  category: number,
+  slot: number,
+) => { offset: number; thickness: number };
 
 /** Computes the bar thickness and the advance between bars of one group. */
 function computeBarSize(input: BarLayoutInput, step: number, overlap: number) {
@@ -85,7 +88,10 @@ export function createBarShapes(
       const sign = towardsHigh === horizontal ? 1 : -1;
       b = a + sign * min;
     }
-    const { offset, thickness } = place(span.category, acc.slotOf[span.series]!);
+    const { offset, thickness } = place(
+      span.category,
+      acc.slotOf[span.series]!,
+    );
     const near = Math.min(a, b);
     const size = Math.abs(a - b);
     const ratio = input.widthRatios?.[span.series];

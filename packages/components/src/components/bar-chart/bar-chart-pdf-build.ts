@@ -3,22 +3,26 @@ import { marginBox, pageBox } from './bar-chart-pdf.js';
 
 import type { WarBarChartPdf } from './bar-chart-pdf.js';
 
-import { svgOps } from './bar-chart-pdf-svg.js';
+import { computeSvgOps } from './bar-chart-pdf-svg.js';
 
 import {
-  escapePdfText,
+  computeEscapePdfText,
   formatNumber,
-  latin1,
-  winAnsi,
+  computeLatin1,
+  computeWinAnsi,
 } from './bar-chart-pdf-text.js';
 
-import { PdfWriter, encodeUtf16, formatPdfDate, hashToHex } from './bar-chart-pdf-writer.js';
+import {
+  PdfWriter,
+  computeUtf16,
+  formatPdfDate,
+  computeHashToHex,
+} from './bar-chart-pdf-writer.js';
 import type { PdfImage } from './bar-chart-pdf-writer.js';
 
-import { createXmp, writeStructure } from './bar-chart-pdf-tags.js';
+import { createXmp, createStructure } from './bar-chart-pdf-tags.js';
 
 import type { PdfContext, TableIds } from './bar-chart-pdf-tags.js';
-
 
 export interface PdfInput {
   /** The chart as an SVG element in its own coordinates. */
@@ -33,7 +37,7 @@ export interface PdfInput {
 }
 
 /** Replaces the page, pages, date and title tokens of a header or footer. */
-export function fillTokens(
+export function applyTokens(
   template: string | undefined,
   values: { page: number; pages: number; date: string; title: string },
 ): string {
@@ -50,7 +54,7 @@ function formatPrintableDate(input: PdfInput): string {
   const dateText = new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
   }).format(input.date);
-  return winAnsi(dateText).includes('?')
+  return computeWinAnsi(dateText).includes('?')
     ? new Intl.DateTimeFormat(locale, {
         dateStyle: 'medium',
         numberingSystem: 'latn',
@@ -59,7 +63,7 @@ function formatPrintableDate(input: PdfInput): string {
 }
 
 /** Allocates the object ids of the document. */
-function allocateIds(input: PdfInput, tagged: boolean, pageCount: number) {
+function computeIds(input: PdfInput, tagged: boolean, pageCount: number) {
   const { options } = input;
   // Ids: 1 catalog, 2 pages, 3 info, 4 font, 5 xmp, 6 struct root, 7 parent tree, then pages.
   const chartPage = 8;
@@ -107,23 +111,36 @@ function createContext(input: PdfInput): PdfContext {
     printable: formatPrintableDate(input),
     tagged,
     pageCount,
-    ...allocateIds(input, tagged, pageCount),
+    ...computeIds(input, tagged, pageCount),
   };
 }
 
 /** Creates the text of a header or footer band at a height. */
 function createBand(c: PdfContext, text: string, y: number): string {
   return text
-    ? `BT /F1 9 Tf 0.35 0.35 0.35 rg ${formatNumber(c.margin.left)} ${formatNumber(y)} Td (${escapePdfText(text)}) Tj ET`
+    ? `BT /F1 9 Tf 0.35 0.35 0.35 rg ${formatNumber(c.margin.left)} ${formatNumber(y)} Td (${computeEscapePdfText(text)}) Tj ET`
     : '';
 }
 
 /** Creates the header and footer bands of a page. */
 function createPageBands(c: PdfContext, input: PdfInput, page: number) {
-  const values = { page, pages: c.pageCount, date: c.printable, title: c.title };
+  const values = {
+    page,
+    pages: c.pageCount,
+    date: c.printable,
+    title: c.title,
+  };
   return {
-    header: createBand(c, fillTokens(input.options.header, values), c.ph - c.margin.top + 4),
-    footer: createBand(c, fillTokens(input.options.footer, values), c.margin.bottom - 12),
+    header: createBand(
+      c,
+      applyTokens(input.options.header, values),
+      c.ph - c.margin.top + 4,
+    ),
+    footer: createBand(
+      c,
+      applyTokens(input.options.footer, values),
+      c.margin.bottom - 12,
+    ),
   };
 }
 
@@ -142,7 +159,7 @@ function createChartContent(c: PdfContext, input: PdfInput): string {
   const oy = ph - margin.top - 12 - drawn.h;
   const chartBody = input.image
     ? `q ${n(drawn.w)} 0 0 ${n(drawn.h)} ${n(ox)} ${n(oy)} cm /Im1 Do Q`
-    : `q ${n(k)} 0 0 ${n(-k)} ${n(ox)} ${n(oy + drawn.h)} cm\n/F1 12 Tf\n${input.svg ? svgOps(input.svg) : ''}\nQ`;
+    : `q ${n(k)} 0 0 ${n(-k)} ${n(ox)} ${n(oy + drawn.h)} cm\n/F1 12 Tf\n${input.svg ? computeSvgOps(input.svg) : ''}\nQ`;
   const figure = c.tagged
     ? `/Figure <</MCID 0>> BDC\n${chartBody}\nEMC`
     : chartBody;
@@ -155,14 +172,15 @@ function createTableContent(c: PdfContext, input: PdfInput): string {
   const table = input.options.table;
   if (!table) return '';
   const { margin, pw, ph } = c;
-  const colWidth = (pw - margin.left - margin.right) / Math.max(1, table.head.length);
+  const colWidth =
+    (pw - margin.left - margin.right) / Math.max(1, table.head.length);
   const rows = [table.head, ...table.rows];
   let y = ph - margin.top - 14;
   let mcid = 0;
   const cells: string[] = [];
   rows.forEach((row, r) => {
     row.forEach((cell, col) => {
-      const text = `BT /F1 ${r ? 9 : 10} Tf 0 0 0 rg ${formatNumber(margin.left + col * colWidth)} ${formatNumber(y)} Td (${escapePdfText(cell)}) Tj ET`;
+      const text = `BT /F1 ${r ? 9 : 10} Tf 0 0 0 rg ${formatNumber(margin.left + col * colWidth)} ${formatNumber(y)} Td (${computeEscapePdfText(cell)}) Tj ET`;
       cells.push(
         c.tagged
           ? `/${r ? 'TD' : 'TH'} <</MCID ${mcid++}>> BDC ${text} EMC`
@@ -176,7 +194,11 @@ function createTableContent(c: PdfContext, input: PdfInput): string {
 }
 
 /** Writes the catalog, page tree, information and font objects. */
-function writeDocumentObjects(w: PdfWriter, c: PdfContext, input: PdfInput): void {
+function createDocumentObjects(
+  w: PdfWriter,
+  c: PdfContext,
+  input: PdfInput,
+): void {
   const { options } = input;
   const { ids, tagged } = c;
   const meta = options.metadata ?? {};
@@ -190,7 +212,7 @@ function writeDocumentObjects(w: PdfWriter, c: PdfContext, input: PdfInput): voi
   );
   w.object(
     ids.info,
-    `<< /Title ${encodeUtf16(c.title)} /Producer (WarUI) /Creator (WarUI war-bar-chart) /CreationDate (${formatPdfDate(input.date)})${meta.author ? ` /Author ${encodeUtf16(meta.author)}` : ''}${meta.subject ? ` /Subject ${encodeUtf16(meta.subject)}` : ''}${meta.keywords ? ` /Keywords ${encodeUtf16(meta.keywords)}` : ''} >>`,
+    `<< /Title ${computeUtf16(c.title)} /Producer (WarUI) /Creator (WarUI war-bar-chart) /CreationDate (${formatPdfDate(input.date)})${meta.author ? ` /Author ${computeUtf16(meta.author)}` : ''}${meta.subject ? ` /Subject ${computeUtf16(meta.subject)}` : ''}${meta.keywords ? ` /Keywords ${computeUtf16(meta.keywords)}` : ''} >>`,
   );
   w.object(
     ids.font,
@@ -199,7 +221,7 @@ function writeDocumentObjects(w: PdfWriter, c: PdfContext, input: PdfInput): voi
 }
 
 /** Writes the page, content and image objects. */
-function writePageObjects(w: PdfWriter, c: PdfContext, input: PdfInput): void {
+function createPageObjects(w: PdfWriter, c: PdfContext, input: PdfInput): void {
   const { ids, tagged, pw, ph } = c;
   const resources = `/Resources << /Font << /F1 ${ids.font} 0 R >>${input.image ? ` /XObject << /Im1 ${c.imageId} 0 R >>` : ''} >>`;
   const contents = [createChartContent(c, input), createTableContent(c, input)];
@@ -208,7 +230,7 @@ function writePageObjects(w: PdfWriter, c: PdfContext, input: PdfInput): void {
       id,
       `<< /Type /Page /Parent ${ids.pages} 0 R /MediaBox [0 0 ${formatNumber(pw)} ${formatNumber(ph)}] ${resources} /Contents ${id + 1} 0 R${tagged ? ` /StructParents ${i} /Tabs /S` : ''} >>`,
     );
-    w.object(id + 1, '', latin1(contents[i]!));
+    w.object(id + 1, '', computeLatin1(contents[i]!));
   });
   if (input.image)
     w.object(
@@ -219,17 +241,21 @@ function writePageObjects(w: PdfWriter, c: PdfContext, input: PdfInput): void {
 }
 
 /** Builds a PDF file. */
-export function buildPdf(input: PdfInput): Uint8Array {
+export function createPdf(input: PdfInput): Uint8Array {
   const writer = new PdfWriter();
   const c = createContext(input);
   const iso = input.date.toISOString();
-  writeDocumentObjects(writer, c, input);
+  createDocumentObjects(writer, c, input);
   writer.object(
     c.ids.xmp,
     '/Type /Metadata /Subtype /XML',
-    latin1(winAnsi(createXmp(c, input, iso))),
+    computeLatin1(computeWinAnsi(createXmp(c, input, iso))),
   );
-  writePageObjects(writer, c, input);
-  writeStructure(writer, c, input);
-  return writer.finish(c.ids.catalog, c.ids.info, hashToHex(`${c.title}${iso}`));
+  createPageObjects(writer, c, input);
+  createStructure(writer, c, input);
+  return writer.finish(
+    c.ids.catalog,
+    c.ids.info,
+    computeHashToHex(`${c.title}${iso}`),
+  );
 }

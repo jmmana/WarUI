@@ -39,7 +39,7 @@ export interface PlacedLabel {
 }
 
 /** Anchor point and alignment of the label of one bar. */
-export function labelSpot(
+export function computeSpot(
   shape: BarShape,
   options: LabelOptions,
 ): Pick<PlacedLabel, 'x' | 'y' | 'anchor' | 'baseline' | 'inside'> {

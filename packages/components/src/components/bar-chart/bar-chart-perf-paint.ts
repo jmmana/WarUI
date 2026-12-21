@@ -1,6 +1,6 @@
 /** Canvas painting of `war-bar-chart` large data. */
 import { html, nothing, svg } from 'lit';
-import { paintRects, paintWebgl, type Rect } from './bar-chart-canvas.js';
+import { paintRects, renderWebgl, type Rect } from './bar-chart-canvas.js';
 import type { BarShape } from './bar-chart-layout.js';
 import type { PerfController } from './bar-chart-perf.js';
 
@@ -136,7 +136,7 @@ export function renderShapes(c: PerfController, shapes: BarShape[]): void {
       'webgl2',
       c.perf.webgl,
     ) as WebGL2RenderingContext | null;
-    if (gl) paintWebgl(gl, rects, width, height);
+    if (gl) renderWebgl(gl, rects, width, height);
     return;
   }
   const context = canvas.getContext('2d');

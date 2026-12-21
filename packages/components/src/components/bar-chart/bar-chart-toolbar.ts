@@ -3,18 +3,48 @@ import { type TemplateResult } from 'lit';
 import { TOOL_KEYS } from './bar-chart-toolbar-words.js';
 import type { Menu, Source, Words } from './bar-chart-toolbar-words.js';
 
-import type { WarBarChartContextMenu, WarBarChartExportFormat, WarBarChartMenuItem, WarBarChartMenuTarget, WarBarChartToolbar, WarBarChartToolItem, WarBarChartToolState } from './bar-chart-toolbar-types.js';
+import type {
+  WarBarChartContextMenu,
+  WarBarChartExportFormat,
+  WarBarChartMenuItem,
+  WarBarChartMenuTarget,
+  WarBarChartToolbar,
+  WarBarChartToolItem,
+  WarBarChartToolState,
+} from './bar-chart-toolbar-types.js';
 import type {
   WarBarChartExport,
   WarBarChartViewport,
 } from './bar-chart-types.js';
 
-import { renderToolbar, renderToolButton, handleToolbarKey, handleToolClick } from './bar-chart-toolbar-render.js';
+import {
+  renderToolbar,
+  renderToolButton,
+  handleToolbarKey,
+  handleToolClick,
+} from './bar-chart-toolbar-render.js';
 
-import { getDefaultMenuItems, openToolbarMenu, closeToolbarMenu, resolveMenuTarget, openContextMenu, handleMenuKey, renderMenuList, renderMenuOverlay } from './bar-chart-toolbar-menu.js';
+import {
+  getDefaultMenuItems,
+  openToolbarMenu,
+  closeToolbarMenu,
+  resolveMenuTarget,
+  openContextMenu,
+  handleMenuKey,
+  renderMenuList,
+  renderMenuOverlay,
+} from './bar-chart-toolbar-menu.js';
 
-import { runToolbarItem, exportFromToolbar, computeToolStates, isToolDisabled, isToolPressed, getToolLabel, getToolItems, getToolbarWord } from './bar-chart-toolbar-actions.js';
-
+import {
+  handleToolbarItem,
+  createFromToolbar,
+  computeToolStates,
+  isToolDisabled,
+  isToolPressed,
+  getToolLabel,
+  getToolItems,
+  getToolbarWord,
+} from './bar-chart-toolbar-actions.js';
 
 export interface ToolbarHost extends HTMLElement {
   /** True when the reading direction is right to left. */
@@ -63,11 +93,11 @@ export class ToolbarController {
     return typeof this.host.toolbar === 'object' ? this.host.toolbar : {};
   }
 
-  word(key: keyof Words) : string {
+  word(key: keyof Words): string {
     return getToolbarWord(this, key);
   }
 
-  label(item: WarBarChartToolItem) : string {
+  label(item: WarBarChartToolItem): string {
     return getToolLabel(this, item);
   }
 
@@ -78,46 +108,50 @@ export class ToolbarController {
     );
   }
 
-  items() : (WarBarChartToolItem | 'separator')[] {
+  items(): (WarBarChartToolItem | 'separator')[] {
     return getToolItems(this);
   }
 
-  disabled(item: WarBarChartToolItem) : boolean {
+  disabled(item: WarBarChartToolItem): boolean {
     return isToolDisabled(this, item);
   }
 
-  pressed(id: string) : boolean | undefined {
+  pressed(id: string): boolean | undefined {
     return isToolPressed(this, id);
   }
 
-  state() : Record<string, { disabled: boolean; pressed?: boolean }> {
+  state(): Record<string, { disabled: boolean; pressed?: boolean }> {
     return computeToolStates(this);
   }
 
-  async run(id: string,
+  async run(
+    id: string,
     source: Source = 'api',
-    format?: WarBarChartExportFormat,) : Promise<boolean> {
-    return runToolbarItem(this, id, source, format);
+    format?: WarBarChartExportFormat,
+  ): Promise<boolean> {
+    return handleToolbarItem(this, id, source, format);
   }
 
   get formats(): WarBarChartExportFormat[] {
     return this.options.export?.formats ?? ['png', 'svg', 'csv', 'json'];
   }
 
-  async exportAs(format: WarBarChartExportFormat,
-    options: NonNullable<WarBarChartToolbar['export']>,) : Promise<void> {
-    return exportFromToolbar(this, format, options);
+  async exportAs(
+    format: WarBarChartExportFormat,
+    options: NonNullable<WarBarChartToolbar['export']>,
+  ): Promise<void> {
+    return createFromToolbar(this, format, options);
   }
 
-  click(item: WarBarChartToolItem, event: Event) : void {
+  click(item: WarBarChartToolItem, event: Event): void {
     return handleToolClick(this, item, event);
   }
 
-  button(item: WarBarChartToolItem, index: number) : TemplateResult {
+  button(item: WarBarChartToolItem, index: number): TemplateResult {
     return renderToolButton(this, item, index);
   }
 
-  rove(event: KeyboardEvent) : void {
+  rove(event: KeyboardEvent): void {
     return handleToolbarKey(this, event);
   }
 
@@ -125,11 +159,11 @@ export class ToolbarController {
     return renderToolbar(this, width);
   }
 
-  defaultItems(target: WarBarChartMenuTarget) : WarBarChartMenuItem[] {
+  defaultItems(target: WarBarChartMenuTarget): WarBarChartMenuItem[] {
     return getDefaultMenuItems(this, target);
   }
 
-  open(menu: Menu, opener?: HTMLElement) : void {
+  open(menu: Menu, opener?: HTMLElement): void {
     return openToolbarMenu(this, menu, opener);
   }
 
@@ -140,15 +174,15 @@ export class ToolbarController {
     if (!inside) this.close(false);
   };
 
-  close(refocus = true) : void {
+  close(refocus = true): void {
     return closeToolbarMenu(this, refocus);
   }
 
-  targetOf(path: EventTarget[]) : WarBarChartMenuTarget {
+  targetOf(path: EventTarget[]): WarBarChartMenuTarget {
     return resolveMenuTarget(this, path);
   }
 
-  context(x: number, y: number, path: EventTarget[]) : boolean {
+  context(x: number, y: number, path: EventTarget[]): boolean {
     return openContextMenu(this, x, y, path);
   }
 
@@ -208,11 +242,11 @@ export class ToolbarController {
     void this.run(id, 'shortcut');
   };
 
-  menuKey(event: KeyboardEvent) : void {
+  menuKey(event: KeyboardEvent): void {
     return handleMenuKey(this, event);
   }
 
-  list(items: WarBarChartMenuItem[]) : TemplateResult {
+  list(items: WarBarChartMenuItem[]): TemplateResult {
     return renderMenuList(this, items);
   }
 

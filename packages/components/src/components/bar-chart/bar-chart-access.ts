@@ -1,5 +1,5 @@
 /** Lazy part of `war-bar-chart`: extra keys, announcements, sonification, audit. */
-import { contrast } from './bar-chart-access-contrast.js';
+import { computeContrast } from './bar-chart-access-contrast.js';
 
 import {
   syncAccessState,
@@ -11,13 +11,13 @@ import {
 import { handleAccessKey, focusExtremeBar } from './bar-chart-access-keys.js';
 import { renderAccessOverlay } from './bar-chart-access-help.js';
 import {
-  sonifyBar,
-  playSonification,
-  pauseSonification,
-  stopSonification,
+  handleBar,
+  handleSonification,
+  handleSonificationPause,
+  handleSonificationStop,
 } from './bar-chart-access-sonify.js';
 
-export { contrast };
+export { computeContrast as contrast };
 
 export interface WarBarChartSonifyPoint {
   value: number | null;
@@ -122,19 +122,19 @@ export class AccessController {
   };
 
   sonify(id: string, source: 'focus' | 'playback'): void {
-    return sonifyBar(this, id, source);
+    return handleBar(this, id, source);
   }
 
   play(): void {
-    return playSonification(this);
+    return handleSonification(this);
   }
 
   pause(): void {
-    return pauseSonification(this);
+    return handleSonificationPause(this);
   }
 
   stop(): void {
-    return stopSonification(this);
+    return handleSonificationStop(this);
   }
 
   key(event: KeyboardEvent, id: string): boolean {

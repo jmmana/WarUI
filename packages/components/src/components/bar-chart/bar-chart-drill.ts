@@ -1,7 +1,7 @@
 /** Drill-down of `war-bar-chart`: hierarchy, lazy children and breadcrumb. */
 import { renderDrill } from './bar-chart-drill-render.js';
-import { drillDown } from './bar-chart-drill-down.js';
-import { isOthers, limitRows } from './bar-chart-drill-others.js';
+import { computeDrillDown } from './bar-chart-drill-down.js';
+import { isOthers, computeRows } from './bar-chart-drill-others.js';
 export { OTHERS } from './bar-chart-drill-others.js';
 import { readPath } from './bar-chart-layout.js';
 import type { WarBarChartDrilldown } from './bar-chart-types.js';
@@ -136,7 +136,7 @@ export class DrillController {
       last.offset === offset
     )
       return last.out;
-    const out = limitRows(rows, top, offset, this.host, this.options);
+    const out = computeRows(rows, top, offset, this.host, this.options);
     this.limited = { rows, top, offset, out };
     return out;
   }
@@ -187,7 +187,7 @@ export class DrillController {
   }
 
   async down(datum: unknown, series?: DrillSegment): Promise<boolean> {
-    return drillDown(this, datum, series);
+    return computeDrillDown(this, datum, series);
   }
 
   /** Applies a level's saved state, or what the parent passes down; keys without a value reset. */

@@ -5,12 +5,11 @@ import type {
   WarBarChartStatLine,
 } from './bar-chart-annotation-types.js';
 
-import { across } from './bar-chart-annotations-style.js';
+import { computeAcross } from './bar-chart-annotations-style.js';
 
 import type { BarShape } from './bar-chart-layout.js';
 
 import { deviation, mean, percentile } from './bar-chart-stats.js';
-
 
 export interface Geometry {
   plot: { x: number; y: number; width: number; height: number };
@@ -40,16 +39,22 @@ export interface Geometry {
 export {
   renderBands,
   renderReferenceLines,
-  axisOf,
+  getOf as axisOf,
 } from './bar-chart-annotations-bands.js';
 export type { Handlers } from './bar-chart-annotations-bands.js';
-export { renderGrid, minorValues } from './bar-chart-annotations-grid.js';
 export {
-  anchorPoint,
-  avoidCollisions,
+  renderGrid,
+  computeValues as minorValues,
+} from './bar-chart-annotations-grid.js';
+export {
+  computePoint as anchorPoint,
+  resolveCollisions as avoidCollisions,
   renderAnnotations,
 } from './bar-chart-annotations-notes.js';
-export { dashOf, severityColors } from './bar-chart-annotations-style.js';
+export {
+  getOf as dashOf,
+  severityColors,
+} from './bar-chart-annotations-style.js';
 
 export interface Statistic {
   type: string;
@@ -106,6 +111,7 @@ export function statistics(g: Geometry, lines: WarBarChartStatLine[]) {
   return result;
 }
 
+/** Renders the stat lines. */
 export function renderStatLines(
   g: Geometry,
   stats: Statistic[],
@@ -120,7 +126,7 @@ export function renderStatLines(
         : 'var(--war-color-on-surface)';
     const at = g.scale(stat.value);
     return svg`<g class="stat" data-stat=${stat.type}>
-      ${across(g, at, 'stat-line', `stroke:${color}`)}
+      ${computeAcross(g, at, 'stat-line', `stroke:${color}`)}
       <text class="annotation-text" x=${g.horizontal ? at + 4 : g.plot.x + 4}
         y=${g.horizontal ? g.plot.y + 12 : at - 4}>${stat.label}: ${format(stat.value)}</text>
     </g>`;

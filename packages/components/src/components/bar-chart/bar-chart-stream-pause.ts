@@ -1,6 +1,7 @@
 import type { StreamController } from './bar-chart-stream.js';
 
-export function pauseLiveStream(c: StreamController, reason = 'api'): void {
+/** Handles the pause stream. */
+export function handlePauseStream(c: StreamController, reason = 'api'): void {
   if (c.paused) return;
   c.paused = true;
   c.autoReason = reason === 'api' ? '' : reason;
@@ -10,7 +11,8 @@ export function pauseLiveStream(c: StreamController, reason = 'api'): void {
   c.host.requestUpdate();
 }
 
-export function resumeLiveStream(c: StreamController, reason = 'api'): void {
+/** Handles the resume stream. */
+export function handleResumeStream(c: StreamController, reason = 'api'): void {
   clearTimeout(c.resumeTimer);
   if (!c.paused) return;
   c.paused = false;

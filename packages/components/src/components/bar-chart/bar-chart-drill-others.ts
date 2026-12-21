@@ -4,11 +4,12 @@ import type { WarBarChartDrilldown } from './bar-chart-types.js';
 
 export const OTHERS = '__others';
 export type Others = { [OTHERS]: { from: number; to: number; offset: number } };
+/** Ises the others. */
 export const isOthers = (datum: unknown): datum is Others =>
   Boolean(datum && typeof datum === 'object' && OTHERS in datum);
 
 /** Keeps the `top` largest rows and folds the rest into one Others row. */
-export function limitRows(
+export function computeRows(
   rows: unknown[],
   top: number,
   offset: number,

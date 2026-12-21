@@ -74,12 +74,22 @@ export function marginBox(margins: WarBarChartPdf['margins']): {
   };
 }
 
-export { buildPdf, fillTokens } from './bar-chart-pdf-build.js';
+export {
+  createPdf as buildPdf,
+  applyTokens as fillTokens,
+} from './bar-chart-pdf-build.js';
 export type { PdfInput } from './bar-chart-pdf-build.js';
 export { parseColor } from './bar-chart-pdf-color.js';
-export { pathOps } from './bar-chart-pdf-path.js';
-export { rasterise } from './bar-chart-pdf-raster.js';
-export { fontSize, svgOps } from './bar-chart-pdf-svg.js';
-export { latin1, textWidth, winAnsi } from './bar-chart-pdf-text.js';
+export { parseOps as pathOps } from './bar-chart-pdf-path.js';
+export { computeRasterise as rasterise } from './bar-chart-pdf-raster.js';
+export {
+  computeFontSize as fontSize,
+  computeSvgOps as svgOps,
+} from './bar-chart-pdf-svg.js';
+export {
+  computeLatin1 as latin1,
+  computeTextWidth as textWidth,
+  computeWinAnsi as winAnsi,
+} from './bar-chart-pdf-text.js';
 export { PdfWriter } from './bar-chart-pdf-writer.js';
 export type { PdfImage } from './bar-chart-pdf-writer.js';

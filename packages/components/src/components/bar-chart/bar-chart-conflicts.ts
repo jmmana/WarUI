@@ -23,7 +23,7 @@ export interface ConflictInput {
 }
 
 /** Finds the percent, log, padding and break conflicts. */
-function findScaleConflicts(o: ConflictInput): WarWarning[] {
+function getScaleConflicts(o: ConflictInput): WarWarning[] {
   const out: WarWarning[] = [];
   const stacked = o.stacked || o.layout === 'stacked' || o.layout === 'percent';
   if (o.layout === 'percent' && o.valueAxis?.max !== undefined)
@@ -66,7 +66,7 @@ function findScaleConflicts(o: ConflictInput): WarWarning[] {
 }
 
 /** Finds the series-to-axis binding and stack group conflicts. */
-function findAxisConflicts(o: ConflictInput): WarWarning[] {
+function getAxisConflicts(o: ConflictInput): WarWarning[] {
   const out: WarWarning[] = [];
   for (const a of o.seriesAxes ?? [])
     if (a.axis !== undefined && !(o.axisIds ?? []).includes(a.axis))
@@ -97,8 +97,8 @@ function findAxisConflicts(o: ConflictInput): WarWarning[] {
 }
 
 /** Contradictory or ineffective option combinations, each naming both options. */
-export function conflicts(o: ConflictInput): WarWarning[] {
-  const out = [...findScaleConflicts(o), ...findAxisConflicts(o)];
+export function getConflicts(o: ConflictInput): WarWarning[] {
+  const out = [...getScaleConflicts(o), ...getAxisConflicts(o)];
   for (const issue of o.layoutIssues ?? [])
     out.push(
       make(

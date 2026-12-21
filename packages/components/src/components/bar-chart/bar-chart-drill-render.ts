@@ -5,7 +5,7 @@ import type { DrillController } from './bar-chart-drill.js';
 type Crumb = { name: string; depth: number } | undefined;
 
 /** Lists the crumbs to show, folding the middle ones into an ellipsis. */
-function listCrumbs(c: DrillController, root: string): Crumb[] {
+function getCrumbs(c: DrillController, root: string): Crumb[] {
   const names = [root, ...c.path.map((level) => level.name)];
   const max = c.options.maxCrumbs ?? 4;
   const crumbs = names.map((name, depth) => ({ name, depth }));
@@ -64,7 +64,7 @@ function renderNotes(c: DrillController, text: (key: string) => string) {
 /** Renders the breadcrumbs, the parent note and the loading notes. */
 export function renderDrill(c: DrillController, text: (key: string) => string) {
   if (!c.enabled) return nothing;
-  const shown = listCrumbs(c, c.options.rootLabel ?? text('all'));
+  const shown = getCrumbs(c, c.options.rootLabel ?? text('all'));
   const parent = c.path.at(-1);
   return html`${
     c.depth && c.options.breadcrumb !== false

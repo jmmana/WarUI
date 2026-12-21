@@ -9,8 +9,12 @@ import type {
 import { CHAR, LINE } from './bar-chart-axis-metrics.js';
 
 export { CHAR };
-export { cutText, graphemes, wrapLabel } from './bar-chart-axis-text.js';
-import { cutText, wrapLabel } from './bar-chart-axis-text.js';
+export {
+  computeText as cutText,
+  computeGraphemes as graphemes,
+  formatLabel as wrapLabel,
+} from './bar-chart-axis-text.js';
+import { computeText, formatLabel } from './bar-chart-axis-text.js';
 
 /** Merges the `responsive` rules that match a width; the narrowest wins. */
 export function responsiveAxis(
@@ -118,7 +122,7 @@ function computeAxisHeight(
 }
 
 /** Decides how the labels are laid out for a band of `band` pixels. */
-export function planAxis(
+export function computeAxis(
   texts: readonly string[],
   options: WarBarChartCategoryAxis,
   band: number,
@@ -135,9 +139,9 @@ export function planAxis(
   );
   const wrapped = () =>
     texts.map((text) =>
-      wrapLabel(text, Math.min(room, limit), axis.maxLines ?? 3),
+      formatLabel(text, Math.min(room, limit), axis.maxLines ?? 3),
     );
-  const single = texts.map((text) => [cutText(text, limit)]);
+  const single = texts.map((text) => [computeText(text, limit)]);
   const longest = Math.max(0, ...single.map(([t]) => t!.length)) * CHAR;
   let lines = axis.wrap ? wrapped() : single;
   let rows = horizontal ? 1 : Math.max(1, axis.staggerRows ?? 1);
@@ -263,3 +267,5 @@ export interface AxisContext {
 }
 
 export { renderCategoryAxis } from './bar-chart-axis-render.js';
+
+export { computeAxis as planAxis };

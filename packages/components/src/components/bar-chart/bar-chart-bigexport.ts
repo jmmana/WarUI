@@ -58,7 +58,7 @@ function startWorker(workerUrl: string | undefined): Worker | undefined {
 }
 
 /** Sends one chunk of rows to the worker and resolves to its CSV text. */
-function runWorkerChunk(
+function handleWorkerChunk(
   worker: Worker,
   signal: AbortSignal,
   message: {
@@ -96,7 +96,7 @@ function createReporter(input: BigExportInput, total: number) {
 }
 
 /** Serialises rows to CSV in chunks. Resolves to a Blob assembled from parts. */
-export async function exportCsvLarge(
+export async function createCsvLarge(
   input: BigExportInput,
 ): Promise<{ blob: Blob; worker: boolean }> {
   const { rows, options, signal } = input;
@@ -119,7 +119,7 @@ export async function exportCsvLarge(
       const chunk = rows.slice(at, at + size);
       let text: string;
       if (worker) {
-        text = await runWorkerChunk(worker, signal, {
+        text = await handleWorkerChunk(worker, signal, {
           id: at,
           rows: chunk.map((r) => [r.category, ...r.values]),
           delimiter,
@@ -141,3 +141,5 @@ export async function exportCsvLarge(
     worker?.terminate();
   }
 }
+
+export { createCsvLarge as exportCsvLarge };

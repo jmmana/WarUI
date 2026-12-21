@@ -1,5 +1,5 @@
 /** Collects the bar spans, value ranges and stack totals of `war-bar-chart`. */
-import { readPath } from './bar-chart-layout-shape.js';
+import { getPath } from './bar-chart-layout-shape.js';
 import type { Accessor, BarShape } from './bar-chart-layout-shape.js';
 import type { BarLayoutInput } from './bar-chart-layout.js';
 
@@ -18,8 +18,8 @@ export interface LayoutSpans {
 type Reach = { negative: number; positive: number; neutral: number };
 
 /** Reads a number from a datum; empty values read as NaN. */
-function readNumber(datum: unknown, key: Accessor): number {
-  const raw = readPath(datum, key);
+function getNumber(datum: unknown, key: Accessor): number {
+  const raw = getPath(datum, key);
   return raw === null || raw === undefined || raw === '' ? NaN : Number(raw);
 }
 
@@ -39,14 +39,14 @@ function resolveSlots(input: BarLayoutInput) {
 }
 
 /** Collects the span of one waterfall datum. */
-function collectWaterfallSpan(
+function computeWaterfallSpan(
   input: BarLayoutInput,
   acc: LayoutSpans,
   cursor: { running: number },
   datum: unknown,
   category: number,
 ): void {
-  const value = readNumber(datum, input.keys[0]!);
+  const value = getNumber(datum, input.keys[0]!);
   if (!Number.isFinite(value)) return;
   const role = input.waterfall!(datum);
   const from = role === 'delta' ? cursor.running : acc.base;
@@ -72,7 +72,8 @@ function computeSeriesOrder(input: BarLayoutInput, datum: unknown): number[] {
     const sign = input.stackOrder === 'ascending' ? 1 : -1;
     order.sort(
       (a, b) =>
-        sign * (readNumber(datum, input.keys[a]!) - readNumber(datum, input.keys[b]!)),
+        sign *
+        (getNumber(datum, input.keys[a]!) - getNumber(datum, input.keys[b]!)),
     );
   }
   return order;
@@ -89,7 +90,7 @@ function createDivergeReach(
   const neutral = order.reduce(
     (sum, i) =>
       side.sides[i] === 'neutral'
-        ? sum + (readNumber(datum, input.keys[i]!) || 0)
+        ? sum + (getNumber(datum, input.keys[i]!) || 0)
         : sum,
     0,
   );
@@ -104,7 +105,7 @@ function createDivergeReach(
 }
 
 /** Collects the span of one series of a diverging stack. */
-function collectDivergeSpan(
+function computeDivergeSpan(
   input: BarLayoutInput,
   acc: LayoutSpans,
   reach: Reach,
@@ -117,12 +118,18 @@ function collectDivergeSpan(
     role === 'negative' ? from - Math.abs(value) : from + Math.abs(value);
   reach[role] = to;
   acc.values.push(from, to);
-  acc.spans.push({ id: `${category}-${series}`, category, series, datum, value });
+  acc.spans.push({
+    id: `${category}-${series}`,
+    category,
+    series,
+    datum,
+    value,
+  });
   acc.ranges.push([from, to]);
 }
 
 /** Adds a stacked value to the running total of its category and slot. */
-function addStackTotal(
+function applyStackTotal(
   acc: LayoutSpans,
   category: number,
   slot: number,
@@ -136,7 +143,7 @@ function addStackTotal(
 }
 
 /** Collects the span of one plain, range or stacked series value. */
-function collectBarSpan(
+function computeBarSpan(
   input: BarLayoutInput,
   acc: LayoutSpans,
   sums: { up: number[]; down: number[] },
@@ -145,13 +152,14 @@ function collectBarSpan(
   const { datum, category, series, value } = at;
   const slot = acc.slotOf[series]!;
   const stacked =
-    input.stacks[series] !== undefined && input.overlays?.[series] === undefined;
+    input.stacks[series] !== undefined &&
+    input.overlays?.[series] === undefined;
   const lowKey = input.lowKeys?.[series];
   let from = acc.base;
   let to = value;
   let low: number | undefined;
   if (lowKey !== undefined) {
-    low = readNumber(datum, lowKey);
+    low = getNumber(datum, lowKey);
     if (!Number.isFinite(low)) return;
     from = low;
   } else if (stacked) {
@@ -159,7 +167,7 @@ function collectBarSpan(
     from = list[slot] ?? acc.base;
     to = from + value;
     list[slot] = to;
-    addStackTotal(acc, category, slot, value);
+    applyStackTotal(acc, category, slot, value);
   }
   acc.values.push(from, to);
   acc.spans.push({
@@ -174,7 +182,7 @@ function collectBarSpan(
 }
 
 /** Collects the spans of every series of one datum. */
-function collectSeriesSpans(
+function computeSeriesSpans(
   input: BarLayoutInput,
   acc: LayoutSpans,
   datum: unknown,
@@ -184,16 +192,16 @@ function collectSeriesSpans(
   const order = computeSeriesOrder(input, datum);
   const reach = createDivergeReach(input, datum, order);
   for (const series of order) {
-    const value = readNumber(datum, input.keys[series]!);
+    const value = getNumber(datum, input.keys[series]!);
     if (!Number.isFinite(value)) continue;
     const at = { datum, category, series, value };
-    if (reach) collectDivergeSpan(input, acc, reach, at);
-    else collectBarSpan(input, acc, sums, at);
+    if (reach) computeDivergeSpan(input, acc, reach, at);
+    else computeBarSpan(input, acc, sums, at);
   }
 }
 
 /** Collects every bar span with its value range, slot and stack total. */
-export function collectLayoutSpans(input: BarLayoutInput): LayoutSpans {
+export function computeLayoutSpans(input: BarLayoutInput): LayoutSpans {
   const { slots, slotOf } = resolveSlots(input);
   const acc: LayoutSpans = {
     slots,
@@ -207,8 +215,8 @@ export function collectLayoutSpans(input: BarLayoutInput): LayoutSpans {
   const cursor = { running: acc.base };
   input.data.forEach((datum, category) => {
     if (input.waterfall)
-      collectWaterfallSpan(input, acc, cursor, datum, category);
-    else collectSeriesSpans(input, acc, datum, category);
+      computeWaterfallSpan(input, acc, cursor, datum, category);
+    else computeSeriesSpans(input, acc, datum, category);
   });
   return acc;
 }

@@ -1,6 +1,6 @@
 /** Version, build info and security report of `war-bar-chart`. */
 /** Stamped by the release workflow; the workspace itself is unversioned. */
-export const version = '0.0.0';
+export const VERSION = '0.0.0';
 
 export const buildInfo = Object.freeze({
   name: '@warlockcode/warui',
@@ -25,7 +25,8 @@ export interface SecurityReport {
   limits: Record<string, number> | null;
 }
 
-export function securityReport(
+/** Computes the security report. */
+export function computeSecurityReport(
   options: Record<string, unknown>,
   version: string,
 ): SecurityReport {

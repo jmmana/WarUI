@@ -6,7 +6,11 @@ import type {
   WarBarChartCombo,
   WarBarChartOverlay,
 } from './bar-chart-combo.js';
-import { alignZero, jitterAt, niceDomain } from './bar-chart-combo-math.js';
+import {
+  computeZero,
+  computeAt,
+  computeDomain,
+} from './bar-chart-combo-math.js';
 
 type Point = number[];
 type Mapper = (value: number) => number;
@@ -19,14 +23,14 @@ function createSecondaryScale(
 ): { domain: [number, number]; secondary: Mapper } {
   const { rows, totals, horizontal, plot, scale } = frame;
   const second = c.all(combo, rows, totals, 'secondary');
-  let domain = niceDomain(Math.min(0, ...second), Math.max(0, ...second));
+  let domain = computeDomain(Math.min(0, ...second), Math.max(0, ...second));
   domain = [
     combo.secondary?.min ?? domain[0],
     combo.secondary?.max ?? domain[1],
   ];
   if (combo.secondary?.alignZero) {
     const zero = scale(0);
-    domain = alignZero(
+    domain = computeZero(
       domain,
       horizontal
         ? (zero - plot.x) / (plot.width || 1)
@@ -127,7 +131,7 @@ function renderOverlay(
   return rows.map((row, i) =>
     c.values(overlay, row, totals[i]!).map((value, n) => {
       const spread =
-        jitterAt(overlay.seed ?? 1, i, n) *
+        computeAt(overlay.seed ?? 1, i, n) *
         Math.min(1, overlay.jitter ?? 0) *
         band;
       const spot = point(centre(i) + spread, map(value)) as [number, number];
@@ -148,7 +152,7 @@ function renderSecondaryAxis(
   const axis = combo.secondary;
   const tied = combo.series.find((s) => s.label === axis?.colorOf);
   const style = tied ? `fill:${c.color(combo, tied)}` : '';
-  const [from, to] = niceDomain(domain[0], domain[1]);
+  const [from, to] = computeDomain(domain[0], domain[1]);
   const gap = (to - from) / 4;
   // Counted from zero so an aligned zero is always labelled.
   const steps = Array.from(

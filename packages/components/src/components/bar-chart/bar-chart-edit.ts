@@ -10,7 +10,7 @@ import type {
 import { readPath, type BarShape } from './bar-chart-layout.js';
 
 import {
-  recordEditHistory,
+  updateEditHistory,
   applyUndo,
   applyRedo,
   openTransaction,
@@ -42,7 +42,7 @@ import {
   applyEdit,
   applyChangeToRows,
   applyValueEdit,
-  commitEdit,
+  applyEditCommit,
 } from './bar-chart-edit-commit.js';
 
 import {
@@ -181,7 +181,7 @@ export class EditController {
     value = this.draft?.value,
     options: WarBarChartEditOptions = {},
   ): Promise<boolean> {
-    return commitEdit(this, value, options);
+    return applyEditCommit(this, value, options);
   }
 
   async setValue(
@@ -206,7 +206,7 @@ export class EditController {
   }
 
   push(next: unknown[], changes: WarBarChartChange[], record: boolean): void {
-    return recordEditHistory(this, next, changes, record);
+    return updateEditHistory(this, next, changes, record);
   }
 
   get canUndo(): boolean {

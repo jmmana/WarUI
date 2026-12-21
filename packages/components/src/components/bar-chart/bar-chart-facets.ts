@@ -126,7 +126,7 @@ function createFacetPanel(
 }
 
 /** Serialises all panels with their titles into one SVG document. */
-function serializeFacets(grid: HTMLElement, page: Document): string {
+function formatFacets(grid: HTMLElement, page: Document): string {
   const box = grid.getBoundingClientRect();
   const parts = [...grid.children].map((figure) => {
     const at = figure.getBoundingClientRect();
@@ -149,6 +149,7 @@ function serializeFacets(grid: HTMLElement, page: Document): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${box.width}" height="${box.height}">${parts.join('')}</svg>`;
 }
 
+/** Creates the facet grid. */
 export function createFacetGrid(
   container: HTMLElement,
   initial: WarBarChartFacetOptions,
@@ -182,7 +183,7 @@ export function createFacetGrid(
       draw();
     },
     /** All panels with their titles in one SVG document. */
-    toSVG: (): string => serializeFacets(grid, page),
+    toSVG: (): string => formatFacets(grid, page),
     destroy: () => grid.remove(),
   };
 }

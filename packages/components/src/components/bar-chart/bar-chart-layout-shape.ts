@@ -17,9 +17,8 @@ export interface BarShape {
 
 export type Accessor = string | number | ((datum: unknown) => unknown);
 
-
 /** Reads a dot path or applies a function to a datum. */
-export function readPath(datum: unknown, accessor: Accessor): unknown {
+export function getPath(datum: unknown, accessor: Accessor): unknown {
   if (typeof accessor === 'function') return accessor(datum);
   return String(accessor)
     .split('.')

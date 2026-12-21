@@ -1,16 +1,16 @@
 /** Data pipeline of `war-bar-chart`: any supported shape in, one row per category out. */
 import {
-  buildRows,
-  foldTopRows,
-  groupRecords,
-  normalizeRows,
-  orderRows,
-  sortRows,
+  createRows,
+  computeTopRows,
+  computeRecords,
+  computeNormalizedRows,
+  computeRows,
+  computeSortedRows,
 } from './bar-chart-data-rows.js';
-import { rowTotal } from './bar-chart-data-values.js';
+import { computeTotal } from './bar-chart-data-values.js';
 import { readPath } from './bar-chart-layout.js';
 
-export { rowTotal };
+export { computeTotal as rowTotal };
 import type {
   WarBarChartAccessor,
   WarBarChartFilterRule,
@@ -114,7 +114,7 @@ function seriesOf(input: PipelineInput, records: unknown[]): DataSeries[] {
 }
 
 /** Turns raw data into rows of values per category and series. */
-export function processData(input: PipelineInput) {
+export function computeData(input: PipelineInput) {
   const warnings: { category: string; series: string; value: unknown }[] = [];
   const diagnostics: DataDiagnostic[] = [];
   const sink = { warnings, diagnostics, dropped: new Set<WarBarChartRow>() };
@@ -126,16 +126,18 @@ export function processData(input: PipelineInput) {
 
   const series = seriesOf(input, records);
   const nameOf = (s: number) => series[s]!.label ?? String(series[s]!.key);
-  let rows = buildRows(
-    groupRecords(records, series, input),
+  let rows = createRows(
+    computeRecords(records, series, input),
     input,
     sink,
     nameOf,
   );
   if (input.nullPolicy === 'drop')
     rows = rows.filter((row) => row.values.every((v) => v !== null));
-  rows = orderRows(rows, series, input);
-  sortRows(rows, series, input, nameOf);
-  rows = normalizeRows(foldTopRows(rows, series, input), input);
+  rows = computeRows(rows, series, input);
+  computeSortedRows(rows, series, input, nameOf);
+  rows = computeNormalizedRows(computeTopRows(rows, series, input), input);
   return { rows, series, warnings, diagnostics };
 }
+
+export { computeData as processData };

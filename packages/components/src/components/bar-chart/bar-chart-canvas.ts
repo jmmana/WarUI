@@ -64,7 +64,7 @@ function createProgram(gl: WebGL2RenderingContext): WebGLProgram {
 }
 
 /** Uploads data to a buffer and binds it to a named attribute. */
-function bindAttribute(
+function computeBindAttribute(
   gl: WebGL2RenderingContext,
   program: WebGLProgram,
   name: string,
@@ -81,7 +81,7 @@ function bindAttribute(
 }
 
 /** Draws every bar with one instanced call. Returns false if it cannot. */
-export function paintWebgl(
+export function renderWebgl(
   gl: WebGL2RenderingContext,
   rects: Rect[],
   width: number,
@@ -91,7 +91,7 @@ export function paintWebgl(
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return false;
   gl.useProgram(program);
-  bindAttribute(
+  computeBindAttribute(
     gl,
     program,
     'corner',
@@ -99,7 +99,7 @@ export function paintWebgl(
     new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]),
     0,
   );
-  bindAttribute(
+  computeBindAttribute(
     gl,
     program,
     'rect',
@@ -107,7 +107,7 @@ export function paintWebgl(
     new Float32Array(rects.flatMap((r) => [r.x, r.y, r.width, r.height])),
     1,
   );
-  bindAttribute(
+  computeBindAttribute(
     gl,
     program,
     'tint',
@@ -154,3 +154,5 @@ export function barAt(
   }
   return undefined;
 }
+
+export { renderWebgl as paintWebgl };

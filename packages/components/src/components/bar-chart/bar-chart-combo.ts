@@ -1,8 +1,12 @@
 /** Lazy part of `war-bar-chart`: line, area, scatter and marker series on the bars. */
 import { readPath } from './bar-chart-layout.js';
 import { renderCombo } from './bar-chart-combo-render.js';
-export { alignZero, jitterAt, niceDomain } from './bar-chart-combo-math.js';
-import { niceDomain } from './bar-chart-combo-math.js';
+export {
+  computeZero as alignZero,
+  computeAt as jitterAt,
+  computeDomain as niceDomain,
+} from './bar-chart-combo-math.js';
+import { computeDomain } from './bar-chart-combo-math.js';
 import type { WarBarChartRow } from './bar-chart-types.js';
 
 export interface WarBarChartOverlay {
@@ -116,7 +120,7 @@ export class ComboController {
     const bars = stacked
       ? totals
       : rows.flatMap((r) => r.values.map((v) => v ?? 0));
-    const [min, max] = niceDomain(
+    const [min, max] = computeDomain(
       Math.min(0, ...extra, ...bars),
       Math.max(0, ...extra, ...bars),
     );

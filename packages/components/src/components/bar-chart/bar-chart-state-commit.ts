@@ -1,8 +1,8 @@
 /** State change commit of `war-bar-chart`: veto, event, history and save. */
 import { diffState, isStateEqual, stateSlices } from './bar-chart-state.js';
 import type { StateController } from './bar-chart-state-control.js';
-import { copy, pick } from './bar-chart-state-copy.js';
-import { saveState, writeStateUrl } from './bar-chart-state-persist.js';
+import { createStateCopy, getStateSlices } from './bar-chart-state-copy.js';
+import { updateState, createStateUrl } from './bar-chart-state-persist.js';
 import type {
   WarBarChartState,
   WarBarChartStateChange,
@@ -16,7 +16,7 @@ function createChange(
   source: string,
 ): WarBarChartStateChange {
   return {
-    state: copy(state),
+    state: createStateCopy(state),
     changed,
     events: changed.map((slice) => ({
       type: `${slice}-change`,
@@ -32,14 +32,14 @@ function createChange(
 }
 
 /** Pushes the previous state to the undo history and clears redo. */
-function recordHistory(c: StateController, previous: WarBarChartState): void {
-  c.past.push(copy(previous));
+function updateHistory(c: StateController, previous: WarBarChartState): void {
+  c.past.push(createStateCopy(previous));
   c.past.splice(0, c.past.length - (c.options.historyLimit ?? 50));
   c.future = [];
 }
 
 /** Tells the user and the page that a state change was blocked. */
-function announceBlocked(
+function emitBlocked(
   c: StateController,
   context: { changed: string[]; reason: string },
   previous: WarBarChartState,
@@ -53,15 +53,15 @@ function announceBlocked(
 }
 
 /** Commits a state change unless a listener prevents it. */
-export function commitState(
+export function applyState(
   c: StateController,
   previous: WarBarChartState,
   next: WarBarChartState,
 ): void {
   const source = c.pending?.source ?? 'user';
   const context = {
-    previous: copy(previous),
-    next: copy(next),
+    previous: createStateCopy(previous),
+    next: createStateCopy(next),
     changed: Object.keys(diffState(previous, next)),
     source,
     prevented: false,
@@ -69,7 +69,7 @@ export function commitState(
   };
   c.options.onBeforeStateChange?.(context);
   if (context.prevented) {
-    announceBlocked(c, context, previous);
+    emitBlocked(c, context, previous);
     return;
   }
   const state = context.next;
@@ -85,17 +85,19 @@ export function commitState(
     void c.apply(previous);
     return;
   }
-  c.last = copy(state);
+  c.last = createStateCopy(state);
   if (!isStateEqual(state, c.host.getState())) void c.apply(state);
   c.log.push(change);
-  if (source !== 'history' && source !== 'replay') recordHistory(c, previous);
+  if (source !== 'history' && source !== 'replay') updateHistory(c, previous);
   c.options.onHistoryChange?.({
     canUndo: c.canUndo,
     canRedo: c.canRedo,
     size: c.past.length,
   });
-  saveState(c, changed);
-  if (source !== 'url') writeStateUrl(c);
+  updateState(c, changed);
+  if (source !== 'url') createStateUrl(c);
   if (source !== 'link' && c.options.store)
-    c.options.store.setState(pick(state, c.options.linkSlices ?? stateSlices));
+    c.options.store.setState(
+      getStateSlices(state, c.options.linkSlices ?? stateSlices),
+    );
 }

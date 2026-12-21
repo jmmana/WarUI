@@ -46,12 +46,13 @@ function createKindResolver(
 }
 
 /** Describes the sparkline values for the accessible label. */
-function describeSparkline(found: number[], winloss: boolean): string {
+function computeDescribeSparkline(found: number[], winloss: boolean): string {
   if (winloss)
     return `${found.filter((v) => v > 0).length} wins, ${found.filter((v) => v < 0).length} losses, ${found.filter((v) => v === 0).length} draws`;
   return `${found.length} values, from ${Math.min(...found)} to ${Math.max(...found)}, last ${found.at(-1)}`;
 }
 
+/** Renders the sparkline. */
 export function renderSparkline(
   values: (number | null)[],
   options: WarBarChartSparkline,
@@ -69,7 +70,7 @@ export function renderSparkline(
   const gap = options.gap ?? 1;
   const base = y(Math.max(low, Math.min(high, 0)));
   const kind = createKindResolver(values, options, found);
-  const summary = describeSparkline(found, winloss);
+  const summary = computeDescribeSparkline(found, winloss);
   return svg`<svg class="sparkline" part="svg" role="img" width=${width} height=${height}
     aria-label="${label}: ${summary}">
     ${

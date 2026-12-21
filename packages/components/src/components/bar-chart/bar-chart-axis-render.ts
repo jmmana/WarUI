@@ -9,9 +9,6 @@ import { renderMark } from './bar-chart-axis-frame.js';
 
 import type { AxisFrame } from './bar-chart-axis-frame.js';
 
-
-
-
 interface LabelParts {
   i: number;
   name: string;

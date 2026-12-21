@@ -2,7 +2,7 @@
 import type { PdfImage } from './bar-chart-pdf-writer.js';
 
 /** Rasterises SVG text to raw RGB (deflated when the browser can). */
-export async function rasterise(
+export async function computeRasterise(
   svgText: string,
   width: number,
   height: number,

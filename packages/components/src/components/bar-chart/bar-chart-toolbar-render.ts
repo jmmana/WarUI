@@ -7,13 +7,15 @@ import type { WarBarChartToolItem } from './bar-chart-toolbar-types.js';
 import type { WarBarChartToolbar } from './bar-chart-toolbar-types.js';
 import type { ToolbarController } from './bar-chart-toolbar.js';
 
-
 /** Computes the tools that stay in the bar and those moved to the overflow menu. */
 function computeToolOverflow(
   items: (WarBarChartToolItem | 'separator')[],
   options: WarBarChartToolbar,
   width: number,
-): { items: (WarBarChartToolItem | 'separator')[]; more: WarBarChartToolItem[] } {
+): {
+  items: (WarBarChartToolItem | 'separator')[];
+  more: WarBarChartToolItem[];
+} {
   if (!options.overflow) return { items, more: [] };
   const keep =
     typeof options.overflow === 'object'
@@ -82,8 +84,7 @@ export function renderToolbar(c: ToolbarController, width: number) {
   if (!items.some((item) => item !== 'separator')) return nothing;
   const { items: shown, more } = computeToolOverflow(items, options, width);
   const side =
-    physicalSide(options.position, c.host.inlineReversed === true) ??
-    'top';
+    physicalSide(options.position, c.host.inlineReversed === true) ?? 'top';
   let index = 0;
   return html`<div
     part="toolbar"
@@ -110,7 +111,11 @@ export function renderToolbar(c: ToolbarController, width: number) {
 }
 
 /** Renders one tool button. */
-export function renderToolButton(c: ToolbarController, item: WarBarChartToolItem, index: number): TemplateResult {
+export function renderToolButton(
+  c: ToolbarController,
+  item: WarBarChartToolItem,
+  index: number,
+): TemplateResult {
   const options = c.options;
   const label = c.label(item);
   const tip = options.tooltip?.enabled !== false;
@@ -145,7 +150,10 @@ export function renderToolButton(c: ToolbarController, item: WarBarChartToolItem
 }
 
 /** Moves focus between tools with the arrow keys. */
-export function handleToolbarKey(c: ToolbarController, event: KeyboardEvent): void {
+export function handleToolbarKey(
+  c: ToolbarController,
+  event: KeyboardEvent,
+): void {
   const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[
     event.key
   ];
@@ -169,7 +177,11 @@ export function handleToolbarKey(c: ToolbarController, event: KeyboardEvent): vo
 }
 
 /** Runs or opens the menu of a clicked tool. */
-export function handleToolClick(c: ToolbarController, item: WarBarChartToolItem, event: Event): void {
+export function handleToolClick(
+  c: ToolbarController,
+  item: WarBarChartToolItem,
+  event: Event,
+): void {
   if (item.run) return item.run();
   if (item.id === 'export' && c.formats.length > 1) {
     const node = event.currentTarget as HTMLElement;

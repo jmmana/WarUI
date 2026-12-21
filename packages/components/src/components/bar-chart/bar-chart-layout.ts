@@ -1,12 +1,16 @@
 /** Pure geometry of `war-bar-chart`: scales, ticks and bar rectangles. */
 import { breakTicks } from './bar-chart-breaks.js';
 import { computeValueDomains } from './bar-chart-layout-domain.js';
-import { createBandPlacer, createBarShapes, createStackTotals } from './bar-chart-layout-place.js';
+import {
+  createBandPlacer,
+  createBarShapes,
+  createStackTotals,
+} from './bar-chart-layout-place.js';
 import { computePlotRoom } from './bar-chart-layout-room.js';
 import { createValueScales } from './bar-chart-layout-scale.js';
-import { readPath } from './bar-chart-layout-shape.js';
+import { getPath } from './bar-chart-layout-shape.js';
 import type { Accessor, BarShape } from './bar-chart-layout-shape.js';
-import { collectLayoutSpans } from './bar-chart-layout-spans.js';
+import { computeLayoutSpans } from './bar-chart-layout-spans.js';
 import type { WarBarChartValueAxisRef } from './bar-chart-annotation-types.js';
 import type {
   WarBarChartCategoryAxis,
@@ -14,8 +18,11 @@ import type {
   WarBarChartValueAxis,
 } from './bar-chart-types.js';
 
-export { niceTicks, valueTicks } from './bar-chart-layout-ticks.js';
-export { readPath };
+export {
+  computeTicks as niceTicks,
+  computeValueTicks as valueTicks,
+} from './bar-chart-layout-ticks.js';
+export { getPath as readPath };
 export type { BarShape };
 
 /** Everything `barLayout` needs to place the bars. */
@@ -76,8 +83,8 @@ export interface BarLayoutInput {
 }
 
 /** Computes the scales, ticks and rectangles of a bar chart. */
-export function barLayout(input: BarLayoutInput) {
-  const acc = collectLayoutSpans(input);
+export function computeLayout(input: BarLayoutInput) {
+  const acc = computeLayoutSpans(input);
   const domains = computeValueDomains(input, acc);
   const { plot, placedAxes, primarySide } = computePlotRoom(input, domains);
   const { scale, axes, scaleFor, axisBreaks } = createValueScales(
@@ -91,7 +98,9 @@ export function barLayout(input: BarLayoutInput) {
   const stackTotals = createStackTotals(acc, place, scale);
   return {
     shapes,
-    ticks: axisBreaks.length ? breakTicks(domains.ticks, axisBreaks) : domains.ticks,
+    ticks: axisBreaks.length
+      ? breakTicks(domains.ticks, axisBreaks)
+      : domains.ticks,
     breaks: axisBreaks,
     axes,
     primarySide,
@@ -105,3 +114,5 @@ export function barLayout(input: BarLayoutInput) {
     high: domains.high,
   };
 }
+
+export { computeLayout as barLayout };

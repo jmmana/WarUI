@@ -7,7 +7,7 @@ import {
 } from './bar-chart-perf-view.js';
 import { barAt } from './bar-chart-canvas.js';
 import type { CrunchResult } from './bar-chart-crunch.js';
-import { reduceRows } from './bar-chart-perf-reduce.js';
+import { computeRows } from './bar-chart-perf-reduce.js';
 import type { Geometry } from './bar-chart-annotations.js';
 import type { BarShape } from './bar-chart-layout.js';
 import {
@@ -107,7 +107,7 @@ export class PerfController {
   }
 
   reduce(source: Row[]): Row[] {
-    return reduceRows(this, source);
+    return computeRows(this, source);
   }
 
   report(name: string, detail: object): void {

@@ -1,8 +1,17 @@
-import type { WarBarChartRace, WarBarChartRecord } from './bar-chart-stream-types.js';
+import type {
+  WarBarChartRace,
+  WarBarChartRecord,
+} from './bar-chart-stream-types.js';
 import { between, standings } from './bar-chart-stream-rules.js';
 import type { StreamController } from './bar-chart-stream.js';
 
-export function interpolateRace(c: StreamController, from: WarBarChartRecord[], to: WarBarChartRecord[], race: WarBarChartRace): void {
+/** Computes the race. */
+export function computeRace(
+  c: StreamController,
+  from: WarBarChartRecord[],
+  to: WarBarChartRecord[],
+  race: WarBarChartRace,
+): void {
   cancelAnimationFrame(c.tween);
   const duration = race.frameDurationMs ?? 500;
   const start = performance.now();
@@ -14,7 +23,12 @@ export function interpolateRace(c: StreamController, from: WarBarChartRecord[], 
   step();
 }
 
-export function measureRender(c: StreamController, renderMs: number, coalesced: number): void {
+/** Measures the render. */
+export function measureRender(
+  c: StreamController,
+  renderMs: number,
+  coalesced: number,
+): void {
   const render = c.host.liveRender ?? {};
   c.host.emit('render-committed', { coalesced });
   const adaptive = render.adaptive;
@@ -38,7 +52,12 @@ export function measureRender(c: StreamController, renderMs: number, coalesced: 
     });
 }
 
-export function rankRows(c: StreamController, rows: WarBarChartRecord[], race: WarBarChartRace): WarBarChartRecord[] {
+/** Computes the rows. */
+export function computeRows(
+  c: StreamController,
+  rows: WarBarChartRecord[],
+  race: WarBarChartRace,
+): WarBarChartRecord[] {
   const next = standings(rows, race, c.key, c.host.numericFields);
   const names = next.map((r) => String(r[c.key]));
   const before = c.order;
@@ -54,7 +73,11 @@ export function rankRows(c: StreamController, rows: WarBarChartRecord[], race: W
   return next;
 }
 
-export function announceLive(c: StreamController, type: 'leaderChange' | 'topNChange' | 'append'): void {
+/** Emits the live. */
+export function emitLive(
+  c: StreamController,
+  type: 'leaderChange' | 'topNChange' | 'append',
+): void {
   const options = c.host.liveOptions?.announce;
   if (!options?.enabled || type !== (options.on ?? 'leaderChange')) return;
   const now = Date.now();
@@ -67,7 +90,11 @@ export function announceLive(c: StreamController, type: 'leaderChange' | 'topNCh
   );
 }
 
-export function showRows(c: StreamController, rows: WarBarChartRecord[]): void {
+/** Renders the rows. */
+export function renderRows(
+  c: StreamController,
+  rows: WarBarChartRecord[],
+): void {
   if (c.host.race?.periodField)
     c.period = (c.latest ?? rows)[0]?.[c.host.race.periodField];
   c.host.data = rows;

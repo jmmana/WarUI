@@ -42,7 +42,7 @@ function computeDragValue(
 }
 
 /** Commits the dragged value, or cancels when it did not change. */
-function finishDrag(c: EditController): void {
+function handleDrag(c: EditController): void {
   const draft = c.draft;
   if (!draft) return;
   if (draft.value === draft.previous) c.cancel();
@@ -70,10 +70,10 @@ export function handleBarDrag(
   if (!canEditTarget(c, target)) return;
   const options = c.options;
   const box = (start.target as Element).closest('svg')!.getBoundingClientRect();
-  let active = false;
+  let isActive = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const activate = () => {
-    active = c.begin(category, shape.series);
+    isActive = c.begin(category, shape.series);
   };
   if (isLongPressStart(options, start))
     timer = setTimeout(activate, options.longPressDelay ?? 400);
@@ -82,7 +82,7 @@ export function handleBarDrag(
     activate();
   }
   const move = (event: PointerEvent) => {
-    if (!active) {
+    if (!isActive) {
       // Moving before the long press ends means the page is scrolling.
       if (Math.abs(event.clientY - start.clientY) > 10) stop();
       return;
@@ -99,7 +99,7 @@ export function handleBarDrag(
   };
   const up = () => {
     stop();
-    finishDrag(c);
+    handleDrag(c);
   };
   const escape = (event: KeyboardEvent) => {
     if (event.key !== 'Escape') return;

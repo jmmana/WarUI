@@ -10,13 +10,43 @@ import type {
   WarBarChartSnapshot,
   WarBarChartStreaming,
 } from './bar-chart-stream-types.js';
-import { renderPeriodOverlay, renderLiveControls } from './bar-chart-stream-view.js';
+import {
+  renderPeriodOverlay,
+  renderLiveControls,
+} from './bar-chart-stream-view.js';
 import { applyRaceSlide } from './bar-chart-stream-slide.js';
-import { openLiveSource, attachVisibilityWatch, detachLiveStream } from './bar-chart-stream-source.js';
-import { interpolateRace, measureRender, rankRows, announceLive, showRows } from './bar-chart-stream-commit.js';
-import { takeRecords, updateValues, bufferRecords, getBufferInfo, createSnapshot, computeDomainMax } from './bar-chart-stream-ingest.js';
-import { seekFrame, playFrames, holdLiveStream, watchStaleData, setStaleState, scheduleFlush } from './bar-chart-stream-playback.js';
-import { pauseLiveStream, resumeLiveStream } from './bar-chart-stream-pause.js';
+import {
+  openLiveSource,
+  syncVisibilityWatch,
+  syncLiveStream,
+} from './bar-chart-stream-source.js';
+import {
+  computeRace,
+  measureRender,
+  computeRows,
+  emitLive,
+  renderRows,
+} from './bar-chart-stream-commit.js';
+import {
+  getRecords,
+  updateValues,
+  applyRecords,
+  getBufferInfo,
+  createSnapshot,
+  computeDomainMax,
+} from './bar-chart-stream-ingest.js';
+import {
+  handleFrame,
+  handleFrames,
+  handleHoldStream,
+  syncStaleData,
+  setStaleState,
+  syncFlush,
+} from './bar-chart-stream-playback.js';
+import {
+  handlePauseStream,
+  handleResumeStream,
+} from './bar-chart-stream-pause.js';
 import { updateHiddenState } from './bar-chart-stream-hidden.js';
 
 export interface StreamHost {
@@ -101,8 +131,8 @@ export class StreamController {
     this.schedule();
   }
 
-  take(list: WarBarChartRecord[]) : void {
-    return takeRecords(this, list);
+  take(list: WarBarChartRecord[]): void {
+    return getRecords(this, list);
   }
 
   shift(count = 1): WarBarChartRecord[] {
@@ -114,13 +144,15 @@ export class StreamController {
     return removed;
   }
 
-  update(changes: WarBarChartRecord[],
-    mode: 'set' | 'increment' = 'set',) : number {
+  update(
+    changes: WarBarChartRecord[],
+    mode: 'set' | 'increment' = 'set',
+  ): number {
     return updateValues(this, changes, mode);
   }
 
-  schedule() : void {
-    return scheduleFlush(this);
+  schedule(): void {
+    return syncFlush(this);
   }
 
   /** Renders the latest state now. */
@@ -143,27 +175,28 @@ export class StreamController {
     );
   }
 
-  show(rows: WarBarChartRecord[]) : void {
-    return showRows(this, rows);
+  show(rows: WarBarChartRecord[]): void {
+    return renderRows(this, rows);
   }
 
-  interpolate(from: WarBarChartRecord[],
+  interpolate(
+    from: WarBarChartRecord[],
     to: WarBarChartRecord[],
-    race: WarBarChartRace,) : void {
-    return interpolateRace(this, from, to, race);
+    race: WarBarChartRace,
+  ): void {
+    return computeRace(this, from, to, race);
   }
 
-  measure(renderMs: number, coalesced: number) : void {
+  measure(renderMs: number, coalesced: number): void {
     return measureRender(this, renderMs, coalesced);
   }
 
-  rank(rows: WarBarChartRecord[],
-    race: WarBarChartRace,) : WarBarChartRecord[] {
-    return rankRows(this, rows, race);
+  rank(rows: WarBarChartRecord[], race: WarBarChartRace): WarBarChartRecord[] {
+    return computeRows(this, rows, race);
   }
 
-  say(type: 'leaderChange' | 'topNChange' | 'append') : void {
-    return announceLive(this, type);
+  say(type: 'leaderChange' | 'topNChange' | 'append'): void {
+    return emitLive(this, type);
   }
 
   get reduced(): boolean {
@@ -176,32 +209,32 @@ export class StreamController {
     );
   }
 
-  slide() : void {
+  slide(): void {
     return applyRaceSlide(this);
   }
 
-  domainMax(peak: number) : number | undefined {
+  domainMax(peak: number): number | undefined {
     return computeDomainMax(this, peak);
   }
 
-  buffer(list: WarBarChartRecord[]) : void {
-    return bufferRecords(this, list);
+  buffer(list: WarBarChartRecord[]): void {
+    return applyRecords(this, list);
   }
 
-  bufferInfo() : WarBarChartBufferInfo {
+  bufferInfo(): WarBarChartBufferInfo {
     return getBufferInfo(this);
   }
 
-  pause(reason = 'api') : void {
-    return pauseLiveStream(this, reason);
+  pause(reason = 'api'): void {
+    return handlePauseStream(this, reason);
   }
 
-  resume(reason = 'api') : void {
-    return resumeLiveStream(this, reason);
+  resume(reason = 'api'): void {
+    return handleResumeStream(this, reason);
   }
 
-  hold(reason: 'hover' | 'focus', on: boolean) : void {
-    return holdLiveStream(this, reason, on);
+  hold(reason: 'hover' | 'focus', on: boolean): void {
+    return handleHoldStream(this, reason, on);
   }
 
   touch(): void {
@@ -209,11 +242,11 @@ export class StreamController {
     this.watchStale();
   }
 
-  watchStale() : void {
-    return watchStaleData(this);
+  watchStale(): void {
+    return syncStaleData(this);
   }
 
-  setStale(stale: boolean) : void {
+  setStale(stale: boolean): void {
     return setStaleState(this, stale);
   }
 
@@ -221,7 +254,7 @@ export class StreamController {
     return this.lastUpdate;
   }
 
-  snapshot(source: 'rendered' | 'latest' = 'rendered') : WarBarChartSnapshot {
+  snapshot(source: 'rendered' | 'latest' = 'rendered'): WarBarChartSnapshot {
     return createSnapshot(this, source);
   }
 
@@ -234,12 +267,12 @@ export class StreamController {
     return this.frames.length;
   }
 
-  seek(index: number) : void {
-    return seekFrame(this, index);
+  seek(index: number): void {
+    return handleFrame(this, index);
   }
 
-  play() : void {
-    return playFrames(this);
+  play(): void {
+    return handleFrames(this);
   }
 
   stop(): void {
@@ -248,7 +281,7 @@ export class StreamController {
     this.host.requestUpdate();
   }
 
-  connect() : void {
+  connect(): void {
     return openLiveSource(this);
   }
 
@@ -265,7 +298,7 @@ export class StreamController {
     }
   }
 
-  setHidden(hidden: boolean) : void {
+  setHidden(hidden: boolean): void {
     return updateHiddenState(this, hidden);
   }
 
@@ -274,12 +307,12 @@ export class StreamController {
       this.setHidden(document.visibilityState === 'hidden');
   };
 
-  attach() : void {
-    return attachVisibilityWatch(this);
+  attach(): void {
+    return syncVisibilityWatch(this);
   }
 
-  detach() : void {
-    return detachLiveStream(this);
+  detach(): void {
+    return syncLiveStream(this);
   }
 
   overlay() {

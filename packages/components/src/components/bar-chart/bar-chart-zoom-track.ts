@@ -26,7 +26,10 @@ function renderMiniBars(totals: number[]) {
   const max = Math.max(1, ...totals.map(Math.abs));
   return totals.map(
     (value) =>
-      html`<i class="mini" style="block-size:${(Math.abs(value) / max) * 100}%"></i>`,
+      html`<i
+        class="mini"
+        style="block-size:${(Math.abs(value) / max) * 100}%"
+      ></i>`,
   );
 }
 

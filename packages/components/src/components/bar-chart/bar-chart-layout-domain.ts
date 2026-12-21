@@ -1,7 +1,7 @@
 /** Value axis domains, zero sync and tick alignment of `war-bar-chart`. */
 import type { WarBarChartValueAxisRef } from './bar-chart-annotation-types.js';
 import { alignDomain, syncZero, ticksAt } from './bar-chart-axes.js';
-import { valueTicks } from './bar-chart-layout-ticks.js';
+import { computeValueTicks } from './bar-chart-layout-ticks.js';
 import type { LayoutSpans } from './bar-chart-layout-spans.js';
 import type { BarLayoutInput } from './bar-chart-layout.js';
 import type { WarBarChartValueAxis } from './bar-chart-types.js';
@@ -27,11 +27,11 @@ export interface ValueDomains {
 const isLinear = (type: string | undefined) => !type || type === 'linear';
 
 /** Reads the step between the first two ticks. */
-const readStep = (list: number[]) =>
+const getStep = (list: number[]) =>
   list.length > 1 ? Math.abs(list[1]! - list[0]!) : 0;
 
 /** Groups the value extents of every series by the axis it is bound to. */
-function groupExtents(input: BarLayoutInput, acc: LayoutSpans) {
+function computeExtents(input: BarLayoutInput, acc: LayoutSpans) {
   const extents = new Map<number, number[]>();
   acc.ranges.forEach((range, i) => {
     const k = input.axisIndex?.[acc.spans[i]!.series] ?? -1;
@@ -46,7 +46,7 @@ function computeAxisView(
   count: number,
   axis: WarBarChartValueAxis,
 ) {
-  return valueTicks(
+  return computeValueTicks(
     values.length ? Math.min(...values) : 0,
     values.length ? Math.max(...values) : 0,
     count,
@@ -55,7 +55,7 @@ function computeAxisView(
 }
 
 /** Registers an axis index in a zero-sync group. */
-function joinGroup(
+function computeGroup(
   groups: Map<string, number[]>,
   group: string | undefined,
   k: number,
@@ -64,26 +64,26 @@ function joinGroup(
 }
 
 /** Collects the axes that share the position of zero, by group. */
-function collectSyncGroups(
+function computeSyncGroups(
   input: BarLayoutInput,
   valueAxis: WarBarChartValueAxis,
   domains: ValueDomains,
 ): Map<string, number[]> {
   const groups = new Map<string, number[]>();
   if (isLinear(valueAxis.type)) {
-    if (input.syncZero) joinGroup(groups, '*', -1);
-    joinGroup(groups, valueAxis.syncGroup, -1);
+    if (input.syncZero) computeGroup(groups, '*', -1);
+    computeGroup(groups, valueAxis.syncGroup, -1);
   }
   for (const a of domains.second) {
     if (!isLinear(a.spec.type)) continue;
-    if (input.syncZero) joinGroup(groups, '*', a.index);
-    joinGroup(groups, a.spec.syncGroup, a.index);
+    if (input.syncZero) computeGroup(groups, '*', a.index);
+    computeGroup(groups, a.spec.syncGroup, a.index);
   }
   return groups;
 }
 
 /** Describes the domain of the primary (-1) or a secondary axis. */
-function describeDomain(
+function computeDescribeDomain(
   valueAxis: WarBarChartValueAxis,
   domains: ValueDomains,
   k: number,
@@ -110,11 +110,11 @@ function syncAxisZeros(
   valueAxis: WarBarChartValueAxis,
   domains: ValueDomains,
 ): void {
-  const groups = collectSyncGroups(input, valueAxis, domains);
+  const groups = computeSyncGroups(input, valueAxis, domains);
   for (const [, members] of groups) {
     if (members.length < 2) continue;
     const result = syncZero(
-      members.map((k) => describeDomain(valueAxis, domains, k)),
+      members.map((k) => computeDescribeDomain(valueAxis, domains, k)),
     );
     if (result.conflict)
       domains.warnings.push({
@@ -125,7 +125,7 @@ function syncAxisZeros(
       const d = result.domains[i]!;
       const target =
         k === -1 ? domains : domains.second.find((x) => x.index === k)!;
-      const step = readStep(target.ticks);
+      const step = getStep(target.ticks);
       target.low = d.low;
       target.high = d.high;
       if (step) target.ticks = ticksAt(target.low, target.high, step);
@@ -134,7 +134,7 @@ function syncAxisZeros(
 }
 
 /** Puts the ticks of secondary axes on the grid of the primary axis. */
-function alignSecondaryTicks(
+function computeSecondaryTicks(
   input: BarLayoutInput,
   valueAxis: WarBarChartValueAxis,
   domains: ValueDomains,
@@ -178,7 +178,7 @@ export function computeValueDomains(
   const timed = valueAxis.type === 'time' || valueAxis.type === 'duration';
   const includeZero =
     valueAxis.includeZero ?? (timed ? false : input.lowKeys?.every((k) => !k));
-  const extents = groupExtents(input, acc);
+  const extents = computeExtents(input, acc);
   const specs = input.valueAxes ?? [];
   const bound = [...extents.keys()].filter((k) => k >= 0 && specs[k]).sort();
   const own = bound.length ? [...(extents.get(-1) ?? [])] : acc.values;
@@ -197,6 +197,6 @@ export function computeValueDomains(
   });
   const domains: ValueDomains = { ...primary, second, warnings: [], specs };
   syncAxisZeros(input, valueAxis, domains);
-  alignSecondaryTicks(input, valueAxis, domains);
+  computeSecondaryTicks(input, valueAxis, domains);
   return domains;
 }

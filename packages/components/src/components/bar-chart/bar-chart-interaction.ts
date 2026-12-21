@@ -10,7 +10,7 @@ export interface Rect {
 type Side = 'top' | 'bottom' | 'left' | 'right';
 
 /** Places a tooltip box on one side of its anchor. */
-function placeTooltip(
+function computeTooltip(
   anchor: Rect,
   size: { width: number; height: number },
   gap: number,
@@ -34,7 +34,7 @@ function placeTooltip(
 }
 
 /** Top-left of a tooltip next to `anchor`, flipped and shifted into `bounds`. */
-export function tooltipPosition(
+export function computeTooltipPosition(
   anchor: Rect,
   size: { width: number; height: number },
   bounds: Rect,
@@ -46,7 +46,7 @@ export function tooltipPosition(
   } = {},
 ): { x: number; y: number; placement: Side } {
   const gap = options.offset ?? 8;
-  const at = (side: Side) => placeTooltip(anchor, size, gap, side);
+  const at = (side: Side) => computeTooltip(anchor, size, gap, side);
   // Only the main axis decides a flip; the other one is shifted into place.
   const fits = (p: { x: number; y: number; placement: Side }) =>
     p.placement === 'left' || p.placement === 'right'
@@ -157,3 +157,5 @@ export function shareLink(
     if (chart !== from && (chart.syncGroup ?? chart.linkGroup) === name)
       chart.receiveLink(kind, value);
 }
+
+export { computeTooltipPosition as tooltipPosition };

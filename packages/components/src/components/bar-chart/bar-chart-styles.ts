@@ -5,4 +5,6 @@ import { legendStyles } from './bar-chart-styles-legend.js';
 import { toolbarStyles } from './bar-chart-styles-toolbar.js';
 import { menuStyles } from './bar-chart-styles-menu.js';
 
-export const barChartStyles = css`${plotStyles}${legendStyles}${toolbarStyles}${menuStyles}`;
+export const barChartStyles = css`
+  ${plotStyles}${legendStyles}${toolbarStyles}${menuStyles}
+`;

@@ -30,7 +30,7 @@ function handleNavigationKey(k: KeyContext): boolean | undefined {
     return go(end ? sorted.at(-1) : sorted[0]);
   }
   if (event.key === '>' || event.key === '<')
-    return go(findExtremeBar(c, row, event.key === '>'));
+    return go(getExtremeBar(c, row, event.key === '>'));
   if (event.key === '?' && c.options.help) {
     openAccessHelp(c);
     return true;
@@ -103,7 +103,7 @@ export function handleAccessKey(
 }
 
 /** Finds the lowest or highest bar. */
-export function findExtremeBar(
+export function getExtremeBar(
   c: AccessController,
   bars: AccessBar[],
   high: boolean,
@@ -115,6 +115,6 @@ export function findExtremeBar(
 
 /** Focuses the lowest or highest bar. */
 export function focusExtremeBar(c: AccessController, high: boolean): boolean {
-  const bar = findExtremeBar(c, c.host.barList(), high);
+  const bar = getExtremeBar(c, c.host.barList(), high);
   return bar ? c.host.focusBar(bar.category, bar.series) : false;
 }

@@ -18,7 +18,8 @@ function computeBreakUnit(
   const gapPx = breaks.reduce((sum, b) => sum + (b.gapSize ?? 12), 0);
   const gapUnits =
     breaks.length && plotLength > gapPx
-      ? ((high - low - removed) * (gapPx / breaks.length)) / (plotLength - gapPx)
+      ? ((high - low - removed) * (gapPx / breaks.length)) /
+        (plotLength - gapPx)
       : 0;
   return breaks.length ? breakUnit(breaks, gapUnits) : undefined;
 }

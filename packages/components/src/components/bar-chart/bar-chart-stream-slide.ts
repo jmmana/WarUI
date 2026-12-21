@@ -1,4 +1,3 @@
-
 import type { StreamController } from './bar-chart-stream.js';
 
 /** Creates the keyframes that slide or fade one bar into place. */
@@ -19,8 +18,7 @@ export function applyRaceSlide(c: StreamController): void {
   const { shapes, categories, horizontal, plot } = c.host.geometry;
   const root = c.host.element.shadowRoot;
   const fade =
-    c.reduced &&
-    c.host.liveOptions?.motion?.reducedMotionStrategy === 'fade';
+    c.reduced && c.host.liveOptions?.motion?.reducedMotionStrategy === 'fade';
   const places = new Map<string, number>();
   const edge = horizontal ? plot.y + plot.height : plot.x + plot.width;
   const finished: Promise<unknown>[] = [];

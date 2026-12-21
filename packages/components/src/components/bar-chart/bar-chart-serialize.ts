@@ -63,7 +63,10 @@ const painted = [
 const NS = 'http://www.w3.org/2000/svg';
 
 /** Copies the painted computed styles of every element into its style attribute. */
-function inlinePaintedStyles(source: SVGSVGElement, copy: SVGSVGElement) {
+function computeInlinePaintedStyles(
+  source: SVGSVGElement,
+  copy: SVGSVGElement,
+) {
   const from = [...source.querySelectorAll('*')];
   copy.querySelectorAll('*').forEach((node, i) => {
     const computed = getComputedStyle(from[i]!);
@@ -91,7 +94,7 @@ function createSvgNode(
 }
 
 /** Adds the title, caption and background, and returns the new height. */
-function frameChart(
+function computeFrameChart(
   source: SVGSVGElement,
   copy: SVGSVGElement,
   options: WarBarChartExport,
@@ -125,16 +128,16 @@ function frameChart(
 }
 
 /** Standalone SVG with the computed paint of the drawing on screen. */
-export function toSvgText(
+export function formatSvgText(
   source: SVGSVGElement,
   options: WarBarChartExport = {},
 ): string {
   const copy = source.cloneNode(true) as SVGSVGElement;
-  inlinePaintedStyles(source, copy);
+  computeInlinePaintedStyles(source, copy);
   if (options.includeAnnotations === false)
     copy.querySelectorAll('[data-annotation]').forEach((n) => n.remove());
   const width = Number(source.getAttribute('width'));
-  const height = frameChart(source, copy, options);
+  const height = computeFrameChart(source, copy, options);
   copy.setAttribute('role', options.svg?.role ?? 'img');
   const desc = copy.querySelector('desc');
   if (desc && options.accessibility?.description)
@@ -148,3 +151,5 @@ export function toSvgText(
 }
 
 /** Rasterises SVG text on a canvas; nothing leaves the browser. */
+
+export { formatSvgText as toSvgText };

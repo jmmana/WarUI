@@ -1,7 +1,7 @@
 /** Label contrast helpers of `war-bar-chart`. */
 type Rgb = [number, number, number];
 
-const luminance = ([r, g, b]: Rgb) => {
+const computeLuminance = ([r, g, b]: Rgb) => {
   const f = (v: number) => {
     const c = v / 255;
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
@@ -9,12 +9,15 @@ const luminance = ([r, g, b]: Rgb) => {
   return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
 };
 
-export const contrastRatio = (a: Rgb, b: Rgb): number => {
-  const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+/** Computes the ratio. */
+export const computeRatio = (a: Rgb, b: Rgb): number => {
+  const [high, low] = [computeLuminance(a), computeLuminance(b)].sort(
+    (x, y) => y - x,
+  );
   return (high! + 0.05) / (low! + 0.05);
 };
 
-const rgbOf = (value: string): Rgb | undefined => {
+const parseOf = (value: string): Rgb | undefined => {
   const found = value.match(/^rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)/);
   return found
     ? [Number(found[1]), Number(found[2]), Number(found[3])]
@@ -24,11 +27,11 @@ const rgbOf = (value: string): Rgb | undefined => {
 type Candidate = { token: string; ratio: number };
 
 /** Colors `color: 'auto'` labels from the fill actually painted below them. */
-export function paintContrast(root: ParentNode, minimum = 4.5): void {
+export function renderContrast(root: ParentNode, minimum = 4.5): void {
   for (const text of root.querySelectorAll<SVGElement>('[data-auto]')) {
     const id = text.dataset.auto;
     const bar = id && root.querySelector(`.bar[data-id="${id}"]`);
-    const fill = bar && rgbOf(getComputedStyle(bar).fill);
+    const fill = bar && parseOf(getComputedStyle(bar).fill);
     if (!fill) {
       // Patterned or gradient fills have no single color: a halo keeps it readable.
       text.style.fill = 'var(--war-color-on-surface)';
@@ -42,8 +45,8 @@ export function paintContrast(root: ParentNode, minimum = 4.5): void {
       'var(--war-color-on-surface)',
     ].map((token) => {
       text.style.fill = token;
-      const rgb = rgbOf(getComputedStyle(text).fill);
-      return { token, ratio: rgb ? contrastRatio(rgb, fill) : 0 };
+      const rgb = parseOf(getComputedStyle(text).fill);
+      return { token, ratio: rgb ? computeRatio(rgb, fill) : 0 };
     }) as [Candidate, Candidate];
     const [best, other] =
       first.ratio >= second.ratio ? [first, second] : [second, first];
@@ -56,7 +59,10 @@ export function paintContrast(root: ParentNode, minimum = 4.5): void {
 }
 
 /** Whole percentages that add up to exactly 100 (largest remainder). */
-export function percentages(values: readonly number[], decimals = 0): number[] {
+export function computePercentages(
+  values: readonly number[],
+  decimals = 0,
+): number[] {
   const total = values.reduce((sum, v) => sum + Math.abs(v), 0);
   if (!total) return values.map(() => NaN);
   const unit = 10 ** decimals;

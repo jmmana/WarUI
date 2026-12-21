@@ -1,5 +1,5 @@
 /** Theme and palette registry of `war-bar-chart`, and its headless model. */
-import { barLayout, readPath } from './bar-chart-layout.js';
+import { computeLayout, readPath } from './bar-chart-layout.js';
 
 export interface WarBarChartTheme {
   name: string;
@@ -74,7 +74,7 @@ export interface WarBarChartModelBar {
 
 /** Creates the bar rectangles of the model from a computed layout. */
 function createModelBars(
-  layout: ReturnType<typeof barLayout>,
+  layout: ReturnType<typeof computeLayout>,
   options: {
     data: readonly unknown[];
     categoryKey: string;
@@ -109,7 +109,7 @@ export function createBarChartModel(options: {
   horizontal?: boolean;
 }) {
   const { data, series, width, height, horizontal = false } = options;
-  const layout = barLayout({
+  const layout = computeLayout({
     data,
     keys: series.map((s) => s.key),
     stacks: series.map(() => (options.stacked ? '' : undefined)),

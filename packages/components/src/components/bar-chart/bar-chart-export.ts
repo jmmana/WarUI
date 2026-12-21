@@ -1,6 +1,10 @@
 /** Client-side export of `war-bar-chart`: PNG, download, print and asset embedding (optional, loaded on demand). */
 import type { WarBarChartExport } from './bar-chart-types.js';
-export { toCsv, toJsonText, toSvgText } from './bar-chart-serialize.js';
+export {
+  toCsv,
+  toJsonText,
+  formatSvgText as toSvgText,
+} from './bar-chart-serialize.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -168,7 +172,7 @@ async function createPageFontRules(
 }
 
 /** Inlines the used fonts as a style element. */
-async function embedFonts(
+async function applyFonts(
   root: Element,
   svgText: string,
   options: WarBarChartExport,
@@ -186,7 +190,7 @@ async function embedFonts(
 }
 
 /** Inlines the linked images as data URLs. */
-async function embedImages(
+async function applyImages(
   root: Element,
   options: WarBarChartExport,
 ): Promise<void> {
@@ -205,7 +209,7 @@ async function embedImages(
 }
 
 /** Inlines used fonts as @font-face data URLs and images as data URLs. */
-export async function embedAssets(
+export async function applyAssets(
   svgText: string,
   options: WarBarChartExport,
 ): Promise<string> {
@@ -214,7 +218,9 @@ export async function embedAssets(
     svgText,
     'image/svg+xml',
   ).documentElement;
-  if (options.embedFonts) await embedFonts(root, svgText, options);
-  if (options.embedImages) await embedImages(root, options);
+  if (options.embedFonts) await applyFonts(root, svgText, options);
+  if (options.embedImages) await applyImages(root, options);
   return new XMLSerializer().serializeToString(root);
 }
+
+export { applyAssets as embedAssets };

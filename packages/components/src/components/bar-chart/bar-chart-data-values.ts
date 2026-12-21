@@ -10,7 +10,7 @@ const isEmptyRaw = (raw: unknown) =>
   raw === null || raw === undefined || raw === '';
 
 /** Why a raw value is not a usable number, or `null` when it is. */
-export function invalidReason(
+export function getReason(
   raw: unknown,
   coerce: WarBarChartCoerce | undefined,
 ): { value: number | null; reason?: DataDiagnostic['reason'] } {
@@ -36,18 +36,22 @@ export function invalidReason(
   return { value };
 }
 
-export const toCategory = (raw: unknown): string => {
+/** Formats the category. */
+export const formatCategory = (raw: unknown): string => {
   if (raw instanceof Date) return raw.toISOString().slice(0, 10);
   return typeof raw === 'string' || typeof raw === 'number' ? `${raw}` : '';
 };
 
-export const compareText = (a: string, b: string) =>
+/** Computes the text. */
+export const computeText = (a: string, b: string) =>
   a.localeCompare(b, undefined, { numeric: true });
 
-export const rowTotal = (row: WarBarChartRow): number =>
+/** Computes the total. */
+export const computeTotal = (row: WarBarChartRow): number =>
   row.values.reduce<number>((sum, v) => sum + (v ?? 0), 0);
 
-export function reduce(
+/** Computes the reduce. */
+export function computeReduce(
   values: number[],
   how: PipelineInput['aggregate'],
 ): number {

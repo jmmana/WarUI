@@ -1,5 +1,9 @@
 /** Encoding, export and state option types of `war-bar-chart`. */
-import type { WarBarChartBarStyle, WarBarChartColorRule, WarBarChartViewport } from './bar-chart-types-interaction.js';
+import type {
+  WarBarChartBarStyle,
+  WarBarChartColorRule,
+  WarBarChartViewport,
+} from './bar-chart-types-interaction.js';
 import type { WarBarChartPdf } from './bar-chart-pdf.js';
 
 export interface WarBarChartEncoding {

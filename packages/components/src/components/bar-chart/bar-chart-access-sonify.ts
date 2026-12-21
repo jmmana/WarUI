@@ -2,7 +2,7 @@ import type { WarBarChartSonifyPoint } from './bar-chart-access.js';
 import type { AccessController } from './bar-chart-access.js';
 
 /** Plays the tone of one bar. */
-export function sonifyBar(
+export function handleBar(
   c: AccessController,
   id: string,
   source: 'focus' | 'playback',
@@ -27,7 +27,7 @@ export function sonifyBar(
 }
 
 /** Plays every bar in order, moving the focus ring with the sound. */
-export function playSonification(c: AccessController): void {
+export function handleSonification(c: AccessController): void {
   if (c.playing) return;
   c.playing = true;
   const next = () => {
@@ -47,13 +47,13 @@ export function playSonification(c: AccessController): void {
 }
 
 /** Pauses the playback. */
-export function pauseSonification(c: AccessController): void {
+export function handleSonificationPause(c: AccessController): void {
   c.playing = false;
   clearTimeout(c.playTimer);
 }
 
 /** Stops the playback. */
-export function stopSonification(c: AccessController): void {
+export function handleSonificationStop(c: AccessController): void {
   c.pause();
   c.at = 0;
 }

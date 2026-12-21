@@ -6,7 +6,7 @@ import {
   stateToUrlParams,
   type WarBarChartStateSlice,
 } from './bar-chart-state.js';
-import { pick } from './bar-chart-state-copy.js';
+import { getStateSlices } from './bar-chart-state-copy.js';
 import type { StateController } from './bar-chart-state-control.js';
 import type { WarBarChartState } from './bar-chart-types.js';
 
@@ -42,7 +42,7 @@ export function getUrlSync(c: StateController) {
 }
 
 /** Selects the state slices that are persisted. */
-export function selectPersisted(
+export function getPersisted(
   c: StateController,
   state: WarBarChartState,
 ): [string, unknown][] {
@@ -55,7 +55,7 @@ export function selectPersisted(
 }
 
 /** Saves the changed slices after a debounce. */
-export function saveState(c: StateController, changed: string[]): void {
+export function updateState(c: StateController, changed: string[]): void {
   const { persistKey, persistDebounceMs = 150 } = c.options;
   if (!persistKey) return;
   for (const slice of changed) c.stamps[slice] = c.now();
@@ -63,7 +63,7 @@ export function saveState(c: StateController, changed: string[]): void {
   const write = async () => {
     try {
       const text = serializeState(
-        Object.fromEntries(selectPersisted(c, c.host.getState())),
+        Object.fromEntries(getPersisted(c, c.host.getState())),
         {
           v: c.options.version,
           chartId: c.options.chartId,
@@ -82,7 +82,7 @@ export function saveState(c: StateController, changed: string[]): void {
 }
 
 /** Writes the changed state into the address after a debounce. */
-export function writeStateUrl(c: StateController): void {
+export function createStateUrl(c: StateController): void {
   const url = getUrlSync(c);
   if (!url) return;
   const { prefix = 'bc.', slices, encoding, maxLength = 2000 } = url.sync;
@@ -93,8 +93,11 @@ export function writeStateUrl(c: StateController): void {
       if (key.startsWith(prefix)) params.delete(key);
     const state = c.host.getState();
     // Only what differs from the starting view goes into the address.
-    const moved = pick(state, Object.keys(diffState(c.initial, state)));
-    const wanted = slices ? pick(moved, slices) : moved;
+    const moved = getStateSlices(
+      state,
+      Object.keys(diffState(c.initial, state)),
+    );
+    const wanted = slices ? getStateSlices(moved, slices) : moved;
     const readable = stateToUrlParams(wanted, { prefix });
     const compact =
       encoding === 'compact' ||

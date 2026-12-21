@@ -1,15 +1,17 @@
-import type { WarBarChartBufferInfo, WarBarChartRecord, WarBarChartSnapshot } from './bar-chart-stream-types.js';
+import type {
+  WarBarChartBufferInfo,
+  WarBarChartRecord,
+  WarBarChartSnapshot,
+} from './bar-chart-stream-types.js';
 import { ingest, liveMax, trim } from './bar-chart-stream-rules.js';
 import type { StreamController } from './bar-chart-stream.js';
 
-export function takeRecords(c: StreamController, list: WarBarChartRecord[]): void {
-  const added = ingest(
-    c.rows(),
-    list,
-    c.options,
-    c.key,
-    c.host.numericFields,
-  );
+/** Gets the records. */
+export function getRecords(
+  c: StreamController,
+  list: WarBarChartRecord[],
+): void {
+  const added = ingest(c.rows(), list, c.options, c.key, c.host.numericFields);
   for (const record of added.late)
     c.host.emit('late-record-dropped', { record });
   const { kept, removed } = trim(added.rows, c.options);
@@ -32,7 +34,11 @@ export function takeRecords(c: StreamController, list: WarBarChartRecord[]): voi
 }
 
 /** Sets or increments values of existing bars, found by key. */
-export function updateValues(c: StreamController, changes: WarBarChartRecord[], mode: 'set' | 'increment' = 'set'): number {
+export function updateValues(
+  c: StreamController,
+  changes: WarBarChartRecord[],
+  mode: 'set' | 'increment' = 'set',
+): number {
   c.touch();
   let count = 0;
   c.latest = c.rows().map((row) => {
@@ -54,7 +60,11 @@ export function updateValues(c: StreamController, changes: WarBarChartRecord[], 
   return count;
 }
 
-export function bufferRecords(c: StreamController, list: WarBarChartRecord[]): void {
+/** Applies the records. */
+export function applyRecords(
+  c: StreamController,
+  list: WarBarChartRecord[],
+): void {
   const { policy = 'queue', maxSize = 1000 } = c.options.pauseBuffer ?? {};
   if (policy === 'drop') c.dropped += list.length;
   else if (policy === 'latest') {
@@ -72,6 +82,7 @@ export function bufferRecords(c: StreamController, list: WarBarChartRecord[]): v
   }
 }
 
+/** Gets the buffer info. */
 export function getBufferInfo(c: StreamController): WarBarChartBufferInfo {
   return {
     size: c.queue.flat().length,
@@ -81,11 +92,13 @@ export function getBufferInfo(c: StreamController): WarBarChartBufferInfo {
   };
 }
 
-export function createSnapshot(c: StreamController, source: 'rendered' | 'latest' = 'rendered'): WarBarChartSnapshot {
+/** Creates the snapshot. */
+export function createSnapshot(
+  c: StreamController,
+  source: 'rendered' | 'latest' = 'rendered',
+): WarBarChartSnapshot {
   const rows = structuredClone(
-    source === 'latest'
-      ? c.rows()
-      : (c.host.data as WarBarChartRecord[]),
+    source === 'latest' ? c.rows() : (c.host.data as WarBarChartRecord[]),
   );
   const field = c.options.window?.timeField;
   const snapshot = Object.freeze({
@@ -100,7 +113,10 @@ export function createSnapshot(c: StreamController, source: 'rendered' | 'latest
 }
 
 /** Value axis maximum under a domain mode, or undefined to fit. */
-export function computeDomainMax(c: StreamController, peak: number): number | undefined {
+export function computeDomainMax(
+  c: StreamController,
+  peak: number,
+): number | undefined {
   const domain = c.host.liveOptions?.domain;
   if (!domain?.mode) return undefined;
   let next = liveMax(domain.mode, c.maximum, peak, domain.headroom ?? 0.1);

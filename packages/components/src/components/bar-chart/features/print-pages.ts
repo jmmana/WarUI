@@ -54,7 +54,10 @@ function computeRowsPerPage(host: Host, rowCount: number): number {
     : options.rowsPerPage;
 }
 
-export async function getPrintPages(host: Host): Promise<{ svg: string; caption: string }[]> {
+/** Gets the print pages. */
+export async function getPrintPages(
+  host: Host,
+): Promise<{ svg: string; caption: string }[]> {
   const options = host.print ?? {};
   const rows = host.exportRows();
   const ranges = pageRanges(rows.length, computeRowsPerPage(host, rows.length));

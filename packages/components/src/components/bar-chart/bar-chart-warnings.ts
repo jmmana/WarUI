@@ -1,10 +1,20 @@
 /** Warnings, deprecations, stability and security report of `war-bar-chart`. */
 import { DOCS, createWarning as make } from './bar-chart-warning-factory.js';
-import { conflicts } from './bar-chart-conflicts.js';
+import { getConflicts } from './bar-chart-conflicts.js';
 import type { ConflictInput } from './bar-chart-conflicts.js';
-import { buildInfo, securityReport, version } from './bar-chart-security.js';
+import {
+  buildInfo,
+  computeSecurityReport,
+  VERSION,
+} from './bar-chart-security.js';
 import type { SecurityReport } from './bar-chart-security.js';
-export { DOCS, conflicts, buildInfo, securityReport, version };
+export {
+  DOCS,
+  getConflicts as conflicts,
+  buildInfo,
+  computeSecurityReport as securityReport,
+  VERSION as version,
+};
 export type { ConflictInput, SecurityReport };
 export interface WarWarning {
   code: string;
@@ -31,7 +41,6 @@ export interface WarBarChartDeprecation {
   codemod?: string;
   notes?: string;
 }
-
 
 /** Every deprecation that is still active. Aliases keep working until `removal`. */
 export const deprecations: readonly WarBarChartDeprecation[] = [

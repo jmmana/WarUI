@@ -5,7 +5,7 @@ import type { EditController } from './bar-chart-edit.js';
 import { getDatumCategory } from './bar-chart-edit-rows.js';
 
 /** Records a change on the undo stack. */
-export function recordEditHistory(
+export function updateEditHistory(
   c: EditController,
   next: unknown[],
   changes: WarBarChartChange[],

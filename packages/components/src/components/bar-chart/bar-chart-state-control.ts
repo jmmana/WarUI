@@ -6,12 +6,12 @@ import {
   urlParamsToState,
   validateState,
 } from './bar-chart-state.js';
-import { commitState } from './bar-chart-state-commit.js';
-import { copy, pick } from './bar-chart-state-copy.js';
+import { applyState } from './bar-chart-state-commit.js';
+import { createStateCopy, getStateSlices } from './bar-chart-state-copy.js';
 import {
   getStorage,
   getUrlSync,
-  selectPersisted,
+  getPersisted,
 } from './bar-chart-state-persist.js';
 import type {
   WarBarChartState,
@@ -60,11 +60,11 @@ export class StateController {
   async start(): Promise<void> {
     const { defaultState, initialState, state, store } = this.options;
     await this.host.updateComplete;
-    this.initial = copy(this.host.getState());
+    this.initial = createStateCopy(this.host.getState());
     const seed = { ...defaultState, ...initialState, ...state };
     await this.apply(seed);
-    this.initial = copy(this.host.getState());
-    this.last = copy(this.initial);
+    this.initial = createStateCopy(this.host.getState());
+    this.last = createStateCopy(this.initial);
     this.watchControlled();
     this.ready = true;
     const url = getUrlSync(this);
@@ -81,7 +81,7 @@ export class StateController {
     if (store) {
       const linked = this.options.linkSlices ?? stateSlices;
       const follow = (next: WarBarChartState) =>
-        void this.set(pick(next, linked), { source: 'link' });
+        void this.set(getStateSlices(next, linked), { source: 'link' });
       follow(store.getState());
       this.off.push(store.subscribe(follow));
     }
@@ -111,7 +111,7 @@ export class StateController {
           stamps?: Record<string, number>;
         };
         this.stamps = { ...envelope.stamps };
-        const state = selectPersisted(this, report.state).filter(([slice]) => {
+        const state = getPersisted(this, report.state).filter(([slice]) => {
           const ttl = this.options.persistTtl?.[slice as 'hidden'];
           const at = this.stamps[slice];
           return !ttl || !at || this.now() - at <= ttl;
@@ -155,7 +155,7 @@ export class StateController {
     this.watchControlled();
     if (state) {
       await this.apply(state);
-      this.last = copy(this.host.getState());
+      this.last = createStateCopy(this.host.getState());
     }
   }
 
@@ -197,12 +197,12 @@ export class StateController {
     if (!this.ready || this.busy) return;
     const next = this.host.getState();
     if (isStateEqual(this.last, next)) return;
-    this.commit(this.last, copy(next));
+    this.commit(this.last, createStateCopy(next));
     this.pending = undefined;
   }
 
   commit(previous: WarBarChartState, next: WarBarChartState): void {
-    commitState(this, previous, next);
+    applyState(this, previous, next);
   }
 
   get canUndo(): boolean {
@@ -215,7 +215,7 @@ export class StateController {
   async undo(): Promise<boolean> {
     const state = this.past.pop();
     if (!state) return false;
-    this.future.push(copy(this.last));
+    this.future.push(createStateCopy(this.last));
     await this.set(state, { source: 'history' });
     return true;
   }
@@ -223,17 +223,17 @@ export class StateController {
   async redo(): Promise<boolean> {
     const state = this.future.pop();
     if (!state) return false;
-    this.past.push(copy(this.last));
+    this.past.push(createStateCopy(this.last));
     await this.set(state, { source: 'history' });
     return true;
   }
 
   reset(slices: readonly string[] = stateSlices): Promise<void> {
-    return this.set(pick(this.initial, slices), { source: 'api' });
+    return this.set(getStateSlices(this.initial, slices), { source: 'api' });
   }
 
   eventLog(): { start: WarBarChartState; changes: WarBarChartStateChange[] } {
-    return copy({ start: this.initial, changes: this.log });
+    return createStateCopy({ start: this.initial, changes: this.log });
   }
 
   async replay(
@@ -244,7 +244,7 @@ export class StateController {
       onProgress?: (step: number, total: number) => void;
     } = {},
   ): Promise<void> {
-    const { start, changes } = copy(recording);
+    const { start, changes } = createStateCopy(recording);
     const total = Math.min(changes.length, options.stopAt ?? changes.length);
     await this.set(start, { source: 'replay' });
     for (let i = 0; i < total; i += 1) {

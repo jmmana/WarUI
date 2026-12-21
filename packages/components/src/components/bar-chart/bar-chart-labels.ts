@@ -8,16 +8,17 @@ export type {
   LabelOptions,
   PlacedLabel,
 } from './bar-chart-labels-spot.js';
-export { labelSpot } from './bar-chart-labels-spot.js';
-export { layoutLabels } from './bar-chart-labels-place.js';
+export { computeSpot as labelSpot } from './bar-chart-labels-spot.js';
+export { computeLabels as layoutLabels } from './bar-chart-labels-place.js';
 export {
-  contrastRatio,
-  paintContrast,
-  percentages,
+  computeRatio as contrastRatio,
+  renderContrast as paintContrast,
+  computePercentages as percentages,
 } from './bar-chart-labels-contrast.js';
-import { sizeOf } from './bar-chart-labels-place.js';
+import { measureOf } from './bar-chart-labels-place.js';
 import type { PlacedLabel } from './bar-chart-labels-spot.js';
 
+/** Renders the labels. */
 export function renderLabels(
   labels: readonly PlacedLabel[],
   actions: {
@@ -33,7 +34,7 @@ export function renderLabels(
     const auto = style.color === 'auto';
     const turn = options.rotation;
     // Extra lines grow away from the anchor, so the first one moves up.
-    const extra = (label.lines.length - 1) * sizeOf(options) * 1.2;
+    const extra = (label.lines.length - 1) * measureOf(options) * 1.2;
     const y =
       label.y -
       (label.baseline === 'auto'

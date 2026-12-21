@@ -1,14 +1,13 @@
 /** Grid lines of the `war-bar-chart` annotation layer. */
 import { nothing, svg } from 'lit';
 
-import { across, styleOf } from './bar-chart-annotations-style.js';
+import { computeAcross, getLineStyle } from './bar-chart-annotations-style.js';
 
 import type { WarBarChartGridLines } from './bar-chart-annotation-types.js';
 import type { Geometry } from './bar-chart-annotations.js';
 
-
 /** Positions of the minor lines, dropped when closer than `minSpacing`. */
-export function minorValues(
+export function computeValues(
   ticks: number[],
   count: number,
   scale: (v: number) => number,
@@ -59,15 +58,26 @@ function renderValueGrid(g: Geometry, options: WarBarChartGridLines) {
   const minor = options.value?.minor;
   return svg`${
     minor?.visible
-      ? minorValues(g.ticks, minor.count ?? 5, g.scale, minor.minSpacing).map(
-          (v) => across(g, g.scale(v), 'grid-line minor-grid', styleOf(minor)),
+      ? computeValues(g.ticks, minor.count ?? 5, g.scale, minor.minSpacing).map(
+          (v) =>
+            computeAcross(
+              g,
+              g.scale(v),
+              'grid-line minor-grid',
+              getLineStyle(minor),
+            ),
         )
       : nothing
   }
     ${
       major?.visible
         ? g.ticks.map((v) =>
-            across(g, g.scale(v), 'grid-line major-grid', styleOf(major)),
+            computeAcross(
+              g,
+              g.scale(v),
+              'grid-line major-grid',
+              getLineStyle(major),
+            ),
           )
         : nothing
     }`;
@@ -84,13 +94,18 @@ export function renderGrid(g: Geometry, options: WarBarChartGridLines) {
     ${marks.map(
       (
         at,
-      ) => svg`<line class="grid-line category-grid" style=${styleOf(category)}
+      ) => svg`<line class="grid-line category-grid" style=${getLineStyle(category)}
         x1=${horizontal ? plot.x : at} x2=${horizontal ? plot.x + plot.width : at}
         y1=${horizontal ? at : plot.y} y2=${horizontal ? at : plot.y + plot.height}></line>`,
     )}
     ${
       options.zeroLine?.visible && g.low <= 0 && g.high >= 0
-        ? across(g, g.scale(0), 'axis zero-line', styleOf(options.zeroLine))
+        ? computeAcross(
+            g,
+            g.scale(0),
+            'axis zero-line',
+            getLineStyle(options.zeroLine),
+          )
         : nothing
     }
   </g>`;

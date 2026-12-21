@@ -8,7 +8,6 @@ import { renderMark } from './bar-chart-axis-frame.js';
 
 import type { AxisFrame } from './bar-chart-axis-frame.js';
 
-
 /** Renders the label of one hierarchy group with its separator. */
 export function renderGroup(f: AxisFrame, g: AxisGroup, depth: number) {
   const { c, edge, outward } = f;

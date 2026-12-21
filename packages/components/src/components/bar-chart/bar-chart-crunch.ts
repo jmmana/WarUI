@@ -27,7 +27,7 @@ type GroupTask = Extract<CrunchTask, { op: 'group' }>;
 type BinTask = Extract<CrunchTask, { op: 'bin' }>;
 
 /** Keeps the minimum and maximum of each pixel column. Self-contained for workers. */
-function decimateValues(task: DecimateTask): CrunchResult {
+function computeValues(task: DecimateTask): CrunchResult {
   const out: CrunchResult = { values: [], from: [], to: [] };
   const values = task.values;
   // Two bars per pixel column: its minimum and maximum, in data order.
@@ -52,7 +52,7 @@ function decimateValues(task: DecimateTask): CrunchResult {
 }
 
 /** Reduces fixed-size groups to one value each. Self-contained for workers. */
-function groupValues(task: GroupTask): CrunchResult {
+function computeGroupedValues(task: GroupTask): CrunchResult {
   const out: CrunchResult = { values: [], from: [], to: [] };
   const values = task.values;
   for (let start = 0; start < values.length; start += task.size) {
@@ -72,7 +72,7 @@ function groupValues(task: GroupTask): CrunchResult {
 }
 
 /** Counts values into histogram bins. Self-contained for workers. */
-function binValues(task: BinTask): CrunchResult {
+function computeBinnedValues(task: BinTask): CrunchResult {
   const out: CrunchResult = { values: [], from: [], to: [] };
   const sorted = Float64Array.from(task.values).sort();
   const n = sorted.length;
@@ -110,22 +110,22 @@ function binValues(task: BinTask): CrunchResult {
 
 /** The reduction of each operation; every one is self-contained for workers. */
 const OPERATIONS = {
-  decimate: decimateValues,
-  group: groupValues,
-  bin: binValues,
+  decimate: computeValues,
+  group: computeGroupedValues,
+  bin: computeBinnedValues,
 } as const;
 
 /** Reduces data with the operation named by the task. */
-export function crunch(task: CrunchTask): CrunchResult {
+export function computeCrunch(task: CrunchTask): CrunchResult {
   return (OPERATIONS[task.op] as (task: CrunchTask) => CrunchResult)(task);
 }
 
 /** Runs a task in a worker, or here when that is not possible. */
-export async function runCrunch(
+export async function handleCrunch(
   task: CrunchTask,
   options: { url?: string; timeout?: number } = {},
 ): Promise<CrunchResult & { inWorker: boolean }> {
-  const local = () => ({ ...crunch(task), inWorker: false });
+  const local = () => ({ ...computeCrunch(task), inWorker: false });
   if (typeof Worker === 'undefined') return local();
   let worker: Worker;
   let blob = '';
@@ -157,3 +157,5 @@ export async function runCrunch(
     worker.postMessage(task);
   });
 }
+
+export { computeCrunch as crunch, handleCrunch as runCrunch };

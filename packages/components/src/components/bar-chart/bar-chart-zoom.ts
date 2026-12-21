@@ -278,6 +278,12 @@ export class ZoomController {
 
   /** Scrollbar and range navigator under the plot. */
   render(totals: number[], label: (key: string) => string) {
-    return renderZoomTrack(this, this.host.zoom, this.host.total, totals, label);
+    return renderZoomTrack(
+      this,
+      this.host.zoom,
+      this.host.total,
+      totals,
+      label,
+    );
   }
 }

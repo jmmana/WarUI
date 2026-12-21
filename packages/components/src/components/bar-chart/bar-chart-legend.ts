@@ -165,6 +165,7 @@ function move(event: KeyboardEvent): void {
   buttons[next]!.focus();
 }
 
+/** Renders the legend. */
 export function renderLegend(
   entries: readonly LegendEntry[],
   options: WarBarChartLegend,

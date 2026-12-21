@@ -2,12 +2,17 @@ import { html, nothing, type TemplateResult } from 'lit';
 
 import { TOOL_KEYS } from './bar-chart-toolbar-words.js';
 import type { Menu } from './bar-chart-toolbar-words.js';
-import type { WarBarChartMenuItem, WarBarChartMenuTarget } from './bar-chart-toolbar-types.js';
+import type {
+  WarBarChartMenuItem,
+  WarBarChartMenuTarget,
+} from './bar-chart-toolbar-types.js';
 import type { ToolbarController } from './bar-chart-toolbar.js';
 
-
 /** Gets the built-in context menu items for a target. */
-export function getDefaultMenuItems(c: ToolbarController, target: WarBarChartMenuTarget): WarBarChartMenuItem[] {
+export function getDefaultMenuItems(
+  c: ToolbarController,
+  target: WarBarChartMenuTarget,
+): WarBarChartMenuItem[] {
   const entry = (id: string, label: string): WarBarChartMenuItem => ({
     id,
     label,
@@ -45,7 +50,11 @@ export function getDefaultMenuItems(c: ToolbarController, target: WarBarChartMen
 }
 
 /** Opens a menu at its position. */
-export function openToolbarMenu(c: ToolbarController, menu: Menu, opener?: HTMLElement): void {
+export function openToolbarMenu(
+  c: ToolbarController,
+  menu: Menu,
+  opener?: HTMLElement,
+): void {
   c.menu = menu;
   c.opener = opener;
   c.host.requestUpdate();
@@ -70,7 +79,10 @@ export function closeToolbarMenu(c: ToolbarController, refocus = true): void {
 }
 
 /** Resolves what the pointer path points at. */
-export function resolveMenuTarget(c: ToolbarController, path: EventTarget[]): WarBarChartMenuTarget {
+export function resolveMenuTarget(
+  c: ToolbarController,
+  path: EventTarget[],
+): WarBarChartMenuTarget {
   for (const node of path) {
     const element = node as Element;
     if (element === c.host) break;
@@ -88,10 +100,14 @@ export function resolveMenuTarget(c: ToolbarController, path: EventTarget[]): Wa
 }
 
 /** Opens the context menu for a pointer path. */
-export function openContextMenu(c: ToolbarController, x: number, y: number, path: EventTarget[]): boolean {
+export function openContextMenu(
+  c: ToolbarController,
+  x: number,
+  y: number,
+  path: EventTarget[],
+): boolean {
   const options = c.host.contextMenu;
-  if (!options || (options !== true && options.enabled === false))
-    return false;
+  if (!options || (options !== true && options.enabled === false)) return false;
   const target = c.targetOf(path);
   const custom = options === true ? undefined : options.items;
   const items =
@@ -117,7 +133,10 @@ export function openContextMenu(c: ToolbarController, x: number, y: number, path
 }
 
 /** Handles keyboard navigation inside the menu. */
-export function handleMenuKey(c: ToolbarController, event: KeyboardEvent): void {
+export function handleMenuKey(
+  c: ToolbarController,
+  event: KeyboardEvent,
+): void {
   const node = event.target as HTMLElement;
   const list = [
     ...node
@@ -136,7 +155,7 @@ export function handleMenuKey(c: ToolbarController, event: KeyboardEvent): void 
 }
 
 /** Runs a clicked menu item, or opens and focuses its submenu. */
-function clickMenuItem(c: ToolbarController, item: WarBarChartMenuItem): void {
+function handleMenuItem(c: ToolbarController, item: WarBarChartMenuItem): void {
   const menu = c.menu!;
   if (item.children) {
     menu.open = item.id;
@@ -157,7 +176,10 @@ function clickMenuItem(c: ToolbarController, item: WarBarChartMenuItem): void {
 }
 
 /** Renders the items of a menu. */
-export function renderMenuList(c: ToolbarController, items: WarBarChartMenuItem[]): TemplateResult {
+export function renderMenuList(
+  c: ToolbarController,
+  items: WarBarChartMenuItem[],
+): TemplateResult {
   return html`${items.map(
     (item) =>
       html`<button
@@ -174,7 +196,7 @@ export function renderMenuList(c: ToolbarController, items: WarBarChartMenuItem[
             c.menu.open = item.id;
             c.host.requestUpdate();
           }}
-          @click=${() => clickMenuItem(c, item)}
+          @click=${() => handleMenuItem(c, item)}
         >
           <span aria-hidden="true"
             >${item.checked ? '✓' : (item.icon ?? '')}</span

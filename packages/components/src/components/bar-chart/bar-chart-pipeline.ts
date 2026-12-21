@@ -33,7 +33,10 @@ export interface TransformResult {
 type Rec = Record<string, unknown>;
 import type { DataIssue } from './bar-chart-pipeline-dates.js';
 export type { DataIssue, TypedCategories } from './bar-chart-pipeline-dates.js';
-export { formatDate, typeCategories } from './bar-chart-pipeline-dates.js';
+export {
+  formatDate,
+  computeTypeCategories as typeCategories,
+} from './bar-chart-pipeline-dates.js';
 
 const compare = (a: unknown, b: unknown): number =>
   typeof a === 'number' && typeof b === 'number'

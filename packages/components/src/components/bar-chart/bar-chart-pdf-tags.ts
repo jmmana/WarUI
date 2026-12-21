@@ -1,6 +1,6 @@
 /** Metadata packet and tagged structure of the `war-bar-chart` PDF writer. */
 import type { PdfInput } from './bar-chart-pdf-build.js';
-import { encodeUtf16, escapeXml } from './bar-chart-pdf-writer.js';
+import { computeUtf16, computeEscapeXml } from './bar-chart-pdf-writer.js';
 import type { PdfWriter } from './bar-chart-pdf-writer.js';
 import type { marginBox } from './bar-chart-pdf.js';
 
@@ -32,21 +32,25 @@ export interface PdfContext {
 /** Creates the XMP metadata packet. */
 export function createXmp(c: PdfContext, input: PdfInput, iso: string): string {
   const meta = input.options.metadata ?? {};
-  const title = escapeXml(c.title);
+  const title = computeEscapeXml(c.title);
   const author = meta.author
-    ? `<dc:creator><rdf:Seq><rdf:li>${escapeXml(meta.author)}</rdf:li></rdf:Seq></dc:creator>`
+    ? `<dc:creator><rdf:Seq><rdf:li>${computeEscapeXml(meta.author)}</rdf:li></rdf:Seq></dc:creator>`
     : '';
   const subject = meta.subject
-    ? `<dc:description><rdf:Alt><rdf:li xml:lang="x-default">${escapeXml(meta.subject)}</rdf:li></rdf:Alt></dc:description>`
+    ? `<dc:description><rdf:Alt><rdf:li xml:lang="x-default">${computeEscapeXml(meta.subject)}</rdf:li></rdf:Alt></dc:description>`
     : '';
   const keywords = meta.keywords
-    ? `<pdf:Keywords>${escapeXml(meta.keywords)}</pdf:Keywords>`
+    ? `<pdf:Keywords>${computeEscapeXml(meta.keywords)}</pdf:Keywords>`
     : '';
   return `<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" xmlns:xmp="http://ns.adobe.com/xap/1.0/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${title}</rdf:li></rdf:Alt></dc:title>${author}${subject}<pdf:Producer>WarUI</pdf:Producer>${keywords}<xmp:CreatorTool>WarUI war-bar-chart</xmp:CreatorTool><xmp:CreateDate>${iso}</xmp:CreateDate></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`;
 }
 
 /** Writes the table structure elements and returns the parent-tree entry. */
-function writeTableStructure(w: PdfWriter, c: PdfContext, tableIds: TableIds): string {
+function createTableStructure(
+  w: PdfWriter,
+  c: PdfContext,
+  tableIds: TableIds,
+): string {
   const refs = (list: number[]) => list.map((id) => `${id} 0 R`).join(' ');
   w.object(
     tableIds.table,
@@ -72,7 +76,11 @@ function writeTableStructure(w: PdfWriter, c: PdfContext, tableIds: TableIds): s
 }
 
 /** Writes the structure tree of a tagged document, or empty placeholders. */
-export function writeStructure(w: PdfWriter, c: PdfContext, input: PdfInput): void {
+export function createStructure(
+  w: PdfWriter,
+  c: PdfContext,
+  input: PdfInput,
+): void {
   const { ids, docId, figureId, tableIds } = c;
   if (!c.tagged) {
     w.object(ids.structRoot, '<< >>');
@@ -91,11 +99,10 @@ export function writeStructure(w: PdfWriter, c: PdfContext, input: PdfInput): vo
   );
   w.object(
     figureId,
-    `<< /Type /StructElem /S /Figure /P ${docId} 0 R /Pg ${c.pageIds[0]} 0 R /K 0 /Alt ${encodeUtf16(alt)} >>`,
+    `<< /Type /StructElem /S /Figure /P ${docId} 0 R /Pg ${c.pageIds[0]} 0 R /K 0 /Alt ${computeUtf16(alt)} >>`,
   );
   const parents = [`0 [${figureId} 0 R]`];
   if (tableIds && input.options.table)
-    parents.push(writeTableStructure(w, c, tableIds));
+    parents.push(createTableStructure(w, c, tableIds));
   w.object(ids.parentTree, `<< /Nums [${parents.join(' ')}] >>`);
 }
-

@@ -6,7 +6,11 @@ import type { WarBarChartValueAxis } from './bar-chart-types.js';
 type Domain = { low: number; high: number; ticks: number[] };
 
 /** Round tick values covering `min` to `max`, about `count` of them. */
-export function niceTicks(min: number, max: number, count: number): number[] {
+export function computeTicks(
+  min: number,
+  max: number,
+  count: number,
+): number[] {
   const span = max - min || 1;
   const raw = span / Math.max(1, (count || 5) - 1);
   const power = 10 ** Math.floor(Math.log10(raw));
@@ -60,7 +64,7 @@ function computeLinearDomain(
   const extra = span * (axis.padding ?? 0);
   const from = axis.min ?? (min < 0 ? min - extra : min);
   const to = axis.max ?? (max > 0 ? max + extra : max);
-  const nice = niceTicks(from, to, count);
+  const nice = computeTicks(from, to, count);
   const low = axis.min ?? (axis.nice === false ? from : nice[0]!);
   const high = axis.max ?? (axis.nice === false ? to : nice.at(-1)!);
   let ticks = axis.tickValues;
@@ -72,7 +76,7 @@ function computeLinearDomain(
       Number(((start + i) * step).toPrecision(12)),
     );
   }
-  ticks ??= niceTicks(low, high, count);
+  ticks ??= computeTicks(low, high, count);
   return {
     low,
     high: high === low ? low + 1 : high,
@@ -81,7 +85,7 @@ function computeLinearDomain(
 }
 
 /** Domain and ticks of the value axis. */
-export function valueTicks(
+export function computeValueTicks(
   min: number,
   max: number,
   count: number,

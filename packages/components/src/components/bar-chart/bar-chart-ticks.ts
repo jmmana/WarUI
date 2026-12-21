@@ -25,7 +25,7 @@ export function overlaps(
 }
 
 /** Truncates the tick texts to fit the slot between positions. */
-function truncateTexts(
+function computeTexts(
   positions: number[],
   texts: string[],
   gap: number,
@@ -41,7 +41,7 @@ function truncateTexts(
 }
 
 /** Hides ticks step by step until the kept ones do not overlap. */
-function thinTicks(
+function computeTicks(
   plan: TickPlan,
   positions: number[],
   texts: string[],
@@ -89,7 +89,7 @@ function thinTicks(
  * third… label, `rotate` tilts them, `truncate` shortens them. With
  * `keepEnds` the first and last labels stay when at least two fit.
  */
-export function planTicks(
+export function computeTickPlan(
   positions: number[],
   texts: string[],
   options: {
@@ -101,7 +101,11 @@ export function planTicks(
   },
 ): TickPlan {
   const strategy = options.strategy ?? 'thin';
-  const plan: TickPlan = { hidden: new Set<number>(), rotation: 0, texts: [...texts] };
+  const plan: TickPlan = {
+    hidden: new Set<number>(),
+    rotation: 0,
+    texts: [...texts],
+  };
   if (strategy === 'none' || texts.length < 2) return plan;
   // Labels of a vertical value axis stack along y: their size is the line height.
   const size = (t: string, rotated: boolean) =>
@@ -116,7 +120,7 @@ export function planTicks(
   }
   // 'wrap': value labels are single tokens and cannot wrap, so it thins.
   if (strategy === 'truncate') {
-    plan.texts = truncateTexts(positions, texts, gap);
+    plan.texts = computeTexts(positions, texts, gap);
     const fits = !overlaps(
       positions,
       plan.texts.map((t) => size(t, false)),
@@ -125,6 +129,8 @@ export function planTicks(
     if (fits) return plan;
   }
   // thin (also the last resort of the other strategies)
-  thinTicks(plan, positions, texts, sizes, options, gap, size);
+  computeTicks(plan, positions, texts, sizes, options, gap, size);
   return plan;
 }
+
+export { computeTickPlan as planTicks };

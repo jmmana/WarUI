@@ -36,7 +36,7 @@ function computeLabelWidth(input: BarLayoutInput, domains: ValueDomains) {
 }
 
 /** Places the secondary axes outward from the primary axis on their side. */
-function placeSecondAxes(
+function computeSecondAxes(
   input: BarLayoutInput,
   domains: ValueDomains,
   seed: { start: number; end: number },
@@ -104,7 +104,7 @@ export function computePlotRoom(input: BarLayoutInput, domains: ValueDomains) {
   const seed = { start: 0, end: 0 };
   if (horizontal) seed.start = 16 + valueTitle;
   else seed[atEnd ? 'end' : 'start'] = labels + valueTitle;
-  const { placedAxes, room } = placeSecondAxes(input, domains, seed);
+  const { placedAxes, room } = computeSecondAxes(input, domains, seed);
   const primarySide =
     (valueAxis.position === 'end') === !horizontal ? 'end' : 'start';
   const extra = { start: room.start - seed.start, end: room.end - seed.end };

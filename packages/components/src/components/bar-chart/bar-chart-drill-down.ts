@@ -49,7 +49,7 @@ async function loadLevelRows(
 }
 
 /** Drills into a datum, loading its children when needed. */
-export async function drillDown(
+export async function computeDrillDown(
   c: DrillController,
   datum: unknown,
   series?: DrillSegment,

@@ -79,7 +79,7 @@ export async function applyEdit(
 }
 
 /** Finds the other selected bars that follow a bulk edit of the target. */
-function findSelectedTargets(
+function getSelectedTargets(
   c: EditController,
   target: Target,
   names: string[],
@@ -107,7 +107,7 @@ function resolveStackMode(options: WarBarChartEditing) {
 }
 
 /** Reads the value of every series of one category. */
-function readStackValues(
+function getStackValues(
   c: EditController,
   category: string,
   names: string[],
@@ -132,7 +132,7 @@ export function computeSpreadChanges(
   });
   const mode = resolveStackMode(options);
   if (c.host.geometry.stacked && names.length > 1) {
-    const values = readStackValues(c, target.category, names);
+    const values = getStackValues(c, target.category, names);
     return editStack(
       values,
       target.series,
@@ -145,7 +145,7 @@ export function computeSpreadChanges(
         : [change({ category: target.category, series }, to)],
     );
   }
-  const others = findSelectedTargets(c, target, names);
+  const others = getSelectedTargets(c, target, names);
   return [
     change(target, value),
     ...others.map((t) =>
@@ -206,7 +206,7 @@ export async function applyValueEdit(
 }
 
 /** Commits the pending drag or typed value. */
-export async function commitEdit(
+export async function applyEditCommit(
   c: EditController,
   value = c.draft?.value,
   options: WarBarChartEditOptions = {},

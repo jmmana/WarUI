@@ -1,12 +1,12 @@
 /** Overlay math of `war-bar-chart`. */
 /** A repeatable pseudo-random number between -0.5 and 0.5. */
-export function jitterAt(seed: number, category: number, point: number) {
+export function computeAt(seed: number, category: number, point: number) {
   const x = Math.sin(seed * 997 + category * 131 + point * 17) * 43758.5453;
   return x - Math.floor(x) - 0.5;
 }
 
 /** Round steps from at or under `low` to at or over `high`. */
-export function niceDomain(low: number, high: number): [number, number] {
+export function computeDomain(low: number, high: number): [number, number] {
   const span = high - low || Math.abs(high) || 1;
   const rough = span / 4;
   const power = 10 ** Math.floor(Math.log10(rough));
@@ -15,7 +15,7 @@ export function niceDomain(low: number, high: number): [number, number] {
 }
 
 /** Moves one end of a domain so zero sits at `share` of its height. */
-export function alignZero(
+export function computeZero(
   [low, high]: [number, number],
   share: number,
 ): [number, number] {

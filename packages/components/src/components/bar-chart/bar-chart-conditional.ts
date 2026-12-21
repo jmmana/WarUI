@@ -102,7 +102,7 @@ interface EncodeContext {
 }
 
 /** Applies a colour and label to an encoding. */
-function putEncoding(out: Encoded, value: string | undefined, label?: string) {
+function setEncoding(out: Encoded, value: string | undefined, label?: string) {
   if (value) out.color = color(value);
   if (label) out.label = label;
 }
@@ -117,7 +117,7 @@ function applyThreshold(
   if (!limit) return;
   const above =
     limit.inclusive === false ? value > limit.value : value >= limit.value;
-  putEncoding(
+  setEncoding(
     out,
     above ? (limit.above ?? 'token:success') : (limit.below ?? 'token:danger'),
     above
@@ -136,9 +136,9 @@ function applyTarget(
   const { value } = bar;
   const goal = Number(readPath(bar.datum, options.target.key));
   if (!Number.isFinite(goal) || goal === 0)
-    putEncoding(out, 'token:secondary', 'no target');
+    setEncoding(out, 'token:secondary', 'no target');
   else
-    putEncoding(
+    setEncoding(
       out,
       value / goal >= 1
         ? (options.target.above ?? 'token:success')
@@ -154,10 +154,10 @@ function applyRanking(out: Encoded, bar: EncodedBar, ctx: EncodeContext) {
   const best = ctx.top.has(bar.id);
   const worst = !best && ctx.bottom.has(bar.id);
   if (best) {
-    putEncoding(out, options.top?.color, 'top');
+    setEncoding(out, options.top?.color, 'top');
     out.outline = true;
   } else if (worst) {
-    putEncoding(out, options.bottom?.color, 'bottom');
+    setEncoding(out, options.bottom?.color, 'bottom');
     out.outline = true;
   } else if (options.deemphasize === 'desaturate')
     out.filter = 'saturate(0.15)';
@@ -165,24 +165,24 @@ function applyRanking(out: Encoded, bar: EncodedBar, ctx: EncodeContext) {
 }
 
 /** Encodes one bar from every rule of the options. */
-function encodeBar(bar: EncodedBar, ctx: EncodeContext): Encoded {
+function computeBar(bar: EncodedBar, ctx: EncodeContext): Encoded {
   const { options, values, totals } = ctx;
   const out: Encoded = {};
   const { value } = bar;
-  if (options.scale) putEncoding(out, scaleColor(value, values, options.scale));
+  if (options.scale) setEncoding(out, scaleColor(value, values, options.scale));
   applyThreshold(out, value, options);
   const band = options.bands?.find(
     (b) => value >= (b.from ?? -Infinity) && value < (b.to ?? Infinity),
   );
-  if (band) putEncoding(out, band.color, band.label);
+  if (band) setEncoding(out, band.color, band.label);
   if (options.negative && value < 0)
-    putEncoding(out, options.negative.color ?? 'token:danger', 'negative');
+    setEncoding(out, options.negative.color ?? 'token:danger', 'negative');
   if (options.negative?.zeroColor && value === 0)
-    putEncoding(out, options.negative.zeroColor, 'zero');
+    setEncoding(out, options.negative.zeroColor, 'zero');
   applyTarget(out, bar, options);
   const rule = ruleFor(value, options.rules ?? []);
   if (rule) {
-    putEncoding(out, rule.color, rule.label);
+    setEncoding(out, rule.color, rule.label);
     if (rule.pattern) out.pattern = rule.pattern;
   }
   applyRanking(out, bar, ctx);
@@ -197,7 +197,7 @@ function encodeBar(bar: EncodedBar, ctx: EncodeContext): Encoded {
 }
 
 /** Style of every bar. Later layers win, property by property. */
-export function encodeBars(
+export function computeBars(
   bars: readonly EncodedBar[],
   options: WarBarChartEncoding,
   stacked = false,
@@ -216,7 +216,7 @@ export function encodeBars(
     bottom: ranked(bars, options.bottom?.count ?? 0, -1, score),
     ranking: Boolean(options.top || options.bottom),
   };
-  return new Map(bars.map((bar) => [bar.id, encodeBar(bar, ctx)]));
+  return new Map(bars.map((bar) => [bar.id, computeBar(bar, ctx)]));
 }
 
 /** Gives every distinct class its own pattern, so color is not needed. */
@@ -229,3 +229,5 @@ export function classPatterns(styles: Map<string, Encoded>): void {
     style.pattern ??= patternKinds[classes.indexOf(name) % patternKinds.length];
   }
 }
+
+export { computeBars as encodeBars };

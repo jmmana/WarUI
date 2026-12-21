@@ -68,11 +68,11 @@ export class PluginRunner {
         this.installed.delete(id);
       }
     for (const plugin of orderPlugins(plugins))
-      this.runOne(plugin, plugins, context, layer, policy);
+      this.handleOnePlugin(plugin, plugins, context, layer, policy);
   }
 
   /** Runs one plugin, isolating its errors and counting its failures. */
-  private runOne(
+  private handleOnePlugin(
     plugin: WarBarChartPlugin,
     plugins: WarBarChartPlugin[],
     context: (plugin: WarBarChartPlugin) => WarBarChartPluginContext,

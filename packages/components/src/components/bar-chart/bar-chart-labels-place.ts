@@ -1,6 +1,6 @@
 /** Label placement, fitting and collisions of `war-bar-chart`. */
 import type { BarShape } from './bar-chart-layout.js';
-import { labelSpot } from './bar-chart-labels-spot.js';
+import { computeSpot } from './bar-chart-labels-spot.js';
 import type {
   LabelBox,
   LabelOptions,
@@ -8,21 +8,22 @@ import type {
   Position,
 } from './bar-chart-labels-spot.js';
 
-type Spot = ReturnType<typeof labelSpot> & {
+type Spot = ReturnType<typeof computeSpot> & {
   position: Position;
   lines: string[];
   box: LabelBox;
 };
 
-export const sizeOf = (options: LabelOptions) =>
+/** Measures the of. */
+export const measureOf = (options: LabelOptions) =>
   parseFloat(options.style?.fontSize ?? '') || 12;
 
-function boxOf(
+function computeOf(
   spot: Pick<PlacedLabel, 'x' | 'y' | 'anchor' | 'baseline'>,
   lines: readonly string[],
   options: LabelOptions,
 ): LabelBox {
-  const size = sizeOf(options);
+  const size = measureOf(options);
   const width = Math.max(0, ...lines.map((l) => l.length)) * size * 0.6 + 4;
   const height = lines.length * size * 1.2;
   const x =
@@ -38,17 +39,17 @@ function boxOf(
   return { x, y, width, height };
 }
 
-const within = (box: LabelBox, bar: BarShape, margin: number) =>
+const isWithin = (box: LabelBox, bar: BarShape, margin: number) =>
   box.width + margin * 2 <= bar.width && box.height + margin * 2 <= bar.height;
 
-const overlaps = (a: LabelBox, b: LabelBox, pad: number) =>
+const isOverlapping = (a: LabelBox, b: LabelBox, pad: number) =>
   a.x < b.x + b.width + pad &&
   b.x < a.x + a.width + pad &&
   a.y < b.y + b.height + pad &&
   b.y < a.y + a.height + pad;
 
 /** Picks the first auto candidate that fits, or the wanted position. */
-function chooseSpot(
+function resolveSpot(
   shape: BarShape,
   content: string[],
   options: LabelOptions,
@@ -63,7 +64,7 @@ function chooseSpot(
     'center',
   ];
   const fits = (spot: Spot) => {
-    if (spot.inside) return within(spot.box, shape, margin);
+    if (spot.inside) return isWithin(spot.box, shape, margin);
     const plot = options.plot;
     return (
       !plot ||
@@ -78,7 +79,7 @@ function chooseSpot(
 }
 
 /** Applies auto placement and the overflow strategy to one label. */
-function place(
+function computePlace(
   shape: BarShape,
   content: string[],
   options: LabelOptions,
@@ -86,21 +87,21 @@ function place(
   const margin = options.fitMargin ?? 2;
   const at = (position: Position, lines: string[]) => {
     const own = { ...options, position, negativePosition: position };
-    const spot = labelSpot(shape, own);
-    return { ...spot, position, lines, box: boxOf(spot, lines, options) };
+    const spot = computeSpot(shape, own);
+    return { ...spot, position, lines, box: computeOf(spot, lines, options) };
   };
   const wanted =
     (shape.value < 0 ? options.negativePosition : undefined) ??
     options.position ??
     options.fallback;
-  let { chosen, visible } = chooseSpot(shape, content, options, at, wanted);
-  if (visible && chosen.inside && !within(chosen.box, shape, margin)) {
+  let { chosen, visible } = resolveSpot(shape, content, options, at, wanted);
+  if (visible && chosen.inside && !isWithin(chosen.box, shape, margin)) {
     const mode = options.overflow ?? 'none';
     if (mode === 'hide') visible = false;
     else if (mode === 'outside') chosen = at('outside', content);
     else if (mode === 'truncate') {
       const chars = Math.floor(
-        (shape.width - margin * 2 - 4) / (sizeOf(options) * 0.6),
+        (shape.width - margin * 2 - 4) / (measureOf(options) * 0.6),
       );
       const lines = content.map((line) =>
         line.length > chars
@@ -115,7 +116,7 @@ function place(
 }
 
 /** Moves a label back inside the plot area. */
-function clampLabel(
+function computeLabel(
   label: PlacedLabel,
   plot: NonNullable<LabelOptions['plot']>,
 ): void {
@@ -146,7 +147,7 @@ function resolveCollisions(placed: PlacedLabel[]): PlacedLabel[] {
   for (const label of order) {
     if (!label.visible) continue;
     const free = (box: LabelBox) =>
-      !kept.some((other) => overlaps(box, other, pad));
+      !kept.some((other) => isOverlapping(box, other, pad));
     if (!free(label.box)) {
       // Shift away from the bar along the value direction only.
       const step = label.box.height + pad;
@@ -168,7 +169,7 @@ function resolveCollisions(placed: PlacedLabel[]): PlacedLabel[] {
   return placed;
 }
 /** Positions every label, then clamps and resolves collisions. */
-export function layoutLabels(
+export function computeLabels(
   shapes: readonly BarShape[],
   optionsOf: (shape: BarShape) => LabelOptions | undefined,
   text: (shape: BarShape) => string | string[],
@@ -182,9 +183,9 @@ export function layoutLabels(
     if (shape.value === 0 && options.showZero === false) continue;
     const content = [text(shape)].flat();
     if (content.every((line) => !line)) continue;
-    const label = place(shape, content, options);
+    const label = computePlace(shape, content, options);
     const plot = options.plot;
-    if (options.keepInPlot && plot) clampLabel(label, plot);
+    if (options.keepInPlot && plot) computeLabel(label, plot);
     placed.push(label);
   }
   return resolveCollisions(placed);

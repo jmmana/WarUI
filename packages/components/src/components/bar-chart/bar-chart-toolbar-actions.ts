@@ -1,11 +1,23 @@
-import { DEFAULT_TOOLS, DICTIONARIES, ENGLISH_WORDS } from './bar-chart-toolbar-words.js';
+import {
+  DEFAULT_TOOLS,
+  DICTIONARIES,
+  ENGLISH_WORDS,
+} from './bar-chart-toolbar-words.js';
 import type { Source, Words } from './bar-chart-toolbar-words.js';
-import type { WarBarChartExportFormat, WarBarChartToolbar, WarBarChartToolItem } from './bar-chart-toolbar-types.js';
+import type {
+  WarBarChartExportFormat,
+  WarBarChartToolbar,
+  WarBarChartToolItem,
+} from './bar-chart-toolbar-types.js';
 import type { ToolbarController } from './bar-chart-toolbar.js';
 
-
 /** Runs a tool through the cancellable `before-toolbar-action` event. */
-export async function runToolbarItem(c: ToolbarController, id: string, source: Source = 'api', format?: WarBarChartExportFormat): Promise<boolean> {
+export async function handleToolbarItem(
+  c: ToolbarController,
+  id: string,
+  source: Source = 'api',
+  format?: WarBarChartExportFormat,
+): Promise<boolean> {
   const state = c.host.toolState[id];
   if (state?.disabled) return false;
   const waits: Promise<boolean>[] = [];
@@ -35,16 +47,17 @@ export async function runToolbarItem(c: ToolbarController, id: string, source: S
   else if (id === 'dataTable') host.toggleDataTable();
   else if (id === 'fullscreen') await host.toggleFullscreen();
   else if (id === 'export')
-    await c.exportAs(
-      detail.options.format ?? c.formats[0]!,
-      detail.options,
-    );
+    await c.exportAs(detail.options.format ?? c.formats[0]!, detail.options);
   host.emit('toolbar-action', { id, source });
   return true;
 }
 
 /** Exports the chart in one format. */
-export async function exportFromToolbar(c: ToolbarController, format: WarBarChartExportFormat, options: NonNullable<WarBarChartToolbar['export']>): Promise<void> {
+export async function createFromToolbar(
+  c: ToolbarController,
+  format: WarBarChartExportFormat,
+  options: NonNullable<WarBarChartToolbar['export']>,
+): Promise<void> {
   const own = c.host.exportOptions;
   const { fileName, scale, background, dataScope, csvDelimiter } = options;
   c.host.exportOptions = Object.fromEntries(
@@ -66,7 +79,9 @@ export async function exportFromToolbar(c: ToolbarController, format: WarBarChar
 }
 
 /** Disabled and pressed state of every tool, for external toolbars. */
-export function computeToolStates(c: ToolbarController): Record<string, { disabled: boolean; pressed?: boolean }> {
+export function computeToolStates(
+  c: ToolbarController,
+): Record<string, { disabled: boolean; pressed?: boolean }> {
   return Object.fromEntries(
     [...DEFAULT_TOOLS, 'zoomSelect', 'pan', 'fullscreen']
       .filter((id) => id !== 'separator')
@@ -75,54 +90,56 @@ export function computeToolStates(c: ToolbarController): Record<string, { disabl
           id,
           ...c.host.toolState[id],
         };
-        return [
-          id,
-          { disabled: c.disabled(item), pressed: c.pressed(id) },
-        ];
+        return [id, { disabled: c.disabled(item), pressed: c.pressed(id) }];
       }),
   );
 }
 
 /** Tells whether a tool is disabled. */
-export function isToolDisabled(c: ToolbarController, item: WarBarChartToolItem): boolean {
+export function isToolDisabled(
+  c: ToolbarController,
+  item: WarBarChartToolItem,
+): boolean {
   if (item.disabled) return true;
   const { view, total, min } = c.host.zoomInfo;
   const span = view.end - view.start;
   if (item.id === 'zoomIn') return span <= min;
   if (item.id === 'zoomOut' || item.id === 'pan') return span >= total;
-  if (item.id === 'reset')
-    return !c.host.viewChanged(c.options.reset?.scope);
+  if (item.id === 'reset') return !c.host.viewChanged(c.options.reset?.scope);
   return false;
 }
 
 /** Tells whether a toggle tool is pressed. */
-export function isToolPressed(c: ToolbarController, id: string): boolean | undefined {
-  if (id === 'zoomSelect' || id === 'pan')
-    return c.host.interactionMode === id;
+export function isToolPressed(
+  c: ToolbarController,
+  id: string,
+): boolean | undefined {
+  if (id === 'zoomSelect' || id === 'pan') return c.host.interactionMode === id;
   if (id === 'dataTable') return c.host.showDataTable;
   if (id === 'fullscreen') return c.fullscreen;
   return undefined;
 }
 
 /** Gets the visible label of a tool. */
-export function getToolLabel(c: ToolbarController, item: WarBarChartToolItem): string {
+export function getToolLabel(
+  c: ToolbarController,
+  item: WarBarChartToolItem,
+): string {
   if (item.label) return item.label;
   const { id } = item;
   if (id === 'orientation')
     return c.word(
-      c.host.plotDirection === 'vertical'
-        ? 'orientationH'
-        : 'orientationV',
+      c.host.plotDirection === 'vertical' ? 'orientationH' : 'orientationV',
     );
-  if (id === 'dataTable' && c.host.showDataTable)
-    return c.word('hideTable');
-  if (id === 'fullscreen' && c.fullscreen)
-    return c.word('exitFullscreen');
+  if (id === 'dataTable' && c.host.showDataTable) return c.word('hideTable');
+  if (id === 'fullscreen' && c.fullscreen) return c.word('exitFullscreen');
   return c.options.labels?.[id] ?? c.word(id as keyof Words) ?? id;
 }
 
 /** Items in order, with programmatic state applied. */
-export function getToolItems(c: ToolbarController): (WarBarChartToolItem | 'separator')[] {
+export function getToolItems(
+  c: ToolbarController,
+): (WarBarChartToolItem | 'separator')[] {
   return (c.options.items ?? DEFAULT_TOOLS)
     .map((item) =>
       item === 'separator'

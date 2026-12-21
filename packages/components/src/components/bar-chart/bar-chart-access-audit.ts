@@ -1,4 +1,4 @@
-import { contrast } from './bar-chart-access-contrast.js';
+import { computeContrast } from './bar-chart-access-contrast.js';
 
 import type { WarBarChartAuditResult } from './bar-chart-access.js';
 import type { AccessController } from './bar-chart-access.js';
@@ -68,7 +68,7 @@ export function computeBarContrasts(
     ),
   );
   return [...colors].flatMap((color) => {
-    const ratio = contrast(color, background);
+    const ratio = computeContrast(color, background);
     return ratio === undefined
       ? []
       : [{ color, ratio: Math.round(ratio * 100) / 100 }];

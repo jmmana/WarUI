@@ -3,12 +3,15 @@ import { nothing, svg } from 'lit';
 
 import type { Handlers } from './bar-chart-annotations-bands.js';
 
-import type { WarBarChartAnchor, WarBarChartAnnotation, WarBarChartAnnotationOptions } from './bar-chart-annotation-types.js';
+import type {
+  WarBarChartAnchor,
+  WarBarChartAnnotation,
+  WarBarChartAnnotationOptions,
+} from './bar-chart-annotation-types.js';
 import type { Geometry } from './bar-chart-annotations.js';
 
-
 /** Pixel point of an anchor, or undefined when its category is gone. */
-export function anchorPoint(
+export function computePoint(
   g: Geometry,
   anchor: WarBarChartAnchor = {},
 ): { x: number; y: number } | undefined {
@@ -47,14 +50,14 @@ interface Box {
   height: number;
 }
 
-const overlaps = (a: Box, b: Box, gap: number) =>
+const isOverlapping = (a: Box, b: Box, gap: number) =>
   a.x < b.x + b.width + gap &&
   b.x < a.x + a.width + gap &&
   a.y < b.y + b.height + gap &&
   b.y < a.y + a.height + gap;
 
 /** Moves each box up until it is clear of the earlier ones and the bars. */
-export function avoidCollisions(
+export function resolveCollisions(
   boxes: Box[],
   obstacles: Box[],
   gap = 4,
@@ -63,7 +66,9 @@ export function avoidCollisions(
   for (const box of boxes) {
     const next = { ...box };
     for (let tries = 0; tries < 50; tries++) {
-      const hit = [...placed, ...obstacles].find((b) => overlaps(next, b, gap));
+      const hit = [...placed, ...obstacles].find((b) =>
+        isOverlapping(next, b, gap),
+      );
       if (!hit) break;
       next.y = hit.y - next.height - gap;
     }
@@ -73,7 +78,6 @@ export function avoidCollisions(
   return placed;
 }
 
-
 /** Computes the wanted box of every callout, then moves them clear of each other. */
 function computeCalloutBoxes(
   g: Geometry,
@@ -82,7 +86,7 @@ function computeCalloutBoxes(
 ): Box[] {
   const collision = options.collision ?? {};
   const wanted = callouts.map((a) => {
-    const at = anchorPoint(g, a.anchor) ?? { x: -999, y: -999 };
+    const at = computePoint(g, a.anchor) ?? { x: -999, y: -999 };
     const width = (a.text?.length ?? 0) * 7 + 10;
     return {
       x: at.x + (a.offset?.x ?? 0) - width / 2,
@@ -93,7 +97,7 @@ function computeCalloutBoxes(
   });
   return collision.strategy === 'none'
     ? wanted
-    : avoidCollisions(
+    : resolveCollisions(
         wanted,
         collision.avoidBars ? g.shapes : [],
         collision.padding,
@@ -128,8 +132,8 @@ function renderNoteShape(
   note: WarBarChartAnnotation,
   stroke: string,
 ) {
-  const a = anchorPoint(g, note.start ?? note.anchor);
-  const b = anchorPoint(g, note.end);
+  const a = computePoint(g, note.start ?? note.anchor);
+  const b = computePoint(g, note.end);
   if (!a || !b) return undefined;
   const style = `stroke:${stroke};fill:${note.fill ?? 'none'}`;
   const x = Math.min(a.x, b.x);
@@ -163,7 +167,7 @@ function renderNote(
   const stroke = note.stroke ?? 'var(--war-color-on-surface)';
   let body: unknown;
   if (note.type === 'text' || note.type === 'callout') {
-    const at = anchorPoint(g, note.anchor);
+    const at = computePoint(g, note.anchor);
     if (!at) return nothing;
     body = renderNoteText(note, at, box, stroke);
   } else {

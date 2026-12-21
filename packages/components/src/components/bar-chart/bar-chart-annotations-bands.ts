@@ -2,17 +2,20 @@
 import { nothing, svg } from 'lit';
 
 import {
-  across,
+  computeAcross,
   severityColors,
-  styleOf,
+  getLineStyle,
 } from './bar-chart-annotations-style.js';
 
-import type { WarBarChartBand, WarBarChartReferenceLine, WarBarChartValueAxisRef } from './bar-chart-annotation-types.js';
+import type {
+  WarBarChartBand,
+  WarBarChartReferenceLine,
+  WarBarChartValueAxisRef,
+} from './bar-chart-annotation-types.js';
 import type { Geometry } from './bar-chart-annotations.js';
 
-
 /** Scale and domain of the primary axis or of an entry of `valueAxes`. */
-export function axisOf(
+export function getOf(
   g: Geometry,
   axes: WarBarChartValueAxisRef[],
   id: string | undefined,
@@ -82,7 +85,7 @@ function computeValueBand(
 ): Rect {
   const { plot, horizontal } = g;
   let off = '';
-  const axis = axisOf(g, axes, band.axisId);
+  const axis = getOf(g, axes, band.axisId);
   const from = band.from ?? axis.low;
   const to = band.to ?? axis.high;
   if (Math.min(from, to) > axis.high) off = '▲';
@@ -164,7 +167,7 @@ function renderReferenceLine(
   handlers: Handlers,
 ) {
   const { plot, horizontal } = g;
-  const axis = axisOf(g, axes, line.axisId);
+  const axis = getOf(g, axes, line.axisId);
   const text = line.label?.text ?? '';
   const color = severityColors[line.severity!] ?? 'var(--war-color-on-surface)';
   if (line.value > axis.high || line.value < axis.low)
@@ -188,8 +191,8 @@ function renderReferenceLine(
     @pointerenter=${() => handlers.act('line', line.id, 'hover')}
     @click=${() => handlers.act('line', line.id, 'click')}>
     ${line.tooltip ? svg`<title>${line.tooltip}</title>` : nothing}
-    ${across(g, at, 'reference-line', `stroke:${color};stroke-width:1.5;${styleOf(line.style)}`)}
-    ${across(g, at, 'reference-hit')}
+    ${computeAcross(g, at, 'reference-line', `stroke:${color};stroke-width:1.5;${getLineStyle(line.style)}`)}
+    ${computeAcross(g, at, 'reference-hit')}
     ${
       text
         ? svg`<text class="annotation-text"
