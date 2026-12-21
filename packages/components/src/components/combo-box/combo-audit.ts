@@ -11,7 +11,7 @@ export interface Violation {
  * The same rule set runs in the docs panel and in the unit tests; the browser matrix in
  * CI additionally runs axe itself through the Playwright integration.
  */
-export function auditCombo(box: WarComboBox): Violation[] {
+export function getComboAudit(box: WarComboBox): Violation[] {
   const root = box.shadowRoot;
   const out: Violation[] = [];
   const fail = (rule: string, impact: Violation['impact'], message: string) =>
@@ -112,3 +112,6 @@ export const AUDIT_STATES = [
   'disabled',
   'empty results',
 ] as const;
+
+/** Keeps the public name `auditCombo` for existing imports. */
+export { getComboAudit as auditCombo };

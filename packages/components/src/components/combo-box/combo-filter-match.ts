@@ -7,7 +7,10 @@ export interface FoldOptions {
 }
 
 /** Normalizes text once so the hot loop can compare plain strings. */
-export function foldText(text: string, options: FoldOptions = {}): string {
+export function formatFoldedText(
+  text: string,
+  options: FoldOptions = {},
+): string {
   let out = text.normalize('NFKC');
   if (options.ignoreDiacritics)
     out = out.normalize('NFD').replace(/\p{M}/gu, '');
@@ -15,7 +18,7 @@ export function foldText(text: string, options: FoldOptions = {}): string {
 }
 
 /** Whether a folded label matches a folded query. */
-export function matchFolded(
+export function isFoldedMatch(
   label: string,
   query: string,
   mode: FastMode,
@@ -45,7 +48,7 @@ export function matchFolded(
 }
 
 /** Indices of the labels that match, searching only `among` when it is given. */
-export function filterLabels(
+export function getFilteredLabels(
   labels: readonly string[],
   query: string,
   mode: FastMode,
@@ -54,10 +57,10 @@ export function filterLabels(
   const out: number[] = [];
   if (among) {
     for (const i of among)
-      if (matchFolded(labels[i] ?? '', query, mode)) out.push(i);
+      if (isFoldedMatch(labels[i] ?? '', query, mode)) out.push(i);
     return out;
   }
   for (let i = 0; i < labels.length; i += 1)
-    if (matchFolded(labels[i]!, query, mode)) out.push(i);
+    if (isFoldedMatch(labels[i]!, query, mode)) out.push(i);
   return out;
 }

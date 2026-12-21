@@ -53,7 +53,10 @@ function applyBindingParams(
  * Connects an element to callbacks and keeps it in step with the given params. Both the
  * Svelte action and the Solid helper below use it, so every framework reports the same events.
  */
-export function bindComboBox(el: ComboElement, initial: BindingParams = {}) {
+export function applyComboBoxBinding(
+  el: ComboElement,
+  initial: BindingParams = {},
+) {
   let params = initial;
   let open = false;
   let active: string | null = null;
@@ -71,14 +74,12 @@ export function bindComboBox(el: ComboElement, initial: BindingParams = {}) {
   };
   const onChange = (e: Event) => {
     const detail = (e as CustomEvent<{ value: unknown }>).detail.value;
-    params.onValueChange?.(
-      typeof detail === 'string' ? detail : String(detail),
-    );
+    params.onValueChange?.(String(detail));
     queueMicrotask(sync);
   };
   const onInput = (e: Event) => {
-    const t = e.target as HTMLInputElement | null;
-    if (t?.value !== undefined) params.onInputValueChange?.(t.value);
+    const text = (e.target as HTMLInputElement | null)?.value;
+    if (text !== undefined) params.onInputValueChange?.(text);
     queueMicrotask(sync);
   };
   const onKey = () => queueMicrotask(() => void el.updateComplete.then(sync));
@@ -98,16 +99,21 @@ export function bindComboBox(el: ComboElement, initial: BindingParams = {}) {
   return {
     update: apply,
     destroy() {
-      for (const [name, handler] of listeners)
-        el.removeEventListener(name, handler);
+      for (const [type, fn] of listeners) el.removeEventListener(type, fn);
     },
   };
 }
 
 /** Svelte action: `<war-combo-box use:comboBox={{ value, onValueChange }} />`. */
-export function comboBox(node: ComboElement, params: BindingParams = {}) {
-  return bindComboBox(node, params);
+export function createComboBoxAction(
+  node: ComboElement,
+  params: BindingParams = {},
+) {
+  return applyComboBoxBinding(node, params);
 }
+
+/** Keeps the public name `comboBox` for existing imports. */
+export { createComboBoxAction as comboBox };
 
 /** Signal factory shape shared by Solid and similar libraries. */
 export type CreateSignal = <T>(value: T) => [() => T, (next: T) => void];
@@ -121,7 +127,7 @@ export function createWarComboBoxSignals(
   const [inputValue, setInput] = createSignal(el.inputValue ?? '');
   const [open, setOpen] = createSignal(false);
   const [activeOption, setActive] = createSignal<string | null>(null);
-  const binding = bindComboBox(el, {
+  const binding = applyComboBoxBinding(el, {
     onValueChange: setValue,
     onInputValueChange: setInput,
     onOpenChange: setOpen,
@@ -135,3 +141,6 @@ export function createWarComboBoxSignals(
     dispose: () => binding.destroy(),
   };
 }
+
+/** Keeps the public name `bindComboBox` for existing imports. */
+export { applyComboBoxBinding as bindComboBox };

@@ -1,14 +1,17 @@
 import {
-  filterLabels,
-  foldText,
+  getFilteredLabels,
+  formatFoldedText,
   type FastMode,
   type FoldOptions,
 } from './combo-filter-match.js';
 
 export {
-  filterLabels,
-  foldText,
-  matchFolded,
+  getFilteredLabels,
+  getFilteredLabels as filterLabels,
+  formatFoldedText,
+  formatFoldedText as foldText,
+  isFoldedMatch,
+  isFoldedMatch as matchFolded,
   type FastMode,
   type FoldOptions,
 } from './combo-filter-match.js';
@@ -85,7 +88,7 @@ export class FilterCache {
           break;
         }
       }
-    const indices = filterLabels(labels, query, mode, base);
+    const indices = getFilteredLabels(labels, query, mode, base);
     if (memoize) {
       this.entries.set(key, indices);
       this.trim();
@@ -148,7 +151,7 @@ export class IncrementalIndex {
     this.ready = false;
     let started = now();
     for (let i = 0; i < this.source.length; i += 1) {
-      this.labels.push(foldText(this.source[i]!, options));
+      this.labels.push(formatFoldedText(this.source[i]!, options));
       const full = (i + 1) % chunk === 0;
       if (full || i === this.source.length - 1) {
         const spent = now() - started;
@@ -194,7 +197,7 @@ export interface WorkerLike {
 }
 
 /** The worker-side behaviour, shared with the tests and the in-page fallback. */
-export function workerBrain(post: (message: WorkerResponse) => void) {
+export function createWorkerHandler(post: (message: WorkerResponse) => void) {
   let labels: string[] = [];
   return (request: WorkerRequest): void => {
     if (request.type === 'load') {
@@ -203,7 +206,7 @@ export function workerBrain(post: (message: WorkerResponse) => void) {
       return;
     }
     const started = performance.now();
-    const indices = filterLabels(labels, request.query, request.mode);
+    const indices = getFilteredLabels(labels, request.query, request.mode);
     post({
       type: 'result',
       id: request.id,
@@ -212,6 +215,9 @@ export function workerBrain(post: (message: WorkerResponse) => void) {
     });
   };
 }
+
+/** Keeps the public name `workerBrain` for existing imports. */
+export { createWorkerHandler as workerBrain };
 
 /**
  * Talks to a filter worker. Requests carry ids and an answer for an older request

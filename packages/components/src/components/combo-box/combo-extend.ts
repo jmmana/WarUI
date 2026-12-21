@@ -166,7 +166,7 @@ function resolveChangedValue(e: Event): unknown {
 }
 
 /** Reference plugin: pins what was chosen recently into a "Recent" group. */
-export function recentSelections(
+export function getRecentSelections(
   options: {
     max?: number;
     storage?: 'memory' | 'localStorage';
@@ -222,3 +222,6 @@ export function groupCollapse(): WarComboBoxPlugin {
     },
   });
 }
+
+/** Keeps the public name `recentSelections` for existing imports. */
+export { getRecentSelections as recentSelections };
