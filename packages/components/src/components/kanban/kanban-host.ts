@@ -9,7 +9,7 @@ export interface KanbanInternals {
 
 export type KanbanHost = Pick<WarKanban, keyof WarKanban> & KanbanInternals;
 
-/** Returns the board typed with the members its template functions use. */
+/** Returns the board typed with the members its template functions use. @exception default-path */
 export function getKanbanHost(element: WarKanban): KanbanHost {
   return element as unknown as KanbanHost;
 }

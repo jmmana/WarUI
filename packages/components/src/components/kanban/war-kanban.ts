@@ -124,6 +124,7 @@ export class WarKanban extends WarElement {
     this.emit('board-ready', {});
   }
 
+  /** Stops watching the board size on removal, which must be synchronous. @exception sync-public-contract */
   override disconnectedCallback(): void {
     this.resizeObserver?.disconnect();
     this.resizeObserver = undefined;
