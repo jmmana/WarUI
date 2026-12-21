@@ -10,19 +10,21 @@ type DragFeature = typeof import('./features/drag.js');
 
 /** Keyboard resizing and handle templates of the resizable box. */
 export abstract class ResizableBoxBaseKeyboard extends ResizableBoxBaseDrag {
+  /** Stays in the core because the public API reads handleKey synchronously. @exception sync-public-contract */
   private handleKey(event: KeyboardEvent, handle: WarResizableBoxHandle): void {
     const feature = featureModule<DragFeature>(this, 'drag');
     if (feature) feature.handleKey(this as never, event, handle);
     else handleFeatureCall<DragFeature>(this, 'drag', (loaded) => loaded.handleKey(this as never, event, handle));
   }
 
-  /** Starts loading the drag feature when a handle is pointed at or focused. */
+  /** Starts loading the drag feature when a handle is pointed at or focused. @exception sync-public-contract */
   private loadDragFeature(): void {
     handleFeatureCall<DragFeature>(this, 'drag', () => undefined);
   }
 
   // ----------------------------------------------------------- render
 
+  /** Stays in the core because the public API reads asText synchronously. @exception sync-public-contract */
   override asText(): string[] {
     const size = this.getSize();
     return [
@@ -34,6 +36,7 @@ export abstract class ResizableBoxBaseKeyboard extends ResizableBoxBaseDrag {
   }
 
 
+  /** Stays in the core because the public API reads defaultKeys synchronously. @exception sync-public-contract */
   protected override get defaultKeys(): Record<string, string> {
     return {
       'Arrow keys': this.text('resiKeyResize'),

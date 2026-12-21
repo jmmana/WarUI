@@ -11,14 +11,17 @@ export abstract class ResizableBoxBaseDrag extends ResizableBoxBaseSizing {
   /** Requests a re-render when the window changes. @exception default-path */
   private readonly onWindow = (): void => getResizableBoxHost(this).requestUpdate();
 
+  /** Stays in the core because the public API reads handleDragStart synchronously. @exception sync-public-contract */
   private handleDragStart(event: PointerEvent, handle: WarResizableBoxHandle, target: HTMLElement): void {
     handleFeatureCall<DragFeature>(this, 'drag', (feature) => feature.handleDragStart(this as never, event, handle, target));
   }
 
+  /** Stays in the core because the public API reads handleDragMove synchronously. @exception sync-public-contract */
   private handleDragMove(event: PointerEvent): void {
     featureModule<DragFeature>(this, 'drag')?.handleDragMove(this as never, event);
   }
 
+  /** Stays in the core because the public API reads handleDragEnd synchronously. @exception sync-public-contract */
   private handleDragEnd(event: PointerEvent): void {
     featureModule<DragFeature>(this, 'drag')?.handleDragEnd(this as never, event);
   }
