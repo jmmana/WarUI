@@ -1,9 +1,6 @@
 /** Live data: ingest, scheduling, pause, race, playback and sources. */
 import type {
   WarBarChartBufferInfo,
-  WarBarChartLiveOptions,
-  WarBarChartLiveRender,
-  WarBarChartPlayback,
   WarBarChartRace,
   WarBarChartRecord,
   WarBarChartSnapshot,

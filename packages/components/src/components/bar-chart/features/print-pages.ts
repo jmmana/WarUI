@@ -42,12 +42,15 @@ function createPrintPage(
     legend: options.repeatLegend === false && index > 0 ? false : host.legend,
   });
   page.style.cssText = 'position:fixed;left:-99999px;top:0';
-  return page as never;
+  return page;
 }
 
 /** Computes how many rows fit on each printed page. */
 function computeRowsPerPage(host: Host, rowCount: number): number {
-  const options = host.print ?? {};
+  const options = (host.print ?? {}) as {
+    paginate?: boolean;
+    rowsPerPage?: number | 'auto';
+  };
   if (!options.paginate) return Math.max(1, rowCount);
   return options.rowsPerPage === undefined || options.rowsPerPage === 'auto'
     ? autoRows(720, host.direct === 'horizontal' ? 24 : 12)
