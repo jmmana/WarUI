@@ -112,62 +112,74 @@ function g(e, t) {
 	let n = r(e, l(e).locale).find((e) => e.shortcut?.toLowerCase() === t.key.toLowerCase());
 	n && !u(e, n) && (t.preventDefault(), p(e).run(n, t));
 }
-function _(n) {
-	let a = l(n), c = r(n, a.locale);
-	if (!c.length && !a.formControls?.length) return t;
-	let [u, d] = i(c, a.maxVisibleActions), m = p(n);
-	return e`${c.length ? e`<div part="action-list">
-          ${o(u, m)}${d.length ? e`<button
-                    type="button"
-                    part="more"
-                    aria-expanded=${String(a.overflowOpen)}
-                    @click=${() => {
+function _(n, r, i) {
+	let a = l(n), s = p(n);
+	return e`<div part="action-list">
+    ${o(r, s)}${i.length ? e`<button
+              type="button"
+              part="more"
+              aria-expanded=${String(a.overflowOpen)}
+              @click=${() => {
 		a.overflowOpen = !a.overflowOpen;
 	}}
-                  >
-                    ${a.localize.message("alertActions")}</button
-                  >${a.overflowOpen ? e`<span part="overflow"
-                          >${o(d, m)}</span
-                        >` : t}` : t}
-        </div>` : t}${a.confirming ? e`<div part="confirm" role="group" aria-label=${a.confirming.label}>
-          <span>${a.confirming.label}?</span>
-          <button
-            type="button"
-            part="action"
-            data-kind="destructive"
-            data-id="confirm"
-            @click=${() => f(n, a.confirming)}
-          >
-            ${a.localize.message("alertConfirm")}
-          </button>
-          <button
-            type="button"
-            part="action"
-            data-id="cancel"
-            @click=${() => {
-		a.confirming = void 0;
-	}}
-          >
-            ${a.localize.message("alertCancel")}
-          </button>
-        </div>` : t}${a.formControls?.length ? e`<form
-          part="form"
-          @submit=${(e) => {
-		e.preventDefault(), a.emit("form-submit", { values: s(e.currentTarget) });
-	}}
-        >
-          ${a.formControls.map((t) => e`<label
-                >${t.label}
-                <input
-                  name=${t.name}
-                  type=${t.type ?? "text"}
-                  value=${t.value ?? ""}
-                  ?required=${t.required}
-                  ?disabled=${a.busy || a.actionsDisabled}
-              /></label>`)}
-          <button type="submit" part="submit" ?disabled=${a.busy}>
-            ${a.localize.message("alertSubmit")}
-          </button>
-        </form>` : t}`;
+            >
+              ${a.localize.message("alertActions")}</button
+            >${a.overflowOpen ? e`<span part="overflow"
+                    >${o(i, s)}</span
+                  >` : t}` : t}
+  </div>`;
 }
-export { u as actionState, h as release, _ as render, g as shortcut, m as syncExpiry };
+function v(t, n) {
+	let r = l(t);
+	return e`<div part="confirm" role="group" aria-label=${n.label}>
+    <span>${n.label}?</span>
+    <button
+      type="button"
+      part="action"
+      data-kind="destructive"
+      data-id="confirm"
+      @click=${() => f(t, n)}
+    >
+      ${r.localize.message("alertConfirm")}
+    </button>
+    <button
+      type="button"
+      part="action"
+      data-id="cancel"
+      @click=${() => {
+		r.confirming = void 0;
+	}}
+    >
+      ${r.localize.message("alertCancel")}
+    </button>
+  </div>`;
+}
+function y(t, n) {
+	let r = l(t);
+	return e`<form
+    part="form"
+    @submit=${(e) => {
+		e.preventDefault(), r.emit("form-submit", { values: s(e.currentTarget) });
+	}}
+  >
+    ${n.map((t) => e`<label
+          >${t.label}
+          <input
+            name=${t.name}
+            type=${t.type ?? "text"}
+            value=${t.value ?? ""}
+            ?required=${t.required}
+            ?disabled=${r.busy || r.actionsDisabled}
+        /></label>`)}
+    <button type="submit" part="submit" ?disabled=${r.busy}>
+      ${r.localize.message("alertSubmit")}
+    </button>
+  </form>`;
+}
+function b(n) {
+	let a = l(n), o = r(n, a.locale);
+	if (!o.length && !a.formControls?.length) return t;
+	let [s, c] = i(o, a.maxVisibleActions);
+	return e`${o.length ? _(n, s, c) : t}${a.confirming ? v(n, a.confirming) : t}${a.formControls?.length ? y(n, a.formControls) : t}`;
+}
+export { u as actionState, h as release, b as render, g as shortcut, m as syncExpiry };

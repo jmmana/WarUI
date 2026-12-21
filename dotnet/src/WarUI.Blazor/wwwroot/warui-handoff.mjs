@@ -2,33 +2,38 @@ import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
 import { t as n } from "./warui-signature-model.mjs";
 // packages/components/dist/components/signature-pad/features/handoff.js
-async function r(e) {
+function r(e) {
+	e.send("handoff", { state: e.handoffState }), e.speak(e.text(`signatureHandoff${e.handoffState[0].toUpperCase()}${e.handoffState.slice(1)}`), "minimal");
+}
+function i(e, t) {
+	return Promise.race([e.handoff({
+		id: globalThis.crypto?.randomUUID?.() ?? String(Math.random()),
+		signal: t.signal,
+		offer: (t) => {
+			e.handoffCode = t, e.speak(e.text("signatureHandoffWaiting", { code: t }), "minimal");
+		}
+	}), new Promise((e, n) => t.signal.addEventListener("abort", () => n(new DOMException("Stopped", "AbortError"))))]);
+}
+async function a(e) {
 	if (!e.handoff || e.handoffState === "waiting" || e.locked) return !1;
 	let t = new AbortController();
 	e.handoffAbort = t;
-	let r = !1;
+	let a = !1;
 	e.handoffState = "waiting", e.handoffCode = "";
-	let i = setTimeout(() => {
-		r = !0, t.abort();
+	let o = setTimeout(() => {
+		a = !0, t.abort();
 	}, e.handoffTimeout);
 	e.speak(e.text("signatureHandoffWaiting", { code: "" }), "minimal");
 	try {
-		let r = await Promise.race([e.handoff({
-			id: globalThis.crypto?.randomUUID?.() ?? String(Math.random()),
-			signal: t.signal,
-			offer: (t) => {
-				e.handoffCode = t, e.speak(e.text("signatureHandoffWaiting", { code: t }), "minimal");
-			}
-		}), new Promise((e, n) => t.signal.addEventListener("abort", () => n(new DOMException("Stopped", "AbortError"))))]);
-		e.setStrokes(n(r)), e.handoffState = "done";
+		e.setStrokes(n(await i(e, t))), e.handoffState = "done";
 	} catch (n) {
-		e.handoffState = r ? "timeout" : t.signal.aborted ? "cancelled" : "error", e.handoffState === "error" && e.fail(n);
+		e.handoffState = a ? "timeout" : t.signal.aborted ? "cancelled" : "error", e.handoffState === "error" && e.fail(n);
 	} finally {
-		clearTimeout(i), e.handoffAbort = void 0;
+		clearTimeout(o), e.handoffAbort = void 0;
 	}
-	return e.send("handoff", { state: e.handoffState }), e.speak(e.text(`signatureHandoff${e.handoffState[0].toUpperCase()}${e.handoffState.slice(1)}`), "minimal"), e.handoffState === "done";
+	return r(e), e.handoffState === "done";
 }
-function i(n) {
+function o(n) {
 	if (!n.handoff) return t;
 	let r = n.handoffState;
 	return e`<div part="handoff" class="toolbar">
@@ -54,4 +59,4 @@ function i(n) {
                   </p>`}`}
   </div>`;
 }
-export { i as render, r as start };
+export { a as handleHandoffStart, a as start, o as render };
