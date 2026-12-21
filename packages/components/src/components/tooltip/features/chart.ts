@@ -108,13 +108,7 @@ export function build(rel: Rel): Built {
   const raw: unknown = host.chartPoints;
   const list = Array.isArray(raw) ? (raw as readonly unknown[]) : [];
   const max = positive(host.maxPoints, 10000);
-  const requested = ['head', 'stride', 'extremes'].includes(host.sampling)
-    ? host.sampling
-    : 'stride';
-  const features =
-    requested === 'extremes' && list.length > max
-      ? rel.feature('extremes', true)
-      : undefined;
+  const { features, requested } = resolveChartFeatures(host, list, max, rel);
   const ready = !!features;
   const windowing = host.windowing === true;
   const cached = caches.get(rel);
@@ -128,17 +122,7 @@ export function build(rel: Rel): Built {
     cached.windowing === windowing
   )
     return cached;
-  const valid = list.filter(isPoint);
-  let shown: WarTooltipChartPoint[] = valid;
-  let method: WarTooltipSummary['method'] = 'none';
-  if (valid.length > max) {
-    method = requested === 'head' ? 'head' : 'stride';
-    shown = requested === 'head' ? valid.slice(0, max) : stride(valid, max);
-    if (requested === 'extremes' && features?.extremes) {
-      method = 'extremes';
-      shown = features.extremes(valid, max);
-    }
-  }
+  const { shown, valid, method } = sampleChartPoints(list, max, requested, features);
   const next: Built = {
     raw,
     length: list.length,
@@ -158,6 +142,33 @@ export function build(rel: Rel): Built {
   };
   caches.set(rel, next);
   return next;
+}
+
+/** Resolves the requested sampling method and the loaded chart features. */
+function resolveChartFeatures(host: any, list: readonly unknown[], max: number, rel: Rel): { features: any; requested: 'head' | 'stride' | 'extremes' } {
+  const requested = ['head', 'stride', 'extremes'].includes(host.sampling)
+    ? host.sampling
+    : 'stride';
+  const features = requested === 'extremes' && list.length > max
+    ? rel.feature('extremes', true)
+    : undefined;
+  return { features, requested };
+}
+
+/** Keeps the valid chart points and samples them when they exceed the maximum. */
+function sampleChartPoints(list: readonly unknown[], max: number, requested: any, features: any): { shown: WarTooltipChartPoint[]; valid: WarTooltipChartPoint[]; method: WarTooltipSummary['method'] } {
+  const valid = list.filter(isPoint);
+  let shown: WarTooltipChartPoint[] = valid;
+  let method: WarTooltipSummary['method'] = 'none';
+  if (valid.length > max) {
+    method = requested === 'head' ? 'head' : 'stride';
+    shown = requested === 'head' ? valid.slice(0, max) : stride(valid, max);
+    if (requested === 'extremes' && features?.extremes) {
+      method = 'extremes';
+      shown = features.extremes(valid, max);
+    }
+  }
+  return { shown, valid, method };
 }
 
 export function nearest(
