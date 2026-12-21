@@ -1,9 +1,14 @@
 import { TransferCache } from './transfer-load.js';
+
 import { type TransferLoadRequest } from './transfer-data-types.js';
+
 import { getSideFilter } from './transfer-view.js';
+
 import { emitTransferEvent } from './transfer-events.js';
-import { applyPage, applyFinish, retry } from './transfer-load-actions.js';
+
+import { applyPage, applyFinish } from './transfer-load-actions.js';
 import type { WarTransferListHost } from './transfer-host.js';
+
 
 export async function loadItems(host: WarTransferListHost, kind: 'initial' | 'page' | 'filter' | 'more' | 'retry', attempt = 1): Promise<void> {
     const ds = host.dataSource;

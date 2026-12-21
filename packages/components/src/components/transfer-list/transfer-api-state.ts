@@ -1,17 +1,29 @@
 import { type TransferKey } from './transfer-model.js';
+
 import { type TransferSelection } from './transfer-types.js';
+
 import { type TransferMiddlewareContext, type TransferPluginContext, type TransferListPlugin, type TransferApi } from './transfer-api-types.js';
+
 import { type Buckets } from './transfer-data-types.js';
+
 import { getCanonKey, getBuckets } from './transfer-value.js';
+
 import { syncEntries } from './transfer-entries.js';
+
 import { emitTransferEvent } from './transfer-events.js';
+
 import { getSideSelection, getSelection, applySelection } from './transfer-selection.js';
+
 import { getValidationSnapshot } from './transfer-validation.js';
-import { transaction } from './transfer-history-actions.js';
+
 import { getStateData, applyState } from './transfer-persist.js';
+
 import { emitStateChanged, emitWarning } from './transfer-api-bus.js';
+
 import { getApi } from './transfer-api-object.js';
+
 import type { WarTransferListHost } from './transfer-host.js';
+
 
 /** Reloads derived state after the data changed outside the element. */
 export async function refresh(host: WarTransferListHost, o: {

@@ -1,19 +1,33 @@
 import { loadItems } from './transfer-load-items.js';
+
 import { syncValidation, syncFormValue } from './transfer-form-sync.js';
+
 import { applyPlugin } from './transfer-api-state.js';
+
 import { syncTheme, syncTokens, syncClasses, syncStyles } from './transfer-theme-sync.js';
+
 import { type PropertyValues } from 'lit';
+
 import { type TransferKey } from './transfer-model.js';
+
 import { MODEL_PROPS } from './transfer-constants.js';
+
 import { getCanonKey, parseBuckets, getBuckets } from './transfer-value.js';
+
 import { syncEntries, getEntriesFor } from './transfer-entries.js';
+
 import { loadRemoteQuery } from './transfer-filter.js';
+
 import { getVisibleEntries, getCounts } from './transfer-visible.js';
+
 import { isSelectable } from './transfer-locale.js';
+
 import { emitTransferEvent } from './transfer-events.js';
+
 import { getSideSelection, applySelection } from './transfer-selection.js';
-import { validate } from './transfer-validation.js';
+
 import type { WarTransferListHost } from './transfer-host.js';
+
 
 export function setActiveTab(host: WarTransferListHost, tab: 'source' | 'target'): void {
     if (tab === host.activeTab) return;

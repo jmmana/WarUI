@@ -1,8 +1,13 @@
 import { type TransferEntry } from './transfer-model.js';
+
 import { transferFormat, transferListMessages } from './transfer-messages.js';
+
 import { transferBuiltinLoaders, transferLocaleChain, transferLocaleLoaded, transferLocalePack, transferPseudo, transferRegisterLocale, type TransferMessageBundle } from './transfer-i18n.js';
+
 import { emitTransferEvent } from './transfer-events.js';
+
 import type { WarTransferListHost } from './transfer-host.js';
+
 
 export function getNormalizeOptions(host: WarTransferListHost) {
     return {
@@ -105,7 +110,7 @@ export function getTranslation(host: WarTransferListHost, key: string, values: R
   }
 
 /** Every message key of the bundle. */
-export function getMessageKeys(host: WarTransferListHost): string[] {
+export function getMessageKeys(): string[] {
     return Object.keys(transferListMessages);
   }
 

@@ -1,17 +1,26 @@
 import { type TransferKey } from './transfer-model.js';
+
 import { type TransferResult } from './transfer-types.js';
+
 import { TRANSFER_API_VERSION, type TransferTestIdPart, type TransferApi } from './transfer-api-types.js';
+
 import { getBuckets, formatBuckets } from './transfer-value.js';
+
 import { getEntriesFor } from './transfer-entries.js';
+
 import { getVisibleEntries } from './transfer-visible.js';
-import { getSideSelection, getSelection, applySelection } from './transfer-selection.js';
+
+import { getSideSelection, applySelection } from './transfer-selection.js';
 import { moveKeys } from './transfer-move-keys.js';
-import { moveAll } from './transfer-move-actions.js';
-import { transaction } from './transfer-history-actions.js';
+
 import { getEventName, getApiGuard, getSideOf, getMoveSpec } from './transfer-api-bus.js';
+
 import { moveWithin, applyMoveTo, applySelectBy, applyScrollTo, focusItemById, getFocusedItem } from './transfer-api-actions.js';
+
 import { refresh, getState, setState, applyTransaction, applyPlugin, applyUnuse } from './transfer-api-state.js';
+
 import type { WarTransferListHost } from './transfer-host.js';
+
 
 /** The imperative handle: one stable object per element. */
 export function getApi(host: WarTransferListHost): TransferApi {

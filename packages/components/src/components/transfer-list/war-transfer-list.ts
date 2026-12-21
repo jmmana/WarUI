@@ -1,98 +1,29 @@
 import { html, nothing, type PropertyValues } from 'lit';
-import { repeat } from 'lit/directives/repeat.js';
-import { devWarn } from '../../base/dev-warn.js';
+
 import { defineWarElement } from '../../base/registration.js';
+
 import { WarElement } from '../../base/war-element.js';
-import {
-  transferCanon,
-  transferNormalize,
-  transferPath,
-  transferPlanMove,
-  transferText,
-  transferRange,
-  type TransferEntry,
-  type TransferFieldNames,
-  type TransferKey,
-  type TransferSkipped,
-} from './transfer-model.js';
-import { transferFormat, transferListMessages } from './transfer-messages.js';
-import {
-  transferListStyles,
-  transferStructuralStyles,
-} from './transfer-styles.js';
-import {
-  transferParts,
-  transferTokenInventory,
-  transferTokenName,
-  type TransferPartState,
-  type WarTransferTokenKey,
-  type WarTransferTokenOverrides,
-} from './transfer-theme.js';
-import {
-  transferBuiltinLoaders,
-  transferIsRtlLocale,
-  transferLocaleChain,
-  transferLocaleLoaded,
-  transferLocalePack,
-  transferPseudo,
-  transferRegisterLocale,
-  transferStripBidi,
-  type TransferMessageBundle,
-} from './transfer-i18n.js';
-import {
-  TransferHistory,
-  transferDefaultStorage,
-  transferEnvelopeParse,
-  transferSerialize,
-  transferSignature,
-  type TransferSnapshot,
-  type TransferStorage,
-} from './transfer-state.js';
-import {
-  TransferCache,
-  transferDynamicWindow,
-  transferWindow,
-} from './transfer-load.js';
+
+import { transferPath, type TransferEntry, type TransferKey, type TransferSkipped } from './transfer-model.js';
+import { transferFormat } from './transfer-messages.js';
+import { transferListStyles } from './transfer-styles.js';
+import { transferTokenInventory, type WarTransferTokenOverrides } from './transfer-theme.js';
+import { transferRegisterLocale, transferStripBidi, type TransferMessageBundle } from './transfer-i18n.js';
+import { TransferHistory, transferSignature, type TransferSnapshot } from './transfer-state.js';
+import { TransferCache } from './transfer-load.js';
 import { cssomStyle } from '../../base/cssom-style.js';
+
 import {
   transferAutoScrollSpeed,
   transferReorder,
   transferShift,
 } from './transfer-dnd.js';
-import {
-  transferMatchEntry,
-  transferMatchRanges,
-  transferSortEntries,
-  type TransferRange,
-  type TransferSearchOptions,
-  type TransferSortKey,
-} from './transfer-search.js';
+
+import { transferMatchRanges, type TransferRange } from './transfer-search.js';
 import { defineFeatures } from '../../base/features.js';
-import {
-  type WarTransferListTemplateResult,
-  type TransferTrigger,
-  type TransferDirection,
-  type TransferChangeDetail,
-  type TransferBeforeDetail,
-  type TransferResult,
-  type TransferSelection,
-  type TransferViewState,
-  type TransferValidity,
-  type TransferValidatorContext,
-  type TransferFilterState,
-  type TransferDropContext,
-  type TransferBeforeHook,
-} from './transfer-types.js';
-import {
-  TRANSFER_API_VERSION,
-  type TransferTestIdPart,
-  transferWarningUrl,
-  type TransferMiddlewareContext,
-  type TransferMiddleware,
-  type TransferPluginContext,
-  type TransferListPlugin,
-  type TransferApi,
-} from './transfer-api-types.js';
+
+import { type WarTransferListTemplateResult, type TransferTrigger, type TransferDirection, type TransferChangeDetail, type TransferResult, type TransferSelection, type TransferViewState, type TransferValidity, type TransferFilterState, type TransferDropContext } from './transfer-types.js';
+import { type TransferTestIdPart, type TransferMiddleware, type TransferListPlugin, type TransferApi } from './transfer-api-types.js';
 import {
   type DragState,
   type DragOver,
@@ -102,49 +33,47 @@ import {
   type Buckets,
   type Move,
 } from './transfer-data-types.js';
-import {
-  MODEL_PROPS,
-  isObject,
-  TRANSFER_ALIAS,
-  TRANSFER_STATE_EVENTS,
-  TRANSFER_PERSIST,
-} from './transfer-constants.js';
+
+import { isObject } from './transfer-constants.js';
 import { TransferDataLoadingProps } from './transfer-props-data-loading.js';
+
 import { getWarTransferListHost } from './transfer-host.js';
+
 import { getCanonKey, resolveItemKey, parseBuckets, getBuckets, formatBuckets, getValue, setValue } from './transfer-value.js';
-import { syncEntries, getEntriesFor, getRawEntries } from './transfer-entries.js';
-import { getSideView, getSideFilter, setSideView, syncAfterView, hasSideFilter, getSortKeys, isRtlList, setSort, setChipFilter, setFiltersReset } from './transfer-view.js';
-import { getFilterState, setFilterState, getSearchOptions, isEntryPassing, isChipPassing, syncWorkerFilter, getWorkerSignature, applyQuery, handleSearchInput, flushSearch, clearSearch, loadRemoteQuery, refilter } from './transfer-filter.js';
-import { getVisibleEntries, getVisibleCore, getVisibleBase, isMemoInputSame, computeVisible, getCounts, formatCountText, getMatchRanges } from './transfer-visible.js';
-import { getFlatItems, getDescendants, getExpandedKeys, isHiddenByTree, toggleExpanded, getGroupOf, getCollapsedGroups, toggleGroup, expandAllGroups, collapseAllGroups } from './transfer-tree.js';
-import { getNormalizeOptions, isSelectable, isMovable, getSideTitle, formatNumber, getMessageLookup, getTranslation, getMessageKeys, resolveMessage, formatMessage, getFallbackReport, loadLocale, setLocale } from './transfer-locale.js';
+
+import { syncEntries, getEntriesFor } from './transfer-entries.js';
+import { getSideView, getSideFilter, isRtlList, setSort, setChipFilter, setFiltersReset } from './transfer-view.js';
+import { getFilterState, setFilterState, getSearchOptions, handleSearchInput, flushSearch, clearSearch, refilter } from './transfer-filter.js';
+import { getVisibleEntries, getVisibleCore, getCounts, formatCountText, getMatchRanges } from './transfer-visible.js';
+import { toggleExpanded, getGroupOf, getCollapsedGroups, toggleGroup, expandAllGroups, collapseAllGroups } from './transfer-tree.js';
+import { isSelectable, getSideTitle, getTranslation, getMessageKeys, resolveMessage, formatMessage, getFallbackReport, loadLocale, setLocale } from './transfer-locale.js';
 import { emitTransferEvent } from './transfer-events.js';
-import { getSideSelection, getSelection, applySelection, setSelection, clearSelection, selectAll, applyPick, applyCascade, getCheckState, resolveMove, isDirectionAllowed } from './transfer-selection.js';
+
+import { getSideSelection, getSelection, applySelection, setSelection, clearSelection, selectAll, isDirectionAllowed } from './transfer-selection.js';
 import { moveKeys } from './transfer-move-keys.js';
-import { applyCommit, getSelectedMovable, getTreeKeys } from './transfer-commit.js';
-import { moveSelected, moveAll, cancelTransfer, applyChunked, moveFiltered, moveToTarget, moveToSource, reset } from './transfer-move-actions.js';
-import { setActiveTab, getTooltips, willUpdate, updated, syncMissing, applyPruneSelection, applyPruneToVisible } from './transfer-lifecycle.js';
-import { getValidationSnapshot, getSideCount, formatLimitText, getFormEntries, getValidationErrors, getErrors, setCustomValidity, checkValidity, reportValidity, validate, getValidatorContext } from './transfer-validation.js';
-import { computeSyncValidation, computeAsyncValidation, emitValidation, syncShownErrors, getVisibleErrors, renderErrors } from './transfer-validation-run.js';
-import { markAsTouched, markAsPristine, markSubmitted, emitState } from './transfer-form-state.js';
-import { syncHistory, applyHistory, getHistoryDetail, undo, redo, beginTransaction, commitTransaction, transaction, getHistory, clearHistory, renderHistory } from './transfer-history-actions.js';
-import { getStore, measureSideSize, getStateData, saveState, clearState, restoreState, applyState, applyScroll, syncPersist } from './transfer-persist.js';
-import { syncTheme, getComputedTokens, setTokens, resetTokens, syncTokens, getPartState, syncClasses, getActiveStyles, syncStyles, handleAnimationEnd } from './transfer-theme-sync.js';
-import { getEventName, emitBus, emitStateChanged, getApiGuard, getSideOf, getSideForKey, getMoveSpec, emitWarning } from './transfer-api-bus.js';
-import { moveWithin, applyMoveTo, applySelectBy, applyScrollTo, focusItemById, getFocusedItem } from './transfer-api-actions.js';
-import { refresh, getState, setState, applyTransaction, applyMiddleware, applyPlugin, applyUnuse } from './transfer-api-state.js';
-import { getApi, getEmptyResult, getTestId } from './transfer-api-object.js';
-import { formResetCallback, formDisabledCallback, syncValidation, syncFormValue } from './transfer-form-sync.js';
-import { handleItemKey } from './transfer-key-handler.js';
-import { emitItemDoubleClick, applyFocusMove, getActiveElement, focusItem, getFocusPlan, setMovedMark } from './transfer-focus.js';
+
+import { getSelectedMovable } from './transfer-commit.js';
+import { moveSelected, moveAll, cancelTransfer, moveFiltered, moveToTarget, moveToSource, reset } from './transfer-move-actions.js';
+import { setActiveTab, willUpdate, updated } from './transfer-lifecycle.js';
+import { getValidationSnapshot, getSideCount, getFormEntries, getValidationErrors, getErrors, setCustomValidity, checkValidity, reportValidity, validate } from './transfer-validation.js';
+import { syncShownErrors, renderErrors } from './transfer-validation-run.js';
+import { markAsTouched, markAsPristine, markSubmitted } from './transfer-form-state.js';
+import { undo, redo, beginTransaction, commitTransaction, transaction, getHistory, clearHistory, renderHistory } from './transfer-history-actions.js';
+import { saveState, clearState, restoreState } from './transfer-persist.js';
+import { getComputedTokens, setTokens, resetTokens, getActiveStyles } from './transfer-theme-sync.js';
+import { moveWithin } from './transfer-api-actions.js';
+import { refresh, getState, setState } from './transfer-api-state.js';
+import { getApi, getTestId } from './transfer-api-object.js';
+import { formResetCallback, formDisabledCallback } from './transfer-form-sync.js';
+import { getActiveElement, focusItem } from './transfer-focus.js';
 import { moveGroup, getSinglePointerAlternatives, getTypeAheadBuffer, selectRange } from './transfer-move-group.js';
-import { getIcon, getIconSlot, getButtonDefinitions } from './transfer-render-parts.js';
-import { renderBody } from './transfer-render-body.js';
+
+import { getIconSlot, getButtonDefinitions } from './transfer-render-parts.js';
 import { renderItem } from './transfer-render-item.js';
-import { handleScroll, getRowHeight, measureItem, resetMeasurementCache, getRowWindow, renderRows, scrollToIndex, scrollToKey } from './transfer-scroll.js';
-import { emitPerf, getPerfSnapshot } from './transfer-perf.js';
-import { getServerFilter, abortPending, applyPage, applyFinish, reload, retry, loadMore, setPage, getSelectionDescriptor } from './transfer-load-actions.js';
-import { loadItems } from './transfer-load-items.js';
+
+import { handleScroll, measureItem, resetMeasurementCache, renderRows, scrollToIndex, scrollToKey } from './transfer-scroll.js';
+import { getPerfSnapshot } from './transfer-perf.js';
+import { abortPending, reload, retry, loadMore, setPage, getSelectionDescriptor } from './transfer-load-actions.js';
 let sharedDrag: SharedDrag | undefined;
 
 /**
@@ -339,7 +268,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   >();
   /** Every message key of the bundle. */
   getMessageKeys(): string[] {
-    return getMessageKeys(getWarTransferListHost(this));
+    return getMessageKeys();
   }
   /** The unformatted pattern a key resolves to. */
   resolveMessage(key: string): string | undefined {

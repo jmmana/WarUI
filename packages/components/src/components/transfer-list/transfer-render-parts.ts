@@ -1,13 +1,22 @@
 import type { WarTransferList } from './war-transfer-list.js';
+
 import { type WarTransferListTemplateResult, type TransferDirection } from './transfer-types.js';
+
 import { getEntriesFor } from './transfer-entries.js';
+
 import { getSideFilter, isRtlList } from './transfer-view.js';
+
 import { getVisibleEntries } from './transfer-visible.js';
+
 import { isMovable, getSideTitle, getTranslation } from './transfer-locale.js';
+
 import { isDirectionAllowed } from './transfer-selection.js';
+
 import { getSelectedMovable } from './transfer-commit.js';
-import { moveSelected, moveAll, moveFiltered, moveToTarget, moveToSource } from './transfer-move-actions.js';
+
+import { moveSelected, moveAll, moveFiltered } from './transfer-move-actions.js';
 import type { WarTransferListHost } from './transfer-host.js';
+
 
 export function getIcon(host: WarTransferListHost, id: string): string | WarTransferListTemplateResult | undefined {
     const alias: Record<string, string> = {
