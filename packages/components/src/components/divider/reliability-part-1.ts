@@ -69,6 +69,48 @@ export const accuracyNotes: Record<WarDividerLimitMethod, string> = {
 };
 
 
+/** Takes a window of `max` consecutive entries starting at `start` (clamped into range). */
+function windowItems<T>(list: readonly T[], max: number, start: number): T[] {
+  const from = Math.min(
+    Math.max(Math.floor(Number.isFinite(start) ? start : 0), 0),
+    list.length - max,
+  );
+  return list.slice(from, from + max);
+}
+
+/** Picks `max` entries spread evenly across the list. */
+function sampleItems<T>(list: readonly T[], max: number): T[] {
+  const items: T[] = [];
+  for (let at = 0; at < max; at += 1) {
+    const index = max === 1 ? 0 : Math.round((at * (list.length - 1)) / (max - 1));
+    items.push(list[index] as T);
+  }
+  return items;
+}
+
+/** Groups the list into at most `max` ranges, each described by an aggregate entry. */
+function aggregateItems(total: number, max: number): WarDividerAggregate[] {
+  const size = Math.ceil(total / max);
+  const items: WarDividerAggregate[] = [];
+  for (let from = 0; from < total; from += size) {
+    const to = Math.min(from + size, total) - 1;
+    items.push({ aggregate: true, from, to, count: to - from + 1 });
+  }
+  return items;
+}
+
+/** Reduces an over-long list with the chosen method. */
+function reduceItems<T>(
+  list: readonly T[],
+  max: number,
+  method: WarDividerLimitMethod,
+  start: number,
+): (T | WarDividerAggregate)[] {
+  if (method === 'windowing') return windowItems(list, max, start);
+  if (method === 'sampling') return sampleItems(list, max);
+  return aggregateItems(list.length, max);
+}
+
 /** Reduces a long list to at most `maxPoints` entries and reports what is hidden. Never mutates its input. */
 export function limitItems<T>(
   data: readonly T[] | null | undefined,
@@ -99,46 +141,13 @@ export function limitItems<T>(
       summarized: false,
     };
   }
-  if (chosen === 'windowing') {
-    const from = Math.min(
-      Math.max(Math.floor(Number.isFinite(start) ? start : 0), 0),
-      total - max,
-    );
-    const items = list.slice(from, from + max);
-    return {
-      ...base,
-      items,
-      shown: items.length,
-      hidden: total - items.length,
-      summarized: false,
-    };
-  }
-  if (chosen === 'sampling') {
-    const items: T[] = [];
-    for (let at = 0; at < max; at += 1) {
-      const index = max === 1 ? 0 : Math.round((at * (total - 1)) / (max - 1));
-      items.push(list[index] as T);
-    }
-    return {
-      ...base,
-      items,
-      shown: items.length,
-      hidden: total - items.length,
-      summarized: true,
-    };
-  }
-  const size = Math.ceil(total / max);
-  const items: WarDividerAggregate[] = [];
-  for (let from = 0; from < total; from += size) {
-    const to = Math.min(from + size, total) - 1;
-    items.push({ aggregate: true, from, to, count: to - from + 1 });
-  }
+  const items = reduceItems(list, max, chosen, start);
   return {
     ...base,
     items,
     shown: items.length,
     hidden: total - items.length,
-    summarized: true,
+    summarized: chosen !== 'windowing',
   };
 }
 
