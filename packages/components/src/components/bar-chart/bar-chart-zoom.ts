@@ -1,5 +1,5 @@
 /** Category viewport of `war-bar-chart`: window math, gestures and controls. */
-import { html, nothing } from 'lit';
+import { renderZoomTrack } from './bar-chart-zoom-track.js';
 import type {
   WarBarChartViewport,
   WarBarChartZoom,
@@ -278,56 +278,6 @@ export class ZoomController {
 
   /** Scrollbar and range navigator under the plot. */
   render(totals: number[], label: (key: string) => string) {
-    const zoom = this.host.zoom;
-    if (!this.enabled || (!zoom?.scrollbar && !zoom?.navigator)) return nothing;
-    const { start, end } = this.view;
-    const total = Math.max(1, this.host.total);
-    const seek = (event: PointerEvent) => {
-      if (event.type === 'pointermove' && !event.buttons) return;
-      const node = event.currentTarget as HTMLElement;
-      node.setPointerCapture?.(event.pointerId);
-      const box = node.getBoundingClientRect();
-      let at = ((event.clientX - box.left) / (box.width || 1)) * total;
-      if (this.flipped) at = total - at;
-      const half = (end - start) / 2;
-      this.set({ start: at - half, end: at + half }, false);
-    };
-    const max = Math.max(1, ...totals.map(Math.abs));
-    return html`<div
-      class="track ${zoom.navigator ? 'navigator' : ''}"
-      role="scrollbar"
-      tabindex="0"
-      aria-label=${label('scrollbar')}
-      aria-orientation="horizontal"
-      aria-valuemin="0"
-      aria-valuemax=${total - (end - start)}
-      aria-valuenow=${start}
-      @pointerdown=${seek}
-      @pointermove=${seek}
-      @keydown=${(event: KeyboardEvent) => {
-        const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-        if (!step) return;
-        event.preventDefault();
-        this.pan(this.flipped ? -step : step);
-      }}
-    >
-      ${
-        zoom.navigator
-          ? totals.map(
-              (value) =>
-                html`<i
-                  class="mini"
-                  style="block-size:${(Math.abs(value) / max) * 100}%"
-                ></i>`,
-            )
-          : nothing
-      }
-      <span
-        class="thumb"
-        style="inset-inline-start:${(start / total) * 100}%;inline-size:${
-          ((end - start) / total) * 100
-        }%"
-      ></span>
-    </div>`;
+    return renderZoomTrack(this, this.host.zoom, this.host.total, totals, label);
   }
 }
