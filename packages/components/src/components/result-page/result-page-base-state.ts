@@ -5,7 +5,7 @@ import { STATUSES, PRESETS, PRESET_DEFAULTS } from './result-page-values.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { closestAttribute } from '../../base/locale-watch.js';
 import { type WarResultPageMessages, resultPageMessages } from './result-page-messages.js';
-import { text } from './result-page-format.js';
+import { text } from './result-page-text.js';
 import { getResultPageHost } from './result-page-host.js';
 
 /** Resolved status, preset, locale, strings and action list of the result page. */

@@ -11,11 +11,11 @@ import type { WarResultPage } from '../war-result-page.js';
 type ListedAction = WarResultPageAction & { id: string };
 
 /** Tells whether a link address is safe to navigate to. */
-const isSafeHref = (href: string): boolean =>
+export const isSafeHref = (href: string): boolean =>
   !/^(javascript|data|vbscript):/i.test(href.replace(/[\u0000- ]/g, ''));
 
 /** Renders the spinner or icon and the label of one action. */
-function renderActionContent(host: ResultPageHost, action: WarResultPageAction): TemplateResult {
+export function renderActionContent(host: ResultPageHost, action: WarResultPageAction): TemplateResult {
   return html`${
       action.loading
         ? html`<span class="spinner" aria-hidden="true"></span

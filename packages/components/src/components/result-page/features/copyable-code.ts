@@ -2,7 +2,7 @@
  * Copyable code (loaded when `copyable-code` is set, or `copyCode()` is called):
  * writes the reference code to the clipboard.
  */
-import { text } from '../result-page-format.js';
+import { text } from '../result-page-text.js';
 import { getResultPageHost } from '../result-page-host.js';
 import type { WarResultPageCopyDetail } from '../result-page-types.js';
 import type { WarResultPage } from '../war-result-page.js';
@@ -11,17 +11,17 @@ import type { WarResultPage } from '../war-result-page.js';
 export async function handleCodeCopy(host: WarResultPage): Promise<boolean> {
   const internals = getResultPageHost(host);
   const code = text(internals.code) || internals.presetConfig?.code || '';
-  let copied = false;
+  let isCopied = false;
   try {
     const clipboard = host.ownerDocument.defaultView?.navigator.clipboard;
     if (code && clipboard) {
       await clipboard.writeText(code);
-      copied = true;
+      isCopied = true;
     }
   } catch {
-    copied = false;
+    isCopied = false;
   }
-  internals.copied = copied;
-  internals.emit<WarResultPageCopyDetail>('code-copy', { code, copied });
-  return copied;
+  internals.copied = isCopied;
+  internals.emit<WarResultPageCopyDetail>('code-copy', { code, copied: isCopied });
+  return isCopied;
 }

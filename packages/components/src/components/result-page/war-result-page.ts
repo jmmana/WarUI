@@ -5,7 +5,7 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { type WarResultPageMessages } from './result-page-messages.js';
-import { convertShowIcon } from './result-page-values.js';
+import { parseShowIcon } from './result-page-values.js';
 import { resultPageStyles } from './result-page-styles.js';
 import { defineFeatures } from '../../base/features.js';
 import { type WarResultPageStatus, type WarResultPagePreset, type WarResultPageLayout, type WarResultPageVariant, type WarResultPageTheme, type WarResultPageDensity, type WarResultPageAlign, type WarResultPageLive, type WarResultPageAction, type WarResultPageMeta, type WarResultPageStatusDetail, type WarResultPageWarningDetail } from './result-page-types.js';
@@ -14,7 +14,7 @@ export { WarUIConfig };
 
 let ids = 0;
 
-import { renderResultPage } from './result-page-template.js';
+import { renderResultPage } from './result-page-view.js';
 import { getResultPageHost } from './result-page-host.js';
 import { ResultPageBaseRender } from './result-page-base-render.js';
 
@@ -78,7 +78,7 @@ export class WarResultPage extends ResultPageBaseRender {
     icon: { type: String },
     iconLabel: { type: String, attribute: 'icon-label' },
     iconSize: { type: String, attribute: 'icon-size' },
-    showIcon: { attribute: 'show-icon', converter: { fromAttribute: convertShowIcon } },
+    showIcon: { attribute: 'show-icon', converter: { fromAttribute: parseShowIcon } },
     meta: { type: Array },
     actions: { type: Array },
     actionsAlign: { type: String, reflect: true, attribute: 'actions-align' },

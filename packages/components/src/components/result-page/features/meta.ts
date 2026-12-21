@@ -2,13 +2,13 @@
  * Meta (loaded when `meta` is set): the key and value list.
  */
 import { html, nothing, type TemplateResult } from 'lit';
-import { text } from '../result-page-format.js';
+import { text } from '../result-page-text.js';
 import { getResultPageHost } from '../result-page-host.js';
 import type { WarResultPageMeta } from '../result-page-types.js';
 import type { WarResultPage } from '../war-result-page.js';
 
 /** Formats a meta value; numbers follow the resolved locale. */
-function formatMetaValue(host: WarResultPage, value: string | number): string {
+export function formatMetaValue(host: WarResultPage, value: string | number): string {
   if (typeof value !== 'number') return text(value);
   try {
     return new Intl.NumberFormat(getResultPageHost(host).resolvedLocale).format(value);

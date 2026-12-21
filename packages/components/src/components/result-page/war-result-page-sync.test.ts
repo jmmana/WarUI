@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import './war-result-page.js';
-import { convertShowIcon } from './result-page-values.js';
+import { parseShowIcon } from './result-page-values.js';
 import type { WarResultPage } from './war-result-page.js';
 
 /** Mounts a result page with a title, as the page of a failed request would. */
 function mount(): WarResultPage {
-  const element = document.createElement('war-result-page') as WarResultPage;
+  const element = document.createElement('war-result-page');
   element.heading = 'Failed';
   document.body.append(element);
   return element;
@@ -37,8 +37,8 @@ describe('war-result-page sync contract', () => {
   });
 
   test('the show-icon attribute hides the icon only for the text false', () => {
-    expect(convertShowIcon('false')).toBe(false);
-    expect(convertShowIcon('')).toBe(true);
-    expect(convertShowIcon(null)).toBe(true);
+    expect(parseShowIcon('false')).toBe(false);
+    expect(parseShowIcon('')).toBe(true);
+    expect(parseShowIcon(null)).toBe(true);
   });
 });

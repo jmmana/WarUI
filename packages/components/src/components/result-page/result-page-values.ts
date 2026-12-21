@@ -50,6 +50,6 @@ export const ICON_PATHS: Readonly<Record<WarResultPageStatus, string>> = {
  * Reads the `show-icon` attribute: only the text `false` hides the icon.
  * @exception define-time: the browser reads attributes synchronously when the element upgrades, before any lazy module can download.
  */
-export function convertShowIcon(value: string | null): boolean {
+export function parseShowIcon(value: string | null): boolean {
   return value !== 'false';
 }
