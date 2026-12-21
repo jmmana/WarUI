@@ -48,7 +48,7 @@ function getSectionStatus(
 }
 
 /** Restores every field to its captured baseline value. */
-function restoreFields(baseline: Map<Field, string>): void {
+function getRestoreFields(baseline: Map<Field, string>): void {
   for (const [field, value] of baseline)
     if (
       field instanceof HTMLInputElement &&
@@ -66,7 +66,7 @@ function getEventSection(event: Event): string | undefined {
 }
 
 /** Records the current value of every section field as its baseline. */
-function captureBaseline(accordion: WarAccordion, baseline: Map<Field, string>): void {
+function getCaptureBaseline(accordion: WarAccordion, baseline: Map<Field, string>): void {
   baseline.clear();
   for (const item of accordion.getItems())
     for (const field of getSectionFields(accordion, item.value))
@@ -74,7 +74,7 @@ function captureBaseline(accordion: WarAccordion, baseline: Map<Field, string>):
 }
 
 /** Mirrors the status of one section on its item header. */
-function paintSection(
+function renderSection(
   accordion: WarAccordion,
   id: string,
   getStatus: (id: string) => WarAccordionSectionStatus,
@@ -94,7 +94,7 @@ function paintSection(
  * touched per section from the native fields inside each panel and mirrors it
  * on the item header (`data-dirty`, `data-touched`, `error-count`).
  */
-export function bindFormSection(
+export function getBindFormSection(
   accordion: WarAccordion,
   onSectionStatusChange?: (
     itemId: string,
@@ -106,8 +106,8 @@ export function bindFormSection(
   const status = (id: string): WarAccordionSectionStatus =>
     getSectionStatus(accordion, baseline, touched, id);
   const paint = (id: string): void =>
-    paintSection(accordion, id, status, onSectionStatusChange);
-  captureBaseline(accordion, baseline);
+    renderSection(accordion, id, status, onSectionStatusChange);
+  getCaptureBaseline(accordion, baseline);
   const onInput = (event: Event) => {
     const id = getEventSection(event);
     if (id) paint(id);
@@ -131,7 +131,7 @@ export function bindFormSection(
     },
     reset() {
       touched.clear();
-      restoreFields(baseline);
+      getRestoreFields(baseline);
       for (const item of accordion.getItems()) paint(item.value);
     },
     destroy() {
@@ -141,3 +141,4 @@ export function bindFormSection(
     },
   };
 }
+export { getBindFormSection as bindFormSection };

@@ -83,7 +83,7 @@ function createChartSeries(
 }
 
 /** Maps the exported table to categories and series. */
-export function chartDataOf(
+export function getChartDataOf(
   t: WarPivotGridExportTable,
   fieldIds: readonly string[],
   o: WarPivotGridChartDataOptions = {},
@@ -279,3 +279,4 @@ export class ChartBinding {
     return this.live;
   }
 }
+export { getChartDataOf as chartDataOf };

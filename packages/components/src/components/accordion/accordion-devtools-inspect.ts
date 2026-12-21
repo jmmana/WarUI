@@ -25,11 +25,13 @@ export interface WarAccordionInspectorOptions {
 }
 
 
-const nameOf = (item: WarAccordionItem): string =>
+/** Runs get name of. */
+const getNameOf = (item: WarAccordionItem): string =>
   (item.header || item.getAttribute('value') || '').trim();
 
 
-function selectorFor(
+/** Runs get selector for. */
+function getSelectorFor(
   part: WarAccordionInspectPart,
   element: HTMLElement,
   item: WarAccordionItem | undefined,
@@ -40,7 +42,7 @@ function selectorFor(
   if (format === 'testid')
     return testId ? `[data-testid="${testId}"]` : `${scope} ${part}`;
   if (format === 'role') {
-    const name = item ? nameOf(item) : '';
+    const name = item ? getNameOf(item) : '';
     if (part === 'trigger')
       return `getByRole('button', { name: '${name}', expanded: ${item?.expanded ?? false} })`;
     if (part === 'panel') return `getByRole('region', { name: '${name}' })`;
@@ -55,7 +57,7 @@ function selectorFor(
 
 
 /** Lists every inspectable part with its test ID, state and selector. */
-export function inspectAccordion(
+export function getInspectAccordion(
   accordion: WarAccordion,
   format: WarAccordionSelectorFormat = 'testid',
 ): WarAccordionInspectEntry[] {
@@ -68,7 +70,7 @@ export function inspectAccordion(
       element: accordion,
       testId: accordion.getAttribute('data-testid'),
       state: 'root',
-      selector: selectorFor('root', accordion, undefined, format, scope),
+      selector: getSelectorFor('root', accordion, undefined, format, scope),
     },
   ];
   for (const item of accordion.getItems()) {
@@ -85,7 +87,7 @@ export function inspectAccordion(
           element,
           testId: element.getAttribute('data-testid'),
           state,
-          selector: selectorFor(part, element, item, format, scope),
+          selector: getSelectorFor(part, element, item, format, scope),
         });
   }
   return entries;
@@ -121,7 +123,7 @@ export function createWarTestInspector(
       overlay.setAttribute('aria-hidden', 'true');
       overlay.setAttribute('data-war-inspector', '');
       overlay.setAttribute('inert', '');
-      for (const entry of inspectAccordion(accordion, inspector.format)) {
+      for (const entry of getInspectAccordion(accordion, inspector.format)) {
         const mark = accordion.ownerDocument.createElement('span');
         mark.setAttribute('data-part', entry.part);
         mark.setAttribute('data-state', entry.state);
@@ -135,7 +137,7 @@ export function createWarTestInspector(
       overlay = undefined;
     },
     copy(part, element) {
-      const entry = inspectAccordion(accordion, inspector.format).find(
+      const entry = getInspectAccordion(accordion, inspector.format).find(
         (candidate) => candidate.part === part && candidate.element === element,
       );
       if (!entry) return undefined;
@@ -145,3 +147,4 @@ export function createWarTestInspector(
   };
   return inspector;
 }
+export { getInspectAccordion as inspectAccordion };

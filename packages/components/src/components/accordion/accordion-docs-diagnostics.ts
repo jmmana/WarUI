@@ -6,7 +6,7 @@ export interface WarAccordionMethodCall { snippet: string; returned: unknown }
 
 
 /** Calls the real method and returns the snippet plus its return value; single mode reports the blocked expandAll. */
-export function callAccordionMethod(
+export function getCallAccordionMethod(
   accordion: WarAccordion,
   method: WarAccordionPlaygroundMethod,
   value = '',
@@ -42,7 +42,7 @@ export interface WarAccordionDiagnostic { code: number; message: string; prop: '
 
 
 /** Runtime mirror of the compiler check, used by the docs compiler-diagnostics panel. */
-export function diagnoseAccordionProps(props: { multiple?: boolean; value?: unknown; defaultValue?: unknown }): WarAccordionDiagnostic[] {
+export function getDiagnoseAccordionProps(props: { multiple?: boolean; value?: unknown; defaultValue?: unknown }): WarAccordionDiagnostic[] {
   const out: WarAccordionDiagnostic[] = [];
   const wantArray = props.multiple === true;
   for (const prop of ['value', 'defaultValue'] as const) {
@@ -63,7 +63,7 @@ export interface WarAccordionControlAnalysis {
 }
 
 /** Guidance used by the docs: value makes it controlled; mixing or switching modes is reported. */
-export function analyzeAccordionControl(input: {
+export function getAnalyzeAccordionControl(input: {
   value?: unknown;
   defaultValue?: unknown;
   hasChangeHandler: boolean;
@@ -102,7 +102,7 @@ export interface WarAccordionDiagnoseInput {
 
 
 /** Finds the common misconfigurations; every warning has a stable code and an actionable message. */
-export function diagnoseAccordionConfig(input: WarAccordionDiagnoseInput): WarAccordionWarning[] {
+export function getDiagnoseAccordionConfig(input: WarAccordionDiagnoseInput): WarAccordionWarning[] {
   const out: WarAccordionWarning[] = [];
   const seen = new Set<string>();
   for (const item of input.items) {
@@ -136,17 +136,19 @@ export interface WarAccordionWarningConfig {
 let warningConfig: WarAccordionWarningConfig = {};
 
 
-export function configureWarAccordionWarnings(config: WarAccordionWarningConfig): void {
+/** Runs get configure war accordion warnings. */
+export function getConfigureWarAccordionWarnings(config: WarAccordionWarningConfig): void {
   warningConfig = { ...config };
 }
 
-export function resetWarAccordionWarnings(): void {
+/** Runs get reset war accordion warnings. */
+export function getResetWarAccordionWarnings(): void {
   warningConfig = {};
 }
 
 
 /** Routes warnings through the configured handler; silenced codes and production builds emit nothing. Returns what was emitted. */
-export function reportAccordionWarnings(warnings: readonly WarAccordionWarning[]): WarWarning[] {
+export function getReportAccordionWarnings(warnings: readonly WarAccordionWarning[]): WarWarning[] {
   if (warningConfig.production) return [];
   const level = warningConfig.level ?? 'warn';
   const emitted: WarWarning[] = [];
@@ -159,3 +161,10 @@ export function reportAccordionWarnings(warnings: readonly WarAccordionWarning[]
   }
   return emitted;
 }
+export { getCallAccordionMethod as callAccordionMethod };
+export { getDiagnoseAccordionProps as diagnoseAccordionProps };
+export { getAnalyzeAccordionControl as analyzeAccordionControl };
+export { getDiagnoseAccordionConfig as diagnoseAccordionConfig };
+export { getConfigureWarAccordionWarnings as configureWarAccordionWarnings };
+export { getResetWarAccordionWarnings as resetWarAccordionWarnings };
+export { getReportAccordionWarnings as reportAccordionWarnings };

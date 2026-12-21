@@ -25,7 +25,8 @@ export interface WarAccordionBenchResult {
 
 
 
-const timing = (samples: number[]): WarAccordionTiming => {
+/** Runs get timing. */
+const getTiming = (samples: number[]): WarAccordionTiming => {
   const sorted = [...samples].sort((a, b) => a - b);
   const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1)] ?? 0;
   return { median: at(0.5), p95: at(0.95) };
@@ -44,7 +45,7 @@ export const WAR_ACCORDION_BUDGETS: Readonly<Record<number, { render: number; to
 
 
 /** Opens one item and counts how many item updates it triggers. */
-async function countUpdatesPerToggle(el: WarAccordion): Promise<number> {
+async function getCountUpdatesPerToggle(el: WarAccordion): Promise<number> {
   let updates = 0;
   for (const item of el.getItems()) {
     const original = (item as unknown as { update: (c: unknown) => void }).update;
@@ -59,7 +60,7 @@ async function countUpdatesPerToggle(el: WarAccordion): Promise<number> {
 }
 
 /** Measures render, toggle and expand-all latency in the current browser. */
-export async function benchmarkAccordion(options: WarAccordionBenchOptions = {}): Promise<WarAccordionBenchResult> {
+export async function measureAccordion(options: WarAccordionBenchOptions = {}): Promise<WarAccordionBenchResult> {
   const count = options.items ?? 100;
   const runs = Math.max(1, options.runs ?? 5);
   const renders: number[] = [];
@@ -80,7 +81,7 @@ export async function benchmarkAccordion(options: WarAccordionBenchOptions = {})
     el.open('i0');
     await settleAll(el);
     toggles.push(performance.now() - t1);
-    perToggle = await countUpdatesPerToggle(el);
+    perToggle = await getCountUpdatesPerToggle(el);
     const t2 = performance.now();
     el.expandAll();
     await settleAll(el);
@@ -90,9 +91,9 @@ export async function benchmarkAccordion(options: WarAccordionBenchOptions = {})
   return {
     items: count,
     keepMounted: options.keepMounted ?? false,
-    render: timing(renders),
-    toggle: timing(toggles),
-    expandAll: timing(expands),
+    render: getTiming(renders),
+    toggle: getTiming(toggles),
+    expandAll: getTiming(expands),
     rendersPerToggle: perToggle,
     environment: {
       userAgent: typeof navigator === 'undefined' ? '' : navigator.userAgent,
@@ -105,7 +106,7 @@ export async function benchmarkAccordion(options: WarAccordionBenchOptions = {})
 
 
 /** Fails (returns messages) when a metric exceeds its budget or regresses more than 10% against the baseline median. */
-export function checkBenchmark(
+export function getBenchmarkVerdict(
   result: WarAccordionBenchResult,
   baseline?: Pick<WarAccordionBenchResult, 'render' | 'toggle' | 'expandAll'>,
   tolerance = 0.1,
@@ -121,3 +122,5 @@ export function checkBenchmark(
   if (result.environment.hidden) failures.push('warning: background tab, timings are unreliable');
   return failures;
 }
+export { measureAccordion as benchmarkAccordion };
+export { getBenchmarkVerdict as checkBenchmark };

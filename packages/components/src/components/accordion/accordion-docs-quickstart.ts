@@ -21,7 +21,7 @@ const titles = ['Shipping', 'Returns', 'Warranty', 'Payments', 'Privacy', 'Suppo
 
 
 /** Typed quick start: items, defaultValue and the TypeScript or JavaScript source that produces them. */
-export function accordionQuickStart(options: WarAccordionQuickStartOptions = {}): WarAccordionQuickStart {
+export function getAccordionQuickStart(options: WarAccordionQuickStartOptions = {}): WarAccordionQuickStart {
   const count = Math.min(6, Math.max(1, Math.trunc(options.count ?? 3)));
   const items = titles.slice(0, count).map((header) => ({
     value: header.toLowerCase(),
@@ -43,6 +43,7 @@ export function accordionQuickStart(options: WarAccordionQuickStartOptions = {})
 }
 
 
+/** Runs apply quick start. */
 export function applyQuickStart(accordion: WarAccordion, start: WarAccordionQuickStart): void {
   accordion.items = start.items;
   accordion.defaultValue = start.defaultValue;
@@ -69,7 +70,7 @@ export const WAR_ACCORDION_CONFIG_DEFAULTS: Readonly<WarAccordionConfig> = {
 
 
 /** Props that differ from the documented defaults. */
-export function accordionConfigDiff(config: Partial<WarAccordionConfig>): Partial<WarAccordionConfig> {
+export function getAccordionConfigDiff(config: Partial<WarAccordionConfig>): Partial<WarAccordionConfig> {
   return Object.fromEntries(
     Object.entries(config).filter(([key, value]) => value !== WAR_ACCORDION_CONFIG_DEFAULTS[key as keyof WarAccordionConfig]),
   );
@@ -96,7 +97,8 @@ export interface WarAccordionSourceOptions {
 interface Prop { attr: string; prop: string; value: string | boolean }
 
 
-function sourceProps(config: Partial<WarAccordionConfig>, onlyChanged: boolean): Prop[] {
+/** Runs get source props. */
+function getSourceProps(config: Partial<WarAccordionConfig>, onlyChanged: boolean): Prop[] {
   const c = { ...WAR_ACCORDION_CONFIG_DEFAULTS, ...config };
   const all: Prop[] = [
     { attr: 'expand-mode', prop: 'expandMode', value: c.multiple ? 'multiple' : 'single' },
@@ -115,12 +117,12 @@ function sourceProps(config: Partial<WarAccordionConfig>, onlyChanged: boolean):
 
 
 /** Source for one framework, regenerated from the live config. */
-export function generateAccordionSource(
+export function getGenerateAccordionSource(
   framework: WarAccordionFramework,
   config: Partial<WarAccordionConfig> = {},
   { onlyChanged = false, items = ['Shipping', 'Returns', 'Warranty'] }: WarAccordionSourceOptions = {},
 ): string {
-  const props = sourceProps(config, onlyChanged);
+  const props = getSourceProps(config, onlyChanged);
   const children = (indent: string, tag: string, open: string, close: string) =>
     items.map((h) => `${indent}<${tag} value="${h.toLowerCase()}" header="${h}">${open}${h} details${close}</${tag}>`).join('\n');
   switch (framework) {
@@ -142,3 +144,6 @@ export function generateAccordionSource(
     }
   }
 }
+export { getAccordionQuickStart as accordionQuickStart };
+export { getAccordionConfigDiff as accordionConfigDiff };
+export { getGenerateAccordionSource as generateAccordionSource };

@@ -11,7 +11,7 @@ const sample = ['Shipping', 'Returns', 'Warranty'];
 
 
 /** Class-based collapse markup (data-toggle style) to WarAccordion for one scenario. */
-export function migrateCollapse(scenario: WarAccordionMigrationScenario): WarAccordionMigration {
+export function getMigrateCollapse(scenario: WarAccordionMigrationScenario): WarAccordionMigration {
   const multiple = scenario === 'multiple';
   const legacy = [
     `<div class="accordion"${multiple ? '' : ' data-parent="#faq"'}>`,
@@ -37,7 +37,7 @@ export function migrateCollapse(scenario: WarAccordionMigrationScenario): WarAcc
 export type WarAccordionLibraryPattern = 'headless' | 'material';
 
 /** Prop mapping from compound-component libraries; controlled mode swaps the value rows. */
-export function accordionLibraryMapping(source: WarAccordionLibraryPattern, controlled: boolean): WarAccordionMappingRow[] {
+export function getAccordionLibraryMapping(source: WarAccordionLibraryPattern, controlled: boolean): WarAccordionMappingRow[] {
   const shared: WarAccordionMappingRow[] = [
     { from: source === 'headless' ? '<Accordion.Item value>' : '<Accordion>', to: '<WarAccordionItem value>' },
     { from: source === 'headless' ? '<Accordion.Header>/<Accordion.Trigger>' : '<AccordionSummary>', to: 'WarAccordionItem header (trigger and heading are built in)' },
@@ -61,7 +61,7 @@ export interface WarAccordionTranslation {
 
 
 /** Translates a legacy options object; unknown options are listed, malformed input yields errors and no config. */
-export function translateLegacyAccordionOptions(options: unknown): WarAccordionTranslation {
+export function getTranslateLegacyAccordionOptions(options: unknown): WarAccordionTranslation {
   if (typeof options !== 'object' || options === null || Array.isArray(options))
     return { config: {}, unmapped: [], errors: ['Options must be an object'] };
   const o = options as Record<string, unknown>;
@@ -109,7 +109,7 @@ export interface WarAccordionManifest {
 }
 
 /** Minimal Custom Elements Manifest generated from the element class. */
-export function buildCustomElementsManifest(ctor: Ctor): WarAccordionManifest {
+export function createCustomElementsManifest(ctor: Ctor): WarAccordionManifest {
   const attributes = [...ctor.elementProperties.entries()]
     .filter(([key, o]) => typeof key === 'string' && o.attribute !== false)
     .map(([key, o]) => ({ name: typeof o.attribute === 'string' ? o.attribute : (key as string).toLowerCase(), fieldName: key as string }));
@@ -118,3 +118,7 @@ export function buildCustomElementsManifest(ctor: Ctor): WarAccordionManifest {
     modules: [{ declarations: [{ name: 'WarAccordion', tagName: 'war-accordion-list', attributes, events: EVENTS.map((e) => ({ name: `war-${e}` })) }] }],
   };
 }
+export { getMigrateCollapse as migrateCollapse };
+export { getAccordionLibraryMapping as accordionLibraryMapping };
+export { getTranslateLegacyAccordionOptions as translateLegacyAccordionOptions };
+export { createCustomElementsManifest as buildCustomElementsManifest };

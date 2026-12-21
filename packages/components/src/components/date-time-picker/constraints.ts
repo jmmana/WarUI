@@ -98,7 +98,7 @@ function getClockProblem(rules: ConstraintSet, at: number): ConstraintProblem | 
 }
 
 /** Why the time of day of a wall time cannot be chosen. */
-export function timeProblem(
+export function getTimeProblem(
   wall: number,
   rules: ConstraintSet,
 ): ConstraintProblem | undefined {
@@ -140,16 +140,16 @@ export function timeProblem(
 }
 
 /** True when no minute of the hour, or no second-0 of the minute, is allowed. */
-export function timeOptionBlocked(
+export function isTimeOptionBlocked(
   wall: number,
   unit: WarDateTimePickerTimeUnit,
   rules: ConstraintSet,
 ): boolean {
-  if (unit === 'second') return timeProblem(wall, rules) !== undefined;
-  if (unit === 'minute') return timeProblem(wall, rules) !== undefined;
+  if (unit === 'second') return getTimeProblem(wall, rules) !== undefined;
+  if (unit === 'minute') return getTimeProblem(wall, rules) !== undefined;
   const start = wall - (wall % 3_600_000);
   for (let m = 0; m < 60; m++)
-    if (!timeProblem(start + m * 60_000, rules)) return false;
+    if (!getTimeProblem(start + m * 60_000, rules)) return false;
   return true;
 }
 
@@ -201,3 +201,5 @@ export function constraintConflicts(
   if (rules.enabledDates?.length === 0) found.push('enabledDates is empty.');
   return found;
 }
+export { getTimeProblem as timeProblem };
+export { isTimeOptionBlocked as timeOptionBlocked };

@@ -76,6 +76,7 @@ function setCoreItem(store: CoreStore, id: string, open: boolean, source: 'user'
   return true;
 }
 
+/** Runs create accordion core. */
 export function createAccordionCore(
   options: WarAccordionCoreOptions = {},
 ): WarAccordionCore {

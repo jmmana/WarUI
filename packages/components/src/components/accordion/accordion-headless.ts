@@ -53,7 +53,7 @@ function handleTriggerKey(event: KeyboardEvent): void {
 }
 
 /** Warns for every registered item whose trigger props were not spread. */
-function auditTriggers(core: WarAccordionCore, root: ParentNode): string[] {
+function getAuditTriggers(core: WarAccordionCore, root: ParentNode): string[] {
   const missing = core
     .getState()
     .items.filter(
@@ -155,6 +155,6 @@ export function createAccordionHeadless(
     getPanelProps: (id: string, user: Partial<WarAccordionPanelProps> = {}) =>
       createPanelProps(core, prefix, id, user),
     /** Dev aid: warns for every registered item whose trigger props were not spread. */
-    audit: (root: ParentNode): string[] => auditTriggers(core, root),
+    audit: (root: ParentNode): string[] => getAuditTriggers(core, root),
   };
 }

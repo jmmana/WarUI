@@ -24,7 +24,7 @@ export type Ctor = { elementProperties: Map<PropertyKey, { attribute?: string | 
 
 
 /** Reference rows built from the element class itself (props, methods) plus the declared events, slots, parts and CSS variables. */
-export function buildAccordionApiReference(ctor: Ctor): WarAccordionApiMember[] {
+export function createAccordionApiReference(ctor: Ctor): WarAccordionApiMember[] {
   const props = [...ctor.elementProperties.entries()].filter(([k]) => typeof k === 'string').map(([name, options]) => ({
     section: 'props' as const,
     name: name as string,
@@ -45,7 +45,8 @@ export function buildAccordionApiReference(ctor: Ctor): WarAccordionApiMember[] 
 }
 
 
-export function filterAccordionApi(
+/** Runs get filter accordion api. */
+export function getFilterAccordionApi(
   rows: readonly WarAccordionApiMember[],
   { section, query = '', showDeprecated = true }: { section?: WarAccordionApiSection; query?: string; showDeprecated?: boolean } = {},
 ): WarAccordionApiMember[] {
@@ -73,7 +74,7 @@ export interface WarAccordionNoteStatus { id: string; text: string; status: 'ver
 
 
 /** Runs the scripted interaction behind each note, so a badge reflects a real test run. */
-export async function verifyBehaviourNotes(
+export async function getVerifyBehaviourNotes(
   suite: readonly import('./accordion-devtools.js').WarAccordionSuiteCase[],
   run: typeof import('./accordion-devtools.js').runAccordionSuite,
   ids?: readonly string[],
@@ -116,7 +117,8 @@ export function parseDeclarationDocs(dts: string): Record<string, WarAccordionHo
 }
 
 
-export const hoverText = (h: WarAccordionHover): string =>
+/** Runs get hover text. */
+export const getHoverText = (h: WarAccordionHover): string =>
   `(property) ${h.name}${h.optional ? '?' : ''}: ${h.type}\n${h.doc}${h.deprecated ? '\n@deprecated' : ''}`;
 
 
@@ -149,3 +151,7 @@ export function createAccordionEventLog(accordion: WarAccordion): WarAccordionEv
   );
   return log;
 }
+export { createAccordionApiReference as buildAccordionApiReference };
+export { getFilterAccordionApi as filterAccordionApi };
+export { getVerifyBehaviourNotes as verifyBehaviourNotes };
+export { getHoverText as hoverText };

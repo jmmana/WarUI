@@ -6,7 +6,7 @@ type SlotContext = import('./war-accordion-item.js').WarAccordionSlotContext;
 
 
 /** Typed indicator renderer; the glyph sits in the aria-hidden indicator so ARIA never changes. */
-export function accordionIndicatorRenderer(
+export function getAccordionIndicatorRenderer(
   style: WarAccordionIconStyle,
   custom?: (context: SlotContext) => string,
 ): SlotRenderer | undefined {
@@ -20,7 +20,7 @@ export function accordionIndicatorRenderer(
 
 
 /** Header renderer that reads a typed field from the item data (for example a count). */
-export function accordionHeaderRenderer<TItem extends { value: string; header: string }>(
+export function getAccordionHeaderRenderer<TItem extends { value: string; header: string }>(
   items: readonly TItem[],
   label: (item: TItem, context: SlotContext) => string,
 ): SlotRenderer {
@@ -48,7 +48,7 @@ export type WarAccordionThemeValues = Record<string, string>;
 
 
 /** Returns an error message when the token is unknown or the value has the wrong kind, otherwise undefined. */
-export function validateAccordionToken(name: string, value: string): string | undefined {
+export function getValidateAccordionToken(name: string, value: string): string | undefined {
   const spec = WAR_ACCORDION_THEME_TOKENS.find((t) => t.name === name);
   if (!spec) return `Unknown token ${name}`;
   const v = value.trim();
@@ -65,7 +65,7 @@ export function applyAccordionTokens(accordion: HTMLElement, tokens: WarAccordio
   const errors: Record<string, string> = {};
   for (const spec of WAR_ACCORDION_THEME_TOKENS) accordion.style.removeProperty(spec.name);
   for (const [name, value] of Object.entries(tokens)) {
-    const error = validateAccordionToken(name, value);
+    const error = getValidateAccordionToken(name, value);
     if (error) errors[name] = error;
     else accordion.style.setProperty(name, value);
   }
@@ -79,8 +79,8 @@ export interface WarAccordionTokenExportOptions { format: WarAccordionTokenForma
 
 
 /** Serializes valid tokens; the scope is a selector (":root" for global, a class otherwise). */
-export function exportAccordionTokens(tokens: WarAccordionThemeValues, { format, scope = ':root' }: WarAccordionTokenExportOptions): string {
-  const valid = Object.entries(tokens).filter(([k, v]) => validateAccordionToken(k, v) === undefined).sort(([a], [b]) => a.localeCompare(b));
+export function getExportAccordionTokens(tokens: WarAccordionThemeValues, { format, scope = ':root' }: WarAccordionTokenExportOptions): string {
+  const valid = Object.entries(tokens).filter(([k, v]) => getValidateAccordionToken(k, v) === undefined).sort(([a], [b]) => a.localeCompare(b));
   if (format === 'json') return JSON.stringify(Object.fromEntries(valid), null, 2);
   if (format === 'ts')
     return `import type { WarAccordionThemeValues } from '@warlockcode/warui';\n\nexport const accordionTheme: WarAccordionThemeValues = ${JSON.stringify(Object.fromEntries(valid), null, 2)};\n`;
@@ -89,7 +89,7 @@ export function exportAccordionTokens(tokens: WarAccordionThemeValues, { format,
 
 
 /** Parses exported JSON; rejects unknown or invalid tokens with a readable error and never applies a partial result. */
-export function importAccordionTokens(json: string): { tokens: WarAccordionThemeValues; errors: string[] } {
+export function getImportAccordionTokens(json: string): { tokens: WarAccordionThemeValues; errors: string[] } {
   let data: unknown;
   try {
     data = JSON.parse(json);
@@ -100,9 +100,14 @@ export function importAccordionTokens(json: string): { tokens: WarAccordionTheme
   const tokens: WarAccordionThemeValues = {};
   const errors: string[] = [];
   for (const [name, value] of Object.entries(data)) {
-    const error = typeof value === 'string' ? validateAccordionToken(name, value) : `${name} must be a string`;
+    const error = typeof value === 'string' ? getValidateAccordionToken(name, value) : `${name} must be a string`;
     if (error) errors.push(error);
     else tokens[name] = value as string;
   }
   return errors.length ? { tokens: {}, errors } : { tokens, errors };
 }
+export { getAccordionIndicatorRenderer as accordionIndicatorRenderer };
+export { getAccordionHeaderRenderer as accordionHeaderRenderer };
+export { getValidateAccordionToken as validateAccordionToken };
+export { getExportAccordionTokens as exportAccordionTokens };
+export { getImportAccordionTokens as importAccordionTokens };

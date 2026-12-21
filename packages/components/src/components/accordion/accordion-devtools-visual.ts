@@ -15,7 +15,7 @@ export type WarAccordionVisualFilter = Partial<
 
 
 /** Every documented combination; forced-colors is captured only for the high-contrast theme (Chromium). */
-export function accordionVisualMatrix(
+export function getAccordionVisualMatrix(
   filter: WarAccordionVisualFilter = {},
 ): WarAccordionVisualVariant[] {
   const out: WarAccordionVisualVariant[] = [];
@@ -59,7 +59,7 @@ export interface WarAccordionPixelDiff {
 
 
 /** Compares two RGBA buffers; a pixel differs when any channel moves by more than `channelTolerance`. */
-export function diffBaseline(
+export function getDiffBaseline(
   baseline: ArrayLike<number>,
   live: ArrayLike<number>,
   { threshold = WAR_ACCORDION_VISUAL_THRESHOLD, channelTolerance = 2 } = {},
@@ -77,3 +77,5 @@ export function diffBaseline(
   const ratio = differing / total;
   return { ratio, differing, pass: ratio <= threshold };
 }
+export { getAccordionVisualMatrix as accordionVisualMatrix };
+export { getDiffBaseline as diffBaseline };

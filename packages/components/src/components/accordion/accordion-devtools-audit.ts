@@ -32,7 +32,8 @@ export interface WarAccordionAxeEngine {
 }
 
 
-const accessibleName = (trigger: HTMLElement): string => {
+/** Runs get accessible name. */
+const getAccessibleName = (trigger: HTMLElement): string => {
   const label = trigger.getAttribute('aria-label');
   if (label) return label.trim();
   const walk = (node: Node): string =>
@@ -46,7 +47,7 @@ const accessibleName = (trigger: HTMLElement): string => {
 
 
 /** Built-in structural audit of trigger roles, aria-expanded, aria-controls, region labels and headings. */
-export function auditAccordionAccessibility(
+export function getAuditAccordionAccessibility(
   accordion: WarAccordion,
 ): WarAccordionAxeReport {
   const violations: WarAccordionAxeViolation[] = [];
@@ -70,7 +71,7 @@ export function auditAccordionAccessibility(
       add('button-name', 'critical', `${label}: trigger missing`);
       continue;
     }
-    if (!accessibleName(trigger)) add('button-name', 'critical', `${label}: trigger needs an accessible name`);
+    if (!getAccessibleName(trigger)) add('button-name', 'critical', `${label}: trigger needs an accessible name`);
     if (!trigger.hasAttribute('aria-expanded')) add('aria-required-attr', 'critical', `${label}: aria-expanded missing`);
     const controls = trigger.getAttribute('aria-controls');
     if (controls && !root.getElementById(controls))
@@ -91,11 +92,11 @@ export function auditAccordionAccessibility(
 
 
 /** Runs the built-in audit and, when given, the real axe engine on the demo subtree only. */
-export async function runAxe(
+export async function handleAxe(
   accordion: WarAccordion,
   axe?: WarAccordionAxeEngine,
 ): Promise<WarAccordionAxeReport> {
-  const report = auditAccordionAccessibility(accordion);
+  const report = getAuditAccordionAccessibility(accordion);
   if (axe) {
     const result = await axe.run(accordion);
     for (const violation of result.violations)
@@ -135,7 +136,7 @@ export function getAccessibilityTree(accordion: WarAccordion): WarAccordionAxNod
     const trigger = root?.querySelector<HTMLElement>('[part=trigger]');
     if (!root || !trigger) continue;
     const heading = root.querySelector<HTMLElement>('[role=heading]');
-    const name = accessibleName(trigger);
+    const name = getAccessibleName(trigger);
     const controls = trigger.getAttribute('aria-controls') ?? undefined;
     const button: WarAccordionAxNode = {
       role: 'button',
@@ -161,7 +162,7 @@ export function getAccessibilityTree(accordion: WarAccordion): WarAccordionAxNod
 
 
 /** Deterministic text form: one indented line per node, flags in fixed order. */
-export function serializeAccessibilityTree(node: WarAccordionAxNode, depth = 0): string {
+export function getSerializeAccessibilityTree(node: WarAccordionAxNode, depth = 0): string {
   const flags = [
     node.level !== undefined ? `level=${node.level}` : '',
     node.expanded !== undefined ? `expanded=${node.expanded}` : '',
@@ -169,7 +170,7 @@ export function serializeAccessibilityTree(node: WarAccordionAxNode, depth = 0):
     node.controls ? `controls=${node.controls}` : '',
   ].filter(Boolean);
   const line = `${'  '.repeat(depth)}${node.role} "${node.name}"${flags.length ? ` [${flags.join(' ')}]` : ''}`;
-  return [line, ...node.children.map((child) => serializeAccessibilityTree(child, depth + 1))].join('\n');
+  return [line, ...node.children.map((child) => getSerializeAccessibilityTree(child, depth + 1))].join('\n');
 }
 
 
@@ -181,11 +182,12 @@ export interface WarAccordionSnapshotMatch {
 }
 
 
-export function toMatchAccessibilitySnapshot(
+/** Runs get to match accessibility snapshot. */
+export function getToMatchAccessibilitySnapshot(
   accordion: WarAccordion,
   snapshot: string,
 ): WarAccordionSnapshotMatch {
-  const actual = serializeAccessibilityTree(getAccessibilityTree(accordion));
+  const actual = getSerializeAccessibilityTree(getAccessibilityTree(accordion));
   if (actual === snapshot.trim()) return { pass: true, actual, diff: [] };
   const a = actual.split('\n');
   const e = snapshot.trim().split('\n');
@@ -197,3 +199,7 @@ export function toMatchAccessibilitySnapshot(
     }
   return { pass: false, actual, diff };
 }
+export { getAuditAccordionAccessibility as auditAccordionAccessibility };
+export { handleAxe as runAxe };
+export { getSerializeAccessibilityTree as serializeAccessibilityTree };
+export { getToMatchAccessibilitySnapshot as toMatchAccessibilitySnapshot };

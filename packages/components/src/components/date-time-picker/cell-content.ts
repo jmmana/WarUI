@@ -83,7 +83,7 @@ function renderDots(found: readonly WarDateTimePickerIndicator[], shown: readonl
 }
 
 /** Badge and dots of one day, plus the words a screen reader needs for them. */
-export function cellMarks(iso: string, marks: CellMarks) {
+export function getCellMarks(iso: string, marks: CellMarks) {
   const badge = marks.badges?.find(
     (b) => b.date === iso && !(marks.hideZeroBadges && b.value === 0),
   );
@@ -162,3 +162,4 @@ export const cellContentStyles = css`
     background: var(--war-color-primary);
   }
 `;
+export { getCellMarks as cellMarks };

@@ -44,7 +44,7 @@ const suites: WarAccordionSuiteName[] = ['unit', 'interaction', 'visual', 'axe']
 
 
 /** Builds the matrix from CI artifacts only; a missing suite is reported as no data, never as a pass. */
-export function buildSupportMatrix(
+export function createSupportMatrix(
   artifacts: readonly WarAccordionCiArtifact[],
   now: Date = new Date(),
   staleDays = 14,
@@ -74,7 +74,8 @@ export function buildSupportMatrix(
 }
 
 
-export function filterSupportMatrix(
+/** Runs get filter support matrix. */
+export function getFilterSupportMatrix(
   matrix: WarAccordionSupportMatrix,
   filter: { engine?: string; suite?: WarAccordionSuiteName; limitationsOnly?: boolean },
 ): WarAccordionMatrixRow[] {
@@ -85,7 +86,8 @@ export function filterSupportMatrix(
 }
 
 
-export function detectBrowser(userAgent: string): { engine: WarAccordionCiArtifact['engine'] | 'unknown'; browser: string; version: string; supported: boolean } {
+/** Runs get detect browser. */
+export function getDetectBrowser(userAgent: string): { engine: WarAccordionCiArtifact['engine'] | 'unknown'; browser: string; version: string; supported: boolean } {
   const pick = (re: RegExp): string => re.exec(userAgent)?.[1] ?? '0';
   if (/Firefox\//.test(userAgent)) return { engine: 'firefox', browser: 'Firefox', version: pick(/Firefox\/(\d+)/), supported: true };
   if (/Chrome\/|Chromium\/|Edg\//.test(userAgent)) return { engine: 'chromium', browser: 'Chromium', version: pick(/Chrom(?:e|ium)\/(\d+)/), supported: true };
@@ -97,7 +99,7 @@ export function detectBrowser(userAgent: string): { engine: WarAccordionCiArtifa
 export interface WarAccordionSmokeResult { check: string; pass: boolean }
 
 /** Basic expand, collapse and keyboard behaviour on a throwaway accordion. */
-export async function runAccordionSmokeTest(host: ParentNode = document.body): Promise<WarAccordionSmokeResult[]> {
+export async function handleAccordionSmokeTest(host: ParentNode = document.body): Promise<WarAccordionSmokeResult[]> {
   const el = document.createElement('war-accordion-list') as unknown as WarAccordion;
   el.items = ['a', 'b'].map((value) => ({ value, header: value, content: value }));
   el.testMode = true;
@@ -128,7 +130,7 @@ export interface WarAccordionPoint { x: number; y: number; time?: number }
 export type WarAccordionGesture = 'tap' | 'swipe';
 
 /** A pointer that moves more than `moveThreshold` CSS px between down and up is a swipe and must not toggle. */
-export function classifyPointerGesture(
+export function getClassifyPointerGesture(
   down: WarAccordionPoint,
   up: WarAccordionPoint,
   { moveThreshold = 10 } = {},
@@ -146,7 +148,7 @@ export interface WarAccordionTargetSize {
 }
 
 /** Measures every trigger: 44px is the touch recommendation, 24px the WCAG 2.2 minimum. */
-export function checkTargetSizes(
+export function isTargetSizes(
   accordion: WarAccordion,
   { minimum = 24, recommended = 44 } = {},
 ): WarAccordionTargetSize[] {
@@ -167,17 +169,24 @@ export function checkTargetSizes(
  * Simulates a touch on a trigger. A swipe dispatches the touch events but no click,
  * exactly as browsers do, so it never toggles; a tap yields one click and one toggle.
  */
-export async function simulateTouch(
+export async function getSimulateTouch(
   accordion: WarAccordion,
   value: string,
   to: WarAccordionPoint = { x: 0, y: 0 },
   from: WarAccordionPoint = { x: 0, y: 0 },
 ): Promise<WarAccordionGesture> {
   const trigger = triggerOf(accordion, value);
-  const gesture = classifyPointerGesture(from, to);
+  const gesture = getClassifyPointerGesture(from, to);
   trigger?.dispatchEvent(new Event('touchstart', { bubbles: true }));
   trigger?.dispatchEvent(new Event('touchend', { bubbles: true }));
   if (gesture === 'tap') trigger?.click();
   await settleAll(accordion);
   return gesture;
 }
+export { createSupportMatrix as buildSupportMatrix };
+export { getFilterSupportMatrix as filterSupportMatrix };
+export { getDetectBrowser as detectBrowser };
+export { handleAccordionSmokeTest as runAccordionSmokeTest };
+export { getClassifyPointerGesture as classifyPointerGesture };
+export { isTargetSizes as checkTargetSizes };
+export { getSimulateTouch as simulateTouch };

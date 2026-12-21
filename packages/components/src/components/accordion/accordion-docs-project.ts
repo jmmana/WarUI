@@ -5,7 +5,7 @@ import { type WarAccordionThemeValues, exportAccordionTokens } from './accordion
 export interface WarAccordionInteraction { type: 'value-change'; value: unknown; at: number }
 
 /** Opt-in local hook: it only calls the function you pass; nothing leaves the page. */
-export function attachAccordionInstrumentation(
+export function handleAccordionInstrumentation(
   accordion: WarAccordion,
   onInteraction: (interaction: WarAccordionInteraction) => void,
 ): () => void {
@@ -25,7 +25,7 @@ export type WarAccordionProjectFiles = Record<string, string>;
 
 
 /** Offline example project: source, a manifest pinned to one version, optional theme and behaviour test. */
-export function buildExampleProject(options: WarAccordionProjectOptions): WarAccordionProjectFiles {
+export function createExampleProject(options: WarAccordionProjectOptions): WarAccordionProjectFiles {
   const { framework, version, config = {}, theme, includeTest } = options;
   const dependency = { '@warlockcode/warui': version, ...(framework === 'react' ? { '@warlockcode/warui-react': version } : framework === 'vue' ? { '@warlockcode/warui-vue': version } : framework === 'angular' ? { '@warlockcode/warui-angular': version } : {}) };
   const files: WarAccordionProjectFiles = {
@@ -50,7 +50,8 @@ const crcTable = (() => {
   return table;
 })();
 
-export const crc32 = (bytes: Uint8Array): number => {
+/** Runs get crc32. */
+export const getCrc32 = (bytes: Uint8Array): number => {
   let c = 0xffffffff;
   for (const b of bytes) c = crcTable[(c ^ b) & 0xff]! ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
@@ -68,7 +69,7 @@ export function createZip(files: WarAccordionProjectFiles): Uint8Array {
   for (const name of Object.keys(files).sort()) {
     const nameBytes = enc.encode(name);
     const data = enc.encode(files[name]);
-    const crc = crc32(data);
+    const crc = getCrc32(data);
     const head = [0x50, 0x4b, 3, 4, ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nameBytes.length), ...u16(0)];
     chunks.push(new Uint8Array(head), nameBytes, data);
     central.push(new Uint8Array([0x50, 0x4b, 1, 2, ...u16(20), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nameBytes.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)]), nameBytes);
@@ -86,3 +87,6 @@ export function createZip(files: WarAccordionProjectFiles): Uint8Array {
   }
   return out;
 }
+export { handleAccordionInstrumentation as attachAccordionInstrumentation };
+export { createExampleProject as buildExampleProject };
+export { getCrc32 as crc32 };

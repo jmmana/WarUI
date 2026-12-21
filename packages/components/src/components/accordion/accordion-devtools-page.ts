@@ -12,12 +12,12 @@ export type WarAccordionPageLocate = 'prefix' | 'role';
 
 
 /** Adapter for Playwright pages (anything with `evaluate`). */
-export const playwrightAccordionDriver = (page: {
+export const getPlaywrightAccordionDriver = (page: {
   evaluate: WarAccordionEvaluate;
 }): WarAccordionPageDriver => ({ evaluate: (fn, arg) => page.evaluate(fn, arg) });
 
 /** Adapter for WebDriver sessions (anything with `executeScript`). */
-export const webdriverAccordionDriver = (driver: {
+export const getWebdriverAccordionDriver = (driver: {
   executeScript: (script: string, ...args: unknown[]) => Promise<unknown>;
 }): WarAccordionPageDriver => ({
   evaluate: async (fn, arg) =>
@@ -28,7 +28,7 @@ export const webdriverAccordionDriver = (driver: {
 });
 
 /** Adapter for Cypress (`cy.window()`); resolves through a promise. */
-export const cypressAccordionDriver = (cy: {
+export const getCypressAccordionDriver = (cy: {
   window: () => { then: (callback: (win: Window) => void) => unknown };
 }): WarAccordionPageDriver => ({
   evaluate: (fn, arg) =>
@@ -47,7 +47,8 @@ interface PageArg {
   action?: 'names' | 'expanded' | 'expand' | 'collapse' | 'idle';
 }
 
-function pageScript(arg: PageArg): unknown {
+/** Runs get page script. */
+function getPageScript(arg: PageArg): unknown {
   const root =
     arg.by === 'role'
       ? document.querySelector(`war-accordion-list[aria-label="${arg.scope}"]`)
@@ -115,7 +116,7 @@ export class AccordionPage {
   ) {}
   /** @internal */
   run<R>(action: NonNullable<PageArg['action']>, name?: string): Promise<R> {
-    return this.driver.evaluate(pageScript, {
+    return this.driver.evaluate(getPageScript, {
       scope: this.scope,
       by: this.by,
       name,
@@ -135,3 +136,6 @@ export class AccordionPage {
     await this.run('idle');
   }
 }
+export { getPlaywrightAccordionDriver as playwrightAccordionDriver };
+export { getWebdriverAccordionDriver as webdriverAccordionDriver };
+export { getCypressAccordionDriver as cypressAccordionDriver };

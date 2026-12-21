@@ -4,7 +4,8 @@ import type { WarAccordionManifest } from './accordion-docs-migration.js';
 export interface WarAccordionTypeDiagnostic { message: string; token: string; suggestion?: string }
 
 
-const distance = (a: string, b: string): number => {
+/** Runs get distance. */
+const getDistance = (a: string, b: string): number => {
   const row = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i += 1) {
     let prev = row[0]!;
@@ -20,7 +21,7 @@ const distance = (a: string, b: string): number => {
 
 
 /** Type-checks a template snippet against the manifest: unknown attributes and events get a "did you mean" hint. */
-export function checkAccordionTemplate(
+export function getAccordionTemplateDiagnostics(
   framework: WarAccordionFramework,
   template: string,
   manifest: WarAccordionManifest,
@@ -33,7 +34,7 @@ export function checkAccordionTemplate(
   if (!open) return [{ message: `No <${tag}> element found`, token: tag }];
   const out: WarAccordionTypeDiagnostic[] = [];
   const suggest = (token: string, pool: Iterable<string>): string | undefined =>
-    [...pool].map((p) => [p, distance(token, p)] as const).sort((a, b) => a[1] - b[1]).find(([, d]) => d <= 2)?.[0];
+    [...pool].map((p) => [p, getDistance(token, p)] as const).sort((a, b) => a[1] - b[1]).find(([, d]) => d <= 2)?.[0];
   for (const m of open[1]!.matchAll(/([@:(\[]?[\w.-]+[)\]]?)(?:=|\s|$)/g)) {
     const raw = m[1]!;
     const event = /^(@|\(|on)/.exec(raw) ? raw.replace(/^[@(]|\)$|^on/g, '').replace(/^war-?/i, '') : undefined;
@@ -63,13 +64,13 @@ export interface WarAccordionTelemetryMonitor {
 export function createTelemetryMonitor(): WarAccordionTelemetryMonitor {
   const c: WarAccordionTelemetryCounters = { network: 0, storage: 0, beacons: 0, cookies: 0 };
   const restore: (() => void)[] = [];
-  let stopped = false;
+  let isStopped = false;
   const g = globalThis as unknown as Record<string, unknown>;
   const wrap = (target: Record<string, unknown> | undefined, key: string, counter: keyof WarAccordionTelemetryCounters): void => {
     const original = target?.[key];
     if (!target || typeof original !== 'function') return;
     target[key] = function (this: unknown, ...args: unknown[]) {
-      if (!stopped) c[counter] += 1;
+      if (!isStopped) c[counter] += 1;
       return (original as (...a: unknown[]) => unknown).apply(this, args);
     };
     restore.push(() => { target[key] = original; });
@@ -89,15 +90,16 @@ export function createTelemetryMonitor(): WarAccordionTelemetryMonitor {
     const { set } = descriptor;
     const read = descriptor.get;
     /* eslint-enable @typescript-eslint/unbound-method */
-    Object.defineProperty(document, 'cookie', { configurable: true, get: () => read?.call(document) as string, set: (v: string) => { if (!stopped) c.cookies += 1; set.call(document, v); } });
+    Object.defineProperty(document, 'cookie', { configurable: true, get: () => read?.call(document) as string, set: (v: string) => { if (!isStopped) c.cookies += 1; set.call(document, v); } });
     restore.push(() => { delete (document as unknown as Record<string, unknown>).cookie; });
   }
   return {
     counters: () => ({ ...c }),
     reset: () => { c.network = 0; c.storage = 0; c.beacons = 0; c.cookies = 0; },
     stop: () => {
-      stopped = true;
+      isStopped = true;
       restore.splice(0).forEach((r) => r());
     },
   };
 }
+export { getAccordionTemplateDiagnostics as checkAccordionTemplate };
