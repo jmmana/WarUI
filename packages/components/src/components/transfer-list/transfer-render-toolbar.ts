@@ -9,12 +9,12 @@ import { getTestId } from './transfer-api-object.js';
 import { isSearchEnabled } from './transfer-render-status.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
-/** Renders toolbar. */
-export function renderToolbar(host: WarTransferListHost, side: string): WarTransferListTemplateResult | typeof nothing {
+/** Renders the search box of one list. */
+function renderSearchBox(host: WarTransferListHost, side: string): WarTransferListTemplateResult | typeof nothing {
     const opts = getSearchOptions(host, side);
     const raw = host.raw.get(side) ?? getSideFilter(host, side);
     const title = getSideTitle(host, side);
-    const search = isSearchEnabled(host, side)
+    return isSearchEnabled(host, side)
       ? html`<div class="search" part="search">
           <span class="search-icon" part="search-icon" aria-hidden="true"
             ><slot name="icon-search"
@@ -53,7 +53,11 @@ export function renderToolbar(host: WarTransferListHost, side: string): WarTrans
           }
         </div>`
       : nothing;
-    const chips = (host.filterChips ?? []).map((chip) => {
+  }
+
+/** Renders the filter chip groups of one list. */
+function renderChipGroups(host: WarTransferListHost, side: string): WarTransferListTemplateResult[] {
+    return (host.filterChips ?? []).map((chip) => {
       const chosen = getSideView(host, side).chips[chip.field] ?? [];
       return html`<div
         class="chips"
@@ -87,9 +91,12 @@ export function renderToolbar(host: WarTransferListHost, side: string): WarTrans
         })}
       </div>`;
     });
+  }
+
+/** Renders the sort field and direction of one list. */
+function renderSortControls(host: WarTransferListHost, side: string): WarTransferListTemplateResult | typeof nothing {
     const sortView = getSideView(host, side).sort;
-    const sort =
-      host.sortable && host.sortFields?.length
+    return host.sortable && host.sortFields?.length
         ? html`<div class="sort" part="sort">
             <select
               class="sort-field"
@@ -127,6 +134,13 @@ export function renderToolbar(host: WarTransferListHost, side: string): WarTrans
             </button>
           </div>`
         : nothing;
+  }
+
+/** Renders toolbar. */
+export function renderToolbar(host: WarTransferListHost, side: string): WarTransferListTemplateResult | typeof nothing {
+    const search = renderSearchBox(host, side);
+    const chips = renderChipGroups(host, side);
+    const sort = renderSortControls(host, side);
     return search === nothing && !chips.length && sort === nothing
       ? nothing
       : html`<div class="toolbar" part="toolbar">
