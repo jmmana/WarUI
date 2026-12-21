@@ -62,8 +62,8 @@ const HEADER_SLOTS = [
  * @slot footer - Footer shown at the bottom of the open panel.
  * @csspart trigger - Header button.
  * @csspart panel - Panel region.
- * @fires war-accordion-item-toggle - Header activation, handled by the parent accordion.
- * @fires war-accordion-select - Selection box change.
+ * @fires {CustomEvent} war-accordion-item-toggle - Header activation, handled by the parent accordion.
+ * @fires {CustomEvent} war-accordion-select - Selection box change.
  */
 export class WarAccordionItem extends WarAccordionItemTextProps {
   static override styles = [WarElement.styles, accordionItemStyles];
