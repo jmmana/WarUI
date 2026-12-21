@@ -1,14 +1,16 @@
 /** Category axis of `war-bar-chart`: wrapping, staggering, overlap, levels. */
-import { nothing, svg } from 'lit';
 import { readPath } from './bar-chart-layout.js';
+
 import type {
   WarBarChartCategoryAxis,
   WarBarChartRow,
 } from './bar-chart-types.js';
 
-/** Estimated width of one character, in pixels. */
-export const CHAR = 7;
-const LINE = 14;
+import { CHAR, LINE } from './bar-chart-axis-metrics.js';
+
+export { CHAR };
+export { cutText, graphemes, wrapLabel } from './bar-chart-axis-text.js';
+import { cutText, wrapLabel } from './bar-chart-axis-text.js';
 
 /** Merges the `responsive` rules that match a width; the narrowest wins. */
 export function responsiveAxis(
@@ -24,66 +26,6 @@ export function responsiveAxis(
     );
 }
 
-/** Splits text into user-perceived characters, so a cut never breaks a cluster. */
-export function graphemes(text: string): string[] {
-  return typeof Intl.Segmenter === 'function'
-    ? [
-        ...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(
-          text,
-        ),
-      ].map((part) => part.segment)
-    : [...text];
-}
-
-/** Cuts text to `limit` characters with an ellipsis at the logical end. */
-export function cutText(text: string, limit: number): string {
-  const parts = graphemes(text);
-  return parts.length > limit
-    ? `${parts.slice(0, Math.max(0, limit - 1)).join('')}…`
-    : text;
-}
-
-/** Word pieces of a long word without spaces (Thai, Chinese, Japanese) at dictionary boundaries. */
-function pieces(word: string): string[] {
-  if (typeof Intl.Segmenter !== 'function') return [word];
-  const found = [
-    ...new Intl.Segmenter(undefined, { granularity: 'word' }).segment(word),
-  ].map((part) => part.segment);
-  return found.length > 1 ? found : [word];
-}
-
-/** Splits a label into lines of at most `chars` characters. */
-export function wrapLabel(text: string, chars: number, maxLines = 3): string[] {
-  const lines: string[] = [];
-  const size = (value: string) => graphemes(value).length;
-  for (const paragraph of text.split('\n')) {
-    let line = '';
-    const add = (word: string, glue: string) => {
-      if (!line) line = word;
-      else if (size(line) + size(word) < chars) line += glue + word;
-      else {
-        lines.push(line);
-        line = word;
-      }
-    };
-    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
-      // A word too long for a line breaks only at its own word boundaries.
-      if (size(word) > chars) {
-        const parts = pieces(word);
-        if (parts.length > 1) {
-          parts.forEach((part) => add(part, ''));
-          continue;
-        }
-      }
-      add(word, ' ');
-    }
-    lines.push(line);
-  }
-  const clipped = lines.slice(0, Math.max(1, maxLines));
-  if (lines.length > clipped.length) clipped[clipped.length - 1] += '…';
-  return clipped.map((line) => cutText(line, chars));
-}
-
 export interface AxisPlan {
   /** Lines of every label. */
   lines: string[][];
@@ -96,7 +38,6 @@ export interface AxisPlan {
   height: number;
 }
 
-/** Decides how the labels are laid out for a band of `band` pixels. */
 /** Folds the grouped `labels` settings into the flat axis options. */
 export function labelOptions(
   axis: WarBarChartCategoryAxis,
@@ -121,6 +62,62 @@ export function labelOptions(
   };
 }
 
+interface OverlapInput {
+  strategies: NonNullable<WarBarChartCategoryAxis['overlap']>;
+  texts: readonly string[];
+  band: number;
+  gap: number;
+  longest: number;
+  wrapped: () => string[][];
+  maxRotation: number;
+  hidden: Set<number>;
+}
+
+/** Tries the overlap strategies in order and reports the first that fits. */
+function applyOverlapStrategies(input: OverlapInput): {
+  strategy?: string;
+  lines?: string[][];
+  rows?: number;
+  rotation?: number;
+} {
+  const { band, gap, longest, hidden } = input;
+  let strategy: string | undefined;
+  for (const next of input.strategies) {
+    strategy = next;
+    if (next === 'wrap') {
+      const tried = input.wrapped();
+      // Wrapping only counts when no word had to be cut.
+      if (tried.every((l) => !l.some((line) => line.endsWith('…'))))
+        return { strategy, lines: tried };
+    } else if (next === 'stagger') {
+      if (longest + gap <= band * 2) return { strategy, rows: 2 };
+    } else if (next === 'rotate') {
+      if (band >= LINE + gap) return { strategy, rotation: -input.maxRotation };
+    } else {
+      const every = Math.ceil((longest + gap) / Math.max(1, band));
+      input.texts.forEach((_, i) => i % every && hidden.add(i));
+      return { strategy };
+    }
+  }
+  return { strategy };
+}
+
+/** Computes the height of the labels below a vertical chart. */
+function computeAxisHeight(
+  lines: string[][],
+  rows: number,
+  rotation: number,
+  longest: number,
+): number {
+  const tallest = Math.max(1, ...lines.map((l) => l.length));
+  return rotation
+    ? Math.min(120, longest * Math.abs(Math.sin((rotation * Math.PI) / 180))) +
+        LINE +
+        8
+    : 10 + LINE * tallest * rows;
+}
+
+/** Decides how the labels are laid out for a band of `band` pixels. */
 export function planAxis(
   texts: readonly string[],
   options: WarBarChartCategoryAxis,
@@ -132,7 +129,6 @@ export function planAxis(
   const limit = axis.maxWidth
     ? Math.max(1, Math.floor(axis.maxWidth / CHAR))
     : Infinity;
-  const cut = (text: string) => cutText(text, limit);
   const room = Math.max(
     2,
     Math.floor((horizontal ? (axis.maxWidth ?? 120) : band - gap) / CHAR),
@@ -141,7 +137,7 @@ export function planAxis(
     texts.map((text) =>
       wrapLabel(text, Math.min(room, limit), axis.maxLines ?? 3),
     );
-  const single = texts.map((text) => [cut(text)]);
+  const single = texts.map((text) => [cutText(text, limit)]);
   const longest = Math.max(0, ...single.map(([t]) => t!.length)) * CHAR;
   let lines = axis.wrap ? wrapped() : single;
   let rows = horizontal ? 1 : Math.max(1, axis.staggerRows ?? 1);
@@ -150,42 +146,26 @@ export function planAxis(
   const hidden = new Set<number>();
   const fits = longest + gap <= band * rows;
   if (axis.overlap?.length && !horizontal && !fits && !rotation) {
-    for (const next of axis.overlap) {
-      strategy = next;
-      if (next === 'wrap') {
-        const tried = wrapped();
-        // Wrapping only counts when no word had to be cut.
-        if (tried.every((l) => !l.some((line) => line.endsWith('…')))) {
-          lines = tried;
-          break;
-        }
-      } else if (next === 'stagger') {
-        if (longest + gap <= band * 2) {
-          rows = 2;
-          break;
-        }
-      } else if (next === 'rotate') {
-        if (band >= LINE + gap) {
-          rotation = -(options.labels?.maxRotation ?? 45);
-          break;
-        }
-      } else {
-        const every = Math.ceil((longest + gap) / Math.max(1, band));
-        texts.forEach((_, i) => i % every && hidden.add(i));
-        break;
-      }
-    }
+    const result = applyOverlapStrategies({
+      strategies: axis.overlap,
+      texts,
+      band,
+      gap,
+      longest,
+      wrapped,
+      maxRotation: options.labels?.maxRotation ?? 45,
+      hidden,
+    });
+    strategy = result.strategy;
+    lines = result.lines ?? lines;
+    rows = result.rows ?? rows;
+    rotation = result.rotation ?? rotation;
   }
   if (options.labels?.stickyEdges) {
     hidden.delete(0);
     hidden.delete(texts.length - 1);
   }
-  const tallest = Math.max(1, ...lines.map((l) => l.length));
-  const height = rotation
-    ? Math.min(120, longest * Math.abs(Math.sin((rotation * Math.PI) / 180))) +
-      LINE +
-      8
-    : 10 + LINE * tallest * rows;
+  const height = computeAxisHeight(lines, rows, rotation, longest);
   return { lines, rows, rotation, hidden, strategy, height };
 }
 
@@ -282,198 +262,4 @@ export interface AxisContext {
   key: (index: number, event: KeyboardEvent) => void;
 }
 
-/** Position of the labels, tick marks, band lines and level labels. */
-export function renderCategoryAxis(c: AxisContext) {
-  const { axis, plan, plot, horizontal, end } = c;
-  const edge = horizontal
-    ? end
-      ? plot.x + plot.width
-      : plot.x
-    : end
-      ? plot.y
-      : plot.y + plot.height;
-  // +1 when the labels grow towards larger screen coordinates.
-  const outward = horizontal === end ? 1 : -1;
-  const at = (i: number) => c.bandStart(i) + c.band / 2;
-  const size = axis.tickSize ?? (axis.ticks ? 4 : 0);
-  // `between` draws the edges of the bands, one more mark than categories.
-  const centres = c.names.map((_, i) => at(i)).sort((a, b) => a - b);
-  const marks =
-    axis.ticks === 'between' && centres.length
-      ? [...centres, centres.at(-1)! + c.band].map((v) => v - c.band / 2)
-      : centres;
-  const mark = (v: number, from: number, to: number, kind: string) =>
-    svg`<line class=${kind}
-      x1=${horizontal ? from : v} x2=${horizontal ? to : v}
-      y1=${horizontal ? v : from} y2=${horizontal ? v : to}></line>`;
-  const label = (i: number) => {
-    if (c.skip(i) || plan.hidden.has(i)) return nothing;
-    const name = c.names[i]!;
-    const full = c.texts[i]!;
-    const lines = plan.lines[i]!;
-    const row = i % plan.rows;
-    const x = horizontal ? edge + outward * 6 : at(i);
-    const y = horizontal
-      ? at(i) - ((lines.length - 1) * LINE) / 2
-      : end
-        ? edge - 6 - (lines.length - 1 + row * lines.length) * LINE
-        : edge + 16 + row * lines.length * LINE;
-    const turn = plan.rotation;
-    const anchor = horizontal
-      ? outward > 0
-        ? 'start'
-        : 'end'
-      : turn < 0
-        ? 'end'
-        : turn > 0
-          ? 'start'
-          : 'middle';
-    const active = c.hovered === i || c.selected.has(i);
-    const dim =
-      axis.dimOthers &&
-      (c.hovered !== undefined || c.selected.size > 0) &&
-      !active;
-    const state = `category-tick ${c.movable ? 'movable' : ''} ${
-      c.picked === name ? 'picked' : ''
-    } ${axis.highlightOnHover && active ? 'active' : ''} ${dim ? 'faded' : ''} ${
-      axis.interactive ? 'interactive' : ''
-    }`;
-    let custom: unknown;
-    if (axis.render)
-      try {
-        custom = axis.render({
-          category: name,
-          text: full,
-          index: i,
-          band: c.band,
-          active,
-        });
-      } catch {
-        custom = undefined;
-      }
-    // Text is drawn like a default label; SVG ignores bare text in a group.
-    let own = lines;
-    if (typeof custom === 'string') {
-      own = [custom];
-      custom = undefined;
-    }
-    const clipped = lines.join(' ') !== full;
-    const button = c.movable || axis.interactive;
-    const stagger =
-      axis.staggerLines && row
-        ? mark(at(i), edge, y - outward * LINE, 'axis stagger-line')
-        : nothing;
-    const content =
-      custom === undefined
-        ? own.map(
-            (line, n) => svg`<tspan x=${x} dy=${n ? LINE : 0}>${line}</tspan>`,
-          )
-        : nothing;
-    const tab = c.movable
-      ? 0
-      : axis.interactive
-        ? i === c.focused
-          ? 0
-          : -1
-        : nothing;
-    const role = button ? 'button' : nothing;
-    return svg`${stagger}<g
-      @pointerdown=${(e: PointerEvent) => c.drag(name, e)}
-      @keydown=${(e: KeyboardEvent) => c.key(i, e)}
-      @click=${() => c.emit('click', i)}
-      @pointerenter=${() => c.emit('hover', i)}
-      @focusin=${() => c.emit('focus', i)}>${
-        custom === undefined
-          ? svg`<text class=${state} part="tick" data-category=${name}
-              data-index=${i} tabindex=${tab} role=${role} x=${x} y=${y}
-              transform=${turn ? `rotate(${turn} ${x} ${y})` : nothing}
-              text-anchor=${anchor}
-              aria-label=${clipped ? full : nothing}
-              dominant-baseline=${horizontal ? 'middle' : 'auto'}>${
-                clipped && axis.labels?.tooltip !== false
-                  ? svg`<title>${full}</title>`
-                  : nothing
-              }${content}</text>`
-          : svg`<g class=${state} part="tick" data-category=${name}
-              data-index=${i} tabindex=${tab} role=${role}
-              aria-label=${button ? full : nothing}
-              transform="translate(${x} ${y})" text-anchor=${anchor}>${custom}</g>`
-      }</g>`;
-  };
-  const depth = horizontal
-    ? Math.min(axis.maxWidth ?? Infinity, 80)
-    : plan.height;
-  const levelSize = horizontal ? 70 : 20;
-  const group = (g: AxisGroup) => {
-    const level = axis.levels![g.level]!;
-    if (level.visible === false) return nothing;
-    const first = c.bandStart(g.from);
-    const last = c.bandStart(g.to - 1);
-    const start = Math.min(first, last);
-    const span = Math.abs(last - first) + c.band;
-    if (span < (level.minSpan ?? 0)) return nothing;
-    const shut = c.collapsed.includes(g.path);
-    const name = level.formatter?.(g.name) ?? g.name;
-    const text = `${level.collapsible ? (shut ? '▸ ' : '▾ ') : ''}${name}`;
-    const chars = Math.max(
-      2,
-      Math.floor((horizontal ? levelSize : span) / CHAR),
-    );
-    const shown = text.length > chars ? `${text.slice(0, chars - 1)}…` : text;
-    const offset = depth + g.level * levelSize + levelSize / 2 + 4;
-    const middle = start + span / 2;
-    const flip = level.collapsible ? () => c.toggle(g.path) : undefined;
-    return svg`<g class="level-label ${level.collapsible ? 'interactive' : ''}"
-      data-path=${g.path} role=${level.collapsible ? 'button' : nothing}
-      tabindex=${level.collapsible ? 0 : nothing}
-      aria-expanded=${level.collapsible ? String(!shut) : nothing}
-      aria-label=${level.collapsible ? name : nothing}
-      @click=${flip}
-      @keydown=${(e: KeyboardEvent) => {
-        if (!flip || (e.key !== 'Enter' && e.key !== ' ')) return;
-        e.preventDefault();
-        e.stopPropagation();
-        flip();
-      }}>
-      <text x=${horizontal ? edge + outward * offset : middle}
-        y=${horizontal ? middle : edge + outward * offset}
-        text-anchor="middle" dominant-baseline="middle">${
-          shown === text ? nothing : svg`<title>${name}</title>`
-        }${shown}</text>
-      ${
-        level.separator === false
-          ? nothing
-          : mark(
-              start,
-              edge,
-              edge + outward * (offset + levelSize / 2),
-              'axis level-separator',
-            )
-      }
-    </g>`;
-  };
-  return svg`${
-    axis.gridLines
-      ? marks.map((v) =>
-          mark(
-            v,
-            horizontal ? plot.x : plot.y,
-            horizontal ? plot.x + plot.width : plot.y + plot.height,
-            'grid-line category-grid',
-          ),
-        )
-      : nothing
-  }${
-    size > 0
-      ? marks.map((v) =>
-          mark(v, edge, edge + outward * size, 'axis category-mark'),
-        )
-      : nothing
-  }${
-    axis.line
-      ? svg`<line class="axis category-line"
-          x1=${horizontal ? edge : plot.x} x2=${horizontal ? edge : plot.x + plot.width}
-          y1=${horizontal ? plot.y : edge} y2=${horizontal ? plot.y + plot.height : edge}></line>`
-      : nothing
-  }${c.names.map((_, i) => label(i))}${c.groups.map(group)}`;
-}
+export { renderCategoryAxis } from './bar-chart-axis-render.js';
