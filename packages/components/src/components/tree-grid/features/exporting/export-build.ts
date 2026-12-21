@@ -11,6 +11,48 @@ import { applySummaryRows, type SummaryResult } from './export-summary.js';
 import type { ExportBuild } from './export-types.js';
 import { TreeExportValues } from './export-values.js';
 
+/** Create the warning collector that records and logs export warnings. */
+function createWarn(warnings: string[]): (message: string) => void {
+  return (message) => {
+    warnings.push(message);
+    devWarn('war-tree-grid', message, true);
+  };
+}
+
+/** Read the formula-sanitizing options for text formats. */
+function getSanitizeOptions(o: TreeExportOptions, format: string) {
+  return {
+    sanitize:
+      o.sanitizeFormulas !== false && (format === 'csv' || format === 'txt'),
+    prefix: o.sanitizePrefix ?? "'",
+    exempt: new Set(o.sanitizeExemptColumns ?? []),
+  };
+}
+
+/** Compute parent aggregates, the grand total and the summary-row output. */
+function computeExportSummary(
+  p: {
+    ctx: ReturnType<typeof createAggContext>;
+    cols: ExportBuild['cols'];
+    o: TreeExportOptions;
+    format: string;
+    values: ExportBuild['values'];
+    labels: Map<string, string>;
+    treeIdx: number;
+    rows: ExportBuild['rows'];
+  },
+  warn: (message: string) => void,
+) {
+  const { ctx, cols, o, format, values, labels, treeIdx, rows } = p;
+  const parentAgg = computeParentAgg(ctx, warn);
+  const summaryRows = countSummaryRows(ctx, o, format, warn);
+  const total = computeGrandTotal(ctx, cols, o, summaryRows);
+  const out: SummaryResult = summaryRows
+    ? applySummaryRows({ ctx, cols, o, values, labels, treeIdx, parentAgg })
+    : { rows, values, agg: parentAgg, lastDesc: ctx.lastDesc };
+  return { parentAgg, total, out };
+}
+
 /** Export base: builds the export model shared by every renderer. */
 export class TreeExportBuild extends TreeExportValues {
   protected async build(
@@ -20,47 +62,26 @@ export class TreeExportBuild extends TreeExportValues {
     progress: (done: number, total: number) => void,
     warnings: string[],
   ): Promise<ExportBuild> {
-    const warn = (m: string) => {
-      warnings.push(m);
-      devWarn('war-tree-grid', m, true);
-    };
+    const warn = createWarn(warnings);
     const setup = this.prepareExport(format, o, warn);
     const { rows, cols, modes, treeIdx, raw } = setup;
     const flatFormat = format !== 'json';
-    const sanitize =
-      o.sanitizeFormulas !== false && (format === 'csv' || format === 'txt');
     const selected = new Set(
       format === 'json' && o.includeRowMeta
         ? this.grid.getSelectedKeys({ includeHidden: true })
         : [],
     );
-    const { values, labels } = await this.collectValues(
-      format,
-      o,
-      setup,
-      cancelled,
-      progress,
-    );
+    const { values, labels } = await this.collectValues(format, o, setup, cancelled, progress);
     const labelOf = (id: string) => labels.get(id) ?? id;
     const pathOf = makePathOf(labels, o.pathSeparator ?? '/');
     const { lead, leadVals } = flatFormat
       ? buildLeadColumns(modes, o, pathOf)
       : { lead: [], leadVals: [] };
-    const ctx = createAggContext(
-      this.grid,
-      rows,
-      cols,
-      o,
-      format,
-      lead.length,
+    const ctx = createAggContext(this.grid, rows, cols, o, format, lead.length, warn);
+    const { total, out } = computeExportSummary(
+      { ctx, cols, o, format, values, labels, treeIdx, rows },
       warn,
     );
-    const parentAgg = computeParentAgg(ctx, warn);
-    const summaryRows = countSummaryRows(ctx, o, format, warn);
-    const total = computeGrandTotal(ctx, cols, o, summaryRows);
-    const out: SummaryResult = summaryRows
-      ? applySummaryRows({ ctx, cols, o, values, labels, treeIdx, parentAgg })
-      : { rows, values, agg: parentAgg, lastDesc: ctx.lastDesc };
     return {
       rows: out.rows,
       cols,
@@ -74,9 +95,7 @@ export class TreeExportBuild extends TreeExportValues {
       parentAgg: out.agg,
       total,
       formulas: ctx.formulas,
-      sanitize,
-      prefix: o.sanitizePrefix ?? "'",
-      exempt: new Set(o.sanitizeExemptColumns ?? []),
+      ...getSanitizeOptions(o, format),
       selected,
       labelOf,
       pathOf,
