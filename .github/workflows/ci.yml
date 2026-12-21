@@ -212,7 +212,7 @@ jobs:
       # scripts/cached-manifest.mjs names each saved copy by a content hash of every input
       # (sources, config, plugin, lockfile), so a stale copy is never picked.
       - name: Restore manifest cache
-        uses: actions/cache@PINSHA
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: packages/components/.cache/manifest
           key: manifest-${{ hashFiles('packages/components/src/**/*.ts', 'packages/components/custom-elements-manifest.config.js', 'packages/components/manifest-internal-classes.js', 'pnpm-lock.yaml') }}
