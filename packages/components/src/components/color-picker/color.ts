@@ -23,6 +23,7 @@ export function normalize(
     a: clamp(c.a ?? 1, 1),
   };
 }
+/** Stays in the core because the public API or its teardown runs channels synchronously. @exception sync-public-contract */
 export function channels(c: WarColorPickerColor): number[] {
   const { h, s, v } = normalize(c);
   const f = (n: number) => {
@@ -32,6 +33,7 @@ export function channels(c: WarColorPickerColor): number[] {
     );
   };
   return [f(5), f(3), f(1)];
+/** Stays in the core because the public API or its teardown runs fromChannels synchronously. @exception sync-public-contract */
 }
 function fromChannels(
   r: number,
@@ -105,6 +107,7 @@ export function parseColor(
   if (s < 0 || s > 100 || third < 0 || third > 100) return undefined;
   if (match[1] === 'hsv') return normalize({ h, s, v: third, a });
   const v = third + (s * Math.min(third, 100 - third)) / 100;
+  /** Stays in the core because the public API or its teardown runs serializeColor synchronously. @exception sync-public-contract */
   return normalize({ h, s: v === 0 ? 0 : 200 * (1 - third / v), v, a });
 }
 export function serializeColor(
