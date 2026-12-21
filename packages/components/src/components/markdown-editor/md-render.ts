@@ -6,7 +6,7 @@ import {
   type MdDocument,
   type MdPreset,
 } from './md-parse.js';
-import { mdEscape, mdSanitizeHtml } from './md-sanitize.js';
+import { mdEscape, getMdSanitizedHtml } from './md-sanitize.js';
 import {
   type MdRenderOptions,
   type MdRendered,
@@ -118,7 +118,7 @@ export function renderMarkdownDoc(
   html += renderFootnotesHtml(doc, ctx, opts, footnotes);
   if (isSanitizing(opts.html)) {
     ctx.report.at = undefined;
-    html = mdSanitizeHtml(html, getRenderedList(opts), ctx.report);
+    html = getMdSanitizedHtml(html, getRenderedList(opts), ctx.report);
   }
   return { html, doc, headings: ctx.headings, footnotes };
 }

@@ -9,34 +9,21 @@ import type { AudioPlayerInternals } from './internals.js';
 const internal = (host: WarAudioPlayer) =>
   host as unknown as AudioPlayerInternals;
 
-export function render(host: WarAudioPlayer, where: 'wave' | 'meter') {
-  const self = internal(host);
-  if (where === 'meter') {
-    if (!host.showLevelMeter) return nothing;
-    return html`<span
-      class=${`meter ${self.clipping ? 'clip' : ''}`}
-      part="meter"
-      >${Number.isFinite(self.levelPeakDb) ? `${self.levelPeakDb.toFixed(1)} dBFS` : '-inf'}
-      / RMS
-      ${Number.isFinite(self.levelRmsDb) ? self.levelRmsDb.toFixed(1) : '-inf'}</span
-    >`;
-  }
+/** Renders the level meter with peak and RMS readings. */
+function renderMeter(host: WarAudioPlayer, self: ReturnType<typeof internal>) {
+  if (!host.showLevelMeter) return nothing;
+  return html`<span
+class=${`meter ${self.clipping ? 'clip' : ''}`}
+part="meter"
+>${Number.isFinite(self.levelPeakDb) ? `${self.levelPeakDb.toFixed(1)} dBFS` : '-inf'}
+/ RMS
+${Number.isFinite(self.levelRmsDb) ? self.levelRmsDb.toFixed(1) : '-inf'}</span
+>`;
+}
+
+/** Renders the stereo or mono bar waveform. */
+function renderWaveform(host: WarAudioPlayer, self: ReturnType<typeof internal>) {
   const v = host.visualizer;
-  if (v === 'spectrum' || v === 'oscilloscope') {
-    const data = self.reduced ? [] : self.bars.slice(0, 64);
-    return html`<svg
-      class="wave"
-      part="waveform"
-      data-visualizer=${v}
-      aria-hidden="true"
-      viewBox=${`0 0 ${Math.max(1, data.length)} 1`}
-      preserveAspectRatio="none"
-    >
-      ${data.map(
-        (h, i) => html`<rect x=${i} y=${1 - h} width="0.8" height=${h}></rect>`,
-      )}
-    </svg>`;
-  }
   const stereo = host.stereoChannels && !Array.isArray(host.peaks);
   const rows = stereo
     ? [
@@ -46,15 +33,15 @@ export function render(host: WarAudioPlayer, where: 'wave' | 'meter') {
     : [self.visiblePeaks];
   const w = host.barWidth + host.barGap;
   return html`<svg
-    class="wave"
-    part="waveform"
-    data-visualizer=${v}
-    data-stereo=${stereo ? 'true' : 'false'}
-    aria-hidden="true"
-    viewBox=${`0 0 ${Math.max(1, (rows[0]?.length ?? 1) * w)} ${rows.length * 40}`}
-    preserveAspectRatio="none"
-  >
-    ${rows.map((row, r) =>
+class="wave"
+part="waveform"
+data-visualizer=${v}
+data-stereo=${stereo ? 'true' : 'false'}
+aria-hidden="true"
+viewBox=${`0 0 ${Math.max(1, (rows[0]?.length ?? 1) * w)} ${rows.length * 40}`}
+preserveAspectRatio="none"
+>
+${rows.map((row, r) =>
       row.map((p, i) => {
         const h = Math.max(1, p * 36);
         const base = r * 40;
@@ -69,14 +56,37 @@ export function render(host: WarAudioPlayer, where: 'wave' | 'meter') {
           host.duration > 0 &&
           (i + 0.5) / row.length <= host.currentTime / host.duration;
         return html`<rect
-          class=${played ? 'played' : 'unplayed'}
-          x=${i * w}
-          y=${y}
-          width=${host.barWidth}
-          height=${h}
-          rx=${host.barRadius}
-        ></rect>`;
+class=${played ? 'played' : 'unplayed'}
+x=${i * w}
+y=${y}
+width=${host.barWidth}
+height=${h}
+rx=${host.barRadius}
+></rect>`;
       }),
     )}
-  </svg>`;
+</svg>`;
+}
+
+/** Renders the level meter or the waveform. */
+export function render(host: WarAudioPlayer, where: 'wave' | 'meter') {
+  const self = internal(host);
+  if (where === 'meter') return renderMeter(host, self);
+  const v = host.visualizer;
+  if (v === 'spectrum' || v === 'oscilloscope') {
+    const data = self.reduced ? [] : self.bars.slice(0, 64);
+    return html`<svg
+class="wave"
+part="waveform"
+data-visualizer=${v}
+aria-hidden="true"
+viewBox=${`0 0 ${Math.max(1, data.length)} 1`}
+preserveAspectRatio="none"
+>
+${data.map(
+        (h, i) => html`<rect x=${i} y=${1 - h} width="0.8" height=${h}></rect>`,
+      )}
+</svg>`;
+  }
+  return renderWaveform(host, self);
 }
