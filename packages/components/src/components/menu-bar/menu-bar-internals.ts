@@ -11,7 +11,7 @@ export interface MenuBarInternals {
 
 const INTERNALS = new WeakMap<object, MenuBarInternals>();
 
-/** Returns the private theme state of an element, creating it on first use. */
+/** Returns the private theme state of an element, creating it on first use. @exception default-path */
 export function getMenuBarInternals(element: object): MenuBarInternals {
   let internals = INTERNALS.get(element);
   if (!internals) {

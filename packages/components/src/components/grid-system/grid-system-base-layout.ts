@@ -65,7 +65,7 @@ export abstract class GridSystemBaseLayout extends GridSystemBaseCells {
     host.requestStats();
   }
 
-  /** Sends `breakpoint-change` when the width crossed into another breakpoint. */
+  /** Sends `breakpoint-change` when the width crossed into another breakpoint. @exception default-path */
   private trackBreakpoint(host: GridSystemHost): void {
     const name = breakpointFor(host.width, host.breakpoints);
     if (name === host.current) return;
@@ -79,7 +79,7 @@ export abstract class GridSystemBaseLayout extends GridSystemBaseCells {
     this.requestUpdate();
   }
 
-  /** Writes the tracks, gaps and container of the grid element. */
+  /** Writes the tracks, gaps and container of the grid element. @exception default-path */
   private applyGridStyle(
     host: GridSystemHost,
     grid: HTMLElement,
@@ -183,7 +183,7 @@ export abstract class GridSystemBaseLayout extends GridSystemBaseCells {
       cell.tabIndex = cell.tabIndex < 0 ? 0 : cell.tabIndex;
   }
 
-  /** Numbers the shown cells for assistive technology. */
+  /** Numbers the shown cells for assistive technology. @exception default-path */
   private labelVisibleCells(host: GridSystemHost): void {
     const visible = host.cells().filter((cell) => !cell.hidden);
     visible.forEach((cell, index) => {
@@ -194,7 +194,7 @@ export abstract class GridSystemBaseLayout extends GridSystemBaseCells {
   }
 
 
-  /** Masonry: one-pixel rows, each cell spans as many rows as its height needs. */
+  /** Masonry: one-pixel rows, each cell spans as many rows as its height needs. @exception default-path */
   private pack(grid: HTMLElement): void {
     const host = getGridSystemHost(this);
     this.feature<Masonry>('masonry')?.pack(grid, host.cells(), host.masonry);

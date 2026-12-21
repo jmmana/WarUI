@@ -11,7 +11,7 @@ export abstract class WarColorPickerBaseRender extends WarColorPickerBasePanel {
     return w && h && w > 0 && h > 0 ? w / h : 1.5;
   }
 
-  /** Builds the thumb position CSS from the current colour. */
+  /** Builds the thumb position CSS from the current colour. @exception default-path */
   protected thumbCss(vertical: boolean): string {
     return `
 .slider.value .thumb {
@@ -32,7 +32,7 @@ export abstract class WarColorPickerBaseRender extends WarColorPickerBasePanel {
     `;
   }
 
-  /** Renders the sizing, thumb and layout styles of the panel. */
+  /** Renders the sizing, thumb and layout styles of the panel. @exception default-path */
   protected renderStyles(): TemplateResult {
     const width =
       this.size === 'compact' ? 180 : this.size === 'expanded' ? 320 : 240;
@@ -81,7 +81,7 @@ export abstract class WarColorPickerBaseRender extends WarColorPickerBasePanel {
       </style>`;
   }
 
-  /** Renders the backdrop, dialog and panels when inline or open. */
+  /** Renders the backdrop, dialog and panels when inline or open. @exception default-path */
   protected renderPanelBody(): TemplateResult | typeof nothing {
     const vertical = this.sliderOrientation === 'vertical';
     return this.displayMode === 'inline' || this.isOpen
@@ -121,7 +121,7 @@ export abstract class WarColorPickerBaseRender extends WarColorPickerBasePanel {
       this.paintCanvas(canvas);
   }
 
-  /** Paints one canvas by its data-paint kind. */
+  /** Paints one canvas by its data-paint kind. @exception default-path */
   protected paintCanvas(canvas: HTMLCanvasElement): void {
     const kind = canvas.dataset.paint;
     if (kind === 'disc') {

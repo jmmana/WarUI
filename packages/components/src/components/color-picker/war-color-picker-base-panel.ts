@@ -81,7 +81,7 @@ export abstract class WarColorPickerBasePanel extends WarColorPickerBaseGestures
     }
   }
 
-  /** Renders the area, hue or alpha slider section of a panel. */
+  /** Renders the area, hue or alpha slider section of a panel. @exception default-path */
   protected renderSliderPanel(panel: WarColorPickerPanel) {
     const area = panel === 'area',
       alpha = panel === 'alpha';

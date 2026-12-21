@@ -13,6 +13,7 @@ export abstract class RatingBaseTheme extends RatingBaseLocale {
   /**
    * Mirrors the state onto `data-war-*` host attributes for test tooling. Runs
    * on every state change, so the attributes never lag behind the component.
+   * @exception default-path
    */
   private syncHostAttrs(): void {
     const host = getRatingHost(this);
@@ -29,7 +30,7 @@ export abstract class RatingBaseTheme extends RatingBaseLocale {
   }
 
 
-  /** True when hover and fill transitions run instantly (`0ms`). */
+  /** True when hover and fill transitions run instantly (`0ms`). @exception default-path */
   get motionReduced(): boolean {
     const host = getRatingHost(this);
     return (
@@ -38,7 +39,7 @@ export abstract class RatingBaseTheme extends RatingBaseLocale {
   }
 
 
-  /** Resolves `theme` and maps it onto the WarUI tokens of this instance. */
+  /** Resolves `theme` and maps it onto the WarUI tokens of this instance. @exception default-path */
   private syncTheme(): void {
     const host = getRatingHost(this);
     const prefersDark =

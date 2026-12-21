@@ -26,7 +26,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
     this.remove();
   }
 
-  /** The scrolling element, or `null` for the page. */
+  /** The scrolling element, or `null` for the page. @exception default-path */
   private get scroller(): HTMLElement | null {
     const host = getAnchorHost(this);
     const wanted = host.container;
@@ -113,7 +113,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
       }));
   }
 
-  /** Visible entries in order. */
+  /** Visible entries in order. @exception default-path */
   entries(): WarAnchorEntry[] {
     const host = getAnchorHost(this);
     let items = this.getSource();

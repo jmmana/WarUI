@@ -116,7 +116,7 @@ export abstract class GridSystemBaseCells extends WarKitElement {
   }
 
 
-  /** The grid width the breakpoints are measured against. */
+  /** The grid width the breakpoints are measured against. @exception default-path */
   private measure(): number {
     const host = getGridSystemHost(this);
     if (!host.containerQuery) return globalThis.innerWidth ?? 0;

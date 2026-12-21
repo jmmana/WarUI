@@ -133,7 +133,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
       } <span part="live" role="status">${host.note}</span>`;
   }
 
-  /** Entries whose ancestors are all expanded. */
+  /** Entries whose ancestors are all expanded. @exception default-path */
   private getVisibleEntries(): WarAnchorEntry[] {
     const host = getAnchorHost(this);
     let entries: WarAnchorEntry[] = [];
@@ -171,7 +171,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
     return colorOf;
   }
 
-  /** Error, loading, empty or list state of the anchor. */
+  /** Error, loading, empty or list state of the anchor. @exception default-path */
   private renderBody(entries: WarAnchorEntry[]) {
     const host = getAnchorHost(this);
     const total = entries.length;
@@ -234,7 +234,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
             </ul>`;
   }
 
-  /** Landmark with heading, progress, body and back-to-top button. */
+  /** Landmark with heading, progress, body and back-to-top button. @exception default-path */
   private renderNav(title: unknown, body: unknown) {
     const host = getAnchorHost(this);
     const nav = html`<nav

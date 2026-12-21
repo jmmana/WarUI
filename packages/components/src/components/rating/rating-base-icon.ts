@@ -3,7 +3,7 @@ import { RatingBaseTheme } from './rating-base-theme.js';
 
 /** Custom icon watching of the rating. */
 export abstract class RatingBaseIcon extends RatingBaseTheme {
-  /** The first light-DOM child with `slot="icon"`, or `null`. */
+  /** The first light-DOM child with `slot="icon"`, or `null`. @exception default-path */
   private refreshIcon(): void {
     const host = getRatingHost(this);
     const next =

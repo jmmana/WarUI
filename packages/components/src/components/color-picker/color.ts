@@ -58,7 +58,7 @@ function fromChannels(
     a,
   });
 }
-/** Strict parser: functional RGB/HSL/HSV and short/long hexadecimal; rejects names and trailing semicolons. */
+/** Strict parser: functional RGB/HSL/HSV and short/long hexadecimal; rejects names and trailing semicolons. @exception default-path */
 export function parseColor(
   value: WarColorPickerValue,
 ): WarColorPickerColor | undefined {

@@ -5,7 +5,7 @@ import { TriStateBaseState } from './tri-state-base-state.js';
 
 /** Validity, form value and focus handling of the tri-state checkbox. */
 export abstract class TriStateBaseValidity extends TriStateBaseState {
-  /** Validity flags computed from required, validator and custom errors. */
+  /** Validity flags computed from required, validator and custom errors. @exception default-path */
   get validity(): { valueMissing: boolean; customError: boolean; valid: boolean } {
     const host = getTriStateHost(this);
     const state = host.getState();

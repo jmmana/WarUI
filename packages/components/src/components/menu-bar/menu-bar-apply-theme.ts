@@ -7,7 +7,7 @@ import {
 import { getMenuBarInternals } from './menu-bar-internals.js';
 import type { WarMenuBar } from './war-menu-bar.js';
 
-/** Writes the brand and palette tokens on the host and records their reports. */
+/** Writes the brand and palette tokens on the host and records their reports. @exception default-path */
 export function applyMenuBarTheme(
   host: Pick<WarMenuBar, 'brand' | 'palette' | 'style'>,
 ): void {

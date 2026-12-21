@@ -24,7 +24,7 @@ export abstract class ResizableBoxBaseProvider extends ResizableBoxBaseState {
   private warnedDiagnostics = false;
 
 
-  /** Accessibility and usage problems of this configuration, as data. */
+  /** Accessibility and usage problems of this configuration, as data. @exception default-path */
   getConfigDiagnostics(): WarResizableBoxDiagnostic[] {
     const host = getResizableBoxHost(this);
     const found: WarResizableBoxDiagnostic[] = [];

@@ -4,7 +4,7 @@ import { RatingBaseIcon } from './rating-base-icon.js';
 
 /** Value API and form callbacks of the rating. */
 export abstract class RatingBaseApi extends RatingBaseIcon {
-  /** The current rating, clamped into `0..max` and snapped to the step. */
+  /** The current rating, clamped into `0..max` and snapped to the step. @exception default-path */
   getValue(): number {
     const host = getRatingHost(this);
     return normalizeValue(host.value, this.scale, host.allowHalf);

@@ -14,7 +14,7 @@ export abstract class PasswordInputBaseForm extends PasswordInputBaseCheck {
   }
 
 
-  /** Message of the first failed constraint, or an empty string when valid. */
+  /** Message of the first failed constraint, or an empty string when valid. @exception default-path */
   get validationMessage(): string {
     const host = getPasswordInputHost(this);
     if (host.blocked) return '';
