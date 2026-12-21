@@ -1,6 +1,119 @@
 import { a as e, c as t, d as n, f as r, i, l as a, o, r as s, u as c } from "./warui-bar-chart-state.mjs";
+// packages/components/dist/components/bar-chart/bar-chart-state-copy.js
+var l = (e) => structuredClone(e), u = (e, t) => Object.fromEntries(Object.entries(e).filter(([e]) => t.includes(e)));
+// packages/components/dist/components/bar-chart/bar-chart-state-persist.js
+function d(e) {
+	let { persistStorage: t } = e.options;
+	return t || {
+		get: (e) => localStorage.getItem(e),
+		set: (e, t) => localStorage.setItem(e, t),
+		remove: (e) => localStorage.removeItem(e)
+	};
+}
+function f(e) {
+	let t = e.options.urlSync;
+	if (t) return {
+		sync: t,
+		adapter: t.adapter ?? {
+			read: () => location.search,
+			write: (e, t) => history[t === "push" ? "pushState" : "replaceState"](history.state, "", `${location.pathname}${e}${location.hash}`),
+			subscribe: (e) => (addEventListener("popstate", e), () => removeEventListener("popstate", e))
+		}
+	};
+}
+function p(e, t) {
+	let { persistInclude: n, persistExclude: r } = e.options;
+	return Object.entries(t).filter(([e]) => n?.includes(e) !== !1 && !r?.includes(e));
+}
+function m(e, n) {
+	let { persistKey: r, persistDebounceMs: i = 150 } = e.options;
+	if (!r) return;
+	for (let t of n) e.stamps[t] = e.now();
+	clearTimeout(e.saveTimer);
+	let a = async () => {
+		try {
+			let n = t(Object.fromEntries(p(e, e.host.getState())), {
+				v: e.options.version,
+				chartId: e.options.chartId,
+				savedAt: e.now()
+			});
+			await d(e).set(r, JSON.stringify({
+				...JSON.parse(n),
+				stamps: e.stamps
+			}));
+		} catch (t) {
+			e.options.onPersistError?.(t);
+		}
+	};
+	e.saveTimer = setTimeout(() => void a(), i);
+}
+function h(t) {
+	let n = f(t);
+	if (!n) return;
+	let { prefix: r = "bc.", slices: a, encoding: o, maxLength: s = 2e3 } = n.sync;
+	clearTimeout(t.urlTimer), t.urlTimer = setTimeout(() => {
+		let l = new URLSearchParams(n.adapter.read());
+		for (let e of [...l.keys()]) e.startsWith(r) && l.delete(e);
+		let d = t.host.getState(), f = u(d, Object.keys(i(t.initial, d))), p = a ? u(f, a) : f, m = c(p, { prefix: r });
+		if (o === "compact" || o === "auto" && m.toString().length > s) l.set(`${r}s`, e(p));
+		else for (let [e, t] of m) l.append(e, t);
+		let h = `?${l}`;
+		n.adapter.write(h, n.sync.mode ?? "replace"), n.sync.onSync?.(h);
+	}, n.sync.debounceMs ?? 150);
+}
+// packages/components/dist/components/bar-chart/bar-chart-state-commit.js
+function g(e, t, n, r) {
+	return {
+		state: l(t),
+		changed: n,
+		events: n.map((e) => ({
+			type: `${e}-change`,
+			payload: t[e]
+		})),
+		meta: {
+			source: r,
+			seq: ++e.seq,
+			timestamp: e.now(),
+			correlationId: e.pending?.id
+		}
+	};
+}
+function _(e, t) {
+	e.past.push(l(t)), e.past.splice(0, e.past.length - (e.options.historyLimit ?? 50)), e.future = [];
+}
+function v(e, t, n) {
+	t.reason && e.host.say(t.reason), e.host.emit("state-blocked", {
+		changed: t.changed,
+		reason: t.reason
+	}), e.apply(n);
+}
+function y(e, t, n) {
+	let r = e.pending?.source ?? "user", s = {
+		previous: l(t),
+		next: l(n),
+		changed: Object.keys(i(t, n)),
+		source: r,
+		prevented: !1,
+		reason: ""
+	};
+	if (e.options.onBeforeStateChange?.(s), s.prevented) {
+		v(e, s, t);
+		return;
+	}
+	let c = s.next, d = Object.keys(i(t, c));
+	if (!d.length) {
+		e.apply(t);
+		return;
+	}
+	let f = g(e, c, d, r);
+	e.options.onStateChange?.(f.state, d, f), e.host.emit("state-change", f), e.options.state ? e.apply(t) : (e.last = l(c), o(c, e.host.getState()) || e.apply(c), e.log.push(f), r !== "history" && r !== "replay" && _(e, t), e.options.onHistoryChange?.({
+		canUndo: e.canUndo,
+		canRedo: e.canRedo,
+		size: e.past.length
+	}), m(e, d), r !== "url" && h(e), r !== "link" && e.options.store && e.options.store.setState(u(c, e.options.linkSlices ?? a)));
+}
 // packages/components/dist/components/bar-chart/bar-chart-state-control.js
-var l = (e) => structuredClone(e), u = (e, t) => Object.fromEntries(Object.entries(e).filter(([e]) => t.includes(e))), d = class {
+var b = class {
 	host;
 	last = {};
 	initial = {};
@@ -25,25 +138,6 @@ var l = (e) => structuredClone(e), u = (e, t) => Object.fromEntries(Object.entri
 	now() {
 		return this.options.now?.() ?? Date.now();
 	}
-	storage() {
-		let { persistStorage: e } = this.options;
-		return e || {
-			get: (e) => localStorage.getItem(e),
-			set: (e, t) => localStorage.setItem(e, t),
-			remove: (e) => localStorage.removeItem(e)
-		};
-	}
-	url() {
-		let e = this.options.urlSync;
-		if (e) return {
-			sync: e,
-			adapter: e.adapter ?? {
-				read: () => location.search,
-				write: (e, t) => history[t === "push" ? "pushState" : "replaceState"](history.state, "", `${location.pathname}${e}${location.hash}`),
-				subscribe: (e) => (addEventListener("popstate", e), () => removeEventListener("popstate", e))
-			}
-		};
-	}
 	async start() {
 		let { defaultState: e, initialState: t, state: r, store: i } = this.options;
 		await this.host.updateComplete, this.initial = l(this.host.getState());
@@ -53,7 +147,7 @@ var l = (e) => structuredClone(e), u = (e, t) => Object.fromEntries(Object.entri
 			...r
 		};
 		await this.apply(o), this.initial = l(this.host.getState()), this.last = l(this.initial), this.watchControlled(), this.ready = !0;
-		let s = this.url();
+		let s = f(this);
 		if (s) {
 			let e = () => n(s.adapter.read(), { prefix: s.sync.prefix });
 			await this.set(e(), { source: "url" });
@@ -77,7 +171,7 @@ var l = (e) => structuredClone(e), u = (e, t) => Object.fromEntries(Object.entri
 		if (e) {
 			this.host.toggleAttribute("data-restoring", !0);
 			try {
-				let n = await this.storage().get(e);
+				let n = await d(this).get(e);
 				if (n) {
 					let e = s(n, {
 						chartId: this.options.chartId,
@@ -88,7 +182,7 @@ var l = (e) => structuredClone(e), u = (e, t) => Object.fromEntries(Object.entri
 					e.dropped.length && this.options.onStateSanitized?.(e);
 					let r = JSON.parse(n);
 					this.stamps = { ...r.stamps };
-					let i = this.persisted(e.state).filter(([e]) => {
+					let i = p(this, e.state).filter(([e]) => {
 						let t = this.options.persistTtl?.[e], n = this.stamps[e];
 						return !t || !n || this.now() - n <= t;
 					}), a = Object.fromEntries(i);
@@ -100,48 +194,8 @@ var l = (e) => structuredClone(e), u = (e, t) => Object.fromEntries(Object.entri
 			this.host.toggleAttribute("data-restoring", !1);
 		}
 	}
-	persisted(e) {
-		let { persistInclude: t, persistExclude: n } = this.options;
-		return Object.entries(e).filter(([e]) => t?.includes(e) !== !1 && !n?.includes(e));
-	}
-	save(e) {
-		let { persistKey: n, persistDebounceMs: r = 150 } = this.options;
-		if (!n) return;
-		for (let t of e) this.stamps[t] = this.now();
-		clearTimeout(this.saveTimer);
-		let i = async () => {
-			try {
-				let e = t(Object.fromEntries(this.persisted(this.host.getState())), {
-					v: this.options.version,
-					chartId: this.options.chartId,
-					savedAt: this.now()
-				});
-				await this.storage().set(n, JSON.stringify({
-					...JSON.parse(e),
-					stamps: this.stamps
-				}));
-			} catch (e) {
-				this.options.onPersistError?.(e);
-			}
-		};
-		this.saveTimer = setTimeout(() => void i(), r);
-	}
 	async clearPersisted() {
-		clearTimeout(this.saveTimer), this.options.persistKey && await this.storage().remove(this.options.persistKey);
-	}
-	writeUrl() {
-		let t = this.url();
-		if (!t) return;
-		let { prefix: n = "bc.", slices: r, encoding: a, maxLength: o = 2e3 } = t.sync;
-		clearTimeout(this.urlTimer), this.urlTimer = setTimeout(() => {
-			let s = new URLSearchParams(t.adapter.read());
-			for (let e of [...s.keys()]) e.startsWith(n) && s.delete(e);
-			let l = this.host.getState(), d = u(l, Object.keys(i(this.initial, l))), f = r ? u(d, r) : d, p = c(f, { prefix: n });
-			if (a === "compact" || a === "auto" && p.toString().length > o) s.set(`${n}s`, e(f));
-			else for (let [e, t] of p) s.append(e, t);
-			let m = `?${s}`;
-			t.adapter.write(m, t.sync.mode ?? "replace"), t.sync.onSync?.(m);
-		}, t.sync.debounceMs ?? 150);
+		clearTimeout(this.saveTimer), this.options.persistKey && await d(this).remove(this.options.persistKey);
 	}
 	watchControlled() {
 		this.controlled = new Set(Object.keys(this.options.state ?? {}));
@@ -186,45 +240,7 @@ var l = (e) => structuredClone(e), u = (e, t) => Object.fromEntries(Object.entri
 		o(this.last, e) || (this.commit(this.last, l(e)), this.pending = void 0);
 	}
 	commit(e, t) {
-		let n = this.pending?.source ?? "user", r = {
-			previous: l(e),
-			next: l(t),
-			changed: Object.keys(i(e, t)),
-			source: n,
-			prevented: !1,
-			reason: ""
-		};
-		if (this.options.onBeforeStateChange?.(r), r.prevented) {
-			r.reason && this.host.say(r.reason), this.host.emit("state-blocked", {
-				changed: r.changed,
-				reason: r.reason
-			}), this.apply(e);
-			return;
-		}
-		let s = r.next, c = Object.keys(i(e, s));
-		if (!c.length) {
-			this.apply(e);
-			return;
-		}
-		let d = {
-			state: l(s),
-			changed: c,
-			events: c.map((e) => ({
-				type: `${e}-change`,
-				payload: s[e]
-			})),
-			meta: {
-				source: n,
-				seq: ++this.seq,
-				timestamp: this.now(),
-				correlationId: this.pending?.id
-			}
-		};
-		this.options.onStateChange?.(d.state, c, d), this.host.emit("state-change", d), this.options.state ? this.apply(e) : (this.last = l(s), o(s, this.host.getState()) || this.apply(s), this.log.push(d), n !== "history" && n !== "replay" && (this.past.push(l(e)), this.past.splice(0, this.past.length - (this.options.historyLimit ?? 50)), this.future = []), this.options.onHistoryChange?.({
-			canUndo: this.canUndo,
-			canRedo: this.canRedo,
-			size: this.past.length
-		}), this.save(c), n !== "url" && this.writeUrl(), n !== "link" && this.options.store && this.options.store.setState(u(s, this.options.linkSlices ?? a)));
+		y(this, e, t);
 	}
 	get canUndo() {
 		return this.past.length > 0;
@@ -258,4 +274,4 @@ var l = (e) => structuredClone(e), u = (e, t) => Object.fromEntries(Object.entri
 		}
 	}
 };
-export { d as StateController };
+export { b as StateController };

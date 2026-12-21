@@ -25,26 +25,27 @@ var t = class {
 	run(t, n, r, i) {
 		for (let e of this.nodes.splice(0)) e.remove();
 		for (let [e, r] of this.installed) t.some((t) => t.id === e) || (r.destroy?.(n(r)), this.installed.delete(e));
-		for (let a of e(t)) {
-			let e = this.health.get(a.id) ?? {
-				id: a.id,
-				failures: 0,
-				disabled: !1
-			};
-			this.health.set(a.id, e);
-			let o = a.dependencies?.find((e) => !t.some((t) => t.id === e));
-			if (o) e.disabled = !0, e.reason = `needs plugin "${o}"`;
-			else if (!e.disabled || e.reason?.startsWith("needs")) {
-				e.disabled = !1;
-				try {
-					let e = n(a);
-					if (this.installed.has(a.id) || (a.install?.(e), this.installed.set(a.id, a)), a.beforeDraw?.(e) === !1) continue;
-					for (let t of a.draw?.(e) ?? []) r?.append(t), this.nodes.push(t);
-					a.afterDraw?.(e);
-				} catch (t) {
-					if (i.throw) throw t;
-					e.failures += 1, e.reason = String(t), e.disabled = e.failures >= (i.maxFailures ?? 3), i.onError(a.id, String(t));
-				}
+		for (let a of e(t)) this.handleOnePlugin(a, t, n, r, i);
+	}
+	handleOnePlugin(e, t, n, r, i) {
+		let a = this.health.get(e.id) ?? {
+			id: e.id,
+			failures: 0,
+			disabled: !1
+		};
+		this.health.set(e.id, a);
+		let o = e.dependencies?.find((e) => !t.some((t) => t.id === e));
+		if (o) a.disabled = !0, a.reason = `needs plugin "${o}"`;
+		else if (!a.disabled || a.reason?.startsWith("needs")) {
+			a.disabled = !1;
+			try {
+				let t = n(e);
+				if (this.installed.has(e.id) || (e.install?.(t), this.installed.set(e.id, e)), e.beforeDraw?.(t) === !1) return;
+				for (let n of e.draw?.(t) ?? []) r?.append(n), this.nodes.push(n);
+				e.afterDraw?.(t);
+			} catch (t) {
+				if (i.throw) throw t;
+				a.failures += 1, a.reason = String(t), a.disabled = a.failures >= (i.maxFailures ?? 3), i.onError(e.id, String(t));
 			}
 		}
 	}

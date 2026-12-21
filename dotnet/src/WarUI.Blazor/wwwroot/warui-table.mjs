@@ -1,44 +1,54 @@
 import "./warui-lit.mjs";
 import { a as e } from "./warui-lit-html.mjs";
-import { n as t } from "./warui-bar-chart-data.mjs";
+import { r as t } from "./warui-bar-chart-data-values.mjs";
 // packages/components/dist/components/bar-chart/features/table.js
-function n(n) {
-	let r = n.isStacked, i = [n.text("category"), ...n.seriesList.map((e, t) => n.seriesLabel(t))];
-	r && i.push(n.text("total"));
-	let a = !!(n.dataTableView && n.encoding);
-	a && i.push("Class", "Emphasis");
-	let o = (e) => {
-		let t = n.shapes.filter((t) => t.category === e).map((e) => n.styles_.get(e.id)).filter((e) => !!e), r = [...new Set(t.flatMap((e) => e.label ? [e.label] : []))].join(", "), i = t.some((e) => e.outline), a = t.some((e) => e.opacity !== void 0 && e.opacity < 1);
-		return [r || "–", i ? "highlighted" : a ? "de-emphasised" : "–"];
-	}, s = n.rows.map((e, i) => ({
-		name: n.categoryText(i),
-		cells: r ? [...e.values, t(e)] : e.values,
-		extra: a ? o(i) : []
-	})), c = n.tableSort;
-	return c && s.sort((e, t) => c.sign * (c.column ? (e.cells[c.column - 1] ?? 0) - (t.cells[c.column - 1] ?? 0) : e.name.localeCompare(t.name))), e`<table part="data-table">
+function n(e, t) {
+	let n = e.shapes.filter((e) => e.category === t).map((t) => e.styles_.get(t.id)).filter((e) => !!e), r = [...new Set(n.flatMap((e) => e.label ? [e.label] : []))].join(", "), i = n.some((e) => e.outline), a = n.some((e) => e.opacity !== void 0 && e.opacity < 1);
+	return [r || "–", i ? "highlighted" : a ? "de-emphasised" : "–"];
+}
+function r(e, t) {
+	let n = [e.text("category"), ...e.seriesList.map((t, n) => e.seriesLabel(n))];
+	return e.isStacked && n.push(e.text("total")), t && n.push("Class", "Emphasis"), n;
+}
+function i(e, r) {
+	let i = e.isStacked, a = e.rows.map((a, o) => ({
+		name: e.categoryText(o),
+		cells: i ? [...a.values, t(a)] : a.values,
+		extra: r ? n(e, o) : []
+	})), o = e.tableSort;
+	return o && a.sort((e, t) => o.sign * (o.column ? (e.cells[o.column - 1] ?? 0) - (t.cells[o.column - 1] ?? 0) : e.name.localeCompare(t.name))), a;
+}
+function a(t, n) {
+	let r = t.tableSort;
+	return n.map((n, i) => e`<th
+        scope="col"
+        aria-sort=${r?.column === i ? r.sign === 1 ? "ascending" : "descending" : "none"}
+      >
+        <button type="button" @click=${() => t.sortBy(i)}>${n}</button>
+      </th>`);
+}
+function o(t, n) {
+	return t.perf.paged(n).map((n) => e`<tr>
+        <th scope="row">${n.name}</th>
+        ${n.cells.map((n) => e`<td>${n === null ? "–" : t.format(n)}</td>`)}
+        ${n.extra.map((t) => e`<td>${t}</td>`)}
+      </tr>`);
+}
+function s(t) {
+	let n = !!(t.dataTableView && t.encoding), s = r(t, n), c = i(t, n);
+	return e`<table part="data-table">
       <caption>
-        ${n.label}
+        ${t.label}
       </caption>
       <thead>
         <tr>
-          ${i.map((t, r) => e`<th
-                scope="col"
-                aria-sort=${c?.column === r ? c.sign === 1 ? "ascending" : "descending" : "none"}
-              >
-                <button type="button" @click=${() => n.sortBy(r)}>
-                  ${t}
-                </button>
-              </th>`)}
+          ${a(t, s)}
         </tr>
       </thead>
       <tbody>
-        ${n.perf.paged(s).map((t) => e`<tr>
-              <th scope="row">${t.name}</th>
-              ${t.cells.map((t) => e`<td>${t === null ? "–" : n.format(t)}</td>`)}
-              ${t.extra.map((t) => e`<td>${t}</td>`)}
-            </tr>`)}
+        ${o(t, c)}
       </tbody>
     </table>
-    ${n.perf.pager(s.length)}`;
+    ${t.perf.pager(c.length)}`;
 }
-export { n as render };
+export { s as render };

@@ -25,39 +25,49 @@ var n = [
 	"font-weight",
 	"filter"
 ], r = "http://www.w3.org/2000/svg";
-function i(e, t = {}) {
-	let i = e.cloneNode(!0), a = [...e.querySelectorAll("*")];
-	i.querySelectorAll("*").forEach((e, t) => {
-		let r = getComputedStyle(a[t]), i = n.map((e) => [e, r.getPropertyValue(e)]).filter(([, e]) => e).map(([e, t]) => `${e}:${t}`).join(";");
-		e.setAttribute("style", i);
+function i(e, t) {
+	let r = [...e.querySelectorAll("*")];
+	t.querySelectorAll("*").forEach((e, t) => {
+		let i = getComputedStyle(r[t]), a = n.map((e) => [e, i.getPropertyValue(e)]).filter(([, e]) => e).map(([e, t]) => `${e}:${t}`).join(";");
+		e.setAttribute("style", a);
 		for (let t of [
 			"tabindex",
 			"part",
 			"class"
 		]) e.removeAttribute(t);
-	}), t.includeAnnotations === !1 && i.querySelectorAll("[data-annotation]").forEach((e) => e.remove());
-	let o = Number(e.getAttribute("width")), s = Number(e.getAttribute("height")), c = (e, t) => {
-		let n = i.ownerDocument.createElementNS(r, e);
-		for (let [e, r] of Object.entries(t)) n.setAttribute(e, r);
-		return n;
-	}, l = (t, n) => {
-		let r = c("text", {
+	});
+}
+function a(e, t, n) {
+	let i = e.createElementNS(r, t);
+	for (let [e, t] of Object.entries(n)) i.setAttribute(e, t);
+	return i;
+}
+function o(e, t, n) {
+	let r = (e, n) => a(t.ownerDocument, e, n), i = (n, i) => {
+		let a = r("text", {
 			x: "8",
-			y: String(n),
+			y: String(i),
 			style: `font:600 14px sans-serif;fill:${getComputedStyle(e).color}`
 		});
-		r.textContent = t, i.append(r);
-	}, u = t.title ? 24 : 0;
-	if (t.title) {
-		let e = c("g", { transform: `translate(0,${u})` });
-		e.append(...i.childNodes), i.append(e), l(t.title, 18);
+		a.textContent = n, t.append(a);
+	}, o = n.title ? 24 : 0;
+	if (n.title) {
+		let e = r("g", { transform: `translate(0,${o})` });
+		e.append(...t.childNodes), t.append(e), i(n.title, 18);
 	}
-	s += u + (t.caption ? 24 : 0), t.caption && l(t.caption, s - 8), t.background && t.background !== "transparent" && i.prepend(c("rect", {
+	let s = Number(e.getAttribute("height")) + o + (n.caption ? 24 : 0);
+	return n.caption && i(n.caption, s - 8), n.background && n.background !== "transparent" && t.prepend(r("rect", {
 		width: "100%",
 		height: "100%",
-		fill: t.background
-	})), i.setAttribute("role", t.svg?.role ?? "img");
-	let d = i.querySelector("desc");
-	return d && t.accessibility?.description && (d.textContent = t.accessibility.description), i.setAttribute("xmlns", r), i.setAttribute("height", String(s)), i.setAttribute("viewBox", `0 0 ${o} ${s}`), i.removeAttribute("style"), i.removeAttribute("class"), new XMLSerializer().serializeToString(i);
+		fill: n.background
+	})), s;
 }
-export { t as n, i as r, e as t };
+function s(e, t = {}) {
+	let n = e.cloneNode(!0);
+	i(e, n), t.includeAnnotations === !1 && n.querySelectorAll("[data-annotation]").forEach((e) => e.remove());
+	let a = Number(e.getAttribute("width")), s = o(e, n, t);
+	n.setAttribute("role", t.svg?.role ?? "img");
+	let c = n.querySelector("desc");
+	return c && t.accessibility?.description && (c.textContent = t.accessibility.description), n.setAttribute("xmlns", r), n.setAttribute("height", String(s)), n.setAttribute("viewBox", `0 0 ${a} ${s}`), n.removeAttribute("style"), n.removeAttribute("class"), new XMLSerializer().serializeToString(n);
+}
+export { e as n, t as r, s as t };

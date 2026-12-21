@@ -1,7 +1,7 @@
+import { t as e } from "./warui-bar-chart-layout-shape.mjs";
+import { s as t, t as n } from "./warui-lit-html.mjs";
 import "./warui-lit.mjs";
-import { s as e, t } from "./warui-lit-html.mjs";
-import { r as n } from "./warui-bar-chart-layout.mjs";
-// packages/components/dist/components/bar-chart/bar-chart-combo.js
+// packages/components/dist/components/bar-chart/bar-chart-combo-math.js
 function r(e, t, n) {
 	let r = Math.sin(e * 997 + t * 131 + n * 17) * 43758.5453;
 	return r - Math.floor(r) - .5;
@@ -22,7 +22,77 @@ function a([e, t], n) {
 	let r = Math.max(-e / n, t / (1 - n));
 	return [-n * r, (1 - n) * r];
 }
-var o = class {
+// packages/components/dist/components/bar-chart/bar-chart-combo-render.js
+function o(e, t, n) {
+	let { rows: r, totals: o, horizontal: s, plot: c, scale: l } = n, u = e.all(t, r, o, "secondary"), d = i(Math.min(0, ...u), Math.max(0, ...u));
+	if (d = [t.secondary?.min ?? d[0], t.secondary?.max ?? d[1]], t.secondary?.alignZero) {
+		let e = l(0);
+		d = a(d, s ? (e - c.x) / (c.width || 1) : (c.y + c.height - e) / (c.height || 1));
+	}
+	return {
+		domain: d,
+		secondary: (e) => {
+			let t = (e - d[0]) / (d[1] - d[0] || 1);
+			return s ? c.x + t * c.width : c.y + c.height - t * c.height;
+		}
+	};
+}
+function s(e, r) {
+	let i = e.map((t, n) => t ? `${n && e[n - 1] ? "L" : "M"}${t.join(",")}` : "").join("");
+	return t`<path class="overlay-line" part="overlay" d=${i} style="stroke:${r}"></path>
+    ${e.map((e) => e ? t`<circle class="overlay-point" part="overlay" cx=${e[0]} cy=${e[1]} r="3" style="fill:${r}"></circle>` : n)}`;
+}
+function c(e, n, r, i) {
+	let a = n.map((e, t) => t).filter((e) => n[e]);
+	return t`<path class="overlay-area" part="overlay"
+    d="M${a.map((e) => n[e].join(",")).join("L")}L${r.join("L")}Z"
+    style="fill:${i};stroke:${i};fill-opacity:${e.fillOpacity ?? .3}"></path>`;
+}
+function l(e, [n, r], i, a, o) {
+	if (e.type === "marker") {
+		let s = i * (e.widthRatio ?? .8) / 2;
+		return t`<line class="overlay-marker" part="overlay"
+      x1=${a ? n : n - s} x2=${a ? n : n + s}
+      y1=${a ? r - s : r} y2=${a ? r + s : r}
+      style="stroke:${o}"></line>`;
+	}
+	let s = e.size ?? 4;
+	return e.shape === "square" || e.shape === "diamond" ? t`<rect class="overlay-point" part="overlay" x=${n - s} y=${r - s}
+        width=${s * 2} height=${s * 2} style="fill:${o}"
+        transform=${e.shape === "diamond" ? `rotate(45 ${n} ${r})` : ""}></rect>` : t`<circle class="overlay-point" part="overlay" cx=${n} cy=${r} r=${s} style="fill:${o}"></circle>`;
+}
+function u(e, t, i, a, o) {
+	let { rows: u, totals: d, horizontal: f, band: p, bandStart: m, scale: h } = i;
+	if (i.percent && o.source === "stackTotal") return n;
+	let g = o.axis === "secondary" ? a : h, _ = e.color(t, o), v = (e) => m(e) + p / 2, y = (e, t) => f ? [t, e] : [e, t], b = (t, n) => {
+		let [r] = e.values(o, u[t], d[t], n);
+		return r === void 0 ? void 0 : y(v(t), g(r));
+	};
+	if (o.type === "line" || o.type === "area") {
+		let e = u.map((e, t) => b(t));
+		return o.type === "line" ? s(e, _) : c(o, e, e.map((e, t) => t).filter((t) => e[t]).map((e) => (o.lowKey && b(e, o.lowKey)) ?? y(v(e), g(0))).reverse(), _);
+	}
+	return u.map((t, n) => e.values(o, t, d[n]).map((e, t) => {
+		let i = r(o.seed ?? 1, n, t) * Math.min(1, o.jitter ?? 0) * p;
+		return l(o, y(v(n) + i, g(e)), p, f, _);
+	}));
+}
+function d(e, r, a, o, s) {
+	let { horizontal: c, plot: l } = a, u = r.secondary, d = r.series.find((e) => e.label === u?.colorOf), f = d ? `fill:${e.color(r, d)}` : "", [p, m] = i(o[0], o[1]), h = (m - p) / 4, g = Array.from({ length: 13 }, (e, t) => (Math.ceil(o[0] / h - 1e-9) + t) * h).filter((e) => e <= o[1] + 1e-9);
+	return t`<g class="secondary-axis">${g.map((e) => {
+		let n = u?.format?.(e) ?? a.format(e);
+		return c ? t`<text class="value-tick" part="tick" x=${s(e)} y=${l.y - 4}
+          text-anchor="middle" style=${f}>${n}</text>` : t`<text class="value-tick" part="tick" x=${l.x + l.width + 6} y=${s(e)}
+          dominant-baseline="middle" style=${f}>${n}</text>`;
+	})}${u?.title && !c ? t`<text class="axis-title" text-anchor="end" x=${l.x + l.width + 40} y=${l.y - 8}>${u.title}</text>` : n}</g>`;
+}
+function f(e, r, i, a) {
+	let { domain: s, secondary: c } = o(e, r, i), l = e.visible(r).filter((e) => (e.layer ?? "above") === a).sort((e, t) => (e.zIndex ?? 0) - (t.zIndex ?? 0));
+	return t`<g class="overlays" aria-hidden="true">${l.map((t) => u(e, r, i, c, t))}</g>
+    ${a === "above" && e.hasSecondary(r) ? d(e, r, i, s, c) : n}`;
+}
+// packages/components/dist/components/bar-chart/bar-chart-combo.js
+var p = class {
 	hidden = /* @__PURE__ */ new Set();
 	visible(e) {
 		return e.series.filter((e) => !this.hidden.has(e.label));
@@ -30,9 +100,9 @@ var o = class {
 	toggle(e) {
 		this.hidden.delete(e) || this.hidden.add(e);
 	}
-	values(e, t, r, i = e.key) {
-		if (e.source === "stackTotal") return [r];
-		let a = n(t.datum, i ?? "");
+	values(t, n, r, i = t.key) {
+		if (t.source === "stackTotal") return [r];
+		let a = e(n.datum, i ?? "");
 		return (Array.isArray(a) ? a : [a]).filter((e) => e != null && e !== "").map(Number).filter(Number.isFinite);
 	}
 	all(e, t, n, r) {
@@ -70,55 +140,11 @@ var o = class {
 		][e.series.indexOf(t) % 4];
 		return t.color ?? `var(--war-color-${n})`;
 	}
-	render(n, o, s) {
-		let { rows: c, totals: l, horizontal: u, plot: d, band: f, bandStart: p, scale: m } = o, h = this.all(n, c, l, "secondary"), g = i(Math.min(0, ...h), Math.max(0, ...h));
-		if (g = [n.secondary?.min ?? g[0], n.secondary?.max ?? g[1]], n.secondary?.alignZero) {
-			let e = m(0);
-			g = a(g, u ? (e - d.x) / (d.width || 1) : (d.y + d.height - e) / (d.height || 1));
-		}
-		let _ = (e) => {
-			let t = (e - g[0]) / (g[1] - g[0] || 1);
-			return u ? d.x + t * d.width : d.y + d.height - t * d.height;
-		}, v = (e, t) => u ? [t, e] : [e, t], y = (i) => {
-			if (o.percent && i.source === "stackTotal") return t;
-			let a = i.axis === "secondary" ? _ : m, s = this.color(n, i), d = (e) => p(e) + f / 2, h = (e, t) => {
-				let [n] = this.values(i, c[e], l[e], t);
-				return n === void 0 ? void 0 : v(d(e), a(n));
-			};
-			if (i.type === "line" || i.type === "area") {
-				let n = c.map((e, t) => h(t)), r = n.map((e, t) => e ? `${t && n[t - 1] ? "L" : "M"}${e.join(",")}` : "").join("");
-				if (i.type === "line") return e`<path class="overlay-line" part="overlay" d=${r} style="stroke:${s}"></path>
-            ${n.map((n) => n ? e`<circle class="overlay-point" part="overlay" cx=${n[0]} cy=${n[1]} r="3" style="fill:${s}"></circle>` : t)}`;
-				let o = c.map((e, t) => t).filter((e) => n[e]), l = o.map((e) => (i.lowKey && h(e, i.lowKey)) ?? v(d(e), a(0))).reverse();
-				return e`<path class="overlay-area" part="overlay"
-          d="M${o.map((e) => n[e].join(",")).join("L")}L${l.join("L")}Z"
-          style="fill:${s};stroke:${s};fill-opacity:${i.fillOpacity ?? .3}"></path>`;
-			}
-			return c.map((t, n) => this.values(i, t, l[n]).map((t, o) => {
-				let c = r(i.seed ?? 1, n, o) * Math.min(1, i.jitter ?? 0) * f, [l, p] = v(d(n) + c, a(t));
-				if (i.type === "marker") {
-					let t = f * (i.widthRatio ?? .8) / 2;
-					return e`<line class="overlay-marker" part="overlay"
-              x1=${u ? l : l - t} x2=${u ? l : l + t}
-              y1=${u ? p - t : p} y2=${u ? p + t : p}
-              style="stroke:${s}"></line>`;
-				}
-				let m = i.size ?? 4;
-				return i.shape === "square" || i.shape === "diamond" ? e`<rect class="overlay-point" part="overlay" x=${l - m} y=${p - m}
-                width=${m * 2} height=${m * 2} style="fill:${s}"
-                transform=${i.shape === "diamond" ? `rotate(45 ${l} ${p})` : ""}></rect>` : e`<circle class="overlay-point" part="overlay" cx=${l} cy=${p} r=${m} style="fill:${s}"></circle>`;
-			}));
-		}, b = this.visible(n).filter((e) => (e.layer ?? "above") === s).sort((e, t) => (e.zIndex ?? 0) - (t.zIndex ?? 0)), x = n.secondary, S = n.series.find((e) => e.label === x?.colorOf), C = S ? `fill:${this.color(n, S)}` : "", [w, T] = i(g[0], g[1]), E = (T - w) / 4, D = Array.from({ length: 13 }, (e, t) => (Math.ceil(g[0] / E - 1e-9) + t) * E).filter((e) => e <= g[1] + 1e-9);
-		return e`<g class="overlays" aria-hidden="true">${b.map(y)}</g>
-      ${s === "above" && this.hasSecondary(n) ? e`<g class="secondary-axis">${D.map((t) => {
-			let n = x?.format?.(t) ?? o.format(t);
-			return u ? e`<text class="value-tick" part="tick" x=${_(t)} y=${d.y - 4}
-                    text-anchor="middle" style=${C}>${n}</text>` : e`<text class="value-tick" part="tick" x=${d.x + d.width + 6} y=${_(t)}
-                    dominant-baseline="middle" style=${C}>${n}</text>`;
-		})}${x?.title && !u ? e`<text class="axis-title" text-anchor="end" x=${d.x + d.width + 40} y=${d.y - 8}>${x.title}</text>` : t}</g>` : t}`;
+	render(e, t, n) {
+		return f(this, e, t, n);
 	}
 	summary(e, t, n, r) {
 		return this.visible(e).map((e) => `${e.label}: ${t.map((t, i) => `${t.category} ${this.values(e, t, n[i]).map(r).join(" ")}`).join(", ")}`).join(". ");
 	}
 };
-export { o as ComboController };
+export { p as ComboController };

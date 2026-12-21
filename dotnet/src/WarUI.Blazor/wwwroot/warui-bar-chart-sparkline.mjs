@@ -1,23 +1,30 @@
 import "./warui-lit.mjs";
 import { s as e, t } from "./warui-lit-html.mjs";
 // packages/components/dist/components/bar-chart/bar-chart-sparkline.js
-function n(n, r, i, a, o) {
-	let s = n.filter((e) => e !== null), c = r.mode === "winloss", [l, u] = c ? [-1, 1] : r.domain ?? [Math.min(0, ...s), Math.max(0, ...s)], d = (e) => a - (e - l) / (u - l || 1) * a, f = i / Math.max(1, n.length), p = r.gap ?? 1, m = d(Math.max(l, Math.min(u, 0))), h = Math.min(...s), g = Math.max(...s), _ = r.highlight ?? {}, v = (e, t) => _.max && e === g ? "max" : _.min && e === h ? "min" : _.last && t === n.length - 1 ? "last" : _.first && t === 0 ? "first" : e < 0 ? "negative" : e === 0 && c ? "draw" : "", y = c ? `${s.filter((e) => e > 0).length} wins, ${s.filter((e) => e < 0).length} losses, ${s.filter((e) => e === 0).length} draws` : `${s.length} values, from ${h} to ${g}, last ${s.at(-1)}`;
-	return e`<svg class="sparkline" part="svg" role="img" width=${i} height=${a}
-    aria-label="${o}: ${y}">
-    ${r.band ? e`<rect class="spark-band" x="0" width=${i} y=${d(r.band[1])}
-            height=${d(r.band[0]) - d(r.band[1])}></rect>` : t}
-    ${n.map((n, i) => {
+function n(e, t, n) {
+	let r = t.highlight ?? {}, i = t.mode === "winloss", a = Math.min(...n), o = Math.max(...n);
+	return (t, n) => r.max && t === o ? "max" : r.min && t === a ? "min" : r.last && n === e.length - 1 ? "last" : r.first && n === 0 ? "first" : t < 0 ? "negative" : t === 0 && i ? "draw" : "";
+}
+function r(e, t) {
+	return t ? `${e.filter((e) => e > 0).length} wins, ${e.filter((e) => e < 0).length} losses, ${e.filter((e) => e === 0).length} draws` : `${e.length} values, from ${Math.min(...e)} to ${Math.max(...e)}, last ${e.at(-1)}`;
+}
+function i(i, a, o, s, c) {
+	let l = i.filter((e) => e !== null), u = a.mode === "winloss", [d, f] = u ? [-1, 1] : a.domain ?? [Math.min(0, ...l), Math.max(0, ...l)], p = (e) => s - (e - d) / (f - d || 1) * s, m = o / Math.max(1, i.length), h = a.gap ?? 1, g = p(Math.max(d, Math.min(f, 0))), _ = n(i, a, l), v = r(l, u);
+	return e`<svg class="sparkline" part="svg" role="img" width=${o} height=${s}
+    aria-label="${c}: ${v}">
+    ${a.band ? e`<rect class="spark-band" x="0" width=${o} y=${p(a.band[1])}
+            height=${p(a.band[0]) - p(a.band[1])}></rect>` : t}
+    ${i.map((n, r) => {
 		if (n === null) return t;
-		let a = c ? Math.sign(n) : n, o = a === 0;
-		if (o && r.zero === "gap") return t;
-		let s = d(Math.max(l, Math.min(u, a))), h = v(n, i);
-		return e`<rect class="bar spark ${h}" part="bar" x=${i * f + p / 2}
-        width=${Math.max(1, f - p)}
-        y=${o ? m - 1 : Math.min(m, s)}
-        height=${o ? 2 : Math.max(1, Math.abs(m - s))}
-        style=${n < 0 && r.negativeColor ? `fill:${r.negativeColor}` : ""}></rect>`;
+		let i = u ? Math.sign(n) : n, o = i === 0;
+		if (o && a.zero === "gap") return t;
+		let s = p(Math.max(d, Math.min(f, i))), c = _(n, r);
+		return e`<rect class="bar spark ${c}" part="bar" x=${r * m + h / 2}
+        width=${Math.max(1, m - h)}
+        y=${o ? g - 1 : Math.min(g, s)}
+        height=${o ? 2 : Math.max(1, Math.abs(g - s))}
+        style=${n < 0 && a.negativeColor ? `fill:${a.negativeColor}` : ""}></rect>`;
 	})}
   </svg>`;
 }
-export { n as renderSparkline };
+export { i as renderSparkline };

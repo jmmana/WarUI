@@ -1,7 +1,7 @@
 import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
 import { r as n } from "./warui-bar-chart-i18n.mjs";
-// packages/components/dist/components/bar-chart/bar-chart-toolbar.js
+// packages/components/dist/components/bar-chart/bar-chart-toolbar-words.js
 var r = [
 	"zoomIn",
 	"zoomOut",
@@ -65,7 +65,335 @@ var r = [
 	orientation: "o",
 	dataTable: "t",
 	fullscreen: "f"
-}, c = class {
+};
+// packages/components/dist/components/bar-chart/bar-chart-toolbar-render.js
+function c(e, t, n) {
+	if (!t.overflow) return {
+		items: e,
+		more: []
+	};
+	let r = typeof t.overflow == "object" ? t.overflow.alwaysShow ?? [] : [], i = e.filter((e) => e !== "separator"), a = Math.floor(n / (t.showLabels ? 130 : 36));
+	if (i.length <= a) return {
+		items: e,
+		more: []
+	};
+	let o = i.map((e, t) => ({
+		item: e,
+		rank: e.priority ?? -t
+	})).filter(({ item: e }) => !r.includes(e.id)).sort((e, t) => e.rank - t.rank).slice(0, i.length - Math.max(0, a - 1)).map(({ item: e }) => e);
+	return {
+		items: e.filter((e) => e === "separator" || !o.includes(e)),
+		more: i.filter((e) => o.includes(e))
+	};
+}
+function l(t, n, r) {
+	return e`<button
+    type="button"
+    part="tool"
+    class="tool"
+    data-tool="more"
+    aria-haspopup="menu"
+    aria-label=${t.word("more")}
+    tabindex=${r === t.focus ? 0 : -1}
+    @click=${(e) => {
+		let r = e.currentTarget;
+		t.open({
+			x: r.offsetLeft,
+			y: r.offsetTop + r.offsetHeight,
+			title: t.word("more"),
+			target: { type: "background" },
+			items: n.map((e) => ({
+				id: e.id,
+				label: t.label(e),
+				disabled: t.disabled(e),
+				action: () => void t.run(e.id, "toolbar")
+			})),
+			from: "tool"
+		}, r);
+	}}
+  >
+    <span aria-hidden="true">${i.more}</span>
+  </button>`;
+}
+function u(r, i) {
+	let a = r.options;
+	if (!r.host.toolbar || a.visible === !1) return t;
+	let o = r.items();
+	if (!o.some((e) => e !== "separator")) return t;
+	let { items: s, more: u } = c(o, a, i), d = n(a.position, r.host.inlineReversed === !0) ?? "top", f = 0;
+	return e`<div
+    part="toolbar"
+    role="toolbar"
+    aria-label=${r.word("toolbar")}
+    aria-orientation=${d === "left" || d === "right" ? "vertical" : "horizontal"}
+    class="war-toolbar ${d} ${a.align ?? "end"} ${a.variant ?? "outlined"} ${a.overlay ? "overlay" : ""}"
+    style="--war-tip-delay:${a.tooltip?.delay ?? 400}ms"
+    @keydown=${(e) => r.rove(e)}
+  >
+    <slot name="toolbar-start"></slot>
+    ${s.map((t) => t === "separator" ? e`<span class="separator" role="separator"></span>` : t.type === "custom" ? e`<span class="custom">${t.render?.()}</span>` : r.button(t, f++))}
+    ${u.length ? l(r, u, f) : t}
+    <slot name="toolbar-end"></slot>
+  </div>`;
+}
+function d(n, r, a) {
+	let o = n.options, s = n.label(r), c = o.tooltip?.enabled !== !1;
+	return e`<button
+    type="button"
+    part="tool"
+    class="tool"
+    data-tool=${r.id}
+    tabindex=${a === n.focus ? 0 : -1}
+    aria-label=${s}
+    aria-pressed=${n.pressed(r.id) ?? t}
+    data-tip=${c ? s : t}
+    ?disabled=${n.disabled(r)}
+    @focus=${() => n.focus = a}
+    @click=${(e) => n.click(r, e)}
+  >
+    <span aria-hidden="true"
+      >${o.iconRenderer?.(r.id) ?? o.icons?.[r.id] ?? i[r.id] ?? "•"}</span
+    >
+    ${o.showLabels ? e`<span>${s}</span>` : t}
+    ${r.badge === void 0 ? t : e`<span class="badge">${r.badge}</span>`}
+  </button>`;
+}
+function f(e, t) {
+	let n = {
+		ArrowRight: 1,
+		ArrowDown: 1,
+		ArrowLeft: -1,
+		ArrowUp: -1
+	}[t.key];
+	if (!n && t.key !== "Home" && t.key !== "End") return;
+	let r = [...t.currentTarget.querySelectorAll("button:not([disabled]), select, input")], i = r.indexOf(t.target), a = t.key === "Home" ? 0 : t.key === "End" ? r.length - 1 : (i + n + r.length) % r.length;
+	t.preventDefault(), t.stopPropagation(), r[a]?.focus();
+}
+function p(e, t, n) {
+	if (t.run) return t.run();
+	if (t.id === "export" && e.formats.length > 1) {
+		let t = n.currentTarget;
+		e.open({
+			x: t.offsetLeft,
+			y: t.offsetTop + t.offsetHeight,
+			title: e.word("export"),
+			target: { type: "background" },
+			items: e.formats.map((t) => ({
+				id: t,
+				label: t.toUpperCase(),
+				action: () => void e.run("export", "toolbar", t)
+			})),
+			from: "tool"
+		}, t);
+	} else e.run(t.id, "toolbar");
+}
+// packages/components/dist/components/bar-chart/bar-chart-toolbar-menu.js
+function m(e, t) {
+	let n = (t, n) => ({
+		id: t,
+		label: n,
+		disabled: e.disabled({
+			id: t,
+			...e.host.toolState[t]
+		}),
+		action: () => void e.run(t, "contextMenu")
+	});
+	return [
+		n("reset", e.word("reset")),
+		n("orientation", e.label({ id: "orientation" })),
+		{
+			...n("dataTable", e.word("dataTable")),
+			checked: e.host.showDataTable
+		},
+		{
+			id: "export",
+			label: e.word("export"),
+			disabled: e.host.toolState.export?.disabled,
+			children: e.formats.map((t) => ({
+				id: t,
+				label: t.toUpperCase(),
+				action: () => void e.run("export", "contextMenu", t)
+			}))
+		},
+		...t.type === "bar" ? [{
+			id: "copy-value",
+			label: `Copy ${t.value}`,
+			action: () => void navigator.clipboard?.writeText(String(t.value))
+		}] : []
+	];
+}
+function h(e, t, n) {
+	e.menu = t, e.opener = n, e.host.requestUpdate(), document.addEventListener("pointerdown", e.outside, !0), e.host.emit("context-menu-open", { target: t.target }), e.host.updateComplete.then(() => e.host.renderRoot.querySelector(".war-menu [role^=menuitem]")?.focus());
+}
+function g(e, t = !0) {
+	(e.menu || e.help) && (e.menu = void 0, e.help = !1, document.removeEventListener("pointerdown", e.outside, !0), e.host.requestUpdate(), e.host.emit("context-menu-close", {}), t && e.opener?.focus());
+}
+function _(e, t) {
+	for (let n of t) {
+		let t = n;
+		if (t === e.host) break;
+		let r = t.getAttribute?.("part") ?? "";
+		if (r.split(" ").includes("bar")) return e.host.describeBar(t.getAttribute("data-id") ?? "") ?? { type: "background" };
+		if (r === "tick") return { type: "axis" };
+		if (r.includes("legend")) return { type: "legend" };
+	}
+	return { type: "background" };
+}
+function v(e, t, n, r) {
+	let i = e.host.contextMenu;
+	if (!i || i !== !0 && i.enabled === !1) return !1;
+	let a = e.targetOf(r), o = i === !0 ? void 0 : i.items, s = typeof o == "function" ? o(a) : o ?? e.defaultItems(a), c = e.host.getBoundingClientRect();
+	return e.open({
+		x: t - c.left,
+		y: n - c.top,
+		items: s,
+		target: a,
+		title: a.type === "bar" ? `${a.category} · ${a.series} · ${a.value}` : "",
+		from: "context"
+	}, r[0]), !0;
+}
+function y(e, t) {
+	let n = t.target, r = [...n.closest("[role=menu]").querySelectorAll(":scope > [role^=menuitem]")], i = r.indexOf(n);
+	if (t.key === "ArrowDown") r[(i + 1) % r.length]?.focus();
+	else if (t.key === "ArrowUp") r[(i - 1 + r.length) % r.length]?.focus();
+	else if (t.key === "ArrowRight" && n.ariaHasPopup) n.click();
+	else if (t.key === "Escape" || t.key === "ArrowLeft") e.close();
+	else return;
+	t.preventDefault(), t.stopPropagation();
+}
+function b(e, t) {
+	let n = e.menu;
+	t.children ? (n.open = t.id, e.host.requestUpdate(), e.host.updateComplete.then(() => e.host.renderRoot.querySelector(".submenu [role^=menuitem]")?.focus())) : (e.close(), t.action?.(n.target), e.host.emit("context-menu-action", {
+		id: t.id,
+		target: n.target
+	}));
+}
+function x(n, r) {
+	return e`${r.map((r) => e`<button
+          type="button"
+          role=${r.checked === void 0 ? "menuitem" : "menuitemcheckbox"}
+          tabindex="-1"
+          data-item=${r.id}
+          aria-checked=${r.checked ?? t}
+          aria-haspopup=${r.children ? "true" : t}
+          aria-expanded=${r.children ? n.menu?.open === r.id : t}
+          ?disabled=${r.disabled}
+          @pointerenter=${() => {
+		r.children && n.menu && (n.menu.open = r.id, n.host.requestUpdate());
+	}}
+          @click=${() => b(n, r)}
+        >
+          <span aria-hidden="true"
+            >${r.checked ? "✓" : r.icon ?? ""}</span
+          >
+          <span>${r.label}</span>
+          <kbd>${r.shortcut ?? (r.children ? "▸" : "")}</kbd>
+        </button>
+        ${r.children && n.menu?.open === r.id ? e`<div class="submenu" role="menu" aria-label=${r.label}>
+                ${n.list(r.children)}
+              </div>` : t}`)}`;
+}
+function S(n) {
+	let r = n.menu, i = n.options.shortcuts;
+	return e`${r ? e`<div
+          part="context-menu"
+          class="war-menu"
+          role="menu"
+          aria-label=${r.title || n.word("menu")}
+          style="left:${r.x}px;top:${r.y}px"
+          @keydown=${(e) => n.menuKey(e)}
+        >
+          ${r.title ? e`<strong>${r.title}</strong>` : t}
+          ${n.list(r.items)}
+        </div>` : t}
+  ${n.help && i ? e`<dl class="war-menu help" aria-label=${n.word("shortcuts")}>
+          ${Object.entries({
+		...s,
+		...i === !0 ? {} : i.map
+	}).map(([t, r]) => e`<dt><kbd>${r}</kbd></dt>
+                <dd>${n.label({ id: t })}</dd>`)}
+        </dl>` : t}`;
+}
+// packages/components/dist/components/bar-chart/bar-chart-toolbar-actions.js
+async function C(e, t, n = "api", r) {
+	if (e.host.toolState[t]?.disabled) return !1;
+	let i = [], a = {
+		id: t,
+		source: n,
+		options: {
+			...e.options.export,
+			format: r
+		},
+		waitUntil: (e) => i.push(e)
+	};
+	if (!e.host.emit("before-toolbar-action", a, { cancelable: !0 }) || (await Promise.all(i)).includes(!1)) return !1;
+	let o = e.host, s = e.options.zoom?.step ?? .8;
+	return t === "zoomIn" ? o.zoomBy(s) : t === "zoomOut" ? o.zoomBy(1 / s) : t === "zoomSelect" || t === "pan" ? o.setInteractionMode(o.interactionMode === t ? void 0 : t) : t === "reset" ? o.resetView(e.options.reset?.scope) : t === "orientation" ? o.setOrientation(o.plotDirection === "vertical" ? "horizontal" : "vertical") : t === "dataTable" ? o.toggleDataTable() : t === "fullscreen" ? await o.toggleFullscreen() : t === "export" && await e.exportAs(a.options.format ?? e.formats[0], a.options), o.emit("toolbar-action", {
+		id: t,
+		source: n
+	}), !0;
+}
+async function w(e, t, n) {
+	let r = e.host.exportOptions, { fileName: i, scale: a, background: o, dataScope: s, csvDelimiter: c } = n;
+	e.host.exportOptions = Object.fromEntries(Object.entries({
+		...r,
+		fileName: i ?? r?.fileName,
+		scale: a ?? r?.scale,
+		background: o ?? r?.background,
+		scope: s ?? r?.scope,
+		delimiter: c ?? r?.delimiter,
+		valueFormatter: n.valueFormatter ?? r?.valueFormatter
+	}).filter(([, e]) => e !== void 0));
+	try {
+		await e.host.exportChart(t);
+	} finally {
+		e.host.exportOptions = r;
+	}
+}
+function T(e) {
+	return Object.fromEntries([
+		...r,
+		"zoomSelect",
+		"pan",
+		"fullscreen"
+	].filter((e) => e !== "separator").map((t) => {
+		let n = {
+			id: t,
+			...e.host.toolState[t]
+		};
+		return [t, {
+			disabled: e.disabled(n),
+			pressed: e.pressed(t)
+		}];
+	}));
+}
+function E(e, t) {
+	if (t.disabled) return !0;
+	let { view: n, total: r, min: i } = e.host.zoomInfo, a = n.end - n.start;
+	return t.id === "zoomIn" ? a <= i : t.id === "zoomOut" || t.id === "pan" ? a >= r : t.id === "reset" && !e.host.viewChanged(e.options.reset?.scope);
+}
+function D(e, t) {
+	if (t === "zoomSelect" || t === "pan") return e.host.interactionMode === t;
+	if (t === "dataTable") return e.host.showDataTable;
+	if (t === "fullscreen") return e.fullscreen;
+}
+function O(e, t) {
+	if (t.label) return t.label;
+	let { id: n } = t;
+	return n === "orientation" ? e.word(e.host.plotDirection === "vertical" ? "orientationH" : "orientationV") : n === "dataTable" && e.host.showDataTable ? e.word("hideTable") : n === "fullscreen" && e.fullscreen ? e.word("exitFullscreen") : e.options.labels?.[n] ?? e.word(n) ?? n;
+}
+function k(e) {
+	return (e.options.items ?? r).map((t) => t === "separator" ? t : {
+		...typeof t == "string" ? { id: t } : t,
+		...e.host.toolState[typeof t == "string" ? t : t.id]
+	}).filter((e) => e === "separator" || !e.hidden);
+}
+function A(e, t) {
+	let n = (e.host.locale ?? "en").split("-")[0], r = e.host.messages?.[`export.${t}`];
+	return e.options.labels?.[t] ?? (typeof r == "string" ? r : void 0) ?? (o[n] ?? a)[t] ?? a[t];
+}
+// packages/components/dist/components/bar-chart/bar-chart-toolbar.js
+var j = class {
 	host;
 	menu;
 	press;
@@ -79,67 +407,28 @@ var r = [
 		return typeof this.host.toolbar == "object" ? this.host.toolbar : {};
 	}
 	word(e) {
-		let t = (this.host.locale ?? "en").split("-")[0], n = this.host.messages?.[`export.${e}`];
-		return this.options.labels?.[e] ?? (typeof n == "string" ? n : void 0) ?? (o[t] ?? a)[e] ?? a[e];
+		return A(this, e);
 	}
 	label(e) {
-		if (e.label) return e.label;
-		let { id: t } = e;
-		return t === "orientation" ? this.word(this.host.plotDirection === "vertical" ? "orientationH" : "orientationV") : t === "dataTable" && this.host.showDataTable ? this.word("hideTable") : t === "fullscreen" && this.fullscreen ? this.word("exitFullscreen") : this.options.labels?.[t] ?? this.word(t) ?? t;
+		return O(this, e);
 	}
 	get fullscreen() {
 		return document.fullscreenElement === this.host || this.host.hasAttribute("data-fullscreen");
 	}
 	items() {
-		return (this.options.items ?? r).map((e) => e === "separator" ? e : {
-			...typeof e == "string" ? { id: e } : e,
-			...this.host.toolState[typeof e == "string" ? e : e.id]
-		}).filter((e) => e === "separator" || !e.hidden);
+		return k(this);
 	}
 	disabled(e) {
-		if (e.disabled) return !0;
-		let { view: t, total: n, min: r } = this.host.zoomInfo, i = t.end - t.start;
-		return e.id === "zoomIn" ? i <= r : e.id === "zoomOut" || e.id === "pan" ? i >= n : e.id === "reset" && !this.host.viewChanged(this.options.reset?.scope);
+		return E(this, e);
 	}
 	pressed(e) {
-		if (e === "zoomSelect" || e === "pan") return this.host.interactionMode === e;
-		if (e === "dataTable") return this.host.showDataTable;
-		if (e === "fullscreen") return this.fullscreen;
+		return D(this, e);
 	}
 	state() {
-		return Object.fromEntries([
-			...r,
-			"zoomSelect",
-			"pan",
-			"fullscreen"
-		].filter((e) => e !== "separator").map((e) => {
-			let t = {
-				id: e,
-				...this.host.toolState[e]
-			};
-			return [e, {
-				disabled: this.disabled(t),
-				pressed: this.pressed(e)
-			}];
-		}));
+		return T(this);
 	}
 	async run(e, t = "api", n) {
-		if (this.host.toolState[e]?.disabled) return !1;
-		let r = [], i = {
-			id: e,
-			source: t,
-			options: {
-				...this.options.export,
-				format: n
-			},
-			waitUntil: (e) => r.push(e)
-		};
-		if (!this.host.emit("before-toolbar-action", i, { cancelable: !0 }) || (await Promise.all(r)).includes(!1)) return !1;
-		let a = this.host, o = this.options.zoom?.step ?? .8;
-		return e === "zoomIn" ? a.zoomBy(o) : e === "zoomOut" ? a.zoomBy(1 / o) : e === "zoomSelect" || e === "pan" ? a.setInteractionMode(a.interactionMode === e ? void 0 : e) : e === "reset" ? a.resetView(this.options.reset?.scope) : e === "orientation" ? a.setOrientation(a.plotDirection === "vertical" ? "horizontal" : "vertical") : e === "dataTable" ? a.toggleDataTable() : e === "fullscreen" ? await a.toggleFullscreen() : e === "export" && await this.exportAs(i.options.format ?? this.formats[0], i.options), a.emit("toolbar-action", {
-			id: e,
-			source: t
-		}), !0;
+		return C(this, e, t, n);
 	}
 	get formats() {
 		return this.options.export?.formats ?? [
@@ -150,197 +439,37 @@ var r = [
 		];
 	}
 	async exportAs(e, t) {
-		let n = this.host.exportOptions, { fileName: r, scale: i, background: a, dataScope: o, csvDelimiter: s } = t;
-		this.host.exportOptions = Object.fromEntries(Object.entries({
-			...n,
-			fileName: r ?? n?.fileName,
-			scale: i ?? n?.scale,
-			background: a ?? n?.background,
-			scope: o ?? n?.scope,
-			delimiter: s ?? n?.delimiter,
-			valueFormatter: t.valueFormatter ?? n?.valueFormatter
-		}).filter(([, e]) => e !== void 0));
-		try {
-			await this.host.exportChart(e);
-		} finally {
-			this.host.exportOptions = n;
-		}
+		return w(this, e, t);
 	}
 	click(e, t) {
-		if (e.run) return e.run();
-		if (e.id === "export" && this.formats.length > 1) {
-			let e = t.currentTarget;
-			this.open({
-				x: e.offsetLeft,
-				y: e.offsetTop + e.offsetHeight,
-				title: this.word("export"),
-				target: { type: "background" },
-				items: this.formats.map((e) => ({
-					id: e,
-					label: e.toUpperCase(),
-					action: () => void this.run("export", "toolbar", e)
-				})),
-				from: "tool"
-			}, e);
-		} else this.run(e.id, "toolbar");
+		return p(this, e, t);
 	}
-	button(n, r) {
-		let a = this.options, o = this.label(n), s = a.tooltip?.enabled !== !1;
-		return e`<button
-      type="button"
-      part="tool"
-      class="tool"
-      data-tool=${n.id}
-      tabindex=${r === this.focus ? 0 : -1}
-      aria-label=${o}
-      aria-pressed=${this.pressed(n.id) ?? t}
-      data-tip=${s ? o : t}
-      ?disabled=${this.disabled(n)}
-      @focus=${() => this.focus = r}
-      @click=${(e) => this.click(n, e)}
-    >
-      <span aria-hidden="true"
-        >${a.iconRenderer?.(n.id) ?? a.icons?.[n.id] ?? i[n.id] ?? "•"}</span
-      >
-      ${a.showLabels ? e`<span>${o}</span>` : t}
-      ${n.badge === void 0 ? t : e`<span class="badge">${n.badge}</span>`}
-    </button>`;
+	button(e, t) {
+		return d(this, e, t);
 	}
 	rove(e) {
-		let t = {
-			ArrowRight: 1,
-			ArrowDown: 1,
-			ArrowLeft: -1,
-			ArrowUp: -1
-		}[e.key];
-		if (!t && e.key !== "Home" && e.key !== "End") return;
-		let n = [...e.currentTarget.querySelectorAll("button:not([disabled]), select, input")], r = n.indexOf(e.target), i = e.key === "Home" ? 0 : e.key === "End" ? n.length - 1 : (r + t + n.length) % n.length;
-		e.preventDefault(), e.stopPropagation(), n[i]?.focus();
+		return f(this, e);
 	}
-	render(r) {
-		let a = this.options;
-		if (!this.host.toolbar || a.visible === !1) return t;
-		let o = this.items();
-		if (!o.some((e) => e !== "separator")) return t;
-		let s = [];
-		if (a.overflow) {
-			let e = typeof a.overflow == "object" ? a.overflow.alwaysShow ?? [] : [], t = o.filter((e) => e !== "separator"), n = Math.floor(r / (a.showLabels ? 130 : 36));
-			if (t.length > n) {
-				let r = t.map((e, t) => ({
-					item: e,
-					rank: e.priority ?? -t
-				})).filter(({ item: t }) => !e.includes(t.id)).sort((e, t) => e.rank - t.rank).slice(0, t.length - Math.max(0, n - 1)).map(({ item: e }) => e);
-				s = t.filter((e) => r.includes(e)), o = o.filter((e) => e === "separator" || !r.includes(e));
-			}
-		}
-		let c = n(a.position, this.host.inlineReversed === !0) ?? "top", l = 0;
-		return e`<div
-      part="toolbar"
-      role="toolbar"
-      aria-label=${this.word("toolbar")}
-      aria-orientation=${c === "left" || c === "right" ? "vertical" : "horizontal"}
-      class="war-toolbar ${c} ${a.align ?? "end"} ${a.variant ?? "outlined"} ${a.overlay ? "overlay" : ""}"
-      style="--war-tip-delay:${a.tooltip?.delay ?? 400}ms"
-      @keydown=${(e) => this.rove(e)}
-    >
-      <slot name="toolbar-start"></slot>
-      ${o.map((t) => t === "separator" ? e`<span class="separator" role="separator"></span>` : t.type === "custom" ? e`<span class="custom">${t.render?.()}</span>` : this.button(t, l++))}
-      ${s.length ? e`<button
-              type="button"
-              part="tool"
-              class="tool"
-              data-tool="more"
-              aria-haspopup="menu"
-              aria-label=${this.word("more")}
-              tabindex=${l === this.focus ? 0 : -1}
-              @click=${(e) => {
-			let t = e.currentTarget;
-			this.open({
-				x: t.offsetLeft,
-				y: t.offsetTop + t.offsetHeight,
-				title: this.word("more"),
-				target: { type: "background" },
-				items: s.map((e) => ({
-					id: e.id,
-					label: this.label(e),
-					disabled: this.disabled(e),
-					action: () => void this.run(e.id, "toolbar")
-				})),
-				from: "tool"
-			}, t);
-		}}
-            >
-              <span aria-hidden="true">${i.more}</span>
-            </button>` : t}
-      <slot name="toolbar-end"></slot>
-    </div>`;
+	render(e) {
+		return u(this, e);
 	}
 	defaultItems(e) {
-		let t = (e, t) => ({
-			id: e,
-			label: t,
-			disabled: this.disabled({
-				id: e,
-				...this.host.toolState[e]
-			}),
-			action: () => void this.run(e, "contextMenu")
-		});
-		return [
-			t("reset", this.word("reset")),
-			t("orientation", this.label({ id: "orientation" })),
-			{
-				...t("dataTable", this.word("dataTable")),
-				checked: this.host.showDataTable
-			},
-			{
-				id: "export",
-				label: this.word("export"),
-				disabled: this.host.toolState.export?.disabled,
-				children: this.formats.map((e) => ({
-					id: e,
-					label: e.toUpperCase(),
-					action: () => void this.run("export", "contextMenu", e)
-				}))
-			},
-			...e.type === "bar" ? [{
-				id: "copy-value",
-				label: `Copy ${e.value}`,
-				action: () => void navigator.clipboard?.writeText(String(e.value))
-			}] : []
-		];
+		return m(this, e);
 	}
 	open(e, t) {
-		this.menu = e, this.opener = t, this.host.requestUpdate(), document.addEventListener("pointerdown", this.outside, !0), this.host.emit("context-menu-open", { target: e.target }), this.host.updateComplete.then(() => this.host.renderRoot.querySelector(".war-menu [role^=menuitem]")?.focus());
+		return h(this, e, t);
 	}
 	outside = (e) => {
 		e.composedPath().some((e) => e.classList?.contains("war-menu")) || this.close(!1);
 	};
 	close(e = !0) {
-		(this.menu || this.help) && (this.menu = void 0, this.help = !1, document.removeEventListener("pointerdown", this.outside, !0), this.host.requestUpdate(), this.host.emit("context-menu-close", {}), e && this.opener?.focus());
+		return g(this, e);
 	}
 	targetOf(e) {
-		for (let t of e) {
-			let e = t;
-			if (e === this.host) break;
-			let n = e.getAttribute?.("part") ?? "";
-			if (n.split(" ").includes("bar")) return this.host.describeBar(e.getAttribute("data-id") ?? "") ?? { type: "background" };
-			if (n === "tick") return { type: "axis" };
-			if (n.includes("legend")) return { type: "legend" };
-		}
-		return { type: "background" };
+		return _(this, e);
 	}
 	context(e, t, n) {
-		let r = this.host.contextMenu;
-		if (!r || r !== !0 && r.enabled === !1) return !1;
-		let i = this.targetOf(n), a = r === !0 ? void 0 : r.items, o = typeof a == "function" ? a(i) : a ?? this.defaultItems(i), s = this.host.getBoundingClientRect();
-		return this.open({
-			x: e - s.left,
-			y: t - s.top,
-			items: o,
-			target: i,
-			title: i.type === "bar" ? `${i.category} · ${i.series} · ${i.value}` : "",
-			from: "context"
-		}, n[0]), !0;
+		return v(this, e, t, n);
 	}
 	onContextMenu = (e) => {
 		let { clientX: t, clientY: n } = e, r = e.composedPath();
@@ -378,68 +507,16 @@ var r = [
 		i && (e.preventDefault(), e.stopPropagation(), this.run(i, "shortcut"));
 	};
 	menuKey(e) {
-		let t = e.target, n = [...t.closest("[role=menu]").querySelectorAll(":scope > [role^=menuitem]")], r = n.indexOf(t);
-		if (e.key === "ArrowDown") n[(r + 1) % n.length]?.focus();
-		else if (e.key === "ArrowUp") n[(r - 1 + n.length) % n.length]?.focus();
-		else if (e.key === "ArrowRight" && t.ariaHasPopup) t.click();
-		else if (e.key === "Escape" || e.key === "ArrowLeft") this.close();
-		else return;
-		e.preventDefault(), e.stopPropagation();
+		return y(this, e);
 	}
-	list(n) {
-		return e`${n.map((n) => e`<button
-            type="button"
-            role=${n.checked === void 0 ? "menuitem" : "menuitemcheckbox"}
-            tabindex="-1"
-            data-item=${n.id}
-            aria-checked=${n.checked ?? t}
-            aria-haspopup=${n.children ? "true" : t}
-            aria-expanded=${n.children ? this.menu?.open === n.id : t}
-            ?disabled=${n.disabled}
-            @pointerenter=${() => {
-			n.children && this.menu && (this.menu.open = n.id, this.host.requestUpdate());
-		}}
-            @click=${() => {
-			let e = this.menu;
-			n.children ? (e.open = n.id, this.host.requestUpdate(), this.host.updateComplete.then(() => this.host.renderRoot.querySelector(".submenu [role^=menuitem]")?.focus())) : (this.close(), n.action?.(e.target), this.host.emit("context-menu-action", {
-				id: n.id,
-				target: e.target
-			}));
-		}}
-          >
-            <span aria-hidden="true"
-              >${n.checked ? "✓" : n.icon ?? ""}</span
-            >
-            <span>${n.label}</span>
-            <kbd>${n.shortcut ?? (n.children ? "▸" : "")}</kbd>
-          </button>
-          ${n.children && this.menu?.open === n.id ? e`<div class="submenu" role="menu" aria-label=${n.label}>
-                  ${this.list(n.children)}
-                </div>` : t}`)}`;
+	list(e) {
+		return x(this, e);
 	}
 	overlay() {
-		let n = this.menu, r = this.options.shortcuts;
-		return e`${n ? e`<div
-            part="context-menu"
-            class="war-menu"
-            role="menu"
-            aria-label=${n.title || this.word("menu")}
-            style="left:${n.x}px;top:${n.y}px"
-            @keydown=${(e) => this.menuKey(e)}
-          >
-            ${n.title ? e`<strong>${n.title}</strong>` : t}
-            ${this.list(n.items)}
-          </div>` : t}
-    ${this.help && r ? e`<dl class="war-menu help" aria-label=${this.word("shortcuts")}>
-            ${Object.entries({
-			...s,
-			...r === !0 ? {} : r.map
-		}).map(([t, n]) => e`<dt><kbd>${n}</kbd></dt>
-                  <dd>${this.label({ id: t })}</dd>`)}
-          </dl>` : t}`;
+		return S(this);
 	}
 	destroy() {
 		clearTimeout(this.press), document.removeEventListener("pointerdown", this.outside, !0);
 	}
 };
-export { c as ToolbarController };
+export { j as ToolbarController };

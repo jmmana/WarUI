@@ -1,4 +1,4 @@
-import { r as e, t } from "./warui-bar-chart-serialize.mjs";
+import { n as e, t } from "./warui-bar-chart-serialize.mjs";
 // packages/components/dist/components/chart-kit/features/export.js
 var n = [
 	"primary",
@@ -24,16 +24,16 @@ function r(e) {
 		"--war-chart-line-height"
 	].map((e) => `${e}: ${t?.getPropertyValue(e).trim() ?? ""};`).join("\n");
 }
-function i(t) {
-	let n = t.renderRoot.querySelector("svg");
+function i(e) {
+	let n = e.renderRoot.querySelector("svg");
 	if (!n) throw Error("The chart has nothing to export");
-	return e(n, {
-		title: t.heading || void 0,
-		caption: t.caption || void 0
+	return t(n, {
+		title: e.heading || void 0,
+		caption: e.caption || void 0
 	});
 }
-function a(e) {
-	let { header: n, rows: r } = e.getTableData();
-	return t(n, r);
+function a(t) {
+	let { header: n, rows: r } = t.getTableData();
+	return e(n, r);
 }
 export { r as exportTokens, a as toCSV, i as toSVG };
