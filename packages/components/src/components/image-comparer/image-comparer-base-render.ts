@@ -196,6 +196,7 @@ export abstract class ImageComparerBaseRender extends ImageComparerBaseInput {
   }
 
 
+  /** Renders the comparison stage, or a status when an image is missing. @exception default-path */
   override render() {
     const host = getImageComparerHost(this);
     const status = this.renderStatus(!host.beforeSrc && !host.afterSrc);

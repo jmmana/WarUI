@@ -6,6 +6,7 @@ import { PasswordInputBaseStatus } from './password-input-base-status.js';
 
 /** Extras and main template of the password input. */
 export abstract class PasswordInputBaseRender extends PasswordInputBaseStatus {
+  /** Renders the extra parts of the field, such as lock and strength. @exception default-path */
   private extras() {
     const host = getPasswordInputHost(this);
     const emit: PasswordInputEmit = (name, detail) => this.emit(name, detail);
@@ -32,6 +33,7 @@ export abstract class PasswordInputBaseRender extends PasswordInputBaseStatus {
     `;
   }
 
+  /** Renders the password field. @exception default-path */
   override render() {
     const host = getPasswordInputHost(this);
     const warning = Boolean(host.capsLockWarning && host.capsLock);

@@ -75,6 +75,7 @@ const tonesOf: Record<string, string> = {
   danger: 'danger',
 };
 
+/** Builds the CSS custom-property declarations for a tone and variant. @exception default-path */
 function vars(tone: string, variant: string): string {
   const c = (n: string) => `var(--war-color-${n})`;
   const set = (f: string, t: string, s: string) =>
