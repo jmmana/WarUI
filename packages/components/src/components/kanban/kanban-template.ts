@@ -37,7 +37,7 @@ function renderColumnTemplate(
   }
 }
 
-/** Groups the cards under their columns by the column key field. */
+/** Groups the cards under their columns by the column key field. @exception default-path */
 function resolveColumnGroups(host: KanbanHost): Map<string, ColumnGroup> {
   const columns = new Map<string, ColumnGroup>();
   for (const column of host.columns) {
@@ -56,7 +56,7 @@ function resolveColumnGroups(host: KanbanHost): Map<string, ColumnGroup> {
   return columns;
 }
 
-/** Counts the cards per column for the header and footer templates. */
+/** Counts the cards per column for the header and footer templates. @exception default-path */
 function computeBoardContext(
   columns: Map<string, ColumnGroup>,
 ): KanbanBoardContext {
@@ -150,7 +150,7 @@ function renderKanbanColumn(
   `;
 }
 
-/** Renders the whole board: shell, header, columns and footer. */
+/** Renders the whole board: shell, header, columns and footer. @exception default-path */
 export function renderKanbanBoard(
   host: KanbanHost,
   defaultWidth: number,

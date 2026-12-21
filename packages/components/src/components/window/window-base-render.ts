@@ -1,8 +1,8 @@
-import { onKeydown, run, trap } from './window-keyboard.js';
+import { handleKeydown, run, trap } from './window-keyboard.js';
 import { getWindowHost } from './window-host.js';
 import { type WarWindowCommand } from './window-types.js';
 import { type WarWindowBounds, type WarWindowZone, type WarWindowEdge } from './window-geometry.js';
-import { others, zoneList, track, onDragPointer, markDropTarget, glide, onGripPointer, onDragStart, onDragOver, onDragLeave, onDrop } from './window-drag.js';
+import { others, zoneList, track, handleDragPointer, markDropTarget, glide, onGripPointer, onDragStart, onDragOver, onDragLeave, onDrop } from './window-drag.js';
 import { reducedMotion } from './window-locale.js';
 import { onFooterSlot } from './window-visibility.js';
 import { firstUpdated, willUpdate, updated } from './window-lifecycle.js';
@@ -12,7 +12,7 @@ import { WindowControlBase } from './window-base-control.js';
 
 /** Holds the keyboard, drag and drop, update and render members of the window. */
 export class WindowRenderBase extends WindowControlBase {
-  protected readonly onKeydown = (event: KeyboardEvent): void => onKeydown(getWindowHost(this), event);
+  protected readonly onKeydown = (event: KeyboardEvent): void => handleKeydown(getWindowHost(this), event);
 
   protected run(command: WarWindowCommand): void { run(getWindowHost(this), command); }
 
@@ -24,7 +24,7 @@ export class WindowRenderBase extends WindowControlBase {
 
   protected track(event: PointerEvent, move: (dx: number, dy: number, event: PointerEvent) => void, done: (event: PointerEvent) => void,): void { track(getWindowHost(this), event, move, done); }
 
-  protected readonly onDragPointer = (event: PointerEvent): void => onDragPointer(getWindowHost(this), event);
+  protected readonly onDragPointer = (event: PointerEvent): void => handleDragPointer(getWindowHost(this), event);
 
   protected dropContainer: Element | null = null;
 

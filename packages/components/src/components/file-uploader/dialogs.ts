@@ -60,7 +60,8 @@ export function mediaKind(
   return 'other';
 }
 
-export function viewBody(
+/** Renders the preview dialog body. */
+export function renderViewBody(
   t: T,
   name: string,
   type: string,
@@ -72,11 +73,11 @@ export function viewBody(
   switch (mediaKind(type, name)) {
     case 'image':
       return html`<img
-        src=${url}
-        alt=${name}
-        data-zoom=${zoom}
-        @click=${toggleZoom}
-      />`;
+src=${url}
+alt=${name}
+data-zoom=${zoom}
+@click=${toggleZoom}
+/>`;
     case 'video':
       return html`<video src=${url} controls aria-label=${name}></video>`;
     case 'audio':
@@ -101,7 +102,13 @@ const SLIDERS = [
   ['bottom', 'fileCropBottom', 0, 45],
 ] as const;
 
-export function editorBody(
+/** Renders one rotate button of the image editor. */
+function renderRotateButton(t: T, action: string, label: string, onClick: () => void) {
+  return html`<button type="button" data-action=${action} @click=${onClick}>${t(label)}</button>`;
+}
+
+/** Renders the image editor dialog body. */
+export function renderEditorBody(
   t: T,
   name: string,
   url: string,
@@ -111,53 +118,38 @@ export function editorBody(
   const filter = `brightness(${String(ops.brightness)}%) contrast(${String(ops.contrast)}%) saturate(${String(ops.saturation)}%) grayscale(${String(ops.grayscale)}%)`;
   const clip = `inset(${String(ops.top)}% ${String(ops.right)}% ${String(ops.bottom)}% ${String(ops.left)}%)`;
   return html`<div class="stage">
-      <img
-        src=${url}
-        alt=${name}
-        style="filter:${filter};clip-path:${clip};transform:rotate(${ops.rotate}deg)"
-      />
-    </div>
-    <div class="tools">
-      <button
-        type="button"
-        data-action="rotate-left"
-        @click=${() => {
-          change({ rotate: (ops.rotate + 270) % 360 });
-        }}
-      >
-        ${t('fileRotateLeft')}
-      </button>
-      <button
-        type="button"
-        data-action="rotate-right"
-        @click=${() => {
-          change({ rotate: (ops.rotate + 90) % 360 });
-        }}
-      >
-        ${t('fileRotateRight')}
-      </button>
-      ${SLIDERS.map(
+<img
+src=${url}
+alt=${name}
+style="filter:${filter};clip-path:${clip};transform:rotate(${ops.rotate}deg)"
+/>
+</div>
+<div class="tools">
+${renderRotateButton(t, 'rotate-left', 'fileRotateLeft', () => change({ rotate: (ops.rotate + 270) % 360 }))}
+${renderRotateButton(t, 'rotate-right', 'fileRotateRight', () => change({ rotate: (ops.rotate + 90) % 360 }))}
+${SLIDERS.map(
         ([key, label, min, max]) =>
           html`<label
-            >${t(label)}
-            <input
-              type="range"
-              data-edit=${key}
-              min=${min}
-              max=${max}
-              .value=${String(ops[key])}
-              aria-valuetext="${ops[key]}%"
-              @input=${(e: Event) => {
+>${t(label)}
+<input
+type="range"
+data-edit=${key}
+min=${min}
+max=${max}
+.value=${String(ops[key])}
+aria-valuetext="${ops[key]}%"
+@input=${(e: Event) => {
                 change({
                   [key]: Number((e.target as HTMLInputElement).value),
                 });
               }}
-          /></label>`,
+/></label>`,
       )}
-    </div>`;
+</div>`;
 }
 
-export function captureBody(
+/** Renders the capture dialog body. */
+export function renderCaptureBody(
   t: T,
   state: Extract<WarFileUploaderDialog, { type: 'capture' }>,
   act: (action: 'shot' | 'record' | 'stop' | 'retake' | 'use') => void,
@@ -167,41 +159,44 @@ export function captureBody(
     key: string,
   ) =>
     html`<button
-      type="button"
-      data-action=${action}
-      @click=${() => {
+type="button"
+data-action=${action}
+@click=${() => {
         act(action);
       }}
-    >
-      ${t(key)}
-    </button>`;
+>
+${t(key)}
+</button>`;
   const { phase, kind } = state;
   if (phase === 'asking') return html`<p>${t('filePermission')}</p>`;
   if (phase === 'denied') return html`<p part="error">${t('fileDenied')}</p>`;
   if (phase === 'review')
-    return html`${viewBody(t, state.file?.name ?? '', state.file?.type ?? '', state.url ?? '', undefined, false, () => undefined)}
-      <div class="tools">
-        ${button('retake', 'fileRetake')} ${button('use', 'fileUse')}
-      </div>`;
+    return html`${renderViewBody(t, state.file?.name ?? '', state.file?.type ?? '', state.url ?? '', undefined, false, () => undefined)}
+<div class="tools">
+${button('retake', 'fileRetake')} ${button('use', 'fileUse')}
+</div>`;
   return html`${
       kind === 'audio'
         ? nothing
         : html`<video
-            data-live
-            autoplay
-            muted
-            playsinline
-            .muted=${true}
-            aria-label=${t('fileLive')}
-          ></video>`
+data-live
+autoplay
+muted
+playsinline
+.muted=${true}
+aria-label=${t('fileLive')}
+></video>`
     }
-    <div class="tools">
-      ${
+<div class="tools">
+${
         phase === 'recording'
           ? button('stop', 'fileStop')
           : isRecording(kind)
             ? button('record', 'fileRecord')
             : button('shot', 'fileShot')
       }
-    </div>`;
+</div>`;
 }
+export { renderViewBody as viewBody };
+export { renderEditorBody as editorBody };
+export { renderCaptureBody as captureBody };

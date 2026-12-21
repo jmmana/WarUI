@@ -2,13 +2,9 @@ import { html, nothing } from 'lit';
 import type { SwitchHost } from './switch-host.js';
 import { getSwitchInternals } from './switch-internals.js';
 
-/** Executes render for WarSwitch. */
-export function render(host: SwitchHost) {
-  const internals = getSwitchInternals(host);
-  const mixed = host.state === 'mixed';
-  const message = host.message;
-  const showReason = host.showReason && host.reason !== '';
-  const describedBy = [
+/** Join the ids of the visible description parts for aria-describedby. */
+function computeDescribedBy(host: SwitchHost, message: string): string {
+  return [
     host.reason ? 'reason' : '',
     message ? 'error' : '',
     host.group && (host.groupLabel || host.legend) ? 'group' : '',
@@ -18,6 +14,28 @@ export function render(host: SwitchHost) {
   ]
     .filter(Boolean)
     .join(' ');
+}
+
+/** Show the tooltip and parts; mark hover state on pointer entry. */
+function setTooltipVisible(host: SwitchHost, isHover: boolean): void {
+  host.partsShown = true;
+  host.tooltipOpen = true;
+  if (isHover && host.states) host.toggleAttribute('data-hover', true);
+}
+
+/** Clear the hover mark and end the pointer gesture. */
+function handlePointerLeave(host: SwitchHost, event: PointerEvent): void {
+  host.toggleAttribute('data-hover', false);
+  host.onPointerend(event);
+}
+
+/** Executes render for WarSwitch. */
+export function render(host: SwitchHost) {
+  const internals = getSwitchInternals(host);
+  const mixed = host.state === 'mixed';
+  const message = host.message;
+  const showReason = host.showReason && host.reason !== '';
+  const describedBy = computeDescribedBy(host, message);
   return html`
     ${host.legend ? html`<span part="legend">${host.legend}</span>` : nothing}
     <button
@@ -44,19 +62,9 @@ export function render(host: SwitchHost) {
       @pointermove=${host.onPointermove}
       @pointerup=${host.onPointerend}
       @pointercancel=${host.onPointerend}
-      @pointerenter=${() => {
-        host.partsShown = true;
-        host.tooltipOpen = true;
-        if (host.states) host.toggleAttribute('data-hover', true);
-      }}
-      @focus=${() => {
-        host.partsShown = true;
-        host.tooltipOpen = true;
-      }}
-      @pointerleave=${(e: PointerEvent) => {
-        host.toggleAttribute('data-hover', false);
-        host.onPointerend(e);
-      }}
+      @pointerenter=${() => setTooltipVisible(host, true)}
+      @focus=${() => setTooltipVisible(host, false)}
+      @pointerleave=${(e: PointerEvent) => handlePointerLeave(host, e)}
       aria-disabled=${host.locked ? 'true' : nothing}
       aria-busy=${host.hasAttribute('data-pending') || host.loading ? 'true' : nothing}
       title=${(!host.showOnFocus && host.tooltip) || nothing}

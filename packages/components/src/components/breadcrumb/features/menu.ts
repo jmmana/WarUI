@@ -17,12 +17,13 @@ interface Internals {
   menuScroll: number;
   effectiveLocale: string;
   requestUpdate(): void;
-  msg(key: string): string;
-  menuWindow(total: number): { start: number; end: number };
-  chooseEntry(event: MouseEvent, entry: WarBreadcrumbItem, index: number): void;
-  onMenuKey(event: KeyboardEvent): void;
+  getMessage(key: string): string;
+  getMenuWindow(total: number): { start: number; end: number };
+  handleEntryChoice(event: MouseEvent, entry: WarBreadcrumbItem, index: number): void;
+  handleMenuKeydown(event: KeyboardEvent): void;
 }
 
+/** Renders the breadcrumb overflow menu. */
 export function render(
   host: WarBreadcrumb,
   entries: readonly WarBreadcrumbItem[],
@@ -38,7 +39,7 @@ export function render(
     host.collation,
   );
   const windowed = host.virtualizeMenu
-    ? h.menuWindow(sorted.length)
+    ? h.getMenuWindow(sorted.length)
     : { start: 0, end: sorted.length };
   const shown = sorted.slice(windowed.start, windowed.end);
   const rowHeight = Math.max(1, host.menuItemHeight);
@@ -59,49 +60,58 @@ export function render(
           }
         : nothing
     }
-    @keydown=${(event: KeyboardEvent) => h.onMenuKey(event)}
+    @keydown=${(event: KeyboardEvent) => h.handleMenuKeydown(event)}
   >
     ${
-      host.menuSearch
-        ? html`<input
-            part="menu-search"
-            type="search"
-            aria-label=${h.msg('breadcrumbSearch')}
-            placeholder=${host.searchPlaceholder || h.msg('breadcrumbSearch')}
-            .value=${state.query}
-            @input=${(event: Event) => {
-              h.menu = {
-                ...state,
-                query: (event.target as HTMLInputElement).value,
-              };
-              h.requestUpdate();
-            }}
-          />`
-        : nothing
+      renderMenuSearch(host, h, state)
     }
     ${
-      state.loading
-        ? html`<div part="menu-status" role="status">
-            ${h.msg('breadcrumbLoading')}
+      renderMenuEntries(state, h, shown, index)
+    }
+  </div>`;
+}
+
+/** Renders the search input of the breadcrumb menu. */
+function renderMenuSearch(host: WarBreadcrumb, h: Internals, state: Menu): unknown {
+  return host.menuSearch
+    ? html`<input
+            part="menu-search"
+            type="search"
+            aria-label=${h.getMessage('breadcrumbSearch')}
+            placeholder=${host.searchPlaceholder || h.getMessage('breadcrumbSearch')}
+            .value=${state.query}
+            @input=${(event: Event) => {
+        h.menu = {
+          ...state,
+          query: (event.target as HTMLInputElement).value,
+        };
+        h.requestUpdate();
+      } }
+          />`
+    : nothing;
+}
+
+/** Renders the menu entries, or the loading, error and empty status. */
+function renderMenuEntries(state: Menu, h: Internals, shown: WarBreadcrumbItem[], index: number): unknown {
+  return state.loading
+    ? html`<div part="menu-status" role="status">
+            ${h.getMessage('breadcrumbLoading')}
           </div>`
-        : state.error
-          ? html`<div part="menu-status" role="alert">
-              ${h.msg('breadcrumbLoadError')}
+    : state.error
+      ? html`<div part="menu-status" role="alert">
+              ${h.getMessage('breadcrumbLoadError')}
             </div>`
-          : shown.length
-            ? shown.map(
-                (entry) =>
-                  html`<a
+      : shown.length
+        ? shown.map(
+          (entry) => html`<a
                     part="menu-item"
                     role="menuitem"
                     href=${safeHref(entry.href) ?? '#'}
-                    @click=${(event: MouseEvent) => h.chooseEntry(event, entry, index)}
+                    @click=${(event: MouseEvent) => h.handleEntryChoice(event, entry, index)}
                     >${highlight(entry.label, state.query)}</a
-                  >`,
-              )
-            : html`<div part="menu-status">
-                ${h.msg('breadcrumbNoResults')}
-              </div>`
-    }
-  </div>`;
+                  >`
+        )
+        : html`<div part="menu-status">
+                ${h.getMessage('breadcrumbNoResults')}
+              </div>`;
 }

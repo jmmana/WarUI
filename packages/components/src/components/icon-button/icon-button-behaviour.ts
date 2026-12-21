@@ -2,72 +2,70 @@ import type * as Shortcut from './features/shortcut.js';
 import { toMs } from './icon-button-actions.js';
 import type { IconButtonHost } from './icon-button-host.js';
 
-/** Executes wireBehaviour for WarIconButton. */
-export function wireBehaviour(host: IconButtonHost): void {
-  const stopPress = (): void => {
-    host.timer('press');
-    clearInterval(host.timers['repeat']);
-    host.timers['repeat'] = undefined;
-  };
-  const down = (event: Event): void => {
-    host.suppressClick = false;
-    const ms = toMs(host.longPress);
-    if (!ms || host.hardDisabled || host.busy) return;
-    if ((event as PointerEvent).button > 0) return;
-    stopPress();
-    host.repeatCount = 0;
-    host.timer(
-      'press',
-      () => {
-        host.suppressClick = true;
-        host.emit('icon-button-longpress', {});
-        if (host.secondary && !toMs(host.repeat))
-          host.emit('icon-button-secondary', { kind: 'long-press' });
-        const every = toMs(host.repeat);
-        if (every)
-          host.timers['repeat'] = setInterval(
-            () =>
-              host.emit('icon-button-repeat', { count: ++host.repeatCount }),
-            Math.max(every, 20),
-          );
-      },
-      ms,
-    );
-  };
-  const dbl = (): void => {
-    if (host.secondary && !host.hardDisabled)
-      host.emit('icon-button-secondary', { kind: 'double-click' });
-  };
-  const ctx = (event: Event): void => {
-    if (!host.secondary || host.hardDisabled) return;
+type Listener = [EventTarget, string, EventListener, boolean?];
+
+/** Cancels the long-press timer and the repeat interval. */
+function handlePressStop(host: IconButtonHost): void {
+  host.timer('press');
+  clearInterval(host.timers['repeat']);
+  host.timers['repeat'] = undefined;
+}
+
+/** Starts the long-press timer: on expiry emits long-press and begins the repeat interval. */
+function handlePointerDown(host: IconButtonHost, event: Event): void {
+  host.suppressClick = false;
+  const ms = toMs(host.longPress);
+  if (!ms || host.hardDisabled || host.busy) return;
+  if ((event as PointerEvent).button > 0) return;
+  handlePressStop(host);
+  host.repeatCount = 0;
+  host.timer(
+    'press',
+    () => {
+      host.suppressClick = true;
+      host.emit('icon-button-longpress', {});
+      if (host.secondary && !toMs(host.repeat))
+        host.emit('icon-button-secondary', { kind: 'long-press' });
+      const every = toMs(host.repeat);
+      if (every)
+        host.timers['repeat'] = setInterval(
+          () => host.emit('icon-button-repeat', { count: ++host.repeatCount }),
+          Math.max(every, 20),
+        );
+    },
+    ms,
+  );
+}
+
+/** Handles keyboard secondary actions, the long-press chord and Escape dismissal. */
+function handleKeyDown(host: IconButtonHost, event: KeyboardEvent): void {
+  if (
+    host.secondary &&
+    !host.hardDisabled &&
+    (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))
+  ) {
     event.preventDefault();
-    host.emit('icon-button-secondary', { kind: 'context' });
-  };
-  const key = (event: KeyboardEvent): void => {
-    if (
-      host.secondary &&
-      !host.hardDisabled &&
-      (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))
-    ) {
-      event.preventDefault();
-      host.emit('icon-button-secondary', { kind: 'keyboard' });
-      return;
-    }
-    if (
-      toMs(host.longPress) &&
-      !host.hardDisabled &&
-      event.altKey &&
-      event.key === 'Enter'
-    ) {
-      event.preventDefault();
-      host.emit('icon-button-longpress', { source: 'keyboard' });
-      return;
-    }
-    if (event.key !== 'Escape') return;
-    host.tipDismissed = true;
-    host.cancelConfirm();
-    if (host.menuOpen) host.menuOpen = false;
-  };
+    host.emit('icon-button-secondary', { kind: 'keyboard' });
+    return;
+  }
+  if (
+    toMs(host.longPress) &&
+    !host.hardDisabled &&
+    event.altKey &&
+    event.key === 'Enter'
+  ) {
+    event.preventDefault();
+    host.emit('icon-button-longpress', { source: 'keyboard' });
+    return;
+  }
+  if (event.key !== 'Escape') return;
+  host.tipDismissed = true;
+  host.cancelConfirm();
+  if (host.menuOpen) host.menuOpen = false;
+}
+
+/** Builds the tooltip and focus listeners (enter, leave, focusin, focusout). */
+function createHoverListeners(host: IconButtonHost): Listener[] {
   const enter = (): void => {
     host.tipOpen = true;
     host.tipDismissed = false;
@@ -76,66 +74,84 @@ export function wireBehaviour(host: IconButtonHost): void {
     host.tipOpen = false;
     host.tipDismissed = false;
   };
-  const focusIn = (): void => {
-    host.hadFocus = true;
-    enter();
-  };
-  const focusOut = (): void => {
-    host.hadFocus = false;
-    leave();
-  };
-  host.addEventListener('mouseenter', enter);
-  host.addEventListener('mouseleave', leave);
-  host.addEventListener('focusin', focusIn);
-  host.addEventListener('focusout', focusOut);
-  const out = (): void => host.cancelConfirm();
-  const doc = host.ownerDocument;
-  const outside = (event: Event): void => {
-    if (host.menuOpen && !event.composedPath().includes(host))
-      host.menuOpen = false;
-  };
-  const onShortcut = (event: KeyboardEvent): void =>
-    host.feature<typeof Shortcut>('shortcut')?.handle(
+  return [
+    [host, 'mouseenter', enter],
+    [host, 'mouseleave', leave],
+    [
       host,
-      host.shortcutHost,
-      event,
-    );
-  host.addEventListener('pointerdown', down);
+      'focusin',
+      () => {
+        host.hadFocus = true;
+        enter();
+      },
+    ],
+    [
+      host,
+      'focusout',
+      () => {
+        host.hadFocus = false;
+        leave();
+      },
+    ],
+  ];
+}
+
+/** Builds the press, secondary-action, outside-click and shortcut listeners. */
+function createActionListeners(host: IconButtonHost): Listener[] {
+  const stop = (): void => handlePressStop(host);
+  const listeners: Listener[] = [
+    [host, 'pointerdown', (event) => handlePointerDown(host, event)],
+    [host, 'dblclick', () => {
+      if (host.secondary && !host.hardDisabled)
+        host.emit('icon-button-secondary', { kind: 'double-click' });
+    }],
+    [host, 'contextmenu', (event) => {
+      if (!host.secondary || host.hardDisabled) return;
+      event.preventDefault();
+      host.emit('icon-button-secondary', { kind: 'context' });
+    }],
+    [host, 'keydown', (event) => handleKeyDown(host, event as KeyboardEvent)],
+    [host, 'focusout', () => host.cancelConfirm()],
+    [host.ownerDocument, 'click', (event) => {
+      if (host.menuOpen && !event.composedPath().includes(host))
+        host.menuOpen = false;
+    }, true],
+    [host.ownerDocument, 'keydown', (event) =>
+      host.feature<typeof Shortcut>('shortcut')?.handle(
+        host,
+        host.shortcutHost,
+        event as KeyboardEvent,
+      )],
+  ];
   for (const name of ['pointerup', 'pointercancel', 'pointerleave'])
-    host.addEventListener(name, stopPress);
-  host.addEventListener('dblclick', dbl);
-  host.addEventListener('contextmenu', ctx);
-  host.addEventListener('keydown', key);
-  host.addEventListener('focusout', out);
-  doc.addEventListener('click', outside, true);
-  doc.addEventListener('keydown', onShortcut);
+    listeners.push([host, name, stop]);
+  return listeners;
+}
+
+/** Moves focus to the fallback element when the button is removed while focused. */
+function focusFallbackTarget(host: IconButtonHost): void {
+  if (!host.hadFocus || !host.focusFallback) return;
+  try {
+    host.ownerDocument.querySelector<HTMLElement>(host.focusFallback)?.focus();
+  } catch {
+    /* an invalid selector keeps focus where the browser puts it */
+  }
+}
+
+/** Executes wireBehaviour for WarIconButton. */
+export function applyBehaviour(host: IconButtonHost): void {
+  const listeners = [...createHoverListeners(host), ...createActionListeners(host)];
+  for (const [target, type, handler, capture] of listeners)
+    target.addEventListener(type, handler, capture);
   host.syncShortcut(true);
   host.disposables.add(() => {
-    stopPress();
+    handlePressStop(host);
     host.feature<typeof Shortcut>('shortcut')?.release(host);
-    for (const name of ['press', 'confirm', 'debounce', 'feedback'])
+    for (const name of ['press', 'confirm', 'debounce', 'feedback', 'burst'])
       host.timer(name);
-    host.removeEventListener('pointerdown', down);
-    for (const name of ['pointerup', 'pointercancel', 'pointerleave'])
-      host.removeEventListener(name, stopPress);
-    host.removeEventListener('dblclick', dbl);
-    host.removeEventListener('contextmenu', ctx);
-    host.removeEventListener('keydown', key);
-    host.removeEventListener('mouseenter', enter);
-    host.removeEventListener('mouseleave', leave);
-    host.removeEventListener('focusin', focusIn);
-    host.removeEventListener('focusout', focusOut);
-    host.timer('burst');
-    if (host.hadFocus && host.focusFallback) {
-      try {
-        doc.querySelector<HTMLElement>(host.focusFallback)?.focus();
-      } catch {
-        /* an invalid selector keeps focus where the browser puts it */
-      }
-    }
-    host.removeEventListener('focusout', out);
-    doc.removeEventListener('click', outside, true);
-    doc.removeEventListener('keydown', onShortcut);
+    for (const [target, type, handler, capture] of listeners)
+      target.removeEventListener(type, handler, capture);
+    focusFallbackTarget(host);
   });
 }
 
@@ -159,3 +175,5 @@ export function syncShortcut(host: IconButtonHost, force = false): void {
     force,
   );
 }
+
+export { applyBehaviour as wireBehaviour };

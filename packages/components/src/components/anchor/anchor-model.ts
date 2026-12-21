@@ -31,6 +31,7 @@ export interface WarAnchorEntry {
   size: number;
 }
 
+/** Flattens the nested anchor items into one list with their level and parent. @exception default-path */
 export function flattenAnchorItems(
   items: readonly WarAnchorItem[],
   level = 1,

@@ -1,8 +1,58 @@
 import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
 // packages/components/dist/components/mega-menu/features/mobile.js
-function n(n, r) {
-	let i = n.mobileMode === "drawer", a = n.mobileMode === "drilldown" ? r.find((e) => e.id === n.drill) : void 0, o = n.pattern === "menu";
+function n(e, t, n) {
+	e.mobileMode === "drilldown" ? (e.drill = t.id, t.load && !e.loaded.has(t.id) && e.fetchPanel(t), e.requestUpdate()) : n ? e.closePanel("click") : e.open(t.id, "click");
+}
+function r(r, i, a) {
+	let o = r.hasPanel(i), s = r.opened === i.id;
+	return e`<li role=${a ? "none" : t}>
+    ${o ? e`<button
+              type="button"
+              class="item"
+              part="item"
+              aria-expanded=${r.mobileMode === "drilldown" ? t : s ? "true" : "false"}
+              @click=${() => n(r, i, s)}
+            >
+              ${r.textFor(i.label)}${r.badge(i.badge)}<span
+                aria-hidden="true"
+                >${r.mobileMode === "drilldown" ? "›" : s ? "▴" : "▾"}</span
+              >
+            </button>
+            ${s && r.mobileMode !== "drilldown" ? e`<div class="panel-inline">${r.panelBody({
+		...i,
+		columns: 1
+	})}</div>` : t}` : e`<a
+            class="item"
+            part="item"
+            href=${i.href ?? "#"}
+            @click=${(e) => r.onLink({
+		id: i.id,
+		label: i.label,
+		href: i.href
+	}, i, e)}
+            >${r.textFor(i.label)}</a
+          >`}
+  </li>`;
+}
+function i(t, n) {
+	return e`<button
+      type="button"
+      class="back"
+      @click=${() => {
+		t.drill = "", t.requestUpdate();
+	}}
+    >
+      ‹ ${t.text("megaBack")}
+    </button>
+    <h3>${t.textFor(n.label)}</h3>
+    ${t.panelBody({
+		...n,
+		columns: 1
+	})}`;
+}
+function a(n, a) {
+	let o = n.mobileMode === "drawer", s = n.mobileMode === "drilldown" ? a.find((e) => e.id === n.drill) : void 0, c = n.pattern === "menu";
 	return e`<div
     class="drawer"
     id="mobile-menu"
@@ -10,7 +60,7 @@ function n(n, r) {
     data-mode=${n.mobileMode}
     @pointerdown=${(e) => n.swipe(e)}
   >
-    ${i ? e`<button
+    ${o ? e`<button
             type="button"
             class="back"
             @click=${() => {
@@ -20,54 +70,9 @@ function n(n, r) {
             ${n.text("megaClose")}
           </button>` : t}
     ${n.searchable ? n.searchBox() : t}
-    ${a ? e`<button
-              type="button"
-              class="back"
-              @click=${() => {
-		n.drill = "", n.requestUpdate();
-	}}
-            >
-              ‹ ${n.text("megaBack")}
-            </button>
-            <h3>${n.textFor(a.label)}</h3>
-            ${n.panelBody({
-		...a,
-		columns: 1
-	})}` : e`<ul role=${o ? "menu" : t}>
-            ${r.map((r) => {
-		let i = n.hasPanel(r), a = n.opened === r.id;
-		return e`<li role=${o ? "none" : t}>
-                ${i ? e`<button
-                          type="button"
-                          class="item"
-                          part="item"
-                          aria-expanded=${n.mobileMode === "drilldown" ? t : a ? "true" : "false"}
-                          @click=${() => {
-			n.mobileMode === "drilldown" ? (n.drill = r.id, r.load && !n.loaded.has(r.id) && n.fetchPanel(r), n.requestUpdate()) : a ? n.closePanel("click") : n.open(r.id, "click");
-		}}
-                        >
-                          ${n.textFor(r.label)}${n.badge(r.badge)}<span
-                            aria-hidden="true"
-                            >${n.mobileMode === "drilldown" ? "›" : a ? "▴" : "▾"}</span
-                          >
-                        </button>
-                        ${a && n.mobileMode !== "drilldown" ? e`<div class="panel-inline">${n.panelBody({
-			...r,
-			columns: 1
-		})}</div>` : t}` : e`<a
-                        class="item"
-                        part="item"
-                        href=${r.href ?? "#"}
-                        @click=${(e) => n.onLink({
-			id: r.id,
-			label: r.label,
-			href: r.href
-		}, r, e)}
-                        >${n.textFor(r.label)}</a
-                      >`}
-              </li>`;
-	})}
+    ${s ? i(n, s) : e`<ul role=${c ? "menu" : t}>
+            ${a.map((e) => r(n, e, c))}
           </ul>`}
   </div>`;
 }
-export { n as render };
+export { a as render };

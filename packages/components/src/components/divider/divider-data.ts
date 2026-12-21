@@ -1,4 +1,4 @@
-import { classifyItems } from './reliability.js';
+import { getItemReport } from './reliability.js';
 import type { WarDividerItem } from './divider-types.js';
 import type { DividerHost } from './divider-host.js';
 
@@ -88,10 +88,10 @@ export function resume(host: DividerHost): void {
 }
 
 /** Computes dataState for WarDivider. */
-export function dataState(host: DividerHost) {
+export function getDataState(host: DividerHost) {
   if (host.items === undefined && !host.invalid && !host.loading)
     return { state: 'ready' as const, valid: 0, invalid: 0, next: '' };
-  return classifyItems(host.items, {
+  return getItemReport(host.items, {
     loading: host.loading === true && host.items !== undefined,
     invalid: host.invalid === true,
   });
@@ -140,3 +140,5 @@ export function cleanItems(host: DividerHost): WarDividerItem[] {
   }
   return result;
 }
+
+export { getDataState as dataState };

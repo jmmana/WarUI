@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import './war-audio-player.js';
 import {
-  audioPlayerMake,
+  createAudioPlayerBench,
   audioPlayerSettle,
   audioPlayerQuery,
   audioPlayerQueryAll,
@@ -15,7 +15,7 @@ afterEach(() => {
 
 describe('A08 features', () => {
   it('AUDI-A08-F01 Semantic CSS custom properties', async () => {
-    await audioPlayerMake({});
+    await createAudioPlayerBench({});
 
     const css = (customElements.get('war-audio-player') as unknown as { styles: { cssText?: string }[] }).styles
       .flat(3)
@@ -26,7 +26,7 @@ describe('A08 features', () => {
   });
 
   it('AUDI-A08-F02 Automatic light and dark themes', async () => {
-    const bench = await audioPlayerMake({ theme: 'dark' });
+    const bench = await createAudioPlayerBench({ theme: 'dark' });
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     expect(s.resolvedTheme).toBe('dark');
@@ -39,7 +39,7 @@ describe('A08 features', () => {
   });
 
   it('AUDI-A08-F03 CSS shadow parts', async () => {
-    const bench = await audioPlayerMake({ showSkipButtons: true, artwork: 'c.jpg' });
+    const bench = await createAudioPlayerBench({ showSkipButtons: true, artwork: 'c.jpg' });
     const { s } = bench;
     const q = (sel: string) => audioPlayerQuery(s, sel);
     for (const part of ['base', 'play-button', 'stop-button', 'scrubber', 'waveform', 'artwork', 'controls', 'time', 'title', 'skip-back-button', 'mute-button', 'volume'])
@@ -47,7 +47,7 @@ describe('A08 features', () => {
   });
 
   it('AUDI-A08-F04 Surface skins', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const css = (customElements.get('war-audio-player') as unknown as { styles: { cssText?: string }[] }).styles
@@ -63,7 +63,7 @@ describe('A08 features', () => {
   });
 
   it('AUDI-A08-F05 Density modes', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const css = (customElements.get('war-audio-player') as unknown as { styles: { cssText?: string }[] }).styles
@@ -80,7 +80,7 @@ describe('A08 features', () => {
   });
 
   it('AUDI-A08-F06 Play button styles', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const css = (customElements.get('war-audio-player') as unknown as { styles: { cssText?: string }[] }).styles
@@ -97,7 +97,7 @@ describe('A08 features', () => {
   });
 
   it('AUDI-A08-F07 Scrubber thumb and track', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const css = (customElements.get('war-audio-player') as unknown as { styles: { cssText?: string }[] }).styles
@@ -116,7 +116,7 @@ describe('A08 features', () => {
   });
 
   it('AUDI-A08-F08 Multi-brand palettes and contrast', async () => {
-    await audioPlayerMake({});
+    await createAudioPlayerBench({});
     const model = audioPlayerModel;
     const css = (customElements.get('war-audio-player') as unknown as { styles: { cssText?: string }[] }).styles
       .flat(3)
@@ -129,7 +129,7 @@ describe('A08 features', () => {
   });
 
   it('AUDI-A08-F09 Custom icon slots', async () => {
-    const bench = await audioPlayerMake({ showSkipButtons: true });
+    const bench = await createAudioPlayerBench({ showSkipButtons: true });
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -144,7 +144,7 @@ describe('A08 features', () => {
   });
 
   it('AUDI-A08-F10 Shadow DOM style encapsulation', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s } = bench;
     const root = s.shadowRoot!;
     expect(root.adoptedStyleSheets.length > 0 || root.querySelector('style') !== null).toBe(true);
@@ -153,7 +153,7 @@ describe('A08 features', () => {
   });
 
   it('AUDI-A08-F11 Waveform bar geometry', async () => {
-    const bench = await audioPlayerMake({ peaks: [0.5, 1], barWidth: 4, barGap: 2, barRadius: 3 });
+    const bench = await createAudioPlayerBench({ peaks: [0.5, 1], barWidth: 4, barGap: 2, barRadius: 3 });
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const qa = (sel: string) => audioPlayerQueryAll(s, sel);
@@ -171,7 +171,7 @@ describe('A08 features', () => {
   });
 
   it('AUDI-A08-F12 Print stylesheet', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const css = (customElements.get('war-audio-player') as unknown as { styles: { cssText?: string }[] }).styles

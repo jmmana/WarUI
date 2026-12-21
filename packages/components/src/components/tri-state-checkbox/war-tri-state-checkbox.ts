@@ -47,6 +47,7 @@ export class WarTriStateCheckbox extends TriStateBaseStateProperties {
   static testMode = false;
 
 
+  /** Takes the initial state before the first update. @exception default-path */
   protected override willUpdate(): void {
     const host = getTriStateHost(this);
     if (host.initialized) return;
@@ -56,6 +57,7 @@ export class WarTriStateCheckbox extends TriStateBaseStateProperties {
   }
 
 
+  /** Warns in development when the checkbox has no accessible name. @exception default-path */
   protected override firstUpdated(): void {
     const host = getTriStateHost(this);
     if (
@@ -71,6 +73,7 @@ export class WarTriStateCheckbox extends TriStateBaseStateProperties {
   }
 
 
+  /** Syncs the test hooks and the form value after each update. @exception default-path */
   protected override updated(): void {
     const host = getTriStateHost(this);
     host.syncTestHooks();

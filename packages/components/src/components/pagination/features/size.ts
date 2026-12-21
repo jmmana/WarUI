@@ -2,8 +2,9 @@
 import { html, nothing } from 'lit';
 
 type Host = Record<string, any>;
-export function render(host: Host) {
-  const options = [...new Set([...host.pageSizeOptions, host.pageSize])]
+/** Lists the allowed page sizes: the configured options plus the current size, valid and sorted. */
+function computeSizeOptions(host: Host): number[] {
+  return [...new Set([...host.pageSizeOptions, host.pageSize])]
     .filter(
       (size) =>
         Number.isInteger(size) &&
@@ -11,12 +12,11 @@ export function render(host: Host) {
         size <= (host.maxPageSize ?? Infinity),
     )
     .sort((a, b) => a - b);
-  const all =
-    host.showAllOption &&
-    (host.totalItems ?? 0) > 0 &&
-    host.totalItems! <= (host.allOptionMaxItems ?? Infinity);
-  if (host.sizeSelectorStyle === 'buttons')
-    return html`<slot name="size-selector"
+}
+
+/** Renders the page sizes as a group of toggle buttons. */
+function renderSizeButtons(host: Host, options: number[]) {
+  return html`<slot name="size-selector"
       ><span
         part="size"
         role="group"
@@ -41,6 +41,16 @@ export function render(host: Host) {
         )}</span
       ></slot
     >`;
+}
+
+/** Renders the page-size selector as buttons or a select. */
+export function render(host: Host) {
+  const options = computeSizeOptions(host);
+  const all =
+    host.showAllOption &&
+    (host.totalItems ?? 0) > 0 &&
+    host.totalItems! <= (host.allOptionMaxItems ?? Infinity);
+  if (host.sizeSelectorStyle === 'buttons') return renderSizeButtons(host, options);
   return html`<slot name="size-selector"
     ><label part="size"
       ><span>${host.pageSizeLabel ?? host.text('paginationPageSize')}</span

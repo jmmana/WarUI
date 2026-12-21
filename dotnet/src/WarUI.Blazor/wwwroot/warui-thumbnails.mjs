@@ -48,24 +48,24 @@ var a = (e) => e, o = r`
 function s(r, o) {
 	let s = a(r), c = s.slides.length, l = c > 60 ? Math.max(0, Math.min(r.index - 25, c - 50)) : 0, u = c > 60 ? l + 50 : c, d = r.palette ? e(r.palette, 5) : [], f = [...new Set(r.items.map((e) => e.group ?? ""))];
 	return t`<div class="thumbs" part="thumbnails" ?data-side=${o}>
-    ${c > 60 ? t`<small
-            >${s.digits(l + 1)}–${s.digits(u)} /
-            ${s.digits(c)}</small
-          >` : n}
-    ${s.slides.slice(l, u).map((e, n) => {
+${c > 60 ? t`<small
+>${s.digits(l + 1)}–${s.digits(u)} /
+${s.digits(c)}</small
+>` : n}
+${s.slides.slice(l, u).map((e, n) => {
 		let a = l + n, o = s.thumb(e), c = d.length ? d[f.indexOf(e.group ?? "") % d.length] : "";
 		return t`<button
-        type="button"
-        aria-label=${s.name(a)}
-        aria-current=${String(a === r.index)}
-        style=${i(c ? { border: `3px solid ${c}` } : {})}
-        @click=${() => {
+type="button"
+aria-label=${s.name(a)}
+aria-current=${String(a === r.index)}
+style=${i(c ? { border: `3px solid ${c}` } : {})}
+@click=${() => {
 			s.panel = null, s.goTo(a, "thumbnail"), s.requestUpdate();
 		}}
-      >
-        ${o ? t`<img src=${o} alt="" loading="lazy" />` : r.typeOf(e)}
-      </button>`;
+>
+${o ? t`<img src=${o} alt="" loading="lazy" />` : r.typeOf(e)}
+</button>`;
 	})}
-  </div>`;
+</div>`;
 }
 export { s as render, o as styles };

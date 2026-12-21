@@ -1,7 +1,10 @@
 name: WarUI package preview
 
 on:
-  pull_request:
+  # Runs after a merge to develop, not on every pull request (owner 2026-12-21): it is the slowest job
+  # and no merge waits for it.
+  push:
+    branches: [develop]
     paths:
       - .github/workflows/package-preview.yml
       - packages/**
@@ -26,7 +29,7 @@ jobs:
   javascript-and-blazor:
     if: github.event_name != 'release' || startsWith(github.ref_name, 'ui-v')
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     env:
       RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:

@@ -11,7 +11,7 @@ import { ImageViewerBaseState } from './image-viewer-base-state.js';
  * @fires war-annotate - A note was added.
  */
 export abstract class ImageViewerBaseNavigation extends ImageViewerBaseState {
-  /** Images after album, filter, sorting and deletion. */
+  /** Images after album, filter, sorting and deletion. @exception default-path */
   get shown(): WarImageViewerItem[] {
     const host = getImageViewerHost(this);
     const source = this.adapt<WarImageViewerItem[]>(host.items, host.items);
@@ -46,7 +46,7 @@ export abstract class ImageViewerBaseNavigation extends ImageViewerBaseState {
   }
 
 
-  /** The image on screen. */
+  /** Returns the image on screen. @exception default-path */
   get current(): WarImageViewerItem | undefined {
     const host = getImageViewerHost(this);
     return this.shown[host.index];

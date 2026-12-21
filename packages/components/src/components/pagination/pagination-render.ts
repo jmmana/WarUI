@@ -48,21 +48,9 @@ export function renderJumper(host: PaginationHost) {
   return host.renderFeature('jumper');
 }
 
-/** Executes render for WarPagination. */
-export function render(host: PaginationHost) {
-  if (host.isEmpty && host.hideWhenEmpty) return nothing;
-  if (host.hideOnSinglePage && host.pageCount <= 1) return nothing;
-  const rule = host.activeBreakpoint;
-  const variant = rule?.variant ?? host.variant;
-  const more = variant === 'load-more' || variant === 'infinite';
-  const items = host.items;
-  if (variant === 'compact')
-    items.splice(items.findIndex((item) => item.type === 'previous') + 1, 0, {
-      type: 'summary',
-    });
-  const list = more
-    ? host.renderMore(variant)
-    : html`<ul @keydown=${(event: KeyboardEvent) => host.onKeydown(event)}>
+/** Renders the page items as a list, with the summary item in the compact variant. */
+function renderItemList(host: PaginationHost, items: PaginationHost['items']) {
+  return html`<ul @keydown=${(event: KeyboardEvent) => host.onKeydown(event)}>
         ${repeat(
           items,
           (item) => `${item.type}-${item.page ?? ''}`,
@@ -77,13 +65,11 @@ export function render(host: PaginationHost) {
               : host.renderItem(item),
         )}
       </ul>`;
-  const busy = host.loading || host.pending ? 'true' : nothing;
-  const pager = host.landmark
-    ? html`<nav part="nav" aria-label=${host.name()} aria-busy=${busy}>
-        ${list}
-      </nav>`
-    : html`<div part="nav" aria-busy=${busy}>${list}</div>`;
-  const error = host.error
+}
+
+/** Renders the load error message with its retry button. */
+function renderLoadError(host: PaginationHost) {
+  return host.error
     ? html`<span part="error" role="alert"
         >${host.text('paginationLoadError')}
         <button type="button" @click=${() => void host.retry()}>
@@ -91,6 +77,28 @@ export function render(host: PaginationHost) {
         </button></span
       >`
     : nothing;
+}
+
+/** Executes render for WarPagination. */
+export function render(host: PaginationHost) {
+  if (host.isEmpty && host.hideWhenEmpty) return nothing;
+  if (host.hideOnSinglePage && host.pageCount <= 1) return nothing;
+  const rule = host.activeBreakpoint;
+  const variant = rule?.variant ?? host.variant;
+  const more = variant === 'load-more' || variant === 'infinite';
+  const items = host.items;
+  if (variant === 'compact')
+    items.splice(items.findIndex((item) => item.type === 'previous') + 1, 0, {
+      type: 'summary',
+    });
+  const list = more ? host.renderMore(variant) : renderItemList(host, items);
+  const busy = host.loading || host.pending ? 'true' : nothing;
+  const pager = host.landmark
+    ? html`<nav part="nav" aria-label=${host.name()} aria-busy=${busy}>
+        ${list}
+      </nav>`
+    : html`<div part="nav" aria-busy=${busy}>${list}</div>`;
+  const error = renderLoadError(host);
   const layout = rule?.layout ?? host.layout;
   if (
     !host.showInfo &&

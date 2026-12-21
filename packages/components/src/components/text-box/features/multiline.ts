@@ -91,6 +91,21 @@ export function key(host: WarTextBox, event: KeyboardEvent): void {
   host.form?.requestSubmit();
 }
 
+/** Renders the keyboard-operable resize handle, or nothing when resizing is off. */
+function renderResizeGrip(host: WarTextBox) {
+  if (host.resize === 'none') return nothing;
+  return html`<button
+    type="button"
+    class="action grip"
+    part="resize-handle"
+    aria-label=${`${host.label || 'Field'}: resize with arrow keys, Home resets`}
+    @keydown=${(event: KeyboardEvent) => resizeKey(host, event)}
+  >
+    <span aria-hidden="true">⇲</span>
+  </button>`;
+}
+
+/** Renders the multi-line textarea with its resize handle. */
 export function render(
   host: WarTextBox,
   id: string,
@@ -135,17 +150,5 @@ export function render(
       }}
       @compositionend=${self.compositionEnd}
     ></textarea
-    >${
-      host.resize === 'none'
-        ? nothing
-        : html`<button
-            type="button"
-            class="action grip"
-            part="resize-handle"
-            aria-label=${`${host.label || 'Field'}: resize with arrow keys, Home resets`}
-            @keydown=${(event: KeyboardEvent) => resizeKey(host, event)}
-          >
-            <span aria-hidden="true">⇲</span>
-          </button>`
-    }`;
+    >${renderResizeGrip(host)}`;
 }

@@ -3,7 +3,7 @@ import { clamp } from '../../base/variants.js';
 export const DEFAULT_MAX = 5;
 const MAX_LIMIT = 100;
 
-/** Normalizes the scale size to an integer in `1..100`; anything invalid becomes 5. */
+/** Normalizes the scale size to an integer in `1..100`; anything invalid becomes 5. @exception default-path */
 export function normalizeMax(max: unknown): number {
   const raw = typeof max === 'string' && max.trim() !== '' ? Number(max) : max;
   const count = typeof raw === 'number' ? Math.floor(raw) : Number.NaN;
@@ -12,7 +12,7 @@ export function normalizeMax(max: unknown): number {
     : DEFAULT_MAX;
 }
 
-/** Step size of the scale: `0.5` with half steps, `1` otherwise. */
+/** Step size of the scale: `0.5` with half steps, `1` otherwise. @exception default-path */
 export function stepOf(allowHalf: boolean): number {
   return allowHalf ? 0.5 : 1;
 }
@@ -20,6 +20,7 @@ export function stepOf(allowHalf: boolean): number {
 /**
  * Coerces any input into a rating: snaps to the step (halves round up) and
  * clamps into `0..max`. `null`, `undefined` and non-numeric input become `0`.
+ * @exception default-path
  */
 export function normalizeValue(
   value: unknown,
@@ -37,14 +38,14 @@ export function normalizeValue(
   return clamp(Math.round(number / step) * step, 0, max);
 }
 
-/** Returns the string entries of `tooltips`; non-strings become empty strings. */
+/** Returns the string entries of `tooltips`; non-strings become empty strings. @exception default-path */
 export function normalizeTooltips(tooltips: unknown): readonly string[] {
   return Array.isArray(tooltips)
     ? tooltips.map((entry: unknown) => (typeof entry === 'string' ? entry : ''))
     : [];
 }
 
-/** Label of the step a value falls in (`3.5` uses the 4th label), or `''`. */
+/** Label of the step a value falls in (`3.5` uses the 4th label), or `''`. @exception default-path */
 export function tooltipFor(tooltips: readonly string[], value: number): string {
   return value > 0 ? (tooltips[Math.ceil(value) - 1] ?? '') : '';
 }

@@ -4,7 +4,7 @@ import { AnchorBaseDiscovery } from './anchor-base-discovery.js';
 
 /** Measuring, activation, scrolling and hash navigation of the anchor. */
 export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
-  /** Reads section positions and updates the active entry and progress. */
+  /** Reads section positions and updates the active entry and progress. @exception default-path */
   measure(): void {
     const host = getAnchorHost(this);
     if (!this.isConnected) return;
@@ -177,6 +177,7 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
     return true;
   }
 
+  /** Scrolls to the section named by the URL hash. @exception default-path */
   private async openHash(): Promise<void> {
     const host = getAnchorHost(this);
     const id = decodeURIComponent(host.view?.location.hash.slice(1) ?? '');

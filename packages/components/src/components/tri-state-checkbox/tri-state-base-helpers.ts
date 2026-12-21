@@ -5,7 +5,7 @@ import { TriStateBaseStateApi } from './tri-state-base-state-api.js';
 
 /** Labels, announcements and transitions of the tri-state checkbox. */
 export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
-  /** Mirrors the control state onto data-war-* attributes for deterministic tests. */
+  /** Mirrors the control state onto data-war-* attributes for deterministic tests. @exception default-path */
   private syncTestHooks(): void {
     const host = getTriStateHost(this);
     const state = this.getState();
@@ -20,12 +20,14 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
   }
 
 
+  /** Returns the default state when valid, else unchecked. @exception default-path */
   private initialState(): WarTriState {
     const host = getTriStateHost(this);
     return isState(host.defaultState) ? host.defaultState : 'unchecked';
   }
 
 
+  /** Returns the form value that belongs to a state. @exception default-path */
   private valueFor(state: WarTriState): string {
     const host = getTriStateHost(this);
     if (state === 'checked') return host.checkedValue ?? 'checked';
@@ -102,6 +104,7 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
   }
 
 
+  /** Returns the readable text of a state. @exception default-path */
   private stateText(state: WarTriState): string {
     const host = getTriStateHost(this);
     return (

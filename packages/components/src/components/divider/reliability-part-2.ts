@@ -63,41 +63,67 @@ export class DividerFeed {
       if (!row || typeof row.id !== 'string' || seen.has(row.id)) continue;
       seen.add(row.id);
       let element = this.elements.get(row.id);
-      let changed = false;
+      let isChanged = false;
       if (!element) {
-        element = this.container.ownerDocument.createElement(
-          this.tagName,
-        ) as FeedTarget;
-        this.elements.set(row.id, element);
+        element = this.createRow(row.id);
         stats.created += 1;
-        changed = true;
+        isChanged = true;
       }
-      if (element.label !== row.label) {
-        element.label = row.label;
-        changed = true;
-      }
-      if (row.tone !== undefined && element.tone !== row.tone) {
-        element.tone = row.tone;
-        changed = true;
-      }
-      if (element.animateUpdates !== this.animate)
-        element.animateUpdates = this.animate;
-      const text = row.content ?? '';
-      if (this.texts.get(row.id) !== text) {
-        element.textContent = text;
-        this.texts.set(row.id, text);
-        changed = true;
-      }
-      const expected: Element | null = previous
-        ? previous.nextElementSibling
-        : this.container.firstElementChild;
-      if (element.parentElement !== this.container || expected !== element) {
-        this.container.insertBefore(element, expected);
-      }
+      if (this.syncRow(element, row)) isChanged = true;
+      this.syncPlacement(element, previous);
       previous = element;
-      if (changed && stats.created === 0) stats.updated += 1;
-      else if (!changed) stats.unchanged += 1;
+      if (isChanged && stats.created === 0) stats.updated += 1;
+      else if (!isChanged) stats.unchanged += 1;
     }
+    this.applyPruning(seen, stats);
+    for (const key of Object.keys(stats) as (keyof WarDividerFeedStats)[])
+      this.totals[key] += stats[key];
+    return stats;
+  }
+
+  /** Creates and registers the element for a new row id. */
+  private createRow(id: string): FeedTarget {
+    const element = this.container.ownerDocument.createElement(
+      this.tagName,
+    ) as FeedTarget;
+    this.elements.set(id, element);
+    return element;
+  }
+
+  /** Copies the row onto its element; returns true when anything isChanged. */
+  private syncRow(element: FeedTarget, row: WarDividerFeedRow): boolean {
+    let isChanged = false;
+    if (element.label !== row.label) {
+      element.label = row.label;
+      isChanged = true;
+    }
+    if (row.tone !== undefined && element.tone !== row.tone) {
+      element.tone = row.tone;
+      isChanged = true;
+    }
+    if (element.animateUpdates !== this.animate)
+      element.animateUpdates = this.animate;
+    const text = row.content ?? '';
+    if (this.texts.get(row.id) !== text) {
+      element.textContent = text;
+      this.texts.set(row.id, text);
+      isChanged = true;
+    }
+    return isChanged;
+  }
+
+  /** Puts the element right after `previous` (or first) in the container. */
+  private syncPlacement(element: FeedTarget, previous: Element | null): void {
+    const expected: Element | null = previous
+      ? previous.nextElementSibling
+      : this.container.firstElementChild;
+    if (element.parentElement !== this.container || expected !== element) {
+      this.container.insertBefore(element, expected);
+    }
+  }
+
+  /** Removes the elements whose rows are no longer present. */
+  private applyPruning(seen: Set<string>, stats: WarDividerFeedStats): void {
     for (const [id, element] of this.elements) {
       if (seen.has(id)) continue;
       element.remove();
@@ -105,9 +131,6 @@ export class DividerFeed {
       this.texts.delete(id);
       stats.removed += 1;
     }
-    for (const key of Object.keys(stats) as (keyof WarDividerFeedStats)[])
-      this.totals[key] += stats[key];
-    return stats;
   }
 
   destroy(): void {

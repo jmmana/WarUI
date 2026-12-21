@@ -1,7 +1,7 @@
 import type * as Menu from './features/menu.js';
 import { checkStuck, renderMenu, visible } from './tabs-overflow.js';
 import { getTabsHost } from './tabs-host.js';
-import { button, buttons, vertical, keys, onShortcut, onKeyDown, onFocusOut, onClick, openMenu, press } from './tabs-keyboard.js';
+import { button, buttons, vertical, keys, onShortcut, handleKeyDown, onFocusOut, onClick, openMenu, press } from './tabs-keyboard.js';
 import { type Tab } from './tabs-types.js';
 import { willUpdate, updated, setReflection, paint } from './tabs-lifecycle.js';
 import { detachedPanels, panelNode } from './tabs-model.js';
@@ -28,7 +28,7 @@ export class TabsBaseBehavior3 extends TabsBaseBehavior2 {
 
   protected onShortcut(event: KeyboardEvent): void { onShortcut(getTabsHost(this), event); }
 
-  protected readonly onKeyDown = (event: KeyboardEvent): void => onKeyDown(getTabsHost(this), event);
+  protected readonly onKeyDown = (event: KeyboardEvent): void => handleKeyDown(getTabsHost(this), event);
 
   protected readonly onFocusOut = (event: FocusEvent): void => onFocusOut(getTabsHost(this), event);
 

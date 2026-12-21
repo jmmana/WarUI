@@ -1,6 +1,6 @@
 import { formatDate, formatRelativeTime } from '@warlockcode/warui-core/i18n/formatters';
 import { resolveDirection, resolveLocale } from '@warlockcode/warui-core/i18n/locale';
-import { emptyStateMessage, localizedNumber, shortenText, type WarEmptyStateMessageKey, type WarEmptyStateMessages } from './empty-state-messages.js';
+import { getEmptyStateMessage, localizedNumber, shortenText, type WarEmptyStateMessageKey, type WarEmptyStateMessages } from './empty-state-messages.js';
 import { html, nothing } from 'lit';
 import { clamp } from '../../base/variants.js';
 import { defaultEmptyStateClock } from './reliability.js';
@@ -45,8 +45,8 @@ export function numberOptions(host: EmptyStateHost): Intl.NumberFormatOptions {
 }
 
 /** Executes message for WarEmptyState. */
-export function message(host: EmptyStateHost, key: WarEmptyStateMessageKey, values: Readonly<Record<string, string | number>> = {},): string {
-  return emptyStateMessage(
+export function getMessageText(host: EmptyStateHost, key: WarEmptyStateMessageKey, values: Readonly<Record<string, string | number>> = {},): string {
+  return getEmptyStateMessage(
     key,
     host.activeLocale,
     host.messages,
@@ -73,7 +73,7 @@ export function formattedMetric(host: EmptyStateHost): string {
 }
 
 /** Executes isolate for WarEmptyState. */
-export function isolate(host: EmptyStateHost, value: string) {
+export function formatIsolate(host: EmptyStateHost, value: string) {
   const preview =
     host.abbreviate === undefined
       ? value
@@ -85,8 +85,8 @@ export function isolate(host: EmptyStateHost, value: string) {
   return host.bidi === false
     ? preview
     : html`<bdi title=${preview === value ? nothing : value}
-        >${preview}</bdi
-      >`;
+>${preview}</bdi
+>`;
 }
 
 /** Computes formattedDate for WarEmptyState. */
@@ -132,3 +132,5 @@ export function formattedDate(host: EmptyStateHost): string {
     return formatDate(date, locale, defaults);
   }
 }
+export { getMessageText as message };
+export { formatIsolate as isolate };

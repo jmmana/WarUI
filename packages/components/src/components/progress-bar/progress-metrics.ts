@@ -3,7 +3,7 @@ import { progressPercent, type ProgressPart, type ProgressZone } from './progres
 import { finite, list } from './progress-util.js';
 import type { ProgressBarHost } from './progress-host.js';
 
-/** Computes range for WarProgressBar. */
+/** Computes range for WarProgressBar. @exception default-path */
 export function range(host: ProgressBarHost) {
   const steps = list<ProgressPart>(host.steps);
   if (steps.length) {
@@ -42,7 +42,7 @@ export function at(host: ProgressBarHost, value: number): string {
   return `${host.ratioOf(value) * 100}%`;
 }
 
-/** Computes state for WarProgressBar. */
+/** Computes state for WarProgressBar. @exception default-path */
 export function state(host: ProgressBarHost): string {
   if (host.disabled) return 'disabled';
   if (host.status === 'success') return 'complete';
@@ -53,7 +53,7 @@ export function state(host: ProgressBarHost): string {
   return ratio > 0 ? 'active' : 'idle';
 }
 
-/** Executes text for WarProgressBar. */
+/** Executes text for WarProgressBar. @exception default-path */
 export function text(host: ProgressBarHost, key: string, values?: MessageValues): string {
   const own = host.messages?.[key];
   return own === undefined
@@ -74,7 +74,7 @@ export function number(host: ProgressBarHost, value: number, options?: Intl.Numb
   }
 }
 
-/** Executes percent for WarProgressBar. */
+/** Executes percent for WarProgressBar. @exception default-path */
 export function percent(host: ProgressBarHost, ratio: number): number {
   return progressPercent(ratio, host.percentPrecision, host.roundMode);
 }
@@ -84,7 +84,7 @@ export function failure(host: ProgressBarHost): string {
   return host.errorMessage || host.text('progressBarError');
 }
 
-/** Computes display for WarProgressBar. */
+/** Computes display for WarProgressBar. @exception default-path */
 export function display(host: ProgressBarHost): string {
   const { max, ratio } = host.range;
   const now = host.counted ?? host.range.now;
@@ -102,7 +102,7 @@ export function display(host: ProgressBarHost): string {
   });
 }
 
-/** Computes valueText for WarProgressBar. */
+/** Computes valueText for WarProgressBar. @exception default-path */
 export function valueText(host: ProgressBarHost): string {
   if (!Number.isFinite(host.value)) return host.text('progressBarInvalid');
   if (host.status === 'error') return host.failure;
@@ -159,7 +159,7 @@ export function delta(host: ProgressBarHost, change: number): string {
   });
 }
 
-/** Computes zone for WarProgressBar. */
+/** Computes zone for WarProgressBar. @exception default-path */
 export function zone(host: ProgressBarHost): ProgressZone | undefined {
   return list<ProgressZone>(host.zones)
     .filter((zone) => host.range.now >= zone.from)
@@ -176,7 +176,7 @@ export function store(host: ProgressBarHost) {
   }
 }
 
-/** Executes restore for WarProgressBar. */
+/** Executes restore for WarProgressBar. @exception default-path */
 export function restore(host: ProgressBarHost): void {
   if (!host.persistKey) return;
   try {

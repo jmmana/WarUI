@@ -1,7 +1,7 @@
 
 export const watchers = new WeakMap<EventTarget, Set<() => void>>();
 
-/** One listener per scroll target, shared by every instance that watches it. */
+/** One listener per scroll target, shared by every instance that watches it. @exception default-path */
 export function getWatch(target: EventTarget, callback: () => void): () => void {
   let set = watchers.get(target);
   if (!set) {

@@ -38,6 +38,7 @@ export class WarColorPicker extends WarColorPickerBaseRender {
   private readonly reevaluate = () =>
     features.responsive?.applyAdaptive(this as unknown as ResponsiveHost);
 
+  /** Remembers which panel holds the focus before the update. @exception default-path */
   protected override willUpdate(changed: PropertyValues<this>): void {
     this.focusPanel = (
       this.shadowRoot?.activeElement?.closest(
@@ -79,6 +80,7 @@ export class WarColorPicker extends WarColorPickerBaseRender {
     }
   }
 
+  /** Repaints the canvases and runs the loaded features after each update. @exception default-path */
   protected override updated(changed: PropertyValues<this>): void {
     this.paint();
     for (const f of features.after) f(this as unknown as SwatchesHost);
@@ -89,6 +91,7 @@ export class WarColorPicker extends WarColorPickerBaseRender {
     features.overlay?.updated(this as unknown as OverlayHost, changed);
   }
 
+  /** Registers the document listeners that close and reposition the popup. @exception default-path */
   override connectedCallback(): void {
     super.connectedCallback();
     this.ownerDocument.addEventListener('pointerdown', this.outside, true);

@@ -8,7 +8,7 @@ import { effectiveSpec, effectiveFilled, refreshIcon, viewOf, spriteHref, fail, 
 import { type WarIconLookup } from './icon-registry.js';
 import { type IconView, type WarIconErrorReason } from './icon-button-types.js';
 import { focus, click, handleClick, cancelConfirm, timer, perform, runAction, failAction, flash } from './icon-button-interaction.js';
-import { wireBehaviour, shortcutHost, syncShortcut } from './icon-button-behaviour.js';
+import { applyBehaviour, shortcutHost, syncShortcut } from './icon-button-behaviour.js';
 import type * as Shortcut from './features/shortcut.js';
 import { renderGlyph, renderIcon, renderOverlays, render } from './icon-button-render.js';
 import { IconButtonStateBase } from './icon-button-base-state.js';
@@ -125,7 +125,7 @@ export class IconButtonLifecycleBase extends IconButtonStateBase {
   flash(kind: 'success' | 'error'): void { flash(getIconButtonHost(this), kind); }
 
   /** Attaches the host-level listeners for long press, secondary actions, Escape and shortcuts. */
-  protected wireBehaviour(): void { wireBehaviour(getIconButtonHost(this)); }
+  protected wireBehaviour(): void { applyBehaviour(getIconButtonHost(this)); }
 
   protected get shortcutHost(): Shortcut.ShortcutHost { return shortcutHost(getIconButtonHost(this)); }
 

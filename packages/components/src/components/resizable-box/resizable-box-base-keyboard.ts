@@ -100,6 +100,7 @@ export abstract class ResizableBoxBaseKeyboard extends ResizableBoxBaseDrag {
   }
 
 
+  /** Renders one resize handle button. @exception default-path */
   private handle(name: WarResizableBoxHandle): TemplateResult {
     const host = getResizableBoxHost(this);
     const size = this.getSize();
@@ -127,6 +128,7 @@ export abstract class ResizableBoxBaseKeyboard extends ResizableBoxBaseDrag {
   }
 
 
+  /** Renders the box with its handles and live status. @exception default-path */
   protected override render(): TemplateResult {
     const host = getResizableBoxHost(this);
     const size = this.getSize();

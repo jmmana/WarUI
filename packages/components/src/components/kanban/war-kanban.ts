@@ -110,6 +110,7 @@ export class WarKanban extends WarElement {
     this.requestUpdate();
   }
 
+  /** Emits the board-ready event after the first render. @exception default-path */
   protected override firstUpdated(): void {
     this.emit('board-ready', {});
   }
@@ -125,6 +126,7 @@ export class WarKanban extends WarElement {
     this.requestUpdate();
   }
 
+  /** Measures the board and stores whether it scrolls, warning when a fill-parent parent has no height. @exception default-path */
   private readonly updateScrollability = (): void => {
     const board = this.renderRoot.querySelector<HTMLElement>('[part="board"]');
     if (!board) return;
@@ -142,6 +144,7 @@ export class WarKanban extends WarElement {
     this.warnedZeroParent = zeroParent;
   };
 
+  /** Re-measures the board, watches its size and emits layout-change when the column width changes. @exception default-path */
   protected override updated(changes: PropertyValues<this>): void {
     this.updateScrollability();
     if (typeof ResizeObserver !== 'undefined' && this.isConnected) {

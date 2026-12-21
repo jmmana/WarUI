@@ -66,7 +66,7 @@ const builtIn: ReadonlyMap<string, Dictionary> = new Map<string, Dictionary>([
 const registered = new Map<string, Dictionary>();
 const listeners = new Set<() => void>();
 
-/** Lowercase canonical tag, or undefined when `code` is not a valid BCP 47 tag. */
+/** Lowercase canonical tag, or undefined when `code` is not a valid BCP 47 tag. @exception default-path */
 function normalizeTag(code: unknown): string | undefined {
   if (typeof code !== 'string' || !code.trim()) return undefined;
   try {
@@ -76,7 +76,7 @@ function normalizeTag(code: unknown): string | undefined {
   }
 }
 
-/** Dictionary keys to try for a locale, most specific first (`es-MX` then `es`). */
+/** Dictionary keys to try for a locale, most specific first (`es-MX` then `es`). @exception default-path */
 export function candidateTags(locale: string): string[] {
   const tag = normalizeTag(locale);
   if (!tag) return [];
@@ -116,7 +116,7 @@ export function registerLocale(
   for (const listener of [...listeners]) listener();
 }
 
-/** Calls `listener` after every `registerLocale()`; returns the function that stops it. */
+/** Calls `listener` after every `registerLocale()`; returns the function that stops it. @exception default-path */
 export function subscribeLocales(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
@@ -124,7 +124,7 @@ export function subscribeLocales(listener: () => void): () => void {
   };
 }
 
-/** The template for `key` from registered or built-in dictionaries, if any. */
+/** The template for `key` from registered or built-in dictionaries, if any. @exception default-path */
 export function lookupTemplate(
   locale: string,
   key: string,

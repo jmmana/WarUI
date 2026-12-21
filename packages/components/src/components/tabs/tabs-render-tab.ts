@@ -1,5 +1,5 @@
-import { formatCount } from '@warlockcode/warui-core/i18n/formatters';
 import { html, nothing } from 'lit';
+import { renderBadge, renderMarkers } from './tabs-render-markers.js';
 import type { Tab } from './tabs-types.js';
 import type { TabsHost } from './tabs-host.js';
 
@@ -13,14 +13,6 @@ export function renderContent(host: TabsHost, tab: Tab, selected: boolean) {
     }
   }
   const iconOnly = tab.iconOnly || (host.collapsed && host.vertical);
-  const errors = host.errorCount(tab.value);
-  const modified = tab.modified || host.dirty.includes(tab.value);
-  const locked =
-    !!tab.permission && !host.permissions.includes(tab.permission);
-  const marker = (symbol: string, text: string) =>
-    html`<span class="marker" aria-hidden="true">${symbol}</span
-      ><span class="sr">${text}</span>`;
-  const count = typeof tab.badge === 'number' ? tab.badge : undefined;
   return html`${
       tab.avatar
         ? html`<img class="avatar" src=${tab.avatar} alt="" />`
@@ -31,41 +23,57 @@ export function renderContent(host: TabsHost, tab: Tab, selected: boolean) {
         : nothing
     }<span class=${iconOnly ? 'sr' : 'text'}
       ><bdi>${host.shortLabel(tab.label)}</bdi></span
-    >${host.meta(tab).map((part) => html`<small><bdi>${part}</bdi></small>`)}${
-      tab.badge !== undefined
-        ? html`<span class="badge" aria-hidden="true"
-              >${
-                count === undefined
-                  ? tab.badge
-                  : formatCount(count, host.badgeMax, host.resolvedLocale())
-              }</span
-            ><span class="sr"
-              >${
-                count === undefined
-                  ? tab.badge
-                  : host.text('tabsUnread', { count })
-              }</span
-            >`
-        : nothing
-    }${tab.dot ? marker('●', host.text('tabsUnread', { count: 1 })) : nothing}${
-      modified ? marker('*', host.text('tabsModified')) : nothing
-    }${
-      errors
-        ? marker('⚠', host.text('tabsErrors', { count: errors }))
-        : nothing
-    }${tab.error ? marker('⚠', tab.error) : nothing}${
-      tab.loading ? marker('…', host.text('tabsLoading')) : nothing
-    }${locked ? marker('🔒', host.text('tabsLocked')) : nothing}${
-      tab.pinned ? marker('📌', host.text('tabsPinned')) : nothing
-    }${
-      host.mode === 'steps' && tab.completed
-        ? marker('✓', host.text('tabsCompleted'))
-        : nothing
-    }`;
+    >${host.meta(tab).map((part) => html`<small><bdi>${part}</bdi></small>`)}${renderBadge(host, tab)}${renderMarkers(host, tab)}`;
 }
 
-/** Executes renderTab for WarTabs. */
-export function renderTab(host: TabsHost, tab: Tab, index: number, total: number, current: string) {
+/** Renders the inline rename input shown while a tab is being renamed. */
+function renderRenameInput(host: TabsHost, tab: Tab) {
+  return html`<input
+          class="rename"
+          aria-label=${host.text('tabsRename')}
+          .value=${tab.label}
+          @keydown=${(event: KeyboardEvent) => {
+            event.stopPropagation();
+            const input = event.target as HTMLInputElement;
+            if (event.key === 'Enter') host.finishRename(input.value);
+            else if (event.key === 'Escape') host.finishRename();
+          }}
+          @blur=${(event: Event) =>
+            host.finishRename((event.target as HTMLInputElement).value)}
+        />`;
+}
+
+/** Renders the close button unless the tab is pinned or not closable. */
+function renderCloseButton(host: TabsHost, tab: Tab) {
+  return (host.closable || host.workspace || tab.closable) &&
+      tab.closable !== false &&
+      !tab.pinned
+        ? html`<button
+            type="button"
+            class="tool close"
+            tabindex="-1"
+            aria-label=${host.text('tabsClose', { label: tab.label })}
+            @click=${() => void host.close(tab.value)}
+          >
+            ×
+          </button>`
+        : nothing;
+}
+
+/** The per-tab values both the tab control and its wrapper use. */
+interface TabInfo {
+  selected: boolean;
+  disabled: boolean;
+  hardDisabled: boolean;
+  group: TabsHost['groups'][number] | undefined;
+  tip: string;
+  description: string | undefined;
+  state: string;
+  stop: string;
+}
+
+/** Computes selection, disabled state, group, tooltip, description and the data-state string of a tab. */
+function computeTabInfo(host: TabsHost, tab: Tab, current: string): TabInfo {
   const selected = tab.value === current;
   const stop = host.focused || current;
   const disabled = !!tab.disabled || !host.reachable(tab.value);
@@ -82,31 +90,15 @@ export function renderTab(host: TabsHost, tab: Tab, index: number, total: number
   ]
     .filter(Boolean)
     .join(' ');
+  return { selected, disabled, hardDisabled, group, tip, description, state, stop };
+}
+
+/** Renders the tab as an anchor (used when it has an href and is not disabled). */
+function renderTabLink(host: TabsHost, tab: Tab, index: number, info: TabInfo, content: unknown) {
+  const { selected, state, stop } = info;
   const classes = `tab icon-${host.iconPosition}`;
   const part = selected ? 'tab selected' : 'tab';
-  const over = () => {
-    host.tip = tip ? tab.value : '';
-    if (host.preload === 'hover') host.prepare(tab.value);
-  };
-  const content =
-    host.editing === tab.value
-      ? html`<input
-          class="rename"
-          aria-label=${host.text('tabsRename')}
-          .value=${tab.label}
-          @keydown=${(event: KeyboardEvent) => {
-            event.stopPropagation();
-            const input = event.target as HTMLInputElement;
-            if (event.key === 'Enter') host.finishRename(input.value);
-            else if (event.key === 'Escape') host.finishRename();
-          }}
-          @blur=${(event: Event) =>
-            host.finishRename((event.target as HTMLInputElement).value)}
-        />`
-      : host.renderContent(tab, selected);
-  const node =
-    tab.href && !disabled
-      ? html`<a
+  return html`<a
           class=${classes}
           part=${part}
           role="tab"
@@ -120,8 +112,23 @@ export function renderTab(host: TabsHost, tab: Tab, index: number, total: number
           tabindex=${tab.value === stop ? '0' : '-1'}
           @click=${(event: MouseEvent) => host.onClick(event, tab)}
           >${content}</a
-        >`
-      : html`<button
+        >`;
+}
+
+/** Renders the tab as a button with its keyboard, pointer and ARIA wiring. */
+function renderTabButton(
+  host: TabsHost,
+  tab: Tab,
+  index: number,
+  total: number,
+  info: TabInfo,
+  content: unknown,
+  over: () => void,
+) {
+  const { selected, disabled, hardDisabled, group, description, state, stop } = info;
+  const classes = `tab icon-${host.iconPosition}`;
+  const part = selected ? 'tab selected' : 'tab';
+  return html`<button
           type="button"
           class=${classes}
           part=${part}
@@ -158,6 +165,58 @@ export function renderTab(host: TabsHost, tab: Tab, index: number, total: number
         >
           ${content}
         </button>`;
+}
+
+/** Renders the tab control itself: an anchor when it has an href, otherwise a button. */
+function renderTabNode(
+  host: TabsHost,
+  tab: Tab,
+  index: number,
+  total: number,
+  info: TabInfo,
+  content: unknown,
+) {
+  const over = () => {
+    host.tip = info.tip ? tab.value : '';
+    if (host.preload === 'hover') host.prepare(tab.value);
+  };
+  return tab.href && !info.disabled
+    ? renderTabLink(host, tab, index, info, content)
+    : renderTabButton(host, tab, index, total, info, content, over);
+}
+
+/** Renders the hidden description and the tooltip popup of a tab. */
+function renderTabNotes(
+  host: TabsHost,
+  tab: Tab,
+  index: number,
+  description: string | undefined,
+  tip: string,
+) {
+  return html`${
+      description
+        ? html`<span class="sr" id="description-${index}"
+            >${description}</span
+          >`
+        : nothing
+    }${
+      host.tip === tab.value
+        ? html`<span class="popup tip" role="tooltip" part="tooltip"
+            ><slot name="tooltip">${tip}</slot></span
+          >`
+        : nothing
+    }`;
+}
+
+/** Executes renderTab for WarTabs. */
+export function renderTab(host: TabsHost, tab: Tab, index: number, total: number, current: string) {
+  const info = computeTabInfo(host, tab, current);
+  const { selected, group, description, tip } = info;
+  const content =
+    host.editing === tab.value
+      ? renderRenameInput(host, tab)
+      : host.renderContent(tab, selected);
+  const node = renderTabNode(host, tab, index, total, info, content);
   const position = host.groups.findIndex((entry) => entry.id === tab.group);
   return html`<div
     class="item anchor ${group ? 'grouped' : ''} ${
@@ -189,31 +248,7 @@ export function renderTab(host: TabsHost, tab: Tab, index: number, total: number
     }}
   >
     ${node}${
-      (host.closable || host.workspace || tab.closable) &&
-      tab.closable !== false &&
-      !tab.pinned
-        ? html`<button
-            type="button"
-            class="tool close"
-            tabindex="-1"
-            aria-label=${host.text('tabsClose', { label: tab.label })}
-            @click=${() => void host.close(tab.value)}
-          >
-            ×
-          </button>`
-        : nothing
-    }${
-      description
-        ? html`<span class="sr" id="description-${index}"
-            >${description}</span
-          >`
-        : nothing
-    }${
-      host.tip === tab.value
-        ? html`<span class="popup tip" role="tooltip" part="tooltip"
-            ><slot name="tooltip">${tip}</slot></span
-          >`
-        : nothing
-    }
+      renderCloseButton(host, tab)
+    }${renderTabNotes(host, tab, index, description, tip)}
   </div>`;
 }

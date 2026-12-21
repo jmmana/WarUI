@@ -206,6 +206,7 @@ export abstract class ImageViewerBaseRender extends ImageViewerBaseInput {
   }
 
 
+  /** Renders the viewer: stage, toolbar, thumbnails and status. @exception default-path */
   override render() {
     const host = getImageViewerHost(this);
     const list = this.shown;

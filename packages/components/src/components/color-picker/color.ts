@@ -10,7 +10,9 @@ export interface WarColorPickerColor {
   a?: number;
 }
 export type WarColorPickerValue = string | WarColorPickerColor;
+/** Limits a number to the range 0 to max. @exception default-path */
 export const clamp = (n: number, max = 100) => Math.min(max, Math.max(0, n));
+/** Wraps the hue into 0-360 and clamps the other channels, filling the alpha. @exception default-path */
 export function normalize(
   c: WarColorPickerColor,
 ): Required<WarColorPickerColor> {
@@ -58,7 +60,7 @@ function fromChannels(
     a,
   });
 }
-/** Strict parser: functional RGB/HSL/HSV and short/long hexadecimal; rejects names and trailing semicolons. */
+/** Strict parser: functional RGB/HSL/HSV and short/long hexadecimal; rejects names and trailing semicolons. @exception default-path */
 export function parseColor(
   value: WarColorPickerValue,
 ): WarColorPickerColor | undefined {

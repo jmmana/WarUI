@@ -46,6 +46,7 @@ export abstract class TriStateBaseRender extends TriStateBaseHelpers {
   }
 
 
+  /** Renders the checkbox control, label and error text. @exception default-path */
   protected override render() {
     const host = getTriStateHost(this);
     const state = this.getState();

@@ -4,6 +4,7 @@ import { SidebarLocalePropertiesBase } from './sidebar-base-locale-properties.js
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import './sidebar-model.js';
+import { applyBehaviorDefaults, applyDisplayDefaults } from './sidebar-defaults.js';
 import { sidebarStyles } from './sidebar-styles.js';
 import { en as sidebarEnglish } from '@warlockcode/warui-core/i18n/messages/sidebar';
 import { registerMessages } from '../../base/messages.js';
@@ -84,76 +85,8 @@ export class WarSidebar extends SidebarLocalePropertiesBase {
   static override styles = [WarElement.styles, sidebarStyles];
   constructor() {
     super();
-    Object.assign(this, {
-      items: undefined,
-      label: '',
-      active: '',
-      currentPath: '',
-      collapsible: false,
-      collapsed: false,
-      overlay: false,
-      open: false,
-      breakpoint: 0,
-      expanded: [],
-      accordion: false,
-      collapsibleGroups: false,
-      controlled: false,
-      closable: false,
-      closed: false,
-      hoverExpand: false,
-      hoverDelay: 300,
-      pinnable: false,
-      pinned: false,
-      resizable: false,
-      width: 0,
-      minWidth: 180,
-      maxWidth: 420,
-      side: 'start',
-      motion: 'auto',
-      duration: 200,
-      shortcut: '',
-      autoCollapse: 0,
-      resizeMode: 'viewport',
-      persistKey: '',
-      position: 'static',
-      mobileMode: 'drawer',
-      density: 'comfortable',
-      size: 'medium',
-      variant: 'bordered',
-      theme: '',
-      wrap: false,
-      scrollIndicators: false,
-      priority: 0,
-      minContentWidth: 0,
-      searchable: false,
-      query: '',
-      workspace: '',
-      favorites: false,
-      recentLimit: 0,
-      adaptive: false,
-      sortable: false,
-      customizable: false,
-      editing: false,
-      helpHref: '',
-      promoDismissible: false,
-      tagFilter: false,
-      tag: '',
-      dirty: false,
-      configVersion: 0,
-      loading: false,
-      error: '',
-      virtual: false,
-      numberingSystem: '',
-      maxBadge: 99,
-      timeZone: '',
-      calendar: '',
-      sortLabels: false,
-      maxLabel: 0,
-      pseudoLocale: false,
-      writing: '',
-      announce: 'polite',
-      textAlternative: false,
-    });
+    applyBehaviorDefaults(this);
+    applyDisplayDefaults(this);
   }
 }
 

@@ -34,11 +34,11 @@ function s(e) {
 		"price"
 	].includes(e));
 	return e.collator && (o = [...o].sort((e, t) => new Intl.Collator(r.language).compare(e, t))), t`<dl class="panel" part="info">
-    ${o.map((e) => {
+${o.map((e) => {
 		let i = a[e];
 		return e === "date" && typeof i == "string" && (i = new Date(i)), i === void 0 ? n : t`<dt>${e}</dt>
-            <dd><bdi>${r.format(i)}</bdi></dd>`;
+<dd><bdi>${r.format(i)}</bdi></dd>`;
 	})}
-  </dl>`;
+</dl>`;
 }
 export { o as pseudoLocalize, s as render, a as styles };

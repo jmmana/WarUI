@@ -10,7 +10,7 @@ import { pixelAt, inspect } from './lightbox-viewport.js';
 import { onMediaError, onMediaLoad } from './lightbox-navigation.js';
 import { type WarLightboxItem } from './lightbox-model.js';
 import { thumb, renderFallback, renderMedia, renderSlide } from './lightbox-render-slide.js';
-import { button, tool, renderIndicator, renderStage } from './lightbox-render-chrome.js';
+import { renderButton, renderTool, renderIndicator, renderStage } from './lightbox-render-chrome.js';
 import './lightbox-locale.js';
 import { render } from './lightbox-render.js';
 import { LightboxBaseBehavior2 } from './lightbox-base-behavior-2.js';
@@ -153,9 +153,9 @@ export class LightboxBaseBehavior3 extends LightboxBaseBehavior2 {
 
   protected renderSlide(index: number): TemplateResult { return renderSlide(getLightboxHost(this), index); }
 
-  protected button(label: string, content: string, run: () => unknown, pressed?: boolean, className = '',): TemplateResult { return button(getLightboxHost(this), label, content, run, pressed, className); }
+  protected button(label: string, content: string, run: () => unknown, pressed?: boolean, className = '',): TemplateResult { return renderButton(getLightboxHost(this), label, content, run, pressed, className); }
 
-  protected tool(name: WarLightboxToolbarItem): unknown { return tool(getLightboxHost(this), name); }
+  protected tool(name: WarLightboxToolbarItem): unknown { return renderTool(getLightboxHost(this), name); }
 
   protected renderIndicator() { return renderIndicator(getLightboxHost(this)); }
 

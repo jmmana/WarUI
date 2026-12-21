@@ -5,10 +5,12 @@ import { WarColorPickerBaseInternals } from './war-color-picker-base-internals.j
 
 /** Value, open state and commit behavior of the color picker. */
 export abstract class WarColorPickerBaseValue extends WarColorPickerBaseInternals {
+  /** Tells whether the picker opens as a modal or a bottom sheet. @exception default-path */
   protected get modalLike(): boolean {
     return this.displayMode === 'modal' || this.displayMode === 'bottom-sheet';
   }
 
+  /** Tells whether an open modal waits for the user to confirm the color. @exception default-path */
   protected get confirming(): boolean {
     return this.modalLike && this.commitMode === 'confirm' && this.isOpen;
   }
@@ -69,6 +71,7 @@ export abstract class WarColorPickerBaseValue extends WarColorPickerBaseInternal
         : ['area', 'hue', ...(this.showAlpha ? (['alpha'] as const) : [])];
   }
 
+  /** Tells whether the alpha channel is enabled by showAlpha or the panels list. @exception default-path */
   protected get alphaEnabled(): boolean {
     return this.showAlpha || !!this.panels?.includes('alpha');
   }
@@ -121,6 +124,7 @@ export abstract class WarColorPickerBaseValue extends WarColorPickerBaseInternal
     this.requestUpdate();
   }
 
+  /** Parses a value, applies it as the current color and emits the change events. @exception default-path */
   protected setColor = (value: WarColorPickerValue): void => {
     if (this.disabled || this.readonly) return;
     const parsed = this.parseAny(value);

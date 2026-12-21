@@ -43,30 +43,119 @@ interface Internals {
   tileFor(id: string): HTMLElement | undefined;
 }
 
+/** Check that a pointer press may start a move or resize. */
+function canStartPointer(
+  self: Internals,
+  event: PointerEvent,
+  mode: Mode,
+): boolean {
+  if (event.button !== 0) return false;
+  self.modality = 'pointer';
+  if (mode !== 'move') return true;
+  const opts = self.dragOptions;
+  if (!dashboardPointerTypeAllowed(event.pointerType || 'mouse', opts.pointerTypes))
+    return false;
+  return dashboardCanStartDrag(
+    event.target as Element,
+    event.currentTarget,
+    { handle: opts.handle, cancel: opts.cancel },
+  );
+}
+
+/** Preview the snapped target cell while a panel is moved. */
+function updateMovePreview(
+  self: Internals,
+  drag: NonNullable<Internals['drag']>,
+  dx: number,
+  dy: number,
+): void {
+  const geometry = self.view.geometry;
+  const rect = itemPixelRect(geometry, drag.origin);
+  const tile = self.tileFor(drag.id);
+  tile?.style.setProperty('--_dx', `${dx}px`);
+  tile?.style.setProperty('--_dy', `${dy}px`);
+  const cell = snapToCell(
+    geometry,
+    rect.left + dx + geometry.columnWidths[0]! / 2,
+    rect.top + dy + geometry.rowHeight / 2,
+  );
+  if (cell.x !== drag.target.x || cell.y !== drag.target.y)
+    self.preview(cell.x, cell.y, drag.origin.w, drag.origin.h);
+}
+
+/** Preview the snapped target size while a panel is resized. */
+function updateResizePreview(
+  self: Internals,
+  drag: NonNullable<Internals['drag']>,
+  dx: number,
+  dy: number,
+): void {
+  const geometry = self.view.geometry;
+  const rect = itemPixelRect(geometry, drag.origin);
+  const cell = snapToCell(
+    geometry,
+    rect.left + rect.width + dx - 1,
+    rect.top + rect.height + dy - 1,
+  );
+  const w = cell.x - drag.origin.x + 1;
+  const h = cell.y - drag.origin.y + 1;
+  if (w !== drag.target.w || h !== drag.target.h)
+    self.preview(drag.origin.x, drag.origin.y, w, h);
+}
+
+/** Update the drag preview from a pointer move event. */
+function updatePreview(self: Internals, e: PointerEvent, mode: Mode): void {
+  const drag = self.drag;
+  if (!drag) return;
+  const locked = dashboardLockAxis(
+    e.clientX - drag.startX,
+    e.clientY - drag.startY,
+    mode === 'move' ? (self.dragOptions.axis ?? 'none') : 'none',
+  );
+  if (drag.mode === 'move') updateMovePreview(self, drag, locked.dx, locked.dy);
+  else updateResizePreview(self, drag, locked.dx, locked.dy);
+}
+
+/** Check the optional canDrop policy against the dragged panel's target cell. */
+function isDropAllowed(self: Internals, item: DashboardItem, mode: Mode): boolean {
+  const canDrop = self.dragOptions.canDrop;
+  const at = self.drag?.target;
+  if (!canDrop || !at || mode !== 'move') return true;
+  return dashboardValidateDrop(canDrop, { id: item.id, x: at.x, y: at.y }).valid;
+}
+
+/** Attach the drag listeners to the panel and return a function that removes them. */
+function applyPointerListeners(
+  target: HTMLElement,
+  handlers: {
+    move: (e: PointerEvent) => void;
+    up: (e: PointerEvent) => void;
+    cancel: (e: PointerEvent) => void;
+    esc: (e: KeyboardEvent) => void;
+  },
+): () => void {
+  target.addEventListener('keydown', handlers.esc);
+  target.addEventListener('pointermove', handlers.move);
+  target.addEventListener('pointerup', handlers.up);
+  target.addEventListener('pointercancel', handlers.cancel);
+  return () => {
+    target.removeEventListener('pointermove', handlers.move);
+    target.removeEventListener('pointerup', handlers.up);
+    target.removeEventListener('pointercancel', handlers.cancel);
+    target.removeEventListener('keydown', handlers.esc);
+  };
+}
+
 /** Pointer dragging and resizing of panels, loaded when `editable` is set. */
-export function pointerDown(
+export function handlePointerDown(
   host: WarDashboardLayout,
   event: PointerEvent,
   item: DashboardItem,
   mode: Mode,
 ): void {
   const self = host as unknown as Internals;
-  if (event.button !== 0) return;
-  self.modality = 'pointer';
+  if (!canStartPointer(self, event, mode)) return;
   const opts = self.dragOptions;
-  if (mode === 'move') {
-    if (!dashboardPointerTypeAllowed(event.pointerType || 'mouse', opts.pointerTypes))
-      return;
-    const panel = event.currentTarget as HTMLElement;
-    const hit = event.target as Element;
-    if (
-      !dashboardCanStartDrag(hit, panel, {
-        handle: opts.handle,
-        cancel: opts.cancel,
-      })
-    )
-      return;
-  }
   const threshold = mode === 'move' ? (opts.threshold ?? 0) : 0;
   let started = false;
   const sx = event.clientX;
@@ -77,9 +166,7 @@ export function pointerDown(
     started = true;
   }
   target.setPointerCapture?.(event.pointerId);
-  const grid = self.renderRoot.querySelector<HTMLElement>(
-    '.grid',
-  ) as HTMLElement;
+  let detach: () => void = () => undefined;
   const move = (e: PointerEvent) => {
     if (!started) {
       if (!dashboardDragThresholdPassed(e.clientX - sx, e.clientY - sy, threshold))
@@ -90,70 +177,21 @@ export function pointerDown(
       }
       started = true;
     }
-    const drag = self.drag;
-    if (!drag) return;
-    const locked = dashboardLockAxis(
-      e.clientX - drag.startX,
-      e.clientY - drag.startY,
-      mode === 'move' ? (opts.axis ?? 'none') : 'none',
-    );
-    const dx = locked.dx;
-    const dy = locked.dy;
-    const geometry = self.view.geometry;
-    const rect = itemPixelRect(geometry, drag.origin);
-    const tile = self.tileFor(drag.id);
-    if (drag.mode === 'move') {
-      tile?.style.setProperty('--_dx', `${dx}px`);
-      tile?.style.setProperty('--_dy', `${dy}px`);
-      const cell = snapToCell(
-        geometry,
-        rect.left + dx + geometry.columnWidths[0]! / 2,
-        rect.top + dy + geometry.rowHeight / 2,
-      );
-      if (cell.x !== drag.target.x || cell.y !== drag.target.y)
-        self.preview(cell.x, cell.y, drag.origin.w, drag.origin.h);
-    } else {
-      const cell = snapToCell(
-        geometry,
-        rect.left + rect.width + dx - 1,
-        rect.top + rect.height + dy - 1,
-      );
-      const w = cell.x - drag.origin.x + 1;
-      const h = cell.y - drag.origin.y + 1;
-      if (w !== drag.target.w || h !== drag.target.h)
-        self.preview(drag.origin.x, drag.origin.y, w, h);
-    }
+    updatePreview(self, e, mode);
   };
-  const detach = () => {
-    target.removeEventListener('pointermove', move);
-    target.removeEventListener('pointerup', up);
-    target.removeEventListener('pointercancel', cancel);
-    target.removeEventListener('keydown', esc);
-  };
-  const up = (e: PointerEvent) => {
+  const release = (e: PointerEvent, isCommit: boolean) => {
     detach();
     target.releasePointerCapture?.(e.pointerId);
-    if (!started) return;
-    const at = self.drag?.target;
-    const ok =
-      !opts.canDrop || !at || mode !== 'move'
-        ? true
-        : dashboardValidateDrop(opts.canDrop, { id: item.id, x: at.x, y: at.y }).valid;
-    self.finish(ok);
+    if (started) self.finish(isCommit && isDropAllowed(self, item, mode));
   };
-  const cancel = (e: PointerEvent) => {
-    detach();
-    target.releasePointerCapture?.(e.pointerId);
-    if (started) self.finish(false);
-  };
+  const up = (e: PointerEvent) => release(e, true);
+  const cancel = (e: PointerEvent) => release(e, false);
   const esc = (e: KeyboardEvent) => {
     if (e.key !== 'Escape' || !started) return;
     detach();
     self.finish(false);
   };
-  void grid;
-  target.addEventListener('keydown', esc);
-  target.addEventListener('pointermove', move);
-  target.addEventListener('pointerup', up);
-  target.addEventListener('pointercancel', cancel);
+  detach = applyPointerListeners(target, { move, up, cancel, esc });
 }
+
+export { handlePointerDown as pointerDown };

@@ -7,6 +7,7 @@ import {
   splitOverflow,
   type ActionView,
   type WarAlertAction,
+  type WarAlertPlacedAction,
 } from '../actions.js';
 import type { WarAlert } from '../war-alert.js';
 import type { AlertInternals } from './internals.js';
@@ -120,89 +121,102 @@ export function shortcut(host: WarAlert, event: KeyboardEvent): void {
   view(host).run(action, event);
 }
 
+/** Render the visible actions and the overflow menu. */
+function renderActionGroup(
+  host: WarAlert,
+  shown: WarAlertPlacedAction[],
+  hidden: WarAlertPlacedAction[],
+) {
+  const h = internals(host);
+  const actionView = view(host);
+  return html`<div part="action-list">
+    ${renderActionList(shown, actionView)}${
+      hidden.length
+        ? html`<button
+              type="button"
+              part="more"
+              aria-expanded=${String(h.overflowOpen)}
+              @click=${() => {
+                h.overflowOpen = !h.overflowOpen;
+              }}
+            >
+              ${h.localize.message('alertActions')}</button
+            >${
+              h.overflowOpen
+                ? html`<span part="overflow"
+                    >${renderActionList(hidden, actionView)}</span
+                  >`
+                : nothing
+            }`
+        : nothing
+    }
+  </div>`;
+}
+
+/** Render the destructive-action confirmation. */
+function renderConfirm(host: WarAlert, confirming: WarAlertAction) {
+  const h = internals(host);
+  return html`<div part="confirm" role="group" aria-label=${confirming.label}>
+    <span>${confirming.label}?</span>
+    <button
+      type="button"
+      part="action"
+      data-kind="destructive"
+      data-id="confirm"
+      @click=${() => runAction(host, confirming)}
+    >
+      ${h.localize.message('alertConfirm')}
+    </button>
+    <button
+      type="button"
+      part="action"
+      data-id="cancel"
+      @click=${() => {
+        h.confirming = undefined;
+      }}
+    >
+      ${h.localize.message('alertCancel')}
+    </button>
+  </div>`;
+}
+
+/** Render the embedded form. */
+function renderForm(host: WarAlert, controls: NonNullable<AlertInternals['formControls']>) {
+  const h = internals(host);
+  return html`<form
+    part="form"
+    @submit=${(event: Event) => {
+      event.preventDefault();
+      h.emit('form-submit', {
+        values: formValues(event.currentTarget as HTMLFormElement),
+      });
+    }}
+  >
+    ${controls.map(
+      (control) =>
+        html`<label
+          >${control.label}
+          <input
+            name=${control.name}
+            type=${control.type ?? 'text'}
+            value=${control.value ?? ''}
+            ?required=${control.required}
+            ?disabled=${h.busy || h.actionsDisabled}
+        /></label>`,
+    )}
+    <button type="submit" part="submit" ?disabled=${h.busy}>
+      ${h.localize.message('alertSubmit')}
+    </button>
+  </form>`;
+}
+
+/** Render the action list, confirmation and embedded form. */
 export function render(host: WarAlert) {
   const h = internals(host);
   const all = orderedActions(host, h.locale);
   if (!all.length && !h.formControls?.length) return nothing;
   const [shown, hidden] = splitOverflow(all, h.maxVisibleActions);
-  const actionView = view(host);
-  return html`${
-    all.length
-      ? html`<div part="action-list">
-          ${renderActionList(shown, actionView)}${
-            hidden.length
-              ? html`<button
-                    type="button"
-                    part="more"
-                    aria-expanded=${String(h.overflowOpen)}
-                    @click=${() => {
-                      h.overflowOpen = !h.overflowOpen;
-                    }}
-                  >
-                    ${h.localize.message('alertActions')}</button
-                  >${
-                    h.overflowOpen
-                      ? html`<span part="overflow"
-                          >${renderActionList(hidden, actionView)}</span
-                        >`
-                      : nothing
-                  }`
-              : nothing
-          }
-        </div>`
-      : nothing
-  }${
-    h.confirming
-      ? html`<div part="confirm" role="group" aria-label=${h.confirming.label}>
-          <span>${h.confirming.label}?</span>
-          <button
-            type="button"
-            part="action"
-            data-kind="destructive"
-            data-id="confirm"
-            @click=${() => runAction(host, h.confirming!)}
-          >
-            ${h.localize.message('alertConfirm')}
-          </button>
-          <button
-            type="button"
-            part="action"
-            data-id="cancel"
-            @click=${() => {
-              h.confirming = undefined;
-            }}
-          >
-            ${h.localize.message('alertCancel')}
-          </button>
-        </div>`
-      : nothing
-  }${
-    h.formControls?.length
-      ? html`<form
-          part="form"
-          @submit=${(event: Event) => {
-            event.preventDefault();
-            h.emit('form-submit', {
-              values: formValues(event.currentTarget as HTMLFormElement),
-            });
-          }}
-        >
-          ${h.formControls.map(
-            (control) =>
-              html`<label
-                >${control.label}
-                <input
-                  name=${control.name}
-                  type=${control.type ?? 'text'}
-                  value=${control.value ?? ''}
-                  ?required=${control.required}
-                  ?disabled=${h.busy || h.actionsDisabled}
-              /></label>`,
-          )}
-          <button type="submit" part="submit" ?disabled=${h.busy}>
-            ${h.localize.message('alertSubmit')}
-          </button>
-        </form>`
-      : nothing
-  }`;
+  return html`${all.length ? renderActionGroup(host, shown, hidden) : nothing}${
+    h.confirming ? renderConfirm(host, h.confirming) : nothing
+  }${h.formControls?.length ? renderForm(host, h.formControls) : nothing}`;
 }

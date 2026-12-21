@@ -2,7 +2,7 @@ import { onKeydown, onFocusIn, onFocusOut, onEnter, onLeave, onWheel, onPointerD
 import { getCarouselHost } from './carousel-host.js';
 import { type PropertyValues, type TemplateResult, nothing } from 'lit';
 import { virtualWindow, type WarCarouselItem } from './carousel-model.js';
-import { arrow, playButton, pagesView, tabKey, indicator } from './carousel-controls.js';
+import { arrow, playButton, renderPagesView, tabKey, indicator } from './carousel-controls.js';
 import { slideBody, slotted, firstPaintVars, renderSlides } from './carousel-slides.js';
 import { render } from './carousel-render.js';
 import { CarouselPlaybackBase } from './carousel-base-playback.js';
@@ -97,7 +97,7 @@ export class CarouselInteractionBase extends CarouselPlaybackBase {
 
   protected playButton(): TemplateResult | typeof nothing { return playButton(getCarouselHost(this)); }
 
-  protected pagesView(): TemplateResult | typeof nothing { return pagesView(getCarouselHost(this)); }
+  protected pagesView(): TemplateResult | typeof nothing { return renderPagesView(getCarouselHost(this)); }
 
   protected tabKey(event: KeyboardEvent, i: number, snaps: number[]): void { tabKey(getCarouselHost(this), event, i, snaps); }
 

@@ -35,55 +35,67 @@ function r(e, t) {
 		y: 0
 	} : e) : t === "interpolate" ? e.filter((e) => e.y !== null) : [...e];
 }
-function i(e, t, n = "lttb") {
+function i(e, t, n) {
+	let r = Math.max(1, Math.floor((n - 2) / 2)), i = (t.length - 2) / r;
+	for (let n = 0; n < r; n++) {
+		let r = 1 + Math.floor(n * i), a = 1 + Math.floor((n + 1) * i), o, s;
+		for (let e = r; e < a; e++) {
+			let n = t[e];
+			n.y !== null && ((!o || n.y < o.y) && (o = n), (!s || n.y > s.y) && (s = n));
+		}
+		!o || !s ? e.push(t[r]) : o === s ? e.push(o) : e.push(...o.index < s.index ? [o, s] : [s, o]);
+	}
+}
+function a(e, t, n) {
+	let r = 0, i = 0;
+	for (let a = t; a < n; a++) {
+		let t = e[a].y;
+		t !== null && (r += t, i++);
+	}
+	return {
+		...e[t],
+		y: i ? r / i : null
+	};
+}
+function o(e, t, n, r, i) {
+	let a = 0, o = 0;
+	for (let t = n; t < r; t++) a += e[t].x, o += e[t].y ?? 0;
+	let s = Math.max(1, r - n);
+	a /= s, o /= s;
+	let c = e[t], l = -1;
+	for (let r = t; r < n; r++) {
+		let t = e[r], n = Math.abs((i.x - a) * ((t.y ?? 0) - (i.y ?? 0)) - (i.x - t.x) * (o - (i.y ?? 0)));
+		n > l && (l = n, c = t);
+	}
+	return c;
+}
+function s(e, t, n = "lttb") {
 	let r = e.length;
 	if (t < 3 || r <= t) return [...e];
-	let i = [e[0]];
-	if (n === "minmax") {
-		let n = Math.max(1, Math.floor((t - 2) / 2)), a = (r - 2) / n;
-		for (let t = 0; t < n; t++) {
-			let n = 1 + Math.floor(t * a), r = 1 + Math.floor((t + 1) * a), o, s;
-			for (let t = n; t < r; t++) {
-				let n = e[t];
-				n.y !== null && ((!o || n.y < o.y) && (o = n), (!s || n.y > s.y) && (s = n));
-			}
-			!o || !s ? i.push(e[n]) : o === s ? i.push(o) : i.push(...o.index < s.index ? [o, s] : [s, o]);
-		}
-	} else {
-		let a = (r - 2) / (t - 2), o = e[0];
-		for (let s = 0; s < t - 2; s++) {
-			let t = 1 + Math.floor(s * a), c = Math.max(t + 1, 1 + Math.floor((s + 1) * a));
-			if (n === "average") {
-				let n = 0, r = 0;
-				for (let i = t; i < c; i++) {
-					let t = e[i].y;
-					t !== null && (n += t, r++);
-				}
-				i.push({
-					...e[t],
-					y: r ? n / r : null
-				});
-				continue;
-			}
-			let l = Math.min(r, 1 + Math.floor((s + 2) * a)), u = 0, d = 0;
-			for (let t = c; t < l; t++) u += e[t].x, d += e[t].y ?? 0;
-			let f = Math.max(1, l - c);
-			u /= f, d /= f;
-			let p = e[t], m = -1;
-			for (let n = t; n < c; n++) {
-				let t = e[n], r = Math.abs((o.x - u) * ((t.y ?? 0) - (o.y ?? 0)) - (o.x - t.x) * (d - (o.y ?? 0)));
-				r > m && (m = r, p = t);
-			}
-			i.push(p), o = p;
+	let s = [e[0]];
+	if (n === "minmax") i(s, e, t);
+	else {
+		let i = (r - 2) / (t - 2), c = e[0];
+		for (let l = 0; l < t - 2; l++) {
+			let t = 1 + Math.floor(l * i), u = Math.max(t + 1, 1 + Math.floor((l + 1) * i));
+			n === "average" ? s.push(a(e, t, u)) : (c = o(e, t, u, Math.min(r, 1 + Math.floor((l + 2) * i)), c), s.push(c));
 		}
 	}
-	return i.push(e[r - 1]), i;
+	return s.push(e[r - 1]), s;
 }
-function a(e) {
+function c() {
+	return `${[
+		i,
+		a,
+		o,
+		s
+	].map(String).join(";")};const run=${s.name};`;
+}
+function l(e) {
 	let t = 1e400, n = -1e400;
 	for (let r of e) r !== null && (r < t && (t = r), r > n && (n = r));
 	return t > n ? [0, 1] : [t, n];
 }
 // packages/components/dist/components/chart-kit/chart-fields.js
-var o = (e) => n([e])[0].y, s = (e, t) => t.split(".").reduce((e, t) => e?.[t], e);
-export { r as a, a as i, o as n, n as o, i as r, s as t };
+var u = (e) => n([e])[0].y, d = (e, t) => t.split(".").reduce((e, t) => e?.[t], e);
+export { r as a, l as i, u as n, s as o, c as r, n as s, d as t };

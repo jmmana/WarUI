@@ -89,6 +89,7 @@ export class WarImageViewer extends ImageViewerBaseItemProperties {
   static override styles = [WarKitElement.styles, imageViewerStyles];
 
 
+  /** Restores the saved view and registers the document listeners. @exception default-path */
   override connectedCallback(): void {
     super.connectedCallback();
     const saved = this.load<{
@@ -145,6 +146,7 @@ export class WarImageViewer extends ImageViewerBaseItemProperties {
   };
 
 
+  /** Keeps the view zoom in step with the zoom property before each update. @exception default-path */
   protected override willUpdate(changed: PropertyValues): void {
     const host = getImageViewerHost(this);
     super.willUpdate(changed);
@@ -155,6 +157,7 @@ export class WarImageViewer extends ImageViewerBaseItemProperties {
   }
 
 
+  /** Applies the view and emits the change events after each update. @exception default-path */
   protected override updated(changed: PropertyValues): void {
     const host = getImageViewerHost(this);
     super.updated(changed);

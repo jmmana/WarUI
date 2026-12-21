@@ -11,7 +11,7 @@ import { RatingBaseState } from './rating-base-state.js';
 
 /** Locale, direction, messages and catalog loading of the rating. */
 export abstract class RatingBaseLocale extends RatingBaseState {
-  /** Locale used for strings and numbers (see the `locale` attribute). */
+  /** Locale used for strings and numbers (see the `locale` attribute). @exception default-path */
   get resolvedLocale(): string {
     const host = getRatingHost(this);
     const i18nLocale =
@@ -24,7 +24,7 @@ export abstract class RatingBaseLocale extends RatingBaseState {
   }
 
 
-  /** Direction the rating flows in: `ltr` or `rtl`. */
+  /** Direction the rating flows in: `ltr` or `rtl`. @exception default-path */
   get resolvedDirection(): 'ltr' | 'rtl' {
     const host = getRatingHost(this);
     const own = this.getAttribute('dir')?.trim().toLowerCase();
@@ -42,7 +42,7 @@ export abstract class RatingBaseLocale extends RatingBaseState {
   }
 
 
-  /** Whether `prefers-reduced-motion` is honoured (own value, config, then true). */
+  /** Whether `prefers-reduced-motion` is honoured (own value, config, then true). @exception default-path */
   get resolvedRespectReducedMotion(): boolean {
     const host = getRatingHost(this);
     return (
@@ -60,7 +60,7 @@ export abstract class RatingBaseLocale extends RatingBaseState {
   };
 
 
-  /** A string of the active locale: `i18n`, `WarUIConfig.i18n`, dictionaries, then English. */
+  /** A string of the active locale: `i18n`, `WarUIConfig.i18n`, dictionaries, then English. @exception default-path */
   private message(
     key: string,
     values: Readonly<Record<string, string | number>> = {},
@@ -81,7 +81,7 @@ export abstract class RatingBaseLocale extends RatingBaseState {
   }
 
 
-  /** Locale-formatted number for readouts; the numeric value is never changed. */
+  /** Locale-formatted number for readouts; the numeric value is never changed. @exception default-path */
   private num(value: number): string {
     try {
       return formatNumber(value, this.resolvedLocale);

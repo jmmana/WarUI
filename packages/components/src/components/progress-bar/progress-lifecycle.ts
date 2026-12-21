@@ -10,7 +10,7 @@ export function notify(host: ProgressBarHost, name: string, detail: Record<strin
   host.onUsage?.(name, detail);
 }
 
-/** Executes accept for WarProgressBar. */
+/** Executes accept for WarProgressBar. @exception default-path */
 export function accept(host: ProgressBarHost, changed: PropertyValues): void {
   const next = finite(host.value, finite(host.min, 0));
   if (!host.hasUpdated) {
@@ -48,7 +48,7 @@ export function count(host: ProgressBarHost, from: number, to: number): void {
   host.frame = requestAnimationFrame(step);
 }
 
-/** Executes willUpdate for WarProgressBar. */
+/** Executes willUpdate for WarProgressBar. @exception default-path */
 export function willUpdate(host: ProgressBarHost, changed: PropertyValues): void {
   host.accept(changed);
   if (changed.has('value') || changed.has('shownValue'))
@@ -59,7 +59,7 @@ export function willUpdate(host: ProgressBarHost, changed: PropertyValues): void
   host.announce(changed);
 }
 
-/** Executes announce for WarProgressBar. */
+/** Executes announce for WarProgressBar. @exception default-path */
 export function announce(host: ProgressBarHost, changed: PropertyValues): void {
   const state = host.state;
   const every = Math.min(100, Math.max(1, finite(host.announceEvery, 25)));
@@ -90,7 +90,7 @@ export function announce(host: ProgressBarHost, changed: PropertyValues): void {
   host.spoken = host.range.now;
 }
 
-/** Executes updated for WarProgressBar. */
+/** Executes updated for WarProgressBar. @exception default-path */
 export function updated(host: ProgressBarHost, changed: PropertyValues): void {
   host.renders++;
   const state = host.state;

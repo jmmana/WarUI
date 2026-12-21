@@ -1,7 +1,7 @@
-import { pause, resume, dataState, visibleItems, cleanItems } from './divider-data.js';
+import { pause, resume, getDataState, visibleItems, cleanItems } from './divider-data.js';
 import { getDividerHost } from './divider-host.js';
 import { exportState, observeContainer } from './divider-diagnostics.js';
-import { limitInfo, resolvedContext, resolvedHideBelow, resolvedSelfAlign, resolvedVariant, hiddenByBreakpoint, limits, resolvedValue, matchesMin, rules, closeQueries, onViewport, syncQueries, applyOrientation, setValue, resizeHost, resolvedOrientation } from './divider-responsive.js';
+import { getLimitInfo, resolvedContext, resolvedHideBelow, resolvedSelfAlign, resolvedVariant, hiddenByBreakpoint, limits, resolvedValue, matchesMin, rules, closeQueries, onViewport, syncQueries, applyOrientation, setValue, resizeHost, resolvedOrientation } from './divider-responsive.js';
 import { type WarDividerContext, type WarDividerBreakpoint, type ResponsiveRule } from './divider-contexts.js';
 import { type WarDividerSelfAlign, type WarDividerVariant, type Resize, type WarDividerOrientation, type WarDividerItem, type WarDividerAnnounceLevel, type WarDividerTextAlternative, type WarDividerKeyBinding, type WarDividerKeyboardAlternative } from './divider-types.js';
 import { type PropertyValues } from 'lit';
@@ -26,10 +26,10 @@ export class DividerBaseBehavior2 extends DividerBaseBehavior1 {
   protected observeContainer(): void { observeContainer(getDividerHost(this)); }
 
   /** Data state of `items`: loading, empty, invalid, partial or ready. */
-  get dataState() { return dataState(getDividerHost(this)); }
+  get dataState() { return getDataState(getDividerHost(this)); }
 
   /** What `max-points` and `sampling` leave out of the drawn list. */
-  get limitInfo() { return limitInfo(getDividerHost(this)); }
+  get limitInfo() { return getLimitInfo(getDividerHost(this)); }
 
   /** Resolved layout context, or undefined when `for` is unset or invalid. */
   get resolvedContext(): WarDividerContext | undefined { return resolvedContext(getDividerHost(this)); }

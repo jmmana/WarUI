@@ -81,6 +81,7 @@ export abstract class AnchorBaseLocaleProperties extends AnchorBaseStateProperti
 
   declare clock: (() => number) | undefined;
 
+  /** Sets the default values of the locale properties. @exception default-path */
   constructor() {
     super();
     Object.assign(this, {

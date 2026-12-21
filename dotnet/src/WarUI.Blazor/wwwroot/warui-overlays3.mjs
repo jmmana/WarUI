@@ -127,65 +127,70 @@ var r = (e) => e, i = e`
     z-index: 6;
   }
 `;
-function a(e, i) {
-	let a = r(e);
-	if (i === "indicator") {
-		let r = a.slides.length;
-		if (e.indicator === "none" || !r) return n;
-		if (e.indicator === "bar") return t`<progress
-        max=${r}
-        .value=${e.index + 1}
-        aria-label=${a.counterText}
-      ></progress>`;
-		if (e.indicator === "dots") {
-			let n = Math.max(0, Math.min(e.index - 4, r - 9));
-			return t`<span>
-        ${a.slides.slice(n, n + 9).map((r, i) => t`<button
-                type="button"
-                class="dot"
-                aria-label=${a.name(n + i)}
-                aria-current=${String(n + i === e.index)}
-                @click=${() => a.goTo(n + i, "button")}
-              ></button>`)}
-      </span>`;
-		}
-		return t`<span class="counter" part="counter"
-      >${a.counterText}</span
-    >`;
+function a(e, r) {
+	let i = r.slides.length;
+	if (e.indicator === "none" || !i) return n;
+	if (e.indicator === "bar") return t`<progress
+max=${i}
+.value=${e.index + 1}
+aria-label=${r.counterText}
+></progress>`;
+	if (e.indicator === "dots") {
+		let n = Math.max(0, Math.min(e.index - 4, i - 9));
+		return t`<span>
+${r.slides.slice(n, n + 9).map((i, a) => t`<button
+type="button"
+class="dot"
+aria-label=${r.name(n + a)}
+aria-current=${String(n + a === e.index)}
+@click=${() => r.goTo(n + a, "button")}
+></button>`)}
+</span>`;
 	}
-	let o = a.current;
-	return t`${a.panel === "help" ? t`<div class="help" role="note">
-          <strong>${a.text("lightboxHelp")}</strong>
-          <span>${a.text("lightboxKeys")}</span>
-          ${Object.entries(e.keymap ?? {}).map(([e, n]) => t`<span>${e}: ${n}</span>`)}
-        </div>` : n}${a.panel === "menu" ? t`<div class="menu" role="menu">
-          ${(e.contextMenuItems ?? []).map((n) => t`<button
-                type="button"
-                role="menuitem"
-                @click=${() => {
-		a.send("action", {
+	return t`<span class="counter" part="counter">${r.counterText}</span>`;
+}
+function o(e, r) {
+	let i = r.current;
+	return r.printing ? t`<div class="sheet" aria-hidden="true">
+${(e.printLayout === "sheet" ? r.slides : i ? [i] : []).map((e) => t`<figure>
+<img src=${r.thumb(e)} alt="" />
+<figcaption>${e.title ?? e.alt}</figcaption>
+</figure>`)}
+</div>
+<button
+type="button"
+class="sheet-close"
+@click=${() => {
+		r.printing = !1, r.requestUpdate();
+	}}
+>
+${r.text("lightboxClose")} ⎙
+</button>` : n;
+}
+function s(e, r) {
+	let i = r.current;
+	return t`${r.panel === "help" ? t`<div class="help" role="note">
+<strong>${r.text("lightboxHelp")}</strong>
+<span>${r.text("lightboxKeys")}</span>
+${Object.entries(e.keymap ?? {}).map(([e, n]) => t`<span>${e}: ${n}</span>`)}
+</div>` : n}${r.panel === "menu" ? t`<div class="menu" role="menu">
+${(e.contextMenuItems ?? []).map((n) => t`<button
+type="button"
+role="menuitem"
+@click=${() => {
+		r.send("action", {
 			id: n.id,
 			index: e.index,
-			item: o
-		}), a.panel = null, a.requestUpdate();
+			item: i
+		}), r.panel = null, r.requestUpdate();
 	}}
-              >
-                ${n.label}
-              </button>`)}
-        </div>` : n}${a.printing ? t`<div class="sheet" aria-hidden="true">
-            ${(e.printLayout === "sheet" ? a.slides : o ? [o] : []).map((e) => t`<figure>
-                  <img src=${a.thumb(e)} alt="" />
-                  <figcaption>${e.title ?? e.alt}</figcaption>
-                </figure>`)}
-          </div>
-          <button
-            type="button"
-            class="sheet-close"
-            @click=${() => {
-		a.printing = !1, a.requestUpdate();
-	}}
-          >
-            ${a.text("lightboxClose")} ⎙
-          </button>` : n}`;
+>
+${n.label}
+</button>`)}
+</div>` : n}${o(e, r)}`;
 }
-export { a as render, i as styles };
+function c(e, t) {
+	let n = r(e);
+	return t === "indicator" ? a(e, n) : s(e, n);
+}
+export { c as render, i as styles };

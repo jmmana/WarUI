@@ -68,7 +68,7 @@ export interface MenuBarPaletteReport {
   accentRatio: number;
 }
 
-/** A palette name, a comma separated list of `#hex` colours or a palette object. */
+/** A palette name, a comma separated list of `#hex` colours or a palette object. @exception default-path */
 export function resolveMenuBarPalette(
   input: ColorPalette | string | null | undefined,
 ): ColorPalette | undefined {

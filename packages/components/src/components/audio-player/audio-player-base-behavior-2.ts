@@ -4,6 +4,7 @@ import { type PropertyValues } from 'lit';
 import { getAudioPlayerClamp, getAudioPlayerGain } from './audio-player-model.js';
 import { resolveSrc, loadSource, applyLoaded } from './audio-player-source.js';
 import { getAudioPlayerHost } from './audio-player-host.js';
+import { applyChangedProperties, syncStateAttributes, updateProgressStyles } from './audio-player-updated.js';
 import { AudioPlayerBaseBehavior1 } from './audio-player-base-behavior-1.js';
 
 /** Behavior group 2 of the audio-player. */
@@ -123,20 +124,7 @@ export class AudioPlayerBaseBehavior2 extends AudioPlayerBaseBehavior1 {
 
   protected override updated(changed: PropertyValues): void {
     super.updated?.(changed);
-    const root = this.shadowRoot?.querySelector<HTMLElement>('.root');
-    if (root) {
-      const total = getAudioPlayerHost(this).duration > 0 ? getAudioPlayerHost(this).duration : 0;
-      root.style.setProperty(
-        '--_progress',
-        `${total ? (getAudioPlayerHost(this).currentTime / total) * 100 : 0}%`,
-      );
-      const b = getAudioPlayerHost(this).buffered.at(-1);
-      root.style.setProperty(
-        '--_buffered',
-        `${total && b ? (b[1] / total) * 100 : 0}%`,
-      );
-      root.style.setProperty('--_volume', `${getAudioPlayerHost(this).effectiveVolume * 100}%`);
-    }
+    updateProgressStyles(this.shadowRoot?.querySelector<HTMLElement>('.root'), getAudioPlayerHost(this));
     if (
       changed.has('src') ||
       changed.has('file') ||
@@ -145,43 +133,10 @@ export class AudioPlayerBaseBehavior2 extends AudioPlayerBaseBehavior1 {
       changed.has('audioDescriptionActive')
     )
       void this.loadSource();
-    if (changed.has('transcriptSrc') && getAudioPlayerHost(this).transcriptSrc)
-      void getAudioPlayerHost(this).fetchCues(getAudioPlayerHost(this).transcriptSrc);
-    if (changed.has('activeTrackLang') && getAudioPlayerHost(this).activeTrackLang)
-      void getAudioPlayerHost(this).setCaptionTrack(getAudioPlayerHost(this).activeTrackLang);
-    if (changed.has('playlist') || changed.has('activeTrackIndex'))
-      getAudioPlayerHost(this).syncTrack();
-    if (changed.has('chapters') || changed.has('currentTime'))
-      getAudioPlayerHost(this).syncChapter();
-    if (changed.has('sleepTimerMinutes') && getAudioPlayerHost(this).sleepTimerMinutes)
-      getAudioPlayerHost(this).setSleepTimer(getAudioPlayerHost(this).sleepTimerMinutes);
-    if (changed.has('playbackGroup')) getAudioPlayerHost(this).joinGroup();
-    if (changed.has('crossTabSync') || changed.has('syncChannel'))
-      getAudioPlayerHost(this).openChannel();
-    if (changed.has('peaks') || changed.has('src')) getAudioPlayerHost(this).maybePeaks();
-    if (
-      changed.has('trackTitle') ||
-      changed.has('artist') ||
-      changed.has('artwork') ||
-      changed.has('enableMediaSession')
-    )
-      getAudioPlayerHost(this).mediaSession();
-    if (changed.has('showSpeed') || changed.has('visualizer'))
-      getAudioPlayerHost(this).stopFrames();
+    applyChangedProperties(getAudioPlayerHost(this), changed);
     if (changed.has('menu'))
       this.shadowRoot?.querySelector<HTMLElement>('.menu button')?.focus();
-    this.toggleAttribute('data-reduced', getAudioPlayerHost(this).reduced);
-    this.setAttribute('data-war-state', getAudioPlayerHost(this).state);
-    this.setAttribute('data-war-muted', String(getAudioPlayerHost(this).muted));
-    this.setAttribute('data-war-variant', getAudioPlayerHost(this).variant);
-    this.setAttribute('data-resolved-dir', getAudioPlayerHost(this).resolvedDir);
-    const layout = `${this.locale}|${getAudioPlayerHost(this).resolvedDir}`;
-    if (getAudioPlayerHost(this).lastLayout && layout !== getAudioPlayerHost(this).lastLayout)
-      this.send('locale-change', {
-        locale: this.locale,
-        dir: getAudioPlayerHost(this).resolvedDir,
-      });
-    getAudioPlayerHost(this).lastLayout = layout;
+    syncStateAttributes(this, getAudioPlayerHost(this), this.locale);
   }
 
   protected async resolveSrc(): Promise<string> { return resolveSrc(getAudioPlayerHost(this)); }

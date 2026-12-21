@@ -76,23 +76,8 @@ export function willUpdate(host: DividerHost, changed: PropertyValues<WarDivider
   host.toggleAttribute('data-hidden', host.hiddenByBreakpoint);
 }
 
-/** Executes updated for WarDivider. */
-export function updated(host: DividerHost, changed: PropertyValues<WarDivider>): void {
-  host.toggleAttribute('data-labelled', host.labelled);
-  host.toggleAttribute('data-static', host.animateUpdates === false);
-  host.toggleAttribute('data-error', host.failure !== undefined);
-  if (host.pendingFailure) {
-    const { error } = host.pendingFailure;
-    host.pendingFailure = undefined;
-    if (host.failure === undefined) host.fail(error);
-  }
-  if (
-    host.itemsProvider &&
-    !host.providedLoaded &&
-    host.failure === undefined &&
-    !host.providing
-  )
-    void host.loadProvided();
+/** Emits localechange and announces the language when the locale or direction changed. */
+function handleLocaleChange(host: DividerHost): void {
   const localeKey = `${host.effectiveLocale}|${host.resolvedDirection}`;
   if (host.lastLocale && host.lastLocale !== localeKey) {
     host.emit('localechange', {
@@ -111,6 +96,70 @@ export function updated(host: DividerHost, changed: PropertyValues<WarDivider>):
     host.announce(host.formatMessage('dividerLocaleChanged', { language }));
   }
   host.lastLocale = localeKey;
+}
+
+/** Announces count, loading and (in verbose mode) state changes since the last update. */
+function handleAnnouncements(host: DividerHost, changed: PropertyValues<WarDivider>): void {
+  const now = host.snapshot();
+  if (!host.initialised) {
+    host.initialised = true;
+    host.announceBase = now;
+    host.describeBase = now;
+    host.lastLoading = host.loading;
+    return;
+  }
+  if (changed.has('count') && host.count !== undefined)
+    host.announce(host.labelText);
+  if (host.loading !== host.lastLoading) {
+    host.lastLoading = host.loading;
+    host.announce(
+      host.formatMessage(host.loading ? 'loading' : 'dividerLoadingFinished'),
+    );
+  }
+  if (host.resolvedAnnounceLevel === 'verbose') {
+    const changes = host.diff(host.announceBase, now, ['state', 'count']);
+    if (changes.length > 0) host.announce(host.summarise(changes));
+  }
+  host.announceBase = now;
+}
+
+/** Restarts the draw-in observer: marks the divider drawn when it scrolls into view. */
+function syncDrawInObserver(host: DividerHost): void {
+  host.stopObserving();
+  host.toggleAttribute('data-drawn', false);
+  if (!host.drawIn) return;
+  const Observer = host.ownerDocument.defaultView?.IntersectionObserver;
+  if (!Observer) {
+    host.toggleAttribute('data-drawn', true);
+    return;
+  }
+  host.observer = new Observer((entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) {
+      host.toggleAttribute('data-drawn', true);
+      host.stopObserving();
+    }
+  });
+  host.observer.observe(host);
+}
+
+/** Executes updated for WarDivider. */
+export function updated(host: DividerHost, changed: PropertyValues<WarDivider>): void {
+  host.toggleAttribute('data-labelled', host.labelled);
+  host.toggleAttribute('data-static', host.animateUpdates === false);
+  host.toggleAttribute('data-error', host.failure !== undefined);
+  if (host.pendingFailure) {
+    const { error } = host.pendingFailure;
+    host.pendingFailure = undefined;
+    if (host.failure === undefined) host.fail(error);
+  }
+  if (
+    host.itemsProvider &&
+    !host.providedLoaded &&
+    host.failure === undefined &&
+    !host.providing
+  )
+    void host.loadProvided();
+  handleLocaleChange(host);
   host.syncScope('data-war-theme', host.theme, THEMES);
   host.syncScope('data-war-density', host.density, DENSITIES);
   host.syncState();
@@ -120,44 +169,6 @@ export function updated(host: DividerHost, changed: PropertyValues<WarDivider>):
   if (host.hadFocus && (host.shadowRoot?.activeElement ?? null) === null)
     host.restoreFocus();
   host.hadFocus = false;
-  const now = host.snapshot();
-  if (!host.initialised) {
-    host.initialised = true;
-    host.announceBase = now;
-    host.describeBase = now;
-    host.lastLoading = host.loading;
-  } else {
-    if (changed.has('count') && host.count !== undefined)
-      host.announce(host.labelText);
-    if (host.loading !== host.lastLoading) {
-      host.lastLoading = host.loading;
-      host.announce(
-        host.formatMessage(
-          host.loading ? 'loading' : 'dividerLoadingFinished',
-        ),
-      );
-    }
-    if (host.resolvedAnnounceLevel === 'verbose') {
-      const changes = host.diff(host.announceBase, now, ['state', 'count']);
-      if (changes.length > 0) host.announce(host.summarise(changes));
-    }
-    host.announceBase = now;
-  }
-  if (changed.has('drawIn')) {
-    host.stopObserving();
-    host.toggleAttribute('data-drawn', false);
-    if (!host.drawIn) return;
-    const Observer = host.ownerDocument.defaultView?.IntersectionObserver;
-    if (!Observer) {
-      host.toggleAttribute('data-drawn', true);
-      return;
-    }
-    host.observer = new Observer((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        host.toggleAttribute('data-drawn', true);
-        host.stopObserving();
-      }
-    });
-    host.observer.observe(host);
-  }
+  handleAnnouncements(host, changed);
+  if (changed.has('drawIn')) syncDrawInObserver(host);
 }

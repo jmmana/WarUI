@@ -131,7 +131,7 @@ export async function handleCopyImage(
       text,
       tokens: host.tokenCache.lines[i] ?? [],
     }));
-    const r = await mod.exportCodeImage(host, lines, {
+    const r = await mod.handleCodeImageExport(host, lines, {
       ...options,
       lineNumbers: host.lineNumbers,
       startLine: Math.floor(Number(host.startLine)) || 1,

@@ -9,7 +9,7 @@ import { dispose, unsubscribe, resize, subscribeSource, append, push, flush, res
 import { getSparklineHost } from './sparkline-host.js';
 import { resolvedLocale, text, formatValue, formatDate } from './sparkline-locale.js';
 import { type WarSparklineMessages } from './sparkline-messages.js';
-import { build, startWorker, cancel } from './sparkline-scene.js';
+import { createModel, createWorker, cancel } from './sparkline-scene.js';
 import { mirrored, draw } from './sparkline-shapes.js';
 import { WarElement } from '../../base/war-element.js';
 
@@ -186,9 +186,9 @@ export class SparklineBaseBehavior1 extends WarElement {
   /** Formats a time with the locale, time zone, calendar and digit settings. */
   formatDate(value: number): string { return formatDate(getSparklineHost(this), value); }
 
-  protected build(): void { build(getSparklineHost(this)); }
+  protected build(): void { createModel(getSparklineHost(this)); }
 
-  protected startWorker(order: number, points: WarSparklinePoint[], limit: number,): WarSparklinePoint[] { return startWorker(getSparklineHost(this), order, points, limit); }
+  protected startWorker(order: number, points: WarSparklinePoint[], limit: number,): WarSparklinePoint[] { return createWorker(getSparklineHost(this), order, points, limit); }
 
   protected working: Promise<void> | undefined;
 

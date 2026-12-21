@@ -68,18 +68,42 @@ export function feedback(host: SwitchHost): void {
   host.emit('feedback', { haptics: host.haptics, sound: host.sound });
 }
 
-/** Executes request for WarSwitch. */
-export async function request(host: SwitchHost, cause: WarSwitchCause, forced?: SwitchModel,): Promise<void> {
-  const internals = getSwitchInternals(host);
-  if (
+/** Check whether the switch state forbids starting a change request. */
+function isRequestBlocked(host: SwitchHost, isBusy: boolean): boolean {
+  return Boolean(
     host.effectivelyDisabled ||
-    host.readOnly ||
-    host.locked ||
-    host.loading ||
-    host.pending ||
-    internals.busy
-  )
-    return;
+      host.readOnly ||
+      host.locked ||
+      host.loading ||
+      host.pending ||
+      isBusy,
+  );
+}
+
+/** Ask the confirm handler and settle the change with its answer. */
+async function handleConfirmAnswer(
+  host: SwitchHost,
+  info: ReturnType<SwitchHost['detail']>,
+  next: SwitchModel,
+  cause: WarSwitchCause,
+): Promise<void> {
+  const internals = getSwitchInternals(host);
+  internals.busy = true;
+  let isAccepted = false;
+  try {
+    isAccepted = (await host.confirmHandler?.(info)) === true;
+  } catch (error) {
+    host.fail('confirmHandler', error);
+    isAccepted = false;
+  }
+  internals.busy = false;
+  host.settle(isAccepted, next, cause);
+}
+
+/** Executes request for WarSwitch. */
+export async function handleChangeRequest(host: SwitchHost, cause: WarSwitchCause, forced?: SwitchModel,): Promise<void> {
+  const internals = getSwitchInternals(host);
+  if (isRequestBlocked(host, internals.busy)) return;
   host.errorState = '';
   const next = forced ?? host.next();
   if (
@@ -105,16 +129,7 @@ export async function request(host: SwitchHost, cause: WarSwitchCause, forced?: 
   };
   host.emit('confirm', { status: 'requested', ...requested });
   if (host.confirmHandler) {
-    internals.busy = true;
-    let accepted = false;
-    try {
-      accepted = (await host.confirmHandler(info)) === true;
-    } catch (error) {
-      host.fail('confirmHandler', error);
-      accepted = false;
-    }
-    internals.busy = false;
-    host.settle(accepted, next, cause);
+    await handleConfirmAnswer(host, info, next, cause);
     return;
   }
   host.pending = { ...next, cause };
@@ -140,3 +155,5 @@ export function answer(host: SwitchHost, accepted: boolean): void {
   host.settle(accepted, pending, pending.cause);
   void host.updateComplete.then(() => host.button?.focus());
 }
+
+export { handleChangeRequest as request };

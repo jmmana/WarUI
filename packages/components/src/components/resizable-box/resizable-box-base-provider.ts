@@ -6,6 +6,7 @@ import { ResizableBoxBaseState } from './resizable-box-base-state.js';
 
 /** Provider defaults and configuration diagnostics of the resizable box. */
 export abstract class ResizableBoxBaseProvider extends ResizableBoxBaseState {
+  /** Copies the provider defaults into the properties the page did not set. @exception default-path */
   private readonly applyProvider = (): void => {
     const host = getResizableBoxHost(this);
     const values = ratingProviderValues(this) as unknown as Record<
@@ -24,7 +25,7 @@ export abstract class ResizableBoxBaseProvider extends ResizableBoxBaseState {
   private warnedDiagnostics = false;
 
 
-  /** Accessibility and usage problems of this configuration, as data. */
+  /** Accessibility and usage problems of this configuration, as data. @exception default-path */
   getConfigDiagnostics(): WarResizableBoxDiagnostic[] {
     const host = getResizableBoxHost(this);
     const found: WarResizableBoxDiagnostic[] = [];

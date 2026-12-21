@@ -57,28 +57,38 @@ var r = (e) => e, i = e`
     border-block-end: 2px solid var(--war-color-focus-ring);
   }
 `;
-function a(e, i, a) {
-	let o = r(e);
-	return i === "badges" ? t`${e.badge ? t`<span class="badge" part="badge">${e.badge}</span>` : n}${e.dirty ? t`<span class="badge" part="dirty" title="*">*</span>` : n}` : i === "ask" ? o.asking ? t`<div class="ask" role="alertdialog" aria-label=${a ?? ""}>
-          <span>${e.dirtyMessage || o.text("windowDiscard")}</span>
-          <button type="button" @click=${() => o.answer?.(!0)}>
-            ${o.text("windowDiscardYes")}
-          </button>
-          <button type="button" @click=${() => o.answer?.(!1)}>
-            ${o.text("windowKeep")}
-          </button>
-        </div>` : n : i === "busy" ? e.busy ? t`<div class="busy" part="busy" role="status">
-          <progress></progress>
-          <span>${e.busyMessage || o.text("windowLoading")}</span>
-          <button
-            type="button"
-            @click=${() => {
-		e.busy = !1, o.emit("busy-cancel", { cause: "user" });
+function a(e) {
+	return t`${e.badge ? t`<span class="badge" part="badge">${e.badge}</span>` : n}${e.dirty ? t`<span class="badge" part="dirty" title="*">*</span>` : n}`;
+}
+function o(e, i) {
+	let a = r(e);
+	return a.asking ? t`<div class="ask" role="alertdialog" aria-label=${i ?? ""}>
+        <span>${e.dirtyMessage || a.text("windowDiscard")}</span>
+        <button type="button" @click=${() => a.answer?.(!0)}>
+          ${a.text("windowDiscardYes")}
+        </button>
+        <button type="button" @click=${() => a.answer?.(!1)}>
+          ${a.text("windowKeep")}
+        </button>
+      </div>` : n;
+}
+function s(e) {
+	let i = r(e);
+	return e.busy ? t`<div class="busy" part="busy" role="status">
+        <progress></progress>
+        <span>${e.busyMessage || i.text("windowLoading")}</span>
+        <button
+          type="button"
+          @click=${() => {
+		e.busy = !1, i.emit("busy-cancel", { cause: "user" });
 	}}
-          >
-            ${o.text("windowCancel")}
-          </button>
-        </div>` : n : e.diagnosticsPanel ? t`<pre part="diagnostics" class="alt">
+        >
+          ${i.text("windowCancel")}
+        </button>
+      </div>` : n;
+}
+function c(e, r, i) {
+	return r === "badges" ? a(e) : r === "ask" ? o(e, i) : r === "busy" ? s(e) : e.diagnosticsPanel ? t`<pre part="diagnostics" class="alt">
 ${JSON.stringify(e.diagnostics())}</pre>` : n;
 }
-export { a as render, i as styles };
+export { c as render, i as styles };

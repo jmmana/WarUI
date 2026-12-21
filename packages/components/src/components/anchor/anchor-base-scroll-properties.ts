@@ -77,6 +77,7 @@ export abstract class AnchorBaseScrollProperties extends AnchorBaseAppearancePro
 
   declare motion: WarAnchorMotion;
 
+  /** Sets the default values of the scroll properties. @exception default-path */
   constructor() {
     super();
     Object.assign(this, {

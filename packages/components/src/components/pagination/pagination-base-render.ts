@@ -5,7 +5,7 @@ import { onKeydown, jump } from './pagination-navigation.js';
 import { loadMore, watchSentinel } from './pagination-loading.js';
 import { type WarPaginationVariant } from './pagination-types.js';
 import { renderMore, renderInfo, renderSize, renderJumper, render } from './pagination-render.js';
-import { number, noun, infoText, announce } from './pagination-locale.js';
+import { number, noun, formatInfoText, announce } from './pagination-locale.js';
 import { PaginationUpdateBase } from './pagination-base-update.js';
 
 /** Holds the item, info, jumper and render members of the pagination. */
@@ -42,7 +42,7 @@ export class PaginationRenderBase extends PaginationUpdateBase {
   protected noun(count: number | undefined): string { return noun(getPaginationHost(this), count); }
 
   /** The summary text for the current state. */
-  get infoText(): string { return infoText(getPaginationHost(this)); }
+  get infoText(): string { return formatInfoText(getPaginationHost(this)); }
 
   protected announce(): void { announce(getPaginationHost(this)); }
 

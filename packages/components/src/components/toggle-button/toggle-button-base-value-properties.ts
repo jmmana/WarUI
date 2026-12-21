@@ -48,7 +48,7 @@ export abstract class WarToggleButtonBaseValueProperties extends WarToggleButton
     this.label = '';
   }
 
-  /** Current pressed state. Assigning it makes the button controlled; `undefined` makes it uncontrolled again. */
+  /** Current pressed state. Assigning it makes the button controlled; `undefined` makes it uncontrolled again. @exception default-path */
   get pressed(): boolean {
     const host = getToggleButtonHost(this);
     return host.pressedState;
@@ -64,7 +64,7 @@ export abstract class WarToggleButtonBaseValueProperties extends WarToggleButton
     host.pressedState = Boolean(next);
     this.requestUpdate('pressed', previous);
   }
-  /** Resolved form/event value: `pressedValue` while pressed, `unpressedValue` otherwise. */
+  /** Resolved form/event value: `pressedValue` while pressed, `unpressedValue` otherwise. @exception default-path */
   get value(): string {
     const host = getToggleButtonHost(this);
     return host.valueFor(host.pressedState);

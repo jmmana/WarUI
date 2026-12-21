@@ -27,7 +27,7 @@ export abstract class SignaturePadBaseValidation extends SignaturePadBaseStrokes
   }
 
 
-  /** Why the signature cannot be submitted, or an empty string. */
+  /** Why the signature cannot be submitted, or an empty string. @exception default-path */
   get validationText(): string {
     const host = getSignaturePadHost(this);
     if (this.error) return this.error;

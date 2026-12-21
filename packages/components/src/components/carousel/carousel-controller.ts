@@ -19,6 +19,54 @@ export interface WarCarouselControllerState {
   progress: number;
 }
 
+/** Reads the paging settings of the controller with their defaults. */
+function resolveControllerConfig(options: WarCarouselControllerOptions) {
+  return {
+    perView: options.slidesPerView ?? 1,
+    group: options.slidesPerGroup ?? 1,
+    loop: Boolean(options.loop),
+    contain: options.containScroll ?? 'trimSnaps',
+  };
+}
+
+/** Computes the snap positions for the current count. */
+function computeControllerSnaps(options: WarCarouselControllerOptions, count: number): number[] {
+  const { perView, group, contain } = resolveControllerConfig(options);
+  return snapIndexes(count, perView, group, contain);
+}
+
+/** Computes the full controller state for an index. */
+function computeControllerState(
+  options: WarCarouselControllerOptions,
+  count: number,
+  index: number,
+): WarCarouselControllerState {
+  const list = computeControllerSnaps(options, count);
+  const page = nearestSnap(list, index);
+  const { loop } = resolveControllerConfig(options);
+  return {
+    index,
+    count,
+    snaps: list,
+    page,
+    canPrev: loop ? count > 1 : page > 0,
+    canNext: loop ? count > 1 : page < list.length - 1,
+    progress: list.length > 1 ? page / (list.length - 1) : 0,
+  };
+}
+
+/** Wraps (loop) or clamps a requested index into the valid snap range. */
+function resolveControllerTarget(
+  options: WarCarouselControllerOptions,
+  count: number,
+  next: number,
+): number {
+  const max = computeControllerSnaps(options, count).at(-1) ?? 0;
+  return resolveControllerConfig(options).loop
+    ? ((next % (max + 1)) + (max + 1)) % (max + 1)
+    : Math.min(Math.max(0, next), max);
+}
+
 /**
  * The state engine of a carousel with no DOM: pages, wrap-around and
  * limits. The element uses it, and it can drive any other markup.
@@ -29,61 +77,27 @@ export function createCarouselController(
   let { count } = options;
   let index = options.index ?? 0;
   const listeners = new Set<(state: WarCarouselControllerState) => void>();
-  const config = () => ({
-    perView: options.slidesPerView ?? 1,
-    group: options.slidesPerGroup ?? 1,
-    loop: Boolean(options.loop),
-    contain: options.containScroll ?? 'trimSnaps',
-  });
-  const snaps = () => {
-    const { perView, group, contain } = config();
-    return snapIndexes(count, perView, group, contain);
-  };
-  const state = (): WarCarouselControllerState => {
-    const list = snaps();
-    const page = nearestSnap(list, index);
-    const { loop } = config();
-    return {
-      index,
-      count,
-      snaps: list,
-      page,
-      canPrev: loop ? count > 1 : page > 0,
-      canNext: loop ? count > 1 : page < list.length - 1,
-      progress: list.length > 1 ? page / (list.length - 1) : 0,
-    };
-  };
+  const state = () => computeControllerState(options, count, index);
   const set = (next: number) => {
-    const list = snaps();
-    const { loop } = config();
-    const max = list.at(-1) ?? 0;
-    const target = loop
-      ? ((next % (max + 1)) + (max + 1)) % (max + 1)
-      : Math.min(Math.max(0, next), max);
+    const target = resolveControllerTarget(options, count, next);
     if (target === index) return false;
     index = target;
     for (const listener of listeners) listener(state());
     return true;
+  };
+  const step = (offset: number, edge: (list: number[]) => number) => {
+    const list = computeControllerSnaps(options, count);
+    const { loop } = resolveControllerConfig(options);
+    const to = list[nearestSnap(list, index) + offset] ?? (loop ? edge(list) : index);
+    return set(to);
   };
   return {
     get state() {
       return state();
     },
     goTo: (next: number) => set(next),
-    next: () => {
-      const list = snaps();
-      const page = nearestSnap(list, index);
-      const { loop } = config();
-      const to = list[page + 1] ?? (loop ? (list[0] ?? 0) : index);
-      return set(to);
-    },
-    prev: () => {
-      const list = snaps();
-      const page = nearestSnap(list, index);
-      const { loop } = config();
-      const to = list[page - 1] ?? (loop ? (list.at(-1) ?? 0) : index);
-      return set(to);
-    },
+    next: () => step(1, (list) => list[0] ?? 0),
+    prev: () => step(-1, (list) => list.at(-1) ?? 0),
     setCount(next: number) {
       count = Math.max(0, next);
       if (index > Math.max(0, count - 1)) set(count - 1);

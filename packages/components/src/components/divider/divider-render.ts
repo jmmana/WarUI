@@ -30,8 +30,8 @@ export function render(host: DividerHost) {
   return html`${host.renderDivider()}${host.renderDescription()}`;
 }
 
-/** Executes renderDivider for WarDivider. */
-export function renderDivider(host: DividerHost) {
+/** Writes the gap, inset, label-offset and max-lines custom properties on the host. */
+function applyDividerSpacing(host: DividerHost): void {
   const spacing = enumOr(host.spacing, SPACINGS, 'none');
   const inset = enumOr(host.inset, INSETS, 'none');
   const contextSpacing = host.resolvedContext
@@ -68,42 +68,12 @@ export function renderDivider(host: DividerHost) {
   if (host.maxLines && Number.isFinite(Number(host.maxLines)))
     host.style.setProperty('--war-divider-max-lines', String(lines));
   else host.style.removeProperty('--war-divider-max-lines');
-  const line = html`<div
-    part="line"
-    data-testid=${host.testHooks ? 'divider-line' : nothing}
-    style=${styleMap(host.lineStyles)}
-  ></div>`;
-  const items = host.visibleItems;
-  const status = host.renderStatus();
-  if (items.length > 0) {
-    return html`${status}${items.map((entry, index) => {
-      return html`<div
-        part="item"
-        role="listitem"
-        aria-posinset=${index + 1}
-        aria-setsize=${items.length}
-        aria-label=${entry.label || `Divider ${index + 1}`}
-        data-tone=${entry.tone ?? nothing}
-      >
-        ${line}${
-          entry.label
-            ? html`<span part="label" aria-hidden="true">${entry.label}</span
-                >${line}`
-            : nothing
-        }
-      </div>`;
-    })}`;
-  }
-  if (status !== nothing) return html`${line}${status}`;
-  if (!host.labelled) return line;
+}
+
+/** Renders the inner label parts: icon, tooltip slot, text and the action slot with its button. */
+function renderLabelInner(host: DividerHost) {
   const text = host.labelText;
-  const displayText = host.pseudoText(text);
-  const level = enumOr(
-    host.heading,
-    ['1', '2', '3', '4', '5', '6'] as const,
-    undefined,
-  );
-  const inner = html`<span part="icon"><slot name="icon"></slot></span
+  return html`<span part="icon"><slot name="icon"></slot></span
     ><slot name="tooltip" hidden @slotchange=${host.onTooltip}></slot
     ><span
       part="text"
@@ -112,7 +82,7 @@ export function renderDivider(host: DividerHost) {
       style=${styleMap({ writingMode: host.writingMode || '', lineHeight: host.needsTallLineHeight ? '1.7' : '' })}
       title=${host.tooltip || text || nothing}
       aria-label=${host.pseudoLocale && host.pseudoLocale !== 'off' ? text : nothing}
-      >${displayText}<slot @slotchange=${host.onSlot}></slot></span
+      >${host.pseudoText(text)}<slot @slotchange=${host.onSlot}></slot></span
     ><slot name="action"
       >${
         host.action
@@ -128,6 +98,16 @@ export function renderDivider(host: DividerHost) {
           : nothing
       }</slot
     >`;
+}
+
+/** Renders the label row: the (collapsible) text, its tooltip and the optional heading role. */
+function renderLabelRow(host: DividerHost) {
+  const level = enumOr(
+    host.heading,
+    ['1', '2', '3', '4', '5', '6'] as const,
+    undefined,
+  );
+  const inner = renderLabelInner(host);
   const content = host.collapsible
     ? html`<button
         part="toggle"
@@ -150,53 +130,65 @@ export function renderDivider(host: DividerHost) {
         >${host.tooltip}</span
       >`
     : nothing;
-  const label = level
-    ? html`<div
-        part="label"
-        data-testid=${host.testHooks ? 'divider-label' : nothing}
-        role="heading"
-        aria-level=${level}
-        @keydown=${host.onKeydown}
-        @mouseenter=${host.onPointerEnter}
-        @mouseleave=${host.onPointerLeave}
-        @focusin=${host.onFocusIn}
-        @focusout=${host.onFocusOut}
-      >
-        ${content}${tip}
-      </div>`
-    : html`<div
-        part="label"
-        data-testid=${host.testHooks ? 'divider-label' : nothing}
-        @keydown=${host.onKeydown}
-        @mouseenter=${host.onPointerEnter}
-        @mouseleave=${host.onPointerLeave}
-        @focusin=${host.onFocusIn}
-        @focusout=${host.onFocusOut}
-      >
-        ${content}${tip}
-      </div>`;
-  return html`${line}${label}${line}`;
+  return html`<div
+    part="label"
+    data-testid=${host.testHooks ? 'divider-label' : nothing}
+    role=${level ? 'heading' : nothing}
+    aria-level=${level ?? nothing}
+    @keydown=${host.onKeydown}
+    @mouseenter=${host.onPointerEnter}
+    @mouseleave=${host.onPointerLeave}
+    @focusin=${host.onFocusIn}
+    @focusout=${host.onFocusOut}
+  >
+    ${content}${tip}
+  </div>`;
 }
 
-/** Executes renderStatus for WarDivider. */
-export function renderStatus(host: DividerHost) {
-  const hooks = host.testHooks;
-  if (host.failure !== undefined)
+/** Renders the divider as a list of labelled items, each between two lines. */
+function renderItemList(
+  host: DividerHost,
+  items: DividerHost['visibleItems'],
+  line: unknown,
+  status: unknown,
+) {
+  return html`${status}${items.map((entry, index) => {
     return html`<div
-      part="error"
-      role="alert"
-      data-testid=${hooks ? 'divider-error' : nothing}
+      part="item"
+      role="listitem"
+      aria-posinset=${index + 1}
+      aria-setsize=${items.length}
+      aria-label=${entry.label || `Divider ${index + 1}`}
+      data-tone=${entry.tone ?? nothing}
     >
-      <span>${host.formatMessage('dividerError')}</span>
-      <button
-        part="retry"
-        type="button"
-        data-testid=${hooks ? 'divider-retry' : nothing}
-        @click=${() => void host.retry()}
-      >
-        ${host.formatMessage('dividerRetry')}
-      </button>
+      ${line}${
+        entry.label
+          ? html`<span part="label" aria-hidden="true">${entry.label}</span
+              >${line}`
+          : nothing
+      }
     </div>`;
+  })}`;
+}
+
+/** Executes renderDivider for WarDivider. */
+export function renderDivider(host: DividerHost) {
+  applyDividerSpacing(host);
+  const line = html`<div
+    part="line"
+    data-testid=${host.testHooks ? 'divider-line' : nothing}
+    style=${styleMap(host.lineStyles)}
+  ></div>`;
+  const items = host.visibleItems;
+  const status = host.renderStatus();
+  if (items.length > 0) return renderItemList(host, items, line, status);
+  if (status !== nothing) return html`${line}${status}`;
+  if (!host.labelled) return line;
+  return html`${line}${renderLabelRow(host)}${line}`;
+}
+
+/** Collects the status sentences for loading, empty, invalid, partial and limited data. */
+function getStatusParts(host: DividerHost): string[] {
   const data = host.dataState;
   const limit = host.limitInfo;
   const parts: string[] = [];
@@ -223,11 +215,34 @@ export function renderStatus(host: DividerHost) {
       }),
       limit.accuracy,
     );
+  return parts;
+}
+
+/** Executes renderStatus for WarDivider. */
+export function renderStatus(host: DividerHost) {
+  const hooks = host.testHooks;
+  if (host.failure !== undefined)
+    return html`<div
+      part="error"
+      role="alert"
+      data-testid=${hooks ? 'divider-error' : nothing}
+    >
+      <span>${host.formatMessage('dividerError')}</span>
+      <button
+        part="retry"
+        type="button"
+        data-testid=${hooks ? 'divider-retry' : nothing}
+        @click=${() => void host.retry()}
+      >
+        ${host.formatMessage('dividerRetry')}
+      </button>
+    </div>`;
+  const parts = getStatusParts(host);
   if (!parts.length) return nothing;
   return html`<div
     part="state"
     role="status"
-    data-state-kind=${data.state}
+    data-state-kind=${host.dataState.state}
     data-testid=${hooks ? 'divider-state' : nothing}
   >
     ${parts.join(' ')}

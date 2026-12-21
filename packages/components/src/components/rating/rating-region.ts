@@ -5,7 +5,7 @@ export function parentOf(node: Node): Node | null {
   return node.parentNode ?? root.host ?? null;
 }
 
-/** Density of the nearest page region (`data-war-density`), mapped onto the rating scale. */
+/** Density of the nearest page region (`data-war-density`), mapped onto the rating scale. @exception default-path */
 export function regionDensity(host: Element): WarRatingDensity | undefined {
   const map: Record<string, WarRatingDensity> = {
     compact: 'compact',

@@ -139,7 +139,7 @@ export function toggleConfigValue(
   return typeof value === 'string' && value ? value : undefined;
 }
 
-/** True when the global `WarUITestMode` flag collapses transitions to zero. */
+/** True when the global `WarUITestMode` flag collapses transitions to zero. @exception default-path */
 export function isWarUITestMode(): boolean {
   return (globalThis as { WarUITestMode?: unknown }).WarUITestMode === true;
 }

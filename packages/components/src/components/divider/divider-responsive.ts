@@ -1,15 +1,15 @@
 import type { PropertyValues } from 'lit';
 import { clamp, enumOr } from '../../base/variants.js';
 import { BREAKPOINTS, CONTEXTS, CONTEXT_PRESETS, isBreakpoint, parseResponsive, resizeLimits, resolveResponsive, type ResponsiveRule, type WarDividerBreakpoint, type WarDividerContext } from './divider-contexts.js';
-import { limitItems } from './reliability.js';
+import { getLimitedItems } from './reliability.js';
 import type { WarDividerOrientation, WarDividerSelfAlign, WarDividerVariant, Resize } from './divider-types.js';
 import { SAMPLING_METHODS, ORIENTATIONS, VARIANTS, SELF_ALIGNS } from './divider-constants.js';
 import type { DividerHost } from './divider-host.js';
 import type { WarDivider } from './war-divider.js';
 
 /** Computes limitInfo for WarDivider. */
-export function limitInfo(host: DividerHost) {
-  return limitItems(host.cleanItems, {
+export function getLimitInfo(host: DividerHost) {
+  return getLimitedItems(host.cleanItems, {
     maxPoints: host.maxPoints > 0 ? host.maxPoints : 100_000,
     method: SAMPLING_METHODS[host.sampling] ?? 'windowing',
     start: host.windowStart,
@@ -136,3 +136,5 @@ export function resizeHost(host: DividerHost): Parameters<Resize["onKey"]>[0] {
 export function resolvedOrientation(host: DividerHost): WarDividerOrientation {
   return enumOr(host.orientation, ORIENTATIONS, 'horizontal');
 }
+
+export { getLimitInfo as limitInfo };

@@ -3,6 +3,7 @@ import { ImageViewerBaseDiagnostics } from './image-viewer-base-diagnostics.js';
 
 /** Keyboard and pointer handling of the image viewer. */
 export abstract class ImageViewerBaseInput extends ImageViewerBaseDiagnostics {
+  /** Handles the keyboard shortcuts of the viewer: pan, navigate, zoom, rotate and close. @exception default-path */
   private readonly key = (event: KeyboardEvent): void => {
     const host = getImageViewerHost(this);
     if (event.ctrlKey || event.metaKey || event.altKey) return;

@@ -10,6 +10,7 @@ export const ariaChecked = {
   checked: 'true',
 } as const;
 
+/** Tells whether a value is one of the three states. @exception default-path */
 export function isState(value: unknown): value is WarTriState {
   return defaultOrder.some((state) => state === value);
 }

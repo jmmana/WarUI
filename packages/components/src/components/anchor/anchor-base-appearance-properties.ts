@@ -67,6 +67,7 @@ export abstract class AnchorBaseAppearanceProperties extends AnchorBaseLocalePro
 
   declare palette: readonly string[] | undefined;
 
+  /** Sets the default values of the appearance properties. @exception default-path */
   constructor() {
     super();
     Object.assign(this, {

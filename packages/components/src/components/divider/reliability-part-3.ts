@@ -49,8 +49,28 @@ export interface WarDividerItemReport {
 }
 
 
+/** Tells whether an entry is a string or an object whose label is missing or a string. */
+function isValidItem(item: unknown): boolean {
+  if (typeof item === 'string') return true;
+  return (
+    typeof item === 'object' &&
+    item !== null &&
+    ['undefined', 'string'].includes(typeof (item as { label?: unknown }).label)
+  );
+}
+
+/** Builds a report with the given state, counts and next step. */
+function createItemReport(
+  state: WarDividerItemReport['state'],
+  valid: number,
+  invalid: number,
+  next: string,
+): WarDividerItemReport {
+  return { state, valid, invalid, next };
+}
+
 /** Classifies the divider items without ever throwing. Nulls, NaN, negative numbers and entries without a text label are invalid. */
-export function classifyItems(
+export function getItemReport(
   items: unknown,
   {
     loading = false,
@@ -58,50 +78,18 @@ export function classifyItems(
   }: { loading?: boolean; invalid?: boolean } = {},
 ): WarDividerItemReport {
   if (loading)
-    return {
-      state: 'loading',
-      valid: 0,
-      invalid: 0,
-      next: 'Wait for the data to load.',
-    };
+    return createItemReport('loading', 0, 0, 'Wait for the data to load.');
   if (invalid)
-    return {
-      state: 'invalid',
-      valid: 0,
-      invalid: 0,
-      next: 'Correct the values and try again.',
-    };
+    return createItemReport('invalid', 0, 0, 'Correct the values and try again.');
   if (!Array.isArray(items) || items.length === 0)
-    return {
-      state: 'empty',
-      valid: 0,
-      invalid: 0,
-      next: 'Add data or change the filter.',
-    };
-  const good = items.filter((item) => {
-    if (typeof item === 'string') return true;
-    return (
-      typeof item === 'object' &&
-      item !== null &&
-      ['undefined', 'string'].includes(
-        typeof (item as { label?: unknown }).label,
-      )
-    );
-  }).length;
+    return createItemReport('empty', 0, 0, 'Add data or change the filter.');
+  const good = items.filter(isValidItem).length;
   const bad = items.length - good;
   if (!good)
-    return {
-      state: 'invalid',
-      valid: 0,
-      invalid: bad,
-      next: 'Correct the values and try again.',
-    };
+    return createItemReport('invalid', 0, bad, 'Correct the values and try again.');
   if (bad)
-    return {
-      state: 'partial',
-      valid: good,
-      invalid: bad,
-      next: 'Review the entries marked invalid.',
-    };
-  return { state: 'ready', valid: good, invalid: 0, next: 'Nothing to do.' };
+    return createItemReport('partial', good, bad, 'Review the entries marked invalid.');
+  return createItemReport('ready', good, 0, 'Nothing to do.');
 }
+
+export { getItemReport as classifyItems };

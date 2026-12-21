@@ -1,9 +1,9 @@
 /** Calculated fields: compiles expressions to engine fields and measures. No DOM access. */
 import {
   PivotExprError,
-  evaluateExpression,
+  computeExpression,
   parseExpression,
-  validateExpression,
+  getExpressionValidation,
   type PivotExprDiagnostic,
   type PivotExprFunction,
   type PivotExprFunctionSignature,
@@ -68,25 +68,24 @@ export function findCycle(
   return undefined;
 }
 
-export function compileCalculatedFields(
+type CalcOptions = {
+  known?: ReadonlySet<string>;
+  limits?: PivotExprLimits;
+  functions?: Fns;
+};
+
+/** Validates each calculated field, fills the diagnostics and returns the reference maps. */
+function updateFieldDiagnostics(
   list: readonly WarPivotGridCalculatedField[],
-  options: {
-    known?: ReadonlySet<string>;
-    limits?: PivotExprLimits;
-    functions?: Fns;
-  } = {},
-): PivotCalcCompiled {
-  const out: PivotCalcCompiled = {
-    fields: [],
-    measures: new Map(),
-    diagnostics: {},
-  };
+  options: CalcOptions,
+  out: PivotCalcCompiled,
+): Map<string, string[]> {
   const names = new Set(list.map((f) => f.name));
   const graph = new Map<string, string[]>();
   const refs = new Map<string, string[]>();
   for (const f of list) {
     const measure = f.scope === 'measure';
-    const v = validateExpression(f.expression, {
+    const v = getExpressionValidation(f.expression, {
       measure,
       ...(options.limits ? { limits: options.limits } : {}),
       ...(options.functions ? { functions: options.functions } : {}),
@@ -112,6 +111,20 @@ export function compileCalculatedFields(
         message: `Circular reference ${cycle.join(' → ')}`,
         range: { start: 0, end: 0 },
       });
+  return refs;
+}
+
+/** Compiles the calculated fields into measures and diagnostics. */
+export function createCalculatedFields(
+  list: readonly WarPivotGridCalculatedField[],
+  options: CalcOptions = {},
+): PivotCalcCompiled {
+  const out: PivotCalcCompiled = {
+    fields: [],
+    measures: new Map(),
+    diagnostics: {},
+  };
+  const refs = updateFieldDiagnostics(list, options, out);
   for (const f of list) {
     if (out.diagnostics[f.name]?.length) continue;
     if (f.scope === 'measure') {
@@ -119,6 +132,8 @@ export function compileCalculatedFields(
       continue;
     }
     const ast = parseExpression(f.expression, options.limits);
+    const fns = options.functions ? { functions: options.functions } : {};
+    const lim = options.limits ? { limits: options.limits } : {};
     out.fields.push({
       name: f.name,
       ...(f.caption ? { caption: f.caption } : {}),
@@ -126,16 +141,8 @@ export function compileCalculatedFields(
       dependsOn: refs.get(f.name) ?? [],
       calculate: (rec: WarPivotGridRecord) => {
         try {
-          const r = evaluateExpression(ast, {
-            ref: (n) => rec[n] ?? null,
-            ...(options.functions ? { functions: options.functions } : {}),
-            ...(options.limits ? { limits: options.limits } : {}),
-          });
-          if (
-            r === null &&
-            f.divisionByZero === 'error' &&
-            /\/|%/.test(f.expression)
-          )
+          const r = computeExpression(ast, { ref: (n) => rec[n] ?? null, ...fns, ...lim });
+          if (r === null && f.divisionByZero === 'error' && /\/|%/.test(f.expression))
             throw new Error('Division by zero');
           return r;
         } catch (error) {
@@ -147,3 +154,4 @@ export function compileCalculatedFields(
   }
   return out;
 }
+export { createCalculatedFields as compileCalculatedFields };

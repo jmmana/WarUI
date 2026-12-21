@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import './war-audio-player.js';
 import {
-  audioPlayerMake,
+  createAudioPlayerBench,
   audioPlayerSettle,
   audioPlayerQuery,
   audioPlayerQueryAll,
@@ -16,7 +16,7 @@ afterEach(() => {
 
 describe('A03 features', () => {
   it('AUDI-A03-F01 Chapter markers on the timeline', async () => {
-    const bench = await audioPlayerMake({ chapters: [{ title: 'Intro', startTime: 0, endTime: 30 }, { title: 'Main', startTime: 30 }] });
+    const bench = await createAudioPlayerBench({ chapters: [{ title: 'Intro', startTime: 0, endTime: 30 }, { title: 'Main', startTime: 30 }] });
     const { s, F, log } = bench;
     const u = () => audioPlayerSettle(s);
     const qa = (sel: string) => audioPlayerQueryAll(s, sel);
@@ -32,7 +32,7 @@ describe('A03 features', () => {
   });
 
   it('AUDI-A03-F02 Chapter list and next or previous navigation', async () => {
-    const bench = await audioPlayerMake({ showChapterList: true, chapters: [{ title: 'Intro', startTime: 0 }, { title: 'Main', startTime: 30 }, { title: 'End', startTime: 70 }] });
+    const bench = await createAudioPlayerBench({ showChapterList: true, chapters: [{ title: 'Intro', startTime: 0 }, { title: 'Main', startTime: 30 }, { title: 'End', startTime: 70 }] });
     const { s, F } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -56,7 +56,7 @@ describe('A03 features', () => {
   });
 
   it('AUDI-A03-F03 Synchronized transcript panel', async () => {
-    const bench = await audioPlayerMake({ showTranscript: true });
+    const bench = await createAudioPlayerBench({ showTranscript: true });
     const { s, F, log } = bench;
     const u = () => audioPlayerSettle(s);
     const qa = (sel: string) => audioPlayerQueryAll(s, sel);
@@ -76,7 +76,7 @@ describe('A03 features', () => {
   });
 
   it('AUDI-A03-F04 Transcript search with jump to match', async () => {
-    const bench = await audioPlayerMake({ showTranscript: true, cues: [{ start: 0, end: 5, text: 'Canción' }, { start: 5, end: 10, text: 'World' }] });
+    const bench = await createAudioPlayerBench({ showTranscript: true, cues: [{ start: 0, end: 5, text: 'Canción' }, { start: 5, end: 10, text: 'World' }] });
     const { s, F } = bench;
     const u = () => audioPlayerSettle(s);
     const qa = (sel: string) => audioPlayerQueryAll(s, sel);
@@ -91,7 +91,7 @@ describe('A03 features', () => {
   });
 
   it('AUDI-A03-F05 Single-line caption bar', async () => {
-    const bench = await audioPlayerMake({ showCaptions: true, cues: [{ start: 0, end: 5, text: 'Hello' }, { start: 5, end: 10, text: 'World' }] });
+    const bench = await createAudioPlayerBench({ showCaptions: true, cues: [{ start: 0, end: 5, text: 'Hello' }, { start: 5, end: 10, text: 'World' }] });
     const { s, F } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -107,7 +107,7 @@ describe('A03 features', () => {
   });
 
   it('AUDI-A03-F06 Word-level read-along highlighting', async () => {
-    const bench = await audioPlayerMake({ showTranscript: true, wordHighlight: true, cues: [{ start: 0, end: 4, text: 'Hello big world', words: [{ start: 0, end: 1, text: 'Hello' }, { start: 1, end: 2, text: 'big' }, { start: 2, end: 4, text: 'world' }] }] });
+    const bench = await createAudioPlayerBench({ showTranscript: true, wordHighlight: true, cues: [{ start: 0, end: 4, text: 'Hello big world', words: [{ start: 0, end: 1, text: 'Hello' }, { start: 1, end: 2, text: 'big' }, { start: 2, end: 4, text: 'world' }] }] });
     const { s, F } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -121,7 +121,7 @@ describe('A03 features', () => {
   });
 
   it('AUDI-A03-F07 Caption and transcript language switcher', async () => {
-    const bench = await audioPlayerMake({ tracks: [{ srclang: 'en', src: 'en.vtt' }, { srclang: 'es', src: 'es.vtt' }] });
+    const bench = await createAudioPlayerBench({ tracks: [{ srclang: 'en', src: 'en.vtt' }, { srclang: 'es', src: 'es.vtt' }] });
     const { s, log } = bench;
     const stubFetch = audioPlayerStubFetch;
     const restore = stubFetch({
@@ -138,7 +138,7 @@ describe('A03 features', () => {
   });
 
   it('AUDI-A03-F08 Speaker badges and filter', async () => {
-    const bench = await audioPlayerMake({ showTranscript: true, showSpeakers: true, cues: [{ start: 0, end: 5, text: 'Hi', speaker: 'Ana' }, { start: 5, end: 9, text: 'Hello', speaker: 'Luis' }, { start: 9, end: 12, text: 'Bye', speaker: 'Ana' }] });
+    const bench = await createAudioPlayerBench({ showTranscript: true, showSpeakers: true, cues: [{ start: 0, end: 5, text: 'Hi', speaker: 'Ana' }, { start: 5, end: 9, text: 'Hello', speaker: 'Luis' }, { start: 9, end: 12, text: 'Bye', speaker: 'Ana' }] });
     const { s, log } = bench;
     const u = () => audioPlayerSettle(s);
     const qa = (sel: string) => audioPlayerQueryAll(s, sel);
@@ -151,9 +151,9 @@ describe('A03 features', () => {
   });
 
   it('AUDI-A03-F09 Bookmarks and shareable timestamp links', async () => {
-    const bench = await audioPlayerMake({ syncUrlParam: 't' });
+    const bench = await createAudioPlayerBench({ syncUrlParam: 't' });
     const { s, F, log } = bench;
-    const make = audioPlayerMake;
+    const make = createAudioPlayerBench;
     expect(s.getShareUrl(30)).toContain('t=30');
     F.tick(12);
     s.addBookmark(undefined, 'Funny');
@@ -166,7 +166,7 @@ describe('A03 features', () => {
   });
 
   it('AUDI-A03-F10 Transcript export and copy', async () => {
-    const bench = await audioPlayerMake({ cues: [{ start: 0, end: 5, text: 'Hello' }, { start: 5, end: 10, text: 'World' }] });
+    const bench = await createAudioPlayerBench({ cues: [{ start: 0, end: 5, text: 'Hello' }, { start: 5, end: 10, text: 'World' }] });
     const { s } = bench;
     expect(s.exportTranscript('txt')).toBe('Hello\nWorld');
     expect(s.exportTranscript('vtt').startsWith('WEBVTT')).toBe(true);
@@ -182,7 +182,7 @@ describe('A03 features', () => {
   });
 
   it('AUDI-A03-F11 Audio description track toggle', async () => {
-    const bench = await audioPlayerMake({ audioDescriptionSrc: 'ad.mp3' });
+    const bench = await createAudioPlayerBench({ audioDescriptionSrc: 'ad.mp3' });
     const { s, F, log } = bench;
     const u = () => audioPlayerSettle(s);
     F.tick(50);
@@ -199,7 +199,7 @@ describe('A03 features', () => {
   });
 
   it('AUDI-A03-F12 Media Session lock-screen integration', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s, F } = bench;
     const u = () => audioPlayerSettle(s);
     const stubSession = audioPlayerStubMediaSession;

@@ -63,6 +63,7 @@ export abstract class WarColorPickerBasePanel extends WarColorPickerBaseGestures
     this.setColor(parsed);
   }
 
+  /** Copies the current color into the text inputs that are not being edited. @exception default-path */
   protected syncInput(): void {
     for (const input of this.shadowRoot?.querySelectorAll<HTMLInputElement>(
       'input:not([data-f])',
@@ -81,7 +82,7 @@ export abstract class WarColorPickerBasePanel extends WarColorPickerBaseGestures
     }
   }
 
-  /** Renders the area, hue or alpha slider section of a panel. */
+  /** Renders the area, hue or alpha slider section of a panel. @exception default-path */
   protected renderSliderPanel(panel: WarColorPickerPanel) {
     const area = panel === 'area',
       alpha = panel === 'alpha';
@@ -113,6 +114,7 @@ export abstract class WarColorPickerBasePanel extends WarColorPickerBaseGestures
     </section>`;
   }
 
+  /** Renders one panel, using the slotted content when the page provides it. @exception default-path */
   protected panel(panel: WarColorPickerPanel) {
     const custom = this.panelSlots[panel];
     if (custom)

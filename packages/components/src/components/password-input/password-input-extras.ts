@@ -19,7 +19,7 @@ export function formatMismatch(host: PasswordInputHost): string {
     : host.text('passwordMismatch');
 }
 
-/** Renders the confirmation field and its match status. */
+/** Renders the confirmation field and its match status. @exception default-path */
 export function renderConfirm(host: PasswordInputHost): TemplateResult | typeof nothing {
   if (!host.confirm) return nothing;
   const mismatch = formatMismatch(host);
@@ -47,7 +47,7 @@ export function renderConfirm(host: PasswordInputHost): TemplateResult | typeof 
     <div id="match" part="match" role="status">${mismatch}</div>`;
 }
 
-/** Renders the entropy estimate and the time to crack it. */
+/** Renders the entropy estimate and the time to crack it. @exception default-path */
 export function renderEstimate(host: PasswordInputHost): TemplateResult | typeof nothing {
   const estimate = host.showEstimate && host.value ? host.measure() : null;
   if (!estimate) return nothing;
@@ -63,7 +63,7 @@ export function renderEstimate(host: PasswordInputHost): TemplateResult | typeof
   </div>`;
 }
 
-/** Renders the date the password was last used. */
+/** Renders the date the password was last used. @exception default-path */
 export function renderLastUsed(host: PasswordInputHost): TemplateResult | typeof nothing {
   const used = host.lastUsed ? new Date(host.lastUsed) : undefined;
   if (!(used && !Number.isNaN(used.getTime()))) return nothing;
@@ -77,7 +77,7 @@ export function renderLastUsed(host: PasswordInputHost): TemplateResult | typeof
   </div>`;
 }
 
-/** Renders the remember me box. */
+/** Renders the remember me box. @exception default-path */
 export function renderRemember(
   host: PasswordInputHost,
   emit: PasswordInputEmit,
@@ -98,7 +98,7 @@ export function renderRemember(
   >`;
 }
 
-/** Renders the forgot link, the passkey button and the continue button. */
+/** Renders the forgot link, the passkey button and the continue button. @exception default-path */
 export function renderSignInLinks(
   host: PasswordInputHost,
   emit: PasswordInputEmit,
@@ -135,7 +135,7 @@ export function renderSignInLinks(
   `;
 }
 
-/** Renders the help button and its tooltip. */
+/** Renders the help button and its tooltip. @exception default-path */
 export function renderHelp(host: PasswordInputHost): TemplateResult | typeof nothing {
   if (!host.help) return nothing;
   return html`<span
@@ -161,7 +161,7 @@ export function renderHelp(host: PasswordInputHost): TemplateResult | typeof not
   </span>`;
 }
 
-/** Renders the status messages: notice, caution and breach check. */
+/** Renders the status messages: notice, caution and breach check. @exception default-path */
 export function renderNotices(host: PasswordInputHost): TemplateResult {
   return html`
     ${host.notice === 'passwordPasteBlocked' || host.notice === 'passwordTrimmed' || host.notice === 'passwordCopied' ? html`<div part="notice">${host.text(host.notice)}</div>` : nothing}

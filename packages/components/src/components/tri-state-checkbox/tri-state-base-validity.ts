@@ -5,7 +5,7 @@ import { TriStateBaseState } from './tri-state-base-state.js';
 
 /** Validity, form value and focus handling of the tri-state checkbox. */
 export abstract class TriStateBaseValidity extends TriStateBaseState {
-  /** Validity flags computed from required, validator and custom errors. */
+  /** Validity flags computed from required, validator and custom errors. @exception default-path */
   get validity(): { valueMissing: boolean; customError: boolean; valid: boolean } {
     const host = getTriStateHost(this);
     const state = host.getState();
@@ -31,6 +31,7 @@ export abstract class TriStateBaseValidity extends TriStateBaseState {
     );
   }
 
+  /** Returns the message of the custom validator for the current state. @exception default-path */
   private validatorMessage(): string {
     const host = getTriStateHost(this);
     if (typeof host.validator !== 'function') return '';
@@ -122,6 +123,7 @@ export abstract class TriStateBaseValidity extends TriStateBaseState {
     if (state) host.setState(state as WarTriState);
   }
 
+  /** Returns the form value for the current state, or null when disabled. @exception default-path */
   private formValue(): string | null {
     const host = getTriStateHost(this);
     if (host.disabled || host.formDisabled) return null;
@@ -131,6 +133,7 @@ export abstract class TriStateBaseValidity extends TriStateBaseState {
     return host.value;
   }
 
+  /** Tells whether the error message is shown. @exception default-path */
   private showError(): boolean {
     const host = getTriStateHost(this);
     return host.invalid || host.errorShown;

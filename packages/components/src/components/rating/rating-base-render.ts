@@ -58,7 +58,7 @@ export abstract class RatingBaseRender extends RatingBaseInteraction {
     </div>`;
   }
 
-  /** Warns once in development when the group has no accessible name. */
+  /** Warns once in development when the group has no accessible name. @exception default-path */
   private handleAccessibleName(named: string): void {
     const host = getRatingHost(this);
     if (!named && host.interactive) {
@@ -72,7 +72,7 @@ export abstract class RatingBaseRender extends RatingBaseInteraction {
     } else host.warnedName = false;
   }
 
-  /** Renders one icon layer, from the custom icon or the preset. */
+  /** Renders one icon layer, from the custom icon or the preset. @exception default-path */
   private renderGlyph(on: boolean, icon: SVGTemplateResult) {
     const custom = getRatingHost(this).customIcon;
     return custom
@@ -85,7 +85,7 @@ export abstract class RatingBaseRender extends RatingBaseInteraction {
       : svg`<svg class=${on ? 'on' : 'off'} part="icon" viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`;
   }
 
-  /** Renders the rating steps with their fill, label and pointer handlers. */
+  /** Renders the rating steps with their fill, label and pointer handlers. @exception default-path */
   private renderItems(shown: number, max: number, icon: SVGTemplateResult) {
     const host = getRatingHost(this);
     return Array.from({ length: max }, (_, i) => {

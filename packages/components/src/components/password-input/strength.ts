@@ -110,7 +110,7 @@ export function hasPersonal(value: string, data: readonly string[]): boolean {
     .some((token) => token.length > 2 && text.includes(token));
 }
 
-/** Dependency-free estimate from length and the character pool in use. */
+/** Dependency-free estimate from length and the character pool in use. @exception default-path */
 export function estimatePassword(value: string): WarPasswordInputEstimate {
   const characters = [...value.slice(0, analysed)];
   if (!characters.length) return { score: 0, bits: 0 };

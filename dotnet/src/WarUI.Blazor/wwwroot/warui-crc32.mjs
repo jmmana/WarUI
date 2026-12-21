@@ -1,5 +1,9 @@
-// packages/components/dist/base/crc32.js
-var e = (() => {
+// packages/components/dist/components/pivot-grid/pivot-export-color.js
+var e = (e, t, n) => "FF" + [
+	e,
+	t,
+	n
+].map((e) => Math.round(e).toString(16).toUpperCase().padStart(2, "0")).join(""), t = (() => {
 	let e = /* @__PURE__ */ new Uint32Array(256);
 	for (let t = 0; t < 256; t++) {
 		let n = t;
@@ -8,9 +12,9 @@ var e = (() => {
 	}
 	return e;
 })();
-function t(t) {
+function n(e) {
 	let n = 0xffffffff;
-	for (let r of t) n = e[(n ^ r) & 255] ^ n >>> 8;
+	for (let r of e) n = t[(n ^ r) & 255] ^ n >>> 8;
 	return (n ^ 0xffffffff) >>> 0;
 }
-export { t };
+export { e as n, n as t };

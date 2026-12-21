@@ -1,46 +1,49 @@
 import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
 // packages/components/dist/components/pagination/features/jumper.js
-function n(n) {
-	let r = n.jumperVariant === "stepper", i = n.jumperButton === "always" || n.jumperButton === "when-dirty" && n.jumpValue !== "", a = n.disabled || n.loading;
+function n(e, t, n) {
+	let r = t.target;
+	e.jumperInputMode === "numeric" && !n && (r.value = r.value.replace(/\P{Nd}/gu, "")), e.jumpValue = r.value, e.jumpError = "";
+}
+function r(n, r) {
+	return n.jumperButton === "always" || n.jumperButton === "when-dirty" && n.jumpValue !== "" ? e`<button type="submit" ?disabled=${r}>${n.text("paginationGo")}</button>` : t;
+}
+function i(n) {
+	return n.jumpError && n.jumperErrorDisplay === "inline" ? e`<span id="jump-error" part="error" role="alert">${n.jumpError}</span>` : t;
+}
+function a(a) {
+	let o = a.jumperVariant === "stepper", s = !!(a.disabled || a.loading);
 	return e`<slot name="jumper"
     ><form
       part="jumper"
       novalidate
       @submit=${(e) => {
-		e.preventDefault(), n.jumperSubmitOn !== "blur" && n.jump();
+		e.preventDefault(), a.jumperSubmitOn !== "blur" && a.jump();
 	}}
     >
       <label
-        ><span>${n.jumperLabel ?? n.text("paginationJump")}</span
+        ><span>${a.jumperLabel ?? a.text("paginationJump")}</span
         ><input
-          type=${r ? "number" : "text"}
+          type=${o ? "number" : "text"}
           min="1"
-          max=${n.unknownTotal ? t : n.pageCount}
+          max=${a.unknownTotal ? t : a.pageCount}
           inputmode="numeric"
-          .value=${n.jumpValue}
-          ?disabled=${a}
-          aria-invalid=${n.jumpError ? "true" : "false"}
-          aria-describedby=${n.jumpError ? "jump-error" : t}
-          title=${n.jumperErrorDisplay === "tooltip" && n.jumpError ? n.jumpError : t}
-          @input=${(e) => {
-		let t = e.target;
-		n.jumperInputMode === "numeric" && !r && (t.value = t.value.replace(/\P{Nd}/gu, "")), n.jumpValue = t.value, n.jumpError = "";
-	}}
+          .value=${a.jumpValue}
+          ?disabled=${s}
+          aria-invalid=${a.jumpError ? "true" : "false"}
+          aria-describedby=${a.jumpError ? "jump-error" : t}
+          title=${a.jumperErrorDisplay === "tooltip" && a.jumpError ? a.jumpError : t}
+          @input=${(e) => n(a, e, o)}
           @keydown=${(e) => {
-		e.key === "Enter" && (e.preventDefault(), n.jumperSubmitOn !== "blur" && n.jump());
+		e.key === "Enter" && (e.preventDefault(), a.jumperSubmitOn !== "blur" && a.jump());
 	}}
           @blur=${() => {
-		n.jumperSubmitOn !== "enter" && n.jump();
+		a.jumperSubmitOn !== "enter" && a.jump();
 	}}
       /></label>
-      ${i ? e`<button type="submit" ?disabled=${a}>
-              ${n.text("paginationGo")}
-            </button>` : t}
-      ${n.jumpError && n.jumperErrorDisplay === "inline" ? e`<span id="jump-error" part="error" role="alert"
-              >${n.jumpError}</span
-            >` : t}
+      ${r(a, s)}
+      ${i(a)}
     </form></slot
   >`;
 }
-export { n as render };
+export { a as render };

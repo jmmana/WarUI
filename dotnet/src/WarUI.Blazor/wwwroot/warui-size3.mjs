@@ -1,43 +1,49 @@
 import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
 // packages/components/dist/components/pagination/features/size.js
-function n(n) {
-	let r = [.../* @__PURE__ */ new Set([...n.pageSizeOptions, n.pageSize])].filter((e) => Number.isInteger(e) && e > 0 && e <= (n.maxPageSize ?? 1e400)).sort((e, t) => e - t), i = n.showAllOption && (n.totalItems ?? 0) > 0 && n.totalItems <= (n.allOptionMaxItems ?? 1e400);
-	return n.sizeSelectorStyle === "buttons" ? e`<slot name="size-selector"
+function n(e) {
+	return [.../* @__PURE__ */ new Set([...e.pageSizeOptions, e.pageSize])].filter((t) => Number.isInteger(t) && t > 0 && t <= (e.maxPageSize ?? 1e400)).sort((e, t) => e - t);
+}
+function r(t, n) {
+	return e`<slot name="size-selector"
       ><span
         part="size"
         role="group"
-        aria-label=${n.pageSizeLabel ?? n.text("paginationPageSize")}
-        >${r.map((t) => e`<button
+        aria-label=${t.pageSizeLabel ?? t.text("paginationPageSize")}
+        >${n.map((n) => e`<button
               type="button"
-              aria-pressed=${String(!n.allSelected && t === n.pageSize)}
-              ?disabled=${n.disabled || n.loading}
-              @click=${() => n.setPageSize(t, n.pageSizeStrategy, "size-selector")}
+              aria-pressed=${String(!t.allSelected && n === t.pageSize)}
+              ?disabled=${t.disabled || t.loading}
+              @click=${() => t.setPageSize(n, t.pageSizeStrategy, "size-selector")}
             >
-              ${n.formatPageSizeOption?.(t) ?? n.number(t)}
+              ${t.formatPageSizeOption?.(n) ?? t.number(n)}
             </button>`)}</span
       ></slot
-    >` : e`<slot name="size-selector"
+    >`;
+}
+function i(i) {
+	let a = n(i), o = i.showAllOption && (i.totalItems ?? 0) > 0 && i.totalItems <= (i.allOptionMaxItems ?? 1e400);
+	return i.sizeSelectorStyle === "buttons" ? r(i, a) : e`<slot name="size-selector"
     ><label part="size"
-      ><span>${n.pageSizeLabel ?? n.text("paginationPageSize")}</span
+      ><span>${i.pageSizeLabel ?? i.text("paginationPageSize")}</span
       ><select
-        ?disabled=${n.disabled || n.loading}
+        ?disabled=${i.disabled || i.loading}
         @change=${(e) => {
-		let t = e.target, r = t.value;
-		n.setPageSize(r === "all" ? "all" : Number(r), n.pageSizeStrategy, "size-selector"), t.value = n.allSelected ? "all" : String(n.pageSize);
+		let t = e.target, n = t.value;
+		i.setPageSize(n === "all" ? "all" : Number(n), i.pageSizeStrategy, "size-selector"), t.value = i.allSelected ? "all" : String(i.pageSize);
 	}}
       >
-        ${r.map((t) => e`<option
+        ${a.map((t) => e`<option
               value=${t}
-              .selected=${!n.allSelected && t === n.pageSize}
+              .selected=${!i.allSelected && t === i.pageSize}
             >
-              ${n.formatPageSizeOption?.(t) ?? n.number(t)}
+              ${i.formatPageSizeOption?.(t) ?? i.number(t)}
             </option>`)}
-        ${i ? e`<option value="all" .selected=${n.allSelected}>
-                ${n.allOptionLabel ?? n.text("paginationAll")}
+        ${o ? e`<option value="all" .selected=${i.allSelected}>
+                ${i.allOptionLabel ?? i.text("paginationAll")}
               </option>` : t}
       </select></label
     ></slot
   >`;
 }
-export { n as render };
+export { i as render };

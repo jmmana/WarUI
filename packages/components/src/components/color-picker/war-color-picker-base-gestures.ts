@@ -27,6 +27,7 @@ export abstract class WarColorPickerBaseGestures extends WarColorPickerBaseValue
     this.move(event);
   }
 
+  /** Updates the color while a pointer drag is in progress. @exception default-path */
   protected readonly move = (event: PointerEvent) => {
     const gesture = this.gesture;
     if (

@@ -33,6 +33,7 @@ export function progressColor(color: string | undefined, index = 0): string {
 
 /**
  * Percentage that never reads 100 before completion nor 0 once started.
+ * @exception default-path
  */
 export function progressPercent(
   ratio: number,

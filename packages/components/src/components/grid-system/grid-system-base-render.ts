@@ -72,7 +72,7 @@ export abstract class GridSystemBaseRender extends GridSystemBaseInteraction {
   }
 
 
-  /** The badge with the breakpoint, width and column count shown by `debug`. */
+  /** The badge with the breakpoint, width and column count shown by `debug`. @exception default-path */
   private renderDebugBadge(host: GridSystemHost, columns: number) {
     return host.debug
       ? html`<span class="badge" part="badge"
@@ -82,7 +82,7 @@ export abstract class GridSystemBaseRender extends GridSystemBaseInteraction {
       : nothing;
   }
 
-  /** The column guides shown by `overlay`. */
+  /** The column guides shown by `overlay`. @exception default-path */
   private renderColumnOverlay(host: GridSystemHost, columns: number) {
     return host.overlay
       ? html`<div
@@ -96,7 +96,7 @@ export abstract class GridSystemBaseRender extends GridSystemBaseInteraction {
       : nothing;
   }
 
-  /** The tooltip of the hovered or focused cell. */
+  /** The tooltip of the hovered or focused cell. @exception default-path */
   private renderCellTooltip(host: GridSystemHost) {
     return host.tip
       ? html`<div class="badge" role="tooltip" part="tooltip">
@@ -105,7 +105,7 @@ export abstract class GridSystemBaseRender extends GridSystemBaseInteraction {
       : nothing;
   }
 
-  /** The print-only rule that sets `printColumns`. */
+  /** The print-only rule that sets `printColumns`. @exception default-path */
   private renderPrintStyle(host: GridSystemHost) {
     return host.printColumns > 0
       ? html`<style nonce=${this.nonce || nothing}>
@@ -121,6 +121,7 @@ export abstract class GridSystemBaseRender extends GridSystemBaseInteraction {
       : nothing;
   }
 
+  /** Renders the grid with its cells and the empty slot. @exception default-path */
   protected override render(): TemplateResult {
     const host = getGridSystemHost(this);
     const count =

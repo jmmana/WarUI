@@ -1,7 +1,7 @@
 import type { WarAudioPlayer } from './war-audio-player.js';
-import { ashared } from './audio-player-shared.js';
 import { handleTime, handleEnded, handleError, applyReload } from './audio-player-source.js';
 import { getAudioPlayerHost } from './audio-player-host.js';
+import { handleDuration, handlePaused, handlePlaying } from './audio-player-media-events.js';
 import { groups } from './audio-player-constants.js';
 import { applyPlay, applyPause, toggle, applyStop, applySeek, applySkipBackward, applySkipForward, setPlaybackRate, setVolume, toggleMute, toggleTimeDisplayMode, setLoopSegment, applyLoopSegment, applyCycleLoop, applyJumpToLive, getBehindLive, isAtLiveEdge, setSinkId, applyFadeTo } from './audio-player-playback.js';
 import { handleValue, applyValue, applyRestore, applySavedState, getUniqueListenedSeconds, applyListen, applyPostSync, handleSync, openChannel } from './audio-player-persistence.js';
@@ -16,32 +16,10 @@ export class AudioPlayerBaseBehavior3 extends AudioPlayerBaseBehavior2 {
     switch (type) {
       case 'play':
       case 'playing':
-        getAudioPlayerHost(this).playing = true;
-        getAudioPlayerHost(this).buffering = false;
-        if (type === 'play') {
-          this.pauseOthers();
-          if (getAudioPlayerHost(this).unplayed) {
-            getAudioPlayerHost(this).unplayed = false;
-            this.send('first-play', {});
-          }
-          this.send('play', { currentTime: m.currentTime });
-          getAudioPlayerHost(this).say(getAudioPlayerHost(this).lbl('play'));
-          getAudioPlayerHost(this).startFrames();
-          this.lastPlayAt = Date.now() * 1000 + (ashared.syncSeq++ % 1000);
-          this.postSync({ type: 'play', id: this.syncId, at: this.lastPlayAt });
-        }
-        getAudioPlayerHost(this).mediaSession();
+        handlePlaying(getAudioPlayerHost(this), type, m);
         break;
       case 'pause':
-        if (!m.ended) {
-          getAudioPlayerHost(this).playing = false;
-          this.send('pause', { currentTime: m.currentTime });
-          getAudioPlayerHost(this).say(getAudioPlayerHost(this).lbl('pause'));
-        }
-        getAudioPlayerHost(this).stopFrames();
-        this.flushListen();
-        this.save();
-        getAudioPlayerHost(this).mediaSession();
+        handlePaused(getAudioPlayerHost(this), m);
         break;
       case 'ended':
         this.onEnded();
@@ -51,14 +29,7 @@ export class AudioPlayerBaseBehavior3 extends AudioPlayerBaseBehavior2 {
         break;
       case 'durationchange':
       case 'loadedmetadata':
-        getAudioPlayerHost(this).duration = Number.isFinite(m.duration) ? m.duration : 0;
-        if (
-          getAudioPlayerHost(this).isLive === false &&
-          !Number.isFinite(m.duration) &&
-          m.duration === Infinity
-        )
-          getAudioPlayerHost(this).isLive = true;
-        if (type === 'loadedmetadata') this.restore(true);
+        handleDuration(getAudioPlayerHost(this), type, m);
         break;
       case 'waiting':
         getAudioPlayerHost(this).buffering = true;
