@@ -16,7 +16,7 @@ export type CollapseEntry =
     };
 
 /** Picks the items that stay visible and folds the others into one gap entry. */
-export function collapseTrail(
+export function getCollapsedTrail(
   items: readonly WarBreadcrumbItem[],
   currentIndex: number,
   options: CollapseOptions,
@@ -120,3 +120,4 @@ export function setExpanded(host: BreadcrumbHost, expanded: boolean): void {
 export function handleCollapseTrail(host: BreadcrumbHost): void {
   host.setExpanded(false);
 }
+export { getCollapsedTrail as collapseTrail } from './breadcrumb-collapse.js';

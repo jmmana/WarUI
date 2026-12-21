@@ -162,7 +162,7 @@ export class BreadcrumbRuntimeBase extends BreadcrumbTrailBase {
       this.remeasures++;
       this.requestUpdate();
     });
-    this.observer!.observe(this);
+    this.observer.observe(this);
     this.disposables.add(() => this.observer?.disconnect());
   }
 

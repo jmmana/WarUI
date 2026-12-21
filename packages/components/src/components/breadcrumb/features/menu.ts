@@ -72,7 +72,7 @@ export function render(
 }
 
 /** Renders the search input of the breadcrumb menu. */
-function renderMenuSearch(host: WarBreadcrumb, h: Internals, state: Menu): any {
+function renderMenuSearch(host: WarBreadcrumb, h: Internals, state: Menu): unknown {
   return host.menuSearch
     ? html`<input
             part="menu-search"
@@ -92,7 +92,7 @@ function renderMenuSearch(host: WarBreadcrumb, h: Internals, state: Menu): any {
 }
 
 /** Renders the menu entries, or the loading, error and empty status. */
-function renderMenuEntries(state: Menu, h: Internals, shown: WarBreadcrumbItem[], index: number): any {
+function renderMenuEntries(state: Menu, h: Internals, shown: WarBreadcrumbItem[], index: number): unknown {
   return state.loading
     ? html`<div part="menu-status" role="status">
             ${h.getMessage('breadcrumbLoading')}

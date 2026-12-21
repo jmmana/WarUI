@@ -106,7 +106,7 @@ function resolveItemContent(current: boolean, host: BreadcrumbHost, item: WarBre
 }
 
 /** Renders the link or label step of a breadcrumb item. */
-function renderItemStep(href: string | undefined, item: WarBreadcrumbItem, limit: string, label: string, target: string, rel: Set<string>, currentPage: any, host: BreadcrumbHost, index: number, content: any, external: boolean) {
+function renderItemStep(href: string | undefined, item: WarBreadcrumbItem, limit: string, label: string, target: string, rel: Set<string>, currentPage: unknown, host: BreadcrumbHost, index: number, content: unknown, external: boolean) {
   return href
     ? html`<a
         part="link"
@@ -158,7 +158,7 @@ function renderMenuTrigger(hasMenu: boolean, host: BreadcrumbHost, menuKey: stri
 }
 
 /** Resolves the dragover handler of a breadcrumb item. */
-function resolveDragOverHandler(host: BreadcrumbHost, index: number): any {
+function resolveDragOverHandler(host: BreadcrumbHost, index: number): unknown {
   return host.dropTarget
     ? (event: DragEvent) => {
       if (!canAcceptDrop(host, Array.from(event.dataTransfer?.types ?? [])))
@@ -171,7 +171,7 @@ function resolveDragOverHandler(host: BreadcrumbHost, index: number): any {
 }
 
 /** Resolves the dragleave handler of a breadcrumb item. */
-function resolveDragLeaveHandler(host: BreadcrumbHost): any {
+function resolveDragLeaveHandler(host: BreadcrumbHost): unknown {
   return host.dropTarget
     ? () => {
       host.dropOver = -1;
@@ -181,14 +181,14 @@ function resolveDragLeaveHandler(host: BreadcrumbHost): any {
 }
 
 /** Resolves the drop handler of a breadcrumb item. */
-function resolveDropHandler(host: BreadcrumbHost, item: WarBreadcrumbItem, index: number): any {
+function resolveDropHandler(host: BreadcrumbHost, item: WarBreadcrumbItem, index: number): unknown {
   return host.dropTarget
     ? (event: DragEvent) => handleDrop(host, event, item, index)
     : nothing;
 }
 
 /** Resolves the context-menu handler of a breadcrumb item. */
-function resolveContextMenuHandler(host: BreadcrumbHost, index: number): any {
+function resolveContextMenuHandler(host: BreadcrumbHost, index: number): unknown {
   return host.contextMenu && host.menuItems.length
     ? (event: MouseEvent) => {
       event.preventDefault();
@@ -199,21 +199,21 @@ function resolveContextMenuHandler(host: BreadcrumbHost, index: number): any {
 }
 
 /** Renders the trailing separator of the last breadcrumb item. */
-function renderTrailingSeparator(host: BreadcrumbHost, index: number): any {
+function renderTrailingSeparator(host: BreadcrumbHost, index: number): unknown {
   return host.trailingSeparator && index === host.trail.length - 1
     ? renderSeparator(host)
     : nothing;
 }
 
 /** Renders the open menu of a breadcrumb item. */
-function renderOpenMenu(hasMenu: boolean, host: BreadcrumbHost, menuKey: string, index: number): any {
+function renderOpenMenu(hasMenu: boolean, host: BreadcrumbHost, menuKey: string, index: number): unknown {
   return hasMenu && host.menu?.key === menuKey
     ? host.renderFeature('menu', host.menu.entries, index)
     : nothing;
 }
 
 /** Renders the context menu of a breadcrumb item. */
-function renderContextMenu(host: BreadcrumbHost, index: number, item: WarBreadcrumbItem): any {
+function renderContextMenu(host: BreadcrumbHost, index: number, item: WarBreadcrumbItem): unknown {
   return host.contextFor === index
     ? html`<div
             part="menu"
@@ -243,7 +243,7 @@ function renderContextMenu(host: BreadcrumbHost, index: number, item: WarBreadcr
 }
 
 /** Renders the badge of a breadcrumb item. */
-function renderItemBadge(item: WarBreadcrumbItem, host: BreadcrumbHost): any {
+function renderItemBadge(item: WarBreadcrumbItem, host: BreadcrumbHost): unknown {
   return item.badge !== undefined && !(item.badge === 0 && item.hideZeroBadge)
     ? html`<span part="badge" data-color=${item.badgeColor ?? 'neutral'}
             >${formatNumber(item.badge, host.effectiveLocale, host.numberingSystem)}</span
@@ -252,7 +252,7 @@ function renderItemBadge(item: WarBreadcrumbItem, host: BreadcrumbHost): any {
 }
 
 /** Renders the disabled reason of a breadcrumb item. */
-function renderDisabledReason(item: WarBreadcrumbItem): any {
+function renderDisabledReason(item: WarBreadcrumbItem): unknown {
   return item.disabled && item.disabledReason
     ? html`<span part="disabled-reason"> (${item.disabledReason})</span>`
     : nothing;

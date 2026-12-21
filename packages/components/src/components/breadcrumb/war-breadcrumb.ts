@@ -1,5 +1,4 @@
 import type { PropertyDeclarations } from 'lit';
-import { type WarBreadcrumbTemplateResult, type WarBreadcrumbNavigation, type WarBreadcrumbItem } from './breadcrumb-types.js';
 import { registerMessages } from '../../base/messages.js';
 import { en as breadcrumbEnglish } from '@warlockcode/warui-core/i18n/messages/breadcrumb';
 import { defineFeatures } from '../../base/features.js';

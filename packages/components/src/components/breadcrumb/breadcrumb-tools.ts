@@ -55,7 +55,7 @@ export function renderTools(host: BreadcrumbHost) {
 }
 
 /** Renders the edit button of the breadcrumb tools. */
-function renderEditTool(host: BreadcrumbHost): any {
+function renderEditTool(host: BreadcrumbHost): unknown {
   return host.editable
     ? html`<button
             type="button"
@@ -68,7 +68,7 @@ function renderEditTool(host: BreadcrumbHost): any {
 }
 
 /** Renders the copy-link button of the breadcrumb tools. */
-function renderCopyTool(host: BreadcrumbHost): any {
+function renderCopyTool(host: BreadcrumbHost): unknown {
   return host.copyButton
     ? html`<button
             type="button"
@@ -81,7 +81,7 @@ function renderCopyTool(host: BreadcrumbHost): any {
 }
 
 /** Renders the favorite button and its saved-trails menu. */
-function renderFavoriteTool(host: BreadcrumbHost, favorites: readonly { label: string; href?: string; }[]): any {
+function renderFavoriteTool(host: BreadcrumbHost, favorites: readonly { label: string; href?: string; }[]): unknown {
   return host.favoriteButton
     ? html`<button
               type="button"

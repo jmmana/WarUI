@@ -167,7 +167,7 @@ export class BreadcrumbTrailBase extends WarElement {
       host.guardPending = true;
       let isAllowed = false;
       try {
-        isAllowed = (await host.beforeNavigate!(detail)) !== false;
+        isAllowed = (await host.beforeNavigate(detail)) !== false;
       } catch {
         isAllowed = false;
       }

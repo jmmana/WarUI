@@ -1,4 +1,4 @@
-import { collapseTrail, limitForWidth } from './breadcrumb-collapse.js';
+import { getCollapsedTrail, limitForWidth } from './breadcrumb-collapse.js';
 import type { BreadcrumbHost } from './breadcrumb-host.js';
 import type { WarBreadcrumbItem } from './breadcrumb-types.js';
 import { getActiveIndex } from './breadcrumb-navigation.js';
@@ -40,13 +40,13 @@ export function getEntries(host: BreadcrumbHost, items: readonly WarBreadcrumbIt
       ? Math.max(8, Math.floor(width / 8))
       : host.characterBudget;
   if (!host.collapse || host.expanded || host.overflowMode === 'scroll')
-    return collapseTrail(items, currentIndex, {
+    return getCollapsedTrail(items, currentIndex, {
       maxItems: 0,
       before: 0,
       after: 0,
       characterBudget: 0,
     });
-  return collapseTrail(items, currentIndex, {
+  return getCollapsedTrail(items, currentIndex, {
     maxItems: byWidth ?? host.maxItems,
     before: host.itemsBeforeCollapse,
     after: host.itemsAfterCollapse,
