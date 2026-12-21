@@ -1,0 +1,143 @@
+import { transferPath, transferText, type TransferEntry, type TransferFieldNames, type TransferKey } from './transfer-model.js';
+import { isObject } from './transfer-constants.js';
+import { getCanonKey } from './transfer-value.js';
+import { getVisibleCore } from './transfer-visible.js';
+import type { WarTransferListHost } from './transfer-host.js';
+
+export function getFlatItems(host: WarTransferListHost, items: readonly unknown[], fn: TransferFieldNames): unknown[] {
+    const out: unknown[] = [];
+    const keyOf = (it: unknown): unknown =>
+      getCanonKey(host, host.getItemKey
+          ? host.getItemKey(it)
+          : isObject(it)
+            ? transferPath(it, fn.key ?? 'key')
+            : it,
+      );
+    if (host.parentField) {
+      const byParent = new Map<unknown, unknown[]>();
+      const roots: unknown[] = [];
+      for (const it of items) {
+        const pv = isObject(it)
+          ? transferPath(it, host.parentField)
+          : undefined;
+        if (pv === undefined || pv === null) roots.push(it);
+        else
+          byParent.set(getCanonKey(host, pv), [...(byParent.get(getCanonKey(host, pv)) ?? []), it]);
+      }
+      const walk = (list: unknown[], parent: unknown, depth: number): void => {
+        for (const it of list) {
+          const key = keyOf(it);
+          const kids = byParent.get(key) ?? [];
+          host.tree.set(key, { depth, parent, children: kids.map(keyOf) });
+          out.push(it);
+          walk(kids, key, depth + 1);
+        }
+      };
+      walk(roots, undefined, 0);
+      return out;
+    }
+    const walk = (
+      list: readonly unknown[],
+      parent: unknown,
+      depth: number,
+    ): void => {
+      for (const it of list) {
+        const key = keyOf(it);
+        const kids =
+          isObject(it) && Array.isArray(it[host.childrenField])
+            ? (it[host.childrenField] as unknown[])
+            : [];
+        host.tree.set(key, { depth, parent, children: kids.map(keyOf) });
+        out.push(it);
+        walk(kids, key, depth + 1);
+      }
+    };
+    walk(items, undefined, 0);
+    return out;
+  }
+
+export function getDescendants(host: WarTransferListHost, canon: unknown): unknown[] {
+    const out: unknown[] = [];
+    for (const c of host.tree.get(canon)?.children ?? [])
+      out.push(c, ...getDescendants(host, c));
+    return out;
+  }
+
+export function getExpandedKeys(host: WarTransferListHost): Set<unknown> {
+    if (host.expandedKeys)
+      return new Set(host.expandedKeys.map((k) => getCanonKey(host, k)));
+    host.expandedInternal ??= new Set(
+      [...host.tree].filter(([, m]) => m.children.length).map(([k]) => k),
+    );
+    return host.expandedInternal;
+  }
+
+export function isHiddenByTree(host: WarTransferListHost, _side: string, canon: unknown): boolean {
+    const open = getExpandedKeys(host);
+    for (
+      let p = host.tree.get(canon)?.parent;
+      p !== undefined;
+      p = host.tree.get(p)?.parent
+    )
+      if (!open.has(p)) return true;
+    return false;
+  }
+
+/** Opens or closes one tree node. */
+export function toggleExpanded(host: WarTransferListHost, key: TransferKey, open?: boolean): void {
+    const canon = getCanonKey(host, key);
+    const set = getExpandedKeys(host);
+    const next = new Set(set);
+    const will = open ?? !set.has(canon);
+    if (will) next.add(canon);
+    else next.delete(canon);
+    if (!host.expandedKeys) host.expandedInternal = next;
+    host.requestUpdate();
+    host.fire(will ? 'expand' : 'collapse', will ? 'onExpand' : 'onCollapse', {
+      key,
+      expandedKeys: [...next],
+    });
+  }
+
+export function getGroupOf(host: WarTransferListHost, e: TransferEntry): string {
+    const g = host.groupBy;
+    const v =
+      typeof g === 'function' ? g(e.item) : g ? transferPath(e.item, g) : '';
+    return v === undefined || v === null || v === '' ? '' : transferText(v);
+  }
+
+export function getCollapsedGroups(host: WarTransferListHost, side: string): Set<string> {
+    const g = host.groupsCollapsed;
+    if (g) return new Set(Array.isArray(g) ? g : (g[side] ?? []));
+    return host.collapsedInternal.get(side) ?? new Set();
+  }
+
+/** Opens or closes one group header of a list. */
+export function toggleGroup(host: WarTransferListHost, side: string, group: string, collapse?: boolean): void {
+    const set = new Set(getCollapsedGroups(host, side));
+    const will = collapse ?? !set.has(group);
+    if (will) set.add(group);
+    else set.delete(group);
+    if (!host.groupsCollapsed) host.collapsedInternal.set(side, set);
+    host.requestUpdate();
+    host.fire('grouptoggle', 'onGroupToggle', {
+      list: side,
+      group,
+      collapsed: will,
+    });
+  }
+
+export function expandAllGroups(host: WarTransferListHost, side?: string): void {
+    for (const s of side ? [side] : ['source', ...host.ids])
+      host.collapsedInternal.set(s, new Set());
+    host.requestUpdate();
+  }
+
+export function collapseAllGroups(host: WarTransferListHost, side?: string): void {
+    for (const s of side ? [side] : ['source', ...host.ids])
+      host.collapsedInternal.set(
+        s,
+        new Set(getVisibleCore(host, s).map((e) => getGroupOf(host, e))),
+      );
+    host.requestUpdate();
+  }
