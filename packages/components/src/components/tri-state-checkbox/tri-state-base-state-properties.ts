@@ -69,6 +69,7 @@ export abstract class TriStateBaseStateProperties extends TriStateBaseFormProper
   }
 
 
+  /** Stays in the core because the public API reads state synchronously. @exception sync-public-contract */
   set state(next: 'unchecked' | 'indeterminate' | 'checked' | undefined) {
     const host = getTriStateHost(this);
     const previous = this.getState();
@@ -86,6 +87,7 @@ export abstract class TriStateBaseStateProperties extends TriStateBaseFormProper
     return this.isIndeterminate();
   }
 
+  /** Stays in the core because the public API reads indeterminate synchronously. @exception sync-public-contract */
   set indeterminate(next: boolean) {
     if (next) this.setState('indeterminate');
     else if (this.isIndeterminate()) this.setState('unchecked');

@@ -91,6 +91,7 @@ defineWarElement('tri-state-checkbox', WarTriStateCheckbox);
 /**
  * Registers the element under another prefix or in another registry
  * (for example a scoped registry or an iframe window) and returns its tag name.
+  * @exception sync-public-contract
  */
 export function registerWarTriStateCheckbox(
   options: { prefix?: string; registry?: CustomElementRegistry } = {},
