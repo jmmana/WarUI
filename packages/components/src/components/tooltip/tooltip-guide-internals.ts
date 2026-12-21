@@ -2,9 +2,9 @@ import { LocalizeController } from '../../controllers/localize-controller.js';
 import { joinHelp } from './tooltip-guide-state.js';
 import type { WarElement } from '../../base/war-element.js';
 import type { WarTooltipGuide } from './war-tooltip-guide.js';
-import { scheduleCondition } from './tooltip-guide-conditions.js';
+import { handleConditionSchedule } from './tooltip-guide-conditions.js';
 import { handleInput, handleKey } from './tooltip-guide-steps.js';
-import { trackTarget } from './tooltip-guide-target.js';
+import { syncTargetTracking } from './tooltip-guide-target.js';
 
 
 /** Why a guide opens or closes. */
@@ -62,10 +62,10 @@ export class TooltipGuideInternals {
   joinedGroup: string | undefined;
   helpPinned = false;
   focusOrigin?: HTMLElement;
-  readonly scheduleCondition: () => void;
+  readonly handleConditionSchedule: () => void;
   readonly onKey: (event: KeyboardEvent) => void;
   readonly input: () => void;
-  readonly trackTarget: () => void;
+  readonly syncTargetTracking: () => void;
 
   /** Stores the localize controller the element created, so moved functions can read messages. */
   setLocalize(localize: LocalizeController): void {
@@ -73,10 +73,10 @@ export class TooltipGuideInternals {
   }
 
   constructor(host: TooltipGuideHost) {
-    this.scheduleCondition = (): void => scheduleCondition(host);
+    this.handleConditionSchedule = (): void => handleConditionSchedule(host);
     this.onKey = (event: KeyboardEvent): void => handleKey(host, event);
     this.input = (): void => handleInput(host);
-    this.trackTarget = (): void => trackTarget(host);
+    this.syncTargetTracking = (): void => syncTargetTracking(host);
   }
 }
 

@@ -8,8 +8,8 @@ export interface WarTooltipRectangle extends WarTooltipPoint {
 
 export type WarTooltipVirtualAnchor =
   WarTooltipRectangle | Range | readonly HTMLElement[];
-
-export const defaultTrue = (value: string | null): boolean => value !== 'false';
+/** Converter for boolean attributes that default to true and turn off only with the value false. */
+export const parseDefaultTrue = (value: string | null): boolean => value !== 'false';
 
 export const opposite = {
   top: 'bottom',
@@ -17,9 +17,8 @@ export const opposite = {
   bottom: 'top',
   left: 'right',
 } as const;
-
-
-export function finite(
+/** Parses a value into a finite number clamped to a range, or the fallback when it is not finite. */
+export function parseFiniteNumber(
   value: unknown,
   fallback: number,
   min: number,
@@ -29,8 +28,8 @@ export function finite(
     ? Math.max(min, Math.min(max, value))
     : fallback;
 }
-
-export function placementFor(
+/** Resolves the placement side, flipping it for right-to-left layouts when logical placement is on. */
+export function resolvePlacement(
   value: string,
   logical: boolean,
   dir = 'ltr',
@@ -72,14 +71,14 @@ export function placementFor(
   if (logical && reverse) align = align === 'start' ? 'end' : 'start';
   return `${side}-${align}` as Placement;
 }
-
-export function virtualReference(
+/** Creates a virtual positioning reference from an element, a point, a rectangle or a range. */
+export function createVirtualReference(
   value: WarTooltipVirtualAnchor | null,
   context?: HTMLElement,
 ): VirtualElement | undefined {
   if (!value || typeof value !== 'object') return undefined;
-  if (Array.isArray(value)) return referenceFromElements(value, context);
-  if (value instanceof Range) return referenceFromRange(value, context);
+  if (Array.isArray(value)) return createElementsReference(value, context);
+  if (value instanceof Range) return createRangeReference(value, context);
   const rect = value as WarTooltipRectangle;
   if (!Number.isFinite(rect.x) || !Number.isFinite(rect.y)) return undefined;
   return {
@@ -88,14 +87,14 @@ export function virtualReference(
       DOMRect.fromRect({
         x: rect.x,
         y: rect.y,
-        width: finite(rect.width, 0, 0, 1e6),
-        height: finite(rect.height, 0, 0, 1e6),
+        width: parseFiniteNumber(rect.width, 0, 0, 1e6),
+        height: parseFiniteNumber(rect.height, 0, 0, 1e6),
       }),
   };
 }
 
 /** Builds a virtual reference from a list of elements. */
-function referenceFromElements(value: readonly unknown[], context?: HTMLElement): VirtualElement | undefined {
+function createElementsReference(value: readonly unknown[], context?: HTMLElement): VirtualElement | undefined {
   const elements = value.filter(
     (item: unknown): item is HTMLElement =>
       item instanceof HTMLElement &&
@@ -123,7 +122,7 @@ function referenceFromElements(value: readonly unknown[], context?: HTMLElement)
 }
 
 /** Builds a virtual reference from a text range. */
-function referenceFromRange(value: Range, context?: HTMLElement): VirtualElement | undefined {
+function createRangeReference(value: Range, context?: HTMLElement): VirtualElement | undefined {
   if (value.collapsed) return undefined;
   const node = value.commonAncestorContainer;
   return {

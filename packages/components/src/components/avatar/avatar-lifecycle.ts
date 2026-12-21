@@ -23,7 +23,7 @@ import {
   STATUS_NAMES,
   TEXT_ALTERNATIVES,
 } from './avatar-constants.js';
-import { teamTiles } from './avatar-helpers.js';
+import { computeTeamTiles } from './avatar-helpers.js';
 import type { AvatarHost } from './avatar-host.js';
 import { parseCustomSize } from './avatar-layout.js';
 import { AVATAR_COLOR_SCALES, AVATAR_DENSITIES, AVATAR_THEMES } from './avatar-theme.js';
@@ -60,8 +60,8 @@ export function updated(host: AvatarHost, changed: PropertyValues): void {
     host.lastStatus = host.phase;
   }
   emitPendingEvents(host);
-  warnMissingImageName(host);
-  warnMissingInteractiveName(changed, host);
+  emitMissingImageNameWarning(host);
+  emitMissingInteractiveNameWarning(changed, host);
   if (!host.tipText) closeTip(host);
   const current = createSnapshot(host);
   host.described ??= current;
@@ -117,7 +117,7 @@ function syncPlaceholderTimer(changed: PropertyValues, host: AvatarHost) {
 }
 
 /** Warns in development when an avatar image has no alt text or name. */
-function warnMissingImageName(host: AvatarHost) {
+function emitMissingImageNameWarning(host: AvatarHost) {
   if (!host.isWarned &&
     (host.src || host.srcset) &&
     !host.accessibleName &&
@@ -133,7 +133,7 @@ function warnMissingImageName(host: AvatarHost) {
 }
 
 /** Warns in development when an interactive avatar has no accessible name. */
-function warnMissingInteractiveName(changed: PropertyValues, host: AvatarHost) {
+function emitMissingInteractiveNameWarning(changed: PropertyValues, host: AvatarHost) {
   if ((changed.has('interactive') ||
     changed.has('selectable') ||
     changed.has('href')) &&
@@ -181,7 +181,7 @@ function applyAppearanceDefaults(changed: PropertyValues, host: AvatarHost) {
   if (changed.has('fontScale'))
     host.fontScale = enumOr(host.fontScale, ['sm', 'md', 'lg'] as const, 'md');
   if (changed.has('members') || !host.hasUpdated) {
-    host.tiles = teamTiles(host.members);
+    host.tiles = computeTeamTiles(host.members);
     host.failedTiles = new Set();
   }
   if (changed.has('size')) {

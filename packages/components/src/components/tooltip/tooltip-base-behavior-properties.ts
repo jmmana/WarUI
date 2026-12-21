@@ -1,6 +1,6 @@
 import type { PropertyDeclarations } from 'lit';
 import { parseNumber } from './tooltip-locale.js';
-import { defaultTrue } from './tooltip-placement.js';
+import { parseDefaultTrue } from './tooltip-placement.js';
 import { TooltipThemePropertiesBase } from './tooltip-base-theme-properties.js';
 
 /**
@@ -31,7 +31,7 @@ export class TooltipBehaviorPropertiesBase extends TooltipThemePropertiesBase {
     timeZone: { attribute: 'time-zone' },
     relativeDate: { type: Boolean, attribute: 'relative-date' },
     bidi: { type: String },
-    isolate: { type: Boolean, converter: defaultTrue },
+    isolate: { type: Boolean, converter: parseDefaultTrue },
     maxChars: { type: Number, attribute: 'max-chars' },
     abbreviate: { type: Boolean },
     pseudoLocale: { attribute: 'pseudo-locale' },

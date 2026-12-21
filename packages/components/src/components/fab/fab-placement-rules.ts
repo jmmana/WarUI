@@ -78,7 +78,7 @@ export interface FabEffective {
   hidden: boolean;
 }
 
-
+/** Parses a fab position name, or undefined when it is not one of the known positions. */
 export function parsePosition(value: unknown): WarFabPosition | undefined {
   return enumOr(value, FAB_POSITIONS, undefined);
 }

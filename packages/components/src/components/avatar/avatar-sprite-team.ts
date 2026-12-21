@@ -99,7 +99,7 @@ export const MAX_TEAM_TILES = 4;
  * tile shows `+N`. Entries that are not objects or have neither name nor
  * picture are dropped; unsafe picture URLs are ignored (the initial shows).
  */
-export function teamTiles(members: unknown): TeamTile[] {
+export function computeTeamTiles(members: unknown): TeamTile[] {
   if (!Array.isArray(members)) return [];
   const valid: TeamTile[] = [];
   for (const entry of members) {

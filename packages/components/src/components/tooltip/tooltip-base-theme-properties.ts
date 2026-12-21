@@ -1,5 +1,5 @@
 import type { PropertyDeclarations } from 'lit';
-import { defaultTrue } from './tooltip-placement.js';
+import { parseDefaultTrue } from './tooltip-placement.js';
 import { TooltipDiagnosticsPropertiesBase } from './tooltip-base-diagnostics-properties.js';
 
 /**
@@ -34,16 +34,16 @@ export class TooltipThemePropertiesBase extends TooltipDiagnosticsPropertiesBase
     windowing: { type: Boolean },
     animateChanges: {
       type: Boolean,
-      converter: defaultTrue,
+      converter: parseDefaultTrue,
       attribute: 'animate-changes',
     },
     lazyParts: { type: Boolean, attribute: 'lazy-parts' },
     sharedObservers: {
       type: Boolean,
-      converter: defaultTrue,
+      converter: parseDefaultTrue,
       attribute: 'shared-observers',
     },
-    lazy: { type: Boolean, converter: defaultTrue },
+    lazy: { type: Boolean, converter: parseDefaultTrue },
     errorState: { type: String, attribute: 'error-state' },
     renderer: { attribute: false },
     emptyMessage: { type: String, attribute: 'empty-message' },
@@ -54,7 +54,7 @@ export class TooltipThemePropertiesBase extends TooltipDiagnosticsPropertiesBase
     minSize: { type: Number, attribute: 'min-size' },
     testHooks: {
       type: Boolean,
-      converter: defaultTrue,
+      converter: parseDefaultTrue,
       attribute: 'test-hooks',
     },
     clock: { attribute: false },

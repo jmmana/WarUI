@@ -21,7 +21,7 @@ export function getActiveIndex(host: TooltipGuideHost, data = getData(host)): nu
   }
 
 /** Runs the select step of the guide. */
-export function selectStep(host: TooltipGuideHost, direction: number, start: number): number | undefined {
+export function resolveStepIndex(host: TooltipGuideHost, direction: number, start: number): number | undefined {
     const data = getData(host);
     if (!data.length) return 0;
     for (
@@ -35,11 +35,11 @@ export function selectStep(host: TooltipGuideHost, direction: number, start: num
   }
 
 /** Runs the navigate step of the guide. */
-export function navigateStep(host: TooltipGuideHost, direction: number): boolean {
+export function handleStepNavigation(host: TooltipGuideHost, direction: number): boolean {
   const internals = getTooltipGuideInternals(host);
     const data = getData(host);
     if (!data.length || !internals.visible) return false;
-    const next = selectStep(host, direction, getActiveIndex(host, data) + direction);
+    const next = resolveStepIndex(host, direction, getActiveIndex(host, data) + direction);
     if (next === undefined) {
       if (direction > 0) closeGuide(host, 'finish');
       return false;
@@ -54,7 +54,7 @@ export function navigateStep(host: TooltipGuideHost, direction: number): boolean
   }
 
 /** Runs the request step of the guide. */
-export function requestShow(host: TooltipGuideHost, cause: Cause): Promise<boolean> {
+export function handleShowRequest(host: TooltipGuideHost, cause: Cause): Promise<boolean> {
   const internals = getTooltipGuideInternals(host);
     const revision = internals.configuration;
     return enqueueGuide(
@@ -63,17 +63,17 @@ export function requestShow(host: TooltipGuideHost, cause: Cause): Promise<boole
       () =>
         host.isConnected &&
         revision === internals.configuration &&
-        acceptShow(host, cause),
+        handleShowAccept(host, cause),
     );
   }
 
 /** Runs the accept step of the guide. */
-export function acceptShow(host: TooltipGuideHost, cause: Cause): boolean {
+export function handleShowAccept(host: TooltipGuideHost, cause: Cause): boolean {
   if (isShowRejected(host, cause)) return false;
   const resuming = getTooltipGuideInternals(host).resume;
-  const plan = planShow(host, cause, resuming);
+  const plan = computeShowPlan(host, cause, resuming);
   if (!plan) return false;
-  markVisible(host, cause, plan, resuming);
+  setVisible(host, cause, plan, resuming);
   host.emit('guide-show', { cause, step: host.step });
   host.requestUpdate();
   focusAfterShow(host, cause, plan.anchor);
@@ -116,9 +116,9 @@ export function isShowRejected(host: TooltipGuideHost, cause: Cause): boolean {
 }
 
 /** Resolves the step, anchor and text of a show request, or waits for the anchor. */
-export function planShow(host: TooltipGuideHost, cause: Cause, resuming: boolean): ShowPlan | undefined {
+export function computeShowPlan(host: TooltipGuideHost, cause: Cause, resuming: boolean): ShowPlan | undefined {
   const internals = getTooltipGuideInternals(host);
-    const selected = selectStep(host, 1, getActiveIndex(host));
+    const selected = resolveStepIndex(host, 1, getActiveIndex(host));
     const anchor = selected === undefined ? undefined : resolveAnchor(host, selected);
     if (!anchor) {
       internals.pending = host.waitForTarget;
@@ -141,7 +141,7 @@ export function planShow(host: TooltipGuideHost, cause: Cause, resuming: boolean
 }
 
 /** Marks the guide visible and updates the counters, focus origin and announcement. */
-export function markVisible(host: TooltipGuideHost, cause: Cause, plan: ShowPlan, resuming: boolean): void {
+export function setVisible(host: TooltipGuideHost, cause: Cause, plan: ShowPlan, resuming: boolean): void {
   const internals = getTooltipGuideInternals(host);
     const key = typeof host.persistKey === 'string' ? host.persistKey : '';
     clearTimeout(internals.fadeTimer);

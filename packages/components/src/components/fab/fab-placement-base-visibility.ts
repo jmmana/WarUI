@@ -1,4 +1,4 @@
-import { AUTO_AVOID_SELECTOR, resolveResponsive, parsePosition, parseResponsive, parsePrintHidden, isEmbedded, parseShowIn, evaluateShowIn, keyboardInset, type Box, avoidInset, parseZIndex } from './fab-placement.js';
+import { AUTO_AVOID_SELECTOR, resolveResponsive, parsePosition, parseResponsive, parsePrintHidden, isEmbedded, parseShowIn, isShownIn, computeKeyboardInset, type Box, computeAvoidInset, parseZIndex } from './fab-placement.js';
 import { type WarFabVisibilityReason, AVOID_GAP } from './fab-placement-base-state.js';
 import { FabPlacementScrollBase } from './fab-placement-base-scroll.js';
 
@@ -70,14 +70,14 @@ export abstract class FabPlacementVisibilityBase extends FabPlacementScrollBase 
     const path = host.route ?? view?.location?.pathname ?? '/';
     this.routeHidden =
       rules.length > 0 &&
-      !evaluateShowIn(rules, {
+      !isShownIn(rules, {
         path,
         section: (selector) => this.sectionVisible(selector),
       });
     const positioned = this.effective.position !== undefined;
     this.keyboard =
       positioned && host.safeArea && view && host.mode !== 'anchored'
-        ? keyboardInset(view, view.visualViewport)
+        ? computeKeyboardInset(view, view.visualViewport)
         : 0;
     this.avoid = positioned ? this.computeAvoid() : 0;
     this.clampDrag();
@@ -117,7 +117,7 @@ export abstract class FabPlacementVisibilityBase extends FabPlacementScrollBase 
       .filter((element) => !element.contains(host) && !host.contains(element))
       .map((element) => element.getBoundingClientRect());
     const base = this.effective.offset.y + this.keyboard;
-    const inset = avoidInset(own, boxes, edge, base, AVOID_GAP);
+    const inset = computeAvoidInset(own, boxes, edge, base, AVOID_GAP);
     if (inset !== this.avoid)
       this.host.emitPlacement('avoid-change', { inset });
     return inset;

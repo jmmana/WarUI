@@ -1,5 +1,5 @@
 import { getReliabilityInternals, getReliabilityHost } from './tooltip-reliability-internals.js';
-import { type WarTooltipDataState, messages, env, logLimit, type WarTooltipLogEntry, type WarTooltipDiagnostics, positive } from './tooltip-reliability-registry.js';
+import { type WarTooltipDataState, messages, env, LOG_LIMIT, type WarTooltipLogEntry, type WarTooltipDiagnostics, parsePositiveInteger } from './tooltip-reliability-registry.js';
 import { syncPanel, syncHooks } from './tooltip-reliability-hooks.js';
 import { syncLazy, syncResize, syncCompact } from './tooltip-reliability-lazy.js';
 import { TooltipReliabilityDataBase } from './tooltip-reliability-base-data.js';
@@ -98,7 +98,7 @@ export abstract class TooltipReliabilityStateBase extends TooltipReliabilityData
       at: this.clock.now(),
       sequence: ++internals.sequence,
     });
-    if (internals.log.length > logLimit) internals.log.shift();
+    if (internals.log.length > LOG_LIMIT) internals.log.shift();
   }
 
 
@@ -114,7 +114,7 @@ export abstract class TooltipReliabilityStateBase extends TooltipReliabilityData
     const internals = getReliabilityInternals(this);
     const enabled = !env.production;
     const warnings: string[] = [];
-    const budget = positive(getReliabilityHost(this).host.renderBudget, 16);
+    const budget = parsePositiveInteger(getReliabilityHost(this).host.renderBudget, 16);
     if (internals.overBudget)
       warnings.push(
         `${internals.overBudget} render(s) exceeded the ${budget} ms budget`,

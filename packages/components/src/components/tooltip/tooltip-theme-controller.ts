@@ -8,21 +8,21 @@ import { featureModule } from '../../base/features.js';
 import type * as Theming from './features/theming.js';
 import { watchTheme } from '../spinner/spinner-theme.js';
 import { tokensToCss } from '../copy-button/copy-theming.js';
-import { writeThemeSheet } from './tooltip-theme.js';
-import { type WarTooltipScheme, scheme, TOOLTIP_DENSITIES, regionDensity, resolveTooltipTheme, safeTooltipTokens, type WarTooltipCssState, TOOLTIP_STATES } from './tooltip-theme-model.js';
+import { applyThemeSheet } from './tooltip-theme.js';
+import { type WarTooltipScheme, TOOLTIP_DENSITIES, resolveRegionDensity, resolveTooltipTheme, parseTooltipTokens, type WarTooltipCssState, TOOLTIP_STATES } from './tooltip-theme-model.js';
 import { SELECTED, DISABLED } from './tooltip-theme-styles.js';
 import { isTooltipEmpty, getTooltipSlotText, hasTooltipEmptyContent } from './tooltip-theme-slots.js';
 
 /** Theme, density, state and token plumbing of `war-tooltip`; it owns no other behaviour. */
 export class TooltipThemeController implements ReactiveController {
-  #ownsAttribute = false;
+  #isAttributeOwned = false;
   #scheme: WarTooltipScheme = 'light';
   #sheet = '';
   #clearSheet: (() => void) | undefined;
   #stop: Array<() => void> = [];
-  #hovered = false;
-  #focused = false;
-  #open = false;
+  #isHovered = false;
+  #isFocused = false;
+  #isOpen = false;
   #internals: ElementInternals | undefined;
   #tokens: Record<string, string> = {};
   #brand: BrandTheme | undefined;
@@ -48,7 +48,7 @@ export class TooltipThemeController implements ReactiveController {
     if (own !== 'normal') return own;
     const config = (WarUIConfig.get() as { density?: unknown }).density;
     return (
-      regionDensity(this.host) ??
+      resolveRegionDensity(this.host) ??
       enumOr(
         config,
         ['compact', 'comfortable', 'spacious'] as const,
@@ -124,11 +124,11 @@ export class TooltipThemeController implements ReactiveController {
     this.#clearSheet?.();
     this.#clearSheet = undefined;
     this.#sheet = '';
-    if (this.#ownsAttribute) {
+    if (this.#isAttributeOwned) {
       this.host.removeAttribute('data-war-theme');
-      this.#ownsAttribute = false;
+      this.#isAttributeOwned = false;
     }
-    this.#hovered = this.#focused = this.#open = false;
+    this.#isHovered = this.#isFocused = this.#isOpen = false;
   }
 
   hostUpdate(): void {
@@ -142,9 +142,9 @@ export class TooltipThemeController implements ReactiveController {
   }
 
   #set(name: 'hovered' | 'focused' | 'open', value: boolean): void {
-    if (name === 'hovered') this.#hovered = value;
-    else if (name === 'focused') this.#focused = value;
-    else this.#open = value;
+    if (name === 'hovered') this.#isHovered = value;
+    else if (name === 'focused') this.#isFocused = value;
+    else this.#isOpen = value;
     this.syncStates();
   }
 
@@ -159,28 +159,28 @@ export class TooltipThemeController implements ReactiveController {
       host,
       host.theme,
       prefersDark,
-      this.#ownsAttribute,
+      this.#isAttributeOwned,
     );
     this.#scheme = resolved.scheme;
     if (resolved.source === 'explicit' || resolved.source === 'bridge') {
       if (host.getAttribute('data-war-theme') !== resolved.scheme)
         host.setAttribute('data-war-theme', resolved.scheme);
-      this.#ownsAttribute = true;
-    } else if (this.#ownsAttribute) {
+      this.#isAttributeOwned = true;
+    } else if (this.#isAttributeOwned) {
       host.removeAttribute('data-war-theme');
-      this.#ownsAttribute = false;
+      this.#isAttributeOwned = false;
     }
   }
 
   /** Collects the instance tokens and writes them into one adopted style sheet; no inline styles. */
   syncSheet(): void {
     const { host } = this;
-    const made = featureModule<typeof Theming>(host, 'theming')?.collect(
+    const made = featureModule<typeof Theming>(host, 'theming')?.getThemeTokens(
       host,
       this.#scheme,
     );
     const collected: Record<string, string> = made?.tokens ?? {
-      ...safeTooltipTokens(host.tokens),
+      ...parseTooltipTokens(host.tokens),
     };
     this.#brand = made?.brand;
     this.#brandError = made?.error;
@@ -189,7 +189,7 @@ export class TooltipThemeController implements ReactiveController {
     if (text === this.#sheet || !host.shadowRoot) return;
     this.#sheet = text;
     const nonce = host.nonce || host.getAttribute('nonce') || undefined;
-    this.#clearSheet = writeThemeSheet(host.shadowRoot, text, nonce);
+    this.#clearSheet = applyThemeSheet(host.shadowRoot, text, nonce);
   }
 
   /** Mirrors theme, density and style flags onto the bubble, and fixes the trigger line clamp. */
@@ -241,9 +241,9 @@ export class TooltipThemeController implements ReactiveController {
     const { host } = this;
     const target = host.getState().target ?? host.firstElementChild;
     const active = new Set<WarTooltipCssState>();
-    if (this.#open || host.getState().open) active.add('open');
-    if (this.#hovered) active.add('hovered');
-    if (this.#focused) active.add('focused');
+    if (this.#isOpen || host.getState().open) active.add('open');
+    if (this.#isHovered) active.add('hovered');
+    if (this.#isFocused) active.add('focused');
     if (target?.matches?.(SELECTED)) active.add('selected');
     if (target?.matches?.(DISABLED)) active.add('disabled');
     if (host.loading) active.add('loading');

@@ -9,7 +9,7 @@ interface Segmenter {
 }
 
 
-function graphemes(text: string): string[] {
+function parseGraphemes(text: string): string[] {
   const Segmenter = (
     Intl as unknown as { Segmenter?: new (...args: unknown[]) => Segmenter }
   ).Segmenter;
@@ -26,8 +26,8 @@ const LETTER_OR_NUMBER = /^[\p{L}\p{N}]/u;
 
 
 /** First grapheme of `word` that starts with a letter or number; emoji and symbols are skipped. */
-function leadingLetter(word: string): string {
-  for (const grapheme of graphemes(word)) {
+function getLeadingLetter(word: string): string {
+  for (const grapheme of parseGraphemes(word)) {
     if (LETTER_OR_NUMBER.test(grapheme)) return grapheme;
   }
   return '';
@@ -43,14 +43,14 @@ function leadingLetter(word: string): string {
  */
 export function getInitials(name: unknown, max = 2): string {
   if (typeof name !== 'string') return '';
-  return pickInitials(name.split(/[\s\u200b]+/u), max, false);
+  return computeInitials(name.split(/[\s\u200b]+/u), max, false);
 }
 
 
 /** First letter of the first and last word, upper-cased; `reverse` swaps their order. */
-function pickInitials(words: readonly string[], max: unknown, reverse: boolean): string {
+function computeInitials(words: readonly string[], max: unknown, reverse: boolean): string {
   const limit = clamp(Math.trunc(Number(max)), 1, 2, 2);
-  const letters = words.map(leadingLetter).filter(Boolean);
+  const letters = words.map(getLeadingLetter).filter(Boolean);
   if (!letters.length) return '';
   let picked =
     limit === 1 || letters.length === 1
@@ -95,7 +95,7 @@ export const FAMILY_NAME_FIRST_LOCALES: readonly string[] = Object.freeze([
 ]);
 
 
-function wordList(value: unknown, fallback: readonly string[]): ReadonlySet<string> {
+function parseWordList(value: unknown, fallback: readonly string[]): ReadonlySet<string> {
   if (!Array.isArray(value)) return new Set(fallback);
   return new Set(
     value
@@ -107,7 +107,7 @@ function wordList(value: unknown, fallback: readonly string[]): ReadonlySet<stri
 
 
 /** Language subtag of a BCP 47 tag, or `undefined` when the tag is invalid or empty. */
-export function localeLanguage(locale: unknown): string | undefined {
+export function getLocaleLanguage(locale: unknown): string | undefined {
   if (typeof locale !== 'string' || !locale.trim()) return undefined;
   try {
     const [canonical] = Intl.getCanonicalLocales(locale.trim());
@@ -120,7 +120,7 @@ export function localeLanguage(locale: unknown): string | undefined {
 
 /** True when the locale writes the family name first. Unknown or invalid locales return false. */
 export function isFamilyNameFirst(locale: unknown): boolean {
-  const language = localeLanguage(locale);
+  const language = getLocaleLanguage(locale);
   return language !== undefined && FAMILY_NAME_FIRST_LOCALES.includes(language);
 }
 
@@ -140,8 +140,8 @@ export function getInitialsWithRules(
   if (typeof name !== 'string') return '';
   const source: WarAvatarNameRules =
     rules !== null && typeof rules === 'object' ? rules : {};
-  const prefixes = wordList(source.prefixes, DEFAULT_NAME_PREFIXES);
-  const particles = wordList(source.particles, DEFAULT_NAME_PARTICLES);
+  const prefixes = parseWordList(source.prefixes, DEFAULT_NAME_PREFIXES);
+  const particles = parseWordList(source.particles, DEFAULT_NAME_PARTICLES);
   const bare = (word: string): string => word.replace(/\.$/u, '').toLocaleLowerCase();
   let words = name.split(/[\s\u200b]+/u).filter(Boolean);
   while (words.length > 1 && prefixes.has(bare(words[0] as string))) words.shift();
@@ -150,12 +150,12 @@ export function getInitialsWithRules(
   }
   const last = words.length - 1;
   words = words.filter((word, index) => index === 0 || index === last || !particles.has(bare(word)));
-  return pickInitials(words, source.max ?? 2, isFamilyNameFirst(locale));
+  return computeInitials(words, source.max ?? 2, isFamilyNameFirst(locale));
 }
 
 
 /** Explicit initials override: trimmed and limited to two graphemes. */
-export function normalizeInitials(value: unknown): string {
+export function parseInitials(value: unknown): string {
   if (typeof value !== 'string') return '';
-  return graphemes(value.trim()).slice(0, 2).join('');
+  return parseGraphemes(value.trim()).slice(0, 2).join('');
 }

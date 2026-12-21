@@ -10,7 +10,7 @@ export function getChart(host: ReliabilityHost): typeof Chart | undefined {
   }
 
 /** Runs the preload step of the reliability state. */
-export function preloadFeature(host: ReliabilityHost, name: string): void {
+export function loadReliabilityFeature(host: ReliabilityHost, name: string): void {
     resolveFeature(host, name, false);
   }
 

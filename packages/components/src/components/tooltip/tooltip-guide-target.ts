@@ -1,6 +1,6 @@
 import { composedParent, resolveTooltipElement } from './tooltip-geometry.js';
 import { type TooltipGuideHost, getTooltipGuideInternals } from './tooltip-guide-internals.js';
-import { closeGuide, getActiveIndex, getData, requestShow } from './tooltip-guide-steps.js';
+import { closeGuide, getActiveIndex, getData, handleShowRequest } from './tooltip-guide-steps.js';
 
 /** Runs the anchor step of the guide. */
 export function resolveAnchor(host: TooltipGuideHost, index = getActiveIndex(host)): HTMLElement | undefined {
@@ -29,13 +29,13 @@ export function resolveAnchor(host: TooltipGuideHost, index = getActiveIndex(hos
     return anchor;
   }
 
-/** Runs the trackTarget step of the guide. */
-export function trackTarget(host: TooltipGuideHost): void {
+/** Runs the syncTargetTracking step of the guide. */
+export function syncTargetTracking(host: TooltipGuideHost): void {
     host.requestUpdate();
   }
 
 /** Runs the reconcile step of the guide. */
-export function reconcileTarget(host: TooltipGuideHost): void {
+export function syncTarget(host: TooltipGuideHost): void {
   const internals = getTooltipGuideInternals(host);
   const track =
     internals.visible ||
@@ -44,8 +44,8 @@ export function reconcileTarget(host: TooltipGuideHost): void {
     (host.beacon && !internals.beaconDismissed);
   syncObserver(host, track);
   const target = resolveAnchor(host);
-  trackAnchor(host, track, target);
-  waitForAnchor(host, target);
+  syncAnchorTracking(host, track, target);
+  syncAnchorWait(host, target);
 }
 
 /** Starts or stops the mutation observer that follows the target while the guide is active. */
@@ -53,7 +53,7 @@ export function syncObserver(host: TooltipGuideHost, track: boolean): void {
   const internals = getTooltipGuideInternals(host);
     if (track && !internals.reconcileObserver) {
       const observer = (internals.reconcileObserver = new MutationObserver(
-        internals.trackTarget,
+        internals.syncTargetTracking,
       ));
       const options = {
         subtree: true,
@@ -72,11 +72,11 @@ export function syncObserver(host: TooltipGuideHost, track: boolean): void {
 }
 
 /** Watches a shadow root that holds the target so its changes are tracked. */
-export function observeAnchorRoot(host: TooltipGuideHost, target: HTMLElement, signal: AbortSignal): void {
+export function syncAnchorRootObserver(host: TooltipGuideHost, target: HTMLElement, signal: AbortSignal): void {
   const internals = getTooltipGuideInternals(host);
       const root = target.getRootNode();
         if (root !== host.ownerDocument && root !== host.getRootNode()) {
-          const observer = new MutationObserver(internals.trackTarget);
+          const observer = new MutationObserver(internals.syncTargetTracking);
           observer.observe(root, {
             subtree: true,
             childList: true,
@@ -90,7 +90,7 @@ export function observeAnchorRoot(host: TooltipGuideHost, target: HTMLElement, s
 }
 
 /** Adds the input and help mode listeners to the target. */
-export function addAnchorListeners(host: TooltipGuideHost, target: HTMLElement, signal: AbortSignal): void {
+export function syncAnchorListeners(host: TooltipGuideHost, target: HTMLElement, signal: AbortSignal): void {
   const internals = getTooltipGuideInternals(host);
         target.addEventListener('input', internals.input, { signal });
         target.addEventListener(
@@ -98,7 +98,7 @@ export function addAnchorListeners(host: TooltipGuideHost, target: HTMLElement, 
           (event) => {
             if (host.helpMode && event.pointerType !== 'touch') {
               internals.helpPinned = false;
-              void requestShow(host, 'help');
+              void handleShowRequest(host, 'help');
             }
           },
           { signal },
@@ -116,7 +116,7 @@ export function addAnchorListeners(host: TooltipGuideHost, target: HTMLElement, 
           () => {
             if (host.helpMode) {
               internals.helpPinned = true;
-              void requestShow(host, 'help');
+              void handleShowRequest(host, 'help');
             }
           },
           { signal },
@@ -124,7 +124,7 @@ export function addAnchorListeners(host: TooltipGuideHost, target: HTMLElement, 
         target.addEventListener(
           'focusin',
           () => {
-            if (host.helpMode) void requestShow(host, 'help');
+            if (host.helpMode) void handleShowRequest(host, 'help');
           },
           { signal },
         );
@@ -139,7 +139,7 @@ export function addAnchorListeners(host: TooltipGuideHost, target: HTMLElement, 
 }
 
 /** Moves the listeners to a new target, or clears them when the guide stops tracking. */
-export function trackAnchor(host: TooltipGuideHost, track: boolean, target: HTMLElement | undefined): void {
+export function syncAnchorTracking(host: TooltipGuideHost, track: boolean, target: HTMLElement | undefined): void {
   const internals = getTooltipGuideInternals(host);
     if (track && target !== internals.target) {
       internals.anchorListening?.abort();
@@ -147,8 +147,8 @@ export function trackAnchor(host: TooltipGuideHost, track: boolean, target: HTML
       internals.target = target;
       if (target) {
         const signal = (internals.anchorListening = new AbortController()).signal;
-        observeAnchorRoot(host, target, signal);
-        addAnchorListeners(host, target, signal);
+        syncAnchorRootObserver(host, target, signal);
+        syncAnchorListeners(host, target, signal);
       }
     } else if (!track) {
       internals.anchorListening?.abort();
@@ -158,7 +158,7 @@ export function trackAnchor(host: TooltipGuideHost, track: boolean, target: HTML
 }
 
 /** Closes the guide while waiting for a missing target, or shows it again once the target returns. */
-export function waitForAnchor(host: TooltipGuideHost, target: HTMLElement | undefined): void {
+export function syncAnchorWait(host: TooltipGuideHost, target: HTMLElement | undefined): void {
   const internals = getTooltipGuideInternals(host);
     if (!target && internals.visible) {
       internals.pending = internals.resume = host.waitForTarget;
@@ -167,7 +167,7 @@ export function waitForAnchor(host: TooltipGuideHost, target: HTMLElement | unde
     } else if (target && internals.pending && internals.waitingCause) {
       const cause = internals.waitingCause;
       internals.waitingCause = undefined;
-      void requestShow(host, cause);
+      void handleShowRequest(host, cause);
     }
 }
 
@@ -177,7 +177,7 @@ export function getPanel(host: TooltipGuideHost): HTMLElement | null {
   }
 
 /** Runs the popover step of the guide. */
-export function getPopover(host: TooltipGuideHost, element: HTMLElement | null, open: boolean): void {
+export function togglePopover(host: TooltipGuideHost, element: HTMLElement | null, open: boolean): void {
     if (
       !element ||
       typeof element.showPopover !== 'function' ||

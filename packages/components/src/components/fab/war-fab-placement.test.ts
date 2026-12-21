@@ -1,11 +1,11 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { WarFab } from './war-fab.js';
 import {
-  avoidInset,
-  evaluateShowIn,
+  computeAvoidInset,
+  isShownIn,
   isEmbedded,
-  keyboardInset,
-  matchRoute,
+  computeKeyboardInset,
+  isRouteMatch,
   parseOffset,
   parsePrintHidden,
   parseResponsive,
@@ -13,9 +13,9 @@ import {
   parseStoredPoint,
   parseZIndex,
   resolveResponsive,
-  scrollStep,
-  snapPoint,
-  stackOffsets,
+  computeScrollStep,
+  computeSnapPoint,
+  computeStackOffsets,
 } from './fab-placement.js';
 
 async function add(
@@ -181,13 +181,13 @@ test('FAB-A03-F02 anchored mode measures the container instead of the viewport',
 });
 
 // FAB-A03-F03
-test('FAB-A03-F03 scrollStep ignores jitter below the threshold and settles on a direction', () => {
+test('FAB-A03-F03 computeScrollStep ignores jitter below the threshold and settles on a direction', () => {
   const track = { last: 0, travel: 0 };
-  expect(scrollStep(track, 4, 10)).toBeUndefined();
-  expect(scrollStep(track, 2, 10)).toBeUndefined();
-  expect(scrollStep(track, 14, 10)).toBe('down');
-  expect(scrollStep(track, 0, 10)).toBe('up');
-  expect(scrollStep(track, 0, 10)).toBeUndefined();
+  expect(computeScrollStep(track, 4, 10)).toBeUndefined();
+  expect(computeScrollStep(track, 2, 10)).toBeUndefined();
+  expect(computeScrollStep(track, 14, 10)).toBe('down');
+  expect(computeScrollStep(track, 0, 10)).toBe('up');
+  expect(computeScrollStep(track, 0, 10)).toBeUndefined();
 });
 
 test('FAB-A03-F03 hides when scrolling down and shows again on scroll up, with events', async () => {
@@ -312,11 +312,11 @@ test('FAB-A03-F04 does nothing for a non-extended FAB and invalid delays use the
 });
 
 // FAB-A03-F05
-test('FAB-A03-F05 avoidInset lifts only above overlapping obstacles', () => {
+test('FAB-A03-F05 computeAvoidInset lifts only above overlapping obstacles', () => {
   const fab = { left: 300, right: 356, top: 700, bottom: 756 };
   const edge = 800;
   expect(
-    avoidInset(
+    computeAvoidInset(
       fab,
       [{ left: 0, right: 800, top: 740, bottom: 800 }],
       edge,
@@ -325,7 +325,7 @@ test('FAB-A03-F05 avoidInset lifts only above overlapping obstacles', () => {
     ),
   ).toBe(52);
   expect(
-    avoidInset(
+    computeAvoidInset(
       fab,
       [{ left: 0, right: 100, top: 740, bottom: 800 }],
       edge,
@@ -334,7 +334,7 @@ test('FAB-A03-F05 avoidInset lifts only above overlapping obstacles', () => {
     ),
   ).toBe(0);
   expect(
-    avoidInset(
+    computeAvoidInset(
       fab,
       [{ left: 0, right: 800, top: 100, bottom: 200 }],
       edge,
@@ -343,7 +343,7 @@ test('FAB-A03-F05 avoidInset lifts only above overlapping obstacles', () => {
     ),
   ).toBe(0);
   expect(
-    avoidInset(fab, [{ left: 0, right: 0, top: 0, bottom: 0 }], edge, 16, 8),
+    computeAvoidInset(fab, [{ left: 0, right: 0, top: 0, bottom: 0 }], edge, 16, 8),
   ).toBe(0);
 });
 
@@ -409,9 +409,9 @@ test('FAB-A03-F05 accepts selectors, ignores invalid ones and top positions', as
 });
 
 // FAB-A03-F06
-test('FAB-A03-F06 stackOffsets accumulates heights and gaps', () => {
+test('FAB-A03-F06 computeStackOffsets accumulates heights and gaps', () => {
   expect(
-    stackOffsets(
+    computeStackOffsets(
       [
         { priority: 1, height: 56 },
         { priority: 0, height: 40 },
@@ -468,25 +468,25 @@ test('FAB-A03-F06 hidden members free their slot', async () => {
 });
 
 // FAB-A03-F07
-test('FAB-A03-F07 matchRoute handles segments, wildcards and parameters safely', () => {
-  expect(matchRoute('/docs/**', '/docs/a/b')).toBe(true);
-  expect(matchRoute('/docs/**', '/docs')).toBe(true);
-  expect(matchRoute('/docs/*', '/docs/a/b')).toBe(false);
-  expect(matchRoute('/users/:id/edit', '/users/7/edit')).toBe(true);
-  expect(matchRoute('/', '/')).toBe(true);
-  expect(matchRoute('/a', '/a/?x=1#y')).toBe(true);
-  expect(matchRoute('/**/**/**/**/**/x', `/${'a/'.repeat(500)}y`)).toBe(false);
-  expect(matchRoute('/a'.repeat(200), '/a')).toBe(false);
+test('FAB-A03-F07 isRouteMatch handles segments, wildcards and parameters safely', () => {
+  expect(isRouteMatch('/docs/**', '/docs/a/b')).toBe(true);
+  expect(isRouteMatch('/docs/**', '/docs')).toBe(true);
+  expect(isRouteMatch('/docs/*', '/docs/a/b')).toBe(false);
+  expect(isRouteMatch('/users/:id/edit', '/users/7/edit')).toBe(true);
+  expect(isRouteMatch('/', '/')).toBe(true);
+  expect(isRouteMatch('/a', '/a/?x=1#y')).toBe(true);
+  expect(isRouteMatch('/**/**/**/**/**/x', `/${'a/'.repeat(500)}y`)).toBe(false);
+  expect(isRouteMatch('/a'.repeat(200), '/a')).toBe(false);
 });
 
-test('FAB-A03-F07 evaluateShowIn supports includes, exclusions and empty rules', () => {
+test('FAB-A03-F07 isShownIn supports includes, exclusions and empty rules', () => {
   const context = { path: '/docs/x', section: (s: string) => s === '#hero' };
-  expect(evaluateShowIn([], context)).toBe(true);
-  expect(evaluateShowIn(['/docs/**'], context)).toBe(true);
-  expect(evaluateShowIn(['/blog'], context)).toBe(false);
-  expect(evaluateShowIn(['/docs/**', '!/docs/x'], context)).toBe(false);
-  expect(evaluateShowIn(['#hero'], context)).toBe(true);
-  expect(evaluateShowIn(['!#hero'], context)).toBe(false);
+  expect(isShownIn([], context)).toBe(true);
+  expect(isShownIn(['/docs/**'], context)).toBe(true);
+  expect(isShownIn(['/blog'], context)).toBe(false);
+  expect(isShownIn(['/docs/**', '!/docs/x'], context)).toBe(false);
+  expect(isShownIn(['#hero'], context)).toBe(true);
+  expect(isShownIn(['!#hero'], context)).toBe(false);
   expect(parseShowIn('/a, /b  #c')).toEqual(['/a', '/b', '#c']);
   expect(parseShowIn(['/a', 3, ''])).toEqual(['/a']);
 });
@@ -690,17 +690,17 @@ test('FAB-A03-F09 remembers the position with persist-key and resetPosition forg
   expect(parseStoredPoint('nope')).toBeUndefined();
 });
 
-test('FAB-A03-F09 snapPoint covers edge, corner and none', () => {
+test('FAB-A03-F09 computeSnapPoint covers edge, corner and none', () => {
   const area = { width: 400, height: 800, margin: { x: 16, y: 16 } };
-  expect(snapPoint({ x: 100, y: 300 }, area, 'edge')).toEqual({
+  expect(computeSnapPoint({ x: 100, y: 300 }, area, 'edge')).toEqual({
     x: 16,
     y: 300,
   });
-  expect(snapPoint({ x: 300, y: 700 }, area, 'corner')).toEqual({
+  expect(computeSnapPoint({ x: 300, y: 700 }, area, 'corner')).toEqual({
     x: 384,
     y: 784,
   });
-  expect(snapPoint({ x: -50, y: 9000 }, area, 'none')).toEqual({
+  expect(computeSnapPoint({ x: -50, y: 9000 }, area, 'none')).toEqual({
     x: 16,
     y: 784,
   });
@@ -727,14 +727,14 @@ test('FAB-A03-F10 the default layer is a token below modal layers', () => {
 });
 
 // FAB-A03-F11
-test('FAB-A03-F11 keyboardInset ignores zoom and browser chrome', () => {
+test('FAB-A03-F11 computeKeyboardInset ignores zoom and browser chrome', () => {
   const view = { innerHeight: 800 };
-  expect(keyboardInset(view, { height: 500, offsetTop: 0, scale: 1 })).toBe(
+  expect(computeKeyboardInset(view, { height: 500, offsetTop: 0, scale: 1 })).toBe(
     300,
   );
-  expect(keyboardInset(view, { height: 500, offsetTop: 0, scale: 2 })).toBe(0);
-  expect(keyboardInset(view, { height: 740, offsetTop: 0, scale: 1 })).toBe(0);
-  expect(keyboardInset(view, undefined)).toBe(0);
+  expect(computeKeyboardInset(view, { height: 500, offsetTop: 0, scale: 2 })).toBe(0);
+  expect(computeKeyboardInset(view, { height: 740, offsetTop: 0, scale: 1 })).toBe(0);
+  expect(computeKeyboardInset(view, undefined)).toBe(0);
 });
 
 test('FAB-A03-F11 lifts above the on-screen keyboard and follows it closing', async () => {

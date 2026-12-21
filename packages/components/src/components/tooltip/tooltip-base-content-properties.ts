@@ -1,5 +1,5 @@
 import type { PropertyDeclarations } from 'lit';
-import { defaultTrue } from './tooltip-placement.js';
+import { parseDefaultTrue } from './tooltip-placement.js';
 import { DEFAULT_TRIGGERS, DEFAULT_DISMISSAL } from './tooltip-constants.js';
 import { TooltipBehaviorPropertiesBase } from './tooltip-base-behavior-properties.js';
 
@@ -22,9 +22,9 @@ export class TooltipContentPropertiesBase extends TooltipBehaviorPropertiesBase 
     target: {},
     anchor: { attribute: false },
     placement: { type: String, noAccessor: true },
-    logical: { type: Boolean, converter: defaultTrue },
-    flip: { type: Boolean, converter: defaultTrue },
-    shift: { type: Boolean, converter: defaultTrue },
+    logical: { type: Boolean, converter: parseDefaultTrue },
+    flip: { type: Boolean, converter: parseDefaultTrue },
+    shift: { type: Boolean, converter: parseDefaultTrue },
     padding: { type: Number },
     fallbackPlacements: { type: String, attribute: 'fallback-placements' },
     gap: { type: Number },
@@ -47,7 +47,7 @@ export class TooltipContentPropertiesBase extends TooltipBehaviorPropertiesBase 
     easing: { type: String },
     autoUpdate: {
       type: Boolean,
-      converter: defaultTrue,
+      converter: parseDefaultTrue,
       attribute: 'auto-update',
     },
     touch: { type: String },

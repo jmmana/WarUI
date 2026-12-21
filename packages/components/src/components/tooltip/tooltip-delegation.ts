@@ -3,7 +3,7 @@ import { applyBinding } from './tooltip-binding.js';
 import { isComposedAncestor, resolveTooltipElement } from './tooltip-geometry.js';
 import type { TooltipHost } from './tooltip-host.js';
 import { getTooltipInternals } from './tooltip-internals.js';
-import { virtualReference } from './tooltip-placement.js';
+import { createVirtualReference } from './tooltip-placement.js';
 import { applyCloseIfIdle } from './tooltip-pointer.js';
 
 /** Handles fieldBlur callback for WarTooltip. */
@@ -62,7 +62,7 @@ export function getAnchorReference(host: TooltipHost): HTMLElement | VirtualElem
     };
   }
   if (host.virtualAnchor)
-    return virtualReference(host.virtualAnchor, internals.source);
+    return createVirtualReference(host.virtualAnchor, internals.source);
   const anchor = host.anchor;
   if (
     anchor &&

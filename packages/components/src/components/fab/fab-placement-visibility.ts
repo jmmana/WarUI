@@ -8,7 +8,7 @@ export interface ScrollTrack {
 
 
 /** Returns the settled direction once travel in one direction reaches `threshold` px. */
-export function scrollStep(
+export function computeScrollStep(
   track: ScrollTrack,
   y: number,
   threshold: number,
@@ -44,7 +44,7 @@ export function parseShowIn(value: unknown): string[] {
  * Matches a path against a route pattern. `*` or `:name` match one segment, `**` any number.
  * Done by dynamic programming over segments, so hostile patterns cannot backtrack.
  */
-export function matchRoute(pattern: string, path: string): boolean {
+export function isRouteMatch(pattern: string, path: string): boolean {
   if (pattern.length > MAX_RULE_LENGTH || path.length > MAX_PATH_LENGTH)
     return false;
   const split = (text: string) => text.split('/').filter(Boolean);
@@ -55,17 +55,17 @@ export function matchRoute(pattern: string, path: string): boolean {
     const key = r * (parts.length + 1) + p;
     const known = memo.get(key);
     if (known !== undefined) return known;
-    let result: boolean;
+    let isMatch: boolean;
     const token = rule[r];
-    if (token === undefined) result = p === parts.length;
+    if (token === undefined) isMatch = p === parts.length;
     else if (token === '**')
-      result = walk(r + 1, p) || (p < parts.length && walk(r, p + 1));
-    else if (p >= parts.length) result = false;
+      isMatch = walk(r + 1, p) || (p < parts.length && walk(r, p + 1));
+    else if (p >= parts.length) isMatch = false;
     else if (token === '*' || token.startsWith(':') || token === parts[p])
-      result = walk(r + 1, p + 1);
-    else result = false;
-    memo.set(key, result);
-    return result;
+      isMatch = walk(r + 1, p + 1);
+    else isMatch = false;
+    memo.set(key, isMatch);
+    return isMatch;
   };
   return walk(0, 0);
 }
@@ -79,13 +79,13 @@ export interface ShowInContext {
 
 
 /** Evaluates `show-in`: shown when no rule includes it or one does, and no `!` rule matches. */
-export function evaluateShowIn(
+export function isShownIn(
   rules: readonly string[],
   context: ShowInContext,
 ): boolean {
   const test = (rule: string) =>
     rule.startsWith('/')
-      ? matchRoute(rule, context.path)
+      ? isRouteMatch(rule, context.path)
       : context.section(rule);
   const include = rules.filter((rule) => !rule.startsWith('!'));
   const exclude = rules

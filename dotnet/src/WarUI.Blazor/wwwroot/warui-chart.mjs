@@ -35,35 +35,48 @@ function s(e) {
 	return c(e).shown;
 }
 function c(e) {
-	let i = e.host, o = i.chartPoints, s = Array.isArray(o) ? o : [], c = t(i.maxPoints, 1e4), l = [
-		"head",
-		"stride",
-		"extremes"
-	].includes(i.sampling) ? i.sampling : "stride", u = l === "extremes" && s.length > c ? e.feature("extremes", !0) : void 0, d = !!u, f = i.windowing === !0, p = a.get(e);
-	if (p && p.raw === o && p.length === s.length && p.max === c && p.method === l && p.ready === d && p.windowing === f) return p;
-	let m = s.filter(n), h = m, g = "none";
-	m.length > c && (g = l === "head" ? "head" : "stride", h = l === "head" ? m.slice(0, c) : r(m, c), l === "extremes" && u?.extremes && (g = "extremes", h = u.extremes(m, c)));
-	let _ = {
-		raw: o,
-		length: s.length,
-		max: c,
-		method: l,
+	let n = e.host, r = n.chartPoints, i = Array.isArray(r) ? r : [], o = t(n.maxPoints, 1e4), { features: s, requested: c } = l(n, i, o, e), d = !!s, f = n.windowing === !0, p = a.get(e);
+	if (p && p.raw === r && p.length === i.length && p.max === o && p.method === c && p.ready === d && p.windowing === f) return p;
+	let { shown: m, valid: h, method: g } = u(i, o, c, s), _ = {
+		raw: r,
+		length: i.length,
+		max: o,
+		method: c,
 		ready: d,
 		windowing: f,
-		shown: h,
-		sorted: f ? [...h].sort((e, t) => e.x - t.x) : [],
+		shown: m,
+		sorted: f ? [...m].sort((e, t) => e.x - t.x) : [],
 		summary: {
-			total: s.length,
-			shown: h.length,
-			hidden: s.length - h.length,
-			invalid: s.length - m.length,
+			total: i.length,
+			shown: m.length,
+			hidden: i.length - m.length,
+			invalid: i.length - h.length,
 			method: g
 		}
 	};
 	return a.set(e, _), _;
 }
-function l(t, n, r, a) {
+function l(e, t, n, r) {
+	let i = [
+		"head",
+		"stride",
+		"extremes"
+	].includes(e.sampling) ? e.sampling : "stride";
+	return {
+		features: i === "extremes" && t.length > n ? r.feature("extremes", !0) : void 0,
+		requested: i
+	};
+}
+function u(e, t, i, a) {
+	let o = e.filter(n), s = o, c = "none";
+	return o.length > t && (c = i === "head" ? "head" : "stride", s = i === "head" ? o.slice(0, t) : r(o, t), i === "extremes" && a?.extremes && (c = "extremes", s = a.extremes(o, t))), {
+		shown: s,
+		valid: o,
+		method: c
+	};
+}
+function d(t, n, r, a) {
 	let o = c(t);
 	return t.host.windowing ? i(o.sorted, n, r, a) : e(o.shown, n, r, a);
 }
-export { c as build, o as drop, l as nearest, s as points };
+export { c as createChartPointSet, o as drop, s as getChartPoints, d as getNearestPoint };

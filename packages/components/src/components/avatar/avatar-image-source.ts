@@ -1,12 +1,12 @@
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import type { WarAvatarErrorReason, WarAvatarState } from './avatar-constants.js';
 import {
-  clearFailure,
-  clearResolved,
+  applyFailureReset,
+  applyResolvedReset,
   hasRecentFailure,
   isSafeImageSource,
   isSafeSrcset,
-  recordFailure,
+  setFailure,
   resolveCached,
   resolveSprite,
 } from './avatar-helpers.js';
@@ -28,9 +28,9 @@ export function isLoading(host: AvatarHost): boolean {
 /** Executes refresh for WarAvatar. */
 export function loadResolvedSource(host: AvatarHost): void {
   const key = getSourceKey(host);
-  if (key) clearFailure(key);
+  if (key) applyFailureReset(key);
   if (typeof host.resolver === 'function' && host.identity) {
-    clearResolved(host.resolver, host.identity);
+    applyResolvedReset(host.resolver, host.identity);
   }
   host.failedTiles = new Set();
   host.attempt += 1;
@@ -189,6 +189,6 @@ export function handleError(host: AvatarHost, event: Event): void {
   const src =
     image.currentSrc || image.getAttribute('src') || getSourceKey(host) || '';
   const key = getSourceKey(host);
-  if (key) recordFailure(key);
+  if (key) setFailure(key);
   host.applyFailure(src, 'load');
 }

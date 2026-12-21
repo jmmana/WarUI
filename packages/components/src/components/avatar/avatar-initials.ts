@@ -3,7 +3,7 @@ import type { WarAvatarFallbackKind } from './avatar-constants.js';
 import {
   getInitials,
   getInitialsWithRules,
-  normalizeInitials,
+  parseInitials,
   resolveKind,
 } from './avatar-helpers.js';
 import type { AvatarHost } from './avatar-host.js';
@@ -103,7 +103,7 @@ export function getFallbackKind(host: AvatarHost): WarAvatarFallbackKind | undef
 /** Executes initialsText for WarAvatar. */
 export function getInitialsText(host: AvatarHost): string {
   const casing = host.initialsCase;
-  const explicit = normalizeInitials(host.initials);
+  const explicit = parseInitials(host.initials);
   if (explicit) return explicit;
   if (host.nameRules !== undefined || host.initialsLocale) {
     return applyCase(

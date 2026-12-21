@@ -1,6 +1,7 @@
 import { parseShortcut, detectPlatform } from '../../controllers/platform.js';
 import { fabSystemClock } from './fab-platform.js';
-import { type Target, isThenable } from './fab-actions-base-state.js';
+import { type Target } from './fab-actions-base-state.js';
+import { isThenable } from '../../functions/misc/is-thenable.js';
 import { FabActionsStateBase } from './fab-actions-base-state.js';
 
 
@@ -103,12 +104,12 @@ export abstract class FabActionsRunBase extends FabActionsStateBase {
     this.pending = true;
     this.host.announceKey('working', {}, 'verbose');
     this.host.requestUpdate();
-    this.awaitActionResult(abort, target, result);
+    this.handleActionResult(abort, target, result);
   }
 
 
   /** Waits for an action result, applying the action timeout and settling the pending state. */
-  private awaitActionResult(abort: AbortController, target: Target, result: Promise<unknown>) {
+  private handleActionResult(abort: AbortController, target: Target, result: PromiseLike<unknown>) {
     let timer: unknown;
     const clock = this.host.clock ?? fabSystemClock;
     const limit = Number(this.host.actionTimeout);

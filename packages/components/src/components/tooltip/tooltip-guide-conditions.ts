@@ -1,9 +1,9 @@
 import { joinHelp, numberOr } from './tooltip-guide-state.js';
 import { type TooltipGuideHost, getTooltipGuideInternals } from './tooltip-guide-internals.js';
-import { closeGuide, requestShow } from './tooltip-guide-steps.js';
+import { closeGuide, handleShowRequest } from './tooltip-guide-steps.js';
 
 /** Runs the joinHelp step of the guide. */
-export function joinHelpGroup(host: TooltipGuideHost): void {
+export function syncHelpGroup(host: TooltipGuideHost): void {
   const internals = getTooltipGuideInternals(host);
     if (internals.help && internals.joinedGroup === host.helpGroup) return;
     const requested = host.helpMode;
@@ -28,8 +28,8 @@ export function joinHelpGroup(host: TooltipGuideHost): void {
     if (requested) internals.help.set(true);
   }
 
-/** Runs the trackCondition step of the guide. */
-export function trackCondition(host: TooltipGuideHost): void {
+/** Runs the syncConditionTracking step of the guide. */
+export function syncConditionTracking(host: TooltipGuideHost): void {
   const internals = getTooltipGuideInternals(host);
     clearTimeout(internals.idleTimer);
     internals.conditions?.abort();
@@ -44,17 +44,17 @@ export function trackCondition(host: TooltipGuideHost): void {
     }
     if (typeof host.when.idle === 'number') {
       for (const name of ['pointerdown', 'keydown', 'input']) {
-        doc.addEventListener(name, internals.scheduleCondition, {
+        doc.addEventListener(name, internals.handleConditionSchedule, {
           signal,
           capture: true,
         });
       }
-      scheduleCondition(host);
+      handleConditionSchedule(host);
     }
   }
 
-/** Runs the scheduleCondition step of the guide. */
-export function scheduleCondition(host: TooltipGuideHost): void {
+/** Runs the handleConditionSchedule step of the guide. */
+export function handleConditionSchedule(host: TooltipGuideHost): void {
   const internals = getTooltipGuideInternals(host);
     clearTimeout(internals.idleTimer);
     const condition = host.when;
@@ -76,7 +76,7 @@ export function scheduleCondition(host: TooltipGuideHost): void {
     const wait = Math.min(2_147_483_647, Math.max(delay, cooldown));
     if (wait)
       internals.idleTimer = setTimeout(() => {
-        void requestShow(host, 'condition');
+        void handleShowRequest(host, 'condition');
       }, wait);
-    else void requestShow(host, 'condition');
+    else void handleShowRequest(host, 'condition');
   }

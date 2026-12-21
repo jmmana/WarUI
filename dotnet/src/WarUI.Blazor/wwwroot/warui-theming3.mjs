@@ -1,5 +1,5 @@
 import { i as e } from "./warui-tokens.mjs";
-import { c as t, d as n, f as r, m as i, p as a, s as o } from "./warui-tooltip-theme.mjs";
+import { c as t, d as n, f as r, m as i, n as a, p as o } from "./warui-tooltip-theme-contrast.mjs";
 // packages/components/dist/components/tooltip/features/theming.js
 function s(a, o) {
 	let s = {}, c, l, u = r(a.brand);
@@ -20,12 +20,12 @@ function s(a, o) {
 	};
 }
 function c(e, t) {
-	return a(e, t);
+	return o(e, t);
 }
 function l(e, t, n) {
-	return o(e, n, {
+	return a(e, n, {
 		contrast: !0,
 		overrides: t
 	});
 }
-export { s as collect, l as exportTokens, c as paletteReport };
+export { l as getThemeExport, s as getThemeTokens, c as paletteReport };

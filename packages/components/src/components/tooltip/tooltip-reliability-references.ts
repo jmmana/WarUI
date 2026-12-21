@@ -74,7 +74,7 @@ export const tooltipReferenceStates: readonly WarTooltipReferenceState[] = [
 
 
 /** The reference states in a repeatable order for a seed. Equal seeds give equal orders. */
-export function tooltipReplay(seed: number): WarTooltipReferenceState[] {
+export function getTooltipReplay(seed: number): WarTooltipReferenceState[] {
   const random = mulberry(seed);
   const order = [...tooltipReferenceStates];
   for (let index = order.length - 1; index > 0; index--) {

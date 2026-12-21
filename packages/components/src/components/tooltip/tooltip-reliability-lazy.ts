@@ -1,13 +1,13 @@
-import { type Entry, hubFor } from './tooltip-reliability-registry.js';
+import { type Entry, getHub } from './tooltip-reliability-registry.js';
 import { type ReliabilityHost, getReliabilityInternals } from './tooltip-reliability-internals.js';
 import { isHidden } from './tooltip-reliability-timing.js';
 
 /** Runs the watch step of the reliability state. */
-export function watchTarget(host: ReliabilityHost, kind: 'resize' | 'intersect', element: Element, callback: (entry: Entry) => void) {
+export function syncTargetWatch(host: ReliabilityHost, kind: 'resize' | 'intersect', element: Element, callback: (entry: Entry) => void) {
   const internals = getReliabilityInternals(host);
     const view = host.host.ownerDocument.defaultView;
     if (!view) return undefined;
-    const stop = hubFor(view, kind, host.host.sharedObservers).watch(
+    const stop = getHub(view, kind, host.host.sharedObservers).watch(
       element,
       callback,
     );
@@ -25,7 +25,7 @@ export function syncLazy(host: ReliabilityHost): void {
   const internals = getReliabilityInternals(host);
     if (internals.materialised || internals.stopLazy) return;
     if (host.host.getState().open) return host.materialise();
-    internals.stopLazy = watchTarget(host, 'intersect', host.host, (entry) => {
+    internals.stopLazy = syncTargetWatch(host, 'intersect', host.host, (entry) => {
       if (!entry.isIntersecting) return;
       internals.stopLazy?.();
       internals.stopLazy = undefined;
@@ -50,7 +50,7 @@ export function syncResize(host: ReliabilityHost): void {
     internals.resizeTarget = target ?? undefined;
     internals.size = { width: -1, height: -1 };
     if (!target) return;
-    internals.stopResize = watchTarget(host, 'resize', target, (entry) => {
+    internals.stopResize = syncTargetWatch(host, 'resize', target, (entry) => {
       const { width, height } = entry.contentRect ?? { width: 0, height: 0 };
       if (host.paused || isHidden(host) || (width <= 0 && height <= 0)) {
         internals.hiddenSkips++;

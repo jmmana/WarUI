@@ -1,8 +1,8 @@
 import { getTooltipGuideInternals, getTooltipGuideHost } from './tooltip-guide-internals.js';
-import { joinHelpGroup, trackCondition } from './tooltip-guide-conditions.js';
-import { stopPositioning, syncPosition } from './tooltip-guide-position.js';
+import { syncHelpGroup, syncConditionTracking } from './tooltip-guide-conditions.js';
+import { closePositioning, syncPosition } from './tooltip-guide-position.js';
 import type { PropertyValues } from 'lit';
-import { reconcileTarget } from './tooltip-guide-target.js';
+import { syncTarget } from './tooltip-guide-target.js';
 import { TooltipGuideApiBase } from './tooltip-guide-base-api.js';
 
 /** Holds the lifecycle behavior of the tooltip guide. */
@@ -15,8 +15,8 @@ export abstract class TooltipGuideLifecycleBase extends TooltipGuideApiBase {
     this.ownerDocument.addEventListener('keydown', internals.onKey, {
       signal: internals.documentListening.signal,
     });
-    joinHelpGroup(host);
-    trackCondition(host);
+    syncHelpGroup(host);
+    syncConditionTracking(host);
     this.requestUpdate();
   }
 
@@ -41,7 +41,7 @@ export abstract class TooltipGuideLifecycleBase extends TooltipGuideApiBase {
     internals.resume = false;
     internals.focusOrigin = undefined;
     internals.target = undefined;
-    stopPositioning(host);
+    closePositioning(host);
     super.disconnectedCallback();
   }
 
@@ -49,12 +49,12 @@ export abstract class TooltipGuideLifecycleBase extends TooltipGuideApiBase {
   protected override updated(changes: PropertyValues): void {
     const host = getTooltipGuideHost(this);
     const internals = getTooltipGuideInternals(this);
-    if (changes.has('helpGroup')) joinHelpGroup(host);
+    if (changes.has('helpGroup')) syncHelpGroup(host);
     if (changes.has('helpMode')) internals.help?.set(host.helpMode);
-    if (changes.has('when')) trackCondition(host);
+    if (changes.has('when')) syncConditionTracking(host);
     if (changes.has('spotlight') || changes.has('beacon'))
-      stopPositioning(host);
-    reconcileTarget(host);
+      closePositioning(host);
+    syncTarget(host);
     syncPosition(host);
   }
 }

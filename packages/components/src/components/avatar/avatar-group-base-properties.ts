@@ -34,9 +34,8 @@ export interface WarAvatarGroupFields {
 }
 
 export type WarAvatarGroupItem = Readonly<Record<string, unknown>>;
-
-
-export function toCount(value: unknown): number {
+/** Parses a count into a non-negative whole number, or 0 when it is not a positive finite number. */
+export function parseCount(value: unknown): number {
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }

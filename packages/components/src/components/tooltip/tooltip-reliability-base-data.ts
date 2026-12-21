@@ -1,7 +1,7 @@
 import { getReliabilityInternals, getReliabilityHost } from './tooltip-reliability-internals.js';
 import type { WarTooltipChartPoint } from './tooltip-integration.js';
 import { getChart, resolveFeature, emitEvent } from './tooltip-reliability-loading.js';
-import { type WarTooltipSummary, type WarTooltipFailureSource, maxFailures, type WarTooltipFailure } from './tooltip-reliability-registry.js';
+import { type WarTooltipSummary, type WarTooltipFailureSource, MAX_FAILURES, type WarTooltipFailure } from './tooltip-reliability-registry.js';
 import type { TooltipFeatures } from './tooltip-features.js';
 import { TooltipReliabilityBatchingBase } from './tooltip-reliability-base-batching.js';
 
@@ -33,19 +33,19 @@ export abstract class TooltipReliabilityDataBase extends TooltipReliabilityBatch
 
   /** Points actually used for lookups, after cleaning and sampling. */
   points(): readonly WarTooltipChartPoint[] {
-    return getChart(getReliabilityHost(this))?.points(this) ?? [];
+    return getChart(getReliabilityHost(this))?.getChartPoints(this) ?? [];
   }
 
 
   get summary(): WarTooltipSummary | null {
     return Array.isArray(getReliabilityHost(this).host.chartPoints) && getReliabilityHost(this).host.chartPoints.length
-      ? (getChart(getReliabilityHost(this))?.build(this).summary ?? null)
+      ? (getChart(getReliabilityHost(this))?.createChartPointSet(this).summary ?? null)
       : null;
   }
 
 
   nearest(x: number, y: number, bounds: Pick<DOMRect, 'width' | 'height'>) {
-    return getChart(getReliabilityHost(this))?.nearest(this, x, y, bounds);
+    return getChart(getReliabilityHost(this))?.getNearestPoint(this, x, y, bounds);
   }
 
 
@@ -111,7 +111,7 @@ export abstract class TooltipReliabilityDataBase extends TooltipReliabilityBatch
     const message = error instanceof Error ? error.message : String(error);
     const previous = internals.failures.get(source);
     const count = (previous?.count ?? 0) + 1;
-    const tripped = count >= maxFailures;
+    const tripped = count >= MAX_FAILURES;
     internals.failures.set(source, { source, message, count, tripped });
     if (previous?.message === message && previous.tripped === tripped) return;
     getReliabilityHost(this).host.requestUpdate();

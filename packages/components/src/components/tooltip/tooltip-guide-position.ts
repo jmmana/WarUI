@@ -1,10 +1,10 @@
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
 import { numberOr } from './tooltip-guide-state.js';
 import { type TooltipGuideHost, getTooltipGuideInternals } from './tooltip-guide-internals.js';
-import { getPanel, getPopover } from './tooltip-guide-target.js';
+import { getPanel, togglePopover } from './tooltip-guide-target.js';
 
-/** Runs the stopPositioning step of the guide. */
-export function stopPositioning(host: TooltipGuideHost): void {
+/** Runs the closePositioning step of the guide. */
+export function closePositioning(host: TooltipGuideHost): void {
   const internals = getTooltipGuideInternals(host);
     internals.positionEpoch++;
     internals.untrack?.();
@@ -26,27 +26,27 @@ export function syncPosition(host: TooltipGuideHost): void {
       : beacon && !beacon.hidden
         ? beacon
         : null;
-    getPopover(host, spotlight, !!target && internals.visible && !!host.spotlight && !host.nudge);
-    getPopover(host, panel, !!target && internals.visible);
+    togglePopover(host, spotlight, !!target && internals.visible && !!host.spotlight && !host.nudge);
+    togglePopover(host, panel, !!target && internals.visible);
     if (!target || !floating) {
       beacon?.removeAttribute('data-positioned');
       panel?.removeAttribute('data-positioned');
-      stopPositioning(host);
+      closePositioning(host);
       return;
     }
     if (target === internals.positionReference && floating === internals.positionLayer)
       return;
-    stopPositioning(host);
+    closePositioning(host);
     internals.positionReference = target;
     internals.positionLayer = floating;
     const epoch = internals.positionEpoch;
     const update = () => {
       const position = (layer: HTMLElement, marker: boolean) =>
-        placeLayer(host, target, layer, marker, epoch);
+        updateLayerPosition(host, target, layer, marker, epoch);
       if (beacon && !beacon.hidden) position(beacon, true);
       if (panel && internals.visible) position(panel, false);
       if (spotlight && internals.visible && host.spotlight)
-        paintSpotlight(host, spotlight, target);
+        updateSpotlightPosition(host, spotlight, target);
     };
     internals.untrack = autoUpdate(target, floating, update, {
       animationFrame: true,
@@ -55,7 +55,7 @@ export function syncPosition(host: TooltipGuideHost): void {
   }
 
 /** Computes and applies the floating position of one layer next to the target. */
-export function placeLayer(host: TooltipGuideHost, target: HTMLElement, layer: HTMLElement, marker: boolean, epoch: number): void {
+export function updateLayerPosition(host: TooltipGuideHost, target: HTMLElement, layer: HTMLElement, marker: boolean, epoch: number): void {
   const internals = getTooltipGuideInternals(host);
   void computePosition(target, layer, {
       strategy: 'fixed',
@@ -72,8 +72,8 @@ export function placeLayer(host: TooltipGuideHost, target: HTMLElement, layer: H
     );
 }
 
-/** Runs the paintSpotlight step of the guide. */
-export function paintSpotlight(host: TooltipGuideHost, veil: HTMLElement, target: HTMLElement): void {
+/** Runs the updateSpotlightPosition step of the guide. */
+export function updateSpotlightPosition(host: TooltipGuideHost, veil: HTMLElement, target: HTMLElement): void {
     const view = host.ownerDocument.defaultView;
     if (!view) return;
     const bounds = target.getBoundingClientRect();

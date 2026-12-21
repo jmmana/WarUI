@@ -1,5 +1,5 @@
 import type { MiddlewareState, Placement } from '@floating-ui/dom';
-import { addLayer, placementFor, boundaryFor, finite, avoidance, middlewareFor, opposite } from './tooltip-placement.js';
+import { createLayerHandle, resolvePlacement, getBoundary, parseFiniteNumber, computeAvoidance, createMiddleware, opposite } from './tooltip-placement.js';
 import { computePosition, autoUpdate, type VirtualElement, type Boundary } from '@floating-ui/dom';
 import { composedParent } from './tooltip-geometry.js';
 import { type Bindings, physicalPlatform } from './tooltip-position-base-state.js';
@@ -32,7 +32,7 @@ export class TooltipPosition extends TooltipPositionSurfaceBase {
     const revision = this.revision;
     const progress = { request: 0, entrance: enter };
     if (enter || !panel.style.top) panel.setAttribute('data-positioning', '');
-    this.ensureLayer(panel, doc, bindings);
+    this.syncLayer(panel, doc, bindings);
     const arrow = panel.querySelector<HTMLElement>('[part=arrow]');
     const update = () => {
       const latest = ++progress.request;
@@ -45,12 +45,12 @@ export class TooltipPosition extends TooltipPositionSurfaceBase {
       const middleware = this.resolveMiddleware(host, bounds, context, panel, gap, cross, fallbacks, follow, arrow);
       this.computeAndApplyPosition(reference, panel, preferred, middleware, revision, progress, latest, bindings, follow, arrow, size);
     };
-    this.bindAutoUpdate(host, update, context, bindings, reference, panel);
+    this.syncAutoUpdate(host, update, context, bindings, reference, panel);
   }
 
 
   /** Computes the floating position and applies it, the arrow and the entrance motion to the panel. */
-  private computeAndApplyPosition(reference: HTMLElement | VirtualElement, panel: HTMLElement, preferred: any, middleware: ReturnType<typeof middlewareFor>, revision: number, progress: { request: number; entrance: boolean; }, latest: number, bindings: Bindings, follow: boolean, arrow: HTMLElement | null, size: number) {
+  private computeAndApplyPosition(reference: HTMLElement | VirtualElement, panel: HTMLElement, preferred: any, middleware: ReturnType<typeof createMiddleware>, revision: number, progress: { request: number; entrance: boolean; }, latest: number, bindings: Bindings, follow: boolean, arrow: HTMLElement | null, size: number) {
     void computePosition(reference, panel, {
       strategy: 'fixed',
       placement: preferred,
@@ -93,18 +93,18 @@ export class TooltipPosition extends TooltipPositionSurfaceBase {
   }
 
   /** Creates the stacking layer of the panel when the panel changed. */
-  private ensureLayer(panel: HTMLElement, doc: any, bindings: Bindings) {
+  private syncLayer(panel: HTMLElement, doc: any, bindings: Bindings) {
     if (this.layerPanel !== panel) {
       this.layer?.remove();
       this.layerPanel = panel;
-      this.layer = addLayer(doc, { panel, dismiss: bindings.dismiss });
+      this.layer = createLayerHandle(doc, { panel, dismiss: bindings.dismiss });
     }
   }
 
   /** Resolves the placement, fallbacks, bounds, gap and cross offset of the panel. */
   private resolvePlacementOptions(doc: any, context: Element | undefined, host: WarTooltip, follow: boolean, bindings: Bindings) {
     const view = doc.defaultView, style = view?.getComputedStyle(context ?? host);
-    const place = (name: string) => placementFor(
+    const place = (name: string) => resolvePlacement(
       name,
       host.logical,
       host.directionHint() ?? style?.direction,
@@ -119,22 +119,22 @@ export class TooltipPosition extends TooltipPositionSurfaceBase {
         : []
     ).map(place);
     const bounds = {
-      ...boundaryFor(host, host.boundary),
-      padding: finite(host.padding, 8, 0, 200),
+      ...getBoundary(host, host.boundary),
+      padding: parseFiniteNumber(host.padding, 8, 0, 200),
     };
     const probe = (
       bindings.natural.getRootNode() as ShadowRoot
     ).querySelector<HTMLElement>('[data-tooltip-measure]');
-    const css = probe && view?.getComputedStyle(probe), size = finite(host.arrowSize, 8, 2, 40);
-    const gap = finite(
+    const css = probe && view?.getComputedStyle(probe), size = parseFiniteNumber(host.arrowSize, 8, 2, 40);
+    const gap = parseFiniteNumber(
       host.gap,
-      finite(Number.parseFloat(css?.top ?? ''), 8, -160, 400),
+      parseFiniteNumber(Number.parseFloat(css?.top ?? ''), 8, -160, 400),
       -160,
       400
     ) + (host.arrow ? size / 2 : 0);
-    const cross = finite(
+    const cross = parseFiniteNumber(
       host.offset,
-      finite(Number.parseFloat(css?.left ?? ''), 0, -400, 400),
+      parseFiniteNumber(Number.parseFloat(css?.left ?? ''), 0, -400, 400),
       -400,
       400
     );
@@ -145,7 +145,7 @@ export class TooltipPosition extends TooltipPositionSurfaceBase {
   private resolveMiddleware(host: WarTooltip, bounds: { padding: number; boundary: Boundary; rootBoundary: "viewport"; altBoundary?: boolean; }, context: Element | undefined, panel: HTMLElement, gap: number, cross: number, fallbacks: Placement[], follow: boolean, arrow: HTMLElement | null) {
     const protectedElements = this.avoidElements();
     const collision = protectedElements.length || host.stacking !== 'allow'
-      ? avoidance(bounds, () => ({
+      ? computeAvoidance(bounds, () => ({
         elements: protectedElements.filter(
           (item) => item !== context && item !== panel
         ),
@@ -153,7 +153,7 @@ export class TooltipPosition extends TooltipPositionSurfaceBase {
         closeOldest: host.stacking === 'close-oldest',
       }))
       : undefined;
-    const middleware = middlewareFor({
+    const middleware = createMiddleware({
       bounds,
       gap,
       cross,
@@ -162,14 +162,14 @@ export class TooltipPosition extends TooltipPositionSurfaceBase {
       flip: host.flip && !(follow && this.locked),
       shift: host.shift,
       arrow: host.arrow && arrow
-        ? { element: arrow, padding: finite(host.arrowOffset, 4, 0, 100) }
+        ? { element: arrow, padding: parseFiniteNumber(host.arrowOffset, 4, 0, 100) }
         : undefined,
     });
     return middleware;
   }
 
   /** Binds the scroll listeners and the auto-update loop that keep the panel in place. */
-  private bindAutoUpdate(host: WarTooltip, update: () => void, context: Element | undefined, bindings: Bindings, reference: HTMLElement | VirtualElement, panel: HTMLElement) {
+  private syncAutoUpdate(host: WarTooltip, update: () => void, context: Element | undefined, bindings: Bindings, reference: HTMLElement | VirtualElement, panel: HTMLElement) {
     const scroll = new AbortController(), direction = host.autoUpdate ? new MutationObserver(update) : undefined;
     for (let node: Node | null = context ?? null; node; node = composedParent(node)) {
       if (node instanceof Element)
@@ -198,7 +198,7 @@ export class TooltipPosition extends TooltipPositionSurfaceBase {
   protected motion(panel: HTMLElement, enter: boolean, done?: () => void): void {
     const host = this.host,
       view = host.ownerDocument.defaultView,
-      duration = finite(host.duration, 140, 0, 5000);
+      duration = parseFiniteNumber(host.duration, 140, 0, 5000);
     if (
       !duration ||
       !panel.animate ||
@@ -288,7 +288,7 @@ function applyPanelGeometry(panel: HTMLElement, gap: number, arrow: HTMLElement 
       ? `min(${width}, var(--_tip-max, var(--war-tooltip-max-width, 22rem)), calc(100vw - 16px), var(--_tip-available, 100vw))`
       : '';
   const max = typeof host.maxWidth === 'number'
-    ? `${finite(host.maxWidth, 352, 1, 3000)}px`
+    ? `${parseFiniteNumber(host.maxWidth, 352, 1, 3000)}px`
     : host.maxWidth;
   if (max && view?.CSS?.supports('max-width', max))
     panel.style.setProperty('--_tip-max', max);

@@ -1,6 +1,7 @@
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import type { ReactiveController } from 'lit';
-import { type Linked, type WarFabPermissionResult, type WarFabPermissionCheck, isThenable, PERSIST_KEY } from './fab-actions-base-state.js';
+import { type Linked, type WarFabPermissionResult, type WarFabPermissionCheck, PERSIST_KEY } from './fab-actions-base-state.js';
+import { isThenable } from '../../functions/misc/is-thenable.js';
 import { FabActionsRunBase } from './fab-actions-base-run.js';
 
 

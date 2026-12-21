@@ -65,20 +65,20 @@ export type WarTooltipScheme = 'light' | 'dark' | 'high-contrast';
 
 
 const SCHEMES = ['light', 'dark', 'high-contrast'] as const;
-
-export const scheme = (value: string | null): WarTooltipScheme | undefined =>
+/** Parses a colour scheme name, or undefined when it is not a known scheme. */
+export const parseScheme = (value: string | null): WarTooltipScheme | undefined =>
   SCHEMES.find((name) => name === value?.trim().toLowerCase());
 
 
 /** Theme and mechanism requested by the nearest ancestor region, crossing shadow roots. */
-export function regionScheme(
+export function resolveRegionScheme(
   host: Element,
 ): { scheme: WarTooltipScheme; source: 'war' | 'bridge' } | undefined {
   return nearestAncestor(host, (element) => {
-    const war = scheme(element.getAttribute('data-war-theme'));
+    const war = parseScheme(element.getAttribute('data-war-theme'));
     if (war) return { scheme: war, source: 'war' as const };
     const named =
-      scheme(element.getAttribute('data-theme')) ??
+      parseScheme(element.getAttribute('data-theme')) ??
       (element.classList.contains('dark')
         ? 'dark'
         : element.classList.contains('light')
@@ -94,19 +94,19 @@ export function resolveTooltipTheme(
   host: Element,
   theme: unknown,
   prefersDark: boolean,
-  ownsAttribute = false,
+  isAttributeOwned = false,
 ): {
   scheme: WarTooltipScheme;
   source: 'explicit' | 'self' | 'war' | 'bridge' | 'system';
 } {
   const requested = enumOr(theme, TOOLTIP_THEMES, 'auto');
   if (requested !== 'auto') return { scheme: requested, source: 'explicit' };
-  const own = ownsAttribute
+  const own = isAttributeOwned
     ? undefined
-    : scheme(host.getAttribute('data-war-theme'));
+    : parseScheme(host.getAttribute('data-war-theme'));
   if (own) return { scheme: own, source: 'self' };
   return (
-    regionScheme(host) ?? {
+    resolveRegionScheme(host) ?? {
       scheme: prefersDark ? 'dark' : 'light',
       source: 'system',
     }
@@ -123,7 +123,7 @@ const REGION_DENSITY: Record<string, 'compact' | 'comfortable' | 'spacious'> = {
 
 
 /** Density of the nearest `data-war-density` region, mapped onto the tooltip scale. */
-export function regionDensity(
+export function resolveRegionDensity(
   host: Element,
 ): 'compact' | 'comfortable' | 'spacious' | undefined {
   return nearestAncestor(host, (element) => {
@@ -142,7 +142,7 @@ const FORBIDDEN =
 
 
 /** A custom property value that is safe to write into a style sheet, or undefined. */
-export function safeTooltipValue(value: unknown): string | undefined {
+export function parseTooltipValue(value: unknown): string | undefined {
   if (typeof value !== 'string' && typeof value !== 'number') return undefined;
   const text = String(value).trim();
   return text === '' || text.length > 300 || FORBIDDEN.test(text)
@@ -152,12 +152,12 @@ export function safeTooltipValue(value: unknown): string | undefined {
 
 
 /** Keeps only `--war-*` names with safe values. */
-export function safeTooltipTokens(
+export function parseTooltipTokens(
   tokens: Record<string, unknown> | null | undefined,
 ): Record<string, string> {
   const result: Record<string, string> = {};
   for (const [name, raw] of Object.entries(tokens ?? {})) {
-    const value = safeTooltipValue(raw);
+    const value = parseTooltipValue(raw);
     if (TOKEN_NAME.test(name) && value !== undefined) result[name] = value;
   }
   return result;

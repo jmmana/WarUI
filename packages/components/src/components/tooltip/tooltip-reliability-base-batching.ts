@@ -1,8 +1,8 @@
 import type { TooltipReliability } from './tooltip-reliability.js';
-import { type WarTooltipClock, stats, positive, logLimit, instances, visibility } from './tooltip-reliability-registry.js';
+import { type WarTooltipClock, stats, parsePositiveInteger, LOG_LIMIT, instances, visibility } from './tooltip-reliability-registry.js';
 import { getReliabilityInternals, getReliabilityHost } from './tooltip-reliability-internals.js';
-import { armBatch, isHidden, readTimer, applyPatch, clearTimers, getContent, isReducedMotion } from './tooltip-reliability-timing.js';
-import { preloadFeature, getChart } from './tooltip-reliability-loading.js';
+import { setBatchTimer, isHidden, getTimer, applyPatch, closeTimers, getContent, isReducedMotion } from './tooltip-reliability-timing.js';
+import { loadReliabilityFeature, getChart } from './tooltip-reliability-loading.js';
 
 /** Holds the clock, batching, incremental update and lifecycle behavior of the tooltip reliability state. */
 export abstract class TooltipReliabilityBatchingBase {
@@ -46,7 +46,7 @@ export abstract class TooltipReliabilityBatchingBase {
     const internals = getReliabilityInternals(this);
     internals.calls++;
     internals.jobs.set(key, job);
-    armBatch(getReliabilityHost(this));
+    setBatchTimer(getReliabilityHost(this));
   }
 
 
@@ -69,25 +69,25 @@ export abstract class TooltipReliabilityBatchingBase {
 
   beginRender(): void {
     const internals = getReliabilityInternals(this);
-    internals.renderStart = readTimer(getReliabilityHost(this));
+    internals.renderStart = getTimer(getReliabilityHost(this));
   }
 
 
   endRender(): void {
     const internals = getReliabilityInternals(this);
     internals.renders++;
-    const ms = readTimer(getReliabilityHost(this)) - internals.renderStart;
+    const ms = getTimer(getReliabilityHost(this)) - internals.renderStart;
     if (internals.connectedAt !== undefined) {
-      stats.startupMs += readTimer(getReliabilityHost(this)) - internals.connectedAt;
+      stats.startupMs += getTimer(getReliabilityHost(this)) - internals.connectedAt;
       stats.started++;
       internals.connectedAt = undefined;
     }
     if (!getReliabilityHost(this).host.perf) return;
     internals.lastMs = ms;
     internals.worstMs = Math.max(internals.worstMs, ms);
-    if (ms > positive(getReliabilityHost(this).host.renderBudget, 16)) internals.overBudget++;
+    if (ms > parsePositiveInteger(getReliabilityHost(this).host.renderBudget, 16)) internals.overBudget++;
     internals.timings.push({ label: 'render', ms: Math.round(ms * 100) / 100 });
-    if (internals.timings.length > logLimit) internals.timings.shift();
+    if (internals.timings.length > LOG_LIMIT) internals.timings.shift();
   }
 
 
@@ -116,7 +116,7 @@ export abstract class TooltipReliabilityBatchingBase {
     this.paused = true;
     if (internals.frame !== undefined) this.clock.cancelFrame(internals.frame);
     internals.frame = undefined;
-    clearTimers(getReliabilityHost(this));
+    closeTimers(getReliabilityHost(this));
     this.setAttr(getContent(getReliabilityHost(this)), 'data-updated', null);
   }
 
@@ -124,12 +124,12 @@ export abstract class TooltipReliabilityBatchingBase {
   resume(): void {
     if (!this.paused) return;
     this.paused = false;
-    armBatch(getReliabilityHost(this));
+    setBatchTimer(getReliabilityHost(this));
   }
 
 
   visibilityChanged(): void {
-    if (!isHidden(getReliabilityHost(this))) armBatch(getReliabilityHost(this));
+    if (!isHidden(getReliabilityHost(this))) setBatchTimer(getReliabilityHost(this));
   }
 
 
@@ -177,7 +177,7 @@ export abstract class TooltipReliabilityBatchingBase {
   connected(): void {
     const internals = getReliabilityInternals(this);
     internals.connected = true;
-    internals.connectedAt = readTimer(getReliabilityHost(this));
+    internals.connectedAt = getTimer(getReliabilityHost(this));
     instances.add(this as unknown as TooltipReliability);
     internals.materialised = !getReliabilityHost(this).host.lazyParts;
     const doc = getReliabilityHost(this).host.ownerDocument;
@@ -190,7 +190,7 @@ export abstract class TooltipReliabilityBatchingBase {
       doc.addEventListener('visibilitychange', listener);
     }
     if (!getReliabilityHost(this).host.lazy) {
-      preloadFeature(getReliabilityHost(this), 'extremes');
+      loadReliabilityFeature(getReliabilityHost(this), 'extremes');
     }
   }
 
@@ -226,7 +226,7 @@ export abstract class TooltipReliabilityBatchingBase {
     internals.frame = undefined;
     internals.jobs.clear();
     internals.patch = {};
-    clearTimers(getReliabilityHost(this));
+    closeTimers(getReliabilityHost(this));
     for (const stop of internals.watchers) stop();
     internals.watchers.clear();
     internals.resizeTarget = undefined;

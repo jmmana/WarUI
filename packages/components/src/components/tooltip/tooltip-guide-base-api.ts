@@ -1,8 +1,8 @@
 import { WarElement } from '../../base/war-element.js';
 import { getTooltipGuideInternals, getTooltipGuideHost } from './tooltip-guide-internals.js';
-import { requestShow, closeGuide, navigateStep } from './tooltip-guide-steps.js';
+import { handleShowRequest, closeGuide, handleStepNavigation } from './tooltip-guide-steps.js';
 import { setSeen, resetAllowance } from './tooltip-guide-state.js';
-import { trackCondition, scheduleCondition } from './tooltip-guide-conditions.js';
+import { syncConditionTracking, handleConditionSchedule } from './tooltip-guide-conditions.js';
 
 /** Holds the open, close, step and reset API of the tooltip guide. */
 export abstract class TooltipGuideApiBase extends WarElement {
@@ -23,7 +23,7 @@ export abstract class TooltipGuideApiBase extends WarElement {
   /** Queue display for this turn, returning whether a surface was shown. */
   show(): Promise<boolean> {
     const host = getTooltipGuideHost(this);
-    return requestShow(host, 'api');
+    return handleShowRequest(host, 'api');
   }
 
 
@@ -37,14 +37,14 @@ export abstract class TooltipGuideApiBase extends WarElement {
   /** Advance to the next step or finish. */
   next(): boolean {
     const host = getTooltipGuideHost(this);
-    return navigateStep(host, 1);
+    return handleStepNavigation(host, 1);
   }
 
 
   /** Go to the previous step. */
   previous(): boolean {
     const host = getTooltipGuideHost(this);
-    return navigateStep(host, -1);
+    return handleStepNavigation(host, -1);
   }
 
 
@@ -66,7 +66,7 @@ export abstract class TooltipGuideApiBase extends WarElement {
     host.step = 0;
     setSeen(this.ownerDocument, host.persistKey, host.storage, false);
     resetAllowance(this.ownerDocument, host.cap, host.storage);
-    trackCondition(host);
+    syncConditionTracking(host);
     this.requestUpdate();
   }
 
@@ -77,6 +77,6 @@ export abstract class TooltipGuideApiBase extends WarElement {
     const internals = getTooltipGuideInternals(this);
     if (!host.when?.event || name !== host.when.event) return;
     internals.conditionCount++;
-    scheduleCondition(host);
+    handleConditionSchedule(host);
   }
 }

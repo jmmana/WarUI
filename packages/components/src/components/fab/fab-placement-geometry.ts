@@ -2,7 +2,7 @@ import { clamp } from '../../base/variants.js';
 import { KEYBOARD_MIN_INSET, type WarFabSnap, MAX_Z_INDEX } from './fab-placement-rules.js';
 
 /** Space taken by an on-screen keyboard: 0 when pinch-zoomed or when the difference is browser chrome. */
-export function keyboardInset(
+export function computeKeyboardInset(
   view: { innerHeight: number },
   viewport:
     { height: number; offsetTop: number; scale: number } | null | undefined,
@@ -27,7 +27,7 @@ export interface Box {
  * Extra bottom offset needed so the FAB at `fab` clears every `obstacles` box that overlaps it.
  * `edge` is the bottom of the reference area (viewport or container), `base` the current bottom offset.
  */
-export function avoidInset(
+export function computeAvoidInset(
   fab: Box,
   obstacles: readonly Box[],
   edge: number,
@@ -53,7 +53,7 @@ export interface StackMember {
 
 
 /** Offsets of members already sorted by stacking order: each sits above the heights before it. */
-export function stackOffsets(
+export function computeStackOffsets(
   members: readonly StackMember[],
   gap: number,
 ): number[] {
@@ -68,7 +68,7 @@ export function stackOffsets(
 
 
 /** Snaps a dragged position to the nearest edge or corner of the free area. */
-export function snapPoint(
+export function computeSnapPoint(
   point: { x: number; y: number },
   area: { width: number; height: number; margin: { x: number; y: number } },
   mode: WarFabSnap,
@@ -106,8 +106,7 @@ export function parseStoredPoint(
   }
   return undefined;
 }
-
-
+/** Parses a z-index into a rounded integer clamped to the allowed range, or undefined when not finite. */
 export function parseZIndex(value: unknown): number | undefined {
   const number = typeof value === 'string' ? Number(value) : value;
   if (typeof number !== 'number' || !Number.isFinite(number)) return undefined;

@@ -1,6 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { type TooltipGuideHost, getTooltipGuideInternals } from './tooltip-guide-internals.js';
-import { requestShow, getProgress, renderFeedback } from './tooltip-guide-steps.js';
+import { handleShowRequest, getProgress, renderFeedback } from './tooltip-guide-steps.js';
 import { wasSeen, helpLink } from './tooltip-guide-state.js';
 import type { WarTooltipGuideStep } from './tooltip-guide-state.js';
 
@@ -38,7 +38,7 @@ export function renderBeacon(host: TooltipGuideHost): TemplateResult {
         aria-expanded=${String(internals.visible)}
         aria-controls="guide-panel"
         @click=${() => {
-          void requestShow(host, 'beacon');
+          void handleShowRequest(host, 'beacon');
         }}
       ></button>`;
 }

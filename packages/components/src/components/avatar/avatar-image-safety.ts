@@ -46,7 +46,7 @@ export function isSafeImageSource(value: unknown): value is string {
 
 
 /** Candidate URLs of a `srcset` value. */
-export function srcsetUrls(srcset: string): string[] {
+export function parseSrcsetUrls(srcset: string): string[] {
   const urls: string[] = [];
   const pattern = /\s*([^\s,]+)(?:\s+[^\s,]+)?\s*(?:,|$)/gu;
   for (const match of srcset.matchAll(pattern)) urls.push(match[1] as string);
@@ -57,7 +57,7 @@ export function srcsetUrls(srcset: string): string[] {
 /** True when every candidate in `srcset` is a safe image source. */
 export function isSafeSrcset(value: unknown): value is string {
   if (typeof value !== 'string' || !value.trim()) return false;
-  const urls = srcsetUrls(value);
+  const urls = parseSrcsetUrls(value);
   return urls.length > 0 && urls.every(isSafeImageSource);
 }
 
@@ -67,13 +67,11 @@ export const FAILURE_TTL_MS = 60_000;
 
 
 const failures = new Map<string, number>();
-
-
-export function recordFailure(key: string, now = Date.now()): void {
+/** Remembers that an image key failed to load until the failure time-to-live expires. */
+export function setFailure(key: string, now = Date.now()): void {
   failures.set(key, now + FAILURE_TTL_MS);
 }
-
-
+/** True when the image key failed to load and the failure has not expired yet. */
 export function hasRecentFailure(key: string, now = Date.now()): boolean {
   const expires = failures.get(key);
   if (expires === undefined) return false;
@@ -83,14 +81,12 @@ export function hasRecentFailure(key: string, now = Date.now()): boolean {
   }
   return true;
 }
-
-
-export function clearFailure(key: string): void {
+/** Forgets the remembered load failure of one image key. */
+export function applyFailureReset(key: string): void {
   failures.delete(key);
 }
-
-
-export function clearAllFailures(): void {
+/** Forgets every remembered image load failure. */
+export function applyAllFailuresReset(): void {
   failures.clear();
 }
 
@@ -148,9 +144,8 @@ export function resolveCached(
   });
   return value;
 }
-
-
-export function clearResolved(
+/** Drops the cached resolver result of one identity. */
+export function applyResolvedReset(
   resolver: WarAvatarResolver,
   identity: string,
 ): void {
@@ -180,8 +175,7 @@ export type WarAvatarCrossOrigin = (typeof CROSS_ORIGINS)[number];
 
 export const DEFAULT_REFERRER_POLICY: WarAvatarReferrerPolicy =
   'strict-origin-when-cross-origin';
-
-
+/** Resolves a referrer policy value, falling back to the default policy when it is not allowed. */
 export function resolveReferrerPolicy(value: unknown): WarAvatarReferrerPolicy {
   return enumOr(value, REFERRER_POLICIES, DEFAULT_REFERRER_POLICY);
 }

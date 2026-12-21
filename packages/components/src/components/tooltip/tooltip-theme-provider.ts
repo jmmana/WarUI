@@ -1,4 +1,4 @@
-import { type WarTooltipScheme, scheme, safeTooltipTokens } from './tooltip-theme-model.js';
+import { type WarTooltipScheme, parseScheme, parseTooltipTokens } from './tooltip-theme-model.js';
 
 // ---- Scoped themes -----------------------------------------------------------
 
@@ -23,8 +23,8 @@ const REGION_VALUE = {
  */
 export class TooltipThemeProvider {
   #written = new Set<string>();
-  #ownsTheme = false;
-  #ownsDensity = false;
+  #isThemeOwned = false;
+  #isDensityOwned = false;
   constructor(
     readonly target: HTMLElement,
     options: TooltipThemeProviderOptions = {},
@@ -39,22 +39,22 @@ export class TooltipThemeProvider {
 
   apply(options: TooltipThemeProviderOptions): readonly string[] {
     const { target } = this;
-    const theme = scheme(options.theme ?? null);
+    const theme = parseScheme(options.theme ?? null);
     if (theme) {
       target.setAttribute('data-war-theme', theme);
-      this.#ownsTheme = true;
-    } else if (this.#ownsTheme) {
+      this.#isThemeOwned = true;
+    } else if (this.#isThemeOwned) {
       target.removeAttribute('data-war-theme');
-      this.#ownsTheme = false;
+      this.#isThemeOwned = false;
     }
     if (options.density && options.density in REGION_VALUE) {
       target.setAttribute('data-war-density', REGION_VALUE[options.density]);
-      this.#ownsDensity = true;
-    } else if (this.#ownsDensity) {
+      this.#isDensityOwned = true;
+    } else if (this.#isDensityOwned) {
       target.removeAttribute('data-war-density');
-      this.#ownsDensity = false;
+      this.#isDensityOwned = false;
     }
-    const wanted = safeTooltipTokens(options.tokens);
+    const wanted = parseTooltipTokens(options.tokens);
     const inherited = target.parentElement
       ? target.ownerDocument.defaultView?.getComputedStyle(target.parentElement)
       : undefined;

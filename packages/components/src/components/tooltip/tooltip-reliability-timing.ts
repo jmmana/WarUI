@@ -1,7 +1,7 @@
 import { type ReliabilityHost, getReliabilityInternals } from './tooltip-reliability-internals.js';
 
 /** Runs the timer step of the reliability state. */
-export function readTimer(host: ReliabilityHost): number {
+export function getTimer(host: ReliabilityHost): number {
     return host.host.clock ? host.clock.now() : performance.now();
   }
 
@@ -11,7 +11,7 @@ export function isHidden(host: ReliabilityHost): boolean {
   }
 
 /** Runs the arm step of the reliability state. */
-export function armBatch(host: ReliabilityHost): void {
+export function setBatchTimer(host: ReliabilityHost): void {
   const internals = getReliabilityInternals(host);
     if (internals.frame !== undefined || !internals.jobs.size) return;
     if (host.paused || isHidden(host) || !internals.connected) return;
@@ -49,8 +49,8 @@ export function getContent(host: ReliabilityHost): Element | null {
     return host.host.renderRoot.querySelector('[data-content]');
   }
 
-/** Runs the clearTimers step of the reliability state. */
-export function clearTimers(host: ReliabilityHost): void {
+/** Runs the closeTimers step of the reliability state. */
+export function closeTimers(host: ReliabilityHost): void {
   const internals = getReliabilityInternals(host);
     for (const handle of internals.timers) host.clock.clearTimeout(handle);
     internals.timers.clear();

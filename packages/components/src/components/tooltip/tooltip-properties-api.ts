@@ -91,7 +91,7 @@ export async function getPaletteReport(host: TooltipHost): Promise<TooltipPalett
 export async function getExportedTokens(host: TooltipHost, scope = ':root'): Promise<string> {
   const internals = getTooltipInternals(host);
   const theming = await loadFeature<typeof Theming>(host, 'theming');
-  return theming?.exportTokens(
+  return theming?.getThemeExport(
     internals.theme.scheme,
     internals.theme.appliedTokens,
     scope,

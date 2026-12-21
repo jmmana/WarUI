@@ -1,4 +1,4 @@
-import { parseShowIn, MAX_SCROLL_THRESHOLD, DEFAULT_SCROLL_THRESHOLD, scrollStep, MAX_COLLAPSE_DELAY_MS, DEFAULT_COLLAPSE_DELAY_MS } from './fab-placement.js';
+import { parseShowIn, MAX_SCROLL_THRESHOLD, DEFAULT_SCROLL_THRESHOLD, computeScrollStep, MAX_COLLAPSE_DELAY_MS, DEFAULT_COLLAPSE_DELAY_MS } from './fab-placement.js';
 import { clamp } from '../../base/variants.js';
 import type { WarFabVisibilityReason } from './fab-placement-base-state.js';
 import { FabPlacementStateBase } from './fab-placement-base-state.js';
@@ -66,13 +66,13 @@ export abstract class FabPlacementScrollBase extends FabPlacementStateBase {
     listen(view.visualViewport, 'resize', sync);
     listen(view.visualViewport, 'scroll', sync);
     if (host.hideOnScroll || host.collapseOnScroll) this.watchScroll(listen);
-    this.watchAvoidance(host, listen, view, sync);
+    this.syncAvoidanceObservers(host, listen, view, sync);
     this.evaluate();
   }
 
 
   /** Starts the avoidance observers and the drag listeners of the fab placement. */
-  private watchAvoidance(host: WarFab, listen: (target: EventTarget | null | undefined, type: string, handler: EventListener, options?: AddEventListenerOptions | boolean) => void, view: Window, sync: () => void) {
+  private syncAvoidanceObservers(host: WarFab, listen: (target: EventTarget | null | undefined, type: string, handler: EventListener, options?: AddEventListenerOptions | boolean) => void, view: Window, sync: () => void) {
     const sections = parseShowIn(host.showIn).some(
       (rule) => !rule.replace(/^!/, '').startsWith('/')
     );
@@ -122,7 +122,7 @@ export abstract class FabPlacementScrollBase extends FabPlacementStateBase {
           MAX_SCROLL_THRESHOLD,
           DEFAULT_SCROLL_THRESHOLD,
         );
-        const direction = scrollStep(this.track, y, threshold);
+        const direction = computeScrollStep(this.track, y, threshold);
         if (host.collapseOnScroll && y !== previous) this.scrolling();
         if (!host.hideOnScroll) return;
         if (y <= 0) this.setScrollHidden(false);

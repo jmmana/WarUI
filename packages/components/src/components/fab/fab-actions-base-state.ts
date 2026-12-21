@@ -40,11 +40,6 @@ export interface Linked extends HTMLElement {
 
 export type Target = Omit<WarFabActionContext, 'signal'>;
 
-
-export function isThenable<T = unknown>(value: unknown): value is Promise<T> {
-  return typeof (value as PromiseLike<T> | null)?.then === 'function';
-}
-
 /** Holds the pending, permission and shortcut state of the fab actions controller. */
 export abstract class FabActionsStateBase {
 

@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { WarTooltip } from './war-tooltip.js';
-import { placementFor } from './tooltip-placement.js';
+import { resolvePlacement } from './tooltip-placement.js';
 import {
   languageName,
   stepTarget,
@@ -55,9 +55,9 @@ test('TOOL-A09-F01: dir rtl mirrors the layout, placement and text', async () =>
   expect(tooltip.currentDirection()).toBe('rtl');
   expect(tooltip.directionHint()).toBe('rtl');
   expect(panel().dir).toBe('rtl');
-  expect(placementFor('inline-start', true, 'rtl')).toBe('right');
-  expect(placementFor('inline-start', true, 'ltr')).toBe('left');
-  expect(placementFor('bottom-start', true, 'rtl')).toBe('bottom-end');
+  expect(resolvePlacement('inline-start', true, 'rtl')).toBe('right');
+  expect(resolvePlacement('inline-start', true, 'ltr')).toBe('left');
+  expect(resolvePlacement('bottom-start', true, 'rtl')).toBe('bottom-end');
 });
 
 test('TOOL-A09-F01: arrow keys follow the direction', async () => {
@@ -789,12 +789,12 @@ test('TOOL-A09-F12: tall scripts get a line height that fits', async () => {
 });
 
 test('TOOL-A09-F12: rotation and placement follow the writing mode', () => {
-  expect(placementFor('inline-start', true, 'ltr', 'vertical-rl')).toBe('top');
-  expect(placementFor('inline-start', true, 'ltr', 'sideways-lr')).toBe(
+  expect(resolvePlacement('inline-start', true, 'ltr', 'vertical-rl')).toBe('top');
+  expect(resolvePlacement('inline-start', true, 'ltr', 'sideways-lr')).toBe(
     'bottom',
   );
-  expect(placementFor('block-start', true, 'ltr', 'vertical-rl')).toBe('right');
-  expect(placementFor('block-start', true, 'ltr', 'vertical-lr')).toBe('left');
+  expect(resolvePlacement('block-start', true, 'ltr', 'vertical-rl')).toBe('right');
+  expect(resolvePlacement('block-start', true, 'ltr', 'vertical-lr')).toBe('left');
 });
 
 test('TOOL-A09-F12: vertical tooltips are not clipped', async () => {

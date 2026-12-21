@@ -2,7 +2,7 @@ import type { WarAvatar, WarAvatarSelectDetail } from './war-avatar.js';
 import type { PropertyValues } from 'lit';
 import { enumOr, clamp } from '../../base/variants.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
-import { toCount, LAYOUTS, SPACINGS, SIZES, SELECTION_MODES, MAX_OVERLAP, DEFAULT_OVERLAP } from './avatar-group-base-properties.js';
+import { parseCount, LAYOUTS, SPACINGS, SIZES, SELECTION_MODES, MAX_OVERLAP, DEFAULT_OVERLAP } from './avatar-group-base-properties.js';
 import { AvatarGroupPropertiesBase } from './avatar-group-base-properties.js';
 
 
@@ -18,7 +18,7 @@ export class AvatarGroupBehaviorBase extends AvatarGroupPropertiesBase {
 
   /** Number of avatars hidden by `max` (0 when unlimited). */
   get hiddenCount(): number {
-    const max = toCount(this.max);
+    const max = parseCount(this.max);
     return max > 0 ? Math.max(0, this.count - max) : 0;
   }
 
@@ -33,7 +33,7 @@ export class AvatarGroupBehaviorBase extends AvatarGroupPropertiesBase {
 
   /** True when `capacity` is set and reached. */
   get full(): boolean {
-    const capacity = toCount(this.capacity);
+    const capacity = parseCount(this.capacity);
     return capacity > 0 && this.count >= capacity;
   }
 
@@ -76,10 +76,10 @@ export class AvatarGroupBehaviorBase extends AvatarGroupPropertiesBase {
       this.selectionMode = enumOr(this.selectionMode, SELECTION_MODES, 'none');
     if (changed.has('overlap'))
       this.overlap = clamp(this.overlap, 0, MAX_OVERLAP, DEFAULT_OVERLAP);
-    if (changed.has('max')) this.max = toCount(this.max);
-    if (changed.has('capacity')) this.capacity = toCount(this.capacity);
+    if (changed.has('max')) this.max = parseCount(this.max);
+    if (changed.has('capacity')) this.capacity = parseCount(this.capacity);
     if (changed.has('maxSelected'))
-      this.maxSelected = toCount(this.maxSelected);
+      this.maxSelected = parseCount(this.maxSelected);
   }
 
 
@@ -137,13 +137,13 @@ export class AvatarGroupBehaviorBase extends AvatarGroupPropertiesBase {
   /** Pushes group state (size, limit, selection mode, disabled) into the avatars. */
   protected syncAvatars(modeChanged: boolean): void {
     const avatars = this.avatars;
-    const max = toCount(this.max);
-    let first = true;
+    const max = parseCount(this.max);
+    let isFirst = true;
     avatars.forEach((avatar, index) => {
       const hidden = max > 0 && index >= max;
       avatar.toggleAttribute('data-war-overflow', hidden);
-      avatar.toggleAttribute('data-war-first', !hidden && first);
-      if (!hidden) first = false;
+      avatar.toggleAttribute('data-war-first', !hidden && isFirst);
+      if (!hidden) isFirst = false;
       const role = avatar.getAttribute('role');
       if (role === null || role === 'img') {
         if (role === 'img') avatar.removeAttribute('aria-label');
@@ -219,7 +219,7 @@ export class AvatarGroupBehaviorBase extends AvatarGroupPropertiesBase {
 
 
   protected activateOverflow(): void {
-    const hidden = this.avatars.slice(toCount(this.max));
+    const hidden = this.avatars.slice(parseCount(this.max));
     this.emit('overflow', {
       count: hidden.length,
       names: hidden.map((avatar) => avatar.name),

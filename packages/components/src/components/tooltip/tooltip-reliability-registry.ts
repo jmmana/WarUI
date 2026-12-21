@@ -78,12 +78,12 @@ export interface WarTooltipMetrics {
 }
 
 
-const productionBuild = (): boolean =>
+const isProductionBuild = (): boolean =>
   (globalThis as { process?: { env?: Record<string, string | undefined> } })
     .process?.env?.NODE_ENV === 'production';
 
 
-export const env = { production: productionBuild() };
+export const env = { production: isProductionBuild() };
 
 export const instances = new Set<TooltipReliability>();
 
@@ -99,19 +99,19 @@ export const loaded = new Map<string, TooltipFeatures>();
 
 export const pending = new Map<string, Promise<TooltipFeatures>>();
 
-const defaultLoaders = (): Map<string, () => Promise<TooltipFeatures>> =>
+const createDefaultLoaders = (): Map<string, () => Promise<TooltipFeatures>> =>
   new Map([
     ['extremes', () => import('./tooltip-features.js')],
     ['diagnostics', () => import('./tooltip-features.js')],
   ]);
 
-export let loaders = defaultLoaders();
+export let loaders = createDefaultLoaders();
 
 export const messages = new Messages();
 
 
 /** Switches the production profile: no test hooks and no diagnostics panel. */
-export function configureTooltipReliability(options: {
+export function setTooltipReliability(options: {
   production?: boolean;
 }): void {
   if (options.production !== undefined) env.production = options.production;
@@ -119,7 +119,7 @@ export function configureTooltipReliability(options: {
 
 
 /** Replaces the loader of a lazy feature (`extremes`, `diagnostics`), e.g. in tests. */
-export function registerTooltipFeature(
+export function setTooltipFeature(
   name: string,
   loader: () => Promise<TooltipFeatures>,
 ): void {
@@ -130,7 +130,7 @@ export function registerTooltipFeature(
 
 
 /** Clears every shared registry; call it in `afterEach`. */
-export function resetTooltipReliability(): void {
+export function applyTooltipReliabilityReset(): void {
   for (const [doc, listener] of visibility)
     doc.removeEventListener('visibilitychange', listener);
   visibility.clear();
@@ -140,14 +140,14 @@ export function resetTooltipReliability(): void {
   instances.clear();
   loaded.clear();
   pending.clear();
-  loaders = defaultLoaders();
-  env.production = productionBuild();
+  loaders = createDefaultLoaders();
+  env.production = isProductionBuild();
   stats.observersCreated = stats.startupMs = stats.started = 0;
 }
 
 
 /** Cost counters shared by every tooltip on the page. */
-export function tooltipMetrics(): WarTooltipMetrics {
+export function getTooltipMetrics(): WarTooltipMetrics {
   let materialised = 0;
   for (const item of instances) if (item.materialised) materialised++;
   return {
@@ -228,9 +228,8 @@ class ObserverHub {
     this.#callbacks.clear();
   }
 }
-
-
-export function hubFor(
+/** Returns the observer hub of a window and kind, shared per window when `shared` is set. */
+export function getHub(
   view: Window & typeof globalThis,
   kind: 'resize' | 'intersect',
   shared: boolean,
@@ -242,14 +241,13 @@ export function hubFor(
   if (!hub) byKind.set(kind, (hub = new ObserverHub(view, kind)));
   return hub;
 }
-
-
-export const positive = (value: unknown, fallback: number): number =>
+/** Parses a value into a whole number of at least 1, or the fallback. */
+export const parsePositiveInteger = (value: unknown, fallback: number): number =>
   typeof value === 'number' && Number.isFinite(value) && value >= 1
     ? Math.floor(value)
     : fallback;
 
 
-export const logLimit = 50;
+export const LOG_LIMIT = 50;
 
-export const maxFailures = 3;
+export const MAX_FAILURES = 3;

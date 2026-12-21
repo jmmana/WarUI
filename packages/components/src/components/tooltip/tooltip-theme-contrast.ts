@@ -1,6 +1,6 @@
 import { themes, contrastRatio, exportTokens as exportBaseTokens } from '@warlockcode/warui-themes';
 import { TOOLTIP_TOKENS } from './tooltip-tokens.js';
-import { type WarTooltipScheme, safeTooltipTokens } from './tooltip-theme-model.js';
+import { type WarTooltipScheme, parseTooltipTokens } from './tooltip-theme-model.js';
 
 export interface TooltipContrastRow {
   name: string;
@@ -13,7 +13,7 @@ export interface TooltipContrastRow {
 
 
 /** Contrast of every default text and border pairing of the bubble in `theme`. */
-export function tooltipContrastReport(
+export function getTooltipContrastReport(
   theme: WarTooltipScheme = 'light',
 ): TooltipContrastRow[] {
   const colors = themes[theme] as Record<string, string>;
@@ -58,7 +58,7 @@ export function tooltipContrastReport(
  * documented `--war-tooltip-*` defaults and, with `contrast`, a comment with the
  * ratio of every colour pair. `overrides` replace the defaults.
  */
-export function exportTooltipTokens(
+export function getTooltipTokens(
   theme: WarTooltipScheme = 'light',
   scope = ':root',
   options: { contrast?: boolean; overrides?: Record<string, string> } = {},
@@ -68,13 +68,13 @@ export function exportTooltipTokens(
     TOOLTIP_TOKENS.map((token) => [token.name, token.default] as const),
   );
   for (const [name, value] of Object.entries(
-    safeTooltipTokens(options.overrides),
+    parseTooltipTokens(options.overrides),
   ))
     values.set(name, value);
   const lines = [...values].map(([name, value]) => `  ${name}: ${value};`);
   const block = `${scope} {\n${lines.join('\n')}\n}\n`;
   const report = options.contrast
-    ? `/* Tooltip contrast, ${theme} theme\n${tooltipContrastReport(theme)
+    ? `/* Tooltip contrast, ${theme} theme\n${getTooltipContrastReport(theme)
         .map(
           (row) =>
             ` * ${row.name}: ${row.ratio.toFixed(2)}:1 (needs ${row.required}:1) ${row.pass ? 'pass' : 'FAIL'}`,

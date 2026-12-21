@@ -1,7 +1,7 @@
 import { type Boundary, type Middleware, type MiddlewareState, detectOverflow, type Placement, flip, shift, arrow, offset, size } from '@floating-ui/dom';
 import { resolveTooltipElement } from './tooltip-geometry.js';
-
-export function boundaryFor(
+/** Resolves the boundary rectangle that keeps a tooltip on screen. */
+export function getBoundary(
   host: HTMLElement,
   value: string | HTMLElement,
 ): { boundary: Boundary; rootBoundary: 'viewport'; altBoundary?: boolean } {
@@ -25,8 +25,8 @@ interface Layer {
 }
 
 const layers = new WeakMap<Document, Set<Layer>>();
-
-export function addLayer(document: Document, layer: Layer) {
+/** Registers a tooltip layer in its document and returns a handle to the layers opened before it. */
+export function createLayerHandle(document: Document, layer: Layer) {
   let group = layers.get(document);
   if (!group) {
     group = new Set();
@@ -49,7 +49,7 @@ export function addLayer(document: Document, layer: Layer) {
   };
 }
 
-type Bounds = ReturnType<typeof boundaryFor> & { padding: number };
+type Bounds = ReturnType<typeof getBoundary> & { padding: number };
 
 interface Box {
   left: number;
@@ -58,13 +58,13 @@ interface Box {
   bottom: number;
 }
 
-function overlaps(a: Box, b: Box): boolean {
+function isOverlapping(a: Box, b: Box): boolean {
   return (
     a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
   );
 }
-
-export function avoidance(
+/** Creates the middleware that moves a tooltip away from obstacles and earlier tooltips. */
+export function computeAvoidance(
   bounds: Bounds,
   obstacles: () => {
     elements: HTMLElement[];
@@ -74,12 +74,12 @@ export function avoidance(
 ): Middleware {
   return {
     name: 'tooltipAvoid',
-    fn: (state) => runTooltipAvoidance(state, bounds, obstacles),
+    fn: (state) => computeTooltipAvoidance(state, bounds, obstacles),
   };
 }
 
 /** Moves the tooltip away from obstacles and earlier tooltips, or closes the oldest one. */
-async function runTooltipAvoidance(
+async function computeTooltipAvoidance(
   state: MiddlewareState,
   bounds: Bounds,
   obstacles: () => { elements: HTMLElement[]; earlier: Layer[]; closeOldest: boolean },
@@ -109,17 +109,17 @@ async function runTooltipAvoidance(
     top: client.y,
     bottom: client.y + client.height,
   };
-  if (!boxes.some((item) => overlaps(box, item))) return {};
+  if (!boxes.some((item) => isOverlapping(box, item))) return {};
   const overflow = await detectOverflow(state, bounds);
   const sx = client.width / (width || 1) || 1,
     sy = client.height / (height || 1) || 1;
-  const best = findFreeOffset(boxes, box, overflow, sx, sy, x, y);
+  const best = computeFreeOffset(boxes, box, overflow, sx, sy, x, y);
   if (best) return { x: best.x, y: best.y };
   return closeOldest && earlier[0]?.dismiss() ? { reset: true } : {};
 }
 
 /** Finds the nearest offset that moves the tooltip off every obstacle while it stays on screen. */
-function findFreeOffset(
+function computeFreeOffset(
   boxes: Box[],
   box: Box,
   overflow: { left: number; right: number; top: number; bottom: number },
@@ -155,7 +155,7 @@ function findFreeOffset(
         top: box.top + dy,
         bottom: box.bottom + dy,
       };
-      if (!boxes.some((b) => overlaps(moved, b)))
+      if (!boxes.some((b) => isOverlapping(moved, b)))
         best = { x: x + dx / sx, y: y + dy / sy, distance };
     }
   }
@@ -172,8 +172,8 @@ interface PositionOptions {
   collision?: Middleware;
   arrow?: { element: HTMLElement; padding: number };
 }
-
-export function middlewareFor(o: PositionOptions): Middleware[] {
+/** Creates the positioning middleware list for the given position options. */
+export function createMiddleware(o: PositionOptions): Middleware[] {
   return [
     offset({ mainAxis: o.gap, crossAxis: o.cross }),
     ...(o.flip

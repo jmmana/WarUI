@@ -1,6 +1,6 @@
 import type { FabPlacement } from './fab-placement-leaf.js';
 import { clamp } from '../../base/variants.js';
-import { MAX_GROUP_GAP, DEFAULT_GROUP_GAP, stackOffsets, snapPoint, parseStoredPoint } from './fab-placement.js';
+import { MAX_GROUP_GAP, DEFAULT_GROUP_GAP, computeStackOffsets, computeSnapPoint, parseStoredPoint } from './fab-placement.js';
 import { groups, KEY_PATTERN, STORAGE_PREFIX } from './fab-placement-base-state.js';
 import { FabPlacementVisibilityBase } from './fab-placement-base-visibility.js';
 
@@ -57,7 +57,7 @@ export abstract class FabPlacementStackingBase extends FabPlacementVisibilityBas
             : 1),
       );
     const gap = clamp(this.host.groupGap, 0, MAX_GROUP_GAP, DEFAULT_GROUP_GAP);
-    const offsets = stackOffsets(
+    const offsets = computeStackOffsets(
       members.map((member) => ({
         priority: member.host.priority,
         height:
@@ -118,7 +118,7 @@ export abstract class FabPlacementStackingBase extends FabPlacementVisibilityBas
   protected override clampDrag(): void {
     if (!this.drag || !this.view) return;
     const { free } = this.bounds();
-    const next = snapPoint(this.drag, free, 'none');
+    const next = computeSnapPoint(this.drag, free, 'none');
     if (next.x !== this.drag.x || next.y !== this.drag.y) this.drag = next;
   }
 

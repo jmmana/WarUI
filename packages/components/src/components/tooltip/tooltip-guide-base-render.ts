@@ -13,7 +13,7 @@ export abstract class TooltipGuideRenderBase extends TooltipGuideLifecycleBase {
     const data = getData(host);
     const current = getActiveIndex(host, data);
     const passive = !!host.nudge;
-    return html` <slot @slotchange=${internals.trackTarget}></slot>
+    return html` <slot @slotchange=${internals.syncTargetTracking}></slot>
       <span data-announce role="status">${internals.announce}</span>
       ${renderBanner(host)} ${renderBeacon(host)} ${renderSpotlight(host)}
       <section

@@ -1,4 +1,4 @@
-import { finite } from './tooltip-placement.js';
+import { parseFiniteNumber } from './tooltip-placement.js';
 import { resolveTooltipElement } from './tooltip-geometry.js';
 import { tooltipSurfaceStyles } from './tooltip-surface.js';
 import { tooltipAppearanceStyles } from './tooltip-appearance.js';
@@ -14,7 +14,7 @@ export class TooltipPositionSurfaceBase extends TooltipPositionStateBase {
     if (reset) this.locked = undefined;
     const goal = (this.goal = { x: event.clientX, y: event.clientY });
     const view = this.host.ownerDocument.defaultView;
-    const smoothing = finite(this.host.cursorSmoothing, 0, 0, 0.95);
+    const smoothing = parseFiniteNumber(this.host.cursorSmoothing, 0, 0, 0.95);
     if (!this.bindings?.visible() || !this.cursor || !smoothing || !view) {
       this.cursor = goal;
       if (!this.host.autoUpdate) this.refresh();

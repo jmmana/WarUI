@@ -1,4 +1,4 @@
-import { addLayer } from './tooltip-placement.js';
+import { createLayerHandle } from './tooltip-placement.js';
 import type { WarTooltipPoint } from './tooltip-geometry.js';
 import { type Placement, type VirtualElement, platform } from '@floating-ui/dom';
 import type { WarTooltip } from './war-tooltip.js';
@@ -57,7 +57,7 @@ export class TooltipPositionStateBase {
 
   protected revision = 0;
 
-  protected layer?: ReturnType<typeof addLayer>;
+  protected layer?: ReturnType<typeof createLayerHandle>;
 
   protected layerPanel?: HTMLElement;
 

@@ -26,7 +26,7 @@ const TOKEN_NAME = /^[a-z][a-z0-9-]*$/;
 
 
 /** FNV-1a hash over UTF-16 code units. */
-export function hashName(text: string): number {
+export function computeNameHash(text: string): number {
   let hash = 0x811c9dc5;
   for (let index = 0; index < text.length; index += 1) {
     hash ^= text.charCodeAt(index);
@@ -41,7 +41,7 @@ export function hashName(text: string): number {
  * name always yields the same colour; case and surrounding space are ignored.
  * Invalid palette entries are dropped; an empty palette uses the default one.
  */
-export function colorFromName(
+export function getColorFromName(
   name: unknown,
   palette: unknown = DEFAULT_AVATAR_PALETTE,
 ): AvatarColor | undefined {
@@ -55,7 +55,7 @@ export function colorFromName(
       )
     : [];
   const entries = valid.length ? valid : DEFAULT_AVATAR_PALETTE;
-  const token = entries[hashName(key) % entries.length] as string;
+  const token = entries[computeNameHash(key) % entries.length] as string;
   return {
     background: `var(--war-color-${token})`,
     foreground: `var(--war-color-on-${token})`,

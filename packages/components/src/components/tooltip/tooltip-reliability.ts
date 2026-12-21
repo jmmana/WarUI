@@ -19,8 +19,8 @@ export class TooltipReliability extends TooltipReliabilityStateBase {
 
 export type { WarTooltipClock, WarTooltipFailureSource, WarTooltipFailure, WarTooltipSummary, WarTooltipDiagnostics, WarTooltipLogEntry, WarTooltipDataState, WarTooltipMetrics } from './tooltip-reliability-registry.js';
 
-export { configureTooltipReliability, registerTooltipFeature, resetTooltipReliability, tooltipMetrics } from './tooltip-reliability-registry.js';
+export { setTooltipReliability, setTooltipFeature, applyTooltipReliabilityReset, getTooltipMetrics } from './tooltip-reliability-registry.js';
 
 export type { WarTooltipReferenceState } from './tooltip-reliability-references.js';
 
-export { tooltipReferenceStates, tooltipReplay, tooltipReliabilityStyles } from './tooltip-reliability-references.js';
+export { tooltipReferenceStates, getTooltipReplay, tooltipReliabilityStyles } from './tooltip-reliability-references.js';

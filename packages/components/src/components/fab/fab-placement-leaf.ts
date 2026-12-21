@@ -1,5 +1,5 @@
 import type { PropertyValues, ReactiveController } from 'lit';
-import { snapPoint, FAB_SNAPS } from './fab-placement.js';
+import { computeSnapPoint, FAB_SNAPS } from './fab-placement.js';
 import { DRAG_START_PX, MOVE_KEYS, KEY_STEP_LARGE, KEY_STEP } from './fab-placement-base-state.js';
 import { FabPlacementStackingBase } from './fab-placement-base-stacking.js';
 
@@ -124,7 +124,7 @@ export class FabPlacement extends FabPlacementStackingBase implements ReactiveCo
     if (!start.moved && Math.hypot(dx, dy) < DRAG_START_PX) return;
     start.moved = true;
     const { free } = this.bounds();
-    this.drag = snapPoint({ x: start.x + dx, y: start.y + dy }, free, 'none');
+    this.drag = computeSnapPoint({ x: start.x + dx, y: start.y + dy }, free, 'none');
     this.apply();
   }
 
@@ -142,7 +142,7 @@ export class FabPlacement extends FabPlacementStackingBase implements ReactiveCo
   protected settle(reason: 'drag' | 'keyboard'): void {
     if (!this.drag) return;
     const snap = FAB_SNAPS.includes(this.host.snap) ? this.host.snap : 'edge';
-    this.drag = snapPoint(this.drag, this.bounds().free, snap);
+    this.drag = computeSnapPoint(this.drag, this.bounds().free, snap);
     this.apply();
     this.persist();
     this.host.emitPlacement('move', { x: this.drag.x, y: this.drag.y, reason });
@@ -168,7 +168,7 @@ export class FabPlacement extends FabPlacementStackingBase implements ReactiveCo
       event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0;
     const dy =
       event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0;
-    this.drag = snapPoint(
+    this.drag = computeSnapPoint(
       { x: point.x + dx, y: point.y + dy },
       this.bounds().free,
       'none',
