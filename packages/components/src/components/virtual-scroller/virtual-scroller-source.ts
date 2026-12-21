@@ -1,54 +1,33 @@
-export type WarVirtualScrollerBlockStatus =
-  'empty' | 'loading' | 'loaded' | 'error' | 'stale';
+import {
+  computeLoadedExtent,
+  createEmptyBlock,
+  computeRetryDelay,
+  computeWantedBlocks,
+  listBlockRanges,
+  listCacheState,
+  orderWantedBlocks,
+  pickEvictedBlock,
+  type VirtualScrollerCacheEntry,
+} from './virtual-scroller-source-blocks.js';
+import type {
+  VirtualScrollerBlock,
+  VirtualScrollerSourceOptions,
+  WarVirtualScrollerBlockStatus,
+  WarVirtualScrollerRangeResponse,
+} from './virtual-scroller-source-types.js';
 
-/** What a range provider is asked for. */
-export interface WarVirtualScrollerRangeRequest {
-  start: number;
-  end: number;
-  signal: AbortSignal;
-  /** The cursor that ended the block before this one, in cursor mode. */
-  cursor?: unknown;
-}
-
-/** What a range provider can answer: rows, or rows with the total and a cursor. */
-export type WarVirtualScrollerRangeResponse =
-  unknown[] | { items: unknown[]; total?: number; cursor?: unknown };
-
-export type WarVirtualScrollerFetchRange = (
-  request: WarVirtualScrollerRangeRequest,
-) => Promise<WarVirtualScrollerRangeResponse>;
-
-interface Block {
-  status: WarVirtualScrollerBlockStatus;
-  items: unknown[];
-  lastAccessed: number;
-  attempts: number;
-  abort?: AbortController;
-  timer?: ReturnType<typeof setTimeout>;
-}
-
-/** The options a block source reads from its owner on every use. */
-export interface VirtualScrollerSourceOptions {
-  fetchRange: WarVirtualScrollerFetchRange;
-  blockSize: number;
-  maxCachedBlocks: number;
-  policy: 'lru' | 'distance';
-  maxConcurrent: number;
-  prefetch: number;
-  debounce: number;
-  debounceMode: 'time' | 'velocity';
-  velocityThreshold: number;
-  retryAttempts: number;
-  retryBase: number;
-  retryMax: number;
-  paused: boolean;
-  cursor: boolean;
-}
+export type {
+  VirtualScrollerSourceOptions,
+  WarVirtualScrollerBlockStatus,
+  WarVirtualScrollerFetchRange,
+  WarVirtualScrollerRangeRequest,
+  WarVirtualScrollerRangeResponse,
+} from './virtual-scroller-source-types.js';
 
 /** Loads a list in blocks: cache, concurrency, cancellation, retry and eviction. */
 export class VirtualScrollerSource {
   total: number | null = null;
-  private blocks = new Map<number, Block>();
+  private blocks = new Map<number, VirtualScrollerBlock>();
   private wanted: number[] = [];
   private visible = new Set<number>();
   private centre = 0;
@@ -89,10 +68,7 @@ export class VirtualScrollerSource {
 
   /** The last row index that was loaded, plus one. */
   get extent(): number {
-    let end = 0;
-    for (const [n, b] of this.blocks)
-      if (b.items.length) end = Math.max(end, n * this.size + b.items.length);
-    return end;
+    return computeLoadedExtent(this.blocks, this.size);
   }
 
   /** Asks for the rows in view and prefetches around them. */
@@ -106,11 +82,7 @@ export class VirtualScrollerSource {
     for (let n = a; n <= b; n++) this.visible.add(n);
     this.centre = (a + b) / 2;
     const o = this.options();
-    const wanted = [...this.visible];
-    for (let i = 1; i <= o.prefetch; i++) {
-      if (a - i >= 0) wanted.push(a - i);
-      if (b + i <= last) wanted.push(b + i);
-    }
+    const wanted = computeWantedBlocks(this.visible, o.prefetch, a, b, last);
     this.wanted = wanted;
     for (const [n, block] of this.blocks)
       if (block.status === 'loading' && !wanted.includes(n))
@@ -134,11 +106,7 @@ export class VirtualScrollerSource {
   private pump(): void {
     const o = this.options();
     if (o.paused) return;
-    const order = [
-      ...this.wanted.filter((n) => this.visible.has(n)),
-      ...this.wanted.filter((n) => !this.visible.has(n)),
-    ];
-    for (const n of order) {
+    for (const n of orderWantedBlocks(this.wanted, this.visible)) {
       const block = this.blocks.get(n);
       if (block && block.status !== 'empty' && block.status !== 'stale')
         continue;
@@ -155,12 +123,7 @@ export class VirtualScrollerSource {
     const start = n * size;
     const end =
       this.total === null ? start + size : Math.min(this.total, start + size);
-    const block = this.blocks.get(n) ?? {
-      status: 'empty' as const,
-      items: [],
-      lastAccessed: 0,
-      attempts: 0,
-    };
+    const block = this.blocks.get(n) ?? createEmptyBlock();
     const keep = block.status === 'stale';
     block.status = keep ? 'stale' : 'loading';
     block.abort = new AbortController();
@@ -176,55 +139,68 @@ export class VirtualScrollerSource {
       )
       .then((response) => {
         this.inFlight--;
-        if (signal.aborted) return;
-        const items = Array.isArray(response) ? response : response.items;
-        if (!Array.isArray(response)) {
-          if (typeof response.total === 'number') this.total = response.total;
-          if (response.cursor !== undefined)
-            this.cursors.set(n + 1, response.cursor);
-        }
-        if (items.length < end - start) {
-          if (this.total === null || items.length === 0)
-            this.total = start + items.length;
-          else
-            this.emit('warning', {
-              code: 'short-block',
-              message: `block ${n} returned ${items.length} of ${end - start} rows`,
-            });
-        }
-        block.items = items;
-        this.done = true;
-        block.status = 'loaded';
-        block.attempts = 0;
-        block.lastAccessed = ++this.tick;
-        this.emit('requestend', { start, end });
-        this.evict();
-        this.changed();
-        this.pump();
+        if (!signal.aborted)
+          this.handleBlockLoaded(n, block, response, start, end);
       })
       .catch((error: unknown) => {
         this.inFlight--;
-        if (signal.aborted) return;
-        block.status = 'error';
-        block.attempts++;
-        this.emit('rangefailed', {
-          start,
-          end,
-          error,
-          attempt: block.attempts,
-        });
-        if (block.attempts <= o.retryAttempts) {
-          const delay = Math.min(
-            o.retryMax,
-            o.retryBase * 2 ** (block.attempts - 1) +
-              Math.random() * o.retryBase * 0.25,
-          );
-          block.timer = setTimeout(() => this.load(n), delay);
-        }
-        this.changed();
-        this.pump();
+        if (!signal.aborted) this.handleBlockFailed(n, block, error);
       });
     this.changed();
+  }
+
+  /** Stores the rows of a block that answered, then evicts and pumps. */
+  private handleBlockLoaded(
+    n: number,
+    block: VirtualScrollerBlock,
+    response: WarVirtualScrollerRangeResponse,
+    start: number,
+    end: number,
+  ): void {
+    const items = Array.isArray(response) ? response : response.items;
+    if (!Array.isArray(response)) {
+      if (typeof response.total === 'number') this.total = response.total;
+      if (response.cursor !== undefined)
+        this.cursors.set(n + 1, response.cursor);
+    }
+    if (items.length < end - start) {
+      if (this.total === null || items.length === 0)
+        this.total = start + items.length;
+      else
+        this.emit('warning', {
+          code: 'short-block',
+          message: `block ${n} returned ${items.length} of ${end - start} rows`,
+        });
+    }
+    block.items = items;
+    this.done = true;
+    block.status = 'loaded';
+    block.attempts = 0;
+    block.lastAccessed = ++this.tick;
+    this.emit('requestend', { start, end });
+    this.evict();
+    this.changed();
+    this.pump();
+  }
+
+  /** Marks a block failed and schedules a retry while attempts remain. */
+  private handleBlockFailed(
+    n: number,
+    block: VirtualScrollerBlock,
+    error: unknown,
+  ): void {
+    const o = this.options();
+    const start = n * this.size;
+    const end = start + this.size;
+    block.status = 'error';
+    block.attempts++;
+    this.emit('rangefailed', { start, end, error, attempt: block.attempts });
+    if (block.attempts <= o.retryAttempts) {
+      const delay = computeRetryDelay(o, block.attempts);
+      block.timer = setTimeout(() => this.load(n), delay);
+    }
+    this.changed();
+    this.pump();
   }
 
   /** Aborts one request; its rows are discarded even if they arrive. */
@@ -257,15 +233,7 @@ export class VirtualScrollerSource {
         ([n, b]) => b.items.length && !this.visible.has(n),
       );
       if (loaded.length <= o.maxCachedBlocks) return;
-      const pick = loaded.reduce((best, now) =>
-        o.policy === 'lru'
-          ? now[1].lastAccessed < best[1].lastAccessed
-            ? now
-            : best
-          : Math.abs(now[0] - this.centre) > Math.abs(best[0] - this.centre)
-            ? now
-            : best,
-      );
+      const pick = pickEvictedBlock(loaded, o.policy, this.centre);
       this.blocks.delete(pick[0]);
       this.emit('blockevicted', { block: pick[0] });
     }
@@ -278,9 +246,7 @@ export class VirtualScrollerSource {
       const b = this.blocks.get(n);
       if (b?.items.length) b.status = 'stale';
     }
-    this.emit('cacheinvalidated', {
-      ranges: blocks.map((n) => [n * size, (n + 1) * size]),
-    });
+    this.emit('cacheinvalidated', { ranges: listBlockRanges(blocks, size) });
     this.changed();
     this.pump();
   }
@@ -295,7 +261,7 @@ export class VirtualScrollerSource {
     this.cancelAll(reason);
     const size = this.size;
     this.emit('cacheinvalidated', {
-      ranges: [...this.blocks.keys()].map((n) => [n * size, (n + 1) * size]),
+      ranges: listBlockRanges([...this.blocks.keys()], size),
     });
     this.blocks.clear();
     this.cursors.clear();
@@ -323,23 +289,8 @@ export class VirtualScrollerSource {
   }
 
   /** Each block with its status and when it was last used. */
-  getCacheState(): {
-    block: number;
-    start: number;
-    end: number;
-    status: WarVirtualScrollerBlockStatus;
-    lastAccessed: number;
-  }[] {
-    const size = this.size;
-    return [...this.blocks]
-      .sort((a, b) => a[0] - b[0])
-      .map(([n, b]) => ({
-        block: n,
-        start: n * size,
-        end: (n + 1) * size,
-        status: b.status,
-        lastAccessed: b.lastAccessed,
-      }));
+  getCacheState(): VirtualScrollerCacheEntry[] {
+    return listCacheState(this.blocks, this.size);
   }
 
   statusOf(index: number): WarVirtualScrollerBlockStatus {
