@@ -52,6 +52,7 @@ export abstract class GridSystemBaseColumnProperties extends GridSystemBaseSpaci
 
   declare columnGap: string;
 
+  /** Sets the default values of the column properties. @exception default-path */
   constructor() {
     super();
     this.columns = 12;

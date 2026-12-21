@@ -9,6 +9,7 @@ export abstract class TriStateBaseStateApi extends TriStateBaseValidity {
     return this.isChecked();
   }
 
+  /** Returns the form value of the current state. @exception default-path */
   get value(): string {
     const host = getTriStateHost(this);
     return host.valueFor(this.getState());
@@ -31,6 +32,7 @@ export abstract class TriStateBaseStateApi extends TriStateBaseValidity {
     return host.contactRecorded;
   }
 
+  /** Returns the current state: controlled, active or initial. @exception default-path */
   getState(): WarTriState {
     const host = getTriStateHost(this);
     return (
@@ -42,6 +44,7 @@ export abstract class TriStateBaseStateApi extends TriStateBaseValidity {
     return this.getState() === 'checked';
   }
 
+  /** Tells whether the current state is indeterminate. @exception default-path */
   isIndeterminate(): boolean {
     return this.getState() === 'indeterminate';
   }

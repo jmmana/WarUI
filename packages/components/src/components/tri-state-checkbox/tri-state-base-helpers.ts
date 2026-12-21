@@ -20,12 +20,14 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
   }
 
 
+  /** Returns the default state when valid, else unchecked. @exception default-path */
   private initialState(): WarTriState {
     const host = getTriStateHost(this);
     return isState(host.defaultState) ? host.defaultState : 'unchecked';
   }
 
 
+  /** Returns the form value that belongs to a state. @exception default-path */
   private valueFor(state: WarTriState): string {
     const host = getTriStateHost(this);
     if (state === 'checked') return host.checkedValue ?? 'checked';
@@ -102,6 +104,7 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
   }
 
 
+  /** Returns the readable text of a state. @exception default-path */
   private stateText(state: WarTriState): string {
     const host = getTriStateHost(this);
     return (

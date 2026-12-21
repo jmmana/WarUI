@@ -4,14 +4,15 @@
 
 These functions stay in the core on purpose. Each one is tagged `@exception default-path` in its JSDoc.
 
-- `breakpointFor` (grid-system-model.ts): runs on every default mount (proved by core-honest).
-- `columnsFor` (grid-system-model.ts): runs on every default mount (proved by core-honest).
-- `measure` (grid-system-base-cells.ts): runs on every default mount (proved by core-honest).
-- `trackBreakpoint` (grid-system-base-layout.ts): runs on every default mount (proved by core-honest).
-- `applyGridStyle` (grid-system-base-layout.ts): runs on every default mount (proved by core-honest).
-- `labelVisibleCells` (grid-system-base-layout.ts): runs on every default mount (proved by core-honest).
-- `pack` (grid-system-base-layout.ts): runs on every default mount (proved by core-honest).
-- `renderDebugBadge` (grid-system-base-render.ts): runs on every default mount (proved by core-honest).
-- `renderColumnOverlay` (grid-system-base-render.ts): runs on every default mount (proved by core-honest).
-- `renderCellTooltip` (grid-system-base-render.ts): runs on every default mount (proved by core-honest).
-- `renderPrintStyle` (grid-system-base-render.ts): runs on every default mount (proved by core-honest).
+- `schedule` (grid-system-base-cells.ts): runs on every default mount (proved by core-honest).
+- `bind` (grid-system-base-cells.ts): runs on every default mount (proved by core-honest).
+- `cells` (grid-system-base-cells.ts): runs on every default mount (proved by core-honest).
+- `resolveColumns` (grid-system-base-layout.ts): runs on every default mount (proved by core-honest).
+- `apply` (grid-system-base-layout.ts): runs on every default mount (proved by core-honest).
+- `onFocusIn` (grid-system-base-interaction.ts): runs on every default mount (proved by core-honest).
+- `render` (grid-system-base-render.ts): runs on every default mount (proved by core-honest).
+- `constructor` (grid-system-base-column-properties.ts): runs on every default mount (proved by core-honest).
+- `requestStats` (war-grid-system.ts): runs on every default mount (proved by core-honest).
+- `connectedCallback` (war-grid-system.ts): runs on every default mount (proved by core-honest).
+- `disconnectedCallback` (war-grid-system.ts): runs on every default mount (proved by core-honest).
+- `updated` (war-grid-system.ts): runs on every default mount (proved by core-honest).

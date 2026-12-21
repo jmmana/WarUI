@@ -121,6 +121,7 @@ export abstract class GridSystemBaseRender extends GridSystemBaseInteraction {
       : nothing;
   }
 
+  /** Renders the grid with its cells and the empty slot. @exception default-path */
   protected override render(): TemplateResult {
     const host = getGridSystemHost(this);
     const count =

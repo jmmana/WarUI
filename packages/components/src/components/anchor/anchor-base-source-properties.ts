@@ -64,6 +64,7 @@ export abstract class AnchorBaseSourceProperties extends AnchorBaseNavigationPro
 
   declare lockOnClick: boolean;
 
+  /** Sets the default values of the source properties. @exception default-path */
   constructor() {
     super();
     Object.assign(this, {

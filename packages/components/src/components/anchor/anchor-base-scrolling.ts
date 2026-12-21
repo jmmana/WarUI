@@ -177,6 +177,7 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
     return true;
   }
 
+  /** Scrolls to the section named by the URL hash. @exception default-path */
   private async openHash(): Promise<void> {
     const host = getAnchorHost(this);
     const id = decodeURIComponent(host.view?.location.hash.slice(1) ?? '');

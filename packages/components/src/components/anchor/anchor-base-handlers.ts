@@ -46,6 +46,7 @@ export abstract class AnchorBaseHandlers extends AnchorBaseLocale {
     void this.goTo(item.id);
   }
 
+  /** Handles the keyboard keys of the list, including the custom keymap. @exception default-path */
   private readonly applyKeys = (event: KeyboardEvent): void => {
     const host = getAnchorHost(this);
     const custom = host.keymap?.[event.key];

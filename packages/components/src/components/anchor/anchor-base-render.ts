@@ -110,6 +110,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
     `;
   }
 
+  /** Renders the anchor list with its heading and items. @exception default-path */
   override render(): unknown {
     const host = getAnchorHost(this);
     host.renders++;
