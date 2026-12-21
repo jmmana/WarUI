@@ -2,9 +2,11 @@ import type { MultiSelectFactoryOptions, MultiSelectHandle } from './ms-factory.
 import type { MultiSelectInputModality, MultiSelectPanelMode } from './ms-mobile.js';
 import { getMultiSelectHost } from './multi-select-host.js';
 import { onOnline, onOffline } from './multi-select-lifecycle.js';
-import { isDestroyed, destroy } from './multi-select-lifecycle.js';
+import { isDestroyed, closeSrc } from './multi-select-lifecycle.js';
 import { subscribe, mountInto, onResize, isMobileMode, updateViewport, panelModeResolved, lastInputModality, noteModality, snapSheet, nativeUnsupportedFeatures } from './multi-select-lifecycle.js';
 import { MultiSelectBaseKeyboard } from './multi-select-base-keyboard.js';
+import { syncSetupSource, teardownSource } from './multi-select-data-source.js';
+import { endGesture } from './multi-select-pointer.js';
 
 export class MultiSelectBaseLifecycle extends MultiSelectBaseKeyboard {
   private readonly onOnline = (): void => onOnline(getMultiSelectHost(this));
@@ -32,7 +34,7 @@ export class MultiSelectBaseLifecycle extends MultiSelectBaseKeyboard {
   get isDestroyed(): boolean { return isDestroyed(getMultiSelectHost(this)); }
 
   /** Aborts pending work and detaches; later calls are no-ops (A20-F28). */
-  destroy(options: { flush?: boolean } = {}): void { destroy(getMultiSelectHost(this), options); }
+  destroy(options: { flush?: boolean } = {}): void { closeSrc(getMultiSelectHost(this), options); }
 
   /** Subscribes to a selected slice of the state; returns the unsubscribe (A20-F22). */
   subscribe<T>(listener: (slice: T) => void, selector?: (state: { count: number; query: string; open: boolean }) => T, equal?: (a: T, b: T) => boolean,): () => void { return subscribe<T>(getMultiSelectHost(this), listener, selector, equal); }
@@ -65,27 +67,27 @@ export class MultiSelectBaseLifecycle extends MultiSelectBaseKeyboard {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.addEventListener('invalid', getMultiSelectHost(this).onInvalid);
-    document.addEventListener('pointerdown', getMultiSelectHost(this).onDocPointerDown, true);
-    document.addEventListener('pointermove', getMultiSelectHost(this).onDocPointerMove);
-    document.addEventListener('pointerup', getMultiSelectHost(this).onDocPointerEnd);
-    document.addEventListener('pointercancel', getMultiSelectHost(this).onDocPointerCancel);
-    globalThis.addEventListener?.('blur', getMultiSelectHost(this).onWindowBlur);
+    this.addEventListener('invalid', getMultiSelectHost(this).handleInvalidEvent);
+    document.addEventListener('pointerdown', getMultiSelectHost(this).handleDocPointerDownEvent, true);
+    document.addEventListener('pointermove', getMultiSelectHost(this).handleDocPointerMoveEvent);
+    document.addEventListener('pointerup', getMultiSelectHost(this).handleDocPointerEndEvent);
+    document.addEventListener('pointercancel', getMultiSelectHost(this).handleDocPointerCancelEvent);
+    globalThis.addEventListener?.('blur', getMultiSelectHost(this).handleWindowBlurEvent);
     globalThis.addEventListener?.('resize', this.onResize);
     globalThis.addEventListener?.('online', this.onOnline);
     globalThis.addEventListener?.('offline', this.onOffline);
-    if (getMultiSelectHost(this).dataSource && !getMultiSelectHost(this).source) getMultiSelectHost(this).setupSource();
+    if (getMultiSelectHost(this).dataSource && !getMultiSelectHost(this).source) syncSetupSource(getMultiSelectHost(this));
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.removeEventListener('invalid', getMultiSelectHost(this).onInvalid);
-    document.removeEventListener('pointerdown', getMultiSelectHost(this).onDocPointerDown, true);
-    document.removeEventListener('pointermove', getMultiSelectHost(this).onDocPointerMove);
-    document.removeEventListener('pointerup', getMultiSelectHost(this).onDocPointerEnd);
-    document.removeEventListener('pointercancel', getMultiSelectHost(this).onDocPointerCancel);
-    globalThis.removeEventListener?.('blur', getMultiSelectHost(this).onWindowBlur);
-    getMultiSelectHost(this).endGesture(false);
+    this.removeEventListener('invalid', getMultiSelectHost(this).handleInvalidEvent);
+    document.removeEventListener('pointerdown', getMultiSelectHost(this).handleDocPointerDownEvent, true);
+    document.removeEventListener('pointermove', getMultiSelectHost(this).handleDocPointerMoveEvent);
+    document.removeEventListener('pointerup', getMultiSelectHost(this).handleDocPointerEndEvent);
+    document.removeEventListener('pointercancel', getMultiSelectHost(this).handleDocPointerCancelEvent);
+    globalThis.removeEventListener?.('blur', getMultiSelectHost(this).handleWindowBlurEvent);
+    endGesture(getMultiSelectHost(this), false);
     getMultiSelectHost(this).unlockScroll?.();
     getMultiSelectHost(this).unlockScroll = undefined;
     globalThis.removeEventListener?.('online', this.onOnline);
@@ -93,6 +95,6 @@ export class MultiSelectBaseLifecycle extends MultiSelectBaseKeyboard {
     globalThis.removeEventListener?.('offline', this.onOffline);
     getMultiSelectHost(this).sourceOff?.();
     getMultiSelectHost(this).sourceOff = undefined;
-    getMultiSelectHost(this).teardownSource();
+    teardownSource(getMultiSelectHost(this));
   }
 }

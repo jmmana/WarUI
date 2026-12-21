@@ -2,6 +2,7 @@ import type { MultiSelectConformanceCheck } from './ms-quality.js';
 import type { MultiSelectHost } from './multi-select-host.js';
 import { multiSelectConformance } from './ms-quality.js';
 import { multiSelectIsDirty, multiSelectRestoreValues } from './ms-validation.js';
+import { afterStateChange } from './multi-select-open-state.js';
 
 /** Executes resetToDefault for WarMultiSelect. */
 export function resetToDefault(host: MultiSelectHost): void {
@@ -33,18 +34,18 @@ export function pristine(host: MultiSelectHost): boolean {
 }
 
 /** Executes markAsTouched for WarMultiSelect. */
-export function markAsTouched(host: MultiSelectHost): void {
+export function setAsTouched(host: MultiSelectHost): void {
   if (host.touched) return;
   host.touched = true;
-  host.afterStateChange();
+  afterStateChange(host);
 }
 
 /** Executes markAsPristine for WarMultiSelect. */
-export function markAsPristine(host: MultiSelectHost): void {
+export function setAsPristine(host: MultiSelectHost): void {
   host.initial = [...host.model.values];
   host.touched = false;
   host.submitted = false;
-  host.afterStateChange();
+  afterStateChange(host);
 }
 
 /** Computes form for WarMultiSelect. */

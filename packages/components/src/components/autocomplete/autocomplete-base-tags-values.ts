@@ -1,7 +1,6 @@
-import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { AutocompleteBaseState } from './autocomplete-base-state.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
-import { applyAddValue,emitAnnounce,applyClearInvalid,applyClearSelection,createItem,applyDeselectAll,applyDeselectGroup,getEntryText,isFreeText,getSelectedItems,getSelectedKeys,getTokens,getGroupOptionsOf,getGroupSelectionState,isInvalid,isCreated,applyReject,applyRemoveValue,applySelectAllListed,computeSelectAllMatching,applySelectGroup,setValues,getTagText,toggleValue,applyValidate } from './autocomplete-tags-values.js';
+import { applyAddValue, emitAnnounce, applyClearInvalid, applyClearSelection, createItem, applyDeselectAll, applyDeselectGroup, getEntryText, isFreeText, getSelectedItems, getSelectedKeys, getTokens, getGroupSelectionState, isInvalid, isCreated, applyReject, applyRemoveValue, applySelectAllListed, computeSelectAllMatching, applySelectGroup, setValues, getTagText, toggleValue, applyValidate } from './autocomplete-tags-values.js';
 
 export class AutocompleteBaseTagsValues extends AutocompleteBaseState {
   protected tagText(value: unknown): string { return getTagText(getAutocompleteHost(this), value); }
@@ -21,9 +20,6 @@ export class AutocompleteBaseTagsValues extends AutocompleteBaseState {
 
   /** Selects every option currently listed. */
   selectAllListed(): void { applySelectAllListed(getAutocompleteHost(this)); }
-
-  /** The listed, enabled options of one group. */
-  protected groupOptionsOf(key: string): OptionItem<unknown>[] { return getGroupOptionsOf(getAutocompleteHost(this), key); }
 
   /** Selects every listed option of a group and fires `group-selection-change`. */
   selectGroup(key: string): void { applySelectGroup(getAutocompleteHost(this), key); }

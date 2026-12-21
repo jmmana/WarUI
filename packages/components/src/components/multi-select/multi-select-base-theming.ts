@@ -1,6 +1,6 @@
 import type { MultiSelectToken } from './ms-theme.js';
 import { getMultiSelectHost } from './multi-select-host.js';
-import { uiState, tokenManifest, contrastOf, headlessState, applySlots } from './multi-select-theming.js';
+import { uiState, tokenManifest, contrastOf, headlessState } from './multi-select-theming.js';
 import { storeState, adapterNames } from './multi-select-theming.js';
 import { MultiSelectBaseState } from './multi-select-base-state.js';
 
@@ -16,9 +16,6 @@ export class MultiSelectBaseTheming extends MultiSelectBaseState {
 
   /** State and per-part prop bags for a custom UI built on the field (A17-F20). */
   headlessState(): { isOpen: boolean; activeIndex: number; selected: readonly unknown[]; options: { id: string; label: string; selected: boolean; active: boolean; }[]; } { return headlessState(getMultiSelectHost(this)); }
-
-  /** Applies classNames and slotStyles to the rendered parts (A17-F14, F15, F16). */
-  private applySlots(): void { applySlots(getMultiSelectHost(this)); }
 
   private storeState() { return storeState(getMultiSelectHost(this)); }
 

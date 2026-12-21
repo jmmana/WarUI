@@ -1,3 +1,4 @@
+import { closeCover } from './spinner-cover-diagnostics.js';
 import { isDevMode } from '../../base/dev-warn.js';
 import { enumOr } from '../../base/variants.js';
 import { VARIANTS } from './spinner-constants.js';
@@ -7,6 +8,12 @@ import { auditSpinnerCsp } from './spinner-reliability.js';
 import { leaveSyncGroup } from './spinner-shared.js';
 import { parseTheme,resolveScheme } from './spinner-theme.js';
 import type { WarSpinner } from './war-spinner.js';
+import { syncMessageTimer, syncTimer } from './spinner-frames-drawing.js';
+import { labelText, stopTimer, stopMessageTimer } from './spinner-messages-render-state.js';
+import { range } from './spinner-progress-state.js';
+import { syncStallTimer, listenForEscape, syncAnnounce } from './spinner-stall-cancel-focus.js';
+import { clearTimers, syncSchedule, syncSlowHint } from './spinner-timers-escalation.js';
+import { resolvedMode } from './spinner-visibility-requests.js';
 
 /** Executes watchMotion for WarSpinner. */
 export function watchMotion(host: SpinnerHost): void {
@@ -54,15 +61,15 @@ export function handleVisibilityChange(host: SpinnerHost): void {
   if (hidden === host.pageHidden) return;
   host.pageHidden = hidden;
   host.toggleAttribute('data-page-hidden', hidden);
-  host.syncTimer();
-  host.syncMessageTimer();
-  host.syncSlowHint();
-  host.syncStallTimer();
-  host.syncSchedule();
+  syncTimer(host);
+  syncMessageTimer(host);
+  syncSlowHint(host);
+  syncStallTimer(host);
+  syncSchedule(host);
   if (hidden) {
     host.announcer.dispose();
   } else {
-    host.syncAnnounce();
+    syncAnnounce(host);
   }
   host.requestUpdate();
 }
@@ -106,9 +113,9 @@ export function handleLocaleChange(host: SpinnerHost): void {
 }
 
 /** Executes destroy for WarSpinner. */
-export function destroy(host: SpinnerHost): void {
+export function closeValue(host: SpinnerHost): void {
   host.holds.reset();
-  host.unwatchVisibility();
+  unwatchVisibility(host);
   host.unwatchLocale?.();
   host.unwatchLocale = undefined;
   host.unwatchConfig?.();
@@ -117,18 +124,18 @@ export function destroy(host: SpinnerHost): void {
   host.unwatchSpinnerConfig = undefined;
   host.unwatchTheme?.();
   host.unwatchTheme = undefined;
-  host.unwatchMotion();
+  unwatchMotion(host);
   host.announcer.dispose();
-  host.listenForEscape(false);
-  host.stopTimer();
-  host.stopMessageTimer();
+  listenForEscape(host, false);
+  stopTimer(host);
+  stopMessageTimer(host);
   leaveSyncGroup(host, host.activeSyncGroup);
   host.activeSyncGroup = undefined;
   host.syncOffsetMs = 0;
-  host.clearTimers();
+  clearTimers(host);
   host.gate.dispose();
   host.childObserver?.disconnect();
-  host.releaseCover(true);
+  closeCover(host, true);
   host.unregister?.();
   host.unregister = undefined;
   host.registeredName = undefined;
@@ -154,7 +161,7 @@ export function activeTimerCount(host: SpinnerHost): number {
 
 /** Executes getState for WarSpinner. */
 export function getState(host: SpinnerHost): WarSpinnerState {
-  const { min, max } = host.range;
+  const { min, max } = range(host);
   return {
     spinning: host.spinning,
     presented: host.presented,
@@ -162,14 +169,14 @@ export function getState(host: SpinnerHost): WarSpinnerState {
     paused: host.paused,
     pageHidden: host.pageHidden,
     determinate: host.isProgress,
-    mode: host.resolvedMode,
+    mode: resolvedMode(host),
     variant: enumOr(host.variant, VARIANTS, 'primary'),
     kind: host.resolvedKind,
     value: host.resolvedValue,
     min,
     max,
     percent: Math.round(host.fraction * 100),
-    label: host.labelText,
+    label: labelText(host),
     role: host.getAttribute('role'),
     slowHintShown: host.slowHintShown,
     stalled: host.stallFired,

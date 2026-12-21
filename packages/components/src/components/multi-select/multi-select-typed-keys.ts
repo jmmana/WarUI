@@ -1,4 +1,6 @@
 import type { MultiSelectHost } from './multi-select-host.js';
+import { labelOf } from './multi-select-accessibility.js';
+import { setOpen } from './multi-select-open-state.js';
 
 /** Handles the keys that have no bound action: comma, backspace, tab and type-ahead. */
 export function handleTypedKey(
@@ -11,14 +13,14 @@ export function handleTypedKey(
       createOnCommaKey(host, event);
       break;
     case 'Backspace':
-      removeLastOnBackspace(host, event, input);
+      closeLastOnBackspace(host, event, input);
       break;
     case 'Tab': {
-      commitOnTabKey(host);
+      handleCommitOnTabKey(host);
       break;
     }
     default:
-      typeAheadOnKey(host, event);
+      handleTypeAheadOnKey(host, event);
   }
 }
 
@@ -31,18 +33,18 @@ export function createOnCommaKey(host: MultiSelectHost, event: KeyboardEvent) {
 }
 
 /** Removes the last chip when backspace hits an empty input. */
-export function removeLastOnBackspace(host: MultiSelectHost, event: KeyboardEvent, input: HTMLInputElement) {
+export function closeLastOnBackspace(host: MultiSelectHost, event: KeyboardEvent, input: HTMLInputElement) {
   if (input.value === '' && host.model.size > 0) {
     const last = host.model.values[host.model.size - 1];
     if (host.model.deselect(last, 'backspace') && host.backspaceEdit) {
       event.preventDefault();
-      host.setFilter(host.labelOf(last));
+      host.setFilter(labelOf(host, last));
     }
   }
 }
 
 /** Commits the active option or created text when tab leaves. */
-export function commitOnTabKey(host: MultiSelectHost) {
+export function handleCommitOnTabKey(host: MultiSelectHost) {
   const active = host.tracker.active;
   if (host.open && host.tabCommit === 'select' && active) {
     if (!host.model.has(host.optionModel.committedOf(active)))
@@ -53,11 +55,11 @@ export function commitOnTabKey(host: MultiSelectHost) {
     host.query.trim() !== ''
   )
     host.create(host.query);
-  host.setOpen(false);
+  setOpen(host, false);
 }
 
 /** Jumps to the option matching typed characters. */
-export function typeAheadOnKey(host: MultiSelectHost, event: KeyboardEvent) {
+export function handleTypeAheadOnKey(host: MultiSelectHost, event: KeyboardEvent) {
   if (
     !host.filterable &&
     event.key.length === 1 &&
@@ -67,7 +69,7 @@ export function typeAheadOnKey(host: MultiSelectHost, event: KeyboardEvent) {
     event.key !== ' '
   ) {
     host.typeBuffer.ms = host.typeAheadDelay;
-    if (!host.open) host.setOpen(true);
+    if (!host.open) setOpen(host, true);
     host.typeAhead(event.key);
   }
 }

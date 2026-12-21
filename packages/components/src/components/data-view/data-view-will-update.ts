@@ -1,8 +1,10 @@
 import type { PropertyValues } from 'lit';
 import { willUpdateData } from './data-view-will-update-data.js';
-import { willUpdateLayout } from './data-view-will-update-layout.js';
+import { syncWillUpdateLayout } from './data-view-will-update-layout.js';
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataView } from './war-data-view.js';
+import { syncStrip } from './data-view-masonry-strip-index.js';
+import { syncResponsiveObserver } from './data-view-responsive-templates.js';
 
 /** Executes willUpdate for WarDataView. */
 export function willUpdate(host: DataViewHost, changes: PropertyValues<WarDataView>): void {
@@ -54,12 +56,12 @@ export function willUpdate(host: DataViewHost, changes: PropertyValues<WarDataVi
 
 /** Applies will update layout for willUpdate. */
 function applyWillUpdateLayout(host: DataViewHost, changes: PropertyValues<WarDataView>) {
-  willUpdateLayout(host, changes);
+  syncWillUpdateLayout(host, changes);
   if (changes.has('responsiveMode') ||
     changes.has('minItemWidth') ||
     changes.has('maxColumns')) {
     host.lastResponsiveWidth = -1;
-    host.syncResponsiveObserver();
+    syncResponsiveObserver(host);
     host.updateResponsiveColumns();
   }
   if (changes.has('stripItemWidth'))
@@ -85,7 +87,7 @@ function applyWillUpdateLayout(host: DataViewHost, changes: PropertyValues<WarDa
     !host.layoutModes.includes(host.layout))
     host.setLayout(host.layoutModes[0]!);
   if (changes.has('layout') || changes.has('data'))
-    void host.updateComplete.then(() => host.syncStrip());
+    void host.updateComplete.then(() => syncStrip(host));
   if (changes.has('gridColumns'))
     host.style.setProperty(
       '--war-data-view-columns',

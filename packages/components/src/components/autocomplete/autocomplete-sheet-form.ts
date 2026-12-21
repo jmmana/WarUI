@@ -41,7 +41,7 @@ export function computeFilterOptions(host: AutocompleteHost, query: string): rea
         autoCompleteMatchesWordStart(o.label, query, host.locale),
     );
     host.totalMatches = all.length;
-    return host.getCollated(all);
+    return getCollated(host, all);
   }
   if (host.filterPredicate) {
     const fn = host.filterPredicate;
@@ -68,7 +68,7 @@ export function computeFilterOptions(host: AutocompleteHost, query: string): rea
   for (const hit of hits)
     if (labelField >= 0 && hit.field === labelField && hit.ranges.length > 0)
       host.matchRanges.set(hit.option.id, hit.ranges);
-  return host.getCollated(hits.map((h) => h.option));
+  return getCollated(host, hits.map((h) => h.option));
 }
 
 /** Executes getCollated for WarAutocomplete. */

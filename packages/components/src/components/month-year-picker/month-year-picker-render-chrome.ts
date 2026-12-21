@@ -14,6 +14,10 @@ import {
 } from './month-year-picker-model.js';
 import { nothing, html } from 'lit';
 import type { WarMonthYearPickerIconRenderFn } from './month-year-picker-nav.js';
+import { _todayDate } from './month-year-picker-view-api.js';
+import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
+import { _getAllowedModes } from './month-year-picker-mode-storage.js';
+import { _applyModeTransition } from './month-year-picker-view-stepping.js';
 
 /** Executes _headerTitle for WarMonthYearPicker. */
 export function _headerTitle(host: MonthYearPickerHost): string {
@@ -105,7 +109,7 @@ export function _renderSwitcher(
   host: MonthYearPickerHost,
 ): WarMonthYearPickerTemplateResult | typeof nothing {
   if (!host.showModeSwitcher) return nothing;
-  const allowed = host._getAllowedModes();
+  const allowed = _getAllowedModes(host);
   return html`
     <div
       class="myp-switcher"
@@ -122,7 +126,7 @@ export function _renderSwitcher(
             class="myp-mode-btn"
             data-mode=${m}
             aria-pressed=${active ? 'true' : 'false'}
-            @click=${() => host._applyModeTransition(m, 'user')}
+            @click=${() => _applyModeTransition(host, m, 'user')}
           >
             ${text}
           </button>
@@ -146,14 +150,14 @@ export function _renderTodayFooter(
   host: MonthYearPickerHost,
 ): WarMonthYearPickerTemplateResult | typeof nothing {
   if (!host.showTodayButton) return nothing;
-  const today = host._todayDate();
+  const today = _todayDate(host);
   const yr = today.getFullYear();
   const mo = today.getMonth() + 1;
   const candidate =
     host.deepestView === 'year' || host._internalMode === 'year'
       ? createYearValue(yr, host.rangeEndInclusive)
       : createMonthYearValue(yr, mo, host.rangeEndInclusive);
-  const todayDisabled = !candidate || host._isDisabledPeriod(candidate);
+  const todayDisabled = !candidate || _isDisabledPeriod(host, candidate);
   const monthLabel = formatLocaleMonth(yr, mo, host.locale, 'long');
   const btnText =
     host.todayButtonMode === 'select' && host.todayLabel === 'This month'

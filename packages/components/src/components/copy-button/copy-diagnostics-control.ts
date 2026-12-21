@@ -10,12 +10,14 @@ import {
   type WarCopyEventLogEntry,
   type WarCopyUpdatePatch,
 } from './copy-reliability.js';
+import { applyFocusRestore } from './copy-host-events.js';
+import { applyFeedbackClear } from './copy-feedback-state.js';
 
 /** Releases the timers and listeners of the button. */
 export function handleDestroy(host: CopyButtonHost): void {
-  host.restoreFocusIfActive();
-  host.activeClock.clearTimeout(host.announceTimer!);
-  host.activeClock.clearTimeout(host.nameTipTimer!);
+  applyFocusRestore(host);
+  getActiveClock(host).clearTimeout(host.announceTimer!);
+  getActiveClock(host).clearTimeout(host.nameTipTimer!);
   host.announceTimer = undefined;
   host.nameTipTimer = undefined;
   host.stopWatching?.();
@@ -28,7 +30,7 @@ export function handleDestroy(host: CopyButtonHost): void {
     host.stopIntersectionWatch =
       undefined;
   host.resources.disposeAll();
-  host.clearFeedback();
+  applyFeedbackClear(host);
   host.controller?.abort();
   host.controller = undefined;
   host.queuedPatch = undefined;
@@ -110,7 +112,7 @@ export function applyUpdate(
 /** Pauses the timers of the button. */
 export function applyPause(host: CopyButtonHost): void {
   host.paused = true;
-  host.activeClock.clearTimeout(host.feedbackTimer!);
+  getActiveClock(host).clearTimeout(host.feedbackTimer!);
   host.feedbackTimer = undefined;
 }
 /** Resumes the timers of the button. */

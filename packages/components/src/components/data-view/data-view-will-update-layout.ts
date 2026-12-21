@@ -1,9 +1,11 @@
 import type { PropertyValues } from 'lit';
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataView } from './war-data-view.js';
+import { syncPointer } from './data-view-persisted-highlight.js';
+import { syncResponsiveObserver } from './data-view-responsive-templates.js';
 
 /** Reacts to changed layout, density and breakpoint properties before an update. */
-export function willUpdateLayout(host: DataViewHost, changes: PropertyValues<WarDataView>): void {
+export function syncWillUpdateLayout(host: DataViewHost, changes: PropertyValues<WarDataView>): void {
   if (changes.has('pollingInterval') || changes.has('pauseWhenHidden'))
     host.schedulePoll();
   if (changes.has('rowColumns') || changes.has('tableWidth'))
@@ -17,13 +19,13 @@ export function willUpdateLayout(host: DataViewHost, changes: PropertyValues<War
     );
   handleHasOfWillUpdateLayoutEarly(changes, host);
   if (changes.has('pointerAdaptive') || changes.has('coarsePointerSafeguard'))
-    host.syncPointer();
+    syncPointer(host);
   if (changes.has('tableReflow')) {
-    host.syncResponsiveObserver();
+    syncResponsiveObserver(host);
     host.measureTable();
   }
   if (changes.has('breakpoints') || changes.has('breakpointBasis')) {
-    host.syncResponsiveObserver();
+    syncResponsiveObserver(host);
     host.updateBreakpoints();
   }
 }

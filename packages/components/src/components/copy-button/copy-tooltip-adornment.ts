@@ -1,6 +1,8 @@
 import type { CopyButtonHost } from './copy-button-host.js';
 import type * as Adorn from './features/adorn.js';
 import { type WarCopyKeymapEntry, COPY_BUTTON_KEYMAP } from './copy-a11y.js';
+import { hasSlotContent } from './copy-manual-fallback.js';
+import { getActiveClock } from './copy-diagnostics-control.js';
 
 /** Executes syncReveal for WarCopyButton. */
 export function syncReveal(host: CopyButtonHost): void {
@@ -37,21 +39,21 @@ export function handleBasePointerEnter(
   if ((event as PointerEvent).pointerType === 'touch') return;
   if (!host.partsVisible) host.partsVisible = true;
   host.tipHovered = true;
-  host.activeClock.clearTimeout(host.nameTipTimer!);
+  getActiveClock(host).clearTimeout(host.nameTipTimer!);
   const delay = Math.max(0, Number(host.tooltipDelay) || 0);
   if (host.tooltip.trim()) {
-    if (delay === 0) host.setTooltipOpen(true);
+    if (delay === 0) setTooltipOpen(host, true);
     else
-      host.nameTipTimer = host.activeClock.setTimeout(
-        () => host.setTooltipOpen(true),
+      host.nameTipTimer = getActiveClock(host).setTimeout(
+        () => setTooltipOpen(host, true),
         delay,
       );
     return;
   }
-  if (host.iconOnly || host.hasSlotContent('tooltip')) {
+  if (host.iconOnly || hasSlotContent(host, 'tooltip')) {
     if (delay === 0) host.nameTip = true;
     else
-      host.nameTipTimer = host.activeClock.setTimeout(
+      host.nameTipTimer = getActiveClock(host).setTimeout(
         () => (host.nameTip = true),
         delay,
       );
@@ -63,7 +65,7 @@ export function handleBasePointerLeave(
   event: Event,
 ): void {
   host.tipHovered = false;
-  host.activeClock.clearTimeout(host.nameTipTimer!);
+  getActiveClock(host).clearTimeout(host.nameTipTimer!);
   const related = (event as PointerEvent).relatedTarget;
   const pop = host.renderRoot?.querySelector('.pop');
   if (related instanceof Node && pop?.contains(related)) {
@@ -72,13 +74,13 @@ export function handleBasePointerLeave(
   }
   host.nameTip = false;
   if (host.tooltip.trim() && !(host.tipFocused && host.showOnFocus)) {
-    host.setTooltipOpen(false);
+    setTooltipOpen(host, false);
   }
 }
 /** Handles handlePopPointerEnter callback for WarCopyButton. */
 export function handlePopPointerEnter(host: CopyButtonHost): void {
   host.tipPopHovered = true;
-  host.activeClock.clearTimeout(host.nameTipTimer!);
+  getActiveClock(host).clearTimeout(host.nameTipTimer!);
 }
 /** Handles handlePopPointerLeave callback for WarCopyButton. */
 export function handlePopPointerLeave(
@@ -94,7 +96,7 @@ export function handlePopPointerLeave(
     !host.tipHovered &&
     !(host.tipFocused && host.showOnFocus)
   ) {
-    host.setTooltipOpen(false);
+    setTooltipOpen(host, false);
   }
 }
 /** Handles handleBaseFocus callback for WarCopyButton. */
@@ -103,25 +105,25 @@ export function handleBaseFocus(host: CopyButtonHost, event: Event): void {
   if (related instanceof HTMLElement) host.previousFocus = related;
   if (!host.partsVisible) host.partsVisible = true;
   host.tipFocused = true;
-  host.activeClock.clearTimeout(host.nameTipTimer!);
+  getActiveClock(host).clearTimeout(host.nameTipTimer!);
   if (host.tooltip.trim()) {
-    if (host.showOnFocus) host.setTooltipOpen(true);
-  } else if (host.iconOnly || host.hasSlotContent('tooltip')) {
+    if (host.showOnFocus) setTooltipOpen(host, true);
+  } else if (host.iconOnly || hasSlotContent(host, 'tooltip')) {
     host.nameTip = true;
   }
 }
 /** Handles handleBaseBlur callback for WarCopyButton. */
 export function handleBaseBlur(host: CopyButtonHost): void {
   host.tipFocused = false;
-  host.activeClock.clearTimeout(host.nameTipTimer!);
+  getActiveClock(host).clearTimeout(host.nameTipTimer!);
   host.nameTip = false;
   if (!host.tipHovered && !host.tipPopHovered) {
-    host.setTooltipOpen(false);
+    setTooltipOpen(host, false);
   }
 }
 /** Handles hideNameTip callback for WarCopyButton. */
-export function hideNameTip(host: CopyButtonHost): void {
-  host.activeClock.clearTimeout(host.nameTipTimer!);
+export function closeNameTip(host: CopyButtonHost): void {
+  getActiveClock(host).clearTimeout(host.nameTipTimer!);
   host.nameTip = false;
 }
 /** Executes setTooltipOpen for WarCopyButton. */
@@ -131,13 +133,13 @@ export function setTooltipOpen(host: CopyButtonHost, open: boolean): void {
   host.emit('copy-button-tooltip-change', { open });
 }
 /** Executes showTooltip for WarCopyButton. */
-export function showTooltip(host: CopyButtonHost): void {
-  if (host.tooltip.trim()) host.setTooltipOpen(true);
+export function openTooltip(host: CopyButtonHost): void {
+  if (host.tooltip.trim()) setTooltipOpen(host, true);
 }
 /** Executes hideTooltip for WarCopyButton. */
-export function hideTooltip(host: CopyButtonHost): void {
+export function closeTooltip(host: CopyButtonHost): void {
   host.hideNameTip();
-  host.setTooltipOpen(false);
+  setTooltipOpen(host, false);
 }
 /** Computes keymap for WarCopyButton. */
 export function keymap(): readonly WarCopyKeymapEntry[] {

@@ -4,6 +4,9 @@ import type { WarButtonGroup } from './war-button-group.js';
 import { enumOr, WAR_TONES } from '../../base/variants.js';
 import { BUTTON_GROUP_RESIZE_MODES } from './button-group-reliability.js';
 import { GAPS, SIZES, VARIANTS } from './button-group-constants.js';
+import { syncManagedOptions, applyRestorePersisted, syncRangeValidity } from './button-group-options-range.js';
+import { emitWarning } from './button-group-metrics.js';
+import { getFromProps, getDefaultList } from './button-group-mixed-selection.js';
 
 /** Normalizes the defaults, layout and appearance properties after a change. */
 export function syncLayoutProperties(
@@ -18,7 +21,7 @@ export function syncLayoutProperties(
       'observe',
     );
     if (raw && raw !== host.resizeMode) {
-      host.recordWarning(
+      emitWarning(host, 
         `invalid resize-mode "${String(raw)}" fell back to "observe"`,
       );
     }
@@ -53,21 +56,21 @@ function handleHasForSyncLayoutProperties(changed: PropertyValues<WarButtonGroup
     changed.has('totalPages') ||
     changed.has('siblingCount') ||
     !host.defaultsApplied) {
-    host.syncManagedOptions();
+    syncManagedOptions(host);
   }
   if (!host.defaultsApplied) {
     host.defaultsApplied = true;
     const given = host.value !== undefined || host.values !== undefined;
-    host.initial = given ? host.fromProps() : [];
-    host.selected = given ? host.initial : host.defaultList();
-    host.restorePersisted();
+    host.initial = given ? getFromProps(host) : [];
+    host.selected = given ? host.initial : getDefaultList(host);
+    applyRestorePersisted(host);
   } else if (changed.has('value') ||
     changed.has('values') ||
     changed.has('mode')) {
-    host.selected = host.fromProps();
+    host.selected = getFromProps(host);
   } else if (changed.has('persistKey') || changed.has('persistStorage')) {
     host.persistedLoaded = false;
-    host.restorePersisted();
+    applyRestorePersisted(host);
   }
   if (host.pattern === 'pager' && changed.has('page') && host.totalPages > 0) {
     host.selected = [host.page];
@@ -78,6 +81,6 @@ function handleHasForSyncLayoutProperties(changed: PropertyValues<WarButtonGroup
       changed.has('rangeEnd') ||
       changed.has('value') ||
       changed.has('pattern'))) {
-    host.syncRangeValidity();
+    syncRangeValidity(host);
   }
 }

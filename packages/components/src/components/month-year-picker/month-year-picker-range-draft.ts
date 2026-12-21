@@ -5,12 +5,14 @@ import {
   normalizePointForGranularity,
   snapRangeToStep,
 } from './month-year-picker-range.js';
+import { _validateRangeCandidate, _announceRange, _syncRangeInputsFromValue } from './month-year-picker-range-state.js';
+import { applyPeriodRange } from './month-year-picker-range-commit.js';
 
 type RangePoint = WarMonthYearPickerRangePoint;
 type EndpointEdit = { nextStart: RangePoint; nextEnd: RangePoint; swapped: boolean };
 
 /** Snaps, validates and commits a range candidate, emitting rejection or swap events. */
-function commitRangeCandidate(
+function applyRangeCandidate(
   host: MonthYearPickerHost,
   start: RangePoint,
   end: RangePoint,
@@ -22,7 +24,7 @@ function commitRangeCandidate(
     host.stepAnchorMonth,
     host.granularity,
   );
-  const check = host._validateRangeCandidate(candidate);
+  const check = _validateRangeCandidate(host, candidate);
   if (!check.ok) {
     host._emit('war-range-rejected', {
       reason: check.reason ?? 'invalid',
@@ -36,11 +38,11 @@ function commitRangeCandidate(
       end: candidate.end,
     });
   }
-  host._commitRange(candidate, check.disabledInSpan);
+  applyPeriodRange(host, candidate, check.disabledInSpan);
 }
 
 /** Computes the range after moving the start endpoint; null when handled by reject or reset. */
-function editStartEndpoint(
+function applyStartEndpointEdit(
   host: MonthYearPickerHost,
   rawPt: RangePoint,
   curStart: RangePoint,
@@ -59,7 +61,7 @@ function editStartEndpoint(
     return null;
   }
   if (host.reverseSelection !== 'swap') {
-    host._startNewDraftRange(rawPt);
+    applyNewDraftRange(host, rawPt);
     return null;
   }
   return {
@@ -70,7 +72,7 @@ function editStartEndpoint(
 }
 
 /** Computes the range after moving the end endpoint; null when handled by reject or reset. */
-function editEndEndpoint(
+function applyEndEndpointEdit(
   host: MonthYearPickerHost,
   rawPt: RangePoint,
   curStart: RangePoint,
@@ -88,7 +90,7 @@ function editEndEndpoint(
     return null;
   }
   if (host.reverseSelection !== 'swap') {
-    host._startNewDraftRange(rawPt);
+    applyNewDraftRange(host, rawPt);
     return null;
   }
   return {
@@ -104,9 +106,9 @@ function handleEndpointPick(host: MonthYearPickerHost, rawPt: RangePoint): boole
   if (!(cur && cur.start && cur.end)) return false;
   const edit =
     host.activeEndpoint === 'start'
-      ? editStartEndpoint(host, rawPt, cur.start, cur.end)
-      : editEndEndpoint(host, rawPt, cur.start);
-  if (edit) commitRangeCandidate(host, edit.nextStart, edit.nextEnd, edit.swapped);
+      ? applyStartEndpointEdit(host, rawPt, cur.start, cur.end)
+      : applyEndEndpointEdit(host, rawPt, cur.start);
+  if (edit) applyRangeCandidate(host, edit.nextStart, edit.nextEnd, edit.swapped);
   return true;
 }
 
@@ -128,7 +130,7 @@ export function _handleRangeCellPick(
 
   // Standard 2-click flow: idle / committed -> start-picked -> committed
   if (!host._draftRange || host._draftRange.end !== null) {
-    host._startNewDraftRange(rawPt);
+    applyNewDraftRange(host, rawPt);
     return;
   }
 
@@ -147,7 +149,7 @@ export function _handleRangeCellPick(
       return;
     }
     if (host.reverseSelection === 'reset') {
-      host._startNewDraftRange(rawPt);
+      applyNewDraftRange(host, rawPt);
       return;
     }
     // 'swap'
@@ -156,10 +158,10 @@ export function _handleRangeCellPick(
     swapped = true;
   }
 
-  commitRangeCandidate(host, finalStart, finalEnd, swapped);
+  applyRangeCandidate(host, finalStart, finalEnd, swapped);
 }
 /** Executes _startNewDraftRange for WarMonthYearPicker. */
-export function _startNewDraftRange(
+export function applyNewDraftRange(
   host: MonthYearPickerHost,
   rawPt: WarMonthYearPickerRangePoint,
 ): void {
@@ -172,8 +174,8 @@ export function _startNewDraftRange(
   );
   host._draftRange = snapped;
   host._hoverPoint = null;
-  host._syncRangeInputsFromValue();
+  _syncRangeInputsFromValue(host);
   host._emit('war-range-start-change', { start: snapped.start });
   host._emit('war-range-change', { range: snapped });
-  host._announceRange('start', snapped);
+  _announceRange(host, 'start', snapped);
 }

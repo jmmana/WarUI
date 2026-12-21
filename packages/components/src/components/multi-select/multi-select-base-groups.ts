@@ -1,23 +1,19 @@
-import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import type { MultiSelectNode, MultiSelectTriState } from './ms-tree.js';
 import type { MultiSelectTreeRow } from './ms-nested.js';
 import { getMultiSelectHost } from './multi-select-host.js';
-import { groupOfValue, groupState } from './multi-select-groups.js';
-import { groupSummary, isGroupDisabled, selectNode, nodeState, expandNode, columns, jumpGroup, treeRows, treeValue } from './multi-select-groups.js';
-import { toggleGroup, selectGroup, deselectGroup, groupOptions, collapseGroups, expandGroups } from './multi-select-groups.js';
-import { moveAcrossGroups, toggleGroupSelection } from './multi-select-groups.js';
+import { getGroupState } from './multi-select-groups.js';
+import { getGroupSummary, selectNode, nodeState, expandNode, columns, updateJumpGroup, treeRows, treeValue } from './multi-select-groups.js';
+import { toggleGroup, setGroup, applyDeselectGroup, updateCollapseGroups, updateExpandGroups } from './multi-select-groups.js';
+import { toggleGroupSelection } from './multi-select-groups.js';
 import { MultiSelectBaseForm } from './multi-select-base-form.js';
 
 export class MultiSelectBaseGroups extends MultiSelectBaseForm {
-  private groupOfValue(value: unknown): string | null | undefined { return groupOfValue(getMultiSelectHost(this), value); }
 
   /** Tri-state of a group against the current selection (F05). */
-  groupState(key: string): MultiSelectTriState { return groupState(getMultiSelectHost(this), key); }
+  groupState(key: string): MultiSelectTriState { return getGroupState(getMultiSelectHost(this), key); }
 
   /** One summary per fully selected group, remaining values stay single (F15). */
-  groupSummary(): { summaries: readonly { group: string; count: number }[]; singles: readonly unknown[]; } { return groupSummary(getMultiSelectHost(this)); }
-
-  private isGroupDisabled(key: string | null | undefined): boolean { return isGroupDisabled(getMultiSelectHost(this), key); }
+  groupSummary(): { summaries: readonly { group: string; count: number }[]; singles: readonly unknown[]; } { return getGroupSummary(getMultiSelectHost(this)); }
 
   /** Selects a tree node (cascading when `cascade`), F17/F18. */
   selectNode(id: unknown): boolean { return selectNode(getMultiSelectHost(this), id); }
@@ -31,7 +27,7 @@ export class MultiSelectBaseGroups extends MultiSelectBaseForm {
   columns(path: readonly unknown[] = []): MultiSelectNode[][] { return columns(getMultiSelectHost(this), path); }
 
   /** Moves the active option to the first enabled option of the next or previous group (F22). */
-  jumpGroup(direction: 1 | -1): boolean { return jumpGroup(getMultiSelectHost(this), direction); }
+  jumpGroup(direction: 1 | -1): boolean { return updateJumpGroup(getMultiSelectHost(this), direction); }
 
   /** Tree rows with depth and indent, cut at maxDepth (F16). */
   treeRows(): readonly MultiSelectTreeRow[] { return treeRows(getMultiSelectHost(this)); }
@@ -43,20 +39,15 @@ export class MultiSelectBaseGroups extends MultiSelectBaseForm {
   toggleGroup(key: string): void { toggleGroup(getMultiSelectHost(this), key); }
 
   /** Selects every enabled option of a group. */
-  selectGroup(key: string): boolean { return selectGroup(getMultiSelectHost(this), key); }
+  selectGroup(key: string): boolean { return setGroup(getMultiSelectHost(this), key); }
 
   /** Deselects every option of a group. */
-  deselectGroup(key: string): boolean { return deselectGroup(getMultiSelectHost(this), key); }
-
-  private groupOptions(key: string): OptionItem<unknown>[] { return groupOptions(getMultiSelectHost(this), key); }
+  deselectGroup(key: string): boolean { return applyDeselectGroup(getMultiSelectHost(this), key); }
 
   /** Folds every group. */
-  collapseGroups(): void { collapseGroups(getMultiSelectHost(this)); }
+  collapseGroups(): void { updateCollapseGroups(getMultiSelectHost(this)); }
 
-  expandGroups(): void { expandGroups(getMultiSelectHost(this)); }
-
-  /** Moves between group headers and their options; true when it handled the key (A12-F20). */
-  private moveAcrossGroups(direction: 1 | -1): boolean { return moveAcrossGroups(getMultiSelectHost(this), direction); }
+  expandGroups(): void { updateExpandGroups(getMultiSelectHost(this)); }
 
   /** Toggles every enabled option of the group; mixed counts as not all selected (A12-F20). */
   toggleGroupSelection(key: string): boolean { return toggleGroupSelection(getMultiSelectHost(this), key); }

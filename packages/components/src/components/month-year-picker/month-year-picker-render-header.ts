@@ -5,6 +5,11 @@ import { mypFormatNavMessage, mypFormatYearMonth, mypResolveYearSelectOptions, t
 import { resolveHeaderNav } from './month-year-picker-header-nav.js';
 import type { MonthYearPickerHost } from './month-year-picker-host.js';
 import type { WarMonthYearPickerRangePoint } from './month-year-picker-range-points.js';
+import { _todayDate } from './month-year-picker-view-api.js';
+import { _resolvedDir, _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
+import { _computePageStart } from './month-year-picker-mode-storage.js';
+import { _handleDrillUp } from './month-year-picker-cell-focus.js';
+import { _headerTitle } from './month-year-picker-render-chrome.js';
 
 type HeaderTemplate = WarMonthYearPickerTemplateResult;
 type NavHandlers = { onPrev: () => void; onNext: () => void; onFastPrev: () => void; onFastNext: () => void };
@@ -49,7 +54,7 @@ function renderCustomHeader(
       next: handlers.onNext,
       fastPrev: handlers.onFastPrev,
       fastNext: handlers.onFastNext,
-      zoomOut: () => host._handleDrillUp(),
+      zoomOut: () => _handleDrillUp(host),
       today: () => {
         host.goToToday();
       },
@@ -106,7 +111,7 @@ function renderHeaderCenter(
         class="myp-header-btn"
         data-action="drill-up"
         aria-label=${`Switch to broader view from ${title}`}
-        @click=${() => host._handleDrillUp()}
+        @click=${() => _handleDrillUp(host)}
       >
         ${title}
       </button>
@@ -156,7 +161,7 @@ function resolveHeaderTitle(host: MonthYearPickerHost, panelCount: number): stri
         host.locale,
         host.numberingSystem,
       )
-    : host._headerTitle();
+    : _headerTitle(host);
 }
 
 /** Executes _renderHeader for WarMonthYearPicker. */
@@ -166,7 +171,7 @@ export function _renderHeader(host: MonthYearPickerHost): WarMonthYearPickerTemp
   }
 
   const panelCount = Math.max(1, Math.min(4, Math.floor(host.panels || 1)));
-  const isRtl = host._resolvedDir() === 'rtl';
+  const isRtl = _resolvedDir(host) === 'rtl';
   const handlers = makeNavHandlers(host);
 
   const { stepYears, fastYears, prevTargetYear, nextTargetYear, prevDisabled, nextDisabled } = resolveHeaderNav(host, panelCount);
@@ -209,7 +214,7 @@ function computeValuesForRenderCenter(host: MonthYearPickerHost, minPoint: WarMo
   return mypResolveYearSelectOptions(
     host.yearSelectRange,
     host.yearSelectOrder,
-    host._todayDate().getFullYear(),
+    _todayDate(host).getFullYear(),
     minPoint ? minPoint.year : null,
     maxPoint ? maxPoint.year : null
   );
@@ -244,9 +249,9 @@ function emitWarNavigateOfRenderHeaderMain(host: MonthYearPickerHost) {
     if (!host._emit('war-navigate', navDetail, true)) return;
     if (host.viewDate === undefined || host.viewDate === null) {
       host.viewYear = yr;
-      host._pageStartYear = host._computePageStart(yr, host.yearsPerPage);
+      host._pageStartYear = _computePageStart(host, yr, host.yearsPerPage);
     }
-    host._scheduleNavAnnouncement(`Showing ${yr}`);
+    _scheduleNavAnnouncement(host, `Showing ${yr}`);
     void host.updateComplete.then(() => {
       if (!host._destroyed) host._emit('war-navigated', navDetail);
     });

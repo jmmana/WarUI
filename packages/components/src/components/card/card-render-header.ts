@@ -4,6 +4,7 @@ import type { CardHost } from './card-host.js';
 import type { CardStateScope } from './card-render-state.js';
 import type { CardMediaScope } from './card-render-media.js';
 import type { CardTextScope } from './card-render-text.js';
+import { toggleFavourite } from './card-selection-announce.js';
 
 /** Header region of the card. */
 export function createCardHeaderScope(host: CardHost, scope: CardStateScope & CardMediaScope & CardTextScope) {
@@ -37,7 +38,7 @@ function applyRegion(host: CardHost, dividers: Set<string>, hasLeading: boolean,
         )}
                   ?data-on=${host.favourited}
                   ?disabled=${host.disabled}
-                  @click=${() => host.toggleFavourite()}
+                  @click=${() => toggleFavourite(host)}
                 >
                   <span aria-hidden="true"
                     >${host.favourited ? '★' : '☆'}</span

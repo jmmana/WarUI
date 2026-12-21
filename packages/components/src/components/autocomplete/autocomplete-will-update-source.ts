@@ -1,6 +1,7 @@
 import type { PropertyValues } from 'lit';
 import type { AutocompleteHost } from './autocomplete-host.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
+import { applyTeardownSource } from './autocomplete-cache-source-scopes.js';
 
 /** Sets up or tears down the data source when a source-related prop changed. */
 export function syncDataSource(
@@ -36,7 +37,7 @@ export function syncDataSource(
     changed.has('staleWhileRevalidate')
   ) {
     if (host.getEffectiveDataSource()) host.applySetupSource();
-    else host.applyTeardownSource();
+    else applyTeardownSource(host);
   }
 }
 

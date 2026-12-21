@@ -2,13 +2,15 @@ import type { ErCardinality,ErColumn } from '@warlockcode/warui-core/diagram/er'
 import { applyErRelationship,createErTableNode,erColumnsOf as erColumnsOfNode,refreshErTableNode,validateErRelationship } from '@warlockcode/warui-core/diagram/er';
 import type { DiagramConnector,DiagramJsonValue,DiagramPoint } from '@warlockcode/warui-core/diagram/model';
 import type { DiagramHost } from './diagram-host.js';
+import { applyConnectEffect } from './diagram-connect-effects.js';
+import { snapshotWithLayers, restore } from './diagram-keyboard-zoom.js';
 
 /** Executes undo for WarDiagram. */
-export function undo(host: DiagramHost): boolean {
+export function applyUndo(host: DiagramHost): boolean {
   const previous = host.history.pop();
   if (!previous) return false;
-  host.future.push(host.snapshotWithLayers());
-  host.restore(previous);
+  host.future.push(snapshotWithLayers(host));
+  restore(host, previous);
   host.emit('history-change', {
     canUndo: host.canUndo,
     canRedo: host.canRedo,
@@ -17,11 +19,11 @@ export function undo(host: DiagramHost): boolean {
 }
 
 /** Executes redo for WarDiagram. */
-export function redo(host: DiagramHost): boolean {
+export function applyRedo(host: DiagramHost): boolean {
   const next = host.future.pop();
   if (!next) return false;
-  host.history.push(host.snapshotWithLayers());
-  host.restore(next);
+  host.history.push(snapshotWithLayers(host));
+  restore(host, next);
   host.emit('history-change', {
     canUndo: host.canUndo,
     canRedo: host.canRedo,
@@ -33,8 +35,8 @@ export function redo(host: DiagramHost): boolean {
 export function updateRelationship(host: DiagramHost, id: string, patch: { sourceCard?: ErCardinality; targetCard?: ErCardinality; label?: string; identifying?: boolean; },): boolean {
   const connector = host.model.connectors.find((c) => c.id === id);
   if (!connector) return false;
-  host.record();
-  host.replaceConnector(applyErRelationship(connector, patch));
+  host.setSnapshot();
+  replaceConnector(host, applyErRelationship(connector, patch));
   host.emit('relationship-change', {
     id,
     connector: host.model.connectors.find((c) => c.id === id),
@@ -53,9 +55,9 @@ export function replaceConnector(host: DiagramHost, next: DiagramConnector): voi
 }
 
 /** Executes removeRelationship for WarDiagram. */
-export function removeRelationship(host: DiagramHost, id: string): boolean {
+export function closeRelationship(host: DiagramHost, id: string): boolean {
   if (!host.model.connectors.some((c) => c.id === id)) return false;
-  host.record();
+  host.setSnapshot();
   host.model.removeConnector(id);
   host.selectedConnectorIds = host.selectedConnectorIds.filter(
     (c) => c !== id,
@@ -67,7 +69,7 @@ export function removeRelationship(host: DiagramHost, id: string): boolean {
 }
 
 /** Executes reconnect for WarDiagram. */
-export function reconnect(host: DiagramHost, from: { nodeId: string; portId: string; reconnect?: { id: string; end: 'source' | 'target' }; }, hit: { nodeId: string; portId: string },): void {
+export function updateReconnect(host: DiagramHost, from: { nodeId: string; portId: string; reconnect?: { id: string; end: 'source' | 'target' }; }, hit: { nodeId: string; portId: string },): void {
   if (!from.reconnect) return;
   const connector = host.model.connectors.find(
     (c) => c.id === from.reconnect?.id,
@@ -89,9 +91,9 @@ export function reconnect(host: DiagramHost, from: { nodeId: string; portId: str
     host.emit('relationship-rejected', { reason: error, source, target });
     return;
   }
-  host.record();
-  host.replaceConnector({ ...connector, source, target });
-  host.playConnectEffect({ ...connector, source, target });
+  host.setSnapshot();
+  replaceConnector(host, { ...connector, source, target });
+  applyConnectEffect(host, { ...connector, source, target });
   host.emit('relationship-change', {
     id: connector.id,
     connector: host.model.connectors.find((c) => c.id === connector.id),
@@ -99,7 +101,7 @@ export function reconnect(host: DiagramHost, from: { nodeId: string; portId: str
 }
 
 /** Executes addTable for WarDiagram. */
-export function addTable(host: DiagramHost, position?: DiagramPoint, name?: string): string {
+export function createTable(host: DiagramHost, position?: DiagramPoint, name?: string): string {
   let id: string;
   do id = `table_${(host.tableCounter += 1)}`;
   while (host.model.getNode(id));
@@ -107,7 +109,7 @@ export function addTable(host: DiagramHost, position?: DiagramPoint, name?: stri
     x: (host.viewport.width / 2 - host.viewport.x) / host.viewport.zoom - 100,
     y: (host.viewport.height / 3 - host.viewport.y) / host.viewport.zoom,
   };
-  host.record();
+  host.setSnapshot();
   host.model.addNode(
     createErTableNode({
       id,
@@ -165,15 +167,15 @@ export function editTable(host: DiagramHost, nodeId: string, edit: ( columns: Er
 }
 
 /** Executes addColumn for WarDiagram. */
-export function addColumn(host: DiagramHost, nodeId: string, column?: Partial<ErColumn>): string | undefined {
+export function createColumn(host: DiagramHost, nodeId: string, column?: Partial<ErColumn>): string | undefined {
   const node = host.model.getNode(nodeId);
   if (!node) return undefined;
   const existing = erColumnsOfNode(node);
   let n = existing.length + 1;
   while (existing.some((c) => c.id === `column_${n}`)) n += 1;
   const id = column?.id ?? `column_${n}`;
-  host.record();
-  host.editTable(nodeId, (cols, name) => ({
+  host.setSnapshot();
+  editTable(host, nodeId, (cols, name) => ({
     name,
     columns: [...cols, { id, name: id, type: 'VARCHAR(255)', ...column }],
   }));
@@ -181,9 +183,9 @@ export function addColumn(host: DiagramHost, nodeId: string, column?: Partial<Er
 }
 
 /** Executes removeColumn for WarDiagram. */
-export function removeColumn(host: DiagramHost, nodeId: string, columnId: string): void {
-  host.record();
-  host.editTable(nodeId, (cols, name) => ({
+export function closeColumn(host: DiagramHost, nodeId: string, columnId: string): void {
+  host.setSnapshot();
+  editTable(host, nodeId, (cols, name) => ({
     name,
     columns: cols.filter((c) => c.id !== columnId),
   }));

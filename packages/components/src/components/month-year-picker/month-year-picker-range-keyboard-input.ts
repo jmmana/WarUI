@@ -9,6 +9,9 @@ import {
   parseRangePointInput,
   type WarMonthYearPickerRangeValue,
 } from './month-year-picker-range.js';
+import { _validateRangeCandidate, _syncRangeInputsFromValue } from './month-year-picker-range-state.js';
+import { applyPeriodRange } from './month-year-picker-range-commit.js';
+import { applyNewDraftRange } from './month-year-picker-range-draft.js';
 
 /** Executes _handlePanelNav for WarMonthYearPicker. */
 export function _handlePanelNav(
@@ -116,7 +119,7 @@ export function _handleRangeGridKeyDown(
       // Restore previous committed value
       host._draftRange = null;
       host._hoverPoint = null;
-      host._syncRangeInputsFromValue();
+      _syncRangeInputsFromValue(host);
       host._emit('war-hover-range-change', { range: null });
     } else {
       host.hide('escape');
@@ -165,7 +168,7 @@ function computeIdxForHandleRangeGridKeyDown(event: KeyboardEvent, current: WarM
 
   if (event.shiftKey) {
     if (!host._draftRange) {
-      host._startNewDraftRange(current);
+      applyNewDraftRange(host, current);
     }
     const preview = host._computePreviewRange(
       host._draftRange!.start!,
@@ -211,13 +214,13 @@ export function _handleRangeInputCommit(
       host.commitOpenRange('start');
       return;
     }
-    host._setRangeInputError(field, raw, 'Required');
+    _setRangeInputError(host, field, raw, 'Required');
     return;
   }
 
   const parsed = parseRangePointInput(raw, host.granularity, field === 'end');
   if (!parsed) {
-    host._setRangeInputError(field, raw, 'Invalid format');
+    _setRangeInputError(host, field, raw, 'Invalid format');
     return;
   }
 
@@ -227,19 +230,19 @@ export function _handleRangeInputCommit(
       : { start: cur.start, end: parsed };
 
   if (candidate.start && candidate.end) {
-    const check = host._validateRangeCandidate(candidate);
+    const check = _validateRangeCandidate(host, candidate);
     if (!check.ok) {
-      host._setRangeInputError(field, raw, check.reason ?? 'Invalid range');
+      _setRangeInputError(host, field, raw, check.reason ?? 'Invalid range');
       return;
     }
-    host._commitRange(candidate, check.disabledInSpan);
+    applyPeriodRange(host, candidate, check.disabledInSpan);
   } else if (candidate.start && !candidate.end && host.allowOpenEnd) {
-    host._commitRange(candidate);
+    applyPeriodRange(host, candidate);
   } else if (!candidate.start && candidate.end && host.allowOpenStart) {
-    host._commitRange(candidate);
+    applyPeriodRange(host, candidate);
   } else {
     host._draftRange = candidate;
-    host._syncRangeInputsFromValue();
+    _syncRangeInputsFromValue(host);
   }
 }
 /** Computes raw for _handleRangeInputCommit. */

@@ -1,7 +1,7 @@
 import type { DiagramLayoutOptions } from '@warlockcode/warui-core/diagram/layout';
 import { DiagramBaseLayers } from './diagram-base-layers.js';
 import { getDiagramHost } from './diagram-host.js';
-import { applyLayoutPositions,autoLayout,exportJson,getLayoutPositions,importJson,layoutSelection,runLayout,saveToJSON,tweenNodes } from './diagram-layout-engine.js';
+import { applyLayoutPositions, applyAutoLayout, exportJson, getLayoutPositions, loadImportJson, layoutSelection, handleRunLayout, saveToJSON } from './diagram-layout-engine.js';
 
 export class DiagramBaseLayoutEngine extends DiagramBaseLayers {
   /**
@@ -10,10 +10,7 @@ export class DiagramBaseLayoutEngine extends DiagramBaseLayers {
    * (the focused or selected node stays at the same screen position) or centerFocused.
    * Fires `war-layout-end`.
    */
-  runLayout(overrides: DiagramLayoutOptions = {}): void { runLayout(getDiagramHost(this), overrides); }
-
-  /** Moves the nodes to `target` over `duration` ms; each frame replaces the previous tween. */
-  private tweenNodes(target: Map<string, { x: number; y: number }>, duration: number): void { tweenNodes(getDiagramHost(this), target, duration); }
+  runLayout(overrides: DiagramLayoutOptions = {}): void { handleRunLayout(getDiagramHost(this), overrides); }
 
   /** Lays out only the selected nodes, anchored where they were (A06-F18). */
   layoutSelection(overrides: DiagramLayoutOptions = {}): void { layoutSelection(getDiagramHost(this), overrides); }
@@ -25,12 +22,12 @@ export class DiagramBaseLayoutEngine extends DiagramBaseLayers {
   applyLayoutPositions(positions: Record<string, { x: number; y: number }>): number { return applyLayoutPositions(getDiagramHost(this), positions); }
 
   /** Arranges the tables in left-to-right layers following the relationships. */
-  autoLayout(): void { autoLayout(getDiagramHost(this)); }
+  autoLayout(): void { applyAutoLayout(getDiagramHost(this)); }
 
   exportJson(): string { return exportJson(getDiagramHost(this)); }
 
   /** Replaces the diagram with a JSON document made by exportJson(); throws on invalid input. */
-  importJson(text: string): void { importJson(getDiagramHost(this), text); }
+  importJson(text: string): void { loadImportJson(getDiagramHost(this), text); }
 
   /**
    * JSON text of the diagram. Fires `war-serialize` with the text.

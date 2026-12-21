@@ -7,6 +7,8 @@ import { nameOf, touchTarget } from './card-a11y.js';
 import { APPEARANCES, VARIANTS, blurOf, levelOf, radiusOf, toneOf } from './card-surface.js';
 import { MEDIA_POSITIONS, OVERLAY_POSITIONS, META_POSITIONS } from './card-constants.js';
 import type { CardHost } from './card-host.js';
+import { getResponsive } from './card-resize-print-hover.js';
+import { hasContext as runHasContext } from './card-announce-format-menu.js';
 
 /** Flags, accessibility, colors and layout choices of the card. */
 export function createCardStateScope(host: CardHost) {
@@ -95,7 +97,7 @@ function computeSelection(host: CardHost, hasActions: boolean, has: (name: CardS
           : host.interactive
             ? 'button'
             : undefined;
-  const hasContext = host.hasContext();
+  const hasContext = runHasContext(host);
   const authoredRole = host.autoAttrs.has('role')
     ? null
     : host.getAttribute('role');
@@ -188,7 +190,7 @@ function computeLoading(host: CardHost, has: (name: CardSlotName) => boolean) {
   const hasFooterContent = has('footer') || host.footer.trim() !== '' || !!metaInFooter;
   const declared = host.actions.list().length > 0;
   const hasActions = has('actions') || declared;
-  const responsive = host.responsive();
+  const responsive = getResponsive(host);
   const mediaUrl = safeMediaUrl(host.mediaSrc);
   const generated = !has('media') && mediaUrl !== undefined;
   const hasMedia = has('media') || generated;

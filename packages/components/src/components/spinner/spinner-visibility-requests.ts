@@ -5,6 +5,7 @@ import type { WarSpinnerHandle,WarSpinnerPlacement } from './spinner-overlay.js'
 import { ANCHOR_PLACEMENTS } from './spinner-overlay.js';
 import { normalizeSpinnerMode } from './spinner-reliability.js';
 import type { LayerMode,WarSpinnerOutcome,WarSpinnerSettled } from './spinner-types.js';
+import { clearTimer } from './spinner-timers-escalation.js';
 
 /** Computes running for WarSpinner. */
 export function running(host: SpinnerHost): boolean {
@@ -30,11 +31,11 @@ export function resolvedMode(host: SpinnerHost): 'inline' | 'overlay' | 'fullscr
 }
 
 /** Computes layerMode for WarSpinner. */
-export function layerMode(host: SpinnerHost): LayerMode | undefined {
+export function getLayerMode(host: SpinnerHost): LayerMode | undefined {
   const explicit = normalizeSpinnerMode(host.mode);
   if (host.fullscreen || explicit === 'fullscreen') return 'fullscreen';
   if (host.buttonMode) return undefined;
-  if (host.hasWrappedContent()) return 'wrap';
+  if (hasWrappedContent(host)) return 'wrap';
   return host.overlay || explicit === 'overlay' ? 'overlay' : undefined;
 }
 
@@ -55,10 +56,10 @@ export function visible(host: SpinnerHost): boolean {
 }
 
 /** Computes requested for WarSpinner. */
-export function requested(host: SpinnerHost): boolean {
+export function getRequested(host: SpinnerHost): boolean {
   if (host.hasAnchor && !host.anchorAvailable) return false;
   if (host.holds.count > 0) return true;
-  if (host.overlay || host.fullscreen || host.hasWrappedContent() || host.buttonMode)
+  if (host.overlay || host.fullscreen || hasWrappedContent(host) || host.buttonMode)
     return host.loading;
   if (normalizeSpinnerMode(host.mode) !== 'inline')
     return host.loading || (host.active !== false && host.spinning);
@@ -81,8 +82,8 @@ export function release(host: SpinnerHost, handle?: WarSpinnerHandle): boolean {
 }
 
 /** Executes show for WarSpinner. */
-export function show(host: SpinnerHost, reason = 'api'): Promise<void> {
-  if (host.overlay || host.fullscreen || host.hasWrappedContent() || host.buttonMode) {
+export function openValue(host: SpinnerHost, reason = 'api'): Promise<void> {
+  if (host.overlay || host.fullscreen || hasWrappedContent(host) || host.buttonMode) {
     host.loading = true;
     if (!host.presented) host.nextReason = reason;
   } else if (normalizeSpinnerMode(host.mode) !== 'inline') {
@@ -97,9 +98,9 @@ export function show(host: SpinnerHost, reason = 'api'): Promise<void> {
 }
 
 /** Executes hide for WarSpinner. */
-export function hide(host: SpinnerHost, reason = 'api'): Promise<void> {
-  host.clearOutcomeState();
-  if (host.overlay || host.fullscreen || host.hasWrappedContent() || host.buttonMode) {
+export function closeValue(host: SpinnerHost, reason = 'api'): Promise<void> {
+  closeOutcomeState(host);
+  if (host.overlay || host.fullscreen || hasWrappedContent(host) || host.buttonMode) {
     host.loading = false;
     if (host.presented) host.nextReason = reason;
   } else if (normalizeSpinnerMode(host.mode) !== 'inline') {
@@ -134,10 +135,10 @@ export function pending(host: SpinnerHost): number {
 }
 
 /** Executes trackPromise for WarSpinner. */
-export function trackPromise<T>(host: SpinnerHost, promise: PromiseLike<T>): Promise<T> {
+export function syncPromise<T>(host: SpinnerHost, promise: PromiseLike<T>): Promise<T> {
   host.pendingPromises += 1;
-  host.clearOutcomeState();
-  if (host.layerMode !== undefined || host.buttonMode) {
+  closeOutcomeState(host);
+  if (getLayerMode(host) !== undefined || host.buttonMode) {
     if (!host.loading) {
       host.nextReason = 'track';
       host.loading = true;
@@ -148,8 +149,8 @@ export function trackPromise<T>(host: SpinnerHost, promise: PromiseLike<T>): Pro
   }
   const wrapped = Promise.resolve(promise);
   wrapped.then(
-    (value) => host.finishTracked({ status: 'fulfilled', value }),
-    (reason: unknown) => host.finishTracked({ status: 'rejected', reason }),
+    (value) => finishTracked(host, { status: 'fulfilled', value }),
+    (reason: unknown) => finishTracked(host, { status: 'rejected', reason }),
   );
   return wrapped;
 }
@@ -190,8 +191,8 @@ export function dismissOutcome(host: SpinnerHost): Promise<void> {
 }
 
 /** Executes clearOutcomeState for WarSpinner. */
-export function clearOutcomeState(host: SpinnerHost): void {
-  host.clearTimer('outcome');
+export function closeOutcomeState(host: SpinnerHost): void {
+  clearTimer(host, 'outcome');
   if (host.outcome) host.outcome = undefined;
   if (host.outcomeMessage !== undefined) host.outcomeMessage = undefined;
 }

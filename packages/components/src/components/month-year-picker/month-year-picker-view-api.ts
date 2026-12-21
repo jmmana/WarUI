@@ -6,6 +6,8 @@ import {
   broaderView,
   deeperView,
 } from './month-year-picker-views.js';
+import { _computePageStart } from './month-year-picker-mode-storage.js';
+import { _headerTitle } from './month-year-picker-render-chrome.js';
 
 /** Executes _todayDate for WarMonthYearPicker. */
 export function _todayDate(host: MonthYearPickerHost): Date {
@@ -28,12 +30,12 @@ export function _isReducedMotion(host: MonthYearPickerHost): boolean {
   return false;
 }
 /** Executes _announceView for WarMonthYearPicker. */
-export function _announceView(
+export function applyViewAnnouncement(
   host: MonthYearPickerHost,
   view: WarMonthYearPickerView,
 ): void {
   if (!host.announce) return;
-  const label = host._headerTitle();
+  const label = _headerTitle(host);
   const loc = host.locale || 'en-US';
   const text = host.announcementFormat
     ? host.announcementFormat({ view, label, locale: loc })
@@ -73,7 +75,7 @@ function cancelTransition(
 /** Aligns the page, decade or century start with the view year for the new view. */
 function syncPageStart(host: MonthYearPickerHost, view: WarMonthYearPickerView): void {
   if (view === 'year') {
-    host._pageStartYear = host._computePageStart(
+    host._pageStartYear = _computePageStart(host, 
       host.viewYear,
       host.yearsPerPage,
     );
@@ -142,11 +144,11 @@ function handleInterrupt(
 }
 
 /** Tells whether a view change should animate. */
-function shouldAnimateTransition(host: MonthYearPickerHost): boolean {
+function canAnimateTransition(host: MonthYearPickerHost): boolean {
   return (
     host.transition !== 'none' &&
     host.transitionDuration > 0 &&
-    !host._isReducedMotion()
+    !_isReducedMotion(host)
   );
 }
 
@@ -191,9 +193,9 @@ export function setView(
   host._internalView = clamped;
   syncPageStart(host, clamped);
 
-  host._announceView(clamped);
+  applyViewAnnouncement(host, clamped);
 
-  if (!shouldAnimateTransition(host)) return Promise.resolve(true);
+  if (!canAnimateTransition(host)) return Promise.resolve(true);
 
   return startViewTransition(host, previousView, clamped);
 }

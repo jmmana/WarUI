@@ -6,9 +6,11 @@ import type { WarSpinnerDiagnosticsEventDetail } from './spinner-reliability.js'
 import { isSpinnerDevEnvironment,validateSpinnerConfig } from './spinner-reliability.js';
 import type { LayerMode } from './spinner-types.js';
 import type { WarSpinner } from './war-spinner.js';
+import { setPositioned, syncRect } from './spinner-button-anchor.js';
+import { resolvedMode, getLayerMode } from './spinner-visibility-requests.js';
 
 /** Executes warnUsage for WarSpinner. */
-export function warnUsage(host: SpinnerHost): void {
+export function emitUsage(host: SpinnerHost): void {
   if (!isSpinnerDevEnvironment()) return;
   const devOn = (host.constructor as unknown as typeof WarSpinner).development || isDevMode();
   const diagOn = (host.constructor as unknown as typeof WarSpinner).diagnosticsEnabled;
@@ -28,7 +30,7 @@ export function warnUsage(host: SpinnerHost): void {
   };
   const findings = validateSpinnerConfig({
     type: host.type,
-    mode: host.resolvedMode,
+    mode: resolvedMode(host),
     size: host.size,
     value: host.value,
     hasValueAttr: host.hasAttribute('value'),
@@ -54,7 +56,7 @@ export function warnUsage(host: SpinnerHost): void {
     host.stageInfo !== undefined;
   if (!host.decorative && host.roleMode !== 'none' && !host.wrapped && !hasExplicitLabel)
     record('missing-label', 'standalone spinner has no explicit label; set `label`, `aria-label`, `aria-labelledby`, or `decorative`.');
-  host.warnLowContrast(record);
+  warnLowContrast(host, record);
 }
 
 /** Executes warnLowContrast for WarSpinner. */
@@ -108,10 +110,10 @@ export function resolveContainer(host: SpinnerHost, mode: LayerMode): Element | 
 }
 
 /** Computes usesRect for WarSpinner. */
-export function usesRect(host: SpinnerHost): boolean {
-  const mode = host.layerMode;
+export function hasRect(host: SpinnerHost): boolean {
+  const mode = getLayerMode(host);
   if (mode !== 'overlay') return false;
-  const container = host.resolveContainer(mode);
+  const container = resolveContainer(host, mode);
   return container !== undefined && container !== host.parentElement;
 }
 
@@ -127,14 +129,14 @@ export function coveredElements(host: SpinnerHost, mode: LayerMode, container: E
 
 /** Executes syncCover for WarSpinner. */
 export function syncCover(host: SpinnerHost): void {
-  const mode = host.layerMode;
+  const mode = getLayerMode(host);
   if (!host.presented || mode === undefined || !host.isConnected) {
-    host.releaseCover();
+    closeCover(host);
     return;
   }
-  const container = host.resolveContainer(mode);
+  const container = resolveContainer(host, mode);
   const block = host.blockInteraction !== false;
-  const covered = host.coveredElements(mode, container);
+  const covered = coveredElements(host, mode, container);
   const previous = host.coverState;
   if (
     previous &&
@@ -146,9 +148,9 @@ export function syncCover(host: SpinnerHost): void {
   )
     return;
   host.coverState = { mode, container, covered, block };
-  host.setBusy(mode === 'wrap' ? undefined : container);
+  setBusy(host, mode === 'wrap' ? undefined : container);
   const inFlow = mode === 'overlay' && container === host.parentElement;
-  host.setPositioned(
+  setPositioned(host, 
     inFlow && host.autoPositionParent !== false
       ? (container as HTMLElement)
       : undefined,
@@ -161,7 +163,7 @@ export function syncCover(host: SpinnerHost): void {
         : 0;
     layer.toggleAttribute('data-compact-overlay', height > 0 && height < 120);
   }
-  host.trackRect(
+  syncRect(host, 
     mode === 'overlay' && container && container !== host.parentElement
       ? container
       : undefined,
@@ -170,17 +172,17 @@ export function syncCover(host: SpinnerHost): void {
   else host.inertScope.release();
 }
 
-/** Executes releaseCover for WarSpinner. */
-export function releaseCover(host: SpinnerHost, restoreFocus = true): void {
+/** Releases the cover and optionally restores focus for WarSpinner. */
+export function closeCover(host: SpinnerHost, restoreFocus = true): void {
   host.renderRoot
     .querySelector('.layer')
     ?.removeAttribute('data-compact-overlay');
   if (!host.coverState && !host.inertScope.active) return;
   host.coverState = undefined;
   host.inertScope.release(restoreFocus);
-  host.setBusy(undefined);
-  host.setPositioned(undefined);
-  host.trackRect(undefined);
+  setBusy(host, undefined);
+  setPositioned(host, undefined);
+  syncRect(host, undefined);
 }
 
 /** Executes setBusy for WarSpinner. */

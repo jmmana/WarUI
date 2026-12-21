@@ -71,7 +71,7 @@ export function slotContext(host: DataViewHost): WarDataViewSlotContext {
   };
 }
 /** Executes slotWrapper for WarDataView. */
-export function slotWrapper(
+export function getSlotWrapper(
   host: DataViewHost,
   label: 'Header' | 'Footer',
   template:
@@ -79,7 +79,7 @@ export function slotWrapper(
     | undefined,
 ): WarDataViewTemplateResult | typeof nothing {
   if (!template) return nothing;
-  const content = host.slotTemplate(template);
+  const content = slotTemplate(host, template);
   return html`<div role="group" aria-label=${label} part=${label.toLowerCase()}>
     ${content}
   </div>`;

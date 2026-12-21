@@ -18,15 +18,20 @@ import {
   type WarCopyItem,
   normalizeCopyItems,
 } from './copy-security.js';
+import { getActiveClock } from './copy-diagnostics-control.js';
+import { emitRecordedEvent } from './copy-feature-diagnostics.js';
+import { isEmpty } from './copy-accessibility-announce.js';
+import { emitInteraction, applyClearTimerCancel } from './copy-shortcut-clear.js';
+import { handleConfirmDismiss } from './copy-confirm-dialog.js';
 
 /** Resets the button to its idle state. */
 export function applyReset(
   host: CopyButtonHost,
   options: WarCopyResetOptions = {},
 ): void {
-  host.dismissConfirm(false);
-  host.clearFeedback();
-  if (options.cancelClear !== false) host.cancelClearTimer();
+  handleConfirmDismiss(host, false);
+  applyFeedbackClear(host);
+  if (options.cancelClear !== false) applyClearTimerCancel(host);
   if (options.count) host.count = 0;
   if (options.clearPersisted) host.clearPersisted();
   if (Object.keys(host.itemStates).length > 0) {
@@ -34,22 +39,22 @@ export function applyReset(
     host.itemTimers.clear();
     host.itemStates = {};
   }
-  if (host.state !== 'idle') host.put('idle');
-  if (host.disableWhenEmpty) host.checkEmpty();
-  host.emitInteraction({
+  if (host.state !== 'idle') setFeedbackState(host, 'idle');
+  if (host.disableWhenEmpty) isEmpty(host);
+  emitInteraction(host, {
     action: 'reset',
     trigger: 'api',
   });
 }
 /** Ends the feedback when its time is over. */
 export function handleFeedbackExpire(host: CopyButtonHost): void {
-  host.clearFeedback();
-  if (host.state !== 'idle') host.put('idle');
-  if (host.disableWhenEmpty) host.checkEmpty();
+  applyFeedbackClear(host);
+  if (host.state !== 'idle') setFeedbackState(host, 'idle');
+  if (host.disableWhenEmpty) isEmpty(host);
 }
 /** Clears the visible copy feedback. */
 export function applyFeedbackClear(host: CopyButtonHost): void {
-  host.activeClock.clearTimeout(host.feedbackTimer!);
+  getActiveClock(host).clearTimeout(host.feedbackTimer!);
   host.feedbackTimer = undefined;
   host.removeToast?.();
   host.removeToast = undefined;
@@ -153,9 +158,9 @@ export function syncStates(host: CopyButtonHost): void {
 export function setFeedbackState(host: CopyButtonHost, state: WarCopyState): void {
   if (state === host.current) return;
   host.current = state;
-  host.syncStates();
+  syncStates(host);
   host.requestUpdate();
-  host.recordAndEmit('copy-state-change', { state });
+  emitRecordedEvent(host, 'copy-state-change', { state });
 }
 /** Executes setState for WarCopyButton. */
 export function setState(
@@ -163,16 +168,16 @@ export function setState(
   state: WarCopyState,
   lifetime: boolean,
 ): void {
-  host.put(state);
+  setFeedbackState(host, state);
   host.drawn += 1; // restarts the animation on rapid repeats
   const duration = Number.isFinite(host.successDuration)
     ? Math.max(0, host.successDuration)
     : DEFAULT_SUCCESS_DURATION;
-  host.activeClock.clearTimeout(host.feedbackTimer!);
+  getActiveClock(host).clearTimeout(host.feedbackTimer!);
   host.feedbackTimer = undefined;
   if (lifetime && duration > 0 && !host.paused)
-    host.feedbackTimer = host.activeClock.setTimeout(
-      () => host.expireFeedback(),
+    host.feedbackTimer = getActiveClock(host).setTimeout(
+      () => handleFeedbackExpire(host),
       duration,
     );
 }

@@ -2,6 +2,7 @@ import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
+import { getDescribedBy } from './autocomplete-form-state.js';
 
 /** Commits the composed text and forwards it to the source. */
 export function handleCompositionEnd(
@@ -57,7 +58,7 @@ export function renderComboInput(
         ?disabled=${host.disabled}
         ?readonly=${host.inputReadOnly}
         aria-invalid=${ifDefined(host.inputInvalid ? 'true' : undefined)}
-        aria-describedby=${ifDefined(host.describedBy)}
+        aria-describedby=${ifDefined(getDescribedBy(host))}
         aria-errormessage=${ifDefined(host.shownError ? `${host.uid}-error` : undefined)}
         aria-description=${ifDefined(host.inputDescription || undefined)}
         @input=${host.handleInput}

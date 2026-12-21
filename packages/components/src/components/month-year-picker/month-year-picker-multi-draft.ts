@@ -9,6 +9,7 @@ import {
   normalizeMultiList,
   type WarMonthYearPickerMultiPreset,
 } from './month-year-picker-multi.js';
+import { _isControlledMulti, applyMultiList } from './month-year-picker-multi-list.js';
 
 /** Removes the visible unlocked items; returns null when the minimum blocks it. */
 function deselectVisible(
@@ -37,7 +38,7 @@ function deselectVisible(
 }
 
 /** Executes selectAll for WarMonthYearPicker. */
-export function selectAll(
+export function setAll(
   host: MonthYearPickerHost,
   options: WarMonthYearPickerMultiApiOptions = {},
 ): void {
@@ -75,7 +76,7 @@ export function selectAll(
   const removed = current.filter(
     (i) => !nextKeys.has(multiItemKey(i, host.granularity)),
   );
-  if (host._commitMultiList(next, 'bulk', options)) {
+  if (applyMultiList(host, next, 'bulk', options)) {
     host._emit('war-bulk-change', { action, added, removed, truncated });
   }
 }
@@ -105,7 +106,7 @@ export function applyDraft(host: MonthYearPickerHost): void {
   if (host.commitMode !== 'apply' || host._multiDraft === null) return;
   const draft = host._multiDraft;
   host._multiDraft = null;
-  if (!host._isControlledMulti()) {
+  if (!_isControlledMulti(host)) {
     host._internalMulti = draft;
   }
   const formatted = formatMultiOutput(
@@ -203,7 +204,7 @@ function computeSkipped(candidates: WarMonthYearPickerMultiValueItem[], host: Mo
   }
 
   host._multiActivePresetId = preset.id;
-  host._commitMultiList(base, 'preset');
+  applyMultiList(host, base, 'preset');
   host._emit('war-preset-apply', {
     id: preset.id,
     added,

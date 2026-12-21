@@ -1,11 +1,6 @@
-import { safeTemplate, templateFor, rowContent, restoreLayoutFocus, computeColumns } from './data-view-local-mutations.js';
+import { safeTemplate, computeColumns } from './data-view-local-mutations.js';
 import { updateResponsiveColumns, resetLayoutOverride } from './data-view-responsive-templates.js';
-import type {
-  WarDataViewTemplate,
-  WarDataViewTemplateResult,
-  WarDataViewItem,
-  WarDataViewKey,
-} from './types.js';
+import type { WarDataViewTemplate, WarDataViewTemplateResult } from './types.js';
 import { getDataViewHost } from './data-view-host.js';
 import type { PropertyValues } from 'lit';
 import type { WarDataView } from './war-data-view.js';
@@ -17,22 +12,6 @@ export class DataViewTemplatesUpdateBase extends DataViewMutationsStreamBase {
     template: WarDataViewTemplate,
   ): WarDataViewTemplateResult {
     return safeTemplate(getDataViewHost(this), template);
-  }
-
-  /** Compact and dense layouts show only their configured slots. */
-  protected templateFor(
-    item: WarDataViewItem,
-    index: number,
-  ): WarDataViewTemplateResult {
-    return templateFor(getDataViewHost(this), item, index);
-  }
-
-  protected rowContent(
-    key: WarDataViewKey,
-    item: WarDataViewItem,
-    index: number,
-  ): WarDataViewTemplateResult {
-    return rowContent(getDataViewHost(this), key, item, index);
   }
 
   protected override update(changes: PropertyValues<WarDataView>): void {
@@ -50,11 +29,6 @@ export class DataViewTemplatesUpdateBase extends DataViewMutationsStreamBase {
         .querySelectorAll<HTMLElement>('[data-war-row][tabindex]')
         [index]?.focus();
     }
-  }
-
-  /** After a layout change: focus the same item, then place scroll per scrollAnchor. */
-  protected restoreLayoutFocus(): void {
-    restoreLayoutFocus(getDataViewHost(this));
   }
 
   /** columns = min(maxColumns, max(1, floor((width + gap) / (minItemWidth + gap)))) */

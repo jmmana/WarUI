@@ -3,6 +3,9 @@ import { repeat } from 'lit/directives/repeat.js';
 import type { DataListHost } from './data-list-host.js';
 import type { DisplayEntry,Row } from './data-list-types.js';
 import { masonryPlace } from './layout.js';
+import { headerId, renderGroupHeader } from './data-list-group-headers.js';
+import { renderBody } from './data-list-render-body.js';
+import { renderAfterRow } from './data-list-selection-render.js';
 
 type LayoutName = ReturnType<DataListHost['currentLayout']>;
 type Section = {
@@ -12,24 +15,24 @@ type Section = {
 
 /** Renders one row followed by its after-row content. */
 function renderRowWithAfter(host: DataListHost, row: Row, previous: Row | undefined, layout: LayoutName) {
-  return html`${host.renderBody(row, previous, layout)}${host.renderAfterRow(row)}`;
+  return html`${renderBody(host, row, previous, layout)}${renderAfterRow(host, row)}`;
 }
 
 /** Groups display entries into top-level sections of header and row parts. */
-function buildSections(host: DataListHost, entries: DisplayEntry[], layout: LayoutName) {
+function createSections(host: DataListHost, entries: DisplayEntry[], layout: LayoutName) {
   const sections: Section[] = [];
   let previousRow: Row | undefined;
   for (const entry of entries) {
     if (entry.type === 'header' && entry.group.level === 0)
       sections.push({
         header: entry,
-        parts: [host.renderGroupHeader(entry.group, entry.collapsed)],
+        parts: [renderGroupHeader(host, entry.group, entry.collapsed)],
       });
     else {
       if (!sections.length) sections.push({ parts: [] });
       const section = sections[sections.length - 1]!;
       if (entry.type === 'header') {
-        section.parts.push(host.renderGroupHeader(entry.group, entry.collapsed));
+        section.parts.push(renderGroupHeader(host, entry.group, entry.collapsed));
         previousRow = undefined;
       } else {
         section.parts.push(renderRowWithAfter(host, entry.row, previousRow, layout));
@@ -49,12 +52,12 @@ export function renderGroupedBody(host: DataListHost, layout: LayoutName) {
           host.viewportStart + host.viewportCount,
         )
       : host.display!;
-  return buildSections(host, entries, layout).map(
+  return createSections(host, entries, layout).map(
     (section) =>
       html`<div
         role="group"
         class="group"
-        aria-labelledby=${section.header ? host.headerId(section.header.group) : nothing}
+        aria-labelledby=${section.header ? headerId(host, section.header.group) : nothing}
       >
         ${section.parts}
       </div>`,

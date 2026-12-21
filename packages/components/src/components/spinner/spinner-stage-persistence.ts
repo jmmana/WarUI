@@ -9,6 +9,12 @@ import type { SpinnerHost } from './spinner-host.js';
 import { isAnchorVisible } from './spinner-overlay.js';
 import { normalizeSpinnerMode } from './spinner-reliability.js';
 import { parseTheme } from './spinner-theme.js';
+import { resolveButton, resolveAnchor } from './spinner-button-anchor.js';
+import { getCurrentAngle, syncGroupClock } from './spinner-messages-render-state.js';
+import { syncGate } from './spinner-timers-escalation.js';
+import { applyLayout, applySemantics } from './spinner-updated-layout.js';
+import { syncTheme } from './spinner-visibility-lifecycle.js';
+import { hasWrappedContent, resolvedMode, getLayerMode } from './spinner-visibility-requests.js';
 
 /** Executes syncStage for WarSpinner. */
 export function syncStage(host: SpinnerHost): void {
@@ -128,12 +134,12 @@ export function applyConfigDefaults(host: SpinnerHost): void {
 
 /** Executes willUpdate for WarSpinner. */
 export function willUpdate(host: SpinnerHost, changed: PropertyValues): void {
-  host.applyConfigDefaults();
+  applyConfigDefaults(host);
   if (changed.has('active') && host.hasUpdated) host.restored = false;
-  if (!host.hasUpdated) host.restorePersisted();
-  host.wrapped = host.hasWrappedContent();
+  if (!host.hasUpdated) restorePersisted(host);
+  host.wrapped = hasWrappedContent(host);
   syncSpinnerLayerAttributes(host);
-  host.syncGate();
+  syncGate(host);
   host.toggleAttribute('data-idle', !host.presented);
   if (changed.has('active') || changed.has('presented'))
     host.escalationIndex = -1;
@@ -150,29 +156,29 @@ export function willUpdate(host: SpinnerHost, changed: PropertyValues): void {
       fraction: host.fraction,
     });
   if (changed.has('src')) host.imageFailed = false;
-  normalizeSpinnerChanges(host, changed);
+  resolveSpinnerChanges(host, changed);
   if (changed.has('messages')) host.messageIndex = 0;
-  host.syncGroupClock();
-  host.applyLayout();
+  syncGroupClock(host);
+  applyLayout(host);
   if (changed.has('determinate') && host.hasUpdated && host.determinate) {
-    host.settleFrom = host.currentAngle();
+    host.settleFrom = getCurrentAngle(host);
   }
-  host.applySemantics();
-  writeSpinnerDataAttributes(host);
+  applySemantics(host);
+  setSpinnerDataAttributes(host);
 }
 
 /** Writes the layer, wrapped and anchored attributes and returns the layer mode. */
 function syncSpinnerLayerAttributes(host: SpinnerHost) {
-  const mode = host.layerMode;
+  const mode = getLayerMode(host);
   if (mode) host.setAttribute('data-layer', mode);
   else host.removeAttribute('data-layer');
   host.toggleAttribute('data-wrapped', host.wrapped);
   host.anchorAvailable = host.hasAnchor
-    ? isAnchorVisible(host.resolveAnchor(), host.ownerDocument.defaultView)
+    ? isAnchorVisible(resolveAnchor(host), host.ownerDocument.defaultView)
     : true;
   host.toggleAttribute('data-anchored', host.hasAnchor && mode === undefined);
   if (host.buttonMode && !host.buttonScope.target) {
-    const btn = host.resolveButton();
+    const btn = resolveButton(host);
     if (btn && btn !== host)
       host.pendingButtonWidth = host.buttonScope.capture(btn);
   }
@@ -180,7 +186,7 @@ function syncSpinnerLayerAttributes(host: SpinnerHost) {
 }
 
 /** Normalizes the mode, variant, color, theme and align values that changed. */
-function normalizeSpinnerChanges(host: SpinnerHost, changed: PropertyValues): void {
+function resolveSpinnerChanges(host: SpinnerHost, changed: PropertyValues): void {
   if (changed.has('mode')) host.mode = normalizeSpinnerMode(host.mode);
   if (changed.has('variant'))
     host.variant = enumOr(host.variant, VARIANTS, 'primary');
@@ -188,16 +194,16 @@ function normalizeSpinnerChanges(host: SpinnerHost, changed: PropertyValues): vo
     host.color = enumOr(host.color, COLORS, undefined);
   if (changed.has('theme')) {
     host.theme = parseTheme(host.theme);
-    host.syncTheme();
+    syncTheme(host);
   }
   if (changed.has('align') && host.align !== undefined && host.align !== null)
     host.align = enumOr(host.align, ALIGNS, undefined);
 }
 
 /** Writes the data attributes that mirror the spinner state. */
-function writeSpinnerDataAttributes(host: SpinnerHost): void {
+function setSpinnerDataAttributes(host: SpinnerHost): void {
   host.setAttribute('data-war-spinning', String(host.running));
-  host.setAttribute('data-war-mode', host.resolvedMode);
+  host.setAttribute('data-war-mode', resolvedMode(host));
   host.setAttribute('data-war-variant', enumOr(host.variant, VARIANTS, 'primary'));
   host.setAttribute('data-war-determinate', String(host.isProgress));
   host.toggleAttribute('data-page-hidden', host.pageHidden);

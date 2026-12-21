@@ -5,6 +5,7 @@ import type { AutoCompleteCacheStore } from './autocomplete-cache.js';
 import { getAutoCompleteCacheStore } from './autocomplete-cache.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
+import { applyEditCompletion } from './autocomplete-values-validation.js';
 
 /** Executes getModelProps for WarAutocomplete. */
 export function getModelProps(host: AutocompleteHost): import('@warlockcode/warui-core').ValueModelProps<unknown> {
@@ -62,7 +63,7 @@ export function handleValueChange(host: AutocompleteHost, value: unknown, detail
     host.redoStack = [];
   }
   host.lastCommitted = host.value;
-  host.applyEditCompletion();
+  applyEditCompletion(host);
   host.emit('change', { value, reason: detail.reason });
 }
 
@@ -96,7 +97,7 @@ export function getAsyncOptions(host: AutocompleteHost): Partial< import('@warlo
       ? {
           cache: {
             ...(host.cache === true ? {} : host.cache),
-            store: host.createCacheStore(),
+            store: createCacheStore(host),
           },
         }
       : {}),

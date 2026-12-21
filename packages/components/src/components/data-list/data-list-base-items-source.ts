@@ -1,6 +1,6 @@
 import { DataListBaseGroupHeaders } from './data-list-base-group-headers.js';
 import { getDataListHost } from './data-list-host.js';
-import { emitKebabEvent,fieldAccessor,getItemByKey,getKey,handleSetItems,items,rangeMode,refresh,reload,setItems } from './data-list-items-source.js';
+import { emitKebabEvent, fieldAccessor, getItemByKey, getKey, items, rangeMode, updateSrc, reload, setItems } from './data-list-items-source.js';
 import type { WarDataListAccessor,WarDataListItem,WarDataListKey,WarDataListPreserveState,WarDataListSource } from './types.js';
 
 export class DataListBaseItemsSource extends DataListBaseGroupHeaders {
@@ -15,8 +15,6 @@ export class DataListBaseItemsSource extends DataListBaseGroupHeaders {
     emitKebabEvent(getDataListHost(this), name, detail);
   }
 
-  private setItems(items: WarDataListItem[]): void { handleSetItems(getDataListHost(this), items); }
-
   /** Reads a dotted path, bracket-quoted property, or function; errors yield empty text. */
   fieldAccessor(item: WarDataListItem, accessor: WarDataListAccessor | undefined, index = 0,): unknown { return fieldAccessor(getDataListHost(this), item, accessor, index); }
 
@@ -29,7 +27,7 @@ export class DataListBaseItemsSource extends DataListBaseGroupHeaders {
    * Without a source it only re-renders every row. A refresh during active
    * user scrolling waits until scrolling is idle.
    */
-  refresh(options?: { preserve?: WarDataListPreserveState }): void { refresh(getDataListHost(this), options); }
+  refresh(options?: { preserve?: WarDataListPreserveState }): void { updateSrc(getDataListHost(this), options); }
 
   /** Clears the cache, then refreshes. */
   reload(): void { reload(getDataListHost(this)); }

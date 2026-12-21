@@ -13,6 +13,7 @@ import {
   type WarMonthYearPickerConstraintCallbackContext,
 } from './month-year-picker-constraints.js';
 import { mypFormatYearMonth } from './month-year-picker-nav.js';
+import { _todayDate } from './month-year-picker-view-api.js';
 
 /** Executes _emit for WarMonthYearPicker. */
 export function _emit<T>(
@@ -149,7 +150,7 @@ function computeMaxYm(maxParsed: { year: number; month: number; } | null, minYm:
   const nowYm = mypResolveNowInTimeZone(
     host.referenceDate,
     host.timeZone,
-    host._todayDate()
+    _todayDate(host)
   );
 
   if (host.disablePast) {
@@ -169,8 +170,8 @@ function computeMaxYm(maxParsed: { year: number; month: number; } | null, minYm:
     }
   }
 
-  const lMin = host._resolveLinkedBound(host.linkedMin);
-  const lMax = host._resolveLinkedBound(host.linkedMax);
+  const lMin = _resolveLinkedBound(host, host.linkedMin);
+  const lMax = _resolveLinkedBound(host, host.linkedMax);
   if (lMin.ym) {
     if (!minYm ||
       mypYmToIndex(lMin.ym.year, lMin.ym.month) >
@@ -196,12 +197,12 @@ export function _getCompiledBlackouts(
   return host._compiledBlackouts;
 }
 /** Executes _evalYearCallback for WarMonthYearPicker. */
-export function _evalYearCallback(
+export function resolveYearCallback(
   host: MonthYearPickerHost,
   year: number,
 ): { disabled: boolean; reason?: string } {
   if (!host.isYearDisabled) return { disabled: false };
-  const { minYm, maxYm } = host._effectiveMinMaxYm();
+  const { minYm, maxYm } = _effectiveMinMaxYm(host);
   const ctx: WarMonthYearPickerConstraintCallbackContext = {
     view: host._internalView,
     min: minYm ? mypFormatYearMonth(minYm.year, minYm.month) : null,

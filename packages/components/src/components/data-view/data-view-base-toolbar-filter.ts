@@ -1,26 +1,16 @@
-import { getMatchRanges, sortLabel, sortTemplate, toolbarContext } from './data-view-sort-data-state.js';
-import { toolbarTemplate, slotContext, slotWrapper, slotTemplate, itemCount, emptyContext, errorContext, setFilterExpression, getFilterExpression, validateFilterExpression, registerOperator } from './data-view-slots-filter-expression.js';
-import type {
-  WarDataViewItem,
-  WarDataViewTemplateResult,
-  WarDataViewToolbarContext,
-  WarDataViewSlotContext,
-  WarDataViewEmptyContext,
-  WarDataViewErrorContext,
-  WarDataViewFilterExpression,
-  WarDataViewActiveFilter,
-} from './types.js';
+import { getMatchRanges, getSortLabel, toolbarContext } from './data-view-sort-data-state.js';
+import { slotContext, itemCount, emptyContext, setFilterExpression, getFilterExpression, validateFilterExpression, registerOperator } from './data-view-slots-filter-expression.js';
+import type { WarDataViewItem, WarDataViewToolbarContext, WarDataViewSlotContext, WarDataViewEmptyContext, WarDataViewFilterExpression, WarDataViewActiveFilter } from './types.js';
 import { getDataViewHost } from './data-view-host.js';
-import { nothing } from 'lit';
 import type {
   WarDataViewExpressionError,
   WarDataViewOperator,
 } from './expression.js';
 import { getActiveFilters, removeFilter, clearAll } from './data-view-slots-filter-expression.js';
-import { chipsTemplate, presetsAdapter, getPresets, loadPresets, savePreset } from './data-view-presets-query-state.js';
-import type { WarDataViewPresetStorage, WarDataViewPreset } from './presets.js';
-import { applyPreset, renamePreset, deletePreset, presetModified, presetsTemplate, getQueryState, setQueryState } from './data-view-presets-query-state.js';
-import { queryStateChanged, getFilters, setFacetValue, facetPanel, resultCount } from './data-view-facets-search-layout.js';
+import { getPresets, loadPresets, setPreset } from './data-view-presets-query-state.js';
+import type { WarDataViewPreset } from './presets.js';
+import { applyPreset, applyPresetRename, closePreset, presetModified, getQueryState, setQueryState } from './data-view-presets-query-state.js';
+import { getFilters, setFacetValue, resultCount } from './data-view-facets-search-layout.js';
 import type { WarDataViewQueryState } from './querystate.js';
 import type { WarDataViewFacetValue } from './facets.js';
 import { DataViewStateSortBase } from './data-view-base-state-sort.js';
@@ -33,11 +23,7 @@ export class DataViewToolbarFilterBase extends DataViewStateSortBase {
   }
 
   /** @internal */ sortLabel(): string {
-    return sortLabel(getDataViewHost(this));
-  }
-
-  protected sortTemplate(): WarDataViewTemplateResult | typeof nothing {
-    return sortTemplate(getDataViewHost(this));
+    return getSortLabel(getDataViewHost(this));
   }
 
   /** Context handed to the toolbar slot; its methods drive the view directly. */
@@ -45,32 +31,9 @@ export class DataViewToolbarFilterBase extends DataViewStateSortBase {
     return toolbarContext(getDataViewHost(this));
   }
 
-  protected toolbarTemplate(
-    position: 'top' | 'bottom',
-  ): WarDataViewTemplateResult | typeof nothing {
-    return toolbarTemplate(getDataViewHost(this), position);
-  }
-
   /** Context handed to the header and footer slots. */
   get slotContext(): WarDataViewSlotContext {
     return slotContext(getDataViewHost(this));
-  }
-
-  protected slotWrapper(
-    label: 'Header' | 'Footer',
-    template:
-      | ((context: WarDataViewSlotContext) => WarDataViewTemplateResult)
-      | undefined,
-  ): WarDataViewTemplateResult | typeof nothing {
-    return slotWrapper(getDataViewHost(this), label, template);
-  }
-
-  protected slotTemplate(
-    template:
-      | ((context: WarDataViewSlotContext) => WarDataViewTemplateResult)
-      | undefined,
-  ): WarDataViewTemplateResult | typeof nothing {
-    return slotTemplate(getDataViewHost(this), template);
   }
 
   get itemCount(): number {
@@ -80,11 +43,6 @@ export class DataViewToolbarFilterBase extends DataViewStateSortBase {
   /** Context handed to the empty-state templates. */
   get emptyContext(): WarDataViewEmptyContext {
     return emptyContext(getDataViewHost(this));
-  }
-
-  /** Context handed to errorTemplate as its third argument. */
-  protected errorContext(): WarDataViewErrorContext {
-    return errorContext(getDataViewHost(this));
   }
 
   setFilterExpression(
@@ -120,14 +78,6 @@ export class DataViewToolbarFilterBase extends DataViewStateSortBase {
     clearAll(getDataViewHost(this));
   }
 
-  protected chipsTemplate(): WarDataViewTemplateResult | typeof nothing {
-    return chipsTemplate(getDataViewHost(this));
-  }
-
-  protected presetsAdapter(): WarDataViewPresetStorage {
-    return presetsAdapter(getDataViewHost(this));
-  }
-
   /** Built-in presets followed by the stored ones. */
   getPresets(): WarDataViewPreset[] {
     return getPresets(getDataViewHost(this));
@@ -143,7 +93,7 @@ export class DataViewToolbarFilterBase extends DataViewStateSortBase {
     name: string,
     overwrite = false,
   ): Promise<WarDataViewPreset | null> {
-    return savePreset(getDataViewHost(this), name, overwrite);
+    return setPreset(getDataViewHost(this), name, overwrite);
   }
 
   /** Replaces the scoped query state with the preset in one change; invalid parts are dropped. */
@@ -152,20 +102,16 @@ export class DataViewToolbarFilterBase extends DataViewStateSortBase {
   }
 
   renamePreset(id: string, name: string): Promise<boolean> {
-    return renamePreset(getDataViewHost(this), id, name);
+    return applyPresetRename(getDataViewHost(this), id, name);
   }
 
   deletePreset(id: string): Promise<boolean> {
-    return deletePreset(getDataViewHost(this), id);
+    return closePreset(getDataViewHost(this), id);
   }
 
   /** True when the view differs from the applied preset. */
   get presetModified(): boolean {
     return presetModified(getDataViewHost(this));
-  }
-
-  protected presetsTemplate(): WarDataViewTemplateResult | typeof nothing {
-    return presetsTemplate(getDataViewHost(this));
   }
 
   /** Sort, search, scope, facets and expression as one serializable object. */
@@ -176,10 +122,6 @@ export class DataViewToolbarFilterBase extends DataViewStateSortBase {
   /** Restores a query state in one update; unknown facet ids are dropped. */
   setQueryState(state: WarDataViewQueryState | null): void {
     setQueryState(getDataViewHost(this), state);
-  }
-
-  protected queryStateChanged(): void {
-    queryStateChanged(getDataViewHost(this));
   }
 
   /** Active facet selections by id. */
@@ -194,10 +136,6 @@ export class DataViewToolbarFilterBase extends DataViewStateSortBase {
     source: 'user' | 'api' = 'api',
   ): void {
     setFacetValue(getDataViewHost(this), id, value, source);
-  }
-
-  protected facetPanel(): WarDataViewTemplateResult | typeof nothing {
-    return facetPanel(getDataViewHost(this));
   }
 
   /** Number of items matching the current search, filters and expression. */

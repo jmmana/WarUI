@@ -32,10 +32,10 @@ export function _isControlledMulti(host: MonthYearPickerHost): boolean {
   return host.multiValue !== undefined;
 }
 /** Executes _activeMultiList for WarMonthYearPicker. */
-export function _activeMultiList(
+export function getActiveMultiList(
   host: MonthYearPickerHost,
 ): WarMonthYearPickerMultiValueItem[] {
-  if (host._isControlledMulti()) {
+  if (_isControlledMulti(host)) {
     return normalizeMultiList(
       host.multiValue ?? [],
       host.granularity,
@@ -110,14 +110,14 @@ export function _orderMultiList(
   return copy;
 }
 /** Executes _commitMultiList for WarMonthYearPicker. */
-export function _commitMultiList(
+export function applyMultiList(
   host: MonthYearPickerHost,
   nextRaw: WarMonthYearPickerMultiValueItem[],
   source: WarMonthYearPickerMultiSource,
   options: WarMonthYearPickerMultiApiOptions = {},
 ): boolean {
   const prev = host._workingMultiList();
-  const next = host._orderMultiList(nextRaw);
+  const next = _orderMultiList(host, nextRaw);
   const prevKeys = new Set(prev.map((i) => multiItemKey(i, host.granularity)));
   const nextKeys = new Set(next.map((i) => multiItemKey(i, host.granularity)));
   const added = next.filter(
@@ -160,7 +160,7 @@ export function _commitMultiList(
 
 /** Computes formatted for _commitMultiList. */
 function computeFormatted(host: MonthYearPickerHost, next: WarMonthYearPickerMultiValueItem[], options: WarMonthYearPickerMultiApiOptions, added: WarMonthYearPickerMultiValueItem[], removed: WarMonthYearPickerMultiValueItem[], source: string) {
-  if (!host._isControlledMulti()) {
+  if (!_isControlledMulti(host)) {
     host._internalMulti = next;
   }
 

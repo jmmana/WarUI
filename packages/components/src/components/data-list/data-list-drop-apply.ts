@@ -2,6 +2,7 @@ import { getDataListHost } from './data-list-host.js';
 import type { DataListHost } from './data-list-host.js';
 import { insertAt,moveMany,parseExternalDrop,transferItems } from './editing.js';
 import type { WarDataListItem } from './types.js';
+import { itemKeyOf, applyList } from './data-list-keyboard-focus.js';
 
 type DragSession = NonNullable<DataListHost['dragState']>;
 type DropState = NonNullable<DataListHost['dropState']>;
@@ -11,7 +12,7 @@ export function applyReorderDrop(host: DataListHost, session: DragSession, drop:
   const list = host.current();
   const next = moveMany(list, session.from, drop.index);
   const moved = session.from.map((i) => list[i]);
-  host.applyList(
+  applyList(host, 
     next,
     session.from.length > 1 ? 'Move items' : 'Move item',
     { type: 'move', keys: session.keys },
@@ -33,7 +34,7 @@ export function applyTransferDrop(host: DataListHost, session: DragSession, drop
     getDataListHost(source).current(),
     host.current(),
     session.keys as (string | number)[],
-    (item, i) => getDataListHost(source).itemKeyOf(item, i),
+    (item, i) => itemKeyOf(getDataListHost(source), item, i),
     {
       at: drop.index,
       transform: host.transformOnTransfer,
@@ -41,12 +42,12 @@ export function applyTransferDrop(host: DataListHost, session: DragSession, drop
       copy: host.dropEffect === 'copy',
     },
   );
-  host.applyList(result.target, 'Transfer in', {
+  applyList(host, result.target, 'Transfer in', {
     type: 'transfer-in',
     keys: session.keys,
   });
   if (host.dropEffect !== 'copy')
-    getDataListHost(source).applyList(result.source, 'Transfer out', {
+    applyList(getDataListHost(source), result.source, 'Transfer out', {
       type: 'transfer-out',
       keys: session.keys,
     });
@@ -73,7 +74,7 @@ export function applyExternalDrop(host: DataListHost, transfer: DataTransfer, dr
     host.externalDropParser,
   );
   if (!items.length) return;
-  host.applyList(
+  applyList(host, 
     insertAt(host.current(), drop.index, items[0]).concat(items.slice(1)),
     'External drop',
     { type: 'external', keys: [] },

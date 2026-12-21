@@ -107,7 +107,7 @@ export function getGroupOptionsOf(host: AutocompleteHost, key: string): OptionIt
 
 /** Executes applySelectGroup for WarAutocomplete. */
 export function applySelectGroup(host: AutocompleteHost, key: string): void {
-  const opts = host.groupOptionsOf(key);
+  const opts = getGroupOptionsOf(host, key);
   host.multiModel.selectMany(
     opts.map((o) => host.optionModel.committedOf(o)),
     'selectAll',
@@ -121,7 +121,7 @@ export function applySelectGroup(host: AutocompleteHost, key: string): void {
 
 /** Executes applyDeselectGroup for WarAutocomplete. */
 export function applyDeselectGroup(host: AutocompleteHost, key: string): void {
-  const opts = host.groupOptionsOf(key);
+  const opts = getGroupOptionsOf(host, key);
   for (const o of opts)
     host.multiModel.deselect(host.optionModel.committedOf(o));
   host.emit('group-selection-change', {
@@ -133,7 +133,7 @@ export function applyDeselectGroup(host: AutocompleteHost, key: string): void {
 
 /** Executes getGroupSelectionState for WarAutocomplete. */
 export function getGroupSelectionState(host: AutocompleteHost, key: string): boolean | 'mixed' {
-  const opts = host.groupOptionsOf(key);
+  const opts = getGroupOptionsOf(host, key);
   const on = opts.filter((o) => host.isSelected(o)).length;
   return on === 0 ? false : on === opts.length ? true : 'mixed';
 }

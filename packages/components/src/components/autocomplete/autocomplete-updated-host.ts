@@ -2,6 +2,8 @@ import { autoCompleteLoadLocale } from './autocomplete-i18n.js';
 import type { PropertyValues } from 'lit';
 import type { AutocompleteHost } from './autocomplete-host.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
+import { applyPartStyles } from './autocomplete-multi-overflow.js';
+import { syncTopLayer, applyBindViewport } from './autocomplete-overlay-portal.js';
 
 /** Applies the CSP nonce and loads the locale strings. */
 export function syncNonceAndLocale(
@@ -27,9 +29,9 @@ export function syncTopLayerAndHydration(
   if (!host.open && host.portal !== 'inline') {
     const list =
       host.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
-    if (list) host.syncTopLayer(list, false);
+    if (list) syncTopLayer(host, list, false);
   }
-  if (changed.has('styles') || host.styles) host.applyPartStyles();
+  if (changed.has('styles') || host.styles) applyPartStyles(host);
   if (
     !host.multiple &&
     host.resolveValue &&
@@ -56,7 +58,7 @@ export function syncHostAttributes(host: AutocompleteHost): void {
 
 /** Binds the viewport and resolves pending values. */
 export function syncViewportAndPending(host: AutocompleteHost): void {
-  if (host.keyboardAware) host.applyBindViewport();
+  if (host.keyboardAware) applyBindViewport(host);
   else if (host.viewportOff) {
     host.viewportOff();
     host.viewportOff = undefined;

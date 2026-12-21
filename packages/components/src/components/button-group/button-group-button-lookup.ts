@@ -1,6 +1,7 @@
 import type { ButtonGroupHost } from './button-group-host.js';
 import { formatButtonGroupBadge } from './button-group-i18n.js';
 import type { WarButtonGroupAction } from './button-group-types.js';
+import { buttonValue } from './button-group-value-queries.js';
 
 /** Executes getDetailOf for WarButtonGroup. */
 export function getDetailOf(
@@ -8,7 +9,7 @@ export function getDetailOf(
   button: HTMLElement,
 ): WarButtonGroupAction {
   return {
-    value: host.buttonValue(button),
+    value: buttonValue(host, button),
     index: host.buttons().indexOf(button),
     button,
   };

@@ -1,77 +1,19 @@
-import {
-  formatCountDisplay,
-  updateLocalizedFeedback,
-  computeSuccessTip,
-  syncLocale,
-} from './copy-locale-formatting.js';
-import {
-  syncReveal,
-  syncAdornment,
-  handleBasePointerEnter,
-  handleBasePointerLeave,
-  handlePopPointerEnter,
-  handlePopPointerLeave,
-  handleBaseFocus,
-  handleBaseBlur,
-  hideNameTip,
-  setTooltipOpen,
-  showTooltip,
-  hideTooltip,
-} from './copy-tooltip-adornment.js';
+import { handleBasePointerEnter, handleBasePointerLeave, handlePopPointerEnter, handlePopPointerLeave, handleBaseFocus, handleBaseBlur, closeNameTip, setTooltipOpen, openTooltip, closeTooltip } from './copy-tooltip-adornment.js';
 import { getCopyButtonHost, getCopyButtonElement } from './copy-button-host.js';
-import { resolveKeyAction, type WarCopyKeyboardAlternative, type WarCopyItemState, type WarCopyA11ySnapshot } from './copy-a11y.js';
+import { resolveKeyAction, type WarCopyKeyboardAlternative, type WarCopyItemState } from './copy-a11y.js';
 import { directionStep } from './copy-i18n.js';
-import {
-  getKeyboardAlternatives,
-  getVisibleSlottedText,
-  hasVisibleContent,
-  resolveComputedLabel,
-  getAccessibleName,
-  getPreviewSourceText,
-  getDescribe,
-  getItemState,
-  createA11ySnapshot,
-  updateSummary,
-  getDescribeChanges,
-  emitAnnouncement,
-  getBlocked,
-  isEmpty,
-} from './copy-accessibility-announce.js';
+import { getKeyboardAlternatives, getAccessibleName, getDescribe, getItemState, updateSummary, getDescribeChanges, emitAnnouncement, getBlocked } from './copy-accessibility-announce.js';
 import type { WarCopyButton } from './war-copy-button.js';
 import { CopyPersistenceBase } from './copy-button-base-persistence.js';
 
 /** Holds the tooltip, adornment, pointer, keyboard and accessibility handling of the copy button. */
 export class CopyInteractionBase extends CopyPersistenceBase {
-  protected formatCountDisplay(value: number): string {
-    return formatCountDisplay(getCopyButtonHost(this), value);
-  }
-
-  protected refreshLocalizedFeedback(): void {
-    updateLocalizedFeedback(getCopyButtonHost(this));
-  }
-
-  protected computeSuccessTip(): string {
-    return computeSuccessTip(getCopyButtonHost(this));
-  }
-
-  protected syncLocale(): void {
-    syncLocale(getCopyButtonHost(this));
-  }
 
   protected stopWatching: (() => void) | undefined;
 
   protected stopAdorning: (() => void) | undefined;
 
   protected nameTipTimer: ReturnType<typeof setTimeout> | undefined;
-
-  protected syncReveal(): void {
-    syncReveal(getCopyButtonHost(this));
-  }
-
-  /** Grows the end padding of the `for` field so its text clears the adornment. */
-  protected syncAdornment(): void {
-    syncAdornment(getCopyButtonHost(this));
-  }
 
   protected readonly handleBasePointerEnter = (event: Event): void =>
     handleBasePointerEnter(getCopyButtonHost(this), event);
@@ -92,20 +34,16 @@ export class CopyInteractionBase extends CopyPersistenceBase {
     handleBaseBlur(getCopyButtonHost(this));
 
   protected readonly hideNameTip = (): void =>
-    hideNameTip(getCopyButtonHost(this));
-
-  protected setTooltipOpen(open: boolean): void {
-    setTooltipOpen(getCopyButtonHost(this), open);
-  }
+    closeNameTip(getCopyButtonHost(this));
 
   /** Programmatically open the `tooltip` (when `tooltip` text is set). */
   showTooltip(): void {
-    showTooltip(getCopyButtonHost(this));
+    openTooltip(getCopyButtonHost(this));
   }
 
   /** Programmatically dismiss the `tooltip` or icon-only name tip. */
   hideTooltip(): void {
-    hideTooltip(getCopyButtonHost(this));
+    closeTooltip(getCopyButtonHost(this));
   }
 
   protected readonly handleBaseKey = (event: KeyboardEvent): void => {
@@ -122,7 +60,7 @@ export class CopyInteractionBase extends CopyPersistenceBase {
       }
       this.emit('copy-button-key', { key: event.key, action });
       if (this.nameTip) this.hideNameTip();
-      if (this.tooltipOpen) this.setTooltipOpen(false);
+      if (this.tooltipOpen) setTooltipOpen(getCopyButtonHost(this), false);
       if (getCopyButtonHost(this).state !== 'idle' || this.manualText)
         getCopyButtonHost(this).reset();
       return;
@@ -148,28 +86,9 @@ export class CopyInteractionBase extends CopyPersistenceBase {
     return getKeyboardAlternatives(getCopyButtonHost(this));
   }
 
-  protected visibleSlottedText(): string {
-    return getVisibleSlottedText(getCopyButtonHost(this));
-  }
-
-  protected hasVisibleContent(): boolean {
-    return hasVisibleContent(getCopyButtonHost(this));
-  }
-
-  protected resolveComputedLabel(defaultText: string): {
-    ariaLabel: string | undefined;
-    accessibleName: string;
-  } {
-    return resolveComputedLabel(getCopyButtonHost(this), defaultText);
-  }
-
   /** Computed accessible name of the button. */
   get accessibleName(): string {
     return getAccessibleName(getCopyButtonHost(this));
-  }
-
-  protected previewSourceText(): string {
-    return getPreviewSourceText(getCopyButtonHost(this));
   }
 
   /** Full text alternative describing the button, target content and current status. */
@@ -180,10 +99,6 @@ export class CopyInteractionBase extends CopyPersistenceBase {
   /** Name, value, state and set position for item-level semantics. */
   getItemState(): WarCopyItemState {
     return getItemState(getCopyButtonHost(this));
-  }
-
-  protected takeSnapshot(): WarCopyA11ySnapshot {
-    return createA11ySnapshot(getCopyButtonHost(this));
   }
 
   /** Last summary produced by `describeChanges()`. */
@@ -203,10 +118,5 @@ export class CopyInteractionBase extends CopyPersistenceBase {
 
   protected get blocked(): boolean {
     return getBlocked(getCopyButtonHost(this));
-  }
-
-  /** Re-reads the source for `disable-when-empty` (also done on every update). */
-  protected checkEmpty(): void {
-    isEmpty(getCopyButtonHost(this));
   }
 }

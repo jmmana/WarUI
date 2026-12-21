@@ -2,6 +2,9 @@ import { erPortPoint } from '@warlockcode/warui-core/diagram/er';
 import type { DiagramHost } from './diagram-host.js';
 import { resolveDiagramPointerTarget } from './pointer-target.js';
 import type { WarDiagram } from './war-diagram.js';
+import { openLongPress } from './diagram-long-press.js';
+import { selectedEdgeId } from './diagram-options-layout.js';
+import { handleDoubleTap } from './diagram-table-editor.js';
 
 /** Captures the pointer on the surface when the DOM supports it. */
 function capturePointer(event: PointerEvent): void {
@@ -59,9 +62,9 @@ function startPortConnection(host: DiagramHost, event: PointerEvent, portEl: Ele
 }
 
 /** Starts moving one end of the selected relationship; true when it consumed the event. */
-function startReconnect(host: DiagramHost, event: PointerEvent, handle: Element): boolean {
+function openReconnect(host: DiagramHost, event: PointerEvent, handle: Element): boolean {
       const connector = host.model.connectors.find(
-        (c) => c.id === host.selectedEdgeId,
+        (c) => c.id === selectedEdgeId(host),
       );
       const end =
         handle.getAttribute('data-end') === 'source' ? 'source' : 'target';
@@ -87,13 +90,13 @@ function startReconnect(host: DiagramHost, event: PointerEvent, handle: Element)
 }
 
 /** Starts resizing an ER table; true when it consumed the event. */
-function startResize(host: DiagramHost, event: PointerEvent, resizeEl: Element): boolean {
+function openResize(host: DiagramHost, event: PointerEvent, resizeEl: Element): boolean {
       const id = resizeEl
         .closest('.diagram-node')
         ?.getAttribute('data-node-id');
       const node = id && !host.isLocked(id) ? host.model.getNode(id) : undefined;
       if (node) {
-        host.record();
+        host.setSnapshot();
         host.resizing = {
           id: node.id,
           startX: event.clientX,
@@ -191,10 +194,10 @@ function closeEdgeEditorOnBackground(host: DiagramHost, event: PointerEvent, tar
 }
 
 /** Handles onPointerDown for WarDiagram. */
-export function onPointerDown(host: DiagramHost, event: PointerEvent): void {
+export function handlePointerDown(host: DiagramHost, event: PointerEvent): void {
     const tf = host.feature<typeof import('./features/transform.js')>('transform');
     if (tf?.pointerDown(host as unknown as WarDiagram, event)) return;
-    host.startLongPress(event);
+    openLongPress(host, event);
     host.down = {
       target: resolveDiagramPointerTarget(event.target as Element),
       x: event.clientX,
@@ -220,17 +223,17 @@ export function onPointerDown(host: DiagramHost, event: PointerEvent): void {
     const portEl = target.closest('.er-port');
     if (portEl && event.button === 0 && !lockedNode && startPortConnection(host, event, portEl)) return;
     const handle = host.readOnly ? null : target.closest('.er-handle');
-    if (handle && event.button === 0 && host.selectedEdgeId && startReconnect(host, event, handle)) return;
+    if (handle && event.button === 0 && selectedEdgeId(host) && openReconnect(host, event, handle)) return;
     if (
       event.button === 0 &&
       !target.closest('.er-editor') &&
       !lockedNode &&
-      host.handleDoubleTap(event, target)
+      handleDoubleTap(host, event, target)
     )
       return;
     closeEdgeEditorOnBackground(host, event, target);
     const resizeEl = target.closest('.er-resize');
-    if (resizeEl && event.button === 0 && startResize(host, event, resizeEl)) return;
+    if (resizeEl && event.button === 0 && openResize(host, event, resizeEl)) return;
     if (nodeGroup) {
       startNodeDrag(host, event, nodeGroup);
       return;

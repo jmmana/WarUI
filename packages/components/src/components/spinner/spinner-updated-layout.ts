@@ -3,19 +3,29 @@ import { WAR_SIZES,enumOr } from '../../base/variants.js';
 import { VERTICAL_ALIGNS } from './spinner-constants.js';
 import type { SpinnerHost } from './spinner-host.js';
 import { parseLength } from './spinner-shared.js';
+import { syncButton } from './spinner-button-anchor.js';
+import { emitUsage, syncCover } from './spinner-cover-diagnostics.js';
+import { syncMessageTimer, syncTimer } from './spinner-frames-drawing.js';
+import { handleSettle } from './spinner-messages-render-state.js';
+import { syncAnchorTracking, syncPortal, syncService, syncActive } from './spinner-portal-service.js';
+import { setSemantics } from './spinner-role-semantics.js';
+import { syncStage, syncPersist } from './spinner-stage-persistence.js';
+import { syncStallTimer, listenForEscape, syncFocus, syncAnnounce } from './spinner-stall-cancel-focus.js';
+import { applyOutcome } from './spinner-tasks-retry.js';
+import { syncSchedule, syncCancel, syncSlowHint } from './spinner-timers-escalation.js';
 
 /** Executes updated for WarSpinner. */
 export function updated(host: SpinnerHost, changed: PropertyValues): void {
-  runSpinnerSyncs(host, changed);
-  if (changed.has('name')) host.syncService();
+  handleRunSpinnerSyncs(host, changed);
+  if (changed.has('name')) syncService(host);
   if (changed.has('determinate')) {
     if (host.reportedMode !== undefined && host.reportedMode !== host.determinate)
       host.emit('modechange', { determinate: host.determinate });
     host.reportedMode = host.determinate;
   }
-  if (changed.has('currentStage') || changed.has('stages')) host.syncStage();
+  if (changed.has('currentStage') || changed.has('stages')) syncStage(host);
   if (changed.has('outcome') || changed.has('outcomeStamp'))
-    host.armOutcome();
+    applyOutcome(host);
   if (
     changed.has('active') ||
     changed.has('presented') ||
@@ -25,16 +35,16 @@ export function updated(host: SpinnerHost, changed: PropertyValues): void {
     !host.scheduled
   ) {
     host.scheduled = true;
-    host.syncSchedule();
+    syncSchedule(host);
   }
-  if (changed.has('retryable') || changed.has('maxRetries')) host.armOutcome();
+  if (changed.has('retryable') || changed.has('maxRetries')) applyOutcome(host);
   syncSpinnerPersistAndTimers(host, changed);
 }
 
 /** Runs the sync steps that follow every spinner update. */
-function runSpinnerSyncs(host: SpinnerHost, changed: PropertyValues): void {
+function handleRunSpinnerSyncs(host: SpinnerHost, changed: PropertyValues): void {
   if (host.settleFrom !== undefined) {
-    host.settle(host.settleFrom);
+    handleSettle(host, host.settleFrom);
     host.settleFrom = undefined;
   }
   if (
@@ -43,24 +53,24 @@ function runSpinnerSyncs(host: SpinnerHost, changed: PropertyValues): void {
     changed.has('name') ||
     !host.hasUpdatedOnce
   )
-    host.syncActive();
-  host.syncCover();
-  host.syncAnchorTracking();
-  host.syncButton();
-  host.syncPortal();
-  host.syncCancel(changed);
-  host.syncFocus(changed);
-  host.syncSlowHint(changed);
-  host.syncStallTimer(changed);
-  host.listenForEscape(host.cancelVisible);
-  host.syncAnnounce();
-  host.warnUsage();
+    syncActive(host);
+  syncCover(host);
+  syncAnchorTracking(host);
+  syncButton(host);
+  syncPortal(host);
+  syncCancel(host, changed);
+  syncFocus(host, changed);
+  syncSlowHint(host, changed);
+  syncStallTimer(host, changed);
+  listenForEscape(host, host.cancelVisible);
+  syncAnnounce(host);
+  emitUsage(host);
   host.hasUpdatedOnce = true;
 }
 
 /** Persists the state, restores a saved detail and rearms the frame and message timers. */
 function syncSpinnerPersistAndTimers(host: SpinnerHost, changed: PropertyValues): void {
-  host.syncPersist(changed);
+  syncPersist(host, changed);
   if (host.restoreDetail) {
     const detail = host.restoreDetail;
     host.restoreDetail = undefined;
@@ -78,7 +88,7 @@ function syncSpinnerPersistAndTimers(host: SpinnerHost, changed: PropertyValues)
     changed.has('determinate') ||
     changed.has('segments')
   )
-    host.syncTimer();
+    syncTimer(host);
   if (
     changed.has('messages') ||
     changed.has('messageInterval') ||
@@ -87,7 +97,7 @@ function syncSpinnerPersistAndTimers(host: SpinnerHost, changed: PropertyValues)
     changed.has('outcome') ||
     !host.hasUpdatedOnce
   )
-    host.syncMessageTimer();
+    syncMessageTimer(host);
 }
 
 /** Executes setHostVar for WarSpinner. */
@@ -112,10 +122,10 @@ export function applyLayout(host: SpinnerHost): void {
     host.size = 'md';
   const relative = length?.endsWith('%') === true;
   host.toggleAttribute('data-relative', relative);
-  host.setHostVar('--war-spinner-size', relative ? undefined : length);
-  host.setHostVar('--war-spinner-relative-size', relative ? length : undefined);
-  host.setHostVar('--war-spinner-gap', parseLength(host.labelGap));
-  host.setHostVar(
+  setHostVar(host, '--war-spinner-size', relative ? undefined : length);
+  setHostVar(host, '--war-spinner-relative-size', relative ? length : undefined);
+  setHostVar(host, '--war-spinner-gap', parseLength(host.labelGap));
+  setHostVar(host, 
     '--war-spinner-valign',
     host.inline ? enumOr(host.verticalAlign, VERTICAL_ALIGNS, undefined) : undefined,
   );
@@ -125,7 +135,7 @@ export function applyLayout(host: SpinnerHost): void {
 export function applySemantics(host: SpinnerHost): void {
   host.writingRole = true;
   try {
-    host.writeSemantics();
+    setSemantics(host);
   } finally {
     host.writingRole = false;
   }

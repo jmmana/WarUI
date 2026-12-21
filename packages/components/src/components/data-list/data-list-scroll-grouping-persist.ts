@@ -3,6 +3,7 @@ import type { DataListHost } from './data-list-host.js';
 import { buildGroups,flatGroups,initialCollapsed,planGroups } from './grouping.js';
 import { parsePagingState,serializePagingState,serializeScrollState } from './paging.js';
 import type { WarDataListItem } from './types.js';
+import { setGrouping } from './data-list-nodes-details.js';
 
 /** Executes newItemsIndicator for WarDataList. */
 export function newItemsIndicator(host: DataListHost) {
@@ -38,15 +39,15 @@ export function treeActive(host: DataListHost): boolean {
 }
 
 /** Executes markGrouping for WarDataList. */
-export function markGrouping(host: DataListHost): void {
+export function handleMarkGrouping(host: DataListHost): void {
   host.dirty = true;
   host.forceAll = true;
   host.requestUpdate();
-  host.persistGrouping();
+  setGrouping(host);
 }
 
 /** Executes groupItems for WarDataList. */
-export function groupItems(host: DataListHost, base: WarDataListItem[]): WarDataListItem[] {
+export function getGroupItems(host: DataListHost, base: WarDataListItem[]): WarDataListItem[] {
   const groups = buildGroups(base, {
     groupBy: host.groupBy,
     field: (item, name, index) => host.fieldAccessor(item, name, index),
@@ -60,7 +61,7 @@ export function groupItems(host: DataListHost, base: WarDataListItem[]): WarData
     labelFor: host.groupHeaderLabel
       ? (key, field) => host.groupHeaderLabel?.(key, field)
       : undefined,
-    warn: (message) => host.warnGrouping(message),
+    warn: (message) => warnGrouping(host, message),
   });
   host.groupTree = groups;
   const flat = flatGroups(groups);

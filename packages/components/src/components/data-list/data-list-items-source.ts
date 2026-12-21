@@ -1,6 +1,9 @@
 import { isPlaceholder } from './data-list-constants.js';
 import type { DataListHost } from './data-list-host.js';
 import type { WarDataListAccessor,WarDataListItem,WarDataListKey,WarDataListPreserveState,WarDataListSource } from './types.js';
+import { isMutations } from './data-list-mutations-will-update.js';
+import { updateCaptureState } from './data-list-range-snapshot.js';
+import { cancel } from './data-list-server-query.js';
 
 /** Computes items for WarDataList. */
 export function items(host: DataListHost): WarDataListItem[] {
@@ -61,15 +64,15 @@ export function setItems(host: DataListHost, value: WarDataListItem[] | WarDataL
     return;
   }
   if (value === host.rawItems || value === host.proxyItems) {
-    host.checkMutations();
+    isMutations(host);
     return;
   }
   if (host.sourceFromItems) {
-    host.cancel('superseded');
+    cancel(host, 'superseded');
     host.state('idle');
   }
   host.sourceFromItems = undefined;
-  host.setItems(value);
+  handleSetItems(host, value);
 }
 
 /** Emits the kebab-case twin of a camelCase list event. */
@@ -132,7 +135,7 @@ export function getItemByKey(host: DataListHost, key: WarDataListKey): WarDataLi
 }
 
 /** Executes refresh for WarDataList. */
-export function refresh(host: DataListHost, options?: { preserve?: WarDataListPreserveState }): void {
+export function updateSrc(host: DataListHost, options?: { preserve?: WarDataListPreserveState }): void {
   host.pruneNext = true;
   const hasSource = !!(
     host.dataProvider ??
@@ -150,7 +153,7 @@ export function refresh(host: DataListHost, options?: { preserve?: WarDataListPr
     setTimeout(() => host.refresh(options), idle);
     return;
   }
-  host.captureState(options?.preserve);
+  updateCaptureState(host, options?.preserve);
   host.load();
 }
 

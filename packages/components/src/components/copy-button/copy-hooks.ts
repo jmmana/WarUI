@@ -15,6 +15,10 @@ import {
   isThenable,
   resolveSanitizedHtml,
 } from './copy-button-constants.js';
+import { getActiveFormat } from './copy-start.js';
+import { emitAndWrite } from './copy-write-clipboard.js';
+import { getFail } from './copy-outcome.js';
+import { getCharLimit, computePlan } from './copy-plan.js';
 
 /** Executes the copy plan and writes the text to the clipboard. */
 export function applyPlanWrite(
@@ -23,12 +27,12 @@ export function applyPlanWrite(
 ): Promise<WarCopyResult> {
   let plan: Plan;
   try {
-    plan = host.plan(itemOverride?.item);
+    plan = computePlan(host, itemOverride?.item);
   } catch (error) {
-    return Promise.resolve(host.fail(error, undefined, itemOverride));
+    return Promise.resolve(getFail(host, error, undefined, itemOverride));
   }
 
-  const fmt = host.activeFormat(itemOverride?.item);
+  const fmt = getActiveFormat(host, itemOverride?.item);
   const hasHook = typeof host.beforeCopy === 'function';
 
   // Synchronous path for war-copy-before + sync beforeCopy (preserves user gesture!)
@@ -37,7 +41,7 @@ export function applyPlanWrite(
   // Async source + beforeCopy hook: resolve source first so hook sees the text
   if (hasHook) return handleAsyncPlanPath(host, plan, fmt, itemOverride);
 
-  return host.dispatchAndWrite(plan, fmt, itemOverride);
+  return emitAndWrite(host, plan, fmt, itemOverride);
 }
 /** Runs the synchronous before-copy path so the user gesture is preserved. */
 function handleSyncPlanPath(host: CopyButtonHost, plan: Plan, fmt: WarCopyFormat, hasHook: boolean, itemOverride?: { item: WarCopyItem; key: string; index: number }): Promise<WarCopyResult> {
@@ -56,24 +60,24 @@ function handleSyncPlanPath(host: CopyButtonHost, plan: Plan, fmt: WarCopyFormat
     const eventText =
       beforeEvent.value !== plan.text ? beforeEvent.value : beforeEvent.text;
     if (eventText !== plan.text || beforeEvent.html !== plan.html) {
-      plan = host.applyHookOverride(plan, eventText, beforeEvent.html, fmt);
+      plan = applyHookOverride(host, plan, eventText, beforeEvent.html, fmt);
     }
     if (hasHook) {
-      const hookOut = host.invokeBeforeCopy(plan, fmt);
+      const hookOut = handleBeforeCopy(host, plan, fmt);
       if (isThenable(hookOut)) {
         return hookOut
           .then((nextPlan) => {
             if (host.disconnectedDuringWork)
               throw new CopyFailure('canceled');
-            return host.dispatchAndWrite(nextPlan, fmt, itemOverride);
+            return emitAndWrite(host, nextPlan, fmt, itemOverride);
           })
-          .catch((error: unknown) => host.fail(error, plan, itemOverride));
+          .catch((error: unknown) => getFail(host, error, plan, itemOverride));
       }
       plan = hookOut;
     }
-    return host.dispatchAndWrite(plan, fmt, itemOverride);
+    return emitAndWrite(host, plan, fmt, itemOverride);
   } catch (error) {
-    return Promise.resolve(host.fail(error, plan, itemOverride));
+    return Promise.resolve(getFail(host, error, plan, itemOverride));
   }
 }
 
@@ -110,18 +114,18 @@ function handleAsyncPlanPath(host: CopyButtonHost, plan: Plan, fmt: WarCopyForma
           ? beforeEvent.value
           : beforeEvent.text;
       if (eventText !== resolvedText || beforeEvent.html !== resolvedHtml) {
-        syncPlan = host.applyHookOverride(
+        syncPlan = applyHookOverride(host, 
           syncPlan,
           eventText,
           beforeEvent.html,
           fmt,
         );
       }
-      const nextPlan = await host.invokeBeforeCopy(syncPlan, fmt);
+      const nextPlan = await handleBeforeCopy(host, syncPlan, fmt);
       if (host.disconnectedDuringWork) throw new CopyFailure('canceled');
-      return host.dispatchAndWrite(nextPlan, fmt, itemOverride);
+      return emitAndWrite(host, nextPlan, fmt, itemOverride);
     })
-    .catch((error: unknown) => host.fail(error, plan, itemOverride));
+    .catch((error: unknown) => getFail(host, error, plan, itemOverride));
 }
 
 /** Executes applyHookOverride for WarCopyButton. */
@@ -155,7 +159,7 @@ export function applyHookOverride(
   }
   const size = Math.max(textOut.length, htmlOut?.length ?? 0);
   if (!size && !host.allowEmpty) throw new CopyFailure('empty');
-  if (size > host.charLimit) throw new CopyFailure('too-large');
+  if (size > getCharLimit(host)) throw new CopyFailure('too-large');
   const finished: Finished = { text: textOut, html: htmlOut };
   return {
     ...plan,
@@ -170,7 +174,7 @@ function getInterpretBeforeCopyResult(host: CopyButtonHost, plan: Plan, result: 
   const currentHtml = typeof plan.html === 'string' ? plan.html : undefined;
   if (result === false) throw new CopyFailure('canceled');
   if (typeof result === 'string') {
-    return host.applyHookOverride(plan, result, currentHtml, fmt);
+    return applyHookOverride(host, plan, result, currentHtml, fmt);
   }
   if (result && typeof result === 'object') {
     if (result.cancel) throw new CopyFailure('canceled');
@@ -183,7 +187,7 @@ function getInterpretBeforeCopyResult(host: CopyButtonHost, plan: Plan, result: 
     const nextHtml =
       typeof result.html === 'string' ? result.html : currentHtml;
     if (nextText !== currentText || nextHtml !== currentHtml) {
-      return host.applyHookOverride(plan, nextText, nextHtml, fmt);
+      return applyHookOverride(host, plan, nextText, nextHtml, fmt);
     }
   }
   return plan;

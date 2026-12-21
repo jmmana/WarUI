@@ -1,4 +1,4 @@
-import { getWorking, getBlocked } from './card-input-events.js';
+import { getBlocked } from './card-input-events.js';
 import { getCardHost } from './card-host.js';
 import type { WarCard } from './war-card.js';
 import { CardValidationEventsBase } from './card-base-validation-events.js';
@@ -52,10 +52,6 @@ export class CardPointerStateBase extends CardValidationEventsBase {
   protected pressY = 0;
 
   protected outside?: (event: Event) => void;
-
-  protected get working(): boolean {
-    return getWorking(getCardHost(this));
-  }
 
   protected get blocked(): boolean {
     return getBlocked(getCardHost(this));

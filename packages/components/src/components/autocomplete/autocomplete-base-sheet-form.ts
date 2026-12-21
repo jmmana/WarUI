@@ -1,13 +1,11 @@
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { AutocompleteBaseResultsMetrics } from './autocomplete-base-results-metrics.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
-import { emitBuzz,closeSheet,getCollated,computeFilterOptions,getPresentation,isInSheetMode,renderSuffix,setOpen,syncForm } from './autocomplete-sheet-form.js';
+import { emitBuzz, closeSheet, computeFilterOptions, getPresentation, isInSheetMode, renderSuffix, setOpen, syncForm } from './autocomplete-sheet-form.js';
 
 export class AutocompleteBaseSheetForm extends AutocompleteBaseResultsMetrics {
   /** The options that match the query, before grouping. Subclasses may filter differently. */
   protected filterOptions(query: string): readonly OptionItem<unknown>[] { return computeFilterOptions(getAutocompleteHost(this), query); }
-
-  private getCollated(options: readonly OptionItem<unknown>[],): readonly OptionItem<unknown>[] { return getCollated(getAutocompleteHost(this), options); }
 
   /** Extra controls after the clear button. */
   protected renderSuffix(): unknown { return renderSuffix(); }

@@ -1,30 +1,20 @@
 import { SpinnerBaseVisibilityLifecycle } from './spinner-base-visibility-lifecycle.js';
 import { getSpinnerHost } from './spinner-host.js';
-import { type WarSpinnerHandle,type WarSpinnerPlacement } from './spinner-overlay.js';
-import type { LayerMode,WarSpinnerOutcome,WarSpinnerSettled } from './spinner-types.js';
-import { acquire,clearOutcomeState,count,dismissOutcome,finishTracked,hasAnchor,hasWrappedContent,hide,layerMode,pause,pending,release,requested,resolvedMode,resolvedPlacement,resume,running,settled,show,showOutcome,trackPromise,visible } from './spinner-visibility-requests.js';
+import { type WarSpinnerHandle } from './spinner-overlay.js';
+import type { WarSpinnerOutcome, WarSpinnerSettled } from './spinner-types.js';
+import { acquire, count, dismissOutcome, hasAnchor, closeValue, pause, pending, release, getRequested, resume, running, settled, openValue, showOutcome, syncPromise, visible } from './spinner-visibility-requests.js';
 
 export class SpinnerBaseVisibilityRequests extends SpinnerBaseVisibilityLifecycle {
   /** True while the animation runs: visible, spinning and not paused. */
   get running(): boolean { return running(getSpinnerHost(this)); }
 
-  private hasWrappedContent(): boolean { return hasWrappedContent(getSpinnerHost(this)); }
-
-  /** Normalized display mode: `inline | overlay | fullscreen`. */
-  private get resolvedMode(): 'inline' | 'overlay' | 'fullscreen' { return resolvedMode(getSpinnerHost(this)); }
-
-  /** Which layer the element draws, if any: `fullscreen`, `wrap` (it has child content) or `overlay`. */
-  private get layerMode(): LayerMode | undefined { return layerMode(getSpinnerHost(this)); }
-
   private get hasAnchor(): boolean { return hasAnchor(getSpinnerHost(this)); }
-
-  private get resolvedPlacement(): WarSpinnerPlacement { return resolvedPlacement(getSpinnerHost(this)); }
 
   /** True while the spinner is visible (after `delay`, until `minDuration` has passed). */
   get visible(): boolean { return visible(getSpinnerHost(this)); }
 
   /** Whether the spinner is asked to be visible, before `delay` and `minDuration` apply. */
-  get requested(): boolean { return requested(getSpinnerHost(this)); }
+  get requested(): boolean { return getRequested(getSpinnerHost(this)); }
 
   /** Number of open holds from `acquire()`. */
   get count(): number { return count(getSpinnerHost(this)); }
@@ -36,10 +26,10 @@ export class SpinnerBaseVisibilityRequests extends SpinnerBaseVisibilityLifecycl
   release(handle?: WarSpinnerHandle): boolean { return release(getSpinnerHost(this), handle); }
 
   /** Shows the spinner; resolves once the change is rendered and its event has fired. */
-  show(reason = 'api'): Promise<void> { return show(getSpinnerHost(this), reason); }
+  show(reason = 'api'): Promise<void> { return openValue(getSpinnerHost(this), reason); }
 
   /** Hides the spinner and clears any outcome; resolves once the change is rendered. */
-  hide(reason = 'api'): Promise<void> { return hide(getSpinnerHost(this), reason); }
+  hide(reason = 'api'): Promise<void> { return closeValue(getSpinnerHost(this), reason); }
 
   /** Freezes the animation in place. */
   pause(): void { pause(getSpinnerHost(this)); }
@@ -58,15 +48,11 @@ export class SpinnerBaseVisibilityRequests extends SpinnerBaseVisibilityLifecycl
    * so a rejection still reaches the caller. Several promises keep it visible until all settle.
    * Named `trackPromise` because `track` is the ring track attribute.
    */
-  trackPromise<T>(promise: PromiseLike<T>): Promise<T> { return trackPromise<T>(getSpinnerHost(this), promise); }
-
-  private finishTracked(result: WarSpinnerSettled): void { finishTracked(getSpinnerHost(this), result); }
+  trackPromise<T>(promise: PromiseLike<T>): Promise<T> { return syncPromise<T>(getSpinnerHost(this), promise); }
 
   /** Morphs the spinner into a check or a cross with an optional message, then hides it after `outcomeDuration`. */
   showOutcome(outcome: WarSpinnerOutcome, message?: string): Promise<void> { return showOutcome(getSpinnerHost(this), outcome, message); }
 
   /** Ends the outcome early and hides the spinner. */
   dismissOutcome(): Promise<void> { return dismissOutcome(getSpinnerHost(this)); }
-
-  private clearOutcomeState(): void { clearOutcomeState(getSpinnerHost(this)); }
 }

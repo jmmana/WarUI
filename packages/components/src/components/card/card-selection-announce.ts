@@ -50,7 +50,7 @@ export function applyContentBinding(
   options: { replay?: boolean } = {},
 ): string[] {
   const names = applyContent(host as unknown as Record<string, unknown>, data);
-  if (options.replay) host.flash(true);
+  if (options.replay) applyFlash(host, true);
   return names;
 }
 /** Plays the selection flash on the card. */
@@ -96,18 +96,18 @@ export function setHostAttr(
 /** Executes syncHost for WarCard. */
 export function syncHost(host: CardHost): void {
   const a = host.hostA11y;
-  host.setHostAttr('role', a.role);
+  setHostAttr(host, 'role', a.role);
   const role = host.getAttribute('role');
   const own = !host.autoAttrs.has('role') ? null : role;
-  host.setHostAttr('aria-pressed', own ? a.pressed : undefined);
-  host.setHostAttr('aria-checked', own ? a.checked : undefined);
-  host.setHostAttr('aria-haspopup', own ? a.popup : undefined);
+  setHostAttr(host, 'aria-pressed', own ? a.pressed : undefined);
+  setHostAttr(host, 'aria-checked', own ? a.checked : undefined);
+  setHostAttr(host, 'aria-haspopup', own ? a.popup : undefined);
   const named = !!role && role !== 'presentation' && role !== 'none';
-  host.setHostAttr(
+  setHostAttr(host, 
     'aria-disabled',
     named && host.disabled ? 'true' : undefined,
   );
-  host.setHostAttr(
+  setHostAttr(host, 
     'aria-description',
     named && host.reorderable
       ? host.reorderInstructions || host.i18n.message('cardReorderInstructions')
@@ -119,8 +119,8 @@ export function syncHost(host: CardHost): void {
         .split(/\s+/)
         .some((id) => (host.getRootNode() as Document).getElementById?.(id))
     : false;
-  const nameless = named && !a.name && !refFound && !host.hasOwnLabel();
-  host.setHostAttr(
+  const nameless = named && !a.name && !refFound && !hasOwnLabel(host);
+  setHostAttr(host, 
     'aria-label',
     named && a.name && !refFound ? a.name : undefined,
   );
@@ -182,14 +182,14 @@ export function syncFocusAfterExpand(host: CardHost): void {
   if (host.expanded) {
     if (intent === true) {
       host.focusIntent = undefined;
-      if (host.focusOnExpand) host.focusBody();
+      if (host.focusOnExpand) focusBody(host);
     }
     return;
   }
   if (intent === false) host.focusIntent = undefined;
   if (host.focusWasInBody) {
     host.focusWasInBody = false;
-    host.rescueFocus();
+    applyFocusRescue(host);
   }
 }
 /** Queues a message for the live region. */
@@ -197,8 +197,8 @@ export function emitAnnouncement(host: CardHost, text: string): void {
   if (host.politeness === 'off') return;
   const delay = Math.max(0, Number(host.announceDelay) || 0);
   if (host.announceTimer === undefined || delay === 0) {
-    host.writeAnnouncement(text);
-    if (delay > 0) host.announceTimer = setTimeout(() => host.drain(), delay);
+    applyAnnouncementWrite(host, text);
+    if (delay > 0) host.announceTimer = setTimeout(() => emitAnnouncementQueue(host), delay);
   } else host.pendingAnnouncement = text;
 }
 /** Writes the queued announcements to the live region. */
@@ -209,9 +209,9 @@ export function emitAnnouncementQueue(host: CardHost): void {
     host.announceTimer = undefined;
     return;
   }
-  host.writeAnnouncement(text);
+  applyAnnouncementWrite(host, text);
   host.announceTimer = setTimeout(
-    () => host.drain(),
+    () => emitAnnouncementQueue(host),
     Math.max(0, Number(host.announceDelay) || 0),
   );
 }

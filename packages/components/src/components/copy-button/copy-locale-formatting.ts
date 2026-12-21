@@ -20,6 +20,7 @@ import {
   formatMessage,
 } from '@warlockcode/warui-core';
 import { resolveDirection } from '@warlockcode/warui-core/i18n/locale';
+import { getErrorMessage } from './copy-outcome.js';
 
 /** Executes formatCountDisplay for WarCopyButton. */
 export function formatCountDisplay(
@@ -35,9 +36,9 @@ export function formatCountDisplay(
 /** Updates the visible feedback after a locale change. */
 export function updateLocalizedFeedback(host: CopyButtonHost): void {
   if (host.current === 'success' && !host.successMessage.trim()) {
-    host.tip = host.computeSuccessTip();
+    host.tip = computeSuccessTip(host);
   } else if (host.current === 'error' && host.error) {
-    host.tip = host.errorMessage(host.error);
+    host.tip = getErrorMessage(host, host.error);
   }
 }
 /** Executes computeSuccessTip for WarCopyButton. */
@@ -58,7 +59,7 @@ export function syncLocale(host: CopyButtonHost): void {
     void copyButtonMessages.load(locale).then(
       () => {
         if (host.isConnected && host.loadedForLocale === locale) {
-          host.refreshLocalizedFeedback();
+          updateLocalizedFeedback(host);
           host.requestUpdate();
         }
       },
@@ -71,7 +72,7 @@ export function syncLocale(host: CopyButtonHost): void {
   const previous = host.lastLocaleKey;
   host.lastLocaleKey = key;
   if (previous !== undefined && previous !== key) {
-    host.refreshLocalizedFeedback();
+    updateLocalizedFeedback(host);
     host.emit<WarCopyLocaleChangeDetail>('copy-button-locale-change', {
       locale,
       direction,
@@ -92,7 +93,7 @@ export function setMessages(
     else accepted[key] = entry;
   }
   host.messages = accepted;
-  host.refreshLocalizedFeedback();
+  updateLocalizedFeedback(host);
   return rejected;
 }
 /** Computes effectiveLocale for WarCopyButton. */

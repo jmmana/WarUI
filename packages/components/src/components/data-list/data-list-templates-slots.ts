@@ -5,6 +5,8 @@ import type { DataListHost } from './data-list-host.js';
 import type { Row } from './data-list-types.js';
 import { toText } from './text.js';
 import type { WarDataListItemSlots,WarDataListTemplateContext,WarDataListTemplateResult } from './types.js';
+import { getEditorView } from './data-list-editor-rows.js';
+import { highlighted } from './data-list-filters-chips.js';
 
 /** Executes context for WarDataList. */
 export function context(host: DataListHost, row: Row): WarDataListTemplateContext {
@@ -23,8 +25,8 @@ export function context(host: DataListHost, row: Row): WarDataListTemplateContex
 }
 
 /** Executes content for WarDataList. */
-export function content(host: DataListHost, row: Row): WarDataListTemplateResult | string {
-  if (host.editing?.key === row.key) return host.editorView(row);
+export function getContent(host: DataListHost, row: Row): WarDataListTemplateResult | string {
+  if (host.editing?.key === row.key) return getEditorView(host, row);
   if (isPlaceholder(row.item))
     return (
       host.placeholderTemplate ??
@@ -35,7 +37,7 @@ export function content(host: DataListHost, row: Row): WarDataListTemplateResult
     row.ctxKey = ctxKey;
     host.renderCount.set(row.key, (host.renderCount.get(row.key) ?? 0) + 1);
     try {
-      row.content = host.templateFor(row, host.context(row));
+      row.content = getTemplateFor(host, row, host.context(row));
     } catch (error) {
       host.event('templateError', { key: row.key, index: row.index, error });
       row.content = html`<span class="template-error"
@@ -47,7 +49,7 @@ export function content(host: DataListHost, row: Row): WarDataListTemplateResult
 }
 
 /** Executes templateFor for WarDataList. */
-export function templateFor(host: DataListHost, row: Row, ctx: WarDataListTemplateContext,): WarDataListTemplateResult | string {
+export function getTemplateFor(host: DataListHost, row: Row, ctx: WarDataListTemplateContext,): WarDataListTemplateResult | string {
   const layout = host.currentLayout();
   const chosen = host.templateSelector?.(row.item, row.index);
   const definition =
@@ -62,9 +64,9 @@ export function templateFor(host: DataListHost, row: Row, ctx: WarDataListTempla
   if (layout !== 'list' && host.cardTemplate)
     return host.cardTemplate(row.item, row.index, ctx);
   if (host.itemTemplate) return host.itemTemplate(row.item, row.index, ctx);
-  if (host.itemSlots) return host.slotContent(row, layout !== 'list');
+  if (host.itemSlots) return getSlotContent(host, row, layout !== 'list');
   if (host.highlightMatches && host.searchTerm && !host.itemSlots)
-    return html`${host.highlighted(host.label(row))}${host.descriptionField ? html`<span class="description">${host.highlighted(String(host.fieldAccessor(row.item, host.descriptionField, row.index)))}</span>` : nothing}`;
+    return html`${highlighted(host, host.label(row))}${host.descriptionField ? html`<span class="description">${highlighted(host, String(host.fieldAccessor(row.item, host.descriptionField, row.index)))}</span>` : nothing}`;
   return html`${host.label(row)}${host.descriptionField ? html`<span class="description">${host.fieldAccessor(row.item, host.descriptionField, row.index)}</span>` : nothing}`;
 }
 
@@ -102,20 +104,20 @@ export function picture(host: DataListHost, value: unknown, row: Row, cls: strin
 }
 
 /** Executes slotContent for WarDataList. */
-export function slotContent(host: DataListHost, row: Row, card: boolean): WarDataListTemplateResult {
+export function getSlotContent(host: DataListHost, row: Row, card: boolean): WarDataListTemplateResult {
   const bd = host.bidiIsolation ? 'auto' : nothing;
-  const avatar = host.slotValue(row, 'avatar');
-  const media = host.slotValue(row, 'media');
-  const title = host.slotValue(row, 'title') ?? host.label(row);
-  const subtitle = host.slotValue(row, 'subtitle');
-  const meta = host.slotValue(row, 'meta');
-  const actions = host.slotValue(row, 'actions');
+  const avatar = slotValue(host, row, 'avatar');
+  const media = slotValue(host, row, 'media');
+  const title = slotValue(host, row, 'title') ?? host.label(row);
+  const subtitle = slotValue(host, row, 'subtitle');
+  const meta = slotValue(host, row, 'meta');
+  const actions = slotValue(host, row, 'actions');
   const list = Array.isArray(actions)
     ? actions
     : actions === undefined
       ? []
       : [actions];
-  return html`${media === undefined ? nothing : html`<div class="slot media" part="media" style=${styleMap({ 'aspect-ratio': String(host.mediaAspectRatio) })}>${host.picture(media, row, 'media-img')}</div>`}${avatar === undefined || card ? nothing : html`<div class="slot avatar" part="avatar">${host.picture(avatar, row, 'avatar-img')}</div>`}
+  return html`${media === undefined ? nothing : html`<div class="slot media" part="media" style=${styleMap({ 'aspect-ratio': String(host.mediaAspectRatio) })}>${picture(host, media, row, 'media-img')}</div>`}${avatar === undefined || card ? nothing : html`<div class="slot avatar" part="avatar">${picture(host, avatar, row, 'avatar-img')}</div>`}
     <div class="slot body">
       <div class="slot title" part="title" dir=${bd}>${toText(title)}</div>
       ${subtitle === undefined ? nothing : html`<div class="slot subtitle" part="subtitle" dir=${bd}>${toText(subtitle)}</div>`}

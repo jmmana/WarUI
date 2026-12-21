@@ -3,21 +3,22 @@ import { autoCompleteCompletionText } from './autocomplete-completion.js';
 import { autoCompleteTokenize } from './autocomplete-entry.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
 import { computePopupPlacement, applyFixedPosition, applyPlacementState } from './autocomplete-reposition.js';
+import { isPortalActive, syncTopLayer, hasTransformedAncestor, syncPresentation } from './autocomplete-overlay-portal.js';
 
 /** Executes applyReposition for WarAutocomplete. */
 export function applyReposition(host: AutocompleteHost): void {
   const list = host.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
   const base = host.shadowRoot?.querySelector<HTMLElement>('[part=base]');
   if (!list || !base || !host.open) return;
-  host.syncPresentation();
+  syncPresentation(host);
   const { a, boundary, result } = computePopupPlacement(host, list, base);
-  const portalled = host.presentation === 'dropdown' && host.portalActive;
-  host.syncTopLayer(list, portalled);
+  const portalled = host.presentation === 'dropdown' && isPortalActive(host);
+  syncTopLayer(host, list, portalled);
   const fixed =
     host.presentation === 'dropdown' &&
     (portalled ||
       host.positionStrategy === 'fixed' ||
-      (host.positionStrategy === 'auto' && host.hasTransformedAncestor()));  applyFixedPosition(host, list, a, result, fixed);
+      (host.positionStrategy === 'auto' && hasTransformedAncestor(host)));  applyFixedPosition(host, list, a, result, fixed);
   applyPlacementState(host, a, boundary, result);
 }
 

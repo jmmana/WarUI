@@ -4,6 +4,11 @@ import {
   resolveStorage,
   clearPersistedChoice,
 } from './button-group-toolbar.js';
+import { getVisibleButtons } from './button-group-layout-state.js';
+import { getTRaw } from './button-group-locale-formatting.js';
+import { limits, buttonValue, getButtonValues, getOrdered } from './button-group-value-queries.js';
+import { getDefaultList } from './button-group-mixed-selection.js';
+import { setSelection } from './button-group-selection-actions.js';
 
 /** Executes getOptionData for WarButtonGroup. */
 export function getOptionData(
@@ -14,7 +19,7 @@ export function getOptionData(
   const val = target === undefined ? host.current()[0] : target;
   const button = host
     .buttons()
-    .find((b) => sameValue(host.buttonValue(b), val));
+    .find((b) => sameValue(buttonValue(host, b), val));
   return button ? host.optionData.get(button) : undefined;
 }
 /** Executes applyClearPersisted for WarButtonGroup. */
@@ -33,8 +38,7 @@ export function applyClearPersisted(host: ButtonGroupHost): boolean {
 export function handleClear(host: ButtonGroupHost): void {
   if (host.readOnly || host.disabled) return;
   if (host.clear() && !host.controlled) {
-    host
-      .visibleButtons()[0]
+    getVisibleButtons(host)[0]
       ?.shadowRoot?.querySelector<HTMLElement>('[part="base"]')
       ?.focus();
   }
@@ -52,19 +56,19 @@ export function syncForm(host: ButtonGroupHost): void {
   } else {
     internals.setFormValue(null);
   }
-  const { min } = host.limits();
+  const { min } = limits(host);
   const anchor =
     host.shadowRoot?.querySelector<HTMLElement>('[part="group"]') ?? undefined;
   if (selecting && picked.length === 0 && min > 0) {
     internals.setValidity(
       { valueMissing: true },
-      host.tRaw('selectionRequired'),
+      getTRaw(host, 'selectionRequired'),
       anchor,
     );
   } else if (selecting && picked.length < min) {
     internals.setValidity(
       { rangeUnderflow: true },
-      host.tRaw('selectionMin', { n: min }),
+      getTRaw(host, 'selectionMin', { n: min }),
       anchor,
     );
   } else {
@@ -74,7 +78,7 @@ export function syncForm(host: ButtonGroupHost): void {
 /** Executes formResetCallback for WarButtonGroup. */
 export function formResetCallback(host: ButtonGroupHost): void {
   if (host.mode !== 'action')
-    host.setSelection(host.ordered(host.defaultList()));
+    setSelection(host, getOrdered(host, getDefaultList(host)));
 }
 /** Executes formDisabledCallback for WarButtonGroup. */
 export function formDisabledCallback(
@@ -92,7 +96,7 @@ export function formStateRestoreCallback(
   if (host.mode === 'action' || state === null || state instanceof File) return;
   const wanted =
     typeof state === 'string' ? [state] : state.getAll(host.name).map(String);
-  host.setSelection(
-    host.buttonValues().filter((value) => wanted.includes(serialize(value))),
+  setSelection(host, 
+    getButtonValues(host).filter((value) => wanted.includes(serialize(value))),
   );
 }

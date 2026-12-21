@@ -7,6 +7,14 @@ import {
   oppositePlacement,
 } from './copy-layout.js';
 import type { WarCopyButton } from './war-copy-button.js';
+import { getActiveClock } from './copy-diagnostics-control.js';
+import { syncObservers } from './copy-feature-diagnostics.js';
+import { handleFeedbackExpire, applyFeedbackClear, syncThemeAndDensity, syncCustomSheet, syncStates } from './copy-feedback-state.js';
+import { syncReveal, syncAdornment } from './copy-tooltip-adornment.js';
+import { getVisibleSlottedText, createA11ySnapshot } from './copy-accessibility-announce.js';
+import { syncShortcut, emitInteraction } from './copy-shortcut-clear.js';
+import { applyCopyStart } from './copy-start.js';
+import { handleSuccess } from './copy-outcome.js';
 
 /** Handles handleItemClick callback for WarCopyButton. */
 export function handleItemClick(
@@ -17,7 +25,7 @@ export function handleItemClick(
   if (host.blocked || entry.item.disabled) {
     event.preventDefault();
     event.stopImmediatePropagation();
-    host.emitInteraction({
+    emitInteraction(host, {
       action: 'disabled-attempt',
       result: 'blocked',
       reason: 'disabled',
@@ -28,7 +36,7 @@ export function handleItemClick(
   }
   host.userInitiated = true;
   host.nextTrigger = 'click';
-  void host.startCopy({
+  void applyCopyStart(host, {
     item: entry.item,
     key: entry.key,
     index: entry.index,
@@ -42,11 +50,11 @@ export function hasSlotContent(host: CopyButtonHost, name: string): boolean {
 }
 /** Executes updated for WarCopyButton. */
 export function updated(host: CopyButtonHost, changed: PropertyValues): void {
-  if (changed.has('overlay') || changed.has('revealOnHover')) host.syncReveal();
-  if (changed.has('adornment') || changed.has('for')) host.syncAdornment();
-  if (changed.has('shortcut')) host.syncShortcut();
+  if (changed.has('overlay') || changed.has('revealOnHover')) syncReveal(host);
+  if (changed.has('adornment') || changed.has('for')) syncAdornment(host);
+  if (changed.has('shortcut')) syncShortcut(host);
   if (changed.has('theme') || changed.has('density'))
-    host.syncThemeAndDensity();
+    syncThemeAndDensity(host);
   computeHadBaseline(changed, host);
   if (changed.has('confirmOpen') && host.confirmOpen) {
     // Focus cancel by default so accidental double-Enter never copies sensitive data
@@ -60,7 +68,7 @@ export function updated(host: CopyButtonHost, changed: PropertyValues): void {
     host.pendingFocus = undefined;
     host.focus(opts);
   }
-  host.perfTracker.endRender(host.activeClock.now(), host.renderBudget);
+  host.perfTracker.endRender(getActiveClock(host).now(), host.renderBudget);
 }
 /** Computes had baseline for updated. */
 function computeHadBaseline(changed: PropertyValues, host: CopyButtonHost) {
@@ -82,7 +90,7 @@ function computeHadBaseline(changed: PropertyValues, host: CopyButtonHost) {
   if ((host.constructor as typeof WarCopyButton).development) {
     const hasLabel = Boolean(
       host.label.trim() ||
-      host.visibleSlottedText() ||
+      getVisibleSlottedText(host) ||
       host.getAttribute('aria-label')?.trim() ||
       host.getAttribute('aria-labelledby')?.trim()
     );
@@ -96,7 +104,7 @@ function computeHadBaseline(changed: PropertyValues, host: CopyButtonHost) {
     }
   }
   const hadBaseline = host.a11yBaseline !== undefined;
-  host.a11yBaseline ??= host.takeSnapshot();
+  host.a11yBaseline ??= createA11ySnapshot(host);
   if (hadBaseline &&
     host.announceLevel === 'verbose' &&
     (changed.has('value') || changed.has('label') || changed.has('disabled'))) {
@@ -112,13 +120,13 @@ function computePop(changed: PropertyValues, host: CopyButtonHost) {
     changed.has('fontScale') ||
     changed.has('tokens') ||
     changed.has('nonce')) {
-    host.syncCustomSheet();
+    syncCustomSheet(host);
   }
   if (changed.has('resizeMode') ||
     changed.has('lazyParts') ||
     changed.has('sharedObservers'))
-    host.syncObservers();
-  host.syncStates();
+    syncObservers(host);
+  syncStates(host);
   host.toggleAttribute(
     'data-revealed',
     host.parentActive ||
@@ -155,7 +163,7 @@ export function handleManualKey(
 ): void {
   if (event.key !== 'Escape') return;
   event.stopPropagation();
-  host.expireFeedback();
+  handleFeedbackExpire(host);
   host.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus();
 }
 /** Handles handleManualCopy callback for WarCopyButton. */
@@ -165,10 +173,10 @@ export function handleManualCopy(host: CopyButtonHost): void {
   const field =
     host.renderRoot.querySelector<HTMLTextAreaElement>('[part=manual]');
   const hadFocus = host.shadowRoot?.activeElement === field;
-  host.clearFeedback();
+  applyFeedbackClear(host);
   host.manualDetail = undefined;
   host.safeEmit('copy-success', manual.detail);
-  host.succeed(manual.detail, manual.source, manual.realText);
+  handleSuccess(host, manual.detail, manual.source, manual.realText);
   if (hadFocus)
     void host.updateComplete.then(() =>
       host.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus(),

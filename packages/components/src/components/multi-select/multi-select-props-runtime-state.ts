@@ -14,6 +14,7 @@ import { MultiSelectAnnouncementLog } from './ms-quality.js';
 import type { WarMultiSelect } from './war-multi-select.js';
 import type { PropertyDeclarations } from 'lit';
 import { MultiSelectPropsTemplatesGestures } from './multi-select-props-templates-gestures.js';
+import { createModel } from './multi-select-model.js';
 
 let nextId = 0;
 
@@ -190,6 +191,6 @@ export class MultiSelectPropsRuntimeState extends MultiSelectPropsTemplatesGestu
     this.open = false;
     this.query = '';
     this.tick = 0;
-    this.model = getMultiSelectHost(this).createModel();
+    this.model = createModel(getMultiSelectHost(this));
   }
 }

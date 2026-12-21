@@ -1,5 +1,6 @@
 import { html, nothing } from 'lit';
 import type { AutocompleteHost } from './autocomplete-host.js';
+import { getAdornmentCtx } from './autocomplete-form-state.js';
 
 /** Renders the label above the field. */
 export function renderFieldLabel(host: AutocompleteHost) {
@@ -20,10 +21,10 @@ export function renderPrefixAdornment(host: AutocompleteHost) {
                 @mousedown=${(e: Event) => e.preventDefault()}
                 @click=${() => host.emit('prefix-action', {})}
               >
-                ${host.prefixTemplate(host.getAdornmentCtx())}
+                ${host.prefixTemplate(getAdornmentCtx(host))}
               </button>`
             : html`<span part="prefix"
-                >${host.prefixTemplate(host.getAdornmentCtx())}</span
+                >${host.prefixTemplate(getAdornmentCtx(host))}</span
               >`
           : host.prefixText
             ? html`<span part="prefix">${host.prefixText}</span>`
@@ -35,7 +36,7 @@ export function renderSuffixAdornment(host: AutocompleteHost) {
   return html`${
                 host.suffixTemplate
                   ? html`<span part="suffix"
-                      >${host.suffixTemplate(host.getAdornmentCtx())}</span
+                      >${host.suffixTemplate(getAdornmentCtx(host))}</span
                     >`
                   : host.suffixText
                     ? html`<span part="suffix">${host.suffixText}</span>`
@@ -68,7 +69,7 @@ export function renderClearAdornment(host: AutocompleteHost) {
                     host.input?.focus();
                   }}
                 >
-                  ${host.clearTemplate ? host.clearTemplate(host.getAdornmentCtx()) : host.renderClearIcon()}
+                  ${host.clearTemplate ? host.clearTemplate(getAdornmentCtx(host)) : host.renderClearIcon()}
                 </button>`
               : nothing;
 }
@@ -88,7 +89,7 @@ export function renderToggleAdornment(host: AutocompleteHost) {
                     host.input?.focus();
                   }}
                 >
-                  ${host.toggleTemplate ? host.toggleTemplate(host.getAdornmentCtx()) : '▾'}
+                  ${host.toggleTemplate ? host.toggleTemplate(getAdornmentCtx(host)) : '▾'}
                 </button>`
               : nothing;
 }

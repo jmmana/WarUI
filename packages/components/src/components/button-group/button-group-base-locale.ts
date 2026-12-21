@@ -1,6 +1,5 @@
-import { getEmptyContent, setEmptyContent, getOwnLocale, getEffectiveLocale, getResolvedDirection, getWeekStart, getFormattedSelected, getTRaw, getT, handleFormatMessage, getMessageFormat, getPluralRules, formatNumber, formatDate, formatQuantity, handleSortByLocale } from './button-group-locale-formatting.js';
+import { getEmptyContent, setEmptyContent, getEffectiveLocale, getResolvedDirection, getWeekStart, getFormattedSelected, handleFormatMessage, getMessageFormat, getPluralRules, formatNumber, formatDate, formatQuantity, handleSortByLocale } from './button-group-locale-formatting.js';
 import { getButtonGroupHost } from './button-group-host.js';
-import { type MessageValues } from '@warlockcode/warui-core';
 import { ButtonGroupInternalStateBase } from './button-group-base-internal-state.js';
 
 /** Holds the locale, message, number, date and sorting formatting of the button group. */
@@ -12,10 +11,6 @@ export class ButtonGroupLocaleBase extends ButtonGroupInternalStateBase {
 
   set emptyContent(value: string) {
     setEmptyContent(getButtonGroupHost(this), value);
-  }
-
-  protected get ownLocale(): string | undefined {
-    return getOwnLocale(getButtonGroupHost(this));
   }
 
   /** The active BCP 47 locale (`fixedLocale`, else `locale`, else host/document `lang`). */
@@ -36,16 +31,6 @@ export class ButtonGroupLocaleBase extends ButtonGroupInternalStateBase {
   /** Selected values formatted with the active locale, date, currency or unit settings. */
   get formattedSelected(): string[] {
     return getFormattedSelected(getButtonGroupHost(this));
-  }
-
-  /** Formats a catalog message key without pseudo-locale transformation. */
-  protected tRaw(key: string, values?: MessageValues): string {
-    return getTRaw(getButtonGroupHost(this), key, values);
-  }
-
-  /** Formats a catalog message key with optional pseudo-locale expansion. */
-  protected t(key: string, values?: MessageValues): string {
-    return getT(getButtonGroupHost(this), key, values);
   }
 
   /** Formats a built-in or overridden message key in the active locale. */

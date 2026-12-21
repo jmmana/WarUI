@@ -3,6 +3,8 @@ import type { WarDataListA11yReport } from './a11y.js';
 import { auditItems,bindingId,isCharacterShortcut,itemRoleFor,parseBinding } from './a11y.js';
 import { ITEM_SELECTOR } from './data-list-constants.js';
 import type { DataListHost } from './data-list-host.js';
+import { treeActive } from './data-list-scroll-grouping-persist.js';
+import { queryActive } from './data-list-swipe-checkboxes.js';
 
 /** Executes announce for WarDataList. */
 export function announce(host: DataListHost, message: string, politeness: 'polite' | 'assertive' = 'polite',): void {
@@ -24,7 +26,7 @@ export function announce(host: DataListHost, message: string, politeness: 'polit
 }
 
 /** Executes announceStates for WarDataList. */
-export function announceStates(host: DataListHost): void {
+export function emitStates(host: DataListHost): void {
   if (host.lastDataState !== host.dataState) {
     const was = host.lastDataState;
     host.lastDataState = host.dataState;
@@ -37,7 +39,7 @@ export function announceStates(host: DataListHost): void {
   }
   if (
     host.announceFilterResults &&
-    host.queryActive() &&
+    queryActive(host) &&
     host.lastResultCount !== host.lastAnnouncedResults
   ) {
     host.lastAnnouncedResults = host.lastResultCount;
@@ -102,7 +104,7 @@ export function helpView(host: DataListHost) {
 }
 
 /** Executes runA11yCheck for WarDataList. */
-export function runA11yCheck(host: DataListHost): WarDataListA11yReport {
+export function handleRunA11yCheck(host: DataListHost): WarDataListA11yReport {
   const items = [
     ...(host.shadowRoot?.querySelectorAll<HTMLElement>(ITEM_SELECTOR) ?? []),
   ].map((el) => {
@@ -116,12 +118,12 @@ export function runA11yCheck(host: DataListHost): WarDataListA11yReport {
       label: el.getAttribute('data-index') ?? '',
     };
   });
-  const report = auditItems(items, { expectRole: host.itemRoleName() });
+  const report = auditItems(items, { expectRole: getItemRoleName(host) });
   report.issues.forEach((issue) => host.event('a11yIssue', issue));
   return report;
 }
 
 /** Executes itemRoleName for WarDataList. */
-export function itemRoleName(host: DataListHost): string {
-  return host.treeActive() ? 'treeitem' : itemRoleFor(host.ariaRole);
+export function getItemRoleName(host: DataListHost): string {
+  return treeActive(host) ? 'treeitem' : itemRoleFor(host.ariaRole);
 }

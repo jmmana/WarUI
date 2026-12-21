@@ -18,6 +18,9 @@ import {
 import { sameValue, serialize } from './group-selection.js';
 import { type MessageValues, formatMessage } from '@warlockcode/warui-core';
 import { buttonGroupMessages } from './button-group-constants.js';
+import { formatButtonContent } from './button-group-button-content.js';
+import { getVisibleButtons } from './button-group-layout-state.js';
+import { buttonValue, getSelectables } from './button-group-value-queries.js';
 
 /** Computes getEmptyContent for WarButtonGroup. */
 export function getEmptyContent(host: ButtonGroupHost): string {
@@ -41,7 +44,7 @@ export function getOwnLocale(host: ButtonGroupHost): string | undefined {
 /** Computes getEffectiveLocale for WarButtonGroup. */
 export function getEffectiveLocale(host: ButtonGroupHost): string {
   return (
-    host.fixedLocale?.trim() || host.ownLocale || host.localize.locale || 'en'
+    host.fixedLocale?.trim() || getOwnLocale(host) || host.localize.locale || 'en'
   );
 }
 /** Computes getResolvedDirection for WarButtonGroup. */
@@ -51,15 +54,14 @@ export function getResolvedDirection(host: ButtonGroupHost): 'ltr' | 'rtl' {
   if (explicit === 'auto') {
     const sample =
       host.label ||
-      host
-        .visibleButtons()
+      getVisibleButtons(host)
         .map((button) => host.text(button))
         .find(Boolean) ||
       '';
     const detected = detectDirection(sample);
     if (detected) return detected;
   }
-  const own = host.ownLocale;
+  const own = getOwnLocale(host);
   return own ? resolveDirection(own) : host.direction;
 }
 /** Computes getWeekStart for WarButtonGroup. */
@@ -71,11 +73,10 @@ export function getFormattedSelected(host: ButtonGroupHost): string[] {
   if (host.mode === 'action') return [];
   const picked = host.current();
   return picked.map((value) => {
-    const button = host
-      .selectables()
-      .find((item) => sameValue(host.buttonValue(item), value));
+    const button = getSelectables(host)
+      .find((item) => sameValue(buttonValue(host, item), value));
     if (button) {
-      const formatted = host.formatButtonContent(button);
+      const formatted = formatButtonContent(host, button);
       if (formatted !== undefined) return formatted;
     }
     if (typeof value === 'number') {
@@ -120,7 +121,7 @@ export function getT(
   key: string,
   values?: MessageValues,
 ): string {
-  const raw = host.tRaw(key, values);
+  const raw = getTRaw(host, key, values);
   return host.pseudoLocale ? toPseudoLocale(raw) : raw;
 }
 /** Executes formatMessage for WarButtonGroup. */
@@ -129,7 +130,7 @@ export function handleFormatMessage(
   key: string,
   values?: Record<string, string | number>,
 ): string {
-  return host.t(key, values);
+  return getT(host, key, values);
 }
 /** Executes getMessageFormat for WarButtonGroup. */
 export function getMessageFormat(
@@ -143,7 +144,7 @@ export function getMessageFormat(
       buttonGroupMessages.has(templateOrKey, host.effectiveLocale) ||
       buttonGroupMessages.has(templateOrKey, 'en')
     ) {
-      return host.t(templateOrKey, values);
+      return getT(host, templateOrKey, values);
     }
     const out = formatValidatedMessage(
       templateOrKey,

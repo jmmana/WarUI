@@ -7,9 +7,13 @@ import {
   isPeriodOutsideBounds,
 } from './month-year-picker-model.js';
 import type { WarMonthYearPickerValidationResult } from './month-year-picker-constraints-types.js';
+import { _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
+import { _effectiveMinMaxYm, resolveYearCallback } from './month-year-picker-linked-bounds.js';
+import { _isYearDerivedDisabled } from './month-year-picker-validity.js';
+import { applyPeriodSelection } from './month-year-picker-view-stepping.js';
 
 /** Executes _reconcileConstraints for WarMonthYearPicker. */
-export function _reconcileConstraints(
+export function syncConstraints(
   host: MonthYearPickerHost,
   fromDependency: boolean,
   fromContext: boolean,
@@ -30,26 +34,26 @@ export function _reconcileConstraints(
     emitWarDependencyInvalidate(host, val, check);
     if (host.dependencyPolicy === 'clear') {
       host.clear();
-      host._scheduleNavAnnouncement(
+      _scheduleNavAnnouncement(host, 
         'Selected period cleared due to dependency change',
       );
       return;
     }
     if (host.dependencyPolicy === 'shift') {
-      const { minYm, maxYm } = host._effectiveMinMaxYm();
+      const { minYm, maxYm } = _effectiveMinMaxYm(host);
       const target = check.code === 'beforeMin' ? minYm : maxYm;
       if (target) {
         const shifted = computeShifted(target, host);
         if (shifted) {
-          host._commitSelection(shifted, false);
-          host._scheduleNavAnnouncement(`Adjusted to ${shifted.key}`);
+          applyPeriodSelection(host, shifted, false);
+          _scheduleNavAnnouncement(host, `Adjusted to ${shifted.key}`);
           return;
         }
       }
     }
   } else if (host.reconcilePolicy === 'clear') {
     host.clear();
-    host._scheduleNavAnnouncement(
+    _scheduleNavAnnouncement(host, 
       'Availability changed; selected period was cleared',
     );
     return;
@@ -84,7 +88,7 @@ function applyValidationCode(host: MonthYearPickerHost, check: WarMonthYearPicke
   host._invalidMessage = check.reason ?? 'Selected period is unavailable';
   host._emit('war-validation-error', check);
   if (host.open) {
-    host._scheduleNavAnnouncement(
+    _scheduleNavAnnouncement(host, 
       `Availability changed; selected period ${val.key} is now unavailable`
     );
   }
@@ -113,7 +117,7 @@ function computeCurrentDisabled(host: MonthYearPickerHost, fromContext: boolean)
   }
 
   if (fromContext && host.open) {
-    host._scheduleNavAnnouncement('Available months updated');
+    _scheduleNavAnnouncement(host, 'Available months updated');
   }
 
   // Reconcile current value if invalidated
@@ -126,7 +130,7 @@ export function _resolveConstraintBounds(host: MonthYearPickerHost): {
   minBounds: { start: string; end: string } | null;
   maxBounds: { start: string; end: string } | null;
 } {
-  const { minYm, maxYm, inverted } = host._effectiveMinMaxYm();
+  const { minYm, maxYm, inverted } = _effectiveMinMaxYm(host);
   const minBounds = minYm
     ? getInclusiveBounds(createMonthYearValue(minYm.year, minYm.month, true))
     : null;
@@ -166,8 +170,8 @@ export function _isDisabledPeriod(
     }).disabled;
   }
   if (candidate.year !== undefined) {
-    if (host._evalYearCallback(candidate.year).disabled) return true;
-    if (host._isYearDerivedDisabled(candidate.year)) return true;
+    if (resolveYearCallback(host, candidate.year).disabled) return true;
+    if (_isYearDerivedDisabled(host, candidate.year)) return true;
   }
   if (host.disabledPeriods?.includes(candidate.key)) {
     return true;
@@ -182,7 +186,7 @@ export function _isDisabledPeriod(
     }
     if (allDisabled) return true;
   }
-  const { minBounds, maxBounds } = host._resolveConstraintBounds();
+  const { minBounds, maxBounds } = _resolveConstraintBounds(host);
   if (
     isPeriodOutsideBounds(
       candidate,
