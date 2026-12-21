@@ -11,3 +11,17 @@ export { createDeterministicSource, getPivotTableText, getPivotCell, WarPivotGri
 export { createConfigCode, parseLegacyConfig } from './pivot-dev-migration.js';
 export type { WarPivotGridDiagnostic, WarPivotGridLicenseInfo } from './pivot-dev-diagnostics.js';
 export { getConfigDiagnostics, createBugReport, pivotLicenseInfo } from './pivot-dev-diagnostics.js';
+export { getAdapterBindings as adapterBindings } from './pivot-dev-adapters.js';
+export { createPivotGridAction as pivotGridAction } from './pivot-dev-adapters.js';
+export { createPivotGridAlias as definePivotGridAs } from './pivot-dev-adapters.js';
+export { createPivotConfig as definePivotConfig } from './pivot-dev-config.js';
+export { getPivotConfigIssues as validatePivotConfig } from './pivot-dev-config.js';
+export { getFieldTypes as inferFieldTypes } from './pivot-dev-config.js';
+export { getBundleInspection as inspectBundle } from './pivot-dev-modules.js';
+export { getPivotTableText as readPivotTable } from './pivot-dev-testing.js';
+export { getPivotCell as findPivotCell } from './pivot-dev-testing.js';
+export { handlePivotCellClick as clickPivotCell } from './pivot-dev-testing.js';
+export { createConfigCode as exportConfigCode } from './pivot-dev-migration.js';
+export { parseLegacyConfig as convertLegacyConfig } from './pivot-dev-migration.js';
+export { getConfigDiagnostics as diagnoseConfig } from './pivot-dev-diagnostics.js';
+export { createBugReport as buildBugReport } from './pivot-dev-diagnostics.js';

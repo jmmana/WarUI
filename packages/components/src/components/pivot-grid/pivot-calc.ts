@@ -154,3 +154,4 @@ export function createCalculatedFields(
   }
   return out;
 }
+export { createCalculatedFields as compileCalculatedFields };

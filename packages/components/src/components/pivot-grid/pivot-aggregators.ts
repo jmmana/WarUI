@@ -3,3 +3,8 @@ export { computeOrder, formatCellText, getValueKey } from './pivot-aggregators-v
 export { computeSampleVariance, computePopulationVariance } from './pivot-aggregators-statistics.js';
 export { PIVOT_BUILT_IN_AGGREGATES } from './pivot-aggregators-builtin.js';
 export { PivotAggregatorRegistry } from './pivot-aggregators-registry.js';
+export { computeOrder as pivotCompare } from './pivot-aggregators-values.js';
+export { formatCellText as pivotText } from './pivot-aggregators-values.js';
+export { getValueKey as pivotValueKey } from './pivot-aggregators-values.js';
+export { computeSampleVariance as sampleVariance } from './pivot-aggregators-statistics.js';
+export { computePopulationVariance as populationVariance } from './pivot-aggregators-statistics.js';

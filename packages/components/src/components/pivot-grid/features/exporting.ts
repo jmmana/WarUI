@@ -264,3 +264,4 @@ export async function createExportResult(
     throw error;
   }
 }
+export { createExportResult as finishExport };

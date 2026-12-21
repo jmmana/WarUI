@@ -7,3 +7,5 @@ export type { PivotExprEnv } from './pivot-expression-evaluate.js';
 export { computeExpression } from './pivot-expression-evaluate.js';
 export type { PivotExprValidation } from './pivot-expression-validate.js';
 export { getExpressionValidation } from './pivot-expression-validate.js';
+export { computeExpression as evaluateExpression } from './pivot-expression-evaluate.js';
+export { getExpressionValidation as validateExpression } from './pivot-expression-validate.js';

@@ -202,4 +202,4 @@ async function m(t, n, r, i, a, s, l, m) {
 		}), e;
 	}
 }
-export { m as createExportResult };
+export { m as createExportResult, m as finishExport };
