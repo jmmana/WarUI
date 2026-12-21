@@ -83,7 +83,7 @@ export class WarTransferList extends TransferListLoadMethods {
     this.addEventListener('pointerdown', this.#applyPointerMark, true);
     if (typeof matchMedia === 'function') {
       this.#schemeQuery = matchMedia('(prefers-color-scheme: dark)');
-      this.#schemeQuery.addEventListener?.('change', this.#onScheme);
+      this.#schemeQuery.addEventListener?.('change', this.#handleScheme);
     }
     if (typeof MutationObserver !== 'undefined' && document.documentElement) {
       this.#themeObserver = new MutationObserver(() => this.requestUpdate());
@@ -116,7 +116,7 @@ export class WarTransferList extends TransferListLoadMethods {
     this.removeEventListener('keydown', this.#handleHostKey);
     this.removeEventListener('keydown', this.#applyKeyboardMark, true);
     this.removeEventListener('pointerdown', this.#applyPointerMark, true);
-    this.#schemeQuery?.removeEventListener?.('change', this.#onScheme);
+    this.#schemeQuery?.removeEventListener?.('change', this.#handleScheme);
     this.#themeObserver?.disconnect();
     this.#formEl?.removeEventListener('submit', this.#handleSubmit);
     this.#formEl = null;
@@ -171,7 +171,7 @@ export class WarTransferList extends TransferListLoadMethods {
   }
   #schemeQuery: MediaQueryList | undefined;
   #themeObserver: MutationObserver | undefined;
-  #onScheme = (): void => this.requestUpdate();
+  #handleScheme = (): void => this.requestUpdate();
   #applyKeyboardMark = (): void => {
     this.isKeyboard = true;
   };

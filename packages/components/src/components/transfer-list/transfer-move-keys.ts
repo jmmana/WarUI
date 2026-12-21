@@ -7,13 +7,13 @@ import { getCanonKey, getBuckets } from './transfer-value.js';
 import { syncEntries } from './transfer-entries.js';
 import { emitTransferEvent } from './transfer-events.js';
 import { resolveMove, isDirectionAllowed } from './transfer-selection.js';
-import { hasMoveMiddleware, runMoveMiddleware } from './transfer-move-middleware.js';
-import { planMoveKeys, type MovePlan } from './transfer-move-plan.js';
+import { hasMoveMiddleware, applyMoveMiddleware } from './transfer-move-middleware.js';
+import { computeMovePlan, type MovePlan } from './transfer-move-plan.js';
 import {
   createEmptyResult,
-  finishMove,
-  finishAfterWaits,
-  finishAfterCommitMiddleware,
+  applyMoveFinish,
+  applyFinishAfterWaits,
+  applyFinishAfterCommitMiddleware,
   type MoveContext,
 } from './transfer-move-verdict.js';
 import type { WarTransferListHost } from './transfer-host.js';
@@ -28,7 +28,7 @@ function isMoveBlocked(host: WarTransferListHost, direction: TransferDirection |
 }
 
 /** Asks the beforetransfer listeners and applies the keys they exclude. */
-function askBeforeTransfer(
+function getBeforeTransferAnswer(
   host: WarTransferListHost,
   plan: MovePlan,
   before: TransferBeforeDetail,
@@ -59,7 +59,7 @@ function askBeforeTransfer(
 export function applyMoveKeys(host: WarTransferListHost, keys: readonly TransferKey[], move: Move, trigger: TransferTrigger = 'api', action = 'moveKeys'): Promise<TransferResult> {
   syncEntries(host);
   if (hasMoveMiddleware(host))
-    return runMoveMiddleware(host, keys, move, trigger, action, applyMoveKeys);
+    return applyMoveMiddleware(host, keys, move, trigger, action, applyMoveKeys);
   const route = resolveMove(host, move);
   const { from, to, direction } = route;
   const buckets = getBuckets(host);
@@ -72,7 +72,7 @@ export function applyMoveKeys(host: WarTransferListHost, keys: readonly Transfer
       );
     return Promise.resolve(empty(true));
   }
-  const plan = planMoveKeys(host, keys, from, to, buckets);
+  const plan = computeMovePlan(host, keys, from, to, buckets);
   const before: TransferBeforeDetail = {
     direction,
     from,
@@ -81,7 +81,7 @@ export function applyMoveKeys(host: WarTransferListHost, keys: readonly Transfer
     source: trigger,
     action,
   };
-  const { isAllowed, waits } = askBeforeTransfer(host, plan, before);
+  const { isAllowed, waits } = getBeforeTransferAnswer(host, plan, before);
   if (!isAllowed || plan.accepted.length === 0) {
     if (!isAllowed)
       emitTransferEvent(host, 'transferrejected', 'onTransferRejected', {
@@ -91,10 +91,10 @@ export function applyMoveKeys(host: WarTransferListHost, keys: readonly Transfer
     return Promise.resolve(empty(!isAllowed, plan.skipped));
   }
   const context: MoveContext = { host, plan, before, buckets, empty };
-  if (waits.length) return finishAfterWaits(context, waits);
+  if (waits.length) return applyFinishAfterWaits(context, waits);
   return host.mw.commit?.length
-    ? finishAfterCommitMiddleware(context, () =>
+    ? applyFinishAfterCommitMiddleware(context, () =>
         applyMiddleware(host, 'commit', plan.accepted, from, to, {}),
       )
-    : finishMove(context);
+    : applyMoveFinish(context);
 }

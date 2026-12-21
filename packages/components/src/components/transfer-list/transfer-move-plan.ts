@@ -32,7 +32,7 @@ function emitLimitEvents(
 }
 
 /** Plans which keys can move between two lists and reports the limits hit. */
-export function planMoveKeys(
+export function computeMovePlan(
   host: WarTransferListHost,
   keys: readonly TransferKey[],
   from: string,

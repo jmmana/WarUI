@@ -19,13 +19,13 @@ function setGrabFocus(host: WarTransferListHost, side: string, canon: unknown): 
 }
 
 /** Ends the grab and renders again. */
-function endGrab(host: WarTransferListHost): void {
+function closeGrab(host: WarTransferListHost): void {
   host.grab = undefined;
   host.requestUpdate();
 }
 
 /** Picks the item up when the grab key is pressed; true when handled. */
-function startGrab(host: WarTransferListHost, e: KeyboardEvent, side: string, index: number, entry: TransferEntry, grabKey: string): boolean {
+function openGrab(host: WarTransferListHost, e: KeyboardEvent, side: string, index: number, entry: TransferEntry, grabKey: string): boolean {
   const pressed = `${e.altKey ? 'Alt+' : ''}${e.ctrlKey ? 'Ctrl+' : ''}${e.shiftKey ? 'Shift+' : ''}${e.key === ' ' ? 'Space' : e.key}`;
   if (pressed !== grabKey || !isEntryDraggable(host, entry)) return false;
   e.preventDefault();
@@ -50,7 +50,7 @@ function startGrab(host: WarTransferListHost, e: KeyboardEvent, side: string, in
 }
 
 /** Moves the grabbed item up or down inside its list. */
-function moveGrabWithin(host: WarTransferListHost, e: KeyboardEvent, g: GrabState, entry: TransferEntry): void {
+function applyGrabMoveWithin(host: WarTransferListHost, e: KeyboardEvent, g: GrabState, entry: TransferEntry): void {
   e.preventDefault();
   const delta = e.key === 'ArrowDown' ? 1 : -1;
   const keys = [g.key];
@@ -73,7 +73,7 @@ function moveGrabWithin(host: WarTransferListHost, e: KeyboardEvent, g: GrabStat
 }
 
 /** Moves the grabbed item to the neighbouring list. */
-function moveGrabAcross(host: WarTransferListHost, e: KeyboardEvent, g: GrabState, entry: TransferEntry): void {
+function applyGrabMoveAcross(host: WarTransferListHost, e: KeyboardEvent, g: GrabState, entry: TransferEntry): void {
   e.preventDefault();
   const forward = (e.key === 'ArrowRight') !== isRtlList(host);
   const to = forward
@@ -103,7 +103,7 @@ function moveGrabAcross(host: WarTransferListHost, e: KeyboardEvent, g: GrabStat
 }
 
 /** Drops the grabbed item where it is. */
-function dropGrab(host: WarTransferListHost, e: KeyboardEvent, g: GrabState, entry: TransferEntry): void {
+function applyGrabDrop(host: WarTransferListHost, e: KeyboardEvent, g: GrabState, entry: TransferEntry): void {
   e.preventDefault();
   emitAnnouncement(host, 'drop', {
     label: entry.label,
@@ -121,11 +121,11 @@ function dropGrab(host: WarTransferListHost, e: KeyboardEvent, g: GrabState, ent
     cancelled: false,
     source: 'keyboard',
   });
-  endGrab(host);
+  closeGrab(host);
 }
 
 /** Puts the grabbed item back and cancels the grab. */
-function cancelGrab(host: WarTransferListHost, e: KeyboardEvent, g: GrabState): void {
+function handleGrabCancel(host: WarTransferListHost, e: KeyboardEvent, g: GrabState): void {
   e.preventDefault();
   if (host.value === undefined && !host.controlled)
     host.uncontrolled = g.snapshot;
@@ -136,7 +136,7 @@ function cancelGrab(host: WarTransferListHost, e: KeyboardEvent, g: GrabState): 
     keys: [g.key],
   });
   setGrabFocus(host, g.side, g.canon);
-  endGrab(host);
+  closeGrab(host);
 }
 
 /** Handles the keyboard grab keys of one item; true when the key was used. */
@@ -151,11 +151,11 @@ export function handleGrabKey(host: WarTransferListHost, e: KeyboardEvent, side:
   const entry = getVisibleEntries(host, side)[index];
   if (!entry) return false;
   const g = host.grab;
-  if (!g) return startGrab(host, e, side, index, entry, kd?.grabKey ?? 'Alt+Space');
-  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') moveGrabWithin(host, e, g, entry);
-  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') moveGrabAcross(host, e, g, entry);
-  else if (e.key === 'Enter' || e.key === ' ') dropGrab(host, e, g, entry);
-  else if (e.key === 'Escape') cancelGrab(host, e, g);
+  if (!g) return openGrab(host, e, side, index, entry, kd?.grabKey ?? 'Alt+Space');
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') applyGrabMoveWithin(host, e, g, entry);
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') applyGrabMoveAcross(host, e, g, entry);
+  else if (e.key === 'Enter' || e.key === ' ') applyGrabDrop(host, e, g, entry);
+  else if (e.key === 'Escape') handleGrabCancel(host, e, g);
   else return false;
   return true;
 }

@@ -16,7 +16,7 @@ import { getSideSelection, applySelection } from './transfer-selection.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
 /** Builds the buckets after the keys leave one list and join another. */
-function buildNextBuckets(host: WarTransferListHost, keys: TransferKey[], previous: Buckets, from: string, to: string): Buckets {
+function createNextBuckets(host: WarTransferListHost, keys: TransferKey[], previous: Buckets, from: string, to: string): Buckets {
   const next: Buckets = {};
   for (const id of host.ids) next[id] = [...(previous[id] ?? [])];
   const moving = new Set(keys.map((k) => getCanonKey(host, k)));
@@ -26,13 +26,13 @@ function buildNextBuckets(host: WarTransferListHost, keys: TransferKey[], previo
     const dest = next[to] ?? [];
     const have = new Set(dest.map((k) => getCanonKey(host, k)));
     const add = keys.filter((k) => !have.has(getCanonKey(host, k)));
-    next[to] = mergeIntoTarget(host, dest, add);
+    next[to] = applyTargetMerge(host, dest, add);
   }
   return next;
 }
 
 /** Merges new keys into a target list by the insert position or target order. */
-function mergeIntoTarget(host: WarTransferListHost, dest: TransferKey[], add: TransferKey[]): TransferKey[] {
+function applyTargetMerge(host: WarTransferListHost, dest: TransferKey[], add: TransferKey[]): TransferKey[] {
   const order =
     host.insertPosition === 'start'
       ? 'prepend'
@@ -94,7 +94,7 @@ function applyFilteredTargetFeedback(host: WarTransferListHost, keys: TransferKe
 }
 
 /** Announces the move through the live region. */
-function announceMove(host: WarTransferListHost, keys: TransferKey[], to: string, next: Buckets): void {
+function emitMoveAnnouncement(host: WarTransferListHost, keys: TransferKey[], to: string, next: Buckets): void {
   host.announce(
     getTranslation(host, host.announceCounts || host.announcementVerbosity === 'verbose'
         ? 'movedCounts'
@@ -110,7 +110,7 @@ function announceMove(host: WarTransferListHost, keys: TransferKey[], to: string
 }
 
 /** Records the move in the undo history. */
-function recordMoveHistory(host: WarTransferListHost, previous: Buckets, next: Buckets): void {
+function applyMoveHistory(host: WarTransferListHost, previous: Buckets, next: Buckets): void {
   if (!host.history || host.isReplaying) return;
   syncHistory(host);
   host.hist.record(
@@ -161,7 +161,7 @@ function emitCommitEvents(host: WarTransferListHost, detail: TransferChangeDetai
 /** Commits a planned move: updates the value, feedback, history and events. */
 export function applyCommit(host: WarTransferListHost, keys: TransferKey[], skipped: TransferSkipped[], before: TransferBeforeDetail, previous: Buckets): TransferResult {
   const { from, to, direction, source: trigger } = before;
-  const next = buildNextBuckets(host, keys, previous, from, to);
+  const next = createNextBuckets(host, keys, previous, from, to);
   const value = formatBuckets(host, next);
   const detail: TransferChangeDetail = {
     value,
@@ -180,13 +180,13 @@ export function applyCommit(host: WarTransferListHost, keys: TransferKey[], skip
   if (host.value === undefined && !host.controlled) host.uncontrolled = next;
   applyMovedFeedback(host, keys, from, to);
   applyFilteredTargetFeedback(host, keys, to);
-  announceMove(host, keys, to, next);
+  emitMoveAnnouncement(host, keys, to, next);
   if (refocus) {
     host.pendingFocus = refocus;
     if (!refocus.button) host.focusInternal.set(refocus.side, refocus.canon);
   }
   host.requestUpdate();
-  recordMoveHistory(host, previous, next);
+  applyMoveHistory(host, previous, next);
   emitCommitEvents(host, detail, skipped, next);
   return { ...detail, cancelled: false };
 }

@@ -23,7 +23,7 @@ import type { WarTransferListHost } from './transfer-host.js';
 
 
 /** Handles one event listener of the API and returns its remover. */
-function onApiEvent(host: WarTransferListHost, event: string, fn: (...a: unknown[]) => void): () => void {
+function handleApiEvent(host: WarTransferListHost, event: string, fn: (...a: unknown[]) => void): () => void {
     const name = getEventName(host, event);
     const set = host.bus.get(name) ?? new Set();
     set.add(fn);
@@ -71,7 +71,7 @@ function applyFocusList(host: WarTransferListHost, list: Parameters<TransferApi[
   }
 
 /** Adds one middleware of the API and returns its remover. */
-function addApiMiddleware(host: WarTransferListHost, stage: Parameters<TransferApi['addMiddleware']>[0], fn: Parameters<TransferApi['addMiddleware']>[1]): () => void {
+function setApiMiddleware(host: WarTransferListHost, stage: Parameters<TransferApi['addMiddleware']>[0], fn: Parameters<TransferApi['addMiddleware']>[1]): () => void {
     const list = host.mw[stage] ?? [];
     list.push(fn);
     host.mw[stage] = list;
@@ -94,7 +94,7 @@ function applyApiClear(host: WarTransferListHost, scope: Parameters<TransferApi[
 /** The imperative handle: one stable object per element. */
 export function getApi(host: WarTransferListHost): TransferApi {
     if (host.api) return host.api;
-    const on = (event: string, fn: (...a: unknown[]) => void): (() => void) => onApiEvent(host, event, fn);
+    const on = (event: string, fn: (...a: unknown[]) => void): (() => void) => handleApiEvent(host, event, fn);
     const api: TransferApi = {
       version: TRANSFER_API_VERSION,
       isReady: () => host.isReady && host.isConnected,
@@ -136,7 +136,7 @@ export function getApi(host: WarTransferListHost): TransferApi {
       transaction: (fn) => applyTransaction(host, fn),
       use: (plugin) => applyPlugin(host, plugin),
       unuse: (name) => applyUnuse(host, name),
-      addMiddleware: (stage, fn) => addApiMiddleware(host, stage, fn),
+      addMiddleware: (stage, fn) => setApiMiddleware(host, stage, fn),
     };
     host.api = api;
     return api;

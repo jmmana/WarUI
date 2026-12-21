@@ -25,7 +25,7 @@ export function hasMoveMiddleware(host: WarTransferListHost): boolean {
 }
 
 /** Builds the cancelled result returned when middleware aborts a move. */
-function buildAbortedResult(
+function createAbortedResult(
   host: WarTransferListHost,
   route: ReturnType<typeof resolveMove>,
   trigger: TransferTrigger,
@@ -49,7 +49,7 @@ function buildAbortedResult(
 }
 
 /** Runs the validate and transform stages, then the move itself. */
-export function runMoveMiddleware(
+export function applyMoveMiddleware(
   host: WarTransferListHost,
   keys: readonly TransferKey[],
   move: Move,
@@ -73,7 +73,7 @@ export function runMoveMiddleware(
           action,
           reason: out.aborted,
         });
-        return buildAbortedResult(host, route, trigger, out.aborted);
+        return createAbortedResult(host, route, trigger, out.aborted);
       }
       ks = out.items;
     }

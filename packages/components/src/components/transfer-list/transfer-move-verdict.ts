@@ -56,7 +56,7 @@ function emitRejected(context: MoveContext, reason: string): void {
 }
 
 /** Turns a hook verdict into a committed or a cancelled result. */
-function settleVerdict(
+function resolveVerdict(
   context: MoveContext,
   verdict: boolean | TransferKey[] | void,
 ): TransferResult {
@@ -79,7 +79,7 @@ function settleVerdict(
 }
 
 /** Runs the before hook and returns its verdict, false when it throws. */
-function runBeforeHook(
+function resolveBeforeHook(
   host: WarTransferListHost,
   before: TransferBeforeDetail,
 ): ReturnType<TransferBeforeHook> {
@@ -93,27 +93,27 @@ function runBeforeHook(
 }
 
 /** Asks the before hook, then commits or cancels the move. */
-export function finishMove(context: MoveContext): Promise<TransferResult> {
+export function applyMoveFinish(context: MoveContext): Promise<TransferResult> {
   const { host } = context;
-  const verdict = runBeforeHook(host, context.before);
+  const verdict = resolveBeforeHook(host, context.before);
   if (verdict && typeof (verdict as Promise<unknown>).then === 'function') {
     host.transferPending = true;
     return (verdict as Promise<boolean | TransferKey[] | void>).then(
       (v) => {
         host.transferPending = false;
-        return settleVerdict(context, v);
+        return resolveVerdict(context, v);
       },
       () => {
         host.transferPending = false;
-        return settleVerdict(context, false);
+        return resolveVerdict(context, false);
       },
     );
   }
-  return Promise.resolve(settleVerdict(context, verdict as boolean | TransferKey[]));
+  return Promise.resolve(resolveVerdict(context, verdict as boolean | TransferKey[]));
 }
 
 /** Waits for the waitUntil promises, then finishes or rejects the move. */
-export function finishAfterWaits(
+export function applyFinishAfterWaits(
   context: MoveContext,
   waits: Promise<unknown>[],
 ): Promise<TransferResult> {
@@ -137,12 +137,12 @@ export function finishAfterWaits(
       emitRejected(context, res);
       return { ...empty(true, plan.skipped), reason: res };
     }
-    return finishMove(context);
+    return applyMoveFinish(context);
   });
 }
 
 /** Runs the commit middleware, then finishes or rejects the move. */
-export function finishAfterCommitMiddleware(
+export function applyFinishAfterCommitMiddleware(
   context: MoveContext,
   applyStage: () => Promise<{ aborted?: string }>,
 ): Promise<TransferResult> {
@@ -151,6 +151,6 @@ export function finishAfterCommitMiddleware(
       emitRejected(context, m.aborted);
       return { ...context.empty(true, context.plan.skipped), reason: m.aborted };
     }
-    return finishMove(context);
+    return applyMoveFinish(context);
   });
 }
