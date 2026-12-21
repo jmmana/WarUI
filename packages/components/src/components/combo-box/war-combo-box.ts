@@ -48,69 +48,15 @@ import {
   type WarComboBoxMessages,
 } from './combo-messages.js';
 import { defineFeatures } from '../../base/features.js';
-
-/** How the typed text is matched against option labels. */
-export type WarComboBoxFilterMode =
-  'contains' | 'startsWith' | 'wordStart' | 'fuzzy' | 'none';
-
-/** Custom filter: return `true` to keep the option. */
-export type WarComboBoxPredicate = (option: unknown, query: string) => boolean;
-
-const STRATEGY = {
-  contains: 'substring',
-  startsWith: 'substring',
-  wordStart: 'wordStart',
-  fuzzy: 'fuzzy',
-  none: 'substring',
-} as const;
-
-/** Options of the async source behind `dataSource`. */
-export type WarComboBoxSourceOptions = Partial<AsyncSourceOptions<unknown>>;
-
-/** What an option template knows about its row. */
-export interface WarComboBoxRow {
-  label: string;
-  selected: boolean;
-  active: boolean;
-  query: string;
-}
-
-/** One column of a table-style list. */
-export interface WarComboBoxColumn {
-  field: string;
-  header: string;
-  width?: string;
-  /** The cell is an action; Enter on it emits `war-cell-activate` instead of selecting. */
-  action?: boolean;
-}
-
-const MORE = 'war-load-more';
-const ACTIONS = ['war-create', 'war-select-all', MORE];
-
-const text = (value: unknown): string => String(value);
-
-const field = (item: unknown, name: string | undefined): unknown =>
-  name && item && typeof item === 'object'
-    ? (item as Record<string, unknown>)[name]
-    : undefined;
-
-const CREATE = 'war-create';
-const ALL = 'war-select-all';
-
-const action = (id: string, label: string): OptionItem<unknown> =>
-  ({
-    id,
-    label,
-    value: id,
-    item: id,
-    index: -1,
-    disabled: false,
-  }) as unknown as OptionItem<unknown>;
-
-const fold = (text: string, caseSensitive: boolean, plain: boolean): string => {
-  const base = plain ? text.normalize('NFD').replace(/\p{M}/gu, '') : text;
-  return caseSensitive ? base : base.toLowerCase();
-};
+import { ACTIONS, ALL, CREATE, MORE, action } from './combo-box-actions.js';
+import type {
+  WarComboBoxColumn,
+  WarComboBoxFilterMode,
+  WarComboBoxPredicate,
+  WarComboBoxRow,
+  WarComboBoxSourceOptions,
+} from './combo-box-types.js';
+import { STRATEGY, field, fold, text } from './combo-box-values.js';
 
 /**
  * Editable field with a drop-down button: type to filter the list, or open it and pick.
@@ -3478,3 +3424,11 @@ export class WarComboBox extends WarAutocomplete {
 }
 
 defineWarElement('combo-box', WarComboBox);
+
+export type {
+  WarComboBoxColumn,
+  WarComboBoxFilterMode,
+  WarComboBoxPredicate,
+  WarComboBoxRow,
+  WarComboBoxSourceOptions,
+};
