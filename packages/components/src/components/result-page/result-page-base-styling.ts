@@ -1,4 +1,3 @@
-import { WarResultPage } from './war-result-page.js';
 import { ICON_SIZES } from './result-page-values.js';
 import { themes } from '@warlockcode/warui-themes';
 import { getResultPageHost } from './result-page-host.js';
@@ -6,20 +5,6 @@ import { ResultPageBaseActions } from './result-page-base-actions.js';
 
 /** Theme tokens and stylesheet handling of the result page. */
 export abstract class ResultPageBaseStyling extends ResultPageBaseActions {
-  /** Rebuilds the sheets in the current document; allowed by a strict CSP. */
-  private restyle(root: ShadowRoot): void {
-    const view = this.ownerDocument.defaultView;
-    if (!view?.CSSStyleSheet) return;
-    root.adoptedStyleSheets = (
-      this.constructor as typeof WarResultPage
-    ).elementStyles.map((style) => {
-      const sheet = new view.CSSStyleSheet();
-      sheet.replaceSync('cssText' in style ? style.cssText : '');
-      return sheet;
-    });
-  }
-
-
   /** Set through CSSOM, so a strict CSP never sees a `style` attribute. @exception default-path */
   private applyStyles(): void {
     const host = getResultPageHost(this);
