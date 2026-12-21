@@ -1,7 +1,7 @@
 import { NUMERIC, BADGE_KEYMAP, STATUSES, MAX_LISTED_CHANGES, ANNOUNCE_DELAY_MS } from './badge-constants.js';
 import type { ChangeSnapshot, WarBadgeStatus } from './badge-types.js';
 import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
-import { repeat } from 'lit/directives/repeat.js';
+import 'lit/directives/repeat.js';
 import { getBadgeHost } from './badge-host.js';
 import { BadgeBaseActions } from './badge-base-actions.js';
 
@@ -23,37 +23,37 @@ export abstract class BadgeBaseAccessibility extends BadgeBaseActions {
     return host.labelText || host.visibleText;
   }
   /** Text form of the badge's details: kind, status and anchor. */
-  private details(): string[] {
+  private getDetails(): string[] {
     const host = getBadgeHost(this);
     const visible = host.visibleText;
     const parts: string[] = [];
-    if (!visible && !host.icon && !host.slottedIcon)
-      parts.push(host.t('badgeDot'));
+    if (!visible && !host.icon && !host.isSlottedIcon)
+      parts.push(host.getMessage('badgeDot'));
     else if (NUMERIC.test(visible))
-      parts.push(host.t('badgeCount', { value: visible }));
+      parts.push(host.getMessage('badgeCount', { value: visible }));
     const status = host.statusName;
     if (
       status &&
-      host.statusText(status).toLowerCase() !== visible.toLowerCase()
+      host.getStatusText(status).toLowerCase() !== visible.toLowerCase()
     )
-      parts.push(host.t('badgeStatusIs', { status: host.statusText(status) }));
+      parts.push(host.getMessage('badgeStatusIs', { status: host.getStatusText(status) }));
     if (host.ribbon)
       parts.push(
-        host.t('badgeRibbonAt', { corner: host.cornerText(host.ribbon) }),
+        host.getMessage('badgeRibbonAt', { corner: host.getCornerText(host.ribbon) }),
       );
     else if (host.fixed)
       parts.push(
-        host.t('badgeFixedTo', { corner: host.cornerText(host.fixed) }),
+        host.getMessage('badgeFixedTo', { corner: host.getCornerText(host.fixed) }),
       );
     else if (host.placed && host.placement)
       parts.push(
-        host.t('badgeAnchoredTo', { corner: host.cornerText(host.placement) }),
+        host.getMessage('badgeAnchoredTo', { corner: host.getCornerText(host.placement) }),
       );
     return parts;
   }
   /** The full state of the badge as one sentence: name, count or dot, status and anchor. */
   describe(): string {
-    return [this.accessibleName, ...this.details()].filter(Boolean).join('; ');
+    return [this.accessibleName, ...this.getDetails()].filter(Boolean).join('; ');
   }
   /** Focus lands on the badge itself when it is focusable. */
   override focus(options?: FocusOptions): void {
@@ -76,16 +76,16 @@ export abstract class BadgeBaseAccessibility extends BadgeBaseActions {
       {
         pointer: 'hover',
         keys: ['Tab', 'Enter', 'Space'],
-        label: host.t('badgeAltHover'),
+        label: host.getMessage('badgeAltHover'),
       },
       {
         pointer: 'leave',
         keys: ['Escape'],
-        label: host.t('badgeAltLeave'),
+        label: host.getMessage('badgeAltLeave'),
       },
     ];
   }
-  private snapshot(): ChangeSnapshot {
+  private getSnapshot(): ChangeSnapshot {
     const host = getBadgeHost(this);
     return {
       text: host.visibleText,
@@ -95,47 +95,47 @@ export abstract class BadgeBaseAccessibility extends BadgeBaseActions {
     };
   }
   /** Lists what changed between two snapshots: text or count, status, tone and anchor. */
-  private listChanges(before: ChangeSnapshot, now: ChangeSnapshot): string[] {
+  private getChangeList(before: ChangeSnapshot, now: ChangeSnapshot): string[] {
     const host = getBadgeHost(this);
     const changes: string[] = [];
-    const none = host.t('badgeNone');
+    const none = host.getMessage('badgeNone');
     const statusName = (status: string): string =>
-      status ? host.statusText(status as WarBadgeStatus) : none;
+      status ? host.getStatusText(status as WarBadgeStatus) : none;
     if (before.text !== now.text) {
       if (NUMERIC.test(before.text) && NUMERIC.test(now.text)) {
         const delta =
           Number(normalizeDigits(now.text)) -
           Number(normalizeDigits(before.text));
         changes.push(
-          host.t(delta > 0 ? 'badgeChangeCountUp' : 'badgeChangeCountDown', {
-            delta: host.digits(String(Math.abs(delta))),
+          host.getMessage(delta > 0 ? 'badgeChangeCountUp' : 'badgeChangeCountDown', {
+            delta: host.formatDigits(String(Math.abs(delta))),
             from: before.text,
             to: now.text,
           }),
         );
       } else
         changes.push(
-          host.t('badgeChangeText', { from: before.text, to: now.text }),
+          host.getMessage('badgeChangeText', { from: before.text, to: now.text }),
         );
     }
     if (before.status !== now.status)
       changes.push(
         before.status
-          ? host.t('badgeChangeStatusFrom', {
+          ? host.getMessage('badgeChangeStatusFrom', {
               from: statusName(before.status),
               to: statusName(now.status),
             })
-          : host.t('badgeChangeStatusSet', { to: statusName(now.status) }),
+          : host.getMessage('badgeChangeStatusSet', { to: statusName(now.status) }),
       );
     if (before.variant !== now.variant)
       changes.push(
-        host.t('badgeChangeTone', { from: before.variant, to: now.variant }),
+        host.getMessage('badgeChangeTone', { from: before.variant, to: now.variant }),
       );
     if (before.placement !== now.placement)
       changes.push(
-        host.t('badgeChangeAnchor', {
-          from: before.placement ? host.cornerText(before.placement) : none,
-          to: now.placement ? host.cornerText(now.placement) : none,
+        host.getMessage('badgeChangeAnchor', {
+          from: before.placement ? host.getCornerText(before.placement) : none,
+          to: now.placement ? host.getCornerText(now.placement) : none,
         }),
       );
     return changes;
@@ -148,28 +148,28 @@ export abstract class BadgeBaseAccessibility extends BadgeBaseActions {
    */
   describeChanges(): string {
     const host = getBadgeHost(this);
-    const before = host.baseline ?? this.snapshot();
-    const now = this.snapshot();
-    const changes = this.listChanges(before, now);
+    const before = host.baseline ?? this.getSnapshot();
+    const now = this.getSnapshot();
+    const changes = this.getChangeList(before, now);
     const listed = changes.slice(0, MAX_LISTED_CHANGES);
     if (changes.length > listed.length)
       listed.push(
-        host.t('badgeChangeMore', { n: changes.length - listed.length }),
+        host.getMessage('badgeChangeMore', { n: changes.length - listed.length }),
       );
     const summary = listed.length
-      ? host.t('badgeChanged', { changes: listed.join('; ') })
-      : host.t('badgeNoChanges');
+      ? host.getMessage('badgeChanged', { changes: listed.join('; ') })
+      : host.getMessage('badgeNoChanges');
     host.baseline = now;
     host.changeSummary = summary;
-    this.queueAnnouncement('summary', summary);
+    this.updateAnnouncement('summary', summary);
     return summary;
   }
   /** Groups a burst of messages (the latest per key) into one live-region update. */
-  private queueAnnouncement(key: string, message: string): void {
+  private updateAnnouncement(key: string, message: string): void {
     const host = getBadgeHost(this);
     host.pending.set(key, message);
-    host.cancel(host.messageTimer);
-    host.messageTimer = host.later(() => {
+    host.closeTimer(host.messageTimer);
+    host.messageTimer = host.createTimer(() => {
       host.messageTimer = undefined;
       const message = [...host.pending.values()].join('. ');
       host.pending.clear();
@@ -184,21 +184,21 @@ export abstract class BadgeBaseAccessibility extends BadgeBaseActions {
     host.pending.clear();
     super.disconnectedCallback();
   }
-  private refreshTooltip(): void {
+  private updateTooltip(): void {
     const host = getBadgeHost(this);
     const open =
       this.focusable &&
       !host.dismissed &&
-      !host.detailsDismissed &&
-      (host.hovered || (host.focused && host.showOnFocus) || host.pinned);
-    const opened = open && !host.tooltipOpen;
-    host.tooltipOpen = open;
-    if (opened) host.interact('tooltip');
+      !host.isDetailsDismissed &&
+      (host.isHovered || (host.isFocused && host.showOnFocus) || host.isPinned);
+    const opened = open && !host.isTooltipOpen;
+    host.isTooltipOpen = open;
+    if (opened) host.handleInteraction('tooltip');
   }
-  private step(message: string): void {
+  private emitStep(message: string): void {
     const host = getBadgeHost(this);
     if (host.announce && host.announceLevel !== 'off')
-      this.queueAnnouncement('step', message);
+      this.updateAnnouncement('step', message);
   }
   private readonly handleKeydown = (event: KeyboardEvent): void => {
     const host = getBadgeHost(this);
@@ -215,26 +215,26 @@ export abstract class BadgeBaseAccessibility extends BadgeBaseActions {
     const entry = BADGE_KEYMAP.find((item) => item.key === event.key);
     if (!entry) return;
     if (entry.action === 'dismiss-details') {
-      if (!host.tooltipOpen) return;
-      host.detailsDismissed = true;
-      host.pinned = false;
+      if (!host.isTooltipOpen) return;
+      host.isDetailsDismissed = true;
+      host.isPinned = false;
       event.stopPropagation();
-      this.step('Details dismissed');
+      this.emitStep('Details dismissed');
     } else {
       // Inner links and buttons keep Enter and Space for their own action.
       if (!this.selfFocusable) return;
       event.preventDefault();
-      if (host.tooltipOpen) {
-        host.detailsDismissed = true;
-        host.pinned = false;
-        this.step('Details hidden');
+      if (host.isTooltipOpen) {
+        host.isDetailsDismissed = true;
+        host.isPinned = false;
+        this.emitStep('Details hidden');
       } else {
-        host.detailsDismissed = false;
-        host.pinned = true;
-        this.step(`Details shown: ${host.tooltip}`);
+        host.isDetailsDismissed = false;
+        host.isPinned = true;
+        this.emitStep(`Details shown: ${host.tooltip}`);
       }
     }
-    this.refreshTooltip();
+    this.updateTooltip();
     host.emit('key-action', { key: event.key, action: entry.action });
   };
 }

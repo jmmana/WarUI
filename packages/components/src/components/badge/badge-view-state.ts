@@ -67,9 +67,9 @@ export function computeBadgeLook(host: BadgeHost): BadgeViewLook {
     label,
     replaced,
     spokenStatus: status !== undefined && !replaced && visible.toLowerCase() !== status,
-    showIcon: host.icon !== '' || host.slottedIcon,
+    showIcon: host.icon !== '' || host.isSlottedIcon,
     isEmpty: host.isEmpty,
-    hasParts: !host.lazyParts || host.partsReady,
+    hasParts: !host.lazyParts || host.isPartsReady,
     counter,
     delta: host.deltaInfo,
     suffix,
@@ -84,9 +84,9 @@ export function computeBadgeLook(host: BadgeHost): BadgeViewLook {
 export function computeBadgeAccess(host: BadgeHost, counter: string | undefined): BadgeViewAccess {
   const focusable = host.focusable;
   const selfFocusable = host.selfFocusable;
-  const slotTip = host.slottedTooltip && !focusable;
+  const slotTip = host.isSlottedTooltip && !focusable;
   const mode = host.textAlternative;
-  const details = host.details().join('; ');
+  const details = host.getDetails().join('; ');
   const alternative = mode === 'hidden' ? '' : mode === 'visible' ? host.describe() : details;
   const tipIds = [alternative ? 'description' : '', selfFocusable || slotTip ? 'tooltip' : ''];
   return {

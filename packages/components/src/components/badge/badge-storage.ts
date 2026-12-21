@@ -4,7 +4,7 @@ import { MAX_OFFSET_PX, MAX_OFFSET_PERCENT, MAX_COUNT, STORAGE_PREFIX, MAX_KEY_L
 import { type WarBadgePlacement, type Box } from './badge-types.js';
 
 /** Returns the URL when it is safe to navigate to, otherwise `undefined`. */
-export function safeHref(value: unknown): string | undefined {
+export function resolveSafeHref(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   const text = value.trim();
   // Browsers ignore tabs, newlines and control characters inside a scheme.
@@ -13,13 +13,15 @@ export function safeHref(value: unknown): string | undefined {
   return text;
 }
 
-export function storageKey(value: unknown): string | undefined {
+/** Returns the storage key of a persist key, or undefined when it is empty. */
+export function resolveStorageKey(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   const key = value.trim();
   return key && key.length <= MAX_KEY_LENGTH ? STORAGE_PREFIX + key : undefined;
 }
 
-export function storage(): Storage | undefined {
+/** Returns the local storage, or undefined when it is not available. */
+export function getStorage(): Storage | undefined {
   try {
     return globalThis.localStorage;
   } catch {
@@ -28,11 +30,11 @@ export function storage(): Storage | undefined {
 }
 
 /** Reads the persisted "seen" total; unknown schemas are discarded. */
-export function readSeen(key: unknown): number {
-  const name = storageKey(key);
+export function loadSeen(key: unknown): number {
+  const name = resolveStorageKey(key);
   if (!name) return 0;
   try {
-    const raw = storage()?.getItem(name);
+    const raw = getStorage()?.getItem(name);
     if (raw == null) return 0;
     const data: unknown = JSON.parse(raw);
     const seen = (data as { v?: unknown; seen?: unknown } | null)?.seen;
@@ -43,19 +45,20 @@ export function readSeen(key: unknown): number {
       seen >= 0
     )
       return Math.min(Math.floor(seen), MAX_COUNT);
-    storage()?.removeItem(name);
+    getStorage()?.removeItem(name);
   } catch {
     // Corrupt or inaccessible storage is treated as "nothing seen".
   }
   return 0;
 }
 
-export function writeSeen(key: unknown, seen: number | undefined): void {
-  const name = storageKey(key);
+/** Persists the seen total under the key; undefined removes it. */
+export function setSeen(key: unknown, seen: number | undefined): void {
+  const name = resolveStorageKey(key);
   if (!name) return;
   try {
-    if (seen === undefined) storage()?.removeItem(name);
-    else storage()?.setItem(name, JSON.stringify({ v: 1, seen }));
+    if (seen === undefined) getStorage()?.removeItem(name);
+    else getStorage()?.setItem(name, JSON.stringify({ v: 1, seen }));
   } catch {
     // Quota or private mode: the badge keeps working without persistence.
   }
@@ -81,7 +84,7 @@ export function parseOffset(value: unknown): string | undefined {
  * that overhang would leave the viewport on an axis, the badge moves inside the
  * host on that axis. Returns which axes flip.
  */
-export function flipAxes(
+export function computeFlipAxes(
   anchor: Box,
   size: { width: number; height: number },
   viewport: { width: number; height: number },

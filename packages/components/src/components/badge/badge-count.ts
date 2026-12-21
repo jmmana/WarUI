@@ -21,7 +21,8 @@ export function parseCount(value: unknown): number | undefined {
 
 export let sharedSegmenter: GraphemeSegmenter | undefined;
 
-export function graphemes(text: string): string[] {
+/** Splits text into user-perceived characters (wide glyphs and emoji stay whole). */
+export function parseGraphemes(text: string): string[] {
   const Segmenter = (
     Intl as unknown as {
       Segmenter?: new (
@@ -39,14 +40,14 @@ export function graphemes(text: string): string[] {
 }
 
 /** Shortens text to `maxChars` characters, ending in an ellipsis. */
-export function truncate(text: string, maxChars: number): string {
+export function formatTruncatedText(text: string, maxChars: number): string {
   const limit = clamp(
     Math.trunc(maxChars),
     1,
     MAX_CHARS_LIMIT,
     DEFAULT_MAX_CHARS,
   );
-  const parts = graphemes(text);
+  const parts = parseGraphemes(text);
   if (parts.length <= limit) return text;
   return parts.slice(0, limit - 1).join('') + ELLIPSIS;
 }

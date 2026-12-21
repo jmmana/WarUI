@@ -21,7 +21,7 @@ export abstract class BadgeBaseRender extends BadgeBaseDiagnostics {
     const valid: Array<{ item: WarBadgeItem; key: string }> = [];
     list.forEach((entry, index) => {
       if (entry === null || typeof entry !== 'object') {
-        host.warn(`invalid item at ${index} ignored.`);
+        host.emitWarning(`invalid item at ${index} ignored.`);
         return;
       }
       const item = entry as WarBadgeItem;
@@ -33,7 +33,7 @@ export abstract class BadgeBaseRender extends BadgeBaseDiagnostics {
     });
     return valid;
   }
-  private itemText(item: WarBadgeItem): string {
+  private getItemText(item: WarBadgeItem): string {
     const value = parseCount(item.value);
     const text = typeof item.text === 'string' ? item.text.trim() : '';
     return text || (value === undefined ? '' : String(value));
@@ -46,7 +46,7 @@ export abstract class BadgeBaseRender extends BadgeBaseDiagnostics {
       const tone = String(item.variant ?? 'neutral');
       return {
         key,
-        name: label || this.itemText(item),
+        name: label || this.getItemText(item),
         value: parseCount(item.value),
         position: index + 1,
         size: valid.length,
@@ -73,7 +73,7 @@ export abstract class BadgeBaseRender extends BadgeBaseDiagnostics {
         (state) => state.key,
         (state, index) => {
           const item = (valid[index] as { item: WarBadgeItem }).item;
-          const shown = this.itemText(item);
+          const shown = this.getItemText(item);
           return html`<span
             part="item"
             role="listitem"
@@ -99,10 +99,10 @@ export abstract class BadgeBaseRender extends BadgeBaseDiagnostics {
       host.lastGoodView = view;
       return view;
     } catch (error) {
-      host.recordFault('render', error);
+      host.handleFault('render', error);
       return (host.lastGoodView ??
         html`<span part="base" data-error role="status"
-          >${host.t('badgeError')}</span
+          >${host.getMessage('badgeError')}</span
         >`) as ReturnType<typeof html>;
     }
   }
@@ -112,16 +112,16 @@ export abstract class BadgeBaseRender extends BadgeBaseDiagnostics {
     const health = this.health;
     const features = Object.entries(host.featureStates);
     const parts: string[] = [];
-    if (health === 'loading') parts.push(host.t('badgeLoading'));
+    if (health === 'loading') parts.push(host.getMessage('badgeLoading'));
     else if (health === 'invalid' && !host.invalidContent.trim())
-      parts.push(host.t('badgeInvalid'));
-    else if (health === 'partial') parts.push(host.t('badgePartial'));
-    else if (health === 'error') parts.push(host.t('badgeError'));
+      parts.push(host.getMessage('badgeInvalid'));
+    else if (health === 'partial') parts.push(host.getMessage('badgePartial'));
+    else if (health === 'error') parts.push(host.getMessage('badgeError'));
     for (const [name, state] of features) {
       if (state === 'loading')
-        parts.push(host.t('badgeFeatureLoading', { name }));
+        parts.push(host.getMessage('badgeFeatureLoading', { name }));
       if (state === 'failed')
-        parts.push(host.t('badgeFeatureFailed', { name }));
+        parts.push(host.getMessage('badgeFeatureFailed', { name }));
     }
     return parts.length
       ? html`<span class="sr-only" part="state-message" role="status"

@@ -1,31 +1,24 @@
-import { nothing, type CSSResultGroup } from 'lit';
+import { type CSSResultGroup } from 'lit';
 import { badgeStylesBase } from './badge-styles-base.js';
 import { badgeStylesStates } from './badge-styles-states.js';
 import { badgeStylesModes } from './badge-styles-modes.js';
 
-import { type Message } from '@warlockcode/warui-core';
+import '@warlockcode/warui-core';
 
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import type * as Flip from './features/flip.js';
-import type * as Clear from './features/clear.js';
-import type * as Aggregate from './features/aggregate.js';
-import { type WarAppearance } from '../../base/variants.js';
+import '../../base/variants.js';
 
-import { BADGE_DENSITIES, BADGE_STATES, BADGE_THEMES, type WarBadgeDensity, type WarBadgeState, type WarBadgeTheme } from './badge-theme.js';
-import { type WarBadgeBidi, type WarBadgePseudo, type WarBadgeWritingMode } from './badge-locale.js';
+import './badge-theme.js';
+import './badge-locale.js';
 
 import { WAR_BADGE_REFERENCE_STATES, sharedObserverStats, type WarBadgeReferenceState } from './reliability.js';
 import { en as badgeEnglish } from '@warlockcode/warui-core/i18n/messages/badge';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
 
-import { BADGE_KEYMAP, WAR_BADGE_ICONS } from './badge-constants.js';
-import { type WarBadgeMotion, type WarBadgeTextAlternative, type WarBadgeAnnounceLevel, type WarBadgeErrorState, type WarBadgeErrorDetail, type WarBadgeLogEntry, type WarBadgePerf, type WarBadgeSnapshot, type WarBadgeDiagnostics, type WarBadgeIcon, type WarBadgeTrend, type WarBadgeItem, type WarBadgeItemState, type WarBadgeVariant, type WarBadgeShape, type WarBadgeStatus, type WarBadgeRibbon, type WarBadgeRibbonStyle, type WarBadgePlacement, type WarBadgeOverlap, type WarBadgeHost, type WarBadgeClearOn, type WarBadgeChangeReason, type WarBadgeChangeDetail, type WarBadgeClickDetail, type WarBadgeDismissDetail, type WarBadgeInteractionDetail } from './badge-types.js';
-import { parseCount, truncate, formatCount } from './badge-count.js';
+import './badge-constants.js';
 
-import { safeHref, readSeen, parseOffset } from './badge-storage.js';
-import { isValidColor, isValidGradient, contrastRatio } from './badge-color.js';
 
 import { getBadgeHost } from './badge-host.js';
 
@@ -257,6 +250,6 @@ defineWarElement('badge', WarBadge);
 
 export { BADGE_KEYMAP, WAR_BADGE_ICONS } from './badge-constants.js';
 export { type WarBadgeMotion, type WarBadgeTextAlternative, type WarBadgeAnnounceLevel, type WarBadgeErrorState, type WarBadgeErrorDetail, type WarBadgeLogEntry, type WarBadgePerf, type WarBadgeSnapshot, type WarBadgeDiagnostics, type WarBadgeFormat, type WarBadgeIcon, type WarBadgeTrend, type WarBadgeSubscribable, type WarBadgeValue, type WarBadgeItem, type WarBadgeItemState, type WarBadgeVariant, type WarBadgeSize, type WarBadgeShape, type WarBadgeStatus, type WarBadgeRibbon, type WarBadgeRibbonStyle, type WarBadgePlacement, type WarBadgeOverlap, type WarBadgeHost, type WarBadgeClearOn, type WarBadgeChangeReason, type WarBadgeChangeDetail, type WarBadgeClickDetail, type WarBadgeDismissDetail, type WarBadgeInteractionDetail } from './badge-types.js';
-export { parseCount, truncate, formatCount } from './badge-count.js';
-export { safeHref, readSeen, parseOffset, flipAxes } from './badge-storage.js';
-export { isValidColor, isValidGradient, parseRgb, contrastRatio } from './badge-color.js';
+export { parseCount, formatTruncatedText as truncate, formatCount } from './badge-count.js';
+export { resolveSafeHref as safeHref, loadSeen as readSeen, parseOffset, computeFlipAxes as flipAxes } from './badge-storage.js';
+export { isValidColor, isValidGradient, parseRgb, computeContrastRatio as contrastRatio } from './badge-color.js';

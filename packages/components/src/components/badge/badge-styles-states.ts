@@ -1,5 +1,5 @@
 import { css, unsafeCSS } from 'lit';
-import { toneRules } from './badge-css-rules.js';
+import { renderToneRules } from './badge-css-rules.js';
 
 /** Tone, custom colour and state rules of the badge. */
 export const badgeStylesStates = css`
@@ -99,7 +99,7 @@ export const badgeStylesStates = css`
         overflow-wrap: anywhere;
         box-shadow: var(--war-elevation-md);
       }
-      ${unsafeCSS(toneRules())}
+      ${unsafeCSS(renderToneRules())}
       [part='base'][data-custom='gradient'],
       [part='base'][data-custom='solid'][data-appearance='filled'] {
         --war-badge-custom-fill: var(--war-badge-custom-value);

@@ -1,6 +1,7 @@
 import { WAR_APPEARANCES, WAR_TONES, type WarAppearance } from '../../base/variants.js';
 
-export function toneRules(): string {
+/** Renders the tone and appearance CSS rules of the badge. */
+export function renderToneRules(): string {
   const color = (name: string): string => `var(--war-color-${name})`;
   const rules: string[] = [];
   for (const tone of WAR_TONES) {
@@ -27,7 +28,7 @@ export function toneRules(): string {
  * Forced-colours rules with system colours only: borders, focus and the
  * tooltip stay visible, and the status glyph (not colour) tells states apart.
  */
-export function forcedRules(prefix: string): string {
+export function renderForcedRules(prefix: string): string {
   return `
     ${prefix}[part='base'] {
       border-color: currentColor;

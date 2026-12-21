@@ -2,7 +2,7 @@ import type * as Flip from './features/flip.js';
 import type * as Clear from './features/clear.js';
 import type * as Aggregate from './features/aggregate.js';
 import { ANNOUNCE_DELAY, MAX_COUNT } from './badge-constants.js';
-import { safeHref, writeSeen, parseOffset } from './badge-storage.js';
+import { resolveSafeHref, setSeen, parseOffset } from './badge-storage.js';
 import type { WarBadgeInteractionDetail, WarBadgeChangeReason, WarBadgeChangeDetail, WarBadgeDismissDetail, WarBadgeClickDetail } from './badge-types.js';
 import { clamp } from '../../base/variants.js';
 import type { PropertyValues } from 'lit';
@@ -17,9 +17,9 @@ export abstract class BadgeBaseActions extends BadgeBaseContent {
     const display = host.content.display;
     return display === '' ? undefined : display;
   }
-  private scheduleAnnounce(immediate: boolean): void {
+  private setAnnouncementTimer(immediate: boolean): void {
     const host = getBadgeHost(this);
-    host.cancel(host.announceTimer);
+    host.closeTimer(host.announceTimer);
     host.announceTimer = undefined;
     const settle = (): void => {
       host.announceTimer = undefined;
@@ -28,18 +28,18 @@ export abstract class BadgeBaseActions extends BadgeBaseContent {
         .trim();
     };
     if (immediate) settle();
-    else host.announceTimer = host.later(settle, ANNOUNCE_DELAY);
+    else host.announceTimer = host.createTimer(settle, ANNOUNCE_DELAY);
   }
   private get isLink(): boolean {
     const host = getBadgeHost(this);
-    return host.href != null && safeHref(host.href) !== undefined;
+    return host.href != null && resolveSafeHref(host.href) !== undefined;
   }
   private get isControl(): boolean {
     const host = getBadgeHost(this);
     return this.isLink || host.clickable;
   }
   /** Reports a user interaction to the host; the payload is plain data. */
-  private interact(action: WarBadgeInteractionDetail['action']): void {
+  private handleInteraction(action: WarBadgeInteractionDetail['action']): void {
     const host = getBadgeHost(this);
     host.emit<WarBadgeInteractionDetail>('interaction', {
       action,
@@ -57,9 +57,9 @@ export abstract class BadgeBaseActions extends BadgeBaseContent {
     const next = clamp(rounded, 0, host.max);
     const over = rounded > host.max;
     const previous = host.value ?? 0;
-    if (next === host.value && over === host.overflow) return false;
+    if (next === host.value && over === host.isOverflow) return false;
     host.pendingOverflow = over;
-    host.overflow = over;
+    host.isOverflow = over;
     host.value = next;
     host.emit<WarBadgeChangeDetail>('change', {
       value: next,
@@ -96,8 +96,8 @@ export abstract class BadgeBaseActions extends BadgeBaseContent {
     const changed = this.setValue(0, 'clear');
     if (changed) {
       host.seen = Math.min(host.seen + previous, MAX_COUNT);
-      if (host.persistKey) writeSeen(host.persistKey, host.seen);
-      this.interact('clear');
+      if (host.persistKey) setSeen(host.persistKey, host.seen);
+      this.handleInteraction('clear');
     }
     return changed;
   }
@@ -105,7 +105,7 @@ export abstract class BadgeBaseActions extends BadgeBaseContent {
   resetSeen(): void {
     const host = getBadgeHost(this);
     host.seen = 0;
-    writeSeen(host.persistKey, undefined);
+    setSeen(host.persistKey, undefined);
   }
   /** Hides the badge after a cancelable `war-dismiss`. Repeated calls do nothing. */
   dismiss(): boolean {
@@ -120,8 +120,8 @@ export abstract class BadgeBaseActions extends BadgeBaseContent {
     )
       return false;
     host.dismissed = true;
-    this.hideTip();
-    this.interact('dismiss');
+    this.closeTip();
+    this.handleInteraction('dismiss');
     return true;
   }
   /** Undoes a dismissal. */
@@ -129,16 +129,16 @@ export abstract class BadgeBaseActions extends BadgeBaseContent {
     const host = getBadgeHost(this);
     if (!host.dismissed) return false;
     host.dismissed = false;
-    this.interact('restore');
+    this.handleInteraction('restore');
     return true;
   }
   /** Closes the tooltip and forgets every reason it was open. */
-  private hideTip(): void {
+  private closeTip(): void {
     const host = getBadgeHost(this);
     clearTimeout(host.tipTimer);
     host.tipTimer = undefined;
-    host.hovered = host.focused = host.pinned = host.detailsDismissed = false;
-    host.tooltipOpen = false;
+    host.isHovered = host.isFocused = host.isPinned = host.isDetailsDismissed = false;
+    host.isTooltipOpen = false;
   }
   private readonly handleControlClick = (event: MouseEvent): void => {
     const host = getBadgeHost(this);
@@ -154,7 +154,7 @@ export abstract class BadgeBaseActions extends BadgeBaseContent {
       event.preventDefault();
       return;
     }
-    this.interact('click');
+    this.handleInteraction('click');
   };
   private readonly handleDismissClick = (event: MouseEvent): void => {
     // Closing the badge must not also activate its host.
@@ -185,7 +185,7 @@ export abstract class BadgeBaseActions extends BadgeBaseContent {
     } else if (host.hostVars.delete(name)) this.style.removeProperty(name);
   }
   /** True when an ancestor up to the containing block would clip the overhang. */
-  private clippedByAncestor(): boolean {
+  private isClippedByAncestor(): boolean {
     const view = this.ownerDocument.defaultView;
     if (!view) return false;
     for (let node = this.parentElement; node; node = node.parentElement) {
@@ -211,7 +211,7 @@ export abstract class BadgeBaseActions extends BadgeBaseContent {
     );
     this.toggleAttribute(
       'data-contained',
-      this.placed && !host.clip && this.clippedByAncestor(),
+      this.placed && !host.clip && this.isClippedByAncestor(),
     );
     this.feature<typeof Flip>('flip')?.syncFlip(getBadgeElement(this));
   }
@@ -223,13 +223,13 @@ export abstract class BadgeBaseActions extends BadgeBaseContent {
       changed.has('resizeMode') ||
       changed.has('minSize')
     )
-      host.bindObservers();
-    host.reportContentChange();
+      host.syncObservers();
+    host.emitContentChange();
     host.syncTheme();
     host.syncBaseVars();
     host.syncStates();
     this.syncAnchoring();
-    host.checkContrast();
+    host.computeContrast();
     if (changed.has('clearOn') || !host.hasBoundIntegration)
       this.feature<typeof Clear>('clear')?.bindClear(getBadgeElement(this));
     if (changed.has('aggregate') || !host.hasBoundIntegration)
@@ -241,10 +241,10 @@ export abstract class BadgeBaseActions extends BadgeBaseContent {
         host.column != null ? String(host.column) : undefined,
       );
     this.toggleAttribute('data-empty', host.hideZero && host.value === 0);
-    this.reportDescription(changed);
+    this.syncDescription(changed);
   }
   /** Warns about a nameless badge, hides a stale tooltip and announces a changed description. */
-  private reportDescription(changed: PropertyValues): void {
+  private syncDescription(changed: PropertyValues): void {
     const host = getBadgeHost(this);
     if (
       (changed.has('label') ||
@@ -255,12 +255,12 @@ export abstract class BadgeBaseActions extends BadgeBaseContent {
       !host.visibleText &&
       !host.icon
     ) {
-      host.warn('a badge without visible text needs a label.');
+      host.emitWarning('a badge without visible text needs a label.');
     }
-    if (!host.focusable && (host.hovered || host.focused || host.pinned)) {
-      this.hideTip();
+    if (!host.focusable && (host.isHovered || host.isFocused || host.isPinned)) {
+      this.closeTip();
     }
-    host.baseline ??= host.snapshot();
+    host.baseline ??= host.getSnapshot();
     const description = host.describe();
     if (host.lastDescription === undefined) host.lastDescription = description;
     else if (description !== host.lastDescription) {
@@ -268,7 +268,7 @@ export abstract class BadgeBaseActions extends BadgeBaseContent {
       if (host.announce && host.announceLevel !== 'off') {
         const message =
           host.announceLevel === 'verbose' ? description : host.accessibleName;
-        if (message) host.queueAnnouncement('content', message);
+        if (message) host.updateAnnouncement('content', message);
       }
     }
   }

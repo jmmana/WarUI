@@ -1,16 +1,16 @@
 import { clamp } from '../../base/variants.js';
 import { MAX_CHARS_LIMIT, DEFAULT_MAX_CHARS, ELLIPSIS, POP_MS } from './badge-constants.js';
 import type { ContentInfo, WarBadgeTrend, WarBadgeChangeDetail } from './badge-types.js';
-import { truncate, parseCount, formatCount } from './badge-count.js';
+import { formatTruncatedText, parseCount, formatCount } from './badge-count.js';
 import { isInvalidCount } from './reliability.js';
 import { getBadgeHost } from './badge-host.js';
 import { BadgeBaseLocale } from './badge-base-locale.js';
 
 /** Content resolution and change reporting of the badge. */
 export abstract class BadgeBaseContent extends BadgeBaseLocale {
-  private cornerText(corner: string): string {
+  private getCornerText(corner: string): string {
     const host = getBadgeHost(this);
-    return host.t(
+    return host.getMessage(
       `badgeCorner${corner
         .split('-')
         .map((part) => `${part[0]?.toUpperCase()}${part.slice(1)}`)
@@ -34,7 +34,7 @@ export abstract class BadgeBaseContent extends BadgeBaseLocale {
     const max = this.maxCharsValue;
     if (this.isInvalid && host.invalidContent.trim() !== '') {
       const text = host.invalidContent.trim();
-      return { display: truncate(text, max), full: text, count: undefined };
+      return { display: formatTruncatedText(text, max), full: text, count: undefined };
     }
     if (
       base.display === '' &&
@@ -42,7 +42,7 @@ export abstract class BadgeBaseContent extends BadgeBaseLocale {
       this.hasNoContent
     ) {
       const text = host.emptyText.trim();
-      return { display: truncate(text, max), full: text, count: undefined };
+      return { display: formatTruncatedText(text, max), full: text, count: undefined };
     }
     return base;
   }
@@ -51,7 +51,7 @@ export abstract class BadgeBaseContent extends BadgeBaseLocale {
     const host = getBadgeHost(this);
     const n = this.baseContent.count;
     return host.maxPoints > 0 && n !== undefined && n > host.maxPoints
-      ? host.digits(String(n))
+      ? host.formatDigits(String(n))
       : undefined;
   }
   /** True when no text, icon, status or dot gives the badge content. */
@@ -64,7 +64,7 @@ export abstract class BadgeBaseContent extends BadgeBaseLocale {
       !host.text.trim() &&
       !host.statusName &&
       host.icon === '' &&
-      !host.slottedIcon
+      !host.isSlottedIcon
     );
   }
   /** True when the data cannot be shown as given (NaN, negative, text). */
@@ -75,7 +75,7 @@ export abstract class BadgeBaseContent extends BadgeBaseLocale {
     return host.count != null && isInvalidCount(host.count);
   }
   /** Content of a badge fed by an async source while it loads or fails; undefined otherwise. */
-  private asyncContent(maxChars: number): ContentInfo | undefined {
+  private getAsyncContent(maxChars: number): ContentInfo | undefined {
     const host = getBadgeHost(this);
     if (host.isAsync) {
       if (host.asyncStatus === 'loading')
@@ -83,7 +83,7 @@ export abstract class BadgeBaseContent extends BadgeBaseLocale {
       if (host.asyncStatus === 'error') {
         const fallback = String(host.fallback ?? '');
         return {
-          display: truncate(fallback, maxChars),
+          display: formatTruncatedText(fallback, maxChars),
           full: fallback,
           count: undefined,
         };
@@ -98,18 +98,18 @@ export abstract class BadgeBaseContent extends BadgeBaseLocale {
     const spokenOf = (n: number): string | undefined => {
       const spoken = host.measured
         ? host.measure(n, true)
-        : host.digits(String(n));
+        : host.formatDigits(String(n));
       return spoken !== String(n) ? spoken : undefined;
     };
-    const asyncInfo = this.asyncContent(maxChars);
+    const asyncInfo = this.getAsyncContent(maxChars);
     if (asyncInfo) return asyncInfo;
     if (host.value != null && !host.isAsync) {
       const n = host.value;
-      const shown = host.overflow
-        ? `${host.measured ? host.shownCount(host.max) : host.digits(String(host.max))}+`
-        : host.shownCount(n);
+      const shown = host.isOverflow
+        ? `${host.measured ? host.formatShownCount(host.max) : host.formatDigits(String(host.max))}+`
+        : host.formatShownCount(n);
       return {
-        display: truncate(shown, maxChars),
+        display: formatTruncatedText(shown, maxChars),
         full: String(n),
         count: n,
         spoken: spokenOf(n),
@@ -118,18 +118,18 @@ export abstract class BadgeBaseContent extends BadgeBaseLocale {
     if (typeof host.text === 'string' && host.text.trim() !== '') return none;
     const n = parseCount(host.isAsync ? host.resolved : host.count);
     if (n === undefined || (n === 0 && !host.showZero)) {
-      const when = n === undefined && !host.isAsync ? host.dateText(false) : '';
+      const when = n === undefined && !host.isAsync ? host.formatDateText(false) : '';
       return when
         ? {
             display: when,
             full: when,
             count: undefined,
-            spoken: host.dateText(true),
+            spoken: host.formatDateText(true),
           }
         : none;
     }
     return {
-      display: truncate(host.shownCount(n), maxChars),
+      display: formatTruncatedText(host.formatShownCount(n), maxChars),
       full: String(n),
       count: n,
       spoken: spokenOf(n),
@@ -156,8 +156,8 @@ export abstract class BadgeBaseContent extends BadgeBaseLocale {
     }
     if (value === undefined) return undefined;
     const trend: WarBadgeTrend = value > 0 ? 'up' : value < 0 ? 'down' : 'flat';
-    const size = truncate(
-      host.digits(
+    const size = formatTruncatedText(
+      host.formatDigits(
         formatCount(Math.min(Math.abs(value), Number.MAX_SAFE_INTEGER), {
           max: host.max,
           locale: host.language,
@@ -170,8 +170,8 @@ export abstract class BadgeBaseContent extends BadgeBaseLocale {
       trend === 'up' ? `▲ +${size}` : trend === 'down' ? `▼ −${size}` : '▬ 0';
     const label =
       trend === 'flat'
-        ? host.t('badgeDeltaNone')
-        : host.t(trend === 'up' ? 'badgeDeltaUp' : 'badgeDeltaDown', { size });
+        ? host.getMessage('badgeDeltaNone')
+        : host.getMessage(trend === 'up' ? 'badgeDeltaUp' : 'badgeDeltaDown', { size });
     return { trend, text, label };
   }
   /** True when the content features (count, dot, delta, async value) are in use. */
@@ -215,16 +215,16 @@ export abstract class BadgeBaseContent extends BadgeBaseLocale {
     const active = this.contentActive;
     if (active && !this.hasAttribute('role')) {
       this.setAttribute('role', 'status');
-      host.ownRole = true;
-    } else if (!active && host.ownRole) {
+      host.isOwnRole = true;
+    } else if (!active && host.isOwnRole) {
       this.removeAttribute('role');
-      host.ownRole = false;
+      host.isOwnRole = false;
     }
     const info = this.content;
     const delta = this.deltaInfo;
     const name = [
       host.dot && info.display === ''
-        ? host.labelText || host.t('badgeNew')
+        ? host.labelText || host.getMessage('badgeNew')
         : host.labelText,
       info.display === ''
         ? ''
@@ -234,12 +234,12 @@ export abstract class BadgeBaseContent extends BadgeBaseLocale {
       .filter((part) => part)
       .join(' ');
     if (active && name && !hidden) this.setAttribute('aria-label', name);
-    else if (this.contentLabelSet) this.removeAttribute('aria-label');
-    this.contentLabelSet = active && name !== '' && !hidden;
+    else if (this.isContentLabelSet) this.removeAttribute('aria-label');
+    this.isContentLabelSet = active && name !== '' && !hidden;
   }
-  private contentLabelSet = false;
+  private isContentLabelSet = false;
   /** Reports a changed displayed count and plays the pop animation. */
-  private reportContentChange(): void {
+  private emitContentChange(): void {
     const host = getBadgeHost(this);
     if (host.value != null) {
       host.lastSignature = undefined;
@@ -256,18 +256,18 @@ export abstract class BadgeBaseContent extends BadgeBaseLocale {
         display: info.display,
         full: info.full,
       });
-      this.pop();
+      this.applyPop();
     }
     host.lastSignature = signature;
     host.reportedCount = info.count;
   }
   /** Plays the pop once; changes that arrive while it runs are coalesced into it. */
-  private pop(): void {
+  private applyPop(): void {
     const host = getBadgeHost(this);
     if (!host.animateChanges || this.reducedMotion) return;
     if (host.popTimer !== undefined) return;
     this.setAttribute('data-pop', '');
-    host.popTimer = host.later(() => {
+    host.popTimer = host.createTimer(() => {
       host.popTimer = undefined;
       this.removeAttribute('data-pop');
     }, POP_MS);

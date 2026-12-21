@@ -9,7 +9,7 @@ interface AggregateHost {
   unbindAggregate: (() => void) | undefined;
   disposables: Set<() => void>;
   setValue(raw: number, reason: 'aggregate'): boolean;
-  warn(message: string): void;
+  emitWarning(message: string): void;
 }
 
 const internals = (host: WarBadge) => host as unknown as AggregateHost;
@@ -22,7 +22,7 @@ function container(host: WarBadge): Element | undefined {
     const root = host.getRootNode() as Document | ShadowRoot;
     return root.querySelector(selector) ?? undefined;
   } catch {
-    h.warn(`invalid aggregate selector "${selector}" ignored.`);
+    h.emitWarning(`invalid aggregate selector "${selector}" ignored.`);
     return undefined;
   }
 }

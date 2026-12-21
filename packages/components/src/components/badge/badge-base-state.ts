@@ -13,7 +13,7 @@ export abstract class BadgeBaseState extends WarElement {
     numberingSystem: getBadgeHost(this).numberingSystem,
     pseudo: getBadgeHost(this).pseudoLocale,
   }));
-  private langOwned = false;
+  private isLangOwned = false;
   private seenLocale: { locale: string; direction: 'ltr' | 'rtl' } | undefined;
   private asyncSource: unknown;
   private asyncToken = 0;
@@ -23,18 +23,18 @@ export abstract class BadgeBaseState extends WarElement {
   private lastSignature: string | undefined;
   private reportedCount: number | undefined;
   private popTimer: ReturnType<typeof setTimeout> | undefined;
-  private ownRole = false;
-  private overflow = false;
+  private isOwnRole = false;
+  private isOverflow = false;
   private hasBoundIntegration = false;
   private pendingOverflow: boolean | undefined;
   private seen = 0;
   private tipTimer: ReturnType<typeof setTimeout> | undefined;
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
   private unbindAggregate: (() => void) | undefined;
-  private hovered = false;
-  private focused = false;
-  private pinned = false;
-  private detailsDismissed = false;
+  private isHovered = false;
+  private isFocused = false;
+  private isPinned = false;
+  private isDetailsDismissed = false;
   private messageTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly pending = new Map<string, string>();
   private lastDescription: string | undefined;
@@ -43,11 +43,11 @@ export abstract class BadgeBaseState extends WarElement {
   private readonly hostVars = new Set<string>();
   private readonly baseVars = new Set<string>();
   private internals: ElementInternals | undefined;
-  private themeApplied = false;
+  private isThemeApplied = false;
   /** Pointer and focus state for `states`; the tooltip flags below follow their own delay. */
-  private stateHovered = false;
-  private stateFocused = false;
-  private invalidValue = false;
+  private isStateHovered = false;
+  private isStateFocused = false;
+  private isInvalidValue = false;
   private pendingFault: { source: string; error: unknown } | undefined;
   private faultCount = 0;
   private lastGoodView: unknown;

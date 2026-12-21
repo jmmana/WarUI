@@ -1,8 +1,8 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { renderPseudoLabel } from './badge-messages.js';
-import { truncate } from './badge-count.js';
-import { safeHref } from './badge-storage.js';
+import { formatTruncatedText } from './badge-count.js';
+import { resolveSafeHref } from './badge-storage.js';
 import type { BadgeHost } from './badge-host.js';
 import type { BadgeView } from './badge-view-state.js';
 
@@ -21,7 +21,7 @@ function renderBadgeSpeech(host: BadgeHost, view: BadgeView): TemplateResult {
 /** Renders the label, suffix and delta parts of the badge. */
 function renderBadgeText(host: BadgeHost, view: BadgeView, testHooks: boolean): TemplateResult {
   const { counter, status, suffix, delta, hasParts } = view;
-  const text = counter ?? renderPseudoLabel(truncate(host.text.trim(), host.maxCharsValue) || status, host.pseudoLocale);
+  const text = counter ?? renderPseudoLabel(formatTruncatedText(host.text.trim(), host.maxCharsValue) || status, host.pseudoLocale);
   return html`<span
       part="label"
       data-testid=${ifDefined(testHooks ? 'war-badge-label' : undefined)}
@@ -29,15 +29,15 @@ function renderBadgeText(host: BadgeHost, view: BadgeView, testHooks: boolean): 
       ><span part=${ifDefined(view.isNumeric ? 'count' : undefined)}
         ><slot @slotchange=${host.handleSlot}>${text}</slot></span
       ></span
-    >${host.summarisedExact ? html`<span class="sr-only"> (${host.summarisedExact})</span>` : nothing}${suffix && !host.compact ? html`<span part="suffix">${suffix}</span>` : nothing}${delta && hasParts && !host.compact ? html`<span part="delta" aria-hidden="true">${delta.text}</span>` : nothing}`;
+    >${host.summarisedExact ? html`<span class="sr-only"> (${host.summarisedExact})</span>` : nothing}${suffix && !host.isCompact ? html`<span part="suffix">${suffix}</span>` : nothing}${delta && hasParts && !host.isCompact ? html`<span part="delta" aria-hidden="true">${delta.text}</span>` : nothing}`;
 }
 
 /** Renders the content of the badge: speech, text and the empty-state dot. */
 function renderBadgeContent(host: BadgeHost, view: BadgeView, testHooks: boolean): TemplateResult {
   const { isEmpty } = view;
   return html`${renderBadgeSpeech(host, view)}${renderBadgeText(host, view, testHooks)}
-    <span part="dot" aria-hidden="true" ?hidden=${!isEmpty || host.slottedEmpty}></span>
-    <span part="empty" ?hidden=${!isEmpty || !host.slottedEmpty}
+    <span part="dot" aria-hidden="true" ?hidden=${!isEmpty || host.isSlottedEmpty}></span>
+    <span part="empty" ?hidden=${!isEmpty || !host.isSlottedEmpty}
       ><slot name="empty" @slotchange=${host.handleSlot}></slot
     ></span>`;
 }
@@ -48,7 +48,7 @@ function renderBadgeBody(host: BadgeHost, view: BadgeView, content: TemplateResu
   if (control && host.isLink) {
     return html`<a
       part="control"
-      href=${ifDefined(host.disabled ? undefined : safeHref(host.href))}
+      href=${ifDefined(host.disabled ? undefined : resolveSafeHref(host.href))}
       target=${ifDefined(host.target || undefined)}
       rel=${ifDefined(host.rel || (host.target === '_blank' ? 'noopener' : undefined))}
       role=${ifDefined(host.disabled ? 'link' : undefined)}
@@ -95,7 +95,7 @@ function renderBadgeAddons(host: BadgeHost, view: BadgeView): TemplateResult {
       ><slot name="tooltip" @slotchange=${host.handleSlot}></slot
     ></span>
     ${focusable
-      ? html`<span id="tooltip" part="tooltip" role="tooltip" ?hidden=${!host.tooltipOpen}
+      ? html`<span id="tooltip" part="tooltip" role="tooltip" ?hidden=${!host.isTooltipOpen}
           ><span part="tooltip-content">${host.tooltip}</span></span
         >`
       : nothing}`;
@@ -157,7 +157,7 @@ export function renderBadgeView(host: BadgeHost, view: BadgeView, testHooks: boo
       ?data-ring=${host.ring || host.bordered}
       ?data-bordered=${host.bordered}
       ?data-pulse=${host.pulse && view.hasParts}
-      ?data-compact=${host.compact}
+      ?data-compact=${host.isCompact}
       data-testid=${ifDefined(testHooks ? 'war-badge' : undefined)}
     >
       ${body} ${stateMessage} ${renderBadgeAddons(host, view)}

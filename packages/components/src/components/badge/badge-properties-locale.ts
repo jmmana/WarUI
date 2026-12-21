@@ -1,9 +1,6 @@
 import type { PropertyDeclarations } from 'lit';
 
 
-import type * as Flip from './features/flip.js';
-import type * as Clear from './features/clear.js';
-import type * as Aggregate from './features/aggregate.js';
 
 import { DEFAULT_RENDER_BUDGET_MS, type WarBadgeClock, type WarBadgeFeatureState } from './reliability.js';
 
@@ -35,11 +32,11 @@ export abstract class BadgePropertiesLocale extends BadgePropertiesContent {
     },
     changeSummary: { state: true },
     announcement: { state: true },
-    tooltipOpen: { state: true },
+    isTooltipOpen: { state: true },
     slottedText: { state: true },
-    slottedIcon: { state: true },
-    slottedTooltip: { state: true },
-    slottedEmpty: { state: true },
+    isSlottedIcon: { state: true },
+    isSlottedTooltip: { state: true },
+    isSlottedEmpty: { state: true },
     renderBudget: { type: Number, attribute: 'render-budget' },
     maxPoints: { type: Number, attribute: 'max-points', reflect: true },
     sampling: { reflect: true },
@@ -55,8 +52,8 @@ export abstract class BadgePropertiesLocale extends BadgePropertiesContent {
     formatter: { attribute: false },
     focusReturn: { attribute: false },
     errorInfo: { state: true },
-    compact: { state: true },
-    partsReady: { state: true },
+    isCompact: { state: true },
+    isPartsReady: { state: true },
     featureStates: { state: true },
   };
   declare clearOn: WarBadgeClearOn;
@@ -76,11 +73,11 @@ export abstract class BadgePropertiesLocale extends BadgePropertiesContent {
   /** Summary produced by the last `describeChanges()` call. */
   declare changeSummary: string;
   declare private announcement: string;
-  declare private tooltipOpen: boolean;
+  declare private isTooltipOpen: boolean;
   declare private slottedText: string;
-  declare private slottedIcon: boolean;
-  declare private slottedTooltip: boolean;
-  declare private slottedEmpty: boolean;
+  declare private isSlottedIcon: boolean;
+  declare private isSlottedTooltip: boolean;
+  declare private isSlottedEmpty: boolean;
   /** Time budget of one render in milliseconds; renders above it are counted. */
   declare renderBudget: number;
   /** Counts above this are summarised (see `sampling`); 0 shows every count in full. */
@@ -110,8 +107,8 @@ export abstract class BadgePropertiesLocale extends BadgePropertiesContent {
   /** Where focus goes when `destroy()` removes a focused badge. */
   declare focusReturn: HTMLElement | undefined;
   declare private errorInfo: WarBadgeErrorState | undefined;
-  declare private compact: boolean;
-  declare private partsReady: boolean;
+  declare private isCompact: boolean;
+  declare private isPartsReady: boolean;
   declare private featureStates: Record<string, WarBadgeFeatureState>;
   constructor() {
     super();
@@ -128,11 +125,11 @@ export abstract class BadgePropertiesLocale extends BadgePropertiesContent {
     this.forcedPreview = false;
     this.changeSummary = '';
     this.announcement = '';
-    this.tooltipOpen = false;
+    this.isTooltipOpen = false;
     this.slottedText = '';
-    this.slottedIcon = false;
-    this.slottedTooltip = false;
-    this.slottedEmpty = false;
+    this.isSlottedIcon = false;
+    this.isSlottedTooltip = false;
+    this.isSlottedEmpty = false;
     this.renderBudget = DEFAULT_RENDER_BUDGET_MS;
     this.maxPoints = 0;
     this.sampling = 'cap';
@@ -143,8 +140,8 @@ export abstract class BadgePropertiesLocale extends BadgePropertiesContent {
     this.minSize = 0;
     this.emptyText = '';
     this.invalidContent = '';
-    this.compact = false;
-    this.partsReady = false;
+    this.isCompact = false;
+    this.isPartsReady = false;
     this.featureStates = {};
   }
 }

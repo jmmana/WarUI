@@ -1,5 +1,5 @@
 import { css, unsafeCSS } from 'lit';
-import { forcedRules } from './badge-css-rules.js';
+import { renderForcedRules } from './badge-css-rules.js';
 
 /** Motion, placement and forced-colour rules of the badge. */
 export const badgeStylesModes = css`
@@ -219,7 +219,7 @@ export const badgeStylesModes = css`
         }
       }
       @media (forced-colors: active) {
-        ${unsafeCSS(forcedRules(''))}
+        ${unsafeCSS(renderForcedRules(''))}
       }
-      ${unsafeCSS(forcedRules(':host([forced-preview]) '))}
+      ${unsafeCSS(renderForcedRules(':host([forced-preview]) '))}
 `;

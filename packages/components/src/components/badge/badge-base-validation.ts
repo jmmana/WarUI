@@ -34,7 +34,7 @@ export abstract class BadgeBaseValidation extends BadgeBaseState {
       return true;
     }
   }
-  private warn(message: string): void {
+  private emitWarning(message: string): void {
     const host = getBadgeHost(this);
     if (this.diagnosticsOn) host.warnings.push(message);
     devWarn('war-badge', message, getBadgeClass(this).development || isDevMode());
@@ -46,7 +46,7 @@ export abstract class BadgeBaseValidation extends BadgeBaseState {
     const host = getBadgeHost(this);
     return host.clock ?? systemClock;
   }
-  private later(
+  private createTimer(
     callback: () => void,
     delay: number,
   ): ReturnType<typeof setTimeout> {
@@ -54,11 +54,11 @@ export abstract class BadgeBaseValidation extends BadgeBaseState {
       typeof setTimeout
     >;
   }
-  private cancel(handle: ReturnType<typeof setTimeout> | undefined): void {
+  private closeTimer(handle: ReturnType<typeof setTimeout> | undefined): void {
     if (handle !== undefined) this.activeClock.clearTimeout(handle);
   }
   /** Looks a message up in the badge catalog; the English text is the fallback. */
-  private say(
+  private getCatalogText(
     key: string,
     fallback: string,
     values?: Record<string, string>,
@@ -70,15 +70,15 @@ export abstract class BadgeBaseValidation extends BadgeBaseState {
     return text === key ? fallback : text;
   }
   protected override willUpdate(changed: PropertyValues): void {
-    this.validateAppearance(changed);
-    this.validateOffsets(changed);
-    this.validateContent(changed);
-    this.validateLocale(changed);
-    this.validateAnnouncement(changed);
-    getBadgeHost(this).validateInteraction(changed);
+    this.applyAppearanceRules(changed);
+    this.applyOffsetRules(changed);
+    this.applyContentRules(changed);
+    this.applyLocaleRules(changed);
+    this.applyAnnouncementRules(changed);
+    getBadgeHost(this).applyInteractionRules(changed);
   }
   /** Validates the variant, shape, size, status, placement and theme properties. */
-  private validateAppearance(changed: PropertyValues): void {
+  private applyAppearanceRules(changed: PropertyValues): void {
     const host = getBadgeHost(this);
     if (changed.has('variant'))
       host.variant = enumOr(host.variant, WAR_TONES, 'neutral');
@@ -94,7 +94,7 @@ export abstract class BadgeBaseValidation extends BadgeBaseState {
     if (changed.has('status') && host.status !== undefined) {
       const status = enumOr(host.status, STATUS_NAMES, undefined);
       if (status === undefined)
-        this.warn(`unknown status "${String(host.status)}" ignored.`);
+        this.emitWarning(`unknown status "${String(host.status)}" ignored.`);
       host.status = status;
     }
     if (changed.has('ribbon') && host.ribbon !== undefined)
@@ -110,7 +110,7 @@ export abstract class BadgeBaseValidation extends BadgeBaseState {
       if (changed.has(name) && value != null) {
         const valid = enumOr(value, BADGE_RIBBONS, undefined);
         if (valid === undefined)
-          this.warn(`invalid ${name} "${String(value)}" ignored.`);
+          this.emitWarning(`invalid ${name} "${String(value)}" ignored.`);
         getBadgeHost(this)[name] = valid;
       }
     }
@@ -124,7 +124,7 @@ export abstract class BadgeBaseValidation extends BadgeBaseState {
       host.host = enumOr(host.host, BADGE_HOSTS, 'interactive');
   }
   /** Validates the offset, z-index, elevation and pulse count properties. */
-  private validateOffsets(changed: PropertyValues): void {
+  private applyOffsetRules(changed: PropertyValues): void {
     const host = getBadgeHost(this);
     for (const name of ['offsetX', 'offsetY'] as const) {
       const value = getBadgeHost(this)[name];
@@ -133,14 +133,14 @@ export abstract class BadgeBaseValidation extends BadgeBaseState {
         value != null &&
         parseOffset(value) === undefined
       ) {
-        this.warn(`invalid ${name} "${String(value)}" ignored.`);
+        this.emitWarning(`invalid ${name} "${String(value)}" ignored.`);
         getBadgeHost(this)[name] = undefined;
       }
     }
     if (changed.has('zIndex') && host.zIndex != null) {
       const z = Number(host.zIndex);
       if (!Number.isFinite(z)) {
-        this.warn(`invalid z-index "${String(host.zIndex)}" ignored.`);
+        this.emitWarning(`invalid z-index "${String(host.zIndex)}" ignored.`);
         host.zIndex = undefined;
       } else host.zIndex = Math.round(clamp(z, 0, MAX_Z_INDEX));
     }
@@ -154,7 +154,7 @@ export abstract class BadgeBaseValidation extends BadgeBaseState {
       );
   }
   /** Validates the text, icon, label and motion properties. */
-  private validateContent(changed: PropertyValues): void {
+  private applyContentRules(changed: PropertyValues): void {
     const host = getBadgeHost(this);
     if (changed.has('text') || changed.has('icon') || changed.has('label')) {
       host.text = typeof host.text === 'string' ? host.text : '';
@@ -165,7 +165,7 @@ export abstract class BadgeBaseValidation extends BadgeBaseState {
       host.motion = enumOr(host.motion, MOTIONS, 'auto');
   }
   /** Validates the text alternative, announcement, tooltip and colour properties. */
-  private validateAnnouncement(changed: PropertyValues): void {
+  private applyAnnouncementRules(changed: PropertyValues): void {
     const host = getBadgeHost(this);
     if (changed.has('textAlternative'))
       host.textAlternative = enumOr(
@@ -183,10 +183,10 @@ export abstract class BadgeBaseValidation extends BadgeBaseState {
       host.tooltip =
         typeof host.tooltip === 'string' ? host.tooltip.trim() : '';
     if (changed.has('color') && host.color !== undefined && !host.customFill)
-      this.warn(`invalid color "${String(host.color)}" ignored.`);
+      this.emitWarning(`invalid color "${String(host.color)}" ignored.`);
   }
   /** Validates the localisation properties and mirrors `locale` onto `lang`. */
-  private validateLocale(changed: PropertyValues): void {
+  private applyLocaleRules(changed: PropertyValues): void {
     const host = getBadgeHost(this);
     if (changed.has('pseudoLocale'))
       host.pseudoLocale = enumOr(host.pseudoLocale, BADGE_PSEUDO, 'off');
@@ -210,27 +210,27 @@ export abstract class BadgeBaseValidation extends BadgeBaseState {
       for (const [language, catalog] of Object.entries(host.messages ?? {})) {
         const rejected = host.catalog.register(language, catalog);
         for (const [key, issues] of Object.entries(rejected))
-          this.warn(
+          this.emitWarning(
             `invalid message "${key}" for ${language}: ${issues.join(', ')}.`,
           );
       }
     if (changed.has('messageFormat') && host.messageFormat != null) {
       const issues = validateMessage(host.messageFormat);
       if (issues.length) {
-        this.warn(`invalid messageFormat ignored: ${issues.join(', ')}.`);
+        this.emitWarning(`invalid messageFormat ignored: ${issues.join(', ')}.`);
         host.messageFormat = undefined;
       }
     }
     if (changed.has('locale')) {
       const locale = validLocale(host.locale);
       if (host.locale != null && host.locale !== '' && !locale)
-        this.warn(`invalid locale "${String(host.locale)}" ignored.`);
+        this.emitWarning(`invalid locale "${String(host.locale)}" ignored.`);
       if (locale) {
         this.setAttribute('lang', locale);
-        host.langOwned = true;
-      } else if (host.langOwned) {
+        host.isLangOwned = true;
+      } else if (host.isLangOwned) {
         this.removeAttribute('lang');
-        host.langOwned = false;
+        host.isLangOwned = false;
       }
       host.i18n.refresh();
     }

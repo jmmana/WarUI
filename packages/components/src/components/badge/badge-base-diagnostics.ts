@@ -10,12 +10,12 @@ export abstract class BadgeBaseDiagnostics extends BadgeBaseHandlers {
     const host = getBadgeHost(this);
     return host.errorInfo;
   }
-  private recordFault(source: string, error: unknown): void {
+  private handleFault(source: string, error: unknown): void {
     const host = getBadgeHost(this);
     host.pendingFault = { source, error };
-    queueMicrotask(() => this.flushFault());
+    queueMicrotask(() => this.emitFault());
   }
-  private flushFault(): void {
+  private emitFault(): void {
     const host = getBadgeHost(this);
     const fault = host.pendingFault;
     if (!fault) return;
@@ -31,7 +31,7 @@ export abstract class BadgeBaseDiagnostics extends BadgeBaseHandlers {
       message,
       count: host.faultCount,
     };
-    host.warn(`${fault.source} fault: ${message}`);
+    host.emitWarning(`${fault.source} fault: ${message}`);
     if (!same)
       host.emit<WarBadgeErrorDetail>('error', {
         source: fault.source,
@@ -75,7 +75,7 @@ export abstract class BadgeBaseDiagnostics extends BadgeBaseHandlers {
         .catch((error: unknown) => {
           feature.state = 'failed';
           feature.promise = undefined;
-          this.recordFault(`feature:${name}`, error);
+          this.handleFault(`feature:${name}`, error);
         })
         .finally(() => this.syncFeatures());
     }
@@ -120,8 +120,8 @@ export abstract class BadgeBaseDiagnostics extends BadgeBaseHandlers {
       loading: host.loading,
       paused: host.paused,
       summarised: host.maxPoints > 0 && (info.count ?? 0) > host.maxPoints,
-      compact: host.compact,
-      partsReady: host.partsReady,
+      compact: host.isCompact,
+      partsReady: host.isPartsReady,
       connected: this.isConnected,
       error: host.errorInfo,
       features: this.featureList,

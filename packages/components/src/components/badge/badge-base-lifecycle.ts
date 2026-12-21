@@ -1,5 +1,5 @@
 import type { PropertyValues } from 'lit';
-import { safeHref, readSeen } from './badge-storage.js';
+import { resolveSafeHref, loadSeen } from './badge-storage.js';
 import { enumOr, clamp } from '../../base/variants.js';
 import { BADGE_CLEAR_ON, MAX_TOOLTIP_DELAY, DEFAULT_TOOLTIP_DELAY, MAX_TOOLTIP_LENGTH, MAX_COLUMN, MAX_COUNT, DEFAULT_MAX, BADGE_SIZES } from './badge-constants.js';
 import { isAsyncSource } from './badge-source.js';
@@ -13,28 +13,28 @@ import { BadgeBaseValidation } from './badge-base-validation.js';
 /** Interaction validation, connection and async source binding of the badge. */
 export abstract class BadgeBaseLifecycle extends BadgeBaseValidation {
   /** Validates the interaction and integration attributes (links, counter, tooltip, column, persistence). */
-  private validateInteraction(changed: PropertyValues): void {
+  private applyInteractionRules(changed: PropertyValues): void {
     const host = getBadgeHost(this);
-    this.validateControls(changed);
-    this.validateValue(changed);
-    this.restoreSeen(changed);
+    this.applyControlRules(changed);
+    this.applyValueRules(changed);
+    this.applySeenTotal(changed);
     if (
       (changed.has('value') || changed.has('max') || changed.has('live')) &&
       host.live &&
       host.counterText !== undefined
     )
-      host.scheduleAnnounce(!this.hasUpdated);
+      host.setAnnouncementTimer(!this.hasUpdated);
     host.syncContent();
   }
   /** Validates the link, counter-clearing, tooltip, dismiss, column and text properties. */
-  private validateControls(changed: PropertyValues): void {
+  private applyControlRules(changed: PropertyValues): void {
     const host = getBadgeHost(this);
     if (
       changed.has('href') &&
       host.href != null &&
-      safeHref(host.href) === undefined
+      resolveSafeHref(host.href) === undefined
     ) {
-      host.warn('invalid or unsafe href ignored.');
+      host.emitWarning('invalid or unsafe href ignored.');
       host.href = undefined;
     }
     if (changed.has('clearOn'))
@@ -55,7 +55,7 @@ export abstract class BadgeBaseLifecycle extends BadgeBaseValidation {
     if (changed.has('column') && host.column != null) {
       const columns = Number(host.column);
       if (!Number.isFinite(columns) || columns < 1) {
-        host.warn(`invalid column "${String(host.column)}" ignored.`);
+        host.emitWarning(`invalid column "${String(host.column)}" ignored.`);
         host.column = undefined;
       } else host.column = Math.min(Math.round(columns), MAX_COLUMN);
     }
@@ -63,16 +63,16 @@ export abstract class BadgeBaseLifecycle extends BadgeBaseValidation {
       host.text = typeof host.text === 'number' ? String(host.text) : '';
   }
   /** Validates the async source, maximum and value, and tracks overflow. */
-  private validateValue(changed: PropertyValues): void {
+  private applyValueRules(changed: PropertyValues): void {
     const host = getBadgeHost(this);
     if (changed.has('value')) {
       if (isAsyncSource(host.value)) {
         host.asyncSource = host.value;
         host.value = undefined;
-        host.bindAsync();
+        host.loadAsyncSource();
       } else if (host.asyncSource !== undefined) {
         host.asyncSource = undefined;
-        this.unbindAsync();
+        this.closeAsyncSource();
         host.asyncStatus = 'idle';
         host.resolved = undefined;
       }
@@ -83,31 +83,31 @@ export abstract class BadgeBaseLifecycle extends BadgeBaseValidation {
     if ((changed.has('value') || changed.has('max')) && host.value != null) {
       const raw = Number(host.value);
       if (!Number.isFinite(raw)) {
-        host.warn(`invalid value "${String(host.value)}" ignored.`);
-        host.value = changed.get('value');
+        host.emitWarning(`invalid value "${String(host.value)}" ignored.`);
+        host.value = changed.get('value') as typeof host.value;
         host.pendingOverflow = undefined;
       } else {
         const rounded = Math.round(raw);
         const over = rounded > host.max;
         host.value = clamp(rounded, 0, host.max);
-        host.overflow =
+        host.isOverflow =
           host.pendingOverflow ??
-          (changed.has('value') ? over : host.overflow || over);
+          (changed.has('value') ? over : host.isOverflow || over);
         host.pendingOverflow = undefined;
       }
     }
   }
   /** Subtracts the persisted seen total from the value when the persist key changes. */
-  private restoreSeen(changed: PropertyValues): void {
+  private applySeenTotal(changed: PropertyValues): void {
     const host = getBadgeHost(this);
     if (changed.has('persistKey')) {
-      host.seen = readSeen(host.persistKey);
+      host.seen = loadSeen(host.persistKey);
       if (host.seen > 0 && host.value != null) {
         const previous = host.value;
         const next = Math.max(0, previous - host.seen);
         if (next !== previous) {
           host.value = next;
-          host.overflow = false;
+          host.isOverflow = false;
           host.emit<WarBadgeChangeDetail>('change', {
             value: next,
             previous,
@@ -120,23 +120,23 @@ export abstract class BadgeBaseLifecycle extends BadgeBaseValidation {
   override connectedCallback(): void {
     const host = getBadgeHost(this);
     super.connectedCallback();
-    this.disposables.add(this.clearTimers);
-    this.disposables.add(() => this.unbindAsync());
+    this.disposables.add(this.closeTimers);
+    this.disposables.add(() => this.closeAsyncSource());
     this.disposables.add(() => {
-      host.cancel(host.popTimer);
+      host.closeTimer(host.popTimer);
       host.popTimer = undefined;
       this.removeAttribute('data-pop');
     });
-    if (this.hasUpdated && host.asyncSource !== undefined) host.bindAsync();
+    if (this.hasUpdated && host.asyncSource !== undefined) host.loadAsyncSource();
     if (this.hasUpdated) {
       host.syncAnchoring();
       host.syncIntegration();
     }
-    this.disposables.add(() => host.unbindObservers());
-    host.bindObservers();
-    this.bindStateEvents();
+    this.disposables.add(() => host.closeObservers());
+    host.syncObservers();
+    this.syncStateListeners();
   }
-  private bindStateEvents(): void {
+  private syncStateListeners(): void {
     const host = getBadgeHost(this);
     const on = (type: string, handler: (event: Event) => void): void => {
       this.addEventListener(type, handler);
@@ -154,7 +154,7 @@ export abstract class BadgeBaseLifecycle extends BadgeBaseValidation {
       this.setInteraction({ focused: false });
     });
     on('keydown', (event) => {
-      if ((event as KeyboardEvent).key === 'Escape' && host.slottedTooltip)
+      if ((event as KeyboardEvent).key === 'Escape' && host.isSlottedTooltip)
         this.setAttribute('data-tooltip-dismissed', '');
     });
   }
@@ -163,23 +163,23 @@ export abstract class BadgeBaseLifecycle extends BadgeBaseValidation {
     focused?: boolean;
   }): void {
     const host = getBadgeHost(this);
-    host.stateHovered = change.hovered ?? host.stateHovered;
-    host.stateFocused = change.focused ?? host.stateFocused;
+    host.isStateHovered = change.hovered ?? host.isStateHovered;
+    host.isStateFocused = change.focused ?? host.isStateFocused;
     this.syncStates();
   }
   /** True when there is nothing to show: no text, icon or status. */
   private get isEmpty(): boolean {
     const host = getBadgeHost(this);
     return (
-      host.dot || (!host.visibleText && host.icon === '' && !host.slottedIcon)
+      host.dot || (!host.visibleText && host.icon === '' && !host.isSlottedIcon)
     );
   }
   /** The states that currently apply, in the documented order. */
   get states(): readonly WarBadgeState[] {
     const host = getBadgeHost(this);
     const active: Record<WarBadgeState, boolean> = {
-      hovered: host.stateHovered,
-      focused: host.stateFocused,
+      hovered: host.isStateHovered,
+      focused: host.isStateFocused,
       selected: host.selected,
       disabled: host.disabled,
       loading: host.loading,
@@ -207,10 +207,10 @@ export abstract class BadgeBaseLifecycle extends BadgeBaseValidation {
     const host = getBadgeHost(this);
     if (host.theme && host.theme !== 'auto') {
       this.setAttribute('data-war-theme', host.theme);
-      host.themeApplied = true;
-    } else if (host.themeApplied) {
+      host.isThemeApplied = true;
+    } else if (host.isThemeApplied) {
       this.removeAttribute('data-war-theme');
-      host.themeApplied = false;
+      host.isThemeApplied = false;
     }
     const density = host.density ?? inheritedDensity(this);
     if (density) this.setAttribute('data-density', density);
@@ -246,16 +246,16 @@ export abstract class BadgeBaseLifecycle extends BadgeBaseValidation {
       } else if (host.baseVars.delete(name)) base.style.removeProperty(name);
     }
   }
-  private readonly clearTimers = (): void => {
+  private readonly closeTimers = (): void => {
     const host = getBadgeHost(this);
-    host.cancel(host.tipTimer);
-    host.cancel(host.announceTimer);
-    host.cancel(host.messageTimer);
+    host.closeTimer(host.tipTimer);
+    host.closeTimer(host.announceTimer);
+    host.closeTimer(host.messageTimer);
     host.tipTimer = undefined;
     host.announceTimer = undefined;
     host.messageTimer = undefined;
   };
-  private unbindAsync(): void {
+  private closeAsyncSource(): void {
     const host = getBadgeHost(this);
     host.asyncToken += 1;
     const cancel = host.cancelAsync;

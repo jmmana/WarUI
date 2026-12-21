@@ -11,9 +11,9 @@ import { BadgeBaseLifecycle } from './badge-base-lifecycle.js';
 /** Async source binding, language and number text of the badge. */
 export abstract class BadgeBaseLocale extends BadgeBaseLifecycle {
   /** Subscribes to an async `value`; stale or cancelled sources are ignored. */
-  private bindAsync(): void {
+  private loadAsyncSource(): void {
     const host = getBadgeHost(this);
-    host.unbindAsync();
+    host.closeAsyncSource();
     const source = host.asyncSource;
     const token = host.asyncToken;
     const live = (): boolean => token === host.asyncToken;
@@ -78,12 +78,12 @@ export abstract class BadgeBaseLocale extends BadgeBaseLifecycle {
     return validLocale(this.language) ?? host.i18n.locale;
   }
   /** Translated text of a built-in message. */
-  private t(key: string, values?: Record<string, string | number>): string {
+  private getMessage(key: string, values?: Record<string, string | number>): string {
     const host = getBadgeHost(this);
     return host.i18n.message(key, values);
   }
   /** Digits of the chosen numbering system; plain text when none is set. */
-  private digits(text: string): string {
+  private formatDigits(text: string): string {
     const host = getBadgeHost(this);
     return host.numberingSystem
       ? localizeDigits(text, this.numberLocale, host.numberingSystem)
@@ -112,10 +112,10 @@ export abstract class BadgeBaseLocale extends BadgeBaseLifecycle {
     });
   }
   /** The count as shown: localised, capped or compact by `format`. */
-  private shownCount(n: number): string {
+  private formatShownCount(n: number): string {
     const host = getBadgeHost(this);
     if (host.maxPoints > 0 && n > host.maxPoints)
-      return this.digits(
+      return this.formatDigits(
         summariseCount(n, {
           maxPoints: host.maxPoints,
           sampling: host.sampling,
@@ -127,11 +127,11 @@ export abstract class BadgeBaseLocale extends BadgeBaseLifecycle {
         const custom = host.formatter(n);
         if (typeof custom === 'string') return custom;
       } catch (error) {
-        host.recordFault('formatter', error);
+        host.handleFault('formatter', error);
       }
     }
     if (this.measured) return this.measure(n, false) || String(n);
-    return this.digits(
+    return this.formatDigits(
       formatCount(n, {
         max: host.max,
         format: host.format,
@@ -143,7 +143,7 @@ export abstract class BadgeBaseLocale extends BadgeBaseLifecycle {
     const host = getBadgeHost(this);
     return parseDate(host.date);
   }
-  private dateText(long: boolean): string {
+  private formatDateText(long: boolean): string {
     const host = getBadgeHost(this);
     return formatWhen(this.dateValue, {
       locale: this.numberLocale,
@@ -234,7 +234,7 @@ export abstract class BadgeBaseLocale extends BadgeBaseLifecycle {
     return host.label.trim() || this.templateLabel;
   }
   /** Translated name of a status. */
-  private statusText(status: WarBadgeStatus): string {
-    return this.t(`badgeStatus${status[0]?.toUpperCase()}${status.slice(1)}`);
+  private getStatusText(status: WarBadgeStatus): string {
+    return this.getMessage(`badgeStatus${status[0]?.toUpperCase()}${status.slice(1)}`);
   }
 }

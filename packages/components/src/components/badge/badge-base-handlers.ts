@@ -1,4 +1,4 @@
-import { isValidColor, isValidGradient, colorStops, contrastRatio } from './badge-color.js';
+import { isValidColor, isValidGradient, parseColorStops, computeContrastRatio } from './badge-color.js';
 import { WAR_BADGE_ICONS, STATUSES, MIN_CONTRAST } from './badge-constants.js';
 import type { WarBadgeIcon, WarBadgeStatus, WarBadgePerf } from './badge-types.js';
 import { DEFAULT_RENDER_BUDGET_MS, observeVisibility, observeSize, type WarBadgeHealth } from './reliability.js';
@@ -11,25 +11,25 @@ import { BadgeBaseAccessibility } from './badge-base-accessibility.js';
 export abstract class BadgeBaseHandlers extends BadgeBaseAccessibility {
   private readonly handleFocus = (): void => {
     const host = getBadgeHost(this);
-    host.focused = true;
-    host.detailsDismissed = false;
-    host.refreshTooltip();
+    host.isFocused = true;
+    host.isDetailsDismissed = false;
+    host.updateTooltip();
   };
   private readonly handleBlur = (): void => {
     const host = getBadgeHost(this);
-    host.focused = host.pinned = host.detailsDismissed = false;
-    host.refreshTooltip();
+    host.isFocused = host.isPinned = host.isDetailsDismissed = false;
+    host.updateTooltip();
   };
   private readonly handlePointerEnter = (event: Event): void => {
     const host = getBadgeHost(this);
     // Touch has no hover: the tooltip is reached through focus instead.
     if ((event as PointerEvent).pointerType === 'touch') return;
-    host.detailsDismissed = false;
+    host.isDetailsDismissed = false;
     clearTimeout(host.tipTimer);
     const enter = (): void => {
       host.tipTimer = undefined;
-      host.hovered = true;
-      host.refreshTooltip();
+      host.isHovered = true;
+      host.updateTooltip();
     };
     if (host.tooltipDelay === 0 || !host.focusable) enter();
     else host.tipTimer = setTimeout(enter, host.tooltipDelay);
@@ -38,8 +38,8 @@ export abstract class BadgeBaseHandlers extends BadgeBaseAccessibility {
     const host = getBadgeHost(this);
     clearTimeout(host.tipTimer);
     host.tipTimer = undefined;
-    host.hovered = host.detailsDismissed = false;
-    host.refreshTooltip();
+    host.isHovered = host.isDetailsDismissed = false;
+    host.updateTooltip();
   };
   /** The validated custom colour or gradient, if any. */
   private get customFill():
@@ -77,10 +77,10 @@ export abstract class BadgeBaseHandlers extends BadgeBaseAccessibility {
     );
   }
   /** Advisory contrast check of the custom colour against the text colour. */
-  private checkContrast(): void {
+  private computeContrast(): void {
     const host = getBadgeHost(this);
     const fill = this.customFill;
-    let warning = false;
+    let isWarning = false;
     if (fill && (fill.kind === 'gradient' || host.appearance === 'filled')) {
       const base = this.renderRoot.querySelector<HTMLElement>('[part=base]');
       const foreground =
@@ -90,17 +90,17 @@ export abstract class BadgeBaseHandlers extends BadgeBaseAccessibility {
           : undefined);
       if (foreground) {
         const ratios = (
-          fill.kind === 'gradient' ? colorStops(fill.value) : [fill.value]
+          fill.kind === 'gradient' ? parseColorStops(fill.value) : [fill.value]
         )
-          .map((stop) => contrastRatio(stop, foreground))
+          .map((stop) => computeContrastRatio(stop, foreground))
           .filter((ratio): ratio is number => ratio !== undefined);
-        warning = ratios.length > 0 && Math.min(...ratios) < MIN_CONTRAST;
+        isWarning = ratios.length > 0 && Math.min(...ratios) < MIN_CONTRAST;
       }
     }
-    if (warning !== this.hasAttribute('data-contrast-warning'))
-      this.toggleAttribute('data-contrast-warning', warning);
-    if (warning)
-      host.warn(
+    if (isWarning !== this.hasAttribute('data-contrast-warning'))
+      this.toggleAttribute('data-contrast-warning', isWarning);
+    if (isWarning)
+      host.emitWarning(
         `the custom colour has less than ${MIN_CONTRAST}:1 contrast with its text.`,
       );
   }
@@ -109,11 +109,11 @@ export abstract class BadgeBaseHandlers extends BadgeBaseAccessibility {
     const slot = event.target as HTMLSlotElement;
     const nodes = slot.assignedNodes({ flatten: true });
     if (slot.name === 'icon') {
-      host.slottedIcon = nodes.length > 0;
+      host.isSlottedIcon = nodes.length > 0;
     } else if (slot.name === 'tooltip') {
-      host.slottedTooltip = nodes.length > 0;
+      host.isSlottedTooltip = nodes.length > 0;
     } else if (slot.name === 'empty') {
-      host.slottedEmpty = nodes.length > 0;
+      host.isSlottedEmpty = nodes.length > 0;
     } else {
       host.slottedText = nodes
         .map((node) => node.textContent ?? '')
@@ -160,7 +160,7 @@ export abstract class BadgeBaseHandlers extends BadgeBaseAccessibility {
       host.stats,
       this.budget,
       () => super.update(changed),
-      (error) => host.recordFault('update', error),
+      (error) => host.handleFault('update', error),
     );
   }
   /** Stops rendering; changes are applied together on `resume()`. */
@@ -181,45 +181,45 @@ export abstract class BadgeBaseHandlers extends BadgeBaseAccessibility {
     const host = getBadgeHost(this);
     applyUpdateData(
       this,
-      Object.fromEntries(getBadgeClass(this).elementProperties) as Record<string, { state?: boolean }>,
+      Object.fromEntries(getBadgeClass(this).elementProperties),
       changes,
-      (message) => host.warn(message),
+      (message) => host.emitWarning(message),
     );
     return this.updateComplete;
   }
   /** Removes the badge, stops every observer and timer and returns focus to `focusReturn`. */
   destroy(): void {
     const host = getBadgeHost(this);
-    let focused = false;
+    let isFocused = false;
     try {
-      focused = this.matches(':focus-within');
+      isFocused = this.matches(':focus-within');
     } catch {
-      focused = false;
+      isFocused = false;
     }
     this.remove();
-    this.unbindObservers();
+    this.closeObservers();
     host.log.clear();
-    if (focused) host.focusReturn?.focus();
+    if (isFocused) host.focusReturn?.focus();
   }
-  private bindObservers(): void {
+  private syncObservers(): void {
     const host = getBadgeHost(this);
-    this.unbindObservers();
-    if (host.lazyParts && !host.partsReady) {
+    this.closeObservers();
+    if (host.lazyParts && !host.isPartsReady) {
       host.stopVisible = observeVisibility(this, (visible) => {
-        if (visible) host.partsReady = true;
+        if (visible) host.isPartsReady = true;
       });
-      if (host.partsReady) this.unbindObservers();
+      if (host.isPartsReady) this.closeObservers();
     }
     if (host.resizeMode === 'observe' || host.resizeMode === 'adapt')
       host.stopSize = observeSize(this, (size) => {
         host.lastSize = size;
-        host.compact =
+        host.isCompact =
           host.resizeMode === 'adapt' &&
           host.minSize > 0 &&
           size.width < host.minSize;
       });
   }
-  private unbindObservers(): void {
+  private closeObservers(): void {
     const host = getBadgeHost(this);
     host.stopVisible?.();
     host.stopVisible = undefined;

@@ -1,9 +1,6 @@
 import type { PropertyDeclarations } from 'lit';
 
 
-import type * as Flip from './features/flip.js';
-import type * as Clear from './features/clear.js';
-import type * as Aggregate from './features/aggregate.js';
 import { type WarAppearance } from '../../base/variants.js';
 import { type WarBadgeDensity, type WarBadgeTheme } from './badge-theme.js';
 

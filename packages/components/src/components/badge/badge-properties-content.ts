@@ -3,9 +3,6 @@ import type { PropertyDeclarations } from 'lit';
 
 import { type Message } from '@warlockcode/warui-core';
 
-import type * as Flip from './features/flip.js';
-import type * as Clear from './features/clear.js';
-import type * as Aggregate from './features/aggregate.js';
 
 import { type WarBadgeBidi, type WarBadgePseudo, type WarBadgeWritingMode } from './badge-locale.js';
 
