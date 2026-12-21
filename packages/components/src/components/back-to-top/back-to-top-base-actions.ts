@@ -2,7 +2,7 @@ import type { WarBackToTopDirection, WarBackToTopScrollResult, WarBackToTopScrol
 import { type WarBackToTopScrollStatus, adaptiveDuration, startMotion, easingFunction } from './scroll-motion.js';
 import { enumOr, clamp } from '../../base/variants.js';
 import { SCROLL_BEHAVIORS, FOLLOW_DURATION_MS } from './back-to-top-constants.js';
-import { getBackToTopHost } from './back-to-top-host.js';
+import { getBackToTopHost, type BackToTopHost } from './back-to-top-host.js';
 import { BackToTopBaseScroll } from './back-to-top-base-scroll.js';
 
 /** Scrolling, hash, focus and click handling of the back-to-top button. */
@@ -33,6 +33,34 @@ export abstract class BackToTopBaseActions extends BackToTopBaseScroll {
       ? 'auto'
       : enumOr(host.scrollBehavior, SCROLL_BEHAVIORS, 'smooth');
     const follow = host.dynamicHeight === 'follow';
+    const duration = this.computeScrollDuration(main, follow);
+    const animate = behavior === 'smooth' && duration > 0;
+    const top = Math.round(main.target());
+    const detail = { behavior, container, trigger, direction, top, target, durationMs: animate ? duration : 0 };
+    if (!this.emitScrollRequest(detail)) {
+      return Promise.resolve(outcome('canceled', main.read()));
+    }
+    host.active?.stop('superseded');
+
+    const done = this.applyScrollMotion(view, scrollers, behavior, animate ? duration : -1, follow);
+    if (trigger === 'user') {
+      this.returnFocus(
+        host.resolveElement(host.focusTarget) ??
+          container ??
+          this.ownerDocument.body,
+      );
+    }
+    return done.then((status) => this.handleScrollEnd(status, outcome, main, target, trigger));
+  }
+
+  /** Emits the cancelable `scroll-to-top` event; false when a listener canceled it. */
+  private emitScrollRequest(detail: WarBackToTopScrollDetail): boolean {
+    return getBackToTopHost(this).emit<WarBackToTopScrollDetail>('scroll-to-top', detail, { cancelable: true });
+  }
+
+  /** Computes the scroll duration in ms: adaptive to the distance, or fixed; follow mode never uses zero. */
+  private computeScrollDuration(main: { target(): number; read(): number }, follow: boolean): number {
+    const host = getBackToTopHost(this);
     let duration = host.adaptiveDuration
       ? adaptiveDuration(
           Math.abs(main.target() - main.read()),
@@ -42,27 +70,19 @@ export abstract class BackToTopBaseActions extends BackToTopBaseScroll {
         )
       : clamp(host.durationMs, 0, 10_000, 0);
     if (follow && duration === 0) duration = FOLLOW_DURATION_MS;
-    const animate = behavior === 'smooth' && duration > 0;
-    const top = Math.round(main.target());
-    if (
-      !host.emit<WarBackToTopScrollDetail>(
-        'scroll-to-top',
-        {
-          behavior,
-          container,
-          trigger,
-          direction,
-          top,
-          target,
-          durationMs: animate ? duration : 0,
-        },
-        { cancelable: true },
-      )
-    ) {
-      return Promise.resolve(outcome('canceled', main.read()));
-    }
-    host.active?.stop('superseded');
+    return duration;
+  }
 
+  /** Starts the scroll motion (animated, native or instant) and resolves with how it ended; a negative duration means no animation. */
+  private applyScrollMotion(
+    view: Window,
+    scrollers: ReturnType<BackToTopHost['buildScrollers']>,
+    behavior: string,
+    duration: number,
+    follow: boolean,
+  ): Promise<WarBackToTopScrollStatus> {
+    const host = getBackToTopHost(this);
+    const animate = duration >= 0;
     let done: Promise<WarBackToTopScrollStatus> = Promise.resolve('completed');
     if (behavior === 'smooth') {
       if (!animate)
@@ -87,24 +107,27 @@ export abstract class BackToTopBaseActions extends BackToTopBaseScroll {
     } else {
       for (const s of scrollers) s.write(Math.round(s.target()), 'auto');
     }
-    if (trigger === 'user') {
-      this.returnFocus(
-        host.resolveElement(host.focusTarget) ??
-          container ??
-          this.ownerDocument.body,
-      );
+    return done;
+  }
+
+  /** Reports the end of a scroll: updates the summary, emits `scroll-end` and tidies the hash. */
+  private handleScrollEnd(
+    status: WarBackToTopScrollStatus,
+    outcome: (status: WarBackToTopScrollStatus, top: number) => WarBackToTopScrollResult,
+    main: { read(): number },
+    target: Element | null,
+    trigger: 'user' | 'api',
+  ): WarBackToTopScrollResult {
+    const host = getBackToTopHost(this);
+    const result = outcome(status, main.read());
+    if (status === 'completed') {
+      host.changeSummary = this.formatMessage('backToTopScrollSummary', {
+        position: result.top,
+      });
     }
-    return done.then((status) => {
-      const result = outcome(status, main.read());
-      if (status === 'completed') {
-        host.changeSummary = this.formatMessage('backToTopScrollSummary', {
-          position: result.top,
-        });
-      }
-      host.emit<WarBackToTopScrollResult>('scroll-end', result);
-      if (status === 'completed' && trigger === 'user') this.applyHash(target);
-      return result;
-    });
+    host.emit<WarBackToTopScrollResult>('scroll-end', result);
+    if (status === 'completed' && trigger === 'user') this.applyHash(target);
+    return result;
   }
   /** Optionally tidies the URL hash with the History API (no jump, router state kept). */
   private applyHash(target: Element | null): void {

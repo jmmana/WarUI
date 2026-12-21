@@ -2,7 +2,7 @@ import { arrowMove } from './back-to-top-locale.js';
 import { JUMP_KEYS, FOOTER_BEHAVIORS } from './back-to-top-constants.js';
 import type { Metrics, WarBackToTopVisibilityDetail, WarBackToTopDirection } from './back-to-top-types.js';
 import { clamp, enumOr } from '../../base/variants.js';
-import { decide, thresholdPx } from './appearance.js';
+import { decide, thresholdPx, type WarBackToTopReason } from './appearance.js';
 import type { MotionScroller } from './scroll-motion.js';
 import { getBackToTopHost } from './back-to-top-host.js';
 import { BackToTopBaseLayout } from './back-to-top-base-layout.js';
@@ -97,40 +97,9 @@ export abstract class BackToTopBaseScroll extends BackToTopBaseLayout {
     );
     if (away <= 0) host.jumped = false;
     host.trackProgress(m ? position : 0, range);
-
-    let overlap = 0;
-    const footer = m ? host.queryAll(host.avoidFooter)[0] : undefined;
-    if (m && footer) {
-      const offset = clamp(host.footerOffsetPx, 0, 1000, 16);
-      const footerTop = footer.getBoundingClientRect().top;
-      if (footerTop < m.viewportBottom)
-        overlap = m.viewportBottom - footerTop + offset;
-    }
-    const sections = host.showIn?.trim()
-      ? host.queryAll(host.showIn)
-      : undefined;
     const behavior = enumOr(host.footerBehavior, FOOTER_BEHAVIORS, 'lift');
-    const { want, reason } = decide({
-      containerMissing: !m,
-      manual: host.visible,
-      top: away,
-      scrollHeight: m?.scrollHeight ?? 0,
-      client: m?.client ?? 0,
-      thresholdPx: thresholdPx(host.threshold, range),
-      showOnUp: host.showOnUp,
-      direction,
-      minPageRatio: clamp(host.minPageRatio, 0, 50, 0),
-      hideForFooter: overlap > 0 && behavior === 'hide',
-      inSection:
-        m && sections
-          ? sections.some((section) => {
-              const rect = section.getBoundingClientRect();
-              return rect.bottom > m.viewportTop && rect.top < m.viewportBottom;
-            })
-          : undefined,
-      jumped: host.showOnJump && host.jumped,
-      hiddenByRule: host.ruleHidden,
-    });
+    const overlap = this.computeFooterOverlap(m);
+    const { want, reason } = this.resolveVisibility(m, range, away, direction, overlap, behavior);
     const footerLift =
       behavior === 'lift' && host.edge === 'bottom' ? Math.round(overlap) : 0;
     const avoided = host.avoidLift();
@@ -153,6 +122,62 @@ export abstract class BackToTopBaseScroll extends BackToTopBaseLayout {
       }, delay);
       return;
     }
+    this.applyVisibility(want, reason, position);
+  }
+
+  /** Computes how far the avoided footer overlaps the viewport bottom, in px (0 when none). */
+  private computeFooterOverlap(m: Metrics | undefined): number {
+    const host = getBackToTopHost(this);
+    let overlap = 0;
+    const footer = m ? host.queryAll(host.avoidFooter)[0] : undefined;
+    if (m && footer) {
+      const offset = clamp(host.footerOffsetPx, 0, 1000, 16);
+      const footerTop = footer.getBoundingClientRect().top;
+      if (footerTop < m.viewportBottom)
+        overlap = m.viewportBottom - footerTop + offset;
+    }
+    return overlap;
+  }
+
+  /** Decides whether the button should show and why, from the scroll metrics and the visibility rules. */
+  private resolveVisibility(
+    m: Metrics | undefined,
+    range: number,
+    away: number,
+    direction: 'up' | 'down' | null,
+    overlap: number,
+    behavior: string,
+  ) {
+    const host = getBackToTopHost(this);
+    const sections = host.showIn?.trim()
+      ? host.queryAll(host.showIn)
+      : undefined;
+    return decide({
+      containerMissing: !m,
+      manual: host.visible,
+      top: away,
+      scrollHeight: m?.scrollHeight ?? 0,
+      client: m?.client ?? 0,
+      thresholdPx: thresholdPx(host.threshold, range),
+      showOnUp: host.showOnUp,
+      direction,
+      minPageRatio: clamp(host.minPageRatio, 0, 50, 0),
+      hideForFooter: overlap > 0 && behavior === 'hide',
+      inSection:
+        m && sections
+          ? sections.some((section) => {
+              const rect = section.getBoundingClientRect();
+              return rect.bottom > m.viewportTop && rect.top < m.viewportBottom;
+            })
+          : undefined,
+      jumped: host.showOnJump && host.jumped,
+      hiddenByRule: host.ruleHidden,
+    });
+  }
+
+  /** Records the new visibility, mirrors it on the host and emits `visibility-change`. */
+  private applyVisibility(want: boolean, reason: WarBackToTopReason, position: number): void {
+    const host = getBackToTopHost(this);
     host.shownState = want;
     host.lastReason = reason;
     host.changeSummary = this.formatMessage(
@@ -165,8 +190,7 @@ export abstract class BackToTopBaseScroll extends BackToTopBaseLayout {
       reason,
       position,
     });
-  }
-  private readTop(el: Element | null): number {
+  }  private readTop(el: Element | null): number {
     const host = getBackToTopHost(this);
     return el
       ? el.scrollTop

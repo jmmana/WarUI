@@ -48,6 +48,16 @@ export abstract class BackToTopBaseLifecycle extends BackToTopBaseLocale {
   }
   protected override willUpdate(changed: PropertyValues): void {
     const host = getBackToTopHost(this);
+    this.applyLocaleRules(changed);
+    this.applyLookRules(changed);
+    this.applyLimitRules(changed);
+    if (changed.has('theme')) host.theme = enumOr(host.theme, BACK_TO_TOP_THEMES, 'auto');
+    if (changed.has('density')) host.density = enumOr(host.density, BACK_TO_TOP_DENSITIES, 'comfortable');
+    if (changed.has('colorScale')) host.colorScale = enumOr(host.colorScale, BACK_TO_TOP_COLOR_SCALES, 'accessible');
+  }
+  /** Normalises the locale, direction, writing mode and label length properties. */
+  private applyLocaleRules(changed: PropertyValues): void {
+    const host = getBackToTopHost(this);
     if (changed.has('locale')) host.locale = validLocale(host.locale) ?? '';
     if (changed.has('bidi')) host.bidi = enumOr(host.bidi, BACK_TO_TOP_BIDI, 'auto');
     if (changed.has('pseudoLocale'))
@@ -56,6 +66,10 @@ export abstract class BackToTopBaseLifecycle extends BackToTopBaseLocale {
       host.writingMode = enumOr(host.writingMode, BACK_TO_TOP_WRITING_MODES, 'horizontal-tb');
     if (changed.has('maxChars'))
       host.maxChars = Number.isFinite(host.maxChars) ? Math.max(2, Math.min(80, Math.trunc(host.maxChars))) : 24;
+  }
+  /** Normalises the tone, shape, scroll, placement and tooltip properties. */
+  private applyLookRules(changed: PropertyValues): void {
+    const host = getBackToTopHost(this);
     if (changed.has('tone') && host.tone !== undefined)
       host.tone = enumOr(host.tone, WAR_TONES, undefined);
     if (changed.has('appearance') && host.appearance !== undefined)
@@ -86,6 +100,10 @@ export abstract class BackToTopBaseLifecycle extends BackToTopBaseLocale {
       host.elevation = Math.round(clamp(host.elevation, 0, 5, 0));
     if (changed.has('tooltipDelayMs'))
       host.tooltipDelayMs = clamp(host.tooltipDelayMs, 0, 5000, 500);
+  }
+  /** Normalises the render budget, lazy parts, badge, announcement and motion properties. */
+  private applyLimitRules(changed: PropertyValues): void {
+    const host = getBackToTopHost(this);
     if (changed.has('maxPoints')) {
       const limit = Number(host.maxPoints);
       host.maxPoints = Number.isFinite(limit) && limit > 0 ? Math.trunc(limit) : 0;
@@ -119,10 +137,6 @@ export abstract class BackToTopBaseLifecycle extends BackToTopBaseLocale {
     if (changed.has('announceLevel'))
       host.announceLevel = enumOr(host.announceLevel, ANNOUNCE_LEVELS, 'polite');
     if (changed.has('motion')) host.motion = enumOr(host.motion, MOTIONS, 'auto');
-
-    if (changed.has('theme')) host.theme = enumOr(host.theme, BACK_TO_TOP_THEMES, 'auto');
-    if (changed.has('density')) host.density = enumOr(host.density, BACK_TO_TOP_DENSITIES, 'comfortable');
-    if (changed.has('colorScale')) host.colorScale = enumOr(host.colorScale, BACK_TO_TOP_COLOR_SCALES, 'accessible');
   }
   protected override updated(changed: PropertyValues): void {
     const host = getBackToTopHost(this);
@@ -146,6 +160,15 @@ export abstract class BackToTopBaseLifecycle extends BackToTopBaseLocale {
     this.toggleAttribute('data-exporting', host.exporting);
     if (host.touchTargets) this.removeAttribute('data-touch-targets');
     else this.setAttribute('data-touch-targets', 'off');
+    this.syncConfirmFocus();
+    this.syncVisualState();
+    this.applyNonce();
+    this.syncLocaleState(changed);
+    if (changed.size > 0) host.evaluate();
+  }
+  /** Moves focus into the confirmation dialog when it opens and back to the button when it closes. */
+  private syncConfirmFocus(): void {
+    const host = getBackToTopHost(this);
     if (host.confirming && !host.confirmationWasOpen) {
       host.confirmationWasOpen = true;
       queueMicrotask(() => {
@@ -155,10 +178,10 @@ export abstract class BackToTopBaseLifecycle extends BackToTopBaseLocale {
       host.confirmationWasOpen = false;
       queueMicrotask(() => this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus());
     }
-
-    this.syncVisualState();
-    this.applyNonce();
-
+  }
+  /** Loads the messages of a new locale, reports locale and direction changes and syncs the line height and writing mode. */
+  private syncLocaleState(changed: PropertyValues): void {
+    const host = getBackToTopHost(this);
     const locale = this.effectiveLocale;
     const direction = this.direction;
     if (host.lastLocale !== locale) {
@@ -186,7 +209,6 @@ export abstract class BackToTopBaseLifecycle extends BackToTopBaseLocale {
         this.style.setProperty('--war-back-to-top-writing-mode', host.writingMode);
       else this.style.removeProperty('--war-back-to-top-writing-mode');
     }
-    if (changed.size > 0) host.evaluate();
   }
   private syncVisualState(): void {
     const host = getBackToTopHost(this);

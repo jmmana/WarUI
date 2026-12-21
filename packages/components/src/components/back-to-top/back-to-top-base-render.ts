@@ -1,8 +1,26 @@
+import type { WarBackToTopHealth } from './back-to-top-reliability.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { getBackToTopHost } from './back-to-top-host.js';
 import { BackToTopBaseActions } from './back-to-top-base-actions.js';
 
+/** Values the back-to-top markup is drawn from. */
+interface BackToTopView {
+  name: string;
+  badgeDisplay: string;
+  labelledBy: string | undefined;
+  describedBy: string;
+  sectionCount: number;
+  sectionPosition: number | undefined;
+  description: string;
+  text: boolean;
+  percent: number;
+  iconless: boolean;
+  arrow: string;
+  heavyReady: boolean;
+  health: WarBackToTopHealth;
+  stateMessage: string;
+}
 /** Badge target, tooltip handling and rendering of the back-to-top button. */
 export abstract class BackToTopBaseRender extends BackToTopBaseActions {
   private scrollToBadgeTarget(): boolean {
@@ -73,7 +91,8 @@ export abstract class BackToTopBaseRender extends BackToTopBaseActions {
     const host = getBackToTopHost(this);
     host.confirming = false;
   };
-  override render() {
+  /** Computes the accessible name of the button and the text of its badge. */
+  private computeNameParts(): { name: string; badgeDisplay: string } {
     const host = getBackToTopHost(this);
     const slottedLabel = Array.from(
       this.renderRoot.querySelector<HTMLSlotElement>('slot[name="label"]')?.assignedNodes() ?? [],
@@ -104,6 +123,13 @@ export abstract class BackToTopBaseRender extends BackToTopBaseActions {
             })
         : '';
     const name = badgeDescription ? `${baseName}, ${badgeDescription}` : baseName;
+    return { name, badgeDisplay };
+  }
+
+  /** Computes every value the markup is drawn from. */
+  private computeView(): BackToTopView {
+    const host = getBackToTopHost(this);
+    const { name, badgeDisplay } = this.computeNameParts();
     const labelledBy = this.getAttribute('aria-labelledby')?.trim();
     const describedBy = [
       this.getAttribute('aria-describedby')?.trim(),
@@ -130,26 +156,17 @@ export abstract class BackToTopBaseRender extends BackToTopBaseActions {
             : health === 'empty' && host.emptyMessage.trim()
               ? host.emptyMessage.trim()
               : '';
-    return html`<button
-        part="base"
-        data-testid=${ifDefined(host.testId('base'))}
-        type="button"
-        dir=${this.direction}
-        aria-label=${ifDefined(labelledBy ? undefined : name)}
-        aria-labelledby=${ifDefined(labelledBy)}
-        aria-describedby=${describedBy}
-        aria-invalid=${host.invalid || host.invalidValue ? 'true' : nothing}
-        aria-busy=${host.loading ? 'true' : 'false'}
-        aria-controls=${ifDefined(host.tooltip?.trim() ? host.instanceTooltipId : undefined)}
-        aria-expanded=${host.tooltip?.trim() ? String(host.tooltipOpen) : nothing}
-        ?disabled=${host.disabled || host.loading}
-        @pointerenter=${host.handlePointerEnter}
-        @pointerleave=${host.handlePointerLeave}
-        @focus=${host.handleVisualFocus}
-        @blur=${host.handleVisualBlur}
-        @click=${host.handleClick}
-        @keydown=${this.handleEscape}
-      >
+    return {
+      name, badgeDisplay, labelledBy, describedBy, sectionCount, sectionPosition, description,
+      text, percent, iconless, arrow, heavyReady, health, stateMessage,
+    };
+  }
+
+  /** Renders the icon, percent and label parts inside the button. */
+  private renderButtonParts(view: BackToTopView) {
+    const host = getBackToTopHost(this);
+    const { name, heavyReady, percent, iconless, arrow, text, badgeDisplay } = view;
+    return html`
         <span part="content" data-testid=${ifDefined(host.testId('content'))}><slot name="content"></slot></span>
         ${host.loading ? html`<span part="spinner" data-testid=${ifDefined(host.testId('spinner'))} aria-hidden="true"></span>` : nothing}
         ${
@@ -186,7 +203,14 @@ export abstract class BackToTopBaseRender extends BackToTopBaseActions {
         ${host.badge > 0
           ? html`<span part="badge" data-testid=${ifDefined(host.testId('badge'))} aria-hidden="true" dir="ltr">${badgeDisplay}</span>`
           : nothing}
-      </button>
+    `;
+  }
+
+  /** Renders the tooltip, description, confirmation, section controls, feature placeholder and status. */
+  private renderPanels(view: BackToTopView) {
+    const host = getBackToTopHost(this);
+    const { heavyReady, description, health, stateMessage, sectionCount, sectionPosition } = view;
+    return html`
       ${host.tooltip && heavyReady ? html`<span
         part="tooltip"
         data-testid=${ifDefined(host.testId('tooltip'))}
@@ -226,6 +250,36 @@ export abstract class BackToTopBaseRender extends BackToTopBaseActions {
         >${host.loading
           ? this.formatMessage('backToTopLoading')
           : stateMessage || host.announcement || (host.showPercent && !host.announceMilestones ? '' : host.changeSummary)}</span
-      >`;
+      >
+    `;
+  }
+
+  override render() {
+    const host = getBackToTopHost(this);
+    const view = this.computeView();
+    const { name, labelledBy, describedBy } = view;
+    return html`<button
+        part="base"
+        data-testid=${ifDefined(host.testId('base'))}
+        type="button"
+        dir=${this.direction}
+        aria-label=${ifDefined(labelledBy ? undefined : name)}
+        aria-labelledby=${ifDefined(labelledBy)}
+        aria-describedby=${describedBy}
+        aria-invalid=${host.invalid || host.invalidValue ? 'true' : nothing}
+        aria-busy=${host.loading ? 'true' : 'false'}
+        aria-controls=${ifDefined(host.tooltip?.trim() ? host.instanceTooltipId : undefined)}
+        aria-expanded=${host.tooltip?.trim() ? String(host.tooltipOpen) : nothing}
+        ?disabled=${host.disabled || host.loading}
+        @pointerenter=${host.handlePointerEnter}
+        @pointerleave=${host.handlePointerLeave}
+        @focus=${host.handleVisualFocus}
+        @blur=${host.handleVisualBlur}
+        @click=${host.handleClick}
+        @keydown=${this.handleEscape}
+      >
+        ${this.renderButtonParts(view)}
+      </button>
+      ${this.renderPanels(view)}`;
   }
 }
