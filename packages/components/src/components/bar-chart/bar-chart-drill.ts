@@ -1,5 +1,8 @@
 /** Drill-down of `war-bar-chart`: hierarchy, lazy children and breadcrumb. */
-import { html, nothing } from 'lit';
+import { renderDrill } from './bar-chart-drill-render.js';
+import { drillDown } from './bar-chart-drill-down.js';
+import { isOthers, limitRows } from './bar-chart-drill-others.js';
+export { OTHERS } from './bar-chart-drill-others.js';
 import { readPath } from './bar-chart-layout.js';
 import type { WarBarChartDrilldown } from './bar-chart-types.js';
 
@@ -49,11 +52,6 @@ export interface DrillLevel {
 }
 
 /** Marks the synthetic Others row; holds the ranks it stands for. */
-const OTHERS = '__others';
-type Others = { [OTHERS]: { from: number; to: number; offset: number } };
-const isOthers = (datum: unknown): datum is Others =>
-  Boolean(datum && typeof datum === 'object' && OTHERS in datum);
-
 export interface DrillSegment {
   key: string;
   label: string;
@@ -86,12 +84,12 @@ export class DrillController {
   move?: 'down' | 'up';
   /** True while a transition plays; drill requests are ignored meanwhile. */
   transitioning = false;
-  private settle?: ReturnType<typeof setTimeout>;
-  private saved = new Map<number, Record<string, unknown>>();
-  private cache = new Map<unknown, unknown[]>();
-  private abort?: AbortController;
+  settle?: ReturnType<typeof setTimeout>;
+  saved = new Map<number, Record<string, unknown>>();
+  cache = new Map<unknown, unknown[]>();
+  abort?: AbortController;
 
-  constructor(private host: DrillHost) {}
+  constructor(readonly host: DrillHost) {}
 
   get options(): WarBarChartDrilldown {
     return this.host.drilldown ?? {};
@@ -105,7 +103,7 @@ export class DrillController {
     return this.path.length;
   }
 
-  private get roots(): unknown {
+  get roots(): unknown {
     const data = this.host.rootData;
     if (!this.enabled || !this.options.parentKey || !Array.isArray(data))
       return data;
@@ -123,13 +121,13 @@ export class DrillController {
       : rows;
   }
 
-  private limited?: {
+  limited?: {
     rows: unknown[];
     top: number;
     offset: number;
     out: unknown[];
   };
-  private limit(rows: unknown[], top: number, offset: number): unknown[] {
+  limit(rows: unknown[], top: number, offset: number): unknown[] {
     const last = this.limited;
     if (
       last &&
@@ -138,37 +136,12 @@ export class DrillController {
       last.offset === offset
     )
       return last.out;
-    let out = rows;
-    if (rows.length > top) {
-      const key = this.host.valueKey;
-      const value = typeof key === 'string' ? key : 'value';
-      const amount = (row: unknown) => Number(readPath(row, value)) || 0;
-      const sorted = [...rows].sort((a, b) => amount(b) - amount(a));
-      const rest = sorted.slice(top);
-      const from = offset + top + 1;
-      const label = this.options.othersLabel ?? 'Others';
-      out = [
-        ...sorted.slice(0, top),
-        {
-          [String(this.host.categoryKey)]: label,
-          [value]: rest.reduce<number>((sum, row) => sum + amount(row), 0),
-          [this.options.childrenKey ?? 'children']: rest,
-          [OTHERS]: {
-            from,
-            to: Math.min(from + top - 1, offset + rows.length),
-            offset: offset + top,
-          },
-        },
-      ];
-    }
+    const out = limitRows(rows, top, offset, this.host, this.options);
     this.limited = { rows, top, offset, out };
     return out;
   }
 
-  private childrenOf(
-    datum: unknown,
-    segment?: DrillSegment,
-  ): unknown[] | undefined {
+  childrenOf(datum: unknown, segment?: DrillSegment): unknown[] | undefined {
     const own = readPath(datum, this.options.childrenKey ?? 'children');
     if (segment && own && typeof own === 'object' && !Array.isArray(own)) {
       const scoped = (own as Record<string, unknown>)[segment.key];
@@ -190,7 +163,7 @@ export class DrillController {
     );
   }
 
-  private name(datum: unknown): string {
+  name(datum: unknown): string {
     const name = readPath(datum, this.host.categoryKey as string);
     return typeof name === 'string' || typeof name === 'number'
       ? String(name)
@@ -198,7 +171,7 @@ export class DrillController {
   }
 
   /** Marks the swap and blocks input for the length of its motion. */
-  private swap(move: 'down' | 'up', ms: number): void {
+  swap(move: 'down' | 'up', ms: number): void {
     this.move = move;
     if (ms <= 0) return;
     this.transitioning = true;
@@ -214,78 +187,11 @@ export class DrillController {
   }
 
   async down(datum: unknown, series?: DrillSegment): Promise<boolean> {
-    const segment = this.options.target === 'segment' ? series : undefined;
-    if (!this.enabled || this.transitioning) return false;
-    if (!this.canDrill(datum, segment)) {
-      this.host.emit('drill-through', { datum, depth: this.depth });
-      return false;
-    }
-    const category = this.name(datum);
-    const name = segment
-      ? `${category} · ${segment.label}`
-      : isOthers(datum)
-        ? `${category} (${datum[OTHERS].from}-${datum[OTHERS].to})`
-        : category;
-    const detail = {
-      datum,
-      category,
-      depth: this.depth + 1,
-      ...(segment ? { series: segment.key } : {}),
-    };
-    if (
-      !this.host.emit('before-drill-down', detail, { cancelable: true }) ||
-      this.loading === name
-    )
-      return false;
-    this.abort?.abort();
-    this.failed = undefined;
-    const own = readPath(datum, this.options.idKey ?? 'id') ?? datum;
-    const key = segment ? `${String(own)}|${segment.key}` : own;
-    let rows = this.childrenOf(datum, segment) ?? this.cache.get(key);
-    if (!rows) {
-      const abort = (this.abort = new AbortController());
-      this.loading = name;
-      this.host.announce('loading');
-      this.host.changed();
-      try {
-        rows = await this.options.loadChildren!(datum, {
-          signal: abort.signal,
-          ...(segment ? { series: segment.key } : {}),
-        });
-      } catch (error) {
-        if (abort.signal.aborted) return false;
-        this.loading = undefined;
-        this.failed = datum;
-        this.host.emit('drill-error', { datum, error });
-        this.host.changed();
-        return false;
-      }
-      if (abort.signal.aborted) return false;
-      if (this.options.cache !== false) this.cache.set(key, rows);
-    }
-    this.loading = undefined;
-    if (this.options.preserveState)
-      this.saved.set(this.depth, this.host.captureState?.() ?? {});
-    this.swap('down', this.transitionMs);
-    this.path = [
-      ...this.path,
-      {
-        name,
-        datum,
-        rows,
-        series: segment,
-        offset: isOthers(datum) ? datum[OTHERS].offset : undefined,
-      },
-    ];
-    if (this.options.preserveState) this.inherit();
-    this.host.announce('drilled', { name, count: rows.length });
-    this.host.changed();
-    this.host.emit('drill-down', detail);
-    return true;
+    return drillDown(this, datum, series);
   }
 
   /** Applies a level's saved state, or what the parent passes down; keys without a value reset. */
-  private inherit(): void {
+  inherit(): void {
     const keys = this.options.inheritToChildren ?? [];
     const parent = this.saved.get(this.depth - 1) ?? {};
     const own = this.saved.get(this.depth);
@@ -347,70 +253,8 @@ export class DrillController {
     this.path = kept;
   }
 
+  /** Renders the breadcrumbs and the loading and error notes. */
   render(text: (key: string) => string) {
-    if (!this.enabled) return nothing;
-    const root = this.options.rootLabel ?? text('all');
-    const names = [root, ...this.path.map((level) => level.name)];
-    const max = this.options.maxCrumbs ?? 4;
-    const crumbs = names.map((name, depth) => ({ name, depth }));
-    const shown =
-      crumbs.length > max
-        ? [crumbs[0]!, undefined, ...crumbs.slice(1 - max)]
-        : crumbs;
-    const parent = this.path.at(-1);
-    return html`${
-      this.depth && this.options.breadcrumb !== false
-        ? html`<nav class="crumbs" aria-label=${text('breadcrumb')}>
-            <button
-              type="button"
-              class="back"
-              @click=${() => this.to(this.depth - 1)}
-            >
-              ${text('back')}
-            </button>
-            ${shown.map((crumb) =>
-              !crumb
-                ? html`<span>…</span>`
-                : crumb.depth === this.depth
-                  ? html`<span aria-current="location">${crumb.name}</span>`
-                  : html`<button
-                      type="button"
-                      class="crumb"
-                      @click=${() => this.to(crumb.depth)}
-                    >
-                      ${crumb.name}
-                    </button>`,
-            )}
-          </nav>`
-        : nothing
-    }
-    ${
-      parent && this.options.showParent
-        ? html`<p class="parent">
-            ${this.options.showParent(parent.datum, parent.name)}
-          </p>`
-        : nothing
-    }
-    ${
-      this.loading
-        ? html`<p class="loading" role="status">
-            ${text('loading')} ${this.loading}
-          </p>`
-        : nothing
-    }
-    ${
-      this.failed
-        ? html`<p class="load-error" role="alert">
-            ${text('loadError')}
-            <button
-              type="button"
-              class="retry"
-              @click=${() => this.down(this.failed)}
-            >
-              ${text('retry')}
-            </button>
-          </p>`
-        : nothing
-    }`;
+    return renderDrill(this, text);
   }
 }
