@@ -54,7 +54,8 @@ export class WarTransferListPO {
   }
 }
 
-export function registerWarTransferCommands(commands: {
+/** Handles register transfer test commands. */
+export function applyTransferTestCommands(commands: {
   add(name: string, fn: (...a: unknown[]) => unknown): void;
 }): string[] {
   const names = ['warTransfer'];

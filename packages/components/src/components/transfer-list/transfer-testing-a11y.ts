@@ -7,7 +7,7 @@ export interface TransferA11yViolation {
 }
 
 /** Collects accessible-name violations for lists, options, buttons and inputs. */
-function collectTransferNameViolations(
+function getCollectTransferNameViolations(
   root: ShadowRoot,
 ): TransferA11yViolation[] {
   const out: TransferA11yViolation[] = [];
@@ -43,7 +43,7 @@ function collectTransferNameViolations(
 }
 
 /** Collects live-region and duplicate-id violations. */
-function collectTransferStructureViolations(
+function getCollectTransferStructureViolations(
   root: ShadowRoot,
 ): TransferA11yViolation[] {
   const out: TransferA11yViolation[] = [];
@@ -64,7 +64,7 @@ function collectTransferStructureViolations(
 }
 
 /** The 'war-transfer' preset: structural ARIA rules for the rendered list. */
-export function runTransferA11y(
+export function handleTransferA11y(
   list: WarTransferList,
 ): TransferA11yViolation[] {
   const root = list.shadowRoot;
@@ -77,13 +77,14 @@ export function runTransferA11y(
       },
     ];
   return [
-    ...collectTransferNameViolations(root),
-    ...collectTransferStructureViolations(root),
+    ...getCollectTransferNameViolations(root),
+    ...getCollectTransferStructureViolations(root),
   ];
 }
 
-export function expectNoTransferA11yViolations(list: WarTransferList): void {
-  const bad = runTransferA11y(list).filter((v) => v.impact !== 'minor');
+/** Handles no transfer a11y violations. */
+export function handleNoTransferA11yViolations(list: WarTransferList): void {
+  const bad = handleTransferA11y(list).filter((v) => v.impact !== 'minor');
   if (bad.length)
     throw new Error(
       `${bad.length} accessibility violation(s):\n${bad.map((v) => `- [${v.impact}] ${v.rule}: ${v.message}`).join('\n')}`,

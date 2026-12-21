@@ -1,5 +1,5 @@
 import type { WarTransferList } from './war-transfer-list.js';
-import { type TransferSide, key, settle, nextChange } from './transfer-testing-queries.js';
+import { type TransferSide, getKeyName, getSettle, getNextChange } from './transfer-testing-queries.js';
 
 export interface TransferKeyboardRow {
   id: string;
@@ -8,7 +8,7 @@ export interface TransferKeyboardRow {
   run(list: WarTransferList): Promise<boolean>;
 }
 
-const firstItem = (
+const getFirstItem = (
   l: WarTransferList,
   side: TransferSide,
 ): HTMLElement | null =>
@@ -22,11 +22,11 @@ export const KEYBOARD_CONTRACT: readonly TransferKeyboardRow[] = [
     keys: 'Space',
     action: 'Selects the focused item',
     async run(l) {
-      const i = firstItem(l, 'source');
+      const i = getFirstItem(l, 'source');
       if (!i) return false;
-      key(i, ' ');
-      await settle(l);
-      return firstItem(l, 'source')?.getAttribute('aria-selected') === 'true';
+      getKeyName(i, ' ');
+      await getSettle(l);
+      return getFirstItem(l, 'source')?.getAttribute('aria-selected') === 'true';
     },
   },
   {
@@ -34,11 +34,11 @@ export const KEYBOARD_CONTRACT: readonly TransferKeyboardRow[] = [
     keys: 'ArrowDown',
     action: 'Moves focus to the next item',
     async run(l) {
-      const i = firstItem(l, 'source');
+      const i = getFirstItem(l, 'source');
       if (!i) return false;
       i.focus();
-      key(i, 'ArrowDown');
-      await settle(l);
+      getKeyName(i, 'ArrowDown');
+      await getSettle(l);
       return true;
     },
   },
@@ -47,11 +47,11 @@ export const KEYBOARD_CONTRACT: readonly TransferKeyboardRow[] = [
     keys: 'Enter',
     action: 'Transfers the selection',
     async run(l) {
-      const i = firstItem(l, 'source');
+      const i = getFirstItem(l, 'source');
       if (!i) return false;
-      const done = nextChange(l);
+      const done = getNextChange(l);
       i.focus();
-      key(i, 'Enter');
+      getKeyName(i, 'Enter');
       const r = await Promise.race([
         done.then(() => true),
         new Promise<boolean>((res) => setTimeout(() => res(false), 20)),
@@ -61,7 +61,8 @@ export const KEYBOARD_CONTRACT: readonly TransferKeyboardRow[] = [
   },
 ];
 
-export async function runTransferKeyboardContract(
+/** Handles transfer keyboard contract. */
+export async function handleTransferKeyboardContract(
   make: () => Promise<WarTransferList>,
 ): Promise<Record<string, boolean>> {
   const out: Record<string, boolean> = {};
@@ -70,7 +71,8 @@ export async function runTransferKeyboardContract(
   return out;
 }
 
-export const transferKeyboardTable = (): string =>
+/** Gets transfer keyboard table. */
+export const getTransferKeyboardTable = (): string =>
   [
     '| Keys | Action |',
     '| --- | --- |',
@@ -85,7 +87,8 @@ export interface TransferVisualCombo {
   testMode: true;
 }
 
-export function transferVisualManifest() {
+/** Gets transfer visual manifest. */
+export function getTransferVisualManifest() {
   const combos: TransferVisualCombo[] = [];
   for (const density of ['compact', 'comfortable', 'spacious'])
     for (const theme of ['light', 'dark', 'high-contrast'])

@@ -1,11 +1,14 @@
 import { type TransferCoreKey, type TransferRowKey, type TransferCoreOptions, type TransferCoreState } from './transfer-package-core.js';
 
-export const transferIsServer = (): boolean => typeof document === 'undefined';
+/** Gets transfer is server. */
+export const getTransferIsServer = (): boolean => typeof document === 'undefined';
 
-export const esc = (s: string): string =>
+/** Gets esc. */
+export const getEsc = (s: string): string =>
   s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export function keyOf<TItem>(
+/** Gets key of. */
+export function getKeyOf<TItem>(
   item: TItem,
   rowKey: TransferRowKey<TItem> | undefined,
   dev: boolean,
@@ -25,7 +28,8 @@ export function keyOf<TItem>(
   return raw;
 }
 
-export function labelOf<TItem>(item: TItem, o: TransferCoreOptions<TItem>): string {
+/** Gets label of. */
+export function getLabelOf<TItem>(item: TItem, o: TransferCoreOptions<TItem>): string {
   if (o.renderItem) return o.renderItem(item);
   const v = (item as Record<string, unknown>)[String(o.labelKey ?? 'label')];
   return typeof v === 'string' || typeof v === 'number' ? String(v) : '';
@@ -42,8 +46,8 @@ export function renderTransferListToString<TItem>(
   const prefix = options.idPrefix ?? 'war-tl';
   const seen = new Set<TransferCoreKey>();
   const rows = options.dataSource.map((item) => ({
-    key: keyOf(item, options.rowKey, options.dev === true, seen),
-    label: labelOf(item, options),
+    key: getKeyOf(item, options.rowKey, options.dev === true, seen),
+    label: getLabelOf(item, options),
   }));
   const pane = (side: 'source' | 'target'): string => {
     const own = rows.filter(
@@ -53,7 +57,7 @@ export function renderTransferListToString<TItem>(
     return `<section data-side="${side}" role="group" aria-labelledby="${prefix}-${side}-title"><h3 id="${prefix}-${side}-title">${title} (${own.length})</h3><ul id="${prefix}-${side}-list" role="listbox" aria-multiselectable="true" aria-labelledby="${prefix}-${side}-title">${own
       .map(
         (r) =>
-          `<li id="${prefix}-${side}-${esc(String(r.key))}" role="option" data-key="${esc(String(r.key))}" aria-selected="${state.selected[side].includes(r.key)}">${esc(r.label)}</li>`,
+          `<li id="${prefix}-${side}-${getEsc(String(r.key))}" role="option" data-key="${getEsc(String(r.key))}" aria-selected="${state.selected[side].includes(r.key)}">${getEsc(r.label)}</li>`,
       )
       .join('')}</ul></section>`;
   };

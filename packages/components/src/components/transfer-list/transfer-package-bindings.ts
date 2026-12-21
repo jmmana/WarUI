@@ -1,7 +1,7 @@
 import type { TransferCore, TransferCoreKey } from './transfer-package-core.js';
 
 /** Keeps exactly one live instance across StrictMode style mount, unmount, remount. */
-export function transferInstanceTracker<T>(
+export function getTransferInstanceTracker<T>(
   create: () => T,
   destroy: (instance: T) => void,
 ) {
@@ -11,10 +11,10 @@ export function transferInstanceTracker<T>(
     acquire(): () => void {
       holders++;
       current ??= create();
-      let released = false;
+      let isReleased = false;
       return () => {
-        if (released) return;
-        released = true;
+        if (isReleased) return;
+        isReleased = true;
         holders--;
         if (holders === 0 && current !== undefined) {
           destroy(current);
@@ -33,7 +33,7 @@ export function transferInstanceTracker<T>(
 
 
 /** v-model:targetKeys style binding: every change emits a fresh array. */
-export function transferVModel<TItem>(
+export function getTransferVModel<TItem>(
   core: TransferCore<TItem>,
   emit: (event: string, ...args: unknown[]) => void,
 ): () => void {
@@ -52,10 +52,10 @@ export function transferVModel<TItem>(
 
 
 /** The four ControlValueAccessor methods of the Angular adapter. */
-export function transferValueAccessor<TItem>(core: TransferCore<TItem>) {
+export function getTransferValueAccessor<TItem>(core: TransferCore<TItem>) {
   let onValueChange: (v: TransferCoreKey[]) => void = () => undefined;
   let onTouched: () => void = () => undefined;
-  let disabled = false;
+  let isDisabled = false;
   core.subscribe((s) => onValueChange([...s.targetKeys]));
   return {
     writeValue: (v: readonly TransferCoreKey[] | null) =>
@@ -67,18 +67,18 @@ export function transferValueAccessor<TItem>(core: TransferCore<TItem>) {
       onTouched = fn;
     },
     setDisabledState: (d: boolean) => {
-      disabled = d;
+      isDisabled = d;
     },
     touch: () => onTouched(),
     get disabled() {
-      return disabled;
+      return isDisabled;
     },
   };
 }
 
 
 /** bind:targetKeys for Svelte: both directions settle synchronously. */
-export function transferBind<TItem>(
+export function getTransferBind<TItem>(
   core: TransferCore<TItem>,
   host: { get(): readonly TransferCoreKey[]; set(v: TransferCoreKey[]): void },
 ): () => void {
@@ -90,7 +90,7 @@ export function transferBind<TItem>(
 
 
 /** Solid style component: the body runs once, props are read through getters. */
-export function transferSolidComponent<P extends Record<string, unknown>>(
+export function getTransferSolidComponent<P extends Record<string, unknown>>(
   body: (read: <K extends keyof P>(key: K) => P[K]) => void,
 ) {
   let runs = 0;
@@ -102,7 +102,8 @@ export function transferSolidComponent<P extends Record<string, unknown>>(
 }
 
 
-export function defineWarTransferList(
+/** Creates war transfer list definition. */
+export function createWarTransferListDefinition(
   tagName = 'war-transfer-list',
   registry: Pick<CustomElementRegistry, 'get' | 'define'> = customElements,
   base: CustomElementConstructor = customElements.get(
@@ -117,7 +118,7 @@ export function defineWarTransferList(
 
 
 /** The single global the IIFE build adds. */
-export function installTransferGlobal(
+export function applyTransferGlobal(
   target: Record<string, unknown>,
   api: Record<string, unknown>,
 ): string[] {

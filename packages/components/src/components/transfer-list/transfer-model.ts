@@ -133,10 +133,11 @@ function createTransferEntry(
     disabled: Boolean(disabled),
     locked: Boolean(locked),
     reason: why,
-  } as TransferEntry;
+  };
 }
 
-export function transferNormalize(
+/** Gets transfer normalize. */
+export function getTransferNormalize(
   items: readonly unknown[] | undefined,
   options: TransferNormalizeOptions = {},
 ): { entries: TransferEntry[]; issues: TransferIssue[] } {
@@ -250,3 +251,5 @@ export function transferRange(
     .filter(selectable)
     .map((e) => e.key);
 }
+
+export { getTransferNormalize as transferNormalize };

@@ -1,14 +1,16 @@
-export const transferLicenseBanner = (version: string): string =>
+/** Gets transfer license banner. */
+export const getTransferLicenseBanner = (version: string): string =>
   `/*! @warlockcode/warui transfer-list v${version} | SPDX-License-Identifier: Apache-2.0 */`;
 
-export const transferHasBanner = (code: string): boolean =>
+/** Gets transfer has banner. */
+export const getTransferHasBanner = (code: string): boolean =>
   /^\/\*![^]*SPDX-License-Identifier: Apache-2\.0/.test(code);
 
 
 export type TransferApiReport = Record<string, string>;
 
 /** Members removed or whose signature changed are breaking. */
-export function transferApiDiff(
+export function getTransferApiDiff(
   prev: TransferApiReport,
   next: TransferApiReport,
 ): { breaking: string[]; added: string[] } {
@@ -25,7 +27,8 @@ const parse = (v: string): [number, number, number] => {
   return [a, b, c];
 };
 
-export function transferSemverGate(
+/** Gets transfer semver gate. */
+export function getTransferSemverGate(
   prev: string,
   next: string,
   diff: { breaking: string[] },
@@ -40,7 +43,8 @@ export interface TransferDeprecation {
   replacement?: string;
 }
 
-export function transferCanRemove(
+/** Gets transfer can remove. */
+export function getTransferCanRemove(
   dep: TransferDeprecation,
   version: string,
 ): boolean {

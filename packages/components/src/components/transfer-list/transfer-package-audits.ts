@@ -1,4 +1,5 @@
-export async function transferSri(content: string): Promise<string> {
+/** Gets transfer sri. */
+export async function getTransferSri(content: string): Promise<string> {
   const data = new TextEncoder().encode(content);
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-384', data));
   let bin = '';
@@ -6,12 +7,13 @@ export async function transferSri(content: string): Promise<string> {
   return `sha384-${btoa(bin)}`;
 }
 
-export async function transferSriManifest(
+/** Gets transfer sri manifest. */
+export async function getTransferSriManifest(
   files: Record<string, string>,
 ): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   for (const [name, text] of Object.entries(files))
-    out[name] = await transferSri(text);
+    out[name] = await getTransferSri(text);
   return out;
 }
 
@@ -26,7 +28,7 @@ export interface TransferPackageJson {
 }
 
 /** Subpaths missing one of the wanted conditions. */
-export function transferExportsCheck(
+export function getTransferExportsCheck(
   pkg: TransferPackageJson,
   wanted: readonly string[] = ['import', 'require', 'types'],
 ): Record<string, string[]> {
@@ -39,7 +41,8 @@ export function transferExportsCheck(
   return out;
 }
 
-export function transferSideEffectsCheck(
+/** Gets transfer side effects check. */
+export function getTransferSideEffectsCheck(
   pkg: TransferPackageJson,
   allowed: RegExp = /\.css$|war-[^/]*\.js$|index\.js$|ssr\.js$|autocomplete(?:-feature-[^/]*)?\.js$|\/(?:features|locales)\/[^/]*\.js$/,
 ): boolean {
@@ -50,7 +53,8 @@ export function transferSideEffectsCheck(
   );
 }
 
-export function transferBudgetCheck(
+/** Gets transfer budget check. */
+export function getTransferBudgetCheck(
   sizes: Record<string, number>,
   budgets: Record<string, number>,
 ): string[] {
@@ -59,7 +63,8 @@ export function transferBudgetCheck(
   );
 }
 
-export function transferDependencyAudit(pkg: TransferPackageJson): {
+/** Gets transfer dependency audit. */
+export function getTransferDependencyAudit(pkg: TransferPackageJson): {
   ok: boolean;
   offenders: string[];
 } {
@@ -67,7 +72,8 @@ export function transferDependencyAudit(pkg: TransferPackageJson): {
   return { ok: offenders.length === 0, offenders };
 }
 
-export function transferPeerAudit(
+/** Gets transfer peer audit. */
+export function getTransferPeerAudit(
   pkg: TransferPackageJson,
   name: string,
 ): boolean {
@@ -76,45 +82,12 @@ export function transferPeerAudit(
   );
 }
 
-export function transferSourceAudit(
+/** Gets transfer source audit. */
+export function getTransferSourceAudit(
   sources: Record<string, string>,
   pattern: RegExp,
 ): string[] {
   return Object.entries(sources)
     .filter(([, text]) => pattern.test(text))
     .map(([name]) => name);
-}
-
-/** Counts network calls made while the callback runs. */
-export async function transferNetworkAudit(
-  run: () => Promise<void> | void,
-): Promise<number> {
-  const g = globalThis as unknown as Record<string, unknown>;
-  let calls = 0;
-  const saved = {
-    fetch: g['fetch'],
-    beacon: (g['navigator'] as Record<string, unknown> | undefined)?.[
-      'sendBeacon'
-    ],
-    xhr: g['XMLHttpRequest'],
-  };
-  g['fetch'] = () => {
-    calls++;
-    return Promise.reject(new Error('network'));
-  };
-  g['XMLHttpRequest'] = class {
-    constructor() {
-      calls++;
-    }
-  };
-  const nav = g['navigator'] as Record<string, unknown> | undefined;
-  if (nav) nav['sendBeacon'] = () => (calls++, false);
-  try {
-    await run();
-  } finally {
-    g['fetch'] = saved.fetch;
-    g['XMLHttpRequest'] = saved.xhr;
-    if (nav) nav['sendBeacon'] = saved.beacon;
-  }
-  return calls;
 }

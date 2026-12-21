@@ -1,5 +1,5 @@
 
-import { keyOf, renderTransferListToString } from './transfer-package-render.js';
+import { getKeyOf, renderTransferListToString } from './transfer-package-render.js';
 
 /**
  * Distribution layer of the transfer list: a framework-agnostic core with SSR,
@@ -76,7 +76,7 @@ interface TransferCoreContext<TItem> {
 }
 
 /** Copies the core state so callers cannot mutate it. */
-function snapshotTransferCore<TItem>(
+function getTransferCoreSnapshot<TItem>(
   ctx: TransferCoreContext<TItem>,
 ): TransferCoreState {
   const { state } = ctx;
@@ -90,15 +90,15 @@ function snapshotTransferCore<TItem>(
 }
 
 /** Renders the core markup into the mounted element, if any. */
-function paintTransferCore<TItem>(ctx: TransferCoreContext<TItem>): void {
+function renderTransferCore<TItem>(ctx: TransferCoreContext<TItem>): void {
   if (ctx.root)
     ctx.root.innerHTML = renderTransferListToString(ctx.options, ctx.state);
 }
 
 /** Repaints and notifies every subscriber with a state snapshot. */
-function publishTransferCore<TItem>(ctx: TransferCoreContext<TItem>): void {
-  paintTransferCore(ctx);
-  for (const fn of ctx.subs) fn(snapshotTransferCore(ctx));
+function emitTransferCore<TItem>(ctx: TransferCoreContext<TItem>): void {
+  renderTransferCore(ctx);
+  for (const fn of ctx.subs) fn(getTransferCoreSnapshot(ctx));
 }
 
 /** Routes a click on an item or a move button to the core. */
@@ -114,7 +114,7 @@ function handleTransferCoreClick<TItem>(
       'source' | 'target';
     const raw = li.getAttribute('data-key') ?? '';
     const key = options.dataSource
-      .map((i) => keyOf(i, options.rowKey, false, new Set()))
+      .map((i) => getKeyOf(i, options.rowKey, false, new Set()))
       .find((k) => String(k) === raw);
     if (key !== undefined) core.toggle(side, key);
     return;
@@ -127,19 +127,19 @@ function handleTransferCoreClick<TItem>(
 }
 
 /** Mounts the core into an element and starts listening for clicks. */
-function mountTransferCore<TItem>(
+function applyTransferCoreMount<TItem>(
   ctx: TransferCoreContext<TItem>,
   element: Element,
 ): void {
   if (ctx.root) ctx.core.destroy();
   ctx.root = element;
-  paintTransferCore(ctx);
+  renderTransferCore(ctx);
   element.addEventListener('click', ctx.onClick);
   ctx.options.onHydrated?.();
 }
 
 /** Unmounts the core and clears its markup. */
-function destroyTransferCore<TItem>(ctx: TransferCoreContext<TItem>): void {
+function applyTransferCoreDestroy<TItem>(ctx: TransferCoreContext<TItem>): void {
   ctx.root?.removeEventListener('click', ctx.onClick);
   if (ctx.root) ctx.root.innerHTML = '';
   ctx.root = undefined;
@@ -153,7 +153,7 @@ function setTransferCoreOptions<TItem>(
   ctx.options = { ...ctx.options, ...next };
   if (next.targetKeys)
     ctx.state = { ...ctx.state, targetKeys: [...next.targetKeys] };
-  publishTransferCore(ctx);
+  emitTransferCore(ctx);
 }
 
 /** Toggles one key in the selection of a side. */
@@ -172,11 +172,11 @@ function toggleTransferCoreSelection<TItem>(
     [...state.selected.source],
     [...state.selected.target],
   );
-  publishTransferCore(ctx);
+  emitTransferCore(ctx);
 }
 
 /** Moves the selected keys of a side to the other side. */
-function moveTransferCoreSelected<TItem>(
+function applyTransferCoreMove<TItem>(
   ctx: TransferCoreContext<TItem>,
   from: 'source' | 'target',
 ): void {
@@ -195,9 +195,10 @@ function moveTransferCoreSelected<TItem>(
     from === 'source' ? 'right' : 'left',
     moved,
   );
-  publishTransferCore(ctx);
+  emitTransferCore(ctx);
 }
 
+/** Creates transfer list core. */
 export function createTransferListCore<TItem>(
   initial: TransferCoreOptions<TItem>,
 ): TransferCore<TItem> {
@@ -216,10 +217,10 @@ export function createTransferListCore<TItem>(
     get mounted() {
       return ctx.root !== undefined;
     },
-    mount: (element) => mountTransferCore(ctx, element),
-    destroy: () => destroyTransferCore(ctx),
+    mount: (element) => applyTransferCoreMount(ctx, element),
+    destroy: () => applyTransferCoreDestroy(ctx),
     setOptions: (next) => setTransferCoreOptions(ctx, next),
-    getState: () => snapshotTransferCore(ctx),
+    getState: () => getTransferCoreSnapshot(ctx),
     subscribe(fn) {
       ctx.subs.add(fn);
       return () => ctx.subs.delete(fn);
@@ -230,14 +231,14 @@ export function createTransferListCore<TItem>(
     },
     hasModule: (name) => ctx.modules.has(name),
     toggle: (side, key) => toggleTransferCoreSelection(ctx, side, key),
-    moveSelected: (from) => moveTransferCoreSelected(ctx, from),
+    moveSelected: (from) => applyTransferCoreMove(ctx, from),
     setTargetKeys(keys) {
       ctx.state = { ...ctx.state, targetKeys: [...keys] };
-      publishTransferCore(ctx);
+      emitTransferCore(ctx);
     },
   };
   ctx.core = core;
   return core;
 }
 
-export { transferIsServer, renderTransferListToString } from './transfer-package-render.js';
+export { getTransferIsServer, renderTransferListToString } from './transfer-package-render.js';

@@ -1,10 +1,10 @@
 export type { Camel as TransferCamel } from './transfer-theme-tokens.js';
 export type { TransferToken, WarTransferTokenKey, WarTransferTokens, WarTransferTokenOverrides } from './transfer-theme-tokens.js';
-export { transferTokenInventory, warTransferTokens, transferTokenName } from './transfer-theme-tokens.js';
+export { transferTokenInventory, warTransferTokens, getTransferTokenName as transferTokenName } from './transfer-theme-tokens.js';
 export type { WarTransferPart, TransferPartState, TransferClassName } from './transfer-theme-parts.js';
 export { transferParts, transferStateAttributes } from './transfer-theme-parts.js';
 export type { TransferThemeFormat } from './transfer-theme-format.js';
-export { transferThemeExport, transferThemeImport, transferThemeToQuery, transferThemeFromQuery } from './transfer-theme-format.js';
+export { getTransferThemeExport as transferThemeExport, getTransferThemeImport as transferThemeImport, getTransferThemeToQuery as transferThemeToQuery, getTransferThemeFromQuery as transferThemeFromQuery } from './transfer-theme-format.js';
 export type { TransferRgb, TransferContrastRow } from './transfer-theme-contrast.js';
-export { transferLuminance, transferContrastRatio, transferContrastPairs, transferContrastReport, transferContrastCsv, transferPreviewMatrix } from './transfer-theme-contrast.js';
+export { getTransferLuminance as transferLuminance, getTransferContrastRatio as transferContrastRatio, transferContrastPairs, getTransferContrastReport as transferContrastReport, getTransferContrastCsv as transferContrastCsv, getTransferPreviewMatrix as transferPreviewMatrix } from './transfer-theme-contrast.js';
 export { warTransferTailwindPreset } from './transfer-theme-tailwind.js';

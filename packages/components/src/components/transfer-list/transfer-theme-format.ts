@@ -1,10 +1,11 @@
-import { type WarTransferTokenOverrides, type WarTransferTokenKey, transferTokenInventory, camel, transferTokenName, TOKEN_KEYS } from './transfer-theme-tokens.js';
+import { type WarTransferTokenOverrides, type WarTransferTokenKey, transferTokenInventory, getCamel, getTransferTokenName, TOKEN_KEYS } from './transfer-theme-tokens.js';
 
 // ---- theme exchange ---------------------------------------------------------
 
 export type TransferThemeFormat = 'css' | 'json' | 'ts';
 
-export function transferThemeExport(
+/** Gets transfer theme export. */
+export function getTransferThemeExport(
   tokens: WarTransferTokenOverrides,
   format: TransferThemeFormat = 'css',
   selector = 'war-transfer-list',
@@ -15,17 +16,18 @@ export function transferThemeExport(
   if (format === 'json') {
     const out: Record<string, { $value: string; $type: string }> = {};
     for (const [k, v] of entries) {
-      const meta = transferTokenInventory.find((x) => camel(x.name) === k);
+      const meta = transferTokenInventory.find((x) => getCamel(x.name) === k);
       out[k] = { $value: v, $type: meta?.category ?? 'color' };
     }
     return JSON.stringify({ transfer: out }, null, 2);
   }
   if (format === 'ts')
     return `export const theme = ${JSON.stringify(Object.fromEntries(entries), null, 2)} as const;\n`;
-  return `${selector} {\n${entries.map(([k, v]) => `  ${transferTokenName(k)}: ${v};`).join('\n')}\n}\n`;
+  return `${selector} {\n${entries.map(([k, v]) => `  ${getTransferTokenName(k)}: ${v};`).join('\n')}\n}\n`;
 }
 
-export function transferThemeImport(source: string): WarTransferTokenOverrides {
+/** Gets transfer theme import. */
+export function getTransferThemeImport(source: string): WarTransferTokenOverrides {
   const known = new Set<string>(TOKEN_KEYS);
   const out: Record<string, string> = {};
   const text = source.trim();
@@ -38,17 +40,19 @@ export function transferThemeImport(source: string): WarTransferTokenOverrides {
     return out;
   }
   for (const m of text.matchAll(/--war-transfer-([a-z-]+):\s*([^;]+);/g)) {
-    const key = camel(`--war-transfer-${m[1] ?? ''}`);
+    const key = getCamel(`--war-transfer-${m[1] ?? ''}`);
     if (known.has(key)) out[key] = (m[2] ?? '').trim();
   }
   return out;
 }
 
-export const transferThemeToQuery = (
+/** Gets transfer theme to query. */
+export const getTransferThemeToQuery = (
   tokens: WarTransferTokenOverrides,
 ): string => new URLSearchParams(Object.entries(tokens)).toString();
 
-export function transferThemeFromQuery(
+/** Gets transfer theme from query. */
+export function getTransferThemeFromQuery(
   query: string,
 ): WarTransferTokenOverrides {
   const known = new Set<string>(TOKEN_KEYS);

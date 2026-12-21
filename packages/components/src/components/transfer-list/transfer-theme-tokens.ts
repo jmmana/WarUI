@@ -11,7 +11,7 @@ export interface TransferToken {
 }
 
 
-const t = (
+const getT = (
   name: string,
   global: string,
   fallback: string,
@@ -27,166 +27,167 @@ const t = (
 
 
 export const transferTokenInventory: readonly TransferToken[] = [
-  t('surface', '--war-color-surface', 'Canvas', 'color', 'Panel background.'),
-  t('text', '--war-color-on-surface', 'CanvasText', 'color', 'Text colour.'),
-  t(
+  getT('surface', '--war-color-surface', 'Canvas', 'color', 'Panel background.'),
+  getT('text', '--war-color-on-surface', 'CanvasText', 'color', 'Text colour.'),
+  getT(
     'muted',
     '--war-color-on-surface-muted',
     'GrayText',
     'color',
     'Secondary text.',
   ),
-  t(
+  getT(
     'border',
     '--war-color-border',
     'ButtonBorder',
     'color',
     'Panel and control borders.',
   ),
-  t(
+  getT(
     'accent',
     '--war-color-primary',
     'Highlight',
     'color',
     'Selected rows and drop marks.',
   ),
-  t(
+  getT(
     'on-accent',
     '--war-color-on-primary',
     'HighlightText',
     'color',
     'Text on the accent.',
   ),
-  t(
+  getT(
     'danger',
     '--war-color-danger',
     'CanvasText',
     'color',
     'Errors and invalid drops.',
   ),
-  t(
+  getT(
     'focus-ring-color',
     '--war-color-focus-ring',
     'Highlight',
     'color',
     'Keyboard focus ring.',
   ),
-  t('radius', '--war-radius-md', '0.375rem', 'radius', 'Panel corner radius.'),
-  t('space-sm', '--war-space-sm', '0.5rem', 'space', 'Small gap.'),
-  t('space-md', '--war-space-md', '1rem', 'space', 'Panel gap.'),
-  t(
+  getT('radius', '--war-radius-md', '0.375rem', 'radius', 'Panel corner radius.'),
+  getT('space-sm', '--war-space-sm', '0.5rem', 'space', 'Small gap.'),
+  getT('space-md', '--war-space-md', '1rem', 'space', 'Panel gap.'),
+  getT(
     'padding-inline',
     '--war-space-sm',
     '0.5rem',
     'space',
     'Inline padding of rows.',
   ),
-  t(
+  getT(
     'padding-block',
     '--war-space-xs',
     '0.25rem',
     'space',
     'Block padding of rows.',
   ),
-  t('font-size', '--war-font-size-md', '1rem', 'type', 'Base font size.'),
-  t(
+  getT('font-size', '--war-font-size-md', '1rem', 'type', 'Base font size.'),
+  getT(
     'size-font',
     '--war-font-size-md',
     '1rem',
     'type',
     'Font size of the active size.',
   ),
-  t(
+  getT(
     'size-item-height',
     '--war-space-xl',
     '2.25rem',
     'size',
     'Row height of the active size.',
   ),
-  t(
+  getT(
     'size-icon',
     '--war-space-lg',
     '1rem',
     'size',
     'Icon size of the active size.',
   ),
-  t(
+  getT(
     'size-button',
     '--war-space-xl',
     '2.25rem',
     'size',
     'Move button size of the active size.',
   ),
-  t(
+  getT(
     'density-padding',
     '--war-space-sm',
     '0.5rem',
     'space',
     'Padding of the active density.',
   ),
-  t(
+  getT(
     'density-gap',
     '--war-space-sm',
     '0.5rem',
     'space',
     'Gap of the active density.',
   ),
-  t('pane-width', '--war-size-pane', '14rem', 'size', 'Panel width.'),
-  t('pane-height', '--war-size-pane-height', '16rem', 'size', 'List height.'),
-  t(
+  getT('pane-width', '--war-size-pane', '14rem', 'size', 'Panel width.'),
+  getT('pane-height', '--war-size-pane-height', '16rem', 'size', 'List height.'),
+  getT(
     'focus-ring-width',
     '--war-focus-ring-width',
     '3px',
     'size',
     'Focus ring thickness.',
   ),
-  t(
+  getT(
     'focus-ring-offset',
     '--war-focus-ring-offset',
     '-3px',
     'size',
     'Focus ring offset.',
   ),
-  t(
+  getT(
     'selected-indicator',
     '--war-selected-indicator',
     "'✓'",
     'type',
     'Mark shown on selected rows in high contrast.',
   ),
-  t(
+  getT(
     'motion-duration',
     '--war-motion-duration',
     '150ms',
     'motion',
     'Transfer animation duration.',
   ),
-  t(
+  getT(
     'motion-easing',
     '--war-motion-easing',
     'ease',
     'motion',
     'Transfer animation easing.',
   ),
-  t(
+  getT(
     'motion-stagger',
     '--war-motion-stagger',
     '20ms',
     'motion',
     'Delay between rows.',
   ),
-  t(
+  getT(
     'motion-reduced-duration',
     '--war-motion-reduced-duration',
     '0ms',
     'motion',
     'Duration under reduced motion.',
   ),
-  t('icon-size', '--war-icon-size', '1em', 'size', 'Built-in icon size.'),
+  getT('icon-size', '--war-icon-size', '1em', 'size', 'Built-in icon size.'),
 ];
 
 
-export const camel = (n: string): string =>
+/** Gets camel. */
+export const getCamel = (n: string): string =>
   n
     .replace(/^--war-transfer-/, '')
     .replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
@@ -240,9 +241,10 @@ export type WarTransferTokenOverrides = Partial<
 
 /** `var(--war-transfer-*)` references, keyed by camelCase token name. */
 export const warTransferTokens = Object.fromEntries(
-  transferTokenInventory.map((x) => [camel(x.name), `var(${x.name})`]),
+  transferTokenInventory.map((x) => [getCamel(x.name), `var(${x.name})`]),
 ) as WarTransferTokens;
 
 
-export const transferTokenName = (key: WarTransferTokenKey): string =>
+/** Gets transfer token name. */
+export const getTransferTokenName = (key: WarTransferTokenKey): string =>
   `--war-transfer-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;

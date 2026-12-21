@@ -1,4 +1,4 @@
-import { camel, transferTokenInventory } from './transfer-theme-tokens.js';
+import { getCamel, transferTokenInventory } from './transfer-theme-tokens.js';
 
 
 /** A Tailwind preset whose theme keys reference the CSS variables. */
@@ -9,7 +9,7 @@ export const warTransferTailwindPreset = {
         transferTokenInventory
           .filter((x) => x.category === 'color')
           .map((x) => [
-            `war-transfer-${camel(x.name).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`,
+            `war-transfer-${getCamel(x.name).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`,
             `var(${x.name})`,
           ]),
       ),

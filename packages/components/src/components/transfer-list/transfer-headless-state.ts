@@ -65,7 +65,7 @@ export function toggleHeadlessSelection(
 }
 
 /** Moves the selected (or all enabled) keys of a side to the other side. */
-export function moveHeadlessKeys(
+export function getMoveHeadlessKeys(
   ctx: HeadlessContext,
   from: HeadlessSide,
   all = false,
@@ -90,7 +90,7 @@ export function moveHeadlessKeys(
 }
 
 /** Moves the focused item of a side by a number of enabled items. */
-export function stepHeadlessFocus(
+export function getStepHeadlessFocus(
   ctx: HeadlessContext,
   side: HeadlessSide,
   key: HeadlessKey,

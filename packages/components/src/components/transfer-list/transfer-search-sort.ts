@@ -15,14 +15,15 @@ export interface TransferSortOptions {
   comparator?: (a: TransferEntry, b: TransferEntry) => number;
 }
 
-export function sortValue(e: TransferEntry, field: string | undefined): unknown {
+/** Gets sort value. */
+export function getSortValue(e: TransferEntry, field: string | undefined): unknown {
   if (!field || field === 'label') return e.label;
   return transferPath(e.item, field);
 }
 
 /** A stable sorted copy of the entries. */
 /** Compares two entries on one sort key, returning 0 when they tie. */
-export function compareTransferEntriesByKey(
+export function getCompareTransferEntriesByKey(
   a: TransferEntry,
   b: TransferEntry,
   key: TransferSortKey,
@@ -33,8 +34,8 @@ export function compareTransferEntriesByKey(
     key.comparator ??
     (key.field === undefined && o.comparator ? o.comparator : undefined);
   if (cmp) return cmp(a, b) * sign;
-  const va = sortValue(a, key.field);
-  const vb = sortValue(b, key.field);
+  const va = getSortValue(a, key.field);
+  const vb = getSortValue(b, key.field);
   const na = va === undefined || va === null || va === '';
   const nb = vb === undefined || vb === null || vb === '';
   if (na || nb) {
@@ -61,7 +62,8 @@ export function compareTransferEntriesByKey(
   return r * sign;
 }
 
-export function transferSortEntries(
+/** Gets transfer sort entries. */
+export function getTransferSortEntries(
   entries: readonly TransferEntry[],
   keys: readonly TransferSortKey[],
   o: TransferSortOptions = {},
@@ -70,7 +72,7 @@ export function transferSortEntries(
   const list = keys.length ? keys : [{}];
   const compare = (a: TransferEntry, b: TransferEntry): number => {
     for (const key of list) {
-      const r = compareTransferEntriesByKey(a, b, key, o);
+      const r = getCompareTransferEntriesByKey(a, b, key, o);
       if (r) return r;
     }
     return 0;

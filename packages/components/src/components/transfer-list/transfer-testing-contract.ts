@@ -14,7 +14,8 @@ export const TRANSFER_CONTRACT_CASES = [
   'unmount cleans up',
 ] as const;
 
-export async function runTransferContract(
+/** Handles transfer contract. */
+export async function handleTransferContract(
   h: TransferHarness,
   items: unknown[],
 ): Promise<Record<string, boolean>> {
@@ -48,6 +49,7 @@ export const TRANSFER_EVENT_NAMES = [
   'devwarning',
 ] as const;
 
+/** Creates transfer event log. */
 export function createTransferEventLog(
   list: WarTransferList,
   filter: readonly string[] = TRANSFER_EVENT_NAMES,

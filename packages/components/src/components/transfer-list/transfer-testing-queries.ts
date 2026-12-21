@@ -9,10 +9,11 @@ export interface TransferQueryOptions {
   byTestId?: boolean;
 }
 
-const labelsOf = (pane: Element): string[] =>
+const getLabelsOf = (pane: Element): string[] =>
   [...pane.querySelectorAll('.item')].map((n) => n.textContent?.trim() ?? '');
 
 
+/** Gets transfer list. */
 export function getTransferList(
   container: ParentNode,
   name?: string,
@@ -34,6 +35,7 @@ export function getTransferList(
   return hit;
 }
 
+/** Gets transfer pane. */
 export function getTransferPane(
   list: WarTransferList,
   side: TransferSide,
@@ -51,17 +53,20 @@ export function getTransferPane(
   return hit;
 }
 
+/** Gets source pane. */
 export const getSourcePane = (
   l: WarTransferList,
   o?: TransferQueryOptions,
 ): HTMLElement => getTransferPane(l, 'source', o);
 
+/** Gets target pane. */
 export const getTargetPane = (
   l: WarTransferList,
   o?: TransferQueryOptions,
 ): HTMLElement => getTransferPane(l, 'target', o);
 
-export function queryTransferItem(
+/** Gets query transfer item. */
+export function getQueryTransferItem(
   list: WarTransferList,
   side: TransferSide,
   label: string,
@@ -75,21 +80,23 @@ export function queryTransferItem(
   );
 }
 
+/** Gets transfer item. */
 export function getTransferItem(
   list: WarTransferList,
   side: TransferSide,
   label: string,
   o: TransferQueryOptions = {},
 ): HTMLElement {
-  const hit = queryTransferItem(list, side, label, o);
+  const hit = getQueryTransferItem(list, side, label, o);
   if (hit) return hit;
-  const have = labelsOf(getTransferPane(list, side, o));
+  const have = getLabelsOf(getTransferPane(list, side, o));
   const shown = have.slice(0, 10).join(', ');
   throw new Error(
     `No item "${label}" in the ${side} pane. Available (${have.length}): ${shown}${have.length > 10 ? ', ...' : ''}`,
   );
 }
 
+/** Gets transfer button. */
 export function getTransferButton(
   list: WarTransferList,
   id: TransferButtonId,
@@ -106,7 +113,8 @@ export function getTransferButton(
 }
 
 
-export const nextChange = (list: WarTransferList): Promise<TransferChangeDetail> =>
+/** Gets next change. */
+export const getNextChange = (list: WarTransferList): Promise<TransferChangeDetail> =>
   new Promise((res) =>
     list.addEventListener(
       'war-change',
@@ -115,12 +123,14 @@ export const nextChange = (list: WarTransferList): Promise<TransferChangeDetail>
     ),
   );
 
-export const settle = async (list: WarTransferList): Promise<void> => {
+/** Gets settle. */
+export const getSettle = async (list: WarTransferList): Promise<void> => {
   await Promise.resolve();
   await list.updateComplete;
 };
 
-export const key = (el: Element, k: string, init: KeyboardEventInit = {}): void => {
+/** Gets key name. */
+export const getKeyName = (el: Element, k: string, init: KeyboardEventInit = {}): void => {
   el.dispatchEvent(
     new KeyboardEvent('keydown', {
       key: k,

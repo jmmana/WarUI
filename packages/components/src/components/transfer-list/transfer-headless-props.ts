@@ -2,8 +2,8 @@ import type { HeadlessItem } from './transfer-headless.js';
 import {
   emitHeadlessChange,
   getHeadlessList,
-  moveHeadlessKeys,
-  stepHeadlessFocus,
+  getMoveHeadlessKeys,
+  getStepHeadlessFocus,
   toggleHeadlessSelection,
   type HeadlessContext,
   type HeadlessSide,
@@ -24,12 +24,12 @@ function handleHeadlessItemKey(
     if (!item.disabled) toggleHeadlessSelection(ctx, side, item.key);
   } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
-    stepHeadlessFocus(ctx, side, item.key, e.key === 'ArrowDown' ? 1 : -1);
+    getStepHeadlessFocus(ctx, side, item.key, e.key === 'ArrowDown' ? 1 : -1);
   } else if (e.key === 'Enter') {
     e.preventDefault();
     if (!ctx.selection[side].length && !item.disabled)
       ctx.selection[side] = [item.key];
-    moveHeadlessKeys(ctx, side);
+    getMoveHeadlessKeys(ctx, side);
   }
 }
 
@@ -67,7 +67,7 @@ export function getHeadlessMoveButtonProps(
     disabled: all
       ? getHeadlessList(ctx, from).length === 0
       : ctx.selection[from].length === 0,
-    onClick: () => moveHeadlessKeys(ctx, from, all),
+    onClick: () => getMoveHeadlessKeys(ctx, from, all),
   };
 }
 

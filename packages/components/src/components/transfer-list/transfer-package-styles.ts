@@ -1,5 +1,5 @@
 /** Adopts the structural sheet without creating style tags unless forced. */
-export function transferAdoptStyles(
+export function getTransferAdoptStyles(
   root: { adoptedStyleSheets?: CSSStyleSheet[]; append?(n: Node): void },
   cssText: string,
   options: { nonce?: string; doc?: Document } = {},

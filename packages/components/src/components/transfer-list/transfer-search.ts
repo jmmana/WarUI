@@ -225,4 +225,4 @@ export function transferMatchRanges(
   return merged;
 }
 
-export { type TransferSortKey, type TransferSortOptions, transferSortEntries } from './transfer-search-sort.js';
+export { type TransferSortKey, type TransferSortOptions, getTransferSortEntries as transferSortEntries } from './transfer-search-sort.js';

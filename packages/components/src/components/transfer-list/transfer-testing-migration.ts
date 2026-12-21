@@ -1,4 +1,3 @@
-import { key } from './transfer-testing-queries.js';
 
 export const TRANSFER_MIGRATION_MAP: Readonly<Record<string, string | null>> = {
   dataSource: 'items',
@@ -14,7 +13,8 @@ export const TRANSFER_MIGRATION_MAP: Readonly<Record<string, string | null>> = {
   listStyle: null,
 };
 
-export function transferMigrate(source: Record<string, unknown>): {
+/** Gets transfer migrate. */
+export function getTransferMigrate(source: Record<string, unknown>): {
   props: Record<string, unknown>;
   notes: Array<{ code: string; key: string; message: string }>;
 } {
@@ -35,7 +35,8 @@ export function transferMigrate(source: Record<string, unknown>): {
 }
 
 
-export async function encodeTransferState(
+/** Gets encode transfer state. */
+export async function getEncodeTransferState(
   state: unknown,
   version = 1,
 ): Promise<string> {
@@ -58,7 +59,8 @@ export async function encodeTransferState(
   return `#s=${CS ? 'z' : 'p'}.${btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
 }
 
-export async function decodeTransferState(
+/** Gets decode transfer state. */
+export async function getDecodeTransferState(
   fragment: string,
 ): Promise<{ v: number; s: unknown }> {
   const m = /^#s=([zp])\.(.*)$/.exec(fragment);
@@ -93,7 +95,8 @@ export const TRANSFER_BUDGETS: Readonly<
   moveAll: { 100: 30, 1000: 100, 10000: 400 },
 };
 
-export async function transferBenchmark(
+/** Gets transfer benchmark. */
+export async function getTransferBenchmark(
   op: string,
   size: number,
   run: () => void | Promise<void>,
@@ -107,7 +110,8 @@ export async function transferBenchmark(
   return { op, size, ms };
 }
 
-export function transferRegressions(
+/** Gets transfer regressions. */
+export function getTransferRegressions(
   measured: Record<string, number>,
   baseline: Record<string, number>,
   tolerance = 0.2,
@@ -132,7 +136,8 @@ export interface TransferChangeEvent<TItem> {
   direction: 'toTarget' | 'toSource';
 }
 
-export function transferOnChange<TItem>(
+/** Gets transfer on change. */
+export function getTransferOnChange<TItem>(
   items: readonly TItem[],
   handler: (e: TransferChangeEvent<TItem>) => void,
 ): (e: TransferChangeEvent<TItem>) => void {

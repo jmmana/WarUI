@@ -1,5 +1,4 @@
 import { mulberry32 as rng } from '../../base/reliability-kit.js';
-import { key } from './transfer-testing-queries.js';
 
 export interface MockSourceOptions {
   size?: number;
@@ -10,6 +9,7 @@ export interface MockSourceOptions {
 }
 
 
+/** Creates mock transfer source. */
 export function createMockTransferSource(o: MockSourceOptions = {}) {
   const size = o.size ?? 20;
   const rand = rng(o.seed ?? 1);
@@ -56,7 +56,8 @@ export interface TransferPropMeta {
   type: string;
 }
 
-export function transferPropSchema(el: {
+/** Gets transfer prop schema. */
+export function getTransferPropSchema(el: {
   constructor: unknown;
 }): TransferPropMeta[] {
   const props = (
@@ -71,7 +72,8 @@ export function transferPropSchema(el: {
     }));
 }
 
-export function transferExampleSource(
+/** Gets transfer example source. */
+export function getTransferExampleSource(
   adapter: 'html' | 'react' | 'vue' | 'angular',
   props: Record<string, string | number | boolean>,
 ): string {

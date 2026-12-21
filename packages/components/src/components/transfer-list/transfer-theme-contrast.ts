@@ -4,18 +4,19 @@ import type { WarTransferTokenKey } from './transfer-theme-tokens.js';
 
 export type TransferRgb = readonly [number, number, number];
 
-const lin = (c: number): number => {
+const getLin = (c: number): number => {
   const s = c / 255;
   return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
 };
 
-export const transferLuminance = (c: TransferRgb): number =>
-  0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+/** Gets transfer luminance. */
+export const getTransferLuminance = (c: TransferRgb): number =>
+  0.2126 * getLin(c[0]) + 0.7152 * getLin(c[1]) + 0.0722 * getLin(c[2]);
 
 /** WCAG 2.x contrast ratio between two colours. */
-export function transferContrastRatio(a: TransferRgb, b: TransferRgb): number {
-  const x = transferLuminance(a);
-  const y = transferLuminance(b);
+export function getTransferContrastRatio(a: TransferRgb, b: TransferRgb): number {
+  const x = getTransferLuminance(a);
+  const y = getTransferLuminance(b);
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
@@ -43,12 +44,13 @@ export interface TransferContrastRow {
   pass: boolean;
 }
 
-export function transferContrastReport(
+/** Gets transfer contrast report. */
+export function getTransferContrastReport(
   resolve: (key: WarTransferTokenKey) => TransferRgb,
 ): TransferContrastRow[] {
   return transferContrastPairs.map((p) => {
     const ratio =
-      Math.round(transferContrastRatio(resolve(p.fg), resolve(p.bg)) * 100) /
+      Math.round(getTransferContrastRatio(resolve(p.fg), resolve(p.bg)) * 100) /
       100;
     return {
       label: p.label,
@@ -61,7 +63,8 @@ export function transferContrastReport(
   });
 }
 
-export const transferContrastCsv = (
+/** Gets transfer contrast csv. */
+export const getTransferContrastCsv = (
   rows: readonly TransferContrastRow[],
 ): string =>
   [
@@ -72,7 +75,7 @@ export const transferContrastCsv = (
   ].join('\n');
 
 /** Every theme x scheme x state combination of the preview matrix. */
-export function transferPreviewMatrix(
+export function getTransferPreviewMatrix(
   themes: readonly string[] = ['light', 'dark', 'high-contrast'],
   states: readonly string[] = [
     'default',

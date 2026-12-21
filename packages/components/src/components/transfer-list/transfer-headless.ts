@@ -1,11 +1,9 @@
 /** A framework-free transfer list: state plus prop getters, no CSS or markup. */
 import {
   createHeadlessContext,
-  getHeadlessList,
   getHeadlessState,
-  moveHeadlessKeys,
+  getMoveHeadlessKeys,
   toggleHeadlessSelection,
-  type HeadlessContext,
 } from './transfer-headless-state.js';
 import {
   getHeadlessItemProps,
@@ -63,12 +61,13 @@ function headlessMerge(...parts: Props[]): Props {
   return out;
 }
 
+/** Creates transfer list. */
 export function createTransferList(options: HeadlessOptions) {
   const ctx = createHeadlessContext(options);
   const toggle = (side: Side, key: string | number): void =>
     toggleHeadlessSelection(ctx, side, key);
   const move = (from: Side, all = false): Array<string | number> =>
-    moveHeadlessKeys(ctx, from, all);
+    getMoveHeadlessKeys(ctx, from, all);
   const api = {
     mergeProps: headlessMerge,
     getTransferButtonProps(
