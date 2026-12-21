@@ -5,6 +5,26 @@ import { getAlertDialogHost } from './alert-dialog-host.js';
 import { AlertDialogBaseHandlers } from './alert-dialog-base-handlers.js';
 
 /** Description, actions and modal templates of the alert dialog. */
+/** Resolve the heading and description from outside references, the step or the host. */
+function resolveModalTexts(host: ReturnType<typeof getAlertDialogHost>) {
+  const step = host.steps[host.step];
+  return {
+    heading: host.getOutside(host.labelledBy) || step?.heading || host.heading,
+    description:
+      host.getOutside(host.describedBy) || step?.description || host.description,
+  };
+}
+
+/** Join the subtitle and the description, filling the subject placeholder. */
+function formatDialogDescription(
+  host: ReturnType<typeof getAlertDialogHost>,
+  description: string,
+): string {
+  return [host.subtitle, description.replace('{subject}', host.subject)]
+    .filter(Boolean)
+    .join(' ');
+}
+
 export abstract class AlertDialogBaseRender extends AlertDialogBaseHandlers {
   private renderDescription(text: string) {
     const host = getAlertDialogHost(this);
@@ -97,11 +117,7 @@ export abstract class AlertDialogBaseRender extends AlertDialogBaseHandlers {
   private renderModal() {
     const host = getAlertDialogHost(this);
     const text = host.getText();
-    const step = host.steps[host.step];
-    const heading =
-      host.getOutside(host.labelledBy) || step?.heading || host.heading;
-    const description =
-      host.getOutside(host.describedBy) || step?.description || host.description;
+    const { heading, description } = resolveModalTexts(host);
     const richTitle = host.isSlotted('title');
     const sheet = host.placement === 'bottom-sheet';
     const transition = this.resolveTransition();
@@ -115,20 +131,13 @@ export abstract class AlertDialogBaseRender extends AlertDialogBaseHandlers {
       .busy=${host.loading}
       .heading=${richTitle ? '' : heading}
       .label=${heading}
-      .description=${[
-        host.subtitle,
-        description.replace('{subject}', host.subject),
-      ]
-        .filter(Boolean)
-        .join(' ')}
+      .description=${formatDialogDescription(host, description)}
       .hideClose=${!host.showCloseButton}
       .closeLabel=${text.close}
       .noScrollLock=${host.scrollable}
       .backdropVariant=${host.backdropVariant}
       .backdropOpacity=${host.backdropOpacity}
-      .transition=${
-        host.testMode || host.animationDuration > 0 ? 'none' : transition
-      }
+      .transition=${transition}
       .motion=${host.testMode ? 'reduce' : 'auto'}
       .autoClose=${host.autoCloseMs}
       .size=${host.size === 'auto' ? 'md' : host.size}
@@ -158,6 +167,7 @@ export abstract class AlertDialogBaseRender extends AlertDialogBaseHandlers {
   /** Maps the motion preset to the modal transition. */
   private resolveTransition() {
     const host = getAlertDialogHost(this);
+    if (host.testMode || host.animationDuration > 0) return 'none';
     return (
       {
         scale: 'zoom',
