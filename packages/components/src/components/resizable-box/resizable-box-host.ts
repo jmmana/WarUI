@@ -13,7 +13,7 @@ export interface ResizableBoxHostInternals {
   chosen: WarResizableBoxSize | null;
   resizing: boolean;
   px: (value: string | number | null, axis: "x" | "y") => number | undefined;
-  bounds: () => WarResizableBoxSizeOptions;
+  getBounds: () => WarResizableBoxSizeOptions;
   sync: () => void;
   initial: { width: string; height: string; } | null;
   drag: { handle: "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw"; startX: number; startY: number; from: WarResizableBoxSize; shift: { x: number; y: number; }; pointerId: number; source: Source; } | null;

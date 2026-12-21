@@ -109,7 +109,7 @@ function applyMove(host: DragHost, event: PointerEvent): void {
         : Math.abs(dw) >= Math.abs(dh)
           ? 'width'
           : 'height';
-  const options = { ...host.bounds(), stepSize: host.step > 1 ? host.step : 0 };
+  const options = { ...host.getBounds(), stepSize: host.step > 1 ? host.step : 0 };
   const next = boxConstrain(drag.from.width + dw, drag.from.height + dh, options, lead);
   // The edge that does not match the flow anchor has to move the box.
   const moveX = drag.handle.includes(rtl ? 'e' : 'w') ? drag.from.width - next.width : 0;
@@ -166,7 +166,7 @@ export function handleKey(host: DragHost, event: KeyboardEvent, handle: WarResiz
   };
   const horizontal = handle.includes('e') || handle.includes('w');
   if (event.key === 'Home' || event.key === 'End') {
-    const bounds = host.bounds();
+    const bounds = host.getBounds();
     const now = host.getSize();
     event.preventDefault();
     const goal =
@@ -195,7 +195,7 @@ export function handleKey(host: DragHost, event: KeyboardEvent, handle: WarResiz
 /** Commits a keyboard size and announces it after a short pause. */
 function applyKeyboardSize(host: DragHost, width: number, height: number, lead: 'width' | 'height'): void {
   const now = host.getSize();
-  const next = boxConstrain(width, height, host.bounds(), lead);
+  const next = boxConstrain(width, height, host.getBounds(), lead);
   host.commit(next, 'keyboard', { x: next.width - now.width, y: next.height - now.height }, true);
   clearTimeout(host.announceTimer);
   host.announceTimer = setTimeout(() => {

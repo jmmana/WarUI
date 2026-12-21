@@ -33,7 +33,7 @@ export abstract class ResizableBoxBaseGeometry extends ResizableBoxBaseProvider 
 
 
   /** Collects the size limits for the public `setSize()` method. @exception sync-public-contract */
-  private bounds(): WarResizableBoxSizeOptions {
+  private getBounds(): WarResizableBoxSizeOptions {
     const host = getResizableBoxHost(this);
     let maxWidth = this.px(host.maxWidth, 'x') ?? Infinity;
     let maxHeight = this.px(host.maxHeight, 'y') ?? Infinity;
@@ -49,7 +49,7 @@ export abstract class ResizableBoxBaseGeometry extends ResizableBoxBaseProvider 
         maxHeight,
         Math.max(0, outer.bottom - box.top - host.shift.y),
       );
-      if (!this.parentElement.clientHeight)
+      if (!parent.clientHeight)
         maxHeight = this.px(host.maxHeight, 'y') ?? Infinity;
     }
     return {

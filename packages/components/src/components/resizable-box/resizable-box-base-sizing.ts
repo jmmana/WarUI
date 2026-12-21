@@ -18,7 +18,7 @@ export abstract class ResizableBoxBaseSizing extends ResizableBoxBaseGeometry {
     const next = boxConstrain(
       w ?? now.width,
       h ?? now.height,
-      host.bounds(),
+      host.getBounds(),
       'both',
     );
     return this.commit(next, source, { x: 0, y: 0 }, true);
@@ -34,7 +34,7 @@ export abstract class ResizableBoxBaseSizing extends ResizableBoxBaseGeometry {
     handle = '',
   ): WarResizableBoxSize {
     const host = getResizableBoxHost(this);
-    host.chosen = { ...next };
+    host.chosen = { width: next.width, height: next.height };
     host.sync();
     host.requestUpdate();
     this.send('resize', {
