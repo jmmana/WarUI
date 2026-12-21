@@ -1,3 +1,4 @@
+import { emitTransferEvent } from './transfer-events.js';
 import { transferCanon, transferPath, type TransferKey } from './transfer-model.js';
 import { type Buckets } from './transfer-data-types.js';
 import { isObject } from './transfer-constants.js';
@@ -70,7 +71,7 @@ export function setValue(host: WarTransferListHost, value: unknown, options: { e
         previousValue: formatBuckets(host, previous),
         trigger: 'api',
       };
-      host.fire('input', 'onInput', detail, [detail.value, detail]);
-      host.fire('change', 'onValueChange', detail, [detail.value, detail]);
+      emitTransferEvent(host, 'input', 'onInput', detail, [detail.value, detail]);
+      emitTransferEvent(host, 'change', 'onValueChange', detail, [detail.value, detail]);
     }
   }

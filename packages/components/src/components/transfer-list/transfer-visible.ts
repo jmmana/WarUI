@@ -1,3 +1,4 @@
+import { getSideSelection } from './transfer-selection.js';
 import { transferPath, type TransferEntry } from './transfer-model.js';
 import { transferFormat } from './transfer-messages.js';
 import { transferMatchRanges, transferSortEntries, type TransferRange } from './transfer-search.js';
@@ -106,7 +107,7 @@ export function getCounts(host: WarTransferListHost, side: string): Record<strin
     return {
       visible,
       total,
-      selected: (host.sel()[side] ?? []).length,
+      selected: (getSideSelection(host)[side] ?? []).length,
       pinned,
       filtered: hasSideFilter(host, side),
     };

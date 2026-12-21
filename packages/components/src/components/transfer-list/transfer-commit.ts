@@ -1,0 +1,192 @@
+import { type TransferKey, type TransferSkipped } from './transfer-model.js';
+import { type TransferChangeDetail, type TransferBeforeDetail, type TransferResult } from './transfer-types.js';
+import { type Buckets } from './transfer-data-types.js';
+import { getCanonKey, formatBuckets } from './transfer-value.js';
+import { getEntriesFor } from './transfer-entries.js';
+import { setSideView, hasSideFilter } from './transfer-view.js';
+import { isEntryPassing, clearSearch } from './transfer-filter.js';
+import { getVisibleEntries } from './transfer-visible.js';
+import { getSideTitle, getTranslation } from './transfer-locale.js';
+import { emitTransferEvent } from './transfer-events.js';
+import { getSideSelection, applySelection } from './transfer-selection.js';
+import type { WarTransferListHost } from './transfer-host.js';
+
+export function applyCommit(host: WarTransferListHost, keys: TransferKey[], skipped: TransferSkipped[], before: TransferBeforeDetail, previous: Buckets): TransferResult {
+    const { from, to, direction, source: trigger } = before;
+    const next: Buckets = {};
+    for (const id of host.ids) next[id] = [...(previous[id] ?? [])];
+    const moving = new Set(keys.map((k) => getCanonKey(host, k)));
+    if (from !== 'source')
+      next[from] = (next[from] ?? []).filter((k) => !moving.has(getCanonKey(host, k)));
+    if (to !== 'source') {
+      const dest = next[to] ?? [];
+      const have = new Set(dest.map((k) => getCanonKey(host, k)));
+      const add = keys.filter((k) => !have.has(getCanonKey(host, k)));
+      const order =
+        host.insertPosition === 'start'
+          ? 'prepend'
+          : host.insertPosition === 'end'
+            ? 'append'
+            : host.targetOrder;
+      let merged = order === 'prepend' ? [...add, ...dest] : [...dest, ...add];
+      if (order === 'source') {
+        const pos = new Map(host.entries.map((e, i) => [e.canon, i]));
+        merged = merged
+          .slice()
+          .sort(
+            (a, b) =>
+              (pos.get(getCanonKey(host, a)) ?? 1e9) - (pos.get(getCanonKey(host, b)) ?? 1e9),
+          );
+      }
+      next[to] = merged;
+    }
+    const value = formatBuckets(host, next);
+    const detail: TransferChangeDetail = {
+      value,
+      previousValue: formatBuckets(host, previous),
+      direction,
+      from,
+      to,
+      movedKeys: keys,
+      movedItems: keys.map((k) => host.byCanon.get(getCanonKey(host, k))?.item ?? k),
+      skippedKeys: skipped,
+      targetKeys: [...(next[to === 'source' ? from : to] ?? [])],
+      trigger,
+    };
+    const refocus = host.focusPlan(from, to, keys, trigger);
+    host.rev++;
+    if (host.value === undefined && !host.controlled) host.uncontrolled = next;
+    if (host.highlightMoved) host.movedMark(to, keys);
+    if (host.animation !== 'none') {
+      for (const k of keys) host.entering.add(getCanonKey(host, k));
+      host.animEnd(keys.length);
+    }
+    if (host.clearSelectionAfterMove)
+      applySelection(host, from,
+        (getSideSelection(host)[from] ?? []).filter((k) => !moving.has(getCanonKey(host, k))),
+        'transfer',
+      );
+    if (to !== 'source' && hasSideFilter(host, to)) {
+      const hiddenIds = keys.filter((k) => {
+        const e = host.byCanon.get(getCanonKey(host, k));
+        return e ? !isEntryPassing(host, to, e) : false;
+      });
+      const mode = host.onTransferIntoFiltered;
+      if (hiddenIds.length && mode === 'pinVisible') {
+        const pin = host.pinned.get(to) ?? new Set<unknown>();
+        for (const k of hiddenIds) pin.add(getCanonKey(host, k));
+        host.pinned.set(to, pin);
+        if (host.pinnedDuration > 0)
+          setTimeout(() => {
+            for (const k of hiddenIds) pin.delete(getCanonKey(host, k));
+            host.requestUpdate();
+          }, host.pinnedDuration);
+      } else if (hiddenIds.length && mode === 'clearFilter') {
+        clearSearch(host, to);
+        setSideView(host, to, { chips: {} });
+      }
+      emitTransferEvent(host, 'transferfeedback', 'onTransferFeedback', {
+        movedIds: keys,
+        hiddenIds,
+        list: to,
+      });
+    }
+    host.announce(
+      getTranslation(host, host.announceCounts || host.announcementVerbosity === 'verbose'
+          ? 'movedCounts'
+          : 'moved',
+        {
+          count: keys.length,
+          title: getSideTitle(host, to),
+          source: getEntriesFor(host, 'source').length - (to === 'source' ? 0 : 0),
+          target: (next[host.ids[0] ?? 'target'] ?? []).length,
+        },
+      ),
+    );
+    if (refocus) {
+      host.pendingFocus = refocus;
+      if (!refocus.button) host.focusInternal.set(refocus.side, refocus.canon);
+    }
+    host.requestUpdate();
+    if (host.history && !host.replaying) {
+      host.syncHistory();
+      host.hist.record(
+        host.snap(previous),
+        host.snap(next),
+        'transfer',
+        Date.now(),
+      );
+      emitTransferEvent(host, 'historychange', 'onHistoryChange', host.historyDetail());
+    }
+    emitTransferEvent(host, 'input',
+      'onInput',
+      detail as unknown as Record<string, unknown>,
+      [value, detail],
+    );
+    emitTransferEvent(host, 'change',
+      'onValueChange',
+      detail as unknown as Record<string, unknown>,
+      [value, detail],
+    );
+    const at =
+      to === 'source'
+        ? -1
+        : (next[to] ?? []).findIndex(
+            (k) => keys[0] !== undefined && getCanonKey(host, k) === getCanonKey(host, keys[0]),
+          );
+    emitTransferEvent(host, 'transfer', 'onTransfer', {
+      moved: keys,
+      from,
+      to,
+      index: at,
+      source: trigger,
+      targetKeys: [...(next[to === 'source' ? from : to] ?? [])],
+      excluded: [...skipped],
+      transactionId: host.tx > 0 ? host.txId : undefined,
+    });
+    emitTransferEvent(host, 'aftertransfer',
+      'onAfterTransfer',
+      detail as unknown as Record<string, unknown>,
+      [detail],
+    );
+    return { ...detail, cancelled: false };
+  }
+
+export function getSelectedMovable(host: WarTransferListHost, from: string): TransferKey[] {
+    const pool = host.moveHiddenSelected
+      ? getEntriesFor(host, from)
+      : getVisibleEntries(host, from);
+    const sel = new Set((getSideSelection(host)[from] ?? []).map((k) => getCanonKey(host, k)));
+    return getTreeKeys(host, from,
+      pool.filter((e) => sel.has(e.canon)).map((e) => e.key),
+    );
+  }
+
+export function getTreeKeys(host: WarTransferListHost, side: string, keys: TransferKey[]): TransferKey[] {
+    if (!host.treeMode) return keys;
+    const here = new Map(getEntriesFor(host, side).map((e) => [e.canon, e]));
+    const set = new Set(keys.map((k) => getCanonKey(host, k)));
+    if (host.treeTransferMode === 'parentsAndLeaves') return keys;
+    if (host.treeTransferMode === 'topMost')
+      return keys.filter((k) => {
+        for (
+          let p = host.tree.get(getCanonKey(host, k))?.parent;
+          p !== undefined;
+          p = host.tree.get(p)?.parent
+        )
+          if (set.has(p)) return false;
+        return true;
+      });
+    const out: TransferKey[] = [];
+    const seen = new Set<unknown>();
+    const add = (c: unknown): void => {
+      const kids = host.tree.get(c)?.children ?? [];
+      if (kids.length) kids.forEach(add);
+      else if (!seen.has(c) && here.has(c)) {
+        seen.add(c);
+        out.push(here.get(c)?.key);
+      }
+    };
+    for (const k of keys) add(getCanonKey(host, k));
+    return out;
+  }

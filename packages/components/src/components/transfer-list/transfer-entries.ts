@@ -1,3 +1,5 @@
+import { emitTransferEvent } from './transfer-events.js';
+import { getFlatItems } from './transfer-tree.js';
 import { transferNormalize, type TransferEntry, type TransferFieldNames } from './transfer-model.js';
 import { getCanonKey, getBuckets } from './transfer-value.js';
 import type { WarTransferListHost } from './transfer-host.js';
@@ -10,7 +12,7 @@ export function syncEntries(host: WarTransferListHost): void {
     if (host.itemDisabledField && !fn.disabled)
       fn.disabled = host.itemDisabledField;
     host.tree.clear();
-    const raw = host.treeMode ? host.flatten(host.items, fn) : host.items;
+    const raw = host.treeMode ? getFlatItems(host, host.items, fn) : host.items;
     const r = transferNormalize(raw, {
       fieldNames: fn,
       getItemKey: host.getItemKey,
@@ -32,7 +34,7 @@ export function syncEntries(host: WarTransferListHost): void {
     if (sig !== host.lastIssues) {
       host.lastIssues = sig;
       if (r.issues.length)
-        host.fire('dataerror', 'onDataError', { issues: r.issues });
+        emitTransferEvent(host, 'dataerror', 'onDataError', { issues: r.issues });
     }
   }
 

@@ -1,3 +1,5 @@
+import { emitTransferEvent } from './transfer-events.js';
+import { getNormalizeOptions, getSideTitle } from './transfer-locale.js';
 import { transferNormalize, transferPath, type TransferEntry } from './transfer-model.js';
 import { transferFormat } from './transfer-messages.js';
 import { transferMatchEntry, type TransferSearchOptions } from './transfer-search.js';
@@ -31,7 +33,7 @@ export function setFilterState(host: WarTransferListHost, state: TransferFilterS
       }
       syncAfterView(host);
     }
-    host.fire('filterstatechange', 'onFilterStateChange', { state }, [state]);
+    emitTransferEvent(host, 'filterstatechange', 'onFilterStateChange', { state }, [state]);
   }
 
 export function getSearchOptions(host: WarTransferListHost, side: string): TransferSearchOptions {
@@ -138,16 +140,16 @@ export function getWorkerSignature(host: WarTransferListHost, side: string): str
 export function applyQuery(host: WarTransferListHost, side: string, text: string): void {
     host.timers.delete(side);
     setSideView(host, side, { query: text });
-    host.fire('searchchange', 'onSearchChange', { list: side, query: text });
+    emitTransferEvent(host, 'searchchange', 'onSearchChange', { list: side, query: text });
     queueMicrotask(() => {
       const vars = {
         count: getVisibleEntries(host, side).length,
-        title: host.titleOf(side),
+        title: getSideTitle(host, side),
       };
       const prevQ = host.lastQuery.get(side) ?? '';
       if (text.trim() !== prevQ) {
         host.lastQuery.set(side, text.trim());
-        host.fire('search', '__none', {
+        emitTransferEvent(host, 'search', '__none', {
           list: side,
           query: text.trim(),
           previousQuery: prevQ,
@@ -168,7 +170,7 @@ export function applyQuery(host: WarTransferListHost, side: string, text: string
 
 export function handleSearchInput(host: WarTransferListHost, side: string, text: string): void {
     host.raw.set(side, text);
-    host.fire('searchinput', 'onSearchInput', { list: side, query: text });
+    emitTransferEvent(host, 'searchinput', 'onSearchInput', { list: side, query: text });
     const wait = getSearchOptions(host, side).debounce ?? host.searchDebounce;
     const old = host.timers.get(side);
     if (old) clearTimeout(old);
@@ -196,7 +198,7 @@ export function clearSearch(host: WarTransferListHost, side?: string): void {
       if (timer) clearTimeout(timer);
       host.raw.set(id, '');
       applyQuery(host, id, '');
-      host.fire('searchclear', 'onSearchClear', { list: id });
+      emitTransferEvent(host, 'searchclear', 'onSearchClear', { list: id });
     }
     void host.updateComplete.then(() => {
       if (side)
@@ -222,7 +224,7 @@ export function loadRemoteQuery(host: WarTransferListHost, side: string): void {
     }).then(
       (r) => {
         if (ctl.signal.aborted || host.aborts.get(side) !== ctl) return;
-        const known = transferNormalize(r.items, host.normalizeOptions());
+        const known = transferNormalize(r.items, getNormalizeOptions(host));
         const fresh = known.entries.map((e) => host.byCanon.get(e.canon) ?? e);
         for (const e of fresh)
           if (!host.byCanon.has(e.canon)) host.byCanon.set(e.canon, e);

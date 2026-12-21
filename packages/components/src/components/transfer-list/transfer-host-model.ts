@@ -1,4 +1,5 @@
 import { type TransferEntry } from './transfer-model.js';
+import { type TransferSelection } from './transfer-types.js';
 import { type Buckets } from './transfer-data-types.js';
 
 /** Private members of WarTransferList in this purpose group, used by the extracted functions. */
@@ -7,6 +8,10 @@ export interface TransferModelInternals {
   byCanon: Map<unknown, TransferEntry>;
   stale: boolean;
   uncontrolled: Buckets;
+  selection: TransferSelection;
+  anchor: Map<string, unknown>;
+  focusInternal: Map<string, unknown>;
+  pendingFocus: { side: string; canon: unknown; button?: string } | undefined;
   lastIssues: string;
   readonly ids: string[];
   readonly multi: boolean;

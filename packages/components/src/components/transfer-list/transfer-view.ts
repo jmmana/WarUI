@@ -1,3 +1,4 @@
+import { emitTransferEvent } from './transfer-events.js';
 import { transferIsRtlLocale } from './transfer-i18n.js';
 import { type TransferSortKey } from './transfer-search.js';
 import { type TransferViewState } from './transfer-types.js';
@@ -37,7 +38,7 @@ export function setSideView(host: WarTransferListHost, side: string, patch: Part
       host.pinned.delete(side);
       syncAfterView(host);
     }
-    host.fire('filterstatechange', 'onFilterStateChange', { state }, [state]);
+    emitTransferEvent(host, 'filterstatechange', 'onFilterStateChange', { state }, [state]);
     loadRemoteQuery(host, side);
   }
 
@@ -91,8 +92,8 @@ export function setSort(host: WarTransferListHost, side: string, field: string |
     setSideView(host, side, {
       sort: field === undefined ? undefined : { field, direction },
     });
-    host.fire('sortchange', 'onSortChange', { list: side, field, direction });
-    host.fire('sort', '__none', {
+    emitTransferEvent(host, 'sortchange', 'onSortChange', { list: side, field, direction });
+    emitTransferEvent(host, 'sort', '__none', {
       list: side,
       field,
       direction,
@@ -105,7 +106,7 @@ export function setSort(host: WarTransferListHost, side: string, field: string |
 export function setChipFilter(host: WarTransferListHost, side: string, field: string, values: readonly unknown[]): void {
     const chips = { ...getSideView(host, side).chips, [field]: [...values] };
     setSideView(host, side, { chips });
-    host.fire('chipfilterchange', 'onChipFilterChange', {
+    emitTransferEvent(host, 'chipfilterchange', 'onChipFilterChange', {
       list: side,
       field,
       values: [...values],

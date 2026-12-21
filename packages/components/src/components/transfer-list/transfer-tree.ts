@@ -1,3 +1,4 @@
+import { emitTransferEvent } from './transfer-events.js';
 import { transferPath, transferText, type TransferEntry, type TransferFieldNames, type TransferKey } from './transfer-model.js';
 import { isObject } from './transfer-constants.js';
 import { getCanonKey } from './transfer-value.js';
@@ -93,7 +94,7 @@ export function toggleExpanded(host: WarTransferListHost, key: TransferKey, open
     else next.delete(canon);
     if (!host.expandedKeys) host.expandedInternal = next;
     host.requestUpdate();
-    host.fire(will ? 'expand' : 'collapse', will ? 'onExpand' : 'onCollapse', {
+    emitTransferEvent(host, will ? 'expand' : 'collapse', will ? 'onExpand' : 'onCollapse', {
       key,
       expandedKeys: [...next],
     });
@@ -120,7 +121,7 @@ export function toggleGroup(host: WarTransferListHost, side: string, group: stri
     else set.delete(group);
     if (!host.groupsCollapsed) host.collapsedInternal.set(side, set);
     host.requestUpdate();
-    host.fire('grouptoggle', 'onGroupToggle', {
+    emitTransferEvent(host, 'grouptoggle', 'onGroupToggle', {
       list: side,
       group,
       collapsed: will,
