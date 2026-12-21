@@ -1,4 +1,5 @@
 import '../war-grid-system.js';
+import { loadClassFeature } from '../../../base/features.js';
 import type { WarGridSystem } from '../war-grid-system.js';
 
 /** Gives a cell a fixed box so neighbour search and drops work without layout. */
@@ -39,6 +40,7 @@ export async function makeGrid(
   });
   document.body.append(grid);
   await grid.updateComplete;
+  await loadClassFeature(grid.constructor as never, 'interaction');
   await new Promise((resolve) => setTimeout(resolve, 5));
   return grid;
 }

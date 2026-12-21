@@ -21,12 +21,7 @@ export interface GridSystemHostInternals {
   schedule: () => void;
   tip: HTMLElement | null;
   tipText: string;
-  readonly onKey: (event: KeyboardEvent) => void;
-  readonly onPointerDown: (event: PointerEvent) => void;
-  readonly onHover: (event: PointerEvent) => void;
-  readonly onFocusIn: (event: FocusEvent) => void;
-  readonly onFocusOut: () => void;
-  readonly onOver: (event: MouseEvent) => void;
+  readonly handleInteraction: (event: Event) => void;
   sizes: ResizeObserver | undefined;
   mutations: MutationObserver | undefined;
   frame: number;
