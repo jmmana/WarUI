@@ -11,9 +11,22 @@ export abstract class ResizableBoxBaseDrag extends ResizableBoxBaseSizing {
   /** Requests a re-render when the window changes. @exception default-path */
   private readonly onWindow = (): void => getResizableBoxHost(this).requestUpdate();
 
-  /** Starts a handle drag, loading the drag feature on first use. */
+  declare private pendingPointer?: number;
+
+  /** Starts a handle drag, loading the drag feature on first use and skipping it when the pointer lifted meanwhile. */
   private handleDragStart(event: PointerEvent, handle: WarResizableBoxHandle, target: HTMLElement): void {
-    handleFeatureCall<DragFeature>(this, 'drag', (feature) => feature.handleDragStart(this as never, event, handle, target));
+    const isDeferred = !featureModule<DragFeature>(this, 'drag');
+    if (isDeferred && !this.disabled) {
+      event.preventDefault();
+      this.pendingPointer = event.pointerId;
+    }
+    handleFeatureCall<DragFeature>(this, 'drag', (feature) => {
+      if (isDeferred) {
+        if (this.pendingPointer !== event.pointerId) return;
+        this.pendingPointer = undefined;
+      }
+      feature.handleDragStart(this as never, event, handle, target);
+    });
   }
 
   /** Passes a pointer move to the loaded drag feature. */
@@ -23,6 +36,7 @@ export abstract class ResizableBoxBaseDrag extends ResizableBoxBaseSizing {
 
   /** Passes a pointer release to the loaded drag feature. */
   private handleDragEnd(event: PointerEvent): void {
+    if (this.pendingPointer === event.pointerId) this.pendingPointer = undefined;
     featureModule<DragFeature>(this, 'drag')?.handleDragEnd(this as never, event);
   }
 
