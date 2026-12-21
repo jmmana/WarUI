@@ -8,31 +8,29 @@ import { getSideFilter } from './transfer-view.js';
 import { getExpandedKeys, toggleExpanded } from './transfer-tree.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
-/** Renders body. */
-export function renderBody(host: WarTransferListHost, side: string, e: TransferEntry, index: number, selected: boolean): WarTransferListTemplateResult {
+/** Renders the cells of one table row. */
+function renderCells(host: WarTransferListHost, side: string, e: TransferEntry, columns: NonNullable<WarTransferListHost['columns']>, get: (f: string | undefined) => unknown): WarTransferListTemplateResult {
     const item = e.item;
-    const get = (f: string | undefined): unknown =>
-      f && isObject(item) ? transferPath(item, f) : undefined;
-    const q = getSideFilter(host, side).trim();
-    if (host.viewMode === 'table' && host.columns?.length)
-      return html`${host.columns.map((c, ci) => {
-        const raw = c.field === 'label' ? e.label : get(c.field);
-        const text = c.format
-          ? c.format(raw, item)
-          : raw === undefined || raw === null
-            ? ''
-            : transferText(raw);
-        return html`<span
-          class="cell"
-          role="gridcell"
-          data-align=${c.align ?? nothing}
-          data-col=${ci}
-          aria-describedby=${`${host.localName}-${side}-col${ci}`}
-          >${c.cellTemplate ? c.cellTemplate({ value: raw, item }) : ci === 0 ? html`<span class="text" part="item-label">${renderLabel(host, side, e)}</span>` : text}</span
-        >`;
-      })}`;
-    const icon = get(host.iconField);
-    const avatar = get(host.avatarField);
+    return html`${columns.map((c, ci) => {
+      const raw = c.field === 'label' ? e.label : get(c.field);
+      const text = c.format
+        ? c.format(raw, item)
+        : raw === undefined || raw === null
+          ? ''
+          : transferText(raw);
+      return html`<span
+        class="cell"
+        role="gridcell"
+        data-align=${c.align ?? nothing}
+        data-col=${ci}
+        aria-describedby=${`${host.localName}-${side}-col${ci}`}
+        >${c.cellTemplate ? c.cellTemplate({ value: raw, item }) : ci === 0 ? html`<span class="text" part="item-label">${renderLabel(host, side, e)}</span>` : text}</span
+      >`;
+    })}`;
+  }
+
+/** Renders the avatar or the icon before the label of one item. */
+function renderLead(host: WarTransferListHost, e: TransferEntry, avatar: unknown, icon: unknown): WarTransferListTemplateResult | typeof nothing {
     const failed = host.failedImages.has(e.canon);
     const initials = e.label
       .split(/\s+/)
@@ -41,8 +39,7 @@ export function renderBody(host: WarTransferListHost, side: string, e: TransferE
       .map((w) => w.charAt(0).toUpperCase())
       .join('');
     const size = host.leadingVisualSize;
-    const lead =
-      typeof avatar === 'string' && avatar
+    return typeof avatar === 'string' && avatar
         ? html`<span
             class="avatar"
             part="avatar"
@@ -73,16 +70,16 @@ export function renderBody(host: WarTransferListHost, side: string, e: TransferE
               >${icon}</span
             >`
           : nothing;
-    const secondary = get(host.secondaryTextField);
-    const badgeValue = get(host.badgeField);
-    const variantRaw = get(host.badgeVariantField);
+  }
+
+/** Renders the badge of one item. */
+function renderBadge(host: WarTransferListHost, item: unknown, badgeValue: unknown, variantRaw: unknown): unknown {
     const variants = ['neutral', 'info', 'success', 'warning', 'danger'];
     const variant =
       typeof variantRaw === 'string' && variants.includes(variantRaw)
         ? variantRaw
         : 'neutral';
-    const badge =
-      badgeValue === undefined || badgeValue === null
+    return badgeValue === undefined || badgeValue === null
         ? nothing
         : host.badgeTemplate
           ? host.badgeTemplate({ value: badgeValue, variant, item })
@@ -93,7 +90,12 @@ export function renderBody(host: WarTransferListHost, side: string, e: TransferE
               data-style=${host.badgeStyle}
               >${host.badgeStyle === 'dot' ? html`<span class="visually-hidden">${transferText(badgeValue)}</span>` : transferText(badgeValue)}</span
             >`;
-    const body = host.itemTemplate
+  }
+
+/** Renders the text block of one item, or what the item template returns. */
+function renderMain(host: WarTransferListHost, side: string, e: TransferEntry, index: number, selected: boolean, q: string, secondary: unknown): unknown {
+    const item = e.item;
+    return host.itemTemplate
       ? host.itemTemplate({
           item,
           checked: selected,
@@ -124,6 +126,24 @@ export function renderBody(host: WarTransferListHost, side: string, e: TransferE
               : nothing
           }${e.description ? html`<span class="description"> ${e.description}</span>` : nothing}</span
         >`;
+  }
+
+/** Renders body. */
+export function renderBody(host: WarTransferListHost, side: string, e: TransferEntry, index: number, selected: boolean): WarTransferListTemplateResult {
+    const item = e.item;
+    const get = (f: string | undefined): unknown =>
+      f && isObject(item) ? transferPath(item, f) : undefined;
+    const q = getSideFilter(host, side).trim();
+    if (host.viewMode === 'table' && host.columns?.length)
+      return renderCells(host, side, e, host.columns, get);
+    const icon = get(host.iconField);
+    const avatar = get(host.avatarField);
+    const lead = renderLead(host, e, avatar, icon);
+    const secondary = get(host.secondaryTextField);
+    const badgeValue = get(host.badgeField);
+    const variantRaw = get(host.badgeVariantField);
+    const badge = renderBadge(host, item, badgeValue, variantRaw);
+    const body = renderMain(host, side, e, index, selected, q, secondary);
     const meta = host.treeMode ? host.tree.get(e.canon) : undefined;
     const open = getExpandedKeys(host).has(e.canon);
     return html`${
