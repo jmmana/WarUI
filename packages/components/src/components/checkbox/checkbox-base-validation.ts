@@ -92,6 +92,7 @@ export abstract class CheckboxBaseValidation extends CheckboxBaseState {
     });
   }
 
+  /** Current error message. @exception default-path */
   private currentErrorMessage(): string {
     const host = getCheckboxHost(this);
     if (host.serverError) return host.serverError;
@@ -103,6 +104,7 @@ export abstract class CheckboxBaseValidation extends CheckboxBaseState {
       : '';
   }
 
+  /** Compute validity. @exception default-path */
   private computeValidity(): {
     valid: boolean;
     valueMissing: boolean;
@@ -120,6 +122,7 @@ export abstract class CheckboxBaseValidation extends CheckboxBaseState {
     return { valid: !valueMissing && !customError, valueMissing, customError };
   }
 
+  /** Sync validity. @exception default-path */
   private syncValidity(): void {
     const host = getCheckboxHost(this);
     const validity = this.computeValidity();
@@ -144,6 +147,7 @@ export abstract class CheckboxBaseValidation extends CheckboxBaseState {
     host.invalid = !this.computeValidity().valid;
   }
 
+  /** Displayed error message. @exception default-path */
   private displayedErrorMessage(): string {
     const host = getCheckboxHost(this);
     if (host.error || host.errorMessage || host.serverError)

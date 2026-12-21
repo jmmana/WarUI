@@ -43,6 +43,7 @@ export abstract class CheckboxBaseInteraction extends CheckboxBaseGroup {
     ]?.focus();
   }
 
+  /** Effective direction. @exception default-path */
   private effectiveDirection(): 'ltr' | 'rtl' {
     const host = getCheckboxHost(this);
     const explicit = this.getAttribute('dir');

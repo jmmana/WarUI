@@ -86,6 +86,7 @@ export abstract class CheckboxBaseGroup extends CheckboxBaseValidation {
     this.feature<typeof Group>('group')?.rollback(this as unknown as WarCheckbox);
   }
 
+  /** Get group members. @exception default-path */
   private getGroupMembers(): WarCheckbox[] {
     const host = getCheckboxHost(this);
     if (!host.name) return [this as unknown as WarCheckbox];
@@ -116,6 +117,7 @@ export abstract class CheckboxBaseGroup extends CheckboxBaseValidation {
     } satisfies WarCheckboxGroupChangeDetail);
   }
 
+  /** Is disabled. @exception default-path */
   private isDisabled(): boolean {
     const host = getCheckboxHost(this);
     const groupIsDisabled = this.getGroupMembers().some(
@@ -130,6 +132,7 @@ export abstract class CheckboxBaseGroup extends CheckboxBaseValidation {
     );
   }
 
+  /** Current form value. @exception default-path */
   private currentFormValue(): string | null {
     const host = getCheckboxHost(this);
     return !this.isDisabled() && host.checked ? host.value : null;

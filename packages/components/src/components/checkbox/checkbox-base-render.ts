@@ -4,6 +4,7 @@ import { CheckboxBaseInteraction } from './checkbox-base-interaction.js';
 
 /** Template of the checkbox. */
 export abstract class CheckboxBaseRender extends CheckboxBaseInteraction {
+  /** Runs the render step. @exception default-path */
   protected override render() {
     const host = getCheckboxHost(this);
     return html`<div
@@ -17,7 +18,7 @@ export abstract class CheckboxBaseRender extends CheckboxBaseInteraction {
     </div>`;
   }
 
-  /** The checkbox button with its indicator. */
+  /** The checkbox button with its indicator. @exception default-path */
   private renderControl() {
     const host = getCheckboxHost(this);
     const state = host.indeterminate ? 'mixed' : String(host.checked);
@@ -66,7 +67,7 @@ export abstract class CheckboxBaseRender extends CheckboxBaseInteraction {
     `;
   }
 
-  /** Loading, indeterminate, checked or empty indicator content. */
+  /** Loading, indeterminate, checked or empty indicator content. @exception default-path */
   private renderIndicator() {
     const host = getCheckboxHost(this);
     const indicatorContent = host.loading
@@ -81,7 +82,7 @@ export abstract class CheckboxBaseRender extends CheckboxBaseInteraction {
     return indicatorContent;
   }
 
-  /** Announcements, label, description, helper and error text. */
+  /** Announcements, label, description, helper and error text. @exception default-path */
   private renderContent() {
     const host = getCheckboxHost(this);
     const errorText = host.displayedErrorMessage();

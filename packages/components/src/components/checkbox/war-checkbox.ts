@@ -72,6 +72,7 @@ export class WarCheckbox extends CheckboxBaseLabelProperties {
     this.touched = false;
   }
 
+  /** Returns the checked. @exception default-path */
   get checked(): boolean {
     const host = getCheckboxHost(this);
     return host.currentChecked;
@@ -85,6 +86,7 @@ export class WarCheckbox extends CheckboxBaseLabelProperties {
     this.requestUpdate('checked', old);
   }
 
+  /** Returns the indeterminate. @exception default-path */
   get indeterminate(): boolean {
     const host = getCheckboxHost(this);
     return host.currentIndeterminate;
@@ -98,6 +100,7 @@ export class WarCheckbox extends CheckboxBaseLabelProperties {
     this.requestUpdate('indeterminate', old);
   }
 
+  /** Runs the connected callback step. @exception default-path */
   override connectedCallback(): void {
     const host = getCheckboxHost(this);
     super.connectedCallback();
@@ -116,6 +119,7 @@ export class WarCheckbox extends CheckboxBaseLabelProperties {
     super.disconnectedCallback();
   }
 
+  /** Runs the updated step. @exception default-path */
   protected override updated(): void {
     const host = getCheckboxHost(this);
     host.internals?.setFormValue?.(host.currentFormValue());
