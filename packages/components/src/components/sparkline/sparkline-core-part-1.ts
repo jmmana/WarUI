@@ -105,7 +105,7 @@ export function fillMissing(
 
 
 /** Appends the lowest and highest point of each bucket (in index order) for the minmax method. */
-function pushMinMaxBuckets(
+function applyMinMaxBuckets(
   out: WarSparklinePoint[],
   points: readonly WarSparklinePoint[],
   max: number,
@@ -130,7 +130,7 @@ function pushMinMaxBuckets(
 }
 
 /** Averages the y values of one bucket into a single point. */
-function averageBucket(
+function computeAverageBucket(
   points: readonly WarSparklinePoint[],
   from: number,
   to: number,
@@ -148,7 +148,7 @@ function averageBucket(
 }
 
 /** Picks the point of a bucket that forms the largest triangle with the previous pick and the next bucket average. */
-function pickLargestTriangle(
+function computeLargestTriangle(
   points: readonly WarSparklinePoint[],
   from: number,
   to: number,
@@ -181,7 +181,7 @@ function pickLargestTriangle(
 }
 
 /** Reduces a long series while keeping its shape; the kept points are original points. */
-export function downsample(
+export function getDownsampled(
   points: readonly WarSparklinePoint[],
   max: number,
   method: WarSparklineDownsampleMethod = 'lttb',
@@ -189,7 +189,7 @@ export function downsample(
   const n = points.length;
   if (max < 3 || n <= max) return [...points];
   const out: WarSparklinePoint[] = [points[0]!];
-  if (method === 'minmax') pushMinMaxBuckets(out, points, max);
+  if (method === 'minmax') applyMinMaxBuckets(out, points, max);
   else {
     const size = (n - 2) / (max - 2);
     let previous = points[0]!;
@@ -197,10 +197,10 @@ export function downsample(
       const from = 1 + Math.floor(b * size);
       const to = Math.max(from + 1, 1 + Math.floor((b + 1) * size));
       if (method === 'average') {
-        out.push(averageBucket(points, from, to));
+        out.push(computeAverageBucket(points, from, to));
         continue;
       }
-      previous = pickLargestTriangle(points, from, to, Math.min(n, 1 + Math.floor((b + 2) * size)), previous);
+      previous = computeLargestTriangle(points, from, to, Math.min(n, 1 + Math.floor((b + 2) * size)), previous);
       out.push(previous);
     }
   }
@@ -210,8 +210,8 @@ export function downsample(
 
 /** Builds the worker script defining downsample and its helpers under their own (possibly minified) names. */
 export function createDownsampleSource(): string {
-  const functions = [pushMinMaxBuckets, averageBucket, pickLargestTriangle, downsample];
-  return `${functions.map(String).join(';')};const run=${downsample.name};`;
+  const functions = [applyMinMaxBuckets, computeAverageBucket, computeLargestTriangle, getDownsampled];
+  return `${functions.map(String).join(';')};const run=${getDownsampled.name};`;
 }
 
 /** Minimum and maximum without spreading (safe for very long series). */
@@ -225,3 +225,5 @@ export function extent(values: Iterable<number | null>): [number, number] {
   }
   return low > high ? [0, 1] : [low, high];
 }
+
+export { getDownsampled as downsample };

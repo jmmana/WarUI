@@ -114,7 +114,7 @@ export function clearWarIconCache(setName?: string): void {
 }
 
 /** Resolves an icon from the default, font, sprite or async set. */
-function lookup(setName: string, name: string): Looked | Promise<Looked> {
+function getIconLookup(setName: string, name: string): Looked | Promise<Looked> {
   if (setName === DEFAULT_ICON_SET) {
     const markup = defaults.get(name);
     return markup === undefined ? undefined : { kind: 'svg', markup };
@@ -137,11 +137,11 @@ function lookup(setName: string, name: string): Looked | Promise<Looked> {
       ? undefined
       : { kind: 'sprite', href: set.href, id: name };
   }
-  return lookupAsync(setName, name, set);
+  return getAsyncIconLookup(setName, name, set);
 }
 
 /** Resolves an icon from an async SVG set, using the cache, the pending map and a timeout. */
-function lookupAsync(
+function getAsyncIconLookup(
   setName: string,
   name: string,
   set: WarSvgIconSet,
@@ -221,7 +221,7 @@ export function resolveWarIcon(
   };
   const plain = (pairMissing: boolean) =>
     then(
-      safe(() => lookup(setName, name)),
+      safe(() => getIconLookup(setName, name)),
       (found): WarIconLookup =>
         found === FAILED
           ? { icon: undefined, pairMissing, failed: true }
@@ -229,7 +229,7 @@ export function resolveWarIcon(
     );
   if (!filled) return plain(false);
   return then(
-    safe(() => lookup(setName, `${name}-filled`)),
+    safe(() => getIconLookup(setName, `${name}-filled`)),
     (pair) =>
       pair && pair !== FAILED
         ? { icon: pair, pairMissing: false }

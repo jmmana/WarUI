@@ -70,7 +70,7 @@ function createItemReport(
 }
 
 /** Classifies the divider items without ever throwing. Nulls, NaN, negative numbers and entries without a text label are invalid. */
-export function classifyItems(
+export function getItemReport(
   items: unknown,
   {
     loading = false,
@@ -91,3 +91,5 @@ export function classifyItems(
     return createItemReport('partial', good, bad, 'Review the entries marked invalid.');
   return createItemReport('ready', good, 0, 'Nothing to do.');
 }
+
+export { getItemReport as classifyItems };

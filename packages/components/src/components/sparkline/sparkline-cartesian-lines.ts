@@ -4,7 +4,7 @@ import type { CartesianContext } from './sparkline-cartesian-scale.js';
 import type { RunPoint } from './sparkline-cartesian-bars.js';
 
 /** Splits a segment where it crosses the baseline so each side keeps its colour. */
-function splitAtBaseline(ctx: CartesianContext, a: RunPoint, b: RunPoint): (readonly [RunPoint, RunPoint])[] {
+function getBaselineSplit(ctx: CartesianContext, a: RunPoint, b: RunPoint): (readonly [RunPoint, RunPoint])[] {
   const { origin, zero } = ctx;
   if (a.v >= origin === b.v >= origin) return [[a, b] as const];
   const t = (origin - a.v) / (b.v - a.v);
@@ -13,7 +13,7 @@ function splitAtBaseline(ctx: CartesianContext, a: RunPoint, b: RunPoint): (read
 }
 
 /** Draws a line run, coloured by side of the baseline when positive/negative colours are set. */
-function drawSignedLine(
+function renderSignedLine(
   ctx: CartesianContext,
   shapes: Shape[],
   run: RunPoint[],
@@ -21,7 +21,7 @@ function drawSignedLine(
   color: string,
 ): void {
   for (let k = 1; k < run.length; k++) {
-    for (const [p, q] of splitAtBaseline(ctx, run[k - 1]!, run[k]!))
+    for (const [p, q] of getBaselineSplit(ctx, run[k - 1]!, run[k]!))
       shapes.push({
         ...line,
         d: `M${p.x} ${p.y}L${q.x} ${q.y}`,
@@ -31,7 +31,7 @@ function drawSignedLine(
 }
 
 /** Draws the area fill and the line of one run. */
-export function drawLineRun(
+export function renderLineRun(
   ctx: CartesianContext,
   shapes: Shape[],
   series: Series,
@@ -63,5 +63,5 @@ export function drawLineRun(
       : {}),
   };
   if (!(host.positiveColor || host.negativeColor)) shapes.push(line);
-  else drawSignedLine(ctx, shapes, run, line, color);
+  else renderSignedLine(ctx, shapes, run, line, color);
 }

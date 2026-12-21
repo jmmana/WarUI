@@ -79,7 +79,7 @@ export function noun(host: PaginationHost, count: number | undefined): string {
 }
 
 /** Isolates a text so numbers keep their order inside right-to-left text. */
-function isolate(text: string): string {
+function formatIsolated(text: string): string {
   return `\u2068${text}\u2069`;
 }
 
@@ -93,7 +93,7 @@ function formatRangeText(
   const message = (key: string, extra?: Record<string, string | number>) =>
     host.text(key, extra);
   const total = info.totalItems;
-  const range = isolate(
+  const range = formatIsolated(
     info.start === info.end
       ? values.start!
       : `${values.start}${host.rangeSeparator}${values.end}`,
@@ -118,12 +118,12 @@ function formatRangeText(
       : host.totalMode === 'lower-bound'
         ? 'paginationRangeLowerBound'
         : 'paginationRange',
-    { range, total: isolate(values.total!) },
+    { range, total: formatIsolated(values.total!) },
   );
 }
 
 /** Computes infoText for WarPagination. */
-export function infoText(host: PaginationHost): string {
+export function formatInfoText(host: PaginationHost): string {
   const info = host.getRangeInfo();
   const message = (key: string, extra?: Record<string, string | number>) =>
     host.text(key, extra);
@@ -181,3 +181,5 @@ export function announce(host: PaginationHost): void {
     host.announceTimer = setTimeout(say, host.announceDebounce);
   else queueMicrotask(say);
 }
+
+export { formatInfoText as infoText };

@@ -39,7 +39,7 @@ export function applyActiveIndex(host: CarouselHost): void {
 }
 
 /** Decides whether the active index must be applied after this update. */
-export function shouldApplyIndex(host: CarouselHost, changed: PropertyValues): boolean {
+export function canApplyIndex(host: CarouselHost, changed: PropertyValues): boolean {
   return (
     (host.pendingApply || changed.has('activeIndex') || host.applied === -1) &&
     Boolean(host.slideTotal)
@@ -47,7 +47,7 @@ export function shouldApplyIndex(host: CarouselHost, changed: PropertyValues): b
 }
 
 /** Runs the one-time accessibility audit in debug mode, reporting each issue. */
-export function runDebugAudit(host: CarouselHost): void {
+export function handleDebugAudit(host: CarouselHost): void {
   if (!host.debug || host.debugged || !host.slideTotal) return;
   host.debugged = true;
   for (const issue of host.audit()) {

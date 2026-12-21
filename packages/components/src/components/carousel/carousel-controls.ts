@@ -46,7 +46,7 @@ export function playButton(host: CarouselHost): TemplateResult | typeof nothing 
 }
 
 /** Executes pagesView for WarCarousel. */
-export function pagesView(host: CarouselHost): TemplateResult | typeof nothing {
+export function renderPagesView(host: CarouselHost): TemplateResult | typeof nothing {
   const kind = host.pagination;
   if (kind === 'none' || host.slideTotal < 2) return nothing;
   const snaps = host.getSnaps();
@@ -118,3 +118,5 @@ export function indicator(host: CarouselHost): TemplateResult | typeof nothing {
     ${keyed(key, html`<i></i>`)}
   </div>`;
 }
+
+export { renderPagesView as pagesView };

@@ -40,7 +40,7 @@ export interface ImageLine {
 }
 
 /** Draws one code line (optional number plus coloured token runs) at the given y. */
-function drawImageLine(
+function renderImageLine(
   ctx: Ctx2D,
   line: ImageLine,
   theme: ImageTheme,
@@ -73,7 +73,7 @@ function drawImageLine(
 }
 
 /** Draws lines of code; returns the size of the drawing in CSS pixels. Pure with respect to the DOM. */
-export function drawCodeImage(
+export function renderCodeImage(
   ctx: Ctx2D,
   lines: readonly ImageLine[],
   theme: ImageTheme,
@@ -101,7 +101,7 @@ export function drawCodeImage(
   }
   ctx.textBaseline = 'top';
   ctx.font = `${fontSize}px ${options.fontFamily ?? 'monospace'}`;
-  shown.forEach((line, i) => drawImageLine(ctx, line, theme, pad + i * lh, pad + gutter, cw, options.lineNumbers ? String(first + i) : '', pad));
+  shown.forEach((line, i) => renderImageLine(ctx, line, theme, pad + i * lh, pad + gutter, cw, options.lineNumbers ? String(first + i) : '', pad));
   return { width, height };
 }
 
@@ -129,7 +129,8 @@ export function readImageTheme(host: HTMLElement): ImageTheme {
 
 export type ImageResult = 'copied' | 'downloaded' | 'unavailable';
 
-export async function exportCodeImage(
+/** Copies the code image to the clipboard or downloads it as a PNG. */
+export async function handleCodeImageExport(
   host: HTMLElement,
   lines: readonly ImageLine[],
   options: ImageOptions & { download?: boolean; fileName?: string } = {},
@@ -138,7 +139,7 @@ export async function exportCodeImage(
   const canvas = doc.createElement('canvas');
   const ctx = canvas.getContext('2d') as unknown as Ctx2D | null;
   if (!ctx) return 'unavailable';
-  drawCodeImage(ctx, lines, readImageTheme(host), options, (w, h, s) => {
+  renderCodeImage(ctx, lines, readImageTheme(host), options, (w, h, s) => {
     canvas.width = Math.ceil(w * s);
     canvas.height = Math.ceil(h * s);
   });
@@ -164,3 +165,7 @@ export async function exportCodeImage(
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   return 'downloaded';
 }
+
+export { renderCodeImage as drawCodeImage };
+
+export { handleCodeImageExport as exportCodeImage };

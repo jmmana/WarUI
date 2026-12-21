@@ -2,8 +2,8 @@ import { rectPath, shapePath, stats, type WarSparklinePoint } from './sparkline-
 import type { WarSparklineVerticalMarker, Shape, Series, Scene } from './sparkline-types.js';
 import { PALETTE } from './sparkline-constants.js';
 import type { SparklineHost } from './sparkline-host.js';
-import { drawBarRun, drawPointRun, type RunPoint } from './sparkline-cartesian-bars.js';
-import { drawLineRun } from './sparkline-cartesian-lines.js';
+import { renderBarRun, renderPointRun, type RunPoint } from './sparkline-cartesian-bars.js';
+import { renderLineRun } from './sparkline-cartesian-lines.js';
 import {
   createCartesianContext,
   isBarType,
@@ -11,7 +11,7 @@ import {
 } from './sparkline-cartesian-scale.js';
 
 /** Draws the horizontal bands behind the series. */
-function drawBands(ctx: CartesianContext, shapes: Shape[]): void {
+function renderBands(ctx: CartesianContext, shapes: Shape[]): void {
   (ctx.host.bands ?? []).forEach((band, i) => {
     const a = ctx.sy(band.from);
     const b = ctx.sy(band.to);
@@ -24,7 +24,7 @@ function drawBands(ctx: CartesianContext, shapes: Shape[]): void {
 }
 
 /** Maps a series to runs of plotted points, breaking a run at each gap and recording positions. */
-function buildRuns(
+function createRuns(
   ctx: CartesianContext,
   series: Series,
   values: (number | null)[],
@@ -56,7 +56,7 @@ function buildRuns(
 }
 
 /** Draws one series: its runs as bars, dots or lines, plus line markers. */
-function drawSeries(
+function renderSeries(
   ctx: CartesianContext,
   shapes: Shape[],
   series: Series,
@@ -64,12 +64,12 @@ function drawSeries(
   color: string,
   map: Map<number, { x: number; y: number }>,
 ): void {
-  const runs = buildRuns(ctx, series, ctx.scaled[order]!, map);
+  const runs = createRuns(ctx, series, ctx.scaled[order]!, map);
   for (const run of runs) {
     if (!run.length) continue;
-    if (isBarType(series.type)) drawBarRun(ctx, shapes, series, run, order, color);
-    else if (series.type === 'points') drawPointRun(ctx, shapes, series, run, color);
-    else drawLineRun(ctx, shapes, series, run, color);
+    if (isBarType(series.type)) renderBarRun(ctx, shapes, series, run, order, color);
+    else if (series.type === 'points') renderPointRun(ctx, shapes, series, run, color);
+    else renderLineRun(ctx, shapes, series, run, color);
   }
   if (series.shape && series.type === 'line')
     for (const [i, { x, y }] of map)
@@ -82,7 +82,7 @@ function drawSeries(
 }
 
 /** Draws the baseline, threshold lines and vertical markers. */
-function drawReferenceLines(ctx: CartesianContext, shapes: Shape[], main: Series): void {
+function renderReferenceLines(ctx: CartesianContext, shapes: Shape[], main: Series): void {
   const { host, width, height, zero } = ctx;
   if (ctx.base !== undefined)
     shapes.push({
@@ -121,17 +121,19 @@ function drawReferenceLines(ctx: CartesianContext, shapes: Shape[], main: Series
 }
 
 /** Executes drawCartesian for WarSparkline. */
-export function drawCartesian(host: SparklineHost, shapes: Shape[], positions: Scene['positions'], width: number, height: number,): void {
+export function renderCartesian(host: SparklineHost, shapes: Shape[], positions: Scene['positions'], width: number, height: number,): void {
   const ctx = createCartesianContext(host, width, height);
-  drawBands(ctx, shapes);
+  renderBands(ctx, shapes);
   const main = host.model[0]!;
   const info = stats(main.all, host.trendFrom);
   const trend = host.trendColors && info ? host.trendColor(info.delta) : '';
   host.model.forEach((series, order) => {
     const map = new Map<number, { x: number; y: number }>();
     positions.push(map);
-    drawSeries(ctx, shapes, series, order, order === 0 && trend ? trend : series.color, map);
+    renderSeries(ctx, shapes, series, order, order === 0 && trend ? trend : series.color, map);
   });
-  drawReferenceLines(ctx, shapes, main);
+  renderReferenceLines(ctx, shapes, main);
   host.drawMarkers(shapes, positions[0]!, main, ctx.scaled[0]!);
 }
+
+export { renderCartesian as drawCartesian };

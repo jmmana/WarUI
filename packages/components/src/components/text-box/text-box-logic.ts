@@ -60,7 +60,7 @@ export interface MaskResult {
 }
 
 /** Finds the slot a character lands in: gathers the literals before it and skips optional segments it does not fit. */
-function findTargetSlot(
+function getTargetSlot(
   layout: MaskSlot[],
   from: number,
   char: string,
@@ -101,7 +101,7 @@ export function applyMask(
   // Literal characters of the current gap already present in the text.
   let seen = 0;
   for (const char of text) {
-    const { target, literals, slot } = findTargetSlot(layout, next, char);
+    const { target, literals, slot } = getTargetSlot(layout, next, char);
     if (!slot?.token) {
       rejected++;
       continue;

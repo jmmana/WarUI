@@ -47,7 +47,7 @@ export function measure(host: CarouselHost): void {
 }
 
 /** Gives a slide its group role and "n of m" label unless the author set one. */
-function labelSlide(host: CarouselHost, slide: HTMLElement, index: number, total: number): void {
+function applySlideLabel(host: CarouselHost, slide: HTMLElement, index: number, total: number): void {
   slide.setAttribute('role', slide.getAttribute('role') ?? 'group');
   slide.setAttribute('aria-roledescription', host.text('carouselSlide'));
   // A label written by the author is kept.
@@ -68,7 +68,7 @@ function labelSlide(host: CarouselHost, slide: HTMLElement, index: number, total
 }
 
 /** Sets the parallax factor of nested nodes and the low-quality placeholder of a slide image. */
-function decorateSlideMedia(slide: HTMLElement): void {
+function applySlideMedia(slide: HTMLElement): void {
   for (const node of slide.querySelectorAll<HTMLElement>(
     '[data-war-parallax]',
   )) {
@@ -86,14 +86,14 @@ function decorateSlideMedia(slide: HTMLElement): void {
 }
 
 /** Executes decorate for WarCarousel. */
-export function decorate(host: CarouselHost): void {
+export function applySlideDecoration(host: CarouselHost): void {
   const slides = host.slides;
   const total = host.slideTotal;
   const keep = host.virtualize ? host.virtualFrom : 0;
   slides.forEach((slide, i) => {
     const index = i + keep;
     slide.setAttribute('data-war-slide', String(index));
-    if (!host.items.length) labelSlide(host, slide, index, total);
+    if (!host.items.length) applySlideLabel(host, slide, index, total);
     slide.toggleAttribute('data-war-active', index === host.activeIndex);
     slide.toggleAttribute('data-war-before', index < host.activeIndex);
     slide.toggleAttribute('data-war-zoomable', host.zoomable);
@@ -102,6 +102,8 @@ export function decorate(host: CarouselHost): void {
       const nearer = Math.abs(index - host.activeIndex);
       slide.style.setProperty('--war-d', String(nearer));
     }
-    decorateSlideMedia(slide);
+    applySlideMedia(slide);
   });
 }
+
+export { applySlideDecoration as decorate };

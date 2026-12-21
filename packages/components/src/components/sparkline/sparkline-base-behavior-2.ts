@@ -1,8 +1,8 @@
 import { shared } from './sparkline-shared.js';
 import { type Shape, type Scene, type WarSparklineThreshold, type Series, type WarSparklinePointDetail, type WarSparklineActiveDetail, type WarSparklineTheme, type WarSparklineThemeFile, type WarSparklineMetrics, type WarSparklineErrorDetail } from './sparkline-types.js';
-import { drawPie, drawBullet, thresholdList, trendDirection, trendColor, drawMarkers } from './sparkline-shapes.js';
+import { drawPie, drawBullet, thresholdList, trendDirection, trendColor, renderMarkers } from './sparkline-shapes.js';
 import { getSparklineHost } from './sparkline-host.js';
-import { drawCartesian } from './sparkline-cartesian.js';
+import { renderCartesian } from './sparkline-cartesian.js';
 import { problem, detail, pointText, triggers, placeTip, fitTip, say, getPointAt } from './sparkline-tooltip.js';
 import { groups } from './sparkline-constants.js';
 import { nearest, engage, leave, onMove, onDown, onUp, onClick, onKey, showTable, play, stop } from './sparkline-interaction.js';
@@ -23,7 +23,7 @@ export class SparklineBaseBehavior2 extends SparklineBaseBehavior1 {
 
   protected drawBullet(shapes: Shape[], positions: Scene['positions']): void { drawBullet(getSparklineHost(this), shapes, positions); }
 
-  protected drawCartesian(shapes: Shape[], positions: Scene['positions'], width: number, height: number,): void { drawCartesian(getSparklineHost(this), shapes, positions, width, height); }
+  protected drawCartesian(shapes: Shape[], positions: Scene['positions'], width: number, height: number,): void { renderCartesian(getSparklineHost(this), shapes, positions, width, height); }
 
   protected thresholdList(): WarSparklineThreshold[] { return thresholdList(getSparklineHost(this)); }
 
@@ -31,7 +31,7 @@ export class SparklineBaseBehavior2 extends SparklineBaseBehavior1 {
 
   protected trendColor(delta: number): string { return trendColor(getSparklineHost(this), delta); }
 
-  protected drawMarkers(shapes: Shape[], map: Map<number, { x: number; y: number }>, main: Series, values: (number | null)[],): void { drawMarkers(getSparklineHost(this), shapes, map, main, values); }
+  protected drawMarkers(shapes: Shape[], map: Map<number, { x: number; y: number }>, main: Series, values: (number | null)[],): void { renderMarkers(getSparklineHost(this), shapes, map, main, values); }
 
   protected problem(): '' | 'empty' | 'short' | 'invalid' { return problem(getSparklineHost(this)); }
 

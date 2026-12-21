@@ -141,7 +141,7 @@ type MarkerMap = Map<number, { x: number; y: number }>;
 type MarkerRule = NonNullable<SparklineHost['rules']>[number];
 
 /** Pushes one marker shape for point `i` when that point was drawn. */
-function addMarker(
+function renderMarker(
   host: SparklineHost,
   shapes: Shape[],
   map: MarkerMap,
@@ -162,7 +162,7 @@ function addMarker(
 }
 
 /** Draws the first, last, minimum and maximum spot markers. */
-function drawSpotMarkers(
+function renderSpotMarkers(
   host: SparklineHost,
   shapes: Shape[],
   map: MarkerMap,
@@ -175,7 +175,7 @@ function drawSpotMarkers(
     return host.allTies ? found : found.slice(0, 1);
   };
   const add = (i: number, kind: string, color: string, shape?: WarSparklineShape) =>
-    addMarker(host, shapes, map, i, kind, color, shape);
+    renderMarker(host, shapes, map, i, kind, color, shape);
   const spot = host.spotColors ?? {};
   const spots = host.highlightSpots;
   if (host.showStart || spots)
@@ -196,7 +196,7 @@ function drawSpotMarkers(
 }
 
 /** Draws the user markers that match an index, a value or a predicate. */
-function drawCustomMarkers(
+function renderCustomMarkers(
   host: SparklineHost,
   shapes: Shape[],
   map: MarkerMap,
@@ -210,7 +210,7 @@ function drawCustomMarkers(
         (marker.value !== undefined && values[i] === marker.value) ||
         marker.when?.(main.points[i]!);
       if (match)
-        addMarker(
+        renderMarker(
           host,
           shapes,
           map,
@@ -266,15 +266,17 @@ function applyMarkerRules(
       const color = rule.color ?? 'var(--war-color-warning)';
       const own = shapes.find((s) => s.part === 'bar' && s.index === i);
       if (own) own.fill = color;
-      else addMarker(host, shapes, map, i, 'rule', color, rule.shape, rule.size);
+      else renderMarker(host, shapes, map, i, 'rule', color, rule.shape, rule.size);
       if (rule.stop) stopped.add(i);
     }
 }
 
 /** Executes drawMarkers for WarSparkline. */
-export function drawMarkers(host: SparklineHost, shapes: Shape[], map: MarkerMap, main: Series, values: (number | null)[],): void {
+export function renderMarkers(host: SparklineHost, shapes: Shape[], map: MarkerMap, main: Series, values: (number | null)[],): void {
   if (!map.size) return;
-  drawSpotMarkers(host, shapes, map, values);
-  drawCustomMarkers(host, shapes, map, main, values);
+  renderSpotMarkers(host, shapes, map, values);
+  renderCustomMarkers(host, shapes, map, main, values);
   applyMarkerRules(host, shapes, map, values);
 }
+
+export { renderMarkers as drawMarkers };

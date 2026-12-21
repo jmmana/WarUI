@@ -70,7 +70,7 @@ export const accuracyNotes: Record<WarDividerLimitMethod, string> = {
 
 
 /** Takes a window of `max` consecutive entries starting at `start` (clamped into range). */
-function windowItems<T>(list: readonly T[], max: number, start: number): T[] {
+function getWindowItems<T>(list: readonly T[], max: number, start: number): T[] {
   const from = Math.min(
     Math.max(Math.floor(Number.isFinite(start) ? start : 0), 0),
     list.length - max,
@@ -79,7 +79,7 @@ function windowItems<T>(list: readonly T[], max: number, start: number): T[] {
 }
 
 /** Picks `max` entries spread evenly across the list. */
-function sampleItems<T>(list: readonly T[], max: number): T[] {
+function getSampleItems<T>(list: readonly T[], max: number): T[] {
   const items: T[] = [];
   for (let at = 0; at < max; at += 1) {
     const index = max === 1 ? 0 : Math.round((at * (list.length - 1)) / (max - 1));
@@ -89,7 +89,7 @@ function sampleItems<T>(list: readonly T[], max: number): T[] {
 }
 
 /** Groups the list into at most `max` ranges, each described by an aggregate entry. */
-function aggregateItems(total: number, max: number): WarDividerAggregate[] {
+function getAggregateItems(total: number, max: number): WarDividerAggregate[] {
   const size = Math.ceil(total / max);
   const items: WarDividerAggregate[] = [];
   for (let from = 0; from < total; from += size) {
@@ -100,19 +100,19 @@ function aggregateItems(total: number, max: number): WarDividerAggregate[] {
 }
 
 /** Reduces an over-long list with the chosen method. */
-function reduceItems<T>(
+function getReducedItems<T>(
   list: readonly T[],
   max: number,
   method: WarDividerLimitMethod,
   start: number,
 ): (T | WarDividerAggregate)[] {
-  if (method === 'windowing') return windowItems(list, max, start);
-  if (method === 'sampling') return sampleItems(list, max);
-  return aggregateItems(list.length, max);
+  if (method === 'windowing') return getWindowItems(list, max, start);
+  if (method === 'sampling') return getSampleItems(list, max);
+  return getAggregateItems(list.length, max);
 }
 
 /** Reduces a long list to at most `maxPoints` entries and reports what is hidden. Never mutates its input. */
-export function limitItems<T>(
+export function getLimitedItems<T>(
   data: readonly T[] | null | undefined,
   {
     maxPoints = 100,
@@ -141,7 +141,7 @@ export function limitItems<T>(
       summarized: false,
     };
   }
-  const items = reduceItems(list, max, chosen, start);
+  const items = getReducedItems(list, max, chosen, start);
   return {
     ...base,
     items,
@@ -175,3 +175,5 @@ export interface FeedTarget extends HTMLElement {
   tone: string | undefined;
   animateUpdates: boolean;
 }
+
+export { getLimitedItems as limitItems };

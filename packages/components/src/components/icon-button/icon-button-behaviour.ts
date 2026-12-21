@@ -5,7 +5,7 @@ import type { IconButtonHost } from './icon-button-host.js';
 type Listener = [EventTarget, string, EventListener, boolean?];
 
 /** Cancels the long-press timer and the repeat interval. */
-function stopPress(host: IconButtonHost): void {
+function handlePressStop(host: IconButtonHost): void {
   host.timer('press');
   clearInterval(host.timers['repeat']);
   host.timers['repeat'] = undefined;
@@ -17,7 +17,7 @@ function handlePointerDown(host: IconButtonHost, event: Event): void {
   const ms = toMs(host.longPress);
   if (!ms || host.hardDisabled || host.busy) return;
   if ((event as PointerEvent).button > 0) return;
-  stopPress(host);
+  handlePressStop(host);
   host.repeatCount = 0;
   host.timer(
     'press',
@@ -98,7 +98,7 @@ function createHoverListeners(host: IconButtonHost): Listener[] {
 
 /** Builds the press, secondary-action, outside-click and shortcut listeners. */
 function createActionListeners(host: IconButtonHost): Listener[] {
-  const stop = (): void => stopPress(host);
+  const stop = (): void => handlePressStop(host);
   const listeners: Listener[] = [
     [host, 'pointerdown', (event) => handlePointerDown(host, event)],
     [host, 'dblclick', () => {
@@ -129,7 +129,7 @@ function createActionListeners(host: IconButtonHost): Listener[] {
 }
 
 /** Moves focus to the fallback element when the button is removed while focused. */
-function restoreFocusFallback(host: IconButtonHost): void {
+function focusFallbackTarget(host: IconButtonHost): void {
   if (!host.hadFocus || !host.focusFallback) return;
   try {
     host.ownerDocument.querySelector<HTMLElement>(host.focusFallback)?.focus();
@@ -139,19 +139,19 @@ function restoreFocusFallback(host: IconButtonHost): void {
 }
 
 /** Executes wireBehaviour for WarIconButton. */
-export function wireBehaviour(host: IconButtonHost): void {
+export function applyBehaviour(host: IconButtonHost): void {
   const listeners = [...createHoverListeners(host), ...createActionListeners(host)];
   for (const [target, type, handler, capture] of listeners)
     target.addEventListener(type, handler, capture);
   host.syncShortcut(true);
   host.disposables.add(() => {
-    stopPress(host);
+    handlePressStop(host);
     host.feature<typeof Shortcut>('shortcut')?.release(host);
     for (const name of ['press', 'confirm', 'debounce', 'feedback', 'burst'])
       host.timer(name);
     for (const [target, type, handler, capture] of listeners)
       target.removeEventListener(type, handler, capture);
-    restoreFocusFallback(host);
+    focusFallbackTarget(host);
   });
 }
 
@@ -175,3 +175,5 @@ export function syncShortcut(host: IconButtonHost, force = false): void {
     force,
   );
 }
+
+export { applyBehaviour as wireBehaviour };

@@ -11,7 +11,7 @@ export interface RunPoint {
 }
 
 /** Draws one win/loss bar (win, loss or draw) and its optional encoding marker. */
-function drawWinLossBar(
+function renderWinLossBar(
   ctx: CartesianContext,
   shapes: Shape[],
   point: RunPoint,
@@ -48,7 +48,7 @@ function drawWinLossBar(
 }
 
 /** Draws the bars of one run; `order` offsets the bars of overlaid series. */
-export function drawBarRun(
+export function renderBarRun(
   ctx: CartesianContext,
   shapes: Shape[],
   series: Series,
@@ -60,7 +60,7 @@ export function drawBarRun(
   for (const point of run) {
     const left = point.x - barWidth / 2 + (host.model.length > 1 ? order * 2 : 0);
     if (series.type === 'winLoss') {
-      drawWinLossBar(ctx, shapes, point, left);
+      renderWinLossBar(ctx, shapes, point, left);
       continue;
     }
     shapes.push({
@@ -78,7 +78,7 @@ export function drawBarRun(
 }
 
 /** Draws the dots of a points series. */
-export function drawPointRun(
+export function renderPointRun(
   ctx: CartesianContext,
   shapes: Shape[],
   series: Series,

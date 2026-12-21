@@ -188,7 +188,7 @@ export function renderDivider(host: DividerHost) {
 }
 
 /** Collects the status sentences for loading, empty, invalid, partial and limited data. */
-function collectStatusParts(host: DividerHost): string[] {
+function getStatusParts(host: DividerHost): string[] {
   const data = host.dataState;
   const limit = host.limitInfo;
   const parts: string[] = [];
@@ -237,7 +237,7 @@ export function renderStatus(host: DividerHost) {
         ${host.formatMessage('dividerRetry')}
       </button>
     </div>`;
-  const parts = collectStatusParts(host);
+  const parts = getStatusParts(host);
   if (!parts.length) return nothing;
   return html`<div
     part="state"

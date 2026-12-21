@@ -57,7 +57,7 @@ function handleModeKey(host: WindowHost, event: KeyboardEvent): void {
 }
 
 /** Starts keyboard move (Ctrl+M) or resize (Ctrl+E); returns true when the key was used. */
-function startModeFromKey(host: WindowHost, event: KeyboardEvent): boolean {
+function handleModeStart(host: WindowHost, event: KeyboardEvent): boolean {
   if (!host.keyboardMove || !(event.ctrlKey || event.metaKey) || event.altKey)
     return false;
   const mode = event.key === 'm' ? 'move' : event.key === 'e' ? 'resize' : 0;
@@ -68,10 +68,10 @@ function startModeFromKey(host: WindowHost, event: KeyboardEvent): boolean {
 }
 
 /** Handles onKeydown callback for WarWindow. */
-export function onKeydown(host: WindowHost, event: KeyboardEvent): void {
+export function handleKeydown(host: WindowHost, event: KeyboardEvent): void {
   if (event.defaultPrevented) return;
   if (host.mode) return handleModeKey(host, event);
-  if (startModeFromKey(host, event)) return;
+  if (handleModeStart(host, event)) return;
   const typing = (event.composedPath()[0] as Element).matches?.(
     'input,textarea,select,[contenteditable]',
   );
@@ -128,3 +128,5 @@ export function trap(host: WindowHost, event: KeyboardEvent): void {
     first.focus();
   }
 }
+
+export { handleKeydown as onKeydown };

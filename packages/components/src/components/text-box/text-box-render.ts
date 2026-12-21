@@ -134,7 +134,7 @@ function renderFieldGroup(
 }
 
 /** Joins the ids of the error, helper and external description nodes. */
-function joinDescribedBy(
+function formatDescribedBy(
   host: TextBoxHost,
   id: string,
   message: string,
@@ -161,7 +161,7 @@ export function render(host: TextBoxHost) {
   }
   const invalid = host.showsInvalid;
   const message = invalid ? host.validationMessage : '';
-  const describedBy = joinDescribedBy(host, id, message, external);
+  const describedBy = formatDescribedBy(host, id, message, external);
   const hidden = host.labelPlacement === 'hidden' || host.visuallyHiddenLabel;
   const placement = resolvePlacement(host.labelPlacement, host.narrow);
   const floated =

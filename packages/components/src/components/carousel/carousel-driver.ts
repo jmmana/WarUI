@@ -22,27 +22,27 @@ export interface WarCarouselDriver {
 }
 
 /** Reads the computed writing direction of the carousel. */
-function readDirection(carousel: WarCarousel): 'ltr' | 'rtl' {
+function getDirection(carousel: WarCarousel): 'ltr' | 'rtl' {
   return carousel.ownerDocument.defaultView?.getComputedStyle(carousel).direction === 'rtl'
     ? 'rtl'
     : 'ltr';
 }
 
 /** Describes the carousel state for assertion messages. */
-function describeCarousel(carousel: WarCarousel): string {
-  return `activeIndex=${carousel.activeIndex} totalSlides=${carousel.slideTotal} autoplayState=${carousel.playing ? 'playing' : 'paused'} dir=${readDirection(carousel)}`;
+function getCarouselDescription(carousel: WarCarousel): string {
+  return `activeIndex=${carousel.activeIndex} totalSlides=${carousel.slideTotal} autoplayState=${carousel.playing ? 'playing' : 'paused'} dir=${getDirection(carousel)}`;
 }
 
 /** Waits for the render to finish and returns the active index. */
-async function settleCarousel(carousel: WarCarousel): Promise<number> {
+async function resolveSettledIndex(carousel: WarCarousel): Promise<number> {
   await carousel.updateComplete;
   return carousel.activeIndex;
 }
 
 /** Finds a control in the shadow root or throws with the carousel state. */
-function findControl(carousel: WarCarousel, selector: string, what: string): HTMLElement {
+function getControl(carousel: WarCarousel, selector: string, what: string): HTMLElement {
   const found = carousel.shadowRoot?.querySelector<HTMLElement>(selector);
-  if (!found) throw new Error(`No ${what} in the carousel (${describeCarousel(carousel)})`);
+  if (!found) throw new Error(`No ${what} in the carousel (${getCarouselDescription(carousel)})`);
   return found;
 }
 
@@ -64,11 +64,11 @@ function createSwipeEvent(vertical: boolean, x: number, time: number, type: stri
 }
 
 /** Drags the viewport towards the next or previous slide and waits for scroll snapping to settle. */
-async function swipeCarousel(carousel: WarCarousel, towardsNext: boolean): Promise<number> {
-  const root = findControl(carousel, '[part~="root"]', 'root');
+async function handleSwipe(carousel: WarCarousel, towardsNext: boolean): Promise<number> {
+  const root = getControl(carousel, '[part~="root"]', 'root');
   const vertical = carousel.orientation === 'vertical';
   // The finger moves against the reading direction to reach the next slide.
-  const forwardSign = vertical ? -1 : readDirection(carousel) === 'rtl' ? 1 : -1;
+  const forwardSign = vertical ? -1 : getDirection(carousel) === 'rtl' ? 1 : -1;
   const sign = towardsNext ? forwardSign : -forwardSign;
   root.dispatchEvent(createSwipeEvent(vertical, 0, 0, 'pointerdown'));
   for (const [x, t] of [
@@ -80,26 +80,27 @@ async function swipeCarousel(carousel: WarCarousel, towardsNext: boolean): Promi
   root.dispatchEvent(createSwipeEvent(vertical, sign * 120, 70, 'pointerup'));
   // Scroll snapping settles over a few frames.
   await new Promise((resolve) => setTimeout(resolve, 50));
-  return settleCarousel(carousel);
+  return resolveSettledIndex(carousel);
 }
 
 /** Clicks the pagination bullet for a 1-based page. */
-async function clickBullet(carousel: WarCarousel, page: number): Promise<number> {
+async function handleBulletClick(carousel: WarCarousel, page: number): Promise<number> {
   const bullets = [
     ...(carousel.shadowRoot?.querySelectorAll<HTMLElement>('[part~="bullet"]') ?? []),
   ];
   const bullet = bullets[page - 1];
   if (!bullet)
     throw new Error(
-      `No pagination bullet ${page} of ${bullets.length} (${describeCarousel(carousel)})`,
+      `No pagination bullet ${page} of ${bullets.length} (${getCarouselDescription(carousel)})`,
     );
   bullet.click();
-  return settleCarousel(carousel);
+  return resolveSettledIndex(carousel);
 }
 
+/** Creates the test driver that acts on a carousel through its public API and shadow DOM. */
 export function createCarouselDriver(carousel: WarCarousel): WarCarouselDriver {
-  const describe = () => describeCarousel(carousel);
-  const settle = () => settleCarousel(carousel);
+  const describe = () => getCarouselDescription(carousel);
+  const settle = () => resolveSettledIndex(carousel);
   return {
     async next() {
       carousel.next('button');
@@ -113,11 +114,11 @@ export function createCarouselDriver(carousel: WarCarousel): WarCarouselDriver {
       carousel.goTo(index);
       return settle();
     },
-    clickDot: (page) => clickBullet(carousel, page),
-    swipeNext: () => swipeCarousel(carousel, true),
-    swipePrev: () => swipeCarousel(carousel, false),
+    clickDot: (page) => handleBulletClick(carousel, page),
+    swipeNext: () => handleSwipe(carousel, true),
+    swipePrev: () => handleSwipe(carousel, false),
     async togglePlay() {
-      findControl(carousel, '[part~="play"]', 'play/pause button').click();
+      getControl(carousel, '[part~="play"]', 'play/pause button').click();
       await carousel.updateComplete;
       return carousel.playing;
     },

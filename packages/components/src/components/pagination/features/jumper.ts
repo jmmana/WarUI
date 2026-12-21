@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment */
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-call */
 import { html, nothing } from 'lit';
 
 type Host = Record<string, any>;
@@ -29,6 +29,7 @@ function renderJumpError(host: Host) {
     : nothing;
 }
 
+/** Renders the quick-jump page input form. */
 export function render(host: Host) {
   const stepper = host.jumperVariant === 'stepper';
   const off = Boolean(host.disabled || host.loading);

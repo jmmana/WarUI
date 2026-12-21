@@ -105,6 +105,7 @@ function renderResizeGrip(host: WarTextBox) {
   </button>`;
 }
 
+/** Renders the multi-line textarea with its resize handle. */
 export function render(
   host: WarTextBox,
   id: string,

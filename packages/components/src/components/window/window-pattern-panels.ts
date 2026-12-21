@@ -136,7 +136,7 @@ export interface WarWindowPanel {
 }
 
 /** Tells whether a panel's title or any field label contains the query. */
-function matchesPanelQuery(panel: WarWindowPanel, query: string): boolean {
+function isPanelMatch(panel: WarWindowPanel, query: string): boolean {
   return [panel.title, ...panel.fields.map((f) => f.label)]
     .join(' ')
     .toLowerCase()
@@ -208,7 +208,7 @@ function createSettingsFooter(
 }
 
 /** Side list of panels with search, apply, cancel and reset. */
-export function settingsWindow({
+export function createSettingsWindow({
   panels,
   onApply,
   ...options
@@ -227,7 +227,7 @@ export function settingsWindow({
   const page = el('fieldset');
   const render = (): void => {
     const query = search.value.toLowerCase();
-    const matches = (panel: WarWindowPanel): boolean => matchesPanelQuery(panel, query);
+    const matches = (panel: WarWindowPanel): boolean => isPanelMatch(panel, query);
     if (!matches(panels[current]!))
       current = Math.max(0, panels.findIndex(matches));
     side.replaceChildren(
@@ -268,3 +268,5 @@ export function titleFrom(
   update();
   return () => source.removeEventListener('input', update);
 }
+
+export { createSettingsWindow as settingsWindow };

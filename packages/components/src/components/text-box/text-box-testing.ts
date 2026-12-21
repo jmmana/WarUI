@@ -84,7 +84,7 @@ type InputControl = HTMLInputElement | HTMLTextAreaElement;
 const FAMILY_EMOJI = '\u{1F468}‍\u{1F469}‍\u{1F467}';
 
 /** Records one check result. */
-function addCheck(
+function applyCheck(
   checks: WarTextBoxI18nCheck[],
   group: WarTextBoxI18nCheck['group'],
   name: string,
@@ -95,7 +95,7 @@ function addCheck(
 }
 
 /** Checks that the counting modes measure the family emoji as expected. */
-function checkCounting(checks: WarTextBoxI18nCheck[]): void {
+function handleCountingChecks(checks: WarTextBoxI18nCheck[]): void {
   const expected: [CountMode, number][] = [
     ['grapheme', 1],
     ['codepoint', 5],
@@ -103,7 +103,7 @@ function checkCounting(checks: WarTextBoxI18nCheck[]): void {
   ];
   for (const [mode, want] of expected) {
     const got = count(FAMILY_EMOJI, mode);
-    addCheck(
+    applyCheck(
       checks,
       'Counting',
       `family emoji in ${mode} mode`,
@@ -114,7 +114,7 @@ function checkCounting(checks: WarTextBoxI18nCheck[]): void {
 }
 
 /** Checks that IME composition commits nothing until it ends, then commits once. */
-async function checkComposition(
+async function handleCompositionChecks(
   checks: WarTextBoxI18nCheck[],
   element: WarTextBox,
   input: InputControl,
@@ -131,7 +131,7 @@ async function checkComposition(
   input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
   input.dispatchEvent(new FocusEvent('blur'));
   await element.updateComplete;
-  addCheck(
+  applyCheck(
     checks,
     'IME',
     'no change is committed while composing',
@@ -148,7 +148,7 @@ async function checkComposition(
   );
   input.dispatchEvent(new FocusEvent('blur'));
   await element.updateComplete;
-  addCheck(
+  applyCheck(
     checks,
     'IME',
     'the composed text is committed once it ends',
@@ -159,7 +159,7 @@ async function checkComposition(
 }
 
 /** Checks that count-change reports the text as a person sees it. */
-async function checkCountEvents(
+async function handleCountEventChecks(
   checks: WarTextBoxI18nCheck[],
   element: WarTextBox,
   input: InputControl,
@@ -173,7 +173,7 @@ async function checkCountEvents(
   input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
   await element.updateComplete;
   element.removeEventListener('war-count-change', onCount);
-  addCheck(
+  applyCheck(
     checks,
     'Events',
     'count-change reports the text as seen by a person',
@@ -186,21 +186,23 @@ async function checkCountEvents(
  * Runs scripted internationalisation scenarios against a live field and
  * reports each one. It leaves the field as it found it.
  */
-export async function runWarTextBoxI18nHarness(
+export async function handleWarTextBoxI18nHarness(
   element: WarTextBox,
 ): Promise<WarTextBoxI18nCheck[]> {
   const checks: WarTextBoxI18nCheck[] = [];
-  checkCounting(checks);
+  handleCountingChecks(checks);
   const input = element.shadowRoot?.querySelector<InputControl>('input, textarea');
   if (!input) {
-    addCheck(checks, 'IME', 'a control is rendered', false, 'no input found');
+    applyCheck(checks, 'IME', 'a control is rendered', false, 'no input found');
     return checks;
   }
   const before = element.value;
-  await checkComposition(checks, element, input);
-  await checkCountEvents(checks, element, input);
+  await handleCompositionChecks(checks, element, input);
+  await handleCountEventChecks(checks, element, input);
   input.value = before;
   input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
   await element.updateComplete;
   return checks;
 }
+
+export { handleWarTextBoxI18nHarness as runWarTextBoxI18nHarness };

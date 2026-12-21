@@ -72,7 +72,7 @@ interface DragState {
 }
 
 /** Moves the dragged window, applying snapping, the zone preview and the drop target mark. */
-function moveDraggedWindow(
+function handleDragMove(
   host: WindowHost,
   state: DragState,
   physical: number,
@@ -115,7 +115,7 @@ function moveDraggedWindow(
 }
 
 /** Ends a drag: transfers to a drop container, snaps to the previewed zone, or glides with inertia. */
-function finishDrag(host: WindowHost, state: DragState): void {
+function handleDragEnd(host: WindowHost, state: DragState): void {
   const snapTo = host.previewBox;
   host.previewBox = null;
   host.guides = [];
@@ -128,7 +128,7 @@ function finishDrag(host: WindowHost, state: DragState): void {
 }
 
 /** Handles onDragPointer callback for WarWindow. */
-export function onDragPointer(host: WindowHost, event: PointerEvent): void {
+export function handleDragPointer(host: WindowHost, event: PointerEvent): void {
   if (!canStartDrag(host, event)) return;
   const state: DragState = {
     start: host.getBounds(),
@@ -136,8 +136,8 @@ export function onDragPointer(host: WindowHost, event: PointerEvent): void {
   };
   host.track(
     event,
-    (physical, dy, move) => moveDraggedWindow(host, state, physical, dy, move),
-    () => finishDrag(host, state),
+    (physical, dy, move) => handleDragMove(host, state, physical, dy, move),
+    () => handleDragEnd(host, state),
   );
 }
 
@@ -214,3 +214,5 @@ export function onDragLeave(host: WindowHost, event: DragEvent): void {
 export function onDrop(host: WindowHost, event: DragEvent): void {
   host.feature<typeof Drop>('drop')?.onDrop(host as unknown as WarWindow, event);
 }
+
+export { handleDragPointer as onDragPointer };

@@ -3,11 +3,11 @@ import { getCarouselHost } from './carousel-host.js';
 import { captionOf } from './carousel-slides.js';
 import { type PropertyValues } from 'lit';
 import './carousel-state.js';
-import { measure, decorate } from './carousel-lifecycle.js';
+import { measure, applySlideDecoration } from './carousel-lifecycle.js';
 import {
   applyActiveIndex,
-  runDebugAudit,
-  shouldApplyIndex,
+  handleDebugAudit,
+  canApplyIndex,
   syncSlideCount,
   syncStateAttributes,
 } from './carousel-updated.js';
@@ -29,18 +29,18 @@ export class CarouselRenderBase extends CarouselInteractionBase {
     syncStateAttributes(host, this);
     if (track && (changed.has('items') || host.slideTotal !== host.slideCount))
       syncSlideCount(host);
-    if (track && shouldApplyIndex(host, changed)) applyActiveIndex(host);
+    if (track && canApplyIndex(host, changed)) applyActiveIndex(host);
     if (track) {
       host.updateDepth(track);
       host.updateOffscreen();
     }
     host.loadNear();
     host.syncPlay();
-    runDebugAudit(host);
+    handleDebugAudit(host);
   }
 
   /** Marks slides and sizes the track from what was measured. */
   protected measure(): void { measure(getCarouselHost(this)); }
 
-  protected decorate(): void { decorate(getCarouselHost(this)); }
+  protected decorate(): void { applySlideDecoration(getCarouselHost(this)); }
 }

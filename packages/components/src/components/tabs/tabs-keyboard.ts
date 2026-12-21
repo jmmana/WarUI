@@ -140,7 +140,7 @@ function focusTabByKey(
 }
 
 /** Handles onKeyDown callback for WarTabs. */
-export function onKeyDown(host: TabsHost, event: KeyboardEvent): void {
+export function handleKeyDown(host: TabsHost, event: KeyboardEvent): void {
   const target = event.target as HTMLElement;
   if (!target.classList.contains('tab')) return;
   const value = target.dataset.value ?? '';
@@ -197,3 +197,5 @@ export function press(host: TabsHost, value: string, event: PointerEvent): void 
   if (!host.longPress || event.pointerType === 'mouse') return;
   host.pressTimer = setTimeout(() => host.openMenu(value), host.longPress);
 }
+
+export { handleKeyDown as onKeyDown };

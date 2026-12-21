@@ -63,19 +63,19 @@ export class DividerFeed {
       if (!row || typeof row.id !== 'string' || seen.has(row.id)) continue;
       seen.add(row.id);
       let element = this.elements.get(row.id);
-      let changed = false;
+      let isChanged = false;
       if (!element) {
         element = this.createRow(row.id);
         stats.created += 1;
-        changed = true;
+        isChanged = true;
       }
-      if (this.syncRow(element, row)) changed = true;
-      this.place(element, previous);
+      if (this.syncRow(element, row)) isChanged = true;
+      this.syncPlacement(element, previous);
       previous = element;
-      if (changed && stats.created === 0) stats.updated += 1;
-      else if (!changed) stats.unchanged += 1;
+      if (isChanged && stats.created === 0) stats.updated += 1;
+      else if (!isChanged) stats.unchanged += 1;
     }
-    this.prune(seen, stats);
+    this.applyPruning(seen, stats);
     for (const key of Object.keys(stats) as (keyof WarDividerFeedStats)[])
       this.totals[key] += stats[key];
     return stats;
@@ -90,16 +90,16 @@ export class DividerFeed {
     return element;
   }
 
-  /** Copies the row onto its element; returns true when anything changed. */
+  /** Copies the row onto its element; returns true when anything isChanged. */
   private syncRow(element: FeedTarget, row: WarDividerFeedRow): boolean {
-    let changed = false;
+    let isChanged = false;
     if (element.label !== row.label) {
       element.label = row.label;
-      changed = true;
+      isChanged = true;
     }
     if (row.tone !== undefined && element.tone !== row.tone) {
       element.tone = row.tone;
-      changed = true;
+      isChanged = true;
     }
     if (element.animateUpdates !== this.animate)
       element.animateUpdates = this.animate;
@@ -107,13 +107,13 @@ export class DividerFeed {
     if (this.texts.get(row.id) !== text) {
       element.textContent = text;
       this.texts.set(row.id, text);
-      changed = true;
+      isChanged = true;
     }
-    return changed;
+    return isChanged;
   }
 
   /** Puts the element right after `previous` (or first) in the container. */
-  private place(element: FeedTarget, previous: Element | null): void {
+  private syncPlacement(element: FeedTarget, previous: Element | null): void {
     const expected: Element | null = previous
       ? previous.nextElementSibling
       : this.container.firstElementChild;
@@ -123,7 +123,7 @@ export class DividerFeed {
   }
 
   /** Removes the elements whose rows are no longer present. */
-  private prune(seen: Set<string>, stats: WarDividerFeedStats): void {
+  private applyPruning(seen: Set<string>, stats: WarDividerFeedStats): void {
     for (const [id, element] of this.elements) {
       if (seen.has(id)) continue;
       element.remove();

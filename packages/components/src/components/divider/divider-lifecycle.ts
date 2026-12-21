@@ -77,7 +77,7 @@ export function willUpdate(host: DividerHost, changed: PropertyValues<WarDivider
 }
 
 /** Emits localechange and announces the language when the locale or direction changed. */
-function announceLocaleChange(host: DividerHost): void {
+function handleLocaleChange(host: DividerHost): void {
   const localeKey = `${host.effectiveLocale}|${host.resolvedDirection}`;
   if (host.lastLocale && host.lastLocale !== localeKey) {
     host.emit('localechange', {
@@ -99,7 +99,7 @@ function announceLocaleChange(host: DividerHost): void {
 }
 
 /** Announces count, loading and (in verbose mode) state changes since the last update. */
-function announceChanges(host: DividerHost, changed: PropertyValues<WarDivider>): void {
+function handleAnnouncements(host: DividerHost, changed: PropertyValues<WarDivider>): void {
   const now = host.snapshot();
   if (!host.initialised) {
     host.initialised = true;
@@ -124,7 +124,7 @@ function announceChanges(host: DividerHost, changed: PropertyValues<WarDivider>)
 }
 
 /** Restarts the draw-in observer: marks the divider drawn when it scrolls into view. */
-function observeDrawIn(host: DividerHost): void {
+function syncDrawInObserver(host: DividerHost): void {
   host.stopObserving();
   host.toggleAttribute('data-drawn', false);
   if (!host.drawIn) return;
@@ -159,7 +159,7 @@ export function updated(host: DividerHost, changed: PropertyValues<WarDivider>):
     !host.providing
   )
     void host.loadProvided();
-  announceLocaleChange(host);
+  handleLocaleChange(host);
   host.syncScope('data-war-theme', host.theme, THEMES);
   host.syncScope('data-war-density', host.density, DENSITIES);
   host.syncState();
@@ -169,6 +169,6 @@ export function updated(host: DividerHost, changed: PropertyValues<WarDivider>):
   if (host.hadFocus && (host.shadowRoot?.activeElement ?? null) === null)
     host.restoreFocus();
   host.hadFocus = false;
-  announceChanges(host, changed);
-  if (changed.has('drawIn')) observeDrawIn(host);
+  handleAnnouncements(host, changed);
+  if (changed.has('drawIn')) syncDrawInObserver(host);
 }

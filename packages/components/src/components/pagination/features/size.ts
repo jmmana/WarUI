@@ -43,6 +43,7 @@ function renderSizeButtons(host: Host, options: number[]) {
     >`;
 }
 
+/** Renders the page-size selector as buttons or a select. */
 export function render(host: Host) {
   const options = computeSizeOptions(host);
   const all =

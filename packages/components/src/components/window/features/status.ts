@@ -117,6 +117,7 @@ function renderBusy(host: WarWindow) {
     : nothing;
 }
 
+/** Renders the badges, discard prompt, busy overlay or diagnostics panel for the chosen slot. */
 export function render(
   host: WarWindow,
   where: 'badges' | 'ask' | 'busy' | 'diagnostics',
