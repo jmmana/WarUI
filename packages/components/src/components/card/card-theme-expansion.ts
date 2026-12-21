@@ -129,16 +129,16 @@ export function applyExpand(
   host: CardHost,
   options: { immediate?: boolean } = {},
 ): void {
-  host.setExpanded(true, options.immediate === true);
+  setExpanded(host, true, options.immediate === true);
 }
 /** Collapses the card body. */
 export function applyCollapse(host: CardHost): void {
-  host.setExpanded(false);
+  setExpanded(host, false);
 }
 /** Executes toggleExpanded for WarCard. */
 export function toggleExpanded(host: CardHost): boolean {
   const next = !(host.expanded || host.queued);
-  host.setExpanded(next);
+  setExpanded(host, next);
   return next;
 }
 /** Executes setExpanded for WarCard. */

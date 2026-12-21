@@ -11,6 +11,7 @@ import { renderTrackList } from './card-constants.js';
 import { handleFailure, getFallbackRegion } from './card-content-phase-tabs.js';
 import { getVideos, applyVideosPlay } from './card-resize-print-hover.js';
 import { getLoud } from './card-input-events.js';
+import { setExpanded } from './card-theme-expansion.js';
 
 /** Executes syncVideos for WarCard. */
 export function syncVideos(host: CardHost): void {
@@ -228,7 +229,7 @@ export function toggle(host: CardHost): void {
     return;
   }
   if (host.queued && next) return;
-  host.setExpanded(next);
+  setExpanded(host, next);
 }
 /** Executes region for WarCard. */
 export function getRegion(

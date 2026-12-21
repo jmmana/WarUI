@@ -9,7 +9,7 @@ import { CardDragMenuBase } from './card-base-drag-menu.js';
 import { closeMenu } from './card-announce-format-menu.js';
 import { createListener, syncValidationBinding } from './card-input-events.js';
 import { applyTab } from './card-content-phase-tabs.js';
-import { syncTheme, syncOwnTokens } from './card-theme-expansion.js';
+import { syncTheme, syncOwnTokens, setExpanded } from './card-theme-expansion.js';
 import { applyAnimationCancel } from './card-reliability-animation.js';
 
 /** Holds the connect, disconnect, scanning, responsive resize and size observing of the card. */
@@ -20,7 +20,7 @@ export class CardConnectionBase extends CardDragMenuBase {
     this.requestUpdate();
     if (this.requeueExpand) {
       this.requeueExpand = false;
-      this.setExpanded(true);
+      setExpanded(getCardHost(this), true);
     }
   }
 

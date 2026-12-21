@@ -1,5 +1,5 @@
 import type { CardTokenReport, BrandOptions, CardTokenInfo } from './card-theme.js';
-import { applyBrandTokens, getControlMode, getHydrated, applyExpand, applyCollapse, toggleExpanded, setExpanded } from './card-theme-expansion.js';
+import { applyBrandTokens, getControlMode, getHydrated, applyExpand, applyCollapse, toggleExpanded } from './card-theme-expansion.js';
 import { getCardHost } from './card-host.js';
 import { getValidationMessages, getValidationMessage, updateValidation, applyBrandTokensClear, getTokenReport, getInspectTokens } from './card-theme-expansion.js';
 import { CardReliabilityStateBase } from './card-base-reliability-state.js';
@@ -59,15 +59,6 @@ export class CardThemeTokensBase extends CardReliabilityStateBase {
   /** Flips the body of a collapsible card and returns the new state. */
   toggleExpanded(): boolean {
     return toggleExpanded(getCardHost(this));
-  }
-
-  /**
-   * Asks for `expanded`. While `WarCard.maxConcurrentExpand` slots are taken an
-   * expand waits in the queue (collapsing a queued card removes it);
-   * `immediate` skips the queue.
-   */
-  protected setExpanded(next: boolean, immediate = false): void {
-    setExpanded(getCardHost(this), next, immediate);
   }
 
   /** Messages shown by a validation card: those of the linked controls, then `validationErrors`. */

@@ -4,7 +4,6 @@ import type { WarCard } from './war-card.js';
 /** Private methods of WarCard. */
 export interface CardHostMethods {
   time(): number;
-  setExpanded(next: boolean, immediate?: boolean): void;
   willUpdate(changed: Map<PropertyKey, unknown>): void;
   update(changed: Map<PropertyKey, unknown>): void;
   updated(changed: Map<PropertyKey, unknown>): void;
