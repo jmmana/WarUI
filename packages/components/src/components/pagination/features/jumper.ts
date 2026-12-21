@@ -2,12 +2,36 @@
 import { html, nothing } from 'lit';
 
 type Host = Record<string, any>;
-export function render(host: Host) {
-  const stepper = host.jumperVariant === 'stepper';
-  const showButton =
+
+/** Keeps the typed page number (digits only in numeric mode) and clears the previous error. */
+function handleJumpInput(host: Host, event: Event, stepper: boolean): void {
+  const input = event.target as HTMLInputElement;
+  if (host.jumperInputMode === 'numeric' && !stepper)
+    input.value = input.value.replace(/\P{Nd}/gu, '');
+  host.jumpValue = input.value;
+  host.jumpError = '';
+}
+
+/** Renders the Go button according to the jumperButton mode. */
+function renderJumpButton(host: Host, off: boolean) {
+  const show =
     host.jumperButton === 'always' ||
     (host.jumperButton === 'when-dirty' && host.jumpValue !== '');
-  const off = host.disabled || host.loading;
+  return show
+    ? html`<button type="submit" ?disabled=${off}>${host.text('paginationGo')}</button>`
+    : nothing;
+}
+
+/** Renders the inline error message when the error display is inline. */
+function renderJumpError(host: Host) {
+  return host.jumpError && host.jumperErrorDisplay === 'inline'
+    ? html`<span id="jump-error" part="error" role="alert">${host.jumpError}</span>`
+    : nothing;
+}
+
+export function render(host: Host) {
+  const stepper = host.jumperVariant === 'stepper';
+  const off = Boolean(host.disabled || host.loading);
   return html`<slot name="jumper"
     ><form
       part="jumper"
@@ -33,13 +57,7 @@ export function render(host: Host) {
               ? host.jumpError
               : nothing
           }
-          @input=${(event: Event) => {
-            const input = event.target as HTMLInputElement;
-            if (host.jumperInputMode === 'numeric' && !stepper)
-              input.value = input.value.replace(/\P{Nd}/gu, '');
-            host.jumpValue = input.value;
-            host.jumpError = '';
-          }}
+          @input=${(event: Event) => handleJumpInput(host, event, stepper)}
           @keydown=${(event: KeyboardEvent) => {
             if (event.key !== 'Enter') return;
             event.preventDefault();
@@ -49,20 +67,8 @@ export function render(host: Host) {
             if (host.jumperSubmitOn !== 'enter') host.jump();
           }}
       /></label>
-      ${
-        showButton
-          ? html`<button type="submit" ?disabled=${off}>
-              ${host.text('paginationGo')}
-            </button>`
-          : nothing
-      }
-      ${
-        host.jumpError && host.jumperErrorDisplay === 'inline'
-          ? html`<span id="jump-error" part="error" role="alert"
-              >${host.jumpError}</span
-            >`
-          : nothing
-      }
+      ${renderJumpButton(host, off)}
+      ${renderJumpError(host)}
     </form></slot
   >`;
 }
