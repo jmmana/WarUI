@@ -31,21 +31,27 @@ export function drawLinks(host: TimelineHost): void {
   svgNode.querySelector('g')!.innerHTML = paths.join('');
 }
 
-/** Executes card for WarTimeline. */
-export function card(host: TimelineHost, item: WarTimelineItem, flags: string[]) {
-  const t = host.text;
-  const e = item.source;
-  const selected = host.selectedIds.has(item.id);
-  const expanded = host.opened === item.id;
-  const rich = !host.scaled;
-  const color =
+/** Colour of an event: its own, then its type style, palette or colour scale. */
+function getCardColor(host: TimelineHost, e: WarTimelineItem['source']) {
+  return (
     e.color ??
     host.typeStyles?.[e.type ?? '']?.color ??
     (host.palette && e.type
       ? host.palette[host.typeIndex(e.type) % host.palette.length]
       : undefined) ??
-    (host.colorScale ? host.colorScale(e) : undefined);
-  const label = [
+    (host.colorScale ? host.colorScale(e) : undefined)
+  );
+}
+
+/** Accessible label of an event: title, time, type and state flags. */
+function getCardLabel(
+  host: TimelineHost,
+  item: WarTimelineItem,
+  flags: string[],
+) {
+  const t = host.text;
+  const e = item.source;
+  return [
     item.title,
     host.when(item),
     e.type ?? '',
@@ -61,64 +67,111 @@ export function card(host: TimelineHost, item: WarTimelineItem, flags: string[])
   ]
     .filter(Boolean)
     .join(', ');
-  const body =
+}
+
+/** Time, badges, description, amount and meta of a card in the list layout. */
+function renderRichBody(host: TimelineHost, item: WarTimelineItem) {
+  const t = host.text;
+  const e = item.source;
+  const expanded = host.opened === item.id;
+  return html`<div part="time">${host.when(item)}</div>
+    ${e.milestone ? html`<span part="badge">${t.milestone}</span>` : nothing}
+    ${e.deadline ? html`<span part="badge">${t.deadline}</span>` : nothing}
+    ${
+      e.type && host.showTypes
+        ? html`<span part="badge"
+            >${host.typeStyles?.[e.type]?.label ?? e.type}</span
+          >`
+        : nothing
+    }
+    ${
+      e.description && (!host.collapsible || expanded)
+        ? html`<div part="description">${host.iso(e.description)}</div>`
+        : nothing
+    }
+    ${e.amount !== undefined ? html`<div part="amount">${host.amount(e.amount)}</div>` : nothing}
+    ${
+      e.meta && (!host.collapsible || expanded)
+        ? html`<dl part="meta">
+            ${Object.entries(e.meta).map(
+              ([key, value]) =>
+                html`<div>
+                  <dt>${key}</dt>
+                  <dd>
+                    ${typeof value === 'number' ? host.number(value) : value}
+                  </dd>
+                </div>`,
+            )}
+          </dl>`
+        : nothing
+    }
+    ${
+      host.collapsible
+        ? html`<small>${expanded ? t.less : t.more}</small>`
+        : nothing
+    }`;
+}
+
+/** Progress bar of an event; a native element in the list layout. */
+function renderProgress(host: TimelineHost, e: WarTimelineItem['source']) {
+  if (e.progress === undefined) return nothing;
+  return !host.scaled
+    ? html`<progress
+        max="100"
+        value=${e.progress}
+        aria-label=${host.text.progress}
+      ></progress>`
+    : html`<span part="bar" data-css="inline-size:${e.progress}%"></span>`;
+}
+
+/** Content of a card: the `template` result or title, details and progress. */
+function renderCardBody(host: TimelineHost, item: WarTimelineItem) {
+  const e = item.source;
+  return (
     host.template?.(e, item) ??
     html`<span part="title">${host.iso(item.title)}</span> ${
-        rich
-          ? html`<div part="time">${host.when(item)}</div>
-              ${e.milestone ? html`<span part="badge">${t.milestone}</span>` : nothing}
-              ${e.deadline ? html`<span part="badge">${t.deadline}</span>` : nothing}
-              ${
-                e.type && host.showTypes
-                  ? html`<span part="badge"
-                      >${host.typeStyles?.[e.type]?.label ?? e.type}</span
-                    >`
-                  : nothing
-              }
-              ${
-                e.description && (!host.collapsible || expanded)
-                  ? html`<div part="description">
-                      ${host.iso(e.description)}
-                    </div>`
-                  : nothing
-              }
-              ${e.amount !== undefined ? html`<div part="amount">${host.amount(e.amount)}</div>` : nothing}
-              ${
-                e.meta && (!host.collapsible || expanded)
-                  ? html`<dl part="meta">
-                      ${Object.entries(e.meta).map(
-                        ([key, value]) =>
-                          html`<div>
-                            <dt>${key}</dt>
-                            <dd>
-                              ${typeof value === 'number' ? host.number(value) : value}
-                            </dd>
-                          </div>`,
-                      )}
-                    </dl>`
-                  : nothing
-              }
-              ${
-                host.collapsible
-                  ? html`<small>${expanded ? t.less : t.more}</small>`
-                  : nothing
-              }`
-          : nothing
+        !host.scaled ? renderRichBody(host, item) : nothing
       }
-      ${
-        e.progress === undefined
-          ? nothing
-          : rich
-            ? html`<progress
-                max="100"
-                value=${e.progress}
-                aria-label=${t.progress}
-              ></progress>`
-            : html`<span
-                part="bar"
-                data-css="inline-size:${e.progress}%"
-              ></span>`
-      }`;
+      ${renderProgress(host, e)}`
+  );
+}
+
+/** Makes a card active, selects it (adding with a modifier key) and opens it. */
+function handleCardActivation(
+  host: TimelineHost,
+  item: WarTimelineItem,
+  event: MouseEvent,
+): void {
+  if (host.embedded) return;
+  host.active = item.id;
+  host.select(item.id, {
+    toggle: event.shiftKey || event.ctrlKey || event.metaKey,
+  });
+  host.open(item.id);
+}
+
+/** Opens the context menu of a card, when enabled. */
+function openCardMenu(
+  host: TimelineHost,
+  item: WarTimelineItem,
+  event: Event,
+): void {
+  if (!host.contextMenu) return;
+  event.preventDefault();
+  host.menu = item.id;
+}
+
+/** Renders one event card. */
+export function renderCard(
+  host: TimelineHost,
+  item: WarTimelineItem,
+  flags: string[],
+) {
+  const e = item.source;
+  const selected = host.selectedIds.has(item.id);
+  const expanded = host.opened === item.id;
+  const color = getCardColor(host, e);
+  const label = getCardLabel(host, item, flags);
   return {
     color,
     node: html`<div
@@ -133,22 +186,11 @@ export function card(host: TimelineHost, item: WarTimelineItem, flags: string[])
       aria-label=${label}
       title=${host.tooltip ? label : nothing}
       data-css=${color ? `--_color:${color}` : ''}
-      @click=${(event: MouseEvent) => {
-        if (host.embedded) return;
-        host.active = item.id;
-        host.select(item.id, {
-          toggle: event.shiftKey || event.ctrlKey || event.metaKey,
-        });
-        host.open(item.id);
-      }}
+      @click=${(event: MouseEvent) => handleCardActivation(host, item, event)}
       @dblclick=${() => {
         if (host.editable) host.editing = item.id;
       }}
-      @contextmenu=${(event: Event) => {
-        if (!host.contextMenu) return;
-        event.preventDefault();
-        host.menu = item.id;
-      }}
+      @contextmenu=${(event: Event) => openCardMenu(host, item, event)}
       @pointerenter=${() => {
         if (host.detail === 'tooltip') host.hovered = item.id;
       }}
@@ -159,7 +201,7 @@ export function card(host: TimelineHost, item: WarTimelineItem, flags: string[])
       }}
       @blur=${() => (host.hovered = '')}
     >
-      ${body}
+      ${renderCardBody(host, item)}
       ${
         host.resizable && host.scaled && item.end !== undefined
           ? html`<span part="handle" aria-hidden="true"></span>`
@@ -198,86 +240,6 @@ export function flags(host: TimelineHost, items: WarTimelineItem[]) {
   };
 }
 
-/** Executes actions for WarTimeline. */
-export function actions(host: TimelineHost, item: WarTimelineItem) {
-  const e = item.source;
-  return html`${
-    e.actions?.length
-      ? html`<div part="actions">
-          ${e.actions.map((action) =>
-            action.href && /^(https?:|mailto:|#|\/)/.test(action.href)
-              ? html`<a href=${action.href} rel="noopener"
-                  >${action.label}</a
-                >`
-              : html`<button
-                  type="button"
-                  @click=${() => host.record('action', { id: item.id, action: action.id })}
-                >
-                  ${action.label}
-                </button>`,
-          )}
-        </div>`
-      : nothing
-  }
-  ${
-    host.editing === item.id
-      ? html`<form
-          part="actions"
-          @submit=${(event: Event) => {
-            event.preventDefault();
-            const input = (event.target as HTMLFormElement).querySelector(
-              'input',
-            )!;
-            host.updateEvent(item.id, { [host.titleField]: input.value });
-            host.editing = '';
-          }}
-        >
-          <input
-            aria-label=${host.text.title}
-            .value=${item.title}
-            @keydown=${(ev: KeyboardEvent) => ev.key === 'Escape' && (host.editing = '')}
-          />
-          <button type="submit">${host.text.edit}</button>
-        </form>`
-      : nothing
-  }
-  ${
-    (host.editable || host.deletable) &&
-    host.value === item.id &&
-    !host.scaled
-      ? html`<div part="actions">
-          ${host.editable ? html`<button type="button" @click=${() => (host.editing = item.id)}>${host.text.edit}</button>` : nothing}
-          ${host.deletable ? html`<button type="button" @click=${() => host.removeEvent(item.id)}>${host.text.remove}</button>` : nothing}
-        </div>`
-      : nothing
-  }
-  ${
-    host.commentable && host.value === item.id
-      ? html`<div part="comments">
-          ${(e.comments ?? []).map((c) => html`<div><strong>${c.author}</strong> ${c.text}</div>`)}
-          <form
-            part="actions"
-            @submit=${(event: Event) => {
-              event.preventDefault();
-              const input = (event.target as HTMLFormElement).querySelector(
-                'input',
-              )!;
-              if (!input.value.trim()) return;
-              const comment = {
-                author: host.author,
-                text: input.value.trim(),
-              };
-              host.updateEvent(item.id, {
-                comments: [...(e.comments ?? []), comment],
-              });
-              host.record('comment', { id: item.id, comment });
-              input.value = '';
-            }}
-          >
-            <input aria-label=${host.text.comment} />
-            <button type="submit">${host.text.addComment}</button>
-          </form>
-        </div>`
-      : nothing
-  }`;
-}
+
+export { renderCard as card };
+export { renderActions as actions } from './timeline-render-actions.js';

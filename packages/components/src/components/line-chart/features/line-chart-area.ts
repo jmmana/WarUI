@@ -1,5 +1,5 @@
 /** Area, band and decimation geometry for `war-line-chart`. No DOM. */
-import { seriesPath, type LineCurve, type XY } from './line-chart-core.js';
+import { seriesPath, type LineCurve, type XY } from '../line-chart-core.js';
 
 const f = (n: number): string => String(Math.round(n * 100) / 100);
 
@@ -72,24 +72,31 @@ export function areaBaseline(
   return Math.min(domain.max, Math.max(domain.min, 0));
 }
 
+/** Path of a closed polygon: along `top`, then back along `bot`. */
+function getPolygonPath(top: XY[], bot: XY[]): string {
+  const at = (p: XY) => `${f(p.x)} ${f(p.y)}`;
+  return `M${top.map(at).join('L')}L${[...bot].reverse().map(at).join('L')}Z`;
+}
+
+/** Point where the second curve crosses the first between two samples. */
+function getCrossing(pp: XY, pq: XY, pa: XY, pb: XY): XY {
+  const d0 = pp.y - pq.y;
+  const d1 = pa.y - pb.y;
+  const t = d0 / (d0 - d1);
+  return { x: pp.x + (pa.x - pp.x) * t, y: pp.y + (pa.y - pp.y) * t };
+}
+
 /** Polygons where a is above b and where it is below b, split at the exact crossings (straight segments). */
-export function signedPolygons(
+export function getSignedPolygons(
   a: readonly Pt[],
   b: readonly Pt[],
 ): { above: string; below: string } {
   const out = { above: '', below: '' };
   let poly: { side: 'above' | 'below'; top: XY[]; bot: XY[] } | undefined;
   const close = () => {
-    if (poly && poly.top.length > 1) {
-      // In screen space "above" means smaller y.
-      out[poly.side] +=
-        `M${poly.top.map((p) => `${f(p.x)} ${f(p.y)}`).join('L')}L${[
-          ...poly.bot,
-        ]
-          .reverse()
-          .map((p) => `${f(p.x)} ${f(p.y)}`)
-          .join('L')}Z`;
-    }
+    // In screen space "above" means smaller y.
+    if (poly && poly.top.length > 1)
+      out[poly.side] += getPolygonPath(poly.top, poly.bot);
     poly = undefined;
   };
   const push = (side: 'above' | 'below', pa: XY, pb: XY) => {
@@ -114,12 +121,7 @@ export function signedPolygons(
       sideOf(pp, pq) !== sideOf(pa, pb) &&
       pp.y - pq.y !== pa.y - pb.y
     ) {
-      const d0 = pp.y - pq.y;
-      const d1 = pa.y - pb.y;
-      const t = d0 / (d0 - d1);
-      const x = pp.x + (pa.x - pp.x) * t;
-      const y = pp.y + (pa.y - pp.y) * t;
-      const cross = { x, y };
+      const cross = getCrossing(pp, pq, pa, pb);
       push(sideOf(pp, pq), cross, cross);
       close();
       push(sideOf(pa, pb), cross, cross);
@@ -156,4 +158,4 @@ export function bandEdges(
   return { low, high };
 }
 
-export { lineChartDecimate } from './line-chart-decimate.js';
+export { lineChartDecimate } from '../line-chart-decimate.js';

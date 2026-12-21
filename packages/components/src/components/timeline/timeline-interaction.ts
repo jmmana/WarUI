@@ -38,21 +38,13 @@ export function snapMs(host: TimelineHost, delta: number): number {
   return Math.round(delta / unit) * unit;
 }
 
-/** Handles onKey callback for WarTimeline. */
-export function onKey(host: TimelineHost, event: KeyboardEvent) {
-  const target = event.target as HTMLElement;
-  const id = target.dataset?.['id'];
-  if (event.ctrlKey || event.metaKey) {
-    if (event.key === 'z') {
-      event.preventDefault();
-      if (event.shiftKey) host.redo();
-      else host.undo();
-    }
-    return;
-  }
-  if (!id) return;
-  const command =
-    host.keymap?.[event.key] ??
+/** Command bound to a key: from `keymap`, else the default bindings. */
+function getKeyCommand(
+  host: TimelineHost,
+  key: string,
+): WarTimelineCommand | undefined {
+  return (
+    host.keymap?.[key] ??
     (
       {
         ArrowDown: 'next',
@@ -70,31 +62,38 @@ export function onKey(host: TimelineHost, event: KeyboardEvent) {
         '+': 'zoom-in',
         '-': 'zoom-out',
       } as Record<string, WarTimelineCommand>
-    )[event.key];
-  if (!command) return;
-  event.preventDefault();
-  if (event.altKey && host.draggable) {
-    const sign = command === 'next' ? 1 : command === 'previous' ? -1 : 0;
-    if (sign) {
-      const delta =
-        sign *
-        host.snapMs(
-          host.snap === 'week'
-            ? 7 * DAY
-            : host.snap === 'hour'
-              ? DAY / 24
-              : DAY,
-        );
-      if (event.shiftKey) host.resize(id, delta);
-      else host.move(id, delta);
-      void host.updateComplete.then(() => host.eventNode(id)?.focus());
-    }
-    return;
-  }
-  const nodes = [
-    ...host.renderRoot.querySelectorAll<HTMLElement>('[data-id]'),
-  ];
-  const at = nodes.indexOf(target);
+    )[key]
+  );
+}
+
+/** Moves (or resizes with shift) the event by one snap step, for Alt plus an arrow. */
+function handleEventNudge(
+  host: TimelineHost,
+  id: string,
+  command: WarTimelineCommand,
+  event: KeyboardEvent,
+): void {
+  const sign = command === 'next' ? 1 : command === 'previous' ? -1 : 0;
+  if (!sign) return;
+  const delta =
+    sign *
+    host.snapMs(
+      host.snap === 'week' ? 7 * DAY : host.snap === 'hour' ? DAY / 24 : DAY,
+    );
+  if (event.shiftKey) host.resize(id, delta);
+  else host.move(id, delta);
+  void host.updateComplete.then(() => host.eventNode(id)?.focus());
+}
+
+/** Runs a command on the focused event or moves the focus between events. */
+function handleKeyCommand(
+  host: TimelineHost,
+  id: string,
+  command: WarTimelineCommand,
+  event: KeyboardEvent,
+): void {
+  const nodes = [...host.renderRoot.querySelectorAll<HTMLElement>('[data-id]')];
+  const at = nodes.indexOf(event.target as HTMLElement);
   const go = (index: number) => {
     const node = nodes[Math.min(nodes.length - 1, Math.max(0, index))]!;
     host.active = node.dataset['id']!;
@@ -116,6 +115,25 @@ export function onKey(host: TimelineHost, event: KeyboardEvent) {
   } else if (command === 'menu' && host.contextMenu) host.menu = id;
   else if (command === 'zoom-in') host.zoomTo(host.zoom * 1.5);
   else if (command === 'zoom-out') host.zoomTo(host.zoom / 1.5);
+}
+
+/** Handles the keydown event for WarTimeline. */
+export function handleKey(host: TimelineHost, event: KeyboardEvent) {
+  const id = (event.target as HTMLElement).dataset?.['id'];
+  if (event.ctrlKey || event.metaKey) {
+    if (event.key === 'z') {
+      event.preventDefault();
+      if (event.shiftKey) host.redo();
+      else host.undo();
+    }
+    return;
+  }
+  if (!id) return;
+  const command = getKeyCommand(host, event.key);
+  if (!command) return;
+  event.preventDefault();
+  if (event.altKey && host.draggable) handleEventNudge(host, id, command, event);
+  else handleKeyCommand(host, id, command, event);
 }
 
 /** Executes open for WarTimeline. */
@@ -246,3 +264,5 @@ export function contextActions(host: TimelineHost): WarTimelineAction[] {
     ...(host.menuActions ?? []),
   ];
 }
+
+export { handleKey as onKey };

@@ -4,7 +4,7 @@ import { resolvedLocale, text, setMessages, tag, number, plural, formatDate, whe
 import { type WarTimelineMessages } from './timeline-messages.js';
 import { loadMore } from './timeline-data.js';
 import { type WarTimelineItem } from './timeline-core.js';
-import { extent, pxPerDay, scaled, snapMs, onKey, open, time_, onPointerDown, onPointerMove, onPointerUp, onScroll } from './timeline-interaction.js';
+import { extent, pxPerDay, scaled, snapMs, handleKey, open, time_, onPointerDown, onPointerMove, onPointerUp, onScroll } from './timeline-interaction.js';
 import './timeline-render-layout.js';
 import { TimelineEditingBase } from './timeline-base-editing.js';
 
@@ -66,7 +66,7 @@ export class TimelineNavigationBase extends TimelineEditingBase {
 
   protected snapMs(delta: number): number { return snapMs(getTimelineHost(this), delta); }
 
-  protected readonly onKey = (event: KeyboardEvent) => onKey(getTimelineHost(this), event);
+  protected readonly onKey = (event: KeyboardEvent) => handleKey(getTimelineHost(this), event);
 
   protected open(id: string): void { open(getTimelineHost(this), id); }
 
