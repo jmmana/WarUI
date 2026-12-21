@@ -12,9 +12,9 @@ export interface DiagramHostMethods {
   resolveStyle(node: DiagramNode, states: readonly DiagramNodeState[]): DiagramResolvedStyle;
   emitPointerEvent(name: string, event: Event, options?: { target?: DiagramPointerTarget; source?: 'pointer' | 'keyboard' | 'touch'; cancelable?: boolean; client?: { x: number; y: number }; }): boolean;
   onMinimapPointer(event: PointerEvent, begin?: boolean): void;
-  record(snapshot?: DiagramModelSnapshot): void;
-  reconnect(from: { nodeId: string; portId: string; reconnect?: { id: string; end: 'source' | 'target' }; }, hit: { nodeId: string; portId: string }): void;
-  paintNode(node: DiagramNode, path: string, index: number, defs: Map<string, { id: string; template: TemplateResult }>): { shape: Record<string, string>; stroke: Record<string, string>; group: Record<string, string>; alignment: string; patterned: boolean; label: string | undefined; };
+  setSnapshot(snapshot?: DiagramModelSnapshot): void;
+  handleReconnect(from: { nodeId: string; portId: string; reconnect?: { id: string; end: 'source' | 'target' }; }, hit: { nodeId: string; portId: string }): void;
+  renderPaintedNode(node: DiagramNode, path: string, index: number, defs: Map<string, { id: string; template: TemplateResult }>): { shape: Record<string, string>; stroke: Record<string, string>; group: Record<string, string>; alignment: string; patterned: boolean; label: string | undefined; };
   render(): TemplateResult<1>;
   feature<T>(name: string): T | undefined;
   renderFeature(name: string, ...args: unknown[]): unknown;

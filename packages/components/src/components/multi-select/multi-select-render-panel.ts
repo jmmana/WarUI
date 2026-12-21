@@ -75,7 +75,7 @@ export function render(host: MultiSelectHost) {
         host.focused = true;
         if (host.openOn.includes('focus')) setOpen(host, true);
       }}
-      @focusout=${host.onFocusout}
+      @focusout=${host.handleFocusoutEvent}
       @click=${(e: Event) => {
         if (e.target !== e.currentTarget || host.locked) return;
         host.input?.focus();

@@ -24,7 +24,7 @@ export function copySelection(host: DiagramHost): boolean {
 export function getPaste(host: DiagramHost, offset = 32): string[] {
   const clip = host.clipboard;
   if (!clip) return [];
-  host.record();
+  host.setSnapshot();
   const map = new Map<string, string>();
   for (const node of clip.nodes) {
     let id: string;
@@ -117,7 +117,7 @@ export function can(host: DiagramHost, id: string, action: 'select' | 'move' | '
 
 /** Executes setNodeLockFlags for WarDiagram. */
 export function setNodeLockFlags(host: DiagramHost, ids: readonly string[], flags: Partial<Record<'move' | 'resize' | 'delete' | 'edit' | 'connect', boolean>>): void {
-  host.record();
+  host.setSnapshot();
   for (const id of ids) {
     const n = host.model.getNode(id);
     if (n) host.model.updateNode(id, { data: { ...n.data, lockFlags: { ...(n.data?.lockFlags as object | undefined), ...flags } } });
@@ -130,7 +130,7 @@ export function resolveZOrder(host: DiagramHost): boolean {
   const nodes = host.model.nodes;
   const sorted = sortDiagramNodesByLayer(nodes, host.layerList);
   if (sorted.every((n, i) => n.id === nodes[i]!.id)) return false;
-  host.record();
+  host.setSnapshot();
   const layers = host.layerList;
   const connectors = host.model.getSnapshot().connectors;
   applySrc(host, { nodes: sorted.map((n) => ({ ...n })), connectors });
@@ -153,7 +153,7 @@ export function getNudge(host: DiagramHost, dx: number, dy: number, ids: readonl
   const movable = ids.filter((id) => host.can(id, 'move'));
   if (!movable.length || (!dx && !dy)) return 0;
   if (!host.emit('before-node-move', { ids: movable, dx, dy }, { cancelable: true })) return 0;
-  host.record();
+  host.setSnapshot();
   for (const id of movable) {
     const n = host.model.getNode(id)!;
     host.model.updateNode(id, { x: snap(host, n.x + dx), y: snap(host, n.y + dy) });

@@ -36,7 +36,7 @@ export function getRedo(host: DiagramHost): boolean {
 export function updateRelationship(host: DiagramHost, id: string, patch: { sourceCard?: ErCardinality; targetCard?: ErCardinality; label?: string; identifying?: boolean; },): boolean {
   const connector = host.model.connectors.find((c) => c.id === id);
   if (!connector) return false;
-  host.record();
+  host.setSnapshot();
   replaceConnector(host, applyErRelationship(connector, patch));
   host.emit('relationship-change', {
     id,
@@ -58,7 +58,7 @@ export function replaceConnector(host: DiagramHost, next: DiagramConnector): voi
 /** Executes removeRelationship for WarDiagram. */
 export function removeRelationship(host: DiagramHost, id: string): boolean {
   if (!host.model.connectors.some((c) => c.id === id)) return false;
-  host.record();
+  host.setSnapshot();
   host.model.removeConnector(id);
   host.selectedConnectorIds = host.selectedConnectorIds.filter(
     (c) => c !== id,
@@ -92,7 +92,7 @@ export function getReconnect(host: DiagramHost, from: { nodeId: string; portId: 
     host.emit('relationship-rejected', { reason: error, source, target });
     return;
   }
-  host.record();
+  host.setSnapshot();
   replaceConnector(host, { ...connector, source, target });
   getPlayConnectEffect(host, { ...connector, source, target });
   host.emit('relationship-change', {
@@ -110,7 +110,7 @@ export function createTable(host: DiagramHost, position?: DiagramPoint, name?: s
     x: (host.viewport.width / 2 - host.viewport.x) / host.viewport.zoom - 100,
     y: (host.viewport.height / 3 - host.viewport.y) / host.viewport.zoom,
   };
-  host.record();
+  host.setSnapshot();
   host.model.addNode(
     createErTableNode({
       id,
@@ -175,7 +175,7 @@ export function createColumn(host: DiagramHost, nodeId: string, column?: Partial
   let n = existing.length + 1;
   while (existing.some((c) => c.id === `column_${n}`)) n += 1;
   const id = column?.id ?? `column_${n}`;
-  host.record();
+  host.setSnapshot();
   editTable(host, nodeId, (cols, name) => ({
     name,
     columns: [...cols, { id, name: id, type: 'VARCHAR(255)', ...column }],
@@ -185,7 +185,7 @@ export function createColumn(host: DiagramHost, nodeId: string, column?: Partial
 
 /** Executes removeColumn for WarDiagram. */
 export function closeColumn(host: DiagramHost, nodeId: string, columnId: string): void {
-  host.record();
+  host.setSnapshot();
   editTable(host, nodeId, (cols, name) => ({
     name,
     columns: cols.filter((c) => c.id !== columnId),

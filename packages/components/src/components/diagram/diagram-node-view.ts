@@ -58,7 +58,7 @@ function getNodeClassName(host: DiagramHost, node: DiagramNode, collapsed: boole
   return `diagram-node${group}${findClass(host, node.id)}`;
 }
 
-type NodePaint = ReturnType<DiagramHost['paintNode']>;
+type NodePaint = ReturnType<DiagramHost['renderPaintedNode']>;
 
 /** Renders the node outline path and, for offset strokes, its stroke path. */
 function renderNodeShape(path: string, paint: NodePaint, selected: boolean) {
@@ -75,7 +75,7 @@ export function renderNode(host: DiagramHost, node: DiagramNode, index: number, 
   if (geometry.pending) loadShapeSet(host, geometry.pending);
   const region = geometry.textRegion;
   const selected = host.selectedIds.includes(node.id);
-  const paint = host.paintNode(node, geometry.path, index, defs);
+  const paint = host.renderPaintedNode(node, geometry.path, index, defs);
   const isGroup = node.isGroup === true;
   const collapsed = isGroup && node.collapsed === true;
   const hiddenCount = host.groupCounts.get(node.id) ?? 0;

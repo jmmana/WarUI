@@ -72,7 +72,7 @@ export function handleRunLayout(host: DiagramHost, overrides: DiagramLayoutOptio
     host.emit('layout-cancel', { type, count });
     return;
   }
-  host.record();
+  host.setSnapshot();
   const layoutBefore = new Map(host.model.nodes.map((n) => [n.id, { x: n.x, y: n.y }]));
   const positions = layoutDiagram(
     host.model.nodes,
@@ -136,7 +136,7 @@ export function getLayoutPositions(host: DiagramHost): Record<string, { x: numbe
 /** Executes applyLayoutPositions for WarDiagram. */
 export function applyLayoutPositions(host: DiagramHost, positions: Record<string, { x: number; y: number }>): number {
   let moved = 0;
-  host.record();
+  host.setSnapshot();
   for (const [id, at] of Object.entries(positions)) {
     const node = host.model.getNode(id);
     if (!node || !Number.isFinite(at?.x) || !Number.isFinite(at?.y)) continue;
@@ -151,7 +151,7 @@ export function applyLayoutPositions(host: DiagramHost, positions: Record<string
 /** Executes autoLayout for WarDiagram. */
 export function getAutoLayout(host: DiagramHost): void {
   if (strictBlocked(host)) return;
-  host.record();
+  host.setSnapshot();
   const positions = layoutErTables(host.model.nodes, host.model.connectors);
   for (const [id, at] of positions)
     host.model.updateNode(id, { x: snap(host, at.x), y: snap(host, at.y) });
@@ -170,7 +170,7 @@ export function exportJson(host: DiagramHost): string {
 /** Executes importJson for WarDiagram. */
 export function getImportJson(host: DiagramHost, text: string): void {
   const doc = deserializeDiagram(text);
-  host.record();
+  host.setSnapshot();
   applySrc(host, doc.model);
   host.fitToContent();
 }

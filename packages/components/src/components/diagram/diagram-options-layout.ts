@@ -191,7 +191,7 @@ export function setParent(host: DiagramHost, id: string, parentId: string | null
   if (!host.model.getNode(id)) throw new Error(`Unknown node ${id}.`);
   const reason = validateDiagramParent(host.model.nodes, id, parentId);
   if (reason) throw new Error(reason);
-  host.record();
+  host.setSnapshot();
   host.model.updateNode(id, { parentId: parentId ?? '' });
   host.requestUpdate();
   host.emit('group-parent-change', { id, parentId });

@@ -67,12 +67,12 @@ export class MultiSelectBaseLifecycle extends MultiSelectBaseKeyboard {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.addEventListener('invalid', getMultiSelectHost(this).onInvalid);
-    document.addEventListener('pointerdown', getMultiSelectHost(this).onDocPointerDown, true);
-    document.addEventListener('pointermove', getMultiSelectHost(this).onDocPointerMove);
-    document.addEventListener('pointerup', getMultiSelectHost(this).onDocPointerEnd);
-    document.addEventListener('pointercancel', getMultiSelectHost(this).onDocPointerCancel);
-    globalThis.addEventListener?.('blur', getMultiSelectHost(this).onWindowBlur);
+    this.addEventListener('invalid', getMultiSelectHost(this).handleInvalidEvent);
+    document.addEventListener('pointerdown', getMultiSelectHost(this).handleDocPointerDownEvent, true);
+    document.addEventListener('pointermove', getMultiSelectHost(this).handleDocPointerMoveEvent);
+    document.addEventListener('pointerup', getMultiSelectHost(this).handleDocPointerEndEvent);
+    document.addEventListener('pointercancel', getMultiSelectHost(this).handleDocPointerCancelEvent);
+    globalThis.addEventListener?.('blur', getMultiSelectHost(this).handleWindowBlurEvent);
     globalThis.addEventListener?.('resize', this.onResize);
     globalThis.addEventListener?.('online', this.onOnline);
     globalThis.addEventListener?.('offline', this.onOffline);
@@ -81,12 +81,12 @@ export class MultiSelectBaseLifecycle extends MultiSelectBaseKeyboard {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.removeEventListener('invalid', getMultiSelectHost(this).onInvalid);
-    document.removeEventListener('pointerdown', getMultiSelectHost(this).onDocPointerDown, true);
-    document.removeEventListener('pointermove', getMultiSelectHost(this).onDocPointerMove);
-    document.removeEventListener('pointerup', getMultiSelectHost(this).onDocPointerEnd);
-    document.removeEventListener('pointercancel', getMultiSelectHost(this).onDocPointerCancel);
-    globalThis.removeEventListener?.('blur', getMultiSelectHost(this).onWindowBlur);
+    this.removeEventListener('invalid', getMultiSelectHost(this).handleInvalidEvent);
+    document.removeEventListener('pointerdown', getMultiSelectHost(this).handleDocPointerDownEvent, true);
+    document.removeEventListener('pointermove', getMultiSelectHost(this).handleDocPointerMoveEvent);
+    document.removeEventListener('pointerup', getMultiSelectHost(this).handleDocPointerEndEvent);
+    document.removeEventListener('pointercancel', getMultiSelectHost(this).handleDocPointerCancelEvent);
+    globalThis.removeEventListener?.('blur', getMultiSelectHost(this).handleWindowBlurEvent);
     endGesture(getMultiSelectHost(this), false);
     getMultiSelectHost(this).unlockScroll?.();
     getMultiSelectHost(this).unlockScroll = undefined;

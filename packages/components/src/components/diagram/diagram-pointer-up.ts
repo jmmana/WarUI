@@ -13,7 +13,7 @@ function handleFinishConnecting(host: DiagramHost, event: PointerEvent): void {
   host.connectPreview = undefined;
   if (event.type !== 'pointerup') return;
   const hit = portAt(host, event);
-  if (hit && from.reconnect) host.reconnect(from, hit);
+  if (hit && from.reconnect) host.handleReconnect(from, hit);
   else if (hit) host.connectPorts(from, hit);
 }
 

@@ -74,7 +74,7 @@ function handleErNodeKey(host: DiagramHost, id: string, node: DiagramNode, event
   const delta = move[event.key];
   if (delta && (event.altKey || !event.ctrlKey)) {
     consumeKey(event);
-    host.record();
+    host.setSnapshot();
     host.model.updateNode(id, {
       x: snap(host, node.x + delta[0]),
       y: snap(host, node.y + delta[1]),

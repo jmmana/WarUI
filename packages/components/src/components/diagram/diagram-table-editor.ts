@@ -14,7 +14,7 @@ export function openEditor(host: DiagramHost, editor: ErEditor): void {
   host.draggedNode = undefined;
   host.pointer = undefined;
   host.editor = editor;
-  host.record();
+  host.setSnapshot();
   host.updateComplete.then(
     () => {
       host.shadowRoot
@@ -92,7 +92,7 @@ export function getConnectPorts(host: DiagramHost, from: { nodeId: string; portI
         : host.relationshipRouting,
     ...options,
   });
-  host.record();
+  host.setSnapshot();
   host.model.addConnector(connector);
   host.requestUpdate();
   getPlayConnectEffect(host, connector);
@@ -113,7 +113,7 @@ export function motionAllowed(host: DiagramHost): boolean {
 
 /** Executes moveColumn for WarDiagram. */
 export function getMoveColumn(host: DiagramHost, nodeId: string, columnId: string, delta: number): void {
-  host.record();
+  host.setSnapshot();
   editTable(host, nodeId, (cols, name) => {
     const from = cols.findIndex((c) => c.id === columnId);
     const to = Math.max(0, Math.min(cols.length - 1, from + delta));
@@ -124,7 +124,7 @@ export function getMoveColumn(host: DiagramHost, nodeId: string, columnId: strin
 
 /** Executes updateColumn for WarDiagram. */
 export function updateColumn(host: DiagramHost, nodeId: string, columnId: string, patch: Partial<Omit<ErColumn, 'id'>>, record = true,): void {
-  if (record) host.record();
+  if (record) host.setSnapshot();
   editTable(host, nodeId, (cols, name) => ({
     name,
     columns: cols.map((c) => (c.id === columnId ? { ...c, ...patch } : c)),
@@ -133,7 +133,7 @@ export function updateColumn(host: DiagramHost, nodeId: string, columnId: string
 
 /** Executes renameTable for WarDiagram. */
 export function getRenameTable(host: DiagramHost, nodeId: string, name: string, record = true): void {
-  if (record) host.record();
+  if (record) host.setSnapshot();
   editTable(host, nodeId, (cols) => ({ name, columns: cols }));
 }
 
@@ -146,7 +146,7 @@ export function closeSelection(host: DiagramHost): void {
     return;
   }
   if (!host.selectedIds.length) return;
-  host.record();
+  host.setSnapshot();
   for (const id of host.selectedIds) if (host.can(id, 'delete')) host.model.removeNode(id);
   host.editor = undefined;
   commitSelection(host, [], host.selectedConnectorIds, 'api');

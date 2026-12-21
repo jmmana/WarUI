@@ -72,7 +72,7 @@ function renderDragHandle(host: DataListHost, row: Row) {
           host.handleDrag = false;
         }}
         @dragstart=${(event: DragEvent) => {
-          host.onDragStart(event, row);
+          host.handleDragStartEvent(event, row);
           host.handleDrag = false;
         }}
         @dragend=${() => host.onDragEnd()}
@@ -154,8 +154,8 @@ export function renderBody(host: DataListHost, row: Row, previous: Row | undefin
       @pointercancel=${() => onPointerEnd(host, row)}
       @contextmenu=${(event: MouseEvent) => handleContextMenu(host, event, row)}
       draggable=${host.reorderable && !host.dragHandle ? 'true' : nothing}
-      @dragstart=${(event: DragEvent) => host.onDragStart(event, row)}
-      @dragover=${(event: DragEvent) => host.onDragOver(event)}
+      @dragstart=${(event: DragEvent) => host.handleDragStartEvent(event, row)}
+      @dragover=${(event: DragEvent) => host.handleDragOverEvent(event)}
       @drop=${(event: DragEvent) => host.onDrop(event)}
       @dragend=${() => host.onDragEnd()}
       @keydown=${(event: KeyboardEvent) => getKeyboard(host, event, row)}

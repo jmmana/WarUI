@@ -53,10 +53,10 @@ function getAcceptResult(host: DataListHost, run: RequestRun, result: unknown, a
     host.nextCursor = response.nextCursor;
     host.hasMore = response.hasMore;
     if (run.append) getAcceptMore(host, response, request);
-    else host.accept(response.items);
+    else host.applySource(response.items);
     host.event('dataLoad', { request, response, attempt });
   } else {
-    host.accept(result);
+    host.applySource(result);
     host.event('dataLoad', {
       request,
       response: { items: result },

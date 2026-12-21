@@ -85,7 +85,7 @@ export async function cached(host: DataListHost, run: RequestRun, provider: WarD
         host.total = fresh.total;
         host.nextCursor = fresh.nextCursor;
         host.hasMore = fresh.hasMore;
-        host.accept(fresh.items);
+        host.applySource(fresh.items);
         host.event('dataLoad', {
           request,
           response: fresh,

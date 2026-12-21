@@ -96,7 +96,7 @@ function startResize(host: DiagramHost, event: PointerEvent, resizeEl: Element):
         ?.getAttribute('data-node-id');
       const node = id && !host.isLocked(id) ? host.model.getNode(id) : undefined;
       if (node) {
-        host.record();
+        host.setSnapshot();
         host.resizing = {
           id: node.id,
           startX: event.clientX,

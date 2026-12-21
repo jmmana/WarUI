@@ -202,16 +202,16 @@ function renderSurface(host: DiagramHost, parts: SurfaceParts) {
         @click=${host.onSurfaceClick}
         @dblclick=${(e: MouseEvent) => host.emitPointerEvent('item-double-click', e)}
         @contextmenu=${host.onSurfaceContextMenu}
-        @pointerover=${host.onSurfaceOver}
-        @pointerout=${host.onSurfaceOut}
+        @pointerover=${host.handleSurfaceOverEvent}
+        @pointerout=${host.handleSurfaceOutEvent}
         @focusin=${(e: FocusEvent) => setHoverTarget(host, e.target as Element, e, 'keyboard')}
         @focusout=${(e: FocusEvent) => setHoverTarget(host, null, e, 'keyboard')}
-        @pointerdown=${host.onPointerDown}
-        @pointermove=${host.onPointerMove}
-        @pointerup=${host.onPointerUp}
-        @pointercancel=${host.onPointerUp}
+        @pointerdown=${host.handlePointerDownEvent}
+        @pointermove=${host.handlePointerMoveEvent}
+        @pointerup=${host.handlePointerUpEvent}
+        @pointercancel=${host.handlePointerUpEvent}
         @wheel=${host.onWheel}
-        @keydown=${host.onKeyDown}
+        @keydown=${host.handleKeyDownEvent}
         @keyup=${host.onKeyUp}
         style=${
           host.background === 'plain'
@@ -277,7 +277,7 @@ export function render(host: DiagramHost) {
       class=${`frame${host.themeTransition ? ' theme-animate' : ''}${host.highContrastActive ? ' high-contrast' : ''}${host.findIds.length && host.searchDimNonMatches ? ' finding-dim' : ''}`}
       style=${`--war-diagram-find-dim:${host.searchDimOpacity}`}
       aria-label=${host.label}
-      @keydown=${host.onFrameKeyDown}
+      @keydown=${host.handleFrameKeyDownEvent}
       @focusin=${host.onFrameFocusIn}
       @focusout=${host.onFrameFocusOut}
     >

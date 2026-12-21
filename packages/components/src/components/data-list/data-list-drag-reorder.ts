@@ -144,12 +144,12 @@ export function dropIndicatorFor(host: DataListHost, row: Row) {
 
 /** Executes moveSelected for WarDataList. */
 export function moveSelected(host: DataListHost): number {
-  return host.moveToPair(host.selectedKeys);
+  return host.handleMoveToPair(host.selectedKeys);
 }
 
 /** Executes moveAll for WarDataList. */
 export function getMoveAll(host: DataListHost): number {
-  return host.moveToPair(
+  return host.handleMoveToPair(
     host.current().map((item, i) => itemKeyOf(host, item, i)),
   );
 }

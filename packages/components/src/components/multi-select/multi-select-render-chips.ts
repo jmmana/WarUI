@@ -108,7 +108,7 @@ function renderChip(host: MultiSelectHost, value: unknown, index: number, locked
     @click=${() => host.emit('tag-click', { value, index })}
     @dblclick=${() => host.editCreated(value)}
     tabindex="-1"
-    @keydown=${(e: KeyboardEvent) => host.onChipKeydown(e, value, index)}
+    @keydown=${(e: KeyboardEvent) => host.handleChipKeydownEvent(e, value, index)}
     @dragstart=${(e: DragEvent) => handleChipDragStart(host, e, index)}
     @dragover=${(e: DragEvent) => handleChipDragOver(host, e, index)}
     @dragleave=${(e: DragEvent) => handleChipDragLeave(e)}

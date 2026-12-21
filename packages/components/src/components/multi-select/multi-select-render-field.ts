@@ -39,9 +39,9 @@ export function renderSearchInput(host: MultiSelectHost, values: readonly unknow
         placeholder=${values.length === 0 ? multiSelectPlaceholderFor(host.viewWidth, host.placeholder, host.compactPlaceholder, host.compactThreshold) : ''}
         ?disabled=${host.disabled}
         ?readonly=${host.readonly || !host.filterable}
-        @input=${host.onInput}
+        @input=${host.handleInputEvent}
         @paste=${host.onPaste}
-        @keydown=${host.onKeydown}
+        @keydown=${host.handleKeydownEvent}
         @click=${() => {
           if (host.openOn.includes('click')) setOpen(host, true);
         }}
@@ -117,7 +117,7 @@ export function renderListbox(host: MultiSelectHost, listId: string) {
         aria-label=${ifDefined(host.label || undefined)}
         ?hidden=${!host.open}
         style=${styleMap(getListboxStyle(host))}
-        @scroll=${host.onScroll}
+        @scroll=${host.handleScrollEvent}
       >
         ${renderCreateRow(host, 'first')}
         ${renderListContent(host)}

@@ -87,7 +87,7 @@ export function getStream(host: DataListHost, run: RequestRun, source: WarDataLi
       if (host.patchMode) {
         host.applyPatch(patches);
         patches = [];
-      } else host.accept(snapshot);
+      } else host.applySource(snapshot);
     } catch (error) {
       fail(error);
       return;

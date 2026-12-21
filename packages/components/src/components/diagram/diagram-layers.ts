@@ -25,7 +25,7 @@ export function loadFromJSON(host: DiagramHost, doc: string | object, options: {
   }
   const text = typeof doc === 'string' ? doc : JSON.stringify(doc);
   const loaded = deserializeDiagram(text);
-  host.record();
+  host.setSnapshot();
   const savedLayers = (typeof doc === 'string' ? (JSON.parse(doc) as { layers?: unknown }) : (doc as { layers?: unknown })).layers;
   if (Array.isArray(savedLayers) && options.mode !== 'merge')
     host.layerList = normalizeDiagramLayers(savedLayers as Partial<DiagramLayer>[]);
@@ -65,7 +65,7 @@ export function setLayers(host: DiagramHost, value: readonly Partial<DiagramLaye
 /** Executes changeLayers for WarDiagram. */
 export function changeLayers(host: DiagramHost, event: string, detail: Record<string, unknown>, next: () => DiagramLayer[],): boolean {
   if (!host.emit(`before-${event}`, detail, { cancelable: true })) return false;
-  host.record();
+  host.setSnapshot();
   host.layerList = next();
   host.requestUpdate();
   host.emit(event, detail);
@@ -120,7 +120,7 @@ export function moveToLayer(host: DiagramHost, ids: readonly string[], layerId: 
   if (!host.layerList.some((l) => l.id === layerId)) return 0;
   const nodes = ids.map((id) => host.model.getNode(id)).filter((n) => n !== undefined);
   if (!nodes.length) return 0;
-  host.record();
+  host.setSnapshot();
   for (const n of nodes) host.model.updateNode(n.id, { data: { ...n.data, layer: layerId } });
   host.requestUpdate();
   host.emit('layer-assign', { ids: nodes.map((n) => n.id), layerId });
@@ -129,7 +129,7 @@ export function moveToLayer(host: DiagramHost, ids: readonly string[], layerId: 
 
 /** Executes setNodeLocked for WarDiagram. */
 export function setNodeLocked(host: DiagramHost, ids: readonly string[], locked: boolean): void {
-  host.record();
+  host.setSnapshot();
   for (const id of ids) {
     const n = host.model.getNode(id);
     if (n) host.model.updateNode(id, { data: { ...n.data, locked } });
@@ -155,7 +155,7 @@ export function getArrange(host: DiagramHost, action: DiagramArrange, ids: reado
   const next = arrangeDiagramOrder(order, movable, action, parentOf);
   if (next.every((id, i) => id === order[i])) return false;
   if (!host.emit('before-arrange', { action, ids: movable }, { cancelable: true })) return false;
-  host.record();
+  host.setSnapshot();
   const layers = host.layerList;
   const snapshot = host.model.getSnapshot();
   const byId = new Map(snapshot.nodes.map((n) => [n.id, n]));

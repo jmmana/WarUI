@@ -103,7 +103,7 @@ function getDragNode(host: PointerHost, event: PointerEvent, dragged: DraggedSta
       )
         return;
       if (!dragged.moved && host.dragSnapshot)
-        host.record(host.dragSnapshot);
+        host.setSnapshot(host.dragSnapshot);
       dragged.moved = true;
       if (host.autoPanEnabled) autoPanDrag(host, event);
       const point = host.clientToModel({ x: event.clientX, y: event.clientY });

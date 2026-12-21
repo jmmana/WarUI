@@ -177,8 +177,8 @@ export function renderDiagramToolbar(host: DiagramHost) {
     class="toolbar"
     role="toolbar"
     aria-label=${host.extras.t('toolbar.label')}
-    @keydown=${host.onToolbarKeyDown}
-    @focusin=${host.onToolbarFocusIn}
+    @keydown=${host.handleToolbarKeyDownEvent}
+    @focusin=${host.handleToolbarFocusInEvent}
   >
     ${renderZoomControls(host)}
     ${renderFitButtons(host)}

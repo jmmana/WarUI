@@ -35,7 +35,7 @@ export function load(host: DataListHost, append = false): void {
     controller: new AbortController(),
     cleanups: new Set(),
   };
-  run.request = host.request(run);
+  run.request = host.createRequest(run);
   host.latestRun = run;
   host.runs.add(run);
   host.showLoading = false;
