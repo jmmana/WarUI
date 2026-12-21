@@ -110,6 +110,9 @@ import {
   TRANSFER_PERSIST,
 } from './transfer-constants.js';
 import { TransferDataLoadingProps } from './transfer-props-data-loading.js';
+import { getWarTransferListHost } from './transfer-host.js';
+import { getCanonKey, resolveItemKey, parseBuckets, getBuckets, formatBuckets, getValue, setValue } from './transfer-value.js';
+import { syncEntries, getEntriesFor, getRawEntries } from './transfer-entries.js';
 let sharedDrag: SharedDrag | undefined;
 
 /**
@@ -158,17 +161,17 @@ export class WarTransferList extends TransferDataLoadingProps {
     ((detail: { count: number }) => void) | undefined;
 
   readonly internals: ElementInternals | undefined;
-  #entries: TransferEntry[] = [];
-  #byCanon = new Map<unknown, TransferEntry>();
-  #stale = true;
+  private entries: TransferEntry[] = [];
+  private byCanon = new Map<unknown, TransferEntry>();
+  private stale = true;
   #inited = false;
   #unc: Buckets = {};
-  get #uncontrolled(): Buckets {
+  private get uncontrolled(): Buckets {
     return this.#unc;
   }
-  set #uncontrolled(v: Buckets) {
+  private set uncontrolled(v: Buckets) {
     this.#unc = v;
-    this.#rev++;
+    this.rev++;
     this.#memo.clear();
   }
   #selection: TransferSelection = {};
@@ -176,7 +179,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   #focus = new Map<string, unknown>();
   #pendingFocus: { side: string; canon: unknown; button?: string } | undefined;
   #moved = new Set<unknown>();
-  #lastIssues = '';
+  private lastIssues = '';
   #lastMissing = '';
   #valid = true;
   #live = '';
@@ -191,189 +194,24 @@ export class WarTransferList extends TransferDataLoadingProps {
         : undefined;
   }
 
-  // ---- model -------------------------------------------------------------
-
-  #ensure(): void {
-    if (!this.#stale) return;
-    const fn: TransferFieldNames = { ...this.fieldNames };
-    if (this.valueField && !fn.key) fn.key = this.valueField;
-    if (this.textField && !fn.label) fn.label = this.textField;
-    if (this.itemDisabledField && !fn.disabled)
-      fn.disabled = this.itemDisabledField;
-    this.#tree.clear();
-    const raw = this.treeMode ? this.#flatten(this.items, fn) : this.items;
-    const r = transferNormalize(raw, {
-      fieldNames: fn,
-      getItemKey: this.getItemKey,
-      getItemLabel: this.getItemLabel,
-      isItemDisabled: this.isItemDisabled,
-      isItemLocked: this.isItemLocked,
-      keyEquality: this.keyEquality,
-      disabledField: this.disabledField,
-      lockedField: this.lockedField,
-      disabledReasonField: this.disabledReasonField,
-      lockedReasonField: this.lockedReasonField,
-    });
-    this.#entries = r.entries;
-    this.#byCanon = new Map(r.entries.map((e) => [e.canon, e]));
-    this.#stale = false;
-    const sig = JSON.stringify(
-      r.issues.map((i) => [i.type, i.keys.map(String)]),
-    );
-    if (sig !== this.#lastIssues) {
-      this.#lastIssues = sig;
-      if (r.issues.length)
-        this.#fire('dataerror', 'onDataError', { issues: r.issues });
-    }
-  }
-
-  get #ids(): string[] {
+  private get ids(): string[] {
     return this.targets?.length ? this.targets.map((t) => t.id) : ['target'];
   }
-  get #multi(): boolean {
+  private get multi(): boolean {
     return Boolean(this.targets?.length);
   }
-  get #shared(): boolean {
+  private get shared(): boolean {
     return this.membership === 'shared';
-  }
-  #c(key: TransferKey): unknown {
-    return transferCanon(key, this.keyEquality);
-  }
-  #itemKey(v: unknown): TransferKey {
-    if (this.getItemKey) return this.getItemKey(v);
-    if (isObject(v)) return transferPath(v, this.fieldNames?.key ?? 'key');
-    return v;
-  }
-  #parse(raw: unknown): Buckets {
-    const out: Buckets = {};
-    for (const id of this.#ids) out[id] = [];
-    const take = (id: string, list: unknown): void => {
-      if (!Array.isArray(list)) return;
-      const seen = new Set<unknown>();
-      const bucket = out[id];
-      if (!bucket) return;
-      for (const v of list as unknown[]) {
-        const key = this.valueFormat === 'items' ? this.#itemKey(v) : v;
-        const canon = this.#c(key);
-        if (seen.has(canon)) continue;
-        seen.add(canon);
-        bucket.push(key);
-      }
-    };
-    if (Array.isArray(raw)) take(this.#ids[0] ?? 'target', raw);
-    else if (isObject(raw)) for (const id of this.#ids) take(id, raw[id]);
-    return out;
-  }
-  #buckets(): Buckets {
-    return this.#parse(
-      this.value !== undefined ? this.value : this.#uncontrolled,
-    );
-  }
-  #out(buckets: Buckets): unknown {
-    const conv = (keys: TransferKey[]): unknown[] =>
-      this.valueFormat === 'items'
-        ? keys.map((k) => this.#byCanon.get(this.#c(k))?.item ?? k)
-        : [...keys];
-    if (!this.#multi) return conv(buckets[this.#ids[0] ?? 'target'] ?? []);
-    const rec: Record<string, unknown> = {};
-    for (const id of this.#ids) rec[id] = conv(buckets[id] ?? []);
-    return rec;
   }
 
   /** The current value: target keys, or one key list per target list. */
   getValue(): unknown {
-    this.#ensure();
-    return this.#out(this.#buckets());
+    return getValue(getWarTransferListHost(this));
   }
 
   /** Replaces the target membership without emitting a change. */
   setValue(value: unknown, options: { emit?: boolean } = {}): void {
-    this.#rev++;
-    this.#ensure();
-    const previous = this.#buckets();
-    this.#uncontrolled = this.#parse(value);
-    this.requestUpdate();
-    if (options.emit) {
-      const detail = {
-        value: this.getValue(),
-        previousValue: this.#out(previous),
-        trigger: 'api',
-      };
-      this.#fire('input', 'onInput', detail, [detail.value, detail]);
-      this.#fire('change', 'onValueChange', detail, [detail.value, detail]);
-    }
-  }
-
-  #entriesFor(side: string): TransferEntry[] {
-    const list = this.#entriesRaw(side);
-    if (
-      !this.treeMode ||
-      (side !== 'source' && this.targetTreeDisplay !== 'tree')
-    )
-      return list;
-    const have = new Set(list.map((e) => e.canon));
-    const ctx = new Set<unknown>();
-    for (const e of list)
-      for (
-        let p = this.#tree.get(e.canon)?.parent;
-        p !== undefined;
-        p = this.#tree.get(p)?.parent
-      )
-        if (!have.has(p)) ctx.add(p);
-    if (!ctx.size) return list;
-    const more = this.#entries.filter((e) => ctx.has(e.canon));
-    const pos = new Map(this.#entries.map((e, i) => [e.canon, i]));
-    return [...list, ...more].sort(
-      (a, b) => (pos.get(a.canon) ?? 0) - (pos.get(b.canon) ?? 0),
-    );
-  }
-  #entriesRaw(side: string): TransferEntry[] {
-    this.#ensure();
-    const buckets = this.#buckets();
-    if (side === 'source') {
-      const base =
-        this.filterMode === 'server' && this.#remote.has('source')
-          ? (this.#remote.get('source') ?? [])
-          : this.#entries;
-      let src = base;
-      if (!(
-        this.#shared ||
-        this.sourceRetainsItems ||
-        this.transferMode === 'copy'
-      )) {
-        const taken = new Set<unknown>();
-        for (const id of this.#ids)
-          for (const k of buckets[id] ?? []) taken.add(this.#c(k));
-        src = base.filter((e) => !taken.has(e.canon));
-      }
-      if (this.#sourceOrder.length) {
-        const pos = new Map(this.#sourceOrder.map((c, i) => [c, i]));
-        src = [...src].sort(
-          (a, b) => (pos.get(a.canon) ?? 1e9) - (pos.get(b.canon) ?? 1e9),
-        );
-      }
-      return src;
-    }
-    const out: TransferEntry[] = [];
-    for (const key of buckets[side] ?? []) {
-      const found = this.#byCanon.get(this.#c(key));
-      if (found) out.push(found);
-      else if (this.missingKeyPolicy === 'retain')
-        out.push({
-          key,
-          canon: this.#c(key),
-          item: key,
-          label: this.renderMissingItem
-            ? this.renderMissingItem(key)
-            : String(key),
-          description: undefined,
-          disabled: false,
-          locked: false,
-          reason: undefined,
-          missing: true,
-        });
-    }
-    return out;
+    return setValue(getWarTransferListHost(this), value, options);
   }
   // ---- view state: search, chips, sort ---------------------------------------
 
@@ -382,7 +220,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   #timers = new Map<string, ReturnType<typeof setTimeout>>();
   #pinned = new Map<string, Set<unknown>>();
   #lastCounts = new Map<string, string>();
-  #remote = new Map<string, TransferEntry[]>();
+  private remote = new Map<string, TransferEntry[]>();
   #remoteTotal = new Map<string, number>();
   #aborts = new Map<string, AbortController>();
 
@@ -411,7 +249,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   /** The state of every list's search, chips and sort; versioned. */
   getFilterState(): TransferFilterState {
     const out: TransferFilterState = { version: 1 };
-    for (const side of ['source', ...this.#ids]) {
+    for (const side of ['source', ...this.ids]) {
       const v = this.#viewOf(side);
       out[side] = { ...v, query: this.#filterOf(side) };
     }
@@ -430,7 +268,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       }
       this.#afterView();
     }
-    this.#fire('filterstatechange', 'onFilterStateChange', { state }, [state]);
+    this.fire('filterstatechange', 'onFilterStateChange', { state }, [state]);
   }
   #setView(side: string, patch: Partial<TransferViewState>): void {
     const cur = { ...this.#viewOf(side), query: this.#filterOf(side) };
@@ -442,7 +280,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       this.#pinned.delete(side);
       this.#afterView();
     }
-    this.#fire('filterstatechange', 'onFilterStateChange', { state }, [state]);
+    this.fire('filterstatechange', 'onFilterStateChange', { state }, [state]);
     this.#queryRemote(side);
   }
   #afterView(): void {
@@ -500,7 +338,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     for (const [field, values] of Object.entries(this.#viewOf(side).chips)) {
       if (!values.length) continue;
       const v = transferPath(e.item, field);
-      if (!values.some((x) => this.#c(x) === this.#c(v))) return false;
+      if (!values.some((x) => getCanonKey(getWarTransferListHost(this), x) === getCanonKey(getWarTransferListHost(this), v))) return false;
     }
     return true;
   }
@@ -508,7 +346,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     for (const [field, values] of Object.entries(this.#viewOf(side).chips)) {
       if (!values.length) continue;
       const v = transferPath(e.item, field);
-      if (!values.some((x) => this.#c(x) === this.#c(v))) return false;
+      if (!values.some((x) => getCanonKey(getWarTransferListHost(this), x) === getCanonKey(getWarTransferListHost(this), v))) return false;
     }
     return true;
   }
@@ -522,20 +360,20 @@ export class WarTransferList extends TransferDataLoadingProps {
       this.#worker ??= this.workerFilterFactory();
       const w = this.#worker;
       const id = ++this.#workerId;
-      const entries = this.#entriesFor(side);
+      const entries = getEntriesFor(getWarTransferListHost(this), side);
       w.onmessage = (ev) => {
         if (ev.data.id !== this.#workerId) return;
         this.#workerResult.set(side, {
           query: q,
           keys: new Set(ev.data.matches.map((i) => entries[i]?.canon)),
         });
-        this.#rev++;
+        this.rev++;
         this.requestUpdate();
       };
       w.onerror = (err) => {
         this.#workerFailed = this.workerFallback;
         this.onWorkerError?.(err);
-        this.#rev++;
+        this.rev++;
         this.requestUpdate();
       };
       w.postMessage({ id, query: q, labels: entries.map((e) => e.label) });
@@ -590,7 +428,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     }
     return transferIsRtlLocale(this.#loc);
   }
-  #tree = new Map<
+  private tree = new Map<
     unknown,
     { depth: number; parent: unknown; children: unknown[] }
   >();
@@ -599,11 +437,10 @@ export class WarTransferList extends TransferDataLoadingProps {
   #narrow = false;
   #resize: ResizeObserver | undefined;
   #failedImages = new Set<unknown>();
-  #flatten(items: readonly unknown[], fn: TransferFieldNames): unknown[] {
+  private flatten(items: readonly unknown[], fn: TransferFieldNames): unknown[] {
     const out: unknown[] = [];
     const keyOf = (it: unknown): unknown =>
-      this.#c(
-        this.getItemKey
+      getCanonKey(getWarTransferListHost(this), this.getItemKey
           ? this.getItemKey(it)
           : isObject(it)
             ? transferPath(it, fn.key ?? 'key')
@@ -618,13 +455,13 @@ export class WarTransferList extends TransferDataLoadingProps {
           : undefined;
         if (pv === undefined || pv === null) roots.push(it);
         else
-          byParent.set(this.#c(pv), [...(byParent.get(this.#c(pv)) ?? []), it]);
+          byParent.set(getCanonKey(getWarTransferListHost(this), pv), [...(byParent.get(getCanonKey(getWarTransferListHost(this), pv)) ?? []), it]);
       }
       const walk = (list: unknown[], parent: unknown, depth: number): void => {
         for (const it of list) {
           const key = keyOf(it);
           const kids = byParent.get(key) ?? [];
-          this.#tree.set(key, { depth, parent, children: kids.map(keyOf) });
+          this.tree.set(key, { depth, parent, children: kids.map(keyOf) });
           out.push(it);
           walk(kids, key, depth + 1);
         }
@@ -643,7 +480,7 @@ export class WarTransferList extends TransferDataLoadingProps {
           isObject(it) && Array.isArray(it[this.childrenField])
             ? (it[this.childrenField] as unknown[])
             : [];
-        this.#tree.set(key, { depth, parent, children: kids.map(keyOf) });
+        this.tree.set(key, { depth, parent, children: kids.map(keyOf) });
         out.push(it);
         walk(kids, key, depth + 1);
       }
@@ -653,31 +490,31 @@ export class WarTransferList extends TransferDataLoadingProps {
   }
   #descendants(canon: unknown): unknown[] {
     const out: unknown[] = [];
-    for (const c of this.#tree.get(canon)?.children ?? [])
+    for (const c of this.tree.get(canon)?.children ?? [])
       out.push(c, ...this.#descendants(c));
     return out;
   }
   #expanded(): Set<unknown> {
     if (this.expandedKeys)
-      return new Set(this.expandedKeys.map((k) => this.#c(k)));
+      return new Set(this.expandedKeys.map((k) => getCanonKey(getWarTransferListHost(this), k)));
     this.#expandedInternal ??= new Set(
-      [...this.#tree].filter(([, m]) => m.children.length).map(([k]) => k),
+      [...this.tree].filter(([, m]) => m.children.length).map(([k]) => k),
     );
     return this.#expandedInternal;
   }
   #hiddenByTree(_side: string, canon: unknown): boolean {
     const open = this.#expanded();
     for (
-      let p = this.#tree.get(canon)?.parent;
+      let p = this.tree.get(canon)?.parent;
       p !== undefined;
-      p = this.#tree.get(p)?.parent
+      p = this.tree.get(p)?.parent
     )
       if (!open.has(p)) return true;
     return false;
   }
   /** Opens or closes one tree node. */
   toggleExpanded(key: TransferKey, open?: boolean): void {
-    const canon = this.#c(key);
+    const canon = getCanonKey(getWarTransferListHost(this), key);
     const set = this.#expanded();
     const next = new Set(set);
     const will = open ?? !set.has(canon);
@@ -685,7 +522,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     else next.delete(canon);
     if (!this.expandedKeys) this.#expandedInternal = next;
     this.requestUpdate();
-    this.#fire(will ? 'expand' : 'collapse', will ? 'onExpand' : 'onCollapse', {
+    this.fire(will ? 'expand' : 'collapse', will ? 'onExpand' : 'onCollapse', {
       key,
       expandedKeys: [...next],
     });
@@ -709,19 +546,19 @@ export class WarTransferList extends TransferDataLoadingProps {
     else set.delete(group);
     if (!this.groupsCollapsed) this.#collapsedInternal.set(side, set);
     this.requestUpdate();
-    this.#fire('grouptoggle', 'onGroupToggle', {
+    this.fire('grouptoggle', 'onGroupToggle', {
       list: side,
       group,
       collapsed: will,
     });
   }
   expandAllGroups(side?: string): void {
-    for (const s of side ? [side] : ['source', ...this.#ids])
+    for (const s of side ? [side] : ['source', ...this.ids])
       this.#collapsedInternal.set(s, new Set());
     this.requestUpdate();
   }
   collapseAllGroups(side?: string): void {
-    for (const s of side ? [side] : ['source', ...this.#ids])
+    for (const s of side ? [side] : ['source', ...this.ids])
       this.#collapsedInternal.set(
         s,
         new Set(this.#visibleCore(s).map((e) => this.#groupOf(e))),
@@ -740,7 +577,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       )
       .map((x) => x[0]);
   }
-  #rev = 0;
+  private rev = 0;
   #memo = new Map<
     string,
     { sig: string; result: TransferEntry[]; query: string }
@@ -749,7 +586,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   #visibleBase(side: string): TransferEntry[] {
     const q = this.#filterOf(side).trim();
     const view = this.#viewOf(side);
-    const sig = `${this.#rev}|${q}|${JSON.stringify(view.chips)}|${JSON.stringify(view.sort)}|${JSON.stringify(view.options)}|${this.#pinned.get(side)?.size ?? 0}|${this.#workerSig(side)}`;
+    const sig = `${this.rev}|${q}|${JSON.stringify(view.chips)}|${JSON.stringify(view.sort)}|${JSON.stringify(view.options)}|${this.#pinned.get(side)?.size ?? 0}|${this.#workerSig(side)}`;
     const hit = this.#memo.get(side);
     if (hit && hit.sig === sig) return hit.result;
     const base =
@@ -757,7 +594,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       this.incrementalFilter &&
       q.startsWith(hit.query) &&
       hit.query !== '' &&
-      hit.sig.split('|')[0] === String(this.#rev) &&
+      hit.sig.split('|')[0] === String(this.rev) &&
       this.#memoInputsSame(hit.sig, sig)
         ? hit.result
         : undefined;
@@ -776,7 +613,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     return r ? `${r.query}:${r.keys.size}` : '';
   }
   #visibleCompute(side: string, seed?: TransferEntry[]): TransferEntry[] {
-    const all = seed ?? this.#entriesFor(side);
+    const all = seed ?? getEntriesFor(getWarTransferListHost(this), side);
     const pinned = this.#pinned.get(side);
     let list =
       this.filterMode === 'server' || !this.#hasFilter(side)
@@ -796,7 +633,7 @@ export class WarTransferList extends TransferDataLoadingProps {
           ? this.orderKey(e.item)
           : this.orderKey
             ? transferPath(e.item, this.orderKey)
-            : this.#entries.indexOf(e);
+            : this.entries.indexOf(e);
       list = [...list].sort((a, b) => {
         const x = pos(a);
         const y = pos(b);
@@ -812,13 +649,13 @@ export class WarTransferList extends TransferDataLoadingProps {
     const total =
       this.filterMode === 'server' && this.#remoteTotal.has(side)
         ? (this.#remoteTotal.get(side) ?? 0)
-        : this.#entriesFor(side).length;
+        : getEntriesFor(getWarTransferListHost(this), side).length;
     const visible = this.#visible(side).length;
     const pinned = [...(this.#pinned.get(side) ?? [])].filter(
       (k) =>
         !this.#passes(
           side,
-          this.#byCanon.get(k) ?? ({ label: '', item: k } as TransferEntry),
+          this.byCanon.get(k) ?? ({ label: '', item: k } as TransferEntry),
         ),
     ).length;
     return {
@@ -842,8 +679,8 @@ export class WarTransferList extends TransferDataLoadingProps {
   }
   /** Ranges of a row's label that match its list's query. */
   getMatchRanges(item: unknown, side = 'source'): TransferRange[] {
-    this.#ensure();
-    const e = this.#entries.find((x) => x.item === item);
+    syncEntries(getWarTransferListHost(this));
+    const e = this.entries.find((x) => x.item === item);
     return e
       ? transferMatchRanges(
           e.label,
@@ -860,7 +697,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   #applyQuery(side: string, text: string): void {
     this.#timers.delete(side);
     this.#setView(side, { query: text });
-    this.#fire('searchchange', 'onSearchChange', { list: side, query: text });
+    this.fire('searchchange', 'onSearchChange', { list: side, query: text });
     queueMicrotask(() => {
       const vars = {
         count: this.#visible(side).length,
@@ -869,7 +706,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       const prevQ = this.#lastQuery.get(side) ?? '';
       if (text.trim() !== prevQ) {
         this.#lastQuery.set(side, text.trim());
-        this.#fire('search', '__none', {
+        this.fire('search', '__none', {
           list: side,
           query: text.trim(),
           previousQuery: prevQ,
@@ -889,7 +726,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   }
   #input(side: string, text: string): void {
     this.#raw.set(side, text);
-    this.#fire('searchinput', 'onSearchInput', { list: side, query: text });
+    this.fire('searchinput', 'onSearchInput', { list: side, query: text });
     const wait = this.#searchOpts(side).debounce ?? this.searchDebounce;
     const old = this.#timers.get(side);
     if (old) clearTimeout(old);
@@ -910,12 +747,12 @@ export class WarTransferList extends TransferDataLoadingProps {
   }
   /** Empties the search of one list, or of all of them. */
   clearSearch(side?: string): void {
-    for (const id of side ? [side] : ['source', ...this.#ids]) {
+    for (const id of side ? [side] : ['source', ...this.ids]) {
       const timer = this.#timers.get(id);
       if (timer) clearTimeout(timer);
       this.#raw.set(id, '');
       this.#applyQuery(id, '');
-      this.#fire('searchclear', 'onSearchClear', { list: id });
+      this.fire('searchclear', 'onSearchClear', { list: id });
     }
     void this.updateComplete.then(() => {
       if (side)
@@ -934,8 +771,8 @@ export class WarTransferList extends TransferDataLoadingProps {
     this.#setView(side, {
       sort: field === undefined ? undefined : { field, direction },
     });
-    this.#fire('sortchange', 'onSortChange', { list: side, field, direction });
-    this.#fire('sort', '__none', {
+    this.fire('sortchange', 'onSortChange', { list: side, field, direction });
+    this.fire('sort', '__none', {
       list: side,
       field,
       direction,
@@ -947,7 +784,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   setChipFilter(side: string, field: string, values: readonly unknown[]): void {
     const chips = { ...this.#viewOf(side).chips, [field]: [...values] };
     this.#setView(side, { chips });
-    this.#fire('chipfilterchange', 'onChipFilterChange', {
+    this.fire('chipfilterchange', 'onChipFilterChange', {
       list: side,
       field,
       values: [...values],
@@ -974,11 +811,11 @@ export class WarTransferList extends TransferDataLoadingProps {
       (r) => {
         if (ctl.signal.aborted || this.#aborts.get(side) !== ctl) return;
         const known = transferNormalize(r.items, this.#normalizeOptions());
-        const fresh = known.entries.map((e) => this.#byCanon.get(e.canon) ?? e);
+        const fresh = known.entries.map((e) => this.byCanon.get(e.canon) ?? e);
         for (const e of fresh)
-          if (!this.#byCanon.has(e.canon)) this.#byCanon.set(e.canon, e);
-        this.#remote.set(side, fresh);
-        this.#rev++;
+          if (!this.byCanon.has(e.canon)) this.byCanon.set(e.canon, e);
+        this.remote.set(side, fresh);
+        this.rev++;
         this.#remoteTotal.set(side, r.total ?? fresh.length);
         this.requestUpdate();
       },
@@ -1064,7 +901,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     const loc = this.#loc;
     if (!hit) {
       this.onMissingMessage?.(key, loc);
-      this.#fire('missingmessage', '__none', { key, locale: loc });
+      this.fire('missingmessage', '__none', { key, locale: loc });
       return key;
     }
     let text = hit.text;
@@ -1137,7 +974,7 @@ export class WarTransferList extends TransferDataLoadingProps {
         );
       } catch (error) {
         ok = false;
-        this.#fire('localeloaderror', 'onLocaleLoadError', {
+        this.fire('localeloaderror', 'onLocaleLoadError', {
           locale: l,
           error,
         });
@@ -1156,7 +993,7 @@ export class WarTransferList extends TransferDataLoadingProps {
 
   // ---- events ------------------------------------------------------------
 
-  #fire(
+  private fire(
     name: string,
     callback: string,
     detail: Record<string, unknown>,
@@ -1206,7 +1043,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     const s = this.#sel();
     if (side) return [...(s[side] ?? [])];
     const out: TransferSelection = {};
-    for (const id of ['source', ...this.#ids]) out[id] = [...(s[id] ?? [])];
+    for (const id of ['source', ...this.ids]) out[id] = [...(s[id] ?? [])];
     return out;
   }
   #commitSelection(
@@ -1217,17 +1054,17 @@ export class WarTransferList extends TransferDataLoadingProps {
     const prev = this.#sel()[side] ?? [];
     if (
       prev.length === keys.length &&
-      prev.every((k, i) => this.#c(k) === this.#c(keys[i]))
+      prev.every((k, i) => getCanonKey(getWarTransferListHost(this), k) === getCanonKey(getWarTransferListHost(this), keys[i]))
     )
       return false;
     const next = {
       ...(this.getSelection() as TransferSelection),
       [side]: keys,
     };
-    const had = new Set(prev.map((k) => this.#c(k)));
-    const now = new Set(keys.map((k) => this.#c(k)));
-    const added = keys.filter((k) => !had.has(this.#c(k)));
-    const removed = prev.filter((k) => !now.has(this.#c(k)));
+    const had = new Set(prev.map((k) => getCanonKey(getWarTransferListHost(this), k)));
+    const now = new Set(keys.map((k) => getCanonKey(getWarTransferListHost(this), k)));
+    const added = keys.filter((k) => !had.has(getCanonKey(getWarTransferListHost(this), k)));
+    const removed = prev.filter((k) => !now.has(getCanonKey(getWarTransferListHost(this), k)));
     const selDetail = {
       selection: next,
       side,
@@ -1244,7 +1081,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     if (this.announceCounts && trigger !== 'transfer')
       this.announce(this.#t('selectedCount', { count: keys.length }));
     this.requestUpdate();
-    this.#fire('selectionchange', 'onSelectionChange', selDetail, [
+    this.fire('selectionchange', 'onSelectionChange', selDetail, [
       next,
       selDetail,
     ]);
@@ -1256,17 +1093,17 @@ export class WarTransferList extends TransferDataLoadingProps {
     keys: readonly TransferKey[],
     trigger = 'api',
   ): { accepted: TransferKey[]; ignored: TransferSkipped[] } {
-    const list = this.#entriesFor(side);
+    const list = getEntriesFor(getWarTransferListHost(this), side);
     const map = new Map(list.map((e) => [e.canon, e]));
     const accepted: TransferKey[] = [];
     const ignored: TransferSkipped[] = [];
     for (const key of keys) {
-      const e = map.get(this.#c(key));
+      const e = map.get(getCanonKey(getWarTransferListHost(this), key));
       if (!e) ignored.push({ key, reason: 'unknown' });
       else if (e.disabled) ignored.push({ key, reason: 'disabled' });
       else if (e.locked && !this.lockedSelectable)
         ignored.push({ key, reason: 'locked' });
-      else if (!accepted.some((a) => this.#c(a) === e.canon))
+      else if (!accepted.some((a) => getCanonKey(getWarTransferListHost(this), a) === e.canon))
         accepted.push(e.key);
     }
     const next =
@@ -1275,7 +1112,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     return { accepted: next, ignored };
   }
   clearSelection(side?: string): void {
-    for (const id of side ? [side] : ['source', ...this.#ids])
+    for (const id of side ? [side] : ['source', ...this.ids])
       this.#commitSelection(id, [], 'api');
   }
   /** Checks every selectable item of a list (the visible ones by default). */
@@ -1287,14 +1124,14 @@ export class WarTransferList extends TransferDataLoadingProps {
     }
     const pool =
       this.selectAllScope === 'all'
-        ? this.#entriesFor(side)
+        ? getEntriesFor(getWarTransferListHost(this), side)
         : this.#visible(side);
     const keep = this.preserveSelectionOnFilter
       ? (this.#sel()[side] ?? [])
       : [];
     const keys = [...keep];
     for (const e of pool)
-      if (this.#selectable(e) && !keys.some((k) => this.#c(k) === e.canon))
+      if (this.#selectable(e) && !keys.some((k) => getCanonKey(getWarTransferListHost(this), k) === e.canon))
         keys.push(e.key);
     this.#commitSelection(side, keys, 'api');
   }
@@ -1305,7 +1142,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   ): void {
     this.#lastPick = entry.key;
     if (entry.disabled) {
-      this.#fire(
+      this.fire(
         'disableditemclick',
         'onDisabledItemClick',
         { key: entry.key, reason: entry.reason },
@@ -1315,7 +1152,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     }
     if (!this.#selectable(entry)) return;
     const cur = (this.#sel()[side] ?? []).slice();
-    const has = cur.some((k) => this.#c(k) === entry.canon);
+    const has = cur.some((k) => getCanonKey(getWarTransferListHost(this), k) === entry.canon);
     const anchor = this.#anchor.get(side);
     const multi = this.selectionMode === 'multiple';
     let next: TransferKey[];
@@ -1329,7 +1166,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       next = mods.additive
         ? [
             ...cur,
-            ...range.filter((k) => !cur.some((c) => this.#c(c) === this.#c(k))),
+            ...range.filter((k) => !cur.some((c) => getCanonKey(getWarTransferListHost(this), c) === getCanonKey(getWarTransferListHost(this), k))),
           ]
         : range;
     } else if (!multi) next = has ? [] : [entry.key];
@@ -1341,7 +1178,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       next = [entry.key];
     else
       next = has
-        ? cur.filter((k) => this.#c(k) !== entry.canon)
+        ? cur.filter((k) => getCanonKey(getWarTransferListHost(this), k) !== entry.canon)
         : [...cur, entry.key];
     if (!mods.shift) this.#anchor.set(side, entry.canon);
     this.#focus.set(side, entry.canon);
@@ -1354,8 +1191,8 @@ export class WarTransferList extends TransferDataLoadingProps {
     entry: TransferEntry,
   ): TransferKey[] {
     if (this.checkStrictly || this.cascadeCheck === 'none') return next;
-    const here = new Map(this.#entriesFor(side).map((e) => [e.canon, e]));
-    const on = new Set(next.map((k) => this.#c(k)));
+    const here = new Map(getEntriesFor(getWarTransferListHost(this), side).map((e) => [e.canon, e]));
+    const on = new Set(next.map((k) => getCanonKey(getWarTransferListHost(this), k)));
     const checked = on.has(entry.canon);
     const ok = (c: unknown): boolean => {
       const e = here.get(c);
@@ -1369,11 +1206,11 @@ export class WarTransferList extends TransferDataLoadingProps {
         }
     if (this.cascadeCheck === 'up' || this.cascadeCheck === 'both')
       for (
-        let p = this.#tree.get(entry.canon)?.parent;
+        let p = this.tree.get(entry.canon)?.parent;
         p !== undefined;
-        p = this.#tree.get(p)?.parent
+        p = this.tree.get(p)?.parent
       ) {
-        const kids = (this.#tree.get(p)?.children ?? []).filter(ok);
+        const kids = (this.tree.get(p)?.children ?? []).filter(ok);
         if (!ok(p)) continue;
         if (kids.length && kids.every((c) => on.has(c))) on.add(p);
         else on.delete(p);
@@ -1383,10 +1220,10 @@ export class WarTransferList extends TransferDataLoadingProps {
   #checkState(side: string, e: TransferEntry): 'all' | 'some' | 'none' {
     const kids = this.#descendants(e.canon);
     if (!kids.length) return 'none';
-    const here = new Set(this.#entriesFor(side).map((x) => x.canon));
-    const sel = new Set((this.#sel()[side] ?? []).map((k) => this.#c(k)));
+    const here = new Set(getEntriesFor(getWarTransferListHost(this), side).map((x) => x.canon));
+    const sel = new Set((this.#sel()[side] ?? []).map((k) => getCanonKey(getWarTransferListHost(this), k)));
     const leaves = kids.filter(
-      (c) => here.has(c) && !this.#tree.get(c)?.children.length,
+      (c) => here.has(c) && !this.tree.get(c)?.children.length,
     );
     const n = leaves.filter((c) => sel.has(c)).length;
     return n === 0 ? 'none' : n === leaves.length ? 'all' : 'some';
@@ -1409,7 +1246,7 @@ export class WarTransferList extends TransferDataLoadingProps {
               ? 'toTarget'
               : undefined,
       };
-    const t = this.#ids[0] ?? 'target';
+    const t = this.ids[0] ?? 'target';
     return move === 'toTarget'
       ? { from: 'source', to: t, direction: move }
       : { from: t, to: 'source', direction: move };
@@ -1429,7 +1266,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     trigger: TransferTrigger = 'api',
     action = 'moveKeys',
   ): Promise<TransferResult> {
-    this.#ensure();
+    syncEntries(getWarTransferListHost(this));
     if (
       !this.#inMw &&
       (this.#mw.validate?.length ?? 0) + (this.#mw.transform?.length ?? 0) > 0
@@ -1441,8 +1278,8 @@ export class WarTransferList extends TransferDataLoadingProps {
         for (const stage of ['validate', 'transform']) {
           const out = await this.#runMw(stage, ks, r0.from, r0.to, meta);
           if (out.aborted !== undefined) {
-            const b = this.#buckets();
-            this.#fire('transferrejected', 'onTransferRejected', {
+            const b = getBuckets(getWarTransferListHost(this));
+            this.fire('transferrejected', 'onTransferRejected', {
               direction: r0.direction,
               from: r0.from,
               to: r0.to,
@@ -1452,8 +1289,8 @@ export class WarTransferList extends TransferDataLoadingProps {
               reason: out.aborted,
             });
             return {
-              value: this.#out(b),
-              previousValue: this.#out(b),
+              value: formatBuckets(getWarTransferListHost(this), b),
+              previousValue: formatBuckets(getWarTransferListHost(this), b),
               direction: r0.direction,
               from: r0.from,
               to: r0.to,
@@ -1477,13 +1314,13 @@ export class WarTransferList extends TransferDataLoadingProps {
       })();
     }
     const { from, to, direction } = this.#resolve(move);
-    const buckets = this.#buckets();
+    const buckets = getBuckets(getWarTransferListHost(this));
     const empty = (
       cancelled: boolean,
       skipped: TransferSkipped[] = [],
     ): TransferResult => ({
-      value: this.#out(buckets),
-      previousValue: this.#out(buckets),
+      value: formatBuckets(getWarTransferListHost(this), buckets),
+      previousValue: formatBuckets(getWarTransferListHost(this), buckets),
       direction,
       from,
       to,
@@ -1506,7 +1343,7 @@ export class WarTransferList extends TransferDataLoadingProps {
         );
       return Promise.resolve(empty(true));
     }
-    const origin = new Set<unknown>(this.#entriesFor(from).map((e) => e.canon));
+    const origin = new Set<unknown>(getEntriesFor(getWarTransferListHost(this), from).map((e) => e.canon));
     const destBucket = to === 'source' ? undefined : buckets[to];
     const count = destBucket?.length ?? 0;
     const max =
@@ -1514,7 +1351,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     const min = from !== 'source' ? this.#minN : undefined;
     const plan = transferPlanMove({
       keys,
-      byCanon: this.#byCanon,
+      byCanon: this.byCanon,
       equality: this.keyEquality,
       origin,
       room: max === undefined ? Infinity : Math.max(0, max - count),
@@ -1524,11 +1361,11 @@ export class WarTransferList extends TransferDataLoadingProps {
           : Math.max(0, (buckets[from]?.length ?? 0) - min),
       overflow: this.overflowPolicy,
       destination: destBucket
-        ? new Set(destBucket.map((k) => this.#c(k)))
+        ? new Set(destBucket.map((k) => getCanonKey(getWarTransferListHost(this), k)))
         : undefined,
     });
     if (plan.limited) {
-      this.#fire('limitreached', 'onLimitReached', {
+      this.fire('limitreached', 'onLimitReached', {
         attemptedKeys: plan.limited.attempted,
         acceptedKeys: plan.limited.accepted,
         rejectedKeys: plan.limited.rejected,
@@ -1536,7 +1373,7 @@ export class WarTransferList extends TransferDataLoadingProps {
         kind: plan.limited.limit,
       });
       if (plan.limited.limit === 'max')
-        this.#fire('transferblocked', 'onTransferBlocked', {
+        this.fire('transferblocked', 'onTransferBlocked', {
           reason: 'maxItems',
           limit: max,
           rejectedKeys: plan.limited.rejected,
@@ -1555,7 +1392,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     const waits: Promise<unknown>[] = [];
     const bdetail = {
       ...before,
-      items: plan.accepted.map((k) => this.#byCanon.get(this.#c(k))?.item ?? k),
+      items: plan.accepted.map((k) => this.byCanon.get(getCanonKey(getWarTransferListHost(this), k))?.item ?? k),
       index: -1,
       exclude: (ids: readonly TransferKey[], reason = 'excluded') => {
         for (const key of ids) excluded.push({ key, reason });
@@ -1564,15 +1401,15 @@ export class WarTransferList extends TransferDataLoadingProps {
         waits.push(p);
       },
     };
-    const ok = this.#fire('beforetransfer', '__none', bdetail, [], true);
+    const ok = this.fire('beforetransfer', '__none', bdetail, [], true);
     if (excluded.length) {
-      const ex = new Set(excluded.map((x) => this.#c(x.key)));
-      plan.accepted = plan.accepted.filter((k) => !ex.has(this.#c(k)));
+      const ex = new Set(excluded.map((x) => getCanonKey(getWarTransferListHost(this), x.key)));
+      plan.accepted = plan.accepted.filter((k) => !ex.has(getCanonKey(getWarTransferListHost(this), k)));
       plan.skipped.push(...excluded);
     }
     if (!ok || plan.accepted.length === 0) {
       if (!ok)
-        this.#fire('transferrejected', 'onTransferRejected', {
+        this.fire('transferrejected', 'onTransferRejected', {
           ...before,
           reason: 'vetoed',
         });
@@ -1591,17 +1428,17 @@ export class WarTransferList extends TransferDataLoadingProps {
       }
       const settle = (v: boolean | TransferKey[] | void): TransferResult => {
         if (v === false) {
-          this.#fire('transferrejected', 'onTransferRejected', {
+          this.fire('transferrejected', 'onTransferRejected', {
             ...before,
             reason: 'vetoed',
           });
           return empty(true, plan.skipped);
         }
         if (Array.isArray(v)) {
-          const set = new Set(v.map((k) => this.#c(k)));
-          const keep = plan.accepted.filter((k) => set.has(this.#c(k)));
+          const set = new Set(v.map((k) => getCanonKey(getWarTransferListHost(this), k)));
+          const keep = plan.accepted.filter((k) => set.has(getCanonKey(getWarTransferListHost(this), k)));
           const dropped = plan.accepted
-            .filter((k) => !set.has(this.#c(k)))
+            .filter((k) => !set.has(getCanonKey(getWarTransferListHost(this), k)))
             .map((key) => ({ key, reason: 'vetoed' }));
           plan.skipped.push(...dropped);
           if (!keep.length) return empty(true, plan.skipped);
@@ -1642,7 +1479,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       return raced.then((res) => {
         this.transferPending = false;
         if (res !== 'ok') {
-          this.#fire('transferrejected', 'onTransferRejected', {
+          this.fire('transferrejected', 'onTransferRejected', {
             ...before,
             reason: res,
           });
@@ -1654,7 +1491,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     return this.#mw.commit?.length
       ? this.#runMw('commit', plan.accepted, from, to, {}).then((m) => {
           if (m.aborted !== undefined) {
-            this.#fire('transferrejected', 'onTransferRejected', {
+            this.fire('transferrejected', 'onTransferRejected', {
               ...before,
               reason: m.aborted,
             });
@@ -1673,14 +1510,14 @@ export class WarTransferList extends TransferDataLoadingProps {
   ): TransferResult {
     const { from, to, direction, source: trigger } = before;
     const next: Buckets = {};
-    for (const id of this.#ids) next[id] = [...(previous[id] ?? [])];
-    const moving = new Set(keys.map((k) => this.#c(k)));
+    for (const id of this.ids) next[id] = [...(previous[id] ?? [])];
+    const moving = new Set(keys.map((k) => getCanonKey(getWarTransferListHost(this), k)));
     if (from !== 'source')
-      next[from] = (next[from] ?? []).filter((k) => !moving.has(this.#c(k)));
+      next[from] = (next[from] ?? []).filter((k) => !moving.has(getCanonKey(getWarTransferListHost(this), k)));
     if (to !== 'source') {
       const dest = next[to] ?? [];
-      const have = new Set(dest.map((k) => this.#c(k)));
-      const add = keys.filter((k) => !have.has(this.#c(k)));
+      const have = new Set(dest.map((k) => getCanonKey(getWarTransferListHost(this), k)));
+      const add = keys.filter((k) => !have.has(getCanonKey(getWarTransferListHost(this), k)));
       const order =
         this.insertPosition === 'start'
           ? 'prepend'
@@ -1689,63 +1526,63 @@ export class WarTransferList extends TransferDataLoadingProps {
             : this.targetOrder;
       let merged = order === 'prepend' ? [...add, ...dest] : [...dest, ...add];
       if (order === 'source') {
-        const pos = new Map(this.#entries.map((e, i) => [e.canon, i]));
+        const pos = new Map(this.entries.map((e, i) => [e.canon, i]));
         merged = merged
           .slice()
           .sort(
             (a, b) =>
-              (pos.get(this.#c(a)) ?? 1e9) - (pos.get(this.#c(b)) ?? 1e9),
+              (pos.get(getCanonKey(getWarTransferListHost(this), a)) ?? 1e9) - (pos.get(getCanonKey(getWarTransferListHost(this), b)) ?? 1e9),
           );
       }
       next[to] = merged;
     }
-    const value = this.#out(next);
+    const value = formatBuckets(getWarTransferListHost(this), next);
     const detail: TransferChangeDetail = {
       value,
-      previousValue: this.#out(previous),
+      previousValue: formatBuckets(getWarTransferListHost(this), previous),
       direction,
       from,
       to,
       movedKeys: keys,
-      movedItems: keys.map((k) => this.#byCanon.get(this.#c(k))?.item ?? k),
+      movedItems: keys.map((k) => this.byCanon.get(getCanonKey(getWarTransferListHost(this), k))?.item ?? k),
       skippedKeys: skipped,
       targetKeys: [...(next[to === 'source' ? from : to] ?? [])],
       trigger,
     };
     const refocus = this.#focusPlan(from, to, keys, trigger);
-    this.#rev++;
-    if (this.value === undefined && !this.controlled) this.#uncontrolled = next;
+    this.rev++;
+    if (this.value === undefined && !this.controlled) this.uncontrolled = next;
     if (this.highlightMoved) this.#movedMark(to, keys);
     if (this.animation !== 'none') {
-      for (const k of keys) this.#entering.add(this.#c(k));
+      for (const k of keys) this.#entering.add(getCanonKey(getWarTransferListHost(this), k));
       this.#animEnd(keys.length);
     }
     if (this.clearSelectionAfterMove)
       this.#commitSelection(
         from,
-        (this.#sel()[from] ?? []).filter((k) => !moving.has(this.#c(k))),
+        (this.#sel()[from] ?? []).filter((k) => !moving.has(getCanonKey(getWarTransferListHost(this), k))),
         'transfer',
       );
     if (to !== 'source' && this.#hasFilter(to)) {
       const hiddenIds = keys.filter((k) => {
-        const e = this.#byCanon.get(this.#c(k));
+        const e = this.byCanon.get(getCanonKey(getWarTransferListHost(this), k));
         return e ? !this.#passes(to, e) : false;
       });
       const mode = this.onTransferIntoFiltered;
       if (hiddenIds.length && mode === 'pinVisible') {
         const pin = this.#pinned.get(to) ?? new Set<unknown>();
-        for (const k of hiddenIds) pin.add(this.#c(k));
+        for (const k of hiddenIds) pin.add(getCanonKey(getWarTransferListHost(this), k));
         this.#pinned.set(to, pin);
         if (this.pinnedDuration > 0)
           setTimeout(() => {
-            for (const k of hiddenIds) pin.delete(this.#c(k));
+            for (const k of hiddenIds) pin.delete(getCanonKey(getWarTransferListHost(this), k));
             this.requestUpdate();
           }, this.pinnedDuration);
       } else if (hiddenIds.length && mode === 'clearFilter') {
         this.clearSearch(to);
         this.#setView(to, { chips: {} });
       }
-      this.#fire('transferfeedback', 'onTransferFeedback', {
+      this.fire('transferfeedback', 'onTransferFeedback', {
         movedIds: keys,
         hiddenIds,
         list: to,
@@ -1759,8 +1596,8 @@ export class WarTransferList extends TransferDataLoadingProps {
         {
           count: keys.length,
           title: this.#titleOf(to),
-          source: this.#entriesFor('source').length - (to === 'source' ? 0 : 0),
-          target: (next[this.#ids[0] ?? 'target'] ?? []).length,
+          source: getEntriesFor(getWarTransferListHost(this), 'source').length - (to === 'source' ? 0 : 0),
+          target: (next[this.ids[0] ?? 'target'] ?? []).length,
         },
       ),
     );
@@ -1777,15 +1614,15 @@ export class WarTransferList extends TransferDataLoadingProps {
         'transfer',
         Date.now(),
       );
-      this.#fire('historychange', 'onHistoryChange', this.#historyDetail());
+      this.fire('historychange', 'onHistoryChange', this.#historyDetail());
     }
-    this.#fire(
+    this.fire(
       'input',
       'onInput',
       detail as unknown as Record<string, unknown>,
       [value, detail],
     );
-    this.#fire(
+    this.fire(
       'change',
       'onValueChange',
       detail as unknown as Record<string, unknown>,
@@ -1795,9 +1632,9 @@ export class WarTransferList extends TransferDataLoadingProps {
       to === 'source'
         ? -1
         : (next[to] ?? []).findIndex(
-            (k) => keys[0] !== undefined && this.#c(k) === this.#c(keys[0]),
+            (k) => keys[0] !== undefined && getCanonKey(getWarTransferListHost(this), k) === getCanonKey(getWarTransferListHost(this), keys[0]),
           );
-    this.#fire('transfer', 'onTransfer', {
+    this.fire('transfer', 'onTransfer', {
       moved: keys,
       from,
       to,
@@ -1807,7 +1644,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       excluded: [...skipped],
       transactionId: this.#tx > 0 ? this.#txId : undefined,
     });
-    this.#fire(
+    this.fire(
       'aftertransfer',
       'onAfterTransfer',
       detail as unknown as Record<string, unknown>,
@@ -1818,9 +1655,9 @@ export class WarTransferList extends TransferDataLoadingProps {
 
   #selectedMovable(from: string): TransferKey[] {
     const pool = this.moveHiddenSelected
-      ? this.#entriesFor(from)
+      ? getEntriesFor(getWarTransferListHost(this), from)
       : this.#visible(from);
-    const sel = new Set((this.#sel()[from] ?? []).map((k) => this.#c(k)));
+    const sel = new Set((this.#sel()[from] ?? []).map((k) => getCanonKey(getWarTransferListHost(this), k)));
     return this.#treeKeys(
       from,
       pool.filter((e) => sel.has(e.canon)).map((e) => e.key),
@@ -1828,15 +1665,15 @@ export class WarTransferList extends TransferDataLoadingProps {
   }
   #treeKeys(side: string, keys: TransferKey[]): TransferKey[] {
     if (!this.treeMode) return keys;
-    const here = new Map(this.#entriesFor(side).map((e) => [e.canon, e]));
-    const set = new Set(keys.map((k) => this.#c(k)));
+    const here = new Map(getEntriesFor(getWarTransferListHost(this), side).map((e) => [e.canon, e]));
+    const set = new Set(keys.map((k) => getCanonKey(getWarTransferListHost(this), k)));
     if (this.treeTransferMode === 'parentsAndLeaves') return keys;
     if (this.treeTransferMode === 'topMost')
       return keys.filter((k) => {
         for (
-          let p = this.#tree.get(this.#c(k))?.parent;
+          let p = this.tree.get(getCanonKey(getWarTransferListHost(this), k))?.parent;
           p !== undefined;
-          p = this.#tree.get(p)?.parent
+          p = this.tree.get(p)?.parent
         )
           if (set.has(p)) return false;
         return true;
@@ -1844,14 +1681,14 @@ export class WarTransferList extends TransferDataLoadingProps {
     const out: TransferKey[] = [];
     const seen = new Set<unknown>();
     const add = (c: unknown): void => {
-      const kids = this.#tree.get(c)?.children ?? [];
+      const kids = this.tree.get(c)?.children ?? [];
       if (kids.length) kids.forEach(add);
       else if (!seen.has(c) && here.has(c)) {
         seen.add(c);
         out.push(here.get(c)?.key);
       }
     };
-    for (const k of keys) add(this.#c(k));
+    for (const k of keys) add(getCanonKey(getWarTransferListHost(this), k));
     return out;
   }
   /** Moves the checked items of the origin list. */
@@ -1875,7 +1712,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     const { from } = this.#resolve(move);
     const keys = this.#treeKeys(
       from,
-      this.#entriesFor(from)
+      getEntriesFor(getWarTransferListHost(this), from)
         .filter((e) => this.#movable(e))
         .map((e) => e.key),
     );
@@ -1904,7 +1741,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     const atEnd = this.transferCommitMode === 'atEnd';
     for (let i = 0; i < keys.length; i += size) {
       if (this.#cancelled) {
-        this.#fire('transfercancel', 'onTransferCancel', {
+        this.fire('transfercancel', 'onTransferCancel', {
           processed: i,
           total: keys.length,
         });
@@ -1917,7 +1754,7 @@ export class WarTransferList extends TransferDataLoadingProps {
         moved.push(...last.movedKeys);
       }
       const processed = Math.min(keys.length, i + size);
-      this.#fire(
+      this.fire(
         'transferprogress',
         'onTransferProgress',
         { processed, total: keys.length },
@@ -1952,14 +1789,14 @@ export class WarTransferList extends TransferDataLoadingProps {
   }
   /** Restores the default value and clears the checked keys. */
   reset(): void {
-    this.#ensure();
+    syncEntries(getWarTransferListHost(this));
     const scope = this.resetScope;
-    if (!this.#fire('beforereset', '__none', { scope }, [], true)) return;
-    this.#rev++;
-    this.#uncontrolled = this.#parse(this.defaultValue ?? []);
+    if (!this.fire('beforereset', '__none', { scope }, [], true)) return;
+    this.rev++;
+    this.uncontrolled = parseBuckets(getWarTransferListHost(this), this.defaultValue ?? []);
     this.#selection = { ...(this.defaultSelectedKeys ?? {}) };
     if (scope === 'all') {
-      for (const id of ['source', ...this.#ids]) {
+      for (const id of ['source', ...this.ids]) {
         this.clearSearch(id);
         this.#setView(id, { chips: {}, sort: undefined });
       }
@@ -1971,7 +1808,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       this.#shown = undefined;
     }
     this.requestUpdate();
-    this.#fire('reset', 'onReset', { scope, value: this.getValue() });
+    this.fire('reset', 'onReset', { scope, value: getValue(getWarTransferListHost(this)) });
   }
   /** True while the target counts are within the minimum and maximum. */
   get isValid(): boolean {
@@ -2017,7 +1854,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   #setTab(tab: 'source' | 'target'): void {
     if (tab === this.activeTab) return;
     this.activeTab = tab;
-    this.#fire('tabchange', 'onTabChange', { tab });
+    this.fire('tabchange', 'onTabChange', { tab });
   }
   #tooltips(): void {
     if (!this.showOverflowTooltip && this.itemOverflow !== 'ellipsis') return;
@@ -2052,7 +1889,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   }
 
   override willUpdate(changed: PropertyValues): void {
-    if (changed.size) this.#rev++;
+    if (changed.size) this.rev++;
     if (
       this.testMode &&
       (changed.has('testMode') || changed.has('animationDuration'))
@@ -2074,20 +1911,20 @@ export class WarTransferList extends TransferDataLoadingProps {
       this.onItemsChange?.(this.items);
     if (!this.#inited) {
       this.#inited = true;
-      this.#stale = true;
-      this.#uncontrolled = this.#parse(this.defaultValue ?? []);
+      this.stale = true;
+      this.uncontrolled = parseBuckets(getWarTransferListHost(this), this.defaultValue ?? []);
       this.#selection = { ...(this.defaultSelectedKeys ?? {}) };
     }
-    if (MODEL_PROPS.some((p) => changed.has(p))) this.#stale = true;
-    this.#ensure();
-    if (changed.has('targets') && !this.#multi)
-      this.#uncontrolled = this.#parse(this.#uncontrolled['target'] ?? []);
+    if (MODEL_PROPS.some((p) => changed.has(p))) this.stale = true;
+    syncEntries(getWarTransferListHost(this));
+    if (changed.has('targets') && !this.multi)
+      this.uncontrolled = parseBuckets(getWarTransferListHost(this), this.uncontrolled['target'] ?? []);
     if (changed.has('items') || changed.has('loading') || changed.has('value'))
       this.#checkMissing();
     if (changed.has('locale')) {
       if (this.#localeInit && this.locale !== this.#lastLocale) {
         this.#fallbacks.clear();
-        this.#fire('localechange', 'onLocaleChange', {
+        this.fire('localechange', 'onLocaleChange', {
           previous: this.#lastLocale,
           next: this.locale,
         });
@@ -2150,50 +1987,50 @@ export class WarTransferList extends TransferDataLoadingProps {
       this.dataProvider &&
       (changed.has('dataProvider') || changed.has('filterMode'))
     )
-      for (const side of ['source', ...this.#ids]) this.#queryRemote(side);
+      for (const side of ['source', ...this.ids]) this.#queryRemote(side);
   }
   #filterInited = false;
   #checkMissing(): void {
     if (this.loading) return;
     const missing: TransferKey[] = [];
-    for (const id of this.#ids)
-      for (const k of this.#buckets()[id] ?? [])
+    for (const id of this.ids)
+      for (const k of getBuckets(getWarTransferListHost(this))[id] ?? [])
         if (
-          !this.#byCanon.has(this.#c(k)) &&
-          !missing.some((m) => this.#c(m) === this.#c(k))
+          !this.byCanon.has(getCanonKey(getWarTransferListHost(this), k)) &&
+          !missing.some((m) => getCanonKey(getWarTransferListHost(this), m) === getCanonKey(getWarTransferListHost(this), k))
         )
           missing.push(k);
     const sig = JSON.stringify(missing.map(String));
     if (sig === this.#lastMissing) return;
     this.#lastMissing = sig;
     if (!missing.length) return;
-    this.#fire('missingkeys', 'onMissingKeys', { keys: missing }, [missing]);
+    this.fire('missingkeys', 'onMissingKeys', { keys: missing }, [missing]);
     if (this.missingKeyPolicy === 'prune' && this.value === undefined) {
-      const gone = new Set(missing.map((m) => this.#c(m)));
-      const b = this.#buckets();
-      for (const id of this.#ids)
-        this.#uncontrolled[id] = (b[id] ?? []).filter(
-          (k) => !gone.has(this.#c(k)),
+      const gone = new Set(missing.map((m) => getCanonKey(getWarTransferListHost(this), m)));
+      const b = getBuckets(getWarTransferListHost(this));
+      for (const id of this.ids)
+        this.uncontrolled[id] = (b[id] ?? []).filter(
+          (k) => !gone.has(getCanonKey(getWarTransferListHost(this), k)),
         );
     }
   }
   #pruneSelection(): void {
-    for (const side of ['source', ...this.#ids]) {
+    for (const side of ['source', ...this.ids]) {
       const cur = this.#sel()[side] ?? [];
       if (!cur.length) continue;
-      const ok = new Map(this.#entriesFor(side).map((e) => [e.canon, e]));
+      const ok = new Map(getEntriesFor(getWarTransferListHost(this), side).map((e) => [e.canon, e]));
       const keep = cur.filter((k) => {
-        const e = ok.get(this.#c(k));
+        const e = ok.get(getCanonKey(getWarTransferListHost(this), k));
         return e && this.#selectable(e);
       });
       if (keep.length !== cur.length) this.#commitSelection(side, keep, 'data');
     }
   }
   #pruneToVisible(): void {
-    for (const side of ['source', ...this.#ids]) {
+    for (const side of ['source', ...this.ids]) {
       const vis = new Set(this.#visible(side).map((e) => e.canon));
       const cur = this.#sel()[side] ?? [];
-      const keep = cur.filter((k) => vis.has(this.#c(k)));
+      const keep = cur.filter((k) => vis.has(getCanonKey(getWarTransferListHost(this), k)));
       if (keep.length !== cur.length)
         this.#commitSelection(side, keep, 'filter');
     }
@@ -2212,7 +2049,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       for (const stage of ['validate', 'transform', 'commit'] as const)
         for (const fn of this.middleware?.[stage] ?? [])
           this.getApi().addMiddleware(stage, fn);
-      this.#fire('ready', 'onReady', { api: this.getApi() }, [this.getApi()]);
+      this.fire('ready', 'onReady', { api: this.getApi() }, [this.getApi()]);
     }
     this.#themeSync();
     this.#tokenSync();
@@ -2224,13 +2061,13 @@ export class WarTransferList extends TransferDataLoadingProps {
     );
     this.#syncForm();
     this.#tooltips();
-    for (const side of ['source', ...this.#ids]) {
+    for (const side of ['source', ...this.ids]) {
       const c = this.getCounts(side);
       const sig = JSON.stringify(c);
       const last = this.#lastCounts.get(side);
       this.#lastCounts.set(side, sig);
       if (last !== undefined && last !== sig)
-        this.#fire('countchange', 'onCountChange', { list: side, ...c });
+        this.fire('countchange', 'onCountChange', { list: side, ...c });
     }
     const pf = this.#pendingFocus;
     if (pf?.button) {
@@ -2245,11 +2082,11 @@ export class WarTransferList extends TransferDataLoadingProps {
       }
     } else if (pf) {
       this.#pendingFocus = undefined;
-      this.#fire(
+      this.fire(
         'focuschange',
         'onFocusChange',
-        { side: pf.side, key: this.#byCanon.get(pf.canon)?.key },
-        [this.#byCanon.get(pf.canon)?.key],
+        { side: pf.side, key: this.byCanon.get(pf.canon)?.key },
+        [this.byCanon.get(pf.canon)?.key],
       );
       const idx = this.#visible(pf.side).findIndex((e) => e.canon === pf.canon);
       const row = this.renderRoot.querySelector<HTMLElement>(
@@ -2283,14 +2120,14 @@ export class WarTransferList extends TransferDataLoadingProps {
   #formEl: HTMLFormElement | null = null;
   #pendingScroll: Record<string, unknown> | undefined;
 
-  #snap(b: Buckets = this.#buckets()): TransferSnapshot {
+  #snap(b: Buckets = getBuckets(getWarTransferListHost(this))): TransferSnapshot {
     const out: TransferSnapshot = {};
-    for (const id of this.#ids) out[id] = [...(b[id] ?? [])];
+    for (const id of this.ids) out[id] = [...(b[id] ?? [])];
     return out;
   }
   #count(): number {
-    const b = this.#buckets();
-    return this.#ids.reduce((a, id) => a + (b[id]?.length ?? 0), 0);
+    const b = getBuckets(getWarTransferListHost(this));
+    return this.ids.reduce((a, id) => a + (b[id]?.length ?? 0), 0);
   }
   get #minN(): number | undefined {
     return this.minItems ?? this.minTargetItems;
@@ -2309,16 +2146,16 @@ export class WarTransferList extends TransferDataLoadingProps {
 
   /** The `[name, value]` pairs the element submits with its form. */
   getFormEntries(): Array<[string, string]> {
-    this.#ensure();
+    syncEntries(getWarTransferListHost(this));
     const name = this.name;
     if (!name) return [];
-    const b = this.#buckets();
+    const b = getBuckets(getWarTransferListHost(this));
     const out: Array<[string, string]> = [];
-    for (const id of this.#ids) {
-      const n = this.#multi ? `${name}[${id}]` : name;
+    for (const id of this.ids) {
+      const n = this.multi ? `${name}[${id}]` : name;
       const keys = (b[id] ?? []).map((k) => {
         if (!this.valueKey) return k;
-        const item = this.#byCanon.get(this.#c(k))?.item;
+        const item = this.byCanon.get(getCanonKey(getWarTransferListHost(this), k))?.item;
         return item && typeof item === 'object'
           ? (item as Record<string, unknown>)[this.valueKey]
           : k;
@@ -2335,7 +2172,7 @@ export class WarTransferList extends TransferDataLoadingProps {
 
   /** Constraint flags, like `ElementInternals.validity`. */
   get validity(): TransferValidity {
-    this.#ensure();
+    syncEntries(getWarTransferListHost(this));
     const n = this.#count();
     const min = this.#minN;
     const max = this.#maxN;
@@ -2415,7 +2252,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   }
   /** Runs every validator now and resolves with the validity. */
   async validate(): Promise<boolean> {
-    this.#ensure();
+    syncEntries(getWarTransferListHost(this));
     this.#runSync();
     await this.#runAsync(true);
     this.#shown = this.#errors();
@@ -2424,7 +2261,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     return this.validity.valid;
   }
   #ctx(): TransferValidatorContext {
-    const value = this.getValue();
+    const value = getValue(getWarTransferListHost(this));
     return { value, keys: this.#snap(), count: this.#count(), name: this.name };
   }
   #runSync(): void {
@@ -2493,7 +2330,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     if (sig === this.#vState) return;
     this.#vState = sig;
     const errors = this.#errors();
-    this.#fire('validationchange', 'onValidationChange', {
+    this.fire('validationchange', 'onValidationChange', {
       state: this.validationState,
       valid: this.validity.valid,
       errors,
@@ -2540,11 +2377,11 @@ export class WarTransferList extends TransferDataLoadingProps {
   get dirty(): boolean {
     const base =
       this.initialValue !== undefined
-        ? this.#parse(this.initialValue)
+        ? parseBuckets(getWarTransferListHost(this), this.initialValue)
         : this.#base;
     if (!base) return false;
     if (this.dirtyCompare)
-      return this.dirtyCompare(this.getValue(), this.#out(base));
+      return this.dirtyCompare(getValue(getWarTransferListHost(this)), formatBuckets(getWarTransferListHost(this), base));
     return (
       transferSignature(this.#snap()) !== transferSignature(this.#snap(base))
     );
@@ -2563,7 +2400,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     this.requestUpdate();
   }
   markAsPristine(): void {
-    this.#ensure();
+    syncEntries(getWarTransferListHost(this));
     this.#base = this.#snap();
     this.#touched = false;
     this.#submitted = false;
@@ -2582,7 +2419,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     this.#touched = true;
     this.#refreshShown('blur');
     this.requestUpdate();
-    this.#fire('blur', 'onBlur', { value: this.getValue() });
+    this.fire('blur', 'onBlur', { value: getValue(getWarTransferListHost(this)) });
   };
   #onSubmit = (): void => this.markSubmitted();
   #onHostKey = (ev: KeyboardEvent): void => {
@@ -2612,7 +2449,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     this.toggleAttribute('data-dirty', s.dirty);
     this.toggleAttribute('data-touched', s.touched);
     this.toggleAttribute('data-invalid', !s.valid);
-    if (!first) this.#fire('statechange', 'onStateChange', s);
+    if (!first) this.fire('statechange', 'onStateChange', s);
   }
 
   // ---- history ---------------------------------------------------------------
@@ -2628,21 +2465,21 @@ export class WarTransferList extends TransferDataLoadingProps {
     this.#hist.coalesceMs = this.coalesceMs ?? 0;
   }
   #apply(snap: TransferSnapshot, trigger: string): void {
-    const previous = this.#buckets();
+    const previous = getBuckets(getWarTransferListHost(this));
     this.#replaying = true;
-    this.#rev++;
+    this.rev++;
     if (!this.controlled && this.value === undefined)
-      this.#uncontrolled = { ...snap };
+      this.uncontrolled = { ...snap };
     this.#replaying = false;
     const detail = {
-      value: this.#out(snap),
-      previousValue: this.#out(previous),
+      value: formatBuckets(getWarTransferListHost(this), snap),
+      previousValue: formatBuckets(getWarTransferListHost(this), previous),
       trigger,
     };
     this.requestUpdate();
-    this.#fire('input', 'onInput', detail);
-    this.#fire('change', 'onValueChange', detail, [detail.value, detail]);
-    this.#fire('historychange', 'onHistoryChange', this.#historyDetail());
+    this.fire('input', 'onInput', detail);
+    this.fire('change', 'onValueChange', detail, [detail.value, detail]);
+    this.fire('historychange', 'onHistoryChange', this.#historyDetail());
   }
   #historyDetail(): Record<string, unknown> {
     return {
@@ -2669,13 +2506,13 @@ export class WarTransferList extends TransferDataLoadingProps {
     return true;
   }
   beginTransaction(): void {
-    this.#ensure();
+    syncEntries(getWarTransferListHost(this));
     this.#syncHistory();
     this.#hist.begin(this.#snap());
   }
   commitTransaction(label = 'transaction'): void {
     if (this.#hist.commit(this.#snap(), label, Date.now()))
-      this.#fire('historychange', 'onHistoryChange', this.#historyDetail());
+      this.fire('historychange', 'onHistoryChange', this.#historyDetail());
     this.requestUpdate();
   }
   /** Runs `fn` as one undo step. */
@@ -2703,7 +2540,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   }
   clearHistory(): void {
     this.#hist.clear();
-    this.#fire('historychange', 'onHistoryChange', this.#historyDetail());
+    this.fire('historychange', 'onHistoryChange', this.#historyDetail());
     this.requestUpdate();
   }
   #renderHistory(): unknown {
@@ -2728,7 +2565,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     return typeof this.itemHeight === 'number' ? this.itemHeight : 36;
   }
   #stateData(): Record<string, unknown> {
-    this.#ensure();
+    syncEntries(getWarTransferListHost(this));
     const fields = this.storeKeysOnly
       ? ['value']
       : (this.persistFields ?? [
@@ -2744,7 +2581,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     const fs = this.getFilterState();
     if (fields.includes('search')) {
       const s: Record<string, unknown> = {};
-      for (const id of ['source', ...this.#ids]) {
+      for (const id of ['source', ...this.ids]) {
         const v = fs[id] as TransferViewState;
         s[id] = { query: v.query, options: v.options, chips: v.chips };
       }
@@ -2752,13 +2589,13 @@ export class WarTransferList extends TransferDataLoadingProps {
     }
     if (fields.includes('sort')) {
       const s: Record<string, unknown> = {};
-      for (const id of ['source', ...this.#ids])
+      for (const id of ['source', ...this.ids])
         s[id] = (fs[id] as TransferViewState).sort;
       data['sort'] = s;
     }
     if (fields.includes('scroll')) {
       const s: Record<string, unknown> = {};
-      for (const id of ['source', ...this.#ids]) {
+      for (const id of ['source', ...this.ids]) {
         const ul = this.renderRoot.querySelector<HTMLElement>(
           `[data-side="${id}"] .list`,
         );
@@ -2785,13 +2622,13 @@ export class WarTransferList extends TransferDataLoadingProps {
       if (this.stateTransform?.serialize)
         text = this.stateTransform.serialize(text);
       await store.set(this.stateKey, text);
-      this.#fire('statesaved', 'onStateSaved', {
+      this.fire('statesaved', 'onStateSaved', {
         key: this.stateKey,
         version: this.stateVersion ?? 1,
       });
       return true;
     } catch (error) {
-      this.#fire('storageerror', 'onStorageError', { operation: 'set', error });
+      this.fire('storageerror', 'onStorageError', { operation: 'set', error });
       return false;
     }
   }
@@ -2800,9 +2637,9 @@ export class WarTransferList extends TransferDataLoadingProps {
     if (!store || !this.stateKey) return;
     try {
       await store.remove(this.stateKey);
-      this.#fire('statecleared', 'onStateCleared', { key: this.stateKey });
+      this.fire('statecleared', 'onStateCleared', { key: this.stateKey });
     } catch (error) {
-      this.#fire('storageerror', 'onStorageError', {
+      this.fire('storageerror', 'onStorageError', {
         operation: 'remove',
         error,
       });
@@ -2828,7 +2665,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       }
       if (this.stateTtl && Date.now() - env.savedAt > this.stateTtl) {
         await store.remove(key);
-        this.#fire('statediscarded', 'onStateDiscarded', {
+        this.fire('statediscarded', 'onStateDiscarded', {
           key,
           reason: 'expired',
         });
@@ -2839,7 +2676,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       if (env.version !== current) {
         if (!this.migrate) {
           await store.remove(key);
-          this.#fire('statediscarded', 'onStateDiscarded', {
+          this.fire('statediscarded', 'onStateDiscarded', {
             key,
             reason: 'version',
           });
@@ -2848,7 +2685,7 @@ export class WarTransferList extends TransferDataLoadingProps {
         data = await this.migrate(data, env.version, current);
       }
       const stale = this.#applyState(data);
-      this.#fire('staterestored', 'onStateRestored', {
+      this.fire('staterestored', 'onStateRestored', {
         key,
         version: current,
         staleKeys: stale,
@@ -2858,7 +2695,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       if (this.restoreValidation) await this.validate();
       return true;
     } catch (error) {
-      this.#fire('storageerror', 'onStorageError', { operation: 'get', error });
+      this.fire('storageerror', 'onStorageError', { operation: 'get', error });
       return false;
     } finally {
       this.#restoring = false;
@@ -2867,25 +2704,25 @@ export class WarTransferList extends TransferDataLoadingProps {
     }
   }
   #applyState(data: Record<string, unknown>): TransferKey[] {
-    this.#ensure();
+    syncEntries(getWarTransferListHost(this));
     const stale: TransferKey[] = [];
     const saved = data['value'] as TransferSnapshot | undefined;
     if (saved && typeof saved === 'object') {
       const next: Buckets = {};
-      const known = this.#entries.length > 0;
-      for (const id of this.#ids) {
+      const known = this.entries.length > 0;
+      for (const id of this.ids) {
         next[id] = (saved[id] ?? []).filter((k) => {
-          if (!known || this.#byCanon.has(this.#c(k))) return true;
+          if (!known || this.byCanon.has(getCanonKey(getWarTransferListHost(this), k))) return true;
           stale.push(k);
           return this.reconcile === 'keep';
         });
       }
       if (this.value === undefined && !this.controlled) {
-        this.#rev++;
-        this.#uncontrolled = next;
+        this.rev++;
+        this.uncontrolled = next;
       }
       if (stale.length) {
-        this.#fire('staleitems', 'onStaleItems', { keys: stale });
+        this.fire('staleitems', 'onStaleItems', { keys: stale });
       }
     }
     const sel = data['selection'] as TransferSelection | undefined;
@@ -2897,7 +2734,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       Record<string, TransferViewState['sort']> | undefined;
     if (search || sort) {
       const fs: TransferFilterState = { version: 1 };
-      for (const id of ['source', ...this.#ids]) {
+      for (const id of ['source', ...this.ids]) {
         const cur = this.getFilterState()[id] as TransferViewState;
         fs[id] = {
           ...cur,
@@ -2925,14 +2762,14 @@ export class WarTransferList extends TransferDataLoadingProps {
       let top = p.top ?? 0;
       if (p.key !== undefined) {
         const at = this.#visible(id).findIndex(
-          (e) => e.canon === this.#c(p.key),
+          (e) => e.canon === getCanonKey(getWarTransferListHost(this), p.key),
         );
         top = at < 0 ? 0 : at * this.#sizeOf();
       }
       ul.scrollTop = top;
       positions[id] = top;
     }
-    this.#fire('scrollrestored', 'onScrollRestored', { positions });
+    this.fire('scrollrestored', 'onScrollRestored', { positions });
   }
   #schedulePersist(): void {
     if (this.#restoring) return;
@@ -2940,7 +2777,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   }
 
   override focus(options?: FocusOptions): void {
-    const side = this.#ids[0] ?? 'target';
+    const side = this.ids[0] ?? 'target';
     const pane = this.renderRoot.querySelector<HTMLElement>(
       `[data-side="${side}"]`,
     );
@@ -2994,7 +2831,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     else if (this.getAttribute('data-war-theme') !== resolved)
       this.setAttribute('data-war-theme', resolved);
     if (this.#themeInit && resolved !== this.#resolvedTheme)
-      this.#fire('themechange', 'onThemeChange', {
+      this.fire('themechange', 'onThemeChange', {
         theme: this.theme,
         resolved,
       });
@@ -3119,7 +2956,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     setTimeout(() => {
       this.#entering.clear();
       this.requestUpdate();
-      this.#fire('transferanimationend', 'onTransferAnimationEnd', { count });
+      this.fire('transferanimationend', 'onTransferAnimationEnd', { count });
     }, ms);
   }
 
@@ -3170,7 +3007,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   }
   #stateChanged(cause: string): void {
     if (this.#tx > 0) this.#txDirty = true;
-    else this.#fire('stateupdate', '__none', { cause });
+    else this.fire('stateupdate', '__none', { cause });
   }
   #apiGuard<T>(fallback: T, fn: () => T): T {
     if (!this.isConnected) {
@@ -3184,21 +3021,21 @@ export class WarTransferList extends TransferDataLoadingProps {
   }
   #sideOf(list: string | undefined): string {
     if (list === 'left') return 'source';
-    if (list === 'right') return this.#ids[0] ?? 'target';
+    if (list === 'right') return this.ids[0] ?? 'target';
     return list ?? 'source';
   }
   #findSide(key: TransferKey): string | undefined {
-    this.#ensure();
-    const c = this.#c(key);
-    const b = this.#buckets();
-    const hit = this.#ids.find((id) =>
-      (b[id] ?? []).some((k) => this.#c(k) === c),
+    syncEntries(getWarTransferListHost(this));
+    const c = getCanonKey(getWarTransferListHost(this), key);
+    const b = getBuckets(getWarTransferListHost(this));
+    const hit = this.ids.find((id) =>
+      (b[id] ?? []).some((k) => getCanonKey(getWarTransferListHost(this), k) === c),
     );
     if (hit) return hit;
-    return this.#byCanon.has(c) ? 'source' : undefined;
+    return this.byCanon.has(c) ? 'source' : undefined;
   }
   #moveSpec(from: string, to: string): Move {
-    return this.#multi
+    return this.multi
       ? { from, to }
       : to === 'source'
         ? 'toSource'
@@ -3220,7 +3057,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     const first = ids[0];
     const from =
       (first !== undefined ? this.#findSide(first) : undefined) ??
-      (to === 'source' ? (this.#ids[0] ?? 'target') : 'source');
+      (to === 'source' ? (this.ids[0] ?? 'target') : 'source');
     if (o.silent) this.#silent++;
     try {
       const r = await this.moveKeys(
@@ -3240,21 +3077,21 @@ export class WarTransferList extends TransferDataLoadingProps {
     ids: readonly TransferKey[],
     o: { list?: string; mode?: 'replace' | 'add' | 'toggle' } = {},
   ): TransferKey[] {
-    this.#ensure();
+    syncEntries(getWarTransferListHost(this));
     const first = ids[0];
     const side = o.list
       ? this.#sideOf(o.list)
       : ((first !== undefined ? this.#findSide(first) : undefined) ?? 'source');
     const cur = this.#sel()[side] ?? [];
-    const has = new Set(cur.map((k) => this.#c(k)));
+    const has = new Set(cur.map((k) => getCanonKey(getWarTransferListHost(this), k)));
     let next: TransferKey[];
     if (o.mode === 'add')
-      next = [...cur, ...ids.filter((k) => !has.has(this.#c(k)))];
+      next = [...cur, ...ids.filter((k) => !has.has(getCanonKey(getWarTransferListHost(this), k)))];
     else if (o.mode === 'toggle') {
-      const flip = new Set(ids.map((k) => this.#c(k)));
+      const flip = new Set(ids.map((k) => getCanonKey(getWarTransferListHost(this), k)));
       next = [
-        ...cur.filter((k) => !flip.has(this.#c(k))),
-        ...ids.filter((k) => !has.has(this.#c(k))),
+        ...cur.filter((k) => !flip.has(getCanonKey(getWarTransferListHost(this), k))),
+        ...ids.filter((k) => !has.has(getCanonKey(getWarTransferListHost(this), k))),
       ];
     } else next = [...ids];
     const accepted = this.setSelection(side, next, 'api').accepted;
@@ -3271,7 +3108,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     if (!side) return false;
     const align = o.align ?? 'nearest';
     if (this.virtualization) {
-      const i = this.#visible(side).findIndex((e) => e.canon === this.#c(id));
+      const i = this.#visible(side).findIndex((e) => e.canon === getCanonKey(getWarTransferListHost(this), id));
       if (i < 0) return false;
       const h =
         this.itemHeight === 'dynamic'
@@ -3284,7 +3121,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       return true;
     }
     await this.updateComplete;
-    const idx = this.#visible(side).findIndex((e) => e.canon === this.#c(id));
+    const idx = this.#visible(side).findIndex((e) => e.canon === getCanonKey(getWarTransferListHost(this), id));
     const rowEl = this.renderRoot.querySelector<HTMLElement>(
       `[data-side="${side}"] .item[data-index="${idx}"]`,
     );
@@ -3325,23 +3162,23 @@ export class WarTransferList extends TransferDataLoadingProps {
       reload?: boolean;
     } = {},
   ): Promise<void> {
-    this.#rev++;
-    this.#stale = true;
-    this.#ensure();
-    const b = this.#buckets();
-    const known = this.#byCanon;
+    this.rev++;
+    this.stale = true;
+    syncEntries(getWarTransferListHost(this));
+    const b = getBuckets(getWarTransferListHost(this));
+    const known = this.byCanon;
     if (this.value === undefined && !this.controlled) {
       const next: Buckets = {};
-      for (const id of this.#ids)
-        next[id] = (b[id] ?? []).filter((k) => known.has(this.#c(k)));
-      this.#uncontrolled = next;
+      for (const id of this.ids)
+        next[id] = (b[id] ?? []).filter((k) => known.has(getCanonKey(getWarTransferListHost(this), k)));
+      this.uncontrolled = next;
     }
     const sel = this.#sel();
-    for (const side of ['source', ...this.#ids]) {
+    for (const side of ['source', ...this.ids]) {
       const keep =
         o.preserveSelection === false
           ? []
-          : (sel[side] ?? []).filter((k) => known.has(this.#c(k)));
+          : (sel[side] ?? []).filter((k) => known.has(getCanonKey(getWarTransferListHost(this), k)));
       this.#commitSelection(side, keep, 'refresh');
     }
     if (o.preserveScroll === false) this.#scrollTop.clear();
@@ -3351,7 +3188,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     if (o.preserveScroll === false)
       for (const ul of this.renderRoot.querySelectorAll<HTMLElement>('.list'))
         ul.scrollTop = 0;
-    this.#fire('refresh', '__none', { reload: Boolean(o.reload) });
+    this.fire('refresh', '__none', { reload: Boolean(o.reload) });
   }
   /** A JSON-safe snapshot of the value, selection, filters and scroll. */
   getState(): Record<string, unknown> {
@@ -3364,12 +3201,12 @@ export class WarTransferList extends TransferDataLoadingProps {
     partial: Record<string, unknown>,
     o: { silent?: boolean; merge?: boolean } = {},
   ): void {
-    this.#ensure();
+    syncEntries(getWarTransferListHost(this));
     const data: Record<string, unknown> = { ...partial };
     delete data['version'];
     const value = data['value'];
     if (Array.isArray(value))
-      data['value'] = { [this.#ids[0] ?? 'target']: value };
+      data['value'] = { [this.ids[0] ?? 'target']: value };
     const search = data['search'];
     if (typeof search === 'string')
       data['search'] = { source: { query: search } };
@@ -3403,7 +3240,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     const outer = this.#tx === 0;
     let snap: { value: Buckets; sel: TransferSelection } | undefined;
     if (outer) {
-      this.#ensure();
+      syncEntries(getWarTransferListHost(this));
       snap = {
         value: this.#snap(),
         sel: this.getSelection() as TransferSelection,
@@ -3411,7 +3248,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       this.#txId++;
       this.#txDirty = false;
       this.#txGate = new Promise<void>((r) => (this.#txRelease = r));
-      this.#fire('transactionstart', '__none', { id: this.#txId });
+      this.fire('transactionstart', '__none', { id: this.#txId });
     }
     this.#tx++;
     let failed = false;
@@ -3420,9 +3257,9 @@ export class WarTransferList extends TransferDataLoadingProps {
     } catch (error) {
       if (outer && snap) {
         failed = true;
-        this.#rev++;
+        this.rev++;
         if (this.value === undefined && !this.controlled)
-          this.#uncontrolled = { ...snap.value };
+          this.uncontrolled = { ...snap.value };
         if (this.selectedKeys === undefined) this.#selection = { ...snap.sel };
       }
       throw error;
@@ -3433,13 +3270,13 @@ export class WarTransferList extends TransferDataLoadingProps {
         this.#txRelease?.();
         this.#txGate = undefined;
         this.requestUpdate();
-        this.#fire('transactionend', '__none', {
+        this.fire('transactionend', '__none', {
           id: this.#txId,
           rolledBack: failed,
           changed,
         });
         if (changed)
-          this.#fire('stateupdate', '__none', {
+          this.fire('stateupdate', '__none', {
             cause: 'transaction',
             id: this.#txId,
           });
@@ -3453,7 +3290,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     to: string,
     meta: Record<string, unknown>,
   ): Promise<{ aborted?: string; items: TransferKey[] }> {
-    const known = new Set(items.map((k) => this.#c(k)));
+    const known = new Set(items.map((k) => getCanonKey(getWarTransferListHost(this), k)));
     const ctx: TransferMiddlewareContext = {
       items: [...items],
       from,
@@ -3482,7 +3319,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       if (!advanced)
         this.#warn('WTL-W004', `the ${stage} middleware did not call next()`);
     }
-    return { items: ctx.items.filter((k) => known.has(this.#c(k))) };
+    return { items: ctx.items.filter((k) => known.has(getCanonKey(getWarTransferListHost(this), k))) };
   }
   #use(plugin: TransferListPlugin): void {
     if (this.#pluginMap.has(plugin.name))
@@ -3502,7 +3339,7 @@ export class WarTransferList extends TransferDataLoadingProps {
           try {
             handler(...a);
           } catch (error) {
-            this.#fire('pluginerror', '__none', { plugin: plugin.name, error });
+            this.fire('pluginerror', '__none', { plugin: plugin.name, error });
           }
         });
         entry.offs.push(off);
@@ -3518,7 +3355,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       const out = plugin.setup(ctx);
       entry.teardown = typeof out === 'function' ? out : plugin.teardown;
     } catch (error) {
-      this.#fire('pluginerror', '__none', { plugin: plugin.name, error });
+      this.fire('pluginerror', '__none', { plugin: plugin.name, error });
     }
   }
   #unuse(name: string): boolean {
@@ -3527,7 +3364,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     try {
       entry.teardown?.();
     } catch (error) {
-      this.#fire('pluginerror', '__none', { plugin: name, error });
+      this.fire('pluginerror', '__none', { plugin: name, error });
     }
     for (const off of entry.offs) off();
     for (const slot of entry.slots) this.#slots.delete(slot);
@@ -3555,13 +3392,13 @@ export class WarTransferList extends TransferDataLoadingProps {
       moveAll: (direction, o = {}) =>
         this.#apiGuard(Promise.resolve(this.#emptyResult()), () => {
           const to =
-            direction === 'toTarget' ? (this.#ids[0] ?? 'target') : 'source';
+            direction === 'toTarget' ? (this.ids[0] ?? 'target') : 'source';
           const from =
-            direction === 'toTarget' ? 'source' : (this.#ids[0] ?? 'target');
+            direction === 'toTarget' ? 'source' : (this.ids[0] ?? 'target');
           const pool =
             o.scope === 'visible'
               ? this.#visible(from)
-              : this.#entriesFor(from);
+              : getEntriesFor(getWarTransferListHost(this), from);
           const keys = pool
             .filter((e) => o.includeDisabled || !e.disabled)
             .map((e) => e.key);
@@ -3579,8 +3416,8 @@ export class WarTransferList extends TransferDataLoadingProps {
             scope === 'left'
               ? ['source']
               : scope === 'right'
-                ? this.#ids
-                : ['source', ...this.#ids];
+                ? this.ids
+                : ['source', ...this.ids];
           for (const side of sides) this.#commitSelection(side, [], 'api');
         }),
       getSelection: () =>
@@ -3588,7 +3425,7 @@ export class WarTransferList extends TransferDataLoadingProps {
           const sel = this.#sel();
           return {
             left: [...(sel['source'] ?? [])],
-            right: this.#ids.flatMap((id) => sel[id] ?? []),
+            right: this.ids.flatMap((id) => sel[id] ?? []),
           };
         }),
       scrollToItem: (id, o) =>
@@ -3638,13 +3475,13 @@ export class WarTransferList extends TransferDataLoadingProps {
     return api;
   }
   #emptyResult(): TransferResult {
-    const b = this.#buckets();
+    const b = getBuckets(getWarTransferListHost(this));
     return {
-      value: this.#out(b),
-      previousValue: this.#out(b),
+      value: formatBuckets(getWarTransferListHost(this), b),
+      previousValue: formatBuckets(getWarTransferListHost(this), b),
       direction: undefined,
       from: 'source',
-      to: this.#ids[0] ?? 'target',
+      to: this.ids[0] ?? 'target',
       movedKeys: [],
       movedItems: [],
       skippedKeys: [],
@@ -3677,7 +3514,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     this.#warned2.add(`${code}|${message}`);
     const w = { code, message, url: transferWarningUrl(code) };
     this.onDevWarning?.(w);
-    this.#fire('devwarning', '__none', w);
+    this.fire('devwarning', '__none', w);
     if (this.devWarnings === 'throw') throw new Error(`${code} ${message}`);
     devWarn('war-transfer-list', `${code} ${message} (${w.url})`);
   }
@@ -3688,7 +3525,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     this.disabled = disabled;
   }
   #revalidate(): void {
-    this.#ensure();
+    syncEntries(getWarTransferListHost(this));
     if (this.#base === undefined) this.#base = this.#snap();
     const sig = transferSignature(this.#snap());
     if (sig === this.#vSig) return;
@@ -3699,7 +3536,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   }
   #syncForm(): void {
     const internals = this.internals;
-    this.#ensure();
+    syncEntries(getWarTransferListHost(this));
     if (internals?.setFormValue && this.name) {
       const data = new FormData();
       for (const [k, v] of this.getFormEntries()) data.append(k, v);
@@ -3721,7 +3558,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     }
     if (v.valid !== this.#valid) {
       this.#valid = v.valid;
-      this.#fire('validitychange', 'onValidityChange', { valid: v.valid }, [
+      this.fire('validitychange', 'onValidityChange', { valid: v.valid }, [
         v.valid,
       ]);
     }
@@ -3736,7 +3573,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   // ---- interaction ---------------------------------------------------------
 
   #dbl(side: string, entry: TransferEntry): void {
-    this.#fire(
+    this.fire(
       'itemdoubleclick',
       'onItemDoubleClick',
       { key: entry.key, side },
@@ -3748,13 +3585,13 @@ export class WarTransferList extends TransferDataLoadingProps {
     )
       return;
     const toSource = side !== 'source';
-    const move: Move = this.#multi
-      ? { from: side, to: toSource ? 'source' : (this.#ids[0] ?? 'target') }
+    const move: Move = this.multi
+      ? { from: side, to: toSource ? 'source' : (this.ids[0] ?? 'target') }
       : toSource
         ? 'toSource'
         : 'toTarget';
     const sel = this.#sel()[side] ?? [];
-    const inSel = sel.some((k) => this.#c(k) === entry.canon);
+    const inSel = sel.some((k) => getCanonKey(getWarTransferListHost(this), k) === entry.canon);
     const keys =
       this.doubleClickScope === 'selection' && inSel
         ? this.#selectedMovable(side)
@@ -3818,9 +3655,9 @@ export class WarTransferList extends TransferDataLoadingProps {
   }
   /** Moves the roving focus to one item. */
   focusItem(side: string, key: TransferKey): boolean {
-    this.#ensure();
+    syncEntries(getWarTransferListHost(this));
     const list = this.#visible(side);
-    const at = list.findIndex((e) => e.canon === this.#c(key));
+    const at = list.findIndex((e) => e.canon === getCanonKey(getWarTransferListHost(this), key));
     if (at < 0) return false;
     this.#focusMove(side, list, at, 0, false);
     return true;
@@ -3833,7 +3670,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   ): { side: string; canon: unknown; button?: string } | undefined {
     const active = this.#active();
     if (!active && trigger === 'api') return undefined;
-    const moved = new Set(keys.map((k) => this.#c(k)));
+    const moved = new Set(keys.map((k) => getCanonKey(getWarTransferListHost(this), k)));
     const list = this.#visible(from);
     const idx = list
       .map((e, i) => (moved.has(e.canon) ? i : -1))
@@ -3841,7 +3678,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     const first = idx[0] ?? 0;
     const last = idx[idx.length - 1] ?? 0;
     const movedFocus =
-      keys[0] === undefined ? undefined : { side: to, canon: this.#c(keys[0]) };
+      keys[0] === undefined ? undefined : { side: to, canon: getCanonKey(getWarTransferListHost(this), keys[0]) };
     const pick = (
       order: 'next' | 'previous',
     ): { side: string; canon: unknown } | undefined => {
@@ -3866,7 +3703,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   }
   #movedMark(to: string, keys: readonly TransferKey[]): void {
     void to;
-    for (const k of keys) this.#moved.add(this.#c(k));
+    for (const k of keys) this.#moved.add(getCanonKey(getWarTransferListHost(this), k));
     setTimeout(() => {
       this.#moved.clear();
       this.requestUpdate();
@@ -3883,13 +3720,13 @@ export class WarTransferList extends TransferDataLoadingProps {
   }
   /** Moves every movable member of one group out of a list. */
   moveGroup(side: string, group: string): Promise<TransferResult> {
-    this.#ensure();
-    const keys = this.#entriesFor(side)
+    syncEntries(getWarTransferListHost(this));
+    const keys = getEntriesFor(getWarTransferListHost(this), side)
       .filter((e) => this.#groupOf(e) === group && this.#movable(e))
       .map((e) => e.key);
     const toSource = side !== 'source';
-    const move: Move = this.#multi
-      ? { from: side, to: toSource ? 'source' : (this.#ids[0] ?? 'target') }
+    const move: Move = this.multi
+      ? { from: side, to: toSource ? 'source' : (this.ids[0] ?? 'target') }
       : toSource
         ? 'toSource'
         : 'toTarget';
@@ -3918,9 +3755,9 @@ export class WarTransferList extends TransferDataLoadingProps {
     fromKey: TransferKey,
     toKey: TransferKey,
   ): TransferKey[] {
-    this.#ensure();
+    syncEntries(getWarTransferListHost(this));
     const list = this.#visible(side);
-    const keys = transferRange(list, this.#c(fromKey), this.#c(toKey), (e) =>
+    const keys = transferRange(list, getCanonKey(getWarTransferListHost(this), fromKey), getCanonKey(getWarTransferListHost(this), toKey), (e) =>
       this.#selectable(e),
     );
     this.#commitSelection(side, keys, 'api');
@@ -3946,7 +3783,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       !e.metaKey &&
       !e.shiftKey
     ) {
-      const panels = ['source', ...this.#ids];
+      const panels = ['source', ...this.ids];
       const to = panels[panels.indexOf(side) + (k === nextKey ? 1 : -1)];
       const dest = to ? this.#visible(to) : [];
       if (to && dest.length) {
@@ -3955,7 +3792,7 @@ export class WarTransferList extends TransferDataLoadingProps {
           ? dest.findIndex((x) => x.canon === this.#focus.get(to))
           : -1;
         this.#focusMove(to, dest, Math.max(0, remembered), 0, false);
-        this.#fire('keyaction', 'onKeyAction', {
+        this.fire('keyaction', 'onKeyAction', {
           action: 'focusPanel',
           key: k,
           side: to,
@@ -3969,15 +3806,15 @@ export class WarTransferList extends TransferDataLoadingProps {
       const wants = (k === 'ArrowRight') !== rtl;
       if (wants !== toSource) {
         e.preventDefault();
-        const move: Move = this.#multi
-          ? { from: side, to: toSource ? 'source' : (this.#ids[0] ?? 'target') }
+        const move: Move = this.multi
+          ? { from: side, to: toSource ? 'source' : (this.ids[0] ?? 'target') }
           : toSource
             ? 'toSource'
             : 'toTarget';
         if (e.shiftKey) void this.moveAll(move, 'keyboard');
         else {
           const sel = this.#selectedMovable(side);
-          this.#fire('keyaction', 'onKeyAction', {
+          this.fire('keyaction', 'onKeyAction', {
             action: 'transfer',
             key: k,
             side,
@@ -4047,14 +3884,14 @@ export class WarTransferList extends TransferDataLoadingProps {
     } else if (k === 'Enter' && this.transferOnEnter) {
       e.preventDefault();
       const toSource = side !== 'source';
-      const move: Move = this.#multi
-        ? { from: side, to: toSource ? 'source' : (this.#ids[0] ?? 'target') }
+      const move: Move = this.multi
+        ? { from: side, to: toSource ? 'source' : (this.ids[0] ?? 'target') }
         : toSource
           ? 'toSource'
           : 'toTarget';
       const sel = this.#selectedMovable(side);
       const keys = sel.length ? sel : [entry.key];
-      this.#fire('keyboardtransfer', 'onKeyboardTransfer', { keys, side });
+      this.fire('keyboardtransfer', 'onKeyboardTransfer', { keys, side });
       void this.moveKeys(keys, move, 'keyboard', 'enter');
     } else if (
       this.typeAhead &&
@@ -4111,11 +3948,11 @@ export class WarTransferList extends TransferDataLoadingProps {
     const rtl = this.#isRtl();
     const fwd = vertical ? '↓' : rtl ? '‹' : '›';
     const back = vertical ? '↑' : rtl ? '›' : '‹';
-    const t = this.#ids[0] ?? 'target';
+    const t = this.ids[0] ?? 'target';
     const sourceSel = this.#selectedMovable('source').length > 0;
     const targetSel = this.#selectedMovable(t).length > 0;
     const movable = (side: string, filtered: boolean): boolean =>
-      (filtered ? this.#visible(side) : this.#entriesFor(side)).some((e) =>
+      (filtered ? this.#visible(side) : getEntriesFor(getWarTransferListHost(this), side)).some((e) =>
         this.#movable(e),
       );
     const filtered = (side: string): boolean =>
@@ -4323,7 +4160,7 @@ export class WarTransferList extends TransferDataLoadingProps {
               : nothing
           }${e.description ? html`<span class="description"> ${e.description}</span>` : nothing}</span
         >`;
-    const meta = this.treeMode ? this.#tree.get(e.canon) : undefined;
+    const meta = this.treeMode ? this.tree.get(e.canon) : undefined;
     const open = this.#expanded().has(e.canon);
     return html`${
         meta
@@ -4358,11 +4195,11 @@ export class WarTransferList extends TransferDataLoadingProps {
     index: number,
   ): WarTransferListTemplateResult {
     const selected = (this.#sel()[side] ?? []).some(
-      (k) => this.#c(k) === e.canon,
+      (k) => getCanonKey(getWarTransferListHost(this), k) === e.canon,
     );
     const focusKey = this.#focus.get(side);
     const vis = this.#visible(side);
-    const chosen = (this.#sel()[side] ?? []).map((k) => this.#c(k));
+    const chosen = (this.#sel()[side] ?? []).map((k) => getCanonKey(getWarTransferListHost(this), k));
     const first =
       this.initialFocus === 'selected'
         ? (vis.find((x) => chosen.includes(x.canon)) ?? vis[0])?.canon
@@ -4374,8 +4211,8 @@ export class WarTransferList extends TransferDataLoadingProps {
       part="item"
       data-testid=${this.getTestId('item', e.key, side)}
       role=${this.viewMode === 'table' ? 'row' : 'option'}
-      aria-level=${this.treeMode ? (this.#tree.get(e.canon)?.depth ?? 0) + 1 : nothing}
-      aria-expanded=${this.treeMode && this.#tree.get(e.canon)?.children.length ? (this.#expanded().has(e.canon) ? 'true' : 'false') : nothing}
+      aria-level=${this.treeMode ? (this.tree.get(e.canon)?.depth ?? 0) + 1 : nothing}
+      aria-expanded=${this.treeMode && this.tree.get(e.canon)?.children.length ? (this.#expanded().has(e.canon) ? 'true' : 'false') : nothing}
       data-index=${index}
       aria-selected=${selected ? 'true' : 'false'}
       data-side=${side}
@@ -4421,7 +4258,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       aria-grabbed=${this.#grab && this.#grab.canon === e.canon && this.#grab.side === side ? 'true' : nothing}
       data-drop=${this.#over?.host === this && this.#over.side === side && this.#over.row === index ? (this.#over.before ? 'before' : 'after') : nothing}
       ?data-invalid=${this.#over?.host === this && this.#over.side === side && this.#over.row === index && !this.#over.allowed}
-      ?data-dragging=${Boolean(this.#drag?.active && this.#drag.side === side && this.#drag.keys.some((k) => this.#c(k) === e.canon))}
+      ?data-dragging=${Boolean(this.#drag?.active && this.#drag.side === side && this.#drag.keys.some((k) => getCanonKey(getWarTransferListHost(this), k) === e.canon))}
       @keydown=${(ev: KeyboardEvent) => this.#key(ev, side, index)}
     >
       ${
@@ -4472,14 +4309,14 @@ export class WarTransferList extends TransferDataLoadingProps {
               type="button"
               tabindex="-1"
               ?disabled=${e.disabled || this.disabled || this.readOnly}
-              aria-label=${this.#t(side === 'source' ? 'moveItemTo' : 'moveItemTo', { label: e.label, title: this.#titleOf(side === 'source' ? (this.#ids[0] ?? 'target') : 'source') })}
+              aria-label=${this.#t(side === 'source' ? 'moveItemTo' : 'moveItemTo', { label: e.label, title: this.#titleOf(side === 'source' ? (this.ids[0] ?? 'target') : 'source') })}
               @click=${(ev: MouseEvent) => {
                 ev.stopPropagation();
                 const toSource = side !== 'source';
-                const move: Move = this.#multi
+                const move: Move = this.multi
                   ? {
                       from: side,
-                      to: toSource ? 'source' : (this.#ids[0] ?? 'target'),
+                      to: toSource ? 'source' : (this.ids[0] ?? 'target'),
                     }
                   : toSource
                     ? 'toSource'
@@ -4500,7 +4337,7 @@ export class WarTransferList extends TransferDataLoadingProps {
               aria-label=${this.#t('remove', { label: e.label })}
               @click=${(ev: MouseEvent) => {
                 ev.stopPropagation();
-                this.#fire('itemremove', 'onItemRemove', { key: e.key }, [
+                this.fire('itemremove', 'onItemRemove', { key: e.key }, [
                   e.key,
                 ]);
                 void this.moveKeys(
@@ -4532,12 +4369,12 @@ export class WarTransferList extends TransferDataLoadingProps {
       }
     | undefined;
   #so: unknown[] = [];
-  get #sourceOrder(): unknown[] {
+  private get sourceOrder(): unknown[] {
     return this.#so;
   }
-  set #sourceOrder(v: unknown[]) {
+  private set sourceOrder(v: unknown[]) {
     this.#so = v;
-    this.#rev++;
+    this.rev++;
   }
   #announcedAt = 0;
   #scrollFrame = 0;
@@ -4563,7 +4400,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     );
   }
   #pinnedKey = (k: TransferKey): boolean =>
-    this.#isPinned(this.#byCanon.get(this.#c(k)));
+    this.#isPinned(this.byCanon.get(getCanonKey(getWarTransferListHost(this), k)));
   #draggable(e: TransferEntry): boolean {
     if (e.disabled || e.locked || this.#isPinned(e) || this.disabled)
       return false;
@@ -4571,9 +4408,9 @@ export class WarTransferList extends TransferDataLoadingProps {
     return this.isItemDraggable ? this.isItemDraggable(e.item) : true;
   }
   #inBucket(canon: unknown): boolean {
-    const b = this.#buckets();
-    return this.#ids.some((id) =>
-      (b[id] ?? []).some((k) => this.#c(k) === canon),
+    const b = getBuckets(getWarTransferListHost(this));
+    return this.ids.some((id) =>
+      (b[id] ?? []).some((k) => getCanonKey(getWarTransferListHost(this), k) === canon),
     );
   }
   #groupName(): string | undefined {
@@ -4599,7 +4436,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     this.#log.push(text);
     if (this.#log.length > 100) this.#log.shift();
     this.requestUpdate();
-    this.#fire('announce', 'onAnnounce', { text }, [text]);
+    this.fire('announce', 'onAnnounce', { text }, [text]);
   }
   getAnnouncementLog(): string[] {
     return [...this.#log];
@@ -4616,12 +4453,12 @@ export class WarTransferList extends TransferDataLoadingProps {
     if (within('input,button,a,select,textarea')) return;
     if (this.dragHandle && !within('.handle')) return;
     const sel = this.#sel()[side] ?? [];
-    const selected = sel.some((k) => this.#c(k) === entry.canon);
+    const selected = sel.some((k) => getCanonKey(getWarTransferListHost(this), k) === entry.canon);
     let keys: TransferKey[] = [entry.key];
     if (this.multiDrag && selected && sel.length > 1)
-      keys = this.#entriesFor(side)
+      keys = getEntriesFor(getWarTransferListHost(this), side)
         .filter(
-          (e) => sel.some((k) => this.#c(k) === e.canon) && this.#draggable(e),
+          (e) => sel.some((k) => getCanonKey(getWarTransferListHost(this), k) === e.canon) && this.#draggable(e),
         )
         .map((e) => e.key);
     const it = this.itemType;
@@ -4674,20 +4511,20 @@ export class WarTransferList extends TransferDataLoadingProps {
       sharedDrag = {
         group,
         keys: d.keys,
-        items: d.keys.map((k) => this.#byCanon.get(this.#c(k))?.item ?? k),
+        items: d.keys.map((k) => this.byCanon.get(getCanonKey(getWarTransferListHost(this), k))?.item ?? k),
         origin: this,
         type: d.type,
       };
     this.#announcedAt = Date.now();
     if (
-      !this.#fire(
+      !this.fire(
         'dragstart',
         'onDragStart',
         {
           list: d.side,
           keys: d.keys,
           pointerType: d.pointerType,
-          items: d.keys.map((k) => this.#byCanon.get(this.#c(k))?.item ?? k),
+          items: d.keys.map((k) => this.byCanon.get(getCanonKey(getWarTransferListHost(this), k))?.item ?? k),
           from: d.side,
           source: d.pointerType,
         },
@@ -4696,7 +4533,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       )
     ) {
       this.#endDrag();
-      this.#fire('dragend', 'onDragEnd', {
+      this.fire('dragend', 'onDragEnd', {
         list: d.side,
         keys: d.keys,
         items: d.keys,
@@ -4781,13 +4618,13 @@ export class WarTransferList extends TransferDataLoadingProps {
             : undefined;
       if (!host.#allowed(dir)) return { allowed: false, reason: 'direction' };
       if (side !== 'source' && host.maxTargetItems !== undefined) {
-        const have = host.#buckets()[side]?.length ?? 0;
+        const have = getBuckets(getWarTransferListHost(host))[side]?.length ?? 0;
         if (have + keys.length > host.maxTargetItems)
           return { allowed: false, reason: 'limit' };
       }
     }
     for (const k of keys) {
-      const e = this.#byCanon.get(this.#c(k));
+      const e = this.byCanon.get(getCanonKey(getWarTransferListHost(this), k));
       const lists = e && isObject(e.item) ? e.item['allowedLists'] : undefined;
       if (Array.isArray(lists) && !lists.includes(side) && from !== side)
         return { allowed: false, reason: 'not-allowed-list' };
@@ -4829,9 +4666,9 @@ export class WarTransferList extends TransferDataLoadingProps {
       if (v.reason) hit.reason = v.reason;
       this.#over = hit;
       if (prev?.host !== hit.host && prev && prev.host !== this)
-        this.#fire('externaldragout', 'onExternalDragOut', { keys: d.keys });
+        this.fire('externaldragout', 'onExternalDragOut', { keys: d.keys });
       if (!prev || prev.side !== hit.side || prev.index !== hit.index) {
-        this.#fire('dragover', '__none', {
+        this.fire('dragover', '__none', {
           list: hit.side,
           index: hit.index,
           allowed: v.allowed,
@@ -4916,12 +4753,12 @@ export class WarTransferList extends TransferDataLoadingProps {
     const active = d?.active ?? false;
     this.#endDrag();
     if (d && active) {
-      this.#fire('dragcancel', 'onDragCancel', {
+      this.fire('dragcancel', 'onDragCancel', {
         reason,
         list: d.side,
         keys: d.keys,
       });
-      this.#fire('dragend', 'onDragEnd', {
+      this.fire('dragend', 'onDragEnd', {
         list: d.side,
         keys: d.keys,
         items: d.keys,
@@ -4934,7 +4771,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     }
   }
   #reject(d: DragState, reason: string, hit: DragOver): void {
-    this.#fire('droprejected', 'onDropRejected', {
+    this.fire('droprejected', 'onDropRejected', {
       reason,
       items: d.keys,
       from: d.side,
@@ -4942,7 +4779,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       index: hit.index,
     });
     this.#say('rejected', { reason });
-    this.#fire('dragend', 'onDragEnd', {
+    this.fire('dragend', 'onDragEnd', {
       list: d.side,
       keys: d.keys,
       items: d.keys,
@@ -4969,7 +4806,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       to: hit.side,
       index: hit.index,
     };
-    this.#fire('beforedrop', '__none', { ...ctx });
+    this.fire('beforedrop', '__none', { ...ctx });
     let ok: boolean | void = true;
     const mode = this.dropValidation?.mode ?? 'blocking';
     const pending = this.onBeforeDrop ? this.#guard(ctx) : undefined;
@@ -4982,17 +4819,17 @@ export class WarTransferList extends TransferDataLoadingProps {
       this.#reject(d, 'vetoed', hit);
       return;
     }
-    const snapshot = this.#buckets();
+    const snapshot = getBuckets(getWarTransferListHost(this));
     await this.#applyDrop(d, hit);
     if (pending && mode === 'optimistic' && (await pending) === false) {
-      this.#uncontrolled = snapshot;
+      this.uncontrolled = snapshot;
       this.requestUpdate();
-      this.#fire('droprejected', 'onDropRejected', {
+      this.fire('droprejected', 'onDropRejected', {
         reason: 'vetoed',
         ...ctx,
       });
     }
-    this.#fire('dragend', 'onDragEnd', {
+    this.fire('dragend', 'onDragEnd', {
       list: d.side,
       keys: d.keys,
       items: d.keys,
@@ -5022,7 +4859,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     };
     if (host === this && d.side === hit.side) {
       this.#reorder(d.side, d.keys, hit.index, 'pointer');
-      this.#fire('drop', 'onDrop', detail);
+      this.fire('drop', 'onDrop', detail);
       this.#say('drop', {
         label: d.label,
         title: this.#titleOf(hit.side),
@@ -5043,8 +4880,8 @@ export class WarTransferList extends TransferDataLoadingProps {
         this.dropPosition === 'at-pointer'
       )
         this.#reorder(hit.side, r.movedKeys, hit.index, 'pointer');
-      this.#fire('drop', 'onDrop', detail);
-      this.#fire('transfer', 'onTransfer', {
+      this.fire('drop', 'onDrop', detail);
+      this.fire('transfer', 'onTransfer', {
         ...detail,
         movedKeys: r.movedKeys,
       });
@@ -5057,13 +4894,13 @@ export class WarTransferList extends TransferDataLoadingProps {
     }
     const shared = sharedDrag;
     if (!shared) return;
-    const known = new Set(host.#entries.map((e) => e.canon));
+    const known = new Set(host.entries.map((e) => e.canon));
     const fresh = shared.items.filter(
-      (it) => !known.has(host.#c(host.#itemKey(it))),
+      (it) => !known.has(getCanonKey(getWarTransferListHost(host), resolveItemKey(getWarTransferListHost(host), it))),
     );
     if (fresh.length) host.items = [...host.items, ...fresh];
-    host.#stale = true;
-    host.#ensure();
+    host.stale = true;
+    syncEntries(getWarTransferListHost(host));
     const r = await host.moveKeys(
       shared.keys,
       { from: 'source', to: hit.side },
@@ -5071,29 +4908,29 @@ export class WarTransferList extends TransferDataLoadingProps {
       'externalDrop',
     );
     if (!r.cancelled && this.transferMode !== 'copy') {
-      const origin = this.#buckets();
-      const gone = new Set(shared.keys.map((k) => this.#c(k)));
+      const origin = getBuckets(getWarTransferListHost(this));
+      const gone = new Set(shared.keys.map((k) => getCanonKey(getWarTransferListHost(this), k)));
       const side = shared.origin === this ? d.side : d.side;
       if (side === 'source') {
         // source membership is implicit: drop the item from the origin list
         this.items = this.items.filter(
-          (it) => !gone.has(this.#c(this.#itemKey(it))),
+          (it) => !gone.has(getCanonKey(getWarTransferListHost(this), resolveItemKey(getWarTransferListHost(this), it))),
         );
-        this.#stale = true;
+        this.stale = true;
       } else {
         origin[side] = (origin[side] ?? []).filter(
-          (k) => !gone.has(this.#c(k)),
+          (k) => !gone.has(getCanonKey(getWarTransferListHost(this), k)),
         );
-        if (this.value === undefined) this.#uncontrolled = origin;
+        if (this.value === undefined) this.uncontrolled = origin;
       }
       this.requestUpdate();
     }
-    host.#fire('externaldrop', 'onExternalDrop', {
+    host.fire('externaldrop', 'onExternalDrop', {
       ...detail,
       items: shared.items,
       movedKeys: r.movedKeys,
     });
-    this.#fire('drop', 'onDrop', detail);
+    this.fire('drop', 'onDrop', detail);
   }
   /** Reorders keys inside one list to an index of the remaining items. */
   #reorder(
@@ -5102,25 +4939,25 @@ export class WarTransferList extends TransferDataLoadingProps {
     index: number,
     trigger: string,
   ): boolean {
-    this.#ensure();
+    syncEntries(getWarTransferListHost(this));
     const current =
       side === 'source'
-        ? this.#entriesFor('source').map((e) => e.key)
-        : [...(this.#buckets()[side] ?? [])];
+        ? getEntriesFor(getWarTransferListHost(this), 'source').map((e) => e.key)
+        : [...(getBuckets(getWarTransferListHost(this))[side] ?? [])];
     const from = current.findIndex((k) =>
-      keys.some((m) => this.#c(m) === this.#c(k)),
+      keys.some((m) => getCanonKey(getWarTransferListHost(this), m) === getCanonKey(getWarTransferListHost(this), k)),
     );
     const before = current
       .slice(0, Math.max(0, index))
-      .filter((k) => !keys.some((m) => this.#c(m) === this.#c(k))).length;
+      .filter((k) => !keys.some((m) => getCanonKey(getWarTransferListHost(this), m) === getCanonKey(getWarTransferListHost(this), k))).length;
     const next = transferReorder(
       current,
       keys,
       before,
-      (k) => this.#c(k),
+      (k) => getCanonKey(getWarTransferListHost(this), k),
       this.#pinnedKey,
     );
-    if (next.every((k, i) => this.#c(k) === this.#c(current[i]))) return false;
+    if (next.every((k, i) => getCanonKey(getWarTransferListHost(this), k) === getCanonKey(getWarTransferListHost(this), current[i]))) return false;
     return this.#commitOrder(side, current, next, keys, from, trigger);
   }
   #commitOrder(
@@ -5132,7 +4969,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     trigger: string,
   ): boolean {
     const to = next.findIndex((k) =>
-      keys.some((m) => this.#c(m) === this.#c(k)),
+      keys.some((m) => getCanonKey(getWarTransferListHost(this), m) === getCanonKey(getWarTransferListHost(this), k)),
     );
     const detail = {
       itemIds: [...keys],
@@ -5142,21 +4979,21 @@ export class WarTransferList extends TransferDataLoadingProps {
       trigger,
       moved: [...keys],
       fromIndices: keys.map((m) =>
-        current.findIndex((k) => this.#c(k) === this.#c(m)),
+        current.findIndex((k) => getCanonKey(getWarTransferListHost(this), k) === getCanonKey(getWarTransferListHost(this), m)),
       ),
       order: next,
       source: trigger,
     };
-    if (!this.#fire('beforereorder', '__none', detail, [], true)) return false;
+    if (!this.fire('beforereorder', '__none', detail, [], true)) return false;
     if (side === 'source') {
-      if (!this.controlled) this.#sourceOrder = next.map((k) => this.#c(k));
+      if (!this.controlled) this.sourceOrder = next.map((k) => getCanonKey(getWarTransferListHost(this), k));
     } else {
-      const buckets = this.#buckets();
-      const previous = this.#out(buckets);
+      const buckets = getBuckets(getWarTransferListHost(this));
+      const previous = formatBuckets(getWarTransferListHost(this), buckets);
       buckets[side] = next;
       if (this.value === undefined && !this.controlled)
-        this.#uncontrolled = buckets;
-      const value = this.#out(buckets);
+        this.uncontrolled = buckets;
+      const value = formatBuckets(getWarTransferListHost(this), buckets);
       const change: TransferChangeDetail = {
         value,
         previousValue: previous,
@@ -5164,12 +5001,12 @@ export class WarTransferList extends TransferDataLoadingProps {
         from: side,
         to: side,
         movedKeys: [...keys],
-        movedItems: keys.map((k) => this.#byCanon.get(this.#c(k))?.item ?? k),
+        movedItems: keys.map((k) => this.byCanon.get(getCanonKey(getWarTransferListHost(this), k))?.item ?? k),
         skippedKeys: [],
         targetKeys: next,
         trigger: 'api',
       };
-      this.#fire(
+      this.fire(
         'change',
         'onValueChange',
         change as unknown as Record<string, unknown>,
@@ -5178,7 +5015,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     }
     void current;
     const moved =
-      keys[0] === undefined ? undefined : this.#byCanon.get(this.#c(keys[0]));
+      keys[0] === undefined ? undefined : this.byCanon.get(getCanonKey(getWarTransferListHost(this), keys[0]));
     if (moved) {
       this.#say('reorder', {
         label: moved.label,
@@ -5191,28 +5028,28 @@ export class WarTransferList extends TransferDataLoadingProps {
       }
     }
     this.requestUpdate();
-    this.#fire('reorder', 'onReorder', detail);
-    this.#fire('orderchange', 'onOrderChange', { list: side, order: next });
+    this.fire('reorder', 'onReorder', detail);
+    this.fire('orderchange', 'onOrderChange', { list: side, order: next });
     return true;
   }
   #shift(side: string, step: 'up' | 'down' | 'top' | 'bottom'): boolean {
-    this.#ensure();
+    syncEntries(getWarTransferListHost(this));
     const current =
       side === 'source'
-        ? this.#entriesFor('source').map((e) => e.key)
-        : [...(this.#buckets()[side] ?? [])];
+        ? getEntriesFor(getWarTransferListHost(this), 'source').map((e) => e.key)
+        : [...(getBuckets(getWarTransferListHost(this))[side] ?? [])];
     const chosen = (this.#sel()[side] ?? []).filter((k) => !this.#pinnedKey(k));
     if (!chosen.length || !this.#canReorder(side)) return false;
     const next = transferShift(
       current,
       chosen,
       step,
-      (k) => this.#c(k),
+      (k) => getCanonKey(getWarTransferListHost(this), k),
       this.#pinnedKey,
     );
-    if (next.every((k, i) => this.#c(k) === this.#c(current[i]))) return false;
+    if (next.every((k, i) => getCanonKey(getWarTransferListHost(this), k) === getCanonKey(getWarTransferListHost(this), current[i]))) return false;
     const from = current.findIndex((k) =>
-      chosen.some((m) => this.#c(m) === this.#c(k)),
+      chosen.some((m) => getCanonKey(getWarTransferListHost(this), m) === getCanonKey(getWarTransferListHost(this), k)),
     );
     return this.#commitOrder(side, current, next, chosen, from, 'button');
   }
@@ -5237,13 +5074,13 @@ export class WarTransferList extends TransferDataLoadingProps {
     rejected: TransferSkipped[];
     reason?: string;
   }> {
-    this.#ensure();
+    syncEntries(getWarTransferListHost(this));
     const first = request.ids[0];
-    const buckets = this.#buckets();
+    const buckets = getBuckets(getWarTransferListHost(this));
     const from =
-      this.#ids.find((id) =>
+      this.ids.find((id) =>
         (buckets[id] ?? []).some(
-          (k) => first !== undefined && this.#c(k) === this.#c(first),
+          (k) => first !== undefined && getCanonKey(getWarTransferListHost(this), k) === getCanonKey(getWarTransferListHost(this), first),
         ),
       ) ?? 'source';
     const index = request.index ?? this.#visible(request.to).length;
@@ -5310,11 +5147,11 @@ export class WarTransferList extends TransferDataLoadingProps {
         side,
         canon: entry.canon,
         key: entry.key,
-        snapshot: this.#buckets(),
+        snapshot: getBuckets(getWarTransferListHost(this)),
         start: index,
       };
       this.#say('dragStart', { label: entry.label, count: 1 });
-      this.#fire('dragstart', 'onDragStart', {
+      this.fire('dragstart', 'onDragStart', {
         list: side,
         keys: [entry.key],
         pointerType: 'keyboard',
@@ -5362,7 +5199,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       const forward = (e.key === 'ArrowRight') !== rtl;
       const to = forward
         ? g.side === 'source'
-          ? (this.#ids[0] ?? 'target')
+          ? (this.ids[0] ?? 'target')
           : undefined
         : g.side === 'source'
           ? undefined
@@ -5379,7 +5216,7 @@ export class WarTransferList extends TransferDataLoadingProps {
         this.#grab = { ...g, side: to };
         this.#say('dragOver', {
           title: this.#titleOf(to),
-          position: this.#entriesFor(to).length,
+          position: getEntriesFor(getWarTransferListHost(this), to).length,
           label: entry.label,
         });
         focus(to, g.canon);
@@ -5395,7 +5232,7 @@ export class WarTransferList extends TransferDataLoadingProps {
         position:
           this.#visible(g.side).findIndex((x) => x.canon === g.canon) + 1,
       });
-      this.#fire('dragend', 'onDragEnd', {
+      this.fire('dragend', 'onDragEnd', {
         list: g.side,
         keys: [g.key],
         items: [g.key],
@@ -5411,9 +5248,9 @@ export class WarTransferList extends TransferDataLoadingProps {
     if (e.key === 'Escape') {
       e.preventDefault();
       if (this.value === undefined && !this.controlled)
-        this.#uncontrolled = g.snapshot;
+        this.uncontrolled = g.snapshot;
       this.#say('cancel');
-      this.#fire('dragcancel', 'onDragCancel', {
+      this.fire('dragcancel', 'onDragCancel', {
         reason: 'escape',
         list: g.side,
         keys: [g.key],
@@ -5451,7 +5288,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   ): WarTransferListTemplateResult | typeof nothing {
     if (!this.showMoveButtons || !this.#canReorder(side)) return nothing;
     const edge = this.moveButtons?.showEdge === true;
-    const list = this.#buckets()[side] ?? [];
+    const list = getBuckets(getWarTransferListHost(this))[side] ?? [];
     const chosen = (this.#sel()[side] ?? []).filter((k) => !this.#pinnedKey(k));
     const probe = (step: 'up' | 'down' | 'top' | 'bottom'): boolean => {
       if (!chosen.length) return false;
@@ -5459,10 +5296,10 @@ export class WarTransferList extends TransferDataLoadingProps {
         list,
         chosen,
         step,
-        (k) => this.#c(k),
+        (k) => getCanonKey(getWarTransferListHost(this), k),
         this.#pinnedKey,
       );
-      return next.some((k, i) => this.#c(k) !== this.#c(list[i]));
+      return next.some((k, i) => getCanonKey(getWarTransferListHost(this), k) !== getCanonKey(getWarTransferListHost(this), list[i]));
     };
     const defs: Array<[string, string, string, () => boolean]> = [
       ...(edge
@@ -5556,8 +5393,8 @@ export class WarTransferList extends TransferDataLoadingProps {
       this.measurementCacheLimit,
       this.evictionPolicy,
     );
-    if (this.#heights.get(this.#c(key)) === height) return;
-    this.#heights.set(this.#c(key), height);
+    if (this.#heights.get(getCanonKey(getWarTransferListHost(this), key)) === height) return;
+    this.#heights.set(getCanonKey(getWarTransferListHost(this), key), height);
     this.onItemMeasured?.({ key, height });
     this.requestUpdate();
   }
@@ -5664,7 +5501,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     side = 'source',
     align: 'start' | 'center' | 'end' = this.scrollAlign,
   ): Promise<boolean> {
-    const i = this.#visible(side).findIndex((e) => e.canon === this.#c(key));
+    const i = this.#visible(side).findIndex((e) => e.canon === getCanonKey(getWarTransferListHost(this), key));
     if (i < 0) return false;
     await this.scrollToIndex(i, side, align);
     return true;
@@ -5731,7 +5568,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   abortPending(): void {
     if (this.#abort) {
       this.#abort.abort();
-      this.#fire('loadabort', 'onLoadAbort', { requestId: this.#requestId });
+      this.fire('loadabort', 'onLoadAbort', { requestId: this.#requestId });
       this.#abort = undefined;
       this.#loading = false;
     }
@@ -5767,7 +5604,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     }
     if (this.#abort && (kind !== 'filter' || this.cancelOnFilterChange)) {
       this.#abort.abort();
-      this.#fire('loadabort', 'onLoadAbort', { requestId: this.#requestId });
+      this.fire('loadabort', 'onLoadAbort', { requestId: this.#requestId });
     }
     const ctl = new AbortController();
     this.#abort = ctl;
@@ -5782,7 +5619,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       this.#delayed = true;
       this.requestUpdate();
     }, this.loadingDelay);
-    this.#fire('loadstart', 'onLoadStart', { requestId: id, kind });
+    this.fire('loadstart', 'onLoadStart', { requestId: id, kind });
     this.requestUpdate();
     try {
       const r = await ds(req);
@@ -5832,7 +5669,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     } catch (error) {
       if (ctl.signal.aborted || id !== this.#requestId) return;
       this.#loadError = error;
-      this.#fire('loaderror', 'onLoadError', {
+      this.fire('loaderror', 'onLoadError', {
         error,
         params: {
           offset: req.offset,
@@ -5855,7 +5692,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     clearTimeout(this.#loadTimer);
     this.#loading = false;
     this.#delayed = false;
-    this.#fire('loadend', 'onLoadEnd', { requestId: id, kind, count, failed });
+    this.fire('loadend', 'onLoadEnd', { requestId: id, kind, count, failed });
     this.requestUpdate();
   }
   /** Reloads the data from the first request. */
@@ -5870,14 +5707,14 @@ export class WarTransferList extends TransferDataLoadingProps {
   /** Appends the next batch in infinite mode; one request at a time. */
   async loadMore(): Promise<void> {
     if (!this.dataSource || this.#loading || !this.hasMore) return;
-    this.#fire('loadmore', 'onLoadMore', { count: this.items.length });
+    this.fire('loadmore', 'onLoadMore', { count: this.items.length });
     await this.#load('more');
   }
   /** Shows another page in paged mode. */
   setPage(n: number): void {
     if (n === this.page) return;
     this.page = n;
-    this.#fire('pagechange', 'onPageChange', { page: n }, [n]);
+    this.fire('pagechange', 'onPageChange', { page: n }, [n]);
   }
   /** How many items a transfer of the current selection covers. */
   get selectedCount(): number {
@@ -5961,7 +5798,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   #renderSummary(side: string): WarTransferListTemplateResult | typeof nothing {
     if (!this.showSelectionSummary) return nothing;
     const sel = (this.#sel()[side] ?? [])
-      .map((k) => this.#byCanon.get(this.#c(k))?.label)
+      .map((k) => this.byCanon.get(getCanonKey(getWarTransferListHost(this), k))?.label)
       .filter((x): x is string => x !== undefined);
     if (!sel.length) return nothing;
     const max = Math.max(1, this.summaryMaxItems);
@@ -6061,7 +5898,7 @@ export class WarTransferList extends TransferDataLoadingProps {
             raw !== null && typeof raw === 'object' && 'value' in raw
               ? (raw as { value: unknown; label?: string })
               : { value: raw, label: undefined };
-          const on = chosen.some((x) => this.#c(x) === this.#c(o.value));
+          const on = chosen.some((x) => getCanonKey(getWarTransferListHost(this), x) === getCanonKey(getWarTransferListHost(this), o.value));
           return html`<button
             class="chip"
             part="chip"
@@ -6070,7 +5907,7 @@ export class WarTransferList extends TransferDataLoadingProps {
             aria-pressed=${on ? 'true' : 'false'}
             @click=${() => {
               const next = on
-                ? chosen.filter((x) => this.#c(x) !== this.#c(o.value))
+                ? chosen.filter((x) => getCanonKey(getWarTransferListHost(this), x) !== getCanonKey(getWarTransferListHost(this), o.value))
                 : chip.multiple === false
                   ? [o.value]
                   : [...chosen, o.value];
@@ -6152,7 +5989,7 @@ export class WarTransferList extends TransferDataLoadingProps {
   #counterText(side: string): string {
     const c = {
       checked: (this.#sel()[side] ?? []).length,
-      total: this.#entriesFor(side).length,
+      total: getEntriesFor(getWarTransferListHost(this), side).length,
       visible: this.#visible(side).length,
     };
     const f = this.counterFormat;
@@ -6181,7 +6018,7 @@ export class WarTransferList extends TransferDataLoadingProps {
     for (const e of base)
       if (!groups.includes(this.#groupOf(e))) groups.push(this.#groupOf(e));
     const collapsed = this.#collapsedGroups(side);
-    const sel = new Set((this.#sel()[side] ?? []).map((k) => this.#c(k)));
+    const sel = new Set((this.#sel()[side] ?? []).map((k) => getCanonKey(getWarTransferListHost(this), k)));
     return html`${groups.map((g) => {
       const members = base.filter((e) => this.#groupOf(e) === g);
       const picked = members.filter((e) => sel.has(e.canon)).length;
@@ -6211,7 +6048,7 @@ export class WarTransferList extends TransferDataLoadingProps {
                   @click=${(ev: MouseEvent) => {
                     ev.stopPropagation();
                     const keys = (this.#sel()[side] ?? []).filter(
-                      (k) => !selectable.some((s) => s.canon === this.#c(k)),
+                      (k) => !selectable.some((s) => s.canon === getCanonKey(getWarTransferListHost(this), k)),
                     );
                     this.#commitSelection(
                       side,
@@ -6321,21 +6158,21 @@ export class WarTransferList extends TransferDataLoadingProps {
   #renderPane(side: string): WarTransferListTemplateResult {
     const title = this.#titleOf(side);
     const list = this.#visible(side);
-    const all = this.#entriesFor(side);
+    const all = getEntriesFor(getWarTransferListHost(this), side);
     const sel = this.#sel()[side] ?? [];
     const selectable = (this.selectAllScope === 'all' ? all : list).filter(
       (e) => this.#selectable(e),
     );
     const picked = selectable.filter((e) =>
-      sel.some((k) => this.#c(k) === e.canon),
+      sel.some((k) => getCanonKey(getWarTransferListHost(this), k) === e.canon),
     ).length;
     const hidden = sel.filter(
-      (k) => !list.some((e) => e.canon === this.#c(k)),
+      (k) => !list.some((e) => e.canon === getCanonKey(getWarTransferListHost(this), k)),
     ).length;
     const idx = `${this.idPrefix ?? this.localName}-${side}`;
     const max = side !== 'source' ? this.maxTargetItems : undefined;
     const bucketButtons =
-      this.#multi && side !== 'source'
+      this.multi && side !== 'source'
         ? html`<div class="buttons" part="buttons">
             <button
               class="button"
@@ -6448,8 +6285,8 @@ export class WarTransferList extends TransferDataLoadingProps {
   }
 
   protected override render(): WarTransferListTemplateResult {
-    this.#ensure();
-    const buttons = this.#multi ? [] : this.#buttonDefs();
+    syncEntries(getWarTransferListHost(this));
+    const buttons = this.multi ? [] : this.#buttonDefs();
     const pos = this.buttonPosition;
     const group = html`<div
       class="buttons"
@@ -6481,7 +6318,7 @@ export class WarTransferList extends TransferDataLoadingProps {
                     count: (
                       this.#sel()[
                         b.id.endsWith('ToSource')
-                          ? (this.#ids[0] ?? 'target')
+                          ? (this.ids[0] ?? 'target')
                           : 'source'
                       ] ?? []
                     ).length,
@@ -6521,7 +6358,7 @@ export class WarTransferList extends TransferDataLoadingProps {
       ${
         tabs
           ? html`<div class="tabs" role="tablist" part="tabs">
-              ${['source', ...this.#ids.slice(0, 1)].map(
+              ${['source', ...this.ids.slice(0, 1)].map(
                 (id, i) =>
                   html`<button
                     class="tab"
@@ -6537,11 +6374,11 @@ export class WarTransferList extends TransferDataLoadingProps {
             </div>`
           : nothing
       }
-      ${pos === 'top' && !this.#multi ? group : nothing}
+      ${pos === 'top' && !this.multi ? group : nothing}
       ${tabs && this.activeTab === 'target' ? nothing : this.#renderPane('source')}
-      ${pos === 'center' && !this.#multi && !tabs ? group : nothing}
-      ${tabs && this.activeTab === 'source' ? nothing : this.#ids.map((id) => this.#renderPane(id))}
-      ${pos === 'bottom' && !this.#multi ? group : nothing}
+      ${pos === 'center' && !this.multi && !tabs ? group : nothing}
+      ${tabs && this.activeTab === 'source' ? nothing : this.ids.map((id) => this.#renderPane(id))}
+      ${pos === 'bottom' && !this.multi ? group : nothing}
       ${[...this.#slots].map(([name, render]) => html`<div class="plugin-slot" part="plugin-slot" data-slot=${name}>${render()}</div>`)}
       ${this.#renderErrors('bottom')} ${this.#renderGhost()}
       <div
