@@ -1,4 +1,4 @@
-// packages/core/dist/dashboard/grid-geometry.js
+// packages/core/dist/dashboard/grid-geometry-tracks.js
 function e(e) {
 	let t = Math.max(0, e.gap ?? 0);
 	return {
@@ -80,6 +80,7 @@ function o(e, t, n) {
 	let r = e;
 	return n !== void 0 && (r = Math.min(r, n)), t !== void 0 && (r = Math.max(r, t)), r;
 }
+// packages/core/dist/dashboard/grid-geometry-pixels.js
 function s(n) {
 	let o = [], { x: s, y: c } = e(n), l = t(n.padding), u = n.columnTracks ? r(n.columnTracks) : i(Math.max(1, Math.floor(n.columns ?? 12)));
 	n.columnTracks && n.columns !== void 0 && n.columns !== u.length && o.push(`columns (${n.columns}) conflicts with columnTracks (${u.length}); columnTracks wins`);
