@@ -101,3 +101,23 @@ export function renderRows(
   // `latest` keeps rows that the race cut off.
   c.shown = rows;
 }
+
+/** Renders the latest state now. */
+export function renderLatestState(c: StreamController): void {
+  clearTimeout(c.timer);
+  c.timer = undefined;
+  c.waitStart = 0;
+  const rows = c.rows();
+  const race = c.host.race;
+  const next = race ? c.rank(rows, race) : rows;
+  c.lastCommit = Date.now();
+  const started = performance.now();
+  const coalesced = c.updates;
+  c.updates = 0;
+  if (race?.interpolate && !c.reduced && Array.isArray(c.host.data))
+    c.interpolate(c.host.data as WarBarChartRecord[], next, race);
+  else c.show(next);
+  void c.host.updateComplete.then(() =>
+    c.measure(performance.now() - started, coalesced),
+  );
+}

@@ -1,5 +1,4 @@
 /** Live data: ingest, scheduling, pause, race, playback and sources. */
-import type { Geometry } from './bar-chart-annotations.js';
 import type {
   WarBarChartBufferInfo,
   WarBarChartLiveOptions,
@@ -9,7 +8,9 @@ import type {
   WarBarChartRecord,
   WarBarChartSnapshot,
   WarBarChartStreaming,
+  StreamHost,
 } from './bar-chart-stream-types.js';
+export type { StreamHost };
 import {
   renderPeriodOverlay,
   renderLiveControls,
@@ -26,6 +27,7 @@ import {
   computeRows,
   emitLive,
   renderRows,
+  renderLatestState,
 } from './bar-chart-stream-commit.js';
 import {
   getRecords,
@@ -48,23 +50,6 @@ import {
   handleResumeStream,
 } from './bar-chart-stream-pause.js';
 import { updateHiddenState } from './bar-chart-stream-hidden.js';
-
-export interface StreamHost {
-  data: unknown;
-  readonly streaming: WarBarChartStreaming | undefined;
-  readonly liveRender: WarBarChartLiveRender | undefined;
-  readonly race: WarBarChartRace | undefined;
-  readonly playback: WarBarChartPlayback | undefined;
-  readonly liveOptions: WarBarChartLiveOptions | undefined;
-  readonly categoryKey: string;
-  readonly numericFields: string[];
-  readonly geometry: Geometry;
-  readonly element: HTMLElement;
-  readonly updateComplete: Promise<boolean>;
-  emit: (name: string, detail: unknown) => boolean;
-  announce: (message: string) => void;
-  requestUpdate: () => void;
-}
 
 export class StreamController {
   paused = false;
@@ -157,22 +142,7 @@ export class StreamController {
 
   /** Renders the latest state now. */
   flush(): void {
-    clearTimeout(this.timer);
-    this.timer = undefined;
-    this.waitStart = 0;
-    const rows = this.rows();
-    const race = this.host.race;
-    const next = race ? this.rank(rows, race) : rows;
-    this.lastCommit = Date.now();
-    const started = performance.now();
-    const coalesced = this.updates;
-    this.updates = 0;
-    if (race?.interpolate && !this.reduced && Array.isArray(this.host.data))
-      this.interpolate(this.host.data as WarBarChartRecord[], next, race);
-    else this.show(next);
-    void this.host.updateComplete.then(() =>
-      this.measure(performance.now() - started, coalesced),
-    );
+    return renderLatestState(this);
   }
 
   show(rows: WarBarChartRecord[]): void {

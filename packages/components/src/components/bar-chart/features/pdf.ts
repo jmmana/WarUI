@@ -2,42 +2,45 @@
 import { buildPdf, rasterise, type WarBarChartPdf } from '../bar-chart-pdf.js';
 
 type Host = Record<string, any>;
-export async function exportPdf(host: Host, options: WarBarChartPdf = {}): Promise<Blob> {
-    const pdf: WarBarChartPdf = { ...host.exportOptions?.pdf, ...options };
-    await document.fonts?.ready;
-    const svgText = host.toSVG();
-    const root = new DOMParser().parseFromString(
-      svgText,
-      'image/svg+xml',
-    ).documentElement;
-    const width = Number(root.getAttribute('width'));
-    const height = Number(root.getAttribute('height'));
-    const description =
-      pdf.description ??
-      host.exportOptions?.accessibility?.description ??
-      host.generateDescription();
-    const bytes = buildPdf({
-      svg: pdf.mode === 'raster' ? undefined : root,
-      image:
-        pdf.mode === 'raster'
-          ? await rasterise(
-              svgText,
-              width,
-              height,
-              pdf.scale ?? host.exportOptions?.scale ?? 2,
-            )
-          : undefined,
-      width,
-      height,
-      options: {
-        ...pdf,
-        description,
-        language: pdf.language ?? (host.tongue || 'en'),
-        table: pdf.table,
-      },
-      title: host.exportOptions?.title ?? host.label,
-      date: new Date(),
-      locale: host.tongue || undefined,
-    });
-    return new Blob([bytes as BlobPart], { type: 'application/pdf' });
+export async function exportPdf(
+  host: Host,
+  options: WarBarChartPdf = {},
+): Promise<Blob> {
+  const pdf: WarBarChartPdf = { ...host.exportOptions?.pdf, ...options };
+  await document.fonts?.ready;
+  const svgText = host.toSVG();
+  const root = new DOMParser().parseFromString(
+    svgText,
+    'image/svg+xml',
+  ).documentElement;
+  const width = Number(root.getAttribute('width'));
+  const height = Number(root.getAttribute('height'));
+  const description =
+    pdf.description ??
+    host.exportOptions?.accessibility?.description ??
+    host.generateDescription();
+  const bytes = buildPdf({
+    svg: pdf.mode === 'raster' ? undefined : root,
+    image:
+      pdf.mode === 'raster'
+        ? await rasterise(
+            svgText,
+            width,
+            height,
+            pdf.scale ?? host.exportOptions?.scale ?? 2,
+          )
+        : undefined,
+    width,
+    height,
+    options: {
+      ...pdf,
+      description,
+      language: pdf.language ?? (host.tongue || 'en'),
+      table: pdf.table,
+    },
+    title: host.exportOptions?.title ?? host.label,
+    date: new Date(),
+    locale: host.tongue || undefined,
+  });
+  return new Blob([bytes as BlobPart], { type: 'application/pdf' });
 }
