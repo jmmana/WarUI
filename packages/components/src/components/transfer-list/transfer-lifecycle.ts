@@ -51,6 +51,70 @@ export function getTooltips(host: WarTransferListHost): void {
     }
   }
 
+/** Emits the locale change event when the locale really changed. */
+function applyLocaleChange(host: WarTransferListHost): void {
+    if (host.isLocaleInit && host.locale !== host.lastLocale) {
+      host.fallbacks.clear();
+      emitTransferEvent(host, 'localechange', 'onLocaleChange', {
+        previous: host.lastLocale,
+        next: host.locale,
+      });
+    }
+    host.lastLocale = host.locale;
+    host.isLocaleInit = true;
+  }
+
+/** Applies the alias properties to the properties they stand for. */
+function applyAliasChanges(host: WarTransferListHost, changed: PropertyValues): void {
+    if (
+      changed.has('preserveHiddenSelection') &&
+      host.preserveHiddenSelection !== undefined
+    )
+      host.preserveSelectionOnFilter = host.preserveHiddenSelection;
+    if (changed.has('transferScope') && host.transferScope)
+      host.moveHiddenSelected = host.transferScope === 'allSelected';
+    if (
+      changed.has('hiddenSelectionNotice') &&
+      host.hiddenSelectionNotice !== undefined
+    )
+      host.showHiddenSelectionHint = host.hiddenSelectionNotice;
+  }
+
+/** Applies changed filter properties to the view, the selection and the remote query. */
+function applyFilterChanges(host: WarTransferListHost, changed: PropertyValues): void {
+    if (changed.has('filterText')) {
+      host.viewTouched.clear();
+      host.raw.clear();
+      host.view = {};
+    }
+    if (
+      changed.has('defaultFilterState') &&
+      host.defaultFilterState &&
+      !host.isFilterInited
+    ) {
+      host.isFilterInited = true;
+      for (const side of Object.keys(host.defaultFilterState)) {
+        const v = host.defaultFilterState[side];
+        if (v && typeof v === 'object') {
+          host.view[side] = { ...v };
+          host.viewTouched.add(side);
+        }
+      }
+    }
+    if (changed.has('filterState')) host.raw.clear();
+    if (
+      (changed.has('filterText') || changed.has('filterState')) &&
+      !host.preserveSelectionOnFilter
+    )
+      applyPruneToVisible(host);
+    if (
+      host.filterMode === 'server' &&
+      host.dataProvider &&
+      (changed.has('dataProvider') || changed.has('filterMode'))
+    )
+      for (const side of ['source', ...host.ids]) loadRemoteQuery(host, side);
+  }
+
 /** Handles will update. */
 export function willUpdate(host: WarTransferListHost, changed: PropertyValues): void {
     if (changed.size) host.rev++;
@@ -85,17 +149,7 @@ export function willUpdate(host: WarTransferListHost, changed: PropertyValues): 
       host.uncontrolled = parseBuckets(host, host.uncontrolled['target'] ?? []);
     if (changed.has('items') || changed.has('loading') || changed.has('value'))
       syncMissing(host);
-    if (changed.has('locale')) {
-      if (host.isLocaleInit && host.locale !== host.lastLocale) {
-        host.fallbacks.clear();
-        emitTransferEvent(host, 'localechange', 'onLocaleChange', {
-          previous: host.lastLocale,
-          next: host.locale,
-        });
-      }
-      host.lastLocale = host.locale;
-      host.isLocaleInit = true;
-    }
+    if (changed.has('locale')) applyLocaleChange(host);
     if (changed.has('minPanelWidth'))
       host.style.setProperty(
         '--war-transfer-min-panel-width',
@@ -109,49 +163,8 @@ export function willUpdate(host: WarTransferListHost, changed: PropertyValues): 
       changed.has('isItemDisabled')
     )
       applyPruneSelection(host);
-    if (
-      changed.has('preserveHiddenSelection') &&
-      host.preserveHiddenSelection !== undefined
-    )
-      host.preserveSelectionOnFilter = host.preserveHiddenSelection;
-    if (changed.has('transferScope') && host.transferScope)
-      host.moveHiddenSelected = host.transferScope === 'allSelected';
-    if (
-      changed.has('hiddenSelectionNotice') &&
-      host.hiddenSelectionNotice !== undefined
-    )
-      host.showHiddenSelectionHint = host.hiddenSelectionNotice;
-    if (changed.has('filterText')) {
-      host.viewTouched.clear();
-      host.raw.clear();
-      host.view = {};
-    }
-    if (
-      changed.has('defaultFilterState') &&
-      host.defaultFilterState &&
-      !host.isFilterInited
-    ) {
-      host.isFilterInited = true;
-      for (const side of Object.keys(host.defaultFilterState)) {
-        const v = host.defaultFilterState[side];
-        if (v && typeof v === 'object') {
-          host.view[side] = { ...v };
-          host.viewTouched.add(side);
-        }
-      }
-    }
-    if (changed.has('filterState')) host.raw.clear();
-    if (
-      (changed.has('filterText') || changed.has('filterState')) &&
-      !host.preserveSelectionOnFilter
-    )
-      applyPruneToVisible(host);
-    if (
-      host.filterMode === 'server' &&
-      host.dataProvider &&
-      (changed.has('dataProvider') || changed.has('filterMode'))
-    )
-      for (const side of ['source', ...host.ids]) loadRemoteQuery(host, side);
+    applyAliasChanges(host, changed);
+    applyFilterChanges(host, changed);
   }
 
 /** Applies the focus asked for before the last render. */

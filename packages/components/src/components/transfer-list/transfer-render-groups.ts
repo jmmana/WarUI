@@ -25,6 +25,49 @@ export function renderColumnHeaders(host: WarTransferListHost, side: string): Wa
     </li>`;
   }
 
+/** Renders the select box of a group header. */
+function renderGroupCheck(host: WarTransferListHost, side: string, g: string, selectable: TransferEntry[], pickedSel: number): WarTransferListTemplateResult {
+    return html`<input
+                  type="checkbox"
+                  class="group-check"
+                  aria-label=${g}
+                  .checked=${selectable.length > 0 && pickedSel === selectable.length}
+                  .indeterminate=${pickedSel > 0 && pickedSel < selectable.length}
+                  @click=${(ev: MouseEvent) => {
+                    ev.stopPropagation();
+                    const keys = (getSideSelection(host)[side] ?? []).filter(
+                      (k) => !selectable.some((s) => s.canon === getCanonKey(host, k)),
+                    );
+                    applySelection(host, side,
+                      pickedSel === selectable.length
+                        ? keys
+                        : [...keys, ...selectable.map((s) => s.key)],
+                      'group',
+                    );
+                  }}
+                />`;
+  }
+
+/** Renders the title of a group header, a toggle button when groups collapse. */
+function renderGroupTitle(host: WarTransferListHost, id: string, side: string, g: string, ctx: Parameters<NonNullable<WarTransferListHost['groupHeaderTemplate']>>[0], isCollapsed: boolean): WarTransferListTemplateResult {
+    return host.collapsibleGroups
+              ? html`<button
+                  class="group-toggle"
+                  type="button"
+                  id=${id}
+                  aria-expanded=${isCollapsed ? 'false' : 'true'}
+                  @click=${() => toggleGroup(host, side, g)}
+                >
+                  ${isCollapsed ? '▸' : '▾'}
+                  ${host.groupHeaderTemplate ? host.groupHeaderTemplate(ctx) : (host.groupLabel?.(g) ?? g)}
+                </button>`
+              : html`<span
+                  class="group-title"
+                  id=${id}
+                  >${host.groupHeaderTemplate ? host.groupHeaderTemplate(ctx) : (host.groupLabel?.(g) ?? g)}</span
+                >`;
+  }
+
 /** Renders grouped. */
 export function renderGrouped(host: WarTransferListHost, side: string, list: TransferEntry[]): WarTransferListTemplateResult {
     const base = getVisibleCore(host, side);
@@ -51,47 +94,8 @@ export function renderGrouped(host: WarTransferListHost, side: string, list: Tra
           role="presentation"
           data-group=${g}
         >
-          ${
-            host.groupSelectable
-              ? html`<input
-                  type="checkbox"
-                  class="group-check"
-                  aria-label=${g}
-                  .checked=${selectable.length > 0 && pickedSel === selectable.length}
-                  .indeterminate=${pickedSel > 0 && pickedSel < selectable.length}
-                  @click=${(ev: MouseEvent) => {
-                    ev.stopPropagation();
-                    const keys = (getSideSelection(host)[side] ?? []).filter(
-                      (k) => !selectable.some((s) => s.canon === getCanonKey(host, k)),
-                    );
-                    applySelection(host, side,
-                      pickedSel === selectable.length
-                        ? keys
-                        : [...keys, ...selectable.map((s) => s.key)],
-                      'group',
-                    );
-                  }}
-                />`
-              : nothing
-          }
-          ${
-            host.collapsibleGroups
-              ? html`<button
-                  class="group-toggle"
-                  type="button"
-                  id=${`${host.localName}-${side}-g${groups.indexOf(g)}`}
-                  aria-expanded=${isCollapsed ? 'false' : 'true'}
-                  @click=${() => toggleGroup(host, side, g)}
-                >
-                  ${isCollapsed ? '▸' : '▾'}
-                  ${host.groupHeaderTemplate ? host.groupHeaderTemplate(ctx) : (host.groupLabel?.(g) ?? g)}
-                </button>`
-              : html`<span
-                  class="group-title"
-                  id=${`${host.localName}-${side}-g${groups.indexOf(g)}`}
-                  >${host.groupHeaderTemplate ? host.groupHeaderTemplate(ctx) : (host.groupLabel?.(g) ?? g)}</span
-                >`
-          }
+          ${host.groupSelectable ? renderGroupCheck(host, side, g, selectable, pickedSel) : nothing}
+          ${renderGroupTitle(host, `${host.localName}-${side}-g${groups.indexOf(g)}`, side, g, ctx, isCollapsed)}
           <span class="group-count">${members.length}</span>
         </li>
         ${

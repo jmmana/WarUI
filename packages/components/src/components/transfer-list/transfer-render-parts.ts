@@ -40,69 +40,62 @@ export function getIconSlot(host: WarTransferListHost, id: string): string {
     return slots[id] ?? id.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
   }
 
-/** Gets button definitions. */
-export function getButtonDefinitions(host: WarTransferListHost): Array<{
-    id: string;
-    label: string;
-    disabled: boolean;
-    icon: string | WarTransferListTemplateResult;
-    run: () => void;
-  }> {
+type ButtonDefinition = {
+  id: string;
+  label: string;
+  disabled: boolean;
+  icon: string | WarTransferListTemplateResult;
+  run: () => void;
+};
+
+/** Tells whether one side has an item a move button can take. */
+function isSideMovable(host: WarTransferListHost, side: string, filtered: boolean): boolean {
+    return (filtered ? getVisibleEntries(host, side) : getEntriesFor(host, side)).some((e) =>
+      isMovable(host, e),
+    );
+  }
+
+/** Gets one built-in move button by id; `t` is the first target list. */
+function getBuiltinButton(host: WarTransferListHost, id: string, t: string): Omit<ButtonDefinition, 'id'> | undefined {
     const vertical = host.orientation === 'vertical';
     const rtl = isRtlList(host);
-    const fwd = vertical ? '↓' : rtl ? '‹' : '›';
-    const back = vertical ? '↑' : rtl ? '›' : '‹';
+    const to = id.endsWith('ToTarget');
+    const dir: TransferDirection = to ? 'toTarget' : 'toSource';
+    const from = to ? 'source' : t;
+    const title = getSideTitle(host, to ? t : 'source');
+    const base = host.buttonLabels?.[id] ?? getTranslation(host, id, { title });
+    const label = host.buttonLabelTemplate
+      ? host.buttonLabelTemplate({ id, title, label: base })
+      : base;
+    const blocked = host.disabled || !isDirectionAllowed(host, dir);
+    const arrow = to ? (vertical ? '↓' : rtl ? '‹' : '›') : vertical ? '↑' : rtl ? '›' : '‹';
+    if (id.startsWith('moveAll'))
+      return {
+        label,
+        icon: getIcon(host, id) ?? arrow + arrow,
+        disabled: blocked || !isSideMovable(host, from, false),
+        run: () => void applyMoveAll(host, dir, 'button'),
+      };
+    if (id.startsWith('moveFiltered'))
+      return {
+        label,
+        icon: getIcon(host, id) ?? arrow,
+        disabled: blocked || getSideFilter(host, from).trim() === '' || !isSideMovable(host, from, true),
+        run: () => void applyMoveFiltered(host, dir, 'button'),
+      };
+    if (id === 'moveToTarget' || id === 'moveToSource')
+      return {
+        label,
+        icon: getIcon(host, id) ?? arrow,
+        disabled: blocked || getSelectedMovable(host, from).length === 0,
+        run: () => void applyMoveSelected(host, dir, 'button'),
+      };
+    return undefined;
+  }
+
+/** Gets button definitions. */
+export function getButtonDefinitions(host: WarTransferListHost): ButtonDefinition[] {
     const t = host.ids[0] ?? 'target';
-    const sourceSel = getSelectedMovable(host, 'source').length > 0;
-    const targetSel = getSelectedMovable(host, t).length > 0;
-    const movable = (side: string, filtered: boolean): boolean =>
-      (filtered ? getVisibleEntries(host, side) : getEntriesFor(host, side)).some((e) =>
-        isMovable(host, e),
-      );
-    const filtered = (side: string): boolean =>
-      getSideFilter(host, side).trim() !== '';
-    const builtin = (
-      id: string,
-    ):
-      | {
-          label: string;
-          disabled: boolean;
-          icon: string | WarTransferListTemplateResult;
-          run: () => void;
-        }
-      | undefined => {
-      const to = id.endsWith('ToTarget');
-      const dir: TransferDirection = to ? 'toTarget' : 'toSource';
-      const from = to ? 'source' : t;
-      const title = getSideTitle(host, to ? t : 'source');
-      const base = host.buttonLabels?.[id] ?? getTranslation(host, id, { title });
-      const label = host.buttonLabelTemplate
-        ? host.buttonLabelTemplate({ id, title, label: base })
-        : base;
-      const blocked = host.disabled || !isDirectionAllowed(host, dir);
-      if (id.startsWith('moveAll'))
-        return {
-          label,
-          icon: getIcon(host, id) ?? (to ? fwd + fwd : back + back),
-          disabled: blocked || !movable(from, false),
-          run: () => void applyMoveAll(host, dir, 'button'),
-        };
-      if (id.startsWith('moveFiltered'))
-        return {
-          label,
-          icon: getIcon(host, id) ?? (to ? fwd : back),
-          disabled: blocked || !filtered(from) || !movable(from, true),
-          run: () => void applyMoveFiltered(host, dir, 'button'),
-        };
-      if (id === 'moveToTarget' || id === 'moveToSource')
-        return {
-          label,
-          icon: getIcon(host, id) ?? (to ? fwd : back),
-          disabled: blocked || !(to ? sourceSel : targetSel),
-          run: () => void applyMoveSelected(host, dir, 'button'),
-        };
-      return undefined;
-    };
     const ids = host.buttons ?? [
       ...(host.showMoveAll ? ['moveAllToTarget'] : []),
       'moveToTarget',
@@ -112,16 +105,10 @@ export function getButtonDefinitions(host: WarTransferListHost): Array<{
         ? ['moveFilteredToTarget', 'moveFilteredToSource']
         : []),
     ];
-    const out: Array<{
-      id: string;
-      label: string;
-      disabled: boolean;
-      icon: string | WarTransferListTemplateResult;
-      run: () => void;
-    }> = [];
+    const out: ButtonDefinition[] = [];
     for (const b of ids) {
       if (typeof b === 'string') {
-        const def = builtin(b);
+        const def = getBuiltinButton(host, b, t);
         if (!def) continue;
         if (
           !isDirectionAllowed(host, b.endsWith('ToTarget') || b === 'moveToTarget'
