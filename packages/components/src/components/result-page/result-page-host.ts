@@ -24,7 +24,7 @@ export interface ResultPageHostInternals {
 /** The element with its private members visible to the base classes. */
 export type ResultPageHost = Pick<WarResultPage, keyof WarResultPage> & ResultPageHostInternals;
 
-/** Returns the element typed with its private members, for the base classes only. */
+/** Returns the element typed with its private members, for the base classes only. @exception default-path */
 export function getResultPageHost(element: WarElement): ResultPageHost {
   return element as unknown as ResultPageHost;
 }

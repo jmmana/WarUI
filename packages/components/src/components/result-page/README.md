@@ -34,3 +34,4 @@ These stay for another reason (each has an `@exception` JSDoc tag with its reaso
 - `parseShowIcon` (result-page-values.ts): `define-time`. The browser reads attributes synchronously when the element upgrades.
 
 Everything else loads on demand: `features/actions.ts` (when `actions` is set, and for `triggerAction()`), `features/meta.ts` (when `meta` is set), `features/copyable-code.ts` (when `copyable-code` is set, and for `copyCode()`), and `features/details.ts` (as before). `result-page/full.js` loads all of them synchronously for server rendering and a first paint with no flash.
+- `getResultPageHost` (result-page-host.ts): runs on every default mount (proved by core-honest).
