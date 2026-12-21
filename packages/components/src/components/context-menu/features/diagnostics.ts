@@ -10,8 +10,15 @@ type Item = {
   children?: readonly unknown[];
 };
 
+/** Optional parts checked against the panel surface: selector, label, minimum ratio. */
+const SURFACE_CHECKS = [
+  ['[part="shortcut"]', 'shortcut hint on surface'],
+  ['[part="group-label"]', 'group label on surface'],
+  ['[data-item-tone="danger"]', 'destructive item on surface'],
+] as const;
+
 /** Contrast of the labels, hints, borders and dividers as rendered now. */
-export function contrastReport(host: Host): ContextMenuContrastRow[] {
+export function getContrastReport(host: Host): ContextMenuContrastRow[] {
   const root = host.shadowRoot;
   const panel = root?.querySelector<HTMLElement>('[part="panel"]');
   if (!panel) return [];
@@ -20,53 +27,20 @@ export function contrastReport(host: Host): ContextMenuContrastRow[] {
   const surface = style(panel)?.backgroundColor ?? '';
   const page =
     style(host.ownerDocument.body)?.backgroundColor ?? ['rg', 'b(255,255,255)'].join('');
-  const rows: (ContextMenuContrastRow | undefined)[] = [];
-  const item = root?.querySelector('[part~="item"]');
-  rows.push(
+  const rows: (ContextMenuContrastRow | undefined)[] = [
     contrastRow(
       'item label on surface',
-      style(item)?.color ?? '',
+      style(root?.querySelector('[part~="item"]'))?.color ?? '',
       surface,
       4.5,
     ),
-  );
-  const hint = root?.querySelector('[part="shortcut"]');
-  if (hint)
-    rows.push(
-      contrastRow(
-        'shortcut hint on surface',
-        style(hint)?.color ?? '',
-        surface,
-        4.5,
-      ),
-    );
-  const group = root?.querySelector('[part="group-label"]');
-  if (group)
-    rows.push(
-      contrastRow(
-        'group label on surface',
-        style(group)?.color ?? '',
-        surface,
-        4.5,
-      ),
-    );
-  const danger = root?.querySelector('[data-item-tone="danger"]');
-  if (danger)
-    rows.push(
-      contrastRow(
-        'destructive item on surface',
-        style(danger)?.color ?? '',
-        surface,
-        4.5,
-      ),
-    );
+  ];
+  for (const [selector, label] of SURFACE_CHECKS) {
+    const part = root?.querySelector(selector);
+    if (part) rows.push(contrastRow(label, style(part)?.color ?? '', surface, 4.5));
+  }
   rows.push(
-    contrastRow(
-      'border on page',
-      style(panel)?.borderTopColor ?? '',
-      page,
-      3,
-    ),
+    contrastRow('border on page', style(panel)?.borderTopColor ?? '', page, 3),
   );
   const divider = root?.querySelector('[role="separator"]');
   if (divider)
@@ -103,3 +77,5 @@ export function validate(host: Host): string[] {
   return problems;
   return problems;
 }
+
+export { getContrastReport as contrastReport };

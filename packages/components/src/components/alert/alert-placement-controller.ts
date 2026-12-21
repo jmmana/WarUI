@@ -1,6 +1,39 @@
 import type { ReactiveController } from 'lit';
 import { type PlacementHost, stacks, OWNED, resolveElement, getFitSide } from './alert-placement-geometry.js';
 
+type CssMap = Partial<Record<(typeof OWNED)[number], string>>;
+
+/** Fill the fixed-position CSS of a toast placement. */
+function applyToastCss(
+  host: PlacementHost,
+  css: CssMap,
+  block: 'inset-block-start' | 'inset-block-end',
+  distance: string,
+): void {
+  const offset = `${host.offset}px`;
+  const column = host.position.split('-')[1];
+  css.position = 'fixed';
+  css[block] = distance;
+  css['max-inline-size'] = `calc(100% - ${host.offset * 2}px)`;
+  css['inline-size'] = '22rem';
+  if (column === 'start') css['inset-inline-start'] = offset;
+  else if (column === 'end') css['inset-inline-end'] = offset;
+  else {
+    css['inset-inline-start'] = '50%';
+    css.translate = host.matches(':dir(rtl)') ? '50%' : '-50%';
+  }
+}
+
+/** Fill the safe-area padding CSS when the host asks for it. */
+function applySafeAreaCss(host: PlacementHost, css: CssMap): void {
+  if (!host.safeArea) return;
+  const pad = `${host.safeAreaPadding}px`;
+  css['padding-block'] =
+    `calc(env(safe-area-inset-top, 0px) + ${pad}) calc(env(safe-area-inset-bottom, 0px) + ${pad})`;
+  css['padding-inline'] =
+    `calc(env(safe-area-inset-left, 0px) + ${pad}) calc(env(safe-area-inset-right, 0px) + ${pad})`;
+}
+
 export class PlacementController implements ReactiveController {
   private stackName = '';
   private isTouched = false;
@@ -151,32 +184,14 @@ export class PlacementController implements ReactiveController {
     if (placement === 'banner') {
       css['inline-size'] = '100%';
     }
-    if (placement === 'toast') {
-      const column = host.position.split('-')[1];
-      css.position = 'fixed';
-      css[block] = distance;
-      css['max-inline-size'] = `calc(100% - ${host.offset * 2}px)`;
-      css['inline-size'] = '22rem';
-      if (column === 'start') css['inset-inline-start'] = offset;
-      else if (column === 'end') css['inset-inline-end'] = offset;
-      else {
-        css['inset-inline-start'] = '50%';
-        css.translate = host.matches(':dir(rtl)') ? '50%' : '-50%';
-      }
-    }
+    if (placement === 'toast') applyToastCss(host, css, block, distance);
     if (css.position === 'fixed' || css.position === 'sticky')
       css['z-index'] = 'var(--war-z-toast, 1000)';
     if (host.maxWidth) css['max-inline-size'] = host.maxWidth;
     else if (host.measure > 0) css['max-inline-size'] = `${host.measure}ch`;
     if (host.align !== 'start' && css['max-inline-size'] && !css.position)
       css['margin-inline'] = host.align === 'center' ? 'auto' : 'auto 0';
-    if (host.safeArea) {
-      const pad = `${host.safeAreaPadding}px`;
-      css['padding-block'] =
-        `calc(env(safe-area-inset-top, 0px) + ${pad}) calc(env(safe-area-inset-bottom, 0px) + ${pad})`;
-      css['padding-inline'] =
-        `calc(env(safe-area-inset-left, 0px) + ${pad}) calc(env(safe-area-inset-right, 0px) + ${pad})`;
-    }
+    applySafeAreaCss(host, css);
     if (placement === 'contextual') this.applyContextual(css);
     if (host.dataset.placement !== placement && this.isTouched)
       host.dataset.placement = placement;
