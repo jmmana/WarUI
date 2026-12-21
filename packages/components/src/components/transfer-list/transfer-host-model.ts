@@ -17,6 +17,7 @@ export interface TransferModelInternals {
   lastIssues: string;
   lastMissing: string;
   valid: boolean;
+  live: string;
   typed: string;
   typedAt: number;
   readonly ids: string[];

@@ -1,3 +1,5 @@
+import { handlePointerDown } from './transfer-dnd-pointer.js';
+import { isDragEnabled, isInBucket } from './transfer-dnd-rules.js';
 import type { WarTransferList } from './war-transfer-list.js';
 import { html, nothing } from 'lit';
 import { type TransferEntry } from './transfer-model.js';
@@ -63,9 +65,9 @@ export function renderItem(host: WarTransferListHost, side: string, e: TransferE
       ?data-entering=${host.entering.has(e.canon)}
       style=${host.entering.has(e.canon) ? cssomStyle({ '--_i': index }) : nothing}
       data-drop-style=${host.dropIndicator}
-      aria-disabled=${e.disabled || (side === 'source' && host.transferMode === 'copy' && host.inBucket(e.canon)) ? 'true' : nothing}
+      aria-disabled=${e.disabled || (side === 'source' && host.transferMode === 'copy' && isInBucket(host, e.canon)) ? 'true' : nothing}
       title=${e.disabled && e.reason ? e.reason : nothing}
-      ?data-copied=${side === 'source' && host.transferMode === 'copy' && host.inBucket(e.canon)}
+      ?data-copied=${side === 'source' && host.transferMode === 'copy' && isInBucket(host, e.canon)}
       ?data-locked=${e.locked}
       ?data-missing=${e.missing}
       tabindex=${tabbable ? 0 : -1}
@@ -78,7 +80,7 @@ export function renderItem(host: WarTransferListHost, side: string, e: TransferE
           });
       }}
       @dblclick=${() => emitItemDoubleClick(host, side, e)}
-      @pointerdown=${host.dndOn() ? (ev: PointerEvent) => host.pointerDown(ev, side, e) : undefined}
+      @pointerdown=${isDragEnabled(host) ? (ev: PointerEvent) => handlePointerDown(host, ev, side, e) : undefined}
       aria-grabbed=${host.grab && host.grab.canon === e.canon && host.grab.side === side ? 'true' : nothing}
       data-drop=${host.over?.host === (host as unknown as WarTransferList) && host.over.side === side && host.over.row === index ? (host.over.before ? 'before' : 'after') : nothing}
       ?data-invalid=${host.over?.host === (host as unknown as WarTransferList) && host.over.side === side && host.over.row === index && !host.over.allowed}

@@ -1,3 +1,4 @@
+import { applyReorder } from './transfer-reorder.js';
 import { getActiveElement } from './transfer-focus.js';
 import { type TransferKey } from './transfer-model.js';
 import { type TransferTrigger, type TransferResult } from './transfer-types.js';
@@ -14,7 +15,7 @@ export function moveWithin(host: WarTransferListHost, ids: readonly TransferKey[
     const first = ids[0];
     if (first === undefined) return false;
     const side = getSideForKey(host, first);
-    return side ? host.reorder(side, ids, index, 'api') : false;
+    return side ? applyReorder(host, side, ids, index, 'api') : false;
   }
 
 export async function applyMoveTo(host: WarTransferListHost, ids: readonly TransferKey[], target: string, o: { index?: number; silent?: boolean; source?: string } = {}): Promise<TransferResult> {
@@ -31,7 +32,7 @@ export async function applyMoveTo(host: WarTransferListHost, ids: readonly Trans
         'moveTo',
       );
       if (o.index !== undefined && to !== 'source' && r.movedKeys.length)
-        host.reorder(to, r.movedKeys, o.index, 'api');
+        applyReorder(host, to, r.movedKeys, o.index, 'api');
       return { ...r, skipped: r.skippedKeys };
     } finally {
       if (o.silent) host.silent--;

@@ -1,3 +1,6 @@
+import { handleGrabKey } from './transfer-grab-key.js';
+import { applyReorder } from './transfer-reorder.js';
+import { canReorder } from './transfer-dnd-rules.js';
 import { type TransferEntry } from './transfer-model.js';
 import { type Move } from './transfer-data-types.js';
 import { isRtlList } from './transfer-view.js';
@@ -11,7 +14,7 @@ import { applyFocusMove } from './transfer-focus.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
 export function handleItemKey(host: WarTransferListHost, e: KeyboardEvent, side: string, index: number): void {
-    if (host.grabKey(e, side, index)) return;
+    if (handleGrabKey(host, e, side, index)) return;
     const list = getVisibleEntries(host, side);
     const entry = list[index];
     if (!entry || !host.keyboardShortcuts) return;
@@ -79,11 +82,11 @@ export function handleItemKey(host: WarTransferListHost, e: KeyboardEvent, side:
       e.altKey &&
       host.reorderShortcuts &&
       (k === 'ArrowUp' || k === 'ArrowDown') &&
-      host.canReorder(side)
+      canReorder(host, side)
     ) {
       e.preventDefault();
       const up = k === 'ArrowUp';
-      host.reorder(side, [entry.key], up ? index - 1 : index + 2, 'keyboard');
+      applyReorder(host, side, [entry.key], up ? index - 1 : index + 2, 'keyboard');
       return;
     }
     if (k === 'ArrowDown' || k === 'ArrowUp') {

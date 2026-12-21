@@ -1,3 +1,4 @@
+import { emitAnnouncement } from './transfer-dnd-rules.js';
 import { getServerFilter } from './transfer-load-actions.js';
 import { emitTransferEvent } from './transfer-events.js';
 import { getNormalizeOptions, getSideTitle } from './transfer-locale.js';
@@ -162,7 +163,7 @@ export function applyQuery(host: WarTransferListHost, side: string, text: string
         host.announce(
           transferFormat(host.filterAnnouncement, vars, host.locale),
         );
-      else host.say('filter', vars);
+      else emitAnnouncement(host, 'filter', vars);
     });
     syncWorkerFilter(host, side, text.trim());
     if (host.dataSource && host.filterMode === 'server' && side === 'source')
