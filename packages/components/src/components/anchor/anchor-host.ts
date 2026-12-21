@@ -51,7 +51,7 @@ export interface AnchorHostInternals {
 /** The element with its private members visible to the base classes. */
 export type AnchorHost = Pick<WarAnchor, keyof WarAnchor> & AnchorHostInternals;
 
-/** Returns the element typed with its private members, for the base classes only. */
+/** Returns the element typed with its private members, for the base classes only. @exception default-path */
 export function getAnchorHost(element: WarElement): AnchorHost {
   return element as unknown as AnchorHost;
 }

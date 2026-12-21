@@ -8,7 +8,7 @@ type CopyFeature = typeof import('./features/copy.js');
 export abstract class AnchorBaseReadState extends AnchorBaseScrolling {
   /** Copies the address of a section. */
   async copy(id: string): Promise<boolean> {
-    return (await loadFeature<CopyFeature>(this, 'copy'))!.copyLink(this as never, id);
+    return (await loadFeature<CopyFeature>(this, 'copy'))!.handleLinkCopy(this as never, id);
   }
 
   /** Stays in the core because the public API reads applyMarkRead synchronously. @exception sync-public-contract */
