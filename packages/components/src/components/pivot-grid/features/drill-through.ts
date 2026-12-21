@@ -1,10 +1,11 @@
 /** PIVO-A07-F04: drill-through panel and dialog. */
 import { css, html, nothing, type TemplateResult } from 'lit';
-import { pivotText } from '../pivot-aggregators.js';
+import { formatCellText } from '../pivot-aggregators.js';
 import type { WarPivotGrid } from '../war-pivot-grid.js';
 import type { WarPivotGridRecord } from '../pivot-schema.js';
 import type { WarPivotGridDrillState } from '../pivot-interact.js';
 
+/** Renders the drill-through table for a drilled cell. */
 export function render(
   host: WarPivotGrid,
   st: WarPivotGridDrillState,
@@ -108,7 +109,7 @@ export function render(
           ${rows.map(
             (r) =>
               html`<tr>
-                ${cols.map((c) => html`<td>${c.formatter ? c.formatter(r[c.field], r) : pivotText(r[c.field])}</td>`)}
+                ${cols.map((c) => html`<td>${c.formatter ? c.formatter(r[c.field], r) : formatCellText(r[c.field])}</td>`)}
               </tr>`,
           )}
         </tbody>

@@ -1,6 +1,6 @@
 // packages/components/dist/components/carousel/features/lightbox.js
 async function e(e, t) {
-	await import("./warui-dist.mjs").then((e) => e.sC);
+	await import("./warui-dist.mjs").then((e) => e.mC);
 	let n = e, r = n.slides.map((e, t) => {
 		let n = e.querySelector("img");
 		return {

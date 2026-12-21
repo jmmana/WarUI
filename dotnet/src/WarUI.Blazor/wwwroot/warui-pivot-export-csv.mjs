@@ -1,4 +1,4 @@
-// packages/components/dist/components/pivot-grid/pivot-export.js
+// packages/components/dist/components/pivot-grid/pivot-export-names.js
 var e = {
 	csv: "text/csv;charset=utf-8",
 	xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -19,6 +19,7 @@ function a(e, n, a, o = /* @__PURE__ */ new Date()) {
 	return c.toLowerCase().endsWith(`.${t[e]}`) ? c : `${c}.${t[e]}`;
 }
 var o = (e) => new TextEncoder().encode(e);
+// packages/components/dist/components/pivot-grid/pivot-export-csv.js
 function s(e) {
 	return typeof e == "number" && Number.isFinite(e);
 }
@@ -46,67 +47,4 @@ function c(e, t, n = e.rows) {
 	}
 	return (t.includeBom ? "﻿" : "") + c.join(i);
 }
-function l(e, t, n, r = e.rows) {
-	let i = t.shape ?? "flat";
-	if (i === "state") return n;
-	let a = (e.headers.length ? (e.headers[e.headers.length - 1] ?? []).slice(e.labelCols) : []).map((t, n) => e.headers.map((t) => t[e.labelCols + n] ?? "").filter(Boolean)), o;
-	if (i === "flat") {
-		let t = [];
-		for (let n of r) n.values.forEach((r, i) => t.push({
-			rowPath: n.path,
-			columnPath: a[i] ?? [],
-			field: e.fieldIds[n.valueIdx[i] ?? 0] ?? "",
-			value: r,
-			kind: n.kind
-		}));
-		o = { cells: t };
-	} else if (i === "tree") {
-		let e = [], t = /* @__PURE__ */ new Map(), n = (r) => {
-			let i = r.join("\0"), a = t.get(i);
-			if (a) return a;
-			let o = {
-				label: r[r.length - 1] ?? "",
-				kind: "subtotal",
-				values: [],
-				children: []
-			};
-			t.set(i, o);
-			let s = r.length > 1 ? n(r.slice(0, -1)) : void 0;
-			return (s ? s.children : e).push(o), o;
-		};
-		for (let t of r) {
-			if (!t.path.length) {
-				e.push({
-					label: t.labels.find(Boolean) ?? "",
-					kind: t.kind,
-					values: t.values,
-					children: []
-				});
-				continue;
-			}
-			let r = n(t.path);
-			r.kind = t.kind, r.values = t.values;
-		}
-		o = { rows: e };
-	} else o = {};
-	return t.includeConfig ? {
-		config: n,
-		...o
-	} : o;
-}
-var u = (e, t, n) => "FF" + [
-	e,
-	t,
-	n
-].map((e) => Math.round(e).toString(16).toUpperCase().padStart(2, "0")).join("");
-async function d(e, t, n, r, i) {
-	let a = Math.max(1, t);
-	r(0);
-	for (let t = 0; t < e; t += a) {
-		if (n?.aborted) throw new DOMException("Export aborted", "AbortError");
-		i(t, Math.min(e, t + a)), r(Math.min(1, (t + a) / Math.max(1, e))), await new Promise((e) => setTimeout(e, 0));
-	}
-	if (n?.aborted) throw new DOMException("Export aborted", "AbortError");
-	r(1);
-}
-export { d as a, s as c, l as i, o as l, u as n, a as o, c as r, r as s, e as t };
+export { o as a, r as i, s as n, a as o, e as r, c as t };
