@@ -3,7 +3,7 @@ import { willUpdateData } from './data-view-will-update-data.js';
 import { getWillUpdateLayout } from './data-view-will-update-layout.js';
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataView } from './war-data-view.js';
-import { scheduleMasonry, syncStrip, setLoadState } from './data-view-masonry-strip-index.js';
+import { scheduleMasonry, syncStrip } from './data-view-masonry-strip-index.js';
 import { syncResponsiveObserver } from './data-view-responsive-templates.js';
 
 /** Executes willUpdate for WarDataView. */
@@ -42,7 +42,7 @@ export function willUpdate(host: DataViewHost, changes: PropertyValues<WarDataVi
       changes.has('keyFn')) &&
     (host.state === 'loaded' || host.state === 'empty')
   )
-    setLoadState(host, host.itemCount ? 'loaded' : 'empty', 'filter');
+    host.setLoadState(host.itemCount ? 'loaded' : 'empty', 'filter');
   if (
     changes.has('autoLoad') &&
     host.autoLoad &&

@@ -6,7 +6,6 @@ import type { WarDataView } from './war-data-view.js';
 import { DataViewToolbarFilterBase } from './data-view-base-toolbar-filter.js';
 import { handleRunHooks } from './data-view-virtual-groups-detail.js';
 import { clearPoll } from './data-view-group-paging-polling.js';
-import { detachSource } from './data-view-remote-mutations.js';
 
 /** Holds the search, empty state, connect and disconnect handling of the data view. */
 export class DataViewSearchEmptyBase extends DataViewToolbarFilterBase {
@@ -70,7 +69,7 @@ export class DataViewSearchEmptyBase extends DataViewToolbarFilterBase {
     DataViewSearchEmptyBase.liveViews.delete(getDataViewElement(this));
     this.removeEventListener('scroll', getDataViewHost(this).onHostScroll);
     clearPoll(getDataViewHost(this));
-    detachSource(getDataViewHost(this));
+    getDataViewHost(this).detachSource();
     this.mediaObserver?.disconnect();
     this.mediaObserver = undefined;
     handleRunHooks(getDataViewHost(this), true);

@@ -11,7 +11,7 @@ import type {
 } from './types.js';
 import { dataViewFeatures as F, facetId } from './features.js';
 import { toText } from './data-view-constants.js';
-import { setLoadState, reindex } from './data-view-masonry-strip-index.js';
+import { reindex } from './data-view-masonry-strip-index.js';
 import { getCompareField } from './data-view-sort-data-state.js';
 
 /** Executes runRequery for WarDataView. */
@@ -185,7 +185,7 @@ export function getAccept(
   host.failure = undefined;
   host.attempt = 0;
   reindex(host);
-  setLoadState(host, host.itemCount ? 'loaded' : 'empty', reason);
+  host.setLoadState(host.itemCount ? 'loaded' : 'empty', reason);
   if (oldCount !== host.itemCount) {
     if (host.footerTemplate || host.slots?.footer)
       host.announcement = `Showing ${host.itemCount} of ${host.total ?? host.itemCount}`;

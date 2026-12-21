@@ -1,16 +1,27 @@
 import { pendingMutations } from './data-view-remote-mutations.js';
-import type { WarDataViewKey, WarDataViewItem } from './types.js';
+import type { WarDataViewKey, WarDataViewMutation, WarDataViewError, WarDataViewItem } from './types.js';
 import { getDataViewHost } from './data-view-host.js';
-import { writer, createItems, updateItems, closeItems } from './data-view-remote-mutations.js';
-import { getInsertLocal, getSwapKey } from './data-view-local-mutations.js';
-import { getLocalUpdate, getUpsertItems } from './data-view-local-mutations.js';
-import { pauseStream, toggleStream } from './data-view-stream-control.js';
+import { settle, writer, createItems, updateItems, closeItems } from './data-view-remote-mutations.js';
+import { insertLocal, getSwapKey } from './data-view-local-mutations.js';
+import { getLocalAdd, getLocalUpdate, getLocalRemove, getUpsertItems } from './data-view-local-mutations.js';
+import { pauseStream, resumeStream } from './data-view-stream-control.js';
+import { flushStream } from './data-view-stream-control.js';
 import { DataViewRemoteQueryBase } from './data-view-base-remote-query.js';
 
 /** Holds the item mutation, local add, update, remove and stream handling of the data view. */
 export class DataViewMutationsStreamBase extends DataViewRemoteQueryBase {
   get pendingMutations(): WarDataViewKey[] {
     return pendingMutations(getDataViewHost(this));
+  }
+
+  protected settle(
+    kind: WarDataViewMutation['kind'],
+    keys: WarDataViewKey[],
+    outcome: 'pending' | 'commit' | 'rollback',
+    error?: WarDataViewError,
+    extra?: Partial<WarDataViewMutation>,
+  ): void {
+    settle(getDataViewHost(this), kind, keys, outcome, error, extra);
   }
 
   protected writer<K extends 'insert' | 'update' | 'remove'>(kind: K) {
@@ -37,7 +48,7 @@ export class DataViewMutationsStreamBase extends DataViewRemoteQueryBase {
 
   /** Adds items locally without calling the provider. */
   insertLocal(items: WarDataViewItem | WarDataViewItem[]): void {
-    getInsertLocal(getDataViewHost(this), items);
+    insertLocal(getDataViewHost(this), items);
   }
 
   /** Replaces a temporary key by a server-assigned one. */
@@ -49,11 +60,22 @@ export class DataViewMutationsStreamBase extends DataViewRemoteQueryBase {
     getSwapKey(getDataViewHost(this), from, item, to);
   }
 
+  protected localAdd(items: WarDataViewItem | WarDataViewItem[]): void {
+    getLocalAdd(getDataViewHost(this), items);
+  }
+
   protected localUpdate(
     items: WarDataViewItem | WarDataViewItem[],
     replace = false,
   ): void {
     getLocalUpdate(getDataViewHost(this), items, replace);
+  }
+
+  protected localRemove(
+    input:
+      WarDataViewKey | WarDataViewItem | (WarDataViewKey | WarDataViewItem)[],
+  ): void {
+    getLocalRemove(getDataViewHost(this), input);
   }
 
   upsertItems(items: WarDataViewItem | WarDataViewItem[]): void {
@@ -65,6 +87,10 @@ export class DataViewMutationsStreamBase extends DataViewRemoteQueryBase {
   }
 
   resumeStream(): void {
-    toggleStream(getDataViewHost(this));
+    resumeStream(getDataViewHost(this));
+  }
+
+  protected flushStream(): void {
+    flushStream(getDataViewHost(this));
   }
 }

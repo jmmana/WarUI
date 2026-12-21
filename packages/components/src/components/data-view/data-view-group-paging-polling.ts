@@ -141,9 +141,9 @@ export function togglePolling(host: DataViewHost): void {
   clearPoll(host);
 }
 /** Executes resumePolling for WarDataView. */
-export function handleResumePolling(host: DataViewHost): void {
+export function resumePolling(host: DataViewHost): void {
   host.pollPaused = false;
-  syncPoll(host);
+  host.schedulePoll();
 }
 /** Computes polling for WarDataView. */
 export function polling(host: DataViewHost): boolean {

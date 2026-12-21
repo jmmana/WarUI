@@ -3,13 +3,12 @@ import type { DataViewHost } from './data-view-host.js';
 import type { WarDataView } from './war-data-view.js';
 import { scheduleMasonry } from './data-view-masonry-strip-index.js';
 import { syncPointer } from './data-view-persisted-highlight.js';
-import { syncPoll } from './data-view-group-paging-polling.js';
 import { syncResponsiveObserver } from './data-view-responsive-templates.js';
 
 /** Reacts to changed layout, density and breakpoint properties before an update. */
 export function getWillUpdateLayout(host: DataViewHost, changes: PropertyValues<WarDataView>): void {
   if (changes.has('pollingInterval') || changes.has('pauseWhenHidden'))
-    syncPoll(host);
+    host.schedulePoll();
   if (changes.has('rowColumns') || changes.has('tableWidth'))
     host.style.setProperty(
       '--war-data-view-row-template',

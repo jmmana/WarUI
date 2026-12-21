@@ -13,7 +13,6 @@ import { defineWarElement } from '../../base/registration.js';
 import { getScrollToIndex } from './data-view-scroll-to-index.js';
 import type { WarDataViewScrollToIndexOptions } from './virtualoffsets.js';
 import { DataViewRenderBase } from './data-view-base-render.js';
-import { syncPoll } from './data-view-group-paging-polling.js';
 
 /**
  * Keyed local, asynchronous and streaming data presentation.
@@ -26,7 +25,7 @@ export class WarDataView extends DataViewRenderBase {
   constructor() {
     super();
     this.onVisibility = () => {
-      if (!document.hidden) syncPoll(getDataViewHost(this));
+      if (!document.hidden) this.schedulePoll();
     };
     this.emptyTemplate = getDataViewHost(this).defaultEmpty;
   }

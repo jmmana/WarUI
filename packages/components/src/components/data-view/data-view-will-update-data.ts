@@ -4,7 +4,7 @@ import type { DataViewHost } from './data-view-host.js';
 import type { WarDataView } from './war-data-view.js';
 import { setFlip } from './data-view-flip-media-hooks.js';
 import { reindex } from './data-view-masonry-strip-index.js';
-import { callProvider } from './data-view-remote-requery.js';
+import { callProvider, getRequery } from './data-view-remote-requery.js';
 import { applyPersisted, setPersisted } from './data-view-persisted-highlight.js';
 import { queryStateChanged } from './data-view-facets-search-layout.js';
 
@@ -48,14 +48,14 @@ function handleHasUpdated(host: DataViewHost, changes: PropertyValues<WarDataVie
   if (changes.has('groupDescriptors') && host.remoteOperations.grouping) {
     host.groupStates.clear();
     host.expandedGroupKeys = [];
-    host.requery('group');
+    getRequery(host, 'group');
   }
   if (changes.has('sortDescriptors') && host.remoteOperations.sort)
-    host.requery('sort');
+    getRequery(host, 'sort');
   if (changes.has('filterExpression') && host.remoteOperations.filter) {
     if (host.remoteOperations.paging && host.pageIndex !== 0)
       host.pageIndex = 0;
-    host.requery('filter', host.filterDebounce);
+    getRequery(host, 'filter', host.filterDebounce);
   }
   if ((changes.has('pageIndex') || changes.has('pageSize')) &&
     host.remoteOperations.paging &&
@@ -63,7 +63,7 @@ function handleHasUpdated(host: DataViewHost, changes: PropertyValues<WarDataVie
     const detail = { pageIndex: host.pageIndex, pageSize: host.pageSize };
     host.onPageChange?.(detail);
     host.emit('page-change', detail);
-    host.requery('page');
+    getRequery(host, 'page');
   }
 }
 
@@ -104,7 +104,7 @@ function handleHas(changes: PropertyValues<WarDataView>, host: DataViewHost) {
       host.reason = 'initial';
       host.data = (request) => callProvider(host, provider, request);
     }
-  } else if (changes.has('query') && host.dataProvider) host.requery('query');
+  } else if (changes.has('query') && host.dataProvider) getRequery(host, 'query');
 }
 
 /** Handles group options for willUpdateData. */
@@ -148,5 +148,5 @@ function handleGroupOptions(host: DataViewHost, changes: PropertyValues<WarDataV
       changes.has('searchScope') ||
       changes.has('facetState') ||
       changes.has('filterExpression')))
-    host.requery('filter');
+    getRequery(host, 'filter');
 }

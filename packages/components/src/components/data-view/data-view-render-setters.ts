@@ -10,10 +10,9 @@ import { dataViewFeatures as F } from './features.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { computeWindow } from './data-view-virtual-groups-detail.js';
-import { layoutSwitcherTemplate, getStripScrolled, setLoadState } from './data-view-masonry-strip-index.js';
-import { getAccept } from './data-view-remote-requery.js';
+import { layoutSwitcherTemplate, getStripScrolled } from './data-view-masonry-strip-index.js';
 import { groupRows } from './data-view-group-paging-polling.js';
-import { remoteModule, detachSource } from './data-view-remote-mutations.js';
+import { remoteModule } from './data-view-remote-mutations.js';
 import { localGroupsTemplate } from './data-view-row-rendering.js';
 import { searchTemplate, loadingResult, emptyTemplateResult, showEmpty, facetPanel } from './data-view-facets-search-layout.js';
 import { sortTemplate } from './data-view-sort-data-state.js';
@@ -155,7 +154,7 @@ function applyRender(showRows: boolean, host: DataViewHost, shown: [WarDataViewK
 /** Updates data on WarDataView. */
 export function setData(host: DataViewHost, value: WarDataViewData): void {
   const old = host.source;
-  detachSource(host);
+  host.detachSource();
   host.source = value;
   if (value instanceof Promise) void value.catch(() => undefined);
   if (value != null && !Array.isArray(value))
@@ -164,12 +163,12 @@ export function setData(host: DataViewHost, value: WarDataViewData): void {
     host.rows = [];
     host.keyed.clear();
     host.rowCache.clear();
-    setLoadState(host, 'idle', 'unbound');
+    host.setLoadState('idle', 'unbound');
     host.onDataChange?.(0);
   } else if (value === null || Array.isArray(value))
-    getAccept(host, value ?? [], 'assignment');
+    host.accept(value ?? [], 'assignment');
   else {
-    setLoadState(host, 'idle', 'source');
+    host.setLoadState('idle', 'source');
     if (host.isConnected && host.autoLoad) void host.load();
   }
   host.requestUpdate('data', old);

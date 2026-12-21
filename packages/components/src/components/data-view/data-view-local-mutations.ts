@@ -9,15 +9,14 @@ import type {
 import { html } from 'lit';
 import { display, dev, snapshot } from './data-view-constants.js';
 import { mediaBox } from './data-view-facets-search-layout.js';
-import { getAccept } from './data-view-remote-requery.js';
 import { selectTemplate } from './data-view-responsive-templates.js';
 
 /** Executes insertLocal for WarDataView. */
-export function getInsertLocal(
+export function insertLocal(
   host: DataViewHost,
   items: WarDataViewItem | WarDataViewItem[],
 ): void {
-  getLocalAdd(host, items);
+  host.localAdd(items);
 }
 /** Executes swapKey for WarDataView. */
 export function getSwapKey(
@@ -30,7 +29,7 @@ export function getSwapKey(
     host.key(row, index) === from ? item : row,
   );
   host.selectedKeys = host.selectedKeys.map((key) => (key === from ? to : key));
-  getCommitItems(host, rows, { added: [to], updated: [], removed: [from] });
+  commitItems(host, rows, { added: [to], updated: [], removed: [from] });
 }
 /** Executes safeTemplate for WarDataView. */
 export function safeTemplate(
@@ -186,7 +185,7 @@ export function getLocalAdd(
     host.insertPosition === 'start'
       ? [...incoming, ...host.rows]
       : [...host.rows, ...incoming];
-  getCommitItems(host, rows, { added, updated: [], removed: [] });
+  commitItems(host, rows, { added, updated: [], removed: [] });
 }
 /** Executes localUpdate for WarDataView. */
 export function getLocalUpdate(
@@ -206,7 +205,7 @@ export function getLocalUpdate(
     updated.push(key);
     return replace ? patch : { ...item, ...patch };
   });
-  getCommitItems(host, rows, { added: [], updated, removed: [] });
+  commitItems(host, rows, { added: [], updated, removed: [] });
 }
 /** Executes localRemove for WarDataView. */
 export function getLocalRemove(
@@ -223,7 +222,7 @@ export function getLocalRemove(
     ),
   );
   const removed = [...host.keyed.keys()].filter((key) => keys.has(key));
-  getCommitItems(host, 
+  commitItems(host, 
     host.rows.filter((item, index) => !keys.has(host.key(item, index))),
     { added: [], updated: [], removed },
   );
@@ -259,15 +258,15 @@ export function getUpsertItems(
   }
   if (host.insertPosition === 'start' && added.length)
     rows.unshift(...rows.splice(rows.length - added.length));
-  getCommitItems(host, rows, change);
+  commitItems(host, rows, change);
 }
 /** Executes commitItems for WarDataView. */
-export function getCommitItems(
+export function commitItems(
   host: DataViewHost,
   rows: WarDataViewItem[],
   change: WarDataViewItemsChanged,
 ): void {
-  getAccept(host, rows, 'items');
+  host.accept(rows, 'items');
   host.onItemsChanged?.(change);
   host.emit('items-changed', change);
 }

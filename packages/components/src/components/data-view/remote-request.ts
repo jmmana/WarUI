@@ -2,11 +2,6 @@ import type { WarDataViewCacheStore, WarDataViewLoadState, WarDataViewQuery, War
 import { normalizeError } from './errors.js';
 
 import type { DataViewHost } from './data-view-host.js';
-import { setLoadState } from './data-view-masonry-strip-index.js';
-import { getAccept } from './data-view-remote-requery.js';
-import { getDataViewHost } from './data-view-host.js';
-import { syncPoll } from './data-view-group-paging-polling.js';
-import { handleFail } from './data-view-remote-mutations.js';
 
 export type H = DataViewHost;
 
@@ -24,7 +19,7 @@ const stableKey = (query: WarDataViewQuery): string => {
 };
 
 /** Serves a cache hit; returns 'fresh', 'stale' (needs revalidation) or undefined. */
-function getServeFromCache(
+function serveFromCache(
   host: H,
   cacheKey: string,
   store: WarDataViewCacheStore,
@@ -35,7 +30,7 @@ function getServeFromCache(
   const fresh = Date.now() - hit.at < ttl;
   if (fresh || host.cache?.staleWhileRevalidate) {
     host.cancel();
-    getAccept(host, hit.items, 'cache');
+    host.accept(hit.items, 'cache');
     host.onCacheHit?.({ key: cacheKey, stale: !fresh });
     host.emit('cache-hit', { key: cacheKey, stale: !fresh });
     return fresh ? 'fresh' : 'stale';
@@ -72,20 +67,20 @@ function waitRetryDelay(signal: AbortSignal, delay: number): Promise<void> {
 }
 
 /** Accepts resolved rows and caches them under the query key. */
-function getStoreRows(
+function storeRows(
   host: H,
   store: WarDataViewCacheStore,
   cacheKey: string | undefined,
   rows: WarDataViewItem[],
 ): void {
-  getAccept(host, rows, 'resolved');
+  host.accept(rows, 'resolved');
   if (cacheKey === undefined) return;
   store.set(cacheKey, { items: rows, at: Date.now() });
   if (!host.cacheKeys.includes(cacheKey)) host.cacheKeys.push(cacheKey);
 }
 
 /** Reports a failed attempt; returns the retry delay, or undefined when giving up. */
-function handleFailAttempt(
+function failAttempt(
   host: H,
   cause: unknown,
   attempt: number,
@@ -97,7 +92,7 @@ function handleFailAttempt(
   host.emit('error', error);
   const retryable = host.retryPolicy.shouldRetry?.(error) ?? error.retryable;
   if (attempt === max || !retryable || !canRetry) {
-    handleFail(host, error);
+    host.fail(error);
     return undefined;
   }
   const delay = retryDelay.call(host, attempt, cause);
@@ -110,7 +105,7 @@ function handleFailAttempt(
 }
 
 /** Registers the run, resets failure state and enters the loading state. */
-function applyRun(
+function registerRun(
   host: H,
   run: RequestRun,
   query: WarDataViewQuery,
@@ -122,12 +117,11 @@ function applyRun(
   host.failure = undefined;
   host.announcement = '';
   const { scrollTop, scrollLeft } = host;
-  setLoadState(host, refresh ? 'refreshing' : 'loading', 'request');
+  host.setLoadState(refresh ? 'refreshing' : 'loading', 'request');
   return { scrollTop, scrollLeft };
 }
 
-/** Runs a provider request and applies its result to the rows. */
-export async function handleRequest(
+export async function request(
 this: H,
   source: Promise<WarDataViewItem[]> | WarDataViewProvider,
   refresh: boolean,
@@ -140,7 +134,7 @@ this: H,
   const store = this.cache?.store ?? this.localCache;
   const lookup =
     cacheKey !== undefined && !refresh && !revalidate && typeof source === 'function';
-  const served = lookup ? getServeFromCache(this, cacheKey, store) : undefined;
+  const served = lookup ? serveFromCache(this, cacheKey, store) : undefined;
   if (served === 'fresh') return;
   if (served === 'stale') {
     await this.updateComplete;
@@ -148,7 +142,7 @@ this: H,
   }
   const run = startRun(this);
   const signal = run.controller.signal;
-  const { scrollTop, scrollLeft } = applyRun(this, run, query, refresh);
+  const { scrollTop, scrollLeft } = registerRun(this, run, query, refresh);
   const max = Math.max(1, Math.floor(this.retryPolicy.maxAttempts) || 1);
   try {
     for (let attempt = 1; attempt <= max; attempt++) {
@@ -157,7 +151,7 @@ this: H,
           ? source({ signal, query })
           : source);
         if (signal.aborted || !this.isConnected) return;
-        getStoreRows(this, store, cacheKey, rows);
+        storeRows(this, store, cacheKey, rows);
         await this.updateComplete;
         if (refresh && this.preserveScroll) {
           this.scrollTop = scrollTop;
@@ -166,7 +160,7 @@ this: H,
         return;
       } catch (cause) {
         if (signal.aborted || !this.isConnected) return;
-        const delay = handleFailAttempt(this, cause, attempt, max, typeof source === 'function');
+        const delay = failAttempt(this, cause, attempt, max, typeof source === 'function');
         if (delay === undefined) return;
         await waitRetryDelay(signal, delay);
         if (signal.aborted) return;
@@ -174,7 +168,7 @@ this: H,
     }
   } finally {
     this.runs.delete(run);
-    syncPoll(this);
+    this.schedulePoll();
   }
 }
 

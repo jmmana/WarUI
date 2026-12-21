@@ -1,18 +1,21 @@
-import { key, getItemByKey } from './data-view-masonry-strip-index.js';
-import type { WarDataViewItem, WarDataViewKey, WarDataViewQuery, WarDataViewLoadReason, WarDataViewProvider, WarDataViewCallback } from './types.js';
+import { setLoadState, key, getItemByKey } from './data-view-masonry-strip-index.js';
+import type { WarDataViewLoadState, WarDataViewItem, WarDataViewKey, WarDataViewQuery, WarDataViewProvider, WarDataViewError, WarDataViewCallback } from './types.js';
 import { getDataViewHost } from './data-view-host.js';
-import { visible, invalidateCache, remoteQuery, getRequery } from './data-view-remote-requery.js';
+import { visible, getAccept, invalidateCache, remoteQuery } from './data-view-remote-requery.js';
 import { willUpdate } from './data-view-will-update.js';
 import type { PropertyValues } from 'lit';
-import { handleRequest, openSrc, closeSrc, notifyChanged, setItemField, batchUpdates } from './data-view-remote-mutations.js';
+import { handleRequest, openSrc, fail, cancel, detachSource, notifyChanged, setItemField, batchUpdates } from './data-view-remote-mutations.js';
 import { refresh, loadFacetOptions, retryQuery, retry } from './data-view-group-paging-polling.js';
 import { grouped } from './data-view-remote-requery.js';
-import { loadGroup, toggleGroup, pageCount, hasNextPage, goToPage, nextPage, previousPage, lastPage, togglePolling, handleResumePolling, polling, load, reload } from './data-view-group-paging-polling.js';
+import { loadGroup, toggleGroup, pageCount, hasNextPage, goToPage, nextPage, previousPage, lastPage, togglePolling, resumePolling, polling, syncPoll, load, reload } from './data-view-group-paging-polling.js';
 import type { WarDataView } from './war-data-view.js';
 import { DataViewLayoutScrollBase } from './data-view-base-layout-scroll.js';
 
 /** Holds the load state, key index, remote query, grouping, paging, polling and retry handling of the data view. */
 export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
+  protected setLoadState(current: WarDataViewLoadState, reason: string): void {
+    setLoadState(getDataViewHost(this), current, reason);
+  }
 
   protected key(item: WarDataViewItem, index: number): WarDataViewKey {
     return key(getDataViewHost(this), item, index);
@@ -26,6 +29,10 @@ export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
     return visible(getDataViewHost(this));
   }
 
+  protected accept(rows: WarDataViewItem[], reason: string): void {
+    getAccept(getDataViewHost(this), rows, reason);
+  }
+
   protected override willUpdate(changes: PropertyValues<WarDataView>): void {
     willUpdate(getDataViewHost(this), changes);
   }
@@ -37,11 +44,6 @@ export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
   /** Query actually forwarded to a provider: versioned and limited to remote operations. */
   protected remoteQuery(): WarDataViewQuery {
     return remoteQuery(getDataViewHost(this));
-  }
-
-  /** Coalesces same-tick query changes into a single provider request. */
-  protected requery(reason: WarDataViewLoadReason, delay = 0): void {
-    getRequery(getDataViewHost(this), reason, delay);
   }
 
   get grouped(): boolean {
@@ -87,11 +89,15 @@ export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
   }
 
   resumePolling(): void {
-    handleResumePolling(getDataViewHost(this));
+    resumePolling(getDataViewHost(this));
   }
 
   get polling(): boolean {
     return polling(getDataViewHost(this));
+  }
+
+  protected schedulePoll(): void {
+    syncPoll(getDataViewHost(this));
   }
 
   load(): Promise<void> {
@@ -133,8 +139,16 @@ export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
     return handleRequest(getDataViewHost(this), source, refresh, query, revalidate);
   }
 
+  protected fail(error: WarDataViewError): void {
+    fail(getDataViewHost(this), error);
+  }
+
   cancel(): void {
-    closeSrc(getDataViewHost(this));
+    cancel(getDataViewHost(this));
+  }
+
+  protected detachSource(): void {
+    detachSource(getDataViewHost(this));
   }
 
   notifyChanged(keys: WarDataViewKey | readonly WarDataViewKey[]): void {

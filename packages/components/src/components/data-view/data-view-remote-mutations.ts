@@ -11,10 +11,8 @@ import type {
 } from './types.js';
 import { loadFeature } from '../../base/features.js';
 import { dev } from './data-view-constants.js';
-import { getLocalAdd, getLocalRemove } from './data-view-local-mutations.js';
-import { handleBindStream } from './data-view-stream-control.js';
-import { setLoadState, reindex } from './data-view-masonry-strip-index.js';
-import { getAccept } from './data-view-remote-requery.js';
+import { applyStream } from './data-view-stream-control.js';
+import { reindex } from './data-view-masonry-strip-index.js';
 
 /** Executes start for WarDataView. */
 export function openSrc(
@@ -25,14 +23,14 @@ export function openSrc(
   const source = host.source;
   if (!host.isConnected) return Promise.resolve();
   if (source == null || Array.isArray(source)) {
-    if (source !== undefined) getAccept(host, source ?? [], 'load');
+    if (source !== undefined) host.accept(source ?? [], 'load');
     return Promise.resolve();
   }
   if (
     typeof source === 'object' &&
     ('subscribe' in source || Symbol.asyncIterator in source)
   ) {
-    handleBindStream(host, source);
+    applyStream(host, source);
     return Promise.resolve();
   }
   const savedQuery = { ...query };
@@ -84,7 +82,7 @@ export function handleRequest(
   return remoteModule(host).then(run);
 }
 /** Executes fail for WarDataView. */
-export function handleFail(host: DataViewHost, error: WarDataViewError): void {
+export function fail(host: DataViewHost, error: WarDataViewError): void {
   const initial = !host.rows.length;
   host.failure = error;
   host.attempt = 0;
@@ -95,7 +93,7 @@ export function handleFail(host: DataViewHost, error: WarDataViewError): void {
     host.rows = [];
     host.keyed.clear();
   }
-  setLoadState(host, 'error', 'rejected');
+  host.setLoadState('error', 'rejected');
   if (initial)
     void host.updateComplete.then(() => {
       if (host.state === 'error' && host.isConnected)
@@ -105,7 +103,7 @@ export function handleFail(host: DataViewHost, error: WarDataViewError): void {
     });
 }
 /** Executes cancel for WarDataView. */
-export function closeSrc(host: DataViewHost): void {
+export function cancel(host: DataViewHost): void {
   host.queueEpoch++;
   const runs = [...host.runs];
   host.runs.clear();
@@ -116,7 +114,7 @@ export function closeSrc(host: DataViewHost): void {
   }
   if (runs.length) {
     host.attempt = 0;
-    setLoadState(host, runs[0]!.previous, 'cancelled');
+    host.setLoadState(runs[0]!.previous, 'cancelled');
   }
 }
 /** Executes detachSource for WarDataView. */
@@ -222,7 +220,7 @@ export function createItems(
   items: WarDataViewItem | WarDataViewItem[],
 ): Promise<void> | void {
   const insert = host.writer('insert');
-  if (!insert) return getLocalAdd(host, items);
+  if (!insert) return host.localAdd(items);
   return getRemoteAdd(host, items, insert);
 }
 /** Executes remoteAdd for WarDataView. */
@@ -265,7 +263,7 @@ export function closeItems(
     WarDataViewKey | WarDataViewItem | (WarDataViewKey | WarDataViewItem)[],
 ): Promise<void> | void {
   const remove = host.writer('remove');
-  if (!remove) return getLocalRemove(host, input);
+  if (!remove) return host.localRemove(input);
   return getRemoteRemove(host, input, remove);
 }
 /** Executes remoteRemove for WarDataView. */
