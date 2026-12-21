@@ -6,6 +6,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { enumOr } from '../../../base/variants.js';
 import { getResultPageHost, type ResultPageHost } from '../result-page-host.js';
 import type { WarResultPageAction, WarResultPageActionDetail } from '../result-page-types.js';
+import { getText } from '../result-page-text.js';
 import type { WarResultPage } from '../war-result-page.js';
 
 type ListedAction = WarResultPageAction & { id: string };
@@ -86,9 +87,18 @@ function renderAction(host: WarResultPage, action: ListedAction, index: number):
   </button>`;
 }
 
+/** Returns the valid actions of one host, each with an id, or an empty list. */
+export function getActionList(host: WarResultPage): ListedAction[] {
+  const source = host.actions as unknown;
+  if (!Array.isArray(source)) return [];
+  return source
+    .filter((action): action is WarResultPageAction => typeof action === 'object' && action !== null)
+    .map((action, index) => ({ ...action, label: getText(action.label), id: action.id || `action-${index + 1}` }));
+}
+
 /** Renders the generated actions of one host. */
-export function render(host: WarResultPage, actions: readonly ListedAction[]) {
-  return actions.map((action, index) => renderAction(host, action, index));
+export function render(host: WarResultPage) {
+  return getActionList(host).map((action, index) => renderAction(host, action, index));
 }
 
 /** Activates an action by id or position, exactly like a click. Returns false when it cannot run. */
@@ -97,7 +107,7 @@ export async function handleActionTrigger(
   idOrIndex: string | number,
 ): Promise<boolean> {
   await host.updateComplete;
-  const list = getResultPageHost(host).actionList;
+  const list = getActionList(host);
   const index =
     typeof idOrIndex === 'number'
       ? idOrIndex

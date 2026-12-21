@@ -233,7 +233,7 @@ export class WarResultPage extends ResultPageBaseRender {
   }
   /**
    * Rebuilds the sheets in the current document when the page moves to another one; allowed by a strict CSP.
-   * @exception define-time: the browser calls it synchronously on the move, before any lazy module can download.
+   * @exception sync-public-contract: a synchronous browser lifecycle callback, run on the move before any lazy module can download.
    */
   adoptedCallback(): void {
     const root = this.shadowRoot;

@@ -1,11 +1,10 @@
 import { WarElement } from '../../base/war-element.js';
-import type { WarResultPageStatus, WarResultPageAction } from './result-page-types.js';
+import type { WarResultPageStatus } from './result-page-types.js';
 import { enumOr } from '../../base/variants.js';
 import { STATUSES, PRESETS, PRESET_DEFAULTS } from './result-page-values.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { closestAttribute } from '../../base/locale-watch.js';
 import { type WarResultPageMessages, resultPageMessages } from './result-page-messages.js';
-import { text } from './result-page-text.js';
 import { getResultPageHost } from './result-page-host.js';
 
 /** Resolved status, preset, locale, strings and action list of the result page. */
@@ -48,22 +47,5 @@ export abstract class ResultPageBaseState extends WarElement {
       ...resultPageMessages(this.resolvedLocale),
       ...host.messages,
     };
-  }
-
-
-  /** Returns the valid actions, each with an id, or an empty list. @exception default-path */
-  private get actionList(): (WarResultPageAction & { id: string })[] {
-    const host = getResultPageHost(this);
-    if (!Array.isArray(host.actions)) return [];
-    return (host.actions as unknown[])
-      .filter(
-        (action): action is WarResultPageAction =>
-          typeof action === 'object' && action !== null,
-      )
-      .map((action, index) => ({
-        ...action,
-        label: text(action.label),
-        id: action.id || `action-${index + 1}`,
-      }));
   }
 }

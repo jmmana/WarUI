@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import { formatDetails, text } from './result-page-text.js';
+import { formatDetails, getText } from './result-page-text.js';
 import type { ResultPageHost } from './result-page-host.js';
 import type { WarResultPageMessages } from './result-page-messages.js';
 import type { WarResultPageMeta, WarResultPageStatus } from './result-page-types.js';
@@ -21,19 +21,19 @@ export function resolveResultPageView(host: ResultPageHost): ResultPageView {
   const preset = host.presetConfig;
   const strings = host.strings;
   const heading =
-    text(host.heading) || (preset ? text(strings[preset.key]) : '');
+    getText(host.heading) || (preset ? getText(strings[preset.key]) : '');
   const level = Math.min(6, Math.max(1, Math.trunc(host.headingLevel) || 2));
   const meta: readonly WarResultPageMeta[] = Array.isArray(host.meta)
     ? (host.meta as WarResultPageMeta[]).filter(
-        (row) => row && text(row.label),
+        (row) => row && getText(row.label),
       )
     : [];
   return {
     status: host.resolvedStatus,
     strings,
     heading,
-    code: text(host.code) || preset?.code || '',
-    subtitle: text(host.subtitle),
+    code: getText(host.code) || preset?.code || '',
+    subtitle: getText(host.subtitle),
     details: formatDetails(host.details),
     level,
     meta,
@@ -114,7 +114,7 @@ export function renderResultPage(host: ResultPageHost): TemplateResult {
       ${host.renderFeature('meta', view.meta)}
       <slot name="extra"></slot>
       <div class="actions" part="actions">
-        ${host.renderFeature('actions', host.actionList)}
+        ${host.renderFeature('actions')}
         <slot name="actions"></slot>
       </div>
       ${host.renderFeature('details', view.details, host.uid, strings.details)}

@@ -1,5 +1,5 @@
 import type { TemplateResult } from 'lit';
-import type { WarResultPageAction } from './result-page-types.js';
+
 import type { WarResultPageMessages } from './result-page-messages.js';
 import { nothing } from 'lit';
 import type { WarElement } from '../../base/war-element.js';
@@ -9,7 +9,6 @@ import type { WarResultPage } from './war-result-page.js';
 export interface ResultPageHostInternals {
   defaults: () => void;
   emit: <T>(name: string, detail: T, options?: { cancelable?: boolean }) => boolean;
-  actionList: (WarResultPageAction & { id: string; })[];
   presetConfig: { status: "success" | "error" | "warning" | "info"; code: string; key: keyof WarResultPageMessages; } | undefined;
   copied: boolean;
   uid: string;
