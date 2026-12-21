@@ -37,7 +37,10 @@ export const TOGGLE_BUILT_IN_LOCALES: readonly string[] = Object.keys(BUILT_IN);
 /** Right-to-left base languages. */
 const RTL = new Set(['ar', 'he', 'fa', 'ur']);
 
-/** Registers (or extends) the dictionary of a locale; missing keys fall back to English. */
+/**
+ * Registers (or extends) the dictionary of a locale; missing keys fall back to English.
+ * @exception sync-public-contract: exported function registerToggleLocale is public API; apps call it before the first render.
+ */
 export function registerToggleLocale(
   code: string,
   dictionary: Partial<WarToggleStrings>,
@@ -48,7 +51,10 @@ export function registerToggleLocale(
   });
 }
 
-/** A valid BCP 47 tag, or `undefined` when the input is empty or malformed. */
+/**
+ * A valid BCP 47 tag, or `undefined` when the input is empty or malformed.
+ * @exception sync-public-contract: called only by the public getter effectiveLocale and the public formatToggleCount, which are synchronous.
+ */
 export function validLocale(input: unknown): string | undefined {
   if (typeof input !== 'string' || !input.trim()) return undefined;
   try {
@@ -58,7 +64,10 @@ export function validLocale(input: unknown): string | undefined {
   }
 }
 
-/** Maps `es-MX` to `es` and keeps `zh-TW` when it has its own dictionary. */
+/**
+ * Maps `es-MX` to `es` and keeps `zh-TW` when it has its own dictionary.
+ * @exception sync-public-contract: called only by the public resolveToggleStrings, which is synchronous.
+ */
 export function dictionaryKey(locale: string): string {
   const lower = locale.toLowerCase();
   if (BUILT_IN[lower] || custom.has(lower)) return lower;
@@ -70,12 +79,18 @@ export function dictionaryKey(locale: string): string {
   return BUILT_IN[base] || custom.has(base) ? base : 'en';
 }
 
-/** Whether the language is written right to left. */
+/**
+ * Whether the language is written right to left.
+ * @exception sync-public-contract: exported function isRtlLocale is public API; callers read its result at once.
+ */
 export function isRtlLocale(locale: string): boolean {
   return RTL.has(locale.toLowerCase().split('-')[0] ?? '');
 }
 
-/** Spoken state names for a locale: overrides > registered > built-in > English. */
+/**
+ * Spoken state names for a locale: overrides > registered > built-in > English.
+ * @exception sync-public-contract: exported function resolveToggleStrings is public API; callers read its result at once.
+ */
 export function resolveToggleStrings(
   locale: string,
   overrides?: Partial<WarToggleStrings>,
@@ -91,7 +106,10 @@ export function resolveToggleStrings(
   return { pressed: pick('pressed'), notPressed: pick('notPressed') };
 }
 
-/** Name of the pressed or unpressed state in a locale. */
+/**
+ * Name of the pressed or unpressed state in a locale.
+ * @exception sync-public-contract: exported function toggleStateName is public API; callers read its result at once.
+ */
 export function toggleStateName(
   locale: string,
   pressed: boolean,
@@ -101,7 +119,10 @@ export function toggleStateName(
   return pressed ? s.pressed : s.notPressed;
 }
 
-/** Formats a numeric badge with `Intl.NumberFormat`; other text is returned unchanged. */
+/**
+ * Formats a numeric badge with `Intl.NumberFormat`; other text is returned unchanged.
+ * @exception sync-public-contract: exported function formatToggleCount is public API; callers read its result at once.
+ */
 export function formatToggleCount(badge: unknown, locale: string): string {
   // eslint-disable-next-line @typescript-eslint/no-base-to-string
   const text = String(badge ?? '').trim();
@@ -114,7 +135,10 @@ export function formatToggleCount(badge: unknown, locale: string): string {
   }
 }
 
-/** Keeps `value` when it is one of `allowed`, otherwise `fallback`. */
+/**
+ * Keeps `value` when it is one of `allowed`, otherwise `fallback`.
+ * @exception sync-public-contract: exported function normalizeToggleEnum is public API; callers read its result at once.
+ */
 export function normalizeToggleEnum<T extends string>(
   value: unknown,
   allowed: readonly T[],
@@ -126,7 +150,10 @@ export function normalizeToggleEnum<T extends string>(
     : fallback;
 }
 
-/** Looks for a setting on the nearest `<war-ui-config>` ancestor, then on the global `WarUIConfig`. */
+/**
+ * Looks for a setting on the nearest `<war-ui-config>` ancestor, then on the global `WarUIConfig`.
+ * @exception sync-public-contract: called only by the public getter WarToggleButton.effectiveLocale, which is synchronous.
+ */
 export function toggleConfigValue(
   host: Element,
   name: string,
@@ -144,7 +171,10 @@ export function isWarUITestMode(): boolean {
   return (globalThis as { WarUITestMode?: unknown }).WarUITestMode === true;
 }
 
-/** Locale to use: explicit prop, configuration, then the language resolved from `lang`. */
+/**
+ * Locale to use: explicit prop, configuration, then the language resolved from `lang`.
+ * @exception sync-public-contract: called only by the public getter WarToggleButton.effectiveLocale, which is synchronous.
+ */
 export function pickToggleLocale(
   explicit: unknown,
   configured: unknown,

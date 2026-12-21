@@ -1,4 +1,4 @@
-import { textOfIds } from './toggle-button-a11y.js';
+import { textOfIds } from './toggle-button-text-of-ids.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { isWarUITestMode } from './toggle-button-intl.js';

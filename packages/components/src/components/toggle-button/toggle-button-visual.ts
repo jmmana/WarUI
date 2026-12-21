@@ -20,7 +20,10 @@ export const TOGGLE_THEMES = [
 /** Content alignment inside a full-width button. */
 export const TOGGLE_ALIGNS = ['center', 'start', 'space-between'] as const;
 
-/** Returns `value` when it is one of `allowed`, otherwise `fallback`. */
+/**
+ * Returns `value` when it is one of `allowed`, otherwise `fallback`.
+ * @exception sync-public-contract: called by the willUpdate lifecycle callback, which Lit runs before the first render.
+ */
 export function pickOne<T extends string>(
   value: unknown,
   allowed: readonly T[],
@@ -45,7 +48,10 @@ export function closestAcross(
   return null;
 }
 
-/** Resolves `auto` from `[data-theme]`, a `.dark` ancestor or the media query. */
+/**
+ * Resolves `auto` from `[data-theme]`, a `.dark` ancestor or the media query.
+ * @exception sync-public-contract: exported function resolveTheme is public API; callers read its result at once.
+ */
 export function resolveTheme(el: Element): 'light' | 'dark' | 'high-contrast' {
   const tagged = closestAcross(el, '[data-theme]');
   const named = tagged?.getAttribute('data-theme');

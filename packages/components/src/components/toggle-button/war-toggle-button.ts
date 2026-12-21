@@ -93,7 +93,10 @@ export class WarToggleButton extends WarToggleButtonBaseRender {
 
 defineWarElement('toggle-button', WarToggleButton);
 
-/** Registers the toggle button under another tag name; idempotent. */
+/**
+ * Registers the toggle button under another tag name; idempotent.
+ * @exception sync-public-contract: exported function registerWarToggleButton is public API; apps call it before the page uses the tag.
+ */
 export function registerWarToggleButton(tagName: string): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName))
     return;
