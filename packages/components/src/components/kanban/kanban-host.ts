@@ -3,7 +3,8 @@ import type { WarKanban } from './war-kanban.js';
 /** Private and protected members of the board that its template functions use. */
 export interface KanbanInternals {
   scrollable: boolean;
-  readonly moveColumnFocus: (event: KeyboardEvent) => void;
+  renderFeature: (name: string, ...args: unknown[]) => unknown;
+  readonly direction: 'ltr' | 'rtl';
 }
 
 export type KanbanHost = Pick<WarKanban, keyof WarKanban> & KanbanInternals;

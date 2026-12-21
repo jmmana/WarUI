@@ -1,4 +1,5 @@
 import type { CSSResultGroup, PropertyValues, TemplateResult } from 'lit';
+import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { getKanbanHost } from './kanban-host.js';
@@ -59,6 +60,14 @@ export class WarKanban extends WarElement {
   };
 
   static override styles: CSSResultGroup = [WarElement.styles, kanbanStyles];
+
+  /** Loaded when one of their properties is set; `kanban/full` loads all. */
+  static override features = defineFeatures({
+    board: {
+      props: { columns: [], cards: [], showHeader: false, showFooter: false },
+      load: () => import('./features/board.js'),
+    },
+  });
 
   declare columns: readonly KanbanColumn[];
   declare cards: readonly KanbanCard[];
@@ -165,20 +174,6 @@ export class WarKanban extends WarElement {
       }
     }
   }
-
-  private readonly moveColumnFocus = (event: KeyboardEvent): void => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    const columns = Array.from(
-      this.renderRoot.querySelectorAll<HTMLElement>('.war-kanban-column'),
-    );
-    const current = columns.findIndex((column) => column === event.target);
-    if (current < 0) return;
-    const forward = this.direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-    const next = columns[current + (event.key === forward ? 1 : -1)];
-    if (!next) return;
-    event.preventDefault();
-    next.focus();
-  };
 
   protected override render(): TemplateResult {
     return renderKanbanBoard(getKanbanHost(this), defaultWidth);
