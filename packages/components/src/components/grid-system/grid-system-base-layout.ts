@@ -5,14 +5,14 @@ import { GridSystemBaseCells } from './grid-system-base-cells.js';
 
 /** Column resolution and layout application of the grid system. */
 export abstract class GridSystemBaseLayout extends GridSystemBaseCells {
-  /** Columns in use at the moment. */
+  /** Columns in use at the moment. @exception sync-public-contract */
   get columnCount(): number {
     const host = getGridSystemHost(this);
     return host.trackCount;
   }
 
 
-  /** Name of the current breakpoint. */
+  /** Name of the current breakpoint. @exception sync-public-contract */
   get breakpoint(): string {
     const host = getGridSystemHost(this);
     return host.current;
@@ -121,7 +121,7 @@ export abstract class GridSystemBaseLayout extends GridSystemBaseCells {
     frame.style.paddingInline = host.container === 'none' ? '' : '1rem';
   }
 
-  /** Resolves the span, offset and order of a cell for the breakpoint. */
+  /** Resolves the span, offset and order of a cell for the breakpoint. @exception sync-public-contract */
   private resolveCellSpec(
     host: GridSystemHost,
     cell: HTMLElement,
@@ -140,7 +140,7 @@ export abstract class GridSystemBaseLayout extends GridSystemBaseCells {
     };
   }
 
-  /** Writes the grid area, order, alignment and ratio of one cell. */
+  /** Writes the grid area, order, alignment and ratio of one cell. @exception sync-public-contract */
   private applyCellPlacement(
     host: GridSystemHost,
     cell: HTMLElement,
@@ -168,7 +168,7 @@ export abstract class GridSystemBaseLayout extends GridSystemBaseCells {
     cell.style.aspectRatio = ratio ? String(ratio) : '';
   }
 
-  /** Hides a cell outside its breakpoints and marks sticky and focusable cells. */
+  /** Hides a cell outside its breakpoints and marks sticky and focusable cells. @exception sync-public-contract */
   private applyCellVisibility(host: GridSystemHost, cell: HTMLElement): void {
     const hideBelow = host.read(cell, 'hideBelow');
     const showAbove = host.read(cell, 'showAbove');
@@ -203,6 +203,7 @@ export abstract class GridSystemBaseLayout extends GridSystemBaseCells {
   }
 
 
+  /** Stays in the core because the public API reads flip synchronously. @exception sync-public-contract */
   private flip(): void {
     const host = getGridSystemHost(this);
     if (this.motion === 'reduce') return;

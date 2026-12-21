@@ -13,7 +13,7 @@ function getCellAt(host: InteractionHost, target: EventTarget | null): HTMLEleme
 }
 
 /** Shows the tooltip of a cell that has one, and hides it otherwise. */
-function showTip(host: InteractionHost, cell: HTMLElement): void {
+function handleTipShow(host: InteractionHost, cell: HTMLElement): void {
   const text = host.read(cell, 'tooltip');
   host.tip = text ? cell : null;
   host.tipText = text ?? '';
@@ -24,7 +24,7 @@ function showTip(host: InteractionHost, cell: HTMLElement): void {
 function handleTipEvent(host: InteractionHost, event: Event): void {
   if (!host.tooltips) return;
   const cell = getCellAt(host, event.target);
-  if (cell) showTip(host, cell);
+  if (cell) handleTipShow(host, cell);
 }
 
 /** Hides the tooltip. */
@@ -143,10 +143,10 @@ function handleCellResize(host: InteractionHost, event: PointerEvent, cell: HTML
 /** Follows the pointer to move a cell onto the cell it is released over. */
 function handleCellDrag(host: InteractionHost, event: PointerEvent, cell: HTMLElement, list: HTMLElement[]): void {
   const origin = { x: event.clientX, y: event.clientY };
-  let moved = false;
+  let isMoved = false;
   const move = (e: PointerEvent) => {
     if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > 5) {
-      moved = true;
+      isMoved = true;
       cell.setAttribute('data-dragging', '');
     }
   };
@@ -154,7 +154,7 @@ function handleCellDrag(host: InteractionHost, event: PointerEvent, cell: HTMLEl
     host.ownerDocument.removeEventListener('pointermove', move);
     host.ownerDocument.removeEventListener('pointerup', up);
     cell.removeAttribute('data-dragging');
-    if (!moved) return;
+    if (!isMoved) return;
     const target = list.find((other) => {
       const rect = other.getBoundingClientRect();
       return other !== cell && e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
