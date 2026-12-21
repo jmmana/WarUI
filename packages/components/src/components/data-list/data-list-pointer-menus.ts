@@ -3,9 +3,9 @@ import type { Row } from './data-list-types.js';
 import { rangeBetween,typeaheadMatch } from './selection.js';
 import type { WarDataListKey } from './types.js';
 import { focusIndex } from './data-list-observers-focus.js';
+import { getUserSelect } from './data-list-pointer-selection.js';
 import { getCommitSelection, getUserSelectAll } from './data-list-selection-commit.js';
 import { selectableRow } from './data-list-selection-render.js';
-import { getUserSelect } from './data-list-pointer-selection.js';
 
 /** Selects every row on Ctrl/Cmd+A when allowed. */
 function setAllOnShortcut(host: DataListHost, event: KeyboardEvent): boolean {

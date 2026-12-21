@@ -9,10 +9,9 @@ import type {
   WarButtonGroupResolvedTheme,
   WarButtonGroupState,
 } from './button-group-theming.js';
-import { applyMark } from './button-group-overflow-fit.js';
 import { sync } from './button-group-overflow-fit.js';
 import { updated } from './button-group-update-hooks.js';
-import { getTrigger, getPanel, toggleMenu, handleTriggerClick, handleTriggerKey, handlePanelKey, handleFocusOut, applyActivate } from './button-group-menu.js';
+import { getTrigger, getPanel, handleTriggerClick, handleTriggerKey, handlePanelKey, handleFocusOut, applyActivate } from './button-group-menu.js';
 import type { WarButtonGroupMenu } from './button-group-types.js';
 import { ButtonGroupLifecycleBase } from './button-group-base-lifecycle.js';
 
@@ -67,15 +66,6 @@ export class ButtonGroupLayoutMenuBase extends ButtonGroupLifecycleBase {
     return states(getButtonGroupHost(this));
   }
 
-  protected mark(
-    element: Element,
-    name: string,
-    on: boolean,
-    value = '',
-  ): void {
-    applyMark(getButtonGroupHost(this), element, name, on, value);
-  }
-
   /** Applies shared attributes, corner positions and separators to the buttons. */
   protected sync(): void {
     sync(getButtonGroupHost(this));
@@ -91,13 +81,6 @@ export class ButtonGroupLayoutMenuBase extends ButtonGroupLifecycleBase {
 
   protected panel(kind: WarButtonGroupMenu): HTMLElement | null {
     return getPanel(getButtonGroupHost(this), kind);
-  }
-
-  protected toggleMenu(
-    kind: WarButtonGroupMenu | null,
-    open: boolean,
-  ): boolean {
-    return toggleMenu(getButtonGroupHost(this), kind, open);
   }
 
   protected readonly onTriggerClick = (event: Event): void =>

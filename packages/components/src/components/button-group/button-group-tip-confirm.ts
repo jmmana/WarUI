@@ -202,7 +202,7 @@ export function getAsk(host: ButtonGroupHost, button: HTMLElement): void {
   host.confirmDisposer?.();
   const doc = host.ownerDocument;
   const outside = (event: Event): void => {
-    if (!event.composedPath().includes(host)) host.cancelConfirm(false);
+    if (!event.composedPath().includes(host)) handleCancelConfirm(host, false);
   };
   doc.addEventListener('pointerdown', outside, true);
   host.confirmDisposer = () =>
@@ -254,12 +254,12 @@ export function handleAccept(host: ButtonGroupHost): void {
   focusButton(host, button);
 }
 /** Handles onConfirmKey callback for WarButtonGroup. */
-export function onConfirmKey(
+export function handleConfirmKey(
   host: ButtonGroupHost,
   event: KeyboardEvent,
 ): void {
   if (event.key !== 'Escape') return;
   event.preventDefault();
   event.stopPropagation();
-  host.cancelConfirm();
+  handleCancelConfirm(host);
 }

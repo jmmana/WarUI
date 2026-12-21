@@ -3,6 +3,7 @@ import { sameValue, serialize } from './group-selection.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import type { WarButtonGroup } from './war-button-group.js';
 import { getVisibleButtons } from './button-group-layout-state.js';
+import { applyMark } from './button-group-overflow-fit.js';
 import { limits, buttonValue, isLink } from './button-group-value-queries.js';
 
 /** Executes getFromProps for WarButtonGroup. */
@@ -162,7 +163,7 @@ function computeValue(host: ButtonGroupHost, button: HTMLElement, seen: unknown[
     if (!button.hasAttribute('data-war-group-pressed')) {
       button.setAttribute('data-war-group-pressed', '');
     }
-    host.mark(button, 'data-war-group-selected', on);
+    applyMark(host, button, 'data-war-group-selected', on);
     setCheck(host, button, on && host.indicator === 'check' && !host.iconOnly);
   }
 }

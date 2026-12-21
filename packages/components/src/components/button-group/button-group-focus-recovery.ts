@@ -4,6 +4,7 @@ import { getDetailOf, focusButton } from './button-group-button-lookup.js';
 import { syncTip, closeTip } from './button-group-tip-confirm.js';
 import { getAxis, getVisibleButtons } from './button-group-layout-state.js';
 import { buttonValue } from './button-group-value-queries.js';
+import { emitInteraction } from './button-group-roving-keyboard.js';
 
 /** Executes getFocusableTargets for WarButtonGroup. */
 export function getFocusableTargets(host: ButtonGroupHost): HTMLElement[] {
@@ -172,7 +173,7 @@ export function applyTriggerShortcutButton(
 ): void {
   const value = buttonValue(host, button);
   host.emit('button-group-shortcut', { key, combo, value, index, kind });
-  host.emitInteraction('shortcut', value, index, 'keyboard');
+  emitInteraction(host, 'shortcut', value, index, 'keyboard');
   if (host.readOnly) {
     host.emit('blocked', { ...getDetailOf(host, button), reason: 'readonly' });
     return;

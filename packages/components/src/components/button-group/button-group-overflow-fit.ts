@@ -66,7 +66,7 @@ function computeWindowed(host: ButtonGroupHost, buttons: HTMLElement[]) {
       (host.separator === 'all' ||
         (host.separator === 'sections' &&
           button.hasAttribute('data-group-section')));
-    host.mark(button, 'data-war-group-separator', divider);
+    applyMark(host, button, 'data-war-group-separator', divider);
   });
   for (const button of buttons) {
     if (!visible.includes(button)) {
@@ -114,9 +114,9 @@ function computeFullText(host: ButtonGroupHost, button: HTMLElement, shortcutPai
     host.applied,
     { size: 'md', variant: 'primary' }
   );
-  host.mark(button, 'data-war-group-overflowed', host.overflowed.has(button));
-  host.mark(button, 'data-war-group-bidi', host.bidi !== 'none', host.bidi);
-  host.mark(
+  applyMark(host, button, 'data-war-group-overflowed', host.overflowed.has(button));
+  applyMark(host, button, 'data-war-group-bidi', host.bidi !== 'none', host.bidi);
+  applyMark(host, 
     button,
     'data-war-group-windowed',
     visibleSet !== undefined && !visibleSet.has(button)

@@ -1,13 +1,9 @@
-import {
-  type ToolbarGroupMetric,
-  evaluateToolbarGroups,
-  type WarButtonGroupInteractionKind,
-} from './button-group-toolbar.js';
+import { type ToolbarGroupMetric, evaluateToolbarGroups } from './button-group-toolbar.js';
 import {
   getButtonGroupElement,
   getButtonGroupHost,
 } from './button-group-host.js';
-import { emitInteraction, handleGroupKeyDown } from './button-group-roving-keyboard.js';
+import { handleGroupKeyDown } from './button-group-roving-keyboard.js';
 import { onMenuSlot, onContent, getText } from './button-group-slot-content.js';
 import type { WarButtonGroup } from './war-button-group.js';
 import { ButtonGroupActionsBase } from './button-group-base-actions.js';
@@ -60,23 +56,6 @@ export class ButtonGroupToolbarBase extends ButtonGroupActionsBase {
         availableWidth: available,
       });
     }
-  }
-
-  protected emitInteraction(
-    kind: WarButtonGroupInteractionKind,
-    value: unknown,
-    index: number,
-    source: 'pointer' | 'keyboard' | 'api',
-    redacted = false,
-  ): void {
-    emitInteraction(
-      getButtonGroupHost(this),
-      kind,
-      value,
-      index,
-      source,
-      redacted,
-    );
   }
 
   protected readonly onGroupKeyDown = (event: KeyboardEvent): void =>

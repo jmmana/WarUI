@@ -6,9 +6,9 @@ import { renderGroupedBody,renderMasonryBody,renderPlainBody } from './data-list
 import { computeTrackStyle,renderErrorView,resolveEmptyContent,resolveListRole } from './data-list-render-states.js';
 import { getLayoutStrategy } from './layout.js';
 import { handleListScroll } from './data-list-loading-pages.js';
+import { skeletons } from './data-list-render-body.js';
 import { newItemsIndicator } from './data-list-scroll-grouping-persist.js';
 import { renderSelectAll, getSelectionBarTemplate, renderMenu } from './data-list-swipe-checkboxes.js';
-import { skeletons } from './data-list-render-body.js';
 
 type LayoutName = ReturnType<DataListHost['currentLayout']>;
 type RenderState = {

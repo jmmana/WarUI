@@ -22,13 +22,14 @@ import { getActiveClock } from './copy-diagnostics-control.js';
 import { emitRecordedEvent } from './copy-feature-diagnostics.js';
 import { isEmpty } from './copy-accessibility-announce.js';
 import { emitInteraction, applyClearTimerCancel } from './copy-shortcut-clear.js';
+import { handleConfirmDismiss } from './copy-confirm-dialog.js';
 
 /** Resets the button to its idle state. */
 export function applyReset(
   host: CopyButtonHost,
   options: WarCopyResetOptions = {},
 ): void {
-  host.dismissConfirm(false);
+  handleConfirmDismiss(host, false);
   applyFeedbackClear(host);
   if (options.cancelClear !== false) applyClearTimerCancel(host);
   if (options.count) host.count = 0;

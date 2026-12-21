@@ -16,6 +16,7 @@ import { getActiveClock } from './button-group-metrics.js';
 import { getT } from './button-group-locale-formatting.js';
 import { limits as runLimits, buttonValue, isLink, getSelectables, getIndexOfValue, getOrdered } from './button-group-value-queries.js';
 import { isBlocked } from './button-group-mixed-selection.js';
+import { emitInteraction } from './button-group-roving-keyboard.js';
 
 /** Executes emitSay for WarButtonGroup. */
 export function emitSay(host: ButtonGroupHost, text: string): void {
@@ -74,7 +75,7 @@ export function applyRequest(
   if (host.pattern === 'range') {
     emitRangeChange(host, detail.value);
   }
-  host.emitInteraction(
+  emitInteraction(host, 
     source === 'clear' ? 'clear' : source === 'reset' ? 'reset' : 'select',
     detail.value,
     detail.index,
@@ -168,7 +169,7 @@ export function handleClick(host: ButtonGroupHost, event: MouseEvent): void {
   if (host.mode === 'action' || isLink(host, button)) {
     toggleOwn(host, button, index, value);
     host.emit('action', { value, index, button });
-    host.emitInteraction(
+    emitInteraction(host, 
       host.splitMenu && index === 0 ? 'split' : 'action',
       value,
       index,

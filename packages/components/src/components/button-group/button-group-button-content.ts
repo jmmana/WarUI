@@ -19,6 +19,7 @@ import { installButtonGroupThemeSheet } from './button-group-theming.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import type { WarButtonGroup } from './war-button-group.js';
 import { formatBadge } from './button-group-button-lookup.js';
+import { applyMark } from './button-group-overflow-fit.js';
 import { getTRaw } from './button-group-locale-formatting.js';
 import { isLink } from './button-group-value-queries.js';
 import { ownText } from './button-group-slot-content.js';
@@ -119,7 +120,7 @@ export function computeDescribeButton(
 ): string | undefined {
   const badge = formatBadge(host, button);
   const note = button.getAttribute('badge-label')?.trim();
-  const spokenFormatted = host.formatButtonContent(button, 'long');
+  const spokenFormatted = formatButtonContent(host, button, 'long');
   const fullLabel =
     host.abbreviate && host.abbreviate > 0 ? host.text(button) : undefined;
   return joinDescription([
@@ -159,13 +160,13 @@ export function syncContent(host: ButtonGroupHost, button: HTMLElement): void {
 
 /** Computes formatted for syncContent. */
 function computeFormatted(host: ButtonGroupHost, button: HTMLElement, text: string | undefined, doc: Document) {
-  host.mark(
+  applyMark(host, 
     button,
     'data-war-group-badge-corner',
     text !== undefined && host.badgePosition !== 'end'
   );
 
-  const formatted = host.formatButtonContent(button);
+  const formatted = formatButtonContent(host, button);
   let formattedEl = button.querySelector<HTMLElement>(
     ':scope > [data-war-group-formatted]'
   );

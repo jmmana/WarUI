@@ -4,6 +4,7 @@ import { toPseudoLocale } from './button-group-i18n.js';
 import { warButtonGroupTestHooks, type WarButtonGroupWindowResult } from './button-group-reliability.js';
 import type { GroupRenderScope } from './button-group-render-scope.js';
 import type { ButtonGroupHost } from './button-group-host.js';
+import { handleCancelConfirm } from './button-group-tip-confirm.js';
 import { openUndo } from './button-group-undo-repeat.js';
 import { applyChooseSplitItem } from './button-group-options-range.js';
 import { getActiveClock } from './button-group-metrics.js';
@@ -282,7 +283,7 @@ function applyRenderGroupStatus(host: ButtonGroupHost): TemplateResult | typeof 
             part="confirm-cancel button"
             type="button"
             data-cancel
-            @click=${() => host.cancelConfirm()}
+            @click=${() => handleCancelConfirm(host)}
           >
             ${getT(host, 'confirmNo')}
           </button>

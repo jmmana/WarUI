@@ -7,8 +7,7 @@ import { triState } from './selection.js';
 import type { WarDataListSelectionChange } from './types.js';
 import { focusIndex } from './data-list-observers-focus.js';
 import { getCommitSelection, getUserSelectAll } from './data-list-selection-commit.js';
-import { selectableRow } from './data-list-selection-render.js';
-import { getSelectableKeys } from './data-list-selection-render.js';
+import { selectableRow, getSelectableKeys } from './data-list-selection-render.js';
 
 /** Executes renderMenu for WarDataList. */
 export function renderMenu(host: DataListHost) {

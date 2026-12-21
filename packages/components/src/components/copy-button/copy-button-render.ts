@@ -4,7 +4,7 @@ import { resolveCopyRenderView } from './copy-button-render-view.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import type { CopyButtonHost } from './copy-button-host.js';
 import { getTestId } from './copy-manual-fallback.js';
-import { renderCountdown, renderItemList } from './copy-render-parts.js';
+import { renderPop, renderCountdown, renderItemList } from './copy-render-parts.js';
 
 /** Executes render for WarCopyButton. */
 export function render(host: CopyButtonHost) {
@@ -15,7 +15,7 @@ export function render(host: CopyButtonHost) {
   const { name, wasShortened, fullLabel, accessibleName, hasTooltipSlot, hasEmptySlot } = view;
   return html`${renderCopyBaseButton(host, view)}
     ${renderCountdown(host)}
-    ${host.renderPop(name ?? (wasShortened ? fullLabel : accessibleName), hasTooltipSlot)}
+    ${renderPop(host, name ?? (wasShortened ? fullLabel : accessibleName), hasTooltipSlot)}
     ${renderCopyDescriptions(host, view)}
     ${renderCopyDiagnostics(host)}
     <span id="empty" part="empty" ?hidden=${!(host.isEmpty && hasEmptySlot)}

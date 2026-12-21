@@ -70,7 +70,7 @@ export function renderOption(host: MultiSelectHost, option: OptionItem<unknown>,
       aria-posinset=${ifDefined(position ? String(position.index + 1) : undefined)}
       part=${isActive ? 'option option-active' : 'option'}
       tabindex=${ifDefined(host.focusStrategy === 'roving' ? (isActive ? '0' : '-1') : undefined)}
-      @keydown=${(e: KeyboardEvent) => host.focusStrategy === 'roving' && host.handleKeydownEvent(e)}
+      @keydown=${(e: KeyboardEvent) => host.focusStrategy === 'roving' && host.onKeydown(e)}
       class=${ifDefined(host.optionClass?.(option.item))}
       data-selected=${ifDefined(selected ? '' : undefined)}
       role="option"

@@ -7,6 +7,7 @@ import {
 import { isReducedMotionPreferred } from './button-group-accessibility.js';
 import { getDetailOf, focusButton } from './button-group-button-lookup.js';
 import { getActiveClock } from './button-group-metrics.js';
+import { applyMark } from './button-group-overflow-fit.js';
 import { getT } from './button-group-locale-formatting.js';
 import { isLink } from './button-group-value-queries.js';
 import { isBlocked } from './button-group-mixed-selection.js';
@@ -93,7 +94,7 @@ function handleSettleHandler(
   if (status === 'timeout') controller.abort();
   button.removeAttribute('loading');
   const failed = status === 'error' || status === 'timeout';
-  host.mark(button, 'data-war-group-error', failed);
+  applyMark(host, button, 'data-war-group-error', failed);
   if (failed) emitSay(host, getT(host, 'actionFailed', { label: host.text(button) }));
   host.emit('action-settled', {
     value,

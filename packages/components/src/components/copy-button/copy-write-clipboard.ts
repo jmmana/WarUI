@@ -140,7 +140,7 @@ function buildClipboardItems(plan: Plan): Record<string, Later<string | Blob>> {
 }
 
 /** Executes write for WarCopyButton. */
-export async function setValue(
+export async function setSrc(
   host: CopyButtonHost,
   plan: Plan,
 ): Promise<Pick<WarCopySuccessDetail, 'method' | 'degraded'>> {

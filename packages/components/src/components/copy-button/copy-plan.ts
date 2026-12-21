@@ -8,6 +8,7 @@ import {
 } from './copy-button-constants.js';
 import type { WarCopyItem } from './copy-security.js';
 import type { Plan, WarCopySource, Later } from './copy-button-types.js';
+import { getFinish } from './copy-read-source.js';
 import { getImageBlob } from './copy-read-page-source.js';
 import { getActiveFormat } from './copy-start.js';
 
@@ -35,9 +36,9 @@ export function computePlan(host: CopyButtonHost, item?: WarCopyItem): Plan {
   const alreadySummarized = host.lastDataSummary !== undefined;
   const finished = isThenable(raw)
     ? Promise.resolve(raw).then((value) =>
-        host.finish(value, fmt, alreadySummarized),
+        getFinish(host, value, fmt, alreadySummarized),
       )
-    : host.finish(raw, fmt, alreadySummarized);
+    : getFinish(host, raw, fmt, alreadySummarized);
   if (isThenable(finished)) {
     const settled = Promise.resolve(finished);
     settled.catch(() => undefined); // reported through write()

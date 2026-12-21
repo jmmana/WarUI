@@ -1,7 +1,6 @@
 import { BulkSelection } from '@warlockcode/warui-core/listbox/bulk-selection';
 import { VirtualAxis } from '@warlockcode/warui-core/virtualizer/axis';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
-import type { MultiSelectKeyMessageKey } from './ms-keys.js';
 
 /** Private methods of WarMultiSelect. */
 export interface MultiSelectHostMethods {
@@ -10,7 +9,6 @@ export interface MultiSelectHostMethods {
   create(text: string): boolean;
   bulk(): BulkSelection<unknown>;
   toggle(option: OptionItem<unknown>): void;
-  keySay(key: MultiSelectKeyMessageKey, params?: Record<string, string | number>): void;
   keyAction(event: KeyboardEvent): import("./ms-keys.js").MultiSelectKeyAction | undefined;
   axis(): VirtualAxis;
   feature<T>(name: string): T | undefined;

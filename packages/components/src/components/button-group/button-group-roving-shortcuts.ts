@@ -3,7 +3,7 @@ import { nextRovingIndex, findTypeaheadMatch } from './button-group-toolbar.js';
 import { getAxis, getTextDirection, getVisibleButtons, isShortcutsEnabled } from './button-group-layout-state.js';
 import { buttonValue } from './button-group-value-queries.js';
 import { getRovingElements } from './button-group-options-range.js';
-import { isElementDisabled, focusElement, syncRoving } from './button-group-roving-keyboard.js';
+import { isElementDisabled, focusElement, syncRoving, emitInteraction } from './button-group-roving-keyboard.js';
 
 /** Handles is shortcuts enabled for onGroupKeyDown. */
 export function handleIsShortcutsEnabled(host: ButtonGroupHost, event: KeyboardEvent, path: EventTarget[]) {
@@ -46,7 +46,7 @@ export function computeTarget(event: KeyboardEvent, host: ButtonGroupHost, next:
     value,
     total: items.length,
   });
-  host.emitInteraction('roving', value, next, 'keyboard');
+  emitInteraction(host, 'roving', value, next, 'keyboard');
 }
 
 /** Computes buttons for onGroupKeyDown. */
@@ -85,6 +85,6 @@ export function computeButtons(host: ButtonGroupHost, path: EventTarget[], event
       index: matchIdx,
       kind: 'typeahead',
     });
-    host.emitInteraction('typeahead', value, matchIdx, 'keyboard');
+    emitInteraction(host, 'typeahead', value, matchIdx, 'keyboard');
   }
 }

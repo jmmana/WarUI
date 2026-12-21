@@ -9,12 +9,12 @@ import { getA11yKeys } from './data-list-keyboard-focus.js';
 import { getFollowFocus, focusIndex } from './data-list-observers-focus.js';
 import { applyTheme } from './data-list-performance-theme.js';
 import { moveFocusSkipping, getSelectionKeys } from './data-list-pointer-menus.js';
+import { getUserSelect } from './data-list-pointer-selection.js';
 import { listElement, applySnapshot } from './data-list-range-snapshot.js';
 import { followUpdated, warnGrouping } from './data-list-scroll-grouping-persist.js';
 import { getTreeKeys } from './data-list-selection-render.js';
 import { getStateTick } from './data-list-state-undo.js';
 import { getSelectionUpdated } from './data-list-swipe-checkboxes.js';
-import { getUserSelect } from './data-list-pointer-selection.js';
 
 /** Moves focus in grid-like layouts or wrapped lists; true when handled. */
 function getMoveGridFocus(host: DataListHost, event: KeyboardEvent, row: Row): boolean {

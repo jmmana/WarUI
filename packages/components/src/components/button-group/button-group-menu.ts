@@ -18,11 +18,11 @@ export function openMenuSource(
   host: ButtonGroupHost,
   source: WarButtonGroupMenu,
 ): boolean {
-  return host.toggleMenu(source, true);
+  return toggleMenu(host, source, true);
 }
 /** Executes closeMenu for WarButtonGroup. */
 export function closeMenu(host: ButtonGroupHost): void {
-  host.toggleMenu(null, false);
+  toggleMenu(host, null, false);
 }
 /** Executes getTrigger for WarButtonGroup. */
 export function getTrigger(

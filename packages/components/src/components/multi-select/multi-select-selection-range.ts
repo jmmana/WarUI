@@ -1,7 +1,7 @@
 import type { MultiSelectHost } from './multi-select-host.js';
 import { multiSelectStep } from './ms-keys.js';
 import { multiSelectRange } from './ms-scroll.js';
-import { getActivate } from './multi-select-keyboard.js';
+import { getActivate, keySay } from './multi-select-keyboard.js';
 
 /** Executes selectRange for WarMultiSelect. */
 export function selectRange(host: MultiSelectHost, from: number, to: number): boolean {
@@ -35,7 +35,7 @@ export function getExtendRange(host: MultiSelectHost, direction: 1 | -1): void {
   }
   applyRange(host, host.rangeAnchor, target, host.rangeState);
   getActivate(host, target);
-  host.keySay('range', { n: host.model.size });
+  keySay(host, 'range', { n: host.model.size });
 }
 
 /** Executes applyRange for WarMultiSelect. */

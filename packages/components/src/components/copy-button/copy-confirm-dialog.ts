@@ -35,7 +35,7 @@ export function handleConfirmDismiss(host: CopyButtonHost, returnFocus = true): 
 }
 /** Cancels the confirmation without copying. */
 export function handleConfirmCancel(host: CopyButtonHost): void {
-  host.dismissConfirm(true);
+  handleConfirmDismiss(host, true);
 }
 /** Accepts the confirmation and continues the copy. */
 export function handleConfirmAccept(host: CopyButtonHost): void {
@@ -61,7 +61,7 @@ export function handleConfirmKey(
   if (event.key === 'Escape') {
     event.preventDefault();
     event.stopPropagation();
-    host.dismissConfirm(true);
+    handleConfirmDismiss(host, true);
   }
 }
 /** Executes openConfirmDialog for WarCopyButton. */
@@ -81,7 +81,7 @@ export function openConfirmDialog(
     const onPointerDown = (event: Event): void => {
       const path =
         typeof event.composedPath === 'function' ? event.composedPath() : [];
-      if (!path.includes(host)) host.dismissConfirm(false);
+      if (!path.includes(host)) handleConfirmDismiss(host, false);
     };
     doc.addEventListener('pointerdown', onPointerDown, true);
     host.stopOutsideConfirm = () =>

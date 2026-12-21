@@ -3,10 +3,10 @@ import { multiSelectEdge, multiSelectEscapeStage, multiSelectPageStep, multiSele
 import type { MultiSelectHost } from './multi-select-host.js';
 import { isRtl } from './multi-select-accessibility.js';
 import { focusTag } from './multi-select-focus.js';
-import { getActivate } from './multi-select-keyboard.js';
+import { getActivate, keySay } from './multi-select-keyboard.js';
 import { setOpen } from './multi-select-open-state.js';
 import { applyRange } from './multi-select-selection-range.js';
-import { getMove } from './multi-select-selection.js';
+import { getMove as runMove } from './multi-select-selection.js';
 
 /** Closes the open list on the close key. */
 export function closeListOnKey(host: MultiSelectHost, event: KeyboardEvent) {
@@ -21,7 +21,7 @@ export function getMoveActiveOnKey(host: MultiSelectHost, event: KeyboardEvent, 
   event.preventDefault();
   if (!host.open) setOpen(host, true);
   host.rangeAnchor = -1;
-  getMove(host, action === 'next' ? 1 : -1);
+  runMove(host, action === 'next' ? 1 : -1);
 }
 
 /** Moves the active option to the first or last result. */
@@ -74,7 +74,7 @@ export function toggleActiveOnKey(host: MultiSelectHost, event: KeyboardEvent) {
   ) {
     event.preventDefault();
     if (host.toggleGroupSelection(host.activeGroup))
-      host.keySay('range', { n: host.model.size });
+      keySay(host, 'range', { n: host.model.size });
     return;
   }
   const active = host.tracker.active;
@@ -84,9 +84,9 @@ export function toggleActiveOnKey(host: MultiSelectHost, event: KeyboardEvent) {
     host.toggle(active);
     const has = host.model.has(host.optionModel.committedOf(active));
     if (had === has && !had && host.maxSelected !== undefined)
-      host.keySay('limit', { n: host.maxSelected });
+      keySay(host, 'limit', { n: host.maxSelected });
     else
-      host.keySay(has ? 'selected' : 'deselected', {
+      keySay(host, has ? 'selected' : 'deselected', {
         label: active.label,
       });
   }
@@ -111,12 +111,12 @@ export function handleEscapeKey(host: MultiSelectHost, event: KeyboardEvent) {
   else if (stage === 'clear-filter') host.setFilter('');
   else {
     host.clear();
-    host.keySay('allCleared');
+    keySay(host, 'allCleared');
   }
 }
 
 /** Selects or clears every visible option from the keyboard. */
-export function selectAllOnKey(host: MultiSelectHost, event: KeyboardEvent) {
+export function setAllOnKey(host: MultiSelectHost, event: KeyboardEvent) {
   if (host.query === '' && (host.open || host.selectAll)) {
     event.preventDefault();
     const everyOn = host.results
@@ -124,10 +124,10 @@ export function selectAllOnKey(host: MultiSelectHost, event: KeyboardEvent) {
       .every((o) => host.model.has(host.optionModel.committedOf(o)));
     if (everyOn && host.results.length > 0) {
       host.bulk().clearAll('visible');
-      host.keySay('allCleared');
+      keySay(host, 'allCleared');
     } else {
       host.bulk().selectAll('visible');
-      host.keySay('allSelected', { n: host.model.size });
+      keySay(host, 'allSelected', { n: host.model.size });
     }
     host.requestUpdate();
   }
@@ -148,7 +148,7 @@ export function setRangeOnKey(host: MultiSelectHost, event: KeyboardEvent) {
     event.preventDefault();
     if (host.rangeAnchor < 0) host.rangeAnchor = host.tracker.index;
     applyRange(host, host.rangeAnchor, host.tracker.index, true);
-    host.keySay('range', { n: host.model.size });
+    keySay(host, 'range', { n: host.model.size });
   }
 }
 
@@ -166,7 +166,7 @@ export function getExtendRangeToEdgeOnKey(host: MultiSelectHost, event: Keyboard
     if (to < 0) return;
     applyRange(host, host.rangeAnchor, to, true);
     getActivate(host, to);
-    host.keySay('range', { n: host.model.size });
+    keySay(host, 'range', { n: host.model.size });
   }
 }
 

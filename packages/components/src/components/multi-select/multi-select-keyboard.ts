@@ -88,7 +88,7 @@ export function handleChipKeydown(host: MultiSelectHost, event: KeyboardEvent, v
     )
       return;
     removeChip(host, value, index);
-    host.keySay('removed', { label: labelOf(host, value) });
+    keySay(host, 'removed', { label: labelOf(host, value) });
     const move = multiSelectFocusAfterRemoval(index, host.model.size);
     void host.updateComplete.then(() => focusTag(host, move));
   } else if (event.key === 'Escape') {

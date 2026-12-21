@@ -3,7 +3,7 @@ import type { PropertyValues } from 'lit';
 import { getCopyButtonHost } from './copy-button-host.js';
 import type { WarCopySupportStatus } from './copy-security.js';
 import { emitSafeEvent } from './copy-shortcut-clear.js';
-import { handleConfirmDismiss, handleConfirmCancel, handleConfirmAccept, handleConfirmKey } from './copy-confirm-dialog.js';
+import { handleConfirmCancel, handleConfirmAccept, handleConfirmKey } from './copy-confirm-dialog.js';
 import { getEffectiveLocale, getResolvedDirection, getIsolate, setIsolate, getFormattedDate, getFormattedValue, getSortItems, getCollator, getT } from './copy-locale-formatting.js';
 import type { MessageValues } from '@warlockcode/warui-core';
 import type { WarCopyButton } from './war-copy-button.js';
@@ -44,10 +44,6 @@ export class CopyPersistenceBase extends CopyDiagnosticsBase {
     options?: { cancelable?: boolean },
   ): boolean {
     return emitSafeEvent<T>(getCopyButtonHost(this), name, detail, options);
-  }
-
-  protected dismissConfirm(returnFocus = true): void {
-    handleConfirmDismiss(getCopyButtonHost(this), returnFocus);
   }
 
   protected readonly cancelConfirm = (): void =>

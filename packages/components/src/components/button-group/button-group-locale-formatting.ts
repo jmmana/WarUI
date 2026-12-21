@@ -18,6 +18,7 @@ import {
 import { sameValue, serialize } from './group-selection.js';
 import { type MessageValues, formatMessage } from '@warlockcode/warui-core';
 import { buttonGroupMessages } from './button-group-constants.js';
+import { formatButtonContent } from './button-group-button-content.js';
 import { getVisibleButtons } from './button-group-layout-state.js';
 import { buttonValue, getSelectables } from './button-group-value-queries.js';
 
@@ -75,7 +76,7 @@ export function getFormattedSelected(host: ButtonGroupHost): string[] {
     const button = getSelectables(host)
       .find((item) => sameValue(buttonValue(host, item), value));
     if (button) {
-      const formatted = host.formatButtonContent(button);
+      const formatted = formatButtonContent(host, button);
       if (formatted !== undefined) return formatted;
     }
     if (typeof value === 'number') {

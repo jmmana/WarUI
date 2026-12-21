@@ -1,7 +1,7 @@
-import { getFinish, getValue, resolve } from './copy-read-source.js';
-import type { WarCopyFormat, Later, Finished, WarCopySource, Target, Plan, WarCopySuccessDetail } from './copy-button-types.js';
+import { getValue, resolve } from './copy-read-source.js';
+import type { Later, WarCopySource, Target, Plan, WarCopySuccessDetail } from './copy-button-types.js';
 import { getCopyButtonHost } from './copy-button-host.js';
-import { setValue, handleClick } from './copy-write-clipboard.js';
+import { setSrc, handleClick } from './copy-write-clipboard.js';
 import { handleItemClick, updated, handleManualKey, handleManualCopy } from './copy-manual-fallback.js';
 import type { NormalizedCopyItem } from './copy-security.js';
 import type { PropertyValues } from 'lit';
@@ -10,14 +10,6 @@ import { handleFeedbackExpire } from './copy-feedback-state.js';
 
 /** Holds the reading of sources and the clipboard writing of the copy button. */
 export class CopyClipboardBase extends CopyPipelineBase {
-  /** Cleans, sanitises, transforms and validates one raw string. */
-  protected finish(
-    raw: string,
-    fmt: WarCopyFormat = this.format,
-    alreadySummarized = false,
-  ): Later<Finished> {
-    return getFinish(getCopyButtonHost(this), raw, fmt, alreadySummarized);
-  }
 
   protected read(): { raw: Later<string>; source: WarCopySource } {
     return getValue(getCopyButtonHost(this));
@@ -31,7 +23,7 @@ export class CopyClipboardBase extends CopyPipelineBase {
   protected write(
     plan: Plan,
   ): Promise<Pick<WarCopySuccessDetail, 'method' | 'degraded'>> {
-    return setValue(getCopyButtonHost(this), plan);
+    return setSrc(getCopyButtonHost(this), plan);
   }
 
   protected readonly handleClick = (event: MouseEvent): void =>

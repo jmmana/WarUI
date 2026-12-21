@@ -6,7 +6,7 @@ import { bulkSelectAll, selectionSummary } from './multi-select-selection.js';
 import { exportSelection, apply, handleCancel, moveValue, orderedValue, isSelected } from './multi-select-selection.js';
 import { setValueSilently, batch } from './multi-select-selection.js';
 import { setValue } from './multi-select-selection.js';
-import { bulk, onBulk, toggle, getMove } from './multi-select-selection.js';
+import { bulk, onBulk, toggle } from './multi-select-selection.js';
 import { MultiSelectBaseSearch } from './multi-select-base-search.js';
 
 export class MultiSelectBaseSelection extends MultiSelectBaseSearch {

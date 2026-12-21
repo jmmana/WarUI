@@ -1,6 +1,6 @@
 import type { MultiSelectHost } from './multi-select-host.js';
 import { handleTypedKey } from './multi-select-typed-keys.js';
-import { closeListOnKey, getExtendRangeToEdgeOnKey, focusTagsOnKey, handleEscapeKey, getJumpActiveOnKey, getMoveActiveOnKey, getPageActiveOnKey, selectAllOnKey, setRangeOnKey, stepHistoryOnKey, toggleActiveOnKey } from './multi-select-key-actions.js';
+import { closeListOnKey, getExtendRangeToEdgeOnKey, focusTagsOnKey, handleEscapeKey, getJumpActiveOnKey, getMoveActiveOnKey, getPageActiveOnKey, setAllOnKey, setRangeOnKey, stepHistoryOnKey, toggleActiveOnKey } from './multi-select-key-actions.js';
 import { setOpen } from './multi-select-open-state.js';
 import { getExtendRange } from './multi-select-selection-range.js';
 
@@ -78,7 +78,7 @@ function emitSelectionKeyAction(
 ): boolean {
   switch (action) {
     case 'selectAll':
-      selectAllOnKey(host, event);
+      setAllOnKey(host, event);
       return true;
     case 'undo':
     case 'redo':

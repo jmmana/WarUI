@@ -173,7 +173,7 @@ export function renderItemList(host: CopyButtonHost) {
         },
       )}
     </ul>
-    ${renderCountdown(host)} ${host.confirmOpen ? host.renderPop('') : nothing}
+    ${renderCountdown(host)} ${host.confirmOpen ? renderPop(host, '') : nothing}
     <span class="visually-hidden" role="status" aria-live="polite"
       >${host.announcement}</span
     >`;

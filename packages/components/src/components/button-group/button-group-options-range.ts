@@ -19,10 +19,10 @@ import { serialize, effective, sameValue } from './group-selection.js';
 import type { WarButtonGroup } from './war-button-group.js';
 import { hasUserButtons, patternMessages } from './button-group-undo-repeat.js';
 import { getVisibleButtons, computeSplitItems } from './button-group-layout-state.js';
-import { getTrailing } from './button-group-overflow-fit.js';
+import { getTrailing, applyMark } from './button-group-overflow-fit.js';
 import { limits, buttonValue, getButtonValues } from './button-group-value-queries.js';
 import { setSelection } from './button-group-selection-actions.js';
-import { focusElement } from './button-group-roving-keyboard.js';
+import { focusElement, emitInteraction } from './button-group-roving-keyboard.js';
 
 /** Executes syncManagedOptions for WarButtonGroup. */
 export function syncManagedOptions(host: ButtonGroupHost): void {
@@ -174,7 +174,7 @@ export function syncRangeValidity(host: ButtonGroupHost): void {
   host.rangeInvalid = Boolean(range && range.preset !== null && !range.valid);
   for (const button of host.buttons()) {
     const custom = sameValue(buttonValue(host, button), 'custom');
-    host.mark(button, 'data-war-group-error', custom && host.rangeInvalid);
+    applyMark(host, button, 'data-war-group-error', custom && host.rangeInvalid);
   }
 }
 /** Executes emitRangeChange for WarButtonGroup. */
@@ -228,7 +228,7 @@ export function applyGoToPage(
     previousPage,
     totalPages: host.totalPages,
   });
-  host.emitInteraction('page', next, next - 1, source);
+  emitInteraction(host, 'page', next, next - 1, source);
   return true;
 }
 /** Executes applySplitRemember for WarButtonGroup. */
@@ -271,7 +271,7 @@ export function applyChooseSplitItem(
     label: item.label,
     remembered: host.splitRemember,
   });
-  host.emitInteraction('split', item.value, 0, 'pointer');
+  emitInteraction(host, 'split', item.value, 0, 'pointer');
   focusElement(host, host.trigger('menu') ?? host.buttons()[0]);
 }
 /** Executes getRovingElements for WarButtonGroup. */

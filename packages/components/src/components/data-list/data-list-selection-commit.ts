@@ -1,8 +1,7 @@
 import type { DataListHost } from './data-list-host.js';
 import { applyLimits,diffKeys,rangeBetween,sameKeys } from './selection.js';
 import type { WarDataListKey,WarDataListSelectionChange,WarDataListSelectionSource } from './types.js';
-import { selectableRow } from './data-list-selection-render.js';
-import { getSelectableKeys } from './data-list-selection-render.js';
+import { selectableRow, getSelectableKeys } from './data-list-selection-render.js';
 
 /** Executes commitSelection for WarDataList. */
 export function getCommitSelection(host: DataListHost, proposed: WarDataListKey[], reason: string, source: WarDataListSelectionSource,): boolean {
