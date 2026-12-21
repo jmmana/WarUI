@@ -37,25 +37,8 @@ export function applyReorder(host: WarTransferListHost, side: string, keys: read
     return applyOrderCommit(host, side, current, next, keys, from, trigger);
   }
 
-/** Applies order commit. */
-export function applyOrderCommit(host: WarTransferListHost, side: string, current: TransferKey[], next: TransferKey[], keys: readonly TransferKey[], from: number, trigger: string): boolean {
-    const to = next.findIndex((k) =>
-      keys.some((m) => getCanonKey(host, m) === getCanonKey(host, k)),
-    );
-    const detail = {
-      itemIds: [...keys],
-      fromIndex: from,
-      toIndex: to,
-      list: side,
-      trigger,
-      moved: [...keys],
-      fromIndices: keys.map((m) =>
-        current.findIndex((k) => getCanonKey(host, k) === getCanonKey(host, m)),
-      ),
-      order: next,
-      source: trigger,
-    };
-    if (!emitTransferEvent(host, 'beforereorder', '__none', detail, [], true)) return false;
+/** Applies the new order to the source order or the target value. */
+function applyOrderValue(host: WarTransferListHost, side: string, next: TransferKey[], keys: readonly TransferKey[]): void {
     if (side === 'source') {
       if (!host.controlled) host.sourceOrder = next.map((k) => getCanonKey(host, k));
     } else {
@@ -83,7 +66,28 @@ export function applyOrderCommit(host: WarTransferListHost, side: string, curren
         [value, change],
       );
     }
-    void current;
+  }
+
+/** Applies order commit. */
+export function applyOrderCommit(host: WarTransferListHost, side: string, current: TransferKey[], next: TransferKey[], keys: readonly TransferKey[], from: number, trigger: string): boolean {
+    const to = next.findIndex((k) =>
+      keys.some((m) => getCanonKey(host, m) === getCanonKey(host, k)),
+    );
+    const detail = {
+      itemIds: [...keys],
+      fromIndex: from,
+      toIndex: to,
+      list: side,
+      trigger,
+      moved: [...keys],
+      fromIndices: keys.map((m) =>
+        current.findIndex((k) => getCanonKey(host, k) === getCanonKey(host, m)),
+      ),
+      order: next,
+      source: trigger,
+    };
+    if (!emitTransferEvent(host, 'beforereorder', '__none', detail, [], true)) return false;
+    applyOrderValue(host, side, next, keys);
     const moved =
       keys[0] === undefined ? undefined : host.byCanon.get(getCanonKey(host, keys[0]));
     if (moved) {
@@ -146,12 +150,32 @@ export function applyMoveToBottom(host: WarTransferListHost, side = 'target'): b
     return applyShift(host, side, 'bottom');
   }
 
+type MoveOutcome = {
+  applied: TransferKey[];
+  rejected: TransferSkipped[];
+  reason?: string;
+};
+
+/** Gets the drop verdict of a move asked through the API. */
+function getMoveVerdict(host: WarTransferListHost, from: string, request: { ids: readonly TransferKey[]; to: string }, index: number) {
+    const saved = host.drag;
+    host.drag = {
+      side: from,
+      keys: [...request.ids],
+      label: '',
+      x: 0,
+      y: 0,
+      pointerType: 'api',
+      active: false,
+      type: undefined,
+    };
+    const v = getDropVerdict(host, host as unknown as WarTransferList, request.to, index);
+    host.drag = saved;
+    return v;
+  }
+
 /** Moves items to a list and index; the result lists what was applied. */
-export async function applyMoveItems(host: WarTransferListHost, request: { ids: readonly TransferKey[]; to: string; index?: number }, options: { validate?: boolean } = {}): Promise<{
-    applied: TransferKey[];
-    rejected: TransferSkipped[];
-    reason?: string;
-  }> {
+export async function applyMoveItems(host: WarTransferListHost, request: { ids: readonly TransferKey[]; to: string; index?: number }, options: { validate?: boolean } = {}): Promise<MoveOutcome> {
     syncEntries(host);
     const first = request.ids[0];
     const buckets = getBuckets(host);
@@ -163,19 +187,7 @@ export async function applyMoveItems(host: WarTransferListHost, request: { ids: 
       ) ?? 'source';
     const index = request.index ?? getVisibleEntries(host, request.to).length;
     if (options.validate !== false) {
-      const saved = host.drag;
-      host.drag = {
-        side: from,
-        keys: [...request.ids],
-        label: '',
-        x: 0,
-        y: 0,
-        pointerType: 'api',
-        active: false,
-        type: undefined,
-      };
-      const v = getDropVerdict(host, host as unknown as WarTransferList, request.to, index);
-      host.drag = saved;
+      const v = getMoveVerdict(host, from, request, index);
       if (!v.allowed)
         return {
           applied: [],

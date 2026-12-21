@@ -33,6 +33,8 @@ export function renderGhost(host: WarTransferListHost): WarTransferListTemplateR
     </div>`;
   }
 
+type OrderButton = [string, string, string, () => boolean];
+
 /** Renders move buttons. */
 export function renderMoveButtons(host: WarTransferListHost, side: string): WarTransferListTemplateResult | typeof nothing {
     if (!host.showMoveButtons || !canReorder(host, side)) return nothing;
@@ -50,18 +52,16 @@ export function renderMoveButtons(host: WarTransferListHost, side: string): WarT
       );
       return next.some((k, i) => getCanonKey(host, k) !== getCanonKey(host, list[i]));
     };
-    const defs: Array<[string, string, string, () => boolean]> = [
+    const defs: OrderButton[] = [
       ...(edge
-        ? ([['top', '⇈', 'moveToTop', () => applyMoveToTop(host, side)]] as Array<
-            [string, string, string, () => boolean]
-          >)
+        ? ([['top', '⇈', 'moveToTop', () => applyMoveToTop(host, side)]] as OrderButton[])
         : []),
       ['up', '↑', 'moveUp', () => applyMoveUp(host, side)],
       ['down', '↓', 'moveDown', () => applyMoveDown(host, side)],
       ...(edge
         ? ([
             ['bottom', '⇊', 'moveToBottom', () => applyMoveToBottom(host, side)],
-          ] as Array<[string, string, string, () => boolean]>)
+          ] as OrderButton[])
         : []),
     ];
     return html`<div
