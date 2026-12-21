@@ -22,25 +22,17 @@ import { applyRefresh, getState, setState, applyTransaction, applyPlugin, applyU
 import type { WarTransferListHost } from './transfer-host.js';
 
 
-/** The imperative handle: one stable object per element. */
-export function getApi(host: WarTransferListHost): TransferApi {
-    if (host.api) return host.api;
-    const on = (event: string, fn: (...a: unknown[]) => void): (() => void) => {
-      const name = getEventName(host, event);
-      const set = host.bus.get(name) ?? new Set();
-      set.add(fn);
-      host.bus.set(name, set);
-      return () => host.bus.get(name)?.delete(fn);
-    };
-    const api: TransferApi = {
-      version: TRANSFER_API_VERSION,
-      isReady: () => host.isReady && host.isConnected,
-      moveTo: (ids, target, o) =>
-        getApiGuard(host, Promise.resolve(getEmptyResult(host)), () =>
-          applyMoveTo(host, ids, target, o),
-        ),
-      moveAll: (direction, o = {}) =>
-        getApiGuard(host, Promise.resolve(getEmptyResult(host)), () => {
+/** Handles one event listener of the API and returns its remover. */
+function onApiEvent(host: WarTransferListHost, event: string, fn: (...a: unknown[]) => void): () => void {
+    const name = getEventName(host, event);
+    const set = host.bus.get(name) ?? new Set();
+    set.add(fn);
+    host.bus.set(name, set);
+    return () => host.bus.get(name)?.delete(fn);
+  }
+
+/** Moves every item of one list to the other, as the API asks. */
+function applyApiMoveAll(host: WarTransferListHost, direction: Parameters<TransferApi['moveAll']>[0], o: NonNullable<Parameters<TransferApi['moveAll']>[1]>) {
           const to =
             direction === 'toTarget' ? (host.ids[0] ?? 'target') : 'source';
           const from =
@@ -57,7 +49,50 @@ export function getApi(host: WarTransferListHost): TransferApi {
             'api',
             'moveAll',
           ).then((r) => ({ ...r, skipped: r.skippedKeys }));
-        }),
+  }
+
+/** Gets the selected keys of both sides. */
+function getApiSelection(host: WarTransferListHost) {
+          const sel = getSideSelection(host);
+          return {
+            left: [...(sel['source'] ?? [])],
+            right: host.ids.flatMap((id) => sel[id] ?? []),
+          };
+  }
+
+/** Applies focus to one list and tells whether it was found. */
+function applyFocusList(host: WarTransferListHost, list: Parameters<TransferApi['focusList']>[0]): boolean {
+          const side = getSideOf(host, list);
+          const el = host.renderRoot.querySelector<HTMLElement>(
+            `[data-side="${side}"] .item[tabindex="0"], [data-side="${side}"] .list`,
+          );
+          el?.focus();
+          return Boolean(el);
+  }
+
+/** Adds one middleware of the API and returns its remover. */
+function addApiMiddleware(host: WarTransferListHost, stage: Parameters<TransferApi['addMiddleware']>[0], fn: Parameters<TransferApi['addMiddleware']>[1]): () => void {
+    const list = host.mw[stage] ?? [];
+    list.push(fn);
+    host.mw[stage] = list;
+    return () => {
+      host.mw[stage] = (host.mw[stage] ?? []).filter((x) => x !== fn);
+    };
+  }
+
+/** The imperative handle: one stable object per element. */
+export function getApi(host: WarTransferListHost): TransferApi {
+    if (host.api) return host.api;
+    const on = (event: string, fn: (...a: unknown[]) => void): (() => void) => onApiEvent(host, event, fn);
+    const api: TransferApi = {
+      version: TRANSFER_API_VERSION,
+      isReady: () => host.isReady && host.isConnected,
+      moveTo: (ids, target, o) =>
+        getApiGuard(host, Promise.resolve(getEmptyResult(host)), () =>
+          applyMoveTo(host, ids, target, o),
+        ),
+      moveAll: (direction, o = {}) =>
+        getApiGuard(host, Promise.resolve(getEmptyResult(host)), () => applyApiMoveAll(host, direction, o)),
       select: (ids, o) => getApiGuard(host, [], () => applySelectBy(host, ids, o)),
       clear: (scope = 'all') =>
         getApiGuard(host, undefined, () => {
@@ -70,26 +105,13 @@ export function getApi(host: WarTransferListHost): TransferApi {
           for (const side of sides) applySelection(host, side, [], 'api');
         }),
       getSelection: () =>
-        getApiGuard(host, { left: [], right: [] }, () => {
-          const sel = getSideSelection(host);
-          return {
-            left: [...(sel['source'] ?? [])],
-            right: host.ids.flatMap((id) => sel[id] ?? []),
-          };
-        }),
+        getApiGuard(host, { left: [], right: [] }, () => getApiSelection(host)),
       scrollToItem: (id, o) =>
         getApiGuard(host, Promise.resolve(false), () => applyScrollTo(host, id, o)),
       focusItem: (id, o) =>
         getApiGuard(host, Promise.resolve(false), () => focusItemById(host, id, o)),
       focusList: (list) =>
-        getApiGuard(host, false, () => {
-          const side = getSideOf(host, list);
-          const el = host.renderRoot.querySelector<HTMLElement>(
-            `[data-side="${side}"] .item[tabindex="0"], [data-side="${side}"] .list`,
-          );
-          el?.focus();
-          return Boolean(el);
-        }),
+        getApiGuard(host, false, () => applyFocusList(host, list)),
       getFocusedItem: () =>
         getApiGuard(host, undefined, () => getFocusedItem(host)),
       refresh: (o) => getApiGuard(host, Promise.resolve(), () => applyRefresh(host, o)),
@@ -111,14 +133,7 @@ export function getApi(host: WarTransferListHost): TransferApi {
       transaction: (fn) => applyTransaction(host, fn),
       use: (plugin) => applyPlugin(host, plugin),
       unuse: (name) => applyUnuse(host, name),
-      addMiddleware: (stage, fn) => {
-        const list = host.mw[stage] ?? [];
-        list.push(fn);
-        host.mw[stage] = list;
-        return () => {
-          host.mw[stage] = (host.mw[stage] ?? []).filter((x) => x !== fn);
-        };
-      },
+      addMiddleware: (stage, fn) => addApiMiddleware(host, stage, fn),
     };
     host.api = api;
     return api;
