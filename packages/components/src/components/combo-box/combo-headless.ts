@@ -51,6 +51,7 @@ function merge<E extends { defaultPrevented?: boolean }>(
   };
 }
 
+/** Creates the framework-free combo box core: state, actions and prop getters. */
 export function createWarComboBox<T = unknown>(config: HeadlessConfig<T>) {
   const id = config.id ?? 'war-combo';
   const store = { options: [...config.options] };
@@ -75,7 +76,7 @@ export function createWarComboBox<T = unknown>(config: HeadlessConfig<T>) {
 type HeadlessActions<T> = ReturnType<typeof createHeadlessActions<T>>;
 
 /** Narrows the visible options to those matching the query. */
-function refilterHeadless<T>(
+function applyHeadlessFilter<T>(
   state: HeadlessState<T>,
   store: { options: HeadlessOption<T>[] },
 ): void {
@@ -139,7 +140,7 @@ function createHeadlessActions<T>(
   store: { options: HeadlessOption<T>[] },
 ) {
   const emit = () => config.onStateChange?.({ ...state });
-  const refilter = () => refilterHeadless(state, store);
+  const refilter = () => applyHeadlessFilter(state, store);
   return {
     open() {
       state.open = true;

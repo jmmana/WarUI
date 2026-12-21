@@ -111,7 +111,7 @@ export class FastFilter {
       ignoreDiacritics: config.ignoreDiacritics,
     };
     if (config.incremental) {
-      this.buildIncremental(labels, fold, config);
+      this.createIncrementalIndex(labels, fold, config);
     } else {
       const started = performance.now();
       this.folded = labels.map((label) => foldText(label, fold));
@@ -121,7 +121,7 @@ export class FastFilter {
   }
 
   /** Builds the incremental index in slices and reports progress. */
-  private buildIncremental(
+  private createIncrementalIndex(
     labels: readonly string[],
     fold: { caseSensitive: boolean; ignoreDiacritics: boolean },
     config: FastConfig,

@@ -144,7 +144,7 @@ export class DebugLog {
 }
 
 /** Names the group an item belongs to: "Recent" when it was chosen lately. */
-function recentGroupLabel(
+function resolveRecentGroup(
   host: Record<string, unknown>,
   item: unknown,
   recent: readonly unknown[],
@@ -156,7 +156,7 @@ function recentGroupLabel(
 }
 
 /** Reads the value that a war-change event added, or the single value. */
-function pickChangedValue(e: Event): unknown {
+function resolveChangedValue(e: Event): unknown {
   const detail = (e as CustomEvent<{ value: unknown; added?: unknown[] }>)
     .detail;
   const list: unknown[] | undefined = Array.isArray(detail.value)
@@ -190,9 +190,9 @@ export function recentSelections(
       }
       const previous: unknown = host.groupBy;
       host.groupBy = (item: unknown): string =>
-        recentGroupLabel(host, item, recent);
+        resolveRecentGroup(host, item, recent);
       const remember = (e: Event): void => {
-        const value = pickChangedValue(e);
+        const value = resolveChangedValue(e);
         if (value === null || value === undefined) return;
         recent = [value, ...recent.filter((v) => v !== value)].slice(0, max);
         if (options.storage === 'localStorage')

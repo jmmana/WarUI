@@ -21,9 +21,9 @@ export function auditCombo(box: WarComboBox): Violation[] {
     fail('aria-required-children', 'critical', 'No element has role combobox');
     return out;
   }
-  auditInputAttributes(root, input, fail);
+  resolveInputViolations(root, input, fail);
   if (input.getAttribute('aria-expanded') === 'true')
-    auditOpenPopup(root, fail);
+    resolvePopupViolations(root, fail);
   if (
     input.getAttribute('aria-invalid') === 'true' &&
     !root?.querySelector('[role=alert]')
@@ -49,7 +49,7 @@ type FailFn = (
 ) => void;
 
 /** Checks the name and aria attributes of the combobox input. */
-function auditInputAttributes(
+function resolveInputViolations(
   root: ShadowRoot | null,
   input: HTMLInputElement,
   fail: FailFn,
@@ -89,7 +89,7 @@ function auditInputAttributes(
 }
 
 /** Checks that an open popup lists options with ids or an empty message. */
-function auditOpenPopup(root: ShadowRoot | null, fail: FailFn): void {
+function resolvePopupViolations(root: ShadowRoot | null, fail: FailFn): void {
   const rows =
     root?.querySelectorAll('[role=option], [role=treeitem], [role=row]') ?? [];
   if (!rows.length && !root?.querySelector('[part~=empty]'))
