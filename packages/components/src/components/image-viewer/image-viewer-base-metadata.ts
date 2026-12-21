@@ -42,7 +42,7 @@ export abstract class ImageViewerBaseMetadata extends ImageViewerBaseActions {
   }
 
 
-  /** A presentation-ready page of the shown images and their captions, built locally. */
+  /** A presentation-ready page of the shown images and their captions, built locally. @exception sync-public-contract */
   exportSlides(layout: WarSlideLayout = 'one-per-page'): string {
     const html = slidesHtml(
       this.shown.map((item) => ({
@@ -73,7 +73,7 @@ export abstract class ImageViewerBaseMetadata extends ImageViewerBaseActions {
   }
 
 
-  /** Colour of the pixel at image coordinates, or null when the browser blocks reading it. */
+  /** Colour of the pixel at image coordinates, or null when the browser blocks reading it. @exception sync-public-contract */
   readPixel(
     x: number,
     y: number,

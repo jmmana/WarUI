@@ -7,7 +7,7 @@ type ActionsFeature = typeof import('./features/actions.js');
 
 /** Adding files and notes, download, print, share and fullscreen of the image viewer. */
 export abstract class ImageViewerBaseActions extends ImageViewerBaseTransform {
-  /** Adds local files; they stay in the browser. */
+  /** Adds local files; they stay in the browser. @exception sync-public-contract */
   addFiles(files: Iterable<File>): void {
     const host = getImageViewerHost(this);
     const added = [...files]
@@ -17,6 +17,7 @@ export abstract class ImageViewerBaseActions extends ImageViewerBaseTransform {
   }
 
 
+  /** Stays in the core because the public API reads addNote synchronously. @exception sync-public-contract */
   addNote(note: WarImageViewerNote): void {
     const host = getImageViewerHost(this);
     const src = this.current?.src;
@@ -26,6 +27,7 @@ export abstract class ImageViewerBaseActions extends ImageViewerBaseTransform {
   }
 
 
+  /** Stays in the core because the public API reads action synchronously. @exception sync-public-contract */
   private action(name: 'download' | 'print' | 'share'): boolean {
     const host = getImageViewerHost(this);
     const item = this.current;
@@ -36,6 +38,7 @@ export abstract class ImageViewerBaseActions extends ImageViewerBaseTransform {
   }
 
 
+  /** Stays in the core because the public API reads download synchronously. @exception sync-public-contract */
   download(src = this.current?.src): void {
     if (!src || !this.action('download')) return;
     const link = this.ownerDocument.createElement('a');
@@ -45,7 +48,7 @@ export abstract class ImageViewerBaseActions extends ImageViewerBaseTransform {
   }
 
 
-  /** Prints the given images, one per page. */
+  /** Prints the given images, one per page. @exception sync-public-contract */
   print(items = this.current ? [this.current] : []): void {
     if (!this.action('print')) return;
     const win = this.ownerDocument.defaultView?.open('', '_blank');
