@@ -1,403 +1,24 @@
-import {
-  html,
-  nothing,
-  type PropertyDeclarations,
-  type PropertyValues,
-  type TemplateResult,
-} from 'lit';
+import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import {
-  transferCanon,
-  transferNormalize,
-  transferPath,
-  transferPlanMove,
-  transferText,
-  transferRange,
-  type TransferEntry,
-  type TransferFieldNames,
-  type TransferIssue,
-  type TransferKey,
-  type TransferKeyEquality,
-  type TransferSkipped,
-} from './transfer-model.js';
-import {
-  transferFormat,
-  transferListMessages,
-  type TransferMessages,
-} from './transfer-messages.js';
-import {
-  transferListStyles,
-  transferStructuralStyles,
-} from './transfer-styles.js';
-import {
-  transferParts,
-  transferTokenInventory,
-  transferTokenName,
-  type TransferClassName,
-  type TransferPartState,
-  type WarTransferTokenKey,
-  type WarTransferTokenOverrides,
-} from './transfer-theme.js';
-import {
-  transferBuiltinLoaders,
-  transferIsRtlLocale,
-  transferLocaleChain,
-  transferLocaleLoaded,
-  transferLocalePack,
-  transferPseudo,
-  transferRegisterLocale,
-  transferStripBidi,
-  type TransferMessageBundle,
-} from './transfer-i18n.js';
-import {
-  TransferHistory,
-  transferDefaultStorage,
-  transferEnvelopeParse,
-  transferSerialize,
-  transferSignature,
-  type TransferSnapshot,
-  type TransferStorage,
-} from './transfer-state.js';
-import {
-  TransferCache,
-  transferDynamicWindow,
-  transferWindow,
-} from './transfer-load.js';
+import { transferCanon, transferNormalize, transferPath, transferPlanMove, transferText, transferRange, type TransferEntry, type TransferFieldNames, type TransferIssue, type TransferKey, type TransferKeyEquality, type TransferSkipped } from './transfer-model.js';
+import { transferFormat, transferListMessages, type TransferMessages } from './transfer-messages.js';
+import { transferListStyles, transferStructuralStyles } from './transfer-styles.js';
+import { transferParts, transferTokenInventory, transferTokenName, type TransferClassName, type TransferPartState, type WarTransferTokenKey, type WarTransferTokenOverrides } from './transfer-theme.js';
+import { transferBuiltinLoaders, transferIsRtlLocale, transferLocaleChain, transferLocaleLoaded, transferLocalePack, transferPseudo, transferRegisterLocale, transferStripBidi, type TransferMessageBundle } from './transfer-i18n.js';
+import { TransferHistory, transferDefaultStorage, transferEnvelopeParse, transferSerialize, transferSignature, type TransferSnapshot, type TransferStorage } from './transfer-state.js';
+import { TransferCache, transferDynamicWindow, transferWindow } from './transfer-load.js';
 import { cssomStyle } from '../../base/cssom-style.js';
-import {
-  transferAutoScrollSpeed,
-  transferReorder,
-  transferShift,
-} from './transfer-dnd.js';
-import {
-  transferMatchEntry,
-  transferMatchRanges,
-  transferSortEntries,
-  type TransferRange,
-  type TransferSearchOptions,
-  type TransferSortKey,
-} from './transfer-search.js';
+import { transferAutoScrollSpeed, transferReorder, transferShift } from './transfer-dnd.js';
+import { transferMatchEntry, transferMatchRanges, transferSortEntries, type TransferRange, type TransferSearchOptions, type TransferSortKey } from './transfer-search.js';
 import { defineFeatures } from '../../base/features.js';
-
-export type WarTransferListTemplateResult = TemplateResult;
-export type WarTransferListAnnouncements = Record<
-  string,
-  string | ((vars: Record<string, string | number>) => string)
->;
-
-export type TransferSide = string;
-export type TransferTrigger =
-  'button' | 'doubleClick' | 'keyboard' | 'api' | 'remove' | 'reset' | 'prune';
-export type TransferDirection = 'toTarget' | 'toSource';
-export interface TransferBucket {
-  id: string;
-  title?: string;
-  allowDuplicates?: boolean;
-}
-export interface TransferChangeDetail {
-  value: unknown;
-  previousValue: unknown;
-  direction: TransferDirection | undefined;
-  from: string;
-  to: string;
-  movedKeys: TransferKey[];
-  movedItems: unknown[];
-  skippedKeys: TransferSkipped[];
-  targetKeys: TransferKey[];
-  trigger: TransferTrigger;
-}
-export interface TransferBeforeDetail {
-  direction: TransferDirection | undefined;
-  from: string;
-  to: string;
-  keys: TransferKey[];
-  source: TransferTrigger;
-  action: string;
-}
-export type TransferResult = TransferChangeDetail & {
-  cancelled: boolean;
-  reason?: string;
-  skipped?: TransferSkipped[];
-};
-export const TRANSFER_API_VERSION = '1.0.0';
-export const TRANSFER_TEST_ID_PARTS = [
-  'root',
-  'pane-source',
-  'pane-target',
-  'list-source',
-  'list-target',
-  'search-source',
-  'search-target',
-  'select-all-source',
-  'select-all-target',
-  'button-moveToTarget',
-  'button-moveToSource',
-  'button-moveAllToTarget',
-  'button-moveAllToSource',
-  'live',
-] as const;
-export type TransferTestIdPart = (typeof TRANSFER_TEST_ID_PARTS)[number];
-export const TRANSFER_WARNING_CODES: Readonly<Record<string, string>> = {
-  'WTL-W001': 'A transfer was attempted against the configured direction.',
-  'WTL-W002': 'A classNames key does not match a documented part.',
-  'WTL-W003': 'The API was used after the element was destroyed.',
-  'WTL-W004': 'A middleware stage did not call next().',
-  'WTL-W005': 'Duplicate or missing item keys were found.',
-};
-export const transferWarningUrl = (code: string): string =>
-  `https://ui.warlockcode.com/components/transfer-list/warnings#${code.toLowerCase()}`;
-export interface TransferMiddlewareContext {
-  items: TransferKey[];
-  from: string;
-  to: string;
-  meta: Record<string, unknown>;
-  aborted?: string;
-  next(): void;
-  abort(reason?: string): void;
-}
-export type TransferMiddleware = (ctx: TransferMiddlewareContext) => unknown;
-export interface TransferPluginContext {
-  api: TransferApi;
-  on(event: string, handler: (...args: unknown[]) => void): () => void;
-  registerSlot(name: string, render: () => WarTransferListTemplateResult | string): void;
-}
-export interface TransferListPlugin {
-  name: string;
-  version?: string;
-  setup(ctx: TransferPluginContext): void | (() => void);
-  teardown?: () => void;
-}
-export interface TransferApi {
-  version: string;
-  isReady(): boolean;
-  moveTo(
-    ids: readonly TransferKey[],
-    target: string,
-    options?: { index?: number; silent?: boolean; source?: string },
-  ): Promise<TransferResult>;
-  moveAll(
-    direction: TransferDirection,
-    options?: { scope?: 'all' | 'visible'; includeDisabled?: boolean },
-  ): Promise<TransferResult>;
-  select(
-    ids: readonly TransferKey[],
-    options?: { list?: string; mode?: 'replace' | 'add' | 'toggle' },
-  ): TransferKey[];
-  clear(scope?: 'left' | 'right' | 'all'): void;
-  getSelection(): { left: TransferKey[]; right: TransferKey[] };
-  scrollToItem(
-    id: TransferKey,
-    options?: {
-      align?: 'start' | 'center' | 'end' | 'nearest';
-      behavior?: 'auto' | 'smooth';
-    },
-  ): Promise<boolean>;
-  focusItem(
-    id: TransferKey,
-    options?: { preventScroll?: boolean; select?: boolean },
-  ): Promise<boolean>;
-  focusList(list: string): boolean;
-  getFocusedItem(): { id: TransferKey; list: string } | undefined;
-  refresh(options?: {
-    preserveSelection?: boolean;
-    preserveScroll?: boolean;
-    reload?: boolean;
-  }): Promise<void>;
-  getState(): Record<string, unknown>;
-  setState(
-    partial: Record<string, unknown>,
-    options?: { silent?: boolean; merge?: boolean },
-  ): void;
-  moveWithin(ids: readonly TransferKey[], index: number): boolean;
-  on(event: string, handler: (...args: unknown[]) => void): () => void;
-  off(event: string, handler: (...args: unknown[]) => void): void;
-  once(event: string, handler: (...args: unknown[]) => void): () => void;
-  transaction<T>(fn: (api: TransferApi) => T | Promise<T>): Promise<T>;
-  use(plugin: TransferListPlugin): void;
-  unuse(name: string): boolean;
-  addMiddleware(
-    stage: 'validate' | 'transform' | 'commit',
-    fn: TransferMiddleware,
-  ): () => void;
-}
-/** The nine documented core methods of the handle. */
-export const transferApiMethods = [
-  'moveTo',
-  'moveAll',
-  'select',
-  'clear',
-  'scrollToItem',
-  'focusItem',
-  'refresh',
-  'getState',
-  'setState',
-] as const;
-export interface TransferCustomButton {
-  id: string;
-  label: string;
-  icon?: string;
-  onClick?: (api: WarTransferList) => void;
-  isDisabled?: (api: WarTransferList) => boolean;
-}
-export type TransferSelection = Record<string, TransferKey[]>;
-export interface TransferViewState {
-  query: string;
-  options: Partial<TransferSearchOptions>;
-  chips: Record<string, unknown[]>;
-  sort?: { field?: string; direction: 'asc' | 'desc' };
-}
-export interface TransferValidity {
-  valueMissing: boolean;
-  rangeUnderflow: boolean;
-  rangeOverflow: boolean;
-  customError: boolean;
-  validatorError: boolean;
-  valid: boolean;
-}
-export interface TransferValidatorContext {
-  value: unknown;
-  keys: TransferSnapshot;
-  count: number;
-  name: string;
-}
-export type TransferValidatorResult =
-  string | null | undefined | false | { message: string; type?: string };
-export type TransferValidator = (
-  ctx: TransferValidatorContext,
-) => TransferValidatorResult;
-export type TransferAsyncValidator = (
-  ctx: TransferValidatorContext,
-) => TransferValidatorResult | Promise<TransferValidatorResult>;
-export interface TransferFilterState {
-  version: 1;
-  [side: string]: TransferViewState | 1;
-}
-export interface TransferDropContext {
-  items: TransferKey[];
-  from: string;
-  to: string;
-  index: number;
-}
-export type TransferDropVerdict =
-  boolean | { allowed: boolean; reason?: string };
-interface DragState {
-  side: string;
-  keys: TransferKey[];
-  label: string;
-  x: number;
-  y: number;
-  pointerType: string;
-  active: boolean;
-  timer?: ReturnType<typeof setTimeout>;
-  type: unknown;
-}
-interface DragOver {
-  host: WarTransferList;
-  side: string;
-  index: number;
-  row: number;
-  before: boolean;
-  allowed: boolean;
-  reason?: string;
-}
-interface SharedDrag {
-  group: string;
-  keys: TransferKey[];
-  items: unknown[];
-  origin: WarTransferList;
-  type: unknown;
-}
+import { type WarTransferListTemplateResult, type WarTransferListAnnouncements, type TransferTrigger, type TransferDirection, type TransferBucket, type TransferChangeDetail, type TransferBeforeDetail, type TransferResult, type TransferCustomButton, type TransferSelection, type TransferViewState, type TransferValidity, type TransferValidatorContext, type TransferValidator, type TransferAsyncValidator, type TransferFilterState, type TransferDropContext, type TransferDropVerdict } from './transfer-types.js';
+import { TRANSFER_API_VERSION, type TransferTestIdPart, transferWarningUrl, type TransferMiddlewareContext, type TransferMiddleware, type TransferPluginContext, type TransferListPlugin, type TransferApi } from './transfer-api-types.js';
+import { type DragState, type DragOver, type SharedDrag, type TransferColumn, type TransferWorkerLike, type TransferLoadRequest, type TransferDataSource, type TransferChip, type TransferSortField, type TransferProvider, type TransferFilterContext, type Buckets, type Move } from './transfer-data-types.js';
+import { MODEL_PROPS, isObject, TRANSFER_ALIAS, TRANSFER_STATE_EVENTS, TRANSFER_PERSIST } from './transfer-constants.js';
 let sharedDrag: SharedDrag | undefined;
-export interface TransferColumn {
-  field: string;
-  title?: string;
-  width?: string;
-  align?: 'start' | 'center' | 'end';
-  format?: (value: unknown, item: unknown) => string;
-  cellTemplate?: (ctx: {
-    value: unknown;
-    item: unknown;
-  }) => WarTransferListTemplateResult | string;
-  headerTemplate?: (column: TransferColumn) => WarTransferListTemplateResult | string;
-}
-export interface TransferWorkerLike {
-  postMessage(message: { id: number; query: string; labels: string[] }): void;
-  terminate?(): void;
-  onmessage:
-    ((event: { data: { id: number; matches: number[] } }) => void) | null;
-  onerror: ((event: unknown) => void) | null;
-}
-export interface TransferLoadRequest {
-  signal: AbortSignal;
-  offset: number;
-  limit: number;
-  page: number;
-  filter: string;
-  requestId: number;
-}
-export type TransferDataSource = (
-  req: TransferLoadRequest,
-) => Promise<
-  | readonly unknown[]
-  | { items: readonly unknown[]; total?: number; hasMore?: boolean }
->;
-export interface TransferChip {
-  field: string;
-  label?: string;
-  values: ReadonlyArray<unknown>;
-  multiple?: boolean;
-}
-export interface TransferSortField {
-  field: string;
-  label?: string;
-  type?: 'string' | 'number' | 'date' | 'natural';
-}
-export interface TransferProviderQuery {
-  query: string;
-  chips: Record<string, unknown[]>;
-  sort: TransferViewState['sort'];
-  offset: number;
-  limit: number;
-  signal: AbortSignal;
-}
-export type TransferProvider = (
-  list: string,
-  query: TransferProviderQuery,
-) => Promise<{ items: readonly unknown[]; total?: number }>;
-export interface TransferFilterContext {
-  list: string;
-  normalizedQuery: string;
-  terms: string[];
-  locale: string | undefined;
-  fields: unknown;
-}
-type Buckets = Record<string, TransferKey[]>;
-type Move = TransferDirection | { from: string; to: string };
-
-const MODEL_PROPS = [
-  'textField',
-  'valueField',
-  'itemDisabledField',
-  'treeMode',
-  'childrenField',
-  'parentField',
-  'items',
-  'fieldNames',
-  'getItemKey',
-  'getItemLabel',
-  'keyEquality',
-  'isItemDisabled',
-  'isItemLocked',
-  'disabledField',
-  'lockedField',
-  'disabledReasonField',
-  'lockedReasonField',
-];
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  v !== null && typeof v === 'object';
 
 /**
  * A dual-list transfer control: move items between a source and one or more
@@ -7997,28 +7618,56 @@ export class WarTransferList extends WarElement {
   }
 }
 
-const TRANSFER_ALIAS: Record<string, string> = {
-  change: 'modelValue',
-  searchchange: 'search',
-  selectionchange: 'selection',
-};
-const TRANSFER_STATE_EVENTS = new Set([
-  'change',
-  'selectionchange',
-  'filterstatechange',
-  'reorder',
-]);
-const TRANSFER_PERSIST = new Set([
-  'change',
-  'selectionchange',
-  'searchchange',
-  'sortchange',
-  'filterstatechange',
-]);
-
 export type TransferBeforeHook = (
   detail: TransferBeforeDetail,
 ) => boolean | TransferKey[] | void | Promise<boolean | TransferKey[] | void>;
+
+export {
+  type WarTransferListTemplateResult,
+  type WarTransferListAnnouncements,
+  type TransferSide,
+  type TransferTrigger,
+  type TransferDirection,
+  type TransferBucket,
+  type TransferChangeDetail,
+  type TransferBeforeDetail,
+  type TransferResult,
+  type TransferCustomButton,
+  type TransferSelection,
+  type TransferViewState,
+  type TransferValidity,
+  type TransferValidatorContext,
+  type TransferValidatorResult,
+  type TransferValidator,
+  type TransferAsyncValidator,
+  type TransferFilterState,
+  type TransferDropContext,
+  type TransferDropVerdict,
+} from './transfer-types.js';
+export {
+  TRANSFER_API_VERSION,
+  TRANSFER_TEST_ID_PARTS,
+  type TransferTestIdPart,
+  TRANSFER_WARNING_CODES,
+  transferWarningUrl,
+  type TransferMiddlewareContext,
+  type TransferMiddleware,
+  type TransferPluginContext,
+  type TransferListPlugin,
+  type TransferApi,
+  transferApiMethods,
+} from './transfer-api-types.js';
+export {
+  type TransferColumn,
+  type TransferWorkerLike,
+  type TransferLoadRequest,
+  type TransferDataSource,
+  type TransferChip,
+  type TransferSortField,
+  type TransferProviderQuery,
+  type TransferProvider,
+  type TransferFilterContext,
+} from './transfer-data-types.js';
 
 defineWarElement('transfer-list', WarTransferList);
 
