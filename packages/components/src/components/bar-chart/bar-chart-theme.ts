@@ -72,6 +72,32 @@ export interface WarBarChartModelBar {
   fill: string;
 }
 
+/** Creates the bar rectangles of the model from a computed layout. */
+function createModelBars(
+  layout: ReturnType<typeof barLayout>,
+  options: {
+    data: readonly unknown[];
+    categoryKey: string;
+    series: { key: string; label?: string; color?: string }[];
+  },
+): WarBarChartModelBar[] {
+  const { data, series } = options;
+  const name = (i: number) =>
+    `${(readPath(data[i], options.categoryKey) ?? '') as string}`;
+  return layout.shapes.map((shape) => ({
+    category: name(shape.category),
+    series: series[shape.series]!.label ?? series[shape.series]!.key,
+    value: shape.value,
+    x: shape.x,
+    y: shape.y,
+    width: shape.width,
+    height: shape.height,
+    fill:
+      series[shape.series]!.color ??
+      `var(--war-bar-chart-color-${(shape.series % 6) + 1}, var(--war-color-primary))`,
+  }));
+}
+
 /** Geometry of a bar chart without a renderer, for drawing your own. */
 export function createBarChartModel(options: {
   data: readonly unknown[];
@@ -94,20 +120,7 @@ export function createBarChartModel(options: {
     tickCount: 5,
     labelLength: (ticks) => Math.max(0, ...ticks.map((t) => String(t).length)),
   });
-  const name = (i: number) =>
-    `${(readPath(data[i], options.categoryKey) ?? '') as string}`;
-  const bars: WarBarChartModelBar[] = layout.shapes.map((shape) => ({
-    category: name(shape.category),
-    series: series[shape.series]!.label ?? series[shape.series]!.key,
-    value: shape.value,
-    x: shape.x,
-    y: shape.y,
-    width: shape.width,
-    height: shape.height,
-    fill:
-      series[shape.series]!.color ??
-      `var(--war-bar-chart-color-${(shape.series % 6) + 1}, var(--war-color-primary))`,
-  }));
+  const bars = createModelBars(layout, options);
   return {
     bars,
     ticks: layout.ticks.map((value) => ({
