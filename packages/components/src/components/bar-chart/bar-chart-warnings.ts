@@ -1,4 +1,11 @@
 /** Warnings, deprecations, stability and security report of `war-bar-chart`. */
+import { DOCS, createWarning as make } from './bar-chart-warning-factory.js';
+import { conflicts } from './bar-chart-conflicts.js';
+import type { ConflictInput } from './bar-chart-conflicts.js';
+import { buildInfo, securityReport, version } from './bar-chart-security.js';
+import type { SecurityReport } from './bar-chart-security.js';
+export { DOCS, conflicts, buildInfo, securityReport, version };
+export type { ConflictInput, SecurityReport };
 export interface WarWarning {
   code: string;
   message: string;
@@ -25,7 +32,6 @@ export interface WarBarChartDeprecation {
   notes?: string;
 }
 
-export const DOCS = 'https://ui.warlockcode.com/components/bar-chart/warnings#';
 
 /** Every deprecation that is still active. Aliases keep working until `removal`. */
 export const deprecations: readonly WarBarChartDeprecation[] = [
@@ -48,125 +54,6 @@ export const stability: Readonly<
   transforms: 'experimental',
   remote: 'experimental',
 };
-
-export interface ConflictInput {
-  layout?: string;
-  stacked?: boolean;
-  valueAxis?: {
-    type?: string;
-    max?: number;
-    min?: number;
-    breaks?: { from: number; to: number }[];
-  };
-  barPadding?: number;
-  breaks?: { from: number; to: number }[];
-  label?: string;
-  ariaLabelledby?: string;
-  /** Axis binding and stack group of each series. */
-  seriesAxes?: { label: string; stack?: string; axis?: string }[];
-  axisIds?: string[];
-  /** Conflicts found while laying out the axes. */
-  layoutIssues?: { code: string; axes: string[] }[];
-}
-
-const make = (
-  code: string,
-  message: string,
-  details: Record<string, unknown>,
-  severity: 'warn' | 'error' = 'warn',
-): WarWarning => ({
-  code,
-  message,
-  component: 'war-bar-chart',
-  details,
-  docsUrl: DOCS + code,
-  severity,
-});
-
-/** Contradictory or ineffective option combinations, each naming both options. */
-export function conflicts(o: ConflictInput): WarWarning[] {
-  const out: WarWarning[] = [];
-  const stacked = o.stacked || o.layout === 'stacked' || o.layout === 'percent';
-  if (o.layout === 'percent' && o.valueAxis?.max !== undefined)
-    out.push(
-      make(
-        'BARC-W001',
-        'layout="percent" and valueAxis.max conflict: the percent scale wins, valueAxis.max is ignored.',
-        { wins: 'layout', ignored: 'valueAxis.max' },
-      ),
-    );
-  if (o.valueAxis?.type === 'log' && stacked)
-    out.push(
-      make(
-        'BARC-W002',
-        'valueAxis.type="log" with a stacked layout: segments cannot be compared on a log scale. The log scale is applied and stacks are summed first.',
-        { wins: 'valueAxis.type' },
-      ),
-    );
-  if (o.barPadding !== undefined && (o.barPadding < 0 || o.barPadding > 1))
-    out.push(
-      make(
-        'BARC-W003',
-        `barPadding ${o.barPadding} is outside 0 to 1 and was clamped.`,
-        {
-          value: o.barPadding,
-          clamped: Math.min(1, Math.max(0, o.barPadding)),
-        },
-      ),
-    );
-  const sorted = [...(o.valueAxis?.breaks ?? [])].sort(
-    (a, b) => a.from - b.from,
-  );
-  if (sorted.some((b, i) => i > 0 && b.from <= sorted[i - 1]!.to))
-    out.push(
-      make('BARC-W005', 'valueAxis.breaks overlap and were merged.', {
-        breaks: sorted,
-      }),
-    );
-  for (const a of o.seriesAxes ?? [])
-    if (a.axis !== undefined && !(o.axisIds ?? []).includes(a.axis))
-      out.push(
-        make(
-          'BARC-W006',
-          `Series ${a.label} uses unknown valueAxisId "${a.axis}"; it falls back to the primary axis.`,
-          { series: a.label, axis: a.axis },
-        ),
-      );
-  const stackAxes = new Map<string, Set<string>>();
-  for (const a of o.seriesAxes ?? [])
-    if (a.stack !== undefined)
-      stackAxes.set(
-        a.stack,
-        (stackAxes.get(a.stack) ?? new Set()).add(a.axis ?? 'primary'),
-      );
-  for (const [stack, axes] of stackAxes)
-    if (axes.size > 1)
-      out.push(
-        make(
-          'BARC-W008',
-          `Stack group "${stack}" spans several value axes and was split per axis.`,
-          { stack, axes: [...axes] },
-        ),
-      );
-  for (const issue of o.layoutIssues ?? [])
-    out.push(
-      make(
-        'BARC-W007',
-        `Fixed min or max on ${issue.axes.join(', ')} conflicts with syncZero; the fixed values win.`,
-        { axes: issue.axes },
-      ),
-    );
-  if (!o.label && !o.ariaLabelledby)
-    out.push(
-      make(
-        'BARC-W004',
-        'The chart has no accessible name: set label or ariaLabelledby.',
-        {},
-        'error',
-      ),
-    );
-  return out;
-}
 
 export const clamp01 = (value: number | undefined): number | undefined =>
   value === undefined ? undefined : Math.min(1, Math.max(0, value));
@@ -299,52 +186,4 @@ export function migrateOptions(options: Record<string, unknown>): {
     changes.push(`${d.name} -> ${d.replacement}`);
   }
   return { options: out, changes };
-}
-
-/** Stamped by the release workflow; the workspace itself is unversioned. */
-export const version = '0.0.0';
-
-export const buildInfo = Object.freeze({
-  name: '@warlockcode/warui',
-  license: 'Apache-2.0',
-  /** Runtime dependencies of the chart: none. */
-  dependencies: Object.freeze([] as string[]),
-  devDependencies: Object.freeze(['lit'] as string[]),
-  sbomUrl: 'https://ui.warlockcode.com/sbom/bar-chart.cdx.json',
-});
-
-export interface SecurityReport {
-  schema: 1;
-  library: { name: string; license: string; version: string };
-  sanitizer: 'none' | 'custom';
-  unsafeOptions: { option: string; severity: 'high' }[];
-  /** The chart itself never opens a connection. */
-  networkAccess: 'none';
-  /** True when a `remote` source is configured; its fetch is the host's. */
-  remoteSource: boolean;
-  storage: boolean;
-  privacyMode: boolean;
-  limits: Record<string, number> | null;
-}
-
-export function securityReport(
-  options: Record<string, unknown>,
-  version: string,
-): SecurityReport {
-  const unsafeOptions = Object.entries(options)
-    .filter(
-      ([key, value]) => /^(dangerously|unsafe)/i.test(key) && Boolean(value),
-    )
-    .map(([option]) => ({ option, severity: 'high' as const }));
-  return {
-    schema: 1,
-    library: { name: buildInfo.name, license: buildInfo.license, version },
-    sanitizer: typeof options.sanitizer === 'function' ? 'custom' : 'none',
-    unsafeOptions,
-    networkAccess: 'none',
-    remoteSource: Boolean(options.remote),
-    storage: Boolean(options.stateOptions),
-    privacyMode: Boolean(options.privacyMode),
-    limits: (options.limits as Record<string, number> | undefined) ?? null,
-  };
 }
