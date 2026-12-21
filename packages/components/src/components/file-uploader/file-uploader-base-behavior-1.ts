@@ -1,9 +1,9 @@
+import { createPageHandlers } from './file-uploader-page-events.js';
 import { shared } from './file-uploader-shared.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { t, setMessages, exportTokens, displayName, report, getDiagnostics, whenIdle, updated, firstUpdated } from './file-uploader-lifecycle.js';
 import { getFileUploaderHost } from './file-uploader-host.js';
 import { type WarFileUploaderItem, type WarFileUploaderDiagnostics } from './file-uploader-types.js';
-import { renameFile } from './logic.js';
 import { urlFor, pruneUrls, release, open, closeDialog, preview, step, edit, applyImageOps, openCapture, captureAction } from './file-uploader-media.js';
 import { addInBatches, readable, metadataOf, download } from './file-uploader-items.js';
 import { type WarFileUploaderMetadata, type WarFileUploaderImageOps } from './processing.js';
@@ -57,39 +57,7 @@ export class FileUploaderBaseBehavior1 extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     const doc = this.ownerDocument;
-    const paste = (event: ClipboardEvent): void => {
-      if (!getFileUploaderHost(this).pasteFiles) return;
-      const files = Array.from(event.clipboardData?.files ?? []).map((f, i) =>
-        f.name && f.name !== 'image.png'
-          ? f
-          : renameFile(
-              f,
-              `pasted-${String(getFileUploaderHost(this).now())}-${String(i + 1)}.${f.type.split('/')[1] ?? 'bin'}`,
-            ),
-      );
-      if (files.length === 0) return;
-      event.preventDefault();
-      getFileUploaderHost(this).addFiles(files);
-    };
-    const over = (event: DragEvent): void => {
-      if (!getFileUploaderHost(this).pageDrop || getFileUploaderHost(this).disabled) return;
-      if (!event.dataTransfer?.types.includes('Files')) return;
-      event.preventDefault();
-      getFileUploaderHost(this).pageDragging = true;
-    };
-    const end = (): void => {
-      getFileUploaderHost(this).pageDragging = false;
-    };
-    const drop = (event: DragEvent): void => {
-      if (!getFileUploaderHost(this).pageDrop) return;
-      if (!event.dataTransfer?.types.includes('Files')) return;
-      event.preventDefault();
-      getFileUploaderHost(this).pageDragging = false;
-      getFileUploaderHost(this).addFiles(Array.from(event.dataTransfer.files));
-    };
-    const leave = (event: DragEvent): void => {
-      if (event.relatedTarget === null) end();
-    };
+    const { paste, over, drop, leave } = createPageHandlers(getFileUploaderHost(this));
     this.addEventListener('paste', paste);
     doc.addEventListener('dragover', over);
     doc.addEventListener('dragleave', leave);

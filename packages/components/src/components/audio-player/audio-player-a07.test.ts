@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import './war-audio-player.js';
 import {
-  audioPlayerMake,
+  createAudioPlayerBench,
   audioPlayerSettle,
   audioPlayerQuery,
   audioPlayerPress,
@@ -14,7 +14,7 @@ afterEach(() => {
 
 describe('A07 features', () => {
   it('AUDI-A07-F01 Region landmark with an accessible name', async () => {
-    const bench = await audioPlayerMake({ label: 'Podcast player' });
+    const bench = await createAudioPlayerBench({ label: 'Podcast player' });
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -31,7 +31,7 @@ describe('A07 features', () => {
   });
 
   it('AUDI-A07-F02 Slider timeline with spoken value text', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s, F } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -47,7 +47,7 @@ describe('A07 features', () => {
   });
 
   it('AUDI-A07-F03 Complete keyboard shortcut map', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s, F } = bench;
     const press = (sel: string, key: string, init: KeyboardEventInit = {}) =>
       audioPlayerPress(s, sel, key, init);
@@ -77,7 +77,7 @@ describe('A07 features', () => {
   });
 
   it('AUDI-A07-F04 Polite status announcements', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s, log } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -93,7 +93,7 @@ describe('A07 features', () => {
   });
 
   it('AUDI-A07-F05 Dynamic labels and pressed states', async () => {
-    const bench = await audioPlayerMake({});
+    const bench = await createAudioPlayerBench({});
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -116,7 +116,7 @@ describe('A07 features', () => {
   });
 
   it('AUDI-A07-F06 High-contrast focus outlines', async () => {
-    await audioPlayerMake({});
+    await createAudioPlayerBench({});
 
     const css = (customElements.get('war-audio-player') as unknown as { styles: { cssText?: string }[] }).styles
       .flat(3)
@@ -128,7 +128,7 @@ describe('A07 features', () => {
   });
 
   it('AUDI-A07-F07 Windows High Contrast support', async () => {
-    await audioPlayerMake({});
+    await createAudioPlayerBench({});
 
     const css = (customElements.get('war-audio-player') as unknown as { styles: { cssText?: string }[] }).styles
       .flat(3)
@@ -139,7 +139,7 @@ describe('A07 features', () => {
   });
 
   it('AUDI-A07-F08 Reduced-motion compliance', async () => {
-    const bench = await audioPlayerMake({ marqueeTitle: true, spinArtwork: true, artwork: 'c.jpg', trackTitle: 'T', motion: 'reduce' });
+    const bench = await createAudioPlayerBench({ marqueeTitle: true, spinArtwork: true, artwork: 'c.jpg', trackTitle: 'T', motion: 'reduce' });
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -156,7 +156,7 @@ describe('A07 features', () => {
   });
 
   it('AUDI-A07-F09 Touch target sizes', async () => {
-    await audioPlayerMake({});
+    await createAudioPlayerBench({});
 
     const css = (customElements.get('war-audio-player') as unknown as { styles: { cssText?: string }[] }).styles
       .flat(3)
@@ -168,7 +168,7 @@ describe('A07 features', () => {
   });
 
   it('AUDI-A07-F10 Text zoom and narrow reflow', async () => {
-    await audioPlayerMake({});
+    await createAudioPlayerBench({});
 
     const css = (customElements.get('war-audio-player') as unknown as { styles: { cssText?: string }[] }).styles
       .flat(3)
@@ -180,7 +180,7 @@ describe('A07 features', () => {
   });
 
   it('AUDI-A07-F11 Popover focus management', async () => {
-    const bench = await audioPlayerMake({ showChapterList: true, chapters: [{ title: 'One', startTime: 0 }] });
+    const bench = await createAudioPlayerBench({ showChapterList: true, chapters: [{ title: 'One', startTime: 0 }] });
     const { s } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);
@@ -202,7 +202,7 @@ describe('A07 features', () => {
   });
 
   it('AUDI-A07-F12 Audio description and transcript alternatives', async () => {
-    const bench = await audioPlayerMake({ audioDescriptionSrc: 'ad.mp3', showTranscript: true, showCaptions: true, cues: [{ start: 0, end: 5, text: 'Hello' }] });
+    const bench = await createAudioPlayerBench({ audioDescriptionSrc: 'ad.mp3', showTranscript: true, showCaptions: true, cues: [{ start: 0, end: 5, text: 'Hello' }] });
     const { s, F } = bench;
     const u = () => audioPlayerSettle(s);
     const q = (sel: string) => audioPlayerQuery(s, sel);

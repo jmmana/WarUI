@@ -80,6 +80,51 @@ export async function whenIdle(host: FileUploaderHost): Promise<void> {
   await host.updateComplete;
 }
 
+/** Writes the form value and validity from the current files. */
+function syncFormValue(host: FileUploaderHost): void {
+  const data = new FormData();
+  for (const id of host.value) data.append(host.name || 'files', id);
+  const finished = JSON.stringify(host.value);
+  if (finished !== host.reported) {
+    host.reported = finished;
+    host.emit('change', { value: host.value });
+  }
+  host.internals?.setFormValue(host.name ? data : null);
+  const busy =
+    host.blockSubmit &&
+    host.items.some(
+      (i) =>
+        i.status === 'uploading' ||
+        i.status === 'pending' ||
+        i.status === 'checking',
+    );
+  const flags: ValidityStateFlags = busy
+    ? { customError: true }
+    : host.required && host.value.length === 0
+      ? { valueMissing: true }
+      : {};
+  host.problem = busy
+    ? host.t('fileUploading')
+    : flags.valueMissing
+      ? host.t('fileBrowse')
+      : '';
+  host.internals?.setValidity(flags, host.problem);
+}
+
+/** Attaches the live capture stream to the preview video. */
+function syncCaptureStream(host: FileUploaderHost): void {
+  const live =
+    host.shadowRoot?.querySelector<HTMLVideoElement>('video[data-live]');
+  const stream =
+    host.dialog?.type === 'capture' ? host.dialog.stream : undefined;
+  if (live && stream && live.srcObject !== stream)
+    try {
+      live.srcObject = stream;
+    } catch (error) {
+      host.report('capture', error);
+    }
+}
+
 /** Executes updated for WarFileUploader. */
 export function updated(host: FileUploaderHost, changed: Map<string, unknown>): void {
   if (changed.has('existingFiles') && host.existingFiles.length > 0) {
@@ -95,35 +140,8 @@ export function updated(host: FileUploaderHost, changed: Map<string, unknown>): 
     changed.has('items') ||
     changed.has('required') ||
     changed.has('blockSubmit')
-  ) {
-    const data = new FormData();
-    for (const id of host.value) data.append(host.name || 'files', id);
-    const finished = JSON.stringify(host.value);
-    if (finished !== host.reported) {
-      host.reported = finished;
-      host.emit('change', { value: host.value });
-    }
-    host.internals?.setFormValue(host.name ? data : null);
-    const busy =
-      host.blockSubmit &&
-      host.items.some(
-        (i) =>
-          i.status === 'uploading' ||
-          i.status === 'pending' ||
-          i.status === 'checking',
-      );
-    const flags: ValidityStateFlags = busy
-      ? { customError: true }
-      : host.required && host.value.length === 0
-        ? { valueMissing: true }
-        : {};
-    host.problem = busy
-      ? host.t('fileUploading')
-      : flags.valueMissing
-        ? host.t('fileBrowse')
-        : '';
-    host.internals?.setValidity(flags, host.problem);
-  }
+  )
+    syncFormValue(host);
   if (changed.has('items') && host.quota > 0) {
     const q = quotaState(
       host.quota,
@@ -136,16 +154,7 @@ export function updated(host: FileUploaderHost, changed: Map<string, unknown>): 
     host.pump();
   }
   if (changed.has('items')) host.pruneUrls();
-  const live =
-    host.shadowRoot?.querySelector<HTMLVideoElement>('video[data-live]');
-  const stream =
-    host.dialog?.type === 'capture' ? host.dialog.stream : undefined;
-  if (live && stream && live.srcObject !== stream)
-    try {
-      live.srcObject = stream;
-    } catch (error) {
-      host.report('capture', error);
-    }
+  syncCaptureStream(host);
   if (host.persistQueue && changed.has('items'))
     localStorage.setItem(host.persistQueue, serialize(host.items));
   if (changed.has('sortBy') && host.sortBy) host.sort();

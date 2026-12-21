@@ -35,76 +35,90 @@ var i = (e) => e, a = e`
   }
 `;
 function o(e, a) {
-	let o = i(e), [s, c] = a.type.split("{text}");
-	return t`
-    ${e.checklist.length ? t`<fieldset class="checklist">
-            <legend>
-              ${r(o.language, o.getResult("api").selected.length, a.item, a.items)}
-            </legend>
-            ${e.checklist.map((e) => t`<label class="check"
-                  ><input
-                    type="checkbox"
-                    .checked=${!o.excluded.has(e)}
-                    @change=${(t) => {
+	let o = i(e);
+	return e.checklist.length ? t`<fieldset class="checklist">
+    <legend>
+      ${r(o.language, o.getResult("api").selected.length, a.item, a.items)}
+    </legend>
+    ${e.checklist.map((e) => t`<label class="check"
+          ><input
+            type="checkbox"
+            .checked=${!o.excluded.has(e)}
+            @change=${(t) => {
 		t.target.checked ? o.excluded.delete(e) : o.excluded.add(e), o.requestUpdate();
 	}}
-                  /><bdi>${e}</bdi></label
-                >`)}
-          </fieldset>` : n}
-    ${e.confirmText ? t`<label class="entry"
-            ><span
-              >${s}<bdi><strong>${e.confirmText}</strong></bdi
-              >${c}</span
-            ><input
-              class="field"
-              data-guard="text"
-              autocomplete="off"
-              spellcheck="false"
-              .value=${o.typed}
-              @paste=${(t) => {
+          /><bdi>${e}</bdi></label
+        >`)}
+  </fieldset>` : n;
+}
+function s(e, r) {
+	let a = i(e);
+	if (!e.confirmText) return n;
+	let [o, s] = r.type.split("{text}");
+	return t`<label class="entry"
+    ><span
+      >${o}<bdi><strong>${e.confirmText}</strong></bdi
+      >${s}</span
+    ><input
+      class="field"
+      data-guard="text"
+      autocomplete="off"
+      spellcheck="false"
+      .value=${a.typed}
+      @paste=${(t) => {
 		e.preventPaste && t.preventDefault();
 	}}
-              @drop=${(t) => {
+      @drop=${(t) => {
 		e.preventPaste && t.preventDefault();
 	}}
-              @input=${(e) => {
-		o.typed = e.target.value, o.requestUpdate();
+      @input=${(e) => {
+		a.typed = e.target.value, a.requestUpdate();
 	}}
-          /></label>` : n}
-    ${e.promptLabel ? t`<label class="entry"
-            ><span>${e.promptLabel}</span
-            ><input
-              class="field"
-              data-guard="prompt"
-              type=${e.promptType === "text" ? "text" : "password"}
-              inputmode=${e.promptType === "pin" ? "numeric" : "text"}
-              autocomplete=${e.promptType === "password" ? "current-password" : e.promptType === "pin" ? "one-time-code" : "off"}
-              .value=${e.value}
-              @input=${(t) => {
+  /></label>`;
+}
+function c(e) {
+	return e.promptLabel ? t`<label class="entry"
+    ><span>${e.promptLabel}</span
+    ><input
+      class="field"
+      data-guard="prompt"
+      type=${e.promptType === "text" ? "text" : "password"}
+      inputmode=${e.promptType === "pin" ? "numeric" : "text"}
+      autocomplete=${e.promptType === "password" ? "current-password" : e.promptType === "pin" ? "one-time-code" : "off"}
+      .value=${e.value}
+      @input=${(t) => {
 		let n = t.target;
 		e.promptType === "pin" && (n.value = n.value.replace(/\D/g, "")), e.value = n.value;
 	}}
-          /></label>` : n}
-    ${e.requireCheckbox ? t`<label class="check"
-            ><input
-              type="checkbox"
-              data-guard="ack"
-              .checked=${o.isTicked}
-              @change=${(e) => {
-		o.isTicked = e.target.checked, o.requestUpdate();
+  /></label>` : n;
+}
+function l(e) {
+	let r = i(e);
+	return t`${e.requireCheckbox ? t`<label class="check"
+          ><input
+            type="checkbox"
+            data-guard="ack"
+            .checked=${r.isTicked}
+            @change=${(e) => {
+		r.isTicked = e.target.checked, r.requestUpdate();
 	}}
-            />${e.requireCheckbox}</label
-          >` : n}
+          />${e.requireCheckbox}</label
+        >` : n}
     ${e.rememberLabel ? t`<label class="check"
             ><input
               type="checkbox"
               data-guard="remember"
-              .checked=${o.isRemember}
+              .checked=${r.isRemember}
               @change=${(e) => {
-		o.isRemember = e.target.checked;
+		r.isRemember = e.target.checked;
 	}}
             />${e.rememberLabel}</label
-          >` : n}
+          >` : n}`;
+}
+function u(e, n) {
+	return t`
+    ${o(e, n)} ${s(e, n)}
+    ${c(e)} ${l(e)}
   `;
 }
-export { o as render, a as styles };
+export { u as render, a as styles };

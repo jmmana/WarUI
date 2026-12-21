@@ -1,4 +1,4 @@
-import { flatten, pathTo } from './sidebar-model.js';
+import { flatten, pathTo, type WarSidebarItem } from './sidebar-model.js';
 import type { SidebarHost } from './sidebar-host.js';
 
 /** Handles onEscape callback for WarSidebar. */
@@ -9,13 +9,10 @@ export function onEscape(host: SidebarHost, event: KeyboardEvent): void {
 }
 
 /** Handles onShortcut callback for WarSidebar. */
-export function onShortcut(host: SidebarHost, event: KeyboardEvent): void {
+export function handleShortcut(host: SidebarHost, event: KeyboardEvent): void {
   if (!host.shortcut || event.defaultPrevented) return;
   const target = event.composedPath()[0] as HTMLElement | undefined;
-  if (
-    target?.isContentEditable ||
-    target?.matches?.('input, textarea, select')
-  )
+  if (target?.isContentEditable || target?.matches?.('input, textarea, select'))
     return;
   const parts = host.shortcut.toLowerCase().split('+');
   const wants = (name: string) => parts.includes(name);
@@ -66,20 +63,70 @@ export function drop(host: SidebarHost, target: string): void {
   host.edit({ order }, id, 'reorder');
 }
 
-/** Executes handleKey for WarSidebar. */
-export function handleKey(host: SidebarHost, event: KeyboardEvent): void {
-  if (event.key === 'Escape') {
-    if (host.ui.menuFor || host.ui.showNotifications) {
-      event.preventDefault();
-      const id = host.ui.menuFor;
-      host.put('menuFor', '');
-      host.put('showNotifications', false);
-      host.focus({ id });
-      return;
-    }
-    host.put('tipsOff', true);
+/** Closes the open menu or notifications on Escape, otherwise hides the key tips. */
+function handleEscape(host: SidebarHost, event: KeyboardEvent): void {
+  if (host.ui.menuFor || host.ui.showNotifications) {
+    event.preventDefault();
+    const id = host.ui.menuFor;
+    host.put('menuFor', '');
+    host.put('showNotifications', false);
+    host.focus({ id });
     return;
   }
+  host.put('tipsOff', true);
+}
+
+/** Expands, collapses or moves focus along the tree on horizontal arrows; returns whether it handled the key. */
+function handleTreeArrow(
+  host: SidebarHost,
+  event: KeyboardEvent,
+  item: WarSidebarItem,
+  links: HTMLElement[],
+  at: number,
+): boolean {
+  const rtl = host.localize.direction === 'rtl';
+  const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
+  const back = rtl ? 'ArrowRight' : 'ArrowLeft';
+  if (event.key !== forward && event.key !== back) return false;
+  const id = item.id;
+  const parent = item.children || item.lazy;
+  const isOpen = host.expanded.includes(id);
+  event.preventDefault();
+  if (event.key === forward) {
+    if (parent && !isOpen) host.setExpanded(id, true, false);
+    else if (parent) links[at + 1]?.focus();
+  } else if (parent && isOpen) host.setExpanded(id, false, false);
+  else {
+    const above = pathTo(host.tree, (entry) => entry.id === id).at(-2);
+    if (above) host.focus({ id: above.id });
+  }
+  return true;
+}
+
+/** Finds the next link whose text starts with the typed characters. */
+function getTypeaheadMatch(
+  host: SidebarHost,
+  key: string,
+  links: HTMLElement[],
+  at: number,
+): HTMLElement | undefined {
+  const now = host.clock?.() ?? Date.now();
+  host.typed = now - host.typedAt > 600 ? '' : host.typed;
+  host.typed += key.toLocaleLowerCase(host.localize.locale);
+  host.typedAt = now;
+  const ordered = [...links.slice(at + 1), ...links.slice(0, at + 1)];
+  const match = ordered.find((link) =>
+    link
+      .querySelector('.text')
+      ?.textContent?.toLocaleLowerCase(host.localize.locale)
+      .startsWith(host.typed),
+  );
+  return match;
+}
+
+/** Executes handleKey for WarSidebar. */
+export function handleKey(host: SidebarHost, event: KeyboardEvent): void {
+  if (event.key === 'Escape') return handleEscape(host, event);
   const links = host.links();
   const target = event.composedPath()[0] as HTMLElement;
   const at = links.indexOf(target);
@@ -101,23 +148,7 @@ export function handleKey(host: SidebarHost, event: KeyboardEvent): void {
     host.put('menuFor', id);
     return;
   }
-  const rtl = host.localize.direction === 'rtl';
-  const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
-  const back = rtl ? 'ArrowRight' : 'ArrowLeft';
-  if (item && (event.key === forward || event.key === back)) {
-    const parent = item.children || item.lazy;
-    const isOpen = host.expanded.includes(id);
-    event.preventDefault();
-    if (event.key === forward) {
-      if (parent && !isOpen) host.setExpanded(id, true, false);
-      else if (parent) links[at + 1]?.focus();
-    } else if (parent && isOpen) host.setExpanded(id, false, false);
-    else {
-      const above = pathTo(host.tree, (entry) => entry.id === id).at(-2);
-      if (above) host.focus({ id: above.id });
-    }
-    return;
-  }
+  if (item && handleTreeArrow(host, event, item, links, at)) return;
   const next: Record<string, number> = {
     ArrowDown: (at + 1) % links.length,
     ArrowUp: (at - 1 + links.length) % links.length,
@@ -133,17 +164,7 @@ export function handleKey(host: SidebarHost, event: KeyboardEvent): void {
     !event.ctrlKey &&
     !event.altKey
   ) {
-    const now = host.clock?.() ?? Date.now();
-    host.typed = now - host.typedAt > 600 ? '' : host.typed;
-    host.typed += event.key.toLocaleLowerCase(host.localize.locale);
-    host.typedAt = now;
-    const ordered = [...links.slice(at + 1), ...links.slice(0, at + 1)];
-    const match = ordered.find((link) =>
-      link
-        .querySelector('.text')
-        ?.textContent?.toLocaleLowerCase(host.localize.locale)
-        .startsWith(host.typed),
-    );
+    const match = getTypeaheadMatch(host, event.key, links, at);
     if (match) index = links.indexOf(match);
   }
   if (index === undefined) return;
@@ -161,3 +182,4 @@ export function hover(host: SidebarHost, inside: boolean): void {
       host.put('peek', false);
     }, host.hoverDelay);
 }
+export { handleShortcut as onShortcut };
