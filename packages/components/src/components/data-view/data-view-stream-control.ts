@@ -1,5 +1,6 @@
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataViewSubscribable, WarDataViewEmission } from './types.js';
+import { remoteModule, remoteLoaded } from './data-view-remote-mutations.js';
 
 /** Executes flushStream for WarDataView. */
 export function flushStream(host: DataViewHost): void {
@@ -18,14 +19,14 @@ export function flushStream(host: DataViewHost): void {
     host.accept([], 'stream-complete');
 }
 /** Executes bindStream for WarDataView. */
-export function bindStream(
+export function applyStream(
   host: DataViewHost,
   source: WarDataViewSubscribable | AsyncIterable<WarDataViewEmission>,
 ): void {
-  const loaded = host.remoteLoaded();
+  const loaded = remoteLoaded(host);
   if (loaded) loaded.bindStream.call(host, source);
   else
-    void host.remoteModule().then((m) => {
+    void remoteModule(host).then((m) => {
       if (host.source === source) m.bindStream.call(host, source);
     });
 }

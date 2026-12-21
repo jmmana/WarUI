@@ -1,16 +1,7 @@
 import type { PropertyDeclarations } from 'lit';
-import { data, loadState, error, signal, items, getSort, registerComparator, collatorFor, compareField, setSort, clearSort, addSortLevel, removeSortLevel, moveSortLevel, rankingActive } from './data-view-sort-data-state.js';
+import { data, loadState, error, signal, items, getSort, registerComparator, setSort, clearSort, addSortLevel, removeSortLevel, moveSortLevel } from './data-view-sort-data-state.js';
 import { setData } from './data-view-render-setters.js';
-import type {
-  WarDataViewData,
-  WarDataViewLoadState,
-  WarDataViewError,
-  WarDataViewSignal,
-  WarDataViewItem,
-  WarDataViewSortDescriptor,
-  WarDataViewComparator,
-  WarDataViewCollation,
-} from './types.js';
+import type { WarDataViewData, WarDataViewLoadState, WarDataViewError, WarDataViewSignal, WarDataViewItem, WarDataViewSortDescriptor, WarDataViewComparator } from './types.js';
 import { getDataViewHost } from './data-view-host.js';
 import { DataViewInternalStateBase } from './data-view-base-internal-state.js';
 
@@ -57,22 +48,6 @@ export class DataViewStateSortBase extends DataViewInternalStateBase {
 
   protected collators = new Map<string, Intl.Collator | null>();
 
-  protected collatorFor(
-    option: WarDataViewCollation | undefined,
-  ): Intl.Collator | undefined {
-    return collatorFor(getDataViewHost(this), option);
-  }
-
-  /** Compares two items ascending for one sort level; nulls are handled by the caller. */
-  protected compareField(
-    field: string,
-    direction: 'asc' | 'desc',
-    a: WarDataViewItem,
-    b: WarDataViewItem,
-  ): number {
-    return compareField(getDataViewHost(this), field, direction, a, b);
-  }
-
   /** Sets (or with null clears) the sort; fires onSortChange once per change. */
   setSort(
     next: WarDataViewSortDescriptor | WarDataViewSortDescriptor[] | null,
@@ -104,9 +79,5 @@ export class DataViewStateSortBase extends DataViewInternalStateBase {
     source: 'user' | 'api' = 'api',
   ): void {
     moveSortLevel(getDataViewHost(this), from, to, source);
-  }
-
-  protected rankingActive(): boolean {
-    return rankingActive(getDataViewHost(this));
   }
 }

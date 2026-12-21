@@ -6,6 +6,7 @@ import type {
 } from './types.js';
 import { normalizeError } from './errors.js';
 import { html, nothing } from 'lit';
+import { setGroups } from './data-view-virtual-groups-detail.js';
 
 /** Executes loadGroup for WarDataView. */
 export async function loadGroup(
@@ -46,7 +47,7 @@ export async function loadGroup(
 }
 /** Executes toggleGroup for WarDataView. */
 export function toggleGroup(host: DataViewHost, key: string | string[]): void {
-  if (Array.isArray(key)) return host.setGroups([key], 'toggle', 'api');
+  if (Array.isArray(key)) return setGroups(host, [key], 'toggle', 'api');
   const open = host.expandedGroupKeys.includes(key);
   host.expandedGroupKeys = open
     ? host.expandedGroupKeys.filter((entry) => entry !== key)
@@ -135,9 +136,9 @@ export function lastPage(host: DataViewHost): void {
   if (host.pageCount !== null) host.goToPage(host.pageCount - 1);
 }
 /** Executes pausePolling for WarDataView. */
-export function pausePolling(host: DataViewHost): void {
+export function togglePolling(host: DataViewHost): void {
   host.pollPaused = true;
-  host.clearPoll();
+  clearPoll(host);
 }
 /** Executes resumePolling for WarDataView. */
 export function resumePolling(host: DataViewHost): void {
@@ -154,8 +155,8 @@ export function clearPoll(host: DataViewHost): void {
   host.pollTimer = undefined;
 }
 /** Executes schedulePoll for WarDataView. */
-export function schedulePoll(host: DataViewHost): void {
-  host.clearPoll();
+export function syncPoll(host: DataViewHost): void {
+  clearPoll(host);
   const source = host.source;
   const interval = Number(host.pollingInterval);
   if (

@@ -1,26 +1,22 @@
 import { DataListBaseMutationsWillUpdate } from './data-list-base-mutations-will-update.js';
 import { getDataListHost } from './data-list-host.js';
-import { collapseAllNodes,expandAllNodes,findNode,getGroupingState,groupingStore,isDetailOpen,isNodeExpanded,loadChildren,loadMoreChildren,persistGrouping,retryChildren,revealKey,setGroupingState,toggleDetail,toggleNode } from './data-list-nodes-details.js';
-import type { WarDataListTreeNode } from './grouping.js';
+import { updateCollapseAllNodes, updateExpandAllNodes, getGroupingState, isDetailOpen, isNodeExpanded, loadMoreChildren, handleRetryChildren, updateRevealKey, setGroupingState, toggleDetail, toggleNode } from './data-list-nodes-details.js';
 import type { WarDataListKey } from './types.js';
 
 export class DataListBaseNodesDetails extends DataListBaseMutationsWillUpdate {
-  private findNode(key: WarDataListKey): WarDataListTreeNode | undefined { return findNode(getDataListHost(this), key); }
 
   isNodeExpanded(key: WarDataListKey): boolean { return isNodeExpanded(getDataListHost(this), key); }
 
   toggleNode(key: WarDataListKey, expanded?: boolean): void { toggleNode(getDataListHost(this), key, expanded); }
 
-  expandAllNodes(): void { expandAllNodes(getDataListHost(this)); }
+  expandAllNodes(): void { updateExpandAllNodes(getDataListHost(this)); }
 
-  collapseAllNodes(): void { collapseAllNodes(getDataListHost(this)); }
+  collapseAllNodes(): void { updateCollapseAllNodes(getDataListHost(this)); }
 
   /** Expands every ancestor of a key so it becomes visible, then scrolls to it. */
-  revealKey(key: WarDataListKey): boolean { return revealKey(getDataListHost(this), key); }
+  revealKey(key: WarDataListKey): boolean { return updateRevealKey(getDataListHost(this), key); }
 
-  private loadChildren(key: WarDataListKey, more = false): void { loadChildren(getDataListHost(this), key, more); }
-
-  retryChildren(key: WarDataListKey): void { retryChildren(getDataListHost(this), key); }
+  retryChildren(key: WarDataListKey): void { handleRetryChildren(getDataListHost(this), key); }
 
   loadMoreChildren(key: WarDataListKey): void { loadMoreChildren(getDataListHost(this), key); }
 
@@ -31,8 +27,4 @@ export class DataListBaseNodesDetails extends DataListBaseMutationsWillUpdate {
   getGroupingState(): string { return getGroupingState(getDataListHost(this)); }
 
   setGroupingState(state: string): boolean { return setGroupingState(getDataListHost(this), state); }
-
-  private groupingStore() { return groupingStore(getDataListHost(this)); }
-
-  private persistGrouping(): void { persistGrouping(getDataListHost(this)); }
 }

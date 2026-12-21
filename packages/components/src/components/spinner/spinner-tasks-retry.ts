@@ -4,26 +4,28 @@ import type { WarSpinnerTask,WarSpinnerTaskSummary } from './spinner-control.js'
 import { clearPersisted,defaultEtaEstimator,summarizeTasks } from './spinner-control.js';
 import type { SpinnerHost } from './spinner-host.js';
 import type { WarSpinnerOutcome } from './spinner-types.js';
+import { setTimer, clearTimer, resetEscalation, syncSchedule } from './spinner-timers-escalation.js';
+import { closeOutcomeState } from './spinner-visibility-requests.js';
 
 /** Executes retry for WarSpinner. */
-export function retry(host: SpinnerHost): boolean {
+export function handleRetry(host: SpinnerHost): boolean {
   if (host.retrying || !host.retryAvailable) return false;
   host.retrying = true;
   try {
     const attempt = host.attempts + 1;
     const proceed = host.emit(
       'retry',
-      { attempt, maxRetries: host.retryLimit },
+      { attempt, maxRetries: retryLimit(host) },
       { cancelable: true },
     );
     if (!proceed) return false;
     host.attempts = attempt;
-    host.clearOutcomeState();
+    closeOutcomeState(host);
     host.activeSince = Date.now();
-    host.resetEscalation();
+    resetEscalation(host);
     host.active = true;
     host.revision += 1;
-    host.syncSchedule();
+    syncSchedule(host);
     return true;
   } finally {
     host.retrying = false;
@@ -46,11 +48,11 @@ export function taskSummary(host: SpinnerHost): WarSpinnerTaskSummary {
 }
 
 /** Executes addTask for WarSpinner. */
-export function addTask(host: SpinnerHost, name: string): boolean {
+export function createTask(host: SpinnerHost, name: string): boolean {
   if (typeof name !== 'string' || name === '') return false;
   const all = [...host.taskMap.values()];
   if (all.length > 0 && all.every((task) => task.state !== 'running')) {
-    host.clearTaskTimers();
+    closeTaskTimers(host);
     host.taskMap.clear();
   }
   if (host.taskMap.has(name)) return false;
@@ -60,35 +62,35 @@ export function addTask(host: SpinnerHost, name: string): boolean {
     startedAt: Date.now(),
     slow: false,
   });
-  host.armTaskTimer(name);
-  host.clearOutcomeState();
+  applyTaskTimer(host, name);
+  closeOutcomeState(host);
   if (!host.active) {
     host.nextReason = 'tasks';
     host.active = true;
   }
-  host.tasksChanged();
+  tasksChanged(host);
   return true;
 }
 
 /** Executes completeTask for WarSpinner. */
-export function completeTask(host: SpinnerHost, name: string, result?: unknown): boolean {
-  return host.finishTask(name, 'done', result);
+export function handleCompleteTask(host: SpinnerHost, name: string, result?: unknown): boolean {
+  return handleFinishTask(host, name, 'done', result);
 }
 
 /** Executes failTask for WarSpinner. */
-export function failTask(host: SpinnerHost, name: string, reason?: unknown): boolean {
-  return host.finishTask(name, 'failed', reason);
+export function handleFailTask(host: SpinnerHost, name: string, reason?: unknown): boolean {
+  return handleFinishTask(host, name, 'failed', reason);
 }
 
 /** Executes finishTask for WarSpinner. */
-export function finishTask(host: SpinnerHost, name: string, state: 'done' | 'failed', result: unknown,): boolean {
+export function handleFinishTask(host: SpinnerHost, name: string, state: 'done' | 'failed', result: unknown,): boolean {
   const task = host.taskMap.get(name);
   if (!task || task.state !== 'running') return false;
   task.state = state;
   task.endedAt = Date.now();
   task.result = result;
-  host.clearTimer(`task:${name}`);
-  host.tasksChanged();
+  clearTimer(host, `task:${name}`);
+  tasksChanged(host);
   const summary = host.taskSummary;
   if (summary.running === 0) {
     if (summary.failed.length > 0)
@@ -102,25 +104,25 @@ export function finishTask(host: SpinnerHost, name: string, state: 'done' | 'fai
 }
 
 /** Executes armTaskTimer for WarSpinner. */
-export function armTaskTimer(host: SpinnerHost, name: string): void {
+export function applyTaskTimer(host: SpinnerHost, name: string): void {
   const task = host.taskMap.get(name);
   if (!task || task.state !== 'running' || !host.isConnected) return;
   const after = clamp(host.slowAfter, 0, 3600000, DEFAULT_SLOW_AFTER_MS);
-  host.setTimer(
+  setTimer(host, 
     `task:${name}`,
     Math.max(0, after - (Date.now() - task.startedAt)),
-    () => host.tasksChanged(),
+    () => tasksChanged(host),
   );
 }
 
 /** Executes armTaskTimers for WarSpinner. */
-export function armTaskTimers(host: SpinnerHost): void {
-  for (const name of host.taskMap.keys()) host.armTaskTimer(name);
+export function applyTaskTimers(host: SpinnerHost): void {
+  for (const name of host.taskMap.keys()) applyTaskTimer(host, name);
 }
 
 /** Executes clearTaskTimers for WarSpinner. */
-export function clearTaskTimers(host: SpinnerHost): void {
-  for (const name of host.taskMap.keys()) host.clearTimer(`task:${name}`);
+export function closeTaskTimers(host: SpinnerHost): void {
+  for (const name of host.taskMap.keys()) clearTimer(host, `task:${name}`);
 }
 
 /** Executes tasksChanged for WarSpinner. */
@@ -163,12 +165,12 @@ export function resolvedOutcome(host: SpinnerHost): WarSpinnerOutcome | undefine
 }
 
 /** Executes armOutcome for WarSpinner. */
-export function armOutcome(host: SpinnerHost): void {
-  host.clearTimer('outcome');
+export function applyOutcome(host: SpinnerHost): void {
+  clearTimer(host, 'outcome');
   if (!host.resolvedOutcome || !host.isConnected || host.retryAvailable) return;
   const duration = clamp(host.outcomeDuration, 0, 600000, DEFAULT_OUTCOME_MS);
   if (duration > 0)
-    host.setTimer('outcome', duration, () => void host.hide('outcome'));
+    setTimer(host, 'outcome', duration, () => void host.hide('outcome'));
 }
 
 /** Computes retryLimit for WarSpinner. */
@@ -186,10 +188,10 @@ export function retryCount(host: SpinnerHost): number {
 }
 
 /** Computes retryAvailable for WarSpinner. */
-export function retryAvailable(host: SpinnerHost): boolean {
+export function handleRetryAvailable(host: SpinnerHost): boolean {
   return (
     host.retryable &&
     host.resolvedOutcome === 'error' &&
-    host.attempts < host.retryLimit
+    host.attempts < retryLimit(host)
   );
 }

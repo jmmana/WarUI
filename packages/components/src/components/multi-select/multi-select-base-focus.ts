@@ -1,11 +1,9 @@
-import type { MultiSelectTagMove } from './ms-keys.js';
 import { getMultiSelectHost } from './multi-select-host.js';
 import { getActiveOption, setActiveOption, moveActive } from './multi-select-focus.js';
 import { nativeActive, getFocusedPart } from './multi-select-focus.js';
 import { focus } from './multi-select-focus.js';
-import { focusTag } from './multi-select-focus.js';
-import { onWindowBlur } from './multi-select-focus.js';
-import { onFocusout } from './multi-select-focus.js';
+import { handleWindowBlur } from './multi-select-focus.js';
+import { handleFocusout } from './multi-select-focus.js';
 import { MultiSelectBaseDiagnostics } from './multi-select-base-diagnostics.js';
 
 export class MultiSelectBaseFocus extends MultiSelectBaseDiagnostics {
@@ -26,9 +24,7 @@ export class MultiSelectBaseFocus extends MultiSelectBaseDiagnostics {
 
   override focus(options?: FocusOptions): void { focus(getMultiSelectHost(this), options); }
 
-  private focusTag(move: MultiSelectTagMove): void { focusTag(getMultiSelectHost(this), move); }
+  private readonly handleWindowBlurEvent = (): void => handleWindowBlur(getMultiSelectHost(this));
 
-  private readonly onWindowBlur = (): void => onWindowBlur(getMultiSelectHost(this));
-
-  private readonly onFocusout = (event: FocusEvent): void => onFocusout(getMultiSelectHost(this), event);
+  private readonly handleFocusoutEvent = (event: FocusEvent): void => handleFocusout(getMultiSelectHost(this), event);
 }

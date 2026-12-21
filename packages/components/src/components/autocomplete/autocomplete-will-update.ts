@@ -12,6 +12,8 @@ import {
   syncDataSource,
 } from './autocomplete-will-update-source.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
+import { applyLocaleStrings } from './autocomplete-locale-input.js';
+import { syncPlugins } from './autocomplete-machine-plugins.js';
 
 /** Executes willUpdate for WarAutocomplete. */
 export function willUpdate(host: AutocompleteHost, changed: PropertyValues<WarAutocomplete>): void {
@@ -22,7 +24,7 @@ export function willUpdate(host: AutocompleteHost, changed: PropertyValues<WarAu
     host.debounce = 0;
     host.animation = 'none';
   }
-  if ((changed as Map<string, unknown>).has('plugins')) host.syncPlugins();
+  if ((changed as Map<string, unknown>).has('plugins')) syncPlugins(host);
   if (
     changed.has('recentSearches') ||
     changed.has('sensitive') ||
@@ -34,7 +36,7 @@ export function willUpdate(host: AutocompleteHost, changed: PropertyValues<WarAu
     host.applyEnsureSections();
     host.applyRefreshSections();
   }
-  if (changed.has('locale') && host.locale) host.applyLocaleStrings();  syncDataSource(host, changed);
+  if (changed.has('locale') && host.locale) applyLocaleStrings(host);  syncDataSource(host, changed);
   const asyncItems = getEvictLoadedItems(host);
   const asyncChanged =
     host.source !== undefined && asyncItems !== host.sourceItems;

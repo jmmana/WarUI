@@ -49,6 +49,11 @@ type NativeElement = HTMLElement & {
   autoUpdate?: boolean;
   touch?: 'tap' | 'none';
   title?: string;
+  open?: boolean;
+  openDelay?: number;
+  closeDelay?: number;
+  placement?: string;
+  maxWidth?: string | number | null;
   shortcut?: string;
   type?: 'default' | 'info' | 'success' | 'warning' | 'error';
   icon?: string;
@@ -169,11 +174,6 @@ type NativeElement = HTMLElement & {
   textAlternative?: 'hidden' | 'visible' | 'assistive';
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: 'comfortable' | 'compact';
-  openDelay?: number;
-  closeDelay?: number;
-  placement?: string;
-  maxWidth?: string | number | null;
-  open?: boolean;
 };
 
 export const WarTooltip = defineComponent({
@@ -234,6 +234,11 @@ export const WarTooltip = defineComponent({
     autoUpdate: { type: Boolean, default: undefined },
     touch: { type: null as unknown as PropType<'tap' | 'none'> },
     title: String,
+    open: { type: Boolean, default: undefined },
+    openDelay: Number,
+    closeDelay: Number,
+    placement: String,
+    maxWidth: { type: null as unknown as PropType<string | number | null> },
     shortcut: String,
     type: {
       type: null as unknown as PropType<
@@ -447,11 +452,6 @@ export const WarTooltip = defineComponent({
     touchTargets: {
       type: null as unknown as PropType<'comfortable' | 'compact'>,
     },
-    openDelay: Number,
-    closeDelay: Number,
-    placement: String,
-    maxWidth: { type: null as unknown as PropType<string | number | null> },
-    open: { type: Boolean, default: undefined },
   },
   emits: {
     'before-show': (
@@ -562,6 +562,11 @@ export const WarTooltip = defineComponent({
         if (props.autoUpdate !== undefined) node.autoUpdate = props.autoUpdate;
         if (props.touch !== undefined) node.touch = props.touch;
         if (props.title !== undefined) node.title = props.title;
+        if (props.open !== undefined) node.open = props.open;
+        if (props.openDelay !== undefined) node.openDelay = props.openDelay;
+        if (props.closeDelay !== undefined) node.closeDelay = props.closeDelay;
+        if (props.placement !== undefined) node.placement = props.placement;
+        if (props.maxWidth !== undefined) node.maxWidth = props.maxWidth;
         if (props.shortcut !== undefined) node.shortcut = props.shortcut;
         if (props.type !== undefined) node.type = props.type;
         if (props.icon !== undefined) node.icon = props.icon;
@@ -677,11 +682,6 @@ export const WarTooltip = defineComponent({
         if (props.motion !== undefined) node.motion = props.motion;
         if (props.touchTargets !== undefined)
           node.touchTargets = props.touchTargets;
-        if (props.openDelay !== undefined) node.openDelay = props.openDelay;
-        if (props.closeDelay !== undefined) node.closeDelay = props.closeDelay;
-        if (props.placement !== undefined) node.placement = props.placement;
-        if (props.maxWidth !== undefined) node.maxWidth = props.maxWidth;
-        if (props.open !== undefined) node.open = props.open;
       },
       { flush: 'post' },
     );

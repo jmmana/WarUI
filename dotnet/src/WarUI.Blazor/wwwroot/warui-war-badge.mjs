@@ -250,17 +250,25 @@ function ae(e) {
 		[t]: n
 	}))), [{}]);
 }
+// packages/components/dist/base/states.js
+function oe(e, t, n, r) {
+	n.length ? e.setAttribute("data-state", n.join(" ")) : e.removeAttribute("data-state");
+	let i = t?.states;
+	if (i) for (let e of r) try {
+		n.includes(e) ? i.add(e) : i.delete(e);
+	} catch {}
+}
 // packages/components/dist/components/badge/badge-theme.js
-var oe = [
+var se = [
 	"light",
 	"dark",
 	"auto",
 	"high-contrast"
-], se = [
+], ce = [
 	"compact",
 	"comfortable",
 	"spacious"
-], ce = [
+], le = [
 	"hovered",
 	"focused",
 	"selected",
@@ -268,36 +276,36 @@ var oe = [
 	"loading",
 	"empty"
 ];
-function le(e) {
+function ue(e) {
 	let t = e;
 	return e.parentNode ?? t.host ?? null;
 }
-function ue(e, t) {
-	for (let n = le(e); n; n = le(n)) {
+function de(e, t) {
+	for (let n = ue(e); n; n = ue(n)) {
 		if (n.nodeType !== 1) continue;
 		let e = t(n);
 		if (e !== void 0) return e;
 	}
 }
-function de(e, t, n) {
-	return t === "auto" ? ue(e, (e) => {
+function fe(e, t, n) {
+	return t === "auto" ? de(e, (e) => {
 		let t = e.getAttribute("data-war-theme");
 		return t === "light" || t === "dark" || t === "high-contrast" ? t : void 0;
 	}) ?? (n ? "dark" : "light") : t;
 }
-function fe(e) {
+function pe(e) {
 	let t = {
 		compact: "compact",
 		normal: "comfortable",
 		comfortable: "spacious"
 	};
-	return ue(e, (e) => {
+	return de(e, (e) => {
 		let n = e.getAttribute("data-war-density");
 		return n === null ? void 0 : t[n];
 	});
 }
 // packages/components/dist/components/collapse/collapse-locale-part-1.js
-var pe = /* @__PURE__ */ new Set(["collapseMoreWords", "collapseFewerWords"]);
+var me = /* @__PURE__ */ new Set(["collapseMoreWords", "collapseFewerWords"]);
 function P(e) {
 	if (typeof e == "string" && e.trim()) try {
 		return Intl.getCanonicalLocales(e.trim())[0];
@@ -313,41 +321,41 @@ function F(e, t) {
 		return e;
 	}
 }
-function me(e, t) {
+function he(e, t) {
 	if (e === "ArrowDown") return "next";
 	if (e === "ArrowUp") return "previous";
 	if (e === "ArrowRight" || e === "ArrowLeft") return e === "ArrowRight" == (t === "ltr") ? "next" : "previous";
 }
-function he(e) {
+function ge(e) {
 	return d(e);
 }
 function I(e) {
 	let t = Intl.Segmenter;
 	return t ? Array.from(new t(void 0, { granularity: "grapheme" }).segment(e), (e) => e.segment) : Array.from(e);
 }
-function ge(e, t) {
+function _e(e, t) {
 	let n = I(e);
 	if (!(t >= 2) || n.length <= t) return e;
 	let r = t - 1, i = Math.ceil(r / 2);
 	return `${n.slice(0, i).join("")}…${n.slice(n.length - (r - i)).join("")}`;
 }
-function _e(e, t, n) {
+function ve(e, t, n) {
 	if (!(t >= 2) || I(e).length <= t) return e;
 	let r = e.split(/\s+/).filter(Boolean);
-	return r.length < 2 ? ge(e, t) : r.map((e) => I(e)[0] ?? "").join("").toLocaleUpperCase(n);
+	return r.length < 2 ? _e(e, t) : r.map((e) => I(e)[0] ?? "").join("").toLocaleUpperCase(n);
 }
-function ve(e) {
+function ye(e) {
 	if (typeof e == "number") return Number.isFinite(e) ? e : void 0;
 	if (typeof e != "string" || !e.trim()) return;
 	let t = l(e.trim()).replace(/[٬  ,\s]/g, "").replace("٫", "."), n = Number(t);
 	return Number.isFinite(n) ? n : void 0;
 }
-function ye(e) {
+function be(e) {
 	if (e == null || e === "") return;
 	let t = typeof e == "string" ? l(e.trim()) : e, n = new Date(typeof t == "string" && /^-?\d+$/.test(t) ? Number(t) : t);
 	return Number.isNaN(n.getTime()) ? void 0 : n;
 }
-var be = {
+var xe = {
 	kilometer: {
 		to: "mile",
 		system: "metric",
@@ -399,8 +407,8 @@ var be = {
 		by: (e) => (e - 32) * 5 / 9
 	}
 };
-function xe(e, t, n) {
-	let r = Object.hasOwn(be, t) ? be[t] : void 0;
+function Se(e, t, n) {
+	let r = Object.hasOwn(xe, t) ? xe[t] : void 0;
 	return !r || n !== "metric" && n !== "imperial" || r.system === n ? {
 		value: e,
 		unit: t
@@ -409,11 +417,11 @@ function xe(e, t, n) {
 		unit: r.to
 	};
 }
-function Se(e, t) {
-	let n = ve(e);
+function Ce(e, t) {
+	let n = ye(e);
 	if (n === void 0) return "";
 	let r = t.unit;
-	r && ({value: n, unit: r} = xe(n, r, t.unitSystem));
+	r && ({value: n, unit: r} = Se(n, r, t.unitSystem));
 	let i = { ...t.numberFormat }, a = [];
 	t.currency && a.push({
 		...i,
@@ -435,7 +443,7 @@ function Se(e, t) {
 	return String(n);
 }
 // packages/components/dist/components/collapse/collapse-locale-part-2.js
-function Ce(e, t) {
+function we(e, t) {
 	if (!e) return "";
 	let n = {};
 	if (t.numberingSystem && (n.numberingSystem = t.numberingSystem), t.relative) {
@@ -468,7 +476,7 @@ function Ce(e, t) {
 	} catch {}
 	return e.toISOString();
 }
-var we = {
+var Te = {
 	a: "à",
 	e: "é",
 	i: "î",
@@ -489,9 +497,9 @@ var we = {
 function L(e, t, n) {
 	if (t === "off") return e;
 	let r = e;
-	return t !== "mirror" && (r = `[${e.replace(/[aeioucnyAEIOUCNY]/g, (e) => we[e] ?? e)}${"~".repeat(Math.ceil(e.length * .4))}]`), n ? `!! ${r}` : r;
+	return t !== "mirror" && (r = `[${e.replace(/[aeioucnyAEIOUCNY]/g, (e) => Te[e] ?? e)}${"~".repeat(Math.ceil(e.length * .4))}]`), n ? `!! ${r}` : r;
 }
-var Te = /* @__PURE__ */ new Set([
+var Ee = /* @__PURE__ */ new Set([
 	"Arab",
 	"Deva",
 	"Beng",
@@ -508,15 +516,15 @@ var Te = /* @__PURE__ */ new Set([
 	"Guru",
 	"Gujr"
 ]);
-function Ee(e) {
+function De(e) {
 	try {
 		let t = new Intl.Locale(e).maximize().script;
-		return t && Te.has(t) ? 1.7 : void 0;
+		return t && Ee.has(t) ? 1.7 : void 0;
 	} catch {
 		return;
 	}
 }
-var De = class extends C {
+var Oe = class extends C {
 	catalog;
 	options;
 	constructor(e, t, n) {
@@ -526,36 +534,36 @@ var De = class extends C {
 		let { numberingSystem: n } = this.options();
 		if (!n) return super.message(e, t);
 		let r = F(this.locale, n), i = {};
-		for (let [n, a] of Object.entries(t ?? {})) i[n] = typeof a == "number" && !pe.has(e) ? S(a, r) : a;
+		for (let [n, a] of Object.entries(t ?? {})) i[n] = typeof a == "number" && !me.has(e) ? S(a, r) : a;
 		return this.catalog.format(e, r, i);
 	}
 	visible(e, t) {
 		let { pseudo: n } = this.options();
 		return L(this.message(e, t), n, !this.catalog.has(e, this.locale) && this.locale.split("-")[0] !== "en");
 	}
-}, Oe = [
+}, ke = [
 	"off",
 	"expand",
 	"mirror",
 	"full"
-], ke = [
+], Ae = [
 	"horizontal-tb",
 	"vertical-rl",
 	"vertical-lr",
 	"sideways-rl",
 	"sideways-lr"
-], Ae = [
+], je = [
 	"auto",
 	"ltr",
 	"rtl"
 ];
-function je(e, t, n) {
+function Me(e, t, n) {
 	if (!n) return e;
 	let r = F(t, n), i = [];
 	for (let e = 0; e < 10; e++) i.push(S(e, r, { useGrouping: !1 }));
 	return e.replace(/[0-9]/g, (e) => i[Number(e)] ?? e);
 }
-var Me = class extends C {
+var Ne = class extends C {
 	catalog;
 	options;
 	constructor(e, t, n) {
@@ -569,29 +577,29 @@ var Me = class extends C {
 		let { pseudo: n } = this.options();
 		return L(this.message(e, t), n, !this.catalog.has(e, this.locale) && this.locale.split("-")[0] !== "en");
 	}
-}, Ne = {
+}, Pe = {
 	now: () => globalThis.performance?.now?.() ?? Date.now(),
 	setTimeout: (e, t) => globalThis.setTimeout(e, t),
 	clearTimeout: (e) => globalThis.clearTimeout(e)
-}, Pe = [
+}, Fe = [
 	"cap",
 	"compact",
 	"round"
-], Fe = /* @__PURE__ */ new Map();
+], Ie = /* @__PURE__ */ new Map();
 function R(e) {
-	let t = e ?? "", n = Fe.get(t);
+	let t = e ?? "", n = Ie.get(t);
 	if (!n) {
 		try {
 			n = new Intl.NumberFormat(e || void 0);
 		} catch {
 			n = new Intl.NumberFormat();
 		}
-		Fe.set(t, n);
+		Ie.set(t, n);
 	}
 	return n;
 }
-function Ie(e, t = {}) {
-	let n = Pe.includes(t.sampling ?? "") ? t.sampling : "cap", r = String(e), i = Math.trunc(Number(t.maxPoints));
+function Le(e, t = {}) {
+	let n = Fe.includes(t.sampling ?? "") ? t.sampling : "cap", r = String(e), i = Math.trunc(Number(t.maxPoints));
 	if (!Number.isFinite(e) || !(i > 0) || e <= i) return {
 		summarised: !1,
 		text: r,
@@ -627,10 +635,10 @@ function Ie(e, t = {}) {
 		method: n
 	};
 }
-function Le(e) {
+function Re(e) {
 	return e == null || e === "" ? !1 : typeof e == "number" ? !Number.isFinite(e) || e < 0 : typeof e != "string" || !/^\s*\d+(?:\.\d+)?\s*$/.test(e);
 }
-var Re = class {
+var ze = class {
 	capacity;
 	items = [];
 	constructor(e) {
@@ -645,7 +653,7 @@ var Re = class {
 	get entries() {
 		return [...this.items];
 	}
-}, z = k(), ze = z.observeSize, Be = z.observeVisibility, Ve = z.stats, He = [
+}, z = k(), Be = z.observeSize, Ve = z.observeVisibility, He = z.stats, Ue = [
 	{
 		id: "default",
 		description: "Text only",
@@ -721,14 +729,6 @@ var Re = class {
 		}
 	}
 ];
-// packages/components/dist/base/states.js
-function Ue(e, t, n, r) {
-	n.length ? e.setAttribute("data-state", n.join(" ")) : e.removeAttribute("data-state");
-	let i = t?.states;
-	if (i) for (let e of r) try {
-		n.includes(e) ? i.add(e) : i.delete(e);
-	} catch {}
-}
 // packages/components/dist/components/badge/war-badge.js
 ee("badge", "en", te);
 var We = new c();
@@ -1978,7 +1978,7 @@ var Yt = class d extends g {
       ${e(Jt(":host([forced-preview]) "))}
     `];
 	catalog = new c();
-	i18n = new Me(this, this.catalog, () => ({
+	i18n = new Ne(this, this.catalog, () => ({
 		numberingSystem: this.numberingSystem,
 		pseudo: this.pseudoLocale
 	}));
@@ -2022,8 +2022,8 @@ var Yt = class d extends g {
 	lastGoodDisplay;
 	lastHealth;
 	heldChanges = /* @__PURE__ */ new Map();
-	log = new Re(St);
-	warnings = new Re(St);
+	log = new ze(St);
+	warnings = new ze(St);
 	stats = {
 		renders: 0,
 		totalMs: 0,
@@ -2063,7 +2063,7 @@ var Yt = class d extends g {
 		return d.diagnosticsEnabled || m();
 	}
 	get activeClock() {
-		return this.clock ?? Ne;
+		return this.clock ?? Pe;
 	}
 	later(e, t) {
 		return this.activeClock.setTimeout(e, t);
@@ -2094,7 +2094,7 @@ var Yt = class d extends g {
 				e === void 0 && this.warn(`invalid ${t} "${String(n)}" ignored.`), this[t] = e;
 			}
 		}
-		e.has("theme") && this.theme != null && (this.theme = y(this.theme, oe, "auto")), e.has("density") && this.density != null && (this.density = y(this.density, se, void 0)), e.has("overlap") && (this.overlap = y(this.overlap, Xe, "rectangular")), e.has("host") && (this.host = y(this.host, Ze, "interactive"));
+		e.has("theme") && this.theme != null && (this.theme = y(this.theme, se, "auto")), e.has("density") && this.density != null && (this.density = y(this.density, ce, void 0)), e.has("overlap") && (this.overlap = y(this.overlap, Xe, "rectangular")), e.has("host") && (this.host = y(this.host, Ze, "interactive"));
 		for (let t of ["offsetX", "offsetY"]) {
 			let n = this[t];
 			e.has(t) && n != null && Q(n) === void 0 && (this.warn(`invalid ${t} "${String(n)}" ignored.`), this[t] = void 0);
@@ -2106,7 +2106,7 @@ var Yt = class d extends g {
 		e.has("elevation") && (this.elevation = Math.round(_(Number(this.elevation), 0, rt, 0))), e.has("pulseCount") && (this.pulseCount = Math.round(_(Number(this.pulseCount), 1, it, at))), (e.has("text") || e.has("icon") || e.has("label")) && (this.text = typeof this.text == "string" ? this.text : "", this.icon = typeof this.icon == "string" ? this.icon : "", this.label = typeof this.label == "string" ? this.label : ""), e.has("motion") && (this.motion = y(this.motion, gt, "auto")), this.validateLocale(e), e.has("textAlternative") && (this.textAlternative = y(this.textAlternative, _t, "sr")), e.has("announceLevel") && (this.announceLevel = y(this.announceLevel, vt, "concise")), e.has("tooltip") && (this.tooltip = typeof this.tooltip == "string" ? this.tooltip.trim() : ""), e.has("color") && this.color !== void 0 && !this.customFill && this.warn(`invalid color "${String(this.color)}" ignored.`), this.validateInteraction(e);
 	}
 	validateLocale(e) {
-		e.has("pseudoLocale") && (this.pseudoLocale = y(this.pseudoLocale, Oe, "off")), e.has("bidi") && (this.bidi = y(this.bidi, Ae, "auto")), e.has("writingMode") && (this.writingMode = y(this.writingMode, ke, "horizontal-tb"));
+		e.has("pseudoLocale") && (this.pseudoLocale = y(this.pseudoLocale, ke, "off")), e.has("bidi") && (this.bidi = y(this.bidi, je, "auto")), e.has("writingMode") && (this.writingMode = y(this.writingMode, Ae, "horizontal-tb"));
 		for (let t of [
 			"numberingSystem",
 			"currency",
@@ -2183,18 +2183,18 @@ var Yt = class d extends g {
 			loading: this.loading,
 			empty: this.isEmpty
 		};
-		return ce.filter((t) => e[t]);
+		return le.filter((t) => e[t]);
 	}
 	syncStates() {
-		Ue(this, this.internals, this.states, ce);
+		oe(this, this.internals, this.states, le);
 	}
 	get resolvedTheme() {
 		let e = this.ownerDocument.defaultView;
-		return de(this, this.theme ?? "auto", e?.matchMedia?.("(prefers-color-scheme: dark)").matches ?? !1);
+		return fe(this, this.theme ?? "auto", e?.matchMedia?.("(prefers-color-scheme: dark)").matches ?? !1);
 	}
 	syncTheme() {
 		this.theme && this.theme !== "auto" ? (this.setAttribute("data-war-theme", this.theme), this.themeApplied = !0) : this.themeApplied &&= (this.removeAttribute("data-war-theme"), !1);
-		let e = this.density ?? fe(this);
+		let e = this.density ?? pe(this);
 		e ? this.setAttribute("data-density", e) : this.removeAttribute("data-density");
 	}
 	syncBaseVars() {
@@ -2264,13 +2264,13 @@ var Yt = class d extends g {
 		return this.i18n.message(e, t);
 	}
 	digits(e) {
-		return this.numberingSystem ? je(e, this.numberLocale, this.numberingSystem) : e;
+		return this.numberingSystem ? Me(e, this.numberLocale, this.numberingSystem) : e;
 	}
 	get measured() {
 		return this.format === "locale" || this.currency !== "" || this.unit !== "" || Object.keys(this.numberFormat ?? {}).length > 0;
 	}
 	measure(e, t) {
-		return Se(e, {
+		return Ce(e, {
 			locale: this.numberLocale,
 			numberFormat: this.numberFormat ?? {},
 			numberingSystem: this.numberingSystem,
@@ -2281,7 +2281,7 @@ var Yt = class d extends g {
 		});
 	}
 	shownCount(e) {
-		if (this.maxPoints > 0 && e > this.maxPoints) return this.digits(Ie(e, {
+		if (this.maxPoints > 0 && e > this.maxPoints) return this.digits(Le(e, {
 			maxPoints: this.maxPoints,
 			sampling: this.sampling,
 			locale: this.language
@@ -2299,10 +2299,10 @@ var Yt = class d extends g {
 		}));
 	}
 	get dateValue() {
-		return ye(this.date);
+		return be(this.date);
 	}
 	dateText(e) {
-		return Ce(this.dateValue, {
+		return we(this.dateValue, {
 			locale: this.numberLocale,
 			dateFormat: this.dateFormat ?? (e ? { dateStyle: "full" } : {}),
 			calendar: this.calendar,
@@ -2316,7 +2316,7 @@ var Yt = class d extends g {
 		if (this.pseudoLocale === "mirror" || this.pseudoLocale === "full") return "rtl";
 		let e = this.getAttribute("dir")?.trim().toLowerCase();
 		if (e === "ltr" || e === "rtl") return e;
-		if (e === "auto") return he(this.directionText) ?? this.i18n.direction;
+		if (e === "auto") return ge(this.directionText) ?? this.i18n.direction;
 		let t = P(this.locale);
 		return t ? u(t) : T(this) ?? this.i18n.direction;
 	}
@@ -2324,7 +2324,7 @@ var Yt = class d extends g {
 		return this.slottedText || this.text.trim() || this.label.trim();
 	}
 	arrowMove(e) {
-		return me(e, this.direction);
+		return he(e, this.direction);
 	}
 	setMessages(e, t) {
 		let n = this.catalog.register(e, t);
@@ -2398,7 +2398,7 @@ var Yt = class d extends g {
 		return !this.dot && !this.isAsync && !this.slottedText && !this.text.trim() && !this.statusName && this.icon === "" && !this.slottedIcon;
 	}
 	get isInvalid() {
-		return this.isAsync ? !1 : typeof this.value == "number" && Number.isNaN(this.value) ? !0 : this.count != null && Le(this.count);
+		return this.isAsync ? !1 : typeof this.value == "number" && Number.isNaN(this.value) ? !0 : this.count != null && Re(this.count);
 	}
 	get baseContent() {
 		let e = this.maxCharsValue, t = {
@@ -2834,15 +2834,15 @@ var Yt = class d extends g {
 		this.remove(), this.unbindObservers(), this.log.clear(), e && this.focusReturn?.focus();
 	}
 	static observerStats() {
-		return Ve();
+		return He();
 	}
 	static get referenceStates() {
-		return He;
+		return Ue;
 	}
 	bindObservers() {
-		this.unbindObservers(), this.lazyParts && !this.partsReady && (this.stopVisible = Be(this, (e) => {
+		this.unbindObservers(), this.lazyParts && !this.partsReady && (this.stopVisible = Ve(this, (e) => {
 			e && (this.partsReady = !0);
-		}), this.partsReady && this.unbindObservers()), (this.resizeMode === "observe" || this.resizeMode === "adapt") && (this.stopSize = ze(this, (e) => {
+		}), this.partsReady && this.unbindObservers()), (this.resizeMode === "observe" || this.resizeMode === "adapt") && (this.stopSize = Be(this, (e) => {
 			this.lastSize = e, this.compact = this.resizeMode === "adapt" && this.minSize > 0 && e.width < this.minSize;
 		}));
 	}
@@ -3145,4 +3145,4 @@ var Yt = class d extends g {
 	}
 };
 h("badge", Yt);
-export { D as A, N as C, k as D, ie as E, M as O, A as S, O as T, ve as _, $ as a, F as b, De as c, Ee as d, _e as f, ye as g, he as h, Rt as i, ae as j, E as k, Ce as l, Se as m, Yt as n, Vt as o, me as p, Wt as r, Ue as s, K as t, L as u, ge as v, j as w, re as x, P as y };
+export { D as A, N as C, k as D, ie as E, M as O, A as S, O as T, _e as _, $ as a, oe as b, we as c, ve as d, he as f, ye as g, be as h, Rt as i, ae as j, E as k, L as l, ge as m, Yt as n, Vt as o, Ce as p, Wt as r, Oe as s, K as t, De as u, P as v, j as w, re as x, F as y };

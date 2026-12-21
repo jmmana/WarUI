@@ -6,6 +6,8 @@ import {
   handleTypeaheadKey,
 } from './autocomplete-keyboard-completion.js';
 import { handleNavigationKey } from './autocomplete-keyboard-navigation.js';
+import { applyRunKeyAction } from './autocomplete-key-actions.js';
+import { loadNearEnd } from './autocomplete-load-render.js';
 
 /** Executes getFlatGroupRows for WarAutocomplete. */
 export function getFlatGroupRows(host: AutocompleteHost): (GroupHeaderRow | OptionItem<unknown>)[] {
@@ -32,7 +34,7 @@ export function getOptionHeightFor(host: AutocompleteHost, option: OptionItem<un
 /** Handles handleScroll callback for WarAutocomplete. */
 export function handleScroll(host: AutocompleteHost, event: Event): void {
   const list = event.target as HTMLElement;
-  host.loadNearEnd(list);
+  loadNearEnd(host, list);
   if (host.placeholderWhileScrolling) {
     if (!host.isScrolling) {
       host.isScrolling = true;
@@ -59,7 +61,7 @@ export function handleKeydown(host: AutocompleteHost, event: KeyboardEvent): voi
     event.isComposing
   )
     return;
-  if (host.applyRunKeyAction(event)) return;
+  if (applyRunKeyAction(host, event)) return;
   if (handleTypeaheadKey(host, event)) return;
   if (handleCompletionKey(host, event)) return;
   if (host.multiple && host.handleMultiKeydown(event)) return;

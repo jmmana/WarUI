@@ -1,9 +1,7 @@
-import { limits, buttonValue, isLink, selectables, buttonValues, indexOfValue, current, ordered, selectedValues } from './button-group-value-queries.js';
+import { getCurrent, selectedValues } from './button-group-value-queries.js';
 import { getButtonGroupHost } from './button-group-host.js';
-import { getFromProps, getDefaultList, applyClearVisible, isBlocked, applyUnmanage, isMixedValue, applyMixedBase, syncSelection, setCheck, applyPlaceIndicator } from './button-group-mixed-selection.js';
-import { emitSay, applyRefuse, setSelection, applyRequest, toggle, handleClick } from './button-group-selection-actions.js';
+import { applyRequest, toggle, handleClick } from './button-group-selection-actions.js';
 import { applyClear, applySelectAll, applyInvert, applyReset } from './button-group-selection-bulk.js';
-import type { LimitKind } from './group-selection.js';
 import type { WarButtonGroupChangeSource } from './button-group-types.js';
 import { applySelect, focus, getSelectedRange } from './button-group-selection-bulk.js';
 import { getOptionData, applyClearPersisted } from './button-group-form-lifecycle.js';
@@ -12,99 +10,15 @@ import { ButtonGroupLayoutMenuBase } from './button-group-base-layout-menu.js';
 
 /** Holds the value limits, selection, mixed state and clear, select and reset handling of the button group. */
 export class ButtonGroupSelectionBase extends ButtonGroupLayoutMenuBase {
-  protected limits() {
-    return limits(getButtonGroupHost(this));
-  }
-
-  /** The value of a button: its `value` property (any type) or, when empty, its label. */
-  protected buttonValue(button: HTMLElement): unknown {
-    return buttonValue(getButtonGroupHost(this), button);
-  }
-
-  protected isLink(button: HTMLElement): boolean {
-    return isLink(getButtonGroupHost(this), button);
-  }
-
-  /** Buttons that take part in the selection (links only navigate). */
-  protected selectables(): HTMLElement[] {
-    return selectables(getButtonGroupHost(this));
-  }
-
-  protected buttonValues(): unknown[] {
-    return buttonValues(getButtonGroupHost(this));
-  }
-
-  protected indexOfValue(value: unknown): number {
-    return indexOfValue(getButtonGroupHost(this), value);
-  }
 
   /** Selected values that exist on a button, in button order. */
   protected current(): unknown[] {
-    return current(getButtonGroupHost(this));
-  }
-
-  protected ordered(list: readonly unknown[]): unknown[] {
-    return ordered(getButtonGroupHost(this), list);
+    return getCurrent(getButtonGroupHost(this));
   }
 
   /** Values currently selected, in button order (empty in `action` mode). */
   get selectedValues(): readonly unknown[] {
     return selectedValues(getButtonGroupHost(this));
-  }
-
-  protected fromProps(): unknown[] {
-    return getFromProps(getButtonGroupHost(this));
-  }
-
-  protected defaultList(): unknown[] {
-    return getDefaultList(getButtonGroupHost(this));
-  }
-
-  protected get clearVisible(): boolean {
-    return applyClearVisible(getButtonGroupHost(this));
-  }
-
-  protected isBlocked(button: HTMLElement): boolean {
-    return isBlocked(getButtonGroupHost(this), button);
-  }
-
-  protected unmanage(button: HTMLElement): void {
-    applyUnmanage(getButtonGroupHost(this), button);
-  }
-
-  protected isMixedValue(button: HTMLElement, value: unknown): boolean {
-    return isMixedValue(getButtonGroupHost(this), button, value);
-  }
-
-  protected applyMixedBase(button: HTMLElement, mixed: boolean): void {
-    applyMixedBase(getButtonGroupHost(this), button, mixed);
-  }
-
-  /** Mirrors the selection on the buttons: `pressed`, mixed state, a marker and the optional check. */
-  protected syncSelection(buttons: HTMLElement[]): void {
-    syncSelection(getButtonGroupHost(this), buttons);
-  }
-
-  protected setCheck(button: HTMLElement, on: boolean): void {
-    setCheck(getButtonGroupHost(this), button, on);
-  }
-
-  /** Positions the sliding indicator under the selected button. */
-  protected placeIndicator(): void {
-    applyPlaceIndicator(getButtonGroupHost(this));
-  }
-
-  protected say(text: string): void {
-    emitSay(getButtonGroupHost(this), text);
-  }
-
-  protected refuse(kind: LimitKind, value: unknown): void {
-    applyRefuse(getButtonGroupHost(this), kind, value);
-  }
-
-  /** Writes the selection and mirrors it on `value` and `values`. */
-  protected setSelection(next: unknown[]): void {
-    setSelection(getButtonGroupHost(this), next);
   }
 
   /** Asks to change the selection; the host may cancel, or own the state when `controlled`. */

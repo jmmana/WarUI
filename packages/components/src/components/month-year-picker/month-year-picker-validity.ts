@@ -7,6 +7,7 @@ import {
   type WarMonthYearPickerMultiValidity,
   computeMultiValidity,
 } from './month-year-picker-multi.js';
+import { _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
 
 /** Executes _isYearDerivedDisabled for WarMonthYearPicker. */
 export function _isYearDerivedDisabled(
@@ -55,7 +56,7 @@ export function checkValidity(host: MonthYearPickerHost): boolean {
   return host.validate().valid;
 }
 /** Executes reportValidity for WarMonthYearPicker. */
-export function reportValidity(host: MonthYearPickerHost): boolean {
+export function emitValidity(host: MonthYearPickerHost): boolean {
   const res = host.validate();
   if (!res.valid) {
     host._validationCode = res.code;
@@ -63,7 +64,7 @@ export function reportValidity(host: MonthYearPickerHost): boolean {
     host._inputInvalid = true;
     host._invalidMessage = res.reason ?? 'Invalid value';
     host._emit('war-validation-error', res);
-    host._scheduleNavAnnouncement(host._invalidMessage);
+    _scheduleNavAnnouncement(host, host._invalidMessage);
     host.shadowRoot?.querySelector<HTMLInputElement>('.myp-input')?.focus();
     return false;
   }
@@ -79,7 +80,7 @@ export function retryAvailability(host: MonthYearPickerHost): Promise<void> {
   return host._triggerAvailabilityLoad(host.viewYear);
 }
 /** Executes _triggerAvailabilityLoad for WarMonthYearPicker. */
-export async function _triggerAvailabilityLoad(
+export async function loadYearAvailability(
   host: MonthYearPickerHost,
   year: number,
 ): Promise<void> {
@@ -98,7 +99,7 @@ export async function _triggerAvailabilityLoad(
   const seq = ++host._availabilitySeq;
   host._availabilityLoading = true;
   host._availabilityError = null;
-  host._scheduleNavAnnouncement('Loading availability');
+  _scheduleNavAnnouncement(host, 'Loading availability');
 
   try {
     const result = await host.loadAvailability(year, ctrl.signal);
@@ -145,11 +146,11 @@ function computeMap(result: number[] | Record<number, string | boolean>, host: M
   host._availabilityData.set(year, map);
   host._availabilityLoading = false;
   host._availabilityError = null;
-  host._scheduleNavAnnouncement('Availability loaded');
+  _scheduleNavAnnouncement(host, 'Availability loaded');
 }
 
 /** Executes _scheduleAvailabilitySummary for WarMonthYearPicker. */
-export function _scheduleAvailabilitySummary(
+export function syncAvailabilitySummary(
   host: MonthYearPickerHost,
   year: number,
 ): void {
@@ -169,7 +170,7 @@ export function _scheduleAvailabilitySummary(
       12,
       host.localeText,
     );
-    host._scheduleNavAnnouncement(summary);
+    _scheduleNavAnnouncement(host, summary);
   }, 0);
 }
 /** Computes validity for WarMonthYearPicker. */

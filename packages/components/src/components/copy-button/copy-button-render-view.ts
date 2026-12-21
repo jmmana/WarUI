@@ -2,6 +2,9 @@ import { abbreviateCopyLabel, safeLineHeight, toCopyPseudoLocale, truncateBidiMi
 import { resolveIdListText, resolveItemPosition } from './copy-a11y.js';
 import { formatDeterministicCount } from './copy-reliability.js';
 import type { CopyButtonHost } from './copy-button-host.js';
+import { hasSlotContent, getReasonText, getStateMessage } from './copy-manual-fallback.js';
+import { formatCountDisplay } from './copy-locale-formatting.js';
+import { resolveComputedLabel } from './copy-accessibility-announce.js';
 
 /** The label, name and accessibility values the copy button templates share. */
 export type CopyRenderView = ReturnType<typeof resolveCopyRenderView>;
@@ -12,14 +15,14 @@ export function resolveCopyRenderView(host: CopyButtonHost) {
   const dir = host.resolvedDirection;
   const bidiDir = host.bidi === 'none' ? undefined : 'auto';
   const customLineHeight = safeLineHeight(host.lineHeight);
-  const hasHeader = host.hasSlotContent('header');
-  const hasTooltipSlot = host.hasSlotContent('tooltip');
-  const hasEmptySlot = host.hasSlotContent('empty');
+  const hasHeader = hasSlotContent(host, 'header');
+  const hasTooltipSlot = hasSlotContent(host, 'tooltip');
+  const hasEmptySlot = hasSlotContent(host, 'empty');
   const { fullLabel, shortenedLabel, wasShortened, name, accessibleName } = resolveCopyLabelNames(host, defaultText);
   const described = resolveCopyDescriptions(host, { hasTooltipSlot, hasEmptySlot });
   const formattedCount = host.fixedLocale
     ? formatDeterministicCount(host.count, host.fixedLocale)
-    : host.formatCountDisplay(host.count);
+    : formatCountDisplay(host, host.count);
   const { position, size } = resolveItemPosition(
     host.getAttribute('aria-posinset'),
     host.getAttribute('aria-setsize'),
@@ -56,7 +59,7 @@ function resolveCopyLabelNames(host: CopyButtonHost, defaultText: string) {
         : fullLabel;
   const wasShortened = shortenedLabel !== fullLabel;
   const { ariaLabel: computedAriaLabel, accessibleName } =
-    host.resolveComputedLabel(defaultText);
+    resolveComputedLabel(host, defaultText);
   const name = wasShortened
     ? fullLabel
     : host.pseudoLocale && computedAriaLabel
@@ -77,11 +80,11 @@ function resolveCopyDescriptions(host: CopyButtonHost, slots: { hasTooltipSlot: 
   );
   const showDesc = host.textAlternative !== 'none';
   const descriptionText = showDesc ? host.describe() : '';
-  const stateMsg = host.stateMessage;
+  const stateMsg = getStateMessage(host);
   const reasonId = host.isEmpty && hasEmptySlot ? 'empty' : 'reason';
   const describedBy =
     [
-      host.reasonText || (host.isEmpty && hasEmptySlot) ? reasonId : '',
+      getReasonText(host) || (host.isEmpty && hasEmptySlot) ? reasonId : '',
       host.hint.trim() ? 'hint' : '',
       hasCustomTooltip || (hasTooltipSlot && host.nameTip) ? 'tip' : '',
       showDesc ? 'description' : '',

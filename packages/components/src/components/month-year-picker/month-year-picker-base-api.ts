@@ -1,4 +1,4 @@
-import { asText, getMode, setMode, getValue, getPeriodRange, clear } from './month-year-picker-value-api.js';
+import { asText, getMode, setMode, getValue, getPeriodRange, closeSrc } from './month-year-picker-value-api.js';
 import { getMonthYearPickerHost } from './month-year-picker-host.js';
 import type {
   WarMonthYearPickerMode,
@@ -7,17 +7,16 @@ import type {
   WarMonthYearPickerValueInput,
   WarMonthYearPickerView,
 } from './month-year-picker-model.js';
-import { selectPeriod, stepPeriod, show, hide } from './month-year-picker-value-api.js';
-import { _todayDate, _isReducedMotion, _announceView, getView } from './month-year-picker-view-api.js';
+import { setPeriod, updateStepPeriod, openSrc, hide } from './month-year-picker-value-api.js';
+import { getView } from './month-year-picker-view-api.js';
 import { setView, drillUp, drillDown } from './month-year-picker-view-api.js';
-import { _resolvedDir, _isYearFullyDisabled, _findNextEnabledYear, _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
 import { getVisibleRange, navigate } from './month-year-picker-navigate.js';
 import type {
   WarMonthYearPickerVisibleRange,
   WarMonthYearPickerNavKind,
   WarMonthYearPickerNavDirection,
 } from './month-year-picker-nav.js';
-import { goTo, goToToday, scrollToValue, _handleGridWheel, _handleGridTouchStart, _handleGridTouchEnd, navigateTo } from './month-year-picker-paging.js';
+import { applyGoTo, updateGoToToday, updateScrollToValue, applyNavigateTo } from './month-year-picker-paging.js';
 import { focusCell } from './month-year-picker-paging.js';
 import { validity } from './month-year-picker-validity.js';
 import type { WarMonthYearPickerMultiValidity } from './month-year-picker-multi.js';
@@ -52,39 +51,27 @@ export abstract class MonthYearPickerApiBase extends MonthYearPickerConstraintsB
 
   /** Clears the current selection without changing the mode. */
   clear(): void {
-    clear(getMonthYearPickerHost(this));
+    closeSrc(getMonthYearPickerHost(this));
   }
 
   /** Selects a period programmatically. Returns false if invalid, incompatible, or disabled. */
   selectPeriod(input: WarMonthYearPickerValueInput): boolean {
-    return selectPeriod(getMonthYearPickerHost(this), input);
+    return setPeriod(getMonthYearPickerHost(this), input);
   }
 
   /** Steps the current selection by delta periods in the active mode. */
   stepPeriod(delta: number): boolean {
-    return stepPeriod(getMonthYearPickerHost(this), delta);
+    return updateStepPeriod(getMonthYearPickerHost(this), delta);
   }
 
   /** Opens the picker popup. */
   show(): void {
-    show(getMonthYearPickerHost(this));
+    openSrc(getMonthYearPickerHost(this));
   }
 
   /** Closes the picker popup. */
   hide(reason = 'api'): void {
     hide(getMonthYearPickerHost(this), reason);
-  }
-
-  protected _todayDate(): Date {
-    return _todayDate(getMonthYearPickerHost(this));
-  }
-
-  protected _isReducedMotion(): boolean {
-    return _isReducedMotion(getMonthYearPickerHost(this));
-  }
-
-  protected _announceView(view: WarMonthYearPickerView): void {
-    _announceView(getMonthYearPickerHost(this), view);
   }
 
   /** Returns the currently displayed panel view. */
@@ -108,31 +95,6 @@ export abstract class MonthYearPickerApiBase extends MonthYearPickerConstraintsB
   /** Drills down one view level toward deepestView. Resolves false if already at deepestView. */
   drillDown(targetYear?: number): Promise<boolean> {
     return drillDown(getMonthYearPickerHost(this), targetYear);
-  }
-
-  protected _resolvedDir(): 'ltr' | 'rtl' {
-    return _resolvedDir(getMonthYearPickerHost(this));
-  }
-
-  protected _isYearFullyDisabled(year: number): boolean {
-    return _isYearFullyDisabled(getMonthYearPickerHost(this), year);
-  }
-
-  protected _findNextEnabledYear(
-    fromYear: number,
-    sign: 1 | -1,
-    stepYears: number,
-  ): number | null {
-    return _findNextEnabledYear(
-      getMonthYearPickerHost(this),
-      fromYear,
-      sign,
-      stepYears,
-    );
-  }
-
-  protected _scheduleNavAnnouncement(text: string): void {
-    _scheduleNavAnnouncement(getMonthYearPickerHost(this), text);
   }
 
   /** Returns the inclusive start and end year/month of the currently visible page. */
@@ -166,29 +128,17 @@ export abstract class MonthYearPickerApiBase extends MonthYearPickerConstraintsB
     month: number;
     clamped: boolean;
   } {
-    return goTo(getMonthYearPickerHost(this), target);
+    return applyGoTo(getMonthYearPickerHost(this), target);
   }
 
   /** Navigates to the page containing today (and optionally selects today when todayButtonMode='select'). */
   goToToday(): boolean {
-    return goToToday(getMonthYearPickerHost(this));
+    return updateGoToToday(getMonthYearPickerHost(this));
   }
 
   /** Re-centers the active view or scroll list on the currently selected value (or initialViewDate/today). */
   scrollToValue(): void {
-    scrollToValue(getMonthYearPickerHost(this));
-  }
-
-  protected _handleGridWheel(event: WheelEvent): void {
-    _handleGridWheel(getMonthYearPickerHost(this), event);
-  }
-
-  protected _handleGridTouchStart(event: TouchEvent): void {
-    _handleGridTouchStart(getMonthYearPickerHost(this), event);
-  }
-
-  protected _handleGridTouchEnd(event: TouchEvent): void {
-    _handleGridTouchEnd(getMonthYearPickerHost(this), event);
+    updateScrollToValue(getMonthYearPickerHost(this));
   }
 
   /** Navigates the active period to target year/month, clamping to minPeriod/maxPeriod if set. */
@@ -196,7 +146,7 @@ export abstract class MonthYearPickerApiBase extends MonthYearPickerConstraintsB
     year: number;
     month?: number;
   }): Promise<{ year: number; month?: number; clamped: boolean }> {
-    return navigateTo(getMonthYearPickerHost(this), target);
+    return applyNavigateTo(getMonthYearPickerHost(this), target);
   }
 
   /** Focuses a cell by index in the current grid and emits war-focus-change. */

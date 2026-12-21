@@ -5,17 +5,27 @@ import { watchSpinnerConfig } from './spinner-config.js';
 import { getSpinnerHost } from './spinner-host.js';
 import { leaveSyncGroup } from './spinner-shared.js';
 import { watchTheme } from './spinner-theme.js';
+import { syncButton } from './spinner-button-anchor.js';
+import { syncCover, closeCover } from './spinner-cover-diagnostics.js';
+import { syncMessageTimer, syncTimer } from './spinner-frames-drawing.js';
+import { stopTimer, stopMessageTimer } from './spinner-messages-render-state.js';
+import { syncAnchorTracking, releaseAnchor, syncPortal, teardownPortal, syncService } from './spinner-portal-service.js';
+import { syncStallTimer, listenForEscape } from './spinner-stall-cancel-focus.js';
+import { applyOutcome, applyTaskTimers } from './spinner-tasks-retry.js';
+import { clearTimers, syncSchedule, syncGate, syncSlowHint } from './spinner-timers-escalation.js';
+import { watchMotion, unwatchMotion, syncTheme, watchVisibility, unwatchVisibility, promotePreUpgradeProperties } from './spinner-visibility-lifecycle.js';
+import { hasWrappedContent } from './spinner-visibility-requests.js';
 
 export class SpinnerBaseLifecycle extends SpinnerBaseLayer {
   override connectedCallback(): void {
     const host = getSpinnerHost(this);
-    host.promotePreUpgradeProperties();
+    promotePreUpgradeProperties(host);
     super.connectedCallback();
     host.unwatchTheme?.();
-    host.unwatchTheme = watchTheme(this.ownerDocument, () => host.syncTheme());
-    host.syncTheme();
-    host.watchMotion();
-    host.watchVisibility();
+    host.unwatchTheme = watchTheme(this.ownerDocument, () => syncTheme(host));
+    syncTheme(host);
+    watchMotion(host);
+    watchVisibility(host);
     host.unwatchLocale?.();
     host.unwatchLocale = watchLocale(this, host.handleLocaleChange);
     host.unwatchConfig?.();
@@ -25,13 +35,13 @@ export class SpinnerBaseLifecycle extends SpinnerBaseLayer {
       this.ownerDocument,
       host.handleLocaleChange,
     );
-    host.syncService();
+    syncService(host);
     if (typeof MutationObserver === 'function') {
       host.childObserver ??= new MutationObserver(() => {
         const hasSlottedLabel =
           this.querySelector(':scope > [slot="label"]') !== null;
         if (
-          host.hasWrappedContent() !== host.wrapped ||
+          hasWrappedContent(host) !== host.wrapped ||
           hasSlottedLabel !== host.slottedLabel
         ) {
           this.requestUpdate();
@@ -40,19 +50,19 @@ export class SpinnerBaseLifecycle extends SpinnerBaseLayer {
       host.childObserver.observe(this, { childList: true, characterData: true, subtree: false });
     }
     if (this.hasUpdated) {
-      host.syncGate();
-      host.syncCover();
-      host.syncAnchorTracking();
-      host.syncButton();
-      host.syncPortal();
-      host.syncTimer();
-      host.syncMessageTimer();
-      host.syncSchedule();
-      host.armOutcome();
-      host.armTaskTimers();
-      host.syncSlowHint();
-      host.listenForEscape(host.cancelVisible);
-      host.syncStallTimer();
+      syncGate(host);
+      syncCover(host);
+      syncAnchorTracking(host);
+      syncButton(host);
+      syncPortal(host);
+      syncTimer(host);
+      syncMessageTimer(host);
+      syncSchedule(host);
+      applyOutcome(host);
+      applyTaskTimers(host);
+      syncSlowHint(host);
+      listenForEscape(host, host.cancelVisible);
+      syncStallTimer(host);
       if (host.syncGroup?.trim()) this.requestUpdate();
     }
   }
@@ -72,26 +82,26 @@ export class SpinnerBaseLifecycle extends SpinnerBaseLayer {
     host.stallRemainingMs = undefined;
     host.stallFired = false;
     host.lastStallValue = undefined;
-    host.unwatchVisibility();
+    unwatchVisibility(host);
     host.unwatchTheme?.();
     host.unwatchTheme = undefined;
-    host.unwatchMotion();
+    unwatchMotion(host);
     host.announcer.dispose();
-    host.listenForEscape(false);
-    host.stopTimer();
-    host.stopMessageTimer();
+    listenForEscape(host, false);
+    stopTimer(host);
+    stopMessageTimer(host);
     leaveSyncGroup(this, host.activeSyncGroup);
     host.activeSyncGroup = undefined;
     host.syncOffsetMs = 0;
-    host.clearTimers();
+    clearTimers(host);
     host.gate.dispose();
     host.childObserver?.disconnect();
     host.labelObserver?.disconnect();
     host.observedLabelIds = '';
-    host.releaseCover(false);
+    closeCover(host, false);
     host.buttonScope.release();
-    host.releaseAnchor();
-    host.teardownPortal();
+    releaseAnchor(host);
+    teardownPortal(host);
     host.unregister?.();
     host.unregister = undefined;
     host.registeredName = undefined;

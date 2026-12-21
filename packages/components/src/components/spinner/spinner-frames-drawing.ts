@@ -9,11 +9,13 @@ import { DEFAULT_ORBIT_SPEEDS,boundedInt,normalizeAngle,parseGradientStops,parse
 import type { WarSpinnerMessageChangeDetail } from './spinner-types.js';
 import { renderText,resolveFrames } from './text.js';
 import type { WarSpinner } from './war-spinner.js';
+import { reducedMotion, stopTimer, resolvedMessages, stopMessageTimer } from './spinner-messages-render-state.js';
+import { progressive, segmentCount } from './spinner-progress-state.js';
 
 /** Executes syncMessageTimer for WarSpinner. */
 export function syncMessageTimer(host: SpinnerHost): void {
-  host.stopMessageTimer();
-  const list = host.resolvedMessages;
+  stopMessageTimer(host);
+  const list = resolvedMessages(host);
   if (
     list.length <= 1 ||
     !host.presented ||
@@ -31,7 +33,7 @@ export function syncMessageTimer(host: SpinnerHost): void {
     DEFAULT_MESSAGE_INTERVAL_MS,
   );
   host.messageTimer = setInterval(() => {
-    const items = host.resolvedMessages;
+    const items = resolvedMessages(host);
     if (items.length <= 1) return;
     const currentIndex = host.messageIndex % items.length;
     const previous = items[currentIndex];
@@ -54,19 +56,19 @@ export function resolvedFrames(host: SpinnerHost): readonly string[] {
 
 /** Executes syncTimer for WarSpinner. */
 export function syncTimer(host: SpinnerHost): void {
-  host.stopTimer();
+  stopTimer(host);
   if (
     host.resolvedKind !== 'text' ||
     !host.running ||
     host.pageHidden ||
-    host.reducedMotion ||
+    reducedMotion(host) ||
     !host.isConnected
   ) {
     return;
   }
   const interval = clamp(host.frameInterval, 16, 5000, 80);
   host.timer = setInterval(() => {
-    host.frame = (host.frame + 1) % host.resolvedFrames.length;
+    host.frame = (host.frame + 1) % resolvedFrames(host).length;
   }, interval);
 }
 
@@ -78,12 +80,12 @@ export function handleImageError(host: SpinnerHost): void {
 /** Handles handleSlotChange callback for WarSpinner. */
 export function handleSlotChange(host: SpinnerHost): void {
   host.artworkVersion += 1;
-  host.syncTimer();
+  syncTimer(host);
 }
 
 /** Computes context for WarSpinner. */
-export function context(host: SpinnerHost): SpinnerContext {
-  const frames = host.resolvedFrames;
+export function getContext(host: SpinnerHost): SpinnerContext {
+  const frames = resolvedFrames(host);
   const count = boundedInt(host.orbits, 1, 3, 2);
   return {
     dotCount: boundedInt(host.dotCount, 3, 12, 3),
@@ -112,8 +114,8 @@ export function context(host: SpinnerHost): SpinnerContext {
     gradientStops: parseGradientStops(host.gradientStops, supportsColor),
     gradientAngle: normalizeAngle(host.gradientAngle),
     breathe: host.breathe,
-    fraction: host.progressive || host.segmentCount > 0 ? host.fraction : undefined,
-    segments: host.segmentCount,
+    fraction: progressive(host) || segmentCount(host) > 0 ? host.fraction : undefined,
+    segments: segmentCount(host),
     activeSegments: host.resolvedValue,
     segmentGap: clamp(host.segmentGap, 0, 30, 8),
     frames,
@@ -127,7 +129,7 @@ export function context(host: SpinnerHost): SpinnerContext {
 
 /** Executes renderDrawing for WarSpinner. */
 export function renderDrawing(host: SpinnerHost, kind: WarSpinner['resolvedKind']) {
-  const ctx = host.context;
+  const ctx = getContext(host);
   switch (kind) {
     case 'image':
       return host.renderFeature('drawings', 'image', ctx);

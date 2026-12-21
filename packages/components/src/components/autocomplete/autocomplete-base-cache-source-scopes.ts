@@ -1,7 +1,7 @@
 import type { GroupHeaderRow } from '@warlockcode/warui-core/listbox/group-model';
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { WarElement } from '../../base/war-element.js';
-import { applyClearCache,computeInvalidateCache,isOfflineFallback,getOptionParts,isPartialLoading,applyPrefetch,computeRefineLocally,applyRefresh,renderEmpty,renderGroupHeader,renderListEnd,renderListStart,renderScopes,isRevalidating,setScope,getSourceOptionsOverride,applyTeardownSource } from './autocomplete-cache-source-scopes.js';
+import { applyClearCache, computeInvalidateCache, isOfflineFallback, getOptionParts, isPartialLoading, applyPrefetch, computeRefineLocally, applyRefresh, renderEmpty, renderGroupHeader, renderListEnd, renderListStart, isRevalidating, setScope, getSourceOptionsOverride } from './autocomplete-cache-source-scopes.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
 
 export class AutocompleteBaseCacheSourceScopes extends WarElement {
@@ -28,8 +28,6 @@ export class AutocompleteBaseCacheSourceScopes extends WarElement {
   /** Cached results are shown while a refetch runs. */
   get revalidating(): boolean { return isRevalidating(getAutocompleteHost(this)); }
 
-  private applyTeardownSource(): void { applyTeardownSource(getAutocompleteHost(this)); }
-
   /** More options for the async source. */
   protected sourceOptionsOverride(): Partial< import('@warlockcode/warui-core').AsyncSourceOptions<unknown> > { return getSourceOptionsOverride(); }
 
@@ -38,8 +36,6 @@ export class AutocompleteBaseCacheSourceScopes extends WarElement {
 
   /** Chooses a scope chip (empty string for all) and fires `scope-change`. */
   setScope(id: string): void { setScope(getAutocompleteHost(this), id); }
-
-  private renderScopes(): unknown { return renderScopes(getAutocompleteHost(this)); }
 
   protected renderListEnd(): unknown { return renderListEnd(); }
 

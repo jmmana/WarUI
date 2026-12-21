@@ -10,6 +10,8 @@ import {
   sharedCopyObservers,
 } from './copy-reliability.js';
 import type { WarCopyResult } from './copy-button-types.js';
+import { getActiveClock } from './copy-diagnostics-control.js';
+import { setState } from './copy-feedback-state.js';
 
 /** Executes loadFeature for WarCopyButton. */
 export async function loadFeature(
@@ -27,7 +29,7 @@ export async function loadFeature(
       host.lazyPlaceholder = `${feature} unavailable (using basic mode)`;
       host.say(host.lazyPlaceholder);
     }
-    host.recordAndEmit('copy-button-lazy-load', detail);
+    emitRecordedEvent(host, 'copy-button-lazy-load', detail);
   });
 }
 /** Executes getFeatureState for WarCopyButton. */
@@ -56,13 +58,13 @@ export function handleCapturedError(
     error,
     lastGoodValue: host.boundaryError.lastGoodValue || host.value,
     retryCount: host.boundaryError.retryCount,
-    timestamp: host.activeClock.now(),
+    timestamp: getActiveClock(host).now(),
   };
   host.error = 'source';
   host.tip = message;
-  host.setState('error', false);
+  setState(host, 'error', false);
   host.say(message);
-  host.recordAndEmit('copy-button-error', {
+  emitRecordedEvent(host, 'copy-button-error', {
     source,
     message,
     error,
@@ -127,7 +129,7 @@ export function getDiagnostics(
   }
   const report: WarCopyDiagnosticsReport = {
     localOnly: true,
-    generatedAt: host.activeClock.now(),
+    generatedAt: getActiveClock(host).now(),
     seed,
     state: host.getState(),
     perf,
@@ -137,7 +139,7 @@ export function getDiagnostics(
     referenceStateCount: COPY_BUTTON_REFERENCE_STATES.length,
   };
   if (host.diagnosticsEnabled) {
-    host.recordAndEmit('copy-button-diagnostics', report);
+    emitRecordedEvent(host, 'copy-button-diagnostics', report);
   }
   return report;
 }
@@ -164,7 +166,7 @@ export function emitRecordedEvent(
   options?: EventInit,
 ): boolean {
   if (host.testHooks) {
-    host.eventHistory.record(`war-${name}`, host.activeClock.now(), detail);
+    host.eventHistory.record(`war-${name}`, getActiveClock(host).now(), detail);
   }
   return host.emit(name, detail, options);
 }
@@ -215,7 +217,7 @@ function applyStopResizeWatch(host: CopyButtonHost) {
       const compact = host.resizeMode === 'compact' ||
         (host.resizeMode === 'auto' && width > 0 && width < host.minSize);
       host.compactLayout = compact;
-      host.recordAndEmit('copy-button-resize', { width, height, compact });
+      emitRecordedEvent(host, 'copy-button-resize', { width, height, compact });
     };
     if (host.sharedObservers) {
       const unsub = sharedCopyObservers.observeResize(host, handleSize);

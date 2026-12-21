@@ -56,7 +56,7 @@ export interface TransformHost {
   viewport: { zoom: number };
   clientToModel(p: TPoint): TPoint | null;
   requestUpdate(): void;
-  record(): void;
+  setSnapshot(): void;
   selectFromGesture(ids: readonly string[], additive: boolean): void;
   isLocked(id?: string): boolean;
   emitTransform(name: string, detail: Record<string, unknown>): void;
@@ -176,7 +176,7 @@ export class DiagramTransformController {
     const items = [...g.start.entries()].map(([id, r]) => ({ id, ...r }));
     const moved = o.groupTransform === false && items.length > 1 ? items : transformGroup(items, g.from, final);
     if (o.validate && !o.validate({ id: moved[0]!.id, kind: 'resize', rect: final, rotation: 0 })) return;
-    if (!g.recorded) { this.host.record(); g.recorded = true; }
+    if (!g.recorded) { this.host.setSnapshot(); g.recorded = true; }
     for (const m of moved) this.host.model.updateNode(m.id, { x: m.x, y: m.y, width: m.width, height: m.height });
   }
 
@@ -186,7 +186,7 @@ export class DiagramTransformController {
     const step = event.shiftKey ? 15 : this.options.angleSnap ?? 0;
     const rotation = snapAngle(angleToPoint(rectOf(node), p), step);
     if (this.options.validate && !this.options.validate({ id: node.id, kind: 'rotate', rect: rectOf(node), rotation })) return;
-    if (!g.recorded) { this.host.record(); g.recorded = true; }
+    if (!g.recorded) { this.host.setSnapshot(); g.recorded = true; }
     this.host.model.updateNode(node.id, { rotation });
   }
 
@@ -235,7 +235,7 @@ export class DiagramTransformController {
     }
     const d = { ArrowRight: [step, 0], ArrowLeft: [-step, 0], ArrowDown: [0, step], ArrowUp: [0, -step] }[event.key];
     if (!nodes.length || (!d && event.key.toLowerCase() !== 'r')) return false;
-    this.host.record();
+    this.host.setSnapshot();
     for (const n of nodes) {
       if (d) {
         const r = resizeRect(rectOf(n), d[0] ? 'e' : 's', d[0]!, d[1]!, this.limits(n));

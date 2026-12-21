@@ -12,18 +12,21 @@ import { nothing, html } from 'lit';
 import { dev } from './data-view-constants.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
+import { setGroups } from './data-view-virtual-groups-detail.js';
+import { rowLabel } from './data-view-flip-media-hooks.js';
+import { getRowContent } from './data-view-local-mutations.js';
 
 /** Executes clearPersistedExpansion for WarDataView. */
 export function clearPersistedExpansion(host: DataViewHost): void {
   F.clearPersistedExpansion?.(host);
 }
 /** Executes expandAll for WarDataView. */
-export function expandAll(host: DataViewHost, level?: number): void {
-  host.setGroups(undefined, true, 'api', level);
+export function updateExpandAll(host: DataViewHost, level?: number): void {
+  setGroups(host, undefined, true, 'api', level);
 }
 /** Executes collapseAll for WarDataView. */
-export function collapseAll(host: DataViewHost, level?: number): void {
-  host.setGroups(undefined, false, 'api', level);
+export function updateCollapseAll(host: DataViewHost, level?: number): void {
+  setGroups(host, undefined, false, 'api', level);
 }
 /** Executes localGroupsTemplate for WarDataView. */
 export function localGroupsTemplate(
@@ -53,14 +56,14 @@ export function separatorResult(
     : html`<div role="separator" part="separator">${content}</div>`;
 }
 /** Executes rowTemplate for WarDataView. */
-export function rowTemplate(
+export function getRowTemplate(
   host: DataViewHost,
   key: WarDataViewKey,
   item: WarDataViewItem,
   index: number,
   prev?: WarDataViewItem,
 ): WarDataViewTemplateResult {
-  return html`${host.separatorResult(prev, item, index)}${host.rowBody(key, item, index)}${host.detail ? F.renderDetail?.(host, key, item) : nothing}`;
+  return html`${separatorResult(host, prev, item, index)}${rowBody(host, key, item, index)}${host.detail ? F.renderDetail?.(host, key, item) : nothing}`;
 }
 /** Executes itemClasses for WarDataView. */
 export function itemClasses(
@@ -93,9 +96,9 @@ export function itemClasses(
   return names.size ? [...names].join(' ') : undefined;
 }
 /** Executes selectItem for WarDataView. */
-export function selectItem(host: DataViewHost, key: WarDataViewKey): void {
+export function setItem(host: DataViewHost, key: WarDataViewKey): void {
   if (host.selectionMode === 'none' || host.selectedKeys.includes(key)) return;
-  host.setSelection(
+  setSelection(host, 
     host.selectionMode === 'single' ? [key] : [...host.selectedKeys, key],
   );
 }
@@ -103,7 +106,7 @@ export function selectItem(host: DataViewHost, key: WarDataViewKey): void {
 export function toggleSelection(host: DataViewHost, key: WarDataViewKey): void {
   if (host.selectionMode === 'none') return;
   if (host.selectedKeys.includes(key))
-    host.setSelection(host.selectedKeys.filter((entry) => entry !== key));
+    setSelection(host, host.selectedKeys.filter((entry) => entry !== key));
   else host.selectItem(key);
 }
 /** Executes setSelection for WarDataView. */
@@ -153,12 +156,12 @@ function computeTree(host: DataViewHost, key: WarDataViewKey, index: number, ite
     data-tree-indent=${ifDefined(tree?.indent)}
     aria-setsize=${ifDefined(tree?.size ?? (host.virtual ? host.virtualTotal : undefined))}
     aria-posinset=${ifDefined(tree?.position ?? (host.virtual ? index + 1 : undefined))}
-    class=${ifDefined(host.itemClasses(item, key, index))}
+    class=${ifDefined(itemClasses(host, item, key, index))}
     style=${styleMap(host.itemStyles(item, key, index))}
     data-war-row
     data-key=${String(key)}
     aria-keyshortcuts=${ifDefined(host.editing ? F.editShortcut?.(host as never) : undefined)}
-    aria-label=${ifDefined(host.rowLabel(item))}
+    aria-label=${ifDefined(rowLabel(host, item))}
     aria-selected=${String(F.isSelected ? F.isSelected(host, key) : host.selectedKeys.includes(key))}
     @click=${(event: MouseEvent) => {
       if (host.editing) F.editClick?.(host, key, event);
@@ -188,13 +191,13 @@ function computeTree(host: DataViewHost, key: WarDataViewKey, index: number, ite
 /** Applies row body for row body for rowBody. */
 function applyRowBodyForRowBody(host: DataViewHost, key: WarDataViewKey, item: WarDataViewItem, index: number, tree: { level?: number; expanded?: string; size?: number; position?: number; indent?: string; } | undefined) {
   return host.layout === 'table' && host.rowColumns.length && !host.isStacked()
-    ? host.rowContent(key, item, index)
+    ? getRowContent(host, key, item, index)
     : html`<div
             role="gridcell"
             aria-colspan=${host.columns.length || 1}
             style=${styleMap(tree?.indent ? { 'padding-inline-start': tree.indent } : {})}
           >
-            ${host.treeData || host.detail ? (F.renderRowPrefix ?? F.renderTreeToggle)?.(host, key, item) : nothing}${host.rowContent(key, item, index)}
+            ${host.treeData || host.detail ? (F.renderRowPrefix ?? F.renderTreeToggle)?.(host, key, item) : nothing}${getRowContent(host, key, item, index)}
           </div>`;
 }
 

@@ -13,7 +13,7 @@ import { isRtl } from './card-i18n.js';
 
 /** Executes onMenuKey for WarCard. */
 export function handleMenuKey(host: CardHost, event: KeyboardEvent): void {
-  const items = host.menuItems();
+  const items = getMenuItems(host);
   const index = items.indexOf(
     (event.composedPath().find((node) => items.includes(node as HTMLElement)) ??
       null) as HTMLElement,
@@ -23,10 +23,10 @@ export function handleMenuKey(host: CardHost, event: KeyboardEvent): void {
     case 'Escape':
       event.preventDefault();
       event.stopPropagation();
-      host.closeMenu(true);
+      closeMenu(host, true);
       return;
     case 'Tab':
-      host.closeMenu(false);
+      closeMenu(host, false);
       return;
     case 'ArrowDown':
       next = items[(index + 1) % items.length];
@@ -61,7 +61,7 @@ export function handleMenuClick(host: CardHost, event: MouseEvent): void {
   const id = target.getAttribute('data-action');
   if (id !== null && !(target as HTMLButtonElement).disabled)
     host.emit('context-action', { id });
-  host.closeMenu(true);
+  closeMenu(host, true);
 }
 /** Announces a selection or state change to assistive technology. */
 export function emitChangeAnnouncement(
@@ -69,7 +69,7 @@ export function emitChangeAnnouncement(
   changed: Map<PropertyKey, unknown>,
 ): void {
   if (!host.announceChanges || !host.initialized) return;
-  const title = host.displayName();
+  const title = renderName(host);
   if (
     changed.get('expanded') !== undefined &&
     changed.has('expanded') &&
@@ -207,11 +207,11 @@ export function openMenu(
     top: y === undefined ? 16 : Math.max(0, y - rect.top),
   };
   host.outside = (event: Event): void => {
-    if (!event.composedPath().includes(host)) host.closeMenu(false);
+    if (!event.composedPath().includes(host)) closeMenu(host, false);
   };
   host.ownerDocument.addEventListener('pointerdown', host.outside, true);
   host.emit('context-menu-change', { open: true });
-  void host.updateComplete.then(() => host.menuItems()[0]?.focus());
+  void host.updateComplete.then(() => getMenuItems(host)[0]?.focus());
 }
 /** Executes closeMenu for WarCard. */
 export function closeMenu(host: CardHost, restoreFocus: boolean): void {

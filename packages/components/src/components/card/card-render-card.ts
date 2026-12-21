@@ -10,6 +10,9 @@ import { createCardTextScope } from './card-render-text.js';
 import { createCardHeaderScope } from './card-render-header.js';
 import { createCardBodyScope } from './card-render-body.js';
 import type { CardHost } from './card-host.js';
+import { renderFormatted, handleMenuKey, handleMenuClick } from './card-announce-format-menu.js';
+import { renderValidation } from './card-media-render.js';
+import { getEffectiveDensity } from './card-theme-expansion.js';
 
 /** Executes renderCard for WarCard. */
 export function renderCard(host: CardHost): TemplateResult {
@@ -19,7 +22,7 @@ export function renderCard(host: CardHost): TemplateResult {
 
   return html`<article
       part="base container"
-      data-density=${host.effectiveDensity}
+      data-density=${getEffectiveDensity(host)}
       ?data-unstyled=${host.unstyled}
       data-media=${effectivePosition}
       data-variant=${variant}
@@ -94,9 +97,9 @@ function applyRenderCardForRenderCard(host: CardHost) {
 /** Computes content for renderCard. */
 function computeContent(visibleLabel: TemplateResult | symbol, header: TemplateResult | symbol, host: CardHost, isEmpty: boolean, body: TemplateResult | symbol, emptyState: TemplateResult | symbol, footer: TemplateResult | symbol, actions: TemplateResult | symbol, effectivePosition: string, mediaTemplate: TemplateResult | symbol, overlay: TemplateResult | symbol) {
   const content = html`<div class="content" part="content">
-    ${visibleLabel}${header}${host.renderFormatted()}${isEmpty ? nothing : body}
+    ${visibleLabel}${header}${renderFormatted(host)}${isEmpty ? nothing : body}
     <div role="status">${emptyState}</div>
-    ${host.renderValidation()}${footer}${actions}
+    ${renderValidation(host)}${footer}${actions}
   </div>`;
   const mediaFirst = effectivePosition === 'top' || effectivePosition === 'start';
   // Without media the overlay sits on the card surface instead.
@@ -112,8 +115,8 @@ function applyRenderCard(host: CardHost) {
             role="menu"
             aria-label=${host.i18n.message('cardContextMenu')}
             style=${`inset-inline-start:${host.menu.left}px;inset-block-start:${host.menu.top}px`}
-            @keydown=${(event: KeyboardEvent) => host.onMenuKey(event)}
-            @click=${(event: MouseEvent) => host.onMenuClick(event)}
+            @keydown=${(event: KeyboardEvent) => handleMenuKey(host, event)}
+            @click=${(event: MouseEvent) => handleMenuClick(host, event)}
           >
             ${host.contextActions.map(
       (action) => html`<button

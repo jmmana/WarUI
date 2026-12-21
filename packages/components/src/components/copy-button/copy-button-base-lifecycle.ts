@@ -12,6 +12,14 @@ import type { ResolvedCopyTheme } from './copy-theming.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import type { WarCopyButton } from './war-copy-button.js';
 import { CopyInternalStateBase } from './copy-button-base-internal-state.js';
+import { getActiveClock } from './copy-diagnostics-control.js';
+import { applyFocusRestore } from './copy-host-events.js';
+import { syncObservers } from './copy-feature-diagnostics.js';
+import { applyFeedbackClear, syncThemeAndDensity, syncCustomSheet, syncStates } from './copy-feedback-state.js';
+import { syncReveal, syncAdornment } from './copy-tooltip-adornment.js';
+import { applyPersistedHydration } from './copy-support-persistence.js';
+import { syncShortcut, applyClearTimerCancel } from './copy-shortcut-clear.js';
+import { handleConfirmDismiss } from './copy-confirm-dialog.js';
 
 /** Holds the click, focus, host events, connect, disconnect, diagnostics and update patching of the copy button. */
 export class CopyLifecycleBase extends CopyInternalStateBase {
@@ -62,23 +70,23 @@ export class CopyLifecycleBase extends CopyInternalStateBase {
     CopyLifecycleBase.instances.add(getCopyButtonElement(this));
     if (!this.hasAttribute('data-state'))
       this.setAttribute('data-state', getCopyButtonHost(this).current);
-    getCopyButtonHost(this).hydratePersisted();
+    applyPersistedHydration(getCopyButtonHost(this));
     this.addEventListener('pointerenter', this.onHostPointerEnter);
     this.addEventListener('pointerleave', this.onHostPointerLeave);
     this.addEventListener('focusin', this.onHostFocusIn);
     this.addEventListener('focusout', this.onHostFocusOut);
     this.stopConfig = WarUIConfig.subscribe(() => {
-      getCopyButtonHost(this).syncThemeAndDensity();
+      syncThemeAndDensity(getCopyButtonHost(this));
       this.requestUpdate();
     });
-    getCopyButtonHost(this).syncThemeAndDensity();
-    getCopyButtonHost(this).syncStates();
-    getCopyButtonHost(this).syncReveal();
-    getCopyButtonHost(this).syncShortcut();
-    getCopyButtonHost(this).syncObservers();
+    syncThemeAndDensity(getCopyButtonHost(this));
+    syncStates(getCopyButtonHost(this));
+    syncReveal(getCopyButtonHost(this));
+    syncShortcut(getCopyButtonHost(this));
+    syncObservers(getCopyButtonHost(this));
     if (this.hasUpdated) {
-      getCopyButtonHost(this).syncAdornment();
-      getCopyButtonHost(this).syncCustomSheet();
+      syncAdornment(getCopyButtonHost(this));
+      syncCustomSheet(getCopyButtonHost(this));
     }
     if (typeof MutationObserver !== 'undefined' && !this.attrObserver) {
       this.attrObserver = new MutationObserver(() => this.requestUpdate());
@@ -100,10 +108,10 @@ export class CopyLifecycleBase extends CopyInternalStateBase {
   override disconnectedCallback(): void {
     this.disconnectedDuringWork = true;
     CopyLifecycleBase.instances.delete(getCopyButtonElement(this));
-    getCopyButtonHost(this).restoreFocusIfActive();
-    getCopyButtonHost(this).activeClock.clearTimeout(this.announceTimer!);
+    applyFocusRestore(getCopyButtonHost(this));
+    getActiveClock(getCopyButtonHost(this)).clearTimeout(this.announceTimer!);
     clearTimeout(this.burstTimer);
-    getCopyButtonHost(this).activeClock.clearTimeout(
+    getActiveClock(getCopyButtonHost(this)).clearTimeout(
       getCopyButtonHost(this).nameTipTimer!,
     );
     this.announceTimer = undefined;
@@ -138,11 +146,11 @@ export class CopyLifecycleBase extends CopyInternalStateBase {
       this.stopIntersectionWatch =
         undefined;
     this.resources.disposeAll();
-    getCopyButtonHost(this).cancelClearTimer();
+    applyClearTimerCancel(getCopyButtonHost(this));
     for (const timer of this.itemTimers.values()) clearTimeout(timer);
     this.itemTimers.clear();
-    getCopyButtonHost(this).dismissConfirm(false);
-    getCopyButtonHost(this).clearFeedback();
+    handleConfirmDismiss(getCopyButtonHost(this), false);
+    applyFeedbackClear(getCopyButtonHost(this));
     this.controller?.abort();
     super.disconnectedCallback();
   }

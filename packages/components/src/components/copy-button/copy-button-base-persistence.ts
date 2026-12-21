@@ -1,38 +1,9 @@
-import {
-  willUpdate,
-  getSupported,
-  isSupport,
-  computeSupportStatus,
-  applyPersistedHydration,
-  applySettingsPersist,
-  applyPersistedClear,
-  isMacPlatform,
-} from './copy-support-persistence.js';
+import { willUpdate, getSupported, isSupport, applyPersistedClear } from './copy-support-persistence.js';
 import type { PropertyValues } from 'lit';
 import { getCopyButtonHost } from './copy-button-host.js';
 import type { WarCopySupportStatus } from './copy-security.js';
-import {
-  getShortcutAriaLabel,
-  syncShortcut,
-  emitSafeEvent,
-  emitInteraction,
-  applyClearTimerCancel,
-  applyClearSchedule,
-  handleClearElapsed,
-  applyClipboardClear,
-} from './copy-shortcut-clear.js';
-import type {
-  WarCopyInteractionDetail,
-  WarCopyFormat,
-  WarCopyResult,
-} from './copy-button-types.js';
-import {
-  handleConfirmDismiss,
-  handleConfirmCancel,
-  handleConfirmAccept,
-  handleConfirmKey,
-  openConfirmDialog,
-} from './copy-confirm-dialog.js';
+import { emitSafeEvent } from './copy-shortcut-clear.js';
+import { handleConfirmCancel, handleConfirmAccept, handleConfirmKey } from './copy-confirm-dialog.js';
 import { getEffectiveLocale, getResolvedDirection, getIsolate, setIsolate, getFormattedDate, getFormattedValue, getSortItems, getCollator, getT } from './copy-locale-formatting.js';
 import type { MessageValues } from '@warlockcode/warui-core';
 import type { WarCopyButton } from './war-copy-button.js';
@@ -62,33 +33,9 @@ export class CopyPersistenceBase extends CopyDiagnosticsBase {
     return isSupport(getCopyButtonHost(this));
   }
 
-  protected computeSupportStatus(): WarCopySupportStatus {
-    return computeSupportStatus(getCopyButtonHost(this));
-  }
-
-  protected hydratePersisted(): void {
-    applyPersistedHydration(getCopyButtonHost(this));
-  }
-
-  protected persistSettings(): void {
-    applySettingsPersist(getCopyButtonHost(this));
-  }
-
   /** Removes persisted settings for `persistKey` from storage and restores defaults. */
   clearPersisted(): void {
     applyPersistedClear(getCopyButtonHost(this));
-  }
-
-  protected get isMacPlatform(): boolean {
-    return isMacPlatform(getCopyButtonHost(this));
-  }
-
-  protected get shortcutAriaLabel(): string | undefined {
-    return getShortcutAriaLabel(getCopyButtonHost(this));
-  }
-
-  protected syncShortcut(): void {
-    syncShortcut(getCopyButtonHost(this));
   }
 
   protected safeEmit<T>(
@@ -99,35 +46,6 @@ export class CopyPersistenceBase extends CopyDiagnosticsBase {
     return emitSafeEvent<T>(getCopyButtonHost(this), name, detail, options);
   }
 
-  protected emitInteraction(
-    info: Omit<
-      WarCopyInteractionDetail,
-      'format' | 'sensitive' | 'sequence' | 'timestamp'
-    > & { format?: WarCopyFormat; sensitive?: boolean },
-  ): void {
-    emitInteraction(getCopyButtonHost(this), info);
-  }
-
-  protected cancelClearTimer(): void {
-    applyClearTimerCancel(getCopyButtonHost(this));
-  }
-
-  protected scheduleClear(secretText: string): void {
-    applyClearSchedule(getCopyButtonHost(this), secretText);
-  }
-
-  protected handleClearElapsed(): Promise<void> {
-    return handleClearElapsed(getCopyButtonHost(this));
-  }
-
-  protected performClipboardClear(): Promise<void> {
-    return applyClipboardClear(getCopyButtonHost(this));
-  }
-
-  protected dismissConfirm(returnFocus = true): void {
-    handleConfirmDismiss(getCopyButtonHost(this), returnFocus);
-  }
-
   protected readonly cancelConfirm = (): void =>
     handleConfirmCancel(getCopyButtonHost(this));
 
@@ -136,13 +54,6 @@ export class CopyPersistenceBase extends CopyDiagnosticsBase {
 
   protected readonly handleConfirmKey = (event: KeyboardEvent): void =>
     handleConfirmKey(getCopyButtonHost(this), event);
-
-  protected openConfirmDialog(
-    prompt: string,
-    runNow: () => Promise<WarCopyResult>,
-  ): Promise<WarCopyResult> {
-    return openConfirmDialog(getCopyButtonHost(this), prompt, runNow);
-  }
 
   /** Effective BCP 47 locale: `locale` when valid, else `lang` / page locale. */
   get effectiveLocale(): string {

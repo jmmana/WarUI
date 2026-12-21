@@ -10,6 +10,8 @@ import {
   rangePointsEqual,
   compareRangePoints,
 } from './month-year-picker-range.js';
+import { _computePageStart } from './month-year-picker-mode-storage.js';
+import { _isControlledRange, _validateRangeCandidate, _announceRange, _syncRangeInputsFromValue } from './month-year-picker-range-state.js';
 
 /** Executes setRange for WarMonthYearPicker. */
 export function setRange(
@@ -34,7 +36,7 @@ export function setRange(
     host.stepAnchorMonth,
     host.granularity,
   );
-  const check = host._validateRangeCandidate(snapped);
+  const check = _validateRangeCandidate(host, snapped);
   if (!check.ok) {
     host._emit('war-range-rejected', {
       reason: check.reason ?? 'invalid',
@@ -42,11 +44,11 @@ export function setRange(
     });
     return false;
   }
-  host._commitRange(snapped, check.disabledInSpan);
+  applyPeriodRange(host, snapped, check.disabledInSpan);
   return true;
 }
 /** Executes commitOpenRange for WarMonthYearPicker. */
-export function commitOpenRange(
+export function applyOpenRange(
   host: MonthYearPickerHost,
   side: 'end' | 'start' | 'both' = 'end',
 ): boolean {
@@ -61,7 +63,7 @@ export function commitOpenRange(
     const startPt = current?.start ?? null;
     candidate = { start: startPt, end: null };
   }
-  const check = host._validateRangeCandidate(candidate);
+  const check = _validateRangeCandidate(host, candidate);
   if (!check.ok) {
     host._emit('war-range-rejected', {
       reason: check.reason ?? 'open-range-disallowed',
@@ -69,7 +71,7 @@ export function commitOpenRange(
     });
     return false;
   }
-  host._commitRange(candidate, check.disabledInSpan);
+  applyPeriodRange(host, candidate, check.disabledInSpan);
   return true;
 }
 /** Executes focusEndpoint for WarMonthYearPicker. */
@@ -85,7 +87,7 @@ export function focusEndpoint(
   if (host.granularity === 'month') {
     host.viewYear = target.year;
   } else {
-    host._pageStartYear = host._computePageStart(
+    host._pageStartYear = _computePageStart(host, 
       target.year,
       host.yearsPerPage,
     );
@@ -114,7 +116,7 @@ export function applyPreset(
   return ok;
 }
 /** Executes _commitRange for WarMonthYearPicker. */
-export function _commitRange(
+export function applyPeriodRange(
   host: MonthYearPickerHost,
   range: WarMonthYearPickerRangeValue,
   disabledInSpan?: WarMonthYearPickerRangePoint[],
@@ -122,13 +124,13 @@ export function _commitRange(
   host._draftRange = null;
   host._hoverPoint = null;
   host._rangeInvalid = false;
-  if (!host._isControlledRange()) {
+  if (!_isControlledRange(host)) {
     host._internalRange = {
       start: range.start ? { ...range.start } : null,
       end: range.end ? { ...range.end } : null,
     };
   }
-  host._syncRangeInputsFromValue();
+  _syncRangeInputsFromValue(host);
   const length = computeInclusiveSpanLength(range, host.granularity);
   host._emit('war-range-change', { range });
   host._emit('war-range-commit', {
@@ -137,7 +139,7 @@ export function _commitRange(
     length,
     ...(disabledInSpan && disabledInSpan.length > 0 ? { disabledInSpan } : {}),
   });
-  host._announceRange('commit', range);
+  _announceRange(host, 'commit', range);
 }
 /** Executes _setHoverPoint for WarMonthYearPicker. */
 export function _setHoverPoint(

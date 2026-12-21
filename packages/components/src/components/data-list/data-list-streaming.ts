@@ -1,6 +1,9 @@
 import type { DataListHost } from './data-list-host.js';
 import type { RequestRun } from './data-list-types.js';
 import type { WarDataListPatch,WarDataListSource } from './types.js';
+import { handleSetItems } from './data-list-items-source.js';
+import { failure } from './data-list-loading-pages.js';
+import { finish } from './data-list-requests-mutations.js';
 
 type StreamHandlers = {
   next: (value: unknown) => void;
@@ -72,7 +75,7 @@ function attachSource(
 }
 
 /** Executes stream for WarDataList. */
-export function stream(host: DataListHost, run: RequestRun, source: WarDataListSource, attempt: number,): void {
+export function loadStream(host: DataListHost, run: RequestRun, source: WarDataListSource, attempt: number,): void {
   let completed = false;
   let frame: number | undefined;
   let snapshot: unknown;
@@ -84,14 +87,14 @@ export function stream(host: DataListHost, run: RequestRun, source: WarDataListS
       if (host.patchMode) {
         host.applyPatch(patches);
         patches = [];
-      } else host.accept(snapshot);
+      } else host.applySource(snapshot);
     } catch (error) {
       fail(error);
       return;
     }
     if (completed) {
       host.state('complete');
-      host.finish(run);
+      finish(host, run);
     }
   };
   const next = (value: unknown) => {
@@ -108,14 +111,14 @@ export function stream(host: DataListHost, run: RequestRun, source: WarDataListS
   const fail = (error: unknown) => {
     if (completed || !host.runs.has(run)) return;
     completed = true;
-    host.failure(run, error, attempt);
+    failure(host, run, error, attempt);
   };
   const complete = () => {
     if (completed || !host.runs.has(run)) return;
     completed = true;
     if (frame === undefined) {
       host.state('complete');
-      host.finish(run);
+      finish(host, run);
     }
   };
   run.cleanups.add(() => frame === undefined ? undefined : cancelAnimationFrame(frame));
@@ -185,5 +188,5 @@ export function applyPatch(host: DataListHost, ops: WarDataListPatch[]): void {
       host.event('patchError', { op, error });
     }
   }
-  host.setItems(next);
+  handleSetItems(host, next);
 }

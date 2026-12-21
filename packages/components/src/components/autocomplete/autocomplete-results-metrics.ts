@@ -20,6 +20,8 @@ import {
   emitHighlightChange,
   applyObserveTagOverflow,
 } from './autocomplete-updated-observe.js';
+import { getEffectiveAutofill } from './autocomplete-multi-overflow.js';
+import { computeResultsCore } from './autocomplete-values-validation.js';
 
 /** Executes updated for WarAutocomplete. */
 export function updated(host: AutocompleteHost, changed: PropertyValues<WarAutocomplete>): void {
@@ -46,7 +48,7 @@ export function updated(host: AutocompleteHost, changed: PropertyValues<WarAutoc
 export function computeResults(host: AutocompleteHost): readonly OptionItem<unknown>[] {
   const started =
     host.enableMetrics || host.debugOverlay ? performance.now() : 0;
-  const out = host.computeResultsCore();
+  const out = computeResultsCore(host);
   if (host.debugOverlay) host.lastFilterMs = performance.now() - started;
   if (host.enableMetrics) {
     host.metrics.enabled = true;
@@ -87,9 +89,9 @@ export function getMetricsSnapshot(host: AutocompleteHost): ReturnType<AutoCompl
 
 /** Computes getAriaAutocomplete for WarAutocomplete. */
 export function getAriaAutocomplete(host: AutocompleteHost): string {
-  return host.effectiveAutofill === 'inline'
+  return getEffectiveAutofill(host) === 'inline'
     ? 'both'
-    : host.effectiveAutofill === 'ghost'
+    : getEffectiveAutofill(host) === 'ghost'
       ? 'list'
       : 'list';
 }

@@ -1,43 +1,7 @@
-import {
-  handleDestroy,
-  getActiveClock,
-  getPerf,
-  getDataSummary,
-  getErrorState,
-  getDataState,
-  getActiveResources,
-  getEventLog,
-  applyEventLogClear,
-  applyUpdate,
-  applyPause,
-  applyResume,
-} from './copy-diagnostics-control.js';
-import { applyFocusRestore } from './copy-host-events.js';
+import { handleDestroy, getPerf, getDataSummary, getErrorState, getDataState, getActiveResources, getEventLog, applyEventLogClear, applyUpdate, applyPause, applyResume } from './copy-diagnostics-control.js';
 import { getCopyButtonHost } from './copy-button-host.js';
-import type {
-  WarCopyClock,
-  WarCopyPerfMetrics,
-  WarCopyDataSummary,
-  WarCopyErrorBoundaryState,
-  WarCopyDataState,
-  WarCopyEventLogEntry,
-  WarCopyUpdatePatch,
-  WarCopyLazyFeatureResult,
-  WarCopyFeatureState,
-  WarCopyStateSnapshot,
-  WarCopyDiagnosticsReport,
-} from './copy-reliability.js';
-import {
-  loadFeature,
-  getFeatureState,
-  handleCapturedError,
-  applyRetry,
-  getState,
-  getDiagnostics,
-  getReplaySeed,
-  emitRecordedEvent,
-  syncObservers,
-} from './copy-feature-diagnostics.js';
+import type { WarCopyPerfMetrics, WarCopyDataSummary, WarCopyErrorBoundaryState, WarCopyDataState, WarCopyEventLogEntry, WarCopyUpdatePatch, WarCopyLazyFeatureResult, WarCopyFeatureState, WarCopyStateSnapshot, WarCopyDiagnosticsReport } from './copy-reliability.js';
+import { loadFeature, getFeatureState, handleCapturedError, applyRetry, getState, getDiagnostics, getReplaySeed } from './copy-feature-diagnostics.js';
 import type { WarCopyResult } from './copy-button-types.js';
 import { CopyLifecycleBase } from './copy-button-base-lifecycle.js';
 
@@ -49,14 +13,6 @@ export class CopyDiagnosticsBase extends CopyLifecycleBase {
    */
   destroy(): void {
     handleDestroy(getCopyButtonHost(this));
-  }
-
-  protected get activeClock(): WarCopyClock {
-    return getActiveClock(getCopyButtonHost(this));
-  }
-
-  protected restoreFocusIfActive(): void {
-    applyFocusRestore(getCopyButtonHost(this));
   }
 
   /** Current frame-budget and render performance metrics. */
@@ -149,17 +105,5 @@ export class CopyDiagnosticsBase extends CopyLifecycleBase {
   /** Replays a failing diagnostic seed deterministically. */
   replaySeed(seed: number): WarCopyDiagnosticsReport {
     return getReplaySeed(getCopyButtonHost(this), seed);
-  }
-
-  protected recordAndEmit(
-    name: string,
-    detail: unknown,
-    options?: EventInit,
-  ): boolean {
-    return emitRecordedEvent(getCopyButtonHost(this), name, detail, options);
-  }
-
-  protected syncObservers(): void {
-    syncObservers(getCopyButtonHost(this));
   }
 }

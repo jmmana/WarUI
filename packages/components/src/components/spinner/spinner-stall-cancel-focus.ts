@@ -4,6 +4,9 @@ import { DEFAULT_ANNOUNCE_INTERVAL_MS,milestoneFor } from './spinner-a11y.js';
 import type { SpinnerHost } from './spinner-host.js';
 import type { WarSpinnerStallDetail } from './spinner-reliability.js';
 import type { WarSpinnerCancelDetail } from './spinner-types.js';
+import { labelText } from './spinner-messages-render-state.js';
+import { completionMessage } from './spinner-role-semantics.js';
+import { setTimer, clearTimer } from './spinner-timers-escalation.js';
 
 /** Executes listenForEscape for WarSpinner. */
 export function listenForEscape(host: SpinnerHost, enabled: boolean): void {
@@ -33,7 +36,7 @@ export function deepActiveElement(host: SpinnerHost, doc: Document): HTMLElement
 export function syncFocus(host: SpinnerHost, changed: PropertyValues): void {
   if (!changed.has('presented')) return;
   if (host.presented) {
-    const active = host.deepActiveElement(host.ownerDocument);
+    const active = deepActiveElement(host, host.ownerDocument);
     host.trigger =
       active && !host.contains(active) && active !== host.ownerDocument.body
         ? active
@@ -73,7 +76,7 @@ export function syncAnnounce(host: SpinnerHost): void {
   const complete = (): void => {
     if (host.completionSpoken) return;
     host.completionSpoken = true;
-    host.announcer.sayNow(host.completionMessage);
+    host.announcer.sayNow(completionMessage(host));
   };
   if (!host.presented || !host.spinning) {
     const wasPending = host.announcer.startPending;
@@ -88,7 +91,7 @@ export function syncAnnounce(host: SpinnerHost): void {
     host.completionSpoken = false;
     host.milestoneSpoken = 0;
     host.announcer.scheduleStart(
-      host.labelText || host.strings.loadingLabel,
+      labelText(host) || host.strings.loadingLabel,
       interval,
     );
   }
@@ -118,11 +121,11 @@ export function syncStallTimer(host: SpinnerHost, changed?: PropertyValues): voi
     host.resolvedOutcome === undefined &&
     host.isConnected;
   if (!enabled) {
-    resetStallTimer(host);
+    updateStallTimer(host);
     return;
   }
   if (host.pageHidden) {
-    pauseStallTimer(host, timeout);
+    toggleStallTimer(host, timeout);
     return;
   }
   const currentValue = host.isProgress ? host.resolvedValue : undefined;
@@ -134,18 +137,18 @@ export function syncStallTimer(host: SpinnerHost, changed?: PropertyValues): voi
   if (valueAdvanced || changed?.has('stallTimeoutMs')) {
     host.stallFired = false;
     host.stallRemainingMs = undefined;
-    host.clearTimer('stall');
+    clearTimer(host, 'stall');
   }
   if (host.stallFired || host.timers.has('stall')) return;
   const delay = host.stallRemainingMs ?? timeout;
   host.stallStartedAt = Date.now();
   host.stallRemainingMs = delay;
-  armStallTimer(host, delay, timeout);
+  applyStallTimer(host, delay, timeout);
 }
 
 /** Clears the stall timer and its bookkeeping when stall detection is off. */
-function resetStallTimer(host: SpinnerHost): void {
-  host.clearTimer('stall');
+function updateStallTimer(host: SpinnerHost): void {
+  clearTimer(host, 'stall');
   host.stallStartedAt = undefined;
   host.stallRemainingMs = undefined;
   host.stallFired = false;
@@ -153,20 +156,20 @@ function resetStallTimer(host: SpinnerHost): void {
 }
 
 /** Stores the remaining stall time and stops the timer while the page is hidden. */
-function pauseStallTimer(host: SpinnerHost, timeout: number): void {
+function toggleStallTimer(host: SpinnerHost, timeout: number): void {
   if (host.timers.has('stall') && host.stallStartedAt !== undefined) {
     const base = host.stallRemainingMs ?? timeout;
     host.stallRemainingMs = Math.max(
       0,
       base - (Date.now() - host.stallStartedAt),
     );
-    host.clearTimer('stall');
+    clearTimer(host, 'stall');
   }
 }
 
 /** Starts the stall timer that emits the stall event when it fires. */
-function armStallTimer(host: SpinnerHost, delay: number, timeout: number): void {
-  host.setTimer('stall', delay, () => {
+function applyStallTimer(host: SpinnerHost, delay: number, timeout: number): void {
+  setTimer(host, 'stall', delay, () => {
     host.stallStartedAt = undefined;
     host.stallRemainingMs = undefined;
     host.stallFired = true;

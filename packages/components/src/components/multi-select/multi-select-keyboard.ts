@@ -6,6 +6,10 @@ import { MULTI_SELECT_KEY_TABLE } from './ms-docs.js';
 import { multiSelectFocusAfterRemoval, multiSelectIsApple, multiSelectKeyMessage, multiSelectResolveKey, multiSelectTagMove } from './ms-keys.js';
 import { multiSelectKeyboardInset } from './ms-mobile.js';
 import { multiSelectTypeAhead } from './ms-scroll.js';
+import { labelOf, isRtl } from './multi-select-accessibility.js';
+import { focusTag } from './multi-select-focus.js';
+import { removeChip } from './multi-select-render-chips.js';
+import { revealActive } from './multi-select-virtual-scroll.js';
 
 /** Executes setKeyboardInset for WarMultiSelect. */
 export function setKeyboardInset(host: MultiSelectHost, layoutHeight: number, visualHeight: number): number {
@@ -54,7 +58,7 @@ export function keyAction(host: MultiSelectHost, event: KeyboardEvent) {
 }
 
 /** Handles onChipKeydown callback for WarMultiSelect. */
-export function onChipKeydown(host: MultiSelectHost, event: KeyboardEvent, value: unknown, index: number,): void {
+export function handleChipKeydown(host: MultiSelectHost, event: KeyboardEvent, value: unknown, index: number,): void {
   if (host.locked || event.isComposing) return;
   const count = host.model.size;
   if (event.key === 'F2') {
@@ -71,7 +75,7 @@ export function onChipKeydown(host: MultiSelectHost, event: KeyboardEvent, value
     )
       return;
     event.preventDefault();
-    host.focusTag(multiSelectTagMove(event.key, index, count, host.isRtl()));
+    focusTag(host, multiSelectTagMove(event.key, index, count, isRtl(host)));
   } else if (event.key === 'Delete' || event.key === 'Backspace') {
     event.preventDefault();
     if (host.model.isLocked(value)) return;
@@ -83,10 +87,10 @@ export function onChipKeydown(host: MultiSelectHost, event: KeyboardEvent, value
       )
     )
       return;
-    host.removeChip(value, index);
-    host.keySay('removed', { label: host.labelOf(value) });
+    removeChip(host, value, index);
+    keySay(host, 'removed', { label: labelOf(host, value) });
     const move = multiSelectFocusAfterRemoval(index, host.model.size);
-    void host.updateComplete.then(() => host.focusTag(move));
+    void host.updateComplete.then(() => focusTag(host, move));
   } else if (event.key === 'Escape') {
     event.preventDefault();
     host.input?.focus();
@@ -112,8 +116,8 @@ export function kbGroupKeys(host: MultiSelectHost): string[] {
 }
 
 /** Executes kbGroupChecked for WarMultiSelect. */
-export function kbGroupChecked(host: MultiSelectHost, key: string): 'true' | 'false' | 'mixed' {
-  const opts = host.kbGroupOptions(key).filter((o) => !o.disabled);
+export function getKbGroupChecked(host: MultiSelectHost, key: string): 'true' | 'false' | 'mixed' {
+  const opts = kbGroupOptions(host, key).filter((o) => !o.disabled);
   const n = opts.filter((o) =>
     host.model.has(host.optionModel.committedOf(o)),
   ).length;
@@ -121,10 +125,10 @@ export function kbGroupChecked(host: MultiSelectHost, key: string): 'true' | 'fa
 }
 
 /** Executes activate for WarMultiSelect. */
-export function activate(host: MultiSelectHost, index: number): void {
+export function handleActivate(host: MultiSelectHost, index: number): void {
   host.roveFocus = true;
   host.tracker.setActiveIndex(index);
-  host.revealActive();
+  revealActive(host);
   host.requestUpdate();
 }
 

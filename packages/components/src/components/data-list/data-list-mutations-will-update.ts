@@ -1,9 +1,11 @@
 import type { PropertyValues } from 'lit';
 import type { DataListHost } from './data-list-host.js';
-import { applyGroupingChanges,applyLoadChanges,applyModeChanges,applyModelChanges,applyPresentationChanges,reconcileWithProfile,resetDataForQuery } from './data-list-will-update-steps.js';
+import { applyGroupingChanges,applyLoadChanges,applyModeChanges,applyModelChanges,applyPresentationChanges,applyReconcileWithProfile,resetDataForQuery } from './data-list-will-update-steps.js';
+import { syncLayoutBeforeUpdate } from './data-list-columns-transitions.js';
+import { checksum } from './data-list-range-snapshot.js';
 
 /** Executes checkMutations for WarDataList. */
-export function checkMutations(host: DataListHost): void {
+export function isMutations(host: DataListHost): void {
   if (
     host.trackingMode !== 'immutable' ||
     !(import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV
@@ -12,7 +14,7 @@ export function checkMutations(host: DataListHost): void {
   if (
     host.rows
       .slice(0, 20)
-      .some((row) => row.checksum !== host.checksum(row.item))
+      .some((row) => row.checksum !== checksum(host, row.item))
   ) {
     console.warn(
       'WarDataList immutable mode requires new item and array references.',
@@ -22,7 +24,7 @@ export function checkMutations(host: DataListHost): void {
 
 /** Executes willUpdate for WarDataList. */
 export function willUpdate(host: DataListHost, changes: PropertyValues): void {
-  host.layoutWillUpdate(changes);
+  syncLayoutBeforeUpdate(host, changes);
   applyModelChanges(host, changes);
   applyModeChanges(host, changes);
   const query = ['start', 'count', 'sort', 'filter', 'cursor'].some((name) =>
@@ -41,6 +43,6 @@ export function willUpdate(host: DataListHost, changes: PropertyValues): void {
     host.dirty = true;
   applyPresentationChanges(host, changes);
   applyGroupingChanges(host, changes);
-  if (host.dirty) reconcileWithProfile(host);
-  else host.checkMutations();
+  if (host.dirty) applyReconcileWithProfile(host);
+  else isMutations(host);
 }

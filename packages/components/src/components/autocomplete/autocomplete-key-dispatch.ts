@@ -1,5 +1,6 @@
 import type { AutocompleteHost } from './autocomplete-host.js';
 import type { AutoCompleteKeyAction } from './autocomplete-keys.js';
+import { applyJumpBy } from './autocomplete-key-actions.js';
 
 /** Moves to the first or last option when Home or End target the list. */
 function applyJumpToEdgeOption(
@@ -47,7 +48,7 @@ export function emitKeyAction(
     case 'pagePrevious':
       event.preventDefault();
       if (!host.open) host.setOpen(true);
-      host.applyJumpBy(action === 'pageNext' ? 1 : -1);
+      applyJumpBy(host, action === 'pageNext' ? 1 : -1);
       return true;
     case 'first':
     case 'last':

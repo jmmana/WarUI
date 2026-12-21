@@ -73,7 +73,7 @@ export function getSourceOptionsOverride(): Partial< import('@warlockcode/warui-
 
 /** Executes renderListStart for WarAutocomplete. */
 export function renderListStart(host: AutocompleteHost): unknown {
-  return html`${host.renderSheetHeader()}${host.renderPastePreview()}${host.renderScopes()}`;
+  return html`${host.renderSheetHeader()}${host.renderPastePreview()}${renderScopes(host)}`;
 }
 
 /** Executes setScope for WarAutocomplete. */

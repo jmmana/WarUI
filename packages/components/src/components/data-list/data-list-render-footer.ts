@@ -1,5 +1,9 @@
 import { html,nothing } from 'lit';
 import type { DataListHost } from './data-list-host.js';
+import { helpView } from './data-list-announcements-help.js';
+import { conflictView } from './data-list-drag-reorder.js';
+import { undoToastView } from './data-list-editor-rows.js';
+import { perfOverlayView } from './data-list-performance-theme.js';
 
 type LayoutName = ReturnType<DataListHost['currentLayout']>;
 
@@ -54,8 +58,8 @@ export function renderAnnouncers(host: DataListHost) {
       >${host.liveText}</span
     >
     <span class="sr-only" aria-live="assertive">${host.liveAssertive}</span>
-    ${host.helpView()} ${host.perfOverlayView()}
-    ${host.undoToastView()}${host.conflictView()}${host.dirtyIndicator && host.isDirty ? html`<span class="dirty" role="status">Unsaved changes</span>` : nothing}
+    ${helpView(host)} ${perfOverlayView(host)}
+    ${undoToastView(host)}${conflictView(host)}${host.dirtyIndicator && host.isDirty ? html`<span class="dirty" role="status">Unsaved changes</span>` : nothing}
     <span class="sr-only" aria-live="polite"
       >${host.selectionAnnouncement}</span
     >`;

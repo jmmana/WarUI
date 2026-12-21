@@ -1,6 +1,8 @@
 import { DiagramBaseLayoutEngine } from './diagram-base-layout-engine.js';
 import { CHANGE_EVENTS } from './diagram-constants.js';
 import { getDiagramHost } from './diagram-host.js';
+import { observeSurface } from './diagram-options-layout.js';
+import { applyBoundData } from './diagram-viewport-data.js';
 
 export class DiagramBaseLifecycle extends DiagramBaseLayoutEngine {
   override connectedCallback(): void {
@@ -16,7 +18,7 @@ export class DiagramBaseLifecycle extends DiagramBaseLayoutEngine {
       if (!host.a11yEnabled) this.tabIndex = 0;
       host.hostTabindexDefaulted = true;
     }
-    void this.updateComplete.then(() => host.observeSurface());
+    void this.updateComplete.then(() => observeSurface(host));
   }
 
   override disconnectedCallback(): void {
@@ -54,6 +56,6 @@ export class DiagramBaseLifecycle extends DiagramBaseLayoutEngine {
       (host.nodeFields !== host.boundWith?.[0] ||
         host.edgeFields !== host.boundWith[1])
     )
-      host.applyBoundData();
+      applyBoundData(host);
   }
 }

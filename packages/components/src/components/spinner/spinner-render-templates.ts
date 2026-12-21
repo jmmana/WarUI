@@ -7,15 +7,20 @@ import { formatEta } from './spinner-control.js';
 import { spinnerProviderValues } from './spinner-config.js';
 import { EASINGS, DEFAULT_DURATION_MS, STEP_COUNT } from './spinner-constants.js';
 import type { SpinnerHost } from './spinner-host.js';
+import { resolvedButtonLabelMode, getResolvedButtonLoadingText } from './spinner-button-anchor.js';
+import { renderDrawing } from './spinner-frames-drawing.js';
+import { getStatusMessages, hasLiveRegions, renderMark, resolvedCycleMs, resolvedMessages } from './spinner-messages-render-state.js';
+import { getResolvedTransition } from './spinner-progress-state.js';
+import { cancelText } from './spinner-role-semantics.js';
 
 /** The shared values every spinner render path needs. */
 export interface SpinnerRenderContext {
-  vars: ReturnType<typeof buildSpinnerStageVars>['vars']; easing: string | undefined; direction: string; marked: boolean; kind: SpinnerHost['resolvedKind'];
+  vars: ReturnType<typeof createSpinnerStageVars>['vars']; easing: string | undefined; direction: string; marked: boolean; kind: SpinnerHost['resolvedKind'];
   locale: { explicitLocale: string | undefined; autoDirection: string | undefined };
 }
 
 /** Builds the inline style vars of the spinner stage with its easing and direction. */
-export function buildSpinnerStageVars(host: SpinnerHost) {
+export function createSpinnerStageVars(host: SpinnerHost) {
   const arc = clamp(host.arcLength, 0, 360, 90);
   const easing = enumOr(host.easing, EASINGS, undefined);
   const speed = clamp(host.speed, 0.1, 10, 1);
@@ -28,7 +33,7 @@ export function buildSpinnerStageVars(host: SpinnerHost) {
   const relative = host.hasAttribute('data-relative');
   const direction = normalizeDirection(host.spinDirection);
   const phaseDeg = normalizeAngle(host.phase);
-  const cycleMs = host.resolvedCycleMs;
+  const cycleMs = resolvedCycleMs(host);
   const phaseMs = (phaseDeg / 360) * cycleMs;
   const totalDelayMs = Math.round((host.syncOffsetMs + phaseMs) % cycleMs);
   const hasDelay = host.syncOffsetMs > 0 || phaseDeg !== 0;
@@ -37,7 +42,7 @@ export function buildSpinnerStageVars(host: SpinnerHost) {
       host.spinning && !host.paused && !host.pageHidden
         ? 'running'
         : 'paused',
-    '--war-spinner-transition': ms(host.resolvedTransition),
+    '--war-spinner-transition': ms(getResolvedTransition(host)),
     '--war-spinner-arc': String(arc / 3.6),
     '--war-spinner-size': relative ? '100%' : undefined,
     '--war-spinner-duration':
@@ -60,8 +65,7 @@ export function buildSpinnerStageVars(host: SpinnerHost) {
 /** Renders the value text shown inside or next to the spinner. */
 export function renderSpinnerValueLabel(host: SpinnerHost, position: string): TemplateResult | typeof nothing {
   const text = host.valueText;
-  const label =
-    host.showValue && host.isProgress
+  return host.showValue && host.isProgress
       ? html`<span
           part="value"
           class=${`value ${position}`}
@@ -74,7 +78,6 @@ export function renderSpinnerValueLabel(host: SpinnerHost, position: string): Te
           >${text}</span
         >`
       : nothing;
-  return label;
 }
 
 /** Resolves the explicit locale and the automatic text direction. */
@@ -95,8 +98,8 @@ export function resolveSpinnerLocale(host: SpinnerHost) {
 
 /** Renders the live regions announcing polite and assertive messages. */
 function renderSpinnerLiveRegions(host: SpinnerHost): TemplateResult {
-  const messages = host.statusMessages;
-  return html`${host.hasLiveRegions
+  const messages = getStatusMessages(host);
+  return html`${hasLiveRegions(host)
     ? html`<span
           part="message"
           class="message"
@@ -135,7 +138,7 @@ function renderSpinnerEtaActions(host: SpinnerHost): TemplateResult {
         type="button"
         aria-disabled=${String(host.cancelSent)}
         @click=${host.handleCancel}
-        >${host.cancelText}</button
+        >${cancelText(host)}</button
       >`
     : nothing}`;
 }
@@ -205,7 +208,7 @@ export function renderSpinnerUnit(host: SpinnerHost, context: SpinnerRenderConte
       style=${vars}
       data-easing=${easing === undefined ? nothing : easing}
       data-direction=${direction === 'ccw' ? 'ccw' : nothing}
-      >${marked ? host.renderMark() : host.renderDrawing(kind)}${host.renderArtwork(
+      >${marked ? renderMark(host) : renderDrawing(host, kind)}${host.renderArtwork(
         marked,
       )}${position === 'center' && !marked ? label : nothing}</span
     >${position === 'outside' && !marked ? label : nothing}${marked ? nothing : named}${extras}</span
@@ -224,7 +227,7 @@ export function renderSpinnerTipWrapper(host: SpinnerHost, unit: TemplateResult)
           role=${host.decorative ? nothing : 'status'}
           aria-live=${host.decorative ? nothing : 'polite'}
           aria-atomic=${host.decorative ? nothing : 'true'}
-          data-index=${host.messageIndex % Math.max(1, host.resolvedMessages.length)}
+          data-index=${host.messageIndex % Math.max(1, resolvedMessages(host).length)}
           >${tip}</span
         >`
       : nothing;
@@ -259,7 +262,7 @@ function renderSpinnerButtonStage(host: SpinnerHost, context: SpinnerRenderConte
     data-direction=${direction === 'ccw' ? 'ccw' : nothing}
     aria-hidden="true"
     ?hidden=${!host.presented}
-    >${marked ? host.renderMark() : host.renderDrawing(kind)}${host.renderArtwork(
+    >${marked ? renderMark(host) : renderDrawing(host, kind)}${host.renderArtwork(
       marked,
     )}</span
   >`;
@@ -268,8 +271,8 @@ function renderSpinnerButtonStage(host: SpinnerHost, context: SpinnerRenderConte
 /** Renders the spinner in button mode, directly or into the portal. */
 export function renderSpinnerButtonMode(host: SpinnerHost, context: SpinnerRenderContext, speaker: TemplateResult | typeof nothing) {
   const { explicitLocale, autoDirection } = context.locale;
-  const btnMode = host.resolvedButtonLabelMode;
-  const replaceText = host.resolvedButtonLoadingText;
+  const btnMode = resolvedButtonLabelMode(host);
+  const replaceText = getResolvedButtonLoadingText(host);
   const buttonStage = renderSpinnerButtonStage(host, context);
   const buttonTemplate = html`<span
     class="button-wrap"

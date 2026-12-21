@@ -14,9 +14,13 @@ import {
   detectSecureContext,
 } from './copy-security.js';
 import { CopyFailure } from './copy-button-constants.js';
+import { emitRecordedEvent } from './copy-feature-diagnostics.js';
+import { emitInteraction } from './copy-shortcut-clear.js';
+import { getActiveMask, isSensitiveFor } from './copy-start.js';
+import { handleSuccess, getFail } from './copy-outcome.js';
 
 /** Executes dispatchAndWrite for WarCopyButton. */
-export function dispatchAndWrite(
+export function emitAndWrite(
   host: CopyButtonHost,
   plan: Plan,
   fmt: WarCopyFormat,
@@ -25,23 +29,23 @@ export function dispatchAndWrite(
   try {
     const { reportedSyncText, isMasked, maskCfg } = computeMaskCfgOfDispatchAndWriteHead(host, itemOverride, plan);
     const detail = buildCopyDetail(host, plan, fmt, reportedSyncText, isMasked, itemOverride);
-    if (!host.recordAndEmit('copy', detail, { cancelable: true }))
+    if (!emitRecordedEvent(host, 'copy', detail, { cancelable: true }))
       throw new CopyFailure('canceled');
     const written = host.write(plan);
     return written
       .then(async (done) => {
         const final = (await plan.settled) as Finished | undefined;
         if (host.disconnectedDuringWork) {
-          return host.fail(new CopyFailure('canceled'), plan, itemOverride);
+          return getFail(host, new CopyFailure('canceled'), plan, itemOverride);
         }
         const { realText, success }: { realText: string; success: WarCopySuccessDetail; } = await computeRealTextOfDispatchAndWriteEarly(final, plan, isMasked, maskCfg, detail, done, host, itemOverride);
         emitCopySuccess(host, plan, fmt, done, realText, itemOverride);
         const result: WarCopyResult = { ok: true, ...success };
         return result;
       })
-      .catch((error: unknown) => host.fail(error, plan, itemOverride));
+      .catch((error: unknown) => getFail(host, error, plan, itemOverride));
   } catch (error) {
-    return Promise.resolve(host.fail(error, plan, itemOverride));
+    return Promise.resolve(getFail(host, error, plan, itemOverride));
   }
 }
 /** Builds the copy event detail from the plan and the reported text. */
@@ -65,14 +69,14 @@ function buildCopyDetail(host: CopyButtonHost, plan: Plan, fmt: WarCopyFormat, r
 
 /** Emits the success interaction event after a copy. */
 function emitCopySuccess(host: CopyButtonHost, plan: Plan, fmt: WarCopyFormat, done: Pick<WarCopySuccessDetail, 'method'>, realText: string, itemOverride?: { item: WarCopyItem; key: string; index: number }): void {
-      host.emitInteraction({
+      emitInteraction(host, {
         action: host.activeTrigger === 'shortcut' ? 'shortcut' : 'copy',
         result: 'success',
         format: fmt,
         method: done.method,
         source: plan.source,
         trigger: host.activeTrigger,
-        sensitive: host.isSensitiveFor(itemOverride?.item),
+        sensitive: isSensitiveFor(host, itemOverride?.item),
         length: realText.length,
         itemId: itemOverride?.item.id ?? itemOverride?.key,
       });
@@ -80,7 +84,7 @@ function emitCopySuccess(host: CopyButtonHost, plan: Plan, fmt: WarCopyFormat, d
 
 /** Computes mask cfg of dispatch and write head for dispatchAndWrite. */
 function computeMaskCfgOfDispatchAndWriteHead(host: CopyButtonHost, itemOverride: { item: WarCopyItem; key: string; index: number; } | undefined, plan: Plan) {
-  const maskCfg = host.activeMask(itemOverride?.item);
+  const maskCfg = getActiveMask(host, itemOverride?.item);
   const isMasked = Boolean(maskCfg);
   const rawSyncText = typeof plan.text === 'string' ? plan.text : undefined;
   const reportedSyncText = rawSyncText !== undefined
@@ -111,8 +115,8 @@ async function computeRealTextOfDispatchAndWriteEarly(final: Finished | undefine
     hasError: false,
     lastGoodValue: success.text,
   };
-  host.recordAndEmit('copy-success', success);
-  host.succeed(success, plan.source, realText, itemOverride);
+  emitRecordedEvent(host, 'copy-success', success);
+  handleSuccess(host, success, plan.source, realText, itemOverride);
   return { realText, success };
 }
 
@@ -136,7 +140,7 @@ function buildClipboardItems(plan: Plan): Record<string, Later<string | Blob>> {
 }
 
 /** Executes write for WarCopyButton. */
-export async function write(
+export async function setSrc(
   host: CopyButtonHost,
   plan: Plan,
 ): Promise<Pick<WarCopySuccessDetail, 'method' | 'degraded'>> {
@@ -153,7 +157,7 @@ export async function write(
   if (host.fallback === 'selection') {
     await plan.settled;
     const text = await plan.text;
-    if (text && host.legacyCopy(text)) return { method: 'legacy', degraded };
+    if (text && legacyCopy(host, text)) return { method: 'legacy', degraded };
     throw new CopyFailure('unsupported');
   }
 
@@ -182,7 +186,7 @@ export async function write(
     degraded = rich;
   }
   const text = await plan.text;
-  if (text && host.legacyCopy(text)) return { method: 'legacy', degraded };
+  if (text && legacyCopy(host, text)) return { method: 'legacy', degraded };
   throw new CopyFailure(denied ? 'denied' : 'unsupported');
 }
 /** Executes legacyCopy for WarCopyButton. */
@@ -234,7 +238,7 @@ export function handleClick(host: CopyButtonHost, event: MouseEvent): void {
   if (host.blocked) {
     event.preventDefault();
     event.stopImmediatePropagation();
-    host.emitInteraction({
+    emitInteraction(host, {
       action: 'disabled-attempt',
       result: 'blocked',
       reason: host.isEmpty ? 'empty' : 'disabled',

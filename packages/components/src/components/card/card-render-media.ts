@@ -4,6 +4,7 @@ import { enumOr } from '../../base/variants.js';
 import { OBJECT_FITS, cssLength, objectPositionOf, safeSrcset } from './card-layout.js';
 import type { CardHost } from './card-host.js';
 import type { CardStateScope } from './card-render-state.js';
+import { getMediaItem } from './card-media-render.js';
 
 /** Media block of the card. */
 export function createCardMediaScope(host: CardHost, scope: CardStateScope) {
@@ -62,7 +63,7 @@ function applyBuildCardMedia(loading: boolean, replacement: boolean, generated: 
     : replacement
       ? html`<slot name="media-replacement"></slot>`
       : generated
-        ? html`${host.mediaItem(
+        ? html`${getMediaItem(host, 
           mediaUrl as string,
           ready,
           safeSrcset(host.mediaSrcset),

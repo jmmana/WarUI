@@ -5,6 +5,7 @@ import { autoCompleteFeature } from './autocomplete-features.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
 import { type AutoCompletePasteOptions } from './autocomplete-security.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
+import { handleMultiChange } from './autocomplete-values-validation.js';
 
 export class AutocompleteBaseState extends AutocompleteBaseSheetForm {
   /** The multiple-mode value model (created on demand). */
@@ -34,7 +35,7 @@ export class AutocompleteBaseState extends AutocompleteBaseSheetForm {
         const target = change.added[0] ?? change.removed[0];
         return hook(target) === false ? false : undefined;
       },
-      onChange: (c: MultiChange<unknown>) => host.handleMultiChange(c),
+      onChange: (c: MultiChange<unknown>) => handleMultiChange(host, c),
       onLimitReached: ({ kind, limit }) => this.emit('limit', { kind, limit }),
     });
     return host.multiState;

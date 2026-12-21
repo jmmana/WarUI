@@ -11,7 +11,7 @@ export function isStacked(host: ButtonGroupHost): boolean {
 }
 /** Computes getAxis for WarButtonGroup. */
 export function getAxis(host: ButtonGroupHost): 'x' | 'y' {
-  return host.orientation === 'vertical' || host.stacked ? 'y' : 'x';
+  return host.orientation === 'vertical' || isStacked(host) ? 'y' : 'x';
 }
 /** Computes getTextDirection for WarButtonGroup. */
 export function getTextDirection(host: ButtonGroupHost): 'ltr' | 'rtl' {
@@ -59,7 +59,7 @@ export function computeSplitItems(
 }
 /** Computes hasMenuTrigger for WarButtonGroup. */
 export function hasMenuTrigger(host: ButtonGroupHost): boolean {
-  return host.hasMenuContent || host.splitItems.length > 0;
+  return hasMenuContent(host) || computeSplitItems(host).length > 0;
 }
 /** Computes isRoving for WarButtonGroup. */
 export function isRoving(host: ButtonGroupHost): boolean {

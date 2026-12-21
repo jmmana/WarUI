@@ -1,6 +1,6 @@
-import { t as e } from "./warui-tooltip-integration.mjs";
+import { l as e, t } from "./warui-tooltip-integration.mjs";
 // packages/components/dist/components/tooltip/features/chart.js
-var t = (e, t) => typeof e == "number" && Number.isFinite(e) && e >= 1 ? Math.floor(e) : t, n = (e) => {
+var n = (e) => {
 	let t = e;
 	return !!t && typeof t == "object" && Number.isFinite(t.x) && Number.isFinite(t.y) && t.x >= 0 && t.x <= 1 && t.y >= 0 && t.y <= 1;
 };
@@ -34,36 +34,49 @@ function o(e) {
 function s(e) {
 	return c(e).shown;
 }
-function c(e) {
-	let i = e.host, o = i.chartPoints, s = Array.isArray(o) ? o : [], c = t(i.maxPoints, 1e4), l = [
-		"head",
-		"stride",
-		"extremes"
-	].includes(i.sampling) ? i.sampling : "stride", u = l === "extremes" && s.length > c ? e.feature("extremes", !0) : void 0, d = !!u, f = i.windowing === !0, p = a.get(e);
-	if (p && p.raw === o && p.length === s.length && p.max === c && p.method === l && p.ready === d && p.windowing === f) return p;
-	let m = s.filter(n), h = m, g = "none";
-	m.length > c && (g = l === "head" ? "head" : "stride", h = l === "head" ? m.slice(0, c) : r(m, c), l === "extremes" && u?.extremes && (g = "extremes", h = u.extremes(m, c)));
-	let _ = {
-		raw: o,
-		length: s.length,
-		max: c,
-		method: l,
+function c(t) {
+	let n = t.host, r = n.chartPoints, i = Array.isArray(r) ? r : [], o = e(n.maxPoints, 1e4), { features: s, requested: c } = l(n, i, o, t), d = !!s, f = n.windowing === !0, p = a.get(t);
+	if (p && p.raw === r && p.length === i.length && p.max === o && p.method === c && p.ready === d && p.windowing === f) return p;
+	let { shown: m, valid: h, method: g } = u(i, o, c, s), _ = {
+		raw: r,
+		length: i.length,
+		max: o,
+		method: c,
 		ready: d,
 		windowing: f,
-		shown: h,
-		sorted: f ? [...h].sort((e, t) => e.x - t.x) : [],
+		shown: m,
+		sorted: f ? [...m].sort((e, t) => e.x - t.x) : [],
 		summary: {
-			total: s.length,
-			shown: h.length,
-			hidden: s.length - h.length,
-			invalid: s.length - m.length,
+			total: i.length,
+			shown: m.length,
+			hidden: i.length - m.length,
+			invalid: i.length - h.length,
 			method: g
 		}
 	};
-	return a.set(e, _), _;
+	return a.set(t, _), _;
 }
-function l(t, n, r, a) {
-	let o = c(t);
-	return t.host.windowing ? i(o.sorted, n, r, a) : e(o.shown, n, r, a);
+function l(e, t, n, r) {
+	let i = [
+		"head",
+		"stride",
+		"extremes"
+	].includes(e.sampling) ? e.sampling : "stride";
+	return {
+		features: i === "extremes" && t.length > n ? r.feature("extremes", !0) : void 0,
+		requested: i
+	};
 }
-export { c as build, o as drop, l as nearest, s as points };
+function u(e, t, i, a) {
+	let o = e.filter(n), s = o, c = "none";
+	return o.length > t && (c = i === "head" ? "head" : "stride", s = i === "head" ? o.slice(0, t) : r(o, t), i === "extremes" && a?.extremes && (c = "extremes", s = a.extremes(o, t))), {
+		shown: s,
+		valid: o,
+		method: c
+	};
+}
+function d(e, n, r, a) {
+	let o = c(e);
+	return e.host.windowing ? i(o.sorted, n, r, a) : t(o.shown, n, r, a);
+}
+export { c as createChartPointSet, o as drop, s as getChartPoints, d as getNearestPoint };

@@ -4,6 +4,7 @@ import { multiSelectInitials } from './ms-option-view.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
+import { onOptionPointerDown, handleOptionPointerMove, handleOptionClick } from './multi-select-pointer.js';
 
 /** Executes bulkPressed for WarMultiSelect. */
 export function bulkPressed(host: MultiSelectHost): string {
@@ -69,7 +70,7 @@ export function renderOption(host: MultiSelectHost, option: OptionItem<unknown>,
       aria-posinset=${ifDefined(position ? String(position.index + 1) : undefined)}
       part=${isActive ? 'option option-active' : 'option'}
       tabindex=${ifDefined(host.focusStrategy === 'roving' ? (isActive ? '0' : '-1') : undefined)}
-      @keydown=${(e: KeyboardEvent) => host.focusStrategy === 'roving' && host.onKeydown(e)}
+      @keydown=${(e: KeyboardEvent) => host.focusStrategy === 'roving' && host.handleKeydownEvent(e)}
       class=${ifDefined(host.optionClass?.(option.item))}
       data-selected=${ifDefined(selected ? '' : undefined)}
       role="option"
@@ -78,13 +79,13 @@ export function renderOption(host: MultiSelectHost, option: OptionItem<unknown>,
       aria-disabled=${ifDefined(option.disabled ? 'true' : undefined)}
       title=${ifDefined(reason)}
       @mousedown=${(e: Event) => e.preventDefault()}
-      @pointerdown=${(e: PointerEvent) => host.onOptionPointerDown(e, option)}
-      @pointermove=${(e: PointerEvent) => host.onOptionPointerMove(e, option)}
-      @click=${(e: MouseEvent) => host.onOptionClick(e, option)}
+      @pointerdown=${(e: PointerEvent) => onOptionPointerDown(host, e, option)}
+      @pointermove=${(e: PointerEvent) => handleOptionPointerMove(host, e, option)}
+      @click=${(e: MouseEvent) => handleOptionClick(host, e, option)}
     >
       ${renderOptionBody(host, option, selected, isActive, meta, reason)}
     </div>
-    ${host.renderDivider(option)}`;
+    ${renderDivider(host, option)}`;
 }
 
 /** Inline style of an option row: virtual row height and tree indentation. */
@@ -98,8 +99,8 @@ function getOptionStyle(
       position
         ? `block-size:${position.height}px;box-sizing:border-box;overflow:hidden`
         : '',
-      host.treeIndent(option)
-        ? `padding-inline-start:${host.treeIndent(option)}px`
+      treeIndent(host, option)
+        ? `padding-inline-start:${treeIndent(host, option)}px`
         : '',
     ]
       .filter(Boolean)
@@ -126,7 +127,7 @@ function renderOptionBody(
               >${host.indicator === 'check' ? (selected ? '✓' : '') : ''}</span
             >`
       }
-      ${host.renderLeading(option)}
+      ${renderLeading(host, option)}
       ${
         host.optionTemplate
           ? host.optionTemplate({
@@ -138,7 +139,7 @@ function renderOptionBody(
               index: host.results.indexOf(option),
               query: host.query,
             })
-          : html`<span part="option-label">${host.renderLabel(option)}</span>`
+          : html`<span part="option-label">${renderLabel(host, option)}</span>`
       }
       ${option.description ? html`<span part="description">${option.description}</span>` : nothing}
       ${meta ? html`<span part="option-meta">${meta}</span>` : nothing}

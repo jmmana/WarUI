@@ -4,6 +4,7 @@ import type { WarDataViewQueryState } from './querystate.js';
 import type { WarDataViewTemplateResult } from './types.js';
 import { nothing, html } from 'lit';
 import type { WarDataViewPresetStorage, WarDataViewPreset } from './presets.js';
+import { queryStateChanged } from './data-view-facets-search-layout.js';
 
 /** Executes applyPreset for WarDataView. */
 export function applyPreset(host: DataViewHost, id: string): boolean {
@@ -32,7 +33,7 @@ export function applyPreset(host: DataViewHost, id: string): boolean {
   return true;
 }
 /** Executes renamePreset for WarDataView. */
-export async function renamePreset(
+export async function applyPresetRename(
   host: DataViewHost,
   id: string,
   name: string,
@@ -46,7 +47,7 @@ export async function renamePreset(
     return false;
   const next = { ...preset, name: name.trim() };
   try {
-    await host.presetsAdapter().save(next);
+    await presetsAdapter(host).save(next);
   } catch (error) {
     host.presetError =
       error instanceof Error ? error.message : 'Could not rename preset';
@@ -57,14 +58,14 @@ export async function renamePreset(
   return true;
 }
 /** Executes deletePreset for WarDataView. */
-export async function deletePreset(
+export async function closePreset(
   host: DataViewHost,
   id: string,
 ): Promise<boolean> {
   const preset = host.storedPresets.find((p) => p.id === id);
   if (!preset) return false;
   try {
-    await host.presetsAdapter().remove(id);
+    await presetsAdapter(host).remove(id);
   } catch (error) {
     host.presetError =
       error instanceof Error ? error.message : 'Could not delete preset';
@@ -144,7 +145,7 @@ export function setQueryState(
   host.filterExpression = next.expression;
   host.restoringState = false;
   host.announcement = `${host.getActiveFilters().length} filters applied`;
-  host.queryStateChanged();
+  queryStateChanged(host);
 }
 /** Executes chipsTemplate for WarDataView. */
 export function chipsTemplate(
@@ -199,7 +200,7 @@ export function getPresets(host: DataViewHost): WarDataViewPreset[] {
 /** Executes loadPresets for WarDataView. */
 export async function loadPresets(host: DataViewHost): Promise<void> {
   try {
-    host.storedPresets = await host.presetsAdapter().list();
+    host.storedPresets = await presetsAdapter(host).list();
     host.presetError = '';
   } catch (error) {
     host.presetError =
@@ -208,7 +209,7 @@ export async function loadPresets(host: DataViewHost): Promise<void> {
   host.requestUpdate();
 }
 /** Executes savePreset for WarDataView. */
-export async function savePreset(
+export async function setPreset(
   host: DataViewHost,
   name: string,
   overwrite = false,
@@ -233,7 +234,7 @@ export async function savePreset(
     ),
   };
   try {
-    await host.presetsAdapter().save(preset);
+    await presetsAdapter(host).save(preset);
   } catch (error) {
     host.presetError =
       error instanceof Error ? error.message : 'Could not save preset';

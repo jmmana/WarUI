@@ -4,12 +4,13 @@ import type { RequestRun } from './data-list-types.js';
 import { serializeQuery } from './query.js';
 import type { WarDataListErrorType,WarDataListItem } from './types.js';
 import type { WarDataList } from './war-data-list.js';
+import { queryActive } from './data-list-swipe-checkboxes.js';
 
 /** Executes load for WarDataList. */
 export function load(host: DataListHost, append = false): void {
   const source = host.dataProvider ?? host.dataSource ?? host.sourceFromItems;
   if (!source) {
-    host.cancel('superseded');
+    cancel(host, 'superseded');
     host.state(host.hasSnapshot ? 'ready' : 'idle');
     return;
   }
@@ -24,7 +25,7 @@ export function load(host: DataListHost, append = false): void {
       ('subscribe' in host.activeSource ||
         Symbol.asyncIterator in host.activeSource))
   )
-    host.cancel('superseded');
+    cancel(host, 'superseded');
   host.activeSource = host.dataSource ?? host.sourceFromItems;
   const run: RequestRun = {
     source,
@@ -33,7 +34,7 @@ export function load(host: DataListHost, append = false): void {
     controller: new AbortController(),
     cleanups: new Set(),
   };
-  run.request = host.request(run);
+  run.request = host.createRequest(run);
   host.latestRun = run;
   host.runs.add(run);
   host.showLoading = false;
@@ -118,14 +119,14 @@ export function setServerError(host: DataListHost, error: unknown, requestId?: n
 }
 
 /** Executes retryQuery for WarDataList. */
-export function retryQuery(host: DataListHost): void {
+export function handleRetryQuery(host: DataListHost): void {
   host.error = undefined;
-  host.requestServer();
+  requestServer(host);
 }
 
 /** Executes emptyStateView for WarDataList. */
-export function emptyStateView(host: DataListHost) {
-  const hasQuery = host.queryActive();
+export function getEmptyStateView(host: DataListHost) {
+  const hasQuery = queryActive(host);
   if (hasQuery && host.noResultsTemplate)
     return typeof host.noResultsTemplate === 'function'
       ? host.noResultsTemplate({
@@ -174,13 +175,13 @@ export function cancel(host: DataListHost, reason: 'superseded' | 'manual' | 'un
 }
 
 /** Executes abortPending for WarDataList. */
-export function abortPending(host: DataListHost): void {
-  host.cancel('manual');
+export function applyAbortPending(host: DataListHost): void {
+  cancel(host, 'manual');
   host.state(host.hasSnapshot ? 'ready' : 'idle');
 }
 
 /** Executes retry for WarDataList. */
-export function retry(host: DataListHost): void {
-  host.cancel('superseded');
+export function handleRetry(host: DataListHost): void {
+  cancel(host, 'superseded');
   host.load();
 }

@@ -1,6 +1,7 @@
 import type { DiagramHost } from './diagram-host.js';
 import type { DiagramPointerTarget } from './pointer-target.js';
 import { resolveDiagramPointerTarget } from './pointer-target.js';
+import { targetItem } from './diagram-connector-interaction.js';
 
 /** Executes emitPointerEvent for WarDiagram. */
 export function emitPointerEvent(host: DiagramHost, name: string, event: Event, options: { target?: DiagramPointerTarget; source?: 'pointer' | 'keyboard' | 'touch'; cancelable?: boolean; client?: { x: number; y: number }; } = {},): boolean {
@@ -20,7 +21,7 @@ export function emitPointerEvent(host: DiagramHost, name: string, event: Event, 
   };
   let proceed = host.emit(
     name,
-    { ...target, ...base, item: host.targetItem(target) },
+    { ...target, ...base, item: targetItem(host, target) },
     { cancelable: options.cancelable },
   );
   if (
@@ -34,7 +35,7 @@ export function emitPointerEvent(host: DiagramHost, name: string, event: Event, 
     proceed =
       host.emit(
         name,
-        { ...owner, ...base, item: host.targetItem(owner) },
+        { ...owner, ...base, item: targetItem(host, owner) },
         { cancelable: options.cancelable },
       ) && proceed;
   }
@@ -42,7 +43,7 @@ export function emitPointerEvent(host: DiagramHost, name: string, event: Event, 
 }
 
 /** Handles onSurfaceClick callback for WarDiagram. */
-export function onSurfaceClick(host: DiagramHost, event: MouseEvent): void {
+export function handleSurfaceClick(host: DiagramHost, event: MouseEvent): void {
   // The surface captures the pointer, so the click may name the surface:
   // fall back to what the press landed on. A drag is not a click.
   const down = host.down;
@@ -53,7 +54,7 @@ export function onSurfaceClick(host: DiagramHost, event: MouseEvent): void {
     direct.targetType === 'canvas' && down && event.detail > 0
       ? down.target
       : direct;
-  host.emitPointerEvent(
+  emitPointerEvent(host, 
     target.targetType === 'canvas' ? 'canvas-click' : 'item-click',
     event,
     { target },
@@ -61,9 +62,9 @@ export function onSurfaceClick(host: DiagramHost, event: MouseEvent): void {
 }
 
 /** Handles onSurfaceContextMenu callback for WarDiagram. */
-export function onSurfaceContextMenu(host: DiagramHost, event: MouseEvent): void {
+export function handleSurfaceContextMenu(host: DiagramHost, event: MouseEvent): void {
   const target = resolveDiagramPointerTarget(event.target as Element);
-  const ok = host.emitPointerEvent(
+  const ok = emitPointerEvent(host, 
     target.targetType === 'canvas' ? 'canvas-context-menu' : 'item-context-menu',
     event,
     { target, cancelable: true },
@@ -72,10 +73,10 @@ export function onSurfaceContextMenu(host: DiagramHost, event: MouseEvent): void
 }
 
 /** Handles onSurfaceOut callback for WarDiagram. */
-export function onSurfaceOut(host: DiagramHost, event: PointerEvent): void {
+export function handleSurfaceOut(host: DiagramHost, event: PointerEvent): void {
   const next = event.relatedTarget as Element | null;
   if (next && host.shadowRoot?.contains(next)) return;
-  host.setHoverTarget(null, event, 'pointer');
+  setHoverTarget(host, null, event, 'pointer');
 }
 
 /** Executes setHoverTarget for WarDiagram. */
@@ -91,14 +92,14 @@ export function setHoverTarget(host: DiagramHost, element: Element | null, event
   if (resolved?.key === host.hoverTarget?.key) return;
   const previous = host.hoverTarget;
   host.hoverTarget = resolved;
-  host.syncTooltip(resolved, event);
+  syncTooltip(host, resolved, event);
   if (previous)
-    host.emitPointerEvent('item-pointer-leave', event, {
+    emitPointerEvent(host, 'item-pointer-leave', event, {
       target: previous,
       source,
     });
   if (resolved)
-    host.emitPointerEvent('item-pointer-enter', event, {
+    emitPointerEvent(host, 'item-pointer-enter', event, {
       target: resolved,
       source,
     });
@@ -130,8 +131,8 @@ export function syncTooltip(host: DiagramHost, target: DiagramPointerTarget | un
       : host.tooltipTargets !== 'links');
   if (!wanted || !target) {
     if (host.tooltip) {
-      if (host.tooltipHideDelay <= 0) host.hideTooltip();
-      else host.tooltipTimer = setTimeout(() => host.hideTooltip(), host.tooltipHideDelay);
+      if (host.tooltipHideDelay <= 0) hideTooltip(host);
+      else host.tooltipTimer = setTimeout(() => hideTooltip(host), host.tooltipHideDelay);
     }
     return;
   }
@@ -139,9 +140,9 @@ export function syncTooltip(host: DiagramHost, target: DiagramPointerTarget | un
   const at = { x: (m.clientX ?? 0) + 12, y: (m.clientY ?? 0) + 16 };
   const show = () => {
     if (seq !== host.tooltipSeq) return;
-    const text = host.tooltipText(target);
+    const text = tooltipText(host, target);
     if (!text) {
-      host.hideTooltip();
+      hideTooltip(host);
       return;
     }
     const detail = { targetType: target.targetType, nodeId: target.nodeId, connectorId: target.connectorId, text };

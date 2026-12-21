@@ -5,6 +5,17 @@ import { diagramNodeLayer, diagramNodeOpacity, isDiagramNodeLocked, isDiagramNod
 import { renderDiagramToolbar } from './diagram-render-toolbar.js';
 import { nodeLabel } from './diagram-constants.js';
 import type { DiagramHost } from './diagram-host.js';
+import { renderEffect } from './diagram-connect-effects.js';
+import { renderConnector, getPageBounds } from './diagram-connector-interaction.js';
+import { renderFindBar, findOverlay } from './diagram-find.js';
+import { containerName, scheduleVisibleChange } from './diagram-focus-navigation.js';
+import { entryItem } from './diagram-groups-toolbar.js';
+import { onScrollbarInput, onMinimapPointer, renderTransform } from './diagram-keyboard-zoom.js';
+import { renderEdgeHandles } from './diagram-node-render.js';
+import { renderNode } from './diagram-node-view.js';
+import { groupLayout } from './diagram-options-layout.js';
+import { emitPointerEvent, setHoverTarget } from './diagram-surface-events.js';
+import { renderEditor } from './diagram-table-editor.js';
 
 type DiagramRectLike = { x: number; y: number; width: number; height: number };
 type RenderNode = ReturnType<DiagramHost['model']['getNode']> & object;
@@ -23,7 +34,7 @@ function countConnections(host: DiagramHost): void {
 }
 
 /** Picks the nodes and connectors to render after layers, solo layer and virtualization. */
-function selectRendered(host: DiagramHost, nodes: RenderNode[], allConnectors: DiagramHost['model']['connectors']) {
+function setRendered(host: DiagramHost, nodes: RenderNode[], allConnectors: DiagramHost['model']['connectors']) {
   let renderedNodes = sortDiagramNodesByLayer(nodes, host.layerList).filter(
     (n) =>
       isDiagramNodeVisible(n, host.layerList) &&
@@ -41,15 +52,15 @@ function selectRendered(host: DiagramHost, nodes: RenderNode[], allConnectors: D
     renderedNodes = renderedNodes.filter((n) => nodeSet.has(n.id));
     const connectorSet = new Set(visibleSet.connectorIds);
     connectors = connectors.filter((c) => connectorSet.has(c.id));
-    host.scheduleVisibleChange(visibleSet.nodeIds, visibleSet.connectorIds);
+    scheduleVisibleChange(host, visibleSet.nodeIds, visibleSet.connectorIds);
   }
   return { renderedNodes, connectors, shown };
 }
 
 /** Draws every rendered node with its layer opacity and lock indicator. */
-function drawNodes(host: DiagramHost, renderedNodes: RenderNode[], defs: Map<string, { id: string; template: TemplateResult }>) {
+function renderNodes(host: DiagramHost, renderedNodes: RenderNode[], defs: Map<string, { id: string; template: TemplateResult }>) {
   return renderedNodes.map((node, index) => {
-    const drawn = host.renderNode(node, index, defs);
+    const drawn = renderNode(host, node, index, defs);
     const opacity = diagramNodeOpacity(node, host.layerList);
     const lock =
       host.lockIndicators && isDiagramNodeLocked(node, host.layerList)
@@ -63,24 +74,12 @@ function drawNodes(host: DiagramHost, renderedNodes: RenderNode[], defs: Map<str
 
 /** Renders the page rectangles of a bounded canvas. */
 function renderPages(host: DiagramHost, visible: DiagramRectLike) {
-  const pageWidth =
-    Number.isFinite(host.pageWidth) && host.pageWidth > 0
-      ? host.pageWidth
-      : 1200;
-  const pageHeight =
-    Number.isFinite(host.pageHeight) && host.pageHeight > 0
-      ? host.pageHeight
-      : 800;
+  const pageWidth = Number.isFinite(host.pageWidth) && host.pageWidth > 0 ? host.pageWidth : 1200;
+  const pageHeight = Number.isFinite(host.pageHeight) && host.pageHeight > 0 ? host.pageHeight : 800;
   const canvas =
-    host.canvasMode === 'bounded' ? host.getPageBounds() : visible;
-  const pageColumns = Math.min(
-    100,
-    Math.max(1, Math.ceil(canvas.width / pageWidth)),
-  );
-  const pageRows = Math.min(
-    100,
-    Math.max(1, Math.ceil(canvas.height / pageHeight)),
-  );
+    host.canvasMode === 'bounded' ? getPageBounds(host) : visible;
+  const pageColumns = Math.min(100, Math.max(1, Math.ceil(canvas.width / pageWidth)));
+  const pageRows = Math.min(100, Math.max(1, Math.ceil(canvas.height / pageHeight)));
   return host.autoExpandPages
     ? svg`${Array.from({ length: pageColumns * pageRows }, (_, index) => svg`<rect class="page" x=${(index % pageColumns) * pageWidth} y=${Math.floor(index / pageColumns) * pageHeight} width=${pageWidth} height=${pageHeight}></rect>`)}`
     : svg`<rect class="page" x=${canvas.x} y=${canvas.y} width=${canvas.width} height=${canvas.height}></rect>`;
@@ -122,7 +121,7 @@ function renderScrollbars(host: DiagramHost, contentBounds: DiagramRectLike) {
                   min=${scrollMinX}
                   max=${scrollMaxX}
                   .value=${String(host.viewport.x)}
-                  @input=${(event: Event) => host.onScrollbarInput('x', event)}
+                  @input=${(event: Event) => onScrollbarInput(host, 'x', event)}
                 />
                 <input
                   class="scrollbar-y"
@@ -132,7 +131,7 @@ function renderScrollbars(host: DiagramHost, contentBounds: DiagramRectLike) {
                   min=${scrollMinY}
                   max=${scrollMaxY}
                   .value=${String(host.viewport.y)}
-                  @input=${(event: Event) => host.onScrollbarInput('y', event)}
+                  @input=${(event: Event) => onScrollbarInput(host, 'y', event)}
                 />
               </div>
             `;
@@ -145,9 +144,9 @@ function renderMinimap(host: DiagramHost, nodes: RenderNode[], contentBounds: Di
                 <svg
                   viewBox="0 0 160 96"
                   aria-label="Minimap navigator"
-                  @pointerdown=${(event: PointerEvent) => host.onMinimapPointer(event, true)}
+                  @pointerdown=${(event: PointerEvent) => onMinimapPointer(host, event, true)}
                   @pointermove=${(event: PointerEvent) => {
-                    if (host.minimapPointer) host.onMinimapPointer(event);
+                    if (host.minimapPointer) onMinimapPointer(host, event);
                   }}
                   @pointerup=${() => {
                     host.minimapPointer = false;
@@ -197,22 +196,22 @@ function renderSurface(host: DiagramHost, parts: SurfaceParts) {
         part="surface"
         role=${host.a11yContainerRole}
         tabindex=${host.a11yEnabled && nodes.length > 0 ? '-1' : '0'}
-        aria-label=${host.containerName(nodes.length)}
+        aria-label=${containerName(host, nodes.length)}
         aria-readonly=${host.readOnly ? 'true' : nothing}
         viewBox=${`0 0 ${host.viewport.width} ${host.viewport.height}`}
-        @click=${host.onSurfaceClick}
-        @dblclick=${(e: MouseEvent) => host.emitPointerEvent('item-double-click', e)}
-        @contextmenu=${host.onSurfaceContextMenu}
-        @pointerover=${host.onSurfaceOver}
-        @pointerout=${host.onSurfaceOut}
-        @focusin=${(e: FocusEvent) => host.setHoverTarget(e.target as Element, e, 'keyboard')}
-        @focusout=${(e: FocusEvent) => host.setHoverTarget(null, e, 'keyboard')}
-        @pointerdown=${host.onPointerDown}
-        @pointermove=${host.onPointerMove}
-        @pointerup=${host.onPointerUp}
-        @pointercancel=${host.onPointerUp}
+        @click=${host.handleSurfaceClickEvent}
+        @dblclick=${(e: MouseEvent) => emitPointerEvent(host, 'item-double-click', e)}
+        @contextmenu=${host.handleSurfaceContextMenuEvent}
+        @pointerover=${host.handleSurfaceOverEvent}
+        @pointerout=${host.handleSurfaceOutEvent}
+        @focusin=${(e: FocusEvent) => setHoverTarget(host, e.target as Element, e, 'keyboard')}
+        @focusout=${(e: FocusEvent) => setHoverTarget(host, null, e, 'keyboard')}
+        @pointerdown=${host.handlePointerDownEvent}
+        @pointermove=${host.handlePointerMoveEvent}
+        @pointerup=${host.handlePointerUpEvent}
+        @pointercancel=${host.handlePointerUpEvent}
         @wheel=${host.onWheel}
-        @keydown=${host.onKeyDown}
+        @keydown=${host.handleKeyDownEvent}
         @keyup=${host.onKeyUp}
         style=${
           host.background === 'plain'
@@ -228,11 +227,11 @@ function renderSurface(host: DiagramHost, parts: SurfaceParts) {
           style=${`transform:translate(${host.viewport.x}px, ${host.viewport.y}px) scale(${host.viewport.zoom});--war-diagram-motion-duration:${host.motionDuration}ms;--war-diagram-motion-easing:${host.motionEasing}`}
         >
           ${host.canvasMode === 'bounded' ? renderPages(host, visible) : ''}
-          ${host.connectorLayer === 'above' ? nothing : connectors.map((connector) => host.renderConnector(connector, nodeById, parallel))}
+          ${host.connectorLayer === 'above' ? nothing : connectors.map((connector) => renderConnector(host, connector, nodeById, parallel))}
           <defs>${[...defs.values()].map((entry) => entry.template)}</defs>
-          <g role="listbox" aria-label="Nodes" aria-multiselectable=${host.selectionMode === 'multiple' ? 'true' : 'false'}>${drawnNodes}</g> ${host.connectorLayer === 'above' ? connectors.map((connector) => host.renderConnector(connector, nodeById, parallel)) : nothing} ${host.findOverlay()} ${host.renderEdgeHandles(nodeById)}
-          ${host.renderEffect()}
-          ${host.renderTransform()}
+          <g role="listbox" aria-label="Nodes" aria-multiselectable=${host.selectionMode === 'multiple' ? 'true' : 'false'}>${drawnNodes}</g> ${host.connectorLayer === 'above' ? connectors.map((connector) => renderConnector(host, connector, nodeById, parallel)) : nothing} ${findOverlay(host)} ${renderEdgeHandles(host, nodeById)}
+          ${renderEffect(host)}
+          ${renderTransform(host)}
           ${host.connectPreview ? svg`<path class=${`er-preview${host.connectPreview.valid ? '' : ' invalid'}`} d=${`M${host.connectPreview.from.x} ${host.connectPreview.from.y}L${host.connectPreview.to.x} ${host.connectPreview.to.y}`}></path>` : ''}
         </g>
       </svg>`;
@@ -256,36 +255,36 @@ function renderAnnouncements(host: DiagramHost, visible: DiagramRectLike) {
 
 /** Executes render for WarDiagram. */
 export function render(host: DiagramHost) {
-  const groups = host.groupLayout();
+  const groups = groupLayout(host);
   const nodes = groups.nodes.filter((n) => !groups.hidden.has(n.id));
   const nodeById = new Map(nodes.map((node) => [node.id, node]));
   host.groupCounts = groups.descendantCount;
-  host.entryNow = host.a11yEnabled ? host.entryItem() : undefined;
+  host.entryNow = host.a11yEnabled ? entryItem(host) : undefined;
   if (host.a11yEnabled && host.a11yConnectionCounts) countConnections(host);
   const visible = getDiagramVisibleRect(host.viewport);
   const contentBounds = host.getContentBounds() ?? visible;
   const allConnectors = host.model.connectors.filter(
     (c) => !groups.hidden.has(c.source.nodeId) && !groups.hidden.has(c.target.nodeId),
   );
-  const { renderedNodes, connectors, shown } = selectRendered(host, nodes, allConnectors);
+  const { renderedNodes, connectors, shown } = setRendered(host, nodes, allConnectors);
   const renderedIds = new Set(renderedNodes.map((node) => node.id));
   const parallel = groupDiagramParallelConnectors(allConnectors);
   const defs = new Map<string, { id: string; template: TemplateResult }>();
-  const drawnNodes = drawNodes(host, renderedNodes, defs);
+  const drawnNodes = renderNodes(host, renderedNodes, defs);
   const offscreenNodes = nodes.filter((node) => !renderedIds.has(node.id) && shown.has(node.id));
   return html`
     <section
       class=${`frame${host.themeTransition ? ' theme-animate' : ''}${host.highContrastActive ? ' high-contrast' : ''}${host.findIds.length && host.searchDimNonMatches ? ' finding-dim' : ''}`}
       style=${`--war-diagram-find-dim:${host.searchDimOpacity}`}
       aria-label=${host.label}
-      @keydown=${host.onFrameKeyDown}
+      @keydown=${host.handleFrameKeyDownEvent}
       @focusin=${host.onFrameFocusIn}
       @focusout=${host.onFrameFocusOut}
     >
-      ${host.renderFindBar()}
+      ${renderFindBar(host)}
       ${renderDiagramToolbar(host)}
       ${renderSurface(host, { nodes, nodeById, drawnNodes, defs, connectors, parallel, visible })}
-      ${host.renderEditor()}
+      ${renderEditor(host)}
       ${host.showScrollbars ? renderScrollbars(host, contentBounds) : ''}
       ${host.showMinimap && nodes.length > 0 ? renderMinimap(host, nodes, contentBounds, visible) : ''}
       ${offscreenNodes.length > 0 ? renderOffscreenNodes(host, offscreenNodes) : ''}

@@ -3,6 +3,9 @@ import { createErRelationship,validateErRelationship } from '@warlockcode/warui-
 import type { DiagramNode } from '@warlockcode/warui-core/diagram/model';
 import type { DiagramHost } from './diagram-host.js';
 import type { ErEditor } from './diagram-types.js';
+import { applyConnectEffect } from './diagram-connect-effects.js';
+import { selectedEdgeId, strictBlocked } from './diagram-options-layout.js';
+import { editTable } from './diagram-relationships.js';
 
 /** Executes openEditor for WarDiagram. */
 export function openEditor(host: DiagramHost, editor: ErEditor): void {
@@ -10,7 +13,7 @@ export function openEditor(host: DiagramHost, editor: ErEditor): void {
   host.draggedNode = undefined;
   host.pointer = undefined;
   host.editor = editor;
-  host.record();
+  host.setSnapshot();
   host.updateComplete.then(
     () => {
       host.shadowRoot
@@ -68,8 +71,8 @@ export function relationshipError(host: DiagramHost, from: { nodeId: string; por
 }
 
 /** Executes connectPorts for WarDiagram. */
-export function connectPorts(host: DiagramHost, from: { nodeId: string; portId: string }, to: { nodeId: string; portId: string }, options: Parameters<typeof createErRelationship>[3] = {},): string | undefined {
-  const error = host.relationshipError(from, to);
+export function applyConnectPorts(host: DiagramHost, from: { nodeId: string; portId: string }, to: { nodeId: string; portId: string }, options: Parameters<typeof createErRelationship>[3] = {},): string | undefined {
+  const error = relationshipError(host, from, to);
   if (error) {
     host.emit('relationship-rejected', {
       reason: error,
@@ -88,10 +91,10 @@ export function connectPorts(host: DiagramHost, from: { nodeId: string; portId: 
         : host.relationshipRouting,
     ...options,
   });
-  host.record();
+  host.setSnapshot();
   host.model.addConnector(connector);
   host.requestUpdate();
-  host.playConnectEffect(connector);
+  applyConnectEffect(host, connector);
   host.emit('relationship-create', { id, connector });
   return id;
 }
@@ -108,9 +111,9 @@ export function motionAllowed(host: DiagramHost): boolean {
 }
 
 /** Executes moveColumn for WarDiagram. */
-export function moveColumn(host: DiagramHost, nodeId: string, columnId: string, delta: number): void {
-  host.record();
-  host.editTable(nodeId, (cols, name) => {
+export function updateMoveColumn(host: DiagramHost, nodeId: string, columnId: string, delta: number): void {
+  host.setSnapshot();
+  editTable(host, nodeId, (cols, name) => {
     const from = cols.findIndex((c) => c.id === columnId);
     const to = Math.max(0, Math.min(cols.length - 1, from + delta));
     if (from >= 0) cols.splice(to, 0, ...cols.splice(from, 1));
@@ -120,28 +123,29 @@ export function moveColumn(host: DiagramHost, nodeId: string, columnId: string, 
 
 /** Executes updateColumn for WarDiagram. */
 export function updateColumn(host: DiagramHost, nodeId: string, columnId: string, patch: Partial<Omit<ErColumn, 'id'>>, record = true,): void {
-  if (record) host.record();
-  host.editTable(nodeId, (cols, name) => ({
+  if (record) host.setSnapshot();
+  editTable(host, nodeId, (cols, name) => ({
     name,
     columns: cols.map((c) => (c.id === columnId ? { ...c, ...patch } : c)),
   }));
 }
 
 /** Executes renameTable for WarDiagram. */
-export function renameTable(host: DiagramHost, nodeId: string, name: string, record = true): void {
-  if (record) host.record();
-  host.editTable(nodeId, (cols) => ({ name, columns: cols }));
+export function updateRenameTable(host: DiagramHost, nodeId: string, name: string, record = true): void {
+  if (record) host.setSnapshot();
+  editTable(host, nodeId, (cols) => ({ name, columns: cols }));
 }
 
 /** Executes removeSelection for WarDiagram. */
-export function removeSelection(host: DiagramHost): void {
-  if (host.strictBlocked()) return;
-  if (host.selectedEdgeId) {
-    host.removeRelationship(host.selectedEdgeId);
+export function closeSelection(host: DiagramHost): void {
+  if (strictBlocked(host)) return;
+  const edgeId = selectedEdgeId(host);
+  if (edgeId) {
+    host.removeRelationship(edgeId);
     return;
   }
   if (!host.selectedIds.length) return;
-  host.record();
+  host.setSnapshot();
   for (const id of host.selectedIds) if (host.can(id, 'delete')) host.model.removeNode(id);
   host.editor = undefined;
   host.commitSelection([], host.selectedConnectorIds, 'api');
@@ -175,7 +179,7 @@ export function handleDoubleTap(host: DiagramHost, event: PointerEvent, target: 
   if (!at) return false;
   const nodeId = node?.getAttribute('data-node-id') ?? '';
   if (key.startsWith('row:')) {
-    host.openEditor({
+    openEditor(host, {
       kind: 'column',
       nodeId,
       columnId: row?.getAttribute('data-column-id') ?? '',
@@ -183,7 +187,7 @@ export function handleDoubleTap(host: DiagramHost, event: PointerEvent, target: 
       y: at.y,
     });
   } else if (key.startsWith('title:')) {
-    host.openEditor({ kind: 'table', nodeId, x: at.x, y: at.y });
+    openEditor(host, { kind: 'table', nodeId, x: at.x, y: at.y });
   } else {
     host.addTable(at);
   }

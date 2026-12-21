@@ -2,9 +2,16 @@ import type { DataListHost } from './data-list-host.js';
 import type { Row } from './data-list-types.js';
 import { clampPage,pageSlice } from './paging.js';
 import type { WarDataListDiff,WarDataListItem,WarDataListKey } from './types.js';
+import { localBatching } from './data-list-drag-reorder.js';
+import { handleRunQuery } from './data-list-query-sort.js';
+import { checksum } from './data-list-range-snapshot.js';
+import { groupActive, treeActive, getGroupItems } from './data-list-scroll-grouping-persist.js';
+import { cancel } from './data-list-server-query.js';
+import { queryActive } from './data-list-swipe-checkboxes.js';
+import { getTreeItems, buildDisplay } from './data-list-tree-groups.js';
 
 /** Builds the row of one item, reusing the cached row state and filling the diff. */
-function buildRow(
+function createRow(
   host: DataListHost,
   item: WarDataListItem,
   index: number,
@@ -36,7 +43,7 @@ function buildRow(
     old.item !== item ||
     host.forceAll ||
     host.forced.has(key) ||
-    (host.diffStrategy === 'shallow' && old.checksum !== host.checksum(item));
+    (host.diffStrategy === 'shallow' && old.checksum !== checksum(host, item));
   if (!duplicate) {
     if (!old) diff.inserted.push(key);
     else {
@@ -51,7 +58,7 @@ function buildRow(
     (import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV ||
     host.diffStrategy === 'shallow'
   )
-    row.checksum = host.checksum(item);
+    row.checksum = checksum(host, item);
   return row;
 }
 
@@ -67,7 +74,7 @@ function announceDiff(host: DataListHost, diff: WarDataListDiff): void {
 }
 
 /** Executes reconcile for WarDataList. */
-export function reconcile(host: DataListHost): void {
+export function applyReconcile(host: DataListHost): void {
   const previous = host.byKey;
   const next = new Map<WarDataListKey, Row>();
   const diff: WarDataListDiff = {
@@ -79,9 +86,8 @@ export function reconcile(host: DataListHost): void {
   host.restoreFocus =
     host.shadowRoot?.activeElement?.getAttribute('role')?.endsWith('item') ===
     true;
-  host.rows = host
-    .viewItems()
-    .map((item, index) => buildRow(host, item, index, previous, next, diff));
+  host.rows = getViewItems(host)
+    .map((item, index) => createRow(host, item, index, previous, next, diff));
   for (const key of previous.keys())
     if (!next.has(key)) {
       diff.removed.push(key);
@@ -89,7 +95,7 @@ export function reconcile(host: DataListHost): void {
     }
   host.byKey = next;
   for (const row of host.rows) row.node = host.treeIndex?.get(row.key);
-  host.buildDisplay();
+  buildDisplay(host);
   host.lastDiff = diff;
   host.dirty = false;
   host.forceAll = false;
@@ -99,8 +105,8 @@ export function reconcile(host: DataListHost): void {
 }
 
 /** Executes viewItems for WarDataList. */
-export function viewItems(host: DataListHost): WarDataListItem[] {
-  const base = host.baseItems();
+export function getViewItems(host: DataListHost): WarDataListItem[] {
+  const base = getBaseItems(host);
   host.baseList = base;
   host.plan = undefined;
   host.display = undefined;
@@ -109,18 +115,18 @@ export function viewItems(host: DataListHost): WarDataListItem[] {
   host.groupTree = [];
   if (host.pagingMode === 'pages' && host.pageSize <= 0) host.pageSize = 20;
   let result = base;
-  if (host.treeActive()) result = host.treeItems(base);
-  else if (host.groupActive()) result = host.groupItems(base);
+  if (treeActive(host)) result = getTreeItems(host, base);
+  else if (groupActive(host)) result = getGroupItems(host, base);
   host.unfilteredCount = result.length;
-  if (host.localBatching()) {
+  if (localBatching(host)) {
     if (!host.localLimit) host.localLimit = host.pageSize;
     host.hasMore = host.localLimit < result.length;
     return result.slice(0, host.localLimit);
   }
   if (
     host.pagingMode === 'pages' &&
-    !host.treeActive() &&
-    !host.groupActive()
+    !treeActive(host) &&
+    !groupActive(host)
   ) {
     host.page = clampPage(host.page ?? 1, result.length, host.pageSize);
     return pageSlice(result, host.page, host.pageSize);
@@ -129,13 +135,13 @@ export function viewItems(host: DataListHost): WarDataListItem[] {
 }
 
 /** Executes baseItems for WarDataList. */
-export function baseItems(host: DataListHost): WarDataListItem[] {
+export function getBaseItems(host: DataListHost): WarDataListItem[] {
   if (
     host.executionMode === 'client' &&
     !host.dataProvider &&
-    (host.queryActive() || host.facets?.length)
+    (queryActive(host) || host.facets?.length)
   ) {
-    const hit = host.runQuery(host.rawItems);
+    const hit = handleRunQuery(host, host.rawItems);
     host.lastResultCount = hit.length;
     return hit;
   }
@@ -184,12 +190,12 @@ export function setMode(host: DataListHost, mode: 'client' | 'server', reason: s
 }
 
 /** Executes switchMode for WarDataList. */
-export function switchMode(host: DataListHost): void {
+export function applySwitchMode(host: DataListHost): void {
   const target = host.mode === 'auto' ? host.activeMode : host.mode;
   if (host.mode === 'auto') host.modeSettled = false;
-  host.setMode(target, 'mode');
+  setMode(host, target, 'mode');
   if (host.dataProvider) {
-    host.cancel('superseded');
+    cancel(host, 'superseded');
     host.load();
   } else host.dirty = true;
 }

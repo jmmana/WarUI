@@ -1,5 +1,6 @@
 import type { CopyButtonHost } from './copy-button-host.js';
 import { type ResolvedCopyTheme, resolveCopyTheme } from './copy-theming.js';
+import { syncStates } from './copy-feedback-state.js';
 
 /** Computes emptyContent for WarCopyButton. */
 export function getEmptyContent(host: CopyButtonHost): string {
@@ -34,23 +35,23 @@ export function focus(host: CopyButtonHost, options?: FocusOptions): void {
 /** Handles onHostPointerEnter callback for WarCopyButton. */
 export function handleHostPointerEnter(host: CopyButtonHost): void {
   host.hovered = true;
-  host.syncStates();
+  syncStates(host);
 }
 /** Handles onHostPointerLeave callback for WarCopyButton. */
 export function handleHostPointerLeave(host: CopyButtonHost): void {
   host.hovered = false;
-  host.syncStates();
+  syncStates(host);
 }
 /** Handles onHostFocusIn callback for WarCopyButton. */
 export function handleHostFocusIn(host: CopyButtonHost): void {
   host.focused = true;
-  host.syncStates();
+  syncStates(host);
 }
 /** Handles onHostFocusOut callback for WarCopyButton. */
 export function handleHostFocusOut(host: CopyButtonHost, event: FocusEvent): void {
   const next = event.relatedTarget;
   host.focused = next instanceof Node && host.contains(next);
-  host.syncStates();
+  syncStates(host);
 }
 /** Computes resolvedTheme for WarCopyButton. */
 export function getResolvedTheme(host: CopyButtonHost): ResolvedCopyTheme {

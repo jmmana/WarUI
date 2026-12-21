@@ -1,4 +1,5 @@
 import type { AutocompleteHost } from './autocomplete-host.js';
+import { isBrowserAutofill } from './autocomplete-multi-overflow.js';
 
 /** Handles browser autofill; true when the input event was consumed. */
 export function handleBrowserAutofill(
@@ -6,7 +7,7 @@ export function handleBrowserAutofill(
   event: Event,
   text: string,
 ): boolean {
-  if (host.isBrowserAutofill(event as InputEvent)) {
+  if (isBrowserAutofill(host, event as InputEvent)) {
     host.emit('autofill', { value: text });
     if (host.autofillBehavior === 'ignore') {
       (event.target as HTMLInputElement).value = host.model.inputValue;

@@ -18,6 +18,11 @@ import {
 import { installButtonGroupThemeSheet } from './button-group-theming.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import type { WarButtonGroup } from './war-button-group.js';
+import { formatBadge } from './button-group-button-lookup.js';
+import { applyMark } from './button-group-overflow-fit.js';
+import { getTRaw } from './button-group-locale-formatting.js';
+import { isLink } from './button-group-value-queries.js';
+import { ownText } from './button-group-slot-content.js';
 
 /** Executes formatButtonContent for WarButtonGroup. */
 export function formatButtonContent(
@@ -113,9 +118,9 @@ export function computeDescribeButton(
   host: ButtonGroupHost,
   button: HTMLElement,
 ): string | undefined {
-  const badge = host.formatBadge(button);
+  const badge = formatBadge(host, button);
   const note = button.getAttribute('badge-label')?.trim();
-  const spokenFormatted = host.formatButtonContent(button, 'long');
+  const spokenFormatted = formatButtonContent(host, button, 'long');
   const fullLabel =
     host.abbreviate && host.abbreviate > 0 ? host.text(button) : undefined;
   return joinDescription([
@@ -127,7 +132,7 @@ export function computeDescribeButton(
 /** Executes syncContent for WarButtonGroup. */
 export function syncContent(host: ButtonGroupHost, button: HTMLElement): void {
   const doc = button.ownerDocument;
-  const text = host.formatBadge(button);
+  const text = formatBadge(host, button);
   let badge = button.querySelector<HTMLElement>(
     ':scope > [data-war-group-badge]',
   );
@@ -155,13 +160,13 @@ export function syncContent(host: ButtonGroupHost, button: HTMLElement): void {
 
 /** Computes formatted for syncContent. */
 function computeFormatted(host: ButtonGroupHost, button: HTMLElement, text: string | undefined, doc: Document) {
-  host.mark(
+  applyMark(host, 
     button,
     'data-war-group-badge-corner',
     text !== undefined && host.badgePosition !== 'end'
   );
 
-  const formatted = host.formatButtonContent(button);
+  const formatted = formatButtonContent(host, button);
   let formattedEl = button.querySelector<HTMLElement>(
     ':scope > [data-war-group-formatted]'
   );
@@ -173,7 +178,7 @@ function computeFormatted(host: ButtonGroupHost, button: HTMLElement, text: stri
       formattedEl.setAttribute('data-war-group-formatted', '');
       button.append(formattedEl);
     }
-    const hasOwn = (host.originalText.get(button) ?? host.ownText(button)) !== '';
+    const hasOwn = (host.originalText.get(button) ?? ownText(host, button)) !== '';
     if (hasOwn) {
       formattedEl.setAttribute('slot', 'end');
       formattedEl.setAttribute(
@@ -195,7 +200,7 @@ function computeFormatted(host: ButtonGroupHost, button: HTMLElement, text: stri
 function computeNeedTransform(host: ButtonGroupHost, button: HTMLElement, doc: Document, text: string | undefined, formatted: string | undefined) {
   const needTransform = host.pseudoLocale || (host.abbreviate !== undefined && host.abbreviate > 0);
   let hint = computeHint(needTransform, host, button, doc);
-  if (host.isLink(button) && opensNewTab(button.getAttribute('target'))) {
+  if (isLink(host, button) && opensNewTab(button.getAttribute('target'))) {
     if (!hint) {
       hint = doc.createElement('span');
       hint.setAttribute('data-war-group-newtab', '');
@@ -204,7 +209,7 @@ function computeNeedTransform(host: ButtonGroupHost, button: HTMLElement, doc: D
     } else if (host.nonce) {
       hint.removeAttribute('style');
     }
-    const note = ` (${host.tRaw('opensNewTab')})`;
+    const note = ` (${getTRaw(host, 'opensNewTab')})`;
     if (hint.textContent !== note) hint.textContent = note;
   } else hint?.remove();
   if (host.nonce && !host.cspLightDisposer && (text !== undefined || hint)) {
@@ -219,7 +224,7 @@ function computeNeedTransform(host: ButtonGroupHost, button: HTMLElement, doc: D
   if (!host.warned.has(button) &&
     !button.getAttribute('label')?.trim() &&
     !button.getAttribute('aria-label') &&
-    host.ownText(button) === '' &&
+    ownText(host, button) === '' &&
     !host.originalText.has(button) &&
     !formatted &&
     !button.querySelector(
@@ -238,7 +243,7 @@ function computeNeedTransform(host: ButtonGroupHost, button: HTMLElement, doc: D
 /** Computes hint for syncContent. */
 function computeHint(needTransform: boolean, host: ButtonGroupHost, button: HTMLElement, doc: Document) {
   if (!needTransform) {
-    host.restoreButtonText(button);
+    applyRestoreButtonText(host, button);
   } else {
     const transform = (raw: string): string => {
       const abbr = host.abbreviate && host.abbreviate > 0
@@ -248,7 +253,7 @@ function computeHint(needTransform: boolean, host: ButtonGroupHost, button: HTML
     };
     const labelAttr = host.originalLabelAttr.get(button) ??
       button.getAttribute('label')?.trim();
-    const rawText = host.originalText.get(button) ?? host.ownText(button);
+    const rawText = host.originalText.get(button) ?? ownText(host, button);
     if (rawText !== '') {
       if (!host.originalText.has(button)) {
         host.originalText.set(button, rawText);

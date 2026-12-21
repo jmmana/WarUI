@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import {
   DEFAULT_AVATAR_PALETTE,
   FAILURE_TTL_MS,
-  clearAllFailures,
+  applyAllFailuresReset,
   colorFromName,
   getInitials,
   getInitialsWithRules,
@@ -10,19 +10,19 @@ import {
   isFamilyNameFirst,
   resolveKind,
   resolveSprite,
-  teamTiles,
+  computeTeamTiles,
   isSafeImageSource,
   isSafeSrcset,
-  normalizeInitials,
+  parseInitials,
   parseFocalPoint,
-  recordFailure,
+  setFailure,
   resolveCached,
   resolveCrossOrigin,
   resolveReferrerPolicy,
 } from './avatar-helpers.js';
 
 afterEach(() => {
-  clearAllFailures();
+  applyAllFailuresReset();
   vi.restoreAllMocks();
 });
 
@@ -49,8 +49,8 @@ test('F02 initials honour the maximum and ignore non-strings', () => {
   expect(getInitials('Ada Lovelace', 1)).toBe('A');
   expect(getInitials(undefined)).toBe('');
   expect(getInitials(42)).toBe('');
-  expect(normalizeInitials('  abc ')).toBe('ab');
-  expect(normalizeInitials(null)).toBe('');
+  expect(parseInitials('  abc ')).toBe('ab');
+  expect(parseInitials(null)).toBe('');
 });
 
 test('F08 colour from name is stable, case-insensitive and token based', () => {
@@ -122,7 +122,7 @@ test('F06 srcset is validated candidate by candidate', () => {
 });
 
 test('F04 failures are remembered until the TTL passes', () => {
-  recordFailure('a.png', 1000);
+  setFailure('a.png', 1000);
   expect(hasRecentFailure('a.png', 1000 + FAILURE_TTL_MS - 1)).toBe(true);
   expect(hasRecentFailure('a.png', 1000 + FAILURE_TTL_MS)).toBe(false);
   expect(hasRecentFailure('other.png')).toBe(false);
@@ -222,17 +222,17 @@ test('F04 unknown kinds fall back to person', () => {
 
 /* AVAT-A04-F05 */
 test('F05 team tiles: up to four, overflow tile, invalid entries dropped', () => {
-  expect(teamTiles(undefined)).toEqual([]);
-  expect(teamTiles([])).toEqual([]);
-  expect(teamTiles([{ name: 'Ada Lovelace' }])).toHaveLength(1);
-  expect(teamTiles([{ name: 'Ada Lovelace' }])[0]?.text).toBe('A');
-  expect(teamTiles([null, 'x', {}, { name: ' ' }, { src: 'javascript:alert(1)' }])).toEqual([]);
-  const unsafe = teamTiles([{ name: 'Ada', src: 'javascript:alert(1)' }]);
+  expect(computeTeamTiles(undefined)).toEqual([]);
+  expect(computeTeamTiles([])).toEqual([]);
+  expect(computeTeamTiles([{ name: 'Ada Lovelace' }])).toHaveLength(1);
+  expect(computeTeamTiles([{ name: 'Ada Lovelace' }])[0]?.text).toBe('A');
+  expect(computeTeamTiles([null, 'x', {}, { name: ' ' }, { src: 'javascript:alert(1)' }])).toEqual([]);
+  const unsafe = computeTeamTiles([{ name: 'Ada', src: 'javascript:alert(1)' }]);
   expect(unsafe[0]?.src).toBeUndefined();
-  const many = teamTiles(Array.from({ length: 7 }, (_, i) => ({ name: `P${i}` })));
+  const many = computeTeamTiles(Array.from({ length: 7 }, (_, i) => ({ name: `P${i}` })));
   expect(many).toHaveLength(4);
   expect(many[3]).toMatchObject({ text: '+4', overflow: true });
-  expect(teamTiles(Array.from({ length: 4 }, (_, i) => ({ name: `P${i}` })))).toHaveLength(4);
+  expect(computeTeamTiles(Array.from({ length: 4 }, (_, i) => ({ name: `P${i}` })))).toHaveLength(4);
 });
 
 /* AVAT-A04-F11 */

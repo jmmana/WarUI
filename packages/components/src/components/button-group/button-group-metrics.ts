@@ -14,6 +14,7 @@ import {
   type WarButtonGroupDiagnostics,
 } from './button-group-reliability.js';
 import type { WarButtonGroup } from './war-button-group.js';
+import { getVisibleButtons } from './button-group-layout-state.js';
 
 /** Computes getActiveClock for WarButtonGroup. */
 export function getActiveClock(host: ButtonGroupHost): WarButtonGroupClock {
@@ -42,7 +43,7 @@ export function getPerf(host: ButtonGroupHost): WarButtonGroupPerf {
     lastMs: host.lastRenderMs,
     maxMs: host.maxRenderMs,
     averageMs: host.renderCount > 0 ? host.totalRenderMs / host.renderCount : 0,
-    budgetMs: host.effectiveBudget,
+    budgetMs: getEffectiveBudget(host),
     overBudget: host.overBudgetCount,
     layoutReads: host.layoutReadCount,
   };
@@ -99,15 +100,15 @@ export function getWindowedButtons(
 }
 /** Executes emitRender for WarButtonGroup. */
 export function emitRender(host: ButtonGroupHost): void {
-  const elapsed = Math.max(0, host.activeClock.now() - host.renderStart);
+  const elapsed = Math.max(0, getActiveClock(host).now() - host.renderStart);
   host.renderCount += 1;
   host.lastRenderMs = elapsed;
   if (elapsed > host.maxRenderMs) host.maxRenderMs = elapsed;
   host.totalRenderMs += elapsed;
-  if (elapsed > host.effectiveBudget) {
+  if (elapsed > getEffectiveBudget(host)) {
     host.overBudgetCount += 1;
-    host.recordWarning(
-      `render took ${elapsed.toFixed(2)} ms (budget ${host.effectiveBudget} ms)`,
+    emitWarning(host, 
+      `render took ${elapsed.toFixed(2)} ms (budget ${getEffectiveBudget(host)} ms)`,
     );
   }
 }
@@ -127,7 +128,7 @@ export function getState(host: ButtonGroupHost): WarButtonGroupSnapshot {
     mode: host.mode,
     orientation: host.orientation,
     buttonCount: host.buttons().length,
-    visibleCount: host.visibleButtons().length,
+    visibleCount: getVisibleButtons(host).length,
     selectedValues: host.selectedValues,
     disabled: host.disabled,
     readOnly: host.readOnly,

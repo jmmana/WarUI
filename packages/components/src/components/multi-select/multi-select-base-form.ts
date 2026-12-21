@@ -3,9 +3,8 @@ import { getMultiSelectHost } from './multi-select-host.js';
 import { form } from './multi-select-form.js';
 import { toSerialized, applySerialized } from './multi-select-form.js';
 import { resetToDefault } from './multi-select-form.js';
-import { conformance, formStateRestoreCallback, dirty, pristine, markAsTouched, markAsPristine } from './multi-select-form.js';
+import { conformance, formStateRestoreCallback, dirty, pristine, setAsTouched, setAsPristine } from './multi-select-form.js';
 import { formResetCallback, formDisabledCallback, input, locked } from './multi-select-form.js';
-import { syncForm } from './multi-select-form.js';
 import { MultiSelectBaseFocus } from './multi-select-base-focus.js';
 
 export class MultiSelectBaseForm extends MultiSelectBaseFocus {
@@ -29,9 +28,9 @@ export class MultiSelectBaseForm extends MultiSelectBaseFocus {
 
   get pristine(): boolean { return pristine(getMultiSelectHost(this)); }
 
-  markAsTouched(): void { markAsTouched(getMultiSelectHost(this)); }
+  markAsTouched(): void { setAsTouched(getMultiSelectHost(this)); }
 
-  markAsPristine(): void { markAsPristine(getMultiSelectHost(this)); }
+  markAsPristine(): void { setAsPristine(getMultiSelectHost(this)); }
 
   formResetCallback(): void { formResetCallback(getMultiSelectHost(this)); }
 
@@ -40,6 +39,4 @@ export class MultiSelectBaseForm extends MultiSelectBaseFocus {
   private get input(): HTMLInputElement | null { return input(getMultiSelectHost(this)); }
 
   private get locked(): boolean { return locked(getMultiSelectHost(this)); }
-
-  private syncForm(): void { syncForm(getMultiSelectHost(this)); }
 }

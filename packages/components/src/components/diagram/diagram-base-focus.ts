@@ -1,5 +1,6 @@
 import { DiagramBaseFind } from './diagram-base-find.js';
 import { getDiagramHost } from './diagram-host.js';
+import { entryItem, focusItem } from './diagram-groups-toolbar.js';
 
 export class DiagramBaseFocus extends DiagramBaseFind {
   override focus(options?: FocusOptions): void {
@@ -8,7 +9,7 @@ export class DiagramBaseFocus extends DiagramBaseFind {
       super.focus(options);
       return;
     }
-    host.focusItem(host.entryItem(), options);
+    focusItem(host, entryItem(host), options);
   }
 
   override blur(): void {

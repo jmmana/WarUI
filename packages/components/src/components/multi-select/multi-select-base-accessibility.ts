@@ -4,8 +4,6 @@ import { totalText } from './multi-select-accessibility.js';
 import { message, announceText } from './multi-select-accessibility.js';
 import { labelFor, runA11yAudit } from './multi-select-accessibility.js';
 import { pseudo, ariaState } from './multi-select-accessibility.js';
-import { labelOf } from './multi-select-accessibility.js';
-import { chipElements, isRtl } from './multi-select-accessibility.js';
 import { WarElement } from '../../base/war-element.js';
 
 export class MultiSelectBaseAccessibility extends WarElement {
@@ -29,10 +27,4 @@ export class MultiSelectBaseAccessibility extends WarElement {
 
   /** ARIA attributes of the input, list and active option (A26-F08). */
   ariaState(): Record<string, Record<string, string>> { return ariaState(getMultiSelectHost(this)); }
-
-  private labelOf(value: unknown): string { return labelOf(getMultiSelectHost(this), value); }
-
-  private chipElements(): HTMLElement[] { return chipElements(getMultiSelectHost(this)); }
-
-  private isRtl(): boolean { return isRtl(getMultiSelectHost(this)); }
 }

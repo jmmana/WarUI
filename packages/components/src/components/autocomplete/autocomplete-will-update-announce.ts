@@ -1,4 +1,5 @@
 import type { AutocompleteHost } from './autocomplete-host.js';
+import { getResultsMessage } from './autocomplete-form-state.js';
 
 /** Computes the screen-reader announcement for the current state. */
 export function computeAnnouncement(host: AutocompleteHost): string {
@@ -17,7 +18,7 @@ export function computeAnnouncement(host: AutocompleteHost): string {
                 ? (host.spokenMessages?.error ?? host.errorText)
                 : host.results.length === 0
                   ? (host.spokenMessages?.noResults ?? host.noResultsText)
-                  : host.resultsMessage(host.results.length)
+                  : getResultsMessage(host, host.results.length)
           : ''
   );
 }

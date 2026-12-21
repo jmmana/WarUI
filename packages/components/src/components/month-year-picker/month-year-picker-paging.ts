@@ -9,9 +9,15 @@ import {
   createMonthYearValue,
 } from './month-year-picker-model.js';
 import type { WarMonthYearPickerRangePoint } from './month-year-picker-range-points.js';
+import { _todayDate } from './month-year-picker-view-api.js';
+import { _resolvedDir, _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
+import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
+import { _focusCell } from './month-year-picker-cell-focus.js';
+import { _computePageStart } from './month-year-picker-mode-storage.js';
+import { applyPeriodSelection } from './month-year-picker-view-stepping.js';
 
 /** Executes goTo for WarMonthYearPicker. */
-export function goTo(
+export function applyGoTo(
   host: MonthYearPickerHost,
   target: Date | string | { year: number; month?: number },
 ): { year: number; month: number; clamped: boolean } {
@@ -32,14 +38,14 @@ export function goTo(
 
   if (host.viewDate === undefined || host.viewDate === null) {
     host.viewYear = year;
-    host._pageStartYear = host._computePageStart(year, host.yearsPerPage);
+    host._pageStartYear = _computePageStart(host, year, host.yearsPerPage);
     host._decadeStartYear = Math.floor(year / 100) * 100;
     host._centuryStartYear = Math.floor(year / 1000) * 1000;
     host._infiniteStartYear = year - Math.max(1, host.infiniteBuffer);
     host._infiniteEndYear = year + Math.max(1, host.infiniteBuffer);
   }
 
-  host._scheduleNavAnnouncement(`Showing ${year}`);
+  _scheduleNavAnnouncement(host, `Showing ${year}`);
   void host.updateComplete.then(() => {
     if (!host._destroyed) {
       host._emit('war-navigated', navDetail);
@@ -78,15 +84,15 @@ function computeClamped(minPoint: WarMonthYearPickerRangePoint | null, year: num
 }
 
 /** Executes goToToday for WarMonthYearPicker. */
-export function goToToday(host: MonthYearPickerHost): boolean {
-  const today = host._todayDate();
+export function updateGoToToday(host: MonthYearPickerHost): boolean {
+  const today = _todayDate(host);
   const yr = today.getFullYear();
   const mo = today.getMonth() + 1;
   const candidate =
     host.deepestView === 'year' || host._internalMode === 'year'
       ? createYearValue(yr, host.rangeEndInclusive)
       : createMonthYearValue(yr, mo, host.rangeEndInclusive);
-  if (!candidate || host._isDisabledPeriod(candidate)) {
+  if (!candidate || _isDisabledPeriod(host, candidate)) {
     return false;
   }
 
@@ -105,7 +111,7 @@ export function goToToday(host: MonthYearPickerHost): boolean {
 
   if (host.viewDate === undefined || host.viewDate === null) {
     host.viewYear = yr;
-    host._pageStartYear = host._computePageStart(yr, host.yearsPerPage);
+    host._pageStartYear = _computePageStart(host, yr, host.yearsPerPage);
     host._decadeStartYear = Math.floor(yr / 100) * 100;
     host._centuryStartYear = Math.floor(yr / 1000) * 1000;
   }
@@ -113,11 +119,11 @@ export function goToToday(host: MonthYearPickerHost): boolean {
   if (host.todayButtonMode === 'select') {
     const current = host._activeValue();
     if (!current || current.key !== candidate.key) {
-      host._commitSelection(candidate, true);
+      applyPeriodSelection(host, candidate, true);
     }
   }
 
-  host._scheduleNavAnnouncement(`Showing ${yr}`);
+  _scheduleNavAnnouncement(host, `Showing ${yr}`);
   void host.updateComplete.then(() => {
     if (!host._destroyed) {
       host._emit('war-navigated', navDetail);
@@ -126,7 +132,7 @@ export function goToToday(host: MonthYearPickerHost): boolean {
   return true;
 }
 /** Executes scrollToValue for WarMonthYearPicker. */
-export function scrollToValue(host: MonthYearPickerHost): void {
+export function updateScrollToValue(host: MonthYearPickerHost): void {
   const val = host._activeValue();
   const parsedInit = host.initialViewDate
     ? mypParseViewDate(
@@ -138,11 +144,11 @@ export function scrollToValue(host: MonthYearPickerHost): void {
     val?.year ??
     val?.fiscalYear ??
     parsedInit?.year ??
-    host._todayDate().getFullYear();
+    _todayDate(host).getFullYear();
   const mo =
-    val?.month ?? parsedInit?.month ?? host._todayDate().getMonth() + 1;
+    val?.month ?? parsedInit?.month ?? _todayDate(host).getMonth() + 1;
   host.viewYear = yr;
-  host._pageStartYear = host._computePageStart(yr, host.yearsPerPage);
+  host._pageStartYear = _computePageStart(host, yr, host.yearsPerPage);
   host._infiniteStartYear = yr - Math.max(1, host.infiniteBuffer);
   host._infiniteEndYear = yr + Math.max(1, host.infiniteBuffer);
   host._focusedIndex = Math.max(0, Math.min(11, mo - 1));
@@ -153,7 +159,7 @@ export function scrollToValue(host: MonthYearPickerHost): void {
     if (targetBlock && typeof targetBlock.scrollIntoView === 'function') {
       targetBlock.scrollIntoView({ block: 'center' });
     }
-    host._focusCell(host._focusedIndex);
+    _focusCell(host, host._focusedIndex);
   });
 }
 /** Executes _handleGridWheel for WarMonthYearPicker. */
@@ -204,7 +210,7 @@ export function _handleGridTouchEnd(
   host._touchStartY = null;
   const dist = Math.abs(dx) >= Math.abs(dy) ? dx : dy;
   if (Math.abs(dist) < MYP_SWIPE_THRESHOLD_PX) return;
-  const isRtl = host._resolvedDir() === 'rtl';
+  const isRtl = _resolvedDir(host) === 'rtl';
   const nextDir =
     Math.abs(dx) >= Math.abs(dy)
       ? dx < 0
@@ -220,7 +226,7 @@ export function _handleGridTouchEnd(
   host.navigate(nextDir, 'gesture');
 }
 /** Executes navigateTo for WarMonthYearPicker. */
-export function navigateTo(
+export function applyNavigateTo(
   host: MonthYearPickerHost,
   target: { year: number; month?: number },
 ): Promise<{ year: number; month?: number; clamped: boolean }> {
@@ -246,7 +252,7 @@ export function navigateTo(
     clamped = true;
   }
   host.viewYear = yr;
-  host._pageStartYear = host._computePageStart(yr, host.yearsPerPage);
+  host._pageStartYear = _computePageStart(host, yr, host.yearsPerPage);
   host._decadeStartYear =
     host.decadeStart !== null ? host.decadeStart : Math.floor(yr / 100) * 100;
   host._centuryStartYear = Math.floor(yr / 1000) * 1000;
@@ -263,7 +269,7 @@ export function navigateTo(
 export function focusCell(host: MonthYearPickerHost, index: number): void {
   const cells = host._buildCells();
   if (index < 0 || index >= cells.length) return;
-  host._focusCell(index);
+  _focusCell(host, index);
   const cell = cells[index];
   if (cell) {
     host._emit('war-focus-change', {

@@ -69,492 +69,140 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  value?: unknown;
-  defaultValue?: unknown;
-  valueType?:
-    'date' | 'iso' | 'epoch' | 'plain-date' | 'plain-time' | 'adapter' | 'auto';
-  emitAs?:
-    | 'date'
-    | 'iso'
-    | 'epoch'
-    | 'plain-date'
-    | 'plain-time'
-    | 'adapter'
-    | 'mirror'
+  defaultSelectedDates?: string[] | undefined;
+  selectionOrder?: 'chronological' | 'pick-order' | undefined;
+  maxSelections?: number | undefined;
+  minSelections?: number | undefined;
+  maxSelectionsBehavior?: 'block' | 'replace-oldest' | undefined;
+  allowDeselect?: boolean | undefined;
+  modifierSelection?: boolean | undefined;
+  allowModifierUpgrade?: boolean | undefined;
+  modifierPlatform?: 'mac' | 'other' | undefined;
+  multiSerialization?: 'repeated' | 'joined' | undefined;
+  multiSeparator?: string | undefined;
+  sortOnSubmit?: boolean | undefined;
+  rangeValue?: WarDateTimePickerRange | undefined;
+  defaultRangeValue?: WarDateTimePickerRange | undefined;
+  rangeSeparator?: string | undefined;
+  startLabel?: string | undefined;
+  endLabel?: string | undefined;
+  minRangeLength?: number | undefined;
+  maxRangeLength?: number | undefined;
+  rangeUnit?: 'days' | 'nights' | undefined;
+  allowDisabledInRange?: boolean | undefined;
+  allowOpenRange?: boolean | undefined;
+  presets?: (string | WarDateTimePickerPreset)[] | undefined;
+  presetLayout?: 'side' | 'footer' | 'hidden' | undefined;
+  presetApply?: 'immediate' | 'staged' | undefined;
+  presetExcludeToday?: boolean | undefined;
+  presetCompact?: boolean | undefined;
+  presetBuilder?: boolean | undefined;
+  presetHints?: boolean | undefined;
+  presetValueMode?: 'absolute' | 'relative' | undefined;
+  relativeValue?: string | undefined;
+  presetUrlParam?: string | undefined;
+  uiLocale?: string | undefined;
+  fallbackLocale?: string | undefined;
+  messages?: WarDateTimePickerMessages | undefined;
+  loadMessages?:
+    ((locale: string) => Promise<WarDateTimePickerMessages>) | undefined;
+  numberingSystem?: string | undefined;
+  secondaryCalendar?: string | undefined;
+  highlightWeekends?: boolean | undefined;
+  relativeLabel?: boolean | undefined;
+  localizedUi?: boolean | undefined;
+  appearance?: 'outlined' | 'filled' | 'borderless' | undefined;
+  size?: 'sm' | 'md' | 'lg' | undefined;
+  density?: 'compact' | 'comfortable' | 'touch' | 'auto' | undefined;
+  colorScheme?: 'light' | 'dark' | 'auto' | undefined;
+  accent?: string | undefined;
+  unstyled?: boolean | undefined;
+  noAnimation?: boolean | undefined;
+  classNames?: Record<string, string> | undefined;
+  slotStyles?: Record<string, string> | undefined;
+  renderDayCell?:
+    ((context: WarDateTimePickerCellContext) => unknown) | undefined;
+  getCellDescription?:
+    ((context: WarDateTimePickerCellContext) => string) | undefined;
+  dayBadges?: WarDateTimePickerBadge[] | undefined;
+  badgeMax?: number | undefined;
+  hideZeroBadges?: boolean | undefined;
+  dayIndicators?: WarDateTimePickerIndicator[] | undefined;
+  indicatorCategories?: WarDateTimePickerIndicatorCategory[] | undefined;
+  maxIndicators?: number | undefined;
+  indicatorPosition?: 'bottom' | 'top' | 'corner' | undefined;
+  dayStyle?:
+    ((date: Date) => { part?: string; style?: string } | undefined) | undefined;
+  swipeNavigation?: boolean | undefined;
+  swipeDismiss?: boolean | undefined;
+  dragSelect?: boolean | undefined;
+  pickerStyle?: 'calendar' | 'wheel' | undefined;
+  wheelLoop?: boolean | undefined;
+  headerWheel?: boolean | undefined;
+  pickerOnly?: boolean | undefined;
+  nativeFallback?: 'auto' | 'never' | undefined;
+  backButtonCloses?: boolean | undefined;
+  mobileOverrides?: Record<string, unknown> | undefined;
+  shiftExtendMode?: 'anchor-start' | 'active-endpoint' | undefined;
+  edgeDrag?: boolean | undefined;
+  rangeAnnouncements?: boolean | undefined;
+  formatAnnouncement?:
+    ((range: WarDateTimePickerRange, text: string) => string) | undefined;
+  reselectMode?: WarDateTimePickerReselectMode | undefined;
+  activeEdgeAdvance?: WarDateTimePickerEdgeAdvance | undefined;
+  closeOnComplete?: boolean | undefined;
+  allowOpenStart?: boolean | undefined;
+  incompleteOnClose?: WarDateTimePickerIncompleteOnClose | undefined;
+  stampEvents?: boolean | undefined;
+  exclusiveEnd?: boolean | undefined;
+  showRangeEnds?: boolean | undefined;
+  noSameDay?: boolean | undefined;
+  shiftOnSelect?: 'none' | 'start-to-first-pane' | undefined;
+  scrollMode?: boolean | undefined;
+  scrollMonths?: number | undefined;
+  virtualize?: boolean | undefined;
+  overscanMonths?: number | undefined;
+  infiniteScroll?: boolean | undefined;
+  stickyMonthHeaders?: boolean | undefined;
+  scrollBehavior?: 'auto' | 'smooth' | undefined;
+  rangeMonths?: number | undefined;
+  numberOfMonths?: number | undefined;
+  panelOrientation?: 'horizontal' | 'vertical' | 'auto' | undefined;
+  responsiveBreakpoint?: number | undefined;
+  panelGap?: number | undefined;
+  navigationStep?: number | undefined;
+  pagedNavigation?: boolean | undefined;
+  showFastJump?: boolean | undefined;
+  fastJumpStep?: number | undefined;
+  monthDropdown?: boolean | undefined;
+  yearDropdown?: boolean | undefined;
+  yearRange?: WarDateTimePickerYearRange | undefined;
+  yearOrder?: 'asc' | 'desc' | undefined;
+  rangeSummary?: boolean | undefined;
+  rangeValidator?: WarDateTimePickerRangeValidator | undefined;
+  rangeTimes?: boolean | undefined;
+  defaultStartTime?: string | undefined;
+  defaultEndTime?: string | undefined;
+  rangeInputs?: boolean | undefined;
+  disabledDates?: string[] | undefined;
+  disabledWeekdays?: number[] | undefined;
+  disabledRanges?: WarDateTimePickerDisabledRange[] | undefined;
+  isDateDisabled?: ((date: Date) => boolean | string) | undefined;
+  loadUnavailable?:
+    | ((month: { year: number; month: number }) => Promise<readonly string[]>)
     | undefined;
-  mode?:
-    | 'date'
-    | 'time'
-    | 'datetime'
-    | 'month'
-    | 'quarter'
-    | 'year'
-    | 'decade'
-    | 'week';
-  plainValues?: boolean;
-  isoFormat?: 'date' | 'local' | 'utc' | 'offset' | undefined;
-  isoPrecision?: 'minute' | 'second' | 'millisecond' | undefined;
-  epochUnit?: 'ms' | 's' | undefined;
-  timeZone?: string | undefined;
-  overlap?: 'earlier' | 'later' | undefined;
-  precision?: 'day' | 'minute' | 'second' | 'millisecond' | undefined;
-  precisionMode?: 'truncate' | 'round' | undefined;
-  minuteStep?: number | undefined;
-  min?: unknown;
-  max?: unknown;
-  outOfRange?: 'clamp' | 'reject' | undefined;
-  commitOn?: 'input' | 'explicit' | undefined;
-  normalizeOnReceive?: boolean;
-  adapter?: object | string | undefined;
-  parseValue?: ((raw: unknown) => unknown) | undefined;
-  valueFormat?: string | undefined;
-  openOnFocus?: boolean | undefined;
-  mask?: boolean | undefined;
-  lenient?: boolean | undefined;
-  partialDateCompletion?: boolean | undefined;
-  serializeValue?: ((value: unknown) => unknown) | undefined;
-  referenceDate?: Date | number | undefined;
-  defaultTime?: string | undefined;
-  preserveTimeOnDateChange?: boolean;
-  isEqual?: ((a: unknown, b: unknown) => boolean) | undefined;
-  equalityGranularity?: 'day' | 'minute' | 'second' | 'millisecond' | undefined;
-  externalUpdatePolicy?: 'overwrite' | 'defer' | 'ignore' | undefined;
-  emptyValue?: unknown;
-  submitFormat?: 'value' | 'iso' | 'date' | 'epoch';
-  emptySubmit?: 'omit' | 'empty';
-  name?: string;
-  disabled?: boolean;
-  readonly?: boolean;
-  required?: boolean;
-  clearable?: boolean;
-  label?: string;
-  description?: string;
-  invalid?: boolean;
-  placeholder?: string;
-  devWarnings?: boolean;
-  now?: (() => number) | undefined;
-  format?: string | undefined;
-  strictFormat?: boolean;
-  locale?: string | undefined;
-  hourCycle?: 'h12' | 'h23' | undefined;
-  showSeconds?: boolean;
-  periodValue?: 'start' | 'end' | 'range';
-  display?: 'popup' | 'inline';
-  open?: boolean;
-  placement?: 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
-  flip?: boolean | undefined;
-  fallbackPlacements?: WarDateTimePickerPlacement[] | undefined;
-  flipStrategy?: 'best-fit' | 'first-fit' | undefined;
-  shift?: boolean | undefined;
-  limitShift?: boolean | undefined;
-  collisionBoundary?: Element | undefined;
-  collisionPadding?: WarDateTimePickerCollisionPadding | undefined;
-  closeOnSelect?: boolean;
-  startView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
-  minView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
-  maxView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
-  variant?: 'auto' | 'desktop' | 'mobile';
-  mobileBreakpoint?: number;
-  mobileQuery?: string | undefined;
-  useNativeOnMobile?: boolean;
-  datetimeLayout?: 'tabs' | 'side-by-side' | 'stacked';
-  allowedModes?:
-    | (
-        | 'date'
-        | 'time'
-        | 'datetime'
-        | 'month'
-        | 'quarter'
-        | 'year'
-        | 'decade'
-        | 'week'
-      )[]
-    | undefined;
-  commitMode?: 'immediate' | 'confirm';
-  weekNumbering?: 'iso' | 'us' | 'locale' | 'custom';
-  showWeekNumbers?: boolean;
-  viewDate?: Date | number | undefined;
-  monthFormat?: 'short' | 'long';
-  monthValueAnchor?: 'start' | 'end' | undefined;
-  yearValueAnchor?: 'start' | 'end' | undefined;
-  decadeValueAnchor?: 'start' | 'end' | undefined;
-  prevLabel?: string | undefined;
-  nextLabel?: string | undefined;
-  today?: Date | number | null | undefined;
-  showTodayIndicator?: boolean;
-  todayLabel?: string | undefined;
-  showAdjacentDays?: boolean;
-  selectAdjacentDays?: boolean;
-  navigateOnAdjacentSelect?: boolean;
-  firstDayOfWeek?: number | undefined;
-  weekInfoProvider?:
-    | ((
-        locale: string,
-      ) => { firstDay: number; minimalDays?: number } | undefined)
-    | undefined;
-  weekdayFormat?: 'narrow' | 'short' | 'long';
-  weekdayFormatter?:
-    ((weekday: number, locale: string | undefined) => string) | undefined;
-  showWeekdayHeader?: boolean;
-  fixedWeeks?: boolean;
-  weekNumberMode?: 'iso' | 'locale' | undefined;
-  weekNumberHeaderLabel?: string | undefined;
-  weekNumberFn?: ((dates: Date[]) => number | string) | undefined;
-  selectWeekOnWeekNumberClick?: boolean;
-  weekStartsOn?: number | undefined;
-  minimalDaysInFirstWeek?: number | undefined;
-  fiscalYearStartMonth?: number;
-  yearsPerPage?: number;
-  quarterLabelFormatter?:
-    ((quarter: number, wall: number) => string) | undefined;
-  decadeLabelFormatter?: ((startYear: number) => string) | undefined;
-  secondStep?: number;
-  hourStep?: number;
-  showMilliseconds?: boolean | undefined;
-  millisecondStep?: number;
-  stepRounding?: WarDateTimePickerStepRounding;
-  showNowButton?: boolean | undefined;
-  nowLabel?: string | undefined;
-  nowRounding?: 'none' | 'step';
-  timeView?: WarDateTimePickerTimeView;
-  disabledHours?: number[] | undefined;
-  disabledMinutes?: number[] | undefined;
-  disabledSeconds?: number[] | undefined;
-  constraintPreset?: string | undefined;
-  presetOverrides?: WarDateTimePickerConstraintPreset | undefined;
-  allowOvernight?: boolean | undefined;
-  overnightListOrder?: 'clock' | 'from-min' | undefined;
-  timeValidators?: WarDateTimePickerTimeValidator[] | undefined;
-  stopOnFirstError?: boolean | undefined;
-  asyncTimeValidator?: WarDateTimePickerAsyncTimeValidator | undefined;
-  asyncDebounce?: number;
-  asyncFailure?: 'allow' | 'block';
-  submitWhilePending?: 'allow' | 'block';
-  linkedTo?: string | HTMLElement | undefined;
-  minDuration?: string | number | undefined;
-  maxDuration?: string | number | undefined;
-  autoAdjustEnd?: boolean | undefined;
-  relativeRefreshInterval?: number | undefined;
-  disabledOptionMode?: 'disable' | 'hide' | 'disable-with-reason' | undefined;
-  emptyListMessage?: string | undefined;
-  timeSelections?: string[] | undefined;
-  timeMultiple?: boolean | undefined;
-  slotRange?:
-    ((time: string) => 'start' | 'end' | 'in' | undefined) | undefined;
-  formatter?:
-    | ((
-        value: Date,
-        context: WarDateTimePickerFormatContext,
-      ) => string | undefined)
-    | undefined;
-  parser?:
-    | ((
-        text: string,
-        context: WarDateTimePickerParseContext,
-      ) => Date | number | null | undefined)
-    | undefined;
-  timeViews?: WarDateTimePickerTimeView[] | undefined;
-  showViewToggle?: boolean;
-  timeViewControlled?: boolean;
-  renderSlot?:
-    | ((context: WarDateTimePickerSlotContext) => WarDateTimePickerSlotContent)
-    | undefined;
-  slotClassName?:
-    ((context: WarDateTimePickerSlotContext) => string) | undefined;
-  getOptionLabel?:
-    ((context: WarDateTimePickerSlotContext) => string) | undefined;
-  slotMeta?: Record<string, unknown> | undefined;
-  typeaheadTimeout?: number;
-  pageSize?: number;
-  wrapNavigation?: boolean;
-  clockAutoAdvance?: boolean;
-  clockInnerRing?: boolean;
-  clockDrag?: boolean;
-  dragSnap?: 'step' | 'label';
-  stepperRepeatDelay?: number;
-  stepperRepeatRate?: number;
-  stepperWrap?: boolean;
-  stepperCarry?: boolean;
-  nowTimeZone?: string | undefined;
-  separator?: string | undefined;
-  parseSeparators?: string[] | undefined;
-  meridiemLabels?: { am: string; pm: string } | undefined;
-  meridiemParseAliases?: Partial<Record<'am' | 'pm', string[]>> | undefined;
-  meridiemPosition?: 'auto' | 'before' | 'after' | undefined;
-  editFormat?: string | undefined;
-  parseAnyDigits?: boolean | undefined;
-  nowFallback?: 'none' | 'nearest';
-  listInterval?: number;
-  listStart?: string | undefined;
-  listEnd?: string | undefined;
-  durationFrom?: string | undefined;
-  timePanelPosition?: 'start' | 'end';
-  showChips?: boolean | undefined;
-  chipLimit?: number | undefined;
-  chipText?: ((day: string) => string) | undefined;
-  autoAdvanceToTime?: boolean;
-  showInput?: boolean;
-  mobilePresentation?: 'sheet' | 'fullscreen';
-  showModeSwitcher?: boolean | undefined;
-  coerceOnModeChange?: 'truncate' | 'clear' | 'keep';
-  allowTyping?: boolean;
-  inputMode?: 'freeText' | 'segments';
-  formatHint?: string | undefined;
-  showFormatHint?: boolean;
-  hintPosition?: 'below' | 'inline-suffix';
-  clearButtonVisibility?: 'always' | 'hasValue' | 'hoverOrFocus';
-  clearButtonLabel?: string | undefined;
-  autoAdvance?: boolean;
-  tabNavigatesSegments?: boolean;
-  separatorAdvances?: boolean;
-  segmentWrap?: 'wrap' | 'clamp' | 'roll';
-  pageStep?: Partial<Record<string, number>> | undefined;
-  snapTypedToStep?: 'nearest' | 'floor' | 'none' | 'reject';
-  clearAllShortcut?: 'ctrl-backspace' | 'none';
-  allowPartialOnBlur?: boolean;
-  parseFormats?: string[] | undefined;
-  parse?:
-    | ((
-        text: string,
-        context: {
-          mode:
-            | 'date'
-            | 'time'
-            | 'datetime'
-            | 'month'
-            | 'quarter'
-            | 'year'
-            | 'decade'
-            | 'week';
-          format: string;
-          locale?: string;
-        },
-      ) => Date | number | null | undefined)
-    | undefined;
-  twoDigitYear?: 'pivot' | 'window' | 'reject';
-  twoDigitYearPivot?: number;
-  yearWindow?: { past?: number; future?: number } | undefined;
-  pasteMode?: 'parse' | 'insert' | 'disabled';
-  inputEditable?: boolean;
-  openOnInputClick?: boolean;
-  openOnKey?: boolean;
-  commitTriggers?: ('blur' | 'enter' | 'complete')[] | undefined;
-  invalidOnBlur?: 'revert' | 'keep' | 'clear';
-  errorMessage?: string | undefined;
-  escapeReverts?: boolean;
-  inputModeHint?: 'numeric' | 'text' | 'none' | undefined;
-  enterKeyHint?: string;
-  autocomplete?: string;
-  announce?: boolean;
-  announcementMessages?:
-    | Partial<
-        Record<'segment' | 'commit' | 'error' | 'cleared' | 'reverted', string>
-      >
-    | undefined;
-  liveRegionPoliteness?: 'polite' | 'assertive';
-  announceVerbosity?: 'minimal' | 'full';
-  fiscalYearLabel?: 'start-year' | 'end-year';
-  ariaLabels?:
-    | Partial<Record<'previous' | 'next' | 'trigger' | 'clear', string>>
-    | undefined;
-  minTime?: string | undefined;
-  maxTime?: string | undefined;
-  minDateTime?: string | undefined;
-  maxDateTime?: string | undefined;
-  disabledTimes?: WarDateTimePickerDisabledTime[] | undefined;
-  isTimeDisabled?:
-    | ((unit: WarDateTimePickerTimeUnit, value: number, date: Date) => boolean)
-    | undefined;
-  disablePast?: boolean | undefined;
-  disableFuture?: boolean | undefined;
-  enabledDates?: string[] | undefined;
-  clampDisabled?: boolean | undefined;
-  showDisabledReason?: boolean | undefined;
-  shorthand?: boolean | undefined;
-  shorthands?: WarDateTimePickerShorthands | undefined;
-  formatStyle?: WarDateTimePickerFormatStyle | undefined;
-  formatValue?: ((date: Date, text: string) => string) | undefined;
-  headerFormats?: WarDateTimePickerHeaderFormats | undefined;
-  zoneDisplay?: 'offset' | 'name' | undefined;
-  displayTimeZone?: string | undefined;
-  valueTimeZone?: string | undefined;
-  valueMode?: WarDateTimePickerValueMode | undefined;
-  timeZoneFallback?: WarDateTimePickerZoneFallback | undefined;
-  showOffsetLabel?: boolean | undefined;
-  offsetLabelFormat?: WarDateTimePickerOffsetLabelFormat | undefined;
-  showZoneSelector?: boolean | undefined;
-  zoneChoices?: readonly string[] | undefined;
-  zoneSearch?: boolean | undefined;
-  zoneGroupBy?: 'region' | 'offset' | 'none' | undefined;
-  zoneLabelFormatter?: ((id: string, offset: string) => string) | undefined;
-  zoneChangePolicy?: 'keep-instant' | 'keep-wall' | undefined;
-  gapPolicy?: 'forward' | 'backward' | 'reject' | undefined;
-  overlapPolicy?: 'earlier' | 'later' | 'reject' | 'prompt' | undefined;
-  preserveInboundFormat?: boolean | undefined;
-  allowZoneInInput?: boolean | undefined;
-  abbreviationMap?: Readonly<Record<string, number>> | undefined;
-  timeZoneProvider?: WarDateTimePickerZoneProvider | undefined;
-  offsetLabelRounding?: 'round' | 'truncate' | 'seconds' | undefined;
-  announceAdjustments?: boolean | undefined;
-  announcementVerbosity?: 'terse' | 'verbose' | undefined;
-  zoneMessages?:
-    Partial<Record<WarDateTimePickerZoneMessageKey, string>> | undefined;
-  parsePreview?: boolean | undefined;
-  popupOffset?: number | undefined;
-  keepOnOutside?: boolean | undefined;
-  keepOnEscape?: boolean | undefined;
-  outsideIgnore?: string | undefined;
-  closeOnTabOut?: boolean | undefined;
-  noReturnFocus?: boolean | undefined;
-  scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
-  popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
-  modalPopup?: boolean | undefined;
-  popupType?: 'dialog' | 'listbox' | undefined;
-  dialogLabel?: string | undefined;
-  clockStep?: number | undefined;
-  clockView?: 'hour' | 'minute' | 'second' | undefined;
-  autoSwitchView?: boolean | undefined;
-  clockAccessibleMode?: 'slider' | 'spinbutton' | undefined;
-  showInputModeToggle?: boolean | undefined;
-  clockInputMode?: 'clock' | 'text' | undefined;
-  clockAriaLabel?: string | undefined;
-  showSteppers?: boolean | undefined;
-  pointerCommit?: 'pointerup' | 'click' | undefined;
-  pointerCancel?: boolean | undefined;
-  dialHitRadius?: number | undefined;
-  targetSize?: number | undefined;
-  scrollPadding?: number | undefined;
-  popupCollision?: 'flip' | 'shift' | 'none' | undefined;
-  forcedColorsAdjust?: 'auto' | 'none' | undefined;
-  highContrastTheme?: boolean | undefined;
-  stateIndicators?: boolean | undefined;
-  showCurrentTimeMarker?: boolean | undefined;
-  popupLayout?: 'auto' | 'anchored' | 'sheet' | undefined;
-  segmentDirection?: 'locale' | 'ltr' | 'rtl' | undefined;
-  dayPeriodLabels?: { am: string; pm: string } | undefined;
-  segmentNavigation?: 'visual' | 'logical' | undefined;
-  selectOnFocus?: boolean | undefined;
-  columnOrder?: 'match-segments' | 'mirror' | undefined;
-  icons?: { trigger?: string; clear?: string } | undefined;
-  renderActionBar?:
-    | ((actions: {
-        accept: () => void;
-        cancel: () => void;
-        clear: () => void;
-        now: () => void;
-      }) => unknown)
-    | undefined;
-  showColumnHeaders?: boolean | undefined;
-  columnLabels?:
-    Partial<Record<'hour' | 'minute' | 'second', string>> | undefined;
-  showTriggerIcon?: boolean | undefined;
-  triggerAriaLabel?: string | undefined;
-  focusTrap?: boolean | undefined;
-  whenAnchorHidden?: 'close' | 'keep' | undefined;
-  editorMode?: boolean | undefined;
-  commitOnTab?: boolean | undefined;
-  escapeAction?: 'cancel' | 'commit' | undefined;
-  openOnEditStart?: boolean | undefined;
-  mapErrors?: ((errors: WarDateTimePickerTimeError[]) => string[]) | undefined;
-  textDir?: 'auto' | 'inherit' | undefined;
-  weekStrip?: boolean | undefined;
-  focusRingWidth?: number | undefined;
-  focusRingOffset?: number | undefined;
-  highContrast?: boolean | undefined;
-  directionSource?: 'dom' | 'locale' | undefined;
-  observeDirection?: boolean | undefined;
-  bidiIsolation?: boolean | undefined;
-  inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
-  comparison?: boolean | undefined;
-  comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
-  comparisonAlign?: 'date' | 'weekday' | undefined;
-  comparisonValue?: { start: string; end: string } | undefined;
-  comparisonLabel?: string | undefined;
-  comparisonInputLayout?: 'inline' | 'stacked' | 'hidden' | undefined;
-  comparisonSeparator?: string | undefined;
-  backdrop?: boolean | undefined;
-  closeOnBackdropClick?: boolean | undefined;
-  zIndex?: number | undefined;
-  showArrow?: boolean | undefined;
-  arrowSize?: number | undefined;
-  maxPopupHeight?: number | undefined;
-  positionTarget?: string | undefined;
-  resizeBehavior?: 'reposition' | 'close' | undefined;
-  reversePolicy?: WarDateTimePickerReversePolicy | undefined;
-  valueShape?: WarDateTimePickerValueShape | undefined;
-  endBoundary?: WarDateTimePickerEndBoundary | undefined;
-  rangeAdapter?: 'iso' | 'date' | WarDateTimePickerRangeAdapter | undefined;
-  formatRangeValue?: ((range: WarDateTimePickerRange) => unknown) | undefined;
-  parseRangeValue?:
-    ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
-  touchDragDelay?: number | undefined;
-  autoNavigateDelay?: number | null | undefined;
-  navigationAnimation?: 'slide' | 'fade' | undefined;
-  rangeGranularity?: WarDateTimePickerRangeGranularity | undefined;
-  customPeriods?:
-    | readonly WarDateTimePickerPeriod[]
-    | ((day: string) => WarDateTimePickerPeriod | undefined)
-    | undefined;
-  retailCalendar?: WarDateTimePickerRetailCalendar | undefined;
-  singlePeriod?: boolean | undefined;
-  minPeriods?: number | undefined;
-  maxPeriods?: number | undefined;
-  showRangeTime?: boolean | undefined;
-  startTimeEnabled?: boolean | undefined;
-  endTimeEnabled?: boolean | undefined;
-  timeRequired?: boolean | undefined;
-  rangeTimePrecision?: WarDateTimePickerTimePrecision | undefined;
-  rangeTimeLayout?: 'inputs' | 'columns' | 'dial' | undefined;
-  allDay?: boolean | undefined;
-  showAllDayToggle?: boolean | undefined;
-  rangeMinTime?: string | undefined;
-  rangeMaxTime?: string | undefined;
-  showDuration?: boolean | undefined;
-  rangeTimeOnly?: boolean | undefined;
-  showTimeZoneLabel?: boolean | undefined;
-  dstGapPolicy?: 'forward' | 'reject' | undefined;
-  disabledRangeTime?:
-    ((time: string, edge: 'start' | 'end') => boolean) | undefined;
-  timePresets?:
-    | readonly { id: string; label: string; start: string; end: string }[]
-    | undefined;
-  nowTime?: string | undefined;
-  minRelative?: string | undefined;
-  maxRelative?: string | undefined;
-  spanExcludesDisabled?: boolean | undefined;
-  minSpanFor?: ((start: string) => number | undefined) | undefined;
-  maxSpanFor?: ((start: string) => number | undefined) | undefined;
-  validateOn?: WarDateTimePickerValidateOn | undefined;
-  errorDisplay?: WarDateTimePickerErrorDisplay | undefined;
-  messageResolver?:
-    ((code: string, context: { locale: string }) => string) | undefined;
-  skipDisabledOnArrow?: boolean | undefined;
-  presetInvalidBehavior?: 'disable' | 'clamp' | undefined;
-  presetPlacement?:
-    'side' | 'footer' | 'top' | 'dropdown' | 'hidden' | undefined;
-  presetBreakpoint?: number | undefined;
-  presetDropdownLabel?: string | undefined;
-  presetPreview?: boolean | undefined;
-  presetTemplate?:
-    | ((
-        preset: WarDateTimePickerPreset,
-        range: { start: string; end: string } | undefined,
-      ) => unknown)
-    | undefined;
-  recentPresets?: boolean | undefined;
-  recentLimit?: number | undefined;
-  pinnablePresets?: boolean | undefined;
-  presetStorage?: string | undefined;
-  compareEnabled?: boolean | undefined;
-  compareMode?: WarDateTimePickerCompareMode | undefined;
-  compareValue?: { start: string; end: string } | undefined;
-  compareLockLength?: boolean | undefined;
-  compareResolver?:
-    | ((primary: { start: string; end: string }) => {
-        start: string;
-        end: string;
-      } | null)
-    | undefined;
+  validators?: WarDateTimePickerValidator[] | undefined;
+  asyncValidator?: WarDateTimePickerAsyncValidator | undefined;
+  errorMessages?: Record<string, string> | undefined;
+  showValidationOn?: 'immediate' | 'blur' | 'submit' | undefined;
+  serializeForm?: ((value: unknown) => string | FormData | null) | undefined;
+  keyBindings?: WarDateTimePickerKeyBindings | undefined;
+  typeToJump?: boolean | undefined;
+  shortcutHelp?: boolean | undefined;
+  showTodayButton?: boolean | undefined;
+  showClearButton?: boolean | undefined;
+  selection?: WarDateTimePickerSelection | undefined;
+  selectedDates?: string[] | undefined;
   showCompareToggle?: boolean | undefined;
   multipleRanges?: boolean | undefined;
   maxRanges?: number | undefined;
@@ -632,645 +280,497 @@ type NativeElement = HTMLElement & {
   touchTargetMode?: 'auto' | 'off' | undefined;
   previewDescriptionTemplate?: string | undefined;
   adjustMode?: 'tap-to-move' | 'keyboard-only' | undefined;
-  shiftExtendMode?: 'anchor-start' | 'active-endpoint' | undefined;
-  edgeDrag?: boolean | undefined;
-  rangeAnnouncements?: boolean | undefined;
-  formatAnnouncement?:
-    ((range: WarDateTimePickerRange, text: string) => string) | undefined;
-  reselectMode?: WarDateTimePickerReselectMode | undefined;
-  activeEdgeAdvance?: WarDateTimePickerEdgeAdvance | undefined;
-  closeOnComplete?: boolean | undefined;
-  allowOpenStart?: boolean | undefined;
-  incompleteOnClose?: WarDateTimePickerIncompleteOnClose | undefined;
-  stampEvents?: boolean | undefined;
-  exclusiveEnd?: boolean | undefined;
-  showRangeEnds?: boolean | undefined;
-  noSameDay?: boolean | undefined;
-  shiftOnSelect?: 'none' | 'start-to-first-pane' | undefined;
-  scrollMode?: boolean | undefined;
-  scrollMonths?: number | undefined;
-  virtualize?: boolean | undefined;
-  overscanMonths?: number | undefined;
-  infiniteScroll?: boolean | undefined;
-  stickyMonthHeaders?: boolean | undefined;
-  scrollBehavior?: 'auto' | 'smooth' | undefined;
-  rangeMonths?: number | undefined;
-  numberOfMonths?: number | undefined;
-  panelOrientation?: 'horizontal' | 'vertical' | 'auto' | undefined;
-  responsiveBreakpoint?: number | undefined;
-  panelGap?: number | undefined;
-  navigationStep?: number | undefined;
-  pagedNavigation?: boolean | undefined;
-  showFastJump?: boolean | undefined;
-  fastJumpStep?: number | undefined;
-  monthDropdown?: boolean | undefined;
-  yearDropdown?: boolean | undefined;
-  yearRange?: WarDateTimePickerYearRange | undefined;
-  yearOrder?: 'asc' | 'desc' | undefined;
-  rangeSummary?: boolean | undefined;
-  rangeValidator?: WarDateTimePickerRangeValidator | undefined;
-  rangeTimes?: boolean | undefined;
-  defaultStartTime?: string | undefined;
-  defaultEndTime?: string | undefined;
-  rangeInputs?: boolean | undefined;
-  disabledDates?: string[] | undefined;
-  disabledWeekdays?: number[] | undefined;
-  disabledRanges?: WarDateTimePickerDisabledRange[] | undefined;
-  isDateDisabled?: ((date: Date) => boolean | string) | undefined;
-  loadUnavailable?:
-    | ((month: { year: number; month: number }) => Promise<readonly string[]>)
+  positionTarget?: string | undefined;
+  resizeBehavior?: 'reposition' | 'close' | undefined;
+  reversePolicy?: WarDateTimePickerReversePolicy | undefined;
+  valueShape?: WarDateTimePickerValueShape | undefined;
+  endBoundary?: WarDateTimePickerEndBoundary | undefined;
+  rangeAdapter?: 'iso' | 'date' | WarDateTimePickerRangeAdapter | undefined;
+  formatRangeValue?: ((range: WarDateTimePickerRange) => unknown) | undefined;
+  parseRangeValue?:
+    ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
+  touchDragDelay?: number | undefined;
+  autoNavigateDelay?: number | null | undefined;
+  navigationAnimation?: 'slide' | 'fade' | undefined;
+  rangeGranularity?: WarDateTimePickerRangeGranularity | undefined;
+  customPeriods?:
+    | readonly WarDateTimePickerPeriod[]
+    | ((day: string) => WarDateTimePickerPeriod | undefined)
     | undefined;
-  validators?: WarDateTimePickerValidator[] | undefined;
-  asyncValidator?: WarDateTimePickerAsyncValidator | undefined;
-  errorMessages?: Record<string, string> | undefined;
-  showValidationOn?: 'immediate' | 'blur' | 'submit' | undefined;
-  serializeForm?: ((value: unknown) => string | FormData | null) | undefined;
-  keyBindings?: WarDateTimePickerKeyBindings | undefined;
-  typeToJump?: boolean | undefined;
-  shortcutHelp?: boolean | undefined;
-  showTodayButton?: boolean | undefined;
-  showClearButton?: boolean | undefined;
-  selection?: WarDateTimePickerSelection | undefined;
-  selectedDates?: string[] | undefined;
-  defaultSelectedDates?: string[] | undefined;
-  selectionOrder?: 'chronological' | 'pick-order' | undefined;
-  maxSelections?: number | undefined;
-  minSelections?: number | undefined;
-  maxSelectionsBehavior?: 'block' | 'replace-oldest' | undefined;
-  allowDeselect?: boolean | undefined;
-  modifierSelection?: boolean | undefined;
-  allowModifierUpgrade?: boolean | undefined;
-  modifierPlatform?: 'mac' | 'other' | undefined;
-  multiSerialization?: 'repeated' | 'joined' | undefined;
-  multiSeparator?: string | undefined;
-  sortOnSubmit?: boolean | undefined;
-  rangeValue?: WarDateTimePickerRange | undefined;
-  defaultRangeValue?: WarDateTimePickerRange | undefined;
-  rangeSeparator?: string | undefined;
-  startLabel?: string | undefined;
-  endLabel?: string | undefined;
-  minRangeLength?: number | undefined;
-  maxRangeLength?: number | undefined;
-  rangeUnit?: 'days' | 'nights' | undefined;
-  allowDisabledInRange?: boolean | undefined;
-  allowOpenRange?: boolean | undefined;
-  presets?: (string | WarDateTimePickerPreset)[] | undefined;
-  presetLayout?: 'side' | 'footer' | 'hidden' | undefined;
-  presetApply?: 'immediate' | 'staged' | undefined;
-  presetExcludeToday?: boolean | undefined;
-  presetCompact?: boolean | undefined;
-  presetBuilder?: boolean | undefined;
-  presetHints?: boolean | undefined;
-  presetValueMode?: 'absolute' | 'relative' | undefined;
-  relativeValue?: string | undefined;
-  presetUrlParam?: string | undefined;
-  uiLocale?: string | undefined;
-  fallbackLocale?: string | undefined;
-  messages?: WarDateTimePickerMessages | undefined;
-  loadMessages?:
-    ((locale: string) => Promise<WarDateTimePickerMessages>) | undefined;
-  numberingSystem?: string | undefined;
-  secondaryCalendar?: string | undefined;
-  highlightWeekends?: boolean | undefined;
-  relativeLabel?: boolean | undefined;
-  localizedUi?: boolean | undefined;
-  appearance?: 'outlined' | 'filled' | 'borderless' | undefined;
-  size?: 'sm' | 'md' | 'lg' | undefined;
-  density?: 'compact' | 'comfortable' | 'touch' | 'auto' | undefined;
-  colorScheme?: 'light' | 'dark' | 'auto' | undefined;
-  accent?: string | undefined;
-  unstyled?: boolean | undefined;
-  noAnimation?: boolean | undefined;
-  classNames?: Record<string, string> | undefined;
-  slotStyles?: Record<string, string> | undefined;
-  renderDayCell?:
-    ((context: WarDateTimePickerCellContext) => unknown) | undefined;
-  getCellDescription?:
-    ((context: WarDateTimePickerCellContext) => string) | undefined;
-  dayBadges?: WarDateTimePickerBadge[] | undefined;
-  badgeMax?: number | undefined;
-  hideZeroBadges?: boolean | undefined;
-  dayIndicators?: WarDateTimePickerIndicator[] | undefined;
-  indicatorCategories?: WarDateTimePickerIndicatorCategory[] | undefined;
-  maxIndicators?: number | undefined;
-  indicatorPosition?: 'bottom' | 'top' | 'corner' | undefined;
-  dayStyle?:
-    ((date: Date) => { part?: string; style?: string } | undefined) | undefined;
-  swipeNavigation?: boolean | undefined;
-  swipeDismiss?: boolean | undefined;
-  dragSelect?: boolean | undefined;
-  pickerStyle?: 'calendar' | 'wheel' | undefined;
-  wheelLoop?: boolean | undefined;
-  headerWheel?: boolean | undefined;
-  pickerOnly?: boolean | undefined;
-  nativeFallback?: 'auto' | 'never' | undefined;
-  backButtonCloses?: boolean | undefined;
-  mobileOverrides?: Record<string, unknown> | undefined;
+  retailCalendar?: WarDateTimePickerRetailCalendar | undefined;
+  singlePeriod?: boolean | undefined;
+  minPeriods?: number | undefined;
+  maxPeriods?: number | undefined;
+  showRangeTime?: boolean | undefined;
+  startTimeEnabled?: boolean | undefined;
+  endTimeEnabled?: boolean | undefined;
+  timeRequired?: boolean | undefined;
+  rangeTimePrecision?: WarDateTimePickerTimePrecision | undefined;
+  rangeTimeLayout?: 'inputs' | 'columns' | 'dial' | undefined;
+  allDay?: boolean | undefined;
+  showAllDayToggle?: boolean | undefined;
+  rangeMinTime?: string | undefined;
+  rangeMaxTime?: string | undefined;
+  showDuration?: boolean | undefined;
+  rangeTimeOnly?: boolean | undefined;
+  showTimeZoneLabel?: boolean | undefined;
+  dstGapPolicy?: 'forward' | 'reject' | undefined;
+  disabledRangeTime?:
+    ((time: string, edge: 'start' | 'end') => boolean) | undefined;
+  timePresets?:
+    | readonly { id: string; label: string; start: string; end: string }[]
+    | undefined;
+  nowTime?: string | undefined;
+  minRelative?: string | undefined;
+  maxRelative?: string | undefined;
+  spanExcludesDisabled?: boolean | undefined;
+  minSpanFor?: ((start: string) => number | undefined) | undefined;
+  maxSpanFor?: ((start: string) => number | undefined) | undefined;
+  validateOn?: WarDateTimePickerValidateOn | undefined;
+  errorDisplay?: WarDateTimePickerErrorDisplay | undefined;
+  messageResolver?:
+    ((code: string, context: { locale: string }) => string) | undefined;
+  skipDisabledOnArrow?: boolean | undefined;
+  presetInvalidBehavior?: 'disable' | 'clamp' | undefined;
+  presetPlacement?:
+    'side' | 'footer' | 'top' | 'dropdown' | 'hidden' | undefined;
+  presetBreakpoint?: number | undefined;
+  presetDropdownLabel?: string | undefined;
+  presetPreview?: boolean | undefined;
+  presetTemplate?:
+    | ((
+        preset: WarDateTimePickerPreset,
+        range: { start: string; end: string } | undefined,
+      ) => unknown)
+    | undefined;
+  recentPresets?: boolean | undefined;
+  recentLimit?: number | undefined;
+  pinnablePresets?: boolean | undefined;
+  presetStorage?: string | undefined;
+  compareEnabled?: boolean | undefined;
+  compareMode?: WarDateTimePickerCompareMode | undefined;
+  compareValue?: { start: string; end: string } | undefined;
+  compareLockLength?: boolean | undefined;
+  compareResolver?:
+    | ((primary: { start: string; end: string }) => {
+        start: string;
+        end: string;
+      } | null)
+    | undefined;
+  clockInputMode?: 'clock' | 'text' | undefined;
+  clockAriaLabel?: string | undefined;
+  showSteppers?: boolean | undefined;
+  pointerCommit?: 'pointerup' | 'click' | undefined;
+  pointerCancel?: boolean | undefined;
+  dialHitRadius?: number | undefined;
+  targetSize?: number | undefined;
+  scrollPadding?: number | undefined;
+  popupCollision?: 'flip' | 'shift' | 'none' | undefined;
+  forcedColorsAdjust?: 'auto' | 'none' | undefined;
+  highContrastTheme?: boolean | undefined;
+  stateIndicators?: boolean | undefined;
+  showCurrentTimeMarker?: boolean | undefined;
+  popupLayout?: 'auto' | 'anchored' | 'sheet' | undefined;
+  segmentDirection?: 'locale' | 'ltr' | 'rtl' | undefined;
+  dayPeriodLabels?: { am: string; pm: string } | undefined;
+  segmentNavigation?: 'visual' | 'logical' | undefined;
+  selectOnFocus?: boolean | undefined;
+  columnOrder?: 'match-segments' | 'mirror' | undefined;
+  icons?: { trigger?: string; clear?: string } | undefined;
+  renderActionBar?:
+    | ((actions: {
+        accept: () => void;
+        cancel: () => void;
+        clear: () => void;
+        now: () => void;
+      }) => unknown)
+    | undefined;
+  showColumnHeaders?: boolean | undefined;
+  columnLabels?:
+    Partial<Record<'hour' | 'minute' | 'second', string>> | undefined;
+  showTriggerIcon?: boolean | undefined;
+  triggerAriaLabel?: string | undefined;
+  focusTrap?: boolean | undefined;
+  whenAnchorHidden?: 'close' | 'keep' | undefined;
+  editorMode?: boolean | undefined;
+  commitOnTab?: boolean | undefined;
+  escapeAction?: 'cancel' | 'commit' | undefined;
+  openOnEditStart?: boolean | undefined;
+  mapErrors?: ((errors: WarDateTimePickerTimeError[]) => string[]) | undefined;
+  textDir?: 'auto' | 'inherit' | undefined;
+  weekStrip?: boolean | undefined;
+  focusRingWidth?: number | undefined;
+  focusRingOffset?: number | undefined;
+  highContrast?: boolean | undefined;
+  directionSource?: 'dom' | 'locale' | undefined;
+  observeDirection?: boolean | undefined;
+  bidiIsolation?: boolean | undefined;
+  inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
+  comparison?: boolean | undefined;
+  comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
+  comparisonAlign?: 'date' | 'weekday' | undefined;
+  comparisonValue?: { start: string; end: string } | undefined;
+  comparisonLabel?: string | undefined;
+  comparisonInputLayout?: 'inline' | 'stacked' | 'hidden' | undefined;
+  comparisonSeparator?: string | undefined;
+  backdrop?: boolean | undefined;
+  closeOnBackdropClick?: boolean | undefined;
+  zIndex?: number | undefined;
+  showArrow?: boolean | undefined;
+  arrowSize?: number | undefined;
+  maxPopupHeight?: number | undefined;
+  announce?: boolean;
+  announcementMessages?:
+    | Partial<
+        Record<'segment' | 'commit' | 'error' | 'cleared' | 'reverted', string>
+      >
+    | undefined;
+  liveRegionPoliteness?: 'polite' | 'assertive';
+  announceVerbosity?: 'minimal' | 'full';
+  fiscalYearLabel?: 'start-year' | 'end-year';
+  ariaLabels?:
+    | Partial<Record<'previous' | 'next' | 'trigger' | 'clear', string>>
+    | undefined;
+  minTime?: string | undefined;
+  maxTime?: string | undefined;
+  minDateTime?: string | undefined;
+  maxDateTime?: string | undefined;
+  disabledTimes?: WarDateTimePickerDisabledTime[] | undefined;
+  isTimeDisabled?:
+    | ((unit: WarDateTimePickerTimeUnit, value: number, date: Date) => boolean)
+    | undefined;
+  disablePast?: boolean | undefined;
+  disableFuture?: boolean | undefined;
+  enabledDates?: string[] | undefined;
+  clampDisabled?: boolean | undefined;
+  showDisabledReason?: boolean | undefined;
+  shorthand?: boolean | undefined;
+  shorthands?: WarDateTimePickerShorthands | undefined;
+  formatStyle?: WarDateTimePickerFormatStyle | undefined;
+  formatValue?: ((date: Date, text: string) => string) | undefined;
+  headerFormats?: WarDateTimePickerHeaderFormats | undefined;
+  zoneDisplay?: 'offset' | 'name' | undefined;
+  displayTimeZone?: string | undefined;
+  valueTimeZone?: string | undefined;
+  valueMode?: WarDateTimePickerValueMode | undefined;
+  timeZoneFallback?: WarDateTimePickerZoneFallback | undefined;
+  showOffsetLabel?: boolean | undefined;
+  offsetLabelFormat?: WarDateTimePickerOffsetLabelFormat | undefined;
+  showZoneSelector?: boolean | undefined;
+  zoneChoices?: readonly string[] | undefined;
+  zoneSearch?: boolean | undefined;
+  zoneGroupBy?: 'region' | 'offset' | 'none' | undefined;
+  zoneLabelFormatter?: ((id: string, offset: string) => string) | undefined;
+  zoneChangePolicy?: 'keep-instant' | 'keep-wall' | undefined;
+  gapPolicy?: 'forward' | 'backward' | 'reject' | undefined;
+  overlapPolicy?: 'earlier' | 'later' | 'reject' | 'prompt' | undefined;
+  preserveInboundFormat?: boolean | undefined;
+  allowZoneInInput?: boolean | undefined;
+  abbreviationMap?: Readonly<Record<string, number>> | undefined;
+  timeZoneProvider?: WarDateTimePickerZoneProvider | undefined;
+  offsetLabelRounding?: 'round' | 'truncate' | 'seconds' | undefined;
+  announceAdjustments?: boolean | undefined;
+  announcementVerbosity?: 'terse' | 'verbose' | undefined;
+  zoneMessages?:
+    Partial<Record<WarDateTimePickerZoneMessageKey, string>> | undefined;
+  parsePreview?: boolean | undefined;
+  popupOffset?: number | undefined;
+  keepOnOutside?: boolean | undefined;
+  keepOnEscape?: boolean | undefined;
+  outsideIgnore?: string | undefined;
+  closeOnTabOut?: boolean | undefined;
+  noReturnFocus?: boolean | undefined;
+  scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
+  popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
+  modalPopup?: boolean | undefined;
+  popupType?: 'dialog' | 'listbox' | undefined;
+  dialogLabel?: string | undefined;
+  clockStep?: number | undefined;
+  clockView?: 'hour' | 'minute' | 'second' | undefined;
+  autoSwitchView?: boolean | undefined;
+  clockAccessibleMode?: 'slider' | 'spinbutton' | undefined;
+  showInputModeToggle?: boolean | undefined;
+  meridiemLabels?: { am: string; pm: string } | undefined;
+  meridiemParseAliases?: Partial<Record<'am' | 'pm', string[]>> | undefined;
+  meridiemPosition?: 'auto' | 'before' | 'after' | undefined;
+  editFormat?: string | undefined;
+  parseAnyDigits?: boolean | undefined;
+  nowFallback?: 'none' | 'nearest';
+  listInterval?: number;
+  listStart?: string | undefined;
+  listEnd?: string | undefined;
+  durationFrom?: string | undefined;
+  timePanelPosition?: 'start' | 'end';
+  showChips?: boolean | undefined;
+  chipLimit?: number | undefined;
+  chipText?: ((day: string) => string) | undefined;
+  autoAdvanceToTime?: boolean;
+  showInput?: boolean;
+  mobilePresentation?: 'sheet' | 'fullscreen';
+  showModeSwitcher?: boolean | undefined;
+  coerceOnModeChange?: 'truncate' | 'clear' | 'keep';
+  allowTyping?: boolean;
+  inputMode?: 'freeText' | 'segments';
+  formatHint?: string | undefined;
+  showFormatHint?: boolean;
+  hintPosition?: 'below' | 'inline-suffix';
+  clearButtonVisibility?: 'always' | 'hasValue' | 'hoverOrFocus';
+  clearButtonLabel?: string | undefined;
+  autoAdvance?: boolean;
+  tabNavigatesSegments?: boolean;
+  separatorAdvances?: boolean;
+  segmentWrap?: 'wrap' | 'clamp' | 'roll';
+  pageStep?: Partial<Record<string, number>> | undefined;
+  snapTypedToStep?: 'nearest' | 'floor' | 'none' | 'reject';
+  clearAllShortcut?: 'ctrl-backspace' | 'none';
+  allowPartialOnBlur?: boolean;
+  parseFormats?: string[] | undefined;
+  parse?:
+    | ((
+        text: string,
+        context: {
+          mode:
+            | 'date'
+            | 'time'
+            | 'datetime'
+            | 'month'
+            | 'quarter'
+            | 'year'
+            | 'decade'
+            | 'week';
+          format: string;
+          locale?: string;
+        },
+      ) => Date | number | null | undefined)
+    | undefined;
+  twoDigitYear?: 'pivot' | 'window' | 'reject';
+  twoDigitYearPivot?: number;
+  yearWindow?: { past?: number; future?: number } | undefined;
+  pasteMode?: 'parse' | 'insert' | 'disabled';
+  inputEditable?: boolean;
+  openOnInputClick?: boolean;
+  openOnKey?: boolean;
+  commitTriggers?: ('blur' | 'enter' | 'complete')[] | undefined;
+  invalidOnBlur?: 'revert' | 'keep' | 'clear';
+  errorMessage?: string | undefined;
+  escapeReverts?: boolean;
+  inputModeHint?: 'numeric' | 'text' | 'none' | undefined;
+  enterKeyHint?: string;
+  autocomplete?: string;
+  nowLabel?: string | undefined;
+  nowRounding?: 'none' | 'step';
+  timeView?: WarDateTimePickerTimeView;
+  disabledHours?: number[] | undefined;
+  disabledMinutes?: number[] | undefined;
+  disabledSeconds?: number[] | undefined;
+  constraintPreset?: string | undefined;
+  presetOverrides?: WarDateTimePickerConstraintPreset | undefined;
+  allowOvernight?: boolean | undefined;
+  overnightListOrder?: 'clock' | 'from-min' | undefined;
+  timeValidators?: WarDateTimePickerTimeValidator[] | undefined;
+  stopOnFirstError?: boolean | undefined;
+  asyncTimeValidator?: WarDateTimePickerAsyncTimeValidator | undefined;
+  asyncDebounce?: number;
+  asyncFailure?: 'allow' | 'block';
+  submitWhilePending?: 'allow' | 'block';
+  linkedTo?: string | HTMLElement | undefined;
+  minDuration?: string | number | undefined;
+  maxDuration?: string | number | undefined;
+  autoAdjustEnd?: boolean | undefined;
+  relativeRefreshInterval?: number | undefined;
+  disabledOptionMode?: 'disable' | 'hide' | 'disable-with-reason' | undefined;
+  emptyListMessage?: string | undefined;
+  timeSelections?: string[] | undefined;
+  timeMultiple?: boolean | undefined;
+  slotRange?:
+    ((time: string) => 'start' | 'end' | 'in' | undefined) | undefined;
+  formatter?:
+    | ((
+        value: Date,
+        context: WarDateTimePickerFormatContext,
+      ) => string | undefined)
+    | undefined;
+  parser?:
+    | ((
+        text: string,
+        context: WarDateTimePickerParseContext,
+      ) => Date | number | null | undefined)
+    | undefined;
+  timeViews?: WarDateTimePickerTimeView[] | undefined;
+  showViewToggle?: boolean;
+  timeViewControlled?: boolean;
+  renderSlot?:
+    | ((context: WarDateTimePickerSlotContext) => WarDateTimePickerSlotContent)
+    | undefined;
+  slotClassName?:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  getOptionLabel?:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  slotMeta?: Record<string, unknown> | undefined;
+  typeaheadTimeout?: number;
+  pageSize?: number;
+  wrapNavigation?: boolean;
+  clockAutoAdvance?: boolean;
+  clockInnerRing?: boolean;
+  clockDrag?: boolean;
+  dragSnap?: 'step' | 'label';
+  stepperRepeatDelay?: number;
+  stepperRepeatRate?: number;
+  stepperWrap?: boolean;
+  stepperCarry?: boolean;
+  nowTimeZone?: string | undefined;
+  separator?: string | undefined;
+  parseSeparators?: string[] | undefined;
+  flipStrategy?: 'best-fit' | 'first-fit' | undefined;
+  shift?: boolean | undefined;
+  limitShift?: boolean | undefined;
+  collisionBoundary?: Element | undefined;
+  collisionPadding?: WarDateTimePickerCollisionPadding | undefined;
+  closeOnSelect?: boolean;
+  startView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
+  minView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
+  maxView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
+  variant?: 'auto' | 'desktop' | 'mobile';
+  mobileBreakpoint?: number;
+  mobileQuery?: string | undefined;
+  useNativeOnMobile?: boolean;
+  datetimeLayout?: 'tabs' | 'side-by-side' | 'stacked';
+  allowedModes?:
+    | (
+        | 'date'
+        | 'time'
+        | 'datetime'
+        | 'month'
+        | 'quarter'
+        | 'year'
+        | 'decade'
+        | 'week'
+      )[]
+    | undefined;
+  commitMode?: 'immediate' | 'confirm';
+  weekNumbering?: 'iso' | 'us' | 'locale' | 'custom';
+  showWeekNumbers?: boolean;
+  viewDate?: Date | number | undefined;
+  monthFormat?: 'short' | 'long';
+  monthValueAnchor?: 'start' | 'end' | undefined;
+  yearValueAnchor?: 'start' | 'end' | undefined;
+  decadeValueAnchor?: 'start' | 'end' | undefined;
+  prevLabel?: string | undefined;
+  nextLabel?: string | undefined;
+  today?: Date | number | null | undefined;
+  showTodayIndicator?: boolean;
+  todayLabel?: string | undefined;
+  showAdjacentDays?: boolean;
+  selectAdjacentDays?: boolean;
+  navigateOnAdjacentSelect?: boolean;
+  firstDayOfWeek?: number | undefined;
+  weekInfoProvider?:
+    | ((
+        locale: string,
+      ) => { firstDay: number; minimalDays?: number } | undefined)
+    | undefined;
+  weekdayFormat?: 'narrow' | 'short' | 'long';
+  weekdayFormatter?:
+    ((weekday: number, locale: string | undefined) => string) | undefined;
+  showWeekdayHeader?: boolean;
+  fixedWeeks?: boolean;
+  weekNumberMode?: 'iso' | 'locale' | undefined;
+  weekNumberHeaderLabel?: string | undefined;
+  weekNumberFn?: ((dates: Date[]) => number | string) | undefined;
+  selectWeekOnWeekNumberClick?: boolean;
+  weekStartsOn?: number | undefined;
+  minimalDaysInFirstWeek?: number | undefined;
+  fiscalYearStartMonth?: number;
+  yearsPerPage?: number;
+  quarterLabelFormatter?:
+    ((quarter: number, wall: number) => string) | undefined;
+  decadeLabelFormatter?: ((startYear: number) => string) | undefined;
+  secondStep?: number;
+  hourStep?: number;
+  showMilliseconds?: boolean | undefined;
+  millisecondStep?: number;
+  stepRounding?: WarDateTimePickerStepRounding;
+  showNowButton?: boolean | undefined;
+  value?: unknown;
+  defaultValue?: unknown;
+  valueType?:
+    'date' | 'iso' | 'epoch' | 'plain-date' | 'plain-time' | 'adapter' | 'auto';
+  emitAs?:
+    | 'date'
+    | 'iso'
+    | 'epoch'
+    | 'plain-date'
+    | 'plain-time'
+    | 'adapter'
+    | 'mirror'
+    | undefined;
+  mode?:
+    | 'date'
+    | 'time'
+    | 'datetime'
+    | 'month'
+    | 'quarter'
+    | 'year'
+    | 'decade'
+    | 'week';
+  plainValues?: boolean;
+  isoFormat?: 'date' | 'local' | 'utc' | 'offset' | undefined;
+  isoPrecision?: 'minute' | 'second' | 'millisecond' | undefined;
+  epochUnit?: 'ms' | 's' | undefined;
+  timeZone?: string | undefined;
+  overlap?: 'earlier' | 'later' | undefined;
+  precision?: 'day' | 'minute' | 'second' | 'millisecond' | undefined;
+  precisionMode?: 'truncate' | 'round' | undefined;
+  minuteStep?: number | undefined;
+  min?: unknown;
+  max?: unknown;
+  outOfRange?: 'clamp' | 'reject' | undefined;
+  commitOn?: 'input' | 'explicit' | undefined;
+  normalizeOnReceive?: boolean;
+  adapter?: object | string | undefined;
+  parseValue?: ((raw: unknown) => unknown) | undefined;
+  valueFormat?: string | undefined;
+  openOnFocus?: boolean | undefined;
+  mask?: boolean | undefined;
+  lenient?: boolean | undefined;
+  partialDateCompletion?: boolean | undefined;
+  serializeValue?: ((value: unknown) => unknown) | undefined;
+  referenceDate?: Date | number | undefined;
+  defaultTime?: string | undefined;
+  preserveTimeOnDateChange?: boolean;
+  isEqual?: ((a: unknown, b: unknown) => boolean) | undefined;
+  equalityGranularity?: 'day' | 'minute' | 'second' | 'millisecond' | undefined;
+  externalUpdatePolicy?: 'overwrite' | 'defer' | 'ignore' | undefined;
+  emptyValue?: unknown;
+  submitFormat?: 'value' | 'iso' | 'date' | 'epoch';
+  emptySubmit?: 'omit' | 'empty';
+  name?: string;
+  disabled?: boolean;
+  readonly?: boolean;
+  required?: boolean;
+  clearable?: boolean;
+  label?: string;
+  description?: string;
+  invalid?: boolean;
+  placeholder?: string;
+  devWarnings?: boolean;
+  now?: (() => number) | undefined;
+  format?: string | undefined;
+  strictFormat?: boolean;
+  locale?: string | undefined;
+  hourCycle?: 'h12' | 'h23' | undefined;
+  showSeconds?: boolean;
+  periodValue?: 'start' | 'end' | 'range';
+  display?: 'popup' | 'inline';
+  open?: boolean;
+  placement?: 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
+  flip?: boolean | undefined;
+  fallbackPlacements?: WarDateTimePickerPlacement[] | undefined;
   parsedWith?: string | undefined;
 };
 
 export interface WarDateTimePickerProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'value'
-  | 'defaultValue'
-  | 'valueType'
-  | 'emitAs'
-  | 'mode'
-  | 'plainValues'
-  | 'isoFormat'
-  | 'isoPrecision'
-  | 'epochUnit'
-  | 'timeZone'
-  | 'overlap'
-  | 'precision'
-  | 'precisionMode'
-  | 'minuteStep'
-  | 'min'
-  | 'max'
-  | 'outOfRange'
-  | 'commitOn'
-  | 'normalizeOnReceive'
-  | 'adapter'
-  | 'parseValue'
-  | 'valueFormat'
-  | 'openOnFocus'
-  | 'mask'
-  | 'lenient'
-  | 'partialDateCompletion'
-  | 'serializeValue'
-  | 'referenceDate'
-  | 'defaultTime'
-  | 'preserveTimeOnDateChange'
-  | 'isEqual'
-  | 'equalityGranularity'
-  | 'externalUpdatePolicy'
-  | 'emptyValue'
-  | 'submitFormat'
-  | 'emptySubmit'
-  | 'name'
-  | 'disabled'
-  | 'readonly'
-  | 'required'
-  | 'clearable'
-  | 'label'
-  | 'description'
-  | 'invalid'
-  | 'placeholder'
-  | 'devWarnings'
-  | 'now'
-  | 'format'
-  | 'strictFormat'
-  | 'locale'
-  | 'hourCycle'
-  | 'showSeconds'
-  | 'periodValue'
-  | 'display'
-  | 'open'
-  | 'placement'
-  | 'flip'
-  | 'fallbackPlacements'
-  | 'flipStrategy'
-  | 'shift'
-  | 'limitShift'
-  | 'collisionBoundary'
-  | 'collisionPadding'
-  | 'closeOnSelect'
-  | 'startView'
-  | 'minView'
-  | 'maxView'
-  | 'variant'
-  | 'mobileBreakpoint'
-  | 'mobileQuery'
-  | 'useNativeOnMobile'
-  | 'datetimeLayout'
-  | 'allowedModes'
-  | 'commitMode'
-  | 'weekNumbering'
-  | 'showWeekNumbers'
-  | 'viewDate'
-  | 'monthFormat'
-  | 'monthValueAnchor'
-  | 'yearValueAnchor'
-  | 'decadeValueAnchor'
-  | 'prevLabel'
-  | 'nextLabel'
-  | 'today'
-  | 'showTodayIndicator'
-  | 'todayLabel'
-  | 'showAdjacentDays'
-  | 'selectAdjacentDays'
-  | 'navigateOnAdjacentSelect'
-  | 'firstDayOfWeek'
-  | 'weekInfoProvider'
-  | 'weekdayFormat'
-  | 'weekdayFormatter'
-  | 'showWeekdayHeader'
-  | 'fixedWeeks'
-  | 'weekNumberMode'
-  | 'weekNumberHeaderLabel'
-  | 'weekNumberFn'
-  | 'selectWeekOnWeekNumberClick'
-  | 'weekStartsOn'
-  | 'minimalDaysInFirstWeek'
-  | 'fiscalYearStartMonth'
-  | 'yearsPerPage'
-  | 'quarterLabelFormatter'
-  | 'decadeLabelFormatter'
-  | 'secondStep'
-  | 'hourStep'
-  | 'showMilliseconds'
-  | 'millisecondStep'
-  | 'stepRounding'
-  | 'showNowButton'
-  | 'nowLabel'
-  | 'nowRounding'
-  | 'timeView'
-  | 'disabledHours'
-  | 'disabledMinutes'
-  | 'disabledSeconds'
-  | 'constraintPreset'
-  | 'presetOverrides'
-  | 'allowOvernight'
-  | 'overnightListOrder'
-  | 'timeValidators'
-  | 'stopOnFirstError'
-  | 'asyncTimeValidator'
-  | 'asyncDebounce'
-  | 'asyncFailure'
-  | 'submitWhilePending'
-  | 'linkedTo'
-  | 'minDuration'
-  | 'maxDuration'
-  | 'autoAdjustEnd'
-  | 'relativeRefreshInterval'
-  | 'disabledOptionMode'
-  | 'emptyListMessage'
-  | 'timeSelections'
-  | 'timeMultiple'
-  | 'slotRange'
-  | 'formatter'
-  | 'parser'
-  | 'timeViews'
-  | 'showViewToggle'
-  | 'timeViewControlled'
-  | 'renderSlot'
-  | 'slotClassName'
-  | 'getOptionLabel'
-  | 'slotMeta'
-  | 'typeaheadTimeout'
-  | 'pageSize'
-  | 'wrapNavigation'
-  | 'clockAutoAdvance'
-  | 'clockInnerRing'
-  | 'clockDrag'
-  | 'dragSnap'
-  | 'stepperRepeatDelay'
-  | 'stepperRepeatRate'
-  | 'stepperWrap'
-  | 'stepperCarry'
-  | 'nowTimeZone'
-  | 'separator'
-  | 'parseSeparators'
-  | 'meridiemLabels'
-  | 'meridiemParseAliases'
-  | 'meridiemPosition'
-  | 'editFormat'
-  | 'parseAnyDigits'
-  | 'nowFallback'
-  | 'listInterval'
-  | 'listStart'
-  | 'listEnd'
-  | 'durationFrom'
-  | 'timePanelPosition'
-  | 'showChips'
-  | 'chipLimit'
-  | 'chipText'
-  | 'autoAdvanceToTime'
-  | 'showInput'
-  | 'mobilePresentation'
-  | 'showModeSwitcher'
-  | 'coerceOnModeChange'
-  | 'allowTyping'
-  | 'inputMode'
-  | 'formatHint'
-  | 'showFormatHint'
-  | 'hintPosition'
-  | 'clearButtonVisibility'
-  | 'clearButtonLabel'
-  | 'autoAdvance'
-  | 'tabNavigatesSegments'
-  | 'separatorAdvances'
-  | 'segmentWrap'
-  | 'pageStep'
-  | 'snapTypedToStep'
-  | 'clearAllShortcut'
-  | 'allowPartialOnBlur'
-  | 'parseFormats'
-  | 'parse'
-  | 'twoDigitYear'
-  | 'twoDigitYearPivot'
-  | 'yearWindow'
-  | 'pasteMode'
-  | 'inputEditable'
-  | 'openOnInputClick'
-  | 'openOnKey'
-  | 'commitTriggers'
-  | 'invalidOnBlur'
-  | 'errorMessage'
-  | 'escapeReverts'
-  | 'inputModeHint'
-  | 'enterKeyHint'
-  | 'autocomplete'
-  | 'announce'
-  | 'announcementMessages'
-  | 'liveRegionPoliteness'
-  | 'announceVerbosity'
-  | 'fiscalYearLabel'
-  | 'ariaLabels'
-  | 'minTime'
-  | 'maxTime'
-  | 'minDateTime'
-  | 'maxDateTime'
-  | 'disabledTimes'
-  | 'isTimeDisabled'
-  | 'disablePast'
-  | 'disableFuture'
-  | 'enabledDates'
-  | 'clampDisabled'
-  | 'showDisabledReason'
-  | 'shorthand'
-  | 'shorthands'
-  | 'formatStyle'
-  | 'formatValue'
-  | 'headerFormats'
-  | 'zoneDisplay'
-  | 'displayTimeZone'
-  | 'valueTimeZone'
-  | 'valueMode'
-  | 'timeZoneFallback'
-  | 'showOffsetLabel'
-  | 'offsetLabelFormat'
-  | 'showZoneSelector'
-  | 'zoneChoices'
-  | 'zoneSearch'
-  | 'zoneGroupBy'
-  | 'zoneLabelFormatter'
-  | 'zoneChangePolicy'
-  | 'gapPolicy'
-  | 'overlapPolicy'
-  | 'preserveInboundFormat'
-  | 'allowZoneInInput'
-  | 'abbreviationMap'
-  | 'timeZoneProvider'
-  | 'offsetLabelRounding'
-  | 'announceAdjustments'
-  | 'announcementVerbosity'
-  | 'zoneMessages'
-  | 'parsePreview'
-  | 'popupOffset'
-  | 'keepOnOutside'
-  | 'keepOnEscape'
-  | 'outsideIgnore'
-  | 'closeOnTabOut'
-  | 'noReturnFocus'
-  | 'scrollPolicy'
-  | 'popupAnimation'
-  | 'modalPopup'
-  | 'popupType'
-  | 'dialogLabel'
-  | 'clockStep'
-  | 'clockView'
-  | 'autoSwitchView'
-  | 'clockAccessibleMode'
-  | 'showInputModeToggle'
-  | 'clockInputMode'
-  | 'clockAriaLabel'
-  | 'showSteppers'
-  | 'pointerCommit'
-  | 'pointerCancel'
-  | 'dialHitRadius'
-  | 'targetSize'
-  | 'scrollPadding'
-  | 'popupCollision'
-  | 'forcedColorsAdjust'
-  | 'highContrastTheme'
-  | 'stateIndicators'
-  | 'showCurrentTimeMarker'
-  | 'popupLayout'
-  | 'segmentDirection'
-  | 'dayPeriodLabels'
-  | 'segmentNavigation'
-  | 'selectOnFocus'
-  | 'columnOrder'
-  | 'icons'
-  | 'renderActionBar'
-  | 'showColumnHeaders'
-  | 'columnLabels'
-  | 'showTriggerIcon'
-  | 'triggerAriaLabel'
-  | 'focusTrap'
-  | 'whenAnchorHidden'
-  | 'editorMode'
-  | 'commitOnTab'
-  | 'escapeAction'
-  | 'openOnEditStart'
-  | 'mapErrors'
-  | 'textDir'
-  | 'weekStrip'
-  | 'focusRingWidth'
-  | 'focusRingOffset'
-  | 'highContrast'
-  | 'directionSource'
-  | 'observeDirection'
-  | 'bidiIsolation'
-  | 'inputDir'
-  | 'comparison'
-  | 'comparisonMode'
-  | 'comparisonAlign'
-  | 'comparisonValue'
-  | 'comparisonLabel'
-  | 'comparisonInputLayout'
-  | 'comparisonSeparator'
-  | 'backdrop'
-  | 'closeOnBackdropClick'
-  | 'zIndex'
-  | 'showArrow'
-  | 'arrowSize'
-  | 'maxPopupHeight'
-  | 'positionTarget'
-  | 'resizeBehavior'
-  | 'reversePolicy'
-  | 'valueShape'
-  | 'endBoundary'
-  | 'rangeAdapter'
-  | 'formatRangeValue'
-  | 'parseRangeValue'
-  | 'touchDragDelay'
-  | 'autoNavigateDelay'
-  | 'navigationAnimation'
-  | 'rangeGranularity'
-  | 'customPeriods'
-  | 'retailCalendar'
-  | 'singlePeriod'
-  | 'minPeriods'
-  | 'maxPeriods'
-  | 'showRangeTime'
-  | 'startTimeEnabled'
-  | 'endTimeEnabled'
-  | 'timeRequired'
-  | 'rangeTimePrecision'
-  | 'rangeTimeLayout'
-  | 'allDay'
-  | 'showAllDayToggle'
-  | 'rangeMinTime'
-  | 'rangeMaxTime'
-  | 'showDuration'
-  | 'rangeTimeOnly'
-  | 'showTimeZoneLabel'
-  | 'dstGapPolicy'
-  | 'disabledRangeTime'
-  | 'timePresets'
-  | 'nowTime'
-  | 'minRelative'
-  | 'maxRelative'
-  | 'spanExcludesDisabled'
-  | 'minSpanFor'
-  | 'maxSpanFor'
-  | 'validateOn'
-  | 'errorDisplay'
-  | 'messageResolver'
-  | 'skipDisabledOnArrow'
-  | 'presetInvalidBehavior'
-  | 'presetPlacement'
-  | 'presetBreakpoint'
-  | 'presetDropdownLabel'
-  | 'presetPreview'
-  | 'presetTemplate'
-  | 'recentPresets'
-  | 'recentLimit'
-  | 'pinnablePresets'
-  | 'presetStorage'
-  | 'compareEnabled'
-  | 'compareMode'
-  | 'compareValue'
-  | 'compareLockLength'
-  | 'compareResolver'
-  | 'showCompareToggle'
-  | 'multipleRanges'
-  | 'maxRanges'
-  | 'rangeOverlapPolicy'
-  | 'ranges'
-  | 'rangePatterns'
-  | 'combinedApply'
-  | 'sharedKey'
-  | 'dayMeta'
-  | 'dayMetaResolver'
-  | 'holidays'
-  | 'holidayProvider'
-  | 'holidayDisplay'
-  | 'disableHolidays'
-  | 'dayCategories'
-  | 'showLegend'
-  | 'legendPosition'
-  | 'dayTooltip'
-  | 'tooltipDelay'
-  | 'tooltipTemplate'
-  | 'tooltipLoader'
-  | 'annotationAnnouncement'
-  | 'monthCaptionTemplate'
-  | 'monthFooterTemplate'
-  | 'weekdayHeaderTemplate'
-  | 'footerTemplate'
-  | 'heatmap'
-  | 'annotationPlacement'
-  | 'dayMetaLoader'
-  | 'metaLoadingDisplay'
-  | 'initialFocus'
-  | 'focusOnOpen'
-  | 'showKeyboardPreview'
-  | 'escapeBehavior'
-  | 'crossOffset'
-  | 'disablePortal'
-  | 'positionStrategy'
-  | 'repositionOnResize'
-  | 'layerZIndex'
-  | 'confirmDiscard'
-  | 'mountStrategy'
-  | 'dayRenderKey'
-  | 'startName'
-  | 'endName'
-  | 'keywordTokens'
-  | 'historyLimit'
-  | 'shiftExtend'
-  | 'sanitizeInput'
-  | 'ambiguityMode'
-  | 'iconMirror'
-  | 'todayTimeZone'
-  | 'haptics'
-  | 'restoreFocus'
-  | 'dayDescriptionFormatter'
-  | 'inRangeLabel'
-  | 'contrast'
-  | 'touchTargetMode'
-  | 'previewDescriptionTemplate'
-  | 'adjustMode'
-  | 'shiftExtendMode'
-  | 'edgeDrag'
-  | 'rangeAnnouncements'
-  | 'formatAnnouncement'
-  | 'reselectMode'
-  | 'activeEdgeAdvance'
-  | 'closeOnComplete'
-  | 'allowOpenStart'
-  | 'incompleteOnClose'
-  | 'stampEvents'
-  | 'exclusiveEnd'
-  | 'showRangeEnds'
-  | 'noSameDay'
-  | 'shiftOnSelect'
-  | 'scrollMode'
-  | 'scrollMonths'
-  | 'virtualize'
-  | 'overscanMonths'
-  | 'infiniteScroll'
-  | 'stickyMonthHeaders'
-  | 'scrollBehavior'
-  | 'rangeMonths'
-  | 'numberOfMonths'
-  | 'panelOrientation'
-  | 'responsiveBreakpoint'
-  | 'panelGap'
-  | 'navigationStep'
-  | 'pagedNavigation'
-  | 'showFastJump'
-  | 'fastJumpStep'
-  | 'monthDropdown'
-  | 'yearDropdown'
-  | 'yearRange'
-  | 'yearOrder'
-  | 'rangeSummary'
-  | 'rangeValidator'
-  | 'rangeTimes'
-  | 'defaultStartTime'
-  | 'defaultEndTime'
-  | 'rangeInputs'
-  | 'disabledDates'
-  | 'disabledWeekdays'
-  | 'disabledRanges'
-  | 'isDateDisabled'
-  | 'loadUnavailable'
-  | 'validators'
-  | 'asyncValidator'
-  | 'errorMessages'
-  | 'showValidationOn'
-  | 'serializeForm'
-  | 'keyBindings'
-  | 'typeToJump'
-  | 'shortcutHelp'
-  | 'showTodayButton'
-  | 'showClearButton'
-  | 'selection'
-  | 'selectedDates'
   | 'defaultSelectedDates'
   | 'selectionOrder'
   | 'maxSelections'
@@ -1341,6 +841,506 @@ export interface WarDateTimePickerProps extends Omit<
   | 'nativeFallback'
   | 'backButtonCloses'
   | 'mobileOverrides'
+  | 'shiftExtendMode'
+  | 'edgeDrag'
+  | 'rangeAnnouncements'
+  | 'formatAnnouncement'
+  | 'reselectMode'
+  | 'activeEdgeAdvance'
+  | 'closeOnComplete'
+  | 'allowOpenStart'
+  | 'incompleteOnClose'
+  | 'stampEvents'
+  | 'exclusiveEnd'
+  | 'showRangeEnds'
+  | 'noSameDay'
+  | 'shiftOnSelect'
+  | 'scrollMode'
+  | 'scrollMonths'
+  | 'virtualize'
+  | 'overscanMonths'
+  | 'infiniteScroll'
+  | 'stickyMonthHeaders'
+  | 'scrollBehavior'
+  | 'rangeMonths'
+  | 'numberOfMonths'
+  | 'panelOrientation'
+  | 'responsiveBreakpoint'
+  | 'panelGap'
+  | 'navigationStep'
+  | 'pagedNavigation'
+  | 'showFastJump'
+  | 'fastJumpStep'
+  | 'monthDropdown'
+  | 'yearDropdown'
+  | 'yearRange'
+  | 'yearOrder'
+  | 'rangeSummary'
+  | 'rangeValidator'
+  | 'rangeTimes'
+  | 'defaultStartTime'
+  | 'defaultEndTime'
+  | 'rangeInputs'
+  | 'disabledDates'
+  | 'disabledWeekdays'
+  | 'disabledRanges'
+  | 'isDateDisabled'
+  | 'loadUnavailable'
+  | 'validators'
+  | 'asyncValidator'
+  | 'errorMessages'
+  | 'showValidationOn'
+  | 'serializeForm'
+  | 'keyBindings'
+  | 'typeToJump'
+  | 'shortcutHelp'
+  | 'showTodayButton'
+  | 'showClearButton'
+  | 'selection'
+  | 'selectedDates'
+  | 'showCompareToggle'
+  | 'multipleRanges'
+  | 'maxRanges'
+  | 'rangeOverlapPolicy'
+  | 'ranges'
+  | 'rangePatterns'
+  | 'combinedApply'
+  | 'sharedKey'
+  | 'dayMeta'
+  | 'dayMetaResolver'
+  | 'holidays'
+  | 'holidayProvider'
+  | 'holidayDisplay'
+  | 'disableHolidays'
+  | 'dayCategories'
+  | 'showLegend'
+  | 'legendPosition'
+  | 'dayTooltip'
+  | 'tooltipDelay'
+  | 'tooltipTemplate'
+  | 'tooltipLoader'
+  | 'annotationAnnouncement'
+  | 'monthCaptionTemplate'
+  | 'monthFooterTemplate'
+  | 'weekdayHeaderTemplate'
+  | 'footerTemplate'
+  | 'heatmap'
+  | 'annotationPlacement'
+  | 'dayMetaLoader'
+  | 'metaLoadingDisplay'
+  | 'initialFocus'
+  | 'focusOnOpen'
+  | 'showKeyboardPreview'
+  | 'escapeBehavior'
+  | 'crossOffset'
+  | 'disablePortal'
+  | 'positionStrategy'
+  | 'repositionOnResize'
+  | 'layerZIndex'
+  | 'confirmDiscard'
+  | 'mountStrategy'
+  | 'dayRenderKey'
+  | 'startName'
+  | 'endName'
+  | 'keywordTokens'
+  | 'historyLimit'
+  | 'shiftExtend'
+  | 'sanitizeInput'
+  | 'ambiguityMode'
+  | 'iconMirror'
+  | 'todayTimeZone'
+  | 'haptics'
+  | 'restoreFocus'
+  | 'dayDescriptionFormatter'
+  | 'inRangeLabel'
+  | 'contrast'
+  | 'touchTargetMode'
+  | 'previewDescriptionTemplate'
+  | 'adjustMode'
+  | 'positionTarget'
+  | 'resizeBehavior'
+  | 'reversePolicy'
+  | 'valueShape'
+  | 'endBoundary'
+  | 'rangeAdapter'
+  | 'formatRangeValue'
+  | 'parseRangeValue'
+  | 'touchDragDelay'
+  | 'autoNavigateDelay'
+  | 'navigationAnimation'
+  | 'rangeGranularity'
+  | 'customPeriods'
+  | 'retailCalendar'
+  | 'singlePeriod'
+  | 'minPeriods'
+  | 'maxPeriods'
+  | 'showRangeTime'
+  | 'startTimeEnabled'
+  | 'endTimeEnabled'
+  | 'timeRequired'
+  | 'rangeTimePrecision'
+  | 'rangeTimeLayout'
+  | 'allDay'
+  | 'showAllDayToggle'
+  | 'rangeMinTime'
+  | 'rangeMaxTime'
+  | 'showDuration'
+  | 'rangeTimeOnly'
+  | 'showTimeZoneLabel'
+  | 'dstGapPolicy'
+  | 'disabledRangeTime'
+  | 'timePresets'
+  | 'nowTime'
+  | 'minRelative'
+  | 'maxRelative'
+  | 'spanExcludesDisabled'
+  | 'minSpanFor'
+  | 'maxSpanFor'
+  | 'validateOn'
+  | 'errorDisplay'
+  | 'messageResolver'
+  | 'skipDisabledOnArrow'
+  | 'presetInvalidBehavior'
+  | 'presetPlacement'
+  | 'presetBreakpoint'
+  | 'presetDropdownLabel'
+  | 'presetPreview'
+  | 'presetTemplate'
+  | 'recentPresets'
+  | 'recentLimit'
+  | 'pinnablePresets'
+  | 'presetStorage'
+  | 'compareEnabled'
+  | 'compareMode'
+  | 'compareValue'
+  | 'compareLockLength'
+  | 'compareResolver'
+  | 'clockInputMode'
+  | 'clockAriaLabel'
+  | 'showSteppers'
+  | 'pointerCommit'
+  | 'pointerCancel'
+  | 'dialHitRadius'
+  | 'targetSize'
+  | 'scrollPadding'
+  | 'popupCollision'
+  | 'forcedColorsAdjust'
+  | 'highContrastTheme'
+  | 'stateIndicators'
+  | 'showCurrentTimeMarker'
+  | 'popupLayout'
+  | 'segmentDirection'
+  | 'dayPeriodLabels'
+  | 'segmentNavigation'
+  | 'selectOnFocus'
+  | 'columnOrder'
+  | 'icons'
+  | 'renderActionBar'
+  | 'showColumnHeaders'
+  | 'columnLabels'
+  | 'showTriggerIcon'
+  | 'triggerAriaLabel'
+  | 'focusTrap'
+  | 'whenAnchorHidden'
+  | 'editorMode'
+  | 'commitOnTab'
+  | 'escapeAction'
+  | 'openOnEditStart'
+  | 'mapErrors'
+  | 'textDir'
+  | 'weekStrip'
+  | 'focusRingWidth'
+  | 'focusRingOffset'
+  | 'highContrast'
+  | 'directionSource'
+  | 'observeDirection'
+  | 'bidiIsolation'
+  | 'inputDir'
+  | 'comparison'
+  | 'comparisonMode'
+  | 'comparisonAlign'
+  | 'comparisonValue'
+  | 'comparisonLabel'
+  | 'comparisonInputLayout'
+  | 'comparisonSeparator'
+  | 'backdrop'
+  | 'closeOnBackdropClick'
+  | 'zIndex'
+  | 'showArrow'
+  | 'arrowSize'
+  | 'maxPopupHeight'
+  | 'announce'
+  | 'announcementMessages'
+  | 'liveRegionPoliteness'
+  | 'announceVerbosity'
+  | 'fiscalYearLabel'
+  | 'ariaLabels'
+  | 'minTime'
+  | 'maxTime'
+  | 'minDateTime'
+  | 'maxDateTime'
+  | 'disabledTimes'
+  | 'isTimeDisabled'
+  | 'disablePast'
+  | 'disableFuture'
+  | 'enabledDates'
+  | 'clampDisabled'
+  | 'showDisabledReason'
+  | 'shorthand'
+  | 'shorthands'
+  | 'formatStyle'
+  | 'formatValue'
+  | 'headerFormats'
+  | 'zoneDisplay'
+  | 'displayTimeZone'
+  | 'valueTimeZone'
+  | 'valueMode'
+  | 'timeZoneFallback'
+  | 'showOffsetLabel'
+  | 'offsetLabelFormat'
+  | 'showZoneSelector'
+  | 'zoneChoices'
+  | 'zoneSearch'
+  | 'zoneGroupBy'
+  | 'zoneLabelFormatter'
+  | 'zoneChangePolicy'
+  | 'gapPolicy'
+  | 'overlapPolicy'
+  | 'preserveInboundFormat'
+  | 'allowZoneInInput'
+  | 'abbreviationMap'
+  | 'timeZoneProvider'
+  | 'offsetLabelRounding'
+  | 'announceAdjustments'
+  | 'announcementVerbosity'
+  | 'zoneMessages'
+  | 'parsePreview'
+  | 'popupOffset'
+  | 'keepOnOutside'
+  | 'keepOnEscape'
+  | 'outsideIgnore'
+  | 'closeOnTabOut'
+  | 'noReturnFocus'
+  | 'scrollPolicy'
+  | 'popupAnimation'
+  | 'modalPopup'
+  | 'popupType'
+  | 'dialogLabel'
+  | 'clockStep'
+  | 'clockView'
+  | 'autoSwitchView'
+  | 'clockAccessibleMode'
+  | 'showInputModeToggle'
+  | 'meridiemLabels'
+  | 'meridiemParseAliases'
+  | 'meridiemPosition'
+  | 'editFormat'
+  | 'parseAnyDigits'
+  | 'nowFallback'
+  | 'listInterval'
+  | 'listStart'
+  | 'listEnd'
+  | 'durationFrom'
+  | 'timePanelPosition'
+  | 'showChips'
+  | 'chipLimit'
+  | 'chipText'
+  | 'autoAdvanceToTime'
+  | 'showInput'
+  | 'mobilePresentation'
+  | 'showModeSwitcher'
+  | 'coerceOnModeChange'
+  | 'allowTyping'
+  | 'inputMode'
+  | 'formatHint'
+  | 'showFormatHint'
+  | 'hintPosition'
+  | 'clearButtonVisibility'
+  | 'clearButtonLabel'
+  | 'autoAdvance'
+  | 'tabNavigatesSegments'
+  | 'separatorAdvances'
+  | 'segmentWrap'
+  | 'pageStep'
+  | 'snapTypedToStep'
+  | 'clearAllShortcut'
+  | 'allowPartialOnBlur'
+  | 'parseFormats'
+  | 'parse'
+  | 'twoDigitYear'
+  | 'twoDigitYearPivot'
+  | 'yearWindow'
+  | 'pasteMode'
+  | 'inputEditable'
+  | 'openOnInputClick'
+  | 'openOnKey'
+  | 'commitTriggers'
+  | 'invalidOnBlur'
+  | 'errorMessage'
+  | 'escapeReverts'
+  | 'inputModeHint'
+  | 'enterKeyHint'
+  | 'autocomplete'
+  | 'nowLabel'
+  | 'nowRounding'
+  | 'timeView'
+  | 'disabledHours'
+  | 'disabledMinutes'
+  | 'disabledSeconds'
+  | 'constraintPreset'
+  | 'presetOverrides'
+  | 'allowOvernight'
+  | 'overnightListOrder'
+  | 'timeValidators'
+  | 'stopOnFirstError'
+  | 'asyncTimeValidator'
+  | 'asyncDebounce'
+  | 'asyncFailure'
+  | 'submitWhilePending'
+  | 'linkedTo'
+  | 'minDuration'
+  | 'maxDuration'
+  | 'autoAdjustEnd'
+  | 'relativeRefreshInterval'
+  | 'disabledOptionMode'
+  | 'emptyListMessage'
+  | 'timeSelections'
+  | 'timeMultiple'
+  | 'slotRange'
+  | 'formatter'
+  | 'parser'
+  | 'timeViews'
+  | 'showViewToggle'
+  | 'timeViewControlled'
+  | 'renderSlot'
+  | 'slotClassName'
+  | 'getOptionLabel'
+  | 'slotMeta'
+  | 'typeaheadTimeout'
+  | 'pageSize'
+  | 'wrapNavigation'
+  | 'clockAutoAdvance'
+  | 'clockInnerRing'
+  | 'clockDrag'
+  | 'dragSnap'
+  | 'stepperRepeatDelay'
+  | 'stepperRepeatRate'
+  | 'stepperWrap'
+  | 'stepperCarry'
+  | 'nowTimeZone'
+  | 'separator'
+  | 'parseSeparators'
+  | 'flipStrategy'
+  | 'shift'
+  | 'limitShift'
+  | 'collisionBoundary'
+  | 'collisionPadding'
+  | 'closeOnSelect'
+  | 'startView'
+  | 'minView'
+  | 'maxView'
+  | 'variant'
+  | 'mobileBreakpoint'
+  | 'mobileQuery'
+  | 'useNativeOnMobile'
+  | 'datetimeLayout'
+  | 'allowedModes'
+  | 'commitMode'
+  | 'weekNumbering'
+  | 'showWeekNumbers'
+  | 'viewDate'
+  | 'monthFormat'
+  | 'monthValueAnchor'
+  | 'yearValueAnchor'
+  | 'decadeValueAnchor'
+  | 'prevLabel'
+  | 'nextLabel'
+  | 'today'
+  | 'showTodayIndicator'
+  | 'todayLabel'
+  | 'showAdjacentDays'
+  | 'selectAdjacentDays'
+  | 'navigateOnAdjacentSelect'
+  | 'firstDayOfWeek'
+  | 'weekInfoProvider'
+  | 'weekdayFormat'
+  | 'weekdayFormatter'
+  | 'showWeekdayHeader'
+  | 'fixedWeeks'
+  | 'weekNumberMode'
+  | 'weekNumberHeaderLabel'
+  | 'weekNumberFn'
+  | 'selectWeekOnWeekNumberClick'
+  | 'weekStartsOn'
+  | 'minimalDaysInFirstWeek'
+  | 'fiscalYearStartMonth'
+  | 'yearsPerPage'
+  | 'quarterLabelFormatter'
+  | 'decadeLabelFormatter'
+  | 'secondStep'
+  | 'hourStep'
+  | 'showMilliseconds'
+  | 'millisecondStep'
+  | 'stepRounding'
+  | 'showNowButton'
+  | 'value'
+  | 'defaultValue'
+  | 'valueType'
+  | 'emitAs'
+  | 'mode'
+  | 'plainValues'
+  | 'isoFormat'
+  | 'isoPrecision'
+  | 'epochUnit'
+  | 'timeZone'
+  | 'overlap'
+  | 'precision'
+  | 'precisionMode'
+  | 'minuteStep'
+  | 'min'
+  | 'max'
+  | 'outOfRange'
+  | 'commitOn'
+  | 'normalizeOnReceive'
+  | 'adapter'
+  | 'parseValue'
+  | 'valueFormat'
+  | 'openOnFocus'
+  | 'mask'
+  | 'lenient'
+  | 'partialDateCompletion'
+  | 'serializeValue'
+  | 'referenceDate'
+  | 'defaultTime'
+  | 'preserveTimeOnDateChange'
+  | 'isEqual'
+  | 'equalityGranularity'
+  | 'externalUpdatePolicy'
+  | 'emptyValue'
+  | 'submitFormat'
+  | 'emptySubmit'
+  | 'name'
+  | 'disabled'
+  | 'readonly'
+  | 'required'
+  | 'clearable'
+  | 'label'
+  | 'description'
+  | 'invalid'
+  | 'placeholder'
+  | 'devWarnings'
+  | 'now'
+  | 'format'
+  | 'strictFormat'
+  | 'locale'
+  | 'hourCycle'
+  | 'showSeconds'
+  | 'periodValue'
+  | 'display'
+  | 'open'
+  | 'placement'
+  | 'flip'
+  | 'fallbackPlacements'
   | 'parsedWith'
   | 'onValueInput'
   | 'onValueChange'
@@ -1361,492 +1361,140 @@ export interface WarDateTimePickerProps extends Omit<
   | 'navigationContent'
   | 'footerContent'
 > {
-  value?: unknown;
-  defaultValue?: unknown;
-  valueType?:
-    'date' | 'iso' | 'epoch' | 'plain-date' | 'plain-time' | 'adapter' | 'auto';
-  emitAs?:
-    | 'date'
-    | 'iso'
-    | 'epoch'
-    | 'plain-date'
-    | 'plain-time'
-    | 'adapter'
-    | 'mirror'
+  defaultSelectedDates?: string[] | undefined;
+  selectionOrder?: 'chronological' | 'pick-order' | undefined;
+  maxSelections?: number | undefined;
+  minSelections?: number | undefined;
+  maxSelectionsBehavior?: 'block' | 'replace-oldest' | undefined;
+  allowDeselect?: boolean | undefined;
+  modifierSelection?: boolean | undefined;
+  allowModifierUpgrade?: boolean | undefined;
+  modifierPlatform?: 'mac' | 'other' | undefined;
+  multiSerialization?: 'repeated' | 'joined' | undefined;
+  multiSeparator?: string | undefined;
+  sortOnSubmit?: boolean | undefined;
+  rangeValue?: WarDateTimePickerRange | undefined;
+  defaultRangeValue?: WarDateTimePickerRange | undefined;
+  rangeSeparator?: string | undefined;
+  startLabel?: string | undefined;
+  endLabel?: string | undefined;
+  minRangeLength?: number | undefined;
+  maxRangeLength?: number | undefined;
+  rangeUnit?: 'days' | 'nights' | undefined;
+  allowDisabledInRange?: boolean | undefined;
+  allowOpenRange?: boolean | undefined;
+  presets?: (string | WarDateTimePickerPreset)[] | undefined;
+  presetLayout?: 'side' | 'footer' | 'hidden' | undefined;
+  presetApply?: 'immediate' | 'staged' | undefined;
+  presetExcludeToday?: boolean | undefined;
+  presetCompact?: boolean | undefined;
+  presetBuilder?: boolean | undefined;
+  presetHints?: boolean | undefined;
+  presetValueMode?: 'absolute' | 'relative' | undefined;
+  relativeValue?: string | undefined;
+  presetUrlParam?: string | undefined;
+  uiLocale?: string | undefined;
+  fallbackLocale?: string | undefined;
+  messages?: WarDateTimePickerMessages | undefined;
+  loadMessages?:
+    ((locale: string) => Promise<WarDateTimePickerMessages>) | undefined;
+  numberingSystem?: string | undefined;
+  secondaryCalendar?: string | undefined;
+  highlightWeekends?: boolean | undefined;
+  relativeLabel?: boolean | undefined;
+  localizedUi?: boolean | undefined;
+  appearance?: 'outlined' | 'filled' | 'borderless' | undefined;
+  size?: 'sm' | 'md' | 'lg' | undefined;
+  density?: 'compact' | 'comfortable' | 'touch' | 'auto' | undefined;
+  colorScheme?: 'light' | 'dark' | 'auto' | undefined;
+  accent?: string | undefined;
+  unstyled?: boolean | undefined;
+  noAnimation?: boolean | undefined;
+  classNames?: Record<string, string> | undefined;
+  slotStyles?: Record<string, string> | undefined;
+  renderDayCell?:
+    ((context: WarDateTimePickerCellContext) => unknown) | undefined;
+  getCellDescription?:
+    ((context: WarDateTimePickerCellContext) => string) | undefined;
+  dayBadges?: WarDateTimePickerBadge[] | undefined;
+  badgeMax?: number | undefined;
+  hideZeroBadges?: boolean | undefined;
+  dayIndicators?: WarDateTimePickerIndicator[] | undefined;
+  indicatorCategories?: WarDateTimePickerIndicatorCategory[] | undefined;
+  maxIndicators?: number | undefined;
+  indicatorPosition?: 'bottom' | 'top' | 'corner' | undefined;
+  dayStyle?:
+    ((date: Date) => { part?: string; style?: string } | undefined) | undefined;
+  swipeNavigation?: boolean | undefined;
+  swipeDismiss?: boolean | undefined;
+  dragSelect?: boolean | undefined;
+  pickerStyle?: 'calendar' | 'wheel' | undefined;
+  wheelLoop?: boolean | undefined;
+  headerWheel?: boolean | undefined;
+  pickerOnly?: boolean | undefined;
+  nativeFallback?: 'auto' | 'never' | undefined;
+  backButtonCloses?: boolean | undefined;
+  mobileOverrides?: Record<string, unknown> | undefined;
+  shiftExtendMode?: 'anchor-start' | 'active-endpoint' | undefined;
+  edgeDrag?: boolean | undefined;
+  rangeAnnouncements?: boolean | undefined;
+  formatAnnouncement?:
+    ((range: WarDateTimePickerRange, text: string) => string) | undefined;
+  reselectMode?: WarDateTimePickerReselectMode | undefined;
+  activeEdgeAdvance?: WarDateTimePickerEdgeAdvance | undefined;
+  closeOnComplete?: boolean | undefined;
+  allowOpenStart?: boolean | undefined;
+  incompleteOnClose?: WarDateTimePickerIncompleteOnClose | undefined;
+  stampEvents?: boolean | undefined;
+  exclusiveEnd?: boolean | undefined;
+  showRangeEnds?: boolean | undefined;
+  noSameDay?: boolean | undefined;
+  shiftOnSelect?: 'none' | 'start-to-first-pane' | undefined;
+  scrollMode?: boolean | undefined;
+  scrollMonths?: number | undefined;
+  virtualize?: boolean | undefined;
+  overscanMonths?: number | undefined;
+  infiniteScroll?: boolean | undefined;
+  stickyMonthHeaders?: boolean | undefined;
+  scrollBehavior?: 'auto' | 'smooth' | undefined;
+  rangeMonths?: number | undefined;
+  numberOfMonths?: number | undefined;
+  panelOrientation?: 'horizontal' | 'vertical' | 'auto' | undefined;
+  responsiveBreakpoint?: number | undefined;
+  panelGap?: number | undefined;
+  navigationStep?: number | undefined;
+  pagedNavigation?: boolean | undefined;
+  showFastJump?: boolean | undefined;
+  fastJumpStep?: number | undefined;
+  monthDropdown?: boolean | undefined;
+  yearDropdown?: boolean | undefined;
+  yearRange?: WarDateTimePickerYearRange | undefined;
+  yearOrder?: 'asc' | 'desc' | undefined;
+  rangeSummary?: boolean | undefined;
+  rangeValidator?: WarDateTimePickerRangeValidator | undefined;
+  rangeTimes?: boolean | undefined;
+  defaultStartTime?: string | undefined;
+  defaultEndTime?: string | undefined;
+  rangeInputs?: boolean | undefined;
+  disabledDates?: string[] | undefined;
+  disabledWeekdays?: number[] | undefined;
+  disabledRanges?: WarDateTimePickerDisabledRange[] | undefined;
+  isDateDisabled?: ((date: Date) => boolean | string) | undefined;
+  loadUnavailable?:
+    | ((month: { year: number; month: number }) => Promise<readonly string[]>)
     | undefined;
-  mode?:
-    | 'date'
-    | 'time'
-    | 'datetime'
-    | 'month'
-    | 'quarter'
-    | 'year'
-    | 'decade'
-    | 'week';
-  plainValues?: boolean;
-  isoFormat?: 'date' | 'local' | 'utc' | 'offset' | undefined;
-  isoPrecision?: 'minute' | 'second' | 'millisecond' | undefined;
-  epochUnit?: 'ms' | 's' | undefined;
-  timeZone?: string | undefined;
-  overlap?: 'earlier' | 'later' | undefined;
-  precision?: 'day' | 'minute' | 'second' | 'millisecond' | undefined;
-  precisionMode?: 'truncate' | 'round' | undefined;
-  minuteStep?: number | undefined;
-  min?: unknown;
-  max?: unknown;
-  outOfRange?: 'clamp' | 'reject' | undefined;
-  commitOn?: 'input' | 'explicit' | undefined;
-  normalizeOnReceive?: boolean;
-  adapter?: object | string | undefined;
-  parseValue?: ((raw: unknown) => unknown) | undefined;
-  valueFormat?: string | undefined;
-  openOnFocus?: boolean | undefined;
-  mask?: boolean | undefined;
-  lenient?: boolean | undefined;
-  partialDateCompletion?: boolean | undefined;
-  serializeValue?: ((value: unknown) => unknown) | undefined;
-  referenceDate?: Date | number | undefined;
-  defaultTime?: string | undefined;
-  preserveTimeOnDateChange?: boolean;
-  isEqual?: ((a: unknown, b: unknown) => boolean) | undefined;
-  equalityGranularity?: 'day' | 'minute' | 'second' | 'millisecond' | undefined;
-  externalUpdatePolicy?: 'overwrite' | 'defer' | 'ignore' | undefined;
-  emptyValue?: unknown;
-  submitFormat?: 'value' | 'iso' | 'date' | 'epoch';
-  emptySubmit?: 'omit' | 'empty';
-  name?: string;
-  disabled?: boolean;
-  readonly?: boolean;
-  required?: boolean;
-  clearable?: boolean;
-  label?: string;
-  description?: string;
-  invalid?: boolean;
-  placeholder?: string;
-  devWarnings?: boolean;
-  now?: (() => number) | undefined;
-  format?: string | undefined;
-  strictFormat?: boolean;
-  locale?: string | undefined;
-  hourCycle?: 'h12' | 'h23' | undefined;
-  showSeconds?: boolean;
-  periodValue?: 'start' | 'end' | 'range';
-  display?: 'popup' | 'inline';
-  open?: boolean;
-  placement?: 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
-  flip?: boolean | undefined;
-  fallbackPlacements?: WarDateTimePickerPlacement[] | undefined;
-  flipStrategy?: 'best-fit' | 'first-fit' | undefined;
-  shift?: boolean | undefined;
-  limitShift?: boolean | undefined;
-  collisionBoundary?: Element | undefined;
-  collisionPadding?: WarDateTimePickerCollisionPadding | undefined;
-  closeOnSelect?: boolean;
-  startView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
-  minView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
-  maxView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
-  variant?: 'auto' | 'desktop' | 'mobile';
-  mobileBreakpoint?: number;
-  mobileQuery?: string | undefined;
-  useNativeOnMobile?: boolean;
-  datetimeLayout?: 'tabs' | 'side-by-side' | 'stacked';
-  allowedModes?:
-    | (
-        | 'date'
-        | 'time'
-        | 'datetime'
-        | 'month'
-        | 'quarter'
-        | 'year'
-        | 'decade'
-        | 'week'
-      )[]
-    | undefined;
-  commitMode?: 'immediate' | 'confirm';
-  weekNumbering?: 'iso' | 'us' | 'locale' | 'custom';
-  showWeekNumbers?: boolean;
-  viewDate?: Date | number | undefined;
-  monthFormat?: 'short' | 'long';
-  monthValueAnchor?: 'start' | 'end' | undefined;
-  yearValueAnchor?: 'start' | 'end' | undefined;
-  decadeValueAnchor?: 'start' | 'end' | undefined;
-  prevLabel?: string | undefined;
-  nextLabel?: string | undefined;
-  today?: Date | number | null | undefined;
-  showTodayIndicator?: boolean;
-  todayLabel?: string | undefined;
-  showAdjacentDays?: boolean;
-  selectAdjacentDays?: boolean;
-  navigateOnAdjacentSelect?: boolean;
-  firstDayOfWeek?: number | undefined;
-  weekInfoProvider?:
-    | ((
-        locale: string,
-      ) => { firstDay: number; minimalDays?: number } | undefined)
-    | undefined;
-  weekdayFormat?: 'narrow' | 'short' | 'long';
-  weekdayFormatter?:
-    ((weekday: number, locale: string | undefined) => string) | undefined;
-  showWeekdayHeader?: boolean;
-  fixedWeeks?: boolean;
-  weekNumberMode?: 'iso' | 'locale' | undefined;
-  weekNumberHeaderLabel?: string | undefined;
-  weekNumberFn?: ((dates: Date[]) => number | string) | undefined;
-  selectWeekOnWeekNumberClick?: boolean;
-  weekStartsOn?: number | undefined;
-  minimalDaysInFirstWeek?: number | undefined;
-  fiscalYearStartMonth?: number;
-  yearsPerPage?: number;
-  quarterLabelFormatter?:
-    ((quarter: number, wall: number) => string) | undefined;
-  decadeLabelFormatter?: ((startYear: number) => string) | undefined;
-  secondStep?: number;
-  hourStep?: number;
-  showMilliseconds?: boolean | undefined;
-  millisecondStep?: number;
-  stepRounding?: WarDateTimePickerStepRounding;
-  showNowButton?: boolean | undefined;
-  nowLabel?: string | undefined;
-  nowRounding?: 'none' | 'step';
-  timeView?: WarDateTimePickerTimeView;
-  disabledHours?: number[] | undefined;
-  disabledMinutes?: number[] | undefined;
-  disabledSeconds?: number[] | undefined;
-  constraintPreset?: string | undefined;
-  presetOverrides?: WarDateTimePickerConstraintPreset | undefined;
-  allowOvernight?: boolean | undefined;
-  overnightListOrder?: 'clock' | 'from-min' | undefined;
-  timeValidators?: WarDateTimePickerTimeValidator[] | undefined;
-  stopOnFirstError?: boolean | undefined;
-  asyncTimeValidator?: WarDateTimePickerAsyncTimeValidator | undefined;
-  asyncDebounce?: number;
-  asyncFailure?: 'allow' | 'block';
-  submitWhilePending?: 'allow' | 'block';
-  linkedTo?: string | HTMLElement | undefined;
-  minDuration?: string | number | undefined;
-  maxDuration?: string | number | undefined;
-  autoAdjustEnd?: boolean | undefined;
-  relativeRefreshInterval?: number | undefined;
-  disabledOptionMode?: 'disable' | 'hide' | 'disable-with-reason' | undefined;
-  emptyListMessage?: string | undefined;
-  timeSelections?: string[] | undefined;
-  timeMultiple?: boolean | undefined;
-  slotRange?:
-    ((time: string) => 'start' | 'end' | 'in' | undefined) | undefined;
-  formatter?:
-    | ((
-        value: Date,
-        context: WarDateTimePickerFormatContext,
-      ) => string | undefined)
-    | undefined;
-  parser?:
-    | ((
-        text: string,
-        context: WarDateTimePickerParseContext,
-      ) => Date | number | null | undefined)
-    | undefined;
-  timeViews?: WarDateTimePickerTimeView[] | undefined;
-  showViewToggle?: boolean;
-  timeViewControlled?: boolean;
-  renderSlot?:
-    | ((context: WarDateTimePickerSlotContext) => WarDateTimePickerSlotContent)
-    | undefined;
-  slotClassName?:
-    ((context: WarDateTimePickerSlotContext) => string) | undefined;
-  getOptionLabel?:
-    ((context: WarDateTimePickerSlotContext) => string) | undefined;
-  slotMeta?: Record<string, unknown> | undefined;
-  typeaheadTimeout?: number;
-  pageSize?: number;
-  wrapNavigation?: boolean;
-  clockAutoAdvance?: boolean;
-  clockInnerRing?: boolean;
-  clockDrag?: boolean;
-  dragSnap?: 'step' | 'label';
-  stepperRepeatDelay?: number;
-  stepperRepeatRate?: number;
-  stepperWrap?: boolean;
-  stepperCarry?: boolean;
-  nowTimeZone?: string | undefined;
-  separator?: string | undefined;
-  parseSeparators?: string[] | undefined;
-  meridiemLabels?: { am: string; pm: string } | undefined;
-  meridiemParseAliases?: Partial<Record<'am' | 'pm', string[]>> | undefined;
-  meridiemPosition?: 'auto' | 'before' | 'after' | undefined;
-  editFormat?: string | undefined;
-  parseAnyDigits?: boolean | undefined;
-  nowFallback?: 'none' | 'nearest';
-  listInterval?: number;
-  listStart?: string | undefined;
-  listEnd?: string | undefined;
-  durationFrom?: string | undefined;
-  timePanelPosition?: 'start' | 'end';
-  showChips?: boolean | undefined;
-  chipLimit?: number | undefined;
-  chipText?: ((day: string) => string) | undefined;
-  autoAdvanceToTime?: boolean;
-  showInput?: boolean;
-  mobilePresentation?: 'sheet' | 'fullscreen';
-  showModeSwitcher?: boolean | undefined;
-  coerceOnModeChange?: 'truncate' | 'clear' | 'keep';
-  allowTyping?: boolean;
-  inputMode?: 'freeText' | 'segments';
-  formatHint?: string | undefined;
-  showFormatHint?: boolean;
-  hintPosition?: 'below' | 'inline-suffix';
-  clearButtonVisibility?: 'always' | 'hasValue' | 'hoverOrFocus';
-  clearButtonLabel?: string | undefined;
-  autoAdvance?: boolean;
-  tabNavigatesSegments?: boolean;
-  separatorAdvances?: boolean;
-  segmentWrap?: 'wrap' | 'clamp' | 'roll';
-  pageStep?: Partial<Record<string, number>> | undefined;
-  snapTypedToStep?: 'nearest' | 'floor' | 'none' | 'reject';
-  clearAllShortcut?: 'ctrl-backspace' | 'none';
-  allowPartialOnBlur?: boolean;
-  parseFormats?: string[] | undefined;
-  parse?:
-    | ((
-        text: string,
-        context: {
-          mode:
-            | 'date'
-            | 'time'
-            | 'datetime'
-            | 'month'
-            | 'quarter'
-            | 'year'
-            | 'decade'
-            | 'week';
-          format: string;
-          locale?: string;
-        },
-      ) => Date | number | null | undefined)
-    | undefined;
-  twoDigitYear?: 'pivot' | 'window' | 'reject';
-  twoDigitYearPivot?: number;
-  yearWindow?: { past?: number; future?: number } | undefined;
-  pasteMode?: 'parse' | 'insert' | 'disabled';
-  inputEditable?: boolean;
-  openOnInputClick?: boolean;
-  openOnKey?: boolean;
-  commitTriggers?: ('blur' | 'enter' | 'complete')[] | undefined;
-  invalidOnBlur?: 'revert' | 'keep' | 'clear';
-  errorMessage?: string | undefined;
-  escapeReverts?: boolean;
-  inputModeHint?: 'numeric' | 'text' | 'none' | undefined;
-  enterKeyHint?: string;
-  autocomplete?: string;
-  announce?: boolean;
-  announcementMessages?:
-    | Partial<
-        Record<'segment' | 'commit' | 'error' | 'cleared' | 'reverted', string>
-      >
-    | undefined;
-  liveRegionPoliteness?: 'polite' | 'assertive';
-  announceVerbosity?: 'minimal' | 'full';
-  fiscalYearLabel?: 'start-year' | 'end-year';
-  ariaLabels?:
-    | Partial<Record<'previous' | 'next' | 'trigger' | 'clear', string>>
-    | undefined;
-  minTime?: string | undefined;
-  maxTime?: string | undefined;
-  minDateTime?: string | undefined;
-  maxDateTime?: string | undefined;
-  disabledTimes?: WarDateTimePickerDisabledTime[] | undefined;
-  isTimeDisabled?:
-    | ((unit: WarDateTimePickerTimeUnit, value: number, date: Date) => boolean)
-    | undefined;
-  disablePast?: boolean | undefined;
-  disableFuture?: boolean | undefined;
-  enabledDates?: string[] | undefined;
-  clampDisabled?: boolean | undefined;
-  showDisabledReason?: boolean | undefined;
-  shorthand?: boolean | undefined;
-  shorthands?: WarDateTimePickerShorthands | undefined;
-  formatStyle?: WarDateTimePickerFormatStyle | undefined;
-  formatValue?: ((date: Date, text: string) => string) | undefined;
-  headerFormats?: WarDateTimePickerHeaderFormats | undefined;
-  zoneDisplay?: 'offset' | 'name' | undefined;
-  displayTimeZone?: string | undefined;
-  valueTimeZone?: string | undefined;
-  valueMode?: WarDateTimePickerValueMode | undefined;
-  timeZoneFallback?: WarDateTimePickerZoneFallback | undefined;
-  showOffsetLabel?: boolean | undefined;
-  offsetLabelFormat?: WarDateTimePickerOffsetLabelFormat | undefined;
-  showZoneSelector?: boolean | undefined;
-  zoneChoices?: readonly string[] | undefined;
-  zoneSearch?: boolean | undefined;
-  zoneGroupBy?: 'region' | 'offset' | 'none' | undefined;
-  zoneLabelFormatter?: ((id: string, offset: string) => string) | undefined;
-  zoneChangePolicy?: 'keep-instant' | 'keep-wall' | undefined;
-  gapPolicy?: 'forward' | 'backward' | 'reject' | undefined;
-  overlapPolicy?: 'earlier' | 'later' | 'reject' | 'prompt' | undefined;
-  preserveInboundFormat?: boolean | undefined;
-  allowZoneInInput?: boolean | undefined;
-  abbreviationMap?: Readonly<Record<string, number>> | undefined;
-  timeZoneProvider?: WarDateTimePickerZoneProvider | undefined;
-  offsetLabelRounding?: 'round' | 'truncate' | 'seconds' | undefined;
-  announceAdjustments?: boolean | undefined;
-  announcementVerbosity?: 'terse' | 'verbose' | undefined;
-  zoneMessages?:
-    Partial<Record<WarDateTimePickerZoneMessageKey, string>> | undefined;
-  parsePreview?: boolean | undefined;
-  popupOffset?: number | undefined;
-  keepOnOutside?: boolean | undefined;
-  keepOnEscape?: boolean | undefined;
-  outsideIgnore?: string | undefined;
-  closeOnTabOut?: boolean | undefined;
-  noReturnFocus?: boolean | undefined;
-  scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
-  popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
-  modalPopup?: boolean | undefined;
-  popupType?: 'dialog' | 'listbox' | undefined;
-  dialogLabel?: string | undefined;
-  clockStep?: number | undefined;
-  clockView?: 'hour' | 'minute' | 'second' | undefined;
-  autoSwitchView?: boolean | undefined;
-  clockAccessibleMode?: 'slider' | 'spinbutton' | undefined;
-  showInputModeToggle?: boolean | undefined;
-  clockInputMode?: 'clock' | 'text' | undefined;
-  clockAriaLabel?: string | undefined;
-  showSteppers?: boolean | undefined;
-  pointerCommit?: 'pointerup' | 'click' | undefined;
-  pointerCancel?: boolean | undefined;
-  dialHitRadius?: number | undefined;
-  targetSize?: number | undefined;
-  scrollPadding?: number | undefined;
-  popupCollision?: 'flip' | 'shift' | 'none' | undefined;
-  forcedColorsAdjust?: 'auto' | 'none' | undefined;
-  highContrastTheme?: boolean | undefined;
-  stateIndicators?: boolean | undefined;
-  showCurrentTimeMarker?: boolean | undefined;
-  popupLayout?: 'auto' | 'anchored' | 'sheet' | undefined;
-  segmentDirection?: 'locale' | 'ltr' | 'rtl' | undefined;
-  dayPeriodLabels?: { am: string; pm: string } | undefined;
-  segmentNavigation?: 'visual' | 'logical' | undefined;
-  selectOnFocus?: boolean | undefined;
-  columnOrder?: 'match-segments' | 'mirror' | undefined;
-  icons?: { trigger?: string; clear?: string } | undefined;
-  renderActionBar?:
-    | ((actions: {
-        accept: () => void;
-        cancel: () => void;
-        clear: () => void;
-        now: () => void;
-      }) => unknown)
-    | undefined;
-  showColumnHeaders?: boolean | undefined;
-  columnLabels?:
-    Partial<Record<'hour' | 'minute' | 'second', string>> | undefined;
-  showTriggerIcon?: boolean | undefined;
-  triggerAriaLabel?: string | undefined;
-  focusTrap?: boolean | undefined;
-  whenAnchorHidden?: 'close' | 'keep' | undefined;
-  editorMode?: boolean | undefined;
-  commitOnTab?: boolean | undefined;
-  escapeAction?: 'cancel' | 'commit' | undefined;
-  openOnEditStart?: boolean | undefined;
-  mapErrors?: ((errors: WarDateTimePickerTimeError[]) => string[]) | undefined;
-  textDir?: 'auto' | 'inherit' | undefined;
-  weekStrip?: boolean | undefined;
-  focusRingWidth?: number | undefined;
-  focusRingOffset?: number | undefined;
-  highContrast?: boolean | undefined;
-  directionSource?: 'dom' | 'locale' | undefined;
-  observeDirection?: boolean | undefined;
-  bidiIsolation?: boolean | undefined;
-  inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
-  comparison?: boolean | undefined;
-  comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
-  comparisonAlign?: 'date' | 'weekday' | undefined;
-  comparisonValue?: { start: string; end: string } | undefined;
-  comparisonLabel?: string | undefined;
-  comparisonInputLayout?: 'inline' | 'stacked' | 'hidden' | undefined;
-  comparisonSeparator?: string | undefined;
-  backdrop?: boolean | undefined;
-  closeOnBackdropClick?: boolean | undefined;
-  zIndex?: number | undefined;
-  showArrow?: boolean | undefined;
-  arrowSize?: number | undefined;
-  maxPopupHeight?: number | undefined;
-  positionTarget?: string | undefined;
-  resizeBehavior?: 'reposition' | 'close' | undefined;
-  reversePolicy?: WarDateTimePickerReversePolicy | undefined;
-  valueShape?: WarDateTimePickerValueShape | undefined;
-  endBoundary?: WarDateTimePickerEndBoundary | undefined;
-  rangeAdapter?: 'iso' | 'date' | WarDateTimePickerRangeAdapter | undefined;
-  formatRangeValue?: ((range: WarDateTimePickerRange) => unknown) | undefined;
-  parseRangeValue?:
-    ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
-  touchDragDelay?: number | undefined;
-  autoNavigateDelay?: number | null | undefined;
-  navigationAnimation?: 'slide' | 'fade' | undefined;
-  rangeGranularity?: WarDateTimePickerRangeGranularity | undefined;
-  customPeriods?:
-    | readonly WarDateTimePickerPeriod[]
-    | ((day: string) => WarDateTimePickerPeriod | undefined)
-    | undefined;
-  retailCalendar?: WarDateTimePickerRetailCalendar | undefined;
-  singlePeriod?: boolean | undefined;
-  minPeriods?: number | undefined;
-  maxPeriods?: number | undefined;
-  showRangeTime?: boolean | undefined;
-  startTimeEnabled?: boolean | undefined;
-  endTimeEnabled?: boolean | undefined;
-  timeRequired?: boolean | undefined;
-  rangeTimePrecision?: WarDateTimePickerTimePrecision | undefined;
-  rangeTimeLayout?: 'inputs' | 'columns' | 'dial' | undefined;
-  allDay?: boolean | undefined;
-  showAllDayToggle?: boolean | undefined;
-  rangeMinTime?: string | undefined;
-  rangeMaxTime?: string | undefined;
-  showDuration?: boolean | undefined;
-  rangeTimeOnly?: boolean | undefined;
-  showTimeZoneLabel?: boolean | undefined;
-  dstGapPolicy?: 'forward' | 'reject' | undefined;
-  disabledRangeTime?:
-    ((time: string, edge: 'start' | 'end') => boolean) | undefined;
-  timePresets?:
-    | readonly { id: string; label: string; start: string; end: string }[]
-    | undefined;
-  nowTime?: string | undefined;
-  minRelative?: string | undefined;
-  maxRelative?: string | undefined;
-  spanExcludesDisabled?: boolean | undefined;
-  minSpanFor?: ((start: string) => number | undefined) | undefined;
-  maxSpanFor?: ((start: string) => number | undefined) | undefined;
-  validateOn?: WarDateTimePickerValidateOn | undefined;
-  errorDisplay?: WarDateTimePickerErrorDisplay | undefined;
-  messageResolver?:
-    ((code: string, context: { locale: string }) => string) | undefined;
-  skipDisabledOnArrow?: boolean | undefined;
-  presetInvalidBehavior?: 'disable' | 'clamp' | undefined;
-  presetPlacement?:
-    'side' | 'footer' | 'top' | 'dropdown' | 'hidden' | undefined;
-  presetBreakpoint?: number | undefined;
-  presetDropdownLabel?: string | undefined;
-  presetPreview?: boolean | undefined;
-  presetTemplate?:
-    | ((
-        preset: WarDateTimePickerPreset,
-        range: { start: string; end: string } | undefined,
-      ) => unknown)
-    | undefined;
-  recentPresets?: boolean | undefined;
-  recentLimit?: number | undefined;
-  pinnablePresets?: boolean | undefined;
-  presetStorage?: string | undefined;
-  compareEnabled?: boolean | undefined;
-  compareMode?: WarDateTimePickerCompareMode | undefined;
-  compareValue?: { start: string; end: string } | undefined;
-  compareLockLength?: boolean | undefined;
-  compareResolver?:
-    | ((primary: { start: string; end: string }) => {
-        start: string;
-        end: string;
-      } | null)
-    | undefined;
+  validators?: WarDateTimePickerValidator[] | undefined;
+  asyncValidator?: WarDateTimePickerAsyncValidator | undefined;
+  errorMessages?: Record<string, string> | undefined;
+  showValidationOn?: 'immediate' | 'blur' | 'submit' | undefined;
+  serializeForm?: ((value: unknown) => string | FormData | null) | undefined;
+  keyBindings?: WarDateTimePickerKeyBindings | undefined;
+  typeToJump?: boolean | undefined;
+  shortcutHelp?: boolean | undefined;
+  showTodayButton?: boolean | undefined;
+  showClearButton?: boolean | undefined;
+  selection?: WarDateTimePickerSelection | undefined;
+  selectedDates?: string[] | undefined;
   showCompareToggle?: boolean | undefined;
   multipleRanges?: boolean | undefined;
   maxRanges?: number | undefined;
@@ -1924,140 +1572,492 @@ export interface WarDateTimePickerProps extends Omit<
   touchTargetMode?: 'auto' | 'off' | undefined;
   previewDescriptionTemplate?: string | undefined;
   adjustMode?: 'tap-to-move' | 'keyboard-only' | undefined;
-  shiftExtendMode?: 'anchor-start' | 'active-endpoint' | undefined;
-  edgeDrag?: boolean | undefined;
-  rangeAnnouncements?: boolean | undefined;
-  formatAnnouncement?:
-    ((range: WarDateTimePickerRange, text: string) => string) | undefined;
-  reselectMode?: WarDateTimePickerReselectMode | undefined;
-  activeEdgeAdvance?: WarDateTimePickerEdgeAdvance | undefined;
-  closeOnComplete?: boolean | undefined;
-  allowOpenStart?: boolean | undefined;
-  incompleteOnClose?: WarDateTimePickerIncompleteOnClose | undefined;
-  stampEvents?: boolean | undefined;
-  exclusiveEnd?: boolean | undefined;
-  showRangeEnds?: boolean | undefined;
-  noSameDay?: boolean | undefined;
-  shiftOnSelect?: 'none' | 'start-to-first-pane' | undefined;
-  scrollMode?: boolean | undefined;
-  scrollMonths?: number | undefined;
-  virtualize?: boolean | undefined;
-  overscanMonths?: number | undefined;
-  infiniteScroll?: boolean | undefined;
-  stickyMonthHeaders?: boolean | undefined;
-  scrollBehavior?: 'auto' | 'smooth' | undefined;
-  rangeMonths?: number | undefined;
-  numberOfMonths?: number | undefined;
-  panelOrientation?: 'horizontal' | 'vertical' | 'auto' | undefined;
-  responsiveBreakpoint?: number | undefined;
-  panelGap?: number | undefined;
-  navigationStep?: number | undefined;
-  pagedNavigation?: boolean | undefined;
-  showFastJump?: boolean | undefined;
-  fastJumpStep?: number | undefined;
-  monthDropdown?: boolean | undefined;
-  yearDropdown?: boolean | undefined;
-  yearRange?: WarDateTimePickerYearRange | undefined;
-  yearOrder?: 'asc' | 'desc' | undefined;
-  rangeSummary?: boolean | undefined;
-  rangeValidator?: WarDateTimePickerRangeValidator | undefined;
-  rangeTimes?: boolean | undefined;
-  defaultStartTime?: string | undefined;
-  defaultEndTime?: string | undefined;
-  rangeInputs?: boolean | undefined;
-  disabledDates?: string[] | undefined;
-  disabledWeekdays?: number[] | undefined;
-  disabledRanges?: WarDateTimePickerDisabledRange[] | undefined;
-  isDateDisabled?: ((date: Date) => boolean | string) | undefined;
-  loadUnavailable?:
-    | ((month: { year: number; month: number }) => Promise<readonly string[]>)
+  positionTarget?: string | undefined;
+  resizeBehavior?: 'reposition' | 'close' | undefined;
+  reversePolicy?: WarDateTimePickerReversePolicy | undefined;
+  valueShape?: WarDateTimePickerValueShape | undefined;
+  endBoundary?: WarDateTimePickerEndBoundary | undefined;
+  rangeAdapter?: 'iso' | 'date' | WarDateTimePickerRangeAdapter | undefined;
+  formatRangeValue?: ((range: WarDateTimePickerRange) => unknown) | undefined;
+  parseRangeValue?:
+    ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
+  touchDragDelay?: number | undefined;
+  autoNavigateDelay?: number | null | undefined;
+  navigationAnimation?: 'slide' | 'fade' | undefined;
+  rangeGranularity?: WarDateTimePickerRangeGranularity | undefined;
+  customPeriods?:
+    | readonly WarDateTimePickerPeriod[]
+    | ((day: string) => WarDateTimePickerPeriod | undefined)
     | undefined;
-  validators?: WarDateTimePickerValidator[] | undefined;
-  asyncValidator?: WarDateTimePickerAsyncValidator | undefined;
-  errorMessages?: Record<string, string> | undefined;
-  showValidationOn?: 'immediate' | 'blur' | 'submit' | undefined;
-  serializeForm?: ((value: unknown) => string | FormData | null) | undefined;
-  keyBindings?: WarDateTimePickerKeyBindings | undefined;
-  typeToJump?: boolean | undefined;
-  shortcutHelp?: boolean | undefined;
-  showTodayButton?: boolean | undefined;
-  showClearButton?: boolean | undefined;
-  selection?: WarDateTimePickerSelection | undefined;
-  selectedDates?: string[] | undefined;
-  defaultSelectedDates?: string[] | undefined;
-  selectionOrder?: 'chronological' | 'pick-order' | undefined;
-  maxSelections?: number | undefined;
-  minSelections?: number | undefined;
-  maxSelectionsBehavior?: 'block' | 'replace-oldest' | undefined;
-  allowDeselect?: boolean | undefined;
-  modifierSelection?: boolean | undefined;
-  allowModifierUpgrade?: boolean | undefined;
-  modifierPlatform?: 'mac' | 'other' | undefined;
-  multiSerialization?: 'repeated' | 'joined' | undefined;
-  multiSeparator?: string | undefined;
-  sortOnSubmit?: boolean | undefined;
-  rangeValue?: WarDateTimePickerRange | undefined;
-  defaultRangeValue?: WarDateTimePickerRange | undefined;
-  rangeSeparator?: string | undefined;
-  startLabel?: string | undefined;
-  endLabel?: string | undefined;
-  minRangeLength?: number | undefined;
-  maxRangeLength?: number | undefined;
-  rangeUnit?: 'days' | 'nights' | undefined;
-  allowDisabledInRange?: boolean | undefined;
-  allowOpenRange?: boolean | undefined;
-  presets?: (string | WarDateTimePickerPreset)[] | undefined;
-  presetLayout?: 'side' | 'footer' | 'hidden' | undefined;
-  presetApply?: 'immediate' | 'staged' | undefined;
-  presetExcludeToday?: boolean | undefined;
-  presetCompact?: boolean | undefined;
-  presetBuilder?: boolean | undefined;
-  presetHints?: boolean | undefined;
-  presetValueMode?: 'absolute' | 'relative' | undefined;
-  relativeValue?: string | undefined;
-  presetUrlParam?: string | undefined;
-  uiLocale?: string | undefined;
-  fallbackLocale?: string | undefined;
-  messages?: WarDateTimePickerMessages | undefined;
-  loadMessages?:
-    ((locale: string) => Promise<WarDateTimePickerMessages>) | undefined;
-  numberingSystem?: string | undefined;
-  secondaryCalendar?: string | undefined;
-  highlightWeekends?: boolean | undefined;
-  relativeLabel?: boolean | undefined;
-  localizedUi?: boolean | undefined;
-  appearance?: 'outlined' | 'filled' | 'borderless' | undefined;
-  size?: 'sm' | 'md' | 'lg' | undefined;
-  density?: 'compact' | 'comfortable' | 'touch' | 'auto' | undefined;
-  colorScheme?: 'light' | 'dark' | 'auto' | undefined;
-  accent?: string | undefined;
-  unstyled?: boolean | undefined;
-  noAnimation?: boolean | undefined;
-  classNames?: Record<string, string> | undefined;
-  slotStyles?: Record<string, string> | undefined;
-  renderDayCell?:
-    ((context: WarDateTimePickerCellContext) => unknown) | undefined;
-  getCellDescription?:
-    ((context: WarDateTimePickerCellContext) => string) | undefined;
-  dayBadges?: WarDateTimePickerBadge[] | undefined;
-  badgeMax?: number | undefined;
-  hideZeroBadges?: boolean | undefined;
-  dayIndicators?: WarDateTimePickerIndicator[] | undefined;
-  indicatorCategories?: WarDateTimePickerIndicatorCategory[] | undefined;
-  maxIndicators?: number | undefined;
-  indicatorPosition?: 'bottom' | 'top' | 'corner' | undefined;
-  dayStyle?:
-    ((date: Date) => { part?: string; style?: string } | undefined) | undefined;
-  swipeNavigation?: boolean | undefined;
-  swipeDismiss?: boolean | undefined;
-  dragSelect?: boolean | undefined;
-  pickerStyle?: 'calendar' | 'wheel' | undefined;
-  wheelLoop?: boolean | undefined;
-  headerWheel?: boolean | undefined;
-  pickerOnly?: boolean | undefined;
-  nativeFallback?: 'auto' | 'never' | undefined;
-  backButtonCloses?: boolean | undefined;
-  mobileOverrides?: Record<string, unknown> | undefined;
+  retailCalendar?: WarDateTimePickerRetailCalendar | undefined;
+  singlePeriod?: boolean | undefined;
+  minPeriods?: number | undefined;
+  maxPeriods?: number | undefined;
+  showRangeTime?: boolean | undefined;
+  startTimeEnabled?: boolean | undefined;
+  endTimeEnabled?: boolean | undefined;
+  timeRequired?: boolean | undefined;
+  rangeTimePrecision?: WarDateTimePickerTimePrecision | undefined;
+  rangeTimeLayout?: 'inputs' | 'columns' | 'dial' | undefined;
+  allDay?: boolean | undefined;
+  showAllDayToggle?: boolean | undefined;
+  rangeMinTime?: string | undefined;
+  rangeMaxTime?: string | undefined;
+  showDuration?: boolean | undefined;
+  rangeTimeOnly?: boolean | undefined;
+  showTimeZoneLabel?: boolean | undefined;
+  dstGapPolicy?: 'forward' | 'reject' | undefined;
+  disabledRangeTime?:
+    ((time: string, edge: 'start' | 'end') => boolean) | undefined;
+  timePresets?:
+    | readonly { id: string; label: string; start: string; end: string }[]
+    | undefined;
+  nowTime?: string | undefined;
+  minRelative?: string | undefined;
+  maxRelative?: string | undefined;
+  spanExcludesDisabled?: boolean | undefined;
+  minSpanFor?: ((start: string) => number | undefined) | undefined;
+  maxSpanFor?: ((start: string) => number | undefined) | undefined;
+  validateOn?: WarDateTimePickerValidateOn | undefined;
+  errorDisplay?: WarDateTimePickerErrorDisplay | undefined;
+  messageResolver?:
+    ((code: string, context: { locale: string }) => string) | undefined;
+  skipDisabledOnArrow?: boolean | undefined;
+  presetInvalidBehavior?: 'disable' | 'clamp' | undefined;
+  presetPlacement?:
+    'side' | 'footer' | 'top' | 'dropdown' | 'hidden' | undefined;
+  presetBreakpoint?: number | undefined;
+  presetDropdownLabel?: string | undefined;
+  presetPreview?: boolean | undefined;
+  presetTemplate?:
+    | ((
+        preset: WarDateTimePickerPreset,
+        range: { start: string; end: string } | undefined,
+      ) => unknown)
+    | undefined;
+  recentPresets?: boolean | undefined;
+  recentLimit?: number | undefined;
+  pinnablePresets?: boolean | undefined;
+  presetStorage?: string | undefined;
+  compareEnabled?: boolean | undefined;
+  compareMode?: WarDateTimePickerCompareMode | undefined;
+  compareValue?: { start: string; end: string } | undefined;
+  compareLockLength?: boolean | undefined;
+  compareResolver?:
+    | ((primary: { start: string; end: string }) => {
+        start: string;
+        end: string;
+      } | null)
+    | undefined;
+  clockInputMode?: 'clock' | 'text' | undefined;
+  clockAriaLabel?: string | undefined;
+  showSteppers?: boolean | undefined;
+  pointerCommit?: 'pointerup' | 'click' | undefined;
+  pointerCancel?: boolean | undefined;
+  dialHitRadius?: number | undefined;
+  targetSize?: number | undefined;
+  scrollPadding?: number | undefined;
+  popupCollision?: 'flip' | 'shift' | 'none' | undefined;
+  forcedColorsAdjust?: 'auto' | 'none' | undefined;
+  highContrastTheme?: boolean | undefined;
+  stateIndicators?: boolean | undefined;
+  showCurrentTimeMarker?: boolean | undefined;
+  popupLayout?: 'auto' | 'anchored' | 'sheet' | undefined;
+  segmentDirection?: 'locale' | 'ltr' | 'rtl' | undefined;
+  dayPeriodLabels?: { am: string; pm: string } | undefined;
+  segmentNavigation?: 'visual' | 'logical' | undefined;
+  selectOnFocus?: boolean | undefined;
+  columnOrder?: 'match-segments' | 'mirror' | undefined;
+  icons?: { trigger?: string; clear?: string } | undefined;
+  renderActionBar?:
+    | ((actions: {
+        accept: () => void;
+        cancel: () => void;
+        clear: () => void;
+        now: () => void;
+      }) => unknown)
+    | undefined;
+  showColumnHeaders?: boolean | undefined;
+  columnLabels?:
+    Partial<Record<'hour' | 'minute' | 'second', string>> | undefined;
+  showTriggerIcon?: boolean | undefined;
+  triggerAriaLabel?: string | undefined;
+  focusTrap?: boolean | undefined;
+  whenAnchorHidden?: 'close' | 'keep' | undefined;
+  editorMode?: boolean | undefined;
+  commitOnTab?: boolean | undefined;
+  escapeAction?: 'cancel' | 'commit' | undefined;
+  openOnEditStart?: boolean | undefined;
+  mapErrors?: ((errors: WarDateTimePickerTimeError[]) => string[]) | undefined;
+  textDir?: 'auto' | 'inherit' | undefined;
+  weekStrip?: boolean | undefined;
+  focusRingWidth?: number | undefined;
+  focusRingOffset?: number | undefined;
+  highContrast?: boolean | undefined;
+  directionSource?: 'dom' | 'locale' | undefined;
+  observeDirection?: boolean | undefined;
+  bidiIsolation?: boolean | undefined;
+  inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
+  comparison?: boolean | undefined;
+  comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
+  comparisonAlign?: 'date' | 'weekday' | undefined;
+  comparisonValue?: { start: string; end: string } | undefined;
+  comparisonLabel?: string | undefined;
+  comparisonInputLayout?: 'inline' | 'stacked' | 'hidden' | undefined;
+  comparisonSeparator?: string | undefined;
+  backdrop?: boolean | undefined;
+  closeOnBackdropClick?: boolean | undefined;
+  zIndex?: number | undefined;
+  showArrow?: boolean | undefined;
+  arrowSize?: number | undefined;
+  maxPopupHeight?: number | undefined;
+  announce?: boolean;
+  announcementMessages?:
+    | Partial<
+        Record<'segment' | 'commit' | 'error' | 'cleared' | 'reverted', string>
+      >
+    | undefined;
+  liveRegionPoliteness?: 'polite' | 'assertive';
+  announceVerbosity?: 'minimal' | 'full';
+  fiscalYearLabel?: 'start-year' | 'end-year';
+  ariaLabels?:
+    | Partial<Record<'previous' | 'next' | 'trigger' | 'clear', string>>
+    | undefined;
+  minTime?: string | undefined;
+  maxTime?: string | undefined;
+  minDateTime?: string | undefined;
+  maxDateTime?: string | undefined;
+  disabledTimes?: WarDateTimePickerDisabledTime[] | undefined;
+  isTimeDisabled?:
+    | ((unit: WarDateTimePickerTimeUnit, value: number, date: Date) => boolean)
+    | undefined;
+  disablePast?: boolean | undefined;
+  disableFuture?: boolean | undefined;
+  enabledDates?: string[] | undefined;
+  clampDisabled?: boolean | undefined;
+  showDisabledReason?: boolean | undefined;
+  shorthand?: boolean | undefined;
+  shorthands?: WarDateTimePickerShorthands | undefined;
+  formatStyle?: WarDateTimePickerFormatStyle | undefined;
+  formatValue?: ((date: Date, text: string) => string) | undefined;
+  headerFormats?: WarDateTimePickerHeaderFormats | undefined;
+  zoneDisplay?: 'offset' | 'name' | undefined;
+  displayTimeZone?: string | undefined;
+  valueTimeZone?: string | undefined;
+  valueMode?: WarDateTimePickerValueMode | undefined;
+  timeZoneFallback?: WarDateTimePickerZoneFallback | undefined;
+  showOffsetLabel?: boolean | undefined;
+  offsetLabelFormat?: WarDateTimePickerOffsetLabelFormat | undefined;
+  showZoneSelector?: boolean | undefined;
+  zoneChoices?: readonly string[] | undefined;
+  zoneSearch?: boolean | undefined;
+  zoneGroupBy?: 'region' | 'offset' | 'none' | undefined;
+  zoneLabelFormatter?: ((id: string, offset: string) => string) | undefined;
+  zoneChangePolicy?: 'keep-instant' | 'keep-wall' | undefined;
+  gapPolicy?: 'forward' | 'backward' | 'reject' | undefined;
+  overlapPolicy?: 'earlier' | 'later' | 'reject' | 'prompt' | undefined;
+  preserveInboundFormat?: boolean | undefined;
+  allowZoneInInput?: boolean | undefined;
+  abbreviationMap?: Readonly<Record<string, number>> | undefined;
+  timeZoneProvider?: WarDateTimePickerZoneProvider | undefined;
+  offsetLabelRounding?: 'round' | 'truncate' | 'seconds' | undefined;
+  announceAdjustments?: boolean | undefined;
+  announcementVerbosity?: 'terse' | 'verbose' | undefined;
+  zoneMessages?:
+    Partial<Record<WarDateTimePickerZoneMessageKey, string>> | undefined;
+  parsePreview?: boolean | undefined;
+  popupOffset?: number | undefined;
+  keepOnOutside?: boolean | undefined;
+  keepOnEscape?: boolean | undefined;
+  outsideIgnore?: string | undefined;
+  closeOnTabOut?: boolean | undefined;
+  noReturnFocus?: boolean | undefined;
+  scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
+  popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
+  modalPopup?: boolean | undefined;
+  popupType?: 'dialog' | 'listbox' | undefined;
+  dialogLabel?: string | undefined;
+  clockStep?: number | undefined;
+  clockView?: 'hour' | 'minute' | 'second' | undefined;
+  autoSwitchView?: boolean | undefined;
+  clockAccessibleMode?: 'slider' | 'spinbutton' | undefined;
+  showInputModeToggle?: boolean | undefined;
+  meridiemLabels?: { am: string; pm: string } | undefined;
+  meridiemParseAliases?: Partial<Record<'am' | 'pm', string[]>> | undefined;
+  meridiemPosition?: 'auto' | 'before' | 'after' | undefined;
+  editFormat?: string | undefined;
+  parseAnyDigits?: boolean | undefined;
+  nowFallback?: 'none' | 'nearest';
+  listInterval?: number;
+  listStart?: string | undefined;
+  listEnd?: string | undefined;
+  durationFrom?: string | undefined;
+  timePanelPosition?: 'start' | 'end';
+  showChips?: boolean | undefined;
+  chipLimit?: number | undefined;
+  chipText?: ((day: string) => string) | undefined;
+  autoAdvanceToTime?: boolean;
+  showInput?: boolean;
+  mobilePresentation?: 'sheet' | 'fullscreen';
+  showModeSwitcher?: boolean | undefined;
+  coerceOnModeChange?: 'truncate' | 'clear' | 'keep';
+  allowTyping?: boolean;
+  inputMode?: 'freeText' | 'segments';
+  formatHint?: string | undefined;
+  showFormatHint?: boolean;
+  hintPosition?: 'below' | 'inline-suffix';
+  clearButtonVisibility?: 'always' | 'hasValue' | 'hoverOrFocus';
+  clearButtonLabel?: string | undefined;
+  autoAdvance?: boolean;
+  tabNavigatesSegments?: boolean;
+  separatorAdvances?: boolean;
+  segmentWrap?: 'wrap' | 'clamp' | 'roll';
+  pageStep?: Partial<Record<string, number>> | undefined;
+  snapTypedToStep?: 'nearest' | 'floor' | 'none' | 'reject';
+  clearAllShortcut?: 'ctrl-backspace' | 'none';
+  allowPartialOnBlur?: boolean;
+  parseFormats?: string[] | undefined;
+  parse?:
+    | ((
+        text: string,
+        context: {
+          mode:
+            | 'date'
+            | 'time'
+            | 'datetime'
+            | 'month'
+            | 'quarter'
+            | 'year'
+            | 'decade'
+            | 'week';
+          format: string;
+          locale?: string;
+        },
+      ) => Date | number | null | undefined)
+    | undefined;
+  twoDigitYear?: 'pivot' | 'window' | 'reject';
+  twoDigitYearPivot?: number;
+  yearWindow?: { past?: number; future?: number } | undefined;
+  pasteMode?: 'parse' | 'insert' | 'disabled';
+  inputEditable?: boolean;
+  openOnInputClick?: boolean;
+  openOnKey?: boolean;
+  commitTriggers?: ('blur' | 'enter' | 'complete')[] | undefined;
+  invalidOnBlur?: 'revert' | 'keep' | 'clear';
+  errorMessage?: string | undefined;
+  escapeReverts?: boolean;
+  inputModeHint?: 'numeric' | 'text' | 'none' | undefined;
+  enterKeyHint?: string;
+  autocomplete?: string;
+  nowLabel?: string | undefined;
+  nowRounding?: 'none' | 'step';
+  timeView?: WarDateTimePickerTimeView;
+  disabledHours?: number[] | undefined;
+  disabledMinutes?: number[] | undefined;
+  disabledSeconds?: number[] | undefined;
+  constraintPreset?: string | undefined;
+  presetOverrides?: WarDateTimePickerConstraintPreset | undefined;
+  allowOvernight?: boolean | undefined;
+  overnightListOrder?: 'clock' | 'from-min' | undefined;
+  timeValidators?: WarDateTimePickerTimeValidator[] | undefined;
+  stopOnFirstError?: boolean | undefined;
+  asyncTimeValidator?: WarDateTimePickerAsyncTimeValidator | undefined;
+  asyncDebounce?: number;
+  asyncFailure?: 'allow' | 'block';
+  submitWhilePending?: 'allow' | 'block';
+  linkedTo?: string | HTMLElement | undefined;
+  minDuration?: string | number | undefined;
+  maxDuration?: string | number | undefined;
+  autoAdjustEnd?: boolean | undefined;
+  relativeRefreshInterval?: number | undefined;
+  disabledOptionMode?: 'disable' | 'hide' | 'disable-with-reason' | undefined;
+  emptyListMessage?: string | undefined;
+  timeSelections?: string[] | undefined;
+  timeMultiple?: boolean | undefined;
+  slotRange?:
+    ((time: string) => 'start' | 'end' | 'in' | undefined) | undefined;
+  formatter?:
+    | ((
+        value: Date,
+        context: WarDateTimePickerFormatContext,
+      ) => string | undefined)
+    | undefined;
+  parser?:
+    | ((
+        text: string,
+        context: WarDateTimePickerParseContext,
+      ) => Date | number | null | undefined)
+    | undefined;
+  timeViews?: WarDateTimePickerTimeView[] | undefined;
+  showViewToggle?: boolean;
+  timeViewControlled?: boolean;
+  renderSlot?:
+    | ((context: WarDateTimePickerSlotContext) => WarDateTimePickerSlotContent)
+    | undefined;
+  slotClassName?:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  getOptionLabel?:
+    ((context: WarDateTimePickerSlotContext) => string) | undefined;
+  slotMeta?: Record<string, unknown> | undefined;
+  typeaheadTimeout?: number;
+  pageSize?: number;
+  wrapNavigation?: boolean;
+  clockAutoAdvance?: boolean;
+  clockInnerRing?: boolean;
+  clockDrag?: boolean;
+  dragSnap?: 'step' | 'label';
+  stepperRepeatDelay?: number;
+  stepperRepeatRate?: number;
+  stepperWrap?: boolean;
+  stepperCarry?: boolean;
+  nowTimeZone?: string | undefined;
+  separator?: string | undefined;
+  parseSeparators?: string[] | undefined;
+  flipStrategy?: 'best-fit' | 'first-fit' | undefined;
+  shift?: boolean | undefined;
+  limitShift?: boolean | undefined;
+  collisionBoundary?: Element | undefined;
+  collisionPadding?: WarDateTimePickerCollisionPadding | undefined;
+  closeOnSelect?: boolean;
+  startView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
+  minView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
+  maxView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
+  variant?: 'auto' | 'desktop' | 'mobile';
+  mobileBreakpoint?: number;
+  mobileQuery?: string | undefined;
+  useNativeOnMobile?: boolean;
+  datetimeLayout?: 'tabs' | 'side-by-side' | 'stacked';
+  allowedModes?:
+    | (
+        | 'date'
+        | 'time'
+        | 'datetime'
+        | 'month'
+        | 'quarter'
+        | 'year'
+        | 'decade'
+        | 'week'
+      )[]
+    | undefined;
+  commitMode?: 'immediate' | 'confirm';
+  weekNumbering?: 'iso' | 'us' | 'locale' | 'custom';
+  showWeekNumbers?: boolean;
+  viewDate?: Date | number | undefined;
+  monthFormat?: 'short' | 'long';
+  monthValueAnchor?: 'start' | 'end' | undefined;
+  yearValueAnchor?: 'start' | 'end' | undefined;
+  decadeValueAnchor?: 'start' | 'end' | undefined;
+  prevLabel?: string | undefined;
+  nextLabel?: string | undefined;
+  today?: Date | number | null | undefined;
+  showTodayIndicator?: boolean;
+  todayLabel?: string | undefined;
+  showAdjacentDays?: boolean;
+  selectAdjacentDays?: boolean;
+  navigateOnAdjacentSelect?: boolean;
+  firstDayOfWeek?: number | undefined;
+  weekInfoProvider?:
+    | ((
+        locale: string,
+      ) => { firstDay: number; minimalDays?: number } | undefined)
+    | undefined;
+  weekdayFormat?: 'narrow' | 'short' | 'long';
+  weekdayFormatter?:
+    ((weekday: number, locale: string | undefined) => string) | undefined;
+  showWeekdayHeader?: boolean;
+  fixedWeeks?: boolean;
+  weekNumberMode?: 'iso' | 'locale' | undefined;
+  weekNumberHeaderLabel?: string | undefined;
+  weekNumberFn?: ((dates: Date[]) => number | string) | undefined;
+  selectWeekOnWeekNumberClick?: boolean;
+  weekStartsOn?: number | undefined;
+  minimalDaysInFirstWeek?: number | undefined;
+  fiscalYearStartMonth?: number;
+  yearsPerPage?: number;
+  quarterLabelFormatter?:
+    ((quarter: number, wall: number) => string) | undefined;
+  decadeLabelFormatter?: ((startYear: number) => string) | undefined;
+  secondStep?: number;
+  hourStep?: number;
+  showMilliseconds?: boolean | undefined;
+  millisecondStep?: number;
+  stepRounding?: WarDateTimePickerStepRounding;
+  showNowButton?: boolean | undefined;
+  value?: unknown;
+  defaultValue?: unknown;
+  valueType?:
+    'date' | 'iso' | 'epoch' | 'plain-date' | 'plain-time' | 'adapter' | 'auto';
+  emitAs?:
+    | 'date'
+    | 'iso'
+    | 'epoch'
+    | 'plain-date'
+    | 'plain-time'
+    | 'adapter'
+    | 'mirror'
+    | undefined;
+  mode?:
+    | 'date'
+    | 'time'
+    | 'datetime'
+    | 'month'
+    | 'quarter'
+    | 'year'
+    | 'decade'
+    | 'week';
+  plainValues?: boolean;
+  isoFormat?: 'date' | 'local' | 'utc' | 'offset' | undefined;
+  isoPrecision?: 'minute' | 'second' | 'millisecond' | undefined;
+  epochUnit?: 'ms' | 's' | undefined;
+  timeZone?: string | undefined;
+  overlap?: 'earlier' | 'later' | undefined;
+  precision?: 'day' | 'minute' | 'second' | 'millisecond' | undefined;
+  precisionMode?: 'truncate' | 'round' | undefined;
+  minuteStep?: number | undefined;
+  min?: unknown;
+  max?: unknown;
+  outOfRange?: 'clamp' | 'reject' | undefined;
+  commitOn?: 'input' | 'explicit' | undefined;
+  normalizeOnReceive?: boolean;
+  adapter?: object | string | undefined;
+  parseValue?: ((raw: unknown) => unknown) | undefined;
+  valueFormat?: string | undefined;
+  openOnFocus?: boolean | undefined;
+  mask?: boolean | undefined;
+  lenient?: boolean | undefined;
+  partialDateCompletion?: boolean | undefined;
+  serializeValue?: ((value: unknown) => unknown) | undefined;
+  referenceDate?: Date | number | undefined;
+  defaultTime?: string | undefined;
+  preserveTimeOnDateChange?: boolean;
+  isEqual?: ((a: unknown, b: unknown) => boolean) | undefined;
+  equalityGranularity?: 'day' | 'minute' | 'second' | 'millisecond' | undefined;
+  externalUpdatePolicy?: 'overwrite' | 'defer' | 'ignore' | undefined;
+  emptyValue?: unknown;
+  submitFormat?: 'value' | 'iso' | 'date' | 'epoch';
+  emptySubmit?: 'omit' | 'empty';
+  name?: string;
+  disabled?: boolean;
+  readonly?: boolean;
+  required?: boolean;
+  clearable?: boolean;
+  label?: string;
+  description?: string;
+  invalid?: boolean;
+  placeholder?: string;
+  devWarnings?: boolean;
+  now?: (() => number) | undefined;
+  format?: string | undefined;
+  strictFormat?: boolean;
+  locale?: string | undefined;
+  hourCycle?: 'h12' | 'h23' | undefined;
+  showSeconds?: boolean;
+  periodValue?: 'start' | 'end' | 'range';
+  display?: 'popup' | 'inline';
+  open?: boolean;
+  placement?: 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
+  flip?: boolean | undefined;
+  fallbackPlacements?: WarDateTimePickerPlacement[] | undefined;
   parsedWith?: string | undefined;
   onValueInput?: (
     event: CustomEvent<{
@@ -2138,506 +2138,6 @@ export const WarDateTimePicker = forwardRef<
   WarDateTimePickerProps
 >(function WarDateTimePicker(
   {
-    value,
-    defaultValue,
-    valueType,
-    emitAs,
-    mode,
-    plainValues,
-    isoFormat,
-    isoPrecision,
-    epochUnit,
-    timeZone,
-    overlap,
-    precision,
-    precisionMode,
-    minuteStep,
-    min,
-    max,
-    outOfRange,
-    commitOn,
-    normalizeOnReceive,
-    adapter,
-    parseValue,
-    valueFormat,
-    openOnFocus,
-    mask,
-    lenient,
-    partialDateCompletion,
-    serializeValue,
-    referenceDate,
-    defaultTime,
-    preserveTimeOnDateChange,
-    isEqual,
-    equalityGranularity,
-    externalUpdatePolicy,
-    emptyValue,
-    submitFormat,
-    emptySubmit,
-    name,
-    disabled,
-    readonly,
-    required,
-    clearable,
-    label,
-    description,
-    invalid,
-    placeholder,
-    devWarnings,
-    now,
-    format,
-    strictFormat,
-    locale,
-    hourCycle,
-    showSeconds,
-    periodValue,
-    display,
-    open,
-    placement,
-    flip,
-    fallbackPlacements,
-    flipStrategy,
-    shift,
-    limitShift,
-    collisionBoundary,
-    collisionPadding,
-    closeOnSelect,
-    startView,
-    minView,
-    maxView,
-    variant,
-    mobileBreakpoint,
-    mobileQuery,
-    useNativeOnMobile,
-    datetimeLayout,
-    allowedModes,
-    commitMode,
-    weekNumbering,
-    showWeekNumbers,
-    viewDate,
-    monthFormat,
-    monthValueAnchor,
-    yearValueAnchor,
-    decadeValueAnchor,
-    prevLabel,
-    nextLabel,
-    today,
-    showTodayIndicator,
-    todayLabel,
-    showAdjacentDays,
-    selectAdjacentDays,
-    navigateOnAdjacentSelect,
-    firstDayOfWeek,
-    weekInfoProvider,
-    weekdayFormat,
-    weekdayFormatter,
-    showWeekdayHeader,
-    fixedWeeks,
-    weekNumberMode,
-    weekNumberHeaderLabel,
-    weekNumberFn,
-    selectWeekOnWeekNumberClick,
-    weekStartsOn,
-    minimalDaysInFirstWeek,
-    fiscalYearStartMonth,
-    yearsPerPage,
-    quarterLabelFormatter,
-    decadeLabelFormatter,
-    secondStep,
-    hourStep,
-    showMilliseconds,
-    millisecondStep,
-    stepRounding,
-    showNowButton,
-    nowLabel,
-    nowRounding,
-    timeView,
-    disabledHours,
-    disabledMinutes,
-    disabledSeconds,
-    constraintPreset,
-    presetOverrides,
-    allowOvernight,
-    overnightListOrder,
-    timeValidators,
-    stopOnFirstError,
-    asyncTimeValidator,
-    asyncDebounce,
-    asyncFailure,
-    submitWhilePending,
-    linkedTo,
-    minDuration,
-    maxDuration,
-    autoAdjustEnd,
-    relativeRefreshInterval,
-    disabledOptionMode,
-    emptyListMessage,
-    timeSelections,
-    timeMultiple,
-    slotRange,
-    formatter,
-    parser,
-    timeViews,
-    showViewToggle,
-    timeViewControlled,
-    renderSlot,
-    slotClassName,
-    getOptionLabel,
-    slotMeta,
-    typeaheadTimeout,
-    pageSize,
-    wrapNavigation,
-    clockAutoAdvance,
-    clockInnerRing,
-    clockDrag,
-    dragSnap,
-    stepperRepeatDelay,
-    stepperRepeatRate,
-    stepperWrap,
-    stepperCarry,
-    nowTimeZone,
-    separator,
-    parseSeparators,
-    meridiemLabels,
-    meridiemParseAliases,
-    meridiemPosition,
-    editFormat,
-    parseAnyDigits,
-    nowFallback,
-    listInterval,
-    listStart,
-    listEnd,
-    durationFrom,
-    timePanelPosition,
-    showChips,
-    chipLimit,
-    chipText,
-    autoAdvanceToTime,
-    showInput,
-    mobilePresentation,
-    showModeSwitcher,
-    coerceOnModeChange,
-    allowTyping,
-    inputMode,
-    formatHint,
-    showFormatHint,
-    hintPosition,
-    clearButtonVisibility,
-    clearButtonLabel,
-    autoAdvance,
-    tabNavigatesSegments,
-    separatorAdvances,
-    segmentWrap,
-    pageStep,
-    snapTypedToStep,
-    clearAllShortcut,
-    allowPartialOnBlur,
-    parseFormats,
-    parse,
-    twoDigitYear,
-    twoDigitYearPivot,
-    yearWindow,
-    pasteMode,
-    inputEditable,
-    openOnInputClick,
-    openOnKey,
-    commitTriggers,
-    invalidOnBlur,
-    errorMessage,
-    escapeReverts,
-    inputModeHint,
-    enterKeyHint,
-    autocomplete,
-    announce,
-    announcementMessages,
-    liveRegionPoliteness,
-    announceVerbosity,
-    fiscalYearLabel,
-    ariaLabels,
-    minTime,
-    maxTime,
-    minDateTime,
-    maxDateTime,
-    disabledTimes,
-    isTimeDisabled,
-    disablePast,
-    disableFuture,
-    enabledDates,
-    clampDisabled,
-    showDisabledReason,
-    shorthand,
-    shorthands,
-    formatStyle,
-    formatValue,
-    headerFormats,
-    zoneDisplay,
-    displayTimeZone,
-    valueTimeZone,
-    valueMode,
-    timeZoneFallback,
-    showOffsetLabel,
-    offsetLabelFormat,
-    showZoneSelector,
-    zoneChoices,
-    zoneSearch,
-    zoneGroupBy,
-    zoneLabelFormatter,
-    zoneChangePolicy,
-    gapPolicy,
-    overlapPolicy,
-    preserveInboundFormat,
-    allowZoneInInput,
-    abbreviationMap,
-    timeZoneProvider,
-    offsetLabelRounding,
-    announceAdjustments,
-    announcementVerbosity,
-    zoneMessages,
-    parsePreview,
-    popupOffset,
-    keepOnOutside,
-    keepOnEscape,
-    outsideIgnore,
-    closeOnTabOut,
-    noReturnFocus,
-    scrollPolicy,
-    popupAnimation,
-    modalPopup,
-    popupType,
-    dialogLabel,
-    clockStep,
-    clockView,
-    autoSwitchView,
-    clockAccessibleMode,
-    showInputModeToggle,
-    clockInputMode,
-    clockAriaLabel,
-    showSteppers,
-    pointerCommit,
-    pointerCancel,
-    dialHitRadius,
-    targetSize,
-    scrollPadding,
-    popupCollision,
-    forcedColorsAdjust,
-    highContrastTheme,
-    stateIndicators,
-    showCurrentTimeMarker,
-    popupLayout,
-    segmentDirection,
-    dayPeriodLabels,
-    segmentNavigation,
-    selectOnFocus,
-    columnOrder,
-    icons,
-    renderActionBar,
-    showColumnHeaders,
-    columnLabels,
-    showTriggerIcon,
-    triggerAriaLabel,
-    focusTrap,
-    whenAnchorHidden,
-    editorMode,
-    commitOnTab,
-    escapeAction,
-    openOnEditStart,
-    mapErrors,
-    textDir,
-    weekStrip,
-    focusRingWidth,
-    focusRingOffset,
-    highContrast,
-    directionSource,
-    observeDirection,
-    bidiIsolation,
-    inputDir,
-    comparison,
-    comparisonMode,
-    comparisonAlign,
-    comparisonValue,
-    comparisonLabel,
-    comparisonInputLayout,
-    comparisonSeparator,
-    backdrop,
-    closeOnBackdropClick,
-    zIndex,
-    showArrow,
-    arrowSize,
-    maxPopupHeight,
-    positionTarget,
-    resizeBehavior,
-    reversePolicy,
-    valueShape,
-    endBoundary,
-    rangeAdapter,
-    formatRangeValue,
-    parseRangeValue,
-    touchDragDelay,
-    autoNavigateDelay,
-    navigationAnimation,
-    rangeGranularity,
-    customPeriods,
-    retailCalendar,
-    singlePeriod,
-    minPeriods,
-    maxPeriods,
-    showRangeTime,
-    startTimeEnabled,
-    endTimeEnabled,
-    timeRequired,
-    rangeTimePrecision,
-    rangeTimeLayout,
-    allDay,
-    showAllDayToggle,
-    rangeMinTime,
-    rangeMaxTime,
-    showDuration,
-    rangeTimeOnly,
-    showTimeZoneLabel,
-    dstGapPolicy,
-    disabledRangeTime,
-    timePresets,
-    nowTime,
-    minRelative,
-    maxRelative,
-    spanExcludesDisabled,
-    minSpanFor,
-    maxSpanFor,
-    validateOn,
-    errorDisplay,
-    messageResolver,
-    skipDisabledOnArrow,
-    presetInvalidBehavior,
-    presetPlacement,
-    presetBreakpoint,
-    presetDropdownLabel,
-    presetPreview,
-    presetTemplate,
-    recentPresets,
-    recentLimit,
-    pinnablePresets,
-    presetStorage,
-    compareEnabled,
-    compareMode,
-    compareValue,
-    compareLockLength,
-    compareResolver,
-    showCompareToggle,
-    multipleRanges,
-    maxRanges,
-    rangeOverlapPolicy,
-    ranges,
-    rangePatterns,
-    combinedApply,
-    sharedKey,
-    dayMeta,
-    dayMetaResolver,
-    holidays,
-    holidayProvider,
-    holidayDisplay,
-    disableHolidays,
-    dayCategories,
-    showLegend,
-    legendPosition,
-    dayTooltip,
-    tooltipDelay,
-    tooltipTemplate,
-    tooltipLoader,
-    annotationAnnouncement,
-    monthCaptionTemplate,
-    monthFooterTemplate,
-    weekdayHeaderTemplate,
-    footerTemplate,
-    heatmap,
-    annotationPlacement,
-    dayMetaLoader,
-    metaLoadingDisplay,
-    initialFocus,
-    focusOnOpen,
-    showKeyboardPreview,
-    escapeBehavior,
-    crossOffset,
-    disablePortal,
-    positionStrategy,
-    repositionOnResize,
-    layerZIndex,
-    confirmDiscard,
-    mountStrategy,
-    dayRenderKey,
-    startName,
-    endName,
-    keywordTokens,
-    historyLimit,
-    shiftExtend,
-    sanitizeInput,
-    ambiguityMode,
-    iconMirror,
-    todayTimeZone,
-    haptics,
-    restoreFocus,
-    dayDescriptionFormatter,
-    inRangeLabel,
-    contrast,
-    touchTargetMode,
-    previewDescriptionTemplate,
-    adjustMode,
-    shiftExtendMode,
-    edgeDrag,
-    rangeAnnouncements,
-    formatAnnouncement,
-    reselectMode,
-    activeEdgeAdvance,
-    closeOnComplete,
-    allowOpenStart,
-    incompleteOnClose,
-    stampEvents,
-    exclusiveEnd,
-    showRangeEnds,
-    noSameDay,
-    shiftOnSelect,
-    scrollMode,
-    scrollMonths,
-    virtualize,
-    overscanMonths,
-    infiniteScroll,
-    stickyMonthHeaders,
-    scrollBehavior,
-    rangeMonths,
-    numberOfMonths,
-    panelOrientation,
-    responsiveBreakpoint,
-    panelGap,
-    navigationStep,
-    pagedNavigation,
-    showFastJump,
-    fastJumpStep,
-    monthDropdown,
-    yearDropdown,
-    yearRange,
-    yearOrder,
-    rangeSummary,
-    rangeValidator,
-    rangeTimes,
-    defaultStartTime,
-    defaultEndTime,
-    rangeInputs,
-    disabledDates,
-    disabledWeekdays,
-    disabledRanges,
-    isDateDisabled,
-    loadUnavailable,
-    validators,
-    asyncValidator,
-    errorMessages,
-    showValidationOn,
-    serializeForm,
-    keyBindings,
-    typeToJump,
-    shortcutHelp,
-    showTodayButton,
-    showClearButton,
-    selection,
-    selectedDates,
     defaultSelectedDates,
     selectionOrder,
     maxSelections,
@@ -2708,6 +2208,506 @@ export const WarDateTimePicker = forwardRef<
     nativeFallback,
     backButtonCloses,
     mobileOverrides,
+    shiftExtendMode,
+    edgeDrag,
+    rangeAnnouncements,
+    formatAnnouncement,
+    reselectMode,
+    activeEdgeAdvance,
+    closeOnComplete,
+    allowOpenStart,
+    incompleteOnClose,
+    stampEvents,
+    exclusiveEnd,
+    showRangeEnds,
+    noSameDay,
+    shiftOnSelect,
+    scrollMode,
+    scrollMonths,
+    virtualize,
+    overscanMonths,
+    infiniteScroll,
+    stickyMonthHeaders,
+    scrollBehavior,
+    rangeMonths,
+    numberOfMonths,
+    panelOrientation,
+    responsiveBreakpoint,
+    panelGap,
+    navigationStep,
+    pagedNavigation,
+    showFastJump,
+    fastJumpStep,
+    monthDropdown,
+    yearDropdown,
+    yearRange,
+    yearOrder,
+    rangeSummary,
+    rangeValidator,
+    rangeTimes,
+    defaultStartTime,
+    defaultEndTime,
+    rangeInputs,
+    disabledDates,
+    disabledWeekdays,
+    disabledRanges,
+    isDateDisabled,
+    loadUnavailable,
+    validators,
+    asyncValidator,
+    errorMessages,
+    showValidationOn,
+    serializeForm,
+    keyBindings,
+    typeToJump,
+    shortcutHelp,
+    showTodayButton,
+    showClearButton,
+    selection,
+    selectedDates,
+    showCompareToggle,
+    multipleRanges,
+    maxRanges,
+    rangeOverlapPolicy,
+    ranges,
+    rangePatterns,
+    combinedApply,
+    sharedKey,
+    dayMeta,
+    dayMetaResolver,
+    holidays,
+    holidayProvider,
+    holidayDisplay,
+    disableHolidays,
+    dayCategories,
+    showLegend,
+    legendPosition,
+    dayTooltip,
+    tooltipDelay,
+    tooltipTemplate,
+    tooltipLoader,
+    annotationAnnouncement,
+    monthCaptionTemplate,
+    monthFooterTemplate,
+    weekdayHeaderTemplate,
+    footerTemplate,
+    heatmap,
+    annotationPlacement,
+    dayMetaLoader,
+    metaLoadingDisplay,
+    initialFocus,
+    focusOnOpen,
+    showKeyboardPreview,
+    escapeBehavior,
+    crossOffset,
+    disablePortal,
+    positionStrategy,
+    repositionOnResize,
+    layerZIndex,
+    confirmDiscard,
+    mountStrategy,
+    dayRenderKey,
+    startName,
+    endName,
+    keywordTokens,
+    historyLimit,
+    shiftExtend,
+    sanitizeInput,
+    ambiguityMode,
+    iconMirror,
+    todayTimeZone,
+    haptics,
+    restoreFocus,
+    dayDescriptionFormatter,
+    inRangeLabel,
+    contrast,
+    touchTargetMode,
+    previewDescriptionTemplate,
+    adjustMode,
+    positionTarget,
+    resizeBehavior,
+    reversePolicy,
+    valueShape,
+    endBoundary,
+    rangeAdapter,
+    formatRangeValue,
+    parseRangeValue,
+    touchDragDelay,
+    autoNavigateDelay,
+    navigationAnimation,
+    rangeGranularity,
+    customPeriods,
+    retailCalendar,
+    singlePeriod,
+    minPeriods,
+    maxPeriods,
+    showRangeTime,
+    startTimeEnabled,
+    endTimeEnabled,
+    timeRequired,
+    rangeTimePrecision,
+    rangeTimeLayout,
+    allDay,
+    showAllDayToggle,
+    rangeMinTime,
+    rangeMaxTime,
+    showDuration,
+    rangeTimeOnly,
+    showTimeZoneLabel,
+    dstGapPolicy,
+    disabledRangeTime,
+    timePresets,
+    nowTime,
+    minRelative,
+    maxRelative,
+    spanExcludesDisabled,
+    minSpanFor,
+    maxSpanFor,
+    validateOn,
+    errorDisplay,
+    messageResolver,
+    skipDisabledOnArrow,
+    presetInvalidBehavior,
+    presetPlacement,
+    presetBreakpoint,
+    presetDropdownLabel,
+    presetPreview,
+    presetTemplate,
+    recentPresets,
+    recentLimit,
+    pinnablePresets,
+    presetStorage,
+    compareEnabled,
+    compareMode,
+    compareValue,
+    compareLockLength,
+    compareResolver,
+    clockInputMode,
+    clockAriaLabel,
+    showSteppers,
+    pointerCommit,
+    pointerCancel,
+    dialHitRadius,
+    targetSize,
+    scrollPadding,
+    popupCollision,
+    forcedColorsAdjust,
+    highContrastTheme,
+    stateIndicators,
+    showCurrentTimeMarker,
+    popupLayout,
+    segmentDirection,
+    dayPeriodLabels,
+    segmentNavigation,
+    selectOnFocus,
+    columnOrder,
+    icons,
+    renderActionBar,
+    showColumnHeaders,
+    columnLabels,
+    showTriggerIcon,
+    triggerAriaLabel,
+    focusTrap,
+    whenAnchorHidden,
+    editorMode,
+    commitOnTab,
+    escapeAction,
+    openOnEditStart,
+    mapErrors,
+    textDir,
+    weekStrip,
+    focusRingWidth,
+    focusRingOffset,
+    highContrast,
+    directionSource,
+    observeDirection,
+    bidiIsolation,
+    inputDir,
+    comparison,
+    comparisonMode,
+    comparisonAlign,
+    comparisonValue,
+    comparisonLabel,
+    comparisonInputLayout,
+    comparisonSeparator,
+    backdrop,
+    closeOnBackdropClick,
+    zIndex,
+    showArrow,
+    arrowSize,
+    maxPopupHeight,
+    announce,
+    announcementMessages,
+    liveRegionPoliteness,
+    announceVerbosity,
+    fiscalYearLabel,
+    ariaLabels,
+    minTime,
+    maxTime,
+    minDateTime,
+    maxDateTime,
+    disabledTimes,
+    isTimeDisabled,
+    disablePast,
+    disableFuture,
+    enabledDates,
+    clampDisabled,
+    showDisabledReason,
+    shorthand,
+    shorthands,
+    formatStyle,
+    formatValue,
+    headerFormats,
+    zoneDisplay,
+    displayTimeZone,
+    valueTimeZone,
+    valueMode,
+    timeZoneFallback,
+    showOffsetLabel,
+    offsetLabelFormat,
+    showZoneSelector,
+    zoneChoices,
+    zoneSearch,
+    zoneGroupBy,
+    zoneLabelFormatter,
+    zoneChangePolicy,
+    gapPolicy,
+    overlapPolicy,
+    preserveInboundFormat,
+    allowZoneInInput,
+    abbreviationMap,
+    timeZoneProvider,
+    offsetLabelRounding,
+    announceAdjustments,
+    announcementVerbosity,
+    zoneMessages,
+    parsePreview,
+    popupOffset,
+    keepOnOutside,
+    keepOnEscape,
+    outsideIgnore,
+    closeOnTabOut,
+    noReturnFocus,
+    scrollPolicy,
+    popupAnimation,
+    modalPopup,
+    popupType,
+    dialogLabel,
+    clockStep,
+    clockView,
+    autoSwitchView,
+    clockAccessibleMode,
+    showInputModeToggle,
+    meridiemLabels,
+    meridiemParseAliases,
+    meridiemPosition,
+    editFormat,
+    parseAnyDigits,
+    nowFallback,
+    listInterval,
+    listStart,
+    listEnd,
+    durationFrom,
+    timePanelPosition,
+    showChips,
+    chipLimit,
+    chipText,
+    autoAdvanceToTime,
+    showInput,
+    mobilePresentation,
+    showModeSwitcher,
+    coerceOnModeChange,
+    allowTyping,
+    inputMode,
+    formatHint,
+    showFormatHint,
+    hintPosition,
+    clearButtonVisibility,
+    clearButtonLabel,
+    autoAdvance,
+    tabNavigatesSegments,
+    separatorAdvances,
+    segmentWrap,
+    pageStep,
+    snapTypedToStep,
+    clearAllShortcut,
+    allowPartialOnBlur,
+    parseFormats,
+    parse,
+    twoDigitYear,
+    twoDigitYearPivot,
+    yearWindow,
+    pasteMode,
+    inputEditable,
+    openOnInputClick,
+    openOnKey,
+    commitTriggers,
+    invalidOnBlur,
+    errorMessage,
+    escapeReverts,
+    inputModeHint,
+    enterKeyHint,
+    autocomplete,
+    nowLabel,
+    nowRounding,
+    timeView,
+    disabledHours,
+    disabledMinutes,
+    disabledSeconds,
+    constraintPreset,
+    presetOverrides,
+    allowOvernight,
+    overnightListOrder,
+    timeValidators,
+    stopOnFirstError,
+    asyncTimeValidator,
+    asyncDebounce,
+    asyncFailure,
+    submitWhilePending,
+    linkedTo,
+    minDuration,
+    maxDuration,
+    autoAdjustEnd,
+    relativeRefreshInterval,
+    disabledOptionMode,
+    emptyListMessage,
+    timeSelections,
+    timeMultiple,
+    slotRange,
+    formatter,
+    parser,
+    timeViews,
+    showViewToggle,
+    timeViewControlled,
+    renderSlot,
+    slotClassName,
+    getOptionLabel,
+    slotMeta,
+    typeaheadTimeout,
+    pageSize,
+    wrapNavigation,
+    clockAutoAdvance,
+    clockInnerRing,
+    clockDrag,
+    dragSnap,
+    stepperRepeatDelay,
+    stepperRepeatRate,
+    stepperWrap,
+    stepperCarry,
+    nowTimeZone,
+    separator,
+    parseSeparators,
+    flipStrategy,
+    shift,
+    limitShift,
+    collisionBoundary,
+    collisionPadding,
+    closeOnSelect,
+    startView,
+    minView,
+    maxView,
+    variant,
+    mobileBreakpoint,
+    mobileQuery,
+    useNativeOnMobile,
+    datetimeLayout,
+    allowedModes,
+    commitMode,
+    weekNumbering,
+    showWeekNumbers,
+    viewDate,
+    monthFormat,
+    monthValueAnchor,
+    yearValueAnchor,
+    decadeValueAnchor,
+    prevLabel,
+    nextLabel,
+    today,
+    showTodayIndicator,
+    todayLabel,
+    showAdjacentDays,
+    selectAdjacentDays,
+    navigateOnAdjacentSelect,
+    firstDayOfWeek,
+    weekInfoProvider,
+    weekdayFormat,
+    weekdayFormatter,
+    showWeekdayHeader,
+    fixedWeeks,
+    weekNumberMode,
+    weekNumberHeaderLabel,
+    weekNumberFn,
+    selectWeekOnWeekNumberClick,
+    weekStartsOn,
+    minimalDaysInFirstWeek,
+    fiscalYearStartMonth,
+    yearsPerPage,
+    quarterLabelFormatter,
+    decadeLabelFormatter,
+    secondStep,
+    hourStep,
+    showMilliseconds,
+    millisecondStep,
+    stepRounding,
+    showNowButton,
+    value,
+    defaultValue,
+    valueType,
+    emitAs,
+    mode,
+    plainValues,
+    isoFormat,
+    isoPrecision,
+    epochUnit,
+    timeZone,
+    overlap,
+    precision,
+    precisionMode,
+    minuteStep,
+    min,
+    max,
+    outOfRange,
+    commitOn,
+    normalizeOnReceive,
+    adapter,
+    parseValue,
+    valueFormat,
+    openOnFocus,
+    mask,
+    lenient,
+    partialDateCompletion,
+    serializeValue,
+    referenceDate,
+    defaultTime,
+    preserveTimeOnDateChange,
+    isEqual,
+    equalityGranularity,
+    externalUpdatePolicy,
+    emptyValue,
+    submitFormat,
+    emptySubmit,
+    name,
+    disabled,
+    readonly,
+    required,
+    clearable,
+    label,
+    description,
+    invalid,
+    placeholder,
+    devWarnings,
+    now,
+    format,
+    strictFormat,
+    locale,
+    hourCycle,
+    showSeconds,
+    periodValue,
+    display,
+    open,
+    placement,
+    flip,
+    fallbackPlacements,
     parsedWith,
     onValueInput,
     onValueChange,
@@ -2738,627 +2738,6 @@ export const WarDateTimePicker = forwardRef<
   useLayoutEffect(() => {
     const node = element.current;
     if (!node) return;
-    if (value !== undefined) node.value = value;
-    if (defaultValue !== undefined) node.defaultValue = defaultValue;
-    if (valueType !== undefined) node.valueType = valueType;
-    if (emitAs !== undefined) node.emitAs = emitAs;
-    if (mode !== undefined) node.mode = mode;
-    if (plainValues !== undefined) node.plainValues = plainValues;
-    if (isoFormat !== undefined) node.isoFormat = isoFormat;
-    if (isoPrecision !== undefined) node.isoPrecision = isoPrecision;
-    if (epochUnit !== undefined) node.epochUnit = epochUnit;
-    if (timeZone !== undefined) node.timeZone = timeZone;
-    if (overlap !== undefined) node.overlap = overlap;
-    if (precision !== undefined) node.precision = precision;
-    if (precisionMode !== undefined) node.precisionMode = precisionMode;
-    if (minuteStep !== undefined) node.minuteStep = minuteStep;
-    if (min !== undefined) node.min = min;
-    if (max !== undefined) node.max = max;
-    if (outOfRange !== undefined) node.outOfRange = outOfRange;
-    if (commitOn !== undefined) node.commitOn = commitOn;
-    if (normalizeOnReceive !== undefined)
-      node.normalizeOnReceive = normalizeOnReceive;
-    if (adapter !== undefined) node.adapter = adapter;
-    if (parseValue !== undefined) node.parseValue = parseValue;
-    if (valueFormat !== undefined) node.valueFormat = valueFormat;
-    if (openOnFocus !== undefined) node.openOnFocus = openOnFocus;
-    if (mask !== undefined) node.mask = mask;
-    if (lenient !== undefined) node.lenient = lenient;
-    if (partialDateCompletion !== undefined)
-      node.partialDateCompletion = partialDateCompletion;
-    if (serializeValue !== undefined) node.serializeValue = serializeValue;
-    if (referenceDate !== undefined) node.referenceDate = referenceDate;
-    if (defaultTime !== undefined) node.defaultTime = defaultTime;
-    if (preserveTimeOnDateChange !== undefined)
-      node.preserveTimeOnDateChange = preserveTimeOnDateChange;
-    if (isEqual !== undefined) node.isEqual = isEqual;
-    if (equalityGranularity !== undefined)
-      node.equalityGranularity = equalityGranularity;
-    if (externalUpdatePolicy !== undefined)
-      node.externalUpdatePolicy = externalUpdatePolicy;
-    if (emptyValue !== undefined) node.emptyValue = emptyValue;
-    if (submitFormat !== undefined) node.submitFormat = submitFormat;
-    if (emptySubmit !== undefined) node.emptySubmit = emptySubmit;
-    if (name !== undefined) node.name = name;
-    if (disabled !== undefined) node.disabled = disabled;
-    if (readonly !== undefined) node.readonly = readonly;
-    if (required !== undefined) node.required = required;
-    if (clearable !== undefined) node.clearable = clearable;
-    if (label !== undefined) node.label = label;
-    if (description !== undefined) node.description = description;
-    if (invalid !== undefined) node.invalid = invalid;
-    if (placeholder !== undefined) node.placeholder = placeholder;
-    if (devWarnings !== undefined) node.devWarnings = devWarnings;
-    if (now !== undefined) node.now = now;
-    if (format !== undefined) node.format = format;
-    if (strictFormat !== undefined) node.strictFormat = strictFormat;
-    if (locale !== undefined) node.locale = locale;
-    if (hourCycle !== undefined) node.hourCycle = hourCycle;
-    if (showSeconds !== undefined) node.showSeconds = showSeconds;
-    if (periodValue !== undefined) node.periodValue = periodValue;
-    if (display !== undefined) node.display = display;
-    if (open !== undefined) node.open = open;
-    if (placement !== undefined) node.placement = placement;
-    if (flip !== undefined) node.flip = flip;
-    if (fallbackPlacements !== undefined)
-      node.fallbackPlacements = fallbackPlacements;
-    if (flipStrategy !== undefined) node.flipStrategy = flipStrategy;
-    if (shift !== undefined) node.shift = shift;
-    if (limitShift !== undefined) node.limitShift = limitShift;
-    if (collisionBoundary !== undefined)
-      node.collisionBoundary = collisionBoundary;
-    if (collisionPadding !== undefined)
-      node.collisionPadding = collisionPadding;
-    if (closeOnSelect !== undefined) node.closeOnSelect = closeOnSelect;
-    if (startView !== undefined) node.startView = startView;
-    if (minView !== undefined) node.minView = minView;
-    if (maxView !== undefined) node.maxView = maxView;
-    if (variant !== undefined) node.variant = variant;
-    if (mobileBreakpoint !== undefined)
-      node.mobileBreakpoint = mobileBreakpoint;
-    if (mobileQuery !== undefined) node.mobileQuery = mobileQuery;
-    if (useNativeOnMobile !== undefined)
-      node.useNativeOnMobile = useNativeOnMobile;
-    if (datetimeLayout !== undefined) node.datetimeLayout = datetimeLayout;
-    if (allowedModes !== undefined) node.allowedModes = allowedModes;
-    if (commitMode !== undefined) node.commitMode = commitMode;
-    if (weekNumbering !== undefined) node.weekNumbering = weekNumbering;
-    if (showWeekNumbers !== undefined) node.showWeekNumbers = showWeekNumbers;
-    if (viewDate !== undefined) node.viewDate = viewDate;
-    if (monthFormat !== undefined) node.monthFormat = monthFormat;
-    if (monthValueAnchor !== undefined)
-      node.monthValueAnchor = monthValueAnchor;
-    if (yearValueAnchor !== undefined) node.yearValueAnchor = yearValueAnchor;
-    if (decadeValueAnchor !== undefined)
-      node.decadeValueAnchor = decadeValueAnchor;
-    if (prevLabel !== undefined) node.prevLabel = prevLabel;
-    if (nextLabel !== undefined) node.nextLabel = nextLabel;
-    if (today !== undefined) node.today = today;
-    if (showTodayIndicator !== undefined)
-      node.showTodayIndicator = showTodayIndicator;
-    if (todayLabel !== undefined) node.todayLabel = todayLabel;
-    if (showAdjacentDays !== undefined)
-      node.showAdjacentDays = showAdjacentDays;
-    if (selectAdjacentDays !== undefined)
-      node.selectAdjacentDays = selectAdjacentDays;
-    if (navigateOnAdjacentSelect !== undefined)
-      node.navigateOnAdjacentSelect = navigateOnAdjacentSelect;
-    if (firstDayOfWeek !== undefined) node.firstDayOfWeek = firstDayOfWeek;
-    if (weekInfoProvider !== undefined)
-      node.weekInfoProvider = weekInfoProvider;
-    if (weekdayFormat !== undefined) node.weekdayFormat = weekdayFormat;
-    if (weekdayFormatter !== undefined)
-      node.weekdayFormatter = weekdayFormatter;
-    if (showWeekdayHeader !== undefined)
-      node.showWeekdayHeader = showWeekdayHeader;
-    if (fixedWeeks !== undefined) node.fixedWeeks = fixedWeeks;
-    if (weekNumberMode !== undefined) node.weekNumberMode = weekNumberMode;
-    if (weekNumberHeaderLabel !== undefined)
-      node.weekNumberHeaderLabel = weekNumberHeaderLabel;
-    if (weekNumberFn !== undefined) node.weekNumberFn = weekNumberFn;
-    if (selectWeekOnWeekNumberClick !== undefined)
-      node.selectWeekOnWeekNumberClick = selectWeekOnWeekNumberClick;
-    if (weekStartsOn !== undefined) node.weekStartsOn = weekStartsOn;
-    if (minimalDaysInFirstWeek !== undefined)
-      node.minimalDaysInFirstWeek = minimalDaysInFirstWeek;
-    if (fiscalYearStartMonth !== undefined)
-      node.fiscalYearStartMonth = fiscalYearStartMonth;
-    if (yearsPerPage !== undefined) node.yearsPerPage = yearsPerPage;
-    if (quarterLabelFormatter !== undefined)
-      node.quarterLabelFormatter = quarterLabelFormatter;
-    if (decadeLabelFormatter !== undefined)
-      node.decadeLabelFormatter = decadeLabelFormatter;
-    if (secondStep !== undefined) node.secondStep = secondStep;
-    if (hourStep !== undefined) node.hourStep = hourStep;
-    if (showMilliseconds !== undefined)
-      node.showMilliseconds = showMilliseconds;
-    if (millisecondStep !== undefined) node.millisecondStep = millisecondStep;
-    if (stepRounding !== undefined) node.stepRounding = stepRounding;
-    if (showNowButton !== undefined) node.showNowButton = showNowButton;
-    if (nowLabel !== undefined) node.nowLabel = nowLabel;
-    if (nowRounding !== undefined) node.nowRounding = nowRounding;
-    if (timeView !== undefined) node.timeView = timeView;
-    if (disabledHours !== undefined) node.disabledHours = disabledHours;
-    if (disabledMinutes !== undefined) node.disabledMinutes = disabledMinutes;
-    if (disabledSeconds !== undefined) node.disabledSeconds = disabledSeconds;
-    if (constraintPreset !== undefined)
-      node.constraintPreset = constraintPreset;
-    if (presetOverrides !== undefined) node.presetOverrides = presetOverrides;
-    if (allowOvernight !== undefined) node.allowOvernight = allowOvernight;
-    if (overnightListOrder !== undefined)
-      node.overnightListOrder = overnightListOrder;
-    if (timeValidators !== undefined) node.timeValidators = timeValidators;
-    if (stopOnFirstError !== undefined)
-      node.stopOnFirstError = stopOnFirstError;
-    if (asyncTimeValidator !== undefined)
-      node.asyncTimeValidator = asyncTimeValidator;
-    if (asyncDebounce !== undefined) node.asyncDebounce = asyncDebounce;
-    if (asyncFailure !== undefined) node.asyncFailure = asyncFailure;
-    if (submitWhilePending !== undefined)
-      node.submitWhilePending = submitWhilePending;
-    if (linkedTo !== undefined) node.linkedTo = linkedTo;
-    if (minDuration !== undefined) node.minDuration = minDuration;
-    if (maxDuration !== undefined) node.maxDuration = maxDuration;
-    if (autoAdjustEnd !== undefined) node.autoAdjustEnd = autoAdjustEnd;
-    if (relativeRefreshInterval !== undefined)
-      node.relativeRefreshInterval = relativeRefreshInterval;
-    if (disabledOptionMode !== undefined)
-      node.disabledOptionMode = disabledOptionMode;
-    if (emptyListMessage !== undefined)
-      node.emptyListMessage = emptyListMessage;
-    if (timeSelections !== undefined) node.timeSelections = timeSelections;
-    if (timeMultiple !== undefined) node.timeMultiple = timeMultiple;
-    if (slotRange !== undefined) node.slotRange = slotRange;
-    if (formatter !== undefined) node.formatter = formatter;
-    if (parser !== undefined) node.parser = parser;
-    if (timeViews !== undefined) node.timeViews = timeViews;
-    if (showViewToggle !== undefined) node.showViewToggle = showViewToggle;
-    if (timeViewControlled !== undefined)
-      node.timeViewControlled = timeViewControlled;
-    if (renderSlot !== undefined) node.renderSlot = renderSlot;
-    if (slotClassName !== undefined) node.slotClassName = slotClassName;
-    if (getOptionLabel !== undefined) node.getOptionLabel = getOptionLabel;
-    if (slotMeta !== undefined) node.slotMeta = slotMeta;
-    if (typeaheadTimeout !== undefined)
-      node.typeaheadTimeout = typeaheadTimeout;
-    if (pageSize !== undefined) node.pageSize = pageSize;
-    if (wrapNavigation !== undefined) node.wrapNavigation = wrapNavigation;
-    if (clockAutoAdvance !== undefined)
-      node.clockAutoAdvance = clockAutoAdvance;
-    if (clockInnerRing !== undefined) node.clockInnerRing = clockInnerRing;
-    if (clockDrag !== undefined) node.clockDrag = clockDrag;
-    if (dragSnap !== undefined) node.dragSnap = dragSnap;
-    if (stepperRepeatDelay !== undefined)
-      node.stepperRepeatDelay = stepperRepeatDelay;
-    if (stepperRepeatRate !== undefined)
-      node.stepperRepeatRate = stepperRepeatRate;
-    if (stepperWrap !== undefined) node.stepperWrap = stepperWrap;
-    if (stepperCarry !== undefined) node.stepperCarry = stepperCarry;
-    if (nowTimeZone !== undefined) node.nowTimeZone = nowTimeZone;
-    if (separator !== undefined) node.separator = separator;
-    if (parseSeparators !== undefined) node.parseSeparators = parseSeparators;
-    if (meridiemLabels !== undefined) node.meridiemLabels = meridiemLabels;
-    if (meridiemParseAliases !== undefined)
-      node.meridiemParseAliases = meridiemParseAliases;
-    if (meridiemPosition !== undefined)
-      node.meridiemPosition = meridiemPosition;
-    if (editFormat !== undefined) node.editFormat = editFormat;
-    if (parseAnyDigits !== undefined) node.parseAnyDigits = parseAnyDigits;
-    if (nowFallback !== undefined) node.nowFallback = nowFallback;
-    if (listInterval !== undefined) node.listInterval = listInterval;
-    if (listStart !== undefined) node.listStart = listStart;
-    if (listEnd !== undefined) node.listEnd = listEnd;
-    if (durationFrom !== undefined) node.durationFrom = durationFrom;
-    if (timePanelPosition !== undefined)
-      node.timePanelPosition = timePanelPosition;
-    if (showChips !== undefined) node.showChips = showChips;
-    if (chipLimit !== undefined) node.chipLimit = chipLimit;
-    if (chipText !== undefined) node.chipText = chipText;
-    if (autoAdvanceToTime !== undefined)
-      node.autoAdvanceToTime = autoAdvanceToTime;
-    if (showInput !== undefined) node.showInput = showInput;
-    if (mobilePresentation !== undefined)
-      node.mobilePresentation = mobilePresentation;
-    if (showModeSwitcher !== undefined)
-      node.showModeSwitcher = showModeSwitcher;
-    if (coerceOnModeChange !== undefined)
-      node.coerceOnModeChange = coerceOnModeChange;
-    if (allowTyping !== undefined) node.allowTyping = allowTyping;
-    if (inputMode !== undefined) node.inputMode = inputMode;
-    if (formatHint !== undefined) node.formatHint = formatHint;
-    if (showFormatHint !== undefined) node.showFormatHint = showFormatHint;
-    if (hintPosition !== undefined) node.hintPosition = hintPosition;
-    if (clearButtonVisibility !== undefined)
-      node.clearButtonVisibility = clearButtonVisibility;
-    if (clearButtonLabel !== undefined)
-      node.clearButtonLabel = clearButtonLabel;
-    if (autoAdvance !== undefined) node.autoAdvance = autoAdvance;
-    if (tabNavigatesSegments !== undefined)
-      node.tabNavigatesSegments = tabNavigatesSegments;
-    if (separatorAdvances !== undefined)
-      node.separatorAdvances = separatorAdvances;
-    if (segmentWrap !== undefined) node.segmentWrap = segmentWrap;
-    if (pageStep !== undefined) node.pageStep = pageStep;
-    if (snapTypedToStep !== undefined) node.snapTypedToStep = snapTypedToStep;
-    if (clearAllShortcut !== undefined)
-      node.clearAllShortcut = clearAllShortcut;
-    if (allowPartialOnBlur !== undefined)
-      node.allowPartialOnBlur = allowPartialOnBlur;
-    if (parseFormats !== undefined) node.parseFormats = parseFormats;
-    if (parse !== undefined) node.parse = parse;
-    if (twoDigitYear !== undefined) node.twoDigitYear = twoDigitYear;
-    if (twoDigitYearPivot !== undefined)
-      node.twoDigitYearPivot = twoDigitYearPivot;
-    if (yearWindow !== undefined) node.yearWindow = yearWindow;
-    if (pasteMode !== undefined) node.pasteMode = pasteMode;
-    if (inputEditable !== undefined) node.inputEditable = inputEditable;
-    if (openOnInputClick !== undefined)
-      node.openOnInputClick = openOnInputClick;
-    if (openOnKey !== undefined) node.openOnKey = openOnKey;
-    if (commitTriggers !== undefined) node.commitTriggers = commitTriggers;
-    if (invalidOnBlur !== undefined) node.invalidOnBlur = invalidOnBlur;
-    if (errorMessage !== undefined) node.errorMessage = errorMessage;
-    if (escapeReverts !== undefined) node.escapeReverts = escapeReverts;
-    if (inputModeHint !== undefined) node.inputModeHint = inputModeHint;
-    if (enterKeyHint !== undefined) node.enterKeyHint = enterKeyHint;
-    if (autocomplete !== undefined) node.autocomplete = autocomplete;
-    if (announce !== undefined) node.announce = announce;
-    if (announcementMessages !== undefined)
-      node.announcementMessages = announcementMessages;
-    if (liveRegionPoliteness !== undefined)
-      node.liveRegionPoliteness = liveRegionPoliteness;
-    if (announceVerbosity !== undefined)
-      node.announceVerbosity = announceVerbosity;
-    if (fiscalYearLabel !== undefined) node.fiscalYearLabel = fiscalYearLabel;
-    if (ariaLabels !== undefined) node.ariaLabels = ariaLabels;
-    if (minTime !== undefined) node.minTime = minTime;
-    if (maxTime !== undefined) node.maxTime = maxTime;
-    if (minDateTime !== undefined) node.minDateTime = minDateTime;
-    if (maxDateTime !== undefined) node.maxDateTime = maxDateTime;
-    if (disabledTimes !== undefined) node.disabledTimes = disabledTimes;
-    if (isTimeDisabled !== undefined) node.isTimeDisabled = isTimeDisabled;
-    if (disablePast !== undefined) node.disablePast = disablePast;
-    if (disableFuture !== undefined) node.disableFuture = disableFuture;
-    if (enabledDates !== undefined) node.enabledDates = enabledDates;
-    if (clampDisabled !== undefined) node.clampDisabled = clampDisabled;
-    if (showDisabledReason !== undefined)
-      node.showDisabledReason = showDisabledReason;
-    if (shorthand !== undefined) node.shorthand = shorthand;
-    if (shorthands !== undefined) node.shorthands = shorthands;
-    if (formatStyle !== undefined) node.formatStyle = formatStyle;
-    if (formatValue !== undefined) node.formatValue = formatValue;
-    if (headerFormats !== undefined) node.headerFormats = headerFormats;
-    if (zoneDisplay !== undefined) node.zoneDisplay = zoneDisplay;
-    if (displayTimeZone !== undefined) node.displayTimeZone = displayTimeZone;
-    if (valueTimeZone !== undefined) node.valueTimeZone = valueTimeZone;
-    if (valueMode !== undefined) node.valueMode = valueMode;
-    if (timeZoneFallback !== undefined)
-      node.timeZoneFallback = timeZoneFallback;
-    if (showOffsetLabel !== undefined) node.showOffsetLabel = showOffsetLabel;
-    if (offsetLabelFormat !== undefined)
-      node.offsetLabelFormat = offsetLabelFormat;
-    if (showZoneSelector !== undefined)
-      node.showZoneSelector = showZoneSelector;
-    if (zoneChoices !== undefined) node.zoneChoices = zoneChoices;
-    if (zoneSearch !== undefined) node.zoneSearch = zoneSearch;
-    if (zoneGroupBy !== undefined) node.zoneGroupBy = zoneGroupBy;
-    if (zoneLabelFormatter !== undefined)
-      node.zoneLabelFormatter = zoneLabelFormatter;
-    if (zoneChangePolicy !== undefined)
-      node.zoneChangePolicy = zoneChangePolicy;
-    if (gapPolicy !== undefined) node.gapPolicy = gapPolicy;
-    if (overlapPolicy !== undefined) node.overlapPolicy = overlapPolicy;
-    if (preserveInboundFormat !== undefined)
-      node.preserveInboundFormat = preserveInboundFormat;
-    if (allowZoneInInput !== undefined)
-      node.allowZoneInInput = allowZoneInInput;
-    if (abbreviationMap !== undefined) node.abbreviationMap = abbreviationMap;
-    if (timeZoneProvider !== undefined)
-      node.timeZoneProvider = timeZoneProvider;
-    if (offsetLabelRounding !== undefined)
-      node.offsetLabelRounding = offsetLabelRounding;
-    if (announceAdjustments !== undefined)
-      node.announceAdjustments = announceAdjustments;
-    if (announcementVerbosity !== undefined)
-      node.announcementVerbosity = announcementVerbosity;
-    if (zoneMessages !== undefined) node.zoneMessages = zoneMessages;
-    if (parsePreview !== undefined) node.parsePreview = parsePreview;
-    if (popupOffset !== undefined) node.popupOffset = popupOffset;
-    if (keepOnOutside !== undefined) node.keepOnOutside = keepOnOutside;
-    if (keepOnEscape !== undefined) node.keepOnEscape = keepOnEscape;
-    if (outsideIgnore !== undefined) node.outsideIgnore = outsideIgnore;
-    if (closeOnTabOut !== undefined) node.closeOnTabOut = closeOnTabOut;
-    if (noReturnFocus !== undefined) node.noReturnFocus = noReturnFocus;
-    if (scrollPolicy !== undefined) node.scrollPolicy = scrollPolicy;
-    if (popupAnimation !== undefined) node.popupAnimation = popupAnimation;
-    if (modalPopup !== undefined) node.modalPopup = modalPopup;
-    if (popupType !== undefined) node.popupType = popupType;
-    if (dialogLabel !== undefined) node.dialogLabel = dialogLabel;
-    if (clockStep !== undefined) node.clockStep = clockStep;
-    if (clockView !== undefined) node.clockView = clockView;
-    if (autoSwitchView !== undefined) node.autoSwitchView = autoSwitchView;
-    if (clockAccessibleMode !== undefined)
-      node.clockAccessibleMode = clockAccessibleMode;
-    if (showInputModeToggle !== undefined)
-      node.showInputModeToggle = showInputModeToggle;
-    if (clockInputMode !== undefined) node.clockInputMode = clockInputMode;
-    if (clockAriaLabel !== undefined) node.clockAriaLabel = clockAriaLabel;
-    if (showSteppers !== undefined) node.showSteppers = showSteppers;
-    if (pointerCommit !== undefined) node.pointerCommit = pointerCommit;
-    if (pointerCancel !== undefined) node.pointerCancel = pointerCancel;
-    if (dialHitRadius !== undefined) node.dialHitRadius = dialHitRadius;
-    if (targetSize !== undefined) node.targetSize = targetSize;
-    if (scrollPadding !== undefined) node.scrollPadding = scrollPadding;
-    if (popupCollision !== undefined) node.popupCollision = popupCollision;
-    if (forcedColorsAdjust !== undefined)
-      node.forcedColorsAdjust = forcedColorsAdjust;
-    if (highContrastTheme !== undefined)
-      node.highContrastTheme = highContrastTheme;
-    if (stateIndicators !== undefined) node.stateIndicators = stateIndicators;
-    if (showCurrentTimeMarker !== undefined)
-      node.showCurrentTimeMarker = showCurrentTimeMarker;
-    if (popupLayout !== undefined) node.popupLayout = popupLayout;
-    if (segmentDirection !== undefined)
-      node.segmentDirection = segmentDirection;
-    if (dayPeriodLabels !== undefined) node.dayPeriodLabels = dayPeriodLabels;
-    if (segmentNavigation !== undefined)
-      node.segmentNavigation = segmentNavigation;
-    if (selectOnFocus !== undefined) node.selectOnFocus = selectOnFocus;
-    if (columnOrder !== undefined) node.columnOrder = columnOrder;
-    if (icons !== undefined) node.icons = icons;
-    if (renderActionBar !== undefined) node.renderActionBar = renderActionBar;
-    if (showColumnHeaders !== undefined)
-      node.showColumnHeaders = showColumnHeaders;
-    if (columnLabels !== undefined) node.columnLabels = columnLabels;
-    if (showTriggerIcon !== undefined) node.showTriggerIcon = showTriggerIcon;
-    if (triggerAriaLabel !== undefined)
-      node.triggerAriaLabel = triggerAriaLabel;
-    if (focusTrap !== undefined) node.focusTrap = focusTrap;
-    if (whenAnchorHidden !== undefined)
-      node.whenAnchorHidden = whenAnchorHidden;
-    if (editorMode !== undefined) node.editorMode = editorMode;
-    if (commitOnTab !== undefined) node.commitOnTab = commitOnTab;
-    if (escapeAction !== undefined) node.escapeAction = escapeAction;
-    if (openOnEditStart !== undefined) node.openOnEditStart = openOnEditStart;
-    if (mapErrors !== undefined) node.mapErrors = mapErrors;
-    if (textDir !== undefined) node.textDir = textDir;
-    if (weekStrip !== undefined) node.weekStrip = weekStrip;
-    if (focusRingWidth !== undefined) node.focusRingWidth = focusRingWidth;
-    if (focusRingOffset !== undefined) node.focusRingOffset = focusRingOffset;
-    if (highContrast !== undefined) node.highContrast = highContrast;
-    if (directionSource !== undefined) node.directionSource = directionSource;
-    if (observeDirection !== undefined)
-      node.observeDirection = observeDirection;
-    if (bidiIsolation !== undefined) node.bidiIsolation = bidiIsolation;
-    if (inputDir !== undefined) node.inputDir = inputDir;
-    if (comparison !== undefined) node.comparison = comparison;
-    if (comparisonMode !== undefined) node.comparisonMode = comparisonMode;
-    if (comparisonAlign !== undefined) node.comparisonAlign = comparisonAlign;
-    if (comparisonValue !== undefined) node.comparisonValue = comparisonValue;
-    if (comparisonLabel !== undefined) node.comparisonLabel = comparisonLabel;
-    if (comparisonInputLayout !== undefined)
-      node.comparisonInputLayout = comparisonInputLayout;
-    if (comparisonSeparator !== undefined)
-      node.comparisonSeparator = comparisonSeparator;
-    if (backdrop !== undefined) node.backdrop = backdrop;
-    if (closeOnBackdropClick !== undefined)
-      node.closeOnBackdropClick = closeOnBackdropClick;
-    if (zIndex !== undefined) node.zIndex = zIndex;
-    if (showArrow !== undefined) node.showArrow = showArrow;
-    if (arrowSize !== undefined) node.arrowSize = arrowSize;
-    if (maxPopupHeight !== undefined) node.maxPopupHeight = maxPopupHeight;
-    if (positionTarget !== undefined) node.positionTarget = positionTarget;
-    if (resizeBehavior !== undefined) node.resizeBehavior = resizeBehavior;
-    if (reversePolicy !== undefined) node.reversePolicy = reversePolicy;
-    if (valueShape !== undefined) node.valueShape = valueShape;
-    if (endBoundary !== undefined) node.endBoundary = endBoundary;
-    if (rangeAdapter !== undefined) node.rangeAdapter = rangeAdapter;
-    if (formatRangeValue !== undefined)
-      node.formatRangeValue = formatRangeValue;
-    if (parseRangeValue !== undefined) node.parseRangeValue = parseRangeValue;
-    if (touchDragDelay !== undefined) node.touchDragDelay = touchDragDelay;
-    if (autoNavigateDelay !== undefined)
-      node.autoNavigateDelay = autoNavigateDelay;
-    if (navigationAnimation !== undefined)
-      node.navigationAnimation = navigationAnimation;
-    if (rangeGranularity !== undefined)
-      node.rangeGranularity = rangeGranularity;
-    if (customPeriods !== undefined) node.customPeriods = customPeriods;
-    if (retailCalendar !== undefined) node.retailCalendar = retailCalendar;
-    if (singlePeriod !== undefined) node.singlePeriod = singlePeriod;
-    if (minPeriods !== undefined) node.minPeriods = minPeriods;
-    if (maxPeriods !== undefined) node.maxPeriods = maxPeriods;
-    if (showRangeTime !== undefined) node.showRangeTime = showRangeTime;
-    if (startTimeEnabled !== undefined)
-      node.startTimeEnabled = startTimeEnabled;
-    if (endTimeEnabled !== undefined) node.endTimeEnabled = endTimeEnabled;
-    if (timeRequired !== undefined) node.timeRequired = timeRequired;
-    if (rangeTimePrecision !== undefined)
-      node.rangeTimePrecision = rangeTimePrecision;
-    if (rangeTimeLayout !== undefined) node.rangeTimeLayout = rangeTimeLayout;
-    if (allDay !== undefined) node.allDay = allDay;
-    if (showAllDayToggle !== undefined)
-      node.showAllDayToggle = showAllDayToggle;
-    if (rangeMinTime !== undefined) node.rangeMinTime = rangeMinTime;
-    if (rangeMaxTime !== undefined) node.rangeMaxTime = rangeMaxTime;
-    if (showDuration !== undefined) node.showDuration = showDuration;
-    if (rangeTimeOnly !== undefined) node.rangeTimeOnly = rangeTimeOnly;
-    if (showTimeZoneLabel !== undefined)
-      node.showTimeZoneLabel = showTimeZoneLabel;
-    if (dstGapPolicy !== undefined) node.dstGapPolicy = dstGapPolicy;
-    if (disabledRangeTime !== undefined)
-      node.disabledRangeTime = disabledRangeTime;
-    if (timePresets !== undefined) node.timePresets = timePresets;
-    if (nowTime !== undefined) node.nowTime = nowTime;
-    if (minRelative !== undefined) node.minRelative = minRelative;
-    if (maxRelative !== undefined) node.maxRelative = maxRelative;
-    if (spanExcludesDisabled !== undefined)
-      node.spanExcludesDisabled = spanExcludesDisabled;
-    if (minSpanFor !== undefined) node.minSpanFor = minSpanFor;
-    if (maxSpanFor !== undefined) node.maxSpanFor = maxSpanFor;
-    if (validateOn !== undefined) node.validateOn = validateOn;
-    if (errorDisplay !== undefined) node.errorDisplay = errorDisplay;
-    if (messageResolver !== undefined) node.messageResolver = messageResolver;
-    if (skipDisabledOnArrow !== undefined)
-      node.skipDisabledOnArrow = skipDisabledOnArrow;
-    if (presetInvalidBehavior !== undefined)
-      node.presetInvalidBehavior = presetInvalidBehavior;
-    if (presetPlacement !== undefined) node.presetPlacement = presetPlacement;
-    if (presetBreakpoint !== undefined)
-      node.presetBreakpoint = presetBreakpoint;
-    if (presetDropdownLabel !== undefined)
-      node.presetDropdownLabel = presetDropdownLabel;
-    if (presetPreview !== undefined) node.presetPreview = presetPreview;
-    if (presetTemplate !== undefined) node.presetTemplate = presetTemplate;
-    if (recentPresets !== undefined) node.recentPresets = recentPresets;
-    if (recentLimit !== undefined) node.recentLimit = recentLimit;
-    if (pinnablePresets !== undefined) node.pinnablePresets = pinnablePresets;
-    if (presetStorage !== undefined) node.presetStorage = presetStorage;
-    if (compareEnabled !== undefined) node.compareEnabled = compareEnabled;
-    if (compareMode !== undefined) node.compareMode = compareMode;
-    if (compareValue !== undefined) node.compareValue = compareValue;
-    if (compareLockLength !== undefined)
-      node.compareLockLength = compareLockLength;
-    if (compareResolver !== undefined) node.compareResolver = compareResolver;
-    if (showCompareToggle !== undefined)
-      node.showCompareToggle = showCompareToggle;
-    if (multipleRanges !== undefined) node.multipleRanges = multipleRanges;
-    if (maxRanges !== undefined) node.maxRanges = maxRanges;
-    if (rangeOverlapPolicy !== undefined)
-      node.rangeOverlapPolicy = rangeOverlapPolicy;
-    if (ranges !== undefined) node.ranges = ranges;
-    if (rangePatterns !== undefined) node.rangePatterns = rangePatterns;
-    if (combinedApply !== undefined) node.combinedApply = combinedApply;
-    if (sharedKey !== undefined) node.sharedKey = sharedKey;
-    if (dayMeta !== undefined) node.dayMeta = dayMeta;
-    if (dayMetaResolver !== undefined) node.dayMetaResolver = dayMetaResolver;
-    if (holidays !== undefined) node.holidays = holidays;
-    if (holidayProvider !== undefined) node.holidayProvider = holidayProvider;
-    if (holidayDisplay !== undefined) node.holidayDisplay = holidayDisplay;
-    if (disableHolidays !== undefined) node.disableHolidays = disableHolidays;
-    if (dayCategories !== undefined) node.dayCategories = dayCategories;
-    if (showLegend !== undefined) node.showLegend = showLegend;
-    if (legendPosition !== undefined) node.legendPosition = legendPosition;
-    if (dayTooltip !== undefined) node.dayTooltip = dayTooltip;
-    if (tooltipDelay !== undefined) node.tooltipDelay = tooltipDelay;
-    if (tooltipTemplate !== undefined) node.tooltipTemplate = tooltipTemplate;
-    if (tooltipLoader !== undefined) node.tooltipLoader = tooltipLoader;
-    if (annotationAnnouncement !== undefined)
-      node.annotationAnnouncement = annotationAnnouncement;
-    if (monthCaptionTemplate !== undefined)
-      node.monthCaptionTemplate = monthCaptionTemplate;
-    if (monthFooterTemplate !== undefined)
-      node.monthFooterTemplate = monthFooterTemplate;
-    if (weekdayHeaderTemplate !== undefined)
-      node.weekdayHeaderTemplate = weekdayHeaderTemplate;
-    if (footerTemplate !== undefined) node.footerTemplate = footerTemplate;
-    if (heatmap !== undefined) node.heatmap = heatmap;
-    if (annotationPlacement !== undefined)
-      node.annotationPlacement = annotationPlacement;
-    if (dayMetaLoader !== undefined) node.dayMetaLoader = dayMetaLoader;
-    if (metaLoadingDisplay !== undefined)
-      node.metaLoadingDisplay = metaLoadingDisplay;
-    if (initialFocus !== undefined) node.initialFocus = initialFocus;
-    if (focusOnOpen !== undefined) node.focusOnOpen = focusOnOpen;
-    if (showKeyboardPreview !== undefined)
-      node.showKeyboardPreview = showKeyboardPreview;
-    if (escapeBehavior !== undefined) node.escapeBehavior = escapeBehavior;
-    if (crossOffset !== undefined) node.crossOffset = crossOffset;
-    if (disablePortal !== undefined) node.disablePortal = disablePortal;
-    if (positionStrategy !== undefined)
-      node.positionStrategy = positionStrategy;
-    if (repositionOnResize !== undefined)
-      node.repositionOnResize = repositionOnResize;
-    if (layerZIndex !== undefined) node.layerZIndex = layerZIndex;
-    if (confirmDiscard !== undefined) node.confirmDiscard = confirmDiscard;
-    if (mountStrategy !== undefined) node.mountStrategy = mountStrategy;
-    if (dayRenderKey !== undefined) node.dayRenderKey = dayRenderKey;
-    if (startName !== undefined) node.startName = startName;
-    if (endName !== undefined) node.endName = endName;
-    if (keywordTokens !== undefined) node.keywordTokens = keywordTokens;
-    if (historyLimit !== undefined) node.historyLimit = historyLimit;
-    if (shiftExtend !== undefined) node.shiftExtend = shiftExtend;
-    if (sanitizeInput !== undefined) node.sanitizeInput = sanitizeInput;
-    if (ambiguityMode !== undefined) node.ambiguityMode = ambiguityMode;
-    if (iconMirror !== undefined) node.iconMirror = iconMirror;
-    if (todayTimeZone !== undefined) node.todayTimeZone = todayTimeZone;
-    if (haptics !== undefined) node.haptics = haptics;
-    if (restoreFocus !== undefined) node.restoreFocus = restoreFocus;
-    if (dayDescriptionFormatter !== undefined)
-      node.dayDescriptionFormatter = dayDescriptionFormatter;
-    if (inRangeLabel !== undefined) node.inRangeLabel = inRangeLabel;
-    if (contrast !== undefined) node.contrast = contrast;
-    if (touchTargetMode !== undefined) node.touchTargetMode = touchTargetMode;
-    if (previewDescriptionTemplate !== undefined)
-      node.previewDescriptionTemplate = previewDescriptionTemplate;
-    if (adjustMode !== undefined) node.adjustMode = adjustMode;
-    if (shiftExtendMode !== undefined) node.shiftExtendMode = shiftExtendMode;
-    if (edgeDrag !== undefined) node.edgeDrag = edgeDrag;
-    if (rangeAnnouncements !== undefined)
-      node.rangeAnnouncements = rangeAnnouncements;
-    if (formatAnnouncement !== undefined)
-      node.formatAnnouncement = formatAnnouncement;
-    if (reselectMode !== undefined) node.reselectMode = reselectMode;
-    if (activeEdgeAdvance !== undefined)
-      node.activeEdgeAdvance = activeEdgeAdvance;
-    if (closeOnComplete !== undefined) node.closeOnComplete = closeOnComplete;
-    if (allowOpenStart !== undefined) node.allowOpenStart = allowOpenStart;
-    if (incompleteOnClose !== undefined)
-      node.incompleteOnClose = incompleteOnClose;
-    if (stampEvents !== undefined) node.stampEvents = stampEvents;
-    if (exclusiveEnd !== undefined) node.exclusiveEnd = exclusiveEnd;
-    if (showRangeEnds !== undefined) node.showRangeEnds = showRangeEnds;
-    if (noSameDay !== undefined) node.noSameDay = noSameDay;
-    if (shiftOnSelect !== undefined) node.shiftOnSelect = shiftOnSelect;
-    if (scrollMode !== undefined) node.scrollMode = scrollMode;
-    if (scrollMonths !== undefined) node.scrollMonths = scrollMonths;
-    if (virtualize !== undefined) node.virtualize = virtualize;
-    if (overscanMonths !== undefined) node.overscanMonths = overscanMonths;
-    if (infiniteScroll !== undefined) node.infiniteScroll = infiniteScroll;
-    if (stickyMonthHeaders !== undefined)
-      node.stickyMonthHeaders = stickyMonthHeaders;
-    if (scrollBehavior !== undefined) node.scrollBehavior = scrollBehavior;
-    if (rangeMonths !== undefined) node.rangeMonths = rangeMonths;
-    if (numberOfMonths !== undefined) node.numberOfMonths = numberOfMonths;
-    if (panelOrientation !== undefined)
-      node.panelOrientation = panelOrientation;
-    if (responsiveBreakpoint !== undefined)
-      node.responsiveBreakpoint = responsiveBreakpoint;
-    if (panelGap !== undefined) node.panelGap = panelGap;
-    if (navigationStep !== undefined) node.navigationStep = navigationStep;
-    if (pagedNavigation !== undefined) node.pagedNavigation = pagedNavigation;
-    if (showFastJump !== undefined) node.showFastJump = showFastJump;
-    if (fastJumpStep !== undefined) node.fastJumpStep = fastJumpStep;
-    if (monthDropdown !== undefined) node.monthDropdown = monthDropdown;
-    if (yearDropdown !== undefined) node.yearDropdown = yearDropdown;
-    if (yearRange !== undefined) node.yearRange = yearRange;
-    if (yearOrder !== undefined) node.yearOrder = yearOrder;
-    if (rangeSummary !== undefined) node.rangeSummary = rangeSummary;
-    if (rangeValidator !== undefined) node.rangeValidator = rangeValidator;
-    if (rangeTimes !== undefined) node.rangeTimes = rangeTimes;
-    if (defaultStartTime !== undefined)
-      node.defaultStartTime = defaultStartTime;
-    if (defaultEndTime !== undefined) node.defaultEndTime = defaultEndTime;
-    if (rangeInputs !== undefined) node.rangeInputs = rangeInputs;
-    if (disabledDates !== undefined) node.disabledDates = disabledDates;
-    if (disabledWeekdays !== undefined)
-      node.disabledWeekdays = disabledWeekdays;
-    if (disabledRanges !== undefined) node.disabledRanges = disabledRanges;
-    if (isDateDisabled !== undefined) node.isDateDisabled = isDateDisabled;
-    if (loadUnavailable !== undefined) node.loadUnavailable = loadUnavailable;
-    if (validators !== undefined) node.validators = validators;
-    if (asyncValidator !== undefined) node.asyncValidator = asyncValidator;
-    if (errorMessages !== undefined) node.errorMessages = errorMessages;
-    if (showValidationOn !== undefined)
-      node.showValidationOn = showValidationOn;
-    if (serializeForm !== undefined) node.serializeForm = serializeForm;
-    if (keyBindings !== undefined) node.keyBindings = keyBindings;
-    if (typeToJump !== undefined) node.typeToJump = typeToJump;
-    if (shortcutHelp !== undefined) node.shortcutHelp = shortcutHelp;
-    if (showTodayButton !== undefined) node.showTodayButton = showTodayButton;
-    if (showClearButton !== undefined) node.showClearButton = showClearButton;
-    if (selection !== undefined) node.selection = selection;
-    if (selectedDates !== undefined) node.selectedDates = selectedDates;
     if (defaultSelectedDates !== undefined)
       node.defaultSelectedDates = defaultSelectedDates;
     if (selectionOrder !== undefined) node.selectionOrder = selectionOrder;
@@ -3444,6 +2823,627 @@ export const WarDateTimePicker = forwardRef<
     if (backButtonCloses !== undefined)
       node.backButtonCloses = backButtonCloses;
     if (mobileOverrides !== undefined) node.mobileOverrides = mobileOverrides;
+    if (shiftExtendMode !== undefined) node.shiftExtendMode = shiftExtendMode;
+    if (edgeDrag !== undefined) node.edgeDrag = edgeDrag;
+    if (rangeAnnouncements !== undefined)
+      node.rangeAnnouncements = rangeAnnouncements;
+    if (formatAnnouncement !== undefined)
+      node.formatAnnouncement = formatAnnouncement;
+    if (reselectMode !== undefined) node.reselectMode = reselectMode;
+    if (activeEdgeAdvance !== undefined)
+      node.activeEdgeAdvance = activeEdgeAdvance;
+    if (closeOnComplete !== undefined) node.closeOnComplete = closeOnComplete;
+    if (allowOpenStart !== undefined) node.allowOpenStart = allowOpenStart;
+    if (incompleteOnClose !== undefined)
+      node.incompleteOnClose = incompleteOnClose;
+    if (stampEvents !== undefined) node.stampEvents = stampEvents;
+    if (exclusiveEnd !== undefined) node.exclusiveEnd = exclusiveEnd;
+    if (showRangeEnds !== undefined) node.showRangeEnds = showRangeEnds;
+    if (noSameDay !== undefined) node.noSameDay = noSameDay;
+    if (shiftOnSelect !== undefined) node.shiftOnSelect = shiftOnSelect;
+    if (scrollMode !== undefined) node.scrollMode = scrollMode;
+    if (scrollMonths !== undefined) node.scrollMonths = scrollMonths;
+    if (virtualize !== undefined) node.virtualize = virtualize;
+    if (overscanMonths !== undefined) node.overscanMonths = overscanMonths;
+    if (infiniteScroll !== undefined) node.infiniteScroll = infiniteScroll;
+    if (stickyMonthHeaders !== undefined)
+      node.stickyMonthHeaders = stickyMonthHeaders;
+    if (scrollBehavior !== undefined) node.scrollBehavior = scrollBehavior;
+    if (rangeMonths !== undefined) node.rangeMonths = rangeMonths;
+    if (numberOfMonths !== undefined) node.numberOfMonths = numberOfMonths;
+    if (panelOrientation !== undefined)
+      node.panelOrientation = panelOrientation;
+    if (responsiveBreakpoint !== undefined)
+      node.responsiveBreakpoint = responsiveBreakpoint;
+    if (panelGap !== undefined) node.panelGap = panelGap;
+    if (navigationStep !== undefined) node.navigationStep = navigationStep;
+    if (pagedNavigation !== undefined) node.pagedNavigation = pagedNavigation;
+    if (showFastJump !== undefined) node.showFastJump = showFastJump;
+    if (fastJumpStep !== undefined) node.fastJumpStep = fastJumpStep;
+    if (monthDropdown !== undefined) node.monthDropdown = monthDropdown;
+    if (yearDropdown !== undefined) node.yearDropdown = yearDropdown;
+    if (yearRange !== undefined) node.yearRange = yearRange;
+    if (yearOrder !== undefined) node.yearOrder = yearOrder;
+    if (rangeSummary !== undefined) node.rangeSummary = rangeSummary;
+    if (rangeValidator !== undefined) node.rangeValidator = rangeValidator;
+    if (rangeTimes !== undefined) node.rangeTimes = rangeTimes;
+    if (defaultStartTime !== undefined)
+      node.defaultStartTime = defaultStartTime;
+    if (defaultEndTime !== undefined) node.defaultEndTime = defaultEndTime;
+    if (rangeInputs !== undefined) node.rangeInputs = rangeInputs;
+    if (disabledDates !== undefined) node.disabledDates = disabledDates;
+    if (disabledWeekdays !== undefined)
+      node.disabledWeekdays = disabledWeekdays;
+    if (disabledRanges !== undefined) node.disabledRanges = disabledRanges;
+    if (isDateDisabled !== undefined) node.isDateDisabled = isDateDisabled;
+    if (loadUnavailable !== undefined) node.loadUnavailable = loadUnavailable;
+    if (validators !== undefined) node.validators = validators;
+    if (asyncValidator !== undefined) node.asyncValidator = asyncValidator;
+    if (errorMessages !== undefined) node.errorMessages = errorMessages;
+    if (showValidationOn !== undefined)
+      node.showValidationOn = showValidationOn;
+    if (serializeForm !== undefined) node.serializeForm = serializeForm;
+    if (keyBindings !== undefined) node.keyBindings = keyBindings;
+    if (typeToJump !== undefined) node.typeToJump = typeToJump;
+    if (shortcutHelp !== undefined) node.shortcutHelp = shortcutHelp;
+    if (showTodayButton !== undefined) node.showTodayButton = showTodayButton;
+    if (showClearButton !== undefined) node.showClearButton = showClearButton;
+    if (selection !== undefined) node.selection = selection;
+    if (selectedDates !== undefined) node.selectedDates = selectedDates;
+    if (showCompareToggle !== undefined)
+      node.showCompareToggle = showCompareToggle;
+    if (multipleRanges !== undefined) node.multipleRanges = multipleRanges;
+    if (maxRanges !== undefined) node.maxRanges = maxRanges;
+    if (rangeOverlapPolicy !== undefined)
+      node.rangeOverlapPolicy = rangeOverlapPolicy;
+    if (ranges !== undefined) node.ranges = ranges;
+    if (rangePatterns !== undefined) node.rangePatterns = rangePatterns;
+    if (combinedApply !== undefined) node.combinedApply = combinedApply;
+    if (sharedKey !== undefined) node.sharedKey = sharedKey;
+    if (dayMeta !== undefined) node.dayMeta = dayMeta;
+    if (dayMetaResolver !== undefined) node.dayMetaResolver = dayMetaResolver;
+    if (holidays !== undefined) node.holidays = holidays;
+    if (holidayProvider !== undefined) node.holidayProvider = holidayProvider;
+    if (holidayDisplay !== undefined) node.holidayDisplay = holidayDisplay;
+    if (disableHolidays !== undefined) node.disableHolidays = disableHolidays;
+    if (dayCategories !== undefined) node.dayCategories = dayCategories;
+    if (showLegend !== undefined) node.showLegend = showLegend;
+    if (legendPosition !== undefined) node.legendPosition = legendPosition;
+    if (dayTooltip !== undefined) node.dayTooltip = dayTooltip;
+    if (tooltipDelay !== undefined) node.tooltipDelay = tooltipDelay;
+    if (tooltipTemplate !== undefined) node.tooltipTemplate = tooltipTemplate;
+    if (tooltipLoader !== undefined) node.tooltipLoader = tooltipLoader;
+    if (annotationAnnouncement !== undefined)
+      node.annotationAnnouncement = annotationAnnouncement;
+    if (monthCaptionTemplate !== undefined)
+      node.monthCaptionTemplate = monthCaptionTemplate;
+    if (monthFooterTemplate !== undefined)
+      node.monthFooterTemplate = monthFooterTemplate;
+    if (weekdayHeaderTemplate !== undefined)
+      node.weekdayHeaderTemplate = weekdayHeaderTemplate;
+    if (footerTemplate !== undefined) node.footerTemplate = footerTemplate;
+    if (heatmap !== undefined) node.heatmap = heatmap;
+    if (annotationPlacement !== undefined)
+      node.annotationPlacement = annotationPlacement;
+    if (dayMetaLoader !== undefined) node.dayMetaLoader = dayMetaLoader;
+    if (metaLoadingDisplay !== undefined)
+      node.metaLoadingDisplay = metaLoadingDisplay;
+    if (initialFocus !== undefined) node.initialFocus = initialFocus;
+    if (focusOnOpen !== undefined) node.focusOnOpen = focusOnOpen;
+    if (showKeyboardPreview !== undefined)
+      node.showKeyboardPreview = showKeyboardPreview;
+    if (escapeBehavior !== undefined) node.escapeBehavior = escapeBehavior;
+    if (crossOffset !== undefined) node.crossOffset = crossOffset;
+    if (disablePortal !== undefined) node.disablePortal = disablePortal;
+    if (positionStrategy !== undefined)
+      node.positionStrategy = positionStrategy;
+    if (repositionOnResize !== undefined)
+      node.repositionOnResize = repositionOnResize;
+    if (layerZIndex !== undefined) node.layerZIndex = layerZIndex;
+    if (confirmDiscard !== undefined) node.confirmDiscard = confirmDiscard;
+    if (mountStrategy !== undefined) node.mountStrategy = mountStrategy;
+    if (dayRenderKey !== undefined) node.dayRenderKey = dayRenderKey;
+    if (startName !== undefined) node.startName = startName;
+    if (endName !== undefined) node.endName = endName;
+    if (keywordTokens !== undefined) node.keywordTokens = keywordTokens;
+    if (historyLimit !== undefined) node.historyLimit = historyLimit;
+    if (shiftExtend !== undefined) node.shiftExtend = shiftExtend;
+    if (sanitizeInput !== undefined) node.sanitizeInput = sanitizeInput;
+    if (ambiguityMode !== undefined) node.ambiguityMode = ambiguityMode;
+    if (iconMirror !== undefined) node.iconMirror = iconMirror;
+    if (todayTimeZone !== undefined) node.todayTimeZone = todayTimeZone;
+    if (haptics !== undefined) node.haptics = haptics;
+    if (restoreFocus !== undefined) node.restoreFocus = restoreFocus;
+    if (dayDescriptionFormatter !== undefined)
+      node.dayDescriptionFormatter = dayDescriptionFormatter;
+    if (inRangeLabel !== undefined) node.inRangeLabel = inRangeLabel;
+    if (contrast !== undefined) node.contrast = contrast;
+    if (touchTargetMode !== undefined) node.touchTargetMode = touchTargetMode;
+    if (previewDescriptionTemplate !== undefined)
+      node.previewDescriptionTemplate = previewDescriptionTemplate;
+    if (adjustMode !== undefined) node.adjustMode = adjustMode;
+    if (positionTarget !== undefined) node.positionTarget = positionTarget;
+    if (resizeBehavior !== undefined) node.resizeBehavior = resizeBehavior;
+    if (reversePolicy !== undefined) node.reversePolicy = reversePolicy;
+    if (valueShape !== undefined) node.valueShape = valueShape;
+    if (endBoundary !== undefined) node.endBoundary = endBoundary;
+    if (rangeAdapter !== undefined) node.rangeAdapter = rangeAdapter;
+    if (formatRangeValue !== undefined)
+      node.formatRangeValue = formatRangeValue;
+    if (parseRangeValue !== undefined) node.parseRangeValue = parseRangeValue;
+    if (touchDragDelay !== undefined) node.touchDragDelay = touchDragDelay;
+    if (autoNavigateDelay !== undefined)
+      node.autoNavigateDelay = autoNavigateDelay;
+    if (navigationAnimation !== undefined)
+      node.navigationAnimation = navigationAnimation;
+    if (rangeGranularity !== undefined)
+      node.rangeGranularity = rangeGranularity;
+    if (customPeriods !== undefined) node.customPeriods = customPeriods;
+    if (retailCalendar !== undefined) node.retailCalendar = retailCalendar;
+    if (singlePeriod !== undefined) node.singlePeriod = singlePeriod;
+    if (minPeriods !== undefined) node.minPeriods = minPeriods;
+    if (maxPeriods !== undefined) node.maxPeriods = maxPeriods;
+    if (showRangeTime !== undefined) node.showRangeTime = showRangeTime;
+    if (startTimeEnabled !== undefined)
+      node.startTimeEnabled = startTimeEnabled;
+    if (endTimeEnabled !== undefined) node.endTimeEnabled = endTimeEnabled;
+    if (timeRequired !== undefined) node.timeRequired = timeRequired;
+    if (rangeTimePrecision !== undefined)
+      node.rangeTimePrecision = rangeTimePrecision;
+    if (rangeTimeLayout !== undefined) node.rangeTimeLayout = rangeTimeLayout;
+    if (allDay !== undefined) node.allDay = allDay;
+    if (showAllDayToggle !== undefined)
+      node.showAllDayToggle = showAllDayToggle;
+    if (rangeMinTime !== undefined) node.rangeMinTime = rangeMinTime;
+    if (rangeMaxTime !== undefined) node.rangeMaxTime = rangeMaxTime;
+    if (showDuration !== undefined) node.showDuration = showDuration;
+    if (rangeTimeOnly !== undefined) node.rangeTimeOnly = rangeTimeOnly;
+    if (showTimeZoneLabel !== undefined)
+      node.showTimeZoneLabel = showTimeZoneLabel;
+    if (dstGapPolicy !== undefined) node.dstGapPolicy = dstGapPolicy;
+    if (disabledRangeTime !== undefined)
+      node.disabledRangeTime = disabledRangeTime;
+    if (timePresets !== undefined) node.timePresets = timePresets;
+    if (nowTime !== undefined) node.nowTime = nowTime;
+    if (minRelative !== undefined) node.minRelative = minRelative;
+    if (maxRelative !== undefined) node.maxRelative = maxRelative;
+    if (spanExcludesDisabled !== undefined)
+      node.spanExcludesDisabled = spanExcludesDisabled;
+    if (minSpanFor !== undefined) node.minSpanFor = minSpanFor;
+    if (maxSpanFor !== undefined) node.maxSpanFor = maxSpanFor;
+    if (validateOn !== undefined) node.validateOn = validateOn;
+    if (errorDisplay !== undefined) node.errorDisplay = errorDisplay;
+    if (messageResolver !== undefined) node.messageResolver = messageResolver;
+    if (skipDisabledOnArrow !== undefined)
+      node.skipDisabledOnArrow = skipDisabledOnArrow;
+    if (presetInvalidBehavior !== undefined)
+      node.presetInvalidBehavior = presetInvalidBehavior;
+    if (presetPlacement !== undefined) node.presetPlacement = presetPlacement;
+    if (presetBreakpoint !== undefined)
+      node.presetBreakpoint = presetBreakpoint;
+    if (presetDropdownLabel !== undefined)
+      node.presetDropdownLabel = presetDropdownLabel;
+    if (presetPreview !== undefined) node.presetPreview = presetPreview;
+    if (presetTemplate !== undefined) node.presetTemplate = presetTemplate;
+    if (recentPresets !== undefined) node.recentPresets = recentPresets;
+    if (recentLimit !== undefined) node.recentLimit = recentLimit;
+    if (pinnablePresets !== undefined) node.pinnablePresets = pinnablePresets;
+    if (presetStorage !== undefined) node.presetStorage = presetStorage;
+    if (compareEnabled !== undefined) node.compareEnabled = compareEnabled;
+    if (compareMode !== undefined) node.compareMode = compareMode;
+    if (compareValue !== undefined) node.compareValue = compareValue;
+    if (compareLockLength !== undefined)
+      node.compareLockLength = compareLockLength;
+    if (compareResolver !== undefined) node.compareResolver = compareResolver;
+    if (clockInputMode !== undefined) node.clockInputMode = clockInputMode;
+    if (clockAriaLabel !== undefined) node.clockAriaLabel = clockAriaLabel;
+    if (showSteppers !== undefined) node.showSteppers = showSteppers;
+    if (pointerCommit !== undefined) node.pointerCommit = pointerCommit;
+    if (pointerCancel !== undefined) node.pointerCancel = pointerCancel;
+    if (dialHitRadius !== undefined) node.dialHitRadius = dialHitRadius;
+    if (targetSize !== undefined) node.targetSize = targetSize;
+    if (scrollPadding !== undefined) node.scrollPadding = scrollPadding;
+    if (popupCollision !== undefined) node.popupCollision = popupCollision;
+    if (forcedColorsAdjust !== undefined)
+      node.forcedColorsAdjust = forcedColorsAdjust;
+    if (highContrastTheme !== undefined)
+      node.highContrastTheme = highContrastTheme;
+    if (stateIndicators !== undefined) node.stateIndicators = stateIndicators;
+    if (showCurrentTimeMarker !== undefined)
+      node.showCurrentTimeMarker = showCurrentTimeMarker;
+    if (popupLayout !== undefined) node.popupLayout = popupLayout;
+    if (segmentDirection !== undefined)
+      node.segmentDirection = segmentDirection;
+    if (dayPeriodLabels !== undefined) node.dayPeriodLabels = dayPeriodLabels;
+    if (segmentNavigation !== undefined)
+      node.segmentNavigation = segmentNavigation;
+    if (selectOnFocus !== undefined) node.selectOnFocus = selectOnFocus;
+    if (columnOrder !== undefined) node.columnOrder = columnOrder;
+    if (icons !== undefined) node.icons = icons;
+    if (renderActionBar !== undefined) node.renderActionBar = renderActionBar;
+    if (showColumnHeaders !== undefined)
+      node.showColumnHeaders = showColumnHeaders;
+    if (columnLabels !== undefined) node.columnLabels = columnLabels;
+    if (showTriggerIcon !== undefined) node.showTriggerIcon = showTriggerIcon;
+    if (triggerAriaLabel !== undefined)
+      node.triggerAriaLabel = triggerAriaLabel;
+    if (focusTrap !== undefined) node.focusTrap = focusTrap;
+    if (whenAnchorHidden !== undefined)
+      node.whenAnchorHidden = whenAnchorHidden;
+    if (editorMode !== undefined) node.editorMode = editorMode;
+    if (commitOnTab !== undefined) node.commitOnTab = commitOnTab;
+    if (escapeAction !== undefined) node.escapeAction = escapeAction;
+    if (openOnEditStart !== undefined) node.openOnEditStart = openOnEditStart;
+    if (mapErrors !== undefined) node.mapErrors = mapErrors;
+    if (textDir !== undefined) node.textDir = textDir;
+    if (weekStrip !== undefined) node.weekStrip = weekStrip;
+    if (focusRingWidth !== undefined) node.focusRingWidth = focusRingWidth;
+    if (focusRingOffset !== undefined) node.focusRingOffset = focusRingOffset;
+    if (highContrast !== undefined) node.highContrast = highContrast;
+    if (directionSource !== undefined) node.directionSource = directionSource;
+    if (observeDirection !== undefined)
+      node.observeDirection = observeDirection;
+    if (bidiIsolation !== undefined) node.bidiIsolation = bidiIsolation;
+    if (inputDir !== undefined) node.inputDir = inputDir;
+    if (comparison !== undefined) node.comparison = comparison;
+    if (comparisonMode !== undefined) node.comparisonMode = comparisonMode;
+    if (comparisonAlign !== undefined) node.comparisonAlign = comparisonAlign;
+    if (comparisonValue !== undefined) node.comparisonValue = comparisonValue;
+    if (comparisonLabel !== undefined) node.comparisonLabel = comparisonLabel;
+    if (comparisonInputLayout !== undefined)
+      node.comparisonInputLayout = comparisonInputLayout;
+    if (comparisonSeparator !== undefined)
+      node.comparisonSeparator = comparisonSeparator;
+    if (backdrop !== undefined) node.backdrop = backdrop;
+    if (closeOnBackdropClick !== undefined)
+      node.closeOnBackdropClick = closeOnBackdropClick;
+    if (zIndex !== undefined) node.zIndex = zIndex;
+    if (showArrow !== undefined) node.showArrow = showArrow;
+    if (arrowSize !== undefined) node.arrowSize = arrowSize;
+    if (maxPopupHeight !== undefined) node.maxPopupHeight = maxPopupHeight;
+    if (announce !== undefined) node.announce = announce;
+    if (announcementMessages !== undefined)
+      node.announcementMessages = announcementMessages;
+    if (liveRegionPoliteness !== undefined)
+      node.liveRegionPoliteness = liveRegionPoliteness;
+    if (announceVerbosity !== undefined)
+      node.announceVerbosity = announceVerbosity;
+    if (fiscalYearLabel !== undefined) node.fiscalYearLabel = fiscalYearLabel;
+    if (ariaLabels !== undefined) node.ariaLabels = ariaLabels;
+    if (minTime !== undefined) node.minTime = minTime;
+    if (maxTime !== undefined) node.maxTime = maxTime;
+    if (minDateTime !== undefined) node.minDateTime = minDateTime;
+    if (maxDateTime !== undefined) node.maxDateTime = maxDateTime;
+    if (disabledTimes !== undefined) node.disabledTimes = disabledTimes;
+    if (isTimeDisabled !== undefined) node.isTimeDisabled = isTimeDisabled;
+    if (disablePast !== undefined) node.disablePast = disablePast;
+    if (disableFuture !== undefined) node.disableFuture = disableFuture;
+    if (enabledDates !== undefined) node.enabledDates = enabledDates;
+    if (clampDisabled !== undefined) node.clampDisabled = clampDisabled;
+    if (showDisabledReason !== undefined)
+      node.showDisabledReason = showDisabledReason;
+    if (shorthand !== undefined) node.shorthand = shorthand;
+    if (shorthands !== undefined) node.shorthands = shorthands;
+    if (formatStyle !== undefined) node.formatStyle = formatStyle;
+    if (formatValue !== undefined) node.formatValue = formatValue;
+    if (headerFormats !== undefined) node.headerFormats = headerFormats;
+    if (zoneDisplay !== undefined) node.zoneDisplay = zoneDisplay;
+    if (displayTimeZone !== undefined) node.displayTimeZone = displayTimeZone;
+    if (valueTimeZone !== undefined) node.valueTimeZone = valueTimeZone;
+    if (valueMode !== undefined) node.valueMode = valueMode;
+    if (timeZoneFallback !== undefined)
+      node.timeZoneFallback = timeZoneFallback;
+    if (showOffsetLabel !== undefined) node.showOffsetLabel = showOffsetLabel;
+    if (offsetLabelFormat !== undefined)
+      node.offsetLabelFormat = offsetLabelFormat;
+    if (showZoneSelector !== undefined)
+      node.showZoneSelector = showZoneSelector;
+    if (zoneChoices !== undefined) node.zoneChoices = zoneChoices;
+    if (zoneSearch !== undefined) node.zoneSearch = zoneSearch;
+    if (zoneGroupBy !== undefined) node.zoneGroupBy = zoneGroupBy;
+    if (zoneLabelFormatter !== undefined)
+      node.zoneLabelFormatter = zoneLabelFormatter;
+    if (zoneChangePolicy !== undefined)
+      node.zoneChangePolicy = zoneChangePolicy;
+    if (gapPolicy !== undefined) node.gapPolicy = gapPolicy;
+    if (overlapPolicy !== undefined) node.overlapPolicy = overlapPolicy;
+    if (preserveInboundFormat !== undefined)
+      node.preserveInboundFormat = preserveInboundFormat;
+    if (allowZoneInInput !== undefined)
+      node.allowZoneInInput = allowZoneInInput;
+    if (abbreviationMap !== undefined) node.abbreviationMap = abbreviationMap;
+    if (timeZoneProvider !== undefined)
+      node.timeZoneProvider = timeZoneProvider;
+    if (offsetLabelRounding !== undefined)
+      node.offsetLabelRounding = offsetLabelRounding;
+    if (announceAdjustments !== undefined)
+      node.announceAdjustments = announceAdjustments;
+    if (announcementVerbosity !== undefined)
+      node.announcementVerbosity = announcementVerbosity;
+    if (zoneMessages !== undefined) node.zoneMessages = zoneMessages;
+    if (parsePreview !== undefined) node.parsePreview = parsePreview;
+    if (popupOffset !== undefined) node.popupOffset = popupOffset;
+    if (keepOnOutside !== undefined) node.keepOnOutside = keepOnOutside;
+    if (keepOnEscape !== undefined) node.keepOnEscape = keepOnEscape;
+    if (outsideIgnore !== undefined) node.outsideIgnore = outsideIgnore;
+    if (closeOnTabOut !== undefined) node.closeOnTabOut = closeOnTabOut;
+    if (noReturnFocus !== undefined) node.noReturnFocus = noReturnFocus;
+    if (scrollPolicy !== undefined) node.scrollPolicy = scrollPolicy;
+    if (popupAnimation !== undefined) node.popupAnimation = popupAnimation;
+    if (modalPopup !== undefined) node.modalPopup = modalPopup;
+    if (popupType !== undefined) node.popupType = popupType;
+    if (dialogLabel !== undefined) node.dialogLabel = dialogLabel;
+    if (clockStep !== undefined) node.clockStep = clockStep;
+    if (clockView !== undefined) node.clockView = clockView;
+    if (autoSwitchView !== undefined) node.autoSwitchView = autoSwitchView;
+    if (clockAccessibleMode !== undefined)
+      node.clockAccessibleMode = clockAccessibleMode;
+    if (showInputModeToggle !== undefined)
+      node.showInputModeToggle = showInputModeToggle;
+    if (meridiemLabels !== undefined) node.meridiemLabels = meridiemLabels;
+    if (meridiemParseAliases !== undefined)
+      node.meridiemParseAliases = meridiemParseAliases;
+    if (meridiemPosition !== undefined)
+      node.meridiemPosition = meridiemPosition;
+    if (editFormat !== undefined) node.editFormat = editFormat;
+    if (parseAnyDigits !== undefined) node.parseAnyDigits = parseAnyDigits;
+    if (nowFallback !== undefined) node.nowFallback = nowFallback;
+    if (listInterval !== undefined) node.listInterval = listInterval;
+    if (listStart !== undefined) node.listStart = listStart;
+    if (listEnd !== undefined) node.listEnd = listEnd;
+    if (durationFrom !== undefined) node.durationFrom = durationFrom;
+    if (timePanelPosition !== undefined)
+      node.timePanelPosition = timePanelPosition;
+    if (showChips !== undefined) node.showChips = showChips;
+    if (chipLimit !== undefined) node.chipLimit = chipLimit;
+    if (chipText !== undefined) node.chipText = chipText;
+    if (autoAdvanceToTime !== undefined)
+      node.autoAdvanceToTime = autoAdvanceToTime;
+    if (showInput !== undefined) node.showInput = showInput;
+    if (mobilePresentation !== undefined)
+      node.mobilePresentation = mobilePresentation;
+    if (showModeSwitcher !== undefined)
+      node.showModeSwitcher = showModeSwitcher;
+    if (coerceOnModeChange !== undefined)
+      node.coerceOnModeChange = coerceOnModeChange;
+    if (allowTyping !== undefined) node.allowTyping = allowTyping;
+    if (inputMode !== undefined) node.inputMode = inputMode;
+    if (formatHint !== undefined) node.formatHint = formatHint;
+    if (showFormatHint !== undefined) node.showFormatHint = showFormatHint;
+    if (hintPosition !== undefined) node.hintPosition = hintPosition;
+    if (clearButtonVisibility !== undefined)
+      node.clearButtonVisibility = clearButtonVisibility;
+    if (clearButtonLabel !== undefined)
+      node.clearButtonLabel = clearButtonLabel;
+    if (autoAdvance !== undefined) node.autoAdvance = autoAdvance;
+    if (tabNavigatesSegments !== undefined)
+      node.tabNavigatesSegments = tabNavigatesSegments;
+    if (separatorAdvances !== undefined)
+      node.separatorAdvances = separatorAdvances;
+    if (segmentWrap !== undefined) node.segmentWrap = segmentWrap;
+    if (pageStep !== undefined) node.pageStep = pageStep;
+    if (snapTypedToStep !== undefined) node.snapTypedToStep = snapTypedToStep;
+    if (clearAllShortcut !== undefined)
+      node.clearAllShortcut = clearAllShortcut;
+    if (allowPartialOnBlur !== undefined)
+      node.allowPartialOnBlur = allowPartialOnBlur;
+    if (parseFormats !== undefined) node.parseFormats = parseFormats;
+    if (parse !== undefined) node.parse = parse;
+    if (twoDigitYear !== undefined) node.twoDigitYear = twoDigitYear;
+    if (twoDigitYearPivot !== undefined)
+      node.twoDigitYearPivot = twoDigitYearPivot;
+    if (yearWindow !== undefined) node.yearWindow = yearWindow;
+    if (pasteMode !== undefined) node.pasteMode = pasteMode;
+    if (inputEditable !== undefined) node.inputEditable = inputEditable;
+    if (openOnInputClick !== undefined)
+      node.openOnInputClick = openOnInputClick;
+    if (openOnKey !== undefined) node.openOnKey = openOnKey;
+    if (commitTriggers !== undefined) node.commitTriggers = commitTriggers;
+    if (invalidOnBlur !== undefined) node.invalidOnBlur = invalidOnBlur;
+    if (errorMessage !== undefined) node.errorMessage = errorMessage;
+    if (escapeReverts !== undefined) node.escapeReverts = escapeReverts;
+    if (inputModeHint !== undefined) node.inputModeHint = inputModeHint;
+    if (enterKeyHint !== undefined) node.enterKeyHint = enterKeyHint;
+    if (autocomplete !== undefined) node.autocomplete = autocomplete;
+    if (nowLabel !== undefined) node.nowLabel = nowLabel;
+    if (nowRounding !== undefined) node.nowRounding = nowRounding;
+    if (timeView !== undefined) node.timeView = timeView;
+    if (disabledHours !== undefined) node.disabledHours = disabledHours;
+    if (disabledMinutes !== undefined) node.disabledMinutes = disabledMinutes;
+    if (disabledSeconds !== undefined) node.disabledSeconds = disabledSeconds;
+    if (constraintPreset !== undefined)
+      node.constraintPreset = constraintPreset;
+    if (presetOverrides !== undefined) node.presetOverrides = presetOverrides;
+    if (allowOvernight !== undefined) node.allowOvernight = allowOvernight;
+    if (overnightListOrder !== undefined)
+      node.overnightListOrder = overnightListOrder;
+    if (timeValidators !== undefined) node.timeValidators = timeValidators;
+    if (stopOnFirstError !== undefined)
+      node.stopOnFirstError = stopOnFirstError;
+    if (asyncTimeValidator !== undefined)
+      node.asyncTimeValidator = asyncTimeValidator;
+    if (asyncDebounce !== undefined) node.asyncDebounce = asyncDebounce;
+    if (asyncFailure !== undefined) node.asyncFailure = asyncFailure;
+    if (submitWhilePending !== undefined)
+      node.submitWhilePending = submitWhilePending;
+    if (linkedTo !== undefined) node.linkedTo = linkedTo;
+    if (minDuration !== undefined) node.minDuration = minDuration;
+    if (maxDuration !== undefined) node.maxDuration = maxDuration;
+    if (autoAdjustEnd !== undefined) node.autoAdjustEnd = autoAdjustEnd;
+    if (relativeRefreshInterval !== undefined)
+      node.relativeRefreshInterval = relativeRefreshInterval;
+    if (disabledOptionMode !== undefined)
+      node.disabledOptionMode = disabledOptionMode;
+    if (emptyListMessage !== undefined)
+      node.emptyListMessage = emptyListMessage;
+    if (timeSelections !== undefined) node.timeSelections = timeSelections;
+    if (timeMultiple !== undefined) node.timeMultiple = timeMultiple;
+    if (slotRange !== undefined) node.slotRange = slotRange;
+    if (formatter !== undefined) node.formatter = formatter;
+    if (parser !== undefined) node.parser = parser;
+    if (timeViews !== undefined) node.timeViews = timeViews;
+    if (showViewToggle !== undefined) node.showViewToggle = showViewToggle;
+    if (timeViewControlled !== undefined)
+      node.timeViewControlled = timeViewControlled;
+    if (renderSlot !== undefined) node.renderSlot = renderSlot;
+    if (slotClassName !== undefined) node.slotClassName = slotClassName;
+    if (getOptionLabel !== undefined) node.getOptionLabel = getOptionLabel;
+    if (slotMeta !== undefined) node.slotMeta = slotMeta;
+    if (typeaheadTimeout !== undefined)
+      node.typeaheadTimeout = typeaheadTimeout;
+    if (pageSize !== undefined) node.pageSize = pageSize;
+    if (wrapNavigation !== undefined) node.wrapNavigation = wrapNavigation;
+    if (clockAutoAdvance !== undefined)
+      node.clockAutoAdvance = clockAutoAdvance;
+    if (clockInnerRing !== undefined) node.clockInnerRing = clockInnerRing;
+    if (clockDrag !== undefined) node.clockDrag = clockDrag;
+    if (dragSnap !== undefined) node.dragSnap = dragSnap;
+    if (stepperRepeatDelay !== undefined)
+      node.stepperRepeatDelay = stepperRepeatDelay;
+    if (stepperRepeatRate !== undefined)
+      node.stepperRepeatRate = stepperRepeatRate;
+    if (stepperWrap !== undefined) node.stepperWrap = stepperWrap;
+    if (stepperCarry !== undefined) node.stepperCarry = stepperCarry;
+    if (nowTimeZone !== undefined) node.nowTimeZone = nowTimeZone;
+    if (separator !== undefined) node.separator = separator;
+    if (parseSeparators !== undefined) node.parseSeparators = parseSeparators;
+    if (flipStrategy !== undefined) node.flipStrategy = flipStrategy;
+    if (shift !== undefined) node.shift = shift;
+    if (limitShift !== undefined) node.limitShift = limitShift;
+    if (collisionBoundary !== undefined)
+      node.collisionBoundary = collisionBoundary;
+    if (collisionPadding !== undefined)
+      node.collisionPadding = collisionPadding;
+    if (closeOnSelect !== undefined) node.closeOnSelect = closeOnSelect;
+    if (startView !== undefined) node.startView = startView;
+    if (minView !== undefined) node.minView = minView;
+    if (maxView !== undefined) node.maxView = maxView;
+    if (variant !== undefined) node.variant = variant;
+    if (mobileBreakpoint !== undefined)
+      node.mobileBreakpoint = mobileBreakpoint;
+    if (mobileQuery !== undefined) node.mobileQuery = mobileQuery;
+    if (useNativeOnMobile !== undefined)
+      node.useNativeOnMobile = useNativeOnMobile;
+    if (datetimeLayout !== undefined) node.datetimeLayout = datetimeLayout;
+    if (allowedModes !== undefined) node.allowedModes = allowedModes;
+    if (commitMode !== undefined) node.commitMode = commitMode;
+    if (weekNumbering !== undefined) node.weekNumbering = weekNumbering;
+    if (showWeekNumbers !== undefined) node.showWeekNumbers = showWeekNumbers;
+    if (viewDate !== undefined) node.viewDate = viewDate;
+    if (monthFormat !== undefined) node.monthFormat = monthFormat;
+    if (monthValueAnchor !== undefined)
+      node.monthValueAnchor = monthValueAnchor;
+    if (yearValueAnchor !== undefined) node.yearValueAnchor = yearValueAnchor;
+    if (decadeValueAnchor !== undefined)
+      node.decadeValueAnchor = decadeValueAnchor;
+    if (prevLabel !== undefined) node.prevLabel = prevLabel;
+    if (nextLabel !== undefined) node.nextLabel = nextLabel;
+    if (today !== undefined) node.today = today;
+    if (showTodayIndicator !== undefined)
+      node.showTodayIndicator = showTodayIndicator;
+    if (todayLabel !== undefined) node.todayLabel = todayLabel;
+    if (showAdjacentDays !== undefined)
+      node.showAdjacentDays = showAdjacentDays;
+    if (selectAdjacentDays !== undefined)
+      node.selectAdjacentDays = selectAdjacentDays;
+    if (navigateOnAdjacentSelect !== undefined)
+      node.navigateOnAdjacentSelect = navigateOnAdjacentSelect;
+    if (firstDayOfWeek !== undefined) node.firstDayOfWeek = firstDayOfWeek;
+    if (weekInfoProvider !== undefined)
+      node.weekInfoProvider = weekInfoProvider;
+    if (weekdayFormat !== undefined) node.weekdayFormat = weekdayFormat;
+    if (weekdayFormatter !== undefined)
+      node.weekdayFormatter = weekdayFormatter;
+    if (showWeekdayHeader !== undefined)
+      node.showWeekdayHeader = showWeekdayHeader;
+    if (fixedWeeks !== undefined) node.fixedWeeks = fixedWeeks;
+    if (weekNumberMode !== undefined) node.weekNumberMode = weekNumberMode;
+    if (weekNumberHeaderLabel !== undefined)
+      node.weekNumberHeaderLabel = weekNumberHeaderLabel;
+    if (weekNumberFn !== undefined) node.weekNumberFn = weekNumberFn;
+    if (selectWeekOnWeekNumberClick !== undefined)
+      node.selectWeekOnWeekNumberClick = selectWeekOnWeekNumberClick;
+    if (weekStartsOn !== undefined) node.weekStartsOn = weekStartsOn;
+    if (minimalDaysInFirstWeek !== undefined)
+      node.minimalDaysInFirstWeek = minimalDaysInFirstWeek;
+    if (fiscalYearStartMonth !== undefined)
+      node.fiscalYearStartMonth = fiscalYearStartMonth;
+    if (yearsPerPage !== undefined) node.yearsPerPage = yearsPerPage;
+    if (quarterLabelFormatter !== undefined)
+      node.quarterLabelFormatter = quarterLabelFormatter;
+    if (decadeLabelFormatter !== undefined)
+      node.decadeLabelFormatter = decadeLabelFormatter;
+    if (secondStep !== undefined) node.secondStep = secondStep;
+    if (hourStep !== undefined) node.hourStep = hourStep;
+    if (showMilliseconds !== undefined)
+      node.showMilliseconds = showMilliseconds;
+    if (millisecondStep !== undefined) node.millisecondStep = millisecondStep;
+    if (stepRounding !== undefined) node.stepRounding = stepRounding;
+    if (showNowButton !== undefined) node.showNowButton = showNowButton;
+    if (value !== undefined) node.value = value;
+    if (defaultValue !== undefined) node.defaultValue = defaultValue;
+    if (valueType !== undefined) node.valueType = valueType;
+    if (emitAs !== undefined) node.emitAs = emitAs;
+    if (mode !== undefined) node.mode = mode;
+    if (plainValues !== undefined) node.plainValues = plainValues;
+    if (isoFormat !== undefined) node.isoFormat = isoFormat;
+    if (isoPrecision !== undefined) node.isoPrecision = isoPrecision;
+    if (epochUnit !== undefined) node.epochUnit = epochUnit;
+    if (timeZone !== undefined) node.timeZone = timeZone;
+    if (overlap !== undefined) node.overlap = overlap;
+    if (precision !== undefined) node.precision = precision;
+    if (precisionMode !== undefined) node.precisionMode = precisionMode;
+    if (minuteStep !== undefined) node.minuteStep = minuteStep;
+    if (min !== undefined) node.min = min;
+    if (max !== undefined) node.max = max;
+    if (outOfRange !== undefined) node.outOfRange = outOfRange;
+    if (commitOn !== undefined) node.commitOn = commitOn;
+    if (normalizeOnReceive !== undefined)
+      node.normalizeOnReceive = normalizeOnReceive;
+    if (adapter !== undefined) node.adapter = adapter;
+    if (parseValue !== undefined) node.parseValue = parseValue;
+    if (valueFormat !== undefined) node.valueFormat = valueFormat;
+    if (openOnFocus !== undefined) node.openOnFocus = openOnFocus;
+    if (mask !== undefined) node.mask = mask;
+    if (lenient !== undefined) node.lenient = lenient;
+    if (partialDateCompletion !== undefined)
+      node.partialDateCompletion = partialDateCompletion;
+    if (serializeValue !== undefined) node.serializeValue = serializeValue;
+    if (referenceDate !== undefined) node.referenceDate = referenceDate;
+    if (defaultTime !== undefined) node.defaultTime = defaultTime;
+    if (preserveTimeOnDateChange !== undefined)
+      node.preserveTimeOnDateChange = preserveTimeOnDateChange;
+    if (isEqual !== undefined) node.isEqual = isEqual;
+    if (equalityGranularity !== undefined)
+      node.equalityGranularity = equalityGranularity;
+    if (externalUpdatePolicy !== undefined)
+      node.externalUpdatePolicy = externalUpdatePolicy;
+    if (emptyValue !== undefined) node.emptyValue = emptyValue;
+    if (submitFormat !== undefined) node.submitFormat = submitFormat;
+    if (emptySubmit !== undefined) node.emptySubmit = emptySubmit;
+    if (name !== undefined) node.name = name;
+    if (disabled !== undefined) node.disabled = disabled;
+    if (readonly !== undefined) node.readonly = readonly;
+    if (required !== undefined) node.required = required;
+    if (clearable !== undefined) node.clearable = clearable;
+    if (label !== undefined) node.label = label;
+    if (description !== undefined) node.description = description;
+    if (invalid !== undefined) node.invalid = invalid;
+    if (placeholder !== undefined) node.placeholder = placeholder;
+    if (devWarnings !== undefined) node.devWarnings = devWarnings;
+    if (now !== undefined) node.now = now;
+    if (format !== undefined) node.format = format;
+    if (strictFormat !== undefined) node.strictFormat = strictFormat;
+    if (locale !== undefined) node.locale = locale;
+    if (hourCycle !== undefined) node.hourCycle = hourCycle;
+    if (showSeconds !== undefined) node.showSeconds = showSeconds;
+    if (periodValue !== undefined) node.periodValue = periodValue;
+    if (display !== undefined) node.display = display;
+    if (open !== undefined) node.open = open;
+    if (placement !== undefined) node.placement = placement;
+    if (flip !== undefined) node.flip = flip;
+    if (fallbackPlacements !== undefined)
+      node.fallbackPlacements = fallbackPlacements;
     if (parsedWith !== undefined) node.parsedWith = parsedWith;
     const handleonValueInput = (event: Event) => {
       onValueInput?.(

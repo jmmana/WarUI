@@ -14,7 +14,6 @@ import type { WarDataViewDetailOptions } from './groupdetail.js';
 import type { WarDataViewStickyGroupHeadersOption } from './groupsticky.js';
 import type { WarDataViewGroupToggleDetail } from './groupexpand.js';
 import { error } from './data-view-sort-data-state.js';
-import { request } from './data-view-remote-mutations.js';
 
 import { DataViewDataCorePropertiesBase } from './data-view-base-data-core-properties.js';
 

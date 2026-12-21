@@ -4,6 +4,9 @@ import { createGroupRenderScope } from './button-group-render-scope.js';
 import { renderGroupStatus } from './button-group-render-status.js';
 import { warButtonGroupTestHooks } from './button-group-reliability.js';
 import type { ButtonGroupHost } from './button-group-host.js';
+import { getAxis, isJoined } from './button-group-layout-state.js';
+import { getTRaw } from './button-group-locale-formatting.js';
+import { renderTrigger } from './button-group-slot-content.js';
 
 /** Executes render for WarButtonGroup. */
 export function render(host: ButtonGroupHost) {
@@ -37,13 +40,13 @@ export function render(host: ButtonGroupHost) {
       aria-busy=${ifDefined(isLoading ? 'true' : undefined)}
       data-readonly=${ifDefined(host.readOnly ? '' : undefined)}
       data-label-overflow=${host.labelOverflow}
-      data-axis=${host.axis}
+      data-axis=${getAxis(host)}
       data-pattern=${ifDefined(host.pattern === 'none' ? undefined : host.pattern)}
       data-gap=${gap}
       data-select=${ifDefined(selecting ? host.mode : undefined)}
       data-indicator=${host.indicator}
       ?data-slider=${host.mode === 'single' && host.indicator === 'slider'}
-      ?data-attached=${host.joined}
+      ?data-attached=${isJoined(host)}
       ?data-wrap=${host.wrapping}
       ?data-equal=${host.equalWidth}
       ?data-block=${host.block}
@@ -59,7 +62,7 @@ export function render(host: ButtonGroupHost) {
 /** Applies render of render late for render. */
 function applyRenderOfRenderLate(host: ButtonGroupHost, place: (kind: "overflow" | "menu" | "clear") => string, separateTrigger: boolean): TemplateResult | typeof nothing {
   return host.hasMenuTrigger
-    ? host.renderTrigger(
+    ? renderTrigger(host, 
       'menu',
       place('menu'),
       separateTrigger,
@@ -71,7 +74,7 @@ function applyRenderOfRenderLate(host: ButtonGroupHost, place: (kind: "overflow"
 /** Applies render of render early for render. */
 function applyRenderOfRenderEarly(host: ButtonGroupHost, showOverflow: boolean, place: (kind: "overflow" | "menu" | "clear") => string, separateTrigger: boolean): TemplateResult | typeof nothing {
   return host.overflow === 'menu'
-    ? host.renderTrigger(
+    ? renderTrigger(host, 
       'overflow',
       showOverflow ? place('overflow') : 'last',
       separateTrigger && showOverflow,
@@ -109,7 +112,7 @@ function applyRender(trailing: ("clear" | "overflow" | "menu")[], place: (kind: 
             data-position=${place('clear')}
             data-testid=${ifDefined(warButtonGroupTestHooks.testId('clear'))}
             ?data-separator=${separateTrigger}
-            aria-label=${host.tRaw('clearSelection')}
+            aria-label=${getTRaw(host, 'clearSelection')}
             ?disabled=${host.disabled || host.readOnly}
             @click=${host.onClear}
           >

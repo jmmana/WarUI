@@ -1,7 +1,6 @@
 import type { DiagramRoute } from '@warlockcode/warui-core/diagram/edges';
-import { type DiagramConnector,type DiagramNode } from '@warlockcode/warui-core/diagram/model';
 import { DiagramBaseConnectorInteraction } from './diagram-base-connector-interaction.js';
-import { clearSelection,commitSelection,deselect,getConnectorRoute,getSelection,layoutConnector,removeConnector,select,selectConnector,userMaySelect } from './diagram-connector-selection.js';
+import { clearSelection, commitSelection, deselect, getConnectorRoute, getSelection, removeConnector, select, selectConnector } from './diagram-connector-selection.js';
 import { getDiagramHost } from './diagram-host.js';
 import type { SelectionSource } from './diagram-types.js';
 
@@ -35,9 +34,4 @@ export class DiagramBaseConnectorSelection extends DiagramBaseConnectorInteracti
    * removed, skips the event when nothing changed and announces the count.
    */
   private commitSelection(nodeIds: readonly string[], connectorIds: readonly string[], source: SelectionSource,): boolean { return commitSelection(getDiagramHost(this), nodeIds, connectorIds, source); }
-
-  /** Whether a click or tap may change the selection. */
-  private userMaySelect(id?: string): boolean { return userMaySelect(getDiagramHost(this), id); }
-
-  private layoutConnector(connector: DiagramConnector, nodes: Map<string, DiagramNode>, parallel: Map<string, { index: number; count: number }>,) { return layoutConnector(getDiagramHost(this), connector, nodes, parallel); }
 }

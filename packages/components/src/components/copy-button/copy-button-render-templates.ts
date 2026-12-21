@@ -3,6 +3,8 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { keyed } from 'lit/directives/keyed.js';
 import type { CopyRenderView } from './copy-button-render-view.js';
 import type { CopyButtonHost } from './copy-button-host.js';
+import { getReasonText, getTestId } from './copy-manual-fallback.js';
+import { getShortcutAriaLabel } from './copy-shortcut-clear.js';
 
 
 /** Renders the header slot and the base button of the copy button. */
@@ -12,7 +14,7 @@ export function renderCopyBaseButton(host: CopyButtonHost, view: CopyRenderView)
       ><slot name="header" @slotchange=${host.refreshSlot}></slot></span
         ><button
       part="base"
-      data-testid=${ifDefined(host.testId('base'))}
+      data-testid=${ifDefined(getTestId(host, 'base'))}
       type="button"
       dir=${dir}
       style=${ifDefined(
@@ -25,7 +27,7 @@ export function renderCopyBaseButton(host: CopyButtonHost, view: CopyRenderView)
       aria-invalid=${host.dataState === 'invalid' ? 'true' : 'false'}
       aria-describedby=${ifDefined(describedBy)}
       aria-disabled=${String(host.blocked)}
-      aria-keyshortcuts=${ifDefined(host.shortcutAriaLabel)}
+      aria-keyshortcuts=${ifDefined(getShortcutAriaLabel(host))}
       aria-label=${ifDefined(name)}
       aria-posinset=${ifDefined(position ?? undefined)}
       aria-setsize=${ifDefined(size ?? undefined)}
@@ -52,7 +54,7 @@ export function renderCopyButtonContent(host: CopyButtonHost, view: CopyRenderVi
       ${renderCopyStartIcon(host)}
       <span
         part="label"
-        data-testid=${ifDefined(host.testId('label'))}
+        data-testid=${ifDefined(getTestId(host, 'label'))}
         dir=${ifDefined(bidiDir)}
         data-bidi=${host.bidi}
         title=${ifDefined(wasShortened ? fullLabel : undefined)}
@@ -75,7 +77,7 @@ export function renderCopyStartIcon(host: CopyButtonHost) {
                 host.drawn,
                 html`<span
                   part="icon"
-                  data-testid=${ifDefined(host.testId('icon'))}
+                  data-testid=${ifDefined(getTestId(host, 'icon'))}
                   aria-hidden="true"
                   ><slot name="success"
                     ><svg viewBox="0 0 24 24">
@@ -85,7 +87,7 @@ export function renderCopyStartIcon(host: CopyButtonHost) {
             : host.state === 'error'
               ? html`<span
                   part="error-icon"
-                  data-testid=${ifDefined(host.testId('error-icon'))}
+                  data-testid=${ifDefined(getTestId(host, 'error-icon'))}
                   aria-hidden="true"
                   ><slot name="error"
                     ><svg viewBox="0 0 24 24">
@@ -97,7 +99,7 @@ export function renderCopyStartIcon(host: CopyButtonHost) {
                       ? nothing
                       : html`<span
                           part="copy-icon"
-                          data-testid=${ifDefined(host.testId('copy-icon'))}
+                          data-testid=${ifDefined(getTestId(host, 'copy-icon'))}
                           aria-hidden="true"
                           ><svg viewBox="0 0 24 24">
                             <rect x="9" y="9" width="11" height="11" rx="2" />
@@ -116,7 +118,7 @@ export function renderCopyHintAndCount(host: CopyButtonHost, formattedCount: str
           ? html`<span
               part="hint"
               id="hint"
-              data-testid=${ifDefined(host.testId('hint'))}
+              data-testid=${ifDefined(getTestId(host, 'hint'))}
               aria-hidden="true"
               >${host.hint.trim()}</span
             >`
@@ -126,7 +128,7 @@ export function renderCopyHintAndCount(host: CopyButtonHost, formattedCount: str
         host.showCount && host.count > 0
           ? html`<span
               part="count"
-              data-testid=${ifDefined(host.testId('count'))}
+              data-testid=${ifDefined(getTestId(host, 'count'))}
               aria-hidden="true"
               title=${host.t('copyButtonCount', { count: host.count })}
               >${formattedCount}</span
@@ -139,12 +141,12 @@ export function renderCopyHintAndCount(host: CopyButtonHost, formattedCount: str
 export function renderCopyDescriptions(host: CopyButtonHost, view: CopyRenderView) {
   const { hasEmptySlot, showDesc, descriptionText, extDesc, stateMsg } = view;
   return html`${
-      host.reasonText
+      getReasonText(host)
         ? html`<span
             id="reason"
             part="reason"
             ?hidden=${!host.showReason || (host.isEmpty && hasEmptySlot)}
-            >${host.reasonText}</span
+            >${getReasonText(host)}</span
           >`
         : nothing
     }

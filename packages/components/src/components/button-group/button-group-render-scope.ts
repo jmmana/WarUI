@@ -3,6 +3,9 @@ import { toPseudoLocale } from './button-group-i18n.js';
 import { positionsFor } from './group-layout.js';
 import { resolveExternalIds } from './button-group-a11y.js';
 import type { ButtonGroupHost } from './button-group-host.js';
+import { getWindowedButtons, getStateGuidance } from './button-group-metrics.js';
+import { getVisibleButtons } from './button-group-layout-state.js';
+import { getTrailing } from './button-group-overflow-fit.js';
 
 /** Computes the values the group template reads from the host. */
 export function createGroupRenderScope(host: ButtonGroupHost) {
@@ -20,10 +23,10 @@ export type GroupRenderScope = ReturnType<typeof createGroupRenderScope>;
 
 /** Computes window result for buildGroupRenderScope. */
 function computeWindowResult(host: ButtonGroupHost, allButtons: HTMLElement[]) {
-  const windowResult = host.windowedButtons(allButtons);
-  const visible = host.visibleButtons().length;
+  const windowResult = getWindowedButtons(host, allButtons);
+  const visible = getVisibleButtons(host).length;
   const isEmpty = host.buttons().filter((button) => !button.hidden).length === 0;
-  const trailing = host.trailing;
+  const trailing = getTrailing(host);
   const positions = positionsFor(visible + trailing.length).slice(visible);
   const showOverflow = trailing.includes('overflow');
   const hasHeader = host.hasHeaderContent;
@@ -50,7 +53,7 @@ function computeWindowResult(host: ButtonGroupHost, allButtons: HTMLElement[]) {
   const selecting = host.mode !== 'action';
   const rawReason = host.disabled ? (host.disabledReason?.trim() ?? '') : '';
   const reason = rawReason && host.pseudoLocale ? toPseudoLocale(rawReason) : rawReason;
-  const guidance = host.stateGuidance();
+  const guidance = getStateGuidance(host);
   const describedby = [
     hasCaption ? 'caption' : '',
     reason ? 'reason' : '',

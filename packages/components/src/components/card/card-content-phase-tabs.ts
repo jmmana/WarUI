@@ -7,6 +7,9 @@ import {
   cardClock,
 } from './card-reliability.js';
 import { type TemplateResult, html, nothing } from 'lit';
+import { renderName } from './card-announce-format-menu.js';
+import { getLoud } from './card-input-events.js';
+import { applyUserSelect } from './card-selection-announce.js';
 
 /** Executes syncContentPhase for WarCard. */
 export function syncContentPhase(host: CardHost): void {
@@ -20,16 +23,16 @@ export function syncContentPhase(host: CardHost): void {
     host.releaseCancel = undefined;
     host.releaseDue = false;
     if (host.lazyContent) host.realised = true;
-    host.setPhase('ready');
-  } else if (!host.realised) host.setPhase('deferred');
-  else if (!host.releaseContent) host.setPhase('ready');
+    setPhase(host, 'ready');
+  } else if (!host.realised) setPhase(host, 'deferred');
+  else if (!host.releaseContent) setPhase(host, 'ready');
   else if (host.releaseDue) {
     host.releaseDue = false;
     host.realised = false;
-    host.setPhase('deferred');
+    setPhase(host, 'deferred');
   } else {
     // Release one frame later, so a quick collapse and expand does not reload.
-    host.setPhase('ready');
+    setPhase(host, 'ready');
     host.releaseCancel ??= cardScheduler.frame(() => {
       host.releaseCancel = undefined;
       host.releaseDue = true;
@@ -70,7 +73,7 @@ export function syncView(host: CardHost): void {
         { rootMargin: '200px' },
       ),
     ['observe', 'disconnect'],
-    host.loud,
+    getLoud(host),
   );
   if (
     observer &&
@@ -78,7 +81,7 @@ export function syncView(host: CardHost): void {
       'intersectionObserver',
       observer,
       () => observer.observe(host),
-      host.loud,
+      getLoud(host),
     )
   ) {
     host.viewObserver = observer;
@@ -108,7 +111,7 @@ export function syncContent(
     (!host.collapsible || host.expanded)
   )
     host.announce(
-      host.i18n.message('cardContentReady', { title: host.displayName() }),
+      host.i18n.message('cardContentReady', { title: renderName(host) }),
     );
 }
 /** Handles onContentLoad callback for WarCard. */
@@ -122,7 +125,7 @@ export function handleContentError(host: CardHost, event: Event): void {
   const target = event.target;
   if (target === host || !(target instanceof Element)) return;
   if (typeof ErrorEvent === 'function' && event instanceof ErrorEvent) {
-    host.fail('content', event.error ?? event.message);
+    handleFailure(host, 'content', event.error ?? event.message);
     return;
   }
   if (target.hasAttribute('data-lazy-state')) {
@@ -135,7 +138,7 @@ export function handleContentError(host: CardHost, event: Event): void {
 }
 /** Executes retriesFor for WarCard. */
 export function getRetriesFor(host: CardHost, error: unknown): number {
-  return host.retriesByError.get(host.messageOf(error)) ?? 0;
+  return host.retriesByError.get(getMessageOf(host, error)) ?? 0;
 }
 /** Executes messageOf for WarCard. */
 export function getMessageOf(host: CardHost, error: unknown): string {
@@ -154,8 +157,8 @@ export function handleFailure(
   host.report(source, error);
   host.fault = {
     source,
-    message: host.messageOf(error),
-    recoverable: host.retriesFor(error) < 3,
+    message: getMessageOf(host, error),
+    recoverable: getRetriesFor(host, error) < 3,
   };
 }
 /** Retries loading the card content. */
@@ -167,7 +170,7 @@ export function handleRetry(host: CardHost): void {
 }
 /** Emits the content error event. */
 export function emitContentError(host: CardHost, error: unknown): void {
-  host.fail('content', error);
+  handleFailure(host, 'content', error);
 }
 /** Computes failed for WarCard. */
 export function getFailed(host: CardHost): boolean {
@@ -227,7 +230,7 @@ export function handleCardActivate(
   if (!host.emit('activate', { source, href: host.href }, { cancelable: true }))
     return;
   if (host.selectable && !(host.name && host.selected))
-    host.userSelect(!host.selected);
+    applyUserSelect(host, !host.selected);
   const url = host.linkTarget;
   if (url) host.navigate(url, newTab || host.target === '_blank');
 }

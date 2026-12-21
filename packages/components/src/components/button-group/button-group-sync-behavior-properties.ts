@@ -10,6 +10,7 @@ import {
   clampPage,
 } from './button-group-toolbar.js';
 import { BUTTON_GROUP_SAMPLING_METHODS } from './button-group-reliability.js';
+import { emitWarning } from './button-group-metrics.js';
 
 /** Normalizes the behavior, sampling and size properties after a change. */
 export function syncBehaviorProperties(
@@ -20,7 +21,7 @@ export function syncBehaviorProperties(
     const raw = host.orientation;
     host.orientation = enumOr(host.orientation, ORIENTATIONS, 'horizontal');
     if (raw && raw !== host.orientation) {
-      host.recordWarning(
+      emitWarning(host, 
         `invalid orientation "${String(raw)}" fell back to "horizontal"`,
       );
     }
@@ -29,7 +30,7 @@ export function syncBehaviorProperties(
     const raw = host.mode;
     host.mode = enumOr(host.mode, MODES, 'action');
     if (raw && raw !== host.mode) {
-      host.recordWarning(`invalid mode "${String(raw)}" fell back to "action"`);
+      emitWarning(host, `invalid mode "${String(raw)}" fell back to "action"`);
     }
   }
   if (changed.has('pattern')) {
@@ -47,7 +48,7 @@ export function syncBehaviorProperties(
       'window',
     );
     if (raw && raw !== host.sampling) {
-      host.recordWarning(
+      emitWarning(host, 
         `invalid sampling "${String(raw)}" fell back to "window"`,
       );
     }

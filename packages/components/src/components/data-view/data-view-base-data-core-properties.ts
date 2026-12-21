@@ -13,6 +13,7 @@ import type { WarDataViewStateOptions } from './state.js';
 
 import { html } from 'lit';
 import { WarElement } from '../../base/war-element.js';
+import { getDefaultItem } from './data-view-flip-media-hooks.js';
 
 /** Declares the first group of properties of the data component: DataViewDataCorePropertiesBase. */
 export class DataViewDataCorePropertiesBase extends WarElement {
@@ -151,7 +152,7 @@ export class DataViewDataCorePropertiesBase extends WarElement {
     super();
     this.keyField = '';
     this.columns = [];
-    this.itemTemplate = (item) => getDataViewHost(this).defaultItem(item);
+    this.itemTemplate = (item) => getDefaultItem(getDataViewHost(this), item);
     this.selectedKeys = [];
     this.autoLoad = true;
     this.loadingTemplate = () => html`Loading`;

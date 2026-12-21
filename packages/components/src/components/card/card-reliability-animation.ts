@@ -7,6 +7,12 @@ import {
 } from './card-reliability.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { groupOf } from './card-interaction.js';
+import { syncSize } from './card-resize-print-hover.js';
+import { syncView, syncContent, applyTab, syncContentPhase } from './card-content-phase-tabs.js';
+import { syncVideos, syncLazy, applyMeasureSchedule } from './card-media-render.js';
+import { getLoud, syncValidationHost, syncValidationBinding } from './card-input-events.js';
+import { syncHost, syncFocusAfterExpand } from './card-selection-announce.js';
+import { emitChangeAnnouncement, applyActionTags } from './card-announce-format-menu.js';
 
 /** Executes updateReliability for WarCard. */
 export function updateReliability(
@@ -16,11 +22,11 @@ export function updateReliability(
   host.toggleAttribute('data-deterministic', host.isDeterministic);
   if (host.lazyContent) host.setAttribute('data-content', host.contentPhase);
   else host.removeAttribute('data-content');
-  host.syncSize();
-  host.syncView();
-  host.syncContent(changed);
+  syncSize(host);
+  syncView(host);
+  syncContent(host, changed);
   if (changed.has('expanded') && changed.get('expanded') !== undefined)
-    host.expandRendered();
+    applyRenderedExpand(host);
 }
 /** Executes canAnimate for WarCard. */
 export function canAnimate(host: CardHost): boolean {
@@ -30,7 +36,7 @@ export function canAnimate(host: CardHost): boolean {
     typeof Element === 'undefined' ||
     typeof Element.prototype.animate !== 'function'
   ) {
-    noteMissing('animate', 'absent', host.loud);
+    noteMissing('animate', 'absent', getLoud(host));
     return false;
   }
   return true;
@@ -39,7 +45,7 @@ export function canAnimate(host: CardHost): boolean {
 export function applyRenderedExpand(host: CardHost): void {
   const body = host.testPart('body');
   if (host.work) host.work.rendered = host.time();
-  if (body && host.canAnimate()) {
+  if (body && canAnimate(host)) {
     const expanding = host.expanded;
     cardScheduler.schedule(host, {
       read: () => {
@@ -47,7 +53,7 @@ export function applyRenderedExpand(host: CardHost): void {
         return { current: body.offsetHeight, full: body.scrollHeight };
       },
       write: (measured) =>
-        host.animateBody(
+        applyBodyAnimation(host, 
           body,
           expanding,
           measured as { current: number; full: number },
@@ -55,7 +61,7 @@ export function applyRenderedExpand(host: CardHost): void {
       fail: (error) => {
         host.report('animation', error);
         if (host.closing) host.closing = false;
-        host.finishWork(false);
+        applyWorkFinish(host, false);
       },
     });
     return;
@@ -65,7 +71,7 @@ export function applyRenderedExpand(host: CardHost): void {
     host.stats.layoutReads += 1;
     host.work.height = body.scrollHeight;
   }
-  host.finishWork(false);
+  applyWorkFinish(host, false);
 }
 /** Animates the body open or closed. */
 export function applyBodyAnimation(
@@ -75,7 +81,7 @@ export function applyBodyAnimation(
   measured: { current: number; full: number },
 ): void {
   const interrupted = host.animation !== undefined;
-  host.cancelAnimation();
+  applyAnimationCancel(host);
   const from = expanding
     ? interrupted
       ? measured.current
@@ -86,7 +92,7 @@ export function applyBodyAnimation(
   const finish = (): void => {
     host.animation = undefined;
     if (host.closing) host.closing = false;
-    host.finishWork(true);
+    applyWorkFinish(host, true);
   };
   if (from === to || typeof body.animate !== 'function') {
     finish();
@@ -147,7 +153,7 @@ export function applyWorkFinish(host: CardHost, animated: boolean): void {
   try {
     host.metricsHandler?.(metrics);
   } catch (error) {
-    devWarn('war-card', `metricsHandler threw: ${String(error)}`, host.loud);
+    devWarn('war-card', `metricsHandler threw: ${String(error)}`, getLoud(host));
   }
   host.emit('metrics-report', metrics);
 }
@@ -156,8 +162,8 @@ export function handleAfterUpdate(
   host: CardHost,
   changed: Map<PropertyKey, unknown>,
 ): void {
-  if (changed.has('validationFor')) host.syncValidationBinding();
-  host.syncValidationHost();
+  if (changed.has('validationFor')) syncValidationBinding(host);
+  syncValidationHost(host);
   if (!host.hasAttribute('data-hydrated')) {
     host.setAttribute('data-hydrated', '');
     if (host.hydration) {
@@ -185,18 +191,18 @@ export function handleAfterUpdate(
 }
 /** Syncs lazy for after update for afterUpdate. */
 function syncLazyForAfterUpdate(host: CardHost, changed: Map<PropertyKey, unknown>) {
-  host.syncLazy();
-  host.syncVideos();
-  host.syncHost();
-  host.tagActions();
+  syncLazy(host);
+  syncVideos(host);
+  syncHost(host);
+  applyActionTags(host);
   if (changed.has('expanded') && changed.get('expanded') !== undefined)
-    host.syncFocusAfterExpand();
-  host.announceChange(changed);
+    syncFocusAfterExpand(host);
+  emitChangeAnnouncement(host, changed);
   if (changed.has('primaryAction') || changed.has('secondaryActions'))
     host.actions.resetToggles();
   if (host.actions.list().length === 0) host.actions.closePopup(false);
   if (changed.has('body') && host.hasUpdated) host.resetBodyScroll();
-  host.scheduleMeasure();
+  applyMeasureSchedule(host);
   // The most recently selected card of a named group wins.
   if (changed.has('selected') && host.selected && host.selectable && host.name)
     for (const peer of groupOf(host))
@@ -221,7 +227,7 @@ function syncLazyForAfterUpdate(host: CardHost, changed: Map<PropertyKey, unknow
         peer.expanded = false;
         peer.emit('expand-change', { expanded: false });
       }
-  host.applyTab();
+  applyTab(host);
   if (host.rovingTabindex) host.refreshGroup();
 }
 
@@ -242,7 +248,7 @@ export function applyReliabilityPreparation(
     }
     // The body stays visible until the collapse animation has finished.
     if (host.expanded) host.closing = false;
-    else if (host.canAnimate()) host.closing = true;
+    else if (canAnimate(host)) host.closing = true;
   }
-  host.syncContentPhase();
+  syncContentPhase(host);
 }
