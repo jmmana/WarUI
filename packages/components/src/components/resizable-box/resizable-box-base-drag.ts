@@ -4,6 +4,7 @@ import { ResizableBoxBaseSizing } from './resizable-box-base-sizing.js';
 
 /** Pointer drag of the resizable box. */
 export abstract class ResizableBoxBaseDrag extends ResizableBoxBaseSizing {
+  /** Requests a re-render when the window changes. @exception default-path */
   private readonly onWindow = (): void => getResizableBoxHost(this).requestUpdate();
 
 
@@ -133,6 +134,7 @@ export abstract class ResizableBoxBaseDrag extends ResizableBoxBaseSizing {
   }
 
 
+  /** Ends the current drag, removes its listeners and emits resize-end when asked. @exception default-path */
   private endDrag(emit: boolean): void {
     const host = getResizableBoxHost(this);
     this.pendingMove = undefined;

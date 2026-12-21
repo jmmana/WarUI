@@ -27,6 +27,7 @@ export abstract class GridSystemBaseCells extends WarKitElement {
   private tip: HTMLElement | null = null;
 
 
+  /** Schedules one layout pass on the next animation frame. @exception default-path */
   private schedule(): void {
     const host = getGridSystemHost(this);
     if (this.frame || !this.isConnected) return;
@@ -38,6 +39,7 @@ export abstract class GridSystemBaseCells extends WarKitElement {
   }
 
 
+  /** Maps each rendered cell element to its item data. @exception default-path */
   private bind(): void {
     const host = getGridSystemHost(this);
     const nodes = Array.from(
@@ -53,6 +55,7 @@ export abstract class GridSystemBaseCells extends WarKitElement {
 
   // ------------------------------------------------------------- cells
 
+  /** Lists the slotted and rendered cell elements. @exception default-path */
   private cells(): HTMLElement[] {
     const light = Array.from(this.children).filter(
       (child): child is HTMLElement =>
@@ -116,7 +119,7 @@ export abstract class GridSystemBaseCells extends WarKitElement {
   }
 
 
-  /** The grid width the breakpoints are measured against. */
+  /** The grid width the breakpoints are measured against. @exception default-path */
   private measure(): number {
     const host = getGridSystemHost(this);
     if (!host.containerQuery) return globalThis.innerWidth ?? 0;

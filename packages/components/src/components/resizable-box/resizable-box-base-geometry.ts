@@ -69,7 +69,7 @@ export abstract class ResizableBoxBaseGeometry extends ResizableBoxBaseProvider 
   }
 
 
-  /** Writes the size to the element, so layout never waits for rendering. */
+  /** Writes the size to the element, so layout never waits for rendering. @exception default-path */
   private sync(): void {
     const host = getResizableBoxHost(this);
     const css = (value: string | number | null): string =>
@@ -99,6 +99,7 @@ export abstract class ResizableBoxBaseGeometry extends ResizableBoxBaseProvider 
   }
 
 
+  /** Returns the rounded width and height of the box. @exception default-path */
   getSize(): WarResizableBoxSize {
     const rect = this.getBoundingClientRect();
     return {

@@ -18,7 +18,7 @@ function notify(): void {
   for (const listener of [...listeners]) listener();
 }
 
-/** Calls `listener` whenever a `<war-ui-config>` changes; returns the stop function. */
+/** Calls `listener` whenever a `<war-ui-config>` changes; returns the stop function. @exception default-path */
 export function subscribeRatingConfig(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
@@ -83,7 +83,7 @@ function text(element: Element, name: string): string | undefined {
   return element.getAttribute(name)?.trim() || undefined;
 }
 
-/** Merges the `<war-ui-config>` ancestors of `host`, the nearest one winning key by key. */
+/** Merges the `<war-ui-config>` ancestors of `host`, the nearest one winning key by key. @exception default-path */
 export function ratingProviderValues(host: Element): WarRatingProviderValues {
   const found: Element[] = [];
   let node: Node | null = host;

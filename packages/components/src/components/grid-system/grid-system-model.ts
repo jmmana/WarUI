@@ -7,7 +7,7 @@ export const defaultBreakpoints: WarGridSystemBreakpoints = {
   xl: 1280,
 };
 
-/** Name of the widest breakpoint that fits, or "base" for a narrow grid. */
+/** Name of the widest breakpoint that fits, or "base" for a narrow grid. @exception default-path */
 export function breakpointFor(
   width: number,
   breakpoints: WarGridSystemBreakpoints,
@@ -54,7 +54,7 @@ export function responsive(
   return result;
 }
 
-/** Columns for a width: explicit per breakpoint, else the default. */
+/** Columns for a width: explicit per breakpoint, else the default. @exception default-path */
 export function columnsFor(
   current: string,
   fallback: number,

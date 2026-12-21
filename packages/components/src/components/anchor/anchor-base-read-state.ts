@@ -33,6 +33,7 @@ export abstract class AnchorBaseReadState extends AnchorBaseScrolling {
     this.requestUpdate();
   }
 
+  /** Restores the read sections saved under the persist key. @exception default-path */
   private applyRead(): void {
     const host = getAnchorHost(this);
     if (!host.persistKey) return;
@@ -59,6 +60,7 @@ export abstract class AnchorBaseReadState extends AnchorBaseScrolling {
     this.requestUpdate();
   }
 
+  /** Logs and dispatches a war event, returning whether it was not canceled. @exception default-path */
   private emitValue(name: string, detail: unknown, cancelable = false): boolean {
     const host = getAnchorHost(this);
     this.eventLog.push({

@@ -6,10 +6,12 @@ import { AnchorBaseState } from './anchor-base-state.js';
 
 /** Observers, scroll watching, item discovery and entries of the anchor. */
 export abstract class AnchorBaseDiscovery extends AnchorBaseState {
+  /** Returns the window of the owner document. @exception default-path */
   private get view(): Window | null {
     return this.ownerDocument.defaultView;
   }
 
+  /** Applies the value property and resets the item watchers. @exception default-path */
   private applyValue(): void {
     const host = getAnchorHost(this);
     host.unwatch?.();
@@ -26,7 +28,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
     this.remove();
   }
 
-  /** The scrolling element, or `null` for the page. */
+  /** The scrolling element, or `null` for the page. @exception default-path */
   private get scroller(): HTMLElement | null {
     const host = getAnchorHost(this);
     const wanted = host.container;
@@ -39,6 +41,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
     );
   }
 
+  /** Attaches the scroll container and starts the scroll watchers. @exception default-path */
   private applyAttach(): void {
     const host = getAnchorHost(this);
     this.applyValue();
@@ -95,6 +98,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
       host.discovered = next;
   }
 
+  /** Returns the items from the loader, the adapter or the items property. @exception default-path */
   private getSource(): readonly WarAnchorItem[] {
     const host = getAnchorHost(this);
     if (host.loadItems) return host.loaded ?? [];
@@ -113,7 +117,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
       }));
   }
 
-  /** Visible entries in order. */
+  /** Returns the visible entries in order. @exception default-path */
   entries(): WarAnchorEntry[] {
     const host = getAnchorHost(this);
     let items = this.getSource();
@@ -147,6 +151,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
     );
   }
 
+  /** Returns the height of the fixed header that covers the top of the page. @exception default-path */
   private get fixedOffset(): number {
     const host = getAnchorHost(this);
     const header = host.offsetFrom

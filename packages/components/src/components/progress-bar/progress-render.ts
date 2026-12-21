@@ -6,7 +6,7 @@ import { list, paint } from './progress-util.js';
 import type { ProgressBarHost } from './progress-host.js';
 import type { WarProgressBar } from './war-progress-bar.js';
 
-/** Executes renderTrack for WarProgressBar. */
+/** Executes renderTrack for WarProgressBar. @exception default-path */
 export function renderTrack(host: ProgressBarHost) {
   const { ratio } = host.range;
   if (host.shape === 'blocks')
@@ -49,7 +49,7 @@ export function renderTrack(host: ProgressBarHost) {
   `;
 }
 
-/** Computes accessibleName for WarProgressBar. */
+/** Computes accessibleName for WarProgressBar. @exception default-path */
 export function accessibleName(host: ProgressBarHost): string {
   return (
     host.label ||
@@ -90,7 +90,7 @@ function renderProgressHeader(host: ProgressBarHost, head: unknown, state: strin
   `;
 }
 
-/** Renders the interactive/accessible track container with ARIA progressbar/meter/slider attributes. */
+/** Renders the interactive/accessible track container with ARIA progressbar/meter/slider attributes. @exception default-path */
 function renderProgressTrackBox(host: ProgressBarHost, min: number, max: number, now: number, state: string, arc: boolean) {
   return html`
     <div
@@ -125,7 +125,7 @@ function renderProgressTrackBox(host: ProgressBarHost, min: number, max: number,
   `;
 }
 
-/** Executes render for WarProgressBar. */
+/** Executes render for WarProgressBar. @exception default-path */
 export function render(host: ProgressBarHost) {
   const { min, max, now } = host.range;
   const state = host.state;
