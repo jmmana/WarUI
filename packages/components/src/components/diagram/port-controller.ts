@@ -122,7 +122,7 @@ export class DiagramPortController {
     if (!c || c.pointerId !== event.pointerId) return false;
     this.connect = undefined;
     if (c.reconnect) {
-      this.finishReconnect(c);
+      this.handleFinishReconnect(c);
     } else if (!c.moved) {
       this.host.emitTransform('port-click', { nodeId: c.from.node.id, portId: c.from.port.id });
     } else if (c.target && !c.reason) {
@@ -148,7 +148,7 @@ export class DiagramPortController {
     return true;
   }
 
-  private finishReconnect(c: Connect): void {
+  private handleFinishReconnect(c: Connect): void {
     const r = c.reconnect!;
     const plan = c.target && !c.reason
       ? diagramPlanReconnect(this.host.model.connectors, r.connector.id, r.end, { nodeId: c.target.node.id, portId: c.target.port.id })
