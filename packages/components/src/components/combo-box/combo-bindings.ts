@@ -32,6 +32,23 @@ const activeId = (el: ComboElement): string | null =>
     ?.querySelector('input')
     ?.getAttribute('aria-activedescendant') ?? null;
 
+/** Pushes the given params onto the element and reports a changed open state. */
+function applyBindingParams(
+  el: ComboElement,
+  next: BindingParams,
+  sync: () => void,
+): void {
+  if (next.options && el.options !== next.options) el.options = next.options;
+  if (next.value !== undefined && el.value !== next.value)
+    el.value = next.value;
+  if (next.disabled !== undefined) el.disabled = next.disabled;
+  if (next.open !== undefined && next.open !== isOpen(el)) {
+    if (next.open) el.show();
+    else el.hide();
+    void el.updateComplete.then(sync);
+  }
+}
+
 /**
  * Connects an element to callbacks and keeps it in step with the given params. Both the
  * Svelte action and the Solid helper below use it, so every framework reports the same events.
@@ -65,33 +82,24 @@ export function bindComboBox(el: ComboElement, initial: BindingParams = {}) {
     queueMicrotask(sync);
   };
   const onKey = () => queueMicrotask(() => void el.updateComplete.then(sync));
-  const onFilter = () => queueMicrotask(sync);
-  el.addEventListener('war-change', onChange);
-  el.addEventListener('input', onInput);
-  el.addEventListener('keydown', onKey);
-  el.addEventListener('war-filter-change', onFilter);
-  el.addEventListener('click', onKey);
+  const listeners: [string, EventListener][] = [
+    ['war-change', onChange],
+    ['input', onInput],
+    ['keydown', onKey],
+    ['war-filter-change', () => queueMicrotask(sync)],
+    ['click', onKey],
+  ];
+  for (const [name, handler] of listeners) el.addEventListener(name, handler);
   const apply = (next: BindingParams) => {
     params = next;
-    if (next.options && el.options !== next.options) el.options = next.options;
-    if (next.value !== undefined && el.value !== next.value)
-      el.value = next.value;
-    if (next.disabled !== undefined) el.disabled = next.disabled;
-    if (next.open !== undefined && next.open !== isOpen(el)) {
-      if (next.open) el.show();
-      else el.hide();
-      void el.updateComplete.then(sync);
-    }
+    applyBindingParams(el, next, sync);
   };
   apply(initial);
   return {
     update: apply,
     destroy() {
-      el.removeEventListener('war-change', onChange);
-      el.removeEventListener('input', onInput);
-      el.removeEventListener('keydown', onKey);
-      el.removeEventListener('war-filter-change', onFilter);
-      el.removeEventListener('click', onKey);
+      for (const [name, handler] of listeners)
+        el.removeEventListener(name, handler);
     },
   };
 }
@@ -119,5 +127,11 @@ export function createWarComboBoxSignals(
     onOpenChange: setOpen,
     onActiveOptionChange: setActive,
   });
-  return { value, inputValue, open, activeOption, dispose: () => binding.destroy() };
+  return {
+    value,
+    inputValue,
+    open,
+    activeOption,
+    dispose: () => binding.destroy(),
+  };
 }

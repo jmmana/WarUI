@@ -111,33 +111,42 @@ export class FastFilter {
       ignoreDiacritics: config.ignoreDiacritics,
     };
     if (config.incremental) {
-      const index = new IncrementalIndex(labels);
-      this.index = index;
-      this.indexing = true;
-      void index
-        .build({
-          ...fold,
-          chunkSize: config.chunkSize,
-          frameBudgetMs: config.frameBudgetMs,
-          onProgress: (done, total) => {
-            this.cache.clear();
-            this.hooks.progress(done, total);
-            this.hooks.changed();
-          },
-        })
-        .then(() => {
-          if (this.index !== index || !index.ready) return;
-          this.indexing = false;
-          this.hooks.ready();
-          this.hooks.changed();
-        });
-      this.folded = index.labels;
+      this.buildIncremental(labels, fold, config);
     } else {
       const started = performance.now();
       this.folded = labels.map((label) => foldText(label, fold));
       this.mainBusyMs += performance.now() - started;
     }
     if (config.worker) this.startWorker(config);
+  }
+
+  /** Builds the incremental index in slices and reports progress. */
+  private buildIncremental(
+    labels: readonly string[],
+    fold: { caseSensitive: boolean; ignoreDiacritics: boolean },
+    config: FastConfig,
+  ): void {
+    const index = new IncrementalIndex(labels);
+    this.index = index;
+    this.indexing = true;
+    void index
+      .build({
+        ...fold,
+        chunkSize: config.chunkSize,
+        frameBudgetMs: config.frameBudgetMs,
+        onProgress: (done, total) => {
+          this.cache.clear();
+          this.hooks.progress(done, total);
+          this.hooks.changed();
+        },
+      })
+      .then(() => {
+        if (this.index !== index || !index.ready) return;
+        this.indexing = false;
+        this.hooks.ready();
+        this.hooks.changed();
+      });
+    this.folded = index.labels;
   }
 
   private startWorker(config: FastConfig): void {

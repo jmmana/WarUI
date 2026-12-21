@@ -21,6 +21,39 @@ export function auditCombo(box: WarComboBox): Violation[] {
     fail('aria-required-children', 'critical', 'No element has role combobox');
     return out;
   }
+  auditInputAttributes(root, input, fail);
+  if (input.getAttribute('aria-expanded') === 'true')
+    auditOpenPopup(root, fail);
+  if (
+    input.getAttribute('aria-invalid') === 'true' &&
+    !root?.querySelector('[role=alert]')
+  )
+    fail(
+      'aria-valid-attr-value',
+      'serious',
+      'Invalid field without an announced error',
+    );
+  if (box.disabled && !input.disabled)
+    fail(
+      'aria-allowed-attr',
+      'moderate',
+      'Disabled combo box leaves the input enabled',
+    );
+  return out;
+}
+
+type FailFn = (
+  rule: string,
+  impact: Violation['impact'],
+  message: string,
+) => void;
+
+/** Checks the name and aria attributes of the combobox input. */
+function auditInputAttributes(
+  root: ShadowRoot | null,
+  input: HTMLInputElement,
+  fail: FailFn,
+): void {
   const name =
     input.getAttribute('aria-label') ||
     input.getAttribute('aria-labelledby') ||
@@ -53,35 +86,20 @@ export function auditCombo(box: WarComboBox): Violation[] {
       'critical',
       'aria-activedescendant points at a missing element',
     );
-  if (expanded === 'true') {
-    const rows =
-      root?.querySelectorAll('[role=option], [role=treeitem], [role=row]') ??
-      [];
-    if (!rows.length && !root?.querySelector('[part~=empty]'))
-      fail(
-        'aria-required-children',
-        'serious',
-        'The open popup has no options and no empty message',
-      );
-    for (const row of rows)
-      if (!row.id) fail('duplicate-id', 'moderate', 'An option has no id');
-  }
-  if (
-    input.getAttribute('aria-invalid') === 'true' &&
-    !root?.querySelector('[role=alert]')
-  )
+}
+
+/** Checks that an open popup lists options with ids or an empty message. */
+function auditOpenPopup(root: ShadowRoot | null, fail: FailFn): void {
+  const rows =
+    root?.querySelectorAll('[role=option], [role=treeitem], [role=row]') ?? [];
+  if (!rows.length && !root?.querySelector('[part~=empty]'))
     fail(
-      'aria-valid-attr-value',
+      'aria-required-children',
       'serious',
-      'Invalid field without an announced error',
+      'The open popup has no options and no empty message',
     );
-  if (box.disabled && !input.disabled)
-    fail(
-      'aria-allowed-attr',
-      'moderate',
-      'Disabled combo box leaves the input enabled',
-    );
-  return out;
+  for (const row of rows)
+    if (!row.id) fail('duplicate-id', 'moderate', 'An option has no id');
 }
 
 /** States the CI matrix covers. */
