@@ -20,10 +20,10 @@ export function render(
   title: string,
 ) {
   return html`<dl class="help" part="help" role="region" aria-label=${title}>
-    ${Object.entries(bindings).map(
+${Object.entries(bindings).map(
       ([action, binding]) =>
         html`<dt>${names[action] ?? action}</dt>
-          <dd><kbd>${label(binding)}</kbd></dd>`,
+<dd><kbd>${label(binding)}</kbd></dd>`,
     )}
-  </dl>`;
+</dl>`;
 }
