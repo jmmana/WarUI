@@ -3,6 +3,7 @@ import type {
   WarPivotGridExportTable,
   WarPivotGridRowKind,
 } from './pivot-export.js';
+import { getChartColumns, getChartRows } from './pivot-chart-selection.js';
 
 export interface WarPivotGridChartSource {
   rowPath: readonly string[];
@@ -54,6 +55,33 @@ export interface WarPivotGridChartAdapter {
 
 const key = (p: readonly string[]) => p.join('\u0000');
 
+/** Builds categories and series along the chosen axis. */
+function createChartSeries(
+  axis: 'columns' | 'rows',
+  rowIdx: number[],
+  colIdx: number[],
+  rowName: (i: number) => string,
+  colName: (c: number) => string,
+  make: (cat: number, ser: number, byRow: boolean) => WarPivotGridChartPoint,
+): WarPivotGridChartData {
+  if (axis === 'columns') {
+    return {
+      categories: rowIdx.map(rowName),
+      series: colIdx.map((c) => {
+        const points = rowIdx.map((r) => make(r, c, true));
+        return { name: colName(c), data: points.map((p) => p.value), points };
+      }),
+    };
+  }
+  return {
+    categories: colIdx.map(colName),
+    series: rowIdx.map((r) => {
+      const points = colIdx.map((c) => make(c, r, false));
+      return { name: rowName(r), data: points.map((p) => p.value), points };
+    }),
+  };
+}
+
 /** Maps the exported table to categories and series. */
 export function chartDataOf(
   t: WarPivotGridExportTable,
@@ -64,32 +92,8 @@ export function chartDataOf(
     l === undefined ? path.join(' / ') : (path[l] ?? '');
   const headerOf = (c: number): string[] =>
     t.headers.map((h) => h[t.labelCols + c] ?? '').filter(Boolean);
-  const rowIdx: number[] = [];
-  t.rows.forEach((r, i) => {
-    if (r.kind === 'grandTotal' && !o.includeTotals) return;
-    if (r.kind === 'subtotal' && !o.includeTotals) {
-      if (
-        o.categoryLevel === undefined ||
-        r.path.length !== o.categoryLevel + 1
-      )
-        return;
-    } else if (
-      r.kind === 'value' &&
-      o.categoryLevel !== undefined &&
-      r.path.length !== o.categoryLevel + 1
-    )
-      return;
-    rowIdx.push(i);
-  });
-  const width = t.rows[0]?.values.length ?? 0;
-  const colIdx: number[] = [];
-  for (let c = 0; c < width; c++) {
-    const kind = t.colKinds?.[c] ?? 'value';
-    if (kind !== 'value' && !o.includeTotals) continue;
-    const vi = t.rows[0]?.valueIdx[c] ?? 0;
-    if (o.valueField && fieldIds[vi] !== o.valueField) continue;
-    colIdx.push(c);
-  }
+  const rowIdx = getChartRows(t, o);
+  const colIdx = getChartColumns(t, fieldIds, o);
   const rowName = (i: number) =>
     level((t.rows[i] as { path: readonly string[] }).path, o.categoryLevel);
   const colName = (c: number) => {
@@ -120,22 +124,7 @@ export function chartDataOf(
       },
     };
   };
-  if ((o.seriesAxis ?? 'columns') === 'columns') {
-    return {
-      categories: rowIdx.map(rowName),
-      series: colIdx.map((c) => {
-        const points = rowIdx.map((r) => make(r, c, true));
-        return { name: colName(c), data: points.map((p) => p.value), points };
-      }),
-    };
-  }
-  return {
-    categories: colIdx.map(colName),
-    series: rowIdx.map((r) => {
-      const points = colIdx.map((c) => make(c, r, false));
-      return { name: rowName(r), data: points.map((p) => p.value), points };
-    }),
-  };
+  return createChartSeries(o.seriesAxis ?? 'columns', rowIdx, colIdx, rowName, colName, make);
 }
 
 /** A chart type is allowed when the data fits it; otherwise the reason. */
