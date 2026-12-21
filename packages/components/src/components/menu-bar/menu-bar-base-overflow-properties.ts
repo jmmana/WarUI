@@ -50,6 +50,7 @@ export abstract class MenuBarBaseOverflowProperties extends MenuBarBaseShortcutP
   /** Extra properties applied to every menu, for example `{ searchable: true }`. */
   declare menuOptions: Record<string, unknown> | undefined;
 
+  /** Sets the default values of the overflow properties. @exception default-path */
   constructor() {
     super();
     Object.assign(this, {

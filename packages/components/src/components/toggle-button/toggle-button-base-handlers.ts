@@ -4,6 +4,7 @@ import { WarToggleButtonBaseAnnounce } from './toggle-button-base-announce.js';
 
 /** Pointer, keyboard, blur, click and slot handlers of the toggle button. */
 export abstract class WarToggleButtonBaseHandlers extends WarToggleButtonBaseAnnounce {
+  /** Records the pointer type of the last pointer press. @exception default-path */
   private readonly handlePointerDown = (event: PointerEvent): void => {
     const host = getToggleButtonHost(this);
     host.pointerType = event.pointerType || undefined;

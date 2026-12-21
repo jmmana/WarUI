@@ -8,6 +8,7 @@ import { SignaturePadBaseForm } from './signature-pad-base-form.js';
 
 /** Ruling, strokes, tool button, hint, assisted and diagnostics templates of the signature pad. */
 export abstract class SignaturePadBaseParts extends SignaturePadBaseForm {
+  /** Renders the ruling lines behind the strokes. @exception default-path */
   private ruled() {
     const host = getSignaturePadHost(this);
     if (!host.ruling) return nothing;
@@ -21,6 +22,7 @@ export abstract class SignaturePadBaseParts extends SignaturePadBaseForm {
   }
 
 
+  /** Returns the strokes to show, limited while a replay runs. @exception default-path */
   private visibleStrokes(): WarSignaturePadStroke[] {
     const host = getSignaturePadHost(this);
     const all = host.current ? [...host.strokes, host.current] : host.strokes;
@@ -36,6 +38,7 @@ export abstract class SignaturePadBaseParts extends SignaturePadBaseForm {
   }
 
 
+  /** Renders one toolbar button for a drawing tool. @exception default-path */
   private toolButton(name: string) {
     const host = getSignaturePadHost(this);
     const label = (key: string) => this.text(`signature${key}`);
@@ -66,6 +69,7 @@ export abstract class SignaturePadBaseParts extends SignaturePadBaseForm {
   }
 
 
+  /** Renders the hint about stylus support. @exception default-path */
   private renderStylusHint() {
     const host = getSignaturePadHost(this);
     if (!host.stylusHint || host.readonly) return nothing;
@@ -86,6 +90,7 @@ export abstract class SignaturePadBaseParts extends SignaturePadBaseForm {
   }
 
 
+  /** Renders the note shown when the signature is assisted. @exception default-path */
   private renderAssisted() {
     const host = getSignaturePadHost(this);
     if (!host.assisted) return nothing;
@@ -132,6 +137,7 @@ export abstract class SignaturePadBaseParts extends SignaturePadBaseForm {
   }
 
 
+  /** Renders the diagnostics panel in development mode only. @exception default-path */
   private renderDiagnostics() {
     const host = getSignaturePadHost(this);
     // Off by default, and off in production, where development mode is off.
@@ -161,6 +167,7 @@ export abstract class SignaturePadBaseParts extends SignaturePadBaseForm {
     </details>`;
   }
 
+  /** Renders the onboarding hint until it is dismissed. @exception default-path */
   private renderHint() {
     const host = getSignaturePadHost(this);
     return host.onboarding && !host.hintDismissed
@@ -179,6 +186,7 @@ export abstract class SignaturePadBaseParts extends SignaturePadBaseForm {
           : nothing;
   }
 
+  /** Renders the consent checkbox when consent is required. @exception default-path */
   private renderConsent() {
     const host = getSignaturePadHost(this);
     return host.consent
@@ -194,6 +202,7 @@ export abstract class SignaturePadBaseParts extends SignaturePadBaseForm {
           : nothing;
   }
 
+  /** Renders the review toolbar before the signature is accepted. @exception default-path */
   private renderReview() {
     const host = getSignaturePadHost(this);
     return host.review && !this.isEmpty() && !host.accepted
@@ -212,6 +221,7 @@ export abstract class SignaturePadBaseParts extends SignaturePadBaseForm {
           : nothing;
   }
 
+  /** Renders who signed and when for a read-only signature. @exception default-path */
   private renderSigned() {
     const host = getSignaturePadHost(this);
     return host.readonly && host.signer && host.signedAt

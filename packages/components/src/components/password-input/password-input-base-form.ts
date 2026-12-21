@@ -3,6 +3,7 @@ import { PasswordInputBaseCheck } from './password-input-base-check.js';
 
 /** Form validity, reset and form syncing of the password input. */
 export abstract class PasswordInputBaseForm extends PasswordInputBaseCheck {
+  /** Returns the input type, text while visible and password otherwise. @exception default-path */
   get type(): 'password' | 'text' {
     const host = getPasswordInputHost(this);
     return host.visible && !host.blocked ? 'text' : 'password';
@@ -61,6 +62,7 @@ export abstract class PasswordInputBaseForm extends PasswordInputBaseCheck {
   }
 
 
+  /** Sends the value and validity to the form. @exception default-path */
   private syncForm(): void {
     const host = getPasswordInputHost(this);
     host.internals?.setFormValue?.(host.disabled ? null : host.value);

@@ -7,6 +7,7 @@ import { WarToggleButtonBaseHandlers } from './toggle-button-base-handlers.js';
 
 /** Template rendering of the toggle button. */
 export abstract class WarToggleButtonBaseRender extends WarToggleButtonBaseHandlers {
+  /** Renders the toggle button base, icon and label. @exception default-path */
   override render() {
     const host = getToggleButtonHost(this);
     const on = host.pressedState;

@@ -5,6 +5,7 @@ import { WarToggleButtonBaseLayoutProperties } from './toggle-button-base-layout
 
 /** Icon, badge, loading, shortcut, tooltip and label text properties of the toggle button. */
 export abstract class WarToggleButtonBaseContentProperties extends WarToggleButtonBaseLayoutProperties {
+  /** Declares the reactive content properties of the toggle button. @exception default-path */
   static override properties: PropertyDeclarations = {
     respectReducedMotion: {
       attribute: 'respect-reduced-motion',

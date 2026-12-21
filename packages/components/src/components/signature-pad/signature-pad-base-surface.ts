@@ -6,6 +6,7 @@ import { SignaturePadBaseParts } from './signature-pad-base-parts.js';
 
 /** Toolbar and drawing surface templates of the signature pad. */
 export abstract class SignaturePadBaseSurface extends SignaturePadBaseParts {
+  /** Renders the toolbar unless it is hidden or the pad is read only. @exception default-path */
   private renderToolbar() {
     const host = getSignaturePadHost(this);
     if (host.toolbar === 'none' || host.readonly) return nothing;
@@ -21,6 +22,7 @@ export abstract class SignaturePadBaseSurface extends SignaturePadBaseParts {
     </div>`;
   }
 
+  /** Renders the pen color buttons. @exception default-path */
   private renderPenColors() {
     const host = getSignaturePadHost(this);
     return host.colors
@@ -41,6 +43,7 @@ export abstract class SignaturePadBaseSurface extends SignaturePadBaseParts {
       );
   }
 
+  /** Renders the pen width buttons. @exception default-path */
   private renderPenWidths() {
     const host = getSignaturePadHost(this);
     return host.widths
@@ -58,6 +61,7 @@ export abstract class SignaturePadBaseSurface extends SignaturePadBaseParts {
       );
   }
 
+  /** Renders the button that expands the pad. @exception default-path */
   private renderExpandButton() {
     const host = getSignaturePadHost(this);
     return host.expandable
@@ -71,6 +75,7 @@ export abstract class SignaturePadBaseSurface extends SignaturePadBaseParts {
       : nothing;
   }
 
+  /** Renders the surface of the active mode: draw, type or upload. @exception default-path */
   private renderSurface() {
     const host = getSignaturePadHost(this);
     if (host.mode === 'type') return this.renderTypedSurface();
@@ -115,6 +120,7 @@ export abstract class SignaturePadBaseSurface extends SignaturePadBaseParts {
     </div>`;
   }
 
+  /** Renders the drawing canvas with its strokes. @exception default-path */
   private renderDrawSurface() {
     const host = getSignaturePadHost(this);
     const zoom = Math.max(host.zoom, 1);
@@ -153,6 +159,7 @@ export abstract class SignaturePadBaseSurface extends SignaturePadBaseParts {
     </div>`;
   }
 
+  /** Renders the background of the canvas. @exception default-path */
   private renderBackdrop() {
     const host = getSignaturePadHost(this);
     return html`${host.background
@@ -163,6 +170,7 @@ export abstract class SignaturePadBaseSurface extends SignaturePadBaseParts {
       : nothing}`;
   }
 
+  /** Renders the signature line and other guides. @exception default-path */
   private renderGuides() {
     const host = getSignaturePadHost(this);
     return html`${host.signatureLine
@@ -177,6 +185,7 @@ export abstract class SignaturePadBaseSurface extends SignaturePadBaseParts {
       : nothing}`;
   }
 
+  /** Renders the placeholder shown while the pad is empty. @exception default-path */
   private renderPlaceholder() {
     const host = getSignaturePadHost(this);
     return this.isEmpty() &&

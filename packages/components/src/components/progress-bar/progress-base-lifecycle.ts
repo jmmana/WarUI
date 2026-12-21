@@ -37,6 +37,7 @@ export class ProgressBaseLifecycle extends WarElement {
 
   private renders = 0;
 
+  /** Starts the clock and sample history when the element connects. @exception default-path */
   override connectedCallback(): void {
     super.connectedCallback();
     getProgressBarHost(this).startedAt = getProgressBarHost(this).clock();
@@ -52,6 +53,7 @@ export class ProgressBaseLifecycle extends WarElement {
     if (getProgressBarHost(this).showElapsed) this.tick();
   }
 
+  /** Removes listeners and clears timers when the element disconnects. @exception default-path */
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.ownerDocument.removeEventListener('visibilitychange', this.visibility);
@@ -83,32 +85,40 @@ export class ProgressBaseLifecycle extends WarElement {
   /** Plain data describing what is shown, for tests and bug reports. */
   snapshot(): { value: number; min: number; max: number; percent: number; state: string; text: string; renders: number; } { return snapshot(getProgressBarHost(this)); }
 
+  /** Returns the numeric range of the bar. @exception default-path */
   private get range() { return range(getProgressBarHost(this)); }
 
   private ratioOf(value: number): number { return ratioOf(getProgressBarHost(this), value); }
 
   private at(value: number): string { return at(getProgressBarHost(this), value); }
 
+  /** Returns the current state name of the bar. @exception default-path */
   private get state(): string { return state(getProgressBarHost(this)); }
 
+  /** Returns the localized message for a key. @exception default-path */
   private text(key: string, values?: MessageValues): string { return text(getProgressBarHost(this), key, values); }
 
   private number(value: number, options?: Intl.NumberFormatOptions): string { return number(getProgressBarHost(this), value, options); }
 
+  /** Converts a ratio to a percentage. @exception default-path */
   private percent(ratio: number): number { return percent(getProgressBarHost(this), ratio); }
 
   private get failure(): string { return failure(getProgressBarHost(this)); }
 
+  /** Returns the displayed value text. @exception default-path */
   private get display(): string { return display(getProgressBarHost(this)); }
 
+  /** Returns the value text for assistive technology. @exception default-path */
   private get valueText(): string { return valueText(getProgressBarHost(this)); }
 
   private delta(change: number): string { return delta(getProgressBarHost(this), change); }
 
+  /** Returns the color zone that holds the current value. @exception default-path */
   private get zone(): ProgressZone | undefined { return zone(getProgressBarHost(this)); }
 
   private get store() { return store(getProgressBarHost(this)); }
 
+  /** Restores the saved progress from storage. @exception default-path */
   private restore(): void { restore(getProgressBarHost(this)); }
 
   private later(key: string, ms: number, run: () => void): void { later(getProgressBarHost(this), key, ms, run); }
@@ -126,20 +136,25 @@ export class ProgressBaseLifecycle extends WarElement {
     getProgressBarHost(this).onUsage?.(name, detail);
   }
 
+  /** Waits for an animation frame before updating when frame sync is on. @exception default-path */
   protected override async scheduleUpdate(): Promise<void> {
     if (getProgressBarHost(this).frameSync && this.hasUpdated)
       await new Promise((resolve) => requestAnimationFrame(resolve));
     await super.scheduleUpdate();
   }
 
+  /** Accepts a changed value and records it. @exception default-path */
   private accept(changed: PropertyValues): void { accept(getProgressBarHost(this), changed); }
 
   private count(from: number, to: number): void { count(getProgressBarHost(this), from, to); }
 
+  /** Handles changed properties before each render. @exception default-path */
   override willUpdate(changed: PropertyValues): void { willUpdate(getProgressBarHost(this), changed); }
 
+  /** Announces a change to assistive technology. @exception default-path */
   private announce(changed: PropertyValues): void { announce(getProgressBarHost(this), changed); }
 
+  /** Reacts to changed properties after each render. @exception default-path */
   override updated(changed: PropertyValues): void { updated(getProgressBarHost(this), changed); }
 
   private readonly keydown = (event: KeyboardEvent): void =>
@@ -148,8 +163,10 @@ export class ProgressBaseLifecycle extends WarElement {
   private readonly pointer = (event: PointerEvent): void =>
     this.feature<typeof Interaction>('interaction')?.pointer(getProgressBarHost(this) as unknown as WarProgressBar, event);
 
+  /** Renders the track of the bar. @exception default-path */
   private renderTrack() { return renderTrack(getProgressBarHost(this)); }
 
+  /** Returns the accessible name of the bar. @exception default-path */
   private get accessibleName(): string { return accessibleName(getProgressBarHost(this)); }
 
   override render() { return render(getProgressBarHost(this)); }

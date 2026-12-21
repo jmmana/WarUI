@@ -16,6 +16,7 @@ export abstract class MenuBarBaseLayout extends MenuBarBaseApi {
   }
 
 
+  /** Splits the permitted items into shown and overflow items. @exception default-path */
   private split(): { shown: WarMenuBarItem[]; rest: WarMenuBarItem[] } {
     const host = getMenuBarHost(this);
     const all = host.permitted();
@@ -35,6 +36,7 @@ export abstract class MenuBarBaseLayout extends MenuBarBaseApi {
   }
 
 
+  /** Measures the available width to decide how many items fit. @exception default-path */
   private measure(): void {
     const host = getMenuBarHost(this);
     const view = this.ownerDocument.defaultView;

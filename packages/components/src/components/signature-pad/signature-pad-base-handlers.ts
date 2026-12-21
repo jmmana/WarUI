@@ -5,6 +5,7 @@ import { SignaturePadBaseAssist } from './signature-pad-base-assist.js';
 
 /** Pointer and keyboard handlers, upload and typed mode of the signature pad. */
 export abstract class SignaturePadBaseHandlers extends SignaturePadBaseAssist {
+  /** Starts a stroke on pointer down. @exception default-path */
   private readonly down = (event: PointerEvent): void => {
     const host = getSignaturePadHost(this);
     if (host.locked || host.pointer !== null) return;

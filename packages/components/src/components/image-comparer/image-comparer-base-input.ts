@@ -3,6 +3,7 @@ import { ImageComparerBaseCompare } from './image-comparer-base-compare.js';
 
 /** Keyboard and pointer handling of the image comparer. */
 export abstract class ImageComparerBaseInput extends ImageComparerBaseCompare {
+  /** Moves the divider with the keyboard, flipping direction for right-to-left. @exception default-path */
   private readonly key = (event: KeyboardEvent): void => {
     const host = getImageComparerHost(this);
     const sign = this.direction === 'rtl' ? -1 : 1;

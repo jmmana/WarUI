@@ -52,6 +52,7 @@ export abstract class MenuBarBaseShortcutProperties extends MenuBarBaseThemeProp
 
   declare error: string;
 
+  /** Sets the default values of the shortcut properties. @exception default-path */
   constructor() {
     super();
     Object.assign(this, {

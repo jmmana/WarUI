@@ -113,6 +113,7 @@ export abstract class SignaturePadBaseStrokes extends SignaturePadBaseState {
   }
 
 
+  /** Tells whether there are no strokes, no upload and no typed name. @exception default-path */
   isEmpty(): boolean {
     const host = getSignaturePadHost(this);
     return !host.strokes.length && !host.uploaded && !host.typedName;

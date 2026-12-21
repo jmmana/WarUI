@@ -50,6 +50,7 @@ export abstract class MenuBarBaseItemProperties extends MenuBarBaseOverflowPrope
   /** Move items that do not fit into a More menu. */
   declare overflow: boolean;
 
+  /** Sets the default values of the item properties. @exception default-path */
   constructor() {
     super();
     Object.assign(this, {

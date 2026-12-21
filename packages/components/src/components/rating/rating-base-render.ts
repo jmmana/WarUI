@@ -8,6 +8,7 @@ import { RatingBaseInteraction } from './rating-base-interaction.js';
 
 /** Template of the rating. */
 export abstract class RatingBaseRender extends RatingBaseInteraction {
+  /** Renders the rating stars and its accessible value. @exception default-path */
   protected override render() {
     const host = getRatingHost(this);
     const max = host.scale;

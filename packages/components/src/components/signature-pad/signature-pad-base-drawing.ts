@@ -16,6 +16,7 @@ export abstract class SignaturePadBaseDrawing extends SignaturePadBaseReplay {
   }
 
 
+  /** Tells whether drawing is blocked by read-only, disabled or expired state. @exception default-path */
   private get locked(): boolean {
     const host = getSignaturePadHost(this);
     return (

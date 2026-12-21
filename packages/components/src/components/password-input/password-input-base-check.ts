@@ -3,6 +3,7 @@ import { PasswordInputBaseActions } from './password-input-base-actions.js';
 
 /** Timers and the breach check of the password input. */
 export abstract class PasswordInputBaseCheck extends PasswordInputBaseActions {
+  /** Starts the lock countdown and unlock timers. @exception default-path */
   private startTimers(): void {
     const host = getPasswordInputHost(this);
     clearInterval(host.countdown);
@@ -18,6 +19,7 @@ export abstract class PasswordInputBaseCheck extends PasswordInputBaseActions {
   }
 
 
+  /** Runs the breach check for the current value and keeps only the latest result. @exception default-path */
   private async runCheck(): Promise<void> {
     const host = getPasswordInputHost(this);
     const request = ++host.checkRequest;

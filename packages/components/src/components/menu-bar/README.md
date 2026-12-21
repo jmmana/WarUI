@@ -4,7 +4,16 @@
 
 These functions stay in the core on purpose. Each one is tagged `@exception default-path` in its JSDoc.
 
-- `resolveMenuBarPalette` (menu-bar-theme.ts): runs on every default mount (proved by core-honest).
-- `getMenuBarInternals` (menu-bar-internals.ts): runs on every default mount (proved by core-honest).
-- `applyMenuBarTheme` (menu-bar-apply-theme.ts): runs on every default mount (proved by core-honest).
-- `permitted` (menu-bar-base-commands.ts): runs on every default mount (proved by core-honest).
+- `text` (menu-bar-base-state.ts): runs on every default mount (proved by core-honest).
+- `split` (menu-bar-base-layout.ts): runs on every default mount (proved by core-honest).
+- `measure` (menu-bar-base-layout.ts): runs on every default mount (proved by core-honest).
+- `onKey` (menu-bar-base-keys.ts): runs on every default mount (proved by core-honest).
+- `render` (menu-bar-base-render.ts): runs on every default mount (proved by core-honest).
+- `constructor` (menu-bar-base-state-properties.ts): runs on every default mount (proved by core-honest).
+- `constructor` (menu-bar-base-theme-properties.ts): runs on every default mount (proved by core-honest).
+- `constructor` (menu-bar-base-shortcut-properties.ts): runs on every default mount (proved by core-honest).
+- `constructor` (menu-bar-base-overflow-properties.ts): runs on every default mount (proved by core-honest).
+- `constructor` (menu-bar-base-item-properties.ts): runs on every default mount (proved by core-honest).
+- `connectedCallback` (war-menu-bar.ts): runs on every default mount (proved by core-honest).
+- `willUpdate` (war-menu-bar.ts): runs on every default mount (proved by core-honest).
+- `updated` (war-menu-bar.ts): runs on every default mount (proved by core-honest).

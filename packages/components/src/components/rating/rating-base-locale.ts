@@ -54,6 +54,7 @@ export abstract class RatingBaseLocale extends RatingBaseState {
   }
 
 
+  /** Bumps the stamp so the rating re-renders after a locale change. @exception default-path */
   private readonly handleLocaleChange = (): void => {
     const host = getRatingHost(this);
     host.stamp += 1;
@@ -91,6 +92,7 @@ export abstract class RatingBaseLocale extends RatingBaseState {
   }
 
 
+  /** Loads the message catalog when the locale changed. @exception default-path */
   private syncCatalog(): void {
     const host = getRatingHost(this);
     const locale = this.resolvedLocale;

@@ -67,6 +67,7 @@ export abstract class RatingBaseTheme extends RatingBaseLocale {
   }
 
 
+  /** Returns the density that applies, from the property or the theme. @exception default-path */
   private get effectiveDensity(): WarRatingDensity {
     const host = getRatingHost(this);
     return (

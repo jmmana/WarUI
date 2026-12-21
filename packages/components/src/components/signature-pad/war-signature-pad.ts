@@ -59,6 +59,7 @@ export class WarSignaturePad extends SignaturePadBaseInkProperties {
   static readonly referenceStates = signaturePadReferenceStates;
 
 
+  /** Aborts any handoff in progress when the element disconnects. @exception default-path */
   override disconnectedCallback(): void {
     const host = getSignaturePadHost(this);
     host.handoffAbort?.abort();
@@ -66,6 +67,7 @@ export class WarSignaturePad extends SignaturePadBaseInkProperties {
   }
 
 
+  /** Removes server-rendered static content on first render. @exception default-path */
   protected override firstUpdated(changed: PropertyValues): void {
     super.firstUpdated(changed);
     // The picture a server put inside the element gives way to the live ink.
@@ -74,6 +76,7 @@ export class WarSignaturePad extends SignaturePadBaseInkProperties {
   }
 
 
+  /** Restores the saved signature when the element connects. @exception default-path */
   override connectedCallback(): void {
     const host = getSignaturePadHost(this);
     super.connectedCallback();
@@ -83,6 +86,7 @@ export class WarSignaturePad extends SignaturePadBaseInkProperties {
   }
 
 
+  /** Applies value changes from outside before each render. @exception default-path */
   protected override willUpdate(changed: PropertyValues): void {
     const host = getSignaturePadHost(this);
     super.willUpdate(changed);
@@ -112,6 +116,7 @@ export class WarSignaturePad extends SignaturePadBaseInkProperties {
   }
 
 
+  /** Renders the signature pad. @exception default-path */
   override render() {
     const host = getSignaturePadHost(this);
     const status = this.renderStatus(false);

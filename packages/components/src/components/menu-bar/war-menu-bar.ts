@@ -43,6 +43,7 @@ export class WarMenuBar extends MenuBarBaseItemProperties {
   static override styles: CSSResultGroup = [WarElement.styles, menuBarStyles];
 
 
+  /** Registers document listeners and observers when the element connects. @exception default-path */
   override connectedCallback(): void {
     const host = getMenuBarHost(this);
     super.connectedCallback();
@@ -87,6 +88,7 @@ export class WarMenuBar extends MenuBarBaseItemProperties {
   }
 
 
+  /** Counts renders and applies the theme before each render. @exception default-path */
   protected override willUpdate(changed: PropertyValues): void {
     const host = getMenuBarHost(this);
     host.renders++;
@@ -98,6 +100,7 @@ export class WarMenuBar extends MenuBarBaseItemProperties {
   }
 
 
+  /** Syncs the position data attributes after each render. @exception default-path */
   protected override updated(changed: PropertyValues): void {
     const host = getMenuBarHost(this);
     this.toggleAttribute('data-offscreen', host.offscreen);

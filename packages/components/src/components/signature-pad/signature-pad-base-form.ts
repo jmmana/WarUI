@@ -9,6 +9,7 @@ export abstract class SignaturePadBaseForm extends SignaturePadBaseHandlers {
   }
 
 
+  /** Tells whether the pad is disabled by itself or by its form. @exception default-path */
   get effectivelyDisabled(): boolean {
     const host = getSignaturePadHost(this);
     return host.disabled || host.formDisabled;

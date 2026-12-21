@@ -6,6 +6,7 @@ import { WarToggleButtonBaseCommit } from './toggle-button-base-commit.js';
 
 /** Update lifecycle of the toggle button. */
 export abstract class WarToggleButtonBaseLifecycle extends WarToggleButtonBaseCommit {
+  /** Reacts to property changes before each render. @exception default-path */
   protected override willUpdate(changed: PropertyValues<this>): void {
     const host = getToggleButtonHost(this);
     const focused = this.renderRoot.querySelector('[part~=base]');
@@ -43,6 +44,7 @@ export abstract class WarToggleButtonBaseLifecycle extends WarToggleButtonBaseCo
     if (changed.has('shape') && this.shape !== undefined)
       this.shape = enumOr(this.shape, WAR_SHAPES, undefined);
   }
+  /** Syncs flags and form value after each render. @exception default-path */
   protected override updated(): void {
     const host = getToggleButtonHost(this);
     host.syncFlags();
@@ -54,6 +56,7 @@ export abstract class WarToggleButtonBaseLifecycle extends WarToggleButtonBaseCo
       base.focus({ preventScroll: true });
     host.refocus = false;
   }
+  /** Moves light-DOM content into the label on first render. @exception default-path */
   protected override firstUpdated(): void {
     const host = getToggleButtonHost(this);
     const own = Array.from(this.childNodes)

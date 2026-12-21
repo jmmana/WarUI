@@ -4,6 +4,7 @@ import { MenuBarBaseMenus } from './menu-bar-base-menus.js';
 
 /** Keyboard handling of the menu bar. */
 export abstract class MenuBarBaseKeys extends MenuBarBaseMenus {
+  /** Handles keyboard navigation of the menu bar. @exception default-path */
   private readonly onKey = (event: KeyboardEvent): void => {
     const host = getMenuBarHost(this);
     if (event.defaultPrevented) return;

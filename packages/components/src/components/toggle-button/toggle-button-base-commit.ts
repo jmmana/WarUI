@@ -6,11 +6,13 @@ import { WarToggleButtonBaseApi } from './toggle-button-base-api.js';
 
 /** Value resolution, guarded writes, history and form sync of the toggle button. */
 export abstract class WarToggleButtonBaseCommit extends WarToggleButtonBaseApi {
+  /** Returns the form value that matches a pressed or unpressed state. @exception default-path */
   private valueFor(pressed: boolean): string {
     return pressed
       ? (this.pressedValue ?? 'true')
       : (this.unpressedValue ?? 'false');
   }
+  /** Tells whether the button is disabled by itself or by its form. @exception default-path */
   private get hardDisabled(): boolean {
     const host = getToggleButtonHost(this);
     return this.disabled || host.disabledByForm;
@@ -20,6 +22,7 @@ export abstract class WarToggleButtonBaseCommit extends WarToggleButtonBaseApi {
     if (!this.hardDisabled && !this.readOnly) this.commit(next, 'programmatic');
     return host.pressedState;
   }
+  /** Writes a new pressed state and fires the change events. @exception default-path */
   private write(next: boolean): void {
     const host = getToggleButtonHost(this);
     host.writing = true;
@@ -49,6 +52,7 @@ export abstract class WarToggleButtonBaseCommit extends WarToggleButtonBaseApi {
       source,
     });
   }
+  /** Syncs the pressed and disabled data attributes to the host. @exception default-path */
   private syncFlags(): void {
     const host = getToggleButtonHost(this);
     this.setAttribute('data-war-pressed', String(host.pressedState));
@@ -59,6 +63,7 @@ export abstract class WarToggleButtonBaseCommit extends WarToggleButtonBaseApi {
     this.toggleAttribute('data-dirty', host.isDirty);
     this.toggleAttribute('data-touched', host.isTouched);
   }
+  /** Sends the current pressed value to the form. @exception default-path */
   private syncForm(): void {
     const host = getToggleButtonHost(this);
     if (!host.internals?.setFormValue) return;

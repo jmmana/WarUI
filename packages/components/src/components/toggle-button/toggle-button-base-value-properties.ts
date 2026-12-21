@@ -53,6 +53,7 @@ export abstract class WarToggleButtonBaseValueProperties extends WarToggleButton
     const host = getToggleButtonHost(this);
     return host.pressedState;
   }
+  /** Sets the pressed state, normalizing undefined and null to the default and firing no event. @exception default-path */
   set pressed(next: boolean | undefined) {
     const host = getToggleButtonHost(this);
     const previous = host.pressedState;

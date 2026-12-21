@@ -82,6 +82,7 @@ export class WarRating extends RatingBaseValueProperties {
   static registerLocale = registerLocale;
 
 
+  /** Registers locale and theme watchers when the element connects. @exception default-path */
   override connectedCallback(): void {
     const host = getRatingHost(this);
     super.connectedCallback();
@@ -116,6 +117,7 @@ export class WarRating extends RatingBaseValueProperties {
   }
 
 
+  /** Removes watchers when the element disconnects. @exception default-path */
   override disconnectedCallback(): void {
     const host = getRatingHost(this);
     try {
@@ -141,6 +143,7 @@ export class WarRating extends RatingBaseValueProperties {
   }
 
 
+  /** Syncs catalog and theme before each render. @exception default-path */
   protected override willUpdate(changed: PropertyValues<this>): void {
     const host = getRatingHost(this);
     host.syncCatalog();
@@ -164,6 +167,7 @@ export class WarRating extends RatingBaseValueProperties {
   }
 
 
+  /** Sends the current value to the form after each render. @exception default-path */
   protected override updated(): void {
     const host = getRatingHost(this);
     this.internals?.setFormValue(

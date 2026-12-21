@@ -163,6 +163,7 @@ export class ProgressBaseVisualProperties extends ProgressBaseValueProperties {
   /** @internal */
   declare private counted: number | null;
 
+  /** Sets the default values of the visual properties. @exception default-path */
   constructor() {
     super();
     this.remainingItems = this.formatOptions = this.formatter = null;

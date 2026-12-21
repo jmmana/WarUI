@@ -51,6 +51,7 @@ export abstract class MenuBarBaseStateProperties extends MenuBarBaseRender {
 
   declare private low: boolean;
 
+  /** Sets the default values of the state properties. @exception default-path */
   constructor() {
     super();
     Object.assign(this, {
