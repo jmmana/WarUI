@@ -119,10 +119,7 @@ export abstract class TransferFilterValidationProps extends TransferStateA11yPro
   declare highlightMatches: boolean;
   declare highlightClass: string;
   declare renderHighlight:
-    | ((
-        text: string,
-        ranges: TransferRange[],
-      ) => WarTransferListTemplateResult | string)
+    | ((text: string, ranges: TransferRange[]) => WarTransferListTemplateResult | string)
     | undefined;
   declare preserveHiddenSelection: boolean | undefined;
   declare transferScope: 'visibleSelected' | 'allSelected' | undefined;
@@ -134,11 +131,9 @@ export abstract class TransferFilterValidationProps extends TransferStateA11yPro
   declare filterMode: 'client' | 'server';
   declare dataProvider: TransferProvider | undefined;
   declare noResultsTemplate:
-    | ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string)
-    | undefined;
+    ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string) | undefined;
   declare emptyTemplate:
-    | ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string)
-    | undefined;
+    ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string) | undefined;
   declare noResultsActions: readonly string[] | undefined;
   declare onSearchChange:
     ((detail: Record<string, unknown>) => void) | undefined;
@@ -190,10 +185,7 @@ export abstract class TransferFilterValidationProps extends TransferStateA11yPro
   declare showErrors: boolean;
   declare errorPlacement: 'top' | 'bottom';
   declare errorTemplate:
-    | ((e: {
-        type: string;
-        message: string;
-      }) => WarTransferListTemplateResult | string)
+    | ((e: { type: string; message: string }) => WarTransferListTemplateResult | string)
     | undefined;
   declare validators: readonly TransferValidator[] | undefined;
   declare asyncValidators: readonly TransferAsyncValidator[] | undefined;

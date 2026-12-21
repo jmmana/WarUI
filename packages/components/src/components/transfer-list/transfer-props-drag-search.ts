@@ -121,17 +121,13 @@ export abstract class TransferDragSearchProps extends TransferFilterValidationPr
     { position?: 'side' | 'bottom'; showEdge?: boolean } | undefined;
   declare dropIndicator: 'line' | 'placeholder' | 'highlight';
   declare renderDropIndicator:
-    | ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string)
-    | undefined;
+    ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string) | undefined;
   declare multiDrag: boolean;
   declare dragBadge:
     boolean | { format?: (count: number) => string } | undefined;
   declare dragHandle: boolean;
   declare renderDragPreview:
-    | ((ctx: {
-        count: number;
-        label: string;
-      }) => WarTransferListTemplateResult | string)
+    | ((ctx: { count: number; label: string }) => WarTransferListTemplateResult | string)
     | undefined;
   declare autoScroll:
     boolean | { edgeSize?: number; maxSpeed?: number } | undefined;
