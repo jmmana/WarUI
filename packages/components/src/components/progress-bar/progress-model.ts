@@ -22,7 +22,10 @@ export interface ProgressMarker {
 
 const palette = ['primary', 'success', 'warning', 'danger'] as const;
 
-/** Resolves a colour name to a theme token; unknown input uses the palette. */
+/**
+ * Resolves a colour name to a theme token; unknown input uses the palette.
+ * @exception sync-public-contract: exported function progressColor is public API; callers read its result at once.
+ */
 export function progressColor(color: string | undefined, index = 0): string {
   if (color?.startsWith('var(')) return color;
   const name = /^[a-z-]+$/.test(color ?? '')
@@ -54,7 +57,10 @@ export function progressPercent(
   return percent;
 }
 
-/** `m:ss` or `h:mm:ss` with locale digits. */
+/**
+ * `m:ss` or `h:mm:ss` with locale digits.
+ * @exception sync-public-contract: exported function progressDuration is public API; callers read its result at once.
+ */
 export function progressDuration(ms: number, locale = 'en'): string {
   const total = Math.max(0, Math.round(ms / 1000));
   const pad = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2 });
@@ -67,7 +73,10 @@ export function progressDuration(ms: number, locale = 'en'): string {
     : `${plain.format(minutes)}:${seconds}`;
 }
 
-/** Speed (units per second) and remaining time from timed samples. */
+/**
+ * Speed (units per second) and remaining time from timed samples.
+ * @exception sync-public-contract: exported function progressEstimate is public API; callers read its result at once.
+ */
 export function progressEstimate(
   samples: readonly { at: number; value: number }[],
   max: number,
@@ -80,7 +89,10 @@ export function progressEstimate(
   return { speed, remaining: (Math.max(0, max - last.value) / speed) * 1000 };
 }
 
-/** Accented, padded copy of a string for layout testing. */
+/**
+ * Accented, padded copy of a string for layout testing.
+ * @exception sync-public-contract: exported function progressPseudoLocalize is public API; callers read its result at once.
+ */
 export function progressPseudoLocalize(text: string): string {
   const accents: Record<string, string> = {
     a: 'á',
@@ -109,7 +121,10 @@ export const progressTokens: readonly string[] = [
   '--war-progress-bar-font-size',
 ];
 
-/** CSS text for a selector, built from token values (no inline styles needed). */
+/**
+ * CSS text for a selector, built from token values (no inline styles needed).
+ * @exception sync-public-contract: exported function progressThemeCss is public API; callers read its result at once.
+ */
 export function progressThemeCss(
   selector: string,
   values: Readonly<Record<string, string>>,

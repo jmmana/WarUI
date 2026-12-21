@@ -5,6 +5,10 @@ import { RatingBaseApi } from './rating-base-api.js';
 
 /** Pointer and keyboard interaction and labels of the rating. */
 export abstract class RatingBaseInteraction extends RatingBaseApi {
+  /**
+   * Writes a new rating and emits the change event.
+   * @exception sync-public-contract: called by the public setValue(), clear() and the pointer and key handlers; callers read the result right after.
+   */
   private commit(next: unknown): void {
     const host = getRatingHost(this);
     const previousValue = this.getValue();
@@ -24,6 +28,10 @@ export abstract class RatingBaseInteraction extends RatingBaseApi {
   }
 
 
+  /**
+   * Sets the hovered star preview.
+   * @exception sync-public-contract: called by the public setValue() and clear(), which are synchronous.
+   */
   private setHover(hoverValue: number | null): void {
     const host = getRatingHost(this);
     if (host.hover === hoverValue) return;

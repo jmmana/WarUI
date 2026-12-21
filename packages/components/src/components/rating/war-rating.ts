@@ -50,7 +50,10 @@ import { RatingBaseValueProperties } from './rating-base-value-properties.js';
  * @cssprop --war-rati-label-color - Readout colour.
  */
 export class WarRating extends RatingBaseValueProperties {
-  /** A getter so wrapper-gen does not treat the numeric value as a string form value. */
+  /**
+   * A getter so wrapper-gen does not treat the numeric value as a string form value.
+   * @exception sync-public-contract: static getter WarRating.formAssociated is read by the browser when the element is defined.
+   */
   static get formAssociated(): boolean {
     return true;
   }
@@ -194,6 +197,7 @@ defineWarElement('rating', WarRating);
 /**
  * Registers the rating under a custom tag name (for micro-frontends). It is
  * idempotent: an already defined tag is left untouched and never throws.
+ * @exception sync-public-contract: exported function registerWarRating is public API; apps call it before the page uses the tag.
  */
 export function registerWarRating(tagName = 'war-rating'): string {
   const registry = globalThis.customElements;

@@ -11,7 +11,10 @@ export abstract class RatingBaseApi extends RatingBaseIcon {
   }
 
 
-  /** Sets the rating (clamped and snapped) and emits `war-change` when it changed. */
+  /**
+   * Sets the rating (clamped and snapped) and emits `war-change` when it changed.
+   * @exception sync-public-contract: public method WarRating.setValue(): callers read value and events right after the call.
+   */
   setValue(value: number | null | undefined): void {
     const host = getRatingHost(this);
     host.commit(value);
@@ -19,7 +22,10 @@ export abstract class RatingBaseApi extends RatingBaseIcon {
   }
 
 
-  /** Clears the rating back to `0`, emitting `war-change` when it changed. */
+  /**
+   * Clears the rating back to `0`, emitting `war-change` when it changed.
+   * @exception sync-public-contract: public method WarRating.clear(): callers read value and events right after the call.
+   */
   clear(): void {
     const host = getRatingHost(this);
     host.commit(0);
@@ -27,11 +33,19 @@ export abstract class RatingBaseApi extends RatingBaseIcon {
   }
 
 
+  /**
+   * Focuses the rating.
+   * @exception sync-public-contract: public method WarRating.focus(): focus must move when the call returns.
+   */
   override focus(options?: FocusOptions): void {
     this.renderRoot.querySelector<HTMLElement>('.base')?.focus(options);
   }
 
 
+  /**
+   * Restores the default value on form reset.
+   * @exception sync-public-contract: browser form callback runs before any lazy module can download.
+   */
   formResetCallback(): void {
     const host = getRatingHost(this);
     const previousValue = this.getValue();
@@ -43,12 +57,20 @@ export abstract class RatingBaseApi extends RatingBaseIcon {
   }
 
 
+  /**
+   * Applies the disabled state from the form.
+   * @exception sync-public-contract: browser form callback runs before any lazy module can download.
+   */
   formDisabledCallback(disabled: boolean): void {
     const host = getRatingHost(this);
     host.internals?.setFormValue(disabled ? null : String(this.getValue()));
   }
 
 
+  /**
+   * Restores the value the browser saved.
+   * @exception sync-public-contract: browser form callback runs before any lazy module can download.
+   */
   formStateRestoreCallback(state: string | File | FormData | null): void {
     const host = getRatingHost(this);
     if (typeof state === 'string') host.value = Number(state);

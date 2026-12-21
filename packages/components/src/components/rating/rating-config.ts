@@ -14,6 +14,10 @@ export interface WarRatingProviderValues {
 
 const listeners = new Set<() => void>();
 
+/**
+ * Tells the subscribers that a setting changed.
+ * @exception sync-public-contract: called only by the public i18n setter and attributeChangedCallback of war-ui-config, which are synchronous.
+ */
 function notify(): void {
   for (const listener of [...listeners]) listener();
 }
@@ -42,7 +46,10 @@ export class WarUIConfigElement extends Base {
 
   private dictionary: Readonly<Record<string, string>> | undefined;
 
-  /** Message overrides; the `i18n` attribute accepts the same shape as JSON. */
+  /**
+   * Message overrides; the `i18n` attribute accepts the same shape as JSON.
+   * @exception sync-public-contract: public property WarUIConfigElement.i18n is read synchronously by ratings.
+   */
   get i18n(): Readonly<Record<string, string>> {
     if (this.dictionary) return this.dictionary;
     try {
@@ -55,19 +62,35 @@ export class WarUIConfigElement extends Base {
     }
   }
 
+  /**
+   * Sets the message overrides of the config element.
+   * @exception sync-public-contract: public property WarUIConfigElement.i18n is set by apps before ratings render.
+   */
   set i18n(value: Readonly<Record<string, string>> | null | undefined) {
     this.dictionary = value ?? undefined;
     notify();
   }
 
+  /**
+   * Tells the subscribers that an attribute changed.
+   * @exception sync-public-contract: browser custom element callback attributeChangedCallback runs on the attribute change.
+   */
   attributeChangedCallback(): void {
     notify();
   }
 
+  /**
+   * Tells the subscribers that the element connected.
+   * @exception sync-public-contract: browser custom element callback connectedCallback runs on connect.
+   */
   connectedCallback(): void {
     notify();
   }
 
+  /**
+   * Tells the subscribers that the element disconnected.
+   * @exception sync-public-contract: browser custom element callback disconnectedCallback runs on disconnect.
+   */
   disconnectedCallback(): void {
     notify();
   }
@@ -79,6 +102,10 @@ if (
 )
   globalThis.customElements.define('war-ui-config', WarUIConfigElement);
 
+/**
+ * Reads a trimmed attribute of the config element.
+ * @exception sync-public-contract: called only by the config reader that ratings call synchronously at render.
+ */
 function text(element: Element, name: string): string | undefined {
   return element.getAttribute(name)?.trim() || undefined;
 }

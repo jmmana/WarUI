@@ -53,6 +53,7 @@ export function tooltipFor(tooltips: readonly string[], value: number): string {
 /**
  * Formats the visible readout. `format` is a template with `{value}` and `{max}`
  * placeholders or a function; an empty result or a throwing function gives `''`.
+ * @exception sync-public-contract: exported function formatReadout is read synchronously by render and callers.
  */
 export function formatReadout(
   format: unknown,
@@ -74,10 +75,16 @@ export function formatReadout(
   }
 }
 
-/** Parses attributes where only a missing attribute or `"false"` means off. */
+/**
+ * Parses attributes where only a missing attribute or `"false"` means off.
+ * @exception sync-public-contract: attribute converter Lit calls synchronously when the attribute is set.
+ */
 export const booleanAttribute = (value: string | null): boolean =>
   value !== null && value !== 'false';
 
-/** Same as `booleanAttribute` but a missing attribute means on. */
+/**
+ * Same as `booleanAttribute` but a missing attribute means on.
+ * @exception sync-public-contract: attribute converter Lit calls synchronously when the attribute is set.
+ */
 export const defaultOnAttribute = (value: string | null): boolean =>
   value !== 'false';
