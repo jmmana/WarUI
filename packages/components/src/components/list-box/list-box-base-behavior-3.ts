@@ -89,19 +89,22 @@ export class ListBoxBaseBehavior3 extends ListBoxBaseBehavior2 {
   protected onKeyDown(event: KeyboardEvent): void {
     const list = getListBoxHost(this).navigable;
     const index = list.findIndex((e) => e.value === getListBoxHost(this).activeValue);
-    const current = list[index];
-    const page = getListBoxHost(this).visibleRows ?? 8;
-    const go = (next: number) => {
-      const size = list.length;
-      const at = getListBoxHost(this).wrap
-        ? (next + size) % size
-        : Math.max(0, Math.min(size - 1, next));
-      const entry = list[at];
-      if (!entry) return;
-      getListBoxHost(this).setActive(entry.value);
-      if (event.shiftKey && getListBoxHost(this).multiple && getListBoxHost(this).rangeSelect)
-        getListBoxHost(this).selectRange(entry.value, 'keyboard');
-    };
+    const action = this.resolveKeyAction(event);
+    if (!action) {
+      const mod = event.ctrlKey || event.metaKey;
+      if (getListBoxHost(this).typeahead && event.key.length === 1 && !mod && !event.altKey) {
+        event.preventDefault();
+        this.typeTo(event.key);
+      }
+      return;
+    }
+    event.preventDefault();
+    getListBoxHost(this).send('keymap', { key: event.key, action });
+    this.handleKeyAction(action, event, list, index);
+  }
+
+  /** Maps a key press to an action name, honouring the host keymap; empty when unmapped. */
+  private resolveKeyAction(event: KeyboardEvent): string {
     const mapped = getListBoxHost(this).keymap?.[event.key];
     const mod = event.ctrlKey || event.metaKey;
     let action = mapped ?? '';
@@ -134,15 +137,32 @@ export class ListBoxBaseBehavior3 extends ListBoxBaseBehavior2 {
       )
         action = 'menu';
     }
-    if (!action) {
-      if (getListBoxHost(this).typeahead && event.key.length === 1 && !mod && !event.altKey) {
-        event.preventDefault();
-        this.typeTo(event.key);
-      }
-      return;
-    }
-    event.preventDefault();
-    getListBoxHost(this).send('keymap', { key: event.key, action });
+    return action;
+  }
+
+  /** Moves the active entry to `next` (wrapping when allowed) and extends a range when shift is held. */
+  private setActiveAt(event: KeyboardEvent, list: ReturnType<typeof getListBoxHost>['navigable'], next: number): void {
+    const size = list.length;
+    const at = getListBoxHost(this).wrap
+      ? (next + size) % size
+      : Math.max(0, Math.min(size - 1, next));
+    const entry = list[at];
+    if (!entry) return;
+    getListBoxHost(this).setActive(entry.value);
+    if (event.shiftKey && getListBoxHost(this).multiple && getListBoxHost(this).rangeSelect)
+      getListBoxHost(this).selectRange(entry.value, 'keyboard');
+  }
+
+  /** Runs the action a key press resolved to on the active entry. */
+  private handleKeyAction(
+    action: string,
+    event: KeyboardEvent,
+    list: ReturnType<typeof getListBoxHost>['navigable'],
+    index: number,
+  ): void {
+    const current = list[index];
+    const page = getListBoxHost(this).visibleRows ?? 8;
+    const go = (next: number) => this.setActiveAt(event, list, next);
     if (action === 'next') go(index + 1);
     else if (action === 'previous') go(index - 1);
     else if (action === 'first') go(0);
