@@ -1,6 +1,9 @@
 import type { WarImageViewerNote } from './image-viewer-types.js';
+import { loadFeature } from '../../base/features.js';
 import { getImageViewerHost } from './image-viewer-host.js';
 import { ImageViewerBaseTransform } from './image-viewer-base-transform.js';
+
+type ActionsFeature = typeof import('./features/actions.js');
 
 /** Adding files and notes, download, print, share and fullscreen of the image viewer. */
 export abstract class ImageViewerBaseActions extends ImageViewerBaseTransform {
@@ -63,20 +66,14 @@ export abstract class ImageViewerBaseActions extends ImageViewerBaseTransform {
   }
 
 
+  /** Shares the link of the shown image. */
   async share(): Promise<string> {
-    const item = this.current;
-    if (!item || !this.action('share')) return '';
-    const url = new URL(item.src, this.ownerDocument.baseURI).href;
-    const nav = this.ownerDocument.defaultView?.navigator;
-    if (nav?.share) await nav.share({ url }).catch(() => {});
-    else await nav?.clipboard?.writeText(url).catch(() => {});
-    return url;
+    return (await loadFeature<ActionsFeature>(this, 'actions'))!.handleShare(this as never);
   }
 
 
+  /** Enters or leaves fullscreen. */
   async toggleFullscreen(): Promise<void> {
-    const doc = this.ownerDocument;
-    if (doc.fullscreenElement) await doc.exitFullscreen();
-    else await this.requestFullscreen?.().catch(() => {});
+    await (await loadFeature<ActionsFeature>(this, 'actions'))!.toggleFullscreen(this as never);
   }
 }

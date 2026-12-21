@@ -2,6 +2,7 @@
  * WarImageViewer with every feature loaded synchronously.
  */
 import { provideFeatures } from '../../base/features.js';
+import * as actions from './features/actions.js';
 import * as editor from './features/editor.js';
 import * as inspector from './features/inspector.js';
 import * as metadata from './features/metadata.js';
@@ -13,6 +14,7 @@ import { WarImageViewer } from './war-image-viewer.js';
 
 provideFeatures(WarImageViewer, {
   metadata,
+  actions,
   stage,
   tiles,
   inspector,
