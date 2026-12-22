@@ -96,21 +96,6 @@ export const DIAGRAM_CORE_STYLES = css`
         inline-size: 5rem;
         transform: rotate(-90deg);
       }
-      .find-bar {
-        position: absolute;
-        inset-block-start: 8px;
-        inset-inline-end: 8px;
-        z-index: 3;
-        display: flex;
-        gap: 6px;
-        align-items: center;
-        padding: 6px 8px;
-        background: var(--war-diagram-color-surface);
-        color: var(--war-diagram-color-on-surface);
-        border: 1px solid var(--war-diagram-color-border);
-        border-radius: var(--war-diagram-radius-small);
-        font: 13px var(--war-diagram-font-family);
-      }
       .find-ring {
         fill: none;
         stroke: var(--war-diagram-find);
