@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   ChatExportFormat,
   ChatMessage,
@@ -46,16 +47,11 @@ export class WarChatExport {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const format = this.format();
-      if (format !== undefined) control.format = format;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const filename = this.filename();
-      if (filename !== undefined) control.filename = filename;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const labels = this.labels();
-      if (labels !== undefined) control.labels = labels;
+      syncProp(control, 'format', this.format());
+      syncProp(control, 'messages', this.messages());
+      syncProp(control, 'filename', this.filename());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'labels', this.labels());
     });
   }
 

@@ -13,6 +13,7 @@ import type {
   WarLineChartXAxis,
   WarLineChartYAxis,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -119,38 +120,33 @@ export const WarLineChart = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.data !== undefined) node.data = props.data;
-        if (props.series !== undefined) node.series = props.series;
-        if (props.categoryKey !== undefined)
-          node.categoryKey = props.categoryKey;
-        if (props.valueKey !== undefined) node.valueKey = props.valueKey;
-        if (props.xField !== undefined) node.xField = props.xField;
-        if (props.yField !== undefined) node.yField = props.yField;
-        if (props.missing !== undefined) node.missing = props.missing;
-        if (props.curve !== undefined) node.curve = props.curve;
-        if (props.markers !== undefined) node.markers = props.markers;
-        if (props.palette !== undefined) node.palette = props.palette;
-        if (props.colorAssignment !== undefined)
-          node.colorAssignment = props.colorAssignment;
-        if (props.animation !== undefined) node.animation = props.animation;
-        if (props.dataOptions !== undefined)
-          node.dataOptions = props.dataOptions;
-        if (props.y2Axis !== undefined) node.y2Axis = props.y2Axis;
-        if (props.source !== undefined) node.source = props.source;
-        if (props.dataVersion !== undefined)
-          node.dataVersion = props.dataVersion;
-        if (props.xAxis !== undefined) node.xAxis = props.xAxis;
-        if (props.yAxis !== undefined) node.yAxis = props.yAxis;
-        if (props.tooltip !== undefined) node.tooltip = props.tooltip;
-        if (props.legend !== undefined) node.legend = props.legend;
-        if (props.width !== undefined) node.width = props.width;
-        if (props.height !== undefined) node.height = props.height;
-        if (props.autoResize !== undefined) node.autoResize = props.autoResize;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.accessibility !== undefined)
-          node.accessibility = props.accessibility;
-        if (props.locale !== undefined) node.locale = props.locale;
+        syncProp(node, 'data', props.data);
+        syncProp(node, 'series', props.series);
+        syncProp(node, 'categoryKey', props.categoryKey);
+        syncProp(node, 'valueKey', props.valueKey);
+        syncProp(node, 'xField', props.xField);
+        syncProp(node, 'yField', props.yField);
+        syncProp(node, 'missing', props.missing);
+        syncProp(node, 'curve', props.curve);
+        syncProp(node, 'markers', props.markers);
+        syncProp(node, 'palette', props.palette);
+        syncProp(node, 'colorAssignment', props.colorAssignment);
+        syncProp(node, 'animation', props.animation);
+        syncProp(node, 'dataOptions', props.dataOptions);
+        syncProp(node, 'y2Axis', props.y2Axis);
+        syncProp(node, 'source', props.source);
+        syncProp(node, 'dataVersion', props.dataVersion);
+        syncProp(node, 'xAxis', props.xAxis);
+        syncProp(node, 'yAxis', props.yAxis);
+        syncProp(node, 'tooltip', props.tooltip);
+        syncProp(node, 'legend', props.legend);
+        syncProp(node, 'width', props.width);
+        syncProp(node, 'height', props.height);
+        syncProp(node, 'autoResize', props.autoResize);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'accessibility', props.accessibility);
+        syncProp(node, 'locale', props.locale);
       },
       { flush: 'post' },
     );

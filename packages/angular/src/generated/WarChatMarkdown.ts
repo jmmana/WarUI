@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarChatBlockRenderer,
   WarChatCitationStyle,
@@ -89,46 +90,24 @@ export class WarChatMarkdown {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const tableTools = this.tableTools();
-      if (tableTools !== undefined) control.tableTools = tableTools;
-      const blockRenderers = this.blockRenderers();
-      if (blockRenderers !== undefined) control.blockRenderers = blockRenderers;
-      const source = this.source();
-      if (source !== undefined) control.source = source;
-      const streaming = this.streaming();
-      if (streaming !== undefined) control.streaming = streaming;
-      const incompleteLinkMode = this.incompleteLinkMode();
-      if (incompleteLinkMode !== undefined)
-        control.incompleteLinkMode = incompleteLinkMode;
-      const linkTarget = this.linkTarget();
-      if (linkTarget !== undefined) control.linkTarget = linkTarget;
-      const linkBase = this.linkBase();
-      if (linkBase !== undefined) control.linkBase = linkBase;
-      const headingOffset = this.headingOffset();
-      if (headingOffset !== undefined) control.headingOffset = headingOffset;
-      const allowedProtocols = this.allowedProtocols();
-      if (allowedProtocols !== undefined)
-        control.allowedProtocols = allowedProtocols;
-      const allowedImageOrigins = this.allowedImageOrigins();
-      if (allowedImageOrigins !== undefined)
-        control.allowedImageOrigins = allowedImageOrigins;
-      const allowDataImages = this.allowDataImages();
-      if (allowDataImages !== undefined)
-        control.allowDataImages = allowDataImages;
-      const urlTransform = this.urlTransform();
-      if (urlTransform !== undefined) control.urlTransform = urlTransform;
-      const renderMarkdown = this.renderMarkdown();
-      if (renderMarkdown !== undefined) control.renderMarkdown = renderMarkdown;
-      const strings = this.strings();
-      if (strings !== undefined) control.strings = strings;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const sources = this.sources();
-      if (sources !== undefined) control.sources = sources;
-      const citationMap = this.citationMap();
-      if (citationMap !== undefined) control.citationMap = citationMap;
-      const citationStyle = this.citationStyle();
-      if (citationStyle !== undefined) control.citationStyle = citationStyle;
+      syncProp(control, 'tableTools', this.tableTools());
+      syncProp(control, 'blockRenderers', this.blockRenderers());
+      syncProp(control, 'source', this.source());
+      syncProp(control, 'streaming', this.streaming());
+      syncProp(control, 'incompleteLinkMode', this.incompleteLinkMode());
+      syncProp(control, 'linkTarget', this.linkTarget());
+      syncProp(control, 'linkBase', this.linkBase());
+      syncProp(control, 'headingOffset', this.headingOffset());
+      syncProp(control, 'allowedProtocols', this.allowedProtocols());
+      syncProp(control, 'allowedImageOrigins', this.allowedImageOrigins());
+      syncProp(control, 'allowDataImages', this.allowDataImages());
+      syncProp(control, 'urlTransform', this.urlTransform());
+      syncProp(control, 'renderMarkdown', this.renderMarkdown());
+      syncProp(control, 'strings', this.strings());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'sources', this.sources());
+      syncProp(control, 'citationMap', this.citationMap());
+      syncProp(control, 'citationStyle', this.citationStyle());
     });
   }
 

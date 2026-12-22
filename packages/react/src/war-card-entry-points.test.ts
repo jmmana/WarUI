@@ -57,13 +57,14 @@ test('CARD-A10-F12: a framework package asks only for its own framework and neve
     '@angular/core',
     '@angular/forms',
   ]);
-  // The React wrappers also share one helper of their own package.
-  const own = { react: /^(react|\.\.\/sync-prop\.js)$/, vue: /^vue$/, angular: /^@angular\// };
+  // Every framework's wrappers share one helper of the core package.
+  const helper = '@warlockcode/warui-core/sync-prop';
+  const own = { react: /^react$/, vue: /^vue$/, angular: /^@angular\// };
   for (const [framework, files] of Object.entries(wrappers))
     for (const file of files) {
       const modules = importsOf(file);
       expect(modules.length).toBeGreaterThan(0);
-      for (const module of modules)
+      for (const module of modules.filter((name) => name !== helper))
         expect(module).toMatch(own[framework as keyof typeof own]);
     }
 });

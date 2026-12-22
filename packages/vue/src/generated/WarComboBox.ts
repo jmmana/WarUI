@@ -42,6 +42,7 @@ import type {
   Page,
   SectionProvider,
 } from '@warlockcode/warui-core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -2010,856 +2011,527 @@ export const WarComboBox = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.defaultValue !== undefined)
-          node.defaultValue = props.defaultValue;
-        if (props.filterMode !== undefined) node.filterMode = props.filterMode;
-        if (props.caseSensitive !== undefined)
-          node.caseSensitive = props.caseSensitive;
-        if (props.filterPredicate !== undefined)
-          node.filterPredicate = props.filterPredicate;
-        if (props.maxResults !== undefined) node.maxResults = props.maxResults;
-        if (props.openOnFocus !== undefined)
-          node.openOnFocus = props.openOnFocus;
-        if (props.toggleLabel !== undefined)
-          node.toggleLabel = props.toggleLabel;
-        if (props.multiple !== undefined) node.multiple = props.multiple;
-        if (props.values !== undefined) node.values = props.values;
-        if (props.defaultValues !== undefined)
-          node.defaultValues = props.defaultValues;
-        if (props.textAccessor !== undefined)
-          node.textAccessor = props.textAccessor;
-        if (props.valueAccessor !== undefined)
-          node.valueAccessor = props.valueAccessor;
-        if (props.disabledAccessor !== undefined)
-          node.disabledAccessor = props.disabledAccessor;
-        if (props.descriptionAccessor !== undefined)
-          node.descriptionAccessor = props.descriptionAccessor;
-        if (props.compareWith !== undefined)
-          node.compareWith = props.compareWith;
-        if (props.inputText !== undefined) node.inputText = props.inputText;
-        if (props.blurBehavior !== undefined)
-          node.blurBehavior = props.blurBehavior;
-        if (props.escapeBehavior !== undefined)
-          node.escapeBehavior = props.escapeBehavior;
-        if (props.creatable !== undefined) node.creatable = props.creatable;
-        if (props.createLabel !== undefined)
-          node.createLabel = props.createLabel;
-        if (props.createValue !== undefined)
-          node.createValue = props.createValue;
-        if (props.validateTag !== undefined)
-          node.validateTag = props.validateTag;
-        if (props.delimiters !== undefined) node.delimiters = props.delimiters;
-        if (props.maxSelected !== undefined)
-          node.maxSelected = props.maxSelected;
-        if (props.minSelected !== undefined)
-          node.minSelected = props.minSelected;
-        if (props.lockedValues !== undefined)
-          node.lockedValues = props.lockedValues;
-        if (props.chipLayout !== undefined) node.chipLayout = props.chipLayout;
-        if (props.maxChips !== undefined) node.maxChips = props.maxChips;
-        if (props.collapseOnBlur !== undefined)
-          node.collapseOnBlur = props.collapseOnBlur;
-        if (props.summaryText !== undefined)
-          node.summaryText = props.summaryText;
-        if (props.chipTemplate !== undefined)
-          node.chipTemplate = props.chipTemplate;
-        if (props.chipColor !== undefined) node.chipColor = props.chipColor;
-        if (props.reorderable !== undefined)
-          node.reorderable = props.reorderable;
-        if (props.backspace !== undefined) node.backspace = props.backspace;
-        if (props.checkboxes !== undefined) node.checkboxes = props.checkboxes;
-        if (props.selectAll !== undefined) node.selectAll = props.selectAll;
-        if (props.closeOnSelect !== undefined)
-          node.closeOnSelect = props.closeOnSelect;
-        if (props.commitOnTab !== undefined)
-          node.commitOnTab = props.commitOnTab;
-        if (props.noWrap !== undefined) node.noWrap = props.noWrap;
-        if (props.selectOnly !== undefined) node.selectOnly = props.selectOnly;
-        if (props.inlineComplete !== undefined)
-          node.inlineComplete = props.inlineComplete;
-        if (props.showLabel !== undefined) node.showLabel = props.showLabel;
-        if (props.helperText !== undefined) node.helperText = props.helperText;
-        if (props.errorMessage !== undefined)
-          node.errorMessage = props.errorMessage;
-        if (props.validateOn !== undefined) node.validateOn = props.validateOn;
-        if (props.validator !== undefined) node.validator = props.validator;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.serializeMode !== undefined)
-          node.serializeMode = props.serializeMode;
-        if (props.strict !== undefined) node.strict = props.strict;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.popupOpen !== undefined) node.popupOpen = props.popupOpen;
-        if (props.placement !== undefined) node.placement = props.placement;
-        if (props.align !== undefined) node.align = props.align;
-        if (props.offset !== undefined) node.offset = props.offset;
-        if (props.noFlip !== undefined) node.noFlip = props.noFlip;
-        if (props.noShift !== undefined) node.noShift = props.noShift;
-        if (props.boundary !== undefined) node.boundary = props.boundary;
-        if (props.closeWhenHidden !== undefined)
-          node.closeWhenHidden = props.closeWhenHidden;
-        if (props.popupWidth !== undefined) node.popupWidth = props.popupWidth;
-        if (props.popupMaxHeight !== undefined)
-          node.popupMaxHeight = props.popupMaxHeight;
-        if (props.strategy !== undefined) node.strategy = props.strategy;
-        if (props.animated !== undefined) node.animated = props.animated;
-        if (props.mobileMode !== undefined) node.mobileMode = props.mobileMode;
-        if (props.mobileBreakpoint !== undefined)
-          node.mobileBreakpoint = props.mobileBreakpoint;
-        if (props.itemTemplate !== undefined)
-          node.itemTemplate = props.itemTemplate;
-        if (props.groupTemplate !== undefined)
-          node.groupTemplate = props.groupTemplate;
-        if (props.headerTemplate !== undefined)
-          node.headerTemplate = props.headerTemplate;
-        if (props.footerTemplate !== undefined)
-          node.footerTemplate = props.footerTemplate;
-        if (props.emptyTemplate !== undefined)
-          node.emptyTemplate = props.emptyTemplate;
-        if (props.valueTemplate !== undefined)
-          node.valueTemplate = props.valueTemplate;
-        if (props.columns !== undefined) node.columns = props.columns;
-        if (props.stateReducer !== undefined)
-          node.stateReducer = props.stateReducer;
-        if (props.middleware !== undefined) node.middleware = props.middleware;
-        if (props.plugins !== undefined) node.plugins = props.plugins;
-        if (props.devtools !== undefined) node.devtools = props.devtools;
-        if (props.debugLabel !== undefined) node.debugLabel = props.debugLabel;
-        if (props.styleInjection !== undefined)
-          node.styleInjection = props.styleInjection;
-        if (props.nonce !== undefined) node.nonce = props.nonce;
-        if (props.inputMode !== undefined) node.inputMode = props.inputMode;
-        if (props.enterKeyHint !== undefined)
-          node.enterKeyHint = props.enterKeyHint;
-        if (props.mobilePopupPlacement !== undefined)
-          node.mobilePopupPlacement = props.mobilePopupPlacement;
-        if (props.touchSelectThreshold !== undefined)
-          node.touchSelectThreshold = props.touchSelectThreshold;
-        if (props.keyboardInset !== undefined)
-          node.keyboardInset = props.keyboardInset;
-        if (props.defaultOpen !== undefined)
-          node.defaultOpen = props.defaultOpen;
-        if (props.ssrRenderPopup !== undefined)
-          node.ssrRenderPopup = props.ssrRenderPopup;
-        if (props.preserveEarlyInput !== undefined)
-          node.preserveEarlyInput = props.preserveEarlyInput;
-        if (props.getOptionId !== undefined)
-          node.getOptionId = props.getOptionId;
-        if (props.popupMode !== undefined) node.popupMode = props.popupMode;
-        if (props.sheetSnapPoints !== undefined)
-          node.sheetSnapPoints = props.sheetSnapPoints;
-        if (props.sheetInitialSnap !== undefined)
-          node.sheetInitialSnap = props.sheetInitialSnap;
-        if (props.sheetDismissOnSwipe !== undefined)
-          node.sheetDismissOnSwipe = props.sheetDismissOnSwipe;
-        if (props.sheetBackdrop !== undefined)
-          node.sheetBackdrop = props.sheetBackdrop;
-        if (props.sheetFraction !== undefined)
-          node.sheetFraction = props.sheetFraction;
-        if (props.popupType !== undefined) node.popupType = props.popupType;
-        if (props.childrenField !== undefined)
-          node.childrenField = props.childrenField;
-        if (props.parentIdField !== undefined)
-          node.parentIdField = props.parentIdField;
-        if (props.idField !== undefined) node.idField = props.idField;
-        if (props.expandedKeys !== undefined)
-          node.expandedKeys = props.expandedKeys;
-        if (props.expandOnFilter !== undefined)
-          node.expandOnFilter = props.expandOnFilter;
-        if (props.selectableNodes !== undefined)
-          node.selectableNodes = props.selectableNodes;
-        if (props.indentSize !== undefined) node.indentSize = props.indentSize;
-        if (props.cascade !== undefined) node.cascade = props.cascade;
-        if (props.valueMode !== undefined) node.valueMode = props.valueMode;
-        if (props.loadChildren !== undefined)
-          node.loadChildren = props.loadChildren;
-        if (props.renderCell !== undefined) node.renderCell = props.renderCell;
-        if (props.pathSeparator !== undefined)
-          node.pathSeparator = props.pathSeparator;
-        if (props.memoizeFilter !== undefined)
-          node.memoizeFilter = props.memoizeFilter;
-        if (props.filterCacheSize !== undefined)
-          node.filterCacheSize = props.filterCacheSize;
-        if (props.filterDebounceMs !== undefined)
-          node.filterDebounceMs = props.filterDebounceMs;
-        if (props.filterScheduling !== undefined)
-          node.filterScheduling = props.filterScheduling;
-        if (props.renderCounter !== undefined)
-          node.renderCounter = props.renderCounter;
-        if (props.incrementalRendering !== undefined)
-          node.incrementalRendering = props.incrementalRendering;
-        if (props.frameBudgetMs !== undefined)
-          node.frameBudgetMs = props.frameBudgetMs;
-        if (props.chunkSize !== undefined) node.chunkSize = props.chunkSize;
-        if (props.filterWorker !== undefined)
-          node.filterWorker = props.filterWorker;
-        if (props.workerFactory !== undefined)
-          node.workerFactory = props.workerFactory;
-        if (props.autoItemHeight !== undefined)
-          node.autoItemHeight = props.autoItemHeight;
-        if (props.estimatedItemHeight !== undefined)
-          node.estimatedItemHeight = props.estimatedItemHeight;
-        if (props.estimateItemHeight !== undefined)
-          node.estimateItemHeight = props.estimateItemHeight;
-        if (props.groupHeaderHeight !== undefined)
-          node.groupHeaderHeight = props.groupHeaderHeight;
-        if (props.iconField !== undefined) node.iconField = props.iconField;
-        if (props.avatarField !== undefined)
-          node.avatarField = props.avatarField;
-        if (props.badgeField !== undefined) node.badgeField = props.badgeField;
-        if (props.separatorField !== undefined)
-          node.separatorField = props.separatorField;
-        if (props.readonlyField !== undefined)
-          node.readonlyField = props.readonlyField;
-        if (props.stickyGroups !== undefined)
-          node.stickyGroups = props.stickyGroups;
-        if (props.collapsibleGroups !== undefined)
-          node.collapsibleGroups = props.collapsibleGroups;
-        if (props.selectableGroups !== undefined)
-          node.selectableGroups = props.selectableGroups;
-        if (props.sourceOptions !== undefined)
-          node.sourceOptions = props.sourceOptions;
-        if (props.sourceParams !== undefined)
-          node.sourceParams = props.sourceParams;
-        if (props.prepareRequest !== undefined)
-          node.prepareRequest = props.prepareRequest;
-        if (props.infiniteScroll !== undefined)
-          node.infiniteScroll = props.infiniteScroll;
-        if (props.loadMoreText !== undefined)
-          node.loadMoreText = props.loadMoreText;
-        if (props.resolveLabels !== undefined)
-          node.resolveLabels = props.resolveLabels;
-        if (props.keyBindings !== undefined)
-          node.keyBindings = props.keyBindings;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.catalog !== undefined) node.catalog = props.catalog;
-        if (props.pseudo !== undefined) node.pseudo = props.pseudo;
-        if (props.sort !== undefined) node.sort = props.sort;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.status !== undefined) node.status = props.status;
-        if (props.statusMessage !== undefined)
-          node.statusMessage = props.statusMessage;
-        if (props.floatingLabel !== undefined)
-          node.floatingLabel = props.floatingLabel;
-        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
-        if (props.classNames !== undefined) node.classNames = props.classNames;
-        if (props.clearIcon !== undefined) node.clearIcon = props.clearIcon;
-        if (props.toggleIcon !== undefined) node.toggleIcon = props.toggleIcon;
-        if (props.checkIcons !== undefined) node.checkIcons = props.checkIcons;
-        if (props.lazy !== undefined) node.lazy = props.lazy;
-        if (props.restoreScroll !== undefined)
-          node.restoreScroll = props.restoreScroll;
-        if (props.keepFilter !== undefined) node.keepFilter = props.keepFilter;
-        if (props.testId !== undefined) node.testId = props.testId;
-        if (props.testMode !== undefined) node.testMode = props.testMode;
-        if (props.devWarnings !== undefined)
-          node.devWarnings = props.devWarnings;
-        if (props.suppressWarnings !== undefined)
-          node.suppressWarnings = props.suppressWarnings;
-        if (props.lastFilter !== undefined) node.lastFilter = props.lastFilter;
-        if (props.fuzzyMaxDistance !== undefined)
-          node.fuzzyMaxDistance = props.fuzzyMaxDistance;
-        if (props.searchFields !== undefined)
-          node.searchFields = props.searchFields;
-        if (props.fieldWeights !== undefined)
-          node.fieldWeights = props.fieldWeights;
-        if (props.sortByScore !== undefined)
-          node.sortByScore = props.sortByScore;
-        if (props.sortComparer !== undefined)
-          node.sortComparer = props.sortComparer;
-        if (props.filterFn !== undefined) node.filterFn = props.filterFn;
-        if (props.normalizer !== undefined) node.normalizer = props.normalizer;
-        if (props.normalizerPosition !== undefined)
-          node.normalizerPosition = props.normalizerPosition;
-        if (props.totalMatches !== undefined)
-          node.totalMatches = props.totalMatches;
-        if (props.virtualScroll !== undefined)
-          node.virtualScroll = props.virtualScroll;
-        if (props.idPrefix !== undefined) node.idPrefix = props.idPrefix;
-        if (props.itemHeight !== undefined) node.itemHeight = props.itemHeight;
-        if (props.getOptionHeight !== undefined)
-          node.getOptionHeight = props.getOptionHeight;
-        if (props.estimatedOptionHeight !== undefined)
-          node.estimatedOptionHeight = props.estimatedOptionHeight;
-        if (props.listHeight !== undefined) node.listHeight = props.listHeight;
-        if (props.overscan !== undefined) node.overscan = props.overscan;
-        if (props.groupBy !== undefined) node.groupBy = props.groupBy;
-        if (props.loadingText !== undefined)
-          node.loadingText = props.loadingText;
-        if (props.errorText !== undefined) node.errorText = props.errorText;
-        if (props.loadingDelay !== undefined)
-          node.loadingDelay = props.loadingDelay;
-        if (props.listMaxHeight !== undefined)
-          node.listMaxHeight = props.listMaxHeight;
-        if (props.popupGap !== undefined) node.popupGap = props.popupGap;
-        if (props.clickToggle !== undefined)
-          node.clickToggle = props.clickToggle;
-        if (props.selectOnTab !== undefined)
-          node.selectOnTab = props.selectOnTab;
-        if (props.metaField !== undefined) node.metaField = props.metaField;
-        if (props.dividers !== undefined) node.dividers = props.dividers;
-        if (props.headerText !== undefined) node.headerText = props.headerText;
-        if (props.footerText !== undefined) node.footerText = props.footerText;
-        if (props.disabledReasonField !== undefined)
-          node.disabledReasonField = props.disabledReasonField;
-        if (props.truncate !== undefined) node.truncate = props.truncate;
-        if (props.popupPlacement !== undefined)
-          node.popupPlacement = props.popupPlacement;
-        if (props.listWidth !== undefined) node.listWidth = props.listWidth;
-        if (props.inputRateMode !== undefined)
-          node.inputRateMode = props.inputRateMode;
-        if (props.throttleEdges !== undefined)
-          node.throttleEdges = props.throttleEdges;
-        if (props.retryText !== undefined) node.retryText = props.retryText;
-        if (props.retryAttempts !== undefined)
-          node.retryAttempts = props.retryAttempts;
-        if (props.retryBaseMs !== undefined)
-          node.retryBaseMs = props.retryBaseMs;
-        if (props.timeoutMs !== undefined) node.timeoutMs = props.timeoutMs;
-        if (props.cancelOnClose !== undefined)
-          node.cancelOnClose = props.cancelOnClose;
-        if (props.adaptiveDebounce !== undefined)
-          node.adaptiveDebounce = props.adaptiveDebounce;
-        if (props.pageSize !== undefined) node.pageSize = props.pageSize;
-        if (props.loadMode !== undefined) node.loadMode = props.loadMode;
-        if (props.loadThreshold !== undefined)
-          node.loadThreshold = props.loadThreshold;
-        if (props.loadingMoreText !== undefined)
-          node.loadingMoreText = props.loadingMoreText;
-        if (props.endText !== undefined) node.endText = props.endText;
-        if (props.showTotal !== undefined) node.showTotal = props.showTotal;
-        if (props.dedupeKey !== undefined) node.dedupeKey = props.dedupeKey;
-        if (props.editable !== undefined) node.editable = props.editable;
-        if (props.typeaheadTimeout !== undefined)
-          node.typeaheadTimeout = props.typeaheadTimeout;
-        if (props.typeaheadMatcher !== undefined)
-          node.typeaheadMatcher = props.typeaheadMatcher;
-        if (props.touchAutofill !== undefined)
-          node.touchAutofill = props.touchAutofill;
-        if (props.ghostTapToAccept !== undefined)
-          node.ghostTapToAccept = props.ghostTapToAccept;
-        if (props.editableTokens !== undefined)
-          node.editableTokens = props.editableTokens;
-        if (props.undoTokenize !== undefined)
-          node.undoTokenize = props.undoTokenize;
-        if (props.pastePreviewThreshold !== undefined)
-          node.pastePreviewThreshold = props.pastePreviewThreshold;
-        if (props.resolveValues !== undefined)
-          node.resolveValues = props.resolveValues;
-        if (props.unknownValue !== undefined)
-          node.unknownValue = props.unknownValue;
-        if (props.tagOverflow !== undefined)
-          node.tagOverflow = props.tagOverflow;
-        if (props.reserveInputWidth !== undefined)
-          node.reserveInputWidth = props.reserveInputWidth;
-        if (props.overflowPopup !== undefined)
-          node.overflowPopup = props.overflowPopup;
-        if (props.overflowPopupOpen !== undefined)
-          node.overflowPopupOpen = props.overflowPopupOpen;
-        if (props.groupSelectAll !== undefined)
-          node.groupSelectAll = props.groupSelectAll;
-        if (props.treeData !== undefined) node.treeData = props.treeData;
-        if (props.hasChildrenField !== undefined)
-          node.hasChildrenField = props.hasChildrenField;
-        if (props.expandedNodeKeys !== undefined)
-          node.expandedNodeKeys = props.expandedNodeKeys;
-        if (props.treeFilterMode !== undefined)
-          node.treeFilterMode = props.treeFilterMode;
-        if (props.showNodePath !== undefined)
-          node.showNodePath = props.showNodePath;
-        if (props.selectableNodeKind !== undefined)
-          node.selectableNodeKind = props.selectableNodeKind;
-        if (props.isNodeSelectable !== undefined)
-          node.isNodeSelectable = props.isNodeSelectable;
-        if (props.loadNodeChildren !== undefined)
-          node.loadNodeChildren = props.loadNodeChildren;
-        if (props.scopes !== undefined) node.scopes = props.scopes;
-        if (props.activeScope !== undefined)
-          node.activeScope = props.activeScope;
-        if (props.scopeField !== undefined) node.scopeField = props.scopeField;
-        if (props.showScopeCounts !== undefined)
-          node.showScopeCounts = props.showScopeCounts;
-        if (props.scopePrefixes !== undefined)
-          node.scopePrefixes = props.scopePrefixes;
-        if (props.stripPrefixFromQuery !== undefined)
-          node.stripPrefixFromQuery = props.stripPrefixFromQuery;
-        if (props.highlighter !== undefined)
-          node.highlighter = props.highlighter;
-        if (props.isolateBidi !== undefined)
-          node.isolateBidi = props.isolateBidi;
-        if (props.matchMode !== undefined) node.matchMode = props.matchMode;
-        if (props.ignoreWidth !== undefined)
-          node.ignoreWidth = props.ignoreWidth;
-        if (props.collapseWhitespace !== undefined)
-          node.collapseWhitespace = props.collapseWhitespace;
-        if (props.noTrimQuery !== undefined)
-          node.noTrimQuery = props.noTrimQuery;
-        if (props.fuzzyThreshold !== undefined)
-          node.fuzzyThreshold = props.fuzzyThreshold;
-        if (props.minInputWidth !== undefined)
-          node.minInputWidth = props.minInputWidth;
-        if (props.debugOverlay !== undefined)
-          node.debugOverlay = props.debugOverlay;
-        if (props.debugEvents !== undefined)
-          node.debugEvents = props.debugEvents;
-        if (props.placeholderWhileScrolling !== undefined)
-          node.placeholderWhileScrolling = props.placeholderWhileScrolling;
-        if (props.placeholderTemplate !== undefined)
-          node.placeholderTemplate = props.placeholderTemplate;
-        if (props.scrollIdleMs !== undefined)
-          node.scrollIdleMs = props.scrollIdleMs;
-        if (props.autofillBehavior !== undefined)
-          node.autofillBehavior = props.autofillBehavior;
-        if (props.optionMatcher !== undefined)
-          node.optionMatcher = props.optionMatcher;
-        if (props.sheetTitle !== undefined) node.sheetTitle = props.sheetTitle;
-        if (props.sheetCloseLabel !== undefined)
-          node.sheetCloseLabel = props.sheetCloseLabel;
-        if (props.showSheetCloseButton !== undefined)
-          node.showSheetCloseButton = props.showSheetCloseButton;
-        if (props.sheetDoneLabel !== undefined)
-          node.sheetDoneLabel = props.sheetDoneLabel;
-        if (props.sheetAutoFocus !== undefined)
-          node.sheetAutoFocus = props.sheetAutoFocus;
-        if (props.sheetRestoreFocus !== undefined)
-          node.sheetRestoreFocus = props.sheetRestoreFocus;
-        if (props.sheetAnimation !== undefined)
-          node.sheetAnimation = props.sheetAnimation;
-        if (props.sheetAnimationDuration !== undefined)
-          node.sheetAnimationDuration = props.sheetAnimationDuration;
-        if (props.swipeToDismiss !== undefined)
-          node.swipeToDismiss = props.swipeToDismiss;
-        if (props.swipeDismissThreshold !== undefined)
-          node.swipeDismissThreshold = props.swipeDismissThreshold;
-        if (props.swipeVelocityThreshold !== undefined)
-          node.swipeVelocityThreshold = props.swipeVelocityThreshold;
-        if (props.swipeHandle !== undefined)
-          node.swipeHandle = props.swipeHandle;
-        if (props.swipeFromContent !== undefined)
-          node.swipeFromContent = props.swipeFromContent;
-        if (props.lockBodyScroll !== undefined)
-          node.lockBodyScroll = props.lockBodyScroll;
-        if (props.closeOnHistoryBack !== undefined)
-          node.closeOnHistoryBack = props.closeOnHistoryBack;
-        if (props.hideKeyboardOnScroll !== undefined)
-          node.hideKeyboardOnScroll = props.hideKeyboardOnScroll;
-        if (props.respectSafeArea !== undefined)
-          node.respectSafeArea = props.respectSafeArea;
-        if (props.presentationLockWhileOpen !== undefined)
-          node.presentationLockWhileOpen = props.presentationLockWhileOpen;
-        if (props.sheetDetents !== undefined)
-          node.sheetDetents = props.sheetDetents;
-        if (props.initialDetent !== undefined)
-          node.initialDetent = props.initialDetent;
-        if (props.expandOnInputFocus !== undefined)
-          node.expandOnInputFocus = props.expandOnInputFocus;
-        if (props.haptics !== undefined) node.haptics = props.haptics;
-        if (props.scrollIntoViewOnFocus !== undefined)
-          node.scrollIntoViewOnFocus = props.scrollIntoViewOnFocus;
-        if (props.positionStrategy !== undefined)
-          node.positionStrategy = props.positionStrategy;
-        if (props.portal !== undefined) node.portal = props.portal;
-        if (props.emptyPanelSummary !== undefined)
-          node.emptyPanelSummary = props.emptyPanelSummary;
-        if (props.renderMode !== undefined) node.renderMode = props.renderMode;
-        if (props.htmlSanitizer !== undefined)
-          node.htmlSanitizer = props.htmlSanitizer;
-        if (props.cspNonce !== undefined) node.cspNonce = props.cspNonce;
-        if (props.redactQuery !== undefined)
-          node.redactQuery = props.redactQuery;
-        if (props.loadLocale !== undefined) node.loadLocale = props.loadLocale;
-        if (props.ariaPopup !== undefined) node.ariaPopup = props.ariaPopup;
-        if (props.anchorElement !== undefined)
-          node.anchorElement = props.anchorElement;
-        if (props.keyboardAware !== undefined)
-          node.keyboardAware = props.keyboardAware;
-        if (props.presentationMode !== undefined)
-          node.presentationMode = props.presentationMode;
-        if (props.cache !== undefined) node.cache = props.cache;
-        if (props.cacheKey !== undefined) node.cacheKey = props.cacheKey;
-        if (props.streamMode !== undefined) node.streamMode = props.streamMode;
-        if (props.staleWhileRevalidate !== undefined)
-          node.staleWhileRevalidate = props.staleWhileRevalidate;
-        if (props.defaultInputValue !== undefined)
-          node.defaultInputValue = props.defaultInputValue;
-        if (props.beforeValueChange !== undefined)
-          node.beforeValueChange = props.beforeValueChange;
-        if (props.parseInput !== undefined) node.parseInput = props.parseInput;
-        if (props.deserializeValue !== undefined)
-          node.deserializeValue = props.deserializeValue;
-        if (props.vetoTimeoutMs !== undefined)
-          node.vetoTimeoutMs = props.vetoTimeoutMs;
-        if (props.dataSource !== undefined) node.dataSource = props.dataSource;
-        if (props.debounce !== undefined) node.debounce = props.debounce;
-        if (props.highlight !== undefined) node.highlight = props.highlight;
-        if (props.sectionTemplates !== undefined)
-          node.sectionTemplates = props.sectionTemplates;
-        if (props.sectionHeaderTemplate !== undefined)
-          node.sectionHeaderTemplate = props.sectionHeaderTemplate;
-        if (props.groupsResponseMapper !== undefined)
-          node.groupsResponseMapper = props.groupsResponseMapper;
-        if (props.isOptionDisabled !== undefined)
-          node.isOptionDisabled = props.isOptionDisabled;
-        if (props.arrowKeysNavigateGridWhenClosed !== undefined)
-          node.arrowKeysNavigateGridWhenClosed =
-            props.arrowKeysNavigateGridWhenClosed;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.reduceMotion !== undefined)
-          node.reduceMotion = props.reduceMotion;
-        if (props.searchAliasesField !== undefined)
-          node.searchAliasesField = props.searchAliasesField;
-        if (props.normalizeDigits !== undefined)
-          node.normalizeDigits = props.normalizeDigits;
-        if (props.pseudoLocale !== undefined)
-          node.pseudoLocale = props.pseudoLocale;
-        if (props.groupTotals !== undefined)
-          node.groupTotals = props.groupTotals;
-        if (props.maxLoadedItems !== undefined)
-          node.maxLoadedItems = props.maxLoadedItems;
-        if (props.schema !== undefined) node.schema = props.schema;
-        if (props.schemaIssueMapper !== undefined)
-          node.schemaIssueMapper = props.schemaIssueMapper;
-        if (props.resolveValue !== undefined)
-          node.resolveValue = props.resolveValue;
-        if (props.unresolvedPolicy !== undefined)
-          node.unresolvedPolicy = props.unresolvedPolicy;
-        if (props.hydrating !== undefined) node.hydrating = props.hydrating;
-        if (props.prefixTemplate !== undefined)
-          node.prefixTemplate = props.prefixTemplate;
-        if (props.suffixTemplate !== undefined)
-          node.suffixTemplate = props.suffixTemplate;
-        if (props.clearTemplate !== undefined)
-          node.clearTemplate = props.clearTemplate;
-        if (props.toggleTemplate !== undefined)
-          node.toggleTemplate = props.toggleTemplate;
-        if (props.prefixInteractive !== undefined)
-          node.prefixInteractive = props.prefixInteractive;
-        if (props.clearButtonLabel !== undefined)
-          node.clearButtonLabel = props.clearButtonLabel;
-        if (props.mirrorIcons !== undefined)
-          node.mirrorIcons = props.mirrorIcons;
-        if (props.fullWidth !== undefined) node.fullWidth = props.fullWidth;
-        if (props.beforeKeyAction !== undefined)
-          node.beforeKeyAction = props.beforeKeyAction;
-        if (props.autofill !== undefined) node.autofill = props.autofill;
-        if (props.autofillCase !== undefined)
-          node.autofillCase = props.autofillCase;
-        if (props.autofillOnPaste !== undefined)
-          node.autofillOnPaste = props.autofillOnPaste;
-        if (props.completionMatcher !== undefined)
-          node.completionMatcher = props.completionMatcher;
-        if (props.ghostAcceptKeys !== undefined)
-          node.ghostAcceptKeys = props.ghostAcceptKeys;
-        if (props.preset !== undefined) node.preset = props.preset;
-        if (props.freeSolo !== undefined) node.freeSolo = props.freeSolo;
-        if (props.normalizeEntry !== undefined)
-          node.normalizeEntry = props.normalizeEntry;
-        if (props.trimEntries !== undefined)
-          node.trimEntries = props.trimEntries;
-        if (props.entryCase !== undefined) node.entryCase = props.entryCase;
-        if (props.validateEntry !== undefined)
-          node.validateEntry = props.validateEntry;
-        if (props.duplicatePolicy !== undefined)
-          node.duplicatePolicy = props.duplicatePolicy;
-        if (props.duplicateCompare !== undefined)
-          node.duplicateCompare = props.duplicateCompare;
-        if (props.matchExistingOnCreate !== undefined)
-          node.matchExistingOnCreate = props.matchExistingOnCreate;
-        if (props.maxCreated !== undefined) node.maxCreated = props.maxCreated;
-        if (props.maxEntryLength !== undefined)
-          node.maxEntryLength = props.maxEntryLength;
-        if (props.createOptionLabel !== undefined)
-          node.createOptionLabel = props.createOptionLabel;
-        if (props.createPosition !== undefined)
-          node.createPosition = props.createPosition;
-        if (props.onCreate !== undefined) node.onCreate = props.onCreate;
-        if (props.invalidBehavior !== undefined)
-          node.invalidBehavior = props.invalidBehavior;
-        if (props.tokenSeparatorPattern !== undefined)
-          node.tokenSeparatorPattern = props.tokenSeparatorPattern;
-        if (props.tokenizeOnPaste !== undefined)
-          node.tokenizeOnPaste = props.tokenizeOnPaste;
-        if (props.quoteChar !== undefined) node.quoteChar = props.quoteChar;
-        if (props.maxPasteEntries !== undefined)
-          node.maxPasteEntries = props.maxPasteEntries;
-        if (props.commitOn !== undefined) node.commitOn = props.commitOn;
-        if (props.selection !== undefined) node.selection = props.selection;
-        if (props.hideSelected !== undefined)
-          node.hideSelected = props.hideSelected;
-        if (props.toggleOnReselect !== undefined)
-          node.toggleOnReselect = props.toggleOnReselect;
-        if (props.maxVisibleTags !== undefined)
-          node.maxVisibleTags = props.maxVisibleTags;
-        if (props.closeOnPick !== undefined)
-          node.closeOnPick = props.closeOnPick;
-        if (props.clearQueryOnSelect !== undefined)
-          node.clearQueryOnSelect = props.clearQueryOnSelect;
-        if (props.tokenSeparators !== undefined)
-          node.tokenSeparators = props.tokenSeparators;
-        if (props.pasteSplit !== undefined) node.pasteSplit = props.pasteSplit;
-        if (props.backspaceMode !== undefined)
-          node.backspaceMode = props.backspaceMode;
-        if (props.lockedField !== undefined)
-          node.lockedField = props.lockedField;
-        if (props.lockedTags !== undefined) node.lockedTags = props.lockedTags;
-        if (props.showSelectAll !== undefined)
-          node.showSelectAll = props.showSelectAll;
-        if (props.selectAllText !== undefined)
-          node.selectAllText = props.selectAllText;
-        if (props.deselectAllText !== undefined)
-          node.deselectAllText = props.deselectAllText;
-        if (props.tagTemplate !== undefined)
-          node.tagTemplate = props.tagTemplate;
-        if (props.tagClass !== undefined) node.tagClass = props.tagClass;
-        if (props.beforeTagAdd !== undefined)
-          node.beforeTagAdd = props.beforeTagAdd;
-        if (props.beforeTagRemove !== undefined)
-          node.beforeTagRemove = props.beforeTagRemove;
-        if (props.removeLabel !== undefined)
-          node.removeLabel = props.removeLabel;
-        if (props.overflowLabel !== undefined)
-          node.overflowLabel = props.overflowLabel;
-        if (props.adapter !== undefined) node.adapter = props.adapter;
-        if (props.hooks !== undefined) node.hooks = props.hooks;
-        if (props.extraParams !== undefined)
-          node.extraParams = props.extraParams;
-        if (props.validators !== undefined) node.validators = props.validators;
-        if (props.asyncValidators !== undefined)
-          node.asyncValidators = props.asyncValidators;
-        if (props.asyncDebounce !== undefined)
-          node.asyncDebounce = props.asyncDebounce;
-        if (props.pattern !== undefined) node.pattern = props.pattern;
-        if (props.patternMessage !== undefined)
-          node.patternMessage = props.patternMessage;
-        if (props.mustMatch !== undefined) node.mustMatch = props.mustMatch;
-        if (props.minItems !== undefined) node.minItems = props.minItems;
-        if (props.maxItems !== undefined) node.maxItems = props.maxItems;
-        if (props.validationMessages !== undefined)
-          node.validationMessages = props.validationMessages;
-        if (props.errorTiming !== undefined)
-          node.errorTiming = props.errorTiming;
-        if (props.externalErrors !== undefined)
-          node.externalErrors = props.externalErrors;
-        if (props.validationContext !== undefined)
-          node.validationContext = props.validationContext;
-        if (props.autoLoadPageLimit !== undefined)
-          node.autoLoadPageLimit = props.autoLoadPageLimit;
-        if (props.totalCountKind !== undefined)
-          node.totalCountKind = props.totalCountKind;
-        if (props.preserveScrollOnLoad !== undefined)
-          node.preserveScrollOnLoad = props.preserveScrollOnLoad;
-        if (props.filterDelayMs !== undefined)
-          node.filterDelayMs = props.filterDelayMs;
-        if (props.maxRendered !== undefined)
-          node.maxRendered = props.maxRendered;
-        if (props.lazyMount !== undefined) node.lazyMount = props.lazyMount;
-        if (props.enableMetrics !== undefined)
-          node.enableMetrics = props.enableMetrics;
-        if (props.metricsSampleRate !== undefined)
-          node.metricsSampleRate = props.metricsSampleRate;
-        if (props.scrollRestoration !== undefined)
-          node.scrollRestoration = props.scrollRestoration;
-        if (props.itemKey !== undefined) node.itemKey = props.itemKey;
-        if (props.listPlacement !== undefined)
-          node.listPlacement = props.listPlacement;
-        if (props.flip !== undefined) node.flip = props.flip;
-        if (props.flipMinSpace !== undefined)
-          node.flipMinSpace = props.flipMinSpace;
-        if (props.shift !== undefined) node.shift = props.shift;
-        if (props.collisionBoundary !== undefined)
-          node.collisionBoundary = props.collisionBoundary;
-        if (props.collisionPadding !== undefined)
-          node.collisionPadding = props.collisionPadding;
-        if (props.fitToAvailableSpace !== undefined)
-          node.fitToAvailableSpace = props.fitToAvailableSpace;
-        if (props.minPopupHeight !== undefined)
-          node.minPopupHeight = props.minPopupHeight;
-        if (props.scrollBehavior !== undefined)
-          node.scrollBehavior = props.scrollBehavior;
-        if (props.hideWhenDetached !== undefined)
-          node.hideWhenDetached = props.hideWhenDetached;
-        if (props.zIndex !== undefined) node.zIndex = props.zIndex;
-        if (props.animation !== undefined) node.animation = props.animation;
-        if (props.hint !== undefined) node.hint = props.hint;
-        if (props.invalidState !== undefined)
-          node.invalidState = props.invalidState;
-        if (props.spokenMessages !== undefined)
-          node.spokenMessages = props.spokenMessages;
-        if (props.formatResultsMessage !== undefined)
-          node.formatResultsMessage = props.formatResultsMessage;
-        if (props.ariaLabelText !== undefined)
-          node.ariaLabelText = props.ariaLabelText;
-        if (props.respectReducedMotion !== undefined)
-          node.respectReducedMotion = props.respectReducedMotion;
-        if (props.touchTargetMode !== undefined)
-          node.touchTargetMode = props.touchTargetMode;
-        if (props.homeEndTarget !== undefined)
-          node.homeEndTarget = props.homeEndTarget;
-        if (props.pageJump !== undefined) node.pageJump = props.pageJump;
-        if (props.loopNavigation !== undefined)
-          node.loopNavigation = props.loopNavigation;
-        if (props.tabBehavior !== undefined)
-          node.tabBehavior = props.tabBehavior;
-        if (props.stateKey !== undefined) node.stateKey = props.stateKey;
-        if (props.expandOnMatch !== undefined)
-          node.expandOnMatch = props.expandOnMatch;
-        if (props.groupLimit !== undefined) node.groupLimit = props.groupLimit;
-        if (props.showGroupCount !== undefined)
-          node.showGroupCount = props.showGroupCount;
-        if (props.showMoreText !== undefined)
-          node.showMoreText = props.showMoreText;
-        if (props.sanitizePaste !== undefined)
-          node.sanitizePaste = props.sanitizePaste;
-        if (props.maxQueryLength !== undefined)
-          node.maxQueryLength = props.maxQueryLength;
-        if (props.sensitive !== undefined) node.sensitive = props.sensitive;
-        if (props.piiFilter !== undefined) node.piiFilter = props.piiFilter;
-        if (props.queryMiddleware !== undefined)
-          node.queryMiddleware = props.queryMiddleware;
-        if (props.resultsMiddleware !== undefined)
-          node.resultsMiddleware = props.resultsMiddleware;
-        if (props.selectionMiddleware !== undefined)
-          node.selectionMiddleware = props.selectionMiddleware;
-        if (props.recentSearches !== undefined)
-          node.recentSearches = props.recentSearches;
-        if (props.emptyQuery !== undefined) node.emptyQuery = props.emptyQuery;
-        if (props.suggestionContext !== undefined)
-          node.suggestionContext = props.suggestionContext;
-        if (props.suggestionProviders !== undefined)
-          node.suggestionProviders = props.suggestionProviders;
-        if (props.keyboardMode !== undefined)
-          node.keyboardMode = props.keyboardMode;
-        if (props.enterAction !== undefined)
-          node.enterAction = props.enterAction;
-        if (props.nativeAutocomplete !== undefined)
-          node.nativeAutocomplete = props.nativeAutocomplete;
-        if (props.autoCapitalize !== undefined)
-          node.autoCapitalize = props.autoCapitalize;
-        if (props.autoCorrect !== undefined)
-          node.autoCorrect = props.autoCorrect;
-        if (props.spellCheck !== undefined) node.spellCheck = props.spellCheck;
-        if (props.minTouchTarget !== undefined)
-          node.minTouchTarget = props.minTouchTarget;
-        if (props.tapMoveTolerance !== undefined)
-          node.tapMoveTolerance = props.tapMoveTolerance;
-        if (props.collate !== undefined) node.collate = props.collate;
-        if (props.collatorOptions !== undefined)
-          node.collatorOptions = props.collatorOptions;
-        if (props.displayNamesType !== undefined)
-          node.displayNamesType = props.displayNamesType;
-        if (props.fieldDensity !== undefined)
-          node.fieldDensity = props.fieldDensity;
-        if (props.getOptionClass !== undefined)
-          node.getOptionClass = props.getOptionClass;
-        if (props.fieldVariant !== undefined)
-          node.fieldVariant = props.fieldVariant;
-        if (props.fieldSize !== undefined) node.fieldSize = props.fieldSize;
-        if (props.labelPosition !== undefined)
-          node.labelPosition = props.labelPosition;
-        if (props.prefixText !== undefined) node.prefixText = props.prefixText;
-        if (props.suffixText !== undefined) node.suffixText = props.suffixText;
-        if (props.showToggle !== undefined) node.showToggle = props.showToggle;
-        if (props.toggleButtonLabel !== undefined)
-          node.toggleButtonLabel = props.toggleButtonLabel;
-        if (props.clearVisibility !== undefined)
-          node.clearVisibility = props.clearVisibility;
-        if (props.fieldStatus !== undefined)
-          node.fieldStatus = props.fieldStatus;
-        if (props.showSpinner !== undefined)
-          node.showSpinner = props.showSpinner;
-        if (props.spinnerMinMs !== undefined)
-          node.spinnerMinMs = props.spinnerMinMs;
-        if (props.adornmentOrder !== undefined)
-          node.adornmentOrder = props.adornmentOrder;
-        if (props.options !== undefined) node.options = props.options;
-        if (props.modelValue !== undefined) node.value = props.modelValue;
-        if (props.placeholder !== undefined)
-          node.placeholder = props.placeholder;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.name !== undefined) node.name = props.name;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.readonly !== undefined) node.readonly = props.readonly;
-        if (props.required !== undefined) node.required = props.required;
-        if (props.clearable !== undefined) node.clearable = props.clearable;
-        if (props.allowCustom !== undefined)
-          node.allowCustom = props.allowCustom;
-        if (props.textField !== undefined) node.textField = props.textField;
-        if (props.valueField !== undefined) node.valueField = props.valueField;
-        if (props.descriptionField !== undefined)
-          node.descriptionField = props.descriptionField;
-        if (props.disabledField !== undefined)
-          node.disabledField = props.disabledField;
-        if (props.minLength !== undefined) node.minLength = props.minLength;
-        if (props.match !== undefined) node.match = props.match;
-        if (props.ignoreDiacritics !== undefined)
-          node.ignoreDiacritics = props.ignoreDiacritics;
-        if (props.autoHighlight !== undefined)
-          node.autoHighlight = props.autoHighlight;
-        if (props.noResultsText !== undefined)
-          node.noResultsText = props.noResultsText;
-        if (props.itemToString !== undefined)
-          node.itemToString = props.itemToString;
-        if (props.filterSide !== undefined) node.filterSide = props.filterSide;
-        if (props.trackBy !== undefined) node.trackBy = props.trackBy;
-        if (props.loadingTemplate !== undefined)
-          node.loadingTemplate = props.loadingTemplate;
-        if (props.errorTemplate !== undefined)
-          node.errorTemplate = props.errorTemplate;
-        if (props.cacheAdapter !== undefined)
-          node.cacheAdapter = props.cacheAdapter;
-        if (props.cacheNamespace !== undefined)
-          node.cacheNamespace = props.cacheNamespace;
-        if (props.localRefinement !== undefined)
-          node.localRefinement = props.localRefinement;
-        if (props.dedupeInFlight !== undefined)
-          node.dedupeInFlight = props.dedupeInFlight;
-        if (props.prefetchOnFocus !== undefined)
-          node.prefetchOnFocus = props.prefetchOnFocus;
-        if (props.prefetchOnHover !== undefined)
-          node.prefetchOnHover = props.prefetchOnHover;
-        if (props.prefetchQuery !== undefined)
-          node.prefetchQuery = props.prefetchQuery;
-        if (props.announcements !== undefined)
-          node.announcements = props.announcements;
-        if (props.isOffline !== undefined) node.isOffline = props.isOffline;
-        if (props.offlineText !== undefined)
-          node.offlineText = props.offlineText;
-        if (props.optionTemplate !== undefined)
-          node.optionTemplate = props.optionTemplate;
-        if (props.optionTemplates !== undefined)
-          node.optionTemplates = props.optionTemplates;
-        if (props.templateKeyField !== undefined)
-          node.templateKeyField = props.templateKeyField;
-        if (props.selectOptionTemplate !== undefined)
-          node.selectOptionTemplate = props.selectOptionTemplate;
-        if (props.groupHeaderTemplate !== undefined)
-          node.groupHeaderTemplate = props.groupHeaderTemplate;
-        if (props.noResultsTemplate !== undefined)
-          node.noResultsTemplate = props.noResultsTemplate;
-        if (props.stickyGroupHeaders !== undefined)
-          node.stickyGroupHeaders = props.stickyGroupHeaders;
-        if (props.selectedIndicator !== undefined)
-          node.selectedIndicator = props.selectedIndicator;
-        if (props.avatarShape !== undefined)
-          node.avatarShape = props.avatarShape;
-        if (props.groupOrder !== undefined) node.groupOrder = props.groupOrder;
-        if (props.groupItemSort !== undefined)
-          node.groupItemSort = props.groupItemSort;
-        if (props.groupLabel !== undefined) node.groupLabel = props.groupLabel;
-        if (props.fallbackGroupLabel !== undefined)
-          node.fallbackGroupLabel = props.fallbackGroupLabel;
-        if (props.hideFallbackGroup !== undefined)
-          node.hideFallbackGroup = props.hideFallbackGroup;
-        if (props.knownGroups !== undefined)
-          node.knownGroups = props.knownGroups;
-        if (props.emptyGroupMode !== undefined)
-          node.emptyGroupMode = props.emptyGroupMode;
-        if (props.collapsedGroups !== undefined)
-          node.collapsedGroups = props.collapsedGroups;
-        if (props.persistGroupState !== undefined)
-          node.persistGroupState = props.persistGroupState;
-        if (props.inputValue !== undefined) node.inputValue = props.inputValue;
+        syncProp(node, 'defaultValue', props.defaultValue);
+        syncProp(node, 'filterMode', props.filterMode);
+        syncProp(node, 'caseSensitive', props.caseSensitive);
+        syncProp(node, 'filterPredicate', props.filterPredicate);
+        syncProp(node, 'maxResults', props.maxResults);
+        syncProp(node, 'openOnFocus', props.openOnFocus);
+        syncProp(node, 'toggleLabel', props.toggleLabel);
+        syncProp(node, 'multiple', props.multiple);
+        syncProp(node, 'values', props.values);
+        syncProp(node, 'defaultValues', props.defaultValues);
+        syncProp(node, 'textAccessor', props.textAccessor);
+        syncProp(node, 'valueAccessor', props.valueAccessor);
+        syncProp(node, 'disabledAccessor', props.disabledAccessor);
+        syncProp(node, 'descriptionAccessor', props.descriptionAccessor);
+        syncProp(node, 'compareWith', props.compareWith);
+        syncProp(node, 'inputText', props.inputText);
+        syncProp(node, 'blurBehavior', props.blurBehavior);
+        syncProp(node, 'escapeBehavior', props.escapeBehavior);
+        syncProp(node, 'creatable', props.creatable);
+        syncProp(node, 'createLabel', props.createLabel);
+        syncProp(node, 'createValue', props.createValue);
+        syncProp(node, 'validateTag', props.validateTag);
+        syncProp(node, 'delimiters', props.delimiters);
+        syncProp(node, 'maxSelected', props.maxSelected);
+        syncProp(node, 'minSelected', props.minSelected);
+        syncProp(node, 'lockedValues', props.lockedValues);
+        syncProp(node, 'chipLayout', props.chipLayout);
+        syncProp(node, 'maxChips', props.maxChips);
+        syncProp(node, 'collapseOnBlur', props.collapseOnBlur);
+        syncProp(node, 'summaryText', props.summaryText);
+        syncProp(node, 'chipTemplate', props.chipTemplate);
+        syncProp(node, 'chipColor', props.chipColor);
+        syncProp(node, 'reorderable', props.reorderable);
+        syncProp(node, 'backspace', props.backspace);
+        syncProp(node, 'checkboxes', props.checkboxes);
+        syncProp(node, 'selectAll', props.selectAll);
+        syncProp(node, 'closeOnSelect', props.closeOnSelect);
+        syncProp(node, 'commitOnTab', props.commitOnTab);
+        syncProp(node, 'noWrap', props.noWrap);
+        syncProp(node, 'selectOnly', props.selectOnly);
+        syncProp(node, 'inlineComplete', props.inlineComplete);
+        syncProp(node, 'showLabel', props.showLabel);
+        syncProp(node, 'helperText', props.helperText);
+        syncProp(node, 'errorMessage', props.errorMessage);
+        syncProp(node, 'validateOn', props.validateOn);
+        syncProp(node, 'validator', props.validator);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'serializeMode', props.serializeMode);
+        syncProp(node, 'strict', props.strict);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'popupOpen', props.popupOpen);
+        syncProp(node, 'placement', props.placement);
+        syncProp(node, 'align', props.align);
+        syncProp(node, 'offset', props.offset);
+        syncProp(node, 'noFlip', props.noFlip);
+        syncProp(node, 'noShift', props.noShift);
+        syncProp(node, 'boundary', props.boundary);
+        syncProp(node, 'closeWhenHidden', props.closeWhenHidden);
+        syncProp(node, 'popupWidth', props.popupWidth);
+        syncProp(node, 'popupMaxHeight', props.popupMaxHeight);
+        syncProp(node, 'strategy', props.strategy);
+        syncProp(node, 'animated', props.animated);
+        syncProp(node, 'mobileMode', props.mobileMode);
+        syncProp(node, 'mobileBreakpoint', props.mobileBreakpoint);
+        syncProp(node, 'itemTemplate', props.itemTemplate);
+        syncProp(node, 'groupTemplate', props.groupTemplate);
+        syncProp(node, 'headerTemplate', props.headerTemplate);
+        syncProp(node, 'footerTemplate', props.footerTemplate);
+        syncProp(node, 'emptyTemplate', props.emptyTemplate);
+        syncProp(node, 'valueTemplate', props.valueTemplate);
+        syncProp(node, 'columns', props.columns);
+        syncProp(node, 'stateReducer', props.stateReducer);
+        syncProp(node, 'middleware', props.middleware);
+        syncProp(node, 'plugins', props.plugins);
+        syncProp(node, 'devtools', props.devtools);
+        syncProp(node, 'debugLabel', props.debugLabel);
+        syncProp(node, 'styleInjection', props.styleInjection);
+        syncProp(node, 'nonce', props.nonce);
+        syncProp(node, 'inputMode', props.inputMode);
+        syncProp(node, 'enterKeyHint', props.enterKeyHint);
+        syncProp(node, 'mobilePopupPlacement', props.mobilePopupPlacement);
+        syncProp(node, 'touchSelectThreshold', props.touchSelectThreshold);
+        syncProp(node, 'keyboardInset', props.keyboardInset);
+        syncProp(node, 'defaultOpen', props.defaultOpen);
+        syncProp(node, 'ssrRenderPopup', props.ssrRenderPopup);
+        syncProp(node, 'preserveEarlyInput', props.preserveEarlyInput);
+        syncProp(node, 'getOptionId', props.getOptionId);
+        syncProp(node, 'popupMode', props.popupMode);
+        syncProp(node, 'sheetSnapPoints', props.sheetSnapPoints);
+        syncProp(node, 'sheetInitialSnap', props.sheetInitialSnap);
+        syncProp(node, 'sheetDismissOnSwipe', props.sheetDismissOnSwipe);
+        syncProp(node, 'sheetBackdrop', props.sheetBackdrop);
+        syncProp(node, 'sheetFraction', props.sheetFraction);
+        syncProp(node, 'popupType', props.popupType);
+        syncProp(node, 'childrenField', props.childrenField);
+        syncProp(node, 'parentIdField', props.parentIdField);
+        syncProp(node, 'idField', props.idField);
+        syncProp(node, 'expandedKeys', props.expandedKeys);
+        syncProp(node, 'expandOnFilter', props.expandOnFilter);
+        syncProp(node, 'selectableNodes', props.selectableNodes);
+        syncProp(node, 'indentSize', props.indentSize);
+        syncProp(node, 'cascade', props.cascade);
+        syncProp(node, 'valueMode', props.valueMode);
+        syncProp(node, 'loadChildren', props.loadChildren);
+        syncProp(node, 'renderCell', props.renderCell);
+        syncProp(node, 'pathSeparator', props.pathSeparator);
+        syncProp(node, 'memoizeFilter', props.memoizeFilter);
+        syncProp(node, 'filterCacheSize', props.filterCacheSize);
+        syncProp(node, 'filterDebounceMs', props.filterDebounceMs);
+        syncProp(node, 'filterScheduling', props.filterScheduling);
+        syncProp(node, 'renderCounter', props.renderCounter);
+        syncProp(node, 'incrementalRendering', props.incrementalRendering);
+        syncProp(node, 'frameBudgetMs', props.frameBudgetMs);
+        syncProp(node, 'chunkSize', props.chunkSize);
+        syncProp(node, 'filterWorker', props.filterWorker);
+        syncProp(node, 'workerFactory', props.workerFactory);
+        syncProp(node, 'autoItemHeight', props.autoItemHeight);
+        syncProp(node, 'estimatedItemHeight', props.estimatedItemHeight);
+        syncProp(node, 'estimateItemHeight', props.estimateItemHeight);
+        syncProp(node, 'groupHeaderHeight', props.groupHeaderHeight);
+        syncProp(node, 'iconField', props.iconField);
+        syncProp(node, 'avatarField', props.avatarField);
+        syncProp(node, 'badgeField', props.badgeField);
+        syncProp(node, 'separatorField', props.separatorField);
+        syncProp(node, 'readonlyField', props.readonlyField);
+        syncProp(node, 'stickyGroups', props.stickyGroups);
+        syncProp(node, 'collapsibleGroups', props.collapsibleGroups);
+        syncProp(node, 'selectableGroups', props.selectableGroups);
+        syncProp(node, 'sourceOptions', props.sourceOptions);
+        syncProp(node, 'sourceParams', props.sourceParams);
+        syncProp(node, 'prepareRequest', props.prepareRequest);
+        syncProp(node, 'infiniteScroll', props.infiniteScroll);
+        syncProp(node, 'loadMoreText', props.loadMoreText);
+        syncProp(node, 'resolveLabels', props.resolveLabels);
+        syncProp(node, 'keyBindings', props.keyBindings);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'catalog', props.catalog);
+        syncProp(node, 'pseudo', props.pseudo);
+        syncProp(node, 'sort', props.sort);
+        syncProp(node, 'size', props.size);
+        syncProp(node, 'variant', props.variant);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'status', props.status);
+        syncProp(node, 'statusMessage', props.statusMessage);
+        syncProp(node, 'floatingLabel', props.floatingLabel);
+        syncProp(node, 'unstyled', props.unstyled);
+        syncProp(node, 'classNames', props.classNames);
+        syncProp(node, 'clearIcon', props.clearIcon);
+        syncProp(node, 'toggleIcon', props.toggleIcon);
+        syncProp(node, 'checkIcons', props.checkIcons);
+        syncProp(node, 'lazy', props.lazy);
+        syncProp(node, 'restoreScroll', props.restoreScroll);
+        syncProp(node, 'keepFilter', props.keepFilter);
+        syncProp(node, 'testId', props.testId);
+        syncProp(node, 'testMode', props.testMode);
+        syncProp(node, 'devWarnings', props.devWarnings);
+        syncProp(node, 'suppressWarnings', props.suppressWarnings);
+        syncProp(node, 'lastFilter', props.lastFilter);
+        syncProp(node, 'fuzzyMaxDistance', props.fuzzyMaxDistance);
+        syncProp(node, 'searchFields', props.searchFields);
+        syncProp(node, 'fieldWeights', props.fieldWeights);
+        syncProp(node, 'sortByScore', props.sortByScore);
+        syncProp(node, 'sortComparer', props.sortComparer);
+        syncProp(node, 'filterFn', props.filterFn);
+        syncProp(node, 'normalizer', props.normalizer);
+        syncProp(node, 'normalizerPosition', props.normalizerPosition);
+        syncProp(node, 'totalMatches', props.totalMatches);
+        syncProp(node, 'virtualScroll', props.virtualScroll);
+        syncProp(node, 'idPrefix', props.idPrefix);
+        syncProp(node, 'itemHeight', props.itemHeight);
+        syncProp(node, 'getOptionHeight', props.getOptionHeight);
+        syncProp(node, 'estimatedOptionHeight', props.estimatedOptionHeight);
+        syncProp(node, 'listHeight', props.listHeight);
+        syncProp(node, 'overscan', props.overscan);
+        syncProp(node, 'groupBy', props.groupBy);
+        syncProp(node, 'loadingText', props.loadingText);
+        syncProp(node, 'errorText', props.errorText);
+        syncProp(node, 'loadingDelay', props.loadingDelay);
+        syncProp(node, 'listMaxHeight', props.listMaxHeight);
+        syncProp(node, 'popupGap', props.popupGap);
+        syncProp(node, 'clickToggle', props.clickToggle);
+        syncProp(node, 'selectOnTab', props.selectOnTab);
+        syncProp(node, 'metaField', props.metaField);
+        syncProp(node, 'dividers', props.dividers);
+        syncProp(node, 'headerText', props.headerText);
+        syncProp(node, 'footerText', props.footerText);
+        syncProp(node, 'disabledReasonField', props.disabledReasonField);
+        syncProp(node, 'truncate', props.truncate);
+        syncProp(node, 'popupPlacement', props.popupPlacement);
+        syncProp(node, 'listWidth', props.listWidth);
+        syncProp(node, 'inputRateMode', props.inputRateMode);
+        syncProp(node, 'throttleEdges', props.throttleEdges);
+        syncProp(node, 'retryText', props.retryText);
+        syncProp(node, 'retryAttempts', props.retryAttempts);
+        syncProp(node, 'retryBaseMs', props.retryBaseMs);
+        syncProp(node, 'timeoutMs', props.timeoutMs);
+        syncProp(node, 'cancelOnClose', props.cancelOnClose);
+        syncProp(node, 'adaptiveDebounce', props.adaptiveDebounce);
+        syncProp(node, 'pageSize', props.pageSize);
+        syncProp(node, 'loadMode', props.loadMode);
+        syncProp(node, 'loadThreshold', props.loadThreshold);
+        syncProp(node, 'loadingMoreText', props.loadingMoreText);
+        syncProp(node, 'endText', props.endText);
+        syncProp(node, 'showTotal', props.showTotal);
+        syncProp(node, 'dedupeKey', props.dedupeKey);
+        syncProp(node, 'editable', props.editable);
+        syncProp(node, 'typeaheadTimeout', props.typeaheadTimeout);
+        syncProp(node, 'typeaheadMatcher', props.typeaheadMatcher);
+        syncProp(node, 'touchAutofill', props.touchAutofill);
+        syncProp(node, 'ghostTapToAccept', props.ghostTapToAccept);
+        syncProp(node, 'editableTokens', props.editableTokens);
+        syncProp(node, 'undoTokenize', props.undoTokenize);
+        syncProp(node, 'pastePreviewThreshold', props.pastePreviewThreshold);
+        syncProp(node, 'resolveValues', props.resolveValues);
+        syncProp(node, 'unknownValue', props.unknownValue);
+        syncProp(node, 'tagOverflow', props.tagOverflow);
+        syncProp(node, 'reserveInputWidth', props.reserveInputWidth);
+        syncProp(node, 'overflowPopup', props.overflowPopup);
+        syncProp(node, 'overflowPopupOpen', props.overflowPopupOpen);
+        syncProp(node, 'groupSelectAll', props.groupSelectAll);
+        syncProp(node, 'treeData', props.treeData);
+        syncProp(node, 'hasChildrenField', props.hasChildrenField);
+        syncProp(node, 'expandedNodeKeys', props.expandedNodeKeys);
+        syncProp(node, 'treeFilterMode', props.treeFilterMode);
+        syncProp(node, 'showNodePath', props.showNodePath);
+        syncProp(node, 'selectableNodeKind', props.selectableNodeKind);
+        syncProp(node, 'isNodeSelectable', props.isNodeSelectable);
+        syncProp(node, 'loadNodeChildren', props.loadNodeChildren);
+        syncProp(node, 'scopes', props.scopes);
+        syncProp(node, 'activeScope', props.activeScope);
+        syncProp(node, 'scopeField', props.scopeField);
+        syncProp(node, 'showScopeCounts', props.showScopeCounts);
+        syncProp(node, 'scopePrefixes', props.scopePrefixes);
+        syncProp(node, 'stripPrefixFromQuery', props.stripPrefixFromQuery);
+        syncProp(node, 'highlighter', props.highlighter);
+        syncProp(node, 'isolateBidi', props.isolateBidi);
+        syncProp(node, 'matchMode', props.matchMode);
+        syncProp(node, 'ignoreWidth', props.ignoreWidth);
+        syncProp(node, 'collapseWhitespace', props.collapseWhitespace);
+        syncProp(node, 'noTrimQuery', props.noTrimQuery);
+        syncProp(node, 'fuzzyThreshold', props.fuzzyThreshold);
+        syncProp(node, 'minInputWidth', props.minInputWidth);
+        syncProp(node, 'debugOverlay', props.debugOverlay);
+        syncProp(node, 'debugEvents', props.debugEvents);
+        syncProp(
+          node,
+          'placeholderWhileScrolling',
+          props.placeholderWhileScrolling,
+        );
+        syncProp(node, 'placeholderTemplate', props.placeholderTemplate);
+        syncProp(node, 'scrollIdleMs', props.scrollIdleMs);
+        syncProp(node, 'autofillBehavior', props.autofillBehavior);
+        syncProp(node, 'optionMatcher', props.optionMatcher);
+        syncProp(node, 'sheetTitle', props.sheetTitle);
+        syncProp(node, 'sheetCloseLabel', props.sheetCloseLabel);
+        syncProp(node, 'showSheetCloseButton', props.showSheetCloseButton);
+        syncProp(node, 'sheetDoneLabel', props.sheetDoneLabel);
+        syncProp(node, 'sheetAutoFocus', props.sheetAutoFocus);
+        syncProp(node, 'sheetRestoreFocus', props.sheetRestoreFocus);
+        syncProp(node, 'sheetAnimation', props.sheetAnimation);
+        syncProp(node, 'sheetAnimationDuration', props.sheetAnimationDuration);
+        syncProp(node, 'swipeToDismiss', props.swipeToDismiss);
+        syncProp(node, 'swipeDismissThreshold', props.swipeDismissThreshold);
+        syncProp(node, 'swipeVelocityThreshold', props.swipeVelocityThreshold);
+        syncProp(node, 'swipeHandle', props.swipeHandle);
+        syncProp(node, 'swipeFromContent', props.swipeFromContent);
+        syncProp(node, 'lockBodyScroll', props.lockBodyScroll);
+        syncProp(node, 'closeOnHistoryBack', props.closeOnHistoryBack);
+        syncProp(node, 'hideKeyboardOnScroll', props.hideKeyboardOnScroll);
+        syncProp(node, 'respectSafeArea', props.respectSafeArea);
+        syncProp(
+          node,
+          'presentationLockWhileOpen',
+          props.presentationLockWhileOpen,
+        );
+        syncProp(node, 'sheetDetents', props.sheetDetents);
+        syncProp(node, 'initialDetent', props.initialDetent);
+        syncProp(node, 'expandOnInputFocus', props.expandOnInputFocus);
+        syncProp(node, 'haptics', props.haptics);
+        syncProp(node, 'scrollIntoViewOnFocus', props.scrollIntoViewOnFocus);
+        syncProp(node, 'positionStrategy', props.positionStrategy);
+        syncProp(node, 'portal', props.portal);
+        syncProp(node, 'emptyPanelSummary', props.emptyPanelSummary);
+        syncProp(node, 'renderMode', props.renderMode);
+        syncProp(node, 'htmlSanitizer', props.htmlSanitizer);
+        syncProp(node, 'cspNonce', props.cspNonce);
+        syncProp(node, 'redactQuery', props.redactQuery);
+        syncProp(node, 'loadLocale', props.loadLocale);
+        syncProp(node, 'ariaPopup', props.ariaPopup);
+        syncProp(node, 'anchorElement', props.anchorElement);
+        syncProp(node, 'keyboardAware', props.keyboardAware);
+        syncProp(node, 'presentationMode', props.presentationMode);
+        syncProp(node, 'cache', props.cache);
+        syncProp(node, 'cacheKey', props.cacheKey);
+        syncProp(node, 'streamMode', props.streamMode);
+        syncProp(node, 'staleWhileRevalidate', props.staleWhileRevalidate);
+        syncProp(node, 'defaultInputValue', props.defaultInputValue);
+        syncProp(node, 'beforeValueChange', props.beforeValueChange);
+        syncProp(node, 'parseInput', props.parseInput);
+        syncProp(node, 'deserializeValue', props.deserializeValue);
+        syncProp(node, 'vetoTimeoutMs', props.vetoTimeoutMs);
+        syncProp(node, 'dataSource', props.dataSource);
+        syncProp(node, 'debounce', props.debounce);
+        syncProp(node, 'highlight', props.highlight);
+        syncProp(node, 'sectionTemplates', props.sectionTemplates);
+        syncProp(node, 'sectionHeaderTemplate', props.sectionHeaderTemplate);
+        syncProp(node, 'groupsResponseMapper', props.groupsResponseMapper);
+        syncProp(node, 'isOptionDisabled', props.isOptionDisabled);
+        syncProp(
+          node,
+          'arrowKeysNavigateGridWhenClosed',
+          props.arrowKeysNavigateGridWhenClosed,
+        );
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'reduceMotion', props.reduceMotion);
+        syncProp(node, 'searchAliasesField', props.searchAliasesField);
+        syncProp(node, 'normalizeDigits', props.normalizeDigits);
+        syncProp(node, 'pseudoLocale', props.pseudoLocale);
+        syncProp(node, 'groupTotals', props.groupTotals);
+        syncProp(node, 'maxLoadedItems', props.maxLoadedItems);
+        syncProp(node, 'schema', props.schema);
+        syncProp(node, 'schemaIssueMapper', props.schemaIssueMapper);
+        syncProp(node, 'resolveValue', props.resolveValue);
+        syncProp(node, 'unresolvedPolicy', props.unresolvedPolicy);
+        syncProp(node, 'hydrating', props.hydrating);
+        syncProp(node, 'prefixTemplate', props.prefixTemplate);
+        syncProp(node, 'suffixTemplate', props.suffixTemplate);
+        syncProp(node, 'clearTemplate', props.clearTemplate);
+        syncProp(node, 'toggleTemplate', props.toggleTemplate);
+        syncProp(node, 'prefixInteractive', props.prefixInteractive);
+        syncProp(node, 'clearButtonLabel', props.clearButtonLabel);
+        syncProp(node, 'mirrorIcons', props.mirrorIcons);
+        syncProp(node, 'fullWidth', props.fullWidth);
+        syncProp(node, 'beforeKeyAction', props.beforeKeyAction);
+        syncProp(node, 'autofill', props.autofill);
+        syncProp(node, 'autofillCase', props.autofillCase);
+        syncProp(node, 'autofillOnPaste', props.autofillOnPaste);
+        syncProp(node, 'completionMatcher', props.completionMatcher);
+        syncProp(node, 'ghostAcceptKeys', props.ghostAcceptKeys);
+        syncProp(node, 'preset', props.preset);
+        syncProp(node, 'freeSolo', props.freeSolo);
+        syncProp(node, 'normalizeEntry', props.normalizeEntry);
+        syncProp(node, 'trimEntries', props.trimEntries);
+        syncProp(node, 'entryCase', props.entryCase);
+        syncProp(node, 'validateEntry', props.validateEntry);
+        syncProp(node, 'duplicatePolicy', props.duplicatePolicy);
+        syncProp(node, 'duplicateCompare', props.duplicateCompare);
+        syncProp(node, 'matchExistingOnCreate', props.matchExistingOnCreate);
+        syncProp(node, 'maxCreated', props.maxCreated);
+        syncProp(node, 'maxEntryLength', props.maxEntryLength);
+        syncProp(node, 'createOptionLabel', props.createOptionLabel);
+        syncProp(node, 'createPosition', props.createPosition);
+        syncProp(node, 'onCreate', props.onCreate);
+        syncProp(node, 'invalidBehavior', props.invalidBehavior);
+        syncProp(node, 'tokenSeparatorPattern', props.tokenSeparatorPattern);
+        syncProp(node, 'tokenizeOnPaste', props.tokenizeOnPaste);
+        syncProp(node, 'quoteChar', props.quoteChar);
+        syncProp(node, 'maxPasteEntries', props.maxPasteEntries);
+        syncProp(node, 'commitOn', props.commitOn);
+        syncProp(node, 'selection', props.selection);
+        syncProp(node, 'hideSelected', props.hideSelected);
+        syncProp(node, 'toggleOnReselect', props.toggleOnReselect);
+        syncProp(node, 'maxVisibleTags', props.maxVisibleTags);
+        syncProp(node, 'closeOnPick', props.closeOnPick);
+        syncProp(node, 'clearQueryOnSelect', props.clearQueryOnSelect);
+        syncProp(node, 'tokenSeparators', props.tokenSeparators);
+        syncProp(node, 'pasteSplit', props.pasteSplit);
+        syncProp(node, 'backspaceMode', props.backspaceMode);
+        syncProp(node, 'lockedField', props.lockedField);
+        syncProp(node, 'lockedTags', props.lockedTags);
+        syncProp(node, 'showSelectAll', props.showSelectAll);
+        syncProp(node, 'selectAllText', props.selectAllText);
+        syncProp(node, 'deselectAllText', props.deselectAllText);
+        syncProp(node, 'tagTemplate', props.tagTemplate);
+        syncProp(node, 'tagClass', props.tagClass);
+        syncProp(node, 'beforeTagAdd', props.beforeTagAdd);
+        syncProp(node, 'beforeTagRemove', props.beforeTagRemove);
+        syncProp(node, 'removeLabel', props.removeLabel);
+        syncProp(node, 'overflowLabel', props.overflowLabel);
+        syncProp(node, 'adapter', props.adapter);
+        syncProp(node, 'hooks', props.hooks);
+        syncProp(node, 'extraParams', props.extraParams);
+        syncProp(node, 'validators', props.validators);
+        syncProp(node, 'asyncValidators', props.asyncValidators);
+        syncProp(node, 'asyncDebounce', props.asyncDebounce);
+        syncProp(node, 'pattern', props.pattern);
+        syncProp(node, 'patternMessage', props.patternMessage);
+        syncProp(node, 'mustMatch', props.mustMatch);
+        syncProp(node, 'minItems', props.minItems);
+        syncProp(node, 'maxItems', props.maxItems);
+        syncProp(node, 'validationMessages', props.validationMessages);
+        syncProp(node, 'errorTiming', props.errorTiming);
+        syncProp(node, 'externalErrors', props.externalErrors);
+        syncProp(node, 'validationContext', props.validationContext);
+        syncProp(node, 'autoLoadPageLimit', props.autoLoadPageLimit);
+        syncProp(node, 'totalCountKind', props.totalCountKind);
+        syncProp(node, 'preserveScrollOnLoad', props.preserveScrollOnLoad);
+        syncProp(node, 'filterDelayMs', props.filterDelayMs);
+        syncProp(node, 'maxRendered', props.maxRendered);
+        syncProp(node, 'lazyMount', props.lazyMount);
+        syncProp(node, 'enableMetrics', props.enableMetrics);
+        syncProp(node, 'metricsSampleRate', props.metricsSampleRate);
+        syncProp(node, 'scrollRestoration', props.scrollRestoration);
+        syncProp(node, 'itemKey', props.itemKey);
+        syncProp(node, 'listPlacement', props.listPlacement);
+        syncProp(node, 'flip', props.flip);
+        syncProp(node, 'flipMinSpace', props.flipMinSpace);
+        syncProp(node, 'shift', props.shift);
+        syncProp(node, 'collisionBoundary', props.collisionBoundary);
+        syncProp(node, 'collisionPadding', props.collisionPadding);
+        syncProp(node, 'fitToAvailableSpace', props.fitToAvailableSpace);
+        syncProp(node, 'minPopupHeight', props.minPopupHeight);
+        syncProp(node, 'scrollBehavior', props.scrollBehavior);
+        syncProp(node, 'hideWhenDetached', props.hideWhenDetached);
+        syncProp(node, 'zIndex', props.zIndex);
+        syncProp(node, 'animation', props.animation);
+        syncProp(node, 'hint', props.hint);
+        syncProp(node, 'invalidState', props.invalidState);
+        syncProp(node, 'spokenMessages', props.spokenMessages);
+        syncProp(node, 'formatResultsMessage', props.formatResultsMessage);
+        syncProp(node, 'ariaLabelText', props.ariaLabelText);
+        syncProp(node, 'respectReducedMotion', props.respectReducedMotion);
+        syncProp(node, 'touchTargetMode', props.touchTargetMode);
+        syncProp(node, 'homeEndTarget', props.homeEndTarget);
+        syncProp(node, 'pageJump', props.pageJump);
+        syncProp(node, 'loopNavigation', props.loopNavigation);
+        syncProp(node, 'tabBehavior', props.tabBehavior);
+        syncProp(node, 'stateKey', props.stateKey);
+        syncProp(node, 'expandOnMatch', props.expandOnMatch);
+        syncProp(node, 'groupLimit', props.groupLimit);
+        syncProp(node, 'showGroupCount', props.showGroupCount);
+        syncProp(node, 'showMoreText', props.showMoreText);
+        syncProp(node, 'sanitizePaste', props.sanitizePaste);
+        syncProp(node, 'maxQueryLength', props.maxQueryLength);
+        syncProp(node, 'sensitive', props.sensitive);
+        syncProp(node, 'piiFilter', props.piiFilter);
+        syncProp(node, 'queryMiddleware', props.queryMiddleware);
+        syncProp(node, 'resultsMiddleware', props.resultsMiddleware);
+        syncProp(node, 'selectionMiddleware', props.selectionMiddleware);
+        syncProp(node, 'recentSearches', props.recentSearches);
+        syncProp(node, 'emptyQuery', props.emptyQuery);
+        syncProp(node, 'suggestionContext', props.suggestionContext);
+        syncProp(node, 'suggestionProviders', props.suggestionProviders);
+        syncProp(node, 'keyboardMode', props.keyboardMode);
+        syncProp(node, 'enterAction', props.enterAction);
+        syncProp(node, 'nativeAutocomplete', props.nativeAutocomplete);
+        syncProp(node, 'autoCapitalize', props.autoCapitalize);
+        syncProp(node, 'autoCorrect', props.autoCorrect);
+        syncProp(node, 'spellCheck', props.spellCheck);
+        syncProp(node, 'minTouchTarget', props.minTouchTarget);
+        syncProp(node, 'tapMoveTolerance', props.tapMoveTolerance);
+        syncProp(node, 'collate', props.collate);
+        syncProp(node, 'collatorOptions', props.collatorOptions);
+        syncProp(node, 'displayNamesType', props.displayNamesType);
+        syncProp(node, 'fieldDensity', props.fieldDensity);
+        syncProp(node, 'getOptionClass', props.getOptionClass);
+        syncProp(node, 'fieldVariant', props.fieldVariant);
+        syncProp(node, 'fieldSize', props.fieldSize);
+        syncProp(node, 'labelPosition', props.labelPosition);
+        syncProp(node, 'prefixText', props.prefixText);
+        syncProp(node, 'suffixText', props.suffixText);
+        syncProp(node, 'showToggle', props.showToggle);
+        syncProp(node, 'toggleButtonLabel', props.toggleButtonLabel);
+        syncProp(node, 'clearVisibility', props.clearVisibility);
+        syncProp(node, 'fieldStatus', props.fieldStatus);
+        syncProp(node, 'showSpinner', props.showSpinner);
+        syncProp(node, 'spinnerMinMs', props.spinnerMinMs);
+        syncProp(node, 'adornmentOrder', props.adornmentOrder);
+        syncProp(node, 'options', props.options);
+        syncProp(node, 'value', props.modelValue);
+        syncProp(node, 'placeholder', props.placeholder);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'name', props.name);
+        syncProp(node, 'disabled', props.disabled);
+        syncProp(node, 'readonly', props.readonly);
+        syncProp(node, 'required', props.required);
+        syncProp(node, 'clearable', props.clearable);
+        syncProp(node, 'allowCustom', props.allowCustom);
+        syncProp(node, 'textField', props.textField);
+        syncProp(node, 'valueField', props.valueField);
+        syncProp(node, 'descriptionField', props.descriptionField);
+        syncProp(node, 'disabledField', props.disabledField);
+        syncProp(node, 'minLength', props.minLength);
+        syncProp(node, 'match', props.match);
+        syncProp(node, 'ignoreDiacritics', props.ignoreDiacritics);
+        syncProp(node, 'autoHighlight', props.autoHighlight);
+        syncProp(node, 'noResultsText', props.noResultsText);
+        syncProp(node, 'itemToString', props.itemToString);
+        syncProp(node, 'filterSide', props.filterSide);
+        syncProp(node, 'trackBy', props.trackBy);
+        syncProp(node, 'loadingTemplate', props.loadingTemplate);
+        syncProp(node, 'errorTemplate', props.errorTemplate);
+        syncProp(node, 'cacheAdapter', props.cacheAdapter);
+        syncProp(node, 'cacheNamespace', props.cacheNamespace);
+        syncProp(node, 'localRefinement', props.localRefinement);
+        syncProp(node, 'dedupeInFlight', props.dedupeInFlight);
+        syncProp(node, 'prefetchOnFocus', props.prefetchOnFocus);
+        syncProp(node, 'prefetchOnHover', props.prefetchOnHover);
+        syncProp(node, 'prefetchQuery', props.prefetchQuery);
+        syncProp(node, 'announcements', props.announcements);
+        syncProp(node, 'isOffline', props.isOffline);
+        syncProp(node, 'offlineText', props.offlineText);
+        syncProp(node, 'optionTemplate', props.optionTemplate);
+        syncProp(node, 'optionTemplates', props.optionTemplates);
+        syncProp(node, 'templateKeyField', props.templateKeyField);
+        syncProp(node, 'selectOptionTemplate', props.selectOptionTemplate);
+        syncProp(node, 'groupHeaderTemplate', props.groupHeaderTemplate);
+        syncProp(node, 'noResultsTemplate', props.noResultsTemplate);
+        syncProp(node, 'stickyGroupHeaders', props.stickyGroupHeaders);
+        syncProp(node, 'selectedIndicator', props.selectedIndicator);
+        syncProp(node, 'avatarShape', props.avatarShape);
+        syncProp(node, 'groupOrder', props.groupOrder);
+        syncProp(node, 'groupItemSort', props.groupItemSort);
+        syncProp(node, 'groupLabel', props.groupLabel);
+        syncProp(node, 'fallbackGroupLabel', props.fallbackGroupLabel);
+        syncProp(node, 'hideFallbackGroup', props.hideFallbackGroup);
+        syncProp(node, 'knownGroups', props.knownGroups);
+        syncProp(node, 'emptyGroupMode', props.emptyGroupMode);
+        syncProp(node, 'collapsedGroups', props.collapsedGroups);
+        syncProp(node, 'persistGroupState', props.persistGroupState);
+        syncProp(node, 'inputValue', props.inputValue);
       },
       { flush: 'post' },
     );
@@ -2888,9 +2560,11 @@ export const WarComboBox = defineComponent({
             emit('filter-change', event);
           },
           'on:war-open': (event: CustomEvent<void>) => {
+            if (event.target !== event.currentTarget) return;
             emit('open', event);
           },
           'on:war-close': (event: CustomEvent<void>) => {
+            if (event.target !== event.currentTarget) return;
             emit('close', event);
           },
           'on:war-limit': (
@@ -2909,12 +2583,15 @@ export const WarComboBox = defineComponent({
             emit('state-change', event);
           },
           'on:war-before-open': (event: CustomEvent<void>) => {
+            if (event.target !== event.currentTarget) return;
             emit('before-open', event);
           },
           'on:war-before-close': (event: CustomEvent<void>) => {
+            if (event.target !== event.currentTarget) return;
             emit('before-close', event);
           },
           'on:war-open-request': (event: CustomEvent<{ open: boolean }>) => {
+            if (event.target !== event.currentTarget) return;
             emit('open-request', event);
           },
           'on:war-filtering': (event: CustomEvent<{ query: string }>) => {

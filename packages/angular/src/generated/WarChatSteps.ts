@@ -7,6 +7,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarChatMessages,
   WarChatMotion,
@@ -41,16 +42,11 @@ export class WarChatSteps {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const steps = this.steps();
-      if (steps !== undefined) control.steps = steps;
-      const strings = this.strings();
-      if (strings !== undefined) control.strings = strings;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const motion = this.motion();
-      if (motion !== undefined) control.motion = motion;
-      const open = this.open();
-      if (open !== undefined) control.open = open;
+      syncProp(control, 'steps', this.steps());
+      syncProp(control, 'strings', this.strings());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'motion', this.motion());
+      syncProp(control, 'open', this.open());
     });
   }
 }
