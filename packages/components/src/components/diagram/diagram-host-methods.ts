@@ -1,7 +1,7 @@
 import { type TemplateResult } from 'lit';
 import type { DiagramModelSnapshot, DiagramNode } from '@warlockcode/warui-core/diagram/model';
 import type { DiagramNodeState, DiagramResolvedStyle } from '@warlockcode/warui-core/diagram/style';
-import type { ErEditor, SelectionSource } from './diagram-types.js';
+import type { SelectionSource } from './diagram-types.js';
 
 /** Private methods of WarDiagram. */
 export interface DiagramHostMethods {
