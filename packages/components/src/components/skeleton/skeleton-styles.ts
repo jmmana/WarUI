@@ -10,6 +10,7 @@ interface StyleSource {
 
 const sheets = new WeakMap<Document, CSSStyleSheet>();
 
+/** Text of light-DOM elements referenced by id, which shadow ARIA cannot point at. */
 function textOf(styles: readonly unknown[]): string {
   return styles
     .map((style) => {

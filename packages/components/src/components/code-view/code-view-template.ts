@@ -1,5 +1,6 @@
 import { type CodeViewHost } from './code-view-host.js';
 import { type TemplateResult, html, nothing } from 'lit';
+import { getEngine } from './code-view-engine.js';
 import { renderFind } from './code-view-chrome.js';
 import { renderFull } from './code-view-lines.js';
 import { formatCodeView } from './code-view-messages.js';
@@ -15,6 +16,7 @@ export function render(host: CodeViewHost): TemplateResult {
   return html`<div
     class="base"
     part="base"
+    data-engine=${getEngine(host) ? '' : nothing}
     data-streaming=${host.streaming ? '' : nothing}
     data-stream-status=${host._streamStatus || nothing}
     data-focus=${[...host.parsedMarks.values()].includes('focus') ? '' : nothing}

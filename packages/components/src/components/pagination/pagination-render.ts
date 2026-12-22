@@ -2,40 +2,23 @@ import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import type { WarPaginationVariant } from './pagination-types.js';
 import './pagination-constants.js';
+import { hasFeatureFailed, loadFailedFeatures } from '../../base/feature-failure.js';
 import type { PaginationHost } from './pagination-host.js';
 
-/** Executes renderMore for WarPagination. */
+/** Draws the load-more button with the `more` feature, or a Retry notice if it failed to load. */
 export function renderMore(host: PaginationHost, variant: WarPaginationVariant) {
-  const done = host.clampPage(host.page) >= host.pageCount;
-  return html`${
-      variant === 'infinite' && !done && !host.loading && !host.error
-        ? html`<span class="sentinel">&nbsp;</span>`
-        : nothing
-    }<button
-      type="button"
-      part="more"
-      ?disabled=${done || host.disabled || host.loading}
-      @click=${() => host.loadMore()}
-    >
-      ${host.text(host.loading ? 'paginationLoading' : 'paginationLoadMore')}
-    </button>`;
+  return hasFeatureFailed(host, 'more')
+    ? renderLoadError(host, true)
+    : host.renderFeature('more', variant);
 }
 
-/** Executes renderInfo for WarPagination. */
+/** Draws the summary text with the `info` feature. */
 export function renderInfo(host: PaginationHost) {
-  const total = host.totalItems;
-  const exact =
-    host.numberNotation === 'compact' && total !== undefined
-      ? new Intl.NumberFormat(host.localize.locale).format(total)
-      : nothing;
-  return html`<span
-      part="info"
-      data-placement=${host.infoPlacement}
-      title=${exact}
-      ><slot name="info">${host.infoText}</slot></span
-    ><span class="live" role="status" aria-live=${host.announcePoliteness}
-      >${host.announcement}</span
-    >`;
+  // The slotted summary is the user's: it shows even if the feature never loads.
+  const drawn = host.renderFeature('info');
+  return drawn !== nothing
+    ? drawn
+    : html`<span part="info"><slot name="info">${host.infoText}</slot></span>`;
 }
 
 /** Executes renderSize for WarPagination. */
@@ -67,19 +50,22 @@ function renderItemList(host: PaginationHost, items: PaginationHost['items']) {
       </ul>`;
 }
 
-/** Renders the load error message with its retry button. */
-function renderLoadError(host: PaginationHost) {
-  return host.error
+/** Renders the message of a failed page or control load with its retry button. */
+function renderLoadError(host: PaginationHost, isBroken: boolean) {
+  return host.error || isBroken
     ? html`<span part="error" role="alert"
         >${host.text('paginationLoadError')}
-        <button type="button" @click=${() => void host.retry()}>
+        <button
+          type="button"
+          @click=${() => void (isBroken ? loadFailedFeatures(host) : host.retry())}
+        >
           ${host.text('paginationRetry')}
         </button></span
       >`
     : nothing;
 }
 
-/** Executes render for WarPagination. */
+/** Renders the pager, or nothing when it is set to hide. */
 export function render(host: PaginationHost) {
   if (host.isEmpty && host.hideWhenEmpty) return nothing;
   if (host.hideOnSinglePage && host.pageCount <= 1) return nothing;
@@ -98,7 +84,11 @@ export function render(host: PaginationHost) {
         ${list}
       </nav>`
     : html`<div part="nav" aria-busy=${busy}>${list}</div>`;
-  const error = renderLoadError(host);
+  const error = renderLoadError(
+    host,
+    (host.showPageSizeSelector && hasFeatureFailed(host, 'size')) ||
+      (host.showQuickJumper && hasFeatureFailed(host, 'jumper')),
+  );
   const layout = rule?.layout ?? host.layout;
   if (
     !host.showInfo &&

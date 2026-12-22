@@ -27,21 +27,16 @@ export interface MenuBarHostInternals {
   hiddenCount: number;
   low: boolean;
   readonly widths: Map<string, number>;
-  step: (by: number, absolute?: number  ) => void;
   triggers: () => HTMLElement[];
   previousFocus: HTMLElement | undefined;
   readonly localize: LocalizeController;
   completed: (item: WarMenuBarItem) => void;
-  noteInput: (event: PointerEvent) => void;
   hoverTimer: number | undefined;
   text: (key: string) => string;
-  readonly onKey: (event: KeyboardEvent) => void;
   measure: () => void;
   offscreen: boolean;
   lastScroll: number;
-  swipeStart: (event: PointerEvent) => void;
-  swipeEnd: (event: PointerEvent) => void;
-  readonly onGlobalKey: (event: KeyboardEvent) => void;
+  readonly direction: 'ltr' | 'rtl';
   restore: () => void;
 }
 

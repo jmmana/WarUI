@@ -210,6 +210,7 @@ export interface WarCountdownParts {
   total: number;
 }
 
+/** Splits milliseconds into days, hours, minutes and seconds, rounding up while counting down. */
 export function splitTime(
   ms: number,
   direction: 'down' | 'up',
@@ -227,6 +228,7 @@ export function splitTime(
   };
 }
 
+/** Formats the parts as a clock, prefixed with the days when there are any. */
 export function formatParts(parts: WarCountdownParts): string {
   const pad = (n: number): string => String(n).padStart(2, '0');
   const clock = `${pad(parts.hours)}:${pad(parts.minutes)}:${pad(parts.seconds)}`;

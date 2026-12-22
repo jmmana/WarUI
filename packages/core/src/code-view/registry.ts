@@ -4,6 +4,7 @@ import type { CodeToken } from './tokens.js';
 import { eagerLanguages, lazyLanguages } from './languages-extra.js';
 
 export type { LineResult } from './sql-lexer.js';
+export { splitLines } from './text.js';
 
 /** A language: a resumable line tokenizer plus metadata (CODEV-A02-F02, A02-F04). */
 export interface LanguageDefinition {
@@ -176,11 +177,6 @@ export function resolveLanguage(
 for (const def of builtins) registerLanguage(def);
 for (const def of eagerLanguages) registerLanguage(def);
 for (const l of lazyLanguages) registerLazyLanguage(l.id, l.aliases, l.load);
-
-/** Splits text into lines, accepting LF, CRLF and CR (CODEV-A01-F04). */
-export function splitLines(text: string): string[] {
-  return text.split(/\r\n|\r|\n/);
-}
 
 export interface TokenizeOptions {
   language?: string;

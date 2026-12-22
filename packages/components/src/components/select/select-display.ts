@@ -168,6 +168,7 @@ export abstract class SelectDisplay extends SelectDisplayRows {
   private sizes: ResizeObserver | undefined;
 
 
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     super.connectedCallback();
     if (typeof ResizeObserver === 'function') {
@@ -184,6 +185,7 @@ export abstract class SelectDisplay extends SelectDisplayRows {
   }
 
 
+  /** Measures the tags again when the value or tag fitting changes. */
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     if (changed.has('value') || changed.has('responsiveTags')) {
@@ -193,6 +195,7 @@ export abstract class SelectDisplay extends SelectDisplayRows {
   }
 
 
+  /** Fits the tags to the available width after a render. */
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     if (!this.responsiveTags || !this.multiple || this.fitted) return;

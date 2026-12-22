@@ -20,12 +20,14 @@ export abstract class InPlaceEditorBaseHistory extends InPlaceEditorBaseSave {
   }
 
 
+  /** Whether an undone value can be applied again. */
   get canRedo(): boolean {
     const host = getInPlaceEditorHost(this);
     return host.redoStack.length > 0;
   }
 
 
+  /** Restores the previous value; false when there is none or the undo window passed. */
   undo(): boolean {
     const host = getInPlaceEditorHost(this);
     if (!host.undoStack.length) return false;
@@ -38,6 +40,7 @@ export abstract class InPlaceEditorBaseHistory extends InPlaceEditorBaseSave {
   }
 
 
+  /** Applies the last undone value again; false when there is none. */
   redo(): boolean {
     const host = getInPlaceEditorHost(this);
     if (!host.redoStack.length) return false;
@@ -50,7 +53,9 @@ export abstract class InPlaceEditorBaseHistory extends InPlaceEditorBaseSave {
 
   // Conflicts -------------------------------------------------------------------
 
-  /** Called when the server reports another version. */
+  /**
+   * Called when the server reports another version.
+   */
   reportRemote(
     remote: unknown,
     version: number,
@@ -71,6 +76,7 @@ export abstract class InPlaceEditorBaseHistory extends InPlaceEditorBaseSave {
   }
 
 
+  /** Whether a save conflict is open. */
   get conflict(): boolean {
     const host = getInPlaceEditorHost(this);
     return host.hasConflict;

@@ -163,7 +163,7 @@ export function syncContentPresentation(host: TooltipHost): void {
   internals.position.syncContent(panel);
 }
 
-/** Executes syncLocale for WarTooltip. */
+/** Writes direction, bidi and writing mode onto the panel. */
 export function syncLocale(host: TooltipHost, panel: HTMLElement): void {
   const direction = host.currentDirection();
   const bidi = TOOLTIP_BIDI.includes(host.bidi) ? host.bidi : 'auto';

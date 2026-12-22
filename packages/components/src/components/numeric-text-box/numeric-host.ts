@@ -1,5 +1,6 @@
 import type { WarNumericTextBox } from './war-numeric-text-box.js';
 import type { PropertyValues } from 'lit';
+import type { MessageValues } from '@warlockcode/warui-core';
 import { type NumericHooks } from './numeric-format.js';
 import { Repeater } from './numeric-repeat.js';
 import type { NumericStats } from './numeric-types.js';
@@ -55,7 +56,7 @@ export interface NumericTextBoxInternals {
   readonly stateName: string;
   updated(): void;
   guard<T>(run: () => T, fallback: T): T;
-  text(key: string, fallback: string): string;
+  getText(key: string, values?: MessageValues, id?: string): string;
   customMessage(): string;
   validationMessage(): string;
   warningMessage(): string;

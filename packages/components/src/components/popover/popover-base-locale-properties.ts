@@ -67,6 +67,7 @@ export abstract class WarPopoverBaseLocaleProperties extends WarElement {
   declare protected present: boolean;
   declare private phase: 'closed' | 'opening' | 'open' | 'closing';
 
+  /** Sets the locale and integration properties to their defaults. */
   constructor() {
     super();
     Object.assign(this, {

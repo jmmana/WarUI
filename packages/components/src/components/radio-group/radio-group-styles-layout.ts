@@ -55,16 +55,6 @@ export const radioGroupLayoutStyles = css`
     flex-direction: row;
     flex-wrap: wrap;
   }
-  :host([layout='grid']) .options,
-  :host([variant='card']) .options,
-  :host([variant='plan']) .options,
-  :host([variant='tile']) .options {
-    display: grid;
-    grid-template-columns: var(
-      --_columns,
-      repeat(auto-fit, minmax(var(--war-radio-group-column-min, 10rem), 1fr))
-    );
-  }
   :host([layout='inline']),
   :host([layout='inline']) .options,
   :host([layout='inline']) label {

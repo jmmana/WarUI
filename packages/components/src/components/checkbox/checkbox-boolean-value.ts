@@ -1,5 +1,6 @@
 import { devWarn } from '../../base/dev-warn.js';
 
+/** @exception sync-public-contract: run by the `checked` and `indeterminate` setters. */
 export const booleanValue = (value: unknown): boolean => {
   if (typeof value === 'boolean') return value;
   if (value === null || value === undefined || value === '' || value === 0)

@@ -25,10 +25,11 @@ import { type WarDateTimePickerCompareMode, type WarDateTimePickerNamedRange, ty
 import type { WarDayCategory, WarDayMeta, WarHeatmapOptions } from './range-annotations.js';
 import type { WarDateTimePickerCommand, WarDateTimePickerKeyBindings } from './keymap.js';
 import { type WarDateTimePickerRange } from './range-selection.js';
-import { cellContentStyles } from './cell-content.js';
 import type { WarDateTimePickerPreset } from './presets.js';
 import type { WarDateTimePickerMessages } from './strings.js';
 import { type WarDateTimePickerAsyncValidator, type WarDateTimePickerShowValidation, type WarDateTimePickerValidator } from './validation.js';
+import { getDateTimePickerHost } from './date-time-picker-host.js';
+import { getPanelLoad, handlePanelHold, isPanelHeld } from './date-time-picker-panel-loader.js';
 import { defineFeatures } from '../../base/features.js';
 import { dateTimePickerFieldAndPanelStyles } from './date-time-picker-field-and-panel-styles.js';
 
@@ -80,6 +81,10 @@ export type { WarDateTimePickerOffsetLabelFormat, WarDateTimePickerZoneMessageKe
 /**
  * Date and time picker. This area provides the value model: controlled and uncontrolled values,
  * value types, normalization, commit workflow, invalid state and form participation.
+ *
+ * The calendar and time panel load on demand. For server rendering import
+ * `date-time-picker/full` on the server (the normal entry renders no calendar
+ * there); the client may use either entry and hydrates without a jump.
  * @tag war-date-time-picker
  * @attr {string} default-value - Initial value of an uncontrolled picker (a string).
  * @attr {string} value-type - Value type: auto, date, iso, epoch, plain-date, plain-time or adapter.
@@ -147,6 +152,10 @@ export class WarDateTimePicker extends DateTimePickerDefaultsPropertiesBase {
 
   /** Loaded when one of their properties is set; `date-time-picker/full` loads all. */
   static override features = defineFeatures({
+    panel: {
+      props: { open: false, display: 'popup', mountStrategy: undefined },
+      load: () => import('./features/panel.js'),
+    },
     zones: {
       props: {
         displayTimeZone: undefined,
@@ -206,12 +215,30 @@ export class WarDateTimePicker extends DateTimePickerDefaultsPropertiesBase {
     ...DateTimePickerDefaultsPropertiesBase.properties,
   };
 
+  /** An open or inline picker is ready once its panel is drawn. */
+  protected override async getUpdateComplete(): Promise<boolean> {
+    const done = await super.getUpdateComplete();
+    const load = getPanelLoad(getDateTimePickerHost(this));
+    if (!load) return done;
+    await load;
+    return super.getUpdateComplete();
+  }
+
   static override styles: CSSResultGroup = [
     WarElement.styles,
     dateTimePickerFieldAndPanelStyles,
     extraPickerStyles,
-    cellContentStyles,
   ];
+  /**
+   * Holds the first update of server painted panels until their code is here.
+   * @exception Core exception: hydrating without the panel code would not match the server markup.
+   */
+  protected override scheduleUpdate(): void | Promise<unknown> {
+    const host = getDateTimePickerHost(this);
+    if (!isPanelHeld(host)) return super.scheduleUpdate();
+    return handlePanelHold(host).then(() => super.scheduleUpdate());
+  }
+
   constructor() {
     super();
     this.addEventListener('war-close', this.onOverlayClose);

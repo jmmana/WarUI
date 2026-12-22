@@ -163,6 +163,7 @@ export class WarSelect extends SelectForm {
   });
 
 
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     super.connectedCallback();
     const saved = this.storage?.get();
@@ -178,6 +179,7 @@ export class WarSelect extends SelectForm {
   }
 
 
+  /** Aborts any handoff in progress when the element disconnects. */
   override disconnectedCallback(): void {
     this.watchedForm?.removeEventListener('change', this.revalidate);
     this.watchedForm = null;
@@ -187,6 +189,7 @@ export class WarSelect extends SelectForm {
   }
 
 
+  /** Syncs the form and restores scroll after a render. */
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     this.syncForm();

@@ -14,7 +14,7 @@ import { safeIconUrl, sanitizeSvg } from './icon-sanitizer.js';
 import { parseIconColor } from './icon-button-constants.js';
 import type { IconButtonHost } from './icon-button-host.js';
 
-/** Executes renderGlyph for WarIconButton. */
+/** Renders one icon layer, from the custom icon or the preset. */
 export function renderGlyph(host: IconButtonHost): unknown {
   const view = host.view;
   if (view.state === 'fallback') {
@@ -39,7 +39,7 @@ export function renderGlyph(host: IconButtonHost): unknown {
   />`;
 }
 
-/** Executes renderIcon for WarIconButton. */
+/** Renders the icon slot with the item image, icon or rail initial. */
 export function renderIcon(host: IconButtonHost): TemplateResult {
   const image =
     host.image && !host.imageFailed ? safeIconUrl(host.image) : undefined;
@@ -69,7 +69,7 @@ export function renderIcon(host: IconButtonHost): TemplateResult {
   )}`;
 }
 
-/** Executes renderOverlays for WarIconButton. */
+/** Draws the comparison ghosts, the average and the reference polygons. */
 export function renderOverlays(host: IconButtonHost, badge: string, progress: number | undefined,): TemplateResult {
   return html`${
     progress === undefined
@@ -91,7 +91,7 @@ export function renderOverlays(host: IconButtonHost, badge: string, progress: nu
   }`;
 }
 
-/** Executes render for WarIconButton. */
+/** Renders the button or link with its icon, label, badge and caret. */
 export function render(host: IconButtonHost) {
   const label = String(host.label ?? '').trim();
   const textVisible = host.showLabel && !!label && !host.labelNarrow;

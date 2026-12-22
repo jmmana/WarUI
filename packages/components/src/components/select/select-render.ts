@@ -6,6 +6,7 @@ import { SelectRenderSelected } from './select-render-selected.js';
 /** Internal layer of `war-select`. */
 export abstract class SelectRender extends SelectRenderSelected {
 
+  /** Renders the label, control, panel and messages. */
   override render() {
     const state = this.getRenderState();
     const { empty, message, description, name, busy, status, descendant } =

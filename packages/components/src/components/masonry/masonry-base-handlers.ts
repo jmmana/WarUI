@@ -8,6 +8,7 @@ import { MasonryBaseState } from './masonry-base-state.js';
 export abstract class MasonryBaseHandlers extends MasonryBaseState {
   // ------------------------------------------------- environment handlers
 
+  /** Holds back layout while an input method is composing inside the grid. */
   private readonly onCompose = (event: Event): void => {
     const host = getMasonryHost(this);
     host.composing = event.type === 'compositionstart';
@@ -57,6 +58,7 @@ export abstract class MasonryBaseHandlers extends MasonryBaseState {
     });
   };
 
+  /** Joins the animation group so its grids animate together. */
   private join(): void {
     const host = getMasonryHost(this);
     if (!host.animationGroup) return;
@@ -65,6 +67,7 @@ export abstract class MasonryBaseHandlers extends MasonryBaseState {
     groups.set(host.animationGroup, set);
   }
 
+  /** Leaves every animation group. */
   private leave(): void {
     const host = getMasonryHost(this);
     for (const [name, set] of groups) {
@@ -80,6 +83,7 @@ export abstract class MasonryBaseHandlers extends MasonryBaseState {
     return out.filter((peer) => peer !== host);
   }
 
+  /** Observes item sizes and schedules a new layout when they change. */
   private createSizeObserver(): void {
     const host = getMasonryHost(this);
     if (typeof ResizeObserver !== 'undefined') {
@@ -110,6 +114,7 @@ export abstract class MasonryBaseHandlers extends MasonryBaseState {
     }
   }
 
+  /** Observes added and removed items and schedules a new layout. */
   private createMutationObserver(): void {
     const host = getMasonryHost(this);
     if (typeof MutationObserver !== 'undefined') {
@@ -133,6 +138,7 @@ export abstract class MasonryBaseHandlers extends MasonryBaseState {
     }
   }
 
+  /** Observes visibility of the items where the browser supports it. */
   private createVisibilityObserver(): void {
     const host = getMasonryHost(this);
     if (typeof IntersectionObserver !== 'undefined') {
@@ -153,6 +159,7 @@ export abstract class MasonryBaseHandlers extends MasonryBaseState {
     }
   }
 
+  /** Whether any changed property affects the layout. */
   private hasLayoutChange(changed: PropertyValues): boolean {
     return [...changed.keys()].some((name) =>
       LAYOUT_PROPERTIES.includes(String(name)),

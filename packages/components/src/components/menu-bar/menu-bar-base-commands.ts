@@ -1,3 +1,5 @@
+import { loadFeature } from '../../base/features.js';
+import type * as Menus from './features/menus.js';
 import type { WarMenuBarItem, WarMenuBarCommand } from './menu-bar-types.js';
 import { shortcutLabel } from '../dropdown/dropdown-model.js';
 import { getMenuBarHost } from './menu-bar-host.js';
@@ -5,7 +7,10 @@ import { MenuBarBaseGestures } from './menu-bar-base-gestures.js';
 
 /** Item model, commands and execution of the menu bar. */
 export abstract class MenuBarBaseCommands extends MenuBarBaseGestures {
-  /** A readable nested list of the items, for servers and pages without scripts. */
+  /**
+   * A readable nested list of the items, for servers and pages without scripts.
+   * @exception sync-public-contract: returns the markup to the caller of staticFallback().
+   */
   staticFallback(): string {
     const host = getMenuBarHost(this);
     const escape = (text: string) =>
@@ -27,12 +32,8 @@ export abstract class MenuBarBaseCommands extends MenuBarBaseGestures {
 
   /** Creates a top-level menu now (lazy menus are created on first use). */
   async arm(id: string, open = false): Promise<void> {
-    const host = getMenuBarHost(this);
-    if (!host.armed.includes(id)) {
-      host.armed = [...host.armed, id];
-      await this.updateComplete;
-    }
-    if (open) await host.openMenu(id);
+    const menus = await loadFeature<typeof Menus>(this, 'menus');
+    await menus?.arm(getMenuBarHost(this), id, open);
   }
 
 
@@ -53,6 +54,7 @@ export abstract class MenuBarBaseCommands extends MenuBarBaseGestures {
   }
 
 
+  /** @exception sync-public-contract: run by permitted() inside getState(), toCommands() and execute(). */
   private decorate(item: WarMenuBarItem): WarMenuBarItem {
     const host = getMenuBarHost(this);
     const shortcut = host.customShortcuts?.[item.id] ?? item.shortcut;
@@ -71,6 +73,7 @@ export abstract class MenuBarBaseCommands extends MenuBarBaseGestures {
   }
 
 
+  /** @exception sync-public-contract: run by toCommands(), describe(), diagnostics() and execute(). */
   private walk(
     items: readonly WarMenuBarItem[] = this.permitted(),
     trail: string[] = [],
@@ -84,7 +87,10 @@ export abstract class MenuBarBaseCommands extends MenuBarBaseGestures {
   }
 
 
-  /** Every runnable item as a flat list, ready for a command palette. */
+  /**
+   * Every runnable item as a flat list, ready for a command palette.
+   * @exception sync-public-contract: returns the commands to the caller of toCommands().
+   */
   toCommands(): WarMenuBarCommand[] {
     const host = getMenuBarHost(this);
     return this.walk()
@@ -102,7 +108,10 @@ export abstract class MenuBarBaseCommands extends MenuBarBaseGestures {
   }
 
 
-  /** Runs the item with this id, as if it was chosen. */
+  /**
+   * Runs the item with this id, as if it was chosen.
+   * @exception sync-public-contract: returns whether the item ran and fires war-command before returning.
+   */
   execute(id: string): boolean {
     const host = getMenuBarHost(this);
     const found = this.walk().find(({ item }) => item.id === id)?.item;
@@ -114,6 +123,7 @@ export abstract class MenuBarBaseCommands extends MenuBarBaseGestures {
   }
 
 
+  /** @exception sync-public-contract: run by execute(), which fires war-command and counts before returning. */
   private completed(item: WarMenuBarItem): void {
     const host = getMenuBarHost(this);
     host.counts[item.id] = (host.counts[item.id] ?? 0) + 1;

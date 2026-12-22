@@ -12,6 +12,7 @@ import { applyValidationSchedule } from './code-view-validation.js';
 import { applyUpdateChanges, getChildSource } from './code-view-update.js';
 import { brandThemes } from './code-view-constants.js';
 import * as codeView from '@warlockcode/warui-core/code-view';
+import { applyEngineLoad, handleFirstPaint } from './code-view-first-paint.js';
 import { codeViewStyles } from './code-view-styles.js';
 import { defineFeatures } from '../../base/features.js';
 import { getCodeViewHost } from './code-view-host.js';
@@ -94,6 +95,7 @@ export class WarCodeView extends CodeViewContentPropertiesBase {
   static readonly version = `token-contract ${codeView.TOKEN_CONTRACT_VERSION}`;
   /** Loaded when the find bar opens; `code-view/full` loads it up front. */
   static override features = defineFeatures({
+    engine: { props: {}, load: () => import('./features/engine.js') },
     find: {
       props: { _findOpen: false },
       load: () => import('./features/find.js'),
@@ -114,6 +116,7 @@ export class WarCodeView extends CodeViewContentPropertiesBase {
   override connectedCallback(): void {
     const host = getCodeViewHost(this);
     super.connectedCallback();
+    applyEngineLoad(host);
     if (this.hasUpdated && host.rawLines.length === 0) this.requestUpdate();
     getChildSource(getCodeViewHost(this));
     this.childObserver = new MutationObserver(() =>
@@ -127,6 +130,12 @@ export class WarCodeView extends CodeViewContentPropertiesBase {
   }
 
   private childObserver: MutationObserver | undefined;
+
+  /** Holds or adjusts the first paint so it neither jumps nor breaks server hydration. */
+  protected override scheduleUpdate(): void | Promise<unknown> {
+    if (this.hasUpdated) return super.scheduleUpdate();
+    return handleFirstPaint(getCodeViewHost(this), () => super.scheduleUpdate());
+  }
 
   protected override firstUpdated(): void {
     this.hydrated = true;

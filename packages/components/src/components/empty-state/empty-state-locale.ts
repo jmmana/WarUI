@@ -12,7 +12,7 @@ export function setMessages(host: EmptyStateHost, messages: WarEmptyStateMessage
   host.messages = messages;
 }
 
-/** Computes activeLocale for WarEmptyState. */
+/** Locale in effect, from the element, the nearest `lang` or the document. */
 export function activeLocale(host: EmptyStateHost): string {
   return resolveLocale(
     text(host.fixedLocale) || text(host.locale),
@@ -34,7 +34,7 @@ export function messageDirection(host: EmptyStateHost): 'ltr' | 'rtl' {
   );
 }
 
-/** Computes numberOptions for WarEmptyState. */
+/** Number format options including the chosen numbering system. */
 export function numberOptions(host: EmptyStateHost): Intl.NumberFormatOptions {
   return {
     ...host.numberFormat,

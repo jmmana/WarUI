@@ -14,7 +14,7 @@ export function form(host: TextBoxHost): HTMLFormElement | null {
   return host.internals?.form ?? null;
 }
 
-/** Computes validity for WarTextBox. */
+/** Validity flags computed from required, validator and custom errors. */
 export function validity(host: TextBoxHost): WarTextBoxValidity {
   const input = host.inputElement;
   const native = input?.validity;

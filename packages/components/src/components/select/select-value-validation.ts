@@ -7,12 +7,14 @@ import { setInternalsValidity } from '../../functions/form/set-internals-validit
 
 /** Form value, validity and async validation of the select. */
 export abstract class SelectValueValidation extends SelectValueSelection {
+  /** Async validator that syncs the form and renders when a check settles. */
   protected asyncCheck = new AsyncValidation(() => {
     this.syncForm();
     this.requestUpdate();
   });
 
 
+  /** Item of the current value, remembered for remote results. */
   protected get selected(): Item | undefined {
     const value = this.getValue();
     const found = this.items.find((item) => this.isSame(item.value, value));
@@ -24,6 +26,7 @@ export abstract class SelectValueValidation extends SelectValueSelection {
   }
 
 
+  /** Status text when the stack has no items. */
   protected get empty(): boolean {
     if (this.multiple) return !this.list.length;
     const value = this.getValue();
@@ -114,6 +117,7 @@ export abstract class SelectValueValidation extends SelectValueSelection {
   }
 
 
+  /** Text submitted to a form for one value. */
   protected formText(value: unknown): string {
     if (this.serialize) return this.serialize(value);
     if (value === null || value === undefined) return '';
@@ -121,6 +125,7 @@ export abstract class SelectValueValidation extends SelectValueSelection {
   }
 
 
+  /** Value submitted with the form, one entry per value when multiple. */
   protected submission(disabled: boolean): string | FormData | null {
     if (disabled) return null;
     if (!this.multiple) return this.formText(this.getValue());
@@ -154,6 +159,7 @@ export abstract class SelectValueValidation extends SelectValueSelection {
   }
 
 
+  /** Runs the async validators in order and returns the first issue found. */
   protected runAsyncValidators(): void {
     if (!this.asyncValidators.length) return;
     let key: string;
@@ -173,6 +179,7 @@ export abstract class SelectValueValidation extends SelectValueSelection {
   }
 
 
+  /** Sends the current pressed value to the form. */
   protected syncForm(): void {
     this.runAsyncValidators();
     const disabled = this.disabled || this.formDisabled;

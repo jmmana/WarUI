@@ -16,6 +16,7 @@ import type { WarIconButton } from './war-icon-button.js';
 
 /** Holds the lifecycle, update, interaction and render methods of the icon button. */
 export class IconButtonLifecycleBase extends IconButtonStateBase {
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     super.connectedCallback();
     this.watchWidth();
@@ -43,14 +44,19 @@ export class IconButtonLifecycleBase extends IconButtonStateBase {
 
   protected prefersReducedMotion(): boolean { return prefersReducedMotion(getIconButtonHost(this)); }
 
+  /** Watches the media width under which the label collapses. */
   protected watchWidth(): void { watchWidth(getIconButtonHost(this)); }
 
+  /** Defers the icon until the host is visible when `lazy` is set. */
   protected watchVisibility(): void { watchVisibility(getIconButtonHost(this)); }
 
+  /** Normalises size, shape and related options before an update. */
   protected override willUpdate(changed: PropertyValues<WarIconButton>): void { willUpdate(getIconButtonHost(this), changed); }
 
+  /** Reads the slotted content and replays focus or click requested before the first render. */
   protected override firstUpdated(): void { firstUpdated(getIconButtonHost(this)); }
 
+  /** Reports pending errors and syncs what depends on the changed properties. */
   protected override updated(changed: PropertyValues<WarIconButton>): void { updated(getIconButtonHost(this), changed); }
 
   /** Records what changed (for `describeChanges`) and announces it in verbose mode, merging bursts into one message. */
@@ -65,12 +71,16 @@ export class IconButtonLifecycleBase extends IconButtonStateBase {
   /** Summary of what changed since the last request, for users who cannot see the transition. */
   describeChanges(): string { return describeChanges(getIconButtonHost(this)); }
 
+  /** Warns in development when the button has no accessible label. */
   protected warnWithoutLabel(): void { warnWithoutLabel(getIconButtonHost(this)); }
 
+  /** Icon to draw: `activeIcon` while active, `icon` otherwise. */
   protected get effectiveSpec(): string { return effectiveSpec(getIconButtonHost(this)); }
 
+  /** Whether the icon is drawn filled, also to mark an active button without its own icon. */
   protected get effectiveFilled(): boolean { return effectiveFilled(getIconButtonHost(this)); }
 
+  /** The first light-DOM child with `slot="icon"`, or `null`. */
   protected refreshIcon(): void { refreshIcon(getIconButtonHost(this)); }
 
   protected viewOf(lookup: WarIconLookup, spec: string): IconView { return viewOf(getIconButtonHost(this), lookup, spec); }
@@ -79,12 +89,16 @@ export class IconButtonLifecycleBase extends IconButtonStateBase {
 
   protected fail(reason: WarIconErrorReason, icon: string): IconView { return fail(getIconButtonHost(this), reason, icon); }
 
+  /** Notes whether the default slot has content. */
   protected syncSlotted(): void { syncSlotted(getIconButtonHost(this)); }
 
+  /** Whether the button is laid out right to left. */
   protected get rtl(): boolean { return rtl(getIconButtonHost(this)); }
 
+  /** Whether the icon must be flipped for the current direction. */
   protected get mirrored(): boolean { return mirrored(getIconButtonHost(this)); }
 
+  /** Tells whether the button is disabled by itself or by its form. */
   protected get hardDisabled(): boolean { return hardDisabled(getIconButtonHost(this)); }
 
   protected get nativeBase(): HTMLElement | null { return nativeBase(getIconButtonHost(this)); }
@@ -99,6 +113,7 @@ export class IconButtonLifecycleBase extends IconButtonStateBase {
 
   protected saveToggle(active: boolean): void { saveToggle(getIconButtonHost(this), active); }
 
+  /** Restores the persisted toggle state. */
   protected restoreToggle(): void { restoreToggle(getIconButtonHost(this)); }
 
   protected stopResponsive: (() => void) | undefined;
@@ -106,6 +121,7 @@ export class IconButtonLifecycleBase extends IconButtonStateBase {
   /** Applies `responsive` rules such as "480:sm,320:hidden" (max viewport width : size or hidden). */
   protected watchResponsive(): void { watchResponsive(getIconButtonHost(this)); }
 
+  /** A task is running: dismissals are refused. */
   protected get busy(): boolean { return busy(getIconButtonHost(this)); }
 
   protected readonly handleClick = (event: MouseEvent): void => handleClick(getIconButtonHost(this), event);
@@ -132,6 +148,7 @@ export class IconButtonLifecycleBase extends IconButtonStateBase {
   /** Claims the shortcut and reports `icon-button-shortcut-conflict` when another button holds it. */
   protected syncShortcut(force = false): void { syncShortcut(getIconButtonHost(this), force); }
 
+  /** Renders one icon layer, from the custom icon or the preset. */
   protected renderGlyph(): unknown { return renderGlyph(getIconButtonHost(this)); }
 
   protected adoptCss(owner: object, css: string | undefined): void { adoptCss(getIconButtonHost(this), owner, css); }
@@ -140,8 +157,10 @@ export class IconButtonLifecycleBase extends IconButtonStateBase {
 
   protected readonly handleImageError = (): void => handleImageError(getIconButtonHost(this));
 
+  /** Renders the icon slot with the item image, icon or rail initial. */
   protected renderIcon(): TemplateResult { return renderIcon(getIconButtonHost(this)); }
 
+  /** Draws the comparison ghosts, the average and the reference polygons. */
   protected renderOverlays(badge: string, progress: number | undefined,): TemplateResult { return renderOverlays(getIconButtonHost(this), badge, progress); }
 
   override render() { return render(getIconButtonHost(this)); }

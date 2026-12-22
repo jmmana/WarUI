@@ -32,7 +32,7 @@ export interface GaugeHostInternals {
   ratio: (value: number) => number;
   rangeOf: (value: number) => WarGaugeRange | undefined;
   fit: (width?: number  ) => void;
-  paintCanvas: () => void;
+  renderCanvas: () => void;
   resolvedLocale: string;
   lastLocale: string;
   lastValue: number | null;
@@ -66,7 +66,7 @@ export interface GaugeHostInternals {
   localeChanged: () => void;
   leaveGroup: () => void;
   ratioQuery: MediaQueryList | undefined;
-  onRatioChange: () => void;
+  handleRatioChange: () => void;
   canvasObserver: ResizeObserver | undefined;
   observedCanvas: HTMLCanvasElement | undefined;
 }

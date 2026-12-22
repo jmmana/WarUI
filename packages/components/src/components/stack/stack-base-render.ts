@@ -7,6 +7,7 @@ import { WarStackBaseLayout } from './stack-base-layout.js';
 
 /** Template rendering of the stack. */
 export abstract class WarStackBaseRender extends WarStackBaseLayout {
+  /** Renders the flex container with the resolved axis and gaps. */
   protected override render() {
     const host = getStackHost(this);
     const axis = this.getAxis();

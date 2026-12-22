@@ -1,3 +1,9 @@
+import { html, nothing } from 'lit';
+import {
+  hasFeatureFailed,
+  isFeatureRequested,
+  loadFailedFeatures,
+} from '../../base/feature-failure.js';
 import type { WarEmptyState } from './war-empty-state.js';
 import { readConnection, resolvedOnline, updateSkeleton, clearFilters, resetDismissal, registerPreset, show, hide, canRender } from './empty-state-content.js';
 import { getEmptyStateHost } from './empty-state-host.js';
@@ -6,16 +12,18 @@ import { startActionTimers, onDrop, importFiles, onBinding, bindTarget, dataStat
 import { updated, willUpdate } from './empty-state-lifecycle.js';
 import { type WarEmptyStateMessages, type WarEmptyStateMessageKey } from './empty-state-messages.js';
 import { setMessages, activeLocale, messageDirection, numberOptions, getMessageText, formattedMetric, formatIsolate, formattedDate } from './empty-state-locale.js';
-import { renderGuidance } from './empty-state-render-guidance.js';
+import type * as Guidance from './features/guidance.js';
 import { render, renderView } from './empty-state-render.js';
 import { EmptyStateBaseLifecycle } from './empty-state-base-lifecycle.js';
 
 /** Actions, messages and rendering of the empty state. */
 export class EmptyStateBaseRender extends EmptyStateBaseLifecycle {
+  /** Handles readConnection callback for WarEmptyState. */
   protected readonly readConnection = (): void => readConnection(getEmptyStateHost(this));
 
   protected get resolvedOnline(): boolean { return resolvedOnline(getEmptyStateHost(this)); }
 
+  /** Shows the loading skeleton at once or after the configured delay. */
   protected updateSkeleton(): void { updateSkeleton(getEmptyStateHost(this)); }
 
   /** Request that the host clear search and filter selections. */
@@ -31,6 +39,7 @@ export class EmptyStateBaseRender extends EmptyStateBaseLifecycle {
   /** Reads a stored dismissal once the persist feature has loaded. */
   protected persistedFor: string | undefined;
 
+  /** Reads the stored dismissal again when the persistence key changes. */
   protected syncDismissal(): void {
     const persist = this.feature<Persist>('persist');
     if (!persist || this.persistedFor === getEmptyStateHost(this).persistKey) return;
@@ -38,6 +47,7 @@ export class EmptyStateBaseRender extends EmptyStateBaseLifecycle {
     getEmptyStateHost(this).dismissed = persist.read(this as unknown as WarEmptyState);
   }
 
+  /** Starts the retry countdown and the undo window of the current state. */
   protected startActionTimers(): void { startActionTimers(getEmptyStateHost(this)); }
 
   protected readonly onDrop = (event: DragEvent): void => onDrop(getEmptyStateHost(this), event);
@@ -57,40 +67,64 @@ export class EmptyStateBaseRender extends EmptyStateBaseLifecycle {
 
   protected bindTarget(): void { bindTarget(getEmptyStateHost(this)); }
 
+  /** Where the data stands: ready, loading, empty, invalid or partial. */
   protected get dataState(): WarEmptyStateDataState | undefined { return dataState(getEmptyStateHost(this)); }
 
+  /** Whether the empty state has anything to show: not hidden, dismissed or filled. */
   protected get canRender(): boolean { return canRender(getEmptyStateHost(this)); }
 
+  /** Reflects theme and timing on the host and runs the follow-up work after a render. */
   protected override updated(changed: Map<PropertyKey, unknown>): void { updated(getEmptyStateHost(this), changed); }
 
+  /** Saves focus and applies changed tooltip, announcement and state properties before a render. */
   protected override willUpdate(changed: Map<PropertyKey, unknown>): void { willUpdate(getEmptyStateHost(this), changed); }
 
   protected action(action: WarEmptyStateActionDetail['action'], source: WarEmptyStateActionDetail['source'], extra: Pick<WarEmptyStateActionDetail, 'value' | 'files'> = {},): void { actionMethod(getEmptyStateHost(this), action, source, extra); }
 
   protected readonly onSlotClick = (event: MouseEvent): void => onSlotClick(getEmptyStateHost(this), event);
 
+  /** Safe url. */
   protected safeUrl(input: unknown): string { return safeUrl(getEmptyStateHost(this), input); }
 
   /** Replace the instance catalog and update the displayed copy. */
   setMessages(messages: WarEmptyStateMessages): void { setMessages(getEmptyStateHost(this), messages); }
 
+  /** Locale in effect, from the element, the nearest `lang` or the document. */
   protected get activeLocale(): string { return activeLocale(getEmptyStateHost(this)); }
 
+  /** Text direction of the messages, from the locale and the inherited `dir`. */
   protected get messageDirection(): 'ltr' | 'rtl' { return messageDirection(getEmptyStateHost(this)); }
 
+  /** Number format options including the chosen numbering system. */
   protected get numberOptions(): Intl.NumberFormatOptions { return numberOptions(getEmptyStateHost(this)); }
 
+  /** Text only: node content is reduced to its text. */
   protected message(key: WarEmptyStateMessageKey, values: Readonly<Record<string, string | number>> = {},): string { return getMessageText(getEmptyStateHost(this), key, values); }
 
+  /** Localized metric with its currency or unit, or an empty string without a number. */
   protected get formattedMetric(): string { return formattedMetric(getEmptyStateHost(this)); }
 
   protected isolate(value: string) { return formatIsolate(getEmptyStateHost(this), value); }
 
   protected get formattedDate(): string { return formattedDate(getEmptyStateHost(this)); }
 
-  protected renderGuidance() { return renderGuidance(getEmptyStateHost(this)); }
+  /** Renders the guidance feature, or a Retry notice if its chunk failed to load. */
+  protected renderGuidance() {
+    const host = getEmptyStateHost(this);
+    const guidance = this.feature<typeof Guidance>('guidance');
+    if (guidance) return guidance.renderGuidance(host);
+    if (!isFeatureRequested(this, 'guidance') || !hasFeatureFailed(this, 'guidance'))
+      return nothing;
+    return html`<p role="alert">
+      ${host.message('error')}
+      <button type="button" @click=${() => loadFailedFeatures(this)}>
+        ${host.message('retry')}
+      </button>
+    </p>`;
+  }
 
   protected override render() { return render(getEmptyStateHost(this)); }
 
+  /** Renders the preset of the current state with its texts, art and actions. */
   protected renderView() { return renderView(getEmptyStateHost(this)); }
 }

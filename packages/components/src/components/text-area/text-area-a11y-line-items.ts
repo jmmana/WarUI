@@ -157,6 +157,7 @@ export function computeLineStartOffset(
   return value.length;
 }
 
+/** Outline level and group of one line, from headings and list markers. */
 function resolveLineLevelAndGroup(line: string): {
   level: number;
   group?: string;

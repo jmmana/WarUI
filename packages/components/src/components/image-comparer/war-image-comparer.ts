@@ -1,5 +1,4 @@
 import { type PropertyValues } from 'lit';
-import './compare-tools.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { en as imageComparerMessages } from '@warlockcode/warui-core/i18n/messages/image-comparer';
@@ -47,6 +46,7 @@ export class WarImageComparer extends ImageComparerBaseSourceProperties {
 
   /** Loaded when one of their properties is set; `image-comparer/full` loads all. */
   static override features = defineFeatures({
+    tools: { props: [], load: () => import('./features/tools.js') },
     tiles: {
       props: { beforeTiles: null, afterTiles: null },
       load: () => import('./features/tiles.js'),
@@ -132,7 +132,8 @@ export class WarImageComparer extends ImageComparerBaseSourceProperties {
     super.willUpdate(changed);
     if (changed.has('start') && !changed.has('position'))
       this.position = this.start;
-    if (changed.has('pairs') && this.pairs[this.index]) {
+    if ((!this.hasUpdated || changed.get('pairs') !== undefined) &&
+      this.pairs[this.index]) {
       this.beforeSrc = this.pairs[this.index]!.before;
       this.afterSrc = this.pairs[this.index]!.after;
     }
@@ -144,7 +145,7 @@ export class WarImageComparer extends ImageComparerBaseSourceProperties {
     const host = getImageComparerHost(this);
     super.updated(changed);
     if (
-      changed.has('showMetadata') ||
+      changed.get('showMetadata') !== undefined ||
       changed.has('beforeSrc') ||
       changed.has('afterSrc')
     ) {
@@ -152,12 +153,14 @@ export class WarImageComparer extends ImageComparerBaseSourceProperties {
       void host.loadMetadata();
     }
     if (
-      changed.has('showHistogram') ||
+      changed.get('showHistogram') !== undefined ||
       changed.has('beforeSrc') ||
       changed.has('afterSrc')
     )
       void host.loadHistogram();
-    if (changed.has('detect') && this.detect === 'structural')
+    if (changed.has('detect') &&
+      (changed.get('detect') !== undefined || changed.has('beforeSrc')) &&
+      this.detect === 'structural')
       void this.detectChanges();
     if (changed.has('beforeText') || changed.has('afterText'))
       if (this.beforeText || this.afterText) this.textDiff();

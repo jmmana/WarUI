@@ -27,6 +27,7 @@ export abstract class SelectAvailabilityRules extends SelectAvailabilityProperti
   abstract setValue(value: unknown): void;
 
 
+  /** Context values read by exact-match rules. */
   protected get context(): WarSelectContext {
     const value = this.multiple ? this.working : [this.getValue()];
     return {
@@ -36,6 +37,7 @@ export abstract class SelectAvailabilityRules extends SelectAvailabilityProperti
   }
 
 
+  /** Whether the options depend on a parent value that is still empty. */
   protected get waitingForParent(): boolean {
     const parent = this.parentValue;
     return (

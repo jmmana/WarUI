@@ -5,6 +5,7 @@ import { MasonryBaseReorder } from './masonry-base-reorder.js';
 export abstract class MasonryBaseInteraction extends MasonryBaseReorder {
   // ----------------------------------------------------------- keyboard
 
+  /** Keeps one item tabbable when roving focus is on. */
   private updateRoving(sequence: HTMLElement[]): void {
     const host = getMasonryHost(this);
     host.active = Math.min(host.active, Math.max(0, sequence.length - 1));
@@ -15,6 +16,7 @@ export abstract class MasonryBaseInteraction extends MasonryBaseReorder {
   }
 
 
+  /** Makes the focused item the active one. */
   private readonly onFocusIn = (event: FocusEvent): void => {
     const host = getMasonryHost(this);
     const list = host.sequence();
