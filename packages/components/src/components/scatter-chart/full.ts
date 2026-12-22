@@ -4,8 +4,9 @@ import { provideFeatures } from '../../base/features.js';
 import { WarScatterChart } from './war-scatter-chart.js';
 import * as density from './features/density.js';
 import * as overlays from './features/overlays.js';
+import * as zoomable from './features/zoomable.js';
 
-provideFeatures(WarScatterChart, { density, overlays });
+provideFeatures(WarScatterChart, { density, overlays, zoomable });
 
 setAllChartParts();
 

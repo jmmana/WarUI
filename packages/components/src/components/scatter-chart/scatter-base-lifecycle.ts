@@ -11,7 +11,8 @@ import { skippedCount, coordinate, buildMarks, legendKey, legendEntries, formatX
 import { stats, getFit, getOutliers, zoom, resetView, setView, domain, ticks, at, selectWithin, selectRange } from './scatter-analytics.js';
 import { axes, overlays } from './scatter-axes.js';
 import { renderScatterPlot } from './scatter-draw.js';
-import { importFeature, down, move, release, swallow, wheel, keys, handleExportTokens, styleReport, updated } from './scatter-interaction.js';
+import type * as Gestures from './features/zoomable.js';
+import { importFeature, keys, styleReport, updated } from './scatter-interaction.js';
 
 /** Campos privados, ciclo de vida de Lit, eventos de puntero/teclado y delegadores de `WarScatterChart`. */
 export class ScatterBaseLifecycle extends WarChartElement {
@@ -118,15 +119,20 @@ export class ScatterBaseLifecycle extends WarChartElement {
   /** Selects the points whose data coordinates fall in a box. */
   selectRange(x: XY, y: XY): void { selectRange(getScatterChartHost(this), x, y); }
 
-  private readonly down = (event: PointerEvent) => down(getScatterChartHost(this), event);
+  private readonly down = (event: PointerEvent) =>
+    this.feature<typeof Gestures>('zoomable')?.handleDown(getScatterChartHost(this), event);
 
-  private readonly move = (event: PointerEvent) => move(getScatterChartHost(this), event);
+  private readonly move = (event: PointerEvent) =>
+    this.feature<typeof Gestures>('zoomable')?.handleMove(getScatterChartHost(this), event);
 
-  private readonly release = (event: PointerEvent) => release(getScatterChartHost(this), event);
+  private readonly release = (event: PointerEvent) =>
+    this.feature<typeof Gestures>('zoomable')?.handleRelease(getScatterChartHost(this), event);
 
-  private readonly swallow = (event: Event) => swallow(getScatterChartHost(this), event);
+  private readonly swallow = (event: Event) =>
+    this.feature<typeof Gestures>('zoomable')?.handleSwallow(getScatterChartHost(this), event);
 
-  private readonly wheel = (event: WheelEvent) => wheel(getScatterChartHost(this), event);
+  private readonly wheel = (event: WheelEvent) =>
+    this.feature<typeof Gestures>('zoomable')?.handleWheel(getScatterChartHost(this), event);
 
   private readonly keys = (event: KeyboardEvent) => keys(getScatterChartHost(this), event);
 
@@ -150,7 +156,9 @@ export class ScatterBaseLifecycle extends WarChartElement {
   }
 
   /** The tokens of the theme in use as CSS custom properties, with contrast data. */
-  override exportTokens(scope = ':root'): Promise<string> { return handleExportTokens(getScatterChartHost(this), scope); }
+  override async exportTokens(scope = ':root'): Promise<string> {
+    return (await import('./token-export.js')).handleExportTokens(getScatterChartHost(this), scope);
+  }
 
   /** What a strict content policy cares about: style elements and attributes. */
   styleReport(): { styleElements: number; adoptedSheets: number; styleAttributes: number; nonce: string; } { return styleReport(getScatterChartHost(this)); }
