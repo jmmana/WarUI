@@ -172,9 +172,14 @@ export class WarSunburst extends WarHierarchyElement {
     const layout = this.getRingLayout(roots, box);
     if (!layout) return [];
     const [cx, cy, radius, stops, base] = layout;
-    const options = this.ringOptions;
-    const icicle = this.variant === 'icicle' && !!options;
-    const mirrored = this.counterClockwise !== (this.direction === 'rtl');
+    const icicle = this.variant === 'icicle' && !!this.ringOptions;
+    const ring = {
+      cx,
+      cy,
+      mirrored: this.counterClockwise !== (this.direction === 'rtl'),
+      width: box.width,
+      rtl: this.direction === 'rtl',
+    };
     const out: SVGTemplateResult[] = [];
     const place = (list: WarHierarchyNode[], from: number, size: number) => {
       const total = list.reduce((s, n) => s + n.value, 0);
@@ -195,26 +200,9 @@ export class WarSunburst extends WarHierarchyElement {
         this.arcs.set(node.key, [a0, a0 + part]);
         const level = node.depth - base;
         const r0 = stops[level]! + (level ? this.ringGap : 0);
-        const r1 = stops[level + 1]!;
-        const arc = {
-          cx,
-          cy,
-          mirrored,
-          from: a0,
-          part,
-          r0,
-          r1,
-          width: box.width,
-          rtl: this.direction === 'rtl',
-        };
+        const arc = { ...ring, from: a0, part, r0, r1: stops[level + 1]! };
         const content = this.renderArc(mark, index, arc, radius, !node.children.length);
-        out.push(
-          this.nodeMark(
-            mark,
-            index,
-            content,
-          ),
-        );
+        out.push(this.nodeMark(mark, index, content));
         place(node.children, a0, part);
       }
     };
