@@ -1,9 +1,16 @@
-import type { DataListHost } from './data-list-host.js';
-import type { RequestRun } from './data-list-types.js';
-import type { WarDataListPatch,WarDataListSource } from './types.js';
-import { handleSetItems } from './data-list-items-source.js';
-import { failure } from './data-list-loading-pages.js';
-import { finish } from './data-list-requests-mutations.js';
+/** Observable and async iterable sources, and incremental patches. */
+import type { DataListHost } from '../data-list-host.js';
+import type { RequestRun } from '../data-list-types.js';
+import type { WarDataListPatch,WarDataListSource } from '../types.js';
+import type { handleSetItems } from '../data-list-items-source.js';
+import type { failure } from '../data-list-loading-pages.js';
+import type { finish } from '../data-list-requests-mutations.js';
+
+/** Core steps passed in, so this chunk imports no core module. */
+interface StreamSteps {
+  failure: typeof failure;
+  finish: typeof finish;
+}
 
 type StreamHandlers = {
   next: (value: unknown) => void;
@@ -12,12 +19,12 @@ type StreamHandlers = {
 };
 
 /** Subscribes to an observable-like source and registers its cleanup. */
-function subscribeToSource(
+function handleSubscribable(
   host: DataListHost,
   run: RequestRun,
   source: Extract<WarDataListSource, { subscribe: unknown }>,
   handlers: StreamHandlers,
-  isCompleted: () => boolean,
+  hasCompleted: () => boolean,
 ): void {
   const subscription = source.subscribe({
     next: handlers.next,
@@ -28,17 +35,17 @@ function subscribeToSource(
     if (typeof subscription === 'function') subscription();
     else subscription?.unsubscribe();
   };
-  if (!host.runs.has(run) || isCompleted()) cleanup();
+  if (!host.runs.has(run) || hasCompleted()) cleanup();
   else run.cleanups.add(cleanup);
 }
 
 /** Reads an async iterable source until it ends or the run stops. */
-function readAsyncIterator(
+function handleAsyncIterable(
   host: DataListHost,
   run: RequestRun,
   source: Extract<WarDataListSource, { [Symbol.asyncIterator]: unknown }>,
   handlers: StreamHandlers,
-  isCompleted: () => boolean,
+  hasCompleted: () => boolean,
 ): void {
   const iterator = source[Symbol.asyncIterator]();
   run.cleanups.add(() => {
@@ -46,7 +53,7 @@ function readAsyncIterator(
   });
   void (async () => {
     try {
-      while (host.runs.has(run) && !isCompleted()) {
+      while (host.runs.has(run) && !hasCompleted()) {
         const result = await iterator.next();
         if (result.done) {
           handlers.complete();
@@ -61,22 +68,23 @@ function readAsyncIterator(
 }
 
 /** Attaches the handlers to an observable-like or async iterable source. */
-function attachSource(
+function handleStreamSource(
   host: DataListHost,
   run: RequestRun,
   source: WarDataListSource,
   handlers: StreamHandlers,
-  isCompleted: () => boolean,
+  hasCompleted: () => boolean,
 ): void {
   if (typeof source === 'object' && 'subscribe' in source)
-    subscribeToSource(host, run, source, handlers, isCompleted);
+    handleSubscribable(host, run, source, handlers, hasCompleted);
   else if (typeof source === 'object' && Symbol.asyncIterator in source)
-    readAsyncIterator(host, run, source, handlers, isCompleted);
+    handleAsyncIterable(host, run, source, handlers, hasCompleted);
 }
 
-/** Executes stream for WarDataList. */
-export function loadStream(host: DataListHost, run: RequestRun, source: WarDataListSource, attempt: number,): void {
-  let completed = false;
+/** Follows a streaming source until it ends or its run is cancelled. */
+export function loadStream(host: DataListHost, run: RequestRun, source: WarDataListSource, attempt: number, steps: StreamSteps,): void {
+  if (!host.runs.has(run)) return;
+  let isCompleted = false;
   let frame: number | undefined;
   let snapshot: unknown;
   let patches: WarDataListPatch[] = [];
@@ -92,13 +100,13 @@ export function loadStream(host: DataListHost, run: RequestRun, source: WarDataL
       fail(error);
       return;
     }
-    if (completed) {
+    if (isCompleted) {
       host.state('complete');
-      finish(host, run);
+      steps.finish(host, run);
     }
   };
   const next = (value: unknown) => {
-    if (completed || !host.runs.has(run)) return;
+    if (isCompleted || !host.runs.has(run)) return;
     if (host.patchMode) {
       if (!Array.isArray(value)) {
         fail(new TypeError('Patch stream must emit arrays.'));
@@ -109,20 +117,20 @@ export function loadStream(host: DataListHost, run: RequestRun, source: WarDataL
     frame ??= requestAnimationFrame(flush);
   };
   const fail = (error: unknown) => {
-    if (completed || !host.runs.has(run)) return;
-    completed = true;
-    failure(host, run, error, attempt);
+    if (isCompleted || !host.runs.has(run)) return;
+    isCompleted = true;
+    steps.failure(host, run, error, attempt);
   };
   const complete = () => {
-    if (completed || !host.runs.has(run)) return;
-    completed = true;
+    if (isCompleted || !host.runs.has(run)) return;
+    isCompleted = true;
     if (frame === undefined) {
       host.state('complete');
-      finish(host, run);
+      steps.finish(host, run);
     }
   };
   run.cleanups.add(() => frame === undefined ? undefined : cancelAnimationFrame(frame));
-  attachSource(host, run, source, { next, fail, complete }, () => completed);
+  handleStreamSource(host, run, source, { next, fail, complete }, () => isCompleted);
 }
 
 /** Applies one patch operation to the working item list; throws when invalid. */
@@ -167,8 +175,12 @@ function applyPatchOp(host: DataListHost, next: unknown[], op: WarDataListPatch)
   }
 }
 
-/** Executes applyPatch for WarDataList. */
-export function applyPatch(host: DataListHost, ops: WarDataListPatch[]): void {
+/** Applies patch operations to the items. */
+export function applyPatch(
+  host: DataListHost,
+  ops: WarDataListPatch[],
+  setItems: typeof handleSetItems,
+): void {
   if (!Array.isArray(ops)) {
     host.event('patchError', {
       error: new TypeError('Patches must be an array'),
@@ -188,5 +200,5 @@ export function applyPatch(host: DataListHost, ops: WarDataListPatch[]): void {
       host.event('patchError', { op, error });
     }
   }
-  handleSetItems(host, next);
+  setItems(host, next);
 }

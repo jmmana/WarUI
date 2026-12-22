@@ -3,7 +3,8 @@ import type { RequestRun } from './data-list-types.js';
 import type { WarDataListProvider,WarDataListSource,WarDataListState } from './types.js';
 import { applyAcceptMore, validateResponse, failure } from './data-list-loading-pages.js';
 import { applyAutoMode, finish, loadCachedResponse } from './data-list-requests-mutations.js';
-import { loadStream } from './data-list-streaming.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
+import type * as Streaming from './features/streaming.js';
 
 /** Tells whether the source is a stream (observable or async iterable). */
 function isStreamSource(run: RequestRun): boolean {
@@ -71,7 +72,10 @@ export async function loadAttempt(host: DataListHost, run: RequestRun, attempt: 
   if (!host.runs.has(run)) return;
   try {
     if (isStreamSource(run)) {
-      loadStream(host, run, run.source as WarDataListSource, attempt);
+      const source = run.source as WarDataListSource;
+      handleFeatureCall<typeof Streaming>(host, 'streaming', (feature) =>
+        feature.loadStream(host, run, source, attempt, { failure, finish }),
+      );
       return;
     }
     host.event('dataRequest', { request: run.request!, attempt });
