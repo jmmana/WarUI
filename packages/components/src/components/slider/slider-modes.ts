@@ -1,3 +1,5 @@
+import { handleEnqueueAnnouncement } from './slider-announce.js';
+import { applyRawChange } from './slider-change.js';
 import { syncValidity } from './slider-validation.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { syncFormValue } from './slider-form-state.js';
@@ -41,7 +43,7 @@ export function handleClearRating(host: SliderHost): void {
 export function handleSelectRatingStop(host: SliderHost, val: number): void {
   if (isInteractionLockedState(host)) return;
   host.isTouched = true;
-  host.applyRawChange(val, {
+  applyRawChange(host, val, {
     programmatic: false,
     source: 'user',
     cause: 'preset',
@@ -91,7 +93,7 @@ export function closeTooltip(host: SliderHost, announce = false): void {
   host.isTooltipPinnedByKey = false;
   host.isHoveringTooltip = false;
   if (announce && host.isConnected) {
-    host.handleAnnouncementEnqueue('status', host.getMessage('sliderTooltipDismissed'));
+    handleEnqueueAnnouncement(host, 'status', host.getMessage('sliderTooltipDismissed'));
   }
 }
 
@@ -163,7 +165,7 @@ export function togglePause(host: SliderHost): boolean {
     host.isSpeedPaused = false;
     const target = host.lastNonZeroSpeed > 0 ? host.lastNonZeroSpeed : 1;
     if (host.internalRaw <= 0) {
-      host.applyRawChange(target, {
+      applyRawChange(host, target, {
         programmatic: false,
         source: 'user',
         cause: 'button',
@@ -179,7 +181,7 @@ export function togglePause(host: SliderHost): boolean {
     }
     host.isSpeedPaused = true;
     if (host.effectiveSpeedConfig.allowPause && getBounds(host).min <= 0) {
-      host.applyRawChange(0, {
+      applyRawChange(host, 0, {
         programmatic: false,
         source: 'user',
         cause: 'button',
@@ -197,7 +199,7 @@ export function togglePause(host: SliderHost): boolean {
 export function applyResetSpeed(host: SliderHost): boolean {
   host.isSpeedPaused = false;
   const def = host.effectiveSpeedConfig.defaultSpeed;
-  const moved = host.applyRawChange(def, {
+  const moved = applyRawChange(host, def, {
     programmatic: false,
     source: 'reset',
     cause: 'reset',

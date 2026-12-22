@@ -1,3 +1,7 @@
+import { handleEnqueueAnnouncement } from '../slider-announce.js';
+import { applyRawChange } from '../slider-change.js';
+import { getSliderHost } from '../slider-host.js';
+import { toggleTooltipByKey } from '../slider-modes.js';
 /**
  * Slider keyboard-alternatives & keymap help feature (SLID-A07-F06, SLID-A07-F07):
  * button alternatives for jump-to-min/max, step, hold-confirm, tooltip toggle,
@@ -55,14 +59,14 @@ function renderAltMinDecrement(self: HostInternals, min: number, decDisabled: bo
     part="alt-min"
     ?disabled=${decDisabled}
     @click=${() => {
-      self.applyRawChange(min, {
+      applyRawChange(getSliderHost(self), min, {
         programmatic: false,
         source: 'user',
         cause: 'button',
         emitInput: true,
         emitChange: true,
       });
-      self.handleAnnouncementEnqueue('value', self.getFormattedValue(true));
+      handleEnqueueAnnouncement(getSliderHost(self), 'value', self.getFormattedValue(true));
     }}
   >
     ${self.getMessage('sliderAltJumpMin')}
@@ -74,14 +78,14 @@ function renderAltMinDecrement(self: HostInternals, min: number, decDisabled: bo
     aria-label=${self.getMessage('sliderDecrease')}
     ?disabled=${decDisabled}
     @click=${() => {
-      self.applyRawChange(self.internalRaw - self.effectiveStep, {
+      applyRawChange(getSliderHost(self), self.internalRaw - self.effectiveStep, {
         programmatic: false,
         source: 'user',
         cause: 'button',
         emitInput: true,
         emitChange: true,
       });
-      self.handleAnnouncementEnqueue('value', self.getFormattedValue(true));
+      handleEnqueueAnnouncement(getSliderHost(self), 'value', self.getFormattedValue(true));
     }}
   >
     ${self.getMessage('sliderDecrease')}
@@ -99,14 +103,14 @@ function renderAltIncrementMax(self: HostInternals, max: number, incDisabled: bo
     aria-label=${self.getMessage('sliderIncrease')}
     ?disabled=${incDisabled}
     @click=${() => {
-      self.applyRawChange(self.internalRaw + self.effectiveStep, {
+      applyRawChange(getSliderHost(self), self.internalRaw + self.effectiveStep, {
         programmatic: false,
         source: 'user',
         cause: 'button',
         emitInput: true,
         emitChange: true,
       });
-      self.handleAnnouncementEnqueue('value', self.getFormattedValue(true));
+      handleEnqueueAnnouncement(getSliderHost(self), 'value', self.getFormattedValue(true));
     }}
   >
     ${self.getMessage('sliderIncrease')}
@@ -117,14 +121,14 @@ function renderAltIncrementMax(self: HostInternals, max: number, incDisabled: bo
     part="alt-max"
     ?disabled=${incDisabled}
     @click=${() => {
-      self.applyRawChange(max, {
+      applyRawChange(getSliderHost(self), max, {
         programmatic: false,
         source: 'user',
         cause: 'button',
         emitInput: true,
         emitChange: true,
       });
-      self.handleAnnouncementEnqueue('value', self.getFormattedValue(true));
+      handleEnqueueAnnouncement(getSliderHost(self), 'value', self.getFormattedValue(true));
     }}
   >
     ${self.getMessage('sliderAltJumpMax')}
@@ -141,14 +145,14 @@ function renderHoldConfirm(self: HostInternals, max: number): TemplateResult {
     part="alt-hold-confirm"
     ?disabled=${self.isInteractionLocked}
     @click=${() => {
-      self.applyRawChange(max, {
+      applyRawChange(getSliderHost(self), max, {
         programmatic: false,
         source: 'user',
         cause: 'hold',
         emitInput: true,
         emitChange: true,
       });
-      self.handleAnnouncementEnqueue(
+      handleEnqueueAnnouncement(getSliderHost(self),
         'status',
         self.getMessage('sliderHoldComplete', {
           value: self.getFormattedValue(true),
@@ -170,7 +174,7 @@ function renderTooltipToggle(self: HostInternals, showBubble: boolean): Template
     part="alt-tooltip"
     aria-pressed=${showBubble ? 'true' : 'false'}
     ?disabled=${self.disabled}
-    @click=${() => self.toggleTooltipByKey()}
+    @click=${() => toggleTooltipByKey(getSliderHost(self))}
   >
     ${self.getMessage('sliderAltTooltip')}
   </button>

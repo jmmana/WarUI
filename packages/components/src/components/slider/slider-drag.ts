@@ -1,3 +1,4 @@
+import { applyRawChange } from './slider-change.js';
 import { syncToLinked } from './slider-feedback.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { syncFormValue } from './slider-form-state.js';
@@ -113,7 +114,7 @@ function computePointerCandidate(host: SliderHost, fineActive: boolean, vertical
 /** Applies the pointer-derived candidate value to the slider. */
 function applyPointerCandidate(host: SliderHost, candidate: number | null, stepOverride: number | undefined) {
   if (candidate !== null) {
-    const moved = host.applyRawChange(candidate, {
+    const moved = applyRawChange(host, candidate, {
       programmatic: false,
       source: 'user',
       cause: host.dragCause,

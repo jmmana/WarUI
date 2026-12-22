@@ -1,3 +1,4 @@
+import { handleEnqueueAnnouncement } from './slider-announce.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { emitSliderEvent } from './slider-events.js';
 import { getEffectiveValidateOn, getEffectiveDebounce } from './slider-validation-getters.js';
@@ -31,7 +32,7 @@ export function emitOrScheduleChange(host: SliderHost, detail: WarSliderEventDet
   host.isDebouncing = true;
   syncHostAttrs(host);
   if (!wasDebouncing && host.isConnected) {
-    host.handleAnnouncementEnqueue('status', host.getMessage('sliderDebouncing'));
+    handleEnqueueAnnouncement(host, 'status', host.getMessage('sliderDebouncing'));
   }
 
   host.debounceTimer = createScheduledTimeout(host, () => {

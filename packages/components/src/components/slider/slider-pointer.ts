@@ -1,3 +1,5 @@
+import { applyRawChange } from './slider-change.js';
+import { resolveDefaultRaw } from './slider-value.js';
 import { emitSliderEvent } from './slider-events.js';
 import { getBounds } from './slider-option-getters.js';
 import { getEffectiveReducedMotion } from './slider-modes.js';
@@ -20,7 +22,7 @@ export function applyPointerMagnet(host: SliderHost, raw: number): number {
       host.zoom,
       min,
       max,
-      host.resolveDefaultRaw(),
+      resolveDefaultRaw(host),
     );
     for (const lvl of zCfg.snapLevels) {
       targets.push({ rawValue: lvl, label: `${lvl}%` });
@@ -36,7 +38,7 @@ export function applyPointerMagnet(host: SliderHost, raw: number): number {
       targets.push({ rawValue: marker.rawValue, label: marker.label });
     }
     if (targets.length === 0 && host.defaultValue !== null) {
-      targets.push({ rawValue: host.resolveDefaultRaw(), label: '' });
+      targets.push({ rawValue: resolveDefaultRaw(host), label: '' });
     }
   } else {
     for (const marker of getNormalizedMarkers(host)) {
@@ -266,7 +268,7 @@ function applyDragStartValue(host: SliderHost, clientX: number, clientY: number,
   const raw = computeRawFromPointer(host, clientX, clientY, offsetPx);
   if (raw !== null) {
     const candidate = applyPointerMagnet(host, raw);
-    const moved = host.applyRawChange(candidate, {
+    const moved = applyRawChange(host, candidate, {
       programmatic: false,
       source: 'user',
       cause,

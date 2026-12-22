@@ -34,11 +34,11 @@ export function emitValueChangeAnnouncement(host: SliderHost): void {
   const level = getEffectiveAnnounceLevel(host);
   if (level === 'off') return;
   if (level === 'verbose') {
-    host.handleAnnouncementEnqueue('value', host.describe());
+    handleEnqueueAnnouncement(host, 'value', host.describe());
     return;
   }
   if (host.announceChange) {
-    host.handleAnnouncementEnqueue('value', host.getFormattedValue(true));
+    handleEnqueueAnnouncement(host, 'value', host.getFormattedValue(true));
   }
 }
 
@@ -98,7 +98,7 @@ export function emitAnnouncement(host: SliderHost, message?: string): string {
         ? host.describe()
         : host.getFormattedValue(true);
   if (!text) return '';
-  host.handleAnnouncementEnqueue('custom', text);
+  handleEnqueueAnnouncement(host, 'custom', text);
   return text;
 }
 

@@ -1,3 +1,5 @@
+import { getSliderHost } from '../slider-host.js';
+import { applyRawChange } from '../slider-change.js';
 /**
  * Slider speed controls feature (SLID-A06-F12): speed preset buttons,
  * pause/resume toggle, reset button, and animated speed preview indicator.
@@ -54,7 +56,7 @@ function renderSpeedPreset(self: HostInternals, p: SpeedPreset, isPaused: boolea
     ?disabled=${self.isInteractionLocked}
     @click=${() => {
       self.isSpeedPaused = false;
-      self.applyRawChange(p.value, {
+      applyRawChange(getSliderHost(self), p.value, {
         programmatic: false,
         source: 'user',
         cause: 'preset',

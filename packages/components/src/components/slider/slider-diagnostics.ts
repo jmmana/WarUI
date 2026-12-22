@@ -1,3 +1,4 @@
+import { handleEnqueueAnnouncement } from './slider-announce.js';
 import { getEffectiveStep } from './slider-scale-getters.js';
 import { getBounds } from './slider-option-getters.js';
 import { isDevMode } from '../../base/dev-warn.js';
@@ -26,7 +27,7 @@ export async function loadFeature(host: SliderHost, feature: WarSliderLazyFeatur
   host.lazyFeatureLoading = feature;
   host.lazyFeatureStatusStamp += 1;
   if (host.isConnected) {
-    host.handleAnnouncementEnqueue(
+    handleEnqueueAnnouncement(host, 
       'status',
       host.getMessage('sliderLazyLoading', { feature }),
     );
@@ -66,7 +67,7 @@ function startFeatureLoad(feature: WarSliderLazyFeature, host: SliderHost) {
       const msg = host.getMessage('sliderLazyFallback', { feature });
       updateDiagnosticWarning(host, msg);
       if (host.isConnected) {
-        host.handleAnnouncementEnqueue('status', msg);
+        handleEnqueueAnnouncement(host, 'status', msg);
       }
       host.dispatchEvent(
         new CustomEvent<WarSliderFeatureDetail>('war-slider-feature-error', {

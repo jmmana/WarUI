@@ -1,3 +1,4 @@
+import { resolveDefaultRaw } from './slider-value.js';
 import { getNormalizedMarks, getNormalizedMarkers, getActiveZone, getEffectivePrecision } from './slider-scale-getters.js';
 import { getEffectiveDisplayAs } from './slider-validation-getters.js';
 import { getNormalizedRatingStops, isNeutralUntouchedState, getNormalizedChapters, isPendingStatus, getNormalizedStops, getBounds } from './slider-option-getters.js';
@@ -73,7 +74,7 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
     host.relativeBase !== null && Number.isFinite(host.relativeBase)
       ? host.relativeBase
       : host.defaultValue !== null
-        ? host.resolveDefaultRaw()
+        ? resolveDefaultRaw(host)
         : 0;
   if (typeof host.format === 'function') {
     const custom = formatWithCustomFormatter(host, host.format, rawValue);

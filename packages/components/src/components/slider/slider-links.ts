@@ -1,3 +1,4 @@
+import { handleEnqueueAnnouncement } from './slider-announce.js';
 import { syncToLinked } from './slider-feedback.js';
 import { syncValidity } from './slider-validation.js';
 import { syncHostAttrs } from './slider-theming.js';
@@ -143,7 +144,7 @@ export function applyLinkedPeerUpdates(host: SliderHost, updates: Array<{ peer: 
       }),
     );
     if (host.isConnected) {
-      host.handleAnnouncementEnqueue(
+      handleEnqueueAnnouncement(host, 
         'status',
         host.linkMessage ||
           host.getMessage('sliderLinkAdjusted', { total: String(total) }),

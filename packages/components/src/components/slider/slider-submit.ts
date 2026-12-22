@@ -1,3 +1,4 @@
+import { handleEnqueueAnnouncement } from './slider-announce.js';
 import { syncHostAttrs } from './slider-theming.js';
 import type { WarSliderSubmitDetail } from './slider-event-types.js';
 import type { WarSliderErrorDetail } from './slider-feature-event-types.js';
@@ -56,7 +57,7 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
 /** Announces the loading state of a submit to assistive technology. */
 function emitSubmitLoadingAnnouncement(host: SliderHost) {
   if (host.isConnected) {
-    host.handleAnnouncementEnqueue(
+    handleEnqueueAnnouncement(host, 
       'status',
       host.loadingLabel || host.getMessage('sliderLoading'),
     );
@@ -96,7 +97,7 @@ function handleSubmitSuccess(host: SliderHost, value: string | number | Date, ra
       }),
     );
     if (host.isConnected) {
-      host.handleAnnouncementEnqueue('status', host.submitMessage);
+      handleEnqueueAnnouncement(host, 'status', host.submitMessage);
     }
 }
 
@@ -141,7 +142,7 @@ function handleSubmitFailure(host: SliderHost, err: unknown, value: string | num
       }),
     );
     if (host.isConnected) {
-      host.handleAnnouncementEnqueue('error', errMsg);
+      handleEnqueueAnnouncement(host, 'error', errMsg);
     }
 }
 

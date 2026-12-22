@@ -1,3 +1,5 @@
+import { handleEnqueueAnnouncement } from './slider-announce.js';
+import { applyRawChange } from './slider-change.js';
 import { syncToLinked } from './slider-feedback.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { syncFormValue } from './slider-form-state.js';
@@ -75,14 +77,14 @@ function createHoldTickHandler(host: SliderHost, duration: number) {
     if (milestone >= 25 && milestone > host.holdLastMilestone && milestone < 100) {
       host.holdLastMilestone = milestone;
       if (host.isConnected) {
-        host.handleAnnouncementEnqueue(
+        handleEnqueueAnnouncement(host, 
           'status',
           host.getMessage('sliderHoldProgress', { percent: milestone }),
         );
       }
     }
 
-    host.applyRawChange(targetRaw, {
+    applyRawChange(host, targetRaw, {
       programmatic: false,
       source: 'user',
       cause: 'hold',
@@ -103,7 +105,7 @@ export function handleCompleteHold(host: SliderHost, maxRaw: number, elapsed: nu
   host.holdSource = null;
   host.holdPointerId = null;
 
-  host.applyRawChange(maxRaw, {
+  applyRawChange(host, maxRaw, {
     programmatic: false,
     source: 'user',
     cause: 'hold',
@@ -143,7 +145,7 @@ function emitHoldCompletion(host: SliderHost, committed: boolean, startExternal:
       duration: elapsed,
     });
     if (host.isConnected) {
-      host.handleAnnouncementEnqueue(
+      handleEnqueueAnnouncement(host, 
         'status',
         host.getMessage('sliderHoldComplete', {
           value: host.getFormattedValue(true),
@@ -192,7 +194,7 @@ export function handleCancelHold(host: SliderHost, announce: boolean): void {
   });
 
   if (announce && host.isConnected) {
-    host.handleAnnouncementEnqueue('status', host.getMessage('sliderHoldCanceled'));
+    handleEnqueueAnnouncement(host, 'status', host.getMessage('sliderHoldCanceled'));
   }
 }
 

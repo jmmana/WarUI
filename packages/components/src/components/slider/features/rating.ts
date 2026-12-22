@@ -1,3 +1,5 @@
+import { getSliderHost } from '../slider-host.js';
+import { handleSelectRatingStop } from '../slider-modes.js';
 /**
  * Slider rating stops feature (SLID-A06-F11): interactive rating buttons and
  * clear button for neutral-start ratings.
@@ -50,7 +52,7 @@ export function renderRating(
         aria-setsize=${rStops.length}
         ?data-active=${active}
         ?disabled=${self.isInteractionLocked}
-        @click=${() => self.setRatingStop(stop.value)}
+        @click=${() => handleSelectRatingStop(getSliderHost(self), stop.value)}
       >
         ${
           stop.emoji

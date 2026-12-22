@@ -1,3 +1,4 @@
+import { handleEnqueueAnnouncement } from './slider-announce.js';
 import { formatExternalValue } from './slider-value.js';
 import { isInteractionLockedState } from './slider-validation-getters.js';
 import { isVisuallyReversedState } from './slider-locale-props.js';
@@ -211,7 +212,7 @@ export function formatChangeSummary(host: SliderHost, announce = true, resetBase
     }),
   );
   if (announce && host.isConnected) {
-    host.handleAnnouncementEnqueue('custom', data.summary);
+    handleEnqueueAnnouncement(host, 'custom', data.summary);
   }
   if (resetBaseline) {
     host.changeBaselineRaw = host.internalRaw;

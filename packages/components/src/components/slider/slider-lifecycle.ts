@@ -1,3 +1,4 @@
+import { handleEnqueueAnnouncement } from './slider-announce.js';
 import { syncValidity } from './slider-validation.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { syncFormValue } from './slider-form-state.js';
@@ -281,7 +282,7 @@ function handleLocaleDirectionChange(host: SliderHost) {
       }),
     );
     if (currentLocale !== prevLocale) {
-      host.handleAnnouncementEnqueue(
+      handleEnqueueAnnouncement(host, 
         'status',
         host.getMessage('sliderLocaleChanged', { locale: currentLocale }),
       );

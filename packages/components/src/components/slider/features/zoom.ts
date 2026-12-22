@@ -1,3 +1,5 @@
+import { getSliderHost } from '../slider-host.js';
+import { resolveDefaultRaw } from '../slider-value.js';
 /**
  * Slider zoom controls feature (SLID-A06-F05): fit-to-view and reset-zoom
  * action buttons.
@@ -24,7 +26,7 @@ export function renderZoom(
   max: number,
 ): TemplateResult {
   const self = host as unknown as HostInternals;
-  const zCfg = resolveZoomConfig(self.zoom, min, max, self.resolveDefaultRaw());
+  const zCfg = resolveZoomConfig(self.zoom, min, max, resolveDefaultRaw(getSliderHost(self)));
   return html`<div class="zoom-controls" part="zoom-controls">
     ${
       zCfg.showFit

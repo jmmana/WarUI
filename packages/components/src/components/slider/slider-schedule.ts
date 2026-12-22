@@ -1,3 +1,5 @@
+import { handleEnqueueAnnouncement } from './slider-announce.js';
+import { applyRawChange } from './slider-change.js';
 import { formatRemainingDuration, type WarSliderScheduleRule, type WarSliderScheduleState } from './slider-model.js';
 import type { WarSliderScheduleDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -99,7 +101,7 @@ function applyScheduleValue(host: SliderHost, rule: WarSliderScheduleRule) {
   if (rule.value !== undefined) {
     const parsed = host.parseExternalInput(rule.value);
     if (parsed !== null) {
-      host.applyRawChange(parsed.raw, {
+      applyRawChange(host, parsed.raw, {
         programmatic: true,
         source: 'programmatic',
         cause: 'programmatic',
@@ -127,7 +129,7 @@ function emitScheduleStart(host: SliderHost) {
     }),
   );
   if (host.isConnected) {
-    host.handleAnnouncementEnqueue(
+    handleEnqueueAnnouncement(host, 
       'status',
       host.getMessage('sliderScheduleActive', {
         remaining: formatRemainingDuration(host.scheduleRemainingMs),
@@ -148,7 +150,7 @@ export function handleCompleteSchedule(host: SliderHost): void {
   if (returnVal !== null && returnVal !== undefined) {
     const parsed = host.parseExternalInput(returnVal);
     if (parsed !== null) {
-      host.applyRawChange(parsed.raw, {
+      applyRawChange(host, parsed.raw, {
         programmatic: true,
         source: 'programmatic',
         cause: 'programmatic',
@@ -172,7 +174,7 @@ export function handleCompleteSchedule(host: SliderHost): void {
     }),
   );
   if (host.isConnected) {
-    host.handleAnnouncementEnqueue(
+    handleEnqueueAnnouncement(host, 
       'status',
       host.getMessage('sliderScheduleEnded', {
         value: host.getFormattedValue(true),
@@ -192,7 +194,7 @@ export function handleCancelSchedule(host: SliderHost, revert = true): boolean {
   if (revert && returnVal !== null && returnVal !== undefined) {
     const parsed = host.parseExternalInput(returnVal);
     if (parsed !== null) {
-      host.applyRawChange(parsed.raw, {
+      applyRawChange(host, parsed.raw, {
         programmatic: true,
         source: 'programmatic',
         cause: 'programmatic',

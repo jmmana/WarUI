@@ -1,3 +1,4 @@
+import { resolveDefaultRaw } from './slider-value.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { syncFormValue } from './slider-form-state.js';
 import { formatExternalValue } from './slider-value.js';
@@ -20,7 +21,7 @@ import { emitOrScheduleChange } from './slider-commit.js';
 export function syncReconcileModel(host: SliderHost, shouldEmitClamp: boolean): void {
   const raw = host.hasExplicitValue
     ? host.internalRaw
-    : host.resolveDefaultRaw();
+    : resolveDefaultRaw(host);
   syncReconcileFromRaw(host, raw, shouldEmitClamp);
 }
 

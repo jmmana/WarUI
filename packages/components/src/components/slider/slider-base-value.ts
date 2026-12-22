@@ -2,10 +2,8 @@ import { type ValueKind } from './slider-constants.js';
 import { getEmptyContent, setEmptyContent } from './slider-clock.js';
 import { getSliderHost } from './slider-host.js';
 import { getEffectiveStep } from './slider-scale-getters.js';
-import { parseExternalInput, resolveDefaultRaw, getValue, getRawValue, getDefaultValue, setValue, applyStepUp, applyStepDown, applyReset } from './slider-value.js';
+import { parseExternalInput, getValue, getRawValue, getDefaultValue, setValue, applyStepUp, applyStepDown, applyReset } from './slider-value.js';
 import { getFormattedValue } from './slider-format.js';
-import { type WarSliderChangeSource, type WarSliderInteractionCause } from './slider-event-types.js';
-import { applyRawChange } from './slider-change.js';
 import { getFormValue } from './slider-form-state.js';
 import { SliderAccessibilityBase } from './slider-base-accessibility.js';
 
@@ -39,9 +37,6 @@ export class SliderValueBase extends SliderAccessibilityBase {
   /** Resolves an external input (number, string, Date, or stop key) to a numeric model value. */
   private parseExternalInput(input: number | string | Date | null | undefined,): { raw: number; kind: ValueKind } | null { return parseExternalInput(getSliderHost(this), input); }
 
-  /** Computes the clamped, snapped default numeric value. */
-  private resolveDefaultRaw(): number { return resolveDefaultRaw(getSliderHost(this)); }
-
   /** Current external value (number, stop key, Date, or time string). */
   getValue(): number | string | Date { return getValue(getSliderHost(this)); }
 
@@ -65,8 +60,6 @@ export class SliderValueBase extends SliderAccessibilityBase {
 
   /** Restores the slider to its default value, clearing dirty/touched/validation/persisted state and emitting one change event. */
   reset(): boolean { return applyReset(getSliderHost(this)); }
-
-  private applyRawChange(candidateRaw: number, options: { programmatic: boolean; source: WarSliderChangeSource; cause: WarSliderInteractionCause; emitInput: boolean; emitChange: boolean; stepOverride?: number; skipSnap?: boolean; feedback?: boolean; },): boolean { return applyRawChange(getSliderHost(this), candidateRaw, options); }
 
   /** Returns the serialized form submission value based on `submitAs` (or `null` when disabled or rating untouched). */
   getFormValue(): string | null { return getFormValue(getSliderHost(this)); }
