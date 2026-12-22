@@ -8,6 +8,7 @@ export abstract class WarStackBaseState extends WarStackBaseAxisProperties {
   private explicit = new Set<string>();
   private ready = false;
   private layoutObserver: ResizeObserver | null = null;
+  /** Request update, run by the default mount. @exception default-path */
   override requestUpdate(
     name?: PropertyKey,
     oldValue?: unknown,

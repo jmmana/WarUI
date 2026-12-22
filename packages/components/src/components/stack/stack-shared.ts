@@ -32,6 +32,7 @@ export const PRESETTABLE = new Set(['axis', 'gap', 'align', 'justify', 'divider'
 export const round = (value: number): number => Math.round(value * 100) / 100;
 
 
+/** Flag, run by the default mount. @exception default-path */
 export const flag = {
   fromAttribute: (value: string | null): boolean =>
     value !== null && value.trim().toLowerCase() !== 'false',

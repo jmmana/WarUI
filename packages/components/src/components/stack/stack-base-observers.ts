@@ -11,6 +11,7 @@ export abstract class WarStackBaseObservers extends WarStackBaseState {
    * updates the state, and an immediate flip back to the width before last
    * (a layout feedback loop) is ignored after three flips within 50 ms, so
    * layout updates cannot loop.
+   * @exception default-path
    */
   private observeContainer(): void {
     const host = getStackHost(this);
@@ -33,7 +34,7 @@ export abstract class WarStackBaseObservers extends WarStackBaseState {
     host.stopObserving = stop;
     this.disposables.add(stop);
   }
-  /** Re-measures when the stack or an item changes size. */
+  /** Re-measures when the stack or an item changes size. @exception default-path */
   private observeLayout(): void {
     const host = getStackHost(this);
     if (typeof ResizeObserver === 'undefined') return;

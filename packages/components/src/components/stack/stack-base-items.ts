@@ -6,7 +6,7 @@ import { WarStackBaseLifecycle } from './stack-base-lifecycle.js';
 
 /** Item queries, focus helpers and variant presets of the stack. */
 export abstract class WarStackBaseItems extends WarStackBaseLifecycle {
-  /** Items that take space: no `slot`, not `hidden`, not `display: none`, not empty placeholders. */
+  /** Items that take space: no `slot`, not `hidden`, not `display: none`, not empty placeholders. @exception default-path */
   private visibleItems(): HTMLElement[] {
     const items: HTMLElement[] = [];
     for (const child of Array.from(this.children)) {
@@ -38,19 +38,19 @@ export abstract class WarStackBaseItems extends WarStackBaseLifecycle {
     target?.focus();
     return target !== undefined;
   }
-  /** Number of items in the stack; children with `hidden`, `display: none` or no content take no space and are not counted. */
+  /** Number of items in the stack; children with `hidden`, `display: none` or no content take no space and are not counted. @exception default-path */
   getItemCount(): number {
     return this.visibleItems().length;
   }
-  /** Resolved layout variant. */
+  /** Resolved layout variant. @exception default-path */
   getVariant(): WarStackVariant {
     return enumOr(this.variant, STACK_VARIANTS, 'plain');
   }
-  /** Resolved divider inset mode. */
+  /** Resolved divider inset mode. @exception default-path */
   getDividerInset(): WarStackDividerInset {
     return enumOr(this.dividerInset, DIVIDER_INSETS, 'none');
   }
-  /** Whether dividers are on: an explicit `divider` wins over the variant preset. */
+  /** Whether dividers are on: an explicit `divider` wins over the variant preset. @exception default-path */
   hasDivider(): boolean {
     return this.preset('divider', this.divider === true);
   }
@@ -59,6 +59,7 @@ export abstract class WarStackBaseItems extends WarStackBaseLifecycle {
     const host = getStackHost(this);
     return host.renderedDividers().filter((box) => !box.hidden).length;
   }
+  /** Preset, run by the default mount. @exception default-path */
   private preset<T>(name: keyof Preset, value: T): T {
     const host = getStackHost(this);
     if (host.explicit.has(name)) return value;

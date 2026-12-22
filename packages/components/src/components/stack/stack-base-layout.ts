@@ -5,7 +5,7 @@ import { WarStackBaseLocale } from './stack-base-locale.js';
 
 /** Resolved axis, gap, alignment and wrap of the stack. */
 export abstract class WarStackBaseLayout extends WarStackBaseLocale {
-  /** Resolved axis after the responsive map and the fallback to `column`. Maps to the issue's `getDirection()`. */
+  /** Resolved axis after the responsive map and the fallback to `column`. Maps to the issue's `getDirection()`. @exception default-path */
   getAxis(): WarStackAxis {
     const host = getStackHost(this);
     const width = this.effectiveWidth();
@@ -20,7 +20,7 @@ export abstract class WarStackBaseLayout extends WarStackBaseLocale {
       'column'
     );
   }
-  /** Resolved gap: a preset name or a CSS length. */
+  /** Resolved gap: a preset name or a CSS length. @exception default-path */
   getGap(): string {
     const host = getStackHost(this);
     const width = this.effectiveWidth();
@@ -36,7 +36,7 @@ export abstract class WarStackBaseLayout extends WarStackBaseLocale {
       DEFAULT_GAP
     );
   }
-  /** Resolved row and column gaps, after the `rowGap` and `columnGap` overrides. */
+  /** Resolved row and column gaps, after the `rowGap` and `columnGap` overrides. @exception default-path */
   getGaps(): { row: string; column: string } {
     const gap = this.getGap();
     return {
@@ -44,7 +44,7 @@ export abstract class WarStackBaseLayout extends WarStackBaseLocale {
       column: normalizeGap(this.columnGap) ?? gap,
     };
   }
-  /** Resolved cross-axis alignment: `center` wins, then `responsiveAlign`, then `align`, then `stretch`. */
+  /** Resolved cross-axis alignment: `center` wins, then `responsiveAlign`, then `align`, then `stretch`. @exception default-path */
   getAlign(): WarStackAlign {
     const host = getStackHost(this);
     if (this.center === true) return 'center';
@@ -59,7 +59,7 @@ export abstract class WarStackBaseLayout extends WarStackBaseLocale {
       'stretch'
     );
   }
-  /** Resolved main-axis justification: `center` wins, then `responsiveJustify`, then `justify`, then `start`. */
+  /** Resolved main-axis justification: `center` wins, then `responsiveJustify`, then `justify`, then `start`. @exception default-path */
   getJustify(): WarStackJustify {
     const host = getStackHost(this);
     if (this.center === true) return 'center';
@@ -74,10 +74,11 @@ export abstract class WarStackBaseLayout extends WarStackBaseLocale {
       'start'
     );
   }
-  /** Resolved distribution of wrapped lines. */
+  /** Resolved distribution of wrapped lines. @exception default-path */
   getAlignContent(): WarStackAlignContent {
     return normalizeAlignContent(this.alignContent) ?? 'stretch';
   }
+  /** Effective width, run by the default mount. @exception default-path */
   private effectiveWidth(): number {
     const host = getStackHost(this);
     const forced = Number(this.viewportWidth);
@@ -89,11 +90,11 @@ export abstract class WarStackBaseLayout extends WarStackBaseLocale {
         ? host.containerWidth
         : host.windowWidth;
   }
-  /** Resolved pixel thresholds of the responsive keys, after `breakpoints`. */
+  /** Resolved pixel thresholds of the responsive keys, after `breakpoints`. @exception default-path */
   getBreakpoints(): WarStackBreakpoints {
     return resolveBreakpoints(this.breakpoints);
   }
-  /** Resolved `wrap`: `responsiveWrap` for the current width, else `wrap`. */
+  /** Resolved `wrap`: `responsiveWrap` for the current width, else `wrap`. @exception default-path */
   getWrap(): boolean {
     const raw = this.responsiveWrap;
     const map =

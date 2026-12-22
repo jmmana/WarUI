@@ -1,7 +1,7 @@
 import { themes } from '@warlockcode/warui-themes';
 import type { ResolvedTheme, ThemeColors } from './stack-types.js';
 
-/** Theme colour declarations painted by the stack. */
+/** Theme colour declarations painted by the stack. @exception default-path */
 const themeColors = (name: ResolvedTheme): ThemeColors => themes[name];
 /** The few colours the stack itself paints with. */
 export const OWN_KEYS = [
@@ -11,12 +11,14 @@ export const OWN_KEYS = [
   'border-subtle',
   'focus-ring',
 ] as const;
+/** Color decls, run by the default mount. @exception default-path */
 export const colorDecls = (
   prefix: string,
   name: ResolvedTheme,
   keys: readonly string[],
 ): string =>
   keys.map((key) => `${prefix}${key}: ${themeColors(name)[key]};`).join('\n');
+/** Theme rules, run by the default mount. @exception default-path */
 export const themeRules = (): string =>
   (['light', 'dark', 'high-contrast'] as const)
     .map((name) => {

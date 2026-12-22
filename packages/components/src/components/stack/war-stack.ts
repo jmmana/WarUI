@@ -143,6 +143,7 @@ export class WarStack extends WarStackBaseRender {
     stackThemeStyles,
   ];
 
+  /** Initializes the instance, run by the default mount. @exception default-path */
   constructor() {
     super();
     getStackHost(this).ready = true;
