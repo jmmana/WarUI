@@ -12,6 +12,8 @@ import { applyValidationSchedule } from './code-view-validation.js';
 import { applyUpdateChanges, getChildSource } from './code-view-update.js';
 import { brandThemes } from './code-view-constants.js';
 import * as codeView from '@warlockcode/warui-core/code-view';
+import { getEngine, loadEngine } from './code-view-engine.js';
+import type { CodeViewHost } from './code-view-host.js';
 import { codeViewStyles } from './code-view-styles.js';
 import { defineFeatures } from '../../base/features.js';
 import { getCodeViewHost } from './code-view-host.js';
@@ -55,6 +57,30 @@ export function registerWarCodeViewTheme(
   brandThemes.set(name, clean);
 }
 
+/** True when lines change with the engine (format, comparison, folds), so painting before it would jump. */
+function isEngineNeededFirst(host: CodeViewHost): boolean {
+  return (
+    host.formatted ||
+    host.formatDiff ||
+    !!host.folding ||
+    typeof host.compareTo === 'string' ||
+    host.copySource === 'formatted'
+  );
+}
+
+/** Starts the engine download; a failed one leaves the plain text and lets the host validator run. */
+function applyEngineLoad(host: CodeViewHost): void {
+  if (getEngine(host)) return;
+  (host as unknown as { engineRun: Promise<unknown> }).engineRun = loadEngine(
+    host,
+  ).then((engine) => {
+    host.isEngineFailed = !engine;
+    if (engine) return;
+    applyValidationSchedule(host);
+    host.requestUpdate();
+  });
+}
+
 /**
  * Read-only code viewer for generated SQL: dependency-free highlighting, an SQL formatter,
  * honest syntax checks and streaming support. The source is untrusted text and is never rendered as HTML.
@@ -94,6 +120,7 @@ export class WarCodeView extends CodeViewContentPropertiesBase {
   static readonly version = `token-contract ${codeView.TOKEN_CONTRACT_VERSION}`;
   /** Loaded when the find bar opens; `code-view/full` loads it up front. */
   static override features = defineFeatures({
+    engine: { props: {}, load: () => import('./features/engine.js') },
     find: {
       props: { _findOpen: false },
       load: () => import('./features/find.js'),
@@ -114,6 +141,7 @@ export class WarCodeView extends CodeViewContentPropertiesBase {
   override connectedCallback(): void {
     const host = getCodeViewHost(this);
     super.connectedCallback();
+    applyEngineLoad(host);
     if (this.hasUpdated && host.rawLines.length === 0) this.requestUpdate();
     getChildSource(getCodeViewHost(this));
     this.childObserver = new MutationObserver(() =>
@@ -127,6 +155,15 @@ export class WarCodeView extends CodeViewContentPropertiesBase {
   }
 
   private childObserver: MutationObserver | undefined;
+
+  private engineRun: Promise<unknown> | undefined;
+
+  /** Holds the first paint only when the engine decides which lines are shown. */
+  protected override scheduleUpdate(): void | Promise<unknown> {
+    if (this.hasUpdated || !isEngineNeededFirst(getCodeViewHost(this)))
+      return super.scheduleUpdate();
+    return Promise.resolve(this.engineRun).then(() => super.scheduleUpdate());
+  }
 
   protected override firstUpdated(): void {
     this.hydrated = true;

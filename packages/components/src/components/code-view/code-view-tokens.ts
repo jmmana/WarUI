@@ -5,14 +5,9 @@ import type {
   TokenOverlay,
 } from './code-view-types.js';
 import type { CodeViewHost } from './code-view-host.js';
-import {
-  applyOverlays,
-  classifyWithSchema,
-  resolveLanguage,
-  sanitizeTokens,
-  tokenizeLines,
-} from './code-view-constants.js';
-import * as codeView from '@warlockcode/warui-core/code-view';
+import { sanitizeTokens } from './code-view-constants.js';
+import { getEngine } from './code-view-engine.js';
+import type * as codeView from '@warlockcode/warui-core/code-view';
 import { updateModel } from './code-view-model.js';
 
 /** Tokens per line of the visible text. */
@@ -34,11 +29,12 @@ export function getSqlOptions(host: CodeViewHost): FormatSqlOptions {
 /** Loads a language module registered as lazy (JavaScript, YAML, ...) the first time it is used (CODEV-A25). */
 export function loadLazyLanguage(host: CodeViewHost): void {
   const name = host.language;
-  if (!name || name === 'auto' || codeView.getLanguage(name)) return;
-  if (!codeView.isLanguageKnown(name)) return;
-  void codeView.loadLanguage(name).then((def) => {
+  const engine = getEngine(host);
+  if (!engine || !name || name === 'auto' || engine.getLanguage(name)) return;
+  if (!engine.isLanguageKnown(name)) return;
+  void engine.loadLanguage(name).then((def) => {
     if (!def || host.language !== name || !host.isConnected) return;
-    host.langDef = resolveLanguage(host.language, host.dialect);
+    host.langDef = engine.resolveLanguage(host.language, host.dialect);
     updateModel(host, false);
     host.requestUpdate();
   });
@@ -57,6 +53,18 @@ export function isWorkerWanted(host: CodeViewHost, text: string): boolean {
   return (
     host.worker === 'on' || text.length >= (host.workerThreshold || 200_000)
   );
+}
+
+/** Tokens of the lines; every line is plain until the engine arrives. */
+export function getLineTokens(
+  host: CodeViewHost,
+  lines: string[],
+  from = 0,
+): LineTokens {
+  const engine = getEngine(host);
+  return engine
+    ? engine.tokenizeLines(lines, host.langDef, host.tokenCache, from)
+    : { lines: lines.map(() => []), states: [''] };
 }
 
 /** Run worker for the code view. */
@@ -79,7 +87,7 @@ export function loadWorkerTokens(
     handleWorkerFailure(host, text, run, error);
     return;
   }
-  void codeView
+  void getEngine(host)!
     .tokenizeInWorker(
       host.workerInstance,
       text,
@@ -108,7 +116,7 @@ export function handleWorkerFailure(
   if (run !== host.workerRun) return;
   host.workerInstance?.terminate();
   host.workerInstance = null;
-  host.tokenCache = tokenizeLines(host.rawLines, host.langDef);
+  host.tokenCache = getLineTokens(host, host.rawLines);
   host._rev++;
   host.emit('code-view-render-error', { source: 'worker', error });
   void text;
@@ -120,7 +128,7 @@ export function applyPluginHighlight(
   text: string,
   lines: string[],
 ): LineTokens {
-  const fallback = (): LineTokens => tokenizeLines(lines, host.langDef);
+  const fallback = (): LineTokens => getLineTokens(host, lines);
   try {
     const raw = host.highlighter!(text, {
       language: host.langDef.id,
@@ -163,6 +171,8 @@ export function getTokensFor(
 ): readonly CodeToken[] {
   const base = host.tokenCache.lines[i] ?? [];
   const extra: TokenOverlay[] = [...(host.overlays ?? [])];
+  const engine = getEngine(host);
+  if (!engine) return base;
   if (host.schema && !host.diffRows) extra.push(...getSchemaOverlays(host));
   if ((host.embeddedLanguages?.length || host.embeddedSql) && !host.diffRows)
     extra.push(...host.getEmbeddedOverlays());
@@ -172,7 +182,7 @@ export function getTokensFor(
   const local = extra
     .filter((o) => o.end > a && o.start < a + len)
     .map((o) => ({ ...o, start: o.start - a, end: o.end - a }));
-  return local.length ? applyOverlays(base, local, len) : base;
+  return local.length ? engine.applyOverlays(base, local, len) : base;
 }
 
 /** Pairs brackets across the whole text; strings and comments are not punctuation tokens, so they are ignored (CODEV-A03-F15). */
@@ -220,13 +230,15 @@ export function getBrackets(
 /** Schema overlays for the code view. */
 export function getSchemaOverlays(host: CodeViewHost): TokenOverlay[] {
   const key = `${host._rev}|${host.langDef.id}`;
-  if (key !== host.schemaKey) {
+  const engine = getEngine(host);
+  if (engine && key !== host.schemaKey) {
     host.schemaKey = key;
     try {
-      host.schemaCache = classifyWithSchema(host.visible, host.schema!, {
+      const found = engine.classifyWithSchema(host.visible, host.schema!, {
         language: host.langDef.id,
         dialect: host.dialect,
-      }).map((i) => ({
+      });
+      host.schemaCache = found.map((i) => ({
         start: i.start,
         end: i.end,
         modifiers: [i.status],

@@ -8,12 +8,18 @@ import { getSummaryText } from './code-view-chrome.js';
 import {
   normalizeDiagnostics,
   summarizeDiagnostics,
-  validate,
 } from './code-view-constants.js';
+import { getEngine, loadEngine } from './code-view-engine.js';
 
 /** Runs the built-in checks and the validator now. */
 export async function applyRevalidation(host: CodeViewHost): Promise<void> {
   clearTimeout(host.validateTimer);
+  await handleEngineValidation(host);
+}
+
+/** Runs the checks once the engine is in; without it only the host validator can run. */
+async function handleEngineValidation(host: CodeViewHost): Promise<void> {
+  if (!getEngine(host)) await loadEngine(host);
   await handleValidationRun(host);
 }
 
@@ -94,7 +100,8 @@ export function getProblemActions(
 export function applyValidationSchedule(host: CodeViewHost): void {
   if (!host.validateOnChange) return;
   clearTimeout(host.validateTimer);
-  if (host.streaming) return;
+  // The engine schedules it again when it arrives.
+  if (host.streaming || (!getEngine(host) && !host.isEngineFailed)) return;
   host.validateTimer = setTimeout(
     () => void handleValidationRun(host),
     Math.max(0, host.validateDelay),
@@ -104,6 +111,7 @@ export function applyValidationSchedule(host: CodeViewHost): void {
 /** Has builtin checks for the code view. */
 export function hasBuiltinChecks(host: CodeViewHost): boolean {
   const id = host.langDef.id;
+  if (!getEngine(host)) return false;
   return (
     host.langDef.family === 'sql' ||
     id === 'json' ||
@@ -117,7 +125,7 @@ export function hasBuiltinChecks(host: CodeViewHost): boolean {
 /** Runs the built-in checks and the validator hook now instead of after the delay. */
 export function handleValidationNow(host: CodeViewHost): Promise<void> {
   clearTimeout(host.validateTimer);
-  return handleValidationRun(host);
+  return handleEngineValidation(host);
 }
 
 /** Run validation for the code view. */
@@ -129,7 +137,7 @@ export async function handleValidationRun(host: CodeViewHost): Promise<void> {
   host.lastValidated = text;
   let auto: CodeDiagnostic[] = [];
   if (!host.noBuiltinChecks && hasBuiltinChecks(host))
-    auto = validate(text, {
+    auto = getEngine(host)!.validate(text, {
       language: host.langDef.id,
       streaming: host.streaming,
     }).diagnostics;

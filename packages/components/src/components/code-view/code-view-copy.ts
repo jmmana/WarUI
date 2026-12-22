@@ -3,14 +3,14 @@ import type {
   WarCodeViewCopyDetail,
   WarCodeViewCopySource,
 } from './code-view-types.js';
-import * as codeView from '@warlockcode/warui-core/code-view';
+import { getEngine } from './code-view-engine.js';
+import { stripReplPrompts } from './code-view-constants.js';
 import { getHighlightedHtml } from './code-view-content.js';
 import { getLineAnchor } from './code-view-navigation.js';
 import { getSqlOptions } from './code-view-tokens.js';
 import {
   stripInvisible,
   toMarkdownFence,
-  tryFormatSql,
 } from './code-view-constants.js';
 
 /** Writes the text (or the highlighted html) to the clipboard; resolves `false` on failure. */
@@ -165,11 +165,11 @@ export function handleCopyRaw(
     return host.fmtDiffInfo?.original ?? host.compareTo ?? host.visible;
   if (source === 'raw') return host.code || host._child;
   if (source === 'formatted') {
-    const r = tryFormatSql(host.code, getSqlOptions(host));
-    return r.ok ? r.text : host.code;
+    const r = getEngine(host)?.tryFormatSql(host.code, getSqlOptions(host));
+    return r?.ok ? r.text : host.code;
   }
   return host.stripPrompts && host.langDef.id === 'python'
-    ? codeView.stripReplPrompts(host.visible)
+    ? stripReplPrompts(host.visible)
     : host.visible;
 }
 
