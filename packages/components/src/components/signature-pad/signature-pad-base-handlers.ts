@@ -1,5 +1,5 @@
 import type * as Modes from './features/modes.js';
-import { handleFeatureCall } from '../../base/handle-feature-call.js';
+import { loadFeature } from '../../base/features.js';
 import {
   defaultStylusButtons,
   stylusSlot,
@@ -112,9 +112,13 @@ export abstract class SignaturePadBaseHandlers extends SignaturePadBaseAssist {
 
   /** Uses a picture of a signature; it stays in the browser. */
   useImage(file: Blob): void {
-    handleFeatureCall<typeof Modes>(this, 'modes', (feature) =>
-      feature.applyImage(getSignaturePadHost(this), file),
-    );
+    const apply = (feature: typeof Modes | undefined): void => {
+      if (feature) feature.applyImage(getSignaturePadHost(this), file);
+      else this.send('error', { message: 'war-signature-pad: the picture was not taken, its code could not be loaded.' });
+    };
+    const loaded = this.feature<typeof Modes>('modes');
+    if (loaded) apply(loaded);
+    else void loadFeature<typeof Modes>(this, 'modes').then(apply);
   }
 
 

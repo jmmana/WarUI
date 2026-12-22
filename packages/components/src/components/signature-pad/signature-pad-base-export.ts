@@ -86,6 +86,14 @@ export abstract class SignaturePadBaseExport extends SignaturePadBaseValidation 
   }
 
 
+  /** Loads the export code, or throws: a failed load must never pass for a blank signature. */
+  private async loadExport(): Promise<typeof Export> {
+    const feature = await loadFeature<typeof Export>(this, 'export');
+    if (!feature) throw new Error('war-signature-pad: the export code could not be loaded.');
+    return feature;
+  }
+
+
   /** PNG or JPEG data URL, drawn locally. */
   async toDataURL(
     type: 'image/png' | 'image/jpeg' | 'image/svg+xml' = 'image/png',
@@ -96,8 +104,8 @@ export abstract class SignaturePadBaseExport extends SignaturePadBaseValidation 
       ...options,
       background: options.background ?? type === 'image/jpeg',
     });
-    const feature = await loadFeature<typeof Export>(this, 'export');
-    return (await feature?.formatDataUrl(this, markup, type, options.quality)) ?? '';
+    const feature = await this.loadExport();
+    return feature.formatDataUrl(this, markup, type, options.quality);
   }
 
 
@@ -105,9 +113,8 @@ export abstract class SignaturePadBaseExport extends SignaturePadBaseValidation 
     type: 'image/png' | 'image/jpeg' | 'image/svg+xml' = 'image/png',
     options: WarSignaturePadExport & { quality?: number } = {},
   ): Promise<Blob> {
-    const url = this.toDataURL(type, options);
-    const feature = await loadFeature<typeof Export>(this, 'export');
-    return feature?.parseBlob(await url, type) ?? new Blob([], { type });
+    const [url, feature] = await Promise.all([this.toDataURL(type, options), this.loadExport()]);
+    return feature.parseBlob(url, type);
   }
 
 
@@ -119,18 +126,14 @@ export abstract class SignaturePadBaseExport extends SignaturePadBaseValidation 
     hash: string;
   }> {
     const { strokes, pointerType } = getSignaturePadHost(this);
-    const feature = await loadFeature<typeof Export>(this, 'export');
-    return (
-      (await feature?.computeMetadata(strokes, pointerType)) ??
-      { strokes: strokes.length, duration: 0, pointerType, hash: '' }
-    );
+    const feature = await this.loadExport();
+    return feature.computeMetadata(strokes, pointerType);
   }
 
 
   async download(name = 'signature.svg'): Promise<void> {
     const type = name.endsWith('.png') ? 'image/png' : 'image/svg+xml';
-    const url = this.toDataURL(type, { trim: true });
-    const feature = await loadFeature<typeof Export>(this, 'export');
-    feature?.handleDownload(this.ownerDocument, await url, name);
+    const [url, feature] = await Promise.all([this.toDataURL(type, { trim: true }), this.loadExport()]);
+    feature.handleDownload(this.ownerDocument, url, name);
   }
 }
