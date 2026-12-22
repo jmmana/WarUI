@@ -365,6 +365,10 @@
       "budget": 37.5,
       "enforce": false
     },
+    "scheduler/war-scheduler": {
+      "budget": 26.2,
+      "enforce": false
+    },
     "scroll-area/war-scroll-area": {
       "budget": 23.9,
       "enforce": false
