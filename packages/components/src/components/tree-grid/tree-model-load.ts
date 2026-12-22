@@ -120,25 +120,13 @@ export abstract class TreeModelLoad extends TreeModelExpansion {
           pageSize: o.childPageSize,
         });
         if (!s.loader || s.loader.token !== token || this.destroyed) return;
-        const page: TreeLoadResult = Array.isArray(raw)
-          ? { rows: raw as unknown[] }
-          : (raw as TreeLoadResult);
-        const runner =
-          getRunner() ?? (await loadRunner().catch(() => undefined));
-        // Collapsed, removed or superseded while that code was on its way.
-        if (!s.loader || s.loader.token !== token || this.destroyed) return;
-        if (!runner) {
-          lastError = new Error('Could not load the children code.');
-          break;
-        }
-        runner.createLoadedChildren(
-          this as unknown as TreeChildLoadTarget,
-          node,
-          page,
-          !!options.more,
+        const missing = await this.acceptPage(node, raw, token, {
+          more: !!options.more,
           keep,
-        );
-        return;
+        });
+        if (!missing) return;
+        lastError = missing;
+        break;
       } catch (error) {
         if (controller.signal.aborted || !s.loader || s.loader.token !== token)
           return;
@@ -150,5 +138,26 @@ export abstract class TreeModelLoad extends TreeModelExpansion {
       }
     }
     this.failLoad(node, lastError);
+  }
+
+  /** Puts a resolved page in the tree; returns the error when that code cannot load. */
+  protected async acceptPage(
+    node: TreeNode,
+    raw: unknown,
+    token: number,
+    load: { more: boolean; keep: boolean },
+  ): Promise<Error | undefined> {
+    const runner = getRunner() ?? (await loadRunner().catch(() => undefined));
+    const s = nodeState(node);
+    // Collapsed, removed or superseded while that code was on its way.
+    if (!s.loader || s.loader.token !== token || this.destroyed)
+      return undefined;
+    if (!runner) return new Error('Could not load the children code.');
+    const page: TreeLoadResult = Array.isArray(raw)
+      ? { rows: raw as unknown[] }
+      : (raw as TreeLoadResult);
+    const target = this as unknown as TreeChildLoadTarget;
+    runner.createLoadedChildren(target, node, page, load.more, load.keep);
+    return undefined;
   }
 }
