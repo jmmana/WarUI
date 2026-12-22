@@ -7,19 +7,23 @@ import type { CandlestickChartHost } from './candlestick-host.js';
 
 import { computeCandleLayout, computeCandleScale } from './candlestick-draw-scale.js';
 import { renderCandleFrameAndPriceAxis, renderCandleTimeAxis, renderCandleVolume } from './candlestick-draw-axes.js';
-import { renderPriceIndicators, renderOwnPaneIndicators } from './candlestick-draw-indicators.js';
 import { renderCandleBars, renderCandleAnnotations, renderCandleCrosshairAndNav } from './candlestick-draw-bars.js';
 
 /** Draws the complete candlestick chart SVG by composing scale, axes, indicators, bars, and overlays. */
-export function draw(host: CandlestickChartHost, marks: WarChartMark[], box: ChartBox): SVGTemplateResult {
+export function renderPlot(host: CandlestickChartHost, marks: WarChartMark[], box: ChartBox): SVGTemplateResult {
   const out: SVGTemplateResult[] = [];
   const layout = computeCandleLayout(host, box);
   const scale = computeCandleScale(host, box, layout);
   renderCandleFrameAndPriceAxis(host, box, layout, scale, out);
   renderCandleTimeAxis(host, box, layout, scale, out);
   renderCandleVolume(host, marks, layout, scale, out);
-  renderPriceIndicators(host, layout, scale, out);
-  renderOwnPaneIndicators(host, layout, scale, out);
+  const indicators =
+    host.feature<typeof import('./features/indicators.js')>('indicators');
+  indicators?.renderPriceIndicators(host, layout, scale, out);
+  host
+    .feature<typeof import('./features/annotations.js')>('annotations')
+    ?.renderComparedSeries(host, layout, scale, out);
+  indicators?.renderOwnPaneIndicators(host, layout, scale, out);
   renderCandleBars(host, marks, box, layout, scale, out);
   renderCandleAnnotations(host, layout, scale, out);
   renderCandleCrosshairAndNav(host, marks, box, layout, scale, out);

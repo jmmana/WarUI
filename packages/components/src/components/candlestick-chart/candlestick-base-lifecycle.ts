@@ -12,7 +12,7 @@ import { readServerData, buildMarks, shape } from './candlestick-data.js';
 import { rendererUsed, paintCanvas, watch } from './candlestick-canvas.js';
 import './candlestick-navigation.js';
 import './candlestick-indicators-api.js';
-import { draw, renderRanges } from './candlestick-draw.js';
+import { renderPlot, renderRanges } from './candlestick-draw.js';
 
 /** Campos privados, ciclo de vida de Lit, lectura/marcas, canvas y dibujo de `WarCandlestickChart`. */
 export class CandlestickBaseLifecycle extends WarChartElement {
@@ -180,7 +180,7 @@ export class CandlestickBaseLifecycle extends WarChartElement {
       }`;
   }
 
-  protected override draw(marks: WarChartMark[], box: ChartBox,): SVGTemplateResult { return draw(getCandlestickChartHost(this), marks, box); }
+  protected override draw(marks: WarChartMark[], box: ChartBox,): SVGTemplateResult { return renderPlot(getCandlestickChartHost(this), marks, box); }
 
   private renderRanges() { return renderRanges(getCandlestickChartHost(this)); }
 

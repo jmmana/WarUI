@@ -120,7 +120,7 @@ export function renderCandleBars(host: CandlestickChartHost, marks: WarChartMark
 
 /** Renders last-price line, orders, alerts, markers, and drawings on the main pane. */
 export function renderCandleAnnotations(host: CandlestickChartHost, layout: CandlePaneLayout, scale: CandlePriceScale, out: SVGTemplateResult[]): void {
-  const { w, axisW, x0, width, slot, xs, xAt, main } = layout;
+  const { w, axisW, x0, width, slot, xAt, main } = layout;
   const { py, axisX, anchor, num } = scale;
   // Last price, orders, markers, alerts.
   const last = host.series.at(-1);
@@ -130,26 +130,9 @@ export function renderCandleAnnotations(host: CandlestickChartHost, layout: Cand
         <rect x=${axisX - 2} y=${py(last.c) - 8} width=${axisW - 4} height="16" style="fill:${last.c >= last.o ? host.up : host.down}"></rect>
         <text x=${axisX} y=${py(last.c)} dominant-baseline="central" text-anchor=${anchor} style="fill:var(--war-color-surface);${num}">${host.formatValue(last.c)}</text></g>`,
     );
-  for (const o of host.orders ?? [])
-    out.push(
-      svg`<g part="order"><path d="M${x0} ${py(o.price)}H${x0 + width}" style="stroke:${o.side === 'buy' ? host.up : host.down};stroke-width:1.5"></path>
-        <text x=${x0 + 4} y=${py(o.price) - 4} style="fill:${o.side === 'buy' ? host.up : host.down}">${o.label ?? o.side} ${host.formatValue(o.price)}</text></g>`,
-    );
-  for (const a of host.alerts ?? [])
-    if (a.source === 'price')
-      out.push(
-        svg`<path part="alert" aria-hidden="true" d="M${x0} ${py(a.level)}H${x0 + width}" style="stroke:var(--war-color-warning);stroke-dasharray:1 4;stroke-width:2"><title>Alert ${a.id}</title></path>`,
-      );
-  for (const m of host.markers ?? []) {
-    const t = typeof m.time === 'number' ? m.time : Date.parse(m.time);
-    const i = Math.round(host.indexOf(t)) - host.start;
-    const c = w[i];
-    if (!c) continue;
-    const above = m.position !== 'below';
-    out.push(
-      svg`<g part="marker"><text x=${xs[i]!.x + xs[i]!.w / 2} y=${above ? py(c.h) - 12 : py(c.l) + 22} text-anchor="middle" style="font-size:0.75em;font-weight:600">${above ? '▼' : '▲'} ${m.text}</text></g>`,
-    );
-  }
+  host
+    .feature<typeof import('./features/annotations.js')>('annotations')
+    ?.renderAnnotations(host, layout, scale, out);
 
   // Drawings.
   host.feature<typeof import('./features/drawings.js')>('drawings')?.render.call(
