@@ -402,7 +402,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarImageComparer | Media & Documents | [#69](https://github.com/jmmana/warui/issues/69) | 132 | 132 | **100.0 %** |
 | ⚪ WarImageEditor | Media & Documents | [#70](https://github.com/jmmana/warui/issues/70) | 757 | 0 | **0.0 %** |
 | 🟢 WarCarousel | Media & Documents | [#1768](https://github.com/jmmana/warui/issues/1768) | 132 | 132 | **100.0 %** |
-| ⚪ WarVideoPlayer | Media & Documents | [#1211](https://github.com/jmmana/warui/issues/1211) | 792 | 0 | **0.0 %** |
+| 🟡 WarVideoPlayer | Media & Documents | [#1211](https://github.com/jmmana/warui/issues/1211) | 792 | 10 | **1.3 %** |
 | 🟢 WarAudioPlayer | Media & Documents | [#1708](https://github.com/jmmana/warui/issues/1708) | 132 | 132 | **100.0 %** |
 | ⚪ WarPDFViewer | Media & Documents | [#71](https://github.com/jmmana/warui/issues/71) | 767 | 0 | **0.0 %** |
 | 🟡 WarDocumentViewer | Media & Documents | [#72](https://github.com/jmmana/warui/issues/72) | 697 | 60 | **8.6 %** |

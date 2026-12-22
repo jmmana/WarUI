@@ -153,7 +153,7 @@
 | EPIC-CMP-131 | WarImageComparer | M12 | #69 |
 | EPIC-CMP-132 | WarImageEditor | M12 | #70 |
 | EPIC-CMP-133 | WarCarousel | M12 | Pending |
-| EPIC-CMP-134 | WarVideoPlayer | M12 | Pending |
+| EPIC-CMP-134 | WarVideoPlayer | M12 | #1211 |
 | EPIC-CMP-135 | WarAudioPlayer | M12 | #1708 |
 | EPIC-CMP-136 | WarPDFViewer | M12 | #71 |
 | EPIC-CMP-137 | WarDocumentViewer | M12 | #72 |
