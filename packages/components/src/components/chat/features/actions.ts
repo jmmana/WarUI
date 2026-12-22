@@ -39,7 +39,7 @@ export function getCopyText(
 }
 
 /** Copies the message text to the clipboard. */
-export async function copyMessage(element: WarChatMessageHost, m: WarChatItem) {
+export async function handleCopy(element: WarChatMessageHost, m: WarChatItem) {
   const { text, html: markup } = getCopyText(element, m);
   const detail: WarChatCopyDetail = {
     id: m.id,
@@ -89,7 +89,7 @@ export function render(element: WarChatMessageHost, m: WarChatItem) {
             part="action-copy"
             .icon=${element.copied ? chatIcons.check : chatIcons.copy}
             .label=${element.copied ? t.copied : t.copy}
-            @click=${() => void copyMessage(element, m)}
+            @click=${() => void handleCopy(element, m)}
           ></war-icon-button>`
         : html`<war-icon-button
             part="action-regenerate"
