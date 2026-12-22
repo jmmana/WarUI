@@ -83,7 +83,7 @@ export abstract class WarInputGroupBaseRenderView extends WarInputGroupBaseRende
         aria-busy=${this.loading ? 'true' : nothing}
         title=${this.disabled && this.disabledReason ? this.disabledReason : nothing}
         data-testid=${this.testId || nothing}
-        @keydown=${(event: KeyboardEvent) => host.onKeydown(event)}
+        @keydown=${(event: KeyboardEvent) => host.handleKeydown(event)}
         @focusout=${(event: FocusEvent) => {
           if (!this.shadowRoot!.contains(event.relatedTarget as Node | null)) {
             if (host.open === 'suggest') host.open = '';
