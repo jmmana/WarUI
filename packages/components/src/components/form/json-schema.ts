@@ -1,18 +1,20 @@
 /**
- * The optional JSON Schema adapter: the common keywords, as a Standard Schema.
- * war-form loads it when `schema` is a plain JSON Schema object.
+ * The optional JSON Schema adapter, as a Standard Schema. war-form loads it
+ * when `schema` is a plain JSON Schema object.
  *
- * Supported: type, required, properties, additionalProperties, items,
- * minItems, maxItems, uniqueItems, minLength, maxLength, pattern, format
- * (email, uri, url, date, time, date-time, uuid), minimum, maximum,
+ * Supported: type, required, properties, additionalProperties, propertyNames,
+ * minProperties, maxProperties, dependentRequired (and `dependencies` lists),
+ * items, prefixItems, tuple items with additionalItems, minItems, maxItems,
+ * uniqueItems, minLength, maxLength, pattern, format (email, uri, url, date,
+ * time, date-time, uuid; password is ignored), minimum, maximum,
  * exclusiveMinimum, exclusiveMaximum, multipleOf, enum, const, allOf, anyOf,
- * oneOf, not, if/then/else, and `errorMessage` to replace a message.
+ * oneOf, not, if/then/else, local $ref ($defs, definitions, recursive), and
+ * `errorMessage` to replace a message. Annotations and `x-` keys are silent.
  *
- * Not supported (reported in `unsupported`): $ref, $defs, definitions,
- * $dynamicRef, prefixItems, tuple `items`, contains, minContains, maxContains,
- * patternProperties, propertyNames, minProperties, maxProperties,
- * dependencies, dependentRequired, dependentSchemas, unevaluatedItems,
- * unevaluatedProperties, contentEncoding, contentMediaType, contentSchema.
+ * Anything else (remote $ref, $anchor, $dynamicRef, patternProperties,
+ * contains, dependentSchemas, unevaluated*, another format, an invalid
+ * pattern…) makes `createJsonSchemaValidator` throw, unless
+ * `ignoreUnsupported` is set; `unsupported` then lists it.
  */
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { en } from '@warlockcode/warui-core/i18n/messages/form';
@@ -22,8 +24,11 @@ import { isSameFormData } from './form-data.js';
 import {
   applyArrayKeywords,
   applyNumberKeywords,
+  applyObjectKeywords,
   applyStringKeywords,
+  type Report,
 } from './json-schema-checks.js';
+import { getUnsupportedKeywords, resolveReference } from './json-schema-keywords.js';
 import type { WarStandardSchema, WarStandardSchemaIssue } from './form-types.js';
 
 registerMessages('form', 'en', en);
@@ -33,7 +38,17 @@ export interface JsonSchema {
   properties?: Readonly<Record<string, JsonSchema | boolean>>;
   required?: readonly string[];
   additionalProperties?: JsonSchema | boolean;
-  items?: JsonSchema | boolean | readonly unknown[];
+  items?: JsonSchema | boolean | readonly JsonSchema[];
+  additionalItems?: JsonSchema | boolean;
+  prefixItems?: readonly (JsonSchema | boolean)[];
+  propertyNames?: JsonSchema | boolean;
+  minProperties?: number;
+  maxProperties?: number;
+  dependentRequired?: Readonly<Record<string, readonly string[]>>;
+  dependencies?: Readonly<Record<string, unknown>>;
+  $ref?: string;
+  $defs?: Readonly<Record<string, JsonSchema | boolean>>;
+  definitions?: Readonly<Record<string, JsonSchema | boolean>>;
   minItems?: number;
   maxItems?: number;
   uniqueItems?: boolean;
@@ -62,42 +77,16 @@ export interface JsonSchema {
 
 export interface JsonSchemaRun {
   check(schema: JsonSchema | boolean, value: unknown, path: readonly PropertyKey[]): void;
+  /** True when a value satisfies a schema, without reporting. */
+  isPassing(schema: JsonSchema | boolean, value: unknown, path?: readonly PropertyKey[]): boolean;
 }
 
 export interface JsonSchemaOptions {
   /** Locale of the messages; defaults to the browser's. */
   locale?: string | (() => string);
+  /** Accept a schema with keywords the adapter cannot apply, and skip them. */
+  ignoreUnsupported?: boolean;
 }
-
-const UNSUPPORTED = new Set(
-  (
-    '$ref $defs definitions $dynamicRef prefixItems contains minContains maxContains ' +
-    'patternProperties propertyNames minProperties maxProperties dependencies ' +
-    'dependentRequired dependentSchemas unevaluatedItems unevaluatedProperties ' +
-    'contentEncoding contentMediaType contentSchema'
-  ).split(' '),
-);
-const SCHEMA_MAPS = ['properties'];
-const SCHEMA_LISTS = ['allOf', 'anyOf', 'oneOf'];
-const SCHEMA_SLOTS = ['items', 'additionalProperties', 'not', 'if', 'then', 'else'];
-
-/** The keywords of a schema that this adapter ignores. */
-function getUnsupportedKeywords(schema: unknown, found = new Set<string>()): Set<string> {
-  if (!isPlainObject(schema)) return found;
-  for (const key of Object.keys(schema)) if (UNSUPPORTED.has(key)) found.add(key);
-  if (Array.isArray(schema['items'])) found.add('items (tuple)');
-  const children = [
-    ...SCHEMA_SLOTS.map((key) => schema[key]),
-    ...SCHEMA_MAPS.flatMap((key) => Object.values((schema[key] ?? {}) as Record<string, unknown>)),
-    ...SCHEMA_LISTS.flatMap((key) => (schema[key] ?? []) as unknown[]),
-  ];
-  for (const child of children) getUnsupportedKeywords(child, found);
-  return found;
-}
-
-/** An empty input is a missing value, except where the type says otherwise. */
-const isMissing = (value: unknown): boolean =>
-  value === undefined || value === null || value === '';
 
 function isType(type: string, value: unknown): boolean {
   if (type === 'array') return Array.isArray(value);
@@ -109,75 +98,78 @@ function isType(type: string, value: unknown): boolean {
 }
 
 /** Text typed for a number is read as one, as the user meant it. */
-function resolveTypedValue(schema: JsonSchema, value: unknown): unknown {
-  const type = schema.type;
-  if ((type === 'number' || type === 'integer') && typeof value === 'string' && value.trim()) {
+function resolveTypedValue(types: readonly string[], value: unknown): unknown {
+  const wantsNumber = types.includes('number') || types.includes('integer');
+  if (wantsNumber && !types.includes('string') && typeof value === 'string' && value.trim()) {
     const number = Number(value);
     return Number.isNaN(number) ? value : number;
   }
   return value;
 }
 
-type Issues = WarStandardSchemaIssue[];
-
 class SchemaRun implements JsonSchemaRun {
-  readonly issues: Issues = [];
-  readonly locale: string;
+  readonly issues: WarStandardSchemaIssue[] = [];
+  /** The references being applied, by place, so a cycle stops. */
+  readonly #active: Map<unknown, Set<string>>;
 
-  constructor(locale: string) {
-    this.locale = locale;
+  constructor(
+    readonly root: unknown,
+    readonly locale: string,
+    active = new Map<unknown, Set<string>>(),
+  ) {
+    this.#active = active;
   }
 
   check(schema: JsonSchema | boolean, raw: unknown, path: readonly PropertyKey[]): void {
-    const report = (key: string, values?: Record<string, unknown>, at = path): void => {
+    const report: Report = (key, values, at = path) => {
       const own = typeof schema === 'object' ? schema.errorMessage : undefined;
-      this.issues.push({ path: at, message: own ?? lookupMessage(key, this.locale, values as never) });
+      this.issues.push({
+        path: at,
+        message: own ?? lookupMessage(key, this.locale, values as never),
+      });
     };
     if (schema === false) return report('formInvalid');
     if (schema === true || !isPlainObject(schema)) return;
-    const value = resolveTypedValue(schema, raw);
-    this.#applyChoices(schema, value, report);
+    if (typeof schema.$ref === 'string') this.#applyReference(schema.$ref, raw, path);
     const types = schema.type === undefined ? [] : [schema.type].flat();
+    const value = resolveTypedValue(types, raw);
+    this.#applyChoices(schema, value, report);
     if (types.length && !types.some((type) => isType(type, value)))
       return report(types[0] === 'number' || types[0] === 'integer' ? 'formNumber' : 'formInvalid');
     if (typeof value === 'string') applyStringKeywords(schema, value, report);
     else if (typeof value === 'number') applyNumberKeywords(schema, value, report);
     else if (Array.isArray(value)) applyArrayKeywords(this, schema, value, path, report);
-    else if (isPlainObject(value)) this.#applyObject(schema, value, path, report);
+    else if (isPlainObject(value)) applyObjectKeywords(this, schema, value, path, report);
     this.#applyCombined(schema, value, path, report);
   }
 
-  #applyChoices(schema: JsonSchema, value: unknown, report: (key: string) => void): void {
+  /** A reference met again at the same place adds nothing: skip it. */
+  #applyReference(reference: string, value: unknown, path: readonly PropertyKey[]): void {
+    const target = resolveReference(this.root, reference) as JsonSchema | boolean | undefined;
+    if (target === undefined) return;
+    const place = JSON.stringify(path.map(String));
+    let places = this.#active.get(target);
+    if (!places) this.#active.set(target, (places = new Set<string>()));
+    if (places.has(place)) return;
+    places.add(place);
+    this.check(target, value, path);
+    places.delete(place);
+  }
+
+  #applyChoices(schema: JsonSchema, value: unknown, report: Report): void {
     if (schema.enum && !schema.enum.some((item) => isSameFormData(item, value)))
       report('formChoice');
     if (schema.const !== undefined && !isSameFormData(schema.const, value)) report('formInvalid');
   }
 
-  #applyObject(
-    schema: JsonSchema,
-    value: Record<string, unknown>,
-    path: readonly PropertyKey[],
-    report: (key: string, values?: Record<string, unknown>, at?: PropertyKey[]) => void,
-  ): void {
-    const properties = schema.properties ?? {};
-    const required = new Set(schema.required ?? []);
-    for (const key of required)
-      if (!Object.hasOwn(value, key) || isMissing(value[key]))
-        report('formRequired', undefined, [...path, key]);
-    for (const [key, item] of Object.entries(value)) {
-      if (isMissing(item)) continue;
-      const child = Object.hasOwn(properties, key)
-        ? properties[key]!
-        : schema.additionalProperties;
-      if (child === false) report('formUnknown', undefined, [...path, key]);
-      else if (child !== undefined) this.check(child, item, [...path, key]);
-    }
-  }
-
-  /** True when a value satisfies a schema, without reporting. */
-  #isPassing(schema: JsonSchema, value: unknown): boolean {
-    const probe = new SchemaRun(this.locale);
-    probe.check(schema, value, []);
+  isPassing(
+    schema: JsonSchema | boolean,
+    value: unknown,
+    path: readonly PropertyKey[] = [],
+  ): boolean {
+    // A probe shares the references being applied, so it cannot loop either.
+    const probe = new SchemaRun(this.root, this.locale, this.#active);
+    probe.check(schema, value, path);
     return probe.issues.length === 0;
   }
 
@@ -185,34 +177,43 @@ class SchemaRun implements JsonSchemaRun {
     schema: JsonSchema,
     value: unknown,
     path: readonly PropertyKey[],
-    report: (key: string) => void,
+    report: Report,
   ): void {
     for (const part of schema.allOf ?? []) this.check(part, value, path);
-    if (schema.anyOf && !schema.anyOf.some((part) => this.#isPassing(part, value)))
-      report('formInvalid');
-    if (schema.oneOf && schema.oneOf.filter((part) => this.#isPassing(part, value)).length !== 1)
-      report('formInvalid');
-    if (schema.not && this.#isPassing(schema.not, value)) report('formInvalid');
+    const passes = (part: JsonSchema) => this.isPassing(part, value, path);
+    if (schema.anyOf && !schema.anyOf.some(passes)) report('formInvalid');
+    if (schema.oneOf && schema.oneOf.filter(passes).length !== 1) report('formInvalid');
+    if (schema.not && passes(schema.not)) report('formInvalid');
     if (schema.if) {
-      const branch = this.#isPassing(schema.if, value) ? schema.then : schema.else;
+      const branch = passes(schema.if) ? schema.then : schema.else;
       if (branch) this.check(branch, value, path);
     }
   }
 }
 
-/** A Standard Schema for a JSON Schema object, plus the keywords it ignores. */
+/**
+ * A Standard Schema for a JSON Schema object. Throws when the schema has a
+ * keyword it cannot apply, so data is never passed as valid by omission.
+ */
 export function createJsonSchemaValidator(
   schema: JsonSchema,
   options: JsonSchemaOptions = {},
 ): WarStandardSchema & { readonly unsupported: readonly string[] } {
-  const { locale } = options;
+  const { locale, ignoreUnsupported } = options;
+  const unsupported = getUnsupportedKeywords(schema);
+  if (unsupported.length && !ignoreUnsupported)
+    throw new Error(
+      `war-form JSON Schema: cannot apply ${unsupported.join(', ')}. ` +
+        'Remove it, or pass `createJsonSchemaValidator(schema, { ignoreUnsupported: true })` as `schema`.',
+    );
   return {
-    unsupported: [...getUnsupportedKeywords(schema)],
+    unsupported,
     '~standard': {
       version: 1,
       vendor: 'warui-json-schema',
       validate(value) {
         const run = new SchemaRun(
+          schema,
           resolveLocale(typeof locale === 'function' ? locale() : locale),
         );
         run.check(schema, value, []);

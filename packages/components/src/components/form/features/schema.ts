@@ -1,5 +1,4 @@
 /** The adapter of the `schema` property (loaded when it is set). */
-import { devWarn } from '../../../base/dev-warn.js';
 import type { WarStandardSchema } from '../form-types.js';
 import type { JsonSchema } from '../json-schema.js';
 
@@ -14,9 +13,14 @@ export async function resolveSchema(
   let adapter = adapters.get(schema);
   if (!adapter) {
     const { createJsonSchemaValidator } = await import('../json-schema.js');
-    const created = createJsonSchemaValidator(schema as JsonSchema, { locale });
-    if (created.unsupported.length)
-      devWarn('war-form', `JSON Schema keywords ignored: ${created.unsupported.join(', ')}`);
+    let created: WarStandardSchema;
+    try {
+      created = createJsonSchemaValidator(schema as JsonSchema, { locale });
+    } catch (error) {
+      // A mistake of the page's author: say it outright; the form stays invalid.
+      console.error(error);
+      throw error;
+    }
     adapters.set(schema, (adapter = created));
   }
   return adapter;

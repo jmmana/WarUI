@@ -178,6 +178,13 @@ describe('war-form schemas', () => {
     });
   });
 
+  it('stays invalid and says why when the schema cannot be applied', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const element = await createMounted({ schema: { contains: {} } });
+    expect(await element.checkValidity()).toBe(false);
+    expect(String(error.mock.calls[0]![0])).toContain('contains');
+  });
+
   it('accepts any Standard Schema', async () => {
     const element = await createMounted({
       schema: {
