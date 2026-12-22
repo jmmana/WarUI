@@ -144,6 +144,34 @@ export async function handleDrillThrough(host: PivotGridHost, target?: WarPivotG
   host.emit('drill-through-opened', { target: t, count: st.total });
 }
 
+/** Requests one drill-through page, rejecting when the request aborts. */
+function loadDrillPage(
+  o: NonNullable<PivotGridHost['drillThroughOptions']>,
+  st: WarPivotGridDrillState,
+  abort: AbortController,
+) {
+  const pageSize = o.pageSize ?? 50;
+  return Promise.race([
+    o.dataProvider!({
+      query: st.query,
+      skip: st.page * pageSize,
+      take: pageSize,
+      ...(st.sort ? { sort: st.sort } : {}),
+      ...(st.search ? { search: st.search } : {}),
+      signal: abort.signal,
+    }),
+    new Promise<never>((_r, rej) =>
+      abort.signal.addEventListener('abort', () =>
+        rej(
+          abort.signal.reason instanceof Error
+            ? abort.signal.reason
+            : new Error('aborted'),
+        ),
+      ),
+    ),
+  ]);
+}
+
 /** Executes loadDrill for WarPivotGrid. */
 export async function loadDrill(host: PivotGridHost, st: WarPivotGridDrillState, abort: AbortController,): Promise<void> {
   const o = host.drillThroughOptions;
@@ -155,26 +183,7 @@ export async function loadDrill(host: PivotGridHost, st: WarPivotGridDrillState,
     ? setTimeout(() => abort.abort(new Error('timeout')), o.requestTimeoutMs)
     : undefined;
   try {
-    const pageSize = o.pageSize ?? 50;
-    const res = await Promise.race([
-      o.dataProvider({
-        query: st.query,
-        skip: st.page * pageSize,
-        take: pageSize,
-        ...(st.sort ? { sort: st.sort } : {}),
-        ...(st.search ? { search: st.search } : {}),
-        signal: abort.signal,
-      }),
-      new Promise<never>((_r, rej) =>
-        abort.signal.addEventListener('abort', () =>
-          rej(
-            abort.signal.reason instanceof Error
-              ? abort.signal.reason
-              : new Error('aborted'),
-          ),
-        ),
-      ),
-    ]);
+    const res = await loadDrillPage(o, st, abort);
     if (abort.signal.aborted || host.drillAbort !== abort) return;
     st.records = res.records;
     st.total = res.total;

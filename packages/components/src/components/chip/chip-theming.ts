@@ -1,3 +1,4 @@
+import { CHIP_SAFE_SELECTOR, parseChipCssValue } from './chip-css-value.js';
 import { contrastRatio, parseSolidRgb } from './chip-color.js';
 
 /** Brand configuration passed to `createChipTheme()`. */
@@ -35,7 +36,8 @@ export interface WarChipThemeResult {
 /** Built-in palette entry combining a WarUI tone with a non-colour marker glyph. */
 export interface WarChipPaletteEntry {
   readonly label: string;
-  readonly tone: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  readonly tone:
+    'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   readonly appearance: 'filled' | 'outlined' | 'soft';
   readonly marker: string;
 }
@@ -95,26 +97,12 @@ export const CHIP_TOKENS: Readonly<Record<string, string>> = {
   '--war-chip-max-inline-size': '20rem',
 };
 
-const SAFE_CSS_VALUE = /^[^;{}<>"'\\]{1,200}$/;
-const SAFE_SELECTOR = /^[a-zA-Z0-9\s:.,#\[\]="'_-]{1,120}$/;
-
-function sanitizeValue(value: string | undefined): string | undefined {
-  if (!value) return undefined;
-  const trimmed = value.trim();
-  return trimmed && SAFE_CSS_VALUE.test(trimmed) ? trimmed : undefined;
-}
-
-/**
- * Generates a token-only WarChip theme from minimal brand settings and reports
- * WCAG 2.2 AA contrast results for each surface pair.
- */
-export function createChipTheme(brand: WarChipBrand): WarChipThemeResult {
-  const color = sanitizeValue(brand.color) ?? 'var(--war-color-primary)';
-  const selector =
-    brand.selector && SAFE_SELECTOR.test(brand.selector.trim())
-      ? brand.selector.trim()
-      : ':root';
-
+/** Picks the readable foreground for a brand colour and records the WCAG contrast result. */
+function computeChipBrandContrast(color: string): {
+  contrast: WarChipContrastCheck[];
+  failing: string[];
+  foregroundToken: string;
+} {
   const rgb = parseSolidRgb(color);
   const contrast: WarChipContrastCheck[] = [];
   const failing: string[] = [];
@@ -145,18 +133,35 @@ export function createChipTheme(brand: WarChipBrand): WarChipThemeResult {
     failing.push('brand foreground on brand background');
   }
 
+  return { contrast, failing, foregroundToken };
+}
+
+/**
+ * Generates a token-only WarChip theme from minimal brand settings and reports
+ * WCAG 2.2 AA contrast results for each surface pair.
+ */
+export function createChipTheme(brand: WarChipBrand): WarChipThemeResult {
+  const color = parseChipCssValue(brand.color) ?? 'var(--war-color-primary)';
+  const selector =
+    brand.selector && CHIP_SAFE_SELECTOR.test(brand.selector.trim())
+      ? brand.selector.trim()
+      : ':root';
+
+  const { contrast, failing, foregroundToken } =
+    computeChipBrandContrast(color);
+
   const tokens: Record<string, string> = {
     '--war-chip-background': color,
     '--war-chip-foreground': foregroundToken,
     '--war-chip-border': color,
   };
-  const radius = sanitizeValue(brand.radius);
+  const radius = parseChipCssValue(brand.radius);
   if (radius) tokens['--war-chip-radius'] = radius;
-  const fontFamily = sanitizeValue(brand.fontFamily);
+  const fontFamily = parseChipCssValue(brand.fontFamily);
   if (fontFamily) tokens['--war-chip-font-family'] = fontFamily;
-  const borderWidth = sanitizeValue(brand.borderWidth);
+  const borderWidth = parseChipCssValue(brand.borderWidth);
   if (borderWidth) tokens['--war-chip-border-width'] = borderWidth;
-  const shadow = sanitizeValue(brand.shadow);
+  const shadow = parseChipCssValue(brand.shadow);
   if (shadow) tokens['--war-chip-shadow'] = shadow;
 
   const lines = Object.entries(tokens).map(([k, v]) => `  ${k}: ${v};`);
@@ -178,64 +183,7 @@ export function chipPalette(
     : CHIP_PALETTES.accessible;
 }
 
-/**
- * Resolves the nearest scoped theme (`light | dark | high-contrast`) on an
- * element or its owner/ancestor chain, supporting portalled elements.
- */
-export function resolveChipTheme(
-  element: Element | null | undefined,
-  owner?: Element | null,
-): 'light' | 'dark' | 'high-contrast' | undefined {
-  let cursor: Element | null = element ?? null;
-  const visited = new Set<Element>();
-  while (cursor && !visited.has(cursor)) {
-    visited.add(cursor);
-    const attr =
-      cursor.getAttribute('data-war-theme') ?? cursor.getAttribute('data-theme');
-    if (attr === 'light' || attr === 'dark' || attr === 'high-contrast') {
-      return attr;
-    }
-    const parent: Element | null =
-      cursor.parentElement ??
-      (cursor.getRootNode() instanceof ShadowRoot
-        ? (cursor.getRootNode() as ShadowRoot).host
-        : null);
-    cursor = parent ?? (owner && !visited.has(owner) ? owner : null);
-  }
-  return undefined;
-}
-
-/**
- * Applies a scoped theme and only the changed `--war-chip-*` tokens to a
- * specific region container, returning a cleanup function with no global side
- * effects.
- */
-export function applyChipThemeScope(
-  container: HTMLElement,
-  theme: 'light' | 'dark' | 'high-contrast',
-  overrides: Readonly<Record<string, string>> = {},
-): () => void {
-  const prevTheme = container.getAttribute('data-war-theme');
-  const prevTokens = new Map<string, string>();
-  container.setAttribute('data-war-theme', theme);
-  for (const [key, value] of Object.entries(overrides)) {
-    if (!key.startsWith('--war-chip-')) continue;
-    const safe = sanitizeValue(value);
-    if (!safe) continue;
-    prevTokens.set(key, container.style.getPropertyValue(key));
-    container.style.setProperty(key, safe);
-  }
-  return () => {
-    if (prevTheme === null) container.removeAttribute('data-war-theme');
-    else container.setAttribute('data-war-theme', prevTheme);
-    for (const [key, prev] of prevTokens) {
-      if (prev) container.style.setProperty(key, prev);
-      else container.style.removeProperty(key);
-    }
-  };
-}
-
-/** Options for `exportChipTokens()`. */
+/** Options for `formatChipTokens()`. */
 export interface WarChipTokenExportOptions {
   selector?: string;
   overrides?: Readonly<Record<string, string>>;
@@ -246,14 +194,14 @@ export interface WarChipTokenExportOptions {
  * Exports all documented WarChip design tokens (with optional overrides and
  * contrast metadata) as plain CSS or JSON text for design tools and strict CSP.
  */
-export function exportChipTokens(
+export function formatChipTokens(
   options: WarChipTokenExportOptions = {},
 ): string {
   const merged: Record<string, string> = { ...CHIP_TOKENS };
   if (options.overrides) {
     for (const [k, v] of Object.entries(options.overrides)) {
       if (!k.startsWith('--war-chip-')) continue;
-      const safe = sanitizeValue(v);
+      const safe = parseChipCssValue(v);
       if (safe) merged[k] = safe;
     }
   }
@@ -269,7 +217,7 @@ export function exportChipTokens(
     );
   }
   const selector =
-    options.selector && SAFE_SELECTOR.test(options.selector.trim())
+    options.selector && CHIP_SAFE_SELECTOR.test(options.selector.trim())
       ? options.selector.trim()
       : ':root';
   const body = Object.entries(merged)
@@ -278,22 +226,9 @@ export function exportChipTokens(
   return `/* WarChip tokens — WCAG 2.2 AA (>= 4.5:1 text, >= 3:1 UI) */\n${selector} {\n${body}\n}`;
 }
 
-/**
- * Installs a token stylesheet into a document or ShadowRoot without inline
- * styles, supporting a CSP `nonce` attribute and returning a cleanup disposer.
- */
-export function installChipThemeSheet(
-  cssText: string,
-  options: { target?: Document | ShadowRoot; nonce?: string } = {},
-): () => void {
-  const root = options.target ?? document;
-  const isDoc = root.nodeType === 9;
-  const doc = isDoc ? (root as Document) : (root.ownerDocument ?? document);
-  const style = doc.createElement('style');
-  style.setAttribute('data-war-chip-theme', '');
-  if (options.nonce) style.setAttribute('nonce', options.nonce);
-  style.textContent = cssText;
-  const mount = isDoc ? (root as Document).head : root;
-  mount.append(style);
-  return () => style.remove();
-}
+export {
+  resolveChipTheme,
+  applyChipThemeScope,
+  installChipThemeSheet,
+} from './chip-theme-scope.js';
+export { formatChipTokens as exportChipTokens };

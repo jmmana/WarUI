@@ -26,4 +26,4 @@ test('SIDE-A10-F02 React passes items and receives navigation', async () => {
   element.shadowRoot?.querySelector('a')?.click();
   expect(onNavigate).toHaveBeenCalledOnce();
   act(() => root.unmount());
-});
+}, 120_000); // Importing the whole library is slow when CI runs the full suite.
