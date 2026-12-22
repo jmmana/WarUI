@@ -111,7 +111,7 @@ function renderAnchor(
       aria-current=${host.isCurrent(link.href) ? 'page' : nothing}
       aria-disabled=${link.disabled ? 'true' : nothing}
       data-link=${id}
-      @click=${(e: Event) => host.onLink(link, item, e)}
+      @click=${(e: Event) => host.handleLinkClick(link, item, e)}
       @pointerenter=${events?.onenter ?? nothing}
       @focus=${events?.onenter ?? nothing}
       @pointerleave=${events?.onleave ?? nothing}

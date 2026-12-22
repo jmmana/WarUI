@@ -45,7 +45,7 @@ function renderFeatured(
     ${featured.image ? html`<img src=${featured.image} alt="" loading="lazy" />` : nothing}
     <strong>${host.isolate(featured.title)}</strong>
     ${featured.text ? html`<p>${featured.text}</p>` : nothing}
-    ${featured.href ? html`<a class="link" part="link" href=${featured.href} @click=${(e: Event) => host.onLink({ id: featured.title, label: featured.title, href: featured.href }, item, e)}>${featured.cta ?? host.text('megaMore')}</a>` : nothing}
+    ${featured.href ? html`<a class="link" part="link" href=${featured.href} @click=${(e: Event) => host.handleLinkClick({ id: featured.title, label: featured.title, href: featured.href }, item, e)}>${featured.cta ?? host.text('megaMore')}</a>` : nothing}
   </aside>`;
 }
 

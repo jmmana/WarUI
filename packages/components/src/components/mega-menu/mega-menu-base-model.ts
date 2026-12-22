@@ -13,7 +13,7 @@ export abstract class WarMegaMenuBaseModel extends WarMegaMenuBaseState {
     if (collapsed !== host.collapsedNow) {
       host.collapsedNow = collapsed;
       if (!collapsed) {
-        host.mobileOpen = false;
+        host.isMobileOpen = false;
         host.drill = '';
       }
       host.closePanel('resize');
@@ -182,7 +182,7 @@ export abstract class WarMegaMenuBaseModel extends WarMegaMenuBaseState {
       tab: host.tabs.get(host.opened) ?? '',
       pinned: [...host.pins],
       collapsed: host.collapsedNow,
-      mobileOpen: host.mobileOpen,
+      mobileOpen: host.isMobileOpen,
       drill: host.drill,
       visible: model.slice(0, count).map((i) => i.id),
       overflow: model.slice(count).map((i) => i.id),

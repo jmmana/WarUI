@@ -77,7 +77,7 @@ export abstract class WarMegaMenuBaseActions extends WarMegaMenuBaseModel {
     const host = getMegaMenuHost(this);
     host.pins.clear();
     this.closePanel('api');
-    host.mobileOpen = false;
+    host.isMobileOpen = false;
     host.drill = '';
     this.requestUpdate();
   }

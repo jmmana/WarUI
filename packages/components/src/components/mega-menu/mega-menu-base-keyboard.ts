@@ -49,8 +49,8 @@ export abstract class WarMegaMenuBaseKeyboard extends WarMegaMenuBasePointer {
     if (host.opened) {
       event.preventDefault();
       this.closePanel('escape');
-    } else if (host.mobileOpen) {
-      host.mobileOpen = false;
+    } else if (host.isMobileOpen) {
+      host.isMobileOpen = false;
       host.drill = '';
       this.requestUpdate();
       this.renderRoot.querySelector<HTMLElement>('.burger')?.focus();

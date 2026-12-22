@@ -9,13 +9,13 @@ export abstract class WarMegaMenuBasePointer extends WarMegaMenuBaseActions {
   // ---------------------------------------------------------- events
 
   /** @exception default-path */
-  private readonly onOutside = (event: PointerEvent): void => {
+  private readonly handleOutside = (event: PointerEvent): void => {
     const host = getMegaMenuHost(this);
-    if (!host.opened && !host.mobileOpen) return;
+    if (!host.opened && !host.isMobileOpen) return;
     if (event.composedPath().includes(this)) return;
     this.closePanel('outside');
-    if (host.mobileOpen && this.mobileMode === 'drawer') {
-      host.mobileOpen = false;
+    if (host.isMobileOpen && this.mobileMode === 'drawer') {
+      host.isMobileOpen = false;
       this.requestUpdate();
     }
   };
@@ -31,10 +31,10 @@ export abstract class WarMegaMenuBasePointer extends WarMegaMenuBaseActions {
     }
     host.lastScroll = y;
   };
-  private readonly onRoute = (): void => {
+  private readonly handleRoute = (): void => {
     const host = getMegaMenuHost(this);
     this.closePanel('route');
-    host.mobileOpen = false;
+    host.isMobileOpen = false;
     this.requestUpdate();
   };
   private readonly onFocusOut = (event: FocusEvent): void => {
@@ -73,7 +73,7 @@ export abstract class WarMegaMenuBasePointer extends WarMegaMenuBaseActions {
       return;
     this.toggle(item.id, 'click');
   }
-  private onLink(
+  private handleLinkClick(
     link: WarMegaMenuLink,
     item: WarMegaMenuItem,
     event: Event,
@@ -104,7 +104,7 @@ export abstract class WarMegaMenuBasePointer extends WarMegaMenuBaseActions {
     this.count('link');
     if (!host.pins.has(item.id)) {
       this.closePanel('route');
-      if (this.mobileMode === 'drawer') host.mobileOpen = false;
+      if (this.mobileMode === 'drawer') host.isMobileOpen = false;
     }
   }
 }

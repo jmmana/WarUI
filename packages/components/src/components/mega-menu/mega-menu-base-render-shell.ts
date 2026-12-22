@@ -84,10 +84,10 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
       return html`<button
         type="button"
         class="burger"
-        aria-expanded=${host.mobileOpen ? 'true' : 'false'}
+        aria-expanded=${host.isMobileOpen ? 'true' : 'false'}
         aria-controls="mobile-menu"
         @click=${() => {
-          host.mobileOpen = !host.mobileOpen;
+          host.isMobileOpen = !host.isMobileOpen;
           host.drill = '';
           this.requestUpdate();
         }}
@@ -161,14 +161,14 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
     const host = getMegaMenuHost(this);
     if (host.collapsedNow && this.mobileMode === 'bottom')
       return host.bottomBar(model);
-    if (!host.collapsedNow || !host.mobileOpen) return nothing;
+    if (!host.collapsedNow || !host.isMobileOpen) return nothing;
     return html`${
       this.mobileMode === 'drawer'
         ? html`<div
             class="backdrop"
             part="backdrop"
             @click=${() => {
-              host.mobileOpen = false;
+              host.isMobileOpen = false;
               this.requestUpdate();
             }}
           ></div>`

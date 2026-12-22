@@ -13,7 +13,7 @@ export interface MegaMenuInternals {
   effectiveTrigger: (item: WarMegaMenuItem) => 'hover' | 'click' | 'both';
   hostW: number;
   collapsedNow: boolean;
-  mobileOpen: boolean;
+  isMobileOpen: boolean;
   drill: string;
   visibleCount: number;
   markup: WarMegaMenuItem[];
@@ -38,7 +38,7 @@ export interface MegaMenuInternals {
   typed: string;
   typedAt: number;
   isCurrent: (href: string | undefined) => boolean;
-  onLink: (link: WarMegaMenuLink, item: WarMegaMenuItem, event: Event) => void;
+  handleLinkClick: (link: WarMegaMenuLink, item: WarMegaMenuItem, event: Event) => void;
   renderMenuLink: (link: WarMegaMenuLink, item: WarMegaMenuItem, menuRole: boolean) => TemplateResult;
   clockNow: () => number;
   panelOf: (item: WarMegaMenuItem) => WarMegaMenuPanel;
@@ -51,9 +51,9 @@ export interface MegaMenuInternals {
   readonly handleKey: (event: KeyboardEvent) => void;
   readonly onFocusOut: (event: FocusEvent) => void;
   readonly onMove: (event: PointerEvent) => void;
-  readonly onOutside: (event: PointerEvent) => void;
+  readonly handleOutside: (event: PointerEvent) => void;
   readonly onScroll: () => void;
-  readonly onRoute: () => void;
+  readonly handleRoute: () => void;
   observer: ResizeObserver | undefined;
   measure: () => void;
   mutations: MutationObserver | undefined;

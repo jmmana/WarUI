@@ -50,7 +50,7 @@ export abstract class WarMegaMenuBaseRenderPanels extends WarMegaMenuBaseRenderL
               aria-current=${host.isCurrent(item.href) ? 'page' : nothing}
               ?data-trail=${trail}
               tabindex=${tab}
-              @click=${(e: Event) => host.onLink({ id: item.id, label: item.label, href: item.href }, item, e)}
+              @click=${(e: Event) => host.handleLinkClick({ id: item.id, label: item.label, href: item.href }, item, e)}
               >${common}</a
             >`
       }

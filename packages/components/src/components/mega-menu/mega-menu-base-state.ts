@@ -1,19 +1,28 @@
+import type { PropertyDeclarations } from 'lit';
 import { WarMegaMenuBaseLayoutProperties } from './mega-menu-base-layout-properties.js';
 import type { WarMegaMenuPanel, WarMegaMenuPoint, WarMegaMenuItem } from './mega-menu-model.js';
 
 /** Private state shared by every part of the mega menu. */
 export abstract class WarMegaMenuBaseState extends WarMegaMenuBaseLayoutProperties {
+  /** The panel triggers: reactive, so setting one loads the panel feature. */
+  static override properties: typeof WarMegaMenuBaseLayoutProperties.properties & PropertyDeclarations = {
+    ...WarMegaMenuBaseLayoutProperties.properties,
+    opened: { state: true },
+    isMobileOpen: { state: true },
+    query: { state: true },
+  };
+
   private moreOpen = false;
-  private opened = '';
+  declare private opened: string;
   private tabs = new Map<string, string>();
   private pins = new Set<string>();
   private loaded = new Map<string, WarMegaMenuPanel>();
   private loadState = new Map<string, 'loading' | 'error'>();
   private collapsedNow = false;
-  private mobileOpen = false;
+  declare private isMobileOpen: boolean;
   private drill = '';
   private sub = '';
-  private query = '';
+  declare private query: string;
   private card: { text: string; x: number; y: number } | null = null;
   private visibleCount = -1;
   private fitKey = '';
@@ -33,4 +42,12 @@ export abstract class WarMegaMenuBaseState extends WarMegaMenuBaseLayoutProperti
   } = { counts: {}, recent: [] };
   private active = 0;
   private lastTrigger: HTMLElement | null = null;
+
+  /** Sets the reactive state. @exception default-path */
+  constructor() {
+    super();
+    this.opened = '';
+    this.isMobileOpen = false;
+    this.query = '';
+  }
 }

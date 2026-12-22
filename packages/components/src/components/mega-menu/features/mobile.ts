@@ -11,7 +11,7 @@ function handleSwipe(
     host.ownerDocument.removeEventListener('pointerup', up);
     const delta = e.clientX - start;
     if ((host.direction === 'rtl' ? delta : -delta) > 60) {
-      host.mobileOpen = false;
+      host.isMobileOpen = false;
       host.requestUpdate();
     }
   };
@@ -52,7 +52,7 @@ function renderItem(host: Host, item: any, menu: boolean) {
             class="item"
             part="item"
             href=${item.href ?? '#'}
-            @click=${(e: Event) => host.onLink({ id: item.id, label: item.label, href: item.href }, item, e)}
+            @click=${(e: Event) => host.handleLinkClick({ id: item.id, label: item.label, href: item.href }, item, e)}
             >${host.textFor(item.label)}</a
           >`
     }
@@ -96,7 +96,7 @@ export function render(host: Host, model: any) {
             type="button"
             class="back"
             @click=${() => {
-              host.mobileOpen = false;
+              host.isMobileOpen = false;
               host.requestUpdate();
             }}
           >

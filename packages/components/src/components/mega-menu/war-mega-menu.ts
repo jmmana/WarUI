@@ -48,7 +48,7 @@ export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
     panel: {
       props: {
         opened: '',
-        mobileOpen: false,
+        isMobileOpen: false,
         query: '',
         searchable: false,
         fallback: false,
@@ -122,10 +122,10 @@ export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
     this.addEventListener('keydown', host.handleKey);
     this.addEventListener('focusout', host.onFocusOut);
     this.addEventListener('pointermove', host.onMove);
-    this.ownerDocument.addEventListener('pointerdown', host.onOutside, true);
+    this.ownerDocument.addEventListener('pointerdown', host.handleOutside, true);
     globalThis.addEventListener?.('scroll', host.onScroll, { passive: true });
     for (const name of ['popstate', 'hashchange', 'war-route-change'])
-      globalThis.addEventListener?.(name, host.onRoute);
+      globalThis.addEventListener?.(name, host.handleRoute);
     if (typeof ResizeObserver !== 'undefined') {
       host.observer = new ResizeObserver(() => host.measure());
       host.observer.observe(this);
@@ -151,10 +151,10 @@ export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
     this.removeEventListener('keydown', host.handleKey);
     this.removeEventListener('focusout', host.onFocusOut);
     this.removeEventListener('pointermove', host.onMove);
-    this.ownerDocument.removeEventListener('pointerdown', host.onOutside, true);
+    this.ownerDocument.removeEventListener('pointerdown', host.handleOutside, true);
     globalThis.removeEventListener?.('scroll', host.onScroll);
     for (const name of ['popstate', 'hashchange', 'war-route-change'])
-      globalThis.removeEventListener?.(name, host.onRoute);
+      globalThis.removeEventListener?.(name, host.handleRoute);
     host.observer?.disconnect();
     host.mutations?.disconnect();
     clearTimeout(host.timer);
