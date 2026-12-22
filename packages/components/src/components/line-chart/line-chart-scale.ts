@@ -127,3 +127,5 @@ export { getNiceStep as niceStep };
 export { getNiceDomain as niceDomain };
 
 export { getStackTopValues as stackTops };
+
+export { getValueStops, valueStops } from './line-chart-value-stops.js';

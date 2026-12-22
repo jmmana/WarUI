@@ -71,3 +71,16 @@ export { getLinearPath as linearPath };
 export { formatDashArray as dashArray };
 
 export { getMarkerPath as markerPath };
+
+export {
+  getMonotonePath,
+  getCardinalPath,
+  getNaturalPath,
+  getStepPath,
+  getSeriesPath,
+  monotonePath,
+  cardinalPath,
+  naturalPath,
+  stepPath,
+  seriesPath,
+} from './line-chart-curves.js';
