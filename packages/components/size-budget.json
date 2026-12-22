@@ -209,6 +209,10 @@
       "budget": 29.2,
       "enforce": false
     },
+    "geo-map/war-geo-map": {
+      "budget": 21.8,
+      "enforce": false
+    },
     "gauge/war-gauge": {
       "budget": 26.8,
       "enforce": false
@@ -239,6 +243,10 @@
     },
     "image-comparer/war-image-comparer": {
       "budget": 91.2,
+      "enforce": false
+    },
+    "image-editor/war-image-editor": {
+      "budget": 11.6,
       "enforce": false
     },
     "image-viewer/war-image-viewer": {

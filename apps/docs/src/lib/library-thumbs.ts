@@ -965,6 +965,15 @@ export const THUMBNAILS: Readonly<Record<string, string>> = {
     box(102, 56, 20, 8),
     ink(28, 15, 24),
   ),
+  WarGeoMap: j(
+    box(22, 8, 44, 30),
+    hot(68, 8, 30, 22),
+    box(100, 8, 22, 40),
+    hot(22, 40, 30, 24),
+    box(54, 40, 44, 24),
+    pin(44, 24, 5),
+    pin(80, 50, 7),
+  ),
   WarSunburst: j(
     dot(72, 36, 30),
     dot(72, 36, 20),
@@ -1225,6 +1234,11 @@ export const THUMBNAILS: Readonly<Record<string, string>> = {
     lens(53, 61),
     path('M51 61h4M53 59v4M68 62h4'),
     trace('M84 62a4 4 0 1 0 2-4M85 55v4h4'),
+  ),
+  WarImageEditor: j(
+    picture(24, 8, 96, 56),
+    box(44, 20, 52, 32),
+    path('M40 20h8M44 16v8M92 52h8M96 48v8'),
   ),
   WarImageComparer: j(
     picture(24, 8, 96, 56),
