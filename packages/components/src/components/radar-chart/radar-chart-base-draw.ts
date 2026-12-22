@@ -1,7 +1,6 @@
 import type { WarChartMark } from '../chart-kit/chart-types.js';
 import type { ChartBox } from '../chart-kit/chart-element.js';
 import { type SVGTemplateResult, svg } from 'lit';
-import { closed } from './radar-chart-presets.js';
 import type { WarRadarChartSeries } from './radar-chart-types.js';
 import { shapePath, linePath } from '../sparkline/sparkline-core.js';
 import { polarPoint } from './radar-math.js';
@@ -30,12 +29,14 @@ export abstract class RadarChartBaseDraw extends RadarChartBaseGrid {
     const shown = names.filter((n) => !this.hiddenKeys.includes(n));
     const drawn = this.computeDrawnValues(marks);
     const bars = host.option('variant', host.variant, 'polygon') === 'bars';
-    out.push(...this.renderRange(marks, shown));
+    const extra =
+      this.feature<typeof import('./features/overlays.js')>('overlays');
+    out.push(...(extra?.renderRange(host, marks, shown) ?? []));
     out.push(...this.renderPolygons(marks, shown, drawn, bars));
-    out.push(...this.renderOverlays(marks, shown));
+    out.push(...(extra?.renderOverlays(host, marks, shown) ?? []));
     out.push(...this.renderTargets());
     out.push(...this.renderMarks(marks, shown, drawn, bars));
-    out.push(...this.renderAnnotations());
+    out.push(...(extra?.renderAnnotations(host) ?? []));
     return host.view(out);
   }
 
@@ -61,24 +62,6 @@ export abstract class RadarChartBaseDraw extends RadarChartBaseGrid {
     return drawn;
   }
 
-  /** Shades between the lowest and highest series on each axis. */
-  private renderRange(marks: WarChartMark[], shown: string[]): SVGTemplateResult[] {
-    const host = getRadarChartHost(this);
-    if (!(host.range && shown.length > 1)) return [];
-    const edge = (pick: (...v: number[]) => number) =>
-      closed(
-        host.axes.map((axis, i) => {
-          const values = marks
-            .filter((m) => m.label === axis.name)
-            .map((m) => m.value);
-          return host.point(i, host.fraction(axis, pick(...values)));
-        }),
-      );
-    return [
-      svg`<path part="range" fill-rule="evenodd" d="${edge(Math.max)}${edge(Math.min)}" fill="var(--war-color-on-surface)" opacity="0.12"></path>`,
-    ];
-  }
-
   /** Draws the polygon of each shown series, last series first. */
   private renderPolygons(
     marks: WarChartMark[],
@@ -102,49 +85,6 @@ export abstract class RadarChartBaseDraw extends RadarChartBaseGrid {
           }),
         );
       }
-    return out;
-  }
-
-  /** Draws the comparison ghosts, the average and the reference polygons. */
-  private renderOverlays(marks: WarChartMark[], shown: string[]): SVGTemplateResult[] {
-    const host = getRadarChartHost(this);
-    const out: SVGTemplateResult[] = [];
-    const total = (axis: string) =>
-      marks.filter((m) => m.label === axis).reduce((s, m) => s + m.value, 0);
-    if (this.compareData)
-      for (const name of shown) {
-        const own = marks.find((m) => m.series === name);
-        if (!own) continue;
-        out.push(
-          host.polygon(
-            host.axes.map(
-              (a) => host.compareValue({ ...own, label: a.name }) ?? null,
-            ),
-            own.color,
-            { fill: false, dashed: true, part: 'ghost' },
-          ),
-        );
-      }
-    if (host.average && shown.length)
-      out.push(
-        host.polygon(
-          host.axes.map(
-            (a) =>
-              total(a.name) /
-              (marks.filter((m) => m.label === a.name).length || 1),
-          ),
-          'var(--war-color-on-surface)',
-          { fill: false, dashed: true, part: 'average' },
-        ),
-      );
-    for (const reference of host.references ?? [])
-      out.push(
-        host.polygon(
-          host.axes.map((a, i) => host.readValue(reference, a, i)),
-          reference.color ?? 'var(--war-color-danger)',
-          { fill: false, dashed: true, part: 'reference' },
-        ),
-      );
     return out;
   }
 
@@ -210,21 +150,6 @@ export abstract class RadarChartBaseDraw extends RadarChartBaseGrid {
         ),
       );
     });
-    return out;
-  }
-
-  /** Draws each note beside its axis. */
-  private renderAnnotations(): SVGTemplateResult[] {
-    const host = getRadarChartHost(this);
-    const out: SVGTemplateResult[] = [];
-    for (const note of host.annotations ?? []) {
-      const i = host.axes.findIndex((a) => a.name === note.axis);
-      if (i < 0) continue;
-      const [x, y] = host.point(i, 0.6);
-      out.push(
-        svg`<text part="annotation" x=${x} y=${y} text-anchor="middle" paint-order="stroke" stroke="var(--war-color-surface)" stroke-width="3px">${note.text}</text>`,
-      );
-    }
     return out;
   }
 }

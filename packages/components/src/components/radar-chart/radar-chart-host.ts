@@ -8,6 +8,7 @@ import type { WarRadarChart } from './war-radar-chart.js';
 /** Every private member the chain classes of the radar-chart share. */
 export interface RadarChartHostInternals {
   warnings: string[];
+  readRecords: (records: unknown[]) => WarChartMark[];
   axes: WarRadarChartIndicator[];
   readonly changed: Map<string, number>;
   reported: string;
