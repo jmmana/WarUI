@@ -44,7 +44,6 @@ export abstract class TreeEditingUiEditors extends TreeEditingUiKeys {
     }
   }
 
-
   /** Renders the numeric editor of a cell. */
   protected renderNumberEditor(env: EditorEnv): TemplateResult {
     const { label, raw, invalid, onInput, par } = env;
@@ -64,7 +63,6 @@ export abstract class TreeEditingUiEditors extends TreeEditingUiKeys {
       @input=${onInput}
     />`;
   }
-
 
   /** Renders the date editor of a cell. */
   protected renderDateEditor(env: EditorEnv): TemplateResult {
@@ -86,7 +84,6 @@ export abstract class TreeEditingUiEditors extends TreeEditingUiKeys {
       @change=${onInput}
     />`;
   }
-
 
   /** Renders the select editor of a cell. */
   protected renderSelectEditor(env: EditorEnv): TemplateResult {
@@ -119,7 +116,6 @@ export abstract class TreeEditingUiEditors extends TreeEditingUiKeys {
       )}
     </select>`;
   }
-
 
   /** Renders the custom editor slot of a cell. */
   protected renderCustomEditor(env: EditorEnv): TemplateResult {
@@ -156,7 +152,6 @@ export abstract class TreeEditingUiEditors extends TreeEditingUiKeys {
     >`;
   }
 
-
   /** Renders the plain text editor of a cell. */
   protected renderTextEditor(env: EditorEnv): TemplateResult {
     const { label, raw, invalid, onInput } = env;
@@ -169,21 +164,5 @@ export abstract class TreeEditingUiEditors extends TreeEditingUiKeys {
       .value=${raw === null || raw === undefined ? '' : treeStr(raw)}
       @input=${onInput}
     />`;
-  }
-
-
-  /** The always-visible checkbox of a checkbox-typed editable column. */
-  renderCheckbox(id: string, col: string): TemplateResult {
-    const value = !!this.ed.valueAt(id, col);
-    const can = this.ed.editable(id, col);
-    return html`<span
-      class="chk-editor"
-      data-checkbox-editor
-      role="checkbox"
-      aria-checked=${String(value)}
-      aria-readonly=${can ? nothing : 'true'}
-      aria-label=${`${this.header(col)}: ${this.label(id)}`}
-      >${value ? '✓' : ''}</span
-    >`;
   }
 }

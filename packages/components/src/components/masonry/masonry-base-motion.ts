@@ -4,6 +4,7 @@ import { MasonryBaseWindow } from './masonry-base-window.js';
 
 /** Motion specs, removal and morph animations of the masonry. */
 export abstract class MasonryBaseMotion extends MasonryBaseWindow {
+  /** Animation duration, easing, stagger and enter effect in force. */
   private motionSpec(): {
     duration: number;
     easing: string;

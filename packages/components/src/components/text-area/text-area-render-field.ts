@@ -203,7 +203,7 @@ export function renderBackdrop(host: WarTextAreaHost, state: TextAreaRenderState
                     : nothing;
 }
 
-/** Render the resize handle section. */
+/** Renders the column resize separator, or nothing when not resizable. */
 export function renderResizeHandle(host: WarTextAreaHost, state: TextAreaRenderState): TemplateResult<1> | typeof nothing {
   const { resizeMode, isInlineDisplay, showCommentPreviewPanel } = state;
   return resizeMode !== 'none' && !host.isEffectivelyDisabled && !isInlineDisplay && !showCommentPreviewPanel

@@ -38,6 +38,24 @@ export class WarTreeGrid extends TreeGridCells {
   static override styles = [WarElement.styles, ...treeGridStyles];
 
   static override features = defineFeatures({
+    columnFilter: {
+      props: {},
+      load: () => import('./features/column-filter.js'),
+    },
+    drag: {
+      props: {
+        rowDragEnabled: undefined,
+        externalDropEnabled: undefined,
+        externalDragEnabled: undefined,
+        keyboardMoveEnabled: undefined,
+        dragGroup: undefined,
+      },
+      load: () => import('./features/drag.js'),
+    },
+    editing: {
+      props: { editMode: undefined },
+      load: () => import('./features/editing.js'),
+    },
     exporting: {
       props: { exportOptions: undefined },
       load: () => import('./features/exporting.js'),
@@ -46,6 +64,15 @@ export class WarTreeGrid extends TreeGridCells {
       props: { importOptions: undefined },
       load: () => import('./features/importing.js'),
     },
+    menu: {
+      props: {
+        contextMenu: undefined,
+        getContextMenuItems: undefined,
+        getColumnMenuItems: undefined,
+        columnMenu: undefined,
+      },
+      load: () => import('./features/menu.js'),
+    },
     print: {
       props: { printOptions: undefined },
       load: () => import('./features/print.js'),
@@ -53,6 +80,10 @@ export class WarTreeGrid extends TreeGridCells {
     renderers: {
       props: { rendererRecycling: undefined, rendererPoolSize: undefined },
       load: () => import('./features/renderers.js'),
+    },
+    server: {
+      props: { rowModelType: undefined },
+      load: () => import('./features/server.js'),
     },
     status: {
       props: { statusBar: undefined },
@@ -103,8 +134,9 @@ export class WarTreeGrid extends TreeGridCells {
         data-more=${id}
         @click=${() => void this.loadMoreChildren(id)}
       >
-        Load
-        more${this.server.remaining(id) === undefined ? '' : ` (${this.server.remaining(id)} remaining)`}
+        ${this.server.remaining(id) === undefined
+          ? this.intl.getBuiltInText('loadMore', 'Load more')
+          : this.intl.getBuiltInText('loadMoreRemaining', 'Load more ({count} remaining)', { count: this.server.remaining(id)! })}
       </button>`;
     return html`<span class="notice" role="status" aria-hidden="false"
       >${this.noItemsText !== 'No items' ? this.noItemsText : this.getMessage('noItems')}</span
@@ -133,14 +165,14 @@ export class WarTreeGrid extends TreeGridCells {
     const id = row.node.id;
     if (this.errorRowTemplate)
       return this.errorRowTemplate(row.node, () => void this.retryNodeLoad(id));
-    return html`<span class="notice" role="alert">Could not load</span>
+    return html`<span class="notice" role="alert">${this.intl.getBuiltInText('ui.loadFailed', 'Could not load')}</span>
       <button
         type="button"
         class="retry"
         data-retry=${id}
         @click=${() => void this.retryNodeLoad(id)}
       >
-        Retry
+        ${this.intl.getBuiltInText('ui.retry', 'Retry')}
       </button>`;
   }
 }

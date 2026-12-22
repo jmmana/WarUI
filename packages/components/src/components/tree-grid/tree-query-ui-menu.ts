@@ -1,10 +1,13 @@
 import type { TreeLeaf } from './tree-columns.js';
+import type { TreeColumnFilter } from './tree-query.js';
+import { treeStr } from './tree-model.js';
+import { OP_LABEL } from './tree-query-ui-labels.js';
 import { type TemplateResult, nothing, html } from 'lit';
 import { cssomStyle } from '../../base/cssom-style.js';
 import { TreeQueryUiMenuState } from './tree-query-ui-menu-state.js';
 
 /** Column menu rendering: panel, tabs, set values and footer. */
-export abstract class TreeQueryUiMenu extends TreeQueryUiMenuState {
+export class TreeQueryUiMenu extends TreeQueryUiMenuState {
   renderMenu(
     leaves: readonly TreeLeaf[],
     widths: Map<string, number>,
@@ -55,7 +58,9 @@ export abstract class TreeQueryUiMenu extends TreeQueryUiMenuState {
                 this.grid.requestUpdate();
               }}
             >
-              ${t === 'filter' ? 'Filter' : 'Values'}
+              ${t === 'filter'
+                ? this.grid.intl.getBuiltInText('ui.filterTab', 'Filter')
+                : this.grid.intl.getBuiltInText('ui.valuesTab', 'Values')}
             </button>`,
         )}
       </div>
@@ -72,7 +77,7 @@ export abstract class TreeQueryUiMenu extends TreeQueryUiMenuState {
       <input
         data-mset-search
         type="search"
-        aria-label="Search values"
+        aria-label=${this.grid.intl.getBuiltInText('ui.searchValues', 'Search values')}
         .value=${q.menuSetSearch}
         @input=${(e: Event) => {
           q.menuSetSearch = (e.target as HTMLInputElement).value;
@@ -120,7 +125,7 @@ export abstract class TreeQueryUiMenu extends TreeQueryUiMenuState {
                   this.closeMenu();
                 }}
               >
-                Apply
+                ${this.grid.intl.getBuiltInText('ui.apply', 'Apply')}
               </button>`
             : nothing
         }
@@ -137,12 +142,145 @@ export abstract class TreeQueryUiMenu extends TreeQueryUiMenuState {
             this.closeMenu();
           }}
         >
-          Reset
+          ${this.grid.intl.getBuiltInText('ui.reset', 'Reset')}
         </button>
         <button type="button" data-mclose @click=${() => this.closeMenu()}>
-          Close
+          ${this.grid.intl.getBuiltInText('ui.close', 'Close')}
         </button>
       </div>
+    `;
+  }
+
+  protected applyMenu(): void {
+    const q = this.q;
+    const id = q.menuOpen;
+    if (!id) return;
+    const columns = q.normalizeFilter(this.grid.filterModel, false).columns;
+    let built: { filter: TreeColumnFilter | null; invalid: boolean };
+    if (q.menuTab === 'set')
+      built = {
+        filter: q.menuSet?.size
+          ? { conditions: [{ operator: 'in', value: [...q.menuSet] }] }
+          : null,
+        invalid: false,
+      };
+    else built = this.build(id, q.menuDraft);
+    if (built.invalid) {
+      this.grid.requestUpdate();
+      return;
+    }
+    if (built.filter) columns[id] = built.filter;
+    else delete columns[id];
+    q.applyFilter(columns, this.grid.quickSearch ?? '', 'user');
+    this.grid.requestUpdate();
+  }
+
+  protected menuChanged(): void {
+    if (this.grid.filterApplyMode === 'apply') {
+      this.grid.requestUpdate();
+      return;
+    }
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.applyMenu(), this.debounce);
+  }
+
+  protected distinct(id: string): string[] {
+    const def = this.q.columnDef(id);
+    const seen = new Set<string>();
+    this.grid.model.forEachNode((n) => {
+      const v = this.grid.colsUi.cols.valueOf({ ...def, id }, n.row);
+      if (v !== null && v !== undefined && v !== '') seen.add(treeStr(v));
+    });
+    return [...seen].sort((a, b) =>
+      a.localeCompare(b, undefined, { numeric: true }),
+    );
+  }
+
+  /** Renders the operator and value inputs of the filter tab. */
+  protected renderMenuFilter(id: string): TemplateResult {
+    const q = this.q;
+    const def = q.columnDef(id);
+    const d = q.menuDraft;
+    const ops = q.operatorsOf(def);
+    const op = d.operator ?? q.defaultOperator(def);
+    return html`<div class="mbody">
+      <select
+        data-mop
+        aria-label=${this.grid.intl.getBuiltInText('ui.operator', 'Operator')}
+        .value=${op}
+        @change=${this.updateMenuDraft('operator')}
+      >
+        ${ops.map((o) => html`<option value=${o} ?selected=${o === op}>${OP_LABEL[o] ?? o}</option>`)}
+      </select>
+      ${
+        op === 'blank' || op === 'notBlank'
+          ? nothing
+          : html`<input
+              data-mvalue
+              aria-label=${this.grid.intl.getBuiltInText('ui.value', 'Value')}
+              .value=${d.value ?? ''}
+              @input=${this.updateMenuDraft('value')}
+            />`
+      }
+      ${
+        op === 'between'
+          ? html`<input
+              data-mvalue2
+              aria-label=${this.grid.intl.getBuiltInText('ui.upperBound', 'Upper bound')}
+              .value=${d.valueTo ?? ''}
+              @input=${this.updateMenuDraft('valueTo')}
+            />`
+          : nothing
+      }
+      ${this.renderMenuSecond(id)}
+    </div>`;
+  }
+
+  /** Returns the input handler that stores one field of the menu draft. */
+  protected updateMenuDraft(key: string) {
+    const d = this.q.menuDraft;
+    return (e: Event) => {
+      (d as Record<string, unknown>)[key] = (
+        e.target as HTMLInputElement
+      ).value;
+      this.menuChanged();
+    };
+  }
+
+  /** Renders the join, second operator and second value inputs. */
+  protected renderMenuSecond(id: string): TemplateResult {
+    const q = this.q;
+    const d = q.menuDraft;
+    const ops = q.operatorsOf(q.columnDef(id));
+    return html`
+      <select
+        data-mjoin
+        aria-label=${this.grid.intl.getBuiltInText('ui.join', 'Join')}
+        .value=${d.join ?? 'AND'}
+        @change=${this.updateMenuDraft('join')}
+      >
+        <option value="AND">${this.grid.intl.getBuiltInText('ui.and', 'AND')}</option>
+        <option value="OR">${this.grid.intl.getBuiltInText('ui.or', 'OR')}</option>
+      </select>
+      <select
+        data-mop2
+        aria-label=${this.grid.intl.getBuiltInText('ui.secondOperator', 'Second operator')}
+        .value=${d.operator2 ?? ''}
+        @change=${this.updateMenuDraft('operator2')}
+      >
+        <option value="">${this.grid.intl.getBuiltInText('ui.noSecond', 'No second condition')}</option>
+        ${ops.map((o) => html`<option value=${o} ?selected=${o === d.operator2}>${OP_LABEL[o] ?? o}</option>`)}
+      </select>
+      ${
+        d.operator2 && d.operator2 !== 'blank' && d.operator2 !== 'notBlank'
+          ? html`<input
+              data-mvalue-b
+              aria-label=${this.grid.intl.getBuiltInText('ui.secondValue', 'Second value')}
+              .value=${d.value2 ?? ''}
+              @input=${this.updateMenuDraft('value2')}
+            />`
+          : nothing
+      }
     `;
   }
 }

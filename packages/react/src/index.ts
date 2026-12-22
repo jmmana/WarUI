@@ -43,3 +43,17 @@ export {
   type WarToasterProviderProps,
 } from './use-toast.js';
 export { useAppBar, type WarAppBarRef } from './use-app-bar.js';
+export {
+  animate,
+  type AnimateOptions,
+  type AnimationHandle,
+} from '@warlockcode/warui-core/motion/animate';
+export { useReducedMotion } from './use-reduced-motion.js';
+export {
+  WarAnimatedNumber,
+  type WarAnimatedNumberProps,
+} from './war-animated-number.js';
+export {
+  WarAnimatedBeam,
+  type WarAnimatedBeamProps,
+} from './war-animated-beam.js';

@@ -1,8 +1,8 @@
 import { type TemplateResult, nothing, html } from 'lit';
-import { TreeQueryUiMenu } from './tree-query-ui-menu.js';
+import { TreeQueryUiMenuState } from './tree-query-ui-menu-state.js';
 
 /** Sortable headers: clicks, keys, attributes and the menu button. */
-export abstract class TreeQueryUiHeader extends TreeQueryUiMenu {
+export abstract class TreeQueryUiHeader extends TreeQueryUiMenuState {
   onHeaderClick(event: MouseEvent, id: string): void {
     const target = event.target as HTMLElement;
     if (target.closest('[data-resize],[data-menu],button,input,select')) return;
@@ -75,7 +75,7 @@ export abstract class TreeQueryUiHeader extends TreeQueryUiMenu {
     const active = this.columnFilter(id) !== undefined;
     return html`${
       g.showFilterIndicator && active
-        ? html`<span class="filter-ind" role="img" aria-label="Filtered"
+        ? html`<span class="filter-ind" role="img" aria-label=${this.grid.intl.getBuiltInText('ui.filteredColumn', 'Filtered')}
             >⧩</span
           >`
         : nothing
@@ -87,7 +87,7 @@ export abstract class TreeQueryUiHeader extends TreeQueryUiMenu {
             data-menu=${id}
             aria-haspopup="dialog"
             aria-expanded=${String(this.q.menuOpen === id)}
-            aria-label=${`Column menu: ${label}`}
+            aria-label=${this.grid.intl.getBuiltInText('ui.columnMenu', 'Column menu: {label}', { label })}
             @click=${() => this.toggleMenu(id)}
           >
             ⋮

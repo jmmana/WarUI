@@ -1,7 +1,7 @@
 import { WarAccordionState } from './accordion-list-state.js';
 import {
-  accordionMessages,
-  accordionMessage,
+  getAccordionMessages,
+  getAccordionMessage,
   type WarAccordionPluralForms,
   type WarAccordionMessageResolution,
   accordionTemplate,
@@ -38,7 +38,7 @@ export abstract class WarAccordionIntl extends WarAccordionState {
     );
   }
   resolveMessage(key: string): WarAccordionMessageResolution {
-    const resolved = accordionMessage(
+    const resolved = getAccordionMessage(
       this.locale || 'en',
       key,
       this.fallbackLocales,
@@ -98,7 +98,7 @@ export abstract class WarAccordionIntl extends WarAccordionState {
     >`;
   }
   get localizedMessages(): WarAccordionMessages {
-    return accordionMessages(
+    return getAccordionMessages(
       this.locale || 'en',
       this.fallbackLocales,
       this.messages,

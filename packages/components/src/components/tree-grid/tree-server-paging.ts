@@ -1,9 +1,9 @@
-import { TreeNode, nodeState } from './tree-model.js';
+import { TreeNode } from './tree-model.js';
 import { html, nothing } from 'lit';
-import { TreeServerBase } from './tree-server-base.js';
+import { TreeServerCore } from './tree-server-core.js';
 
 /** Paged loading: pages, children, status and load-more. */
-export abstract class TreeServerPaging extends TreeServerBase {
+export abstract class TreeServerPaging extends TreeServerCore {
   // ------------------------------------------------------------ paged roots
 
   async fetchPage(): Promise<void> {
@@ -84,26 +84,18 @@ export abstract class TreeServerPaging extends TreeServerBase {
     return this.fetchPage();
   }
 
-  totalPages(): number | undefined {
-    if (!this.serverPaged) return undefined;
-    return Math.max(
-      1,
-      Math.ceil((this.grid.totalRootCount ?? 0) / (this.grid.pageSize ?? 25)),
-    );
-  }
-
   renderStatus(): unknown {
     if (this.loadError !== undefined)
       return html`<div class="row notice-row" role="row" data-load-error>
         <div role="gridcell" class="cell">
-          <span class="notice" role="alert">Could not load this page</span>
+          <span class="notice" role="alert">${this.grid.intl.getBuiltInText('ui.pageFailed', 'Could not load this page')}</span>
           <button
             type="button"
             class="retry"
             data-retry-page
             @click=${() => void this.retryPage()}
           >
-            Retry
+            ${this.grid.intl.getBuiltInText('ui.retry', 'Retry')}
           </button>
         </div>
       </div>`;
@@ -118,47 +110,8 @@ export abstract class TreeServerPaging extends TreeServerBase {
                 <span class="skeleton" aria-hidden="true"></span>
               </div>
             </div>`,
-        )}<span class="sr-only" role="status">Loading</span>`;
+        )}<span class="sr-only" role="status">${this.grid.intl.getBuiltInText('loadingText', 'Loading')}</span>`;
     }
     return nothing;
-  }
-
-
-  // ------------------------------------------------------------ child pages
-
-  async loadMore(id: string): Promise<void> {
-    if (this.inflightMore.has(id)) return;
-    this.inflightMore.add(id);
-    const model = this.grid.model;
-    const before = nodeState(model.getNode(id)!).children.length;
-    try {
-      await model.loadMoreChildren(id);
-    } finally {
-      this.inflightMore.delete(id);
-    }
-    const s = nodeState(model.getNode(id)!);
-    this.fire('children-page-loaded', {
-      id,
-      loaded: s.children.length - before,
-      total: s.children.length,
-      remaining: this.remaining(id),
-    });
-  }
-
-  remaining(id: string): number | undefined {
-    const node = this.grid.model.getNode(id);
-    if (!node) return undefined;
-    const s = nodeState(node);
-    return s.total === undefined
-      ? undefined
-      : Math.max(0, s.total - s.children.length);
-  }
-
-  autoLoadMore(): void {
-    if (this.g.childLoadMode !== 'auto') return;
-    for (const b of this.grid.shadowRoot?.querySelectorAll<HTMLElement>(
-      '[data-more]',
-    ) ?? [])
-      void this.loadMore(b.dataset['more']!);
   }
 }

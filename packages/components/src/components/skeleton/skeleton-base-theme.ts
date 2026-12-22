@@ -8,6 +8,7 @@ import { SkeletonBaseModel } from './skeleton-base-model.js';
 
 /** Hooks, theme, density and visual sync of the skeleton. */
 export abstract class SkeletonBaseTheme extends SkeletonBaseModel {
+  /** Runs the syncHooks step of the reliability state. */
   private syncHooks(): void {
     const host = getSkeletonHost(this);
     if (!host.ready) return;
@@ -108,6 +109,7 @@ export abstract class SkeletonBaseTheme extends SkeletonBaseModel {
   }
 
 
+  /** Stops watching theme attributes and the colour scheme. */
   private unwatchTheme(): void {
     const host = getSkeletonHost(this);
     host.themeObserver?.disconnect();

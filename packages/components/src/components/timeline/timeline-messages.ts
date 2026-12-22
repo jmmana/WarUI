@@ -44,6 +44,8 @@ export interface WarTimelineMessages {
   zoomOut: string;
   fit: string;
   summary: string;
+  baseline: string;
+  you: string;
 }
 
 const en: WarTimelineMessages = {
@@ -87,6 +89,8 @@ const en: WarTimelineMessages = {
   zoomOut: 'Zoom out',
   fit: 'Fit',
   summary: '{events} from {from} to {to}',
+  baseline: 'baseline',
+  you: 'You',
 };
 
 export const warTimelineLocales: Record<string, WarTimelineMessages> = {
@@ -132,6 +136,8 @@ export const warTimelineLocales: Record<string, WarTimelineMessages> = {
     zoomOut: 'Alejar',
     fit: 'Ajustar',
     summary: '{events} de {from} a {to}',
+    baseline: 'línea base',
+    you: 'Tú',
   },
   ar: {
     ...en,

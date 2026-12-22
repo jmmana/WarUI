@@ -12,6 +12,7 @@ import { accordionStyles } from './accordion-styles.js';
 
 import { WarAccordionItem } from './war-accordion-item.js';
 import { defineFeatures } from '../../base/features.js';
+import type * as Sticky from './features/sticky.js';
 
 export type {
   WarAccordionExpandMode,
@@ -77,6 +78,14 @@ export class WarAccordion extends WarAccordionListeners {
     theme: {
       props: { theme: '' },
       load: () => import('./features/theme.js'),
+    },
+    reorder: {
+      props: { reorderable: false },
+      load: () => import('./features/reorder.js'),
+    },
+    sticky: {
+      props: { stickyHeaders: false, stickySections: false, stickyOffset: 0 },
+      load: () => import('./features/sticky.js'),
     },
     persist: {
       props: { persistKey: '', persistStorage: 'local' },
@@ -246,9 +255,7 @@ export class WarAccordion extends WarAccordionListeners {
       'afterprint',
       this.handleAfterPrint,
     );
-    this.stickyTarget?.removeEventListener('scroll', this.handleStickyScroll);
-    cancelAnimationFrame(this.stickyFrame);
-    this.sectionObserver?.disconnect();
+    this.feature<typeof Sticky>('sticky')?.closeSticky(this);
     if (this.registeredPrefix !== undefined)
       testIdRegistry.get(this.registeredPrefix)?.delete(this);
     this.registeredPrefix = undefined;

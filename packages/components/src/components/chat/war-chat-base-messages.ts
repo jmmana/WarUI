@@ -124,8 +124,10 @@ export abstract class WarChatBaseMessages extends WarChatBaseMessageOptions {
         const chunk = toChunk(value);
         if (chunk) this.appendChunk(id, chunk);
       }
-      if (signal.aborted) this.endMessage(id, { status: 'stopped' });
-      else this.endMessage(id);
+      const last = getMessageById(getWarChatHost(this), id);
+      // An `error` or `finish` chunk already ended it (a rejected query is a normal turn).
+      if (last && !isFinalStatus(last.status))
+        this.endMessage(id, signal.aborted ? { status: 'stopped' } : {});
     } catch (error) {
       if (signal.aborted) this.endMessage(id, { status: 'stopped' });
       else {

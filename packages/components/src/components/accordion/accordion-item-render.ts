@@ -1,3 +1,5 @@
+import { closestAttribute } from '../../base/locale-watch.js';
+import { getAccordionMessage, accordionTemplate } from './accordion-messages.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
@@ -26,6 +28,14 @@ import {
 } from './accordion-item-trigger.js';
 import type { WarAccordionSlotContext } from './accordion-item-types.js';
 import type { WarAccordionItem } from './war-accordion-item.js';
+
+/** Writes a label of one item in the language of its list or page. */
+function getItemText(item: WarAccordionItem, key: string): string {
+  const list = item.closest('war-accordion-list') as { locale?: string } | null;
+  const locale = list?.locale || closestAttribute(item, 'lang') || 'en';
+  const { value } = getAccordionMessage(locale, key);
+  return accordionTemplate(value as string, { title: item.header });
+}
 
 /** Returns the state passed to the custom header and indicator renderers. */
 function getAccordionItemContext(
@@ -72,7 +82,7 @@ function renderAccordionItemSelectBox(
     type=${item.selectionMode === 'single' ? 'radio' : 'checkbox'}
     .checked=${item.selected}
     ?disabled=${item.disabled}
-    aria-label=${item.selectLabel || `Select ${item.header}`}
+    aria-label=${item.selectLabel || getItemText(item, 'selectItem')}
     @click=${(event: Event) => event.stopPropagation()}
     @change=${(event: Event) =>
       item.dispatchEvent(
@@ -92,7 +102,7 @@ function renderAccordionItemDragHandle(item: WarAccordionItem) {
     type="button"
     class="drag-handle"
     part="drag-handle"
-    aria-label=${item.handleLabel || `Reorder ${item.header}`}
+    aria-label=${item.handleLabel || getItemText(item, 'reorderItem')}
     aria-pressed=${item.grabbed ? 'true' : 'false'}
     @keydown=${handleAccordionItemHandleKey.bind(null, item)}
   >

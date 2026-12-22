@@ -58,6 +58,7 @@ export abstract class SkeletonBaseLocale extends SkeletonBaseState {
   }
 
 
+  /** Label from the attribute, the messages or the English default. */
   private localizedLabel(
     own: string | undefined,
     key: keyof WarSkeletonStrings,

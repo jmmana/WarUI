@@ -74,6 +74,10 @@ export class WarTextBox extends TextBoxEditingPropertiesBase {
    * constructor's value); `text-box/full` loads all.
    */
   static override features = defineFeatures({
+    appearance: {
+      props: { variant: 'outlined', size: 'md', density: 'standard', labelPlacement: 'top', theme: 'auto' },
+      load: () => import('./features/appearance.js'),
+    },
     mask: {
       props: {
         mask: '',

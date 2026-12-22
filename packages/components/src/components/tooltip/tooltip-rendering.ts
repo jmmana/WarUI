@@ -136,7 +136,7 @@ function renderPrintHints(host: TooltipHost, heavy: boolean) {
   );
 }
 
-/** Executes render for WarTooltip. */
+/** Renders the trigger, panel and their status parts. */
 export function render(host: TooltipHost) {
   const internals = getTooltipInternals(host);
   const heavy = host.lazyParts && !internals.rel.materialised;
@@ -184,7 +184,7 @@ export function render(host: TooltipHost) {
     ></span>`;
 }
 
-/** Executes updated for WarTooltip. */
+/** Syncs provider, pattern, panel and reliability state after an update. */
 export function updated(host: TooltipHost, changes: PropertyValues<WarTooltip>): void {
   const internals = getTooltipInternals(host);
   if (changes.has('provider')) syncProvider(host);

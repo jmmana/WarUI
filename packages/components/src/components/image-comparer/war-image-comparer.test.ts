@@ -36,7 +36,7 @@ it('moves with the keyboard within limits and snaps', async () => {
 });
 
 type Tester = {
-  pixels(src: string, w: number, h: number): Promise<Uint8ClampedArray>;
+  loadPixels(src: string, w: number, h: number): Promise<Uint8ClampedArray>;
 };
 const mount = async (props: Record<string, unknown> = {}) => {
   const comparer = document.createElement('war-image-comparer');
@@ -53,7 +53,7 @@ const feed = (
   c: unknown,
   make: (src: string, w: number, h: number) => Uint8ClampedArray,
 ) => {
-  (c as Tester).pixels = (src, w, h) => Promise.resolve(make(src, w, h));
+  (c as Tester).loadPixels = (src, w, h) => Promise.resolve(make(src, w, h));
 };
 const rects = (w: number, h: number, shift = 0): Uint8ClampedArray => {
   const out = new Uint8ClampedArray(w * h * 4).fill(30);

@@ -46,7 +46,7 @@ function renderOptionOverlays(host: RadioGroupHost, item: WarRadioGroupOption, i
   `;
 }
 
-/** Executes renderOption for WarRadioGroup. */
+/** Custom content of an option. */
 export function renderOption(host: RadioGroupHost, item: WarRadioGroupOption, index: number, tabStop: WarRadioGroupOption | undefined, count: number,): TemplateResult {
   const meta = computeOptionMeta(host, item, index);
   const { checked, off, id, show, hide } = meta;

@@ -93,6 +93,7 @@ export abstract class SelectQueryView extends SelectQueryFilter {
   }
 
 
+  /** Computes view for startRepeat. */
   protected computeView(): void {
     const source =
       (this.optionsFrom

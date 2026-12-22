@@ -57,6 +57,9 @@ import type {
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
+  lastFilter?:
+    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
+    | undefined;
   defaultValue?: string;
   filterMode?: WarComboBoxFilterMode;
   caseSensitive?: boolean;
@@ -131,6 +134,14 @@ type NativeElement = HTMLElement & {
   columns?: readonly WarComboBoxColumn[] | undefined;
   stateReducer?: WarComboBoxStateReducer | undefined;
   middleware?: readonly WarComboBoxMiddleware[];
+  iconField?: string | undefined;
+  avatarField?: string | undefined;
+  badgeField?: string | undefined;
+  separatorField?: string | undefined;
+  readonlyField?: string | undefined;
+  stickyGroups?: boolean;
+  collapsibleGroups?: boolean;
+  selectableGroups?: boolean;
   plugins?: readonly AutoCompletePlugin[] | undefined;
   devtools?: boolean;
   debugLabel?: string;
@@ -181,14 +192,6 @@ type NativeElement = HTMLElement & {
   estimatedItemHeight?: number;
   estimateItemHeight?: ((item: unknown, index: number) => number) | undefined;
   groupHeaderHeight?: number;
-  iconField?: string | undefined;
-  avatarField?: string | undefined;
-  badgeField?: string | undefined;
-  separatorField?: string | undefined;
-  readonlyField?: string | undefined;
-  stickyGroups?: boolean;
-  collapsibleGroups?: boolean;
-  selectableGroups?: boolean;
   sourceOptions?: WarComboBoxSourceOptions | undefined;
   sourceParams?: unknown;
   prepareRequest?: ((context: { query: string }) => object) | undefined;
@@ -227,9 +230,6 @@ type NativeElement = HTMLElement & {
   testMode?: boolean;
   devWarnings?: boolean;
   suppressWarnings?: string;
-  lastFilter?:
-    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
-    | undefined;
   fuzzyMaxDistance?: number | undefined;
   searchFields?: readonly ('label' | 'description' | 'value')[] | undefined;
   fieldWeights?: readonly number[] | undefined;
@@ -762,6 +762,10 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarComboBox implements ControlValueAccessor {
+  readonly lastFilter = input<
+    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
+    | undefined
+  >();
   readonly defaultValue = input<string>();
   readonly filterMode = input<WarComboBoxFilterMode>();
   readonly caseSensitive = input<boolean>();
@@ -857,6 +861,14 @@ export class WarComboBox implements ControlValueAccessor {
   readonly columns = input<readonly WarComboBoxColumn[] | undefined>();
   readonly stateReducer = input<WarComboBoxStateReducer | undefined>();
   readonly middleware = input<readonly WarComboBoxMiddleware[]>();
+  readonly iconField = input<string | undefined>();
+  readonly avatarField = input<string | undefined>();
+  readonly badgeField = input<string | undefined>();
+  readonly separatorField = input<string | undefined>();
+  readonly readonlyField = input<string | undefined>();
+  readonly stickyGroups = input<boolean>();
+  readonly collapsibleGroups = input<boolean>();
+  readonly selectableGroups = input<boolean>();
   readonly plugins = input<readonly AutoCompletePlugin[] | undefined>();
   readonly devtools = input<boolean>();
   readonly debugLabel = input<string>();
@@ -915,14 +927,6 @@ export class WarComboBox implements ControlValueAccessor {
     ((item: unknown, index: number) => number) | undefined
   >();
   readonly groupHeaderHeight = input<number>();
-  readonly iconField = input<string | undefined>();
-  readonly avatarField = input<string | undefined>();
-  readonly badgeField = input<string | undefined>();
-  readonly separatorField = input<string | undefined>();
-  readonly readonlyField = input<string | undefined>();
-  readonly stickyGroups = input<boolean>();
-  readonly collapsibleGroups = input<boolean>();
-  readonly selectableGroups = input<boolean>();
   readonly sourceOptions = input<WarComboBoxSourceOptions | undefined>();
   readonly sourceParams = input<unknown>();
   readonly prepareRequest = input<
@@ -968,10 +972,6 @@ export class WarComboBox implements ControlValueAccessor {
   readonly testMode = input<boolean>();
   readonly devWarnings = input<boolean>();
   readonly suppressWarnings = input<string>();
-  readonly lastFilter = input<
-    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
-    | undefined
-  >();
   readonly fuzzyMaxDistance = input<number | undefined>();
   readonly searchFields = input<
     readonly ('label' | 'description' | 'value')[] | undefined
@@ -1590,6 +1590,7 @@ export class WarComboBox implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      syncProp(control, 'lastFilter', this.lastFilter());
       syncProp(control, 'defaultValue', this.defaultValue());
       syncProp(control, 'filterMode', this.filterMode());
       syncProp(control, 'caseSensitive', this.caseSensitive());
@@ -1663,6 +1664,14 @@ export class WarComboBox implements ControlValueAccessor {
       syncProp(control, 'columns', this.columns());
       syncProp(control, 'stateReducer', this.stateReducer());
       syncProp(control, 'middleware', this.middleware());
+      syncProp(control, 'iconField', this.iconField());
+      syncProp(control, 'avatarField', this.avatarField());
+      syncProp(control, 'badgeField', this.badgeField());
+      syncProp(control, 'separatorField', this.separatorField());
+      syncProp(control, 'readonlyField', this.readonlyField());
+      syncProp(control, 'stickyGroups', this.stickyGroups());
+      syncProp(control, 'collapsibleGroups', this.collapsibleGroups());
+      syncProp(control, 'selectableGroups', this.selectableGroups());
       syncProp(control, 'plugins', this.plugins());
       syncProp(control, 'devtools', this.devtools());
       syncProp(control, 'debugLabel', this.debugLabel());
@@ -1710,14 +1719,6 @@ export class WarComboBox implements ControlValueAccessor {
       syncProp(control, 'estimatedItemHeight', this.estimatedItemHeight());
       syncProp(control, 'estimateItemHeight', this.estimateItemHeight());
       syncProp(control, 'groupHeaderHeight', this.groupHeaderHeight());
-      syncProp(control, 'iconField', this.iconField());
-      syncProp(control, 'avatarField', this.avatarField());
-      syncProp(control, 'badgeField', this.badgeField());
-      syncProp(control, 'separatorField', this.separatorField());
-      syncProp(control, 'readonlyField', this.readonlyField());
-      syncProp(control, 'stickyGroups', this.stickyGroups());
-      syncProp(control, 'collapsibleGroups', this.collapsibleGroups());
-      syncProp(control, 'selectableGroups', this.selectableGroups());
       syncProp(control, 'sourceOptions', this.sourceOptions());
       syncProp(control, 'sourceParams', this.sourceParams());
       syncProp(control, 'prepareRequest', this.prepareRequest());
@@ -1747,7 +1748,6 @@ export class WarComboBox implements ControlValueAccessor {
       syncProp(control, 'testMode', this.testMode());
       syncProp(control, 'devWarnings', this.devWarnings());
       syncProp(control, 'suppressWarnings', this.suppressWarnings());
-      syncProp(control, 'lastFilter', this.lastFilter());
       syncProp(control, 'fuzzyMaxDistance', this.fuzzyMaxDistance());
       syncProp(control, 'searchFields', this.searchFields());
       syncProp(control, 'fieldWeights', this.fieldWeights());

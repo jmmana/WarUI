@@ -12,7 +12,8 @@ import { LiveRegionController } from '../../controllers/live-region.js';
 import type { WarElement } from '../../base/war-element.js';
 import type { WarCodeView } from './war-code-view.js';
 import type { WarCodeViewMessages } from './code-view-messages.js';
-import * as codeView from '@warlockcode/warui-core/code-view';
+import type * as codeView from '@warlockcode/warui-core/code-view';
+import type { CodeViewEngine } from './code-view-engine.js';
 
 /** Private members of WarCodeView that the split files use. */
 export interface CodeViewInternals {
@@ -60,6 +61,11 @@ export interface CodeViewInternals {
   >;
   merged: CodeDiagnostic[];
   isAutoFormatOff: boolean;
+  seenEngine: CodeViewEngine | undefined;
+  isEngineFailed: boolean;
+  isEngineIgnored: boolean;
+  engineRun: Promise<unknown> | undefined;
+  serverText: { code: string; text: string } | undefined;
   parsedMarks: Map<number, string>;
   pendingStreamEnd: WarCodeViewStreamEndDetail['status'] | undefined;
   isPinned: boolean;

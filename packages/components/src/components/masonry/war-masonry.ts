@@ -61,6 +61,7 @@ export class WarMasonry extends MasonryBaseLayoutProperties {
 
   // ----------------------------------------------------------- lifecycle
 
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     const host = getMasonryHost(this);
     super.connectedCallback();
@@ -85,6 +86,7 @@ export class WarMasonry extends MasonryBaseLayoutProperties {
   }
 
 
+  /** Aborts any handoff in progress when the element disconnects. */
   override disconnectedCallback(): void {
     const host = getMasonryHost(this);
     super.disconnectedCallback();
@@ -114,6 +116,7 @@ export class WarMasonry extends MasonryBaseLayoutProperties {
   }
 
 
+  /** Rebinds observers and schedules a layout after an update. */
   protected override updated(changed: PropertyValues): void {
     const host = getMasonryHost(this);
     super.updated(changed);

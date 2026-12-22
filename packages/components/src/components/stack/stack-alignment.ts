@@ -45,6 +45,7 @@ export function alignCss(word: string): string {
   return CSS_KEYWORDS[word] ?? 'stretch';
 }
 
+/** The value as one of the listed words, ignoring case and spaces. */
 export function oneOf<T extends string>(
   list: readonly T[],
   value: unknown,

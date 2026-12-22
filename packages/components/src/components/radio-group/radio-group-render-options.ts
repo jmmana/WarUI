@@ -79,7 +79,7 @@ function renderOptionVisuals(host: RadioGroupHost, item: WarRadioGroupOption, la
 `;
 }
 
-/** Executes content for WarRadioGroup. */
+/** Plain-text guidance. */
 export function content(host: RadioGroupHost, item: WarRadioGroupOption, index: number, checked: boolean,): unknown {
   if (host.itemTemplate) {
     try {

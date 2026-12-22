@@ -103,6 +103,7 @@ export abstract class SelectOrderProperties extends SelectAvailability {
   declare reorderableValues: boolean;
 
 
+  /** Sets the ordering properties to their defaults. */
   constructor() {
     super();
     Object.assign(this, {

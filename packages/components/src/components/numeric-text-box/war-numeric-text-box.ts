@@ -3,6 +3,8 @@ import { exportNumericTokens } from './numeric-theme.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { numericStyles } from './numeric-styles.js';
+import { en as numericEnglish } from '@warlockcode/warui-core/i18n/messages/numeric-text-box';
+import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
 import type { WarNumericChangeDetail } from './numeric-types.js';
 import { getNumericTextBoxHost } from './numeric-host.js';
@@ -16,6 +18,8 @@ import { NumericBaseUiProperties } from './numeric-base-ui-properties.js';
 import { NumericBaseIntegrationProperties } from './numeric-base-integration-properties.js';
 
 export type { NumericStats, WarNumericChangeDetail } from './numeric-types.js';
+
+registerMessages('numeric-text-box', 'en', numericEnglish);
 
 /** Typed events of WarNumericTextBox, keyed by event name. */
 export interface WarNumericEventMap {
@@ -75,6 +79,10 @@ export class WarNumericTextBox extends NumericBaseIntegrationProperties {
     range: {
       props: { rangeBar: false, rangeBarEditable: false },
       load: () => import('./features/range.js'),
+    },
+    pseudo: {
+      props: { pseudoLocale: false },
+      load: () => import('./features/pseudo-locale.js'),
     },
     assist: {
       props: {

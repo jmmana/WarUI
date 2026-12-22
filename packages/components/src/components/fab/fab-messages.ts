@@ -27,6 +27,31 @@ export interface WarFabMessages {
   added: string;
   removed: string;
   noChange: string;
+  keyEnterSpace: string;
+  keyArrows: string;
+  keyHomeEnd: string;
+  keyEscape: string;
+  keyLetters: string;
+  keyMenu: string;
+  keyAltArrows: string;
+  actActivate: string;
+  actBrowse: string;
+  actEnds: string;
+  actClose: string;
+  actJump: string;
+  actHold: string;
+  actMove: string;
+  actAnywhere: string;
+  actDismiss: string;
+  gestureClick: string;
+  altEnterSpace: string;
+  gestureHover: string;
+  altFocus: string;
+  gestureHoverOpen: string;
+  gestureHold: string;
+  altHold: string;
+  gestureDrag: string;
+  altDrag: string;
 }
 
 const EN: WarFabMessages = {
@@ -55,6 +80,31 @@ const EN: WarFabMessages = {
   added: 'Added {value}',
   removed: 'Removed {value}',
   noChange: 'No change',
+  keyEnterSpace: 'Enter / Space',
+  keyArrows: 'Arrow keys',
+  keyHomeEnd: 'Home / End',
+  keyEscape: 'Escape',
+  keyLetters: 'Letters',
+  keyMenu: 'Shift+F10 / Menu',
+  keyAltArrows: 'Alt+Arrows',
+  actActivate: 'activate',
+  actBrowse: 'open and move between actions',
+  actEnds: 'first or last action',
+  actClose: 'close one level',
+  actJump: 'jump to an action by name',
+  actHold: 'open the actions (same as holding)',
+  actMove: 'move',
+  actAnywhere: 'activate from anywhere',
+  actDismiss: 'dismiss the tooltip',
+  gestureClick: 'click',
+  altEnterSpace: 'Enter or Space',
+  gestureHover: 'hover tooltip',
+  altFocus: 'focus the button',
+  gestureHoverOpen: 'hover to open',
+  gestureHold: 'hold and drag to an action',
+  altHold: 'Shift+F10, arrows, Enter',
+  gestureDrag: 'drag to move',
+  altDrag: 'Alt+Arrow keys',
 };
 
 const ES: WarFabMessages = {
@@ -83,6 +133,31 @@ const ES: WarFabMessages = {
   added: 'Se agregó {value}',
   removed: 'Se quitó {value}',
   noChange: 'Sin cambios',
+  keyEnterSpace: 'Enter / Espacio',
+  keyArrows: 'Flechas',
+  keyHomeEnd: 'Inicio / Fin',
+  keyEscape: 'Escape',
+  keyLetters: 'Letras',
+  keyMenu: 'Mayús+F10 / Menú',
+  keyAltArrows: 'Alt+Flechas',
+  actActivate: 'activar',
+  actBrowse: 'abrir y recorrer las acciones',
+  actEnds: 'primera o última acción',
+  actClose: 'cerrar un nivel',
+  actJump: 'saltar a una acción por su nombre',
+  actHold: 'abrir las acciones (igual que mantener pulsado)',
+  actMove: 'mover',
+  actAnywhere: 'activar desde cualquier lugar',
+  actDismiss: 'cerrar el tooltip',
+  gestureClick: 'clic',
+  altEnterSpace: 'Enter o Espacio',
+  gestureHover: 'tooltip al pasar el puntero',
+  altFocus: 'enfocar el botón',
+  gestureHoverOpen: 'abrir al pasar el puntero',
+  gestureHold: 'mantener y arrastrar hasta una acción',
+  altHold: 'Mayús+F10, flechas, Enter',
+  gestureDrag: 'arrastrar para mover',
+  altDrag: 'Alt+Flechas',
 };
 
 const AR: Partial<WarFabMessages> = {

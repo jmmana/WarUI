@@ -11,6 +11,7 @@ export abstract class MasonryBaseWindow extends MasonryBaseTokens {
   }
 
 
+  /** Number of columns for the width, orientation and printing. */
   private activeColumns(): number {
     const host = getMasonryHost(this);
     if (host.printing && host.printColumns > 0) return host.printColumns;
@@ -20,6 +21,7 @@ export abstract class MasonryBaseWindow extends MasonryBaseTokens {
   }
 
 
+  /** Whether items are placed from the right. */
   private packRtl(): boolean {
     const host = getMasonryHost(this);
     if (host.packPreference === 'rtl') return true;
@@ -29,6 +31,7 @@ export abstract class MasonryBaseWindow extends MasonryBaseTokens {
   }
 
 
+  /** Hides the items outside the visible window while virtualised. */
   private applyWindow(sequence: HTMLElement[]): void {
     const host = getMasonryHost(this);
     const container = this.renderRoot.querySelector<HTMLElement>('.container');

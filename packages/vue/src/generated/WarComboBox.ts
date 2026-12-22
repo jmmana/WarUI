@@ -52,6 +52,9 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  lastFilter?:
+    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
+    | undefined;
   defaultValue?: string;
   filterMode?: WarComboBoxFilterMode;
   caseSensitive?: boolean;
@@ -126,6 +129,14 @@ type NativeElement = HTMLElement & {
   columns?: readonly WarComboBoxColumn[] | undefined;
   stateReducer?: WarComboBoxStateReducer | undefined;
   middleware?: readonly WarComboBoxMiddleware[];
+  iconField?: string | undefined;
+  avatarField?: string | undefined;
+  badgeField?: string | undefined;
+  separatorField?: string | undefined;
+  readonlyField?: string | undefined;
+  stickyGroups?: boolean;
+  collapsibleGroups?: boolean;
+  selectableGroups?: boolean;
   plugins?: readonly AutoCompletePlugin[] | undefined;
   devtools?: boolean;
   debugLabel?: string;
@@ -176,14 +187,6 @@ type NativeElement = HTMLElement & {
   estimatedItemHeight?: number;
   estimateItemHeight?: ((item: unknown, index: number) => number) | undefined;
   groupHeaderHeight?: number;
-  iconField?: string | undefined;
-  avatarField?: string | undefined;
-  badgeField?: string | undefined;
-  separatorField?: string | undefined;
-  readonlyField?: string | undefined;
-  stickyGroups?: boolean;
-  collapsibleGroups?: boolean;
-  selectableGroups?: boolean;
   sourceOptions?: WarComboBoxSourceOptions | undefined;
   sourceParams?: unknown;
   prepareRequest?: ((context: { query: string }) => object) | undefined;
@@ -222,9 +225,6 @@ type NativeElement = HTMLElement & {
   testMode?: boolean;
   devWarnings?: boolean;
   suppressWarnings?: string;
-  lastFilter?:
-    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
-    | undefined;
   fuzzyMaxDistance?: number | undefined;
   searchFields?: readonly ('label' | 'description' | 'value')[] | undefined;
   fieldWeights?: readonly number[] | undefined;
@@ -681,6 +681,12 @@ export const WarComboBox = defineComponent({
   name: 'WarComboBox',
   inheritAttrs: false,
   props: {
+    lastFilter: {
+      type: null as unknown as PropType<
+        | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
+        | undefined
+      >,
+    },
     defaultValue: String,
     filterMode: { type: null as unknown as PropType<WarComboBoxFilterMode> },
     caseSensitive: { type: Boolean, default: undefined },
@@ -856,6 +862,14 @@ export const WarComboBox = defineComponent({
     middleware: {
       type: null as unknown as PropType<readonly WarComboBoxMiddleware[]>,
     },
+    iconField: { type: null as unknown as PropType<string | undefined> },
+    avatarField: { type: null as unknown as PropType<string | undefined> },
+    badgeField: { type: null as unknown as PropType<string | undefined> },
+    separatorField: { type: null as unknown as PropType<string | undefined> },
+    readonlyField: { type: null as unknown as PropType<string | undefined> },
+    stickyGroups: { type: Boolean, default: undefined },
+    collapsibleGroups: { type: Boolean, default: undefined },
+    selectableGroups: { type: Boolean, default: undefined },
     plugins: {
       type: null as unknown as PropType<
         readonly AutoCompletePlugin[] | undefined
@@ -938,14 +952,6 @@ export const WarComboBox = defineComponent({
       >,
     },
     groupHeaderHeight: Number,
-    iconField: { type: null as unknown as PropType<string | undefined> },
-    avatarField: { type: null as unknown as PropType<string | undefined> },
-    badgeField: { type: null as unknown as PropType<string | undefined> },
-    separatorField: { type: null as unknown as PropType<string | undefined> },
-    readonlyField: { type: null as unknown as PropType<string | undefined> },
-    stickyGroups: { type: Boolean, default: undefined },
-    collapsibleGroups: { type: Boolean, default: undefined },
-    selectableGroups: { type: Boolean, default: undefined },
     sourceOptions: {
       type: null as unknown as PropType<WarComboBoxSourceOptions | undefined>,
     },
@@ -1012,12 +1018,6 @@ export const WarComboBox = defineComponent({
     testMode: { type: Boolean, default: undefined },
     devWarnings: { type: Boolean, default: undefined },
     suppressWarnings: String,
-    lastFilter: {
-      type: null as unknown as PropType<
-        | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
-        | undefined
-      >,
-    },
     fuzzyMaxDistance: { type: null as unknown as PropType<number | undefined> },
     searchFields: {
       type: null as unknown as PropType<
@@ -2011,6 +2011,7 @@ export const WarComboBox = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        syncProp(node, 'lastFilter', props.lastFilter);
         syncProp(node, 'defaultValue', props.defaultValue);
         syncProp(node, 'filterMode', props.filterMode);
         syncProp(node, 'caseSensitive', props.caseSensitive);
@@ -2084,6 +2085,14 @@ export const WarComboBox = defineComponent({
         syncProp(node, 'columns', props.columns);
         syncProp(node, 'stateReducer', props.stateReducer);
         syncProp(node, 'middleware', props.middleware);
+        syncProp(node, 'iconField', props.iconField);
+        syncProp(node, 'avatarField', props.avatarField);
+        syncProp(node, 'badgeField', props.badgeField);
+        syncProp(node, 'separatorField', props.separatorField);
+        syncProp(node, 'readonlyField', props.readonlyField);
+        syncProp(node, 'stickyGroups', props.stickyGroups);
+        syncProp(node, 'collapsibleGroups', props.collapsibleGroups);
+        syncProp(node, 'selectableGroups', props.selectableGroups);
         syncProp(node, 'plugins', props.plugins);
         syncProp(node, 'devtools', props.devtools);
         syncProp(node, 'debugLabel', props.debugLabel);
@@ -2131,14 +2140,6 @@ export const WarComboBox = defineComponent({
         syncProp(node, 'estimatedItemHeight', props.estimatedItemHeight);
         syncProp(node, 'estimateItemHeight', props.estimateItemHeight);
         syncProp(node, 'groupHeaderHeight', props.groupHeaderHeight);
-        syncProp(node, 'iconField', props.iconField);
-        syncProp(node, 'avatarField', props.avatarField);
-        syncProp(node, 'badgeField', props.badgeField);
-        syncProp(node, 'separatorField', props.separatorField);
-        syncProp(node, 'readonlyField', props.readonlyField);
-        syncProp(node, 'stickyGroups', props.stickyGroups);
-        syncProp(node, 'collapsibleGroups', props.collapsibleGroups);
-        syncProp(node, 'selectableGroups', props.selectableGroups);
         syncProp(node, 'sourceOptions', props.sourceOptions);
         syncProp(node, 'sourceParams', props.sourceParams);
         syncProp(node, 'prepareRequest', props.prepareRequest);
@@ -2168,7 +2169,6 @@ export const WarComboBox = defineComponent({
         syncProp(node, 'testMode', props.testMode);
         syncProp(node, 'devWarnings', props.devWarnings);
         syncProp(node, 'suppressWarnings', props.suppressWarnings);
-        syncProp(node, 'lastFilter', props.lastFilter);
         syncProp(node, 'fuzzyMaxDistance', props.fuzzyMaxDistance);
         syncProp(node, 'searchFields', props.searchFields);
         syncProp(node, 'fieldWeights', props.fieldWeights);

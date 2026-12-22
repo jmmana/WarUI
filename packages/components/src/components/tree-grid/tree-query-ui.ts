@@ -1,9 +1,47 @@
 import { type TemplateResult, nothing, html } from 'lit';
 import { nodeState } from './tree-model.js';
 import { TreeQueryUiInputs } from './tree-query-ui-inputs.js';
+import { TreeLazyPart } from './tree-lazy-part.js';
+import type { TreeLeaf } from './tree-columns.js';
+
+type FilterModule = typeof import('./features/column-filter.js');
 
 /** Headers, filter row, column menu, search box and status of the query. */
 export class TreeQueryUi extends TreeQueryUiInputs {
+  private readonly part = new TreeLazyPart<FilterModule>(
+    this.grid,
+    'columnFilter',
+  );
+
+  /** Renders the open column filter menu, loading its code the first time. */
+  renderMenu(
+    leaves: readonly TreeLeaf[],
+    widths: Map<string, number>,
+  ): TemplateResult | typeof nothing {
+    if (!this.q.menuOpen) return nothing;
+    const module = this.part.module;
+    if (module)
+      return module.get(this.grid, this.q).renderMenu(leaves, widths);
+    if (!this.part.hasFailed) this.part.load();
+    return this.part.renderFailure();
+  }
+
+  /** Starts loading the menu with the click, so the next update waits for it. */
+  override toggleMenu(id: string): void {
+    super.toggleMenu(id);
+    if (this.q.menuOpen) this.part.load();
+  }
+
+  override closeMenu(): void {
+    this.part.close();
+    super.closeMenu();
+  }
+
+  override dispose(): void {
+    this.part.module?.get(this.grid, this.q).dispose();
+    super.dispose();
+  }
+
   // -------------------------------------------------------- search box
 
   renderSearch(): TemplateResult | typeof nothing {
@@ -14,7 +52,7 @@ export class TreeQueryUi extends TreeQueryUiInputs {
       <input
         data-qs
         type="search"
-        aria-label="Search"
+        aria-label=${this.grid.intl.getBuiltInText('ui.search', 'Search')}
         .value=${g.quickSearch ?? ''}
         @input=${(e: Event) => {
           const v = (e.target as HTMLInputElement).value;
@@ -39,7 +77,7 @@ export class TreeQueryUi extends TreeQueryUiInputs {
       <button
         type="button"
         data-qs-prev
-        aria-label="Previous match"
+        aria-label=${this.grid.intl.getBuiltInText('ui.previousMatch', 'Previous match')}
         @click=${() => this.q.searchPrevious()}
       >
         ‹
@@ -47,7 +85,7 @@ export class TreeQueryUi extends TreeQueryUiInputs {
       <button
         type="button"
         data-qs-next
-        aria-label="Next match"
+        aria-label=${this.grid.intl.getBuiltInText('ui.nextMatch', 'Next match')}
         @click=${() => this.q.searchNext()}
       >
         ›
@@ -79,9 +117,9 @@ export class TreeQueryUi extends TreeQueryUiInputs {
         ${
           g.emptyFilterTemplate
             ? g.emptyFilterTemplate({ clear })
-            : html`<span>No rows match the filters.</span>
+            : html`<span>${this.grid.intl.getBuiltInText('ui.noFilterMatches', 'No rows match the filters.')}</span>
                 <button type="button" data-clear @click=${clear}>
-                  Clear filters
+                  ${this.grid.intl.getBuiltInText('ui.clearFilters', 'Clear filters')}
                 </button>`
         }
       </div>

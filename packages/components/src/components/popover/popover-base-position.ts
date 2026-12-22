@@ -22,7 +22,9 @@ export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
       ) ?? undefined
     );
   }
-  /** Safe-area insets in pixels. `--war-safe-area-*` custom properties simulate a notch. */
+  /**
+   * Safe-area insets in pixels. `--war-safe-area-*` custom properties simulate a notch.
+   */
   safeInsets(): { top: number; right: number; bottom: number; left: number } {
     const doc = this.ownerDocument;
     const probe = doc.createElement('div');
@@ -173,7 +175,9 @@ export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
     walk(panel);
     return found;
   }
-  /** Moves focus into the panel. */
+  /**
+   * Moves focus into the panel.
+   */
   focusPanel(): void {
     const host = getPopoverHost(this);
     (this.focusables()[0] ?? host.panel)?.focus();

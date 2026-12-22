@@ -43,7 +43,6 @@ export interface SparklineInternals {
   readonly resolvedLocale: string;
   readonly text: WarSparklineMessages;
   build(): void;
-  startWorker(order: number, points: WarSparklinePoint[], limit: number): WarSparklinePoint[];
   working: Promise<void> | undefined;
   readonly mirrored: boolean;
   draw(): void;

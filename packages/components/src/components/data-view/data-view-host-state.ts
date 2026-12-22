@@ -38,6 +38,7 @@ export interface DataViewHostState {
   failure: WarDataViewError | undefined;
   runs: Set<RequestRun>;
   loadQueued: boolean;
+  persistBefore: unknown[] | undefined;
   currentSignal: AbortSignal | undefined;
   lastQuery: Readonly<Record<string, unknown>>;
   queue: Promise<void>;

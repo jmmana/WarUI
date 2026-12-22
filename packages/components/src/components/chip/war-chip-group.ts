@@ -3,6 +3,7 @@ import { type CSSResultGroup, type PropertyValues } from 'lit';
 import { chipGroupStyles } from './chip-group-styles.js';
 
 import { defineWarElement } from '../../base/registration.js';
+import { LocaleController } from '../../controllers/locale-controller.js';
 
 import type { WarChip } from './war-chip.js';
 
@@ -124,6 +125,7 @@ export class WarChipGroup extends WarChipGroupData {
 
   private readonly labelId = `war-chip-group-${++groupId}`;
   private resizeObserver: ResizeObserver | undefined;
+  private readonly language = new LocaleController(this);
   private readonly internals =
     typeof this.attachInternals === 'function'
       ? this.attachInternals()

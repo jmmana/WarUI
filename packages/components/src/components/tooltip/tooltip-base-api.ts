@@ -77,6 +77,7 @@ export class TooltipApiBase extends TooltipContentBase {
   /** Local counters and timings; nothing leaves the page. */
   diagnostics(): WarTooltipDiagnostics { return getTooltipInternals(getTooltipElement(this)).rel.diagnostics(); }
 
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     const internals = getTooltipInternals(getTooltipElement(this));
     super.connectedCallback();

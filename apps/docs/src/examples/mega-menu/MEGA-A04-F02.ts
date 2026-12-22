@@ -22,11 +22,11 @@ export default warMegaMenuExample(
       button('Open Products inside', async () => {
         const items =
           s.shadowRoot!.querySelectorAll<HTMLElement>('.drawer .item');
-        items[1]!.click();
+        items[1]?.click();
         await s.updateComplete;
         log(`drill=${s.getState().drill || '-'} open=${s.value || '-'}`);
       });
     },
-    code: "for (const m of ['accordion', 'drilldown', 'drawer'] as const) button(m, async () => { s.mobileMode = m; s.mobileOpen = false; await wait(60); s.shadowRoot!.querySelector<HTMLElement>('.burger')!.click(); await s.updateComplete; log(`${m}: menu open, ${s.shadowRoot!.querySelectorAll('.drawer .item').length} items`); });\nbutton('Open Products inside', async () => { const items = s.shadowRoot!.querySelectorAll<HTMLElement>('.drawer .item'); items[1]!.click(); await s.updateComplete; log(`drill=${s.getState().drill || '-'} open=${s.value || '-'}`); });",
+    code: "for (const m of ['accordion', 'drilldown', 'drawer'] as const) button(m, async () => { s.mobileMode = m; s.mobileOpen = false; await wait(60); s.shadowRoot!.querySelector<HTMLElement>('.burger')!.click(); await s.updateComplete; log(`${m}: menu open, ${s.shadowRoot!.querySelectorAll('.drawer .item').length} items`); });\nbutton('Open Products inside', async () => { const items = s.shadowRoot!.querySelectorAll<HTMLElement>('.drawer .item'); items[1]?.click(); await s.updateComplete; log(`drill=${s.getState().drill || '-'} open=${s.value || '-'}`); });",
   },
 );

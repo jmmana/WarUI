@@ -19,10 +19,12 @@ export class TooltipLoading {
     }),
   ) {}
 
+  /** Whether the loading indicator is currently shown. */
   get active(): boolean {
     return this.#shownAt !== undefined;
   }
 
+  /** Updates ARIA state on every trigger. Runs automatically after each host update. */
   sync(enabled: boolean, loading: boolean, minimum: number): void {
     this.clock().clearTimeout(this.#timer);
     if (!enabled) {
@@ -41,6 +43,7 @@ export class TooltipLoading {
     }
   }
 
+  /** Drops queued messages and empties the region. */
   clear(): void {
     this.clock().clearTimeout(this.#timer);
     this.#timer = undefined;

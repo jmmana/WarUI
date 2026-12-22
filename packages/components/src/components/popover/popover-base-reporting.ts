@@ -11,7 +11,9 @@ import { WarPopoverBaseHandlers } from './popover-base-handlers.js';
 
 /** Description, state, diagnostics, token export and actions on the popover. */
 export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
-  /** Plain-text alternative of what the popover shows. */
+  /**
+   * Plain-text alternative of what the popover shows.
+   */
   describe(): string {
     const parts = [
       this.heading,
@@ -32,7 +34,9 @@ export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
       .join('. ')
       .replace(/\s+/g, ' ');
   }
-  /** Describes what changed in the text since the previous call. */
+  /**
+   * Describes what changed in the text since the previous call.
+   */
   describeChanges(): string {
     const host = getPopoverHost(this);
     const next = this.describe();
@@ -43,7 +47,9 @@ export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
     host.say(summary);
     return summary;
   }
-  /** Snapshot for tests and debugging. */
+  /**
+   * Snapshot for tests and debugging.
+   */
   getState(): WarPopoverState {
     const host = getPopoverHost(this);
     return {
@@ -55,12 +61,16 @@ export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
       pinned: host.pinned,
     };
   }
-  /** Local interaction counts. Nothing is sent anywhere. */
+  /**
+   * Local interaction counts. Nothing is sent anywhere.
+   */
   getStats(): WarPopoverStats {
     const host = getPopoverHost(this);
     return { ...host.stats, reasons: { ...host.stats.reasons } };
   }
-  /** Render and positioning timings of this instance. */
+  /**
+   * Render and positioning timings of this instance.
+   */
   diagnostics(): {
     renders: number;
     positionMs: number;
@@ -77,7 +87,9 @@ export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
       listeners: host.anchorCleanup.length + host.openCleanup.length,
     };
   }
-  /** The current value of every public style token. */
+  /**
+   * The current value of every public style token.
+   */
   exportTokens(): Record<string, string> {
     const style = getComputedStyle(this);
     const names = [
@@ -155,12 +167,16 @@ export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
     await this.updateComplete;
     void this.reposition();
   }
-  /** Retries after an error. */
+  /**
+   * Retries after an error.
+   */
   retry(): Promise<void> {
     this.error = '';
     return this.refresh();
   }
-  /** Moves the tour to a step. */
+  /**
+   * Moves the tour to a step.
+   */
   goTo(step: number): void {
     const host = getPopoverHost(this);
     const total = this.steps?.length ?? 0;
@@ -190,7 +206,9 @@ export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
       ) ?? ''
     );
   }
-  /** The model the popover shows converted back to the shape of `rawData`. */
+  /**
+   * The model the popover shows converted back to the shape of `rawData`.
+   */
   toSource(): unknown {
     const adapter = resolveDataAdapter(this);
     return adapter?.fromModel({

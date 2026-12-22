@@ -1,4 +1,4 @@
-import { WarAccordionDrag } from './accordion-list-drag.js';
+import { WarAccordionReorder } from './accordion-list-reorder.js';
 import { html, nothing } from 'lit';
 import {
   groupEntries,
@@ -15,7 +15,7 @@ import { formatScalar } from './accordion-list-text.js';
 import type { UnitOf } from './accordion-list-types.js';
 
 /** Item and section rows of the list. */
-export abstract class WarAccordionUnits extends WarAccordionDrag {
+export abstract class WarAccordionUnits extends WarAccordionReorder {
   protected getUnits(
     data: ReadonlyArray<{ entry: WarAccordionData; index: number }>,
   ): Array<
@@ -34,7 +34,10 @@ export abstract class WarAccordionUnits extends WarAccordionDrag {
       groupBy: this.groupBy,
       groupField: this.groupField,
       groupOrder: this.groupOrder,
-      otherLabel: this.otherSectionLabel,
+      otherLabel:
+        this.otherSectionLabel === 'Other'
+          ? this.localizedMessages.other
+          : this.otherSectionLabel,
       locale: this.locale,
     });
     this.sectionIds = sections.map((section) => section.id);
@@ -62,7 +65,7 @@ export abstract class WarAccordionUnits extends WarAccordionDrag {
       ];
     });
   }
-  override toggleSection(id: string, collapsed?: boolean): void {
+  toggleSection(id: string, collapsed?: boolean): void {
     const next = collapsed ?? !this.collapsedSections.includes(id);
     if (next === this.collapsedSections.includes(id)) return;
     this.collapsedSections = next
