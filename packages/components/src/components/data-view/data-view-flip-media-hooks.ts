@@ -66,7 +66,7 @@ export function rowLabel(
 /** Executes updated for WarDataView. */
 export function updated(host: DataViewHost): void {
   restoreLayoutFocus(host);
-  if (host.flipFirst) host.feature<typeof Transition>('transition')?.playFlip(host);
+  if (host.flipFirst) host.feature<typeof Transition>('transition')?.applyFlip(host);
   host.toggleAttribute(
     'data-custom-layout',
     (host.constructor as unknown as typeof WarDataView).customLayouts.has(

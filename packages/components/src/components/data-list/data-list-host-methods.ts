@@ -10,8 +10,8 @@ export interface DataListHostMethods {
   current(): unknown[];
   handleDragStartEvent(event: DragEvent, row: Row): void;
   handleDragOverEvent(event: DragEvent): void;
-  onDrop(event: DragEvent): void;
-  onDragEnd(): void;
+  handleDrop(event: DragEvent): void;
+  handleDragEnd(): void;
   handleMoveToPair(keys: WarDataListKey[]): number;
   scroller(): HTMLElement | null;
   disabled(row: Row): boolean;

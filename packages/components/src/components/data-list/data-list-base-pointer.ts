@@ -14,11 +14,11 @@ export class DataListBasePointer extends DataListBasePerformanceTheme {
     featureModule<DragFeature>(this, 'drag')?.handleDragOver(this as unknown as WarDataList, event);
   }
 
-  private onDrop(event: DragEvent): void {
+  private handleDrop(event: DragEvent): void {
     featureModule<DragFeature>(this, 'drag')?.handleDrop(this as unknown as WarDataList, event);
   }
 
-  private onDragEnd(): void {
+  private handleDragEnd(): void {
     featureModule<DragFeature>(this, 'drag')?.handleDragEnd(this as unknown as WarDataList);
   }
 }

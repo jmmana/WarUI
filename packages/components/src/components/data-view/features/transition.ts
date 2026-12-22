@@ -3,7 +3,7 @@ import type { DataViewHost } from '../data-view-host.js';
 
 /** Notes where the rows are, before an update moves them. */
 export function setFlip(host: DataViewHost): void {
-  if (!flipEnabled(host)) return;
+  if (!isFlipEnabled(host)) return;
   const bounds = host.getBoundingClientRect();
   const first = new Map<Element, DOMRect>();
   for (const row of host.renderRoot.querySelectorAll(
@@ -17,7 +17,7 @@ export function setFlip(host: DataViewHost): void {
   host.flipFirst = first;
 }
 /** Returns whether rows move with an animation. */
-function flipEnabled(host: DataViewHost): boolean {
+function isFlipEnabled(host: DataViewHost): boolean {
   return (
     host.transition !== 'none' &&
     host.transitionDuration > 0 &&
@@ -25,7 +25,7 @@ function flipEnabled(host: DataViewHost): boolean {
   );
 }
 /** Animates the rows from where they were to where they are. */
-export function playFlip(host: DataViewHost): void {
+export function applyFlip(host: DataViewHost): void {
   const first = host.flipFirst;
   host.flipFirst = undefined;
   for (const run of host.flipRuns.splice(0)) run.cancel();
