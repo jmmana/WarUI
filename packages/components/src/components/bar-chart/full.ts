@@ -11,6 +11,7 @@ import * as drill from './features/drill.js';
 import * as editing from './features/editing.js';
 import * as controls from './features/controls.js';
 import * as canvas from './features/canvas.js';
+import * as zoom from './features/zoom.js';
 
 provideFeatures(WarBarChart, {
   table,
@@ -20,6 +21,7 @@ provideFeatures(WarBarChart, {
   editing,
   controls,
   canvas,
+  zoom,
 });
 
 export * from './war-bar-chart.js';

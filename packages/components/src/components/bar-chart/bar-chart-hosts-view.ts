@@ -77,6 +77,7 @@ export function getLayoutInput(chart: BarChartHost) {
 export function createZoomHost(chart: BarChartHost) {
   const current = () => chart;
   return {
+    parts: () => getChartPart<typeof import('./features/zoom.js')>(current(), 'zoom'),
     get zoom() {
       return getZoomOptions(current());
     },

@@ -30,7 +30,10 @@ function mountGated(name: string, props: Record<string, unknown>) {
   const tag = `war-bar-chart-gated-${++serial}`;
   customElements.define(tag, Gated);
   const chart = document.createElement(tag) as WarBarChart;
-  Object.assign(chart, { data: [{ label: 'a', value: 4, children: [{ label: 'b', value: 1 }] }], categoryKey: 'label', width: 400, ...props });
+  Object.assign(chart, { data: [
+      { label: 'a', value: 4, children: [{ label: 'b', value: 1 }] },
+      { label: 'c', value: 2 },
+    ], categoryKey: 'label', width: 400, ...props });
   document.body.append(chart);
   return { chart, gate };
 }
@@ -48,6 +51,7 @@ describe.each([
   ['editing', { editing: { enabled: true } }, '.edit-layer'],
   ['controls', { toolbar: true }, 'svg'],
   ['canvas', { performance: { renderMode: 'canvas', fallbackChain: ['canvas'] } }, 'canvas.paint, [part~="bar"]'],
+  ['zoom', { zoom: { scrollbar: true, visibleCategories: 1 } }, '.track'],
 ])('lazy %s', (name, props, drawn) => {
   it('draws the chart without it after a failed load, then draws it on Retry', async () => {
     const { chart, gate } = mountGated(name, props);

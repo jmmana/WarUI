@@ -162,6 +162,15 @@ export class WarBarChart extends BarChartLifecycle {
       props: { performance: undefined },
       load: () => import('./features/canvas.js'),
     },
+    zoom: {
+      props: {
+        zoom: undefined,
+        toolbar: undefined,
+        interactionMode: undefined,
+        categoryAxis: undefined,
+      },
+      load: () => import('./features/zoom.js'),
+    },
   });
 
   static override properties: PropertyDeclarations = {
