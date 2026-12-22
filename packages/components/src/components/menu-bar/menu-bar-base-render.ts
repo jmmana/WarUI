@@ -1,9 +1,11 @@
-import type * as Menus from './features/menus.js';
 import { html, nothing } from 'lit';
 import { getMenuBarHost } from './menu-bar-host.js';
 import { MenuBarBaseMenus } from './menu-bar-base-menus.js';
+import type * as Menus from './features/menus.js';
+import { renderItems } from './menu-bar-render-items.js';
+import { handleKey } from './menu-bar-keys.js';
 
-/** The main template of the menu bar; the items render in the menus feature. */
+/** The main template of the menu bar; only the dropdown menus load on demand. */
 export abstract class MenuBarBaseRender extends MenuBarBaseMenus {
   /** Renders the menu bar with its shown and overflow items. @exception default-path */
   override render(): unknown {
@@ -16,7 +18,7 @@ export abstract class MenuBarBaseRender extends MenuBarBaseMenus {
       content = html`<span part="description">
         <slot name="empty">${host.text('menuBarEmpty')}</slot>
       </span>`;
-    else content = this.renderFeature('menus', all);
+    else content = renderItems(host, all, this.feature<typeof Menus>('menus'));
     return html`<div part="bar" data-testid=${host.testId || nothing}>
       <slot name="start"></slot>
       <div
@@ -24,8 +26,7 @@ export abstract class MenuBarBaseRender extends MenuBarBaseMenus {
         role="menubar"
         aria-label=${host.label || host.text('menuBarLabel')}
         aria-orientation=${host.orientation}
-        @keydown=${(event: KeyboardEvent) =>
-          this.feature<typeof Menus>('menus')?.onKey(host, event)}
+        @keydown=${(event: KeyboardEvent) => handleKey(host, event)}
       >
         ${content}
       </div>

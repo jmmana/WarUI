@@ -1,18 +1,11 @@
 import type { WarMenuBarItem } from './menu-bar-types.js';
 import { pseudo } from '../popover/popover-format.js';
 import { html, nothing } from 'lit';
-import { ref } from 'lit/directives/ref.js';
-import {
-  handleMenuAfterClose,
-  handleMenuOpenChange,
-  handleMenuPointerEnter,
-  handleMenuPointerLeave,
-  resolveMenuOptions,
-} from './menu-bar-menu-events.js';
 import type { MenuBarHost } from './menu-bar-host.js';
+import type * as Menus from './features/menus.js';
 
 /** Values every top-level item template shares. */
-interface ItemView {
+export interface ItemView {
   tab: string;
   disabled: boolean | undefined;
   current: 'page' | typeof nothing;
@@ -49,6 +42,7 @@ function renderEntry(
   first: string,
   children: readonly WarMenuBarItem[] | undefined = item.children,
   overrides: Record<string, unknown> = {},
+  menus?: typeof Menus,
 ): unknown {
   if (item.type === 'separator') return html`<span role="separator"></span>`;
   if (item.type === 'label')
@@ -62,9 +56,11 @@ function renderEntry(
     onFocus: () => (host.focused = item.id),
   };
   if (!children) return renderLinkItem(host, item, view);
-  if (host.lazyMenus && !host.armed.includes(item.id))
+  // A plain button until the dropdown loads; using it loads and opens the menu.
+  if (!menus || (host.lazyMenus && !host.armed.includes(item.id)))
     return renderLazyItem(host, item, view);
-  return renderMenuItem(host, item, children, overrides, view);
+  const caption = renderCaption(host, item);
+  return menus.renderMenuItem(host, item, children, overrides, view, caption);
 }
 
 /** Renders a top-level item without a menu: a link or a button. */
@@ -147,7 +143,10 @@ function renderLazyItem(
     @pointerenter=${() => void host.arm(item.id)}
     @click=${arm(true)}
     @keydown=${(event: KeyboardEvent) => {
-      if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
+      const into = host.direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+      const keys =
+        host.orientation === 'vertical' ? [into] : ['ArrowDown', 'ArrowUp'];
+      if ([...keys, 'Enter', ' '].includes(event.key)) {
         event.preventDefault();
         event.stopPropagation();
         arm(true)();
@@ -158,57 +157,12 @@ function renderLazyItem(
   </button>`;
 }
 
-/** Renders a top-level item with its `war-context-menu`. */
-function renderMenuItem(
-  host: MenuBarHost,
-  item: WarMenuBarItem,
-  children: readonly WarMenuBarItem[],
-  overrides: Record<string, unknown>,
-  view: ItemView,
-): unknown {
-  const { tab, disabled, current, onFocus } = view;
-  const options = resolveMenuOptions(host, item, overrides);
-  return html`<war-context-menu
-    ${ref((element) => element && Object.assign(element, options))}
-    data-menu=${item.id}
-    .items=${children}
-    .label=${item.label}
-    .lang=${host.localize.locale}
-    .dir=${host.direction}
-    @war-before-open=${(event: Event) => {
-      if (!host.fire('before-menu-open', { id: item.id }, true))
-        event.preventDefault();
-    }}
-    @war-open-change=${(event: CustomEvent<{ open: boolean }>) =>
-      handleMenuOpenChange(host, item, event)}
-    @war-after-close=${(event: CustomEvent<{ reason: string }>) =>
-      handleMenuAfterClose(host, event)}
-    @war-select=${(event: CustomEvent<{ item: WarMenuBarItem }>) =>
-      host.completed(event.detail.item)}
-    @pointerenter=${(event: PointerEvent) =>
-      handleMenuPointerEnter(host, item, event)}
-    @pointerleave=${() => handleMenuPointerLeave(host, item)}
-  >
-    <button
-      slot="trigger"
-      type="button"
-      part="item"
-      role="menuitem"
-      data-top=${item.id}
-      data-label=${item.label}
-      tabindex=${tab}
-      ?disabled=${disabled}
-      aria-current=${current}
-      title=${item.tooltip ?? nothing}
-      @focus=${onFocus}
-    >
-      ${renderCaption(host, item)}
-    </button>
-  </war-context-menu>`;
-}
-
 /** The items of the bar: collapsed into one menu, or shown plus the overflow menu. */
-export function renderItems(host: MenuBarHost, all: WarMenuBarItem[]): unknown {
+export function renderItems(
+  host: MenuBarHost,
+  all: WarMenuBarItem[],
+  menus?: typeof Menus,
+): unknown {
   const { shown, rest } = host.split();
   if (host.narrow)
     return renderEntry(
@@ -217,9 +171,12 @@ export function renderItems(host: MenuBarHost, all: WarMenuBarItem[]): unknown {
       '__menu',
       all,
       { layout: host.collapseLayout },
+      menus,
     );
   const first = shown[0]?.id ?? '__more';
-  return html`${shown.map((item) => renderEntry(host, item, first))}
+  return html`${shown.map((item) =>
+    renderEntry(host, item, first, item.children, {}, menus),
+  )}
   ${
     rest.length
       ? renderEntry(
@@ -227,6 +184,8 @@ export function renderItems(host: MenuBarHost, all: WarMenuBarItem[]): unknown {
           { id: '__more', label: host.text('menuBarMore') },
           first,
           rest,
+          {},
+          menus,
         )
       : nothing
   }`;

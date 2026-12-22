@@ -5,6 +5,7 @@ import { en as menuBarEnglish } from '@warlockcode/warui-core/i18n/messages/menu
 import { registerMessages } from '../../base/messages.js';
 import { menuBarStyles } from './menu-bar-styles.js';
 import { defineFeatures } from '../../base/features.js';
+import { handleGlobalKey } from './menu-bar-keys.js';
 import { applyMenuBarTheme } from './menu-bar-apply-theme.js';
 import './menu-bar-types.js';
 import { handleFeatureCall } from '../../base/handle-feature-call.js';
@@ -62,10 +63,7 @@ export class WarMenuBar extends MenuBarBaseItemProperties {
         );
     const down = pointer('swipeStart');
     const up = pointer('swipeEnd');
-    const key = (event: KeyboardEvent) =>
-      handleFeatureCall<typeof Menus>(this, 'menus', (menus) =>
-        menus.onGlobalKey(host, event),
-      );
+    const key = (event: KeyboardEvent) => handleGlobalKey(host, event);
     const cancel = () => (host.swipe = undefined);
     this.addEventListener('pointerdown', down, true);
     this.addEventListener('pointerup', up, true);
@@ -96,15 +94,32 @@ export class WarMenuBar extends MenuBarBaseItemProperties {
     const host = getMenuBarHost(this);
     host.renders++;
     applyMenuBarTheme(this);
+    // Only a plain dropdown button can be replaced, so only then is focus read.
+    const focused = this.renderRoot?.querySelector('[data-lazy]')
+      ? (this.shadowRoot?.activeElement as HTMLElement | null)
+      : null;
+    this.focusedTop = focused?.dataset.top;
     if (changed.has('items')) {
       host.widths.clear();
       host.hiddenCount = 0;
     }
   }
 
+  private focusedTop: string | undefined;
+
+  /** Keeps the focus on an item whose button the loaded dropdown replaced. */
+  private restoreTopFocus(): void {
+    const top = this.focusedTop;
+    if (!top || this.shadowRoot!.activeElement) return;
+    const item = this.shadowRoot!.querySelector<HTMLElement>(`[data-top="${top}"]`);
+    const menu = item?.parentElement as { updateComplete?: Promise<unknown> } | null;
+    void Promise.resolve(menu?.updateComplete).then(() => item?.focus());
+  }
+
   /** Syncs the position data attributes after each render. @exception default-path */
   protected override updated(changed: PropertyValues): void {
     const host = getMenuBarHost(this);
+    this.restoreTopFocus();
     this.toggleAttribute('data-offscreen', host.offscreen);
     this.toggleAttribute('data-bottom', host.low);
     if (changed.has('items') && this.items) host.restore();

@@ -4,7 +4,7 @@ import type { WarContextMenu } from '../context-menu/war-context-menu.js';
 import { getMenuBarHost } from './menu-bar-host.js';
 import { MenuBarBaseLayout } from './menu-bar-base-layout.js';
 
-/** Opening and closing the menus; stepping is in the menus feature. */
+/** Opening and closing the menus; the dropdown element is in the menus feature. */
 export abstract class MenuBarBaseMenus extends MenuBarBaseLayout {
   /** @exception sync-public-contract: run by focus(), which focuses before returning. */
   private triggers(): HTMLElement[] {
