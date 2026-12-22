@@ -54,6 +54,22 @@ export class WarFileUploader extends FileUploaderProperties4 {
       props: { action: '', signer: undefined, transport: undefined },
       load: () => import('./features/upload.js'),
     },
+    pageInput: {
+      props: { pasteFiles: false, pageDrop: false },
+      load: () => import('./features/page-input.js'),
+    },
+    checks: {
+      props: {
+        warnSize: 0,
+        sniffType: false,
+        imageRules: {},
+        mediaRules: {},
+        documentRules: {},
+        scanHook: undefined,
+        validators: [],
+      },
+      load: () => import('./features/checks.js'),
+    },
     dialogs: {
       props: { dialog: undefined },
       load: () => import('./features/dialogs.js'),

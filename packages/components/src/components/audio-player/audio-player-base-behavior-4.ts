@@ -4,7 +4,7 @@ import { getAudioContext, applyCustomGraph, applyEq, applyFrames, updateFrames, 
 import { getAudioPlayerHost } from './audio-player-host.js';
 import { syncChapter, applyGoToChapter, applyNextChapter, applyPrevChapter, loadCues, setCaptionTrack, getSpeakers, setSpeakerFilter, getVisibleCues, getSearchTranscript, applyJumpToHit, createTranscript, applyTranscript, getActiveWord, getCaption, toggleAudioDescription } from './audio-player-transcript.js';
 import { type WarAudioPlayerCue, type WarAudioPlayerTrack } from './audio-player-model.js';
-import { applyBookmark, getShareUrl, syncUrl, applyMediaSession } from './audio-player-persistence.js';
+import { applyBookmark, getShareUrl, applyMediaSession } from './audio-player-persistence.js';
 import { syncTrack, hasNext, getNextIndex, resolveTrack, applyAdvance, applyNextTrack, applyPreviousTrack, toggleShuffle, getShuffleOrder, updateTrack, applyTrack, toggleFavorite, getFilteredQueue, setQueueFilter } from './audio-player-queue.js';
 import './audio-player-playback.js';
 import { applyReportStreamQuality, applyDownload, setSleepTimer, setClip, getInspect } from './audio-player-tools.js';
@@ -139,7 +139,10 @@ export class AudioPlayerBaseBehavior4 extends AudioPlayerBaseBehavior3 {
 
   getShareUrl(time = getAudioPlayerHost(this).currentTime): string { return getShareUrl(getAudioPlayerHost(this), time); }
 
-  protected syncUrl(): void { syncUrl(getAudioPlayerHost(this)); }
+  protected syncUrl(): void {
+    const host = getAudioPlayerHost(this);
+    if (host.syncUrlParam) this.withMemory((memory) => memory.syncUrl(host));
+  }
 
   protected mediaSession(): void { applyMediaSession(getAudioPlayerHost(this)); }
 

@@ -97,6 +97,10 @@ export class WarAudioPlayer extends AudioPlayerProperties4 {
       },
       load: () => import('./features/panels.js'),
     },
+    memory: {
+      props: { storageKey: '', crossTabSync: false, syncUrlParam: '' },
+      load: () => import('./features/memory.js'),
+    },
     variant: {
       props: {
         variant: 'standard',
