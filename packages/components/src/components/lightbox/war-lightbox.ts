@@ -105,10 +105,12 @@ export class WarLightbox extends LightboxProperties4 {
         density: 'comfortable',
         size: 'md',
         touchTargets: 'auto',
-        mode: 'overlay',
-        autoHide: false,
       },
       load: () => import('./features/overlays.js'),
+    },
+    mode: {
+      props: { mode: 'overlay', autoHide: false },
+      load: () => import('./features/mode.js'),
     },
   });
   static override properties = {
