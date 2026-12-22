@@ -6,6 +6,7 @@
  * import every feature.
  */
 import type * as core from '@warlockcode/warui-core';
+import { devWarn } from '../../base/dev-warn.js';
 import type * as devtools from './autocomplete-devtools.js';
 import type * as scope from './autocomplete-scope.js';
 import type * as security from './autocomplete-security.js';
@@ -70,14 +71,23 @@ export function hasAutoCompleteFeature(
   return registry[name] !== undefined;
 }
 
+const missingMessage = (name: keyof AutoCompleteFeatureMap): string =>
+  `WarAutocomplete: the "${name}" feature is not loaded. Import '@warlockcode/warui/autocomplete' or './autocomplete-feature-${name}.js'.`;
+
 /** The feature implementation; throws a clear error when its module was not imported. */
 export function autoCompleteFeature<K extends keyof AutoCompleteFeatureMap>(
   name: K,
 ): AutoCompleteFeatureMap[K] {
   const found = registry[name];
-  if (!found)
-    throw new Error(
-      `WarAutocomplete: the "${name}" feature is not loaded. Import '@warlockcode/warui/autocomplete' or './autocomplete-feature-${name}.js'.`,
-    );
+  if (!found) throw new Error(missingMessage(name));
+  return found;
+}
+
+/** The implementation of an optional feature, or `undefined` with a dev-only warning. */
+export function findAutoCompleteFeature<K extends keyof AutoCompleteFeatureMap>(
+  name: K,
+): AutoCompleteFeatureMap[K] | undefined {
+  const found = registry[name];
+  if (!found) devWarn('war-autocomplete', missingMessage(name));
   return found;
 }

@@ -253,6 +253,10 @@ export class WarComboBox extends WarAutocomplete {
       props: { popupType: 'listbox', columns: undefined },
       load: () => import('./features/grid.js'),
     },
+    validation: {
+      props: ['validators', 'asyncValidators', 'schema', 'externalErrors'],
+      load: () => import('./features/validation.js'),
+    },
   });
 
   protected override groupingReady(): boolean {
