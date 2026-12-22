@@ -115,11 +115,23 @@ function applyRenderForRender(host: DataViewHost) {
     : nothing;
 }
 
+/** Views whose remote group code failed to load, until the user retries. */
+const remoteFailed = new WeakSet<DataViewHost>();
+
 /** Renders remote groups, loading their code first when needed. */
 function renderRemoteGroups(host: DataViewHost) {
   const remote = remoteLoaded(host);
   if (remote) return remote.renderGroupRows(host);
-  void remoteModule(host).then(() => host.requestUpdate());
+  const retry = () => {
+    remoteFailed.delete(host);
+    host.requestUpdate();
+  };
+  if (remoteFailed.has(host))
+    return html`<div role="alert" part="error">${host.getMessage('announce.loadError')}<button @click=${retry}>Retry</button></div>`;
+  void remoteModule(host).then((module: unknown) => {
+    if (!module) remoteFailed.add(host);
+    host.requestUpdate();
+  });
   return nothing;
 }
 

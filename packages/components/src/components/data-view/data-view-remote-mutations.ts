@@ -60,6 +60,20 @@ export async function remoteModule(
     'remote',
   ))!;
 }
+/** Runs a public remote call; a failed load is reported as a query error. */
+export function handleRemoteCall(
+  host: DataViewHost,
+  run: (module: typeof import('./features/remote.js')) => Promise<void>,
+): Promise<void> {
+  const loaded = remoteLoaded(host);
+  if (loaded) return run(loaded);
+  return remoteModule(host).then(
+    (module: typeof import('./features/remote.js') | undefined) =>
+      module
+        ? run(module)
+        : host.onQueryError?.(new Error('no remote')),
+  );
+}
 /** Executes remoteLoaded for WarDataView. */
 export function remoteLoaded(host: DataViewHost) {
   return host.feature<typeof import('./features/remote.js')>('remote');

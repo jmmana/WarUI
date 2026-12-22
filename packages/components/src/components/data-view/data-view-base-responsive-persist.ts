@@ -13,6 +13,7 @@ type PersistedLayout = typeof PersistedModule;
 export class DataViewResponsivePersistBase extends DataViewTemplatesUpdateBase {
   /** Cascades mobile-first: each threshold at or below the width merges over smaller ones. */
   updateBreakpoints(force = false): void {
+    if (!this.breakpoints) return;
     handleFeatureCall<Breakpoints>(this, 'breakpoints', (feature) =>
       feature.updateBreakpoints(getDataViewHost(this), force),
     );

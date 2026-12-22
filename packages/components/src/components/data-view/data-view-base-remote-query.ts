@@ -2,9 +2,10 @@ import { setLoadState, key, getItemByKey } from './data-view-masonry-strip-index
 import type { WarDataViewLoadState, WarDataViewItem, WarDataViewKey, WarDataViewQuery, WarDataViewProvider, WarDataViewError, WarDataViewCallback } from './types.js';
 import { getDataViewHost } from './data-view-host.js';
 import { visible, applyAcceptedRows, invalidateCache, remoteQuery } from './data-view-remote-requery.js';
+import { handleFirstPaint } from './data-view-first-paint.js';
 import { willUpdate } from './data-view-will-update.js';
 import type { PropertyValues } from 'lit';
-import { handleRequest, openSrc, fail, cancel, detachSource, notifyChanged, setItemField, batchUpdates, remoteLoaded, remoteModule } from './data-view-remote-mutations.js';
+import { handleRequest, openSrc, fail, cancel, detachSource, notifyChanged, setItemField, batchUpdates, handleRemoteCall } from './data-view-remote-mutations.js';
 import { refresh, retryQuery, retry } from './data-view-group-paging-polling.js';
 import { grouped } from './data-view-remote-requery.js';
 import { toggleGroup, pageCount, hasNextPage, goToPage, nextPage, previousPage, lastPage, togglePolling, resumePolling, polling, syncPoll, load, reload } from './data-view-group-paging-polling.js';
@@ -53,10 +54,7 @@ export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
   /** Loads the contents of one remote group; other groups stay interactive. */
   loadGroup(key: string): Promise<void> {
     const host = getDataViewHost(this);
-    const remote = remoteLoaded(host);
-    return remote
-      ? remote.loadGroup(host, key)
-      : remoteModule(host).then((module) => module.loadGroup(host, key));
+    return handleRemoteCall(host, (remote) => remote.loadGroup(host, key));
   }
 
   toggleGroup(key: string | string[]): void {
@@ -119,12 +117,7 @@ export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
   /** Fetches facet options matching a query from the server and merges them in. */
   loadFacetOptions(id: string, query: string): Promise<void> {
     const host = getDataViewHost(this);
-    const remote = remoteLoaded(host);
-    return remote
-      ? remote.loadFacetOptions(host, id, query)
-      : remoteModule(host).then((module) =>
-          module.loadFacetOptions(host, id, query),
-        );
+    return handleRemoteCall(host, (remote) => remote.loadFacetOptions(host, id, query));
   }
 
   /** Repeats the last server query. */
@@ -181,6 +174,8 @@ export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
       );
       this.batchFrame = false;
     }
+    if (!this.hasUpdated && (this.persistLayout || this.breakpoints))
+      await handleFirstPaint(getDataViewHost(this));
     await super.scheduleUpdate();
   }
 }

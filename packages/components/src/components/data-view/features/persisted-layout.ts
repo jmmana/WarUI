@@ -7,24 +7,31 @@ import { dev } from '../data-view-constants.js';
 export function applyPersisted(host: DataViewHost): void {
   if (!host.persistLayout || host.persistRestored) return;
   host.persistRestored = true;
+  // A field the user changed while this code was loading keeps their value.
+  const current = [host.layout, host.density, host.gridColumns];
+  const changed = current.map(
+    (value, index) => !!host.persistBefore && value !== host.persistBefore[index],
+  );
   try {
     const raw = getStorage(host)?.getItem(getStorageName(host));
-    if (!raw) return;
-    const saved = JSON.parse(raw) as Record<string, unknown>;
+    const saved = JSON.parse(raw || '{}') as Record<string, unknown>;
     const before = host.layout;
+    const restores = (field: 'layout' | 'density' | 'columns') =>
+      host.persistFields.includes(field) &&
+      !changed[['layout', 'density', 'columns'].indexOf(field)];
     if (
-      host.persistFields.includes('layout') &&
+      restores('layout') &&
       typeof saved.layout === 'string' &&
       (!host.layoutModes.length || host.layoutModes.includes(saved.layout))
     )
       host.layout = saved.layout;
     if (
-      host.persistFields.includes('density') &&
+      restores('density') &&
       typeof saved.density === 'string'
     )
       host.density = saved.density as typeof host.density;
     if (
-      host.persistFields.includes('columns') &&
+      restores('columns') &&
       typeof saved.columns === 'number'
     )
       host.gridColumns = saved.columns;
@@ -37,6 +44,7 @@ export function applyPersisted(host: DataViewHost): void {
       /* storage unavailable */
     }
   }
+  if (changed.includes(true)) setPersisted(host);
 }
 /** Saves the chosen layout fields. */
 export function setPersisted(host: DataViewHost): void {
