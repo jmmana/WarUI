@@ -33,11 +33,13 @@ export function openCompletions(host: CodeEditorHost): void {
   void COMPLETERS.get(host)?.request(true);
 }
 
-/** Closes the list when the caret is moved away or the text scrolls. */
+/** Closes the list when the caret is moved away; it follows a scroll. */
 function syncListeners(host: CodeEditorHost, completer: Completer): void {
   const input = getBridge(host).input()!;
-  for (const type of ['blur', 'pointerdown', 'scroll'])
+  for (const type of ['blur', 'pointerdown'])
     input.addEventListener(type, () => completer.close());
+  // Typing at the end of a long line scrolls the text too.
+  input.addEventListener('scroll', () => syncPopup(host, completer.state));
   input.addEventListener('keydown', (event) => {
     if (/^(?:ArrowLeft|ArrowRight|Home|End)$/.test(event.key))
       completer.close();
