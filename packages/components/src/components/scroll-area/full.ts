@@ -5,7 +5,8 @@
 import { provideFeatures } from '../../base/features.js';
 import { WarScrollArea } from './war-scroll-area.js';
 import * as gesture from './features/gesture.js';
+import * as theme from './features/theme.js';
 
-provideFeatures(WarScrollArea, { gesture });
+provideFeatures(WarScrollArea, { gesture, theme });
 
 export * from './war-scroll-area.js';

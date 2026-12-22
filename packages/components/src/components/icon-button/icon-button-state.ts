@@ -2,6 +2,7 @@ import type * as Responsive from './features/responsive.js';
 import { WAR_ICON_BUTTON_STATES, iconButtonStateNames } from './icon-button-theme.js';
 import type { WarIconState } from './icon-button-types.js';
 import type { IconButtonHost } from './icon-button-host.js';
+import { getCustomStates } from '../../functions/form/get-custom-states.js';
 
 /** Executes setFact for WarIconButton. */
 export function setFact(host: IconButtonHost, name: 'hovered' | 'focused', on: boolean): void {
@@ -23,7 +24,7 @@ export function syncStates(host: IconButtonHost): void {
   const key = names.join(' ');
   if (key === host.shownStates) return;
   host.shownStates = key;
-  const set = host.internals?.states;
+  const set = getCustomStates(host.internals);
   for (const name of WAR_ICON_BUTTON_STATES) {
     try {
       if (names.includes(name)) set?.add(name);

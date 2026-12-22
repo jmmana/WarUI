@@ -103,6 +103,7 @@ export class WarColorPicker extends WarColorPickerBaseRender {
     this.ownerDocument.addEventListener('pointercancel', this.cancel);
   }
 
+  /** Stays in the core because the public API or its teardown runs disconnectedCallback synchronously. @exception sync-public-contract */
   override disconnectedCallback(): void {
     this.ownerDocument.removeEventListener('pointerdown', this.outside, true);
     this.ownerDocument.removeEventListener('keydown', this.escape);

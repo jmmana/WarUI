@@ -4,6 +4,7 @@ import { PIN_AUTOCOMPLETE, parseGroups } from './pin-input-model.js';
 import { live } from 'lit/directives/live.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { getPinInputHost } from './pin-input-host.js';
+import type * as Options from './features/options.js';
 import { PinInputBaseDiagnostics } from './pin-input-base-diagnostics.js';
 
 /** Cell templates and the main template of the pin input. */
@@ -70,37 +71,6 @@ export abstract class PinInputBaseRender extends PinInputBaseDiagnostics {
   }
 
 
-  private renderSingle() {
-    const host = getPinInputHost(this);
-    const numeric = host.rules.type === 'numeric';
-    return html`<input
-      part="cell"
-      data-single
-      type=${host.masked ? 'password' : 'text'}
-      inputmode=${host.keyboard}
-      pattern=${numeric ? '[0-9]*' : '.*'}
-      maxlength=${host.count}
-      autocomplete=${enumOr(host.autocomplete, PIN_AUTOCOMPLETE, 'one-time-code')}
-      autocapitalize="off"
-      autocorrect="off"
-      spellcheck="false"
-      aria-label=${host.accessibleName}
-      aria-required=${host.required ? 'true' : 'false'}
-      style=${styleMap({ '--war-pin-length': String(host.count) })}
-      ?disabled=${host.disabled || host.disabledByForm}
-      ?readonly=${host.readonly}
-      .value=${live(host.value)}
-      @input=${host.handleSingleInput}
-      @paste=${host.handlePaste}
-      @copy=${host.handleCopy}
-      @cut=${host.handleCopy}
-      @dragstart=${host.handleDrag}
-      @compositionstart=${() => (host.composing = true)}
-      @compositionend=${(event: Event) => host.handleCompositionEnd(event, 0)}
-    />`;
-  }
-
-
   private renderMessage() {
     const host = getPinInputHost(this);
     const gate = host.gate;
@@ -147,22 +117,6 @@ export abstract class PinInputBaseRender extends PinInputBaseDiagnostics {
       : nothing;
   }
 
-  /** Renders the button that reveals the characters of a masked code. */
-  private renderToggle() {
-    const host = getPinInputHost(this);
-    return host.glyph !== undefined && host.revealable
-      ? html`<button
-          part="toggle"
-          type="button"
-          aria-pressed=${String(host.revealed)}
-          ?disabled=${host.disabled || host.disabledByForm}
-          @click=${() => (host.revealed = !host.revealed)}
-        >
-          ${host.t('pinReveal')}
-        </button>`
-      : nothing;
-  }
-
   override render() {
     const host = getPinInputHost(this);
     return html`<slot name="label"></slot>
@@ -189,7 +143,9 @@ export abstract class PinInputBaseRender extends PinInputBaseDiagnostics {
           if (event.key === 'Escape') host.tooltipOpen = false;
         }}
       >
-        ${host.single ? this.renderSingle() : this.renderBoxes()}${this.renderToggle()}
+        ${host.single
+          ? this.feature<typeof Options>('options')?.renderSingle(host)
+          : this.renderBoxes()}${this.feature<typeof Options>('options')?.renderToggle(host)}
       </div>
       ${
         host.chars.length === 0

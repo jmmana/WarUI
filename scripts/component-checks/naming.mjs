@@ -10,7 +10,11 @@ import { isSource, read, repoRoot } from './lib.mjs';
 
 export const VERBS = ['render', 'get', 'set', 'handle', 'format', 'parse', 'load', 'create', 'update', 'apply', 'resolve', 'sync', 'emit', 'measure', 'toggle', 'open', 'close', 'focus', 'compute', 'is', 'has', 'can'];
 export const AREAS = ['form', 'icon', 'keyboard', 'popup', 'intl', 'theme', 'layout', 'data', 'a11y', 'events', 'dom', 'misc'];
-export const EXEMPT_NAMES = new Set(['connectedCallback', 'disconnectedCallback', 'attributeChangedCallback', 'formResetCallback', 'formDisabledCallback', 'formStateRestoreCallback', 'formAssociatedCallback', 'willUpdate', 'update', 'updated', 'firstUpdated', 'render', 'shouldUpdate', 'getUpdateComplete', 'scheduleUpdate', 'performUpdate', 'createRenderRoot', 'constructor', 'toString', 'toJSON', 'handleEvent']);
+export const EXEMPT_NAMES = new Set(['connectedCallback', 'disconnectedCallback', 'attributeChangedCallback', 'formResetCallback', 'formDisabledCallback', 'formStateRestoreCallback', 'formAssociatedCallback', 'willUpdate', 'update', 'updated', 'firstUpdated', 'render', 'shouldUpdate', 'getUpdateComplete', 'scheduleUpdate', 'performUpdate', 'createRenderRoot', 'constructor', 'toString', 'toJSON', 'handleEvent',
+  // Web-standard form validation names: public API names never change.
+  'checkValidity', 'reportValidity']);
+/** Class factories (`FormAssociatedMixin`) are public API and named after what they add. */
+const isMixinName = (name) => /[a-z0-9]Mixin$/.test(name);
 const BOOLEAN_PREFIXES = ['is', 'has', 'can', 'should'];
 const SYNONYMS = { draw: 'render', show: 'render', display: 'render', paint: 'render', make: 'create', build: 'create', init: 'load', fetch: 'load', read: 'get', calc: 'compute', calculate: 'compute', change: 'update', run: 'handle', on: 'handle', check: 'is', hide: 'close' };
 
@@ -60,7 +64,7 @@ export function checkSource(text, file, changed = null) {
     return `${kind} "${name}" — must start with an approved verb (${VERBS.slice(0, 6).join(', ')}, …) and the file must be named ${toKebab(name)}.ts → suggest ${suggestion} in ${toKebab(suggestion)}.ts`;
   };
   const checkFnName = (n, name, kind) => {
-    if (!name || EXEMPT_NAMES.has(name.replace(/^#/, '')) || hasApprovedVerb(name.replace(/^#/, ''))) return;
+    if (!name || EXEMPT_NAMES.has(name.replace(/^#/, '')) || hasApprovedVerb(name.replace(/^#/, '')) || isMixinName(name)) return;
     add(n, verbMessage(kind, name.replace(/^#/, '')));
   };
   const exportedFns = [];

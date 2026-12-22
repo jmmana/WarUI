@@ -12,6 +12,8 @@ import * as stylusHint from './features/stylus-hint.js';
 import * as diagnosticsPanel from './features/diagnostics-panel.js';
 import * as review from './features/review.js';
 import * as signer from './features/signer.js';
+import * as modes from './features/modes.js';
+import * as exporting from './features/export.js';
 
 provideFeatures(WarSignaturePad, {
   handoff,
@@ -22,6 +24,8 @@ provideFeatures(WarSignaturePad, {
   diagnosticsPanel,
   review,
   signer,
+  modes,
+  export: exporting,
 });
 
 export * from './war-signature-pad.js';
