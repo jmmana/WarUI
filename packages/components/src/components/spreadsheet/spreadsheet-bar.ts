@@ -7,7 +7,6 @@ import {
   formatRect,
   parseRect,
 } from '@warlockcode/warui-core/spreadsheet/address';
-import { plainNumber } from '@warlockcode/warui-core/spreadsheet/format';
 import type { SheetState } from '@warlockcode/warui-core/spreadsheet/model';
 import { handleSheetCommand } from './spreadsheet-commands.js';
 import {
