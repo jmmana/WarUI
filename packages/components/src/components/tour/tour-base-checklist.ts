@@ -8,7 +8,6 @@ export abstract class WarTourBaseChecklist extends WarTourBaseNavigation {
 
   /**
    * Checklist tasks with their completion state.
-   * @exception sync-public-contract Synchronous element member; callers: features/panels.ts, tour-base-checklist.ts.
    */
   get tasks(): WarTourTask[] {
     const host = getTourHost(this);
@@ -19,7 +18,6 @@ export abstract class WarTourBaseChecklist extends WarTourBaseNavigation {
   }
   /**
    * Marks a checklist task done.
-   * @exception sync-public-contract Synchronous element member; callers: tour-base-navigation.ts, war-tour-catalog.test.ts.
    */
   complete(id: string): boolean {
     const host = getTourHost(this);
@@ -37,7 +35,6 @@ export abstract class WarTourBaseChecklist extends WarTourBaseNavigation {
   }
   /**
    * Chooses a role path, which sets the checklist and starts its tour.
-   * @exception sync-public-contract Synchronous element member; callers: features/panels.ts, war-tour-catalog.test.ts.
    */
   choosePath(id: string): boolean {
     const path = this.paths?.find((entry) => entry.id === id);
@@ -48,7 +45,6 @@ export abstract class WarTourBaseChecklist extends WarTourBaseNavigation {
   }
   /**
    * Tells the discovery prompt that a feature was used.
-   * @exception sync-public-contract Synchronous element member; callers: war-tour-catalog.test.ts.
    */
   markUsed(feature: string): void {
     const host = getTourHost(this);
@@ -60,7 +56,6 @@ export abstract class WarTourBaseChecklist extends WarTourBaseNavigation {
   }
   /**
    * Unread product announcements.
-   * @exception sync-public-contract Synchronous element member; callers: features/panels.ts, war-tour-catalog.test.ts.
    */
   get unread(): number {
     const host = getTourHost(this);
@@ -100,7 +95,6 @@ export abstract class WarTourBaseChecklist extends WarTourBaseNavigation {
   }
   /**
    * Shows the reminder when there is unfinished progress.
-   * @exception sync-public-contract Synchronous element member; callers: war-tour.ts, war-tour-catalog.test.ts.
    */
   checkReminder(): boolean {
     const host = getTourHost(this);

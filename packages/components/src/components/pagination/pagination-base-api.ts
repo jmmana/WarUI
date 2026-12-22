@@ -63,43 +63,36 @@ export class PaginationApiBase extends PaginationStateBase {
 
   /**
    * Warnings raised while normalising `page`, `pageSize` and `totalItems`.
-   * @exception sync-public-contract Synchronous element member; callers: pagination-api.test.ts.
    */
   get configWarningList(): readonly string[] { return configWarningList(getPaginationHost(this)); }
 
   /**
    * Converts a page (1-based) to the configured `indexBase`.
-   * @exception sync-public-contract Synchronous element member; callers: pagination-base-update.ts, pagination-loading.ts.
    */
   toIndex(page: number): number { return toIndex(getPaginationHost(this), page); }
 
   /**
    * Converts a value in `indexBase` to a page (1-based).
-   * @exception sync-public-contract Synchronous element member; callers: pagination-cursors.ts.
    */
   fromIndex(index: number): number { return fromIndex(getPaginationHost(this), index); }
 
   /**
    * The current page in `indexBase`.
-   * @exception sync-public-contract Synchronous element member; callers: pagination-api.test.ts.
    */
   get pageIndex(): number { return pageIndex(getPaginationHost(this)); }
 
   /**
    * Moves to a page given in `indexBase`.
-   * @exception sync-public-contract Synchronous element member; callers: pagination-api.test.ts.
    */
   goToIndex(index: number, source: WarPaginationSource = 'api'): boolean { return goToIndex(getPaginationHost(this), index, source); }
 
   /**
    * Cursors kept for pages after the first, oldest first.
-   * @exception sync-public-contract Synchronous element member; callers: pagination-loading.ts, pagination-api.test.ts.
    */
   get cursorHistory(): readonly string[] { return cursorHistory(getPaginationHost(this)); }
 
   /**
    * Drops every kept cursor; the next load starts from the beginning.
-   * @exception sync-public-contract Synchronous element member; callers: pagination-api.test.ts.
    */
   resetCursorHistory(): void { resetCursorHistory(getPaginationHost(this)); }
 
@@ -107,7 +100,6 @@ export class PaginationApiBase extends PaginationStateBase {
 
   /**
    * The exact range in bigint mode, from `bigTotal`, `bigPage` and `bigPageSize`.
-   * @exception sync-public-contract Synchronous element member; callers: pagination-cursors.ts.
    */
   getBigRange(): BigRange { return getBigRange(getPaginationHost(this)); }
 
@@ -141,13 +133,11 @@ export class PaginationApiBase extends PaginationStateBase {
 
   /**
    * Moves to a page, clamped to the valid range. Returns whether it moved.
-   * @exception sync-public-contract Synchronous element member; callers: pagination-cursors.ts, pagination-loading.ts.
    */
   goTo(page: number, source: WarPaginationSource = 'api'): boolean { return goTo(getPaginationHost(this), page, source); }
 
   /**
    * Changes the page size; `'all'` shows every item.
-   * @exception sync-public-contract Synchronous element member; callers: features/size.ts, pagination-loading.ts.
    */
   setPageSize(size: number | 'all', strategy: WarPaginationSizeStrategy = getPaginationHost(this).pageSizeStrategy, source: WarPaginationSource = 'api',): boolean { return setPageSize(getPaginationHost(this), size, strategy, source); }
 
@@ -157,13 +147,10 @@ export class PaginationApiBase extends PaginationStateBase {
 
   /**
    * Applies a debounced navigation now.
-   * @exception sync-public-contract Synchronous element member; callers: pagination-navigation.ts.
    */
   flush(): boolean { return flush(getPaginationHost(this)); }
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: pagination-base-api.ts, pagination-navigation.ts.
-   */
+  /** Drops the page change waiting for the debounce delay. */
   cancelPending(): void { cancelPending(getPaginationHost(this)); }
 
   /** The page waiting for the debounce delay, if any. */
@@ -174,9 +161,7 @@ export class PaginationApiBase extends PaginationStateBase {
   /** Drops cached pages and loads the current one again. */
   refresh(): Promise<void> { return refresh(getPaginationHost(this)); }
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: pagination-render.ts.
-   */
+  /** Loads the current page again after a failure. */
   retry(): Promise<void> { return retry(getPaginationHost(this)); }
 
   protected async fetchPage(page: number, signal: AbortSignal,): Promise<WarPaginationResponse> { return fetchPage(getPaginationHost(this), page, signal); }
@@ -195,23 +180,15 @@ export class PaginationApiBase extends PaginationStateBase {
 
   focusQuickJumper(): void { focusQuickJumper(getPaginationHost(this)); }
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: pagination-navigation.ts.
-   */
+  /** Goes to the first page; false when the page did not change. */
   first(): boolean { return first(getPaginationHost(this)); }
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: pagination-navigation.ts.
-   */
+  /** Goes to the previous page; false when the page did not change. */
   previous(): boolean { return previous(getPaginationHost(this)); }
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: pagination-navigation.ts, pagination-api.test.ts.
-   */
+  /** Goes to the next page; false when the page did not change. */
   next(): boolean { return next(getPaginationHost(this)); }
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: pagination-navigation.ts.
-   */
+  /** Goes to the last page; false when the page did not change. */
   last(): boolean { return last(getPaginationHost(this)); }
 }

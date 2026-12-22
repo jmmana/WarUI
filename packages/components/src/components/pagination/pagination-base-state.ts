@@ -57,7 +57,6 @@ export class PaginationStateBase extends WarElement {
 
   /**
    * Instance, then full tag, then language, then built-in message.
-   * @exception sync-public-contract Synchronous element member; callers: war-pagination.test.ts.
    */
   getMessage(key: string, values: Record<string, string | number> = {},): string { return getMessage(getPaginationHost(this), key, values); }
 

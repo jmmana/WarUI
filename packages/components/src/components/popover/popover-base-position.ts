@@ -24,7 +24,6 @@ export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
   }
   /**
    * Safe-area insets in pixels. `--war-safe-area-*` custom properties simulate a notch.
-   * @exception sync-public-contract Synchronous element member; callers: popover-base-position.ts.
    */
   safeInsets(): { top: number; right: number; bottom: number; left: number } {
     const doc = this.ownerDocument;
@@ -178,7 +177,6 @@ export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
   }
   /**
    * Moves focus into the panel.
-   * @exception sync-public-contract Synchronous element member; callers: popover-base-handlers.ts, popover-base-overlay.ts.
    */
   focusPanel(): void {
     const host = getPopoverHost(this);

@@ -23,9 +23,7 @@ export abstract class WarDockManagerBaseModel extends WarDockManagerBaseProperti
   private visited = new Set<string>();
   private announcement = '';
   private observer: ResizeObserver | null = null;
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: war-dock-manager-interaction.test.ts.
-   */
+  /** One line per group with panes, listing its title and pane titles. */
   asText(): string[] {
     const lines: string[] = [];
     for (const root of this.roots()) {
@@ -44,16 +42,13 @@ export abstract class WarDockManagerBaseModel extends WarDockManagerBaseProperti
 
   /**
    * A copy of the current layout.
-   * @exception sync-public-contract Synchronous element member; callers: dock-manager-base-model.ts, war-dock-manager-interaction.test.ts.
    */
   getLayout(): DockLayout | null {
     return this.current
       ? (JSON.parse(JSON.stringify(this.current)) as DockLayout)
       : null;
   }
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: dock-manager-base-interaction.ts, dock-manager-base-tab-render.ts.
-   */
+  /** Makes a pane the active one of its group; false when it is in none. */
   activatePane(paneId: string): boolean {
     const group = this.groupOf(paneId);
     if (!group?.panes || !this.current) return false;
@@ -72,9 +67,7 @@ export abstract class WarDockManagerBaseModel extends WarDockManagerBaseProperti
     this.say(this.text('dockManagerActivated', { name: this.nameOf(paneId) }));
     return next;
   }
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: dock-manager-base-interaction.ts, dock-manager-base-tab-render.ts.
-   */
+  /** Closes a pane, unless a `war-pane-close` listener stops it. */
   closePane(paneId: string): boolean {
     const group = this.groupOf(paneId);
     if (!group?.id || !this.current) return false;
@@ -96,9 +89,7 @@ export abstract class WarDockManagerBaseModel extends WarDockManagerBaseProperti
     this.say(this.text('dockManagerClosed', { name }));
     return true;
   }
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: dock-manager-base-interaction.ts, war-dock-manager.test.ts.
-   */
+  /** Moves a pane to another position inside its group. */
   movePane(paneId: string, index: number): boolean {
     const group = this.groupOf(paneId);
     if (!group?.id || !this.current) return false;
@@ -107,9 +98,7 @@ export abstract class WarDockManagerBaseModel extends WarDockManagerBaseProperti
     this.fire('war-pane-reorder', { groupId: group.id, paneId, index });
     return true;
   }
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: dock-manager-base-interaction.ts, war-dock-manager-interaction.test.ts.
-   */
+  /** Docks a pane into a zone of the target group. */
   dock(
     paneId: string,
     targetGroupId: string,
@@ -133,9 +122,7 @@ export abstract class WarDockManagerBaseModel extends WarDockManagerBaseProperti
       return false;
     }
   }
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: war-dock-manager-interaction.test.ts, war-dock-manager.test.ts.
-   */
+  /** Takes a pane out of its group into a floating window. */
   float(
     paneId: string,
     bounds = { x: 24, y: 24, width: 320, height: 220 },
@@ -150,9 +137,7 @@ export abstract class WarDockManagerBaseModel extends WarDockManagerBaseProperti
       return false;
     }
   }
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: dock-manager-base-model.ts, war-dock-manager-interaction.test.ts.
-   */
+  /** Puts a floating pane back into a group. */
   dockFloating(paneId: string, groupId: string): boolean {
     if (!this.current) return false;
     try {
@@ -178,9 +163,7 @@ export abstract class WarDockManagerBaseModel extends WarDockManagerBaseProperti
     if (this.current) walk(this.current.root);
     return found;
   }
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: dock-manager-base-group-render.ts, war-dock-manager.ts.
-   */
+  /** Maximizes a group, or restores the layout when null. */
   maximize(groupId: string | null): void {
     const next = groupId ?? '';
     if (next === this.maximizedId) return;

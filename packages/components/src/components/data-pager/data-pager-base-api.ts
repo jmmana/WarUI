@@ -40,9 +40,7 @@ export abstract class DataPagerBaseApi extends DataPagerBaseDescription {
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a09.test.ts.
-   */
+  /** The message and page of the failed load, if the last one failed. */
   get errorState(): { message: string; page: number } | undefined {
     const host = getDataPagerHost(this);
     return host.error
@@ -51,18 +49,14 @@ export abstract class DataPagerBaseApi extends DataPagerBaseDescription {
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a09.test.ts.
-   */
+  /** The current pager state. */
   getState(): WarPagerState {
     const host = getDataPagerHost(this);
     return host.state;
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a09.test.ts.
-   */
+  /** Render count, last render time, budget check and number of parts. */
   diagnostics(): {
     renders: number;
     lastRenderMs: number;
@@ -81,7 +75,6 @@ export abstract class DataPagerBaseApi extends DataPagerBaseDescription {
 
   /**
    * Applies several properties in one render.
-   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a09.test.ts.
    */
   patch(values: Partial<WarDataPager>): Promise<boolean> {
     Object.assign(this, values);
@@ -91,7 +84,6 @@ export abstract class DataPagerBaseApi extends DataPagerBaseDescription {
 
   /**
    * Stops repainting until `resume()`; state keeps changing.
-   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a09.test.ts.
    */
   pause(): void {
     const host = getDataPagerHost(this);
@@ -99,9 +91,7 @@ export abstract class DataPagerBaseApi extends DataPagerBaseDescription {
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a09.test.ts.
-   */
+  /** Clears the paused flag set by `pause()`. */
   resume(): void {
     const host = getDataPagerHost(this);
     host.paused = false;
@@ -109,9 +99,7 @@ export abstract class DataPagerBaseApi extends DataPagerBaseDescription {
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a08.test.ts, war-data-pager-a09.test.ts.
-   */
+  /** Cancels prefetching, clears the cache and event log, and removes the element. */
   destroy(): void {
     const host = getDataPagerHost(this);
     host.cancelPrefetch();

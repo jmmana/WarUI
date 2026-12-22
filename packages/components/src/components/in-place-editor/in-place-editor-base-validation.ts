@@ -22,7 +22,6 @@ export abstract class InPlaceEditorBaseValidation extends InPlaceEditorBaseHisto
 
   /**
    * Runs every rule on a value and returns the messages.
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-base-display.ts, in-place-editor-base-group.ts.
    */
   validate(value: unknown = this.fromDraft(this.draft)): string[] {
     const host = getInPlaceEditorHost(this);
@@ -98,7 +97,6 @@ export abstract class InPlaceEditorBaseValidation extends InPlaceEditorBaseHisto
 
   /**
    * Sets the draft as if the user typed it.
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-field-view.ts, features/editor.ts.
    */
   setDraft(draft: unknown): void {
     const host = getInPlaceEditorHost(this);
@@ -150,7 +148,6 @@ export abstract class InPlaceEditorBaseValidation extends InPlaceEditorBaseHisto
 
   /**
    * Names that match the mention being typed at the end of the draft.
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a05.test.ts.
    */
   mentionSuggestions(): string[] {
     const host = getInPlaceEditorHost(this);
@@ -164,9 +161,7 @@ export abstract class InPlaceEditorBaseValidation extends InPlaceEditorBaseHisto
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a02.test.ts, in-place-editor-a05.test.ts.
-   */
+  /** A copy of the lookup suggestions. */
   get lookupResults(): string[] {
     const host = getInPlaceEditorHost(this);
     return [...host.lookup];

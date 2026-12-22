@@ -13,7 +13,6 @@ import { WarPopoverBaseHandlers } from './popover-base-handlers.js';
 export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
   /**
    * Plain-text alternative of what the popover shows.
-   * @exception sync-public-contract Synchronous element member; callers: popover-base-handlers.ts, popover-base-reporting.ts.
    */
   describe(): string {
     const parts = [
@@ -37,7 +36,6 @@ export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
   }
   /**
    * Describes what changed in the text since the previous call.
-   * @exception sync-public-contract Synchronous element member; callers: popover-items-and-sharing.test.ts.
    */
   describeChanges(): string {
     const host = getPopoverHost(this);
@@ -51,7 +49,6 @@ export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
   }
   /**
    * Snapshot for tests and debugging.
-   * @exception sync-public-contract Synchronous element member; callers: popover-items-and-sharing.test.ts, popover-testing.ts.
    */
   getState(): WarPopoverState {
     const host = getPopoverHost(this);
@@ -66,7 +63,6 @@ export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
   }
   /**
    * Local interaction counts. Nothing is sent anywhere.
-   * @exception sync-public-contract Synchronous element member; callers: popover-items-and-sharing.test.ts, war-popover.test.ts.
    */
   getStats(): WarPopoverStats {
     const host = getPopoverHost(this);
@@ -74,7 +70,6 @@ export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
   }
   /**
    * Render and positioning timings of this instance.
-   * @exception sync-public-contract Synchronous element member; callers: popover-extras.test.ts, war-popover.test.ts.
    */
   diagnostics(): {
     renders: number;
@@ -94,7 +89,6 @@ export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
   }
   /**
    * The current value of every public style token.
-   * @exception sync-public-contract Synchronous element member; callers: popover-items-and-sharing.test.ts.
    */
   exportTokens(): Record<string, string> {
     const style = getComputedStyle(this);
@@ -175,7 +169,6 @@ export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
   }
   /**
    * Retries after an error.
-   * @exception sync-public-contract Synchronous element member; callers: popover-base-render.ts, war-popover.test.ts.
    */
   retry(): Promise<void> {
     this.error = '';
@@ -183,7 +176,6 @@ export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
   }
   /**
    * Moves the tour to a step.
-   * @exception sync-public-contract Synchronous element member; callers: features/footer.ts.
    */
   goTo(step: number): void {
     const host = getPopoverHost(this);
@@ -216,7 +208,6 @@ export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
   }
   /**
    * The model the popover shows converted back to the shape of `rawData`.
-   * @exception sync-public-contract Synchronous element member; callers: popover-extras.test.ts.
    */
   toSource(): unknown {
     const adapter = resolveDataAdapter(this);

@@ -9,7 +9,6 @@ export abstract class WarTourBaseStarting extends WarTourBaseCatalog {
 
   /**
    * Starts a tour, optionally by name.
-   * @exception sync-public-contract Synchronous element member; callers: features/panels.ts, tour-base-checklist.ts.
    */
   start(name = this.tour, cause: WarTourCause = 'api'): boolean {
     const host = getTourHost(this);
@@ -54,7 +53,6 @@ export abstract class WarTourBaseStarting extends WarTourBaseCatalog {
   }
   /**
    * Starts the tour named in the address; unknown names are ignored.
-   * @exception sync-public-contract Synchronous element member; callers: war-tour-catalog.test.ts.
    */
   startFromUrl(url = this.ownerDocument.defaultView?.location.href): boolean {
     try {
@@ -68,7 +66,6 @@ export abstract class WarTourBaseStarting extends WarTourBaseCatalog {
   }
   /**
    * Queues a tour; the highest priority runs first, within `cap`.
-   * @exception sync-public-contract Synchronous element member; callers: war-tour-catalog.test.ts.
    */
   request(name: string): void {
     const host = getTourHost(this);
@@ -80,7 +77,6 @@ export abstract class WarTourBaseStarting extends WarTourBaseCatalog {
   }
   /**
    * Tours still waiting for their turn.
-   * @exception sync-public-contract Synchronous element member; callers: war-tour-catalog.test.ts.
    */
   get queued(): readonly string[] {
     const host = getTourHost(this);
@@ -94,7 +90,6 @@ export abstract class WarTourBaseStarting extends WarTourBaseCatalog {
   }
   /**
    * Reports a host event, which may start a tour.
-   * @exception sync-public-contract Synchronous element member; callers: war-tour-targets.test.ts.
    */
   notify(event: string): boolean {
     const host = getTourHost(this);
@@ -107,7 +102,6 @@ export abstract class WarTourBaseStarting extends WarTourBaseCatalog {
   }
   /**
    * Starts by `auto-start`, waiting while the page is busy.
-   * @exception sync-public-contract Synchronous element member; callers: war-tour.ts, war-tour-targets.test.ts.
    */
   checkAutoStart(): boolean {
     const host = getTourHost(this);
@@ -131,7 +125,6 @@ export abstract class WarTourBaseStarting extends WarTourBaseCatalog {
   }
   /**
    * Elements highlighted by the current step.
-   * @exception sync-public-contract Synchronous element member; callers: tour-card-geometry.ts, tour-base-stepping.ts.
    */
   get targetElements(): Element[] {
     const step = this.current;

@@ -14,72 +14,56 @@ export abstract class InPlaceEditorBaseAccessors extends InPlaceEditorBaseGroup 
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-base-accessors.ts.
-   */
+  /** Whether the draft differs from the saved value. */
   get dirty(): boolean {
     const host = getInPlaceEditorHost(this);
     return !host.isEqual(host.draft, host.toDraft(host.value));
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a03.test.ts, in-place-editor-a04.test.ts.
-   */
+  /** The value being edited. */
   get currentDraft(): unknown {
     const host = getInPlaceEditorHost(this);
     return host.draft;
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-base-accessors.ts, in-place-editor-a02.test.ts.
-   */
+  /** A copy of the current validation errors. */
   get currentErrors(): string[] {
     const host = getInPlaceEditorHost(this);
     return [...host.errors];
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-base-accessors.ts, in-place-editor-a04.test.ts.
-   */
+  /** A copy of the current validation warnings. */
   get currentWarnings(): string[] {
     const host = getInPlaceEditorHost(this);
     return [...host.warnings];
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a03.test.ts.
-   */
+  /** Number of saves waiting to be sent. */
   get pending(): number {
     const host = getInPlaceEditorHost(this);
     return host.pendingSaves.length;
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a06.test.ts.
-   */
+  /** The current value. */
   getValue(): unknown {
     const host = getInPlaceEditorHost(this);
     return host.value;
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-testing.ts.
-   */
+  /** Sets the value. */
   setValue(value: unknown): void {
     const host = getInPlaceEditorHost(this);
     host.value = value;
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a10.test.ts.
-   */
+  /** The editing state, value, draft and messages at this moment. */
   getSnapshot(): WarInPlaceEditorSnapshot {
     const host = getInPlaceEditorHost(this);
     return {
@@ -103,7 +87,6 @@ export abstract class InPlaceEditorBaseAccessors extends InPlaceEditorBaseGroup 
 
   /**
    * The last values that were saved, newest first.
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-base-accessors.ts, in-place-editor-a06.test.ts.
    */
   get changeHistory(): { value: unknown; at: number }[] {
     const host = getInPlaceEditorHost(this);
@@ -111,9 +94,7 @@ export abstract class InPlaceEditorBaseAccessors extends InPlaceEditorBaseGroup 
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a06.test.ts.
-   */
+  /** Restores the value at that position of `changeHistory`. */
   restoreVersion(index: number): void {
     const host = getInPlaceEditorHost(this);
     const entry = this.changeHistory[index];

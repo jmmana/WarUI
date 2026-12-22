@@ -20,7 +20,6 @@ export abstract class WarPopoverBaseText extends WarPopoverBaseState {
   }
   /**
    * Locale-aware helpers for the current language, calendar and time zone.
-   * @exception sync-public-contract Synchronous element member; callers: features/footer.ts, popover-base-render.ts.
    */
   get format(): WarPopoverFormatters {
     const host = getPopoverHost(this);

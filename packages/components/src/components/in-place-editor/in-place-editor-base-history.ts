@@ -20,18 +20,14 @@ export abstract class InPlaceEditorBaseHistory extends InPlaceEditorBaseSave {
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a03.test.ts.
-   */
+  /** Whether an undone value can be applied again. */
   get canRedo(): boolean {
     const host = getInPlaceEditorHost(this);
     return host.redoStack.length > 0;
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-base-display.ts, in-place-editor-a03.test.ts.
-   */
+  /** Restores the previous value; false when there is none or the undo window passed. */
   undo(): boolean {
     const host = getInPlaceEditorHost(this);
     if (!host.undoStack.length) return false;
@@ -44,9 +40,7 @@ export abstract class InPlaceEditorBaseHistory extends InPlaceEditorBaseSave {
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a03.test.ts.
-   */
+  /** Applies the last undone value again; false when there is none. */
   redo(): boolean {
     const host = getInPlaceEditorHost(this);
     if (!host.redoStack.length) return false;
@@ -61,7 +55,6 @@ export abstract class InPlaceEditorBaseHistory extends InPlaceEditorBaseSave {
 
   /**
    * Called when the server reports another version.
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a03.test.ts.
    */
   reportRemote(
     remote: unknown,
@@ -83,9 +76,7 @@ export abstract class InPlaceEditorBaseHistory extends InPlaceEditorBaseSave {
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a03.test.ts.
-   */
+  /** Whether a save conflict is open. */
   get conflict(): boolean {
     const host = getInPlaceEditorHost(this);
     return host.hasConflict;

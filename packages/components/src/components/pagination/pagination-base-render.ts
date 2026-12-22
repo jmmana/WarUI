@@ -39,7 +39,6 @@ export class PaginationRenderBase extends PaginationUpdateBase {
 
   /**
    * Loads the next page and keeps the ones already shown.
-   * @exception sync-public-contract Synchronous element member; callers: pagination-loading.ts, pagination-render.ts.
    */
   loadMore(): boolean { return loadMore(getPaginationHost(this)); }
 
@@ -54,7 +53,6 @@ export class PaginationRenderBase extends PaginationUpdateBase {
 
   /**
    * The summary text for the current state.
-   * @exception sync-public-contract Synchronous element member; callers: pagination-locale.ts, pagination-render.ts.
    */
   get infoText(): string { return formatInfoText(getPaginationHost(this)); }
 
@@ -67,7 +65,6 @@ export class PaginationRenderBase extends PaginationUpdateBase {
 
   /**
    * Validates and applies the text typed in the quick jumper.
-   * @exception sync-public-contract Synchronous element member; callers: features/jumper.ts, war-pagination.test.ts.
    */
   jump(value: string = getPaginationHost(this).jumpValue): boolean { return jump(getPaginationHost(this), value); }
 

@@ -8,7 +8,6 @@ export abstract class DataPagerBaseCache extends DataPagerBaseApi {
 
   /**
    * Cached value of a page (page-base units), or undefined when absent or expired.
-   * @exception sync-public-contract Synchronous element member; callers: war-data-pager.test.ts.
    */
   cacheGet(page: number, key = ''): unknown {
     const host = getDataPagerHost(this);
@@ -17,9 +16,7 @@ export abstract class DataPagerBaseCache extends DataPagerBaseApi {
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: war-data-pager.test.ts.
-   */
+  /** Caches the value of a page for the current page size and key. */
   cachePut(page: number, value: unknown, key = ''): void {
     const host = getDataPagerHost(this);
     this.syncCache();
@@ -27,9 +24,7 @@ export abstract class DataPagerBaseCache extends DataPagerBaseApi {
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: data-pager-base-api.ts, data-pager-base-change.ts.
-   */
+  /** Forgets every cached page. */
   clearCache(): void {
     const host = getDataPagerHost(this);
     host.pageCache.clear();
@@ -45,7 +40,6 @@ export abstract class DataPagerBaseCache extends DataPagerBaseApi {
 
   /**
    * Rows to render for a virtual list inside the current page.
-   * @exception sync-public-contract Synchronous element member; callers: war-data-pager.test.ts.
    */
   visibleRows(scrollTop: number, rowHeight: number, viewport: number) {
     const host = getDataPagerHost(this);
@@ -60,7 +54,6 @@ export abstract class DataPagerBaseCache extends DataPagerBaseApi {
 
   /**
    * Asks the host to export; nothing is sent anywhere by the library.
-   * @exception sync-public-contract Synchronous element member; callers: data-pager-base-extras.ts.
    */
   requestExport(scope: 'page' | 'all'): boolean {
     const host = getDataPagerHost(this);

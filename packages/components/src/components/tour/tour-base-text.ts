@@ -12,9 +12,7 @@ export abstract class WarTourBaseText extends WarTourBaseKeyboard {
       count: this.format(visible.length),
     });
   }
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: war-tour-targets.test.ts.
-   */
+  /** One numbered line per visible step, marking the current one. */
   asText(): string[] {
     const host = getTourHost(this);
     return this.visibleSteps.map((index, position) => {

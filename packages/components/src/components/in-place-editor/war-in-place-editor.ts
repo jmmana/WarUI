@@ -258,7 +258,6 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
 
   /**
    * Applies the saved value to many editors at once.
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a06.test.ts.
    */
   bulkEdit(
     targets: Iterable<WarInPlaceEditor>,

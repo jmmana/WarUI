@@ -38,7 +38,6 @@ export abstract class DataPagerBaseDescription extends DataPagerBaseState {
 
   /**
    * Text alternative of what the pager shows.
-   * @exception sync-public-contract Synchronous element member; callers: data-pager-base-change.ts, data-pager-base-render.ts.
    */
   describe(): string {
     const host = getDataPagerHost(this);
@@ -58,7 +57,6 @@ export abstract class DataPagerBaseDescription extends DataPagerBaseState {
 
   /**
    * What the last page change did; empty before any change.
-   * @exception sync-public-contract Synchronous element member; callers: data-pager-base-description.ts, war-data-pager-a05.test.ts.
    */
   get changeSummary(): string {
     const host = getDataPagerHost(this);
@@ -71,9 +69,7 @@ export abstract class DataPagerBaseDescription extends DataPagerBaseState {
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a05.test.ts.
-   */
+  /** Text of the last page change, or an empty string. */
   describeChanges(): string {
     return this.changeSummary;
   }
@@ -81,7 +77,6 @@ export abstract class DataPagerBaseDescription extends DataPagerBaseState {
 
   /**
    * Keys that act on the pager: native keys plus the configured shortcuts.
-   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a05.test.ts.
    */
   get keymap(): { key: string; action: string }[] {
     const host = getDataPagerHost(this);
@@ -111,7 +106,6 @@ export abstract class DataPagerBaseDescription extends DataPagerBaseState {
 
   /**
    * Every pointer action and its keyboard path.
-   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a05.test.ts.
    */
   get keyboardAlternatives(): { control: string; keys: string }[] {
     return Array.from(
@@ -151,9 +145,7 @@ export abstract class DataPagerBaseDescription extends DataPagerBaseState {
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a07.test.ts.
-   */
+  /** Overrides some of the interface texts. */
   setMessages(messages: Record<string, string>): void {
     const host = getDataPagerHost(this);
     host.messages = { ...host.messages, ...messages };

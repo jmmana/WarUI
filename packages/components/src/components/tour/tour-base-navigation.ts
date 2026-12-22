@@ -6,7 +6,6 @@ import { WarTourBaseStepping } from './tour-base-stepping.js';
 export abstract class WarTourBaseNavigation extends WarTourBaseStepping {
   /**
    * Goes forward, or finishes on the last step.
-   * @exception sync-public-contract Synchronous element member; callers: features/card.ts, tour-base-keyboard.ts.
    */
   next(cause: WarTourCause = 'api'): boolean {
     const host = getTourHost(this);
@@ -41,7 +40,6 @@ export abstract class WarTourBaseNavigation extends WarTourBaseStepping {
   }
   /**
    * Goes back along the path that was taken.
-   * @exception sync-public-contract Synchronous element member; callers: features/card.ts, tour-base-keyboard.ts.
    */
   previous(cause: WarTourCause = 'api'): boolean {
     const host = getTourHost(this);
@@ -55,14 +53,12 @@ export abstract class WarTourBaseNavigation extends WarTourBaseStepping {
   }
   /**
    * Ends the tour as skipped.
-   * @exception sync-public-contract Synchronous element member; callers: features/card.ts, war-tour-flow.test.ts.
    */
   skip(cause: WarTourCause = 'api'): void {
     this.stop('skipped', cause);
   }
   /**
    * Ends the tour.
-   * @exception sync-public-contract Synchronous element member; callers: features/card.ts, tour-base-keyboard.ts.
    */
   stop(
     reason: 'finished' | 'skipped' | 'closed' | 'error' = 'closed',
@@ -96,7 +92,6 @@ export abstract class WarTourBaseNavigation extends WarTourBaseStepping {
   }
   /**
    * Collapses to a bubble; the step is kept.
-   * @exception sync-public-contract Synchronous element member; callers: features/card.ts, war-tour-flow.test.ts.
    */
   pause(): void {
     const host = getTourHost(this);
@@ -106,9 +101,7 @@ export abstract class WarTourBaseNavigation extends WarTourBaseStepping {
     this.cancelLater('follow');
     this.requestUpdate();
   }
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: features/panels.ts, war-tour.ts.
-   */
+  /** Continues a paused tour, or the one saved to be resumed. */
   resume(): void {
     const host = getTourHost(this);
     if (host.paused) {

@@ -8,7 +8,6 @@ import { DataPagerBaseExtras } from './data-pager-base-extras.js';
 export abstract class DataPagerBaseRender extends DataPagerBaseExtras {
   /**
    * Retries the failed request.
-   * @exception sync-public-contract Synchronous element member; callers: data-pager-base-extras.ts, war-data-pager-a09.test.ts.
    */
   retry(): void {
     const host = getDataPagerHost(this);

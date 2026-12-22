@@ -13,7 +13,6 @@ export abstract class WarTourBaseGeometry extends WarTourBaseChecklist {
   }
   /**
    * Whether the card is shown as a bottom sheet.
-   * @exception sync-public-contract Synchronous element member; callers: tour-card-geometry.ts, features/card.ts.
    */
   get isSheet(): boolean {
     const width = this.ownerDocument.defaultView?.innerWidth ?? 1024;
@@ -21,7 +20,6 @@ export abstract class WarTourBaseGeometry extends WarTourBaseChecklist {
   }
   /**
    * The highlighted boxes, the card side and the card box.
-   * @exception sync-public-contract Synchronous element member; callers: war-tour-catalog.test.ts.
    */
   getGeometry(): {
     holes: WarTourBox[];

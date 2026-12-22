@@ -17,7 +17,6 @@ export abstract class InPlaceEditorBaseGroup extends InPlaceEditorBaseMessages {
 
   /**
    * Adds the value under `name` to form data.
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-base-group.ts, in-place-editor-a06.test.ts.
    */
   appendTo(data: FormData): void {
     const host = getInPlaceEditorHost(this);
@@ -28,7 +27,6 @@ export abstract class InPlaceEditorBaseGroup extends InPlaceEditorBaseMessages {
 
   /**
    * True when the saved value passes the rules.
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a06.test.ts.
    */
   checkValidity(): boolean {
     const host = getInPlaceEditorHost(this);
@@ -38,7 +36,6 @@ export abstract class InPlaceEditorBaseGroup extends InPlaceEditorBaseMessages {
 
   /**
    * Remembers density and truncation under `persist-key`.
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a06.test.ts.
    */
   savePreferences(): void {
     const host = getInPlaceEditorHost(this);
@@ -46,9 +43,7 @@ export abstract class InPlaceEditorBaseGroup extends InPlaceEditorBaseMessages {
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a06.test.ts.
-   */
+  /** Forgets the stored density and truncation and restores the defaults. */
   resetPreferences(): void {
     const host = getInPlaceEditorHost(this);
     this.store(null);
@@ -59,7 +54,6 @@ export abstract class InPlaceEditorBaseGroup extends InPlaceEditorBaseMessages {
 
   /**
    * Adds an item to a list value without opening the editor.
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a06.test.ts.
    */
   addItem(item: string): boolean {
     const host = getInPlaceEditorHost(this);
@@ -74,9 +68,7 @@ export abstract class InPlaceEditorBaseGroup extends InPlaceEditorBaseMessages {
   }
 
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-base-save.ts, in-place-editor-a06.test.ts.
-   */
+  /** Removes the value list item at that position and emits `change`. */
   removeItem(index: number): void {
     const host = getInPlaceEditorHost(this);
     const list = Array.isArray(host.value) ? [...(host.value as string[])] : [];

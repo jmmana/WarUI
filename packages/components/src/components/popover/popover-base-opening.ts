@@ -59,7 +59,6 @@ export abstract class WarPopoverBaseOpening extends WarPopoverBaseText {
   }
   /**
    * Opens when closed, closes when open.
-   * @exception sync-public-contract Synchronous element member; callers: popover-base-binding.ts, popover-testing.ts.
    */
   toggle(reason: WarPopoverReason = 'api'): Promise<boolean> {
     return this.open ? this.hide(reason) : this.show(reason);

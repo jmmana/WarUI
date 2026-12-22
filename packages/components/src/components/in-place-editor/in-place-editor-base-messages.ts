@@ -40,7 +40,6 @@ export abstract class InPlaceEditorBaseMessages extends InPlaceEditorBaseState {
 
   /**
    * Puts the editor in one of the reference states.
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a11.test.ts.
    */
   applyReferenceState(
     name: (typeof WarInPlaceEditor.referenceStates)[number],
@@ -61,7 +60,6 @@ export abstract class InPlaceEditorBaseMessages extends InPlaceEditorBaseState {
 
   /**
    * Loads a value from a server model through `adapter`.
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a10.test.ts.
    */
   fromModel(source: unknown): void {
     const host = getInPlaceEditorHost(this);
@@ -71,7 +69,6 @@ export abstract class InPlaceEditorBaseMessages extends InPlaceEditorBaseState {
 
   /**
    * The value as a model object keyed by `name`.
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a10.test.ts.
    */
   toModel(): Record<string, unknown> {
     const host = getInPlaceEditorHost(this);
@@ -81,7 +78,6 @@ export abstract class InPlaceEditorBaseMessages extends InPlaceEditorBaseState {
 
   /**
    * Merges translated texts over the defaults.
-   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a09.test.ts.
    */
   setMessages(texts: Record<string, string>): void {
     this.messages = { ...this.messages, ...texts };

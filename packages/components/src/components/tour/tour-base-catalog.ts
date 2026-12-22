@@ -8,7 +8,6 @@ import { WarTourBaseDefinition } from './tour-base-definition.js';
 export abstract class WarTourBaseCatalog extends WarTourBaseDefinition {
   /**
    * Reads a tour from JSON text or data; returns false when unusable.
-   * @exception sync-public-contract Synchronous element member; callers: war-tour-catalog.test.ts, war-tour.test.ts.
    */
   loadTour(source: unknown, name = ''): boolean {
     let data: unknown = source;
@@ -34,7 +33,6 @@ export abstract class WarTourBaseCatalog extends WarTourBaseDefinition {
   }
   /**
    * Whether this version of a tour was finished.
-   * @exception sync-public-contract Synchronous element member; callers: features/panels.ts, tour-base-catalog.ts.
    */
   isCompleted(name = this.tour): boolean {
     const host = getTourHost(this);
@@ -43,7 +41,6 @@ export abstract class WarTourBaseCatalog extends WarTourBaseDefinition {
   }
   /**
    * Forgets saved progress.
-   * @exception sync-public-contract Synchronous element member; callers: war-tour-catalog.test.ts.
    */
   reset(): void {
     const host = getTourHost(this);
@@ -53,9 +50,7 @@ export abstract class WarTourBaseCatalog extends WarTourBaseDefinition {
     host.fired = {};
     this.requestUpdate();
   }
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: war-tour.ts, war-tour-catalog.test.ts.
-   */
+  /** The open, paused and step state of the running tour. */
   getState(): WarTourState {
     const host = getTourHost(this);
     return {
@@ -70,7 +65,6 @@ export abstract class WarTourBaseCatalog extends WarTourBaseDefinition {
   }
   /**
    * Why a tour would not start now; empty when it would.
-   * @exception sync-public-contract Synchronous element member; callers: tour-base-starting.ts, war-tour-catalog.test.ts.
    */
   blockedReason(name = this.tour, cause: WarTourCause = 'auto'): string {
     const host = getTourHost(this);
