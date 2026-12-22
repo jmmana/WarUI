@@ -7,6 +7,10 @@ import type {
   WarRuleTest,
   WarValidationRule,
 } from '@warlockcode/warui-core/spreadsheet/model';
+import {
+  RULE_FILL_COLOR,
+  RULE_TEXT_COLOR,
+} from '@warlockcode/warui-core/spreadsheet/colors';
 import type { SpreadsheetUi } from '../spreadsheet-ui.js';
 
 const tests: readonly WarRuleTest[] = [
@@ -93,10 +97,12 @@ function renderConditionForm(ui: SpreadsheetUi) {
     <label>${t('value')} <input type="text" name="value" /></label>
     <label>${t('upTo')} <input type="text" name="to" /></label>
     <label
-      >${t('fillColor')} <input type="color" name="background" value="#ffe08a"
+      >${t('fillColor')}
+      <input type="color" name="background" value=${RULE_FILL_COLOR}
     /></label>
     <label
-      >${t('textColor')} <input type="color" name="color" value="#1a1a1a"
+      >${t('textColor')}
+      <input type="color" name="color" value=${RULE_TEXT_COLOR}
     /></label>
     <button type="submit">${t('addRule')}</button>
   </form>`;

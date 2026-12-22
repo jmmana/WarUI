@@ -9,6 +9,10 @@ import {
 } from './spreadsheet-actions.js';
 import { handleRowCommand, type RowCommand } from './spreadsheet-commands.js';
 import { handleDownload, loadFile } from './spreadsheet-files.js';
+import {
+  DEFAULT_FILL_COLOR,
+  DEFAULT_TEXT_COLOR,
+} from '@warlockcode/warui-core/spreadsheet/colors';
 import type { SpreadsheetUi } from './spreadsheet-ui.js';
 
 type Tool = 'find' | 'format' | 'rules' | 'filter';
@@ -63,7 +67,7 @@ function renderColourPicker(
       type="color"
       tabindex="-1"
       aria-label=${ui.text(label)}
-      value=${key === 'color' ? '#c00000' : '#fff2a8'}
+      value=${key === 'color' ? DEFAULT_TEXT_COLOR : DEFAULT_FILL_COLOR}
       @change=${(e: Event) => applyStyle(ui, { [key]: (e.target as HTMLInputElement).value })}
     />
   </label>`;

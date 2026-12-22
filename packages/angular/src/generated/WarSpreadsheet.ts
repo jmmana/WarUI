@@ -13,6 +13,7 @@ import {
 import type {
   WarSpreadsheetChangeDetail,
   WarSpreadsheetSelectionDetail,
+  WarWorkbook,
 } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 

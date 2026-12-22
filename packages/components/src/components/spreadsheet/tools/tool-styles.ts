@@ -15,7 +15,7 @@ export const toolStyles = css`
     border: 1px solid var(--war-spreadsheet-border-color-strong);
     border-radius: var(--war-radius-md, 6px);
     background: var(--war-spreadsheet-background);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+    box-shadow: var(--war-shadow-lg);
   }
   .panel-head {
     display: flex;

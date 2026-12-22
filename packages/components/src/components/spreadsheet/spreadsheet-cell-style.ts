@@ -1,16 +1,7 @@
 /** The inline styles of a formatted cell. */
 import type { StyleInfo } from 'lit/directives/style-map.js';
+import { getReadableColor } from '@warlockcode/warui-core/spreadsheet/colors';
 import type { WarCellStyle } from '@warlockcode/warui-core/spreadsheet/model';
-
-/** Black or white, whichever reads on a `#rrggbb` fill. */
-function getReadableColor(fill: string): string | undefined {
-  const m = /^#([0-9a-f]{6})$/i.exec(fill);
-  if (!m) return undefined;
-  const n = Number.parseInt(m[1]!, 16);
-  const light =
-    0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
-  return light > 140 ? '#111111' : '#ffffff';
-}
 
 /** Returns the inline styles of the format of a cell. */
 export function getCellStyle(s: WarCellStyle): StyleInfo {

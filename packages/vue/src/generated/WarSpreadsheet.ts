@@ -2,6 +2,7 @@
 import type {
   WarSpreadsheetChangeDetail,
   WarSpreadsheetSelectionDetail,
+  WarWorkbook,
 } from '@warlockcode/warui';
 import {
   defineComponent,

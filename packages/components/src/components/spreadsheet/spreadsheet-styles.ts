@@ -196,7 +196,7 @@ const gridStyles = css`
     border: 1px solid var(--war-spreadsheet-border-color-strong);
     border-radius: 4px;
     background: var(--war-spreadsheet-background);
-    box-shadow: 0 4px 12px rgb(0 0 0 / 0.18);
+    box-shadow: var(--war-shadow-md);
   }
   @media (forced-colors: active) {
     .cell.selected {

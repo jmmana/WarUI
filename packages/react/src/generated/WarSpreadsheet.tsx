@@ -4,6 +4,7 @@ import '@warlockcode/warui/components/spreadsheet/war-spreadsheet';
 import type {
   WarSpreadsheetChangeDetail,
   WarSpreadsheetSelectionDetail,
+  WarWorkbook,
 } from '@warlockcode/warui';
 import {
   createElement,
