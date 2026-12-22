@@ -1,6 +1,5 @@
 import type { WarDocumentViewerRegistry } from './viewer-formats.js';
 import {
-  WarDocumentViewerError,
   type WarDocumentViewerBytes,
   type WarDocumentViewerConverter,
   type WarDocumentViewerDecoder,
