@@ -72,11 +72,12 @@ export abstract class WarAccordionReorder extends WarAccordionSelection {
     item: WarAccordionItem,
     position: number,
   ): void {
+    const messages = this.localizedMessages;
     const defaults: WarAccordionReorderAnnouncements = {
-      grab: '{title}, grabbed, position {position} of {total}',
-      move: '{title}, position {position} of {total}',
-      drop: '{title} dropped, position {position} of {total}',
-      cancel: 'Move cancelled. {title}, position {position} of {total}',
+      grab: messages.grabbed,
+      move: messages.movedTo,
+      drop: messages.dropped,
+      cancel: messages.cancelled,
     };
     const items = this.getItems();
     this.stateAnnouncement = accordionTemplate(
