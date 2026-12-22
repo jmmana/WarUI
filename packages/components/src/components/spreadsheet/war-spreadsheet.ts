@@ -117,7 +117,9 @@ export class WarSpreadsheet extends WarElement {
   });
   readonly #ui = new SpreadsheetUi(this, this.#session);
   #initial: WarWorkbook | null = null;
-  #emitted?: WarWorkbook;
+  /** The detail of the last accepted or running `war-change`. */
+  #emitted?: WarSpreadsheetChangeDetail;
+  #emittedRead = false;
   #selection = '';
   #filterKey: unknown;
   #resize?: ResizeObserver;
@@ -143,9 +145,10 @@ export class WarSpreadsheet extends WarElement {
 
   set value(next: WarWorkbook | null | undefined) {
     // Handing back the value of the last change keeps the history.
-    if (next && next === this.#emitted) return;
+    if (next && this.#emittedRead && next === this.#emitted?.value) return;
     this.#initial = next ?? null;
     this.#emitted = undefined;
+    this.#emittedRead = false;
     this.#ui.editor = undefined;
     this.#ui.filtered = [];
     this.#filterKey = undefined;
@@ -270,15 +273,27 @@ export class WarSpreadsheet extends WarElement {
   }
 
   #accept(detail: WarSpreadsheetChangeDetail): boolean {
-    const accepted = this.emit('change', detail, {
+    // Notes whether the application reads the value, so nothing is built for nothing.
+    this.#emittedRead = false;
+    const read = () => {
+      this.#emittedRead = true;
+      return detail.value;
+    };
+    const sent: WarSpreadsheetChangeDetail = {
+      reason: detail.reason,
+      get changes() {
+        return detail.changes;
+      },
+      get value() {
+        return read();
+      },
+    };
+    this.#emitted = detail;
+    const accepted = this.emit('change', sent, {
       cancelable: detail.reason !== 'undo' && detail.reason !== 'redo',
     });
-    if (accepted) {
-      // Remembered only if the application read it, so nothing is built for nothing.
-      const read = Object.getOwnPropertyDescriptor(detail, 'value');
-      this.#emitted = read && detail.value;
-      this.#submit();
-    }
+    if (accepted) this.#submit();
+    else this.#emitted = undefined;
     return accepted;
   }
 

@@ -222,8 +222,8 @@ function frameOf(ui: SpreadsheetUi): Frame {
       shownColumns.add(m.left);
     }
   const { active } = ui.session.selection;
-  shownRows.add(active.row);
-  shownColumns.add(active.column);
+  if (!rows.hidden.has(active.row)) shownRows.add(active.row);
+  if (!columns.hidden.has(active.column)) shownColumns.add(active.column);
   return {
     ui,
     rows: sorted(shownRows),

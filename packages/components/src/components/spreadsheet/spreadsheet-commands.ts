@@ -1,6 +1,7 @@
 /** Workbook commands: rows, columns, sheets and freezing. */
 import type { SheetState } from '@warlockcode/warui-core/spreadsheet/model';
 import type { SheetOperation } from '@warlockcode/warui-core/spreadsheet/operations';
+import { nextShown } from './spreadsheet-layout.js';
 import type { SpreadsheetUi } from './spreadsheet-ui.js';
 
 export type RowCommand =
@@ -43,14 +44,28 @@ function layoutCommand(
   return [{ type: 'meta', sheet, meta: change }];
 }
 
+/** Moves the selection from what was just hidden to the nearest shown cell. */
+function leaveHidden(ui: SpreadsheetUi, command: RowCommand): void {
+  const r = ui.session.range;
+  const { active } = ui.session.selection;
+  const row = command === 'hideRows';
+  const axis = row ? ui.layout.rows : ui.layout.columns;
+  const after = nextShown(axis, row ? r.bottom : r.right, 1);
+  const to = axis.hidden.has(after) ? nextShown(axis, row ? r.top : r.left, -1) : after;
+  ui.session.select(row ? { ...active, row: to } : { ...active, column: to });
+}
+
 /** Structure and sorting use code that loads with the tools. */
 export async function runRowCommand(
   ui: SpreadsheetUi,
   command: RowCommand,
 ): Promise<boolean> {
   if (ui.host.readonly) return false;
-  if (/^(hide|show|freeze)/.test(command))
-    return ui.session.commit(layoutCommand(ui, command), 'layout');
+  if (/^(hide|show|freeze)/.test(command)) {
+    const done = ui.session.commit(layoutCommand(ui, command), 'layout');
+    if (done && command.startsWith('hide')) leaveHidden(ui, command);
+    return done;
+  }
   const tools = await ui.loadTools();
   if (!tools) return false;
   if (ui.session.sheet.meta.protected) {

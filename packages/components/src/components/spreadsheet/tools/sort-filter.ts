@@ -32,19 +32,22 @@ export function dataBlock(ui: SpreadsheetUi): CellRect {
   return { top, bottom, left, right };
 }
 
-/** A first row of text over non-text reads as a header. */
-function hasHeader(ui: SpreadsheetUi, rect: CellRect, column: number): boolean {
-  return (
-    rect.bottom > rect.top &&
-    typeof ui.session.value(rect.top, column) === 'string' &&
-    typeof ui.session.value(rect.top + 1, column) !== 'string'
-  );
+/** A first row of texts over at least one other kind of value reads as a header. */
+function hasHeader(ui: SpreadsheetUi, rect: CellRect): boolean {
+  if (rect.bottom <= rect.top) return false;
+  let other = false;
+  for (let c = rect.left; c <= rect.right; c++) {
+    if (typeof ui.session.value(rect.top, c) !== 'string') return false;
+    const below = ui.session.value(rect.top + 1, c);
+    other ||= below !== null && typeof below !== 'string';
+  }
+  return other;
 }
 
 export function sortSelection(ui: SpreadsheetUi, descending: boolean): boolean {
   const block = dataBlock(ui);
   const column = ui.session.selection.active.column;
-  const rect = hasHeader(ui, block, column)
+  const rect = hasHeader(ui, block)
     ? { ...block, top: block.top + 1 }
     : block;
   const operations = sortRange(ui.session.sheet, {

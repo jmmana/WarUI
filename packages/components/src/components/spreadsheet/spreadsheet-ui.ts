@@ -109,6 +109,7 @@ export class SpreadsheetUi {
   async loadTools(): Promise<typeof tools | undefined> {
     this.tools = await loadFeature<typeof tools>(this.host, 'tools');
     if (!this.tools) this.say(this.text('loadError'));
+    this.refresh();
     return this.tools;
   }
 
