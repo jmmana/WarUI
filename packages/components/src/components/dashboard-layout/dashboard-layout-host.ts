@@ -27,9 +27,6 @@ export interface WarDashboardLayoutHostInternals {
   canResize: (item: DashboardItem) => boolean;
   focusId: string;
   tileFor: (id: string) => HTMLElement | undefined;
-  preview: (x: number, y: number, w: number, h: number) => void;
-  finish: (commit: boolean) => void;
-  begin: (item: DashboardItem, mode: "resize" | "move", keyboard: boolean, x?: number, y?: number) => boolean;
   restoreFocus: string;
   lastBreakpoint: string;
   lastStacked: boolean;
