@@ -71,6 +71,13 @@ describe('exportCsv and exportXlsx (#3795)', () => {
     expect(files['xl/styles.xml']).toContain('&quot;$&quot;#,##0.00');
   });
 
+  it('writes a Date value as ISO text, without JSON quotes', async () => {
+    const element = mount([{ id: 1, when: new Date(Date.UTC(2024, 0, 2)) }]);
+    element.columns = [{ id: 'when', field: 'when' }];
+    await element.exportCsv({ includeHeaders: false });
+    expect(await blobs[0]!.text()).toBe('2024-01-02T00:00:00.000Z');
+  });
+
   it('exports 10,000 rows', async () => {
     const many = Array.from({ length: 10_000 }, (_, id) => ({
       id,

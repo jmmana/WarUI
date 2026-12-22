@@ -56,6 +56,13 @@ const isTypedValue = (value: unknown): boolean =>
   typeof value === 'boolean' ||
   value instanceof Date;
 
+/** The text of a cell without a formatter; a date is ISO, not quoted JSON. */
+function formatExportText(value: unknown): string {
+  return value instanceof Date && !Number.isNaN(value.getTime())
+    ? value.toISOString()
+    : formatCellText(value);
+}
+
 /** One array of written values per row. */
 function createMatrix(
   api: Api,
@@ -71,7 +78,7 @@ function createMatrix(
         ? value
         : column.valueFormatter
           ? column.valueFormatter(value, row)
-          : formatCellText(value);
+          : formatExportText(value);
       return isGuarded && !isTypedValue(value)
         ? applyTextGuard(written)
         : written;
