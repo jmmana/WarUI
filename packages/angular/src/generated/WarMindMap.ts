@@ -68,7 +68,7 @@ export class WarMindMap implements ControlValueAccessor {
   >();
   readonly valueChangeEvent = output<CustomEvent<WarMindMapTopic>>();
   readonly select = output<CustomEvent<{ selectedIds: string[] }>>();
-  readonly valueChange = output<string>();
+  readonly valueChange = output<WarMindMapTopic>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -86,16 +86,16 @@ export class WarMindMap implements ControlValueAccessor {
     });
   }
 
-  private readonly formValue = signal<string | undefined>(undefined);
+  private readonly formValue = signal<WarMindMapTopic | undefined>(undefined);
   private readonly formDisabled = signal(false);
-  private onChange: (value: string) => void = () => undefined;
+  private onChange: (value: WarMindMapTopic) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
 
-  writeValue(value: string | null): void {
-    this.formValue.set(value ?? '');
+  writeValue(value: WarMindMapTopic | null): void {
+    this.formValue.set(value ?? undefined);
   }
 
-  registerOnChange(callback: (value: string) => void): void {
+  registerOnChange(callback: (value: WarMindMapTopic) => void): void {
     this.onChange = callback;
   }
 
@@ -113,7 +113,7 @@ export class WarMindMap implements ControlValueAccessor {
       reason: WarMindMapChangeReason;
     }>;
     const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value as string);
+    if (value !== undefined) this.onChange(value);
     this.change.emit(customEvent);
   }
 
@@ -123,7 +123,7 @@ export class WarMindMap implements ControlValueAccessor {
     this.valueChangeEvent.emit(customEvent);
     // Ignore events of nested elements and cancelled changes.
     if (event.target !== event.currentTarget || event.defaultPrevented) return;
-    const next = (event as CustomEvent<string>).detail;
+    const next = (event as CustomEvent<WarMindMapTopic>).detail;
     this.formValue.set(next);
     this.onChange(next);
     this.valueChange.emit(next);

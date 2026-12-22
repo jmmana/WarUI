@@ -8,6 +8,7 @@ import {
   createSample,
   setTestLayout,
 } from './mind-map-testing.js';
+import type { WarMindMap } from './war-mind-map.js';
 
 setTestLayout();
 

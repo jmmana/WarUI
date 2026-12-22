@@ -6,18 +6,30 @@ import { activeMarks, blockingMark, markValues } from './rte-commands.js';
 import {
   parseSize,
   richTextDefaultHighlightPalette,
-  richTextToolbarLabels,
   richTextValueAttr,
   type RichTextPaletteEntry,
 } from './rte-marks.js';
 import { attrStr } from './rte-schema.js';
 import { MARK_COMMANDS } from './rte-editor-constants.js';
+import { getHeadingPressed } from './rte-toolbar-headings.js';
+import { getToolbarLabel, getToolbarText } from './rte-toolbar-labels.js';
 import { fireEditorEvent } from './rte-editor-events.js';
 import type { RichTextEditorHost } from './rte-editor-host.js';
 import { getRichTextEditorInternals } from './rte-editor-internals.js';
 import { getSizeConfig, getValueEntries, normalizeMarkValue, runEditorCommand } from './rte-editor-values.js';
 import type { ToolbarContext } from './features/toolbar.js';
 import type { WarRichTextEditor } from './war-rich-text-editor.js';
+
+/** The editor as the element that owns the toolbar texts. */
+function getEditor(host: RichTextEditorHost): WarRichTextEditor {
+  return host as unknown as WarRichTextEditor;
+}
+
+/** The message for a value that a mark refuses. */
+function getValueError(host: RichTextEditorHost, mark: string): string {
+  const label = getToolbarLabel(getEditor(host), mark).toLowerCase();
+  return getToolbarText(getEditor(host), 'rteInvalid', { label });
+}
 
 /** Renders the toolbar again only when what it shows has changed. */
 export function syncToolbarState(host: RichTextEditorHost): void {
@@ -31,7 +43,7 @@ export function syncToolbarState(host: RichTextEditorHost): void {
           ? `${host.isMarkActive(n)}${getHighlightColor(host)}`
           : MARK_COMMANDS.has(n)
             ? `${host.isMarkActive(n)}${blockingMark(host.core.state, n) ?? ''}`
-            : n,
+            : `${n}${getHeadingPressed(host.core.state, n) ?? ''}`,
     )
     .join(',');
   if (sig === internals.toolbarSig) return;
@@ -101,7 +113,7 @@ export function applyFontSize(host: RichTextEditorHost, raw: string, user = true
     ? Number(text)
     : parseSize(text, c.unit);
   if (n === null || !Number.isFinite(n) || n <= 0) {
-    internals.valueMessage = 'Invalid value for font size';
+    internals.valueMessage = getValueError(host, 'fontSize');
     fireEditorEvent(host, 
       'markrejected',
       { mark: 'fontSize', value: raw, reason: 'invalid' },
@@ -112,7 +124,11 @@ export function applyFontSize(host: RichTextEditorHost, raw: string, user = true
   }
   const size = Math.min(c.max, Math.max(c.min, n));
   if (size !== n) {
-    internals.valueMessage = `Size limited to ${size}${c.unit} (allowed ${c.min} to ${c.max})`;
+    internals.valueMessage = getToolbarText(getEditor(host), 'rteSizeLimited', {
+      size: `${size}${c.unit}`,
+      min: String(c.min),
+      max: String(c.max),
+    });
     fireEditorEvent(host, 
       'markadjusted',
       { mark: 'fontSize', requested: n, applied: size },
@@ -152,7 +168,7 @@ export function applyMarkValue(host: RichTextEditorHost, mark: string, raw: stri
   }
   const value = normalizeMarkValue(host, mark, raw);
   if (value === null) {
-    internals.valueMessage = `Invalid value for ${(richTextToolbarLabels[mark] ?? mark).toLowerCase()}`;
+    internals.valueMessage = getValueError(host, mark);
     fireEditorEvent(host, 
       'markrejected',
       { mark, value: raw, reason: 'invalid' },

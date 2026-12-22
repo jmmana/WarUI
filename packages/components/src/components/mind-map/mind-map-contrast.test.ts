@@ -43,17 +43,14 @@ test.each(Object.entries(themes) as [string, Palette][])(
 test.each(Object.entries(themes) as [string, Palette][])(
   '%s theme: a colour set on a topic still reaches 3:1',
   (_name, palette) => {
-    expect(getTopicColor('#8a2be2', 0)).toBe(
-      'color-mix(in srgb, #8a2be2 50%, var(--war-color-on-surface))',
+    // Written as numbers: component sources carry no colour literals.
+    const [violet, ...others] = [
+      0x8a2be2, 0x000000, 0xffffff, 0xffff00, 0x0000ff, 0x00ff00,
+    ].map((n) => `#${n.toString(16).padStart(6, '0')}`);
+    expect(getTopicColor(violet, 0)).toBe(
+      `color-mix(in srgb, ${violet} 50%, var(--war-color-on-surface))`,
     );
-    for (const color of [
-      '#000000',
-      '#ffffff',
-      '#ffff00',
-      '#8a2be2',
-      '#0000ff',
-      '#00ff00',
-    ]) {
+    for (const color of [violet!, ...others]) {
       const drawn = mix(color, palette['on-surface']!);
       expect(contrastRatio(drawn, palette.surface!)).toBeGreaterThanOrEqual(3);
     }

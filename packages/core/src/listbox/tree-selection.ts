@@ -1,10 +1,22 @@
-import type { TreeModel, TreeNode } from './tree-model.js';
 import type { TriState } from './bulk-selection.js';
 
 export type TreeSelectionMode = 'cascade' | 'independent';
 
 /** What the value contains: only leaves, every fully selected node, or the highest ones. */
 export type TreeOutput = 'leaves' | 'all' | 'highest';
+
+/** The part of a node that a selection reads. */
+export interface TreeSelectionNode<T> {
+  id: string;
+  item: T;
+  children: readonly TreeSelectionNode<T>[];
+}
+
+/** Any tree a selection can work over; a {@link TreeModel} is one. */
+export interface TreeSelectionSource<T> {
+  readonly nodes: readonly TreeSelectionNode<T>[];
+  find(id: string): TreeSelectionNode<T> | undefined;
+}
 
 export interface TreeSelectionConfig<T, V> {
   mode?: TreeSelectionMode;
@@ -17,7 +29,7 @@ export interface TreeSelectionConfig<T, V> {
 }
 
 /**
- * Selection over a {@link TreeModel}. In `cascade` mode choosing a parent chooses every enabled
+ * Selection over a {@link TreeSelectionSource}. In `cascade` mode choosing a parent chooses every enabled
  * leaf below it and parents show a tri-state; in `independent` mode each node stands alone.
  * The value strategy decides whether parents are part of the output.
  */
@@ -25,7 +37,7 @@ export class TreeSelection<T, V = T> {
   private readonly picked = new Set<string>();
 
   constructor(
-    private readonly tree: TreeModel<T>,
+    private readonly tree: TreeSelectionSource<T>,
     private readonly config: TreeSelectionConfig<T, V>,
   ) {
     if (config.initial) this.setValues(config.initial, false);
@@ -35,16 +47,18 @@ export class TreeSelection<T, V = T> {
     return (this.config.mode ?? 'cascade') === 'cascade';
   }
 
-  private isLeaf(node: TreeNode<T>): boolean {
+  private isLeaf(node: TreeSelectionNode<T>): boolean {
     return node.children.length === 0;
   }
 
-  private leavesOf(node: TreeNode<T>): TreeNode<T>[] {
+  private leavesOf(
+    node: TreeSelectionNode<T>,
+  ): readonly TreeSelectionNode<T>[] {
     if (this.isLeaf(node)) return [node];
     return node.children.flatMap((c) => this.leavesOf(c));
   }
 
-  private disabled(node: TreeNode<T>): boolean {
+  private disabled(node: TreeSelectionNode<T>): boolean {
     return this.config.isDisabled?.(node.item) === true;
   }
 
@@ -80,6 +94,18 @@ export class TreeSelection<T, V = T> {
     return true;
   }
 
+  /**
+   * After a node gained children (a lazy load), moves its choice down to its
+   * enabled leaves so that they show what the parent showed.
+   */
+  inherit(id: string): void {
+    const node = this.tree.find(id);
+    if (!this.cascade || !node || this.isLeaf(node) || !this.picked.delete(id))
+      return;
+    for (const leaf of this.leavesOf(node))
+      if (!this.disabled(leaf)) this.picked.add(leaf.id);
+  }
+
   clear(): void {
     this.picked.clear();
     this.config.onChange?.(this.values());
@@ -89,7 +115,7 @@ export class TreeSelection<T, V = T> {
   values(): V[] {
     const out: V[] = [];
     const strategy = this.config.output ?? 'leaves';
-    const walk = (nodes: readonly TreeNode<T>[]): void => {
+    const walk = (nodes: readonly TreeSelectionNode<T>[]): void => {
       for (const node of nodes) {
         // A parent is only emitted when every leaf is selected, disabled ones included.
         const full =
@@ -121,15 +147,11 @@ export class TreeSelection<T, V = T> {
    */
   setValues(values: readonly V[], emit = true): V[] {
     this.picked.clear();
-    const unknown: V[] = [];
-    const wanted = [...values];
-    const visit = (nodes: readonly TreeNode<T>[]): void => {
+    // A set, so that thousands of values do not cost a search per node.
+    const wanted = new Set(values);
+    const visit = (nodes: readonly TreeSelectionNode<T>[]): void => {
       for (const node of nodes) {
-        const at = wanted.findIndex((v) =>
-          Object.is(v, this.config.getValue(node.item)),
-        );
-        if (at !== -1) {
-          wanted.splice(at, 1);
+        if (wanted.delete(this.config.getValue(node.item))) {
           if (!this.cascade) this.picked.add(node.id);
           else
             for (const leaf of this.leavesOf(node))
@@ -139,7 +161,7 @@ export class TreeSelection<T, V = T> {
       }
     };
     visit(this.tree.nodes);
-    unknown.push(...wanted);
+    const unknown = [...wanted];
     if (emit) this.config.onChange?.(this.values());
     return unknown;
   }

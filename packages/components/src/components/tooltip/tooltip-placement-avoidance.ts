@@ -1,4 +1,5 @@
-import { type Boundary, type Middleware, type MiddlewareState, detectOverflow, type Placement, flip, shift, arrow, offset, size } from '@floating-ui/dom';
+import type { Boundary, Middleware, MiddlewareState, Placement } from '@floating-ui/dom';
+import { getFloatingLibrary } from '../../controllers/overlay/floating-loader.js';
 import { resolveTooltipElement } from './tooltip-geometry.js';
 /** Resolves the boundary rectangle that keeps a tooltip on screen. */
 export function getBoundary(
@@ -110,7 +111,7 @@ async function computeTooltipAvoidance(
     bottom: client.y + client.height,
   };
   if (!boxes.some((item) => isOverlapping(box, item))) return {};
-  const overflow = await detectOverflow(state, bounds);
+  const overflow = await getFloatingLibrary()!.detectOverflow(state, bounds);
   const sx = client.width / (width || 1) || 1,
     sy = client.height / (height || 1) || 1;
   const best = computeFreeOffset(boxes, box, overflow, sx, sy, x, y);
@@ -174,6 +175,7 @@ interface PositionOptions {
 }
 /** Creates the positioning middleware list for the given position options. */
 export function createMiddleware(o: PositionOptions): Middleware[] {
+  const { arrow, flip, offset, shift, size } = getFloatingLibrary()!;
   return [
     offset({ mainAxis: o.gap, crossAxis: o.cross }),
     ...(o.flip

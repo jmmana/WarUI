@@ -1,13 +1,10 @@
+import type { Placement } from '@floating-ui/dom';
 import {
-  arrow,
-  computePosition,
-  flip,
-  limitShift,
-  offset,
-  shift,
-  size,
-  type Placement,
-} from '@floating-ui/dom';
+  getFloatingLibrary,
+  loadFloatingLibrary,
+  applyPanelRelease,
+  type FloatingLibrary,
+} from './floating-loader.js';
 import type { OpenLayer, OverlayOptions } from './overlay-types.js';
 
 /** What the position update needs to know about the overlay it moves. */
@@ -23,7 +20,10 @@ export interface PositionContext {
 }
 
 /** Builds the flip middleware, unless the options turn it off. */
-function createFlipMiddleware(options: OverlayOptions) {
+function createFlipMiddleware(
+  { flip }: FloatingLibrary,
+  options: OverlayOptions,
+) {
   if (options.flip === false) return [];
   return [
     flip({
@@ -42,7 +42,11 @@ function createFlipMiddleware(options: OverlayOptions) {
 }
 
 /** Builds the middleware list: offset, flip, shift, size and the arrow. */
-function createMiddlewareList({ layer, options, tip, isStale }: PositionContext) {
+function createMiddlewareList(
+  library: FloatingLibrary,
+  { layer, options, tip, isStale }: PositionContext,
+) {
+  const { arrow, limitShift, offset, shift, size } = library;
   const area = {
     padding: options.collisionPadding ?? 4,
     ...(options.boundary ? { boundary: options.boundary } : {}),
@@ -52,7 +56,7 @@ function createMiddlewareList({ layer, options, tip, isStale }: PositionContext)
       mainAxis: options.offset ?? 4,
       crossAxis: options.crossOffset ?? 0,
     }),
-    ...createFlipMiddleware(options),
+    ...createFlipMiddleware(library, options),
     ...(options.shift === false
       ? []
       : [
@@ -88,10 +92,11 @@ function applyPosition(
     placement,
     strategy,
     middlewareData,
-  }: Awaited<ReturnType<typeof computePosition>>,
+  }: Awaited<ReturnType<FloatingLibrary['computePosition']>>,
 ): void {
   const { layer, options, tip } = context;
   if (context.isStale() || !context.isActive()) return;
+  applyPanelRelease(layer.panel);
   Object.assign(layer.panel.style, {
     position: strategy,
     left: `${x}px`,
@@ -118,14 +123,25 @@ function applyPosition(
 
 /** Computes where the panel goes next to its anchor and moves it there. */
 export function updateOverlayPosition(context: PositionContext): void {
+  const library = getFloatingLibrary();
+  if (library) return computeOverlayPosition(library, context);
+  void loadFloatingLibrary().then((loaded) => {
+    if (!context.isStale() && context.isActive()) computeOverlayPosition(loaded, context);
+  });
+}
+
+/** Runs the position computation with a library that is ready. */
+function computeOverlayPosition(library: FloatingLibrary, context: PositionContext): void {
   const { layer, options } = context;
-  void computePosition(layer.anchor, layer.panel, {
-    placement: context.placement,
-    strategy: options.strategy ?? 'fixed',
-    middleware: createMiddlewareList(context),
-  })
+  void library
+    .computePosition(layer.anchor, layer.panel, {
+      placement: context.placement,
+      strategy: options.strategy ?? 'fixed',
+      middleware: createMiddlewareList(library, context),
+    })
     .then((result) => applyPosition(context, result))
     .catch(() => {
       // A detached or unmeasurable anchor is handled by the next position update.
+      applyPanelRelease(layer.panel);
     });
 }

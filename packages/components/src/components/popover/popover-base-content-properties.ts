@@ -1,5 +1,4 @@
 import type { PropertyDeclarations } from 'lit';
-import '@floating-ui/dom';
 
 import { type WarPopoverFormatters } from './popover-format.js';
 

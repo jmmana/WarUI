@@ -23,7 +23,9 @@ import { mountEditorCore } from './rte-editor-mount.js';
 /** Executes handleEditorConnectedCallback for WarRichTextEditor. */
 export function handleEditorConnectedCallback(host: RichTextEditorHost): void {
   const internals = getRichTextEditorInternals(host);
-  if (!internals.core) mountEditorCore(host);
+  if (internals.core) return;
+  mountEditorCore(host);
+  internals.mountedRaw = host.value ?? host.defaultValue;
 
 }
 
@@ -71,11 +73,24 @@ function syncEditableOptions(host: RichTextEditorHost, core: RichTextCore, chang
   }
 }
 
+/**
+ * True when content arrived after the core mounted on connect but before the
+ * first render, as the React adapter does from its layout effect.
+ */
+function hasLateContent(host: RichTextEditorHost, changed: PropertyValues): boolean {
+  if (host.hasUpdated || !(changed.has('value') || changed.has('defaultValue'))) return false;
+  return (host.value ?? host.defaultValue) !== getRichTextEditorInternals(host).mountedRaw;
+}
+
 /** Executes handleEditorWillUpdate. */
 export function handleEditorWillUpdate(host: RichTextEditorHost, changed: PropertyValues): void {
   const internals = getRichTextEditorInternals(host);
   const core = internals.core;
   if (!core) return;
+  if (hasLateContent(host, changed)) {
+    mountEditorCore(host);
+    return;
+  }
   const codeExcludes = host.markOptions?.code?.excludes !== false;
   if (
     (changed.has('schema') && internals.schemaKey !== host.schema) ||
