@@ -85,8 +85,8 @@ export class WarSankeyDiagram extends SankeyBaseDataProperties {
   protected override willUpdate(changed: PropertyValues): void {
     const host = getSankeyHost(this);
     super.willUpdate(changed);
-    host.geometryFor();
-    host.layout = host.layoutOf();
+    host.setGeometry();
+    host.layout = host.getLayoutOf();
   }
 }
 

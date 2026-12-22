@@ -7,7 +7,7 @@ import { SankeyBaseInteraction } from './sankey-base-interaction.js';
 export abstract class SankeyBaseGeometry extends SankeyBaseInteraction {
   // Drawing
 
-  private geometryFor(): void {
+  private setGeometry(): void {
     const host = getSankeyHost(this);
     const box = this.plotBox();
     const vertical =

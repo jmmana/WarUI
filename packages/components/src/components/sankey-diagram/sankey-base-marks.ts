@@ -86,7 +86,7 @@ export abstract class SankeyBaseMarks extends SankeyBaseModel {
     return order;
   }
 
-  private layoutOf(filtered = true): SankeyLayout | undefined {
+  private getLayoutOf(filtered = true): SankeyLayout | undefined {
     const host = getSankeyHost(this);
     const hidden = new Set(
       filtered

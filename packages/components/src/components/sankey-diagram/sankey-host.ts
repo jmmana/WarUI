@@ -26,8 +26,8 @@ export interface SankeyHostInternals {
   traceLinks: Set<string>;
   baseline: unknown[] | undefined;
   onPan: (event: PointerEvent) => void;
-  geometryFor: () => void;
-  layoutOf: (filtered?: boolean) => SankeyLayout | undefined;
+  setGeometry: () => void;
+  getLayoutOf: (filtered?: boolean) => SankeyLayout | undefined;
 }
 
 /** The element with its private members visible to the base classes. */
