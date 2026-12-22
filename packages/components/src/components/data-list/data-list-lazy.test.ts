@@ -19,3 +19,18 @@ test('a patch applied before the streaming feature loads still takes effect', as
     ),
   );
 });
+
+test('drag handlers arrive with reorderable and answer a drag start', async () => {
+  const list = document.createElement('war-data-list') as WarDataList;
+  list.items = [{ id: 'a' }, { id: 'b' }];
+  list.itemKey = 'id';
+  list.reorderable = true;
+  const started = vi.fn();
+  list.addEventListener('dragStart', started);
+  document.body.append(list);
+  await list.updateComplete;
+  await vi.waitFor(() => {
+    list.shadowRoot!.querySelector('[draggable="true"]')!.dispatchEvent(new Event('dragstart'));
+    expect(started).toHaveBeenCalled();
+  });
+});
