@@ -224,7 +224,7 @@ export class DiagramExtras implements ReactiveController {
 
   // Localisation
 
-  private resolverFor(): DiagramMessageResolver {
+  private getResolver(): DiagramMessageResolver {
     const h = this.host;
     const key = JSON.stringify([this.localeTag, h.messages, h.fallbackLocales, h.showMessageKeys]);
     if (!this.resolver || key !== this.resolverKey) {
@@ -247,7 +247,7 @@ export class DiagramExtras implements ReactiveController {
 
   /** Resolves a chrome string through the messages dictionary. */
   t(key: string, params?: Readonly<Record<string, string | number>>): string {
-    return this.resolverFor().t(key, params);
+    return this.getResolver().t(key, params);
   }
 
   /** The `locale` property, or the `lang` around the element. */

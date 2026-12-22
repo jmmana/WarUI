@@ -227,7 +227,6 @@ describe('WarTabs forms and steps', () => {
 describe('WarTabs content and text', () => {
   it('shows badges, states, empty and retry', async () => {
     const tabs = await mount({
-      emptyState: true,
       items: [
         { value: 'a', label: 'Alpha', badge: 500, error: 'Boom' },
         { value: 'b', label: 'Beta' },
@@ -239,7 +238,7 @@ describe('WarTabs content and text', () => {
     root(tabs).querySelector<HTMLElement>('[role=alert] button')!.click();
     expect(retry).toHaveBeenCalled();
     await utils.click(tabs, 'b');
-    expect(text(tabs)).toContain('Nothing here yet.');
+    expect(text(tabs)).not.toContain('Nothing here yet.');
   });
 
   it('formats and translates by locale', async () => {

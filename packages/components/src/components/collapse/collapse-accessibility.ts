@@ -148,19 +148,13 @@ export function stateText(host: CollapseHost): string {
   );
 }
 
-/** The place of the panel in its group, such as "2 of 4", or an empty string. */
-export function positionText(host: CollapseHost): string {
-  const { position, size } = host.getItemState();
-  return position === null
-    ? ''
-    : host.i18n.message('collapsePosition', { position, size: size as number });
-}
-
 /** Computes summaryText for WarCollapse. */
 export function summaryText(host: CollapseHost): string {
-  return [`${host.displayName}, ${host.stateText}`, positionText(host)]
-    .filter(Boolean)
-    .join(', ');
+  const { position, size } = host.getItemState();
+  let text = `${host.displayName}, ${host.stateText}`;
+  if (position !== null)
+    text += `, ${host.i18n.message('collapsePosition', { position, size: size as number })}`;
+  return text;
 }
 
 /** Executes snapshot for WarCollapse. */

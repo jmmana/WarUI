@@ -6,7 +6,7 @@ import { COLLAPSE_LAYOUT_STYLES } from './collapse-styles-layout.js';
 afterEach(() => document.body.replaceChildren());
 
 async function mount(init: Partial<WarCollapse> = {}): Promise<WarCollapse> {
-  const element = document.createElement('war-collapse') as WarCollapse;
+  const element = document.createElement('war-collapse');
   Object.assign(element, { label: 'Detalles', lang: 'es' }, init);
   document.body.append(element);
   await element.updateComplete;

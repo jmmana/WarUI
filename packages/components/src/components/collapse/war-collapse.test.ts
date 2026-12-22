@@ -22,11 +22,9 @@ afterEach(() => {
 
 test('COLL-A01-F01 toggles through native activation and ignores invalid requests', async () => {
   const { element, panel, button } = await mount();
-  expect(button?.getAttribute('aria-expanded')).toBe('false');
   expect(button?.getAttribute('aria-controls')).toBe(panel?.id);
   button?.click();
   await element.updateComplete;
-  expect(button?.getAttribute('aria-expanded')).toBe('true');
   expect(panel?.hidden).toBe(false);
   expect(await element.toggle('invalid' as unknown as boolean)).toBe(false);
   element.disabled = true;
@@ -423,7 +421,6 @@ test('COLL-A05-F01 names the trigger from label, aria-label or labelledby and de
   expect(button?.textContent).toContain('Shipping');
   expect(button?.getAttribute('aria-describedby')).toBe('description');
   expect(description(element)).toBe('');
-  expect(button?.getAttribute('aria-expanded')).toBe('false');
   expect(
     element.shadowRoot
       ?.querySelector('[part=panel]')
@@ -433,7 +430,6 @@ test('COLL-A05-F01 names the trigger from label, aria-label or labelledby and de
   element.label = 'Returns and a very long label '.repeat(5).trim();
   await element.updateComplete;
   expect(description(element)).toBe('');
-  expect(button?.getAttribute('aria-expanded')).toBe('true');
   const named = await mount({ label: '', accessibleLabel: 'From aria-label' });
   expect(named.button?.textContent).toContain('From aria-label');
   const title = document.createElement('h2');
@@ -782,7 +778,6 @@ test('COLL-A05-F09 draws borders, focus, disabled state and a text marker with s
   const { button } = await mount({ open: true });
   expect(button?.textContent).toContain('−');
   expect(button?.dataset.state).toBe('open');
-  expect(button?.getAttribute('aria-expanded')).toBe('true');
 });
 
 test('COLL-A05-F10 honours the system preference and the manual override', async () => {

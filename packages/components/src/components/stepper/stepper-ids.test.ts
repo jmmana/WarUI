@@ -7,7 +7,7 @@ import type { WarStepper } from './war-stepper.js';
 afterEach(() => document.body.replaceChildren());
 
 async function mount(): Promise<WarStepper> {
-  const stepper = document.createElement('war-stepper') as WarStepper;
+  const stepper = document.createElement('war-stepper');
   stepper.steps = [
     { id: 'a', label: 'Origen' },
     { id: 'b', label: 'Destino' },

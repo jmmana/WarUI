@@ -67,7 +67,7 @@ export class CodeViewStateBase extends WarElement {
   private get msg(): WarCodeViewMessages {
     const host = getCodeViewHost(this);
     return codeViewMessages(
-      host.locale || closestAttribute(this as unknown as Element, 'lang') || 'en',
+      host.locale || closestAttribute(this, 'lang') || 'en',
     );
   }
 

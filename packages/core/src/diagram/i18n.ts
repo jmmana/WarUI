@@ -4,7 +4,10 @@
  * direction handling and bidi-safe text helpers. No DOM access.
  */
 
+import { SPANISH_DIAGRAM_MESSAGES } from './i18n-es.js';
 import { DIAGRAM_TOOLBAR_TEXTS } from './i18n-toolbar.js';
+
+export { SPANISH_DIAGRAM_MESSAGES };
 
 export type DiagramMessages = Record<string, string>;
 export type DiagramTextDirection = 'ltr' | 'rtl';
@@ -38,37 +41,6 @@ export const DEFAULT_DIAGRAM_MESSAGES: Readonly<DiagramMessages> = {
   'nodes.count': '{count, plural, one {# node} other {# nodes}}',
   'zoom.value': 'Zoom {zoom}',
   'canvas.empty': 'The diagram is empty',
-};
-
-/** Spanish chrome strings bundled with the component. */
-export const SPANISH_DIAGRAM_MESSAGES: Readonly<DiagramMessages> = {
-  ...DIAGRAM_TOOLBAR_TEXTS.es,
-  'toolbar.label': 'Controles de vista del diagrama',
-  'toolbar.zoomOut': 'Alejar',
-  'toolbar.zoomIn': 'Acercar',
-  'toolbar.zoomPercent': 'Porcentaje de zoom',
-  'toolbar.zoomPreset': 'Zoom predefinido',
-  'toolbar.fit': 'Ajustar diagrama',
-  'toolbar.fitSelection': 'Ajustar selección',
-  'toolbar.addTable': 'Añadir tabla',
-  'toolbar.autoLayout': 'Distribución automática',
-  'toolbar.snap': 'Ajustar a la cuadrícula',
-  'toolbar.export': 'Exportar',
-  'toolbar.import': 'Importar JSON',
-  'toolbar.undo': 'Deshacer',
-  'toolbar.redo': 'Rehacer',
-  'toolbar.back': 'Volver a la vista anterior',
-  'toolbar.forward': 'Ir a la vista siguiente',
-  'find.label': 'Buscar',
-  'find.previous': 'Coincidencia anterior',
-  'find.next': 'Coincidencia siguiente',
-  'find.close': 'Cerrar la barra de búsqueda',
-  'find.count': '{index} de {total}',
-  'minimap.label': 'Vista general del diagrama',
-  'selection.count': '{count, plural, =0 {Nada seleccionado} one {# elemento seleccionado} other {# elementos seleccionados}}',
-  'nodes.count': '{count, plural, one {# nodo} other {# nodos}}',
-  'zoom.value': 'Zoom {zoom}',
-  'canvas.empty': 'El diagrama está vacío',
 };
 
 export const BUNDLED_DIAGRAM_MESSAGES: Readonly<Record<string, Readonly<DiagramMessages>>> = {

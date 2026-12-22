@@ -58,6 +58,4 @@ export function warnConfiguration(host: DrawerHost): void {
     devWarn('war-drawer', 'fullscreen overrides snap-points.');
   if (host.expandOnHover && !host.collapsed)
     devWarn('war-drawer', 'expand-on-hover has no effect unless collapsed.');
-  if (!host.label)
-    devWarn('war-drawer', 'add a `label` so screen readers can name the drawer.');
 }
