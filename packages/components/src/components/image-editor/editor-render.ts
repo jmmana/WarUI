@@ -16,7 +16,7 @@ const TOOL_TEXTS = {
 } as const;
 
 /** Arrow keys move between the buttons of the toolbar, which is one tab stop. */
-function moveInToolbar(event: KeyboardEvent): void {
+function handleToolbarKey(event: KeyboardEvent): void {
   const toolbar = event.currentTarget as HTMLElement;
   const buttons = [...toolbar.querySelectorAll('button')];
   const index = buttons.indexOf(event.target as HTMLButtonElement);
@@ -33,7 +33,7 @@ function moveInToolbar(event: KeyboardEvent): void {
   buttons[next]!.focus();
 }
 
-function toolButton(
+function renderToolButton(
   label: string,
   run: () => void,
   options: { pressed?: boolean; disabled?: boolean; first?: boolean } = {},
@@ -50,7 +50,7 @@ function toolButton(
   </button>`;
 }
 
-function toolbar(editor: EditorController): TemplateResult {
+function renderToolbar(editor: EditorController): TemplateResult {
   const { host, history, stage } = editor;
   const text = (key: string) => editor.text(key);
   const off = !editor.image;
@@ -59,42 +59,42 @@ function toolbar(editor: EditorController): TemplateResult {
     part="toolbar"
     role="toolbar"
     aria-label=${text('imageEditorToolbar')}
-    @keydown=${moveInToolbar}
+    @keydown=${handleToolbarKey}
   >
     ${host.tools.map((tool, i) =>
-      toolButton(text(TOOL_TEXTS[tool]), () => editor.chooseTool(tool), {
+      renderToolButton(text(TOOL_TEXTS[tool]), () => editor.chooseTool(tool), {
         pressed: host.tool === tool,
         first: i === 0,
       }),
     )}
     <span class="gap"></span>
-    ${toolButton(text('imageEditorUndo'), () => editor.undo(), {
+    ${renderToolButton(text('imageEditorUndo'), () => editor.undo(), {
       disabled: off || !history.canUndo,
     })}
-    ${toolButton(text('imageEditorRedo'), () => editor.redo(), {
+    ${renderToolButton(text('imageEditorRedo'), () => editor.redo(), {
       disabled: off || !history.canRedo,
     })}
-    ${toolButton(text('imageEditorReset'), () => editor.reset(), {
+    ${renderToolButton(text('imageEditorReset'), () => editor.reset(), {
       disabled: off || !history.canUndo,
     })}
-    ${toolButton(text('imageEditorZoomOut'), () => stage.zoomBy(0.8), {
+    ${renderToolButton(text('imageEditorZoomOut'), () => stage.zoomBy(0.8), {
       disabled: off,
     })}
-    ${toolButton(
+    ${renderToolButton(
       text('imageEditorFit'),
       () => (stage.reset(), host.requestUpdate()),
       {
         disabled: off,
       },
     )}
-    ${toolButton(text('imageEditorZoomIn'), () => stage.zoomBy(1.25), {
+    ${renderToolButton(text('imageEditorZoomIn'), () => stage.zoomBy(1.25), {
       disabled: off,
     })}
     <slot name="toolbar-end"></slot>
   </div>`;
 }
 
-function stageContent(editor: EditorController): TemplateResult {
+function renderStageContent(editor: EditorController): TemplateResult {
   if (editor.image)
     return html`<div class="sheet">
       <canvas part="canvas" aria-hidden="true"></canvas>
@@ -113,7 +113,9 @@ function stageContent(editor: EditorController): TemplateResult {
   </div>`;
 }
 
-function panel(editor: EditorController): TemplateResult | typeof nothing {
+function renderPanel(
+  editor: EditorController,
+): TemplateResult | typeof nothing {
   const { host } = editor;
   if (!host.tool || !editor.image) return nothing;
   if (editor.failedTool === host.tool)
@@ -134,6 +136,7 @@ function panel(editor: EditorController): TemplateResult | typeof nothing {
   </div>`;
 }
 
+/** Renders the whole editor. */
 export function renderEditor(editor: EditorController): TemplateResult {
   const label = editor.host.label || editor.text('imageEditorLabel');
   return html`<div
@@ -142,7 +145,7 @@ export function renderEditor(editor: EditorController): TemplateResult {
     aria-label=${label}
     @keydown=${(event: KeyboardEvent) => handleKeyDown(editor, event)}
   >
-    ${toolbar(editor)}
+    ${renderToolbar(editor)}
     <div
       class="stage"
       part="stage"
@@ -153,8 +156,8 @@ export function renderEditor(editor: EditorController): TemplateResult {
       @pointerdown=${(event: PointerEvent) => handlePointerDown(editor, event)}
       @wheel=${(event: WheelEvent) => handleWheel(editor, event)}
     >
-      ${stageContent(editor)}
+      ${renderStageContent(editor)}
     </div>
-    ${panel(editor)}
+    ${renderPanel(editor)}
   </div>`;
 }

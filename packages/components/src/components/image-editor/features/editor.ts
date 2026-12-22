@@ -15,6 +15,7 @@ export function createController(host: WarImageEditor): EditorController {
   return new EditorController(host);
 }
 
+/** Renders the editor of a host. */
 export function render(host: WarImageEditor): TemplateResult | typeof nothing {
   const editor = getFeatureController<EditorController>(host, 'editor');
   return editor ? renderEditor(editor) : nothing;

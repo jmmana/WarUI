@@ -44,7 +44,8 @@ const DEFAULT_COLORS: Partial<Record<AnnotationType, string>> = {
 
 const choices = new WeakMap<EditorController, Choices>();
 
-export function choicesOf(editor: EditorController): Choices {
+/** The tool choices of one editor. */
+export function getChoices(editor: EditorController): Choices {
   let found = choices.get(editor);
   if (!found)
     choices.set(
@@ -61,24 +62,29 @@ export function choicesOf(editor: EditorController): Choices {
   return found;
 }
 
-export const modeText = (mode: Mode) =>
+/** The message key of a mode. */
+export const getModeText = (mode: Mode) =>
   `imageEditor${mode[0]!.toUpperCase()}${mode.slice(1)}`;
 
-export const colorFor = (choice: Choices, type: AnnotationType) =>
+/** The colour chosen for a type. */
+export const getColor = (choice: Choices, type: AnnotationType) =>
   choice.colors[type] ?? DEFAULT_COLORS[type] ?? '#e11d48';
 
-export const longSide = (editor: EditorController) =>
+/** The longest side of the image. */
+export const getLongSide = (editor: EditorController) =>
   Math.max(editor.image!.width, editor.image!.height);
 
-export const selectedOf = (editor: EditorController) =>
+/** The selected annotation, if any. */
+export const getSelected = (editor: EditorController) =>
   editor.current.annotations.find((a) => a.id === editor.selected);
 
 /** Matrix from source to frame pixels, for the state on screen. */
-export const matrixOf = (editor: EditorController) =>
+export const getMatrix = (editor: EditorController) =>
   sourceMatrix(editor.image!, editor.current);
 
-export const toSource = (editor: EditorController, point: Point) =>
-  apply(invert(matrixOf(editor)), point);
+/** The source point of a frame point. */
+export const computeSourcePoint = (editor: EditorController, point: Point) =>
+  apply(invert(getMatrix(editor)), point);
 
 /** A new annotation between two source points, with the current choices. */
 export function createAnnotation(
@@ -87,8 +93,8 @@ export function createAnnotation(
   from: Point,
   to: Point,
 ): EditAnnotation {
-  const choice = choicesOf(editor);
-  const unit = longSide(editor) / 1000;
+  const choice = getChoices(editor);
+  const unit = getLongSide(editor) / 1000;
   const taken = new Set(editor.state.annotations.map((a) => a.id));
   let n = taken.size + 1;
   while (taken.has(`a${n}`)) n++;
@@ -99,7 +105,7 @@ export function createAnnotation(
     y1: from[1],
     x2: to[0],
     y2: to[1],
-    color: colorFor(choice, type),
+    color: getColor(choice, type),
     width: Math.max(1, Math.round(choice.thickness * unit)),
     ...(type === 'freehand' && { points: [from, to] }),
     ...(type === 'text' && {
@@ -111,7 +117,7 @@ export function createAnnotation(
 }
 
 /** The state with one annotation added or replaced. */
-export function withAnnotation(
+export function applyAnnotation(
   editor: EditorController,
   annotation: EditAnnotation,
 ) {
@@ -125,29 +131,37 @@ export function withAnnotation(
   };
 }
 
-export function saveAnnotation(
+/** Records an added or changed annotation. */
+export function updateAnnotation(
   editor: EditorController,
   annotation: EditAnnotation,
   mergeKey?: string,
 ): void {
-  editor.commit(withAnnotation(editor, annotation), 'Annotation', mergeKey);
+  editor.commit(applyAnnotation(editor, annotation), 'Annotation', mergeKey);
 }
 
-export function nameOf(editor: EditorController, a: EditAnnotation): string {
+/** The spoken name of an annotation, with its number. */
+export function getAnnotationName(
+  editor: EditorController,
+  a: EditAnnotation,
+): string {
   const same = editor.current.annotations.filter((b) => b.type === a.type);
   return editor.text('imageEditorObject', {
-    name: editor.text(modeText(a.type)),
+    name: editor.text(getModeText(a.type)),
     number: same.findIndex((b) => b.id === a.id) + 1,
   });
 }
 
 /** Adds a shape of the current kind in the middle of what is seen. */
-export function addAtCentre(editor: EditorController): void {
-  const { mode } = choicesOf(editor);
+export function createAtCentre(editor: EditorController): void {
+  const { mode } = getChoices(editor);
   if (mode === 'select') return;
   const view = editor.stage.view;
   const at = (fx: number, fy: number) =>
-    toSource(editor, [view.x + view.width * fx, view.y + view.height * fy]);
+    computeSourcePoint(editor, [
+      view.x + view.width * fx,
+      view.y + view.height * fy,
+    ]);
   const centred = mode === 'text';
   const added = createAnnotation(
     editor,
@@ -156,11 +170,14 @@ export function addAtCentre(editor: EditorController): void {
     at(0.65, 0.6),
   );
   editor.selected = added.id;
-  saveAnnotation(editor, added);
-  editor.announce('imageEditorAdded', { name: nameOf(editor, added) });
+  updateAnnotation(editor, added);
+  editor.announce('imageEditorAdded', {
+    name: getAnnotationName(editor, added),
+  });
   focusObject(editor, added.id);
 }
 
+/** Focuses the outline of an annotation once rendered. */
 export async function focusObject(
   editor: EditorController,
   id: string,
@@ -171,10 +188,11 @@ export async function focusObject(
     ?.focus({ preventScroll: true });
 }
 
-export function removeSelected(editor: EditorController): void {
-  const found = selectedOf(editor);
+/** Deletes the selected annotation and says so. */
+export function applyRemoval(editor: EditorController): void {
+  const found = getSelected(editor);
   if (!found) return;
-  const name = nameOf(editor, found);
+  const name = getAnnotationName(editor, found);
   const annotations = editor.state.annotations.filter((a) => a !== found);
   editor.selected = null;
   editor.commit({ ...editor.state, annotations }, 'Annotation');
@@ -183,14 +201,14 @@ export function removeSelected(editor: EditorController): void {
 }
 
 /** Moves the selected annotation by frame pixels. */
-export function nudge(
+export function updatePosition(
   editor: EditorController,
   a: EditAnnotation,
   dx: number,
   dy: number,
 ): void {
-  const back = invert(matrixOf(editor));
+  const back = invert(getMatrix(editor));
   const [x0, y0] = apply(back, [0, 0]);
   const [x1, y1] = apply(back, [dx, dy]);
-  saveAnnotation(editor, moveAnnotation(a, x1 - x0, y1 - y0), `move-${a.id}`);
+  updateAnnotation(editor, moveAnnotation(a, x1 - x0, y1 - y0), `move-${a.id}`);
 }

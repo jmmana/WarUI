@@ -4,7 +4,7 @@ import type {
   WarImageEditorErrorCode,
   WarImageEditorSource,
 } from './image-editor-types.js';
-import { contextOf, createCanvas } from './image-render.js';
+import { getContext2d, createCanvas } from './image-render.js';
 
 export interface LoadedImage {
   image: CanvasImageSource;
@@ -42,7 +42,7 @@ function loadElement(url: string, crossOrigin: string): Promise<LoadedImage> {
 
 /** Whether reading the pixels back is forbidden. */
 function isTainted(image: CanvasImageSource): boolean {
-  const context = contextOf(createCanvas(1, 1));
+  const context = getContext2d(createCanvas(1, 1));
   try {
     context.drawImage(image, 0, 0, 1, 1);
     context.getImageData(0, 0, 1, 1);
@@ -91,14 +91,14 @@ export async function loadImage(
 }
 
 /** A smaller copy to edit on screen, so that large photos stay quick. */
-export function makePreview(
+export function createPreview(
   loaded: LoadedImage,
   longest: number,
 ): [CanvasImageSource, number] {
   const size = fitSize(loaded, longest, longest);
   if (size.width === loaded.width) return [loaded.image, 1];
   const canvas = createCanvas(size.width, size.height);
-  const context = contextOf(canvas);
+  const context = getContext2d(canvas);
   context.imageSmoothingQuality = 'high';
   context.drawImage(loaded.image, 0, 0, size.width, size.height);
   return [canvas, size.width / loaded.width];

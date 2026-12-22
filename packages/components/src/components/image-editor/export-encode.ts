@@ -25,7 +25,7 @@ export interface Encoded {
 }
 
 /** The file of a canvas; browsers without the type answer with PNG. */
-function encode(
+function createFile(
   canvas: AnyCanvas,
   type: string,
   quality: number,
@@ -41,21 +41,21 @@ function encode(
 }
 
 /** The best quality whose file fits, or the smallest one tried. */
-async function encodeWithin(
+async function createFileWithin(
   canvas: AnyCanvas,
   type: string,
   quality: number,
   maxBytes: number,
 ): Promise<Blob> {
-  let blob = await encode(canvas, type, quality);
+  let blob = await createFile(canvas, type, quality);
   if (blob.size <= maxBytes || type === 'image/png') return blob;
   let low = 0.3;
   let high = quality;
-  let best = await encode(canvas, type, low);
+  let best = await createFile(canvas, type, low);
   if (best.size > maxBytes) return best;
   for (let step = 0; step < 5; step++) {
     const middle = (low + high) / 2;
-    blob = await encode(canvas, type, middle);
+    blob = await createFile(canvas, type, middle);
     if (blob.size <= maxBytes) [low, best] = [middle, blob];
     else high = middle;
   }
@@ -63,7 +63,7 @@ async function encodeWithin(
 }
 
 /** Renders and encodes; the output has only pixels, no metadata. */
-export async function encodeImage(
+export async function createExport(
   source: CanvasImageSource,
   job: ExportJob,
 ): Promise<Encoded> {
@@ -91,7 +91,7 @@ export async function encodeImage(
           ? safeColor(options.background, '#ffffff')
           : undefined,
     });
-    const blob = await encodeWithin(canvas, type, quality, maxBytes);
+    const blob = await createFileWithin(canvas, type, quality, maxBytes);
     if (blob.size <= maxBytes) return { blob, ...target };
     const shrink = Math.sqrt(maxBytes / blob.size) * 0.9;
     target = fitSize(target, target.width * shrink);

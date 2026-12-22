@@ -83,7 +83,7 @@ export class EditorController implements WarFeatureController {
       this.#tool = tool;
       void this.#loadTool(tool);
     }
-    if (this.image && this.host.aspect !== this.#aspect) this.#changeAspect();
+    if (this.image && this.host.aspect !== this.#aspect) this.#applyAspect();
   }
 
   updated(): void {
@@ -149,7 +149,7 @@ export class EditorController implements WarFeatureController {
     try {
       const image = await loadImage(source, this.host);
       if (source !== this.#source) return false;
-      this.#opened(image);
+      this.#applyImage(image);
       return true;
     } catch (error) {
       if (source !== this.#source) return false;
@@ -159,7 +159,7 @@ export class EditorController implements WarFeatureController {
     }
   }
 
-  #opened(image: LoadedImage): void {
+  #applyImage(image: LoadedImage): void {
     this.image = image;
     this.loading = false;
     this.stage.open(image);
@@ -167,7 +167,7 @@ export class EditorController implements WarFeatureController {
     this.#restored = this.host.editState;
     if (restored) this.state = restored;
     this.#aspect = this.host.aspect;
-    const crop = restored ? null : this.#ratioCrop();
+    const crop = restored ? null : this.#computeRatioCrop();
     if (crop) this.state = { ...this.state, crop };
     const detail = { width: image.width, height: image.height };
     this.announce('imageEditorLoaded', detail);
@@ -176,15 +176,15 @@ export class EditorController implements WarFeatureController {
   }
 
   /** The centred crop of the ratio asked for; `null` when it is free. */
-  #ratioCrop() {
+  #computeRatioCrop() {
     const frame = frameSize(this.image!, this.state.rotate);
     const ratio = parseRatio(this.host.aspect, frame);
     return ratio ? ratioRect(frame, ratio) : null;
   }
 
-  #changeAspect(): void {
+  #applyAspect(): void {
     this.#aspect = this.host.aspect;
-    const crop = this.#ratioCrop();
+    const crop = this.#computeRatioCrop();
     if (crop) this.commit({ ...this.state, crop }, 'Crop');
   }
 
@@ -222,7 +222,7 @@ export class EditorController implements WarFeatureController {
     this.draft = null;
     if (next === this.state) return this.host.requestUpdate();
     this.history.push(this.state, next, `imageEditorChange${change}`, mergeKey);
-    this.#changed();
+    this.#emitChange();
   }
 
   #apply(state: ImageEditState): void {
@@ -233,7 +233,7 @@ export class EditorController implements WarFeatureController {
     this.host.requestUpdate();
   }
 
-  #changed(): void {
+  #emitChange(): void {
     this.emit('war-change', {
       state: structuredClone(this.state),
       canUndo: this.history.canUndo,
@@ -250,14 +250,14 @@ export class EditorController implements WarFeatureController {
   undo(): void {
     const label = this.history.undo();
     if (!label) return;
-    this.#changed();
+    this.#emitChange();
     this.announce('imageEditorUndone', { name: this.text(label) });
   }
 
   redo(): void {
     const label = this.history.redo();
     if (!label) return;
-    this.#changed();
+    this.#emitChange();
     this.announce('imageEditorRedone', { name: this.text(label) });
   }
 

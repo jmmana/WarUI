@@ -8,7 +8,7 @@ import {
 } from '@warlockcode/warui-core/image-editor/state';
 import type { EditorController } from './editor-controller.js';
 
-const capital = (word: string) => word[0]!.toUpperCase() + word.slice(1);
+const formatCapital = (word: string) => word[0]!.toUpperCase() + word.slice(1);
 
 function set(
   editor: EditorController,
@@ -18,7 +18,7 @@ function set(
   editor.commit({ ...editor.state, adjust }, 'Adjust', mergeKey);
 }
 
-function presets(editor: EditorController): TemplateResult {
+function renderPresets(editor: EditorController): TemplateResult {
   const current = JSON.stringify(editor.current.adjust);
   return html`<div
     class="row"
@@ -32,19 +32,19 @@ function presets(editor: EditorController): TemplateResult {
         aria-pressed=${JSON.stringify(adjust) === current}
         @click=${() => set(editor, adjust)}
       >
-        ${editor.text(`imageEditorPreset${capital(name)}`)}
+        ${editor.text(`imageEditorPreset${formatCapital(name)}`)}
       </button>`;
     })}
   </div>`;
 }
 
-function slider(
+function renderSlider(
   editor: EditorController,
   key: keyof EditAdjustments,
 ): TemplateResult {
   const [min, max] = ADJUST_RANGES[key];
   const current = editor.current.adjust[key];
-  const name = editor.text(`imageEditor${capital(key)}`);
+  const name = editor.text(`imageEditor${formatCapital(key)}`);
   return html`<div class="row">
     <label
       >${name}: ${current}<input
@@ -70,7 +70,9 @@ function slider(
   </div>`;
 }
 
-export function adjustPanel(editor: EditorController): TemplateResult {
+/** Renders the presets and sliders. */
+export function renderAdjustPanel(editor: EditorController): TemplateResult {
   const keys = Object.keys(ADJUST_RANGES) as (keyof EditAdjustments)[];
-  return html`${presets(editor)} ${keys.map((key) => slider(editor, key))}`;
+  return html`${renderPresets(editor)}
+  ${keys.map((key) => renderSlider(editor, key))}`;
 }

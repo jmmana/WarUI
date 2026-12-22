@@ -4,24 +4,24 @@ import type { EditAnnotation } from '@warlockcode/warui-core/image-editor/state'
 import '../color-picker/war-color-picker.js';
 import '../color-picker/war-color-picker-popover.js';
 import {
-  addAtCentre,
-  choicesOf,
-  colorFor,
-  longSide,
+  createAtCentre,
+  getChoices,
+  getColor,
+  getLongSide,
   MODES,
-  modeText,
-  removeSelected,
-  saveAnnotation,
-  selectedOf,
+  getModeText,
+  applyRemoval,
+  updateAnnotation,
+  getSelected,
   type Mode,
 } from './annotate-model.js';
 import type { EditorController } from './editor-controller.js';
 
-const value = (event: Event) =>
+const getFieldValue = (event: Event) =>
   (event.target as HTMLInputElement | HTMLTextAreaElement).value;
 
-function modes(editor: EditorController): TemplateResult {
-  const choice = choicesOf(editor);
+function renderModes(editor: EditorController): TemplateResult {
+  const choice = getChoices(editor);
   const pick = (mode: Mode) => {
     choice.mode = mode;
     choice.pen = null;
@@ -41,24 +41,24 @@ function modes(editor: EditorController): TemplateResult {
           aria-pressed=${choice.mode === mode}
           @click=${() => pick(mode)}
         >
-          ${editor.text(modeText(mode))}
+          ${editor.text(getModeText(mode))}
         </button>`,
     )}
   </div>`;
 }
 
-function colorField(
+function renderColorField(
   editor: EditorController,
   target: EditAnnotation | undefined,
 ): TemplateResult | typeof nothing {
-  const choice = choicesOf(editor);
+  const choice = getChoices(editor);
   const type = target?.type ?? (choice.mode as EditAnnotation['type']);
   if (choice.mode === 'select' && !target) return nothing;
   const change = (event: Event) => {
     const color = (event as CustomEvent<{ value: string }>).detail?.value;
     if (!/^#[\da-f]{6}/i.test(color ?? '')) return;
     choice.colors[type] = color;
-    if (target) saveAnnotation(editor, { ...target, color }, 'color');
+    if (target) updateAnnotation(editor, { ...target, color }, 'color');
     else editor.host.requestUpdate();
   };
   // The picker's events are its own business: they stay inside the editor.
@@ -73,20 +73,20 @@ function colorField(
       lang=${editor.locale}
       display-mode="popover"
       label=${editor.text('imageEditorColor')}
-      .value=${target?.color ?? colorFor(choice, type)}
+      .value=${target?.color ?? getColor(choice, type)}
       @valueChange=${change}
     ></war-color-picker>
   </span>`;
 }
 
 /** Thickness or text size, as thousandths of the long side of the image. */
-function sizeField(
+function renderSizeField(
   editor: EditorController,
   target: EditAnnotation | undefined,
 ): TemplateResult {
-  const choice = choicesOf(editor);
+  const choice = getChoices(editor);
   const isText = (target?.type ?? choice.mode) === 'text';
-  const unit = longSide(editor) / 1000;
+  const unit = getLongSide(editor) / 1000;
   const current = target
     ? Math.round(((isText ? target.fontSize! : target.width) / unit) * 10) / 10
     : isText
@@ -99,29 +99,29 @@ function sizeField(
       max=${isText ? 200 : 40}
       .value=${String(current)}
       @input=${(event: Event) => {
-        const next = Number(value(event));
+        const next = Number(getFieldValue(event));
         if (isText) choice.textSize = next;
         else choice.thickness = next;
         if (!target) return editor.host.requestUpdate();
         const size = Math.max(1, Math.round(next * unit));
         const patch = isText ? { fontSize: size } : { width: size };
-        saveAnnotation(editor, { ...target, ...patch }, `size-${target.id}`);
+        updateAnnotation(editor, { ...target, ...patch }, `size-${target.id}`);
       }}
   /></label>`;
 }
 
-function redaction(
+function renderRedaction(
   editor: EditorController,
   target: EditAnnotation | undefined,
 ): TemplateResult {
-  const choice = choicesOf(editor);
+  const choice = getChoices(editor);
   const current = target?.mode ?? choice.redaction;
   return html`<label
     >${editor.text('imageEditorRedactMode')}<select
       @change=${(event: Event) => {
-        choice.redaction = value(event) as 'solid' | 'pixelate';
+        choice.redaction = getFieldValue(event) as 'solid' | 'pixelate';
         if (target)
-          saveAnnotation(editor, { ...target, mode: choice.redaction });
+          updateAnnotation(editor, { ...target, mode: choice.redaction });
         else editor.host.requestUpdate();
       }}
     >
@@ -135,7 +135,7 @@ function redaction(
   >`;
 }
 
-function textField(
+function renderTextField(
   editor: EditorController,
   target: EditAnnotation,
 ): TemplateResult {
@@ -145,29 +145,30 @@ function textField(
       maxlength="2000"
       .value=${target.text ?? ''}
       @input=${(event: Event) =>
-        saveAnnotation(
+        updateAnnotation(
           editor,
-          { ...target, text: value(event) },
+          { ...target, text: getFieldValue(event) },
           `text-${target.id}`,
         )}
     ></textarea>
   </label>`;
 }
 
-export function annotatePanel(editor: EditorController): TemplateResult {
-  const choice = choicesOf(editor);
-  const target = selectedOf(editor);
+/** Renders the controls of the tool. */
+export function renderAnnotatePanel(editor: EditorController): TemplateResult {
+  const choice = getChoices(editor);
+  const target = getSelected(editor);
   const type = target?.type ?? choice.mode;
-  return html`${modes(editor)}
+  return html`${renderModes(editor)}
   ${
     choice.mode !== 'select'
       ? html`<button
           type="button"
           class="add"
-          @click=${() => addAtCentre(editor)}
+          @click=${() => createAtCentre(editor)}
         >
           ${editor.text('imageEditorAdd', {
-            name: editor.text(modeText(choice.mode)),
+            name: editor.text(getModeText(choice.mode)),
           })}
         </button>`
       : nothing
@@ -175,18 +176,18 @@ export function annotatePanel(editor: EditorController): TemplateResult {
   ${
     type === 'redact' && target?.mode === 'pixelate'
       ? nothing
-      : colorField(editor, target)
+      : renderColorField(editor, target)
   }
-  ${type === 'redact' ? redaction(editor, target) : nothing}
+  ${type === 'redact' ? renderRedaction(editor, target) : nothing}
   ${
     type === 'redact' || type === 'highlight' || type === 'select'
       ? nothing
-      : sizeField(editor, target)
+      : renderSizeField(editor, target)
   }
-  ${target?.type === 'text' ? textField(editor, target) : nothing}
+  ${target?.type === 'text' ? renderTextField(editor, target) : nothing}
   ${
     target
-      ? html`<button type="button" @click=${() => removeSelected(editor)}>
+      ? html`<button type="button" @click=${() => applyRemoval(editor)}>
           ${editor.text('imageEditorDelete')}
         </button>`
       : nothing

@@ -136,44 +136,44 @@ export class WarImageEditor extends WarElement {
   /** Opens an image and resolves with whether it could be read. */
   async load(source: WarImageEditorSource): Promise<boolean> {
     this.src = source;
-    const editor = await this.#editor();
+    const editor = await this.#getEditor();
     return editor ? editor.open(source) : false;
   }
 
   /** The edits as plain JSON, or `null` without an image. */
   async getState(): Promise<WarImageEditorState | null> {
-    return (await this.#editor())?.getState() ?? null;
+    return (await this.#getEditor())?.getState() ?? null;
   }
 
   /** Applies saved edits (an object or its JSON); `false` if they are not valid. */
   async setState(state: WarImageEditorState | string): Promise<boolean> {
-    return (await this.#editor())?.setState(state) ?? false;
+    return (await this.#getEditor())?.setState(state) ?? false;
   }
 
   /** Reverses the last edit. */
   async undo(): Promise<void> {
-    (await this.#editor())?.undo();
+    (await this.#getEditor())?.undo();
   }
 
   /** Repeats the last reversed edit. */
   async redo(): Promise<void> {
-    (await this.#editor())?.redo();
+    (await this.#getEditor())?.redo();
   }
 
   /** Removes every edit; this can be undone. */
   async reset(): Promise<void> {
-    (await this.#editor())?.reset();
+    (await this.#getEditor())?.reset();
   }
 
   /** The edited image at full size. Metadata of the original is not kept. */
   async export(options: WarImageEditorExportOptions = {}): Promise<Blob> {
-    const editor = await this.#editor();
+    const editor = await this.#getEditor();
     if (!editor) throw new Error('The image editor is not connected.');
     return editor.export(options);
   }
 
   /** The loaded editing code of this element, once it is in a document. */
-  async #editor(): Promise<EditorController | undefined> {
+  async #getEditor(): Promise<EditorController | undefined> {
     await this.updateComplete;
     await loadFeature(this, 'editor');
     return getFeatureController<EditorController>(this, 'editor');

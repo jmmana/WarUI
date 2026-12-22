@@ -22,25 +22,27 @@ const HANDLES: Record<CropHandle, [number, number]> = {
   w: [0, 0.5],
 };
 
-export function cropFrame(editor: EditorController) {
+/** The size of the frame being cropped. */
+export function getCropFrame(editor: EditorController) {
   return frameSize(editor.image!, editor.current.rotate);
 }
 
 /** The rectangle after moving it, or after dragging one of its handles. */
-function changed(
+function computeCrop(
   editor: EditorController,
   from: EditRect,
   handle: CropHandle | null,
   dx: number,
   dy: number,
 ): EditRect {
-  const frame = cropFrame(editor);
+  const frame = getCropFrame(editor);
   if (!handle) return moveRect(from, dx, dy, frame);
   const ratio = parseRatio(editor.host.aspect, frame);
   return resizeRect(from, handle, dx, dy, frame, ratio);
 }
 
-export function cropPointerDown(
+/** Drags the crop box or one of its handles. */
+export function handleCropPointer(
   editor: EditorController,
   event: PointerEvent,
 ): boolean {
@@ -53,7 +55,7 @@ export function cropPointerDown(
   editor.stage.drag(
     event,
     (dx, dy) => {
-      const crop = changed(editor, from, handle, dx, dy);
+      const crop = computeCrop(editor, from, handle, dx, dy);
       editor.preview({ ...editor.state, crop });
     },
     (cancelled) => {
@@ -67,7 +69,7 @@ export function cropPointerDown(
 }
 
 /** Arrows move the box or a handle; with Alt they resize the box. */
-function cropKeys(editor: EditorController, event: KeyboardEvent): void {
+function handleCropKeys(editor: EditorController, event: KeyboardEvent): void {
   const directions: Record<string, [number, number]> = {
     ArrowLeft: [-1, 0],
     ArrowRight: [1, 0],
@@ -78,25 +80,27 @@ function cropKeys(editor: EditorController, event: KeyboardEvent): void {
   if (!direction || event.ctrlKey || event.metaKey) return;
   event.preventDefault();
   event.stopPropagation();
-  const frame = cropFrame(editor);
+  const frame = getCropFrame(editor);
   const long = Math.max(frame.width, frame.height);
   const step = Math.max(1, Math.round(long / (event.shiftKey ? 50 : 500)));
   const own = (event.target as HTMLElement).dataset.handle as
     CropHandle | undefined;
   const handle = own ?? (event.altKey ? 'se' : null);
   const [dx, dy] = direction;
-  const crop = changed(editor, editor.region, handle, dx * step, dy * step);
+  const crop = computeCrop(editor, editor.region, handle, dx * step, dy * step);
   editor.commit({ ...editor.state, crop }, 'Crop', `crop-${handle}`);
-  announceCrop(editor, crop);
+  emitCropText(editor, crop);
 }
 
-export function announceCrop(editor: EditorController, r: EditRect): void {
+/** Announces the crop rectangle. */
+export function emitCropText(editor: EditorController, r: EditRect): void {
   editor.announce('imageEditorCropArea', { ...r });
 }
 
-export function cropOverlay(editor: EditorController): TemplateResult {
+/** Renders the crop box and its handles. */
+export function renderCropOverlay(editor: EditorController): TemplateResult {
   const region = editor.region;
-  const frame = cropFrame(editor);
+  const frame = getCropFrame(editor);
   const style = `left:${(region.x / frame.width) * 100}%;top:${
     (region.y / frame.height) * 100
   }%;width:${(region.width / frame.width) * 100}%;height:${
@@ -110,7 +114,7 @@ export function cropOverlay(editor: EditorController): TemplateResult {
       tabindex="0"
       style=${style}
       aria-label=${editor.text('imageEditorCropArea', { ...region })}
-      @keydown=${(event: KeyboardEvent) => cropKeys(editor, event)}
+      @keydown=${(event: KeyboardEvent) => handleCropKeys(editor, event)}
     >
       ${Object.entries(HANDLES).map(
         ([name, [x, y]]) =>

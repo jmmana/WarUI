@@ -7,10 +7,10 @@ import {
 } from '@warlockcode/warui-core/image-editor/annotations';
 import { apply } from '@warlockcode/warui-core/image-editor/geometry';
 import type { EditAnnotation } from '@warlockcode/warui-core/image-editor/state';
-import { matrixOf, nameOf } from './annotate-model.js';
+import { getMatrix, getAnnotationName } from './annotate-model.js';
 import type { EditorController } from './editor-controller.js';
 import {
-  contextOf,
+  getContext2d,
   createCanvas,
   FONT,
   type AnyCanvas,
@@ -38,7 +38,7 @@ let scratch: AnyCanvas | undefined;
 /** Measures text as the renderer draws it. */
 export const measureText: TextMeasure = (a) => {
   scratch ??= createCanvas(1, 1);
-  const context = contextOf(scratch);
+  const context = getContext2d(scratch);
   const size = a.fontSize ?? 32;
   context.font = `600 ${size}px ${FONT}`;
   const lines = (a.text ?? '').split('\n');
@@ -48,12 +48,12 @@ export const measureText: TextMeasure = (a) => {
   };
 };
 
-function handles(
+function renderHandles(
   editor: EditorController,
   a: EditAnnotation,
   name: string,
 ): TemplateResult[] {
-  const matrix = matrixOf(editor);
+  const matrix = getMatrix(editor);
   const view = editor.stage.view;
   return handlePoints(a).map((point, i) => {
     const [x, y] = apply(matrix, point);
@@ -72,13 +72,16 @@ function handles(
   });
 }
 
-export function annotateOverlay(editor: EditorController): TemplateResult {
-  const matrix = matrixOf(editor);
+/** Renders the outlines and handles. */
+export function renderAnnotateOverlay(
+  editor: EditorController,
+): TemplateResult {
+  const matrix = getMatrix(editor);
   const view = editor.stage.view;
   const percent = (value: number, total: number) => (value / total) * 100;
   return html`${editor.current.annotations.map((a) => {
     const box = annotationBounds(a, matrix, measureText);
-    const name = nameOf(editor, a);
+    const name = getAnnotationName(editor, a);
     const active = a.id === editor.selected;
     return html`<div
         class="object"
@@ -102,6 +105,6 @@ export function annotateOverlay(editor: EditorController): TemplateResult {
           editor.host.requestUpdate();
         }}
       ></div>
-      ${active ? handles(editor, a, name) : nothing}`;
+      ${active ? renderHandles(editor, a, name) : nothing}`;
   })}`;
 }

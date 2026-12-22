@@ -9,9 +9,9 @@ import type { EditRect } from '@warlockcode/warui-core/image-editor/state';
 import type { Point } from '@warlockcode/warui-core/image-editor/geometry';
 import { startPan } from '../../base/pointer-pan.js';
 import type { EditorController } from './editor-controller.js';
-import { makePreview, type LoadedImage } from './editor-load.js';
+import { createPreview, type LoadedImage } from './editor-load.js';
 import {
-  contextOf,
+  getContext2d,
   createCanvas,
   renderAnnotations,
   renderBase,
@@ -37,7 +37,7 @@ export class EditorStage {
   constructor(private readonly editor: EditorController) {}
 
   open(image: LoadedImage): void {
-    [this.#preview, this.#previewScale] = makePreview(
+    [this.#preview, this.#previewScale] = createPreview(
       image,
       this.editor.host.previewSize,
     );
@@ -47,7 +47,7 @@ export class EditorStage {
 
   /** Watches the size of the stage once it is rendered. */
   connect(): void {
-    const element = this.#query('.stage');
+    const element = this.#getElement('.stage');
     if (element === this.#observed) return;
     this.#observer?.disconnect();
     this.#observed = element;
@@ -63,7 +63,7 @@ export class EditorStage {
     this.#frame = 0;
   }
 
-  #query(selector: string): HTMLElement | null {
+  #getElement(selector: string): HTMLElement | null {
     return this.editor.host.renderRoot.querySelector(selector);
   }
 
@@ -85,7 +85,7 @@ export class EditorStage {
   }
 
   paint(): void {
-    const canvas = this.#query('canvas') as HTMLCanvasElement | null;
+    const canvas = this.#getElement('canvas') as HTMLCanvasElement | null;
     const { image, current } = this.editor;
     if (!canvas || !image || !this.#preview) return;
     const started = performance.now();
@@ -113,13 +113,13 @@ export class EditorStage {
     this.#baseKey = key;
     canvas.width = request.width;
     canvas.height = request.height;
-    contextOf(canvas).drawImage(this.#base, 0, 0);
+    getContext2d(canvas).drawImage(this.#base, 0, 0);
     renderAnnotations(canvas, request);
     this.paintTime = performance.now() - started;
   }
 
   /** CSS pixels per frame pixel when the view fits the stage. */
-  #fit(stage: HTMLElement, view: EditRect): number {
+  #computeFit(stage: HTMLElement, view: EditRect): number {
     const margin = 24;
     return Math.max(
       0.001,
@@ -132,11 +132,11 @@ export class EditorStage {
 
   /** Sizes and places the sheet that holds the picture and its marks. */
   layout(): void {
-    const stage = this.#query('.stage');
-    const sheet = this.#query('.sheet');
+    const stage = this.#getElement('.stage');
+    const sheet = this.#getElement('.sheet');
     if (!stage || !sheet || !this.editor.image) return;
     const view = this.view;
-    const scale = this.#fit(stage, view) * this.zoom;
+    const scale = this.#computeFit(stage, view) * this.zoom;
     const width = view.width * scale;
     const height = view.height * scale;
     sheet.style.width = `${width}px`;
@@ -181,13 +181,13 @@ export class EditorStage {
 
   /** A position on the screen, from the centre of the stage. */
   anchorOf(x: number, y: number): Point {
-    const box = this.#query('.stage')!.getBoundingClientRect();
+    const box = this.#getElement('.stage')!.getBoundingClientRect();
     return [x - box.left - box.width / 2, y - box.top - box.height / 2];
   }
 
   /** The frame point under a position on the screen. */
   framePoint(event: { clientX: number; clientY: number }): Point {
-    const box = this.#query('.sheet')!.getBoundingClientRect();
+    const box = this.#getElement('.sheet')!.getBoundingClientRect();
     const view = this.view;
     return [
       view.x + ((event.clientX - box.left) / (box.width || 1)) * view.width,
@@ -197,7 +197,7 @@ export class EditorStage {
 
   /** Frame pixels per CSS pixel. */
   get unit(): number {
-    const box = this.#query('.sheet')!.getBoundingClientRect();
+    const box = this.#getElement('.sheet')!.getBoundingClientRect();
     return this.view.width / (box.width || this.view.width);
   }
 
@@ -210,12 +210,20 @@ export class EditorStage {
     const unit = this.unit;
     const start = this.framePoint(event);
     event.preventDefault();
-    startPan(
-      event,
-      [0, 0],
-      ([x, y]) =>
-        move(x * unit, y * unit, [start[0] + x * unit, start[1] + y * unit]),
-      end,
-    );
+    let isOver = false;
+    startPan(event, [0, 0], ([x, y]) => {
+      if (isOver) return;
+      move(x * unit, y * unit, [start[0] + x * unit, start[1] + y * unit]);
+    });
+    // The shared helper does not say when the gesture ends.
+    const stop = (e: PointerEvent) => {
+      if (e.pointerId !== event.pointerId) return;
+      isOver = true;
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+      end(e.type === 'pointercancel');
+    };
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
   }
 }

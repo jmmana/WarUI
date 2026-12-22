@@ -9,13 +9,14 @@ import type {
   EditRect,
   ImageEditState,
 } from '@warlockcode/warui-core/image-editor/state';
-import { cropFrame } from './crop-overlay.js';
+import { getCropFrame } from './crop-overlay.js';
 import type { EditorController } from './editor-controller.js';
 
-const value = (event: Event) => (event.target as HTMLInputElement).value;
+const getFieldValue = (event: Event) =>
+  (event.target as HTMLInputElement).value;
 
 /** A labelled whole number. */
-function numberField(
+function renderNumberField(
   label: string,
   current: number,
   change: (next: number) => void,
@@ -27,20 +28,22 @@ function numberField(
       step="1"
       .value=${String(current)}
       @change=${(event: Event) => {
-        const next = Math.round(Number(value(event)));
+        const next = Math.round(Number(getFieldValue(event)));
         if (Number.isFinite(next)) change(next);
       }}
   /></label>`;
 }
 
-function cropFields(editor: EditorController): TemplateResult {
+function renderCropFields(editor: EditorController): TemplateResult {
   const region = editor.region;
   const set = (patch: Partial<EditRect>) => {
-    const crop = clampRect({ ...region, ...patch }, cropFrame(editor));
+    const crop = clampRect({ ...region, ...patch }, getCropFrame(editor));
     editor.commit({ ...editor.state, crop }, 'Crop');
   };
   const field = (key: keyof EditRect, label: string) =>
-    numberField(editor.text(label), region[key], (n) => set({ [key]: n }));
+    renderNumberField(editor.text(label), region[key], (n) =>
+      set({ [key]: n }),
+    );
   return html`<div
     class="row"
     role="group"
@@ -55,7 +58,7 @@ function cropFields(editor: EditorController): TemplateResult {
 /** Whether the next size edit keeps the ratio, per editor. */
 const unlocked = new WeakSet<EditorController>();
 
-function sizeFields(editor: EditorController): TemplateResult {
+function renderSizeFields(editor: EditorController): TemplateResult {
   const region = editor.region;
   const size = editor.state.resize ?? region;
   const set = (side: 'width' | 'height', next: number) => {
@@ -74,10 +77,10 @@ function sizeFields(editor: EditorController): TemplateResult {
     role="group"
     aria-label=${editor.text('imageEditorResize')}
   >
-    ${numberField(editor.text('imageEditorWidth'), size.width, (n) =>
+    ${renderNumberField(editor.text('imageEditorWidth'), size.width, (n) =>
       set('width', n),
     )}
-    ${numberField(editor.text('imageEditorHeight'), size.height, (n) =>
+    ${renderNumberField(editor.text('imageEditorHeight'), size.height, (n) =>
       set('height', n),
     )}
     <label class="check"
@@ -100,7 +103,7 @@ function sizeFields(editor: EditorController): TemplateResult {
   </div>`;
 }
 
-function turns(editor: EditorController): TemplateResult {
+function renderTurns(editor: EditorController): TemplateResult {
   const button = (
     label: string,
     change: 'Rotate' | 'Flip',
@@ -126,28 +129,29 @@ function turns(editor: EditorController): TemplateResult {
   </div>`;
 }
 
-function ratioName(editor: EditorController, ratio: string): string {
+function getRatioName(editor: EditorController, ratio: string): string {
   if (ratio === 'free') return editor.text('imageEditorRatioFree');
   if (ratio === 'original') return editor.text('imageEditorRatioOriginal');
   return ratio;
 }
 
-export function cropPanel(editor: EditorController): TemplateResult {
+/** Renders the controls of the tool. */
+export function renderCropPanel(editor: EditorController): TemplateResult {
   const { host } = editor;
   const straighten = editor.current.straighten;
   return html`<label
       >${editor.text('imageEditorRatio')}<select
-        @change=${(event: Event) => (host.aspect = value(event))}
+        @change=${(event: Event) => (host.aspect = getFieldValue(event))}
       >
         ${host.aspects.map(
           (ratio) =>
             html`<option value=${ratio} ?selected=${ratio === host.aspect}>
-              ${ratioName(editor, ratio)}
+              ${getRatioName(editor, ratio)}
             </option>`,
         )}
       </select></label
     >
-    ${turns(editor)}
+    ${renderTurns(editor)}
     <label
       >${editor.text('imageEditorStraighten')}: ${straighten}°<input
         type="range"
@@ -157,10 +161,10 @@ export function cropPanel(editor: EditorController): TemplateResult {
         .value=${String(straighten)}
         @input=${(event: Event) =>
           editor.commit(
-            { ...editor.state, straighten: Number(value(event)) },
+            { ...editor.state, straighten: Number(getFieldValue(event)) },
             'Rotate',
             'straighten',
           )}
     /></label>
-    ${cropFields(editor)} ${sizeFields(editor)}`;
+    ${renderCropFields(editor)} ${renderSizeFields(editor)}`;
 }

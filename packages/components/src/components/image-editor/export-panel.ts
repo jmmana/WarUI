@@ -5,7 +5,7 @@ import {
   fitSize,
 } from '@warlockcode/warui-core/image-editor/geometry';
 import type { EditorController } from './editor-controller.js';
-import { runExport } from './export-run.js';
+import { handleExport } from './export-run.js';
 import type {
   WarImageEditorExportDetail,
   WarImageEditorExportOptions,
@@ -19,7 +19,7 @@ interface Form {
 
 const forms = new WeakMap<EditorController, Form>();
 
-function formOf(editor: EditorController): Form {
+function getForm(editor: EditorController): Form {
   let form = forms.get(editor);
   if (!form)
     forms.set(
@@ -34,7 +34,7 @@ function formOf(editor: EditorController): Form {
 }
 
 /** Renders the edits at full size and emits `war-export`. */
-export async function exportImage(
+export async function handleExportImage(
   editor: EditorController,
   options: WarImageEditorExportOptions,
 ): Promise<WarImageEditorExportDetail> {
@@ -42,7 +42,7 @@ export async function exportImage(
   const started = performance.now();
   try {
     if (!image) throw new Error(editor.text('imageEditorEmpty'));
-    const { blob, width, height, worker } = await runExport(image.image, {
+    const { blob, width, height, worker } = await handleExport(image.image, {
       size: { width: image.width, height: image.height },
       state: structuredClone(editor.state),
       options,
@@ -66,13 +66,16 @@ export async function exportImage(
   }
 }
 
-async function run(editor: EditorController): Promise<void> {
-  const form = formOf(editor);
+async function handleRun(editor: EditorController): Promise<void> {
+  const form = getForm(editor);
   form.busy = true;
   form.done = '';
   editor.host.requestUpdate();
   try {
-    const { width, height, blob } = await exportImage(editor, form.options);
+    const { width, height, blob } = await handleExportImage(
+      editor,
+      form.options,
+    );
     const size = Math.ceil(blob.size / 1024);
     form.done = editor.text('imageEditorExported', { width, height, size });
   } catch {
@@ -83,13 +86,13 @@ async function run(editor: EditorController): Promise<void> {
 }
 
 /** A limit; an empty field means none. */
-function limit(
+function renderLimit(
   editor: EditorController,
   key: 'maxWidth' | 'maxHeight' | 'maxBytes',
   label: string,
   factor = 1,
 ): TemplateResult {
-  const { options } = formOf(editor);
+  const { options } = getForm(editor);
   const current = options[key];
   return html`<label
     >${editor.text(label)}<input
@@ -106,7 +109,7 @@ function limit(
 }
 
 function formatFields(editor: EditorController): TemplateResult {
-  const { options } = formOf(editor);
+  const { options } = getForm(editor);
   const quality = Math.round((options.quality ?? 0.9) * 100);
   return html`<label
       >${editor.text('imageEditorFormat')}<select
@@ -142,8 +145,9 @@ function formatFields(editor: EditorController): TemplateResult {
     }`;
 }
 
-export function exportPanel(editor: EditorController): TemplateResult {
-  const form = formOf(editor);
+/** Renders the export controls. */
+export function renderExportPanel(editor: EditorController): TemplateResult {
+  const form = getForm(editor);
   const { options } = form;
   const size = fitSize(
     editor.state.resize ?? cropRegion(editor.image!, editor.state),
@@ -152,15 +156,15 @@ export function exportPanel(editor: EditorController): TemplateResult {
     editor.host.maxPixels,
   );
   return html`${formatFields(editor)}
-    ${limit(editor, 'maxWidth', 'imageEditorMaxWidth')}
-    ${limit(editor, 'maxHeight', 'imageEditorMaxHeight')}
-    ${limit(editor, 'maxBytes', 'imageEditorMaxKb', 1024)}
+    ${renderLimit(editor, 'maxWidth', 'imageEditorMaxWidth')}
+    ${renderLimit(editor, 'maxHeight', 'imageEditorMaxHeight')}
+    ${renderLimit(editor, 'maxBytes', 'imageEditorMaxKb', 1024)}
     <span>${editor.text('imageEditorOutput', { ...size })}</span>
     <button
       type="button"
       class="run"
       ?disabled=${form.busy}
-      @click=${() => run(editor)}
+      @click=${() => handleRun(editor)}
     >
       ${editor.text(form.busy ? 'imageEditorExporting' : 'imageEditorExportRun')}
     </button>

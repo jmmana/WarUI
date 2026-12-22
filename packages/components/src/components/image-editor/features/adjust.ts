@@ -1,2 +1,2 @@
 /** The adjustment tool. */
-export { adjustPanel as panel } from '../adjust-panel.js';
+export { renderAdjustPanel as panel } from '../adjust-panel.js';

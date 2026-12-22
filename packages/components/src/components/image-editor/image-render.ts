@@ -51,7 +51,7 @@ export function createCanvas(width: number, height: number): AnyCanvas {
 }
 
 /** The drawing context; an error when the browser cannot give one. */
-export function contextOf(canvas: AnyCanvas): Context {
+export function getContext2d(canvas: AnyCanvas): Context {
   // Redaction and adjustments read pixels back: keep the canvas in memory.
   const context = canvas.getContext('2d', {
     willReadFrequently: true,
@@ -61,7 +61,7 @@ export function contextOf(canvas: AnyCanvas): Context {
 }
 
 /** Source pixels to output pixels, and how many of the latter per former. */
-export function outputMatrix(request: RenderRequest): [Matrix, number] {
+export function getOutputMatrix(request: RenderRequest): [Matrix, number] {
   const { region, width, height, size, state } = request;
   const sx = width / region.width;
   const sy = height / region.height;
@@ -74,12 +74,12 @@ export function outputMatrix(request: RenderRequest): [Matrix, number] {
 }
 
 /** Destroys the pixels of one redaction on the canvas. */
-function redact(
+function applyRedaction(
   context: Context,
   a: EditAnnotation,
   request: RenderRequest,
 ): void {
-  const [matrix, scale] = outputMatrix(request);
+  const [matrix, scale] = getOutputMatrix(request);
   const corners = handlePoints(a).map((p) => apply(matrix, p));
   const box = boundsOf(corners);
   const pad = Math.max(1, scale);
@@ -112,15 +112,15 @@ export function renderBase(canvas: AnyCanvas, request: RenderRequest): void {
   const { source, size, state, width, height } = request;
   canvas.width = width;
   canvas.height = height;
-  const context = contextOf(canvas);
-  const [matrix, scale] = outputMatrix(request);
+  const context = getContext2d(canvas);
+  const [matrix, scale] = getOutputMatrix(request);
   context.imageSmoothingQuality = 'high';
   context.setTransform(...matrix);
   context.drawImage(source, 0, 0, size.width, size.height);
   context.setTransform(1, 0, 0, 1, 0, 0);
   // Before the filters, so that blur and sharpen never spread hidden pixels.
   for (const a of state.annotations)
-    if (a.type === 'redact') redact(context, a, request);
+    if (a.type === 'redact') applyRedaction(context, a, request);
   const adjust = state.adjust;
   if (Object.values(adjust).some(Boolean)) {
     const pixels = context.getImageData(0, 0, width, height);
@@ -137,7 +137,7 @@ export function renderBase(canvas: AnyCanvas, request: RenderRequest): void {
 }
 
 /** A line with a filled head at its end. */
-function drawArrow(context: Context, a: EditAnnotation): void {
+function renderArrow(context: Context, a: EditAnnotation): void {
   const angle = Math.atan2(a.y2 - a.y1, a.x2 - a.x1);
   const head = Math.min(a.width * 4, Math.hypot(a.x2 - a.x1, a.y2 - a.y1));
   const at = (turn: number, far: number): [number, number] => [
@@ -157,12 +157,12 @@ function drawArrow(context: Context, a: EditAnnotation): void {
 }
 
 /** A shape in source coordinates, under the current transform. */
-function drawShape(context: Context, a: EditAnnotation): void {
+function renderShape(context: Context, a: EditAnnotation): void {
   const x = Math.min(a.x1, a.x2);
   const y = Math.min(a.y1, a.y2);
   const width = Math.abs(a.x2 - a.x1);
   const height = Math.abs(a.y2 - a.y1);
-  if (a.type === 'arrow') return drawArrow(context, a);
+  if (a.type === 'arrow') return renderArrow(context, a);
   if (a.type === 'highlight') {
     context.globalAlpha = 0.45;
     context.globalCompositeOperation = 'multiply';
@@ -194,7 +194,7 @@ function drawShape(context: Context, a: EditAnnotation): void {
 }
 
 /** Text stays upright, centred on its anchor. It is drawn, never parsed. */
-function drawText(context: Context, a: EditAnnotation, matrix: Matrix): void {
+function renderText(context: Context, a: EditAnnotation, matrix: Matrix): void {
   const [x, y] = apply(matrix, [a.x1, a.y1]);
   const size = (a.fontSize ?? 32) * Math.hypot(matrix[0], matrix[1]);
   const lines = (a.text ?? '').split('\n');
@@ -215,20 +215,20 @@ export function renderAnnotations(
   canvas: AnyCanvas,
   request: RenderRequest,
 ): void {
-  const context = contextOf(canvas);
-  const [matrix] = outputMatrix(request);
+  const context = getContext2d(canvas);
+  const [matrix] = getOutputMatrix(request);
   for (const a of request.state.annotations) {
     context.save();
-    if (a.type === 'redact') redact(context, a, request);
+    if (a.type === 'redact') applyRedaction(context, a, request);
     else {
       context.strokeStyle = context.fillStyle = a.color;
       context.lineWidth = a.width;
       context.lineCap = 'round';
       context.lineJoin = 'round';
-      if (a.type === 'text') drawText(context, a, matrix);
+      if (a.type === 'text') renderText(context, a, matrix);
       else {
         context.setTransform(...matrix);
-        drawShape(context, a);
+        renderShape(context, a);
       }
     }
     context.restore();

@@ -1,5 +1,5 @@
 /** Entry of the export worker: renders one job away from the main thread. */
-import { encodeImage, type ExportJob } from './export-encode.js';
+import { createExport, type ExportJob } from './export-encode.js';
 
 const scope = self as unknown as {
   addEventListener(
@@ -10,7 +10,7 @@ const scope = self as unknown as {
 };
 
 scope.addEventListener('message', ({ data }) => {
-  encodeImage(data.bitmap, data).then(
+  createExport(data.bitmap, data).then(
     (result) => scope.postMessage({ result }),
     (error: unknown) => scope.postMessage({ error: String(error) }),
   );

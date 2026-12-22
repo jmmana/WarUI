@@ -1,5 +1,5 @@
 /** Runs an export in a worker when the browser allows it, else here. */
-import { encodeImage, type Encoded, type ExportJob } from './export-encode.js';
+import { createExport, type Encoded, type ExportJob } from './export-encode.js';
 
 type Answer = { result?: Encoded; error?: string };
 
@@ -9,7 +9,7 @@ const canUseWorker = () =>
   typeof createImageBitmap === 'function';
 
 /** `undefined` when the worker could not start; rejects when the job failed. */
-async function runInWorker(
+async function handleInWorker(
   source: CanvasImageSource,
   job: ExportJob,
 ): Promise<Encoded | undefined> {
@@ -37,12 +37,12 @@ async function runInWorker(
 }
 
 /** Full-size render and encoding of one job. */
-export async function runExport(
+export async function handleExport(
   source: CanvasImageSource,
   job: ExportJob,
 ): Promise<Encoded & { worker: boolean }> {
-  const done = canUseWorker() ? await runInWorker(source, job) : undefined;
+  const done = canUseWorker() ? await handleInWorker(source, job) : undefined;
   return done
     ? { ...done, worker: true }
-    : { ...(await encodeImage(source, job)), worker: false };
+    : { ...(await createExport(source, job)), worker: false };
 }

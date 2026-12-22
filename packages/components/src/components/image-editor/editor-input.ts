@@ -10,7 +10,7 @@ interface Touches {
 const touches = new WeakMap<EditorController, Touches>();
 
 /** Two fingers zoom and pan; the gesture of the first one is dropped. */
-function pinch(editor: EditorController, state: Touches): void {
+function handlePinch(editor: EditorController, state: Touches): void {
   const [a, b] = [...state.points.values()];
   if (!a || !b) return;
   const distance = Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -20,7 +20,7 @@ function pinch(editor: EditorController, state: Touches): void {
 }
 
 /** Keeps track of fingers until they lift. */
-function follow(editor: EditorController, event: PointerEvent): Touches {
+function handleFingers(editor: EditorController, event: PointerEvent): Touches {
   let state = touches.get(editor);
   if (!state) touches.set(editor, (state = { points: new Map(), distance: 0 }));
   const { points } = state;
@@ -28,7 +28,7 @@ function follow(editor: EditorController, event: PointerEvent): Touches {
   const move = (e: PointerEvent) => {
     if (e.pointerId !== event.pointerId) return;
     points.set(e.pointerId, [e.clientX, e.clientY]);
-    if (points.size > 1) pinch(editor, state);
+    if (points.size > 1) handlePinch(editor, state);
   };
   const up = (e: PointerEvent) => {
     if (e.pointerId !== event.pointerId) return;
@@ -50,7 +50,7 @@ export function handlePointerDown(
   event: PointerEvent,
 ): void {
   if (!editor.image || event.button !== 0) return;
-  if (follow(editor, event).points.size > 1) {
+  if (handleFingers(editor, event).points.size > 1) {
     editor.draft = null;
     editor.host.requestUpdate();
     return;
@@ -77,7 +77,10 @@ export function handleWheel(editor: EditorController, event: WheelEvent): void {
 }
 
 /** Undo and redo from anywhere in the editor except inside a text field. */
-function historyKey(editor: EditorController, event: KeyboardEvent): boolean {
+function handleHistoryKey(
+  editor: EditorController,
+  event: KeyboardEvent,
+): boolean {
   if (!(event.ctrlKey || event.metaKey) || event.altKey) return false;
   const field = event.composedPath()[0] as HTMLElement;
   if (field.matches?.('textarea, input[type=text], input[type=number]'))
@@ -90,7 +93,10 @@ function historyKey(editor: EditorController, event: KeyboardEvent): boolean {
 }
 
 /** Zoom and pan keys of the focused stage. */
-function viewKey(editor: EditorController, event: KeyboardEvent): boolean {
+function handleViewKey(
+  editor: EditorController,
+  event: KeyboardEvent,
+): boolean {
   const { stage } = editor;
   const step = event.shiftKey ? 100 : 20;
   const actions: Record<string, () => void> = {
@@ -111,6 +117,7 @@ function viewKey(editor: EditorController, event: KeyboardEvent): boolean {
   return Boolean(action);
 }
 
+/** Handles the keys of the editor. */
 export function handleKeyDown(
   editor: EditorController,
   event: KeyboardEvent,
@@ -119,10 +126,11 @@ export function handleKeyDown(
   const target = event.composedPath()[0] as HTMLElement;
   const onStage = Boolean(target.closest?.('.stage'));
   const taken =
-    historyKey(editor, event) ||
+    handleHistoryKey(editor, event) ||
     (onStage &&
       !(event.ctrlKey || event.metaKey) &&
-      (editor.toolModule?.keyDown?.(editor, event) || viewKey(editor, event)));
+      (editor.toolModule?.keyDown?.(editor, event) ||
+        handleViewKey(editor, event)));
   if (!taken) return;
   event.preventDefault();
   event.stopPropagation();
