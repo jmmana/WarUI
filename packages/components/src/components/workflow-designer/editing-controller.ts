@@ -117,6 +117,12 @@ export class EditingController implements ReactiveController {
     this.change(model.updateStep(this.host.flow, id, patch), 'update');
   }
 
+  setProperty(id: string, key: string, value: unknown): void {
+    const step = this.host.flow.steps.find((item) => item.id === id);
+    if (step)
+      this.update(id, { properties: { ...step.properties, [key]: value } });
+  }
+
   connect(from: string, to: string, output?: string): boolean {
     const value = this.host.flow;
     const source = value.steps.find((step) => step.id === from);

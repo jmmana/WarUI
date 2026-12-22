@@ -159,7 +159,7 @@ describe('workflow outline', () => {
   it('numbers steps in reading order and names branches', () => {
     const outline = getWorkflowOutline(flow, types);
     expect(outline.map((item) => item.step.id)).toEqual(['s', 'd', 'e']);
-    expect(outline[1]!.links.map((link) => [link.branch, link.number])).toEqual(
+    expect(outline[1]!.links.map((link) => [link.output, link.number])).toEqual(
       [
         ['yes', 3],
         ['no', 3],

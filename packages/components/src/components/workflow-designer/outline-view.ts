@@ -6,6 +6,7 @@ import {
   type WorkflowOutlineItem,
 } from '@warlockcode/warui-core/workflow-designer/outline';
 import {
+  getBranchName,
   getStepIcon,
   getStepName,
   getTypeName,
@@ -100,7 +101,8 @@ function renderItem(
                 (other) => other.id === link.to,
               )!;
               return html`<li>
-                ${link.branch ?? t('workflowNext')}: ${link.number}.
+                ${getBranchName(step, host.types, link.output, t) || t('workflowNext')}:
+                ${link.number}.
                 <bdi>${getStepName(target, host.types, t)}</bdi>
               </li>`;
             })}

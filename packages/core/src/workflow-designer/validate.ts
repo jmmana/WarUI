@@ -10,6 +10,7 @@ import type {
   WorkflowField,
   WorkflowProblem,
   WorkflowStep,
+  WorkflowStepType,
   WorkflowValue,
 } from './types.js';
 
@@ -201,21 +202,33 @@ function checkStep(
       severity: 'warning',
       stepId: step.id,
     });
+  return [...problems, ...checkProperties(type, step)];
+}
+
+/** Properties of a step that its type does not accept. */
+function checkProperties(
+  type: WorkflowStepType,
+  step: WorkflowStep,
+): WorkflowProblem[] {
   const properties = step.properties ?? {};
-  for (const [name, field] of Object.entries(type.properties ?? {})) {
-    if (!isFieldShown(field, properties)) continue;
-    const failure = checkField(field, properties[name], properties);
-    if (failure === false) continue;
-    const detail = typeof failure === 'string' ? failure : undefined;
-    problems.push({
-      code: 'property',
-      severity: 'error',
-      stepId: step.id,
-      name: field.label ?? name,
-      detail,
-    });
-  }
-  return problems;
+  return Object.entries(type.properties ?? {}).flatMap(
+    ([name, field]): WorkflowProblem[] => {
+      const failure =
+        isFieldShown(field, properties) &&
+        checkField(field, properties[name], properties);
+      if (failure === false) return [];
+      const detail = typeof failure === 'string' ? failure : undefined;
+      return [
+        {
+          code: 'property',
+          severity: 'error',
+          stepId: step.id,
+          name: field.label ?? name,
+          detail,
+        },
+      ];
+    },
+  );
 }
 
 /** Every problem of a workflow; an empty list means it is valid. */

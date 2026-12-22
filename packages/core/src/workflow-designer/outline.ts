@@ -8,8 +8,8 @@ export interface WorkflowOutlineLink {
   readonly to: string;
   /** Position of the target in the outline, from 1. */
   readonly number: number;
-  /** The branch name, when the step has more than one way out. */
-  readonly branch?: string;
+  /** The way out it leaves from. */
+  readonly output?: string;
 }
 
 export interface WorkflowOutlineItem {
@@ -63,21 +63,14 @@ export function getWorkflowOutline(
   const order = orderSteps(value, types);
   const numbers = new Map(order.map((step, index) => [step.id, index + 1]));
   return order.map((step, index) => {
-    const ports = getStepOutputs(step, types.get(step.type));
     const links = value.connections
       .filter((c) => c.from === step.id && numbers.has(c.to))
-      .map((c) => {
-        const port = ports.find(
-          (item) => item.id === getConnectionOutput(value, types, c),
-        );
-        const branch = ports.length > 1 ? (port?.label ?? port?.id) : undefined;
-        return {
-          connectionId: c.id,
-          to: c.to,
-          number: numbers.get(c.to)!,
-          branch,
-        };
-      });
+      .map((c) => ({
+        connectionId: c.id,
+        to: c.to,
+        number: numbers.get(c.to)!,
+        output: getConnectionOutput(value, types, c),
+      }));
     return { step, number: index + 1, links };
   });
 }

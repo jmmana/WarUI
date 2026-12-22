@@ -117,10 +117,7 @@ export function renderFields(
           properties,
           locked: host.isLocked || Boolean(field.readOnly),
           isInvalid: checkField(field, value, properties) !== false,
-          commit: (next) =>
-            void host.updateStep(step.id, {
-              properties: { ...properties, [key]: next },
-            }),
+          commit: (next) => void host.setProperty(step.id, key, next),
         },
         t,
       );
