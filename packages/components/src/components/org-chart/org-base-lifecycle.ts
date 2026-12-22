@@ -8,8 +8,8 @@ import { getOrgChartHost } from './org-host.js';
 import { issues, validate, node, nameOf, titleOf, rollupOf, tagsOf, categoryOf, matching, passes, filtering, shownKids, isAssistant, reportsOf, getAssistants, subtreeHas, top, legendKey, direct, describe, compareValue, compareTree, tooltipContent, getTableData } from './org-nodes.js';
 import { buildMarks } from './org-marks.js';
 import './org-mutations.js';
-import { sizeOf, lines, card, diffOf, spanFlag } from './org-cards.js';
-import { plan, stripHeight, effectiveZoomRaw, draw, summaryView, detailView, tourView, crumbs } from './org-render.js';
+import { sizeOf, lines, renderCard, diffOf, spanFlag } from './org-cards.js';
+import { plan, stripHeight, effectiveZoomRaw, renderChart } from './org-render.js';
 
 /** Campos privados, ciclo de vida de Lit, marcas, tarjetas y renderizado de `WarOrgChart`. */
 export class OrgBaseLifecycle extends WarChartElement {
@@ -110,7 +110,7 @@ export class OrgBaseLifecycle extends WarChartElement {
 
   private lines(node: WarOrgChartNode): string[] { return lines(getOrgChartHost(this), node); }
 
-  private card(mark: WarChartMark, index: number, p: WarOrgChartPlaced, zoom: number,): SVGTemplateResult { return card(getOrgChartHost(this), mark, index, p, zoom); }
+  private renderCard(mark: WarChartMark, index: number, p: WarOrgChartPlaced, zoom: number,): SVGTemplateResult { return renderCard(getOrgChartHost(this), mark, index, p, zoom); }
 
   private diffOf(key: string): 'added' | 'moved' | '' { return diffOf(getOrgChartHost(this), key); }
 
@@ -147,7 +147,9 @@ export class OrgBaseLifecycle extends WarChartElement {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
-    if (getOrgChartHost(this).editing && changed.has('editing')) {
+    // `inlineEdit` changes again when the editor code arrives late.
+    const opened = changed.has('editing') || changed.has('inlineEdit');
+    if (getOrgChartHost(this).editing && opened) {
       const input =
         this.renderRoot.querySelector<HTMLInputElement>('.inline-edit');
       input?.focus?.();
@@ -157,15 +159,7 @@ export class OrgBaseLifecycle extends WarChartElement {
 
   private effectiveZoomRaw(): number { return effectiveZoomRaw(getOrgChartHost(this)); }
 
-  protected override draw(marks: WarChartMark[], box: ChartBox,): SVGTemplateResult[] { return draw(getOrgChartHost(this), marks, box); }
-
-  private summaryView(box: ChartBox): SVGTemplateResult { return summaryView(getOrgChartHost(this), box); }
-
-  private detailView(key: string, box: ChartBox,): SVGTemplateResult | undefined { return detailView(getOrgChartHost(this), key, box); }
-
-  private tourView(box: ChartBox): SVGTemplateResult { return tourView(getOrgChartHost(this), box); }
-
-  private crumbs(): SVGTemplateResult { return crumbs(getOrgChartHost(this)); }
+  protected override draw(marks: WarChartMark[], box: ChartBox,): SVGTemplateResult[] { return renderChart(getOrgChartHost(this), marks, box); }
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);

@@ -51,7 +51,6 @@ export interface OrgChartInternals {
   compareTree(): OrgTree;
   tooltipContent(mark: WarChartMark): unknown;
   tourSteps: WarOrgChartTourStep[];
-  finishEdit(key: string, value: string | undefined): void;
   effectiveZoom(): number;
   origin(): [number, number];
   apply(records: unknown[], kind: string, detail: object): void;
@@ -59,9 +58,7 @@ export interface OrgChartInternals {
   sizeOf(node: WarOrgChartNode): { width: number; height: number };
   lines(node: WarOrgChartNode): string[];
   onPan(event: PointerEvent): void;
-  onDrag(event: PointerEvent, key: string): void;
-  target_(event: PointerEvent): string | undefined;
-  card(mark: WarChartMark, index: number, p: WarOrgChartPlaced, zoom: number): SVGTemplateResult;
+  renderCard(mark: WarChartMark, index: number, p: WarOrgChartPlaced, zoom: number): SVGTemplateResult;
   diffOf(key: string): 'added' | 'moved' | '';
   spanFlag(node: WarOrgChartNode): string;
   columnsOf(): string[];
@@ -71,10 +68,6 @@ export interface OrgChartInternals {
   updated(changed: PropertyValues): void;
   effectiveZoomRaw(): number;
   draw(marks: WarChartMark[], box: ChartBox): SVGTemplateResult[];
-  summaryView(box: ChartBox): SVGTemplateResult;
-  detailView(key: string, box: ChartBox): SVGTemplateResult | undefined;
-  tourView(box: ChartBox): SVGTemplateResult;
-  crumbs(): SVGTemplateResult;
   willUpdate(changed: PropertyValues): void;
   feature<T>(name: string): T | undefined;
   renderFeature(name: string, ...args: unknown[]): unknown;

@@ -37,6 +37,10 @@ export class WarDataList extends DataListPropsRuntimeHistorySwipe {
       },
       load: () => import('./features/toolbar.js'),
     },
+    streaming: {
+      props: [] as string[],
+      load: () => import('./features/streaming.js'),
+    },
     pager: {
       props: { pagingMode: 'none' },
       load: () => import('./features/pager.js'),
