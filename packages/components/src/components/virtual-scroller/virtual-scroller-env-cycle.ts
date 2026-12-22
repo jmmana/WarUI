@@ -129,11 +129,11 @@ export abstract class VirtualScrollerEnvCycle extends VirtualScrollerBoundary {
           ...(this.shadowRoot?.querySelectorAll<HTMLElement>('.item') ?? []),
         ].map((n) => Number(n.dataset.index)),
       );
-      let blank = false;
+      let isBlank = false;
       for (let i = range.visibleStart; i < range.visibleEnd; i++)
-        if (!mounted.has(i)) blank = true;
+        if (!mounted.has(i)) isBlank = true;
       this.checkedFrames++;
-      if (blank) this.blankFrames++;
+      if (isBlank) this.blankFrames++;
     }
   }
 

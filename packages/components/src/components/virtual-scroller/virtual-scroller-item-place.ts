@@ -69,7 +69,6 @@ export abstract class VirtualScrollerItemPlace extends VirtualScrollerRenderCycl
     const logical = this.logicalPositioning;
     const [mainStart, mainOther, crossStart, crossOther] =
       getVirtualScrollerSides(logical, vertical, rtl);
-    const count = this.totalItems;
     for (const node of el.querySelectorAll<HTMLElement>('.item')) {
       const index = Number(node.dataset.index);
       let start = this.padStart + shift + lift + axis.offset(index);

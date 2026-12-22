@@ -70,7 +70,6 @@ export abstract class VirtualScrollerStatesRender extends VirtualScrollerStyling
     this.phase = 'write';
     this.rebuild();
     const { range, indices, staticTotal, tabRow, stats } = this.getRenderPlan();
-    const total = this.totalItems;
     return html`<div
         class="viewport"
         part="viewport"

@@ -24,7 +24,6 @@ export abstract class VirtualScrollerListKeys extends VirtualScrollerLifecycle {
     const here =
       this.activeIndex < 0 ? this.rangeOf().visibleStart : this.activeIndex;
     if (this.interactKey(event, here)) return;
-    const lanes = this.laneCount;
     const forward = this.rtl && !vertical ? 'ArrowLeft' : 'ArrowRight';
     const back = this.rtl && !vertical ? 'ArrowRight' : 'ArrowLeft';
     const keys = { forward, back, down: vertical ? 'ArrowDown' : forward, up: vertical ? 'ArrowUp' : back };
