@@ -5,11 +5,12 @@ export default warMenuBarExample(
   'Invalid brand report',
   'A bad brand colour is reported instead of throwing.',
   {
-    setup: ({ bar, stage, log, button }) => {
+    setup: async ({ bar, stage, log, button }) => {
       bar.brand = 'not a colour {';
+      await bar.updateComplete;
       log(JSON.stringify(bar.brandReport));
       void stage;
     },
-    code: "bar.brand = 'not a colour {';\nlog(JSON.stringify(bar.brandReport));",
+    code: "bar.brand = 'not a colour {';\nawait bar.updateComplete;\nlog(JSON.stringify(bar.brandReport));",
   },
 );

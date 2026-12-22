@@ -10,6 +10,9 @@ import { MenuBarBaseState } from './menu-bar-base-state.js';
 export abstract class MenuBarBaseReports extends MenuBarBaseState {
   /**
    * Contrast report of the current `brand`, or the reason it is invalid.
+   * The theme code loads when `brand` or `palette` is first set: await
+   * `updateComplete` before the first read. `undefined` until then, without a
+   * brand, or if the download failed.
    * @exception sync-public-contract: a getter must answer at once.
    */
   get brandReport():
@@ -23,6 +26,9 @@ export abstract class MenuBarBaseReports extends MenuBarBaseState {
 
   /**
    * How readable the palette accent is on the page.
+   * The theme code loads when `brand` or `palette` is first set: await
+   * `updateComplete` before the first read. `undefined` until then, without a
+   * palette, or if the download failed.
    * @exception sync-public-contract: a getter must answer at once.
    */
   get paletteReport(): MenuBarPaletteReport | undefined {
@@ -35,6 +41,9 @@ export abstract class MenuBarBaseReports extends MenuBarBaseState {
 
   /**
    * Brand tokens as a stylesheet block to paste.
+   * The theme code loads when `brand` or `palette` is first set: await
+   * `updateComplete` before the first read. `''` until then, without a brand,
+   * or if the download failed.
    * @exception sync-public-contract: a getter must answer at once.
    */
   get brandTokensCss(): string {
