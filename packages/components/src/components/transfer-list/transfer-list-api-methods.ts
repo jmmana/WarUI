@@ -9,7 +9,7 @@ import { getComputedTokens, setTokens, applyResetTokens, getActiveStyles } from 
 import { applyMoveWithin } from './transfer-api-actions.js';
 import { applyRefresh, getState, setState } from './transfer-api-state.js';
 import { getApi, getTestId } from './transfer-api-object.js';
-import { formResetCallback, formDisabledCallback } from './transfer-form-sync.js';
+import { applyReset } from './transfer-move-actions.js';
 import { focusItem } from './transfer-focus.js';
 import { applyMoveGroup } from './transfer-move-group.js';
 import { TransferListFormMethods } from './transfer-list-form-methods.js';
@@ -135,10 +135,10 @@ export class TransferListApiMethods extends TransferListFormMethods {
     return getTestId(getWarTransferListHost(this), part, key, side);
   }
   formResetCallback(): void {
-    return formResetCallback(getWarTransferListHost(this));
+    applyReset(getWarTransferListHost(this));
   }
   formDisabledCallback(disabled: boolean): void {
-    return formDisabledCallback(getWarTransferListHost(this), disabled);
+    getWarTransferListHost(this).disabled = disabled;
   }
   /** Moves the roving focus to one item. */
   focusItem(side: string, key: TransferKey): boolean {
