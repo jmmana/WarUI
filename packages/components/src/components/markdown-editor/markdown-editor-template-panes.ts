@@ -1,11 +1,10 @@
 import type { MarkdownEditorHost } from './markdown-editor-host.js';
-import { applyModeRequest, getMinimumRatio } from './markdown-editor-layout.js';
+import { applyModeRequest } from './markdown-editor-layout.js';
 import { getLabelTexts, getMessage } from './markdown-editor-messages.js';
 import { getAllowedModes } from './markdown-editor-dialect.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
 import { handleTabKey } from './markdown-editor-keyboard.js';
 import { html, nothing } from 'lit';
-import { mdHighlight } from './md-highlight.js';
 import { resolveEditGuard } from './markdown-editor-source.js';
 
 type Labels = ReturnType<typeof getLabelTexts>;
@@ -65,25 +64,12 @@ ${t === 'source' ? labels.source : labels.preview}
 </div>`;
 }
 
-/** Renders the syntax highlight layer behind the source textarea. */
-function renderHighlight(editor: MarkdownEditorHost) {
-  return editor.sourceHighlighting
-                    ? html`<pre
-class="hl"
-aria-hidden="true"
-part="highlight"
-dir=${editor.dir || nothing}
-.innerHTML=${mdHighlight(editor.text) + '\n'}
-></pre>`
-                    : nothing;
-}
-
 /** Renders the source pane with its highlight layer and textarea. */
 export function renderSourcePane(editor: MarkdownEditorHost) {
   const internals = getMarkdownEditorInternals(editor);
   return html`<div class="pane" data-pane="source">
 <div class="stack">
-${renderHighlight(editor)}
+${editor.renderFeature('highlighting')}
 <textarea
 part="source"
 class="source"
@@ -119,87 +105,5 @@ lang=${editor.lang || nothing}
 <span id="hint" class="sr-only"
 >${getMessage(editor, 'tabHint')}</span
 >
-</div>`;
-}
-
-/** Renders the rich text pane. */
-export function renderRichPane(editor: MarkdownEditorHost, empty: boolean) {
-  const internals = getMarkdownEditorInternals(editor);
-  return html`<div class="pane" data-pane="rich">
-<div
-part="rich"
-class="rich"
-role="textbox"
-aria-multiline="true"
-aria-label=${editor.label || getMessage(editor, 'rich')}
-aria-placeholder=${editor.placeholder || nothing}
-aria-readonly=${editor.readOnly ? 'true' : nothing}
-aria-disabled=${editor.disabled ? 'true' : nothing}
-aria-describedby="rich-live"
-tabindex=${editor.disabled ? '-1' : '0'}
-contenteditable=${editor.readOnly || editor.disabled ? 'false' : 'true'}
-dir=${editor.dir || nothing}
-@input=${internals.onRichInput}
-@keydown=${internals.onRichKey}
-@beforeinput=${internals.onBeforeInput}
-@paste=${(e: ClipboardEvent) => resolveEditGuard(editor, e, 'paste')}
-@cut=${(e: ClipboardEvent) => resolveEditGuard(editor, e, 'cut')}
-@drop=${(e: DragEvent) => resolveEditGuard(editor, e, 'drop')}
-></div>
-${empty && editor.placeholder ? html`<p class="placeholder" data-role="placeholder">${editor.placeholder}</p>` : nothing}
-<span
-id="rich-live"
-class="sr-only"
-role="status"
-aria-live="polite"
->${internals.richStatus}</span
->
-</div>`;
-}
-
-/** Renders the divider between the source and preview panes. */
-export function renderDivider(editor: MarkdownEditorHost, ratio: number) {
-  const internals = getMarkdownEditorInternals(editor);
-  return html`<div
-part="divider"
-class="divider"
-role="separator"
-tabindex=${editor.disabled || !editor.resizable ? '-1' : '0'}
-aria-orientation=${editor.layout === 'stacked' ? 'horizontal' : 'vertical'}
-aria-valuenow=${Math.round(ratio * 100)}
-aria-valuemin=${Math.round(getMinimumRatio(editor) * 100)}
-aria-valuemax=${Math.round((1 - getMinimumRatio(editor)) * 100)}
-aria-label=${getMessage(editor, 'divider')}
-aria-disabled=${editor.disabled || !editor.resizable ? 'true' : nothing}
-@keydown=${internals.onDividerKey}
-@pointerdown=${internals.onDividerDown}
-@pointermove=${internals.onDividerMove}
-@pointerup=${internals.onDividerUp}
-></div>`;
-}
-
-/** Renders the preview pane. */
-export function renderPreviewPane(editor: MarkdownEditorHost, empty: boolean) {
-  const internals = getMarkdownEditorInternals(editor);
-  return html`<div class="pane" data-pane="preview">
-<div
-part="preview"
-class="preview ${editor.previewClassName}"
-role="document"
-tabindex="0"
-aria-label=${getMessage(editor, 'preview')}
-dir=${editor.dir || nothing}
-@click=${internals.onPreviewClick}
-@dblclick=${internals.onPreviewDblClick}
-@scroll=${internals.onPreviewScroll}
-></div>
-${
-                empty && editor.placeholder && editor.placeholderInPreview
-                  ? html`<p class="placeholder" data-role="preview-placeholder">
-${editor.placeholder}
-</p>`
-                  : nothing
-              }
-${editor.isStale ? html`<span class="stale" role="status">${getMessage(editor, 'stale')}</span>` : nothing}
 </div>`;
 }

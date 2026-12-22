@@ -4,7 +4,8 @@ import { getLabelTexts, getMessage } from './markdown-editor-messages.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
 import { renderHelp } from './markdown-editor-keyboard.js';
 import { html, nothing } from 'lit';
-import { renderDivider, renderModeSwitcher, renderPaneTabs, renderPreviewPane, renderRichPane, renderSourcePane } from './markdown-editor-template-panes.js';
+import { loadViews } from './markdown-editor-view-loading.js';
+import { renderModeSwitcher, renderPaneTabs, renderSourcePane } from './markdown-editor-template-panes.js';
 
 /** Renders the character count and the dialect announcement region. */
 function renderFooter(editor: MarkdownEditorHost, internals: ReturnType<typeof getMarkdownEditorInternals>) {
@@ -41,9 +42,9 @@ export function render(editor: MarkdownEditorHost) {
     (mode === 'split' &&
       (editor.layout !== 'tabs' || editor.activeTab === 'preview'));
   const empty = editor.text === '';
-  const ratio = editor.currentSplitRatio;
   const split = mode === 'split' && editor.layout !== 'tabs';
   const modes = getAllowedModes(editor);
+  if (mode !== 'source') loadViews(editor);
   return html`<div
 part="base"
 class="base"
@@ -62,9 +63,9 @@ data-preview-position=${editor.previewPosition}
 @keydown=${internals.onKeyDown}
 >
 ${showSource ? renderSourcePane(editor) : nothing}
-${showRich ? renderRichPane(editor, empty) : nothing}
-${split && editor.resizable !== undefined ? renderDivider(editor, ratio) : nothing}
-${showPreview ? renderPreviewPane(editor, empty) : nothing}
+${showRich ? editor.renderFeature('views', 'rich', empty) : nothing}
+${split && editor.resizable !== undefined ? editor.renderFeature('views', 'divider', empty) : nothing}
+${showPreview ? editor.renderFeature('views', 'preview', empty) : nothing}
 </div>
 ${renderFooter(editor, internals)}
 ${editor.helpOpen ? renderHelp(editor) : nothing}
