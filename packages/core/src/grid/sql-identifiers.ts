@@ -22,3 +22,10 @@ export const sqlPlaceholder = (dialect: SqlDialect, n: number): string => {
   if (dialect === 'postgres') return `$${n}`;
   return dialect === 'mssql' ? `@p${n}` : '?';
 };
+
+/**
+ * Escapes the wildcards of a `LIKE` text with `!`; the condition needs
+ * `ESCAPE '!'`. A backslash would end the string early in MySQL.
+ */
+export const formatSqlLikeText = (dialect: SqlDialect, text: string): string =>
+  text.replace(dialect === 'mssql' ? /[!%_[]/g : /[!%_]/g, (match) => `!${match}`);

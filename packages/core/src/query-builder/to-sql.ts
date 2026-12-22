@@ -1,4 +1,5 @@
 import {
+  formatSqlLikeText,
   quoteSqlIdentifier,
   sqlDialects,
   sqlPlaceholder,
@@ -57,8 +58,7 @@ function writeLike(
   op: string,
   value: QueryScalar,
 ) {
-  const wild = writer.options.dialect === 'mssql' ? /[!%_[]/g : /[!%_]/g;
-  const text = String(value).replace(wild, (match) => `!${match}`);
+  const text = formatSqlLikeText(writer.options.dialect, String(value));
   const before = op === 'startsWith' ? '' : '%';
   const after = op === 'endsWith' ? '' : '%';
   const mark = writer.bind(`${before}${text}${after}`);

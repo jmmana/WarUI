@@ -23,12 +23,20 @@ const req = (f: FilterAstNode | null = filter) =>
   createServerRowRequest({ filterModel: f, sortModel: [{ field: 'age', direction: 'desc' }], startRow: 50, endRow: 75 });
 
 describe('toSql (A05-F17)', () => {
+  it.each(sqlDialects)('escapes LIKE wildcards without a backslash in %s', (sqlDialect) => {
+    const name: FilterAstNode = { type: 'condition', field: 'name', operator: 'startsWith', value: '[a]!%\\' };
+    const r = toSql({ request: req(name) }, { sqlDialect, columnMap, tableSource: 't' });
+    // A backslash literal is left open by MySQL, and SQL Server reads `[` as a wildcard.
+    expect(r.text).toContain("ESCAPE '!'");
+    expect(r.params[0]).toBe(sqlDialect === 'mssql' ? '![a]!!!%\\%' : '[a]!!!%\\%');
+  });
+
   it('uses only placeholders and orders parameters', () => {
     const r = toSql({ request: req() }, { sqlDialect: 'postgres', columnMap, tableSource: 'public.people' });
     expect(r.text).toBe(
-      'SELECT "full_name" AS "name", "age" AS "age", "born_on" AS "born", "tenant_id" AS "tenant" FROM "public"."people" WHERE ("age" >= $1 AND LOWER("full_name") LIKE LOWER($2) ESCAPE \'\\\' AND "tenant_id" IN ($3, $4)) ORDER BY "age" DESC NULLS FIRST LIMIT $5 OFFSET $6',
+      'SELECT "full_name" AS "name", "age" AS "age", "born_on" AS "born", "tenant_id" AS "tenant" FROM "public"."people" WHERE ("age" >= $1 AND LOWER("full_name") LIKE LOWER($2) ESCAPE \'!\' AND "tenant_id" IN ($3, $4)) ORDER BY "age" DESC NULLS FIRST LIMIT $5 OFFSET $6',
     );
-    expect(r.params).toEqual([18, "%O'Neil\\_\\%%", 'a', 'b', 25, 50]);
+    expect(r.params).toEqual([18, "%O'Neil!_!%%", 'a', 'b', 25, 50]);
     expect(r.text).not.toContain('Neil');
   });
   it('changes quoting and paging syntax per dialect', () => {
