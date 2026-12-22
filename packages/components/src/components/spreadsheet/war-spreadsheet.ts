@@ -1,40 +1,26 @@
-import { html, type PropertyValues } from 'lit';
-import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
+import type { PropertyValues } from 'lit';
 import { en } from '@warlockcode/warui-core/i18n/messages/spreadsheet';
 import { parseRect } from '@warlockcode/warui-core/spreadsheet/address';
 import { defineFeatures } from '../../base/features.js';
-import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
+import { watchLocale } from '../../base/locale-watch.js';
 import { registerMessages } from '../../base/messages.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { WarUIConfig } from '../../base/war-ui-config.js';
-import {
-  renderFormulaBar,
-  renderStatus,
-  renderTabs,
-} from './spreadsheet-bar.js';
 import {
   getCellContent,
   getSheetByName,
   setCellContent,
 } from './spreadsheet-cell-access.js';
 import {
-  handleSheetCommand,
-  handleRowCommand,
-  type RowCommand,
-} from './spreadsheet-commands.js';
-import { openEditor } from './spreadsheet-editor.js';
-import { createExport, loadFile } from './spreadsheet-files.js';
-import { renderGrid } from './spreadsheet-grid.js';
-import {
+  applyLocale,
   createGridObserver,
   loadEngine,
   handleFilterReset,
   loadSheetFeatures,
 } from './spreadsheet-observers.js';
+import type { RowCommand } from './spreadsheet-commands.js';
 import { SpreadsheetSession } from './spreadsheet-session.js';
 import { spreadsheetStyles } from './spreadsheet-styles.js';
-import { renderToolbar } from './spreadsheet-toolbar.js';
 import type {
   WarCellValue,
   WarSpreadsheetSelectionDetail,
@@ -42,6 +28,12 @@ import type {
 } from './spreadsheet-types.js';
 import { SpreadsheetUi } from './spreadsheet-ui.js';
 import { SpreadsheetValue } from './spreadsheet-value.js';
+import {
+  handleCommandCall,
+  handlePreload,
+  loadChrome,
+  renderSpreadsheet,
+} from './spreadsheet-view.js';
 
 registerMessages('spreadsheet', 'en', en);
 
@@ -78,6 +70,10 @@ export class WarSpreadsheet extends WarElement {
   static readonly formAssociated = true;
 
   static override features = defineFeatures({
+    interaction: {
+      props: {},
+      load: () => import('./features/interaction.js'),
+    },
     formula: { props: {}, load: () => import('./features/formula.js') },
     rules: { props: {}, load: () => import('./features/rules.js') },
     tools: { props: {}, load: () => import('./features/tools.js') },
@@ -157,6 +153,7 @@ export class WarSpreadsheet extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.disposables.add(watchLocale(this, () => this.requestUpdate()));
+    this.disposables.add(handlePreload(this.#ui));
   }
 
   override disconnectedCallback(): void {
@@ -212,40 +209,51 @@ export class WarSpreadsheet extends WarElement {
 
   /** Inserts, deletes, hides or sorts around the selection, or freezes panes. */
   runCommand(command: WarSpreadsheetCommand): Promise<boolean> {
-    return handleRowCommand(this.#ui, command);
+    return handleCommandCall(this.#ui, (m) =>
+      m.handleRowCommand(this.#ui, command),
+    );
   }
 
   addSheet(name?: string): Promise<boolean> {
-    return handleSheetCommand(this.#ui, 'add', undefined, name);
+    return handleCommandCall(this.#ui, (m) =>
+      m.handleSheetCommand(this.#ui, 'add', undefined, name),
+    );
   }
 
   removeSheet(name: string): Promise<boolean> {
     const found = getSheetByName(this.#session, name);
-    return found
-      ? handleSheetCommand(this.#ui, 'remove', found)
-      : Promise.resolve(false);
+    return handleCommandCall(
+      this.#ui,
+      async (m) => !!found && m.handleSheetCommand(this.#ui, 'remove', found),
+    );
   }
 
   renameSheet(name: string, next: string): Promise<boolean> {
     const found = getSheetByName(this.#session, name);
-    return found
-      ? handleSheetCommand(this.#ui, 'rename', found, next)
-      : Promise.resolve(false);
+    return handleCommandCall(
+      this.#ui,
+      async (m) =>
+        !!found && m.handleSheetCommand(this.#ui, 'rename', found, next),
+    );
   }
 
   /** Replaces the workbook with a CSV or XLSX file, within the file limits. */
   importFile(file: File): Promise<boolean> {
-    return loadFile(this.#ui, file);
+    return handleCommandCall(this.#ui, (m) => m.loadFile(this.#ui, file));
   }
 
   /** The current sheet as CSV. */
   exportCsv(): Promise<Blob | undefined> {
-    return createExport(this.#ui, 'csv');
+    return this.#ui
+      .loadInteraction()
+      .then((m) => m?.createExport(this.#ui, 'csv'));
   }
 
   /** The workbook as XLSX. */
   exportXlsx(): Promise<Blob | undefined> {
-    return createExport(this.#ui, 'xlsx');
+    return this.#ui
+      .loadInteraction()
+      .then((m) => m?.createExport(this.#ui, 'xlsx'));
   }
 
   async #loadEngine(): Promise<void> {
@@ -254,13 +262,9 @@ export class WarSpreadsheet extends WarElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
-    const locale = resolveLocale(
-      WarUIConfig.get().locale,
-      closestAttribute(this, 'lang'),
-    );
-    this.#ui.language = locale;
-    this.#session.format = { locale, currency: this.currency };
+    applyLocale(this.#ui);
     loadSheetFeatures(this.#ui);
+    loadChrome(this.#ui);
     if (this.readonly) this.#ui.editor = undefined;
   }
 
@@ -277,15 +281,12 @@ export class WarSpreadsheet extends WarElement {
   }
 
   override render() {
-    const ui = this.#ui;
-    return html`${this.hideToolbar ? '' : renderToolbar(ui)}
-    ${this.hideFormulaBar ? '' : renderFormulaBar(ui)} ${renderGrid(ui)}
-    ${this.hideTabs ? '' : renderTabs(ui)} ${renderStatus(ui)}`;
+    return renderSpreadsheet(this.#ui);
   }
 
   /** Starts editing the active cell. */
   edit(): void {
-    openEditor(this.#ui);
+    void this.#ui.loadInteraction().then((m) => m?.openEditor(this.#ui));
   }
 }
 

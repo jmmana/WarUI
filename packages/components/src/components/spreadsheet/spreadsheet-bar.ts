@@ -1,5 +1,4 @@
 /** The name box, the formula bar, the sheet tabs and the status bar. */
-import { computeSelectionStatistics } from './spreadsheet-statistics.js';
 import { html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
@@ -188,29 +187,6 @@ export function renderTabs(ui: SpreadsheetUi) {
             >
               ×
             </button>`
-    }
-  </div>`;
-}
-
-/** Renders the status line with the figures of the selection. */
-export function renderStatus(ui: SpreadsheetUi) {
-  const { count, numbers, sum } = computeSelectionStatistics(ui.session);
-  const { locale } = ui.session.format;
-  const t = (key: string) => ui.text(key);
-  return html`<div class="status" part="status">
-    <span class="message" role="status">${ui.message}</span>
-    ${
-      count > 1
-        ? html`<span>${t('count')}: ${count}</span> ${
-              numbers
-                ? html`<span>${t('sum')}: ${plainNumber(sum, locale)}</span>
-                    <span
-                      >${t('average')}:
-                      ${plainNumber(sum / numbers, locale)}</span
-                    >`
-                : nothing
-            }`
-        : nothing
     }
   </div>`;
 }

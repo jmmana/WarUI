@@ -1,5 +1,8 @@
 /** What the element keeps in step after it draws: size, rules and filters. */
+import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { loadFeature } from '../../base/features.js';
+import { closestAttribute } from '../../base/locale-watch.js';
+import { WarUIConfig } from '../../base/war-ui-config.js';
 import type { SpreadsheetUi } from './spreadsheet-ui.js';
 import type * as formula from './features/formula.js';
 import type * as rules from './features/rules.js';
@@ -60,4 +63,14 @@ export async function loadEngine(ui: SpreadsheetUi): Promise<boolean> {
   if (session.engine) return false;
   session.attachEngine(module.createCalculationEngine(() => session.book));
   return true;
+}
+
+/** Applies the language and currency in force to the texts and the formats. */
+export function applyLocale(ui: SpreadsheetUi): void {
+  const locale = resolveLocale(
+    WarUIConfig.get().locale,
+    closestAttribute(ui.host, 'lang'),
+  );
+  ui.language = locale;
+  ui.session.format = { locale, currency: ui.host.currency };
 }

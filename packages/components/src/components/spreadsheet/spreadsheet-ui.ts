@@ -4,7 +4,7 @@ import {
   type CellPoint,
   type CellRect,
 } from '@warlockcode/warui-core/spreadsheet/address';
-import { loadFeature } from '../../base/features.js';
+import { featureModule, loadFeature } from '../../base/features.js';
 import { lookupMessage } from '../../base/messages.js';
 import { isLocked } from '@warlockcode/warui-core/spreadsheet/editing';
 import type { SheetMeta } from '@warlockcode/warui-core/spreadsheet/model';
@@ -17,6 +17,7 @@ import {
 } from './spreadsheet-layout.js';
 import type { SpreadsheetSession } from './spreadsheet-session.js';
 import type { WarSpreadsheet } from './war-spreadsheet.js';
+import type * as interaction from './features/interaction.js';
 import type * as rules from './features/rules.js';
 import type * as tools from './features/tools.js';
 import type { ToolName } from './tools/panel.js';
@@ -105,6 +106,21 @@ export class SpreadsheetUi {
 
   get grid(): HTMLElement | null {
     return this.host.renderRoot.querySelector<HTMLElement>('.scroller');
+  }
+
+  /** The keyboard, pointer, editing and toolbar code, once loaded. */
+  get interaction(): typeof interaction | undefined {
+    return featureModule<typeof interaction>(this.host, 'interaction');
+  }
+
+  /** Loads the interaction code. */
+  async loadInteraction(): Promise<typeof interaction | undefined> {
+    const module = await loadFeature<typeof interaction>(
+      this.host,
+      'interaction',
+    );
+    if (!module) this.say(this.text('loadError'));
+    return module;
   }
 
   /** Loads the tools (structure, sorting, dialogs). */
