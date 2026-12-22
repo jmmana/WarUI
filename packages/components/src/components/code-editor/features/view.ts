@@ -1,4 +1,5 @@
 /** The painted layer over the text area: numbers, colours, active line and marks. */
+import { getBridge } from '../code-editor-shared.js';
 import type { CodeEditorHost } from '../code-editor-bridge.js';
 import type { WarFeatureController } from '../../../base/features.js';
 import { getCaretRect, applyReveal } from '../code-editor-view-geometry.js';
@@ -12,17 +13,19 @@ export function createController(host: CodeEditorHost): WarFeatureController {
   let observer: ResizeObserver | undefined;
   let watched: Element | null = null;
   const watch = (): void => {
-    const input = host.bridge.input();
+    const input = getBridge(host).input();
     if (!input || input === watched) return;
     watched = input;
     input.addEventListener('scroll', paint, { passive: true });
+    for (const type of ['keyup', 'pointerup', 'selectionchange'])
+      input.addEventListener(type, paint);
     if (typeof ResizeObserver !== 'function') return;
     observer ??= new ResizeObserver(paint);
     observer.observe(input);
   };
-  host.bridge.painters.add(paint);
-  host.bridge.caretRect = () => getCaretRect(host);
-  host.bridge.reveal = (line, column) => applyReveal(host, line, column);
+  getBridge(host).painters.add(paint);
+  getBridge(host).caretRect = () => getCaretRect(host);
+  getBridge(host).reveal = (line, column) => applyReveal(host, line, column);
   return {
     hostUpdated: () => {
       watch();

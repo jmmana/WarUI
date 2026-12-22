@@ -1,4 +1,5 @@
 /** Syntax colours: the tokenizers of the code view. */
+import { getBridge } from '../code-editor-shared.js';
 import {
   loadLanguage,
   resolveLanguage,
@@ -17,8 +18,8 @@ export function createController(host: CodeEditorHost): WarFeatureController {
     wanted = key;
     await loadLanguage(language);
     if (wanted !== key) return;
-    host.bridge.tokenize = createTokenizer(resolveLanguage(language, dialect));
-    host.bridge.paint();
+    getBridge(host).tokenize = createTokenizer(resolveLanguage(language, dialect));
+    getBridge(host).paint();
   };
   return {
     willUpdate: () => void sync(),

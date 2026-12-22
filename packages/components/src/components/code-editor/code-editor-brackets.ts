@@ -1,4 +1,5 @@
 /** Finds the bracket that matches the one beside the caret. */
+import { getBridge } from './code-editor-shared.js';
 import type { CodeEditorHost, EditorMark } from './code-editor-bridge.js';
 import type { LineTokens } from './code-editor-tokens-types.js';
 import { getLineColumn } from './code-editor-position.js';
@@ -56,7 +57,7 @@ function getPartner(
 
 /** The marks of the bracket beside the caret and of its partner. */
 export function computeBracketMarks(host: CodeEditorHost): EditorMark[] {
-  const { text, start, end } = host.bridge.state();
+  const { text, start, end } = getBridge(host).state();
   if (start !== end) return [];
   const isBracket = (at: number): boolean =>
     at >= 0 && `${OPEN}${CLOSE}`.includes(text[at] || ' ');
@@ -65,7 +66,7 @@ export function computeBracketMarks(host: CodeEditorHost): EditorMark[] {
   const lines = text.split('\n');
   const spot = getLineColumn(text, at);
   const tokens =
-    host.bridge.tokenize?.(lines, Math.min(lines.length, spot.line + REACH)) ??
+    getBridge(host).tokenize?.(lines, Math.min(lines.length, spot.line + REACH)) ??
     [];
   if (isQuiet(tokens, spot)) return [];
   const partner = getPartner(lines, tokens, spot);

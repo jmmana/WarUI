@@ -1,4 +1,5 @@
 /** Autocomplete from a list or a provider of the application. */
+import { getBridge } from '../code-editor-shared.js';
 import { css, type TemplateResult } from 'lit';
 import type { WarFeatureController } from '../../../base/features.js';
 import type { CodeEditorHost } from '../code-editor-bridge.js';
@@ -22,19 +23,19 @@ const COMPLETERS = new WeakMap<CodeEditorHost, Completer>();
 export function render(host: CodeEditorHost): TemplateResult | '' {
   const completer = COMPLETERS.get(host);
   return completer
-    ? renderCompletions(host.bridge, completer.state, (i) => completer.accept(i))
+    ? renderCompletions(getBridge(host), completer.state, (i) => completer.accept(i))
     : '';
 }
 
 /** Opens the list because the reader asked. */
 export function openCompletions(host: CodeEditorHost): void {
-  host.bridge.input()?.focus();
+  getBridge(host).input()?.focus();
   void COMPLETERS.get(host)?.request(true);
 }
 
 /** Closes the list when the caret is moved away or the text scrolls. */
 function syncListeners(host: CodeEditorHost, completer: Completer): void {
-  const input = host.bridge.input()!;
+  const input = getBridge(host).input()!;
   for (const type of ['blur', 'pointerdown', 'scroll'])
     input.addEventListener(type, () => completer.close());
   input.addEventListener('keydown', (event) => {
@@ -47,12 +48,12 @@ function syncListeners(host: CodeEditorHost, completer: Completer): void {
 export function createController(host: CodeEditorHost): WarFeatureController {
   const completer = createCompleter(host);
   COMPLETERS.set(host, completer);
-  host.bridge.keys.set('complete', (e) => completer.handleKey(e));
-  host.bridge.editListeners.add((type) => completer.handleEdit(type));
+  getBridge(host).keys.set('complete', (e) => completer.handleKey(e));
+  getBridge(host).editListeners.add((type) => completer.handleEdit(type));
   let isWatching = false;
   return {
     hostUpdated: () => {
-      if (!isWatching && host.bridge.input()) {
+      if (!isWatching && getBridge(host).input()) {
         isWatching = true;
         syncListeners(host, completer);
       }

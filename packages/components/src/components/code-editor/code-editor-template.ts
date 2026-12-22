@@ -1,11 +1,10 @@
 import { html, type TemplateResult } from 'lit';
 import { renderFeature } from '../../base/features.js';
-import type { EditorBridge } from './code-editor-bridge.js';
+import { getEditorText } from './code-editor-text.js';
 
 /** What the core template reads from the editor and calls on it. */
 export interface CodeEditorView {
   host: HTMLElement & { requestUpdate(): void };
-  bridge: EditorBridge;
   label: string;
   placeholder: string;
   required: boolean;
@@ -23,7 +22,6 @@ export interface CodeEditorView {
   handleChange(): void;
   handleKeydown(event: KeyboardEvent): void;
   handleFocus(): void;
-  handleCaret(): void;
   handleRetry(): void;
 }
 
@@ -48,26 +46,23 @@ function renderInput(view: CodeEditorView): TemplateResult {
     @input=${(e: InputEvent) => view.handleInput(e)}
     @change=${() => view.handleChange()}
     @keydown=${(e: KeyboardEvent) => view.handleKeydown(e)}
-    @keyup=${() => view.handleCaret()}
-    @pointerup=${() => view.handleCaret()}
-    @selectionchange=${() => view.handleCaret()}
     @focus=${() => view.handleFocus()}
   ></textarea>`;
 }
 
 /** The line, column and the way out of the editor with the keyboard. */
 function renderStatus(view: CodeEditorView): TemplateResult {
-  const { bridge } = view;
+  const { host } = view;
   const hint = view.tabMovesFocus ? 'codeEditorTabMoves' : 'codeEditorTabHint';
   return html`<div class="status" part="status">
-    <span>${bridge.text('codeEditorPosition', view.caret)}</span>
-    <span id="hint">${view.readOnly ? '' : bridge.text(hint)}</span>
+    <span>${getEditorText(host, 'codeEditorPosition', view.caret)}</span>
+    <span id="hint">${view.readOnly ? '' : getEditorText(host, hint)}</span>
   </div>`;
 }
 
 /** The editor: toolbar slot, find bar, text surface, popups and status. */
 export function renderEditor(view: CodeEditorView): TemplateResult {
-  const { host, bridge } = view;
+  const { host } = view;
   return html`<div class="base" part="base">
     <slot name="toolbar"></slot>
     ${renderFeature(host, 'search', [])}
@@ -84,9 +79,9 @@ export function renderEditor(view: CodeEditorView): TemplateResult {
     ${
       view.isLoadFailed
         ? html`<div class="load-error" role="alert">
-            ${bridge.text('codeEditorLoadError')}
+            ${getEditorText(host, 'codeEditorLoadError')}
             <button type="button" @click=${() => view.handleRetry()}>
-              ${bridge.text('codeEditorRetry')}
+              ${getEditorText(host, 'codeEditorRetry')}
             </button>
           </div>`
         : ''

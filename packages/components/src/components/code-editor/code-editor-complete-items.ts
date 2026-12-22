@@ -1,4 +1,5 @@
 /** Turns a list or a provider into the suggestions for the caret. */
+import { getBridge } from './code-editor-shared.js';
 import type { CodeEditorHost } from './code-editor-bridge.js';
 import { getLineColumn } from './code-editor-position.js';
 import type {
@@ -14,7 +15,7 @@ export function getContext(
   host: CodeEditorHost,
   signal: AbortSignal,
 ): WarCodeCompletionContext {
-  const { text, end } = host.bridge.state();
+  const { text, end } = getBridge(host).state();
   const at = getLineColumn(text, end);
   const before = text.slice(end - at.column, end);
   return {

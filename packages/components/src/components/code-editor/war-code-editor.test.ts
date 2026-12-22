@@ -44,7 +44,11 @@ function type(el: WarCodeEditor, text: string) {
   const field = input(el);
   field.setRangeText(text, field.selectionStart, field.selectionEnd, 'end');
   field.dispatchEvent(
-    new InputEvent('input', { inputType: 'insertText', data: text }),
+    new InputEvent('input', {
+      inputType: 'insertText',
+      data: text,
+      bubbles: true,
+    }),
   );
 }
 
@@ -128,7 +132,9 @@ describe('war-code-editor', () => {
     const events = vi.fn();
     const run = vi.fn();
     el.addEventListener('war-input', events);
-    el.addEventListener('war-run', (e) => run((e as CustomEvent).detail));
+    el.addEventListener('war-run', (e) => {
+      run((e as CustomEvent<unknown>).detail);
+    });
     type(el, 'select 1');
     input(el).setSelectionRange(0, 6);
     expect(el.value).toBe('select 1');
@@ -208,7 +214,9 @@ describe('war-code-editor', () => {
   });
 
   it('suggests from a provider and accepts with Enter', async () => {
-    const provider = vi.fn(async () => [{ label: 'orders', kind: 'table' }]);
+    const provider = vi.fn(() =>
+      Promise.resolve([{ label: 'orders', kind: 'table' }]),
+    );
     const el = await mount({ completions: provider });
     input(el).focus();
     type(el, 'ord');

@@ -40,8 +40,6 @@ export interface EditorBridge {
   announce(text: string): void;
   text(key: string, values?: Record<string, string | number>): string;
   emit(name: string, detail: unknown, cancelable?: boolean): boolean;
-  /** The value the text had when it was focused; the first undo step. */
-  focusValue: string;
 }
 
 /** The members of WarCodeEditor that features read and write. */
@@ -62,6 +60,15 @@ export interface CodeEditorHost extends HTMLElement {
   readonly updateComplete: Promise<boolean>;
   readonly renderRoot: HTMLElement | DocumentFragment;
   requestUpdate(): void;
-  /** @internal */
-  readonly bridge: EditorBridge;
+  /** The value the text had when it got the focus; the first undo step. */
+  readonly focusValue: string;
+  caret: { line: number; column: number };
+  syncCaret?: () => void;
+  useFeature(name: 'view'): Promise<unknown>;
+  format(): Promise<boolean>;
+  openFind(isReplace?: boolean): Promise<void>;
+  openGoToLine(): Promise<void>;
+  nextDiagnostic(): Promise<void>;
+  previousDiagnostic(): Promise<void>;
+  showCompletions(): Promise<void>;
 }

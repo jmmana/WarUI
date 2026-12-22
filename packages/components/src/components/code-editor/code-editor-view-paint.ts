@@ -1,3 +1,4 @@
+import { getBridge } from './code-editor-shared.js';
 import type { CodeEditorHost, EditorMark } from './code-editor-bridge.js';
 import { getLineColumn } from './code-editor-position.js';
 import { createRow, updateRow, type EditorRow } from './code-editor-view-row.js';
@@ -43,7 +44,7 @@ function getRange(
 /** The marks of every source, by line. */
 function getMarks(host: CodeEditorHost): Map<number, EditorMark[]> {
   const byLine = new Map<number, EditorMark[]>();
-  for (const list of host.bridge.marks.values())
+  for (const list of getBridge(host).marks.values())
     for (const mark of list) {
       const line = byLine.get(mark.line);
       if (line) line.push(mark);
@@ -73,11 +74,11 @@ function renderRows(
   lines: readonly string[],
   [start, end]: [number, number],
 ): void {
-  const state = host.bridge.state();
+  const state = getBridge(host).state();
   const active = host.highlightActiveLine
     ? getLineColumn(state.text, state.end).line
     : -1;
-  const tokens = host.bridge.tokenize?.(lines, end);
+  const tokens = getBridge(host).tokenize?.(lines, end);
   const marks = getMarks(host);
   syncRowCount(holder, end - start);
   for (let i = start; i < end; i++) {
@@ -111,7 +112,7 @@ function applyRowPlacement(
 
 /** Paints the lines the reader can see over the text area. */
 export function renderLayer(host: CodeEditorHost, cache: PaintCache): void {
-  const input = host.bridge.input();
+  const input = getBridge(host).input();
   const layer = host.renderRoot.querySelector<HTMLElement>('.layer');
   if (!input || !layer) return;
   let holder = layer.firstElementChild as HTMLElement | null;

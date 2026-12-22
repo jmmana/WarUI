@@ -2,18 +2,15 @@ import { html, type PropertyDeclarations } from 'lit';
 import { en } from '@warlockcode/warui-core/i18n/messages/code-editor';
 import { handleInternalsReport } from '../../functions/form/handle-internals-report.js';
 import { isInternalsValid } from '../../functions/form/is-internals-valid.js';
-import { loadFeature } from '../../base/features.js';
+import { featureModule, loadFeature } from '../../base/features.js';
 import { watchLocale } from '../../base/locale-watch.js';
 import { registerMessages } from '../../base/messages.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { CodeEditorCommandsBase } from './code-editor-base-commands.js';
-import type { EditorBridge } from './code-editor-bridge.js';
-import { createBridge } from './code-editor-core-bridge.js';
 import { codeEditorFeatures } from './code-editor-features.js';
-import { handleEditorKey } from './code-editor-keys.js';
-import { getLineColumn } from './code-editor-position.js';
 import { codeEditorStyles } from './code-editor-styles.js';
+import { getEditorText } from './code-editor-text.js';
 import { renderEditor, type CodeEditorView } from './code-editor-template.js';
 
 registerMessages('code-editor', 'en', en);
@@ -70,12 +67,7 @@ export class WarCodeEditor extends CodeEditorCommandsBase {
   declare protected caret: { line: number; column: number };
 
   /** @internal */
-  readonly bridge: EditorBridge = createBridge(
-    this,
-    (name, detail, cancelable = false) =>
-      this.emit(name, detail, { cancelable }),
-    (text) => this.#applyText(text),
-  );
+  focusValue = '';
 
   #customMessage = '';
 
@@ -90,7 +82,7 @@ export class WarCodeEditor extends CodeEditorCommandsBase {
   }
 
   override focus(options?: FocusOptions): void {
-    this.bridge.input()?.focus(options);
+    this.#getInput()?.focus(options);
   }
 
   /** Marks the field invalid with a message of the application; empty clears it. */
@@ -124,12 +116,16 @@ export class WarCodeEditor extends CodeEditorCommandsBase {
     const isMissing = this.required && !this.value;
     const message =
       this.#customMessage ||
-      (isMissing ? this.bridge.text('codeEditorRequired') : '');
+      (isMissing ? getEditorText(this, 'codeEditorRequired') : '');
     this.setValidity(
       { valueMissing: isMissing, customError: !!this.#customMessage },
       message,
-      this.bridge.input() ?? undefined,
+      this.#getInput() ?? undefined,
     );
+  }
+
+  #getInput(): HTMLTextAreaElement | null {
+    return this.renderRoot?.querySelector('textarea') ?? null;
   }
 
   /** Takes the text of an edit made by the user. */
@@ -137,25 +133,38 @@ export class WarCodeEditor extends CodeEditorCommandsBase {
     if (text === this.value) return;
     this.value = text;
     this.emit('input', { value: text });
-    this.#syncCaret();
   }
 
-  #syncCaret(): void {
-    const { text, end } = this.bridge.state();
-    const at = getLineColumn(text, end);
-    const caret = { line: at.line + 1, column: at.column + 1 };
-    if (caret.line === this.caret.line && caret.column === this.caret.column)
+  /** Hands a key to the commands; one that arrives before them waits. */
+  #handleKey(event: KeyboardEvent): void {
+    const commands = featureModule<typeof import('./features/commands.js')>(
+      this,
+      'commands',
+    );
+    const host = this as unknown as Parameters<
+      typeof import('./features/commands.js').handleKey
+    >[0];
+    if (commands) return commands.handleKey(host, event);
+    const isMod = event.ctrlKey || event.metaKey;
+    // Shortcuts the browser would take for itself while the code loads.
+    if (event.key !== 'F8' && !(isMod && /^(?:Enter|[fhg])$/.test(event.key)))
       return;
-    this.caret = caret;
+    event.preventDefault();
+    void this.useFeature('commands').then((module) =>
+      module?.handleKey(host, event),
+    );
+  }
+
+  override update(changed: Map<string, unknown>): void {
+    super.update(changed);
+    const input = this.#getInput();
+    const text = String(this.value ?? '').replace(/\r\n?/g, '\n');
+    if (input && input.value !== text) input.value = text;
   }
 
   override updated(changed: Map<string, unknown>): void {
-    const input = this.bridge.input();
-    const text = String(this.value ?? '').replace(/\r\n?/g, '\n');
-    if (input && input.value !== text) input.value = text;
     this.#syncValidity();
     super.updated(changed);
-    this.bridge.paint();
   }
 
   /** The members the template reads. */
@@ -170,7 +179,6 @@ export class WarCodeEditor extends CodeEditorCommandsBase {
       .join(';');
     return {
       host: this,
-      bridge: this.bridge,
       label: this.#getLabel(),
       placeholder: this.placeholder,
       required: this.required,
@@ -184,20 +192,14 @@ export class WarCodeEditor extends CodeEditorCommandsBase {
       sizes,
       caret: this.caret,
       isLoadFailed: this.isLoadFailed,
-      handleInput: (event) => {
-        this.#applyText((event.target as HTMLTextAreaElement).value);
-        for (const listen of this.bridge.editListeners)
-          listen(event.inputType ?? '', event.data ?? '');
-      },
+      handleInput: (event) =>
+        this.#applyText((event.target as HTMLTextAreaElement).value),
       handleChange: () => this.emit('change', { value: this.value }),
-      handleKeydown: (event) => handleEditorKey(this, this.bridge, event),
+      handleKeydown: (event) => this.#handleKey(event),
       handleFocus: () => {
-        this.bridge.focusValue = this.bridge.input()?.value ?? '';
+        this.focusValue = this.#getInput()?.value ?? '';
+        void loadFeature(this, 'commands');
         if (!this.readOnly) void loadFeature(this, 'editing');
-      },
-      handleCaret: () => {
-        this.#syncCaret();
-        this.bridge.paint();
       },
       handleRetry: () => this.handleRetry(),
     };
@@ -207,7 +209,7 @@ export class WarCodeEditor extends CodeEditorCommandsBase {
     const labels = Array.from(this.internals?.labels ?? [], (node) =>
       node.textContent?.trim(),
     ).join(' ');
-    return this.label || labels || this.bridge.text('codeEditorLabel');
+    return this.label || labels || getEditorText(this, 'codeEditorLabel');
   }
 
   override render() {

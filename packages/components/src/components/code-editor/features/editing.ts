@@ -1,4 +1,5 @@
 /** Editing: undo, indent, pairs, comments, line moves and bracket matching. */
+import { getBridge } from '../code-editor-shared.js';
 import type { WarFeatureController } from '../../../base/features.js';
 import type { CodeEditorHost } from '../code-editor-bridge.js';
 import { computeBracketMarks } from '../code-editor-brackets.js';
@@ -27,10 +28,10 @@ export function applyHistory(host: CodeEditorHost, step: number): void {
 
 /** Writes text over the selection as one undo step. */
 export function applyInsertion(host: CodeEditorHost, text: string): void {
-  const state = host.bridge.state();
+  const state = getBridge(host).state();
   const end = state.start + text.length;
   HISTORIES.get(host)?.record();
-  host.bridge.applyEdit({
+  getBridge(host).applyEdit({
     text: state.text.slice(0, state.start) + text + state.text.slice(state.end),
     start: end,
     end,
@@ -42,7 +43,7 @@ function getReplacement(
   host: CodeEditorHost,
   event: InputEvent,
 ): ReturnType<typeof applyPair> {
-  const state = host.bridge.state();
+  const state = getBridge(host).state();
   if (event.inputType === 'insertLineBreak')
     return applyNewLine(state, getIndentUnit(host), host.language);
   if (host.language === 'text') return undefined;
@@ -70,21 +71,21 @@ function handleBeforeInput(
   if (!next) return;
   event.preventDefault();
   history.breakGroup();
-  host.bridge.applyEdit(next);
+  getBridge(host).applyEdit(next);
 }
 
 /** Marks the matching brackets and repaints when the marks change. */
 function syncBrackets(host: CodeEditorHost): void {
   const marks = computeBracketMarks(host);
-  const previous = host.bridge.marks.get('bracket') ?? [];
+  const previous = getBridge(host).marks.get('bracket') ?? [];
   if (JSON.stringify(marks) === JSON.stringify(previous)) return;
-  host.bridge.marks.set('bracket', marks);
-  host.bridge.paint();
+  getBridge(host).marks.set('bracket', marks);
+  getBridge(host).paint();
 }
 
 /** Listens to the text area once it exists. */
 function syncListeners(host: CodeEditorHost, history: EditorHistory): () => void {
-  const input = host.bridge.input()!;
+  const input = getBridge(host).input()!;
   const before = (event: InputEvent): void =>
     handleBeforeInput(host, history, event);
   const moved = (): void => syncBrackets(host);
@@ -106,18 +107,18 @@ export function createController(host: CodeEditorHost): WarFeatureController {
   const state: EditKeyState = { isLeaving: false };
   let history: EditorHistory | undefined;
   const start = (): void => {
-    if (history || !host.bridge.input()) return;
+    if (history || !getBridge(host).input()) return;
     history = createHistory(host);
     HISTORIES.set(host, history);
     syncListeners(host, history);
     // Keys typed before this code arrived become one step.
     history.record();
   };
-  host.bridge.keys.set(
+  getBridge(host).keys.set(
     'editing',
     (event) => !!history && handleEditKey(host, history, state, event),
   );
-  host.bridge.editListeners.add((type, data) => {
+  getBridge(host).editListeners.add((type, data) => {
     history?.record(getEditGroup(type, data));
     syncBrackets(host);
   });

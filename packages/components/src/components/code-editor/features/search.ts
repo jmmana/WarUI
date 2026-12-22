@@ -1,4 +1,5 @@
 /** Find, replace and go to line. */
+import { getBridge } from '../code-editor-shared.js';
 import { css, type TemplateResult } from 'lit';
 import type { WarFeatureController } from '../../../base/features.js';
 import type { CodeEditorHost } from '../code-editor-bridge.js';
@@ -30,7 +31,7 @@ const SEARCHES = new WeakMap<
 export function render(host: CodeEditorHost): TemplateResult | '' {
   const search = SEARCHES.get(host);
   return search
-    ? renderSearchPanel(host.bridge, search.state, search.actions)
+    ? renderSearchPanel(getBridge(host), search.state, search.actions)
     : '';
 }
 
@@ -49,7 +50,7 @@ export function openFind(host: CodeEditorHost, isReplace: boolean): void {
   const search = SEARCHES.get(host);
   if (!search) return;
   const { state } = search;
-  const selected = host.bridge.state();
+  const selected = getBridge(host).state();
   const word = selected.text.slice(selected.start, selected.end);
   if (word && !word.includes('\n')) state.query = word;
   state.mode = isReplace && !host.readOnly ? 'replace' : 'find';
@@ -72,7 +73,7 @@ export function createController(host: CodeEditorHost): WarFeatureController {
   const state = createSearchState();
   const actions = createSearchActions(host, state);
   SEARCHES.set(host, { state, actions });
-  host.bridge.keys.set('search', (event) => {
+  getBridge(host).keys.set('search', (event) => {
     if (event.key !== 'Escape' || !state.mode) return false;
     actions.close();
     return true;
@@ -80,7 +81,7 @@ export function createController(host: CodeEditorHost): WarFeatureController {
   return {
     hostUpdated: () => {
       if (state.mode !== 'find' && state.mode !== 'replace') return;
-      if (host.bridge.state().text === state.text) return;
+      if (getBridge(host).state().text === state.text) return;
       updateMatches(host, state);
       syncSearchMarks(host, state);
       host.requestUpdate();

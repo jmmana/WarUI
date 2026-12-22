@@ -1,4 +1,5 @@
 /** What the buttons and keys of the find bar do. */
+import { getBridge } from './code-editor-shared.js';
 import type { CodeEditorHost } from './code-editor-bridge.js';
 import {
   applyReplacements,
@@ -20,19 +21,19 @@ function syncPanel(host: CodeEditorHost, state: SearchState): void {
 function close(host: CodeEditorHost, state: SearchState): void {
   state.mode = '';
   syncPanel(host, state);
-  host.bridge.input()?.focus();
+  getBridge(host).input()?.focus();
 }
 
 /** Puts the caret on a 1-based line and closes the bar. */
 function applyGoTo(host: CodeEditorHost, state: SearchState, line: number): void {
-  const input = host.bridge.input();
+  const input = getBridge(host).input();
   if (!input || !Number.isFinite(line) || line < 1) return;
   const total = input.value.split('\n').length;
   const target = Math.min(total, Math.floor(line)) - 1;
   const at = getOffset(input.value, target);
   close(host, state);
   input.setSelectionRange(at, at);
-  host.bridge.reveal?.(target, 0);
+  getBridge(host).reveal?.(target, 0);
 }
 
 /** Moves to the next (1) or previous (-1) match, around the ends. */
@@ -55,7 +56,7 @@ function applyReplace(
   updateMatches(host, state);
   if (!isAll) focusMatch(host, state);
   syncPanel(host, state);
-  host.bridge.announce(host.bridge.text('codeEditorReplaced', { count }));
+  getBridge(host).announce(getBridge(host).text('codeEditorReplaced', { count }));
 }
 
 /** Enter moves between matches and Escape closes. */

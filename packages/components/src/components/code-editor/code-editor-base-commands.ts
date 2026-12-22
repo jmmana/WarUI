@@ -1,9 +1,7 @@
 import type { PropertyDeclarations } from 'lit';
 import { loadFeature } from '../../base/features.js';
-import type { CodeEditorHost, EditorBridge } from './code-editor-bridge.js';
-import { getOffset } from './code-editor-position.js';
+import type { CodeEditorHost } from './code-editor-bridge.js';
 import { CodeEditorPropertiesBase } from './code-editor-base-properties.js';
-import type { WarCodeEditorRunDetail } from './code-editor-types.js';
 
 /** What the feature modules export for the public methods. */
 interface CommandModules {
@@ -19,6 +17,16 @@ interface CommandModules {
   };
   complete: { openCompletions(host: CodeEditorHost): void };
   view: object;
+  commands: {
+    handleKey(host: CodeEditorHost, event: KeyboardEvent): void;
+    handleRun(host: CodeEditorHost): void;
+    getSelection(host: CodeEditorHost): string;
+    applyGoToLine(
+      host: CodeEditorHost,
+      line: number,
+      column: number,
+    ): Promise<void>;
+  };
 }
 
 /** The public methods; each one loads its code on the first call. */
@@ -28,8 +36,6 @@ export abstract class CodeEditorCommandsBase extends CodeEditorPropertiesBase {
   };
 
   declare protected isLoadFailed: boolean;
-  /** @internal */
-  abstract readonly bridge: EditorBridge;
   #failed: (keyof CommandModules)[] = [];
 
   constructor() {
@@ -38,7 +44,8 @@ export abstract class CodeEditorCommandsBase extends CodeEditorPropertiesBase {
   }
 
   /** Loads features and resolves with the module of the first one. */
-  protected async useFeature<K extends keyof CommandModules>(
+  /** @internal */
+  async useFeature<K extends keyof CommandModules>(
     name: K,
     ...also: (keyof CommandModules)[]
   ): Promise<CommandModules[K] | undefined> {
@@ -59,24 +66,20 @@ export abstract class CodeEditorCommandsBase extends CodeEditorPropertiesBase {
     if (first) void this.useFeature(first, ...rest);
   }
 
-  /** @internal */
   get #host(): CodeEditorHost {
-    return this;
+    return this as unknown as CodeEditorHost;
   }
 
   /** The selected text; empty when nothing is selected. */
-  getSelectedText(): string {
-    const { text, start, end } = this.bridge.state();
-    return text.slice(start, end);
+  async getSelectedText(): Promise<string> {
+    const module = await this.useFeature('commands');
+    return module?.getSelection(this.#host) ?? '';
   }
 
   /** Asks the application to run the text: fires `war-run`. */
-  run(): void {
-    if (this.effectivelyDisabled) return;
-    this.emit<WarCodeEditorRunDetail>('run', {
-      value: this.value,
-      selection: this.getSelectedText(),
-    });
+  async run(): Promise<void> {
+    const module = await this.useFeature('commands');
+    module?.handleRun(this.#host);
   }
 
   /** Formats SQL or JSON text; resolves false when nothing could be formatted. */
@@ -99,17 +102,8 @@ export abstract class CodeEditorCommandsBase extends CodeEditorPropertiesBase {
 
   /** Puts the caret on a line and column (both from 1) and scrolls there. */
   async goToLine(line: number, column = 1): Promise<void> {
-    await this.useFeature('view');
-    const input = this.bridge.input();
-    if (!input) return;
-    const at = getOffset(
-      input.value,
-      Math.max(0, line - 1),
-      Math.max(0, column - 1),
-    );
-    input.focus();
-    input.setSelectionRange(at, at);
-    this.bridge.reveal?.(Math.max(0, line - 1), Math.max(0, column - 1));
+    const module = await this.useFeature('commands');
+    await module?.applyGoToLine(this.#host, line, column);
   }
 
   /** Moves to the next diagnostic. */

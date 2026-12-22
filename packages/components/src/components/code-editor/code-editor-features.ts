@@ -2,6 +2,7 @@ import { defineFeatures } from '../../base/features.js';
 
 /** The optional parts of the editor and what loads each of them. */
 export const codeEditorFeatures = defineFeatures({
+  commands: { props: {}, load: () => import('./features/commands.js') },
   view: {
     props: {
       lineNumbers: false,

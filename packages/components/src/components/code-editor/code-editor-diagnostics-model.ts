@@ -1,4 +1,5 @@
 /** Turns the diagnostics of the application into marks and moves between them. */
+import { getBridge } from './code-editor-shared.js';
 import {
   normalizeDiagnostics,
   type CodeDiagnostic,
@@ -44,8 +45,8 @@ export function formatDiagnostic(
   const severity = { error: 'Error', warning: 'Warning', info: 'Info' }[
     d.severity
   ];
-  return host.bridge.text('codeEditorProblem', {
-    severity: host.bridge.text(`codeEditor${severity}`),
+  return getBridge(host).text('codeEditorProblem', {
+    severity: getBridge(host).text(`codeEditor${severity}`),
     line: d.line,
     column: d.column,
     message: d.message,
@@ -57,7 +58,7 @@ export function focusDiagnostic(
   host: CodeEditorHost,
   d: CodeDiagnostic,
 ): void {
-  const input = host.bridge.input();
+  const input = getBridge(host).input();
   if (!input) return;
   const from = getOffset(input.value, d.line - 1, d.column - 1);
   const to = getOffset(
@@ -67,16 +68,16 @@ export function focusDiagnostic(
   );
   input.focus();
   input.setSelectionRange(from, Math.max(from, to));
-  host.bridge.reveal?.(d.line - 1, d.column - 1);
-  host.bridge.announce(formatDiagnostic(host, d));
-  host.bridge.emit('diagnostic-select', { diagnostic: d });
+  getBridge(host).reveal?.(d.line - 1, d.column - 1);
+  getBridge(host).announce(formatDiagnostic(host, d));
+  getBridge(host).emit('diagnostic-select', { diagnostic: d });
 }
 
 /** The diagnostic after (1) or before (-1) the caret, around the ends. */
 export function applyDiagnosticStep(host: CodeEditorHost, step: number): void {
   const list = getDiagnostics(host);
   if (!list.length) return;
-  const { text, start } = host.bridge.state();
+  const { text, start } = getBridge(host).state();
   const offsets = list.map((d) => getOffset(text, d.line - 1, d.column - 1));
   const found =
     step > 0

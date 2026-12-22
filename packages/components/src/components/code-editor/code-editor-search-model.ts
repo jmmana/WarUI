@@ -1,4 +1,5 @@
 /** Search state, matching and replacing over the matcher of the code view. */
+import { getBridge } from './code-editor-shared.js';
 import {
   searchLines,
   type SearchMatch,
@@ -41,7 +42,7 @@ export function syncSearchMarks(
   state: SearchState,
 ): void {
   const isShown = state.mode === 'find' || state.mode === 'replace';
-  host.bridge.marks.set(
+  getBridge(host).marks.set(
     'search',
     (isShown ? state.matches : []).map((match, i) => ({
       line: match.line - 1,
@@ -50,16 +51,16 @@ export function syncSearchMarks(
       cls: i === state.index ? 'm cur' : 'm',
     })),
   );
-  host.bridge.paint();
+  getBridge(host).paint();
 }
 
 /** Searches the text again and picks the first match at or after `from`. */
 export function updateMatches(
   host: CodeEditorHost,
   state: SearchState,
-  from = host.bridge.state().start,
+  from = getBridge(host).state().start,
 ): void {
-  const { text } = host.bridge.state();
+  const { text } = getBridge(host).state();
   const outcome = searchLines(text.split('\n'), state.query, state.options);
   state.text = text;
   state.matches = outcome.matches;
@@ -73,11 +74,11 @@ export function updateMatches(
 /** Selects the current match and scrolls to it. */
 export function focusMatch(host: CodeEditorHost, state: SearchState): void {
   const match = state.matches[state.index];
-  const input = host.bridge.input();
+  const input = getBridge(host).input();
   if (!match || !input) return;
   const at = getOffset(input.value, match.line - 1, match.start);
   input.setSelectionRange(at, at + match.end - match.start);
-  host.bridge.reveal?.(match.line - 1, match.start);
+  getBridge(host).reveal?.(match.line - 1, match.start);
 }
 
 /** The replacement of one match, with `$1` groups when searching by expression. */
@@ -103,7 +104,7 @@ export function applyReplacements(
   const current = state.matches[state.index];
   const list = isAll ? state.matches : current ? [current] : [];
   if (!list.length || host.readOnly) return 0;
-  const lines = host.bridge.state().text.split('\n');
+  const lines = getBridge(host).state().text.split('\n');
   let caret = 0;
   for (const match of [...list].reverse()) {
     const line = lines[match.line - 1]!;
@@ -114,6 +115,6 @@ export function applyReplacements(
   }
   const text = lines.join('\n');
   const at = getOffset(text, list[0]!.line - 1, caret);
-  host.bridge.applyEdit({ text, start: at, end: at });
+  getBridge(host).applyEdit({ text, start: at, end: at });
   return list.length;
 }

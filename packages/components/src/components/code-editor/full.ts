@@ -4,6 +4,7 @@
  */
 import { provideFeatures } from '../../base/features.js';
 import { WarCodeEditor } from './war-code-editor.js';
+import * as commands from './features/commands.js';
 import * as view from './features/view.js';
 import * as language from './features/language.js';
 import * as editing from './features/editing.js';
@@ -13,6 +14,7 @@ import * as diagnostics from './features/diagnostics.js';
 import * as format from './features/format.js';
 
 provideFeatures(WarCodeEditor, {
+  commands,
   view,
   language,
   editing,

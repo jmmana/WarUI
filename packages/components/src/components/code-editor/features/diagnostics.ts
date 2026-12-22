@@ -1,4 +1,5 @@
 /** Markers given by the application, their list and next and previous. */
+import { getBridge } from '../code-editor-shared.js';
 import type { CodeDiagnostic } from '@warlockcode/warui-core/code-view';
 import { css, html, type TemplateResult } from 'lit';
 import type { WarFeatureController } from '../../../base/features.js';
@@ -54,7 +55,7 @@ export function render(host: CodeEditorHost): TemplateResult | '' {
   return html`<ul
     class="problems"
     part="problems"
-    aria-label=${host.bridge.text('codeEditorProblems')}
+    aria-label=${getBridge(host).text('codeEditorProblems')}
   >
     ${list.map(
       (d) =>
@@ -83,7 +84,7 @@ export function createController(host: CodeEditorHost): WarFeatureController {
     const list = getDiagnostics(host);
     LISTS.set(host, list);
     const lines = String(text ?? '').split(/\r\n?|\n/);
-    host.bridge.marks.set('diagnostics', getDiagnosticMarks(list, lines));
+    getBridge(host).marks.set('diagnostics', getDiagnosticMarks(list, lines));
   };
   return {
     willUpdate: sync,

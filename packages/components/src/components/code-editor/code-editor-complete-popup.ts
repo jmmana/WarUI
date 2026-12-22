@@ -1,10 +1,11 @@
 /** Places the suggestion list at the caret and tells assistive technology. */
+import { getBridge } from './code-editor-shared.js';
 import type { CodeEditorHost } from './code-editor-bridge.js';
 import type { CompleteState } from './code-editor-complete-render.js';
 
 /** Below the caret, or above it when there is no room. */
 function applyPopupPosition(host: CodeEditorHost, popup: HTMLElement): void {
-  const caret = host.bridge.caretRect?.();
+  const caret = getBridge(host).caretRect?.();
   const view = popup.ownerDocument.defaultView;
   if (!caret || !view) return;
   if (popup.isConnected && !popup.matches(':popover-open'))
@@ -23,7 +24,7 @@ function applyPopupPosition(host: CodeEditorHost, popup: HTMLElement): void {
 
 /** Keeps the list in place, the active option visible and announced. */
 export function syncPopup(host: CodeEditorHost, state: CompleteState): void {
-  const input = host.bridge.input();
+  const input = getBridge(host).input();
   if (!input) return;
   const popup = host.renderRoot.querySelector<HTMLElement>('.popup');
   const isOpen = !!popup && state.status === 'open';

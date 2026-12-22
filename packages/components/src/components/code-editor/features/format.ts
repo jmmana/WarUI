@@ -1,4 +1,5 @@
 /** Formatting with the formatters of the code view: SQL and JSON. */
+import { getBridge } from '../code-editor-shared.js';
 import {
   formatJson,
   resolveLanguage,
@@ -31,16 +32,16 @@ function formatText(
 /** Formats the whole text as one undo step and fires `war-format`. */
 export function applyFormat(host: CodeEditorHost): boolean {
   if (host.readOnly || host.effectivelyDisabled) return false;
-  const state = host.bridge.state();
+  const state = getBridge(host).state();
   const { text, reason } = formatText(host, state.text);
   const ok = text !== undefined;
   if (ok) {
     const caret = Math.min(state.end, text.length);
-    host.bridge.applyEdit({ text, start: caret, end: caret });
+    getBridge(host).applyEdit({ text, start: caret, end: caret });
   }
-  host.bridge.announce(
-    host.bridge.text(ok ? 'codeEditorFormatted' : 'codeEditorFormatFailed'),
+  getBridge(host).announce(
+    getBridge(host).text(ok ? 'codeEditorFormatted' : 'codeEditorFormatFailed'),
   );
-  host.bridge.emit('format', ok ? { ok } : { ok, reason });
+  getBridge(host).emit('format', ok ? { ok } : { ok, reason });
   return ok;
 }

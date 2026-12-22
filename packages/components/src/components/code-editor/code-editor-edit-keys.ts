@@ -1,4 +1,5 @@
 /** The keys of the editing feature. */
+import { getBridge } from './code-editor-shared.js';
 import { mdIndent, type MdState } from '../markdown-editor/md-commands.js';
 import type { CodeEditorHost } from './code-editor-bridge.js';
 import {
@@ -34,13 +35,13 @@ function applyLineKey(
   const { code, shiftKey, altKey } = event;
   const isMod = event.ctrlKey || event.metaKey;
   if (isMod && code === 'Slash')
-    return toggleComment(host.bridge.state(), getCommentToken(host.language));
+    return toggleComment(getBridge(host).state(), getCommentToken(host.language));
   if (!altKey || isMod || (code !== 'ArrowUp' && code !== 'ArrowDown'))
     return null;
   const step = code === 'ArrowUp' ? -1 : 1;
   return shiftKey
-    ? applyDuplicate(host.bridge.state(), step)
-    : applyMove(host.bridge.state(), step);
+    ? applyDuplicate(getBridge(host).state(), step)
+    : applyMove(getBridge(host).state(), step);
 }
 
 /** Tab indents unless the reader asked to leave or Tab is set to move focus. */
@@ -52,8 +53,8 @@ function handleTab(
   const isLeaving = state.isLeaving || host.tabMovesFocus;
   state.isLeaving = false;
   if (isLeaving || event.ctrlKey || event.metaKey || event.altKey) return false;
-  host.bridge.applyEdit(
-    mdIndent(host.bridge.state(), getIndentUnit(host), event.shiftKey),
+  getBridge(host).applyEdit(
+    mdIndent(getBridge(host).state(), getIndentUnit(host), event.shiftKey),
   );
   return true;
 }
@@ -69,8 +70,8 @@ export function handleEditKey(
   if (/^(?:Arrow|Home|End|Page)/.test(key)) history.breakGroup();
   if (event.ctrlKey && event.code === 'KeyM' && !event.altKey) {
     host.tabMovesFocus = !host.tabMovesFocus;
-    host.bridge.announce(
-      host.bridge.text(
+    getBridge(host).announce(
+      getBridge(host).text(
         host.tabMovesFocus ? 'codeEditorTabMoves' : 'codeEditorTabIndents',
       ),
     );
@@ -89,7 +90,7 @@ export function handleEditKey(
   if (next === null) return false;
   if (next) {
     history.record();
-    host.bridge.applyEdit(next);
+    getBridge(host).applyEdit(next);
   }
   return true;
 }

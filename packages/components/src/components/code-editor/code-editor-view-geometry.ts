@@ -1,3 +1,4 @@
+import { getBridge } from './code-editor-shared.js';
 import type { CodeEditorHost } from './code-editor-bridge.js';
 import { getLineColumn } from './code-editor-position.js';
 
@@ -28,7 +29,7 @@ function measureColumn(row: HTMLElement, column: number): DOMRect | undefined {
 
 /** Where the caret is on screen. */
 export function getCaretRect(host: CodeEditorHost): DOMRect | undefined {
-  const { text, end } = host.bridge.state();
+  const { text, end } = getBridge(host).state();
   const at = getLineColumn(text, end);
   const row = getRow(host, at.line);
   return row ? measureColumn(row, at.column) : undefined;
@@ -40,7 +41,7 @@ export function applyReveal(
   line: number,
   column: number,
 ): void {
-  const input = host.bridge.input();
+  const input = getBridge(host).input();
   if (!input) return;
   const height = 20;
   const row = host.wrap ? getRow(host, line) : undefined;
@@ -50,7 +51,7 @@ export function applyReveal(
     top > input.scrollTop + input.clientHeight - height * 2
   )
     input.scrollTop = Math.max(0, top - input.clientHeight / 2);
-  host.bridge.paint();
+  getBridge(host).paint();
   const painted = getRow(host, line);
   const rect = painted ? measureColumn(painted, column) : undefined;
   if (!rect || host.wrap) return;
@@ -59,5 +60,5 @@ export function applyReveal(
     input.scrollLeft += rect.left - box.right + box.width / 3;
   else if (rect.left < box.left + 48)
     input.scrollLeft -= box.left - rect.left + box.width / 3;
-  host.bridge.paint();
+  getBridge(host).paint();
 }

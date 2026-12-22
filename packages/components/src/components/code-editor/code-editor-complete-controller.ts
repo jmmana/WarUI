@@ -1,4 +1,5 @@
 /** Opens, moves through and accepts suggestions. */
+import { getBridge } from './code-editor-shared.js';
 import type { CodeEditorHost } from './code-editor-bridge.js';
 import { getContext, loadItems } from './code-editor-complete-items.js';
 import type { CompleteState } from './code-editor-complete-render.js';
@@ -51,8 +52,8 @@ async function loadSuggestions(session: Session, isAsked: boolean): Promise<void
     if (abort.signal.aborted) return;
     setList(session, items.length ? 'open' : '', items);
     if (items.length)
-      host.bridge.announce(
-        host.bridge.text('codeEditorSuggestionCount', { count: items.length }),
+      getBridge(host).announce(
+        getBridge(host).text('codeEditorSuggestionCount', { count: items.length }),
       );
   } catch {
     if (!abort.signal.aborted) setList(session, 'error');
@@ -66,13 +67,13 @@ function applySuggestion(session: Session, index: number): void {
   const { host } = session;
   const item = session.state.items[index];
   if (!item) return;
-  const state = host.bridge.state();
+  const state = getBridge(host).state();
   const { word } = getContext(host, new AbortController().signal);
   const insert = item.insertText ?? item.label;
   const from = state.end - word.length;
   close(session);
   session.isAccepting = true;
-  host.bridge.applyEdit({
+  getBridge(host).applyEdit({
     text: state.text.slice(0, from) + insert + state.text.slice(state.end),
     start: from + insert.length,
     end: from + insert.length,
