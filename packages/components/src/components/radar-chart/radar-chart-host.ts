@@ -28,6 +28,7 @@ export interface RadarChartHostInternals {
   axisOf: (mark: WarChartMark) => WarRadarChartIndicator;
   readonly edits: { key: string; value: number; }[];
   dragging: string;
+  marks: WarChartMark[];
   readonly zoomKey: (event: KeyboardEvent) => void;
   readonly keys: (event: KeyboardEvent) => void;
   readonly down: (event: PointerEvent) => void;

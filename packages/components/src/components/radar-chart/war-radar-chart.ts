@@ -43,6 +43,10 @@ export class WarRadarChart extends RadarChartBaseViewProperties {
 
   /** Loaded when its properties are set; `full` loads all. */
   static override features = defineFeatures({
+    editable: {
+      props: { editable: false },
+      load: () => import('./features/editable.js'),
+    },
     zoomcontrols: {
       props: { zoomControls: false },
       load: () => import('./features/zoomcontrols.js'),

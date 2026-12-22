@@ -7,8 +7,9 @@ import { provideFeatures } from '../../base/features.js';
 import { WarRadarChart } from './war-radar-chart.js';
 import * as zoomcontrols from './features/zoomcontrols.js';
 import * as overlays from './features/overlays.js';
+import * as editable from './features/editable.js';
 
-provideFeatures(WarRadarChart, { zoomcontrols, overlays });
+provideFeatures(WarRadarChart, { editable, zoomcontrols, overlays });
 
 setAllChartParts();
 

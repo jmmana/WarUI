@@ -1,5 +1,6 @@
 import type { WarRadarChartScore } from './radar-chart-types.js';
-import { polygonArea, polarPoint } from './radar-math.js';
+import { polygonArea } from './radar-math.js';
+import type * as Editable from './features/editable.js';
 import { getRadarChartHost } from './radar-chart-host.js';
 import { RadarChartBaseView } from './radar-chart-base-view.js';
 
@@ -110,23 +111,8 @@ export abstract class RadarChartBaseEditing extends RadarChartBaseView {
   };
 
 
-  private readonly move = (event: PointerEvent) => {
-    const host = getRadarChartHost(this);
-    if (!host.dragging || !(event.buttons & 1)) return;
-    const mark = this.marks.find((m) => m.key === host.dragging);
-    if (!mark) return;
-    const box = this.renderRoot.querySelector('svg')!.getBoundingClientRect();
-    const [cx, cy, r] = host.centre;
-    const i = host.axes.findIndex((a) => a.name === mark.label);
-    const [ax, ay] = polarPoint(0, 0, 1, host.angle(i));
-    const f =
-      ((event.clientX - box.x - cx) * ax + (event.clientY - box.y - cy) * ay) /
-      r;
-    const [low, high] = host.extent(host.axes[i]!);
-    const raw = low + Math.min(1, Math.max(0, f)) * (high - low);
-    const next = Math.round(raw / host.step) * host.step;
-    if (next !== mark.value) this.setValue(mark.series!, mark.label, next);
-  };
+  private readonly move = (event: PointerEvent) =>
+    this.feature<typeof Editable>('editable')?.handleDrag(getRadarChartHost(this), event);
 
 
   private readonly release = () => {
