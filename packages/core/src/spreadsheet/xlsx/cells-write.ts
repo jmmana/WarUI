@@ -3,8 +3,9 @@ import { isSheetError } from '../../grid/sheet-errors.js';
 import type { Scalar } from '../../grid/sheet-functions.js';
 import { xmlEscape } from '../../grid/xlsx-parts.js';
 import type { XlsxCellStyle } from '../../grid/xlsx-styles.js';
-import { formatAddress, keyColumn, keyRow } from '../address.js';
+import { formatAddress, keyColumn, keyRow, maxSheetRows } from '../address.js';
 import type { SheetState } from '../model.js';
+import { mapReferences } from '../references.js';
 import { POINTS_PER_PIXEL } from './layout-read.js';
 import { xlsxStyleOf } from './style-write.js';
 
@@ -15,6 +16,14 @@ export type CellValueOf = (sheet: SheetState, key: number) => Scalar;
 const newer =
   /(?<![\p{L}\p{N}_.])(XLOOKUP|IFS|IFNA|TEXTJOIN|MAXIFS|MINIFS|XOR)\(/gu;
 
+/** Excel has no `B3:B`: it is written down to the last row. */
+const closeOpenRanges = (formula: string): string =>
+  mapReferences(formula, (ref) => {
+    const text = formula.slice(ref.start, ref.end);
+    const open = /\d$/.test(ref.from) && /:\$?[A-Za-z]+$/.test(text);
+    return open ? `${text}${maxSheetRows}` : text;
+  });
+
 function cellXml(
   ref: string,
   style: number,
@@ -23,7 +32,7 @@ function cellXml(
 ): string {
   const at = `<c r="${ref}"${style ? ` s="${style}"` : ''}`;
   const f = formula
-    ? `<f>${xmlEscape(formula.slice(1).replace(newer, '_xlfn.$1('))}</f>`
+    ? `<f>${xmlEscape(closeOpenRanges(formula).slice(1).replace(newer, '_xlfn.$1('))}</f>`
     : '';
   if (typeof value === 'number') return `${at}>${f}<v>${value}</v></c>`;
   if (typeof value === 'boolean')

@@ -23,6 +23,8 @@ export const formulaId = (sheetId: number, key: number): number =>
 const smallRange = 32;
 /** Rows per bucket of the large-range index. */
 const bucketRows = 512;
+/** Ranges over more buckets than this, as whole columns do, share one list. */
+const tallBuckets = 16;
 
 interface Entry {
   readonly rect: CellRect;
@@ -70,9 +72,16 @@ export class DependencyIndex {
     const entry = { rect, id };
     let list = this.#entries.get(id);
     if (!list) this.#entries.set(id, (list = []));
+    const first = Math.floor(rect.top / bucketRows);
     const last = Math.floor(rect.bottom / bucketRows);
-    for (let b = Math.floor(rect.top / bucketRows); b <= last; b++) {
-      const name = `${sheet.id}:${b}`;
+    const names =
+      last - first > tallBuckets
+        ? [`${sheet.id}:tall`]
+        : Array.from(
+            { length: last - first + 1 },
+            (_, i) => `${sheet.id}:${first + i}`,
+          );
+    for (const name of names) {
       let bucket = this.#buckets.get(name);
       if (!bucket) this.#buckets.set(name, (bucket = new Set()));
       bucket.add(entry);
@@ -83,9 +92,9 @@ export class DependencyIndex {
   /** Formulas that read the cell directly. */
   *dependents(sheetId: number, row: number, column: number): Iterable<number> {
     yield* this.#cells.get(formulaId(sheetId, cellKey(row, column))) ?? [];
-    const bucket = `${sheetId}:${Math.floor(row / bucketRows)}`;
-    for (const { rect, id } of this.#buckets.get(bucket) ?? [])
-      if (rectContains(rect, row, column)) yield id;
+    for (const part of [Math.floor(row / bucketRows), 'tall'])
+      for (const { rect, id } of this.#buckets.get(`${sheetId}:${part}`) ?? [])
+        if (rectContains(rect, row, column)) yield id;
   }
 
   /** The formulas reached from `start`, precedents first; `cyclic` cannot be ordered. */

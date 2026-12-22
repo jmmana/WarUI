@@ -6,6 +6,8 @@ import { shiftFormula } from '../grid/formula-shift.js';
 import {
   columnLettersToIndex,
   indexToColumnLetters,
+  maxSheetColumns,
+  maxSheetRows,
   parseAddress,
   rectOf,
   type CellRect,
@@ -21,8 +23,13 @@ export interface FormulaReference {
 }
 
 const cellPart = String.raw`\$?[A-Za-z]{1,3}\$?\d{1,7}`;
+const columnPart = String.raw`\$?[A-Za-z]{1,3}`;
+const rowPart = String.raw`\$?\d{1,7}`;
+/** `B3`, `B3:D9`, the open `B3:B`, whole columns `A:C` and whole rows `1:5`. */
 const referenceRe = new RegExp(
-  String.raw`(?:(?:'((?:[^']|'')+)'|([\p{L}_][\p{L}\p{N}_.]*))!)?(${cellPart})(?::(${cellPart}))?(?![\p{L}\p{N}_$(!.])`,
+  String.raw`(?:(?:'((?:[^']|'')+)'|([\p{L}_][\p{L}\p{N}_.]*))!)?` +
+    String.raw`(?:(${cellPart})(?::(${cellPart}|${columnPart}))?|(${columnPart}):(${columnPart})|(${rowPart}):(${rowPart}))` +
+    String.raw`(?![\p{L}\p{N}_$(!.])`,
   'uy',
 );
 const quotedRe = /"(?:[^"]|"")*"?/y;
@@ -47,8 +54,10 @@ export function scanReferences(formula: string): FormulaReference[] {
           start: i,
           end: referenceRe.lastIndex,
           ...(sheet !== undefined && { sheet }),
-          from: m[3]!,
-          ...(m[4] !== undefined && { to: m[4] }),
+          from: (m[3] ?? m[5] ?? m[7])!,
+          ...((m[4] ?? m[6] ?? m[8]) !== undefined && {
+            to: m[4] ?? m[6] ?? m[8],
+          }),
         });
         i = referenceRe.lastIndex;
         continue;
@@ -59,11 +68,39 @@ export function scanReferences(formula: string): FormulaReference[] {
   return out;
 }
 
-/** The block a reference covers. */
+const partRe = /^(\$?)([A-Za-z]*)(\$?)(\d*)$/;
+
+interface Part {
+  readonly row?: number;
+  readonly column?: number;
+}
+
+/** One end of a reference: a cell, a column alone or a row alone. */
+function readPart(text: string): Part | undefined {
+  const m = partRe.exec(text);
+  if (!m) return undefined;
+  const column = m[2] ? columnLettersToIndex(m[2]) : undefined;
+  const row = m[4] ? Number(m[4]) - 1 : undefined;
+  const outside =
+    (column ?? 0) >= maxSheetColumns ||
+    (row ?? 0) >= maxSheetRows ||
+    (row ?? 0) < 0;
+  return outside ? undefined : { row, column };
+}
+
+/** The block a reference covers; a missing row or column reaches the edge. */
 export function referenceRect(ref: FormulaReference): CellRect | undefined {
-  const a = parseAddress(ref.from);
-  const b = ref.to === undefined ? a : parseAddress(ref.to);
-  return a && b ? rectOf(a, b) : undefined;
+  const a = readPart(ref.from);
+  const b = ref.to === undefined ? a : readPart(ref.to);
+  if (!a || !b) return undefined;
+  const open = b.row === undefined && a.row !== undefined;
+  return rectOf(
+    { row: a.row ?? 0, column: a.column ?? 0 },
+    {
+      row: open ? maxSheetRows - 1 : (b.row ?? maxSheetRows - 1),
+      column: b.column ?? maxSheetColumns - 1,
+    },
+  );
 }
 
 /** A sheet name as written in a formula, quoted when it needs to be. */
@@ -92,14 +129,32 @@ const prefixOf = (sheet: string | undefined): string =>
 const written = (ref: FormulaReference, from: string, to?: string): string =>
   `${prefixOf(ref.sheet)}${from}${to === undefined ? '' : `:${to}`}`;
 
+/** Moves a column or a row that stands alone, unless it is absolute. */
+function shiftLine(part: string, rows: number, columns: number): string {
+  if (part.startsWith('$')) return part;
+  const { row, column } = readPart(part)!;
+  if (column !== undefined) {
+    const next = column + columns;
+    return next < 0 || next >= maxSheetColumns
+      ? '#REF!'
+      : indexToColumnLetters(next);
+  }
+  const next = row! + rows;
+  return next < 0 || next >= maxSheetRows ? '#REF!' : String(next + 1);
+}
+
 /** Moves relative references, as filling or pasting a formula does. */
 export function shiftReferences(
   formula: string,
   rows: number,
   columns: number,
 ): string {
-  const move = (part: string) =>
-    shiftFormula(`=${part}`, rows, columns).slice(1);
+  const move = (part: string) => {
+    const at = readPart(part);
+    return at && (at.row === undefined || at.column === undefined)
+      ? shiftLine(part, rows, columns)
+      : shiftFormula(`=${part}`, rows, columns).slice(1);
+  };
   return mapReferences(formula, (ref) => {
     const from = move(ref.from);
     const to = ref.to === undefined ? undefined : move(ref.to);
@@ -137,8 +192,6 @@ export function movedSpan(
   return to < from ? undefined : [from, to];
 }
 
-const partRe = /^(\$?)([A-Za-z]+)(\$?)(\d+)$/;
-
 /** Rewrites one end of a reference with a new row or column. */
 function movePart(part: string, axis: 'row' | 'column', index: number): string {
   const [, c$, letters, r$, digits] = partRe.exec(part)!;
@@ -147,10 +200,29 @@ function movePart(part: string, axis: 'row' | 'column', index: number): string {
     : `${c$}${indexToColumnLetters(index)}${r$}${digits}`;
 }
 
-const indexOfPart = (part: string, axis: 'row' | 'column'): number => {
-  const m = partRe.exec(part)!;
-  return axis === 'row' ? Number(m[4]) - 1 : columnLettersToIndex(m[2]!);
-};
+/** Adjusts one reference; an end without that axis stays as written. */
+function adjustReference(
+  ref: FormulaReference,
+  change: StructureChange,
+): string {
+  const { axis } = change;
+  const ends = [ref.from, ref.to ?? ref.from];
+  const values = ends.map((part) => readPart(part)?.[axis]);
+  const [a, b] = values;
+  if (a === undefined && b === undefined) return written(ref, ref.from, ref.to);
+  if (a === undefined || b === undefined) {
+    // `B3:B` keeps its open end; only the row it starts at moves.
+    const moved = movedIndex(a ?? b!, change) ?? change.at;
+    return written(ref, movePart(ends[0]!, axis, moved), ref.to);
+  }
+  if (a > b) ends.reverse();
+  const span = movedSpan(Math.min(a, b), Math.max(a, b), change);
+  if (!span) return '#REF!';
+  const from = movePart(ends[0]!, axis, span[0]);
+  const to =
+    ref.to === undefined ? undefined : movePart(ends[1]!, axis, span[1]);
+  return written(ref, from, to);
+}
 
 /** Adjusts the references to the changed sheet after rows or columns come or go. */
 export function adjustReferences(
@@ -158,20 +230,11 @@ export function adjustReferences(
   change: StructureChange,
   targets: (sheet: string | undefined) => boolean,
 ): string {
-  const { axis } = change;
-  return mapReferences(formula, (ref) => {
-    if (!targets(ref.sheet)) return formula.slice(ref.start, ref.end);
-    const ends = [ref.from, ref.to ?? ref.from];
-    const values = ends.map((part) => indexOfPart(part, axis));
-    const flipped = values[0]! > values[1]!;
-    if (flipped) ends.reverse();
-    const span = movedSpan(Math.min(...values), Math.max(...values), change);
-    if (!span) return '#REF!';
-    const from = movePart(ends[0]!, axis, span[0]);
-    const to =
-      ref.to === undefined ? undefined : movePart(ends[1]!, axis, span[1]);
-    return written(ref, from, to);
-  });
+  return mapReferences(formula, (ref) =>
+    targets(ref.sheet)
+      ? adjustReference(ref, change)
+      : formula.slice(ref.start, ref.end),
+  );
 }
 
 /** Points references at a sheet under its new name. */

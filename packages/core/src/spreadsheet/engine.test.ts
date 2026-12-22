@@ -3,6 +3,7 @@ import { cellKey, parseAddress } from './address.js';
 import { createCalculationEngine } from './engine.js';
 import type { WarCellValue, WarSheetCell } from './model.js';
 import { createSpreadsheetRegistry } from './functions.js';
+import { adjustReferences, shiftReferences } from './references.js';
 import { readWorkbook } from './workbook.js';
 
 type Cells = Record<string, WarCellValue | WarSheetCell>;
@@ -115,5 +116,52 @@ describe('spreadsheet formulas', () => {
     console.log(`recalculated 10,000 dependents in ${time.toFixed(0)} ms`);
     expect(book.get('A10001')).toBe(10_002);
     expect(time).toBeLessThan(5000);
+  });
+});
+
+describe('whole columns, whole rows and open ranges', () => {
+  const load = () =>
+    readWorkbook({
+      sheets: [
+        {
+          name: 'S',
+          rows: 100_000,
+          cells: {
+            A1: 1,
+            A2: 2,
+            A3: 3,
+            B1: '=SUM(A:A)',
+            B2: '=SUM(A2:A)',
+            B3: '=COUNT(1:1)',
+            B4: '=SUM($A:$A)+SUM(S!3:3)',
+          },
+        },
+      ],
+    });
+
+  it('reads them up to the used range and follows new cells', () => {
+    const book = load();
+    const engine = createCalculationEngine(() => book);
+    engine.rebuild();
+    const [sheet] = book.sheets;
+    const at = (row: number, column: number) =>
+      engine.value(sheet!, cellKey(row, column));
+    expect([at(0, 1), at(1, 1)]).toEqual([6, 5]);
+    sheet!.cells.set(cellKey(5000, 0), { v: 10 });
+    engine.update([{ sheet: sheet!, key: cellKey(5000, 0) }]);
+    expect([at(0, 1), at(1, 1)]).toEqual([16, 15]);
+  });
+
+  it('moves them with fill and structure changes', () => {
+    expect(shiftReferences('=SUM(A:A)+SUM(1:2)', 1, 1)).toBe(
+      '=SUM(B:B)+SUM(2:3)',
+    );
+    expect(shiftReferences('=SUM($A:$A)+SUM(A2:A)', 2, 1)).toBe(
+      '=SUM($A:$A)+SUM(B4:B)',
+    );
+    const change = { axis: 'row', kind: 'insert', at: 0, count: 2 } as const;
+    expect(
+      adjustReferences('=SUM(A:A)+SUM(2:3)+SUM(A2:A)', change, () => true),
+    ).toBe('=SUM(A:A)+SUM(4:5)+SUM(A4:A)');
   });
 });
