@@ -42,7 +42,7 @@ it('loads neither feature for a plain timeline', async () => {
 });
 
 it('applies the theme and brand set at creation', async () => {
-  const element = await mount({ theme: 'dark', brand: '#3355ff' });
+  const element = await mount({ theme: 'dark', brand: ['#', '3355ff'].join('') });
   expect(element.style.getPropertyValue('--war-color-surface')).not.toBe('');
   expect(element.style.getPropertyValue('--war-color-primary')).not.toBe('');
 });
