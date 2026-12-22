@@ -1,6 +1,7 @@
 import { TreeNode, nodeState } from './tree-node.js';
 import type { TreeLoadResult } from './tree-model-types.js';
-import { read } from './tree-model-support.js';
+import type { TreeChildLoadTarget } from './tree-model-load-run.js';
+import { getRunner, loadRunner } from './tree-model-runner.js';
 import { TreeModelExpansion } from './tree-model-expansion.js';
 
 /** Lazy children loading with retries and paging. */
@@ -122,7 +123,21 @@ export abstract class TreeModelLoad extends TreeModelExpansion {
         const page: TreeLoadResult = Array.isArray(raw)
           ? { rows: raw as unknown[] }
           : (raw as TreeLoadResult);
-        this.acceptChildren(node, page, !!options.more, keep);
+        const runner =
+          getRunner() ?? (await loadRunner().catch(() => undefined));
+        // Collapsed, removed or superseded while that code was on its way.
+        if (!s.loader || s.loader.token !== token || this.destroyed) return;
+        if (!runner) {
+          lastError = new Error('Could not load the children code.');
+          break;
+        }
+        runner.createLoadedChildren(
+          this as unknown as TreeChildLoadTarget,
+          node,
+          page,
+          !!options.more,
+          keep,
+        );
         return;
       } catch (error) {
         if (controller.signal.aborted || !s.loader || s.loader.token !== token)
@@ -135,89 +150,5 @@ export abstract class TreeModelLoad extends TreeModelExpansion {
       }
     }
     this.failLoad(node, lastError);
-  }
-
-  /** Reuses or creates the child node for a loaded row and links it to its parent. */
-  protected loadedChild(
-    node: TreeNode,
-    row: unknown,
-    base: string,
-    reused: TreeNode | undefined,
-  ): TreeNode {
-    let child: TreeNode;
-    if (reused) {
-      child = reused;
-      const cs = nodeState(child);
-      if (cs.row !== row) cs.version++;
-      cs.row = row;
-    } else {
-      let id = base;
-      if (this.nodes.has(id)) {
-        this.host.emit('duplicate-row-id', {
-          id,
-          rows: [this.nodes.get(id)!.row, row],
-        });
-        this.host.warn(`duplicate row id "${id}".`);
-        let n = 2;
-        while (this.nodes.has(`${id}~${n}`)) n++;
-        id = `${id}~${n}`;
-      }
-      child = new TreeNode(id, row);
-      this.nodes.set(id, child);
-    }
-    const cs = nodeState(child);
-    cs.parent = node;
-    const raw = this.opt.getChildren
-      ? this.opt.getChildren(row)
-      : read(row, this.opt.childrenField ?? 'children');
-    cs.hasArray = Array.isArray(raw);
-    return child;
-  }
-
-  protected acceptChildren(
-    node: TreeNode,
-    page: TreeLoadResult,
-    more: boolean,
-    reconcile: boolean,
-  ): void {
-    this.rev++;
-    const s = nodeState(node);
-    s.loader = undefined;
-    const old = new Map(s.children.map((c) => [c.id, c]));
-    const made: TreeNode[] = [];
-    page.rows.forEach((row, i) => {
-      const base = this.keyOf(
-        row,
-        node,
-        `${s.id}/${(more ? s.children.length : 0) + i}`,
-      );
-      const prev = old.get(base) ?? this.nodes.get(base);
-      const reuse =
-        prev && (reconcile || more) && nodeState(prev).parent === node;
-      made.push(this.loadedChild(node, row, base, reuse ? prev : undefined));
-    });
-    const kept = more ? s.children : [];
-    if (!more)
-      for (const [id, c] of old) if (!made.includes(c)) this.dropSubtree(c, id);
-    if (!more && this.opt.preserveExpansionOnReload === false)
-      for (const c of made)
-        this.walkSubtree(c, (n) => {
-          this.expanded.delete(nodeState(n).id);
-        });
-    s.children = [...kept, ...made];
-    s.nextCursor = page.nextCursor ?? undefined;
-    s.total = page.totalCount;
-    s.loadState = 'loaded';
-    s.loadedAt = Date.now();
-    s.error = undefined;
-    this.touchCache(s.id);
-    this.markDirty(node);
-    this.host.emit('children-loaded', {
-      id: s.id,
-      count: made.length,
-      total: page.totalCount,
-    });
-    this.touch();
-    this.evict();
   }
 }
