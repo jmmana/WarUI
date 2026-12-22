@@ -10,7 +10,7 @@ import { RadarChartBaseGeometry } from './radar-chart-base-geometry.js';
 
 /** Rings, spokes and axis labels of the radar chart. */
 export abstract class RadarChartBaseGrid extends RadarChartBaseGeometry {
-  private gridLayer(): SVGTemplateResult[] {
+  private renderGrid(): SVGTemplateResult[] {
     const host = getRadarChartHost(this);
     const count = host.option('rings', host.rings, 4);
     const shared =

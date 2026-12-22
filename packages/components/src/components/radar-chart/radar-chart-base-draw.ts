@@ -24,7 +24,7 @@ export abstract class RadarChartBaseDraw extends RadarChartBaseGrid {
     host.centre = [box.width / 2, box.height / 2, r];
     host.plot = [box.width, box.height];
     if (!host.axes.length) return [];
-    const out = host.gridLayer();
+    const out = host.renderGrid();
     const names = [...new Set(this.marks.map((m) => m.series!))];
     const shown = names.filter((n) => !this.hiddenKeys.includes(n));
     const drawn = this.computeDrawnValues(marks);

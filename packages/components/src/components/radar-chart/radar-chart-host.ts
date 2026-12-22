@@ -20,7 +20,7 @@ export interface RadarChartHostInternals {
   axisText: (axis: WarRadarChartIndicator, value: number) => string;
   angle: (index: number) => number;
   plot: [number, number];
-  gridLayer: () => SVGTemplateResult[];
+  renderGrid: () => SVGTemplateResult[];
   polygon: (values: (number | null)[], color: string, options: { fill?: boolean | undefined; dashed?: boolean | undefined; part?: string | undefined; }) => SVGTemplateResult;
   compareValue: (mark: WarChartMark) => number | undefined;
   readValue: (series: WarRadarChartSeries, axis: WarRadarChartIndicator, index: number) => number | null;
