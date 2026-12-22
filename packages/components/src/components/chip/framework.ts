@@ -31,128 +31,27 @@ export function registerChip({
 }
 
 /** Detail of the `war-click` event. */
-export interface WarChipClickDetail {
-  variant: string;
-  value: string;
-  data: unknown;
-}
-
-/** Detail of the `war-change` event. */
-export interface WarChipChangeDetail {
-  selected: boolean;
-  value: string;
-  data: unknown;
-}
-
-/** Detail of the `war-remove` event. */
-export interface WarChipRemoveDetail {
-  value: string;
-  label: string;
-  data: unknown;
-}
-
-/** Detail of the `war-suggest` event. */
-export interface WarChipSuggestDetail {
-  value: string;
-  data: unknown;
-}
-
-/** Detail of the `war-pin` event. */
-export interface WarChipPinDetail {
-  value: string;
-  label: string;
-  data: unknown;
-  pinned: boolean;
-}
-
-/** Detail of the `war-menu-toggle` event. */
-export interface WarChipMenuToggleDetail {
-  open: boolean;
-}
-
-/** Detail of the `war-menu-select` event. */
-export interface WarChipMenuSelectDetail {
-  action: string;
-  value: string;
-  data: unknown;
-}
-
-/** Detail of the `war-interaction` event. */
-export interface WarChipInteractionDetail {
-  component: string;
-  action: string;
-  variant: string;
-}
-
-/** Detail of the `war-removed` event. */
-export interface WarChipRemovedDetail {
-  value: string;
-  label: string;
-}
-
-/** Detail of the `war-undo` event. */
-export interface WarChipUndoDetail {
-  value: string;
-  label: string;
-}
-
-/** Detail of the `war-localechange` event. */
-export interface WarChipLocalechangeDetail {
-  locale: string;
-  direction: string;
-}
-
-/** Detail of the `war-key` event. */
-export interface WarChipKeyDetail {
-  key: string;
-  action: string;
-  variant: string;
-}
-
-/** Detail of the `war-announce` event. */
-export interface WarChipAnnounceDetail {
-  message: string;
-}
-
-/** Detail of the `war-chip-color-invalid` event. */
-export interface WarChipColorInvalidDetail {
-  color: string;
-}
-
-/** Detail of the `war-chip-color-contrast` event. */
-export interface WarChipColorContrastDetail {
-  color: string;
-  contrastRatio: number;
-  passesAA: boolean;
-}
-
-/** Detail of the `war-chip-tooltip-toggle` event. */
-export interface WarChipTooltipToggleDetail {
-  open: boolean;
-  placement: string;
-}
-
-/** Every event of `WarChip` with its typed detail. */
-export interface WarChipEventMap {
-  'war-click': CustomEvent<WarChipClickDetail>;
-  'war-change': CustomEvent<WarChipChangeDetail>;
-  'war-remove': CustomEvent<WarChipRemoveDetail>;
-  'war-suggest': CustomEvent<WarChipSuggestDetail>;
-  'war-pin': CustomEvent<WarChipPinDetail>;
-  'war-menu-toggle': CustomEvent<WarChipMenuToggleDetail>;
-  'war-menu-select': CustomEvent<WarChipMenuSelectDetail>;
-  'war-interaction': CustomEvent<WarChipInteractionDetail>;
-  'war-removed': CustomEvent<WarChipRemovedDetail>;
-  'war-undo': CustomEvent<WarChipUndoDetail>;
-  'war-localechange': CustomEvent<WarChipLocalechangeDetail>;
-  'war-key': CustomEvent<WarChipKeyDetail>;
-  'war-announce': CustomEvent<WarChipAnnounceDetail>;
-  'war-chip-color-invalid': CustomEvent<WarChipColorInvalidDetail>;
-  'war-chip-color-contrast': CustomEvent<WarChipColorContrastDetail>;
-  'war-chip-tooltip-toggle': CustomEvent<WarChipTooltipToggleDetail>;
-}
-
-export type WarChipEventName = keyof WarChipEventMap;
+export type {
+  WarChipClickDetail,
+  WarChipChangeDetail,
+  WarChipRemoveDetail,
+  WarChipSuggestDetail,
+  WarChipPinDetail,
+  WarChipMenuToggleDetail,
+  WarChipMenuSelectDetail,
+  WarChipInteractionDetail,
+  WarChipRemovedDetail,
+  WarChipUndoDetail,
+  WarChipLocalechangeDetail,
+  WarChipKeyDetail,
+  WarChipAnnounceDetail,
+  WarChipColorInvalidDetail,
+  WarChipColorContrastDetail,
+  WarChipTooltipToggleDetail,
+  WarChipEventMap,
+  WarChipEventName,
+} from './chip-event-types.js';
+import type { WarChipEventMap, WarChipEventName } from './chip-event-types.js';
 
 /** Event names in declaration order for generic listeners and documentation. */
 export const chipEventNames: readonly WarChipEventName[] = Object.freeze([
@@ -175,16 +74,22 @@ export const chipEventNames: readonly WarChipEventName[] = Object.freeze([
 ]);
 
 /** Listens to a chip event with a typed detail and returns the unsubscribe function. */
-export function listenChip<K extends WarChipEventName>(
+export function createChipListener<K extends WarChipEventName>(
   element: EventTarget,
   name: K,
   listener: (event: WarChipEventMap[K]) => void,
 ): () => void {
-  const handler = (event: Event): void =>
-    listener(event as WarChipEventMap[K]);
+  const handler = (event: Event): void => listener(event as WarChipEventMap[K]);
   element.addEventListener(name, handler);
   return () => element.removeEventListener(name, handler);
 }
+export { createChipListener as listenChip };
+
+import {
+  applyChipRowModel,
+  parseChipRowModel,
+  type WarChipRowFields,
+} from './chip-row-model.js';
 
 /** The data a chip displays, independent of the shape the host keeps. */
 export interface WarChipBinding {
@@ -219,57 +124,15 @@ export function chipLabelAdapter(): WarChipAdapter<string | null> {
 }
 
 /** Adapts a flat row: maps named fields while preserving every other property of the row. */
-export function chipRowAdapter<TRow extends object>(fields: {
-  label: keyof TRow;
-  value?: keyof TRow;
-  count?: keyof TRow;
-  selected?: keyof TRow;
-  disabled?: keyof TRow;
-}): WarChipAdapter<TRow> {
+export function createChipRowAdapter<TRow extends object>(
+  fields: WarChipRowFields<TRow>,
+): WarChipAdapter<TRow> {
   return {
-    toModel(row) {
-      const model: WarChipBinding = { data: row };
-      const label = row[fields.label];
-      if (typeof label === 'string') model.label = label;
-      if (fields.value !== undefined) {
-        const value = row[fields.value];
-        if (typeof value === 'string') model.value = value;
-      }
-      if (fields.count !== undefined) {
-        const count = row[fields.count];
-        if (typeof count === 'number') model.count = count;
-      }
-      if (fields.selected !== undefined) {
-        const selected = row[fields.selected];
-        if (typeof selected === 'boolean') model.selected = selected;
-      }
-      if (fields.disabled !== undefined) {
-        const disabled = row[fields.disabled];
-        if (typeof disabled === 'boolean') model.disabled = disabled;
-      }
-      return model;
-    },
-    fromModel(model, previous) {
-      const next: TRow = { ...previous };
-      if (model.label !== undefined) {
-        next[fields.label] = model.label as TRow[keyof TRow];
-      }
-      if (fields.value !== undefined && model.value !== undefined) {
-        next[fields.value] = model.value as TRow[keyof TRow];
-      }
-      if (fields.count !== undefined && model.count !== undefined) {
-        next[fields.count] = model.count as TRow[keyof TRow];
-      }
-      if (fields.selected !== undefined && model.selected !== undefined) {
-        next[fields.selected] = model.selected as TRow[keyof TRow];
-      }
-      if (fields.disabled !== undefined && model.disabled !== undefined) {
-        next[fields.disabled] = model.disabled as TRow[keyof TRow];
-      }
-      return next;
-    },
+    toModel: (row) => parseChipRowModel(row, fields),
+    fromModel: (model, previous) => applyChipRowModel(model, previous, fields),
   };
 }
+export { createChipRowAdapter as chipRowAdapter };
 
 /** Adapts nested or legacy data through caller-supplied read and write functions. */
 export function chipDataAdapter<TData>(

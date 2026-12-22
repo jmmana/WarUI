@@ -115,6 +115,10 @@ jobs:
         run: |
           node scripts/check-components.mjs
           node --test scripts/component-checks/*.test.mjs
+      - name: Package checks (elements survive bundlers, release checks work)
+        run: |
+          node scripts/check-packages.mjs source
+          node --test scripts/package-checks/*.test.mjs
       - name: README progress table (warning only)
         continue-on-error: true
         run: pnpm run progress:check
@@ -208,20 +212,30 @@ jobs:
           cache: pnpm
       - name: Install
         run: pnpm install --frozen-lockfile
+      # The custom-elements manifest (the slowest build step) is a pure function of its inputs;
+      # scripts/cached-manifest.mjs names each saved copy by a content hash of every input
+      # (sources, config, plugin, lockfile), so a stale copy is never picked.
+      - name: Restore manifest cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: packages/components/.cache/manifest
+          key: manifest-${{ hashFiles('packages/components/src/**/*.ts', 'packages/components/custom-elements-manifest.config.js', 'packages/components/manifest-internal-classes.js', 'pnpm-lock.yaml') }}
+          restore-keys: manifest-
       - name: Build
         run: pnpm run build
       - name: Blazor static assets
-        run: pnpm exec vite build --config tools/wrapper-gen/vite.blazor.config.ts
+        run: |
+          pnpm exec vite build --config tools/wrapper-gen/vite.blazor.config.ts
+          node scripts/check-packages.mjs assets
       - name: Bundle size (informational)
         run: pnpm run size:check
       - name: Lazy features stay out of core bundles
         run: pnpm run check:lazy
       # Every file the build created or changed (git-ignored or not, except node_modules, obj
-      # and bin): package dist folders, generated barrels, the docs build, the Blazor bundle
-      # (its files are tracked, so the build rewrites them).
+      # and bin): package dist folders, generated barrels, the docs build, the Blazor bundle.
       - name: Pack build output
         run: |
-          { git ls-files --others --ignored --exclude-standard; git ls-files --modified --others --exclude-standard; } | sort -u | grep -v 'node_modules/' | grep -vE '(^|/)(obj|bin)/' > build-files.txt || true
+          { git ls-files --others --ignored --exclude-standard; git ls-files --modified --others --exclude-standard; } | sort -u | grep -v 'node_modules/' | grep -v '/\.cache/' | grep -vE '(^|/)(obj|bin)/' > build-files.txt || true
           wc -l build-files.txt
           tar -czf build-output.tgz -T build-files.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

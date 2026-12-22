@@ -4,10 +4,15 @@
  * calls are made.
  */
 
+import { CHIP_SAMPLING_METHODS } from './chip-reliability-types.js';
+import type {
+  WarChipCountSummary,
+  WarChipSampling,
+  WarChipWindowResult,
+} from './chip-reliability-types.js';
 import {
   createManualClock,
   createSharedObservers,
-  seededSample,
 } from '../../base/reliability-kit.js';
 
 /** A clock the chip reads time and schedules timers from; swap it to make tests deterministic. */
@@ -39,131 +44,6 @@ export const DEFAULT_CHIP_RENDER_BUDGET_MS = 16;
 /** Maximum number of entries kept in the local event and warning rings. */
 export const CHIP_EVENT_LOG_LIMIT = 50;
 
-/** Methods that summarise counts or datasets above `maxPoints`. */
-export const CHIP_SAMPLING_METHODS = [
-  'cap',
-  'compact',
-  'round',
-  'window',
-] as const;
-export type WarChipSampling = (typeof CHIP_SAMPLING_METHODS)[number];
-
-/** Modes for container resize observation. */
-export const CHIP_RESIZE_MODES = ['none', 'observe', 'adapt'] as const;
-export type WarChipResizeMode = (typeof CHIP_RESIZE_MODES)[number];
-
-/** Health / data states a chip can report. */
-export type WarChipHealth =
-  | 'ready'
-  | 'empty'
-  | 'loading'
-  | 'partial'
-  | 'invalid'
-  | 'error';
-
-/** Render timing metrics reported by `chip.perf`. */
-export interface WarChipPerf {
-  renders: number;
-  lastMs: number;
-  maxMs: number;
-  averageMs: number;
-  budgetMs: number;
-  overBudget: number;
-  layoutReads: number;
-}
-
-/** Fault information captured by the chip error boundary. */
-export interface WarChipErrorState {
-  source: string;
-  message: string;
-  count: number;
-}
-
-/** Detail payload of `war-chip-error`. */
-export interface WarChipErrorDetail {
-  source: string;
-  message: string;
-  error: unknown;
-  recoverable: boolean;
-}
-
-/** One entry in `chip.eventLog`. */
-export interface WarChipLogEntry {
-  type: string;
-  detail: unknown;
-  at: number;
-}
-
-/** State of a lazily loaded feature registered on a chip. */
-export type WarChipFeatureState = 'idle' | 'loading' | 'ready' | 'failed';
-
-/** Metadata of a lazily loaded feature. */
-export interface WarChipFeature {
-  name: string;
-  state: WarChipFeatureState;
-  loads: number;
-}
-
-/** Complete plain-object snapshot returned by `chip.getState()`. */
-export interface WarChipSnapshot {
-  health: WarChipHealth;
-  label: string;
-  value: string;
-  variant: string;
-  size: string;
-  status: string | undefined;
-  count: number | undefined;
-  selected: boolean;
-  disabled: boolean;
-  readonly: boolean;
-  invalid: boolean;
-  loading: boolean;
-  partial: boolean;
-  paused: boolean;
-  pinned: boolean;
-  menuOpen: boolean;
-  tooltipOpen: boolean;
-  summarised: boolean;
-  compact: boolean;
-  partsReady: boolean;
-  connected: boolean;
-  locale: string;
-  direction: 'ltr' | 'rtl';
-  error: WarChipErrorState | undefined;
-  features: WarChipFeature[];
-  perf: WarChipPerf;
-}
-
-/** Output of `chip.diagnostics()`. Local only; never transmitted anywhere. */
-export interface WarChipDiagnostics {
-  perf: WarChipPerf;
-  events: readonly WarChipLogEntry[];
-  warnings: readonly string[];
-  state: WarChipSnapshot;
-  localOnly: true;
-  enabled: boolean;
-}
-
-/** Result of summarising a count above `maxPoints`. */
-export interface WarChipCountSummary {
-  summarised: boolean;
-  text: string;
-  exact: string;
-  hidden: number;
-  method: WarChipSampling;
-}
-
-/** Result of windowing or sampling a large array of chip items. */
-export interface WarChipWindowResult<T> {
-  visible: readonly T[];
-  total: number;
-  hidden: number;
-  offset: number;
-  summarised: boolean;
-  method: 'window' | 'sample';
-  summaryText: string;
-}
-
 const numberFormatCache = new Map<string, Intl.NumberFormat>();
 
 /** Returns a shared `Intl.NumberFormat`; invalid locales fall back to the runtime default. */
@@ -183,6 +63,29 @@ export function sharedChipNumberFormat(
   return cached;
 }
 
+/** Builds the summary text of a count above the limit for one sampling method. */
+function formatChipSummaryText(
+  n: number,
+  limit: number,
+  method: WarChipSampling,
+  locale: string | undefined,
+): string {
+  const formatter = sharedChipNumberFormat(locale);
+  if (method === 'cap') return `${formatter.format(limit)}+`;
+  if (method === 'compact') {
+    const units = ['', 'k', 'M', 'B', 'T'];
+    const tier = Math.min(Math.floor(Math.log10(n) / 3), units.length - 1);
+    const scaled = Math.floor((n / 1000 ** tier) * 10) / 10;
+    return `≈${scaled}${units[tier]}`;
+  }
+  if (method === 'window') {
+    return `1–${formatter.format(limit)} / ${formatter.format(n)}`;
+  }
+  const digits = Math.floor(Math.log10(n)) + 1;
+  const step = 10 ** Math.max(0, digits - 2);
+  return `≈${formatter.format(Math.round(n / step) * step)}`;
+}
+
 /**
  * Summarises a very large count above `maxPoints`:
  * - `cap`: `${maxPoints}+` (exact lower bound).
@@ -191,7 +94,7 @@ export function sharedChipNumberFormat(
  * - `window`: `1–${maxPoints} / ${n}` (explicit visible window of total).
  * Counts at or below `maxPoints` (or when `maxPoints <= 0`) are returned exact.
  */
-export function summariseChipCount(
+export function formatChipCountSummary(
   n: number,
   options: { maxPoints?: number; sampling?: string; locale?: string } = {},
 ): WarChipCountSummary {
@@ -205,45 +108,31 @@ export function summariseChipCount(
   if (!Number.isFinite(n) || !(limit > 0) || n <= limit)
     return { summarised: false, text: exact, exact, hidden: 0, method };
   const hidden = Math.max(0, n - limit);
-  const formatter = sharedChipNumberFormat(options.locale);
-  if (method === 'cap') {
-    return {
-      summarised: true,
-      text: `${formatter.format(limit)}+`,
-      exact,
-      hidden,
-      method,
-    };
+  const text = formatChipSummaryText(n, limit, method, options.locale);
+  return { summarised: true, text, exact, hidden, method };
+}
+
+/** Picks `limit` evenly spaced items and reports how many were left out. */
+function computeChipSample<T>(
+  items: readonly T[],
+  limit: number,
+): WarChipWindowResult<T> {
+  const total = items.length;
+  const sampled: T[] = [];
+  const stride = (total - 1) / Math.max(1, limit - 1);
+  for (let i = 0; i < limit; i += 1) {
+    const idx = Math.min(total - 1, Math.round(i * stride));
+    sampled.push(items[idx]!);
   }
-  if (method === 'compact') {
-    const units = ['', 'k', 'M', 'B', 'T'];
-    const tier = Math.min(Math.floor(Math.log10(n) / 3), units.length - 1);
-    const scaled = Math.floor((n / 1000 ** tier) * 10) / 10;
-    return {
-      summarised: true,
-      text: `≈${scaled}${units[tier]}`,
-      exact,
-      hidden,
-      method,
-    };
-  }
-  if (method === 'window') {
-    return {
-      summarised: true,
-      text: `1–${formatter.format(limit)} / ${formatter.format(n)}`,
-      exact,
-      hidden,
-      method,
-    };
-  }
-  const digits = Math.floor(Math.log10(n)) + 1;
-  const step = 10 ** Math.max(0, digits - 2);
+  const hidden = total - sampled.length;
   return {
-    summarised: true,
-    text: `≈${formatter.format(Math.round(n / step) * step)}`,
-    exact,
+    visible: sampled,
+    total,
     hidden,
-    method,
+    offset: 0,
+    summarised: true,
+    method: 'sample',
+    summaryText: `Sampled ${sampled.length} of ${total} items (${hidden} hidden)`,
   };
 }
 
@@ -251,7 +140,7 @@ export function summariseChipCount(
  * Windows or uniformly samples a large chip dataset so rendering stays bounded
  * while always reporting the exact count of hidden items.
  */
-export function windowChipItems<T>(
+export function computeChipWindow<T>(
   items: readonly T[],
   options: {
     maxPoints?: number;
@@ -270,28 +159,10 @@ export function windowChipItems<T>(
       offset: 0,
       summarised: false,
       method,
-      summaryText:
-        total === 0 ? 'No items' : `Showing all ${total} items`,
+      summaryText: total === 0 ? 'No items' : `Showing all ${total} items`,
     };
   }
-  if (method === 'sample') {
-    const sampled: T[] = [];
-    const stride = (total - 1) / Math.max(1, limit - 1);
-    for (let i = 0; i < limit; i += 1) {
-      const idx = Math.min(total - 1, Math.round(i * stride));
-      sampled.push(items[idx]!);
-    }
-    const hidden = total - sampled.length;
-    return {
-      visible: sampled,
-      total,
-      hidden,
-      offset: 0,
-      summarised: true,
-      method,
-      summaryText: `Sampled ${sampled.length} of ${total} items (${hidden} hidden)`,
-    };
-  }
+  if (method === 'sample') return computeChipSample(items, limit);
   const maxOffset = Math.max(0, total - limit);
   const offset = Math.min(
     maxOffset,
@@ -351,131 +222,35 @@ export const observeChipVisibility = sharedObservers.observeVisibility;
 /** Statistics for the shared resize and visibility observers. */
 export const sharedChipObserverStats = sharedObservers.stats;
 
-/** Stable `data-testid` identifiers exposed on `war-chip` parts when test hooks are enabled. */
-export const WAR_CHIP_TEST_IDS = {
-  base: 'war-chip',
-  control: 'war-chip-control',
-  label: 'war-chip-label',
-  count: 'war-chip-count',
-  remove: 'war-chip-remove',
-  pin: 'war-chip-pin',
-  menuButton: 'war-chip-menu-button',
-  menu: 'war-chip-menu',
-  tooltip: 'war-chip-tooltip',
-  loading: 'war-chip-loading',
-  retry: 'war-chip-retry',
-  stateMessage: 'war-chip-state-message',
-  featurePlaceholder: 'war-chip-feature-placeholder',
-} as const;
-
-export type WarChipTestPart = keyof typeof WAR_CHIP_TEST_IDS;
-
-/**
- * Global switch for `war-chip` test hooks (`data-testid` attributes and
- * `eventLog` recording). Set `warChipTestHooks.enabled = false` in production
- * builds to strip test attributes and stop event buffering.
- */
-export const warChipTestHooks = {
-  enabled: true,
-  testId(part: WarChipTestPart): string | undefined {
-    return this.enabled ? WAR_CHIP_TEST_IDS[part] : undefined;
-  },
-};
-
-/** Documented engine differences relevant to deterministic cross-environment testing. */
-export const CHIP_ENGINE_NOTES: readonly string[] = [
-  'Intl.NumberFormat grouping separators can differ between ICU versions (for example U+00A0 vs U+202F in French locales); pass fixedLocale to keep tests repeatable.',
-  'performance.now() resolution is clamped differently across browsers to mitigate timing side-channels; inject createChipFakeClock() for repeatable timing assertions.',
-  'Native setTimeout clamps nested timers to 4 ms in browsers; injected clocks bypass host timer clamping.',
-];
-
-/** A reference state entry rendered by visual regression and accessibility suites. */
-export interface WarChipReferenceState {
-  id: string;
-  description: string;
-  props: Readonly<Record<string, unknown>>;
-}
-
-/** Reference states covering every visual and semantic state of `war-chip`. */
-export const WAR_CHIP_REFERENCE_STATES: readonly WarChipReferenceState[] = [
-  { id: 'default', description: 'Basic label chip', props: { label: 'Design' } },
-  {
-    id: 'filter-selected',
-    description: 'Selected filter chip',
-    props: { label: 'Active', variant: 'filter', selected: true },
-  },
-  {
-    id: 'choice',
-    description: 'Choice chip',
-    props: { label: 'Daily', variant: 'choice' },
-  },
-  {
-    id: 'input',
-    description: 'Removable input chip',
-    props: { label: 'tag-alpha', variant: 'input' },
-  },
-  {
-    id: 'suggestion',
-    description: 'Suggestion chip',
-    props: { label: 'Try recent', variant: 'suggestion' },
-  },
-  {
-    id: 'count',
-    description: 'Chip with count',
-    props: { label: 'Inbox', count: 14 },
-  },
-  {
-    id: 'summarised',
-    description: 'Large count summarised by maxPoints',
-    props: {
-      label: 'Events',
-      count: 2_500_000,
-      countMax: 10_000_000,
-      maxPoints: 999,
-      sampling: 'compact',
-    },
-  },
-  {
-    id: 'status',
-    description: 'Status chip with glyph',
-    props: { label: 'Deploy', status: 'success' },
-  },
-  {
-    id: 'loading',
-    description: 'Loading data state',
-    props: { label: 'Syncing', loading: true },
-  },
-  {
-    id: 'empty',
-    description: 'Empty state with custom content',
-    props: { label: '', emptyContent: 'No tags' },
-  },
-  {
-    id: 'partial',
-    description: 'Partial data state',
-    props: { label: 'Metrics', partial: true },
-  },
-  {
-    id: 'invalid',
-    description: 'Invalid value with guidance',
-    props: { label: '', invalid: true, invalidContent: 'Check value' },
-  },
-  {
-    id: 'disabled',
-    description: 'Disabled chip',
-    props: { label: 'Archived', clickable: true, disabled: true },
-  },
-  {
-    id: 'readonly',
-    description: 'Read-only chip',
-    props: { label: 'Locked', clickable: true, readonly: true },
-  },
-];
-
-/** A deterministic permutation of the reference states for a seed. */
-export function seededChipReferenceStates(
-  seed: number,
-  size = WAR_CHIP_REFERENCE_STATES.length,
-): WarChipReferenceState[] {
-  return seededSample(WAR_CHIP_REFERENCE_STATES, seed, size);
-}
+export {
+  WAR_CHIP_TEST_IDS,
+  warChipTestHooks,
+  CHIP_ENGINE_NOTES,
+  WAR_CHIP_REFERENCE_STATES,
+  seededChipReferenceStates,
+} from './chip-reliability-test-support.js';
+export type {
+  WarChipTestPart,
+  WarChipReferenceState,
+} from './chip-reliability-test-support.js';
+export {
+  CHIP_SAMPLING_METHODS,
+  CHIP_RESIZE_MODES,
+} from './chip-reliability-types.js';
+export type {
+  WarChipSampling,
+  WarChipResizeMode,
+  WarChipHealth,
+  WarChipPerf,
+  WarChipErrorState,
+  WarChipErrorDetail,
+  WarChipLogEntry,
+  WarChipFeatureState,
+  WarChipFeature,
+  WarChipSnapshot,
+  WarChipDiagnostics,
+  WarChipCountSummary,
+  WarChipWindowResult,
+} from './chip-reliability-types.js';
+export { formatChipCountSummary as summariseChipCount };
+export { computeChipWindow as windowChipItems };

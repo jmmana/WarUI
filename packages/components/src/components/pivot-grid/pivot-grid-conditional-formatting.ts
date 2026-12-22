@@ -14,13 +14,8 @@ export function syncRegisterFormatPredicate(host: PivotGridHost, id: string, fn:
   host.requestUpdate();
 }
 
-/** Executes computeEffects for WarPivotGrid. */
-export function computeEffects(host: PivotGridHost, rows: readonly RowItem[], cols: readonly Col[], result: WarPivotGridResult,): ReturnType<typeof evaluateRules> | undefined {
-  if (!host.conditionalRules.length) {
-    host.effectsNow = new Map();
-    host.ruleStatus = [];
-    return undefined;
-  }
+/** Collects one rule cell per visible value cell. */
+function getRuleCells(host: PivotGridHost, rows: readonly RowItem[], cols: readonly Col[], result: WarPivotGridResult): WarPivotGridRuleCell[] {
   const cells: WarPivotGridRuleCell[] = [];
   const hasCols = host.columns.length > 0;
   for (const r of rows) {
@@ -48,6 +43,17 @@ export function computeEffects(host: PivotGridHost, rows: readonly RowItem[], co
       });
     }
   }
+  return cells;
+}
+
+/** Executes computeEffects for WarPivotGrid. */
+export function computeEffects(host: PivotGridHost, rows: readonly RowItem[], cols: readonly Col[], result: WarPivotGridResult,): ReturnType<typeof evaluateRules> | undefined {
+  if (!host.conditionalRules.length) {
+    host.effectsNow = new Map();
+    host.ruleStatus = [];
+    return undefined;
+  }
+  const cells = getRuleCells(host, rows, cols, result);
   const ids = new Set(host.values.map((v) => v.id ?? v.field));
   const out = evaluateRules(
     host.conditionalRules,

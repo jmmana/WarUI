@@ -26,3 +26,10 @@ docs/functions/functions.json
 docs/functions/groups.csv
 docs/functions/functions.csv
 apps/docs/public/functions/catalog.json
+.cache/
+
+# Browser files of the Blazor package: built by `pnpm run generate:blazor-assets` in CI and before
+# every release, never committed (they made every pair of pull requests conflict).
+dotnet/src/WarUI.Blazor/wwwroot/warui*.mjs
+dotnet/src/WarUI.Blazor/wwwroot/warui-licenses.md
+dotnet/src/WarUI.Blazor/wwwroot/assets/

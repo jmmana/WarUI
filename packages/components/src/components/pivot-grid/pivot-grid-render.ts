@@ -5,44 +5,49 @@ import { getCellKey } from './pivot-engine.js';
 import type { PivotAxisNode, WarPivotGridResult } from './pivot-engine.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
 
-/** Executes renderFlat for WarPivotGrid. */
-export function renderFlat(host: PivotGridHost, result: WarPivotGridResult): TemplateResult {
-  const leaves = (t: PivotAxisNode, fields: number): PivotAxisNode[] => {
-    if (!fields) return [t];
-    const out: PivotAxisNode[] = [];
-    const walk = (n: PivotAxisNode) => {
-      if (!n.children.length) out.push(n);
-      else n.children.forEach(walk);
-    };
-    walk(t);
-    return out;
+interface FlatLine {
+  kind: string;
+  labels: string[];
+  path: string[];
+  cpath: string[];
+}
+
+/** Lists the leaf nodes of an axis tree. */
+function getAxisLeaves(t: PivotAxisNode, fields: number): PivotAxisNode[] {
+  if (!fields) return [t];
+  const out: PivotAxisNode[] = [];
+  const walk = (n: PivotAxisNode) => {
+    if (!n.children.length) out.push(n);
+    else n.children.forEach(walk);
   };
-  const rowLeaves = leaves(result.rowTree, host.rows.length);
-  const colLeaves = leaves(result.colTree, host.columns.length);
-  interface Flat {
-    kind: string;
-    labels: string[];
-    path: string[];
-    cpath: string[];
+  walk(t);
+  return out;
+}
+
+/** Returns the member labels along a node's path. */
+function getPathLabels(root: PivotAxisNode, n: PivotAxisNode): string[] {
+  const out: string[] = [];
+  let node = root;
+  for (const k of n.path) {
+    node = node.children.find((c) => c.key === k) as PivotAxisNode;
+    out.push(node.label);
   }
-  const lines: Flat[] = [];
-  const labelsOf = (root: PivotAxisNode, n: PivotAxisNode): string[] => {
-    const out: string[] = [];
-    let node = root;
-    for (const k of n.path) {
-      node = node.children.find((c) => c.key === k) as PivotAxisNode;
-      out.push(node.label);
-    }
-    return out;
-  };
+  return out;
+}
+
+/** Builds the flat lines: one per populated leaf pair, then optional totals. */
+function createFlatLines(host: PivotGridHost, result: WarPivotGridResult): FlatLine[] {
+  const rowLeaves = getAxisLeaves(result.rowTree, host.rows.length);
+  const colLeaves = getAxisLeaves(result.colTree, host.columns.length);
+  const lines: FlatLine[] = [];
   for (const r of rowLeaves)
     for (const c of colLeaves)
       if (getCellKey(r.path, c.path) in result.cells)
         lines.push({
           kind: 'leaf',
           labels: [
-            ...labelsOf(result.rowTree, r),
-            ...labelsOf(result.colTree, c),
+            ...getPathLabels(result.rowTree, r),
+            ...getPathLabels(result.colTree, c),
           ],
           path: r.path,
           cpath: c.path,
@@ -68,6 +73,34 @@ export function renderFlat(host: PivotGridHost, result: WarPivotGridResult): Tem
       cpath: [],
     });
   }
+  return lines;
+}
+
+/** Renders one flat body row. */
+function renderFlatRow(host: PivotGridHost, result: WarPivotGridResult, l: FlatLine, heads: string[], vals: readonly unknown[]): TemplateResult {
+  return html`<tr role="row" data-flat=${l.kind}>
+    ${heads.map((_h, i) =>
+      l.kind === 'leaf' || i === 0
+        ? html`<th role="rowheader" scope="row">
+            ${l.labels[i] ?? ''}
+          </th>`
+        : html`<th role="rowheader" scope="row"></th>`,
+    )}${vals.map((_v, vi) => {
+      const v = result.cells[getCellKey(l.path, l.cpath)]?.[vi];
+      return html`<td
+        role="gridcell"
+        part="cell"
+        ?data-empty=${v === undefined || v === null}
+      >
+        ${host.fmt(v, vi)}
+      </td>`;
+    })}
+  </tr>`;
+}
+
+/** Executes renderFlat for WarPivotGrid. */
+export function renderFlat(host: PivotGridHost, result: WarPivotGridResult): TemplateResult {
+  const lines = createFlatLines(host, result);
   const heads = [...host.rows, ...host.columns];
   const vals = result.values.length
     ? result.values
@@ -93,27 +126,7 @@ export function renderFlat(host: PivotGridHost, result: WarPivotGridResult): Tem
         </tr>
       </thead>
       <tbody role="rowgroup">
-        ${lines.map(
-          (l) =>
-            html`<tr role="row" data-flat=${l.kind}>
-              ${heads.map((_h, i) =>
-                l.kind === 'leaf' || i === 0
-                  ? html`<th role="rowheader" scope="row">
-                      ${l.labels[i] ?? ''}
-                    </th>`
-                  : html`<th role="rowheader" scope="row"></th>`,
-              )}${vals.map((_v, vi) => {
-                const v = result.cells[getCellKey(l.path, l.cpath)]?.[vi];
-                return html`<td
-                  role="gridcell"
-                  part="cell"
-                  ?data-empty=${v === undefined || v === null}
-                >
-                  ${host.fmt(v, vi)}
-                </td>`;
-              })}
-            </tr>`,
-        )}
+        ${lines.map((l) => renderFlatRow(host, result, l, heads, vals))}
       </tbody>
     </table>
   </div>`;
