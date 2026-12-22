@@ -26,49 +26,7 @@ export interface AutoCompleteCacheStore<V> extends ResultStore<V> {
   invalidate(match: string | ((key: string) => boolean)): number;
 }
 
-const shared = new Map<string, AutoCompleteCacheStore<unknown>>();
-
-/** Clears every named shared cache (tests, logout). */
-export function autoCompleteResetSharedCaches(): void {
-  shared.clear();
-}
-
-/** An adapter over `sessionStorage`-like storage; values must be JSON-serializable. */
-export function autoCompleteStorageAdapter<V>(
-  storage: Pick<
-    Storage,
-    'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'
-  >,
-  prefix = 'war-autocomplete:',
-): AutoCompleteCacheAdapter<V> {
-  return {
-    get(key) {
-      const raw = storage.getItem(prefix + key);
-      if (raw === null) return undefined;
-      try {
-        return JSON.parse(raw) as V;
-      } catch {
-        return undefined;
-      }
-    },
-    set(key, value) {
-      try {
-        storage.setItem(prefix + key, JSON.stringify(value));
-      } catch {
-        /* quota exceeded: the cache is best effort */
-      }
-    },
-    delete(key) {
-      storage.removeItem(prefix + key);
-    },
-    clear() {
-      for (let i = storage.length - 1; i >= 0; i--) {
-        const k = storage.key(i);
-        if (k?.startsWith(prefix)) storage.removeItem(k);
-      }
-    },
-  };
-}
+export const shared = new Map<string, AutoCompleteCacheStore<unknown>>();
 
 /** Uses the given adapter, or an LRU cache with the size and ttl options. */
 function createCacheBackend<V>(
@@ -130,3 +88,5 @@ export function getAutoCompleteCacheStore<V>(
   if (options.namespace) shared.set(options.namespace, store);
   return store;
 }
+
+export { applyResetSharedCaches as autoCompleteResetSharedCaches, createStorageAdapter as autoCompleteStorageAdapter } from './autocomplete-cache-storage.js';
