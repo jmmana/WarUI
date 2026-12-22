@@ -73,3 +73,5 @@ export function adoptFallback(host: SwitchHost): void {
   if (fallback.disabled) host.disabled = true;
   fallback.remove();
 }
+
+export { getThemeTokens as themeTokens };

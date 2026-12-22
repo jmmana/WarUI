@@ -207,3 +207,5 @@ export function renderMarkers(host: SparklineHost, shapes: Shape[], map: MarkerM
 }
 
 export { renderMarkers as drawMarkers };
+
+export { renderPie as drawPie, renderBullet as drawBullet };

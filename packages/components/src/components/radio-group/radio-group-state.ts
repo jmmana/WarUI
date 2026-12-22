@@ -267,3 +267,5 @@ export function destroy(host: RadioGroupHost): void {
   host.past = [];
   host.eventLog = [];
 }
+
+export { getTokenValues as exportTokens };
