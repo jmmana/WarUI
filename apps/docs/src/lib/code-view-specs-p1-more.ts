@@ -4,8 +4,8 @@ import {
   tokenizeLines,
   resolveLanguage,
   renderStaticHtml,
-} from '../../../../packages/core/src/code-view/index.js';
-import { warCodeViewTestKit } from '../../../../packages/components/src/components/code-view/code-view-testkit.js';
+} from '@warlockcode/warui-core/code-view';
+import { warCodeViewTestKit } from '@warlockcode/warui/components/code-view/code-view-testkit';
 import {
   registerWarCodeViewTheme,
   WarCodeView,

@@ -19,7 +19,7 @@ import {
   trimBlankLines,
   unregisterLanguage,
   verdictDiagnostics,
-} from '../../../../packages/core/src/code-view/index.js';
+} from '@warlockcode/warui-core/code-view';
 import { textOf, tick, spans, type CodeViewSpec } from './code-view-specs.js';
 
 const spec = (
