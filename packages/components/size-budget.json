@@ -289,6 +289,10 @@
       "budget": 106.6,
       "enforce": false
     },
+    "mind-map/war-mind-map": {
+      "budget": 20.2,
+      "enforce": false
+    },
     "modal/war-modal": {
       "budget": 27.9,
       "enforce": false

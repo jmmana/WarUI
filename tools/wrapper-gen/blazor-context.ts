@@ -86,8 +86,9 @@ function classifyValue(element: ElementModel) {
       (p) => p.name === 'value' && /\bnumber\b/.test(p.type),
     );
   // A form value that is not a single string (a list, a range) binds as JSON.
+  // An object two-way value (a tree) binds as JSON too.
   const jsonValue =
-    !model &&
+    (!model || valueModel) &&
     element.properties.some(
       (p) => p.name === 'value' && cs(p.type) === 'JsonElement',
     );

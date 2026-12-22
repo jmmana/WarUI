@@ -143,7 +143,7 @@ export function apply(host: TooltipHost, next: boolean, cause: WarTooltipCause, 
       );
     syncPositioning(host, true);
     if (host.interactive && cause !== 'hover')
-      applyInteractiveFocus(host);
+      internals.position.applyWhenStarted(() => applyInteractiveFocus(host));
     applyAnnouncementQueue(host, 'open', getAnnouncement(host));
   } else {
     applyHideSteps(host, cause);
@@ -234,6 +234,7 @@ export function handleDelay(host: TooltipHost, next: boolean, duration: number, 
 export function handleTriggerEnter(host: TooltipHost, event: PointerEvent): void {
   const internals = getTooltipInternals(host);
   if (event.pointerType === 'touch' || !hasTrigger(host, 'hover')) return;
+  void internals.position.preload();
   internals.overTrigger = true;
   if (host.followCursor && !internals.focused) {
     internals.position.pointer(event, true);
