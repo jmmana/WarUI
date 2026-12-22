@@ -1,0 +1,73 @@
+import type { LineChartHost } from './line-chart-host.js';
+import type { LineInput, LineShaped } from './line-chart-data-types.js';
+import type { LineDataOptions } from './line-chart-data-types.js';
+import { getDataIssues, isTyped } from './line-chart-data-issues.js';
+import { getLinePart } from './line-chart-parts.js';
+
+/** True when the data is not a plain list of records, or an option reshapes it. */
+function isShapingNeeded(data: unknown, o: LineDataOptions): boolean {
+  const first: unknown = Array.isArray(data) ? data[0] : undefined;
+  const isRecords =
+    !data ||
+    (Array.isArray(data) &&
+      (first === undefined ||
+        (typeof first === 'object' &&
+          !Array.isArray(first) &&
+          !isTyped(first))));
+  return Boolean(
+    !isRecords ||
+    o.groupBy ||
+    o.transforms?.length ||
+    o.rebase ||
+    (o.numbers && o.numbers !== 'strict') ||
+    o.time ||
+    (o.xOrder && o.xOrder !== 'input') ||
+    o.schema ||
+    o.maxPoints !== undefined,
+  );
+}
+
+/**
+ * True when a download is running, or the inputs may need one. A plain chart
+ * answers false, so its `updateComplete` settles as fast as without parts.
+ */
+export function hasPartsInUse(chart: LineChartHost): boolean {
+  return Boolean(
+    chart.partLoads.size ||
+    chart.active !== undefined ||
+    (chart.source ?? chart.markers) ||
+    chart.curve !== 'linear' ||
+    isShapingNeeded(chart.data, chart.dataOptions ?? {}) ||
+    (Array.isArray(chart.series) &&
+      chart.series.some((s) => s.area || s.band || s.curve || s.stroke)),
+  );
+}
+
+/**
+ * The records, series and keys to draw. Plain records are used as they are;
+ * anything else waits, with no points, for the data part.
+ */
+export function getRecordShape(chart: LineChartHost): LineShaped {
+  const input: LineInput = {
+    data: chart.data,
+    series: Array.isArray(chart.series) ? chart.series : [],
+    categoryKey: chart.xField ?? chart.categoryKey,
+    valueKey: chart.yField ?? chart.valueKey,
+  };
+  const options = chart.dataOptions ?? {};
+  chart.isDataPending = false;
+  if (isShapingNeeded(input.data, options)) {
+    const part = getLinePart(chart, 'data');
+    if (part) return part.getLineChartShape(input, options);
+    chart.isDataPending = true;
+    return { ...input, data: [], issues: [], offsets: {} };
+  }
+  const shaped: LineShaped = {
+    ...input,
+    data: Array.isArray(input.data) ? input.data : [],
+    issues: [],
+    offsets: {},
+  };
+  getDataIssues(shaped, shaped.issues);
+  return shaped;
+}

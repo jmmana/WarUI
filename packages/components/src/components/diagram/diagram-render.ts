@@ -10,7 +10,7 @@ import { renderConnector, getPageBounds } from './diagram-connector-interaction.
 import { renderFindBar, findOverlay } from './diagram-find.js';
 import { containerName, scheduleVisibleChange } from './diagram-focus-navigation.js';
 import { entryItem } from './diagram-groups-toolbar.js';
-import { onScrollbarInput, onMinimapPointer, renderTransform } from './diagram-keyboard-zoom.js';
+import { onScrollbarInput, renderTransform } from './diagram-keyboard-zoom.js';
 import { renderEdgeHandles } from './diagram-node-render.js';
 import { renderNode } from './diagram-node-view.js';
 import { groupLayout } from './diagram-options-layout.js';
@@ -137,34 +137,6 @@ function renderScrollbars(host: DiagramHost, contentBounds: DiagramRectLike) {
             `;
 }
 
-/** Renders the minimap with the node boxes and the viewport frame. */
-function renderMinimap(host: DiagramHost, nodes: RenderNode[], contentBounds: DiagramRectLike, visible: DiagramRectLike) {
-  return html`
-              <div class="minimap" role="group" aria-label=${host.extras.t('minimap.label')}>
-                <svg
-                  viewBox="0 0 160 96"
-                  aria-label="Minimap navigator"
-                  @pointerdown=${(event: PointerEvent) => onMinimapPointer(host, event, true)}
-                  @pointermove=${(event: PointerEvent) => {
-                    if (host.minimapPointer) onMinimapPointer(host, event);
-                  }}
-                  @pointerup=${() => {
-                    host.minimapPointer = false;
-                  }}
-                >
-                  ${nodes.map((node) => svg`<rect class="minimap-node" x=${((node.x - contentBounds.x) / Math.max(contentBounds.width, 1)) * 160} y=${((node.y - contentBounds.y) / Math.max(contentBounds.height, 1)) * 96} width=${Math.max(1, (node.width / Math.max(contentBounds.width, 1)) * 160)} height=${Math.max(1, (node.height / Math.max(contentBounds.height, 1)) * 96)}></rect>`)}
-                  <rect
-                    class="minimap-viewport"
-                    x=${((visible.x - contentBounds.x) / Math.max(contentBounds.width, 1)) * 160}
-                    y=${((visible.y - contentBounds.y) / Math.max(contentBounds.height, 1)) * 96}
-                    width=${Math.max(2, (visible.width / Math.max(contentBounds.width, 1)) * 160)}
-                    height=${Math.max(2, (visible.height / Math.max(contentBounds.height, 1)) * 96)}
-                  ></rect>
-                </svg>
-              </div>
-            `;
-}
-
 /** Renders buttons that reveal nodes outside the visible area. */
 function renderOffscreenNodes(host: DiagramHost, offscreenNodes: RenderNode[]) {
   return html`
@@ -286,7 +258,7 @@ export function render(host: DiagramHost) {
       ${renderSurface(host, { nodes, nodeById, drawnNodes, defs, connectors, parallel, visible })}
       ${renderEditor(host)}
       ${host.showScrollbars ? renderScrollbars(host, contentBounds) : ''}
-      ${host.showMinimap && nodes.length > 0 ? renderMinimap(host, nodes, contentBounds, visible) : ''}
+      ${host.showMinimap && nodes.length > 0 ? host.renderFeature('minimap', nodes, contentBounds, visible) : ''}
       ${offscreenNodes.length > 0 ? renderOffscreenNodes(host, offscreenNodes) : ''}
       ${renderAnnouncements(host, visible)}
     </section>

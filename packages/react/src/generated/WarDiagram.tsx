@@ -14,7 +14,9 @@ import type {
   DiagramNodeFields,
   DiagramNodeState,
   DiagramNodeStyle,
+  DiagramPoint,
   DiagramReconcileMode,
+  DiagramTableOptions,
   DiagramTextDirectionOption,
   DiagramThemeName,
   DiagramViewportState,
@@ -54,6 +56,8 @@ type NativeElement = HTMLElement & {
   animatedEdges?: boolean;
   relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
   allowSelfReference?: boolean;
+  connectorEditing?: boolean;
+  tableOptions?: DiagramTableOptions | undefined;
   searchEnabled?: boolean;
   searchCaseSensitive?: boolean;
   searchWholeWord?: boolean;
@@ -190,6 +194,8 @@ export interface WarDiagramProps extends Omit<
   | 'animatedEdges'
   | 'relationshipRouting'
   | 'allowSelfReference'
+  | 'connectorEditing'
+  | 'tableOptions'
   | 'searchEnabled'
   | 'searchCaseSensitive'
   | 'searchWholeWord'
@@ -318,6 +324,9 @@ export interface WarDiagramProps extends Omit<
   | 'onTransformRotate'
   | 'onShapeChange'
   | 'onNodeStateChange'
+  | 'onTableToggle'
+  | 'onTableColors'
+  | 'onConnectorRouteChange'
 > {
   a11yArrowNavigation?: 'spatial' | 'order' | 'off';
   a11yDirectionalCone?: number;
@@ -344,6 +353,8 @@ export interface WarDiagramProps extends Omit<
   animatedEdges?: boolean;
   relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
   allowSelfReference?: boolean;
+  connectorEditing?: boolean;
+  tableOptions?: DiagramTableOptions | undefined;
   searchEnabled?: boolean;
   searchCaseSensitive?: boolean;
   searchWholeWord?: boolean;
@@ -545,6 +556,18 @@ export interface WarDiagramProps extends Omit<
   onNodeStateChange?: (
     event: CustomEvent<{ id: string; states: DiagramNodeState[] }>,
   ) => void;
+  onTableToggle?: (
+    event: CustomEvent<{ id: string; expanded: boolean }>,
+  ) => void;
+  onTableColors?: (
+    event: CustomEvent<{
+      colors: Record<string, string>;
+      conflicts: [string, string][];
+    }>,
+  ) => void;
+  onConnectorRouteChange?: (
+    event: CustomEvent<{ id: string; points: DiagramPoint[] }>,
+  ) => void;
 }
 
 export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
@@ -572,6 +595,8 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       animatedEdges,
       relationshipRouting,
       allowSelfReference,
+      connectorEditing,
+      tableOptions,
       searchEnabled,
       searchCaseSensitive,
       searchWholeWord,
@@ -700,6 +725,9 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       onTransformRotate,
       onShapeChange,
       onNodeStateChange,
+      onTableToggle,
+      onTableColors,
+      onConnectorRouteChange,
       ...attributes
     },
     ref,
@@ -744,6 +772,9 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         node.relationshipRouting = relationshipRouting;
       if (allowSelfReference !== undefined)
         node.allowSelfReference = allowSelfReference;
+      if (connectorEditing !== undefined)
+        node.connectorEditing = connectorEditing;
+      if (tableOptions !== undefined) node.tableOptions = tableOptions;
       if (searchEnabled !== undefined) node.searchEnabled = searchEnabled;
       if (searchCaseSensitive !== undefined)
         node.searchCaseSensitive = searchCaseSensitive;
@@ -1052,6 +1083,30 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         );
       };
       node.addEventListener('war-node-state-change', handleonNodeStateChange);
+      const handleonTableToggle = (event: Event) => {
+        onTableToggle?.(
+          event as CustomEvent<{ id: string; expanded: boolean }>,
+        );
+      };
+      node.addEventListener('war-table-toggle', handleonTableToggle);
+      const handleonTableColors = (event: Event) => {
+        onTableColors?.(
+          event as CustomEvent<{
+            colors: Record<string, string>;
+            conflicts: [string, string][];
+          }>,
+        );
+      };
+      node.addEventListener('war-table-colors', handleonTableColors);
+      const handleonConnectorRouteChange = (event: Event) => {
+        onConnectorRouteChange?.(
+          event as CustomEvent<{ id: string; points: DiagramPoint[] }>,
+        );
+      };
+      node.addEventListener(
+        'war-connector-route-change',
+        handleonConnectorRouteChange,
+      );
       return () => {
         node.removeEventListener('war-viewport-change', handleonViewportChange);
         node.removeEventListener('war-layout-start', handleonLayoutStart);
@@ -1108,6 +1163,12 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         node.removeEventListener(
           'war-node-state-change',
           handleonNodeStateChange,
+        );
+        node.removeEventListener('war-table-toggle', handleonTableToggle);
+        node.removeEventListener('war-table-colors', handleonTableColors);
+        node.removeEventListener(
+          'war-connector-route-change',
+          handleonConnectorRouteChange,
         );
       };
     });

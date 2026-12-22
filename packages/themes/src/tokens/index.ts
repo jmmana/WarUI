@@ -11,6 +11,7 @@ export {
   type ContrastCheck,
 } from './brand.js';
 export { contrastRatio } from './color.js';
+export { erTableTokens } from './er-table.js';
 export {
   colorScale,
   definePalette,

@@ -130,6 +130,47 @@ export class WarBarChart extends BarChartLifecycle {
       props: { showDataTable: false, accessibleTable: undefined },
       load: () => import('./features/table.js'),
     },
+    annotations: {
+      props: {
+        referenceLines: undefined,
+        thresholdLines: undefined,
+        bands: undefined,
+        statLines: undefined,
+        statBands: undefined,
+        annotations: undefined,
+        annotationMode: undefined,
+      },
+      load: () => import('./features/annotations.js'),
+    },
+    encoding: {
+      props: { encoding: undefined },
+      load: () => import('./features/encoding.js'),
+    },
+    drill: {
+      props: { drilldown: undefined },
+      load: () => import('./features/drill.js'),
+    },
+    editing: {
+      props: { editing: undefined },
+      load: () => import('./features/editing.js'),
+    },
+    controls: {
+      props: { toolbar: undefined, contextMenu: undefined, accessibility: undefined },
+      load: () => import('./features/controls.js'),
+    },
+    canvas: {
+      props: { performance: undefined },
+      load: () => import('./features/canvas.js'),
+    },
+    zoom: {
+      props: {
+        zoom: undefined,
+        toolbar: undefined,
+        interactionMode: undefined,
+        categoryAxis: undefined,
+      },
+      load: () => import('./features/zoom.js'),
+    },
   });
 
   static override properties: PropertyDeclarations = {

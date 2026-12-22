@@ -22,21 +22,12 @@ import {
 } from './bar-chart-edit-history.js';
 
 import {
-  computeValueFromPixel,
-  handleBarDrag,
-  openValueEditor,
-  applyTypedValue,
-  handleBarKey,
-  handleEditShortcut,
-} from './bar-chart-edit-drag.js';
-import {
   getEditCategories,
   applyReorder,
-  handleLabelDrag,
-  handleLabelKey,
 } from './bar-chart-edit-labels.js';
 
-import { renderEditOverlay, renderEditBelow } from './bar-chart-edit-view.js';
+import { nothing } from 'lit';
+import { renderEditBelow } from './bar-chart-edit-message.js';
 
 import {
   applyEdit,
@@ -58,6 +49,8 @@ import {
 } from './bar-chart-edit-rows.js';
 
 type Accessor = string | number | ((datum: unknown) => unknown);
+/** The lazy pointer and keyboard code, see `features/editing.ts`. */
+type EditingParts = typeof import('./features/editing.js');
 
 export interface EditHost {
   readonly options: WarBarChartEditing | undefined;
@@ -79,6 +72,8 @@ export interface EditHost {
   format: (value: number) => string;
   announce: (message: string) => void;
   requestUpdate: () => void;
+  /** Undefined until the editing feature has loaded. */
+  parts: () => EditingParts | undefined;
 }
 
 export interface Target {
@@ -250,27 +245,27 @@ export class EditController {
   }
 
   invert(pixel: number): number {
-    return computeValueFromPixel(this, pixel);
+    return this.host.parts()?.computeValueFromPixel(this, pixel) ?? 0;
   }
 
   drag(shape: BarShape, category: string, start: PointerEvent): void {
-    return handleBarDrag(this, shape, category, start);
+    this.host.parts()?.handleBarDrag(this, shape, category, start);
   }
 
   openEditor(category: string, series: number, from: 'enter' | 'dblclick') {
-    return openValueEditor(this, category, series, from);
+    return this.host.parts()?.openValueEditor(this, category, series, from) ?? false;
   }
 
   async type(text: string): Promise<void> {
-    return applyTypedValue(this, text);
+    return this.host.parts()?.applyTypedValue(this, text);
   }
 
   barKey(event: KeyboardEvent, category: string, series: number): boolean {
-    return handleBarKey(this, event, category, series);
+    return this.host.parts()?.handleBarKey(this, event, category, series) ?? false;
   }
 
   shortcut(event: KeyboardEvent): boolean {
-    return handleEditShortcut(this, event);
+    return this.host.parts()?.handleEditShortcut(this, event) ?? false;
   }
 
   categories(): string[] {
@@ -282,15 +277,15 @@ export class EditController {
   }
 
   dragLabel(category: string, start: PointerEvent): void {
-    return handleLabelDrag(this, category, start);
+    this.host.parts()?.handleLabelDrag(this, category, start);
   }
 
   labelKey(category: string, event: KeyboardEvent): void {
-    return handleLabelKey(this, category, event);
+    this.host.parts()?.handleLabelKey(this, category, event);
   }
 
   overlay() {
-    return renderEditOverlay(this);
+    return this.host.parts()?.renderEditOverlay(this) ?? nothing;
   }
 
   below() {

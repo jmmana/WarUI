@@ -2,10 +2,29 @@
  * Diagram interactive search find bar and match highlight rings.
  * Roadmap IDs: DIAG-A20-F01, DIAG-A20-F02, DIAG-A20-F03, DIAG-A20-F04, DIAG-A20-F05.
  */
-import { html, nothing, svg } from 'lit';
+import { css, html, nothing, svg } from 'lit';
 import type { DiagramNode } from '@warlockcode/warui-core/diagram/model';
 import type { WarDiagram } from '../war-diagram.js';
 import type { DiagramInternals } from './internals.js';
+
+/** Styles of the find bar, adopted when the feature loads. */
+export const styles = css`
+      .find-bar {
+        position: absolute;
+        inset-block-start: 8px;
+        inset-inline-end: 8px;
+        z-index: 3;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        padding: 6px 8px;
+        background: var(--war-diagram-color-surface);
+        color: var(--war-diagram-color-on-surface);
+        border: 1px solid var(--war-diagram-color-border);
+        border-radius: var(--war-diagram-radius-small);
+        font: 13px var(--war-diagram-font-family);
+      }
+`;
 
 const internal = (host: WarDiagram) => host as unknown as DiagramInternals;
 

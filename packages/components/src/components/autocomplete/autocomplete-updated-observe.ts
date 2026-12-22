@@ -1,12 +1,12 @@
 import { autoCompleteCompletionText } from './autocomplete-completion.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
-import { measureTags } from './autocomplete-create-groups.js';
+import { autoCompleteFeature, hasAutoCompleteFeature } from './autocomplete-features.js';
 import { getEffectiveAutofill } from './autocomplete-multi-overflow.js';
 
 /** Measures the tags and observes the width for auto overflow. */
 export function applyObserveTagOverflow(host: AutocompleteHost): void {
   if (host.multiple && host.tagOverflow === 'auto') {
-    measureTags(host);
+    if (hasAutoCompleteFeature('tags')) autoCompleteFeature('tags').measureTags(host);
     const base = host.shadowRoot?.querySelector<HTMLElement>('[part=base]');
     if (base && !host.resizeObs && typeof ResizeObserver !== 'undefined') {
       host.resizeObs = new ResizeObserver(() => {

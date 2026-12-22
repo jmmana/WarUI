@@ -29,17 +29,14 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
 
 
   /** Returns the form value that belongs to a state. @exception default-path */
-  private valueFor(state: WarTriState): string {
+  private getValueFor(state: WarTriState): string {
     const host = getTriStateHost(this);
-    if (state === 'checked') return host.checkedValue ?? 'checked';
-    if (state === 'indeterminate')
-      return host.indeterminateValue ?? 'indeterminate';
-    return host.uncheckedValue ?? 'unchecked';
+    return host[`${state}Value`] ?? state;
   }
 
 
   /** Builds the change detail that the public `setState()` and `reset()` methods emit. @exception sync-public-contract */
-  private detail(
+  private getDetail(
     state: WarTriState,
     previousState: WarTriState,
     source: Source,
@@ -50,7 +47,7 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
       source,
       indeterminate: state === 'indeterminate',
       checked: state === 'checked',
-      value: this.valueFor(state),
+      value: this.getValueFor(state),
     };
   }
 
@@ -59,7 +56,7 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
   getStateName(state: WarTriState = this.getState()): string {
     const host = getTriStateHost(this);
     return (
-      this.stateText(state) ||
+      this.getStateText(state) ||
       host.localize.message(
         state === 'checked'
           ? 'triStateChecked'
@@ -102,25 +99,19 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
 
   /** The submitted value of a state (checkedValue, indeterminateValue, uncheckedValue). @exception sync-public-contract */
   getSerializedValue(state: WarTriState = this.getState()): string {
-    return this.valueFor(state);
+    return this.getValueFor(state);
   }
 
 
   /** Returns the readable text of a state. @exception default-path */
-  private stateText(state: WarTriState): string {
+  private getStateText(state: WarTriState): string {
     const host = getTriStateHost(this);
-    return (
-      (state === 'checked'
-        ? host.checkedLabel
-        : state === 'indeterminate'
-          ? host.indeterminateLabel
-          : host.uncheckedLabel) || ''
-    );
+    return host[`${state}Label`] || '';
   }
 
 
   /** Computes the accessible name that the public state methods write to the form internals. @exception sync-public-contract */
-  private accessibleName(): string {
+  private getAccessibleName(): string {
     const host = getTriStateHost(this);
     const direct = this.getAttribute('aria-label');
     if (direct) return direct;
@@ -134,10 +125,7 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
         .join(' ');
       if (text) return text;
     }
-    const labels = host.internals?.labels
-      ? Array.from(host.internals.labels)
-      : [];
-    const fromLabel = labels[0]?.textContent?.trim();
+    const fromLabel = host.internals?.labels?.[0]?.textContent?.trim();
     return (
       fromLabel || host.label || host.localize.message('triStateCheckboxLabel')
     );
@@ -151,7 +139,7 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
     if (host.trackHistory && this.recorded && this.recorded !== now)
       this.history.push({ from: this.recorded, to: now, at: Date.now(), source });
     if (host.announceChanges && host.initialized && this.recorded !== now) {
-      const name = this.accessibleName();
+      const name = this.getAccessibleName();
       host.announcement = host.announcementFormatter
         ? host.announcementFormatter(now, name)
         : `${name}: ${this.getStateName(now)}`;
@@ -167,18 +155,18 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
 
 
   /** Emits the change after the public `state` setter, which reports synchronously. @exception sync-public-contract */
-  private notifyProgrammatic(previous: WarTriState): void {
+  private emitProgrammaticChange(previous: WarTriState): void {
     const host = getTriStateHost(this);
     const next = this.getState();
     if (previous === next) return;
     this.updateIndicator();
     if (host.initialized && !host.interacting)
-      this.emit('change', this.detail(next, previous, 'programmatic'));
+      this.emit('change', this.getDetail(next, previous, 'programmatic'));
   }
 
 
   /** Commits a state change for the public `setState()` and `reset()` methods. @exception sync-public-contract */
-  private commit(next: WarTriState, source: Source): void {
+  private applyState(next: WarTriState, source: Source): void {
     const host = getTriStateHost(this);
     const previous = this.getState();
     if (next === previous) return;
@@ -191,6 +179,6 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
     if (!host.initialized && source !== 'reset') host.initialized = true;
     this.updateIndicator();
     if (this.isConnected && host.initialized)
-      this.emit('change', this.detail(next, previous, source));
+      this.emit('change', this.getDetail(next, previous, source));
   }
 }

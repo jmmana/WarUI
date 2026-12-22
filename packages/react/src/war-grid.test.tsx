@@ -1,6 +1,6 @@
 import { act, createElement, createRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WarGrid as WarGridElement } from '@warlockcode/warui';
 import { WarGrid, type WarGridProps, type WarGridRef } from './war-grid.js';
 
@@ -89,7 +89,8 @@ describe('React WarGrid', () => {
     expect(grid().textContent).toContain('People');
     expect(grid().getAttribute('density')).toBe('compact');
     expect(grid().hasAttribute('column-virtualization')).toBe(true);
-    expect(grid().groupingApi).toBeDefined();
+    // The grouping code loads on demand.
+    await vi.waitFor(() => expect(grid().groupingApi).toBeDefined());
   });
 
   it('keeps one grid across renders with an inline getRowId', () => {

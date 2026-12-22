@@ -12,10 +12,9 @@ These functions stay in the core on purpose. Each one is tagged `@exception defa
 - `getState` (tri-state-base-state-api.ts): runs on every default mount (proved by core-honest).
 - `isIndeterminate` (tri-state-base-state-api.ts): runs on every default mount (proved by core-honest).
 - `initialState` (tri-state-base-helpers.ts): runs on every default mount (proved by core-honest).
-- `valueFor` (tri-state-base-helpers.ts): runs on every default mount (proved by core-honest).
-- `stateText` (tri-state-base-helpers.ts): runs on every default mount (proved by core-honest).
+- `getValueFor` (tri-state-base-helpers.ts): runs on every default mount (proved by core-honest).
+- `getStateText` (tri-state-base-helpers.ts): runs on every default mount (proved by core-honest).
 - `render` (tri-state-base-render.ts): runs on every default mount (proved by core-honest).
 - `indeterminate` (tri-state-base-state-properties.ts): runs on every default mount (proved by core-honest).
 - `willUpdate` (war-tri-state-checkbox.ts): runs on every default mount (proved by core-honest).
-- `firstUpdated` (war-tri-state-checkbox.ts): runs on every default mount (proved by core-honest).
 - `updated` (war-tri-state-checkbox.ts): runs on every default mount (proved by core-honest).

@@ -9,7 +9,7 @@ import type {
   LinePoint,
   LineSeriesOptions,
   ResolvedSeries,
-} from './line-chart-core.js';
+} from './line-chart-core-types.js';
 import type { LineDataOptions } from './line-chart-data.js';
 
 export interface WarLineChartGrid {

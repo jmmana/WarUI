@@ -130,13 +130,6 @@ export const toolbarStyles = css`
   :host([data-restoring]) svg {
     opacity: 0.35;
   }
-  :host([data-toolbar='bottom']) {
-    display: flex;
-    flex-direction: column;
-  }
-  :host([data-toolbar='bottom']) .war-toolbar {
-    order: 1;
-  }
   :host([data-fullscreen]) {
     background: var(--war-barchart-background, var(--war-color-surface));
     padding: 1rem;
@@ -146,104 +139,5 @@ export const toolbarStyles = css`
     inset: 0;
     z-index: 1000;
     overflow: auto;
-  }
-  .war-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--war-barchart-toolbar-gap, 2px);
-    padding: 2px;
-    justify-content: flex-end;
-    color: var(--war-barchart-toolbar-color, var(--war-color-on-surface));
-    background: var(--war-barchart-toolbar-background, transparent);
-  }
-  .war-toolbar.start {
-    justify-content: flex-start;
-  }
-  .war-toolbar.center {
-    justify-content: center;
-  }
-  .war-toolbar.left,
-  .war-toolbar.right {
-    float: left;
-    flex-direction: column;
-    width: 44px;
-  }
-  .war-toolbar.right {
-    float: right;
-  }
-  .war-toolbar.floating {
-    box-shadow: 0 2px 8px
-      color-mix(in srgb, var(--war-color-on-surface) 25%, transparent);
-    border-radius: 6px;
-  }
-  .war-toolbar.overlay {
-    position: absolute;
-    z-index: 2;
-    top: 4px;
-    right: 4px;
-    float: none;
-    background: var(
-      --war-barchart-toolbar-background,
-      color-mix(in srgb, var(--war-color-surface) 85%, transparent)
-    );
-  }
-  .war-toolbar.overlay.bottom {
-    top: auto;
-    bottom: 4px;
-  }
-  .war-toolbar.overlay.left {
-    right: auto;
-    left: 4px;
-  }
-  .tool {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    min-width: var(--war-barchart-toolbar-size, 28px);
-    min-height: var(--war-barchart-toolbar-size, 28px);
-    font: inherit;
-    color: inherit;
-    background: none;
-    border: 1px solid
-      var(--war-barchart-toolbar-border, var(--war-color-border));
-    border-radius: var(--war-barchart-toolbar-radius, 4px);
-    cursor: pointer;
-  }
-  .flat .tool {
-    border-color: transparent;
-  }
-  .tool[aria-pressed='true'] {
-    background: var(--war-color-primary);
-    color: var(--war-color-on-primary);
-  }
-  .tool:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-  .tool[data-tip]:hover::after,
-  .tool[data-tip]:focus-visible::after {
-    content: attr(data-tip);
-    position: absolute;
-    z-index: 3;
-    top: 100%;
-    right: 0;
-    white-space: nowrap;
-    padding: 2px 6px;
-    border-radius: 4px;
-    background: var(--war-color-on-surface);
-    color: var(--war-color-surface);
-    pointer-events: none;
-    animation: war-tip 1ms var(--war-tip-delay, 400ms) both;
-  }
-  @keyframes war-tip {
-    from {
-      visibility: hidden;
-    }
-    to {
-      visibility: visible;
-    }
   }
 `;

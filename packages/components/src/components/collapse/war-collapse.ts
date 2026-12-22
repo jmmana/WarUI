@@ -123,6 +123,20 @@ export class WarCollapse extends CollapseProperties4 {
       props: { persistKey: undefined },
       load: () => import('./features/persist.js'),
     },
+    options: {
+      props: {
+        tooltip: '',
+        headerTooltip: false,
+        trigger: 'click',
+        openOnFocus: false,
+        closeOnOutside: false,
+        openOnHash: false,
+        hashSync: undefined,
+        autoToggle: false,
+        contentProvider: undefined,
+      },
+      load: () => import('./features/options.js'),
+    },
   });
   static override properties = {
     ...CollapseProperties1.properties,

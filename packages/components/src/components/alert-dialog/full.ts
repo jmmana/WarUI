@@ -4,7 +4,9 @@
  */
 import { provideFeatures } from '../../base/features.js';
 import { WarAlertDialog } from './war-alert-dialog.js';
+import { decisions } from './alert-dialog-decisions.js';
 import * as coordination from './features/coordination.js';
+import * as confirmFlows from './alert-dialog-confirm-flows.js';
 import * as details from './features/details.js';
 import * as guards from './features/guards.js';
 import * as motion from './features/motion.js';
@@ -19,5 +21,7 @@ provideFeatures(WarAlertDialog, {
   surfaces,
   timers,
 });
+
+decisions.module = confirmFlows;
 
 export * from './war-alert-dialog.js';

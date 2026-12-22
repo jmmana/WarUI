@@ -1,0 +1,79 @@
+/**
+ * Minimap navigator: the node boxes and the visible area, draggable to move
+ * the view. Loaded when `showMinimap` is set.
+ */
+import { css, html, svg } from 'lit';
+import type { DiagramNode, DiagramRect } from '@warlockcode/warui-core/diagram/model';
+import type { DiagramHost } from '../diagram-host.js';
+import { handleMinimapPointer } from '../diagram-minimap-pointer.js';
+import type { WarDiagram } from '../war-diagram.js';
+
+export const styles = css`
+      .minimap {
+        position: absolute;
+        inset-block-end: 3.75rem;
+        inset-inline-end: 0.75rem;
+        inline-size: 10rem;
+        block-size: 6rem;
+        border: 1px solid var(--war-diagram-color-border-subtle);
+        border-radius: var(--war-diagram-radius-small);
+        background: var(--war-diagram-color-surface);
+        cursor: crosshair;
+      }
+      .minimap svg {
+        inline-size: 100%;
+        block-size: 100%;
+        touch-action: none;
+      }
+      .minimap-node {
+        fill: var(--war-diagram-color-primary-container);
+        stroke: var(--war-diagram-color-primary);
+        stroke-width: 0.75;
+      }
+      .minimap-viewport {
+        fill: var(--war-diagram-color-surface);
+        fill-opacity: 0.35;
+        stroke: var(--war-diagram-color-focus-ring);
+        stroke-width: 1.5;
+      }
+`;
+
+const WIDTH = 160;
+const HEIGHT = 96;
+
+/** Scales a model rectangle into the minimap; `least` keeps tiny ones visible. */
+function computeBox(rect: DiagramRect, bounds: DiagramRect, least: number): DiagramRect {
+  const width = Math.max(bounds.width, 1);
+  const height = Math.max(bounds.height, 1);
+  return {
+    x: ((rect.x - bounds.x) / width) * WIDTH,
+    y: ((rect.y - bounds.y) / height) * HEIGHT,
+    width: Math.max(least, (rect.width / width) * WIDTH),
+    height: Math.max(least, (rect.height / height) * HEIGHT),
+  };
+}
+
+/** Renders the minimap. */
+export function render(element: WarDiagram, nodes: DiagramNode[], bounds: DiagramRect, visible: DiagramRect) {
+  const host = element as unknown as DiagramHost;
+  const view = computeBox(visible, bounds, 2);
+  return html`<div class="minimap" role="group" aria-label=${host.extras.t('minimap.label')}>
+    <svg
+      viewBox="0 0 160 96"
+      aria-label=${host.extras.t('minimap.navigator')}
+      @pointerdown=${(event: PointerEvent) => handleMinimapPointer(host, event, true)}
+      @pointermove=${(event: PointerEvent) => {
+        if (host.minimapPointer) handleMinimapPointer(host, event);
+      }}
+      @pointerup=${() => {
+        host.minimapPointer = false;
+      }}
+    >
+      ${nodes.map((node) => {
+        const box = computeBox(node, bounds, 1);
+        return svg`<rect class="minimap-node" x=${box.x} y=${box.y} width=${box.width} height=${box.height}></rect>`;
+      })}
+      <rect class="minimap-viewport" x=${view.x} y=${view.y} width=${view.width} height=${view.height}></rect>
+    </svg>
+  </div>`;
+}

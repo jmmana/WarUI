@@ -1,5 +1,8 @@
 import { WarElement } from '../../base/war-element.js';
-import type { WarAlertDialogReason, WarAlertDialogResult } from './alert-dialog-types.js';
+import type {
+  WarAlertDialogReason,
+  WarAlertDialogResult,
+} from './alert-dialog-types.js';
 
 /** Private state shared by every part of the alert dialog. */
 export abstract class AlertDialogBaseState extends WarElement {
@@ -36,6 +39,8 @@ export abstract class AlertDialogBaseState extends WarElement {
   private isCooling = false;
 
   private isRunning = false;
+
+  private pendingDecision?: Promise<void>;
 
   private reason: WarAlertDialogReason = 'api';
 
