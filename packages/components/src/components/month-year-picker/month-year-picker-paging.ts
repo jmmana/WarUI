@@ -2,7 +2,6 @@ import type { MonthYearPickerHost } from './month-year-picker-host.js';
 import {
   mypParseViewDate,
   mypFormatYearMonth,
-  MYP_SWIPE_THRESHOLD_PX,
 } from './month-year-picker-nav.js';
 import {
   createYearValue,
@@ -10,7 +9,7 @@ import {
 } from './month-year-picker-model.js';
 import type { WarMonthYearPickerRangePoint } from './month-year-picker-range-points.js';
 import { _todayDate } from './month-year-picker-view-api.js';
-import { _resolvedDir, _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
+import { _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
 import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
 import { _focusCell } from './month-year-picker-cell-focus.js';
 import { _computePageStart } from './month-year-picker-mode-storage.js';
@@ -162,69 +161,11 @@ export function updateScrollToValue(host: MonthYearPickerHost): void {
     _focusCell(host, host._focusedIndex);
   });
 }
-/** Executes _handleGridWheel for WarMonthYearPicker. */
-export function _handleGridWheel(
-  host: MonthYearPickerHost,
-  event: WheelEvent,
-): void {
-  if (!host.wheelNavigation) return;
-  const now = Date.now();
-  if (now - host._wheelCooldown < 80) return;
-  const delta =
-    Math.abs(event.deltaY) >= Math.abs(event.deltaX)
-      ? event.deltaY
-      : event.deltaX;
-  if (delta === 0) return;
-  event.preventDefault();
-  host._wheelCooldown = now;
-  host.navigate(delta > 0 ? 'next' : 'prev', 'gesture');
-}
-/** Executes _handleGridTouchStart for WarMonthYearPicker. */
-export function _handleGridTouchStart(
-  host: MonthYearPickerHost,
-  event: TouchEvent,
-): void {
-  if (!host.swipeNavigation) return;
-  const touch = event.touches[0];
-  if (!touch) return;
-  host._touchStartX = touch.clientX;
-  host._touchStartY = touch.clientY;
-}
-/** Executes _handleGridTouchEnd for WarMonthYearPicker. */
-export function _handleGridTouchEnd(
-  host: MonthYearPickerHost,
-  event: TouchEvent,
-): void {
-  if (
-    !host.swipeNavigation ||
-    host._touchStartX === null ||
-    host._touchStartY === null
-  ) {
-    return;
-  }
-  const touch = event.changedTouches[0];
-  if (!touch) return;
-  const dx = touch.clientX - host._touchStartX;
-  const dy = touch.clientY - host._touchStartY;
-  host._touchStartX = null;
-  host._touchStartY = null;
-  const dist = Math.abs(dx) >= Math.abs(dy) ? dx : dy;
-  if (Math.abs(dist) < MYP_SWIPE_THRESHOLD_PX) return;
-  const isRtl = _resolvedDir(host) === 'rtl';
-  const nextDir =
-    Math.abs(dx) >= Math.abs(dy)
-      ? dx < 0
-        ? isRtl
-          ? 'prev'
-          : 'next'
-        : isRtl
-          ? 'next'
-          : 'prev'
-      : dy < 0
-        ? 'next'
-        : 'prev';
-  host.navigate(nextDir, 'gesture');
-}
+export {
+  handleGridWheel as _handleGridWheel,
+  handleGridTouchStart as _handleGridTouchStart,
+  handleGridTouchEnd as _handleGridTouchEnd,
+} from './month-year-picker-grid-gestures.js';
 /** Executes navigateTo for WarMonthYearPicker. */
 export function applyNavigateTo(
   host: MonthYearPickerHost,
