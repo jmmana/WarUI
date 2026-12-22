@@ -1,5 +1,5 @@
 
-import { type WarSparklinePoint, extent, type WarSparklineCurve, type WarSparklineShape, readPoints } from './sparkline-core-part-1.js';
+import { extent, type WarSparklineCurve, type WarSparklineShape, readPoints } from './sparkline-core-part-1.js';
 
 
 
