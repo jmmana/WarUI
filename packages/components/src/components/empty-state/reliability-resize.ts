@@ -6,7 +6,8 @@ const resizePools = new WeakMap<
   ObserverPool<ResizeObserverEntry, ResizeObserver>
 >();
 
-export function observeEmptyStateSize(
+/** Reports the size of an element until the returned function is called. */
+export function syncEmptyStateSize(
   element: Element,
   callback: (entry: ResizeObserverEntry) => void,
 ): (() => void) | undefined {

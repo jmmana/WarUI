@@ -62,8 +62,8 @@ export function connectVisibility(host: EmptyStateHost): void {
   host.readyArt = !host.stopVisibility;
 }
 
-/** Executes connectResize for WarEmptyState. */
-export function connectResize(host: EmptyStateHost): void {
+/** Restarts the compact layout observer of the host. */
+export function handleResizeConnect(host: EmptyStateHost): void {
   host.stopResize?.();
   host.stopResize = undefined;
   host.compact = false;

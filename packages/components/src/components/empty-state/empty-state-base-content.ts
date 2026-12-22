@@ -1,5 +1,5 @@
 import { type WarEmptyStatePerf, type WarEmptyStateContent, type WarEmptyStateProducer, type WarEmptyStateEventName } from './reliability.js';
-import { diagnostics, perf, eventLog, getState, recordEvent, connectVisibility, connectResize } from './empty-state-diagnostics.js';
+import { diagnostics, perf, eventLog, getState, recordEvent, connectVisibility, handleResizeConnect as connectResize } from './empty-state-diagnostics.js';
 import { getEmptyStateHost } from './empty-state-host.js';
 import { updateContent, pause, clearFeedAnimations, loadContent, retry, destroy } from './empty-state-content.js';
 import { onFocusIn, onFocusOut } from './empty-state-accessibility.js';

@@ -53,7 +53,7 @@ export function observeEmptyStateVisibility(
   };
 }
 
-export { observeEmptyStateSize } from './reliability-resize.js';
+export { syncEmptyStateSize as observeEmptyStateSize } from './reliability-resize.js';
 
 export interface WarEmptyStateContent {
   title?: string;
