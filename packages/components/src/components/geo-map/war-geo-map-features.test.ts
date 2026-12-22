@@ -83,3 +83,10 @@ test('draws thousands of places as a few paths', async () => {
   expect(findAll(map, '[data-marker]')).toHaveLength(0);
   expect(findAll(map, '.dot').length).toBeLessThan(5);
 });
+
+test('shows no load failure on a map without places', async () => {
+  const map = await mount({ selectionMode: 'multiple' });
+  await new Promise((done) => setTimeout(done, 20));
+  await map.updateComplete;
+  expect(findAll(map, '[part="feature"]')).toHaveLength(0);
+});
