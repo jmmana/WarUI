@@ -100,12 +100,11 @@ export function assignSankeyLayers(
   return layers;
 }
 
-/** Creates the columns of nodes by layer, sorted when a comparer is given. */
+/** Creates the columns of nodes by layer. */
 export function createSankeyColumns(
   nodes: Map<string, SankeyNodeLayout>,
   order: string[],
   layers: number,
-  compare: ((a: string, b: string) => number) | undefined,
 ): SankeyNodeLayout[][] {
   const columns: SankeyNodeLayout[][] = Array.from(
     { length: layers },
@@ -113,8 +112,5 @@ export function createSankeyColumns(
   );
   for (const key of order)
     columns[nodes.get(key)!.layer]!.push(nodes.get(key)!);
-  if (compare)
-    for (const column of columns)
-      column.sort((a, b) => compare(a.key, b.key));
   return columns;
 }

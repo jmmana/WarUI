@@ -1,5 +1,6 @@
 import { startPan } from '../../base/pointer-pan.js';
 import { getSankeyHost } from './sankey-host.js';
+import { getFlowOptions } from './sankey-options.js';
 import { SankeyBaseInteraction } from './sankey-base-interaction.js';
 
 /** Geometry and pan of the sankey diagram. */
@@ -9,21 +10,16 @@ export abstract class SankeyBaseGeometry extends SankeyBaseInteraction {
   private geometryFor(): void {
     const host = getSankeyHost(this);
     const box = this.plotBox();
-    const vertical = host.orientation === 'vertical';
-    const side = 12;
-    host.geometry = vertical
-      ? {
-          left: 16,
-          top: 16,
-          length: Math.max(60, box.height - 70),
-          breadth: Math.max(60, box.width - 32),
-        }
-      : {
-          left: 12,
-          top: 12,
-          length: Math.max(60, box.width - 12 - side),
-          breadth: Math.max(60, box.height - 24 - (this.cycleSpace() ? 30 : 0)),
-        };
+    const vertical =
+      host.orientation === 'vertical'
+        ? getFlowOptions(this)?.getVerticalRoom(box)
+        : undefined;
+    host.geometry = vertical ?? {
+      left: 12,
+      top: 12,
+      length: Math.max(60, box.width - 24),
+      breadth: Math.max(60, box.height - 24 - (this.cycleSpace() ? 30 : 0)),
+    };
   }
 
 

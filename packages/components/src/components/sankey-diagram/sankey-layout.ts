@@ -46,7 +46,6 @@ export interface SankeyOptions {
   nodePadding: number;
   align: WarSankeyDiagramAlign;
   iterations: number;
-  compare: ((a: string, b: string) => number) | undefined;
   positions: Record<string, number>;
 }
 
@@ -71,7 +70,7 @@ export function layoutSankey(
   const flow = links.filter((l) => !back.has(l.id));
   const graph = computeSankeyFlow(order, flow);
   const layers = assignSankeyLayers(nodes, graph, order, o.align);
-  const columns = createSankeyColumns(nodes, order, layers, o.compare);
+  const columns = createSankeyColumns(nodes, order, layers);
   const ky = computeSankeyScale(columns, o);
   updateSankeyPositions(columns, layers, ky, o);
   applySankeyRelaxation({ nodes, columns, forward, flow, back, layers, o });

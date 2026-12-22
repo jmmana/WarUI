@@ -10,6 +10,8 @@ import type { WarSankeyDiagram } from './war-sankey-diagram.js';
 /** Every private member the chain classes of the sankey-diagram share. */
 export interface SankeyHostInternals {
   issueList: WarSankeyDiagramIssue[];
+  formatPercent: (value: number, digits?: number) => string;
+  feature: <T>(name: string) => T | undefined;
   shown: WarSankeyDiagramLink[];
   names: Map<string, WarSankeyDiagramNode>;
   parse: (records: unknown[]) => { links: WarSankeyDiagramLink[]; issues: WarSankeyDiagramIssue[]; nodes: Map<string, WarSankeyDiagramNode>; };
