@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarChatExtraMessages,
   WarChatVoiceRecognitionCtor,
@@ -52,16 +53,11 @@ export class WarChatVoice {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const recognition = this.recognition();
-      if (recognition !== undefined) control.recognition = recognition;
-      const listening = this.listening();
-      if (listening !== undefined) control.listening = listening;
-      const interim = this.interim();
-      if (interim !== undefined) control.interim = interim;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const labels = this.labels();
-      if (labels !== undefined) control.labels = labels;
+      syncProp(control, 'recognition', this.recognition());
+      syncProp(control, 'listening', this.listening());
+      syncProp(control, 'interim', this.interim());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'labels', this.labels());
     });
   }
 

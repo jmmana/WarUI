@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarCommandItem,
   WarCommandProvider,
@@ -61,18 +62,12 @@ export class WarCommandPalette {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const open = this.open();
-      if (open !== undefined) control.open = open;
-      const items = this.items();
-      if (items !== undefined) control.items = items;
-      const provider = this.provider();
-      if (provider !== undefined) control.provider = provider;
-      const shortcut = this.shortcut();
-      if (shortcut !== undefined) control.shortcut = shortcut;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const placeholder = this.placeholder();
-      if (placeholder !== undefined) control.placeholder = placeholder;
+      syncProp(control, 'open', this.open());
+      syncProp(control, 'items', this.items());
+      syncProp(control, 'provider', this.provider());
+      syncProp(control, 'shortcut', this.shortcut());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'placeholder', this.placeholder());
     });
   }
 
@@ -83,6 +78,7 @@ export class WarCommandPalette {
   }
 
   protected handleonOpenChange(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<{ open: boolean }>;
 
     this.openChangeEvent.emit(customEvent);
@@ -93,18 +89,21 @@ export class WarCommandPalette {
   }
 
   protected handleonOpen(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<{ anchor: HTMLElement }>;
 
     this.openEvent.emit(customEvent);
   }
 
   protected handleonBeforeClose(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<{ reason: string }>;
 
     this.beforeClose.emit(customEvent);
   }
 
   protected handleonClose(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<{ reason: string }>;
 
     this.close.emit(customEvent);

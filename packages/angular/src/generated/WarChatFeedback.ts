@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   ChatFeedbackValue,
   WarChatExtraMessages,
@@ -54,22 +55,14 @@ export class WarChatFeedback {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const value = this.value();
-      if (value !== undefined) control.value = value;
-      const messageId = this.messageId();
-      if (messageId !== undefined) control.messageId = messageId;
-      const askReason = this.askReason();
-      if (askReason !== undefined) control.askReason = askReason;
-      const reasons = this.reasons();
-      if (reasons !== undefined) control.reasons = reasons;
-      const sent = this.sent();
-      if (sent !== undefined) control.sent = sent;
-      const choosing = this.choosing();
-      if (choosing !== undefined) control.choosing = choosing;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const labels = this.labels();
-      if (labels !== undefined) control.labels = labels;
+      syncProp(control, 'value', this.value());
+      syncProp(control, 'messageId', this.messageId());
+      syncProp(control, 'askReason', this.askReason());
+      syncProp(control, 'reasons', this.reasons());
+      syncProp(control, 'sent', this.sent());
+      syncProp(control, 'choosing', this.choosing());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'labels', this.labels());
     });
   }
 

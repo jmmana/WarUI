@@ -26,6 +26,7 @@ import type {
   WarChartThreshold,
   WarChartWritingMode,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -475,170 +476,135 @@ export const WarCandlestickChart = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.height !== undefined) node.height = props.height;
-        if (props.legend !== undefined) node.legend = props.legend;
-        if (props.selectionMode !== undefined)
-          node.selectionMode = props.selectionMode;
-        if (props.compare !== undefined) node.compare = props.compare;
-        if (props.indicators !== undefined) node.indicators = props.indicators;
-        if (props.alerts !== undefined) node.alerts = props.alerts;
-        if (props.drawings !== undefined) node.drawings = props.drawings;
-        if (props.tool !== undefined) node.tool = props.tool;
-        if (props.magnet !== undefined) node.magnet = props.magnet;
-        if (props.toolKeys !== undefined) node.toolKeys = props.toolKeys;
-        if (props.markers !== undefined) node.markers = props.markers;
-        if (props.orders !== undefined) node.orders = props.orders;
-        if (props.findPatterns !== undefined)
-          node.findPatterns = props.findPatterns;
-        if (props.visibleCount !== undefined)
-          node.visibleCount = props.visibleCount;
-        if (props.offset !== undefined) node.offset = props.offset;
-        if (props.zoomable !== undefined) node.zoomable = props.zoomable;
-        if (props.navigator !== undefined) node.navigator = props.navigator;
-        if (props.ranges !== undefined) node.ranges = props.ranges;
-        if (props.ohlcLegend !== undefined) node.ohlcLegend = props.ohlcLegend;
-        if (props.crosshair !== undefined) node.crosshair = props.crosshair;
-        if (props.replayAt !== undefined) node.replayAt = props.replayAt;
-        if (props.syncGroup !== undefined) node.syncGroup = props.syncGroup;
-        if (props.candleTemplate !== undefined)
-          node.candleTemplate = props.candleTemplate;
-        if (props.summary !== undefined) node.summary = props.summary;
-        if (props.announceThreshold !== undefined)
-          node.announceThreshold = props.announceThreshold;
-        if (props.announceInterval !== undefined)
-          node.announceInterval = props.announceInterval;
-        if (props.names !== undefined) node.names = props.names;
-        if (props.eventMap !== undefined) node.eventMap = props.eventMap;
-        if (props.renderer !== undefined) node.renderer = props.renderer;
-        if (props.autoThreshold !== undefined)
-          node.autoThreshold = props.autoThreshold;
-        if (props.worker !== undefined) node.worker = props.worker;
-        if (props.workerFactory !== undefined)
-          node.workerFactory = props.workerFactory;
-        if (props.preload !== undefined) node.preload = props.preload;
-        if (props.incremental !== undefined)
-          node.incremental = props.incremental;
-        if (props.staticFallback !== undefined)
-          node.staticFallback = props.staticFallback;
-        if (props.hydrated !== undefined) node.hydrated = props.hydrated;
-        if (props.tooltipTemplate !== undefined)
-          node.tooltipTemplate = props.tooltipTemplate;
-        if (props.legendTemplate !== undefined)
-          node.legendTemplate = props.legendTemplate;
-        if (props.tabularNumbers !== undefined)
-          node.tabularNumbers = props.tabularNumbers;
-        if (props.addEventListener !== undefined)
-          node.addEventListener = props.addEventListener;
-        if (props.fields !== undefined) node.fields = props.fields;
-        if (props.adapter !== undefined) node.adapter = props.adapter;
-        if (props.trades !== undefined) node.trades = props.trades;
-        if (props.tradeFrame !== undefined) node.tradeFrame = props.tradeFrame;
-        if (props.adjustments !== undefined)
-          node.adjustments = props.adjustments;
-        if (props.repair !== undefined) node.repair = props.repair;
-        if (props.chartType !== undefined) node.chartType = props.chartType;
-        if (props.timeframe !== undefined) node.timeframe = props.timeframe;
-        if (props.weekStart !== undefined) node.weekStart = props.weekStart;
-        if (props.fiscalStart !== undefined)
-          node.fiscalStart = props.fiscalStart;
-        if (props.session !== undefined) node.session = props.session;
-        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
-        if (props.hourCycle !== undefined) node.hourCycle = props.hourCycle;
-        if (props.brick !== undefined) node.brick = props.brick;
-        if (props.maxHistory !== undefined) node.maxHistory = props.maxHistory;
-        if (props.maxCandles !== undefined) node.maxCandles = props.maxCandles;
-        if (props.maxUpdateRate !== undefined)
-          node.maxUpdateRate = props.maxUpdateRate;
-        if (props.symbol !== undefined) node.symbol = props.symbol;
-        if (props.marketColors !== undefined)
-          node.marketColors = props.marketColors;
-        if (props.upColor !== undefined) node.upColor = props.upColor;
-        if (props.downColor !== undefined) node.downColor = props.downColor;
-        if (props.brandColor !== undefined) node.brandColor = props.brandColor;
-        if (props.seriesColors !== undefined)
-          node.seriesColors = props.seriesColors;
-        if (props.candleColor !== undefined)
-          node.candleColor = props.candleColor;
-        if (props.colorBy !== undefined) node.colorBy = props.colorBy;
-        if (props.directionCues !== undefined)
-          node.directionCues = props.directionCues;
-        if (props.bodyWidth !== undefined) node.bodyWidth = props.bodyWidth;
-        if (props.wickWidth !== undefined) node.wickWidth = props.wickWidth;
-        if (props.equivolume !== undefined) node.equivolume = props.equivolume;
-        if (props.lastPrice !== undefined) node.lastPrice = props.lastPrice;
-        if (props.scaleType !== undefined) node.scaleType = props.scaleType;
-        if (props.priceAxis !== undefined) node.priceAxis = props.priceAxis;
-        if (props.priceRange !== undefined) node.priceRange = props.priceRange;
-        if (props.margin !== undefined) node.margin = props.margin;
-        if (props.futureBars !== undefined) node.futureBars = props.futureBars;
-        if (props.volumeMode !== undefined) node.volumeMode = props.volumeMode;
-        if (props.paneWeights !== undefined)
-          node.paneWeights = props.paneWeights;
-        if (props.showGrid !== undefined) node.showGrid = props.showGrid;
-        if (props.sessionLines !== undefined)
-          node.sessionLines = props.sessionLines;
-        if (props.watermark !== undefined) node.watermark = props.watermark;
-        if (props.frame !== undefined) node.frame = props.frame;
-        if (props.frameDuration !== undefined)
-          node.frameDuration = props.frameDuration;
-        if (props.compareData !== undefined)
-          node.compareData = props.compareData;
-        if (props.unit !== undefined) node.unit = props.unit;
-        if (props.valueFormat !== undefined)
-          node.valueFormat = props.valueFormat;
-        if (props.formatter !== undefined) node.formatter = props.formatter;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.noAnimation !== undefined)
-          node.noAnimation = props.noAnimation;
-        if (props.duration !== undefined) node.duration = props.duration;
-        if (props.stagger !== undefined) node.stagger = props.stagger;
-        if (props.patterns !== undefined) node.patterns = props.patterns;
-        if (props.gradient !== undefined) node.gradient = props.gradient;
-        if (props.exportName !== undefined) node.exportName = props.exportName;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
-        if (props.lazy !== undefined) node.lazy = props.lazy;
-        if (props.data !== undefined) node.data = props.data;
-        if (props.labelField !== undefined) node.labelField = props.labelField;
-        if (props.valueField !== undefined) node.valueField = props.valueField;
-        if (props.colorField !== undefined) node.colorField = props.colorField;
-        if (props.childrenField !== undefined)
-          node.childrenField = props.childrenField;
-        if (props.colors !== undefined) node.colors = props.colors;
-        if (props.thresholds !== undefined) node.thresholds = props.thresholds;
-        if (props.sort !== undefined) node.sort = props.sort;
-        if (props.aggregate !== undefined) node.aggregate = props.aggregate;
-        if (props.heading !== undefined) node.heading = props.heading;
-        if (props.subheading !== undefined) node.subheading = props.subheading;
-        if (props.caption !== undefined) node.caption = props.caption;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.description !== undefined)
-          node.description = props.description;
-        if (props.width !== undefined) node.width = props.width;
-        if (props.legendValues !== undefined)
-          node.legendValues = props.legendValues;
-        if (props.legendFormat !== undefined)
-          node.legendFormat = props.legendFormat;
-        if (props.noLegendToggle !== undefined)
-          node.noLegendToggle = props.noLegendToggle;
-        if (props.hiddenKeys !== undefined) node.hiddenKeys = props.hiddenKeys;
-        if (props.highlightKeys !== undefined)
-          node.highlightKeys = props.highlightKeys;
-        if (props.noTooltip !== undefined) node.noTooltip = props.noTooltip;
-        if (props.pinTooltip !== undefined) node.pinTooltip = props.pinTooltip;
-        if (props.tooltipFormat !== undefined)
-          node.tooltipFormat = props.tooltipFormat;
-        if (props.selected !== undefined) node.selected = props.selected;
-        if (props.table !== undefined) node.table = props.table;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.error !== undefined) node.error = props.error;
-        if (props.emptyText !== undefined) node.emptyText = props.emptyText;
-        if (props.source !== undefined) node.source = props.source;
-        if (props.frames !== undefined) node.frames = props.frames;
+        syncProp(node, 'height', props.height);
+        syncProp(node, 'legend', props.legend);
+        syncProp(node, 'selectionMode', props.selectionMode);
+        syncProp(node, 'compare', props.compare);
+        syncProp(node, 'indicators', props.indicators);
+        syncProp(node, 'alerts', props.alerts);
+        syncProp(node, 'drawings', props.drawings);
+        syncProp(node, 'tool', props.tool);
+        syncProp(node, 'magnet', props.magnet);
+        syncProp(node, 'toolKeys', props.toolKeys);
+        syncProp(node, 'markers', props.markers);
+        syncProp(node, 'orders', props.orders);
+        syncProp(node, 'findPatterns', props.findPatterns);
+        syncProp(node, 'visibleCount', props.visibleCount);
+        syncProp(node, 'offset', props.offset);
+        syncProp(node, 'zoomable', props.zoomable);
+        syncProp(node, 'navigator', props.navigator);
+        syncProp(node, 'ranges', props.ranges);
+        syncProp(node, 'ohlcLegend', props.ohlcLegend);
+        syncProp(node, 'crosshair', props.crosshair);
+        syncProp(node, 'replayAt', props.replayAt);
+        syncProp(node, 'syncGroup', props.syncGroup);
+        syncProp(node, 'candleTemplate', props.candleTemplate);
+        syncProp(node, 'summary', props.summary);
+        syncProp(node, 'announceThreshold', props.announceThreshold);
+        syncProp(node, 'announceInterval', props.announceInterval);
+        syncProp(node, 'names', props.names);
+        syncProp(node, 'eventMap', props.eventMap);
+        syncProp(node, 'renderer', props.renderer);
+        syncProp(node, 'autoThreshold', props.autoThreshold);
+        syncProp(node, 'worker', props.worker);
+        syncProp(node, 'workerFactory', props.workerFactory);
+        syncProp(node, 'preload', props.preload);
+        syncProp(node, 'incremental', props.incremental);
+        syncProp(node, 'staticFallback', props.staticFallback);
+        syncProp(node, 'hydrated', props.hydrated);
+        syncProp(node, 'tooltipTemplate', props.tooltipTemplate);
+        syncProp(node, 'legendTemplate', props.legendTemplate);
+        syncProp(node, 'tabularNumbers', props.tabularNumbers);
+        syncProp(node, 'addEventListener', props.addEventListener);
+        syncProp(node, 'fields', props.fields);
+        syncProp(node, 'adapter', props.adapter);
+        syncProp(node, 'trades', props.trades);
+        syncProp(node, 'tradeFrame', props.tradeFrame);
+        syncProp(node, 'adjustments', props.adjustments);
+        syncProp(node, 'repair', props.repair);
+        syncProp(node, 'chartType', props.chartType);
+        syncProp(node, 'timeframe', props.timeframe);
+        syncProp(node, 'weekStart', props.weekStart);
+        syncProp(node, 'fiscalStart', props.fiscalStart);
+        syncProp(node, 'session', props.session);
+        syncProp(node, 'timeZone', props.timeZone);
+        syncProp(node, 'hourCycle', props.hourCycle);
+        syncProp(node, 'brick', props.brick);
+        syncProp(node, 'maxHistory', props.maxHistory);
+        syncProp(node, 'maxCandles', props.maxCandles);
+        syncProp(node, 'maxUpdateRate', props.maxUpdateRate);
+        syncProp(node, 'symbol', props.symbol);
+        syncProp(node, 'marketColors', props.marketColors);
+        syncProp(node, 'upColor', props.upColor);
+        syncProp(node, 'downColor', props.downColor);
+        syncProp(node, 'brandColor', props.brandColor);
+        syncProp(node, 'seriesColors', props.seriesColors);
+        syncProp(node, 'candleColor', props.candleColor);
+        syncProp(node, 'colorBy', props.colorBy);
+        syncProp(node, 'directionCues', props.directionCues);
+        syncProp(node, 'bodyWidth', props.bodyWidth);
+        syncProp(node, 'wickWidth', props.wickWidth);
+        syncProp(node, 'equivolume', props.equivolume);
+        syncProp(node, 'lastPrice', props.lastPrice);
+        syncProp(node, 'scaleType', props.scaleType);
+        syncProp(node, 'priceAxis', props.priceAxis);
+        syncProp(node, 'priceRange', props.priceRange);
+        syncProp(node, 'margin', props.margin);
+        syncProp(node, 'futureBars', props.futureBars);
+        syncProp(node, 'volumeMode', props.volumeMode);
+        syncProp(node, 'paneWeights', props.paneWeights);
+        syncProp(node, 'showGrid', props.showGrid);
+        syncProp(node, 'sessionLines', props.sessionLines);
+        syncProp(node, 'watermark', props.watermark);
+        syncProp(node, 'frame', props.frame);
+        syncProp(node, 'frameDuration', props.frameDuration);
+        syncProp(node, 'compareData', props.compareData);
+        syncProp(node, 'unit', props.unit);
+        syncProp(node, 'valueFormat', props.valueFormat);
+        syncProp(node, 'formatter', props.formatter);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'noAnimation', props.noAnimation);
+        syncProp(node, 'duration', props.duration);
+        syncProp(node, 'stagger', props.stagger);
+        syncProp(node, 'patterns', props.patterns);
+        syncProp(node, 'gradient', props.gradient);
+        syncProp(node, 'exportName', props.exportName);
+        syncProp(node, 'writingMode', props.writingMode);
+        syncProp(node, 'lineHeight', props.lineHeight);
+        syncProp(node, 'lazy', props.lazy);
+        syncProp(node, 'data', props.data);
+        syncProp(node, 'labelField', props.labelField);
+        syncProp(node, 'valueField', props.valueField);
+        syncProp(node, 'colorField', props.colorField);
+        syncProp(node, 'childrenField', props.childrenField);
+        syncProp(node, 'colors', props.colors);
+        syncProp(node, 'thresholds', props.thresholds);
+        syncProp(node, 'sort', props.sort);
+        syncProp(node, 'aggregate', props.aggregate);
+        syncProp(node, 'heading', props.heading);
+        syncProp(node, 'subheading', props.subheading);
+        syncProp(node, 'caption', props.caption);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'description', props.description);
+        syncProp(node, 'width', props.width);
+        syncProp(node, 'legendValues', props.legendValues);
+        syncProp(node, 'legendFormat', props.legendFormat);
+        syncProp(node, 'noLegendToggle', props.noLegendToggle);
+        syncProp(node, 'hiddenKeys', props.hiddenKeys);
+        syncProp(node, 'highlightKeys', props.highlightKeys);
+        syncProp(node, 'noTooltip', props.noTooltip);
+        syncProp(node, 'pinTooltip', props.pinTooltip);
+        syncProp(node, 'tooltipFormat', props.tooltipFormat);
+        syncProp(node, 'selected', props.selected);
+        syncProp(node, 'table', props.table);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'error', props.error);
+        syncProp(node, 'emptyText', props.emptyText);
+        syncProp(node, 'source', props.source);
+        syncProp(node, 'frames', props.frames);
       },
       { flush: 'post' },
     );

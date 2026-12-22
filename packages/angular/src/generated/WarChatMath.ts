@@ -7,6 +7,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type { WarChatExtraMessages } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -35,14 +36,10 @@ export class WarChatMath {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const source = this.source();
-      if (source !== undefined) control.source = source;
-      const display = this.display();
-      if (display !== undefined) control.display = display;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const labels = this.labels();
-      if (labels !== undefined) control.labels = labels;
+      syncProp(control, 'source', this.source());
+      syncProp(control, 'display', this.display());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'labels', this.labels());
     });
   }
 }

@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarChatCitationSource,
   WarChatExtraMessages,
@@ -48,16 +49,11 @@ export class WarChatCitations {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const sources = this.sources();
-      if (sources !== undefined) control.sources = sources;
-      const scope = this.scope();
-      if (scope !== undefined) control.scope = scope;
-      const active = this.active();
-      if (active !== undefined) control.active = active;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const labels = this.labels();
-      if (labels !== undefined) control.labels = labels;
+      syncProp(control, 'sources', this.sources());
+      syncProp(control, 'scope', this.scope());
+      syncProp(control, 'active', this.active());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'labels', this.labels());
     });
   }
 

@@ -4,6 +4,7 @@ import type {
   WarChatMotion,
   WarChatSubmitKey,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -62,24 +63,21 @@ export const WarChatComposer = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.readonly !== undefined) node.readonly = props.readonly;
-        if (props.disabledReason !== undefined)
-          node.disabledReason = props.disabledReason;
-        if (props.draftKey !== undefined) node.draftKey = props.draftKey;
-        if (props.value !== undefined) node.value = props.value;
-        if (props.placeholder !== undefined)
-          node.placeholder = props.placeholder;
-        if (props.minRows !== undefined) node.minRows = props.minRows;
-        if (props.maxRows !== undefined) node.maxRows = props.maxRows;
-        if (props.submitKey !== undefined) node.submitKey = props.submitKey;
-        if (props.busy !== undefined) node.busy = props.busy;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.strings !== undefined) node.strings = props.strings;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.attachments !== undefined)
-          node.attachments = props.attachments;
+        syncProp(node, 'readonly', props.readonly);
+        syncProp(node, 'disabledReason', props.disabledReason);
+        syncProp(node, 'draftKey', props.draftKey);
+        syncProp(node, 'value', props.value);
+        syncProp(node, 'placeholder', props.placeholder);
+        syncProp(node, 'minRows', props.minRows);
+        syncProp(node, 'maxRows', props.maxRows);
+        syncProp(node, 'submitKey', props.submitKey);
+        syncProp(node, 'busy', props.busy);
+        syncProp(node, 'disabled', props.disabled);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'strings', props.strings);
+        syncProp(node, 'motion', props.motion);
+        syncProp(node, 'attachments', props.attachments);
       },
       { flush: 'post' },
     );

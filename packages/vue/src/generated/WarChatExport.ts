@@ -4,6 +4,7 @@ import type {
   ChatMessage,
   WarChatExtraMessages,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -44,11 +45,11 @@ export const WarChatExport = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.format !== undefined) node.format = props.format;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.filename !== undefined) node.filename = props.filename;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.labels !== undefined) node.labels = props.labels;
+        syncProp(node, 'format', props.format);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'filename', props.filename);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'labels', props.labels);
       },
       { flush: 'post' },
     );

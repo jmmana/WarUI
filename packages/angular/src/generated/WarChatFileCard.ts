@@ -7,6 +7,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type { WarChatExtraMessages } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -39,18 +40,12 @@ export class WarChatFileCard {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const name = this.name();
-      if (name !== undefined) control.name = name;
-      const size = this.size();
-      if (size !== undefined) control.size = size;
-      const type = this.type();
-      if (type !== undefined) control.type = type;
-      const href = this.href();
-      if (href !== undefined) control.href = href;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const labels = this.labels();
-      if (labels !== undefined) control.labels = labels;
+      syncProp(control, 'name', this.name());
+      syncProp(control, 'size', this.size());
+      syncProp(control, 'type', this.type());
+      syncProp(control, 'href', this.href());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'labels', this.labels());
     });
   }
 }

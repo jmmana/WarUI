@@ -7,6 +7,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type { WarIconSize } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -33,12 +34,9 @@ export class WarIcon {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const name = this.name();
-      if (name !== undefined) control.name = name;
-      const size = this.size();
-      if (size !== undefined) control.size = size;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
+      syncProp(control, 'name', this.name());
+      syncProp(control, 'size', this.size());
+      syncProp(control, 'label', this.label());
     });
   }
 }
