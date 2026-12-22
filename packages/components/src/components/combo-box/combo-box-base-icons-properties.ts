@@ -40,8 +40,8 @@ export abstract class ComboBoxIconsProperties extends ComboBoxMessagesProperties
     declare cascade: 'none' | 'down' | 'both';
   declare valueMode: 'leaves' | 'parents' | 'all';
   declare loadChildren:
-      | ((item: unknown, signal: AbortSignal) => Promise<readonly unknown[]>)
-      | undefined;
+    | ((item: unknown, signal: AbortSignal) => Promise<readonly unknown[]>)
+    | undefined;
   declare renderCell:
       ((item: unknown, column: WarComboBoxColumn) => unknown) | undefined;
   declare pathSeparator: string;

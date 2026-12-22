@@ -59,9 +59,9 @@ import { ComboBoxLifecycleMethods } from './combo-box-base-lifecycle-methods.js'
  * @attr {boolean} no-flip - Keep the side even without room.
  * @attr {boolean} no-shift - Do not slide the list back into the boundary.
  * @attr {boolean} close-when-hidden - Close when the field scrolls out of the boundary.
- * @attr {string} popup-width - anchor, auto or a CSS width.
+ * @attr {string} popup-width - `anchor`, `auto` or any CSS width.
  * @attr {number} popup-max-height - Tallest list, in pixels.
- * @attr {string} strategy - inline, fixed or top-layer.
+ * @attr {string} strategy - `inline`, `fixed` or `top-layer`.
  * @attr {boolean} animated - Fade and slide the list in and out.
  * @attr {string} mobile-mode - popup, fullscreen or sheet on narrow screens.
  * @attr {number} mobile-breakpoint - Viewport width under which mobile-mode applies.
@@ -82,7 +82,7 @@ import { ComboBoxLifecycleMethods } from './combo-box-base-lifecycle-methods.js'
  * @fires {CustomEvent<{value: unknown}>} war-selecting - Cancelable, before an option is selected.
  * @fires {CustomEvent<{value: unknown}>} war-created - A new value was created.
  * @fires {CustomEvent<{value: unknown}>} war-removed - A value was removed.
- * @attr {string} locale - Locale for messages, sorting, case folding and word breaks.
+ * @attr {string} locale - Locale tag for messages, sorting, case folding and word breaking.
  * @attr {boolean} pseudo - Pseudo-localize built-in texts.
  * @attr {string} sort - asc, desc or relevance.
  * @attr {string} size - sm, md or lg.
@@ -94,14 +94,14 @@ import { ComboBoxLifecycleMethods } from './combo-box-base-lifecycle-methods.js'
  * @attr {boolean} unstyled - Drop the visual styling and keep the behaviour.
  * @attr {string} clear-icon - Mark of the clear button.
  * @attr {string} toggle-icon - Mark of the drop-down button.
- * @attr {string} check-icons - Checked and unchecked marks.
+ * @attr {string} check-icons - Checked and unchecked marks, separated by a space.
  * @attr {boolean} lazy - Render the options only while the list is open.
  * @attr {boolean} restore-scroll - Reopen at the same scroll position.
  * @attr {boolean} keep-filter - Reopen with the last typed filter.
  * @attr {string} test-id - Prefix of a data-testid on every part.
  * @attr {boolean} test-mode - No debounce and no animation.
  * @attr {boolean} dev-warnings - Report misconfiguration.
- * @attr {string} suppress-warnings - Warning codes to ignore.
+ * @attr {string} suppress-warnings - Warning codes to ignore, separated by spaces.
  * @fires {CustomEvent<{code: string, message: string}>} war-warning - A development warning.
  * @slot toggle-icon - Content of the drop-down button.
  * @slot loading - Loading indicator.
