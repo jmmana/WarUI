@@ -18,7 +18,7 @@ import {
   type WarTextAreaWrap,
 } from './text-area-field-types.js';
 
-/** Normalizes a row count into a finite positive integer within safe bounds. */
+/** Normalizes a row count into a finite positive integer within safe bounds. @exception default-path */
 export function resolveRows(
   value: number | undefined,
   fallback: number,
@@ -30,7 +30,7 @@ export function resolveRows(
   return floored;
 }
 
-/** Normalizes an optional positive row limit (`minRows` / `maxRows`). */
+/** Normalizes an optional positive row limit (`minRows` / `maxRows`). @exception default-path */
 export function resolveOptionalRows(
   value: number | undefined,
 ): number | undefined {
@@ -46,7 +46,7 @@ export function resolveOptionalRows(
   return floored;
 }
 
-/** Normalizes an optional non-negative integer limit (length, lines, etc.). */
+/** Normalizes an optional non-negative integer limit (length, lines, etc.). @exception default-path */
 export function resolveNonNegativeLimit(
   value: number | undefined,
 ): number | undefined {
@@ -60,7 +60,7 @@ export function resolveNonNegativeLimit(
   return floored >= 0 ? floored : undefined;
 }
 
-/** Normalizes an optional positive integer limit (`maxLines`, `maxLineLength`). */
+/** Normalizes an optional positive integer limit (`maxLines`, `maxLineLength`). @exception default-path */
 export function getPositiveLimit(
   value: number | undefined,
 ): number | undefined {
@@ -74,7 +74,7 @@ export function getPositiveLimit(
   return floored >= 1 ? floored : undefined;
 }
 
-/** Normalizes an optional column count into safe bounds. */
+/** Normalizes an optional column count into safe bounds. @exception default-path */
 export function resolveCols(value: number | undefined): number | undefined {
   if (
     value === undefined ||
@@ -88,7 +88,7 @@ export function resolveCols(value: number | undefined): number | undefined {
   return floored;
 }
 
-/** Resolves effective visible rows respecting `rows` and `minRows`. */
+/** Resolves effective visible rows respecting `rows` and `minRows`. @exception default-path */
 export function resolveVisibleRows(
   rows: number | undefined,
   minRows: number | undefined,
@@ -108,19 +108,19 @@ export function resolveMaxRows(
   return Math.max(visibleRows, limit);
 }
 
-/** Validates resize direction, defaulting to `vertical`. */
+/** Validates resize direction, defaulting to `vertical`. @exception default-path */
 export function getNormalizedResize(value: string | undefined): WarTextAreaResize {
   if (value && RESIZE_VALUES.has(value)) return value as WarTextAreaResize;
   return 'vertical';
 }
 
-/** Validates wrap mode, defaulting to `soft`. */
+/** Validates wrap mode, defaulting to `soft`. @exception default-path */
 export function resolveWrap(value: string | undefined): WarTextAreaWrap {
   if (value && WRAP_VALUES.has(value)) return value as WarTextAreaWrap;
   return 'soft';
 }
 
-/** Normalizes counting mode, defaulting to `grapheme`. */
+/** Normalizes counting mode, defaulting to `grapheme`. @exception default-path */
 export function resolveCountMode(
   value: string | undefined,
 ): WarTextAreaCountMode {
@@ -128,14 +128,14 @@ export function resolveCountMode(
   return COUNT_MODE_ALIASES[value.trim().toLowerCase()] ?? 'grapheme';
 }
 
-/** Normalizes line-limit mode, defaulting to `block`. */
+/** Normalizes line-limit mode, defaulting to `block`. @exception default-path */
 export function resolveLineLimitMode(
   value: string | undefined,
 ): WarTextAreaLineLimitMode {
   return value === 'flag' ? 'flag' : 'block';
 }
 
-/** Normalizes validation timing, defaulting to `input`. */
+/** Normalizes validation timing, defaulting to `input`. @exception default-path */
 export function resolveValidateOn(
   value: string | undefined,
 ): WarTextAreaValidateOn {
@@ -145,7 +145,7 @@ export function resolveValidateOn(
   return 'input';
 }
 
-/** Normalizes warning threshold ratio into `(0, 1]`, defaulting to `0.8`. */
+/** Normalizes warning threshold ratio into `(0, 1]`, defaulting to `0.8`. @exception default-path */
 export function resolveWarnThreshold(value: number | undefined): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     return DEFAULT_WARN_THRESHOLD;
@@ -155,7 +155,7 @@ export function resolveWarnThreshold(value: number | undefined): number {
   return value;
 }
 
-/** Resolves label placement, letting `floatingLabel` override `'above'`. */
+/** Resolves label placement, letting `floatingLabel` override `'above'`. @exception default-path */
 export function resolveLabelPlacement(
   labelPlacement: string | undefined,
   floatingLabel: boolean,
@@ -166,7 +166,7 @@ export function resolveLabelPlacement(
   return 'above';
 }
 
-/** Resolves a font-family token or custom CSS stack. */
+/** Resolves a font-family token or custom CSS stack. @exception default-path */
 export function resolveFontFamily(value: string | undefined): string {
   const trimmed = value?.trim();
   if (!trimmed || trimmed === 'sans') {
@@ -181,7 +181,7 @@ export function resolveFontFamily(value: string | undefined): string {
   return trimmed;
 }
 
-/** Resolves a line-height token or custom CSS line-height value. */
+/** Resolves a line-height token or custom CSS line-height value. @exception default-path */
 export function resolveLineHeight(value: string | undefined): string {
   const trimmed = value?.trim();
   if (!trimmed || trimmed === 'normal') {
@@ -192,7 +192,7 @@ export function resolveLineHeight(value: string | undefined): string {
   return trimmed;
 }
 
-/** Resolves a font-size token or custom CSS font-size value. */
+/** Resolves a font-size token or custom CSS font-size value. @exception default-path */
 export function resolveFontSize(value: string | undefined): string {
   const trimmed = value?.trim();
   if (!trimmed || trimmed === 'md') {
@@ -209,7 +209,7 @@ export function getClampedSelectionIndex(index: number, length: number): number 
   return Math.max(0, Math.min(length, Math.floor(index)));
 }
 
-/** Safely coerces a default or incoming string value; returns `undefined` if invalid. */
+/** Safely coerces a default or incoming string value; returns `undefined` if invalid. @exception default-path */
 export function getSafeString(value: unknown): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }

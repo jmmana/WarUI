@@ -41,7 +41,7 @@ export function handleRedo(host: WarTextAreaHost): boolean {
   return true;
 }
 
-/** Trim history to limit for the text area. */
+/** Trim history to limit for the text area. @exception default-path */
 export function handleTrimHistoryToLimit(host: WarTextAreaHost): void {
   const limit = normalizeHistoryLimit(host.historyLimit);
   if (limit === 0) {

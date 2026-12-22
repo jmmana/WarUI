@@ -12,7 +12,7 @@ import { renderRemoteCursorsLayer } from './text-area-collaboration.js';
 
 import type { WarTextAreaHost } from './text-area-host.js';
 
-/** Render the field row section. */
+/** Render the field row section. @exception default-path */
 export function renderFieldRow(host: WarTextAreaHost, state: TextAreaRenderState): TemplateResult<1> {
   const { box, isInlineDisplay, showCommentPreviewPanel } = state;
   return html`          <div
@@ -46,7 +46,7 @@ export function renderFieldRow(host: WarTextAreaHost, state: TextAreaRenderState
           </div>`;
 }
 
-/** Render the textarea wrapper section. */
+/** Render the textarea wrapper section. @exception default-path */
 export function renderTextareaWrapper(host: WarTextAreaHost, state: TextAreaRenderState): TemplateResult<1> {
   const { placement, labelTemplate, strictCsp, scrollbarMode, wrapMode, backdropStyles, hasEmptyContent } = state;
   return html`            <div part="textarea-wrapper" class="textarea-wrapper">
@@ -121,7 +121,7 @@ export function renderTextareaElement(host: WarTextAreaHost, state: TextAreaRend
               ></textarea>`;
 }
 
-/** Compute the class list of the textarea element. */
+/** Compute the class list of the textarea element. @exception default-path */
 export function computeTextareaClasses(cols: number | undefined, wrapMode: string, scrollbarMode: string, showSyntaxOverlay: boolean): string {
   return [
                   'textarea',
@@ -138,7 +138,7 @@ export function computeTextareaClasses(cols: number | undefined, wrapMode: strin
                   .join(' ');
 }
 
-/** Render the scroll fade top section. */
+/** Render the scroll fade top section. @exception default-path */
 export function renderScrollFadeTop(scrollbarMode: WarTextAreaScrollbar): TemplateResult<1> | typeof nothing {
   return scrollbarMode !== 'native' && scrollbarMode !== 'hidden'
                 ? html`<div
@@ -154,7 +154,7 @@ export function renderScrollFadeTop(scrollbarMode: WarTextAreaScrollbar): Templa
                 : nothing;
 }
 
-/** Render the backdrop section. */
+/** Render the backdrop section. @exception default-path */
 export function renderBackdrop(host: WarTextAreaHost, state: TextAreaRenderState): TemplateResult<1> | typeof nothing {
   const { strictCsp, highlightSegments, wrapMode, backdropStyles, showSyntaxOverlay, syntaxSegments, showAnnotationOverlay, annotationSegments } = state;
   return highlightSegments.length > 0
@@ -203,7 +203,7 @@ export function renderBackdrop(host: WarTextAreaHost, state: TextAreaRenderState
                     : nothing;
 }
 
-/** Render the resize handle section. */
+/** Render the resize handle section. @exception default-path */
 export function renderResizeHandle(host: WarTextAreaHost, state: TextAreaRenderState): TemplateResult<1> | typeof nothing {
   const { resizeMode, isInlineDisplay, showCommentPreviewPanel } = state;
   return resizeMode !== 'none' && !host.isEffectivelyDisabled && !isInlineDisplay && !showCommentPreviewPanel

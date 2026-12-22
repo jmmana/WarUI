@@ -143,6 +143,7 @@ export abstract class TextAreaBaseFeatureStateProperties extends TextAreaBasePat
 
   private declare diagnosticsTab: 'timings' | 'warnings' | 'events';
 
+  /** Runs the step. @exception default-path */
   constructor() {
     super();
     this.internalSavedAt = undefined;

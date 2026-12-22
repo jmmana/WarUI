@@ -70,7 +70,7 @@ export function handleSelectLanguage(
   return true;
 }
 
-/** Resolve active language code for the text area. */
+/** Resolve active language code for the text area. @exception default-path */
 export function resolveActiveLanguageCode(
   host: WarTextAreaHost,
   items: readonly WarTextAreaLanguageItem[],

@@ -68,7 +68,7 @@ export function getRecentValuesKey(host: WarTextAreaHost): string {
   return `war-text-area:recent:${fieldId}`;
 }
 
-/** Load recent values for the text area. */
+/** Load recent values for the text area. @exception default-path */
 export function loadRecentValues(host: WarTextAreaHost): void {
   if (host.recentValues !== true || host.sensitive) {
     host.storedRecentValues = [];

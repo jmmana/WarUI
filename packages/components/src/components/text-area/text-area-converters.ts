@@ -1,6 +1,7 @@
 import { parseLocalizedNumber } from './text-area-i18n-helpers.js';
 import { DEFAULT_ROWS } from './text-area-helpers.js';
 
+/** To attribute. @exception default-path */
 export const booleanDefaultTrue = {
   fromAttribute(value: string | null): boolean {
     if (value === null) return true;

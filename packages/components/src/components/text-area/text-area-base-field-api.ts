@@ -133,7 +133,7 @@ export abstract class TextAreaBaseFieldApi extends TextAreaBaseHandlers {
     return handleSpeak(getTextAreaHost(this), text);
   }
 
-  /** Stops active speech synthesis playback. */
+  /** Stops active speech synthesis playback. @exception default-path */
   stopSpeaking(): void {
     return handleStopSpeaking(getTextAreaHost(this));
   }
@@ -143,7 +143,7 @@ export abstract class TextAreaBaseFieldApi extends TextAreaBaseHandlers {
     return handleStartDictation(getTextAreaHost(this));
   }
 
-  /** Stops active speech recognition dictation. */
+  /** Stops active speech recognition dictation. @exception default-path */
   stopDictation(): void {
     return handleStopDictation(getTextAreaHost(this));
   }

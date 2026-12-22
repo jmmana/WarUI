@@ -97,7 +97,7 @@ export function handleClearAttachments(host: WarTextAreaHost): void {
   );
 }
 
-/** Render attachments for the text area. */
+/** Render attachments for the text area. @exception default-path */
 export function renderAttachments( host: WarTextAreaHost, ): typeof nothing | TemplateResult<1> {
   if (host.attachments.length === 0) return nothing;
   return html`<div

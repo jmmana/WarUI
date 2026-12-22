@@ -89,7 +89,7 @@ export async function loadFeatureAndRun(
   }
 }
 
-/** Attach lazy parts observer for the text area. */
+/** Attach lazy parts observer for the text area. @exception default-path */
 export function applyLazyPartsObserver(host: WarTextAreaHost): void {
   host.unobserveSharedIntersection?.();
   host.unobserveSharedIntersection = undefined;
@@ -106,7 +106,7 @@ export function applyLazyPartsObserver(host: WarTextAreaHost): void {
   );
 }
 
-/** Render lazy status for the text area. */
+/** Render lazy status for the text area. @exception default-path */
 export function renderLazyStatus(
   host: WarTextAreaHost,
 ): typeof nothing | TemplateResult<1> {
@@ -151,7 +151,7 @@ export function renderLazyStatus(
   }`;
 }
 
-/** Render error boundary for the text area. */
+/** Render error boundary for the text area. @exception default-path */
 export function renderErrorBoundary(
   host: WarTextAreaHost,
 ): typeof nothing | TemplateResult<1> {

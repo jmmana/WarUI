@@ -29,7 +29,7 @@ export function getContainerSize(
   };
 }
 
-/** Attach resize observation for the text area. */
+/** Attach resize observation for the text area. @exception default-path */
 export function applyResizeObservation(host: WarTextAreaHost): void {
   host.unobserveSharedResize?.();
   host.unobserveSharedResize = undefined;
@@ -54,7 +54,7 @@ export function applyResizeObservation(host: WarTextAreaHost): void {
   }
 }
 
-/** Creates the callback that measures the host and reports container resizes. */
+/** Creates the callback that measures the host and reports container resizes. @exception default-path */
 function createMeasurementHandler(host: WarTextAreaHost, mode: string) {
   return (entry?: ResizeObserverEntry): void => {
     if (!host.isConnected) return;
@@ -137,7 +137,7 @@ export function handleFlushBatchedLayoutSync(host: WarTextAreaHost): void {
   if (reasons.has('gutter')) syncGutterHeights(host);
 }
 
-/** Sync backdrop scroll for the text area. */
+/** Sync backdrop scroll for the text area. @exception default-path */
 export function syncBackdropScroll(host: WarTextAreaHost): void {
   const textarea = host.textareaElement;
   if (!textarea) return;
@@ -159,7 +159,7 @@ export function syncBackdropScroll(host: WarTextAreaHost): void {
   }
 }
 
-/** Sync scroll cues for the text area. */
+/** Sync scroll cues for the text area. @exception default-path */
 export function syncScrollCues(host: WarTextAreaHost): void {
   const textarea = host.textareaElement;
   const wrapper = host.shadowRoot?.querySelector<HTMLElement>(

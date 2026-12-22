@@ -99,7 +99,7 @@ function getCompileSyntaxRegex(pattern: string | RegExp): RegExp | undefined {
   }
 }
 
-/** Resolves declarative rules, preset strings, or custom tokenizers into highlight spans. */
+/** Resolves declarative rules, preset strings, or custom tokenizers into highlight spans. @exception default-path */
 export function getSyntaxHighlightSpans(
   text: string,
   highlight: WarTextAreaHighlightInput,

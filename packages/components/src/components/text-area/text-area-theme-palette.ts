@@ -169,7 +169,7 @@ function resolveStringPalette(palette: string): ColorPalette | undefined | typeo
   return NO_STRING_PALETTE;
 }
 
-/** Resolves a palette from `palette` prop and `colorScale` mode. */
+/** Resolves a palette from `palette` prop and `colorScale` mode. @exception default-path */
 export function resolveTextAreaPalette(
   palette: | WarTextAreaPaletteName | WarTextAreaColorPalette | (string & {}) | undefined,
   colorScaleMode: WarTextAreaColorScale = 'auto',
@@ -218,7 +218,7 @@ export function getTextAreaPaletteColors(
   return themeColorScale(resolved, count);
 }
 
-/** Returns `--war-palette-*` and `--war-text-area-limit-*` tokens for a palette. */
+/** Returns `--war-palette-*` and `--war-text-area-limit-*` tokens for a palette. @exception default-path */
 export function getTextAreaPaletteTokens(
   palette:
     | WarTextAreaPaletteName
@@ -241,7 +241,7 @@ export function getTextAreaPaletteTokens(
   return tokens;
 }
 
-/** Computes scaled `--war-font-size-*` tokens in `rem`. */
+/** Computes scaled `--war-font-size-*` tokens in `rem`. @exception default-path */
 export function getTextAreaFontScaleTokens(
   factor: number,
 ): Record<string, string> {

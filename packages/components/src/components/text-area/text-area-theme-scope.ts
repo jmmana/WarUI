@@ -7,6 +7,7 @@ import {
 } from './text-area-theme-types.js';
 import { resolveTokenMap } from './text-area-theme-css.js';
 
+/** Get parent across shadow. @exception default-path */
 function getParentAcrossShadow(node: Node): Element | null {
   if (node.parentElement) return node.parentElement;
   const root = node.getRootNode();
@@ -14,6 +15,7 @@ function getParentAcrossShadow(node: Node): Element | null {
   return null;
 }
 
+/** Resolve owner element. @exception default-path */
 function resolveOwnerElement(element: Element): Element | null {
   const ownerId = element.getAttribute('data-theme-owner')?.trim();
   if (!ownerId) return null;
@@ -28,6 +30,7 @@ function resolveOwnerElement(element: Element): Element | null {
 /**
  * Resolves the nearest scoped theme from `data-theme-owner` or ancestor
  * `[data-theme]` / `[data-war-theme]` regions across shadow boundaries.
+ * @exception default-path
  */
 export function resolveScopedTheme(
   element: Element,
@@ -71,6 +74,7 @@ export function resolveScopedTheme(
 /**
  * Resolves inherited density from `data-theme-owner` or ancestor
  * `[data-density]` / `[data-war-density]` regions across shadow boundaries.
+ * @exception default-path
  */
 export function resolveScopedDensity(
   element: Element,

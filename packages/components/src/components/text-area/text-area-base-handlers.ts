@@ -87,6 +87,7 @@ import { TextAreaBaseAccessibility } from './text-area-base-accessibility.js';
  * @fires war-text-area-container-resize - Fired when container size or responsive tier changes. Detail: `{ width, height, tier, hidden }`.
  */
 export abstract class TextAreaBaseHandlers extends TextAreaBaseAccessibility {
+  /** Runs the step. @exception default-path */
   private handleHostPointerEnter = (): void =>
     handleHostPointerEnter(getTextAreaHost(this));
 

@@ -187,6 +187,7 @@ export abstract class TextAreaBaseState extends WarElement {
   private lastAnnouncedError = '';
 
   private lastAnnouncedWarning = '';
+  /** Runs the step. @exception default-path */
   constructor() {
     super();
     capturePreUpgradeProperties(this);

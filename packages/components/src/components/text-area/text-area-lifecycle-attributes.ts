@@ -21,7 +21,7 @@ const EXPLICIT_ATTRIBUTE_FLAGS = new Map<string, string>([
   ['max-length', 'isMaxLengthExplicitlySet'],
 ]);
 
-/** Records which attributes the author set explicitly, before Lit applies the change. */
+/** Records which attributes the author set explicitly, before Lit applies the change. @exception default-path */
 export function syncExplicitAttributeFlag(
   host: WarTextAreaHost,
   name: string,
@@ -34,7 +34,7 @@ export function syncExplicitAttributeFlag(
   }
 }
 
-/** Re-syncs theme, style and form bindings when a connected host changes one of their attributes. */
+/** Re-syncs theme, style and form bindings when a connected host changes one of their attributes. @exception default-path */
 export function syncConnectedAttributeEffects(host: WarTextAreaHost, name: string): void {
   if (!host.isConnected) return;
   if (name === 'data-theme-owner') {

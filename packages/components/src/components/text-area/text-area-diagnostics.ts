@@ -23,7 +23,7 @@ import { resolveActiveLanguageCode } from './text-area-patterns-language.js';
 import { textAreaInstances } from './text-area-instances.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
-/** Returns active large-data summarisation, sampling, or windowing status. */
+/** Returns active large-data summarisation, sampling, or windowing status. @exception default-path */
 export function getLargeDataSummary(
   host: WarTextAreaHost,
 ): WarTextAreaLargeDataSummary {
@@ -114,7 +114,7 @@ export function handleDiagnostics(
   };
 }
 
-/** Test id attr for the text area. */
+/** Test id attr for the text area. @exception default-path */
 export function getTestIdAttr(
   host: WarTextAreaHost,
   suffix: string,

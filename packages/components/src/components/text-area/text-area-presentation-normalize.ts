@@ -32,21 +32,21 @@ const SCROLLBAR_VALUES = new Set<string>([
 
 const TOOLBAR_POSITIONS = new Set<string>(['header', 'footer', 'both']);
 
-/** Normalizes size preset, defaulting to `md`. */
+/** Normalizes size preset, defaulting to `md`. @exception default-path */
 export function resolveSize(value: string | undefined): WarTextAreaSize {
   const norm = value?.trim().toLowerCase();
   if (norm && SIZE_VALUES.has(norm)) return norm as WarTextAreaSize;
   return 'md';
 }
 
-/** Normalizes density preset, defaulting to `comfortable`. */
+/** Normalizes density preset, defaulting to `comfortable`. @exception default-path */
 export function resolveDensity(value: string | undefined): WarTextAreaDensity {
   const norm = value?.trim().toLowerCase();
   if (norm && DENSITY_VALUES.has(norm)) return norm as WarTextAreaDensity;
   return 'comfortable';
 }
 
-/** Normalizes visual variant, defaulting to `outlined`. */
+/** Normalizes visual variant, defaulting to `outlined`. @exception default-path */
 export function resolveVariant(value: string | undefined): WarTextAreaVariant {
   const norm = value?.trim().toLowerCase();
   if (norm === 'underlined') return 'underline';
@@ -54,7 +54,7 @@ export function resolveVariant(value: string | undefined): WarTextAreaVariant {
   return 'outlined';
 }
 
-/** Normalizes scrollbar style mode, defaulting to `auto`. */
+/** Normalizes scrollbar style mode, defaulting to `auto`. @exception default-path */
 export function resolveScrollbar(
   value: string | undefined,
 ): WarTextAreaScrollbar {

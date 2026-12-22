@@ -30,7 +30,7 @@ export function getSlottedText(host: WarTextAreaHost, name: string): string {
   return parts.join(' ').trim();
 }
 
-/** Has tooltip content for the text area. */
+/** Has tooltip content for the text area. @exception default-path */
 export function hasTooltipContent(host: WarTextAreaHost): boolean {
   return (
     Boolean(host.tooltip.trim()) ||
@@ -117,7 +117,7 @@ export function getKeyHelp(host: WarTextAreaHost): string {
     .join('. ');
 }
 
-/** True when animations and transitions are disabled by `motion="reduce"`, test mode, or OS preference. */
+/** True when animations and transitions are disabled by `motion="reduce"`, test mode, or OS preference. @exception default-path */
 export function isMotionReduced(host: WarTextAreaHost): boolean {
   if (WarUITestMode.instantTransitions) return true;
   const mode = normalizeMotionMode(host.motion);
@@ -126,7 +126,7 @@ export function isMotionReduced(host: WarTextAreaHost): boolean {
   return host.isSystemReducedMotion || handleCheckSystemReducedMotion(host);
 }
 
-/** Get shadow active element for the text area. */
+/** Get shadow active element for the text area. @exception default-path */
 export function getShadowActiveElement(host: WarTextAreaHost): Element | null {
   if (!host.hasUpdated || !host.isConnected) return null;
   try {
@@ -141,7 +141,7 @@ export function getAccessibleNameForTextArea(host: WarTextAreaHost): string {
   return host.accessibleName;
 }
 
-/** Check system reduced motion for the text area. */
+/** Check system reduced motion for the text area. @exception default-path */
 export function handleCheckSystemReducedMotion(host: WarTextAreaHost): boolean {
   const win = host.ownerDocument.defaultView;
   return (
@@ -150,7 +150,7 @@ export function handleCheckSystemReducedMotion(host: WarTextAreaHost): boolean {
   );
 }
 
-/** Slot has light child for the text area. */
+/** Slot has light child for the text area. @exception default-path */
 export function handleSlotHasLightChild(
   host: WarTextAreaHost,
   name: string,
