@@ -4,7 +4,6 @@ import { WarKitElement } from '../../base/war-kit-element.js';
 import { en as imageViewerMessages } from '@warlockcode/warui-core/i18n/messages/image-viewer';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import { hasNewValue } from '../../base/new-value.js';
 
 import { imageViewerStyles } from './image-viewer-styles.js';
 import { type WarImageViewerItem, type WarImageViewerMark, type WarImageViewerNote, type WarImageViewerPermissions, type WarImageViewerShareInfo, type WarImageViewerView } from './image-viewer-types.js';
@@ -168,8 +167,10 @@ export class WarImageViewer extends ImageViewerBaseItemProperties {
     const host = getImageViewerHost(this);
     super.updated(changed);
     if (
-      hasNewValue(this, changed, 'items', 'metadataFields', 'hidePrivate') ||
-      changed.has('index')
+      changed.has('index') ||
+      changed.get('items') !== undefined ||
+      changed.get('metadataFields') !== undefined ||
+      changed.get('hidePrivate') !== undefined
     )
       void host.loadMetadata();
     if (changed.has('playing') || changed.has('index')) {

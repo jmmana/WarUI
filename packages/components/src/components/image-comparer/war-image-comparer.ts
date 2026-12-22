@@ -5,7 +5,6 @@ import { WarKitElement } from '../../base/war-kit-element.js';
 import { en as imageComparerMessages } from '@warlockcode/warui-core/i18n/messages/image-comparer';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import { hasNewValue } from '../../base/new-value.js';
 
 import { imageComparerStyles } from './image-comparer-styles.js';
 import { type WarImageComparerMode, type WarImageComparerNote, type WarImageComparerPair, type WarImageComparerView } from './image-comparer-types.js';
@@ -133,7 +132,8 @@ export class WarImageComparer extends ImageComparerBaseSourceProperties {
     super.willUpdate(changed);
     if (changed.has('start') && !changed.has('position'))
       this.position = this.start;
-    if (hasNewValue(this, changed, 'pairs') && this.pairs[this.index]) {
+    if ((!this.hasUpdated || changed.get('pairs') !== undefined) &&
+      this.pairs[this.index]) {
       this.beforeSrc = this.pairs[this.index]!.before;
       this.afterSrc = this.pairs[this.index]!.after;
     }
@@ -145,7 +145,7 @@ export class WarImageComparer extends ImageComparerBaseSourceProperties {
     const host = getImageComparerHost(this);
     super.updated(changed);
     if (
-      hasNewValue(this, changed, 'showMetadata') ||
+      changed.get('showMetadata') !== undefined ||
       changed.has('beforeSrc') ||
       changed.has('afterSrc')
     ) {
@@ -153,12 +153,14 @@ export class WarImageComparer extends ImageComparerBaseSourceProperties {
       void host.loadMetadata();
     }
     if (
-      hasNewValue(this, changed, 'showHistogram') ||
+      changed.get('showHistogram') !== undefined ||
       changed.has('beforeSrc') ||
       changed.has('afterSrc')
     )
       void host.loadHistogram();
-    if (hasNewValue(this, changed, 'detect') && this.detect === 'structural')
+    if (changed.has('detect') &&
+      (changed.get('detect') !== undefined || changed.has('beforeSrc')) &&
+      this.detect === 'structural')
       void this.detectChanges();
     if (changed.has('beforeText') || changed.has('afterText'))
       if (this.beforeText || this.afterText) this.textDiff();

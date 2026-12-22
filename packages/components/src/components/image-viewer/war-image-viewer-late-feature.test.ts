@@ -9,12 +9,12 @@ afterEach(() => {
 });
 
 it('reads the metadata once when the info panel arrives', async () => {
-  const feature = WarImageViewer.features!.panels!;
+  const feature = WarImageViewer.features.panels;
   const real = feature.load.bind(feature);
   let release!: () => void;
   const gate = new Promise<void>((done) => (release = done));
   vi.spyOn(feature, 'load').mockImplementation(() => gate.then(real));
-  const el = document.createElement('war-image-viewer');
+  const el = new WarImageViewer();
   const read = vi.spyOn(el, 'readMetadata').mockResolvedValue({});
   el.metadataFields = 'format';
   el.items = [{ src: 'a.png', alt: 'A' }];

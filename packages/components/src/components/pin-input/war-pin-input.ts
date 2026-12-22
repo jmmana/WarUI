@@ -9,7 +9,6 @@ import { en as pinInputEnglish } from '@warlockcode/warui-core/i18n/messages/pin
 import { registerMessages } from '../../base/messages.js';
 import { pinInputStyles } from './pin-input-styles.js';
 import { defineFeatures } from '../../base/features.js';
-import { hasNewValue } from '../../base/new-value.js';
 import { type WarPinInputValueDetail } from './pin-input-types.js';
 
 registerMessages('pin-input', 'en', pinInputEnglish);
@@ -146,7 +145,12 @@ export class WarPinInput extends PinInputBaseEntryProperties {
         '--war-pin-input-font-scale',
         String(this.fontScale),
       );
-    if (hasNewValue(this, changed, 'resendIn', 'expiresIn')) {
+    // Not for a late feature, which marks them with no old value.
+    if (
+      host.renders === 1 ||
+      changed.get('resendIn') !== undefined ||
+      changed.get('expiresIn') !== undefined
+    ) {
       host.resendLeft = Math.max(0, Math.trunc(Number(this.resendIn) || 0));
       host.expiresLeft = Math.max(0, Math.trunc(Number(this.expiresIn) || 0));
       host.startTimer();

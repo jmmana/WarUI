@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
-import './war-anchor.js';
+import { WarAnchor } from './war-anchor.js';
 
 it('resolves updateComplete only when a list that loaded late is drawn', async () => {
   const heading = document.createElement('h2');
   heading.id = 'alpha';
-  const el = document.createElement('war-anchor');
+  const el = new WarAnchor();
   document.body.append(heading, el);
   await el.updateComplete;
   await new Promise((done) => setTimeout(done, 20));

@@ -5,7 +5,7 @@ const tick = () => new Promise((done) => setTimeout(done, 0));
 
 /** Holds a feature back until the returned function is called. */
 function holdFeature(name: 'analysis' | 'panels') {
-  const feature = WarImageComparer.features![name]!;
+  const feature = WarImageComparer.features[name];
   const real = feature.load.bind(feature);
   let release!: () => void;
   const gate = new Promise<void>((done) => (release = done));
@@ -20,7 +20,7 @@ afterEach(() => {
 
 it('keeps the pictures, and loads nothing twice, when panels arrive', async () => {
   const release = holdFeature('panels');
-  const el = document.createElement('war-image-comparer');
+  const el = new WarImageComparer();
   const read = vi.spyOn(el, 'readMetadata').mockResolvedValue({});
   el.showMetadata = true;
   el.pairs = [{ before: 'a.png', after: 'b.png' }];
@@ -37,7 +37,7 @@ it('keeps the pictures, and loads nothing twice, when panels arrive', async () =
 
 it('runs no second histogram or change detection when analysis arrives', async () => {
   const release = holdFeature('analysis');
-  const el = document.createElement('war-image-comparer');
+  const el = new WarImageComparer();
   const detect = vi.spyOn(el, 'detectChanges').mockResolvedValue([]);
   const histogram = vi.spyOn(el, 'histogramOf').mockResolvedValue([]);
   Object.assign(el, {

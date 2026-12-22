@@ -31,6 +31,7 @@ export interface AudioPlayerInternals {
   autoplayBlockedState: boolean;
   wanted: boolean;
   loadedLang: string;
+  fetchedSrc?: string;
   tf(seconds: number): string;
   nf(value: number): string;
   say(message: string): void;

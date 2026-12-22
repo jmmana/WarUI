@@ -1,14 +1,15 @@
 import { expect, it, vi } from 'vitest';
 import { loadFeatureIndex } from '../../base/features.js';
+import { features } from './feature-index.js';
 import { WarButton } from './war-button.js';
 
 it('resolves updateComplete after a part that another part asked for', async () => {
   await loadFeatureIndex(WarButton);
-  const el = document.createElement('war-button');
-  el.variant = 'outline';
+  const el = new WarButton();
+  el.variant = 'outlined';
   document.body.append(el);
   await el.updateComplete;
-  const color = WarButton.features!.color!;
+  const color = features.color!;
   const real = color.load.bind(color);
   let loaded = false;
   vi.spyOn(color, 'load').mockImplementation(async () => {

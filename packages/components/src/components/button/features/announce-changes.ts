@@ -6,7 +6,6 @@ import {
   featureModule,
   type WarFeatureController,
 } from '../../../base/features.js';
-import { hasNewValue } from '../../../base/new-value.js';
 import { getButtonLiveRegion } from '../button-content.js';
 import type { WarButton } from '../war-button.js';
 import type * as Badge from './badge.js';
@@ -35,12 +34,17 @@ export function emitChangeAnnouncement(host: WarButton): void {
 
 /** Schedules an announcement when the badge or dot changes after the first render. */
 export function createController(host: WarButton): WarFeatureController {
+  let last: unknown[] | undefined;
   return {
     willUpdate(changed) {
+      // A late part marks its properties again: announce only new values.
+      const before = last;
+      last = [host.badge, host.dot, host.dotLabel];
       if (
-        hasNewValue(host, changed, 'badge', 'dot', 'dotLabel') &&
+        last.some((value, at) => !before || !Object.is(before[at], value)) &&
         host.hasUpdated &&
-        host.announceChanges
+        host.announceChanges &&
+        (changed.has('badge') || changed.has('dot') || changed.has('dotLabel'))
       )
         emitChangeAnnouncement(host);
     },

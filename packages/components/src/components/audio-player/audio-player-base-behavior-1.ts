@@ -98,6 +98,8 @@ export class AudioPlayerBaseBehavior1 extends WarKitElement {
   protected wanted = false;
 
   protected loadedLang = '';
+  /** The transcript already fetched: a late feature marks the property again. */
+  protected fetchedSrc?: string;
 
   override asText(): string[] { return getAsText(getAudioPlayerHost(this)); }
 

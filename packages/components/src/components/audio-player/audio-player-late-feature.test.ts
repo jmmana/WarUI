@@ -8,7 +8,7 @@ const tick = () => new Promise((done) => setTimeout(done, 0));
 
 /** Holds a feature back until the returned function is called. */
 function holdFeature(name: 'transcript' | 'visualizer') {
-  const feature = WarAudioPlayer.features![name]!;
+  const feature = WarAudioPlayer.features[name];
   const real = feature.load.bind(feature);
   let release!: () => void;
   const gate = new Promise<void>((done) => (release = done));
@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 it('fetches the transcript once and repeats no cue change when it arrives', async () => {
-  const request = vi.fn(async () => new Response(VTT));
+  const request = vi.fn(() => Promise.resolve(new Response(VTT)));
   vi.stubGlobal('fetch', request);
   const release = holdFeature('transcript');
   const { el, fake, log } = await makePlayer({

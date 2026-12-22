@@ -8,13 +8,13 @@ afterEach(() => {
 });
 
 it('keeps the running countdown when another part arrives', async () => {
-  const feature = WarPinInput.features!.options!;
+  const feature = WarPinInput.features.options;
   const real = feature.load.bind(feature);
   let release!: () => void;
   const gate = new Promise<void>((done) => (release = done));
   vi.spyOn(feature, 'load').mockImplementation(() => gate.then(real));
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-  const el = document.createElement('war-pin-input');
+  const el = new WarPinInput();
   el.resendIn = 30;
   el.expiresIn = 60;
   document.body.append(el);
