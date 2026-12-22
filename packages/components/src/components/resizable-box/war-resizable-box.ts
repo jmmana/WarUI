@@ -50,6 +50,10 @@ export class WarResizableBox extends ResizableBoxBaseProperties {
   /** Loaded on the first pointer drag; `resizable-box/full` loads all. */
   static override features = defineFeatures({
     drag: { props: [], load: () => import('./features/drag.js') },
+    badge: {
+      props: { showSizeBadge: 'never' },
+      load: () => import('./features/badge.js'),
+    },
   });
 
 

@@ -1,4 +1,5 @@
 import type { WarResizableBoxHandle } from './resizable-box-model.js';
+import { renderFeature } from '../../base/features.js';
 import { handleFeatureCall } from '../../base/handle-feature-call.js';
 import { type TemplateResult, html, nothing } from 'lit';
 import { NAMES } from './resizable-box-values.js';
@@ -85,9 +86,6 @@ export abstract class ResizableBoxBaseKeyboard extends ResizableBoxBaseDrag {
         this.motion === 'auto' &&
         (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ??
           false));
-    const badge =
-      host.showSizeBadge === 'always' ||
-      (host.showSizeBadge === 'while-resizing' && host.resizing);
     return this.kit(
       html`<div
           class="box ${host.animated && !reduced && !host.resizing ? 'animated' : ''}"
@@ -101,14 +99,7 @@ export abstract class ResizableBoxBaseKeyboard extends ResizableBoxBaseDrag {
         >
           <div part="content"><slot></slot></div>
           ${host.activeHandles.map((name) => this.handle(name))}
-          ${
-            badge
-              ? html`<span part="badge" aria-hidden="true"
-                  >${this.format(Math.round(size.width))} ×
-                  ${this.format(Math.round(size.height))}</span
-                >`
-              : nothing
-          }
+          ${renderFeature(this, 'badge', [size])}
         </div>
         ${this.renderExtras()}`,
     );
