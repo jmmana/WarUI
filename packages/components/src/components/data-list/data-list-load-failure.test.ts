@@ -33,6 +33,70 @@ test('a provider whose request code cannot load shows the error and is not calle
   expect(load).not.toHaveBeenCalled();
 });
 
+function connect(load: WarDataList['dataProvider']) {
+  const list = document.createElement('war-data-list') as WarDataList;
+  list.dataProvider = load;
+  document.body.append(list);
+  return list;
+}
+
+/** Waits for the first render: the request it starts is then waiting for its code. */
+const requested = (...lists: WarDataList[]) =>
+  vi.waitFor(() => {
+    for (const list of lists) expect([list.hasUpdated, list.dataState]).toEqual([true, 'loading']);
+  });
+
+/** Holds the provider code back until `release` or `refuse` is called. */
+function holdProviderCode() {
+  const real = provider.load;
+  let release!: () => void;
+  let refuse!: () => void;
+  const gate = new Promise<void>((resolve, reject) => {
+    release = resolve;
+    refuse = () => reject(new Error('offline'));
+  });
+  const spy = vi.spyOn(provider, 'load').mockImplementation(() => gate.then(real));
+  return { spy, release, refuse };
+}
+
+test('a request cancelled while its code loads shows no error when the load fails', async () => {
+  const code = holdProviderCode();
+  const load = vi.fn(() => Promise.resolve({ items: [] }));
+  const list = connect(load);
+  await requested(list);
+  expect(code.spy).toHaveBeenCalled();
+  list.abortPending();
+  code.refuse();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(load).not.toHaveBeenCalled();
+  expect(list.shadowRoot!.querySelector('[role="alert"]')).toBeNull();
+  expect(list.dataState).toBe('idle');
+});
+
+test('a request cancelled or replaced while its code loads never calls its source', async () => {
+  const code = holdProviderCode();
+  const cancelled = vi.fn(() => Promise.resolve({ items: [{ id: 'old' }] }));
+  const replaced = vi.fn(() => Promise.resolve({ items: [{ id: 'old' }] }));
+  const newer = vi.fn(() => Promise.resolve({ items: [{ id: 'new' }] }));
+  const first = connect(cancelled);
+  const second = connect(replaced);
+  await requested(first, second);
+  expect(code.spy).toHaveBeenCalled();
+  first.abortPending();
+  second.dataProvider = newer;
+  // Not `updateComplete`: it waits for the code this test holds back.
+  await new Promise((resolve) => setTimeout(resolve));
+  code.release();
+  await vi.waitFor(() => expect(second.dataState).toBe('ready'));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(cancelled).not.toHaveBeenCalled();
+  expect(replaced).not.toHaveBeenCalled();
+  expect(newer).toHaveBeenCalledTimes(1);
+  expect(first.dataState).toBe('idle');
+  for (const list of [first, second])
+    expect(list.shadowRoot!.querySelector('[role="alert"]')).toBeNull();
+});
+
 // The failed load runs first: a module that loaded once stays loaded.
 test('a stream whose code cannot load shows the error and Retry', async () => {
   vi.spyOn(streaming, 'load').mockImplementation(() => Promise.reject(new Error('offline')));

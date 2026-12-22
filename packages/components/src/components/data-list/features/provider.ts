@@ -1,4 +1,4 @@
-/** Runs a data source or provider request: loaded with `dataSource` or `dataProvider`. */
+/** Runs a data source or provider request: loaded by the first request. */
 import { WarDataListCache } from '../cache.js';
 import type { DataListHost } from '../data-list-host.js';
 import type { RequestRun } from '../data-list-types.js';
