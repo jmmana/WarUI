@@ -5,7 +5,8 @@ import { visible, applyAcceptedRows, invalidateCache, remoteQuery } from './data
 import { handleFirstPaint } from './data-view-first-paint.js';
 import { willUpdate } from './data-view-will-update.js';
 import type { PropertyValues } from 'lit';
-import { handleRequest, openSrc, fail, cancel, detachSource, notifyChanged, setItemField, batchUpdates, handleRemoteCall } from './data-view-remote-mutations.js';
+import { handleRequest, openSrc, fail, cancel, detachSource, notifyChanged, setItemField, batchUpdates } from './data-view-remote-mutations.js';
+import { handleRemoteCall } from './data-view-remote-load.js';
 import { refresh, retryQuery, retry } from './data-view-group-paging-polling.js';
 import { grouped } from './data-view-remote-requery.js';
 import { toggleGroup, pageCount, hasNextPage, goToPage, nextPage, previousPage, lastPage, togglePolling, resumePolling, polling, syncPoll, load, reload } from './data-view-group-paging-polling.js';
