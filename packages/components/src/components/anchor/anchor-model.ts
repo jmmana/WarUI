@@ -54,7 +54,7 @@ export function flattenAnchorItems(
   return out;
 }
 
-/** Nests a flat heading list by heading level. */
+/** Nests a flat heading list by heading level. @exception sync-public-contract */
 export function nestAnchorHeadings(
   headings: readonly { id: string; label: string; level: number }[],
 ): WarAnchorItem[] {
@@ -71,7 +71,7 @@ export function nestAnchorHeadings(
   return root;
 }
 
-/** Finds an element by selector, looking inside open shadow roots too. */
+/** Finds an element by selector, looking inside open shadow roots too. @exception sync-public-contract */
 export function queryDeep(
   root: Document | ShadowRoot | Element,
   selector: string,
@@ -83,13 +83,15 @@ export function queryDeep(
   return found;
 }
 
+/** Escapes text for the markup built by the public `renderWarAnchorSsr()` helper. @exception sync-public-contract */
 const escape = (text: string) =>
   text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
+/** Drops unsafe link targets for the public `renderWarAnchorSsr()` helper. @exception sync-public-contract */
 const safeHref = (href: string) =>
   /^\s*(javascript|data|vbscript):/i.test(href) ? '#' : href;
 
-/** Server markup: real links that work without scripts and upgrade in place. */
+/** Server markup: real links that work without scripts and upgrade in place. @exception sync-public-contract */
 export function renderWarAnchorSsr(
   label: string,
   items: readonly WarAnchorItem[],

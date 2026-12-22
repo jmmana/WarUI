@@ -46,6 +46,11 @@ export class WarImageViewer extends ImageViewerBaseItemProperties {
 
   /** Loaded when one of their properties is set; `image-viewer/full` loads all. */
   static override features = defineFeatures({
+    metadata: { props: [], load: () => import('./features/metadata.js') },
+    stage: {
+      props: { items: [] },
+      load: () => import('./features/stage.js'),
+    },
     tiles: {
       props: { tiles: null },
       load: () => import('./features/tiles.js'),

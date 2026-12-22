@@ -5,6 +5,7 @@ import { textBoxPurposes } from './text-box-assist.js';
 import { types } from './text-box-constants.js';
 import type { TextBoxHost } from './text-box-host.js';
 import type { WarTextBox } from './war-text-box.js';
+import { getCustomStates } from '../../functions/form/get-custom-states.js';
 
 /** Handles dependency callback for WarTextBox. */
 export function dependency(host: TextBoxHost, event: Event): void {
@@ -20,7 +21,7 @@ export function dependency(host: TextBoxHost, event: Event): void {
 }
 
 /** Reflects state as `data-*` attributes and custom states for styling. */
-export function reflectStates(host: TextBoxHost, invalid: boolean): void {
+export function syncStates(host: TextBoxHost, invalid: boolean): void {
   const states = {
     invalid,
     filled: Boolean(host.text),
@@ -33,11 +34,12 @@ export function reflectStates(host: TextBoxHost, invalid: boolean): void {
     pending: host.pending,
   };
   host.dataset['validationState'] = host.validationState;
+  const customStates = getCustomStates(host.internals);
   for (const [name, on] of Object.entries(states)) {
     host.toggleAttribute(`data-${name}`, on);
     try {
-      if (on) host.internals?.states?.add(name);
-      else host.internals?.states?.delete(name);
+      if (on) customStates?.add(name);
+      else customStates?.delete(name);
     } catch {
       // Older engines require dashed idents; the attributes still work.
     }
@@ -124,3 +126,6 @@ export function showsInvalid(host: TextBoxHost): boolean {
     return host.hostInvalid !== 'false';
   return host.showErrors && !host.blocked && !host.validity.valid;
 }
+
+/** Former name, kept public at this path. */
+export { syncStates as reflectStates };

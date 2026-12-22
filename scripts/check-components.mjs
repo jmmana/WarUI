@@ -8,6 +8,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { checkDefaults } from './component-checks/defaults.mjs';
 import { compareBaseline, findDuplicates, shrink } from './component-checks/duplicates.mjs';
+import { findInternalsViolations } from './component-checks/internals.mjs';
 import { findUndeclared } from './component-checks/lazy-declared.mjs';
 import { checkNaming } from './component-checks/naming.mjs';
 import { findOrphans } from './component-checks/orphans.mjs';
@@ -61,6 +62,9 @@ if (staleLists.length) fail('baseline lists items that are fixed', staleLists, '
 
 const bad = checkDefaults();
 if (bad.length) fail('feature prop defaults must be inline literals', bad.map((d) => `${d.file}:${d.line} ${d.feature}.${d.prop}: ${d.reason}`), 'write [] / {} / the literal inline; never share or freeze a default');
+
+const direct = findInternalsViolations();
+if (direct.length) fail('direct ElementInternals calls (jsdom lacks these members)', direct, 'use the helpers in packages/components/src/functions/form/ (setInternalsFormValue, setInternalsValidity, isInternalsValid, handleInternalsReport, getCustomStates)');
 
 const naming = checkNaming();
 if (naming.length) fail('naming standard (CONTRIBUTING.md, unbreakable rule 4) in new or changed code', naming, 'rename to an approved verb + object, one function per file under functions/<area>/<kebab-name>.ts, full-word variables, one-line JSDoc');

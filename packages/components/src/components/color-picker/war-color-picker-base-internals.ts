@@ -68,7 +68,7 @@ export abstract class WarColorPickerBaseInternals extends WarColorPickerBaseForm
 
   protected focusPanel: WarColorPickerPanel | undefined;
 
-  /** Formatting options assembled from the public properties. */
+  /** Assembles the format options that the public `value` getter passes to the formatter. @exception sync-public-contract */
   protected get formatOptions(): WarColorPickerFormatOptions {
     const self = this as unknown as Record<string, unknown>;
     return Object.fromEntries(

@@ -8,6 +8,8 @@ import type { WarTextBoxValueDetail, WarTextBoxValidity } from './text-box-types
 import { graphemes } from './text-box-constants.js';
 import type { TextBoxHost } from './text-box-host.js';
 import type { WarTextBox } from './war-text-box.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /** Executes selectable for WarTextBox. */
 export function selectable(host: TextBoxHost): boolean {
@@ -36,13 +38,14 @@ export function write(host: TextBoxHost, next: string): void {
 /** Updates ARIA state on every trigger. Runs automatically after each host update. */
 export function sync(host: TextBoxHost): void {
   if (!host.internals) return;
-  host.internals.setFormValue(host.blocked ? null : host.formValue);
+  setInternalsFormValue(host.internals, host.blocked ? null : host.formValue);
   const validity = host.validity;
-  if (validity.valid) host.internals.setValidity({});
+  if (validity.valid) setInternalsValidity(host.internals, {});
   else {
     const flags: Partial<WarTextBoxValidity> = { ...validity };
     delete flags.valid;
-    host.internals.setValidity(
+    setInternalsValidity(
+      host.internals,
       flags,
       host.validationMessage || ' ',
       host.inputElement ?? undefined,

@@ -1,6 +1,8 @@
 import { AsyncValidation } from './select-async-validate.js';
 import { type Item, same, isRecord, str } from './select-model.js';
 import { SelectValueSelection } from './select-value-selection.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 
 /** Form value, validity and async validation of the select. */
@@ -181,13 +183,15 @@ export abstract class SelectValueValidation extends SelectValueSelection {
   protected syncForm(): void {
     this.runAsyncValidators();
     const disabled = this.disabled || this.formDisabled;
-    this.internals?.setFormValue?.(this.submission(disabled));
+    // Skips `serialize` where the method is missing (jsdom): there is no form value to build.
+    if (this.internals?.setFormValue)
+      setInternalsFormValue(this.internals, this.submission(disabled));
     const message = this.problem;
     const anchor =
       this.renderRoot?.querySelector<HTMLElement>('[part=trigger]') ??
       undefined;
-    if (!message) this.internals?.setValidity?.({});
-    else this.internals?.setValidity?.(this.validityFlags(), message, anchor);
+    if (!message) setInternalsValidity(this.internals, {});
+    else setInternalsValidity(this.internals, this.validityFlags(), message, anchor);
   }
 
 

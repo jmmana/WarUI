@@ -15,6 +15,8 @@ registerMessages('pin-input', 'en', pinInputEnglish);
 
 import { getPinInputHost, type PinInputHost } from './pin-input-host.js';
 import { PinInputBaseEntryProperties } from './pin-input-base-entry-properties.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /**
  * Form-associated one-time code and PIN entry.
@@ -195,16 +197,18 @@ export class WarPinInput extends PinInputBaseEntryProperties {
       );
       this.value = rejected ? '' : chars.slice(0, host.count).join('');
     }
-    host.internals?.setFormValue(
+    setInternalsFormValue(
+      host.internals,
       this.disabled || host.disabledByForm ? null : this.value,
     );
     if (this.required && host.chars.length < host.count) {
-      host.internals?.setValidity(
+      setInternalsValidity(
+        host.internals,
         host.chars.length === 0 ? { valueMissing: true } : { tooShort: true },
         host.t('pinIncomplete', { total: host.count }),
         host.cells[0],
       );
-    } else host.internals?.setValidity({});
+    } else setInternalsValidity(host.internals, {});
   }
 }
 

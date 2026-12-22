@@ -5,6 +5,9 @@ import type { WarSliderPreset, WarSliderValidationResult } from './slider-model.
 import type { WarSliderInvalidDetail, WarSliderPresetDetail, WarSliderWarningConfirmDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { updateInteractionStats } from './slider-persistence.js';
+import { handleInternalsReport } from '../../functions/form/handle-internals-report.js';
+import { isInternalsValid } from '../../functions/form/is-internals-valid.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /** Executes setCustomValidity for the slider. */
 export function setCustomValidity(host: SliderHost, message: string): void {
@@ -18,12 +21,13 @@ export function setCustomValidity(host: SliderHost, message: string): void {
 export function syncValidity(host: SliderHost): void {
   if (!host.internals) return;
   if (host.disabled || host.readOnly) {
-    host.internals.setValidity({});
+    setInternalsValidity(host.internals, {});
     return;
   }
   const anchor = host.shadowRoot?.querySelector<HTMLElement>('.thumb') ?? undefined;
   if (isValueMissingState(host)) {
-    host.internals.setValidity(
+    setInternalsValidity(
+      host.internals,
       { valueMissing: true },
       host.error.trim() || host.getMessage('sliderRequired'),
       anchor,
@@ -36,10 +40,10 @@ export function syncValidity(host: SliderHost): void {
     host.validationErrorList[0] ||
     (host.invalid ? host.getMessage('sliderInvalidInput') : '');
   if (customMsg) {
-    host.internals.setValidity({ customError: true }, customMsg, anchor);
+    setInternalsValidity(host.internals, { customError: true }, customMsg, anchor);
     return;
   }
-  host.internals.setValidity({});
+  setInternalsValidity(host.internals, {});
 }
 
 /** Executes checkValidity for the slider. */
@@ -48,7 +52,7 @@ export function isValidityValid(host: SliderHost): boolean {
   const valid =
     !host.invalid &&
     getActiveErrorMessages(host).length === 0 &&
-    (host.internals ? host.internals.checkValidity() : true);
+    (isInternalsValid(host.internals) ?? true);
   if (!valid) {
     emitInvalidEvent(host);
   }
@@ -65,7 +69,7 @@ export function handleReportValidity(host: SliderHost): boolean {
   if (!valid && host.isConnected) {
     const msg = getActiveErrorMessages(host)[0] || host.getMessage('sliderInvalidInput');
     host.handleAnnouncementEnqueue('error', msg);
-    host.internals?.reportValidity?.();
+    handleInternalsReport(host.internals);
   }
   return valid;
 }

@@ -2,7 +2,7 @@ import { inherited } from './text-box-layout.js';
 import type * as Timing from './features/timing.js';
 import type * as Validation from './features/validation.js';
 import type * as Suggestions from './features/suggestions.js';
-import { reflectStates, applyTheme, applyAssist, applyPartClasses, shownText, maskHint, inputElement } from './text-box-appearance.js';
+import { syncStates, applyTheme, applyAssist, applyPartClasses, shownText, maskHint, inputElement } from './text-box-appearance.js';
 import { getTextBoxHost } from './text-box-host.js';
 import { warn } from './text-box-warnings.js';
 import { normaliseLineEndings } from './text-box-logic.js';
@@ -47,7 +47,7 @@ export class TextBoxValueBase extends TextBoxStateBase {
   }
 
   /** Reflects state as `data-*` attributes and custom states for styling. */
-  protected reflectStates(invalid: boolean): void { reflectStates(getTextBoxHost(this), invalid); }
+  protected reflectStates(invalid: boolean): void { syncStates(getTextBoxHost(this), invalid); }
 
   protected applyTheme(): void { applyTheme(getTextBoxHost(this)); }
 
