@@ -275,12 +275,6 @@ export const timeDemos1: Record<string, Feature> = {
     props: time({ disabled: true }),
     setup: (h) => toggle(h, 'Toggle disabled', 'disabled', true, false),
   },
-  'TIME-A02-F14': {
-    title: 'Free-typing mode with lenient parsing',
-    behaviour: 'Free typing accepts forms such as "9", "930" and "9:30 pm".',
-    props: time({ inputMode: 'freeText', lenient: true }),
-    setup: (h) => log(h, 'value-change'),
-  },
   'TIME-A02-F16': {
     title: 'Paste handling',
     behaviour: 'Paste a time such as 14:45 into the field.',
@@ -320,18 +314,6 @@ export const timeDemos1: Record<string, Feature> = {
     props: time(),
     setup: (h) =>
       options(h, 'format', ['HH:mm', 'H:mm', 'hh:mm a', 'HH:mm:ss']),
-  },
-  'TIME-A04-F02': {
-    title: 'Explicit 12-hour vs 24-hour clock',
-    behaviour: 'Explicit 12-hour or 24-hour clock.',
-    props: time({ format: 'hh:mm a' }),
-    setup: (h) => options(h, 'hourCycle', ['h12', 'h23']),
-  },
-  'TIME-A04-F03': {
-    title: 'Locale-driven default clock and format',
-    behaviour: 'Without an explicit format the locale chooses the clock.',
-    props: time({ format: undefined, hourCycle: undefined }),
-    setup: (h) => options(h, 'locale', ['en-US', 'en-GB', 'fr-FR']),
   },
   'TIME-A04-F04': {
     title: 'Leading-zero rules per segment',

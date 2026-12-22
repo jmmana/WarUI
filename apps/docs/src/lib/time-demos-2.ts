@@ -42,22 +42,6 @@ export const timeDemos2: Record<string, Feature> = {
     behaviour: 'Hours before minTime (09:00) cannot be chosen.',
     props: time({ minTime: '09:00', defaultValue: '10:00', display: 'inline' }),
   },
-  'TIME-A05-F02': {
-    title: 'Maximum time and min/max window',
-    behaviour: 'Only times between 09:00 and 17:00 can be chosen.',
-    props: time({
-      minTime: '09:00',
-      maxTime: '17:00',
-      defaultValue: '10:00',
-      display: 'inline',
-    }),
-  },
-  'TIME-A05-F03': {
-    title: 'Minute step intervals',
-    behaviour: 'Minutes advance by the chosen step.',
-    props: time({ display: 'inline', minuteStep: 15 }),
-    setup: (h) => options(h, 'minuteStep', [5, 15, 30]),
-  },
   'TIME-A05-F04': {
     title: 'Per-unit steps (hour, minute, second)',
     behaviour: 'Minute and second steps are independent.',
@@ -111,15 +95,6 @@ export const timeDemos2: Record<string, Feature> = {
       inputMode: 'freeText',
       errorMessage: 'Enter a time such as 14:30.',
     }),
-  },
-  'TIME-A05-F16': {
-    title: 'Native form integration',
-    behaviour:
-      'In a form the time is submitted with the field and blocks Submit when invalid.',
-    props: time({ required: true, defaultValue: undefined }),
-    setup: (h) => {
-      inForm(h);
-    },
   },
   'TIME-A05-F17': {
     title: 'Constraint-violation events',

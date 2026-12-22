@@ -1,6 +1,6 @@
 import { css, type CSSResultGroup } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
-import { defineFeatures, setFeatureDefaults } from '../../base/features.js';
+import { createLazyFeatures, setFeatureDefaults } from '../../base/lazy-feature-index.js';
 import { WarElement } from '../../base/war-element.js';
 import type { BUILTIN_BUTTON_INTENTS, ButtonContrastMode } from './button-colors-base.js';
 import type { WarButtonBreakpointKey, WarButtonBreakpointMap, WarButtonBreakpoints, WarButtonContentAlign, WarButtonCustomSize, WarButtonDensity, WarButtonHitArea, WarButtonHitAreaPointer, WarButtonIconAlign, WarButtonNamedSize, WarButtonOverflow, WarButtonResponsiveMode, WarButtonSelfAlign, WarButtonShape, WarButtonSize, WarButtonStableWidth, WarButtonTextAlign } from './button-layout.js';
@@ -175,7 +175,7 @@ export class WarButton extends ButtonBaseStyle {
    * a property that differs from its default, a listener for one of the events below, an
    * ancestor that matches the context below, or development mode. `button/full` loads all of them.
    */
-  static override features = defineFeatures({});
+  static override features = createLazyFeatures();
 
   /**
    * @exception The core needs this one-line loader to download the lazy feature index; without it

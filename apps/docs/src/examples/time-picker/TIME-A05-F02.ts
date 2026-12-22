@@ -1,4 +1,15 @@
-import { timeDemos2 } from '../../lib/time-demos-2.js';
-import { featureExample } from '../../lib/datetime-feature.js';
+import { datePickerExample } from '../../lib/date-pickers-example.js';
 
-export default featureExample('TIME-A05-F02', timeDemos2['TIME-A05-F02']!);
+export default datePickerExample({
+  featureId: 'TIME-A05-F02',
+  tag: 'war-time-picker',
+  title: 'Earliest and latest time',
+  description: 'min and max limit the list, the spin buttons and validation.',
+  expectedBehavior: 'Type 7:00: the field reports that the time is outside the limits.',
+  attributes: {
+    label: 'Opening hours',
+    min: '08:00',
+    max: '18:00',
+    value: '09:00',
+  },
+});

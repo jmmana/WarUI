@@ -6,6 +6,13 @@ import {
 } from 'lit';
 import { devWarn, isDevMode } from './dev-warn.js';
 import { featureHooks } from './feature-hooks.js';
+import { applyFeatureIndex } from './lazy-feature-index.js';
+
+export {
+  applyFeatureIndex,
+  loadFeatureIndex,
+  setFeatureDefaults,
+} from './lazy-feature-index.js';
 
 /** What a feature module may export; anything else is read by its component. */
 export interface WarFeatureModule {
@@ -90,66 +97,6 @@ const touched = new WeakMap<Host, Map<string, boolean>>();
 const live = new Set<Host>();
 /** The controller each loaded feature module created for a host. */
 const controllers = new WeakMap<Host, Map<object, WarFeatureController>>();
-
-/** Classes whose index is loading (promise) or loaded (true). */
-const indexes = new WeakMap<object, Promise<unknown> | true>();
-/** Hosts of a lazy class that finished their constructor: later sets are real. */
-const settled = new WeakSet<Host>();
-/** The pending index load, and what follows it, of each host. */
-const waiting = new WeakMap<Host, Promise<unknown>>();
-
-/** True while a class has an index that has not loaded. */
-const hasLazyIndex = (cls: FeatureClass): boolean =>
-  Boolean(cls.featureIndex) && indexes.get(cls) !== true;
-
-/** Fills the (empty) features table of a class from its index module. */
-export function applyFeatureIndex(
-  cls: { features?: WarFeatures },
-  features: WarFeatures,
-): void {
-  Object.assign((cls.features ??= {}), features);
-  indexes.set(cls, true);
-}
-
-/** Loads the feature index of a class, once; resolves when its table is filled. */
-export function loadFeatureIndex(cls: {
-  features?: WarFeatures;
-  featureIndex?: () => Promise<{ features: WarFeatures }>;
-}): Promise<unknown> {
-  const state = indexes.get(cls);
-  if (state) return state === true ? Promise.resolve() : state;
-  if (!cls.featureIndex) return Promise.resolve();
-  const run = cls.featureIndex().then(
-    (module) => applyFeatureIndex(cls, module.features),
-    (error: unknown) => {
-      indexes.delete(cls);
-      devWarn(
-        'war-element',
-        `the feature index failed to load: ${String(error)}`,
-      );
-    },
-  );
-  indexes.set(cls, run);
-  return run;
-}
-
-/** Runs `then` for a host once its class index has loaded. */
-function loadIndexThen(host: Host, then: () => void): void {
-  const run = loadFeatureIndex(statics(host)).then(then);
-  const previous = waiting.get(host);
-  const both = previous ? Promise.all([previous, run]) : run;
-  waiting.set(host, both);
-  void both.finally(() => waiting.get(host) === both && waiting.delete(host));
-}
-
-/**
- * Called at the end of a lazy component's constructor: what was set so far
- * are its defaults, so only later sets can load the index.
- */
-export function setFeatureDefaults(host: Host): void {
-  settled.add(host);
-  touched.delete(host);
-}
 
 const entries = (host: Host): [string, WarFeature][] =>
   Object.entries(statics(host).features ?? {});
@@ -238,12 +185,6 @@ function uses(
 export function loadChangedFeatures(host: Host): void {
   const names = touched.get(host);
   if (!names?.size) return;
-  if (hasLazyIndex(statics(host))) {
-    // Any property set after the constructor may need a feature: load the index first.
-    if (!waiting.has(host))
-      loadIndexThen(host, () => loadChangedFeatures(host));
-    return;
-  }
   const values = host as unknown as Record<string, unknown>;
   for (const feature of declared(host)) {
     if (modules.has(feature) || loading.has(feature)) continue;
@@ -265,7 +206,8 @@ export async function loadFeature<T>(
   host: Host,
   name: string,
 ): Promise<T | undefined> {
-  if (hasLazyIndex(statics(host))) await loadFeatureIndex(statics(host));
+  const index = featureHooks.loadIndex?.(statics(host));
+  if (index) await index;
   const feature = statics(host).features?.[name];
   if (!feature) return undefined;
   if (!modules.has(feature))
@@ -281,9 +223,8 @@ export function loadClassFeature(
   ctor: { features?: WarFeatures },
   name: string,
 ): Promise<unknown> | undefined {
-  if (hasLazyIndex(ctor)) {
-    return loadFeatureIndex(ctor).then(() => loadClassFeature(ctor, name));
-  }
+  const index = featureHooks.loadIndex?.(ctor);
+  if (index) return index.then(() => loadClassFeature(ctor, name));
   const feature = ctor.features?.[name];
   if (!feature || modules.has(feature)) return undefined;
   return loading.get(feature) ?? loadFeatureModule(feature, name);
@@ -386,12 +327,6 @@ export function updateFeatureControllers(
 
 /** Loads the features that listen for `type` (a listener was added on the host). */
 export function loadListenerFeatures(host: Host, type: string): void {
-  const cls = statics(host);
-  if (hasLazyIndex(cls)) {
-    if (cls.featureTriggers?.events?.includes(type))
-      loadIndexThen(host, () => loadListenerFeatures(host, type));
-    return;
-  }
   for (const feature of declared(host))
     if (
       feature.events?.includes(type) &&
@@ -402,15 +337,9 @@ export function loadListenerFeatures(host: Host, type: string): void {
 }
 
 /** Loads the features whose context or development switch applies to a connected host. */
-function loadContextFeatures(host: Host): void {
+export function loadContextFeatures(host: Host): void {
   const cls = statics(host);
   const development = cls.development || isDevMode();
-  if (hasLazyIndex(cls)) {
-    const context = cls.featureTriggers?.context;
-    if (development || (context && host.closest(context)))
-      loadIndexThen(host, () => loadContextFeatures(host));
-    return;
-  }
   for (const feature of declared(host)) {
     if (modules.has(feature) || loading.has(feature)) continue;
     if (
@@ -509,26 +438,14 @@ export function adoptFeatureStyles(host: Host): void {
   }
 }
 
-/** Notes the unloaded features of a host; a lazy class loads its index first. */
-function updateUnloadedFeatures(host: Host): void {
-  if (!hasLazyIndex(statics(host))) return noteUnloadedFeatures(host);
-  if (settled.has(host)) loadIndexThen(host, () => noteUnloadedFeatures(host));
-}
-
-/** The pending loads of a host, its class index among them. */
-function getPendingLoads(host: Host): Promise<unknown> | undefined {
-  const runs = featuresLoading(host);
-  const index = waiting.get(host);
-  return runs && index ? Promise.all([runs, index]) : (runs ?? index);
-}
-
 const runtime = {
-  featuresLoading: getPendingLoads,
+  featuresLoading,
   featureModule,
   loadChangedFeatures,
   noteFeature,
   loadListenerFeatures,
-  noteUnloadedFeatures: updateUnloadedFeatures,
+  noteUnloadedFeatures,
+  loadContextFeatures,
   renderFeature,
   syncFeatureHost,
   updateFeatureControllers,
