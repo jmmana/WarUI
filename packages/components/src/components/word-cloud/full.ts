@@ -5,7 +5,9 @@
 import { provideFeatures } from '../../base/features.js';
 import { WarWordCloud } from './war-word-cloud.js';
 import * as corpus from './features/corpus.js';
+import * as contrast from './features/contrast.js';
+import * as palette from './features/palette.js';
 
-provideFeatures(WarWordCloud, { corpus });
+provideFeatures(WarWordCloud, { corpus, contrast, palette });
 
 export * from './war-word-cloud.js';

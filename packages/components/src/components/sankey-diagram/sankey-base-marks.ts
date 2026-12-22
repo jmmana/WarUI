@@ -1,10 +1,12 @@
 import type { WarChartMark, WarChartTableData } from '../chart-kit/chart-types.js';
 import { str } from './sankey-text.js';
 import { field } from '../chart-kit/chart-element.js';
-import { backLinks, type SankeyLayout, layoutSankey } from './sankey-layout.js';
+import { backLinks, type SankeyLayout, getSankeyLayout } from './sankey-layout.js';
 import type { WarSankeyDiagramMetric } from './sankey-types.js';
 import { getSankeyHost } from './sankey-host.js';
 import { SankeyBaseModel } from './sankey-base-model.js';
+import { getFlowOptions } from './sankey-options.js';
+import type { WarSankeyDiagram } from './war-sankey-diagram.js';
 
 /** Marks, layout, tooltip and table data of the sankey diagram. */
 export abstract class SankeyBaseMarks extends SankeyBaseModel {
@@ -84,41 +86,35 @@ export abstract class SankeyBaseMarks extends SankeyBaseModel {
     return order;
   }
 
-  private layoutOf(filtered = true): SankeyLayout | undefined {
+  private getLayoutOf(): SankeyLayout | undefined {
     const host = getSankeyHost(this);
     const hidden = new Set(
-      filtered
-        ? this.marks
-            .filter(
-              (m) =>
-                this.hiddenKeys.includes(m.key) ||
-                this.hiddenKeys.includes(this.legendKey(m)),
-            )
-            .map((m) => m.key)
-        : [],
+      this.marks
+        .filter(
+          (m) =>
+            this.hiddenKeys.includes(m.key) ||
+            this.hiddenKeys.includes(this.legendKey(m)),
+        )
+        .map((m) => m.key),
     );
     const links = host.links.filter(
       (l) =>
         !hidden.has(l.source) &&
         !hidden.has(l.target) &&
-        l.value >= (filtered ? host.minValue : 0),
+        l.value >= host.minValue,
     );
     const keys = [...new Set(links.flatMap((l) => [l.source, l.target]))];
     const order = this.marks.map((m) => m.key).filter((k) => keys.includes(k));
     if (!order.length) return undefined;
     const g = host.geometry;
-    const padding = host.compact
-      ? Math.min(4, host.nodePadding)
-      : host.nodePadding;
-    if (filtered) host.shown = links;
-    return layoutSankey(order, links, {
+    host.shown = links;
+    return getSankeyLayout(order, links, {
       length: g.length,
       breadth: g.breadth,
       nodeWidth: host.compact ? Math.min(8, host.nodeWidth) : host.nodeWidth,
-      nodePadding: padding,
+      nodePadding: host.compact ? Math.min(4, host.nodePadding) : host.nodePadding,
       align: host.align,
       iterations: host.iterations,
-      compare: undefined,
       positions: host.positions,
     });
   }
@@ -161,29 +157,8 @@ export abstract class SankeyBaseMarks extends SankeyBaseModel {
   }
 
 
-  private compareTotals(): Map<string, number> {
-    const host = getSankeyHost(this);
-    const data = this.compareData ?? [];
-    if (host.compareCache?.data !== data) {
-      const totals = new Map<string, number>();
-      const flows = new Map<string, { in: number; out: number }>();
-      for (const l of host.parse(data).links) {
-        const s = flows.get(l.source) ?? { in: 0, out: 0 };
-        const t = flows.get(l.target) ?? { in: 0, out: 0 };
-        s.out += l.value;
-        t.in += l.value;
-        flows.set(l.source, s);
-        flows.set(l.target, t);
-      }
-      for (const [k, v] of flows) totals.set(k, Math.max(v.in, v.out));
-      host.compareCache = { data, totals };
-    }
-    return host.compareCache.totals;
-  }
-
-
   protected override compareValue(mark: WarChartMark): number | undefined {
-    return this.compareData ? this.compareTotals().get(mark.key) : undefined;
+    return getFlowOptions(this)?.getCompareTotal(this as unknown as WarSankeyDiagram, mark.key);
   }
 
 

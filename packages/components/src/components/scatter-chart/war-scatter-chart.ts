@@ -45,6 +45,14 @@ export class WarScatterChart extends ScatterBaseOverlayProperties {
       props: { heatCells: 0, marginals: false },
       load: () => import('./features/density.js'),
     },
+    overlays: {
+      props: {
+        compareData: undefined,
+        annotations: undefined,
+        crosshair: false,
+      },
+      load: () => import('./features/overlays.js'),
+    },
   });
 
   constructor() {

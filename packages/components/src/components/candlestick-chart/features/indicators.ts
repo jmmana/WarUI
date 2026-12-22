@@ -15,6 +15,10 @@ import { resample, type WarCandlestickChartCandle } from '../candle-data.js';
 import type { CandleWorkerLike } from '../war-candlestick-chart.js';
 
 export { computeIndicator };
+export {
+  renderOwnPaneIndicators,
+  renderPriceIndicators,
+} from '../candlestick-draw-indicators.js';
 type H = any;
 const ownPane = new Set(['rsi', 'macd', 'stochastic', 'atr']);
 

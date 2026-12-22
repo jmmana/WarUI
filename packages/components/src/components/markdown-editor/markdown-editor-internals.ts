@@ -10,11 +10,6 @@ import {
   handleFocusOut,
 } from './markdown-editor-layout.js';
 import {
-  handlePreviewClick,
-  handlePreviewDblClick,
-} from './markdown-editor-preview.js';
-import { handleRichInput, handleRichKey } from './markdown-editor-rich.js';
-import {
   handlePreviewScroll,
   handleSourceScroll,
 } from './markdown-editor-scroll.js';
@@ -97,8 +92,6 @@ export class MarkdownEditorInternals {
     handleSourceScroll(getMarkdownEditorHost(this.element));
   onPreviewScroll = (): void =>
     handlePreviewScroll(getMarkdownEditorHost(this.element));
-  onPreviewClick = (event: MouseEvent): void =>
-    handlePreviewClick(getMarkdownEditorHost(this.element), event);
   slugIds = new WeakMap<object, number>();
   slugSeq = 0;
   outlineKey: string | undefined;
@@ -108,12 +101,6 @@ export class MarkdownEditorInternals {
   adVersion = 0;
   frontKey: string | undefined;
   spanCache: { doc: MdDocument; map: Map<MdBlock, MdPosition> } | undefined;
-  onPreviewDblClick = (event: MouseEvent): void =>
-    handlePreviewDblClick(getMarkdownEditorHost(this.element), event);
-  onRichInput = (): void =>
-    handleRichInput(getMarkdownEditorHost(this.element));
-  onRichKey = (event: KeyboardEvent): void =>
-    handleRichKey(getMarkdownEditorHost(this.element), event);
   onDividerKey = (event: KeyboardEvent): void =>
     handleDividerKey(getMarkdownEditorHost(this.element), event);
   onDividerDown = (event: PointerEvent): void =>

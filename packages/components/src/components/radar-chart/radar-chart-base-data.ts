@@ -106,19 +106,9 @@ export abstract class RadarChartBaseData extends RadarChartBaseState {
 
 
   protected override compareValue(mark: WarChartMark): number | undefined {
-    const host = getRadarChartHost(this);
-    if (!this.compareData) return undefined;
-    const list = this.compareData as WarRadarChartSeries[];
-    const own = field(list[0], 'values')
-      ? (list.find((s) => s.name === mark.series) ?? list[0]!)
-      : {
-          name: '',
-          values: Object.fromEntries(
-            this.readRecords(list).map((m) => [m.label, m.value]),
-          ),
-        };
-    const index = host.axes.findIndex((a) => a.name === mark.label);
-    return this.readValue(own, host.axes[index]!, index) ?? undefined;
+    return this.feature<typeof import('./features/overlays.js')>(
+      'overlays',
+    )?.getComparedValue(getRadarChartHost(this), mark);
   }
 
 

@@ -24,48 +24,11 @@ export abstract class HierarchyElementBaseBehavior extends WarChartElement {
 
   private earlier = new Map<string, number>();
 
-  private pointers = new Map<number, { x: number; y: number }>();
-
   protected abstract drawTree(
     roots: WarHierarchyNode[],
     marks: WarChartMark[],
     box: ChartBox,
   ): SVGTemplateResult[];
-
-  override connectedCallback(): void {
-    super.connectedCallback();
-    const root = this.renderRoot as ShadowRoot;
-    const listen = (type: string, run: (event: PointerEvent) => void) => {
-      const handler = (event: Event) => run(event as PointerEvent);
-      root.addEventListener(type, handler, { passive: false });
-      this.disposables.add(() => root.removeEventListener(type, handler));
-    };
-    const spread = () => {
-      const [a, b] = [...getHierarchyElementHost(this).pointers.values()];
-      return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
-    };
-    listen('pointerdown', (e) =>
-      getHierarchyElementHost(this).pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }),
-    );
-    listen('pointermove', (e) => {
-      const last = getHierarchyElementHost(this).pointers.get(e.pointerId);
-      if (!getHierarchyElementHost(this).zoomable || !last) return;
-      const distance = spread();
-      getHierarchyElementHost(this).pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (distance) this.zoomBy(spread() / distance);
-      else if (getHierarchyElementHost(this).zoom > 1) {
-        getHierarchyElementHost(this).panX += e.clientX - last.x;
-        getHierarchyElementHost(this).panY += e.clientY - last.y;
-      }
-    });
-    for (const type of ['pointerup', 'pointercancel'])
-      listen(type, (e) => getHierarchyElementHost(this).pointers.delete(e.pointerId));
-    listen('wheel', (e) => {
-      if (!getHierarchyElementHost(this).zoomable) return;
-      e.preventDefault();
-      this.zoomBy((e as unknown as WheelEvent).deltaY < 0 ? 1.2 : 1 / 1.2);
-    });
-  }
 
   zoomBy(factor: number): void { zoomBy(getHierarchyElementHost(this), factor); }
 

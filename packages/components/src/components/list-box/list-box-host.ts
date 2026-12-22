@@ -98,8 +98,8 @@ export interface ListBoxInternals {
   renderOption(entry: WarListBoxEntry, position: number, total: number, colors: readonly string[]): TemplateResult;
   renderList(): TemplateResult;
   button(label: string, run: () => unknown, pressed?: boolean): TemplateResult;
-  renderTools(): TemplateResult;
-  renderFooter(): TemplateResult;
+  renderTools(): unknown;
+  renderFooter(): unknown;
   feature<T>(name: string): T | undefined;
   renderFeature(name: string, ...args: unknown[]): unknown;
   emit<T>(name: string, detail?: T, options?: CustomEventInit<T>): boolean;

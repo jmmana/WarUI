@@ -45,6 +45,10 @@ export class WarHeatmap extends HeatmapBaseViewProperties {
       props: { cluster: '' },
       load: () => import('./features/cluster.js'),
     },
+    variant: {
+      props: { variant: 'matrix' },
+      load: () => import('./features/variant.js'),
+    },
   });
 
   constructor() {

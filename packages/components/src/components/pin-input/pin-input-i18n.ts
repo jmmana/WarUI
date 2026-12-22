@@ -4,7 +4,7 @@ import {
   validateMessage,
   type Message,
   type MessageValues,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/i18n/catalog';
 
 type Catalog = Record<string, Message>;
 const catalogs = new Map<string, Catalog>();

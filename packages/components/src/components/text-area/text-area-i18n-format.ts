@@ -2,7 +2,7 @@ import {
   type Message,
   type MessageValues,
   validateMessage,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/i18n/catalog';
 import {
   IMPERIAL_CONVERSIONS,
   type WarTextAreaDateOptions,

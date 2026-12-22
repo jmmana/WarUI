@@ -1,4 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-assignment */
+import { getExportRows } from '../bar-chart-feature-load.js';
+import type { BarChartHost } from '../bar-chart-host.js';
+import { getDirection } from '../bar-chart-series-style.js';
 import { autoRows, pageCaption, pageRanges } from '../bar-chart-print.js';
 
 type Host = Record<string, any>;
@@ -53,7 +56,7 @@ function computeRowsPerPage(host: Host, rowCount: number): number {
   };
   if (!options.paginate) return Math.max(1, rowCount);
   return options.rowsPerPage === undefined || options.rowsPerPage === 'auto'
-    ? autoRows(720, host.direct === 'horizontal' ? 24 : 12)
+    ? autoRows(720, getDirection(host as BarChartHost) === 'horizontal' ? 24 : 12)
     : options.rowsPerPage;
 }
 
@@ -62,7 +65,7 @@ export async function getPrintPages(
   host: Host,
 ): Promise<{ svg: string; caption: string }[]> {
   const options = host.print ?? {};
-  const rows = host.exportRows();
+  const rows = getExportRows(host as BarChartHost);
   const ranges = pageRanges(rows.length, computeRowsPerPage(host, rows.length));
   const pages: { svg: string; caption: string }[] = [];
   for (const [i, range] of ranges.entries()) {

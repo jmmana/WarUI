@@ -7,7 +7,7 @@ import { source, entries, entry, selectedItems, groupOf, shown, enabled, locked,
 import { getListBoxHost } from './list-box-host.js';
 import { matching, score } from './list-box-search.js';
 import { language, text, format, digits, describe, describeChanges, speak } from './list-box-locale.js';
-import { type MessageValues } from '@warlockcode/warui-core';
+import type { MessageValues } from '@warlockcode/warui-core';
 import { dirty, markPristine, errors, checkValidity } from './list-box-validation.js';
 import { now, send, fail, retry, later } from './list-box-state.js';
 import { apply, descendants, toggle, selectRange, select, deselect, selectAll } from './list-box-selection.js';

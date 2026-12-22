@@ -20,11 +20,8 @@ import {
   setScrollState,
 } from './markdown-editor-layout.js';
 import { getDialectKey } from './markdown-editor-misc.js';
-import {
-  renderPreviewNow,
-  toggleTask,
-  getRenderOptions,
-} from './markdown-editor-preview.js';
+import { toggleTask } from './markdown-editor-task-toggle.js';
+import { getRenderOptions } from './markdown-editor-render-options.js';
 import type {
   WarMarkdownEditorMode,
   WarMarkdownEditorLayout,
@@ -39,6 +36,7 @@ import { mdClamp } from './md-commands.js';
 import { mdNormalizeEol, mdParse, mdPresetName } from './md-parse.js';
 import type { MdDocument } from './md-parse.js';
 import { mdRenderDoc } from './md-render.js';
+import type * as ViewsFeature from './features/views.js';
 import { WarElement } from '../../base/war-element.js';
 
 /** Exposes the text, mode, layout, parse, dialect and pane element getters of the markdown editor. */
@@ -210,7 +208,13 @@ export class MarkdownEditorStateBase extends WarElement {
   /** Renders the preview now, whatever the update strategy. */
   refreshPreview(): WarMarkdownEditorPreviewStats | undefined {
     const host = this.previewElement;
-    if (host) renderPreviewNow(getMarkdownEditorHost(this), host, 'refresh');
+    // A preview element only exists once the views have loaded.
+    if (host)
+      this.feature<typeof ViewsFeature>('views')?.renderPreviewNow(
+        getMarkdownEditorHost(this),
+        host,
+        'refresh',
+      );
     return getMarkdownEditorInternals(this).stats;
   }
 

@@ -1,5 +1,6 @@
 import { type TemplateResult, html, nothing } from 'lit';
 import { colorScale } from '@warlockcode/warui-themes';
+import type { MarkTools } from './features/marks.js';
 import { toRawValue } from './range-slider-model.js';
 import { getRangeSliderHost } from './range-slider-host.js';
 import { WarRangeSliderBaseKeyboard } from './range-slider-base-keyboard.js';
@@ -19,28 +20,14 @@ export abstract class WarRangeSliderBaseRender extends WarRangeSliderBaseKeyboar
     const p = host.at(raw);
     return `--s:${this.reverse ? 100 - p : p}%`;
   }
-  private renderBars(): TemplateResult[] {
+  private renderBars(): unknown {
     const host = getRangeSliderHost(this);
     const { min, max } = host.shownBounds;
     const points = host.points;
     const bar = (from: number, to: number) =>
       html`<span class="fill" part="fill" style=${this.span(from, to)}></span>`;
-    if (this.segments?.length || this.palette) {
-      const edges = [min, ...points, max];
-      const colors = this.palette
-        ? colorScale(this.palette, edges.length - 1)
-        : [];
-      return edges.slice(1).map((to, i) => {
-        const segment = this.segments?.[i];
-        return html`<span
-          class="segment"
-          part="segment"
-          data-tone=${segment?.tone ?? 'neutral'}
-          title=${segment?.label ?? ''}
-          style=${`${this.span(edges[i]!, to)}${colors[i] ? `;background:${colors[i]}` : ''}`}
-        ></span>`;
-      });
-    }
+    if (this.segments?.length || this.palette)
+      return this.renderFeature('marks', 'segments', this.getMarkTools());
     if (this.fill === 'none' || !points.length) return [];
     if (this.mode === 'at-least') return [bar(points[0]!, max)];
     if (this.mode === 'at-most' || this.mode === 'single')
@@ -130,30 +117,14 @@ export abstract class WarRangeSliderBaseRender extends WarRangeSliderBaseKeyboar
       }</span
     >`;
   }
-  private renderZones(min: number, max: number): TemplateResult[] {
-    return (this.blockedZones ?? []).map(
-      (z) =>
-        html`<span
-          class="zone"
-          part="zone"
-          title=${z.label ?? ''}
-          style=${this.span(
-            toRawValue(z.from, this.type) ?? min,
-            toRawValue(z.to, this.type) ?? max,
-          )}
-        ></span>`,
-    );
-  }
-  private renderMarkers(min: number): TemplateResult[] {
-    return (this.markers ?? []).map(
-      (m) =>
-        html`<span
-          class="marker"
-          part="marker"
-          style=${this.spot(toRawValue(m.value, this.type) ?? min)}
-          >${m.label ? html`<span>${m.label}</span>` : nothing}</span
-        >`,
-    );
+  /** What the marks feature draws with. */
+  private getMarkTools(): MarkTools {
+    return {
+      getSpan: (from, to) => this.span(from, to),
+      getSpot: (raw) => this.spot(raw),
+      getRaw: (value) => toRawValue(value as never, this.type),
+      getColors: (count) => colorScale(this.palette as never, count),
+    };
   }
   private renderControl(): TemplateResult {
     const host = getRangeSliderHost(this);
@@ -178,8 +149,7 @@ export abstract class WarRangeSliderBaseRender extends WarRangeSliderBaseKeyboar
             @pointercancel=${host.onPointerEnd}
           >
             ${this.renderBars()}
-            ${this.renderZones(min, max)}
-            ${this.renderMarkers(min)}
+            ${this.blockedZones || this.markers ? this.renderFeature('marks', 'marks', this.getMarkTools()) : nothing}
             ${host.points.map((raw, i) => this.renderThumb(raw, i))}
           </div>
         </div>
