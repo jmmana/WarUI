@@ -59,6 +59,22 @@ export class WarEmptyState extends EmptyStateStateProperties {
       props: { persistKey: '' },
       load: () => import('./features/persist.js'),
     },
+    timers: {
+      props: { retryIn: 0, undo: 0 },
+      load: () => import('./features/timers.js'),
+    },
+    binding: {
+      props: { for: undefined },
+      load: () => import('./features/binding.js'),
+    },
+    animation: {
+      props: { animateContent: false },
+      load: () => import('./features/animation.js'),
+    },
+    resize: {
+      props: { resizeMode: undefined },
+      load: () => import('./features/resize.js'),
+    },
     guidance: {
       props: {
         suggestions: undefined, steps: undefined, helpLinks: undefined, media: undefined, support: '',

@@ -7,10 +7,12 @@ import type { WarBreadcrumb } from './war-breadcrumb.js';
 import { computeFinalTrail } from './breadcrumb-trail.js';
 import { getActiveIndex, getDomActiveIndex } from './breadcrumb-navigation.js';
 import { emitChangeAnnouncement } from './breadcrumb-announcements.js';
-import { syncSections } from './breadcrumb-sections.js';
-import { applyLabelExpiry, updateLabel } from './breadcrumb-labels.js';
+import { featureModule } from '../../base/features.js';
 import { applyTokens } from './breadcrumb-theme.js';
 import { getHiddenCount } from './breadcrumb-layout.js';
+
+type LabelsFeature = typeof import('./features/labels.js');
+type SectionsFeature = typeof import('./features/sections.js');
 
 /** Executes willUpdate for WarBreadcrumb. */
 export function willUpdate(host: BreadcrumbHost, changes: PropertyValues<WarBreadcrumb>): void {
@@ -86,7 +88,7 @@ export function updated(host: BreadcrumbHost): void {
           : host.getMessage('breadcrumbNavigated', { label }));
     host.lastAnnounced = label;
   }
-  syncSections(host);
+  featureModule<SectionsFeature>(host, 'sections')?.syncSections(host);
   host.syncDocument();
   if (host.overflowMode === 'scroll' && host.scrollToCurrent) {
     const current = host.renderRoot.querySelector('[aria-current]');
@@ -110,21 +112,7 @@ export function updated(host: BreadcrumbHost): void {
   const resolver = host.labelResolver;
   if (!resolver) return;
   const version = host.resolverVersion;
-  resolveLabelUpdates(host, resolver, version);
-}
-
-/** Resolves the labels of the model items through the label resolver. */
-function resolveLabelUpdates(host: BreadcrumbHost, resolver: (id: string) => Promise<string>, version: number) {
-  for (const { id } of host.model) {
-    if (!id || host.labelCache.has(id) || host.pending.has(id)) continue;
-    host.pending.add(id);
-    void Promise.resolve()
-      .then(() => resolver(id))
-      .then(
-        (label) => updateLabel(host, id, label || id, version),
-        () => updateLabel(host, id, id, version)
-      );
-  }
+  featureModule<LabelsFeature>(host, 'labels')?.resolveLabelUpdates(host, resolver, version);
 }
 
 /** Executes dispose for WarBreadcrumb. */
@@ -190,7 +178,7 @@ export function handleAfterRender(host: BreadcrumbHost): void {
   const height = host.getBoundingClientRect?.().height ?? 0;
   host.shift = host.lastHeight < 0 ? 0 : Math.abs(height - host.lastHeight);
   host.lastHeight = height;
-  applyLabelExpiry(host);
+  featureModule<LabelsFeature>(host, 'labels')?.applyLabelExpiry(host);
   applyTestIds(host);
   applyLabelDirection(host);
   for (const row of host.renderRoot.querySelectorAll('[part="error"]'))

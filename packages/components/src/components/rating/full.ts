@@ -4,9 +4,10 @@
  */
 import { provideFeatures } from '../../base/features.js';
 import { WarRating } from './war-rating.js';
+import * as announce from './features/announce.js';
 import * as readout from './features/readout.js';
 import * as unstyled from './features/unstyled.js';
 
-provideFeatures(WarRating, { readout, unstyled });
+provideFeatures(WarRating, { announce, readout, unstyled });
 
 export * from './war-rating.js';

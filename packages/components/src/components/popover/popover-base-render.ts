@@ -96,6 +96,6 @@ export abstract class WarPopoverBaseRender extends WarPopoverBaseItems {
   /** Attaches the trigger listeners again. */
   protected rebind(): void {
     const host = getPopoverHost(this);
-    host.bindAnchor();
+    host.setAnchorBinding();
   }
 }

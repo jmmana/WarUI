@@ -20,5 +20,4 @@ export interface AutocompleteHostGetters {
   readonly isRtl: boolean;
   readonly virtualActive: boolean;
   readonly groupVirtual: boolean;
-  readonly effectiveLoadMode: "button" | "scroll";
 }

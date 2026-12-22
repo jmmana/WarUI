@@ -119,25 +119,6 @@ export function toResult(
   return { ok: true, errors: [], warnings: [] };
 }
 
-/** A validator from any schema with a Zod-like `safeParse`. */
-export function warStepperSchemaAdapter(schema: {
-  safeParse(value: unknown): {
-    success: boolean;
-    error?: { issues: { path: PropertyKey[]; message: string }[] };
-  };
-}): WarStepperValidator {
-  return ({ values, step }) => {
-    const result = schema.safeParse(values[step.id ?? ''] ?? {});
-    if (result.success) return true;
-    return {
-      errors: (result.error?.issues ?? []).map((found) => ({
-        field: found.path.map(String).join('.'),
-        message: found.message,
-      })),
-    };
-  };
-}
-
 const romans: [number, string][] = [
   [100, 'C'],
   [90, 'XC'],
@@ -275,19 +256,7 @@ export function serverUrlRouter(
   };
 }
 
-/** Turns data rows with any of the common key names into steps. */
-export function warStepperRowsAdapter(rows: unknown): WarStepperStep[] {
-  return (rows as Record<string, unknown>[]).map((row) => {
-    const pick = (...keys: string[]) => {
-      const value = keys.map((key) => row[key]).find((found) => found != null);
-      return typeof value === 'string' || typeof value === 'number'
-        ? String(value)
-        : undefined;
-    };
-    return {
-      id: pick('id', 'key'),
-      label: pick('label', 'name', 'title'),
-      content: pick('content', 'body', 'description'),
-    };
-  });
-}
+export {
+  createSchemaValidator as warStepperSchemaAdapter,
+  createStepsFromRows as warStepperRowsAdapter,
+} from './stepper-adapters.js';

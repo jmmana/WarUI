@@ -4,7 +4,6 @@ import {
   getReferencedText,
   renderCompare,
   renderMain,
-  renderMenu,
   renderStats,
   renderToolbar,
 } from './timeline-render-parts.js';
@@ -37,7 +36,7 @@ export function render(host: TimelineHost) {
       ${renderCompare(host)}
       ${host.hovered && host.detail === 'tooltip' ? host.details(host.hovered, 'popover') : nothing}
       ${host.opened && host.detail === 'popover' ? host.details(host.opened, 'panel') : nothing}
-      ${renderMenu(host)}
+      ${host.renderFeature('menu')}
       ${host.textAlternative ? html`<p part="summary">${host.describe()}</p>` : nothing}
     </div>
     <div class="sr" role="status" aria-live=${host.announceLevel}>

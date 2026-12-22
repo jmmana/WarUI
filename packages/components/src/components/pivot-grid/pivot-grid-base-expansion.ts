@@ -1,4 +1,5 @@
-import { handleProviderConnect, handleCubeSelect, handleProviderLoad, handleReload, handleCancelLoad, handlePauseStream, handleResumeStream, handleFlushStream, setData, syncReconcile, applyChanges } from './pivot-grid-source-binding.js';
+import { handleProviderConnect, handleCubeSelect, handleProviderLoad } from './pivot-grid-source-provider.js';
+import { handleReload, handleCancelLoad, handlePauseStream, handleResumeStream, handleFlushStream, setData, syncReconcile, applyChanges } from './pivot-grid-source-binding.js';
 import { getPivotGridHost } from './pivot-grid-host.js';
 import { handleExpandedKeys, handleAxisOf, isExpanded, isMemberExpanded, toggleMember, setMember, handleMemberArgs, setExpanded, handleTree, handleExpandLevel, handleCollapseLevel, setLevel, handleExpandAll, handleCollapseAll, setAll, getRowHeaderTree, getColumnHeaderTree } from './pivot-grid-expansion.js';
 import type { WarPivotGridRecord } from './pivot-schema.js';

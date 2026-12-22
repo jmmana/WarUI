@@ -20,50 +20,12 @@ export interface ProgressMarker {
   label?: string;
 }
 
-const palette = ['primary', 'success', 'warning', 'danger'] as const;
-
-/**
- * Resolves a colour name to a theme token; unknown input uses the palette.
- */
-export function progressColor(color: string | undefined, index = 0): string {
-  if (color?.startsWith('var(')) return color;
-  const name = /^[a-z-]+$/.test(color ?? '')
-    ? color
-    : palette[index % palette.length];
-  return `var(--war-color-${name})`;
-}
-
 export { getProgressPercent as progressPercent } from './progress-percent.js';
-
-/**
- * `m:ss` or `h:mm:ss` with locale digits.
- */
-export function progressDuration(ms: number, locale = 'en'): string {
-  const total = Math.max(0, Math.round(ms / 1000));
-  const pad = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2 });
-  const plain = new Intl.NumberFormat(locale);
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor(total / 60) % 60;
-  const seconds = pad.format(total % 60);
-  return hours
-    ? `${plain.format(hours)}:${pad.format(minutes)}:${seconds}`
-    : `${plain.format(minutes)}:${seconds}`;
-}
-
-/**
- * Speed (units per second) and remaining time from timed samples.
- */
-export function progressEstimate(
-  samples: readonly { at: number; value: number }[],
-  max: number,
-): { speed: number; remaining: number } | null {
-  const first = samples[0];
-  const last = samples.at(-1);
-  if (!first || !last || last.at <= first.at || last.value <= first.value)
-    return null;
-  const speed = ((last.value - first.value) / (last.at - first.at)) * 1000;
-  return { speed, remaining: (Math.max(0, max - last.value) / speed) * 1000 };
-}
+export { getProgressColor as progressColor } from './progress-color.js';
+export {
+  formatProgressDuration as progressDuration,
+  getProgressEstimate as progressEstimate,
+} from './progress-timing.js';
 
 /**
  * Accented, padded copy of a string for layout testing.

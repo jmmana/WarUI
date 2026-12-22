@@ -78,7 +78,11 @@ export abstract class VideoPlayerApi extends VideoPlayerBase {
     try {
       await video.play();
     } catch (error) {
-      this.#handleRefusal(error);
+      const feature = await loadFeature<
+        typeof import('./features/failure.js')
+      >(this, 'failure');
+      if (feature) feature.handleRefusal(this, error);
+      else this.state = 'idle';
       throw error;
     }
   }
@@ -159,18 +163,5 @@ export abstract class VideoPlayerApi extends VideoPlayerBase {
       'captions',
     );
     feature?.toggleCaptionTrack(this);
-  }
-
-  /** The browser refused to play: say so, or show the error. */
-  #handleRefusal(error: unknown): void {
-    const name = (error as { name?: string }).name;
-    if (name === 'AbortError') return;
-    if (name === 'NotAllowedError') {
-      this.state = 'idle';
-      this.isBlocked = true;
-    } else if (name === 'NotSupportedError' && this.state !== 'error') {
-      this.state = 'error';
-      this.errorKind = 'source';
-    }
   }
 }

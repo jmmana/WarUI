@@ -52,7 +52,6 @@ export interface PasswordInputHostInternals {
   form: HTMLFormElement | undefined;
   readonly formSubmitted: () => void;
   readonly pageHidden: () => void;
-  startTimers: () => void;
   hideTimer: number | undefined;
   runCheck: () => Promise<void>;
   estimate: WarPasswordInputEstimate;

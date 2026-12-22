@@ -1,5 +1,6 @@
 import type { PropertyValues } from 'lit';
 import type * as Container from './features/container.js';
+import type * as Dividers from './features/dividers.js';
 import { watchLocale } from '../../base/locale-watch.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { subscribeStackLocales } from './stack-i18n.js';
@@ -22,37 +23,38 @@ export abstract class WarStackBaseLifecycle extends WarStackBaseObservers {
       changed.get('ariaRole') !== undefined ||
       changed.get('isolateBidi') !== undefined
     )
-      host.refreshItems(false);
+      host.updateItems(false);
     if (this.isConnected && this.responsiveBasis !== host.observedBasis)
       host.syncContainer();
     // Covers the first update after the feature loads.
     else this.feature<typeof Container>('container')?.syncContainerObserver(host);
-    host.markDividers();
-    host.measureDividers();
+    const dividers = this.feature<typeof Dividers>('dividers');
+    dividers?.setDividedItems(host);
+    dividers?.measureDividers(host);
     host.syncLayoutObserver();
   }
   /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     const host = getStackHost(this);
     super.connectedCallback();
-    this.watchLocaleChanges();
+    this.handleLocaleChanges();
     host.syncThemeAttributes();
     const view = this.ownerDocument.defaultView;
     host.syncContainer();
     if (!view) return;
     this.watchViewport(view);
-    host.refreshItems(false);
-    this.watchContent();
+    host.updateItems(false);
+    this.handleContentChanges();
     this.watchAncestors(view);
   }
   /** Re-renders when the locale, `lang` or `dir` changes; wires the keyboard handler. */
-  private watchLocaleChanges(): void {
+  private handleLocaleChanges(): void {
     const host = getStackHost(this);
     // `lang` / `dir` changes on the host or an ancestor only render again:
     // the children are light DOM, so their state and focus are untouched.
     const onLocaleChange = (): void => {
       host.localeStamp += 1;
-      host.refreshItems(false);
+      host.updateItems(false);
     };
     this.disposables.add(watchLocale(this, onLocaleChange));
     this.disposables.add(WarUIConfig.subscribe(onLocaleChange));
@@ -73,10 +75,10 @@ export abstract class WarStackBaseLifecycle extends WarStackBaseObservers {
     this.disposables.add(() => view.removeEventListener('resize', onResize));
   }
   /** Refreshes the items when children or relevant attributes change. */
-  private watchContent(): void {
+  private handleContentChanges(): void {
     const host = getStackHost(this);
     const observer = new MutationObserver(() =>
-      queueMicrotask(() => host.refreshItems()),
+      queueMicrotask(() => host.updateItems()),
     );
     observer.observe(this, {
       childList: true,

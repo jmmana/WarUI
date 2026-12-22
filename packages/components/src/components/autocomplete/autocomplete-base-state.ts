@@ -1,5 +1,4 @@
 import type { MultiBeforeChange,MultiChange,MultiValueModel } from '@warlockcode/warui-core/listbox/multi-value-model';
-import type { SectionItem } from '@warlockcode/warui-core/listbox/suggestion-sections';
 import { AutocompleteBaseSheetForm } from './autocomplete-base-sheet-form.js';
 import { autoCompleteFeature } from './autocomplete-features.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
@@ -91,10 +90,6 @@ export class AutocompleteBaseState extends AutocompleteBaseSheetForm {
       return;
     }
     autoCompleteFeature('sections').applyEnsureSections(this as unknown as WarAutocomplete);
-  }
-
-  private applyPickSectionItem(item: SectionItem): void {
-    autoCompleteFeature('sections').applySectionItemPick(this as unknown as WarAutocomplete, item);
   }
 
   /** Cleans pasted text; `null` means the paste was cancelled. */

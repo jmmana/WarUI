@@ -3,7 +3,7 @@ import '../../base/registration.js';
 import '../../base/war-element.js';
 import './viewer-decoders.js';
 import { createConverterDecoder } from './viewer-extend.js';
-import { WarDocumentViewerRegistry, runDecoderConformance, type WarDocumentViewerConformanceResult } from './viewer-formats.js';
+import { WarDocumentViewerRegistry, type WarDocumentViewerConformanceResult } from './viewer-formats.js';
 import './viewer-format.js';
 import './viewer-loader.js';
 import './viewer-styles.js';
@@ -96,8 +96,9 @@ export function getDecoders(host: DocumentViewerHost): WarDocumentViewerDecoder[
 }
 
 /** Runs the conformance checks on a decoder. */
-export async function runConformance(host: DocumentViewerHost, decoder: WarDocumentViewerDecoder, fixtures: { valid: Uint8Array; corrupt: Uint8Array },): Promise<WarDocumentViewerConformanceResult[]> {
-  return runDecoderConformance(decoder, fixtures);
+export async function handleConformance(host: DocumentViewerHost, decoder: WarDocumentViewerDecoder, fixtures: { valid: Uint8Array; corrupt: Uint8Array },): Promise<WarDocumentViewerConformanceResult[]> {
+  const kit = await import('./viewer-conformance-run.js');
+  return kit.handleDecoderConformance(decoder, fixtures);
 
 }
 

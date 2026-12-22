@@ -58,23 +58,6 @@ export const BREAKPOINT_KEYS = ['base', 'sm', 'md', 'lg', 'xl'] as const;
 export type Breakpoint = (typeof BREAKPOINT_KEYS)[number];
 export type ResponsiveLines = Partial<Record<Breakpoint, number>>;
 
-/** Minimum container width in pixels of each breakpoint. */
-export const BREAKPOINT_MIN: Readonly<Record<Breakpoint, number>> = {
-  base: 0,
-  sm: 480,
-  md: 768,
-  lg: 1024,
-  xl: 1280,
-};
-
-/** The largest breakpoint whose minimum width fits `width`. */
-export function breakpointOf(width: number): Breakpoint {
-  let found: Breakpoint = 'base';
-  for (const key of BREAKPOINT_KEYS)
-    if (Number.isFinite(width) && width >= BREAKPOINT_MIN[key]) found = key;
-  return found;
-}
-
 /** Parses `responsiveLines` from an object or a JSON string; invalid entries are dropped. */
 export function parseResponsiveLines(
   value: unknown,
@@ -99,19 +82,11 @@ export function parseResponsiveLines(
   return Object.keys(result).length ? result : undefined;
 }
 
-/** Line count for `width`: the nearest defined breakpoint at or below it, else `fallback`. */
-export function resolveResponsiveLines(
-  map: ResponsiveLines,
-  width: number,
-  fallback: number,
-): number {
-  const index = BREAKPOINT_KEYS.indexOf(breakpointOf(width));
-  for (let i = index; i >= 0; i -= 1) {
-    const value = map[BREAKPOINT_KEYS[i] as Breakpoint];
-    if (value !== undefined) return value;
-  }
-  return fallback;
-}
+export {
+  BREAKPOINT_MIN,
+  getBreakpoint as breakpointOf,
+  resolveResponsiveLines,
+} from './skeleton-breakpoints.js';
 
 /** A size bound (`max-*`, `min-*`); null, undefined, empty and invalid values clear it. `none` is kept when `allowNone`. */
 export function sanitizeBound(

@@ -4,7 +4,9 @@ import { getFileUploaderHost } from './file-uploader-host.js';
 import type { WarFileUploaderReject, WarFileUploaderItem } from './file-uploader-types.js';
 import { willUpdate, announceChange } from './file-uploader-lifecycle.js';
 import { uploads, pump, startPending, start, uploadAll, pause, resume, cancel } from './file-uploader-queue-control.js';
-import { resumeStorageKey, handleUploadRun } from './file-uploader-runner.js';
+import { getResumeStorageKey as resumeStorageKey } from './upload-resume-key.js';
+import { handleDeferredUpload } from './upload-start.js';
+import type * as Upload from './features/upload.js';
 import { limitFor, getAsyncChecks } from './file-uploader-validation.js';
 import { addFromUrl, replace, summaryData, selection, sort, moveUp, moveDown, move } from './file-uploader-items.js';
 import type { QueueSummary, SortKey } from './queue.js';
@@ -47,7 +49,11 @@ export class FileUploaderBaseBehavior2 extends FileUploaderBaseBehavior1 {
 
   protected resumeStorageKey(item: WarFileUploaderItem): string { return resumeStorageKey(getFileUploaderHost(this), item); }
 
-  protected async run(id: string): Promise<void> { return handleUploadRun(getFileUploaderHost(this), id); }
+  /** Sends one row; the sending code loads with the upload target. */
+  protected async run(id: string): Promise<void> {
+    const upload = this.feature<typeof Upload>('upload');
+    return upload ? upload.handleUploadRun(getFileUploaderHost(this), id) : handleDeferredUpload(this, id);
+  }
 
   protected limitFor(file: File): number { return limitFor(getFileUploaderHost(this), file); }
 

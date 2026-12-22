@@ -1,6 +1,5 @@
 import { getViewerText } from './viewer-texts.js';
 import './viewer-types.js';
-import './viewer-render-worker.js';
 import type { WarDocumentViewerDocumentHandle } from './viewer-types.js';
 import './viewer-render-math.js';
 import type { WarDocumentViewerLayerName } from './viewer-render-types.js';
@@ -8,7 +7,7 @@ import type { WarDocumentViewerLayerName } from './viewer-render-types.js';
 /** The built-in layers from the bottom of the stack to the top. */
 import type { WarDocumentViewerRenderer } from './viewer-render.js';
 import { ABORT, LAYER_ORDER, getRendererInternals, type PageFrame } from './viewer-render-internals.js';
-import { buildPageCanvas } from './viewer-render-canvas.js';
+import { createPageCanvas } from './viewer-render-canvas.js';
 import { buildOverlayLayer } from './viewer-render-layers.js';
 import { watchDevicePixelRatio, watchScrollContainer, yieldToMainThread } from './viewer-render-offload.js';
 
@@ -204,7 +203,7 @@ export async function renderPageFrame(host: WarDocumentViewerRenderer, frame: Pa
       worker?.enabled && worker.src && page.workerPayload && !internals.fellBack;
     if (page.parse && !offloaded && !skipCanvas) await page.parse(signal);
     if (host.enabled('canvas') && !skipCanvas)
-      await buildPageCanvas(host, frame, page, signal);
+      await createPageCanvas(host, frame, page, signal);
     if (signal.aborted) throw ABORT();
     for (const name of ['text', 'annotations', 'forms'] as const)
       if (host.enabled(name)) buildOverlayLayer(host, frame, name);

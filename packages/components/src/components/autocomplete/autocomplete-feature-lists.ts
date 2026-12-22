@@ -1,3 +1,5 @@
+import { getAutocompleteHost } from './autocomplete-host.js';
+import { getFlatGroupRows } from './autocomplete-keyboard-virtual.js';
 import { html, nothing } from 'lit';
 import type { WarAutocomplete } from './war-autocomplete.js';
 import { registerAutoCompleteFeature } from './autocomplete-features.js';
@@ -13,7 +15,7 @@ export function renderVirtualGroups(
   results: readonly OptionItem<unknown>[],
   active: OptionItem<unknown> | undefined,
 ) {
-  const rows = h['getFlatGroupRows']();
+  const rows = getFlatGroupRows(getAutocompleteHost(h));
   const height = Math.max(1, Math.floor(h.itemHeight) || 32);
   const overscan = Math.max(0, Math.floor(h.overscan) || 0);
   const axis = new (autoCompleteFeature('virtual').VirtualAxis)({

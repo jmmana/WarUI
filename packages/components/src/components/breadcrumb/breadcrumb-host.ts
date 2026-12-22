@@ -15,11 +15,8 @@ export interface BreadcrumbHostGetters {
 export interface BreadcrumbHostMethods {
   emit<T>(name: string, detail: T, options?: { cancelable?: boolean }): boolean;
   syncDocument(): void;
-  handleEntryChoice(event: MouseEvent, entry: WarBreadcrumbItem, index: number): void;
-  handleMenuKeydown(event: KeyboardEvent): void;
   applyGo(item: WarBreadcrumbItem, index: number): Promise<boolean>;
   getMessage(key: string, values?: Record<string, string | number>): string;
-  getMenuWindow(total: number): { start: number; end: number };
   setExpanded(expanded: boolean): void;
   willUpdate(changes: PropertyValues<WarBreadcrumb>): void;
   updated(): void;

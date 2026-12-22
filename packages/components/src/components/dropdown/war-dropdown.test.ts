@@ -59,6 +59,8 @@ describe('war-dropdown', () => {
   it('moves with the keyboard and skips disabled items', async () => {
     const { drop, press, open } = await make();
     await open();
+    // The first open also waits for the keyboard code, then focuses an item.
+    await vi.waitFor(() => expect(drop.getState().active).toBe('a'));
     await press('ArrowDown');
     expect(drop.getState().active).toBe('b');
     await press('ArrowDown');

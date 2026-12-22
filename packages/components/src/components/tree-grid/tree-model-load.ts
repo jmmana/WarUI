@@ -1,10 +1,10 @@
 import { TreeNode, nodeState } from './tree-node.js';
 import type { TreeLoadResult } from './tree-model-types.js';
 import { read } from './tree-model-support.js';
-import { TreeModelMove } from './tree-model-move.js';
+import { TreeModelExpansion } from './tree-model-expansion.js';
 
 /** Lazy children loading with retries and paging. */
-export abstract class TreeModelLoad extends TreeModelMove {
+export abstract class TreeModelLoad extends TreeModelExpansion {
   // ----------------------------------------------------------------- loading
 
   protected needsRefetch(node: TreeNode): boolean {

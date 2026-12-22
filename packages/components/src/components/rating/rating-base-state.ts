@@ -1,5 +1,4 @@
 import { WarElement } from '../../base/war-element.js';
-import { LiveRegionController } from '../../controllers/live-region.js';
 import { getRatingHost } from './rating-host.js';
 
 /** Private state shared by every part of the rating. */
@@ -13,8 +12,6 @@ export abstract class RatingBaseState extends WarElement {
   private unwatchRegistry: (() => void) | undefined;
 
   private loadedLocale: string | undefined;
-
-  private readonly live = new LiveRegionController(this, { debounce: 0 });
 
   private motionQuery: MediaQueryList | undefined;
 

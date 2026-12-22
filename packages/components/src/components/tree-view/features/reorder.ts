@@ -1,5 +1,6 @@
 /** Moving nodes by dragging, or with Alt and the arrow keys (`reorderable`). */
 import { css, type ReactiveController } from 'lit';
+import { TreeModel } from '../../tree-grid/tree-model.js';
 import type { TreeNode } from '../tree-view-data.js';
 import type { TreeViewHost } from '../tree-view-host.js';
 import type { WarTreeMove } from '../tree-view-types.js';
@@ -92,7 +93,7 @@ class Reorder implements ReactiveController {
     const { host } = this;
     const { model } = host.data;
     if (!host.emitEvent('node-move', move, true)) return;
-    model.applyTransaction({
+    TreeModel.upgrade(model).applyTransaction({
       move: [{ id: move.key, newParentId: move.parentKey, index: move.index }],
     });
     const parent = move.parentKey ? model.getNode(move.parentKey) : undefined;

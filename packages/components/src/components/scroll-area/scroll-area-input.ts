@@ -99,7 +99,7 @@ export function onKeyDown(host: ScrollAreaHost, event: KeyboardEvent) {
 }
 
 /** Handles onClick callback for WarScrollArea. */
-export function onClick(host: ScrollAreaHost, event: MouseEvent) {
+export function handleClick(host: ScrollAreaHost, event: MouseEvent) {
   if (!host.hashScroll) return;
   const link = event
     .composedPath()
@@ -108,7 +108,7 @@ export function onClick(host: ScrollAreaHost, event: MouseEvent) {
         node instanceof host.ownerDocument.defaultView!.HTMLAnchorElement,
     );
   const hash = link?.getAttribute('href');
-  if (hash?.startsWith('#') && host.followHash(hash)) event.preventDefault();
+  if (hash?.startsWith('#') && host.handleHashFollow(hash)) event.preventDefault();
 }
 
 /** Handles onThumbDown callback for WarScrollArea. */

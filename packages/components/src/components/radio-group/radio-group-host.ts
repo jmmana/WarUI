@@ -37,14 +37,12 @@ export interface RadioGroupInternals {
   labelOf(item: WarRadioGroupOption | undefined): string;
   peer(id: string): WarRadioGroup | undefined;
   followLinks(): void;
-  runAsyncValidator(): Promise<void>;
   log(type: string): void;
   interact(kind: 'focus' | 'select' | 'search'): void;
   say(message: string): void;
   commit(value: string, cause: WarRadioGroupCause): boolean;
   choose(value: string): void;
   apply(value: string): void;
-  save(value: string, previous: string): Promise<void>;
   forget(): void;
   inputs(): HTMLInputElement[];
   moveTo(item: WarRadioGroupOption): void;

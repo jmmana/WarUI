@@ -1,7 +1,7 @@
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { AutocompleteBaseResultsMetrics } from './autocomplete-base-results-metrics.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
-import { emitBuzz, closeSheet, computeFilterOptions, getPresentation, isInSheetMode, renderSuffix, setOpen, syncForm } from './autocomplete-sheet-form.js';
+import { closeSheet, computeFilterOptions, getPresentation, isInSheetMode, renderSuffix, setOpen, syncForm } from './autocomplete-sheet-form.js';
 
 export class AutocompleteBaseSheetForm extends AutocompleteBaseResultsMetrics {
   /** The options that match the query, before grouping. Subclasses may filter differently. */
@@ -19,8 +19,6 @@ export class AutocompleteBaseSheetForm extends AutocompleteBaseResultsMetrics {
 
   /** `dropdown`, `sheet` or `fullscreen`, as last decided. */
   getPresentation(): string { return getPresentation(getAutocompleteHost(this)); }
-
-  private emitBuzz(kind: 'selection' | 'threshold'): void { emitBuzz(getAutocompleteHost(this), kind); }
 
   /** Closes the sheet and reports why (`close-button`, `done`, `swipe`, `back`, ...). */
   closeSheet(reason = 'api'): void { closeSheet(getAutocompleteHost(this), reason); }

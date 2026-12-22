@@ -1,12 +1,9 @@
 import { WarElement } from '../../base/war-element.js';
 import 'lit/directives/live.js';
-import { LiveRegionController } from '../../controllers/live-region.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 
 /** Private state shared by every part of the pin input. */
 export abstract class PinInputBaseState extends WarElement {
-  private readonly live = new LiveRegionController(this);
-
   private changeLog: { filled: number; state: string }[] = [];
 
   private lastLocale: string | undefined;

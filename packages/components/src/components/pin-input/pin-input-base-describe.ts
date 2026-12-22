@@ -2,6 +2,8 @@ import { type PinInputKey, PIN_INPUT_KEYMAP, describePinInput, summarizePinInput
 import 'lit/directives/live.js';
 import { getPinInputHost } from './pin-input-host.js';
 import { PinInputBaseHandlers } from './pin-input-base-handlers.js';
+import { getFeatureController } from '../../base/features.js';
+import type { LiveRegionController } from '../../controllers/live-region.js';
 
 /** Descriptions, change log and clipboard of the pin input. */
 export abstract class PinInputBaseDescribe extends PinInputBaseHandlers {
@@ -52,14 +54,17 @@ export abstract class PinInputBaseDescribe extends PinInputBaseHandlers {
   }
 
 
-  private trackChange(): void {
+  private updateChangeLog(): void {
     const host = getPinInputHost(this);
     const entry = { filled: host.chars.length, state: host.state };
     const last = host.changeLog[host.changeLog.length - 1];
     if (last && last.filled === entry.filled && last.state === entry.state)
       return;
     host.changeLog = [...host.changeLog.slice(-49), entry];
-    if (last && host.announce === 'all') host.live.announce(this.describe());
+    if (last && host.announce === 'all') getFeatureController<LiveRegionController>(
+        this,
+        'announce',
+      )?.announce(this.describe());
   }
 
 

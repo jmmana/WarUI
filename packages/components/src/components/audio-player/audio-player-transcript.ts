@@ -1,4 +1,4 @@
-import { getAudioPlayerExport, audioPlayerParseCues, getAudioPlayerSearch, type WarAudioPlayerCue } from './audio-player-model.js';
+import { getAudioPlayerExport, getAudioPlayerSearch, type WarAudioPlayerCue } from './audio-player-model.js';
 import type { AudioPlayerHost } from './audio-player-host.js';
 
 /** Computes currentChapter for WarAudioPlayer. */
@@ -59,7 +59,11 @@ export function applyPrevChapter(host: AudioPlayerHost): void {
 /** Executes fetchCues for WarAudioPlayer. */
 export async function loadCues(host: AudioPlayerHost, src: string): Promise<void> {
   try {
-    host.cues = audioPlayerParseCues(await (await fetch(src)).text());
+    const [response, { parseAudioPlayerCues }] = await Promise.all([
+      fetch(src),
+      import('./audio-player-cue-parsing.js'),
+    ]);
+    host.cues = parseAudioPlayerCues(await response.text());
   } catch (e) {
     host.fail(e);
   }

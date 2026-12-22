@@ -124,16 +124,7 @@ export function megaVisibleItems(
     }));
 }
 
-/** True while the moment lies inside the optional window. */
-export function megaInWindow(
-  now: number,
-  from: string | undefined,
-  until: string | undefined,
-): boolean {
-  const start = from ? Date.parse(from) : -Infinity;
-  const end = until ? Date.parse(until) : Infinity;
-  return now >= start && now <= end;
-}
+export { isMegaInWindow as megaInWindow } from './mega-menu-window.js';
 
 export interface WarMegaMenuPoint {
   x: number;

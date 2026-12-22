@@ -69,22 +69,6 @@ export function getScreenPoint(
   return [(x * fit.scale + fit.dx) * k + dx, (y * fit.scale + fit.dy) * k + dy];
 }
 
-/** Pans so that a world point is inside the shown area. */
-export function syncViewToPoint(
-  host: GeoMapHost,
-  point: readonly [number, number],
-): void {
-  const { width, height } = host.getSize();
-  const [x, y] = getScreenPoint(host, point);
-  if (x >= 0 && x <= width && y >= 0 && y <= height) return;
-  const { view } = host;
-  setMapView(host, {
-    k: view.k,
-    x: view.x + width / 2 - x,
-    y: view.y + height / 2 - y,
-  });
-}
-
 /** Goes back one drill level. */
 export function applyBack(host: GeoMapHost): void {
   handleFeatureCall<typeof import('./features/drill.js')>(

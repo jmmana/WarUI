@@ -1,10 +1,10 @@
 import type { WarToggleHistoryEntry } from './toggle-button-types.js';
 import { WarToggleButtonBaseValueProperties } from './toggle-button-base-value-properties.js';
-import { LocalizeController } from '../../controllers/localize-controller.js';
+import { LocaleController } from '../../controllers/locale-controller.js';
 
 /** Private state shared by every part of the toggle button. */
 export abstract class WarToggleButtonBaseState extends WarToggleButtonBaseValueProperties {
-  private readonly localizer = new LocalizeController(this);
+  private readonly localizer = new LocaleController(this);
   private announced: boolean | undefined;
   private warned = false;
   private pointerType: string | undefined;

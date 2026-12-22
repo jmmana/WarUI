@@ -66,6 +66,28 @@ export class WarTimeline extends TimelineRuntimePropertiesBase {
       props: { overview: false },
       load: () => import('./features/overview.js'),
     },
+    links: {
+      props: { links: undefined },
+      load: () => import('./features/links.js'),
+    },
+    menu: {
+      props: { contextMenu: false },
+      load: () => import('./features/menu.js'),
+    },
+    theming: {
+      props: { theme: 'auto', brand: '' },
+      load: () => import('./features/theming.js'),
+    },
+    dragging: {
+      props: {
+        draggable: false,
+        resizable: false,
+        creatable: false,
+        rangeSelect: false,
+        pan: false,
+      },
+      load: () => import('./features/dragging.js'),
+    },
     table: {
       props: { dataTable: false },
       load: () => import('./features/table.js'),

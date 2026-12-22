@@ -103,7 +103,7 @@ export abstract class PinInputBaseApi extends PinInputBaseState {
   restartResend(): void {
     const host = getPinInputHost(this);
     host.resendLeft = Math.max(0, Math.trunc(Number(host.resendIn) || 0));
-    host.startTimer();
+    host.syncCountdown();
   }
 
 
@@ -114,6 +114,6 @@ export abstract class PinInputBaseApi extends PinInputBaseState {
     host.state = 'idle';
     host.gate = false;
     host.expiresLeft = Math.max(0, Math.trunc(Number(host.expiresIn) || 0));
-    host.startTimer();
+    host.syncCountdown();
   }
 }

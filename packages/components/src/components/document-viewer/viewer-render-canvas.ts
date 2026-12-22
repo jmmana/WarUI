@@ -1,5 +1,4 @@
 import { WarDocumentViewerError } from './viewer-types.js';
-import './viewer-render-worker.js';
 import type { WarDocumentViewerPageHandle } from './viewer-types.js';
 import { clampRenderScale, DEFAULT_MAX_CANVAS_DIMENSION, DEFAULT_MAX_CANVAS_PIXELS } from './viewer-render-math.js';
 import type { WarDocumentViewerPaintContext, WarDocumentViewerRegion } from './viewer-render-types.js';
@@ -8,8 +7,8 @@ import type { WarDocumentViewerPaintContext, WarDocumentViewerRegion } from './v
 import type { WarDocumentViewerRenderer } from './viewer-render.js';
 import { ABORT, getRendererInternals, type PageFrame, type RenderSettings } from './viewer-render-internals.js';
 import { ensurePageLayer, resolvePageBackground } from './viewer-render-frames.js';
-import { offloadPageWork, yieldToMainThread } from './viewer-render-offload.js';
-import { buildPageTiles } from './viewer-render-tiles.js';
+import { handleOffload, yieldToMainThread } from './viewer-render-offload.js';
+import { createPageTiles, loadTilePaint } from './viewer-render-tiles.js';
 
 /** The paint context shared by whole-page and tile painting. */
 export function createPaintContext(host: WarDocumentViewerRenderer, frame: PageFrame, page: WarDocumentViewerPageHandle, canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, signal: AbortSignal, scale: number, ratio: number, region: WarDocumentViewerRegion, parsed?: unknown,): WarDocumentViewerPaintContext {
@@ -55,7 +54,7 @@ export function getCanvasContext(host: WarDocumentViewerRenderer, canvas: HTMLCa
 
 }
 
-/** Executes buildPageCanvas for WarDocumentViewerRenderer. */
+/** Executes createPageCanvas for WarDocumentViewerRenderer. */
 /** Sizes a canvas element to the clamped render scale and emits quality-clamped diagnostics. */
 function preparePaintedCanvas(host: WarDocumentViewerRenderer, doc: Document, frame: PageFrame, page: WarDocumentViewerPageHandle, settings: RenderSettings, ratio: number) {
   const internals = getRendererInternals(host);
@@ -144,20 +143,22 @@ async function renderDomPage(host: WarDocumentViewerRenderer, doc: Document, fra
 
 }
 
-/** Executes buildPageCanvas. */
-export async function buildPageCanvas(host: WarDocumentViewerRenderer, frame: PageFrame, page: WarDocumentViewerPageHandle, signal: AbortSignal): Promise<void> {
+/** Executes createPageCanvas. */
+export async function createPageCanvas(host: WarDocumentViewerRenderer, frame: PageFrame, page: WarDocumentViewerPageHandle, signal: AbortSignal): Promise<void> {
   const internals = getRendererInternals(host);
   const doc = frame.element.ownerDocument;
   if (page.paint) {
     const settings = internals.host.settings();
     if (!page.width || !page.height) throw new WarDocumentViewerError('decoder', 'A painted page needs a size.');
     const ratio = host.pixelRatio();
-    if (host.tilingActive()) { await buildPageTiles(host, frame, page, signal, settings.zoom * ratio, ratio); return; }
+    // Fetched ahead, so zooming past the threshold does not wait for it.
+    if (settings.tiling?.enabled) void loadTilePaint().catch(() => undefined);
+    if (host.tilingActive()) { await createPageTiles(host, frame, page, signal, settings.zoom * ratio, ratio); return; }
     const prepared = preparePaintedCanvas(host, doc, frame, page, settings, ratio);
     let canvas = prepared.canvas;
     const applied = prepared.applied;
     const whole = { x: 0, y: 0, width: page.width, height: page.height };
-    const off = await offloadPageWork(host, 
+    const off = await handleOffload(host, 
       frame,
       page,
       canvas,

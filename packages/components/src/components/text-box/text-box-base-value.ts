@@ -5,7 +5,7 @@ import type * as Suggestions from './features/suggestions.js';
 import { syncStates, applyTheme, applyAssist, applyPartClasses, shownText, maskHint, inputElement } from './text-box-appearance.js';
 import { getTextBoxHost } from './text-box-host.js';
 import { warn } from './text-box-warnings.js';
-import { normaliseLineEndings } from './text-box-logic.js';
+import { formatLineEndings } from '../../functions/data/format-line-endings.js';
 import { form, validity, messagesBySeverity, errors, pending, validationState, customMessage, checkValidity, reportValidity } from './text-box-validity.js';
 import { type WarTextBoxValidity, type WarTextBoxProblem } from './text-box-types.js';
 import { type WarTextBoxMessage } from './text-box-validation.js';
@@ -75,7 +75,7 @@ export class TextBoxValueBase extends TextBoxStateBase {
     }
     if (next === undefined) return;
     getTextBoxHost(this).hostValue = String(next ?? '');
-    if (getTextBoxHost(this).multiline) getTextBoxHost(this).hostValue = normaliseLineEndings(getTextBoxHost(this).hostValue);
+    if (getTextBoxHost(this).multiline) getTextBoxHost(this).hostValue = formatLineEndings(getTextBoxHost(this).hostValue);
     getTextBoxHost(this).hostSet = true;
     getTextBoxHost(this).committed = getTextBoxHost(this).hostValue;
     if (!getTextBoxHost(this).coalesce || !this.inputElement) {

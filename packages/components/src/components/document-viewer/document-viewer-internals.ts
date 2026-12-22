@@ -1,6 +1,6 @@
 import type { DocumentViewerHost } from './document-viewer-host.js';
 import { createBuiltInDecoders } from './viewer-decoders.js';
-import { WarDocumentViewerWorkerPool } from './viewer-extend.js';
+import type { WarDocumentViewerWorkerPool } from './viewer-worker-pool.js';
 import { checkPolicy } from './viewer-formats.js';
 import { WarDocumentViewerRenderer } from './viewer-render.js';
 import type {
