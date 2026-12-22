@@ -1,7 +1,7 @@
 import { createPageHandlers } from './file-uploader-page-events.js';
 import { shared } from './file-uploader-shared.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
-import { t, setMessages, exportTokens, displayName, report, getDiagnostics, whenIdle, updated, firstUpdated } from './file-uploader-lifecycle.js';
+import { t, setMessages, exportTokens, displayName, report, getDiagnostics, handleWhenIdle, updated, firstUpdated } from './file-uploader-lifecycle.js';
 import { getFileUploaderHost } from './file-uploader-host.js';
 import type { WarFileUploaderItem, WarFileUploaderDiagnostics } from './file-uploader-types.js';
 import { urlFor, pruneUrls, release, open, closeDialog, preview, step, edit, applyImageOps, openCapture, captureAction } from './file-uploader-media.js';
@@ -99,7 +99,7 @@ export class FileUploaderBaseBehavior1 extends WarElement {
   getDiagnostics(): WarFileUploaderDiagnostics { return getDiagnostics(getFileUploaderHost(this)); }
 
   /** Resolves when no row is being checked or uploaded. */
-  async whenIdle(): Promise<void> { return whenIdle(getFileUploaderHost(this)); }
+  async whenIdle(): Promise<void> { return handleWhenIdle(getFileUploaderHost(this)); }
 
   /** Adds a long list in slices and lets the page paint between them. */
   async addInBatches(files: readonly File[], size = 50): Promise<void> { return addInBatches(getFileUploaderHost(this), files, size); }

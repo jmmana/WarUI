@@ -186,6 +186,7 @@ const STATUS_KEYS = {
   paused: 'filePaused',
   pending: 'filePending',
   uploading: 'fileUploading',
+  verifying: 'fileVerifying',
   done: 'fileDone',
   error: 'fileError',
 };
@@ -209,13 +210,13 @@ ${renderSize(host, item)}
 ${renderDate(host, item)}
 ${renderMetadata(host, item)}
 ${renderMove(host, item, t)}
-<span role="status">${t(status)}</span>
+<span role="status">${item.statusText ?? t(status)}</span>
 ${
-      item.status === 'uploading'
+      item.status === 'uploading' || item.status === 'verifying'
         ? html`<progress
 max="100"
 aria-label=${t('fileProgress')}
-value=${ifDefined(item.progress)}
+value=${ifDefined(item.status === 'uploading' ? item.progress : undefined)}
 ></progress>`
         : nothing
     }
