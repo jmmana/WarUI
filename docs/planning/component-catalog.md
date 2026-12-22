@@ -134,7 +134,7 @@
 | EPIC-CMP-112 | WarGauge | M10 | Pending |
 | EPIC-CMP-113 | WarSparkline | M10 | Pending |
 | EPIC-CMP-114 | WarCandlestickChart | M10 | Pending |
-| EPIC-CMP-115 | WarGeoMap | M10 | Pending |
+| EPIC-CMP-115 | WarGeoMap | M10 | #609 |
 | EPIC-CMP-116 | WarOrgChart | M10 | Pending |
 | EPIC-CMP-117 | WarWordCloud | M10 | Pending |
 | EPIC-CMP-118 | WarScheduler | M11 | #86 |
@@ -153,7 +153,7 @@
 | EPIC-CMP-131 | WarImageComparer | M12 | #69 |
 | EPIC-CMP-132 | WarImageEditor | M12 | #70 |
 | EPIC-CMP-133 | WarCarousel | M12 | Pending |
-| EPIC-CMP-134 | WarVideoPlayer | M12 | Pending |
+| EPIC-CMP-134 | WarVideoPlayer | M12 | #1211 |
 | EPIC-CMP-135 | WarAudioPlayer | M12 | #1708 |
 | EPIC-CMP-136 | WarPDFViewer | M12 | #71 |
 | EPIC-CMP-137 | WarDocumentViewer | M12 | #72 |

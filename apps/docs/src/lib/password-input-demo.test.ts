@@ -1,6 +1,9 @@
 import type { WarPasswordInput } from '@warlockcode/warui';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Example } from './examples.js';
+// The examples import the library on demand. Load it here, while the file is
+// collected, so that no single test pays for it within its own time limit.
+import '@warlockcode/warui';
 
 const modules = import.meta.glob<{ default: Example }>(
   '../examples/password-input/*.ts',

@@ -40,24 +40,14 @@ function syncRadioUpdatedObservers(host: RadioGroupHost, changed: PropertyValues
 /** Updates CSS custom properties for font scale, grid columns, swatches, tones, and spacing. */
 function syncRadioCustomProps(host: RadioGroupHost): void {
   host.style.setProperty('--_font-scale', String(host.fontScale));
-  if (host.columns > 0)
-    host.style.setProperty('--_columns', `repeat(${host.columns}, 1fr)`);
-  else host.style.removeProperty('--_columns');
-  for (const node of host.renderRoot.querySelectorAll<HTMLElement>(
-    '[data-color]',
-  ))
-    node.style.setProperty('--_swatch', node.dataset.color ?? '');
-  for (const node of host.renderRoot.querySelectorAll<HTMLElement>(
-    '[data-tone]',
-  ))
-    node.style.setProperty(
-      '--_tone',
-      `var(--war-color-${node.dataset.tone})`,
-    );
-  for (const node of host.renderRoot.querySelectorAll<HTMLElement>(
-    '[data-space]',
-  ))
-    node.style.setProperty('--_space', `${node.dataset.space}px`);
+  host.style.setProperty('--_columns', host.columns > 0 ? `repeat(${host.columns}, 1fr)` : '');
+  const paint = (name: string, property: string, format: (data: string) => string) => {
+    for (const node of host.renderRoot.querySelectorAll<HTMLElement>(`[data-${name}]`))
+      node.style.setProperty(property, format(node.dataset[name] ?? ''));
+  };
+  paint('color', '--_swatch', (color) => color);
+  paint('tone', '--_tone', (tone) => `var(--war-color-${tone})`);
+  paint('space', '--_space', (space) => `${space}px`);
 }
 
 /** Updates ElementInternals validity, form value, custom states, and data-state attribute. */
@@ -85,8 +75,7 @@ function syncRadioFormState(host: RadioGroupHost): void {
     readonly: host.readOnly,
   };
   for (const [name, on] of Object.entries(flags)) {
-    if (on) state?.add(name);
-    else state?.delete(name);
+    state?.[on ? 'add' : 'delete'](name);
   }
   host.dataset.state = host.loading
     ? 'loading'

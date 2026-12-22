@@ -566,6 +566,10 @@ export const virtualScrollerSpecsA04: VirtualScrollerSpec[] = [
         'and reports instant',
       );
       h.s.reducedMotion = false;
+      // A clock that moves 10ms each time it is read: the animations run the
+      // same number of frames however late the machine draws them.
+      let time = 0;
+      h.s.clock = () => (time += 10);
       const smooth = await h.s.scrollToIndex(600, {
         align: 'start',
         behavior: 'smooth',
@@ -609,18 +613,12 @@ export const virtualScrollerSpecsA04: VirtualScrollerSpec[] = [
         Math.abs(screen(h, 900)) <= 1,
         'a cubic bezier easing ends on target',
       );
-      const short = performance.now();
+      const short = time;
       await h.s.scrollToOffset(h.s.scrollPosition + 20, { behavior: 'smooth' });
-      h.check(
-        performance.now() - short >= 140,
-        'a short move still takes at least 150ms',
-      );
-      const long = performance.now();
+      h.check(time - short >= 140, 'a short move still takes at least 150ms');
+      const long = time;
       await h.s.scrollToIndex(15000, { align: 'start', behavior: 'smooth' });
-      h.check(
-        performance.now() - long < 900,
-        'a long move stays below the maximum',
-      );
+      h.check(time - long < 900, 'a long move stays below the maximum');
     },
   ),
   spec(

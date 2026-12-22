@@ -1,5 +1,6 @@
 import { type TemplateResult, nothing, html } from 'lit';
-import { buildRenderContext, renderGroupHeader, renderToolbar, renderOptionList, renderMoreControls, renderSummary, renderStatusAreas } from './checkbox-group-view.js';
+import { buildRenderContext, renderGroupHeader, renderToolbar,
+  renderMessages, renderOptionList, renderMoreControls, renderSummary, renderStatusAreas } from './checkbox-group-view.js';
 import { getCheckboxGroupHost } from './checkbox-group-host.js';
 import { CheckboxGroupBaseOptionTemplate } from './checkbox-group-base-option-template.js';
 
@@ -45,7 +46,7 @@ export abstract class CheckboxGroupBaseRender extends CheckboxGroupBaseOptionTem
         aria-disabled=${host.disabled ? 'true' : 'false'}
         dir=${host.textDirection}
       >
-        ${renderToolbar(ctx)} ${renderOptionList(ctx)}
+        ${renderToolbar(ctx)} ${renderOptionList(ctx)} ${renderMessages(ctx)}
         ${renderMoreControls(ctx)}
         ${renderSummary(ctx)}
         ${renderStatusAreas(ctx)}

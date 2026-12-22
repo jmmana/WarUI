@@ -31,6 +31,7 @@ function renderInputBlock(host: DateTimePickerHost, ids: PickerIds) {
   const problem = handleProblem(host);
   const invalid = isFieldInvalid(host, problem);
   const message =
+    (host.formError || undefined) ??
     host.errorMessage ??
     problem?.message ??
     (host.errorMessages ? host.validationMessage : undefined);

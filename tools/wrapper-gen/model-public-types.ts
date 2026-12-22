@@ -31,6 +31,7 @@ const INHERITED_TYPE_PREFIXES: Readonly<Record<string, readonly string[]>> = {
   WarChatSteps: ['WarChat'],
   WarChatCodeBlock: ['WarChat'],
   WarQueryBuilder: ['Query'],
+  WarSpreadsheet: ['WarWork', 'WarXlsx'],
 };
 
 /** Matches the type names of an element, written without repeats, in a stable order. */
