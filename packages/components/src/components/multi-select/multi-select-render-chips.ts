@@ -2,13 +2,13 @@ import type { MultiSelectTagAction } from './ms-pointer.js';
 import type { MultiSelectHost } from './multi-select-host.js';
 import { MsI18n } from './ms-i18n.js';
 import { multiSelectHelpRows } from './ms-keys.js';
-import { multiSelectTagActions } from './ms-pointer.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { handleChipDragEnd, handleChipDragLeave, handleChipDragOver, handleChipDragStart, handleChipDrop, handleChipPointerDown } from './multi-select-chip-gestures.js';
+import type * as ChipFeature from './features/chips.js';
 import { labelOf } from './multi-select-accessibility.js';
-import { touchMove, touchEnd } from './multi-select-pointer.js';
 import { unresolvedMark } from './multi-select-render-options.js';
+
+type ChipGestures = typeof ChipFeature;
 
 /** Executes chipText for WarMultiSelect. */
 export function getChipText(host: MultiSelectHost, value: unknown) {
@@ -55,18 +55,7 @@ export function renderKeyHelp(host: MultiSelectHost) {
 
 /** Executes renderChips for WarMultiSelect. */
 export function renderChips(host: MultiSelectHost, values: readonly unknown[]) {
-  if (host.displayMode === 'text')
-    return values.length === 0
-      ? nothing
-      : html`<span part="summary"
-          >${values.map((v) => labelOf(host, v)).join(', ')}</span
-        >`;
-  if (host.displayMode === 'count')
-    return values.length === 0
-      ? nothing
-      : html`<span part="summary"
-          >${host.countText.replace('{n}', String(values.length))}</span
-        >`;
+  if (host.displayMode !== 'tags') return host.renderFeature('chips', 'summary', { values, getLabel: labelOf });
   const limit =
     host.tagOverflow === 'collapse' && !host.focused && !host.expanded
       ? (host.maxTagCount ?? 1)
@@ -80,8 +69,7 @@ export function renderChips(host: MultiSelectHost, values: readonly unknown[]) {
   const hidden = values.length - shown.length;
   const locked = host.locked;
   return html`${shown.map((value, index) => renderChip(host, value, index, locked))}
-  ${renderOverflowButton(host, hidden, values.length)}
-  ${renderClearButton(host, values, locked)}`;
+  ${host.renderFeature('chips', 'controls', { values, hidden, locked, overflowLabel: hidden > 0 ? new MsI18n(host.locale || 'en').t('overflow', { n: hidden }) : '' })}`;
 }
 
 /** Renders one removable chip with its drag, touch and keyboard handlers. */
@@ -90,30 +78,31 @@ function renderChip(host: MultiSelectHost, value: unknown, index: number, locked
     const color = host.tagColorOf?.(value);
     const pinned = host.pinnedValues.includes(value);
     const drag = host.reorderable && !locked && !pinned;
+    const gestures = host.feature<ChipGestures>('chips');
   return html`<span
     part=${fixed && !locked ? 'chip chip-locked' : 'chip'}
     data-unresolved=${ifDefined(unresolvedMark(host, value))}
     data-pinned=${ifDefined(pinned ? '' : undefined)}
     @contextmenu=${(e: Event) => onTagContextMenu(host, e, index)}
     data-lifted=${ifDefined(host.touchLift === index ? '' : undefined)}
-    @pointermove=${(e: PointerEvent) => touchMove(host, e)}
-    @pointerup=${() => touchEnd(host, true)}
-    @pointercancel=${() => touchEnd(host, false)}
+    @pointermove=${(e: PointerEvent) => gestures?.handleChipTouchMove(host, e)}
+    @pointerup=${() => gestures?.handleChipTouchEnd(host, true)}
+    @pointercancel=${() => gestures?.handleChipTouchEnd(host, false)}
     @touchmove=${(e: TouchEvent) => {
       if (host.touchLift >= 0 && e.cancelable) e.preventDefault();
     }}
-    @pointerdown=${(e: PointerEvent) => handleChipPointerDown(host, e, index, drag)}
+    @pointerdown=${(e: PointerEvent) => gestures?.handleChipPointerDown(host, e, index, drag)}
     data-color=${ifDefined(color)}
     draggable=${ifDefined(drag ? 'true' : undefined)}
     @click=${() => host.emit('tag-click', { value, index })}
     @dblclick=${() => host.editCreated(value)}
     tabindex="-1"
     @keydown=${(e: KeyboardEvent) => host.handleChipKeydownEvent(e, value, index)}
-    @dragstart=${(e: DragEvent) => handleChipDragStart(host, e, index)}
-    @dragover=${(e: DragEvent) => handleChipDragOver(host, e, index)}
-    @dragleave=${(e: DragEvent) => handleChipDragLeave(e)}
-    @drop=${(e: DragEvent) => handleChipDrop(host, e, index)}
-    @dragend=${(e: DragEvent) => handleChipDragEnd(host, e)}
+    @dragstart=${(e: DragEvent) => gestures?.handleChipDragStart(host, e, index)}
+    @dragover=${(e: DragEvent) => gestures?.handleChipDragOver(host, e, index)}
+    @dragleave=${(e: DragEvent) => gestures?.handleChipDragLeave(e)}
+    @drop=${(e: DragEvent) => gestures?.handleChipDrop(host, e, index)}
+    @dragend=${(e: DragEvent) => gestures?.handleChipDragEnd(host, e)}
   >
   ${renderChipContent(host, value, index, fixed)}
   </span>`;
@@ -164,46 +153,6 @@ function renderChipContent(host: MultiSelectHost, value: unknown, index: number,
     }`;
 }
 
-/** Renders the "+n more" or "Show less" button of the collapsed chip list. */
-function renderOverflowButton(host: MultiSelectHost, hidden: number, total: number) {
-  return hidden > 0
-      ? html`<button
-          part="overflow"
-          type="button"
-          aria-expanded="false"
-          aria-label=${new MsI18n(host.locale || 'en').t('overflow', { n: hidden })}
-          @click=${() => (host.expanded = true)}
-        >
-          ${host.overflowText.replace('{n}', String(hidden))}
-        </button>`
-      : host.expanded &&
-          host.maxTagCount !== undefined &&
-          total > host.maxTagCount
-        ? html`<button
-            part="overflow"
-            type="button"
-            aria-expanded="true"
-            @click=${() => (host.expanded = false)}
-          >
-            Show less
-          </button>`
-        : nothing;
-}
-
-/** Renders the button that clears every removable chip. */
-function renderClearButton(host: MultiSelectHost, values: readonly unknown[], locked: boolean) {
-  return host.clearable && !locked && values.some((v) => !host.model.isLocked(v))
-      ? html`<button
-          part="clear"
-          type="button"
-          aria-label="Clear all selections"
-          @click=${host.onClear}
-        >
-          ×
-        </button>`
-      : nothing;
-}
-
 /** Handles onClear callback for WarMultiSelect. */
 export function onClear(host: MultiSelectHost): void {
   if (host.model.clear())
@@ -238,35 +187,5 @@ export function onTagContextMenu(host: MultiSelectHost, event: Event, index: num
   host.menuIndex = index;
 }
 
-/** Executes renderTagMenu for WarMultiSelect. */
-export function renderTagMenu(host: MultiSelectHost) {
-  if (host.menuIndex < 0) return nothing;
-  const index = host.menuIndex;
-  const value = host.model.values[index];
-  const labels: Record<MultiSelectTagAction, string> = {
-    remove: 'Remove',
-    start: 'Move to start',
-    end: 'Move to end',
-    pin: host.pinnedValues.includes(value) ? 'Unpin' : 'Pin',
-  };
-  return html`<div part="tag-menu" role="menu">
-    ${multiSelectTagActions(
-      index,
-      host.model.size,
-      host.pinnedValues.includes(value),
-    ).map(
-      (a) =>
-        html`<button
-          part="tag-menu-item"
-          role="menuitem"
-          type="button"
-          @mousedown=${(e: Event) => e.preventDefault()}
-          @click=${() => host.tagAction(a, index)}
-        >
-          ${labels[a]}
-        </button>`,
-    )}
-  </div>`;
-}
-
 export * from './multi-select-chip-gestures.js';
+export { renderTagMenu } from './multi-select-chip-controls.js';

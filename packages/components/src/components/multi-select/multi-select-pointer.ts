@@ -156,23 +156,6 @@ export function dropLifted(host: MultiSelectHost, x: number | undefined, commit 
   return to >= 0 && to !== from ? host.moveValue(from, to) : false;
 }
 
-/** Executes touchMove for WarMultiSelect. */
-export function touchMove(host: MultiSelectHost, e: PointerEvent): void {
-  host.lastTouchX = e.clientX;
-  // Moving before pickup cancels it so the strip scrolls normally.
-  if (host.touchLift < 0 && host.touchTimer.pending) {
-    if (Math.abs(e.movementX) + Math.abs(e.movementY) > 6)
-      host.touchTimer.cancel();
-  }
-}
-
-/** Executes touchEnd for WarMultiSelect. */
-export function touchEnd(host: MultiSelectHost, commit: boolean): void {
-  host.touchTimer.cancel();
-  if (host.touchLift >= 0)
-    host.dropLifted(commit ? host.lastTouchX : undefined, commit);
-}
-
 /** Handles onDocPointerDown callback for WarMultiSelect. */
 export function handleDocPointerDown(host: MultiSelectHost, event: PointerEvent): void {
   if (!host.open) return;
@@ -284,3 +267,4 @@ export function isTap(host: MultiSelectHost, dx: number, dy: number): boolean {
 }
 
 export * from './multi-select-click-modifiers.js';
+export { handleChipTouchMove as touchMove, handleChipTouchEnd as touchEnd } from './multi-select-chip-gestures.js';
