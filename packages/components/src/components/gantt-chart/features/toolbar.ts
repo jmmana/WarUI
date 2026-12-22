@@ -2,6 +2,7 @@
 import { css, html, nothing } from 'lit';
 import { GANTT_SCALES } from '@warlockcode/warui-core/gantt/scale';
 import type { GanttFormat } from '../gantt-format.js';
+import { renderGanttIcon, type GanttIcon } from '../gantt-icons.js';
 import type { WarGanttChart } from '../war-gantt-chart.js';
 import { applyFit, applyZoom, applyZoomStep } from '../gantt-zoom.js';
 import type * as Edit from './edit.js';
@@ -28,6 +29,25 @@ export const styles = css`
       var(--war-color-surface)
     );
   }
+  button:has(svg) {
+    display: inline-grid;
+    place-items: center;
+    padding-inline: 6px;
+  }
+  svg {
+    inline-size: 18px;
+    block-size: 18px;
+  }
+  svg[data-directional]:dir(rtl) {
+    scale: -1 1;
+  }
+  .separator {
+    flex: none;
+    align-self: center;
+    block-size: 24px;
+    margin-inline: 4px;
+    border-inline-start: 1px solid var(--war-color-border);
+  }
   button:disabled {
     opacity: 0.45;
     cursor: default;
@@ -41,6 +61,14 @@ interface ButtonOptions {
   isPressed?: boolean;
   isDisabled?: boolean;
 }
+
+/** A line between two groups of buttons. */
+const renderSeparator = () =>
+  html`<span
+    class="separator"
+    role="separator"
+    aria-orientation="vertical"
+  ></span>`;
 
 /** A toolbar button. */
 function renderButton(
@@ -74,7 +102,8 @@ function renderPanes(host: WarGanttChart, fmt: GanttFormat) {
   })}
   ${renderButton(fmt.text('ShowTimeline'), choose('timeline'), {
     isPressed: !isTable,
-  })}`;
+  })}
+  ${renderSeparator()}`;
 }
 
 /** Add, delete, indent, outdent, undo and redo. */
@@ -89,40 +118,32 @@ function renderEditing(host: WarGanttChart, fmt: GanttFormat) {
     });
   const task = (
     key: string,
-    content: string,
+    icon: GanttIcon,
     action: (e: Edit.EditController, id: string) => void,
   ) =>
     renderButton(
       fmt.text(key),
       run((e) => action(e, id)),
+      { content: renderGanttIcon(icon), isDisabled: !id },
+    );
+  const history = (key: string, action: 'undo' | 'redo') =>
+    renderButton(
+      fmt.text(key),
+      run((e) => e.applyHistory(action)),
       {
-        content,
-        isDisabled: !id,
+        content: renderGanttIcon(action),
+        isDisabled: !editor?.canApply(action),
       },
     );
   return html`${renderButton(
     fmt.text('Add'),
     run((e) => e.addTask(id)),
   )}
-  ${task('Delete', '✕', (e, at) => e.deleteTask(at))}
-  ${task('Outdent', '⇤', (e, at) => e.moveLevel(at, -1))}
-  ${task('Indent', '⇥', (e, at) => e.moveLevel(at, 1))}
-  ${renderButton(
-    fmt.text('Undo'),
-    run((e) => e.applyHistory('undo')),
-    {
-      content: '↶',
-      isDisabled: !editor?.canApply('undo'),
-    },
-  )}
-  ${renderButton(
-    fmt.text('Redo'),
-    run((e) => e.applyHistory('redo')),
-    {
-      content: '↷',
-      isDisabled: !editor?.canApply('redo'),
-    },
-  )}`;
+  ${task('Delete', 'delete', (e, at) => e.deleteTask(at))} ${renderSeparator()}
+  ${task('Outdent', 'outdent', (e, at) => e.moveLevel(at, -1))}
+  ${task('Indent', 'indent', (e, at) => e.moveLevel(at, 1))}
+  ${renderSeparator()} ${history('Undo', 'undo')} ${history('Redo', 'redo')}
+  ${renderSeparator()}`;
 }
 
 /** Zoom and date buttons, which only the timeline needs. */
@@ -151,7 +172,8 @@ function renderTimeControls(host: WarGanttChart, fmt: GanttFormat) {
       content: '+',
     })}
     ${renderButton(fmt.text('Fit'), () => void applyFit(host))}
-    ${renderButton(fmt.text('Today'), () => host.scrollToToday())}`;
+    ${renderButton(fmt.text('Today'), () => host.scrollToToday())}
+    ${renderSeparator()}`;
 }
 
 /** The toolbar. */
@@ -160,11 +182,12 @@ export function render(host: WarGanttChart, fmt: GanttFormat) {
   return html`${renderPanes(host, fmt)} ${renderEditing(host, fmt)}
   ${renderTimeControls(host, fmt)}
   ${renderButton(fmt.text('ExpandAll'), () => host.expandAll(), {
-    content: '⊞',
+    content: renderGanttIcon('expandAll'),
   })}
   ${renderButton(fmt.text('CollapseAll'), () => host.collapseAll(), {
-    content: '⊟',
+    content: renderGanttIcon('collapseAll'),
   })}
+  ${renderSeparator()}
   ${renderButton(
     fmt.text('TextView'),
     () => (host.view = isText ? 'split' : 'text'),
