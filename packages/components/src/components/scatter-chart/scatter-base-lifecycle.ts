@@ -162,7 +162,11 @@ export class ScatterBaseLifecycle extends WarChartElement {
 
   /** The tokens of the theme in use as CSS custom properties, with contrast data. */
   override async exportTokens(scope = ':root'): Promise<string> {
-    return (await import('./token-export.js')).handleExportTokens(getScatterChartHost(this), scope);
+    // The theme in use is the one at the call, not the one after the import.
+    const { theme, ownerDocument } = getScatterChartHost(this);
+    const isDark = ownerDocument.defaultView?.matchMedia?.('(prefers-color-scheme: dark)').matches;
+    const name = theme === 'auto' || !theme ? (isDark ? 'dark' : 'light') : theme;
+    return (await import('./token-export.js')).handleExportTokens(name, scope);
   }
 
   /** What a strict content policy cares about: style elements and attributes. */

@@ -2,16 +2,17 @@
 import { loadHeatmapModule } from './heatmap-modules.js';
 import type { CrunchTask } from './heatmap-crunch.js';
 import type { HeatmapHost } from './heatmap-host.js';
+import type { WarHeatmapTileLoader } from './heatmap-types.js';
 
 /** Creates the tile manager of `tileLoader` and draws the empty grid. */
-export async function handleTiles(host: HeatmapHost): Promise<void> {
+export async function handleTiles(host: HeatmapHost, loader: WarHeatmapTileLoader): Promise<void> {
   const { TileManager: Manager } =
     await loadHeatmapModule<typeof import('./heatmap-tiles.js')>('tiles');
   const rows = host.rows ?? [];
   const columns = host.columns ?? [];
   host.tileMatrix = rows.map(() => columns.map(() => null));
   host.tiles = new Manager(
-    host.tileLoader,
+    loader,
     Math.max(1, host.tileSize),
     { rows: rows.length, columns: columns.length },
     {
@@ -52,11 +53,11 @@ export async function handleTiles(host: HeatmapHost): Promise<void> {
 }
 
 /** Runs one crunch job and shows its grid. */
-export async function handleJob(host: HeatmapHost, task: CrunchTask): Promise<{ inWorker: boolean }> {
+export async function handleJob(host: HeatmapHost, task: CrunchTask, isWorker: boolean): Promise<{ inWorker: boolean }> {
   const { runCrunch } =
     await loadHeatmapModule<typeof import('./heatmap-crunch.js')>('crunch');
   const job = runCrunch(task, {
-    worker: host.worker,
+    worker: isWorker,
     onProgress: (fraction) => host.emit('progress', { fraction }),
   });
   host.job = job;

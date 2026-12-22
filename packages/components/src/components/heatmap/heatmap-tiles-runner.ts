@@ -80,8 +80,9 @@ async function handleTileStart(host: HeatmapHost): Promise<void> {
   host.tiles?.destroy();
   host.tiles = undefined;
   host.tileRange = '';
-  if (!host.tileLoader) return;
-  await (await import('./heatmap-tasks.js')).handleTiles(host);
+  const loader = host.tileLoader;
+  if (!loader) return;
+  await (await import('./heatmap-tasks.js')).handleTiles(host, loader);
 }
 
 /** Executes watchTiles for WarHeatmap. */
@@ -105,7 +106,8 @@ export function getTileStatus(host: HeatmapHost): { loading: number; loaded: num
 /** Cancels the previous job and runs this one. */
 async function handleJobRun(host: HeatmapHost, task: CrunchTask): Promise<{ inWorker: boolean }> {
   host.job?.cancel();
-  return (await import('./heatmap-tasks.js')).handleJob(host, task);
+  const isWorker = host.worker;
+  return (await import('./heatmap-tasks.js')).handleJob(host, task, isWorker);
 }
 
 /** Executes cancelJob for WarHeatmap. */

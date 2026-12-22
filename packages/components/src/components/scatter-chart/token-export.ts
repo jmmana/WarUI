@@ -1,6 +1,5 @@
 /* `exportTokens()` of the scatter chart. */
 import { exportTokens, themes } from '@warlockcode/warui-themes';
-import type { ScatterChartHost } from './scatter-host.js';
 
 /** Relative luminance of a plain hex colour, else null. */
 function getLuminance(hex: string | undefined): number | null {
@@ -21,16 +20,7 @@ function getContrast(a: string | undefined, b: string | undefined): number | nul
 }
 
 /** The tokens of the theme in use, with the contrast of its text. */
-export function handleExportTokens(host: ScatterChartHost, scope = ':root'): Promise<string> {
-  const dark = host.ownerDocument.defaultView?.matchMedia?.(
-    '(prefers-color-scheme: dark)',
-  ).matches;
-  const name =
-    host.theme === 'auto' || !host.theme
-      ? dark
-        ? 'dark'
-        : 'light'
-      : host.theme;
+export function handleExportTokens(name: NonNullable<Parameters<typeof exportTokens>[0]>, scope: string): Promise<string> {
   const css = exportTokens(name, scope);
   const palette =
     (themes as Record<string, Record<string, string>>)[name] ?? {};
