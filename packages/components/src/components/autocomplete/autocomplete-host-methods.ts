@@ -54,7 +54,6 @@ export interface AutocompleteHostMethods {
   renderTags(): unknown;
   resolvePending(resolver: (values: readonly unknown[]) => Promise<readonly unknown[]>): void;
   applyHydration(value: string, resolver: (value: string) => Promise<unknown>): void;
-  applyDropTag(to: number): void;
   renderOverflowChip(hidden: number, rest: readonly unknown[]): unknown;
   filterOptions(query: string): readonly OptionItem<unknown>[];
   renderSuffix(): unknown;

@@ -78,7 +78,7 @@ export abstract class TriStateBaseStateProperties extends TriStateBaseFormProper
     host.active = previous;
     host.controlled = next ?? undefined;
     this.requestUpdate('state', previousControl);
-    host.notifyProgrammatic(previous);
+    host.emitProgrammaticChange(previous);
   }
 
 

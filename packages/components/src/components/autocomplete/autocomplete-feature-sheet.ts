@@ -1,6 +1,9 @@
 import { html, nothing } from 'lit';
 import type { WarAutocomplete } from './war-autocomplete.js';
 import { registerAutoCompleteFeature } from './autocomplete-features.js';
+import { handleSheetPointerDown } from './autocomplete-sheet-swipe.js';
+
+export { handleSheetPointerDown };
 
 /** Applies sheet opened for the autocomplete. */
 export function applySheetOpened(h: WarAutocomplete): void {
@@ -53,6 +56,7 @@ export function setDetent(h: WarAutocomplete, index: number): void {
   h['emit']('detent-change', { index: at, height: d[at] });
 }
 
+/** Renders the drag handle and title bar of the open sheet. */
 export function renderSheetHeader(h: WarAutocomplete): unknown {
   if (!h.inSheetMode || !h['open']) return nothing;
   const detents = h.sheetDetents;
@@ -99,6 +103,7 @@ export function renderSheetHeader(h: WarAutocomplete): unknown {
 }
 
 registerAutoCompleteFeature('sheet', {
+  handleSheetPointerDown,
   applySheetOpened: applySheetOpened,
   applySheetClosed: applySheetClosed,
   setDetent,

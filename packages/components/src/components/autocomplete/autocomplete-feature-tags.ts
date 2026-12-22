@@ -4,6 +4,8 @@ import { renderOverflowChip, renderPastePreview, renderTags } from './autocomple
 import { applyAddTagOnEnterKey, isBackspaceTagKey, isDeleteActiveTagKey, isEditTagKey, applyMoveTagFocusKey, applyUndoTokenizeKey } from './autocomplete-feature-tags-keys.js';
 import { applyAddTag, applyCancelPastePreview, computeCommitTokens, computeConfirmPastePreview, applyFinishEntry, applyFinishTagEdit, applyStartTagEdit, isTagEditable, parseTokens } from './autocomplete-feature-tags-entry.js';
 
+import { measureTags } from './autocomplete-feature-tags-layout.js';
+
 /** Handles multi keydown for the autocomplete. */
 export function handleMultiKeydown(
   h: WarAutocomplete,
@@ -21,6 +23,7 @@ export function handleMultiKeydown(
 
 registerAutoCompleteFeature('tags', {
   renderTags,
+  measureTags,
   renderOverflowChip,
   renderPastePreview,
   handleMultiKeydown,
@@ -37,3 +40,4 @@ registerAutoCompleteFeature('tags', {
 
 export * from './autocomplete-feature-tags-render.js';
 export * from './autocomplete-feature-tags-entry.js';
+export { measureTags } from './autocomplete-feature-tags-layout.js';

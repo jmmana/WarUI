@@ -127,10 +127,10 @@ export abstract class TriStateBaseValidity extends TriStateBaseState {
   formStateRestoreCallback(restored: string | File | FormData | null): void {
     const host = getTriStateHost(this);
     const value = typeof restored === 'string' ? restored : '';
-    const state = ([...defaultOrder] as string[]).find(
-      (s) => host.valueFor(s as WarTriState) === value || s === value,
+    const state = defaultOrder.find(
+      (s) => host.getValueFor(s) === value || s === value,
     );
-    if (state) host.setState(state as WarTriState);
+    if (state) host.setState(state);
   }
 
   /** Returns the form value for the current state, or null when disabled. @exception default-path */
