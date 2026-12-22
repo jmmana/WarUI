@@ -65,8 +65,8 @@ export function fitView(host: DiagramHost): void {
   host.fitToContent();
 }
 
-/** Executes observeSurface for WarDiagram. */
-export function observeSurface(host: DiagramHost): void {
+/** Keeps the viewport size in step with the surface. */
+export function syncSurfaceObserver(host: DiagramHost): void {
   const surface = host.shadowRoot?.querySelector('svg[part="surface"]');
   if (!surface || !host.isConnected || host.resizeObserver) return;
   if (typeof ResizeObserver === 'undefined') return;
@@ -76,8 +76,12 @@ export function observeSurface(host: DiagramHost): void {
     if (
       rect.width === host.viewport.width &&
       rect.height === host.viewport.height
-    )
+    ) {
+      // The surface has the default size: nothing to resize, but it is measured.
+      if (!host.surfaceMeasured && host.fitOnLoad) host.requestUpdate();
+      host.surfaceMeasured = true;
       return;
+    }
     host.setViewport(
       host.surfaceMeasured
         ? resizeDiagramViewport(host.viewport, rect.width, rect.height)
@@ -196,3 +200,5 @@ export function setParent(host: DiagramHost, id: string, parentId: string | null
   host.requestUpdate();
   host.emit('group-parent-change', { id, parentId });
 }
+
+export { syncSurfaceObserver as observeSurface };

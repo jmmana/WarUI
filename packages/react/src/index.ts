@@ -16,6 +16,7 @@ export {
 export {
   WarDiagram,
   type WarDiagramHandle,
+  type WarDiagramPanels,
   type WarDiagramProps,
 } from './war-diagram.js';
 export { WarSpinner, type WarSpinnerProps } from './war-spinner.js';
