@@ -41,7 +41,7 @@ export function getResolvedSteps(host: SpinnerHost): WarSpinnerEscalationStep[] 
   if (!host.escalation) return [];
   if (host.escalationSteps !== undefined && host.escalationSteps !== null)
     return normalizeSteps(host.escalationSteps);
-  const hints = [host.strings.patienceHint, host.strings.delayHint];
+  const hints = [host.strings?.patienceHint, host.strings?.delayHint];
   return DEFAULT_ESCALATION_STEPS.map((step, index) => ({
     after: step.after,
     message: hints[index] ?? step.message ?? '',
@@ -182,3 +182,5 @@ export function syncSlowHint(host: SpinnerHost, changed?: PropertyValues): void 
     });
   }
 }
+
+export { getResolvedSteps as resolvedSteps };
