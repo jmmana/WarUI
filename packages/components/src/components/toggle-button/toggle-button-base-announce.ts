@@ -1,4 +1,5 @@
-import { toggleStateName } from './toggle-button-intl.js';
+import type * as Announce from './features/announce.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { getToggleButtonHost } from './toggle-button-host.js';
 import { WarToggleButtonBaseLifecycle } from './toggle-button-base-lifecycle.js';
@@ -6,7 +7,7 @@ import { WarToggleButtonBaseLifecycle } from './toggle-button-base-lifecycle.js'
 /** Live announcements and labelling warnings of the toggle button. */
 export abstract class WarToggleButtonBaseAnnounce extends WarToggleButtonBaseLifecycle {
   /** Speaks the new state politely: the custom pressed/unpressed label, or "pressed" / "not pressed". @exception default-path */
-  private announceState(): void {
+  private emitStateAnnouncement(): void {
     const host = getToggleButtonHost(this);
     const now = host.pressedState;
     if (host.announced === undefined) {
@@ -16,9 +17,17 @@ export abstract class WarToggleButtonBaseAnnounce extends WarToggleButtonBaseLif
     if (now === host.announced) return;
     host.announced = now;
     if (!this.announceChanges) return;
-    host.liveText =
-      (now ? this.pressedLabel : this.unpressedLabel)?.trim() ||
-      toggleStateName(this.effectiveLocale, now, this.i18n);
+    const own = (now ? this.pressedLabel : this.unpressedLabel)?.trim();
+    if (own) {
+      host.liveText = own;
+      return;
+    }
+    const locale = this.effectiveLocale;
+    handleFeatureCall<typeof Announce>(this, 'announce', (feature) => {
+      // A later change may have spoken while the dictionaries were loading.
+      if (host.announced !== now) return;
+      host.liveText = feature.toggleStateName(locale, now, this.i18n);
+    });
   }
   /** Development warning for a toggle that has no accessible name at all. @exception default-path */
   private warnUnlabelled(): void {
