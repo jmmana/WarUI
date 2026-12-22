@@ -1,0 +1,214 @@
+/** Uploading through the provider, with progress, cancel, retry and limits. */
+import { html, nothing } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
+import '../../progress-bar/war-progress-bar.js';
+import { formatBytes } from '../../file-uploader/format.js';
+import { accepts } from '../../file-uploader/logic.js';
+import { renderIcon } from '../file-manager-icons.js';
+import type { FileManagerState } from '../file-manager-state.js';
+import { styles as uploadStyles } from './upload-styles.js';
+
+export const styles = uploadStyles;
+
+/** Uploads that run at the same time. */
+const PARALLEL = 3;
+
+export interface Upload {
+  key: number;
+  file: File;
+  folderId: string;
+  progress: number;
+  status: 'waiting' | 'uploading' | 'done' | 'error' | 'rejected';
+  error: string;
+  abort?: AbortController | undefined;
+}
+
+const queues = new WeakMap<FileManagerState, Upload[]>();
+let lastKey = 0;
+
+/** The uploads of a manager, newest last. */
+export function getUploads(host: FileManagerState): Upload[] {
+  let queue = queues.get(host);
+  if (!queue) queues.set(host, (queue = []));
+  return queue;
+}
+
+/** Why a file is not accepted, or an empty string. */
+function getRejection(host: FileManagerState, file: File, at: number): string {
+  if (host.maxFiles > 0 && at >= host.maxFiles)
+    return host.message('fileManager.tooMany', { count: host.maxFiles });
+  if (!accepts(file, host.accept)) return host.message('fileManager.wrongType');
+  if (host.maxSize > 0 && file.size > host.maxSize)
+    return host.message('fileManager.tooLarge', {
+      size: formatBytes(host.maxSize, { locale: host.i18n.locale }),
+    });
+  return '';
+}
+
+/** Takes files for a folder: checks them, announces them and sends them. */
+export function addFiles(
+  host: FileManagerState,
+  files: readonly File[],
+  folderId: string,
+): void {
+  const target = host.source.item(folderId);
+  if (!host.isOffered('upload') || target?.permissions?.upload === false)
+    return;
+  const entries = files.map((file, at): Upload => {
+    const error = getRejection(host, file, at);
+    return {
+      key: ++lastKey,
+      file,
+      folderId,
+      progress: 0,
+      status: error ? 'rejected' : 'waiting',
+      error,
+    };
+  });
+  const good = entries.filter((entry) => !entry.error);
+  const detail = { files: good.map((entry) => entry.file), folderId };
+  const isSent = !good.length || host.fire('upload', detail, true);
+  const provided = !!host.provider?.upload;
+  getUploads(host).push(
+    ...entries.filter((entry) => entry.error || (isSent && provided)),
+  );
+  for (const entry of entries)
+    if (entry.error) host.announce(`${entry.file.name}: ${entry.error}`);
+  sendNext(host);
+}
+
+function sendNext(host: FileManagerState): void {
+  const queue = getUploads(host);
+  let free = PARALLEL - queue.filter((u) => u.status === 'uploading').length;
+  for (const entry of queue)
+    if (free > 0 && entry.status === 'waiting') {
+      free--;
+      void send(host, entry);
+    }
+  host.requestUpdate();
+}
+
+async function send(host: FileManagerState, entry: Upload): Promise<void> {
+  const provider = host.provider;
+  if (!provider?.upload) return;
+  const abort = (entry.abort = new AbortController());
+  Object.assign(entry, { status: 'uploading', progress: 0, error: '' });
+  const { file, folderId } = entry;
+  const onProgress = (percent: number) => {
+    entry.progress = Math.max(0, Math.min(100, Math.round(percent)));
+    host.requestUpdate();
+  };
+  try {
+    const item = await provider.upload(file, folderId, {
+      signal: abort.signal,
+      onProgress,
+    });
+    if (abort.signal.aborted) return;
+    Object.assign(entry, { status: 'done', progress: 100 });
+    host.fire('upload-complete', { file, folderId, item });
+    host.announce(`${file.name}: ${host.message('fileManager.uploaded')}`);
+    if (host.source.isRemote) void host.source.load(folderId);
+  } catch (error) {
+    if (abort.signal.aborted) return;
+    entry.status = 'error';
+    entry.error = host.message('fileManager.uploadFailed');
+    host.fire('error', { action: 'upload', error });
+    host.announce(`${file.name}: ${entry.error}`);
+  }
+  sendNext(host);
+}
+
+/** Stops an upload and takes it off the list. */
+export function cancelUpload(host: FileManagerState, entry: Upload): void {
+  entry.abort?.abort();
+  const queue = getUploads(host);
+  const at = queue.indexOf(entry);
+  if (at >= 0) queue.splice(at, 1);
+  sendNext(host);
+}
+
+function retryUpload(host: FileManagerState, entry: Upload): void {
+  entry.status = 'waiting';
+  entry.error = '';
+  sendNext(host);
+}
+
+function clearFinished(host: FileManagerState): void {
+  const open = getUploads(host).filter(
+    (entry) => entry.status === 'waiting' || entry.status === 'uploading',
+  );
+  queues.set(host, open);
+  host.requestUpdate();
+}
+
+const stop = (event: Event) => event.stopPropagation();
+
+function renderUpload(host: FileManagerState, entry: Upload) {
+  const { file, status } = entry;
+  const name = { name: file.name };
+  return html`<li part="upload" data-status=${status}>
+    <bdi class="upload-name">${file.name}</bdi>
+    <span class="upload-state">
+      ${
+        entry.error ||
+        (status === 'done'
+          ? host.message('fileManager.uploaded')
+          : `${entry.progress}%`)
+      }
+    </span>
+    ${
+      status === 'error'
+        ? html`<button
+            type="button"
+            class="small"
+            aria-label=${host.message('fileManager.retryUpload', name)}
+            @click=${() => retryUpload(host, entry)}
+          >
+            ${renderIcon('refresh')}
+          </button>`
+        : nothing
+    }
+    <button
+      type="button"
+      class="small"
+      aria-label=${host.message('fileManager.cancelUpload', name)}
+      @click=${() => cancelUpload(host, entry)}
+    >
+      ${renderIcon('close')}
+    </button>
+    ${
+      status === 'uploading' || status === 'waiting'
+        ? html`<war-progress-bar
+            .value=${entry.progress}
+            label=${host.message('fileManager.uploading', name)}
+            aria-label=${host.message('fileManager.uploading', name)}
+            @war-change=${stop}
+          ></war-progress-bar>`
+        : nothing
+    }
+  </li>`;
+}
+
+export function render(host: FileManagerState) {
+  const queue = queues.get(host);
+  if (!queue?.length) return nothing;
+  return html`<section
+    part="uploads"
+    class="uploads"
+    aria-label=${host.message('fileManager.uploads')}
+  >
+    <header>
+      <strong>${host.message('fileManager.uploads')}</strong>
+      <button type="button" class="link" @click=${() => clearFinished(host)}>
+        ${host.message('fileManager.clearUploads')}
+      </button>
+    </header>
+    <ul>
+      ${repeat(
+        queue,
+        (entry) => entry.key,
+        (entry) => renderUpload(host, entry),
+      )}
+    </ul>
+  </section>`;
+}
