@@ -1,5 +1,7 @@
+import type * as Multiple from './features/multiple.js';
+import type { ActionsViewHost } from './select-actions-view.js';
 import { add, without, triState } from './select-multi.js';
-import { nothing, html } from 'lit';
+import { nothing } from 'lit';
 import type { WarSelectCounts, WarSelectPanelContext, WarSelectActionName } from './select-actions.js';
 import { SelectActionsProperties } from './select-actions-properties.js';
 
@@ -171,41 +173,7 @@ export abstract class SelectActionsBulk extends SelectActionsProperties {
 
   protected override renderSelectAll() {
     if (!this.multiple || !this.selectAll) return nothing;
-    const values = this.bulkScope;
-    const state = triState(this.working, values, this.equal);
-    const button = this.selectAllControl === 'button';
-    const missing = without(values, this.working, this.equal).length;
-    const over =
-      this.selectAllOverflow === 'disable' &&
-      this.maxSelected > 0 &&
-      missing > this.maxSelected - this.working.length;
-    const reason = over ? this.text('maxReached', this.maxSelected) : '';
-    const label =
-      this.selectAllScope === 'all'
-        ? this.text('selectAllCount', values.length)
-        : this.appliedQuery
-          ? this.text('selectResults', values.length)
-          : this.text('selectAll');
-    return html`<button
-      part="select-all"
-      type="button"
-      role=${button ? nothing : 'checkbox'}
-      aria-checked=${button ? nothing : state}
-      aria-description=${reason || nothing}
-      aria-keyshortcuts=${this.shortcutAria('selectAll')}
-      title=${reason || nothing}
-      ?disabled=${over || (button && state === 'true')}
-      @mousedown=${(event: Event) => event.preventDefault()}
-      @click=${() => this.bulkSelect('pointer')}
-    >
-      ${
-        button
-          ? nothing
-          : html`<span class="check" aria-hidden="true"
-              >${state === 'true' ? '✓' : state === 'mixed' ? '–' : '☐'}</span
-            >`
-      }${label}
-    </button>`;
+    return this.feature<typeof Multiple>('multiple')?.renderSelectAll(this as unknown as ActionsViewHost) ?? nothing;
   }
 
 

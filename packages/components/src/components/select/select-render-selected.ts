@@ -1,7 +1,6 @@
 import { type Item, isRecord, str } from './select-model.js';
 import { html, nothing } from 'lit';
 import type { Chip, ChipSettings } from './select-chips.js';
-import { triState } from './select-multi.js';
 import { SelectRenderList } from './select-render-list.js';
 
 
@@ -119,21 +118,8 @@ export abstract class SelectRenderSelected extends SelectRenderList {
   }
 
 
-  protected renderSelectAll() {
-    if (!this.multiple || !this.selectAll) return nothing;
-    const state = triState(this.working, this.scope(), this.equal);
-    return html`<button
-      part="select-all"
-      type="button"
-      role="checkbox"
-      aria-checked=${state}
-      @mousedown=${(event: Event) => event.preventDefault()}
-      @click=${() => this.toggleValues(this.scope(), 'pointer')}
-    >
-      <span class="check" aria-hidden="true"
-        >${state === 'true' ? '✓' : state === 'mixed' ? '–' : '☐'}</span
-      >${this.text('selectAll')}
-    </button>`;
+  protected renderSelectAll(): unknown {
+    return nothing;
   }
 
 
