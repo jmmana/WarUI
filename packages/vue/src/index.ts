@@ -45,6 +45,7 @@ export { WarResultPage } from './generated/WarResultPage.js';
 export { WarPropertyGrid } from './generated/WarPropertyGrid.js';
 export { WarIcon } from './generated/WarIcon.js';
 export { WarStat } from './generated/WarStat.js';
+export { WarClock } from './generated/WarClock.js';
 export { WarQueryBuilder } from './generated/WarQueryBuilder.js';
 export { WarGauge } from './generated/WarGauge.js';
 export { WarHeatmap } from './generated/WarHeatmap.js';
