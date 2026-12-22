@@ -1,5 +1,4 @@
 import type * as Corpus from './features/corpus.js';
-import { WordIndex } from './word-layout.js';
 import type { WarWordCloudWord } from './word-cloud-types.js';
 import { getString } from './word-cloud-palettes.js';
 import { field, toNumber } from '../chart-kit/chart-element.js';
@@ -8,14 +7,16 @@ import { WarWordCloudBaseState } from './word-cloud-base-state.js';
 
 /** Word lookup, overlap checks, folding and collecting of the word cloud. */
 export abstract class WarWordCloudBaseWords extends WarWordCloudBaseState {
-  /** The word under a point, found through a quadtree; coordinates are those of `getLayoutItems()`. */
+  /** The word under a point; coordinates are those of `getLayoutItems()`. */
   wordAt(x: number, y: number): string | undefined {
     const host = getWordCloudHost(this);
-    host.wordIndex ??= WordIndex.from(host.placements.values());
-    const key = host.wordIndex.queryPoint(x, y);
-    return key === undefined
-      ? undefined
-      : host.entries.find((w) => this.fold(w.text) === key)?.text;
+    const hit = [...host.placements.values()].find(
+      (p) =>
+        p.placed &&
+        Math.abs(x - p.x) <= p.width / 2 &&
+        Math.abs(y - p.y) <= p.height / 2,
+    );
+    return host.entries.find((w) => this.fold(w.text) === hit?.key)?.text;
   }
   /** True when two placed words overlap, judged by their boxes. */
   hasOverlaps(): boolean {

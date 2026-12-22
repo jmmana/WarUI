@@ -3,7 +3,7 @@ import type { WarDivider } from './war-divider.js';
 import { type PropertyValues, nothing } from 'lit';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import type { ResponsiveRule } from './divider-contexts.js';
-import { Messages } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core/i18n/catalog';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { FrameMeter, LazyFeature } from './reliability.js';
 import type { WarDividerItem } from './divider-types.js';

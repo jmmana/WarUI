@@ -1,10 +1,9 @@
-import { WordIndex, type WordPlacement } from './word-layout.js';
 import type { WarWordCloudWord, WarWordCloudStats } from './word-cloud-types.js';
+import type { WordPlacement } from './word-layout.js';
 import type { WarWordCloud } from './war-word-cloud.js';
 
 /** Private members of WarWordCloud that the split behavior classes reach through the host view. */
 export interface WordCloudInternals {
-  wordIndex: WordIndex | undefined;
   placements: Map<string, WordPlacement>;
   entries: WarWordCloudWord[];
   stats: WarWordCloudStats;
@@ -13,7 +12,7 @@ export interface WordCloudInternals {
   categories: string[];
   signature: string;
   layoutDone: boolean;
-  plan: () => void;
+  setPlacements: () => void;
   reportedLayout: string;
 }
 

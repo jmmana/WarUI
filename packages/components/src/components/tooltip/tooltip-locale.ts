@@ -1,5 +1,5 @@
 import { css } from 'lit';
-import { formatMessage, validateMessage, type Message } from '@warlockcode/warui-core';
+import { formatMessage, validateMessage, type Message } from '@warlockcode/warui-core/i18n/catalog';
 import { resolveDirection } from '@warlockcode/warui-core/i18n/locale';
 import {
   abbreviateLabel,

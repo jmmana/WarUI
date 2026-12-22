@@ -54,6 +54,14 @@ export class WarTimeline extends TimelineRuntimePropertiesBase {
 
   /** Loaded when `overview` or `data-table` is set; `timeline/full` loads all. */
   static override features = defineFeatures({
+    scaled: {
+      props: { spacing: 'even' },
+      load: () => import('./features/scaled.js'),
+    },
+    authoring: {
+      props: { editable: false, deletable: false, commentable: false },
+      load: () => import('./features/authoring.js'),
+    },
     overview: {
       props: { overview: false },
       load: () => import('./features/overview.js'),

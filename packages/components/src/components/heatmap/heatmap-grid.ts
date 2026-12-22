@@ -1,40 +1,21 @@
 import type * as Cluster from './features/cluster.js';
 import { field } from '../chart-kit/chart-element.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
-import { binGrid, coarsen, combineValues, correlationGrid, densityGrid, matrixGrid, pivotGrid, timeGrid, type WarHeatmapGrid } from './heatmap-data.js';
+import { coarsen, combineValues, matrixGrid, pivotGrid, type WarHeatmapGrid } from './heatmap-data.js';
 import type { WarHeatmapLine } from './heatmap-types.js';
 import type { HeatmapHost } from './heatmap-host.js';
 
-/** Executes read for WarHeatmap. */
-export function read(host: HeatmapHost, records: unknown[]): WarHeatmapGrid {
+/** Parses records into the grid. */
+export function parseGrid(host: HeatmapHost, records: unknown[]): WarHeatmapGrid {
   if (!records.length) return { rows: [], columns: [], values: [], second: [], warnings: [] };
-  const v = host.variant;
-  if (v === 'calendar' || v === 'weekhour' || v === 'month')
-    return timeGrid(records, {
-      field: host.timeField,
-      value: records.some((r) => field(r, host.valueField) !== undefined)
-        ? host.valueField
-        : '',
-      bucket:
-        v === 'calendar' ? 'day' : v === 'month' ? 'month' : 'weekday-hour',
-      zone: host.timeZone,
-      weekStart: host.weekStart,
-      locale: host.resolvedLocale,
-      hour12: host.hour12,
-      calendar: host.calendarSystem,
-      combine: host.combine,
-    });
-  if (v === 'correlation') return correlationGrid(records);
-  if (v === 'density')
-    return densityGrid(
-      records,
-      host.xField,
-      host.yField,
-      host.weightField,
-      host.pointRadius,
-    );
-  if (v === 'bins')
-    return binGrid(records, host.xField, host.yField, host.binsX, host.binsY);
+  if (host.variant !== 'matrix') {
+    const variant =
+      host.feature<typeof import('./features/variant.js')>('variant');
+    // Nothing is drawn until the reader arrives: a matrix would be wrong.
+    if (!variant) return { rows: [], columns: [], values: [], second: [], warnings: [] };
+    const grid = variant.parseVariantGrid(host, records);
+    if (grid) return grid;
+  }
   if (Array.isArray(records[0])) {
     const grid = matrixGrid(records as unknown[][], host.rows, host.columns);
     if (host.categoryColors) grid.warnings = [];
@@ -185,12 +166,12 @@ function buildHeatmapCellMarks(host: HeatmapHost, g: WarHeatmapGrid, source: unk
 }
 
 /** Executes buildMarks for WarHeatmap. */
-export function buildMarks(host: HeatmapHost, records: unknown[]): WarChartMark[] {
+export function createGridMarks(host: HeatmapHost, records: unknown[]): WarChartMark[] {
   const start = performance.now();
   const detail = host.detail_ as { records: unknown[] } | null;
   const source = detail?.records ?? records;
-  let grid = host.read(source);
-  host.baseline = host.compareData ? host.read(host.compareData) : undefined;
+  let grid = host.parseRecords(source);
+  host.baseline = host.compareData ? host.parseRecords(host.compareData) : undefined;
   if (host.baseline && host.compareMode !== 'current') {
     const base = host.baseline;
     grid = {
@@ -257,3 +238,5 @@ export function getMetrics(host: HeatmapHost): { cells: number; drawn: number; p
     prepareMs: host.cost,
   };
 }
+
+export { parseGrid as read, createGridMarks as buildMarks };

@@ -127,6 +127,7 @@ type NativeElement = HTMLElement & {
   tabTemplate?:
     ((item: WarTabsItem, state: { selected: boolean }) => unknown) | undefined;
   emptyTemplate?: ((item: WarTabsItem) => unknown) | undefined;
+  emptyState?: boolean;
   beforeLeave?:
     | ((
         from: string,
@@ -323,6 +324,7 @@ export const WarTabs = defineComponent({
         ((item: WarTabsItem) => unknown) | undefined
       >,
     },
+    emptyState: { type: Boolean, default: undefined },
     beforeLeave: {
       type: null as unknown as PropType<
         | ((
@@ -511,6 +513,7 @@ export const WarTabs = defineComponent({
           node.tabTemplate = props.tabTemplate;
         if (props.emptyTemplate !== undefined)
           node.emptyTemplate = props.emptyTemplate;
+        if (props.emptyState !== undefined) node.emptyState = props.emptyState;
         if (props.beforeLeave !== undefined)
           node.beforeLeave = props.beforeLeave;
         if (props.syncUrl !== undefined) node.syncUrl = props.syncUrl;

@@ -8,10 +8,13 @@
 //   node tools/bundle-budget/measure.mjs             check against budgets.json
 //   node tools/bundle-budget/measure.mjs --seed      write budgets.json (first load + 5 %)
 //   node tools/bundle-budget/measure.mjs --only=button,tabs
+//
+// The check also fails when component code loads the core root barrel (#3886).
 import { existsSync, readdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
+import { findRootBarrelImports } from './root-barrel.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const componentsDir = `${root}packages/components/src/components`;
@@ -150,6 +153,13 @@ async function main() {
   const budgets = JSON.parse(readFileSync(budgetFile, 'utf8'));
   const { rows, failed } = checkBudgets(sizes, budgets);
   console.log(formatTable(rows));
+  const barrelImports = findRootBarrelImports();
+  if (barrelImports.length) {
+    console.error(
+      `\nImport from a narrow subpath, not the @warlockcode/warui-core root: ${barrelImports.join(', ')}`,
+    );
+    process.exitCode = 1;
+  }
   if (failed.length) {
     console.error(
       `\n${failed.length} component(s) over budget or without one: ${failed.map((r) => r.name).join(', ')}`,

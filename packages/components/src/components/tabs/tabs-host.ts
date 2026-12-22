@@ -13,6 +13,7 @@ export interface TabsInternals {
   tip: string;
   notice: string;
   detached: string[];
+  emptyState: boolean;
   shown: number;
   renderMs: number;
   live: LiveRegionController;

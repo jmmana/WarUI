@@ -1,8 +1,10 @@
 import type { WarChartMark, WarChartTableData } from '../chart-kit/chart-types.js';
 import type { WarWordCloudWord } from './word-cloud-types.js';
-import { parseCssColor, ensureContrast, contrastRatio } from './word-contrast.js';
+import type * as Contrast from './features/contrast.js';
+import type * as Palette from './features/palette.js';
+import { parseCssColor, getContrastRatio } from './word-contrast.js';
 import { seriesColor, field, toNumber } from '../chart-kit/chart-element.js';
-import { PALETTES, getString } from './word-cloud-palettes.js';
+import { getString } from './word-cloud-palettes.js';
 import { getWordCloudHost } from './word-cloud-host.js';
 import { WarWordCloudBaseWords } from './word-cloud-base-words.js';
 
@@ -75,23 +77,28 @@ export abstract class WarWordCloudBaseMarks extends WarWordCloudBaseWords {
     };
     mark.color =
       this.colorFn?.(w, index) ??
-      this.paletteColor(
+      this.getPaletteShade(
         cat >= 0 ? cat : index,
         (w.value - min) / (max - min || 1),
         cat >= 0,
       );
     if (!this.colorFn)
       mark.color = this.colorFor({ ...mark, color: mark.color }, index);
-    mark.color = this.contrasted(mark.color);
+    mark.color = this.getContrasted(mark.color);
     return mark;
   }
   /** With `enforceContrast`, a literal colour is moved until it is readable on the background. */
-  private contrasted(color: string): string {
-    if (!this.enforceContrast) return color;
-    const foreground = parseCssColor(color);
-    const background = parseCssColor(this.contrastBackground);
-    if (!foreground || !background) return color;
-    return ensureContrast(foreground, background, this.minContrastRatio);
+  private getContrasted(color: string): string {
+    const contrast = this.enforceContrast
+      ? this.feature<typeof Contrast>('contrast')
+      : undefined;
+    return (
+      contrast?.getReadableColor(
+        color,
+        this.contrastBackground,
+        this.minContrastRatio,
+      ) ?? color
+    );
   }
   /** Contrast of every word's colour on the background, for display; undefined when a colour is a variable. */
   getContrastRatios(): { text: string; ratio: number | undefined }[] {
@@ -102,19 +109,19 @@ export abstract class WarWordCloudBaseMarks extends WarWordCloudBaseWords {
         text: mark.label,
         ratio:
           foreground && background
-            ? Math.round(contrastRatio(foreground, background) * 100) / 100
+            ? Math.round(getContrastRatio(foreground, background) * 100) / 100
             : undefined,
       };
     });
   }
-  private paletteColor(index: number, t: number, grouped: boolean): string {
-    if (this.palette === 'default') return seriesColor(grouped ? index : 0);
-    const colours = PALETTES[this.palette]!;
-    if (this.palette === 'sequential')
-      return colours[
-        Math.min(colours.length - 1, Math.floor((1 - t) * colours.length))
-      ]!;
-    return colours[index % colours.length]!;
+  private getPaletteShade(index: number, t: number, grouped: boolean): string {
+    return (
+      this.feature<typeof Palette>('palette')?.getPaletteColor(
+        this.palette,
+        index,
+        t,
+      ) ?? seriesColor(grouped ? index : 0)
+    );
   }
   protected override legendKey(mark: WarChartMark): string {
     return mark.series ?? mark.key;

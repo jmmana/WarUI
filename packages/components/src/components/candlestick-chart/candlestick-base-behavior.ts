@@ -6,7 +6,7 @@ import type { WarCandlestickChartModuleName } from './candle-modules.js';
 import type { WarCandlestickChartPattern } from './candle-patterns.js';
 import type { WarCandlestickChartDrawing, WarCandlestickChartView } from './candlestick-types.js';
 import { getCandlestickChartHost } from './candlestick-host.js';
-import { up, down, line, time, step, local, inSession, detected, colorOf } from './candlestick-data.js';
+import { up, down, line, time, step, local, detected, colorOf } from './candlestick-data.js';
 import { loadModule, loadedModules, getWarnings, getCandles, getCandleAt, getMetrics, cancel, pendingIndicators, indicatorStats, getMemory, dispose, record } from './candlestick-canvas.js';
 import { updateTick, backfill, push, setRange, scrollToLatest, zoomBy, panBy, replayStart, replayStep, replayPlay, replayStop, getLayout, setLayout, exportTheme, importTheme } from './candlestick-navigation.js';
 import { addIndicator, removeIndicator, movePane, setPaneWeights, getPanes, focusPane, indicator, getIndicator, viaFeature, indexOf, timeAt, placePoint, updateDrawing, removeDrawing, getDrawings, getPatterns, sonify, describe, describeCandle, tooltipContent, getTableData, getSummary, indicatorName } from './candlestick-indicators-api.js';
@@ -26,8 +26,6 @@ export class CandlestickBaseBehavior extends CandlestickBaseLifecycle {
   private get step(): number { return step(getCandlestickChartHost(this)); }
 
   private local(t: number): { day: string; minutes: number; weekday: number } { return local(getCandlestickChartHost(this), t); }
-
-  private inSession(t: number): boolean { return inSession(getCandlestickChartHost(this), t); }
 
   /** Pattern detection; the module is fetched on first use. */
   private detected(candles: WarCandlestickChartCandle[],): { index: number; pattern: WarCandlestickChartPattern }[] { return detected(getCandlestickChartHost(this), candles); }

@@ -1,4 +1,4 @@
-import { formatMessage, type MessageValues } from '@warlockcode/warui-core';
+import { formatMessage, type MessageValues } from '@warlockcode/warui-core/i18n/catalog';
 import {
   detectDirection,
   resolveDirection,

@@ -3,8 +3,6 @@ import { badgeStylesBase } from './badge-styles-base.js';
 import { badgeStylesStates } from './badge-styles-states.js';
 import { badgeStylesModes } from './badge-styles-modes.js';
 
-import '@warlockcode/warui-core';
-
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import '../../base/variants.js';
