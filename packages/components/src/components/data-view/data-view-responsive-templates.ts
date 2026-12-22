@@ -183,3 +183,10 @@ export function resetLayoutOverride(host: DataViewHost): void {
   host.layoutOverridden = false;
   host.updateBreakpoints(true);
 }
+
+// The old names stay importable from this path (deep imports of `./components/*`).
+export { updateBreakpoints } from './features/breakpoints.js';
+export {
+  getStorage as storage,
+  getStorageName as storageName,
+} from './features/persisted-layout.js';

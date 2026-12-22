@@ -19,7 +19,7 @@ export function renderPanels(host: OrgChartHost, box: ChartBox): SVGTemplateResu
 }
 
 /** Renders the strip of totals. */
-function renderSummary(host: OrgChartHost, box: ChartBox): SVGTemplateResult {
+export function renderSummary(host: OrgChartHost, box: ChartBox): SVGTemplateResult {
   const totals = host.getSummary();
   const labels: Record<WarOrgChartSummaryItem, string> = {
     people: 'People',
@@ -37,7 +37,7 @@ function renderSummary(host: OrgChartHost, box: ChartBox): SVGTemplateResult {
 }
 
 /** Renders the details of one node. */
-function renderDetail(host: OrgChartHost, key: string, box: ChartBox,): SVGTemplateResult | undefined {
+export function renderDetail(host: OrgChartHost, key: string, box: ChartBox,): SVGTemplateResult | undefined {
   const node = host.node(key);
   if (!node) return undefined;
   const boss = node.parent ? host.node(node.parent) : undefined;
@@ -63,7 +63,7 @@ function renderDetail(host: OrgChartHost, key: string, box: ChartBox,): SVGTempl
 }
 
 /** Renders the note of the current tour step. */
-function renderTourNote(host: OrgChartHost, box: ChartBox): SVGTemplateResult {
+export function renderTourNote(host: OrgChartHost, box: ChartBox): SVGTemplateResult {
   const step = host.tourSteps[host.tourIndex]!;
   const label = `${host.tourIndex + 1} of ${host.tourSteps.length}: ${step.text ?? host.nameOf(host.node(step.key)!)}`;
   return svg`<g part="tour" role="status" transform="translate(8 ${box.height - 30})">

@@ -201,3 +201,10 @@ export function highlighted(
     ? host.highlightText(text)
     : html`${text}`;
 }
+
+// The old names stay importable from this path (deep imports of `./components/*`).
+export {
+  applyPersisted,
+  setPersisted,
+  closePersistedLayout,
+} from './features/persisted-layout.js';

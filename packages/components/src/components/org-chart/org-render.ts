@@ -104,3 +104,12 @@ export function renderChart(host: OrgChartHost, marks: WarChartMark[], box: Char
   if (host.breadcrumbs && panels) out.push(panels.renderCrumbs(host));
   return out;
 }
+
+// The old names stay importable from this path (deep imports of `./components/*`).
+export { renderChart as draw };
+export {
+  renderSummary as summaryView,
+  renderDetail as detailView,
+  renderTourNote as tourView,
+  renderCrumbs as crumbs,
+} from './features/panels.js';

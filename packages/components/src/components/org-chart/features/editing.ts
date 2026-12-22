@@ -24,7 +24,7 @@ export function renderEditor(host: OrgChartHost, mark: WarChartMark, p: WarOrgCh
 }
 
 /** Ends the edit, saving a changed name. */
-function setNodeName(host: OrgChartHost, key: string, value: string | undefined): void {
+export function setNodeName(host: OrgChartHost, key: string, value: string | undefined): void {
   if (host.editing !== key) return;
   host.editing = '';
   const name = value?.trim();
@@ -54,7 +54,7 @@ export function handleDrag(host: OrgChartHost, event: PointerEvent, key: string)
 }
 
 /** The key of the node under the pointer. */
-function getTargetKey(host: OrgChartHost, event: PointerEvent): string | undefined {
+export function getTargetKey(host: OrgChartHost, event: PointerEvent): string | undefined {
   const hit = (host.renderRoot as ShadowRoot)
     .elementsFromPoint?.(event.clientX, event.clientY)
     .find((e: Element) => e.classList.contains('mark')) as

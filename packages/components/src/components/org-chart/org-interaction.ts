@@ -161,3 +161,9 @@ export function sortTable(host: OrgChartHost, column: string): void {
     dir: same && host.tableSort?.dir === 'asc' ? 'desc' : 'asc',
   };
 }
+
+// The old names stay importable from this path (deep imports of `./components/*`).
+export {
+  handleDrag as onDrag,
+  getTargetKey as target_,
+} from './features/editing.js';

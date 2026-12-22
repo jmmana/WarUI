@@ -153,3 +153,16 @@ export function formatExportAs(host: PivotGridHost, format: WarPivotGridExportFo
       return host.exportToPdf(options);
   }
 }
+
+// The old names stay importable from this path (deep imports of `./components/*`).
+import { handleDownload as saveBlob } from './pivot-grid-export-sources.js';
+export {
+  formatExportTable,
+  handleConfigRows,
+  handleSourceRows,
+} from './pivot-grid-export-sources.js';
+
+/** Saves a blob as a file. */
+export function handleDownload(_host: PivotGridHost, blob: Blob, name: string): void {
+  saveBlob(blob, name);
+}

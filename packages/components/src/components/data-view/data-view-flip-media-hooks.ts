@@ -6,6 +6,7 @@ import type {
 import { html, nothing } from 'lit';
 import { display, toText } from './data-view-constants.js';
 import type { WarDataView } from './war-data-view.js';
+import type { WarDataViewItemHook, WarDataViewHookContext } from './types.js';
 import { dataViewFeatures as F } from './features.js';
 import { notifyGroups } from './data-view-virtual-groups-detail.js';
 import { highlighted, placeCustom } from './data-view-persisted-highlight.js';
@@ -16,6 +17,18 @@ import type * as MediaModule from './features/media.js';
 type Hooks = typeof HooksModule;
 type Media = typeof MediaModule;
 
+/** Runs one item hook; an error it throws is logged, not propagated. */
+export function callHook(
+  host: DataViewHost,
+  hook: WarDataViewItemHook | undefined,
+  context: WarDataViewHookContext,
+): void {
+  try {
+    hook?.(context);
+  } catch (error) {
+    console.error('WarDataView hook threw', error);
+  }
+}
 /** Executes defaultItem for WarDataView. */
 export function getDefaultItem(
   host: DataViewHost,
@@ -189,3 +202,5 @@ function handleA11y(host: DataViewHost) {
   }
 }
 
+// The old names stay importable from this path (deep imports of `./components/*`).
+export { setMediaObserver as observeMedia } from './features/media.js';

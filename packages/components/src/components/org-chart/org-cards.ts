@@ -194,3 +194,6 @@ export function spanFlag(host: OrgChartHost, node: WarOrgChartNode): string {
       ? `span ${node.children.length} < ${min}`
       : '';
 }
+
+// The old names stay importable from this path (deep imports of `./components/*`).
+export { renderCard as card };

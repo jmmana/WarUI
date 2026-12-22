@@ -212,3 +212,6 @@ export function updateExpandGroup(host: DataViewHost, keyPath: string[]): void {
 export function updateCollapseGroup(host: DataViewHost, keyPath: string[]): void {
   setGroups(host, [keyPath], false, 'api');
 }
+
+// The old names stay importable from this path (deep imports of `./components/*`).
+export { handleRunHooks } from './features/hooks.js';

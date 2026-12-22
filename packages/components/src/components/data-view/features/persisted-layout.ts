@@ -73,7 +73,7 @@ export function closePersistedLayout(host: DataViewHost): void {
 }
 
 /** The storage to write to, when one is usable. */
-function getStorage(
+export function getStorage(
   host: DataViewHost,
 ): WarDataViewStorageAdapter | undefined {
   try {
@@ -83,6 +83,6 @@ function getStorage(
   }
 }
 /** The key of the saved layout. */
-function getStorageName(host: DataViewHost): string {
+export function getStorageName(host: DataViewHost): string {
   return `war-data-view:${host.persistKey}`;
 }

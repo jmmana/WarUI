@@ -140,3 +140,7 @@ export function search(host: OrgChartHost, query: string): string[] {
   host.highlightKeys = found.map((n) => n.key);
   return host.highlightKeys;
 }
+
+// The old names stay importable from this path (deep imports of `./components/*`).
+export { handleEditStart as startEdit };
+export { setNodeName as finishEdit } from './features/editing.js';

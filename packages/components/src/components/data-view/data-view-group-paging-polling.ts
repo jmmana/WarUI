@@ -111,3 +111,10 @@ export function retry(host: DataViewHost): Promise<void> {
   if (host.runs.size) return Promise.resolve();
   return host.start(false, host.lastQuery);
 }
+
+// The old names stay importable from this path (deep imports of `./components/*`).
+export {
+  loadGroup,
+  renderGroupRows as groupRows,
+  loadFacetOptions,
+} from './data-view-remote-groups.js';

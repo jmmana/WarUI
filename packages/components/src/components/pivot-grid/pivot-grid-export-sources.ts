@@ -5,7 +5,7 @@ import type { PivotGridHost } from './pivot-grid-host.js';
 import type { WarPivotGridExportOptions } from './pivot-grid-render-types.js';
 
 /** The table to export, expanding every group first when asked to. */
-async function formatExportTable(host: PivotGridHost, o: WarPivotGridExportOptions, warnings: string[], fills = false,): Promise<WarPivotGridExportTable> {
+export async function formatExportTable(host: PivotGridHost, o: WarPivotGridExportOptions, warnings: string[], fills = false,): Promise<WarPivotGridExportTable> {
   let scope = o.scope ?? 'visible';
   if (scope === 'selection' && !host.ranges.length) {
     const message = 'Nothing is selected; the visible view is exported.';
@@ -48,7 +48,7 @@ async function formatExportTable(host: PivotGridHost, o: WarPivotGridExportOptio
 }
 
 /** Saves a blob through a temporary link; a missing DOM API is ignored. */
-function handleDownload(blob: Blob, name: string): void {
+export function handleDownload(blob: Blob, name: string): void {
   try {
     if (typeof URL.createObjectURL !== 'function') return;
     const url = URL.createObjectURL(blob);
@@ -65,7 +65,7 @@ function handleDownload(blob: Blob, name: string): void {
 }
 
 /** The layout of the grid as sheet rows. */
-function handleConfigRows(host: PivotGridHost): (string | number | null)[][] {
+export function handleConfigRows(host: PivotGridHost): (string | number | null)[][] {
   return [
     ['Rows', host.rows.join(', ')],
     ['Columns', host.columns.join(', ')],
@@ -81,7 +81,7 @@ function handleConfigRows(host: PivotGridHost): (string | number | null)[][] {
 }
 
 /** The source records as sheet rows. */
-function handleSourceRows(host: PivotGridHost): (string | number | null)[][] {
+export function handleSourceRows(host: PivotGridHost): (string | number | null)[][] {
   const data = Array.isArray(host.data)
     ? (host.data as Record<string, unknown>[])
     : [];
