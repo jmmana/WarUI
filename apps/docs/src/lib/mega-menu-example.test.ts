@@ -15,7 +15,8 @@ afterEach(() => {
 const examples = Object.values(modules).map((module) => module.default);
 
 warmUpExample(async () => {
-  await examples[0]?.render(document.createElement('div'), { theme: 'dark' });
+  const target = document.body.appendChild(document.createElement('div'));
+  await examples[0]?.render(target, { theme: 'dark' });
 });
 
 it('has every WarMegaMenu example', () => {
