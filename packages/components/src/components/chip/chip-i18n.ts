@@ -75,6 +75,26 @@ const IMPERIAL_CONVERSIONS: Readonly<
   celsius: { unit: 'fahrenheit', factor: 1 },
 };
 
+/** Converts a metric amount to its imperial equivalent when the unit system asks for it. */
+function computeChipUnit(
+  amount: number,
+  unit: string,
+  unitSystem: WarChipQuantityOptions['unitSystem'],
+): { converted: number; targetUnit: string } {
+  const targetUnit = unit.trim().toLowerCase();
+  if (unitSystem !== 'imperial' || !(targetUnit in IMPERIAL_CONVERSIONS)) {
+    return { converted: amount, targetUnit };
+  }
+  if (targetUnit === 'celsius') {
+    return { converted: (amount * 9) / 5 + 32, targetUnit: 'fahrenheit' };
+  }
+  const conv = IMPERIAL_CONVERSIONS[targetUnit]!;
+  return {
+    converted: Math.round(amount * conv.factor * 10) / 10,
+    targetUnit: conv.unit,
+  };
+}
+
 /**
  * Formats a numeric count/amount as a localised currency or measurement unit.
  * Invalid currency or unit codes fall back to plain locale number formatting.
@@ -101,18 +121,7 @@ export function formatChipQuantity(
   }
 
   if (unit) {
-    let targetUnit = unit.trim().toLowerCase();
-    let converted = amount;
-    if (unitSystem === 'imperial' && targetUnit in IMPERIAL_CONVERSIONS) {
-      if (targetUnit === 'celsius') {
-        converted = (amount * 9) / 5 + 32;
-        targetUnit = 'fahrenheit';
-      } else {
-        const conv = IMPERIAL_CONVERSIONS[targetUnit]!;
-        converted = Math.round(amount * conv.factor * 10) / 10;
-        targetUnit = conv.unit;
-      }
-    }
+    const { converted, targetUnit } = computeChipUnit(amount, unit, unitSystem);
     try {
       return new Intl.NumberFormat(locale, {
         ...extra,
@@ -167,4 +176,3 @@ export function abbreviateChipLabel(
   if (graphemes.length <= limit) return label;
   return `${graphemes.slice(0, Math.max(1, limit - 1)).join('')}…`;
 }
-
