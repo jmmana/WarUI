@@ -246,6 +246,8 @@ export {
   TreeSelection,
   type TreeOutput,
   type TreeSelectionConfig,
+  type TreeSelectionNode,
+  type TreeSelectionSource,
   type TreeSelectionMode,
 } from './tree-selection.js';
 export {
