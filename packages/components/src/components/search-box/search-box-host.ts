@@ -71,8 +71,6 @@ export interface SearchBoxInternals {
   stopVoice(): void;
   releaseImage(): void;
   toggleBuilder(): Promise<void>;
-  renderBuilderPanel(): unknown;
-  setRange(range: WarSearchBoxDateRange): void;
   renderExtras(): unknown[];
   showTip: (event: Event) => void;
   hideTip: () => void;
