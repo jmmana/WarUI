@@ -44,7 +44,9 @@ const LOADERS: Readonly<Record<string, () => Promise<unknown>>> = {
 };
 
 /** Loads the glyph of a built-in name; resolves to undefined for an unknown name. */
-export async function loadIcon(name: string): Promise<WarIconGlyph | undefined> {
+export async function loadIcon(
+  name: string,
+): Promise<WarIconGlyph | undefined> {
   if (Object.hasOwn(LOADERS, name)) await LOADERS[name]!();
   return getIcon(name);
 }

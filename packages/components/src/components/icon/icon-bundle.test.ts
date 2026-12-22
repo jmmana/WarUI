@@ -27,7 +27,7 @@ async function bundle(contents: string) {
   const queue = Object.keys(outputs).filter((key) =>
     outputs[key]!.entryPoint?.endsWith('<stdin>'),
   );
-  for (let file; (file = queue.pop()); ) {
+  for (let file; (file = queue.pop());) {
     if (first.has(file)) continue;
     first.add(file);
     for (const item of outputs[file]!.imports)
@@ -59,7 +59,8 @@ describe('icon bundle', () => {
     );
     expect(all).toContain(closeIcon.path);
     expect(all).not.toContain(searchIcon.path);
-    expect(inputs.filter((path) => /node_modules\/.*lit|war-icon/.test(path)))
-      .toEqual([]);
+    expect(
+      inputs.filter((path) => /node_modules\/.*lit|war-icon/.test(path)),
+    ).toEqual([]);
   });
 });

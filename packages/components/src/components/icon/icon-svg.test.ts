@@ -10,12 +10,45 @@ import { renderIconSvg } from './icon-svg.js';
 import './war-icon.js';
 
 const NAMES = [
-  'dashboard', 'quote', 'projects', 'agents', 'usage', 'users', 'settings',
-  'providers', 'models', 'chevron-left', 'chevron-right', 'chevron-down',
-  'bell', 'globe', 'token', 'menu', 'close', 'download', 'filter', 'reset',
-  'alert', 'check', 'clock', 'ban', 'x', 'arrow-left', 'arrow-right', 'layers',
-  'table', 'lock', 'sparkle', 'search', 'offline', 'upload', 'file', 'chat',
-  'eye', 'eye-off', 'logout',
+  'dashboard',
+  'quote',
+  'projects',
+  'agents',
+  'usage',
+  'users',
+  'settings',
+  'providers',
+  'models',
+  'chevron-left',
+  'chevron-right',
+  'chevron-down',
+  'bell',
+  'globe',
+  'token',
+  'menu',
+  'close',
+  'download',
+  'filter',
+  'reset',
+  'alert',
+  'check',
+  'clock',
+  'ban',
+  'x',
+  'arrow-left',
+  'arrow-right',
+  'layers',
+  'table',
+  'lock',
+  'sparkle',
+  'search',
+  'offline',
+  'upload',
+  'file',
+  'chat',
+  'eye',
+  'eye-off',
+  'logout',
 ];
 
 describe('icon glyphs', () => {
@@ -24,7 +57,10 @@ describe('icon glyphs', () => {
       const glyph = await loadIcon(name);
       expect(glyph?.name, name).toBe(name);
       const numbers = glyph!.path.match(/(\d+\.\d+|\d+|\.\d+)/g)!.map(Number);
-      expect(numbers.filter((value) => (value * 2) % 1), name).toEqual([]);
+      expect(
+        numbers.filter((value) => (value * 2) % 1),
+        name,
+      ).toEqual([]);
     }
   });
 });
@@ -53,7 +89,9 @@ describe('renderIconSvg', () => {
     expect(renderIconSvg(closeIcon, { label: 'Close' })).toContain(
       'role="img" aria-label="Close"',
     );
-    expect(renderIconSvg(logoutIcon, { direction: 'rtl' })).toContain('matrix(');
+    expect(renderIconSvg(logoutIcon, { direction: 'rtl' })).toContain(
+      'matrix(',
+    );
     expect(renderIconSvg(closeIcon, { direction: 'rtl' })).not.toContain(
       'matrix(',
     );
