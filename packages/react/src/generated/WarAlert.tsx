@@ -894,7 +894,7 @@ export const WarAlert = forwardRef<HTMLElement, WarAlertProps>(
 
     return createElement(
       'war-alert',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       iconContent !== undefined
         ? createElement(

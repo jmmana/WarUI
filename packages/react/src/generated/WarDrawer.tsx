@@ -599,7 +599,7 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
 
     return createElement(
       'war-drawer',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       headerContent !== undefined
         ? createElement(

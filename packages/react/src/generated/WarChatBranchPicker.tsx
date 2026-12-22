@@ -56,6 +56,7 @@ export const WarChatBranchPicker = forwardRef<
   });
 
   return createElement('war-chat-branch-picker', {
+    suppressHydrationWarning: true,
     ...attributes,
     ref: element,
   });

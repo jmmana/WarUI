@@ -656,6 +656,10 @@ export const WarImageComparer = forwardRef<HTMLElement, WarImageComparerProps>(
       };
     });
 
-    return createElement('war-image-comparer', { ...attributes, ref: element });
+    return createElement('war-image-comparer', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

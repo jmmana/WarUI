@@ -685,7 +685,7 @@ export const WarScatterChart = forwardRef<HTMLElement, WarScatterChartProps>(
 
     return createElement(
       'war-scatter-chart',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       headerContent !== undefined
         ? createElement(

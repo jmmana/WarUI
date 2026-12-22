@@ -929,7 +929,7 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
 
     return createElement(
       'war-pagination',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       infoContent !== undefined
         ? createElement(

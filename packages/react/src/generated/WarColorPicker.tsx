@@ -2731,7 +2731,7 @@ export const WarColorPicker = forwardRef<HTMLElement, WarColorPickerProps>(
 
     return createElement(
       'war-color-picker',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       triggerContent !== undefined
         ? createElement(

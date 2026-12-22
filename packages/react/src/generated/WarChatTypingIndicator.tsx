@@ -51,6 +51,7 @@ export const WarChatTypingIndicator = forwardRef<
   });
 
   return createElement('war-chat-typing-indicator', {
+    suppressHydrationWarning: true,
     ...attributes,
     ref: element,
   });

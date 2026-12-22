@@ -1576,7 +1576,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
 
     return createElement(
       'war-bar-chart',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       toolbarStartContent !== undefined
         ? createElement(

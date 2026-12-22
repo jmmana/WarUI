@@ -335,7 +335,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarPagination | Navigation | [#1124](https://github.com/jmmana/warui/issues/1124) | 272 | 272 | **100.0 %** |
 | ⚪ WarTreeView | Navigation | [#323](https://github.com/jmmana/warui/issues/323) | 737 | 0 | **0.0 %** |
 | 🟢 WarAnchor | Navigation | [#2374](https://github.com/jmmana/warui/issues/2374) | 108 | 108 | **100.0 %** |
-| ⚪ WarCommandPalette | Navigation | [#251](https://github.com/jmmana/warui/issues/251) | 747 | 0 | **0.0 %** |
+| 🟡 WarCommandPalette | Navigation | [#251](https://github.com/jmmana/warui/issues/251) | 747 | 5 | **0.7 %** |
 | 🟢 WarBackToTop | Navigation | [#2469](https://github.com/jmmana/warui/issues/2469) | 108 | 108 | **100.0 %** |
 | 🟢 WarCard | Layout & Surfaces | [#1720](https://github.com/jmmana/warui/issues/1720) | 132 | 132 | **100.0 %** |
 | 🟢 WarAccordion | Layout & Surfaces | [#1112](https://github.com/jmmana/warui/issues/1112) | 269 | 269 | **100.0 %** |
@@ -409,6 +409,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarChat | Enterprise Productivity | [#3578](https://github.com/jmmana/warui/issues/3578) | 127 | 127 | **100.0 %** |
 | 🟢 WarCodeView | Enterprise Productivity | [#3690](https://github.com/jmmana/warui/issues/3690) | 364 | 364 | **100.0 %** |
 | 🟢 WarStat | Charts & Data Viz | [#3796](https://github.com/jmmana/warui/issues/3796) | 2 | 2 | **100.0 %** |
+| 🟢 WarIcon | Feedback & Indicators | [#3557](https://github.com/jmmana/warui/issues/3557) | 1 | 1 | **100.0 %** |
 
 </details>
 <!-- progress:end -->

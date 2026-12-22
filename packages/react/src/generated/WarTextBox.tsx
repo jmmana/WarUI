@@ -789,7 +789,7 @@ export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
 
     return createElement(
       'war-text-box',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       prefixContent !== undefined
         ? createElement(

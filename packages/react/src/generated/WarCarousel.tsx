@@ -623,7 +623,7 @@ export const WarCarousel = forwardRef<HTMLElement, WarCarouselProps>(
 
     return createElement(
       'war-carousel',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       prevIconContent !== undefined
         ? createElement(

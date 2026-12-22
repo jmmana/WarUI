@@ -537,7 +537,7 @@ export const WarChat = forwardRef<HTMLElement, WarChatProps>(function WarChat(
 
   return createElement(
     'war-chat',
-    { ...attributes, ref: element },
+    { suppressHydrationWarning: true, ...attributes, ref: element },
     children,
     emptyContent !== undefined
       ? createElement(

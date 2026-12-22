@@ -888,7 +888,7 @@ export const WarSparkline = forwardRef<HTMLElement, WarSparklineProps>(
 
     return createElement(
       'war-sparkline',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       emptyContent !== undefined
         ? createElement(

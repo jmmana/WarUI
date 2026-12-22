@@ -1727,6 +1727,7 @@ export const WarMonthYearPicker = forwardRef<
   });
 
   return createElement('war-month-year-picker', {
+    suppressHydrationWarning: true,
     ...attributes,
     ref: element,
   });

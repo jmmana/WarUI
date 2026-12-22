@@ -39,6 +39,10 @@ export const WarChatMetrics = forwardRef<HTMLElement, WarChatMetricsProps>(
       if (labels !== undefined) node.labels = labels;
     });
 
-    return createElement('war-chat-metrics', { ...attributes, ref: element });
+    return createElement('war-chat-metrics', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

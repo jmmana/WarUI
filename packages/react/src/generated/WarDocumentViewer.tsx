@@ -692,5 +692,9 @@ export const WarDocumentViewer = forwardRef<
     };
   });
 
-  return createElement('war-document-viewer', { ...attributes, ref: element });
+  return createElement('war-document-viewer', {
+    suppressHydrationWarning: true,
+    ...attributes,
+    ref: element,
+  });
 });

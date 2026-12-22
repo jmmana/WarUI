@@ -3610,7 +3610,7 @@ export const WarDateTimePicker = forwardRef<
 
   return createElement(
     'war-date-time-picker',
-    { ...attributes, ref: element },
+    { suppressHydrationWarning: true, ...attributes, ref: element },
     children,
     headerContent !== undefined
       ? createElement(

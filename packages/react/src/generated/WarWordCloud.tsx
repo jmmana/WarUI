@@ -655,7 +655,7 @@ export const WarWordCloud = forwardRef<HTMLElement, WarWordCloudProps>(
 
     return createElement(
       'war-word-cloud',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       headerContent !== undefined
         ? createElement(

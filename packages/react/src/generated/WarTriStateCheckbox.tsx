@@ -337,6 +337,7 @@ export const WarTriStateCheckbox = forwardRef<
   });
 
   return createElement('war-tri-state-checkbox', {
+    suppressHydrationWarning: true,
     ...attributes,
     ref: element,
   });

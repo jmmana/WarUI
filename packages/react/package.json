@@ -9,6 +9,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./icon-svg": {
+      "types": "./dist/war-icon-svg.d.ts",
+      "import": "./dist/war-icon-svg.js"
+    },
     "./*": {
       "types": "./dist/entries/*.d.ts",
       "import": "./dist/entries/*.js"

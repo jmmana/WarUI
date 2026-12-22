@@ -1238,7 +1238,7 @@ export const WarAudioPlayer = forwardRef<HTMLElement, WarAudioPlayerProps>(
 
     return createElement(
       'war-audio-player',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       actionsStartContent !== undefined
         ? createElement(
