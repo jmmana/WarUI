@@ -18,8 +18,10 @@ import type { WarAlert } from './war-alert.js';
 
 /** Holds the update, dismissal, icon and render members of the alert. */
 export class AlertRenderBase extends AlertQueueBase {
+  /** Lit pre-update callback. @exception default-path */
   protected override willUpdate(changed: PropertyValues<WarAlert>): void { willUpdate(getAlertHost(this), changed); }
 
+  /** Lit post-update callback. @exception default-path */
   protected override updated(changed: PropertyValues<WarAlert>): void {
     const internals = getAlertInternals(this);
     getAlertHost(this).syncTokens();
@@ -90,6 +92,7 @@ export class AlertRenderBase extends AlertQueueBase {
   /** Dismisses the message and its indicator. Returns false when closed or canceled. */
   dismiss(): boolean { return closeValue(getAlertHost(this)); }
 
+  /** Runs the step. @exception default-path */
   protected readonly onDismiss = (): void => handleDismiss(getAlertHost(this));
 
   protected readonly onSeverityRegistered = (event: Event): void => handleSeverityRegistered(getAlertHost(this), event);
@@ -98,26 +101,33 @@ export class AlertRenderBase extends AlertQueueBase {
 
   protected readonly onIconLoad = (event: Event): void => handleIconLoad(getAlertHost(this), event);
 
+  /** Clear icon listeners. @exception default-path */
   protected clearIconListeners(): void { applyIconListeners(getAlertHost(this)); }
 
+  /** Sync icon listeners. @exception default-path */
   protected syncIconListeners(): void { syncIconListeners(getAlertHost(this)); }
 
   protected readonly onIconSlot = (): void => handleIconSlot(getAlertHost(this));
 
   protected get target(): Element | null { return getTarget(getAlertHost(this)); }
 
+  /** Render icon. @exception default-path */
   protected renderIcon(defaultIcon: string) { return renderIcon(getAlertHost(this), defaultIcon); }
 
+  /** Severity label. @exception default-path */
   protected severityLabel(name: string, definition: Readonly<WarAlertSeverity>,): string { return getSeverityLabel(getAlertHost(this), name, definition); }
 
   protected moreLabel(): string { return getMoreLabel(getAlertHost(this)); }
 
   protected lessLabel(): string { return getLessLabel(getAlertHost(this)); }
 
+  /** Clamped. @exception default-path */
   protected clamped(): boolean { return isClamped(getAlertHost(this)); }
 
+  /** Render messages. @exception default-path */
   protected renderMessages() { return renderMessages(getAlertHost(this)); }
 
+  /** Render secondary. @exception default-path */
   protected renderSecondary() { return renderSecondary(getAlertHost(this)); }
 
   override render() { return render(getAlertHost(this)); }

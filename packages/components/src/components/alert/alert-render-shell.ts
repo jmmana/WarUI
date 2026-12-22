@@ -15,7 +15,7 @@ import './alert-icons.js';
 
 type Definition = ReturnType<typeof severityFor>;
 
-/** Render the title, description, body, expand button, secondary and meta of the text block. */
+/** Render the title, description, body, expand button, secondary and meta of the text block. @exception default-path */
 function renderTextParts(host: AlertHost) {
   return html`${
     host.heading
@@ -64,7 +64,7 @@ function renderTextParts(host: AlertHost) {
   }${host.renderSecondary()}${renderMeta(host)}`;
 }
 
-/** Render the timestamp and meta line. */
+/** Render the timestamp and meta line. @exception default-path */
 function renderMeta(host: AlertHost) {
   if (!host.timestamp && !host.meta) return nothing;
   return html`<span part="meta"
@@ -82,7 +82,7 @@ function renderMeta(host: AlertHost) {
   >`;
 }
 
-/** Render the icon, media and text of a visible alert. */
+/** Render the icon, media and text of a visible alert. @exception default-path */
 function renderContent(host: AlertHost, name: string, definition: Definition) {
   return html`${host.renderIcon(definition.icon)}
     <div
@@ -181,7 +181,7 @@ interface AlertView {
   surface: string;
 }
 
-/** Resolve visibility, severity and enumerated presentation values. */
+/** Resolve visibility, severity and enumerated presentation values. @exception default-path */
 function resolveView(host: AlertHost): AlertView {
   const visible =
     host.open &&
@@ -213,7 +213,7 @@ function resolveView(host: AlertHost): AlertView {
   };
 }
 
-/** Render the base container with message, actions and close button. */
+/** Render the base container with message, actions and close button. @exception default-path */
 function renderBase(host: AlertHost, v: AlertView) {
   const { visible, name, definition, tone, color, politeness } = v;
   return html`<div
@@ -260,7 +260,7 @@ function renderBase(host: AlertHost, v: AlertView) {
     </div>`;
 }
 
-/** Executes render for WarAlert. */
+/** Executes render for WarAlert. @exception default-path */
 export function render(host: AlertHost) {
   const v = resolveView(host);
   return html`

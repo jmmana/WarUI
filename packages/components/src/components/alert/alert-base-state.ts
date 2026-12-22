@@ -19,8 +19,10 @@ export class AlertStateBase extends WarElement {
 
   protected readonly failedImages = new WeakSet<HTMLImageElement>();
 
+  /** Rules. @exception default-path */
   protected get rules(): RulesController | undefined { return getRules(getAlertHost(this)); }
 
+  /** Placer. @exception default-path */
   protected get placer(): PlacementController | undefined { return getPlacer(getAlertHost(this)); }
 
   protected appliedTokens: string[] = [];
