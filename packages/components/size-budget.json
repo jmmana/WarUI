@@ -317,6 +317,10 @@
       "budget": 67.9,
       "enforce": false
     },
+    "query-builder/war-query-builder": {
+      "budget": 23.9,
+      "enforce": false
+    },
     "radar-chart/war-radar-chart": {
       "budget": 33,
       "enforce": false
