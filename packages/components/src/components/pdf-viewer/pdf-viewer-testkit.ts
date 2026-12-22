@@ -43,10 +43,14 @@ export function createFakePage(number: number): WarPdfViewerPage {
   };
 }
 
-export function createFakeEngine(options: FakeOptions = {}) {
+export function createFakeEngine(options: FakeOptions = {}): {
+  engine: { open: ReturnType<typeof vi.fn<WarPdfViewerEngine['open']>> };
+  getPage: ReturnType<typeof vi.fn<WarPdfViewerDocument['getPage']>>;
+  destroy: ReturnType<typeof vi.fn<WarPdfViewerDocument['destroy']>>;
+} {
   const count = options.pages ?? 5;
-  const destroy = vi.fn();
-  const getPage = vi.fn(async (number: number) => {
+  const destroy = vi.fn<WarPdfViewerDocument['destroy']>();
+  const getPage = vi.fn<WarPdfViewerDocument['getPage']>(async (number) => {
     if (number === options.brokenPage) throw new Error('broken');
     return createFakePage(number);
   });
@@ -69,7 +73,7 @@ export function createFakeEngine(options: FakeOptions = {}) {
       });
     return document;
   });
-  return { engine: { open } satisfies WarPdfViewerEngine, getPage, destroy };
+  return { engine: { open }, getPage, destroy };
 }
 
 export function getShadow(viewer: WarPdfViewer): ShadowRoot {

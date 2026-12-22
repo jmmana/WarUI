@@ -96,10 +96,11 @@ export class PageView {
       this.content.prepend(canvas);
       this.element.classList.add('is-drawn');
       this.owner.setPageSize(this.page, source);
-      await this.layText(source, signal);
     } catch {
       if (!signal.aborted) this.fail();
+      return;
     }
+    await this.layText(this.source, signal);
   }
 
   /** Adds, or rescales, the text layer and the links. */
@@ -107,8 +108,9 @@ export class PageView {
     source: WarPdfViewerPage,
     signal: AbortSignal,
   ): Promise<void> {
-    const runs = (await source.getText?.()) ?? [];
-    const links = (await source.getLinks?.()) ?? [];
+    // A page stays readable when its text or links cannot be read.
+    const runs = (await source.getText?.().catch(() => [])) ?? [];
+    const links = (await source.getLinks?.().catch(() => [])) ?? [];
     if (signal.aborted) return;
     this.content.querySelector('.text')?.remove();
     this.content.querySelector('.links')?.remove();

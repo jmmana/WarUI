@@ -9,6 +9,11 @@ import {
   getScale,
   type PageSize,
 } from './pdf-viewer-zoom.js';
+import {
+  getFitSize,
+  getPageAtScroll,
+  getReadingOffset,
+} from './pages-geometry.js';
 import { PageView } from './pages-view.js';
 
 /** Space around and between pages, in CSS pixels. */
@@ -104,6 +109,23 @@ export class PagesController {
     };
   }
 
+  /** Lays out at a new scale or rotation, keeping the reading position. */
+  private relayout(): void {
+    const { host } = this;
+    const fraction =
+      host.page === this.shownPage && this.axis
+        ? getReadingOffset(this.axis, this.viewport!, this.shownPage)
+        : 0;
+    this.layout();
+    this.scrollToPage(host.page);
+    if (!fraction) return;
+    const axis = this.axis!;
+    const size = axis.offset(host.page) - axis.offset(host.page - 1);
+    this.viewport!.scrollTop += fraction * size;
+    this.ownScroll = this.viewport!.scrollTop;
+    this.draw();
+  }
+
   /** Applies zoom, rotation, viewport size and page to what is shown. */
   sync(): void {
     const { viewport, host } = this;
@@ -112,10 +134,9 @@ export class PagesController {
       width: viewport.clientWidth - PAGE_GAP * 2,
       height: viewport.clientHeight - PAGE_GAP * 2,
     };
-    const reference = this.sizes.get(host.page) ?? this.sizes.get(1)!;
     const scale = getScale(
       host.zoom,
-      getRotatedSize(reference, host.turn),
+      getFitSize(this.sizes.values(), host.turn),
       { width: Math.max(0, box.width), height: Math.max(0, box.height) },
       { min: host.minZoom, max: host.maxZoom },
     );
@@ -124,8 +145,7 @@ export class PagesController {
       this.key = key;
       this.scale = scale;
       host.zoomPercent = Math.round((scale / CSS_UNITS) * 100);
-      this.layout();
-      this.scrollToPage(host.page);
+      this.relayout();
     } else if (host.page !== this.shownPage) this.scrollToPage(host.page);
     else this.draw();
   }
@@ -195,29 +215,13 @@ export class PagesController {
       if (!viewport || !axis) return;
       if (Math.abs(viewport.scrollTop - this.ownScroll) > 2) {
         this.ownScroll = -1;
-        this.setShownPage(this.getPageAtScroll());
+        this.setShownPage(
+          getPageAtScroll(axis, viewport, this.doc!.pageCount),
+        );
       }
       this.draw();
     });
   };
-
-  /** The page crossing the upper third of the viewport. */
-  private getPageAtScroll(): number {
-    const { viewport, axis } = this;
-    const { scrollTop, clientHeight, scrollHeight } = viewport!;
-    const count = this.doc!.pageCount;
-    if (scrollTop > 0 && scrollTop >= scrollHeight - clientHeight - 2)
-      return count;
-    const line = axis!.toLogical(scrollTop, clientHeight) + clientHeight / 3;
-    let low = 0;
-    let high = count - 1;
-    while (low < high) {
-      const middle = Math.ceil((low + high) / 2);
-      if (axis!.offset(middle) <= line) low = middle;
-      else high = middle - 1;
-    }
-    return low + 1;
-  }
 
   /** Adds the pages near the viewport and removes the others. */
   private draw(): void {
@@ -276,6 +280,8 @@ export class PagesController {
     this.resizeSheet();
     viewport.scrollTop = scroll;
     if (wasOwn) this.ownScroll = viewport.scrollTop;
+    // A wider page can change what "fit" means.
+    if (typeof this.host.zoom === 'string') this.sync();
     this.draw();
   }
 

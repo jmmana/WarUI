@@ -54,6 +54,7 @@ function renderPaging(host: PdfViewerApi, ready: boolean): TemplateResult {
       disabled: !ready || host.page <= 1,
       run: () => host.previousPage(),
     })}
+    <span class="position" dir="ltr">
     <input
       class="page-input"
       part="page-input"
@@ -66,8 +67,13 @@ function renderPaging(host: PdfViewerApi, ready: boolean): TemplateResult {
       @focus=${(event: Event) => (event.target as HTMLInputElement).select()}
     />
     <span class="total"
-      >${host.getText('pdfViewerOfTotal', { total: host.pageCount })}</span
+      >${
+        ready
+          ? host.getText('pdfViewerOfTotal', { total: host.pageCount })
+          : ''
+      }</span
     >
+    </span>
     ${renderButton(host, {
       icon: 'next',
       label: 'pdfViewerNext',

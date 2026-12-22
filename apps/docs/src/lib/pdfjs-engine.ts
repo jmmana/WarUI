@@ -94,9 +94,9 @@ async function getLinks(doc: Doc, page: Page): Promise<WarPdfViewerLink[]> {
   const links = notes.filter((note) => note.subtype === 'Link');
   return Promise.all(
     links.map(async (note) => {
-      const [x1, y1, x2, y2] = viewport.convertToViewportRectangle(
-        note.rect,
-      ) as number[];
+      const [left, bottom, right, top] = note.rect as number[];
+      const [x1, y1] = viewport.convertToViewportPoint(left!, bottom!);
+      const [x2, y2] = viewport.convertToViewportPoint(right!, top!);
       const target = await getDestinationPage(doc, note.dest);
       return {
         x: Math.min(x1!, x2!),

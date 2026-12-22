@@ -6,6 +6,10 @@ export const toolbarStyles = css`
     align-items: center;
     gap: 0.125rem;
   }
+  .position {
+    display: flex;
+    align-items: center;
+  }
   .page-input {
     inline-size: 3.25rem;
     text-align: center;
@@ -16,14 +20,16 @@ export const toolbarStyles = css`
     white-space: nowrap;
   }
   .zoom-select {
-    inline-size: 8.5rem;
+    inline-size: 9rem;
+    padding-inline: 0.25rem;
   }
   @container (max-width: 30rem) {
     .toolbar {
       column-gap: 0.25rem;
+      padding-inline: 0.25rem;
     }
     .zoom-select {
-      inline-size: 6.5rem;
+      inline-size: 7rem;
     }
   }
 `;
