@@ -1,5 +1,5 @@
 import { DiagramBaseExport } from './diagram-base-export.js';
-import { clearHighlights, ensureVisible, applyDiagramFind, applyDiagramFindNext, applyDiagramFindPrevious, navigateBack, navigateForward, onFindInput, handleFindKeyDown, handleFrameKeyDown } from './diagram-find.js';
+import { clearHighlights, ensureVisible, applyDiagramFind, applyDiagramFindNext, applyDiagramFindPrevious, navigateBack, navigateForward, handleFrameKeyDown } from './diagram-find.js';
 import { getDiagramHost } from './diagram-host.js';
 
 export class DiagramBaseFind extends DiagramBaseExport {
@@ -13,9 +13,6 @@ export class DiagramBaseFind extends DiagramBaseExport {
   /** Removes the search highlights without touching the model. */
   clearHighlights(): void { clearHighlights(getDiagramHost(this)); }
 
-  private onFindInput(event: Event): void { onFindInput(getDiagramHost(this), event); }
-
-  private handleFindKeyDownEvent(event: KeyboardEvent): void { handleFindKeyDown(getDiagramHost(this), event); }
 
   private handleFrameKeyDownEvent = (event: KeyboardEvent): void => handleFrameKeyDown(getDiagramHost(this), event);
 

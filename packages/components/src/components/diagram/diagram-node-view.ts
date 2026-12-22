@@ -68,6 +68,14 @@ function renderNodeShape(path: string, paint: NodePaint, selected: boolean) {
       ${split ? svg`<path class=${`node-stroke${classes}`} d=${path} style=${styleMap(paint.stroke)}></path>` : nothing}`;
 }
 
+/** Renders the connection points of a node. */
+function renderNodeAnchors(anchors: ReturnType<typeof getDiagramNodeGeometry>['anchors']) {
+  return anchors.map(
+    (anchor) =>
+      svg`<circle part="anchor" class="anchor" data-anchor=${anchor.id} cx=${anchor.x} cy=${anchor.y} r="3.5"></circle>`,
+  );
+}
+
 /** Executes renderNode for WarDiagram. */
 export function renderNode(host: DiagramHost, node: DiagramNode, index: number, defs: Map<string, { id: string; template: TemplateResult }>,) {
   if (node.type === ER_NODE_TYPE) {
@@ -110,14 +118,7 @@ export function renderNode(host: DiagramHost, node: DiagramNode, index: number, 
       ${isGroup ? renderGroupContent(host, node, collapsed, hiddenCount) : renderNodeText(node, region, paint.label)}
       ${renderNodeMedia(host, node)}
       ${renderNodeLabels(host, node, true)}
-      ${
-        host.showAnchors
-          ? geometry.anchors.map(
-              (anchor) =>
-                svg`<circle part="anchor" class="anchor" data-anchor=${anchor.id} cx=${anchor.x} cy=${anchor.y} r="3.5"></circle>`,
-            )
-          : nothing
-      }
+      ${host.showAnchors ? renderNodeAnchors(geometry.anchors) : nothing}
     </g>
   `;
 }
