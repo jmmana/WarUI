@@ -6,6 +6,7 @@ const plural = (one: string, other: string) => ({
 
 export const en = {
   lightboxLabel: 'Media viewer',
+  lightboxSlide: 'slide',
   lightboxClose: 'Close',
   lightboxPrevious: 'Previous',
   lightboxNext: 'Next',
@@ -47,6 +48,7 @@ export const en = {
 
 export const es = {
   lightboxLabel: 'Visor multimedia',
+  lightboxSlide: 'diapositiva',
   lightboxClose: 'Cerrar',
   lightboxPrevious: 'Anterior',
   lightboxNext: 'Siguiente',
