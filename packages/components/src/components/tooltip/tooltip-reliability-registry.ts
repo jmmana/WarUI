@@ -78,6 +78,7 @@ export interface WarTooltipMetrics {
 }
 
 
+/** Is production build. @exception default-path */
 const isProductionBuild = (): boolean =>
   (globalThis as { process?: { env?: Record<string, string | undefined> } })
     .process?.env?.NODE_ENV === 'production';

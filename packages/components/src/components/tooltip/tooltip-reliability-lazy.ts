@@ -20,7 +20,7 @@ export function syncTargetWatch(host: ReliabilityHost, kind: 'resize' | 'interse
     return wrapped;
   }
 
-/** Runs the syncLazy step of the reliability state. */
+/** Runs the syncLazy step of the reliability state. @exception default-path */
 export function syncLazy(host: ReliabilityHost): void {
   const internals = getReliabilityInternals(host);
     if (internals.materialised || internals.stopLazy) return;
@@ -34,7 +34,7 @@ export function syncLazy(host: ReliabilityHost): void {
     if (!internals.stopLazy) host.materialise();
   }
 
-/** Runs the syncResize step of the reliability state. */
+/** Runs the syncResize step of the reliability state. @exception default-path */
 export function syncResize(host: ReliabilityHost): void {
   const internals = getReliabilityInternals(host);
     const mode = host.host.resizeMode;
@@ -71,7 +71,7 @@ export function syncResize(host: ReliabilityHost): void {
     });
   }
 
-/** Runs the syncCompact step of the reliability state. */
+/** Runs the syncCompact step of the reliability state. @exception default-path */
 export function syncCompact(host: ReliabilityHost): void {
   const internals = getReliabilityInternals(host);
     host.setAttr(

@@ -136,6 +136,7 @@ export class WarTooltip extends TooltipContentPropertiesBase {
     tooltipThemeStyles,
     tooltipReliabilityStyles,
   ];
+  /** Runs the step. @exception default-path */
   constructor() {
     super();
     getTooltipInternals(this);

@@ -20,7 +20,7 @@ function applyDisabledWrapper(wrapper: Element | null | undefined, source: Eleme
     if (label) wrapper?.setAttribute('aria-label', label);
 }
 
-/** Adds the pointer, focus and chart listeners on the trigger. */
+/** Adds the pointer, focus and chart listeners on the trigger. @exception default-path */
 function applyTriggerListeners(host: TooltipHost, listener: HTMLElement | null | undefined, options: { signal: AbortSignal }) {
   const internals = getTooltipInternals(host);
   if (!internals.delegateRoot) {
@@ -49,7 +49,7 @@ function applyTriggerListeners(host: TooltipHost, listener: HTMLElement | null |
   }
 }
 
-/** Closes the tooltip when its popover overlay closes. */
+/** Closes the tooltip when its popover overlay closes. @exception default-path */
 function applyOverlayListeners(host: TooltipHost, options: { signal: AbortSignal }) {
   const overlay = handleOverlay(host);
   overlay?.addEventListener(
@@ -67,7 +67,7 @@ function applyOverlayListeners(host: TooltipHost, options: { signal: AbortSignal
   );
 }
 
-/** Adds the document and window listeners for dismissal, press and layout. */
+/** Adds the document and window listeners for dismissal, press and layout. @exception default-path */
 function applyDocumentListeners(host: TooltipHost, options: { signal: AbortSignal }) {
   const internals = getTooltipInternals(host);
   const doc = host.ownerDocument;
@@ -122,7 +122,7 @@ function syncSourceObservers(host: TooltipHost, source: Element, view: Document[
   }
 }
 
-/** Executes bind for WarTooltip. */
+/** Executes bind for WarTooltip. @exception default-path */
 export function applyBinding(host: TooltipHost): void {
   const internals = getTooltipInternals(host);
   const source = resolveSource(host);
@@ -161,7 +161,7 @@ export function applyBinding(host: TooltipHost): void {
   }
 }
 
-/** Executes detachBinding for WarTooltip. */
+/** Executes detachBinding for WarTooltip. @exception default-path */
 export function applyBindingDetach(host: TooltipHost): void {
   const internals = getTooltipInternals(host);
   internals.binding?.abort();

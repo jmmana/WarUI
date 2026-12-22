@@ -45,7 +45,7 @@ export function getWords(value: string, fallback: string): Set<string> {
   );
 }
 
-/** Formats the shortcut. */
+/** Formats the shortcut. @exception default-path */
 export function formatShortcut(value: string): string {
   if (!value) return '';
   const platform = globalThis.navigator?.platform ?? '';

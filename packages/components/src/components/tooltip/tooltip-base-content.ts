@@ -20,6 +20,7 @@ import type { WarTooltip } from './war-tooltip.js';
 export class TooltipContentBase extends WarElement {
   private readonly catalog = new Messages();
 
+  /** Runs the step. @exception default-path */
   private readonly localize = new CollapseText(getTooltipElement(this), getTooltipHost(this).catalog, () => ({
     numberingSystem: getTooltipHost(this).numberingSystem,
     pseudo: getTooltipHost(this).pseudoLocale,
@@ -70,6 +71,7 @@ export class TooltipContentBase extends WarElement {
 
   override render() { return render((this as unknown as TooltipHost)); }
 
+  /** Lit pre-update callback. @exception default-path */
   protected override willUpdate(changes: PropertyValues<WarTooltip>): void {
     const host = getTooltipHost(this);
     const internals = getTooltipInternals(getTooltipElement(this));
@@ -95,9 +97,10 @@ export class TooltipContentBase extends WarElement {
     }
   }
 
+  /** Lit post-update callback. @exception default-path */
   protected override updated(changes: PropertyValues<WarTooltip>): void { updated((this as unknown as TooltipHost), changes); }
 
-  /** Direction of the text: pseudo mirror, `dir`, the locale, an ancestor or the page. */
+  /** Direction of the text: pseudo mirror, `dir`, the locale, an ancestor or the page. @exception default-path */
   currentDirection(): 'ltr' | 'rtl' { return getCurrentDirection((this as unknown as TooltipHost)); }
 
   /** Direction for placement: set by the author or the locale, else the computed style. */

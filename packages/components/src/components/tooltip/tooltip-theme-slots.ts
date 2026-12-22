@@ -1,6 +1,6 @@
 import type { WarTooltip } from './war-tooltip.js';
 
-/** Whether the tooltip has no content of its own (the `empty` slot then shows). */
+/** Whether the tooltip has no content of its own (the `empty` slot then shows). @exception default-path */
 export function isTooltipEmpty(host: WarTooltip): boolean {
   const content =
     host.renderRoot.querySelector<HTMLSlotElement>('slot[name=content]');

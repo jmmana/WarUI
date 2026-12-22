@@ -53,6 +53,7 @@ export class TooltipPositionSurfaceBase extends TooltipPositionStateBase {
   }
 
 
+  /** Sync content. @exception default-path */
   syncContent(natural?: HTMLElement): void {
     const portal = this.portal;
     if (!natural) return;

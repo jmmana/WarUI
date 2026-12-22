@@ -20,6 +20,7 @@ export interface TooltipToken {
   description: string;
 }
 
+/** T. @exception default-path */
 const t = (
   name: string,
   category: TooltipToken['category'],
@@ -289,7 +290,7 @@ export const TOOLTIP_TOKENS: readonly TooltipToken[] = [
   ),
 ];
 
-/** Names of every documented token. */
+/** Names of every documented token. @exception default-path */
 export const TOOLTIP_TOKEN_NAMES: readonly string[] = TOOLTIP_TOKENS.map(
   (token) => token.name,
 );

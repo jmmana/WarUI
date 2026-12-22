@@ -28,6 +28,7 @@ export class TooltipThemeController implements ReactiveController {
   #brand: BrandTheme | undefined;
   #brandError: string | undefined;
 
+  /** Runs the step. @exception default-path */
   constructor(private readonly host: WarTooltip) {
     host.addController(this);
     try {
@@ -42,7 +43,7 @@ export class TooltipThemeController implements ReactiveController {
     return this.#scheme;
   }
 
-  /** The density in effect; `normal` follows the page region, then `WarUIConfig`. */
+  /** The density in effect; `normal` follows the page region, then `WarUIConfig`. @exception default-path */
   get density(): 'compact' | 'comfortable' | 'spacious' {
     const own = enumOr(this.host.density, TOOLTIP_DENSITIES, 'normal');
     if (own !== 'normal') return own;
@@ -71,6 +72,7 @@ export class TooltipThemeController implements ReactiveController {
       : undefined;
   }
 
+  /** Palette report. @exception default-path */
   get paletteReport(): TooltipPaletteReport | undefined {
     const source = this.host.colorScale?.length
       ? this.host.colorScale
@@ -83,6 +85,7 @@ export class TooltipThemeController implements ReactiveController {
       : undefined;
   }
 
+  /** Host connected. @exception default-path */
   hostConnected(): void {
     const { host } = this;
     this.#stop.push(
@@ -131,11 +134,13 @@ export class TooltipThemeController implements ReactiveController {
     this.#isHovered = this.#isFocused = this.#isOpen = false;
   }
 
+  /** Host update. @exception default-path */
   hostUpdate(): void {
     this.syncTheme();
     this.syncSheet();
   }
 
+  /** Host updated. @exception default-path */
   hostUpdated(): void {
     this.syncPanel();
     this.syncStates();
@@ -148,7 +153,7 @@ export class TooltipThemeController implements ReactiveController {
     this.syncStates();
   }
 
-  /** Writes `data-war-theme` only when the tooltip owns the theme; otherwise it stays untouched. */
+  /** Writes `data-war-theme` only when the tooltip owns the theme; otherwise it stays untouched. @exception default-path */
   syncTheme(): void {
     const { host } = this;
     const prefersDark =
@@ -172,7 +177,7 @@ export class TooltipThemeController implements ReactiveController {
     }
   }
 
-  /** Collects the instance tokens and writes them into one adopted style sheet; no inline styles. */
+  /** Collects the instance tokens and writes them into one adopted style sheet; no inline styles. @exception default-path */
   syncSheet(): void {
     const { host } = this;
     const made = featureModule<typeof Theming>(host, 'theming')?.getThemeTokens(
@@ -192,7 +197,7 @@ export class TooltipThemeController implements ReactiveController {
     this.#clearSheet = applyThemeSheet(host.shadowRoot, text, nonce);
   }
 
-  /** Mirrors theme, density and style flags onto the bubble, and fixes the trigger line clamp. */
+  /** Mirrors theme, density and style flags onto the bubble, and fixes the trigger line clamp. @exception default-path */
   syncPanel(): void {
     const { host } = this;
     const root = host.renderRoot as ParentNode;
@@ -221,7 +226,7 @@ export class TooltipThemeController implements ReactiveController {
     }
   }
 
-  /** Whether the tooltip has no content of its own (the `empty` slot then shows). */
+  /** Whether the tooltip has no content of its own (the `empty` slot then shows). @exception default-path */
   isEmpty(): boolean {
     return isTooltipEmpty(this.host);
   }
@@ -236,7 +241,7 @@ export class TooltipThemeController implements ReactiveController {
     return hasTooltipEmptyContent(this.host);
   }
 
-  /** Current states in the order of `TOOLTIP_STATES`. */
+  /** Current states in the order of `TOOLTIP_STATES`. @exception default-path */
   get states(): readonly WarTooltipCssState[] {
     const { host } = this;
     const target = host.getState().target ?? host.firstElementChild;
@@ -251,7 +256,7 @@ export class TooltipThemeController implements ReactiveController {
     return TOOLTIP_STATES.filter((name) => active.has(name));
   }
 
-  /** Writes `data-state` and the custom states in one pass. */
+  /** Writes `data-state` and the custom states in one pass. @exception default-path */
   syncStates(): void {
     const { host } = this;
     const states = this.states;

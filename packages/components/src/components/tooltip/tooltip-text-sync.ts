@@ -12,7 +12,7 @@ import { getEffectiveType, isTruncationRequired } from './tooltip-positioning-st
 import { getCustomText, getRuleContent, getShownText, getSpokenText } from './tooltip-text-formatting.js';
 import { formatValue, getLanguage } from './tooltip-value-text.js';
 
-/** Picks the tooltip text from the slot, the content sources or the native title. */
+/** Picks the tooltip text from the slot, the content sources or the native title. @exception default-path */
 function getResolvedText(host: TooltipHost, content: string | undefined): string {
   const internals = getTooltipInternals(host);
   const plain =
@@ -33,7 +33,7 @@ function getResolvedText(host: TooltipHost, content: string | undefined): string
   return text;
 }
 
-/** Stores a new text, queues its announcement and emits the content change. */
+/** Stores a new text, queues its announcement and emits the content change. @exception default-path */
 function applyTextChange(host: TooltipHost, text: string) {
   const internals = getTooltipInternals(host);
   if (text !== internals.text) {
@@ -47,7 +47,7 @@ function applyTextChange(host: TooltipHost, text: string) {
   }
 }
 
-/** Draws the text in the panel. */
+/** Draws the text in the panel. @exception default-path */
 function applyTextNode(host: TooltipHost, content: string | undefined, text: string) {
   const internals = getTooltipInternals(host);
   const textNode = handlePanel(host)?.querySelector('[data-text]');
@@ -154,7 +154,7 @@ function applyExpandedState(host: TooltipHost, target: HTMLElement) {
   else target.setAttribute('aria-expanded', internals.ariaExpanded);
 }
 
-/** Executes syncText for WarTooltip. */
+/** Executes syncText for WarTooltip. @exception default-path */
 export function syncText(host: TooltipHost): void {
   const internals = getTooltipInternals(host);
   const slot =
@@ -208,7 +208,7 @@ export function syncName(host: TooltipHost, target: HTMLElement): void {
   }
 }
 
-/** Executes templateText for WarTooltip. */
+/** Executes templateText for WarTooltip. @exception default-path */
 export function handleTemplateText(host: TooltipHost): string {
   const message = validTemplate(host.messageFormat);
   return message && Number.isFinite(host.value)

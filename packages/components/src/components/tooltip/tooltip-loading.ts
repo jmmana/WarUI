@@ -19,10 +19,12 @@ export class TooltipLoading {
     }),
   ) {}
 
+  /** Active. @exception default-path */
   get active(): boolean {
     return this.#shownAt !== undefined;
   }
 
+  /** Sync. @exception default-path */
   sync(enabled: boolean, loading: boolean, minimum: number): void {
     this.clock().clearTimeout(this.#timer);
     if (!enabled) {
@@ -41,6 +43,7 @@ export class TooltipLoading {
     }
   }
 
+  /** Clear. @exception default-path */
   clear(): void {
     this.clock().clearTimeout(this.#timer);
     this.#timer = undefined;

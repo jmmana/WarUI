@@ -9,6 +9,7 @@ import { TooltipReliabilityBatchingBase } from './tooltip-reliability-base-batch
 export abstract class TooltipReliabilityDataBase extends TooltipReliabilityBatchingBase {
   // ---- lazy parts and resize -------------------------------------------
 
+  /** Materialised. @exception default-path */
   get materialised(): boolean {
     const internals = getReliabilityInternals(this);
     return internals.materialised;
@@ -23,6 +24,7 @@ export abstract class TooltipReliabilityDataBase extends TooltipReliabilityBatch
   }
 
 
+  /** Compact. @exception default-path */
   get compact(): boolean {
     const internals = getReliabilityInternals(this);
     return internals.compact;
@@ -37,6 +39,7 @@ export abstract class TooltipReliabilityDataBase extends TooltipReliabilityBatch
   }
 
 
+  /** Summary. @exception default-path */
   get summary(): WarTooltipSummary | null {
     return Array.isArray(getReliabilityHost(this).host.chartPoints) && getReliabilityHost(this).host.chartPoints.length
       ? (getChart(getReliabilityHost(this))?.createChartPointSet(this).summary ?? null)
@@ -49,6 +52,7 @@ export abstract class TooltipReliabilityDataBase extends TooltipReliabilityBatch
   }
 
 
+  /** Summary text. @exception default-path */
   summaryText(): string {
     const summary = this.summary;
     return summary && summary.hidden > 0
@@ -68,6 +72,7 @@ export abstract class TooltipReliabilityDataBase extends TooltipReliabilityBatch
   }
 
 
+  /** Feature status. @exception default-path */
   get featureStatus(): string {
     const internals = getReliabilityInternals(this);
     for (const name of internals.needed)
@@ -119,6 +124,7 @@ export abstract class TooltipReliabilityDataBase extends TooltipReliabilityBatch
   }
 
 
+  /** Failure. @exception default-path */
   get failure(): WarTooltipFailure | null {
     const internals = getReliabilityInternals(this);
     const first = internals.failures.values().next().value;

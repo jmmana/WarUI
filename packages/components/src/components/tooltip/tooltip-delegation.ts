@@ -13,7 +13,7 @@ export function handleFieldBlur(host: TooltipHost, event: FocusEvent): void {
   applyCloseIfIdle(host, 'focus', 0);
 }
 
-/** Executes syncNativeTitle for WarTooltip. */
+/** Executes syncNativeTitle for WarTooltip. @exception default-path */
 export function syncNativeTitle(host: TooltipHost): void {
   const internals = getTooltipInternals(host);
   const source = internals.source;
@@ -30,14 +30,14 @@ export function syncNativeTitle(host: TooltipHost): void {
   }
 }
 
-/** Executes panel for WarTooltip. */
+/** Executes panel for WarTooltip. @exception default-path */
 export function handlePanel(host: TooltipHost): HTMLElement | undefined {
   return (
     host.renderRoot.querySelector<HTMLElement>('[part~=tooltip]') ?? undefined
   );
 }
 
-/** Executes wrapper for WarTooltip. */
+/** Executes wrapper for WarTooltip. @exception default-path */
 export function handleWrapper(host: TooltipHost): HTMLElement | undefined {
   return (
     host.renderRoot.querySelector<HTMLElement>('[part=trigger]') ?? undefined
@@ -170,7 +170,7 @@ function applyDelegateListeners(host: TooltipHost, root: HTMLElement, options: {
   applyDelegatePressListeners(host, root, options);
 }
 
-/** Executes syncDelegation for WarTooltip. */
+/** Executes syncDelegation for WarTooltip. @exception default-path */
 export function syncDelegation(host: TooltipHost): void {
   const internals = getTooltipInternals(host);
   const root = host.delegate

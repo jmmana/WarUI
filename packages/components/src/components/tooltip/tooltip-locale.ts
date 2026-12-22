@@ -107,7 +107,7 @@ export interface TooltipShownOptions {
   pseudo: WarCollapsePseudo;
 }
 
-/** Text as drawn on the screen: shortened safely, then pseudo-localised. Never spoken. */
+/** Text as drawn on the screen: shortened safely, then pseudo-localised. Never spoken. @exception default-path */
 export function tooltipShownText(text: string, o: TooltipShownOptions): string {
   if (!text) return text;
   const short =
@@ -119,7 +119,7 @@ export function tooltipShownText(text: string, o: TooltipShownOptions): string {
   return pseudoText(short, o.pseudo, false);
 }
 
-/** Direction that the author or the locale asked for, or undefined to inherit. */
+/** Direction that the author or the locale asked for, or undefined to inherit. @exception default-path */
 export function explicitDirection(o: {
   pseudo: WarCollapsePseudo;
   dir: string | null;
@@ -134,7 +134,7 @@ export function explicitDirection(o: {
   return locale ? resolveDirection(locale) : undefined;
 }
 
-/** A message template, or undefined when it is missing or invalid. */
+/** A message template, or undefined when it is missing or invalid. @exception default-path */
 export function validTemplate(message: unknown): Message | undefined {
   return message != null && validateMessage(message).length === 0
     ? (message as Message)
