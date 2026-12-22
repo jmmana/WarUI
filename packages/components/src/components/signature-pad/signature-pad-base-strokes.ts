@@ -4,20 +4,29 @@ import { SignaturePadBaseState } from './signature-pad-base-state.js';
 
 /** Stroke list, history and clearing of the signature pad. */
 export abstract class SignaturePadBaseStrokes extends SignaturePadBaseState {
-  /** The strokes drawn so far. */
+  /**
+   * The strokes drawn so far.
+   * @exception sync-public-contract: public synchronous method or getter of war-signature-pad that returns or changes the strokes at once.
+   */
   getStrokes(): WarSignaturePadStroke[] {
     const host = getSignaturePadHost(this);
     return structuredClone(host.strokes);
   }
 
 
-  /** Replaces the ink, for a stored signature. */
+  /**
+   * Replaces the ink, for a stored signature.
+   * @exception sync-public-contract: public synchronous method or getter of war-signature-pad that returns or changes the strokes at once.
+   */
   setStrokes(strokes: readonly WarSignaturePadStroke[]): void {
     this.commit(parseStrokes(JSON.stringify(this.adapt(strokes, strokes))));
   }
 
 
-  /** Adds one stroke from code, with `[x, y, pressure?, time?]` points. */
+  /**
+   * Adds one stroke from code, with `[x, y, pressure?, time?]` points.
+   * @exception sync-public-contract: public synchronous method or getter of war-signature-pad that returns or changes the strokes at once.
+   */
   addStroke(
     points: readonly (readonly number[])[],
     style: Partial<Omit<WarSignaturePadStroke, 'points'>> = {},
@@ -45,6 +54,9 @@ export abstract class SignaturePadBaseStrokes extends SignaturePadBaseState {
   }
 
 
+  /**
+   * @exception sync-public-contract: runs inside the public undo(), redo(), clear(), setStrokes() and addStroke().
+   */
   private commit(next: WarSignaturePadStroke[], history = true): void {
     const host = getSignaturePadHost(this);
     if (history) {
@@ -64,6 +76,9 @@ export abstract class SignaturePadBaseStrokes extends SignaturePadBaseState {
   }
 
 
+  /**
+   * @exception sync-public-contract: public synchronous method or getter of war-signature-pad that returns or changes the strokes at once.
+   */
   undo(): void {
     const host = getSignaturePadHost(this);
     const before = host.done.pop();
@@ -73,6 +88,9 @@ export abstract class SignaturePadBaseStrokes extends SignaturePadBaseState {
   }
 
 
+  /**
+   * @exception sync-public-contract: public synchronous method or getter of war-signature-pad that returns or changes the strokes at once.
+   */
   redo(): void {
     const host = getSignaturePadHost(this);
     const next = host.undone.pop();
@@ -82,6 +100,9 @@ export abstract class SignaturePadBaseStrokes extends SignaturePadBaseState {
   }
 
 
+  /**
+   * @exception sync-public-contract: public synchronous method or getter of war-signature-pad that returns or changes the strokes at once.
+   */
   clear(): boolean {
     const host = getSignaturePadHost(this);
     if (host.readonly || host.effectivelyDisabled) return false;
@@ -106,7 +127,10 @@ export abstract class SignaturePadBaseStrokes extends SignaturePadBaseState {
   }
 
 
-  /** Total drawn length in pad units. */
+  /**
+   * Total drawn length in pad units.
+   * @exception sync-public-contract: public synchronous method or getter of war-signature-pad that returns or changes the strokes at once.
+   */
   get inkLength(): number {
     const host = getSignaturePadHost(this);
     return Math.round(host.strokes.reduce((n, s) => n + strokeLength(s), 0));

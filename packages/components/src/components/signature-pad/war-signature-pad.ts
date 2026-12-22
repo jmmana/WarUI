@@ -5,7 +5,7 @@ import { parseStrokes } from './signature-model.js';
 import { signaturePadReferenceStates } from './signature-extras.js';
 import { en as signaturePadMessages } from '@warlockcode/warui-core/i18n/messages/signature-pad';
 import { registerMessages } from '../../base/messages.js';
-import { defineFeatures } from '../../base/features.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import { signaturePadStyles } from './signature-pad-styles.js';
 
 registerMessages('signature-pad', 'en', signaturePadMessages);
@@ -14,6 +14,8 @@ export type { WarSignaturePadExport } from './signature-pad-types.js';
 
 import { getSignaturePadHost } from './signature-pad-host.js';
 import { SignaturePadBaseInkProperties } from './signature-pad-base-ink-properties.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /**
  * A pad that records handwriting as strokes and exports it, with typed and
@@ -62,6 +64,8 @@ export class WarSignaturePad extends SignaturePadBaseInkProperties {
     },
     review: { props: ['review'], load: () => import('./features/review.js') },
     signer: { props: ['signer'], load: () => import('./features/signer.js') },
+    modes: { props: { mode: 'draw' }, load: () => import('./features/modes.js') },
+    export: { props: [], load: () => import('./features/export.js') },
   });
 
   static override styles = [WarKitElement.styles, signaturePadStyles];
@@ -114,12 +118,16 @@ export class WarSignaturePad extends SignaturePadBaseInkProperties {
       }
     }
     this.empty = this.isEmpty();
+    // Fetched once there is ink, so a later download() keeps the click's user gesture.
+    if (!this.empty) void loadFeature(this, 'export');
     const problem = this.validationText;
     this.invalid = Boolean(problem);
-    host.internals?.setFormValue?.(
+    setInternalsFormValue(
+      host.internals,
       this.effectivelyDisabled ? null : this.value,
     );
-    host.internals?.setValidity?.(
+    setInternalsValidity(
+      host.internals,
       problem ? { customError: true } : {},
       problem || undefined,
     );

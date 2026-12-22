@@ -2,6 +2,8 @@ import type { Entry } from './search-box-types.js';
 import type { PropertyValues } from 'lit';
 import type { SearchBoxHost } from './search-box-host.js';
 import type { WarSearchBox } from './war-search-box.js';
+import { getCustomStates } from '../../functions/form/get-custom-states.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 
 /** Handles barcode-scanner timing and tooltip Escape dismissal before list navigation. */
 function handlePreNavKey(host: SearchBoxHost, event: KeyboardEvent): boolean {
@@ -158,7 +160,7 @@ export function firstUpdated(host: SearchBoxHost): void {
 /** Executes updated for WarSearchBox. */
 export function updated(host: SearchBoxHost, changed: PropertyValues): void {
   if (changed.has('value') || changed.has('name'))
-    host.internals?.setFormValue(host.disabled ? null : host.value);
+    setInternalsFormValue(host.internals, host.disabled ? null : host.value);
   if (changed.has('value') && host.lastQuery !== host.value) {
     host.lastQuery = host.value;
     if (changed.get('value') !== undefined) host.syncFind();
@@ -186,7 +188,7 @@ export function updated(host: SearchBoxHost, changed: PropertyValues): void {
 
 /** Executes syncStates for WarSearchBox. */
 export function syncStates(host: SearchBoxHost): void {
-  const states = host.internals?.states;
+  const states = getCustomStates(host.internals);
   if (!states) return;
   const wanted: Record<string, boolean> = {
     focused: host.focused,

@@ -5,6 +5,8 @@ import { multiSelectErrorMessage, multiSelectErrorsVisible, multiSelectRunValida
 import { syncForm } from './multi-select-form.js';
 import { afterStateChange, setOpen } from './multi-select-open-state.js';
 import { siblingValues } from './multi-select-selection.js';
+import { handleInternalsReport } from '../../functions/form/handle-internals-report.js';
+import { isInternalsValid } from '../../functions/form/is-internals-valid.js';
 
 /** Computes errors for WarMultiSelect. */
 export function getErrors(host: MultiSelectHost): MultiSelectIssue[] {
@@ -71,13 +73,13 @@ export function validationMessage(host: MultiSelectHost): string {
 
 /** Executes checkValidity for WarMultiSelect. */
 export function checkValidity(host: MultiSelectHost): boolean {
-  return host.internals?.checkValidity() ?? host.errors.length === 0;
+  return isInternalsValid(host.internals) ?? host.errors.length === 0;
 }
 
 /** Executes reportValidity for WarMultiSelect. */
 export function emitValidity(host: MultiSelectHost): boolean {
   host.submitted = true;
-  const ok = host.internals?.reportValidity() ?? host.errors.length === 0;
+  const ok = handleInternalsReport(host.internals) ?? host.errors.length === 0;
   afterStateChange(host);
   return ok;
 }

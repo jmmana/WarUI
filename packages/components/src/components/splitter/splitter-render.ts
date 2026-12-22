@@ -1,3 +1,4 @@
+import type * as Extras from './features/extras.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import type { Info } from './splitter-types.js';
@@ -19,28 +20,12 @@ function renderDividerControls(host: SplitterHost, value: number, collapsible: I
             ${host.gripText || html`<i></i><i></i><i></i>`}
           </span>`
     }
-    ${
-      host.collapseButtons && collapsible
-        ? html`<span class="toggles">
-            <button
-              type="button"
-              aria-label=${host.text(
-                gone ? 'splitterExpand' : 'splitterCollapse',
-                { name: host.paneName(collapsible.key) },
-              )}
-              aria-expanded=${gone ? 'false' : 'true'}
-              @click=${() => host.toggle(collapsible.key, 'button')}
-            >
-              ${gone ? '+' : '−'}
-            </button>
-          </span>`
-        : nothing
-    }
-    ${
-      host.showSize
-        ? html`<span class="tip" role="tooltip">${host.format(value)}%</span>`
-        : nothing
-    }
+    ${host.collapseButtons && collapsible
+      ? host.feature<typeof Extras>('extras')?.renderToggle(host, collapsible, gone)
+      : nothing}
+    ${host.showSize
+      ? host.feature<typeof Extras>('extras')?.renderTip(host, value)
+      : nothing}
   `;
 }
 

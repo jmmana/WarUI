@@ -4,7 +4,7 @@ import type { WarScrollAreaMessages } from './scroll-area-messages.js';
 import { type WarScrollAreaVisibility, type WarScrollAreaVariant, type WarScrollAreaShadows, type WarScrollAreaEdge, type WarScrollAreaCommand, type WarScrollAreaScrollOptions, type WarScrollAreaElementOptions, type WarScrollAreaMetrics, type WarScrollAreaScrollState } from './scroll-area-types.js';
 import { getScrollAreaHost } from './scroll-area-host.js';
 import { release, observe, bindWheel } from './scroll-area-lifecycle.js';
-import { config, resolvedVariant, resolvedVisibility, resolvedShadows, isNative, reducedMotion, resolvedLocale, text, formatNumber, isolate, applyStyles, applyTheme, items, contentChanged, offsetOf, jumpToBottom } from './scroll-area-layout.js';
+import { config, resolvedVariant, resolvedVisibility, resolvedShadows, isNative, reducedMotion, resolvedLocale, text, formatNumber, isolate, applyStyles, items, contentChanged, offsetOf, jumpToBottom } from './scroll-area-layout.js';
 import { trackLength, schedule, recalculate, drawThumbs, drawEdges, getMetrics, getScrollState, hasOverflow, scrollProgressX, thumbSize } from './scroll-area-metrics.js';
 import { scrollTop, setScrollTop, scrollLeft, setScrollLeft, scrollTo, scrollBy, scrollToElement, scrollToTop, scrollToBottom, scrollToStart, scrollToEnd, saveScrollState, restoreScrollState, storage, restoreScroll, setVirtualSize, lockScroll, unlockScroll, completeRefresh, zoomTo, startAutoScroll, stopAutoScroll, announce } from './scroll-area-navigation.js';
 import { setPinned, setActivity, onScrollEnd, checkEdges, showEdge, shift, run, followHash, tipText } from './scroll-area-activity.js';
@@ -40,7 +40,6 @@ export class ScrollAreaBaseApi extends ScrollAreaBaseLifecycle {
 
   private applyStyles(): void { applyStyles(getScrollAreaHost(this)); }
 
-  private applyTheme(): void { applyTheme(getScrollAreaHost(this)); }
 
   private items(): HTMLElement[] { return items(getScrollAreaHost(this)); }
 

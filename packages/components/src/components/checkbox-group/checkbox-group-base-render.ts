@@ -46,17 +46,12 @@ export abstract class CheckboxGroupBaseRender extends CheckboxGroupBaseOptionTem
         dir=${host.textDirection}
       >
         ${renderToolbar(ctx)} ${renderOptionList(ctx)}
-        ${renderMoreControls(ctx)} ${renderSummary(ctx)}
+        ${renderMoreControls(ctx)}
+        ${renderSummary(ctx)}
         ${renderStatusAreas(ctx)}
         <slot name="footer"></slot>
       </div>
     </fieldset>`;
-  }
-
-  private showPage(page: number): void {
-    const host = getCheckboxGroupHost(this);
-    host.page = Math.max(0, page);
-    this.requestUpdate();
   }
 
   private limitMessage(): string {

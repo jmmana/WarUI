@@ -1,6 +1,7 @@
 import { resolveValue, resolveMax } from './rating-normalize.js';
 import { getRatingHost } from './rating-host.js';
 import { RatingBaseIcon } from './rating-base-icon.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 
 /** Value API and form callbacks of the rating. */
 export abstract class RatingBaseApi extends RatingBaseIcon {
@@ -63,7 +64,7 @@ export abstract class RatingBaseApi extends RatingBaseIcon {
    */
   formDisabledCallback(disabled: boolean): void {
     const host = getRatingHost(this);
-    host.internals?.setFormValue(disabled ? null : String(this.getValue()));
+    setInternalsFormValue(host.internals, disabled ? null : String(this.getValue()));
   }
 
 

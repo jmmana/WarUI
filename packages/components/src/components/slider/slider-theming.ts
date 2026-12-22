@@ -6,6 +6,7 @@ import { WarUITestMode } from '../../base/dev-warn.js';
 import { exportSliderTokens, SLIDER_STATES, sliderColorScale, type WarSliderBrandInput, type WarSliderContrastCheck, type WarSliderExportOptions } from './slider-theme.js';
 import type { SliderHost } from './slider-host.js';
 import { syncCustomVars } from './slider-custom-vars.js';
+import { getCustomStates } from '../../functions/form/get-custom-states.js';
 
 /** Executes syncHostAttrs for the slider. */
 export function syncHostAttrs(host: SliderHost): void {
@@ -61,7 +62,7 @@ export function syncStates(host: SliderHost): void {
   } else if (host.hasAttribute('data-state')) {
     host.removeAttribute('data-state');
   }
-  const set = host.internals?.states;
+  const set = getCustomStates(host.internals);
   if (!set) return;
   for (const name of SLIDER_STATES) {
     try {

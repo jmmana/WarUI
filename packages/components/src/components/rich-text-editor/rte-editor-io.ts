@@ -18,6 +18,8 @@ import { getRichTextEditorInternals } from './rte-editor-internals.js';
 import './rte-editor-document.js';
 import { isEditorEmpty } from './rte-editor-dom-sync.js';
 import { fireEditorEvent } from './rte-editor-events.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 import { handleBeforeInput, handleCompositionEnd, handleCompositionStart, handleEditorKeyDown, handleEditorPaste, handleSurfaceFocus } from './rte-editor-input.js';
 import { getFontPolicy } from './rte-editor-values.js';
 
@@ -146,12 +148,10 @@ export function syncEditorFormValue(host: RichTextEditorHost): void {
   const internals = getRichTextEditorInternals(host);
   const i = host.internals;
   if (!i?.setFormValue || !internals.core) return;
-  if (host.name) i.setFormValue(host.toJSON());
-  if (i.setValidity) {
-    if (host.required && !host.text.trim())
-      i.setValidity({ valueMissing: true }, 'Content is required');
-    else i.setValidity({});
-  }
+  if (host.name) setInternalsFormValue(i, host.toJSON());
+  if (host.required && !host.text.trim())
+    setInternalsValidity(i, { valueMissing: true }, 'Content is required');
+  else setInternalsValidity(i, {});
 
 }
 

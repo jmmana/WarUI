@@ -2,6 +2,7 @@ import type { WarTriState, Source, WarTriStateChangeDetail } from './tri-state-t
 import { isState } from './tri-state-values.js';
 import { getTriStateHost } from './tri-state-host.js';
 import { TriStateBaseStateApi } from './tri-state-base-state-api.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 
 /** Labels, announcements and transitions of the tri-state checkbox. */
 export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
@@ -156,7 +157,7 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
         : `${name}: ${this.getStateName(now)}`;
     }
     this.recorded = now;
-    host.internals?.setFormValue?.(host.formValue());
+    setInternalsFormValue(host.internals, host.formValue());
     if (host.validationTiming === 'onChange' && this.validity.valueMissing)
       host.errorShown = true;
     else if (this.validity.valid) host.errorShown = false;

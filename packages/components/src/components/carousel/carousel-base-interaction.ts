@@ -1,8 +1,8 @@
-import { onKeydown, onFocusIn, onFocusOut, onEnter, onLeave, onWheel, onPointerDown, onPointerMove, onPointerUp, onClick, onDblClick, onSlotChange } from './carousel-events.js';
+import { onKeydown, onFocusIn, onFocusOut, onEnter, onLeave, handleWheel, onPointerDown, onPointerMove, onPointerUp, onClick, onDblClick, onSlotChange } from './carousel-events.js';
 import { getCarouselHost } from './carousel-host.js';
 import { type PropertyValues, type TemplateResult, nothing } from 'lit';
 import { virtualWindow, type WarCarouselItem } from './carousel-model.js';
-import { arrow, playButton, renderPagesView, tabKey, indicator } from './carousel-controls.js';
+import { arrow, getPlayButton, renderPagesView, handleTabKey, getIndicator } from './carousel-controls.js';
 import { slideBody, slotted, firstPaintVars, renderSlides } from './carousel-slides.js';
 import { render } from './carousel-render.js';
 import { CarouselPlaybackBase } from './carousel-base-playback.js';
@@ -50,7 +50,7 @@ export class CarouselInteractionBase extends CarouselPlaybackBase {
 
   protected onLeave = (): void => onLeave(getCarouselHost(this));
 
-  protected onWheel = (event: WheelEvent): void => onWheel(getCarouselHost(this), event);
+  protected onWheel = (event: WheelEvent): void => handleWheel(getCarouselHost(this), event);
 
   protected onPointerDown = (event: PointerEvent): void => onPointerDown(getCarouselHost(this), event);
 
@@ -95,13 +95,13 @@ export class CarouselInteractionBase extends CarouselPlaybackBase {
 
   protected arrow(dir: 'prev' | 'next'): TemplateResult { return arrow(getCarouselHost(this), dir); }
 
-  protected playButton(): TemplateResult | typeof nothing { return playButton(getCarouselHost(this)); }
+  protected playButton(): TemplateResult | typeof nothing { return getPlayButton(getCarouselHost(this)); }
 
   protected pagesView(): TemplateResult | typeof nothing { return renderPagesView(getCarouselHost(this)); }
 
-  protected tabKey(event: KeyboardEvent, i: number, snaps: number[]): void { tabKey(getCarouselHost(this), event, i, snaps); }
+  protected tabKey(event: KeyboardEvent, i: number, snaps: number[]): void { handleTabKey(getCarouselHost(this), event, i, snaps); }
 
-  protected indicator(): TemplateResult | typeof nothing { return indicator(getCarouselHost(this)); }
+  protected indicator(): TemplateResult | typeof nothing { return getIndicator(getCarouselHost(this)); }
 
   protected slideBody(item: WarCarouselItem, index: number,): TemplateResult | string | Node { return slideBody(getCarouselHost(this), item, index); }
 

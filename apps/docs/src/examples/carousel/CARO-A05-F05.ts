@@ -9,12 +9,14 @@ export default warCarouselExample(
       ['autoplay', true],
       ['loop', true],
     ],
-    setup: ({ s, log, button }) => {
+    setup: async ({ s, log, button }) => {
       s.autoplayDelay = 1500;
       const report = () =>
         log(
           `playing ${s.playing}, button "${s.shadowRoot!.querySelector('.play')!.getAttribute('aria-label')}"`,
         );
+      // The play button loads on demand; wait while the element is connected.
+      await s.updateComplete;
       button('Reduce motion', async () => {
         s.motion = 'reduce';
         await s.updateComplete;
@@ -27,6 +29,6 @@ export default warCarouselExample(
       });
       button('State', report);
     },
-    code: "s.autoplayDelay = 1500;\nconst report = () => log(`playing ${s.playing}, button \"${s.shadowRoot!.querySelector('.play')!.getAttribute('aria-label')}\"`);\nbutton('Reduce motion', async () => { s.motion = 'reduce'; await s.updateComplete; report(); });\nbutton('Press the button', async () => { s.shadowRoot!.querySelector<HTMLElement>('.play')!.click(); await s.updateComplete; report(); });\nbutton('State', report);",
+    code: "s.autoplayDelay = 1500;\nconst report = () => log(`playing ${s.playing}, button \"${s.shadowRoot!.querySelector('.play')!.getAttribute('aria-label')}\"`);\nawait s.updateComplete;\nbutton('Reduce motion', async () => { s.motion = 'reduce'; await s.updateComplete; report(); });\nbutton('Press the button', async () => { s.shadowRoot!.querySelector<HTMLElement>('.play')!.click(); await s.updateComplete; report(); });\nbutton('State', report);",
   },
 );

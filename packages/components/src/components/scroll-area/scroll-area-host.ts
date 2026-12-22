@@ -54,7 +54,6 @@ export interface ScrollAreaInternals {
   formatNumber(value: number, options?: Intl.NumberFormatOptions): string;
   isolate(value: string): string;
   applyStyles(): void;
-  applyTheme(): void;
   items(): HTMLElement[];
   contentChanged(): void;
   offsetOf(node: Element): number;
