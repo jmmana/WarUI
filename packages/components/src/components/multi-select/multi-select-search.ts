@@ -1,3 +1,5 @@
+import { create } from './multi-select-creation.js';
+import { bulk } from './multi-select-selection.js';
 import type { MultiSelectHost } from './multi-select-host.js';
 import { multiSelectTier } from './ms-filter.js';
 import { multiSelectEdge } from './ms-keys.js';
@@ -90,7 +92,7 @@ export function getMatchInfo(host: MultiSelectHost, value: unknown,): { tier: nu
 
 /** Executes clearMatching for WarMultiSelect. */
 export function clearMatching(host: MultiSelectHost): boolean {
-  const result = host.bulk().clearAll('visible');
+  const result = bulk(host).clearAll('visible');
   host.requestUpdate();
   return result.applied;
 }
@@ -137,7 +139,7 @@ export function handleInput(host: MultiSelectHost, event: Event): void {
   }
   const composing = (event as InputEvent).isComposing;
   if (host.allowCreate && !composing && /[，、；]$/u.test(typed)) {
-    host.create(typed.slice(0, -1));
+    create(host, typed.slice(0, -1));
     (event.target as HTMLInputElement).value = host.query;
     return;
   }

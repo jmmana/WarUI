@@ -1,3 +1,4 @@
+import { create } from './multi-select-creation.js';
 import type { MultiSelectHost } from './multi-select-host.js';
 import { multiSelectPointerType } from './ms-pointer.js';
 import { html, nothing } from 'lit';
@@ -52,7 +53,7 @@ export function renderCreateRow(host: MultiSelectHost, position: 'first' | 'last
     type="button"
     tabindex="-1"
     @mousedown=${(e: Event) => e.preventDefault()}
-    @click=${() => host.create(text)}
+    @click=${() => create(host, text)}
   >
     ${host.createRowTemplate.replace('{text}', text)}
   </button>`;

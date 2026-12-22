@@ -87,7 +87,7 @@ export function selectEntryValue(host: MultiSelectHost, label: string) {
 export function retryCreate(host: MultiSelectHost, text: string): boolean {
   host.failedEntries = host.failedEntries.filter((t) => t !== text);
   host.entryError = '';
-  return host.create(text);
+  return create(host, text);
 }
 
 /** Executes dismissFailed for WarMultiSelect. */
@@ -117,7 +117,7 @@ export function pasteEntries(host: MultiSelectHost, text: string): MultiSelectPa
     host.model.values.map(String),
     rules,
   );
-  for (const t of summary.added) host.create(t);
+  for (const t of summary.added) create(host, t);
   for (const r of summary.rejected)
     host.emit('entry-error', { text: r.text, error: r.error });
   host.lastPasteSummary = summary;

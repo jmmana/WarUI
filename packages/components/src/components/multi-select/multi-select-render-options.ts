@@ -1,3 +1,4 @@
+import { bulk } from './multi-select-selection.js';
 import type { MultiSelectHost } from './multi-select-host.js';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { multiSelectInitials } from './ms-option-view.js';
@@ -8,7 +9,7 @@ import { onOptionPointerDown, handleOptionPointerMove, handleOptionClick } from 
 
 /** Executes bulkPressed for WarMultiSelect. */
 export function bulkPressed(host: MultiSelectHost): string {
-  const state = host.bulk().state('visible');
+  const state = bulk(host).state('visible');
   return state === 'some' ? 'mixed' : String(state === 'all');
 }
 

@@ -1,4 +1,3 @@
-import { BulkSelection } from '@warlockcode/warui-core/listbox/bulk-selection';
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { getMultiSelectHost } from './multi-select-host.js';
 import { selectedValues, openSrc, closeSrc, select, deselect, clear, invert } from './multi-select-selection.js';
@@ -6,7 +5,7 @@ import { bulkSelectAll, selectionSummary } from './multi-select-selection.js';
 import { exportSelection, apply, handleCancel, moveValue, orderedValue, isSelected } from './multi-select-selection.js';
 import { setValueSilently, batch } from './multi-select-selection.js';
 import { setValue } from './multi-select-selection.js';
-import { bulk, onBulk, toggle } from './multi-select-selection.js';
+import { onBulk, toggle } from './multi-select-selection.js';
 import { MultiSelectBaseSearch } from './multi-select-base-search.js';
 
 export class MultiSelectBaseSelection extends MultiSelectBaseSearch {
@@ -59,8 +58,6 @@ export class MultiSelectBaseSelection extends MultiSelectBaseSearch {
 
   /** Sets the value, optionally without emitting change (A20-F14). */
   setValue(values: readonly unknown[], options: { silent?: boolean } = {},): void { setValue(getMultiSelectHost(this), values, options); }
-
-  private bulk(): BulkSelection<unknown> { return bulk(getMultiSelectHost(this)); }
 
   private readonly onBulk = (): void => onBulk(getMultiSelectHost(this));
 

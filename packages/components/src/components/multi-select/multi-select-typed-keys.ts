@@ -1,3 +1,4 @@
+import { create } from './multi-select-creation.js';
 import type { MultiSelectHost } from './multi-select-host.js';
 import { labelOf } from './multi-select-accessibility.js';
 import { setOpen } from './multi-select-open-state.js';
@@ -28,7 +29,7 @@ export function handleTypedKey(
 export function createOnCommaKey(host: MultiSelectHost, event: KeyboardEvent) {
   if (host.allowCreate && host.query.trim() !== '') {
     event.preventDefault();
-    host.create(host.query);
+    create(host, host.query);
   }
 }
 
@@ -54,7 +55,7 @@ export function handleCommitOnTabKey(host: MultiSelectHost) {
     host.allowCreate &&
     host.query.trim() !== ''
   )
-    host.create(host.query);
+    create(host, host.query);
   setOpen(host, false);
 }
 

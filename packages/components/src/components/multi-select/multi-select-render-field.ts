@@ -1,3 +1,4 @@
+import { bulk } from './multi-select-selection.js';
 import { getKbGroupChecked } from './multi-select-keyboard.js';
 import type { MultiSelectHost } from './multi-select-host.js';
 import { multiSelectPlaceholderFor } from './ms-mobile.js';
@@ -80,7 +81,7 @@ export function renderControlButtons(host: MultiSelectHost) {
               @click=${host.onBulk}
             >
               ${
-                host.bulk().state('visible') === 'all'
+                bulk(host).state('visible') === 'all'
                   ? host.clearAllText
                   : host.selectAllText
               }
