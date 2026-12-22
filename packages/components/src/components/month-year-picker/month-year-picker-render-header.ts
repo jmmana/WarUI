@@ -8,7 +8,7 @@ import type { WarMonthYearPickerRangePoint } from './month-year-picker-range-poi
 import { _todayDate } from './month-year-picker-view-api.js';
 import { _resolvedDir, _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
 import { _computePageStart } from './month-year-picker-mode-storage.js';
-import { _handleDrillUp } from './month-year-picker-cell-focus.js';
+import { _handleDrillUp } from './month-year-picker-cell-pick.js';
 import { _headerTitle } from './month-year-picker-render-chrome.js';
 
 type HeaderTemplate = WarMonthYearPickerTemplateResult;

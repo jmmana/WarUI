@@ -40,6 +40,9 @@ export interface KitConfig<T> {
 let stages = 0;
 
 /** Live examples of one element, with an event log and a theme switch. */
+/** What the last click of each demo button started, so tests can wait for it. */
+export const demoActions = new WeakMap<Element, unknown>();
+
 export function defineKitExample<T extends HTMLElement>(config: KitConfig<T>) {
   const { source, example, create } = defineElementExample({
     tag: config.tag,
@@ -112,7 +115,9 @@ export function defineKitExample<T extends HTMLElement>(config: KitConfig<T>) {
             const node = el('button', label, {
               type: 'button',
             }) as HTMLButtonElement;
-            node.addEventListener('click', () => void onClick());
+            node.addEventListener('click', () => {
+              demoActions.set(node, onClick());
+            });
             bar.append(node);
             return node;
           };

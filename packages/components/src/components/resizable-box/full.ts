@@ -5,7 +5,8 @@
 import { provideFeatures } from '../../base/features.js';
 import { WarResizableBox } from './war-resizable-box.js';
 import * as drag from './features/drag.js';
+import * as provider from './features/provider.js';
 
-provideFeatures(WarResizableBox, { drag });
+provideFeatures(WarResizableBox, { drag, provider });
 
 export * from './war-resizable-box.js';

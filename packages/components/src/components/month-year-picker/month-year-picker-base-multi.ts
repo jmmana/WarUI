@@ -3,8 +3,8 @@ import { getMonthYearPickerHost } from './month-year-picker-host.js';
 import type { WarMonthYearPickerMultiValueItem, WarMonthYearPickerMultiApiOptions, WarMonthYearPickerMultiValueInput, WarMonthYearPickerMultiApiResult, WarMonthYearPickerMultiPeriodShortcut } from './month-year-picker-multi.js';
 import { getSelection, serializeSelection, updateForm, setValues, applyDeselectValues, toggleValues, closeSelection, _visibleMultiItems } from './month-year-picker-multi-selection-api.js';
 import { setAll, applyDraft, cancelDraft, jumpToNextSelectedYear, applyMultiPreset } from './month-year-picker-multi-draft.js';
-import { _togglePeriodShortcut, _handleMultiCellClick, _handleChipDismiss } from './month-year-picker-multi-cell-actions.js';
-import { _handleMultiGridKeyDown } from './month-year-picker-multi-keyboard-render.js';
+import type * as MultiActions from './month-year-picker-multi-cell-actions.js';
+import type * as MultiKeys from './month-year-picker-multi-grid-keys.js';
 import { MonthYearPickerApiBase } from './month-year-picker-base-api.js';
 
 /** Holds the multi selection list, draft, shortcut and chip handling of the month-year picker. */
@@ -110,21 +110,21 @@ export abstract class MonthYearPickerMultiBase extends MonthYearPickerApiBase {
   protected _togglePeriodShortcut(
     shortcut: WarMonthYearPickerMultiPeriodShortcut,
   ): void {
-    _togglePeriodShortcut(getMonthYearPickerHost(this), shortcut);
+    this.feature<typeof MultiActions>('multi')?._togglePeriodShortcut(getMonthYearPickerHost(this), shortcut);
   }
 
   protected _handleMultiCellClick(
     item: WarMonthYearPickerMultiValueItem,
     event?: MouseEvent,
   ): void {
-    _handleMultiCellClick(getMonthYearPickerHost(this), item, event);
+    this.feature<typeof MultiActions>('multi')?._handleMultiCellClick(getMonthYearPickerHost(this), item, event);
   }
 
   protected _handleChipDismiss(item: WarMonthYearPickerMultiValueItem): void {
-    _handleChipDismiss(getMonthYearPickerHost(this), item);
+    this.feature<typeof MultiActions>('multi')?._handleChipDismiss(getMonthYearPickerHost(this), item);
   }
 
   protected _handleMultiGridKeyDown(event: KeyboardEvent): void {
-    _handleMultiGridKeyDown(getMonthYearPickerHost(this), event);
+    this.feature<typeof MultiKeys>('multi')?._handleMultiGridKeyDown(getMonthYearPickerHost(this), event);
   }
 }

@@ -38,10 +38,10 @@ export abstract class WarInputGroupBaseKeyboard extends WarInputGroupBaseForm {
     const index = list.indexOf(this.shadowRoot!.activeElement as HTMLElement);
     list[index + step]?.focus();
   }
-  private onKeydown(event: KeyboardEvent): void {
+  private handleKeydown(event: KeyboardEvent): void {
     const host = getInputGroupHost(this);
     const target = event.target as HTMLInputElement;
-    if (this.handleSuggestKey(event)) return;
+    if (this.feature<typeof Suggest>('suggest')?.handleSuggestKey(host, event)) return;
     if (event.key === 'Escape') {
       if (host.open) host.open = '';
       else if (this.clearable) this.clear();
@@ -58,23 +58,6 @@ export abstract class WarInputGroupBaseKeyboard extends WarInputGroupBaseForm {
       if (this.actionLabel) void host.run('submit');
       else host.internals?.form?.requestSubmit();
     }
-  }
-  private handleSuggestKey(event: KeyboardEvent): boolean {
-    const host = getInputGroupHost(this);
-    if (host.open !== 'suggest' || !host.options_.length) return false;
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      const n = host.options_.length;
-      host.active =
-        (host.active + (event.key === 'ArrowDown' ? 1 : -1) + n) % n;
-      return true;
-    }
-    if (event.key === 'Enter' && host.active >= 0) {
-      event.preventDefault();
-      this.feature<typeof Suggest>('suggest')?.applySuggestion(host, host.options_[host.active]!);
-      return true;
-    }
-    return false;
   }
   private handleTagKey(
     event: KeyboardEvent,

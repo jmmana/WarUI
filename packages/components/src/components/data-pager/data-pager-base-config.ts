@@ -5,7 +5,7 @@ import { getDataPagerHost } from './data-pager-host.js';
 import { DataPagerBaseCache } from './data-pager-base-cache.js';
 
 import type { WarDataPager } from './war-data-pager.js';
-/** Configuration, stored size and URL, prefetch and targets of the data pager. */
+/** Configuration, stored size and URL and applied changes of the data pager. */
 export abstract class DataPagerBaseConfig extends DataPagerBaseCache {
   private applyConfig(): void {
     const host = getDataPagerHost(this);
@@ -87,63 +87,6 @@ export abstract class DataPagerBaseConfig extends DataPagerBaseCache {
         other.pageSize = state.pageSize;
       }
     }
-  }
-
-
-  /** Listens to the list named by `for` so the pager follows its items. */
-  private bindTarget(): void {
-    const host = getDataPagerHost(this);
-    const id = host.forId?.trim();
-    if (!id || !host.items) return;
-    const root = this.getRootNode() as Document | ShadowRoot;
-    const target = root.getElementById?.(id) as
-      (HTMLElement & { items?: unknown }) | null | undefined;
-    if (!target) return;
-    const state = host.state;
-    target.dataset.page = String(state.page);
-    target.dataset.pageSize = String(state.pageSize);
-    if ('items' in target) target.items = host.pageItems;
-    else if (['UL', 'OL', 'TBODY'].includes(target.tagName)) {
-      const tag = target.tagName === 'TBODY' ? 'tr' : 'li';
-      target.replaceChildren(
-        ...host.pageItems.map((item) => {
-          const row = target.ownerDocument.createElement(tag);
-          row.textContent = String(item);
-          return row;
-        }),
-      );
-    }
-  }
-
-
-  /** Schedules loading the next page ahead of time when `prefetch` is on. */
-  private schedulePrefetch(): void {
-    const host = getDataPagerHost(this);
-    clearTimeout(host.prefetchTimer);
-    if (!host.prefetch || host.loading) return;
-    const state = host.state;
-    if (!state.hasNext) return;
-    const next = state.page + 1;
-    const key = `${next}|${state.pageSize}|${host.resetKey}|${host.filterKey}|${host.sortKey}`;
-    if (key === host.prefetchKey) return;
-    host.prefetchTimer = setTimeout(() => {
-      host.prefetchKey = key;
-      host.prefetchOpen = true;
-      host.emit('page-prefetch', {
-        page: next,
-        pageSize: state.pageSize,
-        cursor: host.cursor,
-      });
-    }, 0);
-  }
-
-
-  private cancelPrefetch(): void {
-    const host = getDataPagerHost(this);
-    clearTimeout(host.prefetchTimer);
-    if (host.prefetchOpen) host.emit('page-prefetch-cancel', {});
-    host.prefetchOpen = false;
-    host.prefetchKey = '';
   }
 
 

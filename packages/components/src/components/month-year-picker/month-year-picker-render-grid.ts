@@ -5,7 +5,7 @@ import { html, nothing } from 'lit';
 import type { WarMonthYearPickerViewCellContext } from './month-year-picker-views.js';
 import type { GridCellItem } from './month-year-picker-types.js';
 import { handleGridWheel, handleGridTouchStart, handleGridTouchEnd } from './month-year-picker-grid-gestures.js';
-import { _handleCellClick } from './month-year-picker-cell-focus.js';
+import { _handleCellClick } from './month-year-picker-cell-pick.js';
 import { handleGridKeyDown } from './month-year-picker-grid-keys.js';
 import { _renderTodayFooter } from './month-year-picker-render-chrome.js';
 import { _renderYearList, _renderMultiPanels } from './month-year-picker-render-panels.js';
