@@ -3,8 +3,7 @@ import { orders, spreadsheetExample } from '../../lib/spreadsheet-example.js';
 export default spreadsheetExample({
   id: 'SPRE-A23-F02',
   title: 'Protected sheet',
-  description:
-    'A protected sheet where only the units can be edited.',
+  description: 'A protected sheet where only the units can be edited.',
   expectedBehavior:
     'Typing over any other cell announces that it is read-only.',
   value: {
