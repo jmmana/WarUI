@@ -67,6 +67,57 @@ New here? Look for [`good first issue`](https://github.com/jmmana/warui/labels/g
    - **Enforcement.** `scripts/check-components.mjs` runs `tools/file-size/run.mjs` in CI, on every `.ts`, `.mjs` and `.js` file under `packages/*/src`, `tools/` and `scripts/`, tests included. New files and new functions must fit. Files and functions already over the limit are listed in `tools/file-size/baseline.json` and may only shrink: `node tools/file-size/run.mjs --update-baseline` lowers or removes entries, never raises or adds.
    - **Exempt:** `*.generated.ts`, `*.d.ts`, `dist/`, `node_modules/` and files whose first lines say they are generated (listed in `tools/file-size/lib.mjs`, `EXEMPT`).
 
+8. **One core mould.** Owner, 2026-12-19: every component core has the same shape, the one of `packages/components/src/components/button/war-button.ts`. A core contains only:
+   - the static properties (`features`, `featureIndex`, `featureTriggers`, `properties`) and the declared fields (`declare`);
+   - the defaults, set in the constructor, ending with `setFeatureDefaults(this)` when the component has a lazy index;
+   - one `defineFeatures` list, with fresh inline defaults (`[]`, `{}`);
+   - stub methods that only hand the work to a feature (`this.feature(...)`, `loadFeature(...)`);
+   - `render()` that renders the host and the slot, or calls `renderFeature(...)`;
+   - documented exceptions: a member that cannot be lazy carries an `@exception` JSDoc tag and is listed under "Core exceptions" in the component README.
+
+   Nothing else lives in a core. Minimal example, taken from the button:
+
+   ```ts
+   export class WarButton extends WarElement {
+     /** Every function lives in `feature-index.ts`; it downloads when a trigger fires. */
+     static override features = defineFeatures({});
+     /** @exception The one-line loader that reaches the lazy feature index. */
+     static override featureIndex = () => import('./feature-index.js');
+     static override featureTriggers = { events: ['war-click'], context: '[dir]' };
+     static override properties = { variant: { reflect: true } };
+     declare variant: string;
+
+     constructor() {
+       super();
+       this.variant = 'solid';
+     }
+
+     override render() {
+       return html`<button>${this.renderFeature('loading')}<slot></slot></button>`;
+     }
+   }
+   defineWarElement('button', WarButton);
+   ```
+
+9. **The core can only shrink (CI ratchet).** Owner, 2026-12-19. `tools/core-shell/run.mjs` counts, per component, the own-logic functions that download with the first load: the core file (the one calling `defineWarElement('<name>'`) plus its static value imports (local files, `functions/`, `@warlockcode/warui-core/...`; `base/` excluded; `import type` is erased). Each function is a stub, a documented `@exception` or own logic, as defined in rule 8.
+   - **Baseline.** `tools/core-shell/baseline.json` holds the own-logic count of every component that has any. A component may not go above its number, and a component missing from the baseline may have none.
+   - **Lower it.** `node tools/core-shell/run.mjs --update-baseline` only lowers or removes entries. Nobody can raise the baseline, same as rule 7.
+   - **Enforcement.** CI runs `node tools/core-shell/run.mjs` in the lint job, right after `scripts/check-components.mjs`.
+
+10. **Weight can only go down (CI ratchet).** Owner, 2026-12-19. The budgets in `tools/bundle-budget/budgets.json` are the measured first load plus 5 %. A budget may never sit above `ceil(measured first load x 1.05)`: when a component gets lighter, its budget is lowered with it.
+   - **Check.** `node tools/bundle-budget/measure.mjs --ratchet` fails with `lower <name> to <n>` for every component whose budget is higher than that number.
+   - **Lower it.** `node tools/bundle-budget/measure.mjs --ratchet --update` only lowers budgets, never raises or adds them. `--seed` is for first budgets only.
+   - **Enforcement.** CI runs the check in the build job, next to the bundle size step.
+
+11. **Done means five greens.** Owner, 2026-12-19. A component counts as done only when all five are green:
+   1. **Tests:** every test passes and line coverage is at least 75 % (Google scale 60 / 75 / 90).
+   2. **Rule 7:** every file at most 300 lines and every function at most 50 lines.
+   3. **Weight:** first load at most the market reference x 1.05 (rule 2).
+   4. **Core:** 0 own-logic functions in the core (rules 1 and 8).
+   5. **Complete:** docs page, manifest, and the React, Angular and Vue wrappers.
+
+   "Already exists" or "partly done" is not done; the status page shows five green marks per component.
+
 These rules are unbreakable and override anything less strict in the "Component weight rules" section below.
 
 ## Component weight rules
