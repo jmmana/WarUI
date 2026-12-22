@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WarVirtualScroller } from './war-virtual-scroller.js';
 
-type Name = 'rail' | 'reorder';
+type Name = 'grid' | 'rail' | 'reorder';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -55,6 +55,19 @@ async function failThenRetry(name: Name, props: Partial<WarVirtualScroller>) {
 }
 
 describe('virtual scroller: features that hold the paint', () => {
+  it('shows an error and Retry for the grid, then paints it complete', async () => {
+    const { list, load } = await failThenRetry('grid', {
+      layout: 'grid',
+      columnCount: 3,
+    });
+    const scrolled = list.scrollToCell(30, 1);
+    load.release();
+    await list.updateComplete;
+    await expect(scrolled).resolves.toMatchObject({ index: 30 });
+    expect(find(list, '[role="grid"]')).not.toBeNull();
+    expect(find(list, '[data-kind="featureerror"]')).toBeNull();
+  });
+
   it('keeps the plain list when the rail fails, and queues a rail drag', async () => {
     const { list, load } = await failThenRetry('rail', {
       indexRail: true,

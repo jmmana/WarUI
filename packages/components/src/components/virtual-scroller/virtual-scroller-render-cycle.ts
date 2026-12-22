@@ -1,3 +1,5 @@
+import type { WarVirtualScroller } from './war-virtual-scroller.js';
+import type * as Grid from './features/grid.js';
 import { VirtualScrollerPropSync } from './virtual-scroller-prop-sync.js';
 import type { PropertyValues } from 'lit';
 import type { WarVirtualScrollerRange } from './virtual-scroller-api-types.js';
@@ -40,7 +42,11 @@ export abstract class VirtualScrollerRenderCycle extends VirtualScrollerPropSync
       if (this.scrollOffset > max) this.setScroll(max);
     }
     if (el) {
-      if (this.layout === 'grid') this.placeGrid(el);
+      if (this.layout === 'grid')
+        this.feature<typeof Grid>('grid')?.placeGrid(
+          this as unknown as WarVirtualScroller,
+          el,
+        );
       else this.place(el);
     }
     this.emitLayoutChanges(el);
@@ -225,7 +231,6 @@ export abstract class VirtualScrollerRenderCycle extends VirtualScrollerPropSync
 
   protected abstract themeUpdated(changed: PropertyValues): void;
   protected abstract a11yUpdated(changed: PropertyValues): void;
-  protected abstract placeGrid(el: HTMLElement): void;
   protected abstract place(el: HTMLElement): void;
   protected abstract envUpdated(changed: PropertyValues): void;
   protected abstract devUpdated(changed: PropertyValues): void;

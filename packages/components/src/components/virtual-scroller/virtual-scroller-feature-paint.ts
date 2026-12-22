@@ -24,6 +24,7 @@ export abstract class VirtualScrollerFeaturePaint extends VirtualScrollerItemsRe
   /** The features the current properties need before they can be drawn. */
   private listNeededFeatures(): string[] {
     const needed: [string, boolean][] = [
+      ['grid', this.layout === 'grid'],
       ['rail', this.indexRail],
       ['reorder', this.reorderable],
     ];

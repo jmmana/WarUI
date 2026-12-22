@@ -1,3 +1,4 @@
+import type * as Grid from './features/grid.js';
 import type { WarVirtualScroller } from './war-virtual-scroller.js';
 import { html, nothing } from 'lit';
 import { VirtualScrollerStyling } from './virtual-scroller-styling.js';
@@ -70,7 +71,12 @@ export abstract class VirtualScrollerStatesRender extends VirtualScrollerStyling
   }
 
   protected override render(): WarVirtualScrollerTemplateResult {
-    if (this.layout === 'grid') return this.renderGrid();
+    if (this.layout === 'grid') {
+      const grid = this.feature<typeof Grid>('grid');
+      return grid
+        ? grid.renderGrid(this as unknown as WarVirtualScroller)
+        : html`${this.renderFeatureFailure()}`;
+    }
     this.phase = 'write';
     this.rebuild();
     const { range, indices, staticTotal, tabRow, stats } = this.getRenderPlan();
