@@ -12,7 +12,7 @@ export interface WarDateTimePickerConstraintPreset {
   disabledTimes?: WarDateTimePickerDisabledTime[];
 }
 
-const builtin: Record<string, WarDateTimePickerConstraintPreset> = {
+export const builtin: Record<string, WarDateTimePickerConstraintPreset> = {
   business: {
     minTime: '09:00',
     maxTime: '17:00',
@@ -22,23 +22,7 @@ const builtin: Record<string, WarDateTimePickerConstraintPreset> = {
   extended: { minTime: '07:00', maxTime: '20:00', minuteStep: 15 },
   retail: { minTime: '10:00', maxTime: '21:00', minuteStep: 30 },
 };
-const registry = new Map<string, WarDateTimePickerConstraintPreset>();
-
-/** Adds an app-wide named constraint preset. */
-export function registerConstraintPreset(
-  name: string,
-  preset: WarDateTimePickerConstraintPreset,
-): void {
-  registry.set(name, preset);
-}
-
-/** The built-in presets with their exact resolved values. */
-export function builtinConstraintPresets(): Record<
-  string,
-  WarDateTimePickerConstraintPreset
-> {
-  return structuredClone(builtin);
-}
+export const registry = new Map<string, WarDateTimePickerConstraintPreset>();
 
 /** A preset by name; undefined (the caller warns) when unknown. */
 export function constraintPreset(
@@ -242,3 +226,5 @@ export class TimeAsyncCheck {
     this.timer = undefined;
   }
 }
+
+export { setConstraintPreset as registerConstraintPreset, getBuiltinConstraintPresets as builtinConstraintPresets } from './time-rule-presets.js';

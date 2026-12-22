@@ -1,4 +1,5 @@
 /** The common fields of every event delivered through `on()`. */
+import type { warDateTimeEventNames } from './api-event-names.js';
 export interface WarDateTimeEventBase<T = unknown> {
   type: string;
   detail: T;
@@ -118,22 +119,6 @@ export function summarizeValidity(
 
 export type WarDateTimeFocusTarget = 'input' | 'calendar' | 'today' | 'clear';
 
-/** Every event name the picker raises through `subscribe()`, without the `war-` prefix. */
-export const warDateTimeEventNames = [
-  'value-input',
-  'value-change',
-  'invalid',
-  'range-change',
-  'range-invalid',
-  'view-change',
-  'navigation',
-  'open-change',
-  'before-open',
-  'before-close',
-  'before-selection-change',
-  'validation',
-  'cleared',
-  'announce',
-] as const;
-
 export type WarDateTimeEventName = (typeof warDateTimeEventNames)[number];
+
+export { warDateTimeEventNames } from './api-event-names.js';
