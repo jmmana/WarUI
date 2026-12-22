@@ -139,7 +139,7 @@ function createLegendStyle(options: WarBarChartLegend) {
 }
 
 /** Arrow keys, Home and End move between the entry buttons. */
-function move(event: KeyboardEvent): void {
+export function handleLegendKey(event: KeyboardEvent): void {
   const root = (event.currentTarget as Element).querySelectorAll<HTMLElement>(
     'li > button',
   );
@@ -188,7 +188,7 @@ export function renderLegend(
     role="group"
     aria-label=${options.title ?? 'Legend'}
     style=${createLegendStyle(options)}
-    @keydown=${move}
+    @keydown=${handleLegendKey}
   >
     ${
       options.title

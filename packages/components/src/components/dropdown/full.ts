@@ -6,6 +6,7 @@ import * as footer from '../popover/features/footer.js';
 import * as items from '../popover/features/items.js';
 import * as picker from '../popover/features/picker.js';
 import * as theme from '../popover/features/theme.js';
+import * as bar from './features/bar.js';
 import * as reorder from './features/reorder.js';
 import * as remote from './features/remote.js';
 import * as search from './features/search.js';
@@ -19,6 +20,7 @@ provideFeatures(WarDropdown, {
   items,
   picker,
   theme,
+  bar,
   remote,
   reorder,
   search,

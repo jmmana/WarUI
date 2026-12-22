@@ -1,6 +1,6 @@
 import { seriesColor } from '../chart-kit/chart-element.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
-import { adjust, defaultFields, fromTrades, merge, readCandles, resample, validate, type WarCandlestickChartCandle } from './candle-data.js';
+import { defaultFields, readCandles, validate, type WarCandlestickChartCandle } from './candle-data.js';
 import type { WarCandlestickChartPattern } from './candle-patterns.js';
 import { colorsOf, shapeTypes } from './candlestick-constants.js';
 import type { CandlestickChartHost } from './candlestick-host.js';
@@ -86,21 +86,22 @@ export function local(host: CandlestickChartHost, t: number): { day: string; min
   };
 }
 
-/** Executes inSession for WarCandlestickChart. */
-export function inSession(host: CandlestickChartHost, t: number): boolean {
-  const s = host.session;
-  if (!s) return true;
-  const l = host.local(t);
-  const at = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3));
-  if (s.holidays?.includes(l.day)) return false;
-  if (s.weekends !== false && (l.weekday === 0 || l.weekday === 6))
-    return false;
-  return l.minutes >= at(s.start) && l.minutes < at(s.end);
+/** Executes buildMarks for WarCandlestickChart. */
+const getTransforms = (host: CandlestickChartHost) =>
+  host.feature<typeof import('./features/transforms.js')>('transforms');
+
+/** True while a requested transform has not arrived: nothing untransformed is drawn. */
+export function isAwaitingTransforms(host: CandlestickChartHost, count: number): boolean {
+  return Boolean(
+    host.adjustments ||
+      host.session ||
+      (host.timeframe && host.timeframe !== 'raw') ||
+      (host.maxCandles && count > host.maxCandles),
+  );
 }
 
-/** Executes buildMarks for WarCandlestickChart. */
 /** Applies visible range slicing and level-of-detail candle merging. */
-function sliceAndMergeCandles(host: CandlestickChartHost, shown: WarCandlestickChartCandle[], end: number): WarCandlestickChartCandle[] {
+function getMergedView(host: CandlestickChartHost, shown: WarCandlestickChartCandle[], end: number): WarCandlestickChartCandle[] {
   let view = shown.slice(host.start, end);
   const lod =
     host.maxCandles && view.length > host.maxCandles
@@ -110,7 +111,7 @@ function sliceAndMergeCandles(host: CandlestickChartHost, shown: WarCandlestickC
     host.lod = lod;
     host.emit('lod-change', { merge: lod });
   }
-  if (lod > 1) view = merge(view, lod);
+  if (lod > 1) view = getTransforms(host)?.mergeCandles(view, lod) ?? view;
   host.window = view;
   return view;
 }
@@ -138,26 +139,22 @@ function createCandleMarks(host: CandlestickChartHost, view: WarCandlestickChart
 }
 
 /** Executes buildMarks. */
-export function buildMarks(host: CandlestickChartHost, records: unknown[]): WarChartMark[] {
+export function createMarks(host: CandlestickChartHost, records: unknown[]): WarChartMark[] {
   const start = performance.now();
   host.warnings = [];
   host.indicators.forEach((i, n) => (i.id ??= `${i.type}-${n}`));
   const fields = { ...defaultFields, ...host.fields };
+  const extra = getTransforms(host);
   let candles = host.trades
-    ? fromTrades(host.trades, host.tradeFrame)
+    ? (extra?.getTradeCandles(host) ?? [])
     : readCandles(
         host.adapter ? records.map(host.adapter) : records,
         fields,
         host.warnings,
       );
   candles = validate(candles, host.repair, host.warnings);
-  if (host.adjustments) candles = adjust(candles, host.adjustments);
-  if (host.session) candles = candles.filter((c) => host.inSession(c.t));
-  candles = resample(candles, {
-    frame: host.timeframe,
-    weekStart: host.weekStart,
-    fiscalStart: host.fiscalStart,
-  });
+  if (extra) candles = extra.getTransformedCandles(host, candles);
+  else if (isAwaitingTransforms(host, candles.length)) candles = [];
   if (host.maxHistory && candles.length > host.maxHistory)
     candles = candles.slice(-host.maxHistory);
   host.raw = candles;
@@ -177,7 +174,7 @@ export function buildMarks(host: CandlestickChartHost, records: unknown[]): WarC
   );
   const end = total - offset;
   host.start = Math.max(0, end - count);
-  const view = sliceAndMergeCandles(host, shown, end);
+  const view = getMergedView(host, shown, end);
   const marks = createCandleMarks(host, view);
   const report = host.warnings.join('\n');
   if (report && report !== host.reported)
@@ -230,3 +227,6 @@ export function colorOf(host: CandlestickChartHost, c: WarCandlestickChartCandle
     host.colorBy === 'previous' && before ? c.c >= before.c : c.c >= c.o;
   return rising ? host.up : host.down;
 }
+
+export { createMarks as buildMarks };
+export { isInSession as inSession } from './candle-transforms.js';

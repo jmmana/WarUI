@@ -5,22 +5,6 @@ import type { CandlestickChartHost } from './candlestick-host.js';
 
 import type { CandlePaneLayout, CandlePriceScale } from './candlestick-draw-scale.js';
 
-/** Renders comparison overlay lines on the main price pane. */
-function renderComparedSeries(host: CandlestickChartHost, layout: CandlePaneLayout, scale: CandlePriceScale, out: SVGTemplateResult[]): void {
-  const { xs } = layout;
-  const { compared, py } = scale;
-  compared.forEach((c, k) => {
-    const pts = c.values.flatMap((p, i) =>
-      p === null ? [] : [`${xs[i]!.x + xs[i]!.w / 2} ${py(p)}`],
-    );
-    if (pts.length > 1)
-      out.push(
-        svg`<path part="compare" d="M${pts.join('L')}" style="fill:none;stroke:${host.line(k + 3)};stroke-dasharray:5 3;stroke-width:1.5"><title>${c.name}</title></path>`,
-      );
-  });
-
-}
-
 /** Renders price-pane technical indicators (SMA, EMA, Bollinger, VWAP, Ichimoku, profile). */
 export function renderPriceIndicators(host: CandlestickChartHost, layout: CandlePaneLayout, scale: CandlePriceScale, out: SVGTemplateResult[]): void {
   const { left, x0, width, xs, main } = layout;
@@ -68,7 +52,6 @@ export function renderPriceIndicators(host: CandlestickChartHost, layout: Candle
       });
     }
   });
-  renderComparedSeries(host, layout, scale, out);
 }
 
 /** Renders dedicated indicator panes (RSI, MACD, Stochastic, ATR). */
