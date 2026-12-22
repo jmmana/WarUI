@@ -632,11 +632,18 @@ export const virtualScrollerSpecsA05: VirtualScrollerSpec[] = [
       const api = server(100000, { latency: 5 });
       h.s.fetchRange = api.fetchRange as never;
       await h.settle();
+      const loaded = (s: typeof h.s, block: number) => () => {
+        const state = s.getCacheState();
+        return (
+          state.some((b) => b.block === block && b.status === 'loaded') &&
+          state.every((b) => b.status !== 'loading')
+        );
+      };
       const visit = async (block: number) => {
         await h.scroll(block * 100 * 30);
-        await wait(25);
+        await h.until(loaded(h.s, block), `block ${block} loads`);
       };
-      await wait(25);
+      await h.until(loaded(h.s, 0), 'the first block loads');
       for (const block of [1, 2, 3, 4]) await visit(block);
       const evicted = h.events('blockevicted').map((e) => e.detail.block);
       h.check(
@@ -665,8 +672,9 @@ export const virtualScrollerSpecsA05: VirtualScrollerSpec[] = [
       const go = async (block: number) => {
         viewOf(near).scrollTop = block * 100 * 30;
         viewOf(near).dispatchEvent(new Event('scroll'));
-        await wait(25);
+        await h.until(loaded(near, block), `block ${block} loads`);
       };
+      await h.until(loaded(near, 0), 'the first block loads');
       const log: number[] = [];
       near.addEventListener('war-blockevicted', (e) =>
         log.push((e as CustomEvent).detail.block),
@@ -789,10 +797,10 @@ export const virtualScrollerSpecsA05: VirtualScrollerSpec[] = [
     'Aborted requests are discarded and every cancellation says why.',
     { itemSize: 30, height: 300, blockSize: 100, totalCount: 100000 },
     async (h) => {
-      const api = server(100000, { latency: 150, ignoreAbort: true });
+      const api = server(100000, { latency: 1000, ignoreAbort: true });
       h.s.fetchRange = api.fetchRange as never;
       await h.settle();
-      await wait(10);
+      await h.until(() => api.log.length > 0, 'the first request starts');
       await h.scroll(30 * 100 * 40);
       const away = h.events('requestcancelled');
       h.check(
@@ -800,7 +808,7 @@ export const virtualScrollerSpecsA05: VirtualScrollerSpec[] = [
         'scrolling away cancels',
       );
       h.check(api.log[0]?.aborted === true, 'the signal is aborted');
-      await wait(220);
+      await wait(1000);
       h.check(
         !h.s
           .getCacheState()
@@ -826,17 +834,18 @@ export const virtualScrollerSpecsA05: VirtualScrollerSpec[] = [
         'a new source cancels with reset',
       );
       const reasons: string[] = [];
+      const pending = server(1000, { latency: 5000 });
       const last = await h.fresh({
         itemSize: 30,
         height: 300,
         blockSize: 100,
         totalCount: 1000,
-        fetchRange: server(1000, { latency: 150 }).fetchRange as never,
+        fetchRange: pending.fetchRange as never,
       });
       last.addEventListener('war-requestcancelled', (e) =>
         reasons.push((e as CustomEvent).detail.reason),
       );
-      await wait(10);
+      await h.until(() => pending.log.length > 0, 'a request is pending');
       last.remove();
       h.check(reasons.includes('unmount'), 'unmounting aborts what is pending');
     },
@@ -862,7 +871,10 @@ export const virtualScrollerSpecsA05: VirtualScrollerSpec[] = [
       });
       h.s.fetchRange = api.fetchRange as never;
       await h.settle();
-      await wait(250);
+      await h.until(
+        () => h.events('rangefailed').length >= 3,
+        'the block fails three times',
+      );
       const fails = h.events('rangefailed');
       h.check(fails.length === 3, `one try and two retries (${fails.length})`);
       h.check(
@@ -876,7 +888,7 @@ export const virtualScrollerSpecsA05: VirtualScrollerSpec[] = [
       const gap1 = times[1]! - times[0]!;
       const gap2 = times[2]! - times[1]!;
       h.check(
-        gap1 >= 20 && gap2 >= 40 && gap2 <= 50 + 40,
+        gap1 >= 20 && gap2 >= 40,
         `backoff doubles and is capped (${gap1.toFixed(0)}, ${gap2.toFixed(0)})`,
       );
       h.check(
@@ -888,7 +900,13 @@ export const virtualScrollerSpecsA05: VirtualScrollerSpec[] = [
         'the failed rows show an error with a Retry button',
       );
       await h.scroll(30 * 400);
-      await wait(40);
+      await h.until(
+        () =>
+          h.s
+            .getCacheState()
+            .some((b) => b.block === 4 && b.status === 'loaded'),
+        'other blocks load normally',
+      );
       h.check(
         h.s.getCacheState().some((b) => b.block === 4 && b.status === 'loaded'),
         'other blocks load normally',
@@ -902,7 +920,25 @@ export const virtualScrollerSpecsA05: VirtualScrollerSpec[] = [
       );
       broken = false;
       h.s.retryFailed();
-      await wait(40);
+      await h.until(
+        () =>
+          h.s.getCacheState().find((b) => b.block === 0)?.status === 'loaded',
+        'retryFailed requests it again',
+      );
+      // A one minute backoff capped at 10ms: it finishes only if the cap holds.
+      const capped = server(1000, { latency: 3, fail: () => true });
+      const fast = await h.fresh({
+        itemSize: 30,
+        height: 300,
+        blockSize: 100,
+        totalCount: 100,
+        retryAttempts: 2,
+        retryBase: 60_000,
+        retryMax: 10,
+        fetchRange: capped.fetchRange as never,
+      });
+      await h.until(() => capped.log.length >= 3, 'the cap bounds the backoff');
+      fast.remove();
       h.check(
         h.s.getCacheState().find((b) => b.block === 0)?.status === 'loaded',
         'retryFailed requests it again',

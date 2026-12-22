@@ -6,6 +6,11 @@ export interface VirtualScrollerHarness {
   log(text: unknown): void;
   check(condition: unknown, message: string): void;
   settle(): Promise<void>;
+  /**
+   * Settles until the condition holds, and fails with the message if it never
+   * does. Use it instead of a fixed delay: a busy machine is late, not wrong.
+   */
+  until(condition: () => unknown, message: string): Promise<void>;
   /** Scrolls the viewport and lets the element react. */
   scroll(offset: number): Promise<void>;
   viewport(): HTMLElement;
@@ -174,6 +179,15 @@ export function createVirtualScrollerHarness(
       if (!condition) throw new Error(message);
     },
     settle,
+    async until(condition, message) {
+      const deadline = Date.now() + 10_000;
+      for (;;) {
+        await settle();
+        if (condition()) return;
+        if (Date.now() > deadline) throw new Error(message);
+        await new Promise((done) => setTimeout(done, 5));
+      }
+    },
     async scroll(offset) {
       const el = viewport();
       if (s.orientation === 'horizontal') el.scrollLeft = offset;
