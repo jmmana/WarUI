@@ -59,7 +59,7 @@ import { resolveActiveLanguageCode } from './text-area-patterns-language.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
 /** Will update for the text area. @exception default-path */
-export function willUpdate( host: WarTextAreaHost, changed: PropertyValues, ): void { host.renderStartTimeMs = handlePerfNow(host);
+export function willUpdate( host: WarTextAreaHost, changed: PropertyValues, ): void { host.isReflectingDefaults = !host.hasUpdated; host.renderStartTimeMs = handlePerfNow(host);
   if (changed.has('value')) {
     const sanitized = sanitizeTextAreaValueInput(host.value);
     if (typeof host.value !== 'string') { host.value = sanitized.value;

@@ -141,6 +141,8 @@ export abstract class TextAreaBaseState extends WarElement {
 
   private isWrapExplicitlySet = false;
 
+  private isReflectingDefaults = false;
+
   private isLineNumbersExplicitlySet = false;
 
   private isCopyButtonExplicitlySet = false;

@@ -20,7 +20,7 @@ import type { WarTextArea } from './war-text-area.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
 /** Updated for the text area. @exception default-path */
-export function updated( host: WarTextAreaHost, changed: PropertyValues, ): void {
+export function updated( host: WarTextAreaHost, changed: PropertyValues, ): void { host.isReflectingDefaults = false;
   const textarea = host.textareaElement;
   if (textarea) {
     if (textarea.value !== host.value && !host.isComposing) {
