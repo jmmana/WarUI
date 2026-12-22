@@ -7,6 +7,8 @@ import type {
   WarFormErrors,
   WarFormInvalidDetail,
   WarFormLayout,
+  WarFormMessages,
+  WarFormSchema,
   WarFormState,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
@@ -30,9 +32,9 @@ type NativeElement = HTMLElement & {
     Record<string, WarFormValidator | readonly WarFormValidator[]>
   >;
   validate?: WarFormValidate | null;
-  schema?: WarStandardSchema | object | undefined;
+  schema?: WarFormSchema | undefined;
   submitHandler?: WarFormSubmitHandler | null;
-  messages?: FormMessages;
+  messages?: WarFormMessages;
   validateOn?: WarFormValidateOn;
   layout?: WarFormLayout;
   columns?: number;
@@ -66,9 +68,9 @@ export interface WarFormProps extends Omit<
     Record<string, WarFormValidator | readonly WarFormValidator[]>
   >;
   validate?: WarFormValidate | null;
-  schema?: WarStandardSchema | object | undefined;
+  schema?: WarFormSchema | undefined;
   submitHandler?: WarFormSubmitHandler | null;
-  messages?: FormMessages;
+  messages?: WarFormMessages;
   validateOn?: WarFormValidateOn;
   layout?: WarFormLayout;
   columns?: number;
@@ -182,5 +184,9 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     };
   });
 
-  return createElement('war-form', { ...attributes, ref: element });
+  return createElement('war-form', {
+    suppressHydrationWarning: true,
+    ...attributes,
+    ref: element,
+  });
 });

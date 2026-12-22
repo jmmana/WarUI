@@ -5,6 +5,8 @@ import type {
   WarFormErrors,
   WarFormInvalidDetail,
   WarFormLayout,
+  WarFormMessages,
+  WarFormSchema,
   WarFormState,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
@@ -27,9 +29,9 @@ type NativeElement = HTMLElement & {
     Record<string, WarFormValidator | readonly WarFormValidator[]>
   >;
   validate?: WarFormValidate | null;
-  schema?: WarStandardSchema | object | undefined;
+  schema?: WarFormSchema | undefined;
   submitHandler?: WarFormSubmitHandler | null;
-  messages?: FormMessages;
+  messages?: WarFormMessages;
   validateOn?: WarFormValidateOn;
   layout?: WarFormLayout;
   columns?: number;
@@ -50,13 +52,11 @@ export const WarForm = defineComponent({
       >,
     },
     validate: { type: null as unknown as PropType<WarFormValidate | null> },
-    schema: {
-      type: null as unknown as PropType<WarStandardSchema | object | undefined>,
-    },
+    schema: { type: null as unknown as PropType<WarFormSchema | undefined> },
     submitHandler: {
       type: null as unknown as PropType<WarFormSubmitHandler | null>,
     },
-    messages: { type: null as unknown as PropType<FormMessages> },
+    messages: { type: null as unknown as PropType<WarFormMessages> },
     validateOn: { type: null as unknown as PropType<WarFormValidateOn> },
     layout: { type: null as unknown as PropType<WarFormLayout> },
     columns: Number,

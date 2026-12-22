@@ -6,7 +6,7 @@ import { getFieldValue } from './form-fields.js';
 export type FormText = (key: string, values?: Record<string, unknown>) => string;
 
 /** Overrides of the built-in messages: one text, or one per rule, by field path. */
-export type FormMessages = Readonly<Record<string, string | Readonly<Record<string, string>>>>;
+export type WarFormMessages = Readonly<Record<string, string | Readonly<Record<string, string>>>>;
 
 const RULES = [
   'valueMissing',
@@ -67,7 +67,7 @@ function getRuleKey(element: FormField, rule: Rule): string {
 export function getFieldRuleMessage(
   group: FormFieldGroup,
   text: FormText,
-  messages: FormMessages,
+  messages: WarFormMessages,
 ): string | undefined {
   for (const element of group.elements) {
     if (element.matches(':disabled') || element.disabled) continue;

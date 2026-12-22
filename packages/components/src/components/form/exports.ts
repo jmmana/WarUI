@@ -7,6 +7,7 @@ export {
   type WarFormInvalidDetail,
   type WarFormLayout,
   type WarFormMessages,
+  type WarFormSchema,
   type WarFormState,
   type WarFormSubmitContext,
   type WarFormSubmitDetail,

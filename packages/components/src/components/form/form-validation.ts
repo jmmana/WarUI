@@ -1,6 +1,6 @@
 /** Runs the rules of a form, synchronously when no rule is asynchronous. */
 import { isThenable } from '../../functions/misc/is-thenable.js';
-import { getFieldRuleMessage, type FormMessages, type FormText } from './form-field-rules.js';
+import { getFieldRuleMessage, type WarFormMessages, type FormText } from './form-field-rules.js';
 import type { FormFieldGroup } from './form-fields.js';
 import { getFormPathValue, parseCanonicalPath } from './form-path.js';
 import { parseFormErrors, resolveIssuePath, setFormError } from './form-server-errors.js';
@@ -22,7 +22,7 @@ export interface FormCheck {
   validate: WarFormValidate | null;
   schema: WarStandardSchema | undefined;
   text: FormText;
-  messages: FormMessages;
+  messages: WarFormMessages;
   signal: AbortSignal;
 }
 

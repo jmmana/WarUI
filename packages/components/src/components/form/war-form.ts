@@ -7,7 +7,7 @@ import { lookupMessage, registerMessages } from '../../base/messages.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
-import type { FormMessages } from './form-field-rules.js';
+import type { WarFormMessages } from './form-field-rules.js';
 import type { FormController } from './form-controller.js';
 import { applyPageValidation, setNoValidate } from './form-native-validation.js';
 import type {
@@ -21,13 +21,13 @@ import type {
   WarFormValidateOn,
   WarFormValidator,
   WarFormValues,
-  WarStandardSchema,
+  WarFormSchema,
 } from './form-types.js';
 
 registerMessages('form', 'en', en);
 
 export type * from './form-types.js';
-export type { FormMessages as WarFormMessages } from './form-field-rules.js';
+export type { WarFormMessages };
 
 /**
  * Values, validation, errors, submit and layout for the fields the page puts
@@ -99,10 +99,10 @@ export class WarForm extends WarElement {
   /** Rule over all the values. */
   declare validate: WarFormValidate | null;
   /** A JSON Schema object, or any Standard Schema (Zod, Valibot, ArkType). */
-  declare schema: WarStandardSchema | object | undefined;
+  declare schema: WarFormSchema | undefined;
   declare submitHandler: WarFormSubmitHandler | null;
   /** Texts that replace the built-in messages, by field path. */
-  declare messages: FormMessages;
+  declare messages: WarFormMessages;
   declare validateOn: WarFormValidateOn;
   declare layout: WarFormLayout;
   /** Columns of the grid, 1 to 4; narrow forms use fewer. */

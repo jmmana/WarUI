@@ -14,6 +14,8 @@ import type {
   WarFormErrors,
   WarFormInvalidDetail,
   WarFormLayout,
+  WarFormMessages,
+  WarFormSchema,
   WarFormState,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
@@ -29,9 +31,9 @@ type NativeElement = HTMLElement & {
     Record<string, WarFormValidator | readonly WarFormValidator[]>
   >;
   validate?: WarFormValidate | null;
-  schema?: WarStandardSchema | object | undefined;
+  schema?: WarFormSchema | undefined;
   submitHandler?: WarFormSubmitHandler | null;
-  messages?: FormMessages;
+  messages?: WarFormMessages;
   validateOn?: WarFormValidateOn;
   layout?: WarFormLayout;
   columns?: number;
@@ -66,9 +68,9 @@ export class WarForm {
       Readonly<Record<string, WarFormValidator | readonly WarFormValidator[]>>
     >();
   readonly validate = input<WarFormValidate | null>();
-  readonly schema = input<WarStandardSchema | object | undefined>();
+  readonly schema = input<WarFormSchema | undefined>();
   readonly submitHandler = input<WarFormSubmitHandler | null>();
-  readonly messages = input<FormMessages>();
+  readonly messages = input<WarFormMessages>();
   readonly validateOn = input<WarFormValidateOn>();
   readonly layout = input<WarFormLayout>();
   readonly columns = input<number>();

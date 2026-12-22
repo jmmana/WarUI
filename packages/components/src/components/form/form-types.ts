@@ -69,6 +69,9 @@ export interface WarStandardSchema {
   };
 }
 
+/** What `schema` takes: a JSON Schema object or any Standard Schema. */
+export type WarFormSchema = WarStandardSchema | object;
+
 /** When a field is first checked; a field with an error is always rechecked on change. */
 export type WarFormValidateOn = 'submit' | 'blur' | 'change';
 
