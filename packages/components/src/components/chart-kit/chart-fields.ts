@@ -2,7 +2,7 @@
 import { finite } from '../sparkline/sparkline-core-part-1.js';
 
 /** A finite number from a number or numeric string in any digits, else `null`. */
-export const toNumber = (value: unknown): number | null => {
+export const getNumber = (value: unknown): number | null => {
   // A pair gives its second item and a record its `y` or `value`.
   const record = value as Record<string, unknown> | null;
   const inner = Array.isArray(value)
@@ -12,6 +12,8 @@ export const toNumber = (value: unknown): number | null => {
       : value;
   return finite(inner);
 };
+
+export { getNumber as toNumber };
 
 export const field = (record: unknown, path: string): unknown =>
   path
