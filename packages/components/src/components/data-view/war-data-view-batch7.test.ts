@@ -260,7 +260,6 @@ describe('WarDataView DATA-A08 remote CRUD', () => {
     };
     element.editing = { editableFields: ['name'] };
     document.body.append(element);
-    // The first load also imports the provider code: wait for its rows, not for a delay.
     await vi.waitFor(() => expect(element.getItemByKey(2)).toBeDefined());
     await element.updateComplete;
     return element;
