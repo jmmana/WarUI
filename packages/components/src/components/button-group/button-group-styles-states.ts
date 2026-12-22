@@ -3,7 +3,6 @@ import { toneStyles } from '../../base/variants.js';
 
 /** States styles for WarButtonGroup. */
 export const BUTTON_GROUP_STATES_STYLES = css`
-  /* Attached: outer corners only, borders shared. */
   [part='group'][data-attached][data-axis='x'] ::slotted(war-button),
   [part='group'][data-attached][data-axis='x'] .trigger,
   [part='group'][data-attached][data-axis='y'] ::slotted(war-button),
@@ -100,7 +99,6 @@ export const BUTTON_GROUP_STATES_STYLES = css`
   [part='group'][data-attached][data-axis='y'] .trigger[data-position='last'] {
     margin-block-start: calc(var(--war-button-group-border-width, var(--war-border-width)) * -1);
   }
-  /* Hover and focus stay on top of the shared border. */
   [part='group'] ::slotted(war-button:hover),
   [part='group'] ::slotted(war-button:focus-within),
   .trigger:hover,
@@ -127,7 +125,6 @@ export const BUTTON_GROUP_STATES_STYLES = css`
       border-color: ButtonText;
     }
   }
-
   .trigger {
     display: inline-flex;
     align-items: center;
@@ -183,7 +180,6 @@ export const BUTTON_GROUP_STATES_STYLES = css`
     --war-group-stroke: var(--war-color-surface);
   }
   ${toneStyles('group')}
-
   [part='panel'] {
     position: absolute;
     z-index: 2;

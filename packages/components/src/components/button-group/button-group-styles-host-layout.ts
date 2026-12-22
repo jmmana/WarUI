@@ -198,7 +198,6 @@ export const BUTTON_GROUP_CORE_STYLES = css`
     --war-button-label-white-space: nowrap;
     min-inline-size: 0;
   }
-  /* Selection: filled selected buttons, surface unselected ones. */
   [part='group'][data-select]:not([data-indicator='none']) ::slotted(war-button[data-war-group-pressed]:not([data-war-group-selected]):not([data-war-group-mixed])) {
     --war-button-background: var(--war-color-surface);
     --war-button-foreground: var(--war-group-stroke);
