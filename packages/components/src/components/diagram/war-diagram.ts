@@ -65,6 +65,9 @@ import { DIAGRAM_STATES_STYLES } from './diagram-styles-states.js';
  * @csspart connector - The visible line of a connector.
  * @csspart connector-label - A label of a connector.
  * @csspart anchor - A connection point shown by `show-anchors`.
+ * @fires {CustomEvent<{id: string, points: DiagramPoint[]}>} war-connector-route-change - With `connector-editing`, the user added, moved or removed waypoints of a connector; `points` is empty after "Reset path".
+ * @csspart waypoint - A draggable waypoint handle, with `connector-editing`.
+ * @csspart reset-path - The button that removes the waypoints of the selected connector.
  */
 
 export class WarDiagram extends DiagramPropsAccessibilityRuntimeState {
@@ -77,6 +80,10 @@ export class WarDiagram extends DiagramPropsAccessibilityRuntimeState {
     findBar: {
       props: { searchEnabled: false, findOpen: false },
       load: () => import('./features/find-bar.js'),
+    },
+    connectorRouting: {
+      props: { connectorEditing: false },
+      load: () => import('./features/connector-routing.js'),
     },
     erEditor: {
       props: { editor: undefined, effect: undefined },

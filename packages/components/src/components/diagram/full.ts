@@ -2,6 +2,7 @@
  * WarDiagram with every feature loaded synchronously.
  */
 import { provideFeatures } from '../../base/features.js';
+import * as connectorRouting from './features/connector-routing.js';
 import * as erEditor from './features/er-editor.js';
 import * as findBar from './features/find-bar.js';
 import * as transform from './features/transform.js';
@@ -11,6 +12,7 @@ provideFeatures(WarDiagram, {
   transform,
   findBar,
   erEditor,
+  connectorRouting,
 });
 
 export * from './war-diagram.js';

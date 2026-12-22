@@ -1,5 +1,5 @@
 import type { DiagramRoute } from '@warlockcode/warui-core/diagram/edges';
-import { getDiagramDecorator,groupDiagramParallelConnectors,routeDiagramConnector } from '@warlockcode/warui-core/diagram/edges';
+import { getDiagramDecorator,getDiagramPointAlongRoute,groupDiagramParallelConnectors,routeDiagramConnector } from '@warlockcode/warui-core/diagram/edges';
 import type { DiagramConnector,DiagramNode } from '@warlockcode/warui-core/diagram/model';
 import type { DiagramHost } from './diagram-host.js';
 import type { SelectionSource } from './diagram-types.js';
@@ -139,14 +139,15 @@ export function layoutConnector(host: DiagramHost, connector: DiagramConnector, 
     host.decoratorScaleWithStroke,
   );
   const position = parallel.get(connector.id);
-  const route = routeDiagramConnector(merged, source, target, {
+  const routing = host.feature<typeof import('./features/connector-routing.js')>('connectorRouting');
+  const route = (routing?.route ?? routeDiagramConnector)(merged, source, target, {
     registry: (host.constructor as unknown as typeof WarDiagram).shapes,
     parallelIndex: position?.index,
     parallelCount: position?.count,
     parallelSpacing: host.parallelSpacing,
     sourceInset: sourceDecorator?.inset,
     targetInset: targetDecorator?.inset,
-  });
+  }, host, { routeDiagramConnector, getDiagramPointAlongRoute });
   return {
     merged,
     width,

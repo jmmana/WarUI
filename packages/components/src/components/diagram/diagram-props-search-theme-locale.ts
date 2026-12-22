@@ -10,6 +10,7 @@ export class DiagramPropsSearchThemeLocale extends DiagramPropsGridMotionConnect
   static override properties: PropertyDeclarations = {
     relationshipRouting: { attribute: 'relationship-routing' },
     allowSelfReference: { type: Boolean, attribute: 'allow-self-reference' },
+    connectorEditing: { type: Boolean, attribute: 'connector-editing' },
     connectPreview: { state: true },
     motion: {
       converter: {
@@ -62,6 +63,12 @@ export class DiagramPropsSearchThemeLocale extends DiagramPropsGridMotionConnect
   declare relationshipRouting: 'orthogonal' | 'curved' | 'straight';
 
   declare allowSelfReference: boolean;
+
+  /**
+   * Lets the user drag connectors into waypoints, applies the `side` of each
+   * end and keeps labels clear of nodes.
+   */
+  declare connectorEditing: boolean;
 
   declare private connectPreview:
     { from: DiagramPoint; to: DiagramPoint; valid: boolean } | undefined;
@@ -131,6 +138,7 @@ export class DiagramPropsSearchThemeLocale extends DiagramPropsGridMotionConnect
     this.animatedEdges = false;
     this.relationshipRouting = 'orthogonal';
     this.allowSelfReference = false;
+    this.connectorEditing = false;
     this.animationEnabled = false;
     this.searchEnabled = false;
     this.searchCaseSensitive = false;
